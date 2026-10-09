@@ -14,16 +14,15 @@ a local edit, an added file and a missing one all fail it.
 
 ## What this game uses of it
 
-Both apps load only `PartyConnection.js` and `PartyFastlane.js`, and those are
-the only kit files `server/site.js` serves. The rest comes along so the folder
-stays identical:
+Both apps load `PartyConnection.js` and `PartyFastlane.js`; their AirConsole
+entries (`screen.html`, `controller.html`) also load `AirConsoleAdapter.js` and
+`AirConsoleStorage.js`. Those four are the only kit files `server/site.js`
+serves. The rest comes along so the folder stays identical:
 
 - `RoomFlow.*` is upstream's JS room state machine. Ours is C++
   (`native/libttp-party/ttp/room_flow.h`, adapter
   `public/display/NativeRoomFlow.js`) and differs on purpose: `room_flow.h` is
   its contract, not the kit's `.d.ts`.
-- `AirConsoleAdapter.*` and `AirConsoleStorage.*` serve AirConsole, which no app
-  here loads.
 - The kit's own suite, `partyplug/tests/`, runs in `npm test` like ours.
 
 `PartyConnection.js` and `PartyFastlane.js` are also corpus inputs

@@ -61,3 +61,7 @@ scratch/
 
 # Python bytecode (scripts/toy_cars.py is imported by gen-concept-cars.py)
 __pycache__/
+
+# AirConsole zip staging + packages (scripts/build-airconsole.sh). Anchored:
+# unanchored, it would also swallow any future nested build/ dir.
+/build/
