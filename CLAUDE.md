@@ -80,6 +80,9 @@ npm run shots:web                     # Freeze the reference column of /gallery-
 npm run shots:tvos / shots:tvos-sim   # Photograph the Apple TV (device or sim), one shot per scenario
 npm run shots:androidtv[-emu]         # …and the Android TV box, or the AVD. The `store` cards
                                       # ARE the store listings: that page zips each TV's set
+npm run gen:airconsole            # Regenerate the committed AirConsole entries from index.html
+npm run build:airconsole          # AirConsole upload zip (screen.html/controller.html at its root)
+npm run cover                     # Square store cover tile → artwork/ (uploaded by hand)
 ```
 
 `npm run setup` is the only command a fresh worktree needs, and it prints the
@@ -131,6 +134,13 @@ downloaded: `SOURCES.json` beside them names it. The cars are
 lists the bakes that follow); everything else is
 `scripts/blender/set_prototypes.py`; the one colour atlas is
 `scripts/gen-colormap.mjs`.
+
+**AirConsole is a swapped transport, not a mode.** The generated
+`display/screen.html` / `controller/controller.html` entries load the kit's
+`AirConsoleAdapter` behind the same PartyConnection surface plus one classic
+bootstrap per page (`display-airconsole.js` / `controller-airconsole.js`); the
+room machine, the walks and the wire vocabulary run unchanged. Gates in shared
+modules test `window.airconsole`.
 
 Browser code is ES modules. Modules Node imports directly via dynamic `import()`
 (`shared/tracks.js`, `shared/devTracks.js`, `shared/protocol.js`,

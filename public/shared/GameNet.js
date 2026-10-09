@@ -25,8 +25,9 @@ export class GameNet {
     // The fastlane is an enhancement, not a requirement. With WebRTC absent
     // (old phones, privacy browsers/policies that disable it) the kit's
     // constructor throws — leave this.fastlane null instead: every caller
-    // treats null as "relay carries everything".
-    if (typeof RTCPeerConnection === 'undefined') return;
+    // treats null as "relay carries everything". AirConsole's controller sets
+    // window.PartyFastlane to null for the same answer (controller-airconsole.js).
+    if (typeof RTCPeerConnection === 'undefined' || !Impl) return;
     this.fastlane = new Impl({
       selfIndex,
       iceServers: [{ urls: STUN_URL }],
