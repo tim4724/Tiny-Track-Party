@@ -103,6 +103,15 @@ const CSP = RELAY_URL_OVERRIDE
   ? DEPLOYED_CSP.replace(/connect-src [^;]*/, (src) => src + ' ' + RELAY_URL_OVERRIDE + ' ' + RELAY_URL_OVERRIDE.replace(/^ws/, 'http'))
   : DEPLOYED_CSP;
 const FRAMEABLE_CSP = CSP.replace("frame-ancestors 'none'", "frame-ancestors 'self'");
+// The two AirConsole entries invert the framing story: they exist to be FRAMED
+// by www.airconsole.com (http.airconsole.com is the HTTP simulator framing this
+// local server), load the SDK from that origin and show AC profile avatars.
+const AC = 'https://www.airconsole.com';
+const AIRCONSOLE_CSP = CSP
+  .replace(/script-src [^;]*/, (src) => `${src} ${AC}`)
+  .replace(/connect-src [^;]*/, (src) => `${src} ${AC}`)
+  .replace(/img-src [^;]*/, (src) => `${src} ${AC}`)
+  .replace("frame-ancestors 'none'", `frame-ancestors ${AC} http://http.airconsole.com`);
 
 const MIME_TYPES = {
   '.html': 'text/html',
@@ -327,6 +336,12 @@ const server = (TLS ? require('https').createServer.bind(null, TLS) : http.creat
     // It is a reserved word (server/site.js), so without this it would 404
     // rather than be mistaken for a join code.
     urlPath = '/licenses.html';
+  } else if (urlPath === '/screen.html' || urlPath === '/controller.html') {
+    // AirConsole loads both entries from the ROOT (of the uploaded zip; the
+    // simulator does the same against this server). The browser URL stays at
+    // the root, which is what makes the entries' relative asset paths resolve
+    // identically here and inside the zip.
+    urlPath = urlPath === '/screen.html' ? '/display/screen.html' : '/controller/controller.html';
   } else if (site.isRoomCode(urlPath)) {
     // Bare join code (e.g. /ABCD) -> phone controller. Reserved/non-code paths
     // fall through to the static handler (and 404 if there's no such file).
@@ -362,7 +377,8 @@ const server = (TLS ? require('https').createServer.bind(null, TLS) : http.creat
     if (ext === '.html') {
       data = Buffer.from(site.renderHtml(data.toString('utf8'), { sha: tree.sha, relayUrl: RELAY_URL_OVERRIDE }));
       const frameable = urlPath === '/display/index.html' || urlPath === '/controller/index.html';
-      headers['Content-Security-Policy'] = frameable ? FRAMEABLE_CSP : CSP;
+      const airconsole = urlPath === '/display/screen.html' || urlPath === '/controller/controller.html';
+      headers['Content-Security-Policy'] = airconsole ? AIRCONSOLE_CSP : frameable ? FRAMEABLE_CSP : CSP;
     }
 
     // Nothing is stored while developing. The deployed caching, and why code

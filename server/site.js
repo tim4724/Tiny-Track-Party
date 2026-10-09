@@ -52,7 +52,7 @@ const JSON_ROUTES = {
 };
 
 // The kit files the apps load, and all either host serves of it (docs/partyplug.md).
-const PARTYPLUG_FILES = ['PartyConnection.js', 'PartyFastlane.js'];
+const PARTYPLUG_FILES = ['PartyConnection.js', 'PartyFastlane.js', 'AirConsoleAdapter.js', 'AirConsoleStorage.js'];
 
 // A bare `/<segment>` (no dot, one segment) is a join code and serves the phone
 // controller. Route prefixes and the usual crawler/legal words are not codes,

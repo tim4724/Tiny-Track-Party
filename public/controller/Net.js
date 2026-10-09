@@ -294,7 +294,11 @@ export class ControllerNet extends GameNet {
         // (harmless otherwise — the display ignores a token that matches our own
         // fresh slot or names a seat that's no longer waiting).
         this._hello();
-        this._startPing();
+        // No WS ping on AirConsole: STEER.SEND_MIN_INTERVAL_MS is sized so the
+        // CONTROL stream alone fills the platform's 25 msg/s budget — a ping on
+        // top would breach it. AC's own connect/disconnect events carry
+        // liveness, and the latency chip simply stays dark.
+        if (!window.airconsole) this._startPing();
         this.onJoined(this.peerIndex);
       } else if (type === 'error') {
         // Once joined, a send to a vacant slot 0 means the big screen is away (a
@@ -498,6 +502,10 @@ export class ControllerNet extends GameNet {
   // so our own close can't come back through onClose and flash 'Reconnecting…'
   // over a page nobody is looking at.
   suspend() {
+    // AirConsole owns the app lifecycle: the platform pauses the iframe and
+    // reconnects devices itself, and tearing the adapter down here would
+    // orphan it — the SDK's onReady never re-fires into a replacement.
+    if (window.airconsole) return;
     this._asleep = true;
     this._cancelRoomCheck();   // its late answer would end a session nobody is watching
     if (!this.party) return;
@@ -508,6 +516,7 @@ export class ControllerNet extends GameNet {
   // Hidden, but still running (another tab, a notification shade). A working
   // link may stay, a dial in progress may not.
   hide() {
+    if (window.airconsole) return;   // as in suspend()
     if (this.party && !this._joined) this.suspend();
     this._asleep = true;
   }
