@@ -1,0 +1,358 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="app-version" content="__APP_VERSION__" />
+  <meta name="relay-url" content="__RELAY_URL__" />
+  <title>Tiny Track Party</title>
+  <meta name="description" content="Toy car racing for 1 to 4 players on one big screen. Everyone scans a QR code and steers by tilting their phone. Free, in the browser." />
+  <link rel="canonical" href="https://tinytrack.paperballoon.games/" />
+  <meta property="og:type" content="website" />
+  <meta property="og:url" content="https://tinytrack.paperballoon.games/" />
+  <meta property="og:title" content="Tiny Track Party" />
+  <meta property="og:description" content="Race toy cars on one big screen with up to four players. Scan to join and tilt your phone to steer." />
+  <meta property="og:image" content="https://tinytrack.paperballoon.games/assets/brand/web/share.jpg" />
+  <meta property="og:image:type" content="image/jpeg" />
+  <meta property="og:image:width" content="2400" />
+  <meta property="og:image:height" content="1260" />
+  <meta property="og:image:alt" content="Tiny Track Party! A red toy car races past a snowy alpine village." />
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="Tiny Track Party" />
+  <meta name="twitter:description" content="Race toy cars on one big screen with up to four players. Scan to join and tilt your phone to steer." />
+  <meta name="twitter:image" content="https://tinytrack.paperballoon.games/assets/brand/web/share.jpg" />
+  <meta name="twitter:image:alt" content="Tiny Track Party! A red toy car races past a snowy alpine village." />
+  <link rel="preload" as="font" type="font/woff2" href="assets/fonts/fredoka-variable.woff2" crossorigin />
+  <link rel="preload" as="font" type="font/woff2" href="assets/fonts/nunito-variable.woff2" crossorigin />
+  <!-- The phone landing's picture (#device-choice) is its largest paint, and as
+       a lazy image it would not be asked for until the stylesheets had loaded
+       and laid it out. Declared here instead, but behind the SAME media query
+       display.css shows the landing at, so a big screen, where the landing is
+       display:none, still never fetches it (tests/artwork-manifest.test.js
+       holds the two together, and holds both srcsets to the baked widths). -->
+  <link rel="preload" as="image" type="image/webp" fetchpriority="high"
+        imagesrcset="/assets/brand/web/landing-640.webp 640w, /assets/brand/web/landing-960.webp 960w, /assets/brand/web/landing-1280.webp 1280w"
+        imagesizes="(max-width: 30rem) calc(100vw - 1.2rem), 27.6rem"
+        media="(max-width: 700px), (max-height: 500px)" />
+  <link rel="stylesheet" href="shared/theme.css?v=__APP_V__" />
+  <link rel="stylesheet" href="display/display.css?v=__APP_V__" />
+
+  <!-- Transport + shared contract: classic scripts set window globals BEFORE
+       the deferred module entry runs. `defer` keeps that order (deferred
+       classic and module scripts run in document order once parsing ends)
+       without blocking the parser, so the landing's picture is found and
+       painted without waiting on three script round trips. -->
+  <script defer src="shared/protocol.js?v=__APP_V__"></script>
+  <!-- PartyConnection + PartyFastlane survive the native port: they own the
+       WebSocket and the WebRTC handshake (which wasm cannot), and the native
+       fastlane SUBCLASSES PartyFastlane to inherit that handshake. RoomFlow.js is
+       gone — the room state machine is C++ now (NativeRoomFlow). -->
+  <script defer src="partyplug/PartyConnection.js?v=__APP_V__"></script>
+  <script defer src="partyplug/PartyFastlane.js?v=__APP_V__"></script>
+  <script defer src="https://www.airconsole.com/api/airconsole-1.11.0.js"></script>
+  <script defer src="partyplug/AirConsoleAdapter.js?v=__APP_V__"></script>
+  <script defer src="partyplug/AirConsoleStorage.js?v=__APP_V__"></script>
+  <script defer src="display/display-airconsole.js?v=__APP_V__"></script>
+</head>
+<body class="airconsole">
+  <!-- Default lobby backdrop: the sunny diorama (shown until a track is picked).
+       Once the host picks a track, the 3D #scene below covers it with the live
+       orbiting preview. (Decorative; see .scene in /shared/theme.css.) -->
+  <div class="scene" id="lobby-diorama" aria-hidden="true">
+    <div class="scene__sky"></div>
+    <div class="scene__sun"></div>
+    <div class="scene__cloud scene__cloud--a"></div>
+    <div class="scene__cloud scene__cloud--b"></div>
+    <div class="scene__cloud scene__cloud--c"></div>
+    <div class="scene__grass"></div>
+  </div>
+
+  <!-- Persistent 3D backdrop. In the lobby it orbits the SELECTED track's shape (the live
+       preview); in a race it draws the split-screen world. Starts transparent (.is-dim) and
+       reveals over the diorama on the first pick; later picks crossfade one track straight
+       into the next (see #scene-snap). The lobby + race sections layer on top of it. -->
+  <div id="scene" class="is-dim"></div>
+
+  <!-- Device chooser: the display URL opened on a phone-sized screen. It is
+       also the game's LANDING PAGE, because a phone is how almost everybody
+       arrives from a link, a share or the App Store's website and support
+       links. So it pitches the game first (picture, trailer, the three steps) and offers
+       the fork after: send the link to a big screen, or run the big screen
+       here. A cramped viewport can also mean someone trying to JOIN, hence the
+       scan hint. Hidden on big screens and once dismissed (display.css media
+       query + the html.device-choice-dismissed class); main.js defers the whole
+       engine boot until a choice is made, so a stray phone visit never spawns a
+       ghost room, nor downloads and compiles an engine it will not run. The
+       hero image is loading="lazy" so a big screen, where this is display:none,
+       never fetches it; phones get it early from the preload in <head>, at the
+       width their slot needs, with the shelf JPEG as the no-WebP fallback.
+       role="dialog" WITHOUT aria-modal on purpose: aria-modal promises focus
+       containment we don't implement (no focus trap) — tabbing out lands on
+       the benign lobby behind, which the screen reader can then read honestly. -->
+  <div id="device-choice" role="dialog" aria-labelledby="device-choice-title">
+    <div class="landing">
+      <h1 id="device-choice-title" class="wordmark landing__wordmark"><span>TINY TRACK</span><span class="l2">PARTY!</span></h1>
+      <p class="landing__tag">Toy car racing for 1 - 4 players</p>
+      <button id="device-trailer" class="landing__hero" aria-label="Play the trailer">
+        <picture>
+          <source type="image/webp" srcset="/assets/brand/web/landing-640.webp 640w, /assets/brand/web/landing-960.webp 960w, /assets/brand/web/landing-1280.webp 1280w" sizes="(max-width: 30rem) calc(100vw - 1.2rem), 27.6rem" />
+          <img src="assets/brand/tv/shelf/split.jpg" alt="Four players racing toy cars in split screen" width="1920" height="1080" loading="lazy" fetchpriority="high" />
+        </picture>
+        <!-- A drawn triangle, not the ▶ character: iOS sets that glyph with
+             emoji metrics and it sits off the disc's centre. -->
+        <span class="landing__play" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M8 5.5v13l10.5-6.5z" /></svg></span>
+      </button>
+      <!-- How a party starts, in order. The picture and the trailer already show
+           the game itself, so this says only what they cannot. -->
+      <ol class="landing__steps">
+        <li class="landing__step card"><span class="landing__num" aria-hidden="true">1</span><span><strong>Open it on a big screen</strong><span>TV, laptop or tablet</span></span></li>
+        <li class="landing__step card"><span class="landing__num" aria-hidden="true">2</span><span><strong>Everyone scans the QR code</strong><span>your phone is the controller</span></span></li>
+        <li class="landing__step card"><span class="landing__num" aria-hidden="true">3</span><span><strong>Tilt or tap to steer</strong><span>first across the line wins</span></span></li>
+      </ol>
+      <button id="device-share" class="btn btn--brand landing__share">
+        <span id="device-share-host" class="landing__host">tinytrack.paperballoon.games</span>
+        <span id="device-share-sub" class="landing__share-sub">Send it to your big screen</span>
+      </button>
+      <!-- The welcome board's grass, as a block in the flow rather than a band
+           at a fixed height, so its edge can never cut through a link. -->
+      <div class="landing__ground">
+        <button id="device-continue" class="landing__continue">Use this phone as the big screen</button>
+        <p class="landing__contact"><a href="mailto:info@paperballoon.games">info@paperballoon.games</a></p>
+        <!-- The same legal footer as the welcome board (tests/credits.test.js
+             pins every copy to one list). -->
+        <footer class="site-foot landing__foot">
+          <a href="https://github.com/tim4724/Tiny-Track-Party" target="_blank" rel="noopener">Developed by Tim</a>
+          <a href="licenses.html">Licenses</a>
+          <a href="https://paperballoon.games/en/privacy" target="_blank" rel="noopener">Privacy</a>
+          <a href="https://paperballoon.games/en/imprint" target="_blank" rel="noopener">Imprint</a>
+        </footer>
+      </div>
+    </div>
+  </div>
+
+  <!-- Welcome — the title board shown at boot, over the paper diorama. The
+       room is already warming behind it (net.start() runs at boot, gated only
+       on the device chooser), so NEW GAME reveals a lobby whose QR is ready.
+       Being the session's first real click, the button also carries the
+       browser unlocks that need a user gesture: fullscreen + audio (the
+       newgame-btn click handler in main.js). Back from the lobby returns
+       here, ending the party (see the popstate handler in main.js). -->
+  <!-- Boot cover — the splash, and the ONE board that is not a screen. The
+       lobby and the race are chrome over a live 3D view; this holds over them
+       until that view has actually put a frame on the panel, so the track is
+       already there when the lobby is revealed instead of fading in a beat
+       later. Whether it is up is ttp_ui_cover's answer, never this page's. -->
+  <section id="cover" class="hidden" aria-hidden="true">
+    <div class="wordmark cover__wordmark"><span>TINY TRACK</span><span class="l2">PARTY!</span></div>
+  </section>
+
+  <section id="welcome">
+    <div class="wordmark welcome__wordmark"><span>TINY TRACK</span><span class="l2">PARTY!</span></div>
+    <p class="welcome__tag">Race your friends! Everyone steers with their phone.</p>
+    <button id="newgame-btn" class="btn btn--brand welcome__btn">NEW GAME</button>
+    <button id="trailer-btn" class="btn btn--ghost welcome__btn welcome__btn--trailer">▶ TRAILER</button>
+    <!-- Build badge: version + short commit, shown on preview (non-production)
+         builds only. The server fills __VERSION_BADGE__ with "x.y.z (#sha)" off
+         production and leaves it empty in prod; .version-badge:empty hides it.
+         Lives on the title board so the lobby chrome stays clean. -->
+    <div class="version-badge" aria-label="Build version">__VERSION_BADGE__</div>
+    <!-- Legal footer. The lobby and the race are read across a room and stay
+         clean; the welcome board is the one anybody sits and looks at, so it
+         carries it here, and the lobby carries a second copy for AirConsole,
+         which has no welcome board (see .lobby__foot below). Licenses is ours
+         and opens in place (the warm room is cheap to re-open); privacy and
+         imprint are paperballoon.games pages and open away so the game
+         survives the trip. Keep every copy in step with public/licenses.html:
+         tests/credits.test.js pins them all. -->
+    <footer class="site-foot welcome__foot">
+      <a href="https://github.com/tim4724/Tiny-Track-Party" target="_blank" rel="noopener">Developed by Tim</a>
+      <a href="licenses.html">Licenses</a>
+      <a href="https://paperballoon.games/en/privacy" target="_blank" rel="noopener">Privacy</a>
+      <a href="https://paperballoon.games/en/imprint" target="_blank" rel="noopener">Imprint</a>
+    </footer>
+  </section>
+
+  <!-- Trailer — opened by the welcome board's TRAILER button (main.js has how it
+       opens and closes). The file is committed (npm run trailer:web) and served
+       by this server; preload="none" keeps it off the boot. -->
+  <div id="trailer" class="hidden" role="dialog" aria-modal="true" aria-label="Trailer">
+    <video id="trailer-video" src="assets/trailer/trailer-v3.mp4" preload="none" playsinline controls></video>
+    <button id="trailer-close" class="icon-btn trailer__close" aria-label="Close trailer">
+      <svg class="fs-glyph" viewBox="0 0 20 20" aria-hidden="true"><path d="M4.5 4.5L15.5 15.5M15.5 4.5L4.5 15.5" /></svg>
+    </button>
+  </div>
+
+  <!-- Lobby — Sticker Bash chrome framing the live 3D preview: the join
+       ticket on the left rail, the race pick over the cup shelf on the right
+       rail, and the seat dock hanging from the bottom of the middle. Both rails
+       run the full height of the board and everything hangs off ONE bottom line
+       — the tilts stay playful because the frame beneath them is straight. The chrome sits at the SAME positions in both lobby
+       states: on the paper stage before the host picks, floating over the live
+       preview after — nothing moves between the two. -->
+  <section id="lobby" class="hidden">
+    <!-- Join ticket — ONE sticker card with the wordmark as its masthead:
+         TINY TRACK PARTY! over QR + the join URL (code highlighted in the
+         accent colour by renderJoinUrl in Net.js), with the scan hint as its
+         own sticker hanging under it. It's a <button>: click (or Enter/Space)
+         copies the full join link, confirmed by the #toast. -->
+    <div class="ticket-rail">
+      <!-- aria-describedby reaches the scan hint, the one line that says what
+           the card is for. -->
+      <button type="button" class="ticket" id="joinbox" aria-label="Copy join link" aria-describedby="tagline">
+        <span class="wordmark ticket__wordmark"><span>TINY TRACK</span><span class="l2">PARTY!</span></span>
+        <canvas id="qr"></canvas>
+        <!-- "Loading…" holds the URL line until the room opens; the real URL
+             crossfades in over it (renderJoinUrl stamps .is-in). -->
+        <div class="ticket__urlbox">
+          <div class="ticket__url ticket__wait">Loading…</div>
+          <div class="ticket__url" id="joinurl"></div>
+        </div>
+      </button>
+      <!-- Scan hint — up for the whole lobby (joining stays possible until
+           the race starts). -->
+      <div class="tagline" id="tagline">Scan the code with your phone!</div>
+      <!-- The legal footer again, shown on AirConsole ONLY (display.css hides
+           it everywhere else): there the lobby IS the boot screen, so without
+           this copy the credits are unreachable — and the attribution licenses
+           the game ships under make that a violation, not a missing link.
+           Every link opens AWAY, including our own: navigating the AC screen
+           iframe drops the SDK session and ends the party for everybody.
+           Keep in step with the welcome board's footer above. -->
+      <footer class="site-foot lobby__foot">
+        <a href="https://github.com/tim4724/Tiny-Track-Party" target="_blank" rel="noopener">Developed by Tim</a>
+        <a href="licenses.html" target="_blank" rel="noopener">Licenses</a>
+        <a href="https://paperballoon.games/en/privacy" target="_blank" rel="noopener">Privacy</a>
+        <a href="https://paperballoon.games/en/imprint" target="_blank" rel="noopener">Imprint</a>
+      </footer>
+    </div>
+
+    <!-- Race rail — tonight's race over the long game, one column. The pick
+         hangs from the TOP and the shelf from the BOTTOM (see .cup-slot's auto
+         margin), so the pick landing mid-lobby cannot shift the shelf. -->
+    <div class="race-rail">
+      <!-- Cup slot — empty until the host picks on their phone, then the pick
+           as the race card (red cup sticker + minis + races pill + pips).
+           Filled by renderCupSlot via renderLobbyPick (both lobbySeats.js);
+           keep this markup in sync with what renderCupSlot expects. -->
+      <div class="cup-slot" id="cup-slot">
+        <div class="cup-slot__pick hidden">
+          <div class="cup-sticker"></div>
+          <div class="cup-maps"></div>
+          <div class="cup-races"></div>
+        </div>
+      </div>
+
+      <!-- "Cups" — the couch's star shelf, the long game to the ticket's
+           tonight. ONE card, one hairline-separated row per cup with its
+           earned stars; the locked Playroom trails its unlock progress
+           instead, and the label tab carries the couch's star total. Filled by renderCupShelf (lobbySeats.js) from the
+           wasm-stamped catalogue, which owns the .hidden from the first render
+           on — it ships hidden because an unfilled card is a blank white
+           slab. -->
+      <div class="cup-shelf hidden" id="cup-shelf" aria-label="Cup progress"></div>
+    </div>
+
+    <!-- Seat dock — a horizontal row of sticker seat chips (no headline: the
+         ticket's JOIN AT already carries the call-to-action). Seeded with four
+         open-seat placeholders so the dock paints at its full footprint the
+         moment the lobby is revealed. lobbySeats.js's renderSeats() then
+         replaces these (always keeping >=4 seats) as players join — keep this
+         markup in sync with its `seat--open` branch. -->
+    <div class="lobby-foot">
+      <div id="players">
+        <div class="seat seat--open"><div class="seat__open"></div><div class="seat__name"><span class="seat__label">Open</span></div></div>
+        <div class="seat seat--open"><div class="seat__open"></div><div class="seat__name"><span class="seat__label">Open</span></div></div>
+        <div class="seat seat--open"><div class="seat__open"></div><div class="seat__name"><span class="seat__label">Open</span></div></div>
+        <div class="seat seat--open"><div class="seat__open"></div><div class="seat__name"><span class="seat__label">Open</span></div></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Corner buttons — pinned to the top-right over every screen, outside the
+       sections so the mute and fullscreen toggles survive lobby → race. Order:
+       mute, fullscreen, pause. The welcome board carries NONE of them (user
+       call: the title board stays clean, and NEW GAME is already the click that
+       claims fullscreen), so the row is empty there: mute ships hidden and is
+       revealed from the lobby on by main.js show()/newGameClick, while
+       fullscreen is dropped by a display.css rule instead — that rule says why.
+       Pause joins the row only during a race, where the row draws OVER the
+       place/lap badge it shares the corner with and then fades off it: all three
+       hide together after a few seconds without a mouse or a key (see
+       display.css). -->
+  <div id="corner-btns" class="key-pill">
+    <button id="mute-btn" class="icon-btn hidden" aria-label="Mute sound" aria-pressed="false">
+      <!-- Two glyphs, one shown at a time (theme.css picks by aria-pressed):
+           speaker with waves = sound on, speaker with a cross = muted. The same
+           state rides the room snapshot as soundOn, so the host phone's Sound
+           setting and this button flip one switch (main.js setSoundOn). -->
+      <svg class="snd-glyph snd-glyph--on" viewBox="0 0 20 20" aria-hidden="true">
+        <path class="snd-body" d="M1.5 7H5.5L10 3.5V16.5L5.5 13H1.5Z" />
+        <path d="M12.8 7.6C13.7 8.8 13.7 11.2 12.8 12.4M15.4 5.2C17.3 7.7 17.3 12.3 15.4 14.8" />
+      </svg>
+      <svg class="snd-glyph snd-glyph--off" viewBox="0 0 20 20" aria-hidden="true">
+        <path class="snd-body" d="M1.5 7H5.5L10 3.5V16.5L5.5 13H1.5Z" />
+        <path d="M13 7.8L17.6 12.2M17.6 7.8L13 12.2" />
+      </svg>
+    </button>
+    <button id="fullscreen-btn" class="icon-btn" aria-label="Enter fullscreen" aria-pressed="false">
+      <!-- Two glyphs, one shown at a time (theme.css picks by aria-pressed):
+           corners pointing out = enter, pointing in = exit. -->
+      <svg class="fs-glyph fs-glyph--enter" viewBox="0 0 20 20" aria-hidden="true">
+        <path d="M7.5 2.5H2.5V7.5M12.5 2.5H17.5V7.5M17.5 12.5V17.5H12.5M7.5 17.5H2.5V12.5" />
+      </svg>
+      <svg class="fs-glyph fs-glyph--exit" viewBox="0 0 20 20" aria-hidden="true">
+        <path d="M2.5 7.5H7.5V2.5M17.5 7.5H12.5V2.5M12.5 17.5V12.5H17.5M2.5 12.5H7.5V17.5" />
+      </svg>
+    </button>
+    <button id="pause-btn" class="icon-btn hidden" aria-label="Pause"><span class="pause-glyph"></span></button>
+  </div>
+
+  <!-- Race: overlays over the persistent #scene backdrop -->
+  <section id="race" class="hidden">
+    <div id="countdown" class="hidden"><div class="cd-view"><span class="cd-steps" aria-hidden="true"></span><span class="cd-race hidden"></span></div></div>
+    <!-- Pause overlay — frost over the frozen race -->
+    <div id="pause-overlay" class="hidden">
+      <div class="pause-card">
+        <h2>Paused</h2>
+        <div class="pause-card__btns">
+          <button id="pause-continue" class="btn btn--brand">Continue</button>
+          <button id="pause-newgame" class="btn btn--ghost">New game</button>
+        </div>
+      </div>
+    </div>
+    <!-- Results / cup intermission / cup podium — one overlay, three dressings
+         (showResults picks by series state). Sub = "Cup · Race M of N"; podium =
+         top-three steps at cup end; next = "Next up: … starting in N…". -->
+    <div id="results" class="hidden">
+      <h2 id="results-title">Results</h2>
+      <div id="results-sub" class="results-sub hidden"></div>
+      <ol id="results-list"></ol>
+      <div id="results-next" class="results-next hidden"></div>
+      <button id="results-newgame" class="btn btn--brand">New Game</button>
+    </div>
+  </section>
+
+  <!-- The display's OWN relay link (the set-link effect): "Reconnecting" with
+       the kit's attempt counter while the backoff runs, then "Disconnected"
+       with a RECONNECT once the budget is spent. OUTSIDE every screen section,
+       because show() hides all but one and this must stand over any of them,
+       the boot cover included: a boot with no relay must say so. -->
+  <div id="link-overlay" class="hidden">
+    <div class="link-card">
+      <h2 id="link-heading">Reconnecting…</h2>
+      <div id="link-status" class="link-status"></div>
+      <button id="link-reconnect" class="btn btn--brand hidden">Reconnect</button>
+    </div>
+  </div>
+
+  <!-- Transient "Copied" confirmation, shown when the join box is clicked. -->
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  <!-- Audio-unlock hint: browsers keep a page muted until a real click/key on
+       it, so this pill shows while sound is still locked (lobby and race
+       alike). Any gesture unlocks; clicking the pill is the obvious one. -->
+  <button id="sound-hint" class="sound-hint hidden">🔇 tap for sound</button>
+
+  <script type="module" src="display/main.js?v=__APP_V__"></script>
+</body>
+</html>

@@ -1,0 +1,560 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <!-- interactive-widget=resizes-visual: the software keyboard OVERLAYS the
+       page and the browser pans the focused input into view — Android now
+       behaves like iOS always has. resizes-content was tried: shrinking the
+       layout viewport re-fired the small-screen font tiers (controller.css),
+       visibly scaling the name form down under the player's fingers. -->
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover, interactive-widget=resizes-visual" />
+  <!-- Both dress the Paper Balloon launcher's name sheet (contract §2): color-scheme
+       its text and controls (and, §4, the status-bar icons), theme-color its
+       surface: the ground the page art fades into, which a browser also
+       uses for its address bar. The sheet's accent is controller.css's
+       accent-color on :root. -->
+  <meta name="color-scheme" content="light" />
+  <meta name="app-version" content="__APP_VERSION__" />
+  <meta name="relay-url" content="__RELAY_URL__" />
+  <title>Tiny Track</title>
+  <meta name="description" content="The phone controller for Tiny Track Party: pick your car and steer by tilting your phone." />
+  <!-- Every room-code-shaped path serves this page (.htaccess), so search
+       engines would index each one as a duplicate. Not robots.txt: a crawler
+       barred from the page never sees its noindex. -->
+  <meta name="robots" content="noindex" />
+  <meta property="og:type" content="website" />
+  <!-- Room links keep their own URL so a shared invitation opens the right controller. -->
+  <meta property="og:title" content="Join a Tiny Track Party race" />
+  <meta property="og:description" content="Join the race on your phone, pick a toy car and tilt to steer." />
+  <meta property="og:image" content="https://tinytrack.paperballoon.games/assets/brand/web/share.jpg" />
+  <meta property="og:image:type" content="image/jpeg" />
+  <meta property="og:image:width" content="2400" />
+  <meta property="og:image:height" content="1260" />
+  <meta property="og:image:alt" content="Tiny Track Party! A red toy car races past a snowy alpine village." />
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="Join a Tiny Track Party race" />
+  <meta name="twitter:description" content="Join the race on your phone, pick a toy car and tilt to steer." />
+  <meta name="twitter:image" content="https://tinytrack.paperballoon.games/assets/brand/web/share.jpg" />
+  <meta name="twitter:image:alt" content="Tiny Track Party! A red toy car races past a snowy alpine village." />
+  <!-- Paper Balloon shell §10: rotate to landscape before first paint. MUST be an
+       external classic script this early — inline dies on the CSP, a module runs
+       too late and the player watches the page turn. -->
+  <script src="controller/shellOrient.js?v=__APP_V__"></script>
+  <link rel="preload" as="font" type="font/woff2" href="assets/fonts/fredoka-variable.woff2" crossorigin />
+  <link rel="preload" as="font" type="font/woff2" href="assets/fonts/nunito-variable.woff2" crossorigin />
+  <link rel="stylesheet" href="shared/theme.css?v=__APP_V__" />
+  <link rel="stylesheet" href="controller/controller.css?v=__APP_V__" />
+  <script defer src="shared/protocol.js?v=__APP_V__"></script>
+  <script defer src="partyplug/PartyConnection.js?v=__APP_V__"></script>
+  <script defer src="partyplug/PartyFastlane.js?v=__APP_V__"></script>
+  <script defer src="https://www.airconsole.com/api/airconsole-1.11.0.js"></script>
+  <script defer src="partyplug/AirConsoleAdapter.js?v=__APP_V__"></script>
+  <script defer src="partyplug/AirConsoleStorage.js?v=__APP_V__"></script>
+  <script defer src="controller/controller-airconsole.js?v=__APP_V__"></script>
+</head>
+<body class="airconsole">
+  <!-- Shared SVG defs. The gear glyph is drawn ONCE and <use>d by both settings
+       buttons (lobby + game) — controller.css tunes them to read as the same
+       control on both screens, and the path's widened centre hole is itself
+       tuned, so the drawing must not fork. display:none inline, NOT the hidden
+       attribute: WebKit doesn't honour HTML hidden on SVG-namespace elements
+       and would lay this out as a default-size box. The path carries no fill
+       so currentColor inherits at each use site. -->
+  <svg style="display:none" aria-hidden="true"><symbol id="gear" viewBox="0 0 24 24"><path d="M19.14 12.94c.04-.3.06-.61.06-.94 0-.32-.02-.64-.07-.94l2.03-1.58c.18-.14.23-.41.12-.61l-1.92-3.32c-.12-.22-.37-.29-.59-.22l-2.39.96c-.5-.38-1.03-.7-1.62-.94l-.36-2.54c-.04-.24-.24-.41-.48-.41h-3.84c-.24 0-.43.17-.47.41l-.36 2.54c-.59.24-1.13.57-1.62.94l-2.39-.96c-.22-.08-.47 0-.59.22L2.74 8.87c-.12.21-.08.47.12.61l2.03 1.58c-.05.3-.09.63-.09.94s.02.64.07.94l-2.03 1.58c-.18.14-.23.41-.12.61l1.92 3.32c.12.22.37.29.59.22l2.39-.96c.5.38 1.03.7 1.62.94l.36 2.54c.05.24.24.41.48.41h3.84c.24 0 .44-.17.47-.41l.36-2.54c.59-.24 1.13-.56 1.62-.94l2.39.96c.22.08.47 0 .59-.22l1.92-3.32c.12-.22.07-.47-.12-.61l-2.01-1.58zM12 16.9c-2.7 0-4.9-2.21-4.9-4.9s2.21-4.9 4.9-4.9 4.9 2.21 4.9 4.9-2.21 4.9-4.9 4.9z"/></symbol></svg>
+
+  <!-- Close (X) — the top-RIGHT corner, gone while a dialog is up. This one
+       stands alone on the name and results screens; in the lobby the X is the
+       last key in the settings pill (#lobby-close), and in a race the pause
+       button holds the corner and the way out is the pause menu's "Leave game".
+       In the Paper Balloon launcher it leaves the game (contract §3); in a browser it
+       backs out of the room to the name screen and leaves fullscreen.
+       closeButton.js owns when each shows. -->
+  <button id="close-btn" class="icon-btn close-btn hidden" type="button" aria-label="Close"><svg class="close-glyph" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+
+  <!-- Name -->
+  <section id="name">
+    <div class="wordmark name-wordmark"><span>TINY TRACK</span><span class="l2">PARTY!</span></div>
+    <form id="name-form">
+      <input id="name-input" type="text" placeholder="Your name" maxlength="16" autocomplete="off" />
+      <button id="join-btn" type="submit" class="btn btn--brand">Join race</button>
+      <!-- The app offer's second stage (appOffer.js): once the player picked the
+           browser, the app stays one quiet row under Join. -->
+      <a id="app-nudge" class="app-nudge app-link">
+        <img class="app-nudge__icon" src="controller/paperballoon-controller.webp?v=__APP_V__" alt="" width="38" height="38" loading="lazy" />
+        <span class="app-nudge__title">Get the app</span>
+        <svg class="app-nudge__chev" viewBox="0 0 10 16" aria-hidden="true" focusable="false"><path d="M2.5 2l5 6-5 6"/></svg>
+      </a>
+    </form>
+    <div id="name-status"></div>
+    <!-- The app offer (appOffer.js): a sheet along the bottom edge while <html>
+         has .app-offer-up, standing in for the form until the player picks. -->
+    <div id="app-offer" class="app-offer" role="dialog" aria-labelledby="app-offer-name">
+      <div class="app-offer__app">
+        <img class="app-offer__icon" src="controller/paperballoon-controller.webp?v=__APP_V__" alt="" width="76" height="76" loading="lazy" />
+        <div>
+          <h2 id="app-offer-name" class="app-offer__name">Paper Balloon Controller</h2>
+          <p class="app-offer__line">Plays best in the app</p>
+          <p class="app-offer__size"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg>Under 5 MB</p>
+        </div>
+      </div>
+      <div class="app-offer__actions">
+        <a id="app-offer-link" class="btn btn--brand app-link">Get the app</a>
+        <button id="app-offer-browser" type="button" class="app-offer__browser">Play in the browser</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- Lobby — who you are, your car, the track (the shared display owns the
+       player roster). -->
+  <!-- ONE landscape grammar for both lobby pages: a slim ribbon on top (name,
+       the page's key, settings), the CHOICES as a tile grid taking every pixel
+       between, and a slim action row along the bottom. The car page and the race
+       page differ only in what fills the grid, so stepping between them moves
+       nothing structural. Layout in controller.css (#lobby). -->
+  <section id="lobby" class="hidden">
+    <!-- Identity ribbon — your NAME in your livery on the left (in the
+         launcher a tap renames), and one pill of keys pinned far right: the
+         Settings gear and the close X (the race's gear + pause, in the same
+         corner), behind whatever KEY the page below needs. Today that is
+         the race page's star count, which opens #stars-overlay (buildModePicker;
+         hidden on the car page, whose ratings name themselves in the tile). It
+         rides up here because the ribbon is the one row that is not the
+         choices — the grid gets every pixel below it. Nothing else lives here: the lobby's navigation is the
+         action corner at the bottom. -->
+    <div class="lobby-top">
+      <div class="lobby-me"><button id="me-name" class="lobby-me__name" type="button"></button></div>
+      <span class="pill lobby-launch">All cups free during launch</span>
+      <div class="key-pill lobby-keys">
+        <div id="race-key" class="race-key"></div>
+        <button id="settings-btn" class="settings-btn icon-btn" type="button" aria-label="Settings" aria-haspopup="dialog"><svg class="gear-glyph" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#gear"/></svg></button>
+        <button id="lobby-close" class="icon-btn close-btn hidden" type="button" aria-label="Close"><svg class="close-glyph" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+      </div>
+    </div>
+
+    <div class="lobby-car">
+      <!-- your car — no section header; the tiles speak for themselves. Each
+           carries its render, its name and its four stat ratings, every rating
+           named in its own row (buildCarPicker). -->
+      <div id="carpick" class="carpick"></div>
+    </div>
+
+    <div class="lobby-race">
+      <!-- what to race — host only: one grid of tiles, a cup (4-race Grand
+           Prix) or one of the three random runs. Everyone else sees the pick on
+           the big screen instead. No header — the tiles say it, and dropping
+           the kicker keeps this page's top level with the car page's.
+           Hidden until the catalog arrives (it rides the room snapshot); see
+           renderModePicker — the wrappers are display:contents, so a hidden
+           #trackpick leaves both grid areas to the car half (the "No picker"
+           note in controller.css). -->
+      <div id="trackpick" class="trackpick hidden">
+        <div id="track-strip" class="trackpick__strip"></div>
+      </div>
+    </div>
+
+    <!-- The ACTION CORNER — one slim row along the bottom: the note far LEFT,
+         the buttons far RIGHT. Non-hosts ready up here; the host's button is the
+         stepper, "Select race" on the car page and "Start race" on the race page
+         (renderReadyFoot, ui.js), with the ghost chip beside it as the way back.
+         There is no tab strip: this pair IS the navigation, which is why the
+         chip is a real control and not decoration.
+         The note used to hang ABOVE the button as a floating chip, which cost
+         the row its own height again in reserved paper; in the row it takes the
+         width nothing else wants and the grid keeps the height. -->
+    <div class="lobby-go">
+      <div id="ready-note"></div>
+      <button id="lobby-back" class="btn btn--ghost lobby-back hidden" type="button"><svg class="back-glyph" viewBox="0 0 10 16" aria-hidden="true" focusable="false"><path d="M7.5 2 2.5 8l5 6"/></svg>Car</button>
+      <button id="ready-btn" class="btn btn--brand hidden">I’m ready</button>
+    </div>
+  </section>
+
+  <!-- Game: tilt (or the ‹ › buttons) to steer. Landscape-only layout: the
+       steer indicator sits centred mid-screen (the display bar's own
+       shape, a touch taller), with pause + settings in a row beside it — there is no
+       height for a fixed top-corner button column. The mode class (mode-tilt /
+       mode-buttons, set by setInputMode in driveSurface.js) decides which of
+       the controls below show: tilt = ITEM left, BRAKE right (thumb columns);
+       buttons = three equal ‹ / ITEM / › in a row, hold both ‹ › to brake. -->
+  <section id="game" class="hidden mode-tilt">
+    <div id="drive-hud" class="hidden">
+      <!-- Top row: player name left, settings + pause FAR RIGHT. No place/lap on
+           the phone; the live standings live on the big screen. -->
+      <div class="hud-top">
+        <button id="hud-name" class="hud-name" type="button"></button>
+        <div class="hud-btns key-pill">
+          <button id="settings-btn-game" class="icon-btn" type="button" aria-label="Settings" aria-haspopup="dialog"><svg class="gear-glyph" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#gear"/></svg></button>
+          <button id="pause-btn" class="icon-btn" aria-label="Pause"><span class="pause-glyph"></span></button>
+        </div>
+      </div>
+      <!-- Mid row: the steer indicator over a one-line mode hint (which of the
+           two spans shows rides the #game mode class). The motion chip sits
+           with them — mid-race, tilt mode only, while tilt is blocked (see
+           refreshMotionTip); a tap reopens the motion-blocked popup to fix it
+           on the spot. -->
+      <div class="hud-mid">
+        <div class="steer">
+          <div class="steer__track"><div id="steer-fill"></div></div>
+        </div>
+        <div class="hud-under">
+          <div class="hud-hint">
+            <span class="hud-hint__tilt">Tilt your phone to steer</span>
+            <span class="hud-hint__buttons">Hold left + right to brake</span>
+          </div>
+          <button id="motion-tip" class="motion-tip hidden" type="button">Tilt steering is off. Tap to fix.</button>
+        </div>
+      </div>
+      <div class="drive-controls">
+        <button id="steer-left" class="steerbtn" aria-label="Steer left"><span class="steer-glyph steer-glyph--l"></span></button>
+        <button id="action-btn" class="action" disabled aria-label="Use item">ITEM</button>
+        <button id="steer-right" class="steerbtn" aria-label="Steer right"><span class="steer-glyph steer-glyph--r"></span></button>
+        <button id="brake-btn" class="brake">BRAKE</button>
+      </div>
+    </div>
+    <!-- Pause overlay — frosted glass. Continue and Leave game are everyone's;
+         the middle one is the host's only: "New game", behind a confirm
+         while a series runs (pauseMenu.js). Leave game is THIS phone's exit,
+         so the TV's own menu has no twin of it. -->
+    <div id="pause-overlay" class="hidden">
+      <h2>Paused</h2>
+      <button id="pause-continue" class="btn btn--brand">Continue</button>
+      <button id="pause-newgame" class="btn btn--ghost">New game</button>
+      <button id="pause-leave" class="btn btn--ghost">Leave game</button>
+    </div>
+  </section>
+
+  <!-- Results — shown once your car finishes; the board fills in as the rest of
+       the field crosses the line. The host starts the next game from here.
+       During a cup it doubles as the intermission (points board, host's "Next
+       race") and the final podium board. -->
+  <section id="results" class="hidden">
+    <h2 id="results-title" class="results-title">Results</h2>
+    <!-- WHERE YOU CAME, and nothing else. The cup table is the TV's, and the TV
+         now REVEALS it — counting the points across and re-ranking as it goes —
+         so a phone printing the new standing the moment the board appears would
+         hand four people the answer before the big screen got to it. One
+         ranking also means there is only one number here, which is the only way
+         it can never be mistaken for the other one. See resultsBoard.js. -->
+    <div id="result-me" class="result-me hidden">
+      <span id="result-place" class="result-me__place">–</span>
+      <span id="result-time" class="res-time"></span>
+    </div>
+    <div id="result-foot">
+      <button id="leavecup-btn" class="btn btn--ghost hidden" type="button" aria-haspopup="dialog">New game</button>
+      <button id="newgame-btn" class="btn btn--brand hidden">New game</button>
+      <div id="result-wait" class="result-wait hidden"></div>
+    </div>
+    <!-- The one question a cup ends on, alone on the board's white right half
+         (feedback.js). Its faces open the form below. -->
+    <div id="result-ask" class="result-ask hidden">
+      <span id="result-ask-label" class="result-ask__label">How much fun was that?</span>
+      <div id="result-ask-faces" class="fb-faces" role="radiogroup" aria-labelledby="result-ask-label"></div>
+      <span id="result-ask-done" class="result-ask__done hidden"><span class="fb__mark"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span>Thanks for the feedback!</span>
+    </div>
+  </section>
+
+  <!-- Feedback: a frost layer over the cup's last board, or over the way out of
+       a cup left early (feedback.js askOnLeaving), one pane at a time.
+       Typing has a pane of its own because the keyboard takes the lower half of
+       a landscape phone: the field has to be all that is left above it. -->
+  <div id="feedback-overlay" class="fb hidden" tabindex="-1" role="dialog" aria-modal="true" aria-labelledby="fb-title">
+    <div id="fb-form" class="fb__pane">
+      <div class="fb__head">
+        <h2 id="fb-title" class="fb__title">How was that race?</h2>
+      </div>
+      <div class="fb__body">
+        <div class="fb__ratings">
+          <div class="fb-rate">
+            <span id="fb-fun-label" class="fb-rate__name">Fun</span>
+            <div id="fb-faces" class="fb-faces" role="radiogroup" aria-labelledby="fb-fun-label" data-set="fun"></div>
+          </div>
+          <div class="fb-rate">
+            <span id="fb-controls-label" class="fb-rate__name">Controls</span>
+            <div class="seg seg--3" role="radiogroup" aria-labelledby="fb-controls-label" data-set="controls">
+              <button type="button" class="seg__opt" role="radio" aria-checked="false" data-value="awkward">Awkward</button>
+              <button type="button" class="seg__opt" role="radio" aria-checked="false" data-value="okay">Okay</button>
+              <button type="button" class="seg__opt" role="radio" aria-checked="false" data-value="great">Great</button>
+            </div>
+          </div>
+          <div class="fb-rate">
+            <span id="fb-bots-label" class="fb-rate__name">Bots</span>
+            <div class="seg seg--3" role="radiogroup" aria-labelledby="fb-bots-label" data-set="bots">
+              <button type="button" class="seg__opt" role="radio" aria-checked="false" data-value="too-easy">Too easy</button>
+              <button type="button" class="seg__opt" role="radio" aria-checked="false" data-value="just-right">Just right</button>
+              <button type="button" class="seg__opt" role="radio" aria-checked="false" data-value="too-hard">Too hard</button>
+            </div>
+          </div>
+        </div>
+        <div class="fb__texts">
+          <button type="button" class="fb-field" data-field="liked">
+            <span class="fb-field__label">What did you like?</span>
+            <span id="fb-liked" class="fb-field__value"></span>
+          </button>
+          <button type="button" class="fb-field" data-field="disliked">
+            <span class="fb-field__label">What bugged you?</span>
+            <span id="fb-disliked" class="fb-field__value"></span>
+          </button>
+        </div>
+      </div>
+      <div class="fb__foot">
+        <button id="fb-stats" type="button" class="fb-check" role="switch" aria-checked="true">
+          <span class="fb-check__box"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span>
+          Include race stats
+        </button>
+        <button id="fb-whats" type="button" class="fb-link">What's sent?</button>
+        <span id="fb-error" class="fb__error" role="status"></span>
+        <!-- Not now, worded for where it goes (feedback.js render): Back to the
+             cup's board, answers kept, or Skip on the way out, which leaves. -->
+        <button id="fb-dismiss" type="button" class="btn btn--ghost">Back</button>
+        <button id="fb-send" type="button" class="btn btn--brand" disabled>Send</button>
+      </div>
+    </div>
+
+    <div id="fb-typing" class="fb__pane hidden">
+      <div class="fb__head">
+        <label id="fb-input-label" class="fb__title" for="fb-input">What did you like?</label>
+        <span id="fb-count" class="fb__count">0 / 300</span>
+        <button id="fb-done" type="button" class="btn btn--brand fb__done">Done</button>
+      </div>
+      <textarea id="fb-input" class="fb__input" maxlength="300" rows="2" enterkeyhint="done" autocapitalize="sentences"></textarea>
+    </div>
+
+    <div id="fb-whatsent" class="fb__pane hidden">
+      <div class="fb__head">
+        <button id="fb-back" class="icon-btn" type="button" aria-label="Back"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M15 5l-7 7 7 7"/></svg></button>
+        <h2 class="fb__title">Race stats</h2>
+      </div>
+      <dl id="fb-sent-list" class="fb__stats"></dl>
+      <p class="fb__note">No names, no room code, nothing that says who you are.
+        <span id="fb-sent-off" class="fb__off hidden">Race stats are off: none of this will be sent.</span></p>
+    </div>
+
+    <div id="fb-thanks" class="fb__pane fb__pane--thanks hidden">
+      <span class="fb__mark"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span>
+      <h2 class="fb__title">Sent. Thanks!</h2>
+      <p class="fb__note">It helps us make the game better.</p>
+    </div>
+  </div>
+
+  <!-- Connection overlay — screen-agnostic. Covers the phone whenever the relay
+       link drops so the player isn't tapping a dead surface: "Reconnecting…" while
+       PartyConnection retries, then "Connection lost" with a retry (and a nudge to
+       the big screen's reconnect QR) once it gives up. Hidden on a clean (re)join. -->
+  <div id="conn" class="conn hidden" role="alertdialog" aria-live="assertive">
+    <div class="conn__card">
+      <div id="conn-title" class="conn__title">Reconnecting…</div>
+      <div id="conn-msg" class="conn__msg"></div>
+      <button id="conn-retry" type="button" class="btn btn--brand hidden">Try again</button>
+      <!-- Escape hatch for terminal states (display gone for good, seat taken
+           over, retries exhausted) — without it the overlay is a dead end and
+           only the back gesture gets you out. -->
+      <button id="conn-leave" type="button" class="btn btn--ghost hidden">Exit to start</button>
+    </div>
+  </div>
+
+  <!-- Settings popup — frosted glass like #pause-overlay/#conn, sits ABOVE the
+       lobby and BELOW #conn (z 17) so a dropped link always wins. Two labelled
+       groups in a LEFT column — this phone's steering, then the TV's own
+       settings — with "Got it" at its foot, and the animated how-to-drive demo
+       for the picked mode on the RIGHT. The demo doubles as the tutorial: the
+       sheet auto-shows ONCE per device on first lobby entry (localStorage
+       'tinytrack_seen_help'); the gear buttons reopen it. The motion-permission
+       recovery is a SEPARATE popup (#motion-overlay). Wiring in modals.js. -->
+  <div id="settings-overlay" class="hidden" tabindex="-1" role="dialog" aria-modal="true" aria-labelledby="settings-title">
+    <!-- .is-buttons (set by refreshSettingsCard) flips the demo, its headline
+         and the legend to button steering; the default card teaches tilt. -->
+    <div id="settings-card" class="settings-card">
+      <!-- Every setting is one ROW: its name, then ONE segmented button holding
+           its two choices, the lesser end on the left like a switch's off
+           (Buttons | Tilt, Off | On, Performance | Quality). The pick is washed
+           in your livery; small print rides inside its choice. Each group is a
+           FIELDSET: an outline round its rows with the caption set into the
+           line (the legend), so a locked group (below) greys while its caption
+           stays readable. -->
+      <div class="settings-col">
+        <!-- The dialog's name: "How to drive" on the first-run sheet
+             (.is-intro), "Settings" from the gear. On a very short phone the
+             full sheet gives it to assistive tech only (controller.css). -->
+        <h2 id="settings-title" class="settings-title"><span class="settings-title--full">Settings</span><span class="settings-title--intro">How to drive</span></h2>
+        <fieldset class="set-group" aria-labelledby="phone-group-label">
+          <legend class="set-cap set-cap--phone"><span id="phone-group-label">This phone</span></legend>
+          <div class="set-row">
+            <span id="steer-label" class="set-row__name">Steering</span>
+            <div class="seg" role="radiogroup" aria-labelledby="steer-label">
+              <button id="input-buttons" type="button" class="seg__opt" role="radio" aria-checked="false">Buttons</button>
+              <!-- Re-resolved on every open by refreshSettingsCard: on a device
+                   with no motion sensor Tilt is disabled and this says why. -->
+              <button id="input-tilt" type="button" class="seg__opt" role="radio" aria-checked="true">Tilt<small id="steer-note">recommended</small></button>
+            </div>
+          </div>
+        </fieldset>
+
+        <!-- The TV's settings control the BIG SCREEN, not this phone, and only
+             the host may change them (the display's C++ verdict re-checks). Every
+             phone sees them, so a player can tell why the TV is quiet; on a
+             non-host phone the group is LOCKED (refreshSettingsCard: .is-locked,
+             choices disabled, flat grey like a locked cup) and the label reads
+             "Host only" with a lock; on the host's own it reads "You're the
+             host". Sound sends SET_SOUND and renders the snapshot's soundOn, so
+             the TV's own mute button and this row stay in step. -->
+        <fieldset id="tv-seg" class="set-group" aria-labelledby="tv-group-label">
+          <legend class="set-cap">
+            <span id="tv-group-label">On the TV</span>
+            <span class="host-chip"><svg class="host-chip__lock" viewBox="0 0 10 11" aria-hidden="true" focusable="false"><rect x="1" y="4.5" width="8" height="6" rx="1.5"/><path d="M2.8 4.5V3.2a2.2 2.2 0 0 1 4.4 0v1.3"/></svg><span class="host-chip__you">You're the host</span><span class="host-chip__only">Host only</span></span>
+          </legend>
+          <div class="set-row">
+            <span id="sound-label" class="set-row__name">Sound</span>
+            <div class="seg" role="radiogroup" aria-labelledby="sound-label">
+              <button id="sound-off" type="button" class="seg__opt" role="radio" aria-checked="false">Off</button>
+              <button id="sound-on" type="button" class="seg__opt" role="radio" aria-checked="true">On</button>
+            </div>
+          </div>
+          <!-- Graphics — only where the TV OFFERS it: the snapshot's frameRate
+               is absent on a display that holds 1080@60, and this row hides
+               with it. Quality is half the TV's rate for a sharper picture; its
+               small print is the TV's own half rate (30, or 25 on a 50 Hz set),
+               filled by refreshSettingsCard. -->
+          <div id="rate-row" class="set-row hidden">
+            <span id="rate-label" class="set-row__name">Graphics</span>
+            <div class="seg" role="radiogroup" aria-labelledby="rate-label">
+              <button id="rate-full" type="button" class="seg__opt" role="radio" aria-checked="true">Performance</button>
+              <button id="rate-half" type="button" class="seg__opt" role="radio" aria-checked="false">Quality<small id="rate-half-hz">30 fps</small></button>
+            </div>
+          </div>
+        </fieldset>
+
+        <button id="settings-done" class="btn btn--brand settings-done" type="button">Got it</button>
+      </div>
+
+      <!-- The stage — the picked mode's animated demo phone under a headline
+           naming the mode, with the legend attached beneath: everything here is
+           information, everything in the column is a choice. Legend rows swap
+           with the mode: tilt teaches ITEM + BRAKE, buttons the ‹ › chord + ITEM,
+           and both end on DRIFT, whose chip is the sticker the demo pops when its
+           loop ends on a drift. -->
+      <div class="demo-stage">
+        <h3 class="demo-title"><span class="demo-title--tilt">Tilt steering</span><span class="demo-title--buttons">Button steering</span></h3>
+        <div class="steer-demo steer-demo--tilt" aria-hidden="true">
+          <div class="phone-lean">
+            <div class="phone-frame">
+              <div class="phone-inner">
+                <span class="phone-island"></span>
+                <span class="phone-name"></span>
+                <div class="mini-steer"><div class="mini-steer__fill"></div></div>
+                <div class="mini-controls">
+                  <span class="mini-btn mini-btn--item">ITEM</span>
+                  <span class="mini-btn mini-btn--brake">BRAKE</span>
+                </div>
+              </div>
+            </div>
+          </div>
+          <span class="demo-drift">DRIFT</span>
+        </div>
+        <div class="steer-demo steer-demo--buttons" aria-hidden="true">
+          <div class="phone-lean">
+            <div class="phone-frame">
+              <div class="phone-inner">
+                <span class="phone-island"></span>
+                <span class="phone-name"></span>
+                <div class="mini-steer"><div class="mini-steer__fill"></div></div>
+                <div class="mini-controls">
+                  <span class="mini-btn mini-btn--steer mini-btn--steerl"><span class="steer-glyph steer-glyph--l"></span></span>
+                  <span class="mini-btn mini-btn--item">ITEM</span>
+                  <span class="mini-btn mini-btn--steer mini-btn--steerr"><span class="steer-glyph steer-glyph--r"></span></span>
+                </div>
+              </div>
+            </div>
+          </div>
+          <span class="demo-drift">DRIFT</span>
+        </div>
+        <div class="settings-legend">
+          <div class="help-ctrl help-ctrl--chord">
+            <span class="help-chip help-chip--steer"><span class="steer-glyph steer-glyph--l"></span><span class="steer-glyph steer-glyph--r"></span></span>
+            <span class="help-ctrl__cap">Hold both to brake</span>
+          </div>
+          <div class="help-ctrl">
+            <span class="help-chip help-chip--item">ITEM</span>
+            <span class="help-ctrl__cap">Tap to use a pickup</span>
+          </div>
+          <div class="help-ctrl help-ctrl--brake">
+            <span class="help-chip help-chip--brake">BRAKE</span>
+            <span class="help-ctrl__cap">Hold to slow &amp; stop</span>
+          </div>
+          <div class="help-ctrl">
+            <span class="help-chip help-chip--drift">DRIFT</span>
+            <span class="help-ctrl__cap"><span class="drift-cap--tilt">Tap brake while steering</span><span class="drift-cap--buttons">Hold one, tap the other</span></span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Motion-blocked popup — a SEPARATE alert (not part of the instructions): shown
+       when the tilt sensor is blocked (iOS denied), with the live recovery path. A
+       device with no sensor at all never sees it — it is put on button steering (main.js onMotionState)
+       and the settings card's Tilt option is disabled with a note saying why. Sits above
+       #settings-overlay (z 18) but below #conn. Title, copy + the primary button's
+       action come from tilt.motionState (see refreshMotionPopup / motionHelpCopy).
+       Once iOS has denied, that button RELOADS (the only way to re-raise the
+       prompt) rather than uselessly re-requesting. -->
+  <div id="motion-overlay" class="hidden" tabindex="-1" role="alertdialog" aria-modal="true" aria-labelledby="motion-title" aria-describedby="motion-status">
+    <div class="settings-card motion-card">
+      <h2 id="motion-title">Motion sensor is blocked</h2>
+      <p id="motion-status" class="help-copy"></p>
+      <button id="motion-allow" class="btn btn--brand" type="button">Reload &amp; ask again</button>
+      <p id="motion-fix" class="help-copy help-motion-fix hidden"></p>
+      <button id="motion-done" class="btn btn--ghost" type="button">Got it</button>
+    </div>
+  </div>
+
+  <!-- Stars popup — opened by the race page's star count chip. The couch's
+       count, what each tier of stars takes, and while a cup is locked, what
+       opens it. Same shape and layer as #motion-overlay (never both at once:
+       each opens only from a tap on the lobby). Filled by renderStarsCard
+       (shared/trackPicker.js); wiring in modals.js. -->
+  <div id="stars-overlay" class="hidden" tabindex="-1" role="dialog" aria-modal="true" aria-labelledby="stars-title">
+    <div class="settings-card motion-card">
+      <h2 id="stars-title">Stars</h2>
+      <p id="stars-count" class="help-copy"></p>
+      <ul id="stars-rules" class="stars-rules"></ul>
+      <p id="stars-unlock" class="help-copy"></p>
+      <button id="stars-done" class="btn btn--ghost" type="button">Got it</button>
+    </div>
+  </div>
+
+  <!-- Leave-cup confirm — opened only by the host's mid-cup "New game" on the
+       intermission board, so it never stacks with the lobby popups. Same shape
+       and layer as #stars-overlay. Leaving throws away the cup's points for the
+       whole couch, which is why this one asks first. -->
+  <div id="leavecup-overlay" class="hidden" tabindex="-1" role="alertdialog" aria-modal="true" aria-labelledby="leavecup-title" aria-describedby="leavecup-copy">
+    <div class="settings-card motion-card">
+      <h2 id="leavecup-title">Start a new game?</h2>
+      <p id="leavecup-copy" class="help-copy">Everyone goes back to the lobby and this cup's points are lost.</p>
+      <button id="leavecup-confirm" class="btn btn--danger" type="button">New game</button>
+      <button id="leavecup-cancel" class="btn btn--ghost" type="button">Keep racing</button>
+    </div>
+  </div>
+
+  <!-- Rotate overlay — the controller is LANDSCAPE-ONLY. Pure CSS: the portrait
+       media query shows it over everything (z 40, above #conn) so no screen is
+       usable sideways-wrong. In the Paper Balloon shell the launcher pins landscape
+       (§10) so this never shows; in a plain browser it is the fallback for
+       platforms where fullscreen + orientation lock (orientation.js) can't be
+       had, iOS Safari first among them. -->
+  <div id="rotate" class="rotate" role="alertdialog" aria-live="assertive" aria-labelledby="rotate-title" aria-describedby="rotate-msg">
+    <div class="rotate__card">
+      <div class="rotate__phone" aria-hidden="true"></div>
+      <h2 id="rotate-title" class="rotate__title">Turn your phone sideways</h2>
+      <p id="rotate-msg" class="rotate__msg">This controller plays in landscape. Once you're sideways, lock rotation so tilting doesn't flip the screen.</p>
+    </div>
+  </div>
+
+  <!-- Latency chip — one-way (RTT/2), pinned bottom-right across all screens.
+       Hidden until the first reading lands (post-join). The bolt shows only
+       while the input/ping path is on the P2P fastlane DataChannel. -->
+  <div id="latency" class="latency hidden" role="status" aria-live="off">
+    <span class="latency__bolt" aria-hidden="true"></span><span class="latency__text">-- ms</span>
+  </div>
+
+  <script type="module" src="controller/main.js?v=__APP_V__"></script>
+</body>
+</html>

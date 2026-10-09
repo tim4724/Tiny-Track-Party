@@ -12,7 +12,7 @@
 // unrelated concerns sharing one module scope, not because the file was long.
 import { ControllerNet } from './Net.js';
 import { TiltInput } from './TiltInput.js';
-import { Haptics } from './Haptics.js';
+import { Haptics, airConsoleBackend } from './Haptics.js';
 import { buildCarPicker } from '../shared/carPicker.js';
 import { setCarSpinActive } from '../shared/carThumbs.js';
 import { buildModePicker } from '../shared/trackPicker.js';
@@ -41,6 +41,11 @@ import { offerPlatform, showAppOffer, dropAppOffer } from './appOffer.js';
 
 const { MSG, ROOM_STATE } = window;
 const el = (id) => document.getElementById(id);
+
+// AirConsole (controller.html): the bootstrap swapped the transport globals
+// before this module ran and left the platform surface here — the ready
+// promise, the profile nickname, SDK-routed haptics. Null everywhere else.
+const acBoot = window.__acController || null;
 
 const screens = { name: el('name'), lobby: el('lobby'), game: el('game'), results: el('results') };
 // Screen "depth": name is the entry point (0); every in-room screen sits one
@@ -102,8 +107,9 @@ function syncShellBack() {
 // something landed. ONE motor, so every cue routes through this instance: a
 // transient fired while the brake rumble is running would otherwise silence it
 // until the next renewal. Cues are NAMED effects (Haptics.js EFFECTS); the
-// launcher plays them as native primitives where it can.
-const haptics = new Haptics(hapticBackend);
+// launcher plays them as native primitives where it can, and on AirConsole the
+// SDK does (navigator.vibrate is blocked by the AC iframe's permissions policy).
+const haptics = new Haptics(acBoot ? airConsoleBackend(acBoot.airconsole, window.AirConsole.VIBRATE) : hapticBackend);
 const buzz = (name) => haptics.tick(name);
 
 let myColorIndex = null;
@@ -307,7 +313,10 @@ initDriveSurface({ tilt, buzz, haptics });
 initRaceStats({ isDriving, inputMode: () => inputMode, fastlaneUp: () => net._fastlaneUp() });
 initFeedback({ buzz, onToggle: syncShellBack });
 setInputMode(inputMode);
-initOrientation({ inShell });
+// "The platform owns the device" covers AirConsole too: the SDK pins the
+// orientation (see the bootstrap's constructor options), and fullscreen
+// requests from inside the AC iframe are its host's business, not ours.
+initOrientation({ inShell: inShell || !!acBoot });
 initPressPaint();
 
 function setStatus(t) { el('name-status').textContent = t; }
@@ -808,7 +817,10 @@ function dropRoom() {
   hideConn();
 }
 window.addEventListener('popstate', () => {
-  if (inShell) return;   // the launcher owns leaving (§3) — we never pushed, and don't self-leave
+  // The launcher and AirConsole own leaving (§3): we never pushed, and don't
+  // self-leave. In the AC iframe a spurious pop (SDK location check, bfcache)
+  // must not disconnect a live seat.
+  if (inShell || acBoot) return;
   if (!currentScreen || currentScreen === 'name') return;
   // Match the launcher's dialog order. Keep the room entry for the next Back.
   if (closeTopModal() || closeFeedback()) {
@@ -985,7 +997,8 @@ installBackHook(() => {
 // the player to pick a name. Either way, ask the relay first whether the room is
 // there (Net.checkRoom); a ?scenario= page's fake code is held by no relay.
 const isScenario = !!new URLSearchParams(location.search).get('scenario');
-if (!isScenario) net.checkRoom();
+// AirConsole has no relay room to ask about: the SDK is the transport.
+if (!isScenario && !acBoot) net.checkRoom();
 if (shellName) {
   // Never flash the name screen (it's the default-visible section): hide it up
   // front and go straight to joining. The launcher's own joining cover floats
@@ -997,6 +1010,53 @@ if (shellName) {
   // its screen from fake data below. Joining would race that harness import to
   // the relay's "Room not found" for the fake code, and end the session.
   if (!isScenario) joinRace(shellName);
+} else if (acBoot) {
+  // AirConsole owns identity like the shell does: there is no name to type, so
+  // the form goes — but the name screen STAYS, as the surface we wait on.
+  //
+  // Hiding it outright (what the shell can afford, having its own chrome
+  // behind) left this page with nothing on it whatsoever until the retained
+  // snapshot arrived: a blank phone whose only mark was the latency chip
+  // reading "no signal". The gap is real and not rare — the snapshot is the
+  // FIRST thing that puts this phone on a screen (there is no per-phone
+  // greeting to land sooner; see protocol.js), so any display that is booting,
+  // slow or absent leaves the page empty for exactly that long. It is also the
+  // one state `onStatus` cannot report from: its full-screen #conn overlay is
+  // gated on being IN a room, on the reasoning that anywhere else the name
+  // screen's own status line is enough. That is still true — so keep the name
+  // screen, and the status line is enough here too. (The form is CSS-dead on
+  // AC from first paint — controller.css — so it never flashes.)
+  setStatus('Connecting…');
+  acBoot.ready.then(async () => {
+    // Awaited so this lands AFTER the join: joinRace clears the status line and
+    // the transport's synchronous `joined` (onJoined) clears it again, so a
+    // message set before either would be wiped by both. If the snapshot beats
+    // us here, syncRoom has already shown a screen and the text is never seen.
+    await joinRace(acBoot.nickname());
+    setStatus('Waiting for the screen…');
+  });
+  // The pref shim hydrates after the module read its defaults — re-apply the
+  // one pref that changes live wiring (steering mode; a stored car pick is
+  // read later, at WELCOME, and usually wins the race).
+  acBoot.storage.onLoad(() => applyInputMode(storedInputMode()));
+  // Live profile rename (the AC profile editor, or a late-loading profile):
+  // same path as the CouchPad launcher's setName. Only our own device — the
+  // event fires for every device whose profile changed. The adapter never
+  // wires onDeviceProfileChange, so this assignment is durable.
+  acBoot.airconsole.onDeviceProfileChange = (deviceId) => {
+    if (deviceId !== acBoot.airconsole.getDeviceId()) return;
+    const n = cleanName(acBoot.nickname());
+    if (n) renameTo(n);
+  };
+  // TILT rides the SDK's device_motion relay (armed in the bootstrap): no AC
+  // embedder delegates motion sensors to the game iframe, so DeviceOrientation
+  // never fires here and the relay is the only source. Its alpha/beta/gamma
+  // are orientation angles (see TiltInput.relayOrientation); x/y/z, the
+  // accelerometer, is not needed.
+  acBoot.airconsole.onDeviceMotion = (data) => {
+    acBoot.noteMotion(data);   // TEMPORARY debug overlay (controller-airconsole.js)
+    if (data && typeof data.beta === 'number') tilt.relayOrientation(data.beta, data.gamma);
+  };
 } else {
   show('name');
   // A phone browser is offered the app first (appOffer.js). A launcher too old
@@ -1004,7 +1064,7 @@ if (shellName) {
   const offerOs = inShell || isScenario ? null : offerPlatform(navigator.userAgent);
   if (offerOs) showAppOffer(offerOs, buzz);
 }
-window.__net = net; window.__wakeLock = wakeLock; // debug/test handles (parity with the display)
+window.__net = net; window.__wakeLock = wakeLock; window.__tilt = tilt; // debug/test handles (parity with the display)
 
 // Gallery / test mode: ?scenario=… lays out a single screen from fake data
 // without connecting to the relay (the controller never auto-connects, so
