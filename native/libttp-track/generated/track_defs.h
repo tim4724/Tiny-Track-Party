@@ -1252,7 +1252,7 @@ constexpr SetDef kSet_ribbon[] = {
   { "set-village-church", 0x1.47160956c0d6fp-2, 0x1.afe76c8b43958p+3, 0x1.3ab851eb851ecp+5, 0x0p+0, 0x1.4p+0, 1 },
   { "set-village-street", 0x1.818e757928e0dp-2, 0x1p+2, 0x1p+0, 0x0p+0, 0x1p+0, 1 },
   { "set-village-street-b", 0x1.a486ad2dcb146p-2, 0x1p+2, 0x0p+0, 0x0p+0, 0x1p+0, 1 },
-  { "set-village-street-c", 0x1.841b328b6d86fp-2, -0x1.0333333333333p+2, -0x1.68p+7, 0x0p+0, 0x1p+0, 1 },
+  { "set-village-street-c", 0x1.8e78183f91e64p-2, -0x1.0333333333333p+2, -0x1.68p+7, 0x0p+0, 0x1p+0, 1 },
   { "set-village-street-d", 0x1.abe61cffeb075p-2, -0x1p+2, -0x1.68p+7, 0x0p+0, 0x1p+0, 1 },
   { "set-cottage-row", 0x1.36f3f52fc2657p-1, -0x1.e53f7ced91687p+2, 0x1.5a8p+7, 0x0p+0, 0x1p+0, 1 },
   { "set-windmill", 0x1.32617c1bda512p-1, 0x1.7b0a3d70a3d71p+3, 0x1.46e6666666666p+7, 0x0p+0, 0x1p+0, 1 },

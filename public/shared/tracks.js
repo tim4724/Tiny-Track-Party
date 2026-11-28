@@ -1620,12 +1620,15 @@ export const TRACKS = {
     // the road with its lychgate to it. A
     // piece's box holds the verge band down under it (bandHold), so nothing
     // here is one piece over a whole loop: every box keeps 2 u or more off
-    // the kerbs, and the road keeps its verge.
+    // the kerbs, and the road keeps its verge. The street's west row stands
+    // forward of the grid cell whose far corner the south loop's deck caps
+    // (TtpRenderer buildTerrainCap): a footprint reaching into it levelled
+    // the row to that corner, under the pavement it fronts.
     set: [
       { model: 'set-village-church', u: 0.31942, lat: 13.497, yaw: 39.34, scale: 1.25 },
       { model: 'set-village-street', u: 0.37652, lat: 4, yaw: 1 },
       { model: 'set-village-street-b', u: 0.41067, lat: 4, yaw: 0 },
-      { model: 'set-village-street-c', u: 0.37901, lat: -4.05, yaw: -180 },
+      { model: 'set-village-street-c', u: 0.38913, lat: -4.05, yaw: -180 },
       { model: 'set-village-street-d', u: 0.41787, lat: -4, yaw: -180 },
       { model: 'set-cottage-row', u: 0.60733, lat: -7.582, yaw: 173.25 },
       { model: 'set-windmill', u: 0.5984, lat: 11.845, yaw: 163.45 },
