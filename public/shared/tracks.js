@@ -404,20 +404,19 @@ export const SET_GROUND = {
   // the floor lies flush in, steeper to the road (+X, clear of the raised
   // road's stilts), falling away behind.
   'set-bandstand': [{ kind: 'mound', h: 3.2, r: 8, r1: 15, rz: 14, shape: 0.6 }],
-  // Tangle's brook lies in its own bed, a reach at a time: the low line the
-  // valley's sides and the land raised toward the road stand over, so its
-  // water lies level across: each bed is its reach's chord.
-  'set-brook-a': [{ kind: 'plain', x: -1.38, z: 0.14, len: 16.4, r: 1.6, w: 6 }],
-  'set-brook-b': [{ kind: 'plain', x: -0.43, z: 0.08, len: 23.1, r: 1.6, w: 6 }],
-  'set-brook-c': [{ kind: 'plain', x: 0.59, z: -0.09, len: 22.8, r: 1.6, w: 6 }],
-  'set-brook-d': [{ kind: 'plain', x: 0.98, z: -0.29, len: 20.9, r: 1.6, w: 6 }],
-  'set-brook-e': [{ kind: 'plain', x: 1.81, z: -0.32, len: 22, r: 1.6, w: 6 }],
-  'set-brook-f': [{ kind: 'plain', x: 4.61, z: -0.61, len: 19.7, r: 1.6, w: 6 }],
+  // Tangle's brook drapes, so its water lies level only where the ground
+  // DRAWN under it is: the 9 u grid's chords. A bed narrower than a cell is
+  // a trough the chords cut across, tipping the water toward its higher
+  // side, so a reach beside the road lies on the verge's own level land and
+  // has no bed; the reaches round the first bend to the pond, where the land
+  // is the plain already, lie on a floor a cell wide, each its reach's chord.
+  'set-brook-e': [{ kind: 'plain', x: 1.81, z: -0.32, len: 22, r: 6, w: 8 }],
+  'set-brook-f': [{ kind: 'plain', x: 4.61, z: -0.61, len: 19.7, r: 6, w: 6 }],
   // (the last reach turns in to the pond: its bed's chord is turned with
   // it, and a round floor at the mouth keeps the lawn's 9 u chords from
   // climbing over the corner of the pond the brook comes in at)
   'set-brook-g': [
-    { kind: 'plain', yaw: 7.96, x: 2.83, z: -2.83, len: 16.9, r: 1.6, w: 6 },
+    { kind: 'plain', yaw: 7.96, x: 2.83, z: -2.83, len: 16.9, r: 6, w: 6 },
     { kind: 'plain', x: 3.58, z: 5.15, len: 0, r: 6.5, w: 5 }
   ],
   // Pretzel's den camp on a bank of its own, the same shape.
@@ -1733,12 +1732,12 @@ export const TRACKS = {
       { model: 'set-mill-wood-b', u: 0.28738, lat: -9.002, yaw: -179.99 },
       { model: 'set-mill-wood-c', u: 0.78961, lat: -9.031, yaw: 178.59 },
       { model: 'set-mill-wood', u: 0.0967, lat: 21.275, yaw: 17.54 },
-      { model: 'set-brook-parapet', u: 0.84748, lat: 3.9, yaw: 0, y: 0.26 },
-      { model: 'set-brook-parapet', u: 0.86087, lat: -3.9, yaw: -180, y: 0.2 },
+      { model: 'set-brook-parapet', u: 0.84748, lat: 3.9, yaw: 0, y: -0.309 },
+      { model: 'set-brook-parapet', u: 0.86087, lat: -3.9, yaw: -180, y: -0.469 },
       { model: 'set-brook-parapet', u: 0.02407, lat: -3.9, yaw: 180 },
       { model: 'set-brook-parapet', u: 0.03768, lat: 3.9, yaw: 0 },
       { model: 'set-brook-parapet', u: 0.73257, lat: -3.901, yaw: 180, y: -0.19 },
-      { model: 'set-brook-parapet', u: 0.73357, lat: 3.901, yaw: 0 },
+      { model: 'set-brook-parapet', u: 0.73357, lat: 3.901, yaw: 0, y: -0.43 },
       { model: 'set-mill-yard', u: 0.32633, lat: -12.482, yaw: -178.3 },
       { model: 'set-brook-a', u: 0.74153, lat: 11.906, yaw: -76.76 },
       { model: 'set-brook-b', u: 0.89048, lat: -8.088, yaw: 4.96 },
@@ -1758,8 +1757,9 @@ export const TRACKS = {
     ],
     // the north lawn's hump and the pond under the first bridge; the valley's
     // sides: a hill beyond the stream on each side of the start straight,
-    // standing far enough off both strands that its flank is low where it
-    // meets the stream (nearer, it stood as a cliff and tipped the reach),
+    // its foot a grid cell and more past the stream's far bank (nearer, the
+    // ground's chords climbed from the water to its flank and tipped the
+    // reach),
     // the mill's hill behind it, the spring's hill along the north loop's
     // top straight, and hills outside the east loop and the north-east bend;
     // the timber yard's bank outside the south loop's apex, low and flat on
@@ -1771,8 +1771,8 @@ export const TRACKS = {
       { kind: 'ridge', u: 0.32624, lat: -15.981, yaw: 1.49, len: 8, r: 15, h: 1.8, top: 0.35, near: 0.6 },
       { kind: 'ridge', u: 0.39032, lat: -26.741, yaw: 146.41, r: 12, h: 3, top: 0.2 },
       { kind: 'pond', u: 0.14883, lat: -1.93, yaw: 89.13, len: 15, r: 5.3, w: 6 },
-      { kind: 'ridge', u: 0.05405, lat: 32.83, yaw: 8.07, len: 23, r: 26, h: 9, top: 0.1, near: 10.5 },
-      { kind: 'ridge', u: 0.8934, lat: -34.871, yaw: 1.04, len: 18, r: 28, h: 9, top: 0.1, near: 7.5 },
+      { kind: 'ridge', u: 0.05405, lat: 40.83, yaw: 8.07, len: 23, r: 18, h: 9, top: 0.1 },
+      { kind: 'ridge', u: 0.8934, lat: -42.871, yaw: 1.04, len: 18, r: 20, h: 9, top: 0.1 },
       { kind: 'ridge', u: 0.09544, lat: 34.859, yaw: -0.17, r: 24, h: 8, top: 0.1 },
       { kind: 'ridge', u: 0.75554, lat: -20.285, yaw: 1.92, len: 20, r: 15, h: 6.5, top: 0.25, near: 0.6 },
       { kind: 'ridge', u: 0.65982, lat: -20.001, yaw: 0.01, len: 12, r: 15, h: 4.5, top: 0.3, near: 0.6 },
