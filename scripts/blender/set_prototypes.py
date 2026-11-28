@@ -4504,6 +4504,7 @@ def pirate_lookout():
     draped('shot', shot)
 
 @piece(1.0)
+@lite_plain
 def bch_lookout_way():
     # Cove: where the lookout's rope bridge goes (round 41: it landed on the
     # foothill between its two posts and led nowhere). The crew's steps from
@@ -4551,8 +4552,9 @@ def bch_lookout_way():
     with plain_parts():
         for (R, y) in ((0.32, H + 0.06), (0.44, H + 0.5)):
             torus(R, 0.04, (BX, y, BZ), iron, segs=8)
-        for k in range(8):
-            a = 2 * math.pi * (k + 0.5) / 8
+        n = 4 if LITE else 8
+        for k in range(n):
+            a = 2 * math.pi * (k + 0.5) / n
             beam((BX + 0.32 * math.cos(a), H + 0.04, BZ + 0.32 * math.sin(a)), (BX + 0.44 * math.cos(a), H + 0.52, BZ + 0.44 * math.sin(a)), 0.05, iron)
     for k in range(5):                                                             # the wood in it, on end and leaning
         a = 2 * math.pi * k / 5 + 0.3
@@ -19535,6 +19537,8 @@ lite_too('lido', 'seafront-bandstand', 'riptide-lagoon-beach')
 # water and sky with a boat and a kite fewer.
 lite_too('promenade', 'pier-bridge', 'lifeguard-tower', 'seafront-wall-a', 'seafront-wall-b', 'seafront-wall-c', 'seafront-wall-d',
          'surf-club', 'surf-contest', 'beach-day', 'sailing-club', 'coastguard-lookout', 'beach-kites', 'pedalos', 'lagoon-launch')
+# Cove's steps up to the beacon, square all through (lite_plain), its basket on fewer bars.
+lite_too('bch-lookout-way')
 
 # Glacier's dog team on four-sided limbs (glacier_husky).
 lite_too('glacier-dog-trail')
