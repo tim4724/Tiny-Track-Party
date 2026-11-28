@@ -984,14 +984,15 @@ void TtpRenderer::buildVergeBand(const TrackBin& tb) {
     // Per ring and side (2k + side): the kerb's outer foot and the way out
     // from it, the level the apron keeps, how far it may reach (the inside of
     // a bend), and how much of it lies in the land (fill).
-    struct Edge { float3 E; float2 l; float top, lev, hump, reach, fill; };
+    struct Edge { float3 E; float2 l; float top, lev, hump, reach, fill, street; };
     std::vector<Edge> edges((size_t) K * 2);
     for (int k = 0; k < K; k++) {
         const TrackBin::Sample& f = rings[sel[k]];
         const float half = 0.5f * f.width;
-        // A street's kerb is its pavement (buildRoadMesh), the village's own:
-        // the band is out of it a ring's step past either end, so no span
-        // between two rings carries the apron in over its pieces.
+        // A street's kerb is its pavement (buildRoadMesh), the village's own,
+        // and the band lays the village's land level with it (below), on a
+        // ring's step past either end, so the paving's widening end never
+        // stands over land a ring short of its height.
         float street = 0;
         for (const ttp::rt::Landform& l : tb.land) {
             if (l.kind != 9) continue;
@@ -1051,7 +1052,8 @@ void TtpRenderer::buildVergeBand(const TrackBin& tb) {
             const float natural = std::max(sand, terrainField(tb, rx, rz, true) - roadLift(tb, rx, rz, edge));
             const float low = 1.0f - smooth01((e.lev - tb.groundY - kApronFull) / (kApronNone - kApronFull));
             const float cut = 1.0f - smooth01((e.lev - natural - kApronCut) / (kApronNone - kApronFull));
-            e.fill = std::max(low, cut) * (1.0f - street) * (1.0f - stilts);
+            e.fill = std::max(low, cut) * (1.0f - stilts);
+            e.street = street * e.fill;
         }
     }
     // The land at (px, pz), o past the kerb, as this road alone raises it:
@@ -1123,14 +1125,20 @@ void TtpRenderer::buildVergeBand(const TrackBin& tb) {
                 // foot; under a plough bank, whose slope runs on down into
                 // the land, it tucks under instead.
                 float a = e.lev + (r ? -kApronGap : tb.kerbBank ? -kApronTuck : kApronKerb);
-                if (o > kApronLevel) {
+                // A street's land stands a hair under its paving's top, from
+                // the kerb's foot out under the cottages (kStreetFlat), so the
+                // village is at the road's height and no step shows at the
+                // paving's edge.
+                if (r) a += e.street * kStreetKerbH;
+                const float level = kApronLevel + e.street * (kStreetFlat - kApronLevel);
+                if (o > level) {
                     // The land keeps to the grid's within kBandOver, but for a
                     // form authored `near`: the band follows the road, not
                     // every swell the grid smoothed away.
                     const float land = std::max(std::min(field - e.hump * (1.0f - smooth01((o - kApronRun) / kRaiseRampR)),
                                                          grid + kBandOver + nearRise),
                                                 grid + kBandLift);
-                    a = lerp(a, land, smooth01((o - kApronLevel) / kApronRun));
+                    a = lerp(a, land, smooth01((o - level) / kApronRun));
                 }
                 // Raised road keeps the ground the grid lays under it (fill 0).
                 float y = lerp(grid + kBandLift, a, e.fill);
@@ -1151,8 +1159,11 @@ void TtpRenderer::buildVergeBand(const TrackBin& tb) {
                         y = std::min(y, mTsiTopY[i] - kDeckClear);
                     }
                 }
+                // The street's cottages drape on the land it lays: its height
+                // passes their footprints as a `near` form's rise does.
                 float rise = 0.0f;
-                const float hold = mine ? bandHold(px, pz, nearRise, rise) : 0.0f;
+                const float pass = std::max(nearRise, e.street * (y - grid + kBandTuck));
+                const float hold = mine ? bandHold(px, pz, pass, rise) : 0.0f;
                 y = lerp(grid - kBandTuck, std::min(y, grid + rise), hold);
                 live[v] = hold > 0 && y > grid - kBandTuck;
                 P[v] = { px, y, pz };
@@ -1167,10 +1178,16 @@ void TtpRenderer::buildVergeBand(const TrackBin& tb) {
     // which on it would, and its neighbours' ends hold it out a ring either
     // side so the edge runs smooth.
     {
+        // (A street's band stands only a little over the grid, the field
+        // under its deck's verge: it runs on through its level and the ease
+        // down past it.)
+        int streetEnd = kBandMinEnd;
+        while (streetEnd < R - 1 && kBandRow[streetEnd - 1] < kStreetFlat + kApronRun) streetEnd++;
         std::vector<int> end((size_t) K * 2, R - 1);
         for (size_t q = 0; q < end.size(); q++) {
             int e = R - 1;
-            while (e > kBandMinEnd && std::fabs(lift[q * R + e - 1] - kBandLift) < kBandFlat) e--;
+            const int least = edges[q].street > 0 ? streetEnd : kBandMinEnd;
+            while (e > least && std::fabs(lift[q * R + e - 1] - kBandLift) < kBandFlat) e--;
             end[q] = e;
         }
         for (int k = 0; k < K; k++) {
