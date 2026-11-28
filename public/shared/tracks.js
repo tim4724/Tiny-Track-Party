@@ -753,8 +753,14 @@ export const TRACKS = {
       { kind: 'ridge', u: 0.8158, lat: -11.485, yaw: 15.18, len: 12, r: 8, h: 4.6, top: 0.3, near: 0.5, tint: 0x6aaa6a },
       { kind: 'ridge', u: 0.874, lat: -19.173, yaw: 11.86, len: 16, r: 12, h: 2.5, top: 0.25, near: 2, tint: 0x7ab878 },
       { kind: 'ridge', u: 0.88853, lat: 12.917, yaw: 5.62, len: 16, r: 8, h: 3.4, top: 0.3, near: 0.5, tint: 0x6aaa6a },
-      // the grassy rise the east beach's grove stands on
-      { kind: 'ridge', u: 0.22027, lat: 16.803, yaw: -3.16, len: 26, r: 10, h: 3.2, top: 0.3, near: 2.3, tint: 0x7ab878 },
+      // the grassy rise the east beach's grove stands on, green in ONE paint
+      // over its whole body and fading out past its foot over more than a
+      // grid cell: the verge band draws the rise finer than the 9 u grid and
+      // the two cross on its flank, so a tint that changed within a cell (the
+      // ridge's own fading down its flank, a narrower paint over it) showed
+      // where one came through the other, as sand wedges and smeared bands
+      { kind: 'ridge', u: 0.22027, lat: 16.803, yaw: -3.16, len: 26, r: 10, h: 3.2, top: 0.3, near: 2.3 },
+      { kind: 'paint', u: 0.21225, lat: 16.803, yaw: -3.16, len: 32, r: 10, w: 8, tint: 0x5f9f5f },
       // the headland behind Skull Rock, a ridge running out to the west
       // shore past the rock's clearing (which would cut any flank nearer
       // the road)
@@ -802,7 +808,6 @@ export const TRACKS = {
       { kind: 'paint', u: 0.38639, lat: -14.021, yaw: -0.05, len: 22, r: 9, w: 6, tint: 0x5f9f5f },
       { kind: 'paint', u: 0.45154, lat: -14.014, len: 22, r: 9, w: 6, tint: 0x5f9f5f },
       { kind: 'paint', u: 0.51676, lat: -14.014, yaw: -0.01, len: 22, r: 9, w: 6, tint: 0x5f9f5f },
-      { kind: 'paint', u: 0.2207, lat: 14.833, yaw: -2.94, len: 26, r: 6, w: 4, tint: 0x5f9f5f },
       // the headland's jungle brought down along the shore from Skull Rock
       // to the stockade, under the crew's trail
       { kind: 'paint', u: 0.59401, lat: 13.511, len: 26, r: 6, w: 4, tint: 0x5f9f5f }
