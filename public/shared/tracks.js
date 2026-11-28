@@ -657,7 +657,8 @@ export const TRACKS = {
     // bend the crew's camp stands on the sand; down the east straight their
     // lookout watches the east beach from its tower, and the rope bridge
     // from the foothill to it spans the road, which the straight drives at
-    // and under. The sea comes in to the road round the bay (its `shore`),
+    // and under; from its far end the crew's steps climb the peak to the
+    // signal beacon on its crest. The sea comes in to the road round the bay (its `shore`),
     // the wharf along its sand where the longboat sails out to the
     // ship riding at anchor and back; a little past her their stockade
     // stands on the sand, its jetty out into the bay where their prize
@@ -688,8 +689,12 @@ export const TRACKS = {
       // rise under it, so it is lifted onto them
       { model: 'set-smugglers-cave', u: 0.97492, lat: -7.4, yaw: 180, y: 0.6 },
       { model: 'set-jungle-grove', u: 0.92977, lat: 9.5 },
-      // the lookout and its rope bridge stand on the road's own line, over it
+      // the lookout and its rope bridge stand on the road's own line, over it;
+      // the crew's steps from the bridge's far end up the peak to their
+      // beacon on the crest are laid out in its frame, on its row
+      // (set_prototypes.py bch_lookout_way: move the two together)
       { model: 'set-pirate-lookout', u: 0.27094, lat: 0, yaw: -0.06 },
+      { model: 'set-bch-lookout-way', u: 0.27094, lat: 0, yaw: -0.06 },
       { model: 'set-jungle-grove', u: 0.2425, lat: 10.637, yaw: 11.38 },
       // the jungle down to the kerb on the island's side of the east
       // straight, the last of them up the foothill behind the posts the

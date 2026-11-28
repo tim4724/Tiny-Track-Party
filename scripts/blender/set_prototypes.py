@@ -4479,6 +4479,96 @@ def pirate_lookout():
     draped('shot', shot)
 
 @piece(1.0)
+def bch_lookout_way():
+    # Cove: where the lookout's rope bridge goes (round 41: it landed on the
+    # foothill between its two posts and led nowhere). The crew's steps from
+    # the bridge's end up the peak's face, between the grove's palms and on
+    # up the bare slope, logs set across a trodden way with a rope on posts
+    # beside it, to the signal beacon on the crest they light to call the
+    # crew back to the ship: a tripod of spars and its iron basket of wood,
+    # the woodpile, a log to sit on looking out over the east beach, a sea
+    # chest. Not lit, nothing moves. Laid out in the LOOKOUT's frame and
+    # placed on its row (tracks.js: the same u, lat and yaw), +X up the
+    # island past the bridge's end (pirate_lookout's HX); it all lies on the
+    # land as drawn (lie_on_land()), so the steps follow the slope and the
+    # beacon stands on the crest wherever the ground falls.
+    wood, dark, rope, iron = 0x8a6a46, 0x6e5b3a, 0xcbb794, 0x38383d
+    # the way: off the end of the lookout's planks (x 18.5), up between the
+    # grove's clumps (b about z 1, c about z -3), straight up the face and
+    # onto the crest, where it gives out by the beacon
+    way = [(18.5, 0.0), (20.0, -0.8), (22.5, -1.2), (25.0, -1.5), (27.5, -1.4), (29.4, -1.1)]
+    BX, BZ = 30.9, -0.9                                        # the beacon
+    def dirs(pts):
+        out = []
+        for (x0, z0), (x1, z1) in zip(pts, pts[1:]):
+            L = math.hypot(x1 - x0, z1 - z0)
+            out.append(((x1 - x0) / L, (z1 - z0) / L, L))
+        return out
+    def along(t):
+        """The way's point and heading `t` units from its start."""
+        for (x0, z0), (dx, dz, L) in zip(way, dirs(way)):
+            if t <= L:
+                return x0 + dx * t, z0 + dz * t, dx, dz
+            t -= L
+        (x0, z0), (dx, dz, _L) = way[-2], dirs(way)[-1]
+        return way[-1][0], way[-1][1], dx, dz
+    total = sum(L for _dx, _dz, L in dirs(way))
+    # the beacon: three spars lashed at the head over an iron basket of wood
+    H = 2.6
+    for k in range(3):
+        a = 2 * math.pi * k / 3 + 0.4
+        beam((BX + 0.95 * math.cos(a), -0.3, BZ + 0.95 * math.sin(a)), (BX + 0.12 * math.cos(a), H, BZ + 0.12 * math.sin(a)), 0.16, wood)
+    with plain_parts():
+        box((0.12, 0.34, 0.12), (BX, H - 0.12, BZ), rope)                         # the lashing
+    # the basket: an iron cage of bars between two hoops on a pan, open,
+    # the wood stacked in it standing out of its top
+    cyl(0.32, 0.07, (BX, H - 0.02, BZ), iron, segs=8)
+    with plain_parts():
+        for (R, y) in ((0.32, H + 0.06), (0.44, H + 0.5)):
+            torus(R, 0.04, (BX, y, BZ), iron, segs=8)
+        for k in range(8):
+            a = 2 * math.pi * (k + 0.5) / 8
+            beam((BX + 0.32 * math.cos(a), H + 0.04, BZ + 0.32 * math.sin(a)), (BX + 0.44 * math.cos(a), H + 0.52, BZ + 0.44 * math.sin(a)), 0.05, iron)
+    for k in range(5):                                                             # the wood in it, on end and leaning
+        a = 2 * math.pi * k / 5 + 0.3
+        beam((BX + 0.1 * math.cos(a), H + 0.05, BZ + 0.1 * math.sin(a)), (BX + 0.3 * math.cos(a), H + 0.85, BZ + 0.3 * math.sin(a)), 0.12, (wood, 0xb06041)[k % 2])
+    # the woodpile beside it, the log to sit on at the crest's edge facing
+    # down the steps over the road to the sea, and a chest
+    for row, n in enumerate((3, 2, 1)):
+        for j in range(n):
+            cyl(0.14, 1.3, (BX - 0.45, 0.14 + row * 0.24, BZ + 1.5 + (j - (n - 1) / 2) * 0.3), wood, segs=6, axis='across', stem=True)
+    cyl(0.2, 1.6, (29.6, 0.12, -3.8), wood, segs=7, axis='along', stem=True)
+    cove_chest((BX + 0.4, 0.0, BZ - 1.6), yaw=math.radians(-80), k=0.4)
+    join_still('beacon')
+    def steps():
+        # (the rope and its posts are the way's, like its logs: the piece's
+        # footprint is the beacon's alone, up on the crest, where the land
+        # the bridge lands on is the verge band's to draw)
+        posts = []
+        t = 0.6
+        while t < total - 0.8:                                                    # the rope along its left (+Z), on posts
+            x, z, dx, dz = along(t)
+            posts.append((x - dz * 0.75, z + dx * 0.75))
+            t += 2.3
+        with plain_parts():
+            for i, (x, z) in enumerate(posts):
+                box((0.14, 1.0, 0.14), (x, 0.38, z), wood)
+                if i:
+                    x0, z0 = posts[i - 1]
+                    line = sag((x0, 0.74, z0), (x, 0.74, z), 0.14, n=4)
+                    for a_, b_ in zip(line, line[1:]):
+                        beam(a_, b_, 0.07, rope)
+        trodden(way, w=1.0, row=12)
+        backyard_path_end(way[-1], (dirs(way)[-1][0], dirs(way)[-1][1]), 1.0, y=0.04, row=12, color='ochre', seed=5, worn=2)
+        t = 0.35
+        while t < total - 1.4:                                                    # the logs across it, a stride apart, up to the crest
+            x, z, dx, dz = along(t)
+            beam((x + dz * 0.55, 0.05, z - dx * 0.55), (x - dz * 0.55, 0.05, z + dx * 0.55), 0.16, wood, d=0.14)
+            t += 0.6
+    draped('floor', steps)
+    lie_on_land()
+
+@piece(1.0)
 def pirate_stockade():
     # Cove: the crew's camp on the black sand of the anchorage, a little past
     # where the ship rides, where they land from her by rowboat: a stockade
