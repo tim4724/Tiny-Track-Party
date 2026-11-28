@@ -53,15 +53,19 @@ static const double STEER_SCRUB = 0.35;
 // steer's yaw at full brake; the lean steers exactly as it does anywhere, since
 // a slide that turned harder at the same lean put players on the inner curb.
 // It sheds SLIDE_HOLD x (turn stat)^SLIDE_HOLD_POW of the steer scrub, capped
-// at all of it, so a corner car slides nearly free and a top-speed car barely
-// gains: a slide that held speed alike for every car paid the worst handler
-// most, since it scrubs most. The scrub is billed on the yaw the slide really
-// turns, so it can never beat a straight.
+// at all of it, so a corner car slides free and a top-speed car gains least: a
+// slide that held speed alike for every car paid the worst handler most, since
+// it scrubs most. The power is the roster's balance and the level only the
+// size of the reward: at the power 0 the top-speed car was the drift car, and
+// at 8 it fell behind as soon as the level rose (probe:balance). The best
+// handler is already at the cap, so a balanced slide gains at most its share.
+// The scrub is billed on the yaw the slide really turns, so it can never beat
+// a straight.
 //
 // driftMix carries the look in and out: it rises over DRIFT_ENTER_T and fades
 // over DRIFT_RELEASE_T after the slide ends.
 static const double SLIDE_TIGHT = 0.15;
-static const double SLIDE_HOLD = 0.3, SLIDE_HOLD_POW = 8;
+static const double SLIDE_HOLD = 0.6, SLIDE_HOLD_POW = 4;
 static const double DRIFT_ENTER_T = 0.25;
 static const double DRIFT_SLIP = 0.3;        // rad at full lock
 static const double DRIFT_SLIP_RATE = 8.0;   // 1/s ease of the drawn slip

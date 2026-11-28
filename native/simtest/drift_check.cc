@@ -179,8 +179,8 @@ int main() {
   }
 
   // slideGain (cosmetic: the look scales by it) is what the slide saves: all of
-  // lock's scrub for the best handler at lock, less on a lighter lean, little
-  // for a poor handler.
+  // lock's scrub for the best handler at lock, less on a lighter lean, well
+  // under half of it for a poor handler.
   {
     auto gainAt = [](double turn, double s) {
       Rig r(false, turn);
@@ -190,7 +190,7 @@ int main() {
     const double goodLock = gainAt(1.24, 1), goodHalf = gainAt(1.24, 0.6), poorLock = gainAt(0.88, 1);
     check(std::fabs(goodLock - 1) < 1e-9, "the best handler at lock saves all of lock's scrub");
     check(goodHalf > 0 && goodHalf < 0.5 * goodLock, "a lighter lean saves much less");
-    check(poorLock > 0 && poorLock < 0.2, "a poor handler's slide saves little");
+    check(poorLock > 0 && poorLock < 0.5 * goodLock, "a poor handler's slide saves well under half");
   }
 
   // The brake in a slide turns it tighter and costs no speed.
