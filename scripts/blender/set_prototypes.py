@@ -9949,6 +9949,16 @@ def lean_shed(sx, sz, W, D, HB, HF, t=0.18, back=0x8a5a3a, side=0x9a5f3c, post=0
         if trim:
             snowy(o, 0.5)
 
+def snw_trail(pts, w=0.8, y=0.03, row=12, ends=(True, True)):
+    """Snow packed down by feet along the (x, z) line `pts`, a shade bluer
+    than what lies round it (trodden), each end named in `ends` worn out
+    into the snow (backyard_path_end), never square. A print: build it
+    inside a draped('floor', ...)."""
+    trodden(pts, w=w, color='sky', row=row, y=y)
+    for on, at, nxt in zip(ends, (pts[0], pts[-1]), (pts[1], pts[-2])):
+        if on:
+            backyard_path_end(at, (at[0] - nxt[0], at[1] - nxt[1]), w, y=y + 0.01, row=row + 1, color='sky', worn=0)
+
 def log_cabin_at(cx, cz, k=1.0, smoke=False, footing=0.0):
     """A log cabin at (cx, cz), door on +X, built at `k` of the old 4.2 unit
     cabin (0.55: a real cabin, two and a half units across): each wall its
@@ -10010,6 +10020,13 @@ def log_cabin():
                     powder_drift(cx + sx * 2.15 * k, cz + sz * 1.75 * k, 0.9 * k, 1.1 * k, 0.5 * k + 0.12,
                                  yaw=0.3 * sx * sz + 0.2 * n, subdiv=1)
     draped('yard', lying)
+    def paths():
+        # the snow trodden from door to door along the cabins' fronts, clear of
+        # the drifts at their corners, a short way in to the middle one's door
+        # (under the main way, a hair lower: no two prints at one level)
+        snw_trail([(1.0, -4.15), (1.8, -3.3), (2.1, -1.8), (2.15, -0.3), (2.1, 1.2), (1.4, 2.2), (0.15, 2.45)], w=0.75)
+        snw_trail([(1.35, -0.32), (2.1, -0.3)], w=0.6, y=0.02, row=10, ends=(True, False))
+    draped('floor', paths)
 
 # ---- Flurry's lake hamlet ----------------------------------------------------
 # The ground drawn over the plain under the hamlet (u 0.375, lat -11, yaw 180:
