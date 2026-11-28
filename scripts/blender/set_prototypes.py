@@ -3912,6 +3912,31 @@ def net_hut(x, z, w, d, h, door, trim):
     box((0.36, 0.09, 0.09), (x + w / 2 + 0.16, h * 0.7 + 0.27, z), 0x8a6a46)
 
 @piece(1.0)
+def bch_fishers_way():
+    # Driftwood: the fishers' way along the sand from their net huts to
+    # their smokehouse where the start straight bends away (round 41: the
+    # two stood forty units apart on the bare beach with nothing between
+    # them), trodden by the catch carried down it: a worn footpath wandering
+    # a little inland of the road and back, ending softly at the huts' end
+    # and the smokehouse's. Laid out in the NET HUTS' frame and placed on
+    # their row (tracks.js: the same u, lat and yaw), +X the road, the huts'
+    # row along +Z, the smokehouse some forty units down -Z. The way is a
+    # print that claims no ground; the fish boxes set down beside it by the
+    # smokehouse are what the piece stands on (a piece all print would claim
+    # the way's whole box, along the start straight's verge).
+    way = [(0.2, -6.8), (-0.8, -11.0), (-2.0, -17.0), (-2.6, -23.0), (-2.2, -29.0), (-1.5, -33.5), (-1.2, -36.2)]
+    with plain_parts():
+        for (x, y, z, yw, c) in ((-2.5, 0.0, -34.6, 0.2, 0x61cb8b), (-2.45, 0.18, -34.62, -0.15, 0x339cf2), (-2.7, 0.0, -35.4, 0.5, 0x61cb8b)):
+            box((0.55, 0.18, 0.7), (x, y + 0.09, z), c, yaw=yw)
+    join_still('boxes')
+    def walk():
+        trodden(way, w=0.8)
+        for (a, b, seed) in ((way[0], way[1], 7), (way[-1], way[-2], 9)):
+            backyard_path_end(a, (a[0] - b[0], a[1] - b[1]), 0.8, y=0.04, row=12, color='ochre', seed=seed, worn=2)
+    draped('floor', walk)
+    lie_on_land()
+
+@piece(1.0)
 def net_huts():
     # Driftwood: the fishermen's end of the beach by the start straight, at
     # their real size: a row of net huts with their doors to the road, two

@@ -379,6 +379,7 @@ constexpr SetDef kSet_driftwood[] = {
   { "set-dune-marram", 0x1.ccb7d41743e96p-3, 0x1.dp+3, 0x0p+0, 0x0p+0, 0x1p+0, 0 },
   { "set-smokehouse", 0x1.2ba9d1f601798p-4, -0x1.4d9999999999ap+3, -0x1.5fd1eb851eb85p+7, 0x0p+0, 0x1p+0, 1 },
   { "set-net-huts", 0x1.f08c3f3e0370dp-1, -0x1.1333333333333p+3, 0x1.68p+7, 0x1.2e147ae147ae1p-1, 0x1p+0, 1 },
+  { "set-bch-fishers-way", 0x1.f08c3f3e0370dp-1, -0x1.1333333333333p+3, 0x1.68p+7, 0x0p+0, 0x1p+0, 1 },
   { "set-fish-racks", 0x1.8b827fa1a0cf2p-7, 0x1.7p+3, 0x0p+0, 0x0p+0, 0x1p+0, 1 },
   { "set-chapel-ruin", 0x1.3227d028a1dfcp-3, 0x1.3p+4, 0x0p+0, 0x0p+0, 0x1p+0, 1 },
   { "set-ghost-wood", 0x1.2b97785729b28p-2, 0x1.e03126e978d5p+3, -0x1.6947ae147ae14p+4, 0x0p+0, 0x1p+0, 1 },
@@ -2704,7 +2705,7 @@ constexpr SegDef kS_strip[] = {
 constexpr TrackDef TTP_TRACKS[] = {
   { "tidepool", "Tidepool", "beach", true, nullptr, 0, kW_tidepool, 52, 0x1.4p+1, 0x1.199999999999ap+0, nullptr, 0, 0x0p+0, kOils_tidepool, 1, kPads_tidepool, 2, kBoxes_tidepool, 8, nullptr, 0, nullptr, 0, nullptr, 0, kSet_tidepool, 26, kLand_tidepool, 34 },
   { "cove", "Cove", "beach", true, nullptr, 0, kW_cove, 49, 0x1.4p+1, 0x1.199999999999ap+0, nullptr, 0, 0x0p+0, kOils_cove, 1, kPads_cove, 2, kBoxes_cove, 8, nullptr, 0, nullptr, 0, nullptr, 0, kSet_cove, 27, kLand_cove, 35 },
-  { "driftwood", "Driftwood", "beach", true, nullptr, 0, kW_driftwood, 56, 0x1.4p+1, 0x1.199999999999ap+0, nullptr, 0, 0x0p+0, kOils_driftwood, 1, kPads_driftwood, 2, kBoxes_driftwood, 8, nullptr, 0, nullptr, 0, nullptr, 0, kSet_driftwood, 50, kLand_driftwood, 26 },
+  { "driftwood", "Driftwood", "beach", true, nullptr, 0, kW_driftwood, 56, 0x1.4p+1, 0x1.199999999999ap+0, nullptr, 0, 0x0p+0, kOils_driftwood, 1, kPads_driftwood, 2, kBoxes_driftwood, 8, nullptr, 0, nullptr, 0, nullptr, 0, kSet_driftwood, 51, kLand_driftwood, 26 },
   { "riptide", "Riptide", "beach", true, nullptr, 0, kW_riptide, 51, 0x1.4p+1, 0x1.199999999999ap+0, kSandOff_riptide, 1, 0x0p+0, kOils_riptide, 1, kPads_riptide, 2, kBoxes_riptide, 8, nullptr, 0, nullptr, 0, nullptr, 0, kSet_riptide, 28, kLand_riptide, 22 },
   { "powder", "Powder", "snow", true, nullptr, 0, kW_powder, 63, 0x1.4p+1, 0x1.199999999999ap+0, nullptr, 0, 0x0p+0, kOils_powder, 1, kPads_powder, 2, kBoxes_powder, 8, nullptr, 0, nullptr, 0, nullptr, 0, kSet_powder, 20, kLand_powder, 23 },
   { "flurry", "Flurry", "snow", true, nullptr, 0, kW_flurry, 61, 0x1.4p+1, 0x1.199999999999ap+0, nullptr, 0, 0x0p+0, kOils_flurry, 2, kPads_flurry, 2, kBoxes_flurry, 8, nullptr, 0, nullptr, 0, nullptr, 0, kSet_flurry, 25, kLand_flurry, 21 },
