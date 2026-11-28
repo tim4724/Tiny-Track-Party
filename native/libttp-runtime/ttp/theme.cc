@@ -365,16 +365,17 @@ void ploughBanks(Theme& t) {
 
 // Powder is a ski resort: the banks are the race course's red and blue gate
 // colours, the gantry's posts banded like slalom poles, and what lies about
-// is the guests' (a snowman by the road, sleds), at their real size beside a
-// car: the kit's snowman is a unit tall and its sled a unit long, twice the
-// real thing. At that size more of them clear the spacing rule, so they are
-// rolled less often, and the verge carries fewer of them (the kit snowman is
-// a heavy model, and the resort's chalets and lift spend that budget).
+// is the guests' (a snowman by the road, sleds). The sleds are at their real
+// size beside a car (the kit's is a unit long, twice the real thing); the
+// snowman is the kit's own unit tall, as tall as a car is long: at half that
+// it was a speck from the seat. The verge carries few of them (the kit
+// snowman is a heavy model, and the resort's chalets and lift spend that
+// budget).
 void powderResort(Theme& t) {
   t.props.scatterDensity = 0.18f;
   t.road.kerbA = 0xf2877c; t.road.kerbB = 0x86a9e6;
   t.gantry.pylon = t.road.kerbB; t.gantry.hasRings = true; t.gantry.rings = 0xff5040;
-  snowProps(t, { { "snowman", 0.12f, 0.45f, 0.1f, true, true }, { "sled", 0.25f, 0.4f, 0.1f, false, true },
+  snowProps(t, { { "snowman", 0.12f, 1.0f, 0.2f, true, true }, { "sled", 0.25f, 0.4f, 0.1f, false, true },
                  { "snow-pile", 0.38f, 1.0f, 0.6f, false, false }, { "set-snow-boulder", 0.25f, 0.6f, 0.3f, false, false } });
 }
 
