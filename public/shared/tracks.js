@@ -404,20 +404,26 @@ export const SET_GROUND = {
   // the floor lies flush in, steeper to the road (+X, clear of the raised
   // road's stilts), falling away behind.
   'set-bandstand': [{ kind: 'mound', h: 3.2, r: 8, r1: 15, rz: 14, shape: 0.6 }],
-  // Tangle's brook lies in its own bed, a reach at a time: the low line the
-  // valley's sides and the land raised toward the road stand over, so its
-  // water lies level across: each bed is its reach's chord.
-  'set-brook-a': [{ kind: 'plain', x: -1.38, z: 0.14, len: 16.4, r: 1.6, w: 6 }],
-  'set-brook-b': [{ kind: 'plain', x: -0.43, z: 0.08, len: 23.1, r: 1.6, w: 6 }],
-  'set-brook-c': [{ kind: 'plain', x: 0.59, z: -0.09, len: 22.8, r: 1.6, w: 6 }],
-  'set-brook-d': [{ kind: 'plain', x: 0.98, z: -0.29, len: 20.9, r: 1.6, w: 6 }],
-  'set-brook-e': [{ kind: 'plain', x: 1.81, z: -0.32, len: 22, r: 1.6, w: 6 }],
-  'set-brook-f': [{ kind: 'plain', x: 4.61, z: -0.61, len: 19.7, r: 1.6, w: 6 }],
+  // Cloverleaf's playground on one level terrace at the verge's height: the
+  // yard, its ball court and the crazy golf down by the bend (a fan with
+  // next to no rise withholds the hills under it, so the land there is the
+  // raised ground at the anchor). It reaches a grid cell past the golf and
+  // the yard's back hedge, or the 9 u chords climbed from the hills beyond
+  // across them; the park's hill rises past it, the hill slide on its face.
+  'set-playground': [{ kind: 'fan', x: 1, z: -8.25, len: 27.5, r: 6, h: 0.01, top: 0.9 }],
+  // Tangle's brook drapes, so its water lies level only where the ground
+  // DRAWN under it is: the 9 u grid's chords. A bed narrower than a cell is
+  // a trough the chords cut across, tipping the water toward its higher
+  // side, so a reach beside the road lies on the verge's own level land and
+  // has no bed; the reaches round the first bend to the pond, where the land
+  // is the plain already, lie on a floor a cell wide, each its reach's chord.
+  'set-brook-e': [{ kind: 'plain', x: 1.81, z: -0.32, len: 22, r: 6, w: 8 }],
+  'set-brook-f': [{ kind: 'plain', x: 4.61, z: -0.61, len: 19.7, r: 6, w: 6 }],
   // (the last reach turns in to the pond: its bed's chord is turned with
   // it, and a round floor at the mouth keeps the lawn's 9 u chords from
   // climbing over the corner of the pond the brook comes in at)
   'set-brook-g': [
-    { kind: 'plain', yaw: 7.96, x: 2.83, z: -2.83, len: 16.9, r: 1.6, w: 6 },
+    { kind: 'plain', yaw: 7.96, x: 2.83, z: -2.83, len: 16.9, r: 6, w: 6 },
     { kind: 'plain', x: 3.58, z: 5.15, len: 0, r: 6.5, w: 5 }
   ],
   // Pretzel's den camp on a bank of its own, the same shape.
@@ -1620,12 +1626,15 @@ export const TRACKS = {
     // the road with its lychgate to it. A
     // piece's box holds the verge band down under it (bandHold), so nothing
     // here is one piece over a whole loop: every box keeps 2 u or more off
-    // the kerbs, and the road keeps its verge.
+    // the kerbs, and the road keeps its verge. The street's west row stands
+    // forward of the grid cell whose far corner the south loop's deck caps
+    // (TtpRenderer buildTerrainCap): a footprint reaching into it levelled
+    // the row to that corner, under the pavement it fronts.
     set: [
       { model: 'set-village-church', u: 0.31942, lat: 13.497, yaw: 39.34, scale: 1.25 },
       { model: 'set-village-street', u: 0.37652, lat: 4, yaw: 1 },
       { model: 'set-village-street-b', u: 0.41067, lat: 4, yaw: 0 },
-      { model: 'set-village-street-c', u: 0.37901, lat: -4.05, yaw: -180 },
+      { model: 'set-village-street-c', u: 0.38913, lat: -4.05, yaw: -180 },
       { model: 'set-village-street-d', u: 0.41787, lat: -4, yaw: -180 },
       { model: 'set-cottage-row', u: 0.60733, lat: -7.582, yaw: 173.25 },
       { model: 'set-windmill', u: 0.5984, lat: 11.845, yaw: 163.45 },
@@ -1667,7 +1676,10 @@ export const TRACKS = {
       { kind: 'ridge', u: 0.65859, lat: -22.002, r: 24, h: 9, top: 0.15 },
       { kind: 'ridge', u: 0.45653, lat: -13.3, len: 10, r: 10, h: 3, top: 0.4, near: 0.6 },
       { kind: 'ridge', u: 0.83855, lat: 16.438, yaw: -22.61, len: 8, r: 14, h: 3.2, top: 0.25, near: 0.6 },
-      { kind: 'street', u: 0.39565, len: 32 }
+      { kind: 'street', u: 0.39565, len: 32 },
+      // the farm track from the windmill to the wheat (set-field-wheat's): a
+      // print claims no ground, so this keeps the scatter's bushes off it
+      { kind: 'clear', u: 0.6175, lat: 16.756, yaw: -2, len: 8.1, r: 1.5 }
     ]
   },
   pretzel: {
@@ -1747,12 +1759,12 @@ export const TRACKS = {
       { model: 'set-mill-wood-b', u: 0.28738, lat: -9.002, yaw: -179.99 },
       { model: 'set-mill-wood-c', u: 0.78961, lat: -9.031, yaw: 178.59 },
       { model: 'set-mill-wood', u: 0.0967, lat: 21.275, yaw: 17.54 },
-      { model: 'set-brook-parapet', u: 0.84748, lat: 3.9, yaw: 0, y: 0.26 },
-      { model: 'set-brook-parapet', u: 0.86087, lat: -3.9, yaw: -180, y: 0.2 },
+      { model: 'set-brook-parapet', u: 0.84748, lat: 3.9, yaw: 0, y: -0.309 },
+      { model: 'set-brook-parapet', u: 0.86087, lat: -3.9, yaw: -180, y: -0.469 },
       { model: 'set-brook-parapet', u: 0.02407, lat: -3.9, yaw: 180 },
       { model: 'set-brook-parapet', u: 0.03768, lat: 3.9, yaw: 0 },
       { model: 'set-brook-parapet', u: 0.73257, lat: -3.901, yaw: 180, y: -0.19 },
-      { model: 'set-brook-parapet', u: 0.73357, lat: 3.901, yaw: 0 },
+      { model: 'set-brook-parapet', u: 0.73357, lat: 3.901, yaw: 0, y: -0.43 },
       { model: 'set-mill-yard', u: 0.32633, lat: -12.482, yaw: -178.3 },
       { model: 'set-brook-a', u: 0.74153, lat: 11.906, yaw: -76.76 },
       { model: 'set-brook-b', u: 0.89048, lat: -8.088, yaw: 4.96 },
@@ -1772,8 +1784,9 @@ export const TRACKS = {
     ],
     // the north lawn's hump and the pond under the first bridge; the valley's
     // sides: a hill beyond the stream on each side of the start straight,
-    // standing far enough off both strands that its flank is low where it
-    // meets the stream (nearer, it stood as a cliff and tipped the reach),
+    // its foot a grid cell and more past the stream's far bank (nearer, the
+    // ground's chords climbed from the water to its flank and tipped the
+    // reach),
     // the mill's hill behind it, the spring's hill along the north loop's
     // top straight, and hills outside the east loop and the north-east bend;
     // the timber yard's bank outside the south loop's apex, low and flat on
@@ -1785,8 +1798,8 @@ export const TRACKS = {
       { kind: 'ridge', u: 0.32624, lat: -15.981, yaw: 1.49, len: 8, r: 15, h: 1.8, top: 0.35, near: 0.6 },
       { kind: 'ridge', u: 0.39032, lat: -26.741, yaw: 146.41, r: 12, h: 3, top: 0.2 },
       { kind: 'pond', u: 0.14883, lat: -1.93, yaw: 89.13, len: 15, r: 5.3, w: 6 },
-      { kind: 'ridge', u: 0.05405, lat: 32.83, yaw: 8.07, len: 23, r: 26, h: 9, top: 0.1, near: 10.5 },
-      { kind: 'ridge', u: 0.8934, lat: -34.871, yaw: 1.04, len: 18, r: 28, h: 9, top: 0.1, near: 7.5 },
+      { kind: 'ridge', u: 0.05405, lat: 40.83, yaw: 8.07, len: 23, r: 18, h: 9, top: 0.1 },
+      { kind: 'ridge', u: 0.8934, lat: -42.871, yaw: 1.04, len: 18, r: 20, h: 9, top: 0.1 },
       { kind: 'ridge', u: 0.09544, lat: 34.859, yaw: -0.17, r: 24, h: 8, top: 0.1 },
       { kind: 'ridge', u: 0.75554, lat: -20.285, yaw: 1.92, len: 20, r: 15, h: 6.5, top: 0.25, near: 0.6 },
       { kind: 'ridge', u: 0.65982, lat: -20.001, yaw: 0.01, len: 12, r: 15, h: 4.5, top: 0.3, near: 0.6 },

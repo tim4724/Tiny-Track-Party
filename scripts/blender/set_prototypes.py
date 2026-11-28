@@ -14626,6 +14626,17 @@ def field_wheat_build(lite):
         if lite:
             tractor((pts[3][0], 0.0, pts[3][1]))
     draped('wheat', still)
+    draped('floor', yrd_mill_track)
+
+# The farm track from the windmill's door across the loop to the wheat's
+# headland (in the field's frame; Ribbon places the two): a print that
+# drapes and claims no ground, worn out at the wheat's edge.
+YRD_MILL_TRACK = ((-52.6, -34.6), (-51.2, -29.4), (-44.0, -27.2), (-34.0, -24.4), (-20.0, -20.0))
+
+def yrd_mill_track():
+    playground_path(YRD_MILL_TRACK, w=3.0, y=0.08, step=3.0)
+    (px, pz), (ex, ez) = YRD_MILL_TRACK[-2], YRD_MILL_TRACK[-1]
+    backyard_path_end((ex, ez), (ex - px, ez - pz), 3.0, y=0.08, seed=61)
 
 @piece(REAL)
 def field_wheat():
@@ -15922,6 +15933,31 @@ for _name, (_s, _e, _p, _n, _pts, _r) in BROOK_ROUTE.items():
         PIECES[_name + '-lite'] = (lambda a: lambda: brook_piece(*a, lite=True))((_s, _e, _p, _n, _pts, _r, BROOK_EXTRA.get(_name)))
         GROW[_name + '-lite'] = 1.0
 
+# The mill's towpath: from below the watermill down the brook's far bank
+# (its right, away from the road) to the duck pond's shore, a gravel print
+# along the grass bank's foot on the last two reaches, which
+# drapes and claims no ground, and gives out softly short of the pond's
+# mouth. Per reach: the stations it runs along.
+YRD_TOWPATH = {'brook-f': (15, None), 'brook-g': (0, 17)}
+
+def yrd_towpath(name):
+    s, e, p, n, pts, road = BROOK_ROUTE[name]
+    fr = brook_frames(pts, None if s == 'culvert' else p, None if e == 'culvert' else n)
+    i0, i1 = YRD_TOWPATH[name]
+    off = lambda w: -road * (w + BROOK_COPE + BROOK_BANK + 0.4)
+    line = [(x + ax * off(w), z + az * off(w)) for x, z, w, ax, az in fr[i0:i1]]
+    def build():
+        playground_path(line, w=1.1, y=0.08, step=1.5)
+        if i1 is not None:
+            (px, pz), (ex, ez) = line[-2], line[-1]
+            backyard_path_end((ex, ez), (ex - px, ez - pz), 1.1, y=0.08, seed=81)
+    draped('floor', build)
+
+for _name in YRD_TOWPATH:
+    for _k in (_name, _name + '-lite'):
+        if _k in PIECES:
+            PIECES[_k] = (lambda f, nm: lambda: (f(), yrd_towpath(nm)))(PIECES[_k], _name)
+
 
 def willow(at):
     """Tangle's weeping willow by the water, about as tall as a garden oak
@@ -16438,6 +16474,24 @@ def bandstand():
             x, top = 4.2 + 1.1 * i, 0.72 - 0.25 * i
             box((1.15, top + 0.6, 2.2), (x, (top - 0.6) / 2, 0.0), 'grey')
     draped('steps', steps)
+    draped('floor', yrd_bandstand_walks)
+
+# The bandstand's walks (Cloverleaf), from a round of gravel at the steps'
+# foot: one down the knoll toward the road, under the high road between its
+# pillars (the deck stands two units and more over it there) and on to the
+# park railway's home halt by the start straight; a spur off it to the
+# cherries beside the high road's climb. Gravel prints that drape, each a
+# hand over the last where they meet so no two lie in one plane.
+YRD_BAND_WALK = ((7.0, -0.3), (27.1, -4.5), (45.7, -8.9), (64.4, -10.6), (83.1, -8.4), (95.1, -5.7))
+YRD_BAND_SPUR = ((21.8, -3.3), (28.8, 8.8), (34.3, 17.2))
+
+def yrd_bandstand_walks():
+    playground_blob(7.6, 0.0, 2.4, 51, 'gravel', 26, 0.08, n=10)
+    playground_path(YRD_BAND_WALK, w=2.2, y=0.1, step=3.0)
+    playground_path(YRD_BAND_SPUR, w=1.8, y=0.13, step=2.5)
+    for line, w, y, seed in ((YRD_BAND_WALK, 2.2, 0.1, 52), (YRD_BAND_SPUR, 1.8, 0.13, 53)):
+        (px, pz), (ex, ez) = line[-2], line[-1]
+        backyard_path_end((ex, ez), (ex - px, ez - pz), w, y=y, seed=seed)
 
 # ---- PRETZEL: the picnic under the great oak -----------------------------------------
 # High summer on Pretzel's downs: the biggest of the garden's broadleaf oaks
@@ -16783,9 +16837,21 @@ def summer_camp_build(lite):
         if lite:
             flag()
     draped('camp', still)
+    draped('floor', yrd_camp_trail)
     if not lite:
         with animated('anim_drape+flutter:p=2.3#camp', (FX, FH + 0.3, FZ)):
             flag()
+
+# The trail the campers have worn from the ring of stones round the
+# outside of the bend, past the swing oak, to the kite hill's reels (in the
+# camp's frame; Pretzel places the three): a print that drapes and claims
+# no ground, giving out on the turf below the first reel.
+YRD_CAMP_TRAIL = ((6.2, 2.6), (6.0, 12.0), (9.2, 25.7), (17.2, 38.4), (29.1, 52.1), (46.5, 49.6), (62.7, 45.5), (75.3, 38.7))
+
+def yrd_camp_trail():
+    playground_path(YRD_CAMP_TRAIL, w=2.0, y=0.08, step=3.0)
+    (px, pz), (ex, ez) = YRD_CAMP_TRAIL[-2], YRD_CAMP_TRAIL[-1]
+    backyard_path_end((ex, ez), (ex - px, ez - pz), 2.0, y=0.08, seed=71)
 
 @piece(REAL)
 def summer_camp():
