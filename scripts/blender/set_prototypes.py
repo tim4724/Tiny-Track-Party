@@ -21817,6 +21817,88 @@ def ranch_lane():
     with plain_parts():
         draped('lane', lane)
 
+# ---- the canyon's ways between its pieces (round 41) ----
+# A way is laid in the WORLD, as the pieces it joins stand (tracks.js and the
+# gallery's layout()), and built in the frame of its own row: its CYN_*_FRAME
+# is that row's anchor and heading as the game stands it (x, z, degrees: its
+# +X runs (cos h, -sin h)), so the way lies where it was drawn and its
+# footprint is a box along it. A road change moves the row, never the way:
+# re-solve the row (`repin:world`), not these points.
+
+def cyn_local(frame, pts):
+    """World (x, z) points in a placement's frame (x, z, heading)."""
+    fx, fz, h = frame
+    ax, az = math.cos(math.radians(h)), -math.sin(math.radians(h))
+    return [((x - fx) * ax + (z - fz) * az, -(x - fx) * az + (z - fz) * ax) for x, z in pts]
+
+def cyn_trail(pts, w, band, ruts, edge, seed):
+    """A way across the land through `pts` (x, z in the piece's frame), one
+    smooth line (Catmull-Rom), `w` across: its trodden band, two wheel ruts
+    worn into it and a ragged shoulder each side where the brush is worn
+    back, each a (colour, row). One sheet, its columns side by side, so no
+    two prints lie on each other; a rounded end at each end
+    (backyard_path_end, the way giving out on the land). Built flat, laid on
+    the land as drawn (draped('floor'), which claims no ground)."""
+    Y, STEP = 0.04, 0.8
+    line, n = [], len(pts)
+    for i in range(n - 1):
+        p0, p1, p2, p3 = pts[max(i - 1, 0)], pts[i], pts[i + 1], pts[min(i + 2, n - 1)]
+        m = max(1, math.ceil(math.dist(p1, p2) / STEP))
+        for q in range(m):
+            t = q / m
+            line.append(tuple(0.5 * (2 * p1[j] + (p2[j] - p0[j]) * t + (2 * p0[j] - 5 * p1[j] + 4 * p2[j] - p3[j]) * t * t
+                                     + (3 * p1[j] - p0[j] - 3 * p2[j] + p3[j]) * t ** 3) for j in range(2)))
+    line.append(pts[-1])
+    N = len(line)
+    rows = []
+    for i, (x, z) in enumerate(line):
+        a, b = line[max(i - 1, 0)], line[min(i + 1, N - 1)]
+        dx, dz = b[0] - a[0], b[1] - a[1]
+        l = math.hypot(dx, dz) or 1.0
+        nx, nz = -dz / l, dx / l
+        end = i in (0, N - 1)                                    # full width and no shoulder where the ends take over
+        h = w / 2 * (1.0 if end else 1.0 + 0.1 * math.sin(0.8 * i + seed) + 0.05 * math.sin(2.3 * i + 2 * seed))
+        f = 0.0 if end else w * (0.1 + 0.06 * math.sin(1.7 * i + seed) + 0.04 * math.sin(3.1 * i))
+        c = 0.0 if end else 0.05 * w * math.sin(0.6 * i + 1.3 * seed)
+        r, rw = 0.27 * w, 0.045 * w
+        cols = (-h - f, -h, -r - rw, -r + rw, r - rw, r + rw, h, h + f)
+        rows.append([(x + nx * (c + k), Y, z + nz * (c + k)) for k in cols])
+    for j, (col, row) in enumerate((edge, band, ruts, band, ruts, band, edge)):
+        for o in sheet(rows, lambda i, jj, nn: col, 'way', skip=lambda i, jj, j=j: jj != j):
+            rowed(o, row)
+    for k, nb in ((0, 1), (N - 1, N - 2)):
+        to = (line[k][0] - line[nb][0], line[k][1] - line[nb][1])
+        backyard_path_end(line[k], to, w, y=Y, row=band[1], color=band[0], seed=seed + k, worn=2)
+
+# Gulch: the wagon road from the boomtown's west end, past the water tower,
+# out round the bend to the powder magazine's door (its own trodden path to
+# the road), the way the powder comes out to the mine. World points, the
+# town's and the magazine's rows as they stand.
+CYN_MAGAZINE_FRAME = (-0.6, -77.0, -158.3)
+CYN_MAGAZINE_WAY = [(-0.6, -77.0), (-4.0, -76.9), (-7.7, -76.2), (-11.3, -74.8), (-14.4, -72.9),
+                    (-16.4, -71.1), (-17.5, -69.6)]
+
+@piece(1.0)
+def cyn_magazine_road():
+    with plain_parts():
+        draped('floor', lambda: cyn_trail(cyn_local(CYN_MAGAZINE_FRAME, CYN_MAGAZINE_WAY), 1.5,
+                                          ('salmon', 21), ('salmon', 29), ('tan', 8), 5))
+
+# Sidewinder: the pumper's lease road, from the lone jack's pad round the
+# outside of the east bend to the flowing well's pad: the land's own earth
+# a shade or two down (Crag's ranch lane, the magazine's path), a truck's
+# two tyre tracks in it. (One on from the pipe yard's back to the jack's pad
+# ran on the S's far side, a speck from every seat on the lap: cut.)
+CYN_LEASE_FRAME = (101.6, -17.4, 67.0)
+CYN_LEASE_WAY = [(101.6, -17.4), (106.3, -20.2), (110.3, -25.0), (113.1, -31.0), (114.5, -38.0),
+                 (115.0, -44.0), (114.4, -47.6)]
+
+@piece(1.0)
+def cyn_lease_road():
+    with plain_parts():
+        draped('floor', lambda: cyn_trail(cyn_local(CYN_LEASE_FRAME, CYN_LEASE_WAY), 1.7,
+                                          ('salmon', 20), ('salmon', 28), ('tan', 10), 4))
+
 # Crag stands the ranch with its +X 39.1 degrees round from the world's +X
 # (its placement's heading); the world's west is this far round from it.
 RANCH_WIND_YAW = math.pi - 0.682

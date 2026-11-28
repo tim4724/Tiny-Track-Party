@@ -1952,6 +1952,7 @@ constexpr SetDef kSet_gulch[] = {
   { "set-boomtown-south", 0x1.6d18d25edd053p-2, -0x1.5e978d4fdf3b6p+2, 0x1.63147ae147ae1p+7, 0x0p+0, 0x1p+0, 1 },
   { "set-miners-camp", 0x1.921ab4b72c519p-1, 0x1.099999999999ap+3, -0x1.ep+4, 0x0p+0, 0x1.3333333333333p+0, 1 },
   { "set-powder-magazine", 0x1.9d028a1dfb939p-2, 0x1.043126e978d5p+3, -0x1.6f5c28f5c28f6p+2, 0x0p+0, 0x1p+0, 1 },
+  { "set-cyn-magazine-road", 0x1.7ea897635e743p-2, 0x1.6c5a1cac08312p+2, -0x1.1df5c28f5c28fp+6, 0x0p+0, 0x1p+0, 1 },
   { "set-water-works", 0x1.58366516db0dep-1, 0x1.cf1a9fbe76c8bp+2, 0x1.c7ae147ae147bp-1, 0x0p+0, 0x1p+0, 1 },
 };
 constexpr LandDef kLand_gulch[] = {
@@ -2230,6 +2231,7 @@ constexpr SetDef kSet_sidewinder[] = {
   { "set-drilling-rig", 0x1.79d883ba3443dp-2, -0x1.bf4bc6a7ef9dbp+2, 0x1.658a3d70a3d71p+7, 0x0p+0, 0x1p+0, 1 },
   { "set-well-pad", 0x1.ad6cb5350092dp-2, 0x1.bd810624dd2f2p+2, -0x1.feb851eb851ecp+1, 0x0p+0, 0x1p+0, 1 },
   { "set-wellhead", 0x1.f335d249e44fap-2, 0x1.4cdd2f1a9fbe7p+2, 0x0p+0, 0x0p+0, 0x1p+0, 1 },
+  { "set-cyn-lease-road", 0x1.b3a14cec41dd2p-2, 0x1.66872b020c49cp+2, -0x1.88147ae147ae1p+5, 0x0p+0, 0x1p+0, 1 },
   { "set-mountain-tunnel", 0x1.adff822bbecabp-4, 0x0p+0, 0x0p+0, 0x0p+0, 0x1p+0, 1 },
   { "set-tunnel-foothills", 0x1.adff822bbecabp-4, 0x0p+0, 0x0p+0, 0x0p+0, 0x1p+0, 1 },
   { "set-flare-stack", 0x1.539eadd590c0bp-1, 0x1.6010624dd2f1bp+3, 0x0p+0, 0x0p+0, 0x1p+0, 1 },
@@ -2714,9 +2716,9 @@ constexpr TrackDef TTP_TRACKS[] = {
   { "tangle", "Tangle", "backyard", true, nullptr, 0, kW_tangle, 78, 0x1.4p+1, 0x1.199999999999ap+0, nullptr, 0, 0x0p+0, kOils_tangle, 2, kPads_tangle, 2, kBoxes_tangle, 8, nullptr, 0, nullptr, 0, nullptr, 0, kSet_tangle, 33, kLand_tangle, 19 },
   { "cloverleaf", "Cloverleaf", "backyard", true, nullptr, 0, kW_cloverleaf, 78, 0x1.4p+1, 0x1.199999999999ap+0, nullptr, 0, 0x0p+0, kOils_cloverleaf, 2, kPads_cloverleaf, 2, kBoxes_cloverleaf, 8, nullptr, 0, nullptr, 0, nullptr, 0, kSet_cloverleaf, 33, kLand_cloverleaf, 9 },
   { "wash", "Wash", "canyon", true, nullptr, 0, kW_wash, 60, 0x1.4p+1, 0x1.199999999999ap+0, nullptr, 0, 0x0p+0, kOils_wash, 1, kPads_wash, 2, kBoxes_wash, 8, nullptr, 0, nullptr, 0, nullptr, 0, kSet_wash, 29, kLand_wash, 28 },
-  { "gulch", "Gulch", "canyon", true, nullptr, 0, kW_gulch, 80, 0x1.4p+1, 0x1.199999999999ap+0, nullptr, 0, 0x0p+0, kOils_gulch, 2, kPads_gulch, 2, kBoxes_gulch, 8, nullptr, 0, nullptr, 0, nullptr, 0, kSet_gulch, 16, kLand_gulch, 43 },
+  { "gulch", "Gulch", "canyon", true, nullptr, 0, kW_gulch, 80, 0x1.4p+1, 0x1.199999999999ap+0, nullptr, 0, 0x0p+0, kOils_gulch, 2, kPads_gulch, 2, kBoxes_gulch, 8, nullptr, 0, nullptr, 0, nullptr, 0, kSet_gulch, 17, kLand_gulch, 43 },
   { "crag", "Crag", "canyon", true, nullptr, 0, kW_crag, 81, 0x1.4p+1, 0x1.199999999999ap+0, nullptr, 0, 0x0p+0, kOils_crag, 1, kPads_crag, 2, kBoxes_crag, 8, nullptr, 0, nullptr, 0, nullptr, 0, kSet_crag, 20, kLand_crag, 9 },
-  { "sidewinder", "Sidewinder", "canyon", true, nullptr, 0, kW_sidewinder, 68, 0x1.4p+1, 0x1.199999999999ap+0, nullptr, 0, 0x0p+0, kOils_sidewinder, 2, kPads_sidewinder, 2, kBoxes_sidewinder, 8, nullptr, 0, nullptr, 0, nullptr, 0, kSet_sidewinder, 68, kLand_sidewinder, 21 },
+  { "sidewinder", "Sidewinder", "canyon", true, nullptr, 0, kW_sidewinder, 68, 0x1.4p+1, 0x1.199999999999ap+0, nullptr, 0, 0x0p+0, kOils_sidewinder, 2, kPads_sidewinder, 2, kBoxes_sidewinder, 8, nullptr, 0, nullptr, 0, nullptr, 0, kSet_sidewinder, 69, kLand_sidewinder, 21 },
   { "skysnake", "Skysnake", "rooftop", false, kS_skysnake, 25, nullptr, 0, 0x1.4p+1, 0x1.199999999999ap+0, nullptr, 0, 0x1.a9fbe76c8b439p-6, kOils_skysnake, 2, kPads_skysnake, 2, kBoxes_skysnake, 8, nullptr, 0, nullptr, 0, nullptr, 0, kSet_skysnake, 21, kLand_skysnake, 1 },
   { "gauntlet", "Gauntlet", "rooftop", false, kS_gauntlet, 23, nullptr, 0, 0x1.4p+1, 0x1.199999999999ap+0, nullptr, 0, 0x0p+0, kOils_gauntlet, 2, kPads_gauntlet, 2, kBoxes_gauntlet, 8, nullptr, 0, nullptr, 0, nullptr, 0, kSet_gauntlet, 22, nullptr, 0 },
   { "helix", "Helix", "rooftop", false, kS_helix, 12, nullptr, 0, 0x1.4p+1, 0x1.199999999999ap+0, nullptr, 0, 0x1.47ae147ae147bp-6, kOils_helix, 2, kPads_helix, 2, kBoxes_helix, 8, nullptr, 0, nullptr, 0, nullptr, 0, kSet_helix, 15, nullptr, 0 },
