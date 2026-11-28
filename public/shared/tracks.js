@@ -404,6 +404,13 @@ export const SET_GROUND = {
   // the floor lies flush in, steeper to the road (+X, clear of the raised
   // road's stilts), falling away behind.
   'set-bandstand': [{ kind: 'mound', h: 3.2, r: 8, r1: 15, rz: 14, shape: 0.6 }],
+  // Cloverleaf's playground on one level terrace at the verge's height: the
+  // yard, its ball court and the crazy golf down by the bend (a fan with
+  // next to no rise withholds the hills under it, so the land there is the
+  // raised ground at the anchor). It reaches a grid cell past the golf and
+  // the yard's back hedge, or the 9 u chords climbed from the hills beyond
+  // across them; the park's hill rises past it, the hill slide on its face.
+  'set-playground': [{ kind: 'fan', x: 1, z: -8.25, len: 27.5, r: 6, h: 0.01, top: 0.9 }],
   // Tangle's brook drapes, so its water lies level only where the ground
   // DRAWN under it is: the 9 u grid's chords. A bed narrower than a cell is
   // a trough the chords cut across, tipping the water toward its higher
