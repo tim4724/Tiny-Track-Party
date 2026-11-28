@@ -8032,8 +8032,8 @@ def lido():
     # some fifteen units deep and twenty-seven along the road: the
     # long pool of sea water in its white coping, lanes roped; at its west
     # end (-Z) the diving tower, four stages of white frame and blue boards,
-    # at its east end the red slide tower under its pointed roof and the
-    # yellow chute down into the water; the bathing huts in the seaside's
+    # past its east end the red slide tower under its pointed roof and the
+    # yellow chute down into a plunge pool of its own; the bathing huts in the seaside's
     # colours all along the back; the sun deck between the pool and the
     # huts, loungers in two rows under umbrellas, the attendant's high
     # chair by the water; the gate between its two ticket kiosks, bunting under its board
@@ -8091,32 +8091,47 @@ def lido():
             for sz in (-0.6, 0.6):
                 box((0.07, 0.5, 0.07), (PX + sx, 5.28, DZ + sz), white)
     wind_flag((PX, 5.05, DZ - 0.5), 1.5, (blue, white, blue), 'anim_flutter:p=1.8#dive', wind, w=0.7, fh=0.42)
-    # the slide at the east end, from its tower; its steps come up from the
-    # sun deck's side
-    TZ, TH = Z1 + 1.9, 3.4
+    # the slide at the east end and its own plunge pool (round 41: its chute
+    # ran into the lap pool, and a lido's slide lands in water of its own):
+    # the red tower on the sun deck's side under its pointed roof, its steps
+    # up its face to the deck, the yellow chute across the yard's end over
+    # the walk coming in, and the small pool by the road side, apart from the
+    # lap pool's end by a strip of paving
+    TX, TZ, TH = -4.6, 8.6, 3.4
+    QX0, QX1, QZ0, QZ1 = 2.6, 5.4, 6.8, 9.8               # the plunge pool
+    with plain_parts():
+        paved(QX0, QX1, QZ0, QZ1, 'blue', POOL_ROW, y=0.1, cell=cell)
+        n = 1 if LITE else 2                                                     # its coping
+        for i in range(n):
+            z = QZ0 + (QZ1 - QZ0) * (i + 0.5) / n
+            for x in (QX0 - 0.12, QX1 + 0.12):
+                box((0.34, 0.2, (QZ1 - QZ0) / n + 0.02), (x, 0.1, z), white)
+        for z in (QZ0 - 0.12, QZ1 + 0.12):
+            box((QX1 - QX0 + 0.58, 0.2, 0.34), ((QX0 + QX1) / 2, 0.1, z), white)
     with plain_parts() if LITE else contextlib.nullcontext():
         for sx in (-0.65, 0.65):
             for sz in (-0.65, 0.65):
-                box((0.16, TH + 0.6, 0.16), (PX + sx, (TH + 0.6) / 2, TZ + sz), red)
-        box((1.6, 0.1, 1.6), (PX, TH, TZ), white)
-        cyl(1.45, 1.05, (PX, TH + 0.6, TZ), red, r2=0.06, segs=4, yaw=math.pi / 4)
-        box((0.3, 0.3, 0.3), (PX, TH + 1.72, TZ), yellow)
+                box((0.16, TH + 0.6, 0.16), (TX + sx, (TH + 0.6) / 2, TZ + sz), red)
+        box((1.6, 0.1, 1.6), (TX, TH, TZ), white)
+        cyl(1.45, 1.05, (TX, TH + 0.6, TZ), red, r2=0.06, segs=4, yaw=math.pi / 4)
+        box((0.3, 0.3, 0.3), (TX, TH + 1.72, TZ), yellow)
     with plain_parts():
-        for i in range(0, 11, 2 if LITE else 1):                                 # its steps
-            box((0.26, 0.07, 0.9), (PX + 0.85 + 0.2 * (10 - i), 0.18 + 0.3 * i, TZ), white)
-        for sz in (-0.5, 0.5):
-            beam((PX + 3.0, 0.0, TZ + sz), (PX + 0.8, TH + 0.2, TZ + sz), 0.08, white)
-    pts = ((PX, TH + 0.08, TZ - 0.7), (PX, 2.45, TZ - 2.2), (PX, 1.5, TZ - 3.7), (PX, 0.8, TZ - 5.1), (PX, 0.42, TZ - 6.3))
+        for i in range(0, 11, 2 if LITE else 1):                                 # its steps, up from the deck (-Z)
+            box((0.9, 0.07, 0.26), (TX, 0.18 + 0.3 * i, TZ - 0.85 - 0.2 * (10 - i)), white)
+        for sx in (-0.5, 0.5):
+            beam((TX + sx, 0.0, TZ - 3.0), (TX + sx, TH + 0.2, TZ - 0.8), 0.08, white)
+    pts = ((TX + 0.7, TH + 0.08, TZ), (TX + 2.7, 2.45, TZ), (TX + 4.7, 1.5, TZ), (TX + 6.6, 0.8, TZ), (TX + 8.2, 0.42, TZ))
     for a_, b_ in zip(pts, pts[1:]):
         with plain_parts() if LITE else contextlib.nullcontext():
             beam(a_, b_, 0.8, yellow, d=0.08)
         with plain_parts():
-            for sx in () if LITE else (-0.4, 0.4):
-                beam((a_[0] + sx, a_[1] + 0.11, a_[2]), (b_[0] + sx, b_[1] + 0.11, b_[2]), 0.07, yellow, d=0.22)
+            for sz in () if LITE else (-0.4, 0.4):
+                beam((a_[0], a_[1] + 0.11, a_[2] + sz), (b_[0], b_[1] + 0.11, b_[2] + sz), 0.07, yellow, d=0.22)
     with plain_parts():
-        for (_, y, z) in pts[1:4]:                                               # the chute's legs
-            box((0.1, y, 0.1), (PX, y / 2, z), white)
-    wind_flag((PX, TH + 1.85, TZ), 1.2, (red, white, red), 'anim_flutter:p=2.1#slide', wind, w=0.7, fh=0.42)
+        for x in (TX + 1.5, TX + 5.4):                                           # the chute's legs, either side of the walk
+            y = TH + 0.08 + (2.45 - TH - 0.08) * (x - TX - 0.7) / 2.0 if x < TX + 2.7 else 1.5 + (0.8 - 1.5) * (x - TX - 4.7) / 1.9
+            box((0.1, y, 0.1), (x, y / 2, TZ), white)
+    wind_flag((TX, TH + 1.85, TZ), 1.2, (red, white, red), 'anim_flutter:p=2.1#slide', wind, w=0.7, fh=0.42)
     # the bathing huts along the back, their doors to the pool
     hut_cols = (red, blue, yellow, green, orange, blue, red, yellow, green, orange, blue, red)
     HX = YX0 + 0.9
@@ -8125,14 +8140,14 @@ def lido():
     # the sun deck behind the pool, before the huts: two rows of loungers,
     # their heads to the road, under umbrellas
     cols = (blue, red, yellow, green, orange, blue)
-    rows = (((-3.3, (-9.4, -5.8, 4.0, 7.6)),) if LITE else
-            ((-3.3, (-9.4, -8.2, -7.0, -5.8, -4.6, -3.4, 2.8, 4.0, 5.2, 6.4, 7.6, 8.8)), (-5.1, (-9.4, -8.2, -5.8, -4.6, 4.0, 5.2, 7.6, 8.8))))
+    rows = (((-3.3, (-9.4, -5.8, 2.8, 5.2)),) if LITE else
+            ((-3.3, (-9.4, -8.2, -7.0, -5.8, -4.6, -3.4, 2.8, 4.0, 5.2, 6.4)), (-5.1, (-9.4, -8.2, -5.8, -4.6, 4.0, 5.2))))
     k = 0
     for x, zs in rows:
         for z in zs:
             sun_lounger((x, 0.04, z), math.pi, cols[k % 6])
             k += 1
-    for j, (x, z, cs) in enumerate(((-4.2, -7.0, (blue, white)), (-4.2, 6.4, (red, white)), (-4.2, -1.6, (yellow, white)), (-4.2, 1.6, (green, white)))):
+    for j, (x, z, cs) in enumerate(((-4.2, -7.0, (blue, white)), (-4.2, 4.6, (red, white)), (-4.2, -1.6, (yellow, white)), (-4.2, 1.6, (green, white)))):
         if not LITE or j < 2:
             umbrella((x, 0.04, z), 0.85, 1.4, cs, gores=6 if LITE else 8)
     with plain_parts():
