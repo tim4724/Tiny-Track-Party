@@ -9949,14 +9949,15 @@ def lean_shed(sx, sz, W, D, HB, HF, t=0.18, back=0x8a5a3a, side=0x9a5f3c, post=0
         if trim:
             snowy(o, 0.5)
 
-def log_cabin_at(cx, cz, k=1.0, smoke=False):
+def log_cabin_at(cx, cz, k=1.0, smoke=False, footing=0.0):
     """A log cabin at (cx, cz), door on +X, built at `k` of the old 4.2 unit
     cabin (0.55: a real cabin, two and a half units across): each wall its
-    own logs whose ends cross out past the corners, a snowed gable roof, a
-    stone chimney, lit windows."""
+    own logs whose ends cross out past the corners, on a stone footing that
+    runs on `footing` under the floor (into a slope it stands on), a snowed
+    gable roof, a stone chimney, lit windows."""
     W, D, H = 4.2 * k, 3.4 * k, 2.0 * k
     L = 0.4 * k                                    # a log
-    box((W + 0.3 * k, 0.25 * k, D + 0.3 * k), (cx, 0.12 * k, cz), 0x868ba1)
+    box((W + 0.3 * k, 0.25 * k + footing, D + 0.3 * k), (cx, 0.12 * k - footing / 2, cz), 0x868ba1)
     box((W - 0.2 * k, H, D - 0.2 * k), (cx, H / 2 + 0.1 * k, cz), 0x6e4a32)    # the chinking
     p = (H - 0.15 * k) / 4
     for j in range(4):
@@ -9985,13 +9986,17 @@ def log_cabin():
     # lean-to between them, a sled by the door. On the bench the track's
     # land raises off the start straight's verge for it (tracks.js flurry
     # `land`; on the plain they stood under the road's own height, behind
-    # its bank to the eaves): each cabin level at the lowest ground drawn
-    # under it there, SAMPLED like a stand's (FORESTS: re-sample after moving
-    # the piece or the land), the bench burying its uphill side a little;
-    # the woodpile and the sled drape, so the piece levels nothing.
-    for cx, cz, floor, k, smoke in ((0.0, 0.0, 2.09, 0.58, 1.5), (-1.2, 2.6, 1.95, 0.42, True), (-0.4, -3.9, 2.55, 0.48, True)):
-        flurry_stood((lambda cx, cz, k, smoke: lambda: log_cabin_at(cx, cz, k, smoke=smoke))(cx, cz, k, smoke),
-                     cx, cz, 0.0, stood_post(cx, cz, floor), pivot=(cx, cz))
+    # its bank to the eaves): each cabin level halfway between the lowest
+    # and the highest ground drawn under it there, SAMPLED like a stand's
+    # (FORESTS: re-sample after moving the piece or the land), its stone
+    # footing running on down to the plain, so the bench buries its uphill
+    # side a little and its footing shows a little at the downhill one, a
+    # cabin on a slope (on a post under its middle, a cabin floor stood off
+    # the falling snow on one pole); the woodpile and the sled drape, so the
+    # piece levels nothing.
+    for cx, cz, floor, k, smoke in ((0.0, 0.0, 2.1, 0.58, 1.5), (-1.2, 2.6, 1.97, 0.42, True), (-0.4, -3.9, 2.11, 0.48, True)):
+        flurry_stood((lambda cx, cz, k, smoke, floor: lambda: log_cabin_at(cx, cz, k, smoke=smoke, footing=floor + 0.3))(cx, cz, k, smoke, floor),
+                     cx, cz, 0.0, floor, pivot=(cx, cz))
     join_still('cabins')
     def lying():
         woodpile(0.2, -2.2, 0.3)
