@@ -657,7 +657,8 @@ export const TRACKS = {
     // bend the crew's camp stands on the sand; down the east straight their
     // lookout watches the east beach from its tower, and the rope bridge
     // from the foothill to it spans the road, which the straight drives at
-    // and under. The sea comes in to the road round the bay (its `shore`),
+    // and under; from its far end the crew's steps climb the peak to the
+    // signal beacon on its crest. The sea comes in to the road round the bay (its `shore`),
     // the wharf along its sand where the longboat sails out to the
     // ship riding at anchor and back; a little past her their stockade
     // stands on the sand, its jetty out into the bay where their prize
@@ -688,8 +689,12 @@ export const TRACKS = {
       // rise under it, so it is lifted onto them
       { model: 'set-smugglers-cave', u: 0.97492, lat: -7.4, yaw: 180, y: 0.6 },
       { model: 'set-jungle-grove', u: 0.92977, lat: 9.5 },
-      // the lookout and its rope bridge stand on the road's own line, over it
+      // the lookout and its rope bridge stand on the road's own line, over it;
+      // the crew's steps from the bridge's far end up the peak to their
+      // beacon on the crest are laid out in its frame, on its row
+      // (set_prototypes.py bch_lookout_way: move the two together)
       { model: 'set-pirate-lookout', u: 0.27094, lat: 0, yaw: -0.06 },
+      { model: 'set-bch-lookout-way', u: 0.27094, lat: 0, yaw: -0.06 },
       { model: 'set-jungle-grove', u: 0.2425, lat: 10.637, yaw: 11.38 },
       // the jungle down to the kerb on the island's side of the east
       // straight, the last of them up the foothill behind the posts the
@@ -753,8 +758,14 @@ export const TRACKS = {
       { kind: 'ridge', u: 0.8158, lat: -11.485, yaw: 15.18, len: 12, r: 8, h: 4.6, top: 0.3, near: 0.5, tint: 0x6aaa6a },
       { kind: 'ridge', u: 0.874, lat: -19.173, yaw: 11.86, len: 16, r: 12, h: 2.5, top: 0.25, near: 2, tint: 0x7ab878 },
       { kind: 'ridge', u: 0.88853, lat: 12.917, yaw: 5.62, len: 16, r: 8, h: 3.4, top: 0.3, near: 0.5, tint: 0x6aaa6a },
-      // the grassy rise the east beach's grove stands on
-      { kind: 'ridge', u: 0.22027, lat: 16.803, yaw: -3.16, len: 26, r: 10, h: 3.2, top: 0.3, near: 2.3, tint: 0x7ab878 },
+      // the grassy rise the east beach's grove stands on, green in ONE paint
+      // over its whole body and fading out past its foot over more than a
+      // grid cell: the verge band draws the rise finer than the 9 u grid and
+      // the two cross on its flank, so a tint that changed within a cell (the
+      // ridge's own fading down its flank, a narrower paint over it) showed
+      // where one came through the other, as sand wedges and smeared bands
+      { kind: 'ridge', u: 0.22027, lat: 16.803, yaw: -3.16, len: 26, r: 10, h: 3.2, top: 0.3, near: 2.3 },
+      { kind: 'paint', u: 0.21225, lat: 16.803, yaw: -3.16, len: 32, r: 10, w: 8, tint: 0x5f9f5f },
       // the headland behind Skull Rock, a ridge running out to the west
       // shore past the rock's clearing (which would cut any flank nearer
       // the road)
@@ -802,7 +813,6 @@ export const TRACKS = {
       { kind: 'paint', u: 0.38639, lat: -14.021, yaw: -0.05, len: 22, r: 9, w: 6, tint: 0x5f9f5f },
       { kind: 'paint', u: 0.45154, lat: -14.014, len: 22, r: 9, w: 6, tint: 0x5f9f5f },
       { kind: 'paint', u: 0.51676, lat: -14.014, yaw: -0.01, len: 22, r: 9, w: 6, tint: 0x5f9f5f },
-      { kind: 'paint', u: 0.2207, lat: 14.833, yaw: -2.94, len: 26, r: 6, w: 4, tint: 0x5f9f5f },
       // the headland's jungle brought down along the shore from Skull Rock
       // to the stockade, under the crew's trail
       { kind: 'paint', u: 0.59401, lat: 13.511, len: 26, r: 6, w: 4, tint: 0x5f9f5f }
@@ -866,6 +876,10 @@ export const TRACKS = {
       // they level nothing (their gear drapes), so the bank can rise behind
       // them; lifted to the verge they stand on
       { model: 'set-net-huts', u: 0.96982, lat: -8.6, yaw: 180, y: 0.59 },
+      // ...and the fishers' way along the sand from their huts to the
+      // smokehouse, laid out in the huts' frame on their row
+      // (set_prototypes.py bch_fishers_way: move the two together)
+      { model: 'set-bch-fishers-way', u: 0.96982, lat: -8.6, yaw: 180 },
       // the infield, which lay bare: the fishers' drying racks
       // across the start straight from their huts, the chapel the storms
       // unroofed on the dune inside the first bend, and a wood the sand
@@ -1093,10 +1107,13 @@ export const TRACKS = {
       { kind: 'paint', u: 0.96978, lat: -30, len: 50, r: 14, w: 6, tint: 0x5f9f5f },
       { kind: 'paint', u: 0.0, lat: -12, len: 50, r: 6, w: 4, tint: 0x5f9f5f },
       { kind: 'ridge', u: 0.85096, lat: 35, r: 18, h: 9, top: 0.2, tint: 0xa8d090 },
-      { kind: 'ridge', u: 0.84089, lat: 12, len: 40, r: 9, h: 4.5, top: 0.2, near: 0.5, tint: 0xa8d090 },
+      // (its north end comes down behind the seafront terrace's backs: a
+      // `near` flank stands full height off EVERY road's kerb, and reaching on
+      // to the seafront's it rose through the houses to their roofs)
+      { kind: 'ridge', u: 0.84891, lat: 12, len: 34, r: 9, h: 4.5, top: 0.2, near: 0.5, tint: 0xa8d090 },
       // its marram's green down the flank to the north run's kerb and up to
       // the crest: under the ridges' own pale tint it stood a bare sand cone
-      { kind: 'paint', u: 0.84089, lat: 12, len: 40, r: 7, w: 5, tint: 0x86b872 },
+      { kind: 'paint', u: 0.84891, lat: 12, len: 34, r: 7, w: 5, tint: 0x86b872 },
       { kind: 'paint', u: 0.85096, lat: 31, len: 10, r: 14, w: 8, tint: 0x86b872 },
       // the patrol's patch of sand where the cars land off the hop
       { kind: 'ridge', u: 0.18935, lat: -16.988, len: 12, r: 13, h: 0.78, top: 0.55, near: 0.4, w: 6 },

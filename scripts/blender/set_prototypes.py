@@ -3912,6 +3912,31 @@ def net_hut(x, z, w, d, h, door, trim):
     box((0.36, 0.09, 0.09), (x + w / 2 + 0.16, h * 0.7 + 0.27, z), 0x8a6a46)
 
 @piece(1.0)
+def bch_fishers_way():
+    # Driftwood: the fishers' way along the sand from their net huts to
+    # their smokehouse where the start straight bends away (round 41: the
+    # two stood forty units apart on the bare beach with nothing between
+    # them), trodden by the catch carried down it: a worn footpath wandering
+    # a little inland of the road and back, ending softly at the huts' end
+    # and the smokehouse's. Laid out in the NET HUTS' frame and placed on
+    # their row (tracks.js: the same u, lat and yaw), +X the road, the huts'
+    # row along +Z, the smokehouse some forty units down -Z. The way is a
+    # print that claims no ground; the fish boxes set down beside it by the
+    # smokehouse are what the piece stands on (a piece all print would claim
+    # the way's whole box, along the start straight's verge).
+    way = [(0.2, -6.8), (-0.8, -11.0), (-2.0, -17.0), (-2.6, -23.0), (-2.2, -29.0), (-1.5, -33.5), (-1.2, -36.2)]
+    with plain_parts():
+        for (x, y, z, yw, c) in ((-2.5, 0.0, -34.6, 0.2, 0x61cb8b), (-2.45, 0.18, -34.62, -0.15, 0x339cf2), (-2.7, 0.0, -35.4, 0.5, 0x61cb8b)):
+            box((0.55, 0.18, 0.7), (x, y + 0.09, z), c, yaw=yw)
+    join_still('boxes')
+    def walk():
+        trodden(way, w=0.8)
+        for (a, b, seed) in ((way[0], way[1], 7), (way[-1], way[-2], 9)):
+            backyard_path_end(a, (a[0] - b[0], a[1] - b[1]), 0.8, y=0.04, row=12, color='ochre', seed=seed, worn=2)
+    draped('floor', walk)
+    lie_on_land()
+
+@piece(1.0)
 def net_huts():
     # Driftwood: the fishermen's end of the beach by the start straight, at
     # their real size: a row of net huts with their doors to the road, two
@@ -4477,6 +4502,98 @@ def pirate_lookout():
             else:
                 fix29figs_shot(0.17, (at[0], 0.16, at[2]))
     draped('shot', shot)
+
+@piece(1.0)
+@lite_plain
+def bch_lookout_way():
+    # Cove: where the lookout's rope bridge goes (round 41: it landed on the
+    # foothill between its two posts and led nowhere). The crew's steps from
+    # the bridge's end up the peak's face, between the grove's palms and on
+    # up the bare slope, logs set across a trodden way with a rope on posts
+    # beside it, to the signal beacon on the crest they light to call the
+    # crew back to the ship: a tripod of spars and its iron basket of wood,
+    # the woodpile, a log to sit on looking out over the east beach, a sea
+    # chest. Not lit, nothing moves. Laid out in the LOOKOUT's frame and
+    # placed on its row (tracks.js: the same u, lat and yaw), +X up the
+    # island past the bridge's end (pirate_lookout's HX); it all lies on the
+    # land as drawn (lie_on_land()), so the steps follow the slope and the
+    # beacon stands on the crest wherever the ground falls.
+    wood, dark, rope, iron = 0x8a6a46, 0x6e5b3a, 0xcbb794, 0x38383d
+    # the way: off the end of the lookout's planks (x 18.5), up between the
+    # grove's clumps (b about z 1, c about z -3), straight up the face and
+    # onto the crest, where it gives out by the beacon
+    way = [(18.5, 0.0), (20.0, -0.8), (22.5, -1.2), (25.0, -1.5), (27.5, -1.4), (29.4, -1.1)]
+    BX, BZ = 30.9, -0.9                                        # the beacon
+    def dirs(pts):
+        out = []
+        for (x0, z0), (x1, z1) in zip(pts, pts[1:]):
+            L = math.hypot(x1 - x0, z1 - z0)
+            out.append(((x1 - x0) / L, (z1 - z0) / L, L))
+        return out
+    def along(t):
+        """The way's point and heading `t` units from its start."""
+        for (x0, z0), (dx, dz, L) in zip(way, dirs(way)):
+            if t <= L:
+                return x0 + dx * t, z0 + dz * t, dx, dz
+            t -= L
+        (x0, z0), (dx, dz, _L) = way[-2], dirs(way)[-1]
+        return way[-1][0], way[-1][1], dx, dz
+    total = sum(L for _dx, _dz, L in dirs(way))
+    # the beacon: three spars lashed at the head over an iron basket of wood
+    H = 2.6
+    for k in range(3):
+        a = 2 * math.pi * k / 3 + 0.4
+        beam((BX + 0.95 * math.cos(a), -0.3, BZ + 0.95 * math.sin(a)), (BX + 0.12 * math.cos(a), H, BZ + 0.12 * math.sin(a)), 0.16, wood)
+    with plain_parts():
+        box((0.12, 0.34, 0.12), (BX, H - 0.12, BZ), rope)                         # the lashing
+    # the basket: an iron cage of bars between two hoops on a pan, open,
+    # the wood stacked in it standing out of its top
+    cyl(0.32, 0.07, (BX, H - 0.02, BZ), iron, segs=8)
+    with plain_parts():
+        for (R, y) in ((0.32, H + 0.06), (0.44, H + 0.5)):
+            torus(R, 0.04, (BX, y, BZ), iron, segs=8)
+        n = 4 if LITE else 8
+        for k in range(n):
+            a = 2 * math.pi * (k + 0.5) / n
+            beam((BX + 0.32 * math.cos(a), H + 0.04, BZ + 0.32 * math.sin(a)), (BX + 0.44 * math.cos(a), H + 0.52, BZ + 0.44 * math.sin(a)), 0.05, iron)
+    for k in range(5):                                                             # the wood in it, on end and leaning
+        a = 2 * math.pi * k / 5 + 0.3
+        beam((BX + 0.1 * math.cos(a), H + 0.05, BZ + 0.1 * math.sin(a)), (BX + 0.3 * math.cos(a), H + 0.85, BZ + 0.3 * math.sin(a)), 0.12, (wood, 0xb06041)[k % 2])
+    # the woodpile beside it, the log to sit on at the crest's edge facing
+    # down the steps over the road to the sea, and a chest
+    for row, n in enumerate((3, 2, 1)):
+        for j in range(n):
+            cyl(0.14, 1.3, (BX - 0.45, 0.14 + row * 0.24, BZ + 1.5 + (j - (n - 1) / 2) * 0.3), wood, segs=6, axis='across', stem=True)
+    cyl(0.2, 1.6, (29.6, 0.12, -3.8), wood, segs=7, axis='along', stem=True)
+    cove_chest((BX + 0.4, 0.0, BZ - 1.6), yaw=math.radians(-80), k=0.4)
+    join_still('beacon')
+    def steps():
+        # (the rope and its posts are the way's, like its logs: the piece's
+        # footprint is the beacon's alone, up on the crest, where the land
+        # the bridge lands on is the verge band's to draw)
+        posts = []
+        t = 0.6
+        while t < total - 0.8:                                                    # the rope along its left (+Z), on posts
+            x, z, dx, dz = along(t)
+            posts.append((x - dz * 0.75, z + dx * 0.75))
+            t += 2.3
+        with plain_parts():
+            for i, (x, z) in enumerate(posts):
+                box((0.14, 1.0, 0.14), (x, 0.38, z), wood)
+                if i:
+                    x0, z0 = posts[i - 1]
+                    line = sag((x0, 0.74, z0), (x, 0.74, z), 0.14, n=4)
+                    for a_, b_ in zip(line, line[1:]):
+                        beam(a_, b_, 0.07, rope)
+        trodden(way, w=1.0, row=12)
+        backyard_path_end(way[-1], (dirs(way)[-1][0], dirs(way)[-1][1]), 1.0, y=0.04, row=12, color='ochre', seed=5, worn=2)
+        t = 0.35
+        while t < total - 1.4:                                                    # the logs across it, a stride apart, up to the crest
+            x, z, dx, dz = along(t)
+            beam((x + dz * 0.55, 0.05, z - dx * 0.55), (x - dz * 0.55, 0.05, z + dx * 0.55), 0.16, wood, d=0.14)
+            t += 0.6
+    draped('floor', steps)
+    lie_on_land()
 
 @piece(1.0)
 def pirate_stockade():
@@ -8032,8 +8149,8 @@ def lido():
     # some fifteen units deep and twenty-seven along the road: the
     # long pool of sea water in its white coping, lanes roped; at its west
     # end (-Z) the diving tower, four stages of white frame and blue boards,
-    # at its east end the red slide tower under its pointed roof and the
-    # yellow chute down into the water; the bathing huts in the seaside's
+    # past its east end the red slide tower under its pointed roof and the
+    # yellow chute down into a plunge pool of its own; the bathing huts in the seaside's
     # colours all along the back; the sun deck between the pool and the
     # huts, loungers in two rows under umbrellas, the attendant's high
     # chair by the water; the gate between its two ticket kiosks, bunting under its board
@@ -8091,32 +8208,47 @@ def lido():
             for sz in (-0.6, 0.6):
                 box((0.07, 0.5, 0.07), (PX + sx, 5.28, DZ + sz), white)
     wind_flag((PX, 5.05, DZ - 0.5), 1.5, (blue, white, blue), 'anim_flutter:p=1.8#dive', wind, w=0.7, fh=0.42)
-    # the slide at the east end, from its tower; its steps come up from the
-    # sun deck's side
-    TZ, TH = Z1 + 1.9, 3.4
+    # the slide at the east end and its own plunge pool (round 41: its chute
+    # ran into the lap pool, and a lido's slide lands in water of its own):
+    # the red tower on the sun deck's side under its pointed roof, its steps
+    # up its face to the deck, the yellow chute across the yard's end over
+    # the walk coming in, and the small pool by the road side, apart from the
+    # lap pool's end by a strip of paving
+    TX, TZ, TH = -4.6, 8.6, 3.4
+    QX0, QX1, QZ0, QZ1 = 2.6, 5.4, 6.8, 9.8               # the plunge pool
+    with plain_parts():
+        paved(QX0, QX1, QZ0, QZ1, 'blue', POOL_ROW, y=0.1, cell=cell)
+        n = 1 if LITE else 2                                                     # its coping
+        for i in range(n):
+            z = QZ0 + (QZ1 - QZ0) * (i + 0.5) / n
+            for x in (QX0 - 0.12, QX1 + 0.12):
+                box((0.34, 0.2, (QZ1 - QZ0) / n + 0.02), (x, 0.1, z), white)
+        for z in (QZ0 - 0.12, QZ1 + 0.12):
+            box((QX1 - QX0 + 0.58, 0.2, 0.34), ((QX0 + QX1) / 2, 0.1, z), white)
     with plain_parts() if LITE else contextlib.nullcontext():
         for sx in (-0.65, 0.65):
             for sz in (-0.65, 0.65):
-                box((0.16, TH + 0.6, 0.16), (PX + sx, (TH + 0.6) / 2, TZ + sz), red)
-        box((1.6, 0.1, 1.6), (PX, TH, TZ), white)
-        cyl(1.45, 1.05, (PX, TH + 0.6, TZ), red, r2=0.06, segs=4, yaw=math.pi / 4)
-        box((0.3, 0.3, 0.3), (PX, TH + 1.72, TZ), yellow)
+                box((0.16, TH + 0.6, 0.16), (TX + sx, (TH + 0.6) / 2, TZ + sz), red)
+        box((1.6, 0.1, 1.6), (TX, TH, TZ), white)
+        cyl(1.45, 1.05, (TX, TH + 0.6, TZ), red, r2=0.06, segs=4, yaw=math.pi / 4)
+        box((0.3, 0.3, 0.3), (TX, TH + 1.72, TZ), yellow)
     with plain_parts():
-        for i in range(0, 11, 2 if LITE else 1):                                 # its steps
-            box((0.26, 0.07, 0.9), (PX + 0.85 + 0.2 * (10 - i), 0.18 + 0.3 * i, TZ), white)
-        for sz in (-0.5, 0.5):
-            beam((PX + 3.0, 0.0, TZ + sz), (PX + 0.8, TH + 0.2, TZ + sz), 0.08, white)
-    pts = ((PX, TH + 0.08, TZ - 0.7), (PX, 2.45, TZ - 2.2), (PX, 1.5, TZ - 3.7), (PX, 0.8, TZ - 5.1), (PX, 0.42, TZ - 6.3))
+        for i in range(0, 11, 2 if LITE else 1):                                 # its steps, up from the deck (-Z)
+            box((0.9, 0.07, 0.26), (TX, 0.18 + 0.3 * i, TZ - 0.85 - 0.2 * (10 - i)), white)
+        for sx in (-0.5, 0.5):
+            beam((TX + sx, 0.0, TZ - 3.0), (TX + sx, TH + 0.2, TZ - 0.8), 0.08, white)
+    pts = ((TX + 0.7, TH + 0.08, TZ), (TX + 2.7, 2.45, TZ), (TX + 4.7, 1.5, TZ), (TX + 6.6, 0.8, TZ), (TX + 8.2, 0.42, TZ))
     for a_, b_ in zip(pts, pts[1:]):
         with plain_parts() if LITE else contextlib.nullcontext():
             beam(a_, b_, 0.8, yellow, d=0.08)
         with plain_parts():
-            for sx in () if LITE else (-0.4, 0.4):
-                beam((a_[0] + sx, a_[1] + 0.11, a_[2]), (b_[0] + sx, b_[1] + 0.11, b_[2]), 0.07, yellow, d=0.22)
+            for sz in () if LITE else (-0.4, 0.4):
+                beam((a_[0], a_[1] + 0.11, a_[2] + sz), (b_[0], b_[1] + 0.11, b_[2] + sz), 0.07, yellow, d=0.22)
     with plain_parts():
-        for (_, y, z) in pts[1:4]:                                               # the chute's legs
-            box((0.1, y, 0.1), (PX, y / 2, z), white)
-    wind_flag((PX, TH + 1.85, TZ), 1.2, (red, white, red), 'anim_flutter:p=2.1#slide', wind, w=0.7, fh=0.42)
+        for x in (TX + 1.5, TX + 5.4):                                           # the chute's legs, either side of the walk
+            y = TH + 0.08 + (2.45 - TH - 0.08) * (x - TX - 0.7) / 2.0 if x < TX + 2.7 else 1.5 + (0.8 - 1.5) * (x - TX - 4.7) / 1.9
+            box((0.1, y, 0.1), (x, y / 2, TZ), white)
+    wind_flag((TX, TH + 1.85, TZ), 1.2, (red, white, red), 'anim_flutter:p=2.1#slide', wind, w=0.7, fh=0.42)
     # the bathing huts along the back, their doors to the pool
     hut_cols = (red, blue, yellow, green, orange, blue, red, yellow, green, orange, blue, red)
     HX = YX0 + 0.9
@@ -8125,14 +8257,14 @@ def lido():
     # the sun deck behind the pool, before the huts: two rows of loungers,
     # their heads to the road, under umbrellas
     cols = (blue, red, yellow, green, orange, blue)
-    rows = (((-3.3, (-9.4, -5.8, 4.0, 7.6)),) if LITE else
-            ((-3.3, (-9.4, -8.2, -7.0, -5.8, -4.6, -3.4, 2.8, 4.0, 5.2, 6.4, 7.6, 8.8)), (-5.1, (-9.4, -8.2, -5.8, -4.6, 4.0, 5.2, 7.6, 8.8))))
+    rows = (((-3.3, (-9.4, -5.8, 2.8, 5.2)),) if LITE else
+            ((-3.3, (-9.4, -8.2, -7.0, -5.8, -4.6, -3.4, 2.8, 4.0, 5.2, 6.4)), (-5.1, (-9.4, -8.2, -5.8, -4.6, 4.0, 5.2))))
     k = 0
     for x, zs in rows:
         for z in zs:
             sun_lounger((x, 0.04, z), math.pi, cols[k % 6])
             k += 1
-    for j, (x, z, cs) in enumerate(((-4.2, -7.0, (blue, white)), (-4.2, 6.4, (red, white)), (-4.2, -1.6, (yellow, white)), (-4.2, 1.6, (green, white)))):
+    for j, (x, z, cs) in enumerate(((-4.2, -7.0, (blue, white)), (-4.2, 4.6, (red, white)), (-4.2, -1.6, (yellow, white)), (-4.2, 1.6, (green, white)))):
         if not LITE or j < 2:
             umbrella((x, 0.04, z), 0.85, 1.4, cs, gores=6 if LITE else 8)
     with plain_parts():
@@ -19405,6 +19537,8 @@ lite_too('lido', 'seafront-bandstand', 'riptide-lagoon-beach')
 # water and sky with a boat and a kite fewer.
 lite_too('promenade', 'pier-bridge', 'lifeguard-tower', 'seafront-wall-a', 'seafront-wall-b', 'seafront-wall-c', 'seafront-wall-d',
          'surf-club', 'surf-contest', 'beach-day', 'sailing-club', 'coastguard-lookout', 'beach-kites', 'pedalos', 'lagoon-launch')
+# Cove's steps up to the beacon, square all through (lite_plain), its basket on fewer bars.
+lite_too('bch-lookout-way')
 
 # Glacier's dog team on four-sided limbs (glacier_husky).
 lite_too('glacier-dog-trail')
