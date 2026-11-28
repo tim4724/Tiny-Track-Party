@@ -588,7 +588,7 @@ to do both:
   wide (`npm run budget:scene` prices it).
 - **It yields**: inside a footprint (it comes down to the grid by
   `kHoldSlope` a unit as it nears one, so a piece's flat parts stand at their
-  level; a `near` form's rise passes, below), at the sea and a pond, along a street, where another road at its
+  level; a `near` form's rise passes, below), at the sea and a pond, where another road at its
   height is nearer (that road's band takes the ground), and under another
   strand's deck it is capped like the grid.
 
@@ -641,7 +641,12 @@ to do both:
 - **A STREET'S PAVEMENT IS THE ROAD'S.** Neither the grid nor a piece can
   reach the kerb (the cap, spotIssue's margin), so a `street` landform turns
   the kerb along its stretch into a kerbstone's step and paving out to that
-  margin (`kStreetKerbW`), and the street's piece carries on at its height.
+  margin (`kStreetKerbW`), and the band lays the village's land a hair under
+  the paving's top from the kerb out under the cottages (`kStreetFlat`), a
+  ring past either end, before easing down to the field. The street's pieces
+  DRAPE on it (their footprints pass its height as a `near` rise does):
+  levelled to the field instead, the row stood most of a unit under the
+  paving, a wall of paving face and slab between the road and the houses.
 - **A SHED'S FLOOR IS THE ROAD'S TOO.** Under a gallery's roof (a `shed`
   landform) the snow cup's plough bank gives way to the plain kerb's section
   as a concrete kerbstone and paving (`kShedKerbW`), out past the gallery's

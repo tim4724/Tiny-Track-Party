@@ -14184,16 +14184,18 @@ def street_side(look):
     # One side of the village street the long diagonal runs down, the road on
     # +X. The pavement is the road's (a `street` in the track's land turns its
     # kerb into a kerbstone and paves out to the margin a piece keeps from
-    # the deck); the gardens lie on the field itself behind a low stone wall
-    # along the pavement's edge, which stands where the paving steps down to
-    # the land (the land beside a low road lies a little under its deck), a
-    # gate gap at each path. No lawn of its own: a tile of greener grass
+    # the deck, and its verge band lays the village's land level with the
+    # paving, under the cottages); the gardens lie on that land behind a low
+    # stone wall along the pavement's edge, a gate gap at each path. All of
+    # it DRAPES, so it stands on the land as the band lays it: levelled to the
+    # field it stood most of a unit under the paving, the row below the road.
+    # No lawn of its own: a tile of greener grass
     # under the houses read as a plinth. Four cottages along each, no two
     # alike: their sizes, storeys, roofs and the gaps between them vary with
     # `look`, and each of the four placements is its own look. Plain blocks
     # (no chamfer), no ridge caps, half the chimneys: the merged bake draws a
     # triangle's corners apiece, and the street is seen from far down the lap.
-    GARDEN, PH = 4.0, 1.08                    # build units (x4 at REAL); the paving's step over the land
+    GARDEN = 4.0                              # build units (x4 at REAL)
     N = 4
     WALL = (0xf8f8fb, 0xfde4c7, 0xd0e8ff, 0xfde4c7, 0xf2bf99)
     ROOF = (0xcf534f, 0x4f5260, 0xd9b054, 0xb06041)
@@ -14228,7 +14230,7 @@ def street_side(look):
         z += L + gap
     # the wall along the pavement's edge, a course of stone with a coping,
     # broken by a gate at each path
-    WX, WH = -0.6, PH + 0.6
+    WX, WH = -0.6, 0.6
     edges = [-run / 2 - 1.0]
     for g in gates:
         edges += [g - 0.9, g + 0.9]
@@ -14239,6 +14241,7 @@ def street_side(look):
     for o in bpy.context.scene.objects:                  # plain blocks: no chamfer (see above)
         o['chamfer'] = 0
     join_still('street')
+    lie_on_land()
 
 @piece(REAL)
 def village_street():
