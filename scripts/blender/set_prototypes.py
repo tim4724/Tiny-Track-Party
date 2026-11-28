@@ -16306,6 +16306,24 @@ def bandstand():
             x, top = 4.2 + 1.1 * i, 0.72 - 0.25 * i
             box((1.15, top + 0.6, 2.2), (x, (top - 0.6) / 2, 0.0), 'grey')
     draped('steps', steps)
+    draped('floor', yrd_bandstand_walks)
+
+# The bandstand's walks (Cloverleaf), from a round of gravel at the steps'
+# foot: one down the knoll toward the road, under the high road between its
+# pillars (the deck stands two units and more over it there) and on to the
+# park railway's home halt by the start straight; a spur off it to the
+# cherries beside the high road's climb. Gravel prints that drape, each a
+# hand over the last where they meet so no two lie in one plane.
+YRD_BAND_WALK = ((7.0, -0.3), (27.1, -4.5), (45.7, -8.9), (64.4, -10.6), (83.1, -8.4), (95.1, -5.7))
+YRD_BAND_SPUR = ((21.8, -3.3), (28.8, 8.8), (34.3, 17.2))
+
+def yrd_bandstand_walks():
+    playground_blob(7.6, 0.0, 2.4, 51, 'gravel', 26, 0.08, n=10)
+    playground_path(YRD_BAND_WALK, w=2.2, y=0.1, step=3.0)
+    playground_path(YRD_BAND_SPUR, w=1.8, y=0.13, step=2.5)
+    for line, w, y, seed in ((YRD_BAND_WALK, 2.2, 0.1, 52), (YRD_BAND_SPUR, 1.8, 0.13, 53)):
+        (px, pz), (ex, ez) = line[-2], line[-1]
+        backyard_path_end((ex, ez), (ex - px, ez - pz), w, y=y, seed=seed)
 
 # ---- PRETZEL: the picnic under the great oak -----------------------------------------
 # High summer on Pretzel's downs: the biggest of the garden's broadleaf oaks
