@@ -2055,6 +2055,9 @@ export const TRACKS = {
       { model: 'set-miners-camp', u: 0.78536, lat: 8.3, yaw: -30, scale: 1.2 },
       // the powder magazine past the town, vaulted and banked with earth
       { model: 'set-powder-magazine', u: 0.40333, lat: 8.131, yaw: -5.74 },
+      // the wagon road out to it from the town's west end (set_prototypes.py
+      // CYN_MAGAZINE_FRAME: this row stands its frame there)
+      { model: 'set-cyn-magazine-road', u: 0.37369, lat: 5.693, yaw: -71.49 },
       // the mine's water on the outside of the back loop: a wind engine
       // over its well, a tank on its stand and a flume along the verge to
       // the cistern it fills
@@ -2248,6 +2251,10 @@ export const TRACKS = {
       { model: 'set-drilling-rig', u: 0.36899, lat: -6.989, yaw: 178.77 },
       { model: 'set-well-pad', u: 0.41936, lat: 6.961, yaw: -3.99 },
       { model: 'set-wellhead', u: 0.48751, lat: 5.201 },
+      // the pumper's lease road from the lone jack's pad round the outside
+      // of the east bend to the flowing well (set_prototypes.py
+      // CYN_LEASE_FRAME: this row stands its frame there)
+      { model: 'set-cyn-lease-road', u: 0.42542, lat: 5.602, yaw: -49.01 },
       { model: 'set-mountain-tunnel', u: 0.10498, lat: 0 },
       { model: 'set-tunnel-foothills', u: 0.10498, lat: 0 },
       // the field's flare past the tank farm, its flame small
