@@ -1676,7 +1676,10 @@ export const TRACKS = {
       { kind: 'ridge', u: 0.65859, lat: -22.002, r: 24, h: 9, top: 0.15 },
       { kind: 'ridge', u: 0.45653, lat: -13.3, len: 10, r: 10, h: 3, top: 0.4, near: 0.6 },
       { kind: 'ridge', u: 0.83855, lat: 16.438, yaw: -22.61, len: 8, r: 14, h: 3.2, top: 0.25, near: 0.6 },
-      { kind: 'street', u: 0.39565, len: 32 }
+      { kind: 'street', u: 0.39565, len: 32 },
+      // the farm track from the windmill to the wheat (set-field-wheat's): a
+      // print claims no ground, so this keeps the scatter's bushes off it
+      { kind: 'clear', u: 0.6175, lat: 16.756, yaw: -2, len: 8.1, r: 1.5 }
     ]
   },
   pretzel: {

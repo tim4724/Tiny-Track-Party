@@ -14626,6 +14626,17 @@ def field_wheat_build(lite):
         if lite:
             tractor((pts[3][0], 0.0, pts[3][1]))
     draped('wheat', still)
+    draped('floor', yrd_mill_track)
+
+# The farm track from the windmill's door across the loop to the wheat's
+# headland (in the field's frame; Ribbon places the two): a print that
+# drapes and claims no ground, worn out at the wheat's edge.
+YRD_MILL_TRACK = ((-52.6, -34.6), (-51.2, -29.4), (-44.0, -27.2), (-34.0, -24.4), (-20.0, -20.0))
+
+def yrd_mill_track():
+    playground_path(YRD_MILL_TRACK, w=3.0, y=0.08, step=3.0)
+    (px, pz), (ex, ez) = YRD_MILL_TRACK[-2], YRD_MILL_TRACK[-1]
+    backyard_path_end((ex, ez), (ex - px, ez - pz), 3.0, y=0.08, seed=61)
 
 @piece(REAL)
 def field_wheat():
