@@ -15933,6 +15933,31 @@ for _name, (_s, _e, _p, _n, _pts, _r) in BROOK_ROUTE.items():
         PIECES[_name + '-lite'] = (lambda a: lambda: brook_piece(*a, lite=True))((_s, _e, _p, _n, _pts, _r, BROOK_EXTRA.get(_name)))
         GROW[_name + '-lite'] = 1.0
 
+# The mill's towpath: from below the watermill down the brook's far bank
+# (its right, away from the road) to the duck pond's shore, a gravel print
+# along the grass bank's foot on the last two reaches, which
+# drapes and claims no ground, and gives out softly short of the pond's
+# mouth. Per reach: the stations it runs along.
+YRD_TOWPATH = {'brook-f': (15, None), 'brook-g': (0, 17)}
+
+def yrd_towpath(name):
+    s, e, p, n, pts, road = BROOK_ROUTE[name]
+    fr = brook_frames(pts, None if s == 'culvert' else p, None if e == 'culvert' else n)
+    i0, i1 = YRD_TOWPATH[name]
+    off = lambda w: -road * (w + BROOK_COPE + BROOK_BANK + 0.4)
+    line = [(x + ax * off(w), z + az * off(w)) for x, z, w, ax, az in fr[i0:i1]]
+    def build():
+        playground_path(line, w=1.1, y=0.08, step=1.5)
+        if i1 is not None:
+            (px, pz), (ex, ez) = line[-2], line[-1]
+            backyard_path_end((ex, ez), (ex - px, ez - pz), 1.1, y=0.08, seed=81)
+    draped('floor', build)
+
+for _name in YRD_TOWPATH:
+    for _k in (_name, _name + '-lite'):
+        if _k in PIECES:
+            PIECES[_k] = (lambda f, nm: lambda: (f(), yrd_towpath(nm)))(PIECES[_k], _name)
+
 
 def willow(at):
     """Tangle's weeping willow by the water, about as tall as a garden oak
