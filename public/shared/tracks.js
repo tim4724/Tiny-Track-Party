@@ -876,6 +876,10 @@ export const TRACKS = {
       // they level nothing (their gear drapes), so the bank can rise behind
       // them; lifted to the verge they stand on
       { model: 'set-net-huts', u: 0.96982, lat: -8.6, yaw: 180, y: 0.59 },
+      // ...and the fishers' way along the sand from their huts to the
+      // smokehouse, laid out in the huts' frame on their row
+      // (set_prototypes.py bch_fishers_way: move the two together)
+      { model: 'set-bch-fishers-way', u: 0.96982, lat: -8.6, yaw: 180 },
       // the infield, which lay bare: the fishers' drying racks
       // across the start straight from their huts, the chapel the storms
       // unroofed on the dune inside the first bend, and a wood the sand
