@@ -1329,41 +1329,41 @@ export const TRACKS = {
     oils: genFurn('glacier').oils, pads: genFurn('glacier').pads, boxes: genFurn('glacier').boxes,
     set: [
       // the expedition's igloo camp, its doorways to the road
-      { model: 'set-igloo-camp', u: 0.23188, lat: -12.503, yaw: -180 },
-      { model: 'set-expedition-camp', u: 0.7383, lat: -11.959, yaw: 3.15 },
+      { model: 'set-igloo-camp', u: 0.2321, lat: -12.503, yaw: 180 },
+      { model: 'set-expedition-camp', u: 0.73838, lat: -11.959, yaw: 3.15 },
       // each rookery turned so its white fronts face the road and the car
       // coming at it: one on the moraine outside the bottom loop, dead ahead
       // of the long raised straight, one below the NE bend's crest
       // (the first as near the kerb as its slope's foot lets it stand; the
       // second stays up its slope, where it shows over the hump's kerb)
-      { model: 'set-penguin-group', u: 0.64804, lat: -7.486, yaw: 142.2 },
-      { model: 'set-penguin-group', u: 0.37083, lat: 7.92, yaw: 34.3 },
+      { model: 'set-penguin-group', u: 0.64814, lat: -7.486, yaw: 142.2 },
+      { model: 'set-penguin-group', u: 0.37101, lat: 7.92, yaw: 34.3 },
       // the terminal moraine either side of that rookery, on the loop's
       // outside verge: slate erratics and stranded blocks of blue ice (built
       // on the ground sampled under them, set_prototypes.py MORAINE)
-      { model: 'set-glacier-moraine-a', u: 0.62939, lat: -9.159, yaw: -174.75 },
-      { model: 'set-glacier-moraine-b', u: 0.67961, lat: -9.505, yaw: 180 },
+      { model: 'set-glacier-moraine-a', u: 0.6295, lat: -9.159, yaw: -174.75 },
+      { model: 'set-glacier-moraine-b', u: 0.6797, lat: -9.505, yaw: 180 },
       // beside the raised straight: the dog team's trail along the drift on
       // its left, the flagged crevasses of the glacier's snout on its right
-      { model: 'set-glacier-dog-trail', u: 0.43376, lat: -8.496, yaw: -180 },
-      { model: 'set-glacier-crevasses', u: 0.52264, lat: 14.993, yaw: 0 },
+      { model: 'set-glacier-dog-trail', u: 0.43392, lat: -8.496, yaw: 180 },
+      { model: 'set-glacier-crevasses', u: 0.52278, lat: 14.993, yaw: 0 },
       // the advanced camp at the foot of the flagged crevasses, outside the
       // bend east off the run back from the bottom loop, which drives at it;
       // on the snow past the cracks' ends (a tent stood on one)
-      { model: 'set-advanced-camp', u: 0.77382, lat: -6.76, yaw: 145.28 },
+      { model: 'set-advanced-camp', u: 0.77389, lat: -6.76, yaw: 145.28 },
       { model: 'set-penguin-chute', u: 0.9697, lat: -15, yaw: 137 },
       // the range over the top straight (`land` lays the snowfield and the
       // foothills in front of it)
-      { model: 'set-glacier-peaks', u: 0.18441, lat: -60.008 },
+      { model: 'set-glacier-peaks', u: 0.18464, lat: -60.008 },
       // the glacier's ice, on the crest of the ridge that carries it down the
       // valley (`land`, the ridge at u 0.9954): placed in that ridge's frame
       { model: 'set-glacier-tongue', u: 0.9954, lat: -71.7, yaw: -122 },
       // the range on round the valley's south side, and on the massif east of
       // the east leg
-      { model: 'set-glacier-peaks-south', u: 0.66402, lat: -70.007, yaw: -0.53 },
-      { model: 'set-glacier-peaks-east', u: 0.45194, lat: -65.968 },
+      { model: 'set-glacier-peaks-south', u: 0.66412, lat: -70.007, yaw: -0.53 },
+      { model: 'set-glacier-peaks-east', u: 0.4521, lat: -65.968 },
       // the expedition's airstrip inside the top loop, beside the top straight
-      { model: 'set-glacier-airstrip', u: 0.19956, lat: 9.002 },
+      { model: 'set-glacier-airstrip', u: 0.19979, lat: 9.002 },
       // a nunatak on the foothill outside the bend back to the line: the east
       // range's rock breaking out of it (the frame the range's, +X east), the
       // lateral moraine up the verge at its foot
@@ -1377,9 +1377,9 @@ export const TRACKS = {
       // dead ahead of the start straight, outside the bend down to the east
       // leg, and at the nunatak's foot on the bend back to the line (a wash
       // of the glacier's blue under each, `land`)
-      { model: 'set-glacier-seracs-a', u: 0.13544, lat: -8.494, yaw: -179.84 },
-      { model: 'set-glacier-seracs-b', u: 0.30056, lat: -8.503, yaw: -180 },
-      { model: 'set-glacier-seracs-a', u: 0.81415, lat: 8.501, yaw: 20.02 }
+      { model: 'set-glacier-seracs-a', u: 0.13552, lat: -8.361, yaw: -179.88 },
+      { model: 'set-glacier-seracs-b', u: 0.30076, lat: -8.503, yaw: -180 },
+      { model: 'set-glacier-seracs-a', u: 0.8142, lat: 8.501, yaw: 20.02 }
     ],
     // Each piece stands where a racer reads it from the chase camera (the
     // see:landmarks probe), not where the old sight-line score put it: the
@@ -1397,8 +1397,8 @@ export const TRACKS = {
       { kind: 'ridge', u: 0.04959, lat: -126.101, yaw: 151, len: 60, r: 42, h: 28 },
       { kind: 'ridge', u: 0.9954, lat: -71.7, yaw: -122, z: 7, len: 136, r: 15, r1: 9, h: 5.5, h1: 1.2, top: 0.5 },
       { kind: 'ridge', u: 0.00926, lat: -51.4, yaw: -122, x: 8, z: -5, len: 80, r: 13, h: 11, h1: 3.5, top: 0.15 },
-      { kind: 'ridge', u: 0.73951, lat: -55.232, yaw: -63.7, x: -3, z: -5, len: 80, r: 13, h: 11, h1: 3.5, top: 0.15 },
-      { kind: 'ridge', u: 0.66869, lat: -18.909, yaw: -172.11, len: 70, r: 22, h: 4.5, top: 0.55, tint: 0xbcb8c0 },
+      { kind: 'ridge', u: 0.73958, lat: -55.232, yaw: -63.7, x: -3, z: -5, len: 80, r: 13, h: 11, h1: 3.5, top: 0.15 },
+      { kind: 'ridge', u: 0.66879, lat: -18.909, yaw: -172.11, len: 70, r: 22, h: 4.5, top: 0.55, tint: 0xbcb8c0 },
       // The range over the top straight's outside stands 45 to 90 units back
       // (set-glacier-peaks; its peaks drape on the land, so a swell under one
       // is its foot). At u 0.185 the frame is the world's: lat is Z, z is X.
@@ -1407,56 +1407,56 @@ export const TRACKS = {
       // below reaches past it, since a form reaching further out would move
       // every vertex of the ground's grid round the lap (native/renderer/
       // CLAUDE.md, authored landforms).
-      { kind: 'ridge', u: 0.18441, lat: -38.005, z: -40, len: 50, r: 34, h: 1.2 },
+      { kind: 'ridge', u: 0.18464, lat: -38.005, z: -40, len: 50, r: 34, h: 1.2 },
       // ...a swell under the far western peak and one in front of the middle
       // one...
-      { kind: 'ridge', u: 0.18441, lat: -40.005, z: -109, len: 20, r: 20, h: 5, top: 0.15 },
-      { kind: 'ridge', u: 0.18441, lat: -52.007, z: -44, len: 24, r: 18, h: 3, top: 0.15 },
+      { kind: 'ridge', u: 0.18464, lat: -40.005, z: -109, len: 20, r: 20, h: 5, top: 0.15 },
+      { kind: 'ridge', u: 0.18464, lat: -52.007, z: -44, len: 24, r: 18, h: 3, top: 0.15 },
       // ...two rows of snowy foothills in front of the rest, short of the
       // igloo camp's clearing...
-      { kind: 'ridge', u: 0.18441, lat: -48.006, z: -24, len: 20, r: 14, h: 3 },
-      { kind: 'ridge', u: 0.18441, lat: -45.006, z: 16, len: 22, r: 13, h: 2.8 },
-      { kind: 'ridge', u: 0.18441, lat: -24.003, z: -54, yaw: 40, len: 14, r: 15, h: 2.5 },
-      { kind: 'ridge', u: 0.18441, lat: -30.004, z: -17, len: 26, r: 13, h: 2.2 },
-      { kind: 'ridge', u: 0.18441, lat: -33.005, z: 43, len: 20, r: 12, h: 2.5 },
+      { kind: 'ridge', u: 0.18464, lat: -48.006, z: -24, len: 20, r: 14, h: 3 },
+      { kind: 'ridge', u: 0.18464, lat: -45.006, z: 16, len: 22, r: 13, h: 2.8 },
+      { kind: 'ridge', u: 0.18464, lat: -24.003, z: -54, yaw: 40, len: 14, r: 15, h: 2.5 },
+      { kind: 'ridge', u: 0.18464, lat: -30.004, z: -17, len: 26, r: 13, h: 2.2 },
+      { kind: 'ridge', u: 0.18464, lat: -33.005, z: 43, len: 20, r: 12, h: 2.5 },
       // ...and drifts on the snowfield between them and the road, too low to
       // stand into the picture however close they pass
-      { kind: 'ridge', u: 0.18441, lat: 0, z: -35, yaw: 30, len: 12, r: 7, h: 1.6 },
-      { kind: 'ridge', u: 0.18441, lat: -18.003, z: 9, len: 18, r: 7, h: 1.8 },
+      { kind: 'ridge', u: 0.18464, lat: 0, z: -35, yaw: 30, len: 12, r: 7, h: 1.6 },
+      { kind: 'ridge', u: 0.18464, lat: -18.003, z: 9, len: 18, r: 7, h: 1.8 },
       // the ice showing blue through the snow under each serac field
-      { kind: 'paint', u: 0.13543, lat: -9.993, yaw: 0.15, len: 10, r: 4, w: 5, tint: 0x9cc6f4 },
-      { kind: 'paint', u: 0.30056, lat: -10.004, len: 10, r: 4, w: 5, tint: 0x9cc6f4 },
-      { kind: 'paint', u: 0.81415, lat: 10.001, yaw: 20.02, len: 10, r: 4, w: 5, tint: 0x9cc6f4 },
+      { kind: 'paint', u: 0.13551, lat: -9.842, yaw: 0.11, len: 10, r: 4, w: 5, tint: 0x9cc6f4 },
+      { kind: 'paint', u: 0.30076, lat: -10.004, len: 10, r: 4, w: 5, tint: 0x9cc6f4 },
+      { kind: 'paint', u: 0.8142, lat: 10.001, yaw: 20.02, len: 10, r: 4, w: 5, tint: 0x9cc6f4 },
       // nothing seeded on the verge in front of the penguin chute's pool: a
       // boulder there stood between the run to the line and the pool
       { kind: 'clear', u: 0.95455, lat: -9.5, len: 30, r: 5 },
       // ...nor between the road and the airstrip, where two pines stood in
       // front of the plane on the closest pass
-      { kind: 'clear', u: 0.21168, lat: 5.501, len: 22, r: 2.5 },
+      { kind: 'clear', u: 0.21191, lat: 5.501, len: 22, r: 2.5 },
       // ...nor along the advanced camp's tent row (in the camp's frame): a
       // drift heap seeded at the row's end stood into its last tent
-      { kind: 'clear', u: 0.77382, lat: -6.76, yaw: 145.28, len: 5, r: 2 },
+      { kind: 'clear', u: 0.77389, lat: -6.76, yaw: 145.28, len: 5, r: 2 },
       // foothills rising off the outside verge of the NE bend, the east leg,
       // the return beside it, the run from the line and the corner onto the
       // top straight (their flanks low where the near ramp ends),
       // the massif behind them carrying set-glacier-peaks-east
-      { kind: 'ridge', u: 0.27785, lat: -27.317, r: 24, h: 5, top: 0.25, near: 2 },
-      { kind: 'ridge', u: 0.31711, lat: -27.366, yaw: 0.32, r: 24, h: 5.5, top: 0.25, near: 2 },
-      { kind: 'ridge', u: 0.43032, lat: -27.287, r: 24, h: 6.5, top: 0.25, near: 2 },
+      { kind: 'ridge', u: 0.27806, lat: -27.317, r: 24, h: 5, top: 0.25, near: 2 },
+      { kind: 'ridge', u: 0.31731, lat: -27.366, yaw: 0.32, r: 24, h: 5.5, top: 0.25, near: 2 },
+      { kind: 'ridge', u: 0.43048, lat: -27.287, r: 24, h: 6.5, top: 0.25, near: 2 },
       { kind: 'ridge', u: 0.84446, lat: 27.322, yaw: -0.01, r: 24, h: 6, top: 0.25, near: 2 },
-      { kind: 'ridge', u: 0.61739, lat: -25.789, yaw: 0.56, r: 22, h: 6, top: 0.25, near: 2 },
+      { kind: 'ridge', u: 0.6175, lat: -25.789, yaw: 0.56, r: 22, h: 6, top: 0.25, near: 2 },
       { kind: 'ridge', u: 0.08251, lat: -25.72, r: 22, h: 3.5, top: 0.25, near: 2 },
-      { kind: 'ridge', u: 0.13418, lat: -25.752, yaw: 0.18, z: -0.49, r: 22, h: 3.5, top: 0.25, near: 2 },
-      { kind: 'ridge', u: 0.30328, lat: -54.437, r: 30, h: 12, top: 0.15 },
+      { kind: 'ridge', u: 0.13427, lat: -25.406, yaw: 0.14, z: -0.49, r: 22, h: 3.5, top: 0.25, near: 2 },
+      { kind: 'ridge', u: 0.30348, lat: -54.437, r: 30, h: 12, top: 0.15 },
       { kind: 'ridge', u: 0.86477, lat: 61.973, r: 32, h: 13, top: 0.15 },
-      { kind: 'ridge', u: 0.82036, lat: 47.877, yaw: 0.37, z: 0.97, r: 28, h: 7, top: 0.15 },
+      { kind: 'ridge', u: 0.82041, lat: 47.877, yaw: 0.37, z: 0.97, r: 28, h: 7, top: 0.15 },
       // past the moraine: the snowfield the south range stands over, a swell
       // under each of its summits
-      { kind: 'ridge', u: 0.66293, lat: -41.411, yaw: 170.75, len: 100, r: 26, h: 1.6 },
-      { kind: 'ridge', u: 0.64729, lat: -74.305, yaw: -0.57, r: 18, h: 4, top: 0.15 },
-      { kind: 'ridge', u: 0.66043, lat: -65.926, yaw: -1.13, r: 22, h: 5, top: 0.15 },
-      { kind: 'ridge', u: 0.67153, lat: -56.816, r: 20, h: 4, top: 0.15 },
-      { kind: 'ridge', u: 0.68587, lat: -61.006, z: -0.99, r: 18, h: 3, top: 0.15 }
+      { kind: 'ridge', u: 0.66303, lat: -41.411, yaw: 170.75, len: 100, r: 26, h: 1.6 },
+      { kind: 'ridge', u: 0.64739, lat: -74.305, yaw: -0.57, r: 18, h: 4, top: 0.15 },
+      { kind: 'ridge', u: 0.66053, lat: -65.926, yaw: -1.13, r: 22, h: 5, top: 0.15 },
+      { kind: 'ridge', u: 0.67162, lat: -56.816, r: 20, h: 4, top: 0.15 },
+      { kind: 'ridge', u: 0.68596, lat: -61.006, z: -0.99, r: 18, h: 3, top: 0.15 }
     ]
   },
   avalanche: {
