@@ -675,7 +675,7 @@ export function resolveSeed(seed, profileName = 'classic', { anchor = true, jump
   const r = anchor === true ? chooseAnchor(plan0, resolveAt) : resolveAt(anchor || 0);
   if (jumps.length) liftJumps(r.wps, jumps);
   for (const i of trestle) r.wps[i].bridge = true;
-  for (const i of level) r.wps[i].y = 0;
+  for (const i of level) { r.wps[i].y = 0; r.wps[i].bank = 0; }
   if (prof !== PROFILES.classic) roundTightCorners(r.wps, r.h);   // classic is frozen provenance
   return r;
 }

@@ -30,8 +30,9 @@ const SELF = new URL(import.meta.url).pathname;
 // carried flying cars into the outer kerb). `trestle` stands the named waypoints on
 // pillars: a decorated hill where a stream, a wash bed or the sea crosses the road,
 // which on an embankment would dam the water (or stand in the sea as a sand spit).
-// `level` lays the named waypoints flat: Driftwood's hump where the road leaves the
-// lighthouse dune's tunnel, which would lift the deck into the tunnel's roof.
+// `level` lays the named waypoints flat, no rise and no lean: Driftwood's hump where the
+// road leaves the lighthouse dune's tunnel, which would lift the deck into the tunnel's
+// roof; Glacier's sweeper off the start straight, whose lean hid the road past it.
 const SEEDS = {
   // Beach Cup (Easy)
   tidepool:   { seed: 88,  profile: 'easy', anchor: 47, jumps: [{ wp: 15, amp: 0.65 }, { wp: 45, amp: 0.4 }] },
@@ -42,7 +43,7 @@ const SEEDS = {
   // hairpins, roomy min radii, but still crossings, hills and jumps so nothing reads flat.
   powder:     { seed: 27,  profile: 'mid', anchor: 1, jumps: [{ wp: 4, amp: 0.6 }, { wp: 43, amp: 0.5 }] },
   flurry:     { seed: 477, profile: 'mid', anchor: 39, jumps: [{ wp: 7, amp: 0.6 }, { wp: 44, amp: 0.48 }] },
-  glacier:    { seed: 290, profile: 'mid', anchor: 63, jumps: [{ wp: 23, amp: 0.4 }, { wp: 43, amp: 0.4 }] },
+  glacier:    { seed: 290, profile: 'mid', anchor: 63, jumps: [{ wp: 23, amp: 0.4 }, { wp: 43, amp: 0.4 }], level: [5, 6, 7, 8, 9] },
   avalanche:  { seed: 125, profile: 'mid', anchor: 67, jumps: [{ wp: 11, amp: 0.45 }, { wp: 60, amp: 0.58 }] },
   // Backyard Cup (middle) — pretzel/cloverleaf are original classic seeds re-baked
   // through the decorated mid profile (same plans/crossings — mid shares classic's
