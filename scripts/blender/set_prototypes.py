@@ -16680,9 +16680,21 @@ def summer_camp_build(lite):
         if lite:
             flag()
     draped('camp', still)
+    draped('floor', yrd_camp_trail)
     if not lite:
         with animated('anim_drape+flutter:p=2.3#camp', (FX, FH + 0.3, FZ)):
             flag()
+
+# The trail the campers have worn from the ring of stones round the
+# outside of the bend, past the swing oak, to the kite hill's reels (in the
+# camp's frame; Pretzel places the three): a print that drapes and claims
+# no ground, giving out on the turf below the first reel.
+YRD_CAMP_TRAIL = ((6.2, 2.6), (6.0, 12.0), (9.2, 25.7), (17.2, 38.4), (29.1, 52.1), (46.5, 49.6), (62.7, 45.5), (75.3, 38.7))
+
+def yrd_camp_trail():
+    playground_path(YRD_CAMP_TRAIL, w=2.0, y=0.08, step=3.0)
+    (px, pz), (ex, ez) = YRD_CAMP_TRAIL[-2], YRD_CAMP_TRAIL[-1]
+    backyard_path_end((ex, ez), (ex - px, ez - pz), 2.0, y=0.08, seed=71)
 
 @piece(REAL)
 def summer_camp():
