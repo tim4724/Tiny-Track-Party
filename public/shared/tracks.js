@@ -1098,10 +1098,13 @@ export const TRACKS = {
       { kind: 'paint', u: 0.96978, lat: -30, len: 50, r: 14, w: 6, tint: 0x5f9f5f },
       { kind: 'paint', u: 0.0, lat: -12, len: 50, r: 6, w: 4, tint: 0x5f9f5f },
       { kind: 'ridge', u: 0.85096, lat: 35, r: 18, h: 9, top: 0.2, tint: 0xa8d090 },
-      { kind: 'ridge', u: 0.84089, lat: 12, len: 40, r: 9, h: 4.5, top: 0.2, near: 0.5, tint: 0xa8d090 },
+      // (its north end comes down behind the seafront terrace's backs: a
+      // `near` flank stands full height off EVERY road's kerb, and reaching on
+      // to the seafront's it rose through the houses to their roofs)
+      { kind: 'ridge', u: 0.84891, lat: 12, len: 34, r: 9, h: 4.5, top: 0.2, near: 0.5, tint: 0xa8d090 },
       // its marram's green down the flank to the north run's kerb and up to
       // the crest: under the ridges' own pale tint it stood a bare sand cone
-      { kind: 'paint', u: 0.84089, lat: 12, len: 40, r: 7, w: 5, tint: 0x86b872 },
+      { kind: 'paint', u: 0.84891, lat: 12, len: 34, r: 7, w: 5, tint: 0x86b872 },
       { kind: 'paint', u: 0.85096, lat: 31, len: 10, r: 14, w: 8, tint: 0x86b872 },
       // the patrol's patch of sand where the cars land off the hop
       { kind: 'ridge', u: 0.18935, lat: -16.988, len: 12, r: 13, h: 0.78, top: 0.55, near: 0.4, w: 6 },
