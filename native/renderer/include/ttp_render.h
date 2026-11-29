@@ -112,8 +112,8 @@ typedef struct TtpCarInput {
      * car but the rubber's, which is laid by a car a view follows alone
      * (renderSkids). */
     float drift;
-    /* Clean-slide charge available on release, 0..1. */
-    float driftCharge;
+    /* Tyre heat from charge or the remaining exit kick, 0..1. */
+    float driftHeat;
     /* OFF THE DECK: the sim's height above it along its up (world units, on a
      * kicker ramp or in a flight) and the body's pitch against the deck (rad,
      * + = nose up). Applied on top of the deck seat, so the seat fit, the
@@ -235,7 +235,7 @@ typedef struct TtpCellHudInput {
  * The frame builder handles chase camera swing itself. */
 #define TTP_FRAME_DRIFT_TYRES 4u
 #define TTP_FRAME_DRIFT_RUBBER 8u
-#define TTP_FRAME_DRIFT_CHARGE 16u  /* Tyre heat reads driftCharge, not drift. */
+#define TTP_FRAME_DRIFT_BOOST 16u  /* Tyre heat reads driftHeat, not drift. */
 
 /* Chrome colours for the overlay, as 0xRRGGBB. These are `--ink` and
  * `--surface` from public/shared/theme.css, which is the authored source for

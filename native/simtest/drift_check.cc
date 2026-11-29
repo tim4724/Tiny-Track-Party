@@ -250,12 +250,18 @@ int main() {
     full.drive(0, 0, 1);
     check(driftBoostCharge(*full.car) == 0 && full.car->driftKick > 0,
           "releasing the brake spends the charge on the same frame");
-    check(full.car->v > full.car->vmax * 1.04 && full.car->v <= full.car->vmax * 1.05 + 1e-9,
-          "a full kick is noticeable even at normal top speed, and capped");
+    check(std::fabs(full.car->v / full.car->vmax - 1.08) < 1e-9,
+          "a full kick reaches but does not exceed 108% of normal top speed");
     check(full.car->boostMul == 1, "release does not use the item boost's scrub immunity");
-    full.drive(0, 0, 35);
+    check(driftBoostHeat(*full.car) == 1, "a full charge stays fully hot on the release frame");
+    full.drive(0, 0, 20);
+    check(full.car->driftKick > 0, "the full kick remains active a third of a second after release");
+    check(driftBoostHeat(*full.car) > 0 && driftBoostHeat(*full.car) < 0.25,
+          "the tyres have cooled most of the way while the kick fades");
+    full.drive(0, 0, 20);
     check(full.car->driftKick == 0 && full.car->v <= full.car->vmax,
           "the kick fades without re-firing");
+    check(driftBoostHeat(*full.car) == 0, "the tyres go cold when the kick ends");
 
     hold(stillBraking, 50);
     stillBraking.drive(0, 1, 1);
@@ -271,6 +277,45 @@ int main() {
     item.car->boostT = 0.5;
     item.drive(0, 0, 1);
     check(item.car->driftKick == 0 && driftBoostCharge(*item.car) == 0, "an item boost cannot stack with a kick");
+    debugDriftBoost(-1);
+  }
+
+  // A large steering input by itself doesn't justify a drift in the boost
+  // audition. Tangle has both sweepers and tight turns in each direction.
+  {
+    BuiltRaceTrack bt; std::string err;
+    if (!build_race_track_by_id("tangle", 1, 13u, bt, err)) {
+      std::fprintf(stderr, "FAIL build tangle: %s\n", err.c_str());
+      return 1;
+    }
+    for (bool audition : {false, true}) {
+      debugDriftBoost(audition ? 1 : 0);
+      Game game(std::vector<PlayerDesc>{PlayerDesc{Id::Num(0), false, Stats{}, true}}, bt.game);
+      AiController ai(1.0, LOOKAHEAD, STEER_GAIN, 0, 13, 1.0);
+      Car& c = *game.cars()[0];
+      int wide = 0, tight = 0, kicks = 0;
+      for (int i = 0; i < 3600 && !game.raceOver(); ++i) {
+        const bool wasDrifting = c.drifting;
+        Centerline& road = *game.centerline();
+        const Input m = ai.drive(c, road, game);
+        const Frame a = road.sampleAt(c.totalS - 1.5), b = road.sampleAt(c.totalS + 6.5);
+        const double bend = std::atan2(a.tangent.clone().cross(b.tangent).dot(a.up), a.tangent.dot(b.tangent));
+        game.processInput(c.id, m);
+        game.update(DT);
+        if (c.drifting && !wasDrifting) {
+          // Clearly wide, or steering against the direction of the road.
+          if (std::fabs(bend) < 0.6 || bend * m.s >= 0) wide++;
+          else tight++;
+        }
+        if (!c.drifting && wasDrifting && c.driftKick > 0) kicks++;
+      }
+      if (audition) {
+        check(wide == 0, "the audition doesn't start drifts on sweepers or corrections");
+        check(tight > 0 && kicks > 0, "tight corners still let a bot drift and charge a kick");
+      } else {
+        check(wide > 0, "the control actually attempts slides on wide turns");
+      }
+    }
     debugDriftBoost(-1);
   }
 

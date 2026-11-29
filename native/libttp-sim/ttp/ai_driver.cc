@@ -273,6 +273,16 @@ double pursue(const Car& car, Centerline& centerline, double lookahead, double g
   return clampd(-err * gain, -1, 1);
 }
 
+// The boost audition reserves AI slides for a real bend in the direction
+// they're steering, not a correction across a straight or a long sweeper.
+static bool tightDriftBend(Centerline& centerline, double s, double steer) {
+  const Frame a = centerline.sampleAt(s - 1.5), b = centerline.sampleAt(s + 6.5);
+  const double cross = a.tangent.clone().cross(b.tangent).dot(a.up);
+  const double dot = clampd(a.tangent.dot(b.tangent), -1, 1);
+  const double bend = dmath::atan2(cross, dot);
+  return std::fabs(bend) >= 0.72 && bend * steer < 0;
+}
+
 static double curvatureAt(Centerline& centerline, double s, double step) {
   Frame a = centerline.sampleAt(s), b = centerline.sampleAt(s + step);
   double cross = a.tangent.clone().cross(b.tangent).dot(b.up);
@@ -459,8 +469,12 @@ Input AiController::drive(Car& car, Centerline& centerline, Game& game) {
   const bool hard = std::fabs(s) >= (hardSteer_ ? DRIFT_END : DRIFT_START);
   if (hard && !hardSteer_) slideCorner_ = slideRng_.next() < skill_;
   hardSteer_ = hard;
-  if (slideCorner_ && hard && (car.drifting || canStartSlide(car))) out.b = 1;
+  const bool canStart = hard && canStartSlide(car);
+  const bool tight = !driftBoostEnabled() || !canStart || car.drifting || tightDriftBend(centerline, car.totalS, s);
+  if (slideCorner_ && hard && (car.drifting || (canStart && tight))) out.b = 1;
   else if (slideCorner_ && car.drifting) out.b = 0;
+  // On a wider bend, don't let ordinary braking accidentally start a slide.
+  if (!tight && std::fabs(s) >= DRIFT_START) out.b = 0;
   // The strip showcase's pace. A slide spends no speed on the brake, so a
   // car held back ends its slide and starts none: off the brake on a steer
   // that would start one, else at least the pace's brake.

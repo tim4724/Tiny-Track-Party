@@ -221,6 +221,8 @@ double getSteerExpo();
 double debugDriftBoost(double on);
 bool driftBoostEnabled();
 double driftBoostCharge(const Car& car);
+// Heat tracks charge while sliding and the remaining kick after release.
+double driftBoostHeat(const Car& car);
 
 // That exponent APPLIED: sign(s)*|s|^expo, the factor Game::update multiplies
 // its turn rate by. Sim-side this is one line of one function, so it lived

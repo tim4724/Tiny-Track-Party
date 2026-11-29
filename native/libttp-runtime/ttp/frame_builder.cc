@@ -30,7 +30,7 @@ void newField(DisplayState& d) {
 // Drop every motion cue but keep the pose — what "held" means (ttp_display_hold).
 void atRest(TtpCarInput& c) {
     c.spd = c.steer = c.steerYaw = c.brake = c.spin = c.scrub = 0;
-    c.hop = c.drift = c.driftCharge = 0;
+    c.hop = c.drift = c.driftHeat = 0;
     c.boostMul = 1;
 }
 
@@ -221,8 +221,8 @@ TtpFrameInput* buildFrame(DisplayState& d, const Game* eng, float dt,
     if (!raceCams) head->flags |= TTP_FRAME_OVERVIEW;
     if (d.driftLook & DRIFT_LOOK_TYRES) head->flags |= TTP_FRAME_DRIFT_TYRES;
     if (d.driftLook & DRIFT_LOOK_RUBBER) head->flags |= TTP_FRAME_DRIFT_RUBBER;
-    const bool showCharge = ttp::driftBoostEnabled();
-    if (showCharge) head->flags |= TTP_FRAME_DRIFT_CHARGE;
+    const bool boostLook = ttp::driftBoostEnabled();
+    if (boostLook) head->flags |= TTP_FRAME_DRIFT_BOOST;
 
     auto* outCars = const_cast<TtpCarInput*>(ttp_frame_cars(head));
     const bool fromHeld = d.hold && d.held.size() == cars.size();
@@ -260,9 +260,7 @@ TtpFrameInput* buildFrame(DisplayState& d, const Game* eng, float dt,
             if (c->drifting) o.hop = driftHop((float) c->driftT);
             o.drift = (float) c->driftMix
                     * (DRIFT_LOOK_FLOOR + (1 - DRIFT_LOOK_FLOOR) * (float) c->slideGain);
-            if (showCharge && c->drifting && c->h < ttp::AIR_MIN && c->spinT <= 0 && !c->finished) {
-                o.driftCharge = (float) ttp::driftBoostCharge(*c);
-            }
+            if (boostLook) o.driftHeat = (float) ttp::driftBoostHeat(*c);
             o.scrub = c->onWall ? 1.0f : 0.0f;
             o.sand = c->onSand ? 1.0f : 0.0f;
             // The sim's own body, so the kick rectangle grows with the monster
