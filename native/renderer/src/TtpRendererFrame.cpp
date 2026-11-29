@@ -3555,12 +3555,18 @@ void TtpRenderer::restoreCuts() {
 // reason to.
 void TtpRenderer::applyMonsterGhosts(uint32_t cell) {
     auto& tcm = mEngine->getTransformManager();
-    bool anyOn = false;
+    bool changed = false;
     for (size_t mi = 0; mi < mMonsterViews.size(); mi++) {
         const MonsterView& mv = mMonsterViews[mi];
         if (!mv.on) continue;
-        anyOn = true;
         const bool ghost = (mv.mask & (1u << cell)) != 0;
+        // renderCells visits every camera in order. The first cell establishes
+        // this frame's pose. Adjacent cells with the same state can share it.
+        if (cell > 0) {
+            const bool previousGhost = (mv.mask & (1u << (cell - 1))) != 0;
+            if (ghost == previousGhost) continue;
+        }
+        changed = true;
         static const mat4f GPARK = mat4f::translation(float3{ 0, -1000, 0 });
         const bool haveRigGhost = mMonsterGhostInstances.size() > mi
                 && mMonsterGhostInstances[mi];
@@ -3583,10 +3589,8 @@ void TtpRenderer::applyMonsterGhosts(uint32_t cell) {
                     useGhost ? mv.body : GPARK);
         }
     }
-    // The ghost swap parks transforms PER CELL, so the mirrored car
-    // instances must follow it into each submission. Only while a monster is
-    // on — every other frame the once-per-frame mirror in render() holds.
-    if (anyOn) updateMergedTransforms();
+    // Mirror the new roots and update their culling bounds before this cell draws.
+    if (changed) updateMergedTransforms();
 }
 
 // The folded steer bars, one cell at a time. voverlay.mat maps a quad's canvas
