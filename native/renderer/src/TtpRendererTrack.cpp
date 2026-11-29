@@ -3562,11 +3562,13 @@ bool TtpRenderer::buildStatic(const std::string& key, const ttp::RaceTrack& geo,
         // with no visible kink — and it is a TRIANGLE budget as much as a
         // vertex one: at 10 u the sheet measured 3 ms of extra setup on the
         // reference Android GPU, at 20 u well under one.
-        constexpr float STEP = 20.0f;
+        // On Lite tracks with relief, only the four strips beyond the heightfield
+        // use this sheet. Sample fog more sparsely there.
+        const float step = mLite && mTerrainAmp > 0 ? 40.0f : 20.0f;
         const auto flatSheet = [&](float x0, float z0, float x1, float z1) {
             if (!(x1 > x0) || !(z1 > z0)) return;
-            const int nx = std::max(1, (int) std::lround((x1 - x0) / STEP));
-            const int nz = std::max(1, (int) std::lround((z1 - z0) / STEP));
+            const int nx = std::max(1, (int) std::lround((x1 - x0) / step));
+            const int nz = std::max(1, (int) std::lround((z1 - z0) / step));
             const uint32_t base = (uint32_t) mGround.verts.size();
             for (int r = 0; r <= nz; r++) {
                 for (int c = 0; c <= nx; c++) {
