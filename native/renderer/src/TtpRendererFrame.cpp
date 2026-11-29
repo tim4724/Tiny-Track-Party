@@ -1246,9 +1246,11 @@ void TtpRenderer::renderCars(const TtpFrameInput& input, const TtpCarInput* cars
             const float dtc = std::max(input.dt, 1e-3f);
             const float wspd = cwp
                     ? std::min(std::fabs(cwp->lastDs), 1.5f) / dtc + 3.0f : 8.0f;
+            // Keep some contrast on partial kicks: warm streaks blend back
+            // into the road sooner than the pale pad/item streaks.
             const float strength = itemOrPad ? 0.5f + 0.5f * std::min(1.0f, (c.boostMul - 1.0f) / 0.6f)
-                                             : 0.8f * driftWind;
-            const float lengthScale = itemOrPad ? 1.0f : 0.4f + 0.5f * driftWind;
+                                             : 2.5f * std::sqrt(driftWind);
+            const float lengthScale = itemOrPad ? 1.0f : 0.55f + 0.50f * driftWind;
             const float fw = cwp ? cwp->footW : 0.95f;
             uint32_t& sr = mStreakSeed[i];
             const auto rnd = [&]() {
@@ -1269,7 +1271,10 @@ void TtpRenderer::renderCars(const TtpFrameInput& input, const TtpCarInput* cars
                         // A partial kick can end before a streak spawned ahead
                         // reaches the car. Start drift wind beside the car.
                         st.z = itemOrPad ? FRONT + z * SPAN * 0.8f : FRONT - SPAN * (0.15f + 0.35f * z);
-                        st.x = (rnd() < 0.5f ? -1.0f : 1.0f) * (0.45f + rnd() * 0.4f) * fw;
+                        const bool randomLeft = rnd() < 0.5f;
+                        // Keep some wind visible beyond the tyres on both sides.
+                        const bool left = itemOrPad ? randomLeft : (s & 1) == 0;
+                        st.x = (left ? -1.0f : 1.0f) * ((itemOrPad ? 0.45f : 0.65f) + rnd() * 0.4f) * fw;
                         st.y = 0.1f + rnd() * 0.3f;
                         st.len = 0.6f + rnd() * 0.5f;
                         st.dead = false;
