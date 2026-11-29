@@ -224,6 +224,56 @@ int main() {
     check(bot.car->v < bot.car->vmax * 0.7, "a bot's brake brakes");
   }
 
+  // The exit-kick audition heats only during a clean hold, then spends the
+  // same charge once. Keep this rig mid-road to isolate the input rules.
+  {
+    debugDriftBoost(1);
+    auto hold = [](Rig& r, int frames) {
+      for (int i = 0; i < frames; ++i) {
+        r.car->totalS = 30;
+        r.car->lat = r.car->heading = 0;
+        r.drive(0.65, 1, 1);
+      }
+    };
+    Rig tap(false), full(false), stillBraking(false), curb(false), item(false);
+    hold(tap, 12);
+    check(tap.car->drifting && driftBoostCharge(*tap.car) == 0, "a short tap drifts but stays cold");
+    tap.drive(0, 0, 1);
+    check(tap.car->driftKick == 0, "a short tap earns no kick");
+
+    hold(full, 35);
+    const double warm = driftBoostCharge(*full.car);
+    check(warm > 0 && warm < 1, "a sustained slide charges progressively");
+    hold(full, 35);
+    check(driftBoostCharge(*full.car) == 1, "the charge caps at full heat");
+    full.car->v = full.car->vmax;
+    full.drive(0, 0, 1);
+    check(driftBoostCharge(*full.car) == 0 && full.car->driftKick > 0,
+          "releasing the brake spends the charge on the same frame");
+    check(full.car->v > full.car->vmax * 1.04 && full.car->v <= full.car->vmax * 1.05 + 1e-9,
+          "a full kick is noticeable even at normal top speed, and capped");
+    check(full.car->boostMul == 1, "release does not use the item boost's scrub immunity");
+    full.drive(0, 0, 35);
+    check(full.car->driftKick == 0 && full.car->v <= full.car->vmax,
+          "the kick fades without re-firing");
+
+    hold(stillBraking, 50);
+    stillBraking.drive(0, 1, 1);
+    stillBraking.drive(0, 0, 1);
+    check(stillBraking.car->driftKick == 0 && driftBoostCharge(*stillBraking.car) == 0,
+          "ending the slide while still braking loses the charge");
+    hold(curb, 50);
+    curb.car->lat = 10;
+    curb.drive(0.65, 1, 1);
+    check(curb.car->onWall && driftBoostCharge(*curb.car) == 0, "scraping a curb immediately loses the charge");
+    hold(item, 50);
+    item.car->boostMul = 1.3;
+    item.car->boostT = 0.5;
+    item.drive(0, 0, 1);
+    check(item.car->driftKick == 0 && driftBoostCharge(*item.car) == 0, "an item boost cannot stack with a kick");
+    debugDriftBoost(-1);
+  }
+
   std::printf("drift check: %d assertions, %d failures\n", checks, failures);
   return failures == 0 ? 0 : 1;
 }

@@ -115,6 +115,8 @@ struct Car {
   bool drifting = false, driftSpent = false;
   double driftMix = 0, slip = 0, slideGain = 0;
   double driftT = 0;
+  double driftChargeT = 0;  // consecutive clean slide seconds for the exit boost
+  double driftKick = 0;     // remaining fractional speed bonus after release
   // Height above the deck, along its up, and its rate. Non-zero only on a
   // kicker ramp and in the flight off its lip; the pose carries it.
   double h = 0, vh = 0;
@@ -214,6 +216,11 @@ inline constexpr double WALL_SPEED_FRAC = 0.30;
 inline bool canStartSlide(const Car& c) { return c.v >= DRIFT_SPEED * c.vmax && c.h < AIR_MIN; }
 
 double getSteerExpo();
+
+// DEBUG: the exit boost is an opt-in audition; the heat reads its charge.
+double debugDriftBoost(double on);
+bool driftBoostEnabled();
+double driftBoostCharge(const Car& car);
 
 // That exponent APPLIED: sign(s)*|s|^expo, the factor Game::update multiplies
 // its turn rate by. Sim-side this is one line of one function, so it lived

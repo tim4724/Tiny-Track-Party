@@ -171,6 +171,9 @@ TTP_ABI int ttp_item_showcase(int h, const char* kind);
 
 TTP_ABI double ttp_get_steer_expo(void);
 
+// DEBUG: opt in to the charged drift exit boost. Returns the authored default (off).
+TTP_ABI double ttp_debug_drift_boost(double on);
+
 // ---- Grand Prix / cup series (GrandPrix.js CupSeries twin) ------------------
 // The series layer ABOVE a race: points, standings order, race chaining. Handles
 // are independent of session handles.

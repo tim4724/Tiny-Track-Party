@@ -177,6 +177,11 @@ void n_ttp_coast(JNIEnv* env, jclass, jint a0, jdouble a1) {
     ttp_coast((int) a0, (double) a1);
 }
 
+jdouble n_ttp_debug_drift_boost(JNIEnv* env, jclass, jdouble a0) {
+    (void) env;
+    return (jdouble) ttp_debug_drift_boost((double) a0);
+}
+
 jint n_ttp_display_advance(JNIEnv* env, jclass, jdouble a0) {
     (void) env;
     return (jint) ttp_display_advance((double) a0);
@@ -1425,6 +1430,7 @@ const JNINativeMethod kMethods[] = {
     { "ttp_car_ids_json", "(I)[B", (void*) n_ttp_car_ids_json },
     { "ttp_car_world_pos", "(I[B[D)I", (void*) n_ttp_car_world_pos },
     { "ttp_coast", "(ID)V", (void*) n_ttp_coast },
+    { "ttp_debug_drift_boost", "(D)D", (void*) n_ttp_debug_drift_boost },
     { "ttp_display_advance", "(D)I", (void*) n_ttp_display_advance },
     { "ttp_display_antialias", "(I)V", (void*) n_ttp_display_antialias },
     { "ttp_display_asset", "([B[B)I", (void*) n_ttp_display_asset },

@@ -50,11 +50,14 @@ export async function init() {
     shotHold: c('ttp_shot_hold', 'number', ['number', 'string']),
     shotHeld: c('ttp_shot_held', 'number', ['number']),
     itemShowcase: c('ttp_item_showcase', 'number', ['number', 'string']),
-    dispose: c('ttp_dispose', null, ['number'])
+    dispose: c('ttp_dispose', null, ['number']),
+    debugDriftBoost: c('ttp_debug_drift_boost', 'number', ['number'])
   };
   const v = JSON.parse(fn.version());
   console.info(`[native:sim] ${JSON.stringify(v)}`);
 }
+
+export function enableDriftBoost() { fn.debugDriftBoost(1); }
 
 const idJson = (id) => JSON.stringify(id);
 // ttp_session_start's "no countdown" sentinel (any negative — see its header):

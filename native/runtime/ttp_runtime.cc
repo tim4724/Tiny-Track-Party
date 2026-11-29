@@ -1461,6 +1461,7 @@ void ttp_dispose(int h) {
 }
 
 double ttp_get_steer_expo(void) { return getSteerExpo(); }
+double ttp_debug_drift_boost(double on) { return debugDriftBoost(on); }
 
 
 // =============================================================================

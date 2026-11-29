@@ -431,11 +431,12 @@ void testAtRest() {
   c.up = {0.0f, 1.0f, 0.0f};
   c.spd = 0.8f; c.steer = -0.4f; c.steerYaw = -0.3f; c.brake = 0.6f; c.boostMul = 1.9f;
   c.monster = 1.0f; c.spin = 2.5f; c.scrub = 1.0f;
-  c.hop = 0.1f; c.drift = 1.0f;
+  c.hop = 0.1f; c.drift = c.driftCharge = 1.0f;
 
   rt::atRest(c);
   check(c.hop == 0, "atRest lands a hop");
   check(c.drift == 0, "atRest ends a drift's tint");
+  check(c.driftCharge == 0, "atRest clears the charge from the wheel look");
 
   check(c.pos.x == 1.5f && c.pos.y == 2.25f && c.pos.z == -3.75f, "atRest keeps the position");
   check(c.forward.x == 0.5f && c.up.y == 1.0f, "atRest keeps the orientation");
@@ -469,6 +470,16 @@ void testDriftTint(const GameTrack& track) {
   d.driftLook &= ~rt::DRIFT_LOOK_TYRES;
   frame = rt::buildFrame(d, &game, DT, caseAspect(d));
   checkU(frame->flags & tyreLooks, TTP_FRAME_DRIFT_RUBBER, "turning off heat leaves skid marks on");
+
+  checkU(frame->flags & TTP_FRAME_DRIFT_CHARGE, 0, "the charge look is opt-in");
+  debugDriftBoost(1);
+  Car& car = *game.cars()[0];
+  car.driftChargeT = 0.6;
+  frame = rt::buildFrame(d, &game, DT, caseAspect(d));
+  checkU(frame->flags & TTP_FRAME_DRIFT_CHARGE, TTP_FRAME_DRIFT_CHARGE, "the renderer reads real charge in boost mode");
+  checkF(ttp_frame_cars(frame)[0].driftCharge, (float) driftBoostCharge(car), "wheel heat receives the sim's charge");
+  checkF(ttp_frame_cars(frame)[1].driftCharge, 0, "a slide alone does not warm the tyres in boost mode");
+  debugDriftBoost(-1);
 }
 
 // ---------------------------------------------------------------------------

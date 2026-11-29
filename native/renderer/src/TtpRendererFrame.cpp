@@ -2457,10 +2457,19 @@ void TtpRenderer::renderDriftTyres(const TtpFrameInput& input, const TtpCarInput
     // warning light, and a faint one over the whole tyre as mud.
     static const float3 GLOW = srgbUnit(0xff8a2a) * 0.75f;
     const bool on = (input.flags & TTP_FRAME_DRIFT_TYRES) != 0;
+    const bool charged = (input.flags & TTP_FRAME_DRIFT_CHARGE) != 0;
     mTyreHeat.resize(nCars, 0.0f);
     for (uint32_t i = 0; i < nCars; i++) {
-        const float d = on ? std::min(1.0f, std::max(0.0f, cars[i].drift)) : 0.0f;
         float& h = mTyreHeat[i];
+        if (charged) {
+            const float charge = on ? cars[i].driftCharge : 0.0f;
+            // Read the actual charge, not a second clock. Keep the first
+            // glimmer soft and cool quickly when the kick is spent.
+            h = charge > 0 ? 0.8f * charge * charge : h * std::exp(-15.0f * input.dt);
+            if (h < 0.5f / STEPS) h = 0;
+            continue;
+        }
+        const float d = on ? std::min(1.0f, std::max(0.0f, cars[i].drift)) : 0.0f;
         if (d > 0.05f) h = std::min(1.0f, h + BUILD * d * input.dt);
         else h *= std::exp(-COOL * input.dt);
         if (d <= 0.05f && h < 0.5f / STEPS) h = 0;

@@ -69,6 +69,10 @@ static const double SLIDE_HOLD = 0.6, SLIDE_HOLD_POW = 4;
 static const double DRIFT_ENTER_T = 0.25;
 static const double DRIFT_SLIP = 0.3;        // rad at full lock
 static const double DRIFT_SLIP_RATE = 8.0;   // 1/s ease of the drawn slip
+// Exit-boost audition: keep short taps dark, and trade a little of the
+// slide's speed retention for a small, noticeable release.
+static const double DRIFT_CHARGE_DELAY = 0.30, DRIFT_CHARGE_FULL = 0.95;
+static const double DRIFT_KICK_MAX = 0.05, DRIFT_KICK_FADE = DRIFT_KICK_MAX / 0.32;
 // ---- contact ----
 // The collider's rectangle IS the car mesh's AABB (the cars scripts/toy_cars.py
 // builds) — CAR_STATS halfLen/halfWid, measured off the meshes — with no tolerance: the toy bodies are boxes, and
@@ -197,6 +201,19 @@ static const double KICKER_PITCH = dmath::atan2(KICKER_RISE, KICKER_LEN);
 static const double MONSTER_KNOCK = 6.0;
 static const double PI = 3.141592653589793;
 static const double INF = std::numeric_limits<double>::infinity();
+
+static bool g_driftBoost = false;
+
+double debugDriftBoost(double on) {
+  g_driftBoost = on > 0;
+  return 0;
+}
+
+bool driftBoostEnabled() { return g_driftBoost; }
+
+double driftBoostCharge(const Car& c) {
+  return js_max(0.0, (c.driftChargeT - DRIFT_CHARGE_DELAY) / (DRIFT_CHARGE_FULL - DRIFT_CHARGE_DELAY));
+}
 
 double getSteerExpo() { return STEER_EXPO; }
 double steerShape(double s) {
@@ -537,6 +554,7 @@ void Game::billCurb(Car& c, double dt) {
   double cap = c.vmax * WALL_SPEED_FRAC;
   c.wallRashT = WALL_RASH_T;
   c.shoveT = 0;
+  c.driftChargeT = c.driftKick = 0;
   if (c.v > cap) c.v = js_max(cap, c.v - WALL_DECEL * dt);
 }
 
@@ -1218,6 +1236,7 @@ void Game::update(double dtMs) {
     if (c.shoveT > 0) { c.shoveT -= dt; if (c.shoveT < 0) c.shoveT = 0; }
     // The slide (DRIFT_* above): the brake with a steer at speed starts it,
     // letting go of the brake or straightening up ends it.
+    const bool wasDrifting = c.drifting;
     if (c.brake <= 0) c.driftSpent = false;
     if (c.finished || spinning) { c.drifting = false; c.driftMix = 0; }
     else if (c.drifting && c.brake <= 0) c.drifting = false;
@@ -1246,7 +1265,8 @@ void Game::update(double dtMs) {
       const double plain = scrubEff;
       steerIn *= 1 + SLIDE_TIGHT * c.brake;
       const double billed = js_min(1.0, std::fabs(steerIn));
-      const double hold = js_min(1.0, SLIDE_HOLD * dmath::pow(c.turn / TURN_RATE, SLIDE_HOLD_POW));
+      const double holdStrength = g_driftBoost ? SLIDE_HOLD * 0.96 : SLIDE_HOLD;
+      const double hold = js_min(1.0, holdStrength * dmath::pow(c.turn / TURN_RATE, SLIDE_HOLD_POW));
       if (!boosting) scrubEff = STEER_SCRUB * billed * billed * (1 - hold);
       c.slideGain = grounded && !boosting ? js_max(0.0, plain - scrubEff) / STEER_SCRUB : 0;
     }
@@ -1265,6 +1285,24 @@ void Game::update(double dtMs) {
     c.onSand = strip > 0 && grounded && c.curbLimSet
                && std::fabs(c.lat) > c.curbLim + LAT_MARGIN - strip;
     if (c.onSand && !boosting) targetV *= sandSpeed_;
+    double releaseKick = 0;
+    if (g_driftBoost) {
+      const bool clean = grounded && !spinning && !c.finished && !c.onSand
+          && c.wallRashT <= 0 && !boosting && c.monsterT <= 0;
+      if (clean && c.drifting) {
+        c.driftChargeT = js_min(DRIFT_CHARGE_FULL, c.driftChargeT + dt);
+      } else {
+        if (clean && wasDrifting && c.brake <= 0) releaseKick = DRIFT_KICK_MAX * driftBoostCharge(c);
+        c.driftChargeT = 0;
+      }
+      // Leave steering scrub and braking in force. This kick doesn't stack
+      // with the pad/item boost, which has its own speed and steering rules.
+      c.driftKick = clean && c.brake <= 0
+          ? js_max(releaseKick, c.driftKick - DRIFT_KICK_FADE * dt) : 0;
+      if (c.driftKick > 0) targetV *= 1 + c.driftKick;
+    } else {
+      c.driftChargeT = c.driftKick = 0;
+    }
     if (c.wallRashT > 0) {
       c.wallRashT -= dt;
       if (!boosting) {
@@ -1279,6 +1317,10 @@ void Game::update(double dtMs) {
     // contact must never blunt the brakes.
     else c.v = js_max(targetV,
                       c.v - (c.shoveT > 0 && brakeEff <= 0 ? SHOVE_DECEL : BRAKE_DECEL) * dt);
+
+    if (releaseKick > 0) {
+      c.v = js_max(c.v, js_min(c.v + c.vmax * releaseKick, c.vmax * (1 + releaseKick)));
+    }
 
     double authority = steerAuthority(c);
     if (!grounded) authority *= AIR_STEER;
