@@ -337,7 +337,7 @@ var CAR_NAMES = [
 function carMass(accel) { return Math.round((1 + 6 * (1 - accel)) * 100) / 100; }
 var CAR_STATS = [
   { accel: 1.01, vmax: 1.01, turn: 1.04, halfLen: 0.44, halfWid: 0.28 }, // Dash (GT coupe) — the balanced pick: no hole, never punished, never the best
-  { accel: 1.03, vmax: 1.06, turn: 0.88, halfLen: 0.44, halfWid: 0.28 }, // Bolt (Le Mans prototype) — the fastest: top-speed king, BAD TURN (washes wide in tight corners) and light enough to shove
+  { accel: 1.03, vmax: 1.06, turn: 0.90, halfLen: 0.44, halfWid: 0.28 }, // Bolt (Le Mans prototype) — the fastest: top-speed king, BAD TURN (washes wide in tight corners) and light enough to shove
   { accel: 0.98, vmax: 0.97, turn: 1.24, halfLen: 0.44, halfWid: 0.28 }, // Carve (stock car) — corner king: rails bends, never washes out, BAD VMAX — tops out early on every straight; its taller body launches a touch soft
   { accel: 0.93, vmax: 1.00, turn: 1.08, halfLen: 0.44, halfWid: 0.28 }  // Rumble (jeep) — the heavy roller: BAD ACCEL (slow launch, slow recovery), heaviest by far — wins every shove
 ].map(function (c) { c.mass = carMass(c.accel); return c; });
