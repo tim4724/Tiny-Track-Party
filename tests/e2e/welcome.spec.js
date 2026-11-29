@@ -10,30 +10,66 @@
 // roster for the next party).
 const { test, expect, openDisplay, joinController, startRace, waitForRacing, visible } = require('./helpers');
 
-test('the welcome board draws no 3D frames; NEW GAME draws the attract race again', async ({ page }) => {
-  // #scene is transparent behind the title board, and a TV can sit there for
-  // minutes: the loop keeps the sim and the attract race stepping but stops
-  // DRAWING (Stage._hiddenIdle). Counted at the renderer's own frame call, so
-  // the gate is what the GPU is asked for rather than a flag inside Stage.
+test('welcome prepares the track and grid; NEW GAME starts the attract race', async ({ page }) => {
   await page.goto('/');
   await page.waitForFunction(() => window.__sceneReady);
   await page.evaluate(() => window.__sceneReady);
+  const sceneState = () => page.evaluate(() => ({
+    built: window.__scene.sceneBuilt(),
+    running: window.__scene.isRunning(),
+    racing: window.__lobbyDemo.engine?.racing,
+  }));
+  const prepared = { built: true, running: false, racing: false };
+  expect(await sceneState()).toEqual(prepared);
+
+  // A resize normally requests a repaint, even when the frame loop is idle.
   await page.evaluate(() => {
     const d = window.__scene.display;
     const frame = d.frame.bind(d);
     window.__drawn = 0;
     d.frame = (dt) => { window.__drawn++; return frame(dt); };
   });
-  // Past the boot's own fresh frames and the fade-out (both well under this
-  // wait), the count must hold still.
-  await page.waitForTimeout(1500);
-  const settled = await page.evaluate(() => window.__drawn);
-  await page.waitForTimeout(1000);
-  expect(await page.evaluate(() => window.__drawn), 'a hidden scene must not draw').toBe(settled);
+  await page.setViewportSize({ width: 1200, height: 700 });
+  await page.evaluate(() => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+  expect(await sceneState()).toEqual(prepared);
+  expect(await page.evaluate(() => window.__drawn)).toBe(0);
 
   await page.click('#newgame-btn');
   await page.waitForSelector(visible('#lobby'));
-  await page.waitForFunction((n) => window.__drawn > n + 10, settled, { timeout: 20000 });
+  await expect.poll(sceneState, { timeout: 20000 }).toEqual({ built: true, running: true, racing: true });
+  await expect(page.locator('#cover')).toBeHidden();
+  await page.waitForFunction(() => window.__drawn > 1, null, { timeout: 20000 });
+
+  await page.goBack();
+  await expect(page.locator('#welcome')).toBeVisible();
+  await expect.poll(sceneState, { timeout: 20000 }).toEqual(prepared);
+  await page.click('#newgame-btn');
+  await expect.poll(sceneState, { timeout: 20000 }).toEqual({ built: true, running: true, racing: true });
+  await expect(page.locator('#cover')).toBeHidden();
+});
+
+test('the prepared grid follows track picks during the first build', async ({ page }) => {
+  const models = Promise.withResolvers();
+  await page.route('**/*.glb', async (route) => {
+    await models.promise;
+    await route.continue();
+  });
+
+  try {
+    await page.goto('/?track=tidepool');
+    await page.waitForFunction(() => window.__lobbyDemo?.active);
+    await page.evaluate(() => {
+      const net = window.__net;
+      net.onTrackChange('driftwood');
+      net.onRosterChange(net.flow.size, net.flow.host);
+      net.onTrackChange('tidepool');
+    });
+  } finally {
+    models.resolve();
+  }
+
+  await page.evaluate(() => window.__sceneReady);
+  expect(await page.evaluate(() => window.__lobbyDemo.track.id)).toBe('tidepool');
 });
 
 test('boot shows the welcome board with the room pre-warmed; NEW GAME reveals the lobby', async ({ page }) => {

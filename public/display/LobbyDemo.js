@@ -40,13 +40,11 @@ export class LobbyDemo {
     this.sig = null;        // caller-supplied field/track signature (skip no-op rebuilds)
     this.skill = 1;         // the CPU skill a race on this track uses (flow.demoLive)
     this.active = false;
-    this._epoch = 0;        // bumped by every start/stop, so a pending build can tell it's stale
+    this._epoch = 0;        // invalidates a pending preparation when the field changes
   }
 
-  // (Re)build the demo for `track` with `field`. Tears down any previous run first,
-  // so it's safe to call on every track switch / roster change. `sig` is stored so
-  // the caller can compare against it next time and skip a redundant rebuild.
-  start(track, field, sig, skill) {
+  // Set up the field and renderer binding. The first step starts the race.
+  prepare(track, field, sig, skill) {
     this.stop();
     this.track = track;
     this.field = field;
@@ -55,8 +53,8 @@ export class LobbyDemo {
     this._ids = field.map((p) => p.id);
     const epoch = ++this._epoch;
     // Deferred by a microtask (the sim promise is already resolved) so the demo can't
-    // race the module load. stop()/start() bump the epoch, cancelling a stale build.
-    ensureSim().then(() => {
+    // race the module load. stop()/prepare() bump the epoch, cancelling a stale build.
+    return ensureSim().then(() => {
       if (epoch !== this._epoch) return;
       this.engine = this._buildEngine();
       for (const p of field) this.scene.addCar(p.id, p.colorIndex, p.name, { cell: false, carIndex: p.carIndex, player: p.player });
@@ -81,9 +79,7 @@ export class LobbyDemo {
         seed: (DEMO_SEED + i * 2 + 1) >>> 0
       };
     });
-    const engine = new NativeRaceSession(players, { ...this.track, totalLaps: ENDLESS_LAPS }, { bots });
-    engine.startBare(); // attract mode: already racing, no countdown to sit through
-    return engine;
+    return new NativeRaceSession(players, { ...this.track, totalLaps: ENDLESS_LAPS }, { bots });
   }
 
   // Swap one car's model/livery/driver WITHOUT restarting the demo race: the sim
@@ -118,12 +114,10 @@ export class LobbyDemo {
     return lap;
   }
 
-  // One frame-loop tick (driven by Stage.onFrame; dt in seconds). A no-op until
-  // start() has run, so the display can call it unconditionally each frame.
-  // No "done yet?" poll: with ENDLESS_LAPS the race can't end, so stepping is
-  // all there is.
+  // The first lobby frame starts bare, so the demo races from the grid without a countdown.
   step(dt) {
     if (!this.active || !this.engine) return;
+    if (!this.engine.racing) this.engine.startBare();
     this.engine.update(dt * 1000); // the bots are stepped inside ttp_update, in the live loop's order
   }
 

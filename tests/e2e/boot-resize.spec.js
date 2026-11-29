@@ -3,8 +3,7 @@
 // viewport. Why that window exists, and why missing it never heals, is the
 // comment on the reconcile in Stage.boot(); this pins the behaviour.
 //
-// The .filamat delay below is what holds the window open on demand — without it
-// the race needs a cold network to lose, which is why it shipped unnoticed.
+// Hold the .filamat requests until the viewport changes and the lobby opens.
 const { test, expect } = require('./helpers');
 
 // How far down the buffer the black clear runs before the frame starts. 0 is a
@@ -40,23 +39,30 @@ const canvasHeight = (page) => page.evaluate(
 
 test("a window change during the renderer's boot still reaches its viewport", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 660 });
+  const materials = Promise.withResolvers();
   await page.route('**/*.filamat', async (route) => {
-    await new Promise((r) => setTimeout(r, 1500));
+    await materials.promise;
     await route.continue();
   });
 
-  await page.goto('/');
-  // The canvas exists from the Stage constructor, which runs BEFORE boot()'s
-  // await — so from here the window is open.
-  await page.waitForSelector('#scene-canvas', { state: 'attached' });
-  const before = await canvasHeight(page);
-  // Taller, same width: what leaving the browser's own chrome behind looks like.
-  await page.setViewportSize({ width: 1280, height: 800 });
+  let before;
+  try {
+    await page.goto('/');
+    // The canvas exists before Stage.boot() finishes.
+    await page.waitForSelector('#scene-canvas', { state: 'attached' });
+    before = await canvasHeight(page);
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await page.click('#newgame-btn');
+    await expect(page.locator('#cover')).toBeVisible();
+  } finally {
+    materials.resolve();
+  }
 
   // Fails loudly with the boot error if the renderer never came up, rather than
   // as a timeout on the poll below.
   await page.waitForFunction(() => window.__sceneReady !== undefined, null, { timeout: 30000 });
   await page.evaluate(() => window.__sceneReady);
+  await expect(page.locator('#cover')).toBeHidden({ timeout: 30000 });
   await expect.poll(async () => {
     const s = await blackRowsAtTop(page);
     return s.black < s.height;

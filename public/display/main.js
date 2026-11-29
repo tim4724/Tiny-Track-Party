@@ -60,6 +60,15 @@ function show(name) {
   currentScreen = name;
   for (const k of Object.keys(screens)) screens[k].classList.toggle('hidden', k !== name);
   el('mute-btn').classList.toggle('hidden', name === 'welcome');  // title board stays clean
+  if (name === 'welcome') {
+    scene.setSuspended(true);
+    scenePainted = false;
+    previewShownMs = 0;
+    if (prev) refreshLobbyDemo(true); // prepare a fresh grid for the next party
+  } else if (prev === 'welcome') {
+    scene.setSuspended(false);
+    if (sceneReady) scene.start();
+  }
   updateCover();   // the cover follows the board: welcome owes none, the other two might
   updateSoundHint();
   if (isPreview || solo) return;
@@ -74,8 +83,8 @@ function show(name) {
 // gesture-bound unlock (fullscreen) and reveals the lobby IMMEDIATELY: its
 // markup is complete without the engine (index.html seeds the open seats; the
 // ticket shows a blank square until the room opens and the QR fades in). The
-// bootstrap tail re-runs the reveal through show() — the history entry, the
-// sound hint, the backdrop — once the engine is up. (No audio carry needed: if
+// bootstrap tail replays the click through show() once the engine is up. The
+// first painted scene frame reveals the backdrop. (No audio carry needed: if
 // this gesture predates the AudioContext, the sound-hint pill catches the next
 // one.)
 let newGameClicked = false;
@@ -215,42 +224,37 @@ if (isPreview) {
 scene.orbit = true;
 scene.coverage = true; // the lobby covers its attract race in cuts between battles and chases
 let sceneReady = false;
-// A BUILT scene having reached the panel — the boot cover's one shell-side fact
-// (ttp_ui_cover). Distinct from sceneReady, which is the build resolving: the
-// two are a couple of frames apart here and seconds apart on a television.
+// The boot cover waits for a frame from the built scene each time the lobby
+// opens from welcome. The build itself can finish while welcome is still up.
 let scenePainted = false;
-// Lobby attract demo: AI driving the players' picked cars around the selected track,
-// rendered under the orbiting overview camera. Runs only in the lobby (no session).
+// Prepare the AI grid alongside the track. The frame loop starts the demo once
+// the lobby opens.
 const lobbyDemo = new LobbyDemo(scene);
-// Kept as a promise so the gallery TestHarness (and E2E) can wait for the first
-// scene build before placing preview cars or starting a race.
-const scenePromise = sceneBooted.then(() => scene.setTrack(track)).then(() => {
+const scenePromise = sceneBooted.then(async () => {
+  let initialTrack;
+  do {
+    initialTrack = track;
+    await refreshLobbyDemo();
+    await scene.setTrack(initialTrack);
+  } while (initialTrack !== track); // a phone may pick a track during the build
   sceneReady = true;
-  scene.start();
-  refreshLobbyDemo(); // start the attract demo if a track is already picked (?track= / picked during load)
-  // The backdrop may already WANT the 3D (a mid-boot NEW GAME landed in the
-  // lobby before the scene was up): reveal it only now, two frames into the
-  // loop, so the fade starts from a drawn track rather than a black canvas.
-  //
-  // SAME MOMENT IS "PAINTED" for the boot cover, and it has to be this one
-  // rather than the build resolving: a built scene is not a drawn one, and
-  // lifting the cover on the build is the flash it exists to remove.
-  requestAnimationFrame(() => requestAnimationFrame(() => {
+  if (currentScreen !== 'welcome') scene.start();
+});
+
+if (!isPreview) {
+  scene.onPaint = () => {
+    if (scenePainted || !sceneReady || !scene.sceneBuilt()) return;
     scenePainted = true;
-    // THE DIORAMA GOES WITHOUT ITS FADE, UNDER THE COVER, AND THE COVER LIFTS ON
-    // THIS FRAME. Revealing the backdrop is otherwise a fade of #scene in over
-    // the paper diorama, and lifting the cover on it half-run reads as THREE
-    // steps — title, diorama, track — where it should be two. Holding the cover
-    // for the fade was the other answer, and it spent that long on an animation
-    // nobody could see.
+    // Reveal the painted track under the boot cover, then lift the cover on
+    // this frame so the diorama doesn't flash between the two.
     const sc = el('scene');
     sc.style.transition = 'none';
     updateBackdrop();
     sc.getBoundingClientRect();   // commit the opacity before the transition returns
     sc.style.transition = '';
     updateCover();
-  }));
-});
+  };
+}
 
 // Aim the launch track, and the lobby picture, at `id`.
 //
@@ -272,7 +276,9 @@ function selectTrack(id) {
     track = built.get(id);
     window.__track = track;
   }
-  if (sceneReady && net.roomState === ROOM_STATE.LOBBY) {
+  if (!sceneReady) {
+    refreshLobbyDemo(); // keep the prepared grid aligned with picks during boot
+  } else if (net.roomState === ROOM_STATE.LOBBY) {
     // Swap with a crossfade — see fadeBackdrop. Track→track dissolves one
     // circuit straight into the next; the very first pick reveals the track
     // over the diorama. The build runs under cover either way.
@@ -311,15 +317,10 @@ function showPreview(id, index) {
 
 // Whether the 3D backdrop should be showing at all. The live lobby always has a
 // preview track (the boot fallback above), so in practice the diorama shows
-// through only on test surfaces that boot without one. The welcome board ALWAYS
-// sits on the diorama (its copy is unreadable over a live track), even though a
-// preview or pick exists behind it — NEW GAME re-runs updateBackdrop to reveal
-// the 3D attract race already running underneath.
+// through only on test surfaces that boot without one. Welcome sits on the
+// diorama. After NEW GAME the canvas stays dim until the scene has painted.
 function backdropShow3D() {
-  // Never reveal a canvas that hasn't drawn a frame yet — the fade would come
-  // up from black instead of from the diorama. scenePromise re-runs
-  // updateBackdrop once the first track frames exist.
-  if (!sceneReady) return false;
+  if (!scenePainted) return false;
   if (currentScreen === 'welcome') return false;
   return !!selectedTrackId || (net && net.roomState !== ROOM_STATE.LOBBY);
 }
@@ -334,9 +335,7 @@ function updateCover() {
 }
 
 // The reveal itself is backdrop.js's; what stays here is WHEN, and the test-mode
-// veto. Test surfaces own the backdrop (see runDisplayScenario's DIORAMA_ONLY):
-// the harness un-dims #scene for its 3D scenarios before the scene has booted,
-// and scenePromise's deferred call here would re-dim it back to a blank page.
+// veto. Test surfaces own the backdrop (see runDisplayScenario's DIORAMA_ONLY).
 function updateBackdrop() {
   if (isPreview) return;
   setBackdrop3D(backdropShow3D());
@@ -353,8 +352,8 @@ function fadeBackdrop(mid) {
 }
 
 // ---- lobby attract demo ----
-// (Re)build the demo to match the current track + roster, or tear it down when it
-// shouldn't be running (no track yet, mid-race, or a test surface owns the scene).
+// Prepare the demo to match the current track and roster, or tear it down when
+// there is no track, a race is in progress, or a test surface owns the scene.
 // Cheap to call repeatedly: it skips a rebuild when nothing relevant changed, so
 // re-picking the same car doesn't re-grid the field.
 // The attract field and its signature are the ORCHESTRATION layer's
@@ -366,7 +365,7 @@ function refreshLobbyDemo(force = false) {
   // gap must not stand the attract race up again on the circuit being left.
   if (launching) return;
   const preview = built.get(previewTrackId);
-  if (isPreview || !sceneReady || session || !preview || (net && net.roomState !== ROOM_STATE.LOBBY)) {
+  if (isPreview || !scene.display || session || !preview || (net && net.roomState !== ROOM_STATE.LOBBY)) {
     lobbyDemo.stop();
     return;
   }
@@ -391,7 +390,7 @@ function refreshLobbyDemo(force = false) {
     lobbyDemo.sig = sig; // record the new signature so the next diff is accurate
     return;
   }
-  lobbyDemo.start(preview, field, sig, skill);
+  return lobbyDemo.prepare(preview, field, sig, skill);
 }
 
 // The empty lobby tours the catalogue, and a picked card tours the races it
@@ -400,7 +399,7 @@ function refreshLobbyDemo(force = false) {
 // ttp_race_demo_next_json's. A picked swap does not move the launch track.
 function rotatePreview(dt) {
   if (launching) return;
-  if (currentScreen !== 'lobby' || !lobbyDemo.active) { previewShownMs = 0; return; }
+  if (!lobbyDemo.active) { previewShownMs = 0; return; }
   const before = Math.floor(previewShownMs / 1000);
   previewShownMs += dt * 1000;
   if (Math.floor(previewShownMs / 1000) === before) return;
@@ -517,7 +516,10 @@ let raceEnded = false;      // race over → the field coasts behind the (transl
 let debugSolo = null;       // DEBUG ?solo=1 keyboard player (null in normal play); see DebugSolo.js
 
 scene.onFrame = (dt) => {
-  if (!session) { lobbyDemo.step(dt); rotatePreview(dt); return; } // no race → run the lobby attract demo
+  if (!session) {
+    if (currentScreen === 'lobby') { lobbyDemo.step(dt); rotatePreview(dt); }
+    return;
+  }
   // THE CURTAIN CALL: a finished race does not freeze behind its board. Every
   // car is home and drives its own victory lap (ttp_coast), muted and raising
   // nothing, until the next race or the lobby takes the scene.
@@ -1000,9 +1002,7 @@ const RACE_PERFORMERS = {
   // A fresh party starts clean: drop the ended party's pick so the cup slot
   // empties and Start re-gates on a fresh SELECT_MODE. The PREVIEW deliberately
   // survives — selectedTrackId stays aimed at the dead party's last circuit, so
-  // the next lobby keeps its 3D attract race instead of dipping back to the
-  // paper diorama (the welcome board still sits on the diorama regardless;
-  // backdropShow3D gates on the screen).
+  // the next lobby can start its preview on the same circuit.
   'clear-pick': () => net.clearPick(),
   'render-lobby-pick': () => renderPick(),
   'refresh-lobby-demo': () => refreshLobbyDemo(),
@@ -1504,14 +1504,13 @@ if (isPreview) {
   // NEW GAME — reveal the (already-connecting) lobby. The listener and the
   // pre-boot half of the handshake live at the top of the file; here the click
   // becomes the real reveal, adding what only the booted engine can do: the
-  // history entry, the sound hint, the backdrop. The audio unlock rides the
+  // history entry, the sound hint, the scene loop. The audio unlock rides the
   // window pointerdown listener above (this same click trips it; the explicit
   // resume() just makes the intent readable).
   newGameClick = () => {
     enterFullscreen();
     audio.resume();
     show('lobby');
-    updateBackdrop(); // a pick made while on the title board reveals its preview now
   };
   show('welcome');
   // The caught-click replay runs IMMEDIATELY after show('welcome'), before
@@ -1521,7 +1520,6 @@ if (isPreview) {
   // what a mid-boot click must NOT cause.
   if (newGameClicked) newGameClick();
   renderRoster(0, null); // paint the open-seat placeholders now, so the lobby reveal is complete
-  updateBackdrop();       // diorama until the host picks a track (then the 3D preview)
   net.start(); // warms the room BEHIND the welcome board (the device chooser, where it shows, was answered before the boot)
 
   // Browser back: one level up the SCREEN_ORDER stack. WHAT that means is

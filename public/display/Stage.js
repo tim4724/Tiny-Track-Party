@@ -102,8 +102,7 @@ const tagName = (c, id) => c.name || ('P' + id);
 
 export const MAX_BUFFER_H = 2160;
 // How many drawn frames of the CURRENT scene the canvas must hold before a
-// hidden scene may stop drawing (see _hiddenIdle). Two, because the boot's
-// first reveal is two frames into the loop and cuts straight in, unfaded.
+// hidden scene may stop drawing (see _hiddenIdle).
 const FRESH_FRAMES = 2;
 // How long a scene under a full-screen frost board keeps drawing before it
 // idles (see _hiddenIdle): long enough for a held field's chase rig to close on
@@ -171,6 +170,8 @@ export class Stage {
     this.cars = new Map();   // id -> { name, colorIndex, cell DOM, place/lap state }
     this._order = [];        // stable cell order
     this._running = false;
+    this._suspended = false;
+    this._framePending = false;
     this._last = 0;
     this._timeScale = 1;
     this._fixedDt = 0;       // >0: ignore the rAF clock entirely (see setFixedStep)
@@ -1267,15 +1268,36 @@ export class Stage {
 
   // ---- loop -------------------------------------------------------------------
 
+  // A prepared stage can build tracks and resize its buffer while the welcome
+  // board is up. Suppress the one-shot repaints those operations usually request.
+  setSuspended(on) {
+    this._suspended = on;
+    if (on) {
+      this.stop();
+      this._freshFrames = 0;
+    }
+  }
+
   start() {
+    if (this._suspended) return;
     this._idleAfterFrame = false; // re-entering cancels a pending idle
     if (!this._running) {
       this._running = true;
       this._last = performance.now();
-      requestAnimationFrame((t) => this._loop(t));
+      this._requestFrame();
     }
   }
   stop() { this._running = false; }
+
+  _requestFrame() {
+    // A restart can reuse the callback already queued when the loop stopped.
+    if (!this._running || this._framePending) return;
+    this._framePending = true;
+    requestAnimationFrame((t) => {
+      this._framePending = false;
+      this._loop(t);
+    });
+  }
   // Is the loop live right now? (false once pauseAfterFrame has idled it.) The
   // gallery play overlay derives its ▶/❚❚ state from this instead of guessing.
   isRunning() { return !!this._running; }
@@ -1616,17 +1638,14 @@ export class Stage {
   setUndrawn(on) { this._undrawn = !!on; }
 
   // A SCENE NOBODY CAN SEE DOES NOT DRAW. #scene goes transparent (.is-dim)
-  // whenever the 3D is not the backdrop — the welcome board above all, where a
-  // TV can sit for minutes — and a frame drawn at opacity 0 costs the GPU what a
-  // visible one does. So the loop steps UNDRAWN there (see setUndrawn): the sim,
+  // whenever the 3D is not the backdrop. A frame drawn at opacity 0 costs the
+  // GPU what a visible one does. A running loop steps undrawn there: the sim,
   // the attract demo and the renderer's own state all keep time, and the first
   // frame drawn on the way back in is the one drawing throughout would have
   // shown. Two holds keep a reveal honest. The canvas must already carry
   // FRESH_FRAMES drawn frames of the CURRENT scene — a build or a resize leaves
-  // it holding the old one, or nothing, and the boot's first reveal cuts in
-  // without a fade. And a fade OUT keeps drawing until it has run (its length
-  // read off the element, as the CSS states it), or the picture would freeze
-  // while it dissolves.
+  // it holding the old one or nothing. The loop also keeps drawing until the
+  // CSS fade-out finishes so the picture stays in motion during the dissolve.
   //
   // A full-screen FROST board over the scene (setCovered) hides it too. What
   // shows through the frost is the canvas's last drawn frame, which the
@@ -1668,9 +1687,12 @@ export class Stage {
   _renderFrame(dt, cells) {
     this.perf.setCells(cells);
     this.perf.gpuBegin();
-    this.display.frame(this.frozen ? 0 : dt);
+    const painted = this.display.frame(this.frozen ? 0 : dt);
     this.perf.gpuEnd();
-    this._freshFrames++;
+    if (painted) {
+      this._freshFrames++;
+      this.onPaint?.();
+    }
     // ONLY WITH A READER. The CPU term feeds the panel and the benched log and
     // nothing else — the scale rule does not use one — so an unwatched frame
     // does not pay for the profile read (PerfHud's `watching`).
@@ -1683,6 +1705,6 @@ export class Stage {
     // a same-task canvas readback here works.
     if (this.onAfterFrame) this.onAfterFrame();
     if (this._idleAfterFrame) { this._idleAfterFrame = false; this._running = false; return; }
-    requestAnimationFrame((tt) => this._loop(tt));
+    this._requestFrame();
   }
 }

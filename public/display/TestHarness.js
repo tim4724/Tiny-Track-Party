@@ -492,7 +492,7 @@ export function runDisplayScenario(opts, ctx) {
     // predicate covers both: gallery-lobby.spec asserts the attract race runs.
     window.__lobbyDemo = demo;
     ready().then(() => {
-      demo.start(ctx.track, field, 'gallery');
+      demo.prepare(ctx.track, field, 'gallery');
       ctx.scene.onFrame = (dt) => demo.step(dt);
       holdFrame(true); // gallery card: hold the attract race on a still; ▶ resumes it
     }).catch((e) => console.warn('[TestHarness] lobby attract demo failed to start', e));

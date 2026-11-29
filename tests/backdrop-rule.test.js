@@ -31,7 +31,7 @@
 // grep.
 //
 // OUT OF SCOPE, deliberately: the fourth term the web and tvOS carry
-// (`sceneReady` / `hasPainted`), which suppresses the reveal until the surface
+// (`scenePainted` / `hasPainted`), which suppresses the reveal until the surface
 // has drawn a frame. That is a different rule — "do not fade paper off an
 // undrawn canvas" — and it is substituted TRUE here so this file stays about
 // the three clauses above.
@@ -91,8 +91,8 @@ test('the web predicate answers the rule', () => {
   const body = src.slice(src.indexOf('{', i) + 1, src.indexOf('\n}', i));
 
   // The free variables the body closes over, supplied as the state under test.
-  // `sceneReady` is pinned true: see the header on the fourth term.
-  const fn = new Function('sceneReady', 'currentScreen', 'selectedTrackId', 'net',
+  // `scenePainted` is pinned true: see the header on the fourth term.
+  const fn = new Function('scenePainted', 'currentScreen', 'selectedTrackId', 'net',
                           'ROOM_STATE', body);
   assertRule('main.js backdropShow3D', ({ welcome, hasTrack, racing }) => fn(
     true,
