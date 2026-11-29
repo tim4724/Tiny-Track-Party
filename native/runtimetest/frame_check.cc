@@ -431,12 +431,13 @@ void testAtRest() {
   c.up = {0.0f, 1.0f, 0.0f};
   c.spd = 0.8f; c.steer = -0.4f; c.steerYaw = -0.3f; c.brake = 0.6f; c.boostMul = 1.9f;
   c.monster = 1.0f; c.spin = 2.5f; c.scrub = 1.0f;
-  c.hop = 0.1f; c.drift = c.driftHeat = 1.0f;
+  c.hop = 0.1f; c.drift = c.driftHeat = c.driftWind = 1.0f;
 
   rt::atRest(c);
   check(c.hop == 0, "atRest lands a hop");
   check(c.drift == 0, "atRest ends a drift's tint");
   check(c.driftHeat == 0, "atRest cools the tyres");
+  check(c.driftWind == 0, "atRest stops drift wind");
 
   check(c.pos.x == 1.5f && c.pos.y == 2.25f && c.pos.z == -3.75f, "atRest keeps the position");
   check(c.forward.x == 0.5f && c.up.y == 1.0f, "atRest keeps the orientation");
@@ -478,13 +479,21 @@ void testDriftTint(const GameTrack& track) {
   frame = rt::buildFrame(d, &game, DT, caseAspect(d));
   checkU(frame->flags & TTP_FRAME_DRIFT_BOOST, TTP_FRAME_DRIFT_BOOST, "the renderer reads sim heat in boost mode");
   checkF(ttp_frame_cars(frame)[0].driftHeat, (float) driftBoostCharge(car), "wheel heat receives the sim's charge");
+  checkF(ttp_frame_cars(frame)[0].driftWind, 0, "charging has no wind streaks");
   checkF(ttp_frame_cars(frame)[1].driftHeat, 0, "a slide alone does not warm the tyres in boost mode");
   car.drifting = false;
   car.driftChargeT = 0;
   car.driftKick = 0.02;
+  car.boostMul = 1;
   frame = rt::buildFrame(d, &game, DT, caseAspect(d));
-  check(ttp_frame_cars(frame)[0].driftHeat > 0, "tyres still look warm during the exit kick");
-  checkF(ttp_frame_cars(frame)[0].driftHeat, (float) driftBoostHeat(car), "wheel heat receives the remaining boost");
+  cars = ttp_frame_cars(frame);
+  check(cars[0].driftHeat > 0, "tyres still look warm during the exit kick");
+  checkF(cars[0].driftHeat, (float) driftBoostHeat(car), "wheel heat receives the remaining boost");
+  checkF(cars[0].driftWind, cars[0].driftHeat, "drift wind tracks the remaining exit kick");
+  checkF(cars[0].boostMul, 1, "drift wind leaves the item boost input alone");
+  car.driftKick = 0;
+  frame = rt::buildFrame(d, &game, DT, caseAspect(d));
+  checkF(ttp_frame_cars(frame)[0].driftWind, 0, "drift wind ends when the kick runs out");
   debugDriftBoost(-1);
 }
 

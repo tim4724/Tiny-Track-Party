@@ -1227,22 +1227,24 @@ void TtpRenderer::renderCars(const TtpFrameInput& input, const TtpCarInput* cars
                 }
             }
         }
-        // Boost wind streaks (SceneRenderer STREAK_*): while boosting, cycle
-        // each streak front (0.7) → back (−2.4) past the body at the car's
-        // real travel speed (+3 floor), sin(π·progress) opacity envelope at
-        // peak 0.15 × (0.5 + 0.5k). Respawns draw a per-car LCG (the JS uses
-        // Math.random — character parity, not per-pixel). Alpha lands in the
-        // centre vertex; the per-view pass orients the billboards.
+        // Cycle the boost wind past the body at the car's travel speed. The
+        // drift kick dims and shortens the streaks as it runs out; item and
+        // pad boosts keep their authored look. The per-view pass aims the
+        // billboards.
         if (mCarBasis.size() < nCars) mCarBasis.resize(nCars);
         if (mCarBasisInv.size() < nCars) mCarBasisInv.resize(nCars);
         if (mCarBasis.size() > i) { mCarBasis[i] = m; mCarBasisInv[i] = inverse(m); }
         if (mStreaks.size() >= (i + 1) * 4 && mStreakSeed.size() > i) {
-            const bool on = c.boostMul > 1.001f;
+            const bool itemOrPad = c.boostMul > 1.001f;
+            const float driftWind = c.driftWind;
+            const bool on = itemOrPad || driftWind > 0;
             CarWheels* cwp = mCarWheels.size() > i ? &mCarWheels[i] : nullptr;
             const float dtc = std::max(input.dt, 1e-3f);
             const float wspd = cwp
                     ? std::min(std::fabs(cwp->lastDs), 1.5f) / dtc + 3.0f : 8.0f;
-            const float kk = std::min(1.0f, (c.boostMul - 1.0f) / 0.6f);
+            const float strength = itemOrPad ? 0.5f + 0.5f * std::min(1.0f, (c.boostMul - 1.0f) / 0.6f)
+                                             : 0.8f * driftWind;
+            const float lengthScale = itemOrPad ? 1.0f : 0.4f + 0.5f * driftWind;
             const float fw = cwp ? cwp->footW : 0.95f;
             uint32_t& sr = mStreakSeed[i];
             const auto rnd = [&]() {
@@ -1259,7 +1261,10 @@ void TtpRenderer::renderCars(const TtpFrameInput& input, const TtpCarInput* cars
                     st.dead = true;
                 } else {
                     if (st.dead) {
-                        st.z = FRONT + rnd() * SPAN * 0.8f;
+                        const float z = rnd();
+                        // A partial kick can end before a streak spawned ahead
+                        // reaches the car. Start drift wind beside the car.
+                        st.z = itemOrPad ? FRONT + z * SPAN * 0.8f : FRONT - SPAN * (0.15f + 0.35f * z);
                         st.x = (rnd() < 0.5f ? -1.0f : 1.0f) * (0.45f + rnd() * 0.4f) * fw;
                         st.y = 0.1f + rnd() * 0.3f;
                         st.len = 0.6f + rnd() * 0.5f;
@@ -1271,7 +1276,8 @@ void TtpRenderer::renderCars(const TtpFrameInput& input, const TtpCarInput* cars
                     } else {
                         const float p = std::min(1.0f,
                                 std::max(0.0f, (FRONT - st.z) / SPAN));
-                        alpha = std::sin((float) M_PI * p) * 0.15f * (0.5f + 0.5f * kk);
+                        alpha = std::sin((float) M_PI * p) * 0.15f * strength;
+                        st.drawLen = st.len * lengthScale;
                     }
                 }
                 if (alpha != st.alpha) {
@@ -3803,7 +3809,7 @@ void TtpRenderer::orientCellBillboards(const float3& camPos, float farZ) {
         tcm.setTransform(sInst,
                 P * mat4f::translation(float3{ st.x, st.y, st.z })
                   * mat4f::rotation(beta, float3{ 0, 0, 1 })
-                  * mat4f::scaling(float3{ 0.07f, 1.0f, st.len }));
+                  * mat4f::scaling(float3{ 0.07f, 1.0f, st.drawLen }));
     }
 }
 

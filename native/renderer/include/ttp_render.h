@@ -114,6 +114,8 @@ typedef struct TtpCarInput {
     float drift;
     /* Tyre heat from charge or the remaining exit kick, 0..1. */
     float driftHeat;
+    /* Remaining exit kick, 0..1; zero while charging. Drives only the wind. */
+    float driftWind;
     /* OFF THE DECK: the sim's height above it along its up (world units, on a
      * kicker ramp or in a flight) and the body's pitch against the deck (rad,
      * + = nose up). Applied on top of the deck seat, so the seat fit, the
@@ -276,7 +278,7 @@ typedef struct TtpFrameInput {
 } TtpFrameInput;
 
 
-#define TTP_FRAME_INPUT_VERSION 16u
+#define TTP_FRAME_INPUT_VERSION 17u
 
 static inline const TtpCarInput* ttp_frame_cars(const TtpFrameInput* f) {
     return (const TtpCarInput*) (f + 1);

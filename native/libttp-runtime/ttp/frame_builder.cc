@@ -30,7 +30,7 @@ void newField(DisplayState& d) {
 // Drop every motion cue but keep the pose — what "held" means (ttp_display_hold).
 void atRest(TtpCarInput& c) {
     c.spd = c.steer = c.steerYaw = c.brake = c.spin = c.scrub = 0;
-    c.hop = c.drift = c.driftHeat = 0;
+    c.hop = c.drift = c.driftHeat = c.driftWind = 0;
     c.boostMul = 1;
 }
 
@@ -260,7 +260,10 @@ TtpFrameInput* buildFrame(DisplayState& d, const Game* eng, float dt,
             if (c->drifting) o.hop = driftHop((float) c->driftT);
             o.drift = (float) c->driftMix
                     * (DRIFT_LOOK_FLOOR + (1 - DRIFT_LOOK_FLOOR) * (float) c->slideGain);
-            if (boostLook) o.driftHeat = (float) ttp::driftBoostHeat(*c);
+            if (boostLook) {
+                o.driftHeat = (float) ttp::driftBoostHeat(*c);
+                if (c->driftKick > 0) o.driftWind = o.driftHeat;
+            }
             o.scrub = c->onWall ? 1.0f : 0.0f;
             o.sand = c->onSand ? 1.0f : 0.0f;
             // The sim's own body, so the kick rectangle grows with the monster

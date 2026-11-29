@@ -1726,7 +1726,7 @@ private:
     // quads per car slicing past the body while boosting.
     struct Streak {
         float x = 0, y = 0, z = 0, len = 1;
-        float alpha = 0;
+        float drawLen = 1, alpha = 0;
         bool dead = true;
         // The mesh's vertex buffers as a ring of mCellRing, when that is more
         // than one (renderCars says why); empty otherwise. ringVbs[0] is the
