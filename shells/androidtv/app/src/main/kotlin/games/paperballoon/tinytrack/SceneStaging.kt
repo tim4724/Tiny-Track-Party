@@ -72,7 +72,7 @@ object SceneStaging {
     val MATERIAL_NAMES = listOf(
         "vcolor", "vblend", "vlit", "vroad", "vglb", "vglbfade", "vglbflat", "vpoint",
         "vcloud", "vground", "vvis", "vroadvis", "vpresent", "vesm", "vburst",
-        "voverlay", "vsky", "vshadow",
+        "voverlay", "vsky", "vcloudsky", "vshadow",
     )
 
     /**

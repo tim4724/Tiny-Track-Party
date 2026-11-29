@@ -78,6 +78,7 @@ material {
     flipUV : false,
     parameters : [
         { type : float, name : halfSize },
+        { type : float, name : nearby },
         // World units and long-running seconds — high, or Metal's fp16
         // default quantizes them (see metal notes in the repo memory).
         { type : float, name : time, precision : high },
@@ -121,6 +122,7 @@ vertex {
         // floor, per-particle fall, shared sinusoidal bob.
         highp float y = seed.y - speed * materialParams.fall * t
                 + sin(t * 0.7 + h1 * 61.0) * materialParams.bob * 0.3;
+        highp float fallingY = y + 0.5;
         y = mod(y, materialParams.bandH) + 0.5;
         // x/z: ride the wind, then wrap into a boxXZ-wide column centred on
         // the camera (GLSL mod is non-negative, so one mod suffices). Rain's
@@ -140,7 +142,22 @@ vertex {
         highp vec2 p = seed.xz + drift;
         highp vec2 rel;
         highp vec3 posU;
-        if (materialParams.tile > 0.0) {
+        if (materialParams.nearby > 0.5) {
+            // Pick the nearest periodic copy to a point ahead of the driver.
+            // Within a tile, the centre cancels: the flake moves only with
+            // its world-space wind and fall. A pan changes which tiles can be
+            // seen without dragging the visible particles across the image.
+            highp vec2 center = camU.xz - w[2].xz * (0.38 * bx);
+            rel = mod(p - center + 0.5 * bx, vec2(bx)) - 0.5 * bx;
+            highp float span = min(materialParams.bandH, 14.0);
+            highp float bottom = 0.5 + clamp(camU.y - 0.55 * span,
+                    0.0, materialParams.bandH - span);
+            highp float above = mod(fallingY - bottom, span);
+            y = bottom + above;
+            material.color.a *= smoothstep(0.0, 1.0, above)
+                    * smoothstep(0.0, 1.0, span - above);
+            posU = vec3(center.x + rel.x, y, center.y + rel.y);
+        } else if (materialParams.tile > 0.0) {
             // The seed's own tile: the CPU keeps every seed clear of its
             // tile's edges, so worldPosition's reconstruction noise cannot
             // move it to the next one.

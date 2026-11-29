@@ -658,6 +658,11 @@ private:
     //   rings, where the cubemap was 64 texels a face).
     filament::Material* mSkyMaterial = nullptr;   // renderer-lifetime, like vroadvis
     Mesh mSkyDome;
+    filament::Material* mCloudSkyMaterial = nullptr;
+    filament::MaterialInstance* mCloudSkyInstance = nullptr;
+    filament::Texture* mCloudCoverage = nullptr;
+    bool mCloudsOnDome = false;
+    void prepareCloudSky(const TrackBin& track);
     // How far inside its unit sphere the dome's nearest facet sits (the
     // cosines of a facet's half-angles), for the sky band's fit
     // (orientCellBillboards); the lite tier builds the dome coarser.
@@ -732,6 +737,10 @@ private:
     bool frame(const TtpFrameInput& input, bool draw);
     void renderSkids(const TtpFrameInput& input, const TtpCarInput* cars, uint32_t nCars);
     void renderAmbient(const TtpFrameInput& input);
+    bool isLiteSplit(const TtpFrameInput& input) const {
+        return mLite && input.viewCount >= 2 && !(input.flags & TTP_FRAME_OVERVIEW);
+    }
+    float ambientShare(uint32_t views, const float* world) const;
     // The ambient cloud's per-cell index subset (mAmbCull*): false leaves the
     // cloud on its whole count/cells range.
     bool cullAmbientCells(const TtpFrameInput& input, uint32_t slot);
@@ -2344,6 +2353,7 @@ private:
     // `halfSize` uniforms.
     Mesh mPollen;
     float mAmbSize = 0.15f; // half the authored sprite size; re-fitted per frame
+    bool mNearbyWeather = false;
     uint32_t mAmbCells = 0; // the cell count the draw range, box and lite were fitted to
     // This frame's sprite halfSize and `time`, exactly as renderAmbient set
     // the uniforms: the per-cell cull replays the shader's motion with them.

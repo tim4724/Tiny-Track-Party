@@ -44,6 +44,12 @@ float smooth01(float t) {
     t = std::min(1.0f, std::max(0.0f, t));
     return t * t * (3.0f - 2.0f * t);
 }
+// The puffPoly hull and the painted sky sample the same five cloud lobes.
+struct Disc { float cx, cy, r; };   // in the 128x64 field vcloud.mat samples
+constexpr Disc DISCS[5] = {
+    { 36, 36, 14 }, { 58, 30, 17 }, { 84, 36, 14 }, { 68, 42, 11 }, { 46, 42, 10 } };
+constexpr float SOFT = 8.5f;
+
 float lerp(float a, float b, float t) { return a + (b - a) * t; }
 } // namespace
 
@@ -2561,6 +2567,53 @@ Texture* TtpRenderer::buildGroundTexture(uint32_t kind, uint32_t baseColor) {
     return tex;
 }
 
+// Rasterize only the bounding rectangle of each authored cloud. The panorama
+// repeats at its azimuth seam. Elevation maps directly to the sky dome's UV.
+void TtpRenderer::prepareCloudSky(const TrackBin& tb) {
+    constexpr int width = 1024, height = 256;
+    constexpr float pi = (float) M_PI;
+    std::vector<uint8_t> pixels(width * height);
+    for (size_t i = 0; i < mCloudPos.size(); ++i) {
+        const float3 center = mCloudPos[i];
+        const float distance = length(center);
+        const float elevation = std::asin(center.y / distance);
+        const float authoredWidth = cloudWidth(i) * tb.cloudScale;
+        const float angularWidth = authoredWidth * cloudDistanceScale(distance) / CLOUD_REFERENCE_DISTANCE;
+        const float w = angularWidth * width / (2 * pi * std::cos(elevation));
+        const float h = angularWidth * tb.cloudAspect * height / pi;
+        if (w <= 0 || h <= 0) continue;
+        const float cx = std::atan2(center.z, center.x) * width / (2 * pi);
+        const float cy = (elevation / pi + 0.5f) * height;
+        const int x0 = (int) std::floor(cx - w / 2), x1 = (int) std::ceil(cx + w / 2);
+        const int y0 = std::max(0, (int) std::floor(cy - h / 2));
+        const int y1 = std::min(height - 1, (int) std::ceil(cy + h / 2));
+        for (int y = y0; y <= y1; ++y) {
+            const float v = (0.5f - (y + 0.5f - cy) / h) * 64;
+            for (int x = x0; x <= x1; ++x) {
+                const float u = ((x + 0.5f - cx) / w + 0.5f) * 128;
+                float clear = 1;
+                for (const Disc& disc : DISCS) {
+                    const float radius = length(float2{ u - disc.cx, v - disc.cy });
+                    clear *= 1 - 0.95f * (1 - smooth01((radius - disc.r + SOFT) / (2 * SOFT)));
+                }
+                uint8_t& coverage = pixels[y * width + (x % width + width) % width];
+                coverage += (uint8_t) std::lround((255 - coverage) * (1 - clear) * tb.cloudOpacity);
+            }
+        }
+    }
+    mCloudCoverage = Texture::Builder().width(width).height(height).levels(1)
+            .format(Texture::InternalFormat::R8).build(*mEngine);
+    auto* owned = new std::vector<uint8_t>(std::move(pixels));
+    mCloudCoverage->setImage(*mEngine, 0, Texture::PixelBufferDescriptor(
+            owned->data(), owned->size(), Texture::Format::R, Texture::Type::UBYTE,
+            [](void*, size_t, void* user) { delete (std::vector<uint8_t>*) user; }, owned));
+    TextureSampler sampler(TextureSampler::MinFilter::LINEAR, TextureSampler::MagFilter::LINEAR);
+    sampler.setWrapModeS(TextureSampler::WrapMode::REPEAT);
+    mCloudSkyInstance = sceneInstance(mCloudSkyMaterial);
+    mCloudSkyInstance->setParameter("cloudCoverage", mCloudCoverage, sampler);
+    mCloudSkyInstance->setParameter("tint", gradeSrgb(srgbToLinear(tb.cloudTint)));
+}
+
 // Procedural start/finish gantry — FinishGate.js's numbers, vertex-coloured
 // (the chequer is per-check geometry instead of a canvas texture): two chunky
 // pylons on flag-stand feet carrying a 2-row chequered banner across s=0.
@@ -3424,6 +3477,14 @@ bool TtpRenderer::buildStatic(const std::string& key, const ttp::RaceTrack& geo,
                     .package(vsky->second.data(), vsky->second.size())
                     .build(*mEngine);
         }
+        const bool cloudUVs = mLite && tb.cloudCount > 0;
+        if (cloudUVs && !mCloudSkyMaterial) {
+            const auto asset = mAssets.find("vcloudsky.filamat");
+            if (asset != mAssets.end()) {
+                mCloudSkyMaterial = Material::Builder()
+                        .package(asset->second.data(), asset->second.size()).build(*mEngine);
+            }
+        }
         // LITE: a third of the rings and three quarters of the spokes. The
         // dome is never culled, so every cell pays all of it, about 7% of the
         // 4P frame's vertices; the coarse one is a quarter of that, and the
@@ -3444,6 +3505,7 @@ bool TtpRenderer::buildStatic(const std::string& key, const ttp::RaceTrack& geo,
                 const uint32_t col = packShown(c, 1.0f);
                 for (int sg = 0; sg <= S; sg++) {
                     const float az = (float) sg / S * 2.0f * (float) M_PI;
+                    if (cloudUVs) mSkyDome.uvs.push_back({ (float) sg / S, (float) r / R });
                     mSkyDome.verts.push_back({ ce * std::cos(az), t, ce * std::sin(az), col });
                 }
             }
@@ -3862,6 +3924,7 @@ bool TtpRenderer::buildStatic(const std::string& key, const ttp::RaceTrack& geo,
         std::iota(mPollen.idx.begin(), mPollen.idx.end(), 0u);
         mPollenMat = sceneInstance(mPointMaterial);
         mPollenMat->setParameter("halfSize", mAmbSize); // re-fitted per frame, below
+        mPollenMat->setParameter("nearby", 0.0f);
         mPollenMat->setParameter("time", 0.0f);         // advanced per frame
         mPollenMat->setParameter("fall", tb.ambFall);
         mPollenMat->setParameter("wind", tb.ambWind);
@@ -4246,10 +4309,6 @@ bool TtpRenderer::buildStatic(const std::string& key, const ttp::RaceTrack& geo,
         // on a puff a few pixels wide. The discs, SOFT and the field size mirror
         // vcloud.mat; tests/shader-cpp-constants.test.js holds the two together.
         const auto puffPoly = [&](Mesh& m, float sw, float sh, uint32_t colour) {
-            struct Disc { float cx, cy, r; };   // in the 128x64 field vcloud.mat samples
-            static const Disc DISCS[5] = {
-                { 36, 36, 14 }, { 58, 30, 17 }, { 84, 36, 14 }, { 68, 42, 11 }, { 46, 42, 10 } };
-            constexpr float SOFT = 8.5f;
             constexpr int N = 8;                // support directions = hull corners
             float dx[N], dy[N], sup[N];
             for (int k = 0; k < N; k++) {
@@ -4289,14 +4348,13 @@ bool TtpRenderer::buildStatic(const std::string& key, const ttp::RaceTrack& geo,
         for (int i = 0; i < nClouds; i++) {
             const float a = (float) i / 8 * 2.0f * (float) M_PI + (i % 3) * 0.45f;
             const float r = 180 + (i % 4) * 38;
-            const float w = 50 + (i % 3) * 20;
             mCloudPos[i] = { std::cos(a) * r, 42.0f + (i % 3) * 16,
                              std::sin(a) * r };
             // Sprite hull, billboarded per view in render(). Geometry at
             // AUTHORED size — the per-frame push-out scales the transform
             // (softened, k^0.55: cameras sit far from the origin, so full-k
             // clouds loom oversized). DEF_CLOUDS aspect is 0.42.
-            const float sw = w * tb.cloudScale;
+            const float sw = cloudWidth(i) * tb.cloudScale;
             puffPoly(mClouds[i], sw, sw * tb.cloudAspect,
                     packShown(cloudTint, 1.0f, tb.cloudOpacity));
             if (!buildMesh(mClouds[i], true, mCloudMaterial->getDefaultInstance())) {
@@ -4974,6 +5032,7 @@ void TtpRenderer::buildLife(const TrackBin& tb) {
     std::iota(mLife.idx.begin(), mLife.idx.end(), 0u);
     mLifeHalf = a.size * 0.5f;
     mLifeMat = sceneInstance(mPointMaterial);
+    mLifeMat->setParameter("nearby", 0.0f);
     mLifeMat->setParameter("halfSize", mLifeHalf);
     mLifeMat->setParameter("time", 0.0f);
     mLifeMat->setParameter("fall", a.fall);

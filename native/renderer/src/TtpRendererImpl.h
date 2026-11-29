@@ -114,6 +114,12 @@ constexpr float FOG_CUTOFF = 400.0f;
 // world-origin dome out to 600 for this same fog rule is what used to punch a
 // moving circular hole in the sky.
 constexpr float SKY_BAND = 520.0f;
+// Shared by the cloud billboards and their Lite sky texture.
+constexpr float CLOUD_REFERENCE_DISTANCE = 405.0f;
+constexpr float cloudWidth(size_t index) { return 50 + (index % 3) * 20; }
+inline float cloudDistanceScale(float distance) {
+    return std::pow(CLOUD_REFERENCE_DISTANCE / distance, 0.55f);
+}
 // The sky dome's radius as a share of the view's far plane: inside the plane at
 // every point, and the outer bound of the sky sprites' fit. Its facet counts
 // (elevation rings, azimuth segments) set how far inside that sphere its flat

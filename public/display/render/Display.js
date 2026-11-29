@@ -65,7 +65,7 @@ export const DEBUG = {
 // material to serve.
 const MATERIALS = ['vcolor', 'vblend', 'vlit', 'vroad', 'vglb', 'vglbfade', 'vglbflat',
                    'vpoint', 'vcloud', 'vground', 'vvis', 'vroadvis', 'vpresent', 'vesm',
-                   'vburst', 'voverlay', 'vsky', 'vshadow'];
+                   'vburst', 'voverlay', 'vsky', 'vcloudsky', 'vshadow'];
 
 // The GLBs every scene needs whatever the track and the biome are: the track's
 // own furniture, and the truck a monster item turns a car into. Exported because

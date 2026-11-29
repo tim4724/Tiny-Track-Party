@@ -1,0 +1,21 @@
+// A Lite split race samples the track's cloud coverage in its opaque sky draw.
+material {
+    name : TtpCloudSky,
+    shadingModel : unlit,
+    variantFilter : [ fog ],
+    culling : none,
+    flipUV : false,
+    requires : [ color, uv0 ],
+    parameters : [
+        { type : sampler2d, name : cloudCoverage },
+        { type : float3, name : tint }
+    ]
+}
+
+fragment {
+    void material(inout MaterialInputs material) {
+        prepareMaterial(material);
+        float coverage = texture(materialParams_cloudCoverage, getUV0()).r;
+        material.baseColor = vec4(mix(getColor().rgb, materialParams.tint, coverage), 1.0);
+    }
+}

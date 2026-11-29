@@ -73,6 +73,7 @@ const UPLOADED_SAMPLERS = new Set([
   // vpoint's flake floor: the max-height grid, Texture::setImage in
   // buildScene's ambient block.
   'floorTex',
+  'cloudCoverage', // The track's CPU-painted cloud map on the Lite sky dome.
   // The rubber layer: CPU-rasterized stamps uploaded as dirty rects
   // (TtpRenderer::renderSkids / uploadSkidRects), sampled by vroad's tap.
   // It WAS a render target; the A10X's below-the-API misbehaviour around

@@ -2945,16 +2945,23 @@ void TtpRenderer::renderAmbient(const TtpFrameInput& input) {
         // the vertex stage in those cells: the shrunk box ends inside the
         // fog's onset, and a flake failing to settle is under what the eye
         // resolves there (vpoint.mat).
-        if (vc && vc != mAmbCells) {
+        const bool nearby = isLiteSplit(input) && mTrack
+                && (mTrack->ambKind == ttp::rt::AMB_FLAKE || mTrack->ambKind == ttp::rt::AMB_RAIN);
+        const uint32_t cells = std::max(1u, vc);
+        const float normalBox = kAmbBox / std::sqrt((float) cells);
+        const float box = nearby ? std::min(normalBox, 20.0f) : normalBox;
+        if (vc != mAmbCells || nearby != mNearbyWeather) {
+            mNearbyWeather = nearby;
+            mPollenMat->setParameter("nearby", nearby ? 1.0f : 0.0f);
             mAmbCells = vc;
             auto& rcm = mEngine->getRenderableManager();
             const auto ri = rcm.getInstance(mPollen.entity);
             const uint32_t particles = (uint32_t) mPollen.idx.size() / 3;
             if (ri && particles) {
                 rcm.setGeometryAt(ri, 0, RenderableManager::PrimitiveType::TRIANGLES,
-                        mPollen.vb, mPollen.ib, 0, std::max(1u, particles / vc) * 3);
+                        mPollen.vb, mPollen.ib, 0, std::max(1u, particles / cells) * 3);
             }
-            mPollenMat->setParameter("boxXZ", kAmbBox / std::sqrt((float) vc));
+            mPollenMat->setParameter("boxXZ", box);
             mPollenMat->setParameter("lite", vc >= 3 ? 1.0f : 0.0f);
         }
         // Rain blows at each cell's camera: its drift moves on by this
@@ -2965,7 +2972,7 @@ void TtpRenderer::renderAmbient(const TtpFrameInput& input) {
         if (mAmbStreak > 0 && vc) {
             const float dt = std::min(0.1f, std::max(0.0f, mTime - mAmbDriftAt));
             mAmbDriftAt = mTime;
-            const float bx = kAmbBox / std::sqrt((float) vc);
+            const float bx = box;
             mAmbDrift.resize(vc, float4{ 0.0f });
             const TtpViewInput* views = ttp_frame_views(&input);
             for (uint32_t i = 0; i < vc; i++) {
@@ -3194,6 +3201,27 @@ bool ambSpriteMayReach(const AmbCullCell& c, float sx, float sy, float sz, uint3
 
 } // namespace
 
+float TtpRenderer::ambientShare(uint32_t vc, const float* world) const {
+    // A lite cell's particles do not tap the floor (vpoint.mat), so one
+    // whose camera is under it (in a gallery, a tunnel, under a bridge)
+    // drops its own: the share it keeps falls to nothing over the first
+    // unit under, a thinning as the car runs in at a mouth, not a blink.
+    float share = 1.0f;
+    if (vc >= 3 && !mAmbFloorY.empty()) {
+        constexpr int N = kAmbFloorN;
+        const float cell = 2 * kAmbR / (N - 1);
+        const float fx = std::min((float) N - 1.001f, std::max(0.0f, (world[12] + kAmbR) / cell));
+        const float fz = std::min((float) N - 1.001f, std::max(0.0f, (world[14] + kAmbR) / cell));
+        const int gx = (int) fx, gz = (int) fz;
+        const float tx = fx - gx, tz = fz - gz;
+        const float* r0 = &mAmbFloorY[(size_t) gz * N + gx];
+        const float* r1 = r0 + N;
+        const float floorY = (r0[0] * (1 - tx) + r0[1] * tx) * (1 - tz) + (r1[0] * (1 - tx) + r1[1] * tx) * tz;
+        share = 1.0f - std::min(1.0f, std::max(0.0f, floorY - world[13]));
+    }
+    return share;
+}
+
 bool TtpRenderer::cullAmbientCells(const TtpFrameInput& input, uint32_t slot) {
     const uint32_t vc = input.viewCount;
     const uint32_t particles = (uint32_t) mPollen.idx.size() / 3;
@@ -3201,6 +3229,21 @@ bool TtpRenderer::cullAmbientCells(const TtpFrameInput& input, uint32_t slot) {
     auto& rcm = mEngine->getRenderableManager();
     if (!rcm.getInstance(mPollen.entity)) return false;
     const uint32_t per = std::max(1u, particles / vc);
+    if (mNearbyWeather) {
+        // Each camera takes a different range of immutable seeds. Cover only
+        // shortens that range; the GPU animates every submitted particle.
+        const uint32_t divisor = mAmbStreak > 0 ? 12u : 16u;
+        const uint32_t budget = (per + divisor - 1) / divisor;
+        const TtpViewInput* views = ttp_frame_views(&input);
+        mAmbCellOff.resize(vc);
+        mAmbCellCnt.resize(vc);
+        for (uint32_t i = 0; i < vc; ++i) {
+            mAmbCellOff[i] = 3 * ((i * per) % particles);
+            mAmbCellCnt[i] = 3 * (uint32_t) std::lround(ambientShare(vc, views[i].world) * budget);
+        }
+        mAmbSubset = true;
+        return true;
+    }
     if (mAmbCullIbs.empty()) {
         // Every cell keeps at most its own `per` sprites, or one degenerate
         // triangle: vc * per * 3 <= 3 * max(vc, particles).
@@ -3246,23 +3289,7 @@ bool TtpRenderer::cullAmbientCells(const TtpFrameInput& input, uint32_t slot) {
                 own ? 0.0 : ambMediumpErr(mAmbWind) * mAmbTime, mTrack->ambBob,
                 mAmbHalfSize * std::max(1.0f, mAmbStreak), mAmbBandH, bx, kAmbBox, per, wf, views[i].fov, views[i].aspect, views[i].nearZ);
 
-        // A lite cell's particles do not tap the floor (vpoint.mat), so one
-        // whose camera is under it (in a gallery, a tunnel, under a bridge)
-        // drops its own: the share it keeps falls to nothing over the first
-        // unit under, a thinning as the car runs in at a mouth, not a blink.
-        float share = 1.0f;
-        if (vc >= 3 && !mAmbFloorY.empty()) {
-            constexpr int N = kAmbFloorN;
-            const float cell = 2 * kAmbR / (N - 1);
-            const float fx = std::min((float) N - 1.001f, std::max(0.0f, (wf[3].x + kAmbR) / cell));
-            const float fz = std::min((float) N - 1.001f, std::max(0.0f, (wf[3].z + kAmbR) / cell));
-            const int gx = (int) fx, gz = (int) fz;
-            const float tx = fx - gx, tz = fz - gz;
-            const float* r0 = &mAmbFloorY[(size_t) gz * N + gx];
-            const float* r1 = r0 + N;
-            const float floorY = (r0[0] * (1 - tx) + r0[1] * tx) * (1 - tz) + (r1[0] * (1 - tx) + r1[1] * tx) * tz;
-            share = 1.0f - std::min(1.0f, std::max(0.0f, floorY - wf[3].y));
-        }
+        const float share = ambientShare(vc, views[i].world);
         mAmbCellOff[i] = (uint32_t) out->size();
         for (uint32_t k = 0; k < per; k++) {
             const Vertex& s = mPollen.verts[(size_t) k * 3];
@@ -3337,6 +3364,16 @@ void TtpRenderer::renderCells(const TtpFrameInput& input, double& tMark) {
     // The far forms (LodRange) are every race cell's trade past that cell's
     // own gate; only the overviews draw every near range.
     const bool lods = input.viewCount > 0 && (input.flags & TTP_FRAME_OVERVIEW) == 0;
+    const bool cloudSky = isLiteSplit(input) && mCloudSkyMaterial && !mClouds.empty()
+            && !mSkyDome.entity.isNull() && (mFeatureMask & kFeatSky);
+    if (cloudSky != mCloudsOnDome) {
+        if (cloudSky && !mCloudSkyInstance) prepareCloudSky(*mTrack);
+        auto& renderables = mEngine->getRenderableManager();
+        renderables.setMaterialInstanceAt(renderables.getInstance(mSkyDome.entity), 0,
+                cloudSky ? mCloudSkyInstance : mSkyMaterial->getDefaultInstance());
+        for (Mesh& cloud : mClouds) setMeshInScene(cloud, !cloudSky);
+        mCloudsOnDome = cloudSky;
+    }
     if (!lods) {
         chooseLods(float3{ 0 }, 0.0f, 0.0f, 0.0f);
         chooseCuts(float3{ 0 }, 0.0f);
@@ -3401,9 +3438,12 @@ void TtpRenderer::renderCells(const TtpFrameInput& input, double& tMark) {
             // the plane and past everything the world holds.
             if (!mSkyDome.entity.isNull()) {
                 auto& tcmSky = mEngine->getTransformManager();
+                mat4f pose = mat4f::translation(world[3].xyz);
+                if (mCloudsOnDome) {
+                    pose = pose * mat4f::rotation(mTime * 0.0023f + (float) i * 0.31f, float3{ 0, 1, 0 });
+                }
                 tcmSky.setTransform(tcmSky.getInstance(mSkyDome.entity),
-                        mat4f::translation(world[3].xyz)
-                        * mat4f::scaling(float3{ views[i].farZ * SKY_DOME_SHARE }));
+                        pose * mat4f::scaling(float3{ views[i].farZ * SKY_DOME_SHARE }));
             }
             // Fog rides the VIEW: the race cells, the lobby's perimeter orbit
             // and the overview each run their own ramp, and the gallery runs
@@ -3432,7 +3472,8 @@ void TtpRenderer::renderCells(const TtpFrameInput& input, double& tMark) {
                 auto& rcm = mEngine->getRenderableManager();
                 if (const auto ri = rcm.getInstance(mPollen.entity)) {
                     rcm.setGeometryAt(ri, 0, RenderableManager::PrimitiveType::TRIANGLES,
-                            mPollen.vb, mAmbCullIbs[slot], mAmbCellOff[i], mAmbCellCnt[i]);
+                            mPollen.vb, mNearbyWeather ? mPollen.ib : mAmbCullIbs[slot],
+                            mAmbCellOff[i], mAmbCellCnt[i]);
                 }
             }
             v->setFrustumCullingEnabled(!mNoCull);
@@ -3716,7 +3757,7 @@ void TtpRenderer::orientCellBillboards(const float3& camPos, float farZ) {
         tcm.setTransform(tcm.getInstance(mHaze[hi].entity),
                 mat4f::translation(p) * mat4f::rotation(yaw, float3{ 0, 1, 0 }));
     }
-    for (size_t ci = 0; ci < mClouds.size(); ci++) {
+    for (size_t ci = 0; !mCloudsOnDome && ci < mClouds.size(); ci++) {
         if (mClouds[ci].entity.isNull()) continue;
         // Push the AUTHORED position out to the SKY_BAND unfogged band along
         // its current direction (drift moves it in authored space, like the
@@ -3729,7 +3770,7 @@ void TtpRenderer::orientCellBillboards(const float3& camPos, float farZ) {
         const float len = std::max(1.0f, length(p0));
         const float k = SKY_BAND / len;
         float3 p = p0 * k;
-        float sk = std::pow(405.0f / len, 0.55f) * (SKY_BAND / 405.0f);
+        float sk = cloudDistanceScale(len) * (SKY_BAND / CLOUD_REFERENCE_DISTANCE);
         // The wrap at x = ±wrap is a JUMP to the other side of the sky, so the
         // sprite's scale smoothsteps to nothing over the last 40 u before it
         // (about a minute at the drift speed) and back in on the far side,

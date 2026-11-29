@@ -2760,6 +2760,7 @@ void TtpRenderer::releaseStatic() {
     destroyMesh(mLife);
     mLifeAnchors.clear();
     mLifeCells = 0;
+    mNearbyWeather = false;
     mAmbCells = 0; // the next build's cloud is fitted to its cells on its first frame
     mAmbDrift.clear();
     mAmbDriftAt = 0;   // mTime restarts at 0 per scene
@@ -2848,6 +2849,9 @@ void TtpRenderer::releaseStatic() {
     mPollenMat = nullptr; // a scene-scope instance — sceneInstance() destroyed it
     mLifeMat = nullptr;
     if (mGroundTex) { mEngine->destroy(mGroundTex); mGroundTex = nullptr; }
+    mCloudsOnDome = false;
+    mCloudSkyInstance = nullptr;
+    if (mCloudCoverage) { mEngine->destroy(mCloudCoverage); mCloudCoverage = nullptr; }
     if (mAmbFloorTex) { mEngine->destroy(mAmbFloorTex); mAmbFloorTex = nullptr; }
     mAmbFloorY.clear();
     mAmbFloorBase.clear();
@@ -2949,6 +2953,7 @@ TtpRenderer::~TtpRenderer() {
     if (mVisMaterial) mEngine->destroy(mVisMaterial);
     if (mRoadVisMaterial) mEngine->destroy(mRoadVisMaterial);
     if (mSkyMaterial) mEngine->destroy(mSkyMaterial);
+    if (mCloudSkyMaterial) mEngine->destroy(mCloudSkyMaterial);
     if (mShadowMaterial) mEngine->destroy(mShadowMaterial);
     if (mCarShadowAtlas) mEngine->destroy(mCarShadowAtlas);
     mCarShadowStamps.clear();
