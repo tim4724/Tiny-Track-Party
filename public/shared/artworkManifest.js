@@ -45,7 +45,7 @@ export const ARTWORK_FAMILIES = [
          + 'downscaled from one master — so the grass band’s curve and the car’s edges stay crisp at 32. '
          + 'Square and full-bleed everywhere a platform masks it; rounded only for the favicon, which '
          + 'nothing masks.',
-    bake: 'npm run bake:wordmark'
+    bake: 'npm run bake:icon'
   },
   {
     id: 'launcher',
@@ -53,14 +53,14 @@ export const ARTWORK_FAMILIES = [
     blurb: 'The tiles and boards a platform draws before a line of app code runs: the Android '
          + 'ADAPTIVE icon (two layers, masked and slid by the launcher), an Android TV launcher '
          + 'banner, an Android 12 splash icon masked to a circle, a tvOS launch image.',
-    bake: 'npm run bake:wordmark'
+    bake: 'npm run bake:icon'
   },
   {
     id: 'tvicon',
     title: 'tvOS app icon',
     blurb: 'A LAYERED stack, not a picture: tvOS slides the three layers apart as focus moves across '
          + 'the icon, which is the whole reason the platform asks for a stack. Hover a card to see it.',
-    bake: 'npm run bake:wordmark'
+    bake: 'npm run bake:icon'
   },
   {
     id: 'shelf-static',

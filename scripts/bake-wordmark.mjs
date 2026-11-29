@@ -100,9 +100,7 @@ const FAVICON_RADIUS = Math.round(32 * 0.22);
 // the lobby thumbnails use (scripts/capture-car-thumbs.js) so the car on the
 // launcher is the car in the game rather than a drawing of one:
 //
-//   node scripts/capture-car-thumbs.js --name vehicle-lemans \
-//     --yaw 240 --pitch 23 --size 2048 --aspect 1.0 --frames 1 --bias 0 \
-//     --out public/assets/brand/car-hero.png
+// npm run bake:icon pins the model and its camera before running this bake.
 //
 // The angle is not arbitrary and is the one thing here worth not re-deriving.
 // 0 and 180 degrees of yaw are the two head-on views and both collapse to a bar;
@@ -147,7 +145,10 @@ const pct = (x) => `${+(x * 100).toFixed(4)}%`;
 const ICON_SCENE = `
     .scene__sky { background: linear-gradient(180deg, #5FB0EC 0%, #9BD0F4 60%, #CDE8FA 100%); }
     .scene__grass { background: #7CC25A; }`;
+const ICON_ROAD = `
+    .scene__grass { background: linear-gradient(#7CC25A 0 14%, #fff2d4 14% 23%, #596175 23%); }`;
 const SCENE_SQ = (band) => `${ICON_SCENE}
+    ${ICON_ROAD}
     .scene__grass { left: -26%; right: -26%; height: ${pct(band)};
                     border-radius: 50% 50% 0 0 / ${pct(SQ_BAND * SQ_DOME / band)} ${pct(SQ_BAND * SQ_DOME / band)} 0 0; }
     .scene__sky::before, .scene__sky::after { display: none; }`;
@@ -236,14 +237,10 @@ const ICON_SQ = (px, radius = 0) => `<!doctype html>
             background: var(--paper);${radius ? `\n            border-radius: ${radius}px;` : ''} }
     .scene { position: absolute; inset: 0; }
     ${SCENE_SQ(SQ_BAND)}
-    /* GROUNDED, on the same rule the tv assets use rather than centred in the
-       box: the wheels land on the grass line, which is what the hero's baked
-       ground shadow wants under it, and the car is sized by its BODY so the
-       transparent frame stops eating the tile. Centred-at-86% left a dead band
-       under the wheels and read small at 32. */
+    /* Leave a little room for platform masks and land the wheels on the road. */
     .car { position: absolute; left: 50%; transform: translateX(-50%);
-           top: ${carBox(px, px, 0.95, 0.80).top.toFixed(2)}px;
-           width: ${carBox(px, px, 0.95, 0.80).size.toFixed(2)}px; }
+           top: ${carBox(px, px, 0.90, 0.85).top.toFixed(2)}px;
+           width: ${carBox(px, px, 0.90, 0.85).size.toFixed(2)}px; }
   </style>
   <div class="tile">
     <div class="scene">
@@ -259,7 +256,7 @@ const ICON_SQ = (px, radius = 0) => `<!doctype html>
 // and the platform draws it on a plate); what is decided HERE is the geometry.
 //
 // IT IS NOT THE SQUARE ICON CUT IN TWO, because the frame is not the same frame.
-// The square composition is full bleed with the body at 95% of it and the wheels
+// The square composition is full bleed with the body at 90% of it and the wheels
 // on the bottom edge — right for a platform that draws the whole file, and cut to
 // pieces by one that masks. These four numbers are the frame it is laid out for.
 const ADAPT = 108;               // dp. The platform's canvas, and the layout unit here.
@@ -270,7 +267,7 @@ const ADAPT_SAFE = 66 / ADAPT;   // what EVERY mask draws — a centred circle
 // is composed against what a player sees, and only then bled out to the canvas.
 // A third reads as ground under a circular mask; SQ_BAND would come back as a
 // chord too thin to be a horizon.
-const ADAPT_GRASS = 0.30;
+const ADAPT_GRASS = 0.40;
 
 // THE CAR FITS THE SAFE CIRCLE, computed rather than eyeballed on the same terms
 // as carBox: the widest rectangle of the body's aspect that fits corner-to-corner
@@ -342,6 +339,7 @@ const ADAPT_LAYER = (layer) => {
 // icon (small, and they sit behind the subject) and stay for the top shelf,
 // which is big enough to carry them.
 const SCENE_TV = (grassPct, flat) => `${ICON_SCENE}
+    ${ICON_ROAD}
     .scene__grass { left: -20%; right: -20%; height: ${grassPct}%;
                     ${flat ? 'border-radius: 50% 50% 0 0 / 12% 12% 0 0;' : ''} }`;
 

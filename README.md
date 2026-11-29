@@ -90,7 +90,7 @@ Open `/gallery-artwork.html` to browse the selected gameplay screenshots by biom
 
 Saving copies the selected 3840×2160 JPEGs into `public/assets/artwork/` and records the selection in `gallery.json` in that directory. Commit those files to share the gallery. Candidate images remain in `scratch/artwork-candidates/` for local review. Generation uses the Chromium installed by Playwright.
 
-Review the launcher icons, tvOS Top Shelf and web landing assets at `/gallery-brand.html`. To replace a screenshot marked **Used in brand assets**, assign another selected gallery ID to the appropriate slot in `SHELF_FRAMES` in `public/shared/artworkManifest.js` and run `npm run bake:shelf`. The bake copies the 4K carousel originals and derives the other sizes and crops from those files.
+Review the launcher icons, tvOS Top Shelf and web landing assets at `/gallery-brand.html`. Regenerate the icons with `npm run bake:icon`. To replace a screenshot marked **Used in brand assets**, assign another selected gallery ID to the appropriate slot in `SHELF_FRAMES` in `public/shared/artworkManifest.js` and run `npm run bake:shelf`. The bake copies the 4K carousel originals and derives the other sizes and crops from those files.
 
 ## Tech Stack
 
