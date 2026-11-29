@@ -1786,8 +1786,9 @@ private:
     void applyGlPriorities();
     struct SkidOwed { int level; int x0, y0, x1, y1; };
     std::vector<std::vector<SkidOwed>> mSkidOwed;
-    void uploadSkidLevel(filament::Texture* t, int level, int x0, int y0, int x1, int y1,
-            bool owe = true);
+    void uploadSkidLevel(int level, int x0, int y0, int x1, int y1);
+    void queueSkidLevel(int level, int x0, int y0, int x1, int y1);
+    void flushSkidRing();
     void stepSkidRing();
     filament::Texture* mSkidNullTex = nullptr;    // 1x1 zero, binds when no track
     std::vector<uint8_t> mSkidPix;                // CPU truth, W×H, row 0 = -latHalf

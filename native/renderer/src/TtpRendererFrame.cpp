@@ -3884,6 +3884,7 @@ bool TtpRenderer::frame(const TtpFrameInput& input, bool draw) {
     }
     stepSkidRing();
     flushSkidLayer();
+    flushSkidRing();
     // Merged draw groups: regroup lazily — a roster lands one slot at a time
     // and the dressing stages model by model, so grouping at each call site
     // would rebuild many times for one launch — then mirror this frame's node

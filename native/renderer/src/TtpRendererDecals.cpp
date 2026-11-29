@@ -39,11 +39,19 @@ void TtpRenderer::clearSkidLayer() {
     for (auto& owed : mSkidOwed) owed.clear();
 }
 
-// One sub-rect of one level, from the CPU truth (level 0 is mSkidPix, the
-// rest mSkidMips), into one slot of the ring. A frame's own uploads are owed
-// to the other slots (`owe`); stepSkidRing pays them, and pays without owing.
-void TtpRenderer::uploadSkidLevel(Texture* t, int level, int x0, int y0, int x1, int y1,
-        bool owe) {
+// Record each change for both Android GL textures. The slot about to draw gets
+// its older debt and this frame's changes in the same upload per merged region.
+// Other backends have one texture and upload immediately.
+void TtpRenderer::queueSkidLevel(int level, int x0, int y0, int x1, int y1) {
+    if (mSkidRing.size() < 2) {
+        uploadSkidLevel(level, x0, y0, x1, y1);
+        return;
+    }
+    for (auto& owed : mSkidOwed) owed.push_back({ level, x0, y0, x1, y1 });
+}
+
+// Copy the final CPU bytes for one mip rectangle into the drawn texture.
+void TtpRenderer::uploadSkidLevel(int level, int x0, int y0, int x1, int y1) {
     const int w = std::max(1, (int) mSkidTexW >> level);
     const int h = std::max(1, (int) mSkidTexH >> level);
     x0 = std::max(0, x0); y0 = std::max(0, y0);
@@ -57,29 +65,30 @@ void TtpRenderer::uploadSkidLevel(Texture* t, int level, int x0, int y0, int x1,
     for (int y = 0; y < uh; y++) {
         std::memcpy(buf + (size_t) y * uw, src + (size_t) (y0 + y) * w + x0, (size_t) uw);
     }
-    t->setImage(*mEngine, (size_t) level,
+    mSkidTex->setImage(*mEngine, (size_t) level,
             (uint32_t) x0, (uint32_t) y0, (uint32_t) uw, (uint32_t) uh,
             Texture::PixelBufferDescriptor(buf, (size_t) uw * uh,
                     Texture::Format::R, Texture::Type::UBYTE,
                     [](void* b, size_t, void*) { delete[] (uint8_t*) b; },
                     nullptr));
-    if (owe) {
-        for (size_t k = 0; k < mSkidRing.size(); k++) {
-            if (mSkidRing[k] != t) mSkidOwed[k].push_back({ level, x0, y0, x1, y1 });
-        }
-    }
 }
 
-// A drawn frame went by: the next slot becomes the drawn one, is paid what it
-// is owed (merged per level the way a frame's own rects are), and the deck's
-// instances are pointed at it. One slot: nothing to do.
+// Only advance after a presented frame. A skipped beginFrame keeps its slot.
 void TtpRenderer::stepSkidRing() {
     if (mSkidRing.size() < 2 || !mSkidRingAdvance) return;
     mSkidRingAdvance = false;
     mSkidRingAt = (mSkidRingAt + 1) % (uint32_t) mSkidRing.size();
     mSkidTex = mSkidRing[mSkidRingAt];
-    std::vector<SkidOwed> owed = std::move(mSkidOwed[mSkidRingAt]);
-    mSkidOwed[mSkidRingAt].clear();
+    if (mRoadInst) bindSkidLayer(mRoadInst);
+    for (RoadChunk& rc : mRoadChunks) {
+        if (rc.mi) bindSkidLayer(rc.mi);
+    }
+}
+
+void TtpRenderer::flushSkidRing() {
+    if (mSkidRing.size() < 2) return;
+    auto& owed = mSkidOwed[mSkidRingAt];
+    if (owed.empty()) return;
     const size_t levels = mSkidMips.size() + 1;
     for (size_t l = 0; l < levels; l++) {
         std::vector<SkidRect> rects;
@@ -90,13 +99,10 @@ void TtpRenderer::stepSkidRing() {
         mergeUploadRects(rects);
         for (const SkidRect& r : rects) {
             // Not owed again: the others already hold, or are owed, this rect.
-            uploadSkidLevel(mSkidTex, (int) l, r.x0, r.y0, r.x1, r.y1, false);
+            uploadSkidLevel((int) l, r.x0, r.y0, r.x1, r.y1);
         }
     }
-    if (mRoadInst) bindSkidLayer(mRoadInst);
-    for (RoadChunk& rc : mRoadChunks) {
-        if (rc.mi) bindSkidLayer(rc.mi);
-    }
+    owed.clear();
 }
 
 // One stamp triangle into the CPU accumulation buffer: texel space, top-left
@@ -236,7 +242,7 @@ void TtpRenderer::uploadSkidRects() {
     std::vector<SkidRect> inked = physical(mSkidDirty);
     mergeUploadRects(mSkidDirty);
     std::vector<SkidRect> copies = physical(mSkidDirty);
-    for (const SkidRect& r : copies) uploadSkidLevel(mSkidTex, 0, r.x0, r.y0, r.x1, r.y1);
+    for (const SkidRect& r : copies) queueSkidLevel(0, r.x0, r.y0, r.x1, r.y1);
     mSkidDirty.clear();
     // The near mip levels follow level 0 in the same frame; what they leave is
     // the deep pass's work (refreshSkidMips has the two cadences).
@@ -325,7 +331,7 @@ void TtpRenderer::filterSkidLevel(int l, std::vector<SkidRect>& rects,
             }
         }
     }
-    for (const SkidRect& d : next) uploadSkidLevel(mSkidTex, l, d.x0, d.y0, d.x1, d.y1);
+    for (const SkidRect& d : next) queueSkidLevel(l, d.x0, d.y0, d.x1, d.y1);
     rects.swap(next);
     if (inked) inked->swap(fine);
 }
