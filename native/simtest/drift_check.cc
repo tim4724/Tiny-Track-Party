@@ -236,7 +236,7 @@ int main() {
       }
     };
     Rig tap(false), full(false), stillBraking(false), curb(false), item(false);
-    hold(tap, 12);
+    hold(tap, 17);
     check(tap.car->drifting && driftBoostCharge(*tap.car) == 0, "a short tap drifts but stays cold");
     tap.drive(0, 0, 1);
     check(tap.car->driftKick == 0, "a short tap earns no kick");
@@ -244,14 +244,14 @@ int main() {
     hold(full, 35);
     const double warm = driftBoostCharge(*full.car);
     check(warm > 0 && warm < 1, "a sustained slide charges progressively");
-    hold(full, 35);
-    check(driftBoostCharge(*full.car) == 1, "the charge caps at full heat");
+    hold(full, 11);
+    check(driftBoostCharge(*full.car) == 1, "a three-quarter-second clean slide earns full boost");
     full.car->v = full.car->vmax;
     full.drive(0, 0, 1);
     check(driftBoostCharge(*full.car) == 0 && full.car->driftKick > 0,
           "releasing the brake spends the charge on the same frame");
-    check(std::fabs(full.car->v / full.car->vmax - 1.12) < 1e-9,
-          "a full kick reaches but does not exceed 112% of normal top speed");
+    check(std::fabs(full.car->v / full.car->vmax - 1.20) < 1e-9,
+          "a full kick reaches but does not exceed 120% of normal top speed");
     check(full.car->boostMul == 1, "release does not use the item boost's scrub immunity");
     check(driftBoostHeat(*full.car) == 1, "a full charge stays fully hot on the release frame");
     full.drive(0, 0, 30);

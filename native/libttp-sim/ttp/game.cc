@@ -71,8 +71,8 @@ static const double DRIFT_SLIP = 0.3;        // rad at full lock
 static const double DRIFT_SLIP_RATE = 8.0;   // 1/s ease of the drawn slip
 // Exit-boost audition: keep short taps dark, and trade a little of the
 // slide's speed retention for a small, noticeable release.
-static const double DRIFT_CHARGE_DELAY = 0.30, DRIFT_CHARGE_FULL = 0.95;
-static const double DRIFT_KICK_MAX = 0.12, DRIFT_KICK_FADE = DRIFT_KICK_MAX / 0.60;
+static const double DRIFT_CHARGE_DELAY = 0.30, DRIFT_CHARGE_FULL = 0.75;
+static const double DRIFT_KICK_MAX = 0.20, DRIFT_KICK_FADE = DRIFT_KICK_MAX / 0.60;
 // ---- contact ----
 // The collider's rectangle IS the car mesh's AABB (the cars scripts/toy_cars.py
 // builds) — CAR_STATS halfLen/halfWid, measured off the meshes — with no tolerance: the toy bodies are boxes, and
