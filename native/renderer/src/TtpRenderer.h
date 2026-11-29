@@ -1234,6 +1234,10 @@ private:
     static constexpr float kStreetKerbW = 1.5f;
     static constexpr uint32_t kStreetKerb = 0xeedcc0u;
     static constexpr float kStreetEase = 1.5f;
+    // How far past the kerb's outer foot the verge band holds a street's land
+    // level with its paving (buildVergeBand): the paving and the depth of the
+    // cottages behind it, so the village stands at the road's height.
+    static constexpr float kStreetFlat = 5.5f;
     // A shed's kerb (buildRoadMesh): road under a gallery's roof, its
     // kerbstone and concrete paving where the plough bank and the snow would
     // lie, wide enough to carry the gallery's columns and reach the foot of
@@ -1308,8 +1312,9 @@ private:
     //    `near` (a mountain's foot), handing over to the grid from kBandBlend
     //    and going under it (kBandTuck) where it would only copy it.
     // Elsewhere it lies kBandLift over the grid, so the two never share a
-    // depth. It yields (sinks under the grid) by a piece's footprint, at the
-    // sea and a pond, along a street, and where another road at its height
+    // depth. Along a street it lays the village's land at the paving's height
+    // (kStreetFlat). It yields (sinks under the grid) by a piece's footprint,
+    // at the sea and a pond, and where another road at its height
     // is nearer; no deck of another strand comes through it. The lookups
     // (groundSurfaceY, the camera's GroundGrid::at) read the higher.
     void buildVergeBand(const TrackBin& tb);

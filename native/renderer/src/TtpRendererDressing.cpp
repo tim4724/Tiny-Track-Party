@@ -2745,8 +2745,9 @@ void TtpRenderer::buildStructures(const TrackBin& tb) {
     const auto quad = [&](const float3& a, const float3& b, const float3& c, const float3& d) {
         const uint32_t base = (uint32_t) mBerms.verts.size();
         for (const float3& p : { a, b, c, d }) {
+            const float3 tint = tb.groundKind == 1 ? landTint(p.x, p.z) : float3{ 1.0f };
             mBerms.verts.push_back({ p.x, p.y, p.z,
-                    packAlbedo(groundColorAt(p.x), 1.0f) });
+                    packAlbedo(groundColorAt(p.x) * tint, 1.0f) });
         }
         mBerms.idx.insert(mBerms.idx.end(), { base, base + 1, base + 2, base, base + 2, base + 3 });
     };
