@@ -250,12 +250,12 @@ int main() {
     full.drive(0, 0, 1);
     check(driftBoostCharge(*full.car) == 0 && full.car->driftKick > 0,
           "releasing the brake spends the charge on the same frame");
-    check(std::fabs(full.car->v / full.car->vmax - 1.08) < 1e-9,
-          "a full kick reaches but does not exceed 108% of normal top speed");
+    check(std::fabs(full.car->v / full.car->vmax - 1.12) < 1e-9,
+          "a full kick reaches but does not exceed 112% of normal top speed");
     check(full.car->boostMul == 1, "release does not use the item boost's scrub immunity");
     check(driftBoostHeat(*full.car) == 1, "a full charge stays fully hot on the release frame");
-    full.drive(0, 0, 20);
-    check(full.car->driftKick > 0, "the full kick remains active a third of a second after release");
+    full.drive(0, 0, 30);
+    check(full.car->driftKick > 0, "the full kick remains active half a second after release");
     check(driftBoostHeat(*full.car) > 0 && driftBoostHeat(*full.car) < 0.25,
           "the tyres have cooled most of the way while the kick fades");
     full.drive(0, 0, 20);
