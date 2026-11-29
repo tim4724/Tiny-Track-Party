@@ -46,7 +46,11 @@ npm start          # serves on http://localhost:4000
 
 Cars auto-accelerate — tilt, brake, and USE are the only inputs. Drive over an item box to roll a power-up (a **boost** burst, a **banana** to drop behind you, a homing **rocket**, or a catch-up **monster truck**), which arms USE. Boost pads and rubber-banded item odds give trailing cars a catch-up edge.
 
+Open `/?solo` to race with a keyboard. Steer with the arrow keys or A/D, brake with Down or S, and use items with Space or Q. R returns to the lobby and Enter starts another race.
+
 ## Configuration
+
+Add `?unlockAll=1` to open every cup for the current display session while keeping your saved star progress.
 
 Set the relay URL in `public/shared/protocol.js` (and the CSP `connect-src` in `public/.htaccess` if you self-host one). Dev server env vars:
 

@@ -113,7 +113,7 @@ export function chooserTracks() { return JSON.parse(fn.chooserTracks()); }
 // localStorage held to progressLoad at boot (null/corrupt loads a fresh couch),
 // and write back the blob the race walk's persist-progression effect carries.
 // Stars, the Playroom lock and the unlock progress come out stamped on
-// catalogue() above. `unlockAll` is the ?unlockAll=1 dev/test override.
+// catalogue() above. The display's `?unlockAll=1` flag sets the lock override.
 export function progressLoad(json, unlockAll) { fn.progressLoad(json || '', unlockAll ? 1 : 0); }
 export function progressJson() { return fn.progressJson(); }
 

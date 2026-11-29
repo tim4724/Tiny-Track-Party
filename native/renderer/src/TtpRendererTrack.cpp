@@ -3176,21 +3176,6 @@ bool TtpRenderer::buildStatic(const std::string& key, const ttp::RaceTrack& geo,
 
     TrackBin tb;
     applyTheme(tb, theme);
-    // The debug panel's strip overrides (debugSandDust), over the theme's.
-    const auto knob = [&](int k) { return mStripSet[k - kDustKnobs] ? &mStripDebug[k - kDustKnobs] : nullptr; };
-    if (const float* v = knob(kStripStep)) tb.sandStep = *v;
-    if (const float* v = knob(kStripRutInk)) tb.sandRutInk = *v;
-    if (const float* v = knob(kStripDust)) tb.sandDust = *v > 0.5f;
-    if (const float* v = knob(kStripSlope)) tb.sandSlope = *v;
-    if (const float* v = knob(kStripSink)) tb.sandSink = *v;
-    if (const float* v = knob(kStripColor)) tb.pal[7] = (uint32_t) *v;
-    if (const float* v = knob(kStripRut)) tb.sandRut = (uint32_t) *v;
-    if (const float* v = knob(kStripEdge)) tb.sandEdge = (uint32_t) *v;
-    for (int k = 0; k < ttp::rt::kRoadDustMuls; k++) if (const float* v = knob(kStripDustMul + k)) tb.dustMul[k] = *v;
-    const float built[] = { tb.sandStep, tb.sandRutInk, tb.sandDust ? 1.0f : 0.0f, tb.sandSlope, tb.sandSink,
-        (float) tb.pal[7], (float) tb.sandRut, (float) tb.sandEdge };
-    std::copy(std::begin(built), std::end(built), mStripBuilt);
-    std::copy(std::begin(tb.dustMul), std::end(tb.dustMul), mStripBuilt + (kStripDustMul - kDustKnobs));
     fillGeometry(tb, geo);
     tb.buildArclengthIndex(); // frameAt's bin lookup — see the comment there
     // THE WORLD KEEPS ITS DISTANCE FROM THE KERB. A set piece and a free

@@ -1460,14 +1460,7 @@ void ttp_dispose(int h) {
   audio_forget_session(h);  // a disposed race is not one the audio can still read
 }
 
-void ttp_set_steer_expo(double v) { setSteerExpo(v); }
 double ttp_get_steer_expo(void) { return getSteerExpo(); }
-double ttp_debug_curb_speed(double frac) { return debugCurbSpeed(frac); }
-double ttp_debug_strip_speed(double frac) { return debugSandSpeed(frac); }
-double ttp_debug_curb_turn(double rate) { return debugCurbTurn(rate); }
-double ttp_debug_curb_turn_max(double rate) { return debugCurbTurnMax(rate); }
-double ttp_debug_curb_impact(double k) { return debugCurbImpact(k); }
-double ttp_debug_drift_release(double sec) { return debugDriftRelease(sec); }
 
 
 // =============================================================================

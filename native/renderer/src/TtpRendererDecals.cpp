@@ -941,8 +941,7 @@ TtpRenderer::DeckDecal TtpRenderer::makeStamp(float s, float lat,
     return {
             float4{ s, lat, std::max(halfS, 1e-4f), std::max(halfLat, 1e-4f) },
             float4{ col.x, col.y, col.z, alpha },
-            float4{ inner, ellipse ? 1.0f : 0.0f, knee, (float) chevrons },
-            /*car=*/0.0f };
+            float4{ inner, ellipse ? 1.0f : 0.0f, knee, (float) chevrons } };
 }
 
 void TtpRenderer::addDeckDecal(float s, float lat, float halfS, float halfLat,
@@ -1004,15 +1003,12 @@ void TtpRenderer::buildStaticDeckDecals(const TrackBin& tb) {
 // the short way round, and folding x here is what lets the shader take the wrap
 // out of its per-entry test (a subtract and a compare). Fills up to `cap` in
 // list order and returns how many landed — an overflowing chunk keeps the HEAD
-// of the list, which is why each caller orders its list by priority. A CAR
-// entry (the contact shadow's readback row) is skipped: the carShadow layer
-// draws it, and folded into the profile list it would draw a second time.
+// of the list, which is why each caller orders its list by priority.
 int TtpRenderer::foldToChunk(const std::vector<DeckDecal>& src, float mid,
         float halfSpan, float L, DeckDecal* out, int cap) {
     int n = 0;
     for (const DeckDecal& d : src) {
         if (n >= cap) break;
-        if (d.car > 0.5f) continue;
         float ds = d.rect.x - mid;
         if (L > 0.0f) ds -= L * std::floor(ds / L + 0.5f);
         if (std::fabs(ds) > halfSpan + d.rect.z) continue;
@@ -1147,11 +1143,6 @@ void TtpRenderer::uploadDeckDecals() {
         mDeckDecals.insert(mDeckDecals.begin(),
                 mStaticDeckDecals.begin(), mStaticDeckDecals.end());
     }
-    // The composited list moves into mDeckDecalsLast (debugDeckDecals' view of
-    // this frame) by swap, and the emptied buffer becomes next frame's scratch —
-    // the old deep copy existed only to feed that debug accessor.
-    mDeckDecalsLast.swap(mDeckDecals);
-    mDeckDecals.clear();
     const float L = mTrack ? mTrack->length : 0.0f;
 
     // PER CHUNK, not per road. A fragment only ever needs the decals near its own
@@ -1172,7 +1163,7 @@ void TtpRenderer::uploadDeckDecals() {
         DeckDecal prof[kMaxProfileDeckDecals];
         const int profCap = (mDecalDebug & kDebugDecalCapsHalf)
                 ? kMaxProfileDeckDecals / 2 : kMaxProfileDeckDecals;
-        const int np = foldToChunk(mDeckDecalsLast, mid, halfSpan, L, prof, profCap);
+        const int np = foldToChunk(mDeckDecals, mid, halfSpan, L, prof, profCap);
         const bool profSame = (size_t) np == lastProf.size()
                 && (np == 0 || std::memcmp(prof, lastProf.data(),
                         np * sizeof(DeckDecal)) == 0);

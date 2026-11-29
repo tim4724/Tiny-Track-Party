@@ -18,8 +18,6 @@ static const double BRAKE_DECEL = 5.8;
 static const double TURN_RATE = 1.16;
 static const double STEER_EXPO = 1.25;
 static const double MAX_HEADING = 1.25;
-// The speed cap while scraping the curb, as a fraction of vmax.
-static const double WALL_SPEED_FRAC = 0.30;
 static const double WALL_DECEL = 20.0;
 // While pinned, the wall turns the car along itself, so a car never hangs
 // nose-first on the curb: the angle into the wall eases at WALL_TURN_RATE (1/s)
@@ -62,7 +60,6 @@ static const double STEER_SCRUB = 0.35;
 static const double SLIDE_TIGHT = 0.15;
 static const double SLIDE_HOLD = 0.3, SLIDE_HOLD_POW = 8;
 static const double DRIFT_ENTER_T = 0.25;
-static const double DRIFT_RELEASE_T = 0.4;
 static const double DRIFT_SLIP = 0.3;        // rad at full lock
 static const double DRIFT_SLIP_RATE = 8.0;   // 1/s ease of the drawn slip
 // ---- contact ----
@@ -194,49 +191,9 @@ static const double MONSTER_KNOCK = 6.0;
 static const double PI = 3.141592653589793;
 static const double INF = std::numeric_limits<double>::infinity();
 
-static double g_steerExpo = STEER_EXPO;  // setSteerExpo/getSteerExpo — traces never move it
-// The curb's live copies, moved only by the debugCurb* knobs — traces never move them.
-static double g_wallSpeedFrac = WALL_SPEED_FRAC;
-static double g_wallTurnRate = WALL_TURN_RATE;
-static double g_wallTurnMax = WALL_TURN_MAX;
-static double g_wallImpact = WALL_IMPACT;
-static double g_sandSpeed = -1;   // debugSandSpeed's override; negative = each track's own
-// The drift's live copy, moved only by debugDriftRelease — traces never move it.
-static double g_driftRelease = DRIFT_RELEASE_T;
-
-double debugDriftRelease(double sec) {
-  g_driftRelease = sec < 0 ? DRIFT_RELEASE_T : sec;
-  return DRIFT_RELEASE_T;
-}
-
-double debugCurbSpeed(double frac) {
-  g_wallSpeedFrac = frac < 0 ? WALL_SPEED_FRAC : js_min(1.0, frac);
-  return WALL_SPEED_FRAC;
-}
-
-double debugSandSpeed(double frac) {
-  g_sandSpeed = frac < 0 ? -1 : js_min(1.0, frac);
-  return GameTrack().sandSpeed;
-}
-double debugCurbTurn(double rate) {
-  g_wallTurnRate = rate < 0 ? WALL_TURN_RATE : rate;
-  return WALL_TURN_RATE;
-}
-double debugCurbTurnMax(double rate) {
-  g_wallTurnMax = rate < 0 ? WALL_TURN_MAX : rate;
-  return WALL_TURN_MAX;
-}
-double debugCurbImpact(double k) {
-  g_wallImpact = k < 0 ? WALL_IMPACT : k;
-  return WALL_IMPACT;
-}
-
-void setSteerExpo(double v) {
-  if (std::isfinite(v)) g_steerExpo = js_max(0.5, js_min(3.0, v));  // Game.js: clamp [0.5,3]
-}
-double getSteerExpo() { return g_steerExpo; }
+double getSteerExpo() { return STEER_EXPO; }
 double steerShape(double s) {
-  return js_sign(s) * dmath::pow(std::fabs(s), g_steerExpo);
+  return js_sign(s) * dmath::pow(std::fabs(s), STEER_EXPO);
 }
 // How much of its turn rate the car has at its speed: steering firms up to full
 // by half of vmax.
@@ -570,7 +527,7 @@ bool Game::pinCurb(Car& c) {
 // nobody can see, and a tilt player cannot aim a landing.
 void Game::billCurb(Car& c, double dt) {
   if (c.h >= AIR_MIN) return;
-  double cap = c.vmax * g_wallSpeedFrac;
+  double cap = c.vmax * WALL_SPEED_FRAC;
   c.wallRashT = WALL_RASH_T;
   c.shoveT = 0;
   if (c.v > cap) c.v = js_max(cap, c.v - WALL_DECEL * dt);
@@ -589,10 +546,10 @@ void Game::clampCurb(Car& c, double dt) {
   double side = c.lat > 0 ? 1 : -1;
   double into = -c.heading * side;
   if (into > -WALL_PEEL) {
-    double turned = js_min((into + WALL_PEEL) * (1 - dmath::exp(-g_wallTurnRate * dt)),
-                           g_wallTurnMax * dt);
+    double turned = js_min((into + WALL_PEEL) * (1 - dmath::exp(-WALL_TURN_RATE * dt)),
+                           WALL_TURN_MAX * dt);
     c.heading += turned * side;
-    if (c.h < AIR_MIN) c.v *= dmath::exp(-g_wallImpact * turned);
+    if (c.h < AIR_MIN) c.v *= dmath::exp(-WALL_IMPACT * turned);
   }
   billCurb(c, dt);
 }
@@ -1264,7 +1221,7 @@ void Game::update(double dtMs) {
       c.driftMix = js_min(1.0, c.driftMix + dt / DRIFT_ENTER_T);
       c.driftT += dt;
     } else if (c.driftMix > 0) {
-      c.driftMix = g_driftRelease > 0 ? js_max(0.0, c.driftMix - dt / g_driftRelease) : 0;
+      c.driftMix = js_max(0.0, c.driftMix - dt / DRIFT_RELEASE_T);
     }
     bool boosting = c.boostMul > 1;
     // in a slide the brake costs no speed
@@ -1295,12 +1252,12 @@ void Game::update(double dtMs) {
     const double strip = c.lat < 0 ? c.sandL : c.sandR;
     c.onSand = strip > 0 && grounded && c.curbLimSet
                && std::fabs(c.lat) > c.curbLim + LAT_MARGIN - strip;
-    if (c.onSand && !boosting) targetV *= g_sandSpeed >= 0 ? g_sandSpeed : sandSpeed_;
+    if (c.onSand && !boosting) targetV *= sandSpeed_;
     if (c.wallRashT > 0) {
       c.wallRashT -= dt;
       if (!boosting) {
         double heal = 1 - js_max(0.0, c.wallRashT) / WALL_RASH_T;
-        targetV = js_min(targetV, c.vmax * (g_wallSpeedFrac + (1 - g_wallSpeedFrac) * heal));
+        targetV = js_min(targetV, c.vmax * (WALL_SPEED_FRAC + (1 - WALL_SPEED_FRAC) * heal));
       }
     }
     if (spinning) c.v *= dmath::exp(-SPIN_DRAG_RATE * dt);

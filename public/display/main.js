@@ -6,11 +6,9 @@
 // session, the pause/auto-pause latches, the effect walk that performs the
 // orchestration layer's answers, and the net callbacks. Everything with its own
 // state and no stake in a race was split out beside it — see the imports below.
-import { installFrameGate } from './frameGate.js';
 import { DisplayNet, renderQR, renderJoinUrl, buildReconnectCard } from './Net.js';
 import { buildQRMatrix } from '../shared/qr.js';
 import { Stage, HUD_TICK_MS } from './Stage.js';
-import { DEV_TRACKS } from '../shared/devTracks.js';
 import { LobbyDemo } from './LobbyDemo.js';
 import { renderSeats, renderLobbyPick, renderCupCard, renderCupShelf } from './lobbySeats.js';
 import { createWakeLock } from '../shared/wakeLock.js';
@@ -35,17 +33,9 @@ import { dismissDeviceChoice, whenDeviceChosen } from './deviceChoice.js';
 // cups, their display names, every track name and the cup difficulties
 // are codegen'd into the wasm (generated/track_defs.h), so this page asks for
 // them rather than bundling a copy — which is also what stops a second shell
-// from having to carry one. What still comes from a JS module is DEV_TRACKS,
-// below, because a dev range is a debug surface and never reaches a picker.
+// from having to carry one.
 import * as ui from './NativeUiModel.js';
 import { ITEM_IDS } from './engine/contract.js';
-
-// THE FIRST THING THIS FILE DOES. ?gate=1 takes the frame clock away from the browser so
-// an external driver owns every frame from the first one; without the param it is a
-// no-op. It has to precede anything that could schedule a frame — the imports above only
-// define things, and nothing below runs until this has — because the whole point is that
-// no frame escapes ungated. See frameGate.js.
-installFrameGate();
 
 const { MSG, ROOM_STATE, COUNTDOWN_SECONDS, TOTAL_LAPS, CAR_COLORS, CAR_MODELS, MAX_PLAYERS, FIELD_SIZE, carStats } = window;
 const el = (id) => document.getElementById(id);
@@ -72,7 +62,7 @@ function show(name) {
   el('mute-btn').classList.toggle('hidden', name === 'welcome');  // title board stays clean
   updateCover();   // the cover follows the board: welcome owes none, the other two might
   updateSoundHint();
-  if (_isTestMode || _isDebugSolo) return;
+  if (isPreview || solo) return;
   const step = ui.screenStep(prev, name);
   if (step > 0) history.pushState({ screen: name }, '');
   else if (step < 0 && prev && !popstateNavigating) { suppressPopstate = true; history.back(); }
@@ -108,7 +98,7 @@ el('newgame-btn').addEventListener('click', () => newGameClick());
 // one history entry while open, so browser back closes it instead of leaving the
 // page. Like NEW GAME it answers from the first paint.
 const trailer = el('trailer'), trailerVideo = el('trailer-video');
-const trailerHistory = () => !_isTestMode && !_isDebugSolo;
+const trailerHistory = () => !isPreview && !solo;
 function openTrailer() {
   if (!trailer.classList.contains('hidden')) return;   // one history entry, however it is activated
   trailer.classList.remove('hidden');
@@ -133,55 +123,21 @@ trailerVideo.addEventListener('ended', () => closeTrailer());
 trailer.addEventListener('click', (e) => { if (e.target === trailer) closeTrailer(); });   // the glass, not the film
 window.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeTrailer(); });
 
-// ---- tracks ----
-// No track is PICKED at first — the host's "Start race" stays gated until their
-// phone sends one — but the live lobby still previews a circuit from the first
-// frame (the last party's pick, remembered below). ?track=<id> preselects a real
-// pick (dev / gallery). `track` always holds valid geometry (the pick, the
-// preview, or the first track as a render default) so the scene + gallery
-// always have something to draw.
-const _trackParams = new URLSearchParams(location.search);
-const _scenario = _trackParams.get('scenario');
-// The ASSET SHOWROOM has one stage and only one (shared/devTracks.js's
-// `showroom`), so ?scenario=assets names it for you: the gallery passes it
-// explicitly, and someone typing the URL by hand gets the scene rather than an
-// arbitrary catalogue track with none of the exhibition frontage on it. An
-// explicit ?track= still wins — flying the showcase vocabulary around a real
-// circuit is a fair thing to want.
-// The WARP BENCH likewise has one surface: the ladder is the scenario (see
-// devTracks.js), so ?scenario=warp needs no second parameter to be useful.
-const _qTrack = _trackParams.get('track')
-  || (_scenario === 'assets' ? 'showroom' : null)
-  || (_scenario === 'warp' ? 'warp' : null);
+// Gallery previews and keyboard solo share the display, with their own URL options.
+const params = new URLSearchParams(location.search);
+const scenario = params.get('scenario');
+const isPreview = !!scenario;
+const solo = !isPreview && params.has('solo');
+const displayParams = isPreview || solo ? params : new URLSearchParams();
+const requestedTrack = displayParams.get('track')
+  || (scenario === 'assets' ? 'showroom' : null);
+const raceLaps = Math.max(0, parseInt(displayParams.get('laps'), 10) || 0) || TOTAL_LAPS;
+const item = displayParams.get('item');
+const forceItem = ITEM_IDS.includes(item) ? item : null;
+const soloBotCap = solo && params.has('bots') ? Math.max(0, parseInt(params.get('bots'), 10) || 0) : null;
 
-// Gallery / test surfaces drive the scene themselves (their own onFrame + cars), so
-// the live lobby attract demo must stay out of their way — guard every demo entry on it.
-const _isTestMode = !!_scenario;
-// ?solo[=<n>] — DEBUG single-player keyboard mode (no relay, no phones); the
-// value picks the car model (bare ?solo = car 0). See DebugSolo.js; wired at
-// the bootstrap tail below.
-const _isDebugSolo = _trackParams.has('solo');
-const _soloCar = (((parseInt(_trackParams.get('solo'), 10) || 0) % CAR_MODELS.length) + CAR_MODELS.length) % CAR_MODELS.length;
-// ?item=<id> — DEBUG: every item-box roll returns this item (e.g. ?item=monster on the
-// gym track), in a launch and in the racing/bench scenarios. Unknown ids are ignored. ?bots=<n> — DEBUG: cap the AI fill to n bots
-// (?bots=0 = race alone) instead of topping the grid up to a full field.
-const _qForceItem = ITEM_IDS.includes(_trackParams.get('item')) ? _trackParams.get('item') : null;
-const _qBots = _trackParams.has('bots') ? Math.max(0, parseInt(_trackParams.get('bots'), 10) || 0) : null;
-// ?laps=<n> — DEBUG: every race, lobby start and cup race alike, runs n laps
-// instead of TOTAL_LAPS (?laps=1 tours the catalogue quickly).
-// The strip tuner (?striptune=1, stripTuner.js) drives on without a finish.
-const RACE_LAPS = Math.max(0, parseInt(_trackParams.get('laps'), 10) || 0)
-  || (_trackParams.get('striptune') === '1' ? 999 : TOTAL_LAPS);
-// ?bootdelay=<ms> — DEBUG: hold the engine boot this long, so the pre-boot NEW
-// GAME path (the caught click held pressed, then the lobby reveal and the
-// ticket's QR/URL fade) can be watched by hand instead of racing a fast machine.
-const _qBootDelay = parseInt(_trackParams.get('bootdelay'), 10) || 0;
-// The phone landing holds the WHOLE boot, not only the room: nothing below runs
-// until the big screen is committed to (see whenDeviceChosen). Gallery iframes
-// are small and ?solo is a dev surface, so neither is ever held by the chooser.
-if (_isTestMode || _isDebugSolo) dismissDeviceChoice();
+if (isPreview || solo) dismissDeviceChoice();
 await whenDeviceChosen();
-if (_qBootDelay) await new Promise((r) => setTimeout(r, _qBootDelay));
 // ---- the native engine ------------------------------------------------------
 // Stood up in boot.js, which owns the ordering; a failure is FATAL rather than a
 // silent downgrade, so nothing here catches. `flow` is the RACE ORCHESTRATION
@@ -193,34 +149,26 @@ const {
 } = await bootEngine({
   maxPlayers: MAX_PLAYERS, fieldSize: FIELD_SIZE, carModels: CAR_MODELS, carColors: CAR_COLORS,
   carNames: window.CAR_NAMES || [], carStatsRows: CAR_MODELS.map((_, i) => carStats(i)),
-  totalLaps: RACE_LAPS
+  totalLaps: raceLaps
 });
 // The livery hex palette (colorIndex → colour) rides the retained room snapshot
 // beside the two chooser payloads, so a phone's livery dots always match the car
 // the display paints.
 const colorPalette = CAR_COLORS.slice();
-// DEV_TRACKS (shared/devTracks.js): an unknown ?track= id is looked up in the dev
-// catalogue and built like any track — but only the ONE requested id, and only when
-// a URL names it: a ?scenario= test surface, ?solo, or a live lobby (so phones can
-// drive a test range such as 'drift'). The live pick is preselected to it, though
-// the phones' picker never lists it — picking anything else there leaves it.
-if (_qTrack && !built.has(_qTrack)) {
-  // Dev ranges are in the wasm's track table too (gen-track-defs-header.mjs
-  // carries DEV_TRACKS past the catalogue), so this only has to name one.
-  const _devDef = DEV_TRACKS[_qTrack];
-  if (_devDef) built.set(_qTrack, trackEntry({ id: _qTrack, ..._devDef }, RACE_LAPS));
+if (requestedTrack && !built.has(requestedTrack)) {
+  const { DEV_TRACKS } = await import('../shared/devTracks.js');
+  if (Object.hasOwn(DEV_TRACKS, requestedTrack)) {
+    built.set(requestedTrack, trackEntry({ ...DEV_TRACKS[requestedTrack], id: requestedTrack }, raceLaps));
+  }
 }
-let selectedTrackId = (_qTrack && built.has(_qTrack)) ? _qTrack : null;
-// Only an EXPLICIT ?track= preselects a room PICK (DisplayNet's defaultTrackId
-// rule) — captured before the attract preview below widens selectedTrackId.
-const _defaultPickId = selectedTrackId;
+let selectedTrackId = built.has(requestedTrack) ? requestedTrack : null;
 // The live lobby attracts from its first frame: preview the last party's
 // circuit (saved on every confirmed pick, below in onTrackChange), falling back
 // to the catalogue's first track — the easy cup's race 1. A PREVIEW, not a
 // pick: the room pick stays null, so Start stays gated until the host's phone
 // picks. Test surfaces and solo own their scenes and pick their own tracks.
 const LAST_TRACK_KEY = 'tinytrack_last_track';
-if (!selectedTrackId && !_isTestMode && !_isDebugSolo) {
+if (!selectedTrackId && !isPreview && !solo) {
   let last = null;
   try { last = localStorage.getItem(LAST_TRACK_KEY); } catch (_) {}
   selectedTrackId = (last && built.has(last)) ? last : TRACK_LIST[0].id;
@@ -229,14 +177,12 @@ previewTrackId = selectedTrackId;
 
 // The couch's star record: the shell only ferries the blob between storage and
 // the engine — every derivation (stars, the Playroom lock) is the wasm's. Test
-// surfaces skip the load so gallery/E2E scenarios start from the fresh couch
-// they synthesize; ?unlockAll=1 is the dev override, and it still loads the
-// record so banking keeps working under it.
+// surfaces load their own gallery progress.
 const PROGRESS_KEY = 'tinytrack_progress';
-if (!_isTestMode) {
+if (!isPreview) {
   let saved = null;
   try { saved = localStorage.getItem(PROGRESS_KEY); } catch (_) {}
-  ui.progressLoad(saved, _trackParams.has('unlockAll'));
+  ui.progressLoad(saved, params.has('unlockAll'));
 }
 let track = built.get(selectedTrackId || TRACK_LIST[0].id);
 
@@ -253,42 +199,19 @@ let track = built.get(selectedTrackId || TRACK_LIST[0].id);
 //
 // Still FATAL on failure — there is no second renderer — it just fails through
 // scenePromise instead of by aborting module evaluation.
-const scene = new Stage(el('scene'), CAR_COLORS);
+const scene = new Stage(el('scene'), CAR_COLORS, displayParams);
 const sceneBooted = scene.boot().catch((e) => {
   console.error('[display] renderer boot failed — nothing will draw', e);
   throw e;
 });
-// ?biome=<name> — inspector override: force a biome on every track regardless of its cup
-// (compare any track in any biome). Off by default; an unknown name is ignored (cup decides).
-const _qBiome = _trackParams.get('biome');
-if (_biomes.has(_qBiome)) scene.biomeOverride = _qBiome;
-
-// The strip tuner's road-strip overrides (?stripstep= and its siblings,
-// stripTuner.js's table), handed over before the first scene build reads
-// them, and under ?striptune=1 its controls as an always-on overlay. Loaded
-// only for a URL that names one, and never bundled with this page: the module
-// imports shared/tracks.js.
-const _strip = [..._trackParams.keys()].some((k) => k.startsWith('strip'))
-  ? await import('./stripTuner.js') : null;
-if (_strip) sceneBooted.then(() => {
-  _strip.applyStripQuery(scene.display, _trackParams);
-  if (_trackParams.get('striptune') === '1') _strip.initStripTuner(scene);
-}).catch(() => {});
-
-// ?scenario=assets — the asset gallery's SHOWROOM look: the biome above (or the
-// track's own) carrying every biome's vocabulary, so one scene holds the whole
-// kit. Set here, before the first scene build, because it changes what that
-// build resolves AND which scenery bytes the shell fetches for it.
-if (_scenario === 'assets') scene.showcase(true);
-
-// ?dividers=0 — drop the chunky ink lines between split-screen cells (default
-// ON; a debug-panel toggle so the look can be A/B'd at a party).
-scene.showDividers = _trackParams.get('dividers') !== '0';
-// ?cam=follow — the trailer's overview: one camera on the lead battle instead of
-// the split-screen cells (scripts/trailer/shots.js `camera`).
-scene.followCam = _trackParams.get('cam') === 'follow';
-// ?hud=0 — the trailer's clean chase shot: the cells without any HUD.
-scene.showHud = _trackParams.get('hud') !== '0';
+const biome = displayParams.get('biome');
+if (_biomes.has(biome)) scene.biomeOverride = biome;
+if (scenario === 'assets') scene.showcase(true);
+if (isPreview) {
+  scene.followCam = params.get('cam') === 'follow';
+  scene.showDividers = params.get('dividers') !== '0';
+  scene.showHud = params.get('hud') !== '0';
+}
 scene.orbit = true;
 scene.coverage = true; // the lobby covers its attract race in cuts between battles and chases
 let sceneReady = false;
@@ -347,7 +270,6 @@ function selectTrack(id) {
   if (moved) {
     selectedTrackId = id;
     track = built.get(id);
-    track.totalLaps = RACE_LAPS;
     window.__track = track;
   }
   if (sceneReady && net.roomState === ROOM_STATE.LOBBY) {
@@ -407,7 +329,7 @@ function backdropShow3D() {
 // frame has been painted. Test surfaces are exempt for the same reason they own
 // the backdrop: they drive their own scene and would sit under a cover forever.
 function updateCover() {
-  if (_isTestMode) return;
+  if (isPreview) return;
   el('cover').classList.toggle('hidden', ui.cover(currentScreen, scenePainted) !== 'boot');
 }
 
@@ -416,7 +338,7 @@ function updateCover() {
 // the harness un-dims #scene for its 3D scenarios before the scene has booted,
 // and scenePromise's deferred call here would re-dim it back to a blank page.
 function updateBackdrop() {
-  if (_isTestMode) return;
+  if (isPreview) return;
   setBackdrop3D(backdropShow3D());
 }
 
@@ -438,20 +360,18 @@ function fadeBackdrop(mid) {
 // The attract field and its signature are the ORCHESTRATION layer's
 // (ttp_race.h): each seated human's PICKED car (livery + model), plus CPU
 // racers topping the grid up to a full field, every car driven by the AI, read
-// straight off the room handle (flow.demoLive). The ?bots=<n> debug cap rides
-// each call rather than the configured world: it is a URL hook, not part of
-// the game's shape.
+// straight off the room handle (flow.demoLive).
 function refreshLobbyDemo(force = false) {
   // A launch is putting race 1 back under the session. A roster render in that
   // gap must not stand the attract race up again on the circuit being left.
   if (launching) return;
   const preview = built.get(previewTrackId);
-  if (_isTestMode || !sceneReady || session || !preview || (net && net.roomState !== ROOM_STATE.LOBBY)) {
+  if (isPreview || !sceneReady || session || !preview || (net && net.roomState !== ROOM_STATE.LOBBY)) {
     lobbyDemo.stop();
     return;
   }
   // The grid and its signature in one crossing, off the live room.
-  const { field, sig, skill } = flow.demoLive(net.flow.handle, preview.id, _qBots);
+  const { field, sig, skill } = flow.demoLive(net.flow.handle, preview.id, soloBotCap);
   if (!force && lobbyDemo.active && lobbyDemo.sig === sig) return; // no relevant change
 
   // Same track + same field size (the ids are grid slots), so only the picks or
@@ -509,7 +429,7 @@ function rotatePreview(dt) {
 // Browsers gate audio behind a user gesture, so resume() rides the window
 // gesture listeners below; until someone touches the display every cue no-ops
 // silently (the decisions still run — they are what the corpus pins).
-const audio = new RaceAudio();
+const audio = new RaceAudio(isPreview ? parseFloat(params.get('offlineaudio')) || 0 : 0);
 const audioDecide = new _nativeAudio.NativeAudioDecider();
 if (scene.biomeOverride) audioDecide.biome(scene.biomeOverride);   // ?biome=: the strip heard as drawn
 // Perform a decision stream. Every audio call in this file goes through here.
@@ -544,7 +464,7 @@ syncMuteBtn();   // a reload seats the button on the persisted state
 // this shell only remembers it. Test surfaces start at full rate.
 const HALF_RATE_KEY = 'tinytrack_half_rate';
 let halfRate = false;
-if (!_isTestMode) {
+if (!isPreview) {
   try { halfRate = localStorage.getItem(HALF_RATE_KEY) === '1'; } catch (_) {}
 }
 // After the renderer boots, which can be after the room's first snapshot, so a
@@ -742,7 +662,9 @@ const net = new DisplayNet({
   // progression load above, so a returning couch's first snapshot already
   // carries its record.
   progressChooser: progressChooser(),
-  defaultTrackId: _defaultPickId,
+  // The room's normal set-track walk only accepts tracks from the phone picker.
+  // Seed an explicit solo pick here so keyboard play can also use test tracks.
+  defaultTrackId: solo ? selectedTrackId : null,
   // The random-track shuffle bag lives BEHIND THE ROOM now; what the shell
   // supplies is one page-entropy seed (DisplayNet hands it to init_pick).
   hasBag: true,
@@ -930,7 +852,7 @@ function renderRoster(rosterSize, hostPeerIndex) {
   // A bigger roster means someone joined (renames/car picks keep the count) —
   // greet them with the join plink. Lobby only; mid-race arrivals are reconnects.
   sfx(audioDecide.roster(rosterSize, net.roomState === ROOM_STATE.LOBBY));
-  if (!_isTestMode && net.keepAwake) wakeLock.enable(); else wakeLock.disable();
+  if (!isPreview && net.keepAwake) wakeLock.enable(); else wakeLock.disable();
   renderSeats(el('players'), ui.rosterSeatsFromRoom(net.flow.handle, hostPeerIndex));
   renderPick();   // the pre-pick cup slot names the host — track joins/renames
   // Reflect joins/leaves/car-picks in the attract demo at once. No debounce:
@@ -957,7 +879,7 @@ function renderPick() {
 // The race rail's "Cups" shelf, from the wasm-stamped catalogue. Refreshed
 // only when the record can have moved: boot (below) and the persist performer.
 function refreshCupShelf() {
-  if (!_isTestMode) { const cat = ui.catalogue(); renderCupShelf(el('cup-shelf'), cat.cups, cat.stars); }
+  if (!isPreview) { const cat = ui.catalogue(); renderCupShelf(el('cup-shelf'), cat.cups, cat.stars); }
 }
 refreshCupShelf();
 
@@ -1153,13 +1075,13 @@ function applyEffect(e) {
 // The launch knobs the walks cannot know: a fresh seed per race (page RNG —
 // the display is the sole authority, so minting it here keeps the engine
 // deterministic from the seed while the rolls vary game-to-game), the E2E
-// countdown override, and the two URL debug hooks.
+// countdown override, and the keyboard solo race options.
 function launchArgs() {
   return {
     seed: (Math.random() * 0xffffffff) >>> 0,
     countdownSeconds: window.__countdownSeconds || COUNTDOWN_SECONDS,
-    forceItem: _qForceItem || null,   // ?item=<id>: every box rolls this (debug hook)
-    botCap: _qBots
+    forceItem: solo ? forceItem : null,
+    botCap: soloBotCap
   };
 }
 
@@ -1504,7 +1426,7 @@ for (const ev of ['pointerdown', 'keydown']) {
 // The welcome board needs no hint: leaving it takes a click (NEW GAME), which
 // IS the unlocking gesture — the pill would nag about a problem already solved.
 const _audioSupported = !!(window.AudioContext || window.webkitAudioContext);
-if (!_isTestMode && _audioSupported) {
+if (!isPreview && _audioSupported) {
   // Both inputs are events, so no poll: screens change in show() (which calls
   // this) and readiness flips on the context's own statechange, hooked after
   // each unlock gesture (idempotent — resume() reuses the one context).
@@ -1537,29 +1459,29 @@ el('joinbox').addEventListener('click', async () => {
 
 // Gallery / test mode: any ?scenario=… skips the relay and lets the
 // TestHarness drive a single screen from fake data. Normal play connects.
-if (_scenario) {
+if (isPreview) {
   // Which backdrop each scenario gets (diorama vs the 3D scene) is the
   // harness's call, in ONE place next to the scenarios — see runDisplayScenario.
   const _int = (v, def) => { const n = parseInt(v, 10); return isNaN(n) ? def : n; };
   import('./TestHarness.js').then(({ runDisplayScenario }) => runDisplayScenario(
     {
-      scenario: _scenario,
-      players: _int(_trackParams.get('players'), 4),
-      host: _trackParams.get('host') === null ? null : _int(_trackParams.get('host'), 0),
-      picked: _trackParams.get('picked') || false,  // lobby scenario: post-pick chrome ('cup'|'track'|'random'; legacy '1' = cup)
+      scenario,
+      players: _int(params.get('players'), 4),
+      host: params.get('host') === null ? null : _int(params.get('host'), 0),
+      picked: params.get('picked') || false,  // lobby scenario: post-pick chrome ('cup'|'track'|'random'; legacy '1' = cup)
       // ?seed=: the race's item/wander seed. Harness races are otherwise pinned to
       // ONE seed (NativeRaceSession's default), so every take of a preview is the
       // same take — fine for a gallery card, useless for a capture that wants a
       // choice of takes. Naming a seed re-rolls the whole race; the trailer rig
       // scouts seeds this way and then pins the number it liked.
-      seed: _trackParams.get('seed') === null ? null : _int(_trackParams.get('seed'), 1),
-      forceItem: _qForceItem   // ?item=: the live race scenarios roll it as a launch does
+      seed: params.get('seed') === null ? null : _int(params.get('seed'), 1),
+      forceItem
     },
     // `built` is the track catalogue as entries — the chained-start preview is
     // the one scenario that shows a SECOND circuit, so it needs to name one.
     { scene, track, scenePromise, built }
   ));
-} else if (_isDebugSolo) {
+} else if (solo) {
   // DEBUG ?solo=1: one local keyboard player on the main display, no relay. The
   // module seats a synthetic human in net.flow and feeds the keyboard through the
   // normal engine input path, so the whole race lifecycle runs unchanged. Booting
@@ -1572,7 +1494,8 @@ if (_scenario) {
       net, scenePromise,
       startRace, returnToLobby,
       defaultTrackId: selectedTrackId || TRACK_LIST[0].id,
-      carIndex: _soloCar,
+      carIndex: ((Number.parseInt(params.get('solo'), 10) || 0) % CAR_MODELS.length
+        + CAR_MODELS.length) % CAR_MODELS.length,
     });
     window.__debugSolo = debugSolo;
     debugSolo.start();
@@ -1652,7 +1575,6 @@ window.__net = net; window.__scene = scene; window.__startRace = startRace; wind
 window.__series = () => flow.seriesState(net.flow.handle); // the room's series state (null outside a cup)
 window.__session = () => session; window.__lobbyDemo = lobbyDemo; window.__wakeLock = wakeLock;
 window.__sceneReady = scenePromise; // awaited by E2E before starting a race (startRace gates on sceneReady)
-window.__stripSpeed = _nativeSim.debugStripSpeed; // the strip's speed ceiling, live (stripTuner.js's slow-down slider)
 // Perf HUD (render/PerfHud.js). show()/hide() arm it without a reload, and
 // sample() hands back the same numbers it prints — which is how a scripted GPU
 // budget sweep across the catalogue reads a track: show(), race it, sample().
@@ -1662,17 +1584,3 @@ window.__perf = scene.perf;
 // reaching into the frame costs nothing, where importing the module in the
 // parent would stand up a second wasm instance to read two lists.
 window.__biomes = _biomes;
-
-// Debug settings (faint gear, bottom-left): interactive editor for this
-// page's query params — edits reload the page so each param takes effect
-// through its normal boot path above. Lazy import: dev aid, not boot-critical;
-// it waits for the scene, because the camera sliders read their defaults off
-// the renderer. The field list is debugFields.js.
-Promise.all([import('../shared/debugPanel.js'), import('./debugFields.js'), sceneBooted])
-  .then(([{ initDebugPanel }, { displayDebugFields }]) => initDebugPanel(
-    displayDebugFields({
-      maxPlayers: MAX_PLAYERS, carNames: window.CAR_NAMES || [], trackList: TRACK_LIST, itemIds: ITEM_IDS,
-      biomeNames: _biomes.names, scene, sim: _nativeSim
-    }),
-    { title: 'Display' }
-  ));

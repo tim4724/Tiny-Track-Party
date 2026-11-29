@@ -169,28 +169,7 @@ TTP_ABI int ttp_shot_held(int h);
 // 1 = set, 0 = unknown handle.
 TTP_ABI int ttp_item_showcase(int h, const char* kind);
 
-// ---- global tunable (affects every session, like Game.js _steerExpo) --------
-
-TTP_ABI void ttp_set_steer_expo(double v);
 TTP_ABI double ttp_get_steer_expo(void);
-
-// DEBUG: the curb's feel, live (ttp/game.h debugCurb*). Negative restores the
-// authored value; each answers the authored value.
-TTP_ABI double ttp_debug_curb_speed(double frac);
-// DEBUG: the road strip's speed ceiling over every track's own
-// (debugSandSpeed); negative restores each track's own, and it answers the
-// no-cup default.
-TTP_ABI double ttp_debug_strip_speed(double frac);
-TTP_ABI double ttp_debug_curb_turn(double rate);
-TTP_ABI double ttp_debug_curb_turn_max(double rate);
-TTP_ABI double ttp_debug_curb_impact(double k);
-// DEBUG: the slide's release blend, live (ttp/game.h debugDriftRelease), same
-// conventions.
-TTP_ABI double ttp_debug_drift_release(double sec);
-// DEBUG: the CPU fill's skill for every launch from now on (0..1), whatever the
-// track's cup says; negative restores the cup's. Answers -1 (the "cup decides"
-// default) so the panel's knob reads its default by resetting.
-TTP_ABI double ttp_debug_bot_skill(double skill);
 
 // ---- Grand Prix / cup series (GrandPrix.js CupSeries twin) ------------------
 // The series layer ABOVE a race: points, standings order, race chaining. Handles

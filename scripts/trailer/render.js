@@ -71,7 +71,7 @@ const CRF = args.crf || (args.preview ? '23' : '16');
 // this run only. Sweep them until the action lands, then write the numbers into
 // shots.js — the render is deterministic, so what you scouted is what you get back.
 // `warmup` is the knob worth sweeping; see the seed note in shots.js for why the seed
-// mostly is not. /trailer.html's timeline marks where a race's items land.
+// mostly is not. The shot list records the chosen moments.
 const OVERRIDE = {};
 for (const k of ['seed', 'warmup', 'seconds']) if (args[k] != null) OVERRIDE[k] = parseFloat(args[k]);
 
@@ -85,12 +85,8 @@ const shots = args.shot.length
 
 // ONE FIXED STEP, with its sound. Advance the scene by exactly one step and return once
 // the frame has been drawn: start() re-arms the loop and pauseAfterFrame() tells it to
-// halt after the next iteration, so the pair is a single-step primitive; __pump (the
-// gate's — the display installs it itself from `?gate=1`, before it draws anything; see
-// public/display/frameGate.js) then actually runs it, and onAfterFrame fires with the
-// drawing buffer still holding the frame. The trailer EDITOR mirrors this stepping and
-// deliberately does not share it: it runs same-realm against an <iframe>, with none of
-// the cross-realm evaluate boundary this is built around.
+// halt after the next iteration. The capture clock pumps that frame, and
+// onAfterFrame fires with the drawing buffer still holding the picture.
 //
 // Then the sound: the frame just stepped applied its commands at the context's current
 // time, so render up to the next boundary and halt there. Boundaries are absolute
@@ -150,9 +146,7 @@ async function renderShot(page, shot, port) {
   const total = Math.round(shot.seconds * FPS);
 
   const q = new URLSearchParams({
-    test: '1',
-    gate: '1',            // the display hands us the frame clock — see STEP_ONE
-    // …and the sound's clock too: a context long enough for the warmup, the shot and
+    // An audio context long enough for the warmup, the shot and
     // the boundary after the last frame (suspend() cannot land on the very end).
     offlineaudio: String((warm + total + 1) / FPS),
     scenario: shot.scenario,
@@ -168,7 +162,6 @@ async function renderShot(page, shot, port) {
   });
   if (shot.seed != null) q.set('seed', String(shot.seed));
   if (shot.dividers === false) q.set('dividers', '0');
-  // The same table as the editor's CAMERA_QUERY (public/trailer/editor.js).
   const camera = { 'chase-nohud': ['hud', '0'], follow: ['cam', 'follow'] }[shot.camera];
   if (camera) q.set(...camera);
 
@@ -186,7 +179,7 @@ async function renderShot(page, shot, port) {
   // Everything on the page that is not the GAME: the corner buttons in particular
   // sit on top of the top-right cell's place chip.
   await page.evaluate(() => {
-    for (const sel of ['#corner-btns', '.dbg-fab', '#sound-hint', '#toast', '.cam-hint']) {
+    for (const sel of ['#corner-btns', '#sound-hint', '#toast', '.cam-hint']) {
       for (const node of document.querySelectorAll(sel)) node.style.display = 'none';
     }
   });
@@ -268,7 +261,7 @@ async function main() {
   let b;
   try {
     // Headless unless --headed — see the note at the top of this file.
-    b = await launchBrowser({ headed: !!args.headed });
+    b = await launchBrowser({ headed: !!args.headed, fixedFrames: true });
     const page = await b.page({
       viewport: { width: WIDTH, height: HEIGHT },
       deviceScaleFactor: DSF,

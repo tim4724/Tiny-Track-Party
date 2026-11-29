@@ -85,7 +85,7 @@ async function main() {
       // scenario, so it takes neither the harness flag nor the dpr pin.
       const url = scenario.page
         ? `http://127.0.0.1:${server.port}${scenario.page}`
-        : `http://127.0.0.1:${server.port}/?test=1&dpr=1&${scenarioQuery(scenario, { players: PLAYERS })}`;
+        : `http://127.0.0.1:${server.port}/?dpr=1&${scenarioQuery(scenario, { players: PLAYERS })}`;
       await page.goto(url, { waitUntil: 'networkidle' });
       // Waits for the harness's scene signal and the self-hosted Fredoka face:
       // without the latter a shot can catch a system fallback and every label is

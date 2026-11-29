@@ -2635,7 +2635,7 @@ const TRACK_ORDER = CUPS.flatMap((c) => c.tracks);
 // The shipped game does NOT build from this list: its catalogue is codegen'd into the
 // wasm from TRACKS (scripts/gen-track-defs-header.mjs → track_defs.h) and read back out
 // at boot. TRACK_LIST feeds everything that previews or derives from the authored data
-// instead — the display/controller TestHarnesses, the trailer editor, the schematic and
+// instead — the display/controller TestHarnesses, the schematic and
 // export bakes, and the unit tests that iterate every shipped track. So a new descriptor
 // field reaches the GAME only through the codegen; copy it here too, or the previews
 // silently disagree with the game. `startU` and `sand` are two of those; `width` is

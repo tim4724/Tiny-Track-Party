@@ -51,7 +51,7 @@ import { storedPicks } from './audio/picks.js';
 const OFFLINE_RATE = 48000;
 
 export class RaceAudio {
-  constructor() {
+  constructor(offlineSeconds = 0) {
     this.ctx = null;
     this.master = null;
     this._picks = null;
@@ -69,7 +69,7 @@ export class RaceAudio {
     // soundtrack. Read once, here, because the test harness asks `offline` at boot
     // to decide whether a scenario is bound to the decision layer at all — before
     // any context exists. Nothing in normal play sets it.
-    this._offlineSecs = parseFloat(new URLSearchParams(location.search).get('offlineaudio')) || 0;
+    this._offlineSecs = offlineSeconds;
     this.samplesReady = null;    // the decode of the recorded cues, once a context exists
   }
   get offline() { return this._offlineSecs > 0; }

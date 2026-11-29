@@ -285,7 +285,7 @@ the capture only means anything at the asset's rest pose.
 merged draw groups), is header-only for the same reason and gated by the
 `flatweld` ctest.
 
-## The asset gallery and the model bench
+## The asset gallery
 
 `/gallery-assets.html` stands the kit on flat coloured pads, one pad per biome
 plus a neutral pad for the cars and the items. It is **dev-only** and reached by
@@ -311,9 +311,6 @@ over `ttp_display_showcase` / `ttp_display_gallery_mask`. Category names and
 per-pad bounds come from `ttp_showcase_inventory_json`. `bounds` is the opening
 pad, not the whole row; `goto` frames one named pad.
 
-**The model bench ABI** (`ttp_display_bench`, `ttp_display_model_variant`) stays,
-because the procedural builders still take a variant and the shipping picks are
-`mModelVariant`'s defaults. The gallery does not place a bench row.
 
 **Two standing constraints on rocket-like shapes**, both rediscovered the
 expensive way:

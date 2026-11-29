@@ -62,7 +62,7 @@ var MSG = {
   RESUME_GAME: 'resume_game',   // request resume from the pause overlay
   SET_CAR: 'set_car',           // {carIndex} — chosen car model in lobby (livery is auto-assigned)
   SET_READY: 'set_ready',       // {ready} — non-host readiness toggle; gates the host's "Start race" button (START_GAME)
-  SELECT_MODE: 'select_mode',   // {mode:'track'|'cup'|'random'|'tour', trackId?, cupId?, randomRaces?} — host's lobby pick: exact track (single race), a cup (4-race Grand Prix), random (a run of drawn tracks: randomRaces=0 endless, else that many races then a podium, default 4), or tour (the World Tour: one drawn track per cup, raced in cup order). EVERY accepted random/tour message deals a fresh draw, identical to the current pick or not — re-tapping the same tile re-rolls. 'track' stays a legal message (the display's own debug panel sends one) but the phone's picker no longer offers it: it is one tile per cup and one per random run.
+  SELECT_MODE: 'select_mode',   // {mode:'track'|'cup'|'random'|'tour', trackId?, cupId?, randomRaces?} — host's lobby pick: exact track (single race), a cup (4-race Grand Prix), random (a run of drawn tracks: randomRaces=0 endless, else that many races then a podium, default 4), or tour (the World Tour: one drawn track per cup, raced in cup order). EVERY accepted random/tour message deals a fresh draw, identical to the current pick or not — re-tapping the same tile re-rolls. 'track' remains part of the wire protocol. The phone picker shows cups and random modes.
   SERIES_NEXT: 'series_next',   // host only, during a series intermission — start the next race now (the display also auto-advances)
   SET_SOUND: 'set_sound',       // {on} — host only: mute/unmute the display's audio (the TV's own mute button flips the same state); echoed to everyone as the snapshot's soundOn
   SET_FRAME_RATE: 'set_frame_rate', // {half} — host only: Sharp (half the panel rate, a sharper picture) vs Smooth; echoed as the snapshot's frameRate
@@ -233,8 +233,7 @@ var LIVENESS = {
 var STEER = {
   // DISPLAY. tilt->steer exponent: steerIn = sign(s) * |s|^EXPO. Above 1 it
   // softens near centre (gain ~0.70 at |s| = 0.5) and peaks at EXPO itself as
-  // |s| -> 1. This is the engine's live default; the debug panel may move it for
-  // a session (ttp_set_steer_expo), nothing else may.
+  // |s| -> 1.
   EXPO: 1.25,
   // PHONE. Degrees of left/right tip (the steering lean or twist) that reach full lock.
   ROLL_LOCK_DEG: 24,

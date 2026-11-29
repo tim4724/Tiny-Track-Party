@@ -298,12 +298,11 @@ produces must not be served what a previous run left behind).
 
 **The frame clock can be handed out.** `Stage.setFixedStep(sec)` makes dt the
 named step rather than the rAF delta, so the sim advances once per frame DRAWN
-however long the frame took; `?gate=1` (`frameGate.js`) then queues
+however long the frame took; the capture script’s frame gate (`scripts/lib/frame-gate.js`) queues
 `requestAnimationFrame` from before boot and lets an outside driver pump it. Both
 halves are needed and neither is enough alone: the step alone gives a smooth
 capture whose start point still drifts, because the scene free-runs between page
-load and the first call. Together they are what `scripts/trailer/` renders video
-with, and what lets its browser editor show the frame the renderer will produce.
+load and the first call. Trailer and artwork captures use both.
 The gate drives CSS animations from the same clock too — otherwise a one-second
 fade finishes inside three captured frames. The sound has the same seam:
 `?offlineaudio=<seconds>` (`RaceAudio`) puts the game's graph on an
@@ -396,7 +395,7 @@ load and reads the timer per arm. Its header lists the traps it is shaped around
 and they are the whole reason it is a script rather than something to redo by
 hand: a frozen scenario (a live race moves the camera, and framing swamps the
 effect), a pinned `?dpr=` (the adaptive scale would resize mid-sweep), frames
-pumped in bursts through `?gate=1` (uncapped, an ablated arm runs so fast the
+pumped in bursts through the capture clock (uncapped, an ablated arm runs so fast the
 timer's own pool cannot keep up), and every arm preceded by the same conditioning
 load (a cheap arm lets the machine cool, and the next reading comes back faster
 for a reason that has nothing to do with what it is measuring). It prints each

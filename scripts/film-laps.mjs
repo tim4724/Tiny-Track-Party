@@ -4,7 +4,7 @@
 // prototype is judged against today's track: side by side, in motion, from
 // the seat, over a whole lap rather than hand-picked stills.
 //
-// The capture is the trailer's (scripts/trailer/render.js): `?gate=1` hands
+// The capture uses the trailer's frame clock (scripts/trailer/render.js), which hands
 // the frame clock over, Stage.setFixedStep cuts the sim loose from the wall,
 // and start + pauseAfterFrame + __pump is one step. Headless and silent, on
 // the chase camera with no HUD (`?hud=0`), at a named `?dpr=` so the buffer
@@ -79,10 +79,10 @@ const STEPS = ([n, draw, hz]) => {
 };
 
 const app = await serveApp();
-const browser = await launchBrowser();
+const browser = await launchBrowser({ fixedFrames: true });
 try {
   const page = await browser.page({ viewport: VIEW, deviceScaleFactor: 1 });
-  await page.goto(displayURL(app.port, { scenario: 'racing', track, players: PLAYERS, dpr: 1, gate: 1, hud: 0, detail: DETAIL }));
+  await page.goto(displayURL(app.port, { scenario: 'racing', track, players: PLAYERS, dpr: 1, hud: 0, detail: DETAIL }));
   // The field's build must have LANDED, not just begun: while it is in
   // flight a frame skips the renderer (Display.setTrack has released the
   // field) but still steps the sim, so the scene clock every set piece's

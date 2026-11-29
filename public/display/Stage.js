@@ -110,13 +110,6 @@ const FRESH_FRAMES = 2;
 // the parked car, whose settled frame is what the frost then shows.
 const COVER_SETTLE_MS = 500;
 
-// DEV. `?cars=,,tk-stock-hatch-muscle,tk-jeep-b` draws roster car i
-// with concept car i instead (public/assets/concepts/,
-// scripts/gen-concept-cars.py). Only the GLB fetched changes: names, stats,
-// thumbnails and everything C++ decides stay the roster's. An empty entry
-// keeps that car.
-const CONCEPT_CARS = (new URLSearchParams(location.search).get('cars') || '').split(',');
-
 // The most `?supersample=` may ask for. A ceiling on the debug ceiling: this is
 // the one path allowed past MAX_BUFFER_H, and a fat-fingered 30 in a URL is a
 // buffer allocation that takes the tab down rather than a slow frame.
@@ -170,7 +163,9 @@ const SUPERSAMPLE_ARM_MS = 3000;
 export const HUD_TICK_MS = 160;
 
 export class Stage {
-  constructor(container, colors) {
+  constructor(container, colors, params) {
+    // Concept car names replace the GLBs at matching car indices. Empty entries keep the originals.
+    this._conceptCars = params.get('cars')?.split(',') ?? [];
     this.container = container;
     this.colors = colors || ['#e6492d'];
     this.cars = new Map();   // id -> { name, colorIndex, cell DOM, place/lap state }
@@ -205,7 +200,7 @@ export class Stage {
     // The trailer's overview (?cam=follow): no cells either, and the one camera
     // follows the lead battle from outside the circuit (CAM.FOLLOW — the rig is C++'s).
     this.followCam = false;
-    this._dividers = true;   // ?dividers=0; pushed to the renderer by _loop
+    this.showDividers = true;   // ?dividers=0; pushed to the renderer by _loop
     // ?hud=0, the trailer's clean chase shot (scripts/trailer/shots.js lists what
     // goes): the cells draw no HUD, the renderer's steer bars included — pushed
     // like the dividers.
@@ -242,7 +237,6 @@ export class Stage {
     // resize.
     const automation = this._automation =
         typeof navigator !== 'undefined' && !!navigator.webdriver;
-    const params = new URLSearchParams(location.search);
     const dprCap = parseFloat(params.get('dpr'));
     this._dprRequest = Number.isFinite(dprCap) && dprCap > 0 ? dprCap : null;
     this._autoCap = automation ? 0.25 : 2;
@@ -271,16 +265,6 @@ export class Stage {
     const ss = parseFloat(params.get('supersample'));
     this._superSample = !automation && Number.isFinite(ss) && ss > 0
         ? Math.min(ss, MAX_SUPERSAMPLE) : 0;
-    // DEBUG (?dresskeep=F, ?dresssheets=0): the two halves of the dressing
-    // ablation. ttp_display.h says what they are for and what they measured.
-    const dk = parseFloat(params.get('dresskeep'));
-    this._dressKeep = Number.isFinite(dk) && dk >= 0 && dk < 1 ? dk : null;
-    this._dressSheetsOff = params.get('dresssheets') === '0';
-    // DEBUG (?features=0x8009FFC): the whole ttp_display_debug_features mask,
-    // for the bits that have no knob of their own (the far-form ones, say).
-    // Seven hex digits: 0x8009FFC and 0x809FFC are different masks.
-    const fm = parseInt(params.get('features'), 16);
-    this._features = Number.isFinite(fm) ? fm : null;
     // ?detail=lite|full: the detail tier this platform does not ship, to film
     // and price it in a browser (ttp_display_detail); null keeps the web's.
     this._detailAsk = params.get('detail');
@@ -345,21 +329,11 @@ export class Stage {
     window.addEventListener('resize', () => this._onWindowResize());
   }
 
-  // The chunky ink rules between split-screen cells (?dividers=0 turns them
-  // off). A property rather than a method because main.js has always set it as
-  // one, and it is read back by the debug panel; the push to the renderer is
-  // latched in _loop, since this can be set before boot() has a display at all.
-  get showDividers() { return this._dividers; }
-  set showDividers(on) { this._dividers = on !== false; }
-
   // Boot the native renderer onto our canvas. Fatal on failure: there is no
   // second renderer to fall back to.
   async boot() {
     this.display = await Display.create(this._canvas);
     this.detail = this.display.detail(CP_PLATFORM, this._detailAsk);
-    if (this._dressKeep !== null) this.display.dressKeep(this._dressKeep);
-    if (this._dressSheetsOff) this.display.dressSheets(false);
-    if (this._features !== null) this.display.debugFeatures(this._features);
     // RECONCILE THE SIZE THE RENDERER WAS BORN AT. ttp_display_create is handed
     // the buffer's dimensions and Display.create THEN fetches the .filamat
     // blobs, so `display` is null for a network round trip — and _onResize drops
@@ -540,14 +514,6 @@ export class Stage {
   // hold-and-push contract as showcase(): a filter chip changes the bake.
   galleryMask(mask) { this._galleryMask = mask >>> 0; }
 
-  bench() {} // Compatibility no-op for the former model bench.
-
-  // DEV. Variants apply at the next rebuild and form part of the scene key.
-  modelVariant(model, variant) {
-    this._variants = { ...(this._variants || {}), [model]: variant | 0 };
-  }
-  variants() { return { ...(this._variants || {}) }; }
-
   // The roster the renderer bakes models and liveries into, in SLOT order: cars
   // that own a cell first, in cell order, then the rest of the field. Every
   // frame then finds a car's slot by its id, so this order only has to be
@@ -568,7 +534,7 @@ export class Stage {
       return {
         id, carIndex,
         color: this.colors[(c.colorIndex ?? 0) % this.colors.length],
-        model: (CONCEPT_CARS[carIndex] && `concept:${CONCEPT_CARS[carIndex]}`)
+        model: (this._conceptCars[carIndex] && `concept:${this._conceptCars[carIndex]}`)
           || models[carIndex % (models.length || 1)] || null,
         player: c.player
       };
@@ -595,16 +561,15 @@ export class Stage {
           // the caller's await resolved as if it had not.
           //
           // Two signatures, because the two halves have different cheap paths:
-          // a SCENE input change (track, biome, showcase, mask, variants) is
+          // a SCENE input change (track, biome, showcase, mask) is
           // always a full build, while a roster-only change on a live scene is
           // offered to ttp_display_reroster first — an in-place re-dress that
           // keeps the meshes, the baked shadows and the preview camera's orbit
           // phase. Whether it qualifies is C++'s call; a refusal (a changed
           // id list) just falls through to the build below.
-          const variants = this._variants || {};
           const galleryMask = this._galleryMask ?? 0x7f;
           const sceneSig = JSON.stringify([this._track.id, this._biome,
-                                           !!this._showcase, variants, galleryMask]);
+                                           !!this._showcase, galleryMask]);
           const rosterSig = JSON.stringify(roster);
           if (sceneSig === this._sceneSig && rosterSig === this._rosterSig) {
             continue; // nothing the renderer can see
@@ -618,7 +583,6 @@ export class Stage {
             }
             this.display.showcase(!!this._showcase); // latched; see showcase()
             this.display.galleryMask(galleryMask);
-            for (const [m, v] of Object.entries(variants)) this.display.modelVariant(m, v);
             // The cells before the build, as both TV shells latch them: a build
             // with none is the lobby's, and fills what its cameras read then.
             this._syncCells();
@@ -1038,9 +1002,9 @@ export class Stage {
       if (c && cellDropsSteerBar(c)) mask |= 1 << i;
     });
     if (mask !== this._cardMask) { this._cardMask = mask; this.display.cellCards(mask); }
-    if (this._dividers !== this._divPushed) {
-      this._divPushed = this._dividers;
-      this.display.dividers(this._dividers);
+    if (this.showDividers !== this._divPushed) {
+      this._divPushed = this.showDividers;
+      this.display.dividers(this.showDividers);
     }
     if (this.showHud !== this._hudPushed) {
       this._hudPushed = this.showHud;
@@ -1237,7 +1201,7 @@ export class Stage {
     const HANDLED = new Set(['KeyW', 'KeyA', 'KeyS', 'KeyD', 'KeyQ', 'KeyE']);
     window.addEventListener('keydown', (e) => {
       if (!HANDLED.has(e.code) || e.metaKey || e.ctrlKey || e.altKey) return;
-      if (editable(e.target)) return; // don't hijack keys typed into the debug panel
+      if (editable(e.target)) return; // leave keys alone while typing
       f.keys.add(e.code);
       e.preventDefault();
     }, { signal });
@@ -1316,7 +1280,7 @@ export class Stage {
   // gallery play overlay derives its ▶/❚❚ state from this instead of guessing.
   isRunning() { return !!this._running; }
   // DEBUG slow-mo: scale the per-frame dt the whole scene runs on (1 = normal,
-  // 0.1 = tenth speed). Driven live by the debug panel's "Time scale" slider.
+  // 0.1 = tenth speed). Used by the landmark gallery.
   setTimeScale(n) {
     const v = parseFloat(n);
     this._timeScale = Number.isFinite(v) ? Math.max(0.05, Math.min(4, v)) : 1;
@@ -1645,7 +1609,7 @@ export class Stage {
   // UNDRAWN: every frame runs the sim and the scene's bookkeeping exactly as it
   // does, then the renderer's own state (Display.advance) and no draw — everything
   // a frame does before the GPU, at a fraction of its cost. For a driver winding a
-  // race faster than it can draw it (the trailer editor): the next drawn frame then
+  // race faster than it can draw it: the next drawn frame then
   // shows the state drawing every frame would have reached, rubber and chase rigs
   // included. The loop is the same loop, so the gate's clock and the animations it
   // drives keep step too. Pacing and the perf meter are a drawn frame's business.

@@ -8,7 +8,7 @@
 // less one cross-dissolve per join — cut.js prints the total when it writes the file.
 //
 // Each shot is one load of the display's test harness
-// (`/?test=1&scenario=…&players=…&track=…&seed=…`) — a real native-sim race with
+// (`/?scenario=…&players=…&track=…&seed=…`) — a real native-sim race with
 // self-driving AI and no phones or relay. Fields:
 //
 //   id        clip filename stem; must be unique
@@ -20,7 +20,7 @@
 //                          frame 0. It starts on `track` and then chains through the
 //                          rest of THAT track's cup, so a launch can be filmed anywhere.
 //
-//             Items are filmed where a real race puts them; the editor's timeline
+//             Items are filmed where a real race puts them; the simulation clock
 //             marks every rocket, transform and hit so those moments can be found.
 //             NOT `countdown`: that scenario is a frozen chrome preview (its `live`
 //             flag is false, so the scene never steps) and films as a still.
@@ -40,7 +40,7 @@
 //   warmup    seconds of sim to step through BEFORE the first captured frame, and the
 //             real choice of take. Cars leave the grid stacked three-deep; ~15-25 s is
 //             where the field has strung out and each cell frames its own piece of
-//             track, while an item beat wants whatever moment the editor's timeline marks.
+//             track, while an item beat wants whatever moment the simulation clock marks.
 //             Cheap — warmup frames are stepped but not screenshotted.
 //   seconds   captured length.
 //
@@ -54,9 +54,6 @@
 // `players` still sets the field's humans, it just stops deciding the picture.
 
 module.exports = [
-  // Built in /trailer.html and pasted in. The editor's clock is the renderer's clock, so
-  // every `warmup` below is the frame that was on the monitor when it was marked.
-
   // Open ON THE LAUNCH, not the lights: `chain` runs a real countdown and GO lands at
   // 3.02s, so an in-point just past it opens on the field breaking away rather than on
   // three seconds of stationary grid. `chain` is the only scenario that counts down, and

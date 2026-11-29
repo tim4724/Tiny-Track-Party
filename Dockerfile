@@ -9,7 +9,6 @@ COPY package.json package-lock.json ./
 RUN npm ci
 COPY server/site.js ./server/
 COPY scripts/build-site.mjs ./scripts/
-COPY scripts/trailer/shots.js ./scripts/trailer/
 COPY partyplug/ ./partyplug/
 COPY public/ ./public/
 # The commit the pages name (preview.yml passes it).

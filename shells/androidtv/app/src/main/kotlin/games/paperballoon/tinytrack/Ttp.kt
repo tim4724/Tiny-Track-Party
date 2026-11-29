@@ -15,7 +15,7 @@ import java.nio.ByteBuffer
 
 @Suppress("FunctionName", "unused")
 object Ttp {
-    /** Registers all 265 natives via JNI_OnLoad; a mismatch fails here. */
+    /** Registers all 248 natives via JNI_OnLoad; a mismatch fails here. */
     fun load() { System.loadLibrary("ttp_runtime_android") }
 
     external fun ttp_add_bot(h: Int, idJson: ByteArray?, caution: Double, laneBias: Double, aiSeed: Int, statsJsonOrNull: ByteArray?)
@@ -34,19 +34,11 @@ object Ttp {
     external fun ttp_car_ids_json(h: Int): ByteArray?
     external fun ttp_car_world_pos(h: Int, idJson: ByteArray?, out3: DoubleArray): Int
     external fun ttp_coast(h: Int, dtMs: Double)
-    external fun ttp_debug_bot_skill(skill: Double): Double
-    external fun ttp_debug_curb_impact(k: Double): Double
-    external fun ttp_debug_curb_speed(frac: Double): Double
-    external fun ttp_debug_curb_turn(rate: Double): Double
-    external fun ttp_debug_curb_turn_max(rate: Double): Double
-    external fun ttp_debug_drift_release(sec: Double): Double
-    external fun ttp_debug_strip_speed(frac: Double): Double
     external fun ttp_display_advance(dtSeconds: Double): Int
     external fun ttp_display_antialias(on: Int)
     external fun ttp_display_asset(name: ByteArray?, bytes: ByteArray?): Int
     external fun ttp_display_asset_plan(wantJson: ByteArray?): ByteArray?
     external fun ttp_display_asset_textures(): ByteArray?
-    external fun ttp_display_bench(model: ByteArray?)
     external fun ttp_display_bind(session: Int)
     external fun ttp_display_biome(name: ByteArray?)
     external fun ttp_display_blob_export(name: ByteArray?): ByteArray?
@@ -66,15 +58,8 @@ object Ttp {
     external fun ttp_display_cells(idsJson: ByteArray?)
     external fun ttp_display_chase_rig_json(x: Double, y: Double, z: Double, fx: Double, fz: Double, spd: Double): ByteArray?
     // ttp_display_create: not bound — see OVERRIDES in scripts/gen-jni.mjs.
-    external fun ttp_display_debug_chase_pitch(deg: Double): Double
-    external fun ttp_display_debug_decals(): ByteArray?
     external fun ttp_display_debug_features(mask: Int)
-    external fun ttp_display_debug_hide_cars(on: Int)
     external fun ttp_display_debug_live_dressing(): ByteArray?
-    external fun ttp_display_debug_monster_back(units: Double): Double
-    external fun ttp_display_debug_monster_pitch(deg: Double): Double
-    external fun ttp_display_debug_sand_dust(knob: Int, value: Double): Double
-    external fun ttp_display_debug_wipe_skids()
     external fun ttp_display_destroy()
     external fun ttp_display_detail(platform: ByteArray?, ask: ByteArray?): ByteArray?
     external fun ttp_display_dividers(enabled: Int)
@@ -90,7 +75,6 @@ object Ttp {
     external fun ttp_display_hud(): ByteBuffer?
     external fun ttp_display_look(eyeX: Double, eyeY: Double, eyeZ: Double, tgtX: Double, tgtY: Double, tgtZ: Double)
     external fun ttp_display_look_fov(deg: Double)
-    external fun ttp_display_model_variant(model: ByteArray?, variant: Int)
     external fun ttp_display_name_tag_size(slot: Int, w: Float, h: Float, lift: Float)
     external fun ttp_display_name_tags(out: FloatArray, max: Int): Int
     external fun ttp_display_profile(): ByteBuffer?
@@ -228,7 +212,6 @@ object Ttp {
     external fun ttp_session_begin(trackId: ByteArray?, seed: Int, laps: Int, forceItemOrNull: ByteArray?): Int
     external fun ttp_session_begin_field(trackId: ByteArray?, seed: Int, laps: Int, forceItemOrNull: ByteArray?, fieldJson: ByteArray?, botsJson: ByteArray?): Int
     external fun ttp_session_start(h: Int, countdownSeconds: Int)
-    external fun ttp_set_steer_expo(v: Double)
     external fun ttp_shot_held(h: Int): Int
     external fun ttp_shot_hold(h: Int, holdJson: ByteArray?): Int
     external fun ttp_showcase_inventory_json(mask: Int): ByteArray?

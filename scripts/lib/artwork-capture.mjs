@@ -7,7 +7,7 @@ const MAX_FRAMES = FPS * 180;
 // simulation clock moves the cars, camera, effects and HUD.
 export async function captureArtwork(page, originOrPort, recipe, scale) {
   const { key, params, moment, camera } = recipe;
-  await page.goto(displayURL(originOrPort, { ...params, scenario: key, dpr: scale, gate: 1 }));
+  await page.goto(displayURL(originOrPort, { ...params, scenario: key, dpr: scale }));
   await page.waitForFunction(({ key, players }) =>
     window.__scene?.sceneBuilt() && window.__engine && window.__pump &&
     window.__scene.cars.size >= players && (key !== 'racing' || window.__preview),

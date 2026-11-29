@@ -48,8 +48,8 @@
 //     Worst, not median: the 4P frame that drops is the vista, every cell
 //     looking down the straight (native/renderer/CLAUDE.md).
 //
-// HOW. The bench scenario (autopiloted players, the race perf:race runs) under
-// ?gate=1 and a fixed step, so the same seed samples the same frames every run.
+// Run the autopiloted bench scenario with a fixed capture step so the same
+// seed samples the same frames every run.
 // The lap is wound UNDRAWN (Stage.setUndrawn: sim + the renderer's CPU half,
 // nothing submitted) and only the sampled frames draw, each twice: the full
 // scene, then without the DRESSING group, which splits the world's own share
@@ -89,7 +89,7 @@ for (const id of ids) if (!allIds.includes(id)) throw new Error(`unknown track $
 const baseline = JSON.parse(fs.readFileSync(BASELINE, 'utf8'));
 
 const app = await serveApp();
-const browser = await launchBrowser();
+const browser = await launchBrowser({ fixedFrames: true });
 
 // One lap of one track at one player count in one tier: per sampled frame,
 // vertices per cell in total and the dressing's share of them, plus draws.
@@ -131,7 +131,7 @@ async function measure(track, players, tier) {
   });
   const page = await ctx.newPage();
   page.on('pageerror', (e) => console.error('  [page error]', e.message));
-  await page.goto(displayURL(app.port, { scenario: 'bench', players, track, seed: 1, gate: 1, detail: tier }));
+  await page.goto(displayURL(app.port, { scenario: 'bench', players, track, seed: 1, detail: tier }));
   // Polled on a timer: under the gate rAF is the driver's, and a rAF poll never fires.
   await page.waitForFunction(() => window.__engine && window.__scene?.sceneBuilt(), null,
     { timeout: 90000, polling: 250 });

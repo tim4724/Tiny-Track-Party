@@ -235,7 +235,7 @@ export function gapRecipes(previous, history) {
 }
 
 export async function renderArtworkBatch(origin, directory, previous, history) {
-  const browser = await launchBrowser();
+  const browser = await launchBrowser({ fixedFrames: true });
   try {
     const { w, h, scale } = CAROUSEL_SIZE;
     const page = await browser.page({

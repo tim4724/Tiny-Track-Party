@@ -177,41 +177,6 @@ void n_ttp_coast(JNIEnv* env, jclass, jint a0, jdouble a1) {
     ttp_coast((int) a0, (double) a1);
 }
 
-jdouble n_ttp_debug_bot_skill(JNIEnv* env, jclass, jdouble a0) {
-    (void) env;
-    return (jdouble) ttp_debug_bot_skill((double) a0);
-}
-
-jdouble n_ttp_debug_curb_impact(JNIEnv* env, jclass, jdouble a0) {
-    (void) env;
-    return (jdouble) ttp_debug_curb_impact((double) a0);
-}
-
-jdouble n_ttp_debug_curb_speed(JNIEnv* env, jclass, jdouble a0) {
-    (void) env;
-    return (jdouble) ttp_debug_curb_speed((double) a0);
-}
-
-jdouble n_ttp_debug_curb_turn(JNIEnv* env, jclass, jdouble a0) {
-    (void) env;
-    return (jdouble) ttp_debug_curb_turn((double) a0);
-}
-
-jdouble n_ttp_debug_curb_turn_max(JNIEnv* env, jclass, jdouble a0) {
-    (void) env;
-    return (jdouble) ttp_debug_curb_turn_max((double) a0);
-}
-
-jdouble n_ttp_debug_drift_release(JNIEnv* env, jclass, jdouble a0) {
-    (void) env;
-    return (jdouble) ttp_debug_drift_release((double) a0);
-}
-
-jdouble n_ttp_debug_strip_speed(JNIEnv* env, jclass, jdouble a0) {
-    (void) env;
-    return (jdouble) ttp_debug_strip_speed((double) a0);
-}
-
 jint n_ttp_display_advance(JNIEnv* env, jclass, jdouble a0) {
     (void) env;
     return (jint) ttp_display_advance((double) a0);
@@ -238,11 +203,6 @@ jbyteArray n_ttp_display_asset_plan(JNIEnv* env, jclass, jbyteArray a0) {
 jbyteArray n_ttp_display_asset_textures(JNIEnv* env, jclass) {
     (void) env;
     return toBytes(env, ttp_display_asset_textures());
-}
-
-void n_ttp_display_bench(JNIEnv* env, jclass, jbyteArray a0) {
-    CStr s0(env, a0);
-    ttp_display_bench(s0.get());
 }
 
 void n_ttp_display_bind(JNIEnv* env, jclass, jint a0) {
@@ -347,49 +307,14 @@ jbyteArray n_ttp_display_chase_rig_json(JNIEnv* env, jclass, jdouble a0, jdouble
     return toBytes(env, ttp_display_chase_rig_json((double) a0, (double) a1, (double) a2, (double) a3, (double) a4, (double) a5));
 }
 
-jdouble n_ttp_display_debug_chase_pitch(JNIEnv* env, jclass, jdouble a0) {
-    (void) env;
-    return (jdouble) ttp_display_debug_chase_pitch((double) a0);
-}
-
-jbyteArray n_ttp_display_debug_decals(JNIEnv* env, jclass) {
-    (void) env;
-    return toBytes(env, ttp_display_debug_decals());
-}
-
 void n_ttp_display_debug_features(JNIEnv* env, jclass, jint a0) {
     (void) env;
     ttp_display_debug_features((unsigned int) a0);
 }
 
-void n_ttp_display_debug_hide_cars(JNIEnv* env, jclass, jint a0) {
-    (void) env;
-    ttp_display_debug_hide_cars((int) a0);
-}
-
 jbyteArray n_ttp_display_debug_live_dressing(JNIEnv* env, jclass) {
     (void) env;
     return toBytes(env, ttp_display_debug_live_dressing());
-}
-
-jdouble n_ttp_display_debug_monster_back(JNIEnv* env, jclass, jdouble a0) {
-    (void) env;
-    return (jdouble) ttp_display_debug_monster_back((double) a0);
-}
-
-jdouble n_ttp_display_debug_monster_pitch(JNIEnv* env, jclass, jdouble a0) {
-    (void) env;
-    return (jdouble) ttp_display_debug_monster_pitch((double) a0);
-}
-
-jdouble n_ttp_display_debug_sand_dust(JNIEnv* env, jclass, jint a0, jdouble a1) {
-    (void) env;
-    return (jdouble) ttp_display_debug_sand_dust((int) a0, (double) a1);
-}
-
-void n_ttp_display_debug_wipe_skids(JNIEnv* env, jclass) {
-    (void) env;
-    ttp_display_debug_wipe_skids();
 }
 
 void n_ttp_display_destroy(JNIEnv* env, jclass) {
@@ -467,11 +392,6 @@ void n_ttp_display_look(JNIEnv* env, jclass, jdouble a0, jdouble a1, jdouble a2,
 void n_ttp_display_look_fov(JNIEnv* env, jclass, jdouble a0) {
     (void) env;
     ttp_display_look_fov((double) a0);
-}
-
-void n_ttp_display_model_variant(JNIEnv* env, jclass, jbyteArray a0, jint a1) {
-    CStr s0(env, a0);
-    ttp_display_model_variant(s0.get(), (int) a1);
 }
 
 void n_ttp_display_name_tag_size(JNIEnv* env, jclass, jint a0, jfloat a1, jfloat a2, jfloat a3) {
@@ -1202,11 +1122,6 @@ void n_ttp_session_start(JNIEnv* env, jclass, jint a0, jint a1) {
     ttp_session_start((int) a0, (int) a1);
 }
 
-void n_ttp_set_steer_expo(JNIEnv* env, jclass, jdouble a0) {
-    (void) env;
-    ttp_set_steer_expo((double) a0);
-}
-
 jint n_ttp_shot_held(JNIEnv* env, jclass, jint a0) {
     (void) env;
     return (jint) ttp_shot_held((int) a0);
@@ -1505,19 +1420,11 @@ const JNINativeMethod kMethods[] = {
     { "ttp_car_ids_json", "(I)[B", (void*) n_ttp_car_ids_json },
     { "ttp_car_world_pos", "(I[B[D)I", (void*) n_ttp_car_world_pos },
     { "ttp_coast", "(ID)V", (void*) n_ttp_coast },
-    { "ttp_debug_bot_skill", "(D)D", (void*) n_ttp_debug_bot_skill },
-    { "ttp_debug_curb_impact", "(D)D", (void*) n_ttp_debug_curb_impact },
-    { "ttp_debug_curb_speed", "(D)D", (void*) n_ttp_debug_curb_speed },
-    { "ttp_debug_curb_turn", "(D)D", (void*) n_ttp_debug_curb_turn },
-    { "ttp_debug_curb_turn_max", "(D)D", (void*) n_ttp_debug_curb_turn_max },
-    { "ttp_debug_drift_release", "(D)D", (void*) n_ttp_debug_drift_release },
-    { "ttp_debug_strip_speed", "(D)D", (void*) n_ttp_debug_strip_speed },
     { "ttp_display_advance", "(D)I", (void*) n_ttp_display_advance },
     { "ttp_display_antialias", "(I)V", (void*) n_ttp_display_antialias },
     { "ttp_display_asset", "([B[B)I", (void*) n_ttp_display_asset },
     { "ttp_display_asset_plan", "([B)[B", (void*) n_ttp_display_asset_plan },
     { "ttp_display_asset_textures", "()[B", (void*) n_ttp_display_asset_textures },
-    { "ttp_display_bench", "([B)V", (void*) n_ttp_display_bench },
     { "ttp_display_bind", "(I)V", (void*) n_ttp_display_bind },
     { "ttp_display_biome", "([B)V", (void*) n_ttp_display_biome },
     { "ttp_display_blob_export", "([B)[B", (void*) n_ttp_display_blob_export },
@@ -1536,15 +1443,8 @@ const JNINativeMethod kMethods[] = {
     { "ttp_display_cell_rects", "([FI)I", (void*) n_ttp_display_cell_rects },
     { "ttp_display_cells", "([B)V", (void*) n_ttp_display_cells },
     { "ttp_display_chase_rig_json", "(DDDDDD)[B", (void*) n_ttp_display_chase_rig_json },
-    { "ttp_display_debug_chase_pitch", "(D)D", (void*) n_ttp_display_debug_chase_pitch },
-    { "ttp_display_debug_decals", "()[B", (void*) n_ttp_display_debug_decals },
     { "ttp_display_debug_features", "(I)V", (void*) n_ttp_display_debug_features },
-    { "ttp_display_debug_hide_cars", "(I)V", (void*) n_ttp_display_debug_hide_cars },
     { "ttp_display_debug_live_dressing", "()[B", (void*) n_ttp_display_debug_live_dressing },
-    { "ttp_display_debug_monster_back", "(D)D", (void*) n_ttp_display_debug_monster_back },
-    { "ttp_display_debug_monster_pitch", "(D)D", (void*) n_ttp_display_debug_monster_pitch },
-    { "ttp_display_debug_sand_dust", "(ID)D", (void*) n_ttp_display_debug_sand_dust },
-    { "ttp_display_debug_wipe_skids", "()V", (void*) n_ttp_display_debug_wipe_skids },
     { "ttp_display_destroy", "()V", (void*) n_ttp_display_destroy },
     { "ttp_display_detail", "([B[B)[B", (void*) n_ttp_display_detail },
     { "ttp_display_dividers", "(I)V", (void*) n_ttp_display_dividers },
@@ -1560,7 +1460,6 @@ const JNINativeMethod kMethods[] = {
     { "ttp_display_hud", "()Ljava/nio/ByteBuffer;", (void*) n_ttp_display_hud },
     { "ttp_display_look", "(DDDDDD)V", (void*) n_ttp_display_look },
     { "ttp_display_look_fov", "(D)V", (void*) n_ttp_display_look_fov },
-    { "ttp_display_model_variant", "([BI)V", (void*) n_ttp_display_model_variant },
     { "ttp_display_name_tag_size", "(IFFF)V", (void*) n_ttp_display_name_tag_size },
     { "ttp_display_name_tags", "([FI)I", (void*) n_ttp_display_name_tags },
     { "ttp_display_profile", "()Ljava/nio/ByteBuffer;", (void*) n_ttp_display_profile },
@@ -1698,7 +1597,6 @@ const JNINativeMethod kMethods[] = {
     { "ttp_session_begin", "([BII[B)I", (void*) n_ttp_session_begin },
     { "ttp_session_begin_field", "([BII[B[B[B)I", (void*) n_ttp_session_begin_field },
     { "ttp_session_start", "(II)V", (void*) n_ttp_session_start },
-    { "ttp_set_steer_expo", "(D)V", (void*) n_ttp_set_steer_expo },
     { "ttp_shot_held", "(I)I", (void*) n_ttp_shot_held },
     { "ttp_shot_hold", "(I[B)I", (void*) n_ttp_shot_hold },
     { "ttp_showcase_inventory_json", "(I)[B", (void*) n_ttp_showcase_inventory_json },

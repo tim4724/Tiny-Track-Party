@@ -131,14 +131,20 @@ export async function servePages(pages, { root = path.join(ROOT, 'public') } = {
   return { port, close: () => server.close() };
 }
 
+export function installFrameGate(target) {
+  const script = fileURLToPath(new URL('./frame-gate.js', import.meta.url));
+  return target.addInitScript({ path: script });
+}
+
 // A browser whose pages present as an ORDINARY TAB. See the automation trap above:
 // this is the only thing that brings the sun's shadow bake back, and it has to be
 // an init script because Stage.js reads `navigator.webdriver` during construction.
 //
 // `realUser: false` opts out, for a caller that genuinely wants the automation
 // path (lobby-fit-check, which measures the DOM rather than pixels and runs
-// under webdriver in E2E anyway).
-export async function launchBrowser({ realUser = true, headed = false } = {}) {
+// under webdriver in E2E anyway). `fixedFrames` installs the capture clock
+// before page scripts run.
+export async function launchBrowser({ realUser = true, headed = false, fixedFrames = false } = {}) {
   // Muted: a headed bake otherwise plays race audio out of the machine's speakers.
   // On a Mac, headless gets the GPU too: Chromium's headless default is SwiftShader,
   // which draws WebGL on the CPU and starves every other browser on the machine.
@@ -153,6 +159,7 @@ export async function launchBrowser({ realUser = true, headed = false } = {}) {
         Object.defineProperty(navigator, 'webdriver', { get: () => false });
       });
     }
+    if (fixedFrames) await installFrameGate(ctx);
     return ctx;
   }
   // The common case: one context, one page, and a loud console.
@@ -170,7 +177,7 @@ export async function launchBrowser({ realUser = true, headed = false } = {}) {
 // the renderer's buffer-height cap alike, and it must agree with the context's
 // deviceScaleFactor or the screenshot resamples what the scene drew.
 export function displayURL(originOrPort, { scenario, players = 1, dpr = 1, ...params } = {}) {
-  const q = new URLSearchParams({ test: '1' });
+  const q = new URLSearchParams();
   if (scenario) q.set('scenario', scenario);
   q.set('players', String(players));
   q.set('dpr', String(dpr));
@@ -198,7 +205,7 @@ export async function waitForScene(page, { timeout = 30000 } = {}) {
 // How long a capture waits once the engine reports a card's hold. The sim has
 // stopped, but the picture has not: the chase camera closes its lag behind the
 // stopped car, and DOM chrome dressed at that moment is still arriving (an item
-// landing in a cell slot pops in over 0.5 s). The editor's Copy still previews the
+// landing in a cell slot pops in over 0.5 s). A held screenshot previews the
 // same rested frame.
 export const HOLD_SETTLE_MS = 800;
 
@@ -214,7 +221,7 @@ export function holdTimeoutMs(hold, scale = 1) {
 // The page's own chrome, which is not the game. The race HUD is not hidden here:
 // part of it is the renderer's (the steer bar), so `?hud=0` on the URL is the one
 // switch that takes all of it off (main.js).
-const CHROME_SELECTORS = ['#corner-btns', '.dbg-fab', '#sound-hint', '#toast'];
+const CHROME_SELECTORS = ['#corner-btns', '#sound-hint', '#toast'];
 
 export async function hideChrome(page) {
   await page.addStyleTag({ content: `${CHROME_SELECTORS.join(', ')} { display: none !important; }` });

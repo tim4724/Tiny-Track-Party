@@ -201,32 +201,11 @@ inline constexpr double AIR_STEER = 0.7;
 // and only into a slide it can start: below them its brake is a plain one.
 inline constexpr double DRIFT_START = 0.5;
 inline constexpr double DRIFT_SPEED = 0.6;
+inline constexpr double DRIFT_RELEASE_T = 0.4;
+inline constexpr double WALL_SPEED_FRAC = 0.30;
 inline bool canStartSlide(const Car& c) { return c.v >= DRIFT_SPEED * c.vmax && c.h < AIR_MIN; }
 
-// Live-tunable steering-response exponent. Module-global — shared by every
-// Game, not per-instance — and read fresh each physics step. setSteerExpo clamps to [0.5, 3]
-// and ignores non-finite input, matching the JS `Number.isFinite` guard.
-void setSteerExpo(double v);
 double getSteerExpo();
-
-// DEBUG, live-tunable like the steer curve: the curb's scrape speed cap
-// (fraction of vmax), how fast it turns a pinned car along itself (1/s), the
-// fastest that turn may swing (rad/s), and the speed the turn costs (per rad);
-// see the WALL_* constants in game.cc. A negative value restores the authored
-// constant; each answers the AUTHORED value, so a slider reads its default by
-// resetting.
-double debugCurbSpeed(double frac);
-// Likewise the strip's speed ceiling, over every track's own
-// (GameTrack::sandSpeed), except in what it answers: GameTrack's default,
-// which only a track in no cup races on. A catalogue track's own is its cup's
-// (CupDef::stripSpeed).
-double debugSandSpeed(double frac);
-double debugCurbTurn(double rate);
-double debugCurbTurnMax(double rate);
-double debugCurbImpact(double k);
-// DEBUG, likewise: how long letting go of a slide takes to blend its look back
-// out (s); see DRIFT_RELEASE_T in game.cc.
-double debugDriftRelease(double sec);
 
 // That exponent APPLIED: sign(s)*|s|^expo, the factor Game::update multiplies
 // its turn rate by. Sim-side this is one line of one function, so it lived

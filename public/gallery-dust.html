@@ -21,7 +21,6 @@
   .cell[hidden] { display: none; }
   .cell h2 { font-size: 1rem; margin: 0 0 0.4rem; }
   .cell iframe { display: block; width: 100%; aspect-ratio: 16 / 9; border: 0; border-radius: 0.5rem; background: #000; }
-  .controls > div { display: grid; grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr)); column-gap: 1rem; }
 </style>
 </head>
 <body>
@@ -38,10 +37,6 @@
     <button data-mode="strip">On and off</button>
     <button id="monster">Monster trucks</button>
   </span>
-  <span class="group">Spread:
-    <input type="range" id="spread" min="0" max="2.5" step="0.05">
-    <span id="spread-val"></span>
-  </span>
   <span class="group">Camera:
     <button data-cam="chase">Chase</button>
     <button data-cam="lobby">Lobby</button>
@@ -51,7 +46,6 @@
     <button data-detail="full" title="What the web and the Apple TV draw">Full</button>
   </span>
   <span class="group">Show: <span id="show" style="display:flex;gap:0.4rem"></span></span>
-  <button id="copy">Copy all changed values</button>
   <nav>
     <a href="/gallery.html">Display</a>
     <a href="/gallery-controller.html">Phone</a>

@@ -425,7 +425,7 @@ int main() {
         a.v = 10.0; a.vlat = 0;
         a.heading = -angle * side;          // into the wall on the `side` edge
         b.totalS = -80.0;
-        const double cap = a.vmax * debugCurbSpeed(-1);
+        const double cap = a.vmax * WALL_SPEED_FRAC;
         bool touched = false;
         double minV = a.v;
         for (int f = 0; f < 120; f++) {

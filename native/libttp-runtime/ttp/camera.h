@@ -117,20 +117,8 @@ struct ChaseCam {
     float prevAir = 0, prevVh = 0, dipT = -1, dipDepth = 0;
     bool init = false;  // first update snaps, so it doesn't lag in from the origin
 
-    // height / rise / back are the authored rig unless a debug slider moved them.
-    void update(const ttp::Pose& pose, float spd, float dt, bool monster = false,
-                float height = CHASE_HEIGHT, float rise = MONSTER_CAM_RISE,
-                float back = MONSTER_CAM_BACK, bool aim = false);
+    void update(const ttp::Pose& pose, float spd, float dt, bool monster = false, bool aim = false);
 };
-
-// DEBUG (the ttp_display_debug_*_pitch sliders): the chase pitch in degrees
-// below level, and the eye height that gives a wanted one. Per the baseline note
-// above, the pitch is a function of HEIGHT over the DIST + LOOK sum; the sliders
-// move HEIGHT, so the camera tilts without moving closer or further. `back` is
-// any extra distance behind the car (the monster rig's).
-float chasePitchDeg(float height, float back = 0);
-float chaseHeightForPitch(float deg, float back = 0);
-float authoredMonsterPitch();
 
 // ---------------------------------------------------------------------------
 // The FOLLOW overview (TTP_CAM_FOLLOW): a low camera on the lead battle, for

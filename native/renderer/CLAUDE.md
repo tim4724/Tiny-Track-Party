@@ -102,10 +102,6 @@ is the mistake.
 - **`deckFoot`'s step clamp is not a tuning constant.** A lateral offset near a
   tight corner's own radius stalls the offset curve and an unclamped step
   "converges" onto another part of the circuit.
-- **The check that can fail on lean** is the fitted normal's second difference
-  against the CONTRACT normal's on the same frames — a real baseline, since the
-  contract normal lerps the knot ups. Read both off `ttp_display_debug_decals`
-  (`upJitter` beside `jitter`/`rawJitter`); `?scenario=warp` isolates one warp.
 
 ## Decals are shaded into the road, not laid over it
 
@@ -113,9 +109,6 @@ Flat on-deck decals are handed to `vroad.mat` as track-space rectangles and
 painted by the road's own fragment shader, so a decal's fragment IS a road
 fragment at the road's own depth: **no lift, no chord sag, no polygon offset, no
 render order.** The road carries arclength in uv0, which is also why loops work.
-`ttp_display_debug_decals` reads the packed floats back — use it rather than
-inferring shader state from pixels. It covers the DECAL channel only; the paint
-channel (below) is written straight to the chunk instances.
 
 **Five things cost a debugging round each:**
 
@@ -252,8 +245,6 @@ ladder. What the pass is built on, and why each piece is what it is:
   barrier ahead of every frame's first vertex kick, outside the GPU timer's
   interval (the frame map has what the ring bought). Any buffer written per
   frame belongs in a ring.
-- Each car also pushes a READBACK-ONLY entry (`DeckDecal::car`, folded into no
-  chunk) so `ttp_display_debug_decals` and the warp bench can read the car rows.
 
 **THE SHAPE IS A ROUNDED RECT FITTED TO EACH MODEL'S OWN OUTLINE —
 four corners for every car, by the user's eye** (`ttp/car_footprint.h`,
@@ -479,7 +470,7 @@ what was measured and not taken; the rules it left:
 **THE STATIC SCENE IS A FUNCTION OF ITS KEY, and a build whose key matches the
 resident one rebuilds only the FIELD.** The key is the shim's
 (`track|biome|showcase|backend`, `bakeKeyFor`) plus the inputs the renderer
-latches — shadows, the bench, the model variants — whose setters
+latches such as shadows whose setters
 drop it on a change (`dropStaticKey`). The track, its dressing, the sky and the
 sun bake stay up across a join, a leave, a race launch and a restart; `rebuildField`
 rebuilds the cars, and `resetRace` puts back what a race left on the static

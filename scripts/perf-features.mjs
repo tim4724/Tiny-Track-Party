@@ -33,7 +33,7 @@
 //   • ?dpr= PINS the buffer. It is a request, not a cap, and it also switches
 //     the adaptive render scale off — which would otherwise resize the buffer
 //     mid-sweep and quietly compare two arms at two resolutions.
-//   • ?gate=1 AND FRAMES IN BURSTS, rather than --disable-frame-rate-limit.
+//   • A CAPTURE CLOCK AND FRAMES IN BURSTS, rather than --disable-frame-rate-limit.
 //     Uncapped, an ablated arm runs at 700 fps, which breaks the instrument in
 //     two ways at once: the query pool cannot resolve results that fast, and the
 //     HUD's 120-FRAME statistics window shrinks to a sixth of a second. A burst
@@ -51,7 +51,7 @@ import { chromium } from 'playwright';
 // The seam's SERVER half only (allocated port, dead-child-fatal spawn): the
 // browser stays local because the GL counter + warm pump must install before the
 // page runs, and this bench wants the real-user path (headed, webdriver false).
-import { serveApp } from './lib/capture.mjs';
+import { installFrameGate, serveApp } from './lib/capture.mjs';
 
 const arg = (name, dflt) => {
   const i = process.argv.indexOf(`--${name}`);
@@ -176,6 +176,7 @@ const main = async () => {
       if (window.__pump) window.__pump(16.7);
     }, 8);
   });
+  await installFrameGate(ctx);
   const page = await ctx.newPage();
   page.on('console', (m) => { if (m.type() === 'error') console.error('  [page]', m.text()); });
 
@@ -184,7 +185,7 @@ const main = async () => {
   // nothing else in the page would ask the monitor to measure, and every arm
   // would read as null cost.
   const url = `http://localhost:${app.port}/?scenario=${SCENARIO}&players=${PLAYERS}`
-      + `&track=${TRACK}&seed=1&dpr=${DPR}&gate=1&perf=1`
+      + `&track=${TRACK}&seed=1&dpr=${DPR}&perf=1`
       + (EXTRA ? `&${EXTRA}` : '');
   console.log(`# ${url}  rounds=${ROUNDS}`);
   await page.goto(url);

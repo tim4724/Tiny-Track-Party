@@ -11,7 +11,6 @@ const out = path.resolve(options.out || path.join(ROOT, 'artwork/stills'));
 const { w: width, h: height, scale } = CAROUSEL_SIZE;
 const master = options.selection != null;
 const directory = path.join(out, master ? 'masters' : 'previews');
-const board = master ? null : await readFile(new URL('./artwork-review.html', import.meta.url), 'utf8');
 
 const hasKeys = (object, keys) => object && keys.every((key) => Object.hasOwn(object, key));
 const vector = (v) => Array.isArray(v) && v.length === 3 && v.every(Number.isFinite);
@@ -46,7 +45,7 @@ let recipes = CANDIDATES;
 if (master) {
   const selection = JSON.parse(await readFile(options.selection, 'utf8'));
   if (selection.version !== ARTWORK_RECIPE_VERSION || !Array.isArray(selection.scenes) || !selection.scenes.length) {
-    throw new Error('Expected a nonempty artwork selection exported from the review board');
+    throw new Error('Expected a nonempty artwork selection from the capture manifest');
   }
   recipes = selection.scenes;
 }
@@ -66,7 +65,7 @@ let browser;
 const captured = [];
 const failures = [];
 try {
-  browser = await launchBrowser({ headed: !!options.headed });
+  browser = await launchBrowser({ headed: !!options.headed, fixedFrames: true });
   const dpr = master ? scale : 0.5;
   const page = await browser.page({ viewport: { width, height }, deviceScaleFactor: dpr });
   for (const recipe of recipes) {
@@ -78,7 +77,7 @@ try {
         image = await encode(page, png, { width: width * dpr, height: height * dpr, quality: 0.9 });
       }
       await writeFile(path.join(directory, file), image);
-      captured.push({ recipe, file, frame, track: TRACKS[recipe.params.track].name });
+      captured.push({ ...recipe, referenceFrame: frame });
       const reference = recipe.referenceFrame;
       const change = reference != null && reference !== frame ? ` (selected at frame ${reference})` : '';
       console.log(`  ${file} · frame ${frame}${change}`);
@@ -92,14 +91,10 @@ try {
   server.close();
 }
 
-if (board && captured.length) {
-  const payload = JSON.stringify({ version: ARTWORK_RECIPE_VERSION, scenes: captured }).replaceAll('<', '\\u003c');
-  await writeFile(path.join(out, 'index.html'), board.replace('<!-- artwork manifest -->', () => payload));
-  console.log(path.join(out, 'index.html'));
-}
-if (master && captured.length) {
-  const selection = { version: ARTWORK_RECIPE_VERSION, scenes: captured.map(({ recipe }) => recipe) };
-  await writeFile(path.join(directory, 'artwork-selection.json'), JSON.stringify(selection, null, 2) + '\n');
-  console.log(directory);
+if (captured.length) {
+  const selection = { version: ARTWORK_RECIPE_VERSION, scenes: captured };
+  const manifest = path.join(directory, 'artwork-selection.json');
+  await writeFile(manifest, JSON.stringify(selection, null, 2) + '\n');
+  console.log(manifest);
 }
 if (failures.length) throw new Error(`Capture failed for ${failures.join(', ')}`);

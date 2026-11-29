@@ -11,7 +11,6 @@ const fs = require('fs');
 const path = require('path');
 
 const APP_VERSION = require('../package.json').version;
-const TRAILER_SHOTS = require('../scripts/trailer/shots.js');
 
 // sha: the commit being served, '' when unknown. relayUrl: the dev/E2E relay
 // override (see public/shared/protocol.js), '' on every deploy.
@@ -36,10 +35,7 @@ const JSON_ROUTES = {
   '/api/assets': () => ({
     assets: fs.readdirSync(path.join(__dirname, '..', 'public', 'assets', 'toycar'))
       .filter((f) => f.endsWith('.glb')).map((f) => f.slice(0, -4)).sort()
-  }),
-  // The trailer's committed shot list, so /trailer.html can start from the
-  // checked-in cut instead of the browser's localStorage.
-  '/api/trailer-shots': () => ({ shots: TRAILER_SHOTS })
+  })
 };
 
 // The kit files the apps load, and all either host serves of it (docs/partyplug.md).

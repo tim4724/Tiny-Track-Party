@@ -82,8 +82,7 @@ int main(int argc, char** argv) {
   }
 
   // ---- the sim's steering exponent IS the manifest's --------------------------
-  // getSteerExpo() reads the module global before anyone has called
-  // setSteerExpo, i.e. game.cc's own STEER_EXPO literal.
+  // getSteerExpo() reads the simulation's own STEER_EXPO literal.
   cases++;
   const double simExpo = getSteerExpo();
   if (simExpo != protocol::STEER_EXPO) {

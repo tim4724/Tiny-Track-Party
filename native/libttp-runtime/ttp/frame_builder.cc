@@ -352,13 +352,6 @@ TtpFrameInput* buildFrame(DisplayState& d, const Game* eng, float dt,
             : mode == CAM_BBOX ? d.framing.bbFogFar
             : d.framing.ovFogFar;
     if (raceCams) {
-        // The monster rig: the authored constants, until a debug slider moves
-        // anything — then the rise is re-solved so its pitch holds.
-        const bool tuned = d.monsterPitch >= 0 || d.monsterBack >= 0 || d.chaseHeight != CHASE_HEIGHT;
-        const float monsterBack = d.monsterBack >= 0 ? d.monsterBack : MONSTER_CAM_BACK;
-        const float monsterPitch = d.monsterPitch >= 0 ? d.monsterPitch : authoredMonsterPitch();
-        const float monsterRise = !tuned ? MONSTER_CAM_RISE
-                : chaseHeightForPitch(monsterPitch, monsterBack) - d.chaseHeight;
         for (size_t i = 0; i < d.cells.size(); i++) {
             ChaseCam& cam = d.chase[d.cells[i].key()];
             const Car* c = nullptr;
@@ -426,8 +419,7 @@ TtpFrameInput* buildFrame(DisplayState& d, const Game* eng, float dt,
                 if (cam.init && dot(gap, gap) > CHASE_CUT_DIST * CHASE_CUT_DIST) cam.init = false;
                 cam.update(rig,
                            still ? 0 : c->vmax != 0 ? (float) (c->v / c->vmax) : 0, dt,
-                           outCars[subject].monster > 0, d.chaseHeight, monsterRise, monsterBack,
-                           !still && c->trailing);
+                           outCars[subject].monster > 0, !still && c->trailing);
             }
             TtpViewInput& v = outViews[i];
             v.car = subject;

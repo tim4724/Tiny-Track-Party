@@ -193,15 +193,6 @@ public:
         if (on != mLite) { mLite = on; dropStaticKey(); }
     }
 
-    // ---- model variants (dev) ---------------------------------------------
-    // Which take on a named prop ("gnome", "train", "starfish") the next
-    // scene builds.
-    //
-    // Variant 0 is the ORIGINAL geometry of each, kept as the thing the others
-    // are argued against; what actually ships is mModelVariant's defaults, see
-    // there. An out-of-range variant clamps to that model's own count.
-    // Unknown names are ignored.
-    void setModelVariant(const char* model, int variant);
     void clearRocketTrail();
 
     // ---- the set-piece layout (dev) ---------------------------------------
@@ -710,19 +701,14 @@ private:
     static constexpr int kMaxChunkPaint = 8;
     // The entry layout for BOTH deck channels — vroad reads rect/color/shape
     // the same way whichever array they arrive in. Kept POD with no padding
-    // (thirteen floats): uploadDeckDecals memcmps these to skip a chunk whose
+    // (twelve floats): uploadDeckDecals memcmps these to skip a chunk whose
     // list hasn't changed.
     struct DeckDecal {
         filament::math::float4 rect;   // s, lat, halfS, halfLat — ALL world units
         filament::math::float4 color;  // linear rgb, peak alpha
         filament::math::float4 shape;  // innerFrac, isEllipse, kneeAlpha, chevrons
-        // 1 on a car's contact-shadow entry, 0 on everything else. A car entry
-        // is READBACK ONLY (ttp_display_debug_decals): the shadow pass
-        // draws the shadow, so foldToChunk folds the entry into no chunk.
-        float car;
     };
     std::vector<DeckDecal> mDeckDecals;      // gathered per frame
-    std::vector<DeckDecal> mDeckDecalsLast;  // last frame's, for debugDeckDecals()
 
     // render(), split along the profiler's zones (TtpRendererFrame.cpp). What
     // crosses a phase boundary crosses as a parameter: the car contract slots,
@@ -1500,22 +1486,6 @@ private:
         // frame's own contacts and never damped, so it is a local in
         // renderCars, not state. See TrackBin's ruled-surface note for why a
         // rigid body needs it at all.)
-        // Worst |contact − fitted plane| over the four wheels, world units.
-        // Diagnostic (ttp_display_debug_decals): it is the size of the
-        // compromise the travel above is absorbing.
-        float wheelGap = 0;
-        // Second differences of the seated pose and of the fitted normal,
-        // beside the CONTRACT pose's own. Driving smoothly over a smooth deck
-        // the first difference is near constant, so what survives differencing
-        // twice is frame-to-frame wobble and nothing else. `upJitter` is the
-        // one that matters and the one that had no reference last time: the
-        // conform's own contribution is the DIFFERENCE between jitter and
-        // rawJitter, and the contract pose has no normal to compare against.
-        filament::math::float3 prevPos{}, prevStep{};
-        filament::math::float3 prevRaw{}, prevRawStep{};
-        filament::math::float3 prevUp{}, prevUpStep{};
-        float jitter = 0, rawJitter = 0, upJitter = 0;
-        bool hasPrev = false;
         float skidWidth = 0.12f;                   // tyre-contact width (wheel AABB, clamped)
         float wheelRadius = 0.125f;                // rolling radius (wheel AABB) — the roll animation
         float skidHold = 0;                        // scuff strength, released over SKID_RELEASE
@@ -2213,8 +2183,6 @@ private:
     filament::math::float3 mSmokeDir{ 1, 0, 0 };
     bool mSmokeDrape = false;    // its piece lies on the land: buildSetMovers lifts the origin onto it
     float mSmokeFootY = 0.0f;    // that placement's foot
-    // Default prop variants, indexed by ModelId in TtpRendererKit.h.
-    int mModelVariant[3] = { 1, 1, 4 };
     // The asset gallery's flat-pad build (Theme::gallery). Cleared with the
     // scene. Spots are a copy of the theme's, so landmark and clutter placement
     // can read them without the theme. mGalleryAssets are the kit cars and the
@@ -2927,17 +2895,6 @@ private:
     // of it touches a per-frame path.
     void buildDeckPaint(const TrackBin& tb, const ttp::rt::WearPlan& wear);
 public:
-    // DEBUG: what was actually packed for the road last frame. Exists so the
-    // decal numbers can be read and compared against the car's own position
-    // instead of inferred from pixels — which is how a wrong lateral coordinate
-    // survived several rounds of colour-coded shader probes.
-    const std::vector<DeckDecal>& debugDeckDecals() const { return mDeckDecalsLast; }
-    // DECAL ISOLATION. A contact shadow is a dark patch on asphalt, under an
-    // opaque car, on a deck that also carries laid rubber — so on an ordinary
-    // frame you cannot say which dark pixel is which, and several rounds of
-    // this were argued from ambiguous screenshots. These make the stamp the
-    // only thing on the road. Nothing on the shipping path reads them.
-    void debugHideCars(bool on) { mHideCars = on; }
     void setDressKeep(float frac);
     void setDressSheets(bool on);
     void applyDressSheets();
@@ -2952,7 +2909,6 @@ public:
     // (buildSetMovers), so it is counted only when that bake failed, which is
     // exactly a part left standing live-lit.
     std::vector<std::pair<std::string, int>> debugLiveDressing() const;
-    void debugWipeSkids() { mSkidWipe = true; }
     // FEATURE ABLATION — the per-feature cost map's only instrument.
     //
     // The frame is submission-bound (per-cell draw calls, not fill), so "what
@@ -3012,9 +2968,7 @@ public:
     static constexpr uint32_t kDebugDecalAll = kDebugNoDecalProfile
             | kDebugNoDecalBlob | kDebugNoDecalStatics | kDebugDecalCapsHalf;
     void debugFeatureMask(uint32_t mask);
-    // The sand dust's look (renderSandSpray), one knob each, in the order of
-    // ttp_display_debug_sand_dust. The authored values are these; the display's
-    // debug panel moves them live. Each puff varies around its knob's value.
+    // Authored sand puff parameters for renderSandSpray.
     // A low cloud: round puffs standing on the deck that barely rise. They
     // ride along with the car (trail), so the chase camera keeps the cloud at
     // the tyres; a low cloud left behind sinks out of the frame's bottom.
@@ -3036,37 +2990,12 @@ public:
     };
     static constexpr std::array<float, kDustKnobs> kSandDustAuthored = {
         60.0f, 0.75f, 0.1f, 0.11f, 0.5f, 0.85f, 0.8f, 0.3f, 0.04f, 3.0f, 0.5f, 0.7f, 0.8f };
-    static float sandDustAuthored(int knob) {
-        return knob >= 0 && knob < kDustKnobs ? kSandDustAuthored[knob] : 0.0f;
-    }
-    // Sets one knob (a negative value restores the authored one) and answers its
-    // authored value. mSandDust starts as the authored table.
-    float debugSandDust(int knob, float value);
-    // The strip's own overrides ride the same call, past the dust's knobs, in
-    // theme.road's units (a colour as its 0xRRGGBB number). A knob never set
-    // is the theme's. Setting one makes the next scene build a full one; a NaN
-    // sets nothing, and either way the answer is what the resident scene was
-    // built with.
-    // Seven are theme.road.dust, in its order; the last two are the body's
-    // spring over a strip's step (mStripSpring), set live with no rebuild.
-    enum { kStripStep = kDustKnobs, kStripRutInk, kStripDust, kStripSlope, kStripSink,
-        kStripColor, kStripRut, kStripEdge, kStripDustMul,
-        kStripSpringK = kStripDustMul + ttp::rt::kRoadDustMuls, kStripSpringD, kStripKnobsEnd };
 private:
-    float mStripDebug[kStripKnobsEnd - kDustKnobs] = {};
-    bool mStripSet[kStripKnobsEnd - kDustKnobs] = {};
-    float mStripBuilt[kStripKnobsEnd - kDustKnobs] = {};
-    // The body's spring over a strip's step, per wheel: stiffness and damping.
-    // Bouncy on purpose (about 0.4 of critical): the body rocks a couple
-    // of times after a wheel drops onto a strip or climbs off it.
-    float mStripSpring[2] = { 420.0f, 16.0f };
-    std::array<float, kDustKnobs> mSandDust = kSandDustAuthored;
     // The track's own dust on top of the knobs (theme.road.dust: its rate, life,
     // start, end, rise, whiteness and opacity as multiples), so each cup's cloud
     // comes off one table. buildSandDraws sets it.
     float mSandDustMul[kDustKnobs] = { 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1 };
-    float dustKnob(int k) const { return mSandDust[k] * mSandDustMul[k]; }
-    bool mHideCars = false;
+    float dustKnob(int k) const { return kSandDustAuthored[k] * mSandDustMul[k]; }
     // Feature-ablation state (debugFeatureMask). mFeatureTagged latches the one
     // pass that moves every renderable off the default layer bit onto its
     // group's — until a caller asks, nothing here touches a shipped frame.

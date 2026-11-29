@@ -2642,7 +2642,6 @@ void TtpRenderer::resetRace() {
     clearRocketTrail();
     resetSandState();
     mDeckDecals.clear();
-    mDeckDecalsLast.clear();
 }
 
 // Both halves, back to bare engine + materials + provided bytes, bar the

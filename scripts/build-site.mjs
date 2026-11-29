@@ -21,7 +21,7 @@
 // brotli at quality 11, which both hosts send in its place to a browser that
 // takes br (public/.htaccess, server/index.js). Apache's own on-the-fly brotli
 // runs at quality 5.
-// The galleries, the trailer editor and the licenses page keep loading the
+// The galleries and the licenses page keep loading the
 // sources, which is why those stay in the tree.
 //
 // RELAY_URL is the E2E suite's, which runs against this tree

@@ -48,8 +48,7 @@ export const FEAT = {
   FOG_VERTEX: 0x8000,
   ALL: 0x9FFC,
 };
-// The TTP_DEBUG_* knobs above FEAT's range ride ?features= as the raw mask;
-// the one a harness sets by name is here, held to the header like FEAT.
+// Diagnostic bits used by the landmark and scene budget tools.
 export const DEBUG = {
   // Every set-piece placement in its layout row's flat `id` colour (see/landmarks).
   SET_ID: 0x10000000,
@@ -152,24 +151,13 @@ export class Display {
       scaleHalfRate: mod.cwrap('ttp_display_scale_half_rate', null, ['number']),
       build: mod.cwrap('ttp_display_build', 'number', ['string', 'string']),
       reroster: mod.cwrap('ttp_display_reroster', 'number', ['string']),
-      debugDecals: mod.cwrap('ttp_display_debug_decals', 'string', []),
       debugLiveDressing: mod.cwrap('ttp_display_debug_live_dressing', 'string', []),
-      debugHideCars: mod.cwrap('ttp_display_debug_hide_cars', null, ['number']),
-      debugWipeSkids: mod.cwrap('ttp_display_debug_wipe_skids', null, []),
       debugFeatures: mod.cwrap('ttp_display_debug_features', null, ['number']),
       antialias: mod.cwrap('ttp_display_antialias', null, ['number']),
       detail: mod.cwrap('ttp_display_detail', 'string', ['string', 'string']),
-      debugChasePitch: mod.cwrap('ttp_display_debug_chase_pitch', 'number', ['number']),
-      debugMonsterPitch: mod.cwrap('ttp_display_debug_monster_pitch', 'number', ['number']),
-      debugMonsterBack: mod.cwrap('ttp_display_debug_monster_back', 'number', ['number']),
-      debugSandDust: mod.cwrap('ttp_display_debug_sand_dust', 'number', ['number', 'number']),
-      dressKeep: mod.cwrap('ttp_display_dress_keep', null, ['number']),
-      dressSheets: mod.cwrap('ttp_display_dress_sheets', null, ['number']),
       biome: mod.cwrap('ttp_display_biome', null, ['string']),
       showcase: mod.cwrap('ttp_display_showcase', null, ['number']),
       galleryMask: mod.cwrap('ttp_display_gallery_mask', null, ['number']),
-      modelVariant: mod.cwrap('ttp_display_model_variant', null, ['string', 'number']),
-      bench: mod.cwrap('ttp_display_bench', null, ['string']),
       setLayout: mod.cwrap('ttp_display_set_layout', 'string', []),
       scatterLayout: mod.cwrap('ttp_display_scatter_layout', 'string', []),
       release: mod.cwrap('ttp_display_release', null, []),
@@ -413,8 +401,6 @@ export class Display {
 
   // DEV. Select a procedural prop variant ("gnome" | "train" | "starfish")
   // for the next setTrack. The renderer provides the shipping defaults.
-  modelVariant(model, variant) { this._fn.modelVariant(model, variant | 0); }
-  bench(model) { this._fn.bench(model || ''); } // Compatibility no-op.
 
   // DEV. Where the built track's set pieces stand (ttp_display_set_layout):
   // { length, groundY, pieces: [{ model, s, lat, x, y, z, cx, cz, hx, hz, top, … }] }.
@@ -822,14 +808,8 @@ export class Display {
     return this._profNames || (this._profNames = this._fn.profileNames().split(','));
   }
 
-  // Per-decal diagnostic rows for the warp bench (see TestHarness.runWarpBench).
-  debugDecals() { return JSON.parse(this._fn.debugDecals() || '[]'); }
   debugLiveDressing() { return JSON.parse(this._fn.debugLiveDressing() || '{}'); }
-  // Decal isolation — see ttp_display.h. Hiding the bodies and wiping the laid
-  // rubber is what makes a contact shadow readable at all; without it every
-  // dark pixel near a car is one of three things.
-  debugHideCars(on) { this._fn.debugHideCars(on ? 1 : 0); }
-  debugWipeSkids() { this._fn.debugWipeSkids(); }
+
   // Feature ablation for the per-feature GPU cost map (TTP_FEAT_* in
   // ttp_display.h): a cleared bit hides that group of renderables, so the perf
   // HUD's timer reads what it was costing to draw. FEATURES names the bits so a
@@ -841,19 +821,6 @@ export class Display {
   // The detail tier (ttp_display_detail): the C++ decides it from this shell's
   // platform; `ask` ('full' | 'lite' | null) overrides. Answers the tier.
   detail(platform, ask) { return this._fn.detail(platform, ask); }
-  // Chase-cam tilt in degrees below level (negative = authored); answers the
-  // authored pitch. The debug panel's "Camera angle" slider, nothing else.
-  debugChasePitch(deg) { return this._fn.debugChasePitch(deg); }
-  // …and the rig it eases to while the car is a monster truck: its pitch and its
-  // extra distance back ("Monster angle" / "Monster distance").
-  debugMonsterPitch(deg) { return this._fn.debugMonsterPitch(deg); }
-  debugMonsterBack(units) { return this._fn.debugMonsterBack(units); }
-  debugSandDust(knob, value) { return this._fn.debugSandDust(knob, value); }
-
-  dressKeep(f) { this._fn.dressKeep(f); }
-
-  dressSheets(on) { this._fn.dressSheets(on ? 1 : 0); }
-
   // Just the frame total, in ms — one heap read, no object. This is the CPU cost
   // of building and submitting the frame; what the GPU then does with it is a
   // different (larger) number, which is why the perf HUD shows both.

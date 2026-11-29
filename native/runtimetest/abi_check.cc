@@ -619,15 +619,6 @@ void boundaryExports() {
     }
   }
 
-  // ---- the global steer-expo tunable round-trips (and is restored).
-  {
-    const double was = ttp_get_steer_expo();
-    ttp_set_steer_expo(was + 0.25);
-    check(ttp_get_steer_expo() == was + 0.25, "ttp_set_steer_expo round-trips");
-    ttp_set_steer_expo(was);
-    check(ttp_get_steer_expo() == was, "steer expo restored");
-  }
-
   // ---- a REAL RaceSession (countdown >= 0), which is the only path that reaches
   // RaceSession::pause/resume/rekeyCar/forceRemoveCar/fastForwardToEnd. The bare
   // no-countdown path used by the trace replay bypasses all of them.

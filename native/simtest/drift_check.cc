@@ -108,7 +108,7 @@ int main() {
     r.drive(1, 0, 1);
     check(!r.car->drifting, "letting go of the brake ends the slide at once");
     check(r.car->driftMix > 0.9, "…but the look fades out rather than snapping off");
-    const int releaseFrames = (int) std::ceil(debugDriftRelease(-1) * 60);
+    const int releaseFrames = (int) std::ceil(DRIFT_RELEASE_T * 60);
     r.drive(0, 0, releaseFrames + 1);
     check(r.car->driftMix == 0, "the release ends in plain driving");
     back.drive(1, 1, 10);

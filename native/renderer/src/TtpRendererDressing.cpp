@@ -569,7 +569,7 @@ void TtpRenderer::buildClutter(const TrackBin& tb) {
                                 pick(entry), 0.96f + (float) rnd() * 0.1f);
                         break;
                     }
-                    case 2: { // starfish — benched; buildStarfishModel holds the takes
+                    case 2: { // starfish
                         const uint32_t hex = pick(entry);
                         const float a0 = (float) rnd() * 2.0f * (float) M_PI;
                         const float sc = 0.8f + (float) rnd() * 0.5f;
@@ -581,7 +581,7 @@ void TtpRenderer::buildClutter(const TrackBin& tb) {
                             put(s2, T(x, fy, z) * RY(a0)
                                     * T(lx * sc, ly * sc, lz * sc), h2, shade);
                         };
-                        buildStarfishModel(emit, mModelVariant[MODEL_STARFISH], hex);
+                        buildStarfishModel(emit, hex);
                         break;
                     }
                     case 3: { // driftwood — two thin rods, kinked where they meet
@@ -772,16 +772,6 @@ void TtpRenderer::buildClutter(const TrackBin& tb) {
 
 // Grass-biome landmarks — verbatim placement streams (seed 51966-FNV) and the
 // track.js builders' numbers: the gnome, the doghouse, the picnic spread.
-static_assert(MODEL_COUNT == 3, "TtpRenderer::mModelVariant is sized to ModelId");
-
-void TtpRenderer::setModelVariant(const char* model, int variant) {
-    const int id = modelIdByName(model);
-    if (id < 0) return;
-    const int n = modelVariantCount(id);
-    const int v = variant < 0 ? 0 : (variant >= n ? n - 1 : variant);
-    if (v != mModelVariant[id]) { mModelVariant[id] = v; dropStaticKey(); }
-}
-
 // Gallery: place every spot of this landmark kind and report that the race
 // placement must not run. A race returns false without calling fn, so the
 // caller's findSpot / shore / island draws stay on their own stream. Several
@@ -1277,7 +1267,7 @@ void TtpRenderer::buildLandmarks(const TrackBin& tb) {
         const auto drawGnome = [&](const Spot& sp) {
         if (sp.ok) {
             mShadowSpots.push_back({ sp.x, sp.z, 0.9f, 1.2f });
-            buildGnomeModel(at(sp), mModelVariant[MODEL_GNOME]);
+            buildGnomeModel(at(sp));
         }
         };
         if (!forGalleryLandmark(ttp::rt::LM_GNOME, [&](float x, float z, float yaw) {
@@ -1349,11 +1339,6 @@ void TtpRenderer::buildLandmarks(const TrackBin& tb) {
             drawPicnic(sp);
         }
     }
-
-    // NO LM_TRAIN. The playroom's train runs round the room on its own rails
-    // now, a track's set piece (set-room-train, theme.cc), so the oval, its
-    // sleepers and the per-frame walk went with the placement. buildTrainModel
-    // stays in TtpRendererKit.h; the gallery no longer lines variants up.
 
     // Put the race's rocket on the item pad with its tail resting on the floor.
     if (mGallery) {

@@ -290,24 +290,6 @@ TTP_ABI void ttp_display_biome(const char* name);
 TTP_ABI void ttp_display_showcase(int on);
 TTP_ABI void ttp_display_gallery_mask(uint32_t mask);
 
-/* ---- model variants (DEV) ----------------------------------------------- *
- *
- * Some of what the renderer draws is procedural geometry authored in C++
- * rather than a GLB from the kit — the garden gnome, the wind-up train, the
- * starfish. The variant latch lets dev callers compare those shapes.
- *
- * ttp_display_model_variant picks which take on `model` ("gnome", "train",
- * "starfish") every scene from here on is built with. A shell that never calls it
- * draws the PICKED set, which is the C++ default (TtpRenderer.h) and not
- * variant 0 — variant 0 is each model's pre-bench geometry, kept so the bench
- * has something to argue against. An unknown name is ignored; an out-of-range
- * variant clamps to that model's own count, which differs per model.
- *
- * Latched, like ttp_display_biome. Changes take effect on the next build. */
-TTP_ABI void ttp_display_model_variant(const char* model, int variant);
-/* Compatibility no-op for the former model bench. */
-TTP_ABI void ttp_display_bench(const char* model);
-
 /* ---- the set-piece layout (DEV) ----------------------------------------- *
  *
  * Where the built track's SET PIECES stand, for the landmark gallery
@@ -846,14 +828,6 @@ TTP_ABI const char* ttp_display_profile_names(void);
  * ways with it. */
 TTP_ABI double ttp_display_gpu_ms(void);
 
-/* DEBUG: the deck decals packed for the road material last frame, as a JSON
- * array of one object per decal — the keys and their per-key caveats live on
- * ttp_display_debug_decals in ttp_display_core.cc. Exists because a wrong
- * lateral coordinate survived several rounds of colour-coded shader probes —
- * reading the actual floats and comparing them against the car's own position
- * is one arithmetic check instead of a guess. */
-TTP_ABI const char* ttp_display_debug_decals(void);
-
 /* DEBUG: the STATIC dressing that is still drawing LIVE-LIT after the merge,
  * as a JSON object of GLB name -> draws that missed the bake ("{}" when every
  * static copy baked, or with no scene). Read once the scene has drawn a frame:
@@ -861,13 +835,6 @@ TTP_ABI const char* ttp_display_debug_decals(void);
  * silent on the glass and pays vertex shading in every cell — this is how
  * scripts/scene-budget.mjs fails it by name. */
 TTP_ABI const char* ttp_display_debug_live_dressing(void);
-
-// Decal isolation, for looking at a deck stamp on its own: hide every car body,
-// and wipe the laid rubber. A contact shadow is otherwise a dark patch under an
-// opaque car on a deck carrying dark tyre trails, which is unreadable — see the
-// warp bench (?scenario=warp), which binds these to keys.
-TTP_ABI void ttp_display_debug_hide_cars(int on);
-TTP_ABI void ttp_display_debug_wipe_skids(void);
 
 /* FEATURE ABLATION, for the per-feature cost map. Each bit KEEPS one group of
  * renderables; a cleared bit hides it, so the GPU timer around the frame reads
@@ -989,31 +956,6 @@ TTP_ABI void ttp_display_debug_wipe_skids(void);
  * frame. TTP_FEAT_ALL | this = 0x10009FFC. */
 #define TTP_DEBUG_SET_ID 0x10000000
 TTP_ABI void ttp_display_debug_features(unsigned int mask);
-
-/* DEBUG: tilt every chase rig to `deg` below level by raising or lowering the
- * eye; the distance behind the car stays authored (ttp/camera.h). A negative
- * deg restores the authored height. Answers the AUTHORED pitch, with or
- * without a display, so a slider reads its default by resetting. */
-TTP_ABI double ttp_display_debug_chase_pitch(double deg);
-
-/* DEBUG: the rig a chase cam eases to while its car is a monster truck — its
- * pitch in degrees below level (held whatever the two other sliders do), and
- * how far further back than the race rig it sits, in world units. A negative
- * value restores the authored one. Each answers its AUTHORED value, with or
- * without a display. */
-TTP_ABI double ttp_display_debug_monster_pitch(double deg);
-TTP_ABI double ttp_display_debug_monster_back(double units);
-
-/* DEBUG: the sand dust's look, knob by knob in TtpRenderer::SandDustKnob's order
- * (rate, life, start size, end size, opacity, flatness, trail, drift, rise, drag,
- * whiteness, turn boost, bite boost). A negative value restores the authored
- * one. Answers the AUTHORED value, with or without a display, so a slider reads
- * its default by resetting. Knobs past those are the road strip's overrides
- * (TtpRenderer.h's kStrip* enum, with their units) under another contract: a
- * NaN value only reads, anything else is a value (a negative too, so nothing
- * restores), and the answer is what the resident scene was built with (for
- * the two spring knobs, the live value), or 0 with no display. */
-TTP_ABI double ttp_display_debug_sand_dust(int knob, double value);
 
 #ifdef __cplusplus
 }

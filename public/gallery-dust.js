@@ -1,11 +1,8 @@
-// The dust off each cup's road strip, side by side: one framed display per
-// biome on the strip oval (shared/devTracks.js `strip`), a few cars in its one
-// view, each holding a lane of its own (the strip showcase, ttp_runtime.cc), and
-// the strip tuner's controls under it (display/stripTuner.js). The page's hash
-// carries the cars, where they drive (as monster trucks or not), the dust's
-// spread, the camera, the detail tier, the hidden cups and every changed
-// value, so a reload keeps the session.
-import { BIOMES, stripControls, stripQuery } from '/display/stripTuner.js';
+// Compare the cups' strip visuals on a shared oval with the same slowdown.
+const BIOMES = [
+  ['beach', 'Beach'], ['snow', 'Snow'], ['grass', 'Backyard'],
+  ['canyon', 'Canyon'], ['playroom', 'Playroom']
+];
 
 const saved = new URLSearchParams(location.hash.slice(1));
 let cars = saved.get('cars') || '3';
@@ -14,32 +11,24 @@ let monster = saved.get('monster') === '1';   // the field drives as monster tru
 // The showcase kind every display runs (ttp_item_showcase).
 const kind = () => mode + (monster ? '+monster' : '');
 let cam = saved.get('cam') || 'chase';
-// How far a turn or a slide throws the dust outward (the renderer's kDustDrift
-// knob, the same in every biome); empty keeps the authored value.
-let spread = saved.get('spread') || '';
-const DRIFT = 7;   // its index in ttp_display_debug_sand_dust
 // The detail tier the displays draw (?detail=): the lite tier's dust is its
 // own (TtpRenderer.h, kSandPuffs). Empty keeps the tier they draw unasked.
 let detail = saved.get('detail') || '';
-// Snow's and Playroom's strips throw no dust (theme.cc), so they start hidden;
-// the tuner's dust switch turns theirs on.
+// Snow and Playroom start hidden because their strips throw no dust.
 const hidden = new Set(saved.has('hide') ? saved.get('hide').split(',').filter(Boolean) : ['snow', 'playroom']);
-const values = new Map(BIOMES.map(([biome]) => [biome, saved.get(biome) || '']));   // each cup's changed values
 const frames = [];   // [biome, iframe]
 
 const save = () => {
   const h = new URLSearchParams({ cars, mode, cam, hide: [...hidden].join(',') });
-  if (spread) h.set('spread', spread);
   if (monster) h.set('monster', '1');
   if (detail) h.set('detail', detail);
-  for (const [biome, q] of values) if (q) h.set(biome, q);
   history.replaceState(null, '', '#' + h);
 };
 
 // One player (the camera's car) and the rest CPU fill, on the race scenario.
-const src = (biome) => '/?' + new URLSearchParams({ test: '1', scenario: 'racing', track: 'strip', biome,
+const src = (biome) => '/?' + new URLSearchParams({ scenario: 'racing', track: 'strip', biome,
   players: '1', bots: String(cars - 1), seed: '1', showcase: kind(), laps: '999', hud: '0' })
-  + (detail ? '&detail=' + detail : '') + (values.get(biome) ? '&' + values.get(biome) : '');
+  + (detail ? '&detail=' + detail : '');
 
 // The camera: the first car's chase cell, or the lobby's, which draws no cells
 // and cuts between the race's battles and chases (Stage._syncCells, CAM.COVERAGE).
@@ -48,18 +37,6 @@ const aim = (win) => {
   if (!scene) return;
   scene.soloCam = scene.coverage = cam === 'lobby';
 };
-const spreadInput = document.getElementById('spread'), spreadVal = document.getElementById('spread-val');
-const paintSpread = (v) => { spreadInput.value = v; spreadVal.textContent = Number(v).toFixed(2); };
-// Pushes the page's spread to a display; with none set, shows the authored one.
-const throwOut = (win) => {
-  const display = win.__scene?.display;
-  if (!display) return;
-  const authored = display.debugSandDust(DRIFT, -1);
-  if (spread) display.debugSandDust(DRIFT, Number(spread));
-  else paintSpread(authored);
-};
-if (spread) paintSpread(spread);
-
 const cells = document.getElementById('cells');
 const show = document.getElementById('show');
 for (const [biome, label] of BIOMES) {
@@ -68,16 +45,9 @@ for (const [biome, label] of BIOMES) {
   const title = document.createElement('h2');
   title.textContent = label;
   const frame = document.createElement('iframe');
-  const controls = document.createElement('div');
-  controls.className = 'controls';
-  // Every load of the display (the first, a reset's, a change of cars) gets
-  // fresh controls; the empty frame's own load is not one.
   frame.addEventListener('load', () => {
     if (!frame.src) return;
     const win = frame.contentWindow;
-    const note = () => { values.set(biome, stripQuery(win)); save(); };
-    controls.replaceChildren(stripControls(win, () => win.__scene, note));
-    note();
     // A framed preview holds its first frame for the gallery's sake
     // (TestHarness holdFrame): set it running in the page's mode (a reset
     // reloads the one it was opened in), and drop the corner buttons, which
@@ -88,7 +58,6 @@ for (const [biome, label] of BIOMES) {
       win.__preview.play();
       win.__showcase(kind());
       aim(win);
-      throwOut(win);
       paintDetail(win.__scene.detail);
       win.document.getElementById('corner-btns').style.display = 'none';
     }, 200);
@@ -110,7 +79,7 @@ for (const [biome, label] of BIOMES) {
   });
   show.append(toggle);
   frames.push([biome, frame]);
-  cell.append(title, frame, controls);
+  cell.append(title, frame);
   cells.append(cell);
   lay();
 }
@@ -137,12 +106,6 @@ monsterBtn.addEventListener('click', () => {
   for (const [, frame] of frames) frame.contentWindow.__showcase?.(kind());
   save();
 });
-spreadInput.addEventListener('input', () => {
-  spread = spreadInput.value;
-  paintSpread(spread);
-  for (const [, frame] of frames) if (frame.src) throwOut(frame.contentWindow);
-  save();
-});
 choice('cam', () => cam, (c) => {
   cam = c;
   for (const [, frame] of frames) if (frame.src) aim(frame.contentWindow);
@@ -161,8 +124,3 @@ const paintDetail = choice('detail', () => detail, (d) => {
   for (const [biome, frame] of frames) if (frame.src) frame.src = src(biome);
 });
 save();
-
-document.getElementById('copy').addEventListener('click', () => {
-  const text = [...values].filter(([, q]) => q).map(([biome, q]) => `${biome}: ${q}`).join('\n');
-  navigator.clipboard.writeText(text || 'nothing changed');
-});

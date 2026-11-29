@@ -96,9 +96,6 @@ struct DisplayState {
     std::vector<bool> rosterPlayers;
     std::vector<ScalarId> cells;        // cars owning a split-screen cell, in cell order
     std::map<std::string, ChaseCam> chase;
-    float chaseHeight = CHASE_HEIGHT;   // ttp_display_debug_chase_pitch; authored otherwise
-    // ttp_display_debug_monster_{pitch,back}; negative = authored
-    float monsterPitch = -1, monsterBack = -1;
     FollowCam follow;                   // CAM_FOLLOW's rig; reset with `chase`
     Coverage coverage;                  // CAM_COVERAGE's shot; reset with `chase`
     CoverChase coverChase;              // ...and its CHASE shot's rig

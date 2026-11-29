@@ -929,7 +929,3 @@ if (_scenario) {
     color: _int(_params.get('color'), 0)
   }));
 }
-
-// No debug-settings wrench on the controller — it's the player-facing phone, so the
-// query-param editor would ship to real players. Scenarios are still reachable
-// directly via ?scenario=…&color=… (handled above); the gallery drives them that way.

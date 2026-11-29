@@ -345,7 +345,7 @@ test('both JS transports default to the wasm retry budget', { skip }, async () =
 
 test('the live wasm engine ships the manifest steering exponent', { skip }, async () => {
   const abi = await loadAbi();
-  // Read before anything calls ttp_set_steer_expo, so this is game.cc's own
+  // This reads game.cc's own
   // default arriving in the browser — the number the shipped game actually
   // steers with, not a source literal.
   assert.equal(abi.getSteerExpo(), protocol.STEER.EXPO,

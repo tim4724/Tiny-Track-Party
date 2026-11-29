@@ -158,7 +158,7 @@ function makeWebBackend() {
       page.on('console', (m) => { if (counting) lines.push(m.text()); });
       page.on('pageerror', (e) => console.error('  [page]', e.message));
 
-      const url = `http://127.0.0.1:${server.port}/?test=1&scenario=bench&players=${players}`
+      const url = `http://127.0.0.1:${server.port}/?scenario=bench&players=${players}`
           + `&track=${track}&seed=${SEED}&dpr=${dpr}${detail ? `&detail=${detail}` : ''}`;
       console.log(`# ${url}`);
       await page.goto(url);

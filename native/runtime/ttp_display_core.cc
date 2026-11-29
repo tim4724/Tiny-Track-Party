@@ -184,14 +184,6 @@ void ttp_display_gallery_mask(uint32_t mask) {
     if (g_disp) g_disp->galleryMask = mask;
 }
 
-void ttp_display_model_variant(const char* model, int variant) {
-    if (g_disp && g_disp->renderer) g_disp->renderer->setModelVariant(model, variant);
-}
-
-void ttp_display_bench(const char* model) {
-    (void)model;
-}
-
 const char* ttp_display_set_layout(void) {
     // The renderer owns the string (it is written when the static scene
     // builds), so this hands back its buffer rather than copying into a static
@@ -748,14 +740,12 @@ const char* ttp_display_chase_rig_json(double x, double y, double z, double fx, 
     // The rig is run, not solved: a fresh one snaps on its first update, then
     // the car drives the straight and the spring settles to its lag (v/rate)
     // and the lens to its speed width, as in a race. Four seconds is well past
-    // the slowest ease (FOV_FALL). The height is the authored one unless the
-    // debug pitch slider has moved it, like a race.
-    const float height = g_disp ? g_disp->chaseHeight : ttp::rt::CHASE_HEIGHT;
+    // the slowest ease (FOV_FALL).
     const double v = spd * ttp::VMAX, dt = 1.0 / 120.0;
     ttp::rt::ChaseCam rig;
     double run = 0;
     for (int i = 0; i < 480; i++) {
-        rig.update(pose, (float) spd, (float) dt, false, height);
+        rig.update(pose, (float) spd, (float) dt);
         run += v * dt;
         pose.pos = ttp::Vec3{ x + fwd.x * run, y, z + fwd.z * run };
     }
@@ -922,39 +912,8 @@ const char* ttp_display_profile_names(void) {
     return joined.c_str();
 }
 
-void ttp_display_debug_hide_cars(int on) {
-    if (g_disp && g_disp->renderer) g_disp->renderer->debugHideCars(on != 0);
-}
-
-void ttp_display_debug_wipe_skids(void) {
-    if (g_disp && g_disp->renderer) g_disp->renderer->debugWipeSkids();
-}
-
 void ttp_display_debug_features(unsigned int mask) {
     if (g_disp && g_disp->renderer) g_disp->renderer->debugFeatureMask((uint32_t) mask);
-}
-
-double ttp_display_debug_chase_pitch(double deg) {
-    if (g_disp) {
-        g_disp->chaseHeight = deg < 0 ? ttp::rt::CHASE_HEIGHT
-                                      : ttp::rt::chaseHeightForPitch((float) deg);
-    }
-    return ttp::rt::chasePitchDeg(ttp::rt::CHASE_HEIGHT);
-}
-
-double ttp_display_debug_monster_pitch(double deg) {
-    if (g_disp) g_disp->monsterPitch = deg < 0 ? -1 : (float) deg;
-    return ttp::rt::authoredMonsterPitch();
-}
-
-double ttp_display_debug_monster_back(double units) {
-    if (g_disp) g_disp->monsterBack = units < 0 ? -1 : (float) units;
-    return ttp::rt::MONSTER_CAM_BACK;
-}
-
-double ttp_display_debug_sand_dust(int knob, double value) {
-    if (g_disp && g_disp->renderer) return g_disp->renderer->debugSandDust(knob, (float) value);
-    return TtpRenderer::sandDustAuthored(knob);
 }
 
 const char* ttp_display_debug_live_dressing(void) {
@@ -967,41 +926,6 @@ const char* ttp_display_debug_live_dressing(void) {
     }
     ttp::canonical_stringify_into(o, buf);
     return buf.c_str();
-}
-
-const char* ttp_display_debug_decals(void) {
-    static std::string json;
-    json = "[";
-    if (g_disp && g_disp->renderer) {
-        const auto& v = g_disp->renderer->debugDeckDecals();
-        char buf[400];
-        for (size_t i = 0; i < v.size(); i++) {
-            if (i) json += ',';
-            snprintf(buf, sizeof buf,
-                    "{\"s\":%.4f,\"lat\":%.4f,\"halfS\":%.4f,\"halfLat\":%.4f,"
-                    "\"r\":%.4f,\"g\":%.4f,\"b\":%.4f,\"a\":%.4f,"
-                    "\"inner\":%.3f,\"ellipse\":%.1f,\"knee\":%.3f,\"car\":%.0f,"
-                    // The GROUND-CONFORM's numbers, not the shadow's: the worst
-                    // wheel-to-deck gap and the rendered pose's jitter beside
-                    // the contract pose's. The sim's own snapshot cannot show
-                    // any of it, because the conform runs after it.
-                    //
-                    // MEANINGFUL ON CAR ENTRIES ONLY. They ride `shape`, which
-                    // is spare on a car entry but on a PROFILE decal is
-                    // genuinely inner/ellipse/knee/chevrons — so these four keys
-                    // on a pad or an oil slick are that profile wearing the
-                    // wrong labels. Filter on `car` before reading them.
-                    "\"wheelGap\":%.4f,\"jitter\":%.5f,"
-                    "\"rawJitter\":%.5f,\"upJitter\":%.5f}",
-                    v[i].rect.x, v[i].rect.y, v[i].rect.z, v[i].rect.w,
-                    v[i].color.x, v[i].color.y, v[i].color.z, v[i].color.w,
-                    v[i].shape.x, v[i].shape.y, v[i].shape.z, v[i].car,
-                    v[i].shape.x, v[i].shape.y, v[i].shape.z, v[i].shape.w);
-            json += buf;
-        }
-    }
-    json += ']';
-    return json.c_str();
 }
 
 }  // extern "C"

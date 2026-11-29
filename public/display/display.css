@@ -543,11 +543,6 @@ html:not(.device-choice-dismissed) #trailer { z-index: 31; }
    button's corner, so the 80vw clearance only costs width: go nearly edge to edge. */
 @media (orientation: portrait) { html:not(.device-choice-dismissed) #trailer video { width: calc(100vw - 1.25rem); } }
 .trailer__close { position: absolute; top: var(--safe-y); right: var(--safe-x); }
-/* The debug gear floats over every layer (debugPanel.css); not over the film. */
-#trailer:not(.hidden) ~ .dbg-fab { display: none; }
-/* The phone landing is the public face of the page: no dev gear over it. */
-html:not(.device-choice-dismissed) .dbg-fab { display: none; }
-
 /* Legal footer (.site-foot lives in theme.css) — pinned along the bottom of the
    title board rather than sitting in its centred column, so it never pushes the
    wordmark off the optical centre. It stops short of the version badge's

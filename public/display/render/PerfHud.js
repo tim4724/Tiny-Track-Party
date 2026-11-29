@@ -181,7 +181,7 @@ export class PerfHud {
     const editable = (t) => !!t && (t.isContentEditable ||
       t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.tagName === 'SELECT');
     window.addEventListener('keydown', (e) => {
-      if (editable(e.target)) return; // don't hijack a 'p' typed into the debug panel
+      if (editable(e.target)) return; // leave keys alone while typing
       if (e.key === 'p' || e.key === 'P') this.toggle();
     });
   }

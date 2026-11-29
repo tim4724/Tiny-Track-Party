@@ -745,8 +745,8 @@ void TtpRenderer::renderCars(const TtpFrameInput& input, const TtpCarInput* cars
             CarWheels& rw = mCarWheels[i];
             float3 deck[4], real[4];
             bool ok = true;
-            // Body springs over the strip's step (mStripSpring).
-            const float STRIP_K = mStripSpring[0], STRIP_D = mStripSpring[1];
+            // The body bounces after a wheel climbs onto or drops off the strip.
+            constexpr float STRIP_K = 420.0f, STRIP_D = 16.0f;
             const float sdt = std::min(std::max(input.dt, 1e-3f), 0.05f);
             for (int k = 0; k < 4; k++) {
                 // Where this wheel stands, carried out along the body's axes.
@@ -796,17 +796,6 @@ void TtpRenderer::renderCars(const TtpFrameInput& input, const TtpCarInput* cars
                 for (int k = 0; k < 4; k++) wheelDeck[k] = real[k];
                 seatMid = mid;
                 seated = true;
-                // The residual, free: how far each contact still sits off the
-                // fitted plane. On a deck that twists inside one wheelbase no
-                // pose can take this to zero, so it is the honest size of the
-                // compromise — and it is what the wheel travel below absorbs.
-                float worst = 0;
-                for (int k = 0; k < 4; k++) {
-                    worst = std::max(worst, std::fabs(dot(deck[k] - mid, up)));
-                }
-                rw.wheelGap = worst;
-            } else {
-                rw.wheelGap = 0;   // or the readback reports the last good frame's
             }
             // The probes were carried out along the CONTRACT axes and the fit
             // then replaced them. Re-probing against the fitted axes would move
@@ -840,28 +829,6 @@ void TtpRenderer::renderCars(const TtpFrameInput& input, const TtpCarInput* cars
             constexpr float AIR_DROOP = 0.04f, AIR_DROOP_RATE = 20.0f;
             const float droopTo = c.airborne > 0.5f ? AIR_DROOP : 0.0f;
             w.droop += (droopTo - w.droop) * (1.0f - std::exp(-AIR_DROOP_RATE * dt));
-        }
-        // Jitter diagnostics (ttp_display_debug_decals). Second differences: a
-        // car driving smoothly over a smooth deck has a near-constant first
-        // difference, so what survives differencing twice is frame-to-frame
-        // wobble. `upJitter` is the number the previous attempt at this needed
-        // and did not have — position was checked against the contract pose and
-        // agreed, but the contract pose has NO NORMAL to check the other half
-        // against, and the lean was the half that was wrong.
-        if (i < mCarWheels.size()) {
-            CarWheels& rw = mCarWheels[i];
-            const float3 raw{ c.pos.x, c.pos.y, c.pos.z };
-            const float3 step = carPos - rw.prevPos, rawStep = raw - rw.prevRaw;
-            const float3 upStep = up - rw.prevUp;
-            if (rw.hasPrev) {
-                rw.jitter = length(step - rw.prevStep);
-                rw.rawJitter = length(rawStep - rw.prevRawStep);
-                rw.upJitter = length(upStep - rw.prevUpStep);
-            }
-            rw.prevStep = step;       rw.prevPos = carPos;
-            rw.prevRawStep = rawStep; rw.prevRaw = raw;
-            rw.prevUpStep = upStep;   rw.prevUp = up;
-            rw.hasPrev = true;
         }
         carPosW[i] = carPos;
         float carS = 0, carLat = 0;   // this car's spot on the ribbon, projected once
@@ -1011,18 +978,12 @@ void TtpRenderer::renderCars(const TtpFrameInput& input, const TtpCarInput* cars
                 setAssetInScene(mCarGhostAssets.size() > i ? mCarGhostAssets[i] : nullptr,
                         mCarGhostIn[i], wantGhosts);
             }
-            // DECAL ISOLATION (debug): collapse the body to a point so the deck
-            // stamp is the only thing left on the road. Applied to the
-            // TRANSFORM, not to scene membership, so nothing about the stamp
-            // changes — it is built from the pose above and never reads these
-            // matrices back.
-            const mat4f hide = mat4f::scaling(float3{ 0, 0, 0 });
             if (isMonster && mMonsterInstances.size() > i && mMonsterInstances[i]) {
                 tcm.setTransform(tcm.getInstance(mMonsterInstances[i]->getRoot()),
-                        mHideCars ? rigPose * hide : rigPose);
+                        rigPose);
             }
             tcm.setTransform(tcm.getInstance(mCarAssets[i]->getRoot()),
-                    mHideCars ? pose * hide : pose);
+                    pose);
             if (mMonsterViews.size() > i) {
                 MonsterView& mv = mMonsterViews[i];
                 mv.on = isMonster;
@@ -1209,13 +1170,7 @@ void TtpRenderer::renderCars(const TtpFrameInput& input, const TtpCarInput* cars
             // that seed alive now that the car itself does not project.
             if (mDecalProjHint.size() <= i) mDecalProjHint.resize(i + 1, -1);
             mDecalProjHint[i] = mTrack->ringHint(carS);
-            // The CPU entry below is READBACK ONLY — the
-            // ttp_display_debug_decals row the warp bench reads, with the
-            // conform diagnostics riding its shape field. The pass draws
-            // (TtpRenderer.h, mCarShadowVbRing); a scene without its material
-            // gets no shadow, no row, and those slots go to the auras.
-            if (mRoadInst && mCarShadowMi
-                    && (int) mDeckDecals.size() < kMaxDeckDecals) {
+            if (mRoadInst && mCarShadowMi) {
                 // ON THE ROAD'S OWN SURFACE (vshadow.mat): the strip sits on
                 // the deck's own planes, biased toward the eye by a fraction
                 // of its distance, so a tyre in front wins the depth test and
@@ -1265,22 +1220,6 @@ void TtpRenderer::renderCars(const TtpFrameInput& input, const TtpCarInput* cars
                     placeCarShadow(i, aPos, wF, wR, halfF, halfR, carS, blobA,
                             carShadowFitFor(i));
                 }
-                mDeckDecals.push_back({
-                        float4{ carS, carLat, halfF, halfR },
-                        float4{ mShadowInkLinear.x, mShadowInkLinear.y,
-                                mShadowInkLinear.z, blobA },
-                        // `shape` is the profile decals' (inner/ellipse/knee/
-                        // chevrons) and a car entry draws none of it, so it
-                        // carries the GROUND CONFORM's numbers out to
-                        // ttp_display_debug_decals instead — the worst wheel gap
-                        // and the pose jitter, which the conform running AFTER
-                        // the sim's snapshot puts beyond every other readback.
-                        // Filter on `car` before believing these four.
-                        float4{ mCarWheels.size() > i ? mCarWheels[i].wheelGap : 0.0f,
-                                mCarWheels.size() > i ? mCarWheels[i].jitter : 0.0f,
-                                mCarWheels.size() > i ? mCarWheels[i].rawJitter : 0.0f,
-                                mCarWheels.size() > i ? mCarWheels[i].upJitter : 0.0f },
-                        /*car=*/1.0f });
             }
         }
         // Boost wind streaks (SceneRenderer STREAK_*): while boosting, cycle
@@ -2215,7 +2154,7 @@ void TtpRenderer::buildSandDraws(const TrackBin& tb) {
 void TtpRenderer::renderSandSpray(const TtpFrameInput& input, const TtpCarInput* cars,
         uint32_t nCars) {
     if (mSandEntity.isNull()) return;
-    // The look's knobs are mSandDust[kDust*] (TtpRenderer.h has them).
+    // The authored puff parameters are in TtpRenderer.h.
     constexpr float SHED = 12.0f;                     // puffs a second off a tyre just off the sand
     constexpr float BODY = 0.65f, RIM = 0.93f;        // a puff's ring radii, as its radius's share
     constexpr float BELLY = 0.45f;                    // the belly's height, as the top's share
@@ -2487,25 +2426,6 @@ void TtpRenderer::renderSandSpray(const TtpFrameInput& input, const TtpCarInput*
     rcm.setGeometryAt(rcm.getInstance(mSandEntity), 0, RenderableManager::PrimitiveType::TRIANGLES,
             mSandVbRing[mSandRingAt], mSandIb, 0, indices);
     mSandDrawn = any;
-}
-
-float TtpRenderer::debugSandDust(int knob, float value) {
-    if (knob == kStripSpringK || knob == kStripSpringD) {
-        float& v = mStripSpring[knob - kStripSpringK];
-        if (value == value) v = value;
-        return v;
-    }
-    if (knob >= kDustKnobs && knob < kStripKnobsEnd) {
-        if (value == value) {
-            mStripDebug[knob - kDustKnobs] = value;
-            mStripSet[knob - kDustKnobs] = true;
-            dropStaticKey();
-        }
-        return mStripBuilt[knob - kDustKnobs];
-    }
-    if (knob < 0 || knob >= kDustKnobs) return 0.0f;
-    mSandDust[knob] = value < 0 ? kSandDustAuthored[knob] : value;
-    return kSandDustAuthored[knob];
 }
 
 void TtpRenderer::resetSandState() {

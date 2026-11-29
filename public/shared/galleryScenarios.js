@@ -130,8 +130,6 @@ export const GALLERY_SCENARIOS = [
   // different camera per platform. Every capture passes the hold through
   // unchanged and shoots once the engine reports it held.
   //
-  // A MOMENT IS PICKED, NOT GUESSED: scrub the race in /trailer.html and press
-  // Copy still, which previews the held frame exactly and copies these terms.
   // Early moments are the start grid in grid order; the field strings out from
   // about fifteen seconds in.
   //
@@ -173,15 +171,15 @@ export const GALLERY_SCENARIOS = [
   // so each card shows that cup's ground, its step, its tyre marks and its
   // dust in one loop. Live only: no race reaches these moments by itself.
   { id: 'strip-beach', key: 'racing', title: 'Road strip: Beach (sand)', animated: true, liveOnly: true,
-    params: { track: 'strip', biome: 'beach', players: 1, bots: 0, seed: 1, showcase: 'strip', striptune: 1 } },
+    params: { track: 'strip', biome: 'beach', players: 1, bots: 0, seed: 1, showcase: 'strip', laps: 999 } },
   { id: 'strip-snow', key: 'racing', title: 'Road strip: Snow (powder)', animated: true, liveOnly: true,
-    params: { track: 'strip', biome: 'snow', players: 1, bots: 0, seed: 1, showcase: 'strip', striptune: 1 } },
+    params: { track: 'strip', biome: 'snow', players: 1, bots: 0, seed: 1, showcase: 'strip', laps: 999 } },
   { id: 'strip-backyard', key: 'racing', title: 'Road strip: Backyard (gravel)', animated: true, liveOnly: true,
-    params: { track: 'strip', biome: 'grass', players: 1, bots: 0, seed: 1, showcase: 'strip', striptune: 1 } },
+    params: { track: 'strip', biome: 'grass', players: 1, bots: 0, seed: 1, showcase: 'strip', laps: 999 } },
   { id: 'strip-canyon', key: 'racing', title: 'Road strip: Canyon (dirt)', animated: true, liveOnly: true,
-    params: { track: 'strip', biome: 'canyon', players: 1, bots: 0, seed: 1, showcase: 'strip', striptune: 1 } },
+    params: { track: 'strip', biome: 'canyon', players: 1, bots: 0, seed: 1, showcase: 'strip', laps: 999 } },
   { id: 'strip-playroom', key: 'racing', title: 'Road strip: Playroom (felt)', animated: true, liveOnly: true,
-    params: { track: 'strip', biome: 'playroom', players: 1, bots: 0, seed: 1, showcase: 'strip', striptune: 1 } },
+    params: { track: 'strip', biome: 'playroom', players: 1, bots: 0, seed: 1, showcase: 'strip', laps: 999 } },
   // The scripted-beat cards (pause, a dropped seat, a finisher) hold too, and the
   // beat runs AFTER the hold: a wall-clock delay put a slow TV's beat at the start
   // line with GO still up. The moments sit just under the web preview's own spin
