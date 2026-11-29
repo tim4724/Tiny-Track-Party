@@ -75,7 +75,12 @@ TtpRenderer::CellRect TtpRenderer::cellRect(uint32_t n, uint32_t i) const {
     if (capW < cw) {
         cw = capW;
     } else {
-        const uint32_t baseH = (uint32_t) std::lround((float) cw / CELL_BASE_ASPECT);
+#ifdef TTP_APP_CLIP_CAPTURE
+        constexpr float baseAspect = 3.0f / 2.0f;
+#else
+        constexpr float baseAspect = CELL_BASE_ASPECT;
+#endif
+        const uint32_t baseH = (uint32_t) std::lround((float) cw / baseAspect);
         if (baseH < ch) ch = baseH;
     }
     // Centre what the columns and rows actually cover, so integer division can't

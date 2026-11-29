@@ -85,6 +85,12 @@ export const ARTWORK_FAMILIES = [
     bake: 'npm run bake:shelf'
   },
   {
+    id: 'app-clip',
+    title: 'App Clip',
+    blurb: 'The header image for the Tiny Track App Clip card, captured from the four-player race.',
+    bake: 'npm run bake:appclip'
+  },
+  {
     id: 'items',
     title: 'Item chips',
     blurb: 'Hand-authored SVG, not baked — the one family here that is source rather than output. '
@@ -93,7 +99,15 @@ export const ARTWORK_FAMILIES = [
   }
 ];
 
+export const APP_CLIP_BANNER = {
+  id: 'app-clip-banner', family: 'app-clip', title: 'App Clip header',
+  file: 'brand/appclip/tinytrack-appclip-3000x2000.jpg', w: 3000, h: 2000,
+  drawnAt: 360, bake: 'npm run bake:appclip', scene: 'four-way',
+  note: 'Four-way split screen, rendered at 3:2 with the in-game HUD.'
+};
+
 export const ARTWORK = [
+  APP_CLIP_BANNER,
   // ---- the square icon -----------------------------------------------------
   { id: 'icon-1024', family: 'icon', file: 'brand/icon-1024.png', w: 1024, h: 1024,
     drawnAt: 220, bake: 'npm run bake:wordmark',
@@ -218,5 +232,6 @@ export const ARTWORK_SWEEP = [
   // leaves the old jpg behind — and reconciling only against carousel.json would
   // never see it, which made the orphan test's own title untrue.
   { dir: 'public/assets/brand/tv/shelf', skip: [] },
-  { dir: 'public/assets/brand/web', skip: [] }
+  { dir: 'public/assets/brand/web', skip: [] },
+  { dir: 'public/assets/brand/appclip', skip: [] }
 ];

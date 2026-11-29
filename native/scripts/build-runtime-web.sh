@@ -27,12 +27,20 @@
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
+BUILD="$ROOT/native/build/web"
+APP_CLIP_CAPTURE=OFF
+if [[ $# -eq 1 && "$1" == --app-clip-capture ]]; then
+    APP_CLIP_CAPTURE=ON
+    BUILD="$ROOT/native/build/web-app-clip"
+elif [[ $# -ne 0 ]]; then
+    echo "usage: $0 [--app-clip-capture]" >&2
+    exit 2
+fi
 # shellcheck disable=SC1091
 source "$ROOT/native/scripts/filament-checkout.sh"   # sets FILAMENT_SRC + FILAMENT_COMMIT
 require_local_install wasm-
 EMSDK_DIR="${EMSDK_DIR:-${EMSDK:-$HOME/emsdk}}"
 EMSDK_VERSION="6.0.9"   # 6.0.4 was the first green build (2026-07-24); bump deliberately, and REBUILD the Filament wasm SDK with it
-BUILD="$ROOT/native/build/web"
 OUTDIR="$ROOT/public/display/engine/native"
 
 # --- 1. emsdk ---------------------------------------------------------------
@@ -63,6 +71,20 @@ if ! cmp -s "$FILAMENT_SRC/third_party/meshoptimizer/src/meshoptimizer.h" \
     exit 1
 fi
 
+build_module() {
+    emcmake cmake -S "$ROOT/native" -B "$BUILD" -G Ninja \
+        -DCMAKE_BUILD_TYPE=Release -DFILAMENT_SDK="$SDK" \
+        -DTTP_APP_CLIP_CAPTURE="$APP_CLIP_CAPTURE" > /dev/null
+    cmake --build "$BUILD" --target ttp_runtime_web --parallel
+}
+
+if [[ "$APP_CLIP_CAPTURE" == ON ]]; then
+    # The banner uses the existing materials. Keep its renderer in the separate
+    # build directory so the capture cannot replace the game's web artifact.
+    build_module
+    exit
+fi
+
 # The licence texts the binary owes to the two pinned toolchains, regenerated
 # here because this is where both checkouts exist; commit them with the wasm
 # (public/assets/licenses/SOURCES.md).
@@ -74,9 +96,7 @@ node "$ROOT/scripts/gen-upstream-licenses.mjs"
 "$ROOT/native/scripts/build-materials.sh" "$MATC" "$OUTDIR" opengl mobile
 
 # --- 4. the module ----------------------------------------------------------
-emcmake cmake -S "$ROOT/native" -B "$BUILD" -G Ninja \
-    -DCMAKE_BUILD_TYPE=Release -DFILAMENT_SDK="$SDK" > /dev/null
-cmake --build "$BUILD" --target ttp_runtime_web --parallel
+build_module
 
 cp "$BUILD/ttp_runtime.mjs" "$BUILD/ttp_runtime.wasm" "$OUTDIR/"
 

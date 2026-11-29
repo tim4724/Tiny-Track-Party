@@ -96,6 +96,8 @@ Saving copies the selected 3840×2160 JPEGs into `public/assets/artwork/` and re
 
 Review the launcher icons, tvOS Top Shelf and web landing assets at `/gallery-brand.html`. Regenerate the icons with `npm run bake:icon`. To replace a screenshot marked **Used in brand assets**, assign another selected gallery ID to the appropriate slot in `SHELF_FRAMES` in `public/shared/artworkManifest.js` and run `npm run bake:shelf`. The bake copies the 4K carousel originals and derives the other sizes and crops from those files.
 
+The gallery also previews the 3000×2000 Tiny Track App Clip header. Run `npm run bake:appclip` to capture the four-player scene at 3:2 with its HUD. The command uses the same emsdk and Filament setup as the web engine build and keeps its capture renderer under `native/build/web-app-clip/`. Copy the baked JPEG to `store/appclip/` in the Paper Balloon Controller repo for App Store Connect.
+
 ## Tech Stack
 
 C++17 compiled to WebAssembly for the engine (the Filament renderer at C++20). Vanilla JavaScript + ES modules for the shells, with no build step and no framework. The 3D models are built by the repo's own Blender scripts, in the style of Kenney's toy kits. Transport is the [Party-Sockets](https://github.com/tim4724/Party-Sockets) WebSocket relay plus WebRTC DataChannels for low-latency input. No production dependencies: the server is node builtins only.

@@ -1121,6 +1121,11 @@ if(DEFINED FILAMENT_SDK)
   # (ttp::RaceTrack). The renderer never resolves a track ID — which track to
   # build stays the runtime's call — so this adds a struct, not a catalogue.
   target_link_libraries(ttp_renderer PUBLIC filament-sdk libttp_track PRIVATE ttp_warnings)
+  option(TTP_APP_CLIP_CAPTURE "Render splitscreen at the App Clip banner aspect" OFF)
+  if(EMSCRIPTEN AND TTP_APP_CLIP_CAPTURE)
+    set_property(SOURCE renderer/src/TtpRendererFrame.cpp APPEND PROPERTY
+      COMPILE_DEFINITIONS TTP_APP_CLIP_CAPTURE)
+  endif()
   target_compile_options(ttp_renderer PRIVATE -fno-rtti -fno-exceptions)
   set_target_properties(ttp_renderer PROPERTIES CXX_STANDARD 20)
 endif()
