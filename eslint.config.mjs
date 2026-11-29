@@ -53,7 +53,7 @@ export default [
 
   // ── Browser ES modules: shipped display + controller + partyplug kit ──────
   {
-    files: ['public/**/*.js', 'partyplug/*.js'],
+    files: ['public/**/*.js', 'partyplug/*.js', 'docs/perf/render-review/*.js'],
     languageOptions: {
       ecmaVersion: 'latest',
       sourceType: 'module',

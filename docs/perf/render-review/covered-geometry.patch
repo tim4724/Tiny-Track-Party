@@ -1,0 +1,106 @@
+--- a/native/renderer/src/TtpRenderer.h
++++ b/native/renderer/src/TtpRenderer.h
+@@ -729,7 +729,7 @@
+     // they lead the frame's dynamic stamps (render()'s auraDecals has the
+     // compositing order).
+     void renderCars(const TtpFrameInput& input, const TtpCarInput* cars, uint32_t nCars,
+-            std::vector<filament::math::float3>& carPosW, std::vector<DeckDecal>& auraDecals);
++            std::vector<filament::math::float3>& carPosW, std::vector<DeckDecal>& auraDecals, bool draw);
+     void renderWorld(const TtpFrameInput& input, const TtpCarInput* cars, uint32_t nCars,
+             const std::vector<filament::math::float3>& carPosW, std::vector<DeckDecal>& auraDecals);
+     // render() and advance() are one body: `draw` is where they part.
+@@ -1970,7 +1970,7 @@
+     std::vector<float> mSandPrevSpd;   // ...and speed: the turn and the bite read them
+     uint32_t mSandSeed = 1;
+     void buildSandDraws(const TrackBin& tb);
+-    void renderSandSpray(const TtpFrameInput& input, const TtpCarInput* cars, uint32_t nCars);
++    void renderSandSpray(const TtpFrameInput& input, const TtpCarInput* cars, uint32_t nCars, bool draw);
+     void resetSandState();             // what a race left in the air: puffs and per-tyre memory
+     std::vector<filament::math::float3> mCarShadowPos;     // this frame's rows
+     std::vector<filament::math::half4> mCarShadowC0;        // ...and their baked light
+@@ -2003,7 +2003,7 @@
+     void placeCarShadow(size_t slot, const filament::math::float3& origin,
+             const filament::math::float3& fwd, const filament::math::float3& right,
+             float halfF, float halfR, float carS, float alpha,
+-            const ttp::rt::RoundedFit& fit);
++            const ttp::rt::RoundedFit& fit, bool draw);
+     struct WheelTrail {
+         filament::math::float2 last{}, dir{}, edgeL{}, edgeR{}; // all (s, lat)
+         bool hasEdge = false, seeded = false;
+--- a/native/renderer/src/TtpRendererFrame.cpp
++++ b/native/renderer/src/TtpRendererFrame.cpp
+@@ -678,7 +678,7 @@
+ // method; what crosses a phase boundary crosses as a parameter, so the seam is
+ // readable off the signature. Behaviour is unchanged from the single-body form.
+ void TtpRenderer::renderCars(const TtpFrameInput& input, const TtpCarInput* cars,
+-        uint32_t nCars, std::vector<float3>& carPosW, std::vector<DeckDecal>& auraDecals) {
++        uint32_t nCars, std::vector<float3>& carPosW, std::vector<DeckDecal>& auraDecals, bool draw) {
+     auto& tcm = mEngine->getTransformManager();
+     // The shadow draws start every frame empty — unconditionally, ablation
+     // arm included, so a car that vanished (or a channel switched off
+@@ -1263,7 +1263,7 @@
+                 if ((mRoadMask & kFeatRoadDecals)
+                         && !(mDecalDebug & kDebugNoDecalBlob)) {
+                     placeCarShadow(i, aPos, wF, wR, halfF, halfR, carS, blobA,
+-                            carShadowFitFor(i));
++                            carShadowFitFor(i), draw);
+                 }
+                 mDeckDecals.push_back({
+                         float4{ carS, carLat, halfF, halfR },
+@@ -2054,7 +2054,7 @@
+ // low, drifts behind and thins out. It faces the camera following its car; the
+ // others see it at an angle, which a soft blob forgives.
+ void TtpRenderer::renderSandSpray(const TtpFrameInput& input, const TtpCarInput* cars,
+-        uint32_t nCars) {
++        uint32_t nCars, bool draw) {
+     if (mSandEntity.isNull()) return;
+     // The look's knobs are mSandDust[kDust*] (TtpRenderer.h has them).
+     constexpr float SHED = 12.0f;                     // puffs a second off a tyre just off the sand
+@@ -2228,6 +2228,9 @@
+             due = std::min(due, 1.0f);
+         }
+     }
++    // The puff pool is up to date. Its vertices are rebuilt from the pool
++    // on the next draw, including the first one after a cover lifts.
++    if (!draw) return;
+     const bool any = !mSandPuffs.empty() && input.viewCount > 0;
+     if (!any && !mSandDrawn) return;
+     auto& rcm = mEngine->getRenderableManager();
+@@ -3686,13 +3689,13 @@
+     // their own pass drawn after the deck (placeCarShadow), so a shadow lands
+     // over its car's aura.
+     std::vector<DeckDecal> auraDecals;
+-    renderCars(input, cars, nCars, carPosW, auraDecals);
+-    flushCarShadows();
++    renderCars(input, cars, nCars, carPosW, auraDecals, draw);
++    if (draw) flushCarShadows();
+     mProfile[kProfCars] = ttpNowMs() - tMark; tMark += mProfile[kProfCars];
+     renderWorld(input, cars, nCars, carPosW, auraDecals);
+     mProfile[kProfWorld] = ttpNowMs() - tMark; tMark += mProfile[kProfWorld];
+     renderSkids(input, cars, nCars);
+-    renderSandSpray(input, cars, nCars);
++    renderSandSpray(input, cars, nCars, draw);
+     mProfile[kProfSkids] = ttpNowMs() - tMark; tMark += mProfile[kProfSkids];
+     renderAmbient(input);
+     mProfile[kProfAmbient] = ttpNowMs() - tMark; tMark += mProfile[kProfAmbient];
+--- a/native/renderer/src/TtpRendererDecals.cpp
++++ b/native/renderer/src/TtpRendererDecals.cpp
+@@ -582,7 +582,7 @@
+
+ void TtpRenderer::placeCarShadow(size_t slot, const float3& origin, const float3& fwd,
+         const float3& right, float halfF, float halfR, float carS, float alpha,
+-        const ttp::rt::RoundedFit& fit) {
++        const ttp::rt::RoundedFit& fit, bool draw) {
+     if (slot >= kCarShadowSlots || !mCarShadowMi || !mTrack) return;
+     const float L = mTrack->length;
+     const int N = (int) mTrack->rings.size();
+@@ -592,7 +592,8 @@
+     // clipped to below.
+     const uint64_t key = mCarShadowMaskOfSlot.size() > slot ? mCarShadowMaskOfSlot[slot] : 0;
+     const CarShadowStamp* stamp = carShadowStamp(key, fit);
+-    if (!stamp) return;
++    // Warm a new atlas slot while covered. Its clipped triangles belong to the next draw.
++    if (!stamp || !draw) return;
+     const float4 sup = stamp->support;
+     // The stamp-local (u, v) lands in its atlas tile; the peak alpha rides
+     // with it, doubled under TTP_DEBUG_SHADOW_SOLID so the field saturates at

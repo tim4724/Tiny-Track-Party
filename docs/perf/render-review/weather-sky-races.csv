@@ -1,0 +1,71 @@
+batch,device,track,run,variant,players,buffer,target_fps,readouts,mean_fps,total_skips,typical_cell_setup_ms,typical_cpu_ms,heavy_gpu_p50_ms
+extra,fire,driftwood,1,painted clouds,4,1280x720,30,33,28.8,11,1.1,7.457,33.72
+extra,fire,driftwood,2,current,4,1280x720,30,33,28.9,9,1.3,7.789,33.63
+extra,fire,driftwood,3,current,4,1280x720,30,32,29.7,10,1.3,7.530,33.70
+extra,fire,driftwood,4,painted clouds,4,1280x720,30,33,28.9,2,1.1,7.486,33.37
+extra,fire,glacier,1,nearby box,4,1280x720,30,33,28.8,9,0.7,7.179,33.19
+extra,fire,glacier,2,current,4,1280x720,30,33,30.0,0,2.4,8.665,33.29
+extra,fire,glacier,3,current,4,1280x720,30,33,29.9,3,2.3,8.410,33.19
+extra,fire,glacier,4,nearby box,4,1280x720,30,32,30.0,1,0.7,7.179,33.23
+extra,streamer,driftwood,1,painted clouds,3,1920x1080,60,33,58.9,35,0.5,3.661,16.17
+extra,streamer,driftwood,2,current,3,1920x1080,60,33,59.2,25,0.6,3.832,15.82
+extra,streamer,driftwood,3,current,3,1920x1080,60,33,59.7,10,0.6,3.836,15.45
+extra,streamer,driftwood,4,painted clouds,3,1920x1080,60,33,59.8,8,0.6,3.751,15.33
+extra,streamer,glacier,1,nearby box,3,1920x1080,60,33,59.3,23,0.4,3.731,15.59
+extra,streamer,glacier,2,current,3,1920x1080,60,33,58.9,34,1.2,4.496,16.23
+extra,streamer,glacier,3,current,3,1920x1080,60,33,58.9,34,1.3,4.432,15.80
+extra,streamer,glacier,4,nearby box,3,1920x1080,60,33,58.8,38,0.3,3.634,16.14
+final,fire,glacier,1,current,4,960x540,60,32,43.2,525,2.1,7.910,27.60
+final,fire,glacier,2,half density,4,960x540,60,32,44.2,498,0.9,7.094,26.29
+final,fire,glacier,3,camera-local,4,960x540,60,33,44.7,500,0.7,6.649,26.09
+final,fire,glacier,4,camera-local,4,960x540,60,32,43.5,520,0.7,6.813,26.58
+final,fire,glacier,5,half density,4,960x540,60,33,43.5,535,0.9,6.903,27.02
+final,fire,glacier,6,current,4,960x540,60,33,42.7,565,2.0,7.963,26.58
+final,streamer,glacier,1,current,3,1920x1080,60,32,59.0,31,1.3,4.638,15.93
+final,streamer,glacier,2,camera-local,3,1920x1080,60,32,58.6,44,0.3,3.731,16.25
+final,streamer,glacier,3,camera-local,3,1920x1080,60,32,59.1,30,0.3,3.719,16.04
+final,streamer,glacier,4,current,3,1920x1080,60,32,58.8,39,1.3,4.468,16.14
+initial,fire,driftwood,1,current,4,1280x720,30,32,29.2,3,1.3,7.894,33.42
+initial,fire,driftwood,2,cloud ring,4,1280x720,30,33,28.8,8,1.2,7.416,33.58
+initial,fire,driftwood,3,cloud ring,4,1280x720,30,33,29.5,13,1.1,7.243,33.64
+initial,fire,driftwood,4,current,4,1280x720,30,33,29.8,5,1.3,7.708,33.47
+initial,fire,glacier,1,current,4,1280x720,30,33,29.0,1,2.3,8.655,33.41
+initial,fire,glacier,2,staggered,4,1280x720,30,32,30.0,1,1.1,7.707,33.16
+initial,fire,glacier,3,half density,4,1280x720,30,32,28.9,5,0.9,7.570,33.28
+initial,fire,glacier,4,half density,4,1280x720,30,33,29.0,1,1.0,7.613,33.11
+initial,fire,glacier,5,staggered,4,1280x720,30,32,28.9,2,1.2,7.884,33.48
+initial,fire,glacier,6,current,4,1280x720,30,33,29.2,4,2.3,8.457,33.25
+motion,fire,driftwood,1,current,4,960x540,60,33,41.2,606,1.2,7.113,28.77
+motion,fire,driftwood,2,nearby world-space,4,960x540,60,33,39.7,654,0.7,6.858,29.43
+motion,fire,driftwood,3,nearby world-space,4,960x540,60,32,42.4,554,0.7,6.772,28.65
+motion,fire,driftwood,4,current,4,960x540,60,33,38.9,675,1.2,7.274,30.61
+motion,fire,glacier,1,current,4,960x540,60,33,43.3,539,2.1,8.032,27.07
+motion,fire,glacier,2,nearby world-space,4,960x540,60,33,43.4,538,0.7,6.743,27.06
+motion,fire,glacier,3,nearby world-space,4,960x540,60,33,42.4,570,0.7,6.869,27.35
+motion,fire,glacier,4,current,4,960x540,60,33,43.4,536,2.0,7.884,25.45
+motion,streamer,driftwood,1,current,3,1920x1080,60,32,59.3,23,0.6,3.885,15.54
+motion,streamer,driftwood,2,nearby world-space,3,1920x1080,60,32,59.8,8,0.4,3.766,15.06
+motion,streamer,driftwood,3,nearby world-space,3,1920x1080,60,32,59.2,27,0.3,3.458,15.88
+motion,streamer,driftwood,4,current,3,1920x1080,60,32,59.0,31,0.6,3.902,16.02
+motion,streamer,glacier,1,current,3,1920x1080,60,32,58.5,46,1.3,4.492,16.31
+motion,streamer,glacier,2,nearby world-space,3,1920x1080,60,32,58.0,63,0.3,3.800,16.80
+motion,streamer,glacier,3,nearby world-space,3,1920x1080,60,32,58.3,52,0.3,3.687,16.69
+motion,streamer,glacier,4,current,3,1920x1080,60,32,58.2,58,1.3,4.507,16.44
+phase,fire,driftwood,1,current,4,960x540,60,33,41.5,600,1.2,6.999,29.43
+phase,fire,driftwood,2,camera-local + painted clouds,4,960x540,60,33,42.5,565,0.6,6.576,28.04
+phase,fire,driftwood,3,camera-local + painted clouds,4,960x540,60,33,43.0,547,0.6,6.463,28.82
+phase,fire,driftwood,4,current,4,960x540,60,32,42.4,552,1.2,7.289,29.13
+phase,streamer,driftwood,1,current,3,1920x1080,60,33,59.2,25,0.6,3.834,15.62
+phase,streamer,driftwood,2,camera-local + painted clouds,3,1920x1080,60,33,59.4,19,0.3,3.504,15.77
+phase,streamer,driftwood,3,camera-local + painted clouds,3,1920x1080,60,33,59.7,11,0.3,3.525,15.58
+phase,streamer,driftwood,4,current,3,1920x1080,60,33,59.8,8,0.7,3.957,15.37
+initial,streamer,driftwood,1,current,3,1920x1080,60,33,59.2,26,0.6,3.952,15.78
+initial,streamer,driftwood,2,cloud ring,3,1920x1080,60,33,59.8,5,0.6,3.824,15.29
+initial,streamer,driftwood,3,cloud ring,3,1920x1080,60,33,59.6,14,0.5,3.716,15.60
+initial,streamer,driftwood,4,current,3,1920x1080,60,33,59.1,30,0.6,3.959,15.65
+initial,streamer,glacier,1,current,3,1920x1080,60,33,59.0,33,1.2,4.483,15.95
+initial,streamer,glacier,2,staggered,3,1920x1080,60,33,58.5,45,0.6,4.071,16.57
+initial,streamer,glacier,3,half density,3,1920x1080,60,33,59.2,28,0.5,3.927,15.81
+initial,streamer,glacier,4,half density,3,1920x1080,60,33,59.1,30,0.4,3.803,16.02
+initial,streamer,glacier,5,staggered,3,1920x1080,60,33,57.7,75,0.6,4.039,17.42
+initial,streamer,glacier,6,current,3,1920x1080,60,33,59.0,32,1.3,4.472,15.93

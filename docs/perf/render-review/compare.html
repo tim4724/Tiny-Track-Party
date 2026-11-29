@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Shipping Lite comparison</title>
+<style>
+  :root { color-scheme: dark; font: 100%/1.5 system-ui, sans-serif; background: #161b1e; color: #f2f4f3 }
+  body { max-width: 64rem; margin: 0 auto; padding: clamp(1rem, 4vw, 3rem) }
+  h1 { font-size: clamp(1.4rem, 4vw, 2.1rem); margin: 0 0 .5rem }
+  p { max-width: 65ch; margin: .6rem 0 1rem; color: #d7dedc }
+  select, button { font: inherit; padding: .35em .65em; border: 1px solid #74827e; border-radius: .3rem }
+  select { max-width: 100% }
+  .controls { display: flex; gap: .75rem; align-items: center; flex-wrap: wrap; margin: .8rem 0 }
+  #view { aspect-ratio: 16 / 9; position: relative; background: #101111; cursor: ew-resize; touch-action: none; overflow: hidden; --at: 50% }
+  #view img { position: absolute; width: 100%; height: 100%; inset: 0; pointer-events: none; user-select: none }
+  #delta { clip-path: inset(0 0 0 var(--at)) }
+  #line { position: absolute; left: var(--at); top: 0; bottom: 0; border-left: 2px solid white; box-shadow: -1px 0 2px black, 1px 0 2px black; pointer-events: none }
+  #view[data-side] #line { display: none }
+  #view[data-side="before"] #delta { visibility: hidden }
+  #view[data-side="after"] #delta { clip-path: none }
+  #view[data-highlight]::after { content: ""; position: absolute; inset: 0; background: #ff00ff; mask: var(--changes) center / 100% 100% no-repeat; pointer-events: none }
+  #view[data-highlight] #line { display: none }
+  #view[data-highlight] { cursor: default }
+  #split { width: min(16rem, 32vw); accent-color: #a6d7c5 }
+  button[aria-pressed="true"] { background: #a6d7c5; color: #13231e }
+</style>
+<h1>Shipping Lite comparison</h1>
+<p>Drag the divider or use Flicker to inspect the same race tick. The split-screen captures show one 640 × 360 player view from a 1280 × 720 race. The single-player capture shows the full 1920 × 1080 frame.</p>
+<div class="controls"><label for="pick">Frame</label>
+<select id="pick">
+  <option value="driftwood-horizon">Driftwood · outer ground</option>
+  <option value="driftwood-hd">Driftwood · outer ground, single player at 1080p</option>
+  <option value="gulch-horizon">Gulch · outer ground</option>
+  <option value="glacier-horizon">Glacier · outer ground</option>
+  <option value="glacier-control">Glacier · identical-settings control</option>
+  <option value="pretzel-sections">Pretzel · shorter road sections</option>
+</select></div>
+<div id="view">
+  <img id="base" alt="Shipping Lite race frame">
+  <img id="delta" alt="">
+  <span id="line" aria-hidden="true"></span>
+</div>
+<div class="controls">
+  <label for="split">Before</label><input id="split" type="range" min="0" max="100" value="50" aria-label="Before and after divider"><span>After</span>
+  <button type="button" id="flicker" aria-pressed="false">Flicker</button><span id="phase"></span>
+  <button type="button" id="highlight" aria-pressed="false">Highlight changed pixels</button>
+</div>
+<p id="note" aria-live="polite"></p>
+<script src="compare.js"></script>
+</html>

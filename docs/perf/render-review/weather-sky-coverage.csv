@@ -1,0 +1,469 @@
+track,variant,sample,visible_weather_pixels,bottom_left,bottom_right,top_left,top_right
+glacier,current,1,4314,1330,1257,841,886
+glacier,current,2,3241,750,711,907,873
+glacier,current,3,5604,1834,1449,1157,1164
+glacier,current,4,4446,1205,1573,511,1157
+glacier,current,5,2636,741,870,509,516
+glacier,current,6,3824,688,725,1678,733
+glacier,current,7,3522,679,682,739,1422
+glacier,current,8,2198,423,338,814,623
+glacier,current,9,3431,889,788,1140,614
+glacier,current,10,3854,999,709,995,1151
+glacier,current,11,3709,1443,964,772,530
+glacier,current,12,5003,1421,880,560,2142
+glacier,current,13,6678,1397,1144,1361,2776
+glacier,current,14,12554,7336,2636,1412,1170
+glacier,current,15,6820,2032,1643,1755,1390
+glacier,current,16,6539,942,3073,1762,762
+glacier,current,17,7428,986,1304,3367,1771
+glacier,current,18,3955,564,613,372,2406
+glacier,current,19,4920,1156,928,1260,1576
+glacier,current,20,9549,3087,2019,1097,3346
+glacier,current,21,5782,1464,1376,1002,1940
+glacier,current,22,4985,1176,1006,1118,1685
+glacier,current,23,6822,1477,1398,1364,2583
+glacier,current,24,7474,1982,1895,1977,1620
+glacier,current,25,10036,3673,3639,1971,753
+glacier,current,26,13196,2710,2812,6569,1105
+glacier,current,27,12417,3699,4408,2845,1465
+glacier,current,28,7647,1339,1399,2145,2764
+glacier,current,29,8883,1815,2640,1382,3046
+glacier,current,30,10656,3057,3754,1021,2824
+glacier,current,31,9148,1657,2000,2683,2808
+glacier,current,32,6847,2353,1274,1332,1888
+glacier,current,33,11924,2297,2724,2048,4855
+glacier,current,34,9610,2961,3115,1644,1890
+glacier,current,35,10636,1705,2524,4923,1484
+glacier,current,36,4630,1217,1494,1499,420
+glacier,current,37,4922,1391,1754,1606,171
+glacier,current,38,8064,1283,1630,1772,3379
+glacier,current,39,4323,1590,1364,877,492
+glacier,staggered,1,4314,1330,1257,841,886
+glacier,staggered,2,3241,750,711,907,873
+glacier,staggered,3,5604,1834,1449,1157,1164
+glacier,staggered,4,4446,1205,1573,511,1157
+glacier,staggered,5,2636,741,870,509,516
+glacier,staggered,6,3824,688,725,1678,733
+glacier,staggered,7,3522,679,682,739,1422
+glacier,staggered,8,2198,423,338,814,623
+glacier,staggered,9,3431,889,788,1140,614
+glacier,staggered,10,3850,999,709,995,1147
+glacier,staggered,11,3709,1443,964,772,530
+glacier,staggered,12,5003,1421,880,560,2142
+glacier,staggered,13,6678,1397,1144,1361,2776
+glacier,staggered,14,12554,7336,2636,1412,1170
+glacier,staggered,15,6820,2032,1643,1755,1390
+glacier,staggered,16,6539,942,3073,1762,762
+glacier,staggered,17,7609,1134,1337,3367,1771
+glacier,staggered,18,3880,564,539,372,2405
+glacier,staggered,19,4920,1156,928,1260,1576
+glacier,staggered,20,9528,3087,2019,1097,3325
+glacier,staggered,21,5782,1464,1376,1002,1940
+glacier,staggered,22,4944,1176,967,1118,1683
+glacier,staggered,23,6822,1477,1398,1364,2583
+glacier,staggered,24,7474,1982,1895,1977,1620
+glacier,staggered,25,10036,3673,3639,1971,753
+glacier,staggered,26,13196,2710,2812,6569,1105
+glacier,staggered,27,12417,3699,4408,2845,1465
+glacier,staggered,28,7647,1339,1399,2145,2764
+glacier,staggered,29,8883,1815,2640,1382,3046
+glacier,staggered,30,10656,3057,3754,1021,2824
+glacier,staggered,31,9148,1657,2000,2683,2808
+glacier,staggered,32,6847,2353,1274,1332,1888
+glacier,staggered,33,11922,2295,2724,2048,4855
+glacier,staggered,34,9610,2961,3115,1644,1890
+glacier,staggered,35,10636,1705,2524,4923,1484
+glacier,staggered,36,4729,1217,1494,1499,519
+glacier,staggered,37,4922,1391,1754,1606,171
+glacier,staggered,38,7842,1295,1630,1772,3145
+glacier,staggered,39,4323,1590,1364,877,492
+glacier,half density,1,2293,877,679,287,450
+glacier,half density,2,862,157,126,311,268
+glacier,half density,3,1967,425,332,690,520
+glacier,half density,4,1906,869,496,104,437
+glacier,half density,5,1102,248,545,140,169
+glacier,half density,6,965,338,349,169,109
+glacier,half density,7,1054,220,193,351,290
+glacier,half density,8,1500,331,203,554,412
+glacier,half density,9,1700,446,501,458,295
+glacier,half density,10,2206,602,393,533,678
+glacier,half density,11,1823,679,451,411,282
+glacier,half density,12,3703,1070,645,430,1558
+glacier,half density,13,3036,704,597,1050,685
+glacier,half density,14,9662,6437,1791,615,819
+glacier,half density,15,2611,634,481,348,1148
+glacier,half density,16,3305,538,1787,378,602
+glacier,half density,17,4497,507,728,2312,950
+glacier,half density,18,1440,160,247,123,910
+glacier,half density,19,2977,520,369,887,1201
+glacier,half density,20,3288,506,348,179,2255
+glacier,half density,21,2588,785,860,348,595
+glacier,half density,22,2600,720,553,530,797
+glacier,half density,23,3282,560,555,637,1530
+glacier,half density,24,2701,441,444,1224,592
+glacier,half density,25,3094,951,930,941,272
+glacier,half density,26,6764,928,798,4525,513
+glacier,half density,27,4682,1257,1310,1567,548
+glacier,half density,28,3843,569,622,1752,900
+glacier,half density,29,6282,1192,2033,662,2395
+glacier,half density,30,6084,1771,2201,385,1727
+glacier,half density,31,5503,849,945,1478,2231
+glacier,half density,32,3061,942,809,619,691
+glacier,half density,33,8374,1758,1981,646,3989
+glacier,half density,34,4350,1062,1512,1045,731
+glacier,half density,35,3335,540,581,1313,901
+glacier,half density,36,2099,433,562,607,497
+glacier,half density,37,2228,587,898,572,171
+glacier,half density,38,2627,371,511,1003,742
+glacier,half density,39,1872,884,131,602,255
+glacier,nearby box,1,1480,214,612,458,196
+glacier,nearby box,2,621,90,0,330,201
+glacier,nearby box,3,2484,852,774,400,458
+glacier,nearby box,4,474,0,389,85,0
+glacier,nearby box,5,2009,290,200,1020,499
+glacier,nearby box,6,1179,453,153,438,135
+glacier,nearby box,7,6753,1799,2017,2026,911
+glacier,nearby box,8,84,0,0,0,84
+glacier,nearby box,9,1283,335,0,607,341
+glacier,nearby box,10,2964,164,118,170,2512
+glacier,nearby box,11,522,78,0,342,102
+glacier,nearby box,12,2817,262,110,822,1623
+glacier,nearby box,13,3152,313,1016,1039,784
+glacier,nearby box,14,8616,6621,1591,404,0
+glacier,nearby box,15,5396,2689,912,1497,298
+glacier,nearby box,16,4978,1045,441,3004,488
+glacier,nearby box,17,2082,641,811,458,172
+glacier,nearby box,18,1527,272,518,405,332
+glacier,nearby box,19,5842,2820,467,1724,831
+glacier,nearby box,20,15769,8183,1186,739,5661
+glacier,nearby box,21,2166,1456,710,0,0
+glacier,nearby box,22,6458,2643,308,875,2632
+glacier,nearby box,23,3651,259,296,1972,1124
+glacier,nearby box,24,5826,823,1698,78,3227
+glacier,nearby box,25,2358,88,69,1157,1044
+glacier,nearby box,26,4851,1999,1950,485,417
+glacier,nearby box,27,3150,1022,404,1109,615
+glacier,nearby box,28,10519,1618,2222,3900,2779
+glacier,nearby box,29,13684,3392,2232,6563,1497
+glacier,nearby box,30,3223,503,434,1606,680
+glacier,nearby box,31,5549,334,229,269,4717
+glacier,nearby box,32,6119,1238,4202,467,212
+glacier,nearby box,33,4118,1350,940,801,1027
+glacier,nearby box,34,4063,533,991,1700,839
+glacier,nearby box,35,5049,2915,1262,687,185
+glacier,nearby box,36,3813,1402,972,891,548
+glacier,nearby box,37,3199,977,0,1810,412
+glacier,nearby box,38,5933,1223,3495,118,1097
+glacier,nearby box,39,315,43,112,160,0
+glacier,camera-local,1,1868,323,466,879,200
+glacier,camera-local,2,1656,609,512,224,311
+glacier,camera-local,3,2276,441,684,488,663
+glacier,camera-local,4,2533,573,577,635,748
+glacier,camera-local,5,1559,342,584,183,450
+glacier,camera-local,6,1469,157,628,326,358
+glacier,camera-local,7,1611,186,684,222,519
+glacier,camera-local,8,2219,266,1122,316,515
+glacier,camera-local,9,2074,486,343,909,336
+glacier,camera-local,10,2288,527,398,1011,352
+glacier,camera-local,11,1324,399,269,556,100
+glacier,camera-local,12,1689,505,383,515,286
+glacier,camera-local,13,2388,847,817,339,385
+glacier,camera-local,14,2719,1127,787,408,397
+glacier,camera-local,15,2580,285,999,1101,195
+glacier,camera-local,16,1855,642,697,471,45
+glacier,camera-local,17,2588,701,333,1170,384
+glacier,camera-local,18,1675,548,470,321,336
+glacier,camera-local,19,1825,1101,280,185,259
+glacier,camera-local,20,2156,570,362,724,500
+glacier,camera-local,21,3007,1072,398,591,946
+glacier,camera-local,22,1878,632,224,340,682
+glacier,camera-local,23,2367,485,461,697,724
+glacier,camera-local,24,2693,315,822,688,868
+glacier,camera-local,25,3216,394,934,538,1350
+glacier,camera-local,26,2702,223,1057,443,979
+glacier,camera-local,27,2716,591,463,560,1102
+glacier,camera-local,28,2637,788,500,384,965
+glacier,camera-local,29,2478,295,822,582,779
+glacier,camera-local,30,3170,888,767,836,679
+glacier,camera-local,31,2499,517,428,796,758
+glacier,camera-local,32,2409,1219,474,362,354
+glacier,camera-local,33,2577,505,317,1025,730
+glacier,camera-local,34,2840,757,496,1114,473
+glacier,camera-local,35,1980,761,449,426,344
+glacier,camera-local,36,2139,412,475,829,423
+glacier,camera-local,37,2536,632,1198,672,34
+glacier,camera-local,38,2854,572,626,643,1013
+glacier,camera-local,39,840,239,314,185,102
+driftwood,current,1,3870,1421,667,1036,746
+driftwood,current,2,1928,106,220,887,715
+driftwood,current,3,3301,1272,756,1021,252
+driftwood,current,4,1733,144,615,409,565
+driftwood,current,5,1692,282,631,194,585
+driftwood,current,6,2112,212,776,579,545
+driftwood,current,7,1612,305,621,544,142
+driftwood,current,8,1750,313,352,370,715
+driftwood,current,9,3747,1149,1484,354,760
+driftwood,current,10,3367,943,961,750,713
+driftwood,current,11,2349,455,308,522,1064
+driftwood,current,12,4776,824,953,1385,1614
+driftwood,current,13,1972,329,742,85,816
+driftwood,current,14,3041,934,424,857,826
+driftwood,current,15,2770,231,1240,505,794
+driftwood,current,16,2908,725,756,732,695
+driftwood,current,17,3259,808,905,995,551
+driftwood,current,18,3330,1234,1515,202,379
+driftwood,current,19,4394,971,1928,135,1360
+driftwood,current,20,2870,603,207,1066,994
+driftwood,current,21,2839,628,565,599,1047
+driftwood,current,22,1720,486,350,393,491
+driftwood,current,23,4121,935,838,972,1376
+driftwood,current,24,3860,1181,970,818,891
+driftwood,current,25,2515,378,502,825,810
+driftwood,current,26,2690,395,864,587,844
+driftwood,current,27,2542,354,330,1307,551
+driftwood,current,28,3219,633,635,1049,902
+driftwood,current,29,3975,1045,1049,1289,592
+driftwood,current,30,2153,458,632,373,690
+driftwood,current,31,2597,406,742,659,790
+driftwood,current,32,4650,1354,1123,1269,904
+driftwood,current,33,1481,405,593,287,196
+driftwood,current,34,2116,218,383,880,635
+driftwood,current,35,2912,906,396,634,976
+driftwood,current,36,2185,340,556,526,763
+driftwood,current,37,3045,600,782,920,743
+driftwood,current,38,3052,1270,832,418,532
+driftwood,current,39,2097,777,723,597,0
+driftwood,staggered,1,3870,1421,667,1036,746
+driftwood,staggered,2,1928,106,220,887,715
+driftwood,staggered,3,3301,1272,756,1021,252
+driftwood,staggered,4,1728,144,615,409,560
+driftwood,staggered,5,1692,282,631,194,585
+driftwood,staggered,6,2107,212,776,579,540
+driftwood,staggered,7,1612,305,621,544,142
+driftwood,staggered,8,1750,313,352,370,715
+driftwood,staggered,9,3747,1149,1484,354,760
+driftwood,staggered,10,3367,943,961,750,713
+driftwood,staggered,11,2349,455,308,522,1064
+driftwood,staggered,12,4773,824,953,1385,1611
+driftwood,staggered,13,1972,329,742,85,816
+driftwood,staggered,14,3023,934,424,857,808
+driftwood,staggered,15,2770,231,1240,505,794
+driftwood,staggered,16,2884,725,756,732,671
+driftwood,staggered,17,3242,808,905,995,534
+driftwood,staggered,18,3330,1234,1515,202,379
+driftwood,staggered,19,4375,971,1928,135,1341
+driftwood,staggered,20,2856,603,207,1066,980
+driftwood,staggered,21,2839,628,565,599,1047
+driftwood,staggered,22,1720,486,350,393,491
+driftwood,staggered,23,4114,935,838,972,1369
+driftwood,staggered,24,3860,1181,970,818,891
+driftwood,staggered,25,2509,378,502,825,804
+driftwood,staggered,26,2665,395,864,587,819
+driftwood,staggered,27,2542,354,330,1307,551
+driftwood,staggered,28,3219,633,635,1049,902
+driftwood,staggered,29,3975,1045,1049,1289,592
+driftwood,staggered,30,2153,458,632,373,690
+driftwood,staggered,31,2597,406,742,659,790
+driftwood,staggered,32,4650,1354,1123,1269,904
+driftwood,staggered,33,1481,405,593,287,196
+driftwood,staggered,34,2116,218,383,880,635
+driftwood,staggered,35,2912,906,396,634,976
+driftwood,staggered,36,2185,340,556,526,763
+driftwood,staggered,37,3045,600,782,920,743
+driftwood,staggered,38,3051,1270,832,418,531
+driftwood,staggered,39,2097,777,723,597,0
+driftwood,half density,1,2042,765,185,453,639
+driftwood,half density,2,1280,70,82,433,695
+driftwood,half density,3,2182,845,500,821,16
+driftwood,half density,4,515,46,201,42,226
+driftwood,half density,5,962,76,339,119,428
+driftwood,half density,6,795,33,334,192,236
+driftwood,half density,7,753,284,306,120,43
+driftwood,half density,8,1318,299,227,327,465
+driftwood,half density,9,2620,995,979,192,454
+driftwood,half density,10,1288,482,426,222,158
+driftwood,half density,11,1434,341,202,403,488
+driftwood,half density,12,2774,501,543,986,744
+driftwood,half density,13,1260,315,576,53,316
+driftwood,half density,14,606,401,101,0,104
+driftwood,half density,15,885,29,438,55,363
+driftwood,half density,16,1649,415,415,453,366
+driftwood,half density,17,2176,598,635,540,403
+driftwood,half density,18,1951,981,712,143,115
+driftwood,half density,19,1757,476,1060,0,221
+driftwood,half density,20,1032,116,138,384,394
+driftwood,half density,21,1438,245,114,432,647
+driftwood,half density,22,716,183,210,158,165
+driftwood,half density,23,2406,494,469,434,1009
+driftwood,half density,24,1103,220,553,150,180
+driftwood,half density,25,1407,135,277,455,540
+driftwood,half density,26,874,81,353,205,235
+driftwood,half density,27,910,89,86,487,248
+driftwood,half density,28,1617,422,352,546,297
+driftwood,half density,29,1368,307,173,733,155
+driftwood,half density,30,1489,304,431,197,557
+driftwood,half density,31,1098,199,237,457,205
+driftwood,half density,32,2211,385,240,840,746
+driftwood,half density,33,266,67,138,30,31
+driftwood,half density,34,800,123,126,464,87
+driftwood,half density,35,1152,36,396,206,514
+driftwood,half density,36,994,321,139,253,281
+driftwood,half density,37,1729,244,426,552,507
+driftwood,half density,38,1778,995,301,348,134
+driftwood,half density,39,1053,328,442,283,0
+driftwood,nearby box,1,202,0,0,0,202
+driftwood,nearby box,2,389,0,173,0,216
+driftwood,nearby box,3,710,536,0,21,153
+driftwood,nearby box,4,332,241,91,0,0
+driftwood,nearby box,5,341,0,0,341,0
+driftwood,nearby box,6,396,0,276,120,0
+driftwood,nearby box,7,541,6,202,0,333
+driftwood,nearby box,8,1316,0,271,806,239
+driftwood,nearby box,9,433,279,153,0,1
+driftwood,nearby box,10,865,824,0,41,0
+driftwood,nearby box,11,1187,28,24,521,614
+driftwood,nearby box,12,531,0,189,342,0
+driftwood,nearby box,13,152,0,0,152,0
+driftwood,nearby box,14,328,328,0,0,0
+driftwood,nearby box,15,2,2,0,0,0
+driftwood,nearby box,16,436,436,0,0,0
+driftwood,nearby box,17,196,0,0,196,0
+driftwood,nearby box,18,1190,621,274,107,188
+driftwood,nearby box,19,716,90,280,0,346
+driftwood,nearby box,20,439,0,0,226,213
+driftwood,nearby box,21,513,192,0,317,4
+driftwood,nearby box,22,731,65,0,121,545
+driftwood,nearby box,23,540,243,297,0,0
+driftwood,nearby box,24,758,43,495,0,220
+driftwood,nearby box,25,1540,528,137,416,459
+driftwood,nearby box,26,984,0,532,452,0
+driftwood,nearby box,27,483,255,0,228,0
+driftwood,nearby box,28,520,274,31,215,0
+driftwood,nearby box,29,327,0,208,14,105
+driftwood,nearby box,30,2,0,0,2,0
+driftwood,nearby box,31,120,9,51,60,0
+driftwood,nearby box,32,5,0,0,5,0
+driftwood,nearby box,33,739,331,285,0,123
+driftwood,nearby box,34,1344,727,11,0,606
+driftwood,nearby box,35,295,1,0,270,24
+driftwood,nearby box,36,136,0,0,136,0
+driftwood,nearby box,37,884,257,241,0,386
+driftwood,nearby box,38,727,5,347,289,86
+driftwood,nearby box,39,782,535,247,0,0
+driftwood,camera-local,1,1222,318,283,151,470
+driftwood,camera-local,2,1806,461,325,374,646
+driftwood,camera-local,3,360,97,120,91,52
+driftwood,camera-local,4,1596,134,639,387,436
+driftwood,camera-local,5,990,206,323,336,125
+driftwood,camera-local,6,1363,247,517,377,222
+driftwood,camera-local,7,1064,167,314,321,262
+driftwood,camera-local,8,1294,301,408,127,458
+driftwood,camera-local,9,998,83,658,243,14
+driftwood,camera-local,10,1174,564,163,129,318
+driftwood,camera-local,11,1409,171,682,340,216
+driftwood,camera-local,12,1536,21,351,639,525
+driftwood,camera-local,13,907,19,347,18,523
+driftwood,camera-local,14,1259,344,109,553,253
+driftwood,camera-local,15,1146,184,426,262,274
+driftwood,camera-local,16,848,208,149,361,130
+driftwood,camera-local,17,1219,124,348,363,384
+driftwood,camera-local,18,1675,455,532,234,454
+driftwood,camera-local,19,1348,533,516,196,103
+driftwood,camera-local,20,1818,265,221,933,399
+driftwood,camera-local,21,730,126,209,174,221
+driftwood,camera-local,22,1175,238,37,304,596
+driftwood,camera-local,23,855,194,158,366,137
+driftwood,camera-local,24,1437,249,552,449,187
+driftwood,camera-local,25,1066,372,372,169,153
+driftwood,camera-local,26,921,0,215,319,387
+driftwood,camera-local,27,1484,390,443,325,326
+driftwood,camera-local,28,1102,659,133,265,45
+driftwood,camera-local,29,1745,426,759,314,246
+driftwood,camera-local,30,1539,89,351,793,306
+driftwood,camera-local,31,886,252,339,75,220
+driftwood,camera-local,32,865,415,170,126,154
+driftwood,camera-local,33,1807,384,326,603,494
+driftwood,camera-local,34,711,151,126,80,354
+driftwood,camera-local,35,1470,165,552,252,501
+driftwood,camera-local,36,1116,382,245,343,146
+driftwood,camera-local,37,1279,390,524,91,274
+driftwood,camera-local,38,1253,561,211,360,121
+driftwood,camera-local,39,1179,480,386,313,0
+glacier,nearby world-space,1,1754,250,807,241,456
+glacier,nearby world-space,2,1923,440,885,285,313
+glacier,nearby world-space,3,1477,415,368,469,225
+glacier,nearby world-space,4,1256,488,169,278,321
+glacier,nearby world-space,5,1782,748,229,580,225
+glacier,nearby world-space,6,962,321,192,241,208
+glacier,nearby world-space,7,1229,382,240,535,72
+glacier,nearby world-space,8,1654,850,220,426,158
+glacier,nearby world-space,9,1229,385,208,320,316
+glacier,nearby world-space,10,1442,436,210,557,239
+glacier,nearby world-space,11,1452,438,121,340,553
+glacier,nearby world-space,12,1326,396,305,458,167
+glacier,nearby world-space,13,1859,283,726,602,248
+glacier,nearby world-space,14,1291,372,455,291,173
+glacier,nearby world-space,15,1312,269,428,553,62
+glacier,nearby world-space,16,1774,330,691,319,434
+glacier,nearby world-space,17,1458,349,153,689,267
+glacier,nearby world-space,18,1563,425,148,153,837
+glacier,nearby world-space,19,1365,360,335,359,311
+glacier,nearby world-space,20,1626,814,190,152,470
+glacier,nearby world-space,21,3364,213,297,319,2535
+glacier,nearby world-space,22,1810,152,521,808,329
+glacier,nearby world-space,23,1865,242,443,475,705
+glacier,nearby world-space,24,7713,302,858,1985,4568
+glacier,nearby world-space,25,1916,693,380,442,401
+glacier,nearby world-space,26,2879,1020,555,742,562
+glacier,nearby world-space,27,3457,1752,989,389,327
+glacier,nearby world-space,28,2690,1420,370,309,591
+glacier,nearby world-space,29,2468,1081,449,367,571
+glacier,nearby world-space,30,2005,335,662,338,670
+glacier,nearby world-space,31,2750,373,977,361,1039
+glacier,nearby world-space,32,3493,1078,545,398,1472
+glacier,nearby world-space,33,3180,347,977,549,1307
+glacier,nearby world-space,34,3131,455,725,844,1107
+glacier,nearby world-space,35,9424,2320,995,1397,4712
+glacier,nearby world-space,36,3056,865,532,1370,289
+glacier,nearby world-space,37,4766,639,844,3283,0
+glacier,nearby world-space,38,4077,627,1369,1204,877
+glacier,nearby world-space,39,797,90,126,492,89
+driftwood,nearby world-space,1,1838,992,502,233,111
+driftwood,nearby world-space,2,1477,314,407,370,386
+driftwood,nearby world-space,3,1197,108,260,783,46
+driftwood,nearby world-space,4,1072,50,98,756,168
+driftwood,nearby world-space,5,1048,76,568,328,76
+driftwood,nearby world-space,6,1597,278,559,360,400
+driftwood,nearby world-space,7,790,177,250,349,14
+driftwood,nearby world-space,8,1005,519,112,147,227
+driftwood,nearby world-space,9,810,175,230,242,163
+driftwood,nearby world-space,10,537,342,45,100,50
+driftwood,nearby world-space,11,864,222,119,161,362
+driftwood,nearby world-space,12,1063,0,501,364,198
+driftwood,nearby world-space,13,1230,226,352,55,597
+driftwood,nearby world-space,14,1086,157,384,249,296
+driftwood,nearby world-space,15,800,150,120,209,321
+driftwood,nearby world-space,16,1237,177,433,217,410
+driftwood,nearby world-space,17,704,206,95,126,277
+driftwood,nearby world-space,18,1325,234,260,365,466
+driftwood,nearby world-space,19,1013,145,74,148,646
+driftwood,nearby world-space,20,1291,200,372,532,187
+driftwood,nearby world-space,21,1054,489,272,100,193
+driftwood,nearby world-space,22,1184,146,357,231,450
+driftwood,nearby world-space,23,2148,654,476,674,344
+driftwood,nearby world-space,24,1166,193,159,326,488
+driftwood,nearby world-space,25,1351,331,414,314,292
+driftwood,nearby world-space,26,1626,309,349,737,231
+driftwood,nearby world-space,27,1227,485,355,308,79
+driftwood,nearby world-space,28,996,193,617,46,140
+driftwood,nearby world-space,29,1030,212,189,383,246
+driftwood,nearby world-space,30,1057,308,129,522,98
+driftwood,nearby world-space,31,917,85,152,425,255
+driftwood,nearby world-space,32,855,229,513,70,43
+driftwood,nearby world-space,33,1259,529,206,256,268
+driftwood,nearby world-space,34,1042,444,12,159,427
+driftwood,nearby world-space,35,1008,173,286,350,199
+driftwood,nearby world-space,36,1426,213,317,366,530
+driftwood,nearby world-space,37,864,326,403,135,0
+driftwood,nearby world-space,38,1116,83,429,482,122
+driftwood,nearby world-space,39,864,717,64,83,0

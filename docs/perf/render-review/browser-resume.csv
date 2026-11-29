@@ -1,0 +1,17 @@
+engine,track,arm,order,resumes,median_first_frame_cpu_ms,p95_first_frame_cpu_ms,buffer_uploads,buffer_payload_bytes
+chromium,driftwood,control,1,60,0.9,1.5,2257,12073930
+chromium,driftwood,deferred geometry,2,60,1.0,1.8,2257,12073930
+chromium,driftwood,deferred geometry,3,60,1.0,1.5,2257,12073674
+chromium,driftwood,control,4,60,0.9,1.3,2257,12073674
+chromium,glacier,control,1,60,1.0,1.4,2211,12668450
+chromium,glacier,deferred geometry,2,60,1.05,1.5,2204,12679666
+chromium,glacier,deferred geometry,3,60,1.0,1.5,2232,12650328
+chromium,glacier,control,4,60,1.0,1.4,2232,12650328
+webkit,driftwood,control,1,60,3.0,5,2260,12090396
+webkit,driftwood,deferred geometry,2,60,3.0,5,2260,12090396
+webkit,driftwood,deferred geometry,3,60,3.0,4,2260,12090396
+webkit,driftwood,control,4,60,3.0,5,2260,12090396
+webkit,glacier,control,1,60,3.0,5,2227,12635088
+webkit,glacier,deferred geometry,2,60,3.0,5,2227,12634320
+webkit,glacier,deferred geometry,3,60,3.0,5,2227,12635088
+webkit,glacier,control,4,60,3.0,5,2227,12635088
