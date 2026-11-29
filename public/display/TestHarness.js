@@ -2275,6 +2275,7 @@ export function runDisplayScenario(opts, ctx) {
         const run = bareSession(field, track, { bots });
         const { soloCam } = scene;
         const savedPoses = poses;
+        const { innerWidth, innerHeight } = window;
         const wasRunning = scene.isRunning();
         // Bind the probe separately so the viewer's race, camera and parked
         // poses can all resume where they were when the lap was requested.
@@ -2364,8 +2365,9 @@ export function runDisplayScenario(opts, ctx) {
           scene.hold(mode !== 'race');
           scene.soloCam = soloCam;
           scene.cellBoxes();
-          standPoses(savedPoses);
           seeing = false;
+          if (!led && (window.innerWidth !== innerWidth || window.innerHeight !== innerHeight)) aim();
+          else standPoses(savedPoses);
           if (wasRunning) scene.start();
         }
         return { track: track.id, every: (every * SEE_STEP_MS) / 1000, length: len, cell: rect,

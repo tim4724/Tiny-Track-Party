@@ -9,6 +9,7 @@ import * as Gallery from './gallery-common.js';
 import { MAX_BUFFER_H } from './display/Stage.js';
 import { storedVolume } from './display/audio/bus.js';
 import { glbTriangles } from './display/glbTriangles.js';
+import { LANDMARK_READ as READ } from './shared/landmarkRead.js';
 
 // This page's own memory. gallery-common's state is shared by every gallery
 // page, and a track or view picked here means nothing on the others.
@@ -472,11 +473,9 @@ function setView(v) {
 }
 // THE LAP SCORE, on the list: how long a racer READS each model over one
 // autopiloted lap, counted in pixels off the stage's own picture (the hook's
-// `see`, what `npm run see:landmarks` folds; its header argues the bar). The
-// bar is that script's, authored for a 960x540 picture and scaled to this
-// stage's. A model scores as its best placement; `hidden` is the time it would
-// have read with the deck, the terrain and the cars out of the way.
-const READ = { px: 800, h: 20, w: 960, lines: 540, every: 0.2 };
+// `see`, what `npm run see:landmarks` folds). The reference bar scales to the
+// drawn cell. A model scores as its best placement; `hidden` is the time it
+// would have read with the deck, the terrain and the cars out of the way.
 function paintScore() {
   scoreBtn.disabled = !lm || state.compare || scoring;
   scoreBtn.title = state.compare ? 'Turn off Compare to score a lap' : 'Drive one autopiloted lap and say how long a racer reads each piece';

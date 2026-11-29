@@ -387,6 +387,7 @@ test('landmark gallery page: the race, paused, rewound and noted', async ({ page
 });
 
 test('landmark gallery page: Drive past and Score lap from Review and Pieces', async ({ page }) => {
+  test.slow();   // two complete pixel-scored laps
   const shot = { track: 'cove', step: 730, cam: 'free', eye: { x: 64.54, y: 7.38, z: -21.22 }, yaw: 2.24, pitch: -0.68 };
   const parked = { track: 'cove', s: 53 };
   const overview = { ...shot, step: 120, s: parked.s, label: 'Hillside overview' };
@@ -469,6 +470,34 @@ test('landmark gallery page: Drive past and Score lap from Review and Pieces', a
   await expect(order).toHaveValue('seen', { timeout: 90000 });
   await expect(score).toBeEnabled();
   expect(await stage()).toEqual(atPark);
+});
+
+test('landmark gallery page: a resize during Score lap refits the parked camera', async ({ page }) => {
+  await page.setViewportSize({ width: 1760, height: 640 });
+  await page.goto('/gallery-landmarks.html#track=cove');
+  const score = page.getByRole('button', { name: 'Score lap', exact: true });
+  await expect(score).toBeEnabled({ timeout: 30000 });
+  await page.getByRole('button', { name: 'High', exact: true }).click();
+  const stage = page.locator('#lm-stage');
+  const before = await stage.evaluate(frame => frame.contentWindow.__landmarks.poses()[0].aspect);
+  await stage.evaluate(frame => {
+    const w = frame.contentWindow;
+    const l = w.__landmarks;
+    const see = l.see;
+    l.see = (opts) => {
+      const run = see(opts);
+      w.queueMicrotask(() => {
+        frame.style.width = `${Math.round(frame.clientWidth * 0.65)}px`;
+        w.dispatchEvent(new w.Event('resize'));
+      });
+      return run.finally(() => { frame.dataset.restoredAspect = String(l.poses()[0].aspect); });
+    };
+  });
+  await score.click();
+  await expect(page.locator('#lm-score-status')).toContainText('The stage was resized.');
+  await expect(score).toBeEnabled();
+  expect(await stage.evaluate(frame => frame.contentWindow.__landmarks.mode())).toBe('high');
+  expect(parseFloat(await stage.getAttribute('data-restored-aspect') ?? '')).toBeLessThan(before - 0.1);
 });
 
 // COMPARE (B): a second stage in Lite beside the first in Full, following it.
