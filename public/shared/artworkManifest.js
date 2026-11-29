@@ -9,7 +9,7 @@
 // which is how a favicon can sit at the wrong size for a month, and how the
 // Apple TV shelf shipped upscaled from a quarter-scale render.
 //
-// So: this table is read by `/gallery-artwork.html` (which draws every entry at
+// So: this table is read by `/gallery-brand.html` (which draws every entry at
 // the size the platform actually draws it) and by `tests/artwork-manifest.test.js`
 // (which asserts every entry exists, is the pixel size it claims, and that
 // nothing in the brand directories is missing from the table). The gallery is the
@@ -65,15 +65,15 @@ export const ARTWORK_FAMILIES = [
   {
     id: 'shelf-static',
     title: 'tvOS top shelf — the static slot',
-    blurb: 'What the home row shows when no Top Shelf extension is installed. One picture, four sizes, '
-         + 'all cut from a single taller capture so every one of them is a downscale.',
+    blurb: 'What the home row shows when no Top Shelf extension is installed. Four crops from '
+         + 'the same gameplay screenshot in the artwork gallery.',
     bake: 'npm run bake:shelf'
   },
   {
     id: 'shelf-carousel',
     title: 'tvOS top shelf — the carousel',
-    blurb: 'Full-screen 16:9 frames for the Top Shelf extension, one per cup then the situations a cup '
-         + 'frame cannot say. tvOS draws these at 2x on a 4K box, which is what the @2x set is for.',
+    blurb: 'Full-screen 16:9 frames selected from the artwork gallery. The @2x files are the '
+         + 'original 4K screenshots.',
     bake: 'npm run bake:shelf'
   },
   {
@@ -151,15 +151,15 @@ export const ARTWORK = [
   // ---- the static top shelf ------------------------------------------------
   { id: 'topshelf', family: 'shelf-static', file: 'brand/tv/topshelf.jpg', w: 1920, h: 720,
     drawnAt: 640, bake: 'npm run bake:shelf',
-    note: 'Gameplay, not a drawing: this is the one slot where a player sees what the game looks like '
-        + 'before opening it.' },
+    note: 'The standard Apple TV home row slot.' },
   { id: 'topshelf-2x', family: 'shelf-static', file: 'brand/tv/topshelf@2x.jpg', w: 3840, h: 1440,
     drawnAt: 640, bake: 'npm run bake:shelf', note: 'The 4K variant of the same crop.' },
   { id: 'topshelf-wide', family: 'shelf-static', file: 'brand/tv/topshelf-wide.jpg', w: 2320, h: 720,
     drawnAt: 640, bake: 'npm run bake:shelf',
-    note: 'A SHORTER window of the same capture — full width, fewer rows — not a stretch of the 16:9 one.' },
+    note: 'A wider crop with fewer rows from the same screenshot.' },
   { id: 'topshelf-wide-2x', family: 'shelf-static', file: 'brand/tv/topshelf-wide@2x.jpg',
-    w: 4640, h: 1440, drawnAt: 640, bake: 'npm run bake:shelf', note: 'And its 4K variant.' },
+    w: 4640, h: 1440, drawnAt: 640, bake: 'npm run bake:shelf',
+    note: 'The wider crop scaled to the 4640px catalogue slot.' },
 
   // ---- the web landing picture ----------------------------------------------
   // `from` names the carousel frame they are cut from; the bake reads these
@@ -186,6 +186,21 @@ export const CAROUSEL_SIZE = { w: 1920, h: 1080, scale: 2 };
 // gallery fetches it; the test reads it off disk.
 export const CAROUSEL_MANIFEST = 'brand/tv/shelf/carousel.json';
 export const CAROUSEL_DIR = 'brand/tv/shelf';
+
+// Top Shelf slot order and source screenshot IDs from the artwork gallery.
+export const SHELF_FRAMES = [
+  { id: 'cup-beach', source: 'driftwood-driftwood-forts-rear-2fea13e8', context: 'Grand Prix', title: 'Beach Cup' },
+  { id: 'cup-snow', source: 'avalanche-avalanche-debris-lobe-trackside-6ba218bf', context: 'Grand Prix', title: 'Snow Cup' },
+  { id: 'cup-backyard', source: 'tangle-monster-trackside-c3a4fdf1', context: 'Grand Prix', title: 'Backyard Cup' },
+  { id: 'cup-canyon', source: 'crag-loading-chute-head-on-d1583e8d', context: 'Grand Prix', title: 'Canyon Cup' },
+  { id: 'cup-playroom', source: 'skysnake-snake-jaws-rear-e9805887', context: 'Grand Prix', title: 'Playroom Cup' },
+  { id: 'split', source: 'four-way', context: 'Up to four players', title: 'Four phones, one screen' },
+  { id: 'countdown', source: 'gauntlet-start-trackside-8b58d858', context: 'Race start', title: 'Off the starting grid' },
+  { id: 'monster', source: 'monster-grow', context: 'Items', title: 'Monster truck' },
+  { id: 'rocket', source: 'cloverleaf-rocket-raised-4d8e84d6', context: 'Items', title: 'Rocket launch' }
+];
+
+export const STATIC_SHELF = { from: 'cup-backyard', cropCenterY: 0.61 };
 
 // Likewise the item chips: `ITEM_IDS` in the engine contract is the list, and the
 // files are named from it.

@@ -4,6 +4,7 @@
   "description": "Browser-based multiplayer toy-car racing with phone tilt controllers",
   "main": "server/index.js",
   "scripts": {
+    "artwork:stills": "node scripts/capture-artwork.mjs",
     "bake:cues": "node scripts/bake-cues.mjs",
     "bake:lite": "node scripts/bake-lite.mjs",
     "bake:shelf": "node scripts/bake-shelf.mjs",

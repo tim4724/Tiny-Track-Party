@@ -267,39 +267,6 @@ export const STORE_SCENARIOS = CAPTURED_SCENARIOS
   .filter((s) => s.store)
   .sort((a, b) => a.store - b.store);
 
-// THE APPLE TV TOP SHELF CAROUSEL, in running order (scripts/bake-shelf.mjs). The
-// other picture that sells the game, so its frames are cards in the same shape —
-// a scenario, its params and a held moment picked the same way — and four of them
-// ARE store cards. `context`/`title` are what tvOS shows over the frame.
-//
-// The cup frames are the shelf's own: one per cup, full screen with no HUD, on the
-// trailer's `follow` camera, which films the race from outside the circuit — a
-// chase shot puts the same seat-0 car under the camera in every one of them. Only
-// the split keeps its HUD: the four name chips ARE the pitch.
-const card = (id) => GALLERY_SCENARIOS.find((s) => s.id === id);
-const withoutHud = (c) => ({ ...c, params: { ...c.params, hud: 0 } });
-export const SHELF_FRAMES = [
-  { id: 'cup-beach', context: 'Grand Prix', title: 'Beach Cup', key: 'racing',
-    params: { track: 'cove', players: 1, seed: 1, hud: 0, cam: 'follow' },
-    hold: { simMs: 26500 } },
-  { id: 'cup-snow', context: 'Grand Prix', title: 'Snow Cup', key: 'racing',
-    params: { track: 'flurry', players: 1, seed: 1, hud: 0, cam: 'follow' },
-    hold: { simMs: 16500 } },
-  { id: 'cup-backyard', context: 'Grand Prix', title: 'Backyard Cup', key: 'racing',
-    params: { track: 'tangle', players: 1, seed: 1, hud: 0, cam: 'follow' },
-    hold: { simMs: 44250 } },
-  { id: 'cup-canyon', context: 'Grand Prix', title: 'Canyon Cup', key: 'racing',
-    params: { track: 'sidewinder', players: 1, seed: 1, hud: 0, cam: 'follow' },
-    hold: { simMs: 37250 } },
-  { id: 'cup-playroom', context: 'Grand Prix', title: 'Playroom Cup', key: 'racing',
-    params: { track: 'gauntlet', players: 1, seed: 1, hud: 0, cam: 'follow' },
-    hold: { simMs: 26500 } },
-  { ...card('race-beach'), id: 'split', context: 'Up to four players', title: 'Four phones, one screen' },
-  { ...card('countdown'), id: 'countdown', context: 'Race start', title: 'Ready, set…' },
-  { ...withoutHud(card('monster')), id: 'monster', context: 'Items', title: 'Monster truck' },
-  { ...withoutHud(card('rocket')), id: 'rocket', context: 'Items', title: 'Rocket strike' }
-];
-
 // The display page's query string for a scenario — the CAPTURE script's URL
 // builder. The live gallery builds its iframe URLs itself (cardURL in
 // gallery-common.js, which layers preview-only dpr/host handling on top), so

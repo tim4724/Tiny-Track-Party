@@ -372,8 +372,9 @@ export function runDisplayScenario(opts, ctx) {
   // Read once here (reused by setupRace's audio gate below).
   const inIframe = isFramed();
   function holdFrame(live, control) {
-    if (!inIframe) return;                // own tab → keep running (watch / inspect)
-    ctx.scene.pauseAfterFrame();          // paint the state just set, then idle
+    // Gated captures also read the preview's event log from a standalone tab.
+    if (!inIframe && !window.__pump) return;
+    if (inIframe) ctx.scene.pauseAfterFrame();
     if (live) window.__preview = {        // parent gallery card drives play/pause
       play: () => ctx.scene.start(),
       pause: () => ctx.scene.pauseAfterFrame(),

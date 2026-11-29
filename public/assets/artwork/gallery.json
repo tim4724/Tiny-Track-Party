@@ -1,0 +1,287 @@
+{
+  "selected": [
+    "mine-headframe",
+    "rocket-in-flight",
+    "monster-grow",
+    "four-way",
+    "driftwood-monster-trackside-3df81d49",
+    "glacier-race-split-028ee6e8",
+    "crag-race-split-e7e72ab3",
+    "wash-start-follow-13da2e80",
+    "pretzel-summer-camp-raised-1d25f458",
+    "ribbon-split-split-3f804889",
+    "driftwood-driftwood-forts-rear-2fea13e8",
+    "avalanche-avalanche-debris-lobe-trackside-6ba218bf",
+    "gulch-rocket-trackside-d287f538",
+    "flurry-flurry-farm-rear-efd8818e",
+    "cloverleaf-rocket-raised-4d8e84d6",
+    "crag-loading-chute-head-on-d1583e8d",
+    "flurry-lake-hamlet-head-on-7f647b67",
+    "gauntlet-cannon-battery-head-on-6bc62641",
+    "gulch-boomtown-north-trackside-e539fbfa",
+    "gulch-race-rear-1e3a5fb9",
+    "sidewinder-oil-field-head-on-0f3cc420",
+    "gauntlet-start-trackside-8b58d858",
+    "skysnake-snake-jaws-rear-e9805887",
+    "helix-race-lobby-b9e8a3e7",
+    "tangle-monster-trackside-c3a4fdf1",
+    "gulch-split-chase-4p-f0ed72f3",
+    "flurry-split-chase-4p-9c4f0e14"
+  ],
+  "screenshots": [
+    {
+      "id": "sea-arch",
+      "title": "Through the sea arch",
+      "subtitle": "Tidepool"
+    },
+    {
+      "id": "pirate-lookout",
+      "title": "Under the pirates’ rope bridge",
+      "subtitle": "Cove"
+    },
+    {
+      "id": "glacier-seracs",
+      "title": "Racing beneath blue ice",
+      "subtitle": "Glacier"
+    },
+    {
+      "id": "alpine-farm",
+      "title": "The snowy farm bend",
+      "subtitle": "Flurry"
+    },
+    {
+      "id": "village-street",
+      "title": "Through the toy village",
+      "subtitle": "Ribbon"
+    },
+    {
+      "id": "mine-headframe",
+      "title": "Under the mine headframe",
+      "subtitle": "Gulch"
+    },
+    {
+      "id": "castle-gate",
+      "title": "Storming the castle gate",
+      "subtitle": "Gauntlet"
+    },
+    {
+      "id": "marble-loop",
+      "title": "Past the marble run",
+      "subtitle": "Helix"
+    },
+    {
+      "id": "rocket-in-flight",
+      "title": "Rocket in flight",
+      "subtitle": "Tangle"
+    },
+    {
+      "id": "monster-grow",
+      "title": "Monster truck transformation",
+      "subtitle": "Driftwood"
+    },
+    {
+      "id": "pack-launch",
+      "title": "The field breaks from the grid",
+      "subtitle": "Riptide"
+    },
+    {
+      "id": "four-way",
+      "title": "Four phones, one screen",
+      "subtitle": "Tidepool"
+    },
+    {
+      "id": "driftwood-monster-trackside-3df81d49",
+      "title": "Monster truck",
+      "subtitle": "Driftwood · Low trackside"
+    },
+    {
+      "id": "tangle-rocket-chase-18d9b3f6",
+      "title": "Rocket launch",
+      "subtitle": "Tangle · Chase"
+    },
+    {
+      "id": "glacier-race-split-028ee6e8",
+      "title": "Mid-race",
+      "subtitle": "Glacier · Four-way split screen"
+    },
+    {
+      "id": "village-street-36305c64",
+      "title": "Through the toy village",
+      "subtitle": "Ribbon · Landmark camera"
+    },
+    {
+      "id": "crag-race-split-e7e72ab3",
+      "title": "Mid-race",
+      "subtitle": "Crag · Four-way split screen"
+    },
+    {
+      "id": "wash-start-follow-13da2e80",
+      "title": "Grid launch",
+      "subtitle": "Wash · Follow the leaders"
+    },
+    {
+      "id": "pretzel-summer-camp-raised-1d25f458",
+      "title": "Racing past the summer camp",
+      "subtitle": "Pretzel · Raised trackside",
+      "subject": "summer-camp",
+      "generatorVersion": 4
+    },
+    {
+      "id": "ribbon-split-split-3f804889",
+      "title": "Multiplayer racing",
+      "subtitle": "Ribbon · Four-way split screen",
+      "subject": "split",
+      "generatorVersion": 4
+    },
+    {
+      "id": "driftwood-driftwood-forts-rear-2fea13e8",
+      "title": "Racing past the driftwood forts",
+      "subtitle": "Driftwood · Rear three-quarter",
+      "subject": "driftwood-forts",
+      "generatorVersion": 4
+    },
+    {
+      "id": "helix-monster-trackside-7dc153fb",
+      "title": "Monster truck",
+      "subtitle": "Helix · Low trackside",
+      "subject": "monster",
+      "generatorVersion": 4
+    },
+    {
+      "id": "avalanche-avalanche-debris-lobe-trackside-6ba218bf",
+      "title": "Racing past the avalanche debris lobe",
+      "subtitle": "Avalanche · Low trackside",
+      "subject": "avalanche-debris-lobe",
+      "generatorVersion": 4
+    },
+    {
+      "id": "gulch-rocket-trackside-d287f538",
+      "title": "Rocket launch",
+      "subtitle": "Gulch · Low trackside",
+      "subject": "rocket",
+      "generatorVersion": 4
+    },
+    {
+      "id": "riptide-monster-raised-b36c63b0",
+      "title": "Monster truck",
+      "subtitle": "Riptide · Raised trackside",
+      "subject": "monster",
+      "generatorVersion": 4
+    },
+    {
+      "id": "flurry-flurry-farm-rear-efd8818e",
+      "title": "Racing past the flurry farm",
+      "subtitle": "Flurry · Rear three-quarter",
+      "subject": "flurry-farm",
+      "generatorVersion": 4
+    },
+    {
+      "id": "cloverleaf-rocket-raised-4d8e84d6",
+      "title": "Rocket launch",
+      "subtitle": "Cloverleaf · Raised trackside",
+      "subject": "rocket",
+      "generatorVersion": 4
+    },
+    {
+      "id": "crag-loading-chute-head-on-d1583e8d",
+      "title": "Racing past the loading chute",
+      "subtitle": "Crag · Front three-quarter",
+      "subject": "loading-chute",
+      "generatorVersion": 4
+    },
+    {
+      "id": "flurry-lake-hamlet-head-on-7f647b67",
+      "title": "Racing past the lake hamlet",
+      "subtitle": "Flurry · Front three-quarter",
+      "subject": "lake-hamlet",
+      "generatorVersion": 4
+    },
+    {
+      "id": "gauntlet-cannon-battery-head-on-6bc62641",
+      "title": "Racing past the cannon battery",
+      "subtitle": "Gauntlet · Front three-quarter",
+      "subject": "cannon-battery",
+      "generatorVersion": 4
+    },
+    {
+      "id": "gulch-boomtown-north-trackside-e539fbfa",
+      "title": "Racing past the boomtown north",
+      "subtitle": "Gulch · Low trackside",
+      "subject": "boomtown-north",
+      "generatorVersion": 4
+    },
+    {
+      "id": "gulch-race-rear-1e3a5fb9",
+      "title": "Pack racing",
+      "subtitle": "Gulch · Rear three-quarter",
+      "subject": "race",
+      "generatorVersion": 4
+    },
+    {
+      "id": "sidewinder-oil-field-head-on-0f3cc420",
+      "title": "Racing past the oil field",
+      "subtitle": "Sidewinder · Front three-quarter",
+      "subject": "oil-field",
+      "generatorVersion": 4
+    },
+    {
+      "id": "avalanche-race-head-on-0bc03023",
+      "title": "Pack racing",
+      "subtitle": "Avalanche · Front three-quarter",
+      "subject": "race",
+      "generatorVersion": 4
+    },
+    {
+      "id": "gauntlet-start-trackside-8b58d858",
+      "title": "Grid launch",
+      "subtitle": "Gauntlet · Low trackside",
+      "subject": "start",
+      "generatorVersion": 4
+    },
+    {
+      "id": "skysnake-snake-jaws-rear-e9805887",
+      "title": "Racing past the snake jaws",
+      "subtitle": "Skysnake · Rear three-quarter",
+      "subject": "snake-jaws",
+      "generatorVersion": 4
+    },
+    {
+      "id": "helix-race-lobby-b9e8a3e7",
+      "title": "Pack racing",
+      "subtitle": "Helix · Lobby camera",
+      "subject": "race",
+      "generatorVersion": 4
+    },
+    {
+      "id": "tangle-monster-trackside-c3a4fdf1",
+      "title": "Monster truck",
+      "subtitle": "Tangle · Low trackside",
+      "subject": "monster",
+      "generatorVersion": 4
+    },
+    {
+      "id": "gulch-split-chase-4p-f0ed72f3",
+      "title": "Multiplayer racing",
+      "subtitle": "Gulch · Four-way split screen",
+      "subject": "split",
+      "framing": {
+        "track": "gulch",
+        "players": 4,
+        "camera": "chase"
+      },
+      "generatorVersion": 4
+    },
+    {
+      "id": "flurry-split-chase-4p-9c4f0e14",
+      "title": "Multiplayer racing",
+      "subtitle": "Flurry · Four-way split screen",
+      "subject": "split",
+      "framing": {
+        "track": "flurry",
+        "players": 4,
+        "camera": "chase"
+      },
+      "generatorVersion": 4
+    }
+  ]
+}

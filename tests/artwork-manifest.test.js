@@ -15,7 +15,7 @@
 // sitting in the brand directories is missing from the table — the orphan half,
 // modelled on tests/shots-manifest.test.js. A picture gate would be a flake
 // factory and would say less than it looks like it says; judging the pictures is
-// what /gallery-artwork.html is for.
+// what /gallery-brand.html is for.
 //
 // SIZE IS THE HALF THAT EARNS ITS KEEP. Every platform slot here has a size the
 // platform chose, not one we did, and every one of the size mistakes this project
@@ -77,6 +77,21 @@ function imageSize(file) {
   const ext = path.extname(file);
   return ext === '.png' ? pngSize(buf) : ext === '.webp' ? webpSize(buf) : jpegSize(buf);
 }
+
+test('artwork gallery: the selected list points to distinct full-size screenshots', () => {
+  const dir = path.join(ASSETS, 'artwork');
+  const { screenshots, selected } = JSON.parse(fs.readFileSync(path.join(dir, 'gallery.json'), 'utf8'));
+  const items = new Set();
+  for (const { id, title } of screenshots) {
+    assert.match(id, /^[a-z0-9][a-z0-9-]{0,79}$/);
+    assert.ok(title && !items.has(id), `invalid screenshot ${id}`);
+    items.add(id);
+    const { w, h, scale } = MANIFEST.CAROUSEL_SIZE;
+    assert.deepEqual(imageSize(path.join(dir, `${id}.jpg`)), { w: w * scale, h: h * scale }, id);
+  }
+  assert.equal(new Set(selected).size, selected.length);
+  for (const id of selected) assert.ok(items.has(id), `gallery selects unknown screenshot ${id}`);
+});
 
 test('artwork: every manifest entry exists at the size it claims', () => {
   for (const entry of MANIFEST.ARTWORK) {
@@ -163,14 +178,19 @@ test('artwork: nothing in the brand tree is unlisted', () => {
     'baked artwork nothing lists — add it to public/shared/artworkManifest.js or delete it');
 });
 
-// The carousel is the one family whose running order lives outside this manifest,
-// because the tvOS extension reads that file directly. So the gate is that the
-// file and the frames agree with each other.
-test('artwork: the carousel manifest and its frames agree', () => {
+// Verify that the generated carousel order, title and source data match the
+// slot assignments. The tvOS extension reads carousel.json directly.
+test('artwork: the carousel ships original gallery screenshots in its assigned slots', () => {
   const shelfDir = path.join(ASSETS, 'brand/tv/shelf');
   const manifestFile = path.join(shelfDir, 'carousel.json');
   assert.ok(fs.existsSync(manifestFile), 'no carousel.json — run npm run bake:shelf');
   const { items } = JSON.parse(fs.readFileSync(manifestFile, 'utf8'));
+  assert.deepEqual(items, MANIFEST.SHELF_FRAMES,
+    'carousel.json is out of date — run npm run bake:shelf');
+  const galleryDir = path.join(ASSETS, 'artwork');
+  const { selected } = JSON.parse(fs.readFileSync(path.join(galleryDir, 'gallery.json'), 'utf8'));
+  const selection = new Set(selected);
+  assert.ok(items.some(({ id }) => id === MANIFEST.STATIC_SHELF.from), 'unknown static shelf source slot');
 
   // Apple's own guidance for a Top Shelf carousel is five to ten items.
   assert.ok(items.length >= 5 && items.length <= 10,
@@ -181,15 +201,19 @@ test('artwork: the carousel manifest and its frames agree', () => {
     assert.ok(it.id && it.title && it.context, `carousel entry ${it.id}: incomplete`);
     assert.ok(!ids.has(it.id), `carousel: duplicate id ${it.id}`);
     ids.add(it.id);
+    assert.ok(selection.has(it.source), `${it.id}: select ${it.source} in Artwork or change SHELF_FRAMES`);
     // BOTH SCALES, and this is the assertion that would have caught the blurry
     // shelf: a 1x-only set is upscaled on every frame of a 4K box. The sizes come
     // from CAROUSEL_SIZE rather than being re-typed here.
     const { w, h, scale } = MANIFEST.CAROUSEL_SIZE;
     const at1x = imageSize(path.join(shelfDir, `${it.id}.jpg`));
-    const at2x = imageSize(path.join(shelfDir, `${it.id}@2x.jpg`));
+    const fullSize = fs.readFileSync(path.join(shelfDir, `${it.id}@2x.jpg`));
+    const at2x = jpegSize(fullSize);
     assert.deepEqual(at1x, { w, h }, `${it.id}: @1x is ${at1x.w}x${at1x.h}`);
     assert.deepEqual(at2x, { w: w * scale, h: h * scale },
       `${it.id}@2x is ${at2x.w}x${at2x.h}`);
+    const original = fs.readFileSync(path.join(galleryDir, `${it.source}.jpg`));
+    assert.ok(fullSize.equals(original), `${it.id}@2x differs from ${it.source} — run npm run bake:shelf`);
   }
 });
 

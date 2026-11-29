@@ -13,6 +13,7 @@ const fs = require('fs');
 const path = require('path');
 const os = require('os');
 const site = require('./site.js');
+const { artworkRoute } = require('./artwork.js');
 
 const PORT = parseInt(process.env.PORT, 10) || 4000;
 // SERVE_SITE=1 serves site/ instead, the tree scripts/build-site.mjs made and
@@ -125,6 +126,11 @@ const server = (TLS ? require('https').createServer.bind(null, TLS) : http.creat
   // Deployed pages use their own origin (Net.js asks only on localhost).
   if (urlPath === '/api/baseurl') {
     sendJson(res, 200, { baseUrl: process.env.BASE_URL || `${SCHEME}://${getLocalIP()}:${PORT}` });
+    return;
+  }
+
+  if (!SERVE_SITE && urlPath.startsWith('/api/artwork-')) {
+    artworkRoute(req, res, urlPath, SCHEME, sendJson);
     return;
   }
 

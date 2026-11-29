@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tiny Track Party artwork shortlist</title>
+<style>
+  :root { color-scheme: dark; font: 16px system-ui, sans-serif; background: #181b21; color: #f5f1e7; }
+  body { margin: 0 auto; padding: 28px clamp(14px, 4vw, 56px); max-width: 1540px; }
+  h1 { font-size: clamp(1.8rem, 4vw, 3rem); margin: 0 0 8px; }
+  p { color: #c4c9d2; margin: 0 0 20px; }
+  .controls { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 20px; margin: 24px 0; }
+  select, button { font: inherit; padding: 7px 11px; border: 1px solid #7f8795; border-radius: 5px; }
+  button { background: #f6d67d; color: #292013; font-weight: 600; border-color: #f6d67d; cursor: pointer; }
+  button:disabled { opacity: .5; cursor: default; }
+  input { accent-color: #f6d67d; }
+  #cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 310px), 1fr)); gap: 16px; }
+  article { background: #242932; border: 2px solid transparent; border-radius: 8px; overflow: hidden; }
+  article:has(input:checked) { border-color: #f6d67d; }
+  article a, article img { display: block; width: 100%; aspect-ratio: 16 / 9; }
+  article img { object-fit: cover; }
+  article div { padding: 11px 13px; display: flex; align-items: start; gap: 8px; }
+  article label { cursor: pointer; }
+  small { display: block; margin-top: 4px; color: #c4c9d2; }
+</style>
+</head>
+<body>
+<h1>Tiny Track Party artwork shortlist</h1>
+<p>Open an image to inspect it, then tick your picks and download the selection to render them at 4K.</p>
+<div class="controls">
+  <label>Show <select id="filter"><option value="">All scenes</option><option>Scenery</option><option>Action</option><option>Selected</option></select></label>
+  <button type="button" id="save" disabled>Download selection</button>
+  <output id="count" aria-live="polite"></output>
+</div>
+<div id="cards"></div>
+<script type="application/json" id="scenes"><!-- artwork manifest --></script>
+<script>
+  const { version, scenes } = JSON.parse(document.querySelector('#scenes').textContent);
+  const cards = document.querySelector('#cards');
+  const filter = document.querySelector('#filter');
+  const save = document.querySelector('#save');
+  const count = document.querySelector('#count');
+  const storageKey = 'tiny-track-artwork-picks';
+  const picked = new Set();
+  try {
+    for (const id of JSON.parse(localStorage.getItem(storageKey) || '[]')) picked.add(id);
+  } catch {}
+
+  function selected() {
+    return scenes.filter(({ recipe }) => picked.has(recipe.id));
+  }
+
+  function update() {
+    const n = selected().length;
+    count.value = `${n} of ${scenes.length} selected`;
+    save.disabled = n === 0;
+    try { localStorage.setItem(storageKey, JSON.stringify([...picked])); } catch {}
+  }
+
+  function render() {
+    cards.replaceChildren();
+    for (const { recipe, file, frame, track } of scenes) {
+      if (filter.value === 'Selected' ? !picked.has(recipe.id) : filter.value && filter.value !== recipe.kind) continue;
+      const card = document.createElement('article');
+      const link = document.createElement('a');
+      link.href = `previews/${file}`;
+      link.target = '_blank';
+      link.rel = 'noopener';
+      const img = document.createElement('img');
+      img.src = link.href;
+      img.alt = recipe.title;
+      img.loading = 'lazy';
+      link.append(img);
+      const info = document.createElement('div');
+      const input = document.createElement('input');
+      input.type = 'checkbox';
+      input.id = recipe.id;
+      input.checked = picked.has(recipe.id);
+      input.addEventListener('change', () => {
+        if (input.checked) picked.add(recipe.id);
+        else picked.delete(recipe.id);
+        update();
+        if (filter.value === 'Selected') render();
+      });
+      const label = document.createElement('label');
+      label.htmlFor = input.id;
+      label.textContent = recipe.title;
+      const detail = document.createElement('small');
+      detail.textContent = `${track} · ${recipe.kind} · frame ${frame}`;
+      label.append(detail);
+      info.append(input, label);
+      card.append(link, info);
+      cards.append(card);
+    }
+    if (!cards.childElementCount) cards.textContent = 'No scenes to show.';
+  }
+
+  filter.addEventListener('change', render);
+  save.addEventListener('click', () => {
+    const selection = { version, scenes: selected().map(({ recipe, frame }) => ({ ...recipe, referenceFrame: frame })) };
+    const blob = new Blob([JSON.stringify(selection, null, 2) + '\n'], { type: 'application/json' });
+    const href = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = href;
+    link.download = 'artwork-selection.json';
+    link.click();
+    setTimeout(() => URL.revokeObjectURL(href), 1000);
+  });
+  update();
+  render();
+</script>
+</body>
+</html>

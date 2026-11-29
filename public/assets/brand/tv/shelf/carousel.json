@@ -2,48 +2,57 @@
   "items": [
     {
       "id": "cup-beach",
+      "source": "driftwood-driftwood-forts-rear-2fea13e8",
       "context": "Grand Prix",
       "title": "Beach Cup"
     },
     {
       "id": "cup-snow",
+      "source": "avalanche-avalanche-debris-lobe-trackside-6ba218bf",
       "context": "Grand Prix",
       "title": "Snow Cup"
     },
     {
       "id": "cup-backyard",
+      "source": "tangle-monster-trackside-c3a4fdf1",
       "context": "Grand Prix",
       "title": "Backyard Cup"
     },
     {
       "id": "cup-canyon",
+      "source": "crag-loading-chute-head-on-d1583e8d",
       "context": "Grand Prix",
       "title": "Canyon Cup"
     },
     {
       "id": "cup-playroom",
+      "source": "skysnake-snake-jaws-rear-e9805887",
       "context": "Grand Prix",
       "title": "Playroom Cup"
     },
     {
       "id": "split",
+      "source": "four-way",
       "context": "Up to four players",
       "title": "Four phones, one screen"
     },
     {
       "id": "countdown",
+      "source": "gauntlet-start-trackside-8b58d858",
       "context": "Race start",
-      "title": "Ready, set…"
+      "title": "Off the starting grid"
     },
     {
       "id": "monster",
+      "source": "monster-grow",
       "context": "Items",
       "title": "Monster truck"
     },
     {
       "id": "rocket",
+      "source": "cloverleaf-rocket-raised-4d8e84d6",
       "context": "Items",
-      "title": "Rocket strike"
+      "title": "Rocket launch"
     }
   ]
 }

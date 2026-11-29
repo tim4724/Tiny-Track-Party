@@ -169,7 +169,7 @@ export async function launchBrowser({ realUser = true, headed = false } = {}) {
 // the render scale REQUEST — it beats devicePixelRatio, the automation cap and
 // the renderer's buffer-height cap alike, and it must agree with the context's
 // deviceScaleFactor or the screenshot resamples what the scene drew.
-export function displayURL(port, { scenario, players = 1, dpr = 1, ...params } = {}) {
+export function displayURL(originOrPort, { scenario, players = 1, dpr = 1, ...params } = {}) {
   const q = new URLSearchParams({ test: '1' });
   if (scenario) q.set('scenario', scenario);
   q.set('players', String(players));
@@ -178,7 +178,8 @@ export function displayURL(port, { scenario, players = 1, dpr = 1, ...params } =
     if (v === null || v === undefined || v === '') continue;
     q.set(k, String(v));
   }
-  return `http://127.0.0.1:${port}/?${q}`;
+  const origin = typeof originOrPort === 'number' ? `http://127.0.0.1:${originOrPort}` : originOrPort;
+  return new URL(`/?${q}`, origin).href;
 }
 
 // Wait for the scene the harness signals, then for the fonts. A scenario with no
@@ -223,26 +224,27 @@ export async function hideChrome(page) {
 // already has both, so the bytes come back over the CDP bridge rather than adding
 // an image dependency for a dev-only capture. `crop` is a source rectangle
 // {sx, sy, sw, sh}; omit it to take the whole shot.
-export async function encode(page, pngBuffer, { width, height, type = 'image/jpeg', quality, crop = null }) {
+export async function encode(page, buffer, { width, height, type = 'image/jpeg', quality, crop = null, inputType = 'image/png' }) {
   const b64 = await page.evaluate(
-    async ({ data, w, h, type, quality, crop }) => {
+    async ({ data, w, h, type, quality, crop, inputType }) => {
       const raw = atob(data);
       const src = new Uint8Array(raw.length);
       for (let i = 0; i < raw.length; i++) src[i] = raw.charCodeAt(i);
-      const blobIn = new Blob([src], { type: 'image/png' });
+      const blobIn = new Blob([src], { type: inputType });
       const size = { resizeWidth: w, resizeHeight: h, resizeQuality: 'high' };
       const bmp = crop
         ? await createImageBitmap(blobIn, crop.sx, crop.sy, crop.sw, crop.sh, size)
         : await createImageBitmap(blobIn, size);
       const canvas = new OffscreenCanvas(w, h);
       canvas.getContext('2d').drawImage(bmp, 0, 0);
+      bmp.close();
       const blob = await canvas.convertToBlob({ type, quality });
       const bytes = new Uint8Array(await blob.arrayBuffer());
       let bin = '';
       for (let i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
       return btoa(bin);
     },
-    { data: pngBuffer.toString('base64'), w: width, h: height, type, quality, crop }
+    { data: buffer.toString('base64'), w: width, h: height, type, quality, crop, inputType }
   );
   return Buffer.from(b64, 'base64');
 }
