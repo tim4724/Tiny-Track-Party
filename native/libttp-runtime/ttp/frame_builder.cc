@@ -546,6 +546,10 @@ TtpFrameInput* buildFrame(DisplayState& d, const Game* eng, float dt,
         for (const auto& rk : eng->rockets()) {
             outRockets[nr].s = (float) ttp::wrap_s(rk.s, eng->length());
             outRockets[nr].lat = (float) rk.lat;
+            outRockets[nr].age = (float) rk.life;
+            outRockets[nr].clearance = (float) eng->rocketClearance(rk);
+            outRockets[nr].arming = (float) eng->rocketArmingProgress(rk);
+            outRockets[nr].id = (uint32_t) rk.id;
             nr++;
         }
     }

@@ -1,5 +1,6 @@
 #include "ttp/shot_hold.h"
 
+#include <limits>
 #include <string>
 
 #include "ttp/json_read.h"
@@ -59,6 +60,11 @@ Showcase parseShowcase(const char* kind) {
   std::string k(kind);
   if (showcaseMonster(kind)) k.resize(k.size() - MONSTER_SUFFIX.size());
   if (k == "rocket") return Showcase::Rocket;
+  if (k == "rocket-close") return Showcase::RocketClose;
+  if (k == "rocket-chase") return Showcase::RocketChase;
+  if (k == "rocket-bend") return Showcase::RocketBend;
+  if (k == "rocket-crest") return Showcase::RocketCrest;
+  if (k == "rocket-fast") return Showcase::RocketFast;
   if (k == "monster") return Showcase::Monster;
   if (k == "banana") return Showcase::Banana;
   if (k == "strip") return Showcase::Strip;
@@ -83,7 +89,8 @@ int showcasePick(Showcase kind, ShowcaseState& state, double dtS, const std::vec
     if (pick < 0 || c.totalS < cars[pick].totalS) pick = i;
   }
   if (pick < 0) return -1;
-  state.fireCd = kind == Showcase::Monster ? SHOWCASE_MONSTER_GAP_S : SHOWCASE_ROCKET_GAP_S;
+  if (isRocketDemo(kind)) state.fireCd = std::numeric_limits<double>::infinity();
+  else state.fireCd = kind == Showcase::Monster ? SHOWCASE_MONSTER_GAP_S : SHOWCASE_ROCKET_GAP_S;
   return pick;
 }
 

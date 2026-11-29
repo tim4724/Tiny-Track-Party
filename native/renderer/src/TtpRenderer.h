@@ -195,10 +195,8 @@ public:
 
     // ---- model variants (dev) ---------------------------------------------
     // Which take on a named prop ("rocket", "gnome", "train") this and every
-    // later scene is built with. setModelBench latches a model id and drops
-    // the static key; the gallery does not place a row of variants. Both are
-    // latched, like the biome override: they change what the next buildScene
-    // meshes, not what a frame draws.
+    // later scene is built with. setModelBench selects a comparison row in
+    // the showroom. Both options take effect when the next scene is built.
     //
     // Variant 0 is the ORIGINAL geometry of each, kept as the thing the others
     // are argued against; what actually ships is mModelVariant's defaults, see
@@ -206,6 +204,7 @@ public:
     // differ). Unknown names are ignored — for the bench that means off, which
     // "" also means.
     void setModelVariant(const char* model, int variant);
+    void clearRocketTrail();
     void setModelBench(const char* model);
 
     // ---- the set-piece layout (dev) ---------------------------------------
@@ -2207,25 +2206,9 @@ private:
     filament::math::float3 mSmokeDir{ 1, 0, 0 };
     bool mSmokeDrape = false;    // its piece lies on the land: buildSetMovers lifts the origin onto it
     float mSmokeFootY = 0.0f;    // that placement's foot
-    // Per-model variant picks and the bench, indexed by the .cpp's ModelId
-    // (rocket, gnome, train, starfish). Sized by hand because that enum lives
-    // beside the builders it names; a static_assert in the .cpp holds the two
-    // together.
-    //
-    // THESE DEFAULTS ARE WHAT THE GAME DRAWS, and all four are settled picks
-    // off the model bench (/gallery-assets.html): the detailed gnome, the
-    // classic loco, the cruise missile, and the smooth flat starfish (the
-    // original's five arms, hub removed, blunt and flat on the sand). The
-    // rocket took five rounds and the starfish two; each row's unpicked
-    // readings are kept because the bench is worth more with them in it than
-    // the source is shorter without.
-    //
-    // Variant 0 is the pre-bench geometry on every row and is kept — a bench
-    // with no "what we have today" in it is not a comparison — but it is no
-    // longer any model's default, so a shell that never calls setModelVariant
-    // now gets the picked set rather than the original one.
-    // gallery-assets.js's BENCH_MODELS mirrors these for its captions.
-    int mModelVariant[4] = { 1, 1, 1, 4 };
+    // The constructor picks the shipping variants, indexed by ModelId in
+    // TtpRendererKit.h. Variant 0 preserves each model's original geometry.
+    int mModelVariant[4];
     int mBenchModel = -1;
     // The asset gallery's flat-pad build (Theme::gallery). Cleared with the
     // scene. Spots are a copy of the theme's, so landmark and clutter placement
@@ -2311,7 +2294,25 @@ private:
     // Everything above is measured at the authored size and scales by
     // CarWheels::rigScale where it is used.
     float mMonsterHalfLen = 0;
-    std::vector<Mesh> mRockets;      // in-flight toy rockets (pool of 4)
+    static constexpr uint32_t kRocketPool = 4;
+    static constexpr uint32_t kRocketSmokePool = 112;
+    struct RocketTrace {
+        uint32_t id = 0;
+        float age = 0, emitAt = 0;
+        filament::math::float3 pos{}, forward{}, nozzle{};
+    };
+    struct RocketPuff {
+        filament::math::float3 pos, up, drift;
+        float born, size;
+    };
+    std::array<RocketTrace, kRocketPool> mRocketTraces{};
+    std::vector<RocketPuff> mRocketPuffs;
+    Mesh mRocketSmoke;
+    std::vector<filament::VertexBuffer*> mRocketSmokeRing;
+    uint32_t mRocketSmokeAt = 0;
+    void buildRocketSmoke();
+    void renderRocketSmoke(const TtpFrameInput& input);
+    std::vector<Mesh> mRockets;      // in-flight toy rockets
     std::vector<Mesh> mRocketFlames; // per-rocket blend tail flames
     // Impact bursts: expanding rings where a rocket vanished (hit or whiff).
     struct Burst {

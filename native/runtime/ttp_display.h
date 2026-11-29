@@ -305,9 +305,8 @@ TTP_ABI void ttp_display_gallery_mask(uint32_t mask);
  * has something to argue against. An unknown name is ignored; an out-of-range
  * variant clamps to that model's own count, which differs per model.
  *
- * ttp_display_bench latches which model a bench build would stand. The asset
- * gallery no longer places that row — null or "" is what every build sees.
- * The latch stays because the procedural builders still take a variant.
+ * ttp_display_bench selects a model bench for a gallery build. The "rocket"
+ * bench stands the Comet variants together. Null or "" clears the bench.
  *
  * Latched, like ttp_display_biome, and for the same reason: they change what
  * the next ttp_display_build meshes. Nothing on the shipping path calls

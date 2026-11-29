@@ -214,28 +214,29 @@ inline Prim primPlate(const std::vector<std::pair<float, float>>& yz, float t) {
 // ---------------------------------------------------------------------------
 // MODEL VARIANTS — the takes on each of the props worth looking at closely.
 //
-// WHY THESE ARE FUNCTIONS AND NOT INLINE IN buildLandmarks. The placer stands
-// one of them wherever its clearance search lands, and the variant latches
-// pick which take. A model authored inline in the placer can only ever be
-// seen in the place the placer chose — which is how the rocket shipped as
-// four rectangles and a cone for as long as it did. The gallery does not
-// stand a row of the variants.
+// The track, flight renderer, and showroom can use the same model builders.
 //
 // Everything emits through a `part` callback in the model's OWN local frame
 // (y up, +z forward, origin on the ground for the standing models and at the
 // body centre for the rocket, whose +y is its nose). Placement, yaw and world
 // offset are the caller's.
 //
-// VARIANT 0 IS ALWAYS THE PRE-BENCH GEOMETRY, byte for byte. That is what
-// makes the bench a decision rather than a fait accompli: the row's first entry
-// is the thing being argued against, and picking it was always a legitimate
-// outcome. It is not what ships — the picks are mModelVariant's defaults.
+// Variant 0 preserves the geometry from before the model bench. The renderer
+// constructor sets the default variant for each model.
 // ---------------------------------------------------------------------------
 
 using PartFn = std::function<void(const Prim&, float, float, float, uint32_t, float)>;
 
 enum ModelId { MODEL_ROCKET = 0, MODEL_GNOME = 1, MODEL_TRAIN = 2, MODEL_STARFISH = 3,
                MODEL_COUNT = 4 };
+// The flight gallery can ask for the original Cruise presentation as its control.
+constexpr int kClassicRocketVariant = 5;
+enum CometVariant { COMET = 4, COMET_POP = 6, COMET_STREAM, COMET_RALLY, COMET_LONG };
+struct CometStyle { CometVariant variant; const char* name; };
+constexpr CometStyle kCometStyles[] = {
+    { COMET, "Comet" }, { COMET_LONG, "Comet Long" }, { COMET_POP, "Pop" },
+    { COMET_STREAM, "Stream" }, { COMET_RALLY, "Rally" }
+};
 
 // How many takes each model has. PER MODEL, because they are not all being
 // asked the same question: the gnome and the train were asked "how much
@@ -244,7 +245,7 @@ enum ModelId { MODEL_ROCKET = 0, MODEL_GNOME = 1, MODEL_TRAIN = 2, MODEL_STARFIS
 // worth arguing about. A single count for all would either starve one row or
 // pad the others with a duplicate.
 inline int modelVariantCount(int id) {
-    return id == MODEL_STARFISH ? 5 : id == MODEL_ROCKET ? 4 : 3;
+    return id == MODEL_STARFISH ? 5 : id == MODEL_ROCKET ? COMET_LONG + 1 : 3;
 }
 
 // Model ids are a URL param and a dropdown value, so they are spelled, not
@@ -291,18 +292,41 @@ inline const mat4f rotZm(float a) { return mat4f::rotation(a, float3{ 0, 0, 1 })
 // one side reads as a propeller. Everything here is on the axis, three-fold or
 // four-fold.
 //
-// Ship scale is this factor on the authored mesh (~0.2–0.45 u) and it is only
-// ever seen crossing the screen at speed, so VALUE is the other thing that
-// matters: the body stays near-white on all three, because the thing it flies
-// over is dark asphalt and a mid-grey missile disappears into it. The race
-// bakes kRocketMesh into the vertex buffer; the gallery applies the same one.
-constexpr float kRocketMesh = 1.12f;
+// The flight meshes, smoke origin, and stills share the same model scale.
+constexpr float rocketMeshScale(int variant) {
+    return 1.12f * (variant == COMET_LONG ? 0.90f : 1.0f);
+}
+
+constexpr float kRocketFlameLength = 0.135f;
+constexpr float kCometFlameMount = -0.192f;
+constexpr float kCometLongExtra = 0.095f;
+
+inline float rocketFlameMount(int variant) {
+    switch (variant) {
+        case 0: return -0.105f;
+        case 2: return -0.174f;
+        case 3: return -0.202f;
+        case COMET: return kCometFlameMount;
+        case COMET_LONG: return kCometFlameMount - kCometLongExtra * 0.5f;
+        case COMET_POP: return -0.156f;
+        case COMET_STREAM: return -0.215f;
+        case COMET_RALLY: return -0.195f;
+        default: return -0.182f;
+    }
+}
 
 inline void buildRocketModel(const PartFn& part, int variant) {
+    if (variant == kClassicRocketVariant) variant = 1;
     constexpr uint32_t SHELL = 0xeef1f5,   // cool near-white — the body, always
                        GREY = 0x9aa3b0,    // mid, for the second zone
                        GRAPHITE = 0x3d4453;// dark, for tails and blades
     constexpr uint32_t RED = 0xe6492d, CREAM = 0xfff3e0, DARK = 0x37414f;
+    const auto fins = [&](const Prim& fin, uint32_t color, int count, float y = 0.0f) {
+        for (int i = 0; i < count; ++i) {
+            const float angle = (float) i * (2.0f * (float) M_PI / (float) count);
+            part(applyPre(fin, rotYm(angle)), 0, y, 0, color, 1.0f);
+        }
+    };
     // Nose is local +Y; the renderer lays that along the direction of travel.
     if (variant <= 0) {
         // v0 — the original toy rocket, kept as the thing to argue against and
@@ -317,7 +341,7 @@ inline void buildRocketModel(const PartFn& part, int variant) {
         return;
     }
     if (variant == 1) {
-        // v1 "cruise" — THE PICK, and now in the game's own colours: a red
+        // v1 "cruise" uses the game's red and yellow palette: a red
         // parallel body, a yellow OGIVE nose (a stretched sphere, so there is
         // no crease where a cone would meet the tube), a deep-red boat-tail and
         // THREE swept wings.
@@ -341,27 +365,65 @@ inline void buildRocketModel(const PartFn& part, int variant) {
         // object rather than a propeller.
         const Prim wing = primPlate({ { -0.052f, 0.068f }, { -0.164f, 0.068f },
                                       { -0.170f, 0.130f }, { -0.100f, 0.122f } }, 0.012f);
-        for (int i = 0; i < 3; i++) {
-            part(applyPre(wing, rotYm((float) i * (2.0f * (float) M_PI / 3))), 0, 0, 0,
-                    TRIM, 1.0f);
-        }
+        fins(wing, TRIM, 3);
         return;
     }
     if (variant == 2) {
         // v2 "stealth" — the same class of object built out of FLAT PLANES
         // instead of curves: six-sided body and nose, so it catches the light in
-        // facets rather than a smooth gradient, with three hard angular blades.
-        // The difference from v1 is entirely geometric — same palette, same
-        // proportions, no curve anywhere.
+        // facets, with three angular blades and a cool grey palette.
         part(primCylinder(0.072f, 0.090f, 0.235f, 6), 0, 0, 0, SHELL, 1.0f);
         part(primCone(0.072f, 0.175f, 6), 0, 0.205f, 0, GRAPHITE, 1.0f);
         part(primCylinder(0.090f, 0.066f, 0.050f, 6), 0, -0.1425f, 0, GREY, 1.0f);
         const Prim fin = primPlate({ { -0.030f, 0.076f }, { -0.150f, 0.086f },
                                      { -0.168f, 0.170f } }, 0.014f);
-        for (int i = 0; i < 3; i++) {
-            part(applyPre(fin, rotYm((float) i * (2.0f * (float) M_PI / 3))), 0, 0, 0,
-                    GRAPHITE, 1.0f);
-        }
+        fins(fin, GRAPHITE, 3);
+        return;
+    }
+    if (variant == COMET || variant == COMET_LONG) {
+        // The long Comet extends the body between the same dome and tail.
+        const float extra = variant == COMET_LONG ? kCometLongExtra : 0.0f;
+        const float shift = extra * 0.5f;
+        constexpr uint32_t TEAL = 0x21b9b0, PEACH = 0xff885f;
+        part(primCylinder(0.098f, 0.105f, 0.190f + extra, 16), 0, 0, 0, TEAL, 1.0f);
+        part(applyPre(primSphere(0.098f, 16, 10), mat4f::scaling(float3{ 1, 1.25f, 1 })),
+                0, 0.095f + shift, 0, CREAM, 1.0f);
+        part(primCylinder(0.105f, 0.050f, 0.090f, 16), 0, -0.140f - shift, 0, DARK, 1.0f);
+        const Prim fin = primPlate({ { 0.010f, 0.083f }, { -0.132f, 0.085f },
+                                     { -0.164f, 0.153f }, { -0.082f, 0.163f } }, 0.025f);
+        fins(fin, PEACH, 3, -shift);
+        return;
+    }
+    if (variant == COMET_POP) {
+        // A short, plump shell and three rounded paddle fins.
+        part(applyPre(primSphere(0.119f, 16, 12), mat4f::scaling(float3{ 1, 0.92f, 1 })),
+                0, 0, 0, 0x52cda1, 1.0f);
+        part(applyPre(primSphere(0.088f, 16, 10), mat4f::scaling(float3{ 1, 0.83f, 1 })),
+                0, 0.076f, 0, CREAM, 1.0f);
+        part(primCylinder(0.075f, 0.050f, 0.057f, 16), 0, -0.1205f, 0, DARK, 1.0f);
+        fins(primPlate({ { -0.015f, 0.094f }, { -0.120f, 0.068f }, { -0.151f, 0.113f },
+                         { -0.145f, 0.152f }, { -0.113f, 0.178f }, { -0.066f, 0.171f } }, 0.036f),
+                0xa259e6, 3);
+        return;
+    }
+    if (variant == COMET_STREAM) {
+        // A long, tapered body, higher dome and thin swept fins.
+        part(primCylinder(0.070f, 0.084f, 0.252f, 16), 0, 0, 0, 0x058fa2, 1.0f);
+        part(applyPre(primSphere(0.070f, 16, 12), mat4f::scaling(float3{ 1, 1.83f, 1 })),
+                0, 0.126f, 0, CREAM, 1.0f);
+        part(primCylinder(0.084f, 0.046f, 0.081f, 16), 0, -0.1665f, 0, DARK, 1.0f);
+        fins(primPlate({ { 0.046f, 0.066f }, { -0.153f, 0.067f }, { -0.175f, 0.144f },
+                         { -0.124f, 0.132f } }, 0.014f), 0xf9c44f, 3);
+        return;
+    }
+    if (variant == COMET_RALLY) {
+        // A broad cap and four squared fins with clipped tips.
+        part(primCylinder(0.101f, 0.104f, 0.199f, 16), 0, 0, 0, 0x447ecc, 1.0f);
+        part(applyPre(primSphere(0.101f, 16, 10), mat4f::scaling(float3{ 1, 0.87f, 1 })),
+                0, 0.0995f, 0, CREAM, 1.0f);
+        part(primCylinder(0.104f, 0.063f, 0.088f, 16), 0, -0.1435f, 0, DARK, 1.0f);
+        fins(primPlate({ { 0.021f, 0.082f }, { -0.163f, 0.079f }, { -0.185f, 0.156f },
+                         { -0.157f, 0.190f }, { -0.099f, 0.190f } }, 0.027f), 0xff785b, 4);
         return;
     }
     // v3 "lance" — long and slender, and finned along its LENGTH rather than at
@@ -373,9 +435,7 @@ inline void buildRocketModel(const PartFn& part, int variant) {
     part(primCylinder(0.070f, 0.052f, 0.045f, 16), 0, -0.1725f, 0, GRAPHITE, 1.0f);
     const Prim strake = primPlate({ { 0.105f, 0.062f }, { -0.135f, 0.068f },
                                     { -0.135f, 0.101f }, { 0.088f, 0.079f } }, 0.010f);
-    for (int i = 0; i < 4; i++) {
-        part(applyPre(strake, rotYm((float) i * (float) M_PI / 2)), 0, 0, 0, GREY, 1.0f);
-    }
+    fins(strake, GREY, 4);
 }
 
 // ---- garden gnome ---------------------------------------------------------

@@ -141,6 +141,9 @@ window.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeTrailer
 // preview, or the first track as a render default) so the scene + gallery
 // always have something to draw.
 const _trackParams = new URLSearchParams(location.search);
+const _scenario = _trackParams.get('scenario');
+const _cometBench = _scenario === 'comets';
+const _showroom = _cometBench || _scenario === 'assets';
 // The ASSET SHOWROOM has one stage and only one (shared/devTracks.js's
 // `showroom`), so ?scenario=assets names it for you: the gallery passes it
 // explicitly, and someone typing the URL by hand gets the scene rather than an
@@ -150,12 +153,12 @@ const _trackParams = new URLSearchParams(location.search);
 // The WARP BENCH likewise has one surface: the ladder is the scenario (see
 // devTracks.js), so ?scenario=warp needs no second parameter to be useful.
 const _qTrack = _trackParams.get('track')
-  || (_trackParams.get('scenario') === 'assets' ? 'showroom' : null)
-  || (_trackParams.get('scenario') === 'warp' ? 'warp' : null);
+  || (_showroom ? 'showroom' : null)
+  || (_scenario === 'warp' ? 'warp' : null);
 
 // Gallery / test surfaces drive the scene themselves (their own onFrame + cars), so
 // the live lobby attract demo must stay out of their way — guard every demo entry on it.
-const _isTestMode = !!_trackParams.get('scenario');
+const _isTestMode = !!_scenario;
 // ?solo[=<n>] — DEBUG single-player keyboard mode (no relay, no phones); the
 // value picks the car model (bare ?solo = car 0). See DebugSolo.js; wired at
 // the bootstrap tail below.
@@ -278,7 +281,18 @@ if (_strip) sceneBooted.then(() => {
 // track's own) carrying every biome's vocabulary, so one scene holds the whole
 // kit. Set here, before the first scene build, because it changes what that
 // build resolves AND which scenery bytes the shell fetches for it.
-if (_trackParams.get('scenario') === 'assets') scene.showcase(true);
+if (_showroom) scene.showcase(true);
+if (_cometBench) {
+  scene.galleryMask(0);
+  scene.bench('rocket');
+}
+
+// The rocket gallery compares native in-flight models, including the old
+// Cruise presentation. Like the showroom, this choice precedes the scene bake.
+const _rocketStyle = _trackParams.get('rocketStyle');
+if (_scenario === 'racing' && /^[0-9]$/.test(_rocketStyle || '')) {
+  scene.modelVariant('rocket', Number(_rocketStyle));
+}
 
 // ?dividers=0 — drop the chunky ink lines between split-screen cells (default
 // ON; a debug-panel toggle so the look can be A/B'd at a party).
@@ -1536,7 +1550,6 @@ el('joinbox').addEventListener('click', async () => {
 
 // Gallery / test mode: any ?scenario=… skips the relay and lets the
 // TestHarness drive a single screen from fake data. Normal play connects.
-const _scenario = _trackParams.get('scenario');
 if (_scenario) {
   // Which backdrop each scenario gets (diorama vs the 3D scene) is the
   // harness's call, in ONE place next to the scenarios — see runDisplayScenario.

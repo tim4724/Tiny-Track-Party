@@ -148,6 +148,8 @@ typedef struct TtpBananaInput {
 /* An in-flight homing rocket (contract snapshot.rockets), track-space. */
 typedef struct TtpRocketInput {
     float s, lat;
+    float age, clearance, arming; /* seconds, gap beyond impact range, 0..1 to armed */
+    uint32_t id;                 /* stable across changes to the live array */
 } TtpRocketInput;
 
 /* One rocket detonation, fired on the frame the engine reports it.
@@ -261,7 +263,7 @@ typedef struct TtpFrameInput {
 } TtpFrameInput;
 
 
-#define TTP_FRAME_INPUT_VERSION 14u
+#define TTP_FRAME_INPUT_VERSION 15u
 
 static inline const TtpCarInput* ttp_frame_cars(const TtpFrameInput* f) {
     return (const TtpCarInput*) (f + 1);

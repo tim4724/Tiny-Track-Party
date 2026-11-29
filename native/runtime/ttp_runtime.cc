@@ -1432,11 +1432,24 @@ int ttp_shot_hold(int h, const char* holdJson) {
 int ttp_item_showcase(int h, const char* kind) {
   RuntimeSession* rs = get(h);
   if (!rs) return 0;
-  rs->showcase = ttp::rt::shot_hold::parseShowcase(kind);
-  rs->showcaseMonster = ttp::rt::shot_hold::showcaseMonster(kind);
+  namespace sh = ttp::rt::shot_hold;
+  const auto mode = sh::parseShowcase(kind);
+  if (sh::isRocketDemo(mode) && (!rs->bare || rs->eng->elapsed() > 0 || rs->eng->carCount() != 2)) return 0;
+  rs->showcase = mode;
+  rs->showcaseMonster = sh::showcaseMonster(kind);
   rs->showcaseState = {};
   // a strip showcase's lanes go with it; one that stays holds them again next step
   for (auto& b : rs->bots) if (b.ai) b.ai->releaseLane();
+  if (sh::isRocketDemo(mode)) {
+    const auto setup = sh::rocketDemo(mode);
+    for (const auto& c : rs->eng->cars()) {
+      auto bot = std::find_if(rs->bots.begin(), rs->bots.end(), [&](const auto& b) { return b.id == c->id; });
+      const bool shooter = bot != rs->bots.end() && bot->player;
+      const double lane = shooter ? setup.launchLat : setup.leadLat;
+      rs->eng->stageCar(c->id, setup.start + (shooter ? 0.0 : setup.gap), lane, setup.speed);
+      if (bot != rs->bots.end() && bot->ai) bot->ai->holdLane(lane, 0.0);
+    }
+  }
   return 1;
 }
 

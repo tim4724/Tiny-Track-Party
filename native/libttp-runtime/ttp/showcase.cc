@@ -383,6 +383,14 @@ std::string showcase_inventory_json(uint32_t mask) {
   o.set("bounds", bounds);
   o.set("categories", cats);
   o.set("pads", std::move(pads));
+  for (const GallerySpot& s : t.gallerySpots) {
+    if (s.channel != GAL_CH_ROCKET) continue;
+    Value rocket = Value::Obj();
+    rocket.set("x", mm(s.x));
+    rocket.set("z", mm(s.z));
+    o.set("rocket", std::move(rocket));
+    break;
+  }
   return canonical_stringify(o);
 }
 

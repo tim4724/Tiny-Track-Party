@@ -86,7 +86,27 @@ int trailPick(const std::vector<CarView>& cars);
 // The banana is the live Banana aim card's, and it is HELD rather than fired:
 // trailPick's car takes it with ITEM down, which trails it and brings up the
 // aim view, and lets go SHOWCASE_BANANA_HOLD_S later, which drops it.
-enum class Showcase { None, Rocket, Monster, Banana, Strip, StripOn, StripOff };
+enum class Showcase {
+  None, Rocket, Monster, Banana, Strip, StripOn, StripOff,
+  RocketClose, RocketChase, RocketBend, RocketCrest, RocketFast
+};
+
+// One shot per deal, with both cars already moving at the start of the preview.
+struct RocketDemo {
+  double start, gap, launchLat, leadLat, speed;
+};
+inline constexpr RocketDemo rocketDemo(Showcase kind) {
+  switch (kind) {
+    case Showcase::RocketClose: return {2.0, 1.30, -0.35, 0.35, 6.5};
+    case Showcase::RocketChase: return {2.0, 8.50, -0.35, 0.95, 6.5};
+    case Showcase::RocketBend: return {120.0, 4.5, -0.55, 0.65, 6.5};  // Warp's banked bend
+    case Showcase::RocketCrest: return {67.0, 5.5, -0.90, 0.90, 6.5};   // Gate 0's crest
+    case Showcase::RocketFast: return {19.0, 5.3, -0.35, -0.35, 13.5};  // Strip's long straight
+    default: return {};
+  }
+}
+
+inline bool isRocketDemo(Showcase kind) { return rocketDemo(kind).speed > 0; }
 
 // The strip showcase's loop: every AI-driven car holds a lane on the road for
 // SHOWCASE_STRIP_ROAD_S, then on the strip beside it for the rest of
@@ -111,8 +131,7 @@ struct ShowcaseState {
   double stripT = 0;      // the strip showcase's clock
 };
 
-// "rocket" | "monster" | "banana" | "strip" | "strip-on" | "strip-off" -> the
-// kind; anything else is None. A strip kind may end in "+monster"
+// Unknown showcase names resolve to None. A strip kind may end in "+monster"
 // (showcaseMonster): its field drives the strip as monster trucks.
 Showcase parseShowcase(const char* kind);
 bool showcaseMonster(const char* kind);

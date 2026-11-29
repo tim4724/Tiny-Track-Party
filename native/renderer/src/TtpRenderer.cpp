@@ -12,6 +12,7 @@
 #include <mutex>
 
 #include "TtpRendererImpl.h"
+#include "TtpRendererKit.h"
 #include "ttp/kit_colors.h"
 #include "../generated/kit_atlas.h"
 
@@ -268,7 +269,7 @@ static Engine::Builder engineBuilder(backend::Backend backend) {
     return builder;
 }
 
-TtpRenderer::TtpRenderer() = default;
+TtpRenderer::TtpRenderer() : mModelVariant{ COMET_LONG, 1, 1, 4 } {}
 
 #if defined(__ANDROID__)
 struct TtpRenderer::PendingEngine {
@@ -2379,6 +2380,7 @@ void TtpRenderer::tagFeatures() {
     tagMesh(mLife, kFeatEffects);
     meshVec(mRockets, kFeatEffects);
     meshVec(mRocketFlames, kFeatEffects);
+    tagMesh(mRocketSmoke, kFeatEffects);
     for (const Mesh& m : mBurstMeshes) tagMesh(m, kFeatEffects);
     for (const Mesh& m : mBurstBalls) tagMesh(m, kFeatEffects);
     instVec(mBoxInstances, kFeatEffects);
@@ -2620,8 +2622,8 @@ void TtpRenderer::releaseStreakPool() {
 }
 
 // What one race leaves on the static scene, put back the way a fresh build
-// would have it. Bananas and rockets need nothing: both are reconciled from
-// the sim every frame. Neither does mTime — it is the core's cosmetic clock,
+// would have it. The rocket bodies follow the sim, but their smoke outlives
+// them. mTime is the core's cosmetic clock,
 // which a field rebuild keeps running so the lobby camera does not snap.
 void TtpRenderer::resetRace() {
     clearSkidLayer();
@@ -2638,6 +2640,7 @@ void TtpRenderer::resetRace() {
     mBoxCollectT.clear();
     mBoxPrevAvail.clear();
     for (Burst& b : mBursts) b = {};
+    clearRocketTrail();
     resetSandState();
     mDeckDecals.clear();
     mDeckDecalsLast.clear();
@@ -2763,6 +2766,10 @@ void TtpRenderer::releaseStatic() {
     mAmbDriftAt = 0;   // mTime restarts at 0 per scene
     for (auto& m : mRockets) destroyMesh(m);
     for (auto& m : mRocketFlames) destroyMesh(m);
+    clearRocketTrail();
+    destroyMesh(mRocketSmoke);
+    for (size_t i = 1; i < mRocketSmokeRing.size(); ++i) mEngine->destroy(mRocketSmokeRing[i]);
+    mRocketSmokeRing.clear();
     for (auto*& a : mSceneryAssets) dropAsset(a);
     for (auto*& a : mPropAssets) dropAsset(a);
     for (auto*& a : mSetAssets) dropAsset(a);

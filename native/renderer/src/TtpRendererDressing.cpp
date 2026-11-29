@@ -802,8 +802,8 @@ bool TtpRenderer::forGalleryLandmark(uint32_t kind,
 }
 
 void TtpRenderer::buildLandmarks(const TrackBin& tb) {
-    // The gallery still builds with an empty kind list: the rocket is a spot,
-    // not a landmark kind. The model bench no longer places geometry.
+    // The gallery still builds with an empty kind list: rockets are spots,
+    // separate from the landmark kinds.
     if (tb.lmKinds.empty() && !mGallery) return;
     uint32_t seed = tb.lmSeed;
     const auto rnd = [&]() {
@@ -1361,25 +1361,59 @@ void TtpRenderer::buildLandmarks(const TrackBin& tb) {
     // sleepers and the per-frame walk went with the placement. buildTrainModel
     // stays in TtpRendererKit.h; the gallery no longer lines variants up.
 
-    // The gallery's rocket is one shipping variant, stood on its pad. It goes
-    // into this mesh: the frame loop hides mRockets when no live rocket exists.
+    // Stills on the gallery pad. The Comet bench uses the same rocket meshes
+    // and scale, with each variant set down on its own stand.
     if (mGallery) {
+        const bool bench = mBenchModel == MODEL_ROCKET;
+        ttp::Value rockets = ttp::Value::Arr();
         for (const auto& g : mGallerySpots) {
             if (g.channel != ttp::rt::GAL_CH_ROCKET) continue;
+            if (bench && g.slot >= std::size(kCometStyles)) continue;
             const Spot sp{ g.x, g.z, g.yaw, true };
-            // Same bake as a live rocket (kRocketMesh on the authored mesh).
-            // The boat-tail sits about 0.18 below the origin; lift that onto
-            // the pad. g.scale stays 1 — a gallery must not enlarge it.
-            const float scale = kRocketMesh * (g.scale > 0.f ? g.scale : 1.f);
-            const float lift = 0.18f * scale;
+            const int variant = bench ? kCometStyles[g.slot].variant : mModelVariant[MODEL_ROCKET];
+            const float scale = rocketMeshScale(variant) * (g.scale > 0.f ? g.scale : 1.f);
+            constexpr float standBottom = 0.031f, standHeight = 0.07f;
+            if (bench) {
+                part(primCylinder(0.245f, 0.255f, standHeight, 32),
+                        0, standBottom + standHeight * 0.5f, 0, sp, 0x687489);
+            }
+            const size_t first = mLandmarks.verts.size();
+            const float lift = bench ? 0.0f : 0.18f * scale;
             const PartFn emit = [&, sp, scale, lift](const Prim& prim, float lx, float ly,
                     float lz, uint32_t hex, float shade) {
                 Prim s2 = prim;
                 if (scale != 1.0f) for (auto& q : s2.v) q *= scale;
                 part(s2, lx * scale, ly * scale + lift, lz * scale, sp, hex, shade);
             };
-            buildRocketModel(emit, mModelVariant[MODEL_ROCKET]);
+            buildRocketModel(emit, variant);
+            if (bench) {
+                float lo = INFINITY, hi = -INFINITY;
+                for (size_t i = first; i < mLandmarks.verts.size(); ++i) {
+                    lo = std::min(lo, mLandmarks.verts[i].py);
+                    hi = std::max(hi, mLandmarks.verts[i].py);
+                }
+                const float foot = gy + standBottom + standHeight;
+                for (size_t i = first; i < mLandmarks.verts.size(); ++i) {
+                    mLandmarks.verts[i].py += foot - lo;
+                }
+                const auto num = [](float v) { return ttp::Value::Num(std::round(v * 1000.0) / 1000.0); };
+                ttp::Value row = ttp::Value::Obj();
+                row.set("variant", ttp::Value::Num(variant));
+                row.set("name", ttp::Value::Str(kCometStyles[g.slot].name));
+                row.set("x", num(sp.x));
+                row.set("y", num(foot + (hi - lo) * 0.5f));
+                row.set("z", num(sp.z));
+                rockets.push(std::move(row));
+            }
             mShadowSpots.push_back({ sp.x, sp.z, 0.22f, 0.45f });
+        }
+        if (bench) {
+            ttp::Value layout = ttp::Value::Obj();
+            layout.set("length", ttp::Value::Num(tb.length));
+            layout.set("groundY", ttp::Value::Num(gy));
+            layout.set("pieces", ttp::Value::Arr());
+            layout.set("rockets", std::move(rockets));
+            mSetLayout = ttp::canonical_stringify(layout);
         }
     }
 

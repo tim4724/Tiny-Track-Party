@@ -1807,6 +1807,9 @@ void TtpRenderer::renderWorld(const TtpFrameInput& input, const TtpCarInput* car
                     bf.basis(bananas[j].lat));
         }
         const TtpRocketInput* rockets = ttp_frame_rockets(&input);
+        const int rocketStyle = mModelVariant[MODEL_ROCKET];
+        const bool classicFlight = rocketStyle == kClassicRocketVariant;
+        std::array<RocketTrace, kRocketPool> traces{};
         for (uint32_t j = 0; j < (uint32_t) mRockets.size(); j++) {
             if (mRockets[j].entity.isNull()) continue;
             auto inst = tcm.getInstance(mRockets[j].entity);
@@ -1818,15 +1821,69 @@ void TtpRenderer::renderWorld(const TtpFrameInput& input, const TtpCarInput* car
                 continue;
             }
             setMeshInScene(mRockets[j], true);
-            // Nose (local +Y) along the travel tangent, ROCKET_HOVER 0.32
-            // above the deck, whizz-rolling about its axis at 9 rad/s.
-            const TrackBin::Sample f = mTrack->frameAt(rockets[j].s);
-            placeBlob(f, rockets[j].lat, 0.95f);
-            const float3 tanv = f.tangent();
-            const float3 p = f.pos + f.lat * rockets[j].lat + f.up * 0.32f;
-            const mat4f rocketXf = mat4f{ float4{ f.lat, 0 }, float4{ tanv, 0 },
-                    float4{ cross(f.lat, tanv), 0 }, float4{ p, 1 } }
-                    * mat4f::rotation(mTime * 9.0f, float3{ 0, 1, 0 });
+            const TtpRocketInput& rocket = rockets[j];
+            float s = rocket.s, lat = rocket.lat, hover = 0.32f;
+            float roll = mTime * 9.0f;
+            if (!classicFlight) {
+                const auto ease = [](float t) {
+                    t = std::clamp(t, 0.0f, 1.0f);
+                    return t * t * (3.0f - 2.0f * t);
+                };
+                // When the sim caps forward movement on a close shot, spend
+                // the arming beat visibly closing the last half metre. The
+                // setback and launch arc both reach zero by the armed frame.
+                const float arm = rocket.arming, warmup = 1.0f - arm;
+                const float home = ease(rocket.clearance / 2.4f);
+                s -= 0.58f * warmup * warmup * (1.0f - home);
+                const float wobble = ease(rocket.age / 0.18f) * home;
+                const float phase = rocket.age * 13.0f + float(rocket.id % 7);
+                lat += 0.28f * wobble * std::sin(phase);
+                hover += 0.36f * (4.0f * arm * warmup)
+                       + 0.14f * wobble * std::sin(phase * 0.71f + 0.9f);
+                roll = 0.52f * wobble * std::cos(phase);
+            }
+            const TrackBin::Sample f = mTrack->frameAt(s);
+            placeBlob(f, lat, 0.95f);
+            const float3 p = f.pos + f.lat * lat + f.up * hover;
+            float3 forward = f.tangent(), right = f.lat;
+            if (!classicFlight) {
+                auto prior = std::find_if(mRocketTraces.begin(), mRocketTraces.end(),
+                        [&](const RocketTrace& t) { return t.id == rocket.id && t.age <= rocket.age; });
+                const bool tracked = prior != mRocketTraces.end();
+                if (tracked) {
+                    const float3 travel = p - prior->pos;
+                    if (dot(travel, forward) > 0.001f && dot(travel, travel) < 25.0f) {
+                        // Face the visible flight path, with a little tangent
+                        // bias so a sudden lateral correction stays legible.
+                        forward = normalize(normalize(travel) + forward * 0.25f);
+                    } else if (prior->age == rocket.age) {
+                        forward = prior->forward;
+                    }
+                }
+                right = normalize(cross(forward, f.up));
+                const float exhaust = (rocketFlameMount(rocketStyle) - kRocketFlameLength * 0.8f)
+                        * rocketMeshScale(rocketStyle);
+                const float3 nozzle = p + forward * exhaust;
+                constexpr float interval = 0.023f;
+                float emitAt = tracked ? prior->emitAt : rocket.age;
+                if (tracked && rocket.age - prior->age > 0.12f) emitAt = rocket.age;
+                while (emitAt <= rocket.age) {
+                    const float ago = rocket.age - emitAt;
+                    const float3 at = tracked && ago > 0.0f
+                            ? nozzle + (prior->nozzle - nozzle) * (ago / (rocket.age - prior->age))
+                            : nozzle;
+                    const float swirl = std::sin(emitAt * 51.0f + float(rocket.id % 11));
+                    if (mRocketPuffs.size() < kRocketSmokePool) {
+                        mRocketPuffs.push_back({ at, f.up, right * (swirl * 0.18f),
+                                mTime - ago, 1.0f + swirl * 0.14f });
+                    }
+                    emitAt += interval;
+                }
+                traces[j] = { rocket.id, rocket.age, emitAt, p, forward, nozzle };
+            }
+            const mat4f rocketXf = mat4f{ float4{ right, 0 }, float4{ forward, 0 },
+                    float4{ cross(right, forward), 0 }, float4{ p, 1 } }
+                    * mat4f::rotation(roll, float3{ 0, 1, 0 });
             tcm.setTransform(inst, rocketXf);
             if (haveFlame) {
                 // STEADY. The flame used to pulse (the JS jittered its
@@ -1837,6 +1894,8 @@ void TtpRenderer::renderWorld(const TtpFrameInput& input, const TtpCarInput* car
                 tcm.setTransform(tcm.getInstance(mRocketFlames[j].entity), rocketXf);
             }
         }
+        mRocketTraces = traces;
+        if (!classicFlight) renderRocketSmoke(input);
         // A sim reset (fixture scrubbing) teleports every car — kill any live
         // bursts and wipe the skid layer (the JS cleared marks + patina on
         // restart; here the wipe is one unconditional clear).
@@ -1979,6 +2038,115 @@ void TtpRenderer::renderWorld(const TtpFrameInput& input, const TtpCarInput* car
     const double tDecal = ttpNowMs();
     uploadDeckDecals();
     mProfile[kProfDecalUp] = ttpNowMs() - tDecal;
+}
+
+void TtpRenderer::clearRocketTrail() {
+    mRocketTraces = {};
+    mRocketPuffs.clear();
+    setMeshInScene(mRocketSmoke, false);
+}
+
+// The puff's two rings share the same octagon, with the vertical axis
+// compressed by 0.89 when it is projected onto the camera-facing plane.
+static constexpr float kSmokeDiagonal = 0.70710678f;
+static constexpr float2 kSmokeDirections[] = {
+    { 1, 0 }, { kSmokeDiagonal, kSmokeDiagonal }, { 0, 1 }, { -kSmokeDiagonal, kSmokeDiagonal },
+    { -1, 0 }, { -kSmokeDiagonal, -kSmokeDiagonal }, { 0, -1 }, { kSmokeDiagonal, -kSmokeDiagonal },
+};
+static constexpr uint32_t kSmokeSideCount = std::size(kSmokeDirections);
+static constexpr uint32_t kSmokeVerticesPerPuff = 1 + 2 * kSmokeSideCount;
+static constexpr uint32_t kSmokeIndicesPerPuff = 9 * kSmokeSideCount;
+
+void TtpRenderer::buildRocketSmoke() {
+    if (!mBlendMaterial) return;
+    auto& mesh = mRocketSmoke;
+    mesh.verts.resize(kRocketSmokePool * kSmokeVerticesPerPuff);
+    mesh.idx.reserve(kRocketSmokePool * kSmokeIndicesPerPuff);
+    for (uint32_t i = 0; i < kRocketSmokePool; ++i) {
+        const uint32_t c = i * kSmokeVerticesPerPuff;
+        for (uint32_t k = 0; k < kSmokeSideCount; ++k) {
+            const uint32_t a = c + 1 + k, b = c + 1 + (k + 1) % kSmokeSideCount;
+            const uint32_t outerA = a + kSmokeSideCount, outerB = b + kSmokeSideCount;
+            mesh.idx.insert(mesh.idx.end(), { c, a, b, a, outerA, outerB, a, outerB, b });
+        }
+    }
+    if (!buildMesh(mesh, false, mBlendMaterial->getDefaultInstance())) return;
+    setMeshInScene(mesh, false);
+    mRocketPuffs.reserve(kRocketSmokePool);
+    mRocketSmokeRing.push_back(mesh.vb);
+    for (uint32_t i = 1; i < mCellRing; ++i) {
+        VertexBuffer* vb = buildVertexBuffer(kRocketSmokePool * kSmokeVerticesPerPuff, mesh.layout);
+        if (!vb) break;
+        mRocketSmokeRing.push_back(vb);
+    }
+    mRocketSmokeAt = 0;
+}
+
+void TtpRenderer::renderRocketSmoke(const TtpFrameInput& input) {
+    if (mRocketPuffs.empty() || mRocketSmoke.entity.isNull()) return;
+    constexpr float life = 0.55f;
+    std::erase_if(mRocketPuffs, [&](const RocketPuff& p) { return mTime - p.born >= life; });
+    const bool visible = !mRocketPuffs.empty() && input.viewCount > 0 && (mFeatureMask & kFeatEffects);
+    setMeshInScene(mRocketSmoke, visible);
+    if (!visible) return;
+
+    // A single depth-tested draw for all trails. Puffs are left in world space,
+    // so the smoke keeps curling and fading even after its rocket disappears.
+    static const uint32_t warm = packShown(srgbToLinear(0xf2e6d4), 1.0f, 0.0f);
+    static const uint32_t cool = packShown(srgbToLinear(0xbfccd5), 1.0f, 0.0f);
+    const size_t bytes = mRocketPuffs.size() * kSmokeVerticesPerPuff * sizeof(Vertex);
+    Vertex* vertices = (Vertex*) malloc(bytes);
+    if (!vertices) { setMeshInScene(mRocketSmoke, false); return; }
+    const TtpViewInput* views = ttp_frame_views(&input);
+    const auto eye = [](const TtpViewInput& v) { return float3{ v.world[12], v.world[13], v.world[14] }; };
+    float3 lo{ INFINITY }, hi{ -INFINITY };
+    for (size_t i = 0; i < mRocketPuffs.size(); ++i) {
+        const RocketPuff& p = mRocketPuffs[i];
+        const float age = std::max(0.0f, mTime - p.born), t = age / life;
+        const float3 centre = p.pos + (p.up * 0.22f + p.drift) * age;
+        float3 toEye = eye(views[0]) - centre;
+        float nearest2 = dot(toEye, toEye);
+        for (uint32_t j = 1; j < input.viewCount; ++j) {
+            const float3 candidate = eye(views[j]) - centre;
+            const float d2 = dot(candidate, candidate);
+            if (d2 < nearest2) { toEye = candidate; nearest2 = d2; }
+        }
+        const float3 face = nearest2 > 1e-6f ? toEye / std::sqrt(nearest2) : float3{ 0, 0, 1 };
+        const float3 axis = cross(p.up, face);
+        const float3 x = dot(axis, axis) > 1e-6f ? normalize(axis)
+                : normalize(cross(std::abs(face.x) < 0.9f ? float3{ 1, 0, 0 } : float3{ 0, 0, 1 }, face));
+        const float r = (0.085f + 0.28f * t) * p.size;
+        const float3 y = cross(face, x) * (0.89f * r);
+        const float3 rx = x * r;
+        // World-space mesh. Its bounds let split-screen views cull the draw
+        // when the trail is outside their frustum.
+        lo = min(lo, centre - float3{ r });
+        hi = max(hi, centre + float3{ r });
+        const float alpha = 0.69f * (1.0f - t) * (1.0f - t);
+        const uint32_t tint = t < 0.26f ? warm : cool;
+        const uint32_t core = tint | (uint32_t(std::lround(alpha * 255.0f)) << 24);
+        const uint32_t middle = tint | (uint32_t(std::lround(alpha * 0.53f * 255.0f)) << 24);
+        Vertex* out = vertices + i * kSmokeVerticesPerPuff;
+        out[0] = { centre.x, centre.y, centre.z, core };
+        for (uint32_t k = 0; k < kSmokeSideCount; ++k) {
+            const float2 dir = kSmokeDirections[k];
+            const float3 ray = rx * dir.x + y * dir.y;
+            const float3 mid = centre + ray * 0.57f, edge = centre + ray;
+            out[1 + k] = { mid.x, mid.y, mid.z, middle };
+            out[1 + kSmokeSideCount + k] = { edge.x, edge.y, edge.z, tint };
+        }
+    }
+    mRocketSmokeAt = (mRocketSmokeAt + 1) % (uint32_t) mRocketSmokeRing.size();
+    VertexBuffer* vb = mRocketSmokeRing[mRocketSmokeAt];
+    vb->setBufferAt(*mEngine, 0, VertexBuffer::BufferDescriptor(vertices, bytes,
+            [](void* data, size_t, void*) { free(data); }));
+    auto& rcm = mEngine->getRenderableManager();
+    const auto ri = rcm.getInstance(mRocketSmoke.entity);
+    Box bounds;
+    bounds.set(lo, hi);
+    rcm.setAxisAlignedBoundingBox(ri, bounds);
+    rcm.setGeometryAt(ri, 0, RenderableManager::PrimitiveType::TRIANGLES,
+            vb, mRocketSmoke.ib, 0, mRocketPuffs.size() * kSmokeIndicesPerPuff);
 }
 
 void TtpRenderer::buildSandDraws(const TrackBin& tb) {

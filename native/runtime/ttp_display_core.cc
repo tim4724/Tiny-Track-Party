@@ -564,6 +564,7 @@ void ttp_display_bind(int session) {
     // A new session is a new field, and a hold taken at the old race's finish
     // is spent.
     ttp::rt::newField(*g_disp);
+    if (g_disp->renderer) g_disp->renderer->clearRocketTrail();
     g_disp->hold = false;
     g_disp->held.clear();
     g_disp->session = session;

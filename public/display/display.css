@@ -609,6 +609,8 @@ html:not(.device-choice-dismissed) .dbg-fab { display: none; }
    by the track TestHarness (html.cam-free); harmless here since track preview
    shows no race UI of its own. */
 html.cam-free #race { pointer-events: none; }
+html.cam-free #scene { touch-action: none; }
+html.comet-bench .dbg-fab { display: none; }
 /* Control legend for the free camera (created by the track TestHarness). Pinned
    bottom-centre, never catches pointer events, fades out after its timer. */
 .cam-hint {

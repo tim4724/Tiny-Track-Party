@@ -10,6 +10,7 @@
 //   node scripts/perf-race.mjs --platform androidtv --players 4 --track tidepool
 //   node scripts/perf-race.mjs --platform androidtv --pin 0.667   # hold 720p
 //   node scripts/perf-race.mjs --platform androidtv --features 0x1DFC
+//   node scripts/perf-race.mjs --platform androidtv --force-rockets --seed 1
 //
 // NO PHONES AND NO RELAY. The `bench` scenario seats its own players and the
 // engine drives them (`ttp_race_autopilot_players`), so this no longer joins
@@ -35,7 +36,7 @@ import { GRID_MS, lineStream } from './perf-race.mjs';
 import { ADB, findTvDevice } from './lib/androidtv-device.mjs';
 import {
   arg, sleep, pct, phases, ACTIVITY, PACKAGE, SCENARIO, EXTRA_SCENARIO, EXTRA_TRACK,
-  EXTRA_PLAYERS, READY_TIMEOUT_MS, FEAT, hex,
+  EXTRA_PLAYERS, EXTRA_SEED, EXTRA_BENCH_ROCKETS, READY_TIMEOUT_MS, FEAT, hex,
 } from './lib/androidtv-bench.mjs';
 
 /** The un-ablated arm. `tests/feature-bits.test.js` pins the one mirror behind it. */
@@ -68,6 +69,8 @@ const TAG = 'TtpPerf';
  *                    unflagged arm pins GL so readings stay comparable to
  *                    every GL-era ledger; see shells/androidtv/CLAUDE.md.
  *   --serial <id>    an explicit adb device
+ *   --force-rockets  each item box rolls a rocket in the benchmark race
+ *   --seed N         fix the benchmark's race seed
  */
 export function makeAndroidBackend() {
   let serial = null;
@@ -227,6 +230,7 @@ export function makeAndroidBackend() {
       // and sits there, which reads exactly like a hung room and photographs as
       // black.
       adb('shell', 'input', 'keyevent', 'KEYCODE_WAKEUP');
+      const seed = arg('seed', null);
       // `-S` (force-stop first) is REQUIRED, not tidy: the activity is
       // `singleTask`, so without it a second launch reaches onNewIntent,
       // onCreate never re-runs and the extras below are never read — the second
@@ -235,7 +239,9 @@ export function makeAndroidBackend() {
       adb('shell', 'am', 'start', '-S', '-n', ACTIVITY,
         '--es', EXTRA_SCENARIO, SCENARIO,
         ...(track ? ['--es', EXTRA_TRACK, String(track)] : []),
-        ...(players ? ['--ei', EXTRA_PLAYERS, String(players)] : []));
+        ...(players ? ['--ei', EXTRA_PLAYERS, String(players)] : []),
+        ...(seed ? ['--ei', EXTRA_SEED, seed] : []),
+        ...(process.argv.includes('--force-rockets') ? ['--ez', EXTRA_BENCH_ROCKETS, 'true'] : []));
 
       const verdict = await waitForReady();
       if (verdict !== 'ready') {

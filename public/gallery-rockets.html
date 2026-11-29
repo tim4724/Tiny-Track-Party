@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="robots" content="noindex,nofollow">
+  <title>Rocket flight lab · Tiny Track Party</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="/shared/theme.css?v=__APP_V__">
+  <link rel="stylesheet" href="/gallery-rockets.css?v=__APP_V__">
+</head>
+<body>
+  <main>
+    <header class="intro">
+      <div>
+        <a class="back" href="/gallery-assets.html">‹ Asset gallery</a>
+        <h1>Rocket flight lab</h1>
+        <p>Watch the same shot with the original and revised flight in the game renderer.</p>
+      </div>
+    </header>
+
+    <section class="models" aria-labelledby="models-title">
+      <div class="scenario-heading">
+        <h2 id="models-title">Rocket models</h2>
+        <a class="back" href="/gallery-comets.html">Explore Comet variants ›</a>
+      </div>
+      <div class="styles" role="group" aria-label="Revised rocket style">
+        <button class="btn btn--ghost model" data-style="9" aria-pressed="true">
+          <img src="/assets/rockets/9.webp" width="480" height="300" alt=""><span>Comet Long</span>
+        </button>
+        <button class="btn btn--ghost model" data-style="1" aria-pressed="false">
+          <img src="/assets/rockets/1.webp" width="480" height="300" alt=""><span>Cruise</span>
+        </button>
+        <button class="btn btn--ghost model" data-style="4" aria-pressed="false">
+          <img src="/assets/rockets/4.webp" width="480" height="300" alt=""><span>Comet</span>
+        </button>
+        <button class="btn btn--ghost model" data-style="0" aria-pressed="false">
+          <img src="/assets/rockets/0.webp" width="480" height="300" alt=""><span>Retro</span>
+        </button>
+        <button class="btn btn--ghost model" data-style="2" aria-pressed="false">
+          <img src="/assets/rockets/2.webp" width="480" height="300" alt=""><span>Stealth</span>
+        </button>
+        <button class="btn btn--ghost model" data-style="3" aria-pressed="false">
+          <img src="/assets/rockets/3.webp" width="480" height="300" alt=""><span>Lance</span>
+        </button>
+      </div>
+    </section>
+
+    <div class="toolbar">
+      <div class="cameras" role="group" aria-label="Flight camera">
+        <span>Flight camera</span>
+        <button class="btn btn--ghost" data-camera="lobby" aria-pressed="true">Lobby</button>
+        <button class="btn btn--ghost" data-camera="chase" aria-pressed="false">Chase</button>
+      </div>
+      <div class="controls" role="group" aria-label="Playback">
+        <button class="btn btn--ghost" id="slow" aria-pressed="false">Half speed</button>
+        <button class="btn btn--ghost" id="replay" disabled>Replay</button>
+        <button class="btn btn--ghost" id="step" disabled>Step frame</button>
+        <button class="btn btn--item" id="play" disabled>Pause</button>
+      </div>
+    </div>
+
+    <nav class="scenarios" aria-label="Jump to a scenario">
+      <a href="#close-shot">Close shot</a>
+      <a href="#across-the-lane">Across the lane</a>
+      <a href="#banked-bend">Banked bend</a>
+      <a href="#over-the-crest">Over the crest</a>
+      <a href="#flat-out">Flat out</a>
+    </nav>
+
+    <section id="close-shot" aria-labelledby="close-title">
+      <div class="scenario-heading">
+        <h2 id="close-title">Close shot</h2>
+        <p>A short gap brings the rocket up against the hit delay.</p>
+      </div>
+      <div class="comparison" data-scenario="rocket-close"></div>
+    </section>
+
+    <section id="across-the-lane" aria-labelledby="chase-title">
+      <div class="scenario-heading">
+        <h2 id="chase-title">Across the lane</h2>
+        <p>A longer chase with the lead car on the other side of the road.</p>
+      </div>
+      <div class="comparison" data-scenario="rocket-chase"></div>
+    </section>
+
+    <section id="banked-bend" aria-labelledby="bend-title">
+      <div class="scenario-heading">
+        <h2 id="bend-title">Banked bend</h2>
+        <p>Watch the rocket and its trail follow a tilted canyon turn.</p>
+      </div>
+      <div class="comparison" data-scenario="rocket-bend" data-track="warp" data-biome="canyon"></div>
+    </section>
+
+    <section id="over-the-crest" aria-labelledby="crest-title">
+      <div class="scenario-heading">
+        <h2 id="crest-title">Over the crest</h2>
+        <p>The shot climbs a snowy rise and follows the lead car downhill.</p>
+      </div>
+      <div class="comparison" data-scenario="rocket-crest" data-track="gate0" data-biome="snow"></div>
+    </section>
+
+    <section id="flat-out" aria-labelledby="fast-title">
+      <div class="scenario-heading">
+        <h2 id="fast-title">Flat out</h2>
+        <p>Both cars start at racing speed on a beach straight.</p>
+      </div>
+      <div class="comparison" data-scenario="rocket-fast" data-biome="beach"></div>
+    </section>
+
+    <section class="notes" aria-label="Flight comparison notes">
+      <div>
+        <h2>Original flight</h2>
+        <p>The rocket locks onto the next car ahead, starts at the firing car’s speed and slows as it closes the gap. It can reach the target before the 0.4-second hit delay expires, so close shots can look like the rocket is riding alongside the car. The model rolls while facing along the track.</p>
+      </div>
+      <div>
+        <h2>Revised flight</h2>
+        <p>A launch arc gives close shots room to read. On longer shots the rocket banks along a gentle wobble, then settles as it closes in. Smoke expands and fades in place after the rocket passes. Both versions use the same targeting and hit timing.</p>
+      </div>
+    </section>
+  </main>
+  <script type="module" src="/gallery-rockets.js"></script>
+</body>
+</html>

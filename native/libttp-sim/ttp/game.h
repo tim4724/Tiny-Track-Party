@@ -279,6 +279,9 @@ class Game {
   bool hasCar(const Id& id) const { return find(id) != nullptr; }
   bool carFinished(const Id& id, bool& out) const;  // false if unknown car
   Car* nextCarAhead(const Car& c);
+  // Flight cues for the renderer. A rocket with no target has infinite clearance.
+  double rocketClearance(const RocketRt& r) const;
+  double rocketArmingProgress(const RocketRt& r) const;
   // Where a banana dropped by this car lands, on its rear bumper. The drop uses
   // it, and carryBananas re-places a carried banana with it every step.
   void bananaDropPoint(const Car& c, double& s, double& lat) const;
@@ -292,6 +295,7 @@ class Game {
   bool giveItem(const Id& id, const std::string& item, bool hasTCatch, double tCatch);
   bool useItem(const Id& id);
   bool forceFinish(const Id& id, bool hasTime, double time);
+  bool stageCar(const Id& id, double s, double lat, double speed);
   long stageBanana(double s, double lat);
   long stageRocket(double s, double lat, double v, Id owner);
 
