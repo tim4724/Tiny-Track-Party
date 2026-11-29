@@ -330,12 +330,13 @@ struct TtpRenderer::TrackBin {
     // retained because project() must scan THESE chords — see its comment.
     // deckGap/deckLine are the deck profile's gap and edge-line widths, set by
     // buildRoadMesh from the SAME locals it sweeps with, so project() can
-    // reconstruct the deck strip boundaries without a second derivation. On a
-    // sand track the gap is the sample's own sand (gapOf), never under deckGap.
+    // reconstruct the deck strip boundaries without a second derivation.
+    // Keep the marking's inset relative to the asphalt, not the kerb. A
+    // minimum gap made the line jog outward as the strip grew through it.
     std::vector<Sample> rings;
     float deckGap = 0, deckLine = 0;
     float gapOf(const Sample& smp, int side) const {   // side -1 L, +1 R
-        return sand > 0 ? std::max(side < 0 ? smp.sandL : smp.sandR, deckGap) : deckGap;
+        return deckGap + (sand > 0 ? smp.sandOn(side) : 0.0f);
     }
     static constexpr float kDashW = 0.18f;
     std::vector<uint32_t> carColors;
@@ -630,8 +631,9 @@ struct TtpRenderer::TrackBin {
         const float here = f.sandOn(l);
         const int side = l < 0 ? -1 : 1;
         if (sandSlope == 0 || !(sand > 0) || !(here > 0.05f)) return 0;
-        const float in = f.width * 0.5f - gapOf(f, side);
-        return slopeOf(f, side) * std::min(1.0f, std::max(0.0f, (std::fabs(l) - in) / here));
+        const float gap = gapOf(f, side);
+        const float in = f.width * 0.5f - gap;
+        return slopeOf(f, side) * std::clamp((std::fabs(l) - in) / gap, 0.0f, 1.0f);
     }
 
     // dP/ds at (s, l) — the deck's along-track direction AT THAT LATERAL

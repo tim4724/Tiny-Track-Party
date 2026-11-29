@@ -115,6 +115,10 @@
           <button class="ctrl is-on" id="lm-loop" title="The drive past plays on a loop; this lets the race run on" hidden>Looping · stop</button>
         </div>
       </div>
+      <div class="lm-race__row" id="lm-score-row">
+        <button class="ctrl" id="lm-score" disabled>Score lap</button>
+        <span class="legend__note" id="lm-score-status" role="status"></span>
+      </div>
       <p class="legend__note" id="lm-saved"></p>
     </div>
     <div class="lm-panel__body">
@@ -148,7 +152,6 @@
             <option value="cost">Costliest first</option>
             <option value="seen">Least read first</option>
           </select>
-          <button class="ctrl" id="lm-score" title="Drive one autopiloted lap and say how long a racer reads each piece">Score lap</button>
         </div>
         <p class="legend__note" id="lm-sum"></p>
         <div id="lm-list"></div>

@@ -844,6 +844,7 @@ export function runDisplayScenario(opts, ctx) {
       let passAt = null;          // drivePast's car per 60 Hz update, per scene
       let poses = [];             // what aim() last pushed, per cell (window.__landmarks.poses)
       let led = false;            // another stage's camera is this one's (follow)
+      let seeing = false;         // the pixel lap temporarily owns the renderer
       // Race mode performs its events like every live preview (raceEventPerformer).
       const log = raceLog();
       // THE RACE VIEW'S CLOCK. The sim takes one update per frame of the
@@ -1825,7 +1826,7 @@ export function runDisplayScenario(opts, ctx) {
       // lands, and the engine only takes one for a cell it has. A stage that
       // follows another stands nothing of its own (follow pushes the other's).
       function aim() {
-        if (led) return;
+        if (led || seeing) return;
         display.cellLookClear();
         display.carPoseClear();
         poses = [];
@@ -1989,47 +1990,51 @@ export function runDisplayScenario(opts, ctx) {
         return at;
       }
 
-      // DRIVE PAST (window.__landmarks.drivePast): the race from a few seconds
-      // before cell 0's car is NEAREST a spot to a little after, played on a
-      // loop until a seek leaves that stretch; `false` only ends the loop. The
-      // spot is the focused placement's own, or lap position `s` on the
-      // centreline. The race is dealt again and wound to the stretch's start
-      // at 60 Hz, so it opens on the same moment every time round; `passAt` is
-      // where that 60 Hz race's car is after each update, kept per scene. The
-      // stretch ENDS on the race's clock, not on a count of updates: played,
-      // the race takes one update a frame, and a 120 Hz screen spends them
-      // twice as fast. The lap searched starts once the grid launch is over,
-      // so a spot by the start line is met a lap later, at racing speed.
+      // Find the update when cell 0's car passes nearest the spot. Cache its
+      // path at 60 Hz per scene and search a lap after it is up to speed.
       const PASS_LEAD_S = 6, PASS_TAIL_S = 2.5, PASS_LAUNCH_S = 10;
-      function drivePast(s) {
-        if (s === false || !layout.length) { race.loop = null; return null; }
+      function passStep(s, hz) {
         const piece = s == null && layout.pieces[indexFor(0)];
-        const spot = piece ? { x: piece.x, z: piece.z } : frameAt(s || 0).pos;
-        if (mode !== 'race') setView('race');
-        const me = field.find((f) => !f.ai).peerIndex;
-        const L = layout.length, hz = 1000 / SEE_STEP_MS;
-        const deal = () => { engine.dispose(); newSession(); race.dts = []; };
+        const spot = piece || frameAt(s || 0).pos;
+        const len = layout.length;
         if (!passAt) {
-          deal();
-          passAt = [];
-          race.winding = true;
+          const me = field.find((f) => !f.ai).peerIndex;
+          const run = bareSession(field, track, { bots });
+          const path = [];
           try {
             for (;;) {
-              engine.update(SEE_STEP_MS);
-              const snap = engine.getSnapshot();
+              run.update(SEE_STEP_MS);
+              const snap = run.getSnapshot();
               const car = snap.cars.find((x) => x.id === me);
-              passAt.push({ x: car.pose.pos.x, z: car.pose.pos.z, d: car.totalS });
-              if (car.totalS >= 2.2 * L || raceOver(snap) || passAt.length > 600 * hz) break;
+              path.push({ x: car.pose.pos.x, z: car.pose.pos.z, d: car.totalS });
+              if (car.totalS >= 2.2 * len || raceOver(snap) || path.length > LAP_MAX_S * hz) break;
             }
-          } finally { race.winding = false; }
+          } finally { run.dispose(); }
+          passAt = path;
         }
         const first = Math.min(Math.round(PASS_LAUNCH_S * hz), passAt.length - 1);
         let at = first, best = Infinity;
-        for (let i = first; i < passAt.length && passAt[i].d < passAt[first].d + L; i++) {
+        for (let i = first; i < passAt.length && passAt[i].d < passAt[first].d + len; i++) {
           const d = Math.hypot(passAt[i].x - spot.x, passAt[i].z - spot.z);
           if (d < best) { best = d; at = i; }
         }
-        deal();
+        return at + 1;   // path[0] is after the first update
+      }
+
+      // Drive through a saved race step, a lap position s, or the focused
+      // placement. Wind to the loop's start at 60 Hz and end it on the race
+      // clock so it lasts the same amount of race time at any display rate.
+      function drivePast(stop) {
+        if (stop === false || !layout.length) { race.loop = null; return null; }
+        if (!engine) return null;
+        const hz = 1000 / SEE_STEP_MS;
+        const at = stop?.step ?? passStep(stop, hz);
+        if (mode !== 'race') setView('race');
+        else {
+          engine.dispose();
+          newSession();
+          race.dts = [];
+        }
         Object.assign(race, { paused: false,
                               loop: { from: Math.max(0, Math.round(at - PASS_LEAD_S * hz)),
                                       atMs: at * SEE_STEP_MS, toMs: (at + PASS_TAIL_S * hz) * SEE_STEP_MS } });
@@ -2079,16 +2084,21 @@ export function runDisplayScenario(opts, ctx) {
           }
         }
         if (free && m.free) Object.assign(free, { eye: { ...m.free.eye }, yaw: m.free.yaw, pitch: m.free.pitch });
+        standPoses(m.poses);
+      }
+
+      function standPoses(next) {
         display.cellLookClear();
         display.carPoseClear();
-        m.poses.forEach((p, k) => {
+        next.forEach((p, k) => {
           if (p && p.car) display.carPose(k, p.car.s, p.car.lat);
           if (p && p.look) display.cellLook(k, p.eye, p.target, p.fov);
         });
-        poses = m.poses;
+        poses = next;
       }
 
       scene.onFrame = (dt, nowMs) => {
+        if (seeing) return;
         // The track's song, once the page has unlocked the sound (a command
         // before that is dropped), and again on a new track.
         if (audible && songFor !== track.id && window.__audio.ready) {
@@ -2260,35 +2270,43 @@ export function runDisplayScenario(opts, ctx) {
         const shooting = stills.size > 0;
         const ids = new Map(layout.pieces.map((p, i) => [p.id, i]));
         const len = layout.length;
-        const cw = display.canvas.width, ch = display.canvas.height;
-        const r = display.cellRects(1);
-        const rect = { x: Math.round(r[0] * cw), y: Math.round(r[1] * ch),
-                       w: Math.round(r[2] * cw), h: Math.round(r[3] * ch) };
         const me = field.find((f) => !f.ai).peerIndex;   // cell 0's car
         const frames = [], shots = [];
+        const run = bareSession(field, track, { bots });
+        const { soloCam } = scene;
+        const savedPoses = poses;
+        const wasRunning = scene.isRunning();
+        // Bind the probe separately so the viewer's race, camera and parked
+        // poses can all resume where they were when the lap was requested.
+        seeing = true;
         scene.stop();
-        display.cellLookClear();
-        display.carPoseClear();
-        poses = [];
-        if (engine) engine.dispose();
-        engine = bareSession(field, track, { bots });
-        window.__engine = engine;
-        scene.bindSession(engine.h);
-        scene.hold(false);
-        display.antialias(shooting);
-        display.debugFeatures(shooting ? FEAT.ALL : SEE_RACE);
         const dt = SEE_STEP_MS / 1000;
+        let rect;
         try {
+          scene.soloCam = false;
+          scene.cellBoxes();   // send chase cells even if the current view has none
+          standPoses([]);
+          const cw = display.canvas.width, ch = display.canvas.height;
+          const [x, y, w, h] = display.cellRects(1);
+          rect = { x: Math.round(x * cw), y: Math.round(y * ch), w: Math.round(w * cw), h: Math.round(h * ch) };
+          if (!rect.w || !rect.h) throw new Error('The scoring camera has no drawing area.');
+          scene.bindSession(run.h);
+          display.antialias(shooting);
+          display.debugFeatures(shooting ? FEAT.ALL : SEE_RACE);
           for (let step = 1, k = 0; ; step++) {
             if (step * SEE_STEP_MS > LAP_MAX_S * 1000) throw new Error(`no two laps of '${track.id}' in ${LAP_MAX_S}s`);
-            engine.update(SEE_STEP_MS);
+            run.update(SEE_STEP_MS);
             if (step % every) { display.advance(dt); continue; }
-            const c = engine.getSnapshot().cars.find((x) => x.id === me);
+            const c = run.getSnapshot().cars.find((x) => x.id === me);
             if (c.totalS >= 2 * len || c.finished) break;
             if (c.totalS < len) { display.advance(dt); continue; }
             const at = { k, s: Math.round((c.totalS - len) * 10) / 10, lat: Math.round(c.lat * 100) / 100,
                          x: Math.round(c.pose.pos.x * 10) / 10, z: Math.round(c.pose.pos.z * 10) / 10 };
-            if (k % 20 === 0) await new Promise((res) => setTimeout(res, 0));
+            if (k % 20 === 0) {
+              await new Promise((res) => setTimeout(res, 0));
+              scene.stop();   // a window resize can request a redraw while the probe yields
+              if (display.canvas.width !== cw || display.canvas.height !== ch) throw new Error('The stage was resized.');
+            }
             k++;
             if (shooting) {
               if (!stills.has(at.k)) { display.advance(dt); continue; }
@@ -2324,7 +2342,7 @@ export function runDisplayScenario(opts, ctx) {
             display.frame(0);
             const b = readIds(rect, ids);
             const rec = { ...at, a: pack(a), b: pack(b) };
-            if ([...b].some(([row, f]) => reads(f) && !reads(a.get(row)))) {
+            if (opts.diagnose !== false && [...b].some(([row, f]) => reads(f) && !reads(a.get(row)))) {
               display.debugFeatures(SEE_RACE & ~FEAT.ROAD);
               display.frame(0);
               rec.road = pack(readIds(rect, ids));
@@ -2341,11 +2359,14 @@ export function runDisplayScenario(opts, ctx) {
         } finally {
           display.debugFeatures(FEAT.ALL);
           display.antialias(true);
-          engine.dispose();
-          engine = null;
-          newSession();
-          setView(mode);
-          scene.start();
+          scene.bindSession(engine.h);
+          run.dispose();
+          scene.hold(mode !== 'race');
+          scene.soloCam = soloCam;
+          scene.cellBoxes();
+          standPoses(savedPoses);
+          seeing = false;
+          if (wasRunning) scene.start();
         }
         return { track: track.id, every: (every * SEE_STEP_MS) / 1000, length: len, cell: rect,
                  pieces: layout.pieces.map((p, i) => ({ index: i, model: p.model, label: labelOf(p.model),
