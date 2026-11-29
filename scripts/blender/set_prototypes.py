@@ -3908,9 +3908,9 @@ def riptide_house(road, zc, w, floors, wall, roof, bay=False, balcony=False, dep
 # sampled at each local z under the kerb's outer bevel. Re-sample if the
 # kerb or placements move. Both tiers keep these sections: a longer chord
 # can let sand show through at the join. Shared ends give the road-fit
-# centre in world x/z and heading, followed by the same toe measurements.
-RIP_HOTEL_TERRACE_JOIN = (32.32769, 51.92965, -1.011147, 2.7181, 1.1586)
-RIP_TERRACE_CAFE_JOIN = (22.00908, 62.78525, -0.538004, 2.7324, 1.0876)
+# centre in world x/z and heading, followed by the toe and walk heights.
+RIP_HOTEL_TERRACE_JOIN = (32.32769, 51.92965, -1.011147, 2.7181, 1.1586, 1.27)
+RIP_TERRACE_CAFE_JOIN = (22.00908, 62.78525, -0.538004, 2.7324, 1.0876, 1.21)
 RIP_HOTEL_TOE = (
     (2.715, 0.891), (2.685, 0.892), (2.660, 0.895), (2.636, 0.903),
     (2.619, 0.915), (2.621, 0.932), (2.638, 0.952), (2.664, 0.974),
@@ -3935,13 +3935,10 @@ def riptide_pavement(road, frame, toes, start=None, end=None):
     sections = [(road.x(z), z, road.yaw(z), *toe, road.y(z) + RIP_PAVE)
                 for z, toe in enumerate(toes, -6 if start else -7)]
 
-    def joined(z, join):
-        return *riptide_join(frame, join), *join[3:], road.y(z) + RIP_PAVE
-
     if start:
-        sections.insert(0, joined(-7, start))
+        sections.insert(0, (*riptide_join(frame, start), *start[3:]))
     if end:
-        sections.append(joined(7, end))
+        sections.append((*riptide_join(frame, end), *end[3:]))
     rows = []
     apron, trim, base = 4.9, 0.22, -0.5
     back = RIP_FRONT + 0.15
@@ -10300,8 +10297,9 @@ def log_cabin():
     # cabin on a slope (on a post under its middle, a cabin floor stood off
     # the falling snow on one pole); the woodpile and the sled drape, so the
     # piece levels nothing.
-    for cx, cz, floor, k, smoke in ((0.0, 0.0, 2.1, 0.58, 1.5), (-1.2, 2.6, 1.97, 0.42, True), (-0.4, -3.9, 2.11, 0.48, True)):
-        flurry_stood((lambda cx, cz, k, smoke, floor: lambda: log_cabin_at(cx, cz, k, smoke=smoke, footing=floor + 0.3))(cx, cz, k, smoke, floor),
+    cabins = ((0.0, 0.0, 2.1, 0.58, 1.5), (-1.2, 2.6, 1.97, 0.42, True), (-0.4, -3.9, 2.11, 0.48, True))
+    for cx, cz, floor, k, smoke in cabins:
+        flurry_stood(lambda: log_cabin_at(cx, cz, k, smoke=smoke, footing=floor + 0.3),
                      cx, cz, 0.0, floor, pivot=(cx, cz))
     join_still('cabins')
     def lying():
@@ -10310,7 +10308,7 @@ def log_cabin():
         # snow banked against every cabin's corners, on the land as drawn:
         # a cabin stands level on a falling bench, and its stone footing
         # showed under the downhill corner like a plinth
-        for n, (cx, cz, k) in enumerate(((0.0, 0.0, 0.58), (-1.2, 2.6, 0.42), (-0.4, -3.9, 0.48))):
+        for n, (cx, cz, _, k, _) in enumerate(cabins):
             for sx in (-1, 1):
                 for sz in (-1, 1):
                     powder_drift(cx + sx * 2.15 * k, cz + sz * 1.75 * k, 0.9 * k, 1.1 * k, 0.5 * k + 0.12,
@@ -17995,9 +17993,8 @@ def backyard_path_end(at, to, w, y=0.1, row=26, color='gravel', seed=3, worn=3):
         c = P2(w * a, w * o)
         playground_blob(c[0], c[2], w * r, seed + k, color, row, y, n=6)
 
-def playground_path(pts, w=2.6, y=0.1, row=26, step=3.0):
-    """A gravel path through `pts` (x, z): one smooth line (Catmull-Rom),
-    laid a short length at a time so it drapes."""
+def sample_path_curve(pts, step):
+    """Catmull-Rom samples, subdividing each control chord by its length."""
     line, n = [], len(pts)
     for i in range(n - 1):
         p0, p1, p2, p3 = pts[max(i - 1, 0)], pts[i], pts[i + 1], pts[min(i + 2, n - 1)]
@@ -18007,6 +18004,12 @@ def playground_path(pts, w=2.6, y=0.1, row=26, step=3.0):
             line.append(tuple(0.5 * (2 * p1[j] + (p2[j] - p0[j]) * t + (2 * p0[j] - 5 * p1[j] + 4 * p2[j] - p3[j]) * t * t
                                      + (3 * p1[j] - p0[j] - 3 * p2[j] + p3[j]) * t ** 3) for j in range(2)))
     line.append(pts[-1])
+    return line
+
+
+def playground_path(pts, w=2.6, y=0.1, row=26, step=3.0):
+    """A gravel path through `pts` (x, z), cut into short lengths so it drapes."""
+    line = sample_path_curve(pts, step)
     verts = []
     for i, (x, z) in enumerate(line):
         a, b = line[max(i - 1, 0)], line[min(i + 1, len(line) - 1)]
@@ -22475,17 +22478,10 @@ def cyn_trail(pts, w, band, ruts, edge, seed, worn=(2, 2)):
     back, each a (colour, row). One sheet, its columns side by side, so no
     two prints lie on each other; a rounded end at each end
     (backyard_path_end, the way giving out on the land). Built flat, laid on
-    the land as drawn (draped('floor'), which claims no ground)."""
-    Y, STEP = 0.04, 0.8
-    line, n = [], len(pts)
-    for i in range(n - 1):
-        p0, p1, p2, p3 = pts[max(i - 1, 0)], pts[i], pts[i + 1], pts[min(i + 2, n - 1)]
-        m = max(1, math.ceil(math.dist(p1, p2) / STEP))
-        for q in range(m):
-            t = q / m
-            line.append(tuple(0.5 * (2 * p1[j] + (p2[j] - p0[j]) * t + (2 * p0[j] - 5 * p1[j] + 4 * p2[j] - p3[j]) * t * t
-                                     + (3 * p1[j] - p0[j] - 3 * p2[j] + p3[j]) * t ** 3) for j in range(2)))
-    line.append(pts[-1])
+    the land as drawn. A standalone print keeps a footprint but doesn't
+    level the ground."""
+    Y = 0.04
+    line = sample_path_curve(pts, 0.8)
     N = len(line)
     rows = []
     for i, (x, z) in enumerate(line):
