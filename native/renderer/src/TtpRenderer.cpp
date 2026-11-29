@@ -12,7 +12,6 @@
 #include <mutex>
 
 #include "TtpRendererImpl.h"
-#include "TtpRendererKit.h"
 #include "ttp/kit_colors.h"
 #include "../generated/kit_atlas.h"
 
@@ -269,7 +268,7 @@ static Engine::Builder engineBuilder(backend::Backend backend) {
     return builder;
 }
 
-TtpRenderer::TtpRenderer() : mModelVariant{ COMET_LONG, 1, 1, 4 } {}
+TtpRenderer::TtpRenderer() = default;
 
 #if defined(__ANDROID__)
 struct TtpRenderer::PendingEngine {

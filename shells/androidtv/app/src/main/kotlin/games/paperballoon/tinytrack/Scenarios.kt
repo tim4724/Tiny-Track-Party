@@ -73,7 +73,6 @@ object Scenarios {
     const val EXTRA_PLAYERS = "ttpPlayers"
     const val EXTRA_HOLD = "ttpHold"
     const val EXTRA_SEED = "ttpSeed"
-    const val EXTRA_BENCH_ROCKETS = "ttpBenchRockets"
 
     /** The scenario this launch was asked for. Null in every normal launch. */
     var requested: String? = null
@@ -96,7 +95,6 @@ object Scenarios {
     /** `--ei ttpSeed N`: the race seed a card pins (`params.seed`); null lets the
      *  launch draw its own, as live play does. */
     private var seed: UInt? = null
-    private var benchRockets = false
 
     /** True while a scenario owns this launch, which is what gates the relay. */
     val active: Boolean get() = requested != null
@@ -186,7 +184,6 @@ object Scenarios {
         trackOverride = intent?.getStringExtra(EXTRA_TRACK)?.ifEmpty { null }
         hold = intent?.getStringExtra(EXTRA_HOLD)?.ifEmpty { null }
         seed = intent?.getIntExtra(EXTRA_SEED, 0)?.takeIf { it > 0 }?.toUInt()
-        benchRockets = intent?.getBooleanExtra(EXTRA_BENCH_ROCKETS, false) == true
         players = (intent?.getIntExtra(EXTRA_PLAYERS, DEFAULT_PLAYERS) ?: DEFAULT_PLAYERS)
             .coerceIn(1, NAMES.size)
     }
@@ -508,8 +505,7 @@ object Scenarios {
                 // was up instead.
                 Ttp.ttp_ui_progress_load(null, 1)
                 game.show(GameState.Screen.RACE)
-                game.startDemoRace(trackPick(), forceItem = if (benchRockets) "rocket" else null,
-                    humans = players, seed = seed)
+                game.startDemoRace(trackPick(), forceItem = null, humans = players)
             }
 
             // A CUP PLAYED THROUGH IN ONE PROCESS: the lobby, then every race of

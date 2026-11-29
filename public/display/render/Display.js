@@ -411,14 +411,10 @@ export class Display {
   // on them. Latched like showcase(); the next setTrack rebuilds.
   galleryMask(mask) { this._fn.galleryMask(mask >>> 0); }
 
-  // DEV. Which take on a procedural prop ("rocket" | "gnome" | "train") later
-  // scenes are meshed with, and the bench latch used by the Comet showroom.
-  // The shipping variants are C++ defaults (TtpRenderer.h), and a null/""
-  // bench is the normal scene.
-  // Latched like showcase(): they change what the next setTrack meshes, not
-  // what a frame draws.
+  // DEV. Select a procedural prop variant ("gnome" | "train" | "starfish")
+  // for the next setTrack. The renderer provides the shipping defaults.
   modelVariant(model, variant) { this._fn.modelVariant(model, variant | 0); }
-  bench(model) { this._fn.bench(model || ''); }
+  bench(model) { this._fn.bench(model || ''); } // Compatibility no-op.
 
   // DEV. Where the built track's set pieces stand (ttp_display_set_layout):
   // { length, groundY, pieces: [{ model, s, lat, x, y, z, cx, cz, hx, hz, top, … }] }.

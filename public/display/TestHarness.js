@@ -377,7 +377,6 @@ export function runDisplayScenario(opts, ctx) {
     if (live) window.__preview = {        // parent gallery card drives play/pause
       play: () => ctx.scene.start(),
       pause: () => ctx.scene.pauseAfterFrame(),
-      step: () => ctx.scene.stepFrame(),
       running: () => ctx.scene.isRunning(),
       ...control,
     };
@@ -633,49 +632,6 @@ export function runDisplayScenario(opts, ctx) {
       };
       holdFrame(true); // gallery: hold the turntable on a still frame; the card's ▶ orbits it
     }
-    return;
-  }
-
-  // ---- Comet bench (/gallery-comets.html) ----
-  if (scenario === 'comets') {
-    show('race');
-    hideResults();
-    el('corner-btns').style.display = 'none';
-    ready().then(() => {
-      const { scene } = ctx;
-      const { rockets } = scene.display.setLayout();
-      if (!rockets?.length) throw new Error('The Comet bench has no models');
-      document.documentElement.classList.add('cam-free', 'comet-bench');
-      el('scene').tabIndex = 0;
-      scene.setFog(false);
-      scene.frozen = true;
-      const cam = scene.enableUserCamera();
-      cam.fly = 1.6;
-      const fov = 41;
-      scene.display.lookFov(fov);
-      const aspect = () => window.innerWidth / Math.max(1, window.innerHeight);
-
-      const aim = (target, dx, dy, dz) => {
-        cam.eye = { x: target.x + dx, y: target.y + dy, z: target.z + dz };
-        cam.yaw = Math.atan2(-dx, -dz);
-        cam.pitch = Math.asin(-dy / Math.hypot(dx, dy, dz));
-      };
-      const home = () => {
-        const first = rockets[0], last = rockets.at(-1);
-        const width = last.x - first.x + 0.70;
-        const distance = Math.max(0.95, width / aspect()) / (2 * Math.tan(fov * Math.PI / 360));
-        aim({ x: (first.x + last.x) / 2, y: (first.y + last.y) / 2, z: first.z },
-            0, distance * 0.37, distance * 0.93);
-      };
-      const focus = (variant) => {
-        const model = rockets.find((r) => r.variant === variant);
-        if (!model) return;
-        const distance = Math.max(1.12, 0.9 / aspect());
-        aim({ ...model, y: model.y - 0.065 }, -0.66 * distance, 0.40 * distance, 0.53 * distance);
-      };
-      window.__comets = { models: rockets, home, focus };
-      home();
-    }).catch((e) => console.warn('[TestHarness] Comet bench failed to start', e));
     return;
   }
 
@@ -3229,8 +3185,6 @@ export function runDisplayScenario(opts, ctx) {
     // race shows on its own. A capture names its moment with a hold instead, and
     // the loop would change the race on the way there, so a hold switches it off.
     let showcase = hold ? null : new URLSearchParams(location.search).get('showcase');
-    const rocketDemo = /^rocket-(close|chase|bend|crest|fast)$/.test(showcase ?? '');
-    if (rocketDemo) el('corner-btns').style.display = 'none';
     const newSession = () => {
       const s = bareSession(field, track, { bots, onRaceEvent, forceItem, ...seedOpt });
       if (hold && !s.shotHold(hold)) console.error(`[harness] the engine refused hold ${holdParam}`);
@@ -3259,7 +3213,6 @@ export function runDisplayScenario(opts, ctx) {
     const humanIds = new Set(field.filter((f) => !f.ai).map((f) => f.peerIndex));
 
     let lastHud = -Infinity;   // the first frame paints
-    let demoTime = 0;
 
     // Deal the race again from the grid. The end of a preview race does this to lap
     // forever; the trailer editor does it to seek BACKWARD, a simulation having no way
@@ -3268,7 +3221,6 @@ export function runDisplayScenario(opts, ctx) {
     // render.js will put them. dispose() frees the wasm session — a JS Game was just
     // garbage, a handle isn't.
     function redeal() {
-      demoTime = 0;
       // Every voice belongs to the session about to be freed, and nothing will
       // feed it a zero level once the loop restarts on a fresh one — so kill
       // them here, exactly as the end-of-race walk does in a live race.
@@ -3288,20 +3240,7 @@ export function runDisplayScenario(opts, ctx) {
       // The bots, item pickups and the roulette all run inside the wasm sim, and
       // the renderer reads the result from the same engine — so a frame is one
       // update plus the shell's own business below.
-      if (rocketDemo) {
-        // Split long frames into short steps to keep the staged shots consistent.
-        // Advance by the entire scaled frame delta, even at half speed on a fast display.
-        const steps = Math.ceil(dt / 0.010);
-        const stepMs = dt * 1000 / (steps || 1);
-        for (let left = steps; left > 0; left--) {
-          log.frameMs = nowMs - (left - 1) * stepMs;
-          engine.update(stepMs);
-        }
-        demoTime += dt;
-        log.frameMs = nowMs;
-      } else {
-        engine.update(dt * 1000);
-      }
+      engine.update(dt * 1000);
       const snap = engine.getSnapshot();
       const now = nowMs;
       // One frame of the mix, decided off the bound session — the same call
@@ -3313,7 +3252,7 @@ export function runDisplayScenario(opts, ctx) {
         for (const c of snap.cars) scene.setCarHud(c.id, c);
       }
       // Endless preview: once everyone crosses the line, reset and lap again.
-      if (raceOver(snap) || (rocketDemo && demoTime >= 3.4)) redeal();
+      if (raceOver(snap)) redeal();
     };
 
     if (kind === 'countdown') {

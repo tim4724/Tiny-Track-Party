@@ -179,7 +179,6 @@ export class Stage {
     this._last = 0;
     this._timeScale = 1;
     this._fixedDt = 0;       // >0: ignore the rAF clock entirely (see setFixedStep)
-    this._queuedSteps = 0;
     this._periodMs = 0;      // the panel's vsync period, averaged off rAF deltas (see _loop)
     this._undrawn = false;   // step everything but the draw (see setUndrawn)
     // Draw with the renderer's own clock stopped: the chase rigs, the dust and
@@ -541,12 +540,9 @@ export class Stage {
   // hold-and-push contract as showcase(): a filter chip changes the bake.
   galleryMask(mask) { this._galleryMask = mask >>> 0; }
 
-  // DEV, the asset gallery's model bench (ttp_display_bench /
-  // ttp_display_model_variant). Held here and pushed in _rebuild for the same
-  // reason showcase() is — and they go in the rebuild SIGNATURE too, or picking
-  // a new variant on a settled field would leave the roster identical and the
-  // rebuild would be skipped, which is precisely the bug the biome pick had.
-  bench(model) { this._bench = model || ''; }
+  bench() {} // Compatibility no-op for the former model bench.
+
+  // DEV. Variants apply at the next rebuild and form part of the scene key.
   modelVariant(model, variant) {
     this._variants = { ...(this._variants || {}), [model]: variant | 0 };
   }
@@ -599,7 +595,7 @@ export class Stage {
           // the caller's await resolved as if it had not.
           //
           // Two signatures, because the two halves have different cheap paths:
-          // a SCENE input change (track, biome, showcase, mask, bench, variants) is
+          // a SCENE input change (track, biome, showcase, mask, variants) is
           // always a full build, while a roster-only change on a live scene is
           // offered to ttp_display_reroster first — an in-place re-dress that
           // keeps the meshes, the baked shadows and the preview camera's orbit
@@ -608,7 +604,7 @@ export class Stage {
           const variants = this._variants || {};
           const galleryMask = this._galleryMask ?? 0x7f;
           const sceneSig = JSON.stringify([this._track.id, this._biome,
-                                           !!this._showcase, this._bench || '', variants, galleryMask]);
+                                           !!this._showcase, variants, galleryMask]);
           const rosterSig = JSON.stringify(roster);
           if (sceneSig === this._sceneSig && rosterSig === this._rosterSig) {
             continue; // nothing the renderer can see
@@ -622,7 +618,6 @@ export class Stage {
             }
             this.display.showcase(!!this._showcase); // latched; see showcase()
             this.display.galleryMask(galleryMask);
-            this.display.bench(this._bench || '');   // …and see bench()
             for (const [m, v] of Object.entries(variants)) this.display.modelVariant(m, v);
             // The cells before the build, as both TV shells latch them: a build
             // with none is the lobby's, and fills what its cameras read then.
@@ -1277,7 +1272,7 @@ export class Stage {
   _freePace() {
     const f = this._free;
     const lifted = f.scaleWithHeight ? Math.abs(f.eye.y) * 2 : 0;
-    return Math.max(f.fly, lifted);
+    return Math.max(8, f.fly, lifted);
   }
 
   // WASD ride the camera's GROUND-plane forward/right so you skim level over the
@@ -1310,7 +1305,6 @@ export class Stage {
 
   start() {
     this._idleAfterFrame = false; // re-entering cancels a pending idle
-    this._queuedSteps = 0;
     if (!this._running) {
       this._running = true;
       this._last = performance.now();
@@ -1352,14 +1346,6 @@ export class Stage {
   // previews hold a still this way instead of redrawing an unchanged scene at
   // 60fps; the held frame renders fully, so resuming picks up seamlessly.
   pauseAfterFrame() { if (this._running) this._idleAfterFrame = true; }
-
-  // Interactive frame advance. The 60 fps step uses the playback speed and
-  // leaves the continuous clock alone, even when the display runs at 120 Hz.
-  stepFrame() {
-    if (!this._running) this.start();
-    this._queuedSteps++;
-    this.pauseAfterFrame();
-  }
 
   // ADAPTIVE resolution: ask, and perform the answer.
   //
@@ -1491,10 +1477,7 @@ export class Stage {
     const stepMs = fits ? vsyncs * this._periodMs : rawMs;
     this._periodMs = fits ? this._periodMs + (rawMs / vsyncs - this._periodMs) * 0.1
                           : Math.max(rawMs, 0);
-    const manualStep = this._queuedSteps > 0;
-    if (manualStep) this._queuedSteps--;
-    const fixedDt = manualStep ? 1 / 60 : this._fixedDt;
-    const dt = (fixedDt || Math.min(Math.max(stepMs, 0) / 1000, 0.05)) * this._timeScale;
+    const dt = (this._fixedDt || Math.min(Math.max(stepMs, 0) / 1000, 0.05)) * this._timeScale;
     this._last = t;
     if (rawMs > 0 && rawMs < 1000) this.perf.tick(t, rawMs); // skip absurd post-stall deltas
     // The frame clock rides along: dt summed, so under a capture gate it is the sim's
@@ -1541,7 +1524,7 @@ export class Stage {
     // The period goes over only while the callback cadence fits it: after a
     // stall the average holds the stall itself, and an unknown period draws.
     this._pendingDt += dt;
-    if (!this._pacer.due(t, fits ? this._periodMs : 0, manualStep ? 1 : this._divisor)) {
+    if (!this._pacer.due(t, fits ? this._periodMs : 0, this._divisor)) {
       this._scheduleNext();
       return;
     }
@@ -1735,11 +1718,7 @@ export class Stage {
     // Post-present hook — the drawing buffer still holds this frame's pixels, so
     // a same-task canvas readback here works.
     if (this.onAfterFrame) this.onAfterFrame();
-    if (this._idleAfterFrame && this._queuedSteps === 0) {
-      this._idleAfterFrame = false;
-      this._running = false;
-      return;
-    }
+    if (this._idleAfterFrame) { this._idleAfterFrame = false; this._running = false; return; }
     requestAnimationFrame((tt) => this._loop(tt));
   }
 }

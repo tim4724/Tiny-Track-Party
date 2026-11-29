@@ -194,18 +194,15 @@ public:
     }
 
     // ---- model variants (dev) ---------------------------------------------
-    // Which take on a named prop ("rocket", "gnome", "train") this and every
-    // later scene is built with. setModelBench selects a comparison row in
-    // the showroom. Both options take effect when the next scene is built.
+    // Which take on a named prop ("gnome", "train", "starfish") the next
+    // scene builds.
     //
     // Variant 0 is the ORIGINAL geometry of each, kept as the thing the others
     // are argued against; what actually ships is mModelVariant's defaults, see
-    // there. An out-of-range variant clamps to that model's own count (they
-    // differ). Unknown names are ignored — for the bench that means off, which
-    // "" also means.
+    // there. An out-of-range variant clamps to that model's own count.
+    // Unknown names are ignored.
     void setModelVariant(const char* model, int variant);
     void clearRocketTrail();
-    void setModelBench(const char* model);
 
     // ---- the set-piece layout (dev) ---------------------------------------
     // Where the track's set pieces ended up, for the landmark gallery's camera
@@ -2206,14 +2203,13 @@ private:
     filament::math::float3 mSmokeDir{ 1, 0, 0 };
     bool mSmokeDrape = false;    // its piece lies on the land: buildSetMovers lifts the origin onto it
     float mSmokeFootY = 0.0f;    // that placement's foot
-    // The constructor picks the shipping variants, indexed by ModelId in
-    // TtpRendererKit.h. Variant 0 preserves each model's original geometry.
-    int mModelVariant[4];
-    int mBenchModel = -1;
+    // Default prop variants, indexed by ModelId in TtpRendererKit.h.
+    int mModelVariant[3] = { 1, 1, 4 };
     // The asset gallery's flat-pad build (Theme::gallery). Cleared with the
     // scene. Spots are a copy of the theme's, so landmark and clutter placement
     // can read them without the theme. mGalleryAssets are the kit cars and the
     // named item GLBs — not car-modelN.glb, which is the race roster's name.
+    static constexpr float kGalleryPadHeight = 0.03f;
     bool mGallery = false;
     std::vector<ttp::rt::GallerySpot> mGallerySpots;
     std::vector<filament::gltfio::FilamentAsset*> mGalleryAssets;

@@ -48,13 +48,12 @@ Theme showcase_theme(const char* biomeName, const char* trackId, uint32_t mask =
 //
 //   {"bounds":{"x0","x1","z0","z1"},
 //    "categories":["cars","items","scenery","props","landmarks","clutter","set"],
-//    "pads":[{"name","x0","x1","z0","z1"}, ...], "rocket":{"x","z"}}
+//    "pads":[{"name","x0","x1","z0","z1"}, ...]}
 //
 // Canonical JSON, metres rounded to millimetres. `bounds` is the OPENING pad
 // for this mask: the one with the most spots, else the kit. It is not the
 // whole row. `pads` is every pad in order (kit, then each biome), empty ones
-// included, so a button can frame one after a filter has moved it. The rocket
-// spot is included when items are visible, for the rocket lab's stills. Categories
+// included, so a button can frame one after a filter has moved it. Categories
 // are the vocabulary, always in bit order, not the filter.
 std::string showcase_inventory_json(uint32_t mask = GAL_ALL);
 

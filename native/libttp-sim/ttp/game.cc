@@ -496,17 +496,6 @@ bool Game::forceFinish(const Id& id, bool hasTime, double time) {
   return true;
 }
 
-bool Game::stageCar(const Id& id, double s, double lat, double speed) {
-  Car* car = find(id);
-  if (!car) return false;
-  car->totalS = s;
-  car->lat = lat;
-  car->v = speed;
-  recomputePoses();
-  rank();
-  return true;
-}
-
 long Game::stageBanana(double s, double lat) {
   BananaRt b{++bananaSeq_, wrap_s(s, length_), lat, Id::None(), 0, false, 0, false};
   bananas_.push_back(b);

@@ -1807,8 +1807,11 @@ void TtpRenderer::renderWorld(const TtpFrameInput& input, const TtpCarInput* car
                     bf.basis(bananas[j].lat));
         }
         const TtpRocketInput* rockets = ttp_frame_rockets(&input);
-        const int rocketStyle = mModelVariant[MODEL_ROCKET];
-        const bool classicFlight = rocketStyle == kClassicRocketVariant;
+        const auto ease = [](float t) {
+            t = std::clamp(t, 0.0f, 1.0f);
+            return t * t * (3.0f - 2.0f * t);
+        };
+        constexpr float exhaust = (kRocketFlameMount - kRocketFlameLength * 0.8f) * kRocketMeshScale;
         std::array<RocketTrace, kRocketPool> traces{};
         for (uint32_t j = 0; j < (uint32_t) mRockets.size(); j++) {
             if (mRockets[j].entity.isNull()) continue;
@@ -1822,65 +1825,53 @@ void TtpRenderer::renderWorld(const TtpFrameInput& input, const TtpCarInput* car
             }
             setMeshInScene(mRockets[j], true);
             const TtpRocketInput& rocket = rockets[j];
-            float s = rocket.s, lat = rocket.lat, hover = 0.32f;
-            float roll = mTime * 9.0f;
-            if (!classicFlight) {
-                const auto ease = [](float t) {
-                    t = std::clamp(t, 0.0f, 1.0f);
-                    return t * t * (3.0f - 2.0f * t);
-                };
-                // When the sim caps forward movement on a close shot, spend
-                // the arming beat visibly closing the last half metre. The
-                // setback and launch arc both reach zero by the armed frame.
-                const float arm = rocket.arming, warmup = 1.0f - arm;
-                const float home = ease(rocket.clearance / 2.4f);
-                s -= 0.58f * warmup * warmup * (1.0f - home);
-                const float wobble = ease(rocket.age / 0.18f) * home;
-                const float phase = rocket.age * 13.0f + float(rocket.id % 7);
-                lat += 0.28f * wobble * std::sin(phase);
-                hover += 0.36f * (4.0f * arm * warmup)
-                       + 0.14f * wobble * std::sin(phase * 0.71f + 0.9f);
-                roll = 0.52f * wobble * std::cos(phase);
-            }
+            // When the sim caps forward movement on a close shot, spend
+            // the arming beat visibly closing the last half metre. The
+            // setback and launch arc both reach zero by the armed frame.
+            const float arm = rocket.arming, warmup = 1.0f - arm;
+            const float home = ease(rocket.clearance / 2.4f);
+            const float s = rocket.s - 0.58f * warmup * warmup * (1.0f - home);
+            const float wobble = ease(rocket.age / 0.18f) * home;
+            const float phase = rocket.age * 13.0f + float(rocket.id % 7);
+            const float lat = rocket.lat + 0.28f * wobble * std::sin(phase);
+            const float hover = 0.32f + (0.36f * (4.0f * arm * warmup)
+                    + 0.14f * wobble * std::sin(phase * 0.71f + 0.9f));
+            const float roll = 0.52f * wobble * std::cos(phase);
             const TrackBin::Sample f = mTrack->frameAt(s);
             placeBlob(f, lat, 0.95f);
             const float3 p = f.pos + f.lat * lat + f.up * hover;
-            float3 forward = f.tangent(), right = f.lat;
-            if (!classicFlight) {
-                auto prior = std::find_if(mRocketTraces.begin(), mRocketTraces.end(),
-                        [&](const RocketTrace& t) { return t.id == rocket.id && t.age <= rocket.age; });
-                const bool tracked = prior != mRocketTraces.end();
-                if (tracked) {
-                    const float3 travel = p - prior->pos;
-                    if (dot(travel, forward) > 0.001f && dot(travel, travel) < 25.0f) {
-                        // Face the visible flight path, with a little tangent
-                        // bias so a sudden lateral correction stays legible.
-                        forward = normalize(normalize(travel) + forward * 0.25f);
-                    } else if (prior->age == rocket.age) {
-                        forward = prior->forward;
-                    }
+            float3 forward = f.tangent();
+            const auto prior = std::find_if(mRocketTraces.begin(), mRocketTraces.end(),
+                    [&](const RocketTrace& t) { return t.id == rocket.id && t.age <= rocket.age; });
+            const bool tracked = prior != mRocketTraces.end();
+            if (tracked) {
+                const float3 travel = p - prior->pos;
+                if (dot(travel, forward) > 0.001f && dot(travel, travel) < 25.0f) {
+                    // Face the visible flight path, with a little tangent
+                    // bias so a sudden lateral correction stays legible.
+                    forward = normalize(normalize(travel) + forward * 0.25f);
+                } else if (prior->age == rocket.age) {
+                    forward = prior->forward;
                 }
-                right = normalize(cross(forward, f.up));
-                const float exhaust = (rocketFlameMount(rocketStyle) - kRocketFlameLength * 0.8f)
-                        * rocketMeshScale(rocketStyle);
-                const float3 nozzle = p + forward * exhaust;
-                constexpr float interval = 0.023f;
-                float emitAt = tracked ? prior->emitAt : rocket.age;
-                if (tracked && rocket.age - prior->age > 0.12f) emitAt = rocket.age;
-                while (emitAt <= rocket.age) {
-                    const float ago = rocket.age - emitAt;
-                    const float3 at = tracked && ago > 0.0f
-                            ? nozzle + (prior->nozzle - nozzle) * (ago / (rocket.age - prior->age))
-                            : nozzle;
-                    const float swirl = std::sin(emitAt * 51.0f + float(rocket.id % 11));
-                    if (mRocketPuffs.size() < kRocketSmokePool) {
-                        mRocketPuffs.push_back({ at, f.up, right * (swirl * 0.18f),
-                                mTime - ago, 1.0f + swirl * 0.14f });
-                    }
-                    emitAt += interval;
-                }
-                traces[j] = { rocket.id, rocket.age, emitAt, p, forward, nozzle };
             }
+            const float3 right = normalize(cross(forward, f.up));
+            const float3 nozzle = p + forward * exhaust;
+            constexpr float interval = 0.023f;
+            float emitAt = tracked ? prior->emitAt : rocket.age;
+            if (tracked && rocket.age - prior->age > 0.12f) emitAt = rocket.age;
+            while (emitAt <= rocket.age) {
+                const float ago = rocket.age - emitAt;
+                const float3 at = tracked && ago > 0.0f
+                        ? nozzle + (prior->nozzle - nozzle) * (ago / (rocket.age - prior->age))
+                        : nozzle;
+                const float swirl = std::sin(emitAt * 51.0f + float(rocket.id % 11));
+                if (mRocketPuffs.size() < kRocketSmokePool) {
+                    mRocketPuffs.push_back({ at, f.up, right * (swirl * 0.18f),
+                            mTime - ago, 1.0f + swirl * 0.14f });
+                }
+                emitAt += interval;
+            }
+            traces[j] = { rocket.id, rocket.age, emitAt, p, forward, nozzle };
             const mat4f rocketXf = mat4f{ float4{ right, 0 }, float4{ forward, 0 },
                     float4{ cross(right, forward), 0 }, float4{ p, 1 } }
                     * mat4f::rotation(roll, float3{ 0, 1, 0 });
@@ -1895,7 +1886,7 @@ void TtpRenderer::renderWorld(const TtpFrameInput& input, const TtpCarInput* car
             }
         }
         mRocketTraces = traces;
-        if (!classicFlight) renderRocketSmoke(input);
+        renderRocketSmoke(input);
         // A sim reset (fixture scrubbing) teleports every car — kill any live
         // bursts and wipe the skid layer (the JS cleared marks + patina on
         // restart; here the wipe is one unconditional clear).

@@ -294,24 +294,18 @@ TTP_ABI void ttp_display_gallery_mask(uint32_t mask);
  *
  * Some of what the renderer draws is procedural geometry authored in C++
  * rather than a GLB from the kit — the garden gnome, the wind-up train, the
- * rocket. There is no file to open and no modelling tool in the loop, so the
- * only way to argue about one of those shapes is to build two and look at
- * them, which is what these two latches are for.
+ * starfish. The variant latch lets dev callers compare those shapes.
  *
- * ttp_display_model_variant picks which take on `model` ("rocket", "gnome",
- * "train") every scene from here on is built with. A shell that never calls it
+ * ttp_display_model_variant picks which take on `model` ("gnome", "train",
+ * "starfish") every scene from here on is built with. A shell that never calls it
  * draws the PICKED set, which is the C++ default (TtpRenderer.h) and not
  * variant 0 — variant 0 is each model's pre-bench geometry, kept so the bench
  * has something to argue against. An unknown name is ignored; an out-of-range
  * variant clamps to that model's own count, which differs per model.
  *
- * ttp_display_bench selects a model bench for a gallery build. The "rocket"
- * bench stands the Comet variants together. Null or "" clears the bench.
- *
- * Latched, like ttp_display_biome, and for the same reason: they change what
- * the next ttp_display_build meshes. Nothing on the shipping path calls
- * either. */
+ * Latched, like ttp_display_biome. Changes take effect on the next build. */
 TTP_ABI void ttp_display_model_variant(const char* model, int variant);
+/* Compatibility no-op for the former model bench. */
 TTP_ABI void ttp_display_bench(const char* model);
 
 /* ---- the set-piece layout (DEV) ----------------------------------------- *

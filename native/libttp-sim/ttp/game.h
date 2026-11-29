@@ -295,7 +295,6 @@ class Game {
   bool giveItem(const Id& id, const std::string& item, bool hasTCatch, double tCatch);
   bool useItem(const Id& id);
   bool forceFinish(const Id& id, bool hasTime, double time);
-  bool stageCar(const Id& id, double s, double lat, double speed);
   long stageBanana(double s, double lat);
   long stageRocket(double s, double lat, double v, Id owner);
 

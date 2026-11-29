@@ -296,7 +296,7 @@ Theme showcase_theme(const char* biomeName, const char* trackId, uint32_t mask) 
   }
   if (on(GAL_ITEMS)) {
     for (uint32_t i = 0; i < t.galleryNamed.size(); i++) items.push_back({ GAL_ITEMS, GAL_CH_NAMED, i, 1 });
-    // Scale 1: the renderer bakes kRocketMesh, the same factor as a live rocket.
+    // Scale 1 uses the same mesh scale as the in-flight rocket.
     items.push_back({ GAL_ITEMS, GAL_CH_ROCKET, 0, 1 });
   }
   placePad(t, padX, kKitPad, { cars, items }, { kPitchKit, kPitchKit }, { kColsKit, kColsKit });
@@ -383,14 +383,6 @@ std::string showcase_inventory_json(uint32_t mask) {
   o.set("bounds", bounds);
   o.set("categories", cats);
   o.set("pads", std::move(pads));
-  for (const GallerySpot& s : t.gallerySpots) {
-    if (s.channel != GAL_CH_ROCKET) continue;
-    Value rocket = Value::Obj();
-    rocket.set("x", mm(s.x));
-    rocket.set("z", mm(s.z));
-    o.set("rocket", std::move(rocket));
-    break;
-  }
   return canonical_stringify(o);
 }
 

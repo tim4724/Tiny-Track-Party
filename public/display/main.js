@@ -142,8 +142,6 @@ window.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeTrailer
 // always have something to draw.
 const _trackParams = new URLSearchParams(location.search);
 const _scenario = _trackParams.get('scenario');
-const _cometBench = _scenario === 'comets';
-const _showroom = _cometBench || _scenario === 'assets';
 // The ASSET SHOWROOM has one stage and only one (shared/devTracks.js's
 // `showroom`), so ?scenario=assets names it for you: the gallery passes it
 // explicitly, and someone typing the URL by hand gets the scene rather than an
@@ -153,7 +151,7 @@ const _showroom = _cometBench || _scenario === 'assets';
 // The WARP BENCH likewise has one surface: the ladder is the scenario (see
 // devTracks.js), so ?scenario=warp needs no second parameter to be useful.
 const _qTrack = _trackParams.get('track')
-  || (_showroom ? 'showroom' : null)
+  || (_scenario === 'assets' ? 'showroom' : null)
   || (_scenario === 'warp' ? 'warp' : null);
 
 // Gallery / test surfaces drive the scene themselves (their own onFrame + cars), so
@@ -281,18 +279,7 @@ if (_strip) sceneBooted.then(() => {
 // track's own) carrying every biome's vocabulary, so one scene holds the whole
 // kit. Set here, before the first scene build, because it changes what that
 // build resolves AND which scenery bytes the shell fetches for it.
-if (_showroom) scene.showcase(true);
-if (_cometBench) {
-  scene.galleryMask(0);
-  scene.bench('rocket');
-}
-
-// The rocket gallery compares native in-flight models, including the old
-// Cruise presentation. Like the showroom, this choice precedes the scene bake.
-const _rocketStyle = _trackParams.get('rocketStyle');
-if (_scenario === 'racing' && /^[0-9]$/.test(_rocketStyle || '')) {
-  scene.modelVariant('rocket', Number(_rocketStyle));
-}
+if (_scenario === 'assets') scene.showcase(true);
 
 // ?dividers=0 — drop the chunky ink lines between split-screen cells (default
 // ON; a debug-panel toggle so the look can be A/B'd at a party).

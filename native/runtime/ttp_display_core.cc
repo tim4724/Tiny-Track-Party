@@ -189,7 +189,7 @@ void ttp_display_model_variant(const char* model, int variant) {
 }
 
 void ttp_display_bench(const char* model) {
-    if (g_disp && g_disp->renderer) g_disp->renderer->setModelBench(model);
+    (void)model;
 }
 
 const char* ttp_display_set_layout(void) {

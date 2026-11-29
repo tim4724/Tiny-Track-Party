@@ -2948,22 +2948,9 @@ bool TtpRenderer::buildGalleryWorld(TrackBin& tb, const ttp::rt::Theme& theme) {
     reach += 60.0f;
     quad(-reach, -reach, reach, reach, groundY, theme.galleryGround);
     for (const ttp::rt::GalleryPad& p : theme.galleryPads) {
-        quad(p.x0, p.z0, p.x1, p.z1, groundY + 0.03f, p.color);
+        quad(p.x0, p.z0, p.x1, p.z1, groundY + kGalleryPadHeight, p.color);
     }
     if (!buildMesh(mGround)) return false;
-
-    if (mBenchModel == MODEL_ROCKET && !theme.galleryPads.empty()) {
-        const auto& pad = theme.galleryPads.front();
-        const float cx = (pad.x0 + pad.x1) * 0.5f, cz = (pad.z0 + pad.z1) * 0.5f;
-        constexpr float spacing = 0.74f;
-        constexpr size_t count = std::size(kCometStyles);
-        mGallerySpots.clear();
-        for (size_t i = 0; i < count; ++i) {
-            const float x = cx + ((float)i - (float)(count - 1) * 0.5f) * spacing;
-            mGallerySpots.push_back({ ttp::rt::GAL_ITEMS, ttp::rt::GAL_CH_ROCKET,
-                    (uint32_t)i, x, cz, 0.4f, 1.0f });
-        }
-    }
 
     // The same sun, hemisphere and sky dome a race builds (buildStatic). GLBs
     // are the lit vglb shader, so a gallery with no lights draws them black.
@@ -4002,8 +3989,7 @@ bool TtpRenderer::buildStatic(const std::string& key, const ttp::RaceTrack& geo,
     // In-flight rocket pool. Each rocket has an opaque body and a blend flame,
     // both built nose-up (+Y); the smoke trails share a separate world-space draw.
     {
-        const int variant = mModelVariant[MODEL_ROCKET];
-        const float scale = rocketMeshScale(variant);
+        constexpr float scale = kRocketMeshScale;
         const auto rocketPart = [&](Mesh& m, const Prim& prim, float lx, float ly,
                 float lz, uint32_t hex, float shade = 1.0f) {
             const uint32_t c = packShown(srgbToLinear(hex), shade);
@@ -4020,8 +4006,7 @@ bool TtpRenderer::buildStatic(const std::string& key, const ttp::RaceTrack& geo,
         for (size_t r = 0; r < mRockets.size(); r++) {
             Mesh& m = mRockets[r];
             buildRocketModel([&](const Prim& p, float lx, float ly, float lz,
-                    uint32_t hex, float shade) { rocketPart(m, p, lx, ly, lz, hex, shade); },
-                    variant);
+                    uint32_t hex, float shade) { rocketPart(m, p, lx, ly, lz, hex, shade); });
             if (!buildMesh(m)) break;
             tcm2.setTransform(tcm2.getInstance(m.entity),
                     mat4f::translation(float3{ 0, -1000, 0 }));
@@ -4048,7 +4033,7 @@ bool TtpRenderer::buildStatic(const std::string& key, const ttp::RaceTrack& geo,
                 // nothing, which is what stops them merging when the rocket is
                 // small and moving.
                 constexpr float FR = 0.046f, FH = kRocketFlameLength;
-                const float fy = rocketFlameMount(variant);
+                constexpr float fy = kRocketFlameMount;
                 const uint32_t fc = packShown(srgbToLinear(0xffe86b), 1.0f, 0.90f);
                 const Prim flame = applyPre(primCone(FR, FH, 14),
                         mat4f::rotation((float) M_PI, float3{ 1, 0, 0 }));
@@ -4062,7 +4047,7 @@ bool TtpRenderer::buildStatic(const std::string& key, const ttp::RaceTrack& geo,
                         mat4f::translation(float3{ 0, -1000, 0 }));
             }
         }
-        if (variant != kClassicRocketVariant) buildRocketSmoke();
+        buildRocketSmoke();
     }
 
     // Hot-air balloon (environment.js buildBalloon/applyBalloon) — the grass
