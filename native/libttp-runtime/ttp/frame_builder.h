@@ -70,17 +70,14 @@ constexpr float DRIFT_HOP_HEIGHT = 0.02f;
 constexpr float DRIFT_HOP_TIME = 0.18f;
 float driftHop(float t);
 
-// A drift's looks, a bit each (ttp_display_debug_drift_look), on a test build
-// so they can be judged in combination. The first three cross to the renderer
-// as TTP_FRAME_DRIFT_* flags; the camera's swing is the chase rig's
-// (DRIFT_CAM_SWING in camera.h).
+// A drift's looks, a bit each (ttp_display_debug_drift_look). Camera swing
+// belongs to the chase rig; the other looks cross as renderer flags.
 enum DriftLook : uint32_t {
     DRIFT_LOOK_TYRES = 1u << 0,
     DRIFT_LOOK_RUBBER = 1u << 1,
-    DRIFT_LOOK_SPARKS = 1u << 2,
-    DRIFT_LOOK_CAMERA = 1u << 3,
+    DRIFT_LOOK_CAMERA = 1u << 3, // debug slot 2 was sparks
 };
-constexpr uint32_t DRIFT_LOOK_AUTHORED = 0xF;
+constexpr uint32_t DRIFT_LOOK_AUTHORED = DRIFT_LOOK_TYRES | DRIFT_LOOK_RUBBER | DRIFT_LOOK_CAMERA;
 // The looks grow with what the slide is SAVING (Car::slideGain), so they
 // promise no more than the drift pays; every slide keeps this share of them,
 // so a drift that saves nothing still reads as one.

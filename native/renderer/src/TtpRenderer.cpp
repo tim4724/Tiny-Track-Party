@@ -2408,7 +2408,6 @@ void TtpRenderer::tagFeatures() {
     // The sand a car kicks up: left untagged it drew through every ablation,
     // and its puffs are dealt afresh on every draw.
     tagEntities(&mSandEntity, 1, kFeatEffects);
-    tagEntities(&mSparkEntity, 1, kFeatEffects);
 }
 
 // The road shader's channels, switched by the uniforms that already gate them.
@@ -2662,8 +2661,6 @@ void TtpRenderer::resetRace() {
     for (Burst& b : mBursts) b = {};
     clearRocketTrail();
     resetSandState();
-    mSparks.clear();
-    mSparkDue.clear();
     mTyreHeat.clear();
     mDeckDecals.clear();
 }
@@ -2729,7 +2726,6 @@ void TtpRenderer::releaseStatic() {
     if (mSandIb) { mEngine->destroy(mSandIb); mSandIb = nullptr; }
     resetSandState();
     mSandDrawn = false;
-    releaseSparkDraws();
     destroyMesh(mRoad);
     if (mRoadFarIb) { mEngine->destroy(mRoadFarIb); mRoadFarIb = nullptr; }
     {

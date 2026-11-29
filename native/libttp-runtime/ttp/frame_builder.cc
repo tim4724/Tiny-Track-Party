@@ -221,7 +221,6 @@ TtpFrameInput* buildFrame(DisplayState& d, const Game* eng, float dt,
     if (!raceCams) head->flags |= TTP_FRAME_OVERVIEW;
     if (d.driftLook & DRIFT_LOOK_TYRES) head->flags |= TTP_FRAME_DRIFT_TYRES;
     if (d.driftLook & DRIFT_LOOK_RUBBER) head->flags |= TTP_FRAME_DRIFT_RUBBER;
-    if (d.driftLook & DRIFT_LOOK_SPARKS) head->flags |= TTP_FRAME_DRIFT_SPARKS;
 
     auto* outCars = const_cast<TtpCarInput*>(ttp_frame_cars(head));
     const bool fromHeld = d.hold && d.held.size() == cars.size();

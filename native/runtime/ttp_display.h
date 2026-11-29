@@ -957,10 +957,9 @@ TTP_ABI const char* ttp_display_debug_live_dressing(void);
 #define TTP_DEBUG_SET_ID 0x10000000
 TTP_ABI void ttp_display_debug_features(unsigned int mask);
 
-/* DEBUG: one of a drift's looks on (1) or off (0), by its bit in ttp::rt::DriftLook
- * (0 hot tyres, 1 darker rubber, 2 sparks, 3 the camera's swing). A negative
- * value restores the authored state. Answers the AUTHORED state, with or without
- * a display, so a toggle reads its default by resetting. */
+/* DEBUG: drift look by bit in ttp::rt::DriftLook (0 tyre heat, 1 rubber,
+ * 3 camera swing; 2 is retired). Value 0 is off, 1 is on. A negative value
+ * restores the authored state. Returns the authored state. */
 TTP_ABI double ttp_display_debug_drift_look(int look, double on);
 
 #ifdef __cplusplus

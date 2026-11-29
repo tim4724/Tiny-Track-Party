@@ -229,13 +229,10 @@ typedef struct TtpCellHudInput {
  * No version bump: the bit is additive and the layout is unchanged, so a renderer
  * built without it letterboxes as before rather than rejecting the frame. */
 #define TTP_FRAME_OVERVIEW 2u
-/* Which of a drift's looks are on (ttp_display_debug_drift_look), each scaled
- * by TtpCarInput::drift: the tyres glow hot, the rubber lays darker and wider
- * (a player's car only), sparks fly off each tyre's turn side. The fourth look, the chase camera's swing to
- * the inside, is the frame builder's own and never crosses. */
+/* Which drift looks the renderer draws, each scaled by TtpCarInput::drift.
+ * The frame builder handles chase camera swing itself. */
 #define TTP_FRAME_DRIFT_TYRES 4u
 #define TTP_FRAME_DRIFT_RUBBER 8u
-#define TTP_FRAME_DRIFT_SPARKS 16u
 
 /* Chrome colours for the overlay, as 0xRRGGBB. These are `--ink` and
  * `--surface` from public/shared/theme.css, which is the authored source for

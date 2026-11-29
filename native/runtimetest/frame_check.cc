@@ -458,10 +458,17 @@ void testDriftTint(const GameTrack& track) {
   DisplayState d = freshState();
   d.roster = {P0, P2};
   d.cells = {P0};
-  const TtpCarInput* cars = ttp_frame_cars(rt::buildFrame(d, &game, DT, caseAspect(d)));
+  const auto* frame = rt::buildFrame(d, &game, DT, caseAspect(d));
+  const TtpCarInput* cars = ttp_frame_cars(frame);
   const float want = 0.5f * (rt::DRIFT_LOOK_FLOOR + (1 - rt::DRIFT_LOOK_FLOOR) * 0.6f);
   checkF(cars[0].drift, want, "a slide looks by driftMix, grown with what it saves");
   checkF(cars[1].drift, want, "…a bot's as well as a player's");
+
+  constexpr auto tyreLooks = TTP_FRAME_DRIFT_TYRES | TTP_FRAME_DRIFT_RUBBER;
+  checkU(frame->flags & tyreLooks, tyreLooks, "heat and skid marks are on by default");
+  d.driftLook &= ~rt::DRIFT_LOOK_TYRES;
+  frame = rt::buildFrame(d, &game, DT, caseAspect(d));
+  checkU(frame->flags & tyreLooks, TTP_FRAME_DRIFT_RUBBER, "turning off heat leaves skid marks on");
 }
 
 // ---------------------------------------------------------------------------
