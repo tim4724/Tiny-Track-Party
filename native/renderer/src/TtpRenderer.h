@@ -1727,6 +1727,7 @@ private:
     struct Streak {
         float x = 0, y = 0, z = 0, len = 1;
         float drawLen = 1, alpha = 0;
+        uint32_t rgb = 0; // last uploaded tint
         bool dead = true;
         // The mesh's vertex buffers as a ring of mCellRing, when that is more
         // than one (renderCars says why); empty otherwise. ringVbs[0] is the
@@ -1738,6 +1739,7 @@ private:
     std::vector<Streak> mStreaks;              // carCount × 4
     std::vector<Mesh> mStreakMeshes;           // carCount × 4 (vblend ellipses)
     std::vector<uint32_t> mStreakSeed;         // per-car respawn LCG
+    uint32_t mBoostStreakRgb = 0;              // pad/item tint for this scene, packed without alpha
     std::vector<filament::math::mat4f> mCarBasis; // road-aligned pose per car (streak parent)
     // project()'s warm start, per car: the ring segment the car's decal landed
     // on last frame. Cleared with the track (ring indices die with it).

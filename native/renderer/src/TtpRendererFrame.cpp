@@ -7,6 +7,8 @@
 
 #include "TtpRendererKit.h"
 
+// One warm display-space tint for the hot tyres and their release wind.
+static const float3 kDriftHeatTint = srgbUnit(0xff8a2a);
 
 bool TtpRenderer::trackFraming(TtpTrackFraming& out) const {
     if (!mTrack || mTrack->samples.empty()) return false;
@@ -1238,6 +1240,8 @@ void TtpRenderer::renderCars(const TtpFrameInput& input, const TtpCarInput* cars
             const bool itemOrPad = c.boostMul > 1.001f;
             const float driftWind = c.driftWind;
             const bool on = itemOrPad || driftWind > 0;
+            static const uint32_t HEAT_RGB = packAbgr(kDriftHeatTint, 0.0f);
+            const uint32_t rgb = !itemOrPad && driftWind > 0 ? HEAT_RGB : mBoostStreakRgb;
             CarWheels* cwp = mCarWheels.size() > i ? &mCarWheels[i] : nullptr;
             const float dtc = std::max(input.dt, 1e-3f);
             const float wspd = cwp
@@ -1280,14 +1284,14 @@ void TtpRenderer::renderCars(const TtpFrameInput& input, const TtpCarInput* cars
                         st.drawLen = st.len * lengthScale;
                     }
                 }
-                if (alpha != st.alpha) {
-                    // The JS animates the material's opacity, which scales the
-                    // whole blurred texture — so scale every baked vertex alpha.
+                if (alpha != st.alpha || (alpha > 0 && rgb != st.rgb)) {
+                    // Keep the baked feathering; only the tint and opacity change.
                     st.alpha = alpha;
+                    st.rgb = rgb;
                     const float k2 = std::min(1.0f, std::max(0.0f, alpha));
                     for (size_t vi = 0; vi < sm.verts.size() && vi < sm.local.size(); vi++) {
                         const uint32_t au = (uint32_t) std::lround(sm.local[vi].a * k2);
-                        sm.verts[vi].abgr = (sm.verts[vi].abgr & 0x00ffffffu) | (au << 24);
+                        sm.verts[vi].abgr = rgb | (au << 24);
                     }
                     if (st.ringVbs.empty()) {
                         sm.vb->setBufferAt(*mEngine, 0, VertexBuffer::BufferDescriptor(
@@ -2461,7 +2465,7 @@ void TtpRenderer::renderDriftTyres(const TtpFrameInput& input, const TtpCarInput
     constexpr float STEPS = 32.0f;                      // glow written in 1/32 steps
     // Warm orange, on the tyre's underside only (vglb): a red glow read as a
     // warning light, and a faint one over the whole tyre as mud.
-    static const float3 GLOW = srgbUnit(0xff8a2a) * 0.75f;
+    static const float3 GLOW = kDriftHeatTint * 0.75f;
     const bool on = (input.flags & TTP_FRAME_DRIFT_TYRES) != 0;
     const bool boostLook = (input.flags & TTP_FRAME_DRIFT_BOOST) != 0;
     mTyreHeat.resize(nCars, 0.0f);
