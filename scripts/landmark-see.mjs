@@ -33,11 +33,10 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { serveApp, launchBrowser, displayURL, waitForScene, args, ROOT } from './lib/capture.mjs';
+import { LANDMARK_READ } from '../public/shared/landmarkRead.js';
 
-const READ_PX = 800;
-const READ_H = 20;
+const { px: READ_PX, h: READ_H, w: REF_W, lines: REF_H, every: EVERY } = LANDMARK_READ;
 const NOISE_PX = 16;           // under this a row is a stray pixel, not in sight
-const EVERY = 0.2;             // seconds between samples
 
 const a = args();
 const { TRACK_LIST } = await import(path.join(ROOT, 'public/shared/tracks.js'));
@@ -49,7 +48,7 @@ const WORST = Number(a.worst) || 40;
 
 const app = await serveApp();
 const browser = await launchBrowser();
-const page = await browser.page({ viewport: { width: 960, height: 540 } });
+const page = await browser.page({ viewport: { width: REF_W, height: REF_H } });
 await page.goto(displayURL(app.port, { scenario: 'landmarks', track: ids[0], players: 1, dpr: 1 }));
 await waitForScene(page, { timeout: 180000 });
 await page.waitForFunction(() => window.__landmarks && window.__landmarks.ready(), null, { timeout: 180000, polling: 250 });
@@ -193,7 +192,7 @@ if (OUT) {
     console.log(`  stills ${id}`);
   }
   fs.writeFileSync(path.join(OUT, 'visibility.json'), JSON.stringify({
-    readable: { px: READ_PX, tallest: READ_H, of: '960x540' }, every: EVERY, laps, pieces: rows
+    readable: { px: READ_PX, tallest: READ_H, of: `${REF_W}x${REF_H}` }, every: EVERY, laps, pieces: rows
   }, null, 1));
   const span = (s) => (s ? `s${s.from}-${s.to} (${s.secs} s)` : '');
   const hidSpan = (list) => {
@@ -203,7 +202,7 @@ if (OUT) {
   const md = [
     `# Set-piece visibility from the driver's seat`,
     '',
-    `Readable = at least ${READ_PX} px of a 960x540 1P picture (${(READ_PX / 5184).toFixed(2)} %), `
+    `Readable = at least ${READ_PX} px of a ${REF_W}x${REF_H} 1P picture (${(100 * READ_PX / (REF_W * REF_H)).toFixed(2)} %), `
       + `standing at least ${READ_H} px tall in its tallest column. `
       + 'Seconds per lap of the autopiloted player\'s second lap; s = car arclength. '
       + '`hid` = seconds it would read but the deck, terrain or a car covers it. Worst first.',
