@@ -1457,10 +1457,31 @@ def gull(at, yaw=0.0, life=None):
     watching the cars, hopping off as one passes."""
     fig_bird('gull', at, yaw, life=life)
 
-def gull_wing(span):
-    """A gull on the wing at the origin, heading +Z, `span` from tip to tip
-    (fig_bird)."""
-    fig_bird('gull', (0.0, 0.0, 0.0), -math.pi / 2, 'fly', k=span / 0.52)
+def bch42_gull_wing(span, tag, beat):
+    """A gull on the wing at the origin, heading +X (a path faces its part's
+    +X along its way), `span` from tip to tip: FIG_BIRD's gull, its body and
+    head one part and each wing a part of its own riding it, hinged at the
+    shoulder. The wings are held spread to glide, and once every `beat`
+    (seconds, phase) they give one slow stroke down and back, the two in
+    step. The box (LITE) holds them spread, one part with the body."""
+    A = FIG_BIRD['gull']
+    C = A['colors']
+    F = fig_frame((0.0, 0.0, 0.0), 0.0, span / 0.52)
+    F.limb(A['body'], C['body'], keep=True)
+    F.limb(A['head'], C['body'], keep=True, bury=1)
+    F.limb(A['bill'], C['bill'], n=4, bury=1)
+    period, phase = beat
+    for sd in (-1, 1):
+        def wing(sd=sd):
+            for rings, color in ((A['spread'], C['wing']), (A['spread_tip'], C['tip'])):
+                F.limb([(q[0], q[1], sd * q[2]) + tuple(q[3:]) for q in rings], color, n=4, side='x')
+        if LITE:
+            wing()
+            continue
+        # (a sway about its own x, the way it flies: + takes the +Z wing down)
+        with animated('anim_sway:a=x:d=%d:p=%.2f:r=%.2f:o=%.3f#%sw%d' % (sd * 40, period, 1.0 - 0.8 / period, phase, tag, sd + 1),
+                      F.p(0.013, 0.12, sd * 0.02)):
+            wing()
 
 def boat(at, yaw, hull, trim=0xfff6eb, L=0.95):
     """A small open boat pulled up the sand, bow to +Z turned by `yaw`: a hull
@@ -1841,17 +1862,8 @@ def rock_pool():
     # and spades off the lip for having no reason to be there, round 25 the
     # striped windbreak on its sea side, which read as a stray length of kerb.)
     gull((math.cos(0.4) * 4.3, 0.12, math.sin(0.4) * 4.3), 0.0, 'anim_watch:r=24+hop:r=10:h=0.2#gull')
-    ring = [(6.0 + 7.0 * math.cos(i * math.pi / 8), 3.6, 1.0 + 7.0 * math.sin(i * math.pi / 8)) for i in range(16)]
-    for i, at in enumerate(ring):
-        marker('path_soar_%d' % i, at)
-    gx, gz = math.cos(1.25) * 6.5, math.sin(1.25) * 6.5
-    with animated('anim_path:c=soar:p=22:f=1+bob:h=0.5:p=5.5#soar', (gx, 0.1, gz)):
-        box((0.2, 0.07, 0.08), (gx, 0.1, gz), 0xf8f8fb)
-        box((0.07, 0.06, 0.065), (gx + 0.12, 0.13, gz), 0xf8f8fb)
-        box((0.06, 0.04, 0.05), (gx + 0.17, 0.12, gz), 0xffc044)
-        for sd in (-1, 1):
-            box((0.11, 0.03, 0.26), (gx + 0.01, 0.14, gz + sd * 0.16), 0x9aa1b4, pitch=sd * 0.2)
-            box((0.08, 0.03, 0.08), (gx, 0.17, gz + sd * 0.32), 0x38383d, pitch=sd * 0.2)
+    bch42_gulls('soar', ((-4.0, 3.6, -5.0), (3.0, 4.0, -8.0), (7.5, 4.6, -4.0), (8.0, 5.2, 4.0), (5.5, 5.4, 11.0),
+                         (-1.0, 5.0, 13.0), (-6.5, 4.4, 7.0), (-7.0, 3.8, 0.0)), (0.0,), span=0.7, speed=4.0)
 
 @piece(1.0)
 def crab_pots():
@@ -2074,13 +2086,22 @@ def tidepool_on_bend(R, rho, th):
     road's left), `th` radians along it from the placement."""
     return (R - rho * math.cos(th), rho * math.sin(th))
 
-def tidepool_gulls(ring, period):
-    """Two gulls wheeling round `ring` (glTF points), half a lap apart."""
-    for i, p in enumerate(ring):
-        marker('path_gulls_%d' % i, p)
-    for m in range(2):
-        with animated('anim_path:c=gulls:p=%d:f=1:o=%.2f#g%d' % (period, m * 0.5, m), (0.0, 0.0, 0.0)):
-            gull_wing(0.8)
+def bch42_gulls(chain, ctrl, birds, span=0.8, speed=4.5):
+    """Gulls on the wing as gulls fly: round the closed smooth curve through
+    the glTF points `ctrl` (smooth_loop), long arcs that climb and glide
+    down again, `speed` units a second, banked into their turns (f=3), each
+    gliding with a slow wing beat now and then out of step with the others
+    (bch42_gull_wing); `birds` is how far round the loop each starts. Round
+    42: on rings a few units across at a unit or two a second, turned side
+    on to their way and flat through their turns, they hovered and crabbed.
+    Built at the origin: a traveller is drawn only on its path."""
+    loop = smooth_loop(ctrl, 0.8)
+    for i, p in enumerate(loop):
+        marker('path_%s_%d' % (chain, i), p)
+    period = sum(math.dist(p, q) for p, q in zip(loop, loop[1:] + loop[:1])) / speed
+    for n, o in enumerate(birds):
+        with animated('anim_path:c=%s:p=%.2f:f=3:o=%.3f#%s%d' % (chain, period, o, chain, n), (0.0, 0.0, 0.0)):
+            bch42_gull_wing(span, '%s%d' % (chain, n), (3.4 + 0.9 * n, (0.37 * n + 0.21 * len(chain)) % 1.0))
 
 def tidepool_foot():
     """A speck draped out of sight under the sand: a piece with a draped part
@@ -2180,10 +2201,13 @@ def reef_shelf():
                    pose, coat, size)
     x, z = tidepool_on_bend(R, spine - 4.6, 0.11)       # the pup, at its mother's flank
     beach_seal(x, tide_seat(polys, x, z, 0.3) - 0.02, z, -0.4, 'pup', 'flat', 'pup', 0.9)
-    ring = [(R - (R + 13) * math.cos(t), 6.0 + 0.6 * math.sin(3 * t), (R + 13) * math.sin(t))
-            for t in (i / 12 * 1.2 - 0.6 for i in range(12))]
-    ring += [(R - (R + 16) * math.cos(t), 7.0, (R + 16) * math.sin(t)) for t in (0.6 - i / 6 * 1.2 for i in range(1, 6))]
-    tidepool_gulls(ring, 18)
+    # the gulls: along the bend over the reef, climbing, out over the surf
+    # and back down it, turning wide at each end
+    way = ((12.0, -0.62, 6.0), (11.5, -0.25, 6.8), (12.0, 0.1, 7.6), (13.0, 0.45, 8.2), (15.5, 0.68, 8.6),
+           (19.5, 0.7, 8.4), (21.0, 0.42, 7.8), (20.0, 0.05, 7.0), (19.5, -0.3, 6.4), (20.5, -0.6, 6.0),
+           (18.0, -0.76, 5.8), (14.0, -0.74, 5.8))
+    bch42_gulls('gulls', [(lambda xz: (xz[0], y, xz[1]))(tidepool_on_bend(R, R + d, th)) for d, th, y in way],
+                (0.0, 0.46))
     join_still('shelf')
     tidepool_foot()
 
@@ -2226,8 +2250,11 @@ def tidepool_headland():
     tide_rock(polys)
     kx, kz = tidepool_on_bend(R, R + 17.5, -0.12)
     sx, sz = tidepool_on_bend(R, R + 22.0, 0.02)
-    tidepool_gulls([(ax + 5.0 * math.cos(t), 8.5 + 0.5 * math.sin(2 * t), az + 4.0 * math.sin(t))
-                    for t in (i / 12 * 2 * math.pi for i in range(12))], 15)
+    # the gulls: over the knoll's road side, round the sea arch, out over
+    # the sea and back past the spur
+    bch42_gulls('gulls', [(kx + dx, y, kz + dz) for dx, y, dz in (
+        (2.5, 9.0, -2.0), (2.0, 8.8, -10.5), (-3.0, 8.6, -16.6), (-9.5, 9.6, -16.6), (-13.5, 10.2, -10.6),
+        (-13.5, 10.6, 1.0), (-10.8, 10.4, 11.3), (-3.8, 9.8, 13.8), (2.0, 9.2, 11.0))], (0.0, 0.53))
     join_still('headland')
     tidepool_foot()
 
@@ -2343,11 +2370,14 @@ def tidepool_cottages():
     # cottages at a house's size beside a car, stepped along the lane under
     # slate roofs, each door its own colour, a chimney smoking, a dry-stone
     # wall along their gardens at the road side and pots stacked by a gate.
-    # +X is the road; the row runs along it (+Z).
+    # A window in every wall, the gables' too, and a side passage a stride
+    # and a half wide between each two (round 42: a gable's window looked
+    # onto the next house's wall half a stride off). +X is the road; the
+    # row runs along it (+Z).
     white, slate_roof = 0xfff6eb, 0x868ba1
     doors = (0x339cf2, 0xcf534f, 0x61cb8b, 0xffc044)
-    for k, (z, w, d, h, rh) in enumerate(((-6.6, 2.2, 3.0, 1.35, 0.95), (-3.3, 2.0, 2.8, 1.25, 0.9),
-                                          (0.4, 2.4, 3.4, 1.5, 1.0), (4.1, 2.0, 2.8, 1.3, 0.9))):
+    for k, (z, w, d, h, rh) in enumerate(((-7.9, 2.2, 3.0, 1.35, 0.95), (-3.6, 2.0, 2.8, 1.25, 0.9),
+                                          (0.9, 2.4, 3.4, 1.5, 1.0), (5.4, 2.0, 2.8, 1.3, 0.9))):
         cx = -1.4 - 0.3 * (k % 2)
         gabled_house(cx, z, w, d, h, rh, white, slate_roof)
         bld_door((cx + w / 2 + 0.04, 0.0, z - 0.4), 0.0, doors[k], trim=white, w=0.4, h=0.72)   # the door in its frame (on the plinth's face)
@@ -2357,7 +2387,7 @@ def tidepool_cottages():
         # the backs (-X), which the start straight passes a few strides off
         # and the grid looks at (round 16: four blank walls): a tarred
         # plinth all round, a back door in the house's colour, a window
-        # with its shutters, a little window in each gable
+        # with its shutters; in each gable a window and a little one over it
         with plain_parts():                                                      # small and flat: no chamfer to pay for
             box((w + 0.08, 0.34, d + 0.08), (cx, 0.17, z), 'slate')
             bx = cx - w / 2
@@ -2366,15 +2396,16 @@ def tidepool_cottages():
             for sz in (-1, 1):                                                   # its shutters
                 bld_plate((bx, 0.62, z - 0.6 + sz * 0.42), math.pi, 0.05, 0.46, 0.2, doors[k])
             for sz in (-1, 1):
+                bld_window((cx, 0.85, z + sz * d / 2), -sz * math.pi / 2, w=0.5, h=0.4, trim=white)
                 bld_window((cx, h + 0.1, z + sz * d / 2), -sz * math.pi / 2, w=0.38, h=0.3, glass=doors[(k + 2) % 4], trim=white)
     # the dry-stone wall along the gardens: ONE wall the length of the row,
     # its coping stepping a hand up and down as the stones come, a wicket
     # gate in it before each door between two taller gateposts (round 25:
     # five slabs with a gap a gate's width between them read as loose blocks)
     with plain_parts():
-        gates = (-7.0, -3.7, 0.0, 3.7)                                             # each door's z (its house's z - 0.4)
-        z0 = -8.6
-        for k, g in enumerate(gates + (6.2,)):
+        gates = (-8.3, -4.0, 0.5, 5.0)                                             # each door's z (its house's z - 0.4)
+        z0 = -9.9
+        for k, g in enumerate(gates + (7.5,)):
             z1 = g - 0.3 if k < len(gates) else g
             h = 0.5 + 0.06 * (k % 2)
             box((0.32, h, z1 - z0), (1.3, h / 2, (z0 + z1) / 2), 'grey')
@@ -2385,23 +2416,23 @@ def tidepool_cottages():
                     box((0.42, 0.08, 0.26), (1.3, 0.8, g + dz), 'lavender')
                 box((0.08, 0.42, 0.46), (1.3, 0.27, g), doors[k])                  # the wicket, in the door's colour
                 z0 = g + 0.3
-    for (z, y) in ((-7.6, 0.0), (-7.6, 0.3), (5.5, 0.0)):
+    for (z, y) in ((-8.9, 0.0), (-8.9, 0.3), (6.8, 0.0)):
         crab_pot((0.7, y, z), 0.0)
     # behind the row's first cottage, where the start straight leaves room:
     # the nets hung to dry on their rack, pots stacked by it, a skiff pulled
     # up, a length of the garden wall
     with plain_parts():
-        for z in (-8.6, -6.2):
+        for z in (-9.9, -7.5):
             box((0.16, 1.5, 0.16), (-4.1, 0.75, z), 0x8a6a46)
-        box((0.14, 0.14, 2.7), (-4.1, 1.45, -7.4), 0x8a6a46)
-        box((0.06, 1.0, 2.1), (-4.1, 0.88, -7.4), 0x2f8f5b)                       # the net
+        box((0.14, 0.14, 2.7), (-4.1, 1.45, -8.7), 0x8a6a46)
+        box((0.06, 1.0, 2.1), (-4.1, 0.88, -8.7), 0x2f8f5b)                       # the net
         for k in range(4):
-            box((0.12, 0.12, 0.12), (-4.1, 0.42, -8.2 + 0.55 * k), 0xff7e44)      # its floats
-        box((0.32, 0.5, 2.6), (-3.2, 0.25, -3.0), 'grey')
-        box((0.36, 0.1, 2.64), (-3.2, 0.53, -3.0), 'lavender')
-    for (x, y, z) in ((-3.4, 0.0, -5.6), (-3.4, 0.3, -5.6), (-3.9, 0.0, -5.2)):
+            box((0.12, 0.12, 0.12), (-4.1, 0.42, -9.5 + 0.55 * k), 0xff7e44)      # its floats
+        box((0.32, 0.5, 2.6), (-3.2, 0.25, -3.3), 'grey')
+        box((0.36, 0.1, 2.64), (-3.2, 0.53, -3.3), 'lavender')
+    for (x, y, z) in ((-3.4, 0.0, -6.9), (-3.4, 0.3, -6.9), (-3.9, 0.0, -6.5)):
         crab_pot((x, y, z), 0.6)
-    boat((-4.3, 0.06, -9.9), 0.5, 0x339cf2, trim=0xfff6eb, L=1.5)
+    boat((-4.3, 0.06, -11.2), 0.5, 0x339cf2, trim=0xfff6eb, L=1.5)
     join_still('row')
 
 # ---- Cove ----
@@ -3007,15 +3038,10 @@ def promenade():
         box((0.6, 0.42, 0.6), B(0.0, sea + 0.5, 0.45), white, yaw=A)                    # the wheelhouse
         box((0.64, 0.14, 0.64), B(0.0, sea + 0.62, 0.45), 0x339cf2, yaw=A)              # its windows
         box((0.7, 0.06, 0.7), B(0.0, sea + 0.74, 0.45), red, yaw=A)                     # its roof
-    # gulls wheeling over the pavilion on a slow loop
-    gx, gz = at(TC, 0.0)
-    ring = [(gx + 3.0 * math.cos(t), pd + 5.6 + 0.5 * math.sin(2 * t), gz + 2.6 * math.sin(t))
-            for t in (i / 12 * 2 * math.pi for i in range(12))]
-    for i, q in enumerate(ring):
-        marker('path_gulls_%d' % i, q)
-    for m in range(2):
-        with animated('anim_path:c=gulls:p=18:f=1:o=%.2f#g%d' % (m * 0.5, m), (0.0, 0.0, 0.0)):
-            gull_wing(0.62)
+    # gulls wheeling round the pavilion and out over the water past the head
+    bch42_gulls('gulls', [put(t, s, pd + y) for t, s, y in (
+        (10.5, -2.5, 5.4), (13.5, -5.5, 5.9), (18.5, -6.5, 6.6), (23.5, -4.5, 7.2), (25.5, 0.5, 7.4),
+        (23.5, 6.0, 7.0), (18.5, 7.5, 6.4), (13.5, 6.0, 5.9), (11.0, 2.0, 5.5))], (0.0, 0.45), span=0.62)
     # the bathers' pitches on the sand between the huts and the sea, as it
     # lies: an umbrella, and towels in the lee of striped windbreaks
     def sand():
@@ -5123,8 +5149,8 @@ def seal_rock():
     # one in the water off its seaward foot, its head up, bobbing on the swell
     with animated('anim_bob:h=0.07:p=3.4#swimmer', (-10.5, 0.0, 2.0)):
         beach_seal(-10.5, 0.1, 2.0, math.pi + 0.3, 'swimmer', 'swim', 'grey')
-    tidepool_gulls([(5.0 * math.cos(t), 9.5 + 0.6 * math.sin(2 * t), 4.4 * math.sin(t))
-                    for t in (i / 12 * 2 * math.pi for i in range(12))], 16)
+    bch42_gulls('gulls', ((3.0, 9.0, -9.0), (-3.0, 9.8, -12.5), (-10.0, 10.6, -10.0), (-13.5, 11.0, -2.0),
+                          (-11.0, 10.8, 7.0), (-4.0, 10.2, 11.5), (2.5, 9.6, 8.0), (4.5, 9.2, 0.0)), (0.0, 0.47))
     join_still('rock')
     tidepool_foot()
 
@@ -5313,12 +5339,13 @@ def rock_poolers_park():
     # one about: the tide is out and they are on the reef. The lane DRAPES, a
     # skin a hand's breadth over the sand as it is drawn, no sides (round 12:
     # the old raised pads read "rather like plates"), so the piece levels
-    # nothing and stands on the plain; tracks.js lifts it to the sand the
-    # verge draws here, a level the width of the bays, where the vans stand.
-    # +X is the road; the lane runs along it (+Z). A van's last number is the
-    # sand drawn under its wheels off that level (sampled).
-    VANS = ((-8.0, 'sky', (0xffc044,), True, -0.02), (-5.6, 'tan', (), False, -0.02),
-            (1.4, 'lavender', (0xff5040, 0x339cf2), False, 0.0), (3.8, 'salmon', (), True, 0.0))
+    # nothing and stands on the plain; and so does everything else
+    # (lie_on_land), the vans on their bays' gravel wherever the sand lies
+    # (round 42: stood rigid at a typed level, the far ones sank to their
+    # axles as the verge rose under them). +X is the road; the lane runs
+    # along it (+Z).
+    VANS = ((-8.0, 'sky', (0xffc044,), True), (-5.6, 'tan', (), False),
+            (1.4, 'lavender', (0xff5040, 0x339cf2), False), (3.8, 'salmon', (), True))
     BUS = 9.6
     bays = [z for z, *_ in VANS] + [BUS]
     # (round 17, "the camper road starts and ends in nothing": it now leaves
@@ -5421,24 +5448,25 @@ def rock_poolers_park():
                         aa = t * 2 * math.pi / 6 + k
                         beam((cx, -0.05, cz), (cx + 0.32 * math.cos(aa), 0.3 + 0.1 * (t % 3), cz + 0.32 * math.sin(aa)),
                              0.1, 'olive' if t % 2 else 0x6faa62, d=0.04)
-    for (z, lower, boards, pop, y) in VANS:
-        camper(-2.5, z, -math.pi / 2, lower, boards=boards, pop=pop, y=y)
+    for (z, lower, boards, pop) in VANS:
+        camper(-2.5, z, -math.pi / 2, lower, boards=boards, pop=pop, y=Y)              # on the bay's gravel
     # the minibus in the last bay, longer and taller still
     c, s_ = math.cos(-math.pi / 2), math.sin(-math.pi / 2)
     BX = -2.4
     def bus(size, dx, dy, dz, color):
-        box(size, (BX + dx * c + dz * s_, dy, BUS - dx * s_ + dz * c), color, yaw=-math.pi / 2)
+        box(size, (BX + dx * c + dz * s_, Y + dy, BUS - dx * s_ + dz * c), color, yaw=-math.pi / 2)
     for sx in (-1, 1):
         for sz in (-0.8, 0.8):
-            scenery_wheel(BX + sx * 0.35 * c + sz * s_, 0.2, BUS - sx * 0.35 * s_ + sz * c, 0.2, 0.14,
+            scenery_wheel(BX + sx * 0.35 * c + sz * s_, Y + 0.2, BUS - sx * 0.35 * s_ + sz * c, 0.2, 0.14,
                           -math.pi / 2)
     bus((0.78, 0.8, 2.4), 0, 0.62, 0, 0xfde4c7)
     bus((0.8, 0.22, 2.0), 0, 0.78, -0.1, 'sky')
     bus((0.8, 0.12, 2.42), 0, 0.3, 0, 'tan')
-    # the kiosk on the sea side between the bays, with the vans: on the road
+    # the kiosk on the sea side between the bays, with the vans (on the road
     # side it was the piece's nearest corner to the kerb, and the verge came
-    # down to it in a bank
-    kiosk(-3.3, -1.6, math.pi)
+    # down to it in a bank), its awning and counter to the lane and the road
+    # beyond it (round 42: turned to the sea, the racer saw its blank back)
+    kiosk(-3.3, -1.6, 0.0)
     flag_on_pole((-3.9, 0, -0.6), 1.4, (0x339cf2, 0xfff6eb), 'anim_flutter:p=2.2#park')
     for k, (col, st) in enumerate(((0xffc044, 0xff5040), (0x339cf2, 0xfff6eb), (0x22c46e, 0xffc044))):
         surfboard(-1.6 + 0.03 * k, 3.6 + 0.22 * k, 0.0, col, st, lean=0.3)
@@ -5447,6 +5475,7 @@ def rock_poolers_park():
     # (as the lane was until round 17, a flat skin at the piece's own height)
     draped('floor_lane', lane)
     draped('floor_verge', verge)
+    lie_on_land()
 
 # ---- round 8: the three beaches' stories at the kerb ----
 #
@@ -6692,14 +6721,9 @@ def driftwood_forts():
         drift_snag(2.2, -3.4, 3.4, 0.22, 2.9, 9.0)
         drift_snag(2.6, 3.2, 2.6, 0.3, 0.8, 10.0, limbs=3)
     join_still('forts')
-    # a cold fire ring before the stack, on the sand as it lies: the piece
-    # stands on the land as it is and levels nothing
-    def ring():
-        with plain_parts():
-            for i in range(7):
-                a = i / 7 * 2 * math.pi
-                box((0.12, 0.08, 0.1), (0.5 + 0.28 * math.cos(a), 0.04, 0.0 + 0.28 * math.sin(a)), 'grey', yaw=-a)
-    draped('ring', ring)
+    # (round 42 took the cold fire ring off the sand before the stack: seven
+    # grey stones no racer saw) The piece stands on the land as it is and
+    # levels nothing.
     lie_on_land()
 
 # ---- Driftwood: the lighthouse dune and the road's tunnel through it ----
@@ -19091,10 +19115,17 @@ def saguaro(at, h, arms=((0.0, 0.45, 0.55),), yaw=0.0, ribs=(5, 4), bloom=False)
         cactus_limb([out(0.0, 0.0), out(reach - re, 0.0)] + arc + [out(reach, re), out(reach, top - ra), out(reach, top)],
                     [ra * 0.9, ra] + [ra * 1.04] * len(arc) + [ra, ra * 0.95, ra * 0.62], ribs[1], side=(sn, 0.0, c))
     if bloom:
-        for k in range(3):
-            a = yaw + 2.1 * k
-            box((0.3 * r, 0.3 * r, 0.3 * r), (x + 0.42 * r * math.cos(a), y + h * 0.99 + 0.3 * r, z + 0.42 * r * math.sin(a)),
-                'cream', yaw=a)
+        # the blossoms, a ring of cream cups on short stalks, their feet in
+        # the crown's dome and their mouths turned up and out (round 42: three
+        # cubes a hand over the crown read as "what are the 3 cubes?")
+        for k in range(4):
+            a = yaw + 0.4 + k * math.pi / 2
+            ca, sa = math.cos(a), math.sin(a)
+            foot = (x + 0.22 * r * ca, y + 0.97 * h + 0.06 * r, z + 0.22 * r * sa)
+            mouth = (foot[0] + 0.35 * r * ca, foot[1] + 0.42 * r, foot[2] + 0.35 * r * sa)
+            rod(foot, mouth, 0.12 * r, 'cream', r2=0.3 * r, segs=5)
+            with plain_parts():
+                box((0.24 * r, 0.18 * r, 0.24 * r), mouth, 'yellow', yaw=a)          # its heart
 
 def ocotillo(at, h, n=5, seed=0):
     """An ocotillo `h` tall: a fountain of long spiny canes splaying from one
@@ -19992,8 +20023,9 @@ def headland_arch():
     # headland's and its sea arch's) rising from both verges and closed over
     # the road, the downs' turf on its back, its seaward shoulder stepping
     # down toward the headland's knoll and its landward one let into the
-    # downs' flank, a gull on the crown. Placed ON the road (lat 0), the hole
-    # along it. Nothing of it stands inside the kerbs (their outer edge some
+    # downs' flank (round 42 took the gull off its crown: no racer saw it).
+    # Placed ON the road (lat 0), the hole along it. Nothing of it stands
+    # inside the kerbs (their outer edge some
     # 5.2 from the centreline here), and the hole clears the road by H at
     # its middle and by 2.9 over the kerb, where the highest eye the chase
     # rig takes (the aim camera's) is 2.1. The sim never sees it.
@@ -20018,8 +20050,6 @@ def headland_arch():
     crown = tide_height(polys, 0.0, 0.0)
     tide_lump(polys, (1.1, 0.3), 1.2, 3.2, 2.1, 0.3, 69.5, base=crown - 0.9, sink=0.8, top='leaf', roundness=2.6)
     tide_rock(polys)
-    gx, gz = 0.9, 0.2
-    gull((gx, tide_seat(polys, gx, gz, 0.12) - 0.02, gz), math.pi / 2, 'anim_watch:r=24#gull')
     join_still('arch')
     tidepool_foot()
 
@@ -20088,8 +20118,8 @@ def fishing_boat():
     # the west run looks out to sea: a red hull with a white wheelhouse aft,
     # a mast and derrick forward and a tan steadying sail on her mizzen,
     # towing her net (its floats in an arc astern) round and round a slow
-    # loop, her wake behind her and the gulls trailing her for what the net
-    # stirs up. Built bow to +X at the origin (a path faces its part's +X
+    # loop, her wake behind her and the gulls wheeling over her water for
+    # what the net stirs up. Built bow to +X at the origin (a path faces its part's +X
     # along its way); the loop is the piece's, +X the land. tracks.js grows
     # her half as big again (a few pixels from the seat at her own size) and
     # stands her loop south of the skerry, off the reef's edge: seen from
@@ -20100,11 +20130,9 @@ def fishing_boat():
     def at(i):
         a = 2 * math.pi * i / N
         return (5.3 * math.cos(a) * (1.0 + 0.1 * math.sin(2 * a + 0.6)), 4.7 * math.sin(a) + 0.5 * math.sin(2 * a + 1.0))
-    loop = sum(math.hypot(at(i + 1)[0] - at(i)[0], at(i + 1)[1] - at(i)[1]) for i in range(N))
     for i in range(N):
         x, z = at(i)
         marker('path_round_%d' % i, (x, SEA - 0.04, z))
-        marker('path_wing_%d' % i, (x, 2.2 + 0.5 * math.sin(6 * math.pi * i / N), z))
     def sec(x, h0, y0, h1, y1):
         return [(x, y0, -h0), (x, y0, h0), (x, y1, h1), (x, y1, -h1)]
     BT, D = 0.16, 0.64                                   # her boot-top over the water, her deck
@@ -20137,14 +20165,16 @@ def fishing_boat():
             poly([(2.3, 0.07, sz * 0.12), (0.2, 0.07, sz * 0.95), (-0.4, 0.07, sz * 1.25), (0.6, 0.07, sz * 0.72)],
                  [(0, 1, 2, 3)], white)
         poly([(-2.4, 0.07, -0.5), (-2.4, 0.07, 0.5), (-4.6, 0.07, 0.3), (-4.6, 0.07, -0.3)], [(0, 1, 2, 3)], white)
-    # the gulls: each behind her by a few lengths and off to one side, on a
-    # loop of their own over hers, rising and falling out of step. A gull is
-    # built heading +Z, so its node is turned to bring that to the path's +X.
-    for k, (back, side, span) in enumerate(((3.0, 0.9, 1.1), (4.6, -1.2, 1.0), (6.2, 0.3, 1.2), (8.4, -0.6, 1.0))[:2 if LITE else 4]):
-        with animated('anim_path:c=wing:p=%d:f=1:o=%.4f+bob:h=%.2f:p=%.1f#gull%d'
-                      % (PERIOD, 1.0 - back / loop, 0.5 + 0.15 * k, 2.6 + 0.5 * k, k), (0.0, 0.0, 0.0), yaw=-math.pi / 2):
-            with moved(side, 0.0):
-                gull_wing(span)
+    # the gulls wheeling over her water for what the net stirs up, on two
+    # loops of their own round hers, one wide and low, one tighter and
+    # higher (round 42: held behind her at her pace, a unit a second, they
+    # hung in the air)
+    for chain, (rx, rz, y0, ry, cx, cz), birds in (
+            ('wing', (8.4, 7.2, 2.4, 0.7, 0.0, 0.0), (0.0, 0.52)),
+            ('wheel', (6.4, 5.4, 3.4, 0.6, -1.2, 0.8), (0.2, 0.71))):
+        bch42_gulls(chain, [(cx + rx * math.cos(a) * (1.0 + 0.12 * math.sin(3 * a)), y0 + ry * math.sin(a + 0.6),
+                             cz + rz * math.sin(a)) for a in (i * math.pi / 4 for i in range(8))],
+                    birds[:1] if LITE else birds, span=1.1, speed=3.0)
     def mooring():
         with plain_parts():
             box((0.3, 0.2, 0.3), (0.0, -0.6, 0.0), 'slate')
@@ -20639,12 +20669,14 @@ def stockade_gate():
     draped('palisade', palisade)
     def leaves():
         # the gate's two leaves, swung full open toward the cars coming, each
-        # back along its own verge: the beach side's over the sand, the
-        # island's against the bank, which stands through its foot (a
+        # back along its own verge from the inner face of its post: the beach
+        # side's over the sand, the island's at the foot of the bank (a
         # `drape_wall`: it rides the low land along its length, the verge,
-        # where a plain drape would hang it up the bank's face)
+        # where a plain drape would hang it up the bank's face). Round 42:
+        # hung on the posts' outer faces and splayed out, the island's stood
+        # a unit and more into the bank ("door clips into hill").
         for sx in (-1, 1):
-            yw, cx, cz = -sx * 0.14, sx * (GX + 0.36), -2.4
+            yw, cx, cz = 0.0, sx * (GX - 0.44), -2.1
             box((0.16, 3.1, 4.1), (cx, 1.15, cz), plank, yaw=yw)
             with plain_parts():
                 for y in (0.5, 2.1):
