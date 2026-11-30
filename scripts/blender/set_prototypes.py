@@ -6585,14 +6585,9 @@ def driftwood_forts():
         drift_snag(2.2, -3.4, 3.4, 0.22, 2.9, 9.0)
         drift_snag(2.6, 3.2, 2.6, 0.3, 0.8, 10.0, limbs=3)
     join_still('forts')
-    # a cold fire ring before the stack, on the sand as it lies: the piece
-    # stands on the land as it is and levels nothing
-    def ring():
-        with plain_parts():
-            for i in range(7):
-                a = i / 7 * 2 * math.pi
-                box((0.12, 0.08, 0.1), (0.5 + 0.28 * math.cos(a), 0.04, 0.0 + 0.28 * math.sin(a)), 'grey', yaw=-a)
-    draped('ring', ring)
+    # (round 42 took the cold fire ring off the sand before the stack: seven
+    # grey stones no racer saw) The piece stands on the land as it is and
+    # levels nothing.
     lie_on_land()
 
 # ---- Driftwood: the lighthouse dune and the road's tunnel through it ----
