@@ -2135,9 +2135,11 @@ bool TtpRenderer::buildRoadMesh(TrackBin& tb) {
     // inside both kerbs the length of the bridge.
     // Each side has its own strip; the dash (points 9, 10) is on the asphalt's
     // centre, which stands off the centre line where the two differ.
-    const auto sandOn = [&](uint32_t i, int side) {
-        return tb.sand > 0 && (side < 0 ? frames[i].sandL : frames[i].sandR) > 0.03f;
+    const auto sandWidth = [&](uint32_t i, int side) {
+        return tb.sand > 0 ? frames[i].sandOn(side) : 0.0f;
     };
+    const auto sandOn = [&](uint32_t i, int side) { return sandWidth(i, side) > 0.03f; };
+    const float3 bareGap = tb.edgeLines ? ASPHALT : SHOULDER;
     const auto offAt = [&](uint32_t i, int j) {
         switch (j) {
             case 7: case kStepL: return tb.gapOf(frames[i], -1);
@@ -2350,7 +2352,7 @@ bool TtpRenderer::buildRoadMesh(TrackBin& tb) {
                     // band the loose ground leaves at the road's edge
                     if (!bare && tb.sandEdge && (sandOn(i, gs) || sandOn(ni, gs))) cb = SAND_EDGE;
                     break;
-                case K_GAP: cb = sandOn(i, gs) || sandOn(ni, gs) ? SAND : (tb.edgeLines ? ASPHALT : SHOULDER); break;
+                case K_GAP: cb = sandOn(i, gs) || sandOn(ni, gs) ? SAND : bareGap; break;
                 default: cb = ASPHALT; break;
             }
             if (game >= 0 && st.kind != K_KERB && st.kind != K_SKIRT) cb = GAME[game][0];
@@ -2408,9 +2410,13 @@ bool TtpRenderer::buildRoadMesh(TrackBin& tb) {
                 // leaves a groove here, not rubber". The deck is opaque, so the
                 // alpha is free.
                 const float flag = (st.kind == K_GAP && sandOn(ri, gs)) ? 0.0f : 1.0f;
-                // the strip's mottle, per vertex so it shades smoothly (stripTone)
-                const float3 cv = (st.kind == K_GAP && sandOn(ri, gs) && game < 0)
-                        ? cb * stripTone(ri, pt == 6 || pt == 13) : cb;
+                // Blend from the bare shoulder into the strip on the same
+                // vertices as the mottle. No extra rings, pass or shader tap.
+                float3 cv = cb;
+                if (st.kind == K_GAP && game < 0) {
+                    const float t = smooth01(sandWidth(ri, gs) / gap);
+                    cv = bareGap + (SAND * stripTone(ri, pt == 6 || pt == 13) - bareGap) * t;
+                }
                 corner[v] = lay(uIdx[v], pt, { p.x, p.y, p.z, packAlbedo(cv, ao, flag) },
                         ri == i ? nA : nB,
                         { (float) uIdx[v] / N * L,

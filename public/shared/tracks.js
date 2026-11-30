@@ -411,7 +411,15 @@ export const SET_GROUND = {
   // raised ground at the anchor). It reaches a grid cell past the golf and
   // the yard's back hedge, or the 9 u chords climbed from the hills beyond
   // across them; the park's hill rises past it, the hill slide on its face.
-  'set-playground': [{ kind: 'fan', x: 1, z: -8.25, len: 27.5, r: 6, h: 0.01, top: 0.9 }],
+  'set-playground': [
+    { kind: 'fan', x: 1, z: -8.25, len: 27.5, r: 6, h: 0.01, top: 0.9 },
+    // Continue the terrace under the back fence and swings. Leave the
+    // slide's hill above it and the golf terrace's south end as laid.
+    { kind: 'fan', x: -3.6, z: 0.8, len: 9.6, r: 3.0, h: 0.015, top: 0.9 }
+  ],
+  // Carry the lawn's terrace past the court edges instead of cutting a
+  // shallow basin under them.
+  'set-playground-court': [{ kind: 'fan', x: 5, z: 4.25, len: 3, r: 5.5, h: 0.18, top: 0.8 }],
   // Tangle's brook drapes, so its water lies level only where the ground
   // DRAWN under it is: the 9 u grid's chords. A bed narrower than a cell is
   // a trough the chords cut across, tipping the water toward its higher
@@ -420,6 +428,11 @@ export const SET_GROUND = {
   // is the plain already, lie on a floor a cell wide, each its reach's chord.
   'set-brook-e': [{ kind: 'plain', x: 1.81, z: -0.32, len: 22, r: 6, w: 8 }],
   'set-brook-f': [{ kind: 'plain', x: 4.61, z: -0.61, len: 19.7, r: 6, w: 6 }],
+  // Span the terrain grid under the culvert mouths so its chords don't
+  // climb across the water. The spring bed also reaches back to the pool.
+  'set-brook-culvert-spring': [{ kind: 'plain', yaw: 90, x: 1.5, z: 1.5, len: 16, r: 8, w: 4 }],
+  'set-brook-culvert-north': [{ kind: 'plain', yaw: 62, x: 0.9, z: 1.1, len: 9, r: 8, w: 4 }],
+  'set-brook-culvert-mill': [{ kind: 'plain', yaw: 116, x: 0.25, len: 11, r: 7, w: 4 }],
   // (the last reach turns in to the pond: its bed's chord is turned with
   // it, and a round floor at the mouth keeps the lawn's 9 u chords from
   // climbing over the corner of the pond the brook comes in at)
@@ -755,7 +768,9 @@ export const TRACKS = {
       // the island's peak in the middle of the lap; its foothills come down
       // to the east straight and the start straight
       { kind: 'ridge', u: 0.271, lat: -32.055, yaw: -0.08, len: 40, r: 24, r1: 20, h: 15, h1: 9, top: 0.15, tint: 0x3fae52 },
-      { kind: 'ridge', u: 0.22175, lat: -21.049, yaw: -1.04, len: 30, r: 18, r1: 10, h: 5.5, h1: 1, top: 0.2, near: 4, tint: 0x7ab878 },
+      { kind: 'ridge', u: 0.22175, lat: -21.049, yaw: -1.04, len: 30, r: 18, r1: 10, h: 5.5, h1: 1, top: 0.2 },
+      // A low, broad toe meets the road's climb before the main inland slope.
+      { kind: 'ridge', u: 0.206, lat: -10.8, yaw: -2, len: 16, r: 10, h: 1.5, h1: 2.6, top: 0.45, near: 0.35, w: 1 },
       { kind: 'ridge', u: 0.95987, lat: -22, len: 40, r: 18, h: 5, top: 0.2, near: 6, tint: 0x7ab878 },
       // the spur the cave is cut into, green down to the cave's rock
       { kind: 'ridge', u: 0.97492, lat: -15.5, len: 18, r: 8, h: 6, top: 0.25, near: 2.8, tint: 0x7ab878 },
@@ -765,14 +780,12 @@ export const TRACKS = {
       { kind: 'ridge', u: 0.8158, lat: -11.485, yaw: 15.18, len: 12, r: 8, h: 4.6, top: 0.3, near: 0.5, tint: 0x6aaa6a },
       { kind: 'ridge', u: 0.874, lat: -19.173, yaw: 11.86, len: 16, r: 12, h: 2.5, top: 0.25, near: 2, tint: 0x7ab878 },
       { kind: 'ridge', u: 0.88853, lat: 12.917, yaw: 5.62, len: 16, r: 8, h: 3.4, top: 0.3, near: 0.5, tint: 0x6aaa6a },
-      // the grassy rise the east beach's grove stands on, green in ONE paint
-      // over its whole body and fading out past its foot over more than a
-      // grid cell: the verge band draws the rise finer than the 9 u grid and
-      // the two cross on its flank, so a tint that changed within a cell (the
-      // ridge's own fading down its flank, a narrower paint over it) showed
-      // where one came through the other, as sand wedges and smeared bands
+      // Fade the grass into the sandy berm on each side of the east straight.
+      // The two broad washes keep the fine verge and the terrain grid close
+      // in colour where they meet.
       { kind: 'ridge', u: 0.22027, lat: 16.803, yaw: -3.16, len: 26, r: 10, h: 3.2, top: 0.3, near: 2.3 },
-      { kind: 'paint', u: 0.21225, lat: 16.803, yaw: -3.16, len: 32, r: 10, w: 8, tint: 0x5f9f5f },
+      { kind: 'paint', u: 0.21225, lat: 16.803, yaw: -5.6, len: 32, r: 14, w: 14, tint: 0x7bab74 },
+      { kind: 'paint', u: 0.218, lat: -23, yaw: -5.6, len: 52, r: 10, w: 18, tint: 0x6ba365 },
       // the headland behind Skull Rock, a ridge running out to the west
       // shore past the rock's clearing (which would cut any flank nearer
       // the road)
@@ -808,11 +821,8 @@ export const TRACKS = {
       // between the canopy's crowns)
       { kind: 'paint', u: 0.6823, lat: -16.01, len: 30, r: 8, w: 6, tint: 0x5f9f5f },
       { kind: 'paint', u: 0.72745, lat: -15.006, yaw: -0.01, len: 12, r: 6, w: 5, tint: 0x5f9f5f },
-      // ...and down the foothills to the kerb of the east straight, the bend
-      // into it and the start straight, which stood bare sand under a green
-      // crest (a dune, on an island called jungle)
-      { kind: 'paint', u: 0.21662, lat: -13.084, yaw: -1.46, len: 56, r: 8, w: 5, tint: 0x5f9f5f },
-      { kind: 'paint', u: 0.21721, lat: -24.134, yaw: -1.31, len: 56, r: 10, w: 6, tint: 0x5f9f5f },
+      // ...and down the foothills round the bend into the east straight and
+      // along the start straight
       { kind: 'paint', u: 0.11539, lat: -14.004, yaw: -0.01, len: 16, r: 9, w: 6, tint: 0x5f9f5f },
       { kind: 'paint', u: 0.02508, lat: -13, len: 30, r: 8, w: 5, tint: 0x5f9f5f },
       // ...and round the bay, the peak's flank over the anchorage
@@ -1014,7 +1024,8 @@ export const TRACKS = {
     // sea wall along the kerb on the sea side, its walk, lamps, shelter,
     // the clock on its bastion where the straight points and the tea kiosk,
     // and across the road the hotel and the guest houses in the seaside's
-    // colours looking out over it, their backs in the marram dune; then
+    // colours looking out over it, with a yard between their backs and the
+    // foot of the marram dune; then
     // the promenade's huts on their boardwalk and the pier out to its white
     // pavilion (the third `shore` brings the sea in under it). The seafront
     // pieces are built against the road as it runs past each of them and
@@ -1034,18 +1045,16 @@ export const TRACKS = {
     set: [
       { model: 'set-lifeguard-tower', u: 0.19943, lat: -9.993, y: 0.78 },
       // the seafront: the sea wall along the kerb on the sea side, in four
-      // lengths, and across the road the hotel and the guest houses, the
-      // walk and the pavement from the kerb's foot (set_prototypes.py
-      // RIP_KERB). Each was built against the road 9.5 and 9 off its centre;
-      // the renderer stands them out by the strip's width (2.2 here), so
-      // their rows are that much nearer
-      { model: 'set-seafront-wall-a', u: 0.26128, lat: -7.3, yaw: -180 },
-      { model: 'set-seafront-wall-b', u: 0.29221, lat: -7.3, yaw: 180 },
-      { model: 'set-seafront-wall-c', u: 0.32324, lat: -7.3, yaw: 180 },
-      { model: 'set-seafront-wall-d', u: 0.35417, lat: -7.3, yaw: -180 },
-      { model: 'set-seafront-hotel', u: 0.29422, lat: 6.8 },
-      { model: 'set-seafront-terrace', u: 0.33201, lat: 6.8 },
-      { model: 'set-seafront-cafe', u: 0.36969, lat: 6.8 },
+      // lengths, and across the road the hotel and the guest houses; each
+      // walk and pavement runs from the kerb's foot, measured off the built
+      // road (set_prototypes.py RIP_WALL_*_TOE, RIP_*_TOE)
+      { model: 'set-seafront-wall-a', u: 0.26128, lat: -9.5, yaw: -180 },
+      { model: 'set-seafront-wall-b', u: 0.29221, lat: -9.5, yaw: 180 },
+      { model: 'set-seafront-wall-c', u: 0.32324, lat: -9.5, yaw: 180, y: -0.25 },
+      { model: 'set-seafront-wall-d', u: 0.35417, lat: -9.5, yaw: -180, y: -0.3 },
+      { model: 'set-seafront-hotel', u: 0.29422, lat: 9 },
+      { model: 'set-seafront-terrace', u: 0.33201, lat: 9 },
+      { model: 'set-seafront-cafe', u: 0.36969, lat: 9 },
       { model: 'set-promenade', u: 0.39386, lat: -8.2, yaw: 180 },
       { model: 'set-surf-club', u: 0.08989, lat: -10.986, yaw: -178.77, y: 0.8 },
       { model: 'set-surf-campers', u: 0.71503, lat: -9.137, yaw: 178.03, y: 0.55 },
@@ -1062,7 +1071,7 @@ export const TRACKS = {
       // the seeded ones off), none on the marram dune
       { model: 'set-palm-stand', u: 0.95095, lat: -8.986, yaw: 177.46 },
       // marram in drifts up the great dune's face along the north run
-      { model: 'set-dune-marram', u: 0.83585, lat: 13.5 },
+      { model: 'set-dune-marram', u: 0.8705, lat: 13.5 },
       // the coastguard's lookout on the Point's flank over the start straight
       { model: 'set-coastguard-lookout', u: 0.03022, lat: -12, yaw: -180, y: 4.5 },
       // the town band's stand on the north shore between the
@@ -1076,7 +1085,7 @@ export const TRACKS = {
       // keep the heading). The first two `shore` rows give them that beach
       { model: 'set-seafront-bandstand', u: 0.65611, lat: -11.481, yaw: -177.65 },
       { model: 'set-riptide-lagoon-beach', u: 0.72521, lat: 12.471, yaw: -2.49 },
-      { model: 'set-lido', u: 0.15563, lat: -13.947, yaw: 175.12 },
+      { model: 'set-lido', u: 0.15364, lat: -15.956, yaw: 173.43, scale: 1.18 },
       // the pier's walk carried over the road where the pier sets
       // out, astride it (the promenade's stair meets it, and its boardwalk
       // runs to the kerb: set_prototypes.py PIER_END and PROM_KERB, re-read
@@ -1118,15 +1127,14 @@ export const TRACKS = {
       // green, not a dune with a green cap
       { kind: 'paint', u: 0.96978, lat: -30, len: 50, r: 14, w: 6, tint: 0x5f9f5f },
       { kind: 'paint', u: 0.0, lat: -12, len: 50, r: 6, w: 4, tint: 0x5f9f5f },
-      { kind: 'ridge', u: 0.85096, lat: 35, r: 18, h: 9, top: 0.2, tint: 0xa8d090 },
-      // (its north end comes down behind the seafront terrace's backs: a
-      // `near` flank stands full height off EVERY road's kerb, and reaching on
-      // to the seafront's it rose through the houses to their roofs)
-      { kind: 'ridge', u: 0.84891, lat: 12, len: 34, r: 9, h: 4.5, top: 0.2, near: 0.5, tint: 0xa8d090 },
+      { kind: 'ridge', u: 0.89, lat: 35, r: 16, h: 9, top: 0.2, tint: 0xa8d090 },
+      // Taper the north shoulder before the seafront lots. Leave room for
+      // the ground grid to come down behind the end walls and rear doors.
+      { kind: 'ridge', u: 0.87, lat: 12, len: 24, r: 6, r1: 9, h: 1.6, h1: 4.5, top: 0.2, near: 0.5, tint: 0xa8d090 },
       // its marram's green down the flank to the north run's kerb and up to
       // the crest: under the ridges' own pale tint it stood a bare sand cone
-      { kind: 'paint', u: 0.84891, lat: 12, len: 34, r: 7, w: 5, tint: 0x86b872 },
-      { kind: 'paint', u: 0.85096, lat: 31, len: 10, r: 14, w: 8, tint: 0x86b872 },
+      { kind: 'paint', u: 0.87, lat: 12, len: 24, r: 6, w: 5, tint: 0x86b872 },
+      { kind: 'paint', u: 0.89, lat: 31, len: 10, r: 13, w: 8, tint: 0x86b872 },
       // the patrol's patch of sand where the cars land off the hop
       { kind: 'ridge', u: 0.18935, lat: -16.988, len: 12, r: 13, h: 0.78, top: 0.55, near: 0.4, w: 6 },
       // the surf club's rise by the hop and the camp's by the hook, each at
@@ -1139,8 +1147,8 @@ export const TRACKS = {
       { kind: 'ridge', u: 0.71774, lat: 17.473, yaw: -2.39, len: 26, r: 13, h: 1.15, top: 0.55, near: 0.4, w: 4 },
       { kind: 'clear', u: 0.96978, lat: -30, len: 50, r: 20 },
       { kind: 'clear', u: 0.0, lat: -12, len: 50, r: 9 },
-      { kind: 'clear', u: 0.85096, lat: 35, r: 18 },
-      { kind: 'clear', u: 0.84089, lat: 12, len: 40, r: 9 },
+      { kind: 'clear', u: 0.89, lat: 35, r: 16 },
+      { kind: 'clear', u: 0.87, lat: 12, len: 30, r: 9 },
       // nothing seeded between the surf contest and the kerb (a palm stood
       // in front of its tower)
       { kind: 'clear', u: 0.84895, lat: -6.5, len: 26, r: 3 },
@@ -1747,13 +1755,10 @@ export const TRACKS = {
     // its wheel turning in the water to the oncoming cars, and over a sill
     // into the duck pond under the first bridge's west span (`pond`; reeds
     // and a willow on its far bank, a jetty, a second willow and a duck
-    // house by the shore the low road passes). The road CROSSES the brook
-    // three times, and at each a low stone parapet stands along the kerb on
-    // both sides (set-brook-parapet, its arch to the water), the brook
-    // running to the foot of one and away from the other (each reach ends
-    // inside the wall, cut off along it). The valley's timber
-    // is worked at the mill's yard on a bank outside the south loop
-    // (set-mill-yard).
+    // house by the shore the low road passes). Three stone culverts carry
+    // the brook under the road, with open mouths against both kerbs.
+    // The valley's timber is worked at the mill's yard on a bank outside
+    // the south loop (set-mill-yard).
     set: [
       { model: 'set-watermill', u: 0.09429, lat: 9.587, yaw: -0.33 },
       { model: 'set-mill-wood', u: 0.88446, lat: -12, yaw: -180 },
@@ -1766,12 +1771,9 @@ export const TRACKS = {
       { model: 'set-mill-wood-b', u: 0.28738, lat: -9.002, yaw: -179.99 },
       { model: 'set-mill-wood-c', u: 0.78961, lat: -9.031, yaw: 178.59 },
       { model: 'set-mill-wood', u: 0.0967, lat: 21.275, yaw: 17.54 },
-      { model: 'set-brook-parapet', u: 0.84748, lat: 3.9, yaw: 0, y: -0.309 },
-      { model: 'set-brook-parapet', u: 0.86087, lat: -3.9, yaw: -180, y: -0.469 },
-      { model: 'set-brook-parapet', u: 0.02407, lat: -3.9, yaw: 180 },
-      { model: 'set-brook-parapet', u: 0.03768, lat: 3.9, yaw: 0 },
-      { model: 'set-brook-parapet', u: 0.73257, lat: -3.901, yaw: 180, y: -0.19 },
-      { model: 'set-brook-parapet', u: 0.73357, lat: 3.901, yaw: 0, y: -0.43 },
+      { model: 'set-brook-culvert-spring', u: 0.73280, lat: 0 },
+      { model: 'set-brook-culvert-north', u: 0.85420, lat: 0 },
+      { model: 'set-brook-culvert-mill', u: 0.03090, lat: 0 },
       { model: 'set-mill-yard', u: 0.32633, lat: -12.482, yaw: -178.3 },
       { model: 'set-brook-a', u: 0.74153, lat: 11.906, yaw: -76.76 },
       { model: 'set-brook-b', u: 0.89048, lat: -8.088, yaw: 4.96 },
@@ -1781,7 +1783,8 @@ export const TRACKS = {
       { model: 'set-brook-f', u: 0.09674, lat: 8, yaw: -1.9 },
       { model: 'set-brook-g', u: 0.12556, lat: 10.621, yaw: -15.75 },
       { model: 'set-pond-ducks', u: 0.14914, lat: -9.43, yaw: -180 },
-      { model: 'set-springhouse', u: 0.73297, lat: -7.801, yaw: 180 },
+      // Align the lowered rill outlet with the culvert's raised inlet.
+      { model: 'set-springhouse', u: 0.73297, lat: -7.801, yaw: 180, y: 0.144 },
       { model: 'set-alder-grove', u: 0.28236, lat: -5.801, yaw: -180, scale: 1.1 },
       { model: 'set-alder-grove', u: 0.67992, lat: -5.8, yaw: 180 },
       { model: 'set-alder-grove', u: 0.75448, lat: -11.996, yaw: -178.63, scale: 1.2 },
@@ -1808,7 +1811,8 @@ export const TRACKS = {
       { kind: 'ridge', u: 0.05405, lat: 40.83, yaw: 8.07, len: 23, r: 18, h: 9, top: 0.1 },
       { kind: 'ridge', u: 0.8934, lat: -42.871, yaw: 1.04, len: 18, r: 20, h: 9, top: 0.1 },
       { kind: 'ridge', u: 0.09544, lat: 34.859, yaw: -0.17, r: 24, h: 8, top: 0.1 },
-      { kind: 'ridge', u: 0.75554, lat: -20.285, yaw: 1.92, len: 20, r: 15, h: 6.5, top: 0.25, near: 0.6 },
+      // Taper the spring hill's upstream foot clear of the pool and rill.
+      { kind: 'ridge', u: 0.75554, lat: -20.285, yaw: 1.92, len: 20, r: 10.5, r1: 15, h: 6.5, top: 0.25, near: 0.6 },
       { kind: 'ridge', u: 0.65982, lat: -20.001, yaw: 0.01, len: 12, r: 15, h: 4.5, top: 0.3, near: 0.6 },
       { kind: 'ridge', u: 0.28537, lat: -22.004, yaw: 0.01, len: 14, r: 20, h: 7.5, top: 0.15, near: 0.6 },
       { kind: 'ridge', u: 0.79076, lat: -24.038, yaw: -0.71, r: 22, h: 7.5, top: 0.1, near: 0.6 }

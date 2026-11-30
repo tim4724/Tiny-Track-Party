@@ -394,6 +394,91 @@ test('landmark gallery page: the race, paused, rewound and noted', async ({ page
   expect(posted.marked.startsWith('data:image/jpeg;base64,')).toBe(true);
 });
 
+test('landmark gallery page: Drive past and Score lap from Review and Pieces', async ({ page }) => {
+  const shot = { track: 'cove', step: 730, cam: 'free', eye: { x: 64.54, y: 7.38, z: -21.22 }, yaw: 2.24, pitch: -0.68 };
+  const parked = { track: 'cove', s: 53 };
+  const overview = { ...shot, step: 120, s: parked.s, label: 'Hillside overview' };
+  await page.route('**/api/review-round', (route) => route.fulfill({
+    json: { round: 'r41-test', items: [{ id: 'cove-hill', title: 'Cove: hillside shading', stops: [shot, parked, overview] }] }
+  }));
+  await page.goto('/gallery-landmarks.html#track=cove');
+  const stage = () => page.evaluate(() => {
+    const w = document.querySelector('#lm-stage').contentWindow;
+    const l = w.__landmarks;
+    const { mode, cam, free, poses } = l.moment();
+    const { focused, placed } = l;
+    return { mode, cam, free, poses, focused: focused(), placed: placed(), race: l.race(),
+             car: w.__engine.getSnapshot().cars[0].pose.pos };
+  });
+  const review = page.locator('#lm-review');
+  const tab = (name) => page.getByRole('tab', { name });
+  const savedStop = review.getByRole('button', { name: 'Step 730 · race free' });
+  const parkedStop = review.getByRole('button', { name: 'S 53 · parked' });
+  const reviewDrive = review.getByRole('button', { name: 'Drive past' });
+  const piecesDrive = page.locator('#lm-card').getByRole('button', { name: 'Drive past' });
+  const loop = page.locator('#lm-loop');
+  const score = page.getByRole('button', { name: 'Score lap', exact: true });
+  const order = page.getByRole('combobox', { name: 'Order' });
+  await expect(score).toBeEnabled({ timeout: 30000 });
+  await review.getByRole('button', { name: 'Cove: hillside shading' }).click();
+  expect(await stage()).toMatchObject({ mode: 'race', race: { paused: true, step: shot.step },
+                                      cam: 'free', free: { eye: shot.eye, yaw: shot.yaw, pitch: shot.pitch } });
+
+  await reviewDrive.click();
+  await expect(loop).toBeVisible();
+  const savedPass = await stage();
+  expect(savedPass.race).toMatchObject({ paused: false, cam: 'chase' });
+  expect(savedPass.race.loop.atMs).toBeCloseTo(shot.step * 1000 / 60);
+  await loop.click();
+  await expect(loop).toBeHidden();
+
+  await parkedStop.click();
+  expect(await stage()).toMatchObject({ mode: 'driver', poses: [{ car: { s: parked.s, lat: 0 } }] });
+  await reviewDrive.click();
+  await expect(loop).toBeVisible();
+  const parkedPass = await stage();
+  expect(parkedPass.race).toMatchObject({ paused: false, cam: 'chase' });
+  await tab('Pieces').click();
+  // The parked review stop is still selected. Pieces uses its own placement.
+  await piecesDrive.click();
+  const piecesPass = await stage();
+  expect(piecesPass.race).toMatchObject({ paused: false, cam: 'chase' });
+  expect(piecesPass.race.loop.atMs).not.toBe(parkedPass.race.loop.atMs);
+
+  await tab('Review').click();
+  await review.getByRole('button', { name: 'Hillside overview · race free' }).click();
+  expect(await stage()).toMatchObject({ mode: 'race', cam: 'free', race: { step: overview.step } });
+  await reviewDrive.click();
+  expect((await stage()).race.loop.atMs).toBe(parkedPass.race.loop.atMs);
+
+  await savedStop.click();
+  const saved = await stage();
+  await expect(page.locator('#lm-res')).toHaveValue('sharp');
+  await score.click();
+  await expect(order).toHaveValue('seen', { timeout: 90000 });
+  await expect(score).toBeEnabled();
+  await expect(page.locator('#lm-card')).toContainText(/\d+\.\d s of a [1-9]\d* s lap/);
+  await expect(page.locator('#lm-list .kit-row__tris').filter({ hasText: /(?:[1-9]\d*\.\d|0\.[1-9])s/ }).first()).toBeVisible();
+  expect(await stage()).toEqual(saved);
+  await expect(page.locator('#lm-pause')).toHaveText('Play');
+  const box = await page.locator('#lm-stage').boundingBox();
+  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+  await page.mouse.wheel(0, 200);
+  await expect.poll(async () => (await stage()).free.eye).not.toEqual(saved.free.eye);
+  await page.locator('#lm-pause').click();
+  await expect.poll(async () => (await stage()).race.step).toBeGreaterThan(saved.race.step);
+
+  await tab('Review').click();
+  await parkedStop.click();
+  await tab('Pieces').click();
+  const atPark = await stage();
+  await order.selectOption('size');
+  await score.click();
+  await expect(order).toHaveValue('seen', { timeout: 90000 });
+  await expect(score).toBeEnabled();
+  expect(await stage()).toEqual(atPark);
+});
+
 // COMPARE (B): a second stage in Lite beside the first in Full, following it.
 // What an eye cannot hold it to: that the two are ONE race (paused, the same
 // step and the same car to the bit, which only the first stage's own updates
@@ -413,6 +498,7 @@ test('landmark gallery page: Full and Lite compared', async ({ page }) => {
   await page.waitForFunction(() => document.getElementById('lm-stage-b').contentWindow.__landmarks, null, { timeout: 30000 });
   await expect.poll(() => both((L, w) => w.__scene.detail), { timeout: 30000 }).toEqual(['full', 'lite']);
   await expect(page.locator('#lm-tier')).toBeDisabled();
+  await expect(page.getByRole('button', { name: 'Score lap' })).toBeDisabled();
   // Powder leaves its outer verge out of Lite.
   await expect(page.locator('#lm-diff button.kit-row', { hasText: 'left out' }).first()).toBeVisible({ timeout: 30000 });
 
@@ -443,8 +529,16 @@ test('landmark gallery page: Full and Lite compared', async ({ page }) => {
   await page.mouse.up();
   await expect.poll(async () => { const [a, b] = await both(eye); return a.yaw !== yaw && JSON.stringify(a) === JSON.stringify(b); }).toBe(true);
 
+  // Drive past retakes the chase camera in both stages, even after dragging Lite.
+  await page.getByRole('button', { name: 'Drive past', exact: true }).click();
+  await expect(page.locator('#lm-loop')).toBeVisible();
+  await expect.poll(() => both((L) => L.race().cam)).toEqual(['chase', 'chase']);
+  await page.locator('#lm-pause').click();
+  await expect.poll(async () => { const [a, b] = await both(car); return JSON.stringify(a) === JSON.stringify(b); }).toBe(true);
+
   await page.keyboard.press('b');
   await expect(page.locator('#lm-stage-b-box')).toBeHidden();
   expect(await page.evaluate(() => document.getElementById('lm-stage-b').src)).toBe('about:blank');
   await expect(page.locator('#lm-tier')).toBeEnabled();
+  await expect(page.getByRole('button', { name: 'Score lap' })).toBeEnabled();
 });
