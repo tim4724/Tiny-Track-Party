@@ -10318,7 +10318,7 @@ def log_cabin():
     join_still('cabins')
     def lying():
         woodpile(0.2, -2.2, 0.3)
-        sled(3.15, 0.01, -0.9, -math.pi / 2, color=0xcf534f, L=0.8)
+        sled(2.2, 0.03, -0.9, -math.pi / 2, color=0xcf534f, L=0.8)          # left on the trodden path
         # snow banked against every cabin's corners, on the land as drawn:
         # a cabin stands level on a falling bench, and its stone footing
         # showed under the downhill corner like a plinth
@@ -10330,8 +10330,10 @@ def log_cabin():
     draped('yard', lying)
     def paths():
         # the snow trodden from the right doorstep along the cabins' fronts,
-        # clear of the corner drifts and the sled parked beside it. Cut the
-        # print into small cells so it follows the snow at the three doors.
+        # clear of the corner drifts, the sled left on it: packed snow a shade
+        # bluer than what lies round it (round 43: in the snow's own white the
+        # path all but vanished). Cut the print into small cells so it follows
+        # the snow at the three doors.
         outline = [(0.58, -4.48), (1.45, -4.46), (1.84, -4.1), (2.12, -3.45),
                    (2.39, -1.9), (2.52, -0.35), (2.45, 1.18), (2.19, 1.62),
                    (1.63, 2.02), (0.58, 2.58), (-0.34, 2.62), (-0.34, 2.14),
@@ -10339,7 +10341,7 @@ def log_cabin():
                    (1.73, -0.02), (1.2, -0.02), (1.2, -0.62), (1.75, -0.62),
                    (1.86, -0.77), (1.8, -1.78), (1.52, -3.19), (1.3, -3.74),
                    (1.14, -3.86), (0.58, -3.86)]
-        playground_print(outline, 0.027, 'white', 13, cell=0.18)
+        playground_print(outline, 0.027, 'sky', 12, cell=0.18)
     draped('floor', paths)
 
 # ---- Flurry's lake hamlet ----------------------------------------------------
