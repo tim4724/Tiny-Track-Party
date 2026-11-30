@@ -1202,6 +1202,11 @@ void TtpRenderer::uploadDeckDecals() {
         uploadTo(mRoadInst, 0.0f, L > 0.0f ? L : 1.0e9f, mRoadInstLastProf);
     }
     applyRoadDebug();   // no-op unless a caller asked for an ablation
+    // The list is this frame's alone: the next one gathers its own. Kept, it
+    // grew by the statics every frame, held the first frames' boost auras and
+    // prop blobs on the road for the rest of the race (teal discs with no car
+    // on them) and, once over kMaxDeckDecals, took no new dynamic stamp.
+    mDeckDecals.clear();
 }
 
 // The structures' and berms' instance of the static-receiver material: their
