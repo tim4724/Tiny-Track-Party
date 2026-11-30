@@ -1143,7 +1143,11 @@ export const TRACKS = {
       { kind: 'clear', u: 0.84089, lat: 12, len: 40, r: 9 },
       // nothing seeded between the surf contest and the kerb (a palm stood
       // in front of its tower)
-      { kind: 'clear', u: 0.84895, lat: -6.5, len: 26, r: 3 }
+      { kind: 'clear', u: 0.84895, lat: -6.5, len: 26, r: 3 },
+      // nor on the beach at the sea wall's foot, in two lengths round the
+      // bend (with the wall at the kerb, a boulder stood against its lamps)
+      { kind: 'clear', u: 0.2767, lat: -10.3, len: 23, r: 3 },
+      { kind: 'clear', u: 0.3388, lat: -10.3, len: 23, r: 3 }
     ]
   },
   // Snow Cup — SEEDED medium circuits (the gentle end of the mid profile: low brake
