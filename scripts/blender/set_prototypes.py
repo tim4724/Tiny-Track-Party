@@ -5357,7 +5357,7 @@ def rock_poolers_park():
     # height and the mouth reaches the kerb's own foot)
     path = [(5.85, -11.4), (4.6, -11.7), (2.4, -11.4), (0.2, -10.0), (-0.8, -6.6), (-0.6, 0.0), (-1.0, 6.0),
             (-1.3, 10.4), (-1.5, 12.6), (-1.6, 14.2)]
-    for _ in range(3):                                    # Chaikin: its bends worn round
+    for _ in range(2 if LITE else 3):                     # Chaikin: its bends worn round
         path = [path[0]] + [q for a_, b_ in zip(path, path[1:])
                             for q in ((0.75 * a_[0] + 0.25 * b_[0], 0.75 * a_[1] + 0.25 * b_[1]),
                                       (0.25 * a_[0] + 0.75 * b_[0], 0.25 * a_[1] + 0.75 * b_[1]))] + [path[-1]]
@@ -5366,8 +5366,8 @@ def rock_poolers_park():
     # sea side for each van; wider at the mouth. It drapes by its corners,
     # so its shoulders are cut in thirds and it lies a little over the land:
     # in halves a hand over it, the land's creases came up through the bays
-    # and the mouth in pale shards (round 42; the box's rows, a pass
-    # coarser, let more through)
+    # and the mouth in pale shards (round 42), more through the box's rows,
+    # a pass coarser, which at this height clear them too
     RUT0, RUT1, Y = 0.3, 0.68, 0.09
     # The turning loop (round 18, "the loop is not connected to the road": a
     # closed ring of rut on a disc at the lane's end, the lane's own ruts
@@ -5438,7 +5438,7 @@ def rock_poolers_park():
     def verge():
         with plain_parts():
             for side, edge in ((-1, [r[0] for r in rows]), (1, [r[-1] for r in rows])):
-                for k in range(28, len(edge) - 36, 8) if LITE else range(14, len(edge) - 18, 4):   # none at the mouth, none in the loop (the box's half as many)
+                for k in range(14, len(edge) - 18, 4):              # none at the mouth, none in the loop
                     x, _, z = edge[k]
                     if side > 0 and any(abs(z - bz) < 1.8 for bz in bays):
                         continue                                     # the bays' mouths kept open
