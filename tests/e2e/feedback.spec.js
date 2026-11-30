@@ -147,6 +147,17 @@ test('a finished cup asks once, and Send posts ratings plus this phone\'s race s
   expect(posted.body.session).toBeUndefined();
   expect(posted.body.fun).toBe(2);
   expect(posted.body.answers).toEqual({});
+
+  // Leaving and joining back lands a fresh page on the same final board: still answered.
+  await bob.reload();
+  await bob.fill('#name-input', 'Bob');
+  await bob.click('#join-btn');
+  await expect(bob.locator('#results-title')).toContainText('Final', { timeout: 15000 });
+  await expect(bob.locator('#result-ask-done')).toBeVisible();
+  await expect(bob.locator('#result-ask .fb-face').first()).toBeHidden();
+  // ...and the flag is gone once that board is.
+  await alice.click('#newgame-btn');
+  await expect.poll(() => bob.evaluate(() => localStorage.getItem('tinytrack_feedback_sent'))).toBeNull();
 });
 
 // The gallery's feedback cards go through the live panes, so each one is pinned

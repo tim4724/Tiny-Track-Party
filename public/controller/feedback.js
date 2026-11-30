@@ -3,14 +3,16 @@
 // fields and the choice to attach this phone's race stats (raceStats.js).
 //
 // It only ever asks AFTER the cup, on the board that is already about to send
-// everyone home, and never twice for the same cup. Nothing is sent until the
-// player taps Send, and what is sent is exactly `payload()` below: no name, no
-// room code. It goes to the feedback service all Paper Balloon games share
-// (paperballoon.games, repo Couch-Games, api/feedback.php), which keeps the
-// games themselves static. The privacy policy there names the kinds of data in
-// this game's `data` block; a new kind belongs there too.
+// everyone home, and never twice for the same cup, not even after leaving and
+// joining back (prefs.js). Nothing is sent until the player taps Send, and what
+// is sent is exactly `payload()` below: no name, no room code. It goes to the
+// feedback service all Paper Balloon games share (paperballoon.games, repo
+// Couch-Games, api/feedback.php), which keeps the games themselves static. The
+// privacy policy there names the kinds of data in this game's `data` block; a
+// new kind belongs there too.
 import { raceStats, sessionId, token } from './raceStats.js';
 import { inShell } from './launcher.js';
+import { feedbackSent, markFeedbackSent, clearFeedbackSent } from './prefs.js';
 const { ROOM_STATE } = window; // protocol.js is a classic script: the page's globals
 
 const ENDPOINT = 'https://paperballoon.games/api/feedback';
@@ -129,7 +131,10 @@ export function syncFeedbackAsk(board, roomState, meId, cup) {
   const landed = !!(board.over && roomState === ROOM_STATE.RESULTS);
   const final = landed && (!s || s.final);
   const ask = final && (board.order || []).some((o) => o.playerId === meId && !o.joining);
-  if (ask) ctx = cup;
+  if (ask) {
+    ctx = cup;
+    if (feedbackSent()) sent = true;
+  }
   el('results').classList.toggle('results--ask', ask);
   el('result-ask').classList.toggle('hidden', !ask);
   el('result-ask-label').classList.toggle('hidden', sent);
@@ -138,9 +143,11 @@ export function syncFeedbackAsk(board, roomState, meId, cup) {
   if (!ask) closeFeedback();
 }
 
-// Back in the lobby: the next cup is asked about afresh.
+// Any room state but RESULTS: the board the question stood on is gone, so the
+// next cup is asked about afresh.
 export function resetFeedback() {
   closeFeedback();
+  clearFeedbackSent();
   sent = false;
   ctx = null;
   answers = freshAnswers();
@@ -259,6 +266,7 @@ async function send() {
     el('fb-error').textContent = 'Could not send. Please try again.';
     return;
   }
+  markFeedbackSent();
   markSent();
   openPane('thanks');
   setTimeout(() => { if (!el('fb-thanks').classList.contains('hidden')) closeFeedback(); }, 1800);

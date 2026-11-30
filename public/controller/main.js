@@ -395,6 +395,7 @@ function syncRoom(data) {
   if (!amReady) maybeRestoreCar(); // ready = car locked; don't fight the display's record
 
   const rs = data.roomState;
+  if (rs !== ROOM_STATE.RESULTS) resetFeedback();
   const midRace = rs === ROOM_STATE.COUNTDOWN || rs === ROOM_STATE.PLAYING;
   waitingForNextRace = midRace && me.inRace === false;
   const board = data.standings;
@@ -422,9 +423,9 @@ function syncRoom(data) {
     // screen (display reloaded mid-race), so shut the drive surface down.
     if (rs === ROOM_STATE.LOBBY) {
       waitingForNextRace = false; inResults = false;
-      // A new cup: its stats and its question start over. Once per return, or a
-      // lobby push would wipe a link reading taken while picking the next cup.
-      if (lastStandings) { resetRaceStats(); resetFeedback(); }
+      // A new cup: its stats start over. Once per return, or a lobby push would
+      // wipe a link reading taken while picking the next cup.
+      if (lastStandings) resetRaceStats();
       lastStandings = null;
     }
     const entering = currentScreen !== 'lobby';

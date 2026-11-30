@@ -12,9 +12,11 @@ const MODE_KEY = 'tinytrack_mode';     // host's last pick, JSON {mode, cupId?, 
 const CAR_KEY = 'tinytrack_car';       // last-picked car model index
 const HELP_SEEN_KEY = 'tinytrack_seen_help';
 const INPUT_KEY = 'tinytrack_input';   // steering input mode: 'tilt' (default) | 'buttons'
+const FEEDBACK_SENT_KEY = 'tinytrack_feedback_sent';
 
 const read = (k) => { try { return localStorage.getItem(k); } catch (_) { return null; } };
 const write = (k, v) => { try { localStorage.setItem(k, v); } catch (_) {} };
+const remove = (k) => { try { localStorage.removeItem(k); } catch (_) {} };
 
 export const storedName = () => read(NAME_KEY) || '';
 export const saveName = (n) => write(NAME_KEY, n);
@@ -27,6 +29,13 @@ export const saveCarIndex = (i) => write(CAR_KEY, String(i));
 
 export const helpSeen = () => read(HELP_SEEN_KEY) === '1';
 export const markHelpSeen = () => write(HELP_SEEN_KEY, '1');
+
+// Kept so a phone that leaves and joins back onto the same board is not asked
+// twice. That board only ever stands in RESULTS, so feedback.js resetFeedback
+// drops the flag on any other room state.
+export const feedbackSent = () => read(FEEDBACK_SENT_KEY) === '1';
+export const markFeedbackSent = () => write(FEEDBACK_SENT_KEY, '1');
+export const clearFeedbackSent = () => remove(FEEDBACK_SENT_KEY);
 
 // Steering input mode — anything but the literal 'buttons' is tilt, so a
 // corrupted value degrades to the default rather than to a surprise.
