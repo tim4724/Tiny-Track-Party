@@ -5212,12 +5212,13 @@ def rock_poolers_park():
     # one about: the tide is out and they are on the reef. The lane DRAPES, a
     # skin a hand's breadth over the sand as it is drawn, no sides (round 12:
     # the old raised pads read "rather like plates"), so the piece levels
-    # nothing and stands on the plain; tracks.js lifts it to the sand the
-    # verge draws here, a level the width of the bays, where the vans stand.
-    # +X is the road; the lane runs along it (+Z). A van's last number is the
-    # sand drawn under its wheels off that level (sampled).
-    VANS = ((-8.0, 'sky', (0xffc044,), True, -0.02), (-5.6, 'tan', (), False, -0.02),
-            (1.4, 'lavender', (0xff5040, 0x339cf2), False, 0.0), (3.8, 'salmon', (), True, 0.0))
+    # nothing and stands on the plain; and so does everything else
+    # (lie_on_land), the vans on their bays' gravel wherever the sand lies
+    # (round 42: stood rigid at a typed level, the far ones sank to their
+    # axles as the verge rose under them). +X is the road; the lane runs
+    # along it (+Z).
+    VANS = ((-8.0, 'sky', (0xffc044,), True), (-5.6, 'tan', (), False),
+            (1.4, 'lavender', (0xff5040, 0x339cf2), False), (3.8, 'salmon', (), True))
     BUS = 9.6
     bays = [z for z, *_ in VANS] + [BUS]
     # (round 17, "the camper road starts and ends in nothing": it now leaves
@@ -5320,24 +5321,25 @@ def rock_poolers_park():
                         aa = t * 2 * math.pi / 6 + k
                         beam((cx, -0.05, cz), (cx + 0.32 * math.cos(aa), 0.3 + 0.1 * (t % 3), cz + 0.32 * math.sin(aa)),
                              0.1, 'olive' if t % 2 else 0x6faa62, d=0.04)
-    for (z, lower, boards, pop, y) in VANS:
-        camper(-2.5, z, -math.pi / 2, lower, boards=boards, pop=pop, y=y)
+    for (z, lower, boards, pop) in VANS:
+        camper(-2.5, z, -math.pi / 2, lower, boards=boards, pop=pop, y=Y)              # on the bay's gravel
     # the minibus in the last bay, longer and taller still
     c, s_ = math.cos(-math.pi / 2), math.sin(-math.pi / 2)
     BX = -2.4
     def bus(size, dx, dy, dz, color):
-        box(size, (BX + dx * c + dz * s_, dy, BUS - dx * s_ + dz * c), color, yaw=-math.pi / 2)
+        box(size, (BX + dx * c + dz * s_, Y + dy, BUS - dx * s_ + dz * c), color, yaw=-math.pi / 2)
     for sx in (-1, 1):
         for sz in (-0.8, 0.8):
-            scenery_wheel(BX + sx * 0.35 * c + sz * s_, 0.2, BUS - sx * 0.35 * s_ + sz * c, 0.2, 0.14,
+            scenery_wheel(BX + sx * 0.35 * c + sz * s_, Y + 0.2, BUS - sx * 0.35 * s_ + sz * c, 0.2, 0.14,
                           -math.pi / 2)
     bus((0.78, 0.8, 2.4), 0, 0.62, 0, 0xfde4c7)
     bus((0.8, 0.22, 2.0), 0, 0.78, -0.1, 'sky')
     bus((0.8, 0.12, 2.42), 0, 0.3, 0, 'tan')
-    # the kiosk on the sea side between the bays, with the vans: on the road
+    # the kiosk on the sea side between the bays, with the vans (on the road
     # side it was the piece's nearest corner to the kerb, and the verge came
-    # down to it in a bank
-    kiosk(-3.3, -1.6, math.pi)
+    # down to it in a bank), its awning and counter to the lane and the road
+    # beyond it (round 42: turned to the sea, the racer saw its blank back)
+    kiosk(-3.3, -1.6, 0.0)
     flag_on_pole((-3.9, 0, -0.6), 1.4, (0x339cf2, 0xfff6eb), 'anim_flutter:p=2.2#park')
     for k, (col, st) in enumerate(((0xffc044, 0xff5040), (0x339cf2, 0xfff6eb), (0x22c46e, 0xffc044))):
         surfboard(-1.6 + 0.03 * k, 3.6 + 0.22 * k, 0.0, col, st, lean=0.3)
@@ -5346,6 +5348,7 @@ def rock_poolers_park():
     # (as the lane was until round 17, a flat skin at the piece's own height)
     draped('floor_lane', lane)
     draped('floor_verge', verge)
+    lie_on_land()
 
 # ---- round 8: the three beaches' stories at the kerb ----
 #
