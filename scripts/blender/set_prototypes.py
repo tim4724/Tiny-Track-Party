@@ -10330,7 +10330,7 @@ def log_cabin():
     join_still('cabins')
     def lying():
         woodpile(0.2, -2.2, 0.3)
-        sled(3.15, 0.01, -0.9, -math.pi / 2, color=0xcf534f, L=0.8)
+        sled(2.2, 0.03, -0.9, -math.pi / 2, color=0xcf534f, L=0.8)          # left on the trodden path
         # snow banked against every cabin's corners, on the land as drawn:
         # a cabin stands level on a falling bench, and its stone footing
         # showed under the downhill corner like a plinth
@@ -10342,8 +10342,10 @@ def log_cabin():
     draped('yard', lying)
     def paths():
         # the snow trodden from the right doorstep along the cabins' fronts,
-        # clear of the corner drifts and the sled parked beside it. Cut the
-        # print into small cells so it follows the snow at the three doors.
+        # clear of the corner drifts, the sled left on it: packed snow a shade
+        # bluer than what lies round it (round 43: in the snow's own white the
+        # path all but vanished). Cut the print into small cells so it follows
+        # the snow at the three doors.
         outline = [(0.58, -4.48), (1.45, -4.46), (1.84, -4.1), (2.12, -3.45),
                    (2.39, -1.9), (2.52, -0.35), (2.45, 1.18), (2.19, 1.62),
                    (1.63, 2.02), (0.58, 2.58), (-0.34, 2.62), (-0.34, 2.14),
@@ -10351,7 +10353,7 @@ def log_cabin():
                    (1.73, -0.02), (1.2, -0.02), (1.2, -0.62), (1.75, -0.62),
                    (1.86, -0.77), (1.8, -1.78), (1.52, -3.19), (1.3, -3.74),
                    (1.14, -3.86), (0.58, -3.86)]
-        playground_print(outline, 0.027, 'white', 13, cell=0.18)
+        playground_print(outline, 0.027, 'sky', 12, cell=0.18)
     draped('floor', paths)
 
 # ---- Flurry's lake hamlet ----------------------------------------------------
@@ -16499,29 +16501,37 @@ def pond_ducks_lite():
 # ---- TANGLE: where the brook goes under the low road ----------------------------------
 # In each crossing's road frame (+Z along the road), the end sections
 # (x, z, half width, across X, across Z) meet the spring rill or BROOK_ROUTE.
-# The mouth centres sit on the kerbs, with deck heights above the level bed.
+# The mouth centres sit on the kerbs, with deck heights above the level bed
+# and how far each headwall stands out from its kerb: where low road runs
+# on verge, the verge band's kerb row stands at the kerb whatever is beside
+# it and falls to the land 0.7 out, so a headwall at the kerb had that
+# grass face filling its arch (round 43); out past it, a cap joins it to
+# the kerb. Raised road on a slab has no band at its kerb (north).
 BROOK_CULVERTS = {
     'brook-culvert-spring': (
         ((6.305, -0.106, 0.56, -0.004, -1.000), (-6.498, 0.224, 0.80, 0.079, -0.997)),
-        ((5.01, -0.07, 0.69), (-5.01, 0.19, 0.98)),
+        ((5.01, -0.07, 0.69, 0.66), (-5.01, 0.19, 0.98, 0.66)),
         0.12,
     ),
     'brook-culvert-north': (
         ((-2.679, -0.798, 1.032, 0.006, 1.000), (4.625, 3.021, 1.018, -0.013, 1.000)),
-        ((-2.81, -0.87, 1.10), (2.80, 2.07, 0.99)),
+        ((-2.81, -0.87, 1.10, 0.0), (2.80, 2.07, 0.99, 0.0)),
     ),
     'brook-culvert-mill': (
         ((6.429, -2.869, 1.037, 0.010, -1.000), (-5.930, 3.046, 1.022, 0.027, -1.000)),
-        ((5.02, -2.19, 0.84), (-5.00, 2.60, 0.82)),
+        ((5.02, -2.19, 0.84, 0.66), (-5.00, 2.60, 0.82, 0.66)),
     ),
 }
 
 
-def brook_mouth(x, z, deck, clear, side):
-    """A short stone arch with an open bore, its back touching the kerb."""
+def brook_mouth(x, z, deck, clear, side, out=0.0):
+    """A short stone arch, its headwall `out` from the kerb at `x` (a stone
+    cap between them), the barrel behind its bore dark, the water running
+    into the dark."""
     foot, spring, top = -0.22, 0.12, deck + 0.16
     crown = deck - 0.15
     thick, wing = 0.28, 0.54
+    kerb, x = x, x + side * out
 
     def face(verts, normal, row):
         brook_mesh(verts, [(0, 1, 2, 3)], [normal], 'grey', row)
@@ -16548,8 +16558,17 @@ def brook_mouth(x, z, deck, clear, side):
         face([(x, foot, z + b), (x, top, z + b),
               (x + side * thick, top, z + b), (x + side * thick, foot, z + b)],
              (0, 0, end), 20)
-    rowed(box((thick + 0.08, 0.075, 2 * (clear + wing + 0.04)),
-              (x + side * thick / 2, top + 0.0375, z), 'grey'), 6)
+    # the barrel's dark, closing the bore at the headwall's back: past it
+    # under the road lie the verge's grass and the road's slab
+    rim = [(x - side * 0.01, y, z + a) for a, y in opening]
+    brook_mesh(rim, [tuple(range(len(rim)))], [(side, 0, 0)], 'dark', 30)
+    if out:
+        # the cap from the kerb out to the headwall, its top the headwall's
+        # (short of the dark, which it would fight for the depth test)
+        with plain_parts():
+            box((out - 0.03, top - foot, 2 * (clear + wing)), (kerb + side * (out - 0.03) / 2, (top + foot) / 2, z), 'grey')
+    rowed(box((out + thick + 0.08, 0.075, 2 * (clear + wing + 0.04)),
+              (kerb + side * (out + thick) / 2, top + 0.0375, z), 'grey'), 6)
 
 
 def brook_culvert(ends, mouths, inlet_rise=0.0):
@@ -16574,8 +16593,8 @@ def brook_culvert(ends, mouths, inlet_rise=0.0):
     for bank in (-1, 1):
         strip(((bank, -0.04), (bank, BROOK_H)), (0, 0, -bank * ends[0][4]), 'grey', SLATE_ROW)
 
-    for x, z, deck in mouths:
-        brook_mouth(x, z, deck, max(frame[2] for frame in ends) + 0.16, math.copysign(1, x))
+    for x, z, deck, out in mouths:
+        brook_mouth(x, z, deck, max(frame[2] for frame in ends) + 0.16, math.copysign(1, x), out)
     join_still('culvert')
 
 
@@ -16878,14 +16897,16 @@ def bandstand():
 # The bandstand's walks (Cloverleaf), from a round of gravel at the steps'
 # foot: one down the knoll toward the road, under the high road between its
 # pillars (the deck stands two units and more over it there) and on to the
-# park railway's home halt by the start straight; a spur off it to the
-# cherries beside the high road's climb. The landing and fork share one
-# gravel surface. The first edge tucks under the toe of the lowest step.
+# park railway's home halt by the start straight; a spur off it into the
+# cherries beside the high road's climb (round 43: it gave out on the lawn a
+# stride short of them, and from the knoll its tip lay alone past the
+# shoulder like a stray patch). The landing and fork share one gravel
+# surface. The first edge tucks under the toe of the lowest step.
 
 def yrd_bandstand_walks():
     outline = [(6.9, 1.1), (8.0, 1.8), (9.4, 1.7), (11.3, 0.4), (20.6, -1.8),
-               (21.5, -1.5), (28.0, 9.3), (33.6, 17.7), (34.4, 18.1), (35.1, 17.7),
-               (35.1, 16.8), (29.5, 8.3), (23.9, -1.7), (24.0, -2.7),
+               (21.5, -1.5), (28.0, 9.3), (33.6, 17.7), (36.2, 19.4), (38.6, 19.6), (39.3, 19.0),
+               (38.9, 18.3), (36.4, 17.8), (35.1, 16.8), (29.5, 8.3), (23.9, -1.7), (24.0, -2.7),
                (28.0, -3.6), (45.9, -7.8), (64.3, -9.5), (82.9, -7.3), (94.9, -4.6),
                (95.8, -4.7), (96.3, -5.4), (95.9, -6.2), (95.3, -6.8), (83.3, -9.5),
                (64.4, -11.7), (45.5, -10.0), (27.5, -5.8), (11.0, -2.0),
@@ -18238,13 +18259,13 @@ def playground_hill_slide(lite):
 
 def playground_bike_rack(x, z, yaw, lite):
     """A bicycle rack by the forecourt: steel hoops in a row along its Z, a
-    child's bike leant in two of them (lite: one). The paving and wheels
-    share a single plane over the gravel."""
+    child's bike leant in two of them (lite: one), the hoops' feet and the
+    wheels a hair into the forecourt's gravel, all on one plane (round 43: on
+    a grey pad of their own they stood on a slab dropped on the gravel)."""
     at = local(x, z, yaw)
-    top = 0.23
+    top = PLAY_Y - 0.015
     F = lambda dx, y, dz: at(dx, top + y, dz)
     with plain_parts():
-        box((2.85, 0.64, 5.0), at(0, top - 0.32, 0), 'grey', yaw=yaw)
         for k in range(4):
             lz = (k - 1.5) * 1.1
             for lx in (-0.45, 0.45):
@@ -18453,6 +18474,13 @@ def playground_court_surface(lite):
     TOP, DEPTH = 0.10, 1.45
     with plain_parts():
         box((X1 - X0, DEPTH, ZG - Z0), ((X0 + X1) / 2, TOP - DEPTH / 2, (Z0 + ZG) / 2), 'grey')
+    # where the shelter's corner is open to the path (no edge board or fence
+    # there), the tarmac's edge rounds down into the lawn instead of standing
+    # as a face (round 43: a grey step under the shelter)
+    E, LO = 0.7, -0.08
+    for a, b, c, d in (((X0, ZG - 4.6), (X0, ZG), (X0 - E, ZG + E), (X0 - E, ZG - 4.6)),
+                       ((X0, ZG), (X0 + 5.6, ZG), (X0 + 5.6, ZG + E), (X0 - E, ZG + E))):
+        ground_poly([(a[0], TOP, a[1]), (b[0], TOP, b[1]), (c[0], LO, c[1]), (d[0], LO, d[1])], [(0, 1, 2, 3)], 'grey')
     def floor():
         LY = TOP + 0.045
         line = lambda a, b: playground_line(a, b, LY, 'white')
