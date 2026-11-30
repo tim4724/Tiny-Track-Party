@@ -768,9 +768,7 @@ export const TRACKS = {
       // the island's peak in the middle of the lap; its foothills come down
       // to the east straight and the start straight
       { kind: 'ridge', u: 0.271, lat: -32.055, yaw: -0.08, len: 40, r: 24, r1: 20, h: 15, h1: 9, top: 0.15, tint: 0x3fae52 },
-      { kind: 'ridge', u: 0.22175, lat: -21.049, yaw: -1.04, len: 30, r: 18, r1: 10, h: 5.5, h1: 1, top: 0.2 },
-      // A low, broad toe meets the road's climb before the main inland slope.
-      { kind: 'ridge', u: 0.206, lat: -10.8, yaw: -2, len: 16, r: 10, h: 1.5, h1: 2.6, top: 0.45, near: 0.35, w: 1 },
+      { kind: 'ridge', u: 0.22175, lat: -21.049, yaw: -1.04, len: 30, r: 18, r1: 10, h: 5.5, h1: 1, top: 0.2, near: 4, tint: 0x7ab878 },
       { kind: 'ridge', u: 0.95987, lat: -22, len: 40, r: 18, h: 5, top: 0.2, near: 6, tint: 0x7ab878 },
       // the spur the cave is cut into, green down to the cave's rock
       { kind: 'ridge', u: 0.97492, lat: -15.5, len: 18, r: 8, h: 6, top: 0.25, near: 2.8, tint: 0x7ab878 },
@@ -780,12 +778,16 @@ export const TRACKS = {
       { kind: 'ridge', u: 0.8158, lat: -11.485, yaw: 15.18, len: 12, r: 8, h: 4.6, top: 0.3, near: 0.5, tint: 0x6aaa6a },
       { kind: 'ridge', u: 0.874, lat: -19.173, yaw: 11.86, len: 16, r: 12, h: 2.5, top: 0.25, near: 2, tint: 0x7ab878 },
       { kind: 'ridge', u: 0.88853, lat: 12.917, yaw: 5.62, len: 16, r: 8, h: 3.4, top: 0.3, near: 0.5, tint: 0x6aaa6a },
-      // Fade the grass into the sandy berm on each side of the east straight.
-      // The two broad washes keep the fine verge and the terrain grid close
-      // in colour where they meet.
+      // the grassy rise the east beach's grove stands on, green in ONE paint
+      // over its whole body and fading out past its foot over more than a
+      // grid cell: the verge band draws the rise finer than the 9 u grid and
+      // the two cross on its flank, so a tint that changed within a cell (the
+      // ridge's own fading down its flank, a narrower paint over it) showed
+      // where one came through the other, as sand wedges and smeared bands.
+      // (Round 43: two broad pale washes over it and the foothills read as a
+      // khaki stain bleeding into the sand; round 41's greens are back.)
       { kind: 'ridge', u: 0.22027, lat: 16.803, yaw: -3.16, len: 26, r: 10, h: 3.2, top: 0.3, near: 2.3 },
-      { kind: 'paint', u: 0.21225, lat: 16.803, yaw: -5.6, len: 32, r: 14, w: 14, tint: 0x7bab74 },
-      { kind: 'paint', u: 0.218, lat: -23, yaw: -5.6, len: 52, r: 10, w: 18, tint: 0x6ba365 },
+      { kind: 'paint', u: 0.21225, lat: 16.803, yaw: -3.16, len: 32, r: 10, w: 8, tint: 0x5f9f5f },
       // the headland behind Skull Rock, a ridge running out to the west
       // shore past the rock's clearing (which would cut any flank nearer
       // the road)
@@ -821,8 +823,11 @@ export const TRACKS = {
       // between the canopy's crowns)
       { kind: 'paint', u: 0.6823, lat: -16.01, len: 30, r: 8, w: 6, tint: 0x5f9f5f },
       { kind: 'paint', u: 0.72745, lat: -15.006, yaw: -0.01, len: 12, r: 6, w: 5, tint: 0x5f9f5f },
-      // ...and down the foothills round the bend into the east straight and
-      // along the start straight
+      // ...and down the foothills to the kerb of the east straight, the bend
+      // into it and the start straight, which stood bare sand under a green
+      // crest (a dune, on an island called jungle)
+      { kind: 'paint', u: 0.21662, lat: -13.084, yaw: -1.46, len: 56, r: 8, w: 5, tint: 0x5f9f5f },
+      { kind: 'paint', u: 0.21721, lat: -24.134, yaw: -1.31, len: 56, r: 10, w: 6, tint: 0x5f9f5f },
       { kind: 'paint', u: 0.11539, lat: -14.004, yaw: -0.01, len: 16, r: 9, w: 6, tint: 0x5f9f5f },
       { kind: 'paint', u: 0.02508, lat: -13, len: 30, r: 8, w: 5, tint: 0x5f9f5f },
       // ...and round the bay, the peak's flank over the anchorage
