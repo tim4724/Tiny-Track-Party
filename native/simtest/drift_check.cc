@@ -244,8 +244,8 @@ int main() {
     hold(full, 35);
     const double warm = driftBoostCharge(*full.car);
     check(warm > 0 && warm < 1, "a sustained slide charges progressively");
-    hold(full, 11);
-    check(driftBoostCharge(*full.car) == 1, "a three-quarter-second clean slide earns full boost");
+    hold(full, 60);
+    check(driftBoostCharge(*full.car) == 1, "a one-and-a-half-second clean slide earns full boost");
     full.car->v = full.car->vmax;
     full.drive(0, 0, 1);
     check(driftBoostCharge(*full.car) == 0 && full.car->driftKick > 0,

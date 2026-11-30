@@ -267,7 +267,7 @@ var STEER = {
   // runs the same rule to pick the drift's rumble over the brake's
   // (controller/driftFeel.js), so the two cannot disagree about a lean.
   DRIFT_START: 0.5,
-  DRIFT_END: 0.2
+  DRIFT_END: 0.1
 };
 
 // Car livery palette, indexed by the dense color slot RoomFlow.lowestFreeSlot

@@ -118,7 +118,7 @@ test('a held button rumbles drift only while the steer slides the car, as the si
   assert.equal(f.step(true, 0.1), 'brake', 'a straight press brakes');
   assert.equal(f.step(true, 0.6), 'drift', '…and steering past the start slides, on the same press');
   assert.equal(f.step(true, 0.3), 'drift', 'easing off keeps the slide');
-  assert.equal(f.step(true, 0.1), 'brake', 'straightening up ends it in a brake');
+  assert.equal(f.step(true, 0), 'brake', 'straightening up ends it in a brake');
   assert.equal(f.step(true, 0.9), 'brake', 'and no slide again until a fresh press');
   assert.equal(f.step(false, 0.9), null);
   assert.equal(f.step(true, -0.7), 'drift', 'a fresh press with a steer slides, either way');

@@ -520,7 +520,6 @@ const DriverModel DRIVERS[] = {
 };
 constexpr int N_DRIVERS = (int)(sizeof(DRIVERS) / sizeof(DRIVERS[0]));
 constexpr double HAND_TAU = 0.5;                    // s: how slowly the hand's wander turns over
-constexpr double SLIDE_RELEASE = 0.2;               // the slide's brake comes up once the lean eases under this
 constexpr double FIRE_MIN = 0.4, FIRE_SPAN = 0.8;   // s: a thumb that fires on pickup
 constexpr int HUMAN = protocol::FIELD_SIZE - 1;     // the human's entrant id; bots are 0..HUMAN-1
 
@@ -541,7 +540,7 @@ class HumanDriver {
     if (seen_.size() > lagFrames_) { s = seen_.front(); seen_.pop_front(); }
 
     // The slide, by the bot's own rule but on the steer this player applies.
-    const bool hard = std::fabs(s) >= (hard_ ? SLIDE_RELEASE : DRIFT_START);
+    const bool hard = std::fabs(s) >= (hard_ ? AI_SLIDE_RELEASE : DRIFT_START);
     if (hard && !hard_) slideCorner_ = rng_.next() < m_.slide;
     hard_ = hard;
 

@@ -208,8 +208,10 @@ inline constexpr double AIR_STEER = 0.7;
 // a bot brakes at them to slide a corner, and only into a slide it can start:
 // below them its brake is a plain one. The two leans are protocol.js STEER's
 // (the phone's rumble runs the same rule); partytest/protocol_check pins them.
+// DRIFT_END is low so a slide survives a gentle bend; a bot lifts sooner
+// (AI_SLIDE_RELEASE).
 inline constexpr double DRIFT_START = 0.5;
-inline constexpr double DRIFT_END = 0.2;
+inline constexpr double DRIFT_END = 0.1;
 inline constexpr double DRIFT_SPEED = 0.6;
 inline constexpr double DRIFT_RELEASE_T = 0.4;
 inline constexpr double WALL_SPEED_FRAC = 0.30;

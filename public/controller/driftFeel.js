@@ -13,7 +13,7 @@
 // here as TiltInput's are because protocol.js is a classic script and this file
 // is imported headlessly by the Node suites; tests/config-drift.test.js pins them.
 export const DRIFT_START = 0.5;
-export const DRIFT_END = 0.2;
+export const DRIFT_END = 0.1;
 
 export class DriftFeel {
   constructor() {

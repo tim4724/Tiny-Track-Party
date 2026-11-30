@@ -2533,9 +2533,10 @@ void TtpRenderer::renderDriftTyres(const TtpFrameInput& input, const TtpCarInput
         float& h = mTyreHeat[i];
         if (boostLook) {
             const float heat = on ? cars[i].driftHeat : 0.0f;
-            // Same curve on both sides of release; the sim keeps the heat
-            // alive while the kick runs, so there is no cosmetic cooldown clock.
-            h = 0.8f * heat * heat;
+            // Linear, so the glow fills as steadily as the charge does. Same
+            // line on both sides of release; the sim keeps the heat alive
+            // while the kick runs, so there is no cosmetic cooldown clock.
+            h = 0.8f * heat;
             continue;
         }
         const float d = on ? std::min(1.0f, std::max(0.0f, cars[i].drift)) : 0.0f;
