@@ -1034,14 +1034,18 @@ export const TRACKS = {
     set: [
       { model: 'set-lifeguard-tower', u: 0.19943, lat: -9.993, y: 0.78 },
       // the seafront: the sea wall along the kerb on the sea side, in four
-      // lengths, and across the road the hotel and the guest houses
-      { model: 'set-seafront-wall-a', u: 0.26128, lat: -9.5, yaw: -180 },
-      { model: 'set-seafront-wall-b', u: 0.29221, lat: -9.5, yaw: 180 },
-      { model: 'set-seafront-wall-c', u: 0.32324, lat: -9.5, yaw: 180, y: -0.25 },
-      { model: 'set-seafront-wall-d', u: 0.35417, lat: -9.5, yaw: -180, y: -0.3 },
-      { model: 'set-seafront-hotel', u: 0.29422, lat: 9 },
-      { model: 'set-seafront-terrace', u: 0.33201, lat: 9 },
-      { model: 'set-seafront-cafe', u: 0.36969, lat: 9 },
+      // lengths, and across the road the hotel and the guest houses, the
+      // walk and the pavement from the kerb's foot (set_prototypes.py
+      // RIP_KERB). Each was built against the road 9.5 and 9 off its centre;
+      // the renderer stands them out by the strip's width (2.2 here), so
+      // their rows are that much nearer
+      { model: 'set-seafront-wall-a', u: 0.26128, lat: -7.3, yaw: -180 },
+      { model: 'set-seafront-wall-b', u: 0.29221, lat: -7.3, yaw: 180 },
+      { model: 'set-seafront-wall-c', u: 0.32324, lat: -7.3, yaw: 180 },
+      { model: 'set-seafront-wall-d', u: 0.35417, lat: -7.3, yaw: -180 },
+      { model: 'set-seafront-hotel', u: 0.29422, lat: 6.8 },
+      { model: 'set-seafront-terrace', u: 0.33201, lat: 6.8 },
+      { model: 'set-seafront-cafe', u: 0.36969, lat: 6.8 },
       { model: 'set-promenade', u: 0.39386, lat: -8.2, yaw: 180 },
       { model: 'set-surf-club', u: 0.08989, lat: -10.986, yaw: -178.77, y: 0.8 },
       { model: 'set-surf-campers', u: 0.71503, lat: -9.137, yaw: 178.03, y: 0.55 },

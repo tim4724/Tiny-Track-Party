@@ -3388,9 +3388,11 @@ def tyre_ruts(pts, gauge=0.5, w=0.14, row=24, y=0.064):
 # distance from the kerb round the bend. Both sides have the road at +X (the
 # wall stands at yaw 180 on the left). They level nothing (a draped foot) and
 # stand on the beach's plain, RIPTIDE_PLAIN under the road; the walls and
-# houses run on under it.
+# houses run on under it. The walk and the pavement start at the kerb's
+# outer face (RIP_KERB): the town meets the road with no sand between.
 
 RIPTIDE_PLAIN = 0.77
+RIP_KERB = 4.95    # the kerb's outer face off the centreline (the road 9.4 kerb to kerb, the kerb 0.22) and a hair
 PIER_BRIDGE_TOP = RIPTIDE_PLAIN + 3.74   # set-pier-bridge's deck over the plain: its underside 3.5 over the road's top
 PIER_STAIR = (0.62, -4.13)               # where the promenade's stair meets that deck, in the promenade's frame
 
@@ -3448,38 +3450,28 @@ def riptide_seat(road, z, d):
     bld_bench((x, road.y(z) + 0.05, zz), road.yaw(z) - math.pi / 2, seat=0.41, legs=0x38383d)
 
 def riptide_sea_wall(road, z0, z1, gap=None):
-    """The sea wall from z0 to z1: the walk (paving) from just past the
-    beach strip to 8.9 off the centreline at the road's height, its face of
-    dressed stone down to the beach, the cream coping proud of the face and
-    the cream parapet along the sea edge (open over `gap`, (z0, z1), where
-    steps go down)."""
-    riptide_along(road, z0, z1, 5.1, 9.05, None, -0.07, 'grey', row=15, dy=-0.5)       # the wall's body
-    riptide_along(road, z0, z1, 5.1, 8.75, -0.1, 0.05, 'grey', row=4)                 # the walk (to the coping, not under it: their end faces fought)
+    """The sea wall from z0 to z1: the walk (paving) from the kerb's foot to
+    8.9 off the centreline at the road's height, its face of dressed stone
+    down to the beach, the cream coping proud of the face and the cream
+    parapet along the sea edge (open over `gap`, (z0, z1), round the
+    clock's bastion)."""
+    riptide_along(road, z0, z1, RIP_KERB, 9.05, None, -0.07, 'grey', row=15, dy=-1.2)   # the wall's body (deep: the beach falls away in front of it)
+    riptide_along(road, z0, z1, RIP_KERB, 8.75, -0.1, 0.05, 'grey', row=4)             # the walk (to the coping, not under it: their end faces fought)
     riptide_along(road, z0, z1, 8.75, 9.25, -0.05, 0.1, 0xfde4c7)                     # the coping
     spans = [(z0, z1)] if gap is None else [(z0, gap[0]), (gap[1], z1)]
     for (a, b) in spans:
         if abs(b - a) > 0.2:
             riptide_along(road, a, b, 8.8, 9.1, 0.05, 0.42, 0xfde4c7, step=1.5)     # the parapet
 
-def riptide_steps(road, za, zb, n=5):
-    """Stone steps down the wall's face to the sand, along it from za (at the
-    walk) to zb (on the beach)."""
-    for i in range(n):
-        t0, t1 = i / n, (i + 1) / n
-        zm = za + (zb - za) * (t0 + t1) / 2
-        x, z = road.at(zm, 9.6)
-        top = road.y(zm) + 0.05 - (road.y(zm) + 0.05) * t1
-        a = road.yaw(zm)
-        rowed(box((0.9, top + 0.5, abs(zb - za) / n + 0.04), (x, (top - 0.5) / 2, z), 'grey', yaw=a), 8)
-
 @piece(1.0)
 @lite_plain
 def seafront_wall_a():
     # Riptide: the sea wall where it sets out from the patrol's beach: its
-    # end pier, steps down to the sand, lamps and a bench facing the sea.
+    # end pier, lamps and a bench facing the sea. (Round 42: its steps down
+    # the face to the sand went, and the last length of the wall's: no racer
+    # sees the beach face, and their foot lay in the sand's plane, flickering.)
     road = riptide_road((9.497, -0.0112, -0.00014), [(-6.0, -0.01), (6.0, 0.0)])
-    riptide_sea_wall(road, -5.8, 5.8, gap=(2.6, 4.4))
-    riptide_steps(road, 2.7, 5.4)
+    riptide_sea_wall(road, -5.8, 5.8)
     x, z = road.at(5.6, 8.95)                                                     # the end pier
     y = road.y(5.6)
     box((0.6, y + 1.2, 0.6), (x, (y + 1.2 - 0.5) / 2, z), 0xfde4c7)
@@ -3530,7 +3522,7 @@ def seafront_wall_c():
     # the bastion: the wall's body, walk and parapet carried out round it
     y = road.y(0.0) + 0.05
     x0, _ = road.at(0.0, 0.0)
-    rowed(box((2.6, y + 0.43, 3.6), (x0 - 10.1, (y - 0.07 - 0.5) / 2, 0.0), 'grey'), 15)
+    rowed(box((2.6, y + 1.13, 3.6), (x0 - 10.1, (y - 0.07 - 1.2) / 2, 0.0), 'grey'), 15)
     rowed(box((2.5, 0.15, 3.5), (x0 - 10.05, y - 0.025, 0.0), 'grey'), 4)
     box((0.3, 0.47, 3.8), (x0 - 11.3, y + 0.19, 0.0), 0xfde4c7)                     # its parapet
     for e in (-1, 1):
@@ -3569,10 +3561,9 @@ def seafront_wall_c():
 def seafront_wall_d():
     # Riptide: the sea wall's last length before the promenade's boardwalk:
     # the tea kiosk on the walk under its striped awning, two tables under
-    # big umbrellas, steps down to the sand and lamps.
+    # big umbrellas, and lamps.
     road = riptide_road((9.5, -0.0011, -0.01625), [(-5.96, 0.01), (-3.0, 0.07), (0.0, 0.13), (3.0, 0.20), (6.0, 0.27)])
-    riptide_sea_wall(road, -5.8, 5.8, gap=(-5.6, -3.6))
-    riptide_steps(road, -3.7, -5.6)
+    riptide_sea_wall(road, -5.8, 5.8)
     zc = 1.2
     x, z = road.at(zc, 7.6)
     a = road.yaw(zc)
@@ -3682,13 +3673,13 @@ def riptide_house(road, zc, w, floors, wall, roof, bay=False, balcony=False, fro
 RIP_PAVE = 0.36   # the town pavement's top over the road's: a step over the racing kerb's
 
 def riptide_pavement(road, z0, z1):
-    """The pavement before the terrace, past the beach strip and its kerb:
-    raised a step over the kerb, its edge in paler stone, so the seat sees
-    the houses stand on paving (level with the road it lay hidden behind
-    the kerb, and the road's sand strip read as running to the doors)."""
+    """The pavement before the terrace, from the kerb's outer face: raised a
+    step over the kerb, its edge in paler stone, so the seat sees the houses
+    stand on paving (level with the road it lay hidden behind the kerb, and
+    the road's sand strip read as running to the doors)."""
     step = 2.0 if LITE else 1.0
     riptide_along(road, z0, z1, 5.3, 6.4, None, RIP_PAVE, 'grey', row=4, dy=-0.5, step=step)
-    riptide_along(road, z0, z1, 5.05, 5.3, None, RIP_PAVE + 0.03, 'lavender', row=6, dy=-0.5, step=step)
+    riptide_along(road, z0, z1, RIP_KERB, 5.3, None, RIP_PAVE + 0.03, 'lavender', row=6, dy=-0.5, step=step)
 
 @piece(1.0)
 @lite_plain
