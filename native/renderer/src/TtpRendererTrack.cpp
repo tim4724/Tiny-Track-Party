@@ -2712,7 +2712,8 @@ struct GroundPalette {
     int bands;                       // band count across one tile
     uint32_t base;                   // base colour, sRGB hex
     void (*factor)(int i, float* f); // per-band rgb factors
-    bool soft;                       // eased from band to band (paletteAt), or edged
+    float soft;                      // eased from band to band (paletteAt), its pair spread
+                                     // this much about its middle; 0: edged
 };
 const GroundPalette& groundPalette(uint32_t kind) {
     // THE OPEN COUNTRY'S STRIPES ARE SOFT. The canvas maps world XZ, so its
@@ -2723,23 +2724,28 @@ const GroundPalette& groundPalette(uint32_t kind) {
     // (paletteAt), the light and the dark of a pair blending with no edge.
     // Every ground surface (the grid, the verge band, a berm) samples the
     // one canvas by world XZ, so a stripe runs on across them unbroken.
+    // A cosine reads fainter than the edge it replaced, so each pair spreads
+    // about its middle (`soft`): the sand's most, since its hills wear the
+    // landforms' dark green tint, which takes half the stripes' contrast
+    // with it, and the badlands' strata next, a hue wobble that barely
+    // moved the grey.
     // Snow is one white (its bands stood as pleats down a mountain's face);
     // the playroom's planks keep their edges: they are boards, not ground.
     static const GroundPalette sand{ 10, 0xdec896, // wind ripples
-            [](int i, float* f) { f[0] = f[1] = f[2] = (i % 2) ? 1.03f : 0.975f; }, true };
+            [](int i, float* f) { f[0] = f[1] = f[2] = (i % 2) ? 1.03f : 0.975f; }, 3.0f };
     static const GroundPalette redrock{ 8, 0xd39671, // sediment strata (a hue wobble)
             [](int i, float* f) {
                 const bool rust = i % 2;
                 f[0] = rust ? 1.008f : 0.997f;
                 f[1] = rust ? 0.972f : 1.024f;
                 f[2] = rust ? 0.958f : 1.036f;
-            }, true };
+            }, 2.0f };
     static const GroundPalette snow{ 1, 0xedf2f7,
-            [](int, float* f) { f[0] = f[1] = f[2] = 1.0f; }, true };
+            [](int, float* f) { f[0] = f[1] = f[2] = 1.0f; }, 1.0f };
     static const GroundPalette wood{ 8, 0xc99c68,  // planks: per-board tone
-            [](int i, float* f) { f[0] = f[1] = f[2] = 0.96f + ((i * 37) % 5) * 0.02f; }, false };
+            [](int i, float* f) { f[0] = f[1] = f[2] = 0.96f + ((i * 37) % 5) * 0.02f; }, 0.0f };
     static const GroundPalette lawn{ 8, LAWN_SRGB, // mowing stripes
-            [](int i, float* f) { f[0] = f[1] = f[2] = (i % 2) ? 1.04f : 0.965f; }, true };
+            [](int i, float* f) { f[0] = f[1] = f[2] = (i % 2) ? 1.04f : 0.965f; }, 1.3f };
     switch (kind) {
         case 1: return sand;
         case 2: return redrock;
@@ -2752,7 +2758,7 @@ const GroundPalette& groundPalette(uint32_t kind) {
 // from each band's middle to the next on a cosine, an edged one steps.
 void paletteAt(const GroundPalette& pal, float t, float* f) {
     const float u = t * pal.bands;
-    if (!pal.soft || pal.bands < 2) {
+    if (pal.soft <= 0 || pal.bands < 2) {
         pal.factor(std::min(pal.bands - 1, std::max(0, (int) u)), f);
         return;
     }
@@ -2762,14 +2768,23 @@ void paletteAt(const GroundPalette& pal, float t, float* f) {
     float a[3], b[3];
     pal.factor(((i % pal.bands) + pal.bands) % pal.bands, a);
     pal.factor((((i + 1) % pal.bands) + pal.bands) % pal.bands, b);
-    // A cosine reads fainter than the edge it replaces, so the pair spreads
-    // by kSoftGain about its middle to read as strongly as the bands did.
-    constexpr float kSoftGain = 1.3f;
     for (int k = 0; k < 3; k++) {
         const float m = 0.5f * (a[k] + b[k]);
-        f[k] = m + kSoftGain * (a[k] + (b[k] - a[k]) * w - m);
+        f[k] = m + pal.soft * (a[k] + (b[k] - a[k]) * w - m);
     }
 }
+// THE STRIPES FADE ON THE FAR PLAIN, in the canvas's own mips: each level's
+// swing about the palette's middle is this share of the full one. The level
+// a pixel reads grows with the distance and, past the sampler's anisotropy
+// (4), with how low the eye skims the ground: from a chase camera the flat
+// reaches level 3 at about a hundred units, and there, where the parallel
+// stripes ran together toward their vanishing point as a fan, they thin
+// out, while a hill facing the eye stays under level 3 for several hundred
+// and keeps them. Full swing through level 2 because the level also follows
+// the render resolution (the box draws 540 lines). Drawn into the mips, not
+// faded in vground.mat: a biased or computed tap is no longer a plain
+// varying read on the box.
+constexpr float kMipSwing[9] = { 1.0f, 1.0f, 1.0f, 0.6f, 0.25f, 0.0f, 0.0f, 0.0f, 0.0f };
 // How finely groundColorAt's table steps a soft palette across a tile
 // (half a unit): it only colours what lies on the ground (a turf part, a
 // pond's bank), read per vertex.
@@ -2829,16 +2844,30 @@ Texture* TtpRenderer::buildGroundTexture(uint32_t kind, uint32_t baseColor) {
     const uint32_t col = baseColor ? baseColor : pal.base;
     const int base[3] = { (int) ((col >> 16) & 0xff),
                           (int) ((col >> 8) & 0xff), (int) (col & 0xff) };
-    if (pal.soft) {
-        // A column at a time, eased (paletteAt).
-        for (int x = 0; x < S; x++) {
+    // A soft canvas a column at a time, eased (paletteAt), at a level's
+    // size and swing (kMipSwing).
+    float mean[3] = { 0, 0, 0 };
+    for (int i = 0; i < pal.bands; i++) {
+        float f[3];
+        pal.factor(i, f);
+        for (int k = 0; k < 3; k++) mean[k] += f[k] / pal.bands;
+    }
+    const auto softLevel = [&](int s, float swing) {
+        auto* out = new std::vector<uint8_t>((size_t) s * s * 4, 255);
+        for (int x = 0; x < s; x++) {
             float f[3];
-            paletteAt(pal, (x + 0.5f) / S, f);
-            const int rgb[3] = { (int) std::lround(base[0] * f[0]),
-                                 (int) std::lround(base[1] * f[1]),
-                                 (int) std::lround(base[2] * f[2]) };
-            band(x, 1, rgb);
+            paletteAt(pal, (x + 0.5f) / s, f);
+            for (int k = 0; k < 3; k++) {
+                const uint8_t c = (uint8_t) std::min(255L, std::lround(base[k] * (mean[k] + (f[k] - mean[k]) * swing)));
+                for (int y = 0; y < s; y++) (*out)[((size_t) y * s + x) * 4 + k] = c;
+            }
         }
+        return out;
+    };
+    if (pal.soft > 0) {
+        const std::vector<uint8_t>* level0 = softLevel(S, kMipSwing[0]);
+        px = *level0;
+        delete level0;
     } else {
         sweep(pal.bands, base, pal.factor);
     }
@@ -2879,7 +2908,17 @@ Texture* TtpRenderer::buildGroundTexture(uint32_t kind, uint32_t baseColor) {
     tex->setImage(*mEngine, 0, Texture::PixelBufferDescriptor(
             owned->data(), owned->size(), Texture::Format::RGBA, Texture::Type::UBYTE,
             [](void*, size_t, void* user) { delete (std::vector<uint8_t>*) user; }, owned));
-    tex->generateMipmaps(*mEngine);
+    if (pal.soft > 0) {
+        // Each level drawn, not filtered: the stripes fade by kMipSwing.
+        for (int level = 1; level < 9; level++) {
+            std::vector<uint8_t>* mip = softLevel(S >> level, kMipSwing[level]);
+            tex->setImage(*mEngine, (size_t) level, Texture::PixelBufferDescriptor(
+                    mip->data(), mip->size(), Texture::Format::RGBA, Texture::Type::UBYTE,
+                    [](void*, size_t, void* user) { delete (std::vector<uint8_t>*) user; }, mip));
+        }
+    } else {
+        tex->generateMipmaps(*mEngine);
+    }
     return tex;
 }
 
