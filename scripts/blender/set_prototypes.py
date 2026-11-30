@@ -1665,22 +1665,58 @@ def crab_pot(at, yaw=0.0):
     for d in (-0.22, 0.0, 0.22):
         cyl(0.185, 0.035, (x + (d - 0.017) * s, y + 0.1, z + (d - 0.017) * c), 0xff7e44, segs=10, axis='along', yaw=yaw)
 
-def gravel_yard(rects):
-    """Gravel laid for vehicles on the sand: flat beds, each (x0, x1, z0,
-    z1), a skin a few fingers over the sand as it is DRAWN: sheets in cells
-    under a stride, a draped print (`drape_floor`), overlapping at slightly
-    different levels so no two tops fight; the last may be the track to the
-    kerb. (Round 22: each bed was one slab draped by its four corners, a
-    plane over ground that is not one, and the vans standing on the real
-    sand under it were in gravel to their sills.) Vans stand on it at
-    GRAVEL_TOP."""
-    def beds():
-        for k, (x0, x1, z0, z1) in enumerate(rects):
-            nx, nz = max(2, int((x1 - x0) / 0.9) + 2), max(2, int((z1 - z0) / 0.9) + 2)
-            rowed(terrain(lambda x, z: 0.03 + 0.006 * k, x0, x1, nx, z0, z1, nz, 'gravel'), 31 - 3 * (k % 2))
-    draped('floor', beds)
-
+# Gravel laid for vehicles on the sand: a skin a few fingers over the sand as
+# it is DRAWN (build it inside a draped('floor', ...), a print), in pieces
+# small enough to lie close on the land, the ones that overlap at slightly
+# different levels so no two tops fight. (Round 22: each bed was one slab
+# draped by its four corners, a plane over ground that is not one, and the
+# vans standing on the real sand under it were in gravel to their sills.)
+# Vans stand on it at GRAVEL_TOP.
 GRAVEL_TOP = 0.05
+
+def rip42_lane(pts, w, y, row):
+    """A gravel lane `w` wide along the (x, z) line `pts`, its corners
+    rounded and its width wandering a little: a ribbon three vertices across,
+    a vertex every half unit along."""
+    line = list(pts)
+    for _ in range(2):                                    # corner cutting
+        cut = [line[0]]
+        for (x0, z0), (x1, z1) in zip(line, line[1:]):
+            cut += [(x0 + (x1 - x0) * 0.25, z0 + (z1 - z0) * 0.25), (x0 + (x1 - x0) * 0.75, z0 + (z1 - z0) * 0.75)]
+        line = cut + [line[-1]]
+    fine = []
+    for (x0, z0), (x1, z1) in zip(line, line[1:]):
+        n = max(1, int(math.hypot(x1 - x0, z1 - z0) / 0.5 + 0.5))
+        fine += [(x0 + (x1 - x0) * i / n, z0 + (z1 - z0) * i / n) for i in range(n)]
+    fine.append(line[-1])
+    verts = []
+    for i, (x, z) in enumerate(fine):
+        (ax, az), (bx, bz) = fine[max(0, i - 1)], fine[min(len(fine) - 1, i + 1)]
+        L = math.hypot(bx - ax, bz - az) or 1.0
+        nx, nz = -(bz - az) / L, (bx - ax) / L
+        h = w / 2 * (1.0 + 0.09 * math.sin(1.3 * i) + 0.05 * math.sin(2.9 * i + 1.0))
+        verts += [(x + nx * h, y, z + nz * h), (x, y, z), (x - nx * h, y, z - nz * h)]
+    faces = [f for i in range(len(fine) - 1) for f in ((3 * i, 3 * i + 1, 3 * i + 4, 3 * i + 3), (3 * i + 1, 3 * i + 2, 3 * i + 5, 3 * i + 4))]
+    return rowed(skin(verts, faces, 'gravel', (0.0, 1.0, 0.0)), row)
+
+def rip42_patch(cx, cz, rx, rz, yaw, y, seed, row, n=14):
+    """A bed of gravel round (cx, cz): an oval `rx` across and `rz` along,
+    turned by `yaw` as a camper is, its rim wandering (no edge a spade cut
+    square), in rings so it lies close on the land."""
+    c, s = math.cos(yaw), math.sin(yaw)
+    rings = (0.4, 0.75, 1.0)
+    verts = [(cx, y, cz)]
+    for k in rings:
+        for i in range(n):
+            a = 2 * math.pi * i / n
+            r = 1.0 + k * (0.1 * math.sin(3 * a + seed) + 0.06 * math.sin(5 * a + 2.1 * seed))
+            dx, dz = rx * k * r * math.cos(a), rz * k * r * math.sin(a)
+            verts.append((cx + dx * c + dz * s, y, cz - dx * s + dz * c))
+    faces = [(0, 1 + i, 1 + (i + 1) % n) for i in range(n)]
+    for j in range(len(rings) - 1):
+        a0, b0 = 1 + j * n, 1 + (j + 1) * n
+        faces += [(a0 + i, b0 + i, b0 + (i + 1) % n, a0 + (i + 1) % n) for i in range(n)]
+    return rowed(skin(verts, faces, 'gravel', (0.0, 1.0, 0.0)), row)
 
 # ---- Tidepool ----
 # ---- Tidepool ----
@@ -5605,15 +5641,21 @@ def surf_campers():
     camper(-1.9, 11.8, -1.1, 'salmon', boards=(0xfff6eb, 0x339cf2), pop=True, y=GRAVEL_TOP)   # one more, past the palms
     for k, z in enumerate((11.4, 13.4)):
         pennant((0.6, 0.0, z), 2.2, ((0xff7e44, 0xfff6eb), (0x339cf2, 0xffc044))[k], 'camp%d' % k, wind=rip_wind('surf-campers'))
-    # the camp's gravel under the vans, and its track to the kerb where the
-    # camp begins (+Z: the bend closes on the other end)
-    gravel_yard(((-2.5, -0.3, -6.6, -2.4), (-2.6, -0.4, 2.4, 6.9), (-2.9, -0.9, 10.6, 12.9), (-2.2, -0.6, -2.6, 11.0),
-                 (-0.8, 3.6, 5.0, 7.0)))
+    # the camp's gravel: a lane along the vans' own tracks out to the kerb
+    # where the camp begins (+Z: the bend closes on the other end), the far
+    # van's way in, and a bed under each van, every edge soft and wandering
+    # (round 42: rectangles of it, square to the camp, read as a car park)
+    def beds():
+        rip42_lane([(-1.5, -6.4), (-1.3, -3.2), (-1.0, -1.0), (-0.9, 1.5), (-0.4, 3.6), (1.5, 5.4), (4.4, 6.1), (7.0, 6.6)], 1.3, 0.03, 30)
+        rip42_lane([(-1.9, 12.3), (-1.4, 11.6), (1.0, 10.7), (3.2, 9.2), (4.6, 7.4), (5.8, 6.6)], 1.1, 0.036, 30)
+        for k, (x, z, yw) in enumerate(((-1.3, -5.6, -1.3), (-1.6, -3.4, -1.7), (-1.4, 3.4, -1.9), (-0.9, 5.8, -1.5), (-1.9, 11.8, -1.1))):
+            rip42_patch(x, z, 0.72, 1.15, yw, 0.044, 1.7 * k, 30)
+    draped('floor', beds)
     # the vans' wheel tracks, from where they stand out through the camp to
     # the kerb, and the far van's own way in
     def ruts():
-        tyre_ruts([(-1.5, -3.2), (-1.0, -1.0), (-0.9, 1.5), (-0.3, 3.6), (1.6, 5.4), (4.3, 6.1)])
-        tyre_ruts([(-1.6, 11.5), (1.0, 10.7), (3.2, 9.2), (4.6, 7.5)])
+        tyre_ruts([(-1.5, -3.2), (-1.0, -1.0), (-0.9, 1.5), (-0.3, 3.6), (1.6, 5.4), (4.3, 6.1), (7.0, 6.6)])
+        tyre_ruts([(-1.6, 11.5), (1.0, 10.7), (3.2, 9.2), (4.6, 7.4), (5.8, 6.6)])
     draped('floor', ruts)
     cyl(0.14, 0.12, (-0.2, 0.34, 0.1), 0x38383d, segs=8)                               # the barbecue
     with plain_parts():
@@ -7394,7 +7436,7 @@ def trodden(pts, w=0.9, color='ochre', row=12, y=0.03):
 
 def paved(x0, x1, z0, z1, color='cream', row=10, y=0.04, cell=0.9):
     """Paving laid on the ground as it is drawn: a sheet in cells under a
-    stride (a draped print, as gravel_yard()'s beds)."""
+    stride (a draped print, as the surf campers' gravel)."""
     nx, nz = max(2, int((x1 - x0) / cell) + 2), max(2, int((z1 - z0) / cell) + 2)
     return rowed(terrain(lambda x, z: y, x0, x1, nx, z0, z1, nz, color), row)
 
