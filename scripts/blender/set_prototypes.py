@@ -2902,9 +2902,10 @@ def promenade():
     for quads, row in ((slabs, 4), (seams, 20)):
         rowed(skin([v for q in quads for v in q], [tuple(range(4 * i, 4 * i + 4)) for i in range(len(quads))], 'grey', (0.0, 1.0, 0.0)), row)
     xs = [prom_kerb(Z0) - 0.03]
+    F = BW0 + 0.22                                                                               # the face, in under its coping as the sea wall's is
     with plain_parts():                                                                          # the wall's face and end, its stone
-        rowed(skin([(BW0, deck_y, Z0), (BW0, deck_y, Z1), (BW0, FOOT, Z1), (BW0, FOOT, Z0)], [(0, 1, 2, 3)], 'grey', (-1.0, 0.0, 0.0)), 15)
-        rowed(skin([(BW0, deck_y, Z0), (xs[0], deck_y, Z0), (xs[0], FOOT, Z0), (BW0, FOOT, Z0)], [(0, 1, 2, 3)], 'grey', (0.0, 0.0, -1.0)), 15)
+        rowed(skin([(F, deck_y, Z0), (F, deck_y, 9.0), (F, FOOT, 9.0), (F, FOOT, Z0)], [(0, 1, 2, 3)], 'grey', (-1.0, 0.0, 0.0)), 15)
+        rowed(skin([(F, deck_y, Z0), (xs[0], deck_y, Z0), (xs[0], FOOT, Z0), (F, FOOT, Z0)], [(0, 1, 2, 3)], 'grey', (0.0, 0.0, -1.0)), 15)
     box((0.5, 0.15, 9.0 - Z0), (BW0 + 0.25, deck_y - 0.005, (Z0 + 9.0) / 2), 0xfde4c7)            # the coping, as the sea wall's, to its end
     box((0.3, 0.37, 9.0 - Z0), (BW0 + 0.32, deck_y + 0.205, (Z0 + 9.0) / 2), 0xfde4c7)            # and its parapet
     # the huts: one even row, each in one colour, doors and gables to the
