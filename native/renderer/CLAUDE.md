@@ -835,10 +835,15 @@ to do both:
   undefined.
 - **A form's `tint` is the ground's colour, never a texture**: a multiplier
   per grid vertex (`landTint`), so at the 9 u step it is a broad wash (a
-  piste); a `paint` is a tint with no shape. THE CANVAS UNDER IT IS ONE
-  COLOUR per biome (`groundPalette`): banding in it maps world XZ, so it ran
-  as stripes across a beach or a lawn and, over a hill, as contour terraces
-  down its flank; only the playroom's boards keep theirs. What must break crisply is a
+  piste); a `paint` is a tint with no shape. THE CANVAS UNDER IT IS
+  STRIPED SOFTLY (`groundPalette`, `paletteAt`): its bands map world XZ, so
+  they run across the flat and curve with every flank, which is how a
+  racer reads the land's rise and fall (the user's call: keep them). Edged,
+  the same bands stepped down every slope as terraces, so each eases into
+  the next on a cosine. Every ground surface samples the one canvas by
+  world XZ, the grid, the band and the berms alike, so a stripe runs on
+  across them unbroken. Snow is one white; the playroom's boards keep
+  their edges. What must break crisply is a
   piece draped on the form: a glacier's ice as a tint read as a colour
   gradient (set_prototypes.py `glacier_tongue_build`). The band
   and the berms wear it as the grid lays it (above). On a convex slope the grid's chords run under the curve the

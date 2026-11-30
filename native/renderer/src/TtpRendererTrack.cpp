@@ -2712,21 +2712,34 @@ struct GroundPalette {
     int bands;                       // band count across one tile
     uint32_t base;                   // base colour, sRGB hex
     void (*factor)(int i, float* f); // per-band rgb factors
+    bool soft;                       // eased from band to band (paletteAt), or edged
 };
 const GroundPalette& groundPalette(uint32_t kind) {
-    // The open country is ONE colour per biome: the canvas maps world XZ, so
-    // any banding in it ran as stripes across a beach or a lawn and, over a
-    // hill, as contour terraces down its flank (snow lost its pleats so
-    // first). What varies the land is its shape's own terms (groundTint) and
-    // the landforms' tints, both on the mesh. Only the playroom's floor keeps
-    // its planks: they are boards, not ground.
-    const auto one = [](int, float* f) { f[0] = f[1] = f[2] = 1.0f; };
-    static const GroundPalette sand{ 1, 0xdec896, one };
-    static const GroundPalette redrock{ 1, 0xd39671, one };
-    static const GroundPalette snow{ 1, 0xedf2f7, one };
+    // THE OPEN COUNTRY'S STRIPES ARE SOFT. The canvas maps world XZ, so its
+    // bands run as stripes across the flat and, over a hill, curve with its
+    // flank: that is what lets a racer read the land's rise and fall, and
+    // the user keeps it. Edged, the same bands read as terraces stepped down
+    // every slope and as seams, so each eases into the next on a cosine
+    // (paletteAt), the light and the dark of a pair blending with no edge.
+    // Every ground surface (the grid, the verge band, a berm) samples the
+    // one canvas by world XZ, so a stripe runs on across them unbroken.
+    // Snow is one white (its bands stood as pleats down a mountain's face);
+    // the playroom's planks keep their edges: they are boards, not ground.
+    static const GroundPalette sand{ 10, 0xdec896, // wind ripples
+            [](int i, float* f) { f[0] = f[1] = f[2] = (i % 2) ? 1.03f : 0.975f; }, true };
+    static const GroundPalette redrock{ 8, 0xd39671, // sediment strata (a hue wobble)
+            [](int i, float* f) {
+                const bool rust = i % 2;
+                f[0] = rust ? 1.008f : 0.997f;
+                f[1] = rust ? 0.972f : 1.024f;
+                f[2] = rust ? 0.958f : 1.036f;
+            }, true };
+    static const GroundPalette snow{ 1, 0xedf2f7,
+            [](int, float* f) { f[0] = f[1] = f[2] = 1.0f; }, true };
     static const GroundPalette wood{ 8, 0xc99c68,  // planks: per-board tone
-            [](int i, float* f) { f[0] = f[1] = f[2] = 0.96f + ((i * 37) % 5) * 0.02f; } };
-    static const GroundPalette lawn{ 1, LAWN_SRGB, one };
+            [](int i, float* f) { f[0] = f[1] = f[2] = 0.96f + ((i * 37) % 5) * 0.02f; }, false };
+    static const GroundPalette lawn{ 8, LAWN_SRGB, // mowing stripes
+            [](int i, float* f) { f[0] = f[1] = f[2] = (i % 2) ? 1.04f : 0.965f; }, true };
     switch (kind) {
         case 1: return sand;
         case 2: return redrock;
@@ -2735,14 +2748,40 @@ const GroundPalette& groundPalette(uint32_t kind) {
         default: return lawn;
     }
 }
+// The palette's factor at t (0..1 across a tile): a soft palette eases
+// from each band's middle to the next on a cosine, an edged one steps.
+void paletteAt(const GroundPalette& pal, float t, float* f) {
+    const float u = t * pal.bands;
+    if (!pal.soft || pal.bands < 2) {
+        pal.factor(std::min(pal.bands - 1, std::max(0, (int) u)), f);
+        return;
+    }
+    const float v = u - 0.5f;
+    const int i = (int) std::floor(v);
+    const float w = 0.5f - 0.5f * std::cos((float) M_PI * (v - (float) i));
+    float a[3], b[3];
+    pal.factor(((i % pal.bands) + pal.bands) % pal.bands, a);
+    pal.factor((((i + 1) % pal.bands) + pal.bands) % pal.bands, b);
+    // A cosine reads fainter than the edge it replaces, so the pair spreads
+    // by kSoftGain about its middle to read as strongly as the bands did.
+    constexpr float kSoftGain = 1.3f;
+    for (int k = 0; k < 3; k++) {
+        const float m = 0.5f * (a[k] + b[k]);
+        f[k] = m + kSoftGain * (a[k] + (b[k] - a[k]) * w - m);
+    }
+}
+// How finely groundColorAt's table steps a soft palette across a tile
+// (half a unit): it only colours what lies on the ground (a turf part, a
+// pond's bank), read per vertex.
+constexpr int kSoftSteps = 64;
 // The wood seam ink, stroked between planks by both consumers.
 constexpr uint32_t kWoodSeamInk = 0x604228;
 constexpr float kWoodSeamAlpha = 0.55f;
 } // namespace
 
 // The biome's floor canvas, from textures.js: N vertical bands of a per-kind
-// luminance/hue wobble over a base colour (one band but on the playroom's
-// boards: groundPalette). The JS also stamped a per-kind
+// luminance/hue wobble over a base colour, eased into one another outdoors
+// and edged on the playroom's boards (groundPalette). The JS also stamped a per-kind
 // speckle pass; it is deliberately GONE — sub-pixel from the race rig, and
 // from any lower camera the tiling repeated its grain clusters across the
 // whole ground. The wood keeps the pieces the band approximation could never
@@ -2790,7 +2829,19 @@ Texture* TtpRenderer::buildGroundTexture(uint32_t kind, uint32_t baseColor) {
     const uint32_t col = baseColor ? baseColor : pal.base;
     const int base[3] = { (int) ((col >> 16) & 0xff),
                           (int) ((col >> 8) & 0xff), (int) (col & 0xff) };
-    sweep(pal.bands, base, pal.factor);
+    if (pal.soft) {
+        // A column at a time, eased (paletteAt).
+        for (int x = 0; x < S; x++) {
+            float f[3];
+            paletteAt(pal, (x + 0.5f) / S, f);
+            const int rgb[3] = { (int) std::lround(base[0] * f[0]),
+                                 (int) std::lround(base[1] * f[1]),
+                                 (int) std::lround(base[2] * f[2]) };
+            band(x, 1, rgb);
+        }
+    } else {
+        sweep(pal.bands, base, pal.factor);
+    }
     if (kind == 4) { // wood — the texture-only extras over the plank bands
         const int BOARDS = pal.bands;
         const float bw = (float) S / BOARDS;
@@ -3529,6 +3580,12 @@ bool TtpRenderer::buildStatic(const std::string& key, const ttp::RaceTrack& geo,
                     bands.push_back({ seam, board * 0.45f + ink * kWoodSeamAlpha });
                 }
                 bands.push_back({ bw - (i ? seam : 0), shade(groundBase, f[0], f[1], f[2]) });
+            }
+        } else if (pal.soft) {
+            for (int i = 0; i < kSoftSteps; i++) {
+                float f[3];
+                paletteAt(pal, (i + 0.5f) / kSoftSteps, f);
+                bands.push_back({ 1.0f / kSoftSteps, shade(groundBase, f[0], f[1], f[2]) });
             }
         } else {
             for (int i = 0; i < pal.bands; i++) {
