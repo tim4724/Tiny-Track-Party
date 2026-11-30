@@ -18973,10 +18973,17 @@ def saguaro(at, h, arms=((0.0, 0.45, 0.55),), yaw=0.0, ribs=(5, 4), bloom=False)
         cactus_limb([out(0.0, 0.0), out(reach - re, 0.0)] + arc + [out(reach, re), out(reach, top - ra), out(reach, top)],
                     [ra * 0.9, ra] + [ra * 1.04] * len(arc) + [ra, ra * 0.95, ra * 0.62], ribs[1], side=(sn, 0.0, c))
     if bloom:
-        for k in range(3):
-            a = yaw + 2.1 * k
-            box((0.3 * r, 0.3 * r, 0.3 * r), (x + 0.42 * r * math.cos(a), y + h * 0.99 + 0.3 * r, z + 0.42 * r * math.sin(a)),
-                'cream', yaw=a)
+        # the blossoms, a ring of cream cups on short stalks, their feet in
+        # the crown's dome and their mouths turned up and out (round 42: three
+        # cubes a hand over the crown read as "what are the 3 cubes?")
+        for k in range(4):
+            a = yaw + 0.4 + k * math.pi / 2
+            ca, sa = math.cos(a), math.sin(a)
+            foot = (x + 0.22 * r * ca, y + 0.97 * h + 0.06 * r, z + 0.22 * r * sa)
+            mouth = (foot[0] + 0.35 * r * ca, foot[1] + 0.42 * r, foot[2] + 0.35 * r * sa)
+            rod(foot, mouth, 0.12 * r, 'cream', r2=0.3 * r, segs=5)
+            with plain_parts():
+                box((0.24 * r, 0.18 * r, 0.24 * r), mouth, 'yellow', yaw=a)          # its heart
 
 def ocotillo(at, h, n=5, seed=0):
     """An ocotillo `h` tall: a fountain of long spiny canes splaying from one
