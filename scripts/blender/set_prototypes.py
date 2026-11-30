@@ -3074,8 +3074,10 @@ def rip42_flight(a, b, w, n):
     """A timber flight `w` wide from its head `a` (the edge of the floor
     above) down to its foot `b` (glTF points; b - a runs rip42_run): `n`
     risers, n - 1 treads housed in closed stringers, a white handrail each
-    side on balusters, a newel post at each end. The box's (LITE) is one
-    board along the treads' nosings between the stringers."""
+    side on balusters, a newel post at each end. The box's (LITE) steps are
+    one sheet of treads and risers between the stringers over a board
+    beneath, its rails on their end posts alone (a board alone read as a
+    ramp)."""
     (ax, ay, az), (bx, by, bz) = a, b
     run = math.hypot(bx - ax, bz - az)
     yaw = math.atan2(bx - ax, bz - az)
@@ -3090,7 +3092,14 @@ def rip42_flight(a, b, w, n):
     wood, dark, white = 0x9a7b55, 0x8a6a46, 0xfff6eb
     with plain_parts():
         if LITE:
-            beam(at(0.0, 0.0, ay - 0.06), at(run, 0.0, by + r - 0.06), w - 0.14, wood, d=0.1)
+            hw = w / 2 - 0.07
+            treads = [at(u, sd * hw, ay - k * r) for k in range(1, n) for u, sd in (((k - 1) * g, -1), ((k - 1) * g, 1), (k * g, 1), (k * g, -1))]
+            skin(treads, [tuple(range(4 * i, 4 * i + 4)) for i in range(n - 1)], wood, (0.0, 1.0, 0.0))
+            risers = [at((k - 1) * g, sd * hw, y) for k in range(1, n + 1)
+                      for sd, y in ((-1, ay - (k - 1) * r), (1, ay - (k - 1) * r), (1, ay - k * r), (-1, ay - k * r))]
+            skin(risers, [tuple(range(4 * i, 4 * i + 4)) for i in range(n)], dark, (ux, 0.0, uz))
+            skin([at(0.0, -hw, ay - r - 0.08), at(0.0, hw, ay - r - 0.08), at(run, hw, by - 0.08), at(run, -hw, by - 0.08)],
+                 [(0, 1, 2, 3)], dark, (0.0, -1.0, 0.0))                                                    # the board beneath
         else:
             for k in range(1, n):
                 box((w - 0.14, 0.06, g + 0.03), at((k - 0.5) * g, 0.0, ay - k * r - 0.03), wood, yaw=yaw)
