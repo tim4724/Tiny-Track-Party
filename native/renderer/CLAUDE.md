@@ -842,8 +842,15 @@ to do both:
   the same bands stepped down every slope as terraces, so each eases into
   the next on a cosine. Every ground surface samples the one canvas by
   world XZ, the grid, the band and the berms alike, so a stripe runs on
-  across them unbroken. Snow is one white; the playroom's boards keep
-  their edges. What must break crisply is a
+  across them unbroken. Each pair spreads about its middle by the
+  palette's `soft` (the sand's most: its hills wear the dark green tint,
+  which halves the stripes' contrast), and the canvas's mips are drawn,
+  not filtered, with the swing thinning out from level 3 (`kMipSwing`), so
+  on the far plain the stripes no longer run together into a fan while
+  the hills keep them; the fade is in the mips because a biased or
+  computed tap in vground.mat is no longer a plain varying read on the
+  box. Snow is one white; the playroom's boards keep their edges. What
+  must break crisply is a
   piece draped on the form: a glacier's ice as a tint read as a colour
   gradient (set_prototypes.py `glacier_tongue_build`). The band
   and the berms wear it as the grid lays it (above). On a convex slope the grid's chords run under the curve the
