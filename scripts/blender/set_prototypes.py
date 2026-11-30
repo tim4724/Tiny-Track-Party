@@ -2307,11 +2307,14 @@ def tidepool_cottages():
     # cottages at a house's size beside a car, stepped along the lane under
     # slate roofs, each door its own colour, a chimney smoking, a dry-stone
     # wall along their gardens at the road side and pots stacked by a gate.
-    # +X is the road; the row runs along it (+Z).
+    # A window in every wall, the gables' too, and a side passage a stride
+    # and a half wide between each two (round 42: a gable's window looked
+    # onto the next house's wall half a stride off). +X is the road; the
+    # row runs along it (+Z).
     white, slate_roof = 0xfff6eb, 0x868ba1
     doors = (0x339cf2, 0xcf534f, 0x61cb8b, 0xffc044)
-    for k, (z, w, d, h, rh) in enumerate(((-6.6, 2.2, 3.0, 1.35, 0.95), (-3.3, 2.0, 2.8, 1.25, 0.9),
-                                          (0.4, 2.4, 3.4, 1.5, 1.0), (4.1, 2.0, 2.8, 1.3, 0.9))):
+    for k, (z, w, d, h, rh) in enumerate(((-7.9, 2.2, 3.0, 1.35, 0.95), (-3.6, 2.0, 2.8, 1.25, 0.9),
+                                          (0.9, 2.4, 3.4, 1.5, 1.0), (5.4, 2.0, 2.8, 1.3, 0.9))):
         cx = -1.4 - 0.3 * (k % 2)
         gabled_house(cx, z, w, d, h, rh, white, slate_roof)
         bld_door((cx + w / 2 + 0.04, 0.0, z - 0.4), 0.0, doors[k], trim=white, w=0.4, h=0.72)   # the door in its frame (on the plinth's face)
@@ -2321,7 +2324,7 @@ def tidepool_cottages():
         # the backs (-X), which the start straight passes a few strides off
         # and the grid looks at (round 16: four blank walls): a tarred
         # plinth all round, a back door in the house's colour, a window
-        # with its shutters, a little window in each gable
+        # with its shutters; in each gable a window and a little one over it
         with plain_parts():                                                      # small and flat: no chamfer to pay for
             box((w + 0.08, 0.34, d + 0.08), (cx, 0.17, z), 'slate')
             bx = cx - w / 2
@@ -2330,15 +2333,16 @@ def tidepool_cottages():
             for sz in (-1, 1):                                                   # its shutters
                 bld_plate((bx, 0.62, z - 0.6 + sz * 0.42), math.pi, 0.05, 0.46, 0.2, doors[k])
             for sz in (-1, 1):
+                bld_window((cx, 0.85, z + sz * d / 2), -sz * math.pi / 2, w=0.5, h=0.4, trim=white)
                 bld_window((cx, h + 0.1, z + sz * d / 2), -sz * math.pi / 2, w=0.38, h=0.3, glass=doors[(k + 2) % 4], trim=white)
     # the dry-stone wall along the gardens: ONE wall the length of the row,
     # its coping stepping a hand up and down as the stones come, a wicket
     # gate in it before each door between two taller gateposts (round 25:
     # five slabs with a gap a gate's width between them read as loose blocks)
     with plain_parts():
-        gates = (-7.0, -3.7, 0.0, 3.7)                                             # each door's z (its house's z - 0.4)
-        z0 = -8.6
-        for k, g in enumerate(gates + (6.2,)):
+        gates = (-8.3, -4.0, 0.5, 5.0)                                             # each door's z (its house's z - 0.4)
+        z0 = -9.9
+        for k, g in enumerate(gates + (7.5,)):
             z1 = g - 0.3 if k < len(gates) else g
             h = 0.5 + 0.06 * (k % 2)
             box((0.32, h, z1 - z0), (1.3, h / 2, (z0 + z1) / 2), 'grey')
@@ -2349,23 +2353,23 @@ def tidepool_cottages():
                     box((0.42, 0.08, 0.26), (1.3, 0.8, g + dz), 'lavender')
                 box((0.08, 0.42, 0.46), (1.3, 0.27, g), doors[k])                  # the wicket, in the door's colour
                 z0 = g + 0.3
-    for (z, y) in ((-7.6, 0.0), (-7.6, 0.3), (5.5, 0.0)):
+    for (z, y) in ((-8.9, 0.0), (-8.9, 0.3), (6.8, 0.0)):
         crab_pot((0.7, y, z), 0.0)
     # behind the row's first cottage, where the start straight leaves room:
     # the nets hung to dry on their rack, pots stacked by it, a skiff pulled
     # up, a length of the garden wall
     with plain_parts():
-        for z in (-8.6, -6.2):
+        for z in (-9.9, -7.5):
             box((0.16, 1.5, 0.16), (-4.1, 0.75, z), 0x8a6a46)
-        box((0.14, 0.14, 2.7), (-4.1, 1.45, -7.4), 0x8a6a46)
-        box((0.06, 1.0, 2.1), (-4.1, 0.88, -7.4), 0x2f8f5b)                       # the net
+        box((0.14, 0.14, 2.7), (-4.1, 1.45, -8.7), 0x8a6a46)
+        box((0.06, 1.0, 2.1), (-4.1, 0.88, -8.7), 0x2f8f5b)                       # the net
         for k in range(4):
-            box((0.12, 0.12, 0.12), (-4.1, 0.42, -8.2 + 0.55 * k), 0xff7e44)      # its floats
-        box((0.32, 0.5, 2.6), (-3.2, 0.25, -3.0), 'grey')
-        box((0.36, 0.1, 2.64), (-3.2, 0.53, -3.0), 'lavender')
-    for (x, y, z) in ((-3.4, 0.0, -5.6), (-3.4, 0.3, -5.6), (-3.9, 0.0, -5.2)):
+            box((0.12, 0.12, 0.12), (-4.1, 0.42, -9.5 + 0.55 * k), 0xff7e44)      # its floats
+        box((0.32, 0.5, 2.6), (-3.2, 0.25, -3.3), 'grey')
+        box((0.36, 0.1, 2.64), (-3.2, 0.53, -3.3), 'lavender')
+    for (x, y, z) in ((-3.4, 0.0, -6.9), (-3.4, 0.3, -6.9), (-3.9, 0.0, -6.5)):
         crab_pot((x, y, z), 0.6)
-    boat((-4.3, 0.06, -9.9), 0.5, 0x339cf2, trim=0xfff6eb, L=1.5)
+    boat((-4.3, 0.06, -11.2), 0.5, 0x339cf2, trim=0xfff6eb, L=1.5)
     join_still('row')
 
 # ---- Cove ----
