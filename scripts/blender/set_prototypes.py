@@ -5374,14 +5374,18 @@ def rock_poolers_park():
     # height and the mouth reaches the kerb's own foot)
     path = [(5.85, -11.4), (4.6, -11.7), (2.4, -11.4), (0.2, -10.0), (-0.8, -6.6), (-0.6, 0.0), (-1.0, 6.0),
             (-1.3, 10.4), (-1.5, 12.6), (-1.6, 14.2)]
-    for _ in range(2 if LITE else 3):                     # Chaikin: its bends worn round (the box's lane a pass coarser)
+    for _ in range(2 if LITE else 3):                     # Chaikin: its bends worn round
         path = [path[0]] + [q for a_, b_ in zip(path, path[1:])
                             for q in ((0.75 * a_[0] + 0.25 * b_[0], 0.75 * a_[1] + 0.25 * b_[1]),
                                       (0.25 * a_[0] + 0.75 * b_[0], 0.25 * a_[1] + 0.75 * b_[1]))] + [path[-1]]
     # across it, from its sea side: the edge, the gravel, the ruts a car's
     # track apart with the hump between, the gravel, the edge; a bay on the
-    # sea side for each van; wider at the mouth
-    RUT0, RUT1, Y = 0.3, 0.68, 0.05
+    # sea side for each van; wider at the mouth. It drapes by its corners,
+    # so its shoulders are cut in thirds and it lies a little over the land:
+    # in halves a hand over it, the land's creases came up through the bays
+    # and the mouth in pale shards (round 42), more through the box's rows,
+    # a pass coarser, which at this height clear them too
+    RUT0, RUT1, Y = 0.3, 0.68, 0.09
     # The turning loop (round 18, "the loop is not connected to the road": a
     # closed ring of rut on a disc at the lane's end, the lane's own ruts
     # stopping at its rim). The lane now runs INTO it: it meets the loop's
@@ -5405,15 +5409,16 @@ def rock_poolers_park():
         # ragged apron on the wrong side with the vans beside bare sand.)
         k = smooth01(math.hypot(x - ex, z - ez) / 3.2)     # the shoulders, gone at the loop
         road, sea = RUT1 + 0.02 + (road - RUT1) * k, RUT1 + 0.02 + (sea - RUT1) * k
-        offs = (-road, -0.5 * (road + RUT1), -RUT1, -RUT0, RUT0, RUT1, 0.5 * (sea + RUT1), sea)
+        offs = ([-road + (road - RUT1) * t / 3 for t in range(3)] + [-RUT1, -RUT0, RUT0, RUT1]
+                + [RUT1 + (sea - RUT1) * t / 3 for t in range(1, 4)])
         rows.append([(x + nx * o, Y, z + nz * o) for o in offs])
     def lane():
         groups = {}
         for i in range(len(rows) - 1):
-            for j in range(7):
-                if j in (2, 4):
+            for j in range(len(rows[i]) - 1):
+                if j in (3, 5):
                     key = ('bark', 12)                               # the ruts
-                elif j == 3 and 6 < i < len(rows) - 12 and noise2(0.12 * i, 0.5, 4.2) > 0.1:
+                elif j == 4 and 6 < i < len(rows) - 12 and noise2(0.12 * i, 0.5, 4.2) > 0.1:
                     key = ('olive', 6)                               # a faint grass crown, in lengths
                 else:
                     key = ('gravel', 31)                             # the gravel
@@ -5426,7 +5431,8 @@ def rock_poolers_park():
         N = 16 if LITE else 28
         for (r0, r1, key) in ((0.0, LOOP - 1.25, ('olive', 6)), (LOOP - 1.25, LOOP - RUT1, ('gravel', 31)),
                               (LOOP - RUT1, LOOP - RUT0, ('bark', 12)), (LOOP - RUT0, LOOP + RUT0, ('gravel', 31)),
-                              (LOOP + RUT0, LOOP + RUT1, ('bark', 12)), (LOOP + RUT1, LOOP + 2.0, ('gravel', 31))):
+                              (LOOP + RUT0, LOOP + RUT1, ('bark', 12)), (LOOP + RUT1, LOOP + 1.35, ('gravel', 31)),
+                              (LOOP + 1.35, LOOP + 2.0, ('gravel', 31))):
             for k in range(N):
                 a0, a1 = 2 * math.pi * k / N, 2 * math.pi * (k + 1) / N
                 # its gravel a hand under the lane, its ruts a hand over: the
@@ -20186,12 +20192,43 @@ def fishing_boat():
     # loops of their own round hers, one wide and low, one tighter and
     # higher (round 42: held behind her at her pace, a unit a second, they
     # hung in the air)
-    for chain, (rx, rz, y0, ry, cx, cz), birds in (
-            ('wing', (8.4, 7.2, 2.4, 0.7, 0.0, 0.0), (0.0, 0.52)),
-            ('wheel', (6.4, 5.4, 3.4, 0.6, -1.2, 0.8), (0.2, 0.71))):
-        bch42_gulls(chain, [(cx + rx * math.cos(a) * (1.0 + 0.12 * math.sin(3 * a)), y0 + ry * math.sin(a + 0.6),
-                             cz + rz * math.sin(a)) for a in (i * math.pi / 4 for i in range(8))],
-                    birds[:1] if LITE else birds, span=1.1, speed=3.0)
+    # The gulls wheel over her as she goes, out over the net astern and back
+    # over her deck, two by two on two loops, a low one round her stern and a
+    # wide one higher. A path rides nothing, so each loop is carried along
+    # hers in the path itself: its points are where she is at each moment of
+    # her own period, with the loop added in her frame, and its gulls keep
+    # that period, so wherever she is they are over her; each loop goes
+    # round `rounds` times in it, a gull's pace (four to four and a half
+    # units a second at her scale, as the others fly). (Round 42:
+    # on loops of their own fixed to the piece they circled empty water
+    # while she worked her way round hers.)
+    ring = [at(i) for i in range(N)]
+    seg = [math.dist(ring[i], ring[(i + 1) % N]) for i in range(N)]
+    def boat_at(t):
+        """Where she is `t` of her period on, at the steady pace the renderer runs her."""
+        d = (t % 1.0) * sum(seg)
+        i = 0
+        while d > seg[i]:
+            d, i = d - seg[i], (i + 1) % N
+        (ax, az), (bx, bz) = ring[i], ring[(i + 1) % N]
+        return ax + (bx - ax) * d / seg[i], az + (bz - az) * d / seg[i]
+    PER = 28                                             # points a round of the loop
+    for chain, (a, b, back, side, y0, ry, turn, rounds), birds in (
+            ('wing', (3.6, 2.3, -3.8, 0.0, 3.3, 0.35, 1, 10), (0.0, 0.5)),
+            ('wheel', (5.0, 3.2, -2.2, 0.8, 4.3, 0.5, -1, 8), (0.2, 0.7))):
+        for k in range(rounds * PER):
+            t = k / (rounds * PER)
+            (px, pz), (fx, fz), (rx_, rz_) = boat_at(t), boat_at(t + 0.004), boat_at(t - 0.004)
+            hx, hz = fx - rx_, fz - rz_
+            hl = math.hypot(hx, hz)
+            hx, hz = hx / hl, hz / hl                     # her heading
+            th = turn * 2 * math.pi * rounds * t
+            al, ac = back + a * math.cos(th), side + b * math.sin(th)
+            marker('path_%s_%d' % (chain, k), (px + hx * al - hz * ac, y0 + ry * math.sin(th + 0.9), pz + hz * al + hx * ac))
+        for n, o in enumerate(birds[:1] if LITE else birds):
+            o = (o / rounds) % 1.0                          # how far round its own loop, as a share of hers
+            with animated('anim_path:c=%s:p=%d:f=3:o=%.4f#%s%d' % (chain, PERIOD, o, chain, n), (0.0, 0.0, 0.0)):
+                bch42_gull_wing(1.1, '%s%d' % (chain, n), (3.4 + 0.9 * n + 0.5 * (chain == 'wheel'), (0.37 * n + 0.3 * (chain == 'wheel')) % 1.0))
     def mooring():
         with plain_parts():
             box((0.3, 0.2, 0.3), (0.0, -0.6, 0.0), 'slate')
@@ -20691,14 +20728,31 @@ def stockade_gate():
         # `drape_wall`: it rides the low land along its length, the verge,
         # where a plain drape would hang it up the bank's face). Round 42:
         # hung on the posts' outer faces and splayed out, the island's stood
-        # a unit and more into the bank ("door clips into hill").
+        # a unit and more into the bank ("door clips into hill"). Its face to
+        # the road is a gate's: the boards' joints, three ledges and a brace
+        # rising from the hinge to the free end, in a lighter cut of the
+        # wood, and black iron straps on the top and bottom ledges hooked to
+        # pintles in the post (round 42: ledges in the boards' own shade, it
+        # read side on as a plain board stood before the bank).
+        L, z0 = 4.1, -0.05                                      # its length, its hinge end at the post
+        cz, z1 = z0 - L / 2, z0 - L
+        rise, run = 1.75, L - 0.8
         for sx in (-1, 1):
-            yw, cx, cz = 0.0, sx * (GX - 0.44), -2.1
-            box((0.16, 3.1, 4.1), (cx, 1.15, cz), plank, yaw=yw)
+            cx = sx * (GX - 0.44)
+            def face(d):                                        # x on the road face, d proud of it
+                return cx - sx * (0.08 + d)
+            box((0.16, 3.1, L), (cx, 1.15, cz), plank)
             with plain_parts():
-                for y in (0.5, 2.1):
-                    box((0.1, 0.24, 4.1), (cx - sx * 0.12, y, cz), dark, yaw=yw)
-                box((0.1, 0.2, 4.2), (cx - sx * 0.12, 1.3, cz), dark, yaw=yw, pitch=0.38)
+                if not LITE:
+                    for k in range(1, 8):                       # the boards' joints
+                        rowed(box((0.03, 2.95, 0.05), (face(0.015), 1.2, z1 + L * k / 8), plank), 31)
+                for y in (0.35, 1.3, 2.3):                      # the ledges
+                    rowed(box((0.1, 0.26, L - 0.1), (face(0.05), y, cz), plank), 9)
+                rowed(box((0.1, 0.22, math.hypot(rise, run)), (face(0.08), 1.32, cz), plank,
+                          pitch=-math.atan2(rise, run)), 9)    # the brace, its foot at the hinge, over the ledges
+                for y in (0.35, 2.3):                           # the straps, onto the post's pintles
+                    box((0.03, 0.12, 1.7), (face(0.145), y, z0 - 0.85), 'dark')
+                    box((0.5, 0.14, 0.2), (sx * (GX - 0.4), y, z0 + 0.06), 'dark')
     draped('wall', leaves)
 
 lite_too('stockade-gate')
