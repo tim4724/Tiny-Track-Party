@@ -128,7 +128,7 @@ packages:
     exactVersion: "0.30.0"
   LiveKitWebRTC:
     url: https://github.com/livekit/webrtc-xcframework
-    exactVersion: "150.7871.08"
+    exactVersion: "150.7871.09"
 
 targets:
   TinyTrackParty:
