@@ -3659,7 +3659,11 @@ def riptide_wall_profile(d, toe, top, base, apron=5.1):
 def riptide_parapet_profile(top):
     return ((8.8, top + 0.05), (8.8, top + 0.38), (9.1, top + 0.38), (9.1, top + 0.05))
 
-def riptide_sea_wall(road, frame, toes, start=None, end=None, gap=None):
+def riptide_sea_wall(road, frame, toes, start=None, end=None, gap=None, ramp=None):
+    """A length of the sea wall (riptide_wall_profile) along `toes`, joined
+    to its neighbours at `start` and `end`; where it ends free, `ramp`
+    (z, toe, top, n) carries its walk on down onto the sand in n sections,
+    the parapet stopping at the ramp's head."""
     y_off = frame[3]
     # Grade to the shared end heights over the last span, not a single row.
     if start:
@@ -3676,6 +3680,14 @@ def riptide_sea_wall(road, frame, toes, start=None, end=None, gap=None):
         sections.insert(0, joined(-5.8, start))
     if end:
         sections.append(joined(5.8, end))
+    z1 = sections[-1][0]
+    if ramp:
+        zr, toe_r, top_r, n = ramp
+        zh, _, _, _, d, toe, top = sections[-1]
+        for i in range(1, n + 1):
+            t = i / n
+            z = zh + (zr - zh) * t
+            sections.append((z, road.x(z), z, road.yaw(z), d, toe + (toe_r - toe) * t, top + (top_r - top) * t))
 
     def points(section, profile):
         _, x, z, a, *_ = section
@@ -3691,8 +3703,8 @@ def riptide_sea_wall(road, frame, toes, start=None, end=None, gap=None):
                 t = (z - a[0]) / (b[0] - a[0])
                 return tuple(v + (w - v) * t for v, w in zip(a, b))
 
-    # Keep the parapet open at the beach steps and the clock bastion.
-    z0, z1 = sections[0][0], sections[-1][0]
+    # Keep the parapet open at the clock bastion.
+    z0 = sections[0][0]
     spans = ((z0, z1),) if gap is None else ((z0, gap[0]), (gap[1], z1))
     for a, b in spans:
         span = [section_at(a), *(q for q in sections if a < q[0] < b), section_at(b)]
@@ -3702,17 +3714,17 @@ def riptide_sea_wall(road, frame, toes, start=None, end=None, gap=None):
 @piece(1.0)
 @lite_plain
 def seafront_wall_a():
-    # Riptide: the sea wall where it sets out from the patrol's beach: its
-    # end pier, lamps and a bench facing the sea. (Round 42: its steps down
-    # the face to the sand went, and the last length of the wall's: no racer
-    # sees the beach face, and their foot lay in the sand's plane, flickering.)
+    # Riptide: the sea wall where it sets out from the patrol's beach: lamps
+    # and a bench facing the sea, and the walk running down onto the sand at
+    # its end. (Round 42: its steps down the face to the sand went, and the
+    # last length of the wall's: no racer sees the beach face, and their foot
+    # lay in the sand's plane, flickering. Round 43: the walk ended there as
+    # a raised slab, its face on the sand and a lone end pier at its corner;
+    # it ramps down over three units now, its kerb edge to the bank the road
+    # stands on (sampled there: re-sample if the land or the row moves).)
     road = riptide_road((9.497, -0.0112, -0.00014), [(-6.0, -0.01), (6.0, 0.0)])
     riptide_sea_wall(road, (54.343766, 58.981022, 1.794705, 0), RIP_WALL_A_TOE,
-                     start=RIP_WALL_AB)
-    x, z = road.at(5.6, 8.95)                                                     # the end pier
-    y = road.y(5.6)
-    box((0.6, y + 1.2, 0.6), (x, (y + 1.2 - 0.5) / 2, z), 0xfde4c7)
-    sphere(0.3, (x, y + 0.82, z), 0xfde4c7)
+                     start=RIP_WALL_AB, ramp=(8.8, 0.0, -0.08, 5))
     for zl in (-4.6, 0.4):
         riptide_lamp(road, zl, 8.55)
     riptide_seat(road, -2.1, 7.6)
