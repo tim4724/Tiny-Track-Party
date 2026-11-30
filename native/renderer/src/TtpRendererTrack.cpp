@@ -2463,23 +2463,19 @@ struct GroundPalette {
     void (*factor)(int i, float* f); // per-band rgb factors
 };
 const GroundPalette& groundPalette(uint32_t kind) {
-    static const GroundPalette sand{ 10, 0xdec896, // gentle wind ripples
-            [](int i, float* f) { f[0] = f[1] = f[2] = (i % 2) ? 1.03f : 0.975f; } };
-    static const GroundPalette redrock{ 8, 0xd39671, // sediment strata (a hue wobble)
-            [](int i, float* f) {
-                const bool rust = i % 2;
-                f[0] = rust ? 1.008f : 0.997f;
-                f[1] = rust ? 0.972f : 1.024f;
-                f[2] = rust ? 0.958f : 1.036f;
-            } };
-    // Snow is one white: the canvas maps world XZ, so on a mountain's face
-    // its bands stood as vertical pleats down the slope.
-    static const GroundPalette snow{ 1, 0xedf2f7,
-            [](int, float* f) { f[0] = f[1] = f[2] = 1.0f; } };
+    // The open country is ONE colour per biome: the canvas maps world XZ, so
+    // any banding in it ran as stripes across a beach or a lawn and, over a
+    // hill, as contour terraces down its flank (snow lost its pleats so
+    // first). What varies the land is its shape's own terms (groundTint) and
+    // the landforms' tints, both on the mesh. Only the playroom's floor keeps
+    // its planks: they are boards, not ground.
+    const auto one = [](int, float* f) { f[0] = f[1] = f[2] = 1.0f; };
+    static const GroundPalette sand{ 1, 0xdec896, one };
+    static const GroundPalette redrock{ 1, 0xd39671, one };
+    static const GroundPalette snow{ 1, 0xedf2f7, one };
     static const GroundPalette wood{ 8, 0xc99c68,  // planks: per-board tone
             [](int i, float* f) { f[0] = f[1] = f[2] = 0.96f + ((i * 37) % 5) * 0.02f; } };
-    static const GroundPalette lawn{ 8, LAWN_SRGB, // mowing stripes
-            [](int i, float* f) { f[0] = f[1] = f[2] = (i % 2) ? 1.04f : 0.965f; } };
+    static const GroundPalette lawn{ 1, LAWN_SRGB, one };
     switch (kind) {
         case 1: return sand;
         case 2: return redrock;
@@ -2494,7 +2490,8 @@ constexpr float kWoodSeamAlpha = 0.55f;
 } // namespace
 
 // The biome's floor canvas, from textures.js: N vertical bands of a per-kind
-// luminance/hue wobble over a base colour. The JS also stamped a per-kind
+// luminance/hue wobble over a base colour (one band but on the playroom's
+// boards: groundPalette). The JS also stamped a per-kind
 // speckle pass; it is deliberately GONE — sub-pixel from the race rig, and
 // from any lower camera the tiling repeated its grain clusters across the
 // whole ground. The wood keeps the pieces the band approximation could never
@@ -3290,8 +3287,8 @@ bool TtpRenderer::buildStatic(const std::string& key, const ttp::RaceTrack& geo,
                         shade(groundBase, f[0], f[1], f[2]) });
             }
         }
-        // The bands stay — the berms sample them by world x (groundColorAt),
-        // which is how the JS shares one texture between floor and kerb. The
+        // The bands stay — a pond's bank and a set piece's turf sample them
+        // by world x (groundColorAt). The
         // FLOOR mesh itself builds AFTER the builders below, because the
         // landmark spots carve clearings into the terrain field it samples.
     }
