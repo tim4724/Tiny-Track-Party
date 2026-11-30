@@ -19881,8 +19881,9 @@ def headland_arch():
     # headland's and its sea arch's) rising from both verges and closed over
     # the road, the downs' turf on its back, its seaward shoulder stepping
     # down toward the headland's knoll and its landward one let into the
-    # downs' flank, a gull on the crown. Placed ON the road (lat 0), the hole
-    # along it. Nothing of it stands inside the kerbs (their outer edge some
+    # downs' flank (round 42 took the gull off its crown: no racer saw it).
+    # Placed ON the road (lat 0), the hole along it. Nothing of it stands
+    # inside the kerbs (their outer edge some
     # 5.2 from the centreline here), and the hole clears the road by H at
     # its middle and by 2.9 over the kerb, where the highest eye the chase
     # rig takes (the aim camera's) is 2.1. The sim never sees it.
@@ -19907,8 +19908,6 @@ def headland_arch():
     crown = tide_height(polys, 0.0, 0.0)
     tide_lump(polys, (1.1, 0.3), 1.2, 3.2, 2.1, 0.3, 69.5, base=crown - 0.9, sink=0.8, top='leaf', roundness=2.6)
     tide_rock(polys)
-    gx, gz = 0.9, 0.2
-    gull((gx, tide_seat(polys, gx, gz, 0.12) - 0.02, gz), math.pi / 2, 'anim_watch:r=24#gull')
     join_still('arch')
     tidepool_foot()
 
