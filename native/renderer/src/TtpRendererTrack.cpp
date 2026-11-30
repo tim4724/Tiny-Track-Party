@@ -272,8 +272,9 @@ void TtpRenderer::buildShoreSpokes(const TrackBin& tb) {
     }
     // The waterline, rounded: where two bays leave a spit between them, or a
     // bay's flank meets the open shore, the curve turns within a spoke or two
-    // and the chords drew it as a spike.
-    for (int pass = 0; pass < 2; pass++) {
+    // and the chords drew it as a spike, and over two passes still as a run
+    // of straight chords kinked where the turn began and ended.
+    for (int pass = 0; pass < 4; pass++) {
         std::vector<float> r(sp.r);
         for (int si = 0; si <= kShoreSeg; si++) {
             const int a = (si + kShoreSeg - 1) % kShoreSeg, b = (si + 1) % kShoreSeg;
