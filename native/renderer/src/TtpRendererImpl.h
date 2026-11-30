@@ -84,9 +84,13 @@ const float3 kToSun = normalize(float3{ 2.0f, 12.0f, 1.5f });
 // codegen refuses one rather than dropping the field silently.
 constexpr uint32_t kOilCones = 4;
 
-// Lawn base — makeLawnTexture's flat ground colour (#6aa84f); the stripe/grain
-// texture detail is later work.
+// Lawn base — makeLawnTexture's flat ground colour (#6aa84f).
 constexpr uint32_t LAWN_SRGB = 0x6aa84f;
+// A berm's slope reaches kBermBase past the deck's edge and kBermRun more for
+// every unit it comes down: the builder's reach over the plain (bermFlare),
+// and what the drawn embankment takes to come down to the land beside it
+// (buildBermLand), a sand pile's slope either way.
+constexpr float kBermBase = 0.6f, kBermRun = 2.0f;
 // Where the distance fog stops (fogFor's cutOffDistance, ttp_fog.inc's far
 // exit): sky content beyond it renders unfogged, the JS clouds/balloon's
 // fog:false. Inside it the fog is already near-opaque, so a sprite that crosses
@@ -408,12 +412,18 @@ struct TtpRenderer::TrackBin {
     struct Post { float x, z, radius; float3 cPos, cUp; };
     std::vector<Post> supportPosts;      // loop shafts (top cut to the deck underside)
     // `flare`: how far past halfW the slope lands on the ground (bermFlare).
+    // `deck`, `deckLat`, `s`, `width`: the sample the ring was cut at (its
+    // centre, its lateral with the deck's bank in it, its arclength, its
+    // width kerb to kerb).
     struct BermRing {
         float cx, cz, lx, lz, halfW, topL, topR, flare;
-        // The ring's cross-section, left to right: the left foot on the
-        // ground (`gy`), the deck's two top edges, the right foot. The one
-        // statement of the berm's shape: the mesh (buildStructures) and the
-        // height read-back (bermY) both read it.
+        float3 deck{ 0 }, deckLat{ 0 };
+        float s = 0, width = 0;
+        // The ring's cross-section as the builder states it, left to right:
+        // the left foot on the ground (`gy`), the deck's two top edges, the
+        // right foot. The keep-outs read it (bermY, inBerm, bermEdge); what
+        // is DRAWN is the land's own embankment over the same rings
+        // (buildBermLand), never wider.
         void corners(float gy, float3 out[4]) const {
             out[0] = { cx - lx * (halfW + flare), gy, cz - lz * (halfW + flare) };
             out[1] = { cx - lx * halfW, topL, cz - lz * halfW };

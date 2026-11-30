@@ -1379,14 +1379,14 @@ void TtpRenderer::applyTheme(TrackBin& out, const ttp::rt::Theme& th) {
 // but never goes steeper than base + 0.8 h, which the builder's own clearance
 // (trackbuilder.cc, the hills' REACH) already keeps off every road.
 static float bermFlare(const ttp::HillRing& r, const ttp::RaceTrack& geo) {
-    const float base = 0.6f;
+    const float base = kBermBase;
     const float gy = (float) geo.groundY;
     const float top = (float) std::max(r.topL, r.topR), h = top - gy;
     if (h <= 0) return base;
     const float cx = (float) r.cx, cz = (float) r.cz, lx = (float) r.lx, lz = (float) r.lz;
     const float halfW = (float) r.halfW;
     const float steep = base + 0.8f * h;
-    float flare = base + 2.0f * h;
+    float flare = base + kBermRun * h;
     // The ring's slopes run along its lateral axis, so only road crossing that
     // cross-section can be buried. Road overlapping the ring's own deck (d <= 0)
     // is the hill's own road: the builder never raises a hill over another one.
@@ -1492,9 +1492,27 @@ void TtpRenderer::fillGeometry(TrackBin& out, const ttp::RaceTrack& geo) {
     for (const std::vector<ttp::HillRing>& run : geo.hills) {
         std::vector<TrackBin::BermRing> rings;
         rings.reserve(run.size());
+        // Each ring is cut at a sample, consecutive along the lap.
+        size_t at = 0;
         for (const ttp::HillRing& r : run) {
-            rings.push_back({ (float) r.cx, (float) r.cz, (float) r.lx, (float) r.lz,
-                              (float) r.halfW, (float) r.topL, (float) r.topR, bermFlare(r, geo) });
+            TrackBin::BermRing b{ (float) r.cx, (float) r.cz, (float) r.lx, (float) r.lz,
+                                  (float) r.halfW, (float) r.topL, (float) r.topR, bermFlare(r, geo) };
+            const size_t n = geo.samples.size();
+            const auto same = [&](size_t i) {
+                return geo.samples[i].pos.x == r.cx && geo.samples[i].pos.z == r.cz;
+            };
+            if (n && !same(at % n)) {
+                for (size_t i = 0; i < n; i++) if (same(i)) { at = i; break; }
+            }
+            if (n) {
+                const ttp::OutSample& sm = geo.samples[at % n];
+                b.deck = { (float) sm.pos.x, (float) sm.pos.y, (float) sm.pos.z };
+                b.deckLat = { (float) sm.lateral.x, (float) sm.lateral.y, (float) sm.lateral.z };
+                b.s = (float) sm.s;
+                b.width = (float) sm.width;
+                at = (at + 1) % n;
+            }
+            rings.push_back(b);
         }
         out.berms.push_back(std::move(rings));
     }
@@ -2332,7 +2350,7 @@ void TtpRenderer::tagFeatures() {
     tagMesh(mRoad, kFeatRoad);
 
     // The world the deck stands in. mGroundProxy stays out (see tagEntities).
-    meshes({ &mGround, &mHills, &mWater, &mWet, &mPond, &mStructures, &mBerms,
+    meshes({ &mGround, &mHills, &mWater, &mWet, &mPond, &mStructures,
              &mGroundShadows, &mGantry }, kFeatTerrain);
 
     // Set dressing: everything scattered beside the track. The sheets come
@@ -2724,7 +2742,6 @@ void TtpRenderer::releaseStatic() {
     destroyMesh(mGroundShadows);
     destroyMesh(mClutter);
     destroyMesh(mStructures);
-    destroyMesh(mBerms);
     for (auto& m : mHaze) destroyMesh(m);
     for (auto& m : mSmoke) destroyMesh(m);
     for (auto& m : mSignMeshes) destroyMesh(m);

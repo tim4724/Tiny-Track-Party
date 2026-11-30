@@ -428,7 +428,7 @@ void TtpRenderer::bakeShadowMap(const TrackBin& tb, const std::string& key) {
     if (esm.map) {
         if (mVisMaterial) {
             mVisMap = bakeVis({ &mGround }, true);
-            mStructVisMap = bakeVis({ &mStructures, &mBerms }, true);
+            mStructVisMap = bakeVis({ &mStructures }, true);
         }
         bake.mark("vis");
         bakeRoadVis(tb, esm);

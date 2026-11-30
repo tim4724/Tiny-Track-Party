@@ -1342,15 +1342,36 @@ private:
     // (`nearRise` more by a piece that levels nothing).
     float bandHold(float x, float z, float nearRise, float& rise) const;
     static constexpr float kHoldSlope = 0.25f, kHumpRun = 4.0f;
-    // The band's mesh, appended to the ground's (normals for its light).
+    // The band's mesh and the berms' (buildBermLand), appended to the
+    // ground's (normals for its light).
     std::vector<Vertex> mBandVerts;
     std::vector<filament::math::float3> mBandNormals;
     std::vector<uint32_t> mBandIdx;
+    // How far over the grid the band must stand before its own normal shows
+    // (its light and its steep face's colour), reaching all of it kBandOwnRun
+    // higher: below that it is the grid's, so a crossing has no seam.
+    static constexpr float kBandOwnLift = 0.1f, kBandOwnRun = 0.4f;
     // Per grid vertex, terrainField's dell and bed terms, for the ground's colour,
-    // and the landforms' tint (landTint). The band reads its tint off these
-    // too, so its colour is the grid's wherever it ends.
+    // and the landforms' tint (landTint).
     std::vector<float> mGroundDell, mGroundBed;
     std::vector<filament::math::float3> mGroundTint;
+    size_t gridIndex(int c, int r) const { return (size_t) r * (mGroundGrid.cols + 1) + c; }
+    // THE GROUND'S ONE COLOUR. The grid's normal and albedo at vertex (c, r),
+    // the mesh's own (buildStatic lays them), and both at any (x, z) as the
+    // mesh interpolates them. What lies on the land beside the grid (the
+    // verge band, a berm) wears this colour where it meets it, so the two
+    // never disagree on it.
+    filament::math::float3 gridVertexNormal(int c, int r) const;
+    filament::math::float3 gridVertexAlbedo(uint32_t groundKind, int c, int r) const;
+    filament::math::float3 gridAlbedoAt(uint32_t groundKind, float x, float z) const;
+    filament::math::float3 gridNormalAt(float x, float z) const;
+    // A surface lying on the land at p (the band, a berm): its albedo, the
+    // grid's there blended to the ground's terms under its own normal `n` by
+    // `k`; `n` comes back as the normal it is lit by, the grid's blended to
+    // its own by the same `k`.
+    filament::math::float3 landAlbedo(uint32_t groundKind, const filament::math::float3& p, float k,
+            filament::math::float3& n) const;
+    void buildBermLand(const TrackBin& tb);
     // The ground colour at a grid vertex: a low-contrast tint off the shape of
     // the land (its dells, its steep faces, a creek's floor), multiplied over
     // the biome's texture. Never per-vertex noise: a speckle reads as a texture
@@ -1557,7 +1578,6 @@ private:
     std::vector<filament::MaterialInstance*> mBoxGlowMats;
     float mBoxGlowPulse = -1; // last pulse written; -1 = force the first write
     Mesh mStructures;             // pillars / poles / loop shafts (matte concrete)
-    Mesh mBerms;                  // grass lofted under a raised, non-pillared deck
     float mTime = 0; // idle-animation clock (accumulated FrameInput.dt)
 
     // Translucent bits (vblend material, vertex alpha): baked ground shadows,
