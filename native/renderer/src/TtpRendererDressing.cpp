@@ -1741,7 +1741,7 @@ const char* TtpRenderer::spotIssue(float x, float z, float lo, float hi, int ski
         const float dx = x - p.x, dz = z - p.z, lim = p.radius + PILLAR_MARGIN;
         if (dx * dx + dz * dz < lim * lim) return "pillar";
     }
-    if (inBerm(tb, x, z, BERM_MARGIN) && lo <= groundY(x, z) + OVER_GAP) return "berm";
+    if (inBerm(tb, x, z, BERM_MARGIN) && lo <= std::max(groundY(x, z), bermY(tb, x, z)) + OVER_GAP) return "berm";
     for (size_t k = 0; k < mSetFeet.size(); k++) {
         if ((int) k == skip) continue;
         const SetFoot& f = mSetFeet[k];
@@ -2724,48 +2724,9 @@ void TtpRenderer::buildStructures(const TrackBin& tb) {
         }
     }
 
-    // STATIC SHADOW RECEIVERS, both: baked vertex light, one tap of their own
-    // visibility map (vground.mat, through staticInstance). The zero uvs only
-    // feed the material's albedo, which for them is white.
-    const auto buildReceiver = [&](Mesh& m) {
-        accumulateNormals(m);
-        bakeVertexLight(m);
-        m.uvs.assign(m.verts.size(), float2{ 0, 0 });
-        tileMajor(m, kSheetTile, kSheetMinTris);
-        return buildMesh(m, true, staticInstance());
-    };
     // mStructures itself is built after the set pieces, which may add their
-    // `floor` parts to it (buildStructuresReceiver).
-
-    // Berms: consecutive cross-section rings (BermRing::corners) stitched into a
-    // grass surface that meets the road underside and flares down to the lawn:
-    // left slope, top, right slope.
-    const float gy = tb.groundY;
-    const auto quad = [&](const float3& a, const float3& b, const float3& c, const float3& d) {
-        const uint32_t base = (uint32_t) mBerms.verts.size();
-        for (const float3& p : { a, b, c, d }) {
-            mBerms.verts.push_back({ p.x, p.y, p.z,
-                    packAlbedo(groundColorAt(p.x), 1.0f) });
-        }
-        mBerms.idx.insert(mBerms.idx.end(), { base, base + 1, base + 2, base, base + 2, base + 3 });
-    };
-    // Rings arrive at the sim's 0.25u sample step; every second one is enough.
-    // 0.5u is the road ribbon's own chord scale (0.48), and the berm top hides
-    // under a 0.34u-thick deck, so the extra chord sag can't poke through.
-    for (const auto& run : tb.berms) {
-        if (run.size() < 2) continue;
-        float3 A[4], B[4];
-        run[0].corners(gy, A);
-        for (size_t i = 1; i < run.size(); i++) {
-            if (i % 2 && i + 1 < run.size()) continue;
-            run[i].corners(gy, B);
-            quad(A[0], A[1], B[1], B[0]); // left slope
-            quad(A[1], A[2], B[2], B[1]); // top, under the road
-            quad(A[2], A[3], B[3], B[2]); // right slope
-            for (int k = 0; k < 4; k++) A[k] = B[k];
-        }
-    }
-    if (!mBerms.verts.empty()) buildReceiver(mBerms);
+    // `floor` parts to it (buildStructuresReceiver). The berms are the
+    // ground's (buildBermLand).
 }
 
 void TtpRenderer::buildStructuresReceiver() {
@@ -3131,7 +3092,7 @@ void TtpRenderer::fillObstacles(ttp::rt::Obstacles& out) {
         at.clear();
         low.clear();
     };
-    for (const Mesh* m : { &mStructures, &mBerms, &mBoulders, &mLandmarks, &mGantry }) {
+    for (const Mesh* m : { &mStructures, &mBoulders, &mLandmarks, &mGantry }) {
         for (const Vertex& v : m->verts) vertex({ v.px, v.py, v.pz });
         faces(m->idx);
     }

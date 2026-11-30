@@ -458,8 +458,8 @@ export const SET_GROUND = {
   // land rolls; its floor wider than a cell of the ground's grid (9 u), which
   // would otherwise draw its chords over the rails and leave the line in
   // pieces with the train riding through the hill. Round the east bend it
-  // keeps outside the grass berm under the raised road: a berm is no ground
-  // a drape lies on, so rails through it lay under it with the train. The
+  // keeps outside the berm under the raised road, whose slope under the
+  // kerb is no bed for a line. The
   // builder lays the rails on a smooth curve through the chords' ends
   // (set_prototypes.py ore_line). A form's x/z is in its own turned frame
   // (TtpRenderer::setupTerrain).

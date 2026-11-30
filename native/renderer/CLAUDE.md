@@ -536,12 +536,12 @@ it. LOW road sits IN the land: the field stands `kVergeDrop` under the deck's
 top beside it, and the VERGE BAND (below) lays the land up to the kerb's foot,
 so only the kerb stands over the ground. Only RAISED road, a crossing or a
 ramp from its first pillar, shows stilts (`kRaiseDrop`), the toy-track read.
-Road on a hill keeps its berm's top tucked just under the deck's top, so it
-too shows only the kerb. Dropping the berm under the slab cures a sub-pixel
-sliver of slab side that crawls along a far crest at 4P, but bares a dark slab
-edge under every far kerb on a hill; the user kept the kerb-only look. It is
-renderer-only: the sim never reads it, and pillars, berms and the gantry still
-stand on `groundY` with their feet buried.
+Road on a hill stands on its berm, which is land (below), its top tucked
+just under the kerb, so it too shows only the kerb. Dropping the berm under
+the slab cures a sub-pixel sliver of slab side that crawls along a far crest
+at 4P, but bares a dark slab edge under every far kerb on a hill; the user
+kept the kerb-only look. It is renderer-only: the sim never reads it, and
+pillars and the gantry still stand on `groundY` with their feet buried.
 
 **A cup builds its own piers** (`theme.pier`, `buildStructures`): stone in
 courses, painted concrete, timber. The sim's pillar is a 0.5 u column whatever
@@ -569,7 +569,13 @@ to do both:
   ground, so a ramp keeps its stilts and what lies under it), and so does
   road on its own pillars however low (a hop over the beach shows every
   pier, not a sand wedge swallowing them); road the
-  land itself stands beside keeps it however high it runs (a cut). A short
+  land itself stands beside keeps it however high it runs (a cut). Road is
+  low by its middle as well as by its edge, so a banked bend's high side
+  lies in the land too (read at that edge alone it stood on stilts it does
+  not have, its slab side bare round the bend). The apron comes down to the
+  land as a berm does, `kBermRun` a unit it falls and never in less than
+  `kApronRun`: where the land lies well under the kerb (that high side, the
+  beach's plain by the sea) a short run stood as a sheer bank. A short
   rise in the deck (a jump's lip, a crest hump) stands out of the land: the
   apron follows the deck's top less what it rises over the chord either side.
 - **The land at the kerb.** Past the apron the band is the field as its OWN
@@ -591,6 +597,28 @@ to do both:
   level; a `near` form's rise passes, below), at the sea and a pond, where another road at its
   height is nearer (that road's band takes the ground), and under another
   strand's deck it is capped like the grid.
+- **IT WEARS THE GRID'S COLOUR** (`landAlbedo`): the albedo the grid's mesh
+  interpolates under it (`gridAlbedoAt`), so wherever the two meet, cross or
+  hand over they are one colour. A tint sampled at the band's own step was
+  another colour than the grid's 9 u wash wherever it changed inside a
+  cell, and every place the grid's chords came up through the band (a
+  flank, the band's end) showed it as a sand wedge or a staircase. What is
+  the band's own is its shape where it stands clear over the grid (the
+  apron, a `near` flank): its normal, for its light and its steep face's
+  colour, from `kBandOwnLift` over the grid, none at a crossing.
+- **A BERM IS LAND** (`buildBermLand`). Raised road on no pillars stands on
+  an embankment drawn in the ground's mesh after the band, in the ground's
+  colour, canvas, light and sun map, and in every lookup (`GroundGrid`'s
+  band). Each side runs from under the kerb down to the land drawn beside it
+  on a smoothstep, a rounded shoulder and a toe lying into the land,
+  `kBermRun` out a unit it falls, never past the builder's `flare` (kept off
+  any other strand) nor past the band's reach on a bend's inside. A run
+  that ends at height (a bridge on, another strand near) slopes on down
+  along the road as its nose, short of any lower road: an abutment the deck
+  runs on from. A loft of its own, in the canvas's colour on a straight
+  slope to the plain, stood out of a tinted field as a wedge, its end cut
+  square. The keep-outs (`inBerm`, `bermY`, `bermEdge`) still read the
+  builder's rings, which reach at least as far.
 
 - **NO GROUND THROUGH A DECK, PROVABLY.** The cap is per grid vertex
   (`buildTerrainCap`): every triangle a deck section touches keeps its corners
@@ -769,7 +797,8 @@ to do both:
   is split in two), so `vground.mat`'s branch covers whole facets and the edge
   is the mesh's own, as crisp as the rock pieces' cut faces. An interpolated
   weight or a noise threshold blurs it into camouflage blobs: never go back to
-  one. Structures, berms and the flat sheet keep 1 and skip the branch.
+  one. Structures and the flat sheet keep 1 and skip the branch; a berm is
+  the ground's, and no berm climbs the `rise` a cliff needs.
   Every rock facet has corners of its own carrying its shade in their colour,
   baked from its normal: the shader's screen-derivative normal was most of
   what a bare rock pixel cost on the box.
@@ -799,11 +828,13 @@ to do both:
   undefined.
 - **A form's `tint` is the ground's colour, never a texture**: a multiplier
   per grid vertex (`landTint`), so at the 9 u step it is a broad wash (a
-  piste); a `paint` is a tint with no shape. What must break crisply is a
+  piste); a `paint` is a tint with no shape. THE CANVAS UNDER IT IS ONE
+  COLOUR per biome (`groundPalette`): banding in it maps world XZ, so it ran
+  as stripes across a beach or a lawn and, over a hill, as contour terraces
+  down its flank; only the playroom's boards keep theirs. What must break crisply is a
   piece draped on the form: a glacier's ice as a tint read as a colour
   gradient (set_prototypes.py `glacier_tongue_build`). The band
-  samples it at its own step but comes to the grid's over its last rows, or
-  its end shows as a ragged patch of another colour. On a convex slope the grid's chords run under the curve the
+  and the berms wear it as the grid lays it (above). On a convex slope the grid's chords run under the curve the
   parts were built on, so `buildTerrainGrid` lifts each vertex there by what a
   chord misses; a part floats only if that is bypassed.
 - **The beach rolls inland only** (`beachMask`): its dunes stand inside the
@@ -887,7 +918,7 @@ parameterisation, and the reasons are the rule:
   renders it through the ESM's camera), which works only for a surface that is
   single-valued under a near-overhead sun. Depth-tested, so the verge band
   lying over the grid wins its texels.
-- **The STRUCTURES and BERMS** (also vground.mat, white albedo) share a SECOND
+- **The STRUCTURES** (also vground.mat, white albedo) share a SECOND
   light-space map, DEPTH-TESTED. One map cannot hold the ground and an occluder
   above it: drawing the occluder erases the very texels of its own cast shadow.
 - **The DECK** (vroad.mat) taps a map in TRACK space (vroadvis.mat): a barrel roll
@@ -1106,9 +1137,8 @@ things differ from the scatter, both deliberate. They CAST into the sun bake
 (the baked run inherits the caster layer) — the bake is per track, so it costs
 build time, never frame time. And everything seeded after them keeps out of
 their oriented footprints (`mSetFeet`): they are authored, so they win their
-ground. The scatters keep out of the grass berms the same way (`inBerm`), since
-they ground a piece on the terrain beneath one; the verge band starts at the
-berm's foot. **What the scatters stand reads the ground at its own foot**,
+ground. The scatters keep out of the berms the same way (`inBerm`): a
+berm's slope under the kerb is no spot for a piece. **What the scatters stand reads the ground at its own foot**,
 since the band's apron is a slope through the very strip they dress: a prop
 under its model's own footprint, lying tilted on the slope if it is squat (a
 bale on a bank) and standing plumb if tall, dropped, never sunk, where its
