@@ -5514,6 +5514,7 @@ def rock_poolers_park():
             (1.4, 'lavender', (0xff5040, 0x339cf2), False), (3.8, 'salmon', (), True))
     BUS = 9.6
     bays = [z for z, *_ in VANS] + [BUS]
+    KX, KZ = -3.3, -1.6                                    # the kiosk, between the second and third bays
     # (round 17, "the camper road starts and ends in nothing": it now leaves
     # the main road in a flared mouth at the kerb's foot and ends in a
     # turning circle round a turf island; its gravel is one colour and its
@@ -5612,6 +5613,8 @@ def rock_poolers_park():
                     L = math.hypot(bx - ax, bz - az) or 1.0
                     ox, oz = -side * (bz - az) / L, side * (bx - ax) / L   # out from the lane
                     d = 0.35 + 0.25 * (jitter(k, side, 6.1) + 0.5)
+                    if abs(x + ox * d - KX) < 1.6 and abs(z + oz * d - KZ) < 1.3:
+                        continue                                     # nothing grows in the kiosk's yard (round 43: a tuft stood through its counter)
                     if jitter(k, side + 3, 6.1) > 0.15:
                         rowed(sphere(0.34, (x + ox * d, 0.1, z + oz * d), 'grey', scale=(1.3, 0.6, 1.0), yaw=k), 22)
                         continue
@@ -5638,8 +5641,8 @@ def rock_poolers_park():
     # side it was the piece's nearest corner to the kerb, and the verge came
     # down to it in a bank), its awning and counter to the lane and the road
     # beyond it (round 42: turned to the sea, the racer saw its blank back)
-    kiosk(-3.3, -1.6, 0.0)
-    flag_on_pole((-3.9, 0, -0.6), 1.4, (0x339cf2, 0xfff6eb), 'anim_flutter:p=2.2#park')
+    kiosk(KX, KZ, 0.0)
+    flag_on_pole((KX - 0.6, 0, KZ + 1.0), 1.4, (0x339cf2, 0xfff6eb), 'anim_flutter:p=2.2#park')
     for k, (col, st) in enumerate(((0xffc044, 0xff5040), (0x339cf2, 0xfff6eb), (0x22c46e, 0xffc044))):
         surfboard(-1.6 + 0.03 * k, 3.6 + 0.22 * k, 0.0, col, st, lean=0.3)
     join_still('park')
