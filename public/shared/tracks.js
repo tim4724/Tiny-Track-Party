@@ -1127,14 +1127,14 @@ export const TRACKS = {
       // green, not a dune with a green cap
       { kind: 'paint', u: 0.96978, lat: -30, len: 50, r: 14, w: 6, tint: 0x5f9f5f },
       { kind: 'paint', u: 0.0, lat: -12, len: 50, r: 6, w: 4, tint: 0x5f9f5f },
-      { kind: 'ridge', u: 0.89, lat: 35, r: 16, h: 9, top: 0.2, tint: 0xa8d090 },
+      { kind: 'ridge', u: 0.89, lat: 35, yaw: 90, len: 18, r: 15, h: 7.5, top: 0.35, tint: 0xa8d090 },   // (a crest across the lap, not a peak: round 43)
       // Taper the north shoulder before the seafront lots. Leave room for
       // the ground grid to come down behind the end walls and rear doors.
       { kind: 'ridge', u: 0.87, lat: 12, len: 24, r: 6, r1: 9, h: 1.6, h1: 4.5, top: 0.2, near: 0.5, tint: 0xa8d090 },
       // its marram's green down the flank to the north run's kerb and up to
       // the crest: under the ridges' own pale tint it stood a bare sand cone
       { kind: 'paint', u: 0.87, lat: 12, len: 24, r: 6, w: 5, tint: 0x86b872 },
-      { kind: 'paint', u: 0.89, lat: 31, len: 10, r: 13, w: 8, tint: 0x86b872 },
+      { kind: 'paint', u: 0.89, lat: 33, yaw: 90, len: 20, r: 12, w: 8, tint: 0x86b872 },
       // the patrol's patch of sand where the cars land off the hop
       { kind: 'ridge', u: 0.18935, lat: -16.988, len: 12, r: 13, h: 0.78, top: 0.55, near: 0.4, w: 6 },
       // the surf club's rise by the hop and the camp's by the hook, each at
@@ -1147,7 +1147,7 @@ export const TRACKS = {
       { kind: 'ridge', u: 0.71774, lat: 17.473, yaw: -2.39, len: 26, r: 13, h: 1.15, top: 0.55, near: 0.4, w: 4 },
       { kind: 'clear', u: 0.96978, lat: -30, len: 50, r: 20 },
       { kind: 'clear', u: 0.0, lat: -12, len: 50, r: 9 },
-      { kind: 'clear', u: 0.89, lat: 35, r: 16 },
+      { kind: 'clear', u: 0.89, lat: 35, yaw: 90, len: 18, r: 15 },
       { kind: 'clear', u: 0.87, lat: 12, len: 30, r: 9 },
       // nothing seeded between the surf contest and the kerb (a palm stood
       // in front of its tower)
