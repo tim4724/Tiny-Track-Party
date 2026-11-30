@@ -5357,14 +5357,18 @@ def rock_poolers_park():
     # height and the mouth reaches the kerb's own foot)
     path = [(5.85, -11.4), (4.6, -11.7), (2.4, -11.4), (0.2, -10.0), (-0.8, -6.6), (-0.6, 0.0), (-1.0, 6.0),
             (-1.3, 10.4), (-1.5, 12.6), (-1.6, 14.2)]
-    for _ in range(2 if LITE else 3):                     # Chaikin: its bends worn round (the box's lane a pass coarser)
+    for _ in range(3):                                    # Chaikin: its bends worn round
         path = [path[0]] + [q for a_, b_ in zip(path, path[1:])
                             for q in ((0.75 * a_[0] + 0.25 * b_[0], 0.75 * a_[1] + 0.25 * b_[1]),
                                       (0.25 * a_[0] + 0.75 * b_[0], 0.25 * a_[1] + 0.75 * b_[1]))] + [path[-1]]
     # across it, from its sea side: the edge, the gravel, the ruts a car's
     # track apart with the hump between, the gravel, the edge; a bay on the
-    # sea side for each van; wider at the mouth
-    RUT0, RUT1, Y = 0.3, 0.68, 0.05
+    # sea side for each van; wider at the mouth. It drapes by its corners,
+    # so its shoulders are cut in thirds and it lies a little over the land:
+    # in halves a hand over it, the land's creases came up through the bays
+    # and the mouth in pale shards (round 42; the box's rows, a pass
+    # coarser, let more through)
+    RUT0, RUT1, Y = 0.3, 0.68, 0.09
     # The turning loop (round 18, "the loop is not connected to the road": a
     # closed ring of rut on a disc at the lane's end, the lane's own ruts
     # stopping at its rim). The lane now runs INTO it: it meets the loop's
@@ -5388,15 +5392,16 @@ def rock_poolers_park():
         # ragged apron on the wrong side with the vans beside bare sand.)
         k = smooth01(math.hypot(x - ex, z - ez) / 3.2)     # the shoulders, gone at the loop
         road, sea = RUT1 + 0.02 + (road - RUT1) * k, RUT1 + 0.02 + (sea - RUT1) * k
-        offs = (-road, -0.5 * (road + RUT1), -RUT1, -RUT0, RUT0, RUT1, 0.5 * (sea + RUT1), sea)
+        offs = ([-road + (road - RUT1) * t / 3 for t in range(3)] + [-RUT1, -RUT0, RUT0, RUT1]
+                + [RUT1 + (sea - RUT1) * t / 3 for t in range(1, 4)])
         rows.append([(x + nx * o, Y, z + nz * o) for o in offs])
     def lane():
         groups = {}
         for i in range(len(rows) - 1):
-            for j in range(7):
-                if j in (2, 4):
+            for j in range(len(rows[i]) - 1):
+                if j in (3, 5):
                     key = ('bark', 12)                               # the ruts
-                elif j == 3 and 6 < i < len(rows) - 12 and noise2(0.12 * i, 0.5, 4.2) > 0.1:
+                elif j == 4 and 6 < i < len(rows) - 12 and noise2(0.12 * i, 0.5, 4.2) > 0.1:
                     key = ('olive', 6)                               # a faint grass crown, in lengths
                 else:
                     key = ('gravel', 31)                             # the gravel
@@ -5409,7 +5414,8 @@ def rock_poolers_park():
         N = 16 if LITE else 28
         for (r0, r1, key) in ((0.0, LOOP - 1.25, ('olive', 6)), (LOOP - 1.25, LOOP - RUT1, ('gravel', 31)),
                               (LOOP - RUT1, LOOP - RUT0, ('bark', 12)), (LOOP - RUT0, LOOP + RUT0, ('gravel', 31)),
-                              (LOOP + RUT0, LOOP + RUT1, ('bark', 12)), (LOOP + RUT1, LOOP + 2.0, ('gravel', 31))):
+                              (LOOP + RUT0, LOOP + RUT1, ('bark', 12)), (LOOP + RUT1, LOOP + 1.35, ('gravel', 31)),
+                              (LOOP + 1.35, LOOP + 2.0, ('gravel', 31))):
             for k in range(N):
                 a0, a1 = 2 * math.pi * k / N, 2 * math.pi * (k + 1) / N
                 # its gravel a hand under the lane, its ruts a hand over: the
@@ -5432,7 +5438,7 @@ def rock_poolers_park():
     def verge():
         with plain_parts():
             for side, edge in ((-1, [r[0] for r in rows]), (1, [r[-1] for r in rows])):
-                for k in range(14, len(edge) - 18, 4):              # none at the mouth, none in the loop
+                for k in range(28, len(edge) - 36, 8) if LITE else range(14, len(edge) - 18, 4):   # none at the mouth, none in the loop (the box's half as many)
                     x, _, z = edge[k]
                     if side > 0 and any(abs(z - bz) < 1.8 for bz in bays):
                         continue                                     # the bays' mouths kept open
