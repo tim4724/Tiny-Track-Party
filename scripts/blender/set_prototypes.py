@@ -7335,7 +7335,10 @@ def deckchair(at, yaw, color, wood=0x9a7b55):
 
 def sun_lounger(at, yaw, color, frame=0xfff6eb):
     """A sun lounger a car long, its head to -X turned by `yaw`: a low white
-    frame on two pairs of legs, the mattress in `color`, its back raised."""
+    frame on four slim legs, the mattress in `color`, its back raised on a
+    strut each side down to the frame. (Round 42: the legs were boards the
+    frame's width and the back stood on a solid board to the sand, which
+    read as white blocks under every lounger.)"""
     x, y, z = at
     c, s = math.cos(yaw), math.sin(yaw)
     def W(lx, ly, lz):
@@ -7343,12 +7346,14 @@ def sun_lounger(at, yaw, color, frame=0xfff6eb):
     with plain_parts():
         box((0.62, 0.05, 0.36), W(0.14, 0.15, 0.0), frame, yaw=yaw)
         box((0.6, 0.05, 0.3), W(0.14, 0.2, 0.0), color, yaw=yaw)
-        for lx in (-0.1, 0.38):
-            box((0.05, 0.14, 0.36), W(lx, 0.07, 0.0), frame, yaw=yaw)
+        for lx in (-0.12, 0.4):
+            for sz in (-0.15, 0.15):
+                box((0.05, 0.14, 0.05), W(lx, 0.065, sz), frame, yaw=yaw)
         poly([W(-0.17, 0.2, -0.15), W(-0.17, 0.2, 0.15), W(-0.46, 0.44, 0.15), W(-0.46, 0.44, -0.15)], [(0, 1, 2, 3)], color)
         for sz in (-0.17, 0.17):
             beam(W(-0.17, 0.16, sz), W(-0.47, 0.42, sz), 0.04, frame)
-        beam(W(-0.4, 0.0, 0.0), W(-0.4, 0.36, 0.0), 0.05, frame, d=0.3)       # the back's prop
+        for sz in (-0.13, 0.13):                                                # the back's struts, inside its rails
+            beam(W(-0.35, 0.32, sz), W(0.0, 0.15, sz), 0.04, frame)
 
 def beach_walk(pts, w=0.7, color=0x9a7b55, step=0.34):
     """Duckboards laid over the sand along the (x, z) line `pts`: planks
