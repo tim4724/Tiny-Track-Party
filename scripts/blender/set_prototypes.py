@@ -20680,14 +20680,31 @@ def stockade_gate():
         # `drape_wall`: it rides the low land along its length, the verge,
         # where a plain drape would hang it up the bank's face). Round 42:
         # hung on the posts' outer faces and splayed out, the island's stood
-        # a unit and more into the bank ("door clips into hill").
+        # a unit and more into the bank ("door clips into hill"). Its face to
+        # the road is a gate's: the boards' joints, three ledges and a brace
+        # rising from the hinge to the free end, in a lighter cut of the
+        # wood, and black iron straps on the top and bottom ledges hooked to
+        # pintles in the post (round 42: ledges in the boards' own shade, it
+        # read side on as a plain board stood before the bank).
+        L, z0 = 4.1, -0.05                                      # its length, its hinge end at the post
+        cz, z1 = z0 - L / 2, z0 - L
+        rise, run = 1.75, L - 0.8
         for sx in (-1, 1):
-            yw, cx, cz = 0.0, sx * (GX - 0.44), -2.1
-            box((0.16, 3.1, 4.1), (cx, 1.15, cz), plank, yaw=yw)
+            cx = sx * (GX - 0.44)
+            def face(d):                                        # x on the road face, d proud of it
+                return cx - sx * (0.08 + d)
+            box((0.16, 3.1, L), (cx, 1.15, cz), plank)
             with plain_parts():
-                for y in (0.5, 2.1):
-                    box((0.1, 0.24, 4.1), (cx - sx * 0.12, y, cz), dark, yaw=yw)
-                box((0.1, 0.2, 4.2), (cx - sx * 0.12, 1.3, cz), dark, yaw=yw, pitch=0.38)
+                if not LITE:
+                    for k in range(1, 8):                       # the boards' joints
+                        rowed(box((0.03, 2.95, 0.05), (face(0.015), 1.2, z1 + L * k / 8), plank), 31)
+                for y in (0.35, 1.3, 2.3):                      # the ledges
+                    rowed(box((0.1, 0.26, L - 0.1), (face(0.05), y, cz), plank), 9)
+                rowed(box((0.1, 0.22, math.hypot(rise, run)), (face(0.08), 1.32, cz), plank,
+                          pitch=-math.atan2(rise, run)), 9)    # the brace, its foot at the hinge, over the ledges
+                for y in (0.35, 2.3):                           # the straps, onto the post's pintles
+                    box((0.03, 0.12, 1.7), (face(0.145), y, z0 - 0.85), 'dark')
+                    box((0.5, 0.14, 0.2), (sx * (GX - 0.4), y, z0 + 0.06), 'dark')
     draped('wall', leaves)
 
 lite_too('stockade-gate')
