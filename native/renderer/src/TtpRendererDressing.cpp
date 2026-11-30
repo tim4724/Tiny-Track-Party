@@ -2022,12 +2022,16 @@ void TtpRenderer::buildWater(const TrackBin& tb) {
         { WATER_INNER + 180,  2,     1,     KEEP },
         { 2600,               2,     1,     KEEP },
     };
-    static const float WET[5][2] = { // [radius, alpha]
+    // THE DAMP SAND: every shore goes from dry sand to the water through it,
+    // darkening all the way to the waterline and on under the shallows'
+    // feathered edge, so sand never meets water as a line.
+    static const float WET[6][2] = { // [radius, alpha]
         { WATER_INNER - 13,   0 },
-        { WATER_INNER + kWetEdge, 0.08f },   // the shelf's edge: the land stands from here (mWetLine)
-        { WATER_INNER - 7.5f, 0.24f },       // the tide line, soft enough to hide the spokes' chords
-        { WATER_INNER - 2,    0.42f },
-        { WATER_INNER + 2.5f, 0.5f },
+        { WATER_INNER + kWetEdge, 0.12f },   // the shelf's edge: the land stands from here (mWetLine)
+        { WATER_INNER - 7.0f, 0.3f },        // the tide line, soft enough to hide the spokes' chords
+        { WATER_INNER - 3.0f, 0.5f },
+        { WATER_INNER,        0.6f },
+        { WATER_INNER + 4.0f, 0.62f },
     };
     // The sailboat anchors off the same curve, from buildLandmarks after this
     // stack is gone, so the stored copy owns its Shoreline.
@@ -2047,6 +2051,11 @@ void TtpRenderer::buildWater(const TrackBin& tb) {
             const std::function<float(float, float)>& yAt,
             const std::function<uint32_t(int, int)>& colAt) {
         const int rings = (int) radii.size();
+        // Each spoke's rings run outward and never back over one another (a
+        // bay's held and opened rings, read off the road, can land inside a
+        // ring laid off the waterline): a fold drew the sheet twice over
+        // itself as a hard line across the shallows.
+        std::vector<float> was(SEG + 1, -1e30f);
         for (int ri = 0; ri < rings; ri++) {
             const float off = radii[ri] - WATER_INNER;
             // The outline relaxes back to a circle as the water deepens — out
@@ -2059,6 +2068,8 @@ void TtpRenderer::buildWater(const TrackBin& tb) {
                                    : sunk[ri] == OPEN ? sup[si] + kSinkOpen : r;
                     r += (to - r) * calm[si];
                 }
+                r = std::max(r, was[si] + 0.05f);
+                was[si] = r;
                 const float x = cosA[si] * r, z = sinA[si] * r;
                 m.verts.push_back({ x, yAt(x, z), z, colAt(ri, si) });
             }
@@ -2096,7 +2107,10 @@ void TtpRenderer::buildWater(const TrackBin& tb) {
             float t = BANDS[ri].colour;
             if (t < 0.8f) t += (0.8f - t) * calm[si];
             const float3 c = t <= 1 ? mix(foam, shallow, t) : mix(shallow, deep, t - 1);
-            return packShown(c, WATER_SHADE, BANDS[ri].alpha);
+            // Where no surf breaks, the shallows come in clear over the damp
+            // sand rather than as an opaque rim.
+            static const float CALM_ALPHA[9] = { 0, 0.35f, 0.7f, 0.82f, 0.86f, 0.95f, 1, 1, 1 };
+            return packShown(c, WATER_SHADE, BANDS[ri].alpha + (CALM_ALPHA[ri] - BANDS[ri].alpha) * calm[si]);
         });
         // The JS sheet is Lambert, but it's FLAT and horizontal, so its shading
         // is one constant — folded into the vertex colours instead, since the

@@ -818,7 +818,11 @@ to do both:
   the verge band's at the edge itself. It is measured as DRAWN, the true
   distance to the polylines `buildWater` lays (`shoreDist`, one set of
   spokes for both), never the polar radius: along a bay's flank that is many
-  times the distance to the water, and a hill stood out over it. The same
+  times the distance to the water, and a hill stood out over it. Every shore
+  reaches the water through the damp sand (`buildWater`'s `WET`), darkening
+  to the waterline and on under the shallows' feather, and a lagoon's
+  shallows (no surf) come in clear over it; a spoke's rings never fold back
+  over one another, or the sheet drew twice over itself as a hard line. The same
   drawn waterline is every keep-out's (`inSea`: scatter, props, clutter,
   `spotIssue`), and it is rounded over a few spokes, since a spit between
   two bays turns within one and drew as a spike.
