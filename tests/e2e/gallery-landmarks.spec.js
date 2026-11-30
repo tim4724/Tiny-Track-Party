@@ -424,7 +424,7 @@ test('landmark gallery page: Full and Lite compared', async ({ page }) => {
     return [L.race().step, p.x, p.y, p.z];
   };
   await expect.poll(async () => { const [a, b] = await both(car); return JSON.stringify(a) === JSON.stringify(b); }).toBe(true);
-  await page.keyboard.press('ArrowLeft');
+  await page.keyboard.press('Shift+ArrowLeft');
   await expect.poll(async () => { const [a, b] = await both(car); return JSON.stringify(a) === JSON.stringify(b); }).toBe(true);
 
   // Compare opens on the free camera (in a race, the race's own), and it is
