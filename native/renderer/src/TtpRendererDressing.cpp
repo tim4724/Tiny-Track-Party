@@ -2012,10 +2012,12 @@ void TtpRenderer::buildWater(const TrackBin& tb) {
     struct Band { float r, colour, alpha; Sunk sunk; };
     // colour 0..2 = foam→shallow→deep
     static const Band BANDS[9] = {
+        // The surf: foam feathered in off the damp sand and thinning into
+        // the shallows over a few units, never a strip with an edge.
         { WATER_INNER,        0,     0,     KEEP },
-        { WATER_INNER + 1.2f, 0,     0.9f,  KEEP },
-        { WATER_INNER + 4.0f, 0,     0.92f, KEEP },
-        { WATER_INNER + 4.4f, 0.8f,  0.88f, KEEP },
+        { WATER_INNER + 1.6f, 0.1f,  0.7f,  KEEP },
+        { WATER_INNER + 3.6f, 0.35f, 0.86f, KEEP },
+        { WATER_INNER + 6.5f, 0.8f,  0.88f, KEEP },
         { WATER_INNER + 9,    0.9f,  0.86f, HOLD },
         { WATER_INNER + 20,   1,     0.95f, OPEN },
         { WATER_INNER + 60,   1.55f, 1,     KEEP },
@@ -2031,7 +2033,7 @@ void TtpRenderer::buildWater(const TrackBin& tb) {
         { WATER_INNER - 7.0f, 0.3f },        // the tide line, soft enough to hide the spokes' chords
         { WATER_INNER - 3.0f, 0.5f },
         { WATER_INNER,        0.6f },
-        { WATER_INNER + 4.0f, 0.62f },
+        { WATER_INNER + 7.0f, 0.62f },
     };
     // The sailboat anchors off the same curve, from buildLandmarks after this
     // stack is gone, so the stored copy owns its Shoreline.

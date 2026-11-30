@@ -596,7 +596,12 @@ to do both:
   `kHoldSlope` a unit as it nears one, so a piece's flat parts stand at their
   level; a `near` form's rise passes, below), at the sea and a pond, where another road at its
   height is nearer (that road's band takes the ground), and under another
-  strand's deck it is capped like the grid.
+  strand's deck it is capped like the grid. But for its FIRST ROW, under
+  the kerb, which yields to water only: held over damp sand or inside a
+  footprint at the kerb, the land beside low road on the beach and between
+  a gantry's legs lay at the plain with the slab's dark side bare. No piece
+  stands that near the deck (`spotIssue`'s MARGIN), so the face from the
+  kerb down to the second row buries nothing.
 - **IT WEARS THE GRID'S COLOUR** (`landAlbedo`): the albedo the grid's mesh
   interpolates under it (`gridAlbedoAt`), so wherever the two meet, cross or
   hand over they are one colour. A tint sampled at the band's own step was
@@ -604,8 +609,10 @@ to do both:
   cell, and every place the grid's chords came up through the band (a
   flank, the band's end) showed it as a sand wedge or a staircase. What is
   the band's own is its shape where it stands clear over the grid (the
-  apron, a `near` flank): its normal, for its light and its steep face's
-  colour, from `kBandOwnLift` over the grid, none at a crossing.
+  apron, a `near` flank): its normal, for its light only, from
+  `kBandOwnLift` over the grid, none at a crossing nor where a footprint
+  holds it down. Its steep faces keep the grid's colour too: browned by
+  their own normal they stood out of the grid's wash as patches.
 - **A BERM IS LAND** (`buildBermLand`). Raised road on no pillars stands on
   an embankment drawn in the ground's mesh after the band, in the ground's
   colour, canvas, light and sun map, and in every lookup (`GroundGrid`'s

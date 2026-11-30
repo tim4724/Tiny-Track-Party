@@ -6971,33 +6971,20 @@ def drift_dune_sheet():
         x, y, z = v
         blow = math.sin(0.21 * x + 0.33 * z + 0.8) + 0.6 * math.sin(0.47 * x - 0.19 * z + 2.2)
         return min(9.0 * (up - 0.8), 2.0 * (y - 1.5)) + 0.6 * blow - 2.5 * max(0.0, -blow - 0.7)
-    def clip(poly, fs):
-        out = []
-        for i in range(len(poly)):
-            a, b, fa, fb = poly[i], poly[(i + 1) % len(poly)], fs[i], fs[(i + 1) % len(poly)]
-            if fa >= 0:
-                out.append(a)
-            if (fa >= 0) != (fb >= 0):
-                k = fa / (fa - fb)
-                out.append(tuple(a[j] + (b[j] - a[j]) * k for j in range(3)))
-        return out if len(out) >= 3 else None
-    verts, index, polys, kinds = [], {}, [], []
+    # Marram or sand by VERTEX, each vertex one swatch, so the colour blends
+    # across the quads between them as the land's own tints do: cut along
+    # the line with each side its own colour, the drifts read as flat olive
+    # mats with crisp polygon holes of sand in them.
+    verts, index, polys, marram = [], {}, [], []
     for idx, q in quads:
-        fs = [grass(k, v) for k, v in zip(idx, q)]
-        for kind, sgn in (('marram', 1.0), ('sand', -1.0)):
-            part = clip(q, [sgn * f if f != 0 else sgn * 1e-6 for f in fs])
-            if not part:
-                continue
-            ids = []
-            for v in part:
-                key = tuple(round(c, 4) for c in v)
-                if key not in index:
-                    index[key] = len(verts)
-                    verts.append(P(*v))
-                ids.append(index[key])
-            if len(set(ids)) >= 3:
-                polys.append(ids)
-                kinds.append(kind)
+        ids = []
+        for k, v in zip(idx, q):
+            if k not in index:
+                index[k] = len(verts)
+                verts.append(P(*v))
+                marram.append(grass(k, v) > 0)
+            ids.append(index[k])
+        polys.append(ids)
     me = bpy.data.meshes.new('dune')
     me.from_pydata([tuple(v) for v in verts], [], polys)
     me.update()
@@ -7006,13 +6993,13 @@ def drift_dune_sheet():
             p.flip()
         p.use_smooth = True
     me.set_sharp_from_angle(angle=math.radians(40))
-    # one sheet, its two colours by face: the atlas swatch per face (shade()
-    # leaves a part with no `swatch` as built)
+    # one sheet, its two colours by vertex: the atlas swatch per corner
+    # (shade() leaves a part with no `swatch` as built)
     me.materials.append(atlas_material())
     uv = me.uv_layers.new(name='UVMap')
-    for p, kind in zip(me.polygons, kinds):
-        (sx, sy), row = (SWATCH['gravel'], 2) if kind == 'sand' else (SWATCH['olive'], 0)
-        for li in p.loop_indices:
+    for p in me.polygons:
+        for li, vi in zip(p.loop_indices, p.vertices):
+            (sx, sy), row = (SWATCH['olive'], 0) if marram[vi] else (SWATCH['gravel'], 2)
             uv.data[li].uv = ((sx + 12) / 128, 1 - (sy + 0.5 + row) / 128)
     o = bpy.data.objects.new('dune', me)
     bpy.context.scene.collection.objects.link(o)

@@ -272,8 +272,9 @@ void TtpRenderer::buildShoreSpokes(const TrackBin& tb) {
     }
     // The waterline, rounded: where two bays leave a spit between them, or a
     // bay's flank meets the open shore, the curve turns within a spoke or two
-    // and the chords drew it as a spike.
-    for (int pass = 0; pass < 2; pass++) {
+    // and the chords drew it as a spike, and over two passes still as a run
+    // of straight chords kinked where the turn began and ended.
+    for (int pass = 0; pass < 4; pass++) {
         std::vector<float> r(sp.r);
         for (int si = 0; si <= kShoreSeg; si++) {
             const int a = (si + kShoreSeg - 1) % kShoreSeg, b = (si + 1) % kShoreSeg;
@@ -917,16 +918,30 @@ void TtpRenderer::buildTerrainGrid(const TrackBin& tb) {
     }
 }
 
-float TtpRenderer::bandHold(float x, float z, float nearRise, float& rise) const {
+float TtpRenderer::bandHold(float x, float z, float nearRise, float& rise, bool kerb) const {
     float hold = 1.0f;
     // Under at the shelf: the damp sand and the sea lie on the grid's flat.
-    if (!mWetLine.empty()) hold = std::min(hold, smooth01((shoreDist(mWetLine, x, z, 2.0f) + 1.0f) / 2.0f));
+    // Under the kerb only the water holds it (below).
+    if (!mWetLine.empty()) {
+        hold = kerb ? smooth01(shoreDist(mShoreLine, x, z, 2.0f) - 0.5f)
+                    : smooth01((shoreDist(mWetLine, x, z, 2.0f) + 1.0f) / 2.0f);
+    }
     for (const LandShape& s : mLand) {
         if (s.kind != 7) continue;
         const float dx = x - s.x, dz = z - s.z;
         const float lx = dx * s.ax + dz * s.az, lz = dz * s.ax - dx * s.az;
         const float half = 0.5f * s.len, c = std::min(half, std::max(-half, lz));
         hold = std::min(hold, smooth01((std::sqrt(lx * lx + (lz - c) * (lz - c)) - s.r - 1.0f) / 2.0f));
+    }
+    // THE BAND'S FIRST ROW, under the kerb, stands at the kerb whatever lies
+    // beside it, over damp sand and inside a piece's footprint alike: held
+    // there, the land beside low road on the beach and between a gantry's
+    // legs lay at the plain and the slab's dark side stood bare along the
+    // kerb. No piece stands that near the deck (spotIssue's MARGIN), so the
+    // face from it down to the second row buries nothing.
+    if (kerb) {
+        rise = 1e30f;
+        return hold;
     }
     // A footprint: what lies flat on it stands at the grid's level there, so
     // the band comes down to it, kHoldSlope a unit, and goes under inside.
@@ -1135,6 +1150,7 @@ void TtpRenderer::buildVergeBand(const TrackBin& tb) {
     std::vector<uint8_t> live(P.size(), 0);
     std::vector<float> over(P.size(), 1.0f);   // how far into the hand-over to the grid
     std::vector<float> lift(P.size(), 0.0f);   // how far over the grid it stands
+    std::vector<float> held(P.size(), 1e30f);  // how far over the grid a footprint lets it stand
     for (int k = 0; k < K; k++) {
         const float s = rings[sel[k]].s;
         for (int side = 0; side < 2; side++) {
@@ -1197,12 +1213,26 @@ void TtpRenderer::buildVergeBand(const TrackBin& tb) {
                 // passes their footprints as a `near` form's rise does.
                 float rise = 0.0f;
                 const float pass = std::max(nearRise, e.street * (y - grid + kBandTuck));
-                const float hold = mine ? bandHold(px, pz, pass, rise) : 0.0f;
+                const float hold = mine ? bandHold(px, pz, pass, rise, r == 0) : 0.0f;
                 y = lerp(grid - kBandTuck, std::min(y, grid + rise), hold);
                 live[v] = hold > 0 && y > grid - kBandTuck;
+                held[v] = rise;
                 P[v] = { px, y, pz };
                 over[v] = smooth01((o - b0) / (b1 - b0));
                 lift[v] = y - grid;
+            }
+            // Row 0 sits under the kerb, kBandKerbIn short of its inner
+            // face, so a steep face from it down to row 1 (a footprint at the
+            // kerb, the beach's plain) crossed the kerb's outer foot, where
+            // the slab's side drops from, already a hand under the deck's
+            // top. It stands on the line from row 1 through that foot at its
+            // own height instead, still under the kerb's top.
+            const size_t v0 = vi(k, side, 0), v1 = vi(k, side, 1);
+            const float o0 = std::min(kBandRow[0], kBandKerbIn - cw), o1 = std::min(kBandRow[1], e.reach);
+            if (!tb.kerbBank && live[v0] && o0 < 0 && o1 > 0 && P[v1].y < P[v0].y) {
+                const float y0 = std::max(P[v0].y, std::min(P[v0].y + (P[v0].y - P[v1].y) * -o0 / o1, e.top + tb.kerbH - kApronKerb));
+                lift[v0] += y0 - P[v0].y;
+                P[v0].y = y0;
             }
         }
     }
@@ -1294,14 +1324,16 @@ void TtpRenderer::buildVergeBand(const TrackBin& tb) {
     // grid's chords came up through the band (a flank, the band's end) showed
     // as a wedge or a staircase of it. What is the band's own is its SHAPE
     // where it stands clear over the grid (the apron, a `near` flank): its
-    // normal, for its light and its steep face's colour, by how far it stands
-    // over the grid there, none within kBandOwnLift (a crossing) and none
-    // into the hand-over at its end.
+    // normal, for its light, by how far it stands over the grid there, none
+    // within kBandOwnLift (a crossing), none into the hand-over at its end
+    // and none where a footprint holds it down to the grid (it dives there,
+    // and lit as its own it drew the footprint's edge as a patch).
     for (uint32_t& q : mBandIdx) {
         if (remap[q] == UINT32_MAX) {
             remap[q] = (uint32_t) mBandVerts.size();
             const float3& p = P[q];
-            const float k = live[q] ? (1.0f - over[q]) * smooth01((lift[q] - kBandOwnLift) / kBandOwnRun) : 0.0f;
+            const float k = live[q] ? (1.0f - over[q]) * smooth01((lift[q] - kBandOwnLift) / kBandOwnRun)
+                    * smooth01((held[q] + kBandTuck) / kBandOwnRun) : 0.0f;
             float3 n = nrm[q];
             mBandVerts.push_back({ p.x, p.y, p.z, packAlbedo(landAlbedo(tb.groundKind, p, k, n), 1.0f) });
             mBandNormals.push_back(n);
@@ -1368,12 +1400,7 @@ float3 TtpRenderer::gridNormalAt(float x, float z) const {
 float3 TtpRenderer::landAlbedo(uint32_t groundKind, const float3& p, float k, float3& n) const {
     const float3 ng = gridNormalAt(p.x, p.z);
     n = normalize(mix(ng, length(n) > 1e-9f ? normalize(n) : ng, k));
-    if (k <= 0 || mGroundGrid.h.empty()) return gridAlbedoAt(groundKind, p.x, p.z);
-    const auto at = [&](const auto& f) {
-        return gridLerp(mGroundGrid, p.x, p.z, [&](int c, int r) { return f[gridIndex(c, r)]; });
-    };
-    return mix(gridAlbedoAt(groundKind, p.x, p.z),
-               groundTint(groundKind, at(mGroundDell), at(mGroundBed), n.y) * at(mGroundTint), k);
+    return gridAlbedoAt(groundKind, p.x, p.z);
 }
 
 // BERMS ARE LAND. Raised road on no pillars stands on an embankment, and it
