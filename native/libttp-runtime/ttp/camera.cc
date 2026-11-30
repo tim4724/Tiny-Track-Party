@@ -11,6 +11,27 @@
 namespace ttp {
 namespace rt {
 
+namespace {
+
+// One step of a rig point trailing a MOVING `want`, framed as it was tuned: at
+// 60 Hz, as `x = lerp(x, want, 1 - exp(-k*dt))`. That lerp is frame-rate
+// independent only for a `want` standing still. Behind a moving one it lags
+// v*dt/(exp(k*dt) - 1), which shrinks as dt grows: a long frame snapped the eye
+// at the car and the next short ones let it fall back, a fore-aft lurch
+// whenever frame times vary. Here `want` moves in a straight line across the
+// step and the gap is solved exactly: it decays at k as before and settles on
+// the lag the lerp had at 60 Hz, whatever dt is. At dt = 1/60 this IS that
+// lerp, for any motion, so the tuned framing is kept as it was.
+V3 trail(V3 x, V3 wantWas, V3 want, float k, float dt) {
+    if (dt <= 0) return x;
+    constexpr float TUNED_DT = 1.0f / 60;
+    const float decay = std::exp(-k * dt);
+    const float lag = TUNED_DT / (std::exp(k * TUNED_DT) - 1);  // per unit of want's speed
+    return want - (want - wantWas) * (lag * (1 - decay) / dt) - (wantWas - x) * decay;
+}
+
+}  // namespace
+
 void ChaseCam::update(const ttp::Pose& pose, float spd, float dt, bool monster, bool aim) {
     const V3 p = v3(pose.pos), fwd = v3(pose.forward), up = v3(pose.up);
     const float blendRate = monster ? MONSTER_CAM_UP : MONSTER_CAM_DOWN;
@@ -24,12 +45,13 @@ void ChaseCam::update(const ttp::Pose& pose, float spd, float dt, bool monster, 
                                 + aimBlend * AIM_CAM_BACK)
                   + up * (CHASE_HEIGHT + monsterBlend * MONSTER_CAM_RISE + aimBlend * AIM_CAM_RISE);
     const V3 wantTgt = p + fwd * (CHASE_LOOK * (1 - aimBlend)) + up * CHASE_TGT_UP;
-    // Frame-rate-independent damping → smooth lag/swing behind through turns.
+    // Damped trailing → smooth lag/swing behind through turns.
     const float rateSpd = spd < CAM_RATE_SPD_MAX ? spd : CAM_RATE_SPD_MAX;
-    const float aPos = 1 - std::exp(-(CAM_POS_RATE + CAM_POS_RATE_SPD * rateSpd * rateSpd) * dt);
-    const float aTgt = 1 - std::exp(-CAM_TGT_RATE * dt);
+    const float kPos = CAM_POS_RATE + CAM_POS_RATE_SPD * rateSpd * rateSpd;
     if (!init) { pos = want; target = wantTgt; init = true; }
-    else { pos = lerp(pos, want, aPos); target = lerp(target, wantTgt, aTgt); }
+    else { pos = trail(pos, wantWas, want, kPos, dt); target = trail(target, tgtWas, wantTgt, CAM_TGT_RATE, dt); }
+    wantWas = want;
+    tgtWas = wantTgt;
     // Overspeed only, off the already-clamped rateSpd (see FOV_BOOST_GAIN).
     const float over = rateSpd > 1 ? rateSpd - 1 : 0;
     const float fovTarget = BASE_FOV + spd * FOV_GAIN + over * FOV_BOOST_GAIN;
@@ -296,9 +318,10 @@ void CoverChase::update(const ttp::Pose& pose, float dt) {
     const V3 p = v3(pose.pos), fwd = v3(pose.forward), up = v3(pose.up);
     const V3 want = p + fwd * -COVER_CHASE_DIST + up * COVER_CHASE_HEIGHT;
     const V3 wantTgt = p + up * COVER_CHASE_AIM_UP;
-    const float a = 1 - std::exp(-CAM_POS_RATE * dt);
     if (!init) { pos = want; target = wantTgt; init = true; }
-    else { pos = lerp(pos, want, a); target = lerp(target, wantTgt, a); }
+    else { pos = trail(pos, wantWas, want, CAM_POS_RATE, dt); target = trail(target, tgtWas, wantTgt, CAM_POS_RATE, dt); }
+    wantWas = want;
+    tgtWas = wantTgt;
 }
 
 bool lensCrowded(const Obstacles& o, V3 p) {

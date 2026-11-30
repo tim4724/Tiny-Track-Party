@@ -285,9 +285,18 @@ export const MUTATIONS = [
   {
     name: 'camera/chase-damping-not-frame-rate-independent',
     file: 'native/libttp-runtime/ttp/camera.cc',
-    find: 'const float aPos = 1 - std::exp(-(CAM_POS_RATE + CAM_POS_RATE_SPD * rateSpd * rateSpd) * dt);',
-    replace: 'const float aPos = (CAM_POS_RATE + CAM_POS_RATE_SPD * rateSpd * rateSpd) * dt;',
+    find: 'const float decay = std::exp(-k * dt);',
+    replace: 'const float decay = 1 - k * dt;',
     expect: 'runtime_check',
+  },
+  // The lag measured over the frame rather than the tuned 60 Hz one turns the
+  // trail back into the plain lerp: the chase lurches as frame times vary.
+  {
+    name: 'camera/chase-lag-follows-the-frame-time',
+    file: 'native/libttp-runtime/ttp/camera.cc',
+    find: 'const float lag = TUNED_DT / (std::exp(k * TUNED_DT) - 1);',
+    replace: 'const float lag = dt / (std::exp(k * dt) - 1);',
+    expect: 'frame_builder',
   },
   {
     name: 'framing/lobby-orbit-stops-clearing-the-bbox',

@@ -634,6 +634,80 @@ void testHeldChaseCam(const GameTrack& track) {
 }
 
 // ---------------------------------------------------------------------------
+// 4c. THE CHASE FRAMES A CAR THE SAME AT ANY FRAME RATE. The rig was tuned as a
+//     plain lerp at 60 Hz, whose lag behind a moving car shrinks as the frame
+//     grows: with frame times mixing 33 and 50 ms the car surged at the lens and
+//     back several times a second. The oracle is that tuned lerp, written out
+//     here. At 60 Hz the rig must BE it, frame for frame from the first; at
+//     30/20 fps it must hold the lerp's settled 60 Hz gap to a millimetre. The
+//     same lerp on the uneven run is the control arm: it must move by far more,
+//     or the check could not fail.
+// ---------------------------------------------------------------------------
+void testChaseFrameRate() {
+  const float uneven[] = { 1.0f / 30, 1.0f / 30, 1.0f / 20, 1.0f / 30, 1.0f / 20, 1.0f / 20, 1.0f / 30 };
+  for (float spd : { 0.3f, 1.0f, 1.5f }) {
+    const std::string w = "chase at spd " + std::to_string(spd).substr(0, 3);
+    const double v = spd * ttp::VMAX;
+    struct Lerp { V3 pos, target; bool init = false; };
+    const auto lerpStep = [spd](Lerp& l, const Pose& p, float dt) {
+      const V3 c = rt::v3(p.pos), fwd = rt::v3(p.forward), up = rt::v3(p.up);
+      const V3 want = c + fwd * -(rt::CHASE_DIST + rt::CHASE_DIST_GAIN * spd) + up * rt::CHASE_HEIGHT;
+      const V3 wantTgt = c + fwd * rt::CHASE_LOOK + up * rt::CHASE_TGT_UP;
+      const float k = rt::CAM_POS_RATE + rt::CAM_POS_RATE_SPD * spd * spd;
+      if (!l.init) { l.pos = want; l.target = wantTgt; l.init = true; return; }
+      l.pos = rt::lerp(l.pos, want, 1 - std::exp(-k * dt));
+      l.target = rt::lerp(l.target, wantTgt, 1 - std::exp(-rt::CAM_TGT_RATE * dt));
+    };
+    // A straight run along +X, well off the origin: `visit` sees each step's
+    // pose, dt and the time so far.
+    const auto drive = [v](auto dtAt, auto visit) {
+      Pose pose;
+      pose.forward = Vec3(1.0, 0.0, 0.0);
+      pose.up = Vec3(0.0, 1.0, 0.0);
+      double x = 40.0, t = 0;
+      for (int i = 0; t < 4.0; i++) {
+        const float dt = dtAt(i);
+        x += v * dt;
+        t += dt;
+        pose.pos = Vec3(x, 3.0, 25.0);
+        visit(pose, dt, t);
+      }
+    };
+    const auto dist = [](V3 a, V3 b) { return std::sqrt(rt::dot(a - b, a - b)); };
+    // The eye's gap behind the car and the look point's lead ahead of it.
+    const auto gapOf = [](const Pose& p, V3 eye) { return (float) p.pos.x - eye.x; };
+    const auto leadOf = [](const Pose& p, V3 tgt) { return tgt.x - (float) p.pos.x; };
+
+    ChaseCam a;
+    Lerp ref;
+    float off60 = 0, gap = 0, lead = 0;
+    drive([](int) { return 1.0f / 60; }, [&](const Pose& p, float dt, double) {
+      a.update(p, spd, dt);
+      lerpStep(ref, p, dt);
+      off60 = std::max({ off60, dist(a.pos, ref.pos), dist(a.target, ref.target) });
+      gap = gapOf(p, ref.pos);
+      lead = leadOf(p, ref.target);
+    });
+    ChaseCam b;
+    Lerp ctl;
+    float offGap = 0, offLead = 0, ctlGap = 0;
+    drive([&](int i) { return uneven[i % std::size(uneven)]; }, [&](const Pose& p, float dt, double t) {
+      b.update(p, spd, dt);
+      lerpStep(ctl, p, dt);
+      if (t < 2.0) return;
+      offGap = std::max(offGap, std::fabs(gapOf(p, b.pos) - gap));
+      offLead = std::max(offLead, std::fabs(leadOf(p, b.target) - lead));
+      ctlGap = std::max(ctlGap, std::fabs(gapOf(p, ctl.pos) - gap));
+    });
+    const auto mm = [](float m) { return std::to_string(m * 1000).substr(0, 5) + " mm"; };
+    check(off60 < 1e-4f, w + ": at 60 Hz the rig IS the tuned lerp, every frame (off by " + mm(off60) + ")");
+    check(offGap < 1e-3f, w + ": at 30/20 fps the eye keeps the 60 Hz gap (off by " + mm(offGap) + ")");
+    check(offLead < 1e-3f, w + ": …and the look point its lead (off by " + mm(offLead) + ")");
+    check(ctlGap > 1e-2f, w + ": the plain lerp at 30/20 fps does not (off by " + mm(ctlGap) + ")");
+  }
+}
+
+// ---------------------------------------------------------------------------
 // 5. The single overview view: all four camera modes, both fog arms, the
 //    aspect, and the near/far planes that differ between the fitted rigs and the
 //    free inspector cam.
@@ -2869,6 +2943,7 @@ int main() {
   testHold(bt.game);
   testFilmsScenery(bt.game);
   testHeldChaseCam(bt.game);
+  testChaseFrameRate();
   testOverviewViews(bt.game);
   testFollowView(bt.game);
   testCoverageShots();

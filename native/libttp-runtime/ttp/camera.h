@@ -78,6 +78,8 @@ constexpr float AIM_CAM_IN_S = 1.5f, AIM_CAM_OUT_S = 1.2f;  // seconds, there an
 // v/rate, so it holds whatever DIST is. It cost the swing — at 30% throttle the
 // lag is 0.08 where it was 0.33, leaving the spd² shaping below a trim on a
 // large base rather than the main event.
+// Both rates, and CAM_POS_RATE_SPD below, are those of the 60 Hz lerp they were
+// tuned on; camera.cc's `trail` keeps that framing at any frame rate.
 constexpr float CAM_POS_RATE = 32.0f, CAM_TGT_RATE = 13.0f;  // damping (1/s)
 // The position spring lags the car by ~velocity/rate, so the faster you go the
 // further back the camera sits. The follow rate therefore climbs with spd²:
@@ -108,6 +110,7 @@ constexpr float CAM_NEAR = 0.1f, CAM_FAR = 600.0f;
 
 struct ChaseCam {
     V3 pos, target;
+    V3 wantWas, tgtWas;  // last frame's rig points: how fast they move sets the lag
     float fov = BASE_FOV;
     float monsterBlend = 0;  // eased 0..1 toward the monster rig
     float aimT = 0;          // 0..1 along the move to the aim rig, linear
@@ -388,6 +391,7 @@ constexpr float COVER_CHASE_FOV = 50.0f;
 
 struct CoverChase {
     V3 pos, target;
+    V3 wantWas, tgtWas;  // as ChaseCam's
     bool init = false;  // first update snaps: a cut lands on the car
     void update(const ttp::Pose& pose, float dt);
 };
