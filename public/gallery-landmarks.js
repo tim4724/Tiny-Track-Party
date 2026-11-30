@@ -422,6 +422,10 @@ function focus(i) {
   paintList();
 }
 const step = (d) => lm && focus(lm.focused() + d);
+function stepTrack(d) {
+  const ids = [...trackSel.options].map((o) => o.value);
+  if (ids.length) setTrack(ids[(ids.indexOf(state.track) + d + ids.length) % ids.length]);
+}
 
 // The two rebuilding controls: a new track or a new split is a scene build in
 // the frame, which the hook queues in order; the list repaints once it lands.
@@ -1087,10 +1091,9 @@ grip.addEventListener('keydown', (e) => {
 
 // THE KEYS, few and the same in every view (the buttons do the rest).
 // The free camera lives in the stage frame and reads that window's keys, so a
-// camera key pressed while this page has focus is handed to it, and the arrows
-// up and down fly it up and down as E and Q do.
-const CAM_KEYS = { KeyW: 'KeyW', KeyA: 'KeyA', KeyS: 'KeyS', KeyD: 'KeyD', KeyQ: 'KeyQ', KeyE: 'KeyE',
-                   ArrowUp: 'KeyE', ArrowDown: 'KeyQ' };
+// camera key pressed while this page has focus is handed to it. The arrows walk
+// the catalogue: left and right a track, up and down a landmark.
+const CAM_KEYS = { KeyW: 'KeyW', KeyA: 'KeyA', KeyS: 'KeyS', KeyD: 'KeyD', KeyQ: 'KeyQ', KeyE: 'KeyE' };
 function camKey(e) {
   const code = CAM_KEYS[e.code];
   const w = frame.contentWindow;
@@ -1116,7 +1119,9 @@ function onKey(e) {
   else if (k === '?') setHelp(!state.help);
   else if (k === 'm') stepSpeed(e.shiftKey ? -1 : 1);
   else if (race && k === 'c') stepCam(e.shiftKey ? -1 : 1);
-  else if (race && (k === 'ArrowLeft' || k === 'ArrowRight')) seekBy((k === 'ArrowLeft' ? -1 : 1) * (e.shiftKey ? 10 : 2));
+  else if (race && e.shiftKey && (k === 'ArrowLeft' || k === 'ArrowRight')) seekBy(k === 'ArrowLeft' ? -2 : 2);
+  else if (k === 'ArrowLeft' || k === 'ArrowRight') { if (!e.repeat) stepTrack(k === 'ArrowLeft' ? -1 : 1); }
+  else if (k === 'ArrowUp' || k === 'ArrowDown') step(k === 'ArrowUp' ? -1 : 1);
   else if (race && (k === ',' || k === '.')) frameStep(k === ',' ? -1 : 1);
   else if (k === '[' || k === ']') stepItem(k === '[' ? -1 : 1);
   else if (k === 'f') toggleFull();

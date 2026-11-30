@@ -264,8 +264,7 @@ test('landmark gallery page: the resolution and the tier, with no reload', async
 
 // The page's keys are few (the buttons do the rest), and the free camera's
 // keys reach it from either document: pressed while the page's chrome has
-// focus they are handed to the stage frame, and the arrows up and down are its
-// E and Q.
+// focus they are handed to the stage frame. The arrows walk the catalogue.
 test('landmark gallery page: the keys', async ({ page }) => {
   await page.goto('/gallery-landmarks.html#view=driver');
   await expect(page.locator('#lm-list .kit-row').first()).toBeVisible({ timeout: 30000 });
@@ -281,15 +280,24 @@ test('landmark gallery page: the keys', async ({ page }) => {
   expect(await mode()).toBe('free');
   await page.locator('#lm-track').focus();
   await page.locator('#lm-track').evaluate((el) => el.blur());
-  await page.keyboard.press('ArrowUp');
-  await page.keyboard.press('ArrowDown');
+  await page.keyboard.press('e');
+  await page.keyboard.press('q');
   await page.keyboard.press('w');
   expect(await heard()).toEqual(['keydown KeyE', 'keyup KeyE', 'keydown KeyQ', 'keyup KeyQ', 'keydown KeyW', 'keyup KeyW']);
 
-  // The arrows no longer walk the catalogue: the track stays.
-  const track = await page.locator('#lm-track').inputValue();
+  // Up and down walk the landmarks, left and right the tracks; the camera hears neither.
+  const focused = () => page.evaluate(() => document.getElementById('lm-stage').contentWindow.__landmarks.focused());
+  const at = await focused();
   await page.keyboard.press('ArrowDown');
+  expect(await focused()).not.toBe(at);
+  await page.keyboard.press('ArrowUp');
+  expect(await focused()).toBe(at);
+  const track = await page.locator('#lm-track').inputValue();
+  await page.keyboard.press('ArrowRight');
+  await expect(page.locator('#lm-track')).not.toHaveValue(track);
+  await page.keyboard.press('ArrowLeft');
   await expect(page.locator('#lm-track')).toHaveValue(track);
+  expect(await heard()).toEqual([]);
 
   await page.keyboard.press('o');
   expect(await mode()).toBe('orbit');
@@ -347,7 +355,7 @@ test('landmark gallery page: the race, paused, rewound and noted', async ({ page
   expect((await L((l) => l.race())).step).toBe(at.step);
 
   // Back two seconds, a frame back, and forward again: the same car, to the bit.
-  await page.keyboard.press('ArrowLeft');
+  await page.keyboard.press('Shift+ArrowLeft');
   const back = await L((l) => l.race());
   expect(at.seconds - back.seconds).toBeGreaterThan(1.9);
   expect(at.seconds - back.seconds).toBeLessThan(2.1);
