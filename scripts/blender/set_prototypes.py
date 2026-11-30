@@ -16866,14 +16866,16 @@ def bandstand():
 # The bandstand's walks (Cloverleaf), from a round of gravel at the steps'
 # foot: one down the knoll toward the road, under the high road between its
 # pillars (the deck stands two units and more over it there) and on to the
-# park railway's home halt by the start straight; a spur off it to the
-# cherries beside the high road's climb. The landing and fork share one
-# gravel surface. The first edge tucks under the toe of the lowest step.
+# park railway's home halt by the start straight; a spur off it into the
+# cherries beside the high road's climb (round 43: it gave out on the lawn a
+# stride short of them, and from the knoll its tip lay alone past the
+# shoulder like a stray patch). The landing and fork share one gravel
+# surface. The first edge tucks under the toe of the lowest step.
 
 def yrd_bandstand_walks():
     outline = [(6.9, 1.1), (8.0, 1.8), (9.4, 1.7), (11.3, 0.4), (20.6, -1.8),
-               (21.5, -1.5), (28.0, 9.3), (33.6, 17.7), (34.4, 18.1), (35.1, 17.7),
-               (35.1, 16.8), (29.5, 8.3), (23.9, -1.7), (24.0, -2.7),
+               (21.5, -1.5), (28.0, 9.3), (33.6, 17.7), (36.2, 19.4), (38.6, 19.6), (39.3, 19.0),
+               (38.9, 18.3), (36.4, 17.8), (35.1, 16.8), (29.5, 8.3), (23.9, -1.7), (24.0, -2.7),
                (28.0, -3.6), (45.9, -7.8), (64.3, -9.5), (82.9, -7.3), (94.9, -4.6),
                (95.8, -4.7), (96.3, -5.4), (95.9, -6.2), (95.3, -6.8), (83.3, -9.5),
                (64.4, -11.7), (45.5, -10.0), (27.5, -5.8), (11.0, -2.0),
@@ -18226,13 +18228,13 @@ def playground_hill_slide(lite):
 
 def playground_bike_rack(x, z, yaw, lite):
     """A bicycle rack by the forecourt: steel hoops in a row along its Z, a
-    child's bike leant in two of them (lite: one). The paving and wheels
-    share a single plane over the gravel."""
+    child's bike leant in two of them (lite: one), the hoops' feet and the
+    wheels a hair into the forecourt's gravel, all on one plane (round 43: on
+    a grey pad of their own they stood on a slab dropped on the gravel)."""
     at = local(x, z, yaw)
-    top = 0.23
+    top = PLAY_Y - 0.015
     F = lambda dx, y, dz: at(dx, top + y, dz)
     with plain_parts():
-        box((2.85, 0.64, 5.0), at(0, top - 0.32, 0), 'grey', yaw=yaw)
         for k in range(4):
             lz = (k - 1.5) * 1.1
             for lx in (-0.45, 0.45):
@@ -18441,6 +18443,13 @@ def playground_court_surface(lite):
     TOP, DEPTH = 0.10, 1.45
     with plain_parts():
         box((X1 - X0, DEPTH, ZG - Z0), ((X0 + X1) / 2, TOP - DEPTH / 2, (Z0 + ZG) / 2), 'grey')
+    # where the shelter's corner is open to the path (no edge board or fence
+    # there), the tarmac's edge rounds down into the lawn instead of standing
+    # as a face (round 43: a grey step under the shelter)
+    E, LO = 0.7, -0.08
+    for a, b, c, d in (((X0, ZG - 4.6), (X0, ZG), (X0 - E, ZG + E), (X0 - E, ZG - 4.6)),
+                       ((X0, ZG), (X0 + 5.6, ZG), (X0 + 5.6, ZG + E), (X0 - E, ZG + E))):
+        ground_poly([(a[0], TOP, a[1]), (b[0], TOP, b[1]), (c[0], LO, c[1]), (d[0], LO, d[1])], [(0, 1, 2, 3)], 'grey')
     def floor():
         LY = TOP + 0.045
         line = lambda a, b: playground_line(a, b, LY, 'white')
