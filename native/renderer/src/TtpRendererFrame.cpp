@@ -2,13 +2,32 @@
 // passes. TtpRendererImpl.h carries what the topic files share.
 #include "TtpRendererImpl.h"
 
+#include <cmath>
 #include <cstdio>
+#include <cstring>
 #include <utils/Log.h>
 
 #include "TtpRendererKit.h"
 
 // One warm display-space tint for the hot tyres and their release wind.
-static const float3 kDriftHeatTint = srgbUnit(0xff8a2a);
+static const float3 kDriftHeatTint = srgbUnit(TtpRenderer::kDriftHeatRgb);
+
+float TtpRenderer::debugWind(const char* knob, float value) {
+    const char* dot = knob ? std::strchr(knob, '.') : nullptr;
+    for (int w = 0; dot && w < kWindKinds; ++w) {
+        if (std::strncmp(knob, kWindKindNames[w], dot - knob) != 0
+                || kWindKindNames[w][dot - knob] != 0) continue;
+        for (int k = 0; k < kWindKnobs; ++k) {
+            if (std::strcmp(dot + 1, kWindNames[k]) != 0) continue;
+            if (!std::isnan(value)) mWind[w][k] = value;
+            const float shipped = kWindAuthored[w][k];
+            if (k != kWindTint || shipped >= 0) return shipped;
+            const uint32_t x = mBoostStreakRgb;   // ABGR
+            return (float) (((x & 0xff) << 16) | (x & 0xff00) | ((x >> 16) & 0xff));
+        }
+    }
+    return NAN;
+}
 
 bool TtpRenderer::trackFraming(TtpTrackFraming& out) const {
     if (!mTrack || mTrack->samples.empty()) return false;
@@ -687,6 +706,7 @@ const char* const* TtpRenderer::profileNames() {
 void TtpRenderer::renderCars(const TtpFrameInput& input, const TtpCarInput* cars,
         uint32_t nCars, std::vector<float3>& carPosW, std::vector<DeckDecal>& auraDecals) {
     auto& tcm = mEngine->getTransformManager();
+    mWindOwn = isLiteSplit(input);
     // The shadow draws start every frame empty — unconditionally, ablation
     // arm included, so a car that vanished (or a channel switched off
     // mid-run) leaves nothing behind. Each car places its own below.
@@ -1229,35 +1249,53 @@ void TtpRenderer::renderCars(const TtpFrameInput& input, const TtpCarInput* cars
                 }
             }
         }
-        // Cycle the boost wind past the body at the car's travel speed. The
-        // drift kick dims and shortens the streaks as it runs out; item and
-        // pad boosts keep their authored look. The per-view pass aims the
-        // billboards.
-        if (mCarBasis.size() < nCars) mCarBasis.resize(nCars);
-        if (mCarBasisInv.size() < nCars) mCarBasisInv.resize(nCars);
-        if (mCarBasis.size() > i) { mCarBasis[i] = m; mCarBasisInv[i] = inverse(m); }
+        // Cycle the boost wind past the body at the car's travel speed, dimmed
+        // and shortened by its kind's level (TtpRenderer.h, WindKnob). The
+        // per-view pass aims the billboards.
         if (mStreaks.size() >= (i + 1) * 4 && mStreakSeed.size() > i) {
-            const bool itemOrPad = c.boostMul > 1.001f;
-            const float driftWind = c.driftWind;
-            const bool on = itemOrPad || driftWind > 0;
-            static const uint32_t HEAT_RGB = packAbgr(kDriftHeatTint, 0.0f);
-            const uint32_t rgb = !itemOrPad && driftWind > 0 ? HEAT_RGB : mBoostStreakRgb;
+            const mat4f mInv = inverse(m);
+            // A held preview stands in for the car's own boost, a pad or
+            // item first as when live.
+            const auto& B = mWind[kWindBoost];
+            const auto& D = mWind[kWindDrift];
+            const float driftHold = mWindHoldAll ? 1.0f : D[kWindHold];
+            const bool holdBoost = B[kWindHold] >= 0;
+            const bool holdDrift = !holdBoost && driftHold >= 0;
+            const bool itemOrPad = holdBoost || (!holdDrift && c.boostMul > 1.001f);
+            const auto& W = itemOrPad ? B : D;
+            const float level = holdBoost ? std::min(1.0f, B[kWindHold])
+                    : holdDrift ? std::min(1.0f, driftHold)
+                    : itemOrPad ? std::min(1.0f, (c.boostMul - 1.0f) / 0.6f) : c.driftWind;
+            // A LITE SPLIT draws each cell's own car's wind only, and none for
+            // a car no cell follows (orientCellBillboards parks the rest per
+            // cell): with every car's wind on, all of it in every cell cost the
+            // Fire TV Stick ~1.1 fps and ~3 ms of GPU p95 at 4P, the Streamer
+            // ~0.6 ms, and 2P nothing measurable (2026-11-30, TTP_DEBUG_WIND_HOLD).
+            bool followed = !mWindOwn;
+            for (uint32_t v = 0; !followed && v < input.viewCount; v++) {
+                const int32_t vc = ttp_frame_views(&input)[v].car;
+                followed = vc < 0 || (uint32_t) vc == i;
+            }
+            const bool on = followed && level > 0;
+            const uint32_t rgb = W[kWindTint] < 0 ? mBoostStreakRgb
+                    : packAbgr(srgbUnit((uint32_t) W[kWindTint]), 0.0f);
             CarWheels* cwp = mCarWheels.size() > i ? &mCarWheels[i] : nullptr;
             const float dtc = std::max(input.dt, 1e-3f);
-            const float wspd = cwp
-                    ? std::min(std::fabs(cwp->lastDs), 1.5f) / dtc + 3.0f : 8.0f;
-            // Keep some contrast on partial kicks: warm streaks blend back
-            // into the road sooner than the pale pad/item streaks.
-            const float strength = itemOrPad ? 0.5f + 0.5f * std::min(1.0f, (c.boostMul - 1.0f) / 0.6f)
-                                             : 2.5f * std::sqrt(driftWind);
-            const float lengthScale = itemOrPad ? 1.0f : 0.55f + 0.50f * driftWind;
+            const float travel = cwp ? std::min(std::fabs(cwp->lastDs), 1.5f) : 0.0f;
+            const float wspd = (cwp ? travel / dtc + 3.0f : 8.0f) * W[kWindSpeed];
+            const bool trail = W[kWindTrail] >= 0.5f;
+            const float strength = W[kWindOpacityEnd]
+                    + (W[kWindOpacity] - W[kWindOpacityEnd]) * std::pow(level, W[kWindCurve]);
+            const float lengthScale = W[kWindLenEnd] + (W[kWindLenFull] - W[kWindLenEnd]) * level;
             const float fw = cwp ? cwp->footW : 0.95f;
             uint32_t& sr = mStreakSeed[i];
             const auto rnd = [&]() {
                 sr = sr * 1664525u + 1013904223u;
                 return (float) ((double) sr / 4294967296.0);
             };
-            constexpr float FRONT = 0.7f, BACK = -2.4f, SPAN = FRONT - BACK;
+            constexpr float FRONT = kWindFront, BACK = kWindBack, SPAN = FRONT - BACK;
+            // In from FRONT to its brightest at `peak`, out from there to BACK.
+            const float peak = std::min(FRONT - 0.05f, std::max(BACK + 0.05f, W[kWindPeak]));
             for (int s = 0; s < 4; s++) {
                 Streak& st = mStreaks[i * 4 + s];
                 Mesh& sm = mStreakMeshes[i * 4 + s];
@@ -1274,19 +1312,36 @@ void TtpRenderer::renderCars(const TtpFrameInput& input, const TtpCarInput* cars
                         const bool randomLeft = rnd() < 0.5f;
                         // Keep some wind visible beyond the tyres on both sides.
                         const bool left = itemOrPad ? randomLeft : (s & 1) == 0;
-                        st.x = (left ? -1.0f : 1.0f) * ((itemOrPad ? 0.45f : 0.65f) + rnd() * 0.4f) * fw;
-                        st.y = 0.1f + rnd() * 0.3f;
+                        st.x = (left ? -1.0f : 1.0f) * (W[kWindOut] + rnd() * W[kWindJitter]) * fw;
+                        st.y = W[kWindLift] + rnd() * W[kWindLiftSpread];
                         st.len = 0.6f + rnd() * 0.5f;
                         st.dead = false;
+                        st.basis = m;
+                        st.basisInv = mInv;
                     }
-                    st.z -= wspd * input.dt;
-                    if (st.z < BACK) {
+                    // Where it is along the car now. A trailing streak moves
+                    // through the air in the frame it was born in, so the car
+                    // turns away from it rather than swinging it round.
+                    float zc;
+                    if (trail) {
+                        st.z -= wspd * input.dt - travel;
+                        const float4 w = st.basis * float4{ st.x, st.y, st.z, 1 };
+                        zc = dot(w.xyz - m[3].xyz, m[2].xyz);
+                    } else {
+                        st.basis = m;
+                        st.basisInv = mInv;
+                        st.z -= wspd * input.dt;
+                        zc = st.z;
+                    }
+                    if (zc < BACK) {
                         st.dead = true;
                     } else {
-                        const float p = std::min(1.0f,
-                                std::max(0.0f, (FRONT - st.z) / SPAN));
-                        alpha = std::sin((float) M_PI * p) * 0.15f * strength;
+                        const float p = zc >= peak ? (FRONT - zc) / (FRONT - peak)
+                                                   : (zc - BACK) / (peak - BACK);
+                        alpha = std::sin(0.5f * (float) M_PI * std::min(1.0f, std::max(0.0f, p)))
+                                * 0.15f * strength;
                         st.drawLen = st.len * lengthScale;
+                        st.width = W[kWindWidth];
                     }
                 }
                 if (alpha != st.alpha || (alpha > 0 && rgb != st.rgb)) {
@@ -3462,7 +3517,7 @@ void TtpRenderer::renderCells(const TtpFrameInput& input, double& tMark) {
             // Fliers, haze, clouds and boost streaks all turn toward THIS
             // cell's camera between render() calls (single-threaded rendering
             // executes each render() immediately, the JS sprite way).
-            orientCellBillboards(world[3].xyz, views[i].farZ);
+            orientCellBillboards(world[3].xyz, views[i].farZ, views[i].car);
             if (ambCull) {
                 auto& rcm = mEngine->getRenderableManager();
                 if (const auto ri = rcm.getInstance(mPollen.entity)) {
@@ -3650,7 +3705,7 @@ void TtpRenderer::applyCellSteerBars(uint32_t cell) {
 // about their length axis toward it, and the sky sprites (clouds, balloon)
 // are fitted between this cell's fog cutoff and its sky dome. camPos is THIS
 // cell's camera position, farZ its far plane.
-void TtpRenderer::orientCellBillboards(const float3& camPos, float farZ) {
+void TtpRenderer::orientCellBillboards(const float3& camPos, float farZ, int32_t cellCar) {
     auto& tcm = mEngine->getTransformManager();
     // Slide a sky sprite along its sight line, scaling by the same factor, so
     // its whole extent sits past the fog cutoff (where a vertex flips to the
@@ -3804,21 +3859,23 @@ void TtpRenderer::orientCellBillboards(const float3& camPos, float farZ) {
         const size_t car = si / 4;
         // A dead streak was already removed from the scene by the update pass
         // — nothing to park, nothing to write.
-        if (!sm.inScene || mCarBasis.size() <= car
-                || mCarBasisInv.size() <= car) {
+        if (!sm.inScene) continue;
+        if (mWindOwn && cellCar >= 0 && (int32_t) car != cellCar) {
+            // Another cell's car: parked out of this cell's frustum.
+            tcm.setTransform(sInst, mat4f::translation(float3{ 0, -1000, 0 }));
             continue;
         }
-        const mat4f& P = mCarBasis[car];
-        // The inverse is the car's, not the cell's — cached per car per frame
+        const mat4f& P = st.basis;
+        // The inverse is the streak's frame's, not the cell's — kept with it
         // rather than recomputed for each of the four cells.
-        const float3 camL = (mCarBasisInv[car]
+        const float3 camL = (st.basisInv
                 * float4{ camPos.x, camPos.y, camPos.z, 1 }).xyz;
         const float3 vv = camL - float3{ st.x, st.y, st.z };
         const float beta = std::atan2(-vv.x, vv.y);
         tcm.setTransform(sInst,
                 P * mat4f::translation(float3{ st.x, st.y, st.z })
                   * mat4f::rotation(beta, float3{ 0, 0, 1 })
-                  * mat4f::scaling(float3{ 0.07f, 1.0f, st.drawLen }));
+                  * mat4f::scaling(float3{ st.width, 1.0f, st.drawLen }));
     }
 }
 

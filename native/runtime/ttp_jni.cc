@@ -327,6 +327,11 @@ jbyteArray n_ttp_display_debug_live_dressing(JNIEnv* env, jclass) {
     return toBytes(env, ttp_display_debug_live_dressing());
 }
 
+jdouble n_ttp_display_debug_wind(JNIEnv* env, jclass, jbyteArray a0, jdouble a1) {
+    CStr s0(env, a0);
+    return (jdouble) ttp_display_debug_wind(s0.get(), (double) a1);
+}
+
 void n_ttp_display_destroy(JNIEnv* env, jclass) {
     (void) env;
     ttp_display_destroy();
@@ -1457,6 +1462,7 @@ const JNINativeMethod kMethods[] = {
     { "ttp_display_debug_drift_look", "(ID)D", (void*) n_ttp_display_debug_drift_look },
     { "ttp_display_debug_features", "(I)V", (void*) n_ttp_display_debug_features },
     { "ttp_display_debug_live_dressing", "()[B", (void*) n_ttp_display_debug_live_dressing },
+    { "ttp_display_debug_wind", "([BD)D", (void*) n_ttp_display_debug_wind },
     { "ttp_display_destroy", "()V", (void*) n_ttp_display_destroy },
     { "ttp_display_detail", "([B[B)[B", (void*) n_ttp_display_detail },
     { "ttp_display_dividers", "(I)V", (void*) n_ttp_display_dividers },

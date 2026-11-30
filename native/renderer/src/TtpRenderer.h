@@ -875,6 +875,7 @@ private:
     // uploaded when the bit flips or the dressing is rebuilt (paintSetIds),
     // the shipped colours kept beside them to put back.
     static constexpr uint32_t kDebugSetId = 0x10000000;
+    static constexpr uint32_t kDebugWindHold = 0x400000;
     bool mSetIdOn = false;
     static uint32_t setIdColor(int row);   // 0xRRGGBB
     void paintSetIds();
@@ -950,7 +951,7 @@ private:
     // fitted between FOG_CUTOFF and the sky dome (SKY_DOME_SHARE), and the
     // monster ghost swap keys on "does THIS cell want the ghost". All take one
     // cell and must — see the bodies.
-    void orientCellBillboards(const filament::math::float3& camPos, float farZ);
+    void orientCellBillboards(const filament::math::float3& camPos, float farZ, int32_t cellCar);
     void applyMonsterGhosts(uint32_t cell);
 
     // The 2D cell overlay — the split-screen dividers and the per-player steer
@@ -1726,9 +1727,14 @@ private:
     // quads per car slicing past the body while boosting.
     struct Streak {
         float x = 0, y = 0, z = 0, len = 1;
-        float drawLen = 1, alpha = 0;
+        float drawLen = 1, width = 0.07f, alpha = 0;
         uint32_t rgb = 0; // last uploaded tint
         bool dead = true;
+        // The frame (x, y, z) are in: the car's, or with kWindTrail the car's
+        // as it stood when the streak appeared. The inverse is kept beside it
+        // because the billboards need it once per CELL: inverted at the use
+        // site it was a general 4x4 inverse per streak per cell.
+        filament::math::mat4f basis, basisInv;
         // The mesh's vertex buffers as a ring of mCellRing, when that is more
         // than one (renderCars says why); empty otherwise. ringVbs[0] is the
         // mesh's own vb, and ringVerts[k] is the bytes slot k last uploaded.
@@ -1740,16 +1746,9 @@ private:
     std::vector<Mesh> mStreakMeshes;           // carCount × 4 (vblend ellipses)
     std::vector<uint32_t> mStreakSeed;         // per-car respawn LCG
     uint32_t mBoostStreakRgb = 0;              // pad/item tint for this scene, packed without alpha
-    std::vector<filament::math::mat4f> mCarBasis; // road-aligned pose per car (streak parent)
     // project()'s warm start, per car: the ring segment the car's decal landed
     // on last frame. Cleared with the track (ring indices die with it).
     std::vector<int> mDecalProjHint;
-    // ...and its inverse, cached because the streak billboards need it ONCE PER
-    // CELL while the basis itself only changes once per car per frame. Inverting
-    // it at the use site meant a general 4x4 inverse per streak per cell — 128 of
-    // them a frame at the 4-player cap, all but 32 of which recomputed a matrix
-    // that had not moved since the last cell.
-    std::vector<filament::math::mat4f> mCarBasisInv;
     // Skid trails — the same per-wheel channels the SkidMarks.js port drove
     // (slip/scrub/spin/brake/launch, attack/release strength), but committed
     // segments are RASTERIZED ON THE CPU into a persistent track-space R8
@@ -3033,7 +3032,55 @@ public:
     };
     static constexpr std::array<float, kDustKnobs> kSandDustAuthored = {
         60.0f, 0.75f, 0.1f, 0.11f, 0.5f, 0.85f, 0.8f, 0.3f, 0.04f, 3.0f, 0.5f, 0.7f, 0.8f };
+    // The hot tyres' warm tint, which the drift kick's wind wears too.
+    static constexpr uint32_t kDriftHeatRgb = 0xff8a2a;
+    // The boost wind (renderCars), one set of knobs for each kind: a pad or
+    // item boost, and the drift kick. Each runs on its LEVEL: a boost's
+    // speed bonus over +60%, the kick left over the kick's peak. Named for
+    // the tuning page (gallery-wind.html, ttp_display_debug_wind).
+    enum WindKind { kWindBoost, kWindDrift, kWindKinds };
+    // Where a streak runs along the car, in its own units off the car's centre
+    // (+ ahead): it fades in from kWindFront and out at kWindBack.
+    static constexpr float kWindFront = 0.7f, kWindBack = -2.4f;
+    enum WindKnob {
+        kWindOpacity,     // alpha gain at level 1
+        kWindOpacityEnd,  // ...and as the level reaches 0
+        kWindCurve,       // the level's power between the two
+        kWindLenFull,     // length at level 1, × the streak's seeded length
+        kWindLenEnd,      // ...and as the level reaches 0
+        kWindWidth,       // world units
+        kWindOut,         // nearest it runs beside the car, × the footprint width
+        kWindJitter,      // how much further out it may run
+        kWindPeak,        // where along the car it is brightest
+        kWindLift,        // its lowest height over the road
+        kWindLiftSpread,  // ...and how much higher it may run
+        kWindTrail,       // 1: a streak stays where the air is and the car turns away
+                          // from it, so the wind lies along the path; 0: it is
+                          // fixed to the car and swings with every turn
+        kWindSpeed,       // how fast it flows past
+        kWindTint,        // 0xRRGGBB as shown; < 0 is the cup's boost shade
+        kWindHold,        // DEBUG: every car's wind held at this level; < 0 is live
+        kWindKnobs
+    };
+    static constexpr std::array<const char*, kWindKinds> kWindKindNames = { "boost", "drift" };
+    static constexpr std::array<const char*, kWindKnobs> kWindNames = {
+        "opacity", "opacityEnd", "curve", "lenFull", "lenEnd", "width", "out", "jitter",
+        "peak", "lift", "liftSpread", "trail", "speed", "tint", "hold" };
+    static constexpr std::array<std::array<float, kWindKnobs>, kWindKinds> kWindAuthored = {{
+        // Brightest as it leaves the bottom of the chase camera's picture.
+        { 5.0f, 0.5f, 1.0f, 1.0f, 1.0f, 0.07f, 0.45f, 0.4f, -2.3f,
+          0.1f, 0.12f, 0.0f, 1.0f, -1.0f, -1.0f },
+        { 3.0f, 0.5f, 1.0f, 1.05f, 1.0f, 0.07f, 0.45f, 0.4f, -2.3f,
+          0.1f, 0.12f, 0.0f, 1.0f, (float) kDriftHeatRgb, -1.0f },
+    }};
+    // Sets "<kind>.<knob>" unless `value` is NaN; answers its shipped value in
+    // this scene, or NaN for a name that is not one.
+    float debugWind(const char* knob, float value);
 private:
+    std::array<std::array<float, kWindKnobs>, kWindKinds> mWind = kWindAuthored;
+    // A lite split draws each cell's own car's wind only (renderCars).
+    bool mWindOwn = false;
+    bool mWindHoldAll = false;   // TTP_DEBUG_WIND_HOLD
     // The track's own dust on top of the knobs (theme.road.dust: its rate, life,
     // start, end, rise, whiteness and opacity as multiples), so each cup's cloud
     // comes off one table. buildSandDraws sets it.

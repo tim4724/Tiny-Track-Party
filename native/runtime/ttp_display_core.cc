@@ -927,6 +927,10 @@ double ttp_display_debug_drift_look(int look, double on) {
     return authored ? 1 : 0;
 }
 
+double ttp_display_debug_wind(const char* knob, double value) {
+    return g_disp && g_disp->renderer ? g_disp->renderer->debugWind(knob, (float) value) : NAN;
+}
+
 const char* ttp_display_debug_live_dressing(void) {
     static std::string buf;
     ttp::Value o = ttp::Value::Obj();

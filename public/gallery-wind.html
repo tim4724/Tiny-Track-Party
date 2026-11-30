@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="robots" content="noindex,nofollow">
+<title>Boost wind · Tiny Track Party</title>
+<link rel="icon" href="data:,">
+<style>
+  body { margin: 0; padding: 0.8rem; background: #eef0f4; color: #1c2333; font: 600 0.9rem/1.3 system-ui, sans-serif; }
+  h1 { font-size: 1.1rem; margin: 0 0 0.8rem; }
+  main { display: grid; grid-template-columns: minmax(0, 1fr) 25rem; gap: 0.8rem; align-items: start; }
+  @media (max-width: 60rem) { main { grid-template-columns: minmax(0, 1fr); } }
+  .stage { position: sticky; top: 0.8rem; }
+  iframe { display: block; width: 100%; aspect-ratio: 16 / 9; border: 0; border-radius: 0.8rem; background: #000; }
+  #showing { margin-top: 0.5rem; font-size: 1rem; }
+  aside { background: #fff; border-radius: 0.8rem; padding: 0.8rem; display: grid; gap: 0.7rem; }
+  aside h2 { font-size: 0.8rem; margin: 0.3rem 0 0; text-transform: uppercase; letter-spacing: 0.05em; color: #5a6274; }
+  aside[aria-busy="true"] { opacity: 0.5; pointer-events: none; }
+  .row { display: flex; gap: 0.4rem; flex-wrap: wrap; align-items: center; }
+  button { padding: 0.35rem 0.7rem; font: inherit; cursor: pointer; border-radius: 0.5rem; border: 2px solid #1c2333; background: #fff; color: #1c2333; }
+  button.on { background: #1c2333; color: #fff; }
+  .knob { display: grid; gap: 0.2rem; }
+  .pair { display: grid; grid-template-columns: 3.2rem 1fr 2.6rem; gap: 0.4rem; align-items: center; font-weight: 500; }
+  .pair input[type=range] { width: 100%; margin: 0; }
+  .pair output { font-variant-numeric: tabular-nums; text-align: right; color: #5a6274; }
+  .pair.changed, .pair.changed output { color: #2f5fd0; font-weight: 700; }
+  .drift { accent-color: #e5732a; }
+  .boost { accent-color: #2f5fd0; }
+  input[type=color] { width: 3rem; height: 1.6rem; border: 0; padding: 0; background: none; }
+  p { margin: 0; font-weight: 500; color: #5a6274; }
+  #values { font: 500 0.8rem/1.4 ui-monospace, monospace; white-space: pre-wrap; margin: 0; }
+</style>
+</head>
+<body>
+<h1>Boost wind</h1>
+<main>
+  <div class="stage">
+    <iframe id="race" title="Tangle, with the drift boost on"></iframe>
+    <div id="showing"></div>
+  </div>
+  <aside id="panel" aria-busy="true">
+    <h2>Preview</h2>
+    <div class="row">
+      <button data-mode="live" title="Wind only when a car really boosts">Live</button>
+      <button data-mode="drift" title="Every car's drift wind held on">Hold drift</button>
+      <button data-mode="boost" title="Every car's pad/item wind held on">Hold boost</button>
+      <button data-mode="alternate" title="Switch between the two every 1.5 s">Alternate</button>
+    </div>
+    <p>Level is how much boost is left: a drift kick starts at its charge (1 = full) and runs out over 0.6 s; a pad is 0.42 and an item 0.83 while they hold, then they fade.</p>
+    <div class="knob" id="levels">Held level</div>
+    <div class="knob" id="speedrow">Game speed</div>
+    <div class="row">Rivals:
+      <button data-bots="0">None</button>
+      <button data-bots="3">Three</button>
+    </div>
+    <h2>Wind</h2>
+    <div id="knobs" style="display:grid;gap:0.7rem"></div>
+    <div class="knob" id="tints">Colour</div>
+    <div class="row">
+      <button id="to-boost">Drift → boost</button>
+      <button id="to-drift">Boost → drift</button>
+    </div>
+    <p>Copies every setting but the colour.</p>
+    <div class="row">
+      <button id="reset">Reset to shipped</button>
+      <button id="copy">Copy values</button>
+    </div>
+    <p>Blue values differ from the shipped look.</p>
+    <pre id="values"></pre>
+  </aside>
+</main>
+<script type="module" src="/gallery-wind.js"></script>
+</body>
+</html>
