@@ -16489,29 +16489,37 @@ def pond_ducks_lite():
 # ---- TANGLE: where the brook goes under the low road ----------------------------------
 # In each crossing's road frame (+Z along the road), the end sections
 # (x, z, half width, across X, across Z) meet the spring rill or BROOK_ROUTE.
-# The mouth centres sit on the kerbs, with deck heights above the level bed.
+# The mouth centres sit on the kerbs, with deck heights above the level bed
+# and how far each headwall stands out from its kerb: where low road runs
+# on verge, the verge band's kerb row stands at the kerb whatever is beside
+# it and falls to the land 0.7 out, so a headwall at the kerb had that
+# grass face filling its arch (round 43); out past it, a cap joins it to
+# the kerb. Raised road on a slab has no band at its kerb (north).
 BROOK_CULVERTS = {
     'brook-culvert-spring': (
         ((6.305, -0.106, 0.56, -0.004, -1.000), (-6.498, 0.224, 0.80, 0.079, -0.997)),
-        ((5.01, -0.07, 0.69), (-5.01, 0.19, 0.98)),
+        ((5.01, -0.07, 0.69, 0.66), (-5.01, 0.19, 0.98, 0.66)),
         0.12,
     ),
     'brook-culvert-north': (
         ((-2.679, -0.798, 1.032, 0.006, 1.000), (4.625, 3.021, 1.018, -0.013, 1.000)),
-        ((-2.81, -0.87, 1.10), (2.80, 2.07, 0.99)),
+        ((-2.81, -0.87, 1.10, 0.0), (2.80, 2.07, 0.99, 0.0)),
     ),
     'brook-culvert-mill': (
         ((6.429, -2.869, 1.037, 0.010, -1.000), (-5.930, 3.046, 1.022, 0.027, -1.000)),
-        ((5.02, -2.19, 0.84), (-5.00, 2.60, 0.82)),
+        ((5.02, -2.19, 0.84, 0.66), (-5.00, 2.60, 0.82, 0.66)),
     ),
 }
 
 
-def brook_mouth(x, z, deck, clear, side):
-    """A short stone arch with an open bore, its back touching the kerb."""
+def brook_mouth(x, z, deck, clear, side, out=0.0):
+    """A short stone arch, its headwall `out` from the kerb at `x` (a stone
+    cap between them), the barrel behind its bore dark, the water running
+    into the dark."""
     foot, spring, top = -0.22, 0.12, deck + 0.16
     crown = deck - 0.15
     thick, wing = 0.28, 0.54
+    kerb, x = x, x + side * out
 
     def face(verts, normal, row):
         brook_mesh(verts, [(0, 1, 2, 3)], [normal], 'grey', row)
@@ -16538,8 +16546,17 @@ def brook_mouth(x, z, deck, clear, side):
         face([(x, foot, z + b), (x, top, z + b),
               (x + side * thick, top, z + b), (x + side * thick, foot, z + b)],
              (0, 0, end), 20)
-    rowed(box((thick + 0.08, 0.075, 2 * (clear + wing + 0.04)),
-              (x + side * thick / 2, top + 0.0375, z), 'grey'), 6)
+    # the barrel's dark, closing the bore at the headwall's back: past it
+    # under the road lie the verge's grass and the road's slab
+    rim = [(x - side * 0.01, y, z + a) for a, y in opening]
+    brook_mesh(rim, [tuple(range(len(rim)))], [(side, 0, 0)], 'dark', 30)
+    if out:
+        # the cap from the kerb out to the headwall, its top the headwall's
+        # (short of the dark, which it would fight for the depth test)
+        with plain_parts():
+            box((out - 0.03, top - foot, 2 * (clear + wing)), (kerb + side * (out - 0.03) / 2, (top + foot) / 2, z), 'grey')
+    rowed(box((out + thick + 0.08, 0.075, 2 * (clear + wing + 0.04)),
+              (kerb + side * (out + thick) / 2, top + 0.0375, z), 'grey'), 6)
 
 
 def brook_culvert(ends, mouths, inlet_rise=0.0):
@@ -16564,8 +16581,8 @@ def brook_culvert(ends, mouths, inlet_rise=0.0):
     for bank in (-1, 1):
         strip(((bank, -0.04), (bank, BROOK_H)), (0, 0, -bank * ends[0][4]), 'grey', SLATE_ROW)
 
-    for x, z, deck in mouths:
-        brook_mouth(x, z, deck, max(frame[2] for frame in ends) + 0.16, math.copysign(1, x))
+    for x, z, deck, out in mouths:
+        brook_mouth(x, z, deck, max(frame[2] for frame in ends) + 0.16, math.copysign(1, x), out)
     join_still('culvert')
 
 
