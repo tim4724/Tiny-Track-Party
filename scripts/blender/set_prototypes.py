@@ -2868,9 +2868,9 @@ def angler(x, y, z, yaw, shirt, rod_to):
 @piece(1.0)
 @lite_plain
 def promenade():
-    # Riptide's town end of the beach, where the causeway sets out: a timber
-    # boardwalk on from the sea wall's walk at its level, from the kerb's foot
-    # (+X is the road) to its sea edge, one even row of bathing huts on it,
+    # Riptide's town end of the beach, where the causeway sets out: the sea
+    # wall's walk carried on at its level, from the kerb's foot (+X is the
+    # road) to its sea edge, one even row of bathing huts on it,
     # their doors to the road, and the sea pier running on from the row's end
     # out over the water (the track's `shore` brings the sea in under
     # it) to its pavilion: white, a red hipped roof, a lantern and a flag,
@@ -2884,17 +2884,24 @@ def promenade():
     # (Round 42: the boardwalk was a plank 2.4 wide, half a unit under the
     # walk, on three piles, with sand between it and the kerb: it floated,
     # and walk, deck and sand met in steps. It is the sea wall carried on
-    # now, its face, coping and parapet, with a timber deck at the walk's
-    # level.)
+    # now, its walk's paving at its level from the kerb to its coping and
+    # parapet, the huts on it: a timber deck there read as a platform of
+    # its own beside the walk.)
     wood, dark, white, red, deck_y = 0x9a7b55, 0x8a6a46, 0xfff6eb, 0xff5040, 0.81
     wind = rip_wind('promenade')
     BW0, Z0, Z1 = -0.2, -4.6, 9.1                    # its sea edge; its ends (the walk's end over its last tenth)
     FOOT = -1.4                                       # into the sand, which lies most of a unit under the plain here
-    zs = [Z0 + (Z1 - Z0) * i / 18 for i in range(19)]
-    xs = [prom_kerb(z) - 0.03 for z in zs]
-    n = len(zs)
-    skin([(BW0, deck_y, z) for z in zs] + [(x, deck_y, z) for x, z in zip(xs, zs)],
-         [(i, i + 1, n + i + 1, n + i) for i in range(n - 1)], wood, (0.0, 1.0, 0.0))                  # the boards
+    # the walk's paving (riptide_sea_wall's, row 4) in its lengths of two,
+    # a dark joint between each, from the sea edge to the kerb's foot
+    joints = [Z1 - 0.1 - 2.0 * k for k in range(1, 7)]
+    zs = sorted([Z0 + (Z1 - Z0) * i / 18 for i in range(19)] + [z + d for z in joints for d in (-0.025, 0.025)])
+    slabs, seams = [], []
+    for za, zb in zip(zs, zs[1:]):
+        quad = [(BW0, deck_y, za), (BW0, deck_y, zb), (prom_kerb(zb) - 0.03, deck_y, zb), (prom_kerb(za) - 0.03, deck_y, za)]
+        (seams if any(abs((za + zb) / 2 - z) < 0.03 for z in joints) else slabs).append(quad)
+    for quads, row in ((slabs, 4), (seams, 20)):
+        rowed(skin([v for q in quads for v in q], [tuple(range(4 * i, 4 * i + 4)) for i in range(len(quads))], 'grey', (0.0, 1.0, 0.0)), row)
+    xs = [prom_kerb(Z0) - 0.03]
     with plain_parts():                                                                          # the wall's face and end, its stone
         rowed(skin([(BW0, deck_y, Z0), (BW0, deck_y, Z1), (BW0, FOOT, Z1), (BW0, FOOT, Z0)], [(0, 1, 2, 3)], 'grey', (-1.0, 0.0, 0.0)), 15)
         rowed(skin([(BW0, deck_y, Z0), (xs[0], deck_y, Z0), (xs[0], FOOT, Z0), (BW0, FOOT, Z0)], [(0, 1, 2, 3)], 'grey', (0.0, 0.0, -1.0)), 15)
