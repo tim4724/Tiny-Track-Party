@@ -2883,31 +2883,34 @@ def promenade():
     # are built from well under it, so they reach the sand wherever it lies.
     # (Round 42: the boardwalk was a plank 2.4 wide, half a unit under the
     # walk, on three piles, with sand between it and the kerb: it floated,
-    # and walk, deck and sand met in steps. It is the sea wall carried on
-    # now, its walk's paving at its level from the kerb to its coping and
-    # parapet, the huts on it: a timber deck there read as a platform of
-    # its own beside the walk.)
-    wood, dark, white, red, deck_y = 0x9a7b55, 0x8a6a46, 0xfff6eb, 0xff5040, 0.81
+    # and walk, deck and sand met in steps. Round 43: it is the sea wall's
+    # walk carried on, one surface with it, the huts on it.)
+    wood, dark, white, red = 0x9a7b55, 0x8a6a46, 0xfff6eb, 0xff5040
     wind = rip_wind('promenade')
-    BW0, Z0, Z1 = -0.2, -4.6, 9.1                    # its sea edge; its ends (the walk's end over its last tenth)
+    Z0 = -4.6                                         # the walk's end by the pier's root
     FOOT = -1.4                                       # into the sand, which lies most of a unit under the plain here
-    # the walk's paving (riptide_sea_wall's, row 4) in its lengths of two,
-    # a dark joint between each, from the sea edge to the kerb's foot
-    joints = [Z1 - 0.1 - 2.0 * k for k in range(1, 7)]
-    zs = sorted([Z0 + (Z1 - Z0) * i / 18 for i in range(19)] + [z + d for z in joints for d in (-0.025, 0.025)])
-    slabs, seams = [], []
-    for za, zb in zip(zs, zs[1:]):
-        quad = [(BW0, deck_y, za), (BW0, deck_y, zb), (prom_kerb(zb) - 0.03, deck_y, zb), (prom_kerb(za) - 0.03, deck_y, za)]
-        (seams if any(abs((za + zb) / 2 - z) < 0.03 for z in joints) else slabs).append(quad)
-    for quads, row in ((slabs, 4), (seams, 20)):
-        rowed(skin([v for q in quads for v in q], [tuple(range(4 * i, 4 * i + 4)) for i in range(len(quads))], 'grey', (0.0, 1.0, 0.0)), row)
-    xs = [prom_kerb(Z0) - 0.03]
-    F = BW0 + 0.22                                                                               # the face, in under its coping as the sea wall's is
-    with plain_parts():                                                                          # the wall's face and end, its stone
-        rowed(skin([(F, deck_y, Z0), (F, deck_y, 9.0), (F, FOOT, 9.0), (F, FOOT, Z0)], [(0, 1, 2, 3)], 'grey', (-1.0, 0.0, 0.0)), 15)
-        rowed(skin([(F, deck_y, Z0), (xs[0], deck_y, Z0), (xs[0], FOOT, Z0), (F, FOOT, Z0)], [(0, 1, 2, 3)], 'grey', (0.0, 0.0, -1.0)), 15)
-    box((0.5, 0.15, 9.0 - Z0), (BW0 + 0.25, deck_y - 0.005, (Z0 + 9.0) / 2), 0xfde4c7)            # the coping, as the sea wall's, to its end
-    box((0.3, 0.37, 9.0 - Z0), (BW0 + 0.32, deck_y + 0.205, (Z0 + 9.0) / 2), 0xfde4c7)            # and its parapet
+    def walk_y(z):
+        """The walk's top over the plain at z: the road's beside it, a little over."""
+        return 0.83 + 0.03 * (z - Z0) / (9.0 - Z0)
+    # the walk: the sea wall's own strip (riptide_sea_wall) carried on from
+    # where its last length ends (RIP_WALL_DP) past the huts to the pier,
+    # its kerb toe, trim and apron as the wall's, its coping, parapet and
+    # face on the walls' line (PROM_SEA): one surface from the patrol's
+    # beach to the pier, with no joint and no step
+    jx, jz, ja = riptide_join(PROM_FRAME, RIP_WALL_DP)
+    ref = PROM_SEA + 9.25                             # the line the walls' profile is measured from
+    sections = [(jx, jz, ja, *RIP_WALL_DP[3:], 5.1)]
+    for i in range(16):
+        z = 6.3 - (6.3 - Z0) * i / 15
+        d = ref - prom_kerb(z)
+        sections.append((ref, z, 0.0, d, walk_y(z) + 0.065, walk_y(z), d + 2.38))
+    rows, parapet = [], []
+    for x, z, a, d, toe, top, apron in sections:
+        c, sn = math.cos(a), math.sin(a)
+        rows.append([(x - off * c, y, z + off * sn) for off, y in riptide_wall_profile(d, toe, top, RIP_WALL_BASE, apron)])
+        parapet.append([(x - off * c, y, z + off * sn) for off, y in riptide_parapet_profile(top)])
+    riptide_strip(rows, RIP_WALL_SURFACES, False, True)
+    riptide_strip(parapet, RIP_PARAPET_SURFACES, False, True)
     # the huts: one even row, each in one colour, doors and gables to the
     # road. The S-bend before the straight sees the row from behind and the
     # straight from the road side, each looking along it, so each hut shows
@@ -2915,12 +2918,12 @@ def promenade():
     # back gable, from the straight its front (turned toward the straight,
     # the bend saw only their sides, closed up into one striped box)
     for k, c in enumerate((red, 0x339cf2, 0x22c46e, 0xffc044, white, red, 0x339cf2, 0x22c46e)):
-        beach_hut(0.85, deck_y, 8.6 - 1.25 * k, 0.0, c, trim=0x339cf2 if c == white else white)
+        beach_hut(0.85, walk_y(6.6 - 1.1 * k), 6.6 - 1.1 * k, 0.0, c, trim=0x339cf2 if c == white else white)   # (on this piece's own walk: wall d's ends past 7)
     # the pier: on from the boardwalk's end a step down (its root lies
     # under the boardwalk's end, and two decks at one level fight), out over
     # the sea, turned a little off the road's line toward the water; railed
     # in white, a lamp either side where it sets out, square piles
-    pd = deck_y - 0.04
+    pd = walk_y(Z0) - 0.04
     PFOOT = -2.2                                      # under the bed of the sea the track's shore lets down
     A, LEN, W = 0.5, 13.0, 1.6
     dx, dz = -math.sin(A), -math.cos(A)              # along the pier, away from the huts
@@ -3023,6 +3026,7 @@ def promenade():
     # end (PIER_END, in this frame). (Round 42: one flight of thirteen steps
     # each a third of a unit high ran straight down onto the pier's walk.)
     ex, ez = PIER_END
+    deck_y = walk_y(ez)
     h = (PIER_BRIDGE_TOP - deck_y) / 2
     xl = ex - rip42_run(h, PIER_RISERS)
     rip42_flight((ex, PIER_BRIDGE_TOP, ez + 0.52), (xl, deck_y + h, ez + 0.52), 0.96, PIER_RISERS)
@@ -3053,16 +3057,16 @@ def promenade():
     # the bathers' pitches on the sand between the huts and the sea, as it
     # lies: an umbrella, and towels in the lee of striped windbreaks
     def sand():
-        for (x, z, c) in ((-2.2, 4.6, red),):
+        for (x, z, c) in ((-4.2, 4.6, red),):
             with square():
                 umbrella((x, 0, z), 0.46, 0.72, (c, white), gores=6)
                 box((0.46, 0.04, 0.24), (x - 0.38, 0.02, z + 0.1), 0xffc044, yaw=0.1)
             figure((x - 0.38, 0.04, z + 0.1), 0.1, shirt=c, legs=c, pose='lie')    # (a person's round edges)
         with square():
-            beach_pitch(-1.9, 7.6, wind, (0x339cf2, white), (0xffc044, 0x22c46e, red))
-            beach_pitch(-2.6, 1.6, wind, (red, white), (0x339cf2, 0xff7e44))
+            beach_pitch(-3.9, 7.6, wind, (0x339cf2, white), (0xffc044, 0x22c46e, red))
+            beach_pitch(-4.6, 1.6, wind, (red, white), (0x339cf2, 0xff7e44))
             if not LITE:
-                beach_pitch(-1.6, -1.6, wind, (0x22c46e, white), (red, 0xffc044, 0x339cf2))
+                beach_pitch(-3.6, -1.6, wind, (0x22c46e, white), (red, 0xffc044, 0x339cf2))
     draped('sand', sand)
 
 RIP42_PITCH = 0.7    # a stair's rise over its going: some 35 degrees, a seaside footbridge's
@@ -3609,8 +3613,13 @@ def riptide_seat(road, z, d):
 # joint the two pieces share world x/z, heading and the toe and walk heights
 # over the plain. Re-sample if the road or the placement frames move.
 RIP_WALL_AB = (46.69017, 50.92224, 1.78461, 2.67341, 0.91178, 0.81000)
-RIP_WALL_BC = (36.27366, 54.56482, 2.06289, 2.72407, 1.07008, 0.87000)
-RIP_WALL_CD = (28.11956, 61.50296, 2.46288, 2.71479, 1.14229, 0.80900)
+RIP_WALL_BC = (36.27366, 54.56482, 2.06289, 2.72407, 1.07008, 1.00000)
+RIP_WALL_CD = (28.11956, 61.50296, 2.46288, 2.71479, 1.14229, 1.08500)
+# where wall d's walk hands on to the promenade's (set-promenade's frame,
+# PROM_FRAME, as tracks.js places it: re-read both if either row moves)
+RIP_WALL_DP = (22.92173, 71.36013, 2.83491, 2.71700, 0.92000, 0.85800)
+PROM_FRAME = (28.779397, 80.439525, 3.007936)
+PROM_SEA = -2.1                          # the walls' coping edge past the huts, in the promenade's frame
 RIP_WALL_A_TOE = (
     (-5, 2.667, 0.913), (-4, 2.667, 0.915), (-3, 2.674, 0.918), (-2, 2.680, 0.922),
     (-1, 2.681, 0.924), (0, 2.672, 0.925), (1, 2.668, 0.926), (2, 2.674, 0.926),
@@ -3627,11 +3636,28 @@ RIP_WALL_C_TOE = (
     (3, 2.688, 1.371), (4, 2.695, 1.348), (5, 2.706, 1.325),
 )
 RIP_WALL_D_TOE = (
-    (-5.8, 2.717, 1.220), (-5, 2.705, 1.230), (-4, 2.694, 1.246), (-3, 2.686, 1.265),
+    (-5, 2.705, 1.230), (-4, 2.694, 1.246), (-3, 2.686, 1.265),
     (-2, 2.681, 1.285), (-1, 2.678, 1.306), (0, 2.676, 1.327), (1, 2.676, 1.346),
     (2, 2.680, 1.366), (3, 2.686, 1.388), (4, 2.695, 1.412), (5, 2.706, 1.435),
 )
 
+
+RIP_WALL_BASE = -1.2   # the wall's foot under the plain: the beach falls most of a unit under it toward the pier
+RIP_WALL_SURFACES = (('grey', 15, (1, 0, 0)), ('lavender', 6, (0, 1, 0)), ('grey', 4, (0, 1, 0)), ('grey', 4, (0, 1, 0)),
+                     (0xfde4c7, None, (1, 0, 0)), (0xfde4c7, None, (0, 1, 0)), (0xfde4c7, None, (-1, 0, 0)),
+                     (0xfde4c7, None, (0, -1, 0)), ('grey', 15, (-1, 0, 0)))
+RIP_PARAPET_SURFACES = tuple((0xfde4c7, None, n) for n in ((1, 0, 0), (0, 1, 0), (-1, 0, 0)))
+
+def riptide_wall_profile(d, toe, top, base, apron=5.1):
+    """The sea wall's cross-section as (offset from the road fit, height):
+    the toe under the kerb's bevel `d` off, a lavender trim, the apron
+    graded to the walk's top, the walk, the cream coping and the wall's
+    face down to `base`."""
+    return ((d, base), (d, toe), (d + 0.22, toe + (top - toe) * 0.22 / (apron - d)), (apron, top),
+            (8.75, top), (8.75, top + 0.05), (9.25, top + 0.05), (9.25, top - 0.10), (9.05, top - 0.10), (9.05, base))
+
+def riptide_parapet_profile(top):
+    return ((8.8, top + 0.05), (8.8, top + 0.38), (9.1, top + 0.38), (9.1, top + 0.05))
 
 def riptide_sea_wall(road, frame, toes, start=None, end=None, gap=None):
     y_off = frame[3]
@@ -3656,18 +3682,8 @@ def riptide_sea_wall(road, frame, toes, start=None, end=None, gap=None):
         c, s = math.cos(a), math.sin(a)
         return [(x - off * c, y, z + off * s) for off, y in profile]
 
-    cream = 0xfde4c7
-    apron, trim, base = 5.1, 0.22, -0.65 - y_off
-    rows = []
-    for section in sections:
-        d, y, top = section[4:]
-        rows.append(points(section, ((d, base), (d, y), (d + trim, y + (top - y) * trim / (apron - d)),
-                                     (apron, top), (8.75, top), (8.75, top + 0.05), (9.25, top + 0.05),
-                                     (9.25, top - 0.10), (9.05, top - 0.10), (9.05, base))))
-    riptide_strip(rows, (('grey', 15, (1, 0, 0)), ('lavender', 6, (0, 1, 0)),
-                        ('grey', 4, (0, 1, 0)), ('grey', 4, (0, 1, 0)), (cream, None, (1, 0, 0)),
-                        (cream, None, (0, 1, 0)), (cream, None, (-1, 0, 0)),
-                        (cream, None, (0, -1, 0)), ('grey', 15, (-1, 0, 0))), not start, not end)
+    rows = [points(section, riptide_wall_profile(*section[4:], RIP_WALL_BASE - y_off)) for section in sections]
+    riptide_strip(rows, RIP_WALL_SURFACES, not start, not end)
 
     def section_at(z):
         for a, b in zip(sections, sections[1:]):
@@ -3680,13 +3696,8 @@ def riptide_sea_wall(road, frame, toes, start=None, end=None, gap=None):
     spans = ((z0, z1),) if gap is None else ((z0, gap[0]), (gap[1], z1))
     for a, b in spans:
         span = [section_at(a), *(q for q in sections if a < q[0] < b), section_at(b)]
-        parapet = []
-        for section in span:
-            top = section[-1]
-            parapet.append(points(section, ((8.8, top + 0.05), (8.8, top + 0.38),
-                                            (9.1, top + 0.38), (9.1, top + 0.05))))
-        riptide_strip(parapet, tuple((cream, None, n) for n in ((1, 0, 0), (0, 1, 0), (-1, 0, 0))),
-                      not start or a != z0, not end or b != z1)
+        parapet = [points(section, riptide_parapet_profile(section[-1])) for section in span]
+        riptide_strip(parapet, RIP_PARAPET_SURFACES, not start or a != z0, not end or b != z1)
 
 @piece(1.0)
 @lite_plain
@@ -3744,7 +3755,7 @@ def seafront_wall_c():
     # onto the beach at the bend, where the straight from the patrol's beach
     # points: a stone foot, a white shaft, the clock stage with a face to
     # every side, the red spire and its vane: the front's tall mark.
-    road = riptide_road((9.5, 0.0015, -0.01644), [(-5.96, 0.26), (-3.0, 0.32), (0.0, 0.30), (3.0, 0.24), (6.0, 0.17)])
+    road = riptide_road((9.5, 0.0015, -0.01644), [(-5.96, 0.53), (-3.0, 0.59), (0.0, 0.587), (3.0, 0.518), (6.0, 0.44)])   # (over its foot, its row's y under the plain)
     riptide_sea_wall(road, (38.030005, 64.935648, 2.273592, -0.25), RIP_WALL_C_TOE,
                      start=RIP_WALL_CD, end=RIP_WALL_BC, gap=(-1.75, 1.75))
     riptide_seat(road, 2.9, 7.7)
@@ -3791,9 +3802,9 @@ def seafront_wall_d():
     # Riptide: the sea wall's last length before the promenade's boardwalk:
     # the tea kiosk on the walk under its striped awning, two tables under
     # big umbrellas, and lamps.
-    road = riptide_road((9.5, -0.0011, -0.01625), [(-5.96, 0.01), (-3.0, 0.07), (0.0, 0.13), (3.0, 0.20), (6.0, 0.27)])
+    road = riptide_road((9.5, -0.0011, -0.01625), [(-5.96, 0.335), (-3.0, 0.386), (0.0, 0.458), (3.0, 0.529), (6.0, 0.604)])   # (over its foot, its row's y under the plain)
     riptide_sea_wall(road, (33.558541, 70.479833, 2.649660, -0.30), RIP_WALL_D_TOE,
-                     end=RIP_WALL_CD)
+                     start=RIP_WALL_DP, end=RIP_WALL_CD)
     zc = 1.2
     x, z = road.at(zc, 7.6)
     a = road.yaw(zc)
@@ -3909,8 +3920,8 @@ def riptide_house(road, zc, w, floors, wall, roof, bay=False, balcony=False, dep
 # kerb or placements move. Both tiers keep these sections: a longer chord
 # can let sand show through at the join. Shared ends give the road-fit
 # centre in world x/z and heading, followed by the toe and walk heights.
-RIP_HOTEL_TERRACE_JOIN = (32.32769, 51.92965, -1.011147, 2.7181, 1.1586, 1.27)
-RIP_TERRACE_CAFE_JOIN = (22.00908, 62.78525, -0.538004, 2.7324, 1.0876, 1.21)
+RIP_HOTEL_TERRACE_JOIN = (32.32769, 51.92965, -1.011147, 2.7181, 1.1586, 1.35)
+RIP_TERRACE_CAFE_JOIN = (22.00908, 62.78525, -0.538004, 2.7324, 1.0876, 1.29)
 RIP_HOTEL_TOE = (
     (2.715, 0.891), (2.685, 0.892), (2.660, 0.895), (2.636, 0.903),
     (2.619, 0.915), (2.621, 0.932), (2.638, 0.952), (2.664, 0.974),
