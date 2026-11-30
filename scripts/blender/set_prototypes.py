@@ -8159,24 +8159,30 @@ def lido():
     PX = (X0 + X1) / 2
     cell = 1.8 if LITE else 0.9
     POOL_ROW = 3                                          # the kit's blue at its lightest: a pool's, well off the sea's turquoise beside it (the sky ramp's water was near white from the seat)
-    lido_sheet(((YX0, YX1, YZ0, YZ1), (WX0, YX1, WZ0, YZ0)), 'cream', 8, 0.04, cell)
+    # the yard's paving in the full tier's cells on both tiers and a little
+    # over what stands on it: it drapes by its corners, and the land's creases
+    # between them came up through it in sand-coloured specks (round 42; the
+    # box's cells twice as broad let them through by a tenth of a unit). The
+    # water (WY) keeps as far over it as it did, under its coping's top (CT).
+    lido_sheet(((YX0, YX1, YZ0, YZ1), (WX0, YX1, WZ0, YZ0)), 'cream', 8, 0.08, 0.9)
+    WY, CT = 0.16, 0.26
     with plain_parts():
-        paved(X0, X1, Z0, Z1, 'blue', POOL_ROW, y=0.1, cell=cell)                # the water
+        paved(X0, X1, Z0, Z1, 'blue', POOL_ROW, y=WY, cell=cell)                 # the water
         n = 3 if LITE else 10                                                    # the coping, in lengths
         for i in range(n):
             z = Z0 + (Z1 - Z0) * (i + 0.5) / n
             for x in (X0 - 0.12, X1 + 0.12):
-                box((0.34, 0.2, (Z1 - Z0) / n + 0.02), (x, 0.1, z), white)
+                box((0.34, CT, (Z1 - Z0) / n + 0.02), (x, CT / 2, z), white)
         m = 2 if LITE else 5
         for i in range(m):
             x = X0 + (X1 - X0) * (i + 0.5) / m
             for z in (Z0 - 0.12, Z1 + 0.12):
-                box(((X1 - X0) / m + 0.34 * ((i == 0) + (i == m - 1)), 0.2, 0.34), (x + 0.17 * (i == m - 1) - 0.17 * (i == 0), 0.1, z), white)
+                box(((X1 - X0) / m + 0.34 * ((i == 0) + (i == m - 1)), CT, 0.34), (x + 0.17 * (i == m - 1) - 0.17 * (i == 0), CT / 2, z), white)
         ropes, floats = ((1, 3), 2) if LITE else ((1, 2, 3, 4), 20)
         for k in ropes:                                                          # the lane ropes
             x = X0 + (X1 - X0) * k / 5
             for i in range(floats):
-                box((0.09, 0.09, (Z1 - Z0 - 0.2) / floats), (x, 0.13, Z0 + 0.1 + (Z1 - Z0 - 0.2) * (i + 0.5) / floats), (red, white)[i % 2])
+                box((0.09, 0.09, (Z1 - Z0 - 0.2) / floats), (x, WY + 0.03, Z0 + 0.1 + (Z1 - Z0 - 0.2) * (i + 0.5) / floats), (red, white)[i % 2])
     # the diving tower at the west end: four stages, a board from each over
     # the water, the top one railed, a ladder up its back
     DZ, DH = Z0 - 1.2, 5.2
@@ -8208,14 +8214,14 @@ def lido():
     TX, TZ, TH = -4.6, 8.6, 3.4
     QX0, QX1, QZ0, QZ1 = 2.6, 5.4, 6.8, 9.8               # the plunge pool
     with plain_parts():
-        paved(QX0, QX1, QZ0, QZ1, 'blue', POOL_ROW, y=0.1, cell=cell)
+        paved(QX0, QX1, QZ0, QZ1, 'blue', POOL_ROW, y=WY, cell=cell)
         n = 1 if LITE else 2                                                     # its coping
         for i in range(n):
             z = QZ0 + (QZ1 - QZ0) * (i + 0.5) / n
             for x in (QX0 - 0.12, QX1 + 0.12):
-                box((0.34, 0.2, (QZ1 - QZ0) / n + 0.02), (x, 0.1, z), white)
+                box((0.34, CT, (QZ1 - QZ0) / n + 0.02), (x, CT / 2, z), white)
         for z in (QZ0 - 0.12, QZ1 + 0.12):
-            box((QX1 - QX0 + 0.58, 0.2, 0.34), ((QX0 + QX1) / 2, 0.1, z), white)
+            box((QX1 - QX0 + 0.58, CT, 0.34), ((QX0 + QX1) / 2, CT / 2, z), white)
     with plain_parts() if LITE else contextlib.nullcontext():
         for sx in (-0.65, 0.65):
             for sz in (-0.65, 0.65):
@@ -8306,12 +8312,12 @@ def lido():
     # a small slide into it, two umbrellas over the parents' loungers
     CX, CZ, CR = 1.8, -13.5, 2.0
     N = 8 if LITE else 12
-    ring = [(CX + CR * math.cos(2 * math.pi * i / N), 0.1, CZ + CR * math.sin(2 * math.pi * i / N)) for i in range(N)]
+    ring = [(CX + CR * math.cos(2 * math.pi * i / N), WY, CZ + CR * math.sin(2 * math.pi * i / N)) for i in range(N)]
     with plain_parts():
-        rowed(skin([(CX, 0.1, CZ)] + ring, [(0, 1 + i, 1 + (i + 1) % N) for i in range(N)], 'blue', (0.0, 1.0, 0.0)), POOL_ROW)
+        rowed(skin([(CX, WY, CZ)] + ring, [(0, 1 + i, 1 + (i + 1) % N) for i in range(N)], 'blue', (0.0, 1.0, 0.0)), POOL_ROW)
         for i in range(N):                                                       # its coping
             a = 2 * math.pi * (i + 0.5) / N
-            box((0.3, 0.2, 2 * (CR + 0.15) * math.tan(math.pi / N) + 0.02), (CX + (CR + 0.12) * math.cos(a), 0.1, CZ + (CR + 0.12) * math.sin(a)), white, yaw=-a)
+            box((0.3, CT, 2 * (CR + 0.15) * math.tan(math.pi / N) + 0.02), (CX + (CR + 0.12) * math.cos(a), CT / 2, CZ + (CR + 0.12) * math.sin(a)), white, yaw=-a)
         box((0.26, 1.1, 0.26), (CX, 0.55, CZ), white)                            # the mushroom's stem
     cyl(1.0, 0.5, (CX, 1.05, CZ), red, r2=0.12, segs=8)
     with plain_parts():
