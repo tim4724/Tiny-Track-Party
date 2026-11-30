@@ -20525,12 +20525,14 @@ def stockade_gate():
     draped('palisade', palisade)
     def leaves():
         # the gate's two leaves, swung full open toward the cars coming, each
-        # back along its own verge: the beach side's over the sand, the
-        # island's against the bank, which stands through its foot (a
+        # back along its own verge from the inner face of its post: the beach
+        # side's over the sand, the island's at the foot of the bank (a
         # `drape_wall`: it rides the low land along its length, the verge,
-        # where a plain drape would hang it up the bank's face)
+        # where a plain drape would hang it up the bank's face). Round 42:
+        # hung on the posts' outer faces and splayed out, the island's stood
+        # a unit and more into the bank ("door clips into hill").
         for sx in (-1, 1):
-            yw, cx, cz = -sx * 0.14, sx * (GX + 0.36), -2.4
+            yw, cx, cz = 0.0, sx * (GX - 0.44), -2.1
             box((0.16, 3.1, 4.1), (cx, 1.15, cz), plank, yaw=yw)
             with plain_parts():
                 for y in (0.5, 2.1):
