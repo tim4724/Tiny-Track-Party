@@ -20175,12 +20175,43 @@ def fishing_boat():
     # loops of their own round hers, one wide and low, one tighter and
     # higher (round 42: held behind her at her pace, a unit a second, they
     # hung in the air)
-    for chain, (rx, rz, y0, ry, cx, cz), birds in (
-            ('wing', (8.4, 7.2, 2.4, 0.7, 0.0, 0.0), (0.0, 0.52)),
-            ('wheel', (6.4, 5.4, 3.4, 0.6, -1.2, 0.8), (0.2, 0.71))):
-        bch42_gulls(chain, [(cx + rx * math.cos(a) * (1.0 + 0.12 * math.sin(3 * a)), y0 + ry * math.sin(a + 0.6),
-                             cz + rz * math.sin(a)) for a in (i * math.pi / 4 for i in range(8))],
-                    birds[:1] if LITE else birds, span=1.1, speed=3.0)
+    # The gulls wheel over her as she goes, out over the net astern and back
+    # over her deck, two by two on two loops, a low one round her stern and a
+    # wide one higher. A path rides nothing, so each loop is carried along
+    # hers in the path itself: its points are where she is at each moment of
+    # her own period, with the loop added in her frame, and its gulls keep
+    # that period, so wherever she is they are over her; each loop goes
+    # round `rounds` times in it, a gull's pace (four to four and a half
+    # units a second at her scale, as the others fly). (Round 42:
+    # on loops of their own fixed to the piece they circled empty water
+    # while she worked her way round hers.)
+    ring = [at(i) for i in range(N)]
+    seg = [math.dist(ring[i], ring[(i + 1) % N]) for i in range(N)]
+    def boat_at(t):
+        """Where she is `t` of her period on, at the steady pace the renderer runs her."""
+        d = (t % 1.0) * sum(seg)
+        i = 0
+        while d > seg[i]:
+            d, i = d - seg[i], (i + 1) % N
+        (ax, az), (bx, bz) = ring[i], ring[(i + 1) % N]
+        return ax + (bx - ax) * d / seg[i], az + (bz - az) * d / seg[i]
+    PER = 28                                             # points a round of the loop
+    for chain, (a, b, back, side, y0, ry, turn, rounds), birds in (
+            ('wing', (3.6, 2.3, -3.8, 0.0, 3.3, 0.35, 1, 10), (0.0, 0.5)),
+            ('wheel', (5.0, 3.2, -2.2, 0.8, 4.3, 0.5, -1, 8), (0.2, 0.7))):
+        for k in range(rounds * PER):
+            t = k / (rounds * PER)
+            (px, pz), (fx, fz), (rx_, rz_) = boat_at(t), boat_at(t + 0.004), boat_at(t - 0.004)
+            hx, hz = fx - rx_, fz - rz_
+            hl = math.hypot(hx, hz)
+            hx, hz = hx / hl, hz / hl                     # her heading
+            th = turn * 2 * math.pi * rounds * t
+            al, ac = back + a * math.cos(th), side + b * math.sin(th)
+            marker('path_%s_%d' % (chain, k), (px + hx * al - hz * ac, y0 + ry * math.sin(th + 0.9), pz + hz * al + hx * ac))
+        for n, o in enumerate(birds[:1] if LITE else birds):
+            o = (o / rounds) % 1.0                          # how far round its own loop, as a share of hers
+            with animated('anim_path:c=%s:p=%d:f=3:o=%.4f#%s%d' % (chain, PERIOD, o, chain, n), (0.0, 0.0, 0.0)):
+                bch42_gull_wing(1.1, '%s%d' % (chain, n), (3.4 + 0.9 * n + 0.5 * (chain == 'wheel'), (0.37 * n + 0.3 * (chain == 'wheel')) % 1.0))
     def mooring():
         with plain_parts():
             box((0.3, 0.2, 0.3), (0.0, -0.6, 0.0), 'slate')
