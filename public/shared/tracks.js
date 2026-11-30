@@ -1078,8 +1078,9 @@ export const TRACKS = {
       { model: 'set-riptide-lagoon-beach', u: 0.72521, lat: 12.471, yaw: -2.49 },
       { model: 'set-lido', u: 0.15563, lat: -13.947, yaw: 175.12 },
       // the pier's walk carried over the road where the pier sets
-      // out, astride it (the promenade's stair meets it: set_prototypes.py
-      // PIER_STAIR, re-read if either row moves), its far stair coming down
+      // out, astride it (the promenade's stair meets it, and its boardwalk
+      // runs to the kerb: set_prototypes.py PIER_END and PROM_KERB, re-read
+      // them if either row or the road moves), its far stair coming down
       // by the lagoon beach; and what moves off the road, each laid out against
       // the shore it floats by (set_prototypes.py RIP_AT, RIP_HEADING):
       // hire pedalos off the patrol's beach, a launch towing a banana boat

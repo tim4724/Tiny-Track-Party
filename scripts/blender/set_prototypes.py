@@ -2838,10 +2838,10 @@ def angler(x, y, z, yaw, shirt, rod_to):
 @lite_plain
 def promenade():
     # Riptide's town end of the beach, where the causeway sets out: a timber
-    # boardwalk at the road's own level along the straight's outer kerb (+X
-    # is the road; its edge keeps the set pieces' 1.2 u off the deck), one
-    # even row of bathing huts on it, their doors to the road, and the sea
-    # pier running on from the row's end out over the water (the track's `shore` brings the sea in under
+    # boardwalk on from the sea wall's walk at its level, from the kerb's foot
+    # (+X is the road) to its sea edge, one even row of bathing huts on it,
+    # their doors to the road, and the sea pier running on from the row's end
+    # out over the water (the track's `shore` brings the sea in under
     # it) to its pavilion: white, a red hipped roof, a lantern and a flag,
     # corner turrets to the land, a landing stage across its seaward side and
     # the excursion boat moored alongside. A seaside pier, not a fairground:
@@ -2850,15 +2850,25 @@ def promenade():
     # straight points at the pavilion. The piece stands on the plain and
     # levels nothing (the umbrella on the sand drapes): the decks and piles
     # are built from well under it, so they reach the sand wherever it lies.
-    wood, dark, white, red, deck_y = 0x9a7b55, 0x8a6a46, 0xfff6eb, 0xff5040, 0.38
+    # (Round 42: the boardwalk was a plank 2.4 wide, half a unit under the
+    # walk, on three piles, with sand between it and the kerb: it floated,
+    # and walk, deck and sand met in steps. It is the sea wall carried on
+    # now, its face, coping and parapet, with a timber deck at the walk's
+    # level.)
+    wood, dark, white, red, deck_y = 0x9a7b55, 0x8a6a46, 0xfff6eb, 0xff5040, 0.81
     wind = rip_wind('promenade')
-    BW0, BW1, Z0, Z1 = -0.2, 2.2, -4.6, 9.0          # the boardwalk, 2.4 u wide
-    FOOT = -1.2
-    box((BW1 - BW0, 0.1, Z1 - Z0), ((BW0 + BW1) / 2, deck_y - 0.05, (Z0 + Z1) / 2), wood)
-    with square():                                    # its piles along the sea side
-        for k in range(3):
-            z = Z0 + 0.3 + k * (Z1 - Z0 - 0.6) / 2
-            box((0.14, deck_y - FOOT, 0.14), (BW0 + 0.12, (deck_y + FOOT) / 2, z), dark)
+    BW0, Z0, Z1 = -0.2, -4.6, 9.1                    # its sea edge; its ends (the walk's end over its last tenth)
+    FOOT = -1.4                                       # into the sand, which lies most of a unit under the plain here
+    zs = [Z0 + (Z1 - Z0) * i / 18 for i in range(19)]
+    xs = [prom_kerb(z) - 0.03 for z in zs]
+    n = len(zs)
+    skin([(BW0, deck_y, z) for z in zs] + [(x, deck_y, z) for x, z in zip(xs, zs)],
+         [(i, i + 1, n + i + 1, n + i) for i in range(n - 1)], wood, (0.0, 1.0, 0.0))                  # the boards
+    with plain_parts():                                                                          # the wall's face and end, its stone
+        rowed(skin([(BW0, deck_y, Z0), (BW0, deck_y, Z1), (BW0, FOOT, Z1), (BW0, FOOT, Z0)], [(0, 1, 2, 3)], 'grey', (-1.0, 0.0, 0.0)), 15)
+        rowed(skin([(BW0, deck_y, Z0), (xs[0], deck_y, Z0), (xs[0], FOOT, Z0), (BW0, FOOT, Z0)], [(0, 1, 2, 3)], 'grey', (0.0, 0.0, -1.0)), 15)
+    box((0.5, 0.15, 9.0 - Z0), (BW0 + 0.25, deck_y - 0.005, (Z0 + 9.0) / 2), 0xfde4c7)            # the coping, as the sea wall's, to its end
+    box((0.3, 0.37, 9.0 - Z0), (BW0 + 0.32, deck_y + 0.205, (Z0 + 9.0) / 2), 0xfde4c7)            # and its parapet
     # the huts: one even row, each in one colour, doors and gables to the
     # road. The S-bend before the straight sees the row from behind and the
     # straight from the road side, each looking along it, so each hut shows
@@ -2866,7 +2876,7 @@ def promenade():
     # back gable, from the straight its front (turned toward the straight,
     # the bend saw only their sides, closed up into one striped box)
     for k, c in enumerate((red, 0x339cf2, 0x22c46e, 0xffc044, white, red, 0x339cf2, 0x22c46e)):
-        beach_hut(0.7, deck_y, 8.6 - 1.25 * k, 0.0, c, trim=0x339cf2 if c == white else white)
+        beach_hut(0.85, deck_y, 8.6 - 1.25 * k, 0.0, c, trim=0x339cf2 if c == white else white)
     # the pier: on from the boardwalk's end a step down (its root lies
     # under the boardwalk's end, and two decks at one level fight), out over
     # the sea, turned a little off the road's line toward the water; railed
@@ -2966,12 +2976,19 @@ def promenade():
         x, z = at(TC + 3.7, s)
         tx, tz = at(TC + 4.9, s * 1.1)
         angler(x, pd, z, A + math.pi / 2, shirt, (tx, pd + 0.85, tz))
-    # the stair from the pier up to the bridge that carries its walk on over
-    # the road (set-pier-bridge, a piece of its own astride the road: one
-    # box over both would keep the verge off the whole straight). PIER_STAIR
-    # is that bridge's deck where the stair meets it, in this frame.
-    stx, stz = PIER_STAIR
-    timber_stair((stx, PIER_BRIDGE_TOP, stz), (stx + dx * 5.2, pd, stz + dz * 5.2), 1.0, 13)
+    # the stair up to the bridge that carries the pier's walk on over the
+    # road (set-pier-bridge, a piece of its own astride the road: one box
+    # over both would keep the verge off the whole straight), from the
+    # boardwalk beside the pier's root: two flights side by side with a half
+    # landing on posts over the sand, the upper one from the bridge deck's
+    # end (PIER_END, in this frame). (Round 42: one flight of thirteen steps
+    # each a third of a unit high ran straight down onto the pier's walk.)
+    ex, ez = PIER_END
+    h = (PIER_BRIDGE_TOP - deck_y) / 2
+    xl = ex - rip42_run(h, PIER_RISERS)
+    rip42_flight((ex, PIER_BRIDGE_TOP, ez + 0.52), (xl, deck_y + h, ez + 0.52), 0.96, PIER_RISERS)
+    rip42_landing(xl - 1.0, xl, ez - 1.0, ez + 1.0, deck_y + h, FOOT, ('xa', 'za', 'zb'))
+    rip42_flight((xl, deck_y + h, ez - 0.52), (ex, deck_y, ez - 0.52), 0.96, PIER_RISERS)
     join_still('promenade')
     # the excursion boat moored alongside the head on its sea side, which
     # the lifeguard straight looks across at (the road sees the head end on,
@@ -3014,31 +3031,67 @@ def promenade():
                 beach_pitch(-1.6, -1.6, wind, (0x22c46e, white), (red, 0xffc044, 0x339cf2))
     draped('sand', sand)
 
-def timber_stair(a, b, w, n):
-    """A timber stair `w` wide from its head `a` down to its foot `b` (glTF
-    points): `n` treads on two stringers, a white handrail each side; the
-    box's (LITE) is one sloping board between the rails."""
+RIP42_PITCH = 0.7    # a stair's rise over its going: some 35 degrees, a seaside footbridge's
+
+def rip42_run(h, n):
+    """How far a flight of `n` risers falling `h` runs: n - 1 goings."""
+    return (n - 1) * h / n / RIP42_PITCH
+
+def rip42_flight(a, b, w, n):
+    """A timber flight `w` wide from its head `a` (the edge of the floor
+    above) down to its foot `b` (glTF points; b - a runs rip42_run): `n`
+    risers, n - 1 treads housed in closed stringers, a white handrail each
+    side on balusters, a newel post at each end. The box's (LITE) is one
+    board along the treads' nosings between the stringers."""
     (ax, ay, az), (bx, by, bz) = a, b
     run = math.hypot(bx - ax, bz - az)
     yaw = math.atan2(bx - ax, bz - az)
-    cx, cz = (bz - az) / run, -(bx - ax) / run                  # across it
-    def at(t, side=0.0, up=0.0):
-        return (ax + (bx - ax) * t + cx * side, ay + (by - ay) * t + up, az + (bz - az) * t + cz * side)
+    ux, uz = (bx - ax) / run, (bz - az) / run
+    cx, cz = uz, -ux                                            # across it
+    r = (ay - by) / n
+    g = run / (n - 1)
+    def at(u, side, y):
+        return (ax + ux * u + cx * side, y, az + uz * u + cz * side)
+    def nose(u):                                                # the line over the treads' nosings
+        return ay - r * u / g
+    wood, dark, white = 0x9a7b55, 0x8a6a46, 0xfff6eb
     with plain_parts():
         if LITE:
-            beam(at(0.0, up=-0.05), at(1.0, up=-0.05), w, 0x9a7b55, d=0.1)
+            beam(at(0.0, 0.0, ay - 0.06), at(run, 0.0, by + r - 0.06), w - 0.14, wood, d=0.1)
         else:
-            for i in range(n):
-                box((w, 0.07, run / n + 0.03), at((i + 0.5) / n), 0x9a7b55, yaw=yaw)
+            for k in range(1, n):
+                box((w - 0.14, 0.06, g + 0.03), at((k - 0.5) * g, 0.0, ay - k * r - 0.03), wood, yaw=yaw)
         for sd in (-1, 1):
-            o = sd * (w / 2 + 0.04)
-            beam(at(0.0, o, 0.55), at(1.0, o, 0.55), 0.07, 0xfff6eb)
-            for t in (0.02, 0.5, 0.98):
-                x, y, z = at(t, o)
-                box((0.08, 0.62, 0.08), (x, y + 0.27, z), 0xfff6eb)
-    for sd in () if LITE else (-1, 1):
-        o = sd * (w / 2 + 0.04)
-        beam(at(0.0, o, -0.14), at(1.0, o, -0.14), 0.1, 0x8a6a46, d=0.3)
+            o = sd * (w / 2 - 0.035)
+            beam(at(-0.04, o, nose(-0.04) - 0.1), at(run + 0.12, o, nose(run + 0.12) - 0.1), 0.07, dark, d=0.28)   # the stringer
+            beam(at(0.0, o, ay + 0.6), at(run, o, by + r + 0.6), 0.06, white)                                   # the handrail
+            m = 2 if LITE else max(2, int(run / 0.5) + 1)
+            for i in range(m):
+                u = run * i / (m - 1)
+                x, y, z = at(u, o, nose(u))
+                t, hb = (0.07, 0.62) if i in (0, m - 1) else (0.04, 0.56)                                       # the newels proud of it
+                box((t, hb, t), (x, y + hb / 2 + 0.03, z), white)
+
+def rip42_landing(xa, xb, za, zb, top, foot, rails):
+    """A stair's landing over x xa..xb, z za..zb, its boards' top at `top`
+    on a post at each corner down to `foot` (each a newel up to the rail),
+    and a white rail along the sides named in `rails` ('xa' the side at
+    x = xa, 'xb', 'za', 'zb')."""
+    wood, dark, white = 0x9a7b55, 0x8a6a46, 0xfff6eb
+    box((xb - xa, 0.08, zb - za), ((xa + xb) / 2, top - 0.04, (za + zb) / 2), wood)
+    box((xb - xa + 0.04, 0.22, zb - za + 0.04), ((xa + xb) / 2, top - 0.19, (za + zb) / 2), dark)       # its frame
+    with plain_parts():
+        for x in (xa + 0.06, xb - 0.06):
+            for z in (za + 0.06, zb - 0.06):
+                box((0.14, top + 0.62 - foot, 0.14), (x, (top + 0.62 + foot) / 2, z), dark)
+        ends = {'xa': ((xa + 0.06, za + 0.06), (xa + 0.06, zb - 0.06)), 'xb': ((xb - 0.06, za + 0.06), (xb - 0.06, zb - 0.06)),
+                'za': ((xa + 0.06, za + 0.06), (xb - 0.06, za + 0.06)), 'zb': ((xa + 0.06, zb - 0.06), (xb - 0.06, zb - 0.06))}
+        for side in rails:
+            (x0, z0), (x1, z1) = ends[side]
+            beam((x0, top + 0.6, z0), (x1, top + 0.6, z1), 0.06, white)
+            m = 0 if LITE else int(math.hypot(x1 - x0, z1 - z0) / 0.5)
+            for i in range(1, m):
+                box((0.04, 0.56, 0.04), (x0 + (x1 - x0) * i / m, top + 0.31, z0 + (z1 - z0) * i / m), white)
 
 def beach_pitch(x, z, wind, stripes, towels):
     """A bathers' pitch on the sand at (x, z): a striped canvas windbreak on
@@ -3071,8 +3124,8 @@ def pier_bridge():
     # stage, the ice-cream stall that stood at the boardwalk's end, awnings
     # to the cars coming and going, its cone on the roof and a flag over it;
     # white rails; bunting strung under the deck from bent to bent, in
-    # Riptide's wind. The stair from the pier is the promenade's (its
-    # PIER_STAIR); the town's comes down along the deck's line toward the
+    # Riptide's wind. The stair from the boardwalk is the promenade's (its
+    # PIER_END); the town's comes down along the deck's line toward the
     # lagoon beach, a walk of boards on from its foot. Placed astride the road (lat
     # 0, yaw 180: +X the town's side, +Z the cars coming) where the pier
     # sets out; it stands on the plain and levels nothing (its walk drapes),
@@ -3120,8 +3173,10 @@ def pier_bridge():
     box((0.32, 0.26, 0.32), (0.0, KY + 1.52, KZ), 0xfde4c7)                      # the scoop
     wind_flag((0.6, KY + 1.05, KZ + 0.45), 1.5, (red, white, red), 'anim_flutter:p=1.9#pier', wind, w=0.8, fh=0.48)
     with plain_parts():                              # the rails
-        runs = [((E0 if sz > 0 else E0 + 1.3, sz * (BW / 2 - 0.06)), (-1.7, sz * (BW / 2 - 0.06))) for sz in (-1, 1)]
-        beam((E0 + 0.04, top + 0.52, -(BW / 2 - 0.06)), (E0 + 0.04, top + 0.52, BW / 2 - 0.06), 0.07, white)
+        # (the sea end open over the +Z half, where the promenade's stair
+        # sets off down from it)
+        runs = [((E0, sz * (BW / 2 - 0.06)), (-1.7, sz * (BW / 2 - 0.06))) for sz in (-1, 1)]
+        beam((E0 + 0.04, top + 0.52, -(BW / 2 - 0.06)), (E0 + 0.04, top + 0.52, 0.04), 0.07, white)
         runs += [((1.7, sz * (BW / 2 - 0.06)), (E1, sz * (BW / 2 - 0.06))) for sz in (-1, 1)]
         runs += [((-1.64, sz * 1.54), (1.64, sz * 1.54)) for sz in (-1, 1)]
         for (xa, za), (xb, zb) in runs:
@@ -3136,16 +3191,20 @@ def pier_bridge():
     for k, sz in enumerate((1,) if LITE else (1, -1)):
         wind_bunting((-LEG, BU - 0.3, sz * (BW / 2 - 0.1)), (LEG, BU - 0.3, sz * (BW / 2 - 0.1)), cols[k:] + cols[:k], 'span%d' % k, wind,
                      n=8 if LITE else 14, drop=0.42, cord=white)
-    # the town's stair, on along the deck's line at its PITCH, a post under
-    # its middle; the foot a hand into the ground drawn there (sampled at
-    # -0.68 over the base: re-sample if the land or the row moves)
-    FOOT, PITCH = -0.78, 0.877
-    timber_stair((E1, top, 0.0), (E1 + (top - FOOT) / PITCH, FOOT, 0.0), 1.2, 15)
-    with plain_parts():
-        box((0.16, 2.2 - FOOT, 0.16), (E1 + 2.8, (2.2 + FOOT) / 2, 0.0), dark)
+    # the town's stair, on along the deck's line in two flights with a half
+    # landing on posts between them; the foot a hand into the ground drawn
+    # there (sampled at -0.69 over the base: re-sample if the land or the
+    # row moves). (Round 42: one flight of fifteen steps, each over a third
+    # of a unit high, at 41 degrees.)
+    FOOT, D, N = -0.72, 1.2, 14
+    h = (top - FOOT) / 2
+    R = rip42_run(h, N)
+    rip42_flight((E1, top, 0.0), (E1 + R, top - h, 0.0), 1.2, N)
+    rip42_landing(E1 + R, E1 + R + D, -0.6, 0.6, top - h, FOOT - 0.5, ('za', 'zb'))
+    rip42_flight((E1 + R + D, top - h, 0.0), (E1 + 2 * R + D, FOOT, 0.0), 1.2, N)
     join_still('bridge')
     def walk():
-        beach_walk([(E1 + 5.2, 0.0), (E1 + 7.8, 0.0)], w=1.1)
+        beach_walk([(E1 + 2 * R + D + 0.3, 0.0), (E1 + 2 * R + D + 2.9, 0.0)], w=1.1)
     draped('floor', walk)
 
 
@@ -3430,7 +3489,22 @@ def tyre_ruts(pts, gauge=0.5, w=0.14, row=24, y=0.064):
 RIPTIDE_PLAIN = 0.77
 RIP_KERB = 4.95    # the kerb's outer face off the centreline (the road 9.4 kerb to kerb, the kerb 0.22) and a hair
 PIER_BRIDGE_TOP = RIPTIDE_PLAIN + 3.74   # set-pier-bridge's deck over the plain: its underside 3.5 over the road's top
-PIER_STAIR = (0.62, -4.13)               # where the promenade's stair meets that deck, in the promenade's frame
+PIER_END = (0.98, -3.03)                 # that deck's sea end (its E0), at its middle, in the promenade's frame
+PIER_RISERS = 10                         # each flight of the stair up to it from the boardwalk
+
+# The kerb's outer face beside the promenade, in its frame: (z, x) read off
+# the built track (the strip narrows here toward the causeway); re-read it
+# if the row or the road moves. The boardwalk runs to it.
+PROM_KERB = ((-5.5, 6.43), (-4.75, 6.39), (-4.0, 6.33), (-3.25, 6.26), (-2.5, 6.16), (-1.75, 6.02), (-1.0, 5.82),
+             (-0.25, 5.57), (0.5, 5.32), (1.25, 5.11), (2.0, 4.94), (2.75, 4.79), (3.5, 4.68), (4.25, 4.58),
+             (5.0, 4.52), (5.75, 4.47), (6.5, 4.44), (7.25, 4.37), (8.0, 4.25), (8.75, 4.12), (9.5, 3.96))
+
+def prom_kerb(z):
+    """PROM_KERB's x at z."""
+    for (z0, x0), (z1, x1) in zip(PROM_KERB, PROM_KERB[1:]):
+        if z <= z1:
+            return x0 + (x1 - x0) * (z - z0) / (z1 - z0)
+    return PROM_KERB[-1][1]
 
 class riptide_road:
     """The road past a seafront section: `fit` (a, b, c), its centreline at
