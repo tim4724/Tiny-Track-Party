@@ -1339,8 +1339,9 @@ private:
     static constexpr float kBandOwnS = 3.0f;
     // 0 where the band yields to the water at (x, z), easing to 1 clear of
     // it; `rise`, how far over the grid it may stand there by a footprint
-    // (`nearRise` more by a piece that levels nothing).
-    float bandHold(float x, float z, float nearRise, float& rise) const;
+    // (`nearRise` more by a piece that levels nothing). Its first row, under
+    // the `kerb`, yields to water only.
+    float bandHold(float x, float z, float nearRise, float& rise, bool kerb) const;
     static constexpr float kHoldSlope = 0.25f, kHumpRun = 4.0f;
     // The band's mesh and the berms' (buildBermLand), appended to the
     // ground's (normals for its light).
@@ -1366,9 +1367,8 @@ private:
     filament::math::float3 gridAlbedoAt(uint32_t groundKind, float x, float z) const;
     filament::math::float3 gridNormalAt(float x, float z) const;
     // A surface lying on the land at p (the band, a berm): its albedo, the
-    // grid's there blended to the ground's terms under its own normal `n` by
-    // `k`; `n` comes back as the normal it is lit by, the grid's blended to
-    // its own by the same `k`.
+    // grid's there; `n` (its own normal) comes back as the normal it is lit
+    // by, the grid's blended to its own by `k`.
     filament::math::float3 landAlbedo(uint32_t groundKind, const filament::math::float3& p, float k,
             filament::math::float3& n) const;
     void buildBermLand(const TrackBin& tb);
