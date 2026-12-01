@@ -606,26 +606,19 @@ export const TRACKS = {
       // the sea round Seal Rock and up to the reef on the east bend
       { kind: 'shore', u: 0.27, lat: 14.7, len: 100, r: 30 },
       { kind: 'shore', u: 0.79, lat: 9.7, len: 80, r: 30 },
-      // the downs filling the east lobe, their flanks to the kerb of the east
-      // run and the top run; a lower grassy rise in the west lobe
-      { kind: 'ridge', u: 0.2506, lat: -32, len: 30, r: 22, h: 11, top: 0.2, tint: 0x6faa62 },
-      { kind: 'ridge', u: 0.15035, lat: -12, len: 36, r: 9, h: 4, top: 0.2, near: 0.5 },
-      { kind: 'ridge', u: 0.42051, lat: -11.999, len: 30, r: 9, h: 4, top: 0.2, near: 0.5 },
-      { kind: 'ridge', u: 0.75132, lat: -27, r: 18, h: 7, top: 0.2, tint: 0x6faa62 },
-      { kind: 'ridge', u: 0.6611, lat: -11, len: 30, r: 8, h: 3.5, top: 0.2, near: 0.5 },
-      { kind: 'ridge', u: 0.89975, lat: -12, len: 30, r: 8, h: 3.5, top: 0.2, near: 0.5 },
-      // the near flanks' grass painted down to the kerb: a ridge's own tint
-      // fades out toward its foot, which left the downs a green cap on bare
-      // sand
-      { kind: 'paint', u: 0.15035, lat: -12, len: 36, r: 6, w: 4, tint: 0x6faa62 },
-      { kind: 'paint', u: 0.42051, lat: -11.999, len: 30, r: 6, w: 4, tint: 0x6faa62 },
-      { kind: 'paint', u: 0.6611, lat: -11, len: 30, r: 5.5, w: 4, tint: 0x6faa62 },
-      { kind: 'paint', u: 0.89975, lat: -12, len: 30, r: 5.5, w: 4, tint: 0x6faa62 },
+      // the downs filling the east lobe, ONE round hill whose flank comes
+      // down to the kerb all round it, and a lower one filling the west lobe
+      // (foothills along the kerbs stacked on their flanks summed into
+      // terraces and folds), each painted green to the kerb: a form's own
+      // tint fades out toward its foot, which left a green cap on bare sand
+      { kind: 'ridge', u: 0.23928, lat: -29, r: 26, h: 12, top: 0.15, near: 0.5 },
+      { kind: 'paint', u: 0.23928, lat: -29, r: 22, w: 5, tint: 0x6faa62 },
+      { kind: 'ridge', u: 0.78523, lat: -26.8, len: 6, r: 22, h: 7, top: 0.15, near: 0.5 },
+      { kind: 'paint', u: 0.78523, lat: -26.8, len: 6, r: 20, w: 5, tint: 0x6faa62 },
       // the knoll at the waist (the piece brings it: SET_GROUND), green to
-      // the kerb; and the downs across the road
+      // the kerb
       { kind: 'paint', u: 0.5007, lat: 16, len: 14, r: 9, w: 5, tint: 0x6faa62 },
       { kind: 'clear', u: 0.5007, lat: 16, len: 14, r: 11 },
-      { kind: 'ridge', u: 0.49469, lat: -19, yaw: -79, len: 12, r: 11, h: 4.5, top: 0.2, tint: 0x6faa62 },
       // the lifeboat station's swell of sand over the beach, at the height of
       // the hop the road comes over beside it (lower, only its roof and flag
       // showed over the crest's kerb)
@@ -637,10 +630,6 @@ export const TRACKS = {
       { kind: 'ridge', u: 0.67613, lat: 20, len: 10, r: 13, h: 1.0, top: 0.55, near: 0.4, w: 5 },
       // the hard the crab fishers' landing stands on, at the hop's height
       { kind: 'ridge', u: 0.64105, lat: 17, len: 6, r: 13, h: 1.15, top: 0.55, near: 0.4, w: 5 },
-      // the shellfish shack's sand, raised from the low ground between the
-      // downs to stand a little over the road (down there the
-      // kerb hid its foot and the seat saw a roof in a hollow)
-      { kind: 'ridge', u: 0.79943, lat: -10.5, len: 6, r: 8, h: 1.4, top: 0.55, near: 0.5 },
       // the sand the tide has just left, darker and cooler round the reef
       { kind: 'paint', u: 0.31059, lat: 13.013, yaw: 0.09, len: 44, r: 5, w: 5, tint: 0xc4bcae },
       // the east run's pool on a terrace of its own, like the big one's
@@ -657,12 +646,8 @@ export const TRACKS = {
       { kind: 'clear', u: 0.61198, lat: 9.5, len: 14, r: 2.5 },
       // nothing seeded on the downs: a crate on a crest read as a prop
       // dropped on a hilltop
-      { kind: 'clear', u: 0.2506, lat: -32, len: 30, r: 22 },
-      { kind: 'clear', u: 0.15035, lat: -12, len: 36, r: 9 },
-      { kind: 'clear', u: 0.42051, lat: -11.999, len: 30, r: 9 },
-      { kind: 'clear', u: 0.75132, lat: -27, r: 18 },
-      { kind: 'clear', u: 0.6611, lat: -11, len: 30, r: 8 },
-      { kind: 'clear', u: 0.89975, lat: -12, len: 30, r: 8 }
+      { kind: 'clear', u: 0.23928, lat: -29, r: 26 },
+      { kind: 'clear', u: 0.78523, lat: -26.8, len: 6, r: 22 }
     ]
   },
   cove: {
@@ -765,19 +750,20 @@ export const TRACKS = {
     // ground's 9 u grid, so only a crest that wide and a tint that deep
     // reads green from the road.
     land: [
-      // the island's peak in the middle of the lap; its foothills come down
-      // to the east straight and the start straight
-      { kind: 'ridge', u: 0.271, lat: -32.055, yaw: -0.08, len: 40, r: 24, r1: 20, h: 15, h1: 9, top: 0.15, tint: 0x3fae52 },
-      { kind: 'ridge', u: 0.22175, lat: -21.049, yaw: -1.04, len: 30, r: 18, r1: 10, h: 5.5, h1: 1, top: 0.2, near: 4, tint: 0x7ab878 },
-      { kind: 'ridge', u: 0.95987, lat: -22, len: 40, r: 18, h: 5, top: 0.2, near: 6, tint: 0x7ab878 },
-      // the spur the cave is cut into, green down to the cave's rock
-      { kind: 'ridge', u: 0.97492, lat: -15.5, len: 18, r: 8, h: 6, top: 0.25, near: 2.8, tint: 0x7ab878 },
+      // the island: its peak in the middle of the lap, ONE ridge whose
+      // flanks come down to the kerb of the S and toward the east straight
+      // (low there, where the rope bridge's posts are set in it), the crew's
+      // beacon on its crest; and the start straight's foothill, ONE ridge
+      // from the low green hills inside the S-bends to the spur the cave is
+      // cut into, rising behind the cave as the spur did. Foothills stacked
+      // on the peak's flanks and on one another summed into terraces,
+      // saddles and summits of their own
+      { kind: 'ridge', u: 0.23825, lat: -34.6, len: 43, r: 26, h: 15, h1: 10, top: 0.15, near: 0.5, tint: 0x3fae52 },
+      { kind: 'ridge', u: 0.9365, lat: -16, len: 36, r: 10, r1: 9, h: 1.5, h1: 8.5, top: 0.2, near: 2.8, tint: 0x7ab878 },
+      // the spur's green down to the cave's rock
       { kind: 'paint', u: 0.97492, lat: -12, len: 16, r: 5, w: 4, tint: 0x7ab878 },
-      // low green hills inside the S-bends before the finish
-      { kind: 'ridge', u: 0.82027, lat: -18.763, yaw: 57.75, len: 16, r: 11, h: 3, top: 0.3, tint: 0x6aaa6a },
-      { kind: 'ridge', u: 0.8158, lat: -11.485, yaw: 15.18, len: 12, r: 8, h: 4.6, top: 0.3, near: 0.5, tint: 0x6aaa6a },
-      { kind: 'ridge', u: 0.874, lat: -19.173, yaw: 11.86, len: 16, r: 12, h: 2.5, top: 0.25, near: 2, tint: 0x7ab878 },
-      { kind: 'ridge', u: 0.88853, lat: 12.917, yaw: 5.62, len: 16, r: 8, h: 3.4, top: 0.3, near: 0.5, tint: 0x6aaa6a },
+      // a low green rise outside the S-bends' exit, palms on it
+      { kind: 'ridge', u: 0.88853, lat: 17, yaw: 5.62, len: 16, r: 12, h: 2.6, top: 0.2, near: 0.5, tint: 0x6aaa6a },
       // the grassy rise the east beach's grove stands on, green in ONE paint
       // over its whole body and fading out past its foot over more than a
       // grid cell: the verge band draws the rise finer than the 9 u grid and
@@ -786,15 +772,14 @@ export const TRACKS = {
       // where one came through the other, as sand wedges and smeared bands.
       // (Round 43: two broad pale washes over it and the foothills read as a
       // khaki stain bleeding into the sand; round 41's greens are back.)
-      { kind: 'ridge', u: 0.22027, lat: 16.803, yaw: -3.16, len: 26, r: 10, h: 3.2, top: 0.3, near: 2.3 },
+      { kind: 'ridge', u: 0.22027, lat: 19, yaw: -3.16, len: 14, r: 13, h: 2.8, top: 0.2, near: 2.3 },
       { kind: 'paint', u: 0.21225, lat: 16.803, yaw: -3.16, len: 32, r: 10, w: 8, tint: 0x5f9f5f },
       // the headland behind Skull Rock, a ridge running out to the west
       // shore past the rock's clearing (which would cut any flank nearer
       // the road)
       { kind: 'ridge', u: 0.64217, lat: 44.028, yaw: 90, len: 26, r: 18, h: 10, top: 0.2, tint: 0x6aaa6a },
       { kind: 'shore', u: 0.45, lat: 11, len: 70, r: 30 },
-      // the island down to the kerb of the S on its west side
-      { kind: 'ridge', u: 0.58197, lat: -14.011, len: 44, r: 10, h: 5, top: 0.25, near: 0.5 },
+      // the island's green down to the kerb of the S on its west side
       { kind: 'paint', u: 0.58197, lat: -14.011, len: 44, r: 7, w: 4, tint: 0x5f9f5f },
       { kind: 'shore', u: 0.795, lat: 17, len: 24, r: 18 },
       // the stockade's rise on the anchorage's sand, so the camp stands at
@@ -962,28 +947,25 @@ export const TRACKS = {
       { model: 'set-dune-foot', u: 0.94467, lat: 13.2 }
     ],
     land: [
-      // the dune pass: the long diagonal runs between dunes either side
-      // (the inland line is spaced so its dunes run into one another without
-      // adding: ridge heights ADD, and where two crests overlap they stack
-      // into a peak. Ends a radius and a half apart, half-crested, keep one
-      // height along the line.)
-      { kind: 'ridge', u: 0.53055, lat: 23, len: 6, r: 15, h: 2.8, top: 0.6 },
-      { kind: 'ridge', u: 0.6211, lat: 28, len: 6, r: 16.5, h: 4.6, top: 0.5 },
-      { kind: 'ridge', u: 0.71167, lat: 27, len: 6, r: 16, h: 3.6, top: 0.5 },
-      { kind: 'ridge', u: 0.79216, lat: 22, len: 6, r: 14, h: 3.2, top: 0.5 },
-      { kind: 'ridge', u: 0.5708, lat: -24, yaw: -20, len: 16, r: 19, h: 5.2, top: 0.2, near: 3, tint: 0x93c47c },
-      { kind: 'ridge', u: 0.66136, lat: -26, yaw: 12, len: 20, r: 20, h: 6.4, top: 0.2, near: 3, tint: 0x93c47c },
-      { kind: 'ridge', u: 0.75191, lat: -23, yaw: -25, len: 14, r: 18, h: 4.8, top: 0.2, near: 3, tint: 0x93c47c },
+      // the dune pass: the long diagonal runs between two dunes, ONE long
+      // ridge either side (a line of dunes summed into peaks and saddles
+      // where they overlapped): bare sand inland, grass-topped on the
+      // seaward side, its flank to the kerb. The seaward one's two ends are
+      // the terrain region's west and south edges: keep its reach
+      { kind: 'ridge', u: 0.6606, lat: 26, len: 80, r: 15.5, h: 3.6, top: 0.25 },
+      { kind: 'ridge', u: 0.64312, lat: -24.5, len: 83.12, r: 17, h: 5.8, top: 0.2, near: 3, tint: 0x93c47c },
       // one more dune inside the east side, clear of the pass's own. Once
       // a great dune in the middle of the loop lay under three
       // more, which summed into one sharp pyramid seventeen units high over
       // the start straight; the pass's dunes are the loop's high ground now.
-      { kind: 'ridge', u: 0.14949, lat: 19, len: 4, r: 15, h: 3.4, top: 0.5 },
+      { kind: 'ridge', u: 0.14949, lat: 19, len: 4, r: 15, h: 3.4, top: 0.3 },
       // a low grassy dune inland of the strand line, the sea side left
       // open: ONE broad form (three small ones run together here added up
       // into a pale peak over the run down to the strand, and a form under
-      // a dozen units of radius is a pyramid on the ground's 9 u grid)
-      { kind: 'ridge', u: 0.36975, lat: 15, yaw: 0, len: 14, r: 13, h: 2.4, top: 0.6, near: 0.5, tint: 0xa8d090 },
+      // a dozen units of radius is a pyramid on the ground's 9 u grid),
+      // round in the middle of the bend it fills, so its flank is low at the
+      // kerb all round
+      { kind: 'ridge', u: 0.33685, lat: 23.8, r: 13, h: 2.4, top: 0.2, near: 0.5, tint: 0xa8d090 },
       // the grassy bank the net huts back into
       { kind: 'ridge', u: 0.97485, lat: -18.5, len: 26, r: 6.5, h: 3, top: 0.3, near: 6.5, tint: 0xa8d090 },
       // marram at the dunes' feet along the pass, a green wash by the kerb
@@ -1123,23 +1105,19 @@ export const TRACKS = {
       // along, the sand stood up through the damp band there in pale shards
       // (seen from above)
       { kind: 'shore', u: 0.3991, lat: -13, len: 16, r: 10, w: 9 },
-      // the Point, a big grassy headland north of the start straight, its
-      // foothill climbing from the straight's kerb; the interior's great
-      // marram dune, its flank along the north run
-      { kind: 'ridge', u: 0.96978, lat: -30, len: 50, r: 20, h: 12, top: 0.2 },
-      { kind: 'ridge', u: 0.0, lat: -12, len: 50, r: 9, h: 4, top: 0.2, near: 0.5 },
-      // their grass painted down the flanks to the kerb, so the headland is
-      // green, not a dune with a green cap
-      { kind: 'paint', u: 0.96978, lat: -30, len: 50, r: 14, w: 6, tint: 0x5f9f5f },
-      { kind: 'paint', u: 0.0, lat: -12, len: 50, r: 6, w: 4, tint: 0x5f9f5f },
-      { kind: 'ridge', u: 0.89, lat: 35, yaw: 90, len: 18, r: 15, h: 7.5, top: 0.35, tint: 0xa8d090 },   // (a crest across the lap, not a peak: round 43)
-      // Taper the north shoulder before the seafront lots. Leave room for
-      // the ground grid to come down behind the end walls and rear doors.
-      { kind: 'ridge', u: 0.87, lat: 12, len: 24, r: 6, r1: 9, h: 1.6, h1: 4.5, top: 0.2, near: 0.5, tint: 0xa8d090 },
-      // its marram's green down the flank to the north run's kerb and up to
-      // the crest: under the ridges' own pale tint it stood a bare sand cone
-      { kind: 'paint', u: 0.87, lat: 12, len: 24, r: 6, w: 5, tint: 0x86b872 },
-      { kind: 'paint', u: 0.89, lat: 33, yaw: 90, len: 20, r: 12, w: 8, tint: 0x86b872 },
+      // the Point, a big grassy headland north of the start straight, ONE
+      // ridge whose flank climbs from the straight's kerb (a foothill along
+      // the kerb stacked a terrace on its face), its grass painted down to
+      // the kerb (the paint's reach is the terrain region's north edge: keep
+      // it); and the interior's great marram dune, ONE ridge across the lap
+      // whose flank comes down to the north run's kerb (a shoulder along that
+      // kerb summed with the crest into a saddle and folds), green in one
+      // wash from its crest to the kerb, since a form's own tint fades out
+      // toward its foot
+      { kind: 'ridge', u: 0.98, lat: -27, len: 44, r: 23, h: 11.5, top: 0.15, near: 0.5 },
+      { kind: 'paint', u: 0.96978, lat: -26, len: 42, r: 19, w: 5, tint: 0x5f9f5f },
+      { kind: 'ridge', u: 0.863, lat: 33, yaw: 90, len: 23, r: 15, h: 7, top: 0.2, near: 0.5 },
+      { kind: 'paint', u: 0.863, lat: 33, yaw: 90, len: 23, r: 15, w: 5, tint: 0x589640 },
       // the patrol's patch of sand where the cars land off the hop
       { kind: 'ridge', u: 0.18935, lat: -16.988, len: 12, r: 13, h: 0.78, top: 0.55, near: 0.4, w: 6 },
       // the surf club's rise by the hop and the camp's by the hook, each at
@@ -1150,10 +1128,8 @@ export const TRACKS = {
       // ...and the lagoon beach's (the sand lay most of a unit under the
       // kerb there; higher than the others and nearer the lagoon's edge)
       { kind: 'ridge', u: 0.71774, lat: 17.473, yaw: -2.39, len: 26, r: 13, h: 1.15, top: 0.55, near: 0.4, w: 4 },
-      { kind: 'clear', u: 0.96978, lat: -30, len: 50, r: 20 },
-      { kind: 'clear', u: 0.0, lat: -12, len: 50, r: 9 },
-      { kind: 'clear', u: 0.89, lat: 35, yaw: 90, len: 18, r: 15 },
-      { kind: 'clear', u: 0.87, lat: 12, len: 30, r: 9 },
+      { kind: 'clear', u: 0.98, lat: -27, len: 44, r: 23 },
+      { kind: 'clear', u: 0.863, lat: 33, yaw: 90, len: 23, r: 15 },
       // nothing seeded between the surf contest and the kerb (a palm stood
       // in front of its tower)
       { kind: 'clear', u: 0.84895, lat: -6.5, len: 26, r: 3 },
