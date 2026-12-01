@@ -51,6 +51,19 @@ constexpr Disc DISCS[5] = {
 constexpr float SOFT = 8.5f;
 
 float lerp(float a, float b, float t) { return a + (b - a) * t; }
+
+// A per-vertex grid term at (x, z) as the ground's mesh interpolates it: its
+// own triangle split (buildStatic's a-d-b / b-d-e, the b-d diagonal), clamped
+// to the grid.
+template <class F>
+auto gridLerp(const ttp::rt::GroundGrid& g, float x, float z, F at) {
+    const float u = std::min((float) g.cols, std::max(0.0f, (x - g.x0) / g.sx));
+    const float w = std::min((float) g.rows, std::max(0.0f, (z - g.z0) / g.sz));
+    const int c = std::min(g.cols - 1, (int) u), r = std::min(g.rows - 1, (int) w);
+    const float fu = u - c, fv = w - r;
+    if (fu + fv <= 1.0f) return at(c, r) + (at(c + 1, r) - at(c, r)) * fu + (at(c, r + 1) - at(c, r)) * fv;
+    return at(c + 1, r + 1) + (at(c, r + 1) - at(c + 1, r + 1)) * (1.0f - fu) + (at(c + 1, r) - at(c + 1, r + 1)) * (1.0f - fv);
+}
 } // namespace
 
 // The open-country biomes (lawn, redrock, snow) get a shaped ground: it rises
@@ -259,8 +272,9 @@ void TtpRenderer::buildShoreSpokes(const TrackBin& tb) {
     }
     // The waterline, rounded: where two bays leave a spit between them, or a
     // bay's flank meets the open shore, the curve turns within a spoke or two
-    // and the chords drew it as a spike.
-    for (int pass = 0; pass < 2; pass++) {
+    // and the chords drew it as a spike, and over two passes still as a run
+    // of straight chords kinked where the turn began and ended.
+    for (int pass = 0; pass < 4; pass++) {
         std::vector<float> r(sp.r);
         for (int si = 0; si <= kShoreSeg; si++) {
             const int a = (si + kShoreSeg - 1) % kShoreSeg, b = (si + 1) % kShoreSeg;
@@ -904,16 +918,30 @@ void TtpRenderer::buildTerrainGrid(const TrackBin& tb) {
     }
 }
 
-float TtpRenderer::bandHold(float x, float z, float nearRise, float& rise) const {
+float TtpRenderer::bandHold(float x, float z, float nearRise, float& rise, bool kerb) const {
     float hold = 1.0f;
     // Under at the shelf: the damp sand and the sea lie on the grid's flat.
-    if (!mWetLine.empty()) hold = std::min(hold, smooth01((shoreDist(mWetLine, x, z, 2.0f) + 1.0f) / 2.0f));
+    // Under the kerb only the water holds it (below).
+    if (!mWetLine.empty()) {
+        hold = kerb ? smooth01(shoreDist(mShoreLine, x, z, 2.0f) - 0.5f)
+                    : smooth01((shoreDist(mWetLine, x, z, 2.0f) + 1.0f) / 2.0f);
+    }
     for (const LandShape& s : mLand) {
         if (s.kind != 7) continue;
         const float dx = x - s.x, dz = z - s.z;
         const float lx = dx * s.ax + dz * s.az, lz = dz * s.ax - dx * s.az;
         const float half = 0.5f * s.len, c = std::min(half, std::max(-half, lz));
         hold = std::min(hold, smooth01((std::sqrt(lx * lx + (lz - c) * (lz - c)) - s.r - 1.0f) / 2.0f));
+    }
+    // THE BAND'S FIRST ROW, under the kerb, stands at the kerb whatever lies
+    // beside it, over damp sand and inside a piece's footprint alike: held
+    // there, the land beside low road on the beach and between a gantry's
+    // legs lay at the plain and the slab's dark side stood bare along the
+    // kerb. No piece stands that near the deck (spotIssue's MARGIN), so the
+    // face from it down to the second row buries nothing.
+    if (kerb) {
+        rise = 1e30f;
+        return hold;
     }
     // A footprint: what lies flat on it stands at the grid's level there, so
     // the band comes down to it, kHoldSlope a unit, and goes under inside.
@@ -990,14 +1018,15 @@ void TtpRenderer::buildVergeBand(const TrackBin& tb) {
     // Per ring and side (2k + side): the kerb's outer foot and the way out
     // from it, the level the apron keeps, how far it may reach (the inside of
     // a bend), and how much of it lies in the land (fill).
-    struct Edge { float3 E; float2 l; float top, lev, hump, reach, fill; };
+    struct Edge { float3 E; float2 l; float top, lev, hump, reach, fill, street, run; };
     std::vector<Edge> edges((size_t) K * 2);
     for (int k = 0; k < K; k++) {
         const TrackBin::Sample& f = rings[sel[k]];
         const float half = 0.5f * f.width;
-        // A street's kerb is its pavement (buildRoadMesh), the village's own:
-        // the band is out of it a ring's step past either end, so no span
-        // between two rings carries the apron in over its pieces.
+        // A street's kerb is its pavement (buildRoadMesh), the village's own,
+        // and the band lays the village's land level with it (below), on a
+        // ring's step past either end, so the paving's widening end never
+        // stands over land a ring short of its height.
         float street = 0;
         for (const ttp::rt::Landform& l : tb.land) {
             if (l.kind != 9) continue;
@@ -1024,6 +1053,12 @@ void TtpRenderer::buildVergeBand(const TrackBin& tb) {
             const float d = length(float2{ p.x - f.pos.x, p.z - f.pos.z });
             stilts = std::max(stilts, 1.0f - smooth01((d - kStiltNear) / kStiltFade));
         }
+        // Road is LOW at an edge that is low or a middle that is (a hump's
+        // less, as below): the high side of a banked bend on low road stands
+        // well over its middle, and read at that edge alone it rose out of
+        // the land onto stilts it does not have, its slab side bare along
+        // the bend.
+        const float mid = std::min(f.pos.y, 0.5f * (f0.pos.y + f1.pos.y));
         for (int side = 0; side < 2; side++) {
             const float sg = side ? 1.0f : -1.0f;
             Edge& e = edges[(size_t) k * 2 + side];
@@ -1055,19 +1090,30 @@ void TtpRenderer::buildVergeBand(const TrackBin& tb) {
             terrainField(tb, e.E.x + e.l.x * os, e.E.z + e.l.y * os, true, nullptr, nullptr, 1e30f, true);
             const float sand = tb.groundY + mBeachTop;
             const float natural = std::max(sand, terrainField(tb, rx, rz, true) - roadLift(tb, rx, rz, edge));
-            const float low = 1.0f - smooth01((e.lev - tb.groundY - kApronFull) / (kApronNone - kApronFull));
+            const float low = 1.0f - smooth01((std::min(mid, e.lev) - tb.groundY - kApronFull) / (kApronNone - kApronFull));
             const float cut = 1.0f - smooth01((e.lev - natural - kApronCut) / (kApronNone - kApronFull));
-            e.fill = std::max(low, cut) * (1.0f - street) * (1.0f - stilts);
+            e.fill = std::max(low, cut) * (1.0f - stilts);
+            e.street = street * e.fill;
         }
     }
     // The land at (px, pz), o past the kerb, as this road alone raises it:
     // another road's raised ground (a ramp's, beside it) is the grid's to lay.
-    const auto landAt = [&](const Edge& e, float px, float pz, float o, float* dell, float* bed) {
+    const auto landAt = [&](const Edge& e, float px, float pz, float o) {
         const float h = e.lev - tb.groundY;
         const float liftOwn = std::max(0.0f, std::min(h - kVergeDrop, std::max(kVergeLow - kVergeDrop, h - kRaiseDrop)))
                 * (1.0f - smooth01((o + cw - kRaiseFlatR) / kRaiseRampR));
-        return std::max(tb.groundY - bedSink(px, pz), terrainField(tb, px, pz, true, dell, bed, liftOwn, true));
+        return std::max(tb.groundY - bedSink(px, pz), terrainField(tb, px, pz, true, nullptr, nullptr, liftOwn, true));
     };
+    // The apron comes down to the land as a berm does (kBermRun a unit it
+    // falls), never in less than kApronRun: where the land lies well under
+    // the kerb (a banked bend's high side, the beach's plain by the sea) a
+    // short run stood as a sheer bank. No further than the band's rows may
+    // go, nor into its hand-over to the grid.
+    for (Edge& e : edges) {
+        const float o = std::min(kApronLevel + kApronRun, e.reach);
+        const float drop = e.lev - landAt(e, e.E.x + e.l.x * o, e.E.z + e.l.y * o, o);
+        e.run = std::max(kApronRun, std::min(kBermRun * drop, std::min(e.reach, kBandBlend - 1.0f) - kApronLevel));
+    }
     // WIDE where the grid cannot draw what stands at the band's usual end (a
     // mountain's flank the deck cap pulls down): the band runs on to its last
     // row there, eased in and out along the road so its end never steps.
@@ -1079,7 +1125,7 @@ void TtpRenderer::buildVergeBand(const TrackBin& tb) {
             const Edge& e = edges[q];
             if (e.reach < O) continue;
             const float px = e.E.x + e.l.x * O, pz = e.E.z + e.l.y * O;
-            const float field = landAt(e, px, pz, O, nullptr, nullptr), grid = mGroundGrid.gridAt(px, pz);
+            const float field = landAt(e, px, pz, O), grid = mGroundGrid.gridAt(px, pz);
             // A beach rise is the band's alone to draw, however low and
             // beside raised road too.
             want[q] = (e.fill > 0 && std::min(field, grid + kBandOver + mNearRise) - grid > kBandWide)
@@ -1101,10 +1147,11 @@ void TtpRenderer::buildVergeBand(const TrackBin& tb) {
         }
     }
     std::vector<float3> P((size_t) K * 2 * R);
-    std::vector<float> dellV(P.size(), 0.0f), bedV(P.size(), 0.0f);
     std::vector<uint8_t> live(P.size(), 0);
     std::vector<float> over(P.size(), 1.0f);   // how far into the hand-over to the grid
     std::vector<float> lift(P.size(), 0.0f);   // how far over the grid it stands
+    std::vector<float> held(P.size(), 1e30f);  // how far over the grid a footprint lets it stand
+    std::vector<float> clearY(P.size(), 1e30f);  // the highest another strand's deck lets it stand
     for (int k = 0; k < K; k++) {
         const float s = rings[sel[k]].s;
         for (int side = 0; side < 2; side++) {
@@ -1119,7 +1166,7 @@ void TtpRenderer::buildVergeBand(const TrackBin& tb) {
                 const float o = r == 0 ? std::min(kBandRow[0], kBandKerbIn - cw) : std::min(kBandRow[r], e.reach);
                 const float px = e.E.x + e.l.x * o, pz = e.E.z + e.l.y * o;
                 const size_t v = vi(k, side, r);
-                const float field = landAt(e, px, pz, o, &dellV[v], &bedV[v]);
+                const float field = landAt(e, px, pz, o);
                 // landAt's walk left the samples in reach of (px, pz) in
                 // mTsiNear, and what the `near` forms raise there in mNearRise.
                 const float nearRise = mNearRise, sand = mBeachDrawn;
@@ -1129,14 +1176,20 @@ void TtpRenderer::buildVergeBand(const TrackBin& tb) {
                 // foot; under a plough bank, whose slope runs on down into
                 // the land, it tucks under instead.
                 float a = e.lev + (r ? -kApronGap : tb.kerbBank ? -kApronTuck : kApronKerb);
-                if (o > kApronLevel) {
+                // A street's land stands a hair under its paving's top, from
+                // the kerb's foot out under the cottages (kStreetFlat), so the
+                // village is at the road's height and no step shows at the
+                // paving's edge.
+                if (r) a += e.street * kStreetKerbH;
+                const float level = kApronLevel + e.street * (kStreetFlat - kApronLevel);
+                if (o > level) {
                     // The land keeps to the grid's within kBandOver, but for a
                     // form authored `near`: the band follows the road, not
                     // every swell the grid smoothed away.
                     const float land = std::max(std::min(field - e.hump * (1.0f - smooth01((o - kApronRun) / kRaiseRampR)),
                                                          grid + kBandOver + nearRise),
                                                 grid + kBandLift);
-                    a = lerp(a, land, smooth01((o - kApronLevel) / kApronRun));
+                    a = lerp(a, land, smooth01((o - level) / e.run));
                 }
                 // Raised road keeps the ground the grid lays under it (fill 0).
                 float y = lerp(grid + kBandLift, a, e.fill);
@@ -1154,16 +1207,35 @@ void TtpRenderer::buildVergeBand(const TrackBin& tb) {
                     if (std::fabs(sm.pos.y - e.top) < kBandRival) {
                         if (d < own - 0.25f) mine = false;
                     } else if (d < cw + kBandStep) {
-                        y = std::min(y, mTsiTopY[i] - kDeckClear);
+                        clearY[v] = std::min(clearY[v], mTsiTopY[i] - kDeckClear);
                     }
                 }
+                y = std::min(y, clearY[v]);
+                // The street's cottages drape on the land it lays: its height
+                // passes their footprints as a `near` form's rise does.
                 float rise = 0.0f;
-                const float hold = mine ? bandHold(px, pz, nearRise, rise) : 0.0f;
+                const float pass = std::max(nearRise, e.street * (y - grid + kBandTuck));
+                const float hold = mine ? bandHold(px, pz, pass, rise, r == 0) : 0.0f;
                 y = lerp(grid - kBandTuck, std::min(y, grid + rise), hold);
                 live[v] = hold > 0 && y > grid - kBandTuck;
+                held[v] = rise;
                 P[v] = { px, y, pz };
                 over[v] = smooth01((o - b0) / (b1 - b0));
                 lift[v] = y - grid;
+            }
+            // Row 0 sits under the kerb, kBandKerbIn short of its inner
+            // face, so a steep face from it down to row 1 (a footprint at the
+            // kerb, the beach's plain) crossed the kerb's outer foot, where
+            // the slab's side drops from, already a hand under the deck's
+            // top. It stands on the line from row 1 through that foot at its
+            // own height instead, still under the kerb's top.
+            const size_t v0 = vi(k, side, 0), v1 = vi(k, side, 1);
+            const float o0 = std::min(kBandRow[0], kBandKerbIn - cw), o1 = std::min(kBandRow[1], e.reach);
+            if (!tb.kerbBank && live[v0] && o0 < 0 && o1 > 0 && P[v1].y < P[v0].y) {
+                const float y0 = std::max(P[v0].y, std::min({ P[v0].y + (P[v0].y - P[v1].y) * -o0 / o1,
+                                                              e.top + tb.kerbH - kApronKerb, clearY[v0] }));
+                lift[v0] += y0 - P[v0].y;
+                P[v0].y = y0;
             }
         }
     }
@@ -1173,10 +1245,16 @@ void TtpRenderer::buildVergeBand(const TrackBin& tb) {
     // which on it would, and its neighbours' ends hold it out a ring either
     // side so the edge runs smooth.
     {
+        // (A street's band stands only a little over the grid, the field
+        // under its deck's verge: it runs on through its level and the ease
+        // down past it.)
+        int streetEnd = kBandMinEnd;
+        while (streetEnd < R - 1 && kBandRow[streetEnd - 1] < kStreetFlat + kApronRun) streetEnd++;
         std::vector<int> end((size_t) K * 2, R - 1);
         for (size_t q = 0; q < end.size(); q++) {
             int e = R - 1;
-            while (e > kBandMinEnd && std::fabs(lift[q * R + e - 1] - kBandLift) < kBandFlat) e--;
+            const int least = edges[q].street > 0 ? streetEnd : kBandMinEnd;
+            while (e > least && std::fabs(lift[q * R + e - 1] - kBandLift) < kBandFlat) e--;
             end[q] = e;
         }
         for (int k = 0; k < K; k++) {
@@ -1240,57 +1318,27 @@ void TtpRenderer::buildVergeBand(const TrackBin& tb) {
             }
         }
     }
-    // Compact to the vertices the quads use.
-    // The grid's own light, normal and colour terms where the band hands over
-    // to it, so the two meet without a seam (buildStatic's normal, the mesh's
-    // triangle split for the rest).
-    const auto gridTerm = [&](const std::vector<float>& f, float x, float z) {
-        const int cols = mGroundGrid.cols, rows = mGroundGrid.rows;
-        const float u = (x - mTerrainX0) / mGroundGrid.sx, w = (z - mTerrainZ0) / mGroundGrid.sz;
-        if (u <= 0 || w <= 0 || u >= cols || w >= rows) return 0.0f;
-        const int c = std::min(cols - 1, (int) u), r = std::min(rows - 1, (int) w);
-        const float fu = u - c, fv = w - r;
-        const auto at = [&](int cc, int rr) { return f[(size_t) rr * (cols + 1) + cc]; };
-        if (fu + fv <= 1.0f) return at(c, r) + (at(c + 1, r) - at(c, r)) * fu + (at(c, r + 1) - at(c, r)) * fv;
-        return at(c + 1, r + 1) + (at(c, r + 1) - at(c + 1, r + 1)) * (1.0f - fu) + (at(c + 1, r) - at(c + 1, r + 1)) * (1.0f - fv);
-    };
-    const auto gridNormal = [&](float x, float z) {
-        const float sx = mGroundGrid.sx, sz = mGroundGrid.sz;
-        return normalize(float3{ (mGroundGrid.gridAt(x - sx, z) - mGroundGrid.gridAt(x + sx, z)) / (2 * sx), 1.0f,
-                                 (mGroundGrid.gridAt(x, z - sz) - mGroundGrid.gridAt(x, z + sz)) / (2 * sz) });
-    };
-    // The landforms' tint is the band's own (a paint's edge along the kerb,
-    // a hill's green crest, at its finer step) but over its last rows, where
-    // it comes to the grid's, read between its vertices: a paint sampled at
-    // the band's step is another colour than the ground the band ends on,
-    // and its end showed as a ragged patch.
-    const auto gridTint = [&](float x, float z) {
-        const int cols = mGroundGrid.cols, rows = mGroundGrid.rows;
-        const float u = std::min((float) cols, std::max(0.0f, (x - mTerrainX0) / mGroundGrid.sx));
-        const float w = std::min((float) rows, std::max(0.0f, (z - mTerrainZ0) / mGroundGrid.sz));
-        const int c = std::min(cols - 1, (int) u), r = std::min(rows - 1, (int) w);
-        const float fu = u - c, fv = w - r;
-        const auto at = [&](int cc, int rr) { return mGroundTint[(size_t) rr * (cols + 1) + cc]; };
-        if (fu + fv <= 1.0f) return at(c, r) + (at(c + 1, r) - at(c, r)) * fu + (at(c, r + 1) - at(c, r)) * fv;
-        return at(c + 1, r + 1) + (at(c, r + 1) - at(c + 1, r + 1)) * (1.0f - fu) + (at(c + 1, r) - at(c + 1, r + 1)) * (1.0f - fv);
-    };
-    std::vector<int> last((size_t) K * 2, 0);
-    for (size_t v = 0; v < P.size(); v++) {
-        if (live[v]) last[v / R] = std::max(last[v / R], (int) (v % R));
-    }
     std::vector<uint32_t> remap(P.size(), UINT32_MAX);
+    // Compact to the vertices the quads use. THE BAND WEARS THE GRID'S
+    // COLOUR: the albedo the grid's mesh interpolates there (gridAlbedoAt), so
+    // wherever the two surfaces meet, cross or hand over they are one colour.
+    // A tint sampled at the band's own step was another colour than the
+    // grid's 9 u wash wherever it changed inside a cell, and every place the
+    // grid's chords came up through the band (a flank, the band's end) showed
+    // as a wedge or a staircase of it. What is the band's own is its SHAPE
+    // where it stands clear over the grid (the apron, a `near` flank): its
+    // normal, for its light, by how far it stands over the grid there, none
+    // within kBandOwnLift (a crossing), none into the hand-over at its end
+    // and none where a footprint holds it down to the grid (it dives there,
+    // and lit as its own it drew the footprint's edge as a patch).
     for (uint32_t& q : mBandIdx) {
         if (remap[q] == UINT32_MAX) {
             remap[q] = (uint32_t) mBandVerts.size();
             const float3& p = P[q];
-            const float3 ng = gridNormal(p.x, p.z);
-            float3 n = length(nrm[q]) > 1e-9f ? normalize(nrm[q]) : ng;
-            n = normalize(mix(n, ng, live[q] ? over[q] : 1.0f));
-            const float dell = lerp(dellV[q], gridTerm(mGroundDell, p.x, p.z), over[q]);
-            const float bed = lerp(bedV[q], gridTerm(mGroundBed, p.x, p.z), over[q]);
-            mBandVerts.push_back({ p.x, p.y, p.z,
-                    packAlbedo(groundTint(tb.groundKind, dell, bed, n.y) * mix(landTint(p.x, p.z), gridTint(p.x, p.z),
-                            live[q] ? std::min(1.0f, std::max(0.0f, 0.5f * (float) ((int) (q % R) - last[q / R] + 2))) : 1.0f), 1.0f) });
+            const float k = live[q] ? (1.0f - over[q]) * smooth01((lift[q] - kBandOwnLift) / kBandOwnRun)
+                    * smooth01((held[q] + kBandTuck) / kBandOwnRun) : 0.0f;
+            float3 n = nrm[q];
+            mBandVerts.push_back({ p.x, p.y, p.z, packAlbedo(landAlbedo(tb.groundKind, p, k, n), 1.0f) });
             mBandNormals.push_back(n);
             mGroundGrid.bandP.insert(mGroundGrid.bandP.end(), { p.x, p.y, p.z });
         }
@@ -1307,9 +1355,8 @@ void TtpRenderer::buildVergeBand(const TrackBin& tb) {
 // sandstone of a headland under the beach), and the floor of a `plain`
 // landform (`bed`) wearing what a dry creek leaves (the badlands' grey-khaki
 // gravel). Linear multipliers over the biome texture; 1 is the texture as
-// painted, which is what the road's verge and the berms keep, so nothing seams
-// at a berm's foot. Multipliers only darken, so a bed can only shift toward a
-// duller colour, never a paler one.
+// painted. Multipliers only darken, so a bed can only shift toward a duller
+// colour, never a paler one.
 float3 TtpRenderer::groundTint(uint32_t groundKind, float dell, float bed, float upY) const {
     float3 deep{ 1.0f }, face{ 1.0f }, floor{ 1.0f };
     switch (groundKind) {
@@ -1325,6 +1372,230 @@ float3 TtpRenderer::groundTint(uint32_t groundKind, float dell, float bed, float
     float3 c = mix(float3{ 1.0f }, deep, std::min(1.0f, std::max(0.0f, dell)));
     c = mix(c, c * floor, std::min(1.0f, std::max(0.0f, bed)));
     return mix(c, c * face, 0.55f * steep);
+}
+
+float3 TtpRenderer::gridVertexNormal(int c, int r) const {
+    const int cols = mGroundGrid.cols, rows = mGroundGrid.rows;
+    const auto hAt = [&](int cc, int rr) {
+        return mGroundGrid.h[gridIndex(std::min(cols, std::max(0, cc)), std::min(rows, std::max(0, rr)))];
+    };
+    // Central-difference heightfield normal: analytic, so the hills shade
+    // smooth at any grid step.
+    return normalize(float3{ (hAt(c - 1, r) - hAt(c + 1, r)) / (2 * mGroundGrid.sx), 1.0f,
+                             (hAt(c, r - 1) - hAt(c, r + 1)) / (2 * mGroundGrid.sz) });
+}
+
+float3 TtpRenderer::gridVertexAlbedo(uint32_t groundKind, int c, int r) const {
+    const size_t v = gridIndex(c, r);
+    return groundTint(groundKind, mGroundDell[v], mGroundBed[v], gridVertexNormal(c, r).y) * mGroundTint[v];
+}
+
+// Interpolated as the GPU interpolates the grid's packed vertex colours, in
+// display space, and handed back linear for packAlbedo to encode again.
+float3 TtpRenderer::gridAlbedoAt(uint32_t groundKind, float x, float z) const {
+    if (mGroundGrid.h.empty()) return float3{ 1.0f };
+    const float3 enc = gridLerp(mGroundGrid, x, z, [&](int c, int r) {
+        return min(encodeSrgb(gridVertexAlbedo(groundKind, c, r)), float3{ 1.0f });
+    });
+    return { srgbChannel(enc.x), srgbChannel(enc.y), srgbChannel(enc.z) };
+}
+
+float3 TtpRenderer::gridNormalAt(float x, float z) const {
+    if (mGroundGrid.h.empty()) return float3{ 0, 1, 0 };
+    return normalize(gridLerp(mGroundGrid, x, z, [&](int c, int r) { return gridVertexNormal(c, r); }));
+}
+
+float3 TtpRenderer::landAlbedo(uint32_t groundKind, const float3& p, float k, float3& n) const {
+    const float3 ng = gridNormalAt(p.x, p.z);
+    n = normalize(mix(ng, length(n) > 1e-9f ? normalize(n) : ng, k));
+    return gridAlbedoAt(groundKind, p.x, p.z);
+}
+
+// BERMS ARE LAND. Raised road on no pillars stands on an embankment, and it
+// is drawn as the land's own: in the ground's mesh after the verge band, so
+// it wears the ground's colour (landAlbedo: the grid's, with its own normal
+// only where it stands clear over the land), the ground's canvas, light and
+// sun map, and it answers every lookup the band does (GroundGrid's band). A
+// loft of its own beside the deck, in the canvas's colour and on a straight
+// slope to the plain, stood out of a tinted field as a wedge of another
+// colour, its end cut off square where a bridge took over.
+//
+// Each side runs from under the kerb, where the band's first row stands, to
+// the land drawn beside it (the grid or the band, the higher) on a
+// smoothstep: a rounded shoulder, and a toe that lies into the land. It
+// reaches kBermBase past the kerb and kBermRun more for every unit it comes
+// down, never past the builder's own reach (`flare`, kept off any other
+// strand), and on a bend's inside no further than the band's rows may go.
+// A run that ends at height (a bridge on, another strand near) slopes on
+// down ALONG the road as its nose, as far as it would down its side, short
+// of any lower road, so its end is an abutment the deck runs on from rather
+// than a cut wedge. Built on the band's and the grid's ground, and only then
+// added to the lookups.
+void TtpRenderer::buildBermLand(const TrackBin& tb) {
+    if (tb.berms.empty()) return;
+    // Profile points a side, the kerb first: a shoulder and a toe, or on
+    // the lite tier a plain slope (plainer is its look, and the cheaper).
+    const int SIDE = mLite ? 3 : 4;
+    const int ACROSS = 2 * SIDE + 2;              // left foot .. left top, two under the deck, right top .. right foot
+    constexpr int MAX_ACROSS = 10;
+    constexpr float kUnder = 0.05f;               // the span across stays this under the slab
+    constexpr size_t STRIDE = 4;                  // rings every fourth sample (2 u)
+    constexpr int NOSE = 3;                       // rings down a nose
+    constexpr float kNoseMin = 0.3f;              // an end standing less over the land needs none
+    constexpr float kNoseClear = 0.5f;            // a nose keeps this off any lower road
+    const auto land = [&](float x, float z) { return mGroundGrid.h.empty() ? tb.groundY : mGroundGrid.at(x, z); };
+    const auto shape = [](float t) { return t * t * (3.0f - 2.0f * t); };
+    std::vector<float3> P;
+    std::vector<uint32_t> idx;
+    struct Section { float3 p[MAX_ACROSS]; float drop; bool nose; };
+    for (const auto& run : tb.berms) {
+        const size_t n = run.size();
+        if (n < 3) continue;
+        std::vector<size_t> keep;
+        for (size_t i = 1; i + 1 < n; i += STRIDE) keep.push_back(i);
+        if (keep.back() != n - 2) keep.push_back(n - 2);
+        const auto xz = [&](size_t i) { return float2{ run[i].cx, run[i].cz }; };
+        const auto tangent = [&](size_t i) {
+            const float2 d = xz(std::min(n - 1, i + 1)) - xz(i ? i - 1 : 0);
+            return length(d) > 1e-6f ? normalize(d) : float2{ 1, 0 };
+        };
+        // One cross-section of ring r, moved `shift` along the ground: its
+        // top under the kerb, brought `sink` (0..1) of the way down to the
+        // land under it (a nose's), down to the land `reach[side]` out at
+        // most, and closed across under the slab of `deck` (the sample over
+        // it, or null where none stands over it: a nose past a bend).
+        const auto section = [&](const TrackBin::BermRing& r, float2 shift, float sink, const float reach[2],
+                const TrackBin::Sample* deck) {
+            Section out{};
+            const float2 l{ r.lx, r.lz };
+            float drops = 0;
+            for (int side = 0; side < 2; side++) {
+                const float sg = side ? 1.0f : -1.0f;
+                float3 top = r.deck + r.deckLat * (sg * (0.5f * r.width + kBandKerbIn));
+                top.x += shift.x;
+                top.z += shift.y;
+                top.y += tb.kerbBank ? -kApronTuck : kApronKerb;
+                top.y = lerp(top.y, land(top.x, top.z) - kBandTuck, sink);
+                const auto footAt = [&](float f) { return float2{ top.x, top.z } + l * (sg * f); };
+                // The reach for the drop it makes, read once more where it lands.
+                float f = std::min(r.flare, reach[side]);
+                for (int pass = 0; pass < 2; pass++) {
+                    const float2 q = footAt(f);
+                    f = std::min({ r.flare, reach[side],
+                                   kBermBase + kBermRun * std::max(0.0f, top.y - land(q.x, q.y)) });
+                }
+                const float2 q = footAt(f);
+                const float footY = std::min(top.y, land(q.x, q.y) - kBandTuck);
+                drops += top.y - footY;
+                for (int j = 0; j < SIDE; j++) {
+                    const float t = (float) j / (SIDE - 1);
+                    const float2 w = footAt(f * t);
+                    out.p[side ? SIDE + 2 + j : SIDE - 1 - j] = { w.x, top.y + (footY - top.y) * shape(t), w.y };
+                }
+                float3 under = top;
+                if (deck) {
+                    under.y = std::min(under.y, (deck->pos + deck->lat * (sg * (0.5f * r.width + kBandKerbIn))).y
+                            - kDeckDepth - kUnder);
+                }
+                out.p[side ? SIDE + 1 : SIDE] = under;
+            }
+            out.drop = 0.5f * drops;
+            return out;
+        };
+        std::vector<Section> secs;
+        for (size_t kk = 0; kk < keep.size(); kk++) {
+            const size_t i = keep[kk];
+            // The inside of a bend: rows past its centre would fold (the band's rule).
+            float reach[2] = { 1e30f, 1e30f };
+            const size_t a = keep[kk ? kk - 1 : 0], b = keep[std::min(keep.size() - 1, kk + 1)];
+            const float2 ta = tangent(a), tb2 = tangent(b);
+            const float turn = std::acos(std::min(1.0f, std::max(-1.0f, dot(ta, tb2))));
+            const float arc = length(xz(b) - xz(a));
+            const float toward = dot(tb2 - ta, float2{ run[i].lx, run[i].lz });
+            if (turn > 1e-4f) {
+                reach[toward > 0 ? 1 : 0] = std::max(kBermBase, 0.85f * (arc / turn - 0.5f * run[i].width - kBandKerbIn));
+            }
+            const TrackBin::Sample at = tb.frameAt(run[i].s);
+            secs.push_back(section(run[i], { 0, 0 }, 0, reach, &at));
+        }
+        const auto nose = [&](size_t end, size_t inward) {
+            std::vector<Section> out;
+            const TrackBin::BermRing& r = run[end];
+            const float far[2] = { r.flare, r.flare };
+            const TrackBin::Sample here = tb.frameAt(r.s);
+            const Section at = section(r, { 0, 0 }, 0, far, &here);
+            if (at.drop < kNoseMin || end == inward) return out;
+            const float2 dir = normalize(xz(end) - xz(inward));
+            const float wide = 0.5f * r.width + kBandKerbIn + r.flare;
+            float len = kBermBase + kBermRun * at.drop;
+            for (float d = 0; d < len; d += 0.5f) {
+                const float2 c = xz(end) + dir * d;
+                for (const auto& sm : tb.samples) {
+                    if (sm.pos.y > r.deck.y - 1.0f) continue;
+                    if (length(float2{ sm.pos.x, sm.pos.z } - c) < wide + 0.5f * sm.width + kNoseClear) {
+                        len = d - 0.5f;
+                        break;
+                    }
+                }
+            }
+            if (len <= 0.5f) return out;
+            // Which way along the lap the nose runs: the deck over it, if the
+            // road still stands over the nose's middle there.
+            const float along = dot(dir, tangent(end)) >= 0 ? 1.0f : -1.0f;
+            for (int j = 1; j <= NOSE; j++) {
+                const float t = (float) j / NOSE;
+                const TrackBin::Sample over = tb.frameAt(r.s + along * len * t);
+                const float2 mid = xz(end) + dir * (len * t);
+                const bool deck = length(float2{ over.pos.x, over.pos.z } - mid) < 0.5f * over.width;
+                out.push_back(section(r, dir * (len * t), shape(t), far, deck ? &over : nullptr));
+                out.back().nose = true;
+            }
+            return out;
+        };
+        const std::vector<Section> head = nose(keep.front(), keep.size() > 1 ? keep[1] : keep.front());
+        const std::vector<Section> tail = nose(keep.back(), keep.size() > 1 ? keep[keep.size() - 2] : keep.back());
+        secs.insert(secs.begin(), head.rbegin(), head.rend());
+        secs.insert(secs.end(), tail.begin(), tail.end());
+        // The loft: consecutive sections, each side's slope, and across
+        // under the deck only down a nose, where it shows from beside the
+        // bridge it runs on under (along the run the deck covers the gap).
+        const uint32_t base = (uint32_t) P.size();
+        for (const Section& sc : secs) P.insert(P.end(), sc.p, sc.p + ACROSS);
+        for (uint32_t k = 0; k + 1 < (uint32_t) secs.size(); k++) {
+            for (uint32_t j = 0; j + 1 < (uint32_t) ACROSS; j++) {
+                const bool across = (int) j >= SIDE - 1 && (int) j <= SIDE + 1;
+                if (across && !secs[k].nose && !secs[k + 1].nose) continue;
+                const uint32_t a = base + k * ACROSS + j, b = a + 1, c = a + ACROSS, d = c + 1;
+                idx.insert(idx.end(), { a, c, b, b, c, d });
+            }
+        }
+    }
+    if (idx.empty()) return;
+    std::vector<float3> nrm(P.size(), float3{ 0 });
+    // The faces under the deck shade nothing the slopes do.
+    const auto under = [&](uint32_t v) { const int j = (int) (v % (uint32_t) ACROSS); return j == SIDE || j == SIDE + 1; };
+    for (size_t t = 0; t + 2 < idx.size(); t += 3) {
+        if (under(idx[t]) || under(idx[t + 1]) || under(idx[t + 2])) continue;
+        float3 nn = cross(P[idx[t + 1]] - P[idx[t]], P[idx[t + 2]] - P[idx[t]]);
+        if (nn.y < 0) nn = -nn;
+        for (size_t k = 0; k < 3; k++) nrm[idx[t + k]] += nn;
+    }
+    // Its own normal where it stands clear over the land, the land's where
+    // it lies into it (the toe, a nose's tip).
+    const uint32_t base = (uint32_t) mBandVerts.size();
+    for (size_t v = 0; v < P.size(); v++) {
+        const float3& p = P[v];
+        const float k = smooth01((p.y - land(p.x, p.z) - kBandOwnLift) / kBandOwnRun);
+        float3 nn = nrm[v];
+        mBandVerts.push_back({ p.x, p.y, p.z, packAlbedo(landAlbedo(tb.groundKind, p, k, nn), 1.0f) });
+        mBandNormals.push_back(nn);
+        mGroundGrid.bandP.insert(mGroundGrid.bandP.end(), { p.x, p.y, p.z });
+    }
+    for (const uint32_t q : idx) {
+        mBandIdx.push_back(base + q);
+        mGroundGrid.bandTri.push_back(base + q);
+    }
+    mGroundGrid.indexBand();
 }
 
 // Each biome's rock (vground.mat), display-encoded like the canvas. The
@@ -1443,14 +1714,18 @@ void TtpRenderer::gateRock(Mesh& m, uint32_t groundKind) {
         const uint32_t abgr = q8 | q8 << 8 | q8 << 16;   // alpha 0: rock
         for (size_t k = 0; k < 3; k++) {
             uint32_t& q = m.idx[t * 3 + k];
+            // A rock corner's uv is world XZ, which the strata's lattice
+            // reads (vground.mat); a plain one's is the canvas's (canvasUv).
+            const float2 xz{ m.verts[q].px / kGroundTile, m.verts[q].pz / kGroundTile };
             if (!plain[q] && !taken[q]) {
                 taken[q] = 1;
                 m.verts[q].abgr = abgr;
+                m.uvs[q] = xz;
             } else {
                 Vertex v = m.verts[q];
                 v.abgr = abgr;
                 m.verts.push_back(v);
-                m.uvs.push_back(m.uvs[q]);
+                m.uvs.push_back(xz);
                 m.normals.push_back(m.normals[q]);
                 q = (uint32_t) m.verts.size() - 1;
             }
@@ -1526,11 +1801,10 @@ float TtpRenderer::gradeSurfaceY(const TrackBin& tb, float x, float z) const {
     return sum / (float) n;
 }
 
-// A berm is the hill a raised stretch of road stands on, and it is drawn over
-// the ground rather than folded into it, so a sight line has to meet both.
+// The ground as drawn, the berms in it (buildBermLand).
 float TtpRenderer::groundY(float x, float z) const {
     if (!mTrack) return 0.0f;
-    return std::max(groundSurfaceY(*mTrack, x, z), bermY(*mTrack, x, z));
+    return groundSurfaceY(*mTrack, x, z);
 }
 
 // The painted road — a direct port of render/track.js buildRoad's sweep: a
@@ -1873,9 +2147,11 @@ bool TtpRenderer::buildRoadMesh(TrackBin& tb) {
     // inside both kerbs the length of the bridge.
     // Each side has its own strip; the dash (points 9, 10) is on the asphalt's
     // centre, which stands off the centre line where the two differ.
-    const auto sandOn = [&](uint32_t i, int side) {
-        return tb.sand > 0 && (side < 0 ? frames[i].sandL : frames[i].sandR) > 0.03f;
+    const auto sandWidth = [&](uint32_t i, int side) {
+        return tb.sand > 0 ? frames[i].sandOn(side) : 0.0f;
     };
+    const auto sandOn = [&](uint32_t i, int side) { return sandWidth(i, side) > 0.03f; };
+    const float3 bareGap = tb.edgeLines ? ASPHALT : SHOULDER;
     const auto offAt = [&](uint32_t i, int j) {
         switch (j) {
             case 7: case kStepL: return tb.gapOf(frames[i], -1);
@@ -2088,7 +2364,7 @@ bool TtpRenderer::buildRoadMesh(TrackBin& tb) {
                     // band the loose ground leaves at the road's edge
                     if (!bare && tb.sandEdge && (sandOn(i, gs) || sandOn(ni, gs))) cb = SAND_EDGE;
                     break;
-                case K_GAP: cb = sandOn(i, gs) || sandOn(ni, gs) ? SAND : (tb.edgeLines ? ASPHALT : SHOULDER); break;
+                case K_GAP: cb = sandOn(i, gs) || sandOn(ni, gs) ? SAND : bareGap; break;
                 default: cb = ASPHALT; break;
             }
             if (game >= 0 && st.kind != K_KERB && st.kind != K_SKIRT) cb = GAME[game][0];
@@ -2146,9 +2422,13 @@ bool TtpRenderer::buildRoadMesh(TrackBin& tb) {
                 // leaves a groove here, not rubber". The deck is opaque, so the
                 // alpha is free.
                 const float flag = (st.kind == K_GAP && sandOn(ri, gs)) ? 0.0f : 1.0f;
-                // the strip's mottle, per vertex so it shades smoothly (stripTone)
-                const float3 cv = (st.kind == K_GAP && sandOn(ri, gs) && game < 0)
-                        ? cb * stripTone(ri, pt == 6 || pt == 13) : cb;
+                // Blend from the bare shoulder into the strip on the same
+                // vertices as the mottle. No extra rings, pass or shader tap.
+                float3 cv = cb;
+                if (st.kind == K_GAP && game < 0) {
+                    const float t = smooth01(sandWidth(ri, gs) / gap);
+                    cv = bareGap + (SAND * stripTone(ri, pt == 6 || pt == 13) - bareGap) * t;
+                }
                 corner[v] = lay(uIdx[v], pt, { p.x, p.y, p.z, packAlbedo(cv, ao, flag) },
                         ri == i ? nA : nB,
                         { (float) uIdx[v] / N * L,
@@ -2418,15 +2698,21 @@ bool TtpRenderer::buildRoadMesh(TrackBin& tb) {
     return true;
 }
 
-// Colour of the ground sheet at world x — the band the tiled canvas would put
-// there. The berms tile the same texture, so they read from here.
-float3 TtpRenderer::groundColorAt(float x) const {
+// Where a ground vertex at (x, y, z) reads the canvas: its height over the
+// plain where the bands are contours, world XZ where they are boards.
+float2 TtpRenderer::canvasUv(float x, float y, float z) const {
+    if (mContourTile > 0) return { (y - mContourBase) / mContourTile, 0.0f };
+    return { x / kGroundTile, z / kGroundTile };
+}
+
+// Colour of the ground at p — the band the canvas would put there.
+float3 TtpRenderer::groundColorAt(float3 p) const {
     if (mGroundBands.empty()) return srgbToLinear(LAWN_SRGB);
-    float t = std::fmod(x, kGroundTile);
-    if (t < 0) t += kGroundTile;
+    float t = canvasUv(p.x, p.y, p.z).x;
+    t -= std::floor(t);
     float cursor = 0;
     for (const GroundBand& b : mGroundBands) {
-        cursor += b.w * kGroundTile;
+        cursor += b.w;
         if (t < cursor) return b.col;
     }
     return mGroundBands.back().col;
@@ -2444,25 +2730,41 @@ struct GroundPalette {
     int bands;                       // band count across one tile
     uint32_t base;                   // base colour, sRGB hex
     void (*factor)(int i, float* f); // per-band rgb factors
+    float step;                      // > 0: contours, this much height a band, eased
+                                     // from band to band (paletteAt); 0: edged, by world XZ
 };
 const GroundPalette& groundPalette(uint32_t kind) {
-    static const GroundPalette sand{ 10, 0xdec896, // gentle wind ripples
-            [](int i, float* f) { f[0] = f[1] = f[2] = (i % 2) ? 1.03f : 0.975f; } };
-    static const GroundPalette redrock{ 8, 0xd39671, // sediment strata (a hue wobble)
+    // THE OPEN COUNTRY'S STRIPES ARE CONTOURS. The canvas is stacked by
+    // height over the plain (canvasUv), so its bands run round every hill
+    // along its contour lines, as on a map (the user's call): they show how
+    // the land rises and falls, and the flat between the hills, where
+    // nothing rises, is one colour. Laid by world XZ instead, the bands ran
+    // down a hill's fall line. Edged, they stood as terraces, so each eases
+    // into the next on a cosine (paletteAt). Every ground surface (the
+    // grid, the verge band, a berm) reads the canvas by its own height, so
+    // a band runs on across them unbroken. The plain lies in the middle of
+    // band 0, the base colour, so the flat keeps the colour it always had
+    // and the apron's small rise by the kerb barely moves it; the contour
+    // bands are a shade off it: the sand's most, since its hills wear the
+    // landforms' dark green tint, which takes half the contrast, and the
+    // badlands' a hue wobble toward rust.
+    // Snow is one white (its bands stood as pleats down a mountain's face);
+    // the playroom's planks keep their edges: they are boards, not ground.
+    static const GroundPalette sand{ 8, 0xdec896,
+            [](int i, float* f) { f[0] = f[1] = f[2] = i % 2 ? 0.82f : 1.0f; }, 1.0f };
+    static const GroundPalette redrock{ 8, 0xd39671,
             [](int i, float* f) {
                 const bool rust = i % 2;
-                f[0] = rust ? 1.008f : 0.997f;
-                f[1] = rust ? 0.972f : 1.024f;
-                f[2] = rust ? 0.958f : 1.036f;
-            } };
-    // Snow is one white: the canvas maps world XZ, so on a mountain's face
-    // its bands stood as vertical pleats down the slope.
+                f[0] = rust ? 1.02f : 1.0f;
+                f[1] = rust ? 0.89f : 1.0f;
+                f[2] = rust ? 0.84f : 1.0f;
+            }, 1.0f };
     static const GroundPalette snow{ 1, 0xedf2f7,
-            [](int, float* f) { f[0] = f[1] = f[2] = 1.0f; } };
+            [](int, float* f) { f[0] = f[1] = f[2] = 1.0f; }, 0.0f };
     static const GroundPalette wood{ 8, 0xc99c68,  // planks: per-board tone
-            [](int i, float* f) { f[0] = f[1] = f[2] = 0.96f + ((i * 37) % 5) * 0.02f; } };
-    static const GroundPalette lawn{ 8, LAWN_SRGB, // mowing stripes
-            [](int i, float* f) { f[0] = f[1] = f[2] = (i % 2) ? 1.04f : 0.965f; } };
+            [](int i, float* f) { f[0] = f[1] = f[2] = 0.96f + ((i * 37) % 5) * 0.02f; }, 0.0f };
+    static const GroundPalette lawn{ 8, LAWN_SRGB,
+            [](int i, float* f) { f[0] = f[1] = f[2] = i % 2 ? 0.87f : 1.0f; }, 1.0f };
     switch (kind) {
         case 1: return sand;
         case 2: return redrock;
@@ -2471,13 +2773,46 @@ const GroundPalette& groundPalette(uint32_t kind) {
         default: return lawn;
     }
 }
+// The palette's factor at t (0..1 across a tile): contours ease from each
+// band's middle to the next on a cosine, boards step.
+void paletteAt(const GroundPalette& pal, float t, float* f) {
+    const float u = t * pal.bands;
+    if (pal.step <= 0 || pal.bands < 2) {
+        pal.factor(std::min(pal.bands - 1, std::max(0, (int) u)), f);
+        return;
+    }
+    const float v = u - 0.5f;
+    const int i = (int) std::floor(v);
+    const float w = 0.5f - 0.5f * std::cos((float) M_PI * (v - (float) i));
+    float a[3], b[3];
+    pal.factor(((i % pal.bands) + pal.bands) % pal.bands, a);
+    pal.factor((((i + 1) % pal.bands) + pal.bands) % pal.bands, b);
+    for (int k = 0; k < 3; k++) f[k] = a[k] + (b[k] - a[k]) * w;
+}
+// THE CONTOURS FADE WHERE THEY CROWD, in the canvas's own mips: each
+// level's swing about the palette's middle is this share of the full one.
+// The level a pixel reads grows with how much height it spans, so a far
+// slope or a steep one seen edge-on, where the bands would run together
+// into a shimmer a few pixels wide, eases to their middle, while a hill
+// facing the eye keeps them; the flat spans no height and keeps band 0.
+// Full swing through level 2 (a band is 32 texels wide, so a few pixels
+// there) because the level also follows the render resolution (the box
+// draws 540 lines). Drawn into the mips, not faded in vground.mat: a biased
+// or computed tap is no longer a plain varying read on the box.
+constexpr float kMipSwing[9] = { 1.0f, 1.0f, 1.0f, 0.6f, 0.25f, 0.0f, 0.0f, 0.0f, 0.0f };
+// How finely groundColorAt's table steps a contour palette across a tile
+// (under a fifth of a unit): it only colours what lies on the ground (a turf part, a
+// pond's bank), read per vertex.
+constexpr int kSoftSteps = 64;
 // The wood seam ink, stroked between planks by both consumers.
 constexpr uint32_t kWoodSeamInk = 0x604228;
 constexpr float kWoodSeamAlpha = 0.55f;
 } // namespace
 
 // The biome's floor canvas, from textures.js: N vertical bands of a per-kind
-// luminance/hue wobble over a base colour. The JS also stamped a per-kind
+// luminance/hue wobble over a base colour, eased into one another outdoors,
+// where u is height (contours, canvasUv), and edged on the playroom's boards,
+// where uv is world XZ (groundPalette). The JS also stamped a per-kind
 // speckle pass; it is deliberately GONE — sub-pixel from the race rig, and
 // from any lower camera the tiling repeated its grain clusters across the
 // whole ground. The wood keeps the pieces the band approximation could never
@@ -2485,7 +2820,8 @@ constexpr float kWoodSeamAlpha = 0.55f;
 // each board, and knots.
 //
 // 256², sRGB, repeat-wrapped, mipmapped: three tiles the same 256² canvas at
-// 33.3 world-u, so the texel density and tiling cadence match.
+// 33.3 world-u, so the texel density and tiling cadence match; a contour
+// tile is the palette's bands times its step of height.
 Texture* TtpRenderer::buildGroundTexture(uint32_t kind, uint32_t baseColor) {
     constexpr int S = 256;
     std::vector<uint8_t> px((size_t) S * S * 4, 255);
@@ -2525,7 +2861,33 @@ Texture* TtpRenderer::buildGroundTexture(uint32_t kind, uint32_t baseColor) {
     const uint32_t col = baseColor ? baseColor : pal.base;
     const int base[3] = { (int) ((col >> 16) & 0xff),
                           (int) ((col >> 8) & 0xff), (int) (col & 0xff) };
-    sweep(pal.bands, base, pal.factor);
+    // A contour canvas a column at a time, eased (paletteAt), at a level's
+    // size and swing (kMipSwing).
+    float mean[3] = { 0, 0, 0 };
+    for (int i = 0; i < pal.bands; i++) {
+        float f[3];
+        pal.factor(i, f);
+        for (int k = 0; k < 3; k++) mean[k] += f[k] / pal.bands;
+    }
+    const auto softLevel = [&](int s, float swing) {
+        auto* out = new std::vector<uint8_t>((size_t) s * s * 4, 255);
+        for (int x = 0; x < s; x++) {
+            float f[3];
+            paletteAt(pal, (x + 0.5f) / s, f);
+            for (int k = 0; k < 3; k++) {
+                const uint8_t c = (uint8_t) std::min(255L, std::lround(base[k] * (mean[k] + (f[k] - mean[k]) * swing)));
+                for (int y = 0; y < s; y++) (*out)[((size_t) y * s + x) * 4 + k] = c;
+            }
+        }
+        return out;
+    };
+    if (pal.step > 0) {
+        const std::vector<uint8_t>* level0 = softLevel(S, kMipSwing[0]);
+        px = *level0;
+        delete level0;
+    } else {
+        sweep(pal.bands, base, pal.factor);
+    }
     if (kind == 4) { // wood — the texture-only extras over the plank bands
         const int BOARDS = pal.bands;
         const float bw = (float) S / BOARDS;
@@ -2563,7 +2925,17 @@ Texture* TtpRenderer::buildGroundTexture(uint32_t kind, uint32_t baseColor) {
     tex->setImage(*mEngine, 0, Texture::PixelBufferDescriptor(
             owned->data(), owned->size(), Texture::Format::RGBA, Texture::Type::UBYTE,
             [](void*, size_t, void* user) { delete (std::vector<uint8_t>*) user; }, owned));
-    tex->generateMipmaps(*mEngine);
+    if (pal.step > 0) {
+        // Each level drawn, not filtered: the stripes fade by kMipSwing.
+        for (int level = 1; level < 9; level++) {
+            std::vector<uint8_t>* mip = softLevel(S >> level, kMipSwing[level]);
+            tex->setImage(*mEngine, (size_t) level, Texture::PixelBufferDescriptor(
+                    mip->data(), mip->size(), Texture::Format::RGBA, Texture::Type::UBYTE,
+                    [](void*, size_t, void* user) { delete (std::vector<uint8_t>*) user; }, mip));
+        }
+    } else {
+        tex->generateMipmaps(*mEngine);
+    }
     return tex;
 }
 
@@ -3236,7 +3608,7 @@ bool TtpRenderer::buildStatic(const std::string& key, const ttp::RaceTrack& geo,
     {
         // Every ground kind is the same tiled-canvas idiom (textures.js): N
         // vertical bands of a per-kind luminance/hue wobble over a base colour,
-        // 33.3u per tile. Only the banding (and the wood's board seams, which
+        // stacked by height (contours) or 33.3u per tile (boards). Only the banding (and the wood's board seams, which
         // do read) crosses over — the JS speckle passes are deliberately gone
         // (see buildGroundTexture).
         std::vector<GroundBand>& bands = mGroundBands;
@@ -3265,6 +3637,12 @@ bool TtpRenderer::buildStatic(const std::string& key, const ttp::RaceTrack& geo,
                 }
                 bands.push_back({ bw - (i ? seam : 0), shade(groundBase, f[0], f[1], f[2]) });
             }
+        } else if (pal.step > 0) {
+            for (int i = 0; i < kSoftSteps; i++) {
+                float f[3];
+                paletteAt(pal, (i + 0.5f) / kSoftSteps, f);
+                bands.push_back({ 1.0f / kSoftSteps, shade(groundBase, f[0], f[1], f[2]) });
+            }
         } else {
             for (int i = 0; i < pal.bands; i++) {
                 float f[3];
@@ -3273,8 +3651,11 @@ bool TtpRenderer::buildStatic(const std::string& key, const ttp::RaceTrack& geo,
                         shade(groundBase, f[0], f[1], f[2]) });
             }
         }
-        // The bands stay — the berms sample them by world x (groundColorAt),
-        // which is how the JS shares one texture between floor and kerb. The
+        // The plain in the middle of band 0 (canvasUv).
+        mContourTile = pal.step > 0 ? pal.bands * pal.step : 0.0f;
+        mContourBase = groundY - 0.5f * pal.step;
+        // The bands stay — a pond's bank and a set piece's turf sample them
+        // where they lie (groundColorAt). The
         // FLOOR mesh itself builds AFTER the builders below, because the
         // landmark spots carve clearings into the terrain field it samples.
     }
@@ -3584,6 +3965,7 @@ bool TtpRenderer::buildStatic(const std::string& key, const ttp::RaceTrack& geo,
     phases.mark("w:struct+land");
     buildTerrainGrid(tb); // the clearings are carved; freeze the surface
     buildVergeBand(tb);   // and lay the road's verge over it, before anything stands there
+    buildBermLand(tb);    // and the embankments raised road stands on
     phases.mark("w:terrain");
     buildSightLines(tb);  // the scatter and the props keep out of them
     buildScenery(tb);
@@ -3596,7 +3978,7 @@ bool TtpRenderer::buildStatic(const std::string& key, const ttp::RaceTrack& geo,
     // The ground sheet, last of the static builders: the terrain field is
     // only complete once the landmark spots have carved their clearings.
     {
-        const float G = 400.0f, TILE = kGroundTile;
+        const float G = 400.0f;
         const uint32_t white = packAlbedo(float3{ 1, 1, 1 }, 1.0f);
         // A flat sheet, SUBDIVIDED. The step is not about shape — the sheet is
         // flat — it is about the FOG, which is evaluated per VERTEX now
@@ -3622,7 +4004,7 @@ bool TtpRenderer::buildStatic(const std::string& key, const ttp::RaceTrack& geo,
                     const float x = x0 + (x1 - x0) * ((float) c / nx);
                     const float z = z0 + (z1 - z0) * ((float) r / nz);
                     mGround.verts.push_back({ x, groundY, z, white });
-                    mGround.uvs.push_back({ x / TILE, z / TILE });
+                    mGround.uvs.push_back(canvasUv(x, groundY, z));
                     mGround.normals.push_back(float3{ 0, 1, 0 });
                 }
             }
@@ -3634,8 +4016,22 @@ bool TtpRenderer::buildStatic(const std::string& key, const ttp::RaceTrack& geo,
                 }
             }
         };
+        // The verge band (buildVergeBand) and the berms (buildBermLand) after
+        // the grid: the vis bake draws the ground depth-tested, and they lie
+        // over it.
+        const auto band = [&]() {
+            const uint32_t base = (uint32_t) mGround.verts.size();
+            for (size_t i = 0; i < mBandVerts.size(); i++) {
+                const Vertex& v = mBandVerts[i];
+                mGround.verts.push_back(v);
+                mGround.uvs.push_back(canvasUv(v.px, v.py, v.pz));
+                mGround.normals.push_back(mBandNormals[i]);
+            }
+            for (const uint32_t q : mBandIdx) mGround.idx.push_back(base + q);
+        };
         if (mTerrainAmp <= 0) {
             flatSheet(-G, -G, G, G);
+            band();
         } else {
             // Heightfield grid over the terrain region, flat sheet as a 4-strip
             // ring out to ±G. One mesh, one material instance — the relief costs
@@ -3653,17 +4049,10 @@ bool TtpRenderer::buildStatic(const std::string& key, const ttp::RaceTrack& geo,
             for (int r = 0; r <= rows; r++) {
                 for (int c = 0; c <= cols; c++) {
                     const float x = mTerrainX0 + c * sx, z = mTerrainZ0 + r * sz;
-                    // Central-difference heightfield normal — analytic, so the
-                    // hills shade smooth at any grid step.
-                    const float3 n = normalize(float3{
-                            (hAt(c - 1, r) - hAt(c + 1, r)) / (2 * sx), 1.0f,
-                            (hAt(c, r - 1) - hAt(c, r + 1)) / (2 * sz) });
-                    const size_t gv = (size_t) r * (cols + 1) + c;
                     mGround.verts.push_back({ x, hAt(c, r), z,
-                            packAlbedo(groundTint(tb.groundKind, mGroundDell[gv], mGroundBed[gv], n.y)
-                                       * mGroundTint[gv], 1.0f) });
-                    mGround.uvs.push_back({ x / TILE, z / TILE });
-                    mGround.normals.push_back(n);
+                            packAlbedo(gridVertexAlbedo(tb.groundKind, c, r), 1.0f) });
+                    mGround.uvs.push_back(canvasUv(x, hAt(c, r), z));
+                    mGround.normals.push_back(gridVertexNormal(c, r));
                 }
             }
             for (int r = 0; r < rows; r++) {
@@ -3674,18 +4063,7 @@ bool TtpRenderer::buildStatic(const std::string& key, const ttp::RaceTrack& geo,
                     mGround.idx.insert(mGround.idx.end(), { a, d, b, b, d, e });
                 }
             }
-            // The verge band (buildVergeBand) after the grid: the vis bake
-            // draws the ground depth-tested, and the band lies over it.
-            {
-                const uint32_t base = (uint32_t) mGround.verts.size();
-                for (size_t i = 0; i < mBandVerts.size(); i++) {
-                    const Vertex& v = mBandVerts[i];
-                    mGround.verts.push_back(v);
-                    mGround.uvs.push_back({ v.px / TILE, v.pz / TILE });
-                    mGround.normals.push_back(mBandNormals[i]);
-                }
-                for (const uint32_t q : mBandIdx) mGround.idx.push_back(base + q);
-            }
+            band();
             gateRock(mGround, tb.groundKind);
             const auto flatQuad = flatSheet;
             flatQuad(-G, -G, mTerrainX0, G);            // west strip
@@ -4255,7 +4633,6 @@ bool TtpRenderer::buildStatic(const std::string& key, const ttp::RaceTrack& geo,
     setMeshShadows(mGroundProxy, true, false);
     setMeshShadows(mGantry, true, true);
     setMeshShadows(mStructures, true, true);
-    setMeshShadows(mBerms, true, true);
 
     // The sun's map, rendered once now that every caster exists, and decoded
     // into the receivers' visibility maps.

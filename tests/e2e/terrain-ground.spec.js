@@ -12,7 +12,7 @@
 //     land, not a bank;
 //   - every part of a piece modelled on terrain (SET_GROUND) that stands on
 //     that terrain touches the ground drawn under it: nothing floats.
-// Berms are drawn over the ground and answer groundY too, so the points
+// Berms are the ground's own and stand to the kerb by design, so the points
 // beside one are left out; so is a SET_GROUND mound beside the road (a
 // mountain's foot may meet the road). A cup on a flat biome stops after its
 // first track, which shows the plain everywhere.

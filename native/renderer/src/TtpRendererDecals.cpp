@@ -1209,8 +1209,8 @@ void TtpRenderer::uploadDeckDecals() {
     mDeckDecals.clear();
 }
 
-// The structures' and berms' instance of the static-receiver material: their
-// colour is the vertex's, so the albedo is white (their uvs are zero). Made on
+// The structures' instance of the static-receiver material: their colour is
+// the vertex's, so the albedo is white (their uvs are zero). Made on
 // first ask because the structures are built before the ground; the bake binds
 // its visibility map afterwards.
 MaterialInstance* TtpRenderer::staticInstance() {

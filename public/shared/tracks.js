@@ -285,9 +285,10 @@ const BOXES = {
 //          clutter or landmark stands within `r` of its spine (an avenue's
 //          verge, kept to its own trees)
 //   street `len` of road centred on `u` running through a village: its kerb
-//          a low kerbstone instead of the biome's racing kerb, so the
-//          pavement and front gardens beside it show from the seat. No lat,
-//          r or yaw: it is the road's, both sides
+//          a low kerbstone instead of the biome's racing kerb and paving, the
+//          land beside it laid at the paving's height under the cottages (which
+//          drape on it), so the pavement and front gardens show from the seat
+//          at the road's level. No lat, r or yaw: it is the road's, both sides
 //   snake  `len` of road centred on `u` that is the board's snake made a
 //          slide (Skysnake): its deck the toy snake's green and yellow bands
 //          from kerb to kerb, its kerbs and slab side its green flanks. No
@@ -404,20 +405,39 @@ export const SET_GROUND = {
   // the floor lies flush in, steeper to the road (+X, clear of the raised
   // road's stilts), falling away behind.
   'set-bandstand': [{ kind: 'mound', h: 3.2, r: 8, r1: 15, rz: 14, shape: 0.6 }],
-  // Tangle's brook lies in its own bed, a reach at a time: the low line the
-  // valley's sides and the land raised toward the road stand over, so its
-  // water lies level across: each bed is its reach's chord.
-  'set-brook-a': [{ kind: 'plain', x: -1.38, z: 0.14, len: 16.4, r: 1.6, w: 6 }],
-  'set-brook-b': [{ kind: 'plain', x: -0.43, z: 0.08, len: 23.1, r: 1.6, w: 6 }],
-  'set-brook-c': [{ kind: 'plain', x: 0.59, z: -0.09, len: 22.8, r: 1.6, w: 6 }],
-  'set-brook-d': [{ kind: 'plain', x: 0.98, z: -0.29, len: 20.9, r: 1.6, w: 6 }],
-  'set-brook-e': [{ kind: 'plain', x: 1.81, z: -0.32, len: 22, r: 1.6, w: 6 }],
-  'set-brook-f': [{ kind: 'plain', x: 4.61, z: -0.61, len: 19.7, r: 1.6, w: 6 }],
+  // Cloverleaf's playground on one level terrace at the verge's height: the
+  // yard, its ball court and the crazy golf down by the bend (a fan with
+  // next to no rise withholds the hills under it, so the land there is the
+  // raised ground at the anchor). It reaches a grid cell past the golf and
+  // the yard's back hedge, or the 9 u chords climbed from the hills beyond
+  // across them; the park's hill rises past it, the hill slide on its face.
+  'set-playground': [
+    { kind: 'fan', x: 1, z: -8.25, len: 27.5, r: 6, h: 0.01, top: 0.9 },
+    // Continue the terrace under the back fence and swings. Leave the
+    // slide's hill above it and the golf terrace's south end as laid.
+    { kind: 'fan', x: -3.6, z: 0.8, len: 9.6, r: 3.0, h: 0.015, top: 0.9 }
+  ],
+  // Carry the lawn's terrace past the court edges instead of cutting a
+  // shallow basin under them.
+  'set-playground-court': [{ kind: 'fan', x: 5, z: 4.25, len: 3, r: 5.5, h: 0.18, top: 0.8 }],
+  // Tangle's brook drapes, so its water lies level only where the ground
+  // DRAWN under it is: the 9 u grid's chords. A bed narrower than a cell is
+  // a trough the chords cut across, tipping the water toward its higher
+  // side, so a reach beside the road lies on the verge's own level land and
+  // has no bed; the reaches round the first bend to the pond, where the land
+  // is the plain already, lie on a floor a cell wide, each its reach's chord.
+  'set-brook-e': [{ kind: 'plain', x: 1.81, z: -0.32, len: 22, r: 6, w: 8 }],
+  'set-brook-f': [{ kind: 'plain', x: 4.61, z: -0.61, len: 19.7, r: 6, w: 6 }],
+  // Span the terrain grid under the culvert mouths so its chords don't
+  // climb across the water. The spring bed also reaches back to the pool.
+  'set-brook-culvert-spring': [{ kind: 'plain', yaw: 90, x: 1.5, z: 1.5, len: 16, r: 8, w: 4 }],
+  'set-brook-culvert-north': [{ kind: 'plain', yaw: 62, x: 0.9, z: 1.1, len: 9, r: 8, w: 4 }],
+  'set-brook-culvert-mill': [{ kind: 'plain', yaw: 116, x: 0.25, len: 11, r: 7, w: 4 }],
   // (the last reach turns in to the pond: its bed's chord is turned with
   // it, and a round floor at the mouth keeps the lawn's 9 u chords from
   // climbing over the corner of the pond the brook comes in at)
   'set-brook-g': [
-    { kind: 'plain', yaw: 7.96, x: 2.83, z: -2.83, len: 16.9, r: 1.6, w: 6 },
+    { kind: 'plain', yaw: 7.96, x: 2.83, z: -2.83, len: 16.9, r: 6, w: 6 },
     { kind: 'plain', x: 3.58, z: 5.15, len: 0, r: 6.5, w: 5 }
   ],
   // Pretzel's den camp on a bank of its own, the same shape.
@@ -451,8 +471,8 @@ export const SET_GROUND = {
   // land rolls; its floor wider than a cell of the ground's grid (9 u), which
   // would otherwise draw its chords over the rails and leave the line in
   // pieces with the train riding through the hill. Round the east bend it
-  // keeps outside the grass berm under the raised road: a berm is no ground
-  // a drape lies on, so rails through it lay under it with the train. The
+  // keeps outside the berm under the raised road, whose slope under the
+  // kerb is no bed for a line. The
   // builder lays the rails on a smooth curve through the chords' ends
   // (set_prototypes.py ore_line). A form's x/z is in its own turned frame
   // (TtpRenderer::setupTerrain).
@@ -657,7 +677,8 @@ export const TRACKS = {
     // bend the crew's camp stands on the sand; down the east straight their
     // lookout watches the east beach from its tower, and the rope bridge
     // from the foothill to it spans the road, which the straight drives at
-    // and under. The sea comes in to the road round the bay (its `shore`),
+    // and under; from its far end the crew's steps climb the peak to the
+    // signal beacon on its crest. The sea comes in to the road round the bay (its `shore`),
     // the wharf along its sand where the longboat sails out to the
     // ship riding at anchor and back; a little past her their stockade
     // stands on the sand, its jetty out into the bay where their prize
@@ -688,8 +709,12 @@ export const TRACKS = {
       // rise under it, so it is lifted onto them
       { model: 'set-smugglers-cave', u: 0.97492, lat: -7.4, yaw: 180, y: 0.6 },
       { model: 'set-jungle-grove', u: 0.92977, lat: 9.5 },
-      // the lookout and its rope bridge stand on the road's own line, over it
+      // the lookout and its rope bridge stand on the road's own line, over it;
+      // the crew's steps from the bridge's far end up the peak to their
+      // beacon on the crest are laid out in its frame, on its row
+      // (set_prototypes.py bch_lookout_way: move the two together)
       { model: 'set-pirate-lookout', u: 0.27094, lat: 0, yaw: -0.06 },
+      { model: 'set-bch-lookout-way', u: 0.27094, lat: 0, yaw: -0.06 },
       { model: 'set-jungle-grove', u: 0.2425, lat: 10.637, yaw: 11.38 },
       // the jungle down to the kerb on the island's side of the east
       // straight, the last of them up the foothill behind the posts the
@@ -753,8 +778,16 @@ export const TRACKS = {
       { kind: 'ridge', u: 0.8158, lat: -11.485, yaw: 15.18, len: 12, r: 8, h: 4.6, top: 0.3, near: 0.5, tint: 0x6aaa6a },
       { kind: 'ridge', u: 0.874, lat: -19.173, yaw: 11.86, len: 16, r: 12, h: 2.5, top: 0.25, near: 2, tint: 0x7ab878 },
       { kind: 'ridge', u: 0.88853, lat: 12.917, yaw: 5.62, len: 16, r: 8, h: 3.4, top: 0.3, near: 0.5, tint: 0x6aaa6a },
-      // the grassy rise the east beach's grove stands on
-      { kind: 'ridge', u: 0.22027, lat: 16.803, yaw: -3.16, len: 26, r: 10, h: 3.2, top: 0.3, near: 2.3, tint: 0x7ab878 },
+      // the grassy rise the east beach's grove stands on, green in ONE paint
+      // over its whole body and fading out past its foot over more than a
+      // grid cell: the verge band draws the rise finer than the 9 u grid and
+      // the two cross on its flank, so a tint that changed within a cell (the
+      // ridge's own fading down its flank, a narrower paint over it) showed
+      // where one came through the other, as sand wedges and smeared bands.
+      // (Round 43: two broad pale washes over it and the foothills read as a
+      // khaki stain bleeding into the sand; round 41's greens are back.)
+      { kind: 'ridge', u: 0.22027, lat: 16.803, yaw: -3.16, len: 26, r: 10, h: 3.2, top: 0.3, near: 2.3 },
+      { kind: 'paint', u: 0.21225, lat: 16.803, yaw: -3.16, len: 32, r: 10, w: 8, tint: 0x5f9f5f },
       // the headland behind Skull Rock, a ridge running out to the west
       // shore past the rock's clearing (which would cut any flank nearer
       // the road)
@@ -802,7 +835,6 @@ export const TRACKS = {
       { kind: 'paint', u: 0.38639, lat: -14.021, yaw: -0.05, len: 22, r: 9, w: 6, tint: 0x5f9f5f },
       { kind: 'paint', u: 0.45154, lat: -14.014, len: 22, r: 9, w: 6, tint: 0x5f9f5f },
       { kind: 'paint', u: 0.51676, lat: -14.014, yaw: -0.01, len: 22, r: 9, w: 6, tint: 0x5f9f5f },
-      { kind: 'paint', u: 0.2207, lat: 14.833, yaw: -2.94, len: 26, r: 6, w: 4, tint: 0x5f9f5f },
       // the headland's jungle brought down along the shore from Skull Rock
       // to the stockade, under the crew's trail
       { kind: 'paint', u: 0.59401, lat: 13.511, len: 26, r: 6, w: 4, tint: 0x5f9f5f }
@@ -866,6 +898,10 @@ export const TRACKS = {
       // they level nothing (their gear drapes), so the bank can rise behind
       // them; lifted to the verge they stand on
       { model: 'set-net-huts', u: 0.96982, lat: -8.6, yaw: 180, y: 0.59 },
+      // ...and the fishers' way along the sand from their huts to the
+      // smokehouse, laid out in the huts' frame on their row
+      // (set_prototypes.py bch_fishers_way: move the two together)
+      { model: 'set-bch-fishers-way', u: 0.96982, lat: -8.6, yaw: 180 },
       // the infield, which lay bare: the fishers' drying racks
       // across the start straight from their huts, the chapel the storms
       // unroofed on the dune inside the first bend, and a wood the sand
@@ -993,7 +1029,8 @@ export const TRACKS = {
     // sea wall along the kerb on the sea side, its walk, lamps, shelter,
     // the clock on its bastion where the straight points and the tea kiosk,
     // and across the road the hotel and the guest houses in the seaside's
-    // colours looking out over it, their backs in the marram dune; then
+    // colours looking out over it, with a yard between their backs and the
+    // foot of the marram dune; then
     // the promenade's huts on their boardwalk and the pier out to its white
     // pavilion (the third `shore` brings the sea in under it). The seafront
     // pieces are built against the road as it runs past each of them and
@@ -1013,7 +1050,9 @@ export const TRACKS = {
     set: [
       { model: 'set-lifeguard-tower', u: 0.19943, lat: -9.993, y: 0.78 },
       // the seafront: the sea wall along the kerb on the sea side, in four
-      // lengths, and across the road the hotel and the guest houses
+      // lengths, and across the road the hotel and the guest houses; each
+      // walk and pavement runs from the kerb's foot, measured off the built
+      // road (set_prototypes.py RIP_WALL_*_TOE, RIP_*_TOE)
       { model: 'set-seafront-wall-a', u: 0.26128, lat: -9.5, yaw: -180 },
       { model: 'set-seafront-wall-b', u: 0.29221, lat: -9.5, yaw: 180 },
       { model: 'set-seafront-wall-c', u: 0.32324, lat: -9.5, yaw: 180, y: -0.25 },
@@ -1037,7 +1076,7 @@ export const TRACKS = {
       // the seeded ones off), none on the marram dune
       { model: 'set-palm-stand', u: 0.95095, lat: -8.986, yaw: 177.46 },
       // marram in drifts up the great dune's face along the north run
-      { model: 'set-dune-marram', u: 0.83585, lat: 13.5 },
+      { model: 'set-dune-marram', u: 0.8705, lat: 13.5 },
       // the coastguard's lookout on the Point's flank over the start straight
       { model: 'set-coastguard-lookout', u: 0.03022, lat: -12, yaw: -180, y: 4.5 },
       // the town band's stand on the north shore between the
@@ -1051,10 +1090,11 @@ export const TRACKS = {
       // keep the heading). The first two `shore` rows give them that beach
       { model: 'set-seafront-bandstand', u: 0.65611, lat: -11.481, yaw: -177.65 },
       { model: 'set-riptide-lagoon-beach', u: 0.72521, lat: 12.471, yaw: -2.49 },
-      { model: 'set-lido', u: 0.15563, lat: -13.947, yaw: 175.12 },
+      { model: 'set-lido', u: 0.15364, lat: -15.956, yaw: 173.43, scale: 1.18 },
       // the pier's walk carried over the road where the pier sets
-      // out, astride it (the promenade's stair meets it: set_prototypes.py
-      // PIER_STAIR, re-read if either row moves), its far stair coming down
+      // out, astride it (the promenade's stair meets it, and its boardwalk
+      // runs to the kerb: set_prototypes.py PIER_END and PROM_KERB, re-read
+      // them if either row or the road moves), its far stair coming down
       // by the lagoon beach; and what moves off the road, each laid out against
       // the shore it floats by (set_prototypes.py RIP_AT, RIP_HEADING):
       // hire pedalos off the patrol's beach, a launch towing a banana boat
@@ -1092,12 +1132,14 @@ export const TRACKS = {
       // green, not a dune with a green cap
       { kind: 'paint', u: 0.96978, lat: -30, len: 50, r: 14, w: 6, tint: 0x5f9f5f },
       { kind: 'paint', u: 0.0, lat: -12, len: 50, r: 6, w: 4, tint: 0x5f9f5f },
-      { kind: 'ridge', u: 0.85096, lat: 35, r: 18, h: 9, top: 0.2, tint: 0xa8d090 },
-      { kind: 'ridge', u: 0.84089, lat: 12, len: 40, r: 9, h: 4.5, top: 0.2, near: 0.5, tint: 0xa8d090 },
+      { kind: 'ridge', u: 0.89, lat: 35, yaw: 90, len: 18, r: 15, h: 7.5, top: 0.35, tint: 0xa8d090 },   // (a crest across the lap, not a peak: round 43)
+      // Taper the north shoulder before the seafront lots. Leave room for
+      // the ground grid to come down behind the end walls and rear doors.
+      { kind: 'ridge', u: 0.87, lat: 12, len: 24, r: 6, r1: 9, h: 1.6, h1: 4.5, top: 0.2, near: 0.5, tint: 0xa8d090 },
       // its marram's green down the flank to the north run's kerb and up to
       // the crest: under the ridges' own pale tint it stood a bare sand cone
-      { kind: 'paint', u: 0.84089, lat: 12, len: 40, r: 7, w: 5, tint: 0x86b872 },
-      { kind: 'paint', u: 0.85096, lat: 31, len: 10, r: 14, w: 8, tint: 0x86b872 },
+      { kind: 'paint', u: 0.87, lat: 12, len: 24, r: 6, w: 5, tint: 0x86b872 },
+      { kind: 'paint', u: 0.89, lat: 33, yaw: 90, len: 20, r: 12, w: 8, tint: 0x86b872 },
       // the patrol's patch of sand where the cars land off the hop
       { kind: 'ridge', u: 0.18935, lat: -16.988, len: 12, r: 13, h: 0.78, top: 0.55, near: 0.4, w: 6 },
       // the surf club's rise by the hop and the camp's by the hook, each at
@@ -1110,11 +1152,15 @@ export const TRACKS = {
       { kind: 'ridge', u: 0.71774, lat: 17.473, yaw: -2.39, len: 26, r: 13, h: 1.15, top: 0.55, near: 0.4, w: 4 },
       { kind: 'clear', u: 0.96978, lat: -30, len: 50, r: 20 },
       { kind: 'clear', u: 0.0, lat: -12, len: 50, r: 9 },
-      { kind: 'clear', u: 0.85096, lat: 35, r: 18 },
-      { kind: 'clear', u: 0.84089, lat: 12, len: 40, r: 9 },
+      { kind: 'clear', u: 0.89, lat: 35, yaw: 90, len: 18, r: 15 },
+      { kind: 'clear', u: 0.87, lat: 12, len: 30, r: 9 },
       // nothing seeded between the surf contest and the kerb (a palm stood
       // in front of its tower)
-      { kind: 'clear', u: 0.84895, lat: -6.5, len: 26, r: 3 }
+      { kind: 'clear', u: 0.84895, lat: -6.5, len: 26, r: 3 },
+      // nor on the beach at the sea wall's foot, in two lengths round the
+      // bend (with the wall at the kerb, a boulder stood against its lamps)
+      { kind: 'clear', u: 0.2767, lat: -10.3, len: 23, r: 3 },
+      { kind: 'clear', u: 0.3388, lat: -10.3, len: 23, r: 3 }
     ]
   },
   // Snow Cup — SEEDED medium circuits (the gentle end of the mid profile: low brake
@@ -1306,41 +1352,41 @@ export const TRACKS = {
     oils: genFurn('glacier').oils, pads: genFurn('glacier').pads, boxes: genFurn('glacier').boxes,
     set: [
       // the expedition's igloo camp, its doorways to the road
-      { model: 'set-igloo-camp', u: 0.23188, lat: -12.503, yaw: -180 },
-      { model: 'set-expedition-camp', u: 0.7383, lat: -11.959, yaw: 3.15 },
+      { model: 'set-igloo-camp', u: 0.2321, lat: -12.503, yaw: 180 },
+      { model: 'set-expedition-camp', u: 0.73838, lat: -11.959, yaw: 3.15 },
       // each rookery turned so its white fronts face the road and the car
       // coming at it: one on the moraine outside the bottom loop, dead ahead
       // of the long raised straight, one below the NE bend's crest
       // (the first as near the kerb as its slope's foot lets it stand; the
       // second stays up its slope, where it shows over the hump's kerb)
-      { model: 'set-penguin-group', u: 0.64804, lat: -7.486, yaw: 142.2 },
-      { model: 'set-penguin-group', u: 0.37083, lat: 7.92, yaw: 34.3 },
+      { model: 'set-penguin-group', u: 0.64814, lat: -7.486, yaw: 142.2 },
+      { model: 'set-penguin-group', u: 0.37101, lat: 7.92, yaw: 34.3 },
       // the terminal moraine either side of that rookery, on the loop's
       // outside verge: slate erratics and stranded blocks of blue ice (built
       // on the ground sampled under them, set_prototypes.py MORAINE)
-      { model: 'set-glacier-moraine-a', u: 0.62939, lat: -9.159, yaw: -174.75 },
-      { model: 'set-glacier-moraine-b', u: 0.67961, lat: -9.505, yaw: 180 },
+      { model: 'set-glacier-moraine-a', u: 0.6295, lat: -9.159, yaw: -174.75 },
+      { model: 'set-glacier-moraine-b', u: 0.6797, lat: -9.505, yaw: 180 },
       // beside the raised straight: the dog team's trail along the drift on
       // its left, the flagged crevasses of the glacier's snout on its right
-      { model: 'set-glacier-dog-trail', u: 0.43376, lat: -8.496, yaw: -180 },
-      { model: 'set-glacier-crevasses', u: 0.52264, lat: 14.993, yaw: 0 },
+      { model: 'set-glacier-dog-trail', u: 0.43392, lat: -8.496, yaw: 180 },
+      { model: 'set-glacier-crevasses', u: 0.52278, lat: 14.993, yaw: 0 },
       // the advanced camp at the foot of the flagged crevasses, outside the
       // bend east off the run back from the bottom loop, which drives at it;
       // on the snow past the cracks' ends (a tent stood on one)
-      { model: 'set-advanced-camp', u: 0.77382, lat: -6.76, yaw: 145.28 },
+      { model: 'set-advanced-camp', u: 0.77389, lat: -6.76, yaw: 145.28 },
       { model: 'set-penguin-chute', u: 0.9697, lat: -15, yaw: 137 },
       // the range over the top straight (`land` lays the snowfield and the
       // foothills in front of it)
-      { model: 'set-glacier-peaks', u: 0.18441, lat: -60.008 },
+      { model: 'set-glacier-peaks', u: 0.18464, lat: -60.008 },
       // the glacier's ice, on the crest of the ridge that carries it down the
       // valley (`land`, the ridge at u 0.9954): placed in that ridge's frame
       { model: 'set-glacier-tongue', u: 0.9954, lat: -71.7, yaw: -122 },
       // the range on round the valley's south side, and on the massif east of
       // the east leg
-      { model: 'set-glacier-peaks-south', u: 0.66402, lat: -70.007, yaw: -0.53 },
-      { model: 'set-glacier-peaks-east', u: 0.45194, lat: -65.968 },
+      { model: 'set-glacier-peaks-south', u: 0.66412, lat: -70.007, yaw: -0.53 },
+      { model: 'set-glacier-peaks-east', u: 0.4521, lat: -65.968 },
       // the expedition's airstrip inside the top loop, beside the top straight
-      { model: 'set-glacier-airstrip', u: 0.19956, lat: 9.002 },
+      { model: 'set-glacier-airstrip', u: 0.19979, lat: 9.002 },
       // a nunatak on the foothill outside the bend back to the line: the east
       // range's rock breaking out of it (the frame the range's, +X east), the
       // lateral moraine up the verge at its foot
@@ -1354,9 +1400,9 @@ export const TRACKS = {
       // dead ahead of the start straight, outside the bend down to the east
       // leg, and at the nunatak's foot on the bend back to the line (a wash
       // of the glacier's blue under each, `land`)
-      { model: 'set-glacier-seracs-a', u: 0.13544, lat: -8.494, yaw: -179.84 },
-      { model: 'set-glacier-seracs-b', u: 0.30056, lat: -8.503, yaw: -180 },
-      { model: 'set-glacier-seracs-a', u: 0.81415, lat: 8.501, yaw: 20.02 }
+      { model: 'set-glacier-seracs-a', u: 0.13552, lat: -8.361, yaw: -179.88 },
+      { model: 'set-glacier-seracs-b', u: 0.30076, lat: -8.503, yaw: -180 },
+      { model: 'set-glacier-seracs-a', u: 0.8142, lat: 8.501, yaw: 20.02 }
     ],
     // Each piece stands where a racer reads it from the chase camera (the
     // see:landmarks probe), not where the old sight-line score put it: the
@@ -1374,8 +1420,8 @@ export const TRACKS = {
       { kind: 'ridge', u: 0.04959, lat: -126.101, yaw: 151, len: 60, r: 42, h: 28 },
       { kind: 'ridge', u: 0.9954, lat: -71.7, yaw: -122, z: 7, len: 136, r: 15, r1: 9, h: 5.5, h1: 1.2, top: 0.5 },
       { kind: 'ridge', u: 0.00926, lat: -51.4, yaw: -122, x: 8, z: -5, len: 80, r: 13, h: 11, h1: 3.5, top: 0.15 },
-      { kind: 'ridge', u: 0.73951, lat: -55.232, yaw: -63.7, x: -3, z: -5, len: 80, r: 13, h: 11, h1: 3.5, top: 0.15 },
-      { kind: 'ridge', u: 0.66869, lat: -18.909, yaw: -172.11, len: 70, r: 22, h: 4.5, top: 0.55, tint: 0xbcb8c0 },
+      { kind: 'ridge', u: 0.73958, lat: -55.232, yaw: -63.7, x: -3, z: -5, len: 80, r: 13, h: 11, h1: 3.5, top: 0.15 },
+      { kind: 'ridge', u: 0.66879, lat: -18.909, yaw: -172.11, len: 70, r: 22, h: 4.5, top: 0.55, tint: 0xbcb8c0 },
       // The range over the top straight's outside stands 45 to 90 units back
       // (set-glacier-peaks; its peaks drape on the land, so a swell under one
       // is its foot). At u 0.185 the frame is the world's: lat is Z, z is X.
@@ -1384,56 +1430,56 @@ export const TRACKS = {
       // below reaches past it, since a form reaching further out would move
       // every vertex of the ground's grid round the lap (native/renderer/
       // CLAUDE.md, authored landforms).
-      { kind: 'ridge', u: 0.18441, lat: -38.005, z: -40, len: 50, r: 34, h: 1.2 },
+      { kind: 'ridge', u: 0.18464, lat: -38.005, z: -40, len: 50, r: 34, h: 1.2 },
       // ...a swell under the far western peak and one in front of the middle
       // one...
-      { kind: 'ridge', u: 0.18441, lat: -40.005, z: -109, len: 20, r: 20, h: 5, top: 0.15 },
-      { kind: 'ridge', u: 0.18441, lat: -52.007, z: -44, len: 24, r: 18, h: 3, top: 0.15 },
+      { kind: 'ridge', u: 0.18464, lat: -40.005, z: -109, len: 20, r: 20, h: 5, top: 0.15 },
+      { kind: 'ridge', u: 0.18464, lat: -52.007, z: -44, len: 24, r: 18, h: 3, top: 0.15 },
       // ...two rows of snowy foothills in front of the rest, short of the
       // igloo camp's clearing...
-      { kind: 'ridge', u: 0.18441, lat: -48.006, z: -24, len: 20, r: 14, h: 3 },
-      { kind: 'ridge', u: 0.18441, lat: -45.006, z: 16, len: 22, r: 13, h: 2.8 },
-      { kind: 'ridge', u: 0.18441, lat: -24.003, z: -54, yaw: 40, len: 14, r: 15, h: 2.5 },
-      { kind: 'ridge', u: 0.18441, lat: -30.004, z: -17, len: 26, r: 13, h: 2.2 },
-      { kind: 'ridge', u: 0.18441, lat: -33.005, z: 43, len: 20, r: 12, h: 2.5 },
+      { kind: 'ridge', u: 0.18464, lat: -48.006, z: -24, len: 20, r: 14, h: 3 },
+      { kind: 'ridge', u: 0.18464, lat: -45.006, z: 16, len: 22, r: 13, h: 2.8 },
+      { kind: 'ridge', u: 0.18464, lat: -24.003, z: -54, yaw: 40, len: 14, r: 15, h: 2.5 },
+      { kind: 'ridge', u: 0.18464, lat: -30.004, z: -17, len: 26, r: 13, h: 2.2 },
+      { kind: 'ridge', u: 0.18464, lat: -33.005, z: 43, len: 20, r: 12, h: 2.5 },
       // ...and drifts on the snowfield between them and the road, too low to
       // stand into the picture however close they pass
-      { kind: 'ridge', u: 0.18441, lat: 0, z: -35, yaw: 30, len: 12, r: 7, h: 1.6 },
-      { kind: 'ridge', u: 0.18441, lat: -18.003, z: 9, len: 18, r: 7, h: 1.8 },
+      { kind: 'ridge', u: 0.18464, lat: 0, z: -35, yaw: 30, len: 12, r: 7, h: 1.6 },
+      { kind: 'ridge', u: 0.18464, lat: -18.003, z: 9, len: 18, r: 7, h: 1.8 },
       // the ice showing blue through the snow under each serac field
-      { kind: 'paint', u: 0.13543, lat: -9.993, yaw: 0.15, len: 10, r: 4, w: 5, tint: 0x9cc6f4 },
-      { kind: 'paint', u: 0.30056, lat: -10.004, len: 10, r: 4, w: 5, tint: 0x9cc6f4 },
-      { kind: 'paint', u: 0.81415, lat: 10.001, yaw: 20.02, len: 10, r: 4, w: 5, tint: 0x9cc6f4 },
+      { kind: 'paint', u: 0.13551, lat: -9.842, yaw: 0.11, len: 10, r: 4, w: 5, tint: 0x9cc6f4 },
+      { kind: 'paint', u: 0.30076, lat: -10.004, len: 10, r: 4, w: 5, tint: 0x9cc6f4 },
+      { kind: 'paint', u: 0.8142, lat: 10.001, yaw: 20.02, len: 10, r: 4, w: 5, tint: 0x9cc6f4 },
       // nothing seeded on the verge in front of the penguin chute's pool: a
       // boulder there stood between the run to the line and the pool
       { kind: 'clear', u: 0.95455, lat: -9.5, len: 30, r: 5 },
       // ...nor between the road and the airstrip, where two pines stood in
       // front of the plane on the closest pass
-      { kind: 'clear', u: 0.21168, lat: 5.501, len: 22, r: 2.5 },
+      { kind: 'clear', u: 0.21191, lat: 5.501, len: 22, r: 2.5 },
       // ...nor along the advanced camp's tent row (in the camp's frame): a
       // drift heap seeded at the row's end stood into its last tent
-      { kind: 'clear', u: 0.77382, lat: -6.76, yaw: 145.28, len: 5, r: 2 },
+      { kind: 'clear', u: 0.77389, lat: -6.76, yaw: 145.28, len: 5, r: 2 },
       // foothills rising off the outside verge of the NE bend, the east leg,
       // the return beside it, the run from the line and the corner onto the
       // top straight (their flanks low where the near ramp ends),
       // the massif behind them carrying set-glacier-peaks-east
-      { kind: 'ridge', u: 0.27785, lat: -27.317, r: 24, h: 5, top: 0.25, near: 2 },
-      { kind: 'ridge', u: 0.31711, lat: -27.366, yaw: 0.32, r: 24, h: 5.5, top: 0.25, near: 2 },
-      { kind: 'ridge', u: 0.43032, lat: -27.287, r: 24, h: 6.5, top: 0.25, near: 2 },
+      { kind: 'ridge', u: 0.27806, lat: -27.317, r: 24, h: 5, top: 0.25, near: 2 },
+      { kind: 'ridge', u: 0.31731, lat: -27.366, yaw: 0.32, r: 24, h: 5.5, top: 0.25, near: 2 },
+      { kind: 'ridge', u: 0.43048, lat: -27.287, r: 24, h: 6.5, top: 0.25, near: 2 },
       { kind: 'ridge', u: 0.84446, lat: 27.322, yaw: -0.01, r: 24, h: 6, top: 0.25, near: 2 },
-      { kind: 'ridge', u: 0.61739, lat: -25.789, yaw: 0.56, r: 22, h: 6, top: 0.25, near: 2 },
+      { kind: 'ridge', u: 0.6175, lat: -25.789, yaw: 0.56, r: 22, h: 6, top: 0.25, near: 2 },
       { kind: 'ridge', u: 0.08251, lat: -25.72, r: 22, h: 3.5, top: 0.25, near: 2 },
-      { kind: 'ridge', u: 0.13418, lat: -25.752, yaw: 0.18, z: -0.49, r: 22, h: 3.5, top: 0.25, near: 2 },
-      { kind: 'ridge', u: 0.30328, lat: -54.437, r: 30, h: 12, top: 0.15 },
+      { kind: 'ridge', u: 0.13427, lat: -25.406, yaw: 0.14, z: -0.49, r: 22, h: 3.5, top: 0.25, near: 2 },
+      { kind: 'ridge', u: 0.30348, lat: -54.437, r: 30, h: 12, top: 0.15 },
       { kind: 'ridge', u: 0.86477, lat: 61.973, r: 32, h: 13, top: 0.15 },
-      { kind: 'ridge', u: 0.82036, lat: 47.877, yaw: 0.37, z: 0.97, r: 28, h: 7, top: 0.15 },
+      { kind: 'ridge', u: 0.82041, lat: 47.877, yaw: 0.37, z: 0.97, r: 28, h: 7, top: 0.15 },
       // past the moraine: the snowfield the south range stands over, a swell
       // under each of its summits
-      { kind: 'ridge', u: 0.66293, lat: -41.411, yaw: 170.75, len: 100, r: 26, h: 1.6 },
-      { kind: 'ridge', u: 0.64729, lat: -74.305, yaw: -0.57, r: 18, h: 4, top: 0.15 },
-      { kind: 'ridge', u: 0.66043, lat: -65.926, yaw: -1.13, r: 22, h: 5, top: 0.15 },
-      { kind: 'ridge', u: 0.67153, lat: -56.816, r: 20, h: 4, top: 0.15 },
-      { kind: 'ridge', u: 0.68587, lat: -61.006, z: -0.99, r: 18, h: 3, top: 0.15 }
+      { kind: 'ridge', u: 0.66303, lat: -41.411, yaw: 170.75, len: 100, r: 26, h: 1.6 },
+      { kind: 'ridge', u: 0.64739, lat: -74.305, yaw: -0.57, r: 18, h: 4, top: 0.15 },
+      { kind: 'ridge', u: 0.66053, lat: -65.926, yaw: -1.13, r: 22, h: 5, top: 0.15 },
+      { kind: 'ridge', u: 0.67162, lat: -56.816, r: 20, h: 4, top: 0.15 },
+      { kind: 'ridge', u: 0.68596, lat: -61.006, z: -0.99, r: 18, h: 3, top: 0.15 }
     ]
   },
   avalanche: {
@@ -1650,7 +1696,10 @@ export const TRACKS = {
       { kind: 'ridge', u: 0.65859, lat: -22.002, r: 24, h: 9, top: 0.15 },
       { kind: 'ridge', u: 0.45653, lat: -13.3, len: 10, r: 10, h: 3, top: 0.4, near: 0.6 },
       { kind: 'ridge', u: 0.83855, lat: 16.438, yaw: -22.61, len: 8, r: 14, h: 3.2, top: 0.25, near: 0.6 },
-      { kind: 'street', u: 0.39565, len: 32 }
+      { kind: 'street', u: 0.39565, len: 32 },
+      // the farm track from the windmill to the wheat (set-field-wheat's): a
+      // print claims no ground, so this keeps the scatter's bushes off it
+      { kind: 'clear', u: 0.6175, lat: 16.756, yaw: -2, len: 8.1, r: 1.5 }
     ]
   },
   pretzel: {
@@ -1711,13 +1760,10 @@ export const TRACKS = {
     // its wheel turning in the water to the oncoming cars, and over a sill
     // into the duck pond under the first bridge's west span (`pond`; reeds
     // and a willow on its far bank, a jetty, a second willow and a duck
-    // house by the shore the low road passes). The road CROSSES the brook
-    // three times, and at each a low stone parapet stands along the kerb on
-    // both sides (set-brook-parapet, its arch to the water), the brook
-    // running to the foot of one and away from the other (each reach ends
-    // inside the wall, cut off along it). The valley's timber
-    // is worked at the mill's yard on a bank outside the south loop
-    // (set-mill-yard).
+    // house by the shore the low road passes). Three stone culverts carry
+    // the brook under the road, with open mouths against both kerbs.
+    // The valley's timber is worked at the mill's yard on a bank outside
+    // the south loop (set-mill-yard).
     set: [
       { model: 'set-watermill', u: 0.09429, lat: 9.587, yaw: -0.33 },
       { model: 'set-mill-wood', u: 0.88446, lat: -12, yaw: -180 },
@@ -1730,12 +1776,9 @@ export const TRACKS = {
       { model: 'set-mill-wood-b', u: 0.28738, lat: -9.002, yaw: -179.99 },
       { model: 'set-mill-wood-c', u: 0.78961, lat: -9.031, yaw: 178.59 },
       { model: 'set-mill-wood', u: 0.0967, lat: 21.275, yaw: 17.54 },
-      { model: 'set-brook-parapet', u: 0.84748, lat: 3.9, yaw: 0, y: 0.26 },
-      { model: 'set-brook-parapet', u: 0.86087, lat: -3.9, yaw: -180, y: 0.2 },
-      { model: 'set-brook-parapet', u: 0.02407, lat: -3.9, yaw: 180 },
-      { model: 'set-brook-parapet', u: 0.03768, lat: 3.9, yaw: 0 },
-      { model: 'set-brook-parapet', u: 0.73257, lat: -3.901, yaw: 180, y: -0.19 },
-      { model: 'set-brook-parapet', u: 0.73357, lat: 3.901, yaw: 0 },
+      { model: 'set-brook-culvert-spring', u: 0.73280, lat: 0 },
+      { model: 'set-brook-culvert-north', u: 0.85420, lat: 0 },
+      { model: 'set-brook-culvert-mill', u: 0.03090, lat: 0 },
       { model: 'set-mill-yard', u: 0.32633, lat: -12.482, yaw: -178.3 },
       { model: 'set-brook-a', u: 0.74153, lat: 11.906, yaw: -76.76 },
       { model: 'set-brook-b', u: 0.89048, lat: -8.088, yaw: 4.96 },
@@ -1745,7 +1788,8 @@ export const TRACKS = {
       { model: 'set-brook-f', u: 0.09674, lat: 8, yaw: -1.9 },
       { model: 'set-brook-g', u: 0.12556, lat: 10.621, yaw: -15.75 },
       { model: 'set-pond-ducks', u: 0.14914, lat: -9.43, yaw: -180 },
-      { model: 'set-springhouse', u: 0.73297, lat: -7.801, yaw: 180 },
+      // Align the lowered rill outlet with the culvert's raised inlet.
+      { model: 'set-springhouse', u: 0.73297, lat: -7.801, yaw: 180, y: 0.144 },
       { model: 'set-alder-grove', u: 0.28236, lat: -5.801, yaw: -180, scale: 1.1 },
       { model: 'set-alder-grove', u: 0.67992, lat: -5.8, yaw: 180 },
       { model: 'set-alder-grove', u: 0.75448, lat: -11.996, yaw: -178.63, scale: 1.2 },
@@ -1755,8 +1799,9 @@ export const TRACKS = {
     ],
     // the north lawn's hump and the pond under the first bridge; the valley's
     // sides: a hill beyond the stream on each side of the start straight,
-    // standing far enough off both strands that its flank is low where it
-    // meets the stream (nearer, it stood as a cliff and tipped the reach),
+    // its foot a grid cell and more past the stream's far bank (nearer, the
+    // ground's chords climbed from the water to its flank and tipped the
+    // reach),
     // the mill's hill behind it, the spring's hill along the north loop's
     // top straight, and hills outside the east loop and the north-east bend;
     // the timber yard's bank outside the south loop's apex, low and flat on
@@ -1768,10 +1813,11 @@ export const TRACKS = {
       { kind: 'ridge', u: 0.32624, lat: -15.981, yaw: 1.49, len: 8, r: 15, h: 1.8, top: 0.35, near: 0.6 },
       { kind: 'ridge', u: 0.39032, lat: -26.741, yaw: 146.41, r: 12, h: 3, top: 0.2 },
       { kind: 'pond', u: 0.14883, lat: -1.93, yaw: 89.13, len: 15, r: 5.3, w: 6 },
-      { kind: 'ridge', u: 0.05405, lat: 32.83, yaw: 8.07, len: 23, r: 26, h: 9, top: 0.1, near: 10.5 },
-      { kind: 'ridge', u: 0.8934, lat: -34.871, yaw: 1.04, len: 18, r: 28, h: 9, top: 0.1, near: 7.5 },
+      { kind: 'ridge', u: 0.05405, lat: 40.83, yaw: 8.07, len: 23, r: 18, h: 9, top: 0.1 },
+      { kind: 'ridge', u: 0.8934, lat: -42.871, yaw: 1.04, len: 18, r: 20, h: 9, top: 0.1 },
       { kind: 'ridge', u: 0.09544, lat: 34.859, yaw: -0.17, r: 24, h: 8, top: 0.1 },
-      { kind: 'ridge', u: 0.75554, lat: -20.285, yaw: 1.92, len: 20, r: 15, h: 6.5, top: 0.25, near: 0.6 },
+      // Taper the spring hill's upstream foot clear of the pool and rill.
+      { kind: 'ridge', u: 0.75554, lat: -20.285, yaw: 1.92, len: 20, r: 10.5, r1: 15, h: 6.5, top: 0.25, near: 0.6 },
       { kind: 'ridge', u: 0.65982, lat: -20.001, yaw: 0.01, len: 12, r: 15, h: 4.5, top: 0.3, near: 0.6 },
       { kind: 'ridge', u: 0.28537, lat: -22.004, yaw: 0.01, len: 14, r: 20, h: 7.5, top: 0.15, near: 0.6 },
       { kind: 'ridge', u: 0.79076, lat: -24.038, yaw: -0.71, r: 22, h: 7.5, top: 0.1, near: 0.6 }
@@ -2042,6 +2088,9 @@ export const TRACKS = {
       { model: 'set-miners-camp', u: 0.78536, lat: 8.3, yaw: -30, scale: 1.2 },
       // the powder magazine past the town, vaulted and banked with earth
       { model: 'set-powder-magazine', u: 0.40333, lat: 8.131, yaw: -5.74 },
+      // the wagon road out to it from the town's west end (set_prototypes.py
+      // CYN_MAGAZINE_FRAME: this row stands its frame there)
+      { model: 'set-cyn-magazine-road', u: 0.37369, lat: 5.693, yaw: -71.49 },
       // the mine's water on the outside of the back loop: a wind engine
       // over its well, a tank on its stand and a flume along the verge to
       // the cistern it fills
@@ -2235,6 +2284,10 @@ export const TRACKS = {
       { model: 'set-drilling-rig', u: 0.36899, lat: -6.989, yaw: 178.77 },
       { model: 'set-well-pad', u: 0.41936, lat: 6.961, yaw: -3.99 },
       { model: 'set-wellhead', u: 0.48751, lat: 5.201 },
+      // the pumper's lease road from the lone jack's pad round the outside
+      // of the east bend to the flowing well (set_prototypes.py
+      // CYN_LEASE_FRAME: this row stands its frame there)
+      { model: 'set-cyn-lease-road', u: 0.42542, lat: 5.602, yaw: -49.01 },
       { model: 'set-mountain-tunnel', u: 0.10498, lat: 0 },
       { model: 'set-tunnel-foothills', u: 0.10498, lat: 0 },
       // the field's flare past the tank farm, its flame small

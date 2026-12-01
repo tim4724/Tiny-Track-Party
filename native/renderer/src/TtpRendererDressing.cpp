@@ -1741,7 +1741,7 @@ const char* TtpRenderer::spotIssue(float x, float z, float lo, float hi, int ski
         const float dx = x - p.x, dz = z - p.z, lim = p.radius + PILLAR_MARGIN;
         if (dx * dx + dz * dz < lim * lim) return "pillar";
     }
-    if (inBerm(tb, x, z, BERM_MARGIN) && lo <= groundY(x, z) + OVER_GAP) return "berm";
+    if (inBerm(tb, x, z, BERM_MARGIN) && lo <= std::max(groundY(x, z), bermY(tb, x, z)) + OVER_GAP) return "berm";
     for (size_t k = 0; k < mSetFeet.size(); k++) {
         if ((int) k == skip) continue;
         const SetFoot& f = mSetFeet[k];
@@ -2012,22 +2012,28 @@ void TtpRenderer::buildWater(const TrackBin& tb) {
     struct Band { float r, colour, alpha; Sunk sunk; };
     // colour 0..2 = foam→shallow→deep
     static const Band BANDS[9] = {
+        // The surf: foam feathered in off the damp sand and thinning into
+        // the shallows over a few units, never a strip with an edge.
         { WATER_INNER,        0,     0,     KEEP },
-        { WATER_INNER + 1.2f, 0,     0.9f,  KEEP },
-        { WATER_INNER + 4.0f, 0,     0.92f, KEEP },
-        { WATER_INNER + 4.4f, 0.8f,  0.88f, KEEP },
+        { WATER_INNER + 1.6f, 0.1f,  0.7f,  KEEP },
+        { WATER_INNER + 3.6f, 0.35f, 0.86f, KEEP },
+        { WATER_INNER + 6.5f, 0.8f,  0.88f, KEEP },
         { WATER_INNER + 9,    0.9f,  0.86f, HOLD },
         { WATER_INNER + 20,   1,     0.95f, OPEN },
         { WATER_INNER + 60,   1.55f, 1,     KEEP },
         { WATER_INNER + 180,  2,     1,     KEEP },
         { 2600,               2,     1,     KEEP },
     };
-    static const float WET[5][2] = { // [radius, alpha]
+    // THE DAMP SAND: every shore goes from dry sand to the water through it,
+    // darkening all the way to the waterline and on under the shallows'
+    // feathered edge, so sand never meets water as a line.
+    static const float WET[6][2] = { // [radius, alpha]
         { WATER_INNER - 13,   0 },
-        { WATER_INNER + kWetEdge, 0.08f },   // the shelf's edge: the land stands from here (mWetLine)
-        { WATER_INNER - 7.5f, 0.24f },       // the tide line, soft enough to hide the spokes' chords
-        { WATER_INNER - 2,    0.42f },
-        { WATER_INNER + 2.5f, 0.5f },
+        { WATER_INNER + kWetEdge, 0.12f },   // the shelf's edge: the land stands from here (mWetLine)
+        { WATER_INNER - 7.0f, 0.3f },        // the tide line, soft enough to hide the spokes' chords
+        { WATER_INNER - 3.0f, 0.5f },
+        { WATER_INNER,        0.6f },
+        { WATER_INNER + 7.0f, 0.62f },
     };
     // The sailboat anchors off the same curve, from buildLandmarks after this
     // stack is gone, so the stored copy owns its Shoreline.
@@ -2047,6 +2053,11 @@ void TtpRenderer::buildWater(const TrackBin& tb) {
             const std::function<float(float, float)>& yAt,
             const std::function<uint32_t(int, int)>& colAt) {
         const int rings = (int) radii.size();
+        // Each spoke's rings run outward and never back over one another (a
+        // bay's held and opened rings, read off the road, can land inside a
+        // ring laid off the waterline): a fold drew the sheet twice over
+        // itself as a hard line across the shallows.
+        std::vector<float> was(SEG + 1, -1e30f);
         for (int ri = 0; ri < rings; ri++) {
             const float off = radii[ri] - WATER_INNER;
             // The outline relaxes back to a circle as the water deepens — out
@@ -2059,6 +2070,8 @@ void TtpRenderer::buildWater(const TrackBin& tb) {
                                    : sunk[ri] == OPEN ? sup[si] + kSinkOpen : r;
                     r += (to - r) * calm[si];
                 }
+                r = std::max(r, was[si] + 0.05f);
+                was[si] = r;
                 const float x = cosA[si] * r, z = sinA[si] * r;
                 m.verts.push_back({ x, yAt(x, z), z, colAt(ri, si) });
             }
@@ -2096,7 +2109,10 @@ void TtpRenderer::buildWater(const TrackBin& tb) {
             float t = BANDS[ri].colour;
             if (t < 0.8f) t += (0.8f - t) * calm[si];
             const float3 c = t <= 1 ? mix(foam, shallow, t) : mix(shallow, deep, t - 1);
-            return packShown(c, WATER_SHADE, BANDS[ri].alpha);
+            // Where no surf breaks, the shallows come in clear over the damp
+            // sand rather than as an opaque rim.
+            static const float CALM_ALPHA[9] = { 0, 0.35f, 0.7f, 0.82f, 0.86f, 0.95f, 1, 1, 1 };
+            return packShown(c, WATER_SHADE, BANDS[ri].alpha + (CALM_ALPHA[ri] - BANDS[ri].alpha) * calm[si]);
         });
         // The JS sheet is Lambert, but it's FLAT and horizontal, so its shading
         // is one constant — folded into the vertex colours instead, since the
@@ -2204,7 +2220,7 @@ void TtpRenderer::buildPonds(const TrackBin& tb) {
             const uint32_t q = (uint32_t) mStructures.verts.size();
             for (const float3& p : { a, b, c, d }) {
                 mStructures.verts.push_back({ p.x, p.y, p.z,
-                        col ? col : packAlbedo(groundColorAt(p.x) * landTint(p.x, p.z), 1.0f) });
+                        col ? col : packAlbedo(groundColorAt(p) * landTint(p.x, p.z), 1.0f) });
             }
             mStructures.idx.insert(mStructures.idx.end(), { q, q + 1, q + 2, q, q + 2, q + 3 });
         };
@@ -2710,48 +2726,9 @@ void TtpRenderer::buildStructures(const TrackBin& tb) {
         }
     }
 
-    // STATIC SHADOW RECEIVERS, both: baked vertex light, one tap of their own
-    // visibility map (vground.mat, through staticInstance). The zero uvs only
-    // feed the material's albedo, which for them is white.
-    const auto buildReceiver = [&](Mesh& m) {
-        accumulateNormals(m);
-        bakeVertexLight(m);
-        m.uvs.assign(m.verts.size(), float2{ 0, 0 });
-        tileMajor(m, kSheetTile, kSheetMinTris);
-        return buildMesh(m, true, staticInstance());
-    };
     // mStructures itself is built after the set pieces, which may add their
-    // `floor` parts to it (buildStructuresReceiver).
-
-    // Berms: consecutive cross-section rings (BermRing::corners) stitched into a
-    // grass surface that meets the road underside and flares down to the lawn:
-    // left slope, top, right slope.
-    const float gy = tb.groundY;
-    const auto quad = [&](const float3& a, const float3& b, const float3& c, const float3& d) {
-        const uint32_t base = (uint32_t) mBerms.verts.size();
-        for (const float3& p : { a, b, c, d }) {
-            mBerms.verts.push_back({ p.x, p.y, p.z,
-                    packAlbedo(groundColorAt(p.x), 1.0f) });
-        }
-        mBerms.idx.insert(mBerms.idx.end(), { base, base + 1, base + 2, base, base + 2, base + 3 });
-    };
-    // Rings arrive at the sim's 0.25u sample step; every second one is enough.
-    // 0.5u is the road ribbon's own chord scale (0.48), and the berm top hides
-    // under a 0.34u-thick deck, so the extra chord sag can't poke through.
-    for (const auto& run : tb.berms) {
-        if (run.size() < 2) continue;
-        float3 A[4], B[4];
-        run[0].corners(gy, A);
-        for (size_t i = 1; i < run.size(); i++) {
-            if (i % 2 && i + 1 < run.size()) continue;
-            run[i].corners(gy, B);
-            quad(A[0], A[1], B[1], B[0]); // left slope
-            quad(A[1], A[2], B[2], B[1]); // top, under the road
-            quad(A[2], A[3], B[3], B[2]); // right slope
-            for (int k = 0; k < 4; k++) A[k] = B[k];
-        }
-    }
-    if (!mBerms.verts.empty()) buildReceiver(mBerms);
+    // `floor` parts to it (buildStructuresReceiver). The berms are the
+    // ground's (buildBermLand).
 }
 
 void TtpRenderer::buildStructuresReceiver() {
@@ -3117,7 +3094,7 @@ void TtpRenderer::fillObstacles(ttp::rt::Obstacles& out) {
         at.clear();
         low.clear();
     };
-    for (const Mesh* m : { &mStructures, &mBerms, &mBoulders, &mLandmarks, &mGantry }) {
+    for (const Mesh* m : { &mStructures, &mBoulders, &mLandmarks, &mGantry }) {
         for (const Vertex& v : m->verts) vertex({ v.px, v.py, v.pz });
         faces(m->idx);
     }

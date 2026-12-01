@@ -1002,13 +1002,19 @@ private:
     // at groundY, drawn by no main view (layer bit 0 cleared). The relief
     // itself must not cast — see the caster note before bakeShadowMap.
     Mesh mGroundProxy;
-    // The ground's tiled colour bands (the biome's lawn/sand/redrock/snow/wood
-    // canvas, baked to vertex colour). The berms tile the SAME texture in the
-    // JS, so they sample this by world x.
+    // The ground's colour bands (the biome's lawn/sand/redrock/snow/wood
+    // canvas), for what lies on the ground in the ground's colour (a turf
+    // part, a pond's bank): groundColorAt answers the band the canvas puts at
+    // a point, found where the ground mesh finds it (canvasUv).
     struct GroundBand { float w; filament::math::float3 col; }; // w = fraction of a tile
     std::vector<GroundBand> mGroundBands;
     static constexpr float kGroundTile = 600.0f / 18.0f;
-    filament::math::float3 groundColorAt(float x) const;
+    // The canvas's tile in world HEIGHT for the open country's contours, 0
+    // where it maps world XZ (the playroom's boards), and the height its
+    // tile starts at, so the plain lies in the middle of its first band.
+    float mContourTile = 0, mContourBase = 0;
+    filament::math::float2 canvasUv(float x, float y, float z) const;
+    filament::math::float3 groundColorAt(filament::math::float3 p) const;
     // Terrain relief: the ground rises under raised road, and rolls into
     // hills away from it (see setupTerrain). Amp 0 = the flat-quad biomes
     // (sand, wood), which keep the plain.
@@ -1220,6 +1226,10 @@ private:
     static constexpr float kStreetKerbW = 1.5f;
     static constexpr uint32_t kStreetKerb = 0xeedcc0u;
     static constexpr float kStreetEase = 1.5f;
+    // How far past the kerb's outer foot the verge band holds a street's land
+    // level with its paving (buildVergeBand): the paving and the depth of the
+    // cottages behind it, so the village stands at the road's height.
+    static constexpr float kStreetFlat = 5.5f;
     // A shed's kerb (buildRoadMesh): road under a gallery's roof, its
     // kerbstone and concrete paving where the plough bank and the snow would
     // lie, wide enough to carry the gallery's columns and reach the foot of
@@ -1294,8 +1304,9 @@ private:
     //    `near` (a mountain's foot), handing over to the grid from kBandBlend
     //    and going under it (kBandTuck) where it would only copy it.
     // Elsewhere it lies kBandLift over the grid, so the two never share a
-    // depth. It yields (sinks under the grid) by a piece's footprint, at the
-    // sea and a pond, along a street, and where another road at its height
+    // depth. Along a street it lays the village's land at the paving's height
+    // (kStreetFlat). It yields (sinks under the grid) by a piece's footprint,
+    // at the sea and a pond, and where another road at its height
     // is nearer; no deck of another strand comes through it. The lookups
     // (groundSurfaceY, the camera's GroundGrid::at) read the higher.
     void buildVergeBand(const TrackBin& tb);
@@ -1334,18 +1345,39 @@ private:
     static constexpr float kBandOwnS = 3.0f;
     // 0 where the band yields to the water at (x, z), easing to 1 clear of
     // it; `rise`, how far over the grid it may stand there by a footprint
-    // (`nearRise` more by a piece that levels nothing).
-    float bandHold(float x, float z, float nearRise, float& rise) const;
+    // (`nearRise` more by a piece that levels nothing). Its first row, under
+    // the `kerb`, yields to water only.
+    float bandHold(float x, float z, float nearRise, float& rise, bool kerb) const;
     static constexpr float kHoldSlope = 0.25f, kHumpRun = 4.0f;
-    // The band's mesh, appended to the ground's (normals for its light).
+    // The band's mesh and the berms' (buildBermLand), appended to the
+    // ground's (normals for its light).
     std::vector<Vertex> mBandVerts;
     std::vector<filament::math::float3> mBandNormals;
     std::vector<uint32_t> mBandIdx;
+    // How far over the grid the band must stand before its own normal shows
+    // (its light and its steep face's colour), reaching all of it kBandOwnRun
+    // higher: below that it is the grid's, so a crossing has no seam.
+    static constexpr float kBandOwnLift = 0.1f, kBandOwnRun = 0.4f;
     // Per grid vertex, terrainField's dell and bed terms, for the ground's colour,
-    // and the landforms' tint (landTint). The band reads its tint off these
-    // too, so its colour is the grid's wherever it ends.
+    // and the landforms' tint (landTint).
     std::vector<float> mGroundDell, mGroundBed;
     std::vector<filament::math::float3> mGroundTint;
+    size_t gridIndex(int c, int r) const { return (size_t) r * (mGroundGrid.cols + 1) + c; }
+    // THE GROUND'S ONE COLOUR. The grid's normal and albedo at vertex (c, r),
+    // the mesh's own (buildStatic lays them), and both at any (x, z) as the
+    // mesh interpolates them. What lies on the land beside the grid (the
+    // verge band, a berm) wears this colour where it meets it, so the two
+    // never disagree on it.
+    filament::math::float3 gridVertexNormal(int c, int r) const;
+    filament::math::float3 gridVertexAlbedo(uint32_t groundKind, int c, int r) const;
+    filament::math::float3 gridAlbedoAt(uint32_t groundKind, float x, float z) const;
+    filament::math::float3 gridNormalAt(float x, float z) const;
+    // A surface lying on the land at p (the band, a berm): its albedo, the
+    // grid's there; `n` (its own normal) comes back as the normal it is lit
+    // by, the grid's blended to its own by `k`.
+    filament::math::float3 landAlbedo(uint32_t groundKind, const filament::math::float3& p, float k,
+            filament::math::float3& n) const;
+    void buildBermLand(const TrackBin& tb);
     // The ground colour at a grid vertex: a low-contrast tint off the shape of
     // the land (its dells, its steep faces, a creek's floor), multiplied over
     // the biome's texture. Never per-vertex noise: a speckle reads as a texture
@@ -1552,7 +1584,6 @@ private:
     std::vector<filament::MaterialInstance*> mBoxGlowMats;
     float mBoxGlowPulse = -1; // last pulse written; -1 = force the first write
     Mesh mStructures;             // pillars / poles / loop shafts (matte concrete)
-    Mesh mBerms;                  // grass lofted under a raised, non-pillared deck
     float mTime = 0; // idle-animation clock (accumulated FrameInput.dt)
 
     // Translucent bits (vblend material, vertex alpha): baked ground shadows,
