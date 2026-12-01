@@ -9,6 +9,7 @@ import * as Gallery from './gallery-common.js';
 import { MAX_BUFFER_H } from './display/Stage.js';
 import { storedVolume } from './display/audio/bus.js';
 import { glbTriangles } from './display/glbTriangles.js';
+import { LANDMARK_READ as READ } from './shared/landmarkRead.js';
 
 // This page's own memory. gallery-common's state is shared by every gallery
 // page, and a track or view picked here means nothing on the others.
@@ -32,6 +33,9 @@ let lm = null;   // the hook, once the frame has built its first scene
 const linesOut = document.getElementById('lm-lines');
 const tierBtn = document.getElementById('lm-tier');
 const scoreBtn = document.getElementById('lm-score');
+const scoreStatus = document.getElementById('lm-score-status');
+const scoreLocks = document.querySelectorAll('header, #lm-stages, #lm-grip, .lm-panel__body, .lm-panel__head > :not(#lm-score-row)');
+let scoring = false;
 const sortSel = document.getElementById('lm-sort');
 const card = document.getElementById('lm-card');
 const sum = document.getElementById('lm-sum');
@@ -268,6 +272,7 @@ function paintButtons() {
   tierBtn.disabled = state.compare;   // Compare shows both
   compareBtn.textContent = state.compare ? 'Compare: on' : 'Compare: off';
   compareBtn.setAttribute('aria-pressed', String(state.compare));
+  paintScore();
   sortSel.value = state.sort;
 }
 
@@ -385,7 +390,7 @@ function paintCard(m) {
   go.className = 'ctrl lm-card__go';
   go.textContent = '▶ Drive past';
   go.title = 'The race through this piece, on a loop (P)';
-  go.addEventListener('click', () => { drivePast(); frame.focus(); });
+  go.addEventListener('click', () => { drivePast(null); frame.focus(); });
   card.replaceChildren(h, dl, go);
   if (m.count > 1) {
     const step = document.createElement('div');
@@ -422,6 +427,10 @@ function focus(i) {
   paintList();
 }
 const step = (d) => lm && focus(lm.focused() + d);
+function stepTrack(d) {
+  const ids = [...trackSel.options].map((o) => o.value);
+  if (ids.length) setTrack(ids[(ids.indexOf(state.track) + d + ids.length) % ids.length]);
+}
 
 // The two rebuilding controls: a new track or a new split is a scene build in
 // the frame, which the hook queues in order; the list repaints once it lands.
@@ -468,19 +477,27 @@ function setView(v) {
 }
 // THE LAP SCORE, on the list: how long a racer READS each model over one
 // autopiloted lap, counted in pixels off the stage's own picture (the hook's
-// `see`, what `npm run see:landmarks` folds; its header argues the bar). The
-// bar is that script's, authored for a 960x540 picture and scaled to this
-// stage's. A model scores as its best placement; `hidden` is the time it would
-// have read with the deck, the terrain and the cars out of the way.
-const READ = { px: 800, h: 20, w: 960, lines: 540, every: 0.2 };
+// `see`, what `npm run see:landmarks` folds). The reference bar scales to the
+// drawn cell. A model scores as its best placement; `hidden` is the time it
+// would have read with the deck, the terrain and the cars out of the way.
+function paintScore() {
+  scoreBtn.disabled = !lm || state.compare || scoring;
+  scoreBtn.title = state.compare ? 'Turn off Compare to score a lap' : 'Drive one autopiloted lap and say how long a racer reads each piece';
+}
 async function scoreLap() {
   if (!lm || scoreBtn.disabled) return;
-  scoreBtn.disabled = true;
+  scoring = true;
+  paintScore();
+  for (const el of scoreLocks) el.inert = true;
+  scoreStatus.textContent = '';
   scoreBtn.textContent = 'Driving…';
+  // Pixel counting is calibrated at 540 lines; don't read a 4K buffer for it.
+  const scaled = lm.lines() > READ.lines;
   try {
-    const cell = { w: frame.clientWidth, h: frame.clientHeight };
+    if (scaled) lm.scale(READ.lines / frame.clientHeight);
+    const r = await lm.see({ every: READ.every, diagnose: false });
+    const { cell } = r;
     const minPx = READ.px * (cell.w * cell.h) / (READ.w * READ.lines), minH = READ.h * cell.h / READ.lines;
-    const r = await lm.see({ every: READ.every, minPx, minH });
     const reads = (rows, i) => rows && rows.some((x) => x[0] === i && x[1] >= minPx && x[2] >= minH);
     seen = new Map();
     for (const p of r.pieces) {
@@ -495,13 +512,19 @@ async function scoreLap() {
                           why: hid ? `${(hid * r.every).toFixed(1)} s hidden` : '' });
     }
     state.sort = 'seen';
-    save();
+    setTab('pieces');
     paintButtons();
-    restoreView();
     paintList();
+  } catch (e) {
+    scoreStatus.textContent = `Could not score the lap. ${errText(e)}`;
   } finally {
-    scoreBtn.disabled = false;
+    if (scaled) lm.scale(resScale());
+    for (const el of scoreLocks) el.inert = false;
+    scoring = false;
     scoreBtn.textContent = 'Score lap';
+    paintScore();
+    paintRace();
+    frame.focus();
   }
 }
 // The other tier on the standing stage.
@@ -562,7 +585,7 @@ trackSel.addEventListener('change', () => { setTrack(trackSel.value); frame.focu
 for (const b of speedBtns) b.addEventListener('click', () => { setSpeed(b.dataset.speed); frame.focus(); });
 tierBtn.addEventListener('click', () => { setTier(); frame.focus(); });
 compareBtn.addEventListener('click', () => { setCompare(!state.compare); frame.focus(); });
-scoreBtn.addEventListener('click', () => { scoreLap(); frame.focus(); });
+scoreBtn.addEventListener('click', scoreLap);
 sortSel.addEventListener('change', () => { state.sort = sortSel.value; save(); if (lm) paintList(); frame.focus(); });
 resSel.addEventListener('change', () => { setRes(resSel.value); frame.focus(); });
 // How many lines the stage is drawing right now, so a drop under Auto shows.
@@ -626,12 +649,16 @@ function stepCam(d) {
   paintRace();
 }
 // DRIVE PAST: the race through a spot of the lap on a loop (the stage's
-// `drivePast`), which is how a piece is met. The spot is the review stop's when
-// that names one, otherwise the focused piece's placement.
-function drivePast() {
+// `drivePast`). The toolbar and P use the selected stop in Review and the
+// focused placement in Pieces. The Pieces card always drives its placement,
+// and so does a stop on another track than the one browsed to.
+function drivePast(st = reviewBox.hidden || listOpen ? null : round?.items[itemAt]?.stops?.[stopAt]) {
   if (!lm) return;
-  const st = round && itemAt >= 0 && (round.items[itemAt].stops || [])[stopAt];
-  lm.drivePast(st && st.s != null ? st.s : undefined);
+  if (st?.track && st.track !== lm.trackId()) st = null;
+  const target = st?.s ?? (st?.step != null ? { step: st.step } : undefined);
+  if (!lm.drivePast(target)) return;
+  wantFree = false;
+  camLead = 'a';
   state.view = 'race';
   save();
   paintButtons();
@@ -803,8 +830,9 @@ fullBtn.addEventListener('click', () => { toggleFull(); frame.focus(); });
 // piece (`piece`, its model, framed in `view`, orbit by default, at placement
 // `place`), a spot on the lap (`s`, `lat`: the driver's view parked there) or a
 // moment of the race (`step`, paused there, through race cam `cam`; the free
-// one from `eye`, `yaw` and `pitch`, as a note saves its camera). The shape,
-// by example: scripts/review-round.example.json. An item with no stops (an
+// one from `eye`, `yaw` and `pitch`, as a note saves its camera). A race
+// stop can also name `s` for Drive past when its camera looks elsewhere.
+// See scripts/review-round.example.json. An item with no stops (an
 // idea, a question) is only read here. Each of an item's `ask` gets an answer
 // field. A verdict (Keep, Rework or Drop, a note and the answers, or the
 // answers alone) is kept by the server in verdicts-<round>.json. Without a
@@ -880,8 +908,8 @@ helpBtn.addEventListener('click', () => { setHelp(!state.help); frame.focus(); }
 // are on more than one.
 function stopLabel(st, withTrack) {
   const opt = [...trackSel.options].find((o) => o.value === st.track);
-  const what = st.piece ? st.piece.replace(/^set-/, '').replace(/-/g, ' ') + (st.place ? ` #${st.place + 1}` : '')
-    : st.s != null ? `s ${st.s}` : `step ${st.step}`;
+  const what = st.label || (st.piece ? st.piece.replace(/^set-/, '').replace(/-/g, ' ') + (st.place ? ` #${st.place + 1}` : '')
+    : st.step != null ? `step ${st.step}` : `s ${st.s}`);
   const view = st.step != null ? 'race' + (st.cam ? ' ' + st.cam : '') : st.s != null ? 'parked' : st.view || 'orbit';
   return `${withTrack ? (opt ? opt.textContent : st.track) + ' · ' : ''}${upper(what)} · ${view}`;
 }
@@ -936,8 +964,8 @@ function paintReview() {
     const go = el('button', 'ctrl', '▶ Drive past');
     go.dataset.go = 'past';
     go.title = 'The race through this stop, on a loop (P)';
-    go.disabled = !!its[stopAt] && its[stopAt].step != null;   // a race moment is one already
-    go.addEventListener('click', () => { drivePast(); frame.focus(); });
+    go.disabled = stopAt < 0;
+    go.addEventListener('click', () => { drivePast(its[stopAt]); frame.focus(); });
     stops.append(go);
     open.append(el('h3', '', 'Look'), stops);
   }
@@ -1087,10 +1115,9 @@ grip.addEventListener('keydown', (e) => {
 
 // THE KEYS, few and the same in every view (the buttons do the rest).
 // The free camera lives in the stage frame and reads that window's keys, so a
-// camera key pressed while this page has focus is handed to it, and the arrows
-// up and down fly it up and down as E and Q do.
-const CAM_KEYS = { KeyW: 'KeyW', KeyA: 'KeyA', KeyS: 'KeyS', KeyD: 'KeyD', KeyQ: 'KeyQ', KeyE: 'KeyE',
-                   ArrowUp: 'KeyE', ArrowDown: 'KeyQ' };
+// camera key pressed while this page has focus is handed to it. The arrows walk
+// the catalogue: left and right a track, up and down a landmark.
+const CAM_KEYS = { KeyW: 'KeyW', KeyA: 'KeyA', KeyS: 'KeyS', KeyD: 'KeyD', KeyQ: 'KeyQ', KeyE: 'KeyE' };
 function camKey(e) {
   const code = CAM_KEYS[e.code];
   const w = frame.contentWindow;
@@ -1103,7 +1130,7 @@ function camKey(e) {
 }
 const typing = (t) => t && (t.tagName === 'SELECT' || t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.isContentEditable);
 function onKey(e) {
-  if (noteDlg.open) return;
+  if (scoring || noteDlg.open) return;
   if (e.metaKey || e.ctrlKey || e.altKey) return;
   if (typing(e.target)) return;
   const k = e.key.length === 1 ? e.key.toLowerCase() : e.key;
@@ -1116,7 +1143,9 @@ function onKey(e) {
   else if (k === '?') setHelp(!state.help);
   else if (k === 'm') stepSpeed(e.shiftKey ? -1 : 1);
   else if (race && k === 'c') stepCam(e.shiftKey ? -1 : 1);
-  else if (race && (k === 'ArrowLeft' || k === 'ArrowRight')) seekBy((k === 'ArrowLeft' ? -1 : 1) * (e.shiftKey ? 10 : 2));
+  else if (race && e.shiftKey && (k === 'ArrowLeft' || k === 'ArrowRight')) seekBy(k === 'ArrowLeft' ? -2 : 2);
+  else if (k === 'ArrowLeft' || k === 'ArrowRight') { if (!e.repeat) stepTrack(k === 'ArrowLeft' ? -1 : 1); }
+  else if (k === 'ArrowUp' || k === 'ArrowDown') step(k === 'ArrowUp' ? -1 : 1);
   else if (race && (k === ',' || k === '.')) frameStep(k === ',' ? -1 : 1);
   else if (k === '[' || k === ']') stepItem(k === '[' ? -1 : 1);
   else if (k === 'f') toggleFull();
@@ -1410,6 +1439,7 @@ function init(h) {
   save();
   lm.timeScale(rate());
   restoreView();
+  paintButtons();
   // A link's piece, once: the model it names and which of its placements.
   const i = wantPiece ? lm.landmarks().findIndex((m) => base(m.model) === 'set-' + wantPiece) : -1;
   if (i >= 0) { lm.focus(i); lm.place(wantPlace); }
