@@ -138,9 +138,10 @@ vertex {
         vec3 n = normalize(material.worldNormal);
         material.fog = vec4(ttpFogFactor(material.worldPosition.xyz),
                 ttpMatteLightDisplay(n));
-        // The hot contact patch: full where the tyre faces the road, gone by
-        // its middle, so the top stays black (a whole tinted tyre read as
-        // paint). World down, which a bank tilts a little and a loop inverts.
-        material.glow = vec4(materialParams.glow * smoothstep(-0.1, 0.75, -n.y), 0.0);
+        // The hot contact patch: full where the tyre faces the road, gone a
+        // third of the way up, so the rest stays black (a whole tinted tyre
+        // read as paint, half of one as more heat than a drift makes). World
+        // down, which a bank tilts a little and a loop inverts.
+        material.glow = vec4(materialParams.glow * smoothstep(0.4, 0.9, -n.y), 0.0);
     }
 }
