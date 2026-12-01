@@ -1002,13 +1002,19 @@ private:
     // at groundY, drawn by no main view (layer bit 0 cleared). The relief
     // itself must not cast — see the caster note before bakeShadowMap.
     Mesh mGroundProxy;
-    // The ground's tiled colour bands (the biome's lawn/sand/redrock/snow/wood
-    // canvas, baked to vertex colour). The berms tile the SAME texture in the
-    // JS, so they sample this by world x.
+    // The ground's colour bands (the biome's lawn/sand/redrock/snow/wood
+    // canvas), for what lies on the ground in the ground's colour (a turf
+    // part, a pond's bank): groundColorAt answers the band the canvas puts at
+    // a point, found where the ground mesh finds it (canvasUv).
     struct GroundBand { float w; filament::math::float3 col; }; // w = fraction of a tile
     std::vector<GroundBand> mGroundBands;
     static constexpr float kGroundTile = 600.0f / 18.0f;
-    filament::math::float3 groundColorAt(float x) const;
+    // The canvas's tile in world HEIGHT for the open country's contours, 0
+    // where it maps world XZ (the playroom's boards), and the height its
+    // tile starts at, so the plain lies in the middle of its first band.
+    float mContourTile = 0, mContourBase = 0;
+    filament::math::float2 canvasUv(float x, float y, float z) const;
+    filament::math::float3 groundColorAt(filament::math::float3 p) const;
     // Terrain relief: the ground rises under raised road, and rolls into
     // hills away from it (see setupTerrain). Amp 0 = the flat-quad biomes
     // (sand, wood), which keep the plain.

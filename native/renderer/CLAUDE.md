@@ -825,8 +825,8 @@ to do both:
   by the road hung into the top of the picture as loose shards, so what
   rises near the road stays low, and a skyline peak keeps its summit under
   the top of the chase camera's picture where it comes nearest in sight. Nor
-  does the snow canvas band: it maps world XZ, so on a steep face its bands stood as pleats down
-  the slope. Strata stack on the square root of height over the plain, so a
+  does the snow canvas band: laid by world XZ, its bands stood as pleats down
+  a steep face. Strata stack on the square root of height over the plain, so a
   tall face shows a few thick bands, not a contour map, and their edges are
   filtered by the pixel's height span (no shimmer in a 4P cell). The beach
   has none either.
@@ -836,19 +836,21 @@ to do both:
 - **A form's `tint` is the ground's colour, never a texture**: a multiplier
   per grid vertex (`landTint`), so at the 9 u step it is a broad wash (a
   piste); a `paint` is a tint with no shape. THE CANVAS UNDER IT IS
-  STRIPED SOFTLY (`groundPalette`, `paletteAt`): its bands map world XZ, so
-  they run across the flat and curve with every flank, which is how a
-  racer reads the land's rise and fall (the user's call: keep them). Edged,
-  the same bands stepped down every slope as terraces, so each eases into
-  the next on a cosine. Every ground surface samples the one canvas by
-  world XZ, the grid, the band and the berms alike, so a stripe runs on
-  across them unbroken. Each pair spreads about its middle by the
-  palette's `soft` (the sand's most: its hills wear the dark green tint,
-  which halves the stripes' contrast), and the canvas's mips are drawn,
-  not filtered, with the swing thinning out from level 3 (`kMipSwing`), so
-  on the far plain the stripes no longer run together into a fan while
-  the hills keep them; the fade is in the mips because a biased or
-  computed tap in vground.mat is no longer a plain varying read on the
+  CONTOURS (`groundPalette`, `paletteAt`, `canvasUv`): its bands stack by
+  height over the plain, so they run round every hill along its contour
+  lines, which is how a racer reads the land's rise and fall (the user's
+  call: like a map's contours; laid by world XZ they ran down the fall
+  line). The plain lies in the middle of band 0, the base colour, so the
+  flat is one colour and the apron's small rise by the kerb barely moves
+  it. Edged, the bands stood as terraces, so each eases into the next on a
+  cosine. Every ground surface reads the canvas by its own height, the
+  grid, the band and the berms alike, so a band runs on across them
+  unbroken; a rock facet's corners carry world XZ instead, for the
+  strata's lattice (`gateRock`). The canvas's mips are drawn, not
+  filtered, with the swing thinning out from level 3 (`kMipSwing`), so
+  where the bands crowd (a far or edge-on slope) they ease to their
+  middle; the fade is in the mips because a biased or computed tap in
+  vground.mat is no longer a plain varying read on the
   box. Snow is one white; the playroom's boards keep their edges. What
   must break crisply is a
   piece draped on the form: a glacier's ice as a tint read as a colour

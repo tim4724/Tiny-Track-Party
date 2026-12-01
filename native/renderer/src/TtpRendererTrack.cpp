@@ -1706,14 +1706,18 @@ void TtpRenderer::gateRock(Mesh& m, uint32_t groundKind) {
         const uint32_t abgr = q8 | q8 << 8 | q8 << 16;   // alpha 0: rock
         for (size_t k = 0; k < 3; k++) {
             uint32_t& q = m.idx[t * 3 + k];
+            // A rock corner's uv is world XZ, which the strata's lattice
+            // reads (vground.mat); a plain one's is the canvas's (canvasUv).
+            const float2 xz{ m.verts[q].px / kGroundTile, m.verts[q].pz / kGroundTile };
             if (!plain[q] && !taken[q]) {
                 taken[q] = 1;
                 m.verts[q].abgr = abgr;
+                m.uvs[q] = xz;
             } else {
                 Vertex v = m.verts[q];
                 v.abgr = abgr;
                 m.verts.push_back(v);
-                m.uvs.push_back(m.uvs[q]);
+                m.uvs.push_back(xz);
                 m.normals.push_back(m.normals[q]);
                 q = (uint32_t) m.verts.size() - 1;
             }
@@ -2686,15 +2690,21 @@ bool TtpRenderer::buildRoadMesh(TrackBin& tb) {
     return true;
 }
 
-// Colour of the ground sheet at world x — the band the tiled canvas would put
-// there. The berms tile the same texture, so they read from here.
-float3 TtpRenderer::groundColorAt(float x) const {
+// Where a ground vertex at (x, y, z) reads the canvas: its height over the
+// plain where the bands are contours, world XZ where they are boards.
+float2 TtpRenderer::canvasUv(float x, float y, float z) const {
+    if (mContourTile > 0) return { (y - mContourBase) / mContourTile, 0.0f };
+    return { x / kGroundTile, z / kGroundTile };
+}
+
+// Colour of the ground at p — the band the canvas would put there.
+float3 TtpRenderer::groundColorAt(float3 p) const {
     if (mGroundBands.empty()) return srgbToLinear(LAWN_SRGB);
-    float t = std::fmod(x, kGroundTile);
-    if (t < 0) t += kGroundTile;
+    float t = canvasUv(p.x, p.y, p.z).x;
+    t -= std::floor(t);
     float cursor = 0;
     for (const GroundBand& b : mGroundBands) {
-        cursor += b.w * kGroundTile;
+        cursor += b.w;
         if (t < cursor) return b.col;
     }
     return mGroundBands.back().col;
@@ -2712,40 +2722,41 @@ struct GroundPalette {
     int bands;                       // band count across one tile
     uint32_t base;                   // base colour, sRGB hex
     void (*factor)(int i, float* f); // per-band rgb factors
-    float soft;                      // eased from band to band (paletteAt), its pair spread
-                                     // this much about its middle; 0: edged
+    float step;                      // > 0: contours, this much height a band, eased
+                                     // from band to band (paletteAt); 0: edged, by world XZ
 };
 const GroundPalette& groundPalette(uint32_t kind) {
-    // THE OPEN COUNTRY'S STRIPES ARE SOFT. The canvas maps world XZ, so its
-    // bands run as stripes across the flat and, over a hill, curve with its
-    // flank: that is what lets a racer read the land's rise and fall, and
-    // the user keeps it. Edged, the same bands read as terraces stepped down
-    // every slope and as seams, so each eases into the next on a cosine
-    // (paletteAt), the light and the dark of a pair blending with no edge.
-    // Every ground surface (the grid, the verge band, a berm) samples the
-    // one canvas by world XZ, so a stripe runs on across them unbroken.
-    // A cosine reads fainter than the edge it replaced, so each pair spreads
-    // about its middle (`soft`): the sand's most, since its hills wear the
-    // landforms' dark green tint, which takes half the stripes' contrast
-    // with it, and the badlands' strata next, a hue wobble that barely
-    // moved the grey.
+    // THE OPEN COUNTRY'S STRIPES ARE CONTOURS. The canvas is stacked by
+    // height over the plain (canvasUv), so its bands run round every hill
+    // along its contour lines, as on a map (the user's call): they show how
+    // the land rises and falls, and the flat between the hills, where
+    // nothing rises, is one colour. Laid by world XZ instead, the bands ran
+    // down a hill's fall line. Edged, they stood as terraces, so each eases
+    // into the next on a cosine (paletteAt). Every ground surface (the
+    // grid, the verge band, a berm) reads the canvas by its own height, so
+    // a band runs on across them unbroken. The plain lies in the middle of
+    // band 0, the base colour, so the flat keeps the colour it always had
+    // and the apron's small rise by the kerb barely moves it; the contour
+    // bands are a shade off it: the sand's most, since its hills wear the
+    // landforms' dark green tint, which takes half the contrast, and the
+    // badlands' a hue wobble toward rust.
     // Snow is one white (its bands stood as pleats down a mountain's face);
     // the playroom's planks keep their edges: they are boards, not ground.
-    static const GroundPalette sand{ 10, 0xdec896, // wind ripples
-            [](int i, float* f) { f[0] = f[1] = f[2] = (i % 2) ? 1.03f : 0.975f; }, 3.0f };
-    static const GroundPalette redrock{ 8, 0xd39671, // sediment strata (a hue wobble)
+    static const GroundPalette sand{ 8, 0xdec896,
+            [](int i, float* f) { f[0] = f[1] = f[2] = i % 2 ? 0.82f : 1.0f; }, 1.0f };
+    static const GroundPalette redrock{ 8, 0xd39671,
             [](int i, float* f) {
                 const bool rust = i % 2;
-                f[0] = rust ? 1.008f : 0.997f;
-                f[1] = rust ? 0.972f : 1.024f;
-                f[2] = rust ? 0.958f : 1.036f;
-            }, 2.0f };
+                f[0] = rust ? 1.02f : 1.0f;
+                f[1] = rust ? 0.89f : 1.0f;
+                f[2] = rust ? 0.84f : 1.0f;
+            }, 1.0f };
     static const GroundPalette snow{ 1, 0xedf2f7,
-            [](int, float* f) { f[0] = f[1] = f[2] = 1.0f; }, 1.0f };
+            [](int, float* f) { f[0] = f[1] = f[2] = 1.0f; }, 0.0f };
     static const GroundPalette wood{ 8, 0xc99c68,  // planks: per-board tone
             [](int i, float* f) { f[0] = f[1] = f[2] = 0.96f + ((i * 37) % 5) * 0.02f; }, 0.0f };
-    static const GroundPalette lawn{ 8, LAWN_SRGB, // mowing stripes
-            [](int i, float* f) { f[0] = f[1] = f[2] = (i % 2) ? 1.04f : 0.965f; }, 1.3f };
+    static const GroundPalette lawn{ 8, LAWN_SRGB,
+            [](int i, float* f) { f[0] = f[1] = f[2] = i % 2 ? 0.87f : 1.0f; }, 1.0f };
     switch (kind) {
         case 1: return sand;
         case 2: return redrock;
@@ -2754,11 +2765,11 @@ const GroundPalette& groundPalette(uint32_t kind) {
         default: return lawn;
     }
 }
-// The palette's factor at t (0..1 across a tile): a soft palette eases
-// from each band's middle to the next on a cosine, an edged one steps.
+// The palette's factor at t (0..1 across a tile): contours ease from each
+// band's middle to the next on a cosine, boards step.
 void paletteAt(const GroundPalette& pal, float t, float* f) {
     const float u = t * pal.bands;
-    if (pal.soft <= 0 || pal.bands < 2) {
+    if (pal.step <= 0 || pal.bands < 2) {
         pal.factor(std::min(pal.bands - 1, std::max(0, (int) u)), f);
         return;
     }
@@ -2768,25 +2779,21 @@ void paletteAt(const GroundPalette& pal, float t, float* f) {
     float a[3], b[3];
     pal.factor(((i % pal.bands) + pal.bands) % pal.bands, a);
     pal.factor((((i + 1) % pal.bands) + pal.bands) % pal.bands, b);
-    for (int k = 0; k < 3; k++) {
-        const float m = 0.5f * (a[k] + b[k]);
-        f[k] = m + pal.soft * (a[k] + (b[k] - a[k]) * w - m);
-    }
+    for (int k = 0; k < 3; k++) f[k] = a[k] + (b[k] - a[k]) * w;
 }
-// THE STRIPES FADE ON THE FAR PLAIN, in the canvas's own mips: each level's
-// swing about the palette's middle is this share of the full one. The level
-// a pixel reads grows with the distance and, past the sampler's anisotropy
-// (4), with how low the eye skims the ground: from a chase camera the flat
-// reaches level 3 at about a hundred units, and there, where the parallel
-// stripes ran together toward their vanishing point as a fan, they thin
-// out, while a hill facing the eye stays under level 3 for several hundred
-// and keeps them. Full swing through level 2 because the level also follows
-// the render resolution (the box draws 540 lines). Drawn into the mips, not
-// faded in vground.mat: a biased or computed tap is no longer a plain
-// varying read on the box.
+// THE CONTOURS FADE WHERE THEY CROWD, in the canvas's own mips: each
+// level's swing about the palette's middle is this share of the full one.
+// The level a pixel reads grows with how much height it spans, so a far
+// slope or a steep one seen edge-on, where the bands would run together
+// into a shimmer a few pixels wide, eases to their middle, while a hill
+// facing the eye keeps them; the flat spans no height and keeps band 0.
+// Full swing through level 2 (a band is 32 texels wide, so a few pixels
+// there) because the level also follows the render resolution (the box
+// draws 540 lines). Drawn into the mips, not faded in vground.mat: a biased
+// or computed tap is no longer a plain varying read on the box.
 constexpr float kMipSwing[9] = { 1.0f, 1.0f, 1.0f, 0.6f, 0.25f, 0.0f, 0.0f, 0.0f, 0.0f };
-// How finely groundColorAt's table steps a soft palette across a tile
-// (half a unit): it only colours what lies on the ground (a turf part, a
+// How finely groundColorAt's table steps a contour palette across a tile
+// (under a fifth of a unit): it only colours what lies on the ground (a turf part, a
 // pond's bank), read per vertex.
 constexpr int kSoftSteps = 64;
 // The wood seam ink, stroked between planks by both consumers.
@@ -2795,8 +2802,9 @@ constexpr float kWoodSeamAlpha = 0.55f;
 } // namespace
 
 // The biome's floor canvas, from textures.js: N vertical bands of a per-kind
-// luminance/hue wobble over a base colour, eased into one another outdoors
-// and edged on the playroom's boards (groundPalette). The JS also stamped a per-kind
+// luminance/hue wobble over a base colour, eased into one another outdoors,
+// where u is height (contours, canvasUv), and edged on the playroom's boards,
+// where uv is world XZ (groundPalette). The JS also stamped a per-kind
 // speckle pass; it is deliberately GONE — sub-pixel from the race rig, and
 // from any lower camera the tiling repeated its grain clusters across the
 // whole ground. The wood keeps the pieces the band approximation could never
@@ -2804,7 +2812,8 @@ constexpr float kWoodSeamAlpha = 0.55f;
 // each board, and knots.
 //
 // 256², sRGB, repeat-wrapped, mipmapped: three tiles the same 256² canvas at
-// 33.3 world-u, so the texel density and tiling cadence match.
+// 33.3 world-u, so the texel density and tiling cadence match; a contour
+// tile is the palette's bands times its step of height.
 Texture* TtpRenderer::buildGroundTexture(uint32_t kind, uint32_t baseColor) {
     constexpr int S = 256;
     std::vector<uint8_t> px((size_t) S * S * 4, 255);
@@ -2844,7 +2853,7 @@ Texture* TtpRenderer::buildGroundTexture(uint32_t kind, uint32_t baseColor) {
     const uint32_t col = baseColor ? baseColor : pal.base;
     const int base[3] = { (int) ((col >> 16) & 0xff),
                           (int) ((col >> 8) & 0xff), (int) (col & 0xff) };
-    // A soft canvas a column at a time, eased (paletteAt), at a level's
+    // A contour canvas a column at a time, eased (paletteAt), at a level's
     // size and swing (kMipSwing).
     float mean[3] = { 0, 0, 0 };
     for (int i = 0; i < pal.bands; i++) {
@@ -2864,7 +2873,7 @@ Texture* TtpRenderer::buildGroundTexture(uint32_t kind, uint32_t baseColor) {
         }
         return out;
     };
-    if (pal.soft > 0) {
+    if (pal.step > 0) {
         const std::vector<uint8_t>* level0 = softLevel(S, kMipSwing[0]);
         px = *level0;
         delete level0;
@@ -2908,7 +2917,7 @@ Texture* TtpRenderer::buildGroundTexture(uint32_t kind, uint32_t baseColor) {
     tex->setImage(*mEngine, 0, Texture::PixelBufferDescriptor(
             owned->data(), owned->size(), Texture::Format::RGBA, Texture::Type::UBYTE,
             [](void*, size_t, void* user) { delete (std::vector<uint8_t>*) user; }, owned));
-    if (pal.soft > 0) {
+    if (pal.step > 0) {
         // Each level drawn, not filtered: the stripes fade by kMipSwing.
         for (int level = 1; level < 9; level++) {
             std::vector<uint8_t>* mip = softLevel(S >> level, kMipSwing[level]);
@@ -3591,7 +3600,7 @@ bool TtpRenderer::buildStatic(const std::string& key, const ttp::RaceTrack& geo,
     {
         // Every ground kind is the same tiled-canvas idiom (textures.js): N
         // vertical bands of a per-kind luminance/hue wobble over a base colour,
-        // 33.3u per tile. Only the banding (and the wood's board seams, which
+        // stacked by height (contours) or 33.3u per tile (boards). Only the banding (and the wood's board seams, which
         // do read) crosses over — the JS speckle passes are deliberately gone
         // (see buildGroundTexture).
         std::vector<GroundBand>& bands = mGroundBands;
@@ -3620,7 +3629,7 @@ bool TtpRenderer::buildStatic(const std::string& key, const ttp::RaceTrack& geo,
                 }
                 bands.push_back({ bw - (i ? seam : 0), shade(groundBase, f[0], f[1], f[2]) });
             }
-        } else if (pal.soft) {
+        } else if (pal.step > 0) {
             for (int i = 0; i < kSoftSteps; i++) {
                 float f[3];
                 paletteAt(pal, (i + 0.5f) / kSoftSteps, f);
@@ -3634,8 +3643,11 @@ bool TtpRenderer::buildStatic(const std::string& key, const ttp::RaceTrack& geo,
                         shade(groundBase, f[0], f[1], f[2]) });
             }
         }
+        // The plain in the middle of band 0 (canvasUv).
+        mContourTile = pal.step > 0 ? pal.bands * pal.step : 0.0f;
+        mContourBase = groundY - 0.5f * pal.step;
         // The bands stay — a pond's bank and a set piece's turf sample them
-        // by world x (groundColorAt). The
+        // where they lie (groundColorAt). The
         // FLOOR mesh itself builds AFTER the builders below, because the
         // landmark spots carve clearings into the terrain field it samples.
     }
@@ -3958,7 +3970,7 @@ bool TtpRenderer::buildStatic(const std::string& key, const ttp::RaceTrack& geo,
     // The ground sheet, last of the static builders: the terrain field is
     // only complete once the landmark spots have carved their clearings.
     {
-        const float G = 400.0f, TILE = kGroundTile;
+        const float G = 400.0f;
         const uint32_t white = packAlbedo(float3{ 1, 1, 1 }, 1.0f);
         // A flat sheet, SUBDIVIDED. The step is not about shape — the sheet is
         // flat — it is about the FOG, which is evaluated per VERTEX now
@@ -3984,7 +3996,7 @@ bool TtpRenderer::buildStatic(const std::string& key, const ttp::RaceTrack& geo,
                     const float x = x0 + (x1 - x0) * ((float) c / nx);
                     const float z = z0 + (z1 - z0) * ((float) r / nz);
                     mGround.verts.push_back({ x, groundY, z, white });
-                    mGround.uvs.push_back({ x / TILE, z / TILE });
+                    mGround.uvs.push_back(canvasUv(x, groundY, z));
                     mGround.normals.push_back(float3{ 0, 1, 0 });
                 }
             }
@@ -4004,7 +4016,7 @@ bool TtpRenderer::buildStatic(const std::string& key, const ttp::RaceTrack& geo,
             for (size_t i = 0; i < mBandVerts.size(); i++) {
                 const Vertex& v = mBandVerts[i];
                 mGround.verts.push_back(v);
-                mGround.uvs.push_back({ v.px / TILE, v.pz / TILE });
+                mGround.uvs.push_back(canvasUv(v.px, v.py, v.pz));
                 mGround.normals.push_back(mBandNormals[i]);
             }
             for (const uint32_t q : mBandIdx) mGround.idx.push_back(base + q);
@@ -4031,7 +4043,7 @@ bool TtpRenderer::buildStatic(const std::string& key, const ttp::RaceTrack& geo,
                     const float x = mTerrainX0 + c * sx, z = mTerrainZ0 + r * sz;
                     mGround.verts.push_back({ x, hAt(c, r), z,
                             packAlbedo(gridVertexAlbedo(tb.groundKind, c, r), 1.0f) });
-                    mGround.uvs.push_back({ x / TILE, z / TILE });
+                    mGround.uvs.push_back(canvasUv(x, hAt(c, r), z));
                     mGround.normals.push_back(gridVertexNormal(c, r));
                 }
             }

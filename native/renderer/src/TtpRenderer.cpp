@@ -1921,7 +1921,7 @@ void TtpRenderer::appendBaked(Mesh& m, const mat4f& xf,
             }
             const float3 nw = normalize(nm * float3{ sp.normal[i * 3],
                     sp.normal[i * 3 + 1], sp.normal[i * 3 + 2] });
-            const float3 lin = turf ? groundColorAt(pw.x) * landTint(pw.x, pw.z)
+            const float3 lin = turf ? groundColorAt(pw) * landTint(pw.x, pw.z)
                     : float3{ srgbChannel(rgb[i * 3] / 255.0f),
                     srgbChannel(rgb[i * 3 + 1] / 255.0f),
                     srgbChannel(rgb[i * 3 + 2] / 255.0f) } * factor[p];

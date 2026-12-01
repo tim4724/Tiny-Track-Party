@@ -2220,7 +2220,7 @@ void TtpRenderer::buildPonds(const TrackBin& tb) {
             const uint32_t q = (uint32_t) mStructures.verts.size();
             for (const float3& p : { a, b, c, d }) {
                 mStructures.verts.push_back({ p.x, p.y, p.z,
-                        col ? col : packAlbedo(groundColorAt(p.x) * landTint(p.x, p.z), 1.0f) });
+                        col ? col : packAlbedo(groundColorAt(p) * landTint(p.x, p.z), 1.0f) });
             }
             mStructures.idx.insert(mStructures.idx.end(), { q, q + 1, q + 2, q, q + 2, q + 3 });
         };

@@ -24,9 +24,11 @@
 //
 // COLOUR is albedo × vertex colour. The ground carries its biome canvas (the
 // tiled texture, generated pixel-for-pixel in C++) on white vertices; the
-// structures and berms carry their colour in the vertex and bind the 1×1 white
-// as albedo with zero uvs. flipUV is off so the C++ UVs (world XZ / tile) map
-// straight through.
+// structures carry their colour in the vertex and bind the 1×1 white as
+// albedo with zero uvs. flipUV is off so the C++ UVs map straight through:
+// the height over the plain in the open country, whose bands are contours,
+// world XZ on the playroom's boards and on every rock corner
+// (TtpRenderer::canvasUv, gateRock).
 //
 // ROCK WHERE THE LAND IS STEEP, decided per FACET, so its edge is the mesh's
 // own and as crisp as the rock set pieces' cut faces: the ground's vertex
@@ -42,8 +44,8 @@
 // band edge shimmers in a small cell; a biome with strata.x 0 (and the lite
 // tier) has none, only rockA. Each facet is shaded by its own flat normal,
 // baked into its own corners' colour (gateRock; facet.x scales it back), so a
-// rock face reads cut, not smooth. World XZ is uv0 times the canvas tile
-// (rockA.a, kGroundTile), world Y rides suv.w.
+// rock face reads cut, not smooth. A rock corner's world XZ is uv0 times
+// the canvas tile (rockA.a, kGroundTile), world Y rides suv.w.
 material {
     name : TtpVground,
     // Every receiver (ground, structures, berms) is built in world units on an
