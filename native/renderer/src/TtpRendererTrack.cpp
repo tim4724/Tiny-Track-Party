@@ -67,15 +67,16 @@ auto gridLerp(const ttp::rt::GroundGrid& g, float x, float z, F at) {
 } // namespace
 
 // The open-country biomes (lawn, redrock, snow) get a shaped ground: it rises
-// under raised road and rolls into hills away from it. Sand gets dunes, but
-// only inland of the road and never at the water (beachMask): the shoreline
-// and the water sheet assume the plane there. The playroom's wood floor stays
+// under raised road and rolls into hills away from it. Sand gets only the
+// raised ground and its authored dunes (terrainField), inland of the road and
+// never at the water (beachMask): the shoreline and the water sheet assume
+// the plane there. The playroom's wood floor stays
 // flat: an indoor floor with hills under the boards reads as a defect, not a
 // landscape.
 void TtpRenderer::setupTerrain(const TrackBin& tb) {
     switch (tb.groundKind) {
         case 0: mTerrainAmp = 4.6f; break;  // lawn
-        case 1: mTerrainAmp = 3.6f; break;  // sand — soft dunes, inland only
+        case 1: mTerrainAmp = 3.6f; break;  // sand — its land only, no swells (terrainField)
         case 2: mTerrainAmp = 6.5f; break;  // redrock — badlands earn the drama
         case 3: mTerrainAmp = 5.2f; break;  // snow
         default: mTerrainAmp = 0; break;    // wood
@@ -593,9 +594,11 @@ float TtpRenderer::terrainField(const TrackBin& tb, float x, float z, bool withF
     if (border <= 0) return tb.groundY;
     float edge;
     const float lift = std::min(liftCap, roadLift(tb, x, z, edge));
-    // The hills: clear of the road's corridor, full height 28 u out.
+    // The hills: clear of the road's corridor, full height 28 u out. Not on
+    // the beach, whose hills are its authored dunes alone, each the simple
+    // shape it is authored (the user's call).
     float hill = 0;
-    const float mask = smooth01((edge - kFlatR) / kRampR);
+    const float mask = tb.groundKind == 1 ? 0.0f : smooth01((edge - kFlatR) / kRampR);
     if (mask > 0) {
         // Broad swells with a whisper of detail: short wavelengths at these
         // amplitudes read as lumps tracking the road outline, not landscape.
