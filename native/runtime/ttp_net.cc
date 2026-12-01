@@ -170,6 +170,11 @@ int ttp_net_configure(const char* chooserJson) {
 
 // ---- the retained room snapshot ----------------------------------------------
 
+namespace {
+// The relay's region for this room (NetState, below), "" when it named none.
+const std::string& relayRegion(int roomHandle);
+}  // namespace
+
 // Whether the last frame carried `frameRate`. The offer turns on mid-session,
 // when the display has settled below the anchor, and no room event goes with
 // it, so the liveness tick publishes when this disagrees with the controller.
@@ -183,7 +188,11 @@ const char* ttp_net_lobby_frame(int roomHandle, int sessionHandle, const char* f
   Value input = json::parse_or(fieldsJson, Value::Obj());
   if (input.type != Value::OBJ) input = Value::Obj();
   setPickFields(roomHandle, input);
-  input.set("standings", ttp_room_board_value(roomHandle));
+  Value board = ttp_room_board_value(roomHandle);
+  // The relay's region rides beside a results board, for the phones' feedback.
+  if (board.type != Value::NUL && !relayRegion(roomHandle).empty())
+    input.set("region", Value::Str(relayRegion(roomHandle)));
+  input.set("standings", std::move(board));
   // The room-owned half, read through the seam — the SAME four keys the shell
   // used to gather and hand back, so lobby_snapshot below is the untouched,
   // corpus-pinned rule and not a variant of it. The roster is built ONCE and
@@ -305,6 +314,9 @@ namespace {
 struct NetState {
   std::string roomCode;
   std::string instance;
+  // The relay's region label from `created`. Not persisted: a room restored
+  // from storage (crash recovery) simply has none.
+  std::string region;
   bool inRoom = false;
   bool hbPending = false;
   double hbSentAt = 0;
@@ -318,6 +330,7 @@ struct NetState {
 };
 std::map<int, NetState> g_netStates;
 NetState& netStateOf(int roomHandle) { return g_netStates[roomHandle]; }
+const std::string& relayRegion(int roomHandle) { return netStateOf(roomHandle).region; }
 
 // One scratch buffer per walk, the file's own rule (see the block above).
 std::string g_bufOpen, g_bufCreateTimeout, g_bufProtocol, g_bufClose, g_bufPeerMsg,
@@ -846,6 +859,7 @@ void ttp_net_restore_room(int roomHandle, const char* code, const char* instance
   NetState& st = netStateOf(roomHandle);
   st.roomCode = strOr(code);
   st.instance = strOr(instance);
+  st.region.clear();
 }
 
 const char* ttp_net_on_open_json(int roomHandle) {
@@ -920,6 +934,8 @@ const char* ttp_net_on_protocol_json(int roomHandle, const char* type, const cha
     const Value* inst = mfind(msg, "instance");
     // msg.instance || null — an empty string is the falsy no-shard case.
     st.instance = (json::truthy(inst) && inst->type == Value::STR) ? inst->str : "";
+    const Value* region = mfind(msg, "region");
+    st.region = (region && region->type == Value::STR) ? region->str : "";
     if (!st.instance.empty()) {
       Value e = effectOp("pin-instance");
       e.set("room", Value::Str(st.roomCode));
@@ -993,6 +1009,7 @@ const char* ttp_net_on_protocol_json(int roomHandle, const char* type, const cha
       pushOp(effects, "forget-room");
       st.roomCode.clear();
       st.instance.clear();
+      st.region.clear();
       expireEverySeatWalk(flow, effects);
       pushOp(effects, "connect-fresh");
     } else if (!st.inRoom) {
@@ -1027,6 +1044,7 @@ const char* ttp_net_on_close_json(int roomHandle, int roomClosed, int replaced, 
     pushOp(effects, "forget-room");
     st.roomCode.clear();
     st.instance.clear();
+    st.region.clear();
     // The 4001 bailed every phone terminally — nobody carries a seat into the
     // fresh room (close_room sends no peer_lefts, so without this the old
     // roster would haunt the new lobby). Cleared here, not on 'created', so a

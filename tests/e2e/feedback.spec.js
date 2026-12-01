@@ -130,6 +130,7 @@ test('a finished cup asks once, and Send posts ratings plus this phone\'s race s
   expect(st.races.map((r) => r.track)).toEqual(['tidepool', 'cove', 'driftwood', 'riptide']);
   expect(st.link.direct).toHaveLength(9);
   expect(st.link.relay).toHaveLength(9);
+  expect(st.link.region).toBe('fra');   // the relay's region, off the TV's `created`, beside the board
   expect(['open', 'failed', 'no-webrtc']).toContain(st.fastlane.result);
   expect(st.device.app).toBe(false);
   expect(['web', 'unknown']).toContain(st.device.tv);   // 'web' rides the QR's ?pbp=, which this join skips
@@ -140,6 +141,11 @@ test('a finished cup asks once, and Send posts ratings plus this phone\'s race s
     return route.fulfill({ status: 204, headers: { 'access-control-allow-origin': '*' } });
   });
   await bob.locator('#result-ask .fb-face').nth(1).click();
+  // "What's sent" shows this cup's own values.
+  await bob.locator('#fb-whats').click();
+  await expect(bob.locator('#fb-sent-list')).toContainText(/Server region\s*Germany/);
+  await expect(bob.locator('#fb-sent-list')).toContainText(/4 races, you came (\d(st|nd|rd|th)(, )?){4}/);
+  await bob.locator('#fb-back').click();
   await bob.locator('#fb-stats').click();
   await bob.locator('#fb-send').click();
   await expect(bob.locator('#fb-thanks')).toBeVisible();

@@ -61,6 +61,23 @@ export function noteRtt(halfMs, viaFastlane) {
   (viaFastlane ? cup.direct : cup.relay)[i]++;
 }
 
+// The bucket the middle reading of a stats block's `link` fell in, in words
+// ("10-20 ms"); null with no readings.
+export function typicalDelay(link) {
+  const counts = link.direct.map((n, i) => n + link.relay[i]);
+  const total = counts.reduce((a, b) => a + b, 0);
+  if (!total) return null;
+  let i = 0;
+  let seen = counts[0];
+  while (seen * 2 < total) {
+    i++;
+    seen += counts[i];
+  }
+  if (i === 0) return `under ${EDGES[0]} ms`;
+  if (i === EDGES.length) return `${EDGES[i - 1]} ms or more`;
+  return `${EDGES[i - 1]}-${EDGES[i]} ms`;
+}
+
 export function noteLink(state, info) {
   if (state === 'reconnecting' && info && info.attempt === 1) cup.reconnects++;
 }

@@ -405,7 +405,7 @@ function syncRoom(data) {
   const mineDone = board && (board.over || (board.order || []).some((o) => o.playerId === net.peerIndex && o.finished));
 
   if (rs === ROOM_STATE.RESULTS || (midRace && !waitingForNextRace && mineDone)) {
-    if (board) { renderResults(board, rs, data.trackId); showResultsScreen(); }
+    if (board) { renderResults(board, rs, data.trackId, data.region); showResultsScreen(); }
   } else if (midRace && !waitingForNextRace) {
     // Drop into the live race (or the countdown — tilt streams so the display reacts).
     inResults = false;
@@ -417,7 +417,7 @@ function syncRoom(data) {
   } else if (waitingForNextRace && board && board.over) {
     // Late joiner and the FINAL board is up — it lists us as "Next race", so join
     // everyone on the results screen.
-    renderResults(board, rs, data.trackId); showResultsScreen();
+    renderResults(board, rs, data.trackId, data.region); showResultsScreen();
   } else {
     // Lobby proper, or waiting on the next race. May be reached FROM the game
     // screen (display reloaded mid-race), so shut the drive surface down.
@@ -455,14 +455,15 @@ function carOf(peerIndex) {
   return car ? car.name : null;
 }
 
-function renderResults(data, roomState, trackId) {
+function renderResults(data, roomState, trackId, region) {
   const meId = net.peerIndex;
   renderResultsBoard(data, { meId, hostPeerIndex, amHost, liveryOf, roomState });
   if (data.over && roomState === ROOM_STATE.RESULTS) noteRace(data, { meId, trackId, carOf });
   const s = data.series;
   syncFeedbackAsk(data, roomState, meId, {
     car: carOf(meId),
-    cupId: (s && s.cupId) || (displayMode && displayMode.mode), cupName: s && s.cupName
+    cupId: (s && s.cupId) || (displayMode && displayMode.mode), cupName: s && s.cupName,
+    region
   });
 }
 
