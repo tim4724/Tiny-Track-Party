@@ -77,6 +77,8 @@ var MSG = {
                                 //   has landed — the phone's cue to stop reporting the race and report the cup. It is the ONLY
                                 //   difference between the two pushes of that board; ahead of it the phones would crown the champion
                                 //   while the TV was still counting points towards it.
+                                //   region: the relay's region label from `created` (e.g. 'fra'), present only beside a
+                                //   results board and only when the relay named one; the phone attaches it to its feedback.
                                 //   chooserRev: the CHOOSER rev this snapshot was composed against — a phone holding another one
                                 //   asks (HELLO) and applies no snapshot until the CHOOSER lands. An older display carries no rev and
                                 //   puts cars/colors/tracks on every snapshot instead (tracks lobby only, null elsewhere).

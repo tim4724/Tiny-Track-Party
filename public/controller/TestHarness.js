@@ -12,6 +12,7 @@ import { packSchematic, unpackSchematic } from '../shared/schematicCodec.js';
 import { applyLatencyChip, renderReadyFoot, motionHelpCopy, NEXT_RACE_NOTE } from './ui.js';
 import { renderResultsBoard } from './resultsBoard.js';
 import { syncFeedbackAsk, openPane, markSent } from './feedback.js';
+import { noteFastlane, noteRtt, noteRace } from './raceStats.js';
 import { linkCopy, showConn } from './linkStatus.js';
 import { setInputMode } from './driveSurface.js';
 import { syncCloseButton } from './closeButton.js';
@@ -177,7 +178,7 @@ export function runControllerScenario(opts) {
       { meId: ME, hostPeerIndex: ME, amHost: true, liveryOf: (i) => COLORS[i] || '#888', roomState }
     );
     // The cup's one question rides the same board, as it does live (main.js).
-    syncFeedbackAsk(board, roomState, ME, { car: 'Carve', cupId: 'beach', cupName: series && series.cupName });
+    syncFeedbackAsk(board, roomState, ME, { car: 'Carve', cupId: 'beach', cupName: series && series.cupName, region: 'fra' });
   };
 
   // Latency chip preview — no relay here, so feed it a static reading.
@@ -502,6 +503,18 @@ export function runControllerScenario(opts) {
       // The feedback layer over that settled board, one pane per scenario, entered
       // the way a player enters it: by a face on the board. Nothing here sends.
       const pane = { 'feedback-form': 'form', 'feedback-typing': 'typing', 'feedback-whats-sent': 'sent', 'feedback-thanks': 'thanks' }[scenario];
+      // The cup this phone saw, fed to raceStats as the live page feeds it, so
+      // "What's sent" shows real values: four races and a few latency readings.
+      if (pane) {
+        noteFastlane('open');
+        for (const ms of [9, 14, 16, 22]) noteRtt(ms, true);
+        [2, 1, 4, 3].forEach((mine, raceIndex) => noteRace({
+          over: true, series: { raceIndex },
+          order: [1, 2, 3, 4, 5, 6, 7, 8].map((p) => ({
+            playerId: p === mine ? ME : 100 + p, ai: p > 4, finished: true, racePlace: p, time: 28.4 + (p - 1) * 2.3
+          }))
+        }, { meId: ME, trackId: PREVIEW_TRACKS[raceIndex % PREVIEW_TRACKS.length].id, carOf: () => 'Carve' }));
+      }
       if (pane) el('result-ask-faces').children[3].click();
       if (pane === 'thanks' || scenario === 'feedback-sent') markSent();
       if (pane && pane !== 'form') openPane(pane);

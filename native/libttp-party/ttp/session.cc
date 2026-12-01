@@ -135,6 +135,9 @@ Value lobby_snapshot(const Value& input, const Value& chooser) {
   copyKey(out, input, "randomRaces");
   copyKey(out, input, "trackId");
   copyKey(out, input, "standings");
+  // The relay's region label, beside a results board only (the frame decides);
+  // passthrough, so recorded snapshots replay byte-identically.
+  copyKey(out, input, "region");
 
   // The chooser CONTENT rides chooser_message; the snapshot names its revision.
   copyKey(out, input, "chooserRev");

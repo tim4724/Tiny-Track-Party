@@ -90,7 +90,7 @@ wss.on('connection', (ws) => {
       };
       rooms.set(code, room);
       index = 0;
-      send(ws, { type: 'created', room: code, index: 0 });
+      send(ws, { type: 'created', room: code, index: 0, region: 'fra' });
 
     } else if (msg.type === 'join') {
       const r = rooms.get(msg.room);

@@ -10,7 +10,8 @@
 // Couch-Games, api/feedback.php), which keeps the games themselves static. The
 // privacy policy there names the kinds of data in this game's `data` block; a
 // new kind belongs there too.
-import { raceStats, sessionId, token } from './raceStats.js';
+import { raceStats, sessionId, token, typicalDelay } from './raceStats.js';
+import { ordinal } from '../shared/format.js';
 import { inShell } from './launcher.js';
 import { feedbackSent, markFeedbackSent, clearFeedbackSent } from './prefs.js';
 const { ROOM_STATE } = window; // protocol.js is a classic script: the page's globals
@@ -29,6 +30,15 @@ const PROMPTS = {
   liked: { label: 'What did you like?', hint: 'A track, a car, a moment…' },
   disliked: { label: 'What bugged you?', hint: 'What got in the way? No personal data please.' }
 };
+
+// The relay's region code (a Fly.io region) is what is sent; "What's sent" names
+// it as where its server stands: the country, or the part of the US where Fly
+// has several. A code missing here shows as it is.
+const SERVER_REGIONS = new Map(Object.entries({
+  ams: 'Netherlands', arn: 'Sweden', cdg: 'France', fra: 'Germany', lhr: 'United Kingdom',
+  iad: 'US East', ewr: 'US Northeast', ord: 'US Midwest', dfw: 'US South', sjc: 'US West', lax: 'US Southwest',
+  yyz: 'Canada', gru: 'Brazil', jnb: 'South Africa', nrt: 'Japan', sin: 'Singapore', syd: 'Australia'
+}));
 
 const el = (id) => document.getElementById(id);
 
@@ -125,7 +135,8 @@ export function initFeedback({ buzz, onToggle }) {
 // the cup as soon as it lands, and only to a phone that had a car in it
 // (`meId`'s row). It deliberately ignores `settled`: that gate keeps the cup
 // STANDING off the phone, which the question never mentions. `cup` is what the
-// form needs to know about it: { cupId, cupName, car }.
+// form needs to know about it: { cupId, cupName, car, region }, region being the
+// relay's region code the snapshot carries beside the board (absent when none).
 export function syncFeedbackAsk(board, roomState, meId, cup) {
   const s = board.series;
   const landed = !!(board.over && roomState === ROOM_STATE.RESULTS);
@@ -244,6 +255,7 @@ function payload() {
   p.data = { cup };
   if (answers.stats) {
     p.data.stats = raceStats(device());
+    if (ctx.region) p.data.stats.link.region = token(ctx.region);
     const session = sessionId();
     if (session) p.session = session;
   }
@@ -281,21 +293,30 @@ export function markSent() {
   el('result-ask-done').classList.remove('hidden');
 }
 
-// Plain words for what the stats switch adds; the numbers stay in the payload.
+// What the stats switch adds, as the values this cup will send, kept short.
 function renderWhatsSent() {
   const st = raceStats(device());
   const d = st.device;
   const phone = (d.phone === 'ios' ? 'iPhone' : d.phone === 'android' ? 'Android phone' : 'Phone')
     + (d.app ? ' with the Paper Balloon app' : '');
   const tv = { web: 'TV in a browser', tvos: 'Apple TV', androidtv: 'Android TV' }[d.tv];
+  const tilt = Math.round(st.steering.tilt * 100);
+  const link = [st.fastlane.result === 'open' ? 'Direct link' : 'Via the game server', typicalDelay(st.link)];
+  const places = st.races.map((r) => r.order.findIndex((o) => o.startsWith('you:')) + 1)
+    .filter((n) => n > 0).map(ordinal);
   const rows = [
-    ['How you steered', st.steering.tilt === 1 ? 'By tilting' : st.steering.tilt === 0 ? 'With the buttons'
-      : st.steering.tilt >= 0.5 ? 'Mostly by tilting' : 'Mostly with the buttons'],
-    ['Your connection', `How fast and how stable it was, ${st.fastlane.result === 'open' ? 'on a direct link to the TV' : 'through the game server'}`],
+    ['How you steered', tilt === 100 ? 'Tilt' : tilt === 0 ? 'Buttons' : `Tilt ${tilt}%, buttons ${100 - tilt}%`],
+    ['Your connection', link.filter(Boolean).join(', ')],
     ['Your car', (ctx && ctx.car) || 'The car you drove'],
-    ['Race results', 'Each race: which car finished where, and the winning time'],
+    ['Race results', places.length
+      ? `${places.length} ${places.length === 1 ? 'race' : 'races'}, you came ${places.join(', ')}, `
+        + 'plus all places and winning times' : 'None yet'],
     ['Your devices', tv ? `${phone}, ${tv}` : phone]
   ];
+  if (ctx && ctx.region) {
+    const code = token(ctx.region);
+    rows.splice(2, 0, ['Server region', SERVER_REGIONS.get(code) || code]);
+  }
   const list = el('fb-sent-list');
   list.textContent = '';
   for (const [name, value] of rows) {

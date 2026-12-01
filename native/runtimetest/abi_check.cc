@@ -2398,6 +2398,27 @@ void uiCorpusThroughAbi(const char* path) {
 // same run by composing the C++ RULES the walk calls, so this stays true when
 // the snapshot's shape changes and can never become a second, stale copy of the
 // wire format.
+// The relay's region (from `created`) rides the frame beside a results board,
+// and only there; a closed room forgets it.
+void regionRidesTheBoard() {
+  const int room = ttp_room_create("{}");
+  if (room <= 0) { fail("region: ttp_room_create returned no handle"); return; }
+  ttp_net_on_protocol_json(room, "created", "{\"room\":\"ABCD\",\"region\":\"fra\"}", 0);
+  ttp_room_events_json(room);
+  const auto region = [&]() {
+    const Value frame = parseOrNull(ttp_net_lobby_frame(room, 0, "{}"), "region frame");
+    const Value* r = at(frame, "data").find("region");
+    return r ? canonical_stringify(*r) : std::string("absent");
+  };
+  check(region() == "absent", "region: no board out, no region on the snapshot");
+  ttp_room_store_board(room, parseOrNull("{\"over\":true,\"order\":[]}", "region board"));
+  check(region() == "\"fra\"", "region: a board out carries the relay's region");
+  ttp_net_on_close_json(room, 1, 0, 0, 0);
+  ttp_room_events_json(room);
+  check(region() == "absent", "region: a closed room forgets its region");
+  ttp_room_dispose(room);
+}
+
 void handlePathsMatchJsonPaths() {
   const int room = ttp_room_create("{}");
   RoomFlow* flow = ttp_room_flow(room);
@@ -6288,6 +6309,7 @@ int main(int argc, char** argv) {
   uiProgression();
   uiCorpusThroughAbi(argv[3]);
   handlePathsMatchJsonPaths();
+  regionRidesTheBoard();
   uiLiveTwinsMatchJsonPaths();
   beginFieldMatchesManualPath();
   autopilotedPlayerSeats();
