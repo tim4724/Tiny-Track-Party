@@ -2407,7 +2407,8 @@ void regionRidesTheBoard() {
   ttp_room_events_json(room);
   const auto region = [&]() {
     const Value frame = parseOrNull(ttp_net_lobby_frame(room, 0, "{}"), "region frame");
-    const Value* r = at(frame, "data").find("region");
+    const Value data = at(frame, "data");  // at() returns a copy: keep it alive
+    const Value* r = data.find("region");
     return r ? canonical_stringify(*r) : std::string("absent");
   };
   check(region() == "absent", "region: no board out, no region on the snapshot");
