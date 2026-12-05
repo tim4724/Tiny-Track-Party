@@ -14605,8 +14605,9 @@ def village_church():
     box((0.12, 0.9, 0.16), (T / 2 + 0.22, 10.7, TZ), 0x2a2735)
     box((0.12, 0.16, 0.7), (T / 2 + 0.22, 10.4, TZ + 0.3), 0x2a2735)
     bld_door((T / 2, 0, TZ), 0.0, 0x7a5a3a, trim=None, w=1.6, h=3.0)       # the tower door
-    for z in (-5.0, -1.0, 5.0):                                           # tall windows
-        window(F, 0.0, D / 2, 3.6, z, w=1.0, h=2.8, glass=0x6794d9)
+    for z in (-5.0, -1.0, 5.0):                                           # tall windows, both sides
+        window(F, 0.0, D / 2, 3.6, z, w=1.0, h=2.8, glass=0x6794d9)       # (the far side's road sees its back)
+        window(F, math.pi, -D / 2, 3.6, z, w=1.0, h=2.8, glass=0x6794d9)
     # the porch on the road side
     PF = local(D / 2 + 1.5, 2.6, 0.0)
     box((3.0, 3.0, 3.0), PF(0, 1.5, 0), STONE)
