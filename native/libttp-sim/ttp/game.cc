@@ -53,11 +53,12 @@ static const double STEER_SCRUB = 0.35;
 //
 // The slide is the faster way through a corner, and more so the better the car
 // handles. It costs no speed and turns the steer's yaw up to
-// 1 + SLIDE_TIGHT x lean^2 times (a bot's at full brake, at any lean): the
-// extra is a full lock's, for the tightest corners at a slide's speed, and a
-// gentle lean steers as it does anywhere, since a slide that turned harder at
-// the same lean put players on the inner curb and made a wide bend's slide
-// hard to hold wide.
+// 1 + SLIDE_TIGHT x lean^DRIFT_TURN_POW times (a bot's at full brake, at any
+// lean): the extra is a full lock's, for the tightest corners at a slide's
+// speed, and a gentle lean steers nearly as it does anywhere, since a slide
+// that turned harder at the same lean put players on the inner curb and made a
+// wide bend's slide hard to hold wide. The power is the user's, off the
+// playtest sliders: at 2 a slide was slow to tighten without a hard lean.
 // It sheds SLIDE_HOLD x (turn stat)^SLIDE_HOLD_POW of the steer scrub, capped
 // at all of it, so a corner car slides free and a top-speed car gains least: a
 // slide that held speed alike for every car paid the worst handler most, since
@@ -70,7 +71,7 @@ static const double STEER_SCRUB = 0.35;
 //
 // driftMix carries the look in and out: it rises over DRIFT_ENTER_T and fades
 // over DRIFT_RELEASE_T after the slide ends.
-static const double SLIDE_TIGHT = 0.15;
+static const double SLIDE_TIGHT = 0.15, DRIFT_TURN_POW = 1.5;
 static const double SLIDE_HOLD = 0.6, SLIDE_HOLD_POW = 4;
 static const double DRIFT_ENTER_T = 0.25;
 static const double DRIFT_SLIP = 0.3;        // rad at full lock
@@ -91,7 +92,7 @@ static const double DRIFT_SLIP_RATE = 8.0;   // 1/s ease of the drawn slip
 // next corner's tap or a jump. The slide trades a little of its speed
 // retention for it.
 static const double DRIFT_CHARGE_DELAY = 0.30, DRIFT_CHARGE_FULL = 1.5;
-static const double DRIFT_CHARGE_FROM = 0.2, DRIFT_CHARGE_LEAN = 0.7;
+static const double DRIFT_CHARGE_FROM = 0.3, DRIFT_CHARGE_LEAN = 0.7;
 static const double DRIFT_KICK_MAX = 0.20, DRIFT_KICK_HOLD = 0.6;
 static const double DRIFT_KICK_FADE = DRIFT_KICK_MAX / 0.4;
 // ---- contact ----
@@ -232,7 +233,7 @@ double debugDriftBoost(double on) {
 
 bool driftBoostEnabled() { return g_driftBoost; }
 
-const DriftTune DRIFT_TUNE_SHIPPED = {DRIFT_START, DRIFT_SPEED, DRIFT_END, DRIFT_END_GRACE_MS, SLIDE_TIGHT, 2,
+const DriftTune DRIFT_TUNE_SHIPPED = {DRIFT_START, DRIFT_SPEED, DRIFT_END, DRIFT_END_GRACE_MS, SLIDE_TIGHT, DRIFT_TURN_POW,
                                       DRIFT_CHARGE_FROM, DRIFT_CHARGE_LEAN};
 static DriftTune g_driftTune = DRIFT_TUNE_SHIPPED;
 DriftTune& driftTune() { return g_driftTune; }
@@ -1276,7 +1277,7 @@ void Game::update(double dtMs) {
     const bool tapped = c.wantDrift;
     c.wantDrift = false;
     const DriftTune& tune = g_driftTune;
-    const double endLean = c.bot ? DRIFT_END : tune.end;
+    const double endLean = c.bot ? BOT_DRIFT_END : tune.end;
     if (c.brake <= 0) c.driftSpent = false;
     if (!c.drifting || std::fabs(c.steer) >= endLean) c.straightT = 0;
     if (c.finished || spinning) { c.drifting = false; c.driftMix = 0; }

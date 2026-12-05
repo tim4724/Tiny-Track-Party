@@ -70,7 +70,7 @@ export const DEADZONE = 0.06;     // normalized steer ignored around centre
 export const SMOOTH = 0.5;
 // The lean a tap slides the car from (game.cc): a brake press made at it or
 // past is undecided until DRIFT_TAP_MS tells a tap from a hold.
-export const DRIFT_START = 0.3;
+export const DRIFT_START = 0.05;
 
 const BRAKE_LEVEL = 1.0;   // held brake decelerates the car to a full stop
 

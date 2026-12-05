@@ -270,7 +270,7 @@ var STEER = {
   // DISPLAY + PHONE. The slide (game.cc): a tap with |steer| at or past
   // DRIFT_START slides the car. The phone tells a tap from a held brake by the
   // same lean (controller/TiltInput.js), so the two cannot disagree about one.
-  DRIFT_START: 0.3
+  DRIFT_START: 0.05
 };
 
 // Car livery palette, indexed by the dense color slot RoomFlow.lowestFreeSlot
