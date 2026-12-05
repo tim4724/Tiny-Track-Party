@@ -246,7 +246,11 @@ export class ControllerNet extends GameNet {
   // whether each expects to come back.
   _dropLink() {
     this._stopPing();
-    if (this.fastlane) { this.fastlane.closeAll(); this.fastlane = null; }
+    // Detached first: our own close is no lost channel (onPeerClosed), so it
+    // neither arms a reopen nor counts as a drop in the race stats.
+    const lane = this.fastlane;
+    this.fastlane = null;
+    if (lane) lane.closeAll();
     this._cancelFastlaneReopen();
     if (this.party) { this.party.close(); this.party = null; }
     this.peerIndex = null;
@@ -398,6 +402,7 @@ export class ControllerNet extends GameNet {
       // it actually holds, and what the gate compares against.
       onAcked: (peerIdx, ev) => { if (peerIdx === 0) this.gate.markAcked(ev); },
       onPeerClosed: () => {
+        if (!this.fastlane) return;   // our own teardown (_dropLink)
         // Channel gone (watchdog, ICE failed, display reconnect); retry with
         // backoff. Its state is now unknowable, so drop the gate's confirmed
         // value: the next sample re-establishes ground truth instead of being

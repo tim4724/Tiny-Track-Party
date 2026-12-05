@@ -2,15 +2,17 @@
 // that?"), and behind it a frost layer with two more ratings, two free-text
 // fields and the choice to attach this phone's race stats (raceStats.js).
 //
-// It only ever asks AFTER the cup, on the board that is already about to send
-// everyone home, and never twice for the same cup, not even after leaving and
-// joining back (prefs.js). Nothing is sent until the player taps Send, and what
+// It asks AFTER the cup, on the board that is already about to send everyone
+// home, and never twice for the same cup, not even after leaving and joining
+// back (prefs.js). Leaving asks too, every time, until this phone has sent
+// feedback on its cup (askOnLeaving): quitting is what that board never hears
+// about. Nothing is sent until the player taps Send, and what
 // is sent is exactly `payload()` below: no name, no room code. It goes to the
 // feedback service all Paper Balloon games share (paperballoon.games, repo
 // Couch-Games, api/feedback.php), which keeps the games themselves static. The
 // privacy policy there names the kinds of data in this game's `data` block; a
 // new kind belongs there too.
-import { raceStats, sessionId, token, typicalDelay } from './raceStats.js';
+import { raceStats, sessionId, token, typicalDelay, played, noteFeedbackSent, feedbackSentOnCup } from './raceStats.js';
 import { ordinal } from '../shared/format.js';
 import { inShell } from './launcher.js';
 import { feedbackSent, markFeedbackSent, clearFeedbackSent } from './prefs.js';
@@ -44,8 +46,10 @@ const el = (id) => document.getElementById(id);
 
 let _buzz = () => {};
 let _onToggle = () => {};
-let ctx = null;       // the cup this form is about, set by syncFeedbackAsk
+let ctx = null;       // the cup this form is about, set by syncFeedbackAsk or askOnLeaving
+let then = null;      // what closing the form leads on to: the way out, when asked on it
 let sent = false;     // this cup's feedback went out
+let sending = false;  // a Send is in flight
 let field = 'liked';  // which text the typing pane edits
 let answers = freshAnswers();
 
@@ -106,7 +110,7 @@ export function initFeedback({ buzz, onToggle }) {
   const toForm = () => openPane('form');
   onTap('fb-stats', () => { answers.stats = !answers.stats; render(); });
   onTap('fb-whats', () => openPane('sent'));
-  onTap('fb-close', closeFeedback);
+  onTap('fb-dismiss', closeFeedback);
   onTap('fb-back', toForm);
   onTap('fb-done', toForm);
   // The keyboard's Enter wears a checkmark (enterkeyhint="done"), so it has to
@@ -144,7 +148,8 @@ export function syncFeedbackAsk(board, roomState, meId, cup) {
   const ask = final && (board.order || []).some((o) => o.playerId === meId && !o.joining);
   if (ask) {
     ctx = cup;
-    if (feedbackSent()) sent = true;
+    // A fresh page back on a board it answered: the way out must not ask either.
+    if (feedbackSent()) { sent = true; noteFeedbackSent(); }
   }
   el('results').classList.toggle('results--ask', ask);
   el('result-ask').classList.toggle('hidden', !ask);
@@ -166,6 +171,20 @@ export function resetFeedback() {
   el('result-ask').classList.add('hidden');
 }
 
+// The way out (main.js). A phone that drove in its cup and has not sent
+// feedback on it is asked every time it leaves, its seat already given up so
+// nobody waits on the answer. Whatever it answered on the cup's last board is
+// still in the form. `cup` is as for syncFeedbackAsk. However the form closes,
+// `next` runs then: in the app that is the launcher's leave(), which ends the
+// page. False when there is nothing to ask, and the caller goes straight on.
+export function askOnLeaving(cup, next = null) {
+  if (!played() || feedbackSentOnCup()) return false;
+  ctx = { ...cup, leaving: true };
+  then = next;
+  openPane('form');
+  return true;
+}
+
 export const feedbackOpen = () => !el('feedback-overlay').classList.contains('hidden');
 
 // True when there was something to close (the shell's back button asks).
@@ -174,6 +193,9 @@ export function closeFeedback() {
   el('fb-input').blur();
   el('feedback-overlay').classList.add('hidden');
   _onToggle();
+  const next = then;
+  then = null;
+  if (next) next();
   return true;
 }
 
@@ -204,8 +226,11 @@ export function openPane(name) {
 const hasAnswer = () => !!answers.fun;
 
 // What was just played, in words that read: "Random" is a series name, not
-// something you can say "the" in front of.
+// something you can say "the" in front of. On the way out it is the game: a
+// player may be quitting the first race, or leaving a lobby, and the cup still
+// rides the payload.
 function formTitle() {
+  if (ctx && ctx.leaving) return 'How was Tiny Track Party?';
   if (!ctx || !ctx.cupName) return 'How was that race?';
   if (ctx.cupId === 'random') return 'How were those races?';
   return `How was the ${ctx.cupName}?`;
@@ -213,6 +238,9 @@ function formTitle() {
 
 function render() {
   el('fb-title').textContent = formTitle();
+  // Not now says where it goes. After a cup the board, its question still up
+  // and these answers kept; on the way out, out.
+  el('fb-dismiss').textContent = ctx && ctx.leaving ? 'Skip' : 'Back';
   for (const group of el('fb-form').querySelectorAll('[data-set]')) {
     const value = answers[group.dataset.set];
     for (const opt of group.children) opt.setAttribute('aria-checked', String(String(value) === opt.dataset.value));
@@ -224,7 +252,7 @@ function render() {
     out.classList.toggle('is-empty', !text);
   }
   el('fb-stats').setAttribute('aria-checked', String(answers.stats));
-  el('fb-send').disabled = !hasAnswer();
+  el('fb-send').disabled = sending || !hasAnswer();
   el('fb-error').textContent = '';
 }
 
@@ -253,6 +281,7 @@ function payload() {
   const cup = { id: ctx.cupId || 'race' };
   if (ctx.cupName) cup.name = token(ctx.cupName);
   p.data = { cup };
+  if (ctx.leaving) p.data.asked = 'leaving';   // not on the cup's last board
   if (answers.stats) {
     p.data.stats = raceStats(device());
     if (ctx.region) p.data.stats.link.region = token(ctx.region);
@@ -263,9 +292,10 @@ function payload() {
 }
 
 async function send() {
-  if (!hasAnswer() || !ctx) return;
+  if (sending || !hasAnswer() || !ctx) return;
   _buzz('tap');
   const btn = el('fb-send');
+  sending = true;
   btn.disabled = true;
   try {
     // text/plain keeps this a "simple" cross-origin request: no preflight.
@@ -274,12 +304,17 @@ async function send() {
     });
     if (!res.ok) throw new Error(String(res.status));
   } catch (_) {
+    sending = false;
     btn.disabled = false;
     el('fb-error').textContent = 'Could not send. Please try again.';
     return;
   }
+  sending = false;
   markFeedbackSent();
+  noteFeedbackSent();
   markSent();
+  // Skipped or Back while it was on its way: it went out, but the form stays shut.
+  if (!feedbackOpen()) return;
   openPane('thanks');
   setTimeout(() => { if (!el('fb-thanks').classList.contains('hidden')) closeFeedback(); }, 1800);
 }

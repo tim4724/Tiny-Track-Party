@@ -11,7 +11,7 @@ import { TRACK_SCHEMATICS } from '../shared/trackSchematics.js';
 import { packSchematic, unpackSchematic } from '../shared/schematicCodec.js';
 import { applyLatencyChip, renderReadyFoot, motionHelpCopy, NEXT_RACE_NOTE } from './ui.js';
 import { renderResultsBoard } from './resultsBoard.js';
-import { syncFeedbackAsk, openPane, markSent } from './feedback.js';
+import { syncFeedbackAsk, askOnLeaving, openPane, markSent } from './feedback.js';
 import { noteFastlane, noteRtt, noteRace } from './raceStats.js';
 import { linkCopy, showConn } from './linkStatus.js';
 import { setInputMode } from './driveSurface.js';
@@ -180,6 +180,15 @@ export function runControllerScenario(opts) {
     // The cup's one question rides the same board, as it does live (main.js).
     syncFeedbackAsk(board, roomState, ME, { car: 'Carve', cupId: 'beach', cupName: series && series.cupName, region: 'fra' });
   };
+
+  // One finished race of this phone's cup, fed to raceStats as the live page
+  // feeds it: `mine` is where this phone came, on an 8-car grid.
+  const notePreviewRace = (raceIndex, mine) => noteRace({
+    over: true, series: { raceIndex },
+    order: [1, 2, 3, 4, 5, 6, 7, 8].map((p) => ({
+      playerId: p === mine ? ME : 100 + p, ai: p > 4, finished: true, racePlace: p, time: 28.4 + (p - 1) * 2.3
+    }))
+  }, { meId: ME, trackId: PREVIEW_TRACKS[raceIndex % PREVIEW_TRACKS.length].id, carOf: () => 'Carve' });
 
   // Latency chip preview — no relay here, so feed it a static reading.
   const setLatency = (halfMs, fastlane) => applyLatencyChip(el('latency'), halfMs, fastlane);
@@ -428,6 +437,19 @@ export function runControllerScenario(opts) {
       el('pause-overlay').classList.remove('hidden');
       break;
 
+    case 'feedback-leaving':
+      // Leave game from the pause menu in race 2 of a cup, in the app: the room
+      // is dropped under the form (main.js exitRoom), so the race shows through
+      // the frost without its pause menu. Asked through the live askOnLeaving,
+      // fed the one race this phone finished.
+      showDriveHud();
+      setSteer(0.2);
+      setHudName();
+      setLatency(18, true);
+      notePreviewRace(0, 3);
+      askOnLeaving({ car: 'Carve', cupId: PREVIEW_TRACKS[0].cup, cupName: PREVIEW_TRACKS[0].cupName, region: 'fra' });
+      break;
+
     case 'results':
       // Final board (race over) on the full 8-car field, viewed as the host so
       // the "New game" button shows. The last row is a late joiner waiting on
@@ -508,12 +530,7 @@ export function runControllerScenario(opts) {
       if (pane) {
         noteFastlane('open');
         for (const ms of [9, 14, 16, 22]) noteRtt(ms, true);
-        [2, 1, 4, 3].forEach((mine, raceIndex) => noteRace({
-          over: true, series: { raceIndex },
-          order: [1, 2, 3, 4, 5, 6, 7, 8].map((p) => ({
-            playerId: p === mine ? ME : 100 + p, ai: p > 4, finished: true, racePlace: p, time: 28.4 + (p - 1) * 2.3
-          }))
-        }, { meId: ME, trackId: PREVIEW_TRACKS[raceIndex % PREVIEW_TRACKS.length].id, carOf: () => 'Carve' }));
+        [2, 1, 4, 3].forEach((mine, raceIndex) => notePreviewRace(raceIndex, mine));
       }
       if (pane) el('result-ask-faces').children[3].click();
       if (pane === 'thanks' || scenario === 'feedback-sent') markSent();

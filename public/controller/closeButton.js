@@ -5,7 +5,7 @@
 // driving), so it shows everywhere the launcher offers leave(). In a race the
 // pause button holds that corner instead and the way out is the pause menu's
 // "Leave game": one stray tap must not quit a race. In a plain browser it backs
-// out of the room and leaves fullscreen; on the name screen there is no room to
+// out of the room, staying fullscreen; on the name screen there is no room to
 // leave, so there it shows only while fullscreen, to leave that. What a tap
 // DOES is the caller's (main.js exitRoom).
 import { inShell, canLeave } from './launcher.js';

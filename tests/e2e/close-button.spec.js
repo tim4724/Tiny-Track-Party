@@ -1,8 +1,8 @@
 // @ts-check
 // The close button in a plain browser (closeButton.js + orientation.js): any tap
-// asks for fullscreen, and the X is the way out of it. In a room it also backs
-// out to the name screen; on the name screen, where there is no room to leave,
-// it shows only while fullscreen. The auto-enter always stays on, so the next
+// asks for fullscreen, and the X is the way out of it. In a room it backs out
+// to the name screen instead, staying fullscreen; on the name screen, where
+// there is no room to leave, it shows only while fullscreen. The auto-enter always stays on, so the next
 // tap goes fullscreen again; the tap on the X itself must not, or the X would
 // do nothing.
 const { test, expect, openDisplay, visible } = require('./helpers');
@@ -32,7 +32,7 @@ test('on the name screen the X shows only while fullscreen, and leaves it', asyn
   await context.close();
 });
 
-test('in a room the X backs out to the name screen and leaves fullscreen', async ({ page, browser }) => {
+test('in a room the X backs out to the name screen and stays fullscreen', async ({ page, browser }) => {
   const roomCode = await openDisplay(page);
   const context = await browser.newContext({ viewport: { width: 844, height: 390 }, hasTouch: true });
   await context.addInitScript(() => {
@@ -57,11 +57,13 @@ test('in a room the X backs out to the name screen and leaves fullscreen', async
   await phone.locator('#settings-done').tap();
   await expect(phone.locator('#lobby-close')).toBeVisible();
 
+  // Fullscreen stays: any tap on the name screen would only enter it again.
+  // That screen's X is the way out of it.
   await phone.locator('#lobby-close').tap();
   await phone.waitForSelector(visible('#name'));
-  await expect.poll(isFullscreen).toBe(false);
   await expect(page.locator('#players')).not.toContainText('Ann');
-  await expect(phone.locator('#close-btn')).toBeHidden();
+  expect(await isFullscreen()).toBe(true);
+  await expect(phone.locator('#close-btn')).toBeVisible();
   // The field is left unfocused: on a phone a focus raises the keyboard.
   await expect(phone.locator('#name-input')).not.toBeFocused();
   await context.close();
