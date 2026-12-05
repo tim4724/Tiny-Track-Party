@@ -32,6 +32,7 @@ var CONTROLLER_CARDS = [
   { key: 'playing-buttons', title: 'Driving (buttons)', perColor: true },
   { key: 'paused',          title: 'Paused (host)',   perColor: true },
   { key: 'paused-guest',    title: 'Paused (guest)',  perColor: true },
+  { key: 'feedback-leaving', title: 'Leave game mid-cup, asks for feedback', perColor: true },
   { key: 'finished',        title: 'Finished',        perColor: true },
   { key: 'results',         title: 'Results',         perColor: true },
   { key: 'intermission',    title: 'Cup intermission', perColor: true },

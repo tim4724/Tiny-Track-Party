@@ -33,7 +33,7 @@ import { initPauseMenu, setPauseOverlay, isPauseShown } from './pauseMenu.js';
 import { renderResultsBoard } from './resultsBoard.js';
 import { initDriveSurface, startDriving, stopDriving, isDriving, setInputMode, setHeldItem, resetHeldItem } from './driveSurface.js';
 import { initRaceStats, resetRaceStats, noteJoined, noteRtt, noteLink, noteFastlane, noteRace } from './raceStats.js';
-import { initFeedback, syncFeedbackAsk, resetFeedback, feedbackOpen, closeFeedback } from './feedback.js';
+import { initFeedback, syncFeedbackAsk, askOnLeaving, resetFeedback, feedbackOpen, closeFeedback } from './feedback.js';
 import { initOrientation, keyboardUp } from './orientation.js';
 import { initPressPaint } from './press.js';
 import { offerPlatform, showAppOffer, dropAppOffer } from './appOffer.js';
@@ -128,6 +128,12 @@ let inResults = false;     // showing the results overlay (my car finished / rac
 // lobby) clears the flag.
 let waitingForNextRace = false;
 let lastStandings = null;  // latest STANDINGS payload — the results button reads its series to pick its message
+let region = null;         // the relay's region, off the last snapshot that named it (only results boards do)
+// The cup just played, from the lobby that follows it until the next cup starts:
+// what leaving from that lobby is asked about (feedbackCup). Its race stats are
+// kept as long (raceStats.js).
+let finishedCup = null;
+let roomState = null;      // the last snapshot's, so a return to the lobby is seen once
 
 // Keep the phone's screen on while seated in a room: tilt steering means whole
 // races go by without a touch, so the screen would otherwise dim and lock
@@ -175,14 +181,22 @@ const net = new ControllerNet({
 
 // The way out — the close button, and the link overlay's "Exit to start". In
 // the launcher: hand over (§3); closing the web view ends the socket, and we do
-// not navigate. In a browser: leave fullscreen, and pop the room's history
-// entry — the popstate handler runs the real leave (leaveToName), exactly as
-// the back gesture would, keeping the stack clean.
+// not navigate. In a browser: pop the room's history entry — the popstate
+// handler runs the real leave (leaveToName), exactly as the back gesture would,
+// keeping the stack clean. Fullscreen stays: the name screen may ask how the cup
+// was, and any tap would only go fullscreen again (orientation.js); that
+// screen's own X is the way out of it. Either way a player walking
+// out of a cup may be asked how it was (feedback.js askOnLeaving): in the app
+// that happens HERE, the room dropped under the form and leave() once it
+// closes, because nothing of the page runs after leave().
 function exitRoom() {
   buzz('tap');
-  if (inShell) { leave(); return; }
-  if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
+  if (inShell) {
+    if (askOnLeaving(feedbackCup(), leave)) dropRoom(); else leave();
+    return;
+  }
   if (currentScreen !== 'name') history.back();
+  else if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
 }
 
 const showRedialing = () => showConn({ title: 'Reconnecting…', msg: '', retry: false, leave: false });
@@ -395,17 +409,22 @@ function syncRoom(data) {
   if (!amReady) maybeRestoreCar(); // ready = car locked; don't fight the display's record
 
   const rs = data.roomState;
+  const cupOver = rs === ROOM_STATE.LOBBY && roomState != null && roomState !== ROOM_STATE.LOBBY;
+  roomState = rs;
   if (rs !== ROOM_STATE.RESULTS) resetFeedback();
+  // Out of the lobby means the next cup has begun: the last one is done with.
+  if (rs !== ROOM_STATE.LOBBY && finishedCup) { resetRaceStats(); finishedCup = null; }
   const midRace = rs === ROOM_STATE.COUNTDOWN || rs === ROOM_STATE.PLAYING;
   waitingForNextRace = midRace && me.inRace === false;
   const board = data.standings;
   if (board) lastStandings = board;
+  if (data.region) region = data.region;
   // My car is home (finished, or the race is over) → the results board owns my
   // screen even while others are still out.
   const mineDone = board && (board.over || (board.order || []).some((o) => o.playerId === net.peerIndex && o.finished));
 
   if (rs === ROOM_STATE.RESULTS || (midRace && !waitingForNextRace && mineDone)) {
-    if (board) { renderResults(board, rs, data.trackId, data.region); showResultsScreen(); }
+    if (board) { renderResults(board, rs, data.trackId); showResultsScreen(); }
   } else if (midRace && !waitingForNextRace) {
     // Drop into the live race (or the countdown — tilt streams so the display reacts).
     inResults = false;
@@ -417,15 +436,13 @@ function syncRoom(data) {
   } else if (waitingForNextRace && board && board.over) {
     // Late joiner and the FINAL board is up — it lists us as "Next race", so join
     // everyone on the results screen.
-    renderResults(board, rs, data.trackId, data.region); showResultsScreen();
+    renderResults(board, rs, data.trackId); showResultsScreen();
   } else {
     // Lobby proper, or waiting on the next race. May be reached FROM the game
     // screen (display reloaded mid-race), so shut the drive surface down.
     if (rs === ROOM_STATE.LOBBY) {
       waitingForNextRace = false; inResults = false;
-      // A new cup: its stats start over. Once per return, or a lobby push would
-      // wipe a link reading taken while picking the next cup.
-      if (lastStandings) resetRaceStats();
+      if (cupOver) finishedCup = feedbackCup();
       lastStandings = null;
     }
     const entering = currentScreen !== 'lobby';
@@ -455,16 +472,23 @@ function carOf(peerIndex) {
   return car ? car.name : null;
 }
 
-function renderResults(data, roomState, trackId, region) {
+function renderResults(data, roomState, trackId) {
   const meId = net.peerIndex;
   renderResultsBoard(data, { meId, hostPeerIndex, amHost, liveryOf, roomState });
   if (data.over && roomState === ROOM_STATE.RESULTS) noteRace(data, { meId, trackId, carOf });
-  const s = data.series;
-  syncFeedbackAsk(data, roomState, meId, {
-    car: carOf(meId),
-    cupId: (s && s.cupId) || (displayMode && displayMode.mode), cupName: s && s.cupName,
-    region
-  });
+  syncFeedbackAsk(data, roomState, meId, feedbackCup());
+}
+
+// The cup feedback.js asks about: off the board's series, or mid-race, where
+// the live standings carry none, off the host's pick (a cup's name from the
+// catalogue; Random and the World Tour go by their id alone there). In the
+// lobby after a cup, that cup.
+function feedbackCup() {
+  if (finishedCup) return finishedCup;
+  const s = lastStandings && lastStandings.series;
+  const cupId = s ? s.cupId : displayMode && (displayMode.cupId || displayMode.mode);
+  const track = !s && trackCatalog.find((t) => t.cup === cupId);
+  return { car: carOf(net.peerIndex), cupId, cupName: s ? s.cupName : track && track.cupName, region };
 }
 
 function applyLivery() {
@@ -707,7 +731,20 @@ document.addEventListener('touchmove', (e) => {
 // and re-join. The history entry pushed by `show` on name → lobby is what the
 // pop lands on; here we just react to it. The field is NOT focused: on a phone
 // that raises the keyboard over a screen the player may only be passing through.
+// A player walking out of a cup may be asked how it was, over the name screen.
 function leaveToName() {
+  const cup = feedbackCup();   // before dropRoom forgets the room
+  dropRoom();
+  el('name-input').value = storedName();
+  setJoining(false);
+  setStatus('');
+  show('name');
+  askOnLeaving(cup);
+}
+
+// Off the room: the link (the display hears peer_left), the drive surface, and
+// every layer that stood over the room's screens.
+function dropRoom() {
   net.disconnect();
   stopDriving();
   wakeLock.disable();  // off the room — let the phone sleep normally again
@@ -715,16 +752,14 @@ function leaveToName() {
   inResults = false;
   waitingForNextRace = false;
   lastStandings = null;
+  region = null;
+  roomState = null;
   amHost = false;
   amReady = false;
   roster = [];
   setPauseOverlay(false);
   closeAnyModal();     // don't strand either popup over the name screen
-  el('name-input').value = storedName();
-  setJoining(false);
-  setStatus('');
   hideConn();
-  show('name');
 }
 window.addEventListener('popstate', () => {
   if (inShell) return;   // the launcher owns leaving (§3) — we never pushed, and don't self-leave

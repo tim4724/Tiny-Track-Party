@@ -236,14 +236,14 @@
     </div>
   </section>
 
-  <!-- Feedback: a frost layer over the cup's last board, one pane at a time.
+  <!-- Feedback: a frost layer over the cup's last board, or over the way out of
+       a cup left early (feedback.js askOnLeaving), one pane at a time.
        Typing has a pane of its own because the keyboard takes the lower half of
        a landscape phone: the field has to be all that is left above it. -->
   <div id="feedback-overlay" class="fb hidden" tabindex="-1" role="dialog" aria-modal="true" aria-labelledby="fb-title">
     <div id="fb-form" class="fb__pane">
       <div class="fb__head">
         <h2 id="fb-title" class="fb__title">How was that race?</h2>
-        <button id="fb-close" class="icon-btn" type="button" aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
       </div>
       <div class="fb__body">
         <div class="fb__ratings">
@@ -286,6 +286,9 @@
         </button>
         <button id="fb-whats" type="button" class="fb-link">What's sent?</button>
         <span id="fb-error" class="fb__error" role="status"></span>
+        <!-- Not now, worded for where it goes (feedback.js render): Back to the
+             cup's board, answers kept, or Skip on the way out, which leaves. -->
+        <button id="fb-dismiss" type="button" class="btn btn--ghost">Back</button>
         <button id="fb-send" type="button" class="btn btn--brand" disabled>Send</button>
       </div>
     </div>

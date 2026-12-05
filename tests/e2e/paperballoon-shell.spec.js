@@ -183,10 +183,19 @@ test('the way out leaves through the launcher, racing included (§3)', async ({ 
   const pause = await zoe.locator('#pause-btn').boundingBox();
   expect(Math.abs(((pause?.x ?? 0) + (pause?.width ?? 0)) - ((x?.x ?? 0) + (x?.width ?? 0)))).toBeLessThan(6);
 
-  // The tap hands over and does not navigate: the launcher closes the web view.
+  // Zoe drove, so the way out asks how it was first (feedback.js askOnLeaving):
+  // the seat is given up at once, and Skip hands over without navigating, the
+  // launcher closing the web view.
   const url = zoe.url();
+  const seat = await zoe.evaluate(() => window.__net.peerIndex);
   await zoe.click('#pause-btn');
   await zoe.click('#pause-leave');
+  await expect(zoe.locator('#fb-form')).toBeVisible();
+  await expect(zoe.locator('#pause-overlay')).toBeHidden();
+  await page.waitForFunction((i) => window.__net.flow.isDisconnected(i), seat, { timeout: 10000 });
+  expect(await zoe.evaluate(() => window.__cpLeft)).toBe(false);
+  await expect(zoe.locator('#fb-dismiss')).toHaveText('Skip');
+  await zoe.click('#fb-dismiss');
   expect(await zoe.evaluate(() => window.__cpLeft)).toBe(true);
   expect(zoe.url()).toBe(url);
 });

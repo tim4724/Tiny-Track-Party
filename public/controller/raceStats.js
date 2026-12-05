@@ -17,7 +17,8 @@ const buckets = () => EDGES.map(() => 0).concat(0);
 export const token = (s) => String(s).replace(/[^A-Za-z0-9 :._#()+-]/g, '').slice(0, 40);
 
 // The direct link's story spans the session (it opens once, at join); the rest
-// is per cup and starts over in the lobby.
+// is per cup, and lasts until the next cup starts (main.js): a phone leaving
+// from the lobby is still asked about the cup it just played.
 const lane = { joinedAt: 0, firstOpenMs: null, everOpen: false, noWebrtc: false, path: null, up: false };
 let cup = freshCup();
 let hiddenAt = 0;
@@ -28,7 +29,8 @@ function freshCup() {
     direct: buckets(), relay: buckets(),
     noSignalS: 0, reconnects: 0, backgroundS: 0, drops: 0,
     tiltS: 0, buttonsS: 0, directS: 0,
-    races: []   // [{ index, track, order }]
+    races: [],   // [{ index, track, order }]
+    sent: false  // feedback on this cup went out; never part of the stats block
   };
 }
 
@@ -49,6 +51,14 @@ export function initRaceStats({ isDriving, inputMode, fastlaneUp }) {
 }
 
 export function resetRaceStats() { cup = freshCup(); }
+
+// Whether this phone has driven in its cup at all: a second at the wheel, or a
+// race it had a car in (a late joiner is shown a board it only watched).
+export const played = () => cup.tiltS + cup.buttonsS > 0
+  || cup.races.some((r) => r.order.some((o) => o.startsWith('you:')));
+
+export function noteFeedbackSent() { cup.sent = true; }
+export const feedbackSentOnCup = () => cup.sent;
 
 export function noteJoined() { if (!lane.joinedAt) lane.joinedAt = Date.now(); }
 
