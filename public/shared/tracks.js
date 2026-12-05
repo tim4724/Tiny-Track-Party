@@ -1005,8 +1005,7 @@ export const TRACKS = {
     // A seaside town. Past the line the road runs along the beach under the
     // Point, the coastguard's lookout on its green flank, by the surf club,
     // and over the hop, and the cars land facing the surf patrol's tower on
-    // its patch of sand by the water (a beach rise, so it stands at the
-    // road's height). The sea comes in to the road round that bend (the
+    // its patch of sand by the water. The sea comes in to the road round that bend (the
     // first `shore`), and from there the road is the town's seafront: the
     // sea wall along the kerb on the sea side, its walk, lamps, shelter,
     // the clock on its bastion where the straight points and the tea kiosk,
@@ -1120,9 +1119,10 @@ export const TRACKS = {
       { kind: 'paint', u: 0.96978, lat: -26, len: 42, r: 19, w: 5, tint: 0x5f9f5f },
       { kind: 'ridge', u: 0.863, lat: 33, yaw: 90, len: 23, r: 15, h: 7, top: 0.2, near: 0.5 },
       { kind: 'paint', u: 0.863, lat: 33, yaw: 90, len: 23, r: 15, w: 5, tint: 0x589640 },
-      // the patrol's patch of sand where the cars land off the hop
-      { kind: 'ridge', u: 0.18935, lat: -16.988, len: 12, r: 13, h: 0.78, top: 0.55, near: 0.4, w: 6 },
-      // the surf club's rise by the hop and the camp's by the hook, each at
+      // (No rise under the patrol's tower: the sea there kept it off the
+      // tower's patch, and all it raised was a hump under the baths'
+      // children's pool. The baths lie on the beach's plain, level.)
+      // The surf club's rise by the hop and the camp's by the hook, each at
       // the road's height (a beach rise)
       { kind: 'ridge', u: 0.08968, lat: -17.975, yaw: 1.03, len: 10, r: 13, h: 0.8, top: 0.55, near: 0.4, w: 6 },
       { kind: 'ridge', u: 0.73346, lat: -16.729, yaw: -18.68, len: 22, r: 13, h: 0.9, top: 0.55, near: 0.4, w: 6 },

@@ -2710,8 +2710,8 @@ def bonfire():
 @lite_plain
 def lifeguard_tower():
     # Riptide: the surf patrol's tower on the beach where the cars land off
-    # the hop, on its own patch of sand at the road's height (a beach rise,
-    # tracks.js), so a racer coming over the crest looks straight at it.
+    # the hop, on its own patch of sand by the water, so a racer coming over
+    # the crest looks straight at it.
     # One chunky thing at a lifeguard tower's real size and a half: a white
     # hut on four stout stilts a car's height and more up, its lookout window
     # to the sea (+X), a red roof, a big red cross on a white board to the
@@ -8631,9 +8631,9 @@ def lido():
             umbrella((x, 0.04, z), 0.75, 1.3, ((orange, white), (blue, white))[k], gores=8)
             sun_lounger((x + 0.3, 0.04, z + 0.7), math.pi, cols[k + 2])
     join_still('lido')
-    def way():
-        lido_sheet(((YX1, YX1 + 3.6, -0.9, 0.9),), 'cream', 8, 0.03, 0.45)         # the gate walk up the bank
-    draped('floor', way)
+    # (Round 45: no paved walk from the gate up the bank to the kerb: lying
+    # on the bank apart from the yard, it read as a pale slab floating over
+    # the sand. The yard lies on the beach's plain, level, tracks.js.)
     lie_on_land()
 
 @piece(1.0)
