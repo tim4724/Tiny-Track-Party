@@ -8435,7 +8435,10 @@ def storm_mast():
                 beam((x, 0.5, z), (x1, 0.5, z1), 0.05, 0xfde4c7)
     join_still('station')
     def way():
-        trodden([(3.4, -4.6), (1.4, -4.5), (-0.6, -4.1), (-1.7, -3.9)], w=0.8)
+        # the watch's path from the hut's door down the dune's face to the
+        # verge, wandering a little across the fall (its row stands some
+        # sixteen units off the road's middle, tracks.js)
+        trodden([(15.5, -2.6), (12.0, -3.4), (8.5, -2.7), (5.0, -3.6), (2.0, -4.3), (-0.6, -4.1), (-1.7, -3.9)], w=0.8)
     draped('floor', way)
     lie_on_land()
 
