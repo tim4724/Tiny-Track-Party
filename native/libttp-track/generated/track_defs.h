@@ -1656,9 +1656,10 @@ constexpr SetDef kSet_cloverleaf[] = {
   { "set-crazy-golf", 0x1.5f6fd21ff2e49p-4, -0x1.3f9db22d0e56p+3, 0x1.2c23d70a3d70ap+7, 0x0p+0, 0x1.8p+0, 1 },
 };
 constexpr LandDef kLand_cloverleaf[] = {
-  { 4, 0, 0x0p+0, 0x0p+0, 0x0p+0, 0x1p+0, -0x1.08p+3, 0x1.b8p+4, 0x1.8p+2, 0x1.8p+2, 0x0p+0, 0x0p+0, 0x1.47ae147ae147bp-7, 0x1.47ae147ae147bp-7, 0x1.ccccccccccccdp-1, 0x1p+0, 0x0u, 0x0p+0, 1 },
-  { 4, 0, 0x0p+0, 0x0p+0, 0x0p+0, -0x1.ccccccccccccdp+1, 0x1.999999999999ap-1, 0x1.3333333333333p+3, 0x1.8p+1, 0x1.8p+1, 0x0p+0, 0x0p+0, 0x1.eb851eb851eb8p-7, 0x1.eb851eb851eb8p-7, 0x1.ccccccccccccdp-1, 0x1p+0, 0x0u, 0x0p+0, 1 },
-  { 4, 2, 0x0p+0, 0x0p+0, 0x0p+0, 0x1.4p+2, 0x1.1p+2, 0x1.8p+1, 0x1.6p+2, 0x1.6p+2, 0x0p+0, 0x0p+0, 0x1.70a3d70a3d70ap-3, 0x1.70a3d70a3d70ap-3, 0x1.999999999999ap-1, 0x1p+0, 0x0u, 0x0p+0, 1 },
+  { 13, 0, 0x0p+0, 0x0p+0, 0x1.0ef5c28f5c28fp+5, 0x1.0bf7ced916873p+2, 0x1.01eb851eb851fp+2, 0x1.d2b851eb851ecp+4, 0x1.8851eb851eb85p+2, 0x1.8851eb851eb85p+2, 0x1.ab851eb851eb8p+0, 0x0p+0, 0x0p+0, 0x0p+0, 0x0p+0, 0x1p+0, 0x0u, 0x0p+0, 1 },
+  { 13, 0, 0x0p+0, 0x0p+0, 0x1.0ef5c28f5c28fp+5, -0x1.dea7ef9db22d1p+2, 0x1.01eb851eb851fp+2, 0x1.751eb851eb852p+2, 0x1.8p+1, 0x1.8p+1, 0x1.bd70a3d70a3d7p-1, 0x0p+0, 0x0p+0, 0x0p+0, 0x0p+0, 0x1p+0, 0x0u, 0x0p+0, 1 },
+  { 13, 0, 0x0p+0, 0x0p+0, 0x1.0ef5c28f5c28fp+5, 0x1.9d78d4fdf3b64p+3, -0x1.51b22d0e56042p+3, 0x1.7570a3d70a3d7p+3, 0x1.88f5c28f5c28fp+1, 0x1.88f5c28f5c28fp+1, 0x1.bd70a3d70a3d7p-1, 0x0p+0, 0x0p+0, 0x0p+0, 0x0p+0, 0x1p+0, 0x0u, 0x0p+0, 1 },
+  { 13, 0, 0x0p+0, 0x0p+0, 0x1.0ef5c28f5c28fp+5, -0x1.dea7ef9db22d1p+2, 0x1.19ced916872bp+4, 0x1.3570a3d70a3d7p+3, 0x1.951eb851eb852p+2, 0x1.951eb851eb852p+2, 0x1.deb851eb851ecp+0, 0x0p+0, 0x0p+0, 0x0p+0, 0x0p+0, 0x1p+0, 0x0u, 0x0p+0, 1 },
   { 3, 19, 0x0p+0, 0x0p+0, 0x0p+0, 0x0p+0, 0x0p+0, 0x0p+0, 0x1p+3, 0x1.ep+3, 0x0p+0, 0x1.cp+3, 0x1.999999999999ap+1, 0x1.999999999999ap+1, 0x0p+0, 0x1.3333333333333p-1, 0x0u, 0x0p+0, 1 },
   { 0, -1, 0x1.97d6b65a9a805p-3, -0x1.7ffdf3b645a1dp+5, 0x1.47ae147ae147bp-7, 0x0p+0, 0x0p+0, 0x0p+0, 0x1p+5, 0x1p+5, 0x0p+0, 0x0p+0, 0x1.4p+3, 0x1.4p+3, 0x1.3333333333333p-3, 0x1p+0, 0x0u, 0x0p+0, 1 },
   { 0, -1, 0x1.6cfe9b7bf1e8ep-4, -0x1.0fa9fbe76c8b4p+5, 0x1.47ae147ae147bp-5, 0x0p+0, 0x0p+0, 0x0p+0, 0x1.4p+4, 0x1.4p+4, 0x0p+0, 0x0p+0, 0x1.8p+2, 0x1.8p+2, 0x1.999999999999ap-3, 0x1p+0, 0x0u, 0x0p+0, 1 },
@@ -2658,7 +2659,7 @@ constexpr TrackDef TTP_TRACKS[] = {
   { "ribbon", "Ribbon", "backyard", true, nullptr, 0, kW_ribbon, 81, 0x1.4p+1, 0x1.199999999999ap+0, nullptr, 0, 0x0p+0, kOils_ribbon, 2, kPads_ribbon, 2, kBoxes_ribbon, 8, nullptr, 0, nullptr, 0, nullptr, 0, kSet_ribbon, 28, kLand_ribbon, 10 },
   { "pretzel", "Pretzel", "backyard", true, nullptr, 0, kW_pretzel, 63, 0x1.4p+1, 0x1.199999999999ap+0, nullptr, 0, 0x0p+0, kOils_pretzel, 2, kPads_pretzel, 2, kBoxes_pretzel, 8, nullptr, 0, nullptr, 0, nullptr, 0, kSet_pretzel, 12, kLand_pretzel, 7 },
   { "tangle", "Tangle", "backyard", true, nullptr, 0, kW_tangle, 78, 0x1.4p+1, 0x1.199999999999ap+0, nullptr, 0, 0x0p+0, kOils_tangle, 2, kPads_tangle, 2, kBoxes_tangle, 8, nullptr, 0, nullptr, 0, nullptr, 0, kSet_tangle, 30, kLand_tangle, 18 },
-  { "cloverleaf", "Cloverleaf", "backyard", true, nullptr, 0, kW_cloverleaf, 78, 0x1.4p+1, 0x1.199999999999ap+0, nullptr, 0, 0x0p+0, kOils_cloverleaf, 2, kPads_cloverleaf, 2, kBoxes_cloverleaf, 8, nullptr, 0, nullptr, 0, nullptr, 0, kSet_cloverleaf, 33, kLand_cloverleaf, 12 },
+  { "cloverleaf", "Cloverleaf", "backyard", true, nullptr, 0, kW_cloverleaf, 78, 0x1.4p+1, 0x1.199999999999ap+0, nullptr, 0, 0x0p+0, kOils_cloverleaf, 2, kPads_cloverleaf, 2, kBoxes_cloverleaf, 8, nullptr, 0, nullptr, 0, nullptr, 0, kSet_cloverleaf, 33, kLand_cloverleaf, 13 },
   { "wash", "Wash", "canyon", true, nullptr, 0, kW_wash, 60, 0x1.4p+1, 0x1.199999999999ap+0, nullptr, 0, 0x0p+0, kOils_wash, 1, kPads_wash, 2, kBoxes_wash, 8, nullptr, 0, nullptr, 0, nullptr, 0, kSet_wash, 29, kLand_wash, 28 },
   { "gulch", "Gulch", "canyon", true, nullptr, 0, kW_gulch, 80, 0x1.4p+1, 0x1.199999999999ap+0, nullptr, 0, 0x0p+0, kOils_gulch, 2, kPads_gulch, 2, kBoxes_gulch, 8, nullptr, 0, nullptr, 0, nullptr, 0, kSet_gulch, 17, kLand_gulch, 43 },
   { "crag", "Crag", "canyon", true, nullptr, 0, kW_crag, 81, 0x1.4p+1, 0x1.199999999999ap+0, nullptr, 0, 0x0p+0, kOils_crag, 1, kPads_crag, 2, kBoxes_crag, 8, nullptr, 0, nullptr, 0, nullptr, 0, kSet_crag, 20, kLand_crag, 9 },

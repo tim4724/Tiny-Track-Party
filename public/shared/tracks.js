@@ -353,6 +353,11 @@ const BOXES = {
 //   fan    a ridge's shape (`len`, `r`/`r1`, `h`/`h1`, `top`) lying ON the
 //          mounds, its rise added to theirs: a debris fan spilling off a
 //          slope to a wide low end
+// and one for a piece that DRAPES and must stand level (the builder never
+// reads it):
+//   terrace  the land within `r` of its spine (`len` along Z) levelled at
+//          `h` over the piece's base, cut and filled, back to the land round
+//          it over `w`
 // A form's `yaw` turns it, and its (`x`, `z`), in the piece's frame.
 export const SET_GROUND = {
   // Powder's ski mountain, its summit behind the lift (in the lift's frame),
@@ -405,21 +410,23 @@ export const SET_GROUND = {
   // the floor lies flush in, steeper to the road (+X, clear of the raised
   // road's stilts), falling away behind.
   'set-bandstand': [{ kind: 'mound', h: 3.2, r: 8, r1: 15, rz: 14, shape: 0.6 }],
-  // Cloverleaf's playground on one level terrace at the verge's height: the
-  // yard, its ball court and the crazy golf down by the bend (a fan with
-  // next to no rise withholds the hills under it, so the land there is the
-  // raised ground at the anchor). It reaches a grid cell past the golf and
-  // the yard's back hedge, or the 9 u chords climbed from the hills beyond
-  // across them; the park's hill rises past it, the hill slide on its face.
+  // Cloverleaf's playground and the park round it on ONE level floor at the
+  // verge's height by the bend (terraces at the anchor's own raised ground):
+  // the yard, its forecourt and ball court, the carousel, the crazy golf and
+  // the hedge maze, the latter cut back into the foot of the park's hill. The
+  // ground's grid draws a triangle level only when its three corners are, so
+  // these lie square to the grid (turned to the world's axes: x and z the
+  // offset from the anchor in world units over the row's scale) and take in
+  // every corner of every triangle under the pieces and no other: the park's
+  // hill keeps its corner behind the yard, the hill slide coming down its
+  // face. If the grid moves (a landform that grows the terrain's region),
+  // re-fit them.
   'set-playground': [
-    { kind: 'fan', x: 1, z: -8.25, len: 27.5, r: 6, h: 0.01, top: 0.9 },
-    // Continue the terrace under the back fence and swings. Leave the
-    // slide's hill above it and the golf terrace's south end as laid.
-    { kind: 'fan', x: -3.6, z: 0.8, len: 9.6, r: 3.0, h: 0.015, top: 0.9 }
+    { kind: 'terrace', yaw: 33.87, x: 4.187, z: 4.03, len: 29.17, r: 6.13, w: 1.67, h: 0 },     // yard, court, carousel
+    { kind: 'terrace', yaw: 33.87, x: -7.479, z: 4.03, len: 5.83, r: 3, w: 0.87, h: 0 },        // the yard's back corner
+    { kind: 'terrace', yaw: 33.87, x: 12.921, z: -10.553, len: 11.67, r: 3.07, w: 0.87, h: 0 }, // the golf
+    { kind: 'terrace', yaw: 33.87, x: -7.479, z: 17.613, len: 9.67, r: 6.33, w: 1.87, h: 0 }    // the maze
   ],
-  // Carry the lawn's terrace past the court edges instead of cutting a
-  // shallow basin under them.
-  'set-playground-court': [{ kind: 'fan', x: 5, z: 4.25, len: 3, r: 5.5, h: 0.18, top: 0.8 }],
   // Tangle's brook drapes, so its water lies level only where the ground
   // DRAWN under it is: the 9 u grid's chords. A bed narrower than a cell is
   // a trough the chords cut across, tipping the water toward its higher

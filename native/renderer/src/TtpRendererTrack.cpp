@@ -146,7 +146,7 @@ void TtpRenderer::setupTerrain(const TrackBin& tb) {
                 case 2: case 7:                                                          // plain, its banks; pond
                         px1 = nx1 = s.r + (s.kind == 7 ? kPondFloor : 0.0f) + (s.h > 0 ? 2.6f : 1.0f) * s.w;
                         zz = 0.5f * s.len + px1; break;
-                case 5: px1 = nx1 = s.r + s.w; zz = 0.5f * s.len + px1; break;           // paint
+                case 5: case 13: px1 = nx1 = s.r + s.w; zz = 0.5f * s.len + px1; break;  // paint, terrace
                 case 8: px1 = nx1 = s.r; zz = 0.5f * s.len + px1; break;                 // clear
                 case 4: px1 = nx1 = std::max(s.r, s.r1); zz = 0.5f * s.len + px1; fade = 1.3f; break; // fan
                 default: px1 = s.r; nx1 = s.r1; zz = s.rz; fade = 1.3f; break;          // mound
@@ -196,11 +196,12 @@ void TtpRenderer::setupTerrain(const TrackBin& tb) {
     mShelfReach = std::hypot(mGroundGrid.sx, mGroundGrid.sz) + kShelfFine;
     buildTerrainSampleIndex(tb);
     buildTerrainCap(tb);
-    // A piece whose ground is a mound or a fan stands where the land is
-    // raised at its anchor, and its ground rises from there (LandShape::base):
-    // the parts at its foot meet the raised verge rather than being buried by it.
+    // A piece whose ground is a mound, a fan or a terrace stands where the
+    // land is raised at its anchor, and its ground rises from there
+    // (LandShape::base): the parts at its foot meet the raised verge rather
+    // than being buried by it.
     for (LandShape& s : mLand) {
-        if ((s.kind != 3 && s.kind != 4) || s.piece < 0) continue;
+        if ((s.kind != 3 && s.kind != 4 && s.kind != 13) || s.piece < 0) continue;
         const float2 a = anchors[(size_t) s.piece];
         float edge;
         s.base = roadLift(tb, a.x, a.y, edge);
@@ -657,7 +658,8 @@ float TtpRenderer::terrainField(const TrackBin& tb, float x, float z, bool withF
 // raised ground where that stands higher, with the hills withheld (a form
 // authored `near` joins the union instead) — so the piece's parts stand on
 // the very surface they were modelled on, and the road beside its foot keeps
-// its short stilts. A paint shapes nothing (landTint).
+// its short stilts. A terrace then levels whatever all that made under it. A
+// paint shapes nothing (landTint).
 float TtpRenderer::landforms(float x, float z, float edge, float lift, float hill,
         float* dell, float* bed) const {
     const auto local = [&](const LandShape& s, float& lx, float& lz) {
@@ -764,7 +766,23 @@ float TtpRenderer::landforms(float x, float z, float edge, float lift, float hil
     const float under = std::max(top, lift);
     const float joined = near > 0 ? std::max(top, lift + near) : under;
     mNearRise = near * (1.0f - own) + (joined - under) * own;
-    return (lift + hill) * (1.0f - own) + joined * own;
+    float land = (lift + hill) * (1.0f - own) + joined * own;
+    // Last, the terraces: each levels the land within r of its spine at h
+    // over its piece's base, cutting what stands above and filling what lies
+    // below, and gives it back to the land round it over w. A fan only rises
+    // from the base, under the ground the road raises; a plain digs to the
+    // plain, under the verge: neither lays a level floor across both.
+    for (const LandShape& s : mLand) {
+        if (s.kind != 13 || !in(s)) continue;
+        float lx, lz, at;
+        local(s, lx, lz);
+        const float k = 1.0f - smooth01((spine(s, lx, lz, at) - s.r) / std::max(0.01f, s.w));
+        if (k <= 0) continue;
+        land += (s.base + s.h - land) * k;
+        mNearRise *= 1.0f - k;
+        if (dell) *dell *= 1.0f - k;
+    }
+    return land;
 }
 
 // Each tinted form lays its tint where it lies: over a ridge, ring or fan its
@@ -1021,7 +1039,7 @@ void TtpRenderer::buildVergeBand(const TrackBin& tb) {
     // Per ring and side (2k + side): the kerb's outer foot and the way out
     // from it, the level the apron keeps, how far it may reach (the inside of
     // a bend), and how much of it lies in the land (fill).
-    struct Edge { float3 E; float2 l; float top, lev, hump, reach, fill, street, run; };
+    struct Edge { float3 E; float2 l; float top, lev, hump, reach, fill, street, pave, run; };
     std::vector<Edge> edges((size_t) K * 2);
     for (int k = 0; k < K; k++) {
         const TrackBin::Sample& f = rings[sel[k]];
@@ -1097,6 +1115,33 @@ void TtpRenderer::buildVergeBand(const TrackBin& tb) {
             const float cut = 1.0f - smooth01((e.lev - natural - kApronCut) / (kApronNone - kApronFull));
             e.fill = std::max(low, cut) * (1.0f - stilts);
             e.street = street * e.fill;
+            // What the street's land keeps under: the paving's top here, the
+            // lower of its two edges (it tilts with the road), less how far
+            // the road between this ring and either neighbour sags under the
+            // chord the band lays across it. Laid flat at this ring's kerb
+            // foot, a chord over a dip in the road and the paving's outer edge
+            // on a cross slope's low side stood through the paving as lawn.
+            e.pave = kStreetKerbH;
+            if (e.street > 0) {
+                const auto paving = [&](size_t j) {
+                    const TrackBin::Sample& g = rings[j % N];
+                    const float3 in = g.pos + g.lat * (sg * (0.5f * g.width + cw));
+                    const float3 out = g.pos + g.lat * (sg * (0.5f * g.width + kStreetKerbW));
+                    return std::min(in.y, out.y);
+                };
+                const auto arc = [&](size_t j) { return rings[j % N].s + (j >= N ? tb.length : 0.0f); };
+                float dip = 0;
+                for (const int d : { -1, 1 }) {
+                    size_t a = sel[k], b = sel[(k + d + K) % K];
+                    if (d < 0) std::swap(a, b);
+                    if (b < a) b += N;
+                    const float pa = paving(a), pb = paving(b), sa = arc(a), sb = arc(b);
+                    for (size_t j = a + 1; j < b; j++) {
+                        dip = std::max(dip, pa + (pb - pa) * (arc(j) - sa) / (sb - sa) - paving(j));
+                    }
+                }
+                e.pave = std::min(kStreetKerbH, paving(sel[k]) - dip + kStreetKerbH - e.lev);
+            }
         }
     }
     // The land at (px, pz), o past the kerb, as this road alone raises it:
@@ -1179,11 +1224,11 @@ void TtpRenderer::buildVergeBand(const TrackBin& tb) {
                 // foot; under a plough bank, whose slope runs on down into
                 // the land, it tucks under instead.
                 float a = e.lev + (r ? -kApronGap : tb.kerbBank ? -kApronTuck : kApronKerb);
-                // A street's land stands a hair under its paving's top, from
-                // the kerb's foot out under the cottages (kStreetFlat), so the
-                // village is at the road's height and no step shows at the
-                // paving's edge.
-                if (r) a += e.street * kStreetKerbH;
+                // A street's land stands a hair under its paving's lowest top
+                // round here (pave), from the kerb's foot out under the
+                // cottages (kStreetFlat), so the village is at the road's
+                // height and no step shows at the paving's edge.
+                if (r) a += e.street * e.pave;
                 const float level = kApronLevel + e.street * (kStreetFlat - kApronLevel);
                 if (o > level) {
                     // The land keeps to the grid's within kBandOver, but for a
