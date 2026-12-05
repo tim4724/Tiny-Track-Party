@@ -1560,17 +1560,21 @@ def palm(at, h=2.4, lean=0.3, yaw=0.0, trunk=0x9a7b55, sink=0.0):
         # the trunk's head. Lite's far form keeps no small shape whole
         # (TtpRenderer::farForm, kFarWhole is the full tier's): it folded
         # each separate blade of a short palm away along its own width, and
-        # a stand stood as bare trunks from eighty units off. Its valleys
-        # come out to a third of the fronds' reach and more, so the crown
-        # shows as much green as the full palm's six blades (round 45: the
-        # box's jungle read paler than the full one's).
+        # a stand stood as bare trunks from eighty units off. It droops as
+        # the full palm's blades do, from their roots over the trunk's head
+        # down to their tips, and its valleys come out to half the fronds'
+        # reach, so it shows as much green as the full palm's six blades,
+        # from the side as from above (round 45: flatter and lower, it read
+        # as a dark thin plate beside the full palm's crown).
         rim = []
         for i in range(2 * fronds):
             a = yaw + i * math.pi / fronds + 0.3
-            r, y = (2.1 * k, ty - 0.45 * k) if i % 2 == 0 else (1.0 * k, ty - 0.12 * k)
+            r, y = (2.1 * k, ty - 0.45 * k) if i % 2 == 0 else (1.05 * k, ty - 0.17 * k)
             rim.append((tx + r * math.cos(a), y, tz + r * math.sin(a)))
-        top = (tx, ty - 0.02 * k, tz)
-        poly([top] + rim, [(0, 1 + i, 1 + (i + 1) % (2 * fronds)) for i in range(2 * fronds)], 0x61cb8b)
+        top = (tx, ty + 0.12 * k, tz)
+        # (at the top of the green ramp: one sheet seen mostly from under is
+        # lit as its underside, where the full blades' lit sides show)
+        rowed(poly([top] + rim, [(0, 1 + i, 1 + (i + 1) % (2 * fronds)) for i in range(2 * fronds)], 0x61cb8b), 0)
     for i in range(0 if LITE else fronds):              # each frond one blade, drooping
         a = yaw + i * 2 * math.pi / fronds + 0.3
         ca, sa = math.cos(a), math.sin(a)
