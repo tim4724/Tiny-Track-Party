@@ -1432,8 +1432,11 @@ float3 TtpRenderer::landAlbedo(uint32_t groundKind, const float3& p, float k, fl
 // A run that ends at height (a bridge on, another strand near) slopes on
 // down ALONG the road as its nose, as far as it would down its side, short
 // of any lower road, so its end is an abutment the deck runs on from rather
-// than a cut wedge. Built on the band's and the grid's ground, and only then
-// added to the lookups.
+// than a cut wedge. Where a lower road leaves no room for a nose at all,
+// the run's own last ring comes down to the land instead, under its deck:
+// left at height, its two sides stopped in the air as a sheet with a hard
+// edge under the bridge. Built on the band's and the grid's ground, and
+// only then added to the lookups.
 void TtpRenderer::buildBermLand(const TrackBin& tb) {
     if (tb.berms.empty()) return;
     // Profile points a side, the kerb first: a shoulder and a toe, or on
@@ -1521,8 +1524,10 @@ void TtpRenderer::buildBermLand(const TrackBin& tb) {
             const TrackBin::Sample at = tb.frameAt(run[i].s);
             secs.push_back(section(run[i], { 0, 0 }, 0, reach, &at));
         }
-        const auto nose = [&](size_t end, size_t inward) {
+        // `blocked`: a lower road left no room for the nose.
+        const auto nose = [&](size_t end, size_t inward, bool& blocked) {
             std::vector<Section> out;
+            blocked = false;
             const TrackBin::BermRing& r = run[end];
             const float far[2] = { r.flare, r.flare };
             const TrackBin::Sample here = tb.frameAt(r.s);
@@ -1541,7 +1546,10 @@ void TtpRenderer::buildBermLand(const TrackBin& tb) {
                     }
                 }
             }
-            if (len <= 0.5f) return out;
+            if (len <= 0.5f) {
+                blocked = true;
+                return out;
+            }
             // Which way along the lap the nose runs: the deck over it, if the
             // road still stands over the nose's middle there.
             const float along = dot(dir, tangent(end)) >= 0 ? 1.0f : -1.0f;
@@ -1555,8 +1563,22 @@ void TtpRenderer::buildBermLand(const TrackBin& tb) {
             }
             return out;
         };
-        const std::vector<Section> head = nose(keep.front(), keep.size() > 1 ? keep[1] : keep.front());
-        const std::vector<Section> tail = nose(keep.back(), keep.size() > 1 ? keep[keep.size() - 2] : keep.back());
+        bool headBlocked, tailBlocked;
+        const std::vector<Section> head = nose(keep.front(), keep.size() > 1 ? keep[1] : keep.front(), headBlocked);
+        const std::vector<Section> tail = nose(keep.back(), keep.size() > 1 ? keep[keep.size() - 2] : keep.back(), tailBlocked);
+        // An end with no room for a nose: its last ring as a nose's last
+        // section, unshifted, closed across under the deck as a nose is
+        // (a run of two rings keeps them).
+        const auto tuck = [&](size_t end) {
+            const TrackBin::BermRing& r = run[end];
+            const float far[2] = { r.flare, r.flare };
+            const TrackBin::Sample here = tb.frameAt(r.s);
+            Section sc = section(r, { 0, 0 }, 1.0f, far, &here);
+            sc.nose = true;
+            return sc;
+        };
+        if (headBlocked && keep.size() > 2) secs.front() = tuck(keep.front());
+        if (tailBlocked && keep.size() > 2) secs.back() = tuck(keep.back());
         secs.insert(secs.begin(), head.rbegin(), head.rend());
         secs.insert(secs.end(), tail.begin(), tail.end());
         // The loft: consecutive sections, each side's slope, and across

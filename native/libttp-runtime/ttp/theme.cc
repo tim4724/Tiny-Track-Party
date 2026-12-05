@@ -365,30 +365,28 @@ void ploughBanks(Theme& t) {
 
 // Powder is a ski resort: the banks are the race course's red and blue gate
 // colours, the gantry's posts banded like slalom poles, and what lies about
-// is the guests' (a snowman by the road, sleds). The sleds are at their real
-// size beside a car (the kit's is a unit long, twice the real thing); the
-// snowman is the kit's own unit tall, as tall as a car is long: at half that
-// it was a speck from the seat. The verge carries few of them (the kit
-// snowman is a heavy model, and the resort's chalets and lift spend that
-// budget).
+// is the guests' (a snowman by the road). The snowman is the kit's own unit
+// tall, as tall as a car is long: at half that it was a speck from the seat.
+// The verge carries few of them (the kit snowman is a heavy model, and the
+// resort's chalets and lift spend that budget). No sled lies about anywhere
+// in the snow cup: the user sent it back as too plain (round 45).
 void powderResort(Theme& t) {
   t.props.scatterDensity = 0.18f;
   t.road.kerbA = 0xf2877c; t.road.kerbB = 0x86a9e6;
   t.gantry.pylon = t.road.kerbB; t.gantry.hasRings = true; t.gantry.rings = 0xff5040;
-  snowProps(t, { { "snowman", 0.12f, 1.0f, 0.2f, true, true }, { "sled", 0.25f, 0.4f, 0.1f, false, true },
-                 { "snow-pile", 0.38f, 1.0f, 0.6f, false, false }, { "set-snow-boulder", 0.25f, 0.6f, 0.3f, false, false } });
+  snowProps(t, { { "snowman", 0.12f, 1.0f, 0.2f, true, true }, { "snow-pile", 0.38f, 1.0f, 0.6f, false, false },
+                 { "set-snow-boulder", 0.25f, 0.6f, 0.3f, false, false } });
 }
 
 // Flurry is a frozen lake below a village: open snow round the ice (fewer
-// pines, which also pays for the lake on the long view down its middle leg),
-// sleds left by the road for the slope down to the ice; its one snowman is
-// the set's, on the lake.
+// pines, which also pays for the lake on the long view down its middle leg);
+// its one snowman is the set's, on the lake.
 void flurryLake(Theme& t) {
   ploughBanks(t);
   t.scenery.density = 0.42f;
   t.props.scatterDensity = 0.28f;
-  snowProps(t, { { "sled", 0.35f, 0.4f, 0.1f, false, true }, { "snow-pile", 0.35f, 1.0f, 0.6f, false, false },
-                 { "set-snow-boulder", 0.15f, 0.6f, 0.3f, false, false }, { "snow-bunker", 0.15f, 1.0f, 0.3f, false, false } });
+  snowProps(t, { { "snow-pile", 0.35f, 1.0f, 0.6f, false, false }, { "set-snow-boulder", 0.15f, 0.6f, 0.3f, false, false },
+                 { "snow-bunker", 0.15f, 1.0f, 0.3f, false, false } });
 }
 
 // Glacier is wild ice: no cabin, no village leavings and no trees (open
@@ -747,19 +745,18 @@ Theme snowTheme() {
   s.clutter = { { CL_DRIFT, 1, { 0xf3f7fb, 0xe9eff6 } } };  // wind-blown snow heaps
   s.clutterDensity = 0.3f;
   deriveModels(s);
-  // The snow the crates used to stand in for: a greeter by the road, sleds left
-  // out, wind-heaped drifts, all Holiday Kit, and faceted rock (the kit's read
+  // The snow the crates used to stand in for: a greeter by the road,
+  // wind-heaped drifts, all Holiday Kit, and faceted rock (the kit's read
   // as stacked crates; set_prototypes.py snow_boulder, at its scale). The SNOWMAN
   // is here rather than in the landmark list it used to head, because a scatter
   // gives several a lap where a landmark gives one a track — and it is the same
   // object either way.
-  t.props.models = { "snowman", "sled", "snow-pile", "set-snow-boulder", "snow-bunker" };
+  t.props.models = { "snowman", "snow-pile", "set-snow-boulder", "snow-bunker" };
   t.props.scatterDensity = 0.34f;
   t.props.scatter = { { 0, 0.18f, 1.0f, 0.3f, true, true },  // snowman, at the kerb facing the cars
-                      { 1, 0.16f, 1.0f, 0.3f, false, true }, // sled, left by the road
-                      { 2, 0.20f, 1.0f, 0.6f },        // drift
-                      { 3, 0.28f, 0.6f, 0.6f },        // rock, small to big
-                      { 4, 0.18f, 1.0f, 0.3f } };      // snow bunker
+                      { 1, 0.20f, 1.0f, 0.6f },        // drift
+                      { 2, 0.28f, 0.6f, 0.6f },        // rock, small to big
+                      { 3, 0.18f, 1.0f, 0.3f } };      // snow bunker
   return t;
 }
 
