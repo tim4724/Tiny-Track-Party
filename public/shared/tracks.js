@@ -788,7 +788,7 @@ export const TRACKS = {
       // the dune beside the climb to the bay, a little over the road all
       // the way up, so what stands on it stands over the kerb; it is down
       // again before the bay's damp sand and short of the lookout's legs
-      { kind: 'ridge', u: 0.3111, lat: 13.525, len: 9, r: 10, h: 3.0, h1: 3.7, top: 0.5, near: 0.4, w: 3 },
+      { kind: 'ridge', u: 0.3161, lat: 11.5, len: 10, r: 9.5, h: 3.7, h1: 4.4, top: 0.6, near: 0.4, w: 3 },
       // the camp's own rise on the east beach: its shelter, its fire and its
       // pirates stand at the road's height instead of under the kerb
       { kind: 'ridge', u: 0.0903, lat: 17.002, len: 8, r: 13, h: 0.92, top: 0.55, near: 0.4, w: 4 },
