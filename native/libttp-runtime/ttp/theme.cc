@@ -215,7 +215,7 @@ Theme beachTheme() {
   t.gantry.pylon = 0xfff6eb; t.gantry.hasRings = true; t.gantry.rings = 0xff5040;
   t.gantry.finial = 0xff5040;  // lighthouse posts — echoes the beacon landmark
   // Palms over weathered sandstone boulders, scattered sparser than parkland so
-  // the beach reads open and airy. Tidepool's reef coast grows the stone pine
+  // the beach reads open and airy. Tidepool's reef coast grows the coast's pine
   // instead (lowTideReef): the list names it too, because the shell fetches
   // a biome's scenery by the BIOME (as grassScenery's families).
   ScenerySpec& s = t.scenery;
@@ -289,7 +289,7 @@ void pirateCove(Theme& t) {
 // Tidepool is the reef at low tide: no postcard and no kites, the boulders
 // the reef's own grey stone, starfish and shells on the sand rather than
 // driftwood, and the gantry's posts the grey of the reef banded in the
-// shallows' teal. Its trees are the rocky coast's wind-shaped stone pines,
+// shallows' teal. Its trees are the rocky coast's wind-shaped pines,
 // not palms (set_prototypes.py b45_pine): the cup's palms are the pirates'
 // island's and the holiday beach's.
 void lowTideReef(Theme& t) {

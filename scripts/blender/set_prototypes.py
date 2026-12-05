@@ -17177,70 +17177,81 @@ for _n in ('tree-alder', 'tree-willow'):
 
 # ---- TIDEPOOL: the coast's own pines ---------------------------------------------------
 # Tidepool is a reef coast, not a palm beach: its one tree family is the
-# stone pine the sea wind shapes on a rocky shore, in the lawn trees' make
-# (one hand's work: trees_trunk's six flat sides in TREES_BARK, a crown of
-# trees_lobe's faceted lobes shaded by height) and their metres (REAL): a
-# tall bare trunk leaning off the wind, forking near its top into boughs
-# under ONE broad flat umbrella of dark grey-green needles (the sage ramp's
-# dark end: the green ramp's is a lawn's teal), swept a little downwind.
-# Some fourteen metres, three and a half units over a car 0.9 long, the
-# lawn oaks' height. The scatter's two (the beach's scatter, theme.cc
-# lowTideReef) and the stands on the downs (b45_pine_stand). The box's
-# build (trees_lite) keeps two boughs and three lobes of the crown's five.
-B45_PINE_ROWS = (21, 25, 29)     # the needles, well down the sage ramp, by lobe (Tangle's alders' manner)
+# pine the sea wind shapes on a rocky shore, in the lawn trees' metres
+# (REAL). A coastal pine as it stands: a stout trunk, crooked where the
+# wind bent it as it grew, its boughs holding the needles in rounded clumps
+# STACKED up the tree at their own heights, the whole crown an irregular
+# cloud a little taller than it is wide and swept downwind, in a dark
+# blue-green (well down the green ramp). Some fourteen metres, three and a
+# half units over a car 0.9 long, the lawn oaks' height. The clumps are
+# shaded round over shared corners (trees_round), Lite as Full with fewer
+# of them. (Round 45, first make: ONE flat umbrella of faceted lobes on a
+# slim bare trunk read as a savanna acacia from the seat.) The scatter's
+# two are small groups, not lone trees on the sand (theme.cc lowTideReef),
+# and the stands on the downs are b45_pine_stand.
+B45_PINE_ROWS = (24, 27, 30)     # the needles, by clump: dark blue-green down the green ramp
 
-def b45_pine(x, z, k=1.0, lean=0.8, turn=0.0, low=False, sink=0.6):
-    """A stone pine at (x, z), `k` its size: its trunk leans `lean` metres
-    off upright by its fork, toward bearing `turn` (+X at 0, box()'s sense
-    as `local`), and its crown is swept that way; `low` is the broad, low
-    one with two boughs. The trunk runs `sink` under its foot."""
+def b45_pine(x, z, k=1.0, lean=0.6, turn=0.0, low=False, sink=0.6):
+    """A coastal pine at (x, z), `k` its size: its trunk kinks up to its
+    crown, the crown carried `lean` metres downwind toward bearing `turn`
+    (+X at 0, box()'s sense as `local`); `low` is the broad, low one the
+    wind has sheared. The trunk runs `sink` under its foot."""
     lite = trees_lite()
     p = local(x, z, turn)
     def at(dx, y, dz):
-        px, py, pz = p(dx * k, y * k, dz * k)
-        return (px, py, pz)
-    H = 6.8 if low else 8.6                       # the fork
-    rod(at(0.0, -sink / k, 0.0), at(0.3 * lean, H * 0.5, 0.05), 0.62 * k, TREES_BARK, r2=0.5 * k, segs=6)
-    rod(at(0.3 * lean, H * 0.5, 0.05), at(lean, H, 0.2), 0.5 * k, TREES_BARK, r2=0.36 * k, segs=6)
-    top = H + (1.9 if low else 2.4)               # the crown's underside, where the boughs reach it
-    boughs = ((1.0, 0.5), (-0.7, 1.0), (-0.3, -1.1)) if not low else ((1.1, 0.9), (-0.6, -1.0))
-    for bx, bz in boughs[:2 if lite else 3]:
-        rod(at(lean, H - 0.3, 0.2), at(lean + 2.1 * bx, top, 0.2 + 2.1 * bz), 0.3 * k, TREES_BARK, r2=0.17 * k, segs=5)
-    # the umbrella: lobes flattened to a broad, flat-topped crown, its bulk
-    # carried a stride downwind (+X) of the fork
+        return p(dx * k, y * k, dz * k)
+    H = 7.0 if low else 9.2                       # where the trunk ends in the crown
+    def bent(y):                                  # the trunk's and crown's drift downwind at height y
+        return lean * (y / H) ** 1.5
+    kinks = ((0.0, -sink / k, 0.0), (0.35, 0.36 * H, 0.25), (-0.2, 0.68 * H, 0.45), (0.25, H, 0.2))
+    radii = (0.78, 0.62, 0.46, 0.32)
+    for i in range(3):
+        (ax, ay, az), (bx, by, bz) = kinks[i], kinks[i + 1]
+        rod(at(ax + bent(max(ay, 0.0)), ay, az), at(bx + bent(by), by, bz), radii[i] * k, TREES_BARK,
+            r2=radii[i + 1] * k, segs=6)
+    # the clumps: (dx, y, dz, r), each on a bough from the trunk below it
     if low:
-        lobes = (((lean + 0.8, top + 0.9, 0.3), 3.4), ((lean - 2.0, top + 0.6, 1.4), 2.6), ((lean + 3.0, top + 0.5, -1.2), 2.5),
-                 ((lean - 0.6, top + 0.7, -2.4), 2.3), ((lean + 1.6, top + 0.5, 2.6), 2.2))
+        clumps = ((0.6, 9.4, 0.2, 2.6), (3.0, 8.3, 1.0, 2.2), (-2.0, 8.1, -0.9, 2.1), (1.4, 7.4, -2.3, 1.8),
+                  (-1.0, 6.8, 2.0, 1.7), (3.6, 6.6, -0.8, 1.5))
     else:
-        lobes = (((lean + 0.6, top + 1.4, 0.0), 3.6), ((lean - 2.2, top + 0.7, 1.6), 2.6), ((lean + 3.0, top + 0.6, -1.5), 2.7),
-                 ((lean - 0.7, top + 0.9, -2.6), 2.4), ((lean + 1.4, top + 1.2, 2.4), 2.3))
-    for i, ((dx, y, dz), r) in enumerate(lobes[:3 if lite else 5]):
-        rowed(trees_lobe(r * k, at(dx, y, dz), 'sage', scale=(1.15, 0.62, 1.0), yaw=turn + 0.4 * i),
-              B45_PINE_ROWS[i % 3])
+        clumps = ((0.3, 12.6, 0.2, 2.4), (2.3, 11.1, 1.1, 2.1), (-1.8, 10.9, -0.9, 2.1), (0.9, 9.8, -2.2, 1.9),
+                  (-1.4, 9.2, 1.9, 1.8), (2.8, 8.4, -0.6, 1.6), (-2.6, 7.6, -1.6, 1.4))
+    for i, (dx, y, dz, r) in enumerate(clumps[:4 if lite else len(clumps)]):
+        ty = min(y - 0.6 * r, H)                  # the bough leaves the trunk under its clump
+        rod(at(0.25 + bent(ty), ty, 0.2), at(dx + bent(y), y - 0.3 * r, dz), 0.2 * k, TREES_BARK, r2=0.12 * k, segs=5)
+        rowed(trees_round(sphere(r * k, at(dx + bent(y), y, dz), 'green', subdiv=2, flat=False,
+                                 scale=(1.2, 0.68, 1.1), yaw=turn + 0.7 * i)), B45_PINE_ROWS[i % 3])
+
+def b45_pine_group(trees, lean=0.6):
+    """Pines standing together, (x, z, k, turn, low) each in metres."""
+    for (x, z, k, turn, low) in trees:
+        b45_pine(x, z, k, lean=lean, turn=turn, low=low)
 
 @piece(REAL)
 def tree_b45_pine():
-    scatter_tree(lambda: b45_pine(0.0, 0.0))
+    # the scatter's pair: a tall pine and a lower one a few strides off
+    scatter_tree(lambda: b45_pine_group(((0.0, 0.0, 1.0, 0.0, False), (5.5, 4.0, 0.8, 0.4, True))))
 
 @piece(REAL)
 def tree_b45_pine_low():
-    scatter_tree(lambda: b45_pine(0.0, 0.0, lean=1.4, low=True))
+    # ...and its three: a tall one between two broad low ones
+    scatter_tree(lambda: b45_pine_group(((0.0, 0.0, 0.95, 0.0, False), (-5.0, 3.5, 0.85, -0.3, True),
+                                         (4.5, -4.0, 0.75, 0.5, True))))
 
 for _n in ('tree-b45-pine', 'tree-b45-pine-low'):
     PIECES[_n + '-lite'], GROW[_n + '-lite'] = PIECES[_n], GROW[_n]
 
 def b45_pine_stand_build():
     # Tidepool: a stand of the coast's pines on the downs' near flank, where
-    # the palms stood: three, a few strides apart, all leaning and swept the
-    # one way the wind off the sea leans them (away from the road, -X; the
-    # sea is across it), each ONE rigid part laid on the slope at its foot
-    # (anim_drape), its trunk running on under the land so the slope can
-    # fall away without showing air, rocking a degree in the wind. Metres;
-    # +X is the road, it runs along the road (+Z).
-    for tag, (x, z, kk, lean, low) in zip('abc', ((0.5, -13.0, 1.0, 1.6, False), (-4.5, 1.0, 1.15, 2.2, False),
-                                                 (1.0, 14.0, 0.95, 1.8, True))):
-        sway = 'sway:a=%s:d=1:p=%.1f' % ('xz'[ord(tag) % 2], 6.5 + 0.7 * (ord(tag) % 3))
-        with animated('anim_drape+%s#%s' % (sway, tag), (x, 0.0, z)):
+    # the palms stood: four together, all leaning the one way the wind off
+    # the sea leans them (away from the road, -X; the sea is across it),
+    # each ONE rigid part laid on the slope at its foot (anim_drape, still:
+    # the scatter's pines beside it are), its trunk running on under the
+    # land so the slope can fall away without showing air. Metres; +X is
+    # the road, it runs along the road (+Z).
+    for tag, (x, z, kk, lean, low) in zip('abcd', ((0.5, -11.0, 1.0, 1.4, False), (-4.0, -2.0, 1.1, 1.8, False),
+                                                  (1.5, 5.0, 0.85, 1.2, True), (-3.0, 12.0, 0.95, 1.6, False))):
+        with animated('anim_drape#%s' % tag, (x, 0.0, z)):
             b45_pine(x, z, kk, lean=lean, turn=math.pi, low=low, sink=4.0)
     def foot():                                           # (a speck that drapes: the stand levels no clearing)
         with plain_parts():

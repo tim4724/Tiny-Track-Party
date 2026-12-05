@@ -549,7 +549,7 @@ export const TRACKS = {
     // points, Seal Rock stands at the water's edge, the reef's own rock,
     // seals on its low backs. Inland, grassy downs fill
     // both lobes of the lap, their flanks to the kerb, the coast's
-    // wind-shaped stone pines on them, and at the lap's waist
+    // wind-shaped pines on them, in twos and threes, and at the lap's waist
     // a knoll with the same rock breaking out of it; the rock-poolers' vans
     // are parked along their gravel lane by the start straight.
     set: [
