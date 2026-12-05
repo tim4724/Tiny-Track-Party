@@ -16820,12 +16820,20 @@ def alder_grove_build(lite):
 # lawn's scatter is the kit's conifers on all four gardens, so the blossom is
 # what says park. Front (+X) to the road, the crowns inside x 3.4 like the
 # grove's, so it stands where a grove stood. It DRAPES.
-def cherry_petals(x, z, k, i):
-    """The petals fallen under a cherry: a ragged pale ring on the lawn."""
-    n, R = 9, 2.5 * k
-    rim = [(x + R * (0.75 + 0.3 * hash01(i, q)) * math.cos(q * 2 * math.pi / n), 0.07,
-            z + R * (0.75 + 0.3 * hash01(q, i)) * math.sin(q * 2 * math.pi / n)) for q in range(n)]
-    ground_poly([(x, 0.07, z)] + rim, [(0, 1 + (q + 1) % n, 1 + q) for q in range(n)], 'blossom')['ramp'] = 0.1
+def cherry_petals(x, z, k, i, hill=False):
+    """The petals fallen under a cherry: a ragged pale ring on the lawn. On a
+    `hill` it drapes finer, two rings of corners inside its rim and more round
+    it, and lies a hair higher: draped only at its middle and rim, the
+    ground's 9 u chords folded over a slope came up through it and left a
+    pink outline (round 45)."""
+    n, R, y = (12, 2.5 * k, 0.2) if hill else (9, 2.5 * k, 0.07)
+    ring = lambda f: [(x + f * R * (0.75 + 0.3 * hash01(i, q)) * math.cos(q * 2 * math.pi / n), y,
+                       z + f * R * (0.75 + 0.3 * hash01(q, i)) * math.sin(q * 2 * math.pi / n)) for q in range(n)]
+    fan = [(0, 1 + (q + 1) % n, 1 + q) for q in range(n)]
+    rings = (1 / 3, 2 / 3, 1.0) if hill else (1.0,)
+    bands = [(1 + j * n + q, 1 + j * n + (q + 1) % n, 1 + (j + 1) * n + (q + 1) % n, 1 + (j + 1) * n + q)
+             for j in range(len(rings) - 1) for q in range(n)]
+    ground_poly([(x, y, z)] + [p for f in rings for p in ring(f)], fan + bands, 'blossom')['ramp'] = 0.1
 
 def blossom_trees(trees, seat=None):
     def still():
@@ -17908,11 +17916,18 @@ def park_track(pts, ends=(None, None)):
         tx, tz = b[0] - a[0], b[1] - a[1]
         d = math.hypot(tx, tz)
         return tx / d, tz / d
-    def band(profile, color):
+    # Where a length meets a loop's apex (a turnout: the two cross-sections
+    # there are not one frame), its bank and ballast run on PARK_LAP past the
+    # joint into the other's, so no grass shows through the seam (round 45).
+    lap = (PARK_LAP if loop or ends[0] is None else 0.0, PARK_LAP if loop or ends[1] is None else 0.0)
+    def band(profile, color, overlap=False):
         m = len(profile)
         verts, faces = [], []
         for i, (x, z) in enumerate(pts):
             tx, tz = frame(i)
+            if overlap and i in (0, n - 1):
+                e = -lap[0] if i == 0 else lap[1]
+                x, z = x + tx * e, z + tz * e
             for o, y in profile:
                 verts.append((x + tz * o, y, z - tx * o))
         for i in range(n - 1):
@@ -17925,11 +17940,11 @@ def park_track(pts, ends=(None, None)):
     B, D = PARK_BANK, PARK_SKIRT
     # the bank: its crest under the ballast and a skirt each side going down
     # into the land, so it shows as much bank as the bed stands over the lawn
-    band(((1.0 + B + D, -D), (1.0, B), (-1.0, B), (-1.0 - B - D, -D)), 'green')['turf'] = 1
+    band(((1.0 + B + D, -D), (1.0, B), (-1.0, B), (-1.0 - B - D, -D)), 'green', overlap=True)['turf'] = 1
     # each at one row of its ramp: shade() runs a ramp over the whole piece's
     # height, and the home stretch's ballast, under its halt and its train,
     # came out a shade darker than the next length's at their joint
-    rowed(band(((0.85, B), (0.55, B + 0.15), (-0.55, B + 0.15), (-0.85, B)), 'grey'), 2)
+    rowed(band(((0.85, B), (0.55, B + 0.15), (-0.55, B + 0.15), (-0.85, B)), 'grey', overlap=True), 2)
     # the track standing on the ballast, not printed on it (round 45: flat
     # lines on a pale bed): timber sleepers a hand thick, the steel rails on
     # them, each a narrow ridge with a wider foot, shaded round
@@ -17952,10 +17967,11 @@ def park_track(pts, ends=(None, None)):
     foot = PARK_SLEEPER[1] - 0.03
     for sd in (-1, 1):
         o = sd * 0.27
-        rowed(band(((o + 0.045, foot), (o + 0.025, PARK_RAIL_Y), (o - 0.025, PARK_RAIL_Y), (o - 0.045, foot)), 'slate'), 0)
+        rowed(band(((o + 0.032, foot), (o + 0.025, PARK_RAIL_Y), (o - 0.025, PARK_RAIL_Y), (o - 0.032, foot)), 'slate'), 0)
 
 PARK_BANK = 0.4                                                   # the bank's crest over the graded land
 PARK_SKIRT = 1.2                                                  # how far under it the bank's skirts go
+PARK_LAP = 0.4                                                    # a bed's run past a turnout's joint
 PARK_SLEEPER = (PARK_BANK + 0.12, PARK_BANK + 0.25)               # a sleeper's foot (in the ballast) and top
 PARK_RAIL_Y = PARK_SLEEPER[1] + 0.1                               # the rails' top, where the train's wheels run
 
@@ -18546,7 +18562,7 @@ def playground_lawn_build(lite):
         if lite and i in (1, 5, 8):
             continue
         lawn_cherry(x, z, k, c, i)
-        cherry_petals(x, z, k, i)
+        cherry_petals(x, z, k, i, hill=True)
     for i, (x, z, yaw) in enumerate(((-7.0, 33.2, 0.3), (-1.6, 30.6, -0.5), (-12.6, 30.4, 1.2))):
         if not (lite and i == 2):
             playground_table(x, z, yaw)
@@ -18705,7 +18721,7 @@ def playground_grove_build(lite):
         if lite and i % 2:
             continue
         lawn_cherry(x, z, k, c, i + 20)
-        cherry_petals(x, z, k, i + 20)
+        cherry_petals(x, z, k, i + 20, hill=True)
     bench((-37.2, 0.0, 3.0), yaw=math.pi / 2)              # facing the yard and the road over the slide's top
     playground_lamp(-36.8, 6.0, 0.0)
     lie_on_land()
