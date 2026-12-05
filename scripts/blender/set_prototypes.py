@@ -10460,6 +10460,8 @@ def flurry_boathouse():
     # (no dark box for its inside: hung at the walls' middle it read as a
     # black slab floating in the shed, round 45)
     flurry_stood(lambda: flurry_boat(0xcf534f, upturned=False), 0.75, 0.0, -math.pi / 2, 0.22)
+    for x in (0.4, 1.15):                                                      # its trestles, down into the snow
+        box((0.16, 0.84, 0.7), (x, -0.18, 0.0), 0x8a6a46)
     for k in range(2):                                                         # oars on the side wall
         box((1.9, 0.08, 0.08), (0.0, 0.7 + 0.3 * k, D / 2 + 0.06), 0xfff6eb)
         box((0.4, 0.18, 0.13), (0.9, 0.7 + 0.3 * k, D / 2 + 0.06), 0xcf534f)    # (thicker than the shaft: flush, they fought)
