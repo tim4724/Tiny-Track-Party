@@ -11,8 +11,8 @@
 // per track), the DRAFT's pick and options (/gallery-music-draft.json, absent is
 // fine), and every other song, shipped or candidate. The game's songs are read
 // live from its catalogue, so the page cannot claim the game plays something it
-// does not. Picks go to the local dev server (/api/review-music,
-// scratch/review/music-picks.json); nothing here changes what the game plays —
+// does not. Picks go to the local dev server (/api/review-music, which
+// server/index.js keeps); nothing here changes what the game plays —
 // the game was moved onto the picks by hand, and the page says where the two
 // still differ.
 import * as Gallery from './gallery-common.js';
@@ -82,7 +82,7 @@ function checkFile(s) {
   return checked.get(s.key);
 }
 
-// ---- picks (the local dev server's scratch/review/music-picks.json) ----
+// ---- picks (the local dev server's /api/review-music) ----
 let picks = {};
 let canSave = true;
 const status = (text, error) => {

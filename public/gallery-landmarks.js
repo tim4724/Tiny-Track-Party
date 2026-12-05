@@ -671,7 +671,7 @@ timeIn.addEventListener('input', () => { if (inRace()) { lm.pause(true); lm.seek
 timeIn.addEventListener('change', () => { frame.focus(); paintRace(); });
 
 // A REVIEW NOTE: the stage's picture at this moment, pins the viewer drops on
-// it and what they wrote, posted to the dev server (scratch/review/) with
+// it and what they wrote, posted to the dev server (server/index.js keeps it) with
 // where and when it was taken and which set piece each pin points at. A
 // server that will not take it (a deployed preview) gets a download instead.
 const noteDlg = document.getElementById('lm-note-dialog');

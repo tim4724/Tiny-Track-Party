@@ -20,8 +20,27 @@ const PORT = parseInt(process.env.PORT, 10) || 4000;
 // the deployed hosts serve: the E2E suite runs against that, so against the
 // bundles players get (playwright.config.js builds it first).
 const SERVE_SITE = !!process.env.SERVE_SITE;
+// One git query about this checkout ('' without git).
+function git(args) {
+  try {
+    return require('child_process')
+      .execSync(`git ${args}`, { cwd: __dirname, stdio: ['ignore', 'pipe', 'ignore'], timeout: 1000 })
+      .toString().trim();
+  } catch (_) { return ''; }
+}
 const PUBLIC_DIR = path.join(__dirname, '..', SERVE_SITE ? 'site' : 'public');
-const REVIEW_DIR = path.join(__dirname, '..', 'scratch', 'review');
+// REVIEW (the /api/review-* routes). What the reviewer WRITES (notes, verdicts,
+// music picks) goes to the MAIN checkout's scratch/review/, shared by every
+// worktree, because it cannot be written again: a worktree's own scratch/ is
+// gitignored, so removing a worktree that shows no git changes deletes it
+// unasked. The round being judged is the one THIS checkout set up, in its own
+// scratch/review/round.json, so worktrees running rounds at once do not meet.
+function reviewDir() {
+  const common = git('rev-parse --path-format=absolute --git-common-dir');
+  return common ? path.join(path.dirname(common), 'scratch', 'review') : path.join(__dirname, '..', 'scratch', 'review');
+}
+const REVIEW_DIR = reviewDir();
+const ROUND_FILE = path.join(__dirname, '..', 'scratch', 'review', 'round.json');
 const REVIEW_NOTE_MAX = 48 * 1024 * 1024;
 // partyplug (the transport kit) lives OUTSIDE public/ as a clearly-separate
 // vendored dependency, served via the remap below (site/ carries its own
@@ -29,14 +48,7 @@ const REVIEW_NOTE_MAX = 48 * 1024 * 1024;
 const PARTYPLUG_DIR = path.join(__dirname, '..', 'partyplug');
 
 // The working tree's HEAD, for the version label ('' without git).
-function detectLocalSha() {
-  try {
-    return require('child_process')
-      .execSync('git rev-parse HEAD', { cwd: __dirname, stdio: ['ignore', 'pipe', 'ignore'], timeout: 1000 })
-      .toString().trim();
-  } catch (_) { return ''; }
-}
-const GIT_SHA = detectLocalSha();
+const GIT_SHA = git('rev-parse HEAD');
 
 // Relay override (dev/E2E): RELAY_URL=ws://… points every served page at a
 // local relay — injected into each HTML's <meta name="relay-url"> (read by
@@ -136,9 +148,9 @@ const server = (TLS ? require('https').createServer.bind(null, TLS) : http.creat
 
   // REVIEW, for /gallery-landmarks.html: notes taken on the stage, and a round
   // of items set up to be judged there with the verdicts given on it; and for
-  // /gallery-music.html, the song picked for each track. It reads
-  // and writes the checkout's scratch/review/ (gitignored), so it exists only on
-  // this local host (no deployed host has it) and answers only this machine.
+  // /gallery-music.html, the song picked for each track. It reads and writes
+  // scratch/review/ (REVIEW_DIR says which), so it exists only on this local
+  // host (no deployed host has it) and answers only this machine.
   if (urlPath.startsWith('/api/review-')) {
     if (!['127.0.0.1', '::1', '::ffff:127.0.0.1'].includes(req.socket.remoteAddress)) {
       sendJson(res, 403, { error: 'review is kept on a local dev server only' });
@@ -153,7 +165,8 @@ const server = (TLS ? require('https').createServer.bind(null, TLS) : http.creat
       });
     };
     // A NOTE: a picture of the stage, what the viewer wrote on it and where in
-    // the lap it was taken, for whoever works the note off.
+    // the lap it was taken, for whoever works the note off, and the checkout
+    // it was taken on: a note can be about work that lives only there.
     if (urlPath === '/api/review-note' && req.method === 'POST') {
       readJson(REVIEW_NOTE_MAX, ({ meta, note, pins, png, marked }) => {
         const track = String((meta && meta.track) || 'track').replace(/[^a-z0-9-]/gi, '');
@@ -162,16 +175,17 @@ const server = (TLS ? require('https').createServer.bind(null, TLS) : http.creat
         fs.mkdirSync(REVIEW_DIR, { recursive: true });
         fs.writeFileSync(path.join(REVIEW_DIR, `${id}.png`), image(png, 'png'));
         if (marked) fs.writeFileSync(path.join(REVIEW_DIR, `${id}-pins.jpg`), image(marked, 'jpeg'));
-        fs.writeFileSync(path.join(REVIEW_DIR, `${id}.json`), JSON.stringify({ id, note, pins, meta }, null, 2) + '\n');
-        sendJson(res, 200, { id, dir: path.relative(path.join(__dirname, '..'), REVIEW_DIR) });
+        const [sha, branch] = git('rev-parse HEAD --abbrev-ref HEAD').split('\n');
+        const checkout = { worktree: path.join(__dirname, '..'), branch, sha };
+        fs.writeFileSync(path.join(REVIEW_DIR, `${id}.json`), JSON.stringify({ id, note, pins, meta, checkout }, null, 2) + '\n');
+        sendJson(res, 200, { id, dir: REVIEW_DIR });
       });
       return;
     }
     // A ROUND: round.json, written by whoever sets the round up (its shape is
     // scripts/review-round.example.json), answered with the verdicts given on
     // it so far. No round file is a 404, and the gallery shows no panel.
-    const roundFile = path.join(REVIEW_DIR, 'round.json');
-    const readRound = () => (fs.existsSync(roundFile) ? JSON.parse(fs.readFileSync(roundFile, 'utf8')) : null);
+    const readRound = () => (fs.existsSync(ROUND_FILE) ? JSON.parse(fs.readFileSync(ROUND_FILE, 'utf8')) : null);
     const verdictsFile = (round) => path.join(REVIEW_DIR, `verdicts-${String(round).replace(/[^\w-]/g, '')}.json`);
     const readVerdicts = (round) => (fs.existsSync(verdictsFile(round)) ? JSON.parse(fs.readFileSync(verdictsFile(round), 'utf8')) : {});
     if (urlPath === '/api/review-round' && req.method === 'GET') {
@@ -200,8 +214,9 @@ const server = (TLS ? require('https').createServer.bind(null, TLS) : http.creat
         const verdicts = readVerdicts(round);
         verdicts[id] = { decision: decision || null, note: String(note || '').trim(), answers: said,
                          at: new Date().toISOString(), title: item.title || id };
+        fs.mkdirSync(REVIEW_DIR, { recursive: true });
         fs.writeFileSync(verdictsFile(round), JSON.stringify(verdicts, null, 2) + '\n');
-        sendJson(res, 200, { verdict: verdicts[id], file: path.relative(path.join(__dirname, '..'), verdictsFile(round)) });
+        sendJson(res, 200, { verdict: verdicts[id], file: verdictsFile(round) });
       });
       return;
     }
@@ -238,7 +253,7 @@ const server = (TLS ? require('https').createServer.bind(null, TLS) : http.creat
         else delete picks[track];
         fs.mkdirSync(REVIEW_DIR, { recursive: true });
         fs.writeFileSync(picksFile, JSON.stringify(picks, null, 2) + '\n');
-        sendJson(res, 200, { pick: picks[track] || null, file: path.relative(path.join(__dirname, '..'), picksFile) });
+        sendJson(res, 200, { pick: picks[track] || null, file: picksFile });
       });
       return;
     }
