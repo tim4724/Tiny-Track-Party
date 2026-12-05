@@ -139,9 +139,10 @@ def shade():
         me, (x, y) = o.data, SWATCH[o['swatch']]
         uv, k = me.uv_layers[0], o.get('ramp', 1.0)
         row = o.get('row')                        # rowed(): one shade off the ramp, whatever the height
+        vrows = o.get('vrows')                    # s45_graded_sheet(): a row per vertex, a wash across a sheet
         for loop in me.loops:
             f = max(0.0, min(1.0, (o.matrix_world @ me.vertices[loop.vertex_index].co).z / top))
-            r = row if row is not None else (1 - f) * RAMP * k
+            r = vrows[loop.vertex_index] if vrows is not None else row if row is not None else (1 - f) * RAMP * k
             uv.data[loop.index].uv = ((x + 12) / 128, 1 - (y + 0.5 + r) / 128)
 
 # ---- primitives (glTF frame) ---------------------------------------------------
@@ -302,6 +303,29 @@ def rowed(o, row):
     grey ramp's lifted slate), the same at every height."""
     o['row'] = row
     return o
+
+def s45_graded_sheet(rings, rows, color, name):
+    """One sheet of `color` through `rings` of glTF points (each the same
+    length, consecutive rings joined by quads, the vertices shared), each
+    ring at its own row of the swatch's ramp (`rows`, one a ring, or one a
+    point of it): the shade washes smoothly from ring to ring instead of stepping in bands
+    (a frozen lake drawn as rings of three blues read as a target, round 45).
+    Turned to face up."""
+    n = len(rings[0])
+    verts = [v for ring in rings for v in ring]
+    faces = [(j * n + i, j * n + i + 1, (j + 1) * n + i + 1, (j + 1) * n + i)
+             for j in range(len(rings) - 1) for i in range(n - 1)]
+    me = bpy.data.meshes.new(name)
+    me.from_pydata([tuple(P(*v)) for v in verts], [], faces)
+    me.update()
+    up = sum(p.normal.z for p in me.polygons)
+    if up < 0:
+        for p in me.polygons:
+            p.flip()
+    o = bpy.data.objects.new(name, me)
+    bpy.context.scene.collection.objects.link(o)
+    o['vrows'] = [float(r[i] if isinstance(r, (list, tuple)) else r) for r in rows for i in range(n)]
+    return paint(o, color)
 
 def skin(verts, faces, color, out):
     """One-sided faces (a sheet of water on rock), each turned to face `out`
@@ -9883,49 +9907,62 @@ def rounded(pts, times=2):
 # -Z at x ~12 on its stilts and then its berm, and bends away round to +X. The
 # lake keeps five units and more off it. Flurry's SET_GROUND holds the plain
 # under it (a `plain`: nothing goes under the plain, so the ice lies ON it and
-# the bank round it stands up from it).
+# the bank round it stands up from it). West of it the land rises toward the
+# cabins by the line, and the 9 u grid's chords from there climb over the
+# plain's edge: the west shore is drawn in where they leave the plain (the
+# ground sampled over the piece, round 45; the oval's west third lay under a
+# wedge of snow). Re-sample if the land or the piece moves.
 LAKE_C, LAKE_RX, LAKE_RZ = (-3.0, -1.5), 9.0, 12.0
+LAKE_INLET = 0.07                  # the stream's mouth: its angle round the middle (set-flurry-stream)
 
 def lake_rim(a, inset=0.0):
     """The lake's shore at angle `a` round its middle, `inset` in from it: an
-    oval worn a little out of true, smooth all round."""
+    oval worn a little out of true, smooth all round, its west side drawn in
+    off the rising land."""
     k = 1.0 + 0.05 * math.sin(2 * a + 0.6) + 0.03 * math.sin(3 * a + 1.9)
-    return (LAKE_C[0] + math.cos(a) * (LAKE_RX * k - inset), LAKE_C[1] + math.sin(a) * (LAKE_RZ * k - inset))
+    west = 4.0 * max(0.0, -math.cos(a)) ** 2 + 1.5 * math.exp(-((a - 3.3) / 0.25) ** 2)
+    return (LAKE_C[0] + math.cos(a) * (LAKE_RX * k - west - inset), LAKE_C[1] + math.sin(a) * (LAKE_RZ * k - inset))
+
+def lake_at(a, f):
+    """The point `f` of the way out from the lake's middle to its shore at `a`."""
+    x, z = lake_rim(a)
+    return (LAKE_C[0] + (x - LAKE_C[0]) * f, LAKE_C[1] + (z - LAKE_C[1]) * f)
 
 @piece(1.0)
 def frozen_lake():
     # Flurry: a frozen lake beside the run down off the bridge, a racer
-    # looking down onto it from the deck: one smooth oval of ice lying a hand
-    # under the bank of snow drifted round its shore, pale at the edge and a
-    # deeper blue in the middle where the ice is clear and thick, cracks
-    # running across it from the shore and a ring of them where it has
-    # heaved. On it the village's skaters glide round their rink (anim_path;
-    # carried by their skates, they hold their pose), a snowman stands by the
-    # rink; the fishing huts at its south end are the hamlet's
+    # looking down onto it from the deck: one smooth sheet of ice lying a hand
+    # under the bank of snow drifted round its shore, one pale blue washing a
+    # little deeper toward the middle (rings of three blues read as a target),
+    # a few faint cracks in from the shore. On it the village's skaters glide
+    # round their rink (anim_path; carried by their skates, they hold their
+    # pose), a snowman stands by the rink; the fishing huts at its south end are the hamlet's
     # (set-lake-hamlet). (Two flat
     # sheets of jagged ice either side of the road read as nothing from the
     # seat: no bank, no depth, no line on them.)
     N = 32 if LITE else 48                             # (the box's lake: two thirds of the shore's spokes, three skaters)
-    def ring(inset, y):
-        return [(x, y, z) for x, z in (lake_rim(i / N * 2 * math.pi, inset) for i in range(N + 1))]
-    # the ice, out from the middle: the clear deep blue, then paler to the shore
-    rings = [[(LAKE_C[0], 0.05, LAKE_C[1])] * (N + 1), ring(5.0, 0.05), ring(2.6, 0.05), ring(0.0, 0.05)]
-    for j, (sw, row) in enumerate((('blue', 3), ('sky', 17), ('sky', 8))):
-        o = sheet([rings[j], rings[j + 1]], (lambda sw: lambda i, jj, nn: sw)(sw), 'ice')[0]
-        rowed(o, row)
+    # the ice, out from the middle to the shore: one blue, a shade deeper
+    # in the middle, washing out to the shore's paler one
+    fs = (0.0, 0.3, 0.55, 0.75, 0.9, 1.0)
+    rings = [[(x, 0.05, z) for x, z in (lake_at(i / N * 2 * math.pi, f) for i in range(N + 1))] for f in fs]
+    s45_graded_sheet(rings, [15 - 6 * smooth01(f) for f in fs], 'sky', 'ice')
     # the bank of snow round it: up from the ice to a crest over the shore and
-    # down to the plain outside, wider and higher in turn round the lake
+    # down to the plain outside, wider and higher in turn round the lake, and
+    # open where the stream comes in on the east shore under the road
+    # (set-flurry-stream's west arm, LAKE_INLET in this frame)
     bank = []
     for i in range(N + 1):
         a = i / N * 2 * math.pi
         w = 0.35 + 0.15 * math.sin(3 * a + 0.4)
+        da = abs((a - LAKE_INLET + math.pi) % (2 * math.pi) - math.pi)
+        o = smooth01((da - 0.3) / 0.16)
         prof = [(0.0, 0.05), (-0.35, 0.3 + w * 0.3), (-0.8 - w, 0.42 + w * 0.3), (-1.5 - 2 * w, 0.2), (-2.4 - 2 * w, -0.06)]
-        bank.append([(lambda p: (p[0], y, p[1]))(lake_rim(a, d)) for d, y in prof])
+        bank.append([(lambda p: (p[0], 0.05 + (y - 0.05) * o if y > 0 else y, p[1]))(lake_rim(a, d)) for d, y in prof])
     for o in sheet(bank, lambda i, j, nn: SNOW, 'bank'):
         snowy(o, 0.4)
-    # the cracks: dark lines in the ice, a hand wide, jagged, in from the
-    # shore and round the heave, each a strip of quads a hair over the ice
-    def crack(pts, w=0.13):
+    # the cracks: faint lines in the ice, a hand wide, jagged, in from the
+    # shore, each a strip of quads a hair over the ice, a few shades under it
+    def crack(pts, w=0.11):
         rows = []
         for i, (x, z) in enumerate(pts):
             (ax, az), (bx, bz) = pts[max(0, i - 1)], pts[min(len(pts) - 1, i + 1)]
@@ -9934,8 +9971,8 @@ def frozen_lake():
             nx, nz = tz / ln, -tx / ln
             ww = w * (0.4 if i in (0, len(pts) - 1) else 1.0)
             rows.append([(x - nx * ww / 2, 0.065, z - nz * ww / 2), (x + nx * ww / 2, 0.065, z + nz * ww / 2)])
-        for o in sheet(rows, lambda i, j, nn: 'blue', 'crack'):
-            rowed(o, 12)
+        for o in sheet(rows, lambda i, j, nn: 'sky', 'crack'):
+            rowed(o, 21)
     def jag(x0, z0, x1, z1, n, amp, seed):
         out = []
         for i in range(n + 1):
@@ -9945,14 +9982,10 @@ def frozen_lake():
             ln = math.hypot(dx, dz)
             out.append((x0 + dx * t - dz / ln * off, z0 + dz * t + dx / ln * off))
         return out
-    for k, (a0, a1, f) in enumerate(((0.3, 1.2, 0.55), (1.9, 2.6, 0.6), (3.4, 3.0, 0.5), (4.6, 5.3, 0.62),
-                                     (5.6, 0.1, 0.45))):
-        x0, z0 = lake_rim(a0, 0.4)
-        x1, z1 = lake_rim(a1, LAKE_RX * f)
+    for k, (a0, a1, f) in enumerate(((0.3, 1.2, 0.45), (1.9, 2.6, 0.4), (4.6, 5.3, 0.38), (5.6, 0.1, 0.55))):
+        x0, z0 = lake_at(a0, 0.96)
+        x1, z1 = lake_at(a1, f)
         crack(jag(x0, z0, x1, z1, 6, 0.35, 11 + k))
-    heave = [(LAKE_C[0] + 1.5 + math.cos(a) * 2.2, LAKE_C[1] - 4.0 + math.sin(a) * 1.6)
-             for a in (i / 9 * 2 * math.pi for i in range(10))]
-    crack(heave, 0.11)
     # the rink: an oval on the ice, the skaters spread round it
     M = 14
     rc, rx, rz = (-3.0, 3.5), 4.0, 4.8
@@ -9967,7 +10000,7 @@ def frozen_lake():
         with animated('anim_path:c=rink:p=24:o=%.3f:f=1#%d' % (n / len(skaters), n), at):
             skater(at[0], at[1], at[2], coat, hat)
     # on the ice by the rink, a snowman in a hat
-    snowman((-9.0, 0.07, 4.5), hat=True)
+    snowman((-5.6, 0.07, -5.8), hat=True)
 
 def glacier_igloo(cx, cz, R, yaw, rows=4, upto=None):
     """An igloo at (cx, cz), `R` its radius: courses of blocks cut from the
@@ -10013,8 +10046,7 @@ def igloo_camp():
     # where the snow castle stood (the user's pick): a great igloo and three
     # lesser ones round a trodden yard, every one of ice blocks under a cap of
     # snow, its tunnel and dark doorway turned to the road (+X) or the yard;
-    # a fifth still going up, its blocks cut and stacked beside it with the
-    # saw; a wall of blocks at their back against the wind; the expedition's
+    # a fifth still going up, its blocks cut and stacked beside it; a wall of blocks at their back against the wind; the expedition's
     # gear between them: a loaded cargo sledge and one of fuel drums, skis
     # and poles stood in the snow, crates under a tarp, a line of drying
     # clothes, and the radio mast flying the red flag over it all. Nobody
@@ -10028,8 +10060,6 @@ def igloo_camp():
     glacier_igloo(-2.6, 6.6, 1.4, 0.0, upto=2)                       # the one still going up
     for k, (dx, dz, yw) in enumerate(((1.9, 0.3, 0.2), (2.2, 0.9, -0.3), (2.0, 0.55, 0.6), (2.7, 0.2, 1.1))):
         snowy(box((0.6, 0.36, 0.42), (-2.6 + dx, 0.18 + (0.36 if k == 2 else 0.0), 6.6 + dz), (ICE, ICE2)[k % 2], yaw=yw), 0.35)
-    box((0.08, 0.5, 0.7), (0.4, 0.3, 8.0), 0x868ba1, roll=0.5)       # the snow saw, stood in a block
-    box((0.1, 0.16, 0.2), (0.52, 0.56, 8.3), 0x7a5a3a, roll=0.5)
     for k in range(9):                                               # the wind wall at their back
         a = -1.25 + 0.31 * k
         x, z = -1.8 - 6.3 * math.cos(a), 0.4 + 7.6 * math.sin(a)
@@ -10298,7 +10328,7 @@ def log_cabin():
     # Flurry: a corner of the village by the line at its real size beside a
     # car: a log cabin two and a half units across and two smaller ones
     # either side of it, their chimneys smoking, the woodpile under its
-    # lean-to between them, a sled by the door. On the bench the track's
+    # lean-to between them. On the bench the track's
     # land raises off the start straight's verge for it (tracks.js flurry
     # `land`; on the plain they stood under the road's own height, behind
     # its bank to the eaves): each cabin level halfway between the lowest
@@ -10307,8 +10337,8 @@ def log_cabin():
     # footing running on down to the plain, so the bench buries its uphill
     # side a little and its footing shows a little at the downhill one, a
     # cabin on a slope (on a post under its middle, a cabin floor stood off
-    # the falling snow on one pole); the woodpile and the sled drape, so the
-    # piece levels nothing.
+    # the falling snow on one pole); the woodpile drapes, so the piece
+    # levels nothing.
     cabins = ((0.0, 0.0, 2.1, 0.58, 1.5), (-1.2, 2.6, 1.97, 0.42, True), (-0.4, -3.9, 2.11, 0.48, True))
     for cx, cz, floor, k, smoke in cabins:
         flurry_stood(lambda: log_cabin_at(cx, cz, k, smoke=smoke, footing=floor + 0.3),
@@ -10316,7 +10346,6 @@ def log_cabin():
     join_still('cabins')
     def lying():
         woodpile(0.2, -2.2, 0.3)
-        sled(2.2, 0.03, -0.9, -math.pi / 2, color=0xcf534f, L=0.8)          # left on the trodden path
         # snow banked against every cabin's corners, on the land as drawn:
         # a cabin stands level on a falling bench, and its stone footing
         # showed under the downhill corner like a plinth
@@ -10328,7 +10357,7 @@ def log_cabin():
     draped('yard', lying)
     def paths():
         # the snow trodden from the right doorstep along the cabins' fronts,
-        # clear of the corner drifts, the sled left on it: packed snow a shade
+        # clear of the corner drifts: packed snow a shade
         # bluer than what lies round it (round 43: in the snow's own white the
         # path all but vanished). Cut the print into small cells so it follows
         # the snow at the three doors.
@@ -10406,13 +10435,6 @@ def flurry_ice_hut(color, pipe=False, window=0xffc044):
     if pipe:
         box((0.12, 0.42, 0.12), (-0.25, 1.25, -0.2), 0x555b66)
 
-def flurry_tip_up(x, z, y=0.06, yaw=0.0):
-    """A hole cut in the ice in its ring of shavings and a tip-up's flag over it."""
-    snowy(cyl(0.3, 0.04, (x, y, z), 0xf3f7fb, segs=8), 0.4)
-    cyl(0.17, 0.045, (x, y + 0.01, z), 0x2f3a4a, segs=8)     # (its foot off the ring's: no two colours in one plane)
-    box((0.07, 0.5, 0.07), (x + 0.28, y + 0.25, z), 0x7a5a3a)
-    box((0.06, 0.16, 0.24), (x + 0.28, y + 0.45, z + 0.14), 0xff7e44, yaw=yaw)
-
 def flurry_boat(color, upturned=True):
     """A rowing boat about the origin along Z, keel up on the snow (or the
     right way up): the hull a board cut to its sheer, a keel, two thwarts."""
@@ -10421,9 +10443,9 @@ def flurry_boat(color, upturned=True):
         prism([(-L, 0.0), (L * 0.85, 0.0), (L, 0.16), (L * 0.6, 0.36), (-L * 0.7, 0.38), (-L, 0.22)], 0.0, W, color)
         box((0.1, 0.08, 1.7), (0.0, 0.41, -0.05), 0x6e4a32)
         snowy(box((0.4, 0.07, 1.0), (0.0, 0.43, -0.1), 0xf3f7fb), 0.5)
-    else:
+    else:                                          # (under the boathouse's roof: its boards bare, no snow in it)
         prism([(-L, 0.12), (-L * 0.7, 0.0), (L * 0.6, 0.0), (L, 0.2), (L, 0.42), (-L, 0.4)], 0.0, W, color)
-        snowy(box((W - 0.12, 0.08, 1.7), (0.0, 0.42, 0.0), 0xf3f7fb), 0.5)
+        rowed(box((W - 0.12, 0.08, 1.7), (0.0, 0.42, 0.0), 'brown'), 22)
         for zz in (-0.4, 0.35):
             box((W + 0.04, 0.07, 0.16), (0.0, 0.46, zz), 0x9a7b55)
 
@@ -10433,8 +10455,11 @@ def flurry_boathouse():
     its trestles with its bow out of the door, oars racked on the side."""
     W, D, H = 2.2, 2.6, 1.5
     lean_shed(0.0, 0.0, W, D, H - 0.2, H + 0.2, t=0.14)
-    box((W - 0.4, 0.5, D - 0.4), (-0.05, 0.75, 0.0), 0x38383d)                # the dark inside
+    # (no dark box for its inside: hung at the walls' middle it read as a
+    # black slab floating in the shed, round 45)
     flurry_stood(lambda: flurry_boat(0xcf534f, upturned=False), 0.75, 0.0, -math.pi / 2, 0.22)
+    for x in (0.4, 1.15):                                                      # its trestles, down into the snow
+        box((0.16, 0.84, 0.7), (x, -0.18, 0.0), 0x8a6a46)
     for k in range(2):                                                         # oars on the side wall
         box((1.9, 0.08, 0.08), (0.0, 0.7 + 0.3 * k, D / 2 + 0.06), 0xfff6eb)
         box((0.4, 0.18, 0.13), (0.9, 0.7 + 0.3 * k, D / 2 + 0.06), 0xcf534f)    # (thicker than the shaft: flush, they fought)
@@ -10498,15 +10523,14 @@ def flurry_hamlet_build(lite):
     # hill, each turned its own way to the lake and the road, their chimneys
     # smoking; the boathouse on the shore with a boat drawn up inside and
     # another keel-up beside it, the catch on its drying rack, a woodpile,
-    # sleds and skis by the doors; from the boathouse a timber jetty out over
-    # the bank onto the ice, a lantern at its head; and off the jetty, on the
-    # ice beside the road, the village's painted fishing huts round their
-    # holes, tip-ups flagged, a sledge of gear. Nobody about: their things say
+    # skis by a door; from the boathouse a timber jetty out over the bank
+    # onto the ice, a lantern at its head; and off the jetty, on the ice
+    # beside the road, the village's painted fishing huts. Nobody about: their things say
     # who lives here. Built on the ground sampled under it (HAMLET_G), the
     # trodden paths between the doors draped, so it levels nothing; the ice is
     # the lake's (set-frozen-lake), a hand over the plain. The lite build
-    # keeps every third fir of the forest's edge and leaves the drying rack,
-    # the tip-ups and the sledge of gear out.
+    # keeps every third fir of the forest's edge and leaves the drying rack
+    # out. (No sleds and no holes cut in the ice: the user's round 45.)
     G = flurry_hamlet_ground
     def foot(x, z, r):
         return min(G(x + dx, z + dz) for dx in (-r, 0, r) for dz in (-r, 0, r)) - 0.08
@@ -10536,14 +10560,6 @@ def flurry_hamlet_build(lite):
         flurry_stood((lambda color, pipe: lambda: flurry_ice_hut(color, pipe, 0xfff6eb if color == 0xffc044 else 0xffc044))(color, pipe),
                      x, z, yaw, 0.06)
     marker('anim_smoke:s=0.6#hut', (1.5, 1.5, 11.5))
-    for x, z in (() if lite else ((2.9, 10.9), (5.3, 14.0), (2.6, 16.4), (0.2, 12.9))):
-        flurry_tip_up(x, z, yaw=0.4 * x)
-    # a sledge of gear on the ice, the auger stood by it
-    if not lite:
-        sled(3.0, 0.06, 13.9, 0.6, color=0xcf534f, L=0.9)
-        box((0.42, 0.28, 0.3), (2.95, 0.3, 13.93), 0x9a7b55, yaw=0.6)
-        box((0.1, 0.8, 0.1), (3.7, 0.46, 14.4), 0x555b66)
-        box((0.4, 0.08, 0.08), (3.7, 0.86, 14.4), 0xff7e44)
     # the forest's edge behind the cabins, up the hill the road bends away under
     for n, (x, z, k) in enumerate(((-6.2, -4.2, 2.0), (-8.8, -1.2, 1.7), (-5.2, -9.6, 2.2), (-9.6, -7.4, 1.9),
                                    (0.8, -11.2, 2.1), (4.2, -8.4, 1.7), (-2.6, -13.2, 2.3), (4.6, -13.4, 1.7),
@@ -10555,7 +10571,7 @@ def flurry_hamlet_build(lite):
         (spruce if n % 4 == 1 else pine)((x, g - 0.35 * k, z), k)
         box((0.24 * k, g, 0.24 * k), (x, g / 2 - 0.35 * k, z), 'salmon')['chamfer'] = 0
     join_still('hamlet')
-    # what lies on the snow as drawn: the trodden paths, sleds and skis by the doors
+    # what lies on the snow as drawn: the trodden paths, skis by the big cabin's door
     def lying():
         def path(p0, p1, w=0.7):
             L = math.hypot(p1[0] - p0[0], p1[1] - p0[1])
@@ -10568,8 +10584,6 @@ def flurry_hamlet_build(lite):
         path((2.0, 2.6), (-3.6, 4.6))
         path((-1.6, 1.2), (-0.6, 3.6))
         path((0.2, -6.2), (2.2, -1.6), 0.6)
-        sled(5.4, 0.0, -4.8, 0.3, color=0xcf534f, L=0.9)
-        sled(-0.6, 0.0, 1.3, 2.0, color=0x3f7bd9, L=0.8)
         for k in range(2):                           # a pair of skis stood in the snow by the big cabin's door
             box((0.07, 1.1, 0.14), (5.4, 0.5, -2.3 + 0.2 * k), 0xcf534f, roll=0.12)
     draped('lying', lying)
@@ -10583,13 +10597,14 @@ def rail_fence(pts, step=3.2):
     for x, z in bld_fence(pts, 'snow', h=0.9, step=step, rails=(0.32, 0.66), sunk=0.1):
         snowy(box((0.24, 0.08, 0.24), (x, 0.93, z), 0xf3f7fb), 0.5)
 
-def lane_sheet(pts, w=1.3, fork=None):
+def lane_sheet(pts, w=1.3, fork=None, fade=0):
     """A trodden lane through the (x, z) points, a row every unit or so, a
     hand over y = 0 for a drape: packed snow a shade greyer than what lies
     round it, two ruts worn through to the grit (the ice's pale blue made a
     second stream of it). A bend is mitred: its row lies on the bend's
     bisector. `fork` is its first row where it leaves a junction
-    (lane_fork), cut to its neighbours there."""
+    (lane_fork), cut to its neighbours there. `fade` rows at its end narrow
+    it to nothing: a path that peters out in the snow, not cut square."""
     prof = ((-w / 2, 0.04), (-0.42, 0.06), (-0.2, 0.06), (0.0, 0.06), (0.2, 0.06), (0.42, 0.06), (w / 2, 0.04))
     stops = []
     for k, ((ax, az), (bx, bz)) in enumerate(zip(pts, pts[1:])):
@@ -10606,6 +10621,7 @@ def lane_sheet(pts, w=1.3, fork=None):
         ta, tb = ta or tb, tb or ta
         tx, tz = unit2(ta[0] + tb[0], ta[1] + tb[1])
         m = 1.0 / max(0.5, tx * ta[0] + tz * ta[1])              # the mitre's stretch across a bend
+        m *= min(1.0, (len(stops) - 1 - k) / fade) if fade else 1.0
         rows.append([(x + tz * d * m, y, z - tx * d * m) for d, y in prof])
     for o in sheet(rows, lambda i, j, nn: 'gravel' if j in (1, 4) else 'white', 'lane'):
         rowed(o, 20 if o['swatch'] == 'gravel' else 27)
@@ -10689,8 +10705,8 @@ def flurry_fields(lite=False):
     def lying():
         rail_fence([(5.0, -15.0), (5.0, -4.6)])                               # along the road, the gateway in it
         rail_fence([(5.0, -1.0), (4.6, 5.0), (3.2, 9.6), (2.4, 12.6)])        # (bending off the road's bank as it closes in)
-        for z in (-4.6, -1.0):                                                 # the gateposts
-            box((0.26, 1.5, 0.26), (5.0, 0.6, z), 0x6e4a32)
+        for z in (-4.6, -1.0):                                                 # the gateposts (the fence's brown: 0x6e4a32 snapped to black)
+            box((0.26, 1.5, 0.26), (5.0, 0.6, z), 0x8a6a46)
         if lite:
             return
         rail_fence([(5.0, -4.6), (2.2, -4.2)], step=9.0)                       # the gate, swung right open along the lane's side
@@ -10701,7 +10717,7 @@ def flurry_fields(lite=False):
         # through a gateway in the far fence (its arms ended in open snow)
         lane_fork((1.5, -2.8), [[(5.6, -2.8)], [(1.3, 6.0), (1.3, 13.4)], [(-3.6, -6.4), (-4.4, -7.0)]])
         for (x, z) in ((0.2, 13.4), (2.4, 12.6)):                              # the far gateway's posts
-            box((0.26, 1.5, 0.26), (x, 0.6, z), 0x6e4a32)
+            box((0.26, 1.5, 0.26), (x, 0.6, z), 0x8a6a46)
         # the bales stacked by the barn (four stood alone out in the field)
         for k, (x, z) in enumerate(((-4.3, -5.0), (-5.6, -5.1), (-6.9, -5.2), (-5.5, -3.8))):
             # (each lies along X under its cap: turned about its own end, the bale swung out from under it)
@@ -10738,65 +10754,108 @@ def flurry_farm(lite=False):
         rail_fence([(3.2, 12.0), (-3.0, 12.6)])
         rail_fence([(3.2, -12.0), (-3.0, -12.6)])
         lane_fork((-0.5, -2.3), [[(3.8, -2.2)], [(-3.4, -2.6)], [(-2.4, 2.0), (-4.4, 4.6), (-5.2, 6.0)]], 1.1)   # to the house's door and the byre's
-        sled(-1.6, 0.0, -4.2, 0.5, color=0xcf534f, L=0.8)
     draped('yard', lying)
 
-# (each arm from where it comes out of the road's bank, the strip and the kerb
-# past it: the culvert's mouth at the west one's head)
-STREAM_WEST = ((-5.6, 6.3), (-8.4, 9.4), (-10.8, 12.4), (-12.6, 15.6), (-13.8, 18.4), (-14.6, 20.6))
-STREAM_EAST = ((6.4, -7.6), (8.4, -10.6), (10.2, -13.6), (11.6, -16.4), (12.6, -18.6))
+# The stream's line, the way it flows (u 0.815, astride the road: +X east, +Z
+# up the lap), in the bed the track's land leaves it (tracks.js flurry `land`,
+# its plain), on the bed's low line as the ground is drawn (sampled over the
+# piece, round 45: re-sample if the land moves). The east arm comes down off
+# the hills to the culvert's mouth in the road's east bank; the west arm comes
+# out of the culvert's west mouth, under the footbridge, down the bed and
+# under the run down off the bridge (its deck on piers, clear of them) into
+# the lake's east shore (set-frozen-lake, its inlet). Each arm starts inside
+# its culvert's headwall.
+STREAM_EAST = ((7.7, -20.2), (8.0, -17.6), (8.4, -15.0), (8.4, -12.6), (7.8, -10.8), (6.7, -9.1))
+STREAM_WEST = ((-5.4, 6.3), (-7.0, 8.0), (-8.4, 9.4), (-10.2, 11.6), (-12.0, 14.0), (-13.8, 16.6),
+               (-15.6, 19.3), (-17.1, 22.1), (-18.5, 25.0), (-19.8, 27.9), (-21.2, 30.6), (-23.0, 32.6),
+               (-25.2, 33.7), (-27.6, 34.1), (-30.0, 33.8), (-31.6, 33.6))
+# The culverts' headwalls at the foot of the road's banks, along the road
+# (x, z, yaw of the wall's length; its face to the stream)
+STREAM_CULVERTS = ((7.0, -9.55, 0.44), (-5.75, 6.65, 0.28 + math.pi))
+
+def s45_culvert(w=4.6, h=0.8, gap=2.6):
+    """A culvert's headwall about the origin, its face to +X and its length
+    along Z: a wall of grey stone from under the snow to a little below the
+    road's verge, a cap of snow on it, and in its face the dark low arch the
+    stream runs into, a hand proud of the stone. Built on y = 0 (the plain),
+    its foot sunk."""
+    box((0.45, h + 0.3, w), (-0.1, (h - 0.3) / 2, 0.0), 0x868ba1)
+    snowy(box((0.6, 0.14, w + 0.12), (-0.1, h + 0.05, 0.0), 0xf3f7fb), 0.5)
+    arch = [(gap / 2, -0.25), (gap / 2, 0.2)]
+    arch += [(gap / 2 * math.cos(math.pi * k / 6), 0.2 + 0.32 * math.sin(math.pi * k / 6)) for k in range(1, 6)]
+    arch += [(-gap / 2, 0.2), (-gap / 2, -0.25)]
+    prism(arch[::-1], 0.15, 0.06, 0x2f3a4a)
 
 def flurry_stream(lite=False):
-    """Flurry: the frozen stream where it meets the road (u 0.815, astride
-    it: +X east, +Z up the lap), in the bed the track's land leaves it
-    (tracks.js flurry `land`, its plain): the ice in its bed either side of
-    the road, pale as the lake's, a lip of drifted snow along both banks; on
-    the hamlet's side a timber footbridge over it, the lane from the fields
-    crossing on it and going on toward the lake, tip-ups flagged over holes
-    in the ice below it and a culvert's stone mouth where the stream goes
-    under the road. The ice, the banks and the lanes lie on the land as
-    drawn and claim no ground (drape_floor); the bridge stands on the bed."""
-    def floor():
-        for pts in (STREAM_WEST, STREAM_EAST):
-            rows = []
-            for i, (x, z) in enumerate(pts):
-                a, b = pts[max(0, i - 1)], pts[min(len(pts) - 1, i + 1)]
-                tx, tz = b[0] - a[0], b[1] - a[1]
-                m = math.hypot(tx, tz)
-                nx, nz = tz / m, -tx / m
-                # its far end runs out under the snow: the ice narrows to
-                # nothing over the last two rows and the lips close and sink
-                e = (1.0, 0.55, 0.0)[max(0, i - (len(pts) - 3))]
-                w = 1.5 * (0.75 if i == 0 else e) + 0.05
-                lip = 0.34 * e - 0.05 * (1 - e)
-                prof = ((-w - 1.0 * e - 0.1, -0.05), (-w - 0.3 * e, lip), (-w, 0.07 * e - 0.04 * (1 - e)),
-                        (w, 0.07 * e - 0.04 * (1 - e)), (w + 0.3 * e, lip), (w + 1.0 * e + 0.1, -0.05))
-                if lite:
-                    prof = prof[2:4]
-                rows.append([(x + nx * d, y, z + nz * d) for d, y in prof])
-            for o in sheet(rows, lambda i, j, nn: 'sky' if lite or j == 2 else SNOW, 'ice'):
-                if o['swatch'] == 'white':
-                    snowy(o, 0.4)
-                else:
-                    rowed(o, 12)
+    """Flurry: the frozen stream that runs off the hills, under the road
+    where it meets it (u 0.815) through a culvert, and on down its bed under
+    the run off the bridge into the lake: the ice pale as the lake's and,
+    like it, a shade deeper down its middle, a lip of drifted snow along both
+    banks, the culverts' stone headwalls at the foot of the road's banks,
+    the stream running into their dark arches; on the hamlet's side a timber
+    footbridge over it, the lane from the fields crossing on it. (No holes
+    cut in the ice: round 45.) The ice, the banks and the lanes lie on the
+    land as drawn and claim no ground (drape_floor); the bridge and the
+    headwalls stand on the bed."""
+    def arm(pts, source):
+        """One arm's lips and ice; `source` its first row is where it runs out
+        of the snow (it narrows to nothing there), else that end is inside a
+        headwall. The last row of the west arm is out on the lake's ice, its
+        lips sunk into the lake's shore."""
+        lips, ice = [], []
+        n = len(pts)
+        for i, (x, z) in enumerate(pts):
+            a, b = pts[max(0, i - 1)], pts[min(n - 1, i + 1)]
+            tx, tz = b[0] - a[0], b[1] - a[1]
+            m = math.hypot(tx, tz)
+            nx, nz = tz / m, -tx / m
+            e = (0.0, 0.55, 1.0)[min(i, 2)] if source else 1.0           # the source: out of the snow
+            if not source and i >= n - 2:
+                e = (0.45, 0.0)[i - (n - 2)]                                # into the lake: the lips sink
+            w = (1.5 * e if source else 1.5) + 0.05 + 0.12 * math.sin(i * 1.7)   # its width wanders
+            lip = 0.34 * e - 0.05 * (1 - e)
+            flat = 0.07 * e - 0.04 * (1 - e) if source else 0.07
+            lips.append([(x + nx * d, y, z + nz * d) for d, y in ((-w - 1.0 * e - 0.1, -0.05), (-w - 0.3 * e, lip), (-w, flat))])
+            lips.append([(x + nx * d, y, z + nz * d) for d, y in ((w, flat), (w + 0.3 * e, lip), (w + 1.0 * e + 0.1, -0.05))])
+            ice.append([(x + nx * d, flat + (0.01 if d == 0 else 0.0), z + nz * d) for d in (-w, 0.0, w)])
+        # the ice: a shade deeper down its middle than at its banks (the lake's
+        # blues), one sheet
+        s45_graded_sheet(ice, [[10, 14, 10]] * len(ice), 'sky', 'ice')
         if lite:
             return
-        lane_sheet([(-10.4, 7.5), (-11.4, 3.0), (-11.0, -3.0)], 1.2)
-        lane_sheet([(-6.5, 11.3), (-5.6, 14.6), (-6.6, 18.0)], 1.2)
+        for side in (0, 1):
+            for o in sheet(lips[side::2], lambda i, j, nn: SNOW, 'ice'):
+                snowy(o, 0.4)
+    def floor():
+        arm(STREAM_EAST, True)
+        arm(STREAM_WEST, False)
+        if lite:
+            return
+        # the lane from the fields on from their far gateway (set-flurry-fields'
+        # last row, in this frame, its width and its way) under the crossing
+        # to the footbridge, one lane with it (two lanes of two widths met a
+        # stride apart, round 45), and on from the bridge's far end
+        p0, d0 = (-12.59, -2.68), (0.477, 0.879)
+        p3, d3 = (-10.4, 7.75), (0.77, 0.64)
+        p1, p2 = (p0[0] + 3.5 * d0[0], p0[1] + 3.5 * d0[1]), (p3[0] - 3.5 * d3[0], p3[1] - 3.5 * d3[1])
+        walk = [tuple(sum(c * q[k] for c, q in zip(((1 - t) ** 3, 3 * t * (1 - t) ** 2, 3 * t * t * (1 - t), t ** 3),
+                                                        (p0, p1, p2, p3))) for k in (0, 1))
+                for t in (i / 9 for i in range(10))]
+        lane_sheet(walk, 1.3)
+        # on from the bridge's far end along the stream's bank toward the lake
+        # (it led off into the open snow), petering out short of the road
+        bank = [(-6.4, 11.2)]
+        for i in range(3, 10):
+            (ax, az), (bx, bz) = STREAM_WEST[i - 1], STREAM_WEST[i + 1]
+            tx, tz = unit2(bx - ax, bz - az)
+            bank.append((STREAM_WEST[i][0] + tz * 3.4, STREAM_WEST[i][1] - tx * 3.4))
+        lane_sheet(bank, 1.3, fade=4)
     draped('floor_stream', floor)
     flurry_stood(lambda: footbridge((0.0, 0.0, 0.0), span=4.4, w=1.5), -8.4, 9.4, 0.877, 0.2)
     for sd in (-1, 1):                                                         # each sill down to the bed
         stood_post(-8.4 + sd * 0.77 * 2.4, 9.4 + sd * 0.64 * 2.4, 0.3)
-    if lite:
-        return
-    def stood():
-        for x, z in ((-7.1, 6.6), (-6.4, 7.2), (-10.9, 12.6)):
-            flurry_tip_up(x, z, y=0.09, yaw=0.5 * x)
-        yw = 0.24                                                              # the culvert's mouth under the road
-        box((0.6, 1.0, 3.0), (-5.2, 0.3, 5.9), 0x868ba1, yaw=yw)
-        box((0.2, 0.55, 1.5), (-5.5, 0.2, 6.0), 0x2f3a4a, yaw=yw)
-        snowy(box((0.8, 0.14, 3.2), (-5.2, 0.86, 5.9), 0xf3f7fb, yaw=yw), 0.5)
-    draped('holes', stood)
+    for x, z, yw in STREAM_CULVERTS:
+        flurry_stood(s45_culvert, x, z, yw)
 
 for _n, _fn in (('flurry-fields', flurry_fields), ('flurry-farm', flurry_farm), ('flurry-stream', flurry_stream)):
     for _lite in (False, True):
@@ -12027,9 +12086,9 @@ def glacier_dog_trail():
     # so the team runs at the racers' height: the near side the racers' way
     # at a dog team's lope, so a car overtakes it, and back along the far
     # side. Six dogs in pairs on the gangline, the sled and its musher behind
-    # (anim_path, each pair a part galloping on its own feet). At the trail's
-    # end nearest the road where the drift begins, the expedition's cargo
-    # sledge left at the kerb, loaded, a flag on a pole over it.
+    # (anim_path, each pair a part galloping on its own feet). Nothing else
+    # stands on the crest: a cargo sledge, its crate, a drum and a flag stood
+    # on the loop's bend and the team ran through them.
     # The drift is built, not the track's land: the ground beside this
     # stretch is held down to the run to the line it flies over (the deck
     # cap), so a landform there never rose. It stands on the plain (the
@@ -12094,17 +12153,6 @@ def glacier_dog_trail():
         rows.append([(x - nx * 0.5, y, z - nz * 0.5), (x + nx * 0.5, y, z + nz * 0.5)])
     for o in sheet(rows, lambda i, j, nn: 'white', 'trail'):
         rowed(o, 7)
-    # the cargo sledge left at the road's end of the trail, its flag over it;
-    # a crate and a fuel drum off-loaded beside it
-    SX, SZ = 1.7, ZC + A + 2.0
-    g = crest(SZ)
-    before = set(bpy.context.scene.objects)
-    cargo_sledge(SX, SZ, ('crates',))
-    box((0.5, 0.42, 0.5), (SX - 0.5, 0.21, SZ - 1.7), 0xfde4c7, yaw=0.3)
-    cyl(0.22, 0.6, (SX + 0.7, 0.0, SZ - 1.3), 0xcf534f, segs=10, stem=True)
-    for o in set(bpy.context.scene.objects) - before:
-        o.location.z += g                              # Blender's up: onto the crest
-    flag_across((SX - 0.2, crest(SZ - 0.9), SZ - 0.9), 1.8, 0xff5040, 'anim_flutter:p=1.8#flag', w=0.8, fh=0.48)
     # wands down the drift's far side marking the trail, draped (what makes
     # the piece drape, so it levels no clearing under the drift)
     def wands():
@@ -12232,13 +12280,13 @@ def glacier_crevasses():
         # the wands: bamboo, a flag at the top of each, red and orange in
         # turn, a few car lengths apart down the route, now one side of it,
         # now the other: the corridor between the near lanes from the camp
-        # south, and north to the bridge, over it, and on up the corridor
-        # beyond
+        # south, and north to the bridge, over it, and one more past it (a
+        # second, further on, stood alone by the road: the user's round 45)
         def mid(a, b, z):
             return 0.5 * (lane_x(*a, z) + lane_x(*b, z)), z
         route = [mid(A, B, CAMP[1] + dz) for dz in (-4.2, -8.7, -13.2, -17.7, -22.2, 4.3, 7.3)]
         route += [(bx + 1.05, BRIDGE + 0.9), (bx - 1.05, BRIDGE - 0.9)]
-        route += [mid(B, C, z) for z in (8.5, 13.0)]
+        route += [mid(B, C, 8.5)]
         for i, (x, z) in enumerate(route):
             x += 0.35 if i % 2 else -0.35
             box((0.1, 1.35, 0.1), (x, 0.6, z), 0xd9b054)

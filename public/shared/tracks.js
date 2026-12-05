@@ -1320,7 +1320,15 @@ export const TRACKS = {
       { kind: 'ridge', u: 0.38875, lat: -49.123, z: -5, yaw: 77.44, len: 18, r: 11, h: 6.5, top: 0.2 },
       { kind: 'ridge', u: 0.38876, lat: -52.124, z: 24, yaw: 99.47, len: 12, r: 9, h: 4.5, top: 0.2 },
       { kind: 'paint', u: 0.38876, lat: -52.124, z: -19, yaw: 89.47, len: 14, r: 4, w: 5, tint: 0xdbe4f4 },
-      { kind: 'paint', u: 0.38876, lat: -52.124, z: 10, yaw: 89.47, len: 14, r: 4, w: 5, tint: 0xdbe4f4 }
+      { kind: 'paint', u: 0.38876, lat: -52.124, z: 10, yaw: 89.47, len: 14, r: 4, w: 5, tint: 0xdbe4f4 },
+      // nothing seeded on the frozen stream (set-flurry-stream, anchored as
+      // it is: a fir stood on the ice), its banks and the lane beside it, nor
+      // on the lane from the fields to its footbridge
+      { kind: 'clear', u: 0.81338, x: -0.73, z: 17.71, yaw: -37.27, len: 14.2, r: 4.6 },
+      { kind: 'clear', u: 0.81338, x: -5.41, z: 30.53, yaw: -26.36, len: 12.6, r: 4.6 },
+      { kind: 'clear', u: 0.81338, x: 21.51, z: 35.06, yaw: -70.02, len: 9.4, r: 3.2 },
+      { kind: 'clear', u: 0.81338, x: -5.86, z: 15.24, yaw: 174.85, len: 11.1, r: 3.2 },
+      { kind: 'clear', u: 0.81338, x: -12.01, z: 0.34, yaw: 9.18, len: 10, r: 1.6 }
     ]
   },
   glacier: {
