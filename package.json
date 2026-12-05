@@ -35,6 +35,7 @@
     "repin:world": "node scripts/repin-world.mjs",
     "see:landmarks": "node scripts/landmark-see.mjs",
     "see:pops": "node scripts/pop-see.mjs",
+    "see:bends": "node scripts/bend-see.mjs",
     "check:floating": "node scripts/set-float.mjs",
     "film:laps": "node scripts/film-laps.mjs",
     "score:verge": "node scripts/score-verge.mjs",

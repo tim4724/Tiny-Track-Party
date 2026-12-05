@@ -2524,6 +2524,8 @@ bool TtpRenderer::buildRoadMesh(TrackBin& tb) {
     // chunk is a renderable and a decal fold). Draws are cheap under Vulkan;
     // the fold is not free.
     if (!buildMesh(mRoad, true, roadInstance(), 4)) return false;   // by mRoad.tileStarts
+    mDeckSLength = L;
+    if (mDeckSOn) paintDeckS();
 
     // THE FAR RIBBON: a second index buffer over the SAME vertices, per chunk.
     // Along each strip, a run of rings painted one colour is drawn as ONE quad
