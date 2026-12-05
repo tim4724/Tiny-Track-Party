@@ -568,11 +568,11 @@ export const TRACKS = {
       { model: 'set-tidepool-cottages', u: 0.58591, lat: -8.2, yaw: 180 },
       { model: 'set-crab-pots', u: 0.64105, lat: 9.6, yaw: 10, y: 1.13 },
       { model: 'set-rock-poolers-park', u: 0.96491, lat: 9.5, y: 0.47 },
-      // palms on the downs' near flanks below the crests, placed by hand:
-      // the `clear`s that keep seeded crates off the hilltops keep its
-      // seeded palms off too
-      { model: 'set-palm-stand', u: 0.15035, lat: -9, yaw: 180 },
-      { model: 'set-palm-stand', u: 0.42051, lat: -8.999, yaw: -180 },
+      // the coast's wind-shaped pines on the downs' near flanks below the
+      // crests, placed by hand: the `clear`s that keep seeded crates off the
+      // hilltops keep its seeded pines off too
+      { model: 'set-b45-pine-stand', u: 0.15035, lat: -9, yaw: 180 },
+      { model: 'set-b45-pine-stand', u: 0.42051, lat: -8.999, yaw: -180 },
       // the west bend, which lay bare: the sea-kayak hire past
       // the headland and the shellfish shack inside the bend; and on the
       // hard past the start, where the verge stands at the road's height, a
@@ -636,7 +636,7 @@ export const TRACKS = {
       { kind: 'paint', u: 0.54682, lat: 15.5, len: 30, r: 7, w: 6, tint: 0xc4bcae },
       // nothing seeded on the camper lane (its gravel claims no footprint)
       { kind: 'clear', u: 0.97293, lat: 10, len: 26, r: 5 },
-      // ...nor on the hard past the line, where a seeded palm stood at the
+      // ...nor on the hard past the line, where a seeded tree stood at the
       // kerb between the grid and the trawler
       { kind: 'clear', u: 0.02, lat: 6.5, len: 10, r: 3 },
       // ...nor on the wrack past the knoll (a print, likewise: a seeded
