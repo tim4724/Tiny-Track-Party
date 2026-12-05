@@ -9,7 +9,7 @@ const RESEND_MS = 2000;   // a phone that joins or reconnects hears it within th
 
 // [key, label, min, max, step]
 const ROWS = [
-  ['start', 'Start lean', 0.05, 1, 0.01],
+  ['start', 'Start lean', 0, 1, 0.01],
   ['speed', 'Start speed (× top)', 0, 1, 0.05],
   ['end', 'End lean', 0, 0.5, 0.01],
   ['graceMs', 'End grace ms', 0, 1500, 10],

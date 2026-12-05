@@ -474,9 +474,9 @@ export class TiltInput {
   setActionEnabled(on) { this._actionEnabled = !!on; }
 
   // The playtest display's start lean (MSG.DRIFT_TUNE), so a tap it would
-  // slide from is not braked here first.
+  // slide from is not braked here first. At 0 every press waits to be told.
   setDriftStart(lean) {
-    if (Number.isFinite(lean) && lean > 0 && lean <= 1) this.driftStart = lean;
+    if (Number.isFinite(lean) && lean >= 0 && lean <= 1) this.driftStart = lean;
   }
 
   // ACTION button: one tap = one item use. Bump the wrapping counter on the press

@@ -184,9 +184,15 @@ test("a playtest display's start lean moves where a press is undecided", () => {
     assert.equal(out.at(-1).b, 0, 'past the shipped start: undecided');
     t._brakeBtn = 0; t._tick(1050);
     t.setDriftStart(0.6);
-    t.setDriftStart('x'); t.setDriftStart(0); t.setDriftStart(2);   // ignored
+    t.setDriftStart('x'); t.setDriftStart(-0.1); t.setDriftStart(2);   // ignored
     t._brakeBtn = 1; t._tick(2000);
     assert.equal(out.at(-1).b, 1, 'under a raised start: it brakes at once');
+    t._brakeBtn = 0; t._tick(2050);
+    t.setDriftStart(0);
+    t._onOrient({ beta: 0, gamma: 0 });
+    for (let i = 0; i < 20; i++) t._tick(3000);
+    t._brakeBtn = 1; t._tick(3000);
+    assert.equal(out.at(-1).b, 0, 'at a start of 0 even a straight press waits to be a tap or a hold');
   });
 });
 
