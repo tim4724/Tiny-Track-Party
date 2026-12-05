@@ -10295,7 +10295,7 @@ def log_cabin():
     # Flurry: a corner of the village by the line at its real size beside a
     # car: a log cabin two and a half units across and two smaller ones
     # either side of it, their chimneys smoking, the woodpile under its
-    # lean-to between them, a sled by the door. On the bench the track's
+    # lean-to between them. On the bench the track's
     # land raises off the start straight's verge for it (tracks.js flurry
     # `land`; on the plain they stood under the road's own height, behind
     # its bank to the eaves): each cabin level halfway between the lowest
@@ -10304,8 +10304,8 @@ def log_cabin():
     # footing running on down to the plain, so the bench buries its uphill
     # side a little and its footing shows a little at the downhill one, a
     # cabin on a slope (on a post under its middle, a cabin floor stood off
-    # the falling snow on one pole); the woodpile and the sled drape, so the
-    # piece levels nothing.
+    # the falling snow on one pole); the woodpile drapes, so the piece
+    # levels nothing.
     cabins = ((0.0, 0.0, 2.1, 0.58, 1.5), (-1.2, 2.6, 1.97, 0.42, True), (-0.4, -3.9, 2.11, 0.48, True))
     for cx, cz, floor, k, smoke in cabins:
         flurry_stood(lambda: log_cabin_at(cx, cz, k, smoke=smoke, footing=floor + 0.3),
@@ -10313,7 +10313,6 @@ def log_cabin():
     join_still('cabins')
     def lying():
         woodpile(0.2, -2.2, 0.3)
-        sled(2.2, 0.03, -0.9, -math.pi / 2, color=0xcf534f, L=0.8)          # left on the trodden path
         # snow banked against every cabin's corners, on the land as drawn:
         # a cabin stands level on a falling bench, and its stone footing
         # showed under the downhill corner like a plinth
@@ -10325,7 +10324,7 @@ def log_cabin():
     draped('yard', lying)
     def paths():
         # the snow trodden from the right doorstep along the cabins' fronts,
-        # clear of the corner drifts, the sled left on it: packed snow a shade
+        # clear of the corner drifts: packed snow a shade
         # bluer than what lies round it (round 43: in the snow's own white the
         # path all but vanished). Cut the print into small cells so it follows
         # the snow at the three doors.
@@ -10418,9 +10417,9 @@ def flurry_boat(color, upturned=True):
         prism([(-L, 0.0), (L * 0.85, 0.0), (L, 0.16), (L * 0.6, 0.36), (-L * 0.7, 0.38), (-L, 0.22)], 0.0, W, color)
         box((0.1, 0.08, 1.7), (0.0, 0.41, -0.05), 0x6e4a32)
         snowy(box((0.4, 0.07, 1.0), (0.0, 0.43, -0.1), 0xf3f7fb), 0.5)
-    else:
+    else:                                          # (under the boathouse's roof: its boards bare, no snow in it)
         prism([(-L, 0.12), (-L * 0.7, 0.0), (L * 0.6, 0.0), (L, 0.2), (L, 0.42), (-L, 0.4)], 0.0, W, color)
-        snowy(box((W - 0.12, 0.08, 1.7), (0.0, 0.42, 0.0), 0xf3f7fb), 0.5)
+        rowed(box((W - 0.12, 0.08, 1.7), (0.0, 0.42, 0.0), 'brown'), 22)
         for zz in (-0.4, 0.35):
             box((W + 0.04, 0.07, 0.16), (0.0, 0.46, zz), 0x9a7b55)
 
@@ -10430,7 +10429,8 @@ def flurry_boathouse():
     its trestles with its bow out of the door, oars racked on the side."""
     W, D, H = 2.2, 2.6, 1.5
     lean_shed(0.0, 0.0, W, D, H - 0.2, H + 0.2, t=0.14)
-    box((W - 0.4, 0.5, D - 0.4), (-0.05, 0.75, 0.0), 0x38383d)                # the dark inside
+    # (no dark box for its inside: hung at the walls' middle it read as a
+    # black slab floating in the shed, round 45)
     flurry_stood(lambda: flurry_boat(0xcf534f, upturned=False), 0.75, 0.0, -math.pi / 2, 0.22)
     for k in range(2):                                                         # oars on the side wall
         box((1.9, 0.08, 0.08), (0.0, 0.7 + 0.3 * k, D / 2 + 0.06), 0xfff6eb)
@@ -10495,15 +10495,14 @@ def flurry_hamlet_build(lite):
     # hill, each turned its own way to the lake and the road, their chimneys
     # smoking; the boathouse on the shore with a boat drawn up inside and
     # another keel-up beside it, the catch on its drying rack, a woodpile,
-    # sleds and skis by the doors; from the boathouse a timber jetty out over
-    # the bank onto the ice, a lantern at its head; and off the jetty, on the
-    # ice beside the road, the village's painted fishing huts round their
-    # holes, tip-ups flagged, a sledge of gear. Nobody about: their things say
+    # skis by a door; from the boathouse a timber jetty out over the bank
+    # onto the ice, a lantern at its head; and off the jetty, on the ice
+    # beside the road, the village's painted fishing huts. Nobody about: their things say
     # who lives here. Built on the ground sampled under it (HAMLET_G), the
     # trodden paths between the doors draped, so it levels nothing; the ice is
     # the lake's (set-frozen-lake), a hand over the plain. The lite build
-    # keeps every third fir of the forest's edge and leaves the drying rack,
-    # the tip-ups and the sledge of gear out.
+    # keeps every third fir of the forest's edge and leaves the drying rack
+    # out. (No sleds and no holes cut in the ice: the user's round 45.)
     G = flurry_hamlet_ground
     def foot(x, z, r):
         return min(G(x + dx, z + dz) for dx in (-r, 0, r) for dz in (-r, 0, r)) - 0.08
@@ -10533,14 +10532,6 @@ def flurry_hamlet_build(lite):
         flurry_stood((lambda color, pipe: lambda: flurry_ice_hut(color, pipe, 0xfff6eb if color == 0xffc044 else 0xffc044))(color, pipe),
                      x, z, yaw, 0.06)
     marker('anim_smoke:s=0.6#hut', (1.5, 1.5, 11.5))
-    for x, z in (() if lite else ((2.9, 10.9), (5.3, 14.0), (2.6, 16.4), (0.2, 12.9))):
-        flurry_tip_up(x, z, yaw=0.4 * x)
-    # a sledge of gear on the ice, the auger stood by it
-    if not lite:
-        sled(3.0, 0.06, 13.9, 0.6, color=0xcf534f, L=0.9)
-        box((0.42, 0.28, 0.3), (2.95, 0.3, 13.93), 0x9a7b55, yaw=0.6)
-        box((0.1, 0.8, 0.1), (3.7, 0.46, 14.4), 0x555b66)
-        box((0.4, 0.08, 0.08), (3.7, 0.86, 14.4), 0xff7e44)
     # the forest's edge behind the cabins, up the hill the road bends away under
     for n, (x, z, k) in enumerate(((-6.2, -4.2, 2.0), (-8.8, -1.2, 1.7), (-5.2, -9.6, 2.2), (-9.6, -7.4, 1.9),
                                    (0.8, -11.2, 2.1), (4.2, -8.4, 1.7), (-2.6, -13.2, 2.3), (4.6, -13.4, 1.7),
@@ -10552,7 +10543,7 @@ def flurry_hamlet_build(lite):
         (spruce if n % 4 == 1 else pine)((x, g - 0.35 * k, z), k)
         box((0.24 * k, g, 0.24 * k), (x, g / 2 - 0.35 * k, z), 'salmon')['chamfer'] = 0
     join_still('hamlet')
-    # what lies on the snow as drawn: the trodden paths, sleds and skis by the doors
+    # what lies on the snow as drawn: the trodden paths, skis by the big cabin's door
     def lying():
         def path(p0, p1, w=0.7):
             L = math.hypot(p1[0] - p0[0], p1[1] - p0[1])
@@ -10565,8 +10556,6 @@ def flurry_hamlet_build(lite):
         path((2.0, 2.6), (-3.6, 4.6))
         path((-1.6, 1.2), (-0.6, 3.6))
         path((0.2, -6.2), (2.2, -1.6), 0.6)
-        sled(5.4, 0.0, -4.8, 0.3, color=0xcf534f, L=0.9)
-        sled(-0.6, 0.0, 1.3, 2.0, color=0x3f7bd9, L=0.8)
         for k in range(2):                           # a pair of skis stood in the snow by the big cabin's door
             box((0.07, 1.1, 0.14), (5.4, 0.5, -2.3 + 0.2 * k), 0xcf534f, roll=0.12)
     draped('lying', lying)
@@ -10735,7 +10724,6 @@ def flurry_farm(lite=False):
         rail_fence([(3.2, 12.0), (-3.0, 12.6)])
         rail_fence([(3.2, -12.0), (-3.0, -12.6)])
         lane_fork((-0.5, -2.3), [[(3.8, -2.2)], [(-3.4, -2.6)], [(-2.4, 2.0), (-4.4, 4.6), (-5.2, 6.0)]], 1.1)   # to the house's door and the byre's
-        sled(-1.6, 0.0, -4.2, 0.5, color=0xcf534f, L=0.8)
     draped('yard', lying)
 
 # (each arm from where it comes out of the road's bank, the strip and the kerb
