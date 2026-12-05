@@ -10106,7 +10106,7 @@ def igloo_camp():
     glacier_igloo(2.2, 5.2, 1.7, 0.45)
     glacier_igloo(-3.6, -5.4, 1.3, -1.3)
     glacier_igloo(-2.6, 6.6, 1.4, 0.0, upto=2)                       # the one still going up
-    for k, (dx, dz, yw) in enumerate(((1.9, 0.3, 0.2), (2.2, 0.9, -0.3), (2.0, 0.55, 0.6), (2.7, 0.2, 1.1))):
+    for k, (dx, dz, yw) in enumerate(((2.15, 0.3, 0.2), (2.45, 0.9, -0.3), (2.25, 0.55, 0.6), (2.95, 0.2, 1.1))):   # (clear of its wall)
         snowy(box((0.6, 0.36, 0.42), (-2.6 + dx, 0.18 + (0.36 if k == 2 else 0.0), 6.6 + dz), (ICE, ICE2)[k % 2], yaw=yw), 0.35)
     for k in range(9):                                               # the wind wall at their back
         a = -1.25 + 0.31 * k
@@ -12145,7 +12145,15 @@ def glacier_dog_trail():
     def crest(z):
         return (glacier_dog_deck(z) - 0.18) * ends(z) ** 0.6
     (ka, xa), (kb, xb) = DOG_KERB
-    A, R, ZC = 9.0, 1.3, -2.0                          # the trail loop's half-length, its bends' radius, its middle
+    # the trail loop's half-length, its bends' radius (round its 1.3 u hairpins
+    # the team knotted, the dogs through each other and the sled over the
+    # wheel pair), its middle; its near side stays at x 1.9
+    A, R, ZC, LX = 8.2, 2.0, -2.0, -0.1
+    def on_crest(x, z):
+        """The drift's top at (x, z) as drift() lays it across the crest."""
+        d = (0.03 * min(1.0, (x - 0.6) / 1.7) if x > 0.6 else
+             0.02 * (0.6 - x) / 1.8 if x > -1.2 else 0.02 + 0.08 * min(1.0, (-1.2 - x) / 1.6))
+        return crest(z) - d
     def drift():
         rows = []
         n = int(Z0 - Z1)
@@ -12174,17 +12182,17 @@ def glacier_dog_trail():
             snowy(o, 0.4)
     drift()
     loop = []                                          # (x, z), the near side -Z first
-    n = 12
+    n, nb = 12, 12
     for i in range(n):
-        loop.append((0.6 + R, ZC + A - 2 * A * i / n))
-    for i in range(8):
-        a = math.pi * i / 8
-        loop.append((0.6 + R * math.cos(a), ZC - A - R * math.sin(a)))
+        loop.append((LX + R, ZC + A - 2 * A * i / n))
+    for i in range(nb):
+        a = math.pi * i / nb
+        loop.append((LX + R * math.cos(a), ZC - A - R * math.sin(a)))
     for i in range(n):
-        loop.append((0.6 - R, ZC - A + 2 * A * i / n))
-    for i in range(8):
-        a = math.pi * i / 8
-        loop.append((0.6 - R * math.cos(a), ZC + A + R * math.sin(a)))
+        loop.append((LX - R, ZC - A + 2 * A * i / n))
+    for i in range(nb):
+        a = math.pi * i / nb
+        loop.append((LX - R * math.cos(a), ZC + A + R * math.sin(a)))
     # the trail: a band of packed snow round the loop on the crest, a shade
     # under the snow either side of it
     rows = []
@@ -12195,8 +12203,8 @@ def glacier_dog_trail():
         ln = math.hypot(tx, tz)
         nx, nz = tz / ln, -tx / ln
         x, z = loop[i % m]
-        y = crest(z) + 0.025
-        rows.append([(x - nx * 0.5, y, z - nz * 0.5), (x + nx * 0.5, y, z + nz * 0.5)])
+        rows.append([(x - nx * 0.5, on_crest(x - nx * 0.5, z) + 0.025, z - nz * 0.5),
+                     (x + nx * 0.5, on_crest(x + nx * 0.5, z) + 0.025, z + nz * 0.5)])
     for o in sheet(rows, lambda i, j, nn: 'white', 'trail'):
         rowed(o, 7)
     # wands down the drift's far side marking the trail, draped (what makes
@@ -12207,29 +12215,31 @@ def glacier_dog_trail():
             box((0.05, 0.28, 0.36), (-7.0, 0.62, Z0 - 1.8 - k * 5.0), 0xff5040, yaw=0.2)
     draped('wands', wands)
     for k, (x, z) in enumerate(loop):
-        marker('path_trail_%d' % k, (x, crest(z) + 0.03, z))
+        marker('path_trail_%d' % k, (x, on_crest(x, z) + 0.03, z))
     # the team, a fifth over the world's chunkiness so it reads beside the
-    # kerb: the lead pair at the head, the sled 3.1 u behind it, the whole
+    # kerb: the lead pair at the head, the sled 3.3 u behind it, the pairs a
+    # little closer abreast than a stride apart (so round a bend no pair
+    # reaches into the next), the whole
     # loop in 20 s (a team's lope beside cars at speed). The gangline runs
     # between the pairs at their harness and down from the wheel pair to
     # the sled's brushbow (the sled's own part: held level at the harness
     # past the wheel pair, it ended in the air over the sled).
     L = sum(math.hypot(loop[(i + 1) % m][0] - loop[i][0], loop[(i + 1) % m][1] - loop[i][1]) for i in range(m))
-    P, O, K, GAP, SLED, LINE = 20.0, 0.08, 1.25, 0.86, 3.1, 0.38   # (a dog 0.7 at the ears, its musher 0.95)
+    P, O, K, GAP, SLED, LINE, SIDE = 20.0, 0.08, 1.25, 0.95, 3.3, 0.38, 0.16   # (a dog 0.7 at the ears, its musher 0.95)
     COATS = (0x868ba1, 0x38383d, 0x9a7b55)
     for j in range(3):
         o = O - j * GAP / L
         x, z = loop[2][0], loop[2][1] + j * GAP         # its rest spot, on the near side (the way is -Z)
-        y = crest(z) + 0.03
+        y = on_crest(x, z) + 0.03
         with animated('anim_path:c=trail:p=%.0f:o=%.4f:f=1+bob:h=0.05:p=0.34:b=1#pair%d' % (P, o % 1.0, j),
                       (x, y, z)):
             for sd, st in ((-1, 1), (1, -1)):
-                glacier_husky(x, y, z + sd * 0.2, COATS[(j + (sd > 0)) % 3], k=K, stride=st)
+                glacier_husky(x, y, z + sd * SIDE, COATS[(j + (sd > 0)) % 3], k=K, stride=st)
             if j < 2:
                 box((GAP, 0.06, 0.06), (x - GAP / 2, y + LINE, z), 0x2a2735)   # the gangline back to the next pair
     o = O - SLED / L
     x, z = loop[2][0], loop[2][1] + SLED
-    y = crest(z) + 0.03
+    y = on_crest(x, z) + 0.03
     with animated('anim_path:c=trail:p=%.0f:o=%.4f:f=1+bob:h=0.025:p=0.5#sled' % (P, o % 1.0), (x, y, z)):
         before = set(bpy.context.scene.objects)
         bx, by = glacier_dog_sled(x, z)
