@@ -215,10 +215,9 @@ inline constexpr double AIR_STEER = 0.7;
 // The steer and the fraction of vmax past which a tap slides a grounded car,
 // and the steer under which a slide ends, once it has stayed under it for
 // DRIFT_END_GRACE_MS (game.cc). In the header because the probes' drivers tap
-// at them, and only into a slide that can start. The leans and the grace are
-// protocol.js STEER's (the phone's rumble runs the same rule, and the phone
-// tells a tap from a held brake by the same lean); partytest/protocol_check
-// pins them.
+// at them, and only into a slide that can start. DRIFT_START is protocol.js
+// STEER's (the phone tells a tap from a held brake by the same lean);
+// partytest/protocol_check pins it.
 // Both leans are low so a gentle bend can be slid, and far enough apart that
 // a slide held through one does not sit on its end; the grace lets a wobble, or
 // a steer button's tap, dip under the end without ending it. A bot's car slides

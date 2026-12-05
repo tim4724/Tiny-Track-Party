@@ -46,8 +46,6 @@
 // edge — the InputGate downstream decides what actually reaches the wire — with
 // a SEND_HZ interval kept as the idle heartbeat and the no-sensor fallback.
 
-import { DRIFT_START } from './driftFeel.js';
-
 const SEND_HZ = 25;
 
 // The three steering numbers below are MANIFEST values: they belong to the
@@ -70,6 +68,9 @@ export const DEADZONE = 0.06;     // normalized steer ignored around centre
 // dropped outright: raw wobble (1-2° over ROLL_LOCK) clears GATE_THRESHOLD, so
 // an unfiltered stream would chatter packets from a phone lying still.
 export const SMOOTH = 0.5;
+// The lean a tap slides the car from (game.cc): a brake press made at it or
+// past is undecided until DRIFT_TAP_MS tells a tap from a hold.
+export const DRIFT_START = 0.3;
 
 const BRAKE_LEVEL = 1.0;   // held brake decelerates the car to a full stop
 

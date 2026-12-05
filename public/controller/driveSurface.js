@@ -8,8 +8,6 @@
 // The item's IDENTITY is shown on the main display (flashy roulette there); the
 // phone stays a clean driving surface. The only controller-side cue is the USE
 // button lighting up when you're holding something, plus a light buzz on pickup.
-import { BRAKE_PATTERN, DRIFT_PATTERN } from './Haptics.js';
-import { DriftFeel } from './driftFeel.js';
 
 const el = (id) => document.getElementById(id);
 
@@ -47,6 +45,7 @@ export function startDriving(playerName, paused = false) {
   el('hud-name').textContent = playerName;   // who you are, top-left (mirrors the display cell)
   if (paused) {
     _tilt.suspend();
+    _haptics.stopLoop();   // the frame loop that would stop it stops here
     if (steerRaf) cancelAnimationFrame(steerRaf);
     steerRaf = null;
     refreshMotionTip();
@@ -67,7 +66,7 @@ export const isDriving = () => !!steerRaf;
 
 export function stopDriving() {
   _tilt.stop();
-  _feel.reset();
+  _drifts = 0;           // the stop restarts the tap counter: no tap
   rumble();            // never leave the motor humming if BRAKE was held at race end
   if (steerRaf) cancelAnimationFrame(steerRaf);
   steerRaf = null;
@@ -113,16 +112,17 @@ export function resetHeldItem() {
   setHeldItem(null);
 }
 
-// --- the drive button's rumble ---
-// BRAKE (or the ‹ › chord) rumbles: the brake's light ABS ticking while a held
-// press brakes, or the drift's slower, heavier pulse while a tap's slide runs
-// (driftFeel.js runs the sim's slide rule on this phone's own steer and taps).
-const _feel = new DriftFeel();
+// --- the drive button's feel ---
+// BRAKE (or the ‹ › chord) rumbles the brake's light ABS ticking while a held
+// press brakes, and a tap taken as a drift gets one tick. No rumble for the
+// slide itself: it runs on with nothing held, so a rumble had nothing on the
+// phone to end it but the phone's own guess at the sim's slide.
+let _drifts = 0;   // TiltInput's tap counter at the last beat
 
 function rumble() {
-  const kind = _feel.step(_tilt.state, performance.now());
-  if (kind === 'drift') _haptics.startLoop(DRIFT_PATTERN);
-  else if (kind === 'brake') _haptics.startLoop(BRAKE_PATTERN);
+  const { braking, drifts } = _tilt.state;
+  if (drifts !== _drifts) { _drifts = drifts; _buzz('drift'); }
+  if (braking) _haptics.startLoop();
   else _haptics.stopLoop();
 }
 

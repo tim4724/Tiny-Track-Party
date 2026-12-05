@@ -41,6 +41,7 @@ export const EFFECTS = {
   steer: { primitive: 'click', scale: 0.5, ms: 12 },       // a ‹ › steer-button press (the chord gets the rumble)
   use:   { primitive: 'click', scale: 1,   ms: 20 },       // the USE button press
   item:  { primitive: 'click', scale: 1,   ms: 20 },       // eyes-free "you picked something up"
+  drift: { primitive: 'click', scale: 1,   ms: 20 },       // a BRAKE tap taken as a drift (not a rumble: a slide runs on with nothing held)
   count: { primitive: 'click', scale: 1,   ms: 20 },       // 3..2..1
   go:    { primitive: 'thud',  scale: 1,   ms: [0, 90] },  // GO — a low knock that rings out
 };
@@ -53,13 +54,6 @@ export const EFFECTS = {
 const BRAKE_PULSE = [12, 60];                                     // 72 ms cycle: ~14 soft ticks a second
 export const BRAKE_PATTERN = Array(25).fill(BRAKE_PULSE).flat();  // ~1.8 s of rumble
 export const BRAKE_RENEW_MS = 1500;                               // renew before it ends (1.8 s > 1.5 s, no gap)
-
-// Drift rumble: SLOWER and HEAVIER than the brake's ticking, so the button
-// says by feel which one the car is doing (driftFeel.js decides). Fewer, longer
-// pulses; on a primitive backend a pulse this long is a firmer tick
-// (hapticChain). Renewed on the brake's clock, so it too must outlast it.
-const DRIFT_PULSE = [30, 110];                                    // 140 ms cycle: ~7 heavier ticks a second
-export const DRIFT_PATTERN = Array(13).fill(DRIFT_PULSE).flat();  // ~1.8 s of rumble
 
 // Gap between a transient ending and the loop resuming underneath it. Small
 // enough not to read as a hole in the rumble, large enough that the re-arming
@@ -82,7 +76,7 @@ export class Haptics {
     this._play = play || null;
     this._schedule = schedule || ((fn, ms) => setTimeout(fn, ms));
     this._cancel = cancel || ((h) => clearTimeout(h));
-    this._loop = null;    // { pattern, renewMs } while a background loop is armed
+    this._loop = false;   // the brake rumble is armed
     this._timer = null;   // the pending renew (or post-transient re-arm)
   }
 
@@ -96,23 +90,22 @@ export class Haptics {
     if (this._loop) this._arm(durationOf(effect.ms) + REARM_GAP_MS);
   }
 
-  // Start a self-renewing background loop (the brake or drift rumble).
-  // navigator.vibrate has no native loop, so we play a long pattern and re-issue
-  // it just before it ends — the motor never falls silent. A second call with
-  // the same pattern while it runs is a no-op, so a repeated press can't stack
-  // renewals; another pattern replaces it at once (a drift ending in a brake).
-  startLoop(pattern = BRAKE_PATTERN, renewMs = BRAKE_RENEW_MS) {
-    if (this._loop && this._loop.pattern === pattern) return;
-    this._loop = { pattern, renewMs };
-    this._vibrate(pattern);
-    this._arm(renewMs);
+  // Start the self-renewing brake rumble. navigator.vibrate has no native
+  // loop, so we play a long pattern and re-issue it just before it ends — the
+  // motor never falls silent. A second call while it runs is a no-op, so a
+  // repeated press can't stack renewals.
+  startLoop() {
+    if (this._loop) return;
+    this._loop = true;
+    this._vibrate(BRAKE_PATTERN);
+    this._arm(BRAKE_RENEW_MS);
   }
 
   // Stop the loop and kill the motor now — vibrate(0) cancels the pattern still
   // playing out, which would otherwise run on for up to its full length.
   stopLoop() {
     if (!this._loop) return;
-    this._loop = null;
+    this._loop = false;
     this._clear();
     this._vibrate(0);
   }
@@ -122,8 +115,8 @@ export class Haptics {
     this._timer = this._schedule(() => {
       this._timer = null;
       if (!this._loop) return;          // stopped while we were waiting
-      this._vibrate(this._loop.pattern);
-      this._arm(this._loop.renewMs);
+      this._vibrate(BRAKE_PATTERN);
+      this._arm(BRAKE_RENEW_MS);
     }, ms);
   }
 
@@ -134,12 +127,10 @@ export class Haptics {
 
 // A vibrate() pattern as a composition — the step shape both the Paper Balloon
 // launcher (CONTRACT.md §12 hapticComposition) and the AirConsole SDK take:
-// one tick per on-segment (a low tick, or a firmer click for an on-segment of
-// FIRM_TICK_MS or more: the drift's heavier pulse), and the pattern's off-segments become each
+// one low tick per on-segment, and the pattern's off-segments become each
 // step's `delay`, the rest AFTER the previous step ends (Android's composition
 // clock), so the tick itself stands in for the on-segment and only the gap is
 // delay. The cancel call (0) is the empty sequence.
-export const FIRM_TICK_MS = 25;
 export function hapticChain(p) {
   if (!Array.isArray(p)) p = [p];
   const chain = [];
@@ -148,7 +139,7 @@ export function hapticChain(p) {
     const ms = +p[i] || 0;
     if (i % 2 === 1) gap += ms;
     else if (ms > 0) {
-      chain.push({ primitive: ms >= FIRM_TICK_MS ? 'click' : 'low_tick', scale: 1, delay: gap });
+      chain.push({ primitive: 'low_tick', scale: 1, delay: gap });
       gap = 0;
     }
   }

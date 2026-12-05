@@ -95,13 +95,10 @@ int main(int argc, char** argv) {
     passed++;
   }
 
-  // ---- the sim's slide leans ARE the manifest's -----------------------------
-  // The phone runs the slide's rule for its rumble (controller/driftFeel.js).
+  // ---- the sim's slide lean IS the manifest's -------------------------------
+  // The phone tells a tap from a held brake by it (controller/TiltInput.js).
   for (const auto& [name, sim, manifest] :
-       {std::tuple<const char*, double, double>{"DRIFT_START", DRIFT_START, protocol::STEER_DRIFT_START},
-        std::tuple<const char*, double, double>{"DRIFT_END", DRIFT_END, protocol::STEER_DRIFT_END},
-        std::tuple<const char*, double, double>{"DRIFT_END_GRACE_MS", DRIFT_END_GRACE_MS,
-                                                protocol::STEER_DRIFT_END_GRACE_MS}}) {
+       {std::tuple<const char*, double, double>{"DRIFT_START", DRIFT_START, protocol::STEER_DRIFT_START}}) {
     cases++;
     if (sim != manifest) {
       std::fprintf(stderr,

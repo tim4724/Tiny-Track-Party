@@ -9,12 +9,10 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 
-let Haptics, EFFECTS, BRAKE_PATTERN, DRIFT_PATTERN, BRAKE_RENEW_MS, REARM_GAP_MS, airConsoleBackend, hapticChain;
-let DriftFeel, DRIFT_START, DRIFT_END, GRACE;
+let Haptics, EFFECTS, BRAKE_PATTERN, BRAKE_RENEW_MS, REARM_GAP_MS, airConsoleBackend, hapticChain;
 test.before(async () => {
-  ({ Haptics, EFFECTS, BRAKE_PATTERN, DRIFT_PATTERN, BRAKE_RENEW_MS, REARM_GAP_MS, airConsoleBackend, hapticChain } =
+  ({ Haptics, EFFECTS, BRAKE_PATTERN, BRAKE_RENEW_MS, REARM_GAP_MS, airConsoleBackend, hapticChain } =
     await import('../public/controller/Haptics.js'));
-  ({ DriftFeel, DRIFT_START, DRIFT_END, DRIFT_END_GRACE_MS: GRACE } = await import('../public/controller/driftFeel.js'));
 });
 
 // A deterministic stand-in for the browser: records every vibrate() argument and
@@ -88,50 +86,6 @@ test('starting a running loop again is a no-op (a repeated press cannot stack re
   assert.equal(calls.length, 1);
   advance(BRAKE_RENEW_MS + 1);
   assert.equal(calls.length, 2, 'exactly one renewal, not three');
-});
-
-test('another loop replaces a running one at once and renews as itself (a drift ending in a brake)', () => {
-  const { h, calls, advance } = harness();
-  h.startLoop(DRIFT_PATTERN);
-  h.startLoop(DRIFT_PATTERN);
-  h.startLoop(BRAKE_PATTERN);
-  assert.deepEqual(calls, [DRIFT_PATTERN, BRAKE_PATTERN], 'the same pattern is a no-op, another one plays now');
-  advance(BRAKE_RENEW_MS + 1);
-  assert.deepEqual(calls.slice(2), [BRAKE_PATTERN], 'and only the new one renews');
-});
-
-test('the drift rumble is slower and heavier than the brake\'s, and outlasts the renewal', () => {
-  const on = (p) => p.filter((_, i) => i % 2 === 0);
-  const sum = (p) => p.reduce((a, b) => a + b, 0);
-  assert.ok(Math.min(...on(DRIFT_PATTERN)) > Math.max(...on(BRAKE_PATTERN)), 'longer pulses');
-  assert.ok(on(DRIFT_PATTERN).length / sum(DRIFT_PATTERN) < on(BRAKE_PATTERN).length / sum(BRAKE_PATTERN),
-    'fewer of them a second');
-  assert.ok(sum(DRIFT_PATTERN) > BRAKE_RENEW_MS, 'no gap before the renewal');
-  assert.ok(hapticChain(DRIFT_PATTERN).every((s) => s.primitive === 'click'), 'a firmer tick on a primitive backend');
-  assert.ok(hapticChain(BRAKE_PATTERN).every((s) => s.primitive === 'low_tick'), 'the brake keeps its light one');
-});
-
-// driftFeel.js: the sim's slide rule (game.cc) on the phone's own steer and taps.
-test('the drive button rumbles drift from a tap until the steer straightens, and brake while a hold brakes', () => {
-  const f = new DriftFeel();
-  let t = 0;
-  const st = (steer, braking, drifts) => ({ steer, braking, drifts });
-  assert.equal(f.step(st(1, false, 0), t), null, 'nothing pressed, no rumble');
-  assert.equal(f.step(st(DRIFT_START / 2, false, 1), t), null, 'a tap with a light steer does not slide');
-  assert.equal(f.step(st(DRIFT_START, false, 2), t), 'drift', 'a tap at the start lean slides');
-  assert.equal(f.step(st(DRIFT_START, false, 2), t), 'drift', '…and runs on with nothing held');
-  assert.equal(f.step(st((DRIFT_START + DRIFT_END) / 2, false, 2), t), 'drift', 'easing off keeps the slide');
-  assert.equal(f.step(st(0, false, 2), t), 'drift', 'a straightened steer is not the end at once…');
-  assert.equal(f.step(st(0, false, 2), (t += GRACE - 1)), 'drift', '…nor before the grace is out');
-  assert.equal(f.step(st(DRIFT_START, false, 2), t), 'drift', 'and steering again in time keeps the slide');
-  assert.equal(f.step(st(0, false, 2), (t += 1)), 'drift', 'a fresh dip starts a fresh grace');
-  assert.equal(f.step(st(0, false, 2), (t += GRACE)), null, 'staying straight ends it');
-  assert.equal(f.step(st(0.9, false, 2), t), null, 'and no slide again without a fresh tap');
-  assert.equal(f.step(st(-0.7, false, 3), t), 'drift', 'a fresh tap slides, either way');
-  assert.equal(f.step(st(-0.7, true, 3), t), 'brake', 'a held brake ends it and brakes');
-  assert.equal(f.step(st(-0.7, false, 3), t), null, '…and letting go does not slide again');
-  f.reset();
-  assert.equal(f.step(st(1, false, 0), t), null, "a fresh race's counter at 0 is no tap");
 });
 
 test('stopLoop kills the motor immediately and stops renewing', () => {

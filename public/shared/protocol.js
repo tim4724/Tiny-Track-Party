@@ -265,14 +265,10 @@ var STEER = {
   // msgs/s — sized to the strictest platform message budget in sight
   // (AirConsole allows 25 messages/s).
   SEND_MIN_INTERVAL_MS: 40,
-  // DISPLAY + PHONE. The slide (game.cc): the brake held with |steer| at or past
-  // DRIFT_START slides the car, and |steer| under DRIFT_END for
-  // DRIFT_END_GRACE_MS ends it. The phone runs the same rule to pick the
-  // drift's rumble over the brake's (controller/driftFeel.js), so the two
-  // cannot disagree about a lean.
-  DRIFT_START: 0.3,
-  DRIFT_END: 0.1,
-  DRIFT_END_GRACE_MS: 150
+  // DISPLAY + PHONE. The slide (game.cc): a tap with |steer| at or past
+  // DRIFT_START slides the car. The phone tells a tap from a held brake by the
+  // same lean (controller/TiltInput.js), so the two cannot disagree about one.
+  DRIFT_START: 0.3
 };
 
 // Car livery palette, indexed by the dense color slot RoomFlow.lowestFreeSlot

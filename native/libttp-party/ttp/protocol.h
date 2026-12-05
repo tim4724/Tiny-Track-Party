@@ -114,12 +114,9 @@ inline constexpr double STEER_GATE_THRESHOLD = 0.03;
 inline constexpr double STEER_STRONG_THRESHOLD = 0.15;
 inline constexpr double STEER_SEND_INTERVAL_MS = 100;
 inline constexpr double STEER_SEND_MIN_INTERVAL_MS = 40;
-// The slide's start and end lean and the end's grace (libttp-sim game.h
-// DRIFT_START / DRIFT_END / DRIFT_END_GRACE_MS, which protocol_check holds to
-// these).
+// The slide's start lean (libttp-sim game.h DRIFT_START, which protocol_check
+// holds to this).
 inline constexpr double STEER_DRIFT_START = 0.3;
-inline constexpr double STEER_DRIFT_END = 0.1;
-inline constexpr double STEER_DRIFT_END_GRACE_MS = 150;
 
 inline const std::vector<std::string> CAR_COLORS = {
     "#e6492d", "#f2b134", "#2bb673", "#2d9cdb",
