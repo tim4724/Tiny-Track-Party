@@ -8290,12 +8290,17 @@ def storm_containers_c():
 
 @piece(1.0)
 def storm_mast():
-    # Driftwood: the coast's storm-signal station inside the first bend: a
-    # white mast as tall as the smokehouse, stayed, its yard hoisting the two
-    # black cones of a gale warning, a windsock streaming from its head over
-    # the turning cups of the wind gauge; the watch hut, tarred, the white
-    # louvred box of the thermometers on its legs and the rain gauge inside
-    # a rope fence. +X is the road.
+    # Driftwood: the coast's storm-signal station on the crest of the
+    # seaward dune along the pass, where ships at sea see its signals and
+    # nothing shelters its instruments: a white mast as tall as the
+    # smokehouse, stayed, its yard hoisting the two black cones of a gale
+    # warning, a windsock streaming from its head over the turning cups of
+    # the wind gauge; the white louvred box of the thermometers on its legs
+    # and the rain gauge in their own rope-fenced plot in the open, and the
+    # watch hut, tarred, a few of its own heights off them, its path down
+    # toward the road. (Round 45: it stood in the hollow inside the first
+    # bend, its instruments against the hut's wall and its signals behind
+    # the dunes, out of any ship's sight.) +X is the road.
     white, tar, wood = 0xfff6eb, 'brown', 0x8a6a46
     TOP = 4.3
     box((0.14, TOP + 0.4, 0.14), (0.0, (TOP - 0.4) / 2 + 0.2, 0.0), white)
@@ -8317,12 +8322,12 @@ def storm_mast():
                 box((0.14, 0.14, 0.14), (0.4 * math.cos(a), TOP + 0.3, 0.4 * math.sin(a)), 0xcf534f)
     box((0.05, 0.3, 0.05), (0.0, TOP + 0.15, 0.0), 0x38383d)
     # the watch hut
-    gabled_house(-1.9, -1.6, 1.5, 1.9, 1.05, 0.5, tar, 'grey')
+    gabled_house(-2.6, -3.6, 1.5, 1.9, 1.05, 0.5, tar, 'grey')
     with plain_parts():
-        box((0.07, 0.8, 0.46), (-1.14, 0.4, -1.9), 0xcf534f)
-        box((0.07, 0.36, 0.4), (-1.14, 0.7, -1.1), 0x4f5260)
+        box((0.07, 0.8, 0.46), (-1.84, 0.4, -3.9), 0xcf534f)
+        box((0.07, 0.36, 0.4), (-1.84, 0.7, -3.1), 0x4f5260)
     # the instruments
-    SX, SZ = -1.3, 1.5
+    SX, SZ = -1.3, 2.1
     with plain_parts():
         for dx in (-0.2, 0.2):
             for dz in (-0.2, 0.2):
@@ -8331,9 +8336,9 @@ def storm_mast():
             box((0.6, 0.05, 0.6), (SX, 0.82 + 0.15 * k, SZ), 0x9aa1b4)           # its louvres' shadows
     box((0.56, 0.5, 0.56), (SX, 0.95, SZ), white)
     box((0.7, 0.07, 0.7), (SX, 1.24, SZ), white, roll=0.12)
-    cyl(0.12, 0.45, (-0.4, 0.0, 2.3), 0x9aa1b4, segs=7, stem=True)               # the rain gauge
+    cyl(0.12, 0.45, (-0.2, 0.0, 2.9), 0x9aa1b4, segs=7, stem=True)               # the rain gauge
     with plain_parts():
-        pts = ((0.6, -2.9), (0.6, 3.1), (-2.9, 3.1), (-2.9, -2.9))
+        pts = ((0.5, 0.9), (0.5, 3.7), (-2.5, 3.7), (-2.5, 0.9))
         for i, (x, z) in enumerate(pts):
             box((0.09, 0.6, 0.09), (x, 0.3, z), wood)
             if i != 3:                                                           # (open to the hut's side)
@@ -8341,7 +8346,7 @@ def storm_mast():
                 beam((x, 0.5, z), (x1, 0.5, z1), 0.05, 0xfde4c7)
     join_still('station')
     def way():
-        trodden([(3.2, -3.7), (1.3, -3.9), (-0.5, -3.3), (-1.0, -2.1)], w=0.8)
+        trodden([(3.4, -4.6), (1.4, -4.5), (-0.6, -4.1), (-1.7, -3.9)], w=0.8)
     draped('floor', way)
     lie_on_land()
 

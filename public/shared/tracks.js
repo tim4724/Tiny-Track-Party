@@ -854,6 +854,10 @@ export const TRACKS = {
       { model: 'set-driftwood-forts', u: 0.43804, lat: -11, yaw: -0.1, y: 0.86 },
       // the fishers' upturned-boat stores where the pass leaves the beach
       { model: 'set-boat-huts', u: 0.57582, lat: 10.5 },
+      // the storm-signal station on the crest of the seaward dune along the
+      // pass, in the open where ships see its signals (inside the first bend
+      // it stood in a hollow behind the dunes)
+      { model: 'set-storm-mast', u: 0.665, lat: -21.5, yaw: 180 },
       // storm fence and marram along the dune pass, a length each side
       { model: 'set-dune-fence-a', u: 0.65632, lat: 9.4 },
       { model: 'set-dune-fence-b', u: 0.69657, lat: -9.6, yaw: 180 },
@@ -892,12 +896,10 @@ export const TRACKS = {
       { model: 'set-fish-racks', u: 0.01207, lat: 11.5 },
       { model: 'set-chapel-ruin', u: 0.14949, lat: 19 },
       { model: 'set-ghost-wood', u: 0.29257, lat: 15.006, yaw: -22.58 },
-      // the storm-signal station inside the first bend, the sea
-      // defence where the tide comes nearest the east run, and the ship's
+      // the sea defence where the tide comes nearest the east run, and the ship's
       // boxes the storm threw up the strand on the run back to the net huts
       // (there the sand stands at the road's height; before the pass the
       // road climbs off it)
-      { model: 'set-storm-mast', u: 0.09719, lat: 9.081, yaw: -4.9 },
       { model: 'set-storm-armour', u: 0.36438, lat: -10.497, yaw: 178.87 },
       { model: 'set-storm-containers', u: 0.95071, lat: -10.5, yaw: 180 },
       // ...and more of them, where the east run comes down to
