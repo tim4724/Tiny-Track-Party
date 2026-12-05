@@ -580,10 +580,6 @@ export const TRACKS = {
       // crests, placed by hand: the `clear`s that keep seeded crates off the
       // hilltops keep its seeded pines off too
       { model: 'set-b45-pine-stand', u: 0.15035, lat: -9, yaw: 180 },
-      // ...and the east downs as a coast's downs, not a lawn: the reef's
-      // rock breaking out in tors, gorse and heather over the flank the road
-      // sees (on the downs' summit)
-      { model: 'set-b45-downs', u: 0.23928, lat: -29, yaw: 180 },
       { model: 'set-b45-pine-stand', u: 0.42051, lat: -8.999, yaw: -180 },
       // the west bend, which lay bare: the sea-kayak hire past
       // the headland and the shellfish shack inside the bend; and on the
