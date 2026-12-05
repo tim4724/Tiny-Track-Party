@@ -139,9 +139,10 @@ def shade():
         me, (x, y) = o.data, SWATCH[o['swatch']]
         uv, k = me.uv_layers[0], o.get('ramp', 1.0)
         row = o.get('row')                        # rowed(): one shade off the ramp, whatever the height
+        vrows = o.get('vrows')                    # s45_graded_sheet(): a row per vertex, a wash across a sheet
         for loop in me.loops:
             f = max(0.0, min(1.0, (o.matrix_world @ me.vertices[loop.vertex_index].co).z / top))
-            r = row if row is not None else (1 - f) * RAMP * k
+            r = vrows[loop.vertex_index] if vrows is not None else row if row is not None else (1 - f) * RAMP * k
             uv.data[loop.index].uv = ((x + 12) / 128, 1 - (y + 0.5 + r) / 128)
 
 # ---- primitives (glTF frame) ---------------------------------------------------
@@ -302,6 +303,29 @@ def rowed(o, row):
     grey ramp's lifted slate), the same at every height."""
     o['row'] = row
     return o
+
+def s45_graded_sheet(rings, rows, color, name):
+    """One sheet of `color` through `rings` of glTF points (each the same
+    length, consecutive rings joined by quads, the vertices shared), each
+    ring at its own row of the swatch's ramp (`rows`, one a ring): the
+    shade washes smoothly from ring to ring instead of stepping in bands
+    (a frozen lake drawn as rings of three blues read as a target, round 45).
+    Turned to face up."""
+    n = len(rings[0])
+    verts = [v for ring in rings for v in ring]
+    faces = [(j * n + i, j * n + i + 1, (j + 1) * n + i + 1, (j + 1) * n + i)
+             for j in range(len(rings) - 1) for i in range(n - 1)]
+    me = bpy.data.meshes.new(name)
+    me.from_pydata([tuple(P(*v)) for v in verts], [], faces)
+    me.update()
+    up = sum(p.normal.z for p in me.polygons)
+    if up < 0:
+        for p in me.polygons:
+            p.flip()
+    o = bpy.data.objects.new(name, me)
+    bpy.context.scene.collection.objects.link(o)
+    o['vrows'] = [float(r) for r in rows for _ in range(n)]
+    return paint(o, color)
 
 def skin(verts, faces, color, out):
     """One-sided faces (a sheet of water on rock), each turned to face `out`
@@ -9883,36 +9907,44 @@ def rounded(pts, times=2):
 # -Z at x ~12 on its stilts and then its berm, and bends away round to +X. The
 # lake keeps five units and more off it. Flurry's SET_GROUND holds the plain
 # under it (a `plain`: nothing goes under the plain, so the ice lies ON it and
-# the bank round it stands up from it).
+# the bank round it stands up from it). West of it the land rises toward the
+# cabins by the line, and the 9 u grid's chords from there climb over the
+# plain's edge: the west shore is drawn in where they leave the plain (the
+# ground sampled over the piece, round 45; the oval's west third lay under a
+# wedge of snow). Re-sample if the land or the piece moves.
 LAKE_C, LAKE_RX, LAKE_RZ = (-3.0, -1.5), 9.0, 12.0
 
 def lake_rim(a, inset=0.0):
     """The lake's shore at angle `a` round its middle, `inset` in from it: an
-    oval worn a little out of true, smooth all round."""
+    oval worn a little out of true, smooth all round, its west side drawn in
+    off the rising land."""
     k = 1.0 + 0.05 * math.sin(2 * a + 0.6) + 0.03 * math.sin(3 * a + 1.9)
-    return (LAKE_C[0] + math.cos(a) * (LAKE_RX * k - inset), LAKE_C[1] + math.sin(a) * (LAKE_RZ * k - inset))
+    west = 4.0 * max(0.0, -math.cos(a)) ** 2 + 1.5 * math.exp(-((a - 3.3) / 0.25) ** 2)
+    return (LAKE_C[0] + math.cos(a) * (LAKE_RX * k - west - inset), LAKE_C[1] + math.sin(a) * (LAKE_RZ * k - inset))
+
+def lake_at(a, f):
+    """The point `f` of the way out from the lake's middle to its shore at `a`."""
+    x, z = lake_rim(a)
+    return (LAKE_C[0] + (x - LAKE_C[0]) * f, LAKE_C[1] + (z - LAKE_C[1]) * f)
 
 @piece(1.0)
 def frozen_lake():
     # Flurry: a frozen lake beside the run down off the bridge, a racer
-    # looking down onto it from the deck: one smooth oval of ice lying a hand
-    # under the bank of snow drifted round its shore, pale at the edge and a
-    # deeper blue in the middle where the ice is clear and thick, cracks
-    # running across it from the shore and a ring of them where it has
-    # heaved. On it the village's skaters glide round their rink (anim_path;
-    # carried by their skates, they hold their pose), a snowman stands by the
-    # rink; the fishing huts at its south end are the hamlet's
+    # looking down onto it from the deck: one smooth sheet of ice lying a hand
+    # under the bank of snow drifted round its shore, one pale blue washing a
+    # little deeper toward the middle (rings of three blues read as a target),
+    # a few faint cracks in from the shore. On it the village's skaters glide
+    # round their rink (anim_path; carried by their skates, they hold their
+    # pose), a snowman stands by the rink; the fishing huts at its south end are the hamlet's
     # (set-lake-hamlet). (Two flat
     # sheets of jagged ice either side of the road read as nothing from the
     # seat: no bank, no depth, no line on them.)
     N = 32 if LITE else 48                             # (the box's lake: two thirds of the shore's spokes, three skaters)
-    def ring(inset, y):
-        return [(x, y, z) for x, z in (lake_rim(i / N * 2 * math.pi, inset) for i in range(N + 1))]
-    # the ice, out from the middle: the clear deep blue, then paler to the shore
-    rings = [[(LAKE_C[0], 0.05, LAKE_C[1])] * (N + 1), ring(5.0, 0.05), ring(2.6, 0.05), ring(0.0, 0.05)]
-    for j, (sw, row) in enumerate((('blue', 3), ('sky', 17), ('sky', 8))):
-        o = sheet([rings[j], rings[j + 1]], (lambda sw: lambda i, jj, nn: sw)(sw), 'ice')[0]
-        rowed(o, row)
+    # the ice, out from the middle to the shore: one blue, a shade deeper
+    # in the middle, washing out to the shore's paler one
+    fs = (0.0, 0.3, 0.55, 0.75, 0.9, 1.0)
+    rings = [[(x, 0.05, z) for x, z in (lake_at(i / N * 2 * math.pi, f) for i in range(N + 1))] for f in fs]
+    s45_graded_sheet(rings, [15 - 6 * smooth01(f) for f in fs], 'sky', 'ice')
     # the bank of snow round it: up from the ice to a crest over the shore and
     # down to the plain outside, wider and higher in turn round the lake
     bank = []
@@ -9923,9 +9955,9 @@ def frozen_lake():
         bank.append([(lambda p: (p[0], y, p[1]))(lake_rim(a, d)) for d, y in prof])
     for o in sheet(bank, lambda i, j, nn: SNOW, 'bank'):
         snowy(o, 0.4)
-    # the cracks: dark lines in the ice, a hand wide, jagged, in from the
-    # shore and round the heave, each a strip of quads a hair over the ice
-    def crack(pts, w=0.13):
+    # the cracks: faint lines in the ice, a hand wide, jagged, in from the
+    # shore, each a strip of quads a hair over the ice, a few shades under it
+    def crack(pts, w=0.11):
         rows = []
         for i, (x, z) in enumerate(pts):
             (ax, az), (bx, bz) = pts[max(0, i - 1)], pts[min(len(pts) - 1, i + 1)]
@@ -9934,8 +9966,8 @@ def frozen_lake():
             nx, nz = tz / ln, -tx / ln
             ww = w * (0.4 if i in (0, len(pts) - 1) else 1.0)
             rows.append([(x - nx * ww / 2, 0.065, z - nz * ww / 2), (x + nx * ww / 2, 0.065, z + nz * ww / 2)])
-        for o in sheet(rows, lambda i, j, nn: 'blue', 'crack'):
-            rowed(o, 12)
+        for o in sheet(rows, lambda i, j, nn: 'sky', 'crack'):
+            rowed(o, 21)
     def jag(x0, z0, x1, z1, n, amp, seed):
         out = []
         for i in range(n + 1):
@@ -9945,14 +9977,10 @@ def frozen_lake():
             ln = math.hypot(dx, dz)
             out.append((x0 + dx * t - dz / ln * off, z0 + dz * t + dx / ln * off))
         return out
-    for k, (a0, a1, f) in enumerate(((0.3, 1.2, 0.55), (1.9, 2.6, 0.6), (3.4, 3.0, 0.5), (4.6, 5.3, 0.62),
-                                     (5.6, 0.1, 0.45))):
-        x0, z0 = lake_rim(a0, 0.4)
-        x1, z1 = lake_rim(a1, LAKE_RX * f)
+    for k, (a0, a1, f) in enumerate(((0.3, 1.2, 0.45), (1.9, 2.6, 0.4), (4.6, 5.3, 0.38), (5.6, 0.1, 0.55))):
+        x0, z0 = lake_at(a0, 0.96)
+        x1, z1 = lake_at(a1, f)
         crack(jag(x0, z0, x1, z1, 6, 0.35, 11 + k))
-    heave = [(LAKE_C[0] + 1.5 + math.cos(a) * 2.2, LAKE_C[1] - 4.0 + math.sin(a) * 1.6)
-             for a in (i / 9 * 2 * math.pi for i in range(10))]
-    crack(heave, 0.11)
     # the rink: an oval on the ice, the skaters spread round it
     M = 14
     rc, rx, rz = (-3.0, 3.5), 4.0, 4.8
@@ -9967,7 +9995,7 @@ def frozen_lake():
         with animated('anim_path:c=rink:p=24:o=%.3f:f=1#%d' % (n / len(skaters), n), at):
             skater(at[0], at[1], at[2], coat, hat)
     # on the ice by the rink, a snowman in a hat
-    snowman((-9.0, 0.07, 4.5), hat=True)
+    snowman((-5.6, 0.07, -5.8), hat=True)
 
 def glacier_igloo(cx, cz, R, yaw, rows=4, upto=None):
     """An igloo at (cx, cz), `R` its radius: courses of blocks cut from the
