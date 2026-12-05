@@ -10482,13 +10482,20 @@ def flurry_ice_hut(color, pipe=False, window=0xffc044):
         box((0.12, 0.42, 0.12), (-0.25, 1.25, -0.2), 0x555b66)
 
 def flurry_boat(color, upturned=True):
-    """A rowing boat about the origin along Z, keel up on the snow (or the
-    right way up): the hull a board cut to its sheer, a keel, two thwarts."""
+    """A rowing boat about the origin along Z, its bow to +Z, keel up on the
+    snow (or the right way up): keel up, a hull pointed at the bow and square
+    at the stern from above, narrowing to its bottom, the keel along it and a
+    little snow on it (a board cut to its sheer was a slab from above, read
+    as a sled); the right way up, that board, its floor and two thwarts."""
     L, W = 1.0, 0.62
     if upturned:
-        prism([(-L, 0.0), (L * 0.85, 0.0), (L, 0.16), (L * 0.6, 0.36), (-L * 0.7, 0.38), (-L, 0.22)], 0.0, W, color)
-        box((0.1, 0.08, 1.7), (0.0, 0.41, -0.05), 0x6e4a32)
-        snowy(box((0.4, 0.07, 1.0), (0.0, 0.43, -0.1), 0xf3f7fb), 0.5)
+        plan = ((0.26, -1.0), (0.31, -0.4), (0.3, 0.2), (0.23, 0.62), (0.11, 0.9), (0.0, 1.04))
+        plan = plan + tuple((-x, z) for x, z in reversed(plan[:-1]))
+        n = len(plan)
+        verts = [(x, 0.0, z) for x, z in plan] + [(x * 0.55, 0.34, z * 0.86 - 0.02) for x, z in plan]
+        solid(verts, [tuple(range(n)), tuple(range(n, 2 * n))] + [(i, (i + 1) % n, n + (i + 1) % n, n + i) for i in range(n)], color)
+        box((0.09, 0.07, 1.62), (0.0, 0.37, -0.06), 0x9a7b55)                  # the keel
+        snowy(box((0.24, 0.05, 0.8), (0.0, 0.36, -0.2), 0xf3f7fb), 0.5)
     else:                                          # (under the boathouse's roof: its boards bare, no snow in it)
         prism([(-L, 0.12), (-L * 0.7, 0.0), (L * 0.6, 0.0), (L, 0.2), (L, 0.42), (-L, 0.4)], 0.0, W, color)
         rowed(box((W - 0.12, 0.08, 1.7), (0.0, 0.42, 0.0), 'brown'), 22)
@@ -10592,7 +10599,9 @@ def flurry_hamlet_build(lite):
     by = held(bx, bz, foot(bx, bz, 1.2))
     flurry_stood(flurry_boathouse, bx, bz, -1.2, by)
     held(*turned(bx, bz, -1.2, -0.99, 0.0), by)        # (under its back wall: the walls stand on the shore's rise)
-    flurry_stood(lambda: flurry_boat(0x3f7bd9), -2.2, 3.6, 0.9, held(-2.2, 3.6, G(-2.2, 3.6) - 0.04))
+    # the other boat keel up on the shore, along it by the jetty's foot (on the
+    # path to the boathouse it read as a sled left out)
+    flurry_stood(lambda: flurry_boat(0x3f7bd9), -0.6, 5.0, -1.23, held(-0.6, 5.0, G(-0.6, 5.0) - 0.04))
     if not lite:
         flurry_stood(flurry_fish_rack, 1.4, 1.6, -0.5, G(1.4, 1.6) - 0.05)
     wy = held(5.4, -1.0, G(5.4, -1.0) - 0.05)
