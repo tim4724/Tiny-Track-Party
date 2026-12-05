@@ -14423,7 +14423,9 @@ def cottage(at, yaw, wall, roof, door=0x339cf2, L=8.0, D=5.5, H=4.2, smoke=False
     along its length, Z), a chimney at one gable (none at `chimney` 0), a door
     and two windows in white frames standing proud as a car's lamps do. The
     back, which the road on the village's far side looks at, has its own:
-    the garden door off the middle, a window either side."""
+    the garden door off the middle on a stone step, a short path from it,
+    a window either side; and each gable a small window up under the roof
+    (a row's end gables face the oncoming road)."""
     F = local(at[0], at[2], yaw)
     y0 = at[1]
     ridge = gable_roof(F, yaw, y0, D, L, H, roof, wall, cap=cap)
@@ -14435,9 +14437,13 @@ def cottage(at, yaw, wall, roof, door=0x339cf2, L=8.0, D=5.5, H=4.2, smoke=False
     bld_door(F(D / 2, y0, 0), yaw, door, w=1.1, h=2.1)
     for s in (-1, 1):
         window(F, yaw, D / 2, y0 + H * 0.55, s * L * 0.3)
-    bld_door(F(-D / 2, y0, -L * 0.08), yaw + math.pi, door, w=1.0, h=2.0)
+    bz = -L * 0.08
+    bld_door(F(-D / 2, y0, bz), yaw + math.pi, door, w=1.0, h=2.0)
+    box((0.5, 0.18, 1.5), F(-D / 2 - 0.25, y0 + 0.09, bz), 'grey', yaw=yaw)           # its step
+    box((2.4, 0.12, 1.2), F(-D / 2 - 1.7, y0 + 0.06, bz), 'cream', yaw=yaw)           # its path
     for s in (-1, 1):
         window(F, yaw + math.pi, -D / 2, y0 + H * 0.55, s * L * 0.32 - L * 0.04, w=1.1, h=1.1)
+        window(F, yaw - s * math.pi / 2, 0.0, y0 + H + 0.3 * D / 2, s * L / 2, w=0.8, h=0.8)
 
 def washing(at, yaw, n, seed):
     """A garden washing line along Z on two T-posts, chest high, n things
@@ -14659,18 +14665,24 @@ def village_church():
             strut((ax, 8.3, az), (MX + 2.2 * math.cos(a), 2.6, MZ + 2.2 * math.sin(a)), 0.12, COLS[(k + 3) % 8])
     # the yard's wall, the church's own stone under a darker coping, from
     # behind the yews round to the road side; the lychgate in it opposite
-    # the porch, two oak posts under a little slate roof
+    # the porch, two oak posts under a little slate roof. Head high where
+    # the slope behind and beside the yard stands against it; along the road
+    # and down the sides' road ends, where the land outside lies at the
+    # yard's level, a low wall over which the green shows (round 45: tall
+    # all round it read as the rim of a raised platform from the road)
     WX0, WX1, WZ, GZ, GW = -D / 2 - 8.0, D / 2 + 14.0, 13.5, 2.6, 2.4
-    def wall(a, b):
+    LOW, XS = 0.8, 2.0
+    def wall(a, b, h=1.5):
         L, mx, mz = math.dist(a, b), (a[0] + b[0]) / 2, (a[1] + b[1]) / 2
         yaw = math.atan2(b[0] - a[0], b[1] - a[1])
-        box((0.7, 1.5, L + 0.7), (mx, 0.55, mz), STONE, yaw=yaw)
-        rowed(box((0.95, 0.3, L + 0.95), (mx, 1.4, mz), 'grey', yaw=yaw), 14)
+        box((0.7, h, L + 0.7), (mx, h / 2 - 0.2, mz), STONE, yaw=yaw)
+        rowed(box((0.95, 0.3, L + 0.95), (mx, h - 0.1, mz), 'grey', yaw=yaw), 14)
     wall((WX0, -WZ), (WX0, WZ))
     for sz in (-1, 1):
-        wall((WX0, sz * WZ), (WX1, sz * WZ))
-    wall((WX1, -WZ), (WX1, GZ - GW / 2 - 0.4))
-    wall((WX1, GZ + GW / 2 + 0.4), (WX1, WZ))
+        wall((WX0, sz * WZ), (XS, sz * WZ))
+        wall((XS, sz * WZ), (WX1, sz * WZ), LOW)
+    wall((WX1, -WZ), (WX1, GZ - GW / 2 - 0.4), LOW)
+    wall((WX1, GZ + GW / 2 + 0.4), (WX1, WZ), LOW)
     for sz in (-1, 1):
         box((0.6, 3.6, 0.6), (WX1, 1.8, GZ + sz * (GW / 2 + 0.4)), 0x7a5a3a)
     gable_roof(local(WX1, GZ, math.pi / 2), math.pi / 2, 0.0, 2.6, GW + 2.2, 3.4, SLATE, 0x7a5a3a, pitch_deg=45.0, t=0.3, over=0.3, walls=False)
@@ -16802,12 +16814,20 @@ def alder_grove_build(lite):
 # lawn's scatter is the kit's conifers on all four gardens, so the blossom is
 # what says park. Front (+X) to the road, the crowns inside x 3.4 like the
 # grove's, so it stands where a grove stood. It DRAPES.
-def cherry_petals(x, z, k, i):
-    """The petals fallen under a cherry: a ragged pale ring on the lawn."""
-    n, R = 9, 2.5 * k
-    rim = [(x + R * (0.75 + 0.3 * hash01(i, q)) * math.cos(q * 2 * math.pi / n), 0.07,
-            z + R * (0.75 + 0.3 * hash01(q, i)) * math.sin(q * 2 * math.pi / n)) for q in range(n)]
-    ground_poly([(x, 0.07, z)] + rim, [(0, 1 + (q + 1) % n, 1 + q) for q in range(n)], 'blossom')['ramp'] = 0.1
+def cherry_petals(x, z, k, i, hill=False):
+    """The petals fallen under a cherry: a ragged pale ring on the lawn. On a
+    `hill` it drapes finer, two rings of corners inside its rim and more round
+    it, and lies a hair higher: draped only at its middle and rim, the
+    ground's 9 u chords folded over a slope came up through it and left a
+    pink outline (round 45)."""
+    n, R, y = (12, 2.5 * k, 0.2) if hill else (9, 2.5 * k, 0.07)
+    ring = lambda f: [(x + f * R * (0.75 + 0.3 * hash01(i, q)) * math.cos(q * 2 * math.pi / n), y,
+                       z + f * R * (0.75 + 0.3 * hash01(q, i)) * math.sin(q * 2 * math.pi / n)) for q in range(n)]
+    fan = [(0, 1 + (q + 1) % n, 1 + q) for q in range(n)]
+    rings = (1 / 3, 2 / 3, 1.0) if hill else (1.0,)
+    bands = [(1 + j * n + q, 1 + j * n + (q + 1) % n, 1 + (j + 1) * n + (q + 1) % n, 1 + (j + 1) * n + q)
+             for j in range(len(rings) - 1) for q in range(n)]
+    ground_poly([(x, y, z)] + [p for f in rings for p in ring(f)], fan + bands, 'blossom')['ramp'] = 0.1
 
 def blossom_trees(trees, seat=None):
     def still():
@@ -17901,11 +17921,18 @@ def park_track(pts, ends=(None, None)):
         tx, tz = b[0] - a[0], b[1] - a[1]
         d = math.hypot(tx, tz)
         return tx / d, tz / d
-    def band(profile, color):
+    # Where a length meets a loop's apex (a turnout: the two cross-sections
+    # there are not one frame), its bank and ballast run on PARK_LAP past the
+    # joint into the other's, so no grass shows through the seam (round 45).
+    lap = (PARK_LAP if loop or ends[0] is None else 0.0, PARK_LAP if loop or ends[1] is None else 0.0)
+    def band(profile, color, overlap=False):
         m = len(profile)
         verts, faces = [], []
         for i, (x, z) in enumerate(pts):
             tx, tz = frame(i)
+            if overlap and i in (0, n - 1):
+                e = -lap[0] if i == 0 else lap[1]
+                x, z = x + tx * e, z + tz * e
             for o, y in profile:
                 verts.append((x + tz * o, y, z - tx * o))
         for i in range(n - 1):
@@ -17918,11 +17945,11 @@ def park_track(pts, ends=(None, None)):
     B, D = PARK_BANK, PARK_SKIRT
     # the bank: its crest under the ballast and a skirt each side going down
     # into the land, so it shows as much bank as the bed stands over the lawn
-    band(((1.0 + B + D, -D), (1.0, B), (-1.0, B), (-1.0 - B - D, -D)), 'green')['turf'] = 1
+    band(((1.0 + B + D, -D), (1.0, B), (-1.0, B), (-1.0 - B - D, -D)), 'green', overlap=True)['turf'] = 1
     # each at one row of its ramp: shade() runs a ramp over the whole piece's
     # height, and the home stretch's ballast, under its halt and its train,
     # came out a shade darker than the next length's at their joint
-    rowed(band(((0.85, B), (0.55, B + 0.15), (-0.55, B + 0.15), (-0.85, B)), 'grey'), 2)
+    rowed(band(((0.85, B), (0.55, B + 0.15), (-0.55, B + 0.15), (-0.85, B)), 'grey', overlap=True), 2)
     # the track standing on the ballast, not printed on it (round 45: flat
     # lines on a pale bed): timber sleepers a hand thick, the steel rails on
     # them, each a narrow ridge with a wider foot, shaded round
@@ -17945,10 +17972,11 @@ def park_track(pts, ends=(None, None)):
     foot = PARK_SLEEPER[1] - 0.03
     for sd in (-1, 1):
         o = sd * 0.27
-        rowed(band(((o + 0.045, foot), (o + 0.025, PARK_RAIL_Y), (o - 0.025, PARK_RAIL_Y), (o - 0.045, foot)), 'slate'), 0)
+        rowed(band(((o + 0.032, foot), (o + 0.025, PARK_RAIL_Y), (o - 0.025, PARK_RAIL_Y), (o - 0.032, foot)), 'slate'), 0)
 
 PARK_BANK = 0.4                                                   # the bank's crest over the graded land
 PARK_SKIRT = 1.2                                                  # how far under it the bank's skirts go
+PARK_LAP = 0.4                                                    # a bed's run past a turnout's joint
 PARK_SLEEPER = (PARK_BANK + 0.12, PARK_BANK + 0.25)               # a sleeper's foot (in the ballast) and top
 PARK_RAIL_Y = PARK_SLEEPER[1] + 0.1                               # the rails' top, where the train's wheels run
 
@@ -18539,7 +18567,7 @@ def playground_lawn_build(lite):
         if lite and i in (1, 5, 8):
             continue
         lawn_cherry(x, z, k, c, i)
-        cherry_petals(x, z, k, i)
+        cherry_petals(x, z, k, i, hill=True)
     for i, (x, z, yaw) in enumerate(((-7.0, 33.2, 0.3), (-1.6, 30.6, -0.5), (-12.6, 30.4, 1.2))):
         if not (lite and i == 2):
             playground_table(x, z, yaw)
@@ -18698,7 +18726,7 @@ def playground_grove_build(lite):
         if lite and i % 2:
             continue
         lawn_cherry(x, z, k, c, i + 20)
-        cherry_petals(x, z, k, i + 20)
+        cherry_petals(x, z, k, i + 20, hill=True)
     bench((-37.2, 0.0, 3.0), yaw=math.pi / 2)              # facing the yard and the road over the slide's top
     playground_lamp(-36.8, 6.0, 0.0)
     lie_on_land()
@@ -28144,7 +28172,13 @@ def block_high_street():
     # their strip of the city rug, fronts 1.5 u past the kerb, the fire
     # station with its engine out front at the street's middle, office
     # blocks behind, a bus and delivery vans at one end.
-    rug(-4.2, 7.0, -22.6, 22.6, [(-4.2, 7.0, -1.4, 1.4), (-4.2, -2.2, -22.6, 22.6)], [], 'floor_shops')
+    # (the cross street off the back street ends in the fire station's yard
+    # behind it; the station's apron runs from its bays out to the kerb, no
+    # street paint on either: round 45, the street ran into its back wall
+    # and its dashes on through the open bay)
+    rug(-4.2, 7.0, -22.6, 22.6, [(-4.2, 0.4, -1.4, 1.4), (-4.2, -2.2, -22.6, 22.6)], [], 'floor_shops')
+    group([floor_quad([(x0, z0), (x1, z0), (x1, z1), (x0, z1)], 0.045, 0x868ba1)
+           for x0, x1, z0, z1 in ((0.4, 1.8, -2.3, 2.3), (1.8, 7.0, -1.4, 1.4))], 'floor_shops')
     shops = ((-20.6, 2.0, 0xfdf4de, 0xe66a5a, 0x5a8fd8), (-18.0, 2.4, 0xf2c14e, 0x5a8fd8, 0xe66a5a),
              (-15.4, 1.8, 0x8ecae6, 0xe66a5a, 0xf2c14e), (-12.8, 2.6, 0xe66a5a, 0x6cbf6c, 0xfdf4de),
              (-10.2, 2.0, WOOD, 0x5a8fd8, 0x6cbf6c), (-7.6, 2.2, 0xfdf4de, 0xa878e8, 0xe66a5a),
@@ -28155,23 +28189,29 @@ def block_high_street():
         shop(3.8, z, 2.0, 2.4, h, body, awning, sign)
     # the fire station: a red block with a tower for its hoses and three
     # bays to the street, the middle one open and its engine parked in it,
-    # nose to the doorway (round 45: half an engine stood out of a painted
-    # door); the bay dark inside
+    # nose at the doorway (round 45: half an engine stood out of a painted
+    # door); the bay dark inside, the two closed ones pale roller shutters.
+    # One block with the bay cut out of it, so no seam rings the bay.
+    station = box((2.8, 2.4, 4.6), (3.2, 1.2, 0.0), 0xe66a5a)
+    bay = box((2.6, 1.8, 1.3), (3.4, 0.8, 0.0), 0xe66a5a)
+    cut = station.modifiers.new('bay', 'BOOLEAN')
+    cut.operation, cut.object = 'DIFFERENCE', bay
+    bpy.context.view_layer.objects.active = station
+    bpy.ops.object.modifier_apply(modifier='bay')
+    bpy.data.objects.remove(bay, do_unlink=True)
     for sz in (-1, 1):
-        box((2.8, 2.4, 1.65), (3.2, 1.2, sz * 1.475), 0xe66a5a)
-        plate_x(4.61, 0.0, 1.5, sz * 1.4 - 0.5, sz * 1.4 + 0.5, 0x3a2a22)
-    box((2.8, 0.7, 1.3), (3.2, 2.05, 0.0), 0xe66a5a)                               # over the open bay
-    box((0.3, 1.7, 1.3), (1.95, 0.85, 0.0), 0xe66a5a)                              # its back wall
+        plate_x(4.61, 0.0, 1.5, sz * 1.4 - 0.5, sz * 1.4 + 0.5, 0xc9ccd6)        # a shutter
+        for y in (0.4, 0.8, 1.2):
+            plate_x(4.62, y - 0.03, y + 0.03, sz * 1.4 - 0.46, sz * 1.4 + 0.46, 0x868ba1)
     with plain_parts():
         box((0.04, 1.7, 1.3), (2.12, 0.85, 0.0), 0x3a2a22)                         # dark inside
         for sz in (-1, 1):
             box((2.5, 1.7, 0.04), (3.35, 0.85, sz * 0.63), 0x3a2a22)
         box((2.5, 0.04, 1.3), (3.35, 1.68, 0.0), 0x3a2a22)
-        box((2.5, 0.03, 1.26), (3.35, 0.015, 0.0), 0x868ba1)                       # its floor
     box((3.0, 0.26, 4.8), (3.2, 2.53, 0.0), 0xfdf4de)
     box((1.4, 4.2, 1.4), (2.4, 2.1, -2.9), 0xe66a5a)
     box((1.6, 0.26, 1.6), (2.4, 4.33, -2.9), 0xfdf4de)
-    fire_engine(3.3, 0.0)
+    fire_engine(3.42, 0.0)
     # office blocks behind the shops
     for z, w, d, h, body, roof, top in ((-19.0, 2.4, 2.6, 4.4, 0x8ecae6, 0xe66a5a, 'slab'),
                                         (-13.6, 2.4, 2.4, 5.6, 0xfdf4de, 0x5a8fd8, 'crown'),
