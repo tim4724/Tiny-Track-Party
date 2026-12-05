@@ -48,6 +48,10 @@ npm run see:landmarks [-- --track id] [--out dir] [--four]
 npm run see:pops [-- --track id] [--lines 540] [--out dir]
                                   # what swaps form in a racer's picture per frame over a
                                   # lap (far forms, cull boxes, the fog's cutoff), in pixels
+npm run see:bends [-- --track id] [--out dir] [--four] [--lite]
+                                  # blind bends: how long before turn-in a racer SEES which
+                                  # way the road goes on (the deck painted by its own s,
+                                  # TTP_DEBUG_DECK_S), and what hides it: crest, frame, piece
 npm run check:floating [-- --track id] [--detail lite]
                                   # every set piece's standing parts against the ground DRAWN
                                   # under them where they are placed: what hangs over the land

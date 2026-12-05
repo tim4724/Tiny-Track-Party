@@ -955,6 +955,18 @@ TTP_ABI const char* ttp_display_debug_live_dressing(void);
  * Applied when the bit flips and when the dressing is (re)built, never per
  * frame. TTP_FEAT_ALL | this = 0x10009FFC. */
 #define TTP_DEBUG_SET_ID 0x10000000
+/* SET paints the road deck (asphalt, kerbs, strip and skirts) in colours that
+ * say WHERE ALONG THE LAP each fragment lies, so a readback counts how far
+ * down the road a camera really sees it, past crests, set pieces and its own
+ * frame edge (npm run see:bends). R is the arclength over the lap
+ * (255 s / length); G and B are triangle waves of s a quarter period apart,
+ * which together fix s within the period that R names. Written into the deck's
+ * vertex colours (its baked light set to one), so it lands exact only with
+ * TTP_FEAT_FOG_VERTEX and the ROAD_* channels cleared, the antialias pass off
+ * and TTP_DEBUG_NO_LOD set (the far ribbon's long quads interpolate across a
+ * period). The period is the set layout's `deckS` (ttp_display_set_layout).
+ * TTP_FEAT_ALL | this = 0x80009FFC. */
+#define TTP_DEBUG_DECK_S 0x80000000
 TTP_ABI void ttp_display_debug_features(unsigned int mask);
 
 #ifdef __cplusplus

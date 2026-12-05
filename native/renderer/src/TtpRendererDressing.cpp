@@ -1384,6 +1384,7 @@ void TtpRenderer::buildSetPieces(const TrackBin& tb) {
     ttp::Value rows = ttp::Value::Arr();
     layout.set("length", num(tb.length));
     layout.set("groundY", num(tb.groundY));
+    layout.set("deckS", num(kDeckSPeriod));   // TTP_DEBUG_DECK_S's period
     if (tb.setPieces.empty()) {
         layout.set("pieces", std::move(rows));
         mSetLayout = ttp::canonical_stringify(layout);
@@ -3030,6 +3031,51 @@ void TtpRenderer::paintSetIds() {
     if (mSmokeRow < 0) return;
     mSmokeIdSaved.resize(mSmoke.size());
     for (size_t i = 0; i < mSmoke.size(); i++) paint(mSmoke[i], mSmokeIdSaved[i], mSmokeRow);
+}
+
+// Paint (mDeckSOn) or restore the deck's track-space colours
+// (TTP_DEBUG_DECK_S): every channel is linear in the vertex's own s between
+// two rings bar the kinks, so the interpolated fragment still decodes.
+void TtpRenderer::paintDeckS() {
+    Mesh& m = mRoad;
+    const size_t n = m.verts.size();
+    if (!m.vb || !n || m.uvs.size() < n || m.custom0.size() < n || m.custom1.size() < n
+            || mDeckSLength <= 0.0f || mDeckSOn == !mDeckSSaved.empty()) {
+        return;
+    }
+    if (mDeckSOn) {
+        mDeckSSaved.resize(n);
+        mDeckSSaved0.assign(m.custom0.begin(), m.custom0.begin() + (std::ptrdiff_t) n);
+        mDeckSSaved1.assign(m.custom1.begin(), m.custom1.begin() + (std::ptrdiff_t) n);
+        const auto tri = [](float x) { return 1.0f - std::fabs(2.0f * (x - std::floor(x)) - 1.0f); };
+        const auto byte = [](float v) { return (uint32_t) std::lround(std::clamp(v, 0.0f, 1.0f) * 255.0f); };
+        for (size_t i = 0; i < n; i++) {
+            mDeckSSaved[i] = m.verts[i].abgr;
+            float s = std::fmod(m.uvs[i].x, mDeckSLength);
+            if (s < 0.0f) s += mDeckSLength;
+            const float ph = s / kDeckSPeriod;
+            const uint32_t r = byte(s / mDeckSLength), g = byte(tri(ph)), b = byte(tri(ph + 0.25f));
+            m.verts[i].abgr = (m.verts[i].abgr & 0xFF000000u) | b << 16 | g << 8 | r;
+            m.custom0[i] = math::half4{ 1.0f, 1.0f, 1.0f, m.custom0[i].w };
+            m.custom1[i] = math::half4{ 1.0f, 1.0f, 1.0f, m.custom1[i].w };
+        }
+    } else {
+        for (size_t i = 0; i < n; i++) {
+            m.verts[i].abgr = mDeckSSaved[i];
+            m.custom0[i] = mDeckSSaved0[i];
+            m.custom1[i] = mDeckSSaved1[i];
+        }
+        mDeckSSaved.clear();
+        mDeckSSaved0.clear();
+        mDeckSSaved1.clear();
+    }
+    const uint8_t slot = m.layout.customSlot();
+    m.vb->setBufferAt(*mEngine, 0, VertexBuffer::BufferDescriptor(
+            m.verts.data(), n * sizeof(Vertex), nullptr));
+    m.vb->setBufferAt(*mEngine, slot, VertexBuffer::BufferDescriptor(
+            m.custom0.data(), n * sizeof(math::half4), nullptr));
+    m.vb->setBufferAt(*mEngine, (uint8_t) (slot + 1), VertexBuffer::BufferDescriptor(
+            m.custom1.data(), n * sizeof(math::half4), nullptr));
 }
 
 // The per-copy dressing, regrouped: the instanced scenery and prop models
