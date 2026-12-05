@@ -8,6 +8,7 @@
 // The item's IDENTITY is shown on the main display (flashy roulette there); the
 // phone stays a clean driving surface. The only controller-side cue is the USE
 // button lighting up when you're holding something, plus a light buzz on pickup.
+
 const el = (id) => document.getElementById(id);
 
 let _tilt = null;
@@ -44,6 +45,7 @@ export function startDriving(playerName, paused = false) {
   el('hud-name').textContent = playerName;   // who you are, top-left (mirrors the display cell)
   if (paused) {
     _tilt.suspend();
+    _haptics.stopLoop();   // the frame loop that would stop it stops here
     if (steerRaf) cancelAnimationFrame(steerRaf);
     steerRaf = null;
     refreshMotionTip();
@@ -55,6 +57,7 @@ export function startDriving(playerName, paused = false) {
   steerRaf = requestAnimationFrame(function loop() {
     fill.style.transform = `translateX(${_tilt.state.steer * 50}%)`;
     refreshMotionTip();
+    rumble();   // a lean can start or end a drift under a held button
     steerRaf = requestAnimationFrame(loop);
   });
 }
@@ -63,7 +66,8 @@ export const isDriving = () => !!steerRaf;
 
 export function stopDriving() {
   _tilt.stop();
-  _haptics.stopLoop(); // never leave the motor humming if BRAKE was held at race end
+  _drifts = 0;           // the stop restarts the tap counter: no tap
+  rumble();            // never leave the motor humming if BRAKE was held at race end
   if (steerRaf) cancelAnimationFrame(steerRaf);
   steerRaf = null;
   releaseSteerButtons();
@@ -108,6 +112,20 @@ export function resetHeldItem() {
   setHeldItem(null);
 }
 
+// --- the drive button's feel ---
+// BRAKE (or the ‹ › chord) rumbles the brake's light ABS ticking while a held
+// press brakes, and a tap taken as a drift gets one tick. No rumble for the
+// slide itself: it runs on with nothing held, so a rumble had nothing on the
+// phone to end it but the phone's own guess at the sim's slide.
+let _drifts = 0;   // TiltInput's tap counter at the last beat
+
+function rumble() {
+  const { braking, drifts } = _tilt.state;
+  if (drifts !== _drifts) { _drifts = drifts; _buzz('drift'); }
+  if (braking) _haptics.startLoop();
+  else _haptics.stopLoop();
+}
+
 // --- the ‹ › steer buttons (buttons mode) ---
 // Held → full lock that side; BOTH held is the brake chord, confirmed by the
 // same continuous rumble the tilt-mode BRAKE runs (one motor, one meaning).
@@ -119,7 +137,7 @@ function pressSteer(side, on) {
   el(side === 'left' ? 'steer-left' : 'steer-right').classList.toggle('held', on);
   _tilt.pressSteer(side, on);
   const braking = _steerHeld.left && _steerHeld.right;
-  if (braking) _haptics.startLoop(); else _haptics.stopLoop();
+  rumble();
   if (on && !braking) _buzz('steer');        // light tick on a steer press; the chord gets the rumble
 }
 
@@ -145,13 +163,14 @@ export function initDriveSurface({ tilt, buzz, haptics }) {
     el(id).addEventListener('touchstart', (e) => e.preventDefault(), { passive: false });
   }
 
-  // BRAKE — held = brake at the fixed rate, released = release. A continuous
-  // rumble runs while it's held: the player's eyes-free confirmation they're
-  // braking (they're watching the car on the main display, not the phone).
+  // BRAKE — a tap drifts, a hold brakes at the fixed rate (TiltInput). The
+  // rumble runs while a hold brakes and a tap gets one tick: the player's
+  // eyes-free confirmation (they're watching the car on the main display, not
+  // the phone).
   const brakeBtn = el('brake-btn');
   const pressBrake = (on) => {
-    on ? _haptics.startLoop() : _haptics.stopLoop();
     _tilt.pressBrake(on);
+    rumble();
     brakeBtn.classList.toggle('held', on);
   };
   brakeBtn.addEventListener('pointerdown', (e) => { e.preventDefault(); pressBrake(true); });

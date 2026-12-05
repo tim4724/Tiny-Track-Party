@@ -106,6 +106,16 @@ typedef struct TtpCarInput {
     float trackS, trackLat;
     /* The drift's hop (frame_builder's driftHop), in world units off the seat. */
     float hop;
+    /* How much of a drift's look is in force, 0..1: the sim's Car::driftMix
+     * times what the slide saves (Car::slideGain, over frame_builder's
+     * DRIFT_LOOK_FLOOR). What the TTP_FRAME_DRIFT_* looks scale by, on every
+     * car but the rubber's, which is laid by a car a view follows alone
+     * (renderSkids). */
+    float drift;
+    /* Tyre heat from charge or the remaining exit kick, 0..1. */
+    float driftHeat;
+    /* Remaining exit kick, 0..1; zero while charging. Drives only the wind. */
+    float driftWind;
     /* OFF THE DECK: the sim's height above it along its up (world units, on a
      * kicker ramp or in a flight) and the body's pitch against the deck (rad,
      * + = nose up). Applied on top of the deck seat, so the seat fit, the
@@ -223,6 +233,11 @@ typedef struct TtpCellHudInput {
  * No version bump: the bit is additive and the layout is unchanged, so a renderer
  * built without it letterboxes as before rather than rejecting the frame. */
 #define TTP_FRAME_OVERVIEW 2u
+/* Which drift looks the renderer draws, each scaled by TtpCarInput::drift.
+ * The frame builder handles chase camera swing itself. */
+#define TTP_FRAME_DRIFT_TYRES 4u
+#define TTP_FRAME_DRIFT_RUBBER 8u
+#define TTP_FRAME_DRIFT_BOOST 16u  /* Tyre heat reads driftHeat, not drift. */
 
 /* Chrome colours for the overlay, as 0xRRGGBB. These are `--ink` and
  * `--surface` from public/shared/theme.css, which is the authored source for
@@ -263,7 +278,7 @@ typedef struct TtpFrameInput {
 } TtpFrameInput;
 
 
-#define TTP_FRAME_INPUT_VERSION 15u
+#define TTP_FRAME_INPUT_VERSION 17u
 
 static inline const TtpCarInput* ttp_frame_cars(const TtpFrameInput* f) {
     return (const TtpCarInput*) (f + 1);

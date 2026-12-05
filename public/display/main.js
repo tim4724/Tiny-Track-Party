@@ -160,6 +160,8 @@ const {
   carNames: window.CAR_NAMES || [], carStatsRows: CAR_MODELS.map((_, i) => carStats(i)),
   totalLaps: raceLaps
 });
+// Temporary playtest opt-in, including on the real party display.
+if (params.get('driftboost') === '1') _nativeSim.enableDriftBoost();
 // The livery hex palette (colorIndex → colour) rides the retained room snapshot
 // beside the two chooser payloads, so a phone's livery dots always match the car
 // the display paints.

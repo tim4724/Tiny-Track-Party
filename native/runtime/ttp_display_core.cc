@@ -916,6 +916,10 @@ void ttp_display_debug_features(unsigned int mask) {
     if (g_disp && g_disp->renderer) g_disp->renderer->debugFeatureMask((uint32_t) mask);
 }
 
+double ttp_display_debug_wind(const char* knob, double value) {
+    return g_disp && g_disp->renderer ? g_disp->renderer->debugWind(knob, (float) value) : NAN;
+}
+
 const char* ttp_display_debug_live_dressing(void) {
     static std::string buf;
     ttp::Value o = ttp::Value::Obj();

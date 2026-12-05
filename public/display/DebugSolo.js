@@ -11,8 +11,9 @@
 // broadcast / sendTo) then runs unchanged against a null wire — no special-casing
 // leaks into DisplayNet or the race lifecycle. Nothing here loads unless ?solo.
 //
-// Controls: WASD / arrow keys steer + brake (S / ↓), Q or Space use item (hold
-// it with a banana to trail it, release to drop),
+// Controls: WASD / arrow keys steer + brake (S / ↓), Shift drifts (the phone's
+// tap of BRAKE, which the keyboard keeps a key of its own for), Q or Space use
+// item (hold it with a banana to trail it, release to drop),
 // Enter start / next race, R abort back to the lobby. The car auto-accelerates
 // (there is no throttle input — matching the phones), so W / ↑ is a no-op.
 
@@ -38,8 +39,9 @@ const STEER_L = new Set(['ArrowLeft', 'KeyA']);
 const STEER_R = new Set(['ArrowRight', 'KeyD']);
 const BRAKE = new Set(['ArrowDown', 'KeyS']);
 const ITEM = new Set(['KeyQ', 'Space']);
+const DRIFT = new Set(['ShiftLeft', 'ShiftRight']);
 const SWALLOW = new Set([
-  ...STEER_L, ...STEER_R, ...BRAKE, ...ITEM,
+  ...STEER_L, ...STEER_R, ...BRAKE, ...ITEM, ...DRIFT,
   'ArrowUp', 'KeyW', 'Enter',
 ]);
 
@@ -54,6 +56,7 @@ export class DebugSolo {
 
     this.held = new Set();      // currently-pressed key codes
     this.useSeq = 0;            // wrapping ACTION counter, bumped once per item press
+    this.driftSeq = 0;          // wrapping drift-tap counter (CONTROL `d`), bumped once per Shift press
     this._restartT = null;
     this._lobbyAt = null;       // performance.now() of the last return-to-lobby (fade gate)
   }
@@ -93,7 +96,7 @@ export class DebugSolo {
     let s = 0;
     if (down(STEER_L)) s -= 1;
     if (down(STEER_R)) s += 1;
-    return { s, b: down(BRAKE) ? 1 : 0, u: this.useSeq, h: down(ITEM) ? 1 : 0 };
+    return { s, b: down(BRAKE) ? 1 : 0, u: this.useSeq, h: down(ITEM) ? 1 : 0, d: this.driftSeq };
   }
 
   _bindKeys() {
@@ -104,6 +107,7 @@ export class DebugSolo {
       if (c === 'Enter') return this._onStart();
       if (c === 'KeyR') return this._toLobby();
       if (ITEM.has(c)) this.useSeq = (this.useSeq + 1) & 255;
+      if (DRIFT.has(c)) this.driftSeq = (this.driftSeq + 1) & 255;
       this.held.add(c);
     };
     this._onKeyUp = (e) => this.held.delete(e.code);
@@ -147,7 +151,7 @@ export class DebugSolo {
       'pointer-events:none;font:600 12px/1.4 Nunito,system-ui,sans-serif;color:#fff;' +
       'background:rgba(11,15,23,.55);padding:6px 12px;border-radius:999px;' +
       'letter-spacing:.02em;white-space:nowrap;backdrop-filter:blur(2px)';
-    hint.textContent = 'SOLO DEBUG — WASD / arrows drive · S brake · Q / Space item · Enter race · R reset';
+    hint.textContent = 'SOLO DEBUG — WASD / arrows drive · S brake · Shift drift · Q / Space item · Enter race · R reset';
     document.body.appendChild(hint);
   }
 }

@@ -1603,8 +1603,9 @@ html.app-offer-up body { background: var(--surface); }
    with the strip filling the matching side in lockstep. Buttons: the phone
    holds still while the ‹ › minis take turns pressing and the strip SNAPS
    between full lock left/right. Both loops end on a DRIFT: tilt holds right
-   lock and presses BRAKE, buttons hold › and add ‹, while the .demo-drift
-   sticker pops beside the phone. */
+   lock and TAPS BRAKE, buttons hold › and tap ‹ (a held press brakes), and
+   the .demo-drift sticker pops beside the phone as the tap comes up and stays
+   until the steer straightens. */
 /* a fixed box (see --demo-zoom), so the twist's swing can't shimmy the legend
    below; it gives way only when the stage is shorter than the block */
 .steer-demo { position: relative; flex: 0 1 calc(131px * var(--demo-zoom)); min-height: 0; display: flex; align-items: center; justify-content: center; gap: 0.7rem; padding: 0; perspective: 560px; }
@@ -1627,14 +1628,14 @@ html.app-offer-up body { background: var(--surface); }
 }
 .steer-demo--buttons .demo-drift { animation-name: drift-tag-buttons; }
 @keyframes drift-tag-tilt {
-  0%, 44%   { opacity: 0; transform: rotate(-8deg) scale(0.6); }
-  47%, 72%  { opacity: 1; transform: rotate(-8deg) scale(1); }
-  74%, 100% { opacity: 0; transform: rotate(-8deg) scale(0.6); }
+  0%, 44.9% { opacity: 0; transform: rotate(-8deg) scale(0.6); }
+  47%, 79%  { opacity: 1; transform: rotate(-8deg) scale(1); }
+  81%, 100% { opacity: 0; transform: rotate(-8deg) scale(0.6); }
 }
 @keyframes drift-tag-buttons {
-  0%, 48%   { opacity: 0; transform: rotate(-8deg) scale(0.6); }
-  51%, 74%  { opacity: 1; transform: rotate(-8deg) scale(1); }
-  76%, 100% { opacity: 0; transform: rotate(-8deg) scale(0.6); }
+  0%, 52.9% { opacity: 0; transform: rotate(-8deg) scale(0.6); }
+  55%, 76%  { opacity: 1; transform: rotate(-8deg) scale(1); }
+  78%, 100% { opacity: 0; transform: rotate(-8deg) scale(0.6); }
 }
 /* The phone is a small CSS 3D slab: the visible frame sits in front, a plate
    sits 12px behind it (visible along the bottom edge under the slight
@@ -1744,16 +1745,17 @@ html.app-offer-up body { background: var(--surface); }
 .mini-btn--steer { --mini: var(--blue); }
 .mini-btn .steer-glyph { font-size: 10px; border-radius: 1px; }
 /* ‹ › minis press on the same 4.2s clock as the strip, each change one
-   visible snap: ‹ held, then ›, then › with ‹ ADDED (the drift: the strip
-   stays on the first side), then nothing, then ‹ again. A pressed mini
+   visible snap: ‹ held, then ›, then › with a TAP of ‹ (the drift: the strip
+   stays on the first side), then nothing, then ‹ again. A tap is about an
+   eighth of a second, under the phone's DRIFT_TAP_MS. A pressed mini
    squashes and darkens — deliberately louder than the real button's
    press, so the tiny illustration still reads as "held down". */
 .steer-demo--buttons .mini-btn--steerl { animation: mini-press-l 4.2s linear infinite; }
 .steer-demo--buttons .mini-btn--steerr { animation: mini-press-r 4.2s linear infinite; }
 .steer-demo--tilt .mini-btn--brake { animation: mini-press-brake 4.2s linear infinite; }
 @keyframes mini-press-l {
-  0%, 23.9%, 50%, 73.9%, 84%, 100% { transform: scale(0.9); filter: brightness(0.8); }
-  24%, 49.9%, 74%, 83.9% { transform: none; filter: none; }
+  0%, 23.9%, 50%, 52.9%, 84%, 100% { transform: scale(0.9); filter: brightness(0.8); }
+  24%, 49.9%, 53%, 83.9% { transform: none; filter: none; }
 }
 @keyframes mini-press-r {
   0%, 23.9%, 74%, 100% { transform: none; filter: none; }
@@ -1762,8 +1764,8 @@ html.app-offer-up body { background: var(--surface); }
 /* BRAKE darkens by colour, not filter: an animated filter inside the tilt
    phone's 3D slab crashes Linux WebKit (the webkit-controller-layout spec). */
 @keyframes mini-press-brake {
-  0%, 41.9%, 72%, 100% { transform: none; background: var(--danger); }
-  42%, 71.9% { transform: scale(0.9); background: color-mix(in srgb, var(--danger) 80%, var(--ink)); }
+  0%, 41.9%, 45%, 100% { transform: none; background: var(--danger); }
+  42%, 44.9% { transform: scale(0.9); background: color-mix(in srgb, var(--danger) 80%, var(--ink)); }
 }
 @keyframes steer-snap {
   0%, 23.9%, 84%, 100% { transform: translateX(-50%); }
@@ -1772,7 +1774,8 @@ html.app-offer-up body { background: var(--surface); }
 }
 /* ONE tilt timeline, shared by the twist and the strip so their
    correspondence is readable: HOLD full-left through 0–10%, swing, HOLD
-   full-right through 30–72% (pressing BRAKE from 42%: the drift), swing back,
+   full-right through 30–72% (a BRAKE tap at 42%: the drift, until the swing
+   back straightens it), swing back,
    HOLD left again from 92%. Without the holds the sine motion never rests and
    the eye can't verify the two agree. */
 @keyframes phone-twist {

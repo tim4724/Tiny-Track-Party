@@ -43,6 +43,9 @@ struct Input {
   // the button is down, it trails the car and drops when the button comes up. A
   // sender that never carries it drops on the press, as before it existed.
   bool hasH = false; double h = 0;
+  // The DRIFT tap counter (a player's phone): a change asks the car to slide,
+  // as `u` asks it to use its item. The phone tells a tap from a held brake.
+  bool hasD = false; double d = 0;
 };
 
 struct Pose { Vec3 pos, forward, up; };
@@ -57,6 +60,7 @@ Pose carPose(Centerline& cl, double totalS, double lat, double heading, double h
 
 struct Car {
   Id id;
+  bool bot = false;  // PlayerDesc::bot: it slides by the bots' rules (Game::update)
   double totalS = 0, lat = 0, v = 0, vlat = 0, heading = 0, steer = 0, brake = 0;
   double spin = 0, spinT = 0, wallRashT = 0;
   std::set<int> oilIn;
@@ -82,6 +86,8 @@ struct Car {
   double pickupAge = 999;
   double useSeq = 0;
   bool wantUse = false;
+  double driftSeq = 0;       // the last DRIFT tap counter seen (Input::d)
+  bool wantDrift = false;    // a tap arrived since the last update
   bool itemHeld = false;     // the ITEM button is down (Input::h)
   bool trailing = false;     // a BananaRt::carried of this car's rides its bumper
   double tRaw = 0, tCatch = 0;
@@ -100,15 +106,26 @@ struct Car {
   double sandL = 0, sandR = 0, asphaltMid = 0;
   bool onWall = false;
   bool onSand = false;
-  // The slide (Game::update): the brake with a steer at speed.
-  //   drifting    — sliding now (the brake is held)
+  // The slide (Game::update): a player's tap, a bot's brake, with a steer at
+  // speed.
+  //   drifting    — sliding now
+  //   driftSpent  — a bot's slide ended on a straightened steer: its brake
+  //                 brakes until it comes up
   //   driftMix    — how much of the look is in force: rises in, fades out
   //   slip        — the body's angle off its travel, in heading space: drawn
   //                 and collided at (bodyYaw), never driven
   //   driftT      — seconds since this slide started (cosmetic: the drawn hop)
-  bool drifting = false;
-  double driftMix = 0, slip = 0;
-  double driftT = 0;
+  //   straightT   — seconds this slide's steer has been under DRIFT_END
+  //   slideGain   — the speed this slide saves over plain steering at its lean,
+  //                 as a share of full lock's scrub: 1 is the best handler at
+  //                 lock, a light lean or a poor handler near 0. Cosmetic (the
+  //                 drift's look scales by it), held through the release fade
+  bool drifting = false, driftSpent = false;
+  double driftMix = 0, slip = 0, slideGain = 0;
+  double driftT = 0, straightT = 0;
+  double driftChargeT = 0;  // this clean slide's charge for the exit boost, in seconds at the full rate
+  double driftKick = 0;     // the exit boost's fractional speed bonus
+  double driftKickT = 0;    // seconds the boost holds at driftKick before it fades
   // Height above the deck, along its up, and its rate. Non-zero only on a
   // kicker ramp and in the flight off its lip; the pose carries it.
   double h = 0, vh = 0;
@@ -162,8 +179,7 @@ struct GameTrack {
   std::vector<double> kickers;    // each ramp's FOOT arclength (ttp::Kicker)
 };
 
-// bot: an AiController drives this car. A bot drifts only when its controller
-// allows it (Input::d), so a bot fed recorded inputs replays exactly.
+// bot: an AiController drives this car.
 struct PlayerDesc { Id id; bool hasStats = false; Stats stats; bool bot = false; };
 
 class AiController;  // ai_driver.h
@@ -196,16 +212,46 @@ inline constexpr double AIR_MIN = 0.02;
 // around on a kicker's long flight. It costs no speed: the steer scrub is a
 // tyre's, and the tyres are off the road (game.cc).
 inline constexpr double AIR_STEER = 0.7;
-// The steer and the fraction of vmax past which the brake slides a grounded
-// car (game.cc). In the header because a bot brakes at them to slide a corner,
-// and only into a slide it can start: below them its brake is a plain one.
-inline constexpr double DRIFT_START = 0.5;
-inline constexpr double DRIFT_SPEED = 0.6;
+// The steer and the fraction of vmax past which a tap slides a grounded car,
+// and the steer under which a slide ends, once it has stayed under it for
+// DRIFT_END_GRACE_MS (game.cc). In the header because the probes' drivers tap
+// at them, and only into a slide that can start. DRIFT_START is protocol.js
+// STEER's (the phone tells a tap from a held brake by the same lean);
+// partytest/protocol_check pins it.
+// The values were found in playtests: every tap at speed slides,
+// and the slide holds once the lean passes the end inside the grace, so a tap
+// and the steer can come in either order. The grace also lets a wobble, or a
+// swing from one side to the other, cross the centre without ending it.
+// A bot's car slides by the rules the cups were tuned on (Game::update): its
+// held brake, from its own harder lean (AI_SLIDE_START) and BOT_DRIFT_SPEED, so
+// its plain corner braking under that stays a brake, and it ends at once under
+// BOT_DRIFT_END.
+inline constexpr double DRIFT_START = 0;
+inline constexpr double DRIFT_END = 0.2;
+inline constexpr double DRIFT_END_GRACE_MS = 150;
+inline constexpr double DRIFT_SPEED = 0.5;
+inline constexpr double BOT_DRIFT_END = 0.1;
+inline constexpr double BOT_DRIFT_SPEED = 0.6;
 inline constexpr double DRIFT_RELEASE_T = 0.4;
 inline constexpr double WALL_SPEED_FRAC = 0.30;
-inline bool canStartSlide(const Car& c) { return c.v >= DRIFT_SPEED * c.vmax && c.h < AIR_MIN; }
+inline bool canStartSlide(const Car& c) {
+  return c.v >= (c.bot ? BOT_DRIFT_SPEED : DRIFT_SPEED) * c.vmax && c.h < AIR_MIN;
+}
+// The exit-boost audition's charge fills by the lean (game.cc): nothing under
+// DRIFT_CHARGE_FROM, the full rate from DRIFT_CHARGE_LEAN. In the header
+// because drift_check slides at them.
+inline constexpr double DRIFT_CHARGE_FROM = 0.3, DRIFT_CHARGE_LEAN = 0.7;
 
 double getSteerExpo();
+
+// DEBUG: the exit boost is an opt-in audition; the heat reads its charge.
+double debugDriftBoost(double on);
+bool driftBoostEnabled();
+double driftBoostCharge(const Car& car);
+// Heat tracks charge while sliding and the remaining kick after release, on
+// the ground; the wind is the remaining kick alone, in the air too.
+double driftBoostHeat(const Car& car);
+double driftBoostWind(const Car& car);
 
 // That exponent APPLIED: sign(s)*|s|^expo, the factor Game::update multiplies
 // its turn rate by. Sim-side this is one line of one function, so it lived

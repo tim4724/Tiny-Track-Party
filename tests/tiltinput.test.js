@@ -9,9 +9,9 @@ const assert = require('node:assert/strict');
 
 // TiltInput is a browser ES module but is written to construct headlessly (window/
 // document guards). Load it dynamically like the other suites.
-let TiltInput, SENSOR_SETTLE_MS, CHORD_SIMUL_MS;
+let TiltInput, SENSOR_SETTLE_MS, CHORD_SIMUL_MS, DRIFT_TAP_MS;
 test.before(async () => {
-  ({ TiltInput, SENSOR_SETTLE_MS, CHORD_SIMUL_MS } = await import('../public/controller/TiltInput.js'));
+  ({ TiltInput, SENSOR_SETTLE_MS, CHORD_SIMUL_MS, DRIFT_TAP_MS } = await import('../public/controller/TiltInput.js'));
 });
 
 // _screenAngle reads the `screen` global; set/clear it around each case so the
@@ -140,10 +140,42 @@ test('_tick re-expands a mid lean past the dead-zone (lock maps linearly, no los
 test('the on-screen BRAKE button feeds b through _tick and clears on release', () => {
   const out = [];
   const t = new TiltInput({ onControl: (c) => out.push(c) });
-  t.pressBrake(true); t._tick();
+  t.pressBrake(true); t._tick(1000); t._tick(1000 + DRIFT_TAP_MS);
   assert.equal(out.at(-1).b, 1, 'a held brake reports full BRAKE_LEVEL');
-  t.pressBrake(false); t._tick();
+  t.pressBrake(false); t._tick(1500);
   assert.equal(out.at(-1).b, 0, 'releasing the brake reports zero');
+});
+
+// A press is a TAP (it drifts: the counter `d` moves) or a HOLD (it brakes
+// from DRIFT_TAP_MS on). At a DRIFT_START of 0 a straight press is no
+// different: the steer may follow the tap.
+test('a brake press: a tap bumps `d` and never brakes, a hold brakes from DRIFT_TAP_MS', () => {
+  const out = [];
+  const t = new TiltInput({ onControl: (c) => out.push(c) });
+  t._key = -1;                                   // full lock left (the keyboard's steer)
+  t._brakeBtn = 1; t._tick(1000);
+  assert.deepEqual([out.at(-1).b, out.at(-1).d], [0, 0], 'undecided: no brake yet, no tap yet');
+  t._brakeBtn = 0; t._tick(1000 + DRIFT_TAP_MS - 1);
+  assert.deepEqual([out.at(-1).b, out.at(-1).d], [0, 1], 'let go in time: a tap, and no brake at all');
+  t._brakeBtn = 1; t._tick(1500);
+  t._brakeBtn = 0; t._tick(1500 + DRIFT_TAP_MS);
+  assert.equal(out.at(-1).d, 1, 'a release seen late is no tap, though no tick decided the hold');
+  t._brakeBtn = 1; t._tick(2000);
+  t._tick(2000 + DRIFT_TAP_MS);
+  assert.deepEqual([out.at(-1).b, out.at(-1).d], [1, 1], 'held on: it brakes, and is no tap');
+  t._key = 0; t._tick(2500);
+  assert.equal(out.at(-1).b, 1, 'a hold stays a brake while it is down, steer or not');
+  t._brakeBtn = 0; t._tick(2600);
+  assert.deepEqual([out.at(-1).b, out.at(-1).d], [0, 1], 'and its release is no tap');
+  t._brakeBtn = 1; t._tick(3000);
+  assert.equal(out.at(-1).b, 0, 'a press made straight waits to be told too');
+  t._key = 1; t._brakeBtn = 0; t._tick(3050);
+  assert.equal(out.at(-1).d, 2, '…and a short one is a tap');
+  for (let i = 0; i < 254; i++) { t._brakeBtn = 1; t._tick(4000 + i); t._brakeBtn = 0; t._tick(4000 + i); }
+  assert.equal(out.at(-1).d, 0, 'the tap counter wraps at 256, like the use-counter');
+  t._brakeBtn = 1; t._tick(5000);
+  t.stop();
+  assert.deepEqual([t.state.drifts, t.state.braking], [0, false], 'stop() restarts the counter and drops the press');
 });
 
 test('ACTION is gated by the held-item slot and bumps the use-counter once per press', () => {
@@ -196,7 +228,8 @@ test('buttons mode: the ‹+› chord brakes at full level with the steer centre
   const out = [];
   const t = new TiltInput({ onControl: (c) => out.push(c) });
   t.setMode('buttons');
-  t.pressSteer('left', true); t.pressSteer('right', true); t._tick();
+  t.pressSteer('left', true, 1000); t.pressSteer('right', true, 1000);
+  t._tick(1000); t._tick(1000 + DRIFT_TAP_MS);
   assert.equal(out.at(-1).b, 1, 'both held = full brake');
   assert.equal(out.at(-1).s, 0, 'the chord steers nothing (the car slows straight)');
   t.pressSteer('left', false); t._tick();
@@ -210,24 +243,27 @@ test('buttons mode: thumbs landing inside the chord window still brake straight'
   t.setMode('buttons');
   t.pressSteer('left', true, 1000);
   t.pressSteer('right', true, 1000 + CHORD_SIMUL_MS - 1);
-  t._tick();
+  t._tick(1100); t._tick(1100 + DRIFT_TAP_MS);
   assert.deepEqual([out.at(-1).s, out.at(-1).b], [0, 1], 'a near-simultaneous chord brakes straight');
 });
 
-test('buttons mode: adding the other button to a held steer keeps the first side and brakes', () => {
+test('buttons mode: the other button added to a held steer keeps the first side, and taps or brakes', () => {
   const out = [];
   const t = new TiltInput({ onControl: (c) => out.push(c) });
   t.setMode('buttons');
   t.pressSteer('left', true, 1000);
   t.pressSteer('right', true, 1000 + CHORD_SIMUL_MS + 50);
-  t._tick();
-  assert.deepEqual([out.at(-1).s, out.at(-1).b], [-1, 1], 'held ‹ keeps its lock under the brake');
-  t.pressSteer('right', false, 1400); t._tick();
-  assert.deepEqual([out.at(-1).s, out.at(-1).b], [-1, 0], 'lifting › releases only the brake');
-  t.pressSteer('left', false, 1500);
-  t.pressSteer('right', true, 1600);
-  t.pressSteer('left', true, 1900); t._tick();
-  assert.deepEqual([out.at(-1).s, out.at(-1).b], [1, 1], '…and the mirror image');
+  t._tick(1200);
+  assert.deepEqual([out.at(-1).s, out.at(-1).b], [-1, 0], 'held ‹ keeps its lock, and the chord is a press made leaning');
+  t._tick(1200 + DRIFT_TAP_MS);
+  assert.equal(out.at(-1).b, 1, 'held on, it brakes');
+  t.pressSteer('right', false, 1500); t._tick(1500);
+  assert.deepEqual([out.at(-1).s, out.at(-1).b, out.at(-1).d], [-1, 0, 0], 'lifting › releases only the brake');
+  t.pressSteer('left', false, 1600);
+  t.pressSteer('right', true, 1700);
+  t.pressSteer('left', true, 2000); t._tick(2000);
+  t.pressSteer('left', false, 2100); t._tick(2100);
+  assert.deepEqual([out.at(-1).s, out.at(-1).b, out.at(-1).d], [1, 0, 1], '…and the mirror image, tapped: a drift');
 });
 
 test('buttons mode ignores the tilt sensor entirely', () => {
@@ -423,8 +459,8 @@ test('suspend() (a pause) emits nothing and keeps every held state, so start() c
     assert.equal(t._useCount, 2, 'use-counter kept');
     assert.equal(t._brakeBtn, 1, 'held brake kept');
     t.start();
-    t._tick();
-    assert.deepEqual(sent.at(-1), { s: -1, b: 1, u: 2, h: 0 }, 'the resume sends the state held through the pause');
+    t._tick(performance.now() + DRIFT_TAP_MS);
+    assert.deepEqual(sent.at(-1), { s: -1, b: 1, u: 2, h: 0, d: 0 }, 'the resume sends the state held through the pause');
   } finally {
     t.stop();
   }

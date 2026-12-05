@@ -15,7 +15,7 @@ import java.nio.ByteBuffer
 
 @Suppress("FunctionName", "unused")
 object Ttp {
-    /** Registers all 248 natives via JNI_OnLoad; a mismatch fails here. */
+    /** Registers all 250 natives via JNI_OnLoad; a mismatch fails here. */
     fun load() { System.loadLibrary("ttp_runtime_android") }
 
     external fun ttp_add_bot(h: Int, idJson: ByteArray?, caution: Double, laneBias: Double, aiSeed: Int, statsJsonOrNull: ByteArray?)
@@ -34,6 +34,7 @@ object Ttp {
     external fun ttp_car_ids_json(h: Int): ByteArray?
     external fun ttp_car_world_pos(h: Int, idJson: ByteArray?, out3: DoubleArray): Int
     external fun ttp_coast(h: Int, dtMs: Double)
+    external fun ttp_debug_drift_boost(on: Double): Double
     external fun ttp_display_advance(dtSeconds: Double): Int
     external fun ttp_display_antialias(on: Int)
     external fun ttp_display_asset(name: ByteArray?, bytes: ByteArray?): Int
@@ -60,6 +61,7 @@ object Ttp {
     // ttp_display_create: not bound — see OVERRIDES in scripts/gen-jni.mjs.
     external fun ttp_display_debug_features(mask: Int)
     external fun ttp_display_debug_live_dressing(): ByteArray?
+    external fun ttp_display_debug_wind(knob: ByteArray?, value: Double): Double
     external fun ttp_display_destroy()
     external fun ttp_display_detail(platform: ByteArray?, ask: ByteArray?): ByteArray?
     external fun ttp_display_dividers(enabled: Int)
@@ -168,7 +170,7 @@ object Ttp {
     external fun ttp_perf_readout_json(cells: Int, width: Int, height: Int, dpr: Double, trackOrNull: ByteArray?): ByteArray?
     external fun ttp_perf_reset()
     external fun ttp_perf_sample(tMs: Double, intervalMs: Double, presented: Int, cpuMs: Double, gpuMs: Double)
-    external fun ttp_process_input(h: Int, idJson: ByteArray?, mask: Int, s: Double, b: Double, u: Double, hold: Double): Int
+    external fun ttp_process_input(h: Int, idJson: ByteArray?, mask: Int, s: Double, b: Double, u: Double, hold: Double, drift: Double): Int
     external fun ttp_protocol_manifest_json(): ByteArray?
     external fun ttp_race_advance_live_json(roomHandle: Int, sceneReady: Int, seed: Double, countdownSeconds: Double, forceItemOrNull: ByteArray?, botCapJson: ByteArray?): ByteArray?
     external fun ttp_race_auto_pause_live_json(sessionHandle: Int, roomHandle: Int, raceEnded: Int): ByteArray?

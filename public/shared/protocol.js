@@ -47,10 +47,13 @@ var MSG = {
   // Controller -> Display (intents)
   HELLO: 'hello',               // {name?, rejoinToken?, chooserRev?} sent right after join — rejoinToken claims a dropped seat (cross-device reconnect, from the QR's ?claim=);
                                 // chooserRev is the CHOOSER rev this phone holds (null: none), answered with a CHOOSER unless it is the display's
-  CONTROL: 'control',           // {s: steer[-1,1], b: brake[0,1], u: ACTION use-counter[0-255, wrapping], h: ACTION held[0|1]} — hot path, sensor-rate gated, fastlane.
+  CONTROL: 'control',           // {s: steer[-1,1], b: brake[0,1], u: ACTION use-counter[0-255, wrapping], h: ACTION held[0|1],
+                                //  d: DRIFT tap-counter[0-255, wrapping]} — hot path, sensor-rate gated, fastlane.
                                 // `h` is level state: a banana used while it is 1 trails the car and drops when it goes 0.
+                                // `d` changes once per TAP of the brake button made while leaning; the PHONE tells a tap from
+                                // a held brake (TiltInput.js), and a hold rides `b`. The sim slides the car on a change.
                                 // The display derives ttp_process_input's presence MASK from which fields arrived (bit1 s:number,
-                                // bit2 b:number-or-boolean, bit4 u:number, bit8 h:number); the wire carries no mask. Derive from THIS line, not
+                                // bit2 b:number-or-boolean, bit4 u:number, bit8 h:number, bit16 d:number); the wire carries no mask. Derive from THIS line, not
                                 // from another shell's code. (A C++ seam for this path was measured and refuted — stays JS.)
                                 // Absent fields are left UNTOUCHED on the car, which is what makes a partial message safe —
                                 // a `u` defaulted to 0 would read as a fresh use-counter and fire the car's held item.
@@ -261,7 +264,12 @@ var STEER = {
   // at least this long, so the wire rate is provably bounded at 1000/this
   // msgs/s — sized to the strictest platform message budget in sight
   // (AirConsole allows 25 messages/s).
-  SEND_MIN_INTERVAL_MS: 40
+  SEND_MIN_INTERVAL_MS: 40,
+  // DISPLAY + PHONE. The slide (game.cc): a tap with |steer| at or past
+  // DRIFT_START slides the car, so at 0 every tap does. The phone waits to tell
+  // a tap from a held brake on a press made at that lean
+  // (controller/TiltInput.js), so the two cannot disagree about one.
+  DRIFT_START: 0
 };
 
 // Car livery palette, indexed by the dense color slot RoomFlow.lowestFreeSlot
@@ -331,7 +339,7 @@ var CAR_NAMES = [
 function carMass(accel) { return Math.round((1 + 6 * (1 - accel)) * 100) / 100; }
 var CAR_STATS = [
   { accel: 1.01, vmax: 1.01, turn: 1.04, halfLen: 0.44, halfWid: 0.28 }, // Dash (GT coupe) — the balanced pick: no hole, never punished, never the best
-  { accel: 1.03, vmax: 1.06, turn: 0.88, halfLen: 0.44, halfWid: 0.28 }, // Bolt (Le Mans prototype) — the fastest: top-speed king, BAD TURN (washes wide in tight corners) and light enough to shove
+  { accel: 1.03, vmax: 1.06, turn: 0.90, halfLen: 0.44, halfWid: 0.28 }, // Bolt (Le Mans prototype) — the fastest: top-speed king, BAD TURN (washes wide in tight corners) and light enough to shove
   { accel: 0.98, vmax: 0.97, turn: 1.24, halfLen: 0.44, halfWid: 0.28 }, // Carve (stock car) — corner king: rails bends, never washes out, BAD VMAX — tops out early on every straight; its taller body launches a touch soft
   { accel: 0.93, vmax: 1.00, turn: 1.08, halfLen: 0.44, halfWid: 0.28 }  // Rumble (jeep) — the heavy roller: BAD ACCEL (slow launch, slow recovery), heaviest by far — wins every shove
 ].map(function (c) { c.mass = carMass(c.accel); return c; });

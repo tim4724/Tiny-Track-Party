@@ -1276,6 +1276,9 @@ its code:
   pool, the cars taking turns to raise first so a full pool starves none,
   and none from a car far from every camera. Full's pool and reach are the
   user's hand tuning: change lite's and leave them.
+- **Rivals' boost wind in a split** (`renderCars`, `orientCellBillboards`):
+  each cell draws only its own car's streaks, and a car no cell follows draws
+  none. One cell keeps everyone's.
 - **Unbanded ground rock** (`setRockParams`): `vground.mat`'s strata are off,
   so a rock facet is the plain `rockA`, still shaded by its own normal. The
   banding is the expensive part of a rock pixel on the box, and a canyon's

@@ -30,18 +30,19 @@
 //
 // Braking: a held BRAKE button. Held → brake = BRAKE_LEVEL; the engine reads it
 // as a target speed of (1 - BRAKE_LEVEL) × top speed, so a full hold (1) bleeds
-// the car all the way down to a standstill.
+// the car all the way down to a standstill. A TAP drifts instead (see
+// DRIFT_TAP_MS): a hold always brakes.
 //
 // BUTTON steering mode (setMode('buttons')): the sensor is ignored and the two
 // on-screen ‹ › buttons steer BINARY — full lock left/right, no ramp (ramps were
 // tried and read as two steps anyway). Holding BOTH is the brake: pressed
 // together it brakes straight, one added to the other keeps steering toward the
-// first (see CHORD_SIMUL_MS). Same {s,b,u,h} frame either way; the display never
+// first (see CHORD_SIMUL_MS). Same {s,b,u,h,d} frame either way; the display never
 // knows which mode a phone is in.
 //
 // Fallbacks (no tilt / desktop / permission denied): arrow keys or A/D steer,
 // Space/Down brake. Steer = tip + keys (so the loop is testable headlessly).
-// Emits {s,b,u,h} to onControl on every sensor sample and on every button/key
+// Emits {s,b,u,h,d} to onControl on every sensor sample and on every button/key
 // edge — the InputGate downstream decides what actually reaches the wire — with
 // a SEND_HZ interval kept as the idle heartbeat and the no-sensor fallback.
 
@@ -67,15 +68,29 @@ export const DEADZONE = 0.06;     // normalized steer ignored around centre
 // dropped outright: raw wobble (1-2° over ROLL_LOCK) clears GATE_THRESHOLD, so
 // an unfiltered stream would chatter packets from a phone lying still.
 export const SMOOTH = 0.5;
+// The lean a tap slides the car from (game.cc): a brake press made at it or
+// past is undecided until DRIFT_TAP_MS tells a tap from a hold. At 0 that is
+// every press: the steer may follow the tap (the slide waits a grace for it).
+export const DRIFT_START = 0;
 
 const BRAKE_LEVEL = 1.0;   // held brake decelerates the car to a full stop
 
 // Two thumbs aimed at "both at once" land 20-60 ms apart and rarely past 100 ms,
 // while adding the brake to a held steer comes a deliberate beat later. Inside
 // this window the ‹ › chord brakes straight; outside it the first-held side keeps
-// steering, so a corner can be braked into (which the sim reads as a drift).
+// steering, so the chord is a press made leaning: a tap drifts, a hold brakes
+// (DRIFT_TAP_MS).
 // Decided on the second press, so it never delays an input.
 export const CHORD_SIMUL_MS = 100;
+
+// A brake press made at DRIFT_START is undecided until it ends or this long
+// has passed: let go sooner and it was a TAP, which bumps the drift counter
+// `d` (the sim slides the car on a change, the way `u` fires an item); held
+// on, it is a BRAKE from then until it comes up. A press under DRIFT_START
+// brakes at once. Decided HERE because only the phone knows how long the thumb
+// was down: the network stretches and squeezes a press the TV sees. A tap is
+// about 100 ms; a braking thumb waits this long.
+export const DRIFT_TAP_MS = 200;
 
 // How long a listening page has to receive its first USABLE sample before the
 // sensor is declared absent. Nothing waits on it — the phone is optimistically
@@ -136,6 +151,9 @@ export class TiltInput {
     this._brakeBtn = 0;    // brake from the on-screen BRAKE button (0 or BRAKE_LEVEL)
     this._brakeKey = 0;    // brake from keyboard (0 or BRAKE_LEVEL)
     this._useCount = 0;    // ACTION presses, mod 256 — a wrapping use-counter (see _tick)
+    this._press = null;    // the brake press in progress: { at, brake } (see _brakeOf)
+    this._tapTimer = null; // decides a held press at DRIFT_TAP_MS with no sample to tick it
+    this._driftCount = 0;  // DRIFT taps, mod 256 — wrapping like the use-counter
     this._actKeyDown = false;
     this._actHeld = false; // ITEM is down, on screen or on the keyboard (see holdAction)
     this._actionEnabled = false; // gate: ACTION does nothing unless the slot holds an item (set via setActionEnabled)
@@ -282,6 +300,8 @@ export class TiltInput {
     this._keyL = this._keyR = false; this._key = 0;
     this._brakeKey = 0;
     this._useCount = 0; // fresh race → restart the counter (display's useSeq resets too)
+    this._driftCount = 0; // …and the drift taps' (the display's driftSeq resets too)
+    this._endPress();
     this._actKeyDown = false; // clear held-key state so a missed keyup can't suppress the next race's first press
     this._actHeld = false;
   }
@@ -308,7 +328,7 @@ export class TiltInput {
     return (((Math.round(so / 90) * 90) % 360) + 360) % 360;
   }
 
-  _tick() {
+  _tick(now = performance.now()) {
     if (this.mode === 'buttons') {
       // Binary steering: no sensor, no smoothing — an edge IS the value.
       this._steer = 0;
@@ -328,13 +348,44 @@ export class TiltInput {
     }
 
     const s = clamp1(this._steer + this._key + this._btnSteer());
-    const b = Math.max(this._brakeBtn, this._brakeKey, this._btnBrake());
+    const b = this._brakeOf(Math.max(this._brakeBtn, this._brakeKey, this._btnBrake()), s, now);
     // u is a wrapping use-counter: the display fires the held item once each time it
     // CHANGES, so it survives the fastlane's latest-wins drops (a dropped frame just
     // re-delivers the same value) without a separate reliable message.
     // h is the ITEM button held: level state, re-carried every frame like s and b.
     const h = this._actHeld ? 1 : 0;
-    this.onControl({ s: +s.toFixed(3), b: +b.toFixed(3), u: this._useCount, h });
+    this.onControl({ s: +s.toFixed(3), b: +b.toFixed(3), u: this._useCount, h, d: this._driftCount });
+  }
+
+  // The brake the car gets for `held` (the button, key or chord, 0 when up),
+  // telling a tap from a hold (DRIFT_TAP_MS). A press released inside it was a
+  // tap: it bumps the drift counter and never brakes. One released later is
+  // no tap even when no tick decided it in time (a late timer, a pause).
+  _brakeOf(held, s, now) {
+    if (held > 0) {
+      if (!this._press) {
+        this._press = { at: now, brake: Math.abs(s) < DRIFT_START };
+        if (!this._press.brake) {
+          this._tapTimer = setTimeout(() => {
+            this._tapTimer = null;
+            if (this._timer) this._tick();
+          }, DRIFT_TAP_MS);
+        }
+      }
+      if (!this._press.brake && now - this._press.at >= DRIFT_TAP_MS) this._press.brake = true;
+      return this._press.brake ? held : 0;
+    }
+    if (this._press && !this._press.brake && now - this._press.at < DRIFT_TAP_MS) {
+      this._driftCount = (this._driftCount + 1) & 255;
+    }
+    this._endPress();
+    return 0;
+  }
+
+  _endPress() {
+    clearTimeout(this._tapTimer);
+    this._tapTimer = null;
+    this._press = null;
   }
 
   // The ‹ › buttons' contribution: ±1 while exactly one is held. Both held is
@@ -350,9 +401,14 @@ export class TiltInput {
   }
   _btnBrake() { return this._btnL && this._btnR ? BRAKE_LEVEL : 0; }
 
-  // current steer (for the on-screen steer indicator)
+  // current steer (for the on-screen steer indicator), and what the brake
+  // button is doing (for its rumble): braking, and the drift taps so far
   get state() {
-    return { steer: clamp1(this._steer + this._key + this._btnSteer()) };
+    return {
+      steer: clamp1(this._steer + this._key + this._btnSteer()),
+      braking: !!(this._press && this._press.brake),
+      drifts: this._driftCount
+    };
   }
 
   // Steering input mode. Switching mid-hold releases the other mode's residue:

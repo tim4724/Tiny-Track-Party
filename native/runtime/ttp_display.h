@@ -955,7 +955,17 @@ TTP_ABI const char* ttp_display_debug_live_dressing(void);
  * Applied when the bit flips and when the dressing is (re)built, never per
  * frame. TTP_FEAT_ALL | this = 0x10009FFC. */
 #define TTP_DEBUG_SET_ID 0x10000000
+/* SET holds every car's drift wind at a full kick (TtpRenderer.h, WindKnob):
+ * the most wind the field can draw at once, for pricing it.
+ * TTP_FEAT_ALL | this = 0x409FFC. */
+#define TTP_DEBUG_WIND_HOLD 0x400000
 TTP_ABI void ttp_display_debug_features(unsigned int mask);
+
+/* DEBUG: the boost wind by "<kind>.<knob>" name, "boost" or "drift"
+ * (TtpRenderer.h, WindKnob), for the tuning page (gallery-wind.html). A NaN
+ * value only reads. Returns the knob's shipped value in this scene, or NaN
+ * for a name that is not one. */
+TTP_ABI double ttp_display_debug_wind(const char* knob, double value);
 
 #ifdef __cplusplus
 }

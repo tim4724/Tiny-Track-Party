@@ -2219,8 +2219,10 @@ void TtpRenderer::destroyMergedGroups(std::vector<MergedGroup>& groups) {
             if (p.vb) mEngine->destroy(p.vb);
             if (p.ib) mEngine->destroy(p.ib);
         }
-        // After the renderable — the buffer must outlive it.
+        // After the renderable — the buffer must outlive it, and so must the
+        // instances a wheel group owns.
         if (g.ibuf) mEngine->destroy(g.ibuf);
+        for (MaterialInstance* mi : g.ownMis) mEngine->destroy(mi);
         // The originals come back: a REBUILD decides afresh what to merge, and
         // whatever it leaves unmerged has to draw again.
         for (utils::Entity e : g.sources) {
@@ -2469,6 +2471,7 @@ void TtpRenderer::debugFeatureMask(uint32_t mask) {
     mLodHold = (mask & kDebugLodHold) != 0;
     mNoCull = (mask & kDebugNoCull) != 0;
     mFogWhole = (mask & kDebugFogWhole) != 0;
+    mWindHoldAll = (mask & kDebugWindHold) != 0;
     mShadowSolid = (mask & kDebugShadowSolid) != 0;   // read per frame by placeCarShadow
     const bool setId = (mask & kDebugSetId) != 0;
     if (setId != mSetIdOn) {
@@ -2583,8 +2586,6 @@ void TtpRenderer::releaseField() {
     mMonsterViews.clear();
     mCarGhostIn.clear();
     mStreakSeed.clear();
-    mCarBasis.clear();
-    mCarBasisInv.clear();
     mWheelTrails.clear();
     mDecalProjHint.clear();
     mLastCar0 = {};
@@ -2659,6 +2660,7 @@ void TtpRenderer::resetRace() {
     for (Burst& b : mBursts) b = {};
     clearRocketTrail();
     resetSandState();
+    mTyreHeat.clear();
     mDeckDecals.clear();
 }
 

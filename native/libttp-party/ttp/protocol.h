@@ -100,12 +100,12 @@ inline constexpr double RANDOM_RACES_MAX = 8;
 
 // ---- the steering contract (protocol.js STEER) ------------------------------
 // The numbers the phone and the display's sim must agree on; see the JS block
-// for what each one does and why they only mean anything together. Only STEER_
-// EXPO has a C++ consumer today (libttp-sim's steering curve — partytest/
-// protocol_check.cc asserts ttp::getSteerExpo() equals it, which is what stops
-// game.cc drifting from the phone), but all are mirrored because this header
-// mirrors protocol.js 1:1 and a TV shell will want the tilt numbers the moment
-// one exists.
+// for what each one does and why they only mean anything together. STEER_EXPO
+// and STEER_DRIFT_START have C++ consumers (libttp-sim's steering curve and
+// slide; partytest/protocol_check.cc asserts the sim's values equal them,
+// which is what stops game.cc drifting from the phone), but all are mirrored
+// because this header mirrors protocol.js 1:1 and a TV shell will want the
+// tilt numbers the moment one exists.
 inline constexpr double STEER_EXPO = 1.25;
 inline constexpr double STEER_ROLL_LOCK_DEG = 24;
 inline constexpr double STEER_DEADZONE = 0.06;
@@ -114,6 +114,9 @@ inline constexpr double STEER_GATE_THRESHOLD = 0.03;
 inline constexpr double STEER_STRONG_THRESHOLD = 0.15;
 inline constexpr double STEER_SEND_INTERVAL_MS = 100;
 inline constexpr double STEER_SEND_MIN_INTERVAL_MS = 40;
+// The slide's start lean (libttp-sim game.h DRIFT_START, which protocol_check
+// holds to this).
+inline constexpr double STEER_DRIFT_START = 0;
 
 inline const std::vector<std::string> CAR_COLORS = {
     "#e6492d", "#f2b134", "#2bb673", "#2d9cdb",
@@ -130,7 +133,7 @@ inline const std::vector<std::string> CAR_NAMES = {"Dash", "Bolt", "Carve", "Rum
 // workflow live on the JS source of truth (protocol.js CAR_STATS).
 inline const std::vector<CarStat> CAR_STATS = {
     {1.01, 1.01, 1.04, 0.94, 0.44, 0.28},  // Dash    balanced
-    {1.03, 1.06, 0.88, 0.82, 0.44, 0.28},  // Bolt    bad turn
+    {1.03, 1.06, 0.90, 0.82, 0.44, 0.28},  // Bolt    bad turn
     {0.98, 0.97, 1.24, 1.12, 0.44, 0.28},  // Carve   bad vmax
     {0.93, 1.00, 1.08, 1.42, 0.44, 0.28},  // Rumble  bad accel
 };

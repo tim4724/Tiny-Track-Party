@@ -177,6 +177,11 @@ void n_ttp_coast(JNIEnv* env, jclass, jint a0, jdouble a1) {
     ttp_coast((int) a0, (double) a1);
 }
 
+jdouble n_ttp_debug_drift_boost(JNIEnv* env, jclass, jdouble a0) {
+    (void) env;
+    return (jdouble) ttp_debug_drift_boost((double) a0);
+}
+
 jint n_ttp_display_advance(JNIEnv* env, jclass, jdouble a0) {
     (void) env;
     return (jint) ttp_display_advance((double) a0);
@@ -315,6 +320,11 @@ void n_ttp_display_debug_features(JNIEnv* env, jclass, jint a0) {
 jbyteArray n_ttp_display_debug_live_dressing(JNIEnv* env, jclass) {
     (void) env;
     return toBytes(env, ttp_display_debug_live_dressing());
+}
+
+jdouble n_ttp_display_debug_wind(JNIEnv* env, jclass, jbyteArray a0, jdouble a1) {
+    CStr s0(env, a0);
+    return (jdouble) ttp_display_debug_wind(s0.get(), (double) a1);
 }
 
 void n_ttp_display_destroy(JNIEnv* env, jclass) {
@@ -890,9 +900,9 @@ void n_ttp_perf_sample(JNIEnv* env, jclass, jdouble a0, jdouble a1, jint a2, jdo
     ttp_perf_sample((double) a0, (double) a1, (int) a2, (double) a3, (double) a4);
 }
 
-jint n_ttp_process_input(JNIEnv* env, jclass, jint a0, jbyteArray a1, jint a2, jdouble a3, jdouble a4, jdouble a5, jdouble a6) {
+jint n_ttp_process_input(JNIEnv* env, jclass, jint a0, jbyteArray a1, jint a2, jdouble a3, jdouble a4, jdouble a5, jdouble a6, jdouble a7) {
     CStr s1(env, a1);
-    return (jint) ttp_process_input((int) a0, s1.get(), (int) a2, (double) a3, (double) a4, (double) a5, (double) a6);
+    return (jint) ttp_process_input((int) a0, s1.get(), (int) a2, (double) a3, (double) a4, (double) a5, (double) a6, (double) a7);
 }
 
 jbyteArray n_ttp_protocol_manifest_json(JNIEnv* env, jclass) {
@@ -1420,6 +1430,7 @@ const JNINativeMethod kMethods[] = {
     { "ttp_car_ids_json", "(I)[B", (void*) n_ttp_car_ids_json },
     { "ttp_car_world_pos", "(I[B[D)I", (void*) n_ttp_car_world_pos },
     { "ttp_coast", "(ID)V", (void*) n_ttp_coast },
+    { "ttp_debug_drift_boost", "(D)D", (void*) n_ttp_debug_drift_boost },
     { "ttp_display_advance", "(D)I", (void*) n_ttp_display_advance },
     { "ttp_display_antialias", "(I)V", (void*) n_ttp_display_antialias },
     { "ttp_display_asset", "([B[B)I", (void*) n_ttp_display_asset },
@@ -1445,6 +1456,7 @@ const JNINativeMethod kMethods[] = {
     { "ttp_display_chase_rig_json", "(DDDDDD)[B", (void*) n_ttp_display_chase_rig_json },
     { "ttp_display_debug_features", "(I)V", (void*) n_ttp_display_debug_features },
     { "ttp_display_debug_live_dressing", "()[B", (void*) n_ttp_display_debug_live_dressing },
+    { "ttp_display_debug_wind", "([BD)D", (void*) n_ttp_display_debug_wind },
     { "ttp_display_destroy", "()V", (void*) n_ttp_display_destroy },
     { "ttp_display_detail", "([B[B)[B", (void*) n_ttp_display_detail },
     { "ttp_display_dividers", "(I)V", (void*) n_ttp_display_dividers },
@@ -1553,7 +1565,7 @@ const JNINativeMethod kMethods[] = {
     { "ttp_perf_readout_json", "(IIID[B)[B", (void*) n_ttp_perf_readout_json },
     { "ttp_perf_reset", "()V", (void*) n_ttp_perf_reset },
     { "ttp_perf_sample", "(DDIDD)V", (void*) n_ttp_perf_sample },
-    { "ttp_process_input", "(I[BIDDDD)I", (void*) n_ttp_process_input },
+    { "ttp_process_input", "(I[BIDDDDD)I", (void*) n_ttp_process_input },
     { "ttp_protocol_manifest_json", "()[B", (void*) n_ttp_protocol_manifest_json },
     { "ttp_race_advance_live_json", "(IIDD[B[B)[B", (void*) n_ttp_race_advance_live_json },
     { "ttp_race_auto_pause_live_json", "(III)[B", (void*) n_ttp_race_auto_pause_live_json },

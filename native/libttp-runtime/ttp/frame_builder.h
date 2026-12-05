@@ -70,6 +70,12 @@ constexpr float DRIFT_HOP_HEIGHT = 0.02f;
 constexpr float DRIFT_HOP_TIME = 0.18f;
 float driftHop(float t);
 
+// A drift's looks: tyre heat and rubber cross as renderer flags, and the
+// chase rig swings the camera by the slip. The looks grow with what the slide is SAVING (Car::slideGain), so they
+// promise no more than the drift pays; every slide keeps this share of them,
+// so a drift that saves nothing still reads as one.
+constexpr float DRIFT_LOOK_FLOOR = 0.25f;
+
 // Everything the display owns that is not the renderer or the platform surface.
 struct DisplayState {
     // The surface, in its own physical pixels — the only unit this struct

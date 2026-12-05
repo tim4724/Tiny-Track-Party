@@ -1219,7 +1219,7 @@ void ttp_update(int h, double dtMs) {
 }
 
 int ttp_process_input(int h, const char* idJson, int mask, double s, double b, double u,
-                      double hold) {
+                      double hold, double drift) {
   RuntimeSession* rs = get(h);
   if (!rs) return -1;
   if (!rs->eng) buildSession(rs);
@@ -1235,8 +1235,9 @@ int ttp_process_input(int h, const char* idJson, int mask, double s, double b, d
   if (mask & 2) { in.hasB = true; in.b = b; }
   if (mask & 4) { in.hasU = true; in.u = u; }
   if (mask & 8) { in.hasH = true; in.h = hold; }
+  if (mask & 16) { in.hasD = true; in.d = drift; }
   rs->eng->processInput(id, in);
-  return mask & 15;
+  return mask & 31;
 }
 
 const char* ttp_snapshot_json(int h) {
@@ -1461,6 +1462,7 @@ void ttp_dispose(int h) {
 }
 
 double ttp_get_steer_expo(void) { return getSteerExpo(); }
+double ttp_debug_drift_boost(double on) { return debugDriftBoost(on); }
 
 
 // =============================================================================

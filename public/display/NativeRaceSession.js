@@ -34,7 +34,7 @@ export async function init() {
       ['string', 'number', 'number', 'string', 'string', 'string']),
     start: c('ttp_session_start', null, ['number', 'number']),
     update: c('ttp_update', null, ['number', 'number']),
-    input: c('ttp_process_input', null, ['number', 'string', 'number', 'number', 'number', 'number', 'number']),
+    input: c('ttp_process_input', null, ['number', 'string', 'number', 'number', 'number', 'number', 'number', 'number']),
     snapshot: c('ttp_snapshot_json', 'string', ['number']),
     events: c('ttp_events_json', 'string', ['number']),
     hasCar: c('ttp_has_car', 'number', ['number', 'string']),
@@ -50,11 +50,14 @@ export async function init() {
     shotHold: c('ttp_shot_hold', 'number', ['number', 'string']),
     shotHeld: c('ttp_shot_held', 'number', ['number']),
     itemShowcase: c('ttp_item_showcase', 'number', ['number', 'string']),
-    dispose: c('ttp_dispose', null, ['number'])
+    dispose: c('ttp_dispose', null, ['number']),
+    debugDriftBoost: c('ttp_debug_drift_boost', 'number', ['number'])
   };
   const v = JSON.parse(fn.version());
   console.info(`[native:sim] ${JSON.stringify(v)}`);
 }
+
+export function enableDriftBoost() { fn.debugDriftBoost(1); }
 
 const idJson = (id) => JSON.stringify(id);
 // ttp_session_start's "no countdown" sentinel (any negative — see its header):
@@ -133,12 +136,13 @@ export class NativeRaceSession {
 
   processInput(id, m) {
     if (!this.h) return;
-    let mask = 0, s = 0, b = 0, u = 0, h = 0;
+    let mask = 0, s = 0, b = 0, u = 0, h = 0, d = 0;
     if (typeof m.s === 'number') { mask |= 1; s = m.s; }
     if (typeof m.b === 'number' || typeof m.b === 'boolean') { mask |= 2; b = +m.b; }
     if (typeof m.u === 'number') { mask |= 4; u = m.u; }
     if (typeof m.h === 'number') { mask |= 8; h = m.h; }
-    fn.input(this.h, idJson(id), mask, s, b, u, h);
+    if (typeof m.d === 'number') { mask |= 16; d = m.d; }
+    fn.input(this.h, idJson(id), mask, s, b, u, h, d);
   }
 
   // THE CURTAIN CALL: step a race that has ended, its field on victory laps

@@ -222,7 +222,7 @@ int main() {
       std::vector<PlayerDesc> field;
       std::vector<AiController> ais;
       for (int i = 0; i < 4; i++) {
-        field.push_back(PlayerDesc{Id::Num(i), false, Stats{}});
+        field.push_back(PlayerDesc{Id::Num(i), false, Stats{}, true});
         ais.emplace_back(1.0, LOOKAHEAD, STEER_GAIN, -0.6 + 0.4 * i, 300u + i);
       }
       Game game(field, race.game, [](const Event&) {});

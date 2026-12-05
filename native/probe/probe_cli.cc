@@ -510,7 +510,7 @@ struct DriverModel {
   double lagSec;  // reaction + the phone-to-screen path: the steer applied is the one wanted this long ago
   double noise;   // the hand's wander, steer units (1 = full lock = STEER.ROLL_LOCK_DEG of tilt)
   double cap;     // the furthest this player leans, steer units
-  double slide;   // share of hard corners slid with the brake held through, 0..1
+  double slide;   // share of hard corners slid (a tap at the corner's lean), 0..1
   bool aims;      // holds an item for its moment (the bot's rule), else fires it on pickup
 };
 const DriverModel DRIVERS[] = {
@@ -520,7 +520,7 @@ const DriverModel DRIVERS[] = {
 };
 constexpr int N_DRIVERS = (int)(sizeof(DRIVERS) / sizeof(DRIVERS[0]));
 constexpr double HAND_TAU = 0.5;                    // s: how slowly the hand's wander turns over
-constexpr double SLIDE_RELEASE = 0.2;               // the slide's brake comes up once the lean eases under this
+constexpr double CORNER_LEAN = 0.3;                 // the steer a driver taps into a slide at
 constexpr double FIRE_MIN = 0.4, FIRE_SPAN = 0.8;   // s: a thumb that fires on pickup
 constexpr int HUMAN = protocol::FIELD_SIZE - 1;     // the human's entrant id; bots are 0..HUMAN-1
 
@@ -540,14 +540,22 @@ class HumanDriver {
     double s = 0;   // nothing has reached the wheel yet: straight
     if (seen_.size() > lagFrames_) { s = seen_.front(); seen_.pop_front(); }
 
-    // The slide, by the bot's own rule but on the steer this player applies.
-    const bool hard = std::fabs(s) >= (hard_ ? SLIDE_RELEASE : DRIFT_START);
-    if (hard && !hard_) slideCorner_ = rng_.next() < m_.slide;
+    // The slide: one tap into a corner it means to slide, once its steer
+    // passes CORNER_LEAN and the car can start one; the straightened steer
+    // ends it. A player's brake is a hold, and this player never brakes. The
+    // sim slides from any lean, so the corner is this driver's own reading.
+    const bool hard = std::fabs(s) >= (hard_ ? AI_SLIDE_RELEASE : CORNER_LEAN);
+    if (hard && !hard_) { slideCorner_ = rng_.next() < m_.slide; tapped_ = false; }
     hard_ = hard;
+    if (slideCorner_ && hard && !tapped_ && !car.drifting && canStartSlide(car)) {
+      tapped_ = true;
+      driftSeq_ = (driftSeq_ + 1) & 255;
+    }
 
     Input out;
     out.hasS = true; out.s = s;
-    out.hasB = true; out.b = slideCorner_ && hard && (car.drifting || canStartSlide(car)) ? 1 : 0;
+    out.hasB = true; out.b = 0;
+    out.hasD = true; out.d = driftSeq_;
     out.hasU = true; out.u = m_.aims ? want.u : fireOnPickup(car);
     return out;
   }
@@ -569,7 +577,8 @@ class HumanDriver {
   size_t lagFrames_;
   std::deque<double> seen_;
   double hand_ = 0;
-  bool hard_ = false, slideCorner_ = false;
+  bool hard_ = false, slideCorner_ = false, tapped_ = false;
+  int driftSeq_ = 0;
   std::string held_;
   double heldFor_ = 0, fireAt_ = 0;
   int useSeq_ = 0;

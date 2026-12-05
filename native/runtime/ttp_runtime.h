@@ -70,8 +70,9 @@ TTP_ABI void ttp_session_start(int h, int countdownSeconds);
 TTP_ABI void ttp_update(int h, double dtMs);
 
 // Inject a (possibly partial) CONTROL message for a car. mask bit 1 = s present,
-// 2 = b present, 4 = u present, 8 = hold present; absent fields are left
-// untouched on the car. `hold` is the wire's `h`, the ITEM button down or up.
+// 2 = b present, 4 = u present, 8 = hold present, 16 = drift present; absent
+// fields are left untouched on the car. `hold` is the wire's `h`, the ITEM
+// button down or up; `drift` is its `d`, the DRIFT tap counter.
 //
 // THE MASK IS THE SHELL'S TO DERIVE, and it is never on the wire: the phone
 // sends {s, b, u, h} and the receiving shell reads off which of them arrived.
@@ -89,7 +90,7 @@ TTP_ABI void ttp_update(int h, double dtMs);
 //       which is the other silent way to steer nothing (ttp_car_finished uses
 //       -1 for the same "unknown car" and for the same reason).
 //    0  the car exists and the call carried nothing to apply.
-//   >0  the presence mask actually consumed (mask & 15, so a caller passing
+//   >0  the presence mask actually consumed (mask & 31, so a caller passing
 //       stray high bits is told which ones counted).
 //
 // A FINISHED car answers its mask: it exists and the call was well formed, the
@@ -100,7 +101,7 @@ TTP_ABI void ttp_update(int h, double dtMs);
 // on entry by contract (ttp_error.h), and a call at sensor rate would wipe
 // every other refusal in the tree within a frame.
 TTP_ABI int ttp_process_input(int h, const char* idJson, int mask, double s, double b, double u,
-                              double hold);
+                              double hold, double drift);
 
 // ---- readback (canonical JSON; see buffer-lifetime note above) --------------
 
@@ -170,6 +171,9 @@ TTP_ABI int ttp_shot_held(int h);
 TTP_ABI int ttp_item_showcase(int h, const char* kind);
 
 TTP_ABI double ttp_get_steer_expo(void);
+
+// DEBUG: opt in to the charged drift exit boost. Returns the authored default (off).
+TTP_ABI double ttp_debug_drift_boost(double on);
 
 // ---- Grand Prix / cup series (GrandPrix.js CupSeries twin) ------------------
 // The series layer ABOVE a race: points, standings order, race chaining. Handles

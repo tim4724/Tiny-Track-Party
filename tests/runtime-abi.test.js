@@ -7,11 +7,13 @@
 //   fnv1a(ttp_snapshot_json) === recorded hash   (canonical serializer end-to-end)
 //   ttp_events_json race events deep-equal recorded events
 //
-// The fixture was recorded on a BARE Game (no session, no countdown), so the
-// bots are added as HUMANS (no internal AI) and every recorded input is fed via
-// ttp_process_input; ttp_session_start(h, -1) selects the no-countdown, racing-
-// from-frame-0 mode that is bare-Game-equivalent. This proves the ABI wiring +
-// the M3 canonical serializer in Node before any browser adapter work.
+// The fixture was recorded on a BARE Game (no session, no countdown), and
+// ttp_session_start(h, -1) selects the no-countdown, racing-from-frame-0 mode
+// that is bare-Game-equivalent. Its bots are added with ttp_add_bot and driven
+// inside the wasm, their recorded inputs the oracle (as abi_check.cc does): a
+// bot's car slides by the bots' rules, so one seated as a human and fed its
+// inputs is not the car the trace recorded. This proves the ABI wiring + the
+// M3 canonical serializer in Node before any browser adapter work.
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
@@ -47,10 +49,11 @@ test('runtime ABI replays the tidepool input fixture bit-for-bit', async () => {
   const abi = {
     begin: cw('ttp_session_begin', 'number', ['string', 'number', 'number', 'string']),
     addHuman: cw('ttp_add_human', 'void', ['number', 'string', 'string']),
+    addBot: cw('ttp_add_bot', 'void', ['number', 'string', 'number', 'number', 'number', 'string']),
     start: cw('ttp_session_start', 'void', ['number', 'number']),
     update: cw('ttp_update', 'void', ['number', 'number']),
     input: cw('ttp_process_input', 'void',
-      ['number', 'string', 'number', 'number', 'number', 'number', 'number']),
+      ['number', 'string', 'number', 'number', 'number', 'number', 'number', 'number']),
     snapshot: cw('ttp_snapshot_json', 'string', ['number']),
     events: cw('ttp_events_json', 'string', ['number']),
     racing: cw('ttp_racing', 'number', ['number']),
@@ -76,20 +79,29 @@ test('runtime ABI replays the tidepool input fixture bit-for-bit', async () => {
 
   const h = abi.begin(header.trackId, header.seed >>> 0, header.laps, null);
   assert.ok(h > 0, 'session_begin returned a handle');
-  for (const r of header.roster) abi.addHuman(h, JSON.stringify(r.id), null);
+  const bots = new Set();
+  for (const r of header.roster) {
+    if (r.kind === 'bot') {
+      abi.addBot(h, JSON.stringify(r.id), r.caution ?? 1, r.laneBias ?? 0, r.aiSeed ?? 0, null);
+      bots.add(String(r.id));
+    } else {
+      abi.addHuman(h, JSON.stringify(r.id), null);
+    }
+  }
   abi.start(h, -1); // no countdown: racing from frame 0, bare-Game-equivalent
   assert.equal(abi.racing(h), 1, 'racing immediately in no-countdown mode');
 
   for (const rec of recs) {
     if (rec.inputs) {
       for (const [key, msg] of Object.entries(rec.inputs)) {
+        if (bots.has(key)) continue;
         const idJson = JSON.stringify(keyToId.get(key));
         let mask = 0;
         if (typeof msg.s === 'number') mask |= 1;
         if (typeof msg.b === 'number' || typeof msg.b === 'boolean') mask |= 2;
         if (typeof msg.u === 'number') mask |= 4;
         const b = typeof msg.b === 'boolean' ? (msg.b ? 1 : 0) : (msg.b || 0);
-        abi.input(h, idJson, mask, msg.s || 0, b, msg.u || 0, 0);
+        abi.input(h, idJson, mask, msg.s || 0, b, msg.u || 0, 0, 0);
       }
     }
     abi.update(h, header.dt);

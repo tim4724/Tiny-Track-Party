@@ -41,6 +41,7 @@ export const EFFECTS = {
   steer: { primitive: 'click', scale: 0.5, ms: 12 },       // a ‹ › steer-button press (the chord gets the rumble)
   use:   { primitive: 'click', scale: 1,   ms: 20 },       // the USE button press
   item:  { primitive: 'click', scale: 1,   ms: 20 },       // eyes-free "you picked something up"
+  drift: { primitive: 'click', scale: 1,   ms: 20 },       // a BRAKE tap taken as a drift (not a rumble: a slide runs on with nothing held)
   count: { primitive: 'click', scale: 1,   ms: 20 },       // 3..2..1
   go:    { primitive: 'thud',  scale: 1,   ms: [0, 90] },  // GO — a low knock that rings out
 };
@@ -75,7 +76,7 @@ export class Haptics {
     this._play = play || null;
     this._schedule = schedule || ((fn, ms) => setTimeout(fn, ms));
     this._cancel = cancel || ((h) => clearTimeout(h));
-    this._loop = null;    // { pattern, renewMs } while a background loop is armed
+    this._loop = false;   // the brake rumble is armed
     this._timer = null;   // the pending renew (or post-transient re-arm)
   }
 
@@ -89,22 +90,22 @@ export class Haptics {
     if (this._loop) this._arm(durationOf(effect.ms) + REARM_GAP_MS);
   }
 
-  // Start a self-renewing background loop (the brake rumble). navigator.vibrate
-  // has no native loop, so we play a long pattern and re-issue it just before it
-  // ends — the motor never falls silent. A second call while one is running is a
-  // no-op, so a repeated press can't stack renewals.
-  startLoop(pattern = BRAKE_PATTERN, renewMs = BRAKE_RENEW_MS) {
+  // Start the self-renewing brake rumble. navigator.vibrate has no native
+  // loop, so we play a long pattern and re-issue it just before it ends — the
+  // motor never falls silent. A second call while it runs is a no-op, so a
+  // repeated press can't stack renewals.
+  startLoop() {
     if (this._loop) return;
-    this._loop = { pattern, renewMs };
-    this._vibrate(pattern);
-    this._arm(renewMs);
+    this._loop = true;
+    this._vibrate(BRAKE_PATTERN);
+    this._arm(BRAKE_RENEW_MS);
   }
 
   // Stop the loop and kill the motor now — vibrate(0) cancels the pattern still
   // playing out, which would otherwise run on for up to its full length.
   stopLoop() {
     if (!this._loop) return;
-    this._loop = null;
+    this._loop = false;
     this._clear();
     this._vibrate(0);
   }
@@ -114,8 +115,8 @@ export class Haptics {
     this._timer = this._schedule(() => {
       this._timer = null;
       if (!this._loop) return;          // stopped while we were waiting
-      this._vibrate(this._loop.pattern);
-      this._arm(this._loop.renewMs);
+      this._vibrate(BRAKE_PATTERN);
+      this._arm(BRAKE_RENEW_MS);
     }, ms);
   }
 
@@ -137,7 +138,10 @@ export function hapticChain(p) {
   for (let i = 0; i < p.length; i++) {
     const ms = +p[i] || 0;
     if (i % 2 === 1) gap += ms;
-    else if (ms > 0) { chain.push({ primitive: 'low_tick', scale: 1, delay: gap }); gap = 0; }
+    else if (ms > 0) {
+      chain.push({ primitive: 'low_tick', scale: 1, delay: gap });
+      gap = 0;
+    }
   }
   return chain;
 }

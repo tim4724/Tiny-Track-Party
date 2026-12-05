@@ -132,6 +132,8 @@ test('TiltInput spends the manifest steering numbers', () => {
   assert.equal(tilt.ROLL_LOCK, S.ROLL_LOCK_DEG, 'TiltInput ROLL_LOCK drifted from protocol.STEER.ROLL_LOCK_DEG');
   assert.equal(tilt.DEADZONE, S.DEADZONE, 'TiltInput DEADZONE drifted from protocol.STEER.DEADZONE');
   assert.equal(tilt.SMOOTH, S.SMOOTH, 'TiltInput SMOOTH drifted from protocol.STEER.SMOOTH');
+  // The sim's own lean is held to the same manifest by partytest/protocol_check.
+  assert.equal(tilt.DRIFT_START, S.DRIFT_START, 'TiltInput DRIFT_START drifted from protocol.STEER.DRIFT_START');
 });
 
 test('InputGate spends the manifest steering numbers', () => {

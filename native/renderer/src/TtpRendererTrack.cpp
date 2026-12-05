@@ -4931,7 +4931,7 @@ bool TtpRenderer::buildField(const std::vector<TtpRosterCar>& roster) {
         // it. Axial-billboarded per cell, cycled front→back while boosting.
         mStreaks.assign(carCount * 4, {});
         mStreakMeshes.resize(carCount * 4);
-        const float3 STREAKC = srgbToLinear(ttp::rt::boost_shades(mTrack->boostCol).streak);
+        mBoostStreakRgb = packShown(srgbToLinear(ttp::rt::boost_shades(mTrack->boostCol).streak), 1.0f, 0.0f);
         {
             const BlurKernel blur(3.0f);
             const auto ellipse = [](float x, float y) {
@@ -4954,8 +4954,7 @@ bool TtpRenderer::buildField(const std::vector<TtpRosterCar>& roster) {
                         const uint8_t a = alpha[j * (NU + 1) + i2];
                         const float x = (float) j / NV - 0.5f;  // across the width
                         const float z = (float) i2 / NU - 0.5f; // along travel
-                        m.verts.push_back({ x, 0, z,
-                                packShown(STREAKC, 1.0f, a / 255.0f) });
+                        m.verts.push_back({ x, 0, z, mBoostStreakRgb | ((uint32_t) a << 24) });
                         m.local.push_back({ x, z, a });
                     }
                 }

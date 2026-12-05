@@ -44,6 +44,15 @@ class RacingLine {
 // tuning change cannot silently fork between them (AiDriver.js:15-16).
 inline constexpr double LOOKAHEAD = 7.5;
 inline constexpr double STEER_GAIN = 1.8;
+// A bot brakes into a slide once its steer passes AI_SLIDE_START and lifts once
+// it eases under AI_SLIDE_RELEASE. Its start is far harder than a player's
+// DRIFT_START, which is set low so a player can slide a gentle bend, and the
+// sim slides a bot's car only past AI_SLIDE_START: a bot whose corner braking
+// slid from a player's lean, or that held its slides to a player's end, ran the
+// first cup away from a player who never slides, and the cups' skills are
+// tuned at these leans.
+inline constexpr double AI_SLIDE_START = 0.5;
+inline constexpr double AI_SLIDE_RELEASE = 0.2;
 
 // Pure-pursuit steer toward the centerline lookahead point (optionally lane-offset).
 double pursue(const Car& car, Centerline& centerline,
@@ -105,7 +114,7 @@ class AiController {
   double mistakeGap_ = -1;
   int mistakeT_ = 0;
   double mistakeSide_ = 1;
-  // The slide (see AI_SLIDE_OFF): this corner's roll, and whether the steer is
+  // The slide (see AI_SLIDE_RELEASE's use in ai_driver.cc): this corner's roll, and whether the steer is
   // past the slide's threshold right now.
   Mulberry32 slideRng_;
   bool hardSteer_ = false, slideCorner_ = false;

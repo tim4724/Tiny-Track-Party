@@ -57,6 +57,8 @@ export const DEBUG = {
   NO_LOD: 0x1000000, LOD_HOLD: 0x2000000, NO_CULL: 0x20000000, FOG_WHOLE: 0x40000000,
   // The car-shadow pass, which rides ROAD_DECALS rather than CARS (perf-features).
   NO_DECAL_BLOB: 0x40000,
+  // Every car's drift wind held on: the most boost wind the field can draw.
+  WIND_HOLD: 0x400000,
 };
 
 // `vskid` is GONE with `vdecal`, same story: the rubber layer is a CPU
@@ -153,6 +155,7 @@ export class Display {
       reroster: mod.cwrap('ttp_display_reroster', 'number', ['string']),
       debugLiveDressing: mod.cwrap('ttp_display_debug_live_dressing', 'string', []),
       debugFeatures: mod.cwrap('ttp_display_debug_features', null, ['number']),
+      debugWind: mod.cwrap('ttp_display_debug_wind', 'number', ['string', 'number']),
       antialias: mod.cwrap('ttp_display_antialias', null, ['number']),
       detail: mod.cwrap('ttp_display_detail', 'string', ['string', 'string']),
       biome: mod.cwrap('ttp_display_biome', null, ['string']),
@@ -815,6 +818,8 @@ export class Display {
   // HUD's timer reads what it was costing to draw. FEATURES names the bits so a
   // sweep script does not re-type them; DEBUG ONLY, nothing on a play path.
   debugFeatures(mask) { this._fn.debugFeatures(mask >>> 0); }
+  // The boost wind by "<kind>.<knob>" (ttp_display.h); NaN only reads. Answers the shipped value.
+  debugWind(knob, value = NaN) { return this._fn.debugWind(knob, value); }
   // The full-screen antialias pass (ttp_display_antialias): on in every shell
   // that can afford it; a pixel count turns it off so edges keep their ids.
   antialias(on) { this._fn.antialias(on ? 1 : 0); }
