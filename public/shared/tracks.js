@@ -1335,8 +1335,8 @@ export const TRACKS = {
       { kind: 'paint', u: 0.38876, lat: -52.124, z: -19, yaw: 89.47, len: 14, r: 4, w: 5, tint: 0xdbe4f4 },
       { kind: 'paint', u: 0.38876, lat: -52.124, z: 10, yaw: 89.47, len: 14, r: 4, w: 5, tint: 0xdbe4f4 },
       // nothing seeded on the frozen stream (set-flurry-stream, anchored as
-      // it is: a fir stood on the ice), its banks and the lane beside it, nor
-      // on the lane from the fields to its footbridge
+      // it is: a fir stood on the ice) and its banks, nor on the lane from
+      // the fields to its footbridge
       { kind: 'clear', u: 0.81338, x: -0.73, z: 17.71, yaw: -37.27, len: 14.2, r: 4.6 },
       { kind: 'clear', u: 0.81338, x: -5.41, z: 30.53, yaw: -26.36, len: 12.6, r: 4.6 },
       { kind: 'clear', u: 0.81338, x: 21.51, z: 35.06, yaw: -70.02, len: 9.4, r: 3.2 },
