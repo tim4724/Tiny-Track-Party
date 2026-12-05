@@ -1536,11 +1536,14 @@ def palm(at, h=2.4, lean=0.3, yaw=0.0, trunk=0x9a7b55, sink=0.0):
         # the trunk's head. Lite's far form keeps no small shape whole
         # (TtpRenderer::farForm, kFarWhole is the full tier's): it folded
         # each separate blade of a short palm away along its own width, and
-        # a stand stood as bare trunks from eighty units off.
+        # a stand stood as bare trunks from eighty units off. Its valleys
+        # come out to a third of the fronds' reach and more, so the crown
+        # shows as much green as the full palm's six blades (round 45: the
+        # box's jungle read paler than the full one's).
         rim = []
         for i in range(2 * fronds):
             a = yaw + i * math.pi / fronds + 0.3
-            r, y = (2.1 * k, ty - 0.45 * k) if i % 2 == 0 else (0.75 * k, ty - 0.1 * k)
+            r, y = (2.1 * k, ty - 0.45 * k) if i % 2 == 0 else (1.0 * k, ty - 0.12 * k)
             rim.append((tx + r * math.cos(a), y, tz + r * math.sin(a)))
         top = (tx, ty - 0.02 * k, tz)
         poly([top] + rim, [(0, 1 + i, 1 + (i + 1) % (2 * fronds)) for i in range(2 * fronds)], 0x61cb8b)
@@ -4647,14 +4650,19 @@ def jungle_canopy():
                     banana = rnd() < share
                     if not cove_clear(feet, x, z, 0.45 * (bk if banana else R)):
                         continue                          # a palm stands here
+                    # (the box's build, LITE, is the same plants in the same
+                    # spots, a blade fewer each and no young fronds: round
+                    # 45, it left out the dark fern at a banana's foot, and
+                    # its jungle read lighter than the full one's)
                     if banana:
                         cove_banana(x, z, bk * (0.8 + 0.4 * rnd()), turn, 4 if LITE else 5, 4 + int(14 * rnd()))
-                        if not LITE:
-                            cove_rosette(x, z, 0.8 * R, 0.3 * R, 5, turn + 0.5, 8 + int(10 * rnd()))
+                        cove_rosette(x, z, 0.8 * R, 0.3 * R, 4 if LITE else 5, turn + 0.5, 8 + int(10 * rnd()))
                     else:
                         cove_rosette(x, z, R, 0.5 * R, N, turn, 4 + int(14 * rnd()))
-                        if bk and not LITE:              # its young fronds, standing in the middle
-                            cove_rosette(x, z, 0.55 * R, 0.85 * R, 5, turn + 0.4, 2 + int(10 * rnd()), swatch='leaf', droop=0.75)
+                        if bk:                           # its young fronds, standing in the middle
+                            row = 2 + int(10 * rnd())
+                            if not LITE:
+                                cove_rosette(x, z, 0.55 * R, 0.85 * R, 5, turn + 0.4, row, swatch='leaf', droop=0.75)
                 t += 1.9 + 0.5 * rnd()
         return build
     for k in range(3):
