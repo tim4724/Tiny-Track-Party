@@ -545,10 +545,11 @@ export const TRACKS = {
     // run that points at it, the rock-poolers' nets and buckets left at its
     // edge, the crab fishers' landing just before it, and two smaller pools
     // lie in the reef flats beside the east run and the bend into the waist,
-    // the sand the tide has just left dark round them. Where the east run
+    // each pool's water flat on level land. Where the east run
     // points, Seal Rock stands at the water's edge, the reef's own rock,
     // seals on its low backs. Inland, grassy downs fill
-    // both lobes of the lap, their flanks to the kerb, and at the lap's waist
+    // both lobes of the lap, their flanks to the kerb, the coast's
+    // wind-shaped stone pines on them, and at the lap's waist
     // a knoll with the same rock breaking out of it; the rock-poolers' vans
     // are parked along their gravel lane by the start straight.
     set: [
@@ -575,11 +576,15 @@ export const TRACKS = {
       { model: 'set-tidepool-cottages', u: 0.58591, lat: -8.2, yaw: 180 },
       { model: 'set-crab-pots', u: 0.64105, lat: 9.6, yaw: 10, y: 1.13 },
       { model: 'set-rock-poolers-park', u: 0.96491, lat: 9.5, y: 0.47 },
-      // palms on the downs' near flanks below the crests, placed by hand:
-      // the `clear`s that keep seeded crates off the hilltops keep its
-      // seeded palms off too
-      { model: 'set-palm-stand', u: 0.15035, lat: -9, yaw: 180 },
-      { model: 'set-palm-stand', u: 0.42051, lat: -8.999, yaw: -180 },
+      // the coast's wind-shaped pines on the downs' near flanks below the
+      // crests, placed by hand: the `clear`s that keep seeded crates off the
+      // hilltops keep its seeded pines off too
+      { model: 'set-b45-pine-stand', u: 0.15035, lat: -9, yaw: 180 },
+      // ...and the east downs as a coast's downs, not a lawn: the reef's
+      // rock breaking out in tors, gorse and heather over the flank the road
+      // sees (on the downs' summit)
+      { model: 'set-b45-downs', u: 0.23928, lat: -29, yaw: 180 },
+      { model: 'set-b45-pine-stand', u: 0.42051, lat: -8.999, yaw: -180 },
       // the west bend, which lay bare: the sea-kayak hire past
       // the headland and the shellfish shack inside the bend; and on the
       // hard past the start, where the verge stands at the road's height, a
@@ -606,7 +611,7 @@ export const TRACKS = {
       { model: 'set-fishing-boat', u: 0.79141, lat: 35.1, scale: 1.5 },
       { model: 'set-lobster-buoys', u: 0.79041, lat: 19.6 },
       { model: 'set-kelp-line', u: 0.61198, lat: 9.5, yaw: -180 },
-      { model: 'set-kelp-line', u: 0.02506, lat: 11.5 },
+      { model: 'set-kelp-line', u: 0.01227, lat: 11.5 },
       { model: 'set-kelp-line', u: 0.92482, lat: 12, yaw: -180 }
     ],
     land: [
@@ -634,18 +639,16 @@ export const TRACKS = {
       { kind: 'shore', u: 0.9, lat: 22, len: 10, r: 14 },
       // the reef terrace the rock pool lies in, at the road's height, so
       // the seat looks onto its water (flat on the beach it was a sliver)
-      { kind: 'ridge', u: 0.67613, lat: 20, len: 10, r: 13, h: 1.0, top: 0.55, near: 0.4, w: 5 },
+      { kind: 'ridge', u: 0.67613, lat: 16.5, len: 10, r: 13, h: 1.0, top: 0.7, near: 0.4, w: 5 },
       // the hard the crab fishers' landing stands on, at the hop's height
       { kind: 'ridge', u: 0.64105, lat: 17, len: 6, r: 13, h: 1.15, top: 0.55, near: 0.4, w: 5 },
       // the sand the tide has just left, darker and cooler round the reef
       { kind: 'paint', u: 0.31059, lat: 13.013, yaw: 0.09, len: 44, r: 5, w: 5, tint: 0xc4bcae },
-      // the east run's pool on a terrace of its own, like the big one's
-      { kind: 'ridge', u: 0.18544, lat: 19, len: 8, r: 12, h: 1.0, top: 0.55, near: 0.4, w: 5 },
       { kind: 'paint', u: 0.78139, lat: 13, len: 44, r: 5, w: 5, tint: 0xc4bcae },
       { kind: 'paint', u: 0.54682, lat: 15.5, len: 30, r: 7, w: 6, tint: 0xc4bcae },
       // nothing seeded on the camper lane (its gravel claims no footprint)
       { kind: 'clear', u: 0.97293, lat: 10, len: 26, r: 5 },
-      // ...nor on the hard past the line, where a seeded palm stood at the
+      // ...nor on the hard past the line, where a seeded tree stood at the
       // kerb between the grid and the trawler
       { kind: 'clear', u: 0.02, lat: 6.5, len: 10, r: 3 },
       // ...nor on the wrack past the knoll (a print, likewise: a seeded
@@ -797,7 +800,7 @@ export const TRACKS = {
       // the dune beside the climb to the bay, a little over the road all
       // the way up, so what stands on it stands over the kerb; it is down
       // again before the bay's damp sand and short of the lookout's legs
-      { kind: 'ridge', u: 0.3111, lat: 13.525, len: 9, r: 10, h: 3.0, h1: 3.7, top: 0.5, near: 0.4, w: 3 },
+      { kind: 'ridge', u: 0.3161, lat: 11.5, len: 10, r: 9.5, h: 3.7, h1: 4.4, top: 0.6, near: 0.4, w: 3 },
       // the camp's own rise on the east beach: its shelter, its fire and its
       // pirates stand at the road's height instead of under the kerb
       { kind: 'ridge', u: 0.0903, lat: 17.002, len: 8, r: 13, h: 0.92, top: 0.55, near: 0.4, w: 4 },
@@ -863,6 +866,10 @@ export const TRACKS = {
       { model: 'set-driftwood-forts', u: 0.43804, lat: -11, yaw: -0.1, y: 0.86 },
       // the fishers' upturned-boat stores where the pass leaves the beach
       { model: 'set-boat-huts', u: 0.57582, lat: 10.5 },
+      // the storm-signal station on the crest of the seaward dune along the
+      // pass, in the open where ships see its signals (inside the first bend
+      // it stood in a hollow behind the dunes)
+      { model: 'set-storm-mast', u: 0.665, lat: -21.5, yaw: 180 },
       // storm fence and marram along the dune pass, a length each side
       { model: 'set-dune-fence-a', u: 0.65632, lat: 9.4 },
       { model: 'set-dune-fence-b', u: 0.69657, lat: -9.6, yaw: 180 },
@@ -901,12 +908,10 @@ export const TRACKS = {
       { model: 'set-fish-racks', u: 0.01207, lat: 11.5 },
       { model: 'set-chapel-ruin', u: 0.14949, lat: 19 },
       { model: 'set-ghost-wood', u: 0.29257, lat: 15.006, yaw: -22.58 },
-      // the storm-signal station inside the first bend, the sea
-      // defence where the tide comes nearest the east run, and the ship's
+      // the sea defence where the tide comes nearest the east run, and the ship's
       // boxes the storm threw up the strand on the run back to the net huts
       // (there the sand stands at the road's height; before the pass the
       // road climbs off it)
-      { model: 'set-storm-mast', u: 0.09719, lat: 9.081, yaw: -4.9 },
       { model: 'set-storm-armour', u: 0.36438, lat: -10.497, yaw: 178.87 },
       { model: 'set-storm-containers', u: 0.95071, lat: -10.5, yaw: 180 },
       // ...and more of them, where the east run comes down to
@@ -943,8 +948,10 @@ export const TRACKS = {
       { model: 'set-dune-foot', u: 0.04527, lat: 12.6 },
       { model: 'set-dune-foot', u: 0.1344, lat: 12, lite: false },
       { model: 'set-dune-foot', u: 0.30046, lat: 7.9, yaw: 0.09 },
-      { model: 'set-dune-foot', u: 0.35156, lat: 8.1, yaw: -7.29, lite: false },
-      { model: 'set-dune-foot', u: 0.40968, lat: 7.229, yaw: -0.47 },
+      // (these two a stride further out than the rest: nearer, the bend
+      // brought the road under their ends' tussocks)
+      { model: 'set-dune-foot', u: 0.35156, lat: 9.5, yaw: -7.29, lite: false },
+      { model: 'set-dune-foot', u: 0.40968, lat: 9.5, yaw: -0.47 },
       { model: 'set-dune-foot', u: 0.57281, lat: -9.6, yaw: -180 },
       { model: 'set-dune-foot', u: 0.64928, lat: -9.4, yaw: -180, lite: false },
       { model: 'set-dune-foot', u: 0.7499, lat: -9.6, yaw: -180 },
@@ -1012,8 +1019,7 @@ export const TRACKS = {
     // A seaside town. Past the line the road runs along the beach under the
     // Point, the coastguard's lookout on its green flank, by the surf club,
     // and over the hop, and the cars land facing the surf patrol's tower on
-    // its patch of sand by the water (a beach rise, so it stands at the
-    // road's height). The sea comes in to the road round that bend (the
+    // its patch of sand by the water. The sea comes in to the road round that bend (the
     // first `shore`), and from there the road is the town's seafront: the
     // sea wall along the kerb on the sea side, its walk, lamps, shelter,
     // the clock on its bastion where the straight points and the tea kiosk,
@@ -1064,8 +1070,10 @@ export const TRACKS = {
       // palms on the Point's lower flank, placed by hand (its `clear` keeps
       // the seeded ones off), none on the marram dune
       { model: 'set-palm-stand', u: 0.95095, lat: -8.986, yaw: 177.46 },
-      // marram in drifts up the great dune's face along the north run
-      { model: 'set-dune-marram', u: 0.8705, lat: 13.5 },
+      // marram in drifts up the great dune's face along the north run (its
+      // far end clear of the bend after it: at u 0.8705 its last tussocks
+      // stood on the kerb there)
+      { model: 'set-dune-marram', u: 0.85846, lat: 13.5 },
       // the coastguard's lookout on the Point's flank over the start straight
       { model: 'set-coastguard-lookout', u: 0.03022, lat: -12, yaw: -180, y: 4.5 },
       // the town band's stand on the north shore between the
@@ -1125,9 +1133,10 @@ export const TRACKS = {
       { kind: 'paint', u: 0.96978, lat: -26, len: 42, r: 19, w: 5, tint: 0x5f9f5f },
       { kind: 'ridge', u: 0.863, lat: 33, yaw: 90, len: 23, r: 15, h: 7, top: 0.2, near: 0.5 },
       { kind: 'paint', u: 0.863, lat: 33, yaw: 90, len: 23, r: 15, w: 5, tint: 0x589640 },
-      // the patrol's patch of sand where the cars land off the hop
-      { kind: 'ridge', u: 0.18935, lat: -16.988, len: 12, r: 13, h: 0.78, top: 0.55, near: 0.4, w: 6 },
-      // the surf club's rise by the hop and the camp's by the hook, each at
+      // (No rise under the patrol's tower: the sea there kept it off the
+      // tower's patch, and all it raised was a hump under the baths'
+      // children's pool. The baths lie on the beach's plain, level.)
+      // The surf club's rise by the hop and the camp's by the hook, each at
       // the road's height (a beach rise)
       { kind: 'ridge', u: 0.08968, lat: -17.975, yaw: 1.03, len: 10, r: 13, h: 0.8, top: 0.55, near: 0.4, w: 6 },
       { kind: 'ridge', u: 0.73346, lat: -16.729, yaw: -18.68, len: 22, r: 13, h: 0.9, top: 0.55, near: 0.4, w: 6 },

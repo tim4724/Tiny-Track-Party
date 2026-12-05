@@ -215,9 +215,12 @@ Theme beachTheme() {
   t.gantry.pylon = 0xfff6eb; t.gantry.hasRings = true; t.gantry.rings = 0xff5040;
   t.gantry.finial = 0xff5040;  // lighthouse posts — echoes the beacon landmark
   // Palms over weathered sandstone boulders, scattered sparser than parkland so
-  // the beach reads open and airy.
+  // the beach reads open and airy. Tidepool's reef coast grows the stone pine
+  // instead (lowTideReef): the list names it too, because the shell fetches
+  // a biome's scenery by the BIOME (as grassScenery's families).
   ScenerySpec& s = t.scenery;
-  s.trees = { { "palm-tall", 0.55f, 1.6f, 0.6f }, { "palm-bend", 0.45f, 1.5f, 0.6f } };
+  s.trees = { { "palm-tall", 0.55f, 1.6f, 0.6f }, { "palm-bend", 0.45f, 1.5f, 0.6f },
+              { "set-tree-b45-pine", 0.0f, 0.85f, 0.35f }, { "set-tree-b45-pine-low", 0.0f, 0.9f, 0.3f } };
   s.hasBush = false;
   s.mixTree = 0.45f; s.mixBush = 0.45f;  // no bushes; the rest rolls "rock"
   s.rocks = { 0xdccfa8, 0xcfbd90, 0xbca878 };
@@ -274,7 +277,9 @@ void pirateCove(Theme& t) {
 // Tidepool is the reef at low tide: no postcard and no kites, the boulders
 // the reef's own grey stone, starfish and shells on the sand rather than
 // driftwood, and the gantry's posts the grey of the reef banded in the
-// shallows' teal.
+// shallows' teal. Its trees are the rocky coast's wind-shaped stone pines,
+// not palms (set_prototypes.py b45_pine): the cup's palms are the pirates'
+// island's and the holiday beach's.
 void lowTideReef(Theme& t) {
   t.landmarks.clear();
   t.kites.count = 0;
@@ -282,6 +287,9 @@ void lowTideReef(Theme& t) {
   t.gantry.pylon = 0x9aa1b4; t.gantry.hasRings = true; t.gantry.rings = 0x1fc0c9;
   t.gantry.finial = 0xe4784f;
   ScenerySpec& s = t.scenery;
+  for (TreeSpec& tr : s.trees) {
+    tr.w = tr.model == "set-tree-b45-pine" ? 0.6f : tr.model == "set-tree-b45-pine-low" ? 0.4f : 0.0f;
+  }
   s.rocks = { 0x9aa1b4, 0x868ba1, 0x7b8194 };
   s.clutter = { { CL_SHELL, 0.45f, { 0xf5ead8, 0xecc8b4, 0xd9b8c4 } },
                 { CL_STARFISH, 0.55f, { 0xe4784f, 0xd95f6a, 0xf2c14e } } };
@@ -334,9 +342,15 @@ void stormBeach(Theme& t) {
 // Riptide is the surf patrol's beach: its parasols and its tower are the
 // holiday here, so the procedural parasol and sandcastle go; the lighthouse,
 // the sailboat and the kites stay, and the gantry keeps the lifeguard's red
-// and white.
+// and white. A town beach is raked: shells and starfish on the sand, no
+// driftwood (a stick lying alone read as litter), the density down by its
+// share so the shells and starfish stand as they did.
 void surfPatrol(Theme& t) {
   t.landmarks = { LM_LIGHTHOUSE, LM_SAILBOAT };
+  ScenerySpec& s = t.scenery;
+  s.clutter = { { CL_SHELL, 0.6f, { 0xf5ead8, 0xecc8b4, 0xd9b8c4 } },
+                { CL_STARFISH, 0.4f, { 0xe4784f, 0xd95f6a } } };
+  s.clutterDensity *= 0.75f;
 }
 
 // The snow cup's four tracks are four places, so each carries its own idea

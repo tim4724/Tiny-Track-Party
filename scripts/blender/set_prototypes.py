@@ -1560,11 +1560,14 @@ def palm(at, h=2.4, lean=0.3, yaw=0.0, trunk=0x9a7b55, sink=0.0):
         # the trunk's head. Lite's far form keeps no small shape whole
         # (TtpRenderer::farForm, kFarWhole is the full tier's): it folded
         # each separate blade of a short palm away along its own width, and
-        # a stand stood as bare trunks from eighty units off.
+        # a stand stood as bare trunks from eighty units off. Its valleys
+        # come out to a third of the fronds' reach and more, so the crown
+        # shows as much green as the full palm's six blades (round 45: the
+        # box's jungle read paler than the full one's).
         rim = []
         for i in range(2 * fronds):
             a = yaw + i * math.pi / fronds + 0.3
-            r, y = (2.1 * k, ty - 0.45 * k) if i % 2 == 0 else (0.75 * k, ty - 0.1 * k)
+            r, y = (2.1 * k, ty - 0.45 * k) if i % 2 == 0 else (1.0 * k, ty - 0.12 * k)
             rim.append((tx + r * math.cos(a), y, tz + r * math.sin(a)))
         top = (tx, ty - 0.02 * k, tz)
         poly([top] + rim, [(0, 1 + i, 1 + (i + 1) % (2 * fronds)) for i in range(2 * fronds)], 0x61cb8b)
@@ -1770,74 +1773,39 @@ POOL_UP = 0.08
 
 def pool_rings(N, rim, shelf, WY, LIP):
     """A reef pool's water and rock as rings of quads by kind, on `N`
-    spokes: the water out to `rim(a)`, deep in the middle and pale over the
-    ledges at its edge, a ring of foam, the rock's lip and its shelf
-    `shelf(a)` past the water. The lip is low on the road side (+X), full on
-    the sea side: on its terrace at the road's height (tracks.js) the seat
-    looks over the near lip onto the water."""
+    spokes: the water out to `rim(a)` and a hand under the lip, ONE flat
+    sheet in one shade, the rock's lip and its shelf `shelf(a)` past the
+    water. The lip is low on the road side (+X), full on the sea side: on
+    its terrace at the road's height (tracks.js) the seat looks over the
+    near lip onto the water. (Round 45: the water was rings of three shades
+    a little dished, under a white ring of foam, and read as a stepped bowl.
+    Still water lies flat: the land under it is level, tracks.js.)"""
     rows = []
     for i in range(N + 1):
         a = i / N * 2 * math.pi
         c, sn = math.cos(a), math.sin(a)
         r0, w = rim(a), shelf(a)
         top = LIP * (0.3 + 0.7 * (0.5 - 0.5 * c)) + 0.12 * max(0.0, -c) + 0.03 * math.sin(3 * a)
-        prof = [(0.0, WY - 0.03), (0.18 * r0, WY - 0.03), (0.35 * r0, WY - 0.03), (0.68 * r0, WY), (0.9 * r0, WY),
-                (r0, WY + 0.01),                                                                               # the water
-                (r0 + 0.12, WY + 0.02),                                                                        # the foam
+        prof = [(0.0, WY), (0.35 * r0, WY), (0.68 * r0, WY), (r0, WY), (r0 + 0.12, WY),               # the water
                 (r0 + 0.2, top), (r0 + 0.45 * w, top + 0.06), (r0 + 0.85 * w, top * 0.7), (r0 + w + 0.5, -0.06 - POOL_UP)]
         # (round 24: all of it but the shelf's buried edge a hand higher,
         # and a ring more in the deep. It drapes vertex by vertex, and the
         # sand as drawn stood through the water's middle as a brown facet.)
         rows.append([(c * r, y + POOL_UP, sn * r) for r, y in prof])
-    kinds = ('deep', 'deep', 'deep', 'mid', 'shallow', 'shallow', 'foam', 'lip', 'shelf', 'shelf')
+    kinds = ('water', 'water', 'water', 'water', 'lip', 'shelf', 'shelf', 'shelf')
     polys = {}
     for i in range(N):
         for j, kind in enumerate(kinds):
             polys.setdefault(kind, []).append([rows[i][j], rows[i + 1][j], rows[i + 1][j + 1], rows[i][j + 1]])
     return polys
 
+POOL_WATER = ('blue', 9)   # a reef pool's still water: one shade, clear over the rock
+
 def pool_skin(polys):
     """pool_rings()' quads as parts, a kind each at its own shade."""
     for kind, quads in polys.items():
-        sw = {'deep': 'blue', 'mid': 'blue', 'shallow': 'sky', 'foam': 'white', 'lip': 'grey', 'shelf': 'lavender'}[kind]
+        sw, row = {'water': POOL_WATER, 'lip': ('grey', 26), 'shelf': ('lavender', 30)}[kind]
         o = colored_faces([(sw, q) for q in quads], 'pool_' + kind)[0]
-        for pl in o.data.polygons:
-            if pl.normal.z < 0:
-                pl.flip()
-        rowed(o, {'deep': 16, 'mid': 6, 'shallow': 24, 'foam': 2, 'lip': 26, 'shelf': 30}[kind])
-
-def wet_sand(cx, cz, reach, hole=0.3, M=30, seed=1.0):
-    """The sand the tide has just left, dark and wet, round (cx, cz) out to
-    `reach(a)`: a print on the ground (a `paint` form's tint does not show
-    on the beach's plain). Three bands, the darkest inside, each a shade
-    nearer the dry sand and each with a rounded, lobed outline of its own,
-    so the edge fades out in steps (round 25: an edge jittered spoke by
-    spoke, with damp patches lying off it, read as rectangles and diamonds
-    printed on the beach; before that one hard-edged polygon read as a mat).
-    Its rings give the drape vertices to lie on the land with. It starts
-    `hole` of the way out, or at the radius `hole(a)`: a pool's starts at
-    the foot of its rock (round 24: run on under the shelf it stood through
-    the rock's low road side in sand-coloured facets)."""
-    def lobes(a, k):                                     # a slow wander, a different one for each band
-        return (0.13 * math.sin(2 * a + seed + 1.3 * k) + 0.09 * math.sin(3 * a + 1.7 * seed + 2.1 * k)
-                + 0.06 * math.sin(5 * a + 0.6 * seed + 0.7 * k))
-    def at(a, r, y):
-        return (cx + r * math.cos(a), 0.03 + y, cz + r * math.sin(a))
-    rings = []                                           # per spoke: the hole, then each band's outer edge
-    for i in range(M):
-        a = 2 * math.pi * i / M
-        e = reach(a)
-        h = hole(a) if callable(hole) else hole * e
-        r1 = max(e * (1.0 + lobes(a, 0)), h + 0.5)
-        r2 = r1 + 0.45 + 0.5 * (1.0 + math.sin(3 * a + 2.3 * seed)) * 0.6
-        r3 = r2 + 0.4 + 0.5 * (1.0 + math.sin(4 * a + 0.9 * seed + 1.0)) * 0.7
-        rings.append((a, h, 0.5 * (h + r1), r1, r2, r3))
-    for lo, hi, row, y in ((1, 2, 31, 0.012), (2, 3, 31, 0.012), (3, 4, 22, 0.006), (4, 5, 12, 0.0)):
-        quads = []
-        for i in range(M):
-            p, q = rings[i], rings[(i + 1) % M]
-            quads.append(('gravel', [at(p[0], p[lo], y), at(p[0], p[hi], y), at(q[0], q[hi], y), at(q[0], q[lo], y)]))
-        o = colored_faces(quads, 'wet')[0]
         for pl in o.data.polygons:
             if pl.normal.z < 0:
                 pl.flip()
@@ -1847,10 +1815,9 @@ def wet_sand(cx, cz, reach, hole=0.3, M=30, seed=1.0):
 def rock_pool():
     # Tidepool: the big pool the tide left in the reef, sunk in a low shelf
     # of the reef's slate that runs on along the beach toward the headland
-    # (+Z): the water lies a step down inside the shelf's lip, a ring of
-    # foam where it laps the rock, pale over the shallow ledges at its edge
-    # and a deep saturated blue in the middle, its outline the rock's own
-    # uneven curve. One polar mesh on shared rings and spokes, so nothing of
+    # (+Z): the water lies a step down inside the shelf's lip, still and
+    # flat in one blue, its outline the rock's own uneven curve. One polar
+    # mesh on shared rings and spokes, so nothing of
     # it fights the rest for the depth test, and draped, so it lies on the
     # sand as drawn (round 10: a blue disc in a crown of near-black slabs
     # read as a fountain). A gull stands on the lip watching the cars and
@@ -2165,6 +2132,63 @@ def tidepool_knoll():
         lump(x, z, 0.8 * sz, sz, 0.85 * sz, 1.3 * k, 90.0 + k)
     tide_rock(polys)
     join_still('knoll')
+
+# The downs over Tidepool's east lobe dressed as a coast's downs are (round
+# 45, the user: "how can we change the texture of the mountain to make it
+# more realistic?"): a smooth green mound with the land's contour stripes
+# read as a lawn piled up. A coast's downs are rough grazing: the reef's own
+# grey rock breaks out of the turf in low tors where the slope steepens
+# toward the crest (the knoll's rock, tide_lump), and gorse grows over it
+# in low dark rounded clumps (the pines' grey-green, shaded round, so a
+# clump reads as a bush and not a stone), a few in yellow flower, thicker
+# on the flank the road sees. The stripes stay (round 43's call); this
+# lies on them. ONE draped part that claims no ground (`drape_floor`), on
+# the downs' summit row (tracks.js); +X is the road.
+B45_DOWNS_TORS = ((9.0, 0.35, 1.5, 2.6, 3.4), (12.5, -0.45, 1.2, 2.2, 2.8), (11.0, 1.05, 1.0, 2.0, 2.4),
+                  (7.5, 2.4, 1.3, 2.4, 3.0), (13.5, -1.6, 1.0, 1.8, 2.2), (8.0, -2.6, 1.1, 2.2, 2.6))
+
+def b45_downs_build():
+    lite = LITE
+    def build():
+        polys = []
+        for k, (r, a, h, rx, rz) in enumerate(B45_DOWNS_TORS[:4 if lite else 6]):
+            tide_lump(polys, (r * math.cos(a), r * math.sin(a)), h, rx, rz, 1.3 * k + a, 120.0 + 3.1 * k,
+                      base=-0.2, sink=0.9, roundness=2.6)
+            if not lite:                                     # a boulder come down off it
+                d = r + 0.6 * rx + 1.2
+                tide_lump(polys, (d * math.cos(a + 0.18), d * math.sin(a + 0.18)), 0.45, 0.7, 0.6, 2.0 * k,
+                          140.0 + 2.3 * k, base=-0.1, sink=0.4, roundness=2.2)
+        tide_rock(polys, 'downs_tor')
+        # the scrub: on the road's side of the hill (+X) every few strides,
+        # sparse behind; none on the tors
+        n = 22 if lite else 44
+        for i in range(n):
+            a = 2 * math.pi * frac(0.618 * i + 0.13)
+            if math.cos(a) < -0.3 and i % 3:
+                continue                                     # thin behind the crest
+            r = 5.0 + 16.0 * frac(0.37 * i + 0.71)
+            x, z = r * math.cos(a), r * math.sin(a)
+            if any(math.hypot(x - tr * math.cos(ta), z - tr * math.sin(ta)) < 0.8 * max(rx, rz) + 1.2
+                   for tr, ta, _, rx, rz in B45_DOWNS_TORS):
+                continue
+            k = 0.9 + 0.55 * frac(0.43 * i + 0.2)            # gorse: two round lobes, now and then in flower
+            b = 1.7 * i
+            for dx, dz, rr, row in ((0.0, 0.0, 0.85, 29), (0.55 * math.cos(b), 0.55 * math.sin(b), 0.6, 26))[:1 if lite else 2]:
+                rowed(sphere(rr * k, (x + dx * k, 0.18 * k, z + dz * k), 'sage', subdiv=1 if lite else 2, flat=False,
+                             scale=(1.15, 0.7, 1.0), yaw=b), row)
+            if i % 5 == 0 and not lite:
+                for j in range(3):
+                    b = 1.7 * i + 2.1 * j
+                    box((0.32, 0.18, 0.32), (x + 0.5 * k * math.cos(b), 0.72 * k, z + 0.45 * k * math.sin(b)), 'yellow', yaw=b)
+    draped('floor_downs', build)
+    def foot():                                              # (a part that is no print, so the piece's box is this speck)
+        with plain_parts():
+            box((0.3, 0.2, 0.3), (0.0, -0.6, 0.0), 'slate')
+    draped('foot', foot)
+
+@piece(1.0)
+def b45_downs():
+    b45_downs_build()
 
 @piece(1.0)
 def reef_shelf():
@@ -2770,8 +2794,8 @@ def bonfire():
 @lite_plain
 def lifeguard_tower():
     # Riptide: the surf patrol's tower on the beach where the cars land off
-    # the hop, on its own patch of sand at the road's height (a beach rise,
-    # tracks.js), so a racer coming over the crest looks straight at it.
+    # the hop, on its own patch of sand by the water, so a racer coming over
+    # the crest looks straight at it.
     # One chunky thing at a lifeguard tower's real size and a half: a white
     # hut on four stout stilts a car's height and more up, its lookout window
     # to the sea (+X), a red roof, a big red cross on a white board to the
@@ -4707,14 +4731,19 @@ def jungle_canopy():
                     banana = rnd() < share
                     if not cove_clear(feet, x, z, 0.45 * (bk if banana else R)):
                         continue                          # a palm stands here
+                    # (the box's build, LITE, is the same plants in the same
+                    # spots, a blade fewer each and no young fronds: round
+                    # 45, it left out the dark fern at a banana's foot, and
+                    # its jungle read lighter than the full one's)
                     if banana:
                         cove_banana(x, z, bk * (0.8 + 0.4 * rnd()), turn, 4 if LITE else 5, 4 + int(14 * rnd()))
-                        if not LITE:
-                            cove_rosette(x, z, 0.8 * R, 0.3 * R, 5, turn + 0.5, 8 + int(10 * rnd()))
+                        cove_rosette(x, z, 0.8 * R, 0.3 * R, 4 if LITE else 5, turn + 0.5, 8 + int(10 * rnd()))
                     else:
                         cove_rosette(x, z, R, 0.5 * R, N, turn, 4 + int(14 * rnd()))
-                        if bk and not LITE:              # its young fronds, standing in the middle
-                            cove_rosette(x, z, 0.55 * R, 0.85 * R, 5, turn + 0.4, 2 + int(10 * rnd()), swatch='leaf', droop=0.75)
+                        if bk:                           # its young fronds, standing in the middle
+                            row = 2 + int(10 * rnd())
+                            if not LITE:
+                                cove_rosette(x, z, 0.55 * R, 0.85 * R, 5, turn + 0.4, row, swatch='leaf', droop=0.75)
                 t += 1.9 + 0.5 * rnd()
         return build
     for k in range(3):
@@ -5376,15 +5405,19 @@ def tidepool_kelp(strands, mats, seed):
     """Wrack lying on the sand, for a draped part: `strands` (x, z, length,
     bearing) are kelp straps, each a ribbon of five lengths that curls as
     it goes and runs out to a point at both ends; `mats` (x, z, r) are the
-    heaps the tide rolled up, low and flat, each a ragged fan of the same
-    straps round a middle a hand high, two fans lying across each other. No
-    two parts share a height, so none fights another for the depth test."""
+    heaps the tide rolled up, each two ragged flat fans of the same straps,
+    one lying on the other. Everything is FLAT and no two parts share a
+    height, the heaps under the straps, so each lies over or under the next
+    and none passes through another (round 45: the heaps were fans peaked a
+    hand high, two crossing, and the straps ran through them). Answers
+    whether a disc (x, z, r) on the sand would lie on any of it, so what
+    stands on the wrack's line can be set down beside it."""
     faces = []
     n = 0
     def tone(k):
         return TIDEPOOL_KELP[k % len(TIDEPOOL_KELP)]
     def strap(x, z, L, a, w, k):
-        y = 0.056 + 0.0045 * (n % 23)                   # over the wet sand's prints, and each at its own height
+        y = 0.05 + 0.0025 * (n % 20)                    # over the heaps, and each at its own height
         pts = []
         N = 3 if LITE else 5
         curl = (1.5 if k % 2 else -1.5) * (0.6 + jitter(k, 3, seed))
@@ -5404,13 +5437,13 @@ def tidepool_kelp(strands, mats, seed):
     for m, (x, z, r) in enumerate(mats):
         for layer in range(2):
             M = 7 if LITE else 9
-            h = 0.16 - 0.06 * layer + 0.004 * m
+            h = 0.03 + 0.008 * layer + 0.0015 * m
             ox, oz = x + 0.35 * r * layer * math.cos(2.0 * m), z + 0.45 * r * layer * math.sin(2.0 * m + 1.0)
             rim = []
             for i in range(M):
                 a = 2 * math.pi * (i + 0.3 * jitter(i, m, seed + layer)) / M
                 rr = 0.6 * r * (1.0 - 0.3 * layer) * (0.55 + 0.9 * (jitter(i, m + 7, seed + 3.0 * layer) + 0.5))
-                rim.append((ox + rr * math.cos(a), 0.035 + 0.01 * layer, oz + 1.6 * rr * math.sin(a)))
+                rim.append((ox + rr * math.cos(a), h, oz + 1.6 * rr * math.sin(a)))
             for i in range(M):
                 faces.append((tone(m + layer + i % 2), [(ox, h, oz), rim[(i + 1) % M], rim[i]]))
         for i in range(2 if LITE else 4):                # straps trailing off it
@@ -5426,6 +5459,21 @@ def tidepool_kelp(strands, mats, seed):
             if pl.normal.z < 0:
                 pl.flip()
         rowed(o, row)
+    polys = [[(p[0], p[2]) for p in pts] for _, pts in faces]
+    def lies_on(x, z, r):
+        for poly in polys:
+            inside = False
+            for (ax, az), (bx, bz) in zip(poly, poly[1:] + poly[:1]):
+                if (az > z) != (bz > z) and x < ax + (bx - ax) * (z - az) / (bz - az):
+                    inside = not inside
+                dx, dz = bx - ax, bz - az
+                t = max(0.0, min(1.0, ((x - ax) * dx + (z - az) * dz) / max(dx * dx + dz * dz, 1e-9)))
+                if math.hypot(x - ax - t * dx, z - az - t * dz) < r:
+                    return True
+            if inside:
+                return True
+        return False
+    return lies_on
 
 def tidepool_rib(polys, x0, x1, z0, slant, lumps, seed):
     """A rib of the reef the tide left standing out of the sand, appended to
@@ -5469,34 +5517,30 @@ def tide_ledges():
                 x1 = x0 + (x1 - x0) * 0.7
             tidepool_rib(polys, x0, x1, z0, slant, lumps, 300.0 + 11.0 * k)
         tide_rock(polys)
-        # the puddles between the ribs: still water a hand deep, pale at its edge
+        # the puddles between the ribs: still water a hand deep, flat and in
+        # the pools' one shade (round 45: pale at its edge over a deeper
+        # middle, it read as a dish)
         water = []
         for k, (x, z, r) in enumerate(((-3.2, -5.6, 1.3), (-5.6, 5.4, 1.0))):
             M = 8
             rim = [(r * (0.75 + 0.5 * (jitter(i, k, 9.0) + 0.5)), 2 * math.pi * i / M) for i in range(M)]
             for i in range(M):
                 (r0, a0), (r1, a1) = rim[i], rim[(i + 1) % M]
-                o0, o1 = (x + r0 * math.cos(a0), 0.0605, z + 1.3 * r0 * math.sin(a0)), (x + r1 * math.cos(a1), 0.0605, z + 1.3 * r1 * math.sin(a1))
-                i0, i1 = (x + 0.6 * r0 * math.cos(a0), 0.0635, z + 0.78 * r0 * math.sin(a0)), (x + 0.6 * r1 * math.cos(a1), 0.0635, z + 0.78 * r1 * math.sin(a1))
-                water.append((('sky', 24), [o0, i0, i1, o1]))
-                water.append((('blue', 6), [i0, (x, 0.066, z), i1]))
-        for key in sorted({k for k, _ in water}):
-            o = colored_faces([(key[0], q) for k, q in water if k == key], 'puddle')[0]
-            for pl in o.data.polygons:
-                if pl.normal.z < 0:
-                    pl.flip()
-            rowed(o, key[1])
+                o0, o1 = (x + r0 * math.cos(a0), 0.063, z + 1.3 * r0 * math.sin(a0)), (x + r1 * math.cos(a1), 0.063, z + 1.3 * r1 * math.sin(a1))
+                water.append([o0, (x, 0.063, z), o1])
+        o = colored_faces([(POOL_WATER[0], q) for q in water], 'puddle')[0]
+        for pl in o.data.polygons:
+            if pl.normal.z < 0:
+                pl.flip()
+        rowed(o, POOL_WATER[1])
         strands = []
         for i in range(5 if LITE else 8):
             z = -11.0 + 22.0 * frac(0.618 * i + 0.1)
             strands.append((-1.6 + 1.3 * wobble(z, 3.0, 7.0) + 0.8 * jitter(i, 1, 4.0), z, 1.4 + 1.2 * (jitter(i, 2, 4.0) + 0.5),
                             1.2 * jitter(i, 3, 4.0) + (1.5 if i % 4 == 0 else 0.0)))
         tidepool_kelp(strands, ((-0.9, -7.0, 0.8), (0.4, 1.2, 1.0), (-2.2, 6.4, 0.7))[:2 if LITE else 3], 7.0)
-    # the wet sand between the ribs, from a stride past the kerb down to the
-    # sea (wet_sand)
-    def reach(a):
-        return 1.0 / math.hypot(math.cos(a) / 7.0, math.sin(a) / 13.0)
-    draped('floor_wet', lambda: wet_sand(-4.2, 0.0, reach, hole=0.0, M=36, seed=7.0))
+    # (Round 45: no print of wet sand between the ribs any more: printed in
+    # bands of darker sand it read as hard-edged layers on the beach.)
     draped('ledges', build)
 
 def reef_pool(seed, r, long_a, post):
@@ -5531,8 +5575,8 @@ def reef_pool(seed, r, long_a, post):
                 for k in range(5):                                   # the marker, banded red and white
                     box((0.16, 0.42, 0.16), (px, 0.21 + 0.42 * k, pz), 0xcf534f if k % 2 else 0xfff6eb)
                 box((0.3, 0.08, 0.3), (px, 2.14, pz), 0x38383d)
-    draped('floor_wet', lambda: wet_sand(0.0, 0.0, lambda a: rim(a) + shelf(a) + 1.2 + 2.2 * max(0.0, -math.cos(a)) ** 2,
-                                         hole=lambda a: rim(a) + shelf(a) + 0.1, seed=seed))
+    # (Round 45: no print of wet sand round its rock any more, tide_ledges
+    # says why.)
     draped('pool', pool)
 
 PIECES['reef-pool-a'], GROW['reef-pool-a'] = (lambda: reef_pool(1.7, 2.6, 1.2, True)), 1.0
@@ -6261,8 +6305,7 @@ def causeway_rail():
     # Riptide: what makes the road over the shallows a causeway from the
     # seat: timber piles standing out of the water a hand past each kerb,
     # the hop's length and the causeway's, their heads a car's height over
-    # the deck, a heavy rope slung from head to head, a life ring on a pile
-    # here and there. The causeway carries no sand
+    # the deck, a heavy rope slung from head to head. The causeway carries no sand
     # (tracks.js), so the kerbs stand at the asphalt's edge and the piles
     # and the water right beside them. Where the road leaves the land and
     # where it comes back, a taller pair of piles with a lamp each: the
@@ -6271,8 +6314,9 @@ def causeway_rail():
     # (round 19: on the open sea's side the piles are cut down to stubs a
     # hand over the kerb, every other one, and carry no rope: a rail a car
     # high on both sides fenced the water out of the seat's view, and the
-    # owner wants to feel above it. The rope rail, the life rings and the
-    # tall piles keep to the lagoon's side.)
+    # owner wants to feel above it. The rope rail and the tall piles keep to
+    # the lagoon's side. Round 45: no life rings on the piles, which read as
+    # a swimming ring hung by the road.)
     wood, dark, rope, red, white = 0x8a6a46, 0x6e5b3a, 0xfde4c7, 0xff5040, 0xfff6eb
     STEP, OUT, HEAD, HANG = 3.2, 0.45, 1.05, 0.8
     T0, T1 = -37.6, 29.6           # from the ring where the piles begin: the sand has gone by it
@@ -6298,9 +6342,6 @@ def causeway_rail():
                     mid = ((prev[0] + x) / 2, (prev[1] + deck) / 2 + HANG - 0.22, (prev[2] + z) / 2)
                     beam((prev[0], prev[1] + HANG, prev[2]), mid, 0.13, rope)
                     beam(mid, (x, deck + HANG, z), 0.13, rope)
-                if side < 0 and i % 5 == 2:
-                    ox, _, oz = riptide_rail_at(t, 0.0, out=side * (OUT - 0.24))
-                    torus(0.3, 0.1, (ox, deck + 0.45, oz), red, segs=8, axis='across', yaw=0.0)
                 prev = (x, deck, z)
     join_still('rail')
     on_a_rise()
@@ -7753,8 +7794,9 @@ def grounded_trawler():
     # tide by the rock-poolers' lane, upright on her legs for the season's
     # paint: a blue hull, red below her waterline, a white wheelhouse aft,
     # her mast and its derrick with the net hung up to dry, a ladder against
-    # her side, her anchor laid out up the beach on its chain and the catch
-    # in boxes at the ladder's foot. A gull on the wheelhouse. Her track
+    # her side and the catch in boxes at the ladder's foot. A gull on the
+    # wheelhouse. (Round 45: her anchor laid out up the beach went, its chain
+    # a row of black blocks that read as nothing a boat carries.) Her track
     # runs from her stern round to the sea and down the beach to the tide's
     # edge, a print (`ways`). +X is the road; she lies along it, bow to +Z.
     white, red, wood = 0xfff6eb, 0xcf534f, 0x9a7b55
@@ -7790,26 +7832,16 @@ def grounded_trawler():
         for k in range(4):
             t = 0.2 + 0.2 * k
             box((0.05, 0.05, 0.3), (1.3 - 0.56 * t, -0.1 + (D + 0.3) * t, -0.2), wood)
-        beam((0.0, D + 0.1, 2.2), (0.5, 0.06, 3.0), 0.07, 0x38383d)            # her chain off the bow
     for (x, y, z) in ((1.7, 0.0, 0.6), (1.7, 0.3, 0.6), (2.0, 0.0, 1.3)):      # the catch
         box((0.6, 0.28, 0.44), (x, y + 0.14, z), (0x339cf2, 0xfde4c7, 0xcf534f)[int(z * 3 + y * 5) % 3])
     join_still('trawler')
-    def ground_tackle():
-        with plain_parts():
-            for k in range(6):
-                t = k / 5
-                box((0.3, 0.14, 0.2), (0.6 + 1.3 * t, 0.05, 3.1 + 1.5 * t + 0.3 * math.sin(3 * t)), 'dark',
-                    yaw=0.7 + (0.5 if k % 2 else 0.0))
-            beam((1.9, 0.08, 4.7), (2.5, 0.4, 5.6), 0.1, 0x38383d)             # the anchor: shank, stock, arms
-            box((0.7, 0.09, 0.09), (2.5, 0.4, 5.6), 0x38383d, yaw=0.6)
-            box((0.1, 0.1, 0.8), (1.9, 0.1, 4.7), 0x38383d, yaw=0.9)
-    draped('tackle', ground_tackle)
     def ways():
         # her track up from the sea (round 24): the furrow her keel cut and
         # the two her bilges dragged, from the tide's edge straight up the
-        # beach and round onto the hard, where she was swung along the road;
-        # the greased timbers she came over still lie across its last
-        # lengths. And the duckboards from the kerb to her ladder's foot.
+        # beach and round onto the hard, where she was swung along the road.
+        # And the duckboards from the kerb to her ladder's foot. (Round 45:
+        # the greased timbers she came over no longer lie across it: the
+        # reef's beach has no loose timber, and the wrack lay through them.)
         ARC, LEN = 5.0, 52.0
         def haul(s):
             # (x, z) and the way it runs, `s` along the track from her stern
@@ -7828,11 +7860,6 @@ def grounded_trawler():
                     q.append((x - tz * o, z + tx * o))
                 cells.append(q)
             sand_print(cells, row)
-        with bleached():
-            for k in range(3 if LITE else 5):
-                x, z, tx, tz = haul(0.9 + 1.5 * k)
-                w = 0.95 + 0.1 * math.sin(2.0 * k)
-                rod((x - tz * w, 0.06, z + tx * w), (x + tz * w, 0.06, z - tx * w), 0.11, 'tan', segs=5)
         beach_walk([(3.3, -0.2), (1.55, -0.2)], w=0.8)
     draped('floor', ways)
     lie_on_land()
@@ -8352,12 +8379,17 @@ def storm_containers_c():
 
 @piece(1.0)
 def storm_mast():
-    # Driftwood: the coast's storm-signal station inside the first bend: a
-    # white mast as tall as the smokehouse, stayed, its yard hoisting the two
-    # black cones of a gale warning, a windsock streaming from its head over
-    # the turning cups of the wind gauge; the watch hut, tarred, the white
-    # louvred box of the thermometers on its legs and the rain gauge inside
-    # a rope fence. +X is the road.
+    # Driftwood: the coast's storm-signal station on the crest of the
+    # seaward dune along the pass, where ships at sea see its signals and
+    # nothing shelters its instruments: a white mast as tall as the
+    # smokehouse, stayed, its yard hoisting the two black cones of a gale
+    # warning, a windsock streaming from its head over the turning cups of
+    # the wind gauge; the white louvred box of the thermometers on its legs
+    # and the rain gauge in their own rope-fenced plot in the open, and the
+    # watch hut, tarred, a few of its own heights off them, its path down
+    # toward the road. (Round 45: it stood in the hollow inside the first
+    # bend, its instruments against the hut's wall and its signals behind
+    # the dunes, out of any ship's sight.) +X is the road.
     white, tar, wood = 0xfff6eb, 'brown', 0x8a6a46
     TOP = 4.3
     box((0.14, TOP + 0.4, 0.14), (0.0, (TOP - 0.4) / 2 + 0.2, 0.0), white)
@@ -8379,12 +8411,12 @@ def storm_mast():
                 box((0.14, 0.14, 0.14), (0.4 * math.cos(a), TOP + 0.3, 0.4 * math.sin(a)), 0xcf534f)
     box((0.05, 0.3, 0.05), (0.0, TOP + 0.15, 0.0), 0x38383d)
     # the watch hut
-    gabled_house(-1.9, -1.6, 1.5, 1.9, 1.05, 0.5, tar, 'grey')
+    gabled_house(-2.6, -3.6, 1.5, 1.9, 1.05, 0.5, tar, 'grey')
     with plain_parts():
-        box((0.07, 0.8, 0.46), (-1.14, 0.4, -1.9), 0xcf534f)
-        box((0.07, 0.36, 0.4), (-1.14, 0.7, -1.1), 0x4f5260)
+        box((0.07, 0.8, 0.46), (-1.84, 0.4, -3.9), 0xcf534f)
+        box((0.07, 0.36, 0.4), (-1.84, 0.7, -3.1), 0x4f5260)
     # the instruments
-    SX, SZ = -1.3, 1.5
+    SX, SZ = -1.3, 2.1
     with plain_parts():
         for dx in (-0.2, 0.2):
             for dz in (-0.2, 0.2):
@@ -8393,9 +8425,9 @@ def storm_mast():
             box((0.6, 0.05, 0.6), (SX, 0.82 + 0.15 * k, SZ), 0x9aa1b4)           # its louvres' shadows
     box((0.56, 0.5, 0.56), (SX, 0.95, SZ), white)
     box((0.7, 0.07, 0.7), (SX, 1.24, SZ), white, roll=0.12)
-    cyl(0.12, 0.45, (-0.4, 0.0, 2.3), 0x9aa1b4, segs=7, stem=True)               # the rain gauge
+    cyl(0.12, 0.45, (-0.2, 0.0, 2.9), 0x9aa1b4, segs=7, stem=True)               # the rain gauge
     with plain_parts():
-        pts = ((0.6, -2.9), (0.6, 3.1), (-2.9, 3.1), (-2.9, -2.9))
+        pts = ((0.5, 0.9), (0.5, 3.7), (-2.5, 3.7), (-2.5, 0.9))
         for i, (x, z) in enumerate(pts):
             box((0.09, 0.6, 0.09), (x, 0.3, z), wood)
             if i != 3:                                                           # (open to the hut's side)
@@ -8403,7 +8435,7 @@ def storm_mast():
                 beam((x, 0.5, z), (x1, 0.5, z1), 0.05, 0xfde4c7)
     join_still('station')
     def way():
-        trodden([(3.2, -3.7), (1.3, -3.9), (-0.5, -3.3), (-1.0, -2.1)], w=0.8)
+        trodden([(3.4, -4.6), (1.4, -4.5), (-0.6, -4.1), (-1.7, -3.9)], w=0.8)
     draped('floor', way)
     lie_on_land()
 
@@ -8429,8 +8461,9 @@ def storm_armour():
     # Driftwood: the sea defence the coast was given after the last great
     # storm, where the tide comes nearest the road: concrete tetrapods
     # tumbled in a bank three deep, weed on the lowest, sand drifted against
-    # them, the red-and-white post of the storm-tide gauge at their end and
-    # a life ring on its own post. +X is the road; the bank runs along it.
+    # them, the red-and-white post of the storm-tide gauge at their end. +X
+    # is the road; the bank runs along it. (Round 45: no life ring on a post
+    # at the other end, Riptide's went as a swimming ring by the road.)
     # (three courses: the strand lies most of a unit under the road behind
     # its kerb, and a bank two deep stood wholly under the kerb's line)
     n = 9
@@ -8449,9 +8482,6 @@ def storm_armour():
             rowed(box((0.5, 0.2, 1.2), (x, 0.1, z), 'olive', yaw=yw), 30)
         for k in range(8):                                                       # the gauge, banded
             box((0.16, 0.4, 0.16), (0.5, 0.2 + 0.4 * k, -4.3), (0xcf534f, 0xfff6eb)[k % 2])
-        box((0.1, 2.2, 0.1), (0.6, 1.1, 4.4), 0xfff6eb)                          # the life ring's post
-        box((0.5, 0.5, 0.08), (0.6, 2.0, 4.4), 0xfff6eb, yaw=math.pi / 2)
-    torus(0.2, 0.07, (0.68, 2.0, 4.4), 0xff7e44, segs=8, axis='across')
     join_still('armour')
     lie_on_land()
 
@@ -8695,9 +8725,9 @@ def lido():
             umbrella((x, 0.04, z), 0.75, 1.3, ((orange, white), (blue, white))[k], gores=8)
             sun_lounger((x + 0.3, 0.04, z + 0.7), math.pi, cols[k + 2])
     join_still('lido')
-    def way():
-        lido_sheet(((YX1, YX1 + 3.6, -0.9, 0.9),), 'cream', 8, 0.03, 0.45)         # the gate walk up the bank
-    draped('floor', way)
+    # (Round 45: no paved walk from the gate up the bank to the kerb: lying
+    # on the bank apart from the yard, it read as a pale slab floating over
+    # the sand. The yard lies on the beach's plain, level, tracks.js.)
     lie_on_land()
 
 @piece(1.0)
@@ -17187,6 +17217,84 @@ def lawn_shrub():
 for _n in ('tree-alder', 'tree-willow'):
     PIECES[_n + '-lite'], GROW[_n + '-lite'] = PIECES[_n], GROW[_n]
 
+# ---- TIDEPOOL: the coast's own pines ---------------------------------------------------
+# Tidepool is a reef coast, not a palm beach: its one tree family is the
+# stone pine the sea wind shapes on a rocky shore, in the lawn trees' make
+# (one hand's work: trees_trunk's six flat sides in TREES_BARK, a crown of
+# trees_lobe's faceted lobes shaded by height) and their metres (REAL): a
+# tall bare trunk leaning off the wind, forking near its top into boughs
+# under ONE broad flat umbrella of dark grey-green needles (the sage ramp's
+# dark end: the green ramp's is a lawn's teal), swept a little downwind.
+# Some fourteen metres, three and a half units over a car 0.9 long, the
+# lawn oaks' height. The scatter's two (the beach's scatter, theme.cc
+# lowTideReef) and the stands on the downs (b45_pine_stand). The box's
+# build (trees_lite) keeps two boughs and three lobes of the crown's five.
+B45_PINE_ROWS = (21, 25, 29)     # the needles, well down the sage ramp, by lobe (Tangle's alders' manner)
+
+def b45_pine(x, z, k=1.0, lean=0.8, turn=0.0, low=False, sink=0.6):
+    """A stone pine at (x, z), `k` its size: its trunk leans `lean` metres
+    off upright by its fork, toward bearing `turn` (+X at 0, box()'s sense
+    as `local`), and its crown is swept that way; `low` is the broad, low
+    one with two boughs. The trunk runs `sink` under its foot."""
+    lite = trees_lite()
+    p = local(x, z, turn)
+    def at(dx, y, dz):
+        px, py, pz = p(dx * k, y * k, dz * k)
+        return (px, py, pz)
+    H = 6.8 if low else 8.6                       # the fork
+    rod(at(0.0, -sink / k, 0.0), at(0.3 * lean, H * 0.5, 0.05), 0.62 * k, TREES_BARK, r2=0.5 * k, segs=6)
+    rod(at(0.3 * lean, H * 0.5, 0.05), at(lean, H, 0.2), 0.5 * k, TREES_BARK, r2=0.36 * k, segs=6)
+    top = H + (1.9 if low else 2.4)               # the crown's underside, where the boughs reach it
+    boughs = ((1.0, 0.5), (-0.7, 1.0), (-0.3, -1.1)) if not low else ((1.1, 0.9), (-0.6, -1.0))
+    for bx, bz in boughs[:2 if lite else 3]:
+        rod(at(lean, H - 0.3, 0.2), at(lean + 2.1 * bx, top, 0.2 + 2.1 * bz), 0.3 * k, TREES_BARK, r2=0.17 * k, segs=5)
+    # the umbrella: lobes flattened to a broad, flat-topped crown, its bulk
+    # carried a stride downwind (+X) of the fork
+    if low:
+        lobes = (((lean + 0.8, top + 0.9, 0.3), 3.4), ((lean - 2.0, top + 0.6, 1.4), 2.6), ((lean + 3.0, top + 0.5, -1.2), 2.5),
+                 ((lean - 0.6, top + 0.7, -2.4), 2.3), ((lean + 1.6, top + 0.5, 2.6), 2.2))
+    else:
+        lobes = (((lean + 0.6, top + 1.4, 0.0), 3.6), ((lean - 2.2, top + 0.7, 1.6), 2.6), ((lean + 3.0, top + 0.6, -1.5), 2.7),
+                 ((lean - 0.7, top + 0.9, -2.6), 2.4), ((lean + 1.4, top + 1.2, 2.4), 2.3))
+    for i, ((dx, y, dz), r) in enumerate(lobes[:3 if lite else 5]):
+        rowed(trees_lobe(r * k, at(dx, y, dz), 'sage', scale=(1.15, 0.62, 1.0), yaw=turn + 0.4 * i),
+              B45_PINE_ROWS[i % 3])
+
+@piece(REAL)
+def tree_b45_pine():
+    scatter_tree(lambda: b45_pine(0.0, 0.0))
+
+@piece(REAL)
+def tree_b45_pine_low():
+    scatter_tree(lambda: b45_pine(0.0, 0.0, lean=1.4, low=True))
+
+for _n in ('tree-b45-pine', 'tree-b45-pine-low'):
+    PIECES[_n + '-lite'], GROW[_n + '-lite'] = PIECES[_n], GROW[_n]
+
+def b45_pine_stand_build():
+    # Tidepool: a stand of the coast's pines on the downs' near flank, where
+    # the palms stood: three, a few strides apart, all leaning and swept the
+    # one way the wind off the sea leans them (away from the road, -X; the
+    # sea is across it), each ONE rigid part laid on the slope at its foot
+    # (anim_drape), its trunk running on under the land so the slope can
+    # fall away without showing air, rocking a degree in the wind. Metres;
+    # +X is the road, it runs along the road (+Z).
+    for tag, (x, z, kk, lean, low) in zip('abc', ((0.5, -13.0, 1.0, 1.6, False), (-4.5, 1.0, 1.15, 2.2, False),
+                                                 (1.0, 14.0, 0.95, 1.8, True))):
+        sway = 'sway:a=%s:d=1:p=%.1f' % ('xz'[ord(tag) % 2], 6.5 + 0.7 * (ord(tag) % 3))
+        with animated('anim_drape+%s#%s' % (sway, tag), (x, 0.0, z)):
+            b45_pine(x, z, kk, lean=lean, turn=math.pi, low=low, sink=4.0)
+    def foot():                                           # (a speck that drapes: the stand levels no clearing)
+        with plain_parts():
+            box((1.2, 0.8, 1.2), (0.0, -2.4, 0.0), 'slate')
+    draped('foot', foot)
+
+@piece(REAL)
+def b45_pine_stand():
+    b45_pine_stand_build()
+
+PIECES['b45-pine-stand-lite'], GROW['b45-pine-stand-lite'] = PIECES['b45-pine-stand'], GROW['b45-pine-stand']
+
 # ---- PRETZEL: a copse on the down ----------------------------------------------------
 # A copse of the downs' oaks on the face of the down the road heads at before
 # the bottom bend (tracks.js `land`), shrubs under its edge: the slope faces
@@ -20503,8 +20611,11 @@ def kelp_line():
     # Tidepool: the line the last tide left along the top of the beach, a
     # few strides past the kerb where the beach stands near the road's
     # height (at the kerb's foot the kerb hides it): kelp in dark straps and
-    # low flat heaps (tidepool_kelp), shells, a rope's end with its float, a
-    # pot the sea took and a bleached branch. A print with its things on it
+    # low flat heaps (tidepool_kelp), shells, a rope's end with its float
+    # and a pot the sea took, each set down on the sand beside the weed,
+    # never through it. No timber: the reef's beach has no driftwood
+    # (theme.cc lowTideReef; round 45 took off its plank and bleached
+    # branch, which lay through the weed). A print with its things on it
     # (`drape_floor`: it claims no ground and lies on the verge as it is
     # drawn); it prints nothing under itself, so it lies on whatever ground
     # a row gives it (round 25: its band of damp sand lay on the knoll's
@@ -20518,20 +20629,28 @@ def kelp_line():
             z0 = -6.4 + 12.8 * frac(0.618 * k + 0.2)
             strands.append((mid(z0) + 0.5 * jitter(k, 7, 3.0), z0, 1.3 + 0.9 * (jitter(k, 5, 3.0) + 0.5),
                             0.5 * jitter(k, 6, 3.0) + (1.3 if k % 4 == 3 else 0.0)))
-        tidepool_kelp(strands, [(mid(z), z, r) for z, r in (heaps[::2] if LITE else heaps)], 3.0)
+        on_weed = tidepool_kelp(strands, [(mid(z), z, r) for z, r in (heaps[::2] if LITE else heaps)], 3.0)
+        def clear_of_weed(x, z, r):
+            """(x, z), or the nearest spot across the line clear of the weed."""
+            for d in (0.0, 0.35, -0.35, 0.7, -0.7, 1.05, -1.05, 1.4, -1.4, 1.75, -1.75):
+                if not on_weed(x + d, z, r):
+                    return x + d, z
+            return None
         with plain_parts():
             for k in range(5 if LITE else 11):                                    # shells
                 z = -6.0 + 12.0 * frac(0.37 * k + 0.11)
-                box((0.17, 0.135, 0.21), (mid(z) + 0.6 * jitter(k, 4, 6.0), 0.0675, z), ('cream', 'white', 'cream')[k % 3], yaw=1.7 * k)
-            # a rope's end and its float
-            beam((0.3, 0.08, 3.4), (-0.4, 0.08, 4.2), 0.15, 'cream')
-            beam((-0.4, 0.08, 4.2), (0.1, 0.08, 4.8), 0.15, 'cream')
-            box((0.28, 0.28, 0.28), (0.2, 0.14, 4.95), 0xff7e44, yaw=0.5)
-            rowed(box((0.9, 0.14, 0.16), (-0.5, 0.07, -3.6), 'bark', yaw=0.8), 4)   # a plank
-        crab_pot((0.6, 0.0, 0.4), yaw=0.9)                                        # a pot the sea took
-        with bleached():
-            rod((-0.3, 0.05, -3.4), (0.4, 0.1, -2.0), 0.1, 'cream', r2=0.07, segs=5)    # a branch, one limb up
-            rod((0.0, 0.08, -2.8), (-0.4, 0.75, -2.4), 0.06, 'cream', r2=0.03, segs=5)
+                at = clear_of_weed(mid(z) + 0.6 * jitter(k, 4, 6.0), z, 0.14)
+                if at:
+                    box((0.17, 0.135, 0.21), (at[0], 0.0675, z), ('cream', 'white', 'cream')[k % 3], yaw=1.7 * k)
+            at = clear_of_weed(0.0, -3.4, 0.5)                    # a rope's end and its float
+            if at:
+                x = at[0]
+                beam((x + 0.3, 0.08, -4.2), (x - 0.4, 0.08, -3.4), 0.15, 'cream')
+                beam((x - 0.4, 0.08, -3.4), (x + 0.1, 0.08, -2.8), 0.15, 'cream')
+                box((0.28, 0.28, 0.28), (x + 0.2, 0.14, -2.65), 0xff7e44, yaw=0.5)
+        at = clear_of_weed(0.6, 0.4, 0.35)
+        if at:
+            crab_pot((at[0], 0.0, at[1]), yaw=0.9)                # a pot the sea took
     draped('floor_wrack', build)
     def foot():                                           # (a part that is no print, so the piece's box is this speck)
         with plain_parts():
@@ -20541,6 +20660,8 @@ def kelp_line():
 lite_too('headland-arch', 'seal-skerry', 'fishing-boat', 'kelp-line')
 # Round 25: the reef's ribs and pools on the box, three ribs for five and half the kelp.
 lite_too('tide-ledges', 'reef-pool-a', 'reef-pool-b')
+# Round 45: the downs' rock and scrub, on the box two thirds of the tors and half the scrub.
+lite_too('b45-downs')
 
 # ---- round 24: Driftwood, the storm track ----
 # The old wreck the road runs through, what is still afloat off the strand,

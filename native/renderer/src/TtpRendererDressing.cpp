@@ -548,6 +548,15 @@ void TtpRenderer::buildClutter(const TrackBin& tb) {
     const auto RZ = [](float a) { return mat4f::rotation(a, float3{ 0, 0, 1 }); };
 
     const auto foot = [&](float px, float pz, float r) { return footprintY(tb, px, pz, r); };
+    // A flat thing LIES on the land: turned so its up is the drawn ground's
+    // normal at (px, pz) over `r`, set on the ground at its middle. Level at
+    // its lowest corner, a starfish on a slope stood half sunk in it.
+    const auto lie = [&](float px, float pz, float r) {
+        const float hx = groundSurfaceY(tb, px + r, pz) - groundSurfaceY(tb, px - r, pz);
+        const float hz = groundSurfaceY(tb, px, pz + r) - groundSurfaceY(tb, px, pz - r);
+        const float3 n = normalize(float3{ -hx / (2 * r), 1.0f, -hz / (2 * r) });
+        return hx == 0 && hz == 0 ? mat4f() : mat4f::rotation(std::acos(n.y), normalize(float3{ n.z, 0, -n.x }));
+    };
     const auto pick = [&](const TrackBin::ClutterKind* e) {
         return e->tints.empty() ? 0xffffffu
                 : e->tints[(size_t) std::floor(rnd() * e->tints.size())];
@@ -565,7 +574,7 @@ void TtpRenderer::buildClutter(const TrackBin& tb) {
                         const float rz = 0.12f + (float) rnd() * 0.1f;
                         const float ry = (float) rnd() * 2.0f * (float) M_PI;
                         put(primSphereBand(rr, 8, 4, 0, (float) M_PI / 2),
-                                T(x, foot(x, z, 1.2f * rr) + 0.03f, z) * RY(ry) * RZ(rz) * SC(1, 0.55f, 1.2f),
+                                T(x, gy + 0.03f, z) * lie(x, z, 1.2f * rr) * RY(ry) * RZ(rz) * SC(1, 0.55f, 1.2f),
                                 pick(entry), 0.96f + (float) rnd() * 0.1f);
                         break;
                     }
@@ -573,13 +582,12 @@ void TtpRenderer::buildClutter(const TrackBin& tb) {
                         const uint32_t hex = pick(entry);
                         const float a0 = (float) rnd() * 2.0f * (float) M_PI;
                         const float sc = 0.8f + (float) rnd() * 0.5f;
-                        const float fy = foot(x, z, 0.3f * sc);
+                        const mat4f at = T(x, gy + 0.01f, z) * lie(x, z, 0.47f * sc) * RY(a0);
                         const PartFn emit = [&](const Prim& p, float lx, float ly,
                                 float lz, uint32_t h2, float shade) {
                             Prim s2 = p;
                             for (auto& q : s2.v) q *= sc;
-                            put(s2, T(x, fy, z) * RY(a0)
-                                    * T(lx * sc, ly * sc, lz * sc), h2, shade);
+                            put(s2, at * T(lx * sc, ly * sc, lz * sc), h2, shade);
                         };
                         buildStarfishModel(emit, hex);
                         break;
