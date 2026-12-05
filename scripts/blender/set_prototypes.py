@@ -14394,7 +14394,9 @@ def window(F, yaw, x, y, z, w=1.3, h=1.3, glass='slate'):
 def cottage(at, yaw, wall, roof, door=0x339cf2, L=8.0, D=5.5, H=4.2, smoke=False, chimney=1, cap=True):
     """A cottage, its front on +X turned by `yaw`: a steep pitched roof (ridge
     along its length, Z), a chimney at one gable (none at `chimney` 0), a door
-    and two windows in white frames standing proud as a car's lamps do."""
+    and two windows in white frames standing proud as a car's lamps do. The
+    back, which the road on the village's far side looks at, has its own:
+    the garden door off the middle, a window either side."""
     F = local(at[0], at[2], yaw)
     y0 = at[1]
     ridge = gable_roof(F, yaw, y0, D, L, H, roof, wall, cap=cap)
@@ -14406,6 +14408,9 @@ def cottage(at, yaw, wall, roof, door=0x339cf2, L=8.0, D=5.5, H=4.2, smoke=False
     bld_door(F(D / 2, y0, 0), yaw, door, w=1.1, h=2.1)
     for s in (-1, 1):
         window(F, yaw, D / 2, y0 + H * 0.55, s * L * 0.3)
+    bld_door(F(-D / 2, y0, -L * 0.08), yaw + math.pi, door, w=1.0, h=2.0)
+    for s in (-1, 1):
+        window(F, yaw + math.pi, -D / 2, y0 + H * 0.55, s * L * 0.32 - L * 0.04, w=1.1, h=1.1)
 
 def washing(at, yaw, n, seed):
     """A garden washing line along Z on two T-posts, chest high, n things
