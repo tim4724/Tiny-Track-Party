@@ -599,7 +599,7 @@ export const TRACKS = {
       { model: 'set-fishing-boat', u: 0.79141, lat: 35.1, scale: 1.5 },
       { model: 'set-lobster-buoys', u: 0.79041, lat: 19.6 },
       { model: 'set-kelp-line', u: 0.61198, lat: 9.5, yaw: -180 },
-      { model: 'set-kelp-line', u: 0.02506, lat: 11.5 },
+      { model: 'set-kelp-line', u: 0.01227, lat: 11.5 },
       { model: 'set-kelp-line', u: 0.92482, lat: 12, yaw: -180 }
     ],
     land: [

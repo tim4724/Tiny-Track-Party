@@ -109,7 +109,7 @@ constexpr SetDef kSet_tidepool[] = {
   { "set-fishing-boat", 0x1.9533b10774688p-1, 0x1.18ccccccccccdp+5, 0x0p+0, 0x0p+0, 0x1.8p+0, 1 },
   { "set-lobster-buoys", 0x1.94b09e98dcdb3p-1, 0x1.399999999999ap+4, 0x0p+0, 0x0p+0, 0x1p+0, 1 },
   { "set-kelp-line", 0x1.3955714b9cb68p-1, 0x1.3p+3, -0x1.68p+7, 0x0p+0, 0x1p+0, 1 },
-  { "set-kelp-line", 0x1.9a95421c04428p-6, 0x1.7p+3, 0x0p+0, 0x0p+0, 0x1p+0, 1 },
+  { "set-kelp-line", 0x1.9210385c67dfep-7, 0x1.7p+3, 0x0p+0, 0x0p+0, 0x1p+0, 1 },
   { "set-kelp-line", 0x1.d98201cd5f99cp-1, 0x1.8p+3, -0x1.68p+7, 0x0p+0, 0x1p+0, 1 },
 };
 constexpr LandDef kLand_tidepool[] = {

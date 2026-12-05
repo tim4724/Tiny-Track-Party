@@ -5316,15 +5316,19 @@ def tidepool_kelp(strands, mats, seed):
     """Wrack lying on the sand, for a draped part: `strands` (x, z, length,
     bearing) are kelp straps, each a ribbon of five lengths that curls as
     it goes and runs out to a point at both ends; `mats` (x, z, r) are the
-    heaps the tide rolled up, low and flat, each a ragged fan of the same
-    straps round a middle a hand high, two fans lying across each other. No
-    two parts share a height, so none fights another for the depth test."""
+    heaps the tide rolled up, each two ragged flat fans of the same straps,
+    one lying on the other. Everything is FLAT and no two parts share a
+    height, the heaps under the straps, so each lies over or under the next
+    and none passes through another (round 45: the heaps were fans peaked a
+    hand high, two crossing, and the straps ran through them). Answers
+    whether a disc (x, z, r) on the sand would lie on any of it, so what
+    stands on the wrack's line can be set down beside it."""
     faces = []
     n = 0
     def tone(k):
         return TIDEPOOL_KELP[k % len(TIDEPOOL_KELP)]
     def strap(x, z, L, a, w, k):
-        y = 0.056 + 0.0045 * (n % 23)                   # over the wet sand's prints, and each at its own height
+        y = 0.05 + 0.0025 * (n % 20)                    # over the heaps, and each at its own height
         pts = []
         N = 3 if LITE else 5
         curl = (1.5 if k % 2 else -1.5) * (0.6 + jitter(k, 3, seed))
@@ -5344,13 +5348,13 @@ def tidepool_kelp(strands, mats, seed):
     for m, (x, z, r) in enumerate(mats):
         for layer in range(2):
             M = 7 if LITE else 9
-            h = 0.16 - 0.06 * layer + 0.004 * m
+            h = 0.03 + 0.008 * layer + 0.0015 * m
             ox, oz = x + 0.35 * r * layer * math.cos(2.0 * m), z + 0.45 * r * layer * math.sin(2.0 * m + 1.0)
             rim = []
             for i in range(M):
                 a = 2 * math.pi * (i + 0.3 * jitter(i, m, seed + layer)) / M
                 rr = 0.6 * r * (1.0 - 0.3 * layer) * (0.55 + 0.9 * (jitter(i, m + 7, seed + 3.0 * layer) + 0.5))
-                rim.append((ox + rr * math.cos(a), 0.035 + 0.01 * layer, oz + 1.6 * rr * math.sin(a)))
+                rim.append((ox + rr * math.cos(a), h, oz + 1.6 * rr * math.sin(a)))
             for i in range(M):
                 faces.append((tone(m + layer + i % 2), [(ox, h, oz), rim[(i + 1) % M], rim[i]]))
         for i in range(2 if LITE else 4):                # straps trailing off it
@@ -5366,6 +5370,21 @@ def tidepool_kelp(strands, mats, seed):
             if pl.normal.z < 0:
                 pl.flip()
         rowed(o, row)
+    polys = [[(p[0], p[2]) for p in pts] for _, pts in faces]
+    def lies_on(x, z, r):
+        for poly in polys:
+            inside = False
+            for (ax, az), (bx, bz) in zip(poly, poly[1:] + poly[:1]):
+                if (az > z) != (bz > z) and x < ax + (bx - ax) * (z - az) / (bz - az):
+                    inside = not inside
+                dx, dz = bx - ax, bz - az
+                t = max(0.0, min(1.0, ((x - ax) * dx + (z - az) * dz) / max(dx * dx + dz * dz, 1e-9)))
+                if math.hypot(x - ax - t * dx, z - az - t * dz) < r:
+                    return True
+            if inside:
+                return True
+        return False
+    return lies_on
 
 def tidepool_rib(polys, x0, x1, z0, slant, lumps, seed):
     """A rib of the reef the tide left standing out of the sand, appended to
@@ -7686,8 +7705,9 @@ def grounded_trawler():
     # tide by the rock-poolers' lane, upright on her legs for the season's
     # paint: a blue hull, red below her waterline, a white wheelhouse aft,
     # her mast and its derrick with the net hung up to dry, a ladder against
-    # her side, her anchor laid out up the beach on its chain and the catch
-    # in boxes at the ladder's foot. A gull on the wheelhouse. Her track
+    # her side and the catch in boxes at the ladder's foot. A gull on the
+    # wheelhouse. (Round 45: her anchor laid out up the beach went, its chain
+    # a row of black blocks that read as nothing a boat carries.) Her track
     # runs from her stern round to the sea and down the beach to the tide's
     # edge, a print (`ways`). +X is the road; she lies along it, bow to +Z.
     white, red, wood = 0xfff6eb, 0xcf534f, 0x9a7b55
@@ -7723,26 +7743,16 @@ def grounded_trawler():
         for k in range(4):
             t = 0.2 + 0.2 * k
             box((0.05, 0.05, 0.3), (1.3 - 0.56 * t, -0.1 + (D + 0.3) * t, -0.2), wood)
-        beam((0.0, D + 0.1, 2.2), (0.5, 0.06, 3.0), 0.07, 0x38383d)            # her chain off the bow
     for (x, y, z) in ((1.7, 0.0, 0.6), (1.7, 0.3, 0.6), (2.0, 0.0, 1.3)):      # the catch
         box((0.6, 0.28, 0.44), (x, y + 0.14, z), (0x339cf2, 0xfde4c7, 0xcf534f)[int(z * 3 + y * 5) % 3])
     join_still('trawler')
-    def ground_tackle():
-        with plain_parts():
-            for k in range(6):
-                t = k / 5
-                box((0.3, 0.14, 0.2), (0.6 + 1.3 * t, 0.05, 3.1 + 1.5 * t + 0.3 * math.sin(3 * t)), 'dark',
-                    yaw=0.7 + (0.5 if k % 2 else 0.0))
-            beam((1.9, 0.08, 4.7), (2.5, 0.4, 5.6), 0.1, 0x38383d)             # the anchor: shank, stock, arms
-            box((0.7, 0.09, 0.09), (2.5, 0.4, 5.6), 0x38383d, yaw=0.6)
-            box((0.1, 0.1, 0.8), (1.9, 0.1, 4.7), 0x38383d, yaw=0.9)
-    draped('tackle', ground_tackle)
     def ways():
         # her track up from the sea (round 24): the furrow her keel cut and
         # the two her bilges dragged, from the tide's edge straight up the
-        # beach and round onto the hard, where she was swung along the road;
-        # the greased timbers she came over still lie across its last
-        # lengths. And the duckboards from the kerb to her ladder's foot.
+        # beach and round onto the hard, where she was swung along the road.
+        # And the duckboards from the kerb to her ladder's foot. (Round 45:
+        # the greased timbers she came over no longer lie across it: the
+        # reef's beach has no loose timber, and the wrack lay through them.)
         ARC, LEN = 5.0, 52.0
         def haul(s):
             # (x, z) and the way it runs, `s` along the track from her stern
@@ -7761,11 +7771,6 @@ def grounded_trawler():
                     q.append((x - tz * o, z + tx * o))
                 cells.append(q)
             sand_print(cells, row)
-        with bleached():
-            for k in range(3 if LITE else 5):
-                x, z, tx, tz = haul(0.9 + 1.5 * k)
-                w = 0.95 + 0.1 * math.sin(2.0 * k)
-                rod((x - tz * w, 0.06, z + tx * w), (x + tz * w, 0.06, z - tx * w), 0.11, 'tan', segs=5)
         beach_walk([(3.3, -0.2), (1.55, -0.2)], w=0.8)
     draped('floor', ways)
     lie_on_land()
@@ -20428,8 +20433,11 @@ def kelp_line():
     # Tidepool: the line the last tide left along the top of the beach, a
     # few strides past the kerb where the beach stands near the road's
     # height (at the kerb's foot the kerb hides it): kelp in dark straps and
-    # low flat heaps (tidepool_kelp), shells, a rope's end with its float, a
-    # pot the sea took and a bleached branch. A print with its things on it
+    # low flat heaps (tidepool_kelp), shells, a rope's end with its float
+    # and a pot the sea took, each set down on the sand beside the weed,
+    # never through it. No timber: the reef's beach has no driftwood
+    # (theme.cc lowTideReef; round 45 took off its plank and bleached
+    # branch, which lay through the weed). A print with its things on it
     # (`drape_floor`: it claims no ground and lies on the verge as it is
     # drawn); it prints nothing under itself, so it lies on whatever ground
     # a row gives it (round 25: its band of damp sand lay on the knoll's
@@ -20443,20 +20451,28 @@ def kelp_line():
             z0 = -6.4 + 12.8 * frac(0.618 * k + 0.2)
             strands.append((mid(z0) + 0.5 * jitter(k, 7, 3.0), z0, 1.3 + 0.9 * (jitter(k, 5, 3.0) + 0.5),
                             0.5 * jitter(k, 6, 3.0) + (1.3 if k % 4 == 3 else 0.0)))
-        tidepool_kelp(strands, [(mid(z), z, r) for z, r in (heaps[::2] if LITE else heaps)], 3.0)
+        on_weed = tidepool_kelp(strands, [(mid(z), z, r) for z, r in (heaps[::2] if LITE else heaps)], 3.0)
+        def clear_of_weed(x, z, r):
+            """(x, z), or the nearest spot across the line clear of the weed."""
+            for d in (0.0, 0.35, -0.35, 0.7, -0.7, 1.05, -1.05, 1.4, -1.4, 1.75, -1.75):
+                if not on_weed(x + d, z, r):
+                    return x + d, z
+            return None
         with plain_parts():
             for k in range(5 if LITE else 11):                                    # shells
                 z = -6.0 + 12.0 * frac(0.37 * k + 0.11)
-                box((0.17, 0.135, 0.21), (mid(z) + 0.6 * jitter(k, 4, 6.0), 0.0675, z), ('cream', 'white', 'cream')[k % 3], yaw=1.7 * k)
-            # a rope's end and its float
-            beam((0.3, 0.08, 3.4), (-0.4, 0.08, 4.2), 0.15, 'cream')
-            beam((-0.4, 0.08, 4.2), (0.1, 0.08, 4.8), 0.15, 'cream')
-            box((0.28, 0.28, 0.28), (0.2, 0.14, 4.95), 0xff7e44, yaw=0.5)
-            rowed(box((0.9, 0.14, 0.16), (-0.5, 0.07, -3.6), 'bark', yaw=0.8), 4)   # a plank
-        crab_pot((0.6, 0.0, 0.4), yaw=0.9)                                        # a pot the sea took
-        with bleached():
-            rod((-0.3, 0.05, -3.4), (0.4, 0.1, -2.0), 0.1, 'cream', r2=0.07, segs=5)    # a branch, one limb up
-            rod((0.0, 0.08, -2.8), (-0.4, 0.75, -2.4), 0.06, 'cream', r2=0.03, segs=5)
+                at = clear_of_weed(mid(z) + 0.6 * jitter(k, 4, 6.0), z, 0.14)
+                if at:
+                    box((0.17, 0.135, 0.21), (at[0], 0.0675, z), ('cream', 'white', 'cream')[k % 3], yaw=1.7 * k)
+            at = clear_of_weed(0.0, -3.4, 0.5)                    # a rope's end and its float
+            if at:
+                x = at[0]
+                beam((x + 0.3, 0.08, -4.2), (x - 0.4, 0.08, -3.4), 0.15, 'cream')
+                beam((x - 0.4, 0.08, -3.4), (x + 0.1, 0.08, -2.8), 0.15, 'cream')
+                box((0.28, 0.28, 0.28), (x + 0.2, 0.14, -2.65), 0xff7e44, yaw=0.5)
+        at = clear_of_weed(0.6, 0.4, 0.35)
+        if at:
+            crab_pot((at[0], 0.0, at[1]), yaw=0.9)                # a pot the sea took
     draped('floor_wrack', build)
     def foot():                                           # (a part that is no print, so the piece's box is this speck)
         with plain_parts():
