@@ -141,6 +141,8 @@ test('driftFeel spends the manifest slide leans', () => {
   const S = protocol.STEER;
   assert.equal(driftFeel.DRIFT_START, S.DRIFT_START, 'driftFeel DRIFT_START drifted from protocol.STEER.DRIFT_START');
   assert.equal(driftFeel.DRIFT_END, S.DRIFT_END, 'driftFeel DRIFT_END drifted from protocol.STEER.DRIFT_END');
+  assert.equal(driftFeel.DRIFT_END_GRACE_MS, S.DRIFT_END_GRACE_MS,
+    'driftFeel DRIFT_END_GRACE_MS drifted from protocol.STEER.DRIFT_END_GRACE_MS');
 });
 
 test('InputGate spends the manifest steering numbers', () => {

@@ -42,16 +42,18 @@ static const double STEER_SCRUB = 0.35;
 // The BRAKE starts it: braking while steering past DRIFT_START at DRIFT_SPEED
 // of vmax, on the ground (canStartSlide), SLIDES the car — the hop, the drawn
 // body slip and the squeal. Letting go of the brake ends it, and so does
-// straightening up (the steer under DRIFT_END): the brake still held then
-// BRAKES until it comes up (driftSpent), so a corner can be slid and the
-// straight after it braked on one press. A brake with a light steer, or slow,
-// is a plain brake. Nothing shows before the slide: a body swung off its
-// travel outside one read as the car swimming.
+// straightening up (the steer under DRIFT_END for DRIFT_END_GRACE_MS): the
+// brake still held then BRAKES until it comes up (driftSpent), so a corner can
+// be slid and the straight after it braked on one press. A brake with a light
+// steer, or slow, is a plain brake. Nothing shows before the slide: a body
+// swung off its travel outside one read as the car swimming.
 //
 // The slide is the faster way through a corner, and more so the better the car
-// handles. Its brake costs no speed and turns up to 1 + SLIDE_TIGHT x the
-// steer's yaw at full brake; the lean steers exactly as it does anywhere, since
-// a slide that turned harder at the same lean put players on the inner curb.
+// handles. Its brake costs no speed and turns the steer's yaw up to
+// 1 + SLIDE_TIGHT x lean^2 times at full brake: the extra is a full lock's, for
+// the tightest corners at a slide's speed, and a gentle lean steers as it does
+// anywhere, since a slide that turned harder at the same lean put players on
+// the inner curb and made a wide bend's slide hard to hold wide.
 // It sheds SLIDE_HOLD x (turn stat)^SLIDE_HOLD_POW of the steer scrub, capped
 // at all of it, so a corner car slides free and a top-speed car gains least: a
 // slide that held speed alike for every car paid the worst handler most, since
@@ -355,6 +357,7 @@ Game::Game(const std::vector<PlayerDesc>& players, const GameTrack& track,
     double lane = (i % 2 == 0 ? -1.0 : 1.0) * js_min(maxLat_ * 0.6, 0.5);
     auto c = std::make_unique<Car>();
     c->id = desc.id;
+    c->bot = desc.bot;
     c->totalS = -(2.5 + row * 1.6);
     c->lat = lane;
     c->rank = (int)i + 1;
@@ -1242,13 +1245,20 @@ void Game::update(double dtMs) {
     if (c.monsterT > 0) { c.monsterT -= dt; if (c.monsterT <= 0) { c.monsterT = 0; Event e; e.type = "monster_end"; e.id = c.id; emit(e); } }
     if (c.shoveT > 0) { c.shoveT -= dt; if (c.shoveT < 0) c.shoveT = 0; }
     // The slide (DRIFT_* above): the brake with a steer at speed starts it,
-    // letting go of the brake or straightening up ends it.
+    // letting go of the brake or straightening up ends it. A bot's car slides
+    // by the rules the cups' bot skills were tuned on: from AI_SLIDE_START, a
+    // straightened steer ending it at once, and the full extra turn at any lean.
     const bool wasDrifting = c.drifting;
     if (c.brake <= 0) c.driftSpent = false;
+    if (!c.drifting || std::fabs(c.steer) >= DRIFT_END) c.straightT = 0;
     if (c.finished || spinning) { c.drifting = false; c.driftMix = 0; }
     else if (c.drifting && c.brake <= 0) c.drifting = false;
-    else if (c.drifting && std::fabs(c.steer) < DRIFT_END) { c.drifting = false; c.driftSpent = true; }
-    else if (!c.drifting && !c.driftSpent && c.brake > 0 && std::fabs(c.steer) >= DRIFT_START
+    else if (c.drifting && std::fabs(c.steer) < DRIFT_END) {
+      c.straightT += dt;
+      if (c.straightT >= (c.bot ? 0 : DRIFT_END_GRACE_MS / 1000)) { c.drifting = false; c.driftSpent = true; }
+    }
+    else if (!c.drifting && !c.driftSpent && c.brake > 0
+             && std::fabs(c.steer) >= (c.bot ? AI_SLIDE_START : DRIFT_START)
              && canStartSlide(c)) {
       c.drifting = true;
       c.driftT = 0;
@@ -1270,7 +1280,7 @@ void Game::update(double dtMs) {
     // scrub let a slide take every corner on less lean and so at more speed
     if (c.drifting) {
       const double plain = scrubEff;
-      steerIn *= 1 + SLIDE_TIGHT * c.brake;
+      steerIn *= 1 + SLIDE_TIGHT * c.brake * (c.bot ? 1 : steerEff * steerEff);
       const double billed = js_min(1.0, std::fabs(steerIn));
       const double holdStrength = g_driftBoost ? SLIDE_HOLD * 0.96 : SLIDE_HOLD;
       const double hold = js_min(1.0, holdStrength * dmath::pow(c.turn / TURN_RATE, SLIDE_HOLD_POW));

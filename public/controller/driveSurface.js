@@ -122,7 +122,7 @@ const _feel = new DriftFeel();
 
 function rumble() {
   const held = _mode === 'buttons' ? _steerHeld.left && _steerHeld.right : _brakeHeld;
-  const kind = _feel.step(held, _tilt.state.steer);
+  const kind = _feel.step(held, _tilt.state.steer, performance.now());
   if (kind === 'drift') _haptics.startLoop(DRIFT_PATTERN);
   else if (kind === 'brake') _haptics.startLoop(BRAKE_PATTERN);
   else _haptics.stopLoop();

@@ -44,10 +44,14 @@ class RacingLine {
 // tuning change cannot silently fork between them (AiDriver.js:15-16).
 inline constexpr double LOOKAHEAD = 7.5;
 inline constexpr double STEER_GAIN = 1.8;
-// A sliding bot lifts its brake once its steer eases under this. It is above
-// the sim's DRIFT_END, which is set low so a player's slide survives a gentle
-// bend: a bot holding its slides that long ran the first cup away from a
-// player who never slides, and the cups' skills are tuned at this lift.
+// A bot brakes into a slide once its steer passes AI_SLIDE_START and lifts once
+// it eases under AI_SLIDE_RELEASE. Both are harder than a player's DRIFT_START
+// and DRIFT_END, which are set low so a player can slide a gentle bend, and the
+// sim slides a bot's car only past AI_SLIDE_START: a bot whose corner braking
+// slid from a player's lean, or that held its slides to a player's end, ran the
+// first cup away from a player who never slides, and the cups' skills are
+// tuned at these leans.
+inline constexpr double AI_SLIDE_START = 0.5;
 inline constexpr double AI_SLIDE_RELEASE = 0.2;
 
 // Pure-pursuit steer toward the centerline lookahead point (optionally lane-offset).

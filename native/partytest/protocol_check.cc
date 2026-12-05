@@ -99,7 +99,9 @@ int main(int argc, char** argv) {
   // The phone runs the slide's rule for its rumble (controller/driftFeel.js).
   for (const auto& [name, sim, manifest] :
        {std::tuple<const char*, double, double>{"DRIFT_START", DRIFT_START, protocol::STEER_DRIFT_START},
-        std::tuple<const char*, double, double>{"DRIFT_END", DRIFT_END, protocol::STEER_DRIFT_END}}) {
+        std::tuple<const char*, double, double>{"DRIFT_END", DRIFT_END, protocol::STEER_DRIFT_END},
+        std::tuple<const char*, double, double>{"DRIFT_END_GRACE_MS", DRIFT_END_GRACE_MS,
+                                                protocol::STEER_DRIFT_END_GRACE_MS}}) {
     cases++;
     if (sim != manifest) {
       std::fprintf(stderr,

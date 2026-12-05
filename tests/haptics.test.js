@@ -10,11 +10,11 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 
 let Haptics, EFFECTS, BRAKE_PATTERN, DRIFT_PATTERN, BRAKE_RENEW_MS, REARM_GAP_MS, airConsoleBackend, hapticChain;
-let DriftFeel;
+let DriftFeel, DRIFT_START, DRIFT_END, GRACE;
 test.before(async () => {
   ({ Haptics, EFFECTS, BRAKE_PATTERN, DRIFT_PATTERN, BRAKE_RENEW_MS, REARM_GAP_MS, airConsoleBackend, hapticChain } =
     await import('../public/controller/Haptics.js'));
-  ({ DriftFeel } = await import('../public/controller/driftFeel.js'));
+  ({ DriftFeel, DRIFT_START, DRIFT_END, DRIFT_END_GRACE_MS: GRACE } = await import('../public/controller/driftFeel.js'));
 });
 
 // A deterministic stand-in for the browser: records every vibrate() argument and
@@ -114,14 +114,19 @@ test('the drift rumble is slower and heavier than the brake\'s, and outlasts the
 // driftFeel.js: the sim's slide rule (game.cc) on the phone's own steer and button.
 test('a held button rumbles drift only while the steer slides the car, as the sim rules', () => {
   const f = new DriftFeel();
-  assert.equal(f.step(false, 1), null, 'nothing held, no rumble');
-  assert.equal(f.step(true, 0.1), 'brake', 'a straight press brakes');
-  assert.equal(f.step(true, 0.6), 'drift', '…and steering past the start slides, on the same press');
-  assert.equal(f.step(true, 0.3), 'drift', 'easing off keeps the slide');
-  assert.equal(f.step(true, 0), 'brake', 'straightening up ends it in a brake');
-  assert.equal(f.step(true, 0.9), 'brake', 'and no slide again until a fresh press');
-  assert.equal(f.step(false, 0.9), null);
-  assert.equal(f.step(true, -0.7), 'drift', 'a fresh press with a steer slides, either way');
+  let t = 0;
+  assert.equal(f.step(false, 1, t), null, 'nothing held, no rumble');
+  assert.equal(f.step(true, DRIFT_START / 2, t), 'brake', 'a press with a light steer brakes');
+  assert.equal(f.step(true, DRIFT_START, t), 'drift', '…and steering to the start slides, on the same press');
+  assert.equal(f.step(true, (DRIFT_START + DRIFT_END) / 2, t), 'drift', 'easing off keeps the slide');
+  assert.equal(f.step(true, 0, t), 'drift', 'a straightened steer is not the end at once…');
+  assert.equal(f.step(true, 0, (t += GRACE - 1)), 'drift', '…nor before the grace is out');
+  assert.equal(f.step(true, DRIFT_START, t), 'drift', 'and steering again in time keeps the slide');
+  assert.equal(f.step(true, 0, (t += 1)), 'drift', 'a fresh dip starts a fresh grace');
+  assert.equal(f.step(true, 0, (t += GRACE)), 'brake', 'staying straight ends it in a brake');
+  assert.equal(f.step(true, 0.9, t), 'brake', 'and no slide again until a fresh press');
+  assert.equal(f.step(false, 0.9, t), null);
+  assert.equal(f.step(true, -0.7, t), 'drift', 'a fresh press with a steer slides, either way');
 });
 
 test('stopLoop kills the motor immediately and stops renewing', () => {

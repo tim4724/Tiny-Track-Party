@@ -57,6 +57,7 @@ Pose carPose(Centerline& cl, double totalS, double lat, double heading, double h
 
 struct Car {
   Id id;
+  bool bot = false;  // PlayerDesc::bot: it slides by the bots' rules (Game::update)
   double totalS = 0, lat = 0, v = 0, vlat = 0, heading = 0, steer = 0, brake = 0;
   double spin = 0, spinT = 0, wallRashT = 0;
   std::set<int> oilIn;
@@ -108,13 +109,14 @@ struct Car {
   //   slip        — the body's angle off its travel, in heading space: drawn
   //                 and collided at (bodyYaw), never driven
   //   driftT      — seconds since this slide started (cosmetic: the drawn hop)
+  //   straightT   — seconds this slide's steer has been under DRIFT_END
   //   slideGain   — the speed this slide saves over plain steering at its lean,
   //                 as a share of full lock's scrub: 1 is the best handler at
   //                 lock, a light lean or a poor handler near 0. Cosmetic (the
   //                 drift's look scales by it), held through the release fade
   bool drifting = false, driftSpent = false;
   double driftMix = 0, slip = 0, slideGain = 0;
-  double driftT = 0;
+  double driftT = 0, straightT = 0;
   double driftChargeT = 0;  // consecutive clean slide seconds for the exit boost
   double driftKick = 0;     // remaining fractional speed bonus after release
   // Height above the deck, along its up, and its rate. Non-zero only on a
@@ -204,14 +206,19 @@ inline constexpr double AIR_MIN = 0.02;
 // tyre's, and the tyres are off the road (game.cc).
 inline constexpr double AIR_STEER = 0.7;
 // The steer and the fraction of vmax past which the brake slides a grounded
-// car, and the steer under which a slide ends (game.cc). In the header because
-// a bot brakes at them to slide a corner, and only into a slide it can start:
-// below them its brake is a plain one. The two leans are protocol.js STEER's
-// (the phone's rumble runs the same rule); partytest/protocol_check pins them.
-// DRIFT_END is low so a slide survives a gentle bend; a bot lifts sooner
-// (AI_SLIDE_RELEASE).
-inline constexpr double DRIFT_START = 0.5;
+// car, and the steer under which a slide ends, once it has stayed under it for
+// DRIFT_END_GRACE_MS (game.cc). In the header because a bot brakes at them, and
+// only into a slide it can start: below them its brake is a plain one. The
+// leans and the grace are protocol.js STEER's (the phone's rumble runs the same
+// rule); partytest/protocol_check pins them.
+// Both leans are low so a gentle bend can be slid, and far enough apart that
+// a slide held through one does not sit on its end; the grace lets a wobble, or
+// a steer button's tap, dip under the end without ending it. A bot's car slides
+// by the rules the cups were tuned on (Game::update): from its own, harder lean
+// (AI_SLIDE_START), so its plain corner braking under that stays a brake.
+inline constexpr double DRIFT_START = 0.3;
 inline constexpr double DRIFT_END = 0.1;
+inline constexpr double DRIFT_END_GRACE_MS = 150;
 inline constexpr double DRIFT_SPEED = 0.6;
 inline constexpr double DRIFT_RELEASE_T = 0.4;
 inline constexpr double WALL_SPEED_FRAC = 0.30;

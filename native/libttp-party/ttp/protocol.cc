@@ -68,6 +68,7 @@ Value manifest() {
   steer.set("SEND_MIN_INTERVAL_MS", Value::Num(STEER_SEND_MIN_INTERVAL_MS));
   steer.set("DRIFT_START", Value::Num(STEER_DRIFT_START));
   steer.set("DRIFT_END", Value::Num(STEER_DRIFT_END));
+  steer.set("DRIFT_END_GRACE_MS", Value::Num(STEER_DRIFT_END_GRACE_MS));
   m.set("STEER", std::move(steer));
 
   Value liveness = Value::Obj();

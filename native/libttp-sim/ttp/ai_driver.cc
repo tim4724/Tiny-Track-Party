@@ -97,12 +97,13 @@ const Persona AI_PERSONALITIES[7] = {
 static const double AI_TIER_SKILL[4] = {0.15, 0.6, 0.65, 0.9};
 
 // A bot slides a corner the way a player does: the brake down once its steer
-// passes DRIFT_START, up again once it eases under AI_SLIDE_RELEASE on the way out,
+// passes AI_SLIDE_START, up again once it eases under AI_SLIDE_RELEASE on the way out,
 // and only into a slide it can start (canStartSlide), since otherwise that
 // brake is a plain one. Which corners it slides so is rolled once each at its
 // skill, on its own stream so the wander and the mistakes draw exactly what
 // they always did. The other corners keep the plain corner braking, which past
-// DRIFT_START slides too, by the player's rule, just not held through.
+// AI_SLIDE_START slides too (the sim's rule for a bot's car), just not held
+// through.
 static const uint32_t SLIDE_RNG_SALT = 0x9e3779b9u;
 
 double aiSkillForTier(int tier) {
@@ -466,20 +467,20 @@ Input AiController::drive(Car& car, Centerline& centerline, Game& game) {
   out.hasS = true; out.s = s;
   out.hasB = true; out.b = corner;
   out.hasU = true; out.u = useSeq_;
-  const bool hard = std::fabs(s) >= (hardSteer_ ? AI_SLIDE_RELEASE : DRIFT_START);
+  const bool hard = std::fabs(s) >= (hardSteer_ ? AI_SLIDE_RELEASE : AI_SLIDE_START);
   if (hard && !hardSteer_) slideCorner_ = slideRng_.next() < skill_;
   hardSteer_ = hard;
   const bool canStart = hard && canStartSlide(car);
-  const bool tight = !driftBoostEnabled() || !canStart || car.drifting || tightDriftBend(centerline, car.totalS, s);
-  if (slideCorner_ && hard && (car.drifting || (canStart && tight))) out.b = 1;
+  const bool wide = driftBoostEnabled() && !car.drifting && !tightDriftBend(centerline, car.totalS, s);
+  if (slideCorner_ && hard && (car.drifting || (canStart && !wide))) out.b = 1;
   else if (slideCorner_ && car.drifting) out.b = 0;
   // On a wider bend, don't let ordinary braking accidentally start a slide.
-  if (!tight && std::fabs(s) >= DRIFT_START) out.b = 0;
+  if (wide && canStartSlide(car) && std::fabs(s) >= AI_SLIDE_START) out.b = 0;
   // The strip showcase's pace. A slide spends no speed on the brake, so a
   // car held back ends its slide and starts none: off the brake on a steer
   // that would start one, else at least the pace's brake.
   if (held_ && heldBrake_ > 0)
-    out.b = car.drifting || std::fabs(s) >= DRIFT_START ? 0 : js_max(out.b, heldBrake_);
+    out.b = car.drifting || std::fabs(s) >= AI_SLIDE_START ? 0 : js_max(out.b, heldBrake_);
   return out;
 }
 

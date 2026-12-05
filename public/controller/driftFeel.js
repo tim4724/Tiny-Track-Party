@@ -6,33 +6,40 @@
 // still rumbles drift.
 //
 // The rule, as the sim has it: the button held with |steer| at or past
-// DRIFT_START slides; |steer| under DRIFT_END ends the slide, and the button
-// still held then brakes until it comes up.
+// DRIFT_START slides; |steer| under DRIFT_END for DRIFT_END_GRACE_MS ends the
+// slide, and the button still held then brakes until it comes up.
 //
-// DRIFT_START / DRIFT_END are MANIFEST values (protocol.js STEER), re-declared
-// here as TiltInput's are because protocol.js is a classic script and this file
-// is imported headlessly by the Node suites; tests/config-drift.test.js pins them.
-export const DRIFT_START = 0.5;
+// The three are MANIFEST values (protocol.js STEER), re-declared here as
+// TiltInput's are because protocol.js is a classic script and this file is
+// imported headlessly by the Node suites; tests/config-drift.test.js pins them.
+export const DRIFT_START = 0.3;
 export const DRIFT_END = 0.1;
+export const DRIFT_END_GRACE_MS = 150;
 
 export class DriftFeel {
   constructor() {
     this.drifting = false;
     this._spent = false;   // this press's slide ended on a straightened steer
+    this._straightSince = null;   // ms the slide's steer went under DRIFT_END
   }
 
-  // One beat: whether the button is held, and the steer as sent. Answers
-  // 'drift', 'brake', or null with nothing held.
-  step(held, steer) {
+  // One beat: whether the button is held, the steer as sent, and the time in ms.
+  // Answers 'drift', 'brake', or null with nothing held.
+  step(held, steer, now) {
     const s = Math.abs(steer);
     if (!held) {
       this.drifting = false;
       this._spent = false;
+      this._straightSince = null;
       return null;
     }
+    if (!this.drifting || s >= DRIFT_END) this._straightSince = null;
     if (this.drifting && s < DRIFT_END) {
-      this.drifting = false;
-      this._spent = true;
+      this._straightSince ??= now;
+      if (now - this._straightSince >= DRIFT_END_GRACE_MS) {
+        this.drifting = false;
+        this._spent = true;
+      }
     } else if (!this.drifting && !this._spent && s >= DRIFT_START) {
       this.drifting = true;
     }

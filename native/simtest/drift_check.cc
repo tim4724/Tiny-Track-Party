@@ -32,6 +32,8 @@ void check(bool ok, const std::string& what) {
 }
 
 const double DT = 1000.0 / 60.0;
+// Frames a straightened steer takes to end a slide (DRIFT_END_GRACE_MS).
+const int graceFrames = (int) std::ceil(DRIFT_END_GRACE_MS * 60 / 1000);
 
 // One car alone at the start of tidepool, at racing speed (a gentle bend: s 48 on is straight).
 struct Rig {
@@ -116,14 +118,20 @@ int main() {
     check(back.car->drifting, "easing off the steer with the brake down keeps the slide");
   }
 
-  // Straightening up ends the slide, and the brake still held then brakes —
-  // a steer back past DRIFT_START does not slide again until a fresh press.
+  // Straightening up ends the slide once it has stayed straight for the grace,
+  // and the brake still held then brakes — a steer back past DRIFT_START does
+  // not slide again until a fresh press.
   {
     Rig r(false);
     r.drive(1, 1, 20);
+    r.drive(0, 1, graceFrames - 1);
+    r.drive(1, 1, 1);
+    check(r.car->drifting, "a dip under the end shorter than the grace keeps the slide");
+    r.drive(0, 1, graceFrames - 1);
+    check(r.car->drifting, "…and each dip gets a fresh grace");
+    r.drive(0, 1, 2);
+    check(!r.car->drifting, "straightening up for the grace ends the slide");
     const double v0 = r.car->v;
-    r.drive(0, 1, 1);
-    check(!r.car->drifting, "straightening up ends the slide");
     r.drive(0, 1, 20);
     check(r.car->v < v0 - 1, "…and the brake still held brakes");
     r.car->v = r.car->vmax * 0.9;
@@ -150,8 +158,8 @@ int main() {
       for (int f = 0; f < 60 * 30; f++) {
         Input m = ai.drive(c, *g.centerline(), g);
         const bool canSlide = c.drifting || canStartSlide(c);
-        if (m.b == 1 && !canSlide && std::fabs(m.s) >= DRIFT_START && k == 1) slowBrake = true;
-        loose[k] += canSlide && !c.drifting && std::fabs(m.s) >= DRIFT_START && m.b < 1;
+        if (m.b == 1 && !canSlide && std::fabs(m.s) >= AI_SLIDE_START && k == 1) slowBrake = true;
+        loose[k] += canSlide && !c.drifting && std::fabs(m.s) >= AI_SLIDE_START && m.b < 1;
         g.processInput(Id::Num(0), m);
         g.update(DT);
         if (k == 1) slid += c.drifting;
@@ -264,7 +272,7 @@ int main() {
     check(driftBoostHeat(*full.car) == 0, "the tyres go cold when the kick ends");
 
     hold(stillBraking, 50);
-    stillBraking.drive(0, 1, 1);
+    stillBraking.drive(0, 1, graceFrames + 1);
     stillBraking.drive(0, 0, 1);
     check(stillBraking.car->driftKick == 0 && driftBoostCharge(*stillBraking.car) == 0,
           "ending the slide while still braking loses the charge");
