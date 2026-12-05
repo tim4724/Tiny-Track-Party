@@ -218,17 +218,17 @@ inline constexpr double AIR_STEER = 0.7;
 // at them, and only into a slide that can start. DRIFT_START is protocol.js
 // STEER's (the phone tells a tap from a held brake by the same lean);
 // partytest/protocol_check pins it.
-// The values are the user's, found on the playtest sliders (DriftTune): a tap
-// while steering at all slides, and the slide holds once the lean passes the
-// end, which sits above the start, so a tap barely off centre ends after the
-// grace unless the lean grows. The grace lets a wobble, or a swing from one
-// side to the other, cross the centre without ending it.
+// The values are the user's, found on the playtest sliders (DriftTune): every
+// tap at speed slides, and the slide holds once the lean passes the end inside
+// the grace, so a tap and the steer can come in either order. The grace also
+// lets a wobble, or a swing from one side to the other, cross the centre
+// without ending it.
 // A bot's car slides by the rules the cups were tuned on (Game::update): its
 // held brake, from its own harder lean (AI_SLIDE_START) and BOT_DRIFT_SPEED, so
 // its plain corner braking under that stays a brake, and it ends at once under
 // BOT_DRIFT_END.
-inline constexpr double DRIFT_START = 0.05;
-inline constexpr double DRIFT_END = 0.15;
+inline constexpr double DRIFT_START = 0;
+inline constexpr double DRIFT_END = 0.2;
 inline constexpr double DRIFT_END_GRACE_MS = 150;
 inline constexpr double DRIFT_SPEED = 0.5;
 inline constexpr double BOT_DRIFT_END = 0.1;

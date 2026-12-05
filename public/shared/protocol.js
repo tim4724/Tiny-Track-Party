@@ -268,9 +268,10 @@ var STEER = {
   // (AirConsole allows 25 messages/s).
   SEND_MIN_INTERVAL_MS: 40,
   // DISPLAY + PHONE. The slide (game.cc): a tap with |steer| at or past
-  // DRIFT_START slides the car. The phone tells a tap from a held brake by the
-  // same lean (controller/TiltInput.js), so the two cannot disagree about one.
-  DRIFT_START: 0.05
+  // DRIFT_START slides the car, so at 0 every tap does. The phone waits to tell
+  // a tap from a held brake on a press made at that lean
+  // (controller/TiltInput.js), so the two cannot disagree about one.
+  DRIFT_START: 0
 };
 
 // Car livery palette, indexed by the dense color slot RoomFlow.lowestFreeSlot

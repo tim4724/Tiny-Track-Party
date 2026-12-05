@@ -45,8 +45,8 @@ class RacingLine {
 inline constexpr double LOOKAHEAD = 7.5;
 inline constexpr double STEER_GAIN = 1.8;
 // A bot brakes into a slide once its steer passes AI_SLIDE_START and lifts once
-// it eases under AI_SLIDE_RELEASE. Both are harder than a player's DRIFT_START
-// and DRIFT_END, which are set low so a player can slide a gentle bend, and the
+// it eases under AI_SLIDE_RELEASE. Its start is far harder than a player's
+// DRIFT_START, which is set low so a player can slide a gentle bend, and the
 // sim slides a bot's car only past AI_SLIDE_START: a bot whose corner braking
 // slid from a player's lean, or that held its slides to a player's end, ran the
 // first cup away from a player who never slides, and the cups' skills are

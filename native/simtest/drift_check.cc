@@ -93,12 +93,12 @@ double yawed(const Car& c, const Vec3& f0) {
 
 int main() {
   // A tap with a steer at speed slides toward the steer, and the slide runs
-  // on with nothing held; steering hard alone, a held brake, a tap with the
-  // steer centred or a slow car's tap does not, and a tap that cannot slide is
-  // spent. A tap barely off centre slides, under the end lean, so the grace
-  // ends it unless the lean grows.
+  // on with nothing held; steering hard alone, a held brake or a slow car's tap
+  // does not, and a tap that cannot slide is spent. A tap with the steer
+  // centred slides too, and holds only if a steer past the end lean follows
+  // inside the grace: the tap and the steer come in either order.
   {
-    Rig hard(false), noTap(false), held(false), light(false), slow(false), barely(false);
+    Rig hard(false), noTap(false), held(false), light(false), slow(false), late(false);
     hard.tap(1);
     hard.drive(1, 0, 20);
     check(hard.car->drifting, "a tap with a steer at speed slides, and runs on with nothing held");
@@ -108,14 +108,14 @@ int main() {
     check(!noTap.car->drifting && noTap.car->slip == 0, "steering hard without a tap does not slide, nor swing the body");
     held.drive(1, 1, 20);
     check(!held.car->drifting && held.car->v < held.car->vmax * 0.8, "a held brake with a hard steer brakes");
-    light.tap(DRIFT_START / 2);
-    light.drive(DRIFT_START / 2, 0, 5);
-    check(!light.car->drifting, "a tap with the steer centred does not slide");
-    const double under = (DRIFT_START + DRIFT_END) / 2;
-    barely.tap(under);
-    check(barely.car->drifting, "a tap barely off centre slides");
-    barely.drive(under, 0, graceFrames + 1);
-    check(!barely.car->drifting, "…and ends after the grace, under the end lean");
+    light.tap(0);
+    check(light.car->drifting, "a tap with the steer centred slides");
+    light.drive(0, 0, graceFrames + 1);
+    check(!light.car->drifting, "…and ends after the grace if no steer follows");
+    late.tap(0);
+    late.drive(0, 0, graceFrames - 2);
+    late.drive(DRIFT_END * 2, 0, 30);
+    check(late.car->drifting, "a steer past the end lean inside the grace holds it: tap, then steer");
     slow.car->v = slow.car->vmax * 0.3;
     slow.tap(1);
     check(!slow.car->drifting, "a slow car's tap does not slide");

@@ -30,8 +30,8 @@
 //
 // Braking: a held BRAKE button. Held → brake = BRAKE_LEVEL; the engine reads it
 // as a target speed of (1 - BRAKE_LEVEL) × top speed, so a full hold (1) bleeds
-// the car all the way down to a standstill. A TAP made while leaning drifts
-// instead (see DRIFT_TAP_MS): a hold always brakes.
+// the car all the way down to a standstill. A TAP drifts instead (see
+// DRIFT_TAP_MS): a hold always brakes.
 //
 // BUTTON steering mode (setMode('buttons')): the sensor is ignored and the two
 // on-screen ‹ › buttons steer BINARY — full lock left/right, no ramp (ramps were
@@ -69,8 +69,9 @@ export const DEADZONE = 0.06;     // normalized steer ignored around centre
 // an unfiltered stream would chatter packets from a phone lying still.
 export const SMOOTH = 0.5;
 // The lean a tap slides the car from (game.cc): a brake press made at it or
-// past is undecided until DRIFT_TAP_MS tells a tap from a hold.
-export const DRIFT_START = 0.05;
+// past is undecided until DRIFT_TAP_MS tells a tap from a hold. At 0 that is
+// every press: the steer may follow the tap (the slide waits a grace for it).
+export const DRIFT_START = 0;
 
 const BRAKE_LEVEL = 1.0;   // held brake decelerates the car to a full stop
 
@@ -82,13 +83,13 @@ const BRAKE_LEVEL = 1.0;   // held brake decelerates the car to a full stop
 // Decided on the second press, so it never delays an input.
 export const CHORD_SIMUL_MS = 100;
 
-// A brake press made while leaning (|steer| at DRIFT_START) is undecided until
-// it ends or this long has passed: let go sooner and it was a TAP, which bumps
-// the drift counter `d` (the sim slides the car on a change, the way `u` fires
-// an item); held on, it is a BRAKE from then until it comes up. A press made
-// while straight brakes at once. Decided HERE because only the phone knows how
-// long the thumb was down: the network stretches and squeezes a press the TV
-// sees. A tap is about 100 ms; a braking thumb in a corner waits this long.
+// A brake press made at DRIFT_START is undecided until it ends or this long
+// has passed: let go sooner and it was a TAP, which bumps the drift counter
+// `d` (the sim slides the car on a change, the way `u` fires an item); held
+// on, it is a BRAKE from then until it comes up. A press under DRIFT_START
+// brakes at once. Decided HERE because only the phone knows how long the thumb
+// was down: the network stretches and squeezes a press the TV sees. A tap is
+// about 100 ms; a braking thumb waits this long.
 export const DRIFT_TAP_MS = 200;
 
 // How long a listening page has to receive its first USABLE sample before the

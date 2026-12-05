@@ -117,7 +117,7 @@ inline constexpr double STEER_SEND_INTERVAL_MS = 100;
 inline constexpr double STEER_SEND_MIN_INTERVAL_MS = 40;
 // The slide's start lean (libttp-sim game.h DRIFT_START, which protocol_check
 // holds to this).
-inline constexpr double STEER_DRIFT_START = 0.05;
+inline constexpr double STEER_DRIFT_START = 0;
 
 inline const std::vector<std::string> CAR_COLORS = {
     "#e6492d", "#f2b134", "#2bb673", "#2d9cdb",
