@@ -246,6 +246,17 @@ Theme beachTheme() {
   return t;
 }
 
+// Shells and starfish on the sand and no driftwood: a stick lying alone by
+// the road read as litter. The density comes down by driftwood's share, so
+// the shells and starfish stand as they did. Driftwood keeps its sticks: the
+// storm's timber is its story (stormBeach).
+void shellsAndStarfish(Theme& t) {
+  ScenerySpec& s = t.scenery;
+  s.clutter = { { CL_SHELL, 0.6f, { 0xf5ead8, 0xecc8b4, 0xd9b8c4 } },
+                { CL_STARFISH, 0.4f, { 0xe4784f, 0xd95f6a } } };
+  s.clutterDensity *= 0.75f;
+}
+
 // Cove is a pirate island and nothing else. The holiday beach goes: its
 // lighthouse, sailboat, parasol and sandcastle landmarks, the kites, and the
 // lighthouse bands on the gantry, whose posts stand as timber instead. The
@@ -254,6 +265,7 @@ Theme beachTheme() {
 // against a toy car (its barrel is taller than one), so its pieces stand at
 // about half size, and the small ones stand on the verge.
 void pirateCove(Theme& t) {
+  shellsAndStarfish(t);
   t.landmarks.clear();
   t.kites.count = 0;
   t.kites.tints.clear();
@@ -342,15 +354,10 @@ void stormBeach(Theme& t) {
 // Riptide is the surf patrol's beach: its parasols and its tower are the
 // holiday here, so the procedural parasol and sandcastle go; the lighthouse,
 // the sailboat and the kites stay, and the gantry keeps the lifeguard's red
-// and white. A town beach is raked: shells and starfish on the sand, no
-// driftwood (a stick lying alone read as litter), the density down by its
-// share so the shells and starfish stand as they did.
+// and white. A town beach is raked (shellsAndStarfish).
 void surfPatrol(Theme& t) {
   t.landmarks = { LM_LIGHTHOUSE, LM_SAILBOAT };
-  ScenerySpec& s = t.scenery;
-  s.clutter = { { CL_SHELL, 0.6f, { 0xf5ead8, 0xecc8b4, 0xd9b8c4 } },
-                { CL_STARFISH, 0.4f, { 0xe4784f, 0xd95f6a } } };
-  s.clutterDensity *= 0.75f;
+  shellsAndStarfish(t);
 }
 
 // The snow cup's four tracks are four places, so each carries its own idea
