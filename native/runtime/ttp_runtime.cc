@@ -1464,6 +1464,23 @@ void ttp_dispose(int h) {
 double ttp_get_steer_expo(void) { return getSteerExpo(); }
 double ttp_debug_drift_boost(double on) { return debugDriftBoost(on); }
 
+const char* ttp_debug_drift_tune(const char* json) {
+  static std::string out;
+  const Value in = json::parse_or(json, Value::Obj());
+  DriftTune& t = driftTune();
+  if (json::truthy(in, "reset")) t = DRIFT_TUNE_SHIPPED;
+  const std::pair<const char*, double*> keys[] = {
+      {"start", &t.start}, {"speed", &t.speed}, {"end", &t.end},
+      {"graceMs", &t.graceMs}, {"tight", &t.tight}, {"pow", &t.pow}};
+  Value o = Value::Obj();
+  for (const auto& [k, v] : keys) {
+    *v = json::num_field(in, k, *v);
+    o.set(k, Value::Num(*v));
+  }
+  out = canonical_stringify(o);
+  return out.c_str();
+}
+
 
 // =============================================================================
 // Grand Prix / cup series.

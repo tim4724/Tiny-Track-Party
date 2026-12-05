@@ -51,13 +51,16 @@ export async function init() {
     shotHeld: c('ttp_shot_held', 'number', ['number']),
     itemShowcase: c('ttp_item_showcase', 'number', ['number', 'string']),
     dispose: c('ttp_dispose', null, ['number']),
-    debugDriftBoost: c('ttp_debug_drift_boost', 'number', ['number'])
+    debugDriftBoost: c('ttp_debug_drift_boost', 'number', ['number']),
+    debugDriftTune: c('ttp_debug_drift_tune', 'string', ['string'])
   };
   const v = JSON.parse(fn.version());
   console.info(`[native:sim] ${JSON.stringify(v)}`);
 }
 
 export function enableDriftBoost() { fn.debugDriftBoost(1); }
+// Sets the keys of `patch` on a player's slide and answers the tuning in force.
+export function driftTune(patch) { return JSON.parse(fn.debugDriftTune(JSON.stringify(patch))); }
 
 const idJson = (id) => JSON.stringify(id);
 // ttp_session_start's "no countdown" sentinel (any negative — see its header):

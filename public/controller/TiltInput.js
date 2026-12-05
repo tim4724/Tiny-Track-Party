@@ -153,6 +153,7 @@ export class TiltInput {
     this._press = null;    // the brake press in progress: { at, brake } (see _brakeOf)
     this._tapTimer = null; // decides a held press at DRIFT_TAP_MS with no sample to tick it
     this._driftCount = 0;  // DRIFT taps, mod 256 — wrapping like the use-counter
+    this.driftStart = DRIFT_START; // a playtest display may move it (setDriftStart)
     this._actKeyDown = false;
     this._actHeld = false; // ITEM is down, on screen or on the keyboard (see holdAction)
     this._actionEnabled = false; // gate: ACTION does nothing unless the slot holds an item (set via setActionEnabled)
@@ -362,7 +363,7 @@ export class TiltInput {
   _brakeOf(held, s, now) {
     if (held > 0) {
       if (!this._press) {
-        this._press = { at: now, brake: Math.abs(s) < DRIFT_START };
+        this._press = { at: now, brake: Math.abs(s) < this.driftStart };
         if (!this._press.brake) {
           this._tapTimer = setTimeout(() => {
             this._tapTimer = null;
@@ -471,6 +472,12 @@ export class TiltInput {
   // setHeldItem). Gates BOTH input paths (on-screen button AND keyboard) so a press
   // with no item can't bump the counter and ghost-fire at the next race's start.
   setActionEnabled(on) { this._actionEnabled = !!on; }
+
+  // The playtest display's start lean (MSG.DRIFT_TUNE), so a tap it would
+  // slide from is not braked here first.
+  setDriftStart(lean) {
+    if (Number.isFinite(lean) && lean > 0 && lean <= 1) this.driftStart = lean;
+  }
 
   // ACTION button: one tap = one item use. Bump the wrapping counter on the press
   // edge and emit immediately — the display fires the held item once per counter

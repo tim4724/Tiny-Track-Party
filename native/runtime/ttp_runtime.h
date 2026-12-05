@@ -175,6 +175,12 @@ TTP_ABI double ttp_get_steer_expo(void);
 // DEBUG: opt in to the charged drift exit boost. Returns the authored default (off).
 TTP_ABI double ttp_debug_drift_boost(double on);
 
+// DEBUG: playtest tuning of a player's slide (game.h DriftTune). Sets the keys
+// given ({start, speed, end, graceMs, tight, pow}; {"reset": true} first
+// restores the shipped values) and answers the tuning in force, so "{}" reads
+// it. Process-wide, like ttp_debug_drift_boost.
+TTP_ABI const char* ttp_debug_drift_tune(const char* json);
+
 // ---- Grand Prix / cup series (GrandPrix.js CupSeries twin) ------------------
 // The series layer ABOVE a race: points, standings order, race chaining. Handles
 // are independent of session handles.

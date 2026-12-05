@@ -39,6 +39,7 @@ inline const std::vector<std::pair<std::string, std::string>> MSG = {
     {"PING", "ping"},
     {"LOBBY_UPDATE", "lobby_update"}, {"CHOOSER", "chooser"}, {"ITEM", "item"},
     {"PONG", "pong"},           {"COUNTDOWN", "countdown"},
+    {"DRIFT_TUNE", "drift_tune"},
     // Display -> its own slot; never reaches a controller. See protocol.js.
     {"HEARTBEAT", "_heartbeat"},
 };

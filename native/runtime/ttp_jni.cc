@@ -182,6 +182,11 @@ jdouble n_ttp_debug_drift_boost(JNIEnv* env, jclass, jdouble a0) {
     return (jdouble) ttp_debug_drift_boost((double) a0);
 }
 
+jbyteArray n_ttp_debug_drift_tune(JNIEnv* env, jclass, jbyteArray a0) {
+    CStr s0(env, a0);
+    return toBytes(env, ttp_debug_drift_tune(s0.get()));
+}
+
 jint n_ttp_display_advance(JNIEnv* env, jclass, jdouble a0) {
     (void) env;
     return (jint) ttp_display_advance((double) a0);
@@ -1436,6 +1441,7 @@ const JNINativeMethod kMethods[] = {
     { "ttp_car_world_pos", "(I[B[D)I", (void*) n_ttp_car_world_pos },
     { "ttp_coast", "(ID)V", (void*) n_ttp_coast },
     { "ttp_debug_drift_boost", "(D)D", (void*) n_ttp_debug_drift_boost },
+    { "ttp_debug_drift_tune", "([B)[B", (void*) n_ttp_debug_drift_tune },
     { "ttp_display_advance", "(D)I", (void*) n_ttp_display_advance },
     { "ttp_display_antialias", "(I)V", (void*) n_ttp_display_antialias },
     { "ttp_display_asset", "([B[B)I", (void*) n_ttp_display_asset },

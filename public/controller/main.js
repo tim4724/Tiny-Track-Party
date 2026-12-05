@@ -351,6 +351,9 @@ function handleMessage(data) {
       if (inResults) break;
       setHeldItem(data.item);
       break;
+    case MSG.DRIFT_TUNE:
+      tilt.setDriftStart(data.start);
+      break;
   }
 }
 

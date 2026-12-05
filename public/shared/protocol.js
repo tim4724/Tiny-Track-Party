@@ -101,6 +101,8 @@ var MSG = {
 
   // Display -> all controllers (transient broadcast)
   COUNTDOWN: 'countdown',       // {n} 3..2..1..GO — the haptic tick (the snapshot's roomState owns the actual screen)
+  DRIFT_TUNE: 'drift_tune',     // {start} — playtest only (the web display's ?drifttune=1): the slide's start lean, which the
+                                //   phone tells a drift tap from a brake by (controller/TiltInput.js)
 
   // Display -> ITS OWN SLOT (never reaches a controller). The self-heartbeat:
   // the display relays this to slot 0 once a second and expects the relay to

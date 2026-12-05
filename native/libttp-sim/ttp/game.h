@@ -232,6 +232,14 @@ inline constexpr double DRIFT_RELEASE_T = 0.4;
 inline constexpr double WALL_SPEED_FRAC = 0.30;
 inline bool canStartSlide(const Car& c) { return c.v >= DRIFT_SPEED * c.vmax && c.h < AIR_MIN; }
 
+// Playtest tuning of a PLAYER's slide (ttp_debug_drift_tune, the web display's
+// ?drifttune=1 sliders): the start lean and speed, the end lean and its grace,
+// and the extra turn 1 + tight x |lean|^pow. Process-wide like the boost
+// audition, it starts at the shipped values; bots keep theirs.
+struct DriftTune { double start, speed, end, graceMs, tight, pow; };
+extern const DriftTune DRIFT_TUNE_SHIPPED;
+DriftTune& driftTune();
+
 double getSteerExpo();
 
 // DEBUG: the exit boost is an opt-in audition; the heat reads its charge.

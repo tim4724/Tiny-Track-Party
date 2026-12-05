@@ -174,6 +174,22 @@ test('a brake press while leaning: a tap bumps `d` and never brakes, a hold brak
   assert.deepEqual([t.state.drifts, t.state.braking], [0, false], 'stop() restarts the counter and drops the press');
 });
 
+test("a playtest display's start lean moves where a press is undecided", () => {
+  withScreenAngle(0, () => {
+    const out = [];
+    const t = new TiltInput({ onControl: (c) => out.push(c) });
+    t._onOrient({ beta: 0, gamma: 12 });          // a lean near 0.47
+    for (let i = 0; i < 20; i++) t._tick(1000);
+    t._brakeBtn = 1; t._tick(1000);
+    assert.equal(out.at(-1).b, 0, 'past the shipped start: undecided');
+    t._brakeBtn = 0; t._tick(1050);
+    t.setDriftStart(0.6);
+    t.setDriftStart('x'); t.setDriftStart(0); t.setDriftStart(2);   // ignored
+    t._brakeBtn = 1; t._tick(2000);
+    assert.equal(out.at(-1).b, 1, 'under a raised start: it brakes at once');
+  });
+});
+
 test('ACTION is gated by the held-item slot and bumps the use-counter once per press', () => {
   const out = [];
   const t = new TiltInput({ onControl: (c) => out.push(c) });

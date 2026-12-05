@@ -226,6 +226,10 @@ double debugDriftBoost(double on) {
 
 bool driftBoostEnabled() { return g_driftBoost; }
 
+const DriftTune DRIFT_TUNE_SHIPPED = {DRIFT_START, DRIFT_SPEED, DRIFT_END, DRIFT_END_GRACE_MS, SLIDE_TIGHT, 2};
+static DriftTune g_driftTune = DRIFT_TUNE_SHIPPED;
+DriftTune& driftTune() { return g_driftTune; }
+
 double driftBoostCharge(const Car& c) {
   return js_max(0.0, (c.driftChargeT - DRIFT_CHARGE_DELAY) / (DRIFT_CHARGE_FULL - DRIFT_CHARGE_DELAY));
 }
@@ -1264,17 +1268,19 @@ void Game::update(double dtMs) {
     const bool wasDrifting = c.drifting;
     const bool tapped = c.wantDrift;
     c.wantDrift = false;
+    const DriftTune& tune = g_driftTune;
+    const double endLean = c.bot ? DRIFT_END : tune.end;
     if (c.brake <= 0) c.driftSpent = false;
-    if (!c.drifting || std::fabs(c.steer) >= DRIFT_END) c.straightT = 0;
+    if (!c.drifting || std::fabs(c.steer) >= endLean) c.straightT = 0;
     if (c.finished || spinning) { c.drifting = false; c.driftMix = 0; }
     else if (c.drifting && (c.bot ? c.brake <= 0 : c.brake > 0)) c.drifting = false;
-    else if (c.drifting && std::fabs(c.steer) < DRIFT_END) {
+    else if (c.drifting && std::fabs(c.steer) < endLean) {
       c.straightT += dt;
-      if (c.straightT >= (c.bot ? 0 : DRIFT_END_GRACE_MS / 1000)) { c.drifting = false; c.driftSpent = c.bot; }
+      if (c.straightT >= (c.bot ? 0 : tune.graceMs / 1000)) { c.drifting = false; c.driftSpent = c.bot; }
     }
     else if (!c.drifting && (c.bot ? !c.driftSpent && c.brake > 0 : tapped && c.brake <= 0)
-             && std::fabs(c.steer) >= (c.bot ? AI_SLIDE_START : DRIFT_START)
-             && canStartSlide(c)) {
+             && std::fabs(c.steer) >= (c.bot ? AI_SLIDE_START : tune.start)
+             && (c.bot ? canStartSlide(c) : c.v >= tune.speed * c.vmax && c.h < AIR_MIN)) {
       c.drifting = true;
       c.driftT = 0;
     }
@@ -1296,7 +1302,8 @@ void Game::update(double dtMs) {
     // and so at more speed
     if (c.drifting) {
       const double plain = scrubEff;
-      steerIn *= 1 + SLIDE_TIGHT * (c.bot ? c.brake : steerEff * steerEff);
+      steerIn *= 1 + (c.bot ? SLIDE_TIGHT * c.brake
+                            : tune.tight * dmath::pow(std::fabs(steerEff), tune.pow));
       const double billed = js_min(1.0, std::fabs(steerIn));
       const double holdStrength = g_driftBoost ? SLIDE_HOLD * 0.96 : SLIDE_HOLD;
       const double hold = js_min(1.0, holdStrength * dmath::pow(c.turn / TURN_RATE, SLIDE_HOLD_POW));

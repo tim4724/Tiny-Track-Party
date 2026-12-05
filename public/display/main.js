@@ -745,6 +745,14 @@ const net = new DisplayNet({
     }
   }
 });
+// Playtest sliders for a player's slide (driftTune.js), like ?driftboost above.
+if (params.get('drifttune') === '1') {
+  const { mountDriftTune } = await import('./driftTune.js');
+  mountDriftTune({
+    tune: _nativeSim.driftTune,
+    sendStart: (start) => net.broadcast({ type: MSG.DRIFT_TUNE, start })
+  });
+}
 
 // Pull a player's car out of the live race. Fires on playerleave — a seat freed
 // for good, which outside the lobby means the room closing or the relay no

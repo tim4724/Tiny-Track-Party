@@ -1390,3 +1390,18 @@ html.chrome-idle #corner-btns { opacity: 0; pointer-events: none; }
   display: block; width: var(--qr); aspect-ratio: 1 / 1;
   border-radius: var(--r-sm); image-rendering: pixelated;
 }
+
+/* Playtest drift sliders (?drifttune=1, driftTune.js): a paper card in the
+   bottom-left corner, above every board so it stays reachable mid-race. */
+.drift-tune {
+  position: fixed; left: 1rem; bottom: 1rem; z-index: 1000; width: 17rem;
+  padding: 0.6rem 0.8rem; border-radius: var(--r-sm);
+  background: var(--surface); color: var(--ink); border: 1px solid var(--edge);
+  font: 600 0.8rem/1.3 var(--font-body);
+}
+.drift-tune summary { font-family: var(--font-display); cursor: pointer; }
+.drift-tune label { display: grid; grid-template-columns: 1fr auto; margin-top: 0.4rem; }
+.drift-tune input { grid-column: 1 / -1; width: 100%; accent-color: var(--blue); }
+.drift-tune p { margin: 0.5rem 0; color: var(--ink-2); font-weight: 400; }
+.drift-tune button { font: inherit; padding: 0.2rem 0.8rem; border-radius: 999px;
+  border: 1px solid var(--edge); background: var(--surface); color: var(--ink); }
