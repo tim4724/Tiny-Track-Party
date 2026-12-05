@@ -67,7 +67,7 @@ export const isDriving = () => !!steerRaf;
 
 export function stopDriving() {
   _tilt.stop();
-  _brakeHeld = false;
+  _feel.reset();
   rumble();            // never leave the motor humming if BRAKE was held at race end
   if (steerRaf) cancelAnimationFrame(steerRaf);
   steerRaf = null;
@@ -113,16 +113,14 @@ export function resetHeldItem() {
   setHeldItem(null);
 }
 
-// --- the held button's rumble ---
-// BRAKE held (or the ‹ › chord) rumbles: the brake's light ABS ticking, or the
-// drift's slower, heavier pulse while the held button is sliding the car
-// (driftFeel.js runs the sim's slide rule on this phone's own steer).
-let _brakeHeld = false;
+// --- the drive button's rumble ---
+// BRAKE (or the ‹ › chord) rumbles: the brake's light ABS ticking while a held
+// press brakes, or the drift's slower, heavier pulse while a tap's slide runs
+// (driftFeel.js runs the sim's slide rule on this phone's own steer and taps).
 const _feel = new DriftFeel();
 
 function rumble() {
-  const held = _mode === 'buttons' ? _steerHeld.left && _steerHeld.right : _brakeHeld;
-  const kind = _feel.step(held, _tilt.state.steer, performance.now());
+  const kind = _feel.step(_tilt.state, performance.now());
   if (kind === 'drift') _haptics.startLoop(DRIFT_PATTERN);
   else if (kind === 'brake') _haptics.startLoop(BRAKE_PATTERN);
   else _haptics.stopLoop();
@@ -171,7 +169,6 @@ export function initDriveSurface({ tilt, buzz, haptics }) {
   // the phone).
   const brakeBtn = el('brake-btn');
   const pressBrake = (on) => {
-    _brakeHeld = on;
     _tilt.pressBrake(on);
     rumble();
     brakeBtn.classList.toggle('held', on);

@@ -43,6 +43,9 @@ struct Input {
   // the button is down, it trails the car and drops when the button comes up. A
   // sender that never carries it drops on the press, as before it existed.
   bool hasH = false; double h = 0;
+  // The DRIFT tap counter (a player's phone): a change asks the car to slide,
+  // as `u` asks it to use its item. The phone tells a tap from a held brake.
+  bool hasD = false; double d = 0;
 };
 
 struct Pose { Vec3 pos, forward, up; };
@@ -83,6 +86,8 @@ struct Car {
   double pickupAge = 999;
   double useSeq = 0;
   bool wantUse = false;
+  double driftSeq = 0;       // the last DRIFT tap counter seen (Input::d)
+  bool wantDrift = false;    // a tap arrived since the last update
   bool itemHeld = false;     // the ITEM button is down (Input::h)
   bool trailing = false;     // a BananaRt::carried of this car's rides its bumper
   double tRaw = 0, tCatch = 0;
@@ -101,10 +106,11 @@ struct Car {
   double sandL = 0, sandR = 0, asphaltMid = 0;
   bool onWall = false;
   bool onSand = false;
-  // The slide (Game::update): the brake with a steer at speed.
-  //   drifting    — sliding now (the brake is held)
-  //   driftSpent  — this press's slide ended on a straightened steer: the
-  //                 brake brakes until it comes up
+  // The slide (Game::update): a player's tap, a bot's brake, with a steer at
+  // speed.
+  //   drifting    — sliding now
+  //   driftSpent  — a bot's slide ended on a straightened steer: its brake
+  //                 brakes until it comes up
   //   driftMix    — how much of the look is in force: rises in, fades out
   //   slip        — the body's angle off its travel, in heading space: drawn
   //                 and collided at (bodyYaw), never driven
@@ -118,7 +124,8 @@ struct Car {
   double driftMix = 0, slip = 0, slideGain = 0;
   double driftT = 0, straightT = 0;
   double driftChargeT = 0;  // consecutive clean slide seconds for the exit boost
-  double driftKick = 0;     // remaining fractional speed bonus after release
+  double driftKick = 0;     // the exit boost's fractional speed bonus
+  double driftKickT = 0;    // seconds the boost holds at driftKick before it fades
   // Height above the deck, along its up, and its rate. Non-zero only on a
   // kicker ramp and in the flight off its lip; the pose carries it.
   double h = 0, vh = 0;
@@ -205,17 +212,19 @@ inline constexpr double AIR_MIN = 0.02;
 // around on a kicker's long flight. It costs no speed: the steer scrub is a
 // tyre's, and the tyres are off the road (game.cc).
 inline constexpr double AIR_STEER = 0.7;
-// The steer and the fraction of vmax past which the brake slides a grounded
-// car, and the steer under which a slide ends, once it has stayed under it for
-// DRIFT_END_GRACE_MS (game.cc). In the header because a bot brakes at them, and
-// only into a slide it can start: below them its brake is a plain one. The
-// leans and the grace are protocol.js STEER's (the phone's rumble runs the same
-// rule); partytest/protocol_check pins them.
+// The steer and the fraction of vmax past which a tap slides a grounded car,
+// and the steer under which a slide ends, once it has stayed under it for
+// DRIFT_END_GRACE_MS (game.cc). In the header because the probes' drivers tap
+// at them, and only into a slide that can start. The leans and the grace are
+// protocol.js STEER's (the phone's rumble runs the same rule, and the phone
+// tells a tap from a held brake by the same lean); partytest/protocol_check
+// pins them.
 // Both leans are low so a gentle bend can be slid, and far enough apart that
 // a slide held through one does not sit on its end; the grace lets a wobble, or
 // a steer button's tap, dip under the end without ending it. A bot's car slides
-// by the rules the cups were tuned on (Game::update): from its own, harder lean
-// (AI_SLIDE_START), so its plain corner braking under that stays a brake.
+// by the rules the cups were tuned on (Game::update): its held brake, from its
+// own harder lean (AI_SLIDE_START), so its plain corner braking under that
+// stays a brake.
 inline constexpr double DRIFT_START = 0.3;
 inline constexpr double DRIFT_END = 0.1;
 inline constexpr double DRIFT_END_GRACE_MS = 150;

@@ -1,11 +1,10 @@
 // Drift check — the slide behind Game::update's DRIFT_* block.
 //
-// The brake with a steer at speed slides, letting go or straightening up ends
-// it (and a brake still held then brakes), the look rises in and fades out, the slide's brake turns tighter and costs no speed, the slide
+// A player's tap with a steer at speed slides, straightening up or a held
+// brake ends it, the look rises in and fades out, the slide turns tighter and
 // holds more speed than plain steering and more the better the car handles, a
-// straight or light-steer brake is a plain brake, and a bot slides by the same
-// rule, as often as its skill. Assertions rather than a corpus, like
-// hazard_check.
+// held brake is a plain brake, and a bot slides by its own held-brake rule, as
+// often as its skill. Assertions rather than a corpus, like hazard_check.
 
 #include <cmath>
 #include <cstdio>
@@ -57,6 +56,17 @@ struct Rig {
     car->v = car->vmax * 0.9;
   }
 
+  // One frame with a DRIFT tap (the phone's counter moving) at steer `s`.
+  void tap(double s) {
+    Input in;
+    in.hasS = true; in.s = s;
+    in.hasB = true; in.b = 0;
+    in.hasD = true; in.d = ++taps;
+    game->processInput(Id::Num(0), in);
+    game->update(DT);
+  }
+  int taps = 0;
+
   // Hold one input for `frames` frames.
   void drive(double s, double b, int frames) {
     Input in;
@@ -82,64 +92,96 @@ double yawed(const Car& c, const Vec3& f0) {
 }  // namespace
 
 int main() {
-  // The brake with a steer at speed slides toward the steer; steering hard
-  // alone, a light steer or a slow car does not.
+  // A tap with a steer at speed slides toward the steer, and the slide runs
+  // on with nothing held; steering hard alone, a held brake, a tap on a light
+  // steer or a slow car's tap does not, and a tap that cannot slide is spent.
   {
-    Rig hard(false), noBrake(false), light(false), slow(false);
-    hard.drive(1, 1, 20);
-    check(hard.car->drifting, "the brake with a steer at speed slides");
+    Rig hard(false), noTap(false), held(false), light(false), slow(false);
+    hard.tap(1);
+    hard.drive(1, 0, 20);
+    check(hard.car->drifting, "a tap with a steer at speed slides, and runs on with nothing held");
     check(hard.car->driftMix == 1, "the slide is fully in after its rise");
     check(STEER_SIGN * hard.car->slip > 0, "the drawn body slips into the corner");
-    noBrake.drive(1, 0, 20);
-    check(!noBrake.car->drifting && noBrake.car->slip == 0, "steering hard without the brake does not slide, nor swing the body");
-    light.drive(0.2, 1, 20);
-    check(!light.car->drifting, "the brake with a light steer does not slide");
+    noTap.drive(1, 0, 20);
+    check(!noTap.car->drifting && noTap.car->slip == 0, "steering hard without a tap does not slide, nor swing the body");
+    held.drive(1, 1, 20);
+    check(!held.car->drifting && held.car->v < held.car->vmax * 0.8, "a held brake with a hard steer brakes");
+    light.tap(0.2);
+    light.drive(0.2, 0, 5);
+    check(!light.car->drifting, "a tap with a light steer does not slide");
     slow.car->v = slow.car->vmax * 0.3;
-    slow.drive(1, 1, 1);
-    check(!slow.car->drifting, "a slow car does not slide");
+    slow.tap(1);
+    check(!slow.car->drifting, "a slow car's tap does not slide");
+    slow.car->v = slow.car->vmax * 0.9;
+    slow.drive(1, 0, 1);
+    check(!slow.car->drifting, "…nor is the tap kept for later");
   }
 
-  // It rises in over a few frames (the hop), ends the moment the brake comes
-  // up, holds through a counter-steer while the brake stays down, and the look
-  // fades out over the release.
+  // It rises in over a few frames (the hop), ends the moment a brake is held,
+  // holds through an eased steer, and the look fades out over the release.
   {
     Rig r(false), back(false);
-    r.drive(1, 1, 1);
+    r.tap(1);
     check(r.car->drifting && r.car->driftMix > 0 && r.car->driftMix < 0.25, "the slide rises in rather than snapping on");
-    r.drive(1, 1, 20);
-    r.drive(1, 0, 1);
-    check(!r.car->drifting, "letting go of the brake ends the slide at once");
+    r.drive(1, 0, 20);
+    r.drive(1, 1, 1);
+    check(!r.car->drifting, "a held brake ends the slide at once");
     check(r.car->driftMix > 0.9, "…but the look fades out rather than snapping off");
     const int releaseFrames = (int) std::ceil(DRIFT_RELEASE_T * 60);
     r.drive(0, 0, releaseFrames + 1);
     check(r.car->driftMix == 0, "the release ends in plain driving");
-    back.drive(1, 1, 10);
-    back.drive(0.3, 1, 5);
-    check(back.car->drifting, "easing off the steer with the brake down keeps the slide");
+    back.tap(1);
+    back.drive(1, 0, 10);
+    back.drive(0.3, 0, 5);
+    check(back.car->drifting, "easing off the steer keeps the slide");
   }
 
-  // Straightening up ends the slide once it has stayed straight for the grace,
-  // and the brake still held then brakes — a steer back past DRIFT_START does
-  // not slide again until a fresh press.
+  // Straightening up ends the slide once it has stayed straight for the
+  // grace; a steer back past DRIFT_START does not slide again until a fresh
+  // tap.
   {
     Rig r(false);
-    r.drive(1, 1, 20);
-    r.drive(0, 1, graceFrames - 1);
-    r.drive(1, 1, 1);
+    r.tap(1);
+    r.drive(1, 0, 19);
+    r.drive(0, 0, graceFrames - 1);
+    r.drive(1, 0, 1);
     check(r.car->drifting, "a dip under the end shorter than the grace keeps the slide");
-    r.drive(0, 1, graceFrames - 1);
+    r.drive(0, 0, graceFrames - 1);
     check(r.car->drifting, "…and each dip gets a fresh grace");
-    r.drive(0, 1, 2);
+    r.drive(0, 0, 2);
     check(!r.car->drifting, "straightening up for the grace ends the slide");
+    r.drive(1, 0, 5);
+    check(!r.car->drifting, "steering hard again does not slide without a tap");
+    r.tap(1);
+    check(r.car->drifting, "a fresh tap slides again");
+  }
+
+  // A bot's car slides by its own rule: its held brake past AI_SLIDE_START,
+  // ended by letting go or at once by a straightened steer, after which the
+  // brake still held brakes. A tap means nothing to it.
+  {
+    Rig r(true), light(true), tapped(true);
+    r.drive(1, 1, 20);
+    check(r.car->drifting, "a bot's held brake with a hard steer slides");
+    r.drive(1, 0, 1);
+    check(!r.car->drifting, "letting go ends a bot's slide at once");
+    r.drive(1, 1, 20);
+    r.drive(0, 1, 1);
+    check(!r.car->drifting, "a bot's straightened steer ends its slide at once");
     const double v0 = r.car->v;
     r.drive(0, 1, 20);
-    check(r.car->v < v0 - 1, "…and the brake still held brakes");
+    check(r.car->v < v0 - 1, "…and its brake still held brakes");
     r.car->v = r.car->vmax * 0.9;
     r.drive(1, 1, 5);
     check(!r.car->drifting, "steering hard again on the same press does not slide");
     r.drive(1, 0, 1);
     r.drive(1, 1, 1);
     check(r.car->drifting, "a fresh press slides again");
+    light.drive(0.4, 1, 20);
+    check(!light.car->drifting, "a bot's brake under AI_SLIDE_START is a plain brake");
+    tapped.tap(1);
+    tapped.drive(1, 0, 5);
+    check(!tapped.car->drifting, "a bot's car ignores a tap");
   }
 
   // A bot slides corners on its own inputs, by its skill: the full bot brakes
@@ -175,13 +217,14 @@ int main() {
   // handler holds more of it. Each frame puts the car back mid-road at the
   // same heading so the curb never joins in.
   {
-    auto lockSpeed = [](double turn, double b) {
+    auto lockSpeed = [](double turn, bool slide) {
       Rig r(false, turn);
-      for (int i = 0; i < 90; i++) { r.car->lat = 0; r.car->heading = 0; r.drive(1, b, 1); }
+      if (slide) r.tap(1);
+      for (int i = 0; i < 90; i++) { r.car->lat = 0; r.car->heading = 0; r.drive(1, 0, 1); }
       return r.car->v / r.car->vmax;
     };
-    const double goodSlide = lockSpeed(1.24, 1), goodPlain = lockSpeed(1.24, 0);
-    const double poorSlide = lockSpeed(0.88, 1), poorPlain = lockSpeed(0.88, 0);
+    const double goodSlide = lockSpeed(1.24, true), goodPlain = lockSpeed(1.24, false);
+    const double poorSlide = lockSpeed(0.88, true), poorPlain = lockSpeed(0.88, false);
     check(poorSlide > poorPlain, "a slide holds more speed than plain lock steering");
     check(goodSlide - goodPlain > 2 * (poorSlide - poorPlain), "a better handler's slide holds far more of it");
   }
@@ -192,7 +235,8 @@ int main() {
   {
     auto gainAt = [](double turn, double s) {
       Rig r(false, turn);
-      for (int i = 0; i < 30; i++) { r.car->lat = 0; r.car->heading = 0; r.drive(s, 1, 1); }
+      r.tap(s);
+      for (int i = 0; i < 30; i++) { r.car->lat = 0; r.car->heading = 0; r.drive(s, 0, 1); }
       return r.car->slideGain;
     };
     const double goodLock = gainAt(1.24, 1), goodHalf = gainAt(1.24, 0.6), poorLock = gainAt(0.88, 1);
@@ -201,26 +245,33 @@ int main() {
     check(poorLock > 0 && poorLock < 0.5 * goodLock, "a poor handler's slide saves well under half");
   }
 
-  // The brake in a slide turns it tighter and costs no speed.
+  // A slide turns tighter than plain steering at the same lean: a player's at
+  // lock, a bot's by its brake, which costs no speed.
   {
-    Rig slide(false), plain(false);
-    for (Rig* r : { &slide, &plain }) { r->car->totalS = 48; r->car->lat = -2.0; r->drive(1, 0, 4); }
-    // (the slide starts on the first braked frame below; the plain car never brakes)
+    Rig slide(false), plain(false), botSlide(true), botPlain(true);
+    for (Rig* r : { &slide, &plain, &botSlide, &botPlain }) {
+      r->car->totalS = 48; r->car->lat = -2.0; r->drive(1, 0, 4);
+    }
     const double hs = slide.car->heading, hp = plain.car->heading;
-    slide.drive(1, 1, 10);
+    const double hbs = botSlide.car->heading, hbp = botPlain.car->heading;
+    slide.tap(1);
+    slide.drive(1, 0, 9);
     plain.drive(1, 0, 10);
-    check(slide.car->drifting, "(the slide-brake test is sliding)");
-    check(turned(*slide.car, hs) > turned(*plain.car, hp) * 1.1, "braking in a slide turns it tighter");
-    // At full lock the billed scrub is capped, so a half and a full brake turn
-    // differently and hold the same speed; each frame puts the car back
+    botSlide.drive(1, 1, 10);
+    botPlain.drive(1, 0, 10);
+    check(slide.car->drifting && botSlide.car->drifting, "(the tighter-slide test is sliding)");
+    check(turned(*slide.car, hs) > turned(*plain.car, hp) * 1.1, "a slide at lock turns tighter");
+    check(turned(*botSlide.car, hbs) > turned(*botPlain.car, hbp) * 1.1, "a bot's braked slide turns tighter");
+    // At full lock the billed scrub is capped, so a bot's half and full brake
+    // turn differently and hold the same speed; each frame puts the car back
     // mid-road so the curb never joins in.
-    Rig full(false), half(false);
+    Rig full(true), half(true);
     for (Rig* r : { &full, &half }) {
       const double b = r == &full ? 1 : 0.5;
       for (int i = 0; i < 90; i++) { r->car->lat = 0; r->car->heading = 0; r->drive(1, b, 1); }
     }
     check(full.car->drifting && half.car->drifting, "(the slide-brake cost test slides)");
-    check(full.car->v == half.car->v, "a slide's brake costs no speed");
+    check(full.car->v == half.car->v, "a bot's slide brake costs no speed");
   }
 
   // A straight brake is a plain brake, for a player as for a bot.
@@ -232,59 +283,90 @@ int main() {
     check(bot.car->v < bot.car->vmax * 0.7, "a bot's brake brakes");
   }
 
-  // The exit-kick audition heats only during a clean hold, then spends the
-  // same charge once. Keep this rig mid-road to isolate the input rules.
+  // The exit-boost audition heats only during a clean slide, then spends the
+  // same charge once, on the slide's clean end: a player's straightened steer,
+  // a bot's let-go brake. Keep these rigs mid-road to isolate the input rules.
   {
     debugDriftBoost(1);
-    auto hold = [](Rig& r, int frames) {
+    auto hold = [](Rig& r, int frames, double b) {
       for (int i = 0; i < frames; ++i) {
         r.car->totalS = 30;
         r.car->lat = r.car->heading = 0;
-        r.drive(0.65, 1, 1);
+        r.drive(0.65, b, 1);
       }
     };
-    Rig tap(false), full(false), stillBraking(false), curb(false), item(false);
-    hold(tap, 17);
-    check(tap.car->drifting && driftBoostCharge(*tap.car) == 0, "a short tap drifts but stays cold");
-    tap.drive(0, 0, 1);
-    check(tap.car->driftKick == 0, "a short tap earns no kick");
+    // Run straight, mid-road, so the strip never takes the boost away.
+    auto cruise = [](Rig& r, int frames) {
+      for (int i = 0; i < frames; ++i) {
+        r.car->totalS = 30;
+        r.car->lat = r.car->heading = 0;
+        r.drive(0, 0, 1);
+      }
+    };
+    // Straighten up until the slide ends (the grace), on the frame it ends.
+    auto straighten = [&cruise](Rig& r) {
+      for (int i = 0; i <= graceFrames && r.car->drifting; ++i) cruise(r, 1);
+    };
+    Rig shortSlide(false), full(false), next(false), braked(false), curb(false), item(false), bot(true);
+    shortSlide.tap(0.65);
+    hold(shortSlide, 7, 0);
+    straighten(shortSlide);
+    check(!shortSlide.car->drifting && shortSlide.car->driftKick == 0, "a short slide earns no boost");
 
-    hold(full, 35);
+    full.tap(0.65);
+    hold(full, 34, 0);
     const double warm = driftBoostCharge(*full.car);
     check(warm > 0 && warm < 1, "a sustained slide charges progressively");
-    hold(full, 60);
+    hold(full, 60, 0);
     check(driftBoostCharge(*full.car) == 1, "a one-and-a-half-second clean slide earns full boost");
     full.car->v = full.car->vmax;
-    full.drive(0, 0, 1);
-    check(driftBoostCharge(*full.car) == 0 && full.car->driftKick > 0,
-          "releasing the brake spends the charge on the same frame");
+    straighten(full);
+    check(!full.car->drifting && driftBoostCharge(*full.car) == 0 && full.car->driftKick > 0,
+          "straightening up ends the slide and spends the charge");
+    check(full.car->boostMul == 1, "the boost does not use the item boost's scrub immunity");
+    check(driftBoostHeat(*full.car) == 1, "a full charge stays fully hot as the boost starts");
+    cruise(full, 10);
     check(std::fabs(full.car->v / full.car->vmax - 1.20) < 1e-9,
-          "a full kick reaches but does not exceed 120% of normal top speed");
-    check(full.car->boostMul == 1, "release does not use the item boost's scrub immunity");
-    check(driftBoostHeat(*full.car) == 1, "a full charge stays fully hot on the release frame");
-    full.drive(0, 0, 30);
-    check(full.car->driftKick > 0, "the full kick remains active half a second after release");
-    check(driftBoostHeat(*full.car) > 0 && driftBoostHeat(*full.car) < 0.25,
-          "the tyres have cooled most of the way while the kick fades");
-    full.drive(0, 0, 20);
-    check(full.car->driftKick == 0 && full.car->v <= full.car->vmax,
-          "the kick fades without re-firing");
-    check(driftBoostHeat(*full.car) == 0, "the tyres go cold when the kick ends");
+          "a full boost pulls the car to 120% of its top speed within a sixth of a second, and no further");
+    cruise(full, 20);
+    check(full.car->driftKick > 0 && std::fabs(full.car->v / full.car->vmax - 1.20) < 1e-9,
+          "…and holds it for half a second");
+    cruise(full, 15);
+    check(driftBoostHeat(*full.car) > 0 && driftBoostHeat(*full.car) < 1, "the tyres cool while the boost fades");
+    cruise(full, 30);
+    check(full.car->driftKick == 0 && driftBoostHeat(*full.car) == 0, "the boost fades out without re-firing");
 
-    hold(stillBraking, 50);
-    stillBraking.drive(0, 1, graceFrames + 1);
-    stillBraking.drive(0, 0, 1);
-    check(stillBraking.car->driftKick == 0 && driftBoostCharge(*stillBraking.car) == 0,
-          "ending the slide while still braking loses the charge");
-    hold(curb, 50);
+    next.tap(0.65);
+    hold(next, 95, 0);
+    straighten(next);
+    cruise(next, 5);
+    next.tap(0.65);
+    hold(next, 5, 0);
+    check(next.car->drifting && next.car->driftKick > 0, "the next corner's tap keeps the boost");
+    next.drive(0.65, 1, 1);
+    check(next.car->driftKick == 0, "a held brake takes the boost away");
+
+    braked.tap(0.65);
+    hold(braked, 50, 0);
+    braked.drive(0.65, 1, 1);
+    check(!braked.car->drifting && braked.car->driftKick == 0 && driftBoostCharge(*braked.car) == 0,
+          "a held brake ends the slide and loses the charge");
+    curb.tap(0.65);
+    hold(curb, 50, 0);
     curb.car->lat = 10;
-    curb.drive(0.65, 1, 1);
+    curb.drive(0.65, 0, 1);
     check(curb.car->onWall && driftBoostCharge(*curb.car) == 0, "scraping a curb immediately loses the charge");
-    hold(item, 50);
+    item.tap(0.65);
+    hold(item, 50, 0);
     item.car->boostMul = 1.3;
     item.car->boostT = 0.5;
-    item.drive(0, 0, 1);
+    straighten(item);
     check(item.car->driftKick == 0 && driftBoostCharge(*item.car) == 0, "an item boost cannot stack with a kick");
+
+    hold(bot, 95, 1);
+    check(bot.car->drifting, "(the bot's boost test is sliding)");
+    bot.drive(0.65, 0, 1);
+    check(!bot.car->drifting && bot.car->driftKick > 0, "a bot's slide pays its boost on letting go");
     debugDriftBoost(-1);
   }
 

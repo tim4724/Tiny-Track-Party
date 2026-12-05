@@ -54,7 +54,7 @@ const BRAKE_PULSE = [12, 60];                                     // 72 ms cycle
 export const BRAKE_PATTERN = Array(25).fill(BRAKE_PULSE).flat();  // ~1.8 s of rumble
 export const BRAKE_RENEW_MS = 1500;                               // renew before it ends (1.8 s > 1.5 s, no gap)
 
-// Drift rumble: SLOWER and HEAVIER than the brake's ticking, so a held button
+// Drift rumble: SLOWER and HEAVIER than the brake's ticking, so the button
 // says by feel which one the car is doing (driftFeel.js decides). Fewer, longer
 // pulses; on a primitive backend a pulse this long is a firmer tick
 // (hapticChain). Renewed on the brake's clock, so it too must outlast it.

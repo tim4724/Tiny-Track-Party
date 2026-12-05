@@ -82,7 +82,7 @@ function loadAbi() {
           addHuman: c('ttp_add_human', null, ['number', 'string', 'string']),
           start: c('ttp_session_start', null, ['number', 'number']),
           update: c('ttp_update', null, ['number', 'number']),
-          input: c('ttp_process_input', null, ['number', 'string', 'number', 'number', 'number', 'number']),
+          input: c('ttp_process_input', null, ['number', 'string', 'number', 'number', 'number', 'number', 'number', 'number']),
           snapshot: c('ttp_snapshot_json', 'string', ['number']),
           events: c('ttp_events_json', 'string', ['number']),
           dispose: c('ttp_dispose', null, ['number']),

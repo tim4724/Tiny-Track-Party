@@ -471,11 +471,11 @@ Input AiController::drive(Car& car, Centerline& centerline, Game& game) {
   if (hard && !hardSteer_) slideCorner_ = slideRng_.next() < skill_;
   hardSteer_ = hard;
   const bool canStart = hard && canStartSlide(car);
-  const bool wide = driftBoostEnabled() && !car.drifting && !tightDriftBend(centerline, car.totalS, s);
+  const bool wide = driftBoostEnabled() && canStart && !car.drifting && !tightDriftBend(centerline, car.totalS, s);
   if (slideCorner_ && hard && (car.drifting || (canStart && !wide))) out.b = 1;
   else if (slideCorner_ && car.drifting) out.b = 0;
   // On a wider bend, don't let ordinary braking accidentally start a slide.
-  if (wide && canStartSlide(car) && std::fabs(s) >= AI_SLIDE_START) out.b = 0;
+  if (wide && std::fabs(s) >= AI_SLIDE_START) out.b = 0;
   // The strip showcase's pace. A slide spends no speed on the brake, so a
   // car held back ends its slide and starts none: off the brake on a steer
   // that would start one, else at least the pace's brake.

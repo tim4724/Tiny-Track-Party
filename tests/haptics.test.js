@@ -111,22 +111,27 @@ test('the drift rumble is slower and heavier than the brake\'s, and outlasts the
   assert.ok(hapticChain(BRAKE_PATTERN).every((s) => s.primitive === 'low_tick'), 'the brake keeps its light one');
 });
 
-// driftFeel.js: the sim's slide rule (game.cc) on the phone's own steer and button.
-test('a held button rumbles drift only while the steer slides the car, as the sim rules', () => {
+// driftFeel.js: the sim's slide rule (game.cc) on the phone's own steer and taps.
+test('the drive button rumbles drift from a tap until the steer straightens, and brake while a hold brakes', () => {
   const f = new DriftFeel();
   let t = 0;
-  assert.equal(f.step(false, 1, t), null, 'nothing held, no rumble');
-  assert.equal(f.step(true, DRIFT_START / 2, t), 'brake', 'a press with a light steer brakes');
-  assert.equal(f.step(true, DRIFT_START, t), 'drift', '…and steering to the start slides, on the same press');
-  assert.equal(f.step(true, (DRIFT_START + DRIFT_END) / 2, t), 'drift', 'easing off keeps the slide');
-  assert.equal(f.step(true, 0, t), 'drift', 'a straightened steer is not the end at once…');
-  assert.equal(f.step(true, 0, (t += GRACE - 1)), 'drift', '…nor before the grace is out');
-  assert.equal(f.step(true, DRIFT_START, t), 'drift', 'and steering again in time keeps the slide');
-  assert.equal(f.step(true, 0, (t += 1)), 'drift', 'a fresh dip starts a fresh grace');
-  assert.equal(f.step(true, 0, (t += GRACE)), 'brake', 'staying straight ends it in a brake');
-  assert.equal(f.step(true, 0.9, t), 'brake', 'and no slide again until a fresh press');
-  assert.equal(f.step(false, 0.9, t), null);
-  assert.equal(f.step(true, -0.7, t), 'drift', 'a fresh press with a steer slides, either way');
+  const st = (steer, braking, drifts) => ({ steer, braking, drifts });
+  assert.equal(f.step(st(1, false, 0), t), null, 'nothing pressed, no rumble');
+  assert.equal(f.step(st(DRIFT_START / 2, false, 1), t), null, 'a tap with a light steer does not slide');
+  assert.equal(f.step(st(DRIFT_START, false, 2), t), 'drift', 'a tap at the start lean slides');
+  assert.equal(f.step(st(DRIFT_START, false, 2), t), 'drift', '…and runs on with nothing held');
+  assert.equal(f.step(st((DRIFT_START + DRIFT_END) / 2, false, 2), t), 'drift', 'easing off keeps the slide');
+  assert.equal(f.step(st(0, false, 2), t), 'drift', 'a straightened steer is not the end at once…');
+  assert.equal(f.step(st(0, false, 2), (t += GRACE - 1)), 'drift', '…nor before the grace is out');
+  assert.equal(f.step(st(DRIFT_START, false, 2), t), 'drift', 'and steering again in time keeps the slide');
+  assert.equal(f.step(st(0, false, 2), (t += 1)), 'drift', 'a fresh dip starts a fresh grace');
+  assert.equal(f.step(st(0, false, 2), (t += GRACE)), null, 'staying straight ends it');
+  assert.equal(f.step(st(0.9, false, 2), t), null, 'and no slide again without a fresh tap');
+  assert.equal(f.step(st(-0.7, false, 3), t), 'drift', 'a fresh tap slides, either way');
+  assert.equal(f.step(st(-0.7, true, 3), t), 'brake', 'a held brake ends it and brakes');
+  assert.equal(f.step(st(-0.7, false, 3), t), null, '…and letting go does not slide again');
+  f.reset();
+  assert.equal(f.step(st(1, false, 0), t), null, "a fresh race's counter at 0 is no tap");
 });
 
 test('stopLoop kills the motor immediately and stops renewing', () => {
