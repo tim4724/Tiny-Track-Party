@@ -627,13 +627,11 @@ export const TRACKS = {
       { kind: 'shore', u: 0.9, lat: 22, len: 10, r: 14 },
       // the reef terrace the rock pool lies in, at the road's height, so
       // the seat looks onto its water (flat on the beach it was a sliver)
-      { kind: 'ridge', u: 0.67613, lat: 20, len: 10, r: 13, h: 1.0, top: 0.55, near: 0.4, w: 5 },
+      { kind: 'ridge', u: 0.67613, lat: 16.5, len: 10, r: 13, h: 1.0, top: 0.7, near: 0.4, w: 5 },
       // the hard the crab fishers' landing stands on, at the hop's height
       { kind: 'ridge', u: 0.64105, lat: 17, len: 6, r: 13, h: 1.15, top: 0.55, near: 0.4, w: 5 },
       // the sand the tide has just left, darker and cooler round the reef
       { kind: 'paint', u: 0.31059, lat: 13.013, yaw: 0.09, len: 44, r: 5, w: 5, tint: 0xc4bcae },
-      // the east run's pool on a terrace of its own, like the big one's
-      { kind: 'ridge', u: 0.18544, lat: 19, len: 8, r: 12, h: 1.0, top: 0.55, near: 0.4, w: 5 },
       { kind: 'paint', u: 0.78139, lat: 13, len: 44, r: 5, w: 5, tint: 0xc4bcae },
       { kind: 'paint', u: 0.54682, lat: 15.5, len: 30, r: 7, w: 6, tint: 0xc4bcae },
       // nothing seeded on the camper lane (its gravel claims no footprint)

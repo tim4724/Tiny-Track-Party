@@ -1746,74 +1746,39 @@ POOL_UP = 0.08
 
 def pool_rings(N, rim, shelf, WY, LIP):
     """A reef pool's water and rock as rings of quads by kind, on `N`
-    spokes: the water out to `rim(a)`, deep in the middle and pale over the
-    ledges at its edge, a ring of foam, the rock's lip and its shelf
-    `shelf(a)` past the water. The lip is low on the road side (+X), full on
-    the sea side: on its terrace at the road's height (tracks.js) the seat
-    looks over the near lip onto the water."""
+    spokes: the water out to `rim(a)` and a hand under the lip, ONE flat
+    sheet in one shade, the rock's lip and its shelf `shelf(a)` past the
+    water. The lip is low on the road side (+X), full on the sea side: on
+    its terrace at the road's height (tracks.js) the seat looks over the
+    near lip onto the water. (Round 45: the water was rings of three shades
+    a little dished, under a white ring of foam, and read as a stepped bowl.
+    Still water lies flat: the land under it is level, tracks.js.)"""
     rows = []
     for i in range(N + 1):
         a = i / N * 2 * math.pi
         c, sn = math.cos(a), math.sin(a)
         r0, w = rim(a), shelf(a)
         top = LIP * (0.3 + 0.7 * (0.5 - 0.5 * c)) + 0.12 * max(0.0, -c) + 0.03 * math.sin(3 * a)
-        prof = [(0.0, WY - 0.03), (0.18 * r0, WY - 0.03), (0.35 * r0, WY - 0.03), (0.68 * r0, WY), (0.9 * r0, WY),
-                (r0, WY + 0.01),                                                                               # the water
-                (r0 + 0.12, WY + 0.02),                                                                        # the foam
+        prof = [(0.0, WY), (0.35 * r0, WY), (0.68 * r0, WY), (r0, WY), (r0 + 0.12, WY),               # the water
                 (r0 + 0.2, top), (r0 + 0.45 * w, top + 0.06), (r0 + 0.85 * w, top * 0.7), (r0 + w + 0.5, -0.06 - POOL_UP)]
         # (round 24: all of it but the shelf's buried edge a hand higher,
         # and a ring more in the deep. It drapes vertex by vertex, and the
         # sand as drawn stood through the water's middle as a brown facet.)
         rows.append([(c * r, y + POOL_UP, sn * r) for r, y in prof])
-    kinds = ('deep', 'deep', 'deep', 'mid', 'shallow', 'shallow', 'foam', 'lip', 'shelf', 'shelf')
+    kinds = ('water', 'water', 'water', 'water', 'lip', 'shelf', 'shelf', 'shelf')
     polys = {}
     for i in range(N):
         for j, kind in enumerate(kinds):
             polys.setdefault(kind, []).append([rows[i][j], rows[i + 1][j], rows[i + 1][j + 1], rows[i][j + 1]])
     return polys
 
+POOL_WATER = ('blue', 9)   # a reef pool's still water: one shade, clear over the rock
+
 def pool_skin(polys):
     """pool_rings()' quads as parts, a kind each at its own shade."""
     for kind, quads in polys.items():
-        sw = {'deep': 'blue', 'mid': 'blue', 'shallow': 'sky', 'foam': 'white', 'lip': 'grey', 'shelf': 'lavender'}[kind]
+        sw, row = {'water': POOL_WATER, 'lip': ('grey', 26), 'shelf': ('lavender', 30)}[kind]
         o = colored_faces([(sw, q) for q in quads], 'pool_' + kind)[0]
-        for pl in o.data.polygons:
-            if pl.normal.z < 0:
-                pl.flip()
-        rowed(o, {'deep': 16, 'mid': 6, 'shallow': 24, 'foam': 2, 'lip': 26, 'shelf': 30}[kind])
-
-def wet_sand(cx, cz, reach, hole=0.3, M=30, seed=1.0):
-    """The sand the tide has just left, dark and wet, round (cx, cz) out to
-    `reach(a)`: a print on the ground (a `paint` form's tint does not show
-    on the beach's plain). Three bands, the darkest inside, each a shade
-    nearer the dry sand and each with a rounded, lobed outline of its own,
-    so the edge fades out in steps (round 25: an edge jittered spoke by
-    spoke, with damp patches lying off it, read as rectangles and diamonds
-    printed on the beach; before that one hard-edged polygon read as a mat).
-    Its rings give the drape vertices to lie on the land with. It starts
-    `hole` of the way out, or at the radius `hole(a)`: a pool's starts at
-    the foot of its rock (round 24: run on under the shelf it stood through
-    the rock's low road side in sand-coloured facets)."""
-    def lobes(a, k):                                     # a slow wander, a different one for each band
-        return (0.13 * math.sin(2 * a + seed + 1.3 * k) + 0.09 * math.sin(3 * a + 1.7 * seed + 2.1 * k)
-                + 0.06 * math.sin(5 * a + 0.6 * seed + 0.7 * k))
-    def at(a, r, y):
-        return (cx + r * math.cos(a), 0.03 + y, cz + r * math.sin(a))
-    rings = []                                           # per spoke: the hole, then each band's outer edge
-    for i in range(M):
-        a = 2 * math.pi * i / M
-        e = reach(a)
-        h = hole(a) if callable(hole) else hole * e
-        r1 = max(e * (1.0 + lobes(a, 0)), h + 0.5)
-        r2 = r1 + 0.45 + 0.5 * (1.0 + math.sin(3 * a + 2.3 * seed)) * 0.6
-        r3 = r2 + 0.4 + 0.5 * (1.0 + math.sin(4 * a + 0.9 * seed + 1.0)) * 0.7
-        rings.append((a, h, 0.5 * (h + r1), r1, r2, r3))
-    for lo, hi, row, y in ((1, 2, 31, 0.012), (2, 3, 31, 0.012), (3, 4, 22, 0.006), (4, 5, 12, 0.0)):
-        quads = []
-        for i in range(M):
-            p, q = rings[i], rings[(i + 1) % M]
-            quads.append(('gravel', [at(p[0], p[lo], y), at(p[0], p[hi], y), at(q[0], q[hi], y), at(q[0], q[lo], y)]))
-        o = colored_faces(quads, 'wet')[0]
         for pl in o.data.polygons:
             if pl.normal.z < 0:
                 pl.flip()
@@ -1823,10 +1788,9 @@ def wet_sand(cx, cz, reach, hole=0.3, M=30, seed=1.0):
 def rock_pool():
     # Tidepool: the big pool the tide left in the reef, sunk in a low shelf
     # of the reef's slate that runs on along the beach toward the headland
-    # (+Z): the water lies a step down inside the shelf's lip, a ring of
-    # foam where it laps the rock, pale over the shallow ledges at its edge
-    # and a deep saturated blue in the middle, its outline the rock's own
-    # uneven curve. One polar mesh on shared rings and spokes, so nothing of
+    # (+Z): the water lies a step down inside the shelf's lip, still and
+    # flat in one blue, its outline the rock's own uneven curve. One polar
+    # mesh on shared rings and spokes, so nothing of
     # it fights the rest for the depth test, and draped, so it lies on the
     # sand as drawn (round 10: a blue disc in a crown of near-black slabs
     # read as a fountain). A gull stands on the lip watching the cars and
@@ -5445,34 +5409,30 @@ def tide_ledges():
                 x1 = x0 + (x1 - x0) * 0.7
             tidepool_rib(polys, x0, x1, z0, slant, lumps, 300.0 + 11.0 * k)
         tide_rock(polys)
-        # the puddles between the ribs: still water a hand deep, pale at its edge
+        # the puddles between the ribs: still water a hand deep, flat and in
+        # the pools' one shade (round 45: pale at its edge over a deeper
+        # middle, it read as a dish)
         water = []
         for k, (x, z, r) in enumerate(((-3.2, -5.6, 1.3), (-5.6, 5.4, 1.0))):
             M = 8
             rim = [(r * (0.75 + 0.5 * (jitter(i, k, 9.0) + 0.5)), 2 * math.pi * i / M) for i in range(M)]
             for i in range(M):
                 (r0, a0), (r1, a1) = rim[i], rim[(i + 1) % M]
-                o0, o1 = (x + r0 * math.cos(a0), 0.0605, z + 1.3 * r0 * math.sin(a0)), (x + r1 * math.cos(a1), 0.0605, z + 1.3 * r1 * math.sin(a1))
-                i0, i1 = (x + 0.6 * r0 * math.cos(a0), 0.0635, z + 0.78 * r0 * math.sin(a0)), (x + 0.6 * r1 * math.cos(a1), 0.0635, z + 0.78 * r1 * math.sin(a1))
-                water.append((('sky', 24), [o0, i0, i1, o1]))
-                water.append((('blue', 6), [i0, (x, 0.066, z), i1]))
-        for key in sorted({k for k, _ in water}):
-            o = colored_faces([(key[0], q) for k, q in water if k == key], 'puddle')[0]
-            for pl in o.data.polygons:
-                if pl.normal.z < 0:
-                    pl.flip()
-            rowed(o, key[1])
+                o0, o1 = (x + r0 * math.cos(a0), 0.063, z + 1.3 * r0 * math.sin(a0)), (x + r1 * math.cos(a1), 0.063, z + 1.3 * r1 * math.sin(a1))
+                water.append([o0, (x, 0.063, z), o1])
+        o = colored_faces([(POOL_WATER[0], q) for q in water], 'puddle')[0]
+        for pl in o.data.polygons:
+            if pl.normal.z < 0:
+                pl.flip()
+        rowed(o, POOL_WATER[1])
         strands = []
         for i in range(5 if LITE else 8):
             z = -11.0 + 22.0 * frac(0.618 * i + 0.1)
             strands.append((-1.6 + 1.3 * wobble(z, 3.0, 7.0) + 0.8 * jitter(i, 1, 4.0), z, 1.4 + 1.2 * (jitter(i, 2, 4.0) + 0.5),
                             1.2 * jitter(i, 3, 4.0) + (1.5 if i % 4 == 0 else 0.0)))
         tidepool_kelp(strands, ((-0.9, -7.0, 0.8), (0.4, 1.2, 1.0), (-2.2, 6.4, 0.7))[:2 if LITE else 3], 7.0)
-    # the wet sand between the ribs, from a stride past the kerb down to the
-    # sea (wet_sand)
-    def reach(a):
-        return 1.0 / math.hypot(math.cos(a) / 7.0, math.sin(a) / 13.0)
-    draped('floor_wet', lambda: wet_sand(-4.2, 0.0, reach, hole=0.0, M=36, seed=7.0))
+    # (Round 45: no print of wet sand between the ribs any more: printed in
+    # bands of darker sand it read as hard-edged layers on the beach.)
     draped('ledges', build)
 
 def reef_pool(seed, r, long_a, post):
@@ -5507,8 +5467,8 @@ def reef_pool(seed, r, long_a, post):
                 for k in range(5):                                   # the marker, banded red and white
                     box((0.16, 0.42, 0.16), (px, 0.21 + 0.42 * k, pz), 0xcf534f if k % 2 else 0xfff6eb)
                 box((0.3, 0.08, 0.3), (px, 2.14, pz), 0x38383d)
-    draped('floor_wet', lambda: wet_sand(0.0, 0.0, lambda a: rim(a) + shelf(a) + 1.2 + 2.2 * max(0.0, -math.cos(a)) ** 2,
-                                         hole=lambda a: rim(a) + shelf(a) + 0.1, seed=seed))
+    # (Round 45: no print of wet sand round its rock any more, tide_ledges
+    # says why.)
     draped('pool', pool)
 
 PIECES['reef-pool-a'], GROW['reef-pool-a'] = (lambda: reef_pool(1.7, 2.6, 1.2, True)), 1.0
