@@ -78,7 +78,7 @@ jobs:
           # 17 is what app/build.gradle.kts targets for both source and jvmTarget.
           java-version: 25
           distribution: temurin
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
         with:
           # Only native/scripts/build-runtime-android.sh's JNI codegen needs Node,
           # and it imports node: builtins only — there is no npm ci here.
@@ -310,7 +310,7 @@ jobs:
             echo "xcode=$(xcodebuild -version | sed -n 's/^Xcode \([0-9]*\).*/\1/p')"
           } >> "$GITHUB_OUTPUT"
 
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
         with:
           # Only the two staging generators need Node, and they import node:
           # builtins plus this repo's own ESM — there is no npm ci here.
@@ -551,7 +551,7 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
       # Node builtins only: no npm ci.
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
         with:
           node-version-file: .nvmrc
       - name: Send the build to the public TestFlight link
