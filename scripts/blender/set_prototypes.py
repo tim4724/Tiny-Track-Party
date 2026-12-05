@@ -28153,7 +28153,13 @@ def block_high_street():
     # their strip of the city rug, fronts 1.5 u past the kerb, the fire
     # station with its engine out front at the street's middle, office
     # blocks behind, a bus and delivery vans at one end.
-    rug(-4.2, 7.0, -22.6, 22.6, [(-4.2, 7.0, -1.4, 1.4), (-4.2, -2.2, -22.6, 22.6)], [], 'floor_shops')
+    # (the cross street off the back street ends in the fire station's yard
+    # behind it; the station's apron runs from its bays out to the kerb, no
+    # street paint on either: round 45, the street ran into its back wall
+    # and its dashes on through the open bay)
+    rug(-4.2, 7.0, -22.6, 22.6, [(-4.2, 0.4, -1.4, 1.4), (-4.2, -2.2, -22.6, 22.6)], [], 'floor_shops')
+    group([floor_quad([(x0, z0), (x1, z0), (x1, z1), (x0, z1)], 0.045, 0x868ba1)
+           for x0, x1, z0, z1 in ((0.4, 1.8, -2.3, 2.3), (1.8, 7.0, -1.4, 1.4))], 'floor_shops')
     shops = ((-20.6, 2.0, 0xfdf4de, 0xe66a5a, 0x5a8fd8), (-18.0, 2.4, 0xf2c14e, 0x5a8fd8, 0xe66a5a),
              (-15.4, 1.8, 0x8ecae6, 0xe66a5a, 0xf2c14e), (-12.8, 2.6, 0xe66a5a, 0x6cbf6c, 0xfdf4de),
              (-10.2, 2.0, WOOD, 0x5a8fd8, 0x6cbf6c), (-7.6, 2.2, 0xfdf4de, 0xa878e8, 0xe66a5a),
@@ -28164,23 +28170,29 @@ def block_high_street():
         shop(3.8, z, 2.0, 2.4, h, body, awning, sign)
     # the fire station: a red block with a tower for its hoses and three
     # bays to the street, the middle one open and its engine parked in it,
-    # nose to the doorway (round 45: half an engine stood out of a painted
-    # door); the bay dark inside
+    # nose at the doorway (round 45: half an engine stood out of a painted
+    # door); the bay dark inside, the two closed ones pale roller shutters.
+    # One block with the bay cut out of it, so no seam rings the bay.
+    station = box((2.8, 2.4, 4.6), (3.2, 1.2, 0.0), 0xe66a5a)
+    bay = box((2.6, 1.8, 1.3), (3.4, 0.8, 0.0), 0xe66a5a)
+    cut = station.modifiers.new('bay', 'BOOLEAN')
+    cut.operation, cut.object = 'DIFFERENCE', bay
+    bpy.context.view_layer.objects.active = station
+    bpy.ops.object.modifier_apply(modifier='bay')
+    bpy.data.objects.remove(bay, do_unlink=True)
     for sz in (-1, 1):
-        box((2.8, 2.4, 1.65), (3.2, 1.2, sz * 1.475), 0xe66a5a)
-        plate_x(4.61, 0.0, 1.5, sz * 1.4 - 0.5, sz * 1.4 + 0.5, 0x3a2a22)
-    box((2.8, 0.7, 1.3), (3.2, 2.05, 0.0), 0xe66a5a)                               # over the open bay
-    box((0.3, 1.7, 1.3), (1.95, 0.85, 0.0), 0xe66a5a)                              # its back wall
+        plate_x(4.61, 0.0, 1.5, sz * 1.4 - 0.5, sz * 1.4 + 0.5, 0xc9ccd6)        # a shutter
+        for y in (0.4, 0.8, 1.2):
+            plate_x(4.62, y - 0.03, y + 0.03, sz * 1.4 - 0.46, sz * 1.4 + 0.46, 0x868ba1)
     with plain_parts():
         box((0.04, 1.7, 1.3), (2.12, 0.85, 0.0), 0x3a2a22)                         # dark inside
         for sz in (-1, 1):
             box((2.5, 1.7, 0.04), (3.35, 0.85, sz * 0.63), 0x3a2a22)
         box((2.5, 0.04, 1.3), (3.35, 1.68, 0.0), 0x3a2a22)
-        box((2.5, 0.03, 1.26), (3.35, 0.015, 0.0), 0x868ba1)                       # its floor
     box((3.0, 0.26, 4.8), (3.2, 2.53, 0.0), 0xfdf4de)
     box((1.4, 4.2, 1.4), (2.4, 2.1, -2.9), 0xe66a5a)
     box((1.6, 0.26, 1.6), (2.4, 4.33, -2.9), 0xfdf4de)
-    fire_engine(3.3, 0.0)
+    fire_engine(3.42, 0.0)
     # office blocks behind the shops
     for z, w, d, h, body, roof, top in ((-19.0, 2.4, 2.6, 4.4, 0x8ecae6, 0xe66a5a, 'slab'),
                                         (-13.6, 2.4, 2.4, 5.6, 0xfdf4de, 0x5a8fd8, 'crown'),
