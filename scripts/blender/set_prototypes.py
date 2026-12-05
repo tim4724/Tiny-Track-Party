@@ -27983,17 +27983,30 @@ def shop(x, z, w, d, h, body, awning, sign):
     box((0.1, 0.42, d * 0.8), (x + w / 2 + 0.06, h - 0.35 if h > 1.8 else 1.5, z), sign)
     box((w + 0.16, 0.22, d + 0.16), (x, h + 0.11, z), 0xfdf4de)
 
-def fire_engine(x, z, yaw):
-    """A toy fire engine, its cab to (cos yaw, -sin yaw)."""
-    with transformed((x, 0, z), yaw):
-        for sx in (-0.5, 0.45):
-            for sz in (-1, 1):
-                cyl(0.2, 0.14, (x + sx, 0.2, z + sz * 0.32 - 0.07), 0x2a2735, segs=12, axis='along')
-        box((1.6, 0.5, 0.62), (x, 0.5, z), 0xe66a5a)
-        box((0.5, 0.36, 0.62), (x + 0.55, 0.93, z), 0xe66a5a)
-        box((0.06, 0.2, 0.46), (x + 0.81, 0.95, z), 0x8ecae6)
-        box((1.0, 0.1, 0.24), (x - 0.25, 0.86, z), 0xfdf4de)          # the ladder
-        box((0.16, 0.12, 0.3), (x + 0.55, 1.17, z), 0x5a8fd8)          # the lamp
+def fire_engine(x, z):
+    """A toy fire engine 2.2 long, its cab to +X, the town's chunky rounded
+    blocks: a tall cab with its windscreen, side windows, lamps and bumper
+    and a blue light bar, the body behind it banded cream, the ladder lying
+    along its top on a turntable at the back, four wheels standing proud."""
+    for sx in (-0.65, 0.6):
+        for sz in (-1, 1):
+            toy_wheel(x + sx, z + sz * 0.36, 0.2, 0.14, True)
+    with rounded_over():
+        box((1.4, 0.56, 0.7), (x - 0.3, 0.55, z), 0xe66a5a)                       # the body
+        box((0.66, 0.8, 0.7), (x + 0.75, 0.62, z), 0xe66a5a)                      # the cab
+    box((1.42, 0.09, 0.72), (x - 0.3, 0.62, z), 0xfdf4de)                         # its band
+    box((0.04, 0.3, 0.56), (x + 1.08, 0.8, z), 0x8ecae6)                          # the windscreen
+    for sz in (-1, 1):
+        box((0.34, 0.26, 0.04), (x + 0.8, 0.8, z + sz * 0.35), 0x8ecae6)          # a side window
+        box((0.04, 0.1, 0.12), (x + 1.08, 0.44, z + sz * 0.24), 0xfdf4de)         # a lamp
+    box((0.12, 0.14, 0.76), (x + 1.11, 0.28, z), 0x868ba1)                        # the bumper
+    box((0.2, 0.1, 0.52), (x + 0.75, 1.07, z), 0x5a8fd8)                          # the light bar
+    cyl(0.18, 0.12, (x - 0.7, 0.83, z), 0x868ba1, segs=10)                        # the ladder's turntable
+    box((0.12, 0.1, 0.4), (x + 0.3, 0.88, z), 0x868ba1)                           # and its rest
+    for sz in (-1, 1):
+        box((1.4, 0.06, 0.06), (x - 0.3, 0.98, z + sz * 0.18), 0xfdf4de)         # the ladder's rails
+    for k in range(6):
+        box((0.05, 0.04, 0.36), (x - 0.9 + k * 0.24, 0.98, z), 0xfdf4de)         # and rungs
 
 @piece(1.0)
 def block_high_street():
@@ -28012,15 +28025,25 @@ def block_high_street():
              (10.2, 2.4, 0x5a8fd8, 0xf2c14e, 0xfdf4de), (12.8, 2.0, 0xe66a5a, 0x5a8fd8, 0xf2c14e))
     for z, h, body, awning, sign in shops:
         shop(3.8, z, 2.0, 2.4, h, body, awning, sign)
-    # the fire station: a red block with three dark doors, a tower for its
-    # hoses, the engine parked out front
-    box((2.8, 2.4, 4.6), (3.2, 1.2, 0.0), 0xe66a5a)
-    for dz in (-1.4, 0.0, 1.4):
-        plate_x(4.61, 0.0, 1.5, dz - 0.5, dz + 0.5, 0x3a2a22)
+    # the fire station: a red block with a tower for its hoses and three
+    # bays to the street, the middle one open and its engine parked in it,
+    # nose to the doorway (round 45: half an engine stood out of a painted
+    # door); the bay dark inside
+    for sz in (-1, 1):
+        box((2.8, 2.4, 1.65), (3.2, 1.2, sz * 1.475), 0xe66a5a)
+        plate_x(4.61, 0.0, 1.5, sz * 1.4 - 0.5, sz * 1.4 + 0.5, 0x3a2a22)
+    box((2.8, 0.7, 1.3), (3.2, 2.05, 0.0), 0xe66a5a)                               # over the open bay
+    box((0.3, 1.7, 1.3), (1.95, 0.85, 0.0), 0xe66a5a)                              # its back wall
+    with plain_parts():
+        box((0.04, 1.7, 1.3), (2.12, 0.85, 0.0), 0x3a2a22)                         # dark inside
+        for sz in (-1, 1):
+            box((2.5, 1.7, 0.04), (3.35, 0.85, sz * 0.63), 0x3a2a22)
+        box((2.5, 0.04, 1.3), (3.35, 1.68, 0.0), 0x3a2a22)
+        box((2.5, 0.03, 1.26), (3.35, 0.015, 0.0), 0x868ba1)                       # its floor
     box((3.0, 0.26, 4.8), (3.2, 2.53, 0.0), 0xfdf4de)
     box((1.4, 4.2, 1.4), (2.4, 2.1, -2.9), 0xe66a5a)
     box((1.6, 0.26, 1.6), (2.4, 4.33, -2.9), 0xfdf4de)
-    fire_engine(4.9, 1.0, 0.0)
+    fire_engine(3.3, 0.0)
     # office blocks behind the shops
     for z, w, d, h, body, roof, top in ((-19.0, 2.4, 2.6, 4.4, 0x8ecae6, 0xe66a5a, 'slab'),
                                         (-13.6, 2.4, 2.4, 5.6, 0xfdf4de, 0x5a8fd8, 'crown'),
