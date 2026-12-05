@@ -14441,7 +14441,9 @@ def cottage(at, yaw, wall, roof, door=0x339cf2, L=8.0, D=5.5, H=4.2, smoke=False
     along its length, Z), a chimney at one gable (none at `chimney` 0), a door
     and two windows in white frames standing proud as a car's lamps do. The
     back, which the road on the village's far side looks at, has its own:
-    the garden door off the middle, a window either side."""
+    the garden door off the middle on a stone step, a short path from it,
+    a window either side; and each gable a small window up under the roof
+    (a row's end gables face the oncoming road)."""
     F = local(at[0], at[2], yaw)
     y0 = at[1]
     ridge = gable_roof(F, yaw, y0, D, L, H, roof, wall, cap=cap)
@@ -14453,9 +14455,13 @@ def cottage(at, yaw, wall, roof, door=0x339cf2, L=8.0, D=5.5, H=4.2, smoke=False
     bld_door(F(D / 2, y0, 0), yaw, door, w=1.1, h=2.1)
     for s in (-1, 1):
         window(F, yaw, D / 2, y0 + H * 0.55, s * L * 0.3)
-    bld_door(F(-D / 2, y0, -L * 0.08), yaw + math.pi, door, w=1.0, h=2.0)
+    bz = -L * 0.08
+    bld_door(F(-D / 2, y0, bz), yaw + math.pi, door, w=1.0, h=2.0)
+    box((0.5, 0.18, 1.5), F(-D / 2 - 0.25, y0 + 0.09, bz), 'grey', yaw=yaw)           # its step
+    box((2.4, 0.12, 1.2), F(-D / 2 - 1.7, y0 + 0.06, bz), 'cream', yaw=yaw)           # its path
     for s in (-1, 1):
         window(F, yaw + math.pi, -D / 2, y0 + H * 0.55, s * L * 0.32 - L * 0.04, w=1.1, h=1.1)
+        window(F, yaw - s * math.pi / 2, 0.0, y0 + H + 0.3 * D / 2, s * L / 2, w=0.8, h=0.8)
 
 def washing(at, yaw, n, seed):
     """A garden washing line along Z on two T-posts, chest high, n things
@@ -14677,18 +14683,24 @@ def village_church():
             strut((ax, 8.3, az), (MX + 2.2 * math.cos(a), 2.6, MZ + 2.2 * math.sin(a)), 0.12, COLS[(k + 3) % 8])
     # the yard's wall, the church's own stone under a darker coping, from
     # behind the yews round to the road side; the lychgate in it opposite
-    # the porch, two oak posts under a little slate roof
+    # the porch, two oak posts under a little slate roof. Head high where
+    # the slope behind and beside the yard stands against it; along the road
+    # and down the sides' road ends, where the land outside lies at the
+    # yard's level, a low wall over which the green shows (round 45: tall
+    # all round it read as the rim of a raised platform from the road)
     WX0, WX1, WZ, GZ, GW = -D / 2 - 8.0, D / 2 + 14.0, 13.5, 2.6, 2.4
-    def wall(a, b):
+    LOW, XS = 0.8, 2.0
+    def wall(a, b, h=1.5):
         L, mx, mz = math.dist(a, b), (a[0] + b[0]) / 2, (a[1] + b[1]) / 2
         yaw = math.atan2(b[0] - a[0], b[1] - a[1])
-        box((0.7, 1.5, L + 0.7), (mx, 0.55, mz), STONE, yaw=yaw)
-        rowed(box((0.95, 0.3, L + 0.95), (mx, 1.4, mz), 'grey', yaw=yaw), 14)
+        box((0.7, h, L + 0.7), (mx, h / 2 - 0.2, mz), STONE, yaw=yaw)
+        rowed(box((0.95, 0.3, L + 0.95), (mx, h - 0.1, mz), 'grey', yaw=yaw), 14)
     wall((WX0, -WZ), (WX0, WZ))
     for sz in (-1, 1):
-        wall((WX0, sz * WZ), (WX1, sz * WZ))
-    wall((WX1, -WZ), (WX1, GZ - GW / 2 - 0.4))
-    wall((WX1, GZ + GW / 2 + 0.4), (WX1, WZ))
+        wall((WX0, sz * WZ), (XS, sz * WZ))
+        wall((XS, sz * WZ), (WX1, sz * WZ), LOW)
+    wall((WX1, -WZ), (WX1, GZ - GW / 2 - 0.4), LOW)
+    wall((WX1, GZ + GW / 2 + 0.4), (WX1, WZ), LOW)
     for sz in (-1, 1):
         box((0.6, 3.6, 0.6), (WX1, 1.8, GZ + sz * (GW / 2 + 0.4)), 0x7a5a3a)
     gable_roof(local(WX1, GZ, math.pi / 2), math.pi / 2, 0.0, 2.6, GW + 2.2, 3.4, SLATE, 0x7a5a3a, pitch_deg=45.0, t=0.3, over=0.3, walls=False)
