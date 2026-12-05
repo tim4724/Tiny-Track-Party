@@ -17805,13 +17805,14 @@ def park_track(pts, ends=(None, None)):
     # each at one row of its ramp: shade() runs a ramp over the whole piece's
     # height, and the home stretch's ballast, under its halt and its train,
     # came out a shade darker than the next length's at their joint
-    rowed(band(((0.85, B), (0.55, B + 0.15), (-0.55, B + 0.15), (-0.85, B)), 'lavender'), 2)
-    verts, faces = [], []
+    rowed(band(((0.85, B), (0.55, B + 0.15), (-0.55, B + 0.15), (-0.85, B)), 'grey'), 2)
+    # the track standing on the ballast, not printed on it (round 45: flat
+    # lines on a pale bed): timber sleepers a hand thick, the steel rails on
+    # them, each a narrow ridge with a wider foot, shaded round
     def sleeper(x, z, tx, tz, half=0.48):
-        k = len(verts)
-        for a, o in ((-0.11, half), (0.11, half), (0.11, -half), (-0.11, -half)):
-            verts.append((x + tx * a + tz * o, B + 0.19, z + tz * a - tx * o))
-        faces.append(tuple(range(k, k + 4)))
+        with plain_parts():                # its length across the line, (tz, -tx)
+            rowed(box((0.22, PARK_SLEEPER[1] - PARK_SLEEPER[0], 2 * half), (x, sum(PARK_SLEEPER) / 2, z), 'brown',
+                      yaw=math.atan2(tz, -tx)), 1)
     for i, (x, z) in enumerate(pts):
         if i == 0 and (ends[0] or loop):
             continue                       # the length before lays the joint's; a loop's stem lays its apex's
@@ -17824,13 +17825,15 @@ def park_track(pts, ends=(None, None)):
         # turnout has (a sleeper each crossed in an X there)
         (ax, az), (bx, bz) = pts[1], pts[n - 2]
         sleeper((ax + bx) / 2, (az + bz) / 2, *stem, math.hypot(ax - bx, az - bz) / 2 + 0.48)
-    rowed(ground_poly(verts, faces, 'brown'), 1)
+    foot = PARK_SLEEPER[1] - 0.03
     for sd in (-1, 1):
-        rowed(band(((sd * 0.27 + 0.05, PARK_RAIL_Y), (sd * 0.27 - 0.05, PARK_RAIL_Y)), 'slate'), 0)
+        o = sd * 0.27
+        rowed(band(((o + 0.045, foot), (o + 0.025, PARK_RAIL_Y), (o - 0.025, PARK_RAIL_Y), (o - 0.045, foot)), 'slate'), 0)
 
 PARK_BANK = 0.4                                                   # the bank's crest over the graded land
 PARK_SKIRT = 1.2                                                  # how far under it the bank's skirts go
-PARK_RAIL_Y = PARK_BANK + 0.2                                     # the rails' top
+PARK_SLEEPER = (PARK_BANK + 0.12, PARK_BANK + 0.25)               # a sleeper's foot (in the ballast) and top
+PARK_RAIL_Y = PARK_SLEEPER[1] + 0.1                               # the rails' top, where the train's wheels run
 
 for _name, _pts in PARK_ROUTE.items():
     PIECES[_name] = (lambda pts, ends: lambda: (park_track(pts, ends), park_join('line')))(_pts, PARK_ENDS.get(_name, (None, None)))
@@ -17855,7 +17858,7 @@ def park_platform(side):
     lamp, and a semaphore signal past its end."""
     RED, BLUE, WOOD = 0xcf534f, 0x339cf2, 0x9a7b55
     PX, B = side * 1.55, PARK_BANK
-    T = B + 0.3                                                    # the platform's top
+    T = PARK_RAIL_Y + 0.08                                         # the platform's top, a step over the rails
     D = PARK_SKIRT                                                 # built down into the land, as the bank is
     box((1.1, T + D, 4.6), (PX, (T - D) / 2, 0.0), 'cream')
     # earth banked against its back and ends, the line's own bank carried
@@ -18050,16 +18053,25 @@ def sample_path_curve(pts, step):
     return line
 
 
-def playground_path(pts, w=2.6, y=0.1, row=26, step=3.0):
-    """A gravel path through `pts` (x, z), cut into short lengths so it drapes."""
+def playground_path(pts, w=2.6, y=0.1, row=26, step=3.0, hill=False):
+    """A gravel path through `pts` (x, z), cut into short lengths so it drapes.
+    On a `hill` it drapes finer, a corner down its middle too and a length
+    every metre: the ground's 9 u chords fold over a hill, and a path
+    draped only at its edges every three metres went under the grass at
+    each fold (round 45)."""
+    if hill:
+        step = min(step, 1.0)
     line = sample_path_curve(pts, step)
+    across = (-1.0, 0.0, 1.0) if hill else (-1.0, 1.0)
+    m = len(across)
     verts = []
     for i, (x, z) in enumerate(line):
         a, b = line[max(i - 1, 0)], line[min(i + 1, len(line) - 1)]
         dx, dz = b[0] - a[0], b[1] - a[1]
         l = math.hypot(dx, dz)
-        verts += [(x - dz / l * w / 2, y, z + dx / l * w / 2), (x + dz / l * w / 2, y, z - dx / l * w / 2)]
-    return rowed(ground_poly(verts, [(2 * i, 2 * i + 1, 2 * i + 3, 2 * i + 2) for i in range(len(line) - 1)], 'gravel'), row)
+        verts += [(x - dz / l * w / 2 * s, y, z + dx / l * w / 2 * s) for s in across]
+    faces = [(m * i + c, m * i + c + 1, m * (i + 1) + c + 1, m * (i + 1) + c) for i in range(len(line) - 1) for c in range(m - 1)]
+    return rowed(ground_poly(verts, faces, 'gravel'), row)
 
 def playground_blob(x, z, r, seed, color, row, y, n=10, stretch=1.0):
     """A ragged round print: grass worn to earth, a pad of rubber."""
@@ -18390,7 +18402,7 @@ def playground_lawn_build(lite):
     # lite (the Android TV's build): the hedge in longer plain lengths, six
     # cherries of the nine, two tables, the beds in bands
     def floor():
-        playground_path(PLAY_BEND_PATH)
+        playground_path(PLAY_BEND_PATH, hill=True)
         playground_blob(PLAY_BEND_PATH[-1][0] + 1.2, PLAY_BEND_PATH[-1][1] - 0.9, 3.6, 31, 'gravel', 26, 0.1, n=12)
         playground_path(PLAY_FRONT_PATH)
         playground_path(((PLAY_SIDE_X, PLAY_Z1 - 0.5), (PLAY_SIDE_X, 27.6)), w=2.0, y=0.13, step=2.0)
@@ -18555,8 +18567,8 @@ PLAY_BACK_PATH = ((-10.0, 30.0), (-20.0, 31.5), (-29.0, 25.0), (-33.5, 11.0), (-
 def playground_grove_build(lite):
     # lite (the Android TV's build): every other cherry
     def floor():
-        playground_path(PLAY_BACK_PATH, w=2.2)
-        playground_path(((-34.0, 1.6), (-29.5, 0.9), (-25.4, 0.75)), w=1.8, step=2.0)
+        playground_path(PLAY_BACK_PATH, w=2.2, hill=True)
+        playground_path(((-34.0, 1.6), (-29.5, 0.9), (-25.4, 0.75)), w=1.8, hill=True)
         playground_blob(-36.4, 3.0, 2.4, 41, 'gravel', 26, 0.1)
     draped('floor', floor)
     trees = ((-27.5, 37.5, 0.8, 'pink'), (-37.5, 22.0, 0.95, 'white'), (-41.0, 8.0, 0.75, 'pink'), (-41.5, -11.0, 1.0, 'pink'),
