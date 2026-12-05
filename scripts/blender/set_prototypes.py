@@ -23991,7 +23991,12 @@ def emblem(at, yaw, r, d=0.04):
     o.location = P(*out(d + 0.05))
     o.rotation_euler = (0.0, 0.0, yaw)
 
-STATION_WIRE = (15.45, -3.6)   # the telegraph line's corner pole, in the filling station's frame
+# The telegraph line's corner pole in the filling station's frame, where the
+# two rows (tracks.js) stand it on the road as built, and how much higher the
+# land under that pole lies than the station's own (the line drapes, the
+# station stands rigid): re-measure both when either row or the road moves
+# (round 45: the span stopped four units short of the pole, over the road).
+STATION_WIRE, STATION_WIRE_RISE = (19.36, -3.64), 0.06
 
 @piece(1.0)
 def filling_station():
@@ -24029,7 +24034,7 @@ def filling_station():
     with plain_parts():
         bx, bz = 4.9, STATION_WIRE[1]
         telegraph_pole((bx, 0, bz), TEL_TALL, yaw=math.pi / 2)
-        telegraph_span((bx, bz), STATION_WIRE, TEL_TALL - 0.05, TEL_TALL - 0.05, yaw_a=math.pi / 2, yaw_b=math.pi / 2)
+        telegraph_span((bx, bz), STATION_WIRE, TEL_TALL - 0.05, TEL_TALL - 0.05 + STATION_WIRE_RISE, yaw_a=math.pi / 2, yaw_b=math.pi / 2)
         tube(sag((bx, TEL_TALL - 0.25, bz), (-1.2, 1.5, -1.05), 0.25, n=5), TEL_WIRE, ROPE, res=2, bevel_res=0, wire=True)
     hawk_circle((0.4, -0.6), 4.6, 3.6, 14.0)
     join_still('station')
