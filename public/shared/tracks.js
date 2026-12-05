@@ -936,8 +936,10 @@ export const TRACKS = {
       { model: 'set-dune-foot', u: 0.04527, lat: 12.6 },
       { model: 'set-dune-foot', u: 0.1344, lat: 12, lite: false },
       { model: 'set-dune-foot', u: 0.30046, lat: 7.9, yaw: 0.09 },
-      { model: 'set-dune-foot', u: 0.35156, lat: 8.1, yaw: -7.29, lite: false },
-      { model: 'set-dune-foot', u: 0.40968, lat: 7.229, yaw: -0.47 },
+      // (these two a stride further out than the rest: nearer, the bend
+      // brought the road under their ends' tussocks)
+      { model: 'set-dune-foot', u: 0.35156, lat: 9.5, yaw: -7.29, lite: false },
+      { model: 'set-dune-foot', u: 0.40968, lat: 9.5, yaw: -0.47 },
       { model: 'set-dune-foot', u: 0.57281, lat: -9.6, yaw: -180 },
       { model: 'set-dune-foot', u: 0.64928, lat: -9.4, yaw: -180, lite: false },
       { model: 'set-dune-foot', u: 0.7499, lat: -9.6, yaw: -180 },
@@ -1057,8 +1059,10 @@ export const TRACKS = {
       // palms on the Point's lower flank, placed by hand (its `clear` keeps
       // the seeded ones off), none on the marram dune
       { model: 'set-palm-stand', u: 0.95095, lat: -8.986, yaw: 177.46 },
-      // marram in drifts up the great dune's face along the north run
-      { model: 'set-dune-marram', u: 0.8705, lat: 13.5 },
+      // marram in drifts up the great dune's face along the north run (its
+      // far end clear of the bend after it: at u 0.8705 its last tussocks
+      // stood on the kerb there)
+      { model: 'set-dune-marram', u: 0.85846, lat: 13.5 },
       // the coastguard's lookout on the Point's flank over the start straight
       { model: 'set-coastguard-lookout', u: 0.03022, lat: -12, yaw: -180, y: 4.5 },
       // the town band's stand on the north shore between the

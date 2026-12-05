@@ -6237,8 +6237,7 @@ def causeway_rail():
     # Riptide: what makes the road over the shallows a causeway from the
     # seat: timber piles standing out of the water a hand past each kerb,
     # the hop's length and the causeway's, their heads a car's height over
-    # the deck, a heavy rope slung from head to head, a life ring on a pile
-    # here and there. The causeway carries no sand
+    # the deck, a heavy rope slung from head to head. The causeway carries no sand
     # (tracks.js), so the kerbs stand at the asphalt's edge and the piles
     # and the water right beside them. Where the road leaves the land and
     # where it comes back, a taller pair of piles with a lamp each: the
@@ -6247,8 +6246,9 @@ def causeway_rail():
     # (round 19: on the open sea's side the piles are cut down to stubs a
     # hand over the kerb, every other one, and carry no rope: a rail a car
     # high on both sides fenced the water out of the seat's view, and the
-    # owner wants to feel above it. The rope rail, the life rings and the
-    # tall piles keep to the lagoon's side.)
+    # owner wants to feel above it. The rope rail and the tall piles keep to
+    # the lagoon's side. Round 45: no life rings on the piles, which read as
+    # a swimming ring hung by the road.)
     wood, dark, rope, red, white = 0x8a6a46, 0x6e5b3a, 0xfde4c7, 0xff5040, 0xfff6eb
     STEP, OUT, HEAD, HANG = 3.2, 0.45, 1.05, 0.8
     T0, T1 = -37.6, 29.6           # from the ring where the piles begin: the sand has gone by it
@@ -6274,9 +6274,6 @@ def causeway_rail():
                     mid = ((prev[0] + x) / 2, (prev[1] + deck) / 2 + HANG - 0.22, (prev[2] + z) / 2)
                     beam((prev[0], prev[1] + HANG, prev[2]), mid, 0.13, rope)
                     beam(mid, (x, deck + HANG, z), 0.13, rope)
-                if side < 0 and i % 5 == 2:
-                    ox, _, oz = riptide_rail_at(t, 0.0, out=side * (OUT - 0.24))
-                    torus(0.3, 0.1, (ox, deck + 0.45, oz), red, segs=8, axis='across', yaw=0.0)
                 prev = (x, deck, z)
     join_still('rail')
     on_a_rise()
@@ -8405,8 +8402,9 @@ def storm_armour():
     # Driftwood: the sea defence the coast was given after the last great
     # storm, where the tide comes nearest the road: concrete tetrapods
     # tumbled in a bank three deep, weed on the lowest, sand drifted against
-    # them, the red-and-white post of the storm-tide gauge at their end and
-    # a life ring on its own post. +X is the road; the bank runs along it.
+    # them, the red-and-white post of the storm-tide gauge at their end. +X
+    # is the road; the bank runs along it. (Round 45: no life ring on a post
+    # at the other end, Riptide's went as a swimming ring by the road.)
     # (three courses: the strand lies most of a unit under the road behind
     # its kerb, and a bank two deep stood wholly under the kerb's line)
     n = 9
@@ -8425,9 +8423,6 @@ def storm_armour():
             rowed(box((0.5, 0.2, 1.2), (x, 0.1, z), 'olive', yaw=yw), 30)
         for k in range(8):                                                       # the gauge, banded
             box((0.16, 0.4, 0.16), (0.5, 0.2 + 0.4 * k, -4.3), (0xcf534f, 0xfff6eb)[k % 2])
-        box((0.1, 2.2, 0.1), (0.6, 1.1, 4.4), 0xfff6eb)                          # the life ring's post
-        box((0.5, 0.5, 0.08), (0.6, 2.0, 4.4), 0xfff6eb, yaw=math.pi / 2)
-    torus(0.2, 0.07, (0.68, 2.0, 4.4), 0xff7e44, segs=8, axis='across')
     join_still('armour')
     lie_on_land()
 
