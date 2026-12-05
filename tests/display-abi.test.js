@@ -204,7 +204,7 @@ test('the shipped module exports the biome ABI, and resolves through it', async 
   const hill = M.cwrap('ttp_theme_hill_color', 'number', ['string', 'number']);
   assert.equal(hill('playroom', 0) >>> 0, 0xe66a5a, "the playroom's swatch colour");
   const models = M.cwrap('ttp_theme_scenery_models', 'string', ['string']);
-  assert.deepEqual(JSON.parse(models('beach')), ['palm-tall', 'palm-bend']);
+  assert.deepEqual(JSON.parse(models('beach')), ['palm-tall', 'palm-bend', 'set-tree-b45-pine', 'set-tree-b45-pine-low']);
 });
 
 // ---- the asset gallery stages every model in the kit -------------------------

@@ -538,10 +538,11 @@ export const TRACKS = {
     // run that points at it, the rock-poolers' nets and buckets left at its
     // edge, the crab fishers' landing just before it, and two smaller pools
     // lie in the reef flats beside the east run and the bend into the waist,
-    // the sand the tide has just left dark round them. Where the east run
+    // each pool's water flat on level land. Where the east run
     // points, Seal Rock stands at the water's edge, the reef's own rock,
     // seals on its low backs. Inland, grassy downs fill
-    // both lobes of the lap, their flanks to the kerb, and at the lap's waist
+    // both lobes of the lap, their flanks to the kerb, the coast's
+    // wind-shaped stone pines on them, and at the lap's waist
     // a knoll with the same rock breaking out of it; the rock-poolers' vans
     // are parked along their gravel lane by the start straight.
     set: [
