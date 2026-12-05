@@ -1799,7 +1799,7 @@ def pool_rings(N, rim, shelf, WY, LIP):
             polys.setdefault(kind, []).append([rows[i][j], rows[i + 1][j], rows[i + 1][j + 1], rows[i][j + 1]])
     return polys
 
-POOL_WATER = ('blue', 9)   # a reef pool's still water: one shade, clear over the rock
+POOL_WATER = ('ice', 31)   # a reef pool's still water: one shade, the sea's teal over dark rock
 
 def pool_skin(polys):
     """pool_rings()' quads as parts, a kind each at its own shade."""
@@ -2339,8 +2339,8 @@ def lifeboat_station():
     # white on a tarred plinth under the cottages' slate. Its great red
     # doors are in the gable the cars come at (-Z), braced and strapped, a
     # lifebuoy and the lamp over them and a hard of planks before them; the
-    # wall along the road (+X) carries the station's name board, two
-    # lifebuoys on their hooks, the crew's door with the duckboards from the
+    # wall along the road (+X) carries the station's name board, the crew's
+    # door with the duckboards from the
     # kerb to it, a window, and the rescue boards stood in their rack. The
     # station's flag flies from a tall staff at the corner between the two,
     # the coxswain's bell under its little roof by the crew's door. On a
@@ -2374,12 +2374,12 @@ def lifeboat_station():
         DZ = BZ + 1.25
         bld_door((RX + 0.05, 0.0, DZ), 0.0, 0x339cf2, trim=white, w=0.6, h=1.06)      # (on the plinth's face)
         bld_window((RX, 1.0, BZ - 1.45), 0.0, w=0.58, h=0.44, trim=white)
-    # lifebuoys, against the wall over the great doors and two on the road
-    # wall: whole orange rings, round in section and shaded round (round 34:
-    # a square bar bent round, four white bands boxed over it, read as a
-    # cross holding it)
-    for (at, axis) in (((BX, H + 0.55, GZ - 0.1), 'along'), ((RX + 0.1, 0.95, BZ - 0.35), 'across'),
-                       ((RX + 0.1, 0.95, BZ + 0.4), 'across'))[:2 if LITE else 3]:
+    # the lifebuoy against the wall over the great doors: a whole orange
+    # ring, round in section and shaded round (round 34: a square bar bent
+    # round, four white bands boxed over it, read as a cross holding it).
+    # (Round 45: none on the road wall at a car's height: that read as
+    # Riptide's swimming rings by the road, which went.)
+    for (at, axis) in (((BX, H + 0.55, GZ - 0.1), 'along'),):
         bpy.ops.mesh.primitive_torus_add(major_radius=0.3, minor_radius=0.1, major_segments=10 if LITE else 14,
                                          minor_segments=6)
         o = bpy.context.active_object
