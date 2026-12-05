@@ -1560,17 +1560,21 @@ def palm(at, h=2.4, lean=0.3, yaw=0.0, trunk=0x9a7b55, sink=0.0):
         # the trunk's head. Lite's far form keeps no small shape whole
         # (TtpRenderer::farForm, kFarWhole is the full tier's): it folded
         # each separate blade of a short palm away along its own width, and
-        # a stand stood as bare trunks from eighty units off. Its valleys
-        # come out to a third of the fronds' reach and more, so the crown
-        # shows as much green as the full palm's six blades (round 45: the
-        # box's jungle read paler than the full one's).
+        # a stand stood as bare trunks from eighty units off. It droops as
+        # the full palm's blades do, from their roots over the trunk's head
+        # down to their tips, and its valleys come out to half the fronds'
+        # reach, so it shows as much green as the full palm's six blades,
+        # from the side as from above (round 45: flatter and lower, it read
+        # as a dark thin plate beside the full palm's crown).
         rim = []
         for i in range(2 * fronds):
             a = yaw + i * math.pi / fronds + 0.3
-            r, y = (2.1 * k, ty - 0.45 * k) if i % 2 == 0 else (1.0 * k, ty - 0.12 * k)
+            r, y = (2.1 * k, ty - 0.45 * k) if i % 2 == 0 else (1.05 * k, ty - 0.17 * k)
             rim.append((tx + r * math.cos(a), y, tz + r * math.sin(a)))
-        top = (tx, ty - 0.02 * k, tz)
-        poly([top] + rim, [(0, 1 + i, 1 + (i + 1) % (2 * fronds)) for i in range(2 * fronds)], 0x61cb8b)
+        top = (tx, ty + 0.12 * k, tz)
+        # (at the top of the green ramp: one sheet seen mostly from under is
+        # lit as its underside, where the full blades' lit sides show)
+        rowed(poly([top] + rim, [(0, 1 + i, 1 + (i + 1) % (2 * fronds)) for i in range(2 * fronds)], 0x61cb8b), 0)
     for i in range(0 if LITE else fronds):              # each frond one blade, drooping
         a = yaw + i * 2 * math.pi / fronds + 0.3
         ca, sa = math.cos(a), math.sin(a)
@@ -1799,7 +1803,7 @@ def pool_rings(N, rim, shelf, WY, LIP):
             polys.setdefault(kind, []).append([rows[i][j], rows[i + 1][j], rows[i + 1][j + 1], rows[i][j + 1]])
     return polys
 
-POOL_WATER = ('blue', 9)   # a reef pool's still water: one shade, clear over the rock
+POOL_WATER = ('ice', 31)   # a reef pool's still water: one shade, the sea's teal over dark rock
 
 def pool_skin(polys):
     """pool_rings()' quads as parts, a kind each at its own shade."""
@@ -2133,63 +2137,6 @@ def tidepool_knoll():
     tide_rock(polys)
     join_still('knoll')
 
-# The downs over Tidepool's east lobe dressed as a coast's downs are (round
-# 45, the user: "how can we change the texture of the mountain to make it
-# more realistic?"): a smooth green mound with the land's contour stripes
-# read as a lawn piled up. A coast's downs are rough grazing: the reef's own
-# grey rock breaks out of the turf in low tors where the slope steepens
-# toward the crest (the knoll's rock, tide_lump), and gorse grows over it
-# in low dark rounded clumps (the pines' grey-green, shaded round, so a
-# clump reads as a bush and not a stone), a few in yellow flower, thicker
-# on the flank the road sees. The stripes stay (round 43's call); this
-# lies on them. ONE draped part that claims no ground (`drape_floor`), on
-# the downs' summit row (tracks.js); +X is the road.
-B45_DOWNS_TORS = ((9.0, 0.35, 1.5, 2.6, 3.4), (12.5, -0.45, 1.2, 2.2, 2.8), (11.0, 1.05, 1.0, 2.0, 2.4),
-                  (7.5, 2.4, 1.3, 2.4, 3.0), (13.5, -1.6, 1.0, 1.8, 2.2), (8.0, -2.6, 1.1, 2.2, 2.6))
-
-def b45_downs_build():
-    lite = LITE
-    def build():
-        polys = []
-        for k, (r, a, h, rx, rz) in enumerate(B45_DOWNS_TORS[:4 if lite else 6]):
-            tide_lump(polys, (r * math.cos(a), r * math.sin(a)), h, rx, rz, 1.3 * k + a, 120.0 + 3.1 * k,
-                      base=-0.2, sink=0.9, roundness=2.6)
-            if not lite:                                     # a boulder come down off it
-                d = r + 0.6 * rx + 1.2
-                tide_lump(polys, (d * math.cos(a + 0.18), d * math.sin(a + 0.18)), 0.45, 0.7, 0.6, 2.0 * k,
-                          140.0 + 2.3 * k, base=-0.1, sink=0.4, roundness=2.2)
-        tide_rock(polys, 'downs_tor')
-        # the scrub: on the road's side of the hill (+X) every few strides,
-        # sparse behind; none on the tors
-        n = 22 if lite else 44
-        for i in range(n):
-            a = 2 * math.pi * frac(0.618 * i + 0.13)
-            if math.cos(a) < -0.3 and i % 3:
-                continue                                     # thin behind the crest
-            r = 5.0 + 16.0 * frac(0.37 * i + 0.71)
-            x, z = r * math.cos(a), r * math.sin(a)
-            if any(math.hypot(x - tr * math.cos(ta), z - tr * math.sin(ta)) < 0.8 * max(rx, rz) + 1.2
-                   for tr, ta, _, rx, rz in B45_DOWNS_TORS):
-                continue
-            k = 0.9 + 0.55 * frac(0.43 * i + 0.2)            # gorse: two round lobes, now and then in flower
-            b = 1.7 * i
-            for dx, dz, rr, row in ((0.0, 0.0, 0.85, 29), (0.55 * math.cos(b), 0.55 * math.sin(b), 0.6, 26))[:1 if lite else 2]:
-                rowed(sphere(rr * k, (x + dx * k, 0.18 * k, z + dz * k), 'sage', subdiv=1 if lite else 2, flat=False,
-                             scale=(1.15, 0.7, 1.0), yaw=b), row)
-            if i % 5 == 0 and not lite:
-                for j in range(3):
-                    b = 1.7 * i + 2.1 * j
-                    box((0.32, 0.18, 0.32), (x + 0.5 * k * math.cos(b), 0.72 * k, z + 0.45 * k * math.sin(b)), 'yellow', yaw=b)
-    draped('floor_downs', build)
-    def foot():                                              # (a part that is no print, so the piece's box is this speck)
-        with plain_parts():
-            box((0.3, 0.2, 0.3), (0.0, -0.6, 0.0), 'slate')
-    draped('foot', foot)
-
-@piece(1.0)
-def b45_downs():
-    b45_downs_build()
-
 @piece(1.0)
 def reef_shelf():
     # Tidepool: the seals' reef along the outside of the east bend, a run of
@@ -2339,8 +2286,8 @@ def lifeboat_station():
     # white on a tarred plinth under the cottages' slate. Its great red
     # doors are in the gable the cars come at (-Z), braced and strapped, a
     # lifebuoy and the lamp over them and a hard of planks before them; the
-    # wall along the road (+X) carries the station's name board, two
-    # lifebuoys on their hooks, the crew's door with the duckboards from the
+    # wall along the road (+X) carries the station's name board, the crew's
+    # door with the duckboards from the
     # kerb to it, a window, and the rescue boards stood in their rack. The
     # station's flag flies from a tall staff at the corner between the two,
     # the coxswain's bell under its little roof by the crew's door. On a
@@ -2374,12 +2321,12 @@ def lifeboat_station():
         DZ = BZ + 1.25
         bld_door((RX + 0.05, 0.0, DZ), 0.0, 0x339cf2, trim=white, w=0.6, h=1.06)      # (on the plinth's face)
         bld_window((RX, 1.0, BZ - 1.45), 0.0, w=0.58, h=0.44, trim=white)
-    # lifebuoys, against the wall over the great doors and two on the road
-    # wall: whole orange rings, round in section and shaded round (round 34:
-    # a square bar bent round, four white bands boxed over it, read as a
-    # cross holding it)
-    for (at, axis) in (((BX, H + 0.55, GZ - 0.1), 'along'), ((RX + 0.1, 0.95, BZ - 0.35), 'across'),
-                       ((RX + 0.1, 0.95, BZ + 0.4), 'across'))[:2 if LITE else 3]:
+    # the lifebuoy against the wall over the great doors: a whole orange
+    # ring, round in section and shaded round (round 34: a square bar bent
+    # round, four white bands boxed over it, read as a cross holding it).
+    # (Round 45: none on the road wall at a car's height: that read as
+    # Riptide's swimming rings by the road, which went.)
+    for (at, axis) in (((BX, H + 0.55, GZ - 0.1), 'along'),):
         bpy.ops.mesh.primitive_torus_add(major_radius=0.3, minor_radius=0.1, major_segments=10 if LITE else 14,
                                          minor_segments=6)
         o = bpy.context.active_object
@@ -8435,7 +8382,10 @@ def storm_mast():
                 beam((x, 0.5, z), (x1, 0.5, z1), 0.05, 0xfde4c7)
     join_still('station')
     def way():
-        trodden([(3.4, -4.6), (1.4, -4.5), (-0.6, -4.1), (-1.7, -3.9)], w=0.8)
+        # the watch's path from the hut's door down the dune's face to the
+        # verge, wandering a little across the fall (its row stands some
+        # sixteen units off the road's middle, tracks.js)
+        trodden([(15.5, -2.6), (12.0, -3.4), (8.5, -2.7), (5.0, -3.6), (2.0, -4.3), (-0.6, -4.1), (-1.7, -3.9)], w=0.8)
     draped('floor', way)
     lie_on_land()
 
@@ -17259,70 +17209,81 @@ for _n in ('tree-alder', 'tree-willow'):
 
 # ---- TIDEPOOL: the coast's own pines ---------------------------------------------------
 # Tidepool is a reef coast, not a palm beach: its one tree family is the
-# stone pine the sea wind shapes on a rocky shore, in the lawn trees' make
-# (one hand's work: trees_trunk's six flat sides in TREES_BARK, a crown of
-# trees_lobe's faceted lobes shaded by height) and their metres (REAL): a
-# tall bare trunk leaning off the wind, forking near its top into boughs
-# under ONE broad flat umbrella of dark grey-green needles (the sage ramp's
-# dark end: the green ramp's is a lawn's teal), swept a little downwind.
-# Some fourteen metres, three and a half units over a car 0.9 long, the
-# lawn oaks' height. The scatter's two (the beach's scatter, theme.cc
-# lowTideReef) and the stands on the downs (b45_pine_stand). The box's
-# build (trees_lite) keeps two boughs and three lobes of the crown's five.
-B45_PINE_ROWS = (21, 25, 29)     # the needles, well down the sage ramp, by lobe (Tangle's alders' manner)
+# pine the sea wind shapes on a rocky shore, in the lawn trees' metres
+# (REAL). A coastal pine as it stands: a stout trunk, crooked where the
+# wind bent it as it grew, its boughs holding the needles in rounded clumps
+# STACKED up the tree at their own heights, the whole crown an irregular
+# cloud a little taller than it is wide and swept downwind, in a dark
+# blue-green (well down the green ramp). Some fourteen metres, three and a
+# half units over a car 0.9 long, the lawn oaks' height. The clumps are
+# shaded round over shared corners (trees_round), Lite as Full with fewer
+# of them. (Round 45, first make: ONE flat umbrella of faceted lobes on a
+# slim bare trunk read as a savanna acacia from the seat.) The scatter's
+# two are small groups, not lone trees on the sand (theme.cc lowTideReef),
+# and the stands on the downs are b45_pine_stand.
+B45_PINE_ROWS = (24, 27, 30)     # the needles, by clump: dark blue-green down the green ramp
 
-def b45_pine(x, z, k=1.0, lean=0.8, turn=0.0, low=False, sink=0.6):
-    """A stone pine at (x, z), `k` its size: its trunk leans `lean` metres
-    off upright by its fork, toward bearing `turn` (+X at 0, box()'s sense
-    as `local`), and its crown is swept that way; `low` is the broad, low
-    one with two boughs. The trunk runs `sink` under its foot."""
+def b45_pine(x, z, k=1.0, lean=0.6, turn=0.0, low=False, sink=0.6):
+    """A coastal pine at (x, z), `k` its size: its trunk kinks up to its
+    crown, the crown carried `lean` metres downwind toward bearing `turn`
+    (+X at 0, box()'s sense as `local`); `low` is the broad, low one the
+    wind has sheared. The trunk runs `sink` under its foot."""
     lite = trees_lite()
     p = local(x, z, turn)
     def at(dx, y, dz):
-        px, py, pz = p(dx * k, y * k, dz * k)
-        return (px, py, pz)
-    H = 6.8 if low else 8.6                       # the fork
-    rod(at(0.0, -sink / k, 0.0), at(0.3 * lean, H * 0.5, 0.05), 0.62 * k, TREES_BARK, r2=0.5 * k, segs=6)
-    rod(at(0.3 * lean, H * 0.5, 0.05), at(lean, H, 0.2), 0.5 * k, TREES_BARK, r2=0.36 * k, segs=6)
-    top = H + (1.9 if low else 2.4)               # the crown's underside, where the boughs reach it
-    boughs = ((1.0, 0.5), (-0.7, 1.0), (-0.3, -1.1)) if not low else ((1.1, 0.9), (-0.6, -1.0))
-    for bx, bz in boughs[:2 if lite else 3]:
-        rod(at(lean, H - 0.3, 0.2), at(lean + 2.1 * bx, top, 0.2 + 2.1 * bz), 0.3 * k, TREES_BARK, r2=0.17 * k, segs=5)
-    # the umbrella: lobes flattened to a broad, flat-topped crown, its bulk
-    # carried a stride downwind (+X) of the fork
+        return p(dx * k, y * k, dz * k)
+    H = 7.0 if low else 9.2                       # where the trunk ends in the crown
+    def bent(y):                                  # the trunk's and crown's drift downwind at height y
+        return lean * (y / H) ** 1.5
+    kinks = ((0.0, -sink / k, 0.0), (0.35, 0.36 * H, 0.25), (-0.2, 0.68 * H, 0.45), (0.25, H, 0.2))
+    radii = (0.78, 0.62, 0.46, 0.32)
+    for i in range(3):
+        (ax, ay, az), (bx, by, bz) = kinks[i], kinks[i + 1]
+        rod(at(ax + bent(max(ay, 0.0)), ay, az), at(bx + bent(by), by, bz), radii[i] * k, TREES_BARK,
+            r2=radii[i + 1] * k, segs=6)
+    # the clumps: (dx, y, dz, r), each on a bough from the trunk below it
     if low:
-        lobes = (((lean + 0.8, top + 0.9, 0.3), 3.4), ((lean - 2.0, top + 0.6, 1.4), 2.6), ((lean + 3.0, top + 0.5, -1.2), 2.5),
-                 ((lean - 0.6, top + 0.7, -2.4), 2.3), ((lean + 1.6, top + 0.5, 2.6), 2.2))
+        clumps = ((0.6, 9.4, 0.2, 2.6), (3.0, 8.3, 1.0, 2.2), (-2.0, 8.1, -0.9, 2.1), (1.4, 7.4, -2.3, 1.8),
+                  (-1.0, 6.8, 2.0, 1.7), (3.6, 6.6, -0.8, 1.5))
     else:
-        lobes = (((lean + 0.6, top + 1.4, 0.0), 3.6), ((lean - 2.2, top + 0.7, 1.6), 2.6), ((lean + 3.0, top + 0.6, -1.5), 2.7),
-                 ((lean - 0.7, top + 0.9, -2.6), 2.4), ((lean + 1.4, top + 1.2, 2.4), 2.3))
-    for i, ((dx, y, dz), r) in enumerate(lobes[:3 if lite else 5]):
-        rowed(trees_lobe(r * k, at(dx, y, dz), 'sage', scale=(1.15, 0.62, 1.0), yaw=turn + 0.4 * i),
-              B45_PINE_ROWS[i % 3])
+        clumps = ((0.3, 12.6, 0.2, 2.4), (2.3, 11.1, 1.1, 2.1), (-1.8, 10.9, -0.9, 2.1), (0.9, 9.8, -2.2, 1.9),
+                  (-1.4, 9.2, 1.9, 1.8), (2.8, 8.4, -0.6, 1.6), (-2.6, 7.6, -1.6, 1.4))
+    for i, (dx, y, dz, r) in enumerate(clumps[:4 if lite else len(clumps)]):
+        ty = min(y - 0.6 * r, H)                  # the bough leaves the trunk under its clump
+        rod(at(0.25 + bent(ty), ty, 0.2), at(dx + bent(y), y - 0.3 * r, dz), 0.2 * k, TREES_BARK, r2=0.12 * k, segs=5)
+        rowed(trees_round(sphere(r * k, at(dx + bent(y), y, dz), 'green', subdiv=2, flat=False,
+                                 scale=(1.2, 0.68, 1.1), yaw=turn + 0.7 * i)), B45_PINE_ROWS[i % 3])
+
+def b45_pine_group(trees, lean=0.6):
+    """Pines standing together, (x, z, k, turn, low) each in metres."""
+    for (x, z, k, turn, low) in trees:
+        b45_pine(x, z, k, lean=lean, turn=turn, low=low)
 
 @piece(REAL)
 def tree_b45_pine():
-    scatter_tree(lambda: b45_pine(0.0, 0.0))
+    # the scatter's pair: a tall pine and a lower one a few strides off
+    scatter_tree(lambda: b45_pine_group(((0.0, 0.0, 1.0, 0.0, False), (5.5, 4.0, 0.8, 0.4, True))))
 
 @piece(REAL)
 def tree_b45_pine_low():
-    scatter_tree(lambda: b45_pine(0.0, 0.0, lean=1.4, low=True))
+    # ...and its three: a tall one between two broad low ones
+    scatter_tree(lambda: b45_pine_group(((0.0, 0.0, 0.95, 0.0, False), (-5.0, 3.5, 0.85, -0.3, True),
+                                         (4.5, -4.0, 0.75, 0.5, True))))
 
 for _n in ('tree-b45-pine', 'tree-b45-pine-low'):
     PIECES[_n + '-lite'], GROW[_n + '-lite'] = PIECES[_n], GROW[_n]
 
 def b45_pine_stand_build():
     # Tidepool: a stand of the coast's pines on the downs' near flank, where
-    # the palms stood: three, a few strides apart, all leaning and swept the
-    # one way the wind off the sea leans them (away from the road, -X; the
-    # sea is across it), each ONE rigid part laid on the slope at its foot
-    # (anim_drape), its trunk running on under the land so the slope can
-    # fall away without showing air, rocking a degree in the wind. Metres;
-    # +X is the road, it runs along the road (+Z).
-    for tag, (x, z, kk, lean, low) in zip('abc', ((0.5, -13.0, 1.0, 1.6, False), (-4.5, 1.0, 1.15, 2.2, False),
-                                                 (1.0, 14.0, 0.95, 1.8, True))):
-        sway = 'sway:a=%s:d=1:p=%.1f' % ('xz'[ord(tag) % 2], 6.5 + 0.7 * (ord(tag) % 3))
-        with animated('anim_drape+%s#%s' % (sway, tag), (x, 0.0, z)):
+    # the palms stood: four together, all leaning the one way the wind off
+    # the sea leans them (away from the road, -X; the sea is across it),
+    # each ONE rigid part laid on the slope at its foot (anim_drape, still:
+    # the scatter's pines beside it are), its trunk running on under the
+    # land so the slope can fall away without showing air. Metres; +X is
+    # the road, it runs along the road (+Z).
+    for tag, (x, z, kk, lean, low) in zip('abcd', ((0.5, -11.0, 1.0, 1.4, False), (-4.0, -2.0, 1.1, 1.8, False),
+                                                  (1.5, 5.0, 0.85, 1.2, True), (-3.0, 12.0, 0.95, 1.6, False))):
+        with animated('anim_drape#%s' % tag, (x, 0.0, z)):
             b45_pine(x, z, kk, lean=lean, turn=math.pi, low=low, sink=4.0)
     def foot():                                           # (a speck that drapes: the stand levels no clearing)
         with plain_parts():
@@ -20700,8 +20661,6 @@ def kelp_line():
 lite_too('headland-arch', 'seal-skerry', 'fishing-boat', 'kelp-line')
 # Round 25: the reef's ribs and pools on the box, three ribs for five and half the kelp.
 lite_too('tide-ledges', 'reef-pool-a', 'reef-pool-b')
-# Round 45: the downs' rock and scrub, on the box two thirds of the tors and half the scrub.
-lite_too('b45-downs')
 
 # ---- round 24: Driftwood, the storm track ----
 # The old wreck the road runs through, what is still afloat off the strand,
