@@ -176,9 +176,9 @@ TTP_ABI double ttp_get_steer_expo(void);
 TTP_ABI double ttp_debug_drift_boost(double on);
 
 // DEBUG: playtest tuning of a player's slide (game.h DriftTune). Sets the keys
-// given ({start, speed, end, graceMs, tight, pow}; {"reset": true} first
-// restores the shipped values) and answers the tuning in force, so "{}" reads
-// it. Process-wide, like ttp_debug_drift_boost.
+// given ({start, speed, end, graceMs, tight, pow, chargeFrom, chargeFull};
+// {"reset": true} first restores the shipped values) and answers the tuning in
+// force, so "{}" reads it. Process-wide, like ttp_debug_drift_boost.
 TTP_ABI const char* ttp_debug_drift_tune(const char* json);
 
 // ---- Grand Prix / cup series (GrandPrix.js CupSeries twin) ------------------

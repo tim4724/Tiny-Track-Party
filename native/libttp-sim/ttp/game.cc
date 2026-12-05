@@ -82,10 +82,16 @@ static const double DRIFT_SLIP_RATE = 8.0;   // 1/s ease of the drawn slip
 // slide stays dark. A slide leaves the car at about its top speed, so the
 // boost is a push past it: it HOLDS (DRIFT_KICK_HOLD x charge), pulled up to
 // at the pads' BOOST_ACCEL, then fades; a bonus that faded from the release
-// was back under the top speed in half a second and felt like nothing. Only a
+// was back under the top speed in half a second and felt like nothing. The
+// charge fills by the lean, not the clock alone: nothing under
+// DRIFT_CHARGE_FROM, the full rate from DRIFT_CHARGE_LEAN, so a lazy slide
+// earns nothing and the hard one, nearer the inside kerb that takes it all
+// away, earns the most. Only a
 // held brake, the kerb, the strip or a pad's boost takes it away, never the
-// next corner's tap. The slide trades a little of its speed retention for it.
+// next corner's tap or a jump. The slide trades a little of its speed
+// retention for it.
 static const double DRIFT_CHARGE_DELAY = 0.30, DRIFT_CHARGE_FULL = 1.5;
+static const double DRIFT_CHARGE_FROM = 0.2, DRIFT_CHARGE_LEAN = 0.7;
 static const double DRIFT_KICK_MAX = 0.20, DRIFT_KICK_HOLD = 0.6;
 static const double DRIFT_KICK_FADE = DRIFT_KICK_MAX / 0.4;
 // ---- contact ----
@@ -226,7 +232,8 @@ double debugDriftBoost(double on) {
 
 bool driftBoostEnabled() { return g_driftBoost; }
 
-const DriftTune DRIFT_TUNE_SHIPPED = {DRIFT_START, DRIFT_SPEED, DRIFT_END, DRIFT_END_GRACE_MS, SLIDE_TIGHT, 2};
+const DriftTune DRIFT_TUNE_SHIPPED = {DRIFT_START, DRIFT_SPEED, DRIFT_END, DRIFT_END_GRACE_MS, SLIDE_TIGHT, 2,
+                                      DRIFT_CHARGE_FROM, DRIFT_CHARGE_LEAN};
 static DriftTune g_driftTune = DRIFT_TUNE_SHIPPED;
 DriftTune& driftTune() { return g_driftTune; }
 
@@ -1326,10 +1333,14 @@ void Game::update(double dtMs) {
                && std::fabs(c.lat) > c.curbLim + LAT_MARGIN - strip;
     if (c.onSand && !boosting) targetV *= sandSpeed_;
     if (g_driftBoost) {
-      const bool clean = grounded && !spinning && !c.finished && !c.onSand
+      // A flight is no fault: it holds the charge (only tyres on the road
+      // build it) and a kick runs on through it.
+      const bool clean = !spinning && !c.finished && !c.onSand
           && c.wallRashT <= 0 && !boosting && c.monsterT <= 0;
       if (clean && c.drifting) {
-        c.driftChargeT = js_min(DRIFT_CHARGE_FULL, c.driftChargeT + dt);
+        const double span = js_max(1e-6, tune.chargeFull - tune.chargeFrom);
+        const double rate = js_max(0.0, js_min(1.0, (std::fabs(c.steer) - tune.chargeFrom) / span));
+        if (grounded) c.driftChargeT = js_min(DRIFT_CHARGE_FULL, c.driftChargeT + dt * rate);
       } else {
         const double q = driftBoostCharge(c);
         if (clean && wasDrifting && c.brake <= 0 && q > 0) {

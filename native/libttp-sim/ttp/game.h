@@ -123,7 +123,7 @@ struct Car {
   bool drifting = false, driftSpent = false;
   double driftMix = 0, slip = 0, slideGain = 0;
   double driftT = 0, straightT = 0;
-  double driftChargeT = 0;  // consecutive clean slide seconds for the exit boost
+  double driftChargeT = 0;  // this clean slide's charge for the exit boost, in seconds at the full rate
   double driftKick = 0;     // the exit boost's fractional speed bonus
   double driftKickT = 0;    // seconds the boost holds at driftKick before it fades
   // Height above the deck, along its up, and its rate. Non-zero only on a
@@ -234,9 +234,10 @@ inline bool canStartSlide(const Car& c) { return c.v >= DRIFT_SPEED * c.vmax && 
 
 // Playtest tuning of a PLAYER's slide (ttp_debug_drift_tune, the web display's
 // ?drifttune=1 sliders): the start lean and speed, the end lean and its grace,
-// and the extra turn 1 + tight x |lean|^pow. Process-wide like the boost
-// audition, it starts at the shipped values; bots keep theirs.
-struct DriftTune { double start, speed, end, graceMs, tight, pow; };
+// and the extra turn 1 + tight x |lean|^pow, which bots keep their own of; and
+// the leans the boost audition's charge fills from and at its full rate, for
+// every car. Process-wide like the audition, it starts at the shipped values.
+struct DriftTune { double start, speed, end, graceMs, tight, pow, chargeFrom, chargeFull; };
 extern const DriftTune DRIFT_TUNE_SHIPPED;
 DriftTune& driftTune();
 

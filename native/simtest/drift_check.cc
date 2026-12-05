@@ -286,15 +286,17 @@ int main() {
   // The exit-boost audition heats only during a clean slide, then spends the
   // same charge once, on the slide's clean end: a player's straightened steer,
   // a bot's let-go brake. Keep these rigs mid-road to isolate the input rules.
+  // The charge fills by the lean, so the slides here lean past its full rate.
   {
     debugDriftBoost(1);
-    auto hold = [](Rig& r, int frames, double b) {
+    auto slideAt = [](Rig& r, int frames, double s, double b = 0) {
       for (int i = 0; i < frames; ++i) {
         r.car->totalS = 30;
         r.car->lat = r.car->heading = 0;
-        r.drive(0.65, b, 1);
+        r.drive(s, b, 1);
       }
     };
+    auto hold = [&slideAt](Rig& r, int frames, double b) { slideAt(r, frames, 0.8, b); };
     // Run straight, mid-road, so the strip never takes the boost away.
     auto cruise = [](Rig& r, int frames) {
       for (int i = 0; i < frames; ++i) {
@@ -308,6 +310,17 @@ int main() {
       for (int i = 0; i <= graceFrames && r.car->drifting; ++i) cruise(r, 1);
     };
     Rig shortSlide(false), full(false), next(false), braked(false), curb(false), item(false), bot(true);
+    Rig lazy(false), mid(false);
+    lazy.tap(0.65);
+    double was = lazy.car->driftChargeT;
+    slideAt(lazy, 60, 0.15);
+    check(lazy.car->drifting && lazy.car->driftChargeT == was, "a slide under the charge's lean earns nothing");
+    mid.tap(0.65);
+    was = mid.car->driftChargeT;
+    slideAt(mid, 60, 0.45);
+    check(std::fabs(mid.car->driftChargeT - was - 0.5) < 1e-9,
+          "a slide halfway to the full-charge lean charges at half the rate");
+
     shortSlide.tap(0.65);
     hold(shortSlide, 7, 0);
     straighten(shortSlide);
@@ -362,6 +375,31 @@ int main() {
     item.car->boostT = 0.5;
     straighten(item);
     check(item.car->driftKick == 0 && driftBoostCharge(*item.car) == 0, "an item boost cannot stack with a kick");
+
+    // Hold the car up off the deck, mid-road.
+    auto fly = [](Rig& r, int frames, double s) {
+      for (int i = 0; i < frames; ++i) {
+        r.car->totalS = 30;
+        r.car->lat = r.car->heading = 0;
+        r.car->h = 1;
+        r.car->vh = 0;
+        r.drive(s, 0, 1);
+      }
+      r.car->h = r.car->vh = 0;
+    };
+    Rig air(false);
+    air.tap(0.65);
+    hold(air, 50, 0);
+    const double charged = air.car->driftChargeT;
+    fly(air, 20, 0.65);
+    check(air.car->drifting && air.car->driftChargeT == charged,
+          "a jump holds the slide's charge: the air neither builds it nor spends it");
+    hold(air, 5, 0);
+    check(air.car->driftChargeT > charged, "the charge builds again on landing");
+    straighten(air);
+    check(air.car->driftKick > 0, "(the jump test's slide paid its boost)");
+    fly(air, 10, 0);
+    check(air.car->driftKick > 0, "a boost runs on through a jump");
 
     hold(bot, 95, 1);
     check(bot.car->drifting, "(the bot's boost test is sliding)");

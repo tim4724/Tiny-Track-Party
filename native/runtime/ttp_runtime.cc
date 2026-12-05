@@ -1471,7 +1471,8 @@ const char* ttp_debug_drift_tune(const char* json) {
   if (json::truthy(in, "reset")) t = DRIFT_TUNE_SHIPPED;
   const std::pair<const char*, double*> keys[] = {
       {"start", &t.start}, {"speed", &t.speed}, {"end", &t.end},
-      {"graceMs", &t.graceMs}, {"tight", &t.tight}, {"pow", &t.pow}};
+      {"graceMs", &t.graceMs}, {"tight", &t.tight}, {"pow", &t.pow},
+      {"chargeFrom", &t.chargeFrom}, {"chargeFull", &t.chargeFull}};
   Value o = Value::Obj();
   for (const auto& [k, v] : keys) {
     *v = json::num_field(in, k, *v);

@@ -750,7 +750,8 @@ if (params.get('drifttune') === '1') {
   const { mountDriftTune } = await import('./driftTune.js');
   mountDriftTune({
     tune: _nativeSim.driftTune,
-    sendStart: (start) => net.broadcast({ type: MSG.DRIFT_TUNE, start })
+    sendStart: (start) => net.broadcast({ type: MSG.DRIFT_TUNE, start }),
+    boost: params.get('driftboost') === '1'
   });
 }
 
