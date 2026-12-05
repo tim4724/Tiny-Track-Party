@@ -17212,14 +17212,17 @@ def oak_copse_lite():
 # Front (+X) to the road, metres; on the left at yaw 180. It DRAPES, the
 # tents standing up the slope one over another as the hill is drawn.
 def bell_tent(x, z, r, cap):
-    """A bell tent `r` round: a low wall, a cone of canvas over it, the door
-    on +X, a cap in its colour at the peak. Returns the peak."""
+    """A bell tent `r` round: a low wall, a cone of canvas over it, a cap in
+    its colour at the peak, and the door on +X, a dark opening flat on the
+    wall's face there and under the eave (round 45: a door as tall as the
+    canvas, and a board over it, stood out through the cone). Returns the
+    peak."""
     WALL, H = 1.3, 1.3 + 1.25 * r
     cyl(r, WALL + 0.4, (x, -0.4, z), 'white', segs=10)
     cyl(r + 0.35, H - WALL, (x, WALL, z), 'cream', r2=0.3, segs=10)
     cyl(r * 0.42, (H - WALL) * 0.36, (x, WALL + (H - WALL) * 0.64, z), cap, r2=0.3, segs=10)
-    box((0.3, 1.9, 1.3), (x + r * 0.93, 0.95, z), 0x2a2735)                          # the door, dark
-    box((0.36, 0.45, 1.7), (x + r * 0.93, 2.1, z), cap)                              # a board in its colour over the door, on the canvas
+    face = r * math.cos(math.pi / 10)                    # the ten-sided wall's face on +X (its corners at +-Z of it)
+    box((0.1, 1.15, 1.2), (x + face + 0.03, 0.525, z), 0x2a2735)
     return (x, H + 0.1, z)
 
 def summer_camp_build(lite):
@@ -17257,13 +17260,15 @@ def summer_camp_build(lite):
 # outside of the bend, past the swing oak, to the kite hill's reels (in the
 # camp's frame; Pretzel places the three): a print that drapes and claims
 # no ground, giving out on the turf below the first reel.
-YRD_CAMP_TRAIL = ((6.2, 2.6), (6.0, 12.0), (9.2, 25.7), (17.2, 38.4), (29.1, 52.1), (46.5, 49.6), (62.7, 45.5), (75.3, 38.7))
+YRD_CAMP_TRAIL = ((5.3, 2.0), (6.2, 3.4), (6.0, 12.0), (9.2, 25.7), (17.2, 38.4), (29.1, 52.1), (46.5, 49.6), (62.7, 45.5), (75.3, 38.7))
 
 def yrd_camp_trail():
-    # Short chords follow the terrain crease on the climb to the reels.
+    # Short chords follow the terrain crease on the climb to the reels. Both
+    # ends are worn round: the near one into the ring of stones (round 45:
+    # it stopped square on the turf a stride short of them).
     playground_path(YRD_CAMP_TRAIL, w=2.0, y=0.08, step=0.4)
-    (px, pz), (ex, ez) = YRD_CAMP_TRAIL[-2], YRD_CAMP_TRAIL[-1]
-    backyard_path_end((ex, ez), (ex - px, ez - pz), 2.0, y=0.08, seed=71)
+    for (px, pz), (ex, ez), seed in ((YRD_CAMP_TRAIL[-2], YRD_CAMP_TRAIL[-1], 71), (YRD_CAMP_TRAIL[1], YRD_CAMP_TRAIL[0], 73)):
+        backyard_path_end((ex, ez), (ex - px, ez - pz), 2.0, y=0.08, seed=seed)
 
 @piece(REAL)
 def summer_camp():
