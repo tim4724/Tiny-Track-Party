@@ -2109,6 +2109,63 @@ def tidepool_knoll():
     tide_rock(polys)
     join_still('knoll')
 
+# The downs over Tidepool's east lobe dressed as a coast's downs are (round
+# 45, the user: "how can we change the texture of the mountain to make it
+# more realistic?"): a smooth green mound with the land's contour stripes
+# read as a lawn piled up. A coast's downs are rough grazing: the reef's own
+# grey rock breaks out of the turf in low tors where the slope steepens
+# toward the crest (the knoll's rock, tide_lump), and gorse grows over it
+# in low dark rounded clumps (the pines' grey-green, shaded round, so a
+# clump reads as a bush and not a stone), a few in yellow flower, thicker
+# on the flank the road sees. The stripes stay (round 43's call); this
+# lies on them. ONE draped part that claims no ground (`drape_floor`), on
+# the downs' summit row (tracks.js); +X is the road.
+B45_DOWNS_TORS = ((9.0, 0.35, 1.5, 2.6, 3.4), (12.5, -0.45, 1.2, 2.2, 2.8), (11.0, 1.05, 1.0, 2.0, 2.4),
+                  (7.5, 2.4, 1.3, 2.4, 3.0), (13.5, -1.6, 1.0, 1.8, 2.2), (8.0, -2.6, 1.1, 2.2, 2.6))
+
+def b45_downs_build():
+    lite = LITE
+    def build():
+        polys = []
+        for k, (r, a, h, rx, rz) in enumerate(B45_DOWNS_TORS[:4 if lite else 6]):
+            tide_lump(polys, (r * math.cos(a), r * math.sin(a)), h, rx, rz, 1.3 * k + a, 120.0 + 3.1 * k,
+                      base=-0.2, sink=0.9, roundness=2.6)
+            if not lite:                                     # a boulder come down off it
+                d = r + 0.6 * rx + 1.2
+                tide_lump(polys, (d * math.cos(a + 0.18), d * math.sin(a + 0.18)), 0.45, 0.7, 0.6, 2.0 * k,
+                          140.0 + 2.3 * k, base=-0.1, sink=0.4, roundness=2.2)
+        tide_rock(polys, 'downs_tor')
+        # the scrub: on the road's side of the hill (+X) every few strides,
+        # sparse behind; none on the tors
+        n = 22 if lite else 44
+        for i in range(n):
+            a = 2 * math.pi * frac(0.618 * i + 0.13)
+            if math.cos(a) < -0.3 and i % 3:
+                continue                                     # thin behind the crest
+            r = 5.0 + 16.0 * frac(0.37 * i + 0.71)
+            x, z = r * math.cos(a), r * math.sin(a)
+            if any(math.hypot(x - tr * math.cos(ta), z - tr * math.sin(ta)) < 0.8 * max(rx, rz) + 1.2
+                   for tr, ta, _, rx, rz in B45_DOWNS_TORS):
+                continue
+            k = 0.9 + 0.55 * frac(0.43 * i + 0.2)            # gorse: two round lobes, now and then in flower
+            b = 1.7 * i
+            for dx, dz, rr, row in ((0.0, 0.0, 0.85, 29), (0.55 * math.cos(b), 0.55 * math.sin(b), 0.6, 26))[:1 if lite else 2]:
+                rowed(sphere(rr * k, (x + dx * k, 0.18 * k, z + dz * k), 'sage', subdiv=1 if lite else 2, flat=False,
+                             scale=(1.15, 0.7, 1.0), yaw=b), row)
+            if i % 5 == 0 and not lite:
+                for j in range(3):
+                    b = 1.7 * i + 2.1 * j
+                    box((0.32, 0.18, 0.32), (x + 0.5 * k * math.cos(b), 0.72 * k, z + 0.45 * k * math.sin(b)), 'yellow', yaw=b)
+    draped('floor_downs', build)
+    def foot():                                              # (a part that is no print, so the piece's box is this speck)
+        with plain_parts():
+            box((0.3, 0.2, 0.3), (0.0, -0.6, 0.0), 'slate')
+    draped('foot', foot)
+
+@piece(1.0)
+def b45_downs():
+    b45_downs_build()
+
 @piece(1.0)
 def reef_shelf():
     # Tidepool: the seals' reef along the outside of the east bend, a run of
@@ -20573,6 +20630,8 @@ def kelp_line():
 lite_too('headland-arch', 'seal-skerry', 'fishing-boat', 'kelp-line')
 # Round 25: the reef's ribs and pools on the box, three ribs for five and half the kelp.
 lite_too('tide-ledges', 'reef-pool-a', 'reef-pool-b')
+# Round 45: the downs' rock and scrub, on the box two thirds of the tors and half the scrub.
+lite_too('b45-downs')
 
 # ---- round 24: Driftwood, the storm track ----
 # The old wreck the road runs through, what is still afloat off the strand,

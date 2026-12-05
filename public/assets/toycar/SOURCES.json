@@ -78,6 +78,8 @@
     "set-avalanche-slope.glb": { "generated": "scripts/gen-set-prototypes.mjs" },
     "set-avenue-oaks-lite.glb": { "generated": "scripts/gen-set-prototypes.mjs" },
     "set-avenue-oaks.glb": { "generated": "scripts/gen-set-prototypes.mjs" },
+    "set-b45-downs-lite.glb": { "generated": "scripts/gen-set-prototypes.mjs" },
+    "set-b45-downs.glb": { "generated": "scripts/gen-set-prototypes.mjs" },
     "set-b45-pine-stand-lite.glb": { "generated": "scripts/gen-set-prototypes.mjs" },
     "set-b45-pine-stand.glb": { "generated": "scripts/gen-set-prototypes.mjs" },
     "set-bandstand-lite.glb": { "generated": "scripts/gen-set-prototypes.mjs" },
