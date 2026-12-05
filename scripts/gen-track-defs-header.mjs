@@ -182,7 +182,7 @@ function setInit(p) {
 // anchored on the piece itself (its index), since the model was built standing
 // on it. Absent numbers read their kind's neutral: r1 = r, h1 = h, the rest 0
 // but shape (1), a plain's or paint's fade (8) and tint (0, none).
-const LAND_KINDS = { ridge: 0, ring: 1, plain: 2, mound: 3, fan: 4, paint: 5, shore: 6, pond: 7, clear: 8, street: 9, snake: 10, ladder: 11, shed: 12 };
+const LAND_KINDS = { ridge: 0, ring: 1, plain: 2, mound: 3, fan: 4, paint: 5, shore: 6, pond: 7, clear: 8, street: 9, snake: 10, ladder: 11, shed: 12, terrace: 13 };
 const LAND_KEYS = ['kind', 'u', 'lat', 'yaw', 'x', 'z', 'len', 'r', 'r1', 'w', 'rz', 'h', 'h1', 'top', 'shape', 'tint', 'near', 'lite'];
 function landInit(l, piece, where) {
   checkKeys(l, LAND_KEYS, where);
@@ -198,7 +198,8 @@ function landInit(l, piece, where) {
   if (l.r1 != null && !(l.r1 > 0)) fail(`${where}: r1 must be positive (the form's reach at its far end)`);
   if (l.h1 != null && !(l.h1 >= 0)) fail(`${where}: h1 must not be negative (ground never goes below the plain)`);
   if (l.kind === 'pond' && (piece >= 0 || l.h != null)) fail(`${where}: a pond is open water on the plain: len and r (its water), w (the land's fade back), no height, never on a piece`);
-  if (!['plain', 'paint', 'shore', 'pond', 'clear', 'street', 'snake', 'ladder', 'shed'].includes(l.kind) && !(l.h > 0)) fail(`${where}: h must be positive (ground never goes below the plain)`);
+  if (!['plain', 'paint', 'shore', 'pond', 'clear', 'street', 'snake', 'ladder', 'shed', 'terrace'].includes(l.kind) && !(l.h > 0)) fail(`${where}: h must be positive (ground never goes below the plain)`);
+  if (l.kind === 'terrace' && (piece < 0 || l.tint != null || !(l.h >= 0) || !(l.w > 0))) fail(`${where}: a terrace levels the land under a set piece: h (its level over the piece's base, 0 or more) and w (its fade back to the land round it), no tint, in SET_GROUND`);
   if (l.kind === 'shore' && (piece >= 0 || l.h != null || l.tint != null || !(l.len > 0) || (l.w != null && !(l.w > 0)))) fail(`${where}: a shore brings the sea in to its anchor: len (the shore it holds), r (its fade) and, to let the water in past the road, w (how far inside the road's reach it may come); no height or tint, never on a piece`);
   if (l.kind === 'paint' && (l.h != null || l.tint == null)) fail(`${where}: a paint only colours the ground: a tint and no height`);
   if (l.kind === 'mound' && !(l.r1 > 0 && l.rz > 0)) fail(`${where}: a mound needs r (toward +X), r1 (toward -X) and rz`);

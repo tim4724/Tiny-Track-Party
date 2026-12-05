@@ -14401,7 +14401,9 @@ def window(F, yaw, x, y, z, w=1.3, h=1.3, glass='slate'):
 def cottage(at, yaw, wall, roof, door=0x339cf2, L=8.0, D=5.5, H=4.2, smoke=False, chimney=1, cap=True):
     """A cottage, its front on +X turned by `yaw`: a steep pitched roof (ridge
     along its length, Z), a chimney at one gable (none at `chimney` 0), a door
-    and two windows in white frames standing proud as a car's lamps do."""
+    and two windows in white frames standing proud as a car's lamps do. The
+    back, which the road on the village's far side looks at, has its own:
+    the garden door off the middle, a window either side."""
     F = local(at[0], at[2], yaw)
     y0 = at[1]
     ridge = gable_roof(F, yaw, y0, D, L, H, roof, wall, cap=cap)
@@ -14413,6 +14415,9 @@ def cottage(at, yaw, wall, roof, door=0x339cf2, L=8.0, D=5.5, H=4.2, smoke=False
     bld_door(F(D / 2, y0, 0), yaw, door, w=1.1, h=2.1)
     for s in (-1, 1):
         window(F, yaw, D / 2, y0 + H * 0.55, s * L * 0.3)
+    bld_door(F(-D / 2, y0, -L * 0.08), yaw + math.pi, door, w=1.0, h=2.0)
+    for s in (-1, 1):
+        window(F, yaw + math.pi, -D / 2, y0 + H * 0.55, s * L * 0.32 - L * 0.04, w=1.1, h=1.1)
 
 def washing(at, yaw, n, seed):
     """A garden washing line along Z on two T-posts, chest high, n things
@@ -14607,8 +14612,9 @@ def village_church():
     box((0.12, 0.9, 0.16), (T / 2 + 0.22, 10.7, TZ), 0x2a2735)
     box((0.12, 0.16, 0.7), (T / 2 + 0.22, 10.4, TZ + 0.3), 0x2a2735)
     bld_door((T / 2, 0, TZ), 0.0, 0x7a5a3a, trim=None, w=1.6, h=3.0)       # the tower door
-    for z in (-5.0, -1.0, 5.0):                                           # tall windows
-        window(F, 0.0, D / 2, 3.6, z, w=1.0, h=2.8, glass=0x6794d9)
+    for z in (-5.0, -1.0, 5.0):                                           # tall windows, both sides
+        window(F, 0.0, D / 2, 3.6, z, w=1.0, h=2.8, glass=0x6794d9)       # (the far side's road sees its back)
+        window(F, math.pi, -D / 2, 3.6, z, w=1.0, h=2.8, glass=0x6794d9)
     # the porch on the road side
     PF = local(D / 2 + 1.5, 2.6, 0.0)
     box((3.0, 3.0, 3.0), PF(0, 1.5, 0), STONE)
@@ -17214,14 +17220,17 @@ def oak_copse_lite():
 # Front (+X) to the road, metres; on the left at yaw 180. It DRAPES, the
 # tents standing up the slope one over another as the hill is drawn.
 def bell_tent(x, z, r, cap):
-    """A bell tent `r` round: a low wall, a cone of canvas over it, the door
-    on +X, a cap in its colour at the peak. Returns the peak."""
+    """A bell tent `r` round: a low wall, a cone of canvas over it, a cap in
+    its colour at the peak, and the door on +X, a dark opening flat on the
+    wall's face there and under the eave (round 45: a door as tall as the
+    canvas, and a board over it, stood out through the cone). Returns the
+    peak."""
     WALL, H = 1.3, 1.3 + 1.25 * r
     cyl(r, WALL + 0.4, (x, -0.4, z), 'white', segs=10)
     cyl(r + 0.35, H - WALL, (x, WALL, z), 'cream', r2=0.3, segs=10)
     cyl(r * 0.42, (H - WALL) * 0.36, (x, WALL + (H - WALL) * 0.64, z), cap, r2=0.3, segs=10)
-    box((0.3, 1.9, 1.3), (x + r * 0.93, 0.95, z), 0x2a2735)                          # the door, dark
-    box((0.36, 0.45, 1.7), (x + r * 0.93, 2.1, z), cap)                              # a board in its colour over the door, on the canvas
+    face = r * math.cos(math.pi / 10)                    # the ten-sided wall's face on +X (its corners at +-Z of it)
+    box((0.1, 1.15, 1.2), (x + face + 0.03, 0.525, z), 0x2a2735)
     return (x, H + 0.1, z)
 
 def summer_camp_build(lite):
@@ -17259,13 +17268,15 @@ def summer_camp_build(lite):
 # outside of the bend, past the swing oak, to the kite hill's reels (in the
 # camp's frame; Pretzel places the three): a print that drapes and claims
 # no ground, giving out on the turf below the first reel.
-YRD_CAMP_TRAIL = ((6.2, 2.6), (6.0, 12.0), (9.2, 25.7), (17.2, 38.4), (29.1, 52.1), (46.5, 49.6), (62.7, 45.5), (75.3, 38.7))
+YRD_CAMP_TRAIL = ((5.3, 2.0), (6.2, 3.4), (6.0, 12.0), (9.2, 25.7), (17.2, 38.4), (29.1, 52.1), (46.5, 49.6), (62.7, 45.5), (75.3, 38.7))
 
 def yrd_camp_trail():
-    # Short chords follow the terrain crease on the climb to the reels.
+    # Short chords follow the terrain crease on the climb to the reels. Both
+    # ends are worn round: the near one into the ring of stones (round 45:
+    # it stopped square on the turf a stride short of them).
     playground_path(YRD_CAMP_TRAIL, w=2.0, y=0.08, step=0.4)
-    (px, pz), (ex, ez) = YRD_CAMP_TRAIL[-2], YRD_CAMP_TRAIL[-1]
-    backyard_path_end((ex, ez), (ex - px, ez - pz), 2.0, y=0.08, seed=71)
+    for (px, pz), (ex, ez), seed in ((YRD_CAMP_TRAIL[-2], YRD_CAMP_TRAIL[-1], 71), (YRD_CAMP_TRAIL[1], YRD_CAMP_TRAIL[0], 73)):
+        backyard_path_end((ex, ez), (ex - px, ez - pz), 2.0, y=0.08, seed=seed)
 
 @piece(REAL)
 def summer_camp():
@@ -17802,13 +17813,14 @@ def park_track(pts, ends=(None, None)):
     # each at one row of its ramp: shade() runs a ramp over the whole piece's
     # height, and the home stretch's ballast, under its halt and its train,
     # came out a shade darker than the next length's at their joint
-    rowed(band(((0.85, B), (0.55, B + 0.15), (-0.55, B + 0.15), (-0.85, B)), 'lavender'), 2)
-    verts, faces = [], []
+    rowed(band(((0.85, B), (0.55, B + 0.15), (-0.55, B + 0.15), (-0.85, B)), 'grey'), 2)
+    # the track standing on the ballast, not printed on it (round 45: flat
+    # lines on a pale bed): timber sleepers a hand thick, the steel rails on
+    # them, each a narrow ridge with a wider foot, shaded round
     def sleeper(x, z, tx, tz, half=0.48):
-        k = len(verts)
-        for a, o in ((-0.11, half), (0.11, half), (0.11, -half), (-0.11, -half)):
-            verts.append((x + tx * a + tz * o, B + 0.19, z + tz * a - tx * o))
-        faces.append(tuple(range(k, k + 4)))
+        with plain_parts():                # its length across the line, (tz, -tx)
+            rowed(box((0.22, PARK_SLEEPER[1] - PARK_SLEEPER[0], 2 * half), (x, sum(PARK_SLEEPER) / 2, z), 'brown',
+                      yaw=math.atan2(tz, -tx)), 1)
     for i, (x, z) in enumerate(pts):
         if i == 0 and (ends[0] or loop):
             continue                       # the length before lays the joint's; a loop's stem lays its apex's
@@ -17821,13 +17833,15 @@ def park_track(pts, ends=(None, None)):
         # turnout has (a sleeper each crossed in an X there)
         (ax, az), (bx, bz) = pts[1], pts[n - 2]
         sleeper((ax + bx) / 2, (az + bz) / 2, *stem, math.hypot(ax - bx, az - bz) / 2 + 0.48)
-    rowed(ground_poly(verts, faces, 'brown'), 1)
+    foot = PARK_SLEEPER[1] - 0.03
     for sd in (-1, 1):
-        rowed(band(((sd * 0.27 + 0.05, PARK_RAIL_Y), (sd * 0.27 - 0.05, PARK_RAIL_Y)), 'slate'), 0)
+        o = sd * 0.27
+        rowed(band(((o + 0.045, foot), (o + 0.025, PARK_RAIL_Y), (o - 0.025, PARK_RAIL_Y), (o - 0.045, foot)), 'slate'), 0)
 
 PARK_BANK = 0.4                                                   # the bank's crest over the graded land
 PARK_SKIRT = 1.2                                                  # how far under it the bank's skirts go
-PARK_RAIL_Y = PARK_BANK + 0.2                                     # the rails' top
+PARK_SLEEPER = (PARK_BANK + 0.12, PARK_BANK + 0.25)               # a sleeper's foot (in the ballast) and top
+PARK_RAIL_Y = PARK_SLEEPER[1] + 0.1                               # the rails' top, where the train's wheels run
 
 for _name, _pts in PARK_ROUTE.items():
     PIECES[_name] = (lambda pts, ends: lambda: (park_track(pts, ends), park_join('line')))(_pts, PARK_ENDS.get(_name, (None, None)))
@@ -17852,7 +17866,7 @@ def park_platform(side):
     lamp, and a semaphore signal past its end."""
     RED, BLUE, WOOD = 0xcf534f, 0x339cf2, 0x9a7b55
     PX, B = side * 1.55, PARK_BANK
-    T = B + 0.3                                                    # the platform's top
+    T = PARK_RAIL_Y + 0.08                                         # the platform's top, a step over the rails
     D = PARK_SKIRT                                                 # built down into the land, as the bank is
     box((1.1, T + D, 4.6), (PX, (T - D) / 2, 0.0), 'cream')
     # earth banked against its back and ends, the line's own bank carried
@@ -18047,16 +18061,25 @@ def sample_path_curve(pts, step):
     return line
 
 
-def playground_path(pts, w=2.6, y=0.1, row=26, step=3.0):
-    """A gravel path through `pts` (x, z), cut into short lengths so it drapes."""
+def playground_path(pts, w=2.6, y=0.1, row=26, step=3.0, hill=False):
+    """A gravel path through `pts` (x, z), cut into short lengths so it drapes.
+    On a `hill` it drapes finer, a corner down its middle too and a length
+    every metre: the ground's 9 u chords fold over a hill, and a path
+    draped only at its edges every three metres went under the grass at
+    each fold (round 45)."""
+    if hill:
+        step = min(step, 1.0)
     line = sample_path_curve(pts, step)
+    across = (-1.0, 0.0, 1.0) if hill else (-1.0, 1.0)
+    m = len(across)
     verts = []
     for i, (x, z) in enumerate(line):
         a, b = line[max(i - 1, 0)], line[min(i + 1, len(line) - 1)]
         dx, dz = b[0] - a[0], b[1] - a[1]
         l = math.hypot(dx, dz)
-        verts += [(x - dz / l * w / 2, y, z + dx / l * w / 2), (x + dz / l * w / 2, y, z - dx / l * w / 2)]
-    return rowed(ground_poly(verts, [(2 * i, 2 * i + 1, 2 * i + 3, 2 * i + 2) for i in range(len(line) - 1)], 'gravel'), row)
+        verts += [(x - dz / l * w / 2 * s, y, z + dx / l * w / 2 * s) for s in across]
+    faces = [(m * i + c, m * i + c + 1, m * (i + 1) + c + 1, m * (i + 1) + c) for i in range(len(line) - 1) for c in range(m - 1)]
+    return rowed(ground_poly(verts, faces, 'gravel'), row)
 
 def playground_blob(x, z, r, seed, color, row, y, n=10, stretch=1.0):
     """A ragged round print: grass worn to earth, a pad of rubber."""
@@ -18387,7 +18410,7 @@ def playground_lawn_build(lite):
     # lite (the Android TV's build): the hedge in longer plain lengths, six
     # cherries of the nine, two tables, the beds in bands
     def floor():
-        playground_path(PLAY_BEND_PATH)
+        playground_path(PLAY_BEND_PATH, hill=True)
         playground_blob(PLAY_BEND_PATH[-1][0] + 1.2, PLAY_BEND_PATH[-1][1] - 0.9, 3.6, 31, 'gravel', 26, 0.1, n=12)
         playground_path(PLAY_FRONT_PATH)
         playground_path(((PLAY_SIDE_X, PLAY_Z1 - 0.5), (PLAY_SIDE_X, 27.6)), w=2.0, y=0.13, step=2.0)
@@ -18552,8 +18575,8 @@ PLAY_BACK_PATH = ((-10.0, 30.0), (-20.0, 31.5), (-29.0, 25.0), (-33.5, 11.0), (-
 def playground_grove_build(lite):
     # lite (the Android TV's build): every other cherry
     def floor():
-        playground_path(PLAY_BACK_PATH, w=2.2)
-        playground_path(((-34.0, 1.6), (-29.5, 0.9), (-25.4, 0.75)), w=1.8, step=2.0)
+        playground_path(PLAY_BACK_PATH, w=2.2, hill=True)
+        playground_path(((-34.0, 1.6), (-29.5, 0.9), (-25.4, 0.75)), w=1.8, hill=True)
         playground_blob(-36.4, 3.0, 2.4, 41, 'gravel', 26, 0.1)
     draped('floor', floor)
     trees = ((-27.5, 37.5, 0.8, 'pink'), (-37.5, 22.0, 0.95, 'white'), (-41.0, 8.0, 0.75, 'pink'), (-41.5, -11.0, 1.0, 'pink'),
@@ -23976,7 +23999,12 @@ def emblem(at, yaw, r, d=0.04):
     o.location = P(*out(d + 0.05))
     o.rotation_euler = (0.0, 0.0, yaw)
 
-STATION_WIRE = (15.45, -3.6)   # the telegraph line's corner pole, in the filling station's frame
+# The telegraph line's corner pole in the filling station's frame, where the
+# two rows (tracks.js) stand it on the road as built, and how much higher the
+# land under that pole lies than the station's own (the line drapes, the
+# station stands rigid): re-measure both when either row or the road moves
+# (round 45: the span stopped four units short of the pole, over the road).
+STATION_WIRE, STATION_WIRE_RISE = (19.36, -3.64), 0.06
 
 @piece(1.0)
 def filling_station():
@@ -24014,7 +24042,7 @@ def filling_station():
     with plain_parts():
         bx, bz = 4.9, STATION_WIRE[1]
         telegraph_pole((bx, 0, bz), TEL_TALL, yaw=math.pi / 2)
-        telegraph_span((bx, bz), STATION_WIRE, TEL_TALL - 0.05, TEL_TALL - 0.05, yaw_a=math.pi / 2, yaw_b=math.pi / 2)
+        telegraph_span((bx, bz), STATION_WIRE, TEL_TALL - 0.05, TEL_TALL - 0.05 + STATION_WIRE_RISE, yaw_a=math.pi / 2, yaw_b=math.pi / 2)
         tube(sag((bx, TEL_TALL - 0.25, bz), (-1.2, 1.5, -1.05), 0.25, n=5), TEL_WIRE, ROPE, res=2, bevel_res=0, wire=True)
     hawk_circle((0.4, -0.6), 4.6, 3.6, 14.0)
     join_still('station')
@@ -27963,17 +27991,30 @@ def shop(x, z, w, d, h, body, awning, sign):
     box((0.1, 0.42, d * 0.8), (x + w / 2 + 0.06, h - 0.35 if h > 1.8 else 1.5, z), sign)
     box((w + 0.16, 0.22, d + 0.16), (x, h + 0.11, z), 0xfdf4de)
 
-def fire_engine(x, z, yaw):
-    """A toy fire engine, its cab to (cos yaw, -sin yaw)."""
-    with transformed((x, 0, z), yaw):
-        for sx in (-0.5, 0.45):
-            for sz in (-1, 1):
-                cyl(0.2, 0.14, (x + sx, 0.2, z + sz * 0.32 - 0.07), 0x2a2735, segs=12, axis='along')
-        box((1.6, 0.5, 0.62), (x, 0.5, z), 0xe66a5a)
-        box((0.5, 0.36, 0.62), (x + 0.55, 0.93, z), 0xe66a5a)
-        box((0.06, 0.2, 0.46), (x + 0.81, 0.95, z), 0x8ecae6)
-        box((1.0, 0.1, 0.24), (x - 0.25, 0.86, z), 0xfdf4de)          # the ladder
-        box((0.16, 0.12, 0.3), (x + 0.55, 1.17, z), 0x5a8fd8)          # the lamp
+def fire_engine(x, z):
+    """A toy fire engine 2.2 long, its cab to +X, the town's chunky rounded
+    blocks: a tall cab with its windscreen, side windows, lamps and bumper
+    and a blue light bar, the body behind it banded cream, the ladder lying
+    along its top on a turntable at the back, four wheels standing proud."""
+    for sx in (-0.65, 0.6):
+        for sz in (-1, 1):
+            toy_wheel(x + sx, z + sz * 0.36, 0.2, 0.14, True)
+    with rounded_over():
+        box((1.4, 0.56, 0.7), (x - 0.3, 0.55, z), 0xe66a5a)                       # the body
+        box((0.66, 0.8, 0.7), (x + 0.75, 0.62, z), 0xe66a5a)                      # the cab
+    box((1.42, 0.09, 0.72), (x - 0.3, 0.62, z), 0xfdf4de)                         # its band
+    box((0.04, 0.3, 0.56), (x + 1.08, 0.8, z), 0x8ecae6)                          # the windscreen
+    for sz in (-1, 1):
+        box((0.34, 0.26, 0.04), (x + 0.8, 0.8, z + sz * 0.35), 0x8ecae6)          # a side window
+        box((0.04, 0.1, 0.12), (x + 1.08, 0.44, z + sz * 0.24), 0xfdf4de)         # a lamp
+    box((0.12, 0.14, 0.76), (x + 1.11, 0.28, z), 0x868ba1)                        # the bumper
+    box((0.2, 0.1, 0.52), (x + 0.75, 1.07, z), 0x5a8fd8)                          # the light bar
+    cyl(0.18, 0.12, (x - 0.7, 0.83, z), 0x868ba1, segs=10)                        # the ladder's turntable
+    box((0.12, 0.1, 0.4), (x + 0.3, 0.88, z), 0x868ba1)                           # and its rest
+    for sz in (-1, 1):
+        box((1.4, 0.06, 0.06), (x - 0.3, 0.98, z + sz * 0.18), 0xfdf4de)         # the ladder's rails
+    for k in range(6):
+        box((0.05, 0.04, 0.36), (x - 0.9 + k * 0.24, 0.98, z), 0xfdf4de)         # and rungs
 
 @piece(1.0)
 def block_high_street():
@@ -27992,15 +28033,25 @@ def block_high_street():
              (10.2, 2.4, 0x5a8fd8, 0xf2c14e, 0xfdf4de), (12.8, 2.0, 0xe66a5a, 0x5a8fd8, 0xf2c14e))
     for z, h, body, awning, sign in shops:
         shop(3.8, z, 2.0, 2.4, h, body, awning, sign)
-    # the fire station: a red block with three dark doors, a tower for its
-    # hoses, the engine parked out front
-    box((2.8, 2.4, 4.6), (3.2, 1.2, 0.0), 0xe66a5a)
-    for dz in (-1.4, 0.0, 1.4):
-        plate_x(4.61, 0.0, 1.5, dz - 0.5, dz + 0.5, 0x3a2a22)
+    # the fire station: a red block with a tower for its hoses and three
+    # bays to the street, the middle one open and its engine parked in it,
+    # nose to the doorway (round 45: half an engine stood out of a painted
+    # door); the bay dark inside
+    for sz in (-1, 1):
+        box((2.8, 2.4, 1.65), (3.2, 1.2, sz * 1.475), 0xe66a5a)
+        plate_x(4.61, 0.0, 1.5, sz * 1.4 - 0.5, sz * 1.4 + 0.5, 0x3a2a22)
+    box((2.8, 0.7, 1.3), (3.2, 2.05, 0.0), 0xe66a5a)                               # over the open bay
+    box((0.3, 1.7, 1.3), (1.95, 0.85, 0.0), 0xe66a5a)                              # its back wall
+    with plain_parts():
+        box((0.04, 1.7, 1.3), (2.12, 0.85, 0.0), 0x3a2a22)                         # dark inside
+        for sz in (-1, 1):
+            box((2.5, 1.7, 0.04), (3.35, 0.85, sz * 0.63), 0x3a2a22)
+        box((2.5, 0.04, 1.3), (3.35, 1.68, 0.0), 0x3a2a22)
+        box((2.5, 0.03, 1.26), (3.35, 0.015, 0.0), 0x868ba1)                       # its floor
     box((3.0, 0.26, 4.8), (3.2, 2.53, 0.0), 0xfdf4de)
     box((1.4, 4.2, 1.4), (2.4, 2.1, -2.9), 0xe66a5a)
     box((1.6, 0.26, 1.6), (2.4, 4.33, -2.9), 0xfdf4de)
-    fire_engine(4.9, 1.0, 0.0)
+    fire_engine(3.3, 0.0)
     # office blocks behind the shops
     for z, w, d, h, body, roof, top in ((-19.0, 2.4, 2.6, 4.4, 0x8ecae6, 0xe66a5a, 'slab'),
                                         (-13.6, 2.4, 2.4, 5.6, 0xfdf4de, 0x5a8fd8, 'crown'),

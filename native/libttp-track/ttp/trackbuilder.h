@@ -92,15 +92,18 @@ struct LandDef {
                       // 10 snake, 11 ladder (len of road centred on u: the
                       // deck one of the board's snakes or ladders),
                       // 12 shed (len of road centred on u under a roof: no
-                      // snow, its kerb a kerbstone and concrete paving)
+                      // snow, its kerb a kerbstone and concrete paving),
+                      // 13 terrace (a set piece's: the land within r of its
+                      // spine levelled at h over the piece's base, cut and
+                      // filled, back to the land round it over w)
   int piece;          // anchored on this `set` entry (its u, lat, yaw, scale); -1: below
   double u, lat, yaw; // the anchor when piece is -1, like a set piece's; on a
                       // piece, yaw alone turns the form in the piece's frame
   double x, z;        // centre offset in the anchor frame
   double len;         // ridge / plain: length along +Z
-  double r, r1;       // ridge: radius at -Z / +Z end; ring: crest radius; plain: half-width;
+  double r, r1;       // ridge: radius at -Z / +Z end; ring: crest radius; plain, terrace: half-width;
                       // mound: reach toward +X / toward -X
-  double w;           // ring: half-width of the bank; plain: its fade
+  double w;           // ring: half-width of the bank; plain, terrace: its fade
   double rz;          // mound: reach along Z
   double h, h1;       // height at -Z / +Z end (ridge), else h
   double top;         // ridge / ring: the flat crest, a fraction of the radius
