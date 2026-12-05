@@ -10013,8 +10013,7 @@ def igloo_camp():
     # where the snow castle stood (the user's pick): a great igloo and three
     # lesser ones round a trodden yard, every one of ice blocks under a cap of
     # snow, its tunnel and dark doorway turned to the road (+X) or the yard;
-    # a fifth still going up, its blocks cut and stacked beside it with the
-    # saw; a wall of blocks at their back against the wind; the expedition's
+    # a fifth still going up, its blocks cut and stacked beside it; a wall of blocks at their back against the wind; the expedition's
     # gear between them: a loaded cargo sledge and one of fuel drums, skis
     # and poles stood in the snow, crates under a tarp, a line of drying
     # clothes, and the radio mast flying the red flag over it all. Nobody
@@ -10028,8 +10027,6 @@ def igloo_camp():
     glacier_igloo(-2.6, 6.6, 1.4, 0.0, upto=2)                       # the one still going up
     for k, (dx, dz, yw) in enumerate(((1.9, 0.3, 0.2), (2.2, 0.9, -0.3), (2.0, 0.55, 0.6), (2.7, 0.2, 1.1))):
         snowy(box((0.6, 0.36, 0.42), (-2.6 + dx, 0.18 + (0.36 if k == 2 else 0.0), 6.6 + dz), (ICE, ICE2)[k % 2], yaw=yw), 0.35)
-    box((0.08, 0.5, 0.7), (0.4, 0.3, 8.0), 0x868ba1, roll=0.5)       # the snow saw, stood in a block
-    box((0.1, 0.16, 0.2), (0.52, 0.56, 8.3), 0x7a5a3a, roll=0.5)
     for k in range(9):                                               # the wind wall at their back
         a = -1.25 + 0.31 * k
         x, z = -1.8 - 6.3 * math.cos(a), 0.4 + 7.6 * math.sin(a)
@@ -12027,9 +12024,9 @@ def glacier_dog_trail():
     # so the team runs at the racers' height: the near side the racers' way
     # at a dog team's lope, so a car overtakes it, and back along the far
     # side. Six dogs in pairs on the gangline, the sled and its musher behind
-    # (anim_path, each pair a part galloping on its own feet). At the trail's
-    # end nearest the road where the drift begins, the expedition's cargo
-    # sledge left at the kerb, loaded, a flag on a pole over it.
+    # (anim_path, each pair a part galloping on its own feet). Nothing else
+    # stands on the crest: a cargo sledge, its crate, a drum and a flag stood
+    # on the loop's bend and the team ran through them.
     # The drift is built, not the track's land: the ground beside this
     # stretch is held down to the run to the line it flies over (the deck
     # cap), so a landform there never rose. It stands on the plain (the
@@ -12094,17 +12091,6 @@ def glacier_dog_trail():
         rows.append([(x - nx * 0.5, y, z - nz * 0.5), (x + nx * 0.5, y, z + nz * 0.5)])
     for o in sheet(rows, lambda i, j, nn: 'white', 'trail'):
         rowed(o, 7)
-    # the cargo sledge left at the road's end of the trail, its flag over it;
-    # a crate and a fuel drum off-loaded beside it
-    SX, SZ = 1.7, ZC + A + 2.0
-    g = crest(SZ)
-    before = set(bpy.context.scene.objects)
-    cargo_sledge(SX, SZ, ('crates',))
-    box((0.5, 0.42, 0.5), (SX - 0.5, 0.21, SZ - 1.7), 0xfde4c7, yaw=0.3)
-    cyl(0.22, 0.6, (SX + 0.7, 0.0, SZ - 1.3), 0xcf534f, segs=10, stem=True)
-    for o in set(bpy.context.scene.objects) - before:
-        o.location.z += g                              # Blender's up: onto the crest
-    flag_across((SX - 0.2, crest(SZ - 0.9), SZ - 0.9), 1.8, 0xff5040, 'anim_flutter:p=1.8#flag', w=0.8, fh=0.48)
     # wands down the drift's far side marking the trail, draped (what makes
     # the piece drape, so it levels no clearing under the drift)
     def wands():
@@ -12232,13 +12218,13 @@ def glacier_crevasses():
         # the wands: bamboo, a flag at the top of each, red and orange in
         # turn, a few car lengths apart down the route, now one side of it,
         # now the other: the corridor between the near lanes from the camp
-        # south, and north to the bridge, over it, and on up the corridor
-        # beyond
+        # south, and north to the bridge, over it, and one more past it (a
+        # second, further on, stood alone by the road: the user's round 45)
         def mid(a, b, z):
             return 0.5 * (lane_x(*a, z) + lane_x(*b, z)), z
         route = [mid(A, B, CAMP[1] + dz) for dz in (-4.2, -8.7, -13.2, -17.7, -22.2, 4.3, 7.3)]
         route += [(bx + 1.05, BRIDGE + 0.9), (bx - 1.05, BRIDGE - 0.9)]
-        route += [mid(B, C, z) for z in (8.5, 13.0)]
+        route += [mid(B, C, 8.5)]
         for i, (x, z) in enumerate(route):
             x += 0.35 if i % 2 else -0.35
             box((0.1, 1.35, 0.1), (x, 0.6, z), 0xd9b054)
