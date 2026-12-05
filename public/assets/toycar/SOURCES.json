@@ -778,8 +778,6 @@
     "set-wreck-buoy.glb": { "generated": "scripts/gen-set-prototypes.mjs" },
     "skateboard-lite.glb": { "generated": "scripts/gen-set-prototypes.mjs" },
     "skateboard.glb": { "generated": "scripts/gen-set-prototypes.mjs" },
-    "sled-lite.glb": { "generated": "scripts/gen-set-prototypes.mjs" },
-    "sled.glb": { "generated": "scripts/gen-set-prototypes.mjs" },
     "snow-bunker.glb": { "generated": "scripts/gen-set-prototypes.mjs" },
     "snow-pile.glb": { "generated": "scripts/gen-set-prototypes.mjs" },
     "snowman-lite.glb": { "generated": "scripts/gen-set-prototypes.mjs" },

@@ -1209,9 +1209,6 @@ export const TRACKS = {
       { kind: 'ridge', u: 0.42562, lat: -31.519, r: 28, h: 14, top: 0.2, near: 2 },
       { kind: 'ridge', u: 0.48681, lat: -29.416, r: 26, h: 11, top: 0.2, near: 2 },
       { kind: 'ridge', u: 0.62929, lat: -25.667, yaw: -2.48, r: 22, h: 7, top: 0.25, near: 2 },
-      // the second lift's run back down the foothill, west of its line: a
-      // groomed wash, its netting and poles the lift piece's (RUN_GROUND)
-      { kind: 'paint', u: 0.01643, lat: -19, yaw: 90, len: 22, r: 4.5, w: 7, tint: 0xb1c7ec },
       // nothing seeded on the east verge of the run down from the crossings:
       // a pine the east hill raised there stood with its crown behind the
       // deck from the road below
