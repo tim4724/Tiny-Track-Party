@@ -9272,21 +9272,29 @@ RESORT_CHALETS = ((33.0, -33.0, 1.71, 0x9a5f3c), (20.0, -39.5, 2.41, 0xcf534f),
 RESORT_FIRS = ((12.5, -37.5, 1.55, 1.9), (13.0, -41.0, 3.17, 2.1), (25.0, -45.0, 6.55, 1.8))
 # The village's trodden snow, one network: the lane from the door of the
 # valley station's hut along under the lodge's balcony to the far chalet's
-# step, and from every other door a path down to it (or to the next path).
-# Each leaves its door or step square to it and ends at a door, a step or
-# another path, never in the open; the points are the chalets' steps as
-# powder_resort() stands them. The box draws one lane, the hut's door to the
-# lodge's. Lamps stand beside them, clear of every roof.
+# step, a path from every other door down to it (or to the next path), and
+# the lift's three chalets out on the verge (ski_lift(), doors to the road)
+# on a lane of their own along their doors up to it. Each leaves its door or
+# step square to it and ends at a door, a step or another path, never in the
+# open, a hair under the way it ends on (its `y`) so where they meet one lies
+# over the other; the points are the doors and steps as powder_resort() and
+# ski_lift() stand them. The box draws one lane, the hut's door to the
+# lodge's. Lamps stand beside them, clear of every roof and path.
 RESORT_LANE = ((19.73, -31.1), (20.47, -31.39), (22.6, -32.05), (25.5, -32.0), (28.6, -31.5), (31.0, -30.5),
                (32.7, -30.15), (33.3, -30.6), (33.2, -31.32))
-RESORT_PATHS = (((26.5, -35.77), (26.5, -35.0), (26.5, -33.6), (26.2, -32.0)),                      # the lodge's door
-                ((19.84, -37.87), (19.76, -37.07), (20.0, -35.5), (20.9, -33.8), (21.7, -31.8)),    # the upper chalet's, by the lodge
-                ((31.64, -40.77), (31.7, -39.97), (31.5, -38.3), (30.9, -36.6), (30.5, -34.8), (30.0, -33.0),
-                 (29.7, -31.4)),                                                                    # the top chalet's, past its far end
-                ((14.77, -32.88), (14.62, -31.95), (15.6, -32.05), (17.4, -32.6), (19.5, -32.85), (20.6, -33.45)))   # the one by the station, onto the upper's
+RESORT_PATHS = (
+    (0.08, ((26.5, -35.77), (26.5, -35.0), (26.5, -33.6), (26.2, -32.0))),                       # the lodge's door
+    (0.08, ((19.84, -37.87), (19.76, -37.07), (20.0, -35.5), (20.9, -33.8), (21.7, -31.8))),     # the upper chalet's, by the lodge
+    (0.08, ((31.64, -40.77), (31.7, -39.97), (31.5, -38.3), (30.9, -36.6), (30.5, -34.8), (30.0, -33.0),
+            (29.7, -31.4))),                                                                     # the top chalet's, past its far end
+    (0.07, ((14.77, -32.88), (14.62, -31.95), (15.6, -32.05), (17.4, -32.6), (19.5, -32.85), (20.6, -33.45))),   # by the station, onto the upper's
+    (0.08, ((22.29, -19.91), (22.99, -20.29), (24.6, -20.45), (26.6, -20.5), (27.9, -21.3), (28.15, -23.0),
+            (27.95, -26.0), (27.9, -28.3), (28.3, -30.0), (28.7, -31.4))),                       # the verge chalets' lane, from the far one's door
+    (0.07, ((26.57, -22.58), (27.35, -22.42), (28.1, -22.45))),                                  # the middle one's door onto it
+    (0.07, ((26.21, -28.86), (27.0, -29.1), (27.95, -29.2))))                                    # the near one's
 RESORT_LITE_LANE = ((19.73, -31.1), (20.47, -31.39), (22.6, -32.05), (25.2, -32.3), (26.4, -33.4), (26.5, -35.0),
                     (26.5, -35.77))
-RESORT_LAMPS = ((22.2, -30.9), (25.0, -33.3), (28.0, -30.5), (32.1, -37.2), (21.0, -36.3))
+RESORT_LAMPS = ((22.5, -30.7), (25.0, -33.3), (29.7, -29.8), (32.1, -37.2), (21.0, -36.3))
 
 def p45_lane_rows(pts, half, y):
     """The rows of a lane `half` wide either side of the (x, z) points, for
@@ -9353,7 +9361,7 @@ def powder_resort(lite=False):
         # lies over the other instead of fighting it; all of them a little
         # proud of the snow, which the 9 u grid creases between their rows
         ways = [(RESORT_LITE_LANE, 0.65, 0.09)] if lite else \
-            [(RESORT_LANE, 0.65, 0.09)] + [(p, 0.5, 0.07 if n == 3 else 0.08) for n, p in enumerate(RESORT_PATHS)]
+            [(RESORT_LANE, 0.65, 0.09)] + [(p, 0.5, y) for y, p in RESORT_PATHS]
         for pts, half, y in ways:
             for o in sheet(p45_lane_rows(pts, half, y), lambda i, j, nn: 0xd0e8ff, 'lane'):
                 snowy(o, 0.3)
