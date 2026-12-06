@@ -1100,8 +1100,7 @@ private:
             float* bed) const;
     // The landforms' tints at (x, z), multiplied: what the ground's colour
     // wears there over groundTint (a glacier's ice, a piste).
-    // `grass`, if asked, how fully a green tint lies there (the downs' turf).
-    filament::math::float3 landTint(float x, float z, float* grass = nullptr) const;
+    filament::math::float3 landTint(float x, float z) const;
     float roadLift(const TrackBin& tb, float x, float z, float& edge) const;
     // Per set piece that brings its own ground (SET_GROUND), how far over the
     // plain it stands, as it was modelled on it, levelling no clearing: 0, or
@@ -1313,7 +1312,6 @@ private:
     // handed out by groundGrid() so the follow camera keeps clear of it.
     ttp::rt::GroundGrid mGroundGrid;
     void buildTerrainGrid(const TrackBin& tb);
-    void reviewDowns(const TrackBin& tb, const std::vector<float>& grass);
     // THE VERGE BAND (buildVergeBand): the ground beside the road, as a strip
     // that follows it, rows kBandRow out from the kerb's outer foot on rings
     // at most kBandStep apart (closer through a turn, over a crest, or where
@@ -1373,6 +1371,15 @@ private:
     static constexpr float kStiltMatch = 0.6f, kStiltNear = 2.0f, kStiltFade = 2.5f;
     static constexpr float kApronFull = kVergeLow - 0.1f, kApronNone = kVergeLow + 0.4f, kApronCut = 0.3f;
     static constexpr float kBandBlend = 8.0f, kBandLift = 0.05f, kBandTuck = 0.12f;
+    // Inside a bend whose reach cuts the band short, the hand-over runs this
+    // far up to the reach, from no nearer the kerb than the apron's end, where
+    // the reach leaves at least kReachBlendMin past it; where the land there
+    // stands kReachTall or more over the grid, kReachRun a unit it stands
+    // over, the rows from kReachRow0 on spread out to the end, which comes
+    // back out along the road kReachGrow a unit (buildVergeBand).
+    static constexpr float kReachBlend = 3.0f, kReachBlendMin = 1.0f;
+    static constexpr float kReachTall = 0.6f, kReachRun = 3.0f, kReachGrow = 0.5f, kReachFoot = 2.0f;
+    static constexpr int kReachRow0 = 3;
     // Another road's band takes the ground nearer it when its deck stands
     // within kBandRival of this one's; a deck further above or below is a
     // bridge or the road under one, and only holds the band under it.

@@ -798,7 +798,7 @@ float TtpRenderer::landforms(float x, float z, float edge, float lift, float hil
 // crest, fading down its flank to the foot; over a plain or paint its width,
 // fading over `w`. Colour only, sampled at the grid's vertices, so a tint
 // reads as a broad wash, never an edge.
-float3 TtpRenderer::landTint(float x, float z, float* grass) const {
+float3 TtpRenderer::landTint(float x, float z) const {
     float3 c{ 1.0f };
     for (const LandShape& s : mLand) {
         if (s.tint == float3{ 1.0f } || s.kind == 7 || x <= s.x0 || x >= s.x1 || z <= s.z0 || z >= s.z1) continue;
@@ -819,7 +819,6 @@ float3 TtpRenderer::landTint(float x, float z, float* grass) const {
             default: w = crest(d / (s.r + (s.r1 - s.r) * at)); break;   // ridge, fan
         }
         c *= mix(float3{ 1.0f }, s.tint, w);
-        if (grass && s.tint.y > s.tint.x && s.tint.y > s.tint.z) *grass = std::max(*grass, w);
     }
     return c;
 }
@@ -913,12 +912,11 @@ void TtpRenderer::buildTerrainGrid(const TrackBin& tb) {
     mGroundDell.assign(nv, 0.0f);
     mGroundBed.assign(nv, 0.0f);
     mGroundTint.assign(nv, float3{ 1.0f });
-    std::vector<float> grass(tb.look.empty() ? 0 : nv, 0.0f);
     for (int r = 0; r <= rows; r++) {
         for (int c = 0; c <= cols; c++) {
             const size_t v = vi(c, r);
             // A paint ends short of the shelf: no grass on the damp sand.
-            mGroundTint[v] = landTint(mTerrainX0 + c * sx, mTerrainZ0 + r * sz, grass.empty() ? nullptr : &grass[v]);
+            mGroundTint[v] = landTint(mTerrainX0 + c * sx, mTerrainZ0 + r * sz);
             if (!mWetLine.empty()) {
                 mGroundTint[v] = mix(float3{ 1.0f }, mGroundTint[v], smooth01((shoreDist(mWetLine,
                         mTerrainX0 + c * sx, mTerrainZ0 + r * sz, 1.0f + kBeachRamp) - 1.0f) / kBeachRamp));
@@ -946,52 +944,6 @@ void TtpRenderer::buildTerrainGrid(const TrackBin& tb) {
                 y += std::max(0.0f, -d2) / 8.0f;
             }
             mGroundGrid.h[v] = std::max(tb.groundY - bedSink(x, z), std::min(y, mTerrainCap[v]));
-        }
-    }
-    if (!grass.empty()) reviewDowns(tb, grass);
-}
-
-// THE DOWNS' REVIEW LOOKS (tb.look, ttp_display_review_look): two of the ways
-// Tidepool's grassy downs could read as real land, laid on the turf (the
-// green-tinted land) for the user to compare; the third, rock and gorse grown
-// out of them, is a piece and land authored `look` (tracks.js). From the
-// grid's own shape, so a wash follows the hill as it is drawn and changes
-// within no 9 u facet: a whole facet turned to rock read as a grey panel.
-//   downs-b  the reef's rock where the turf is steepest, the grass on the
-//            gentle top and the beach's sand up the foot
-//   downs-c  the grass drier and yellower on the high ground the sun stands
-//            over, a deeper green in the hollows and on the shaded side
-void TtpRenderer::reviewDowns(const TrackBin& tb, const std::vector<float>& grass) {
-    const bool slope = tb.look == "downs-b";
-    if (!slope && tb.look != "downs-c") return;
-    // Multipliers over the sand canvas (landTint's): the reef's rock (the
-    // set pieces' grey), dry downland grass, a deep turf green.
-    const float3 rock{ 0.215f, 0.285f, 0.74f }, dry{ 0.68f, 0.74f, 0.36f }, deep{ 0.09f, 0.27f, 0.13f };
-    const int cols = mGroundGrid.cols, rows = mGroundGrid.rows;
-    const auto h = [&](int c, int r) {
-        return mGroundGrid.h[gridIndex(std::min(cols, std::max(0, c)), std::min(rows, std::max(0, r)))];
-    };
-    for (int r = 0; r <= rows; r++) {
-        for (int c = 0; c <= cols; c++) {
-            const size_t v = gridIndex(c, r);
-            const float g = grass[v];
-            if (g <= 0) continue;
-            const float3 n = gridVertexNormal(c, r);
-            const float over = mGroundGrid.h[v] - tb.groundY;
-            float3& t = mGroundTint[v];
-            if (slope) {
-                const float steep = smooth01((0.85f - n.y) / 0.05f);         // from 32 degrees, all by 37
-                const float foot = 1.0f - smooth01((over - 0.4f) / 1.2f);    // sand to 1.6 u up
-                t = mix(t, float3{ 1.0f }, foot * g);
-                t = mix(t, rock, steep * g);
-            } else {
-                const float sun = smooth01((dot(n, kToSun) - 0.85f) / 0.12f) * smooth01((over - 1.0f) / 8.0f);
-                const float hollow = 0.25f * (h(c - 1, r) + h(c + 1, r) + h(c, r - 1) + h(c, r + 1)) - h(c, r);
-                const float shade = std::max(smooth01((hollow - 0.05f) / 0.3f),
-                                             smooth01((0.86f - dot(n, kToSun)) / 0.08f));
-                t = mix(t, dry, sun * g);
-                t = mix(t, deep, shade * g * (1.0f - sun));
-            }
         }
     }
 }
@@ -1346,6 +1298,71 @@ void TtpRenderer::buildVergeBand(const TrackBin& tb) {
     std::vector<float> lift(P.size(), 0.0f);   // how far over the grid it stands
     std::vector<float> held(P.size(), 1e30f);  // how far over the grid a footprint lets it stand
     std::vector<float> clearY(P.size(), 1e30f);  // the highest another strand's deck lets it stand
+    // INSIDE A TIGHT BEND the rows stop at the bend's reach, and so does the
+    // hand-over (below), so the last row lies on the grid: a hand-over ending
+    // past the reach leaves that row at the land's height over the grid's, a
+    // step that reads as a thin fin up a `near` form's flank, notched ring by
+    // ring. Never into the apron: a bend too tight for both keeps the band's
+    // own end. Where a TALL flank stands at the reach (kReachTall over the
+    // grid, which lies in the trough the deck cap pulls round the bend's
+    // inside) the band eases down to the grid over kReachRun a unit it
+    // stands over it, its rows from kReachRow0 spread evenly out to the end
+    // so the ease is drawn (at their usual places the last ones pile up at
+    // the reach and draw it as one straight face, a trench). The end is the
+    // least reach two rings either way (the reach jitters ring to ring) and
+    // comes back out along the road no faster than kReachGrow a unit, so
+    // neighbouring rings never hand over far apart (a crease between them).
+    const auto endOf = [&](size_t q) {
+        return lerp(kBandRow[kBandNarrow], lerp(kBandRow[R - 1], kDuneRow[R - 1], sandy[q]), wide[q]);
+    };
+    // ...but not where a piece stands in the band's reach, on this ring or two
+    // either way: the land it stands on stays (eased away, it leaves the
+    // piece hanging), and the band there ends as at any other tight bend.
+    std::vector<uint8_t> footIn(edges.size(), 0), footNear(edges.size(), 0);
+    for (size_t q = 0; q < edges.size(); q++) {
+        const Edge& e = edges[q];
+        for (float o = kApronLevel; o < std::min(e.reach, kBandRow[R - 1]) && !footIn[q]; o += 0.5f) {
+            const float x = e.E.x + e.l.x * o, z = e.E.z + e.l.y * o;
+            footIn[q] = std::any_of(mSetFeet.begin(), mSetFeet.end(), [&](const SetFoot& f) {
+                // (a speck is a piece that only drapes on the land: it follows it)
+                if (std::max(f.hx, f.hz) < 0.5f) return false;
+                const float dx = x - f.x, dz = z - f.z;
+                return std::fabs(dx * f.ax + dz * f.az) < f.hx + kReachFoot
+                    && std::fabs(dz * f.ax - dx * f.az) < f.hz + kReachFoot;
+            });
+        }
+    }
+    for (size_t q = 0; q < edges.size(); q++) {
+        const int k = (int) (q / 2), side = (int) (q % 2);
+        for (int d = -2; d <= 2; d++) footNear[q] |= footIn[(size_t) ((k + d + K) % K) * 2 + side];
+    }
+    std::vector<float> tallEnd(edges.size(), 1e30f), end(edges.size());
+    for (size_t q = 0; q < edges.size(); q++) {
+        const int k = (int) (q / 2), side = (int) (q % 2);
+        const Edge& e = edges[q];
+        float reach = e.reach;
+        for (int d = -2; d <= 2; d++) reach = std::min(reach, edges[(size_t) ((k + d + K) % K) * 2 + side].reach);
+        if (footNear[q] || reach >= endOf(q) || reach - (kApronLevel + e.run) < kReachBlendMin) continue;
+        const float px = e.E.x + e.l.x * reach, pz = e.E.z + e.l.y * reach;
+        const float field = landAt(e, px, pz, reach), grid = mGroundGrid.gridAt(px, pz);
+        if (std::min(field, grid + kBandOver + mNearRise) - grid >= kReachTall) tallEnd[q] = reach;
+    }
+    for (size_t q = 0; q < edges.size(); q++) {
+        const int side = (int) (q % 2);
+        const float s0 = rings[sel[q / 2]].s;
+        end[q] = endOf(q);
+        for (int j = 0; j < K; j++) {
+            const size_t qj = (size_t) j * 2 + side;
+            if (tallEnd[qj] > 1e29f) continue;
+            float ds = std::fabs(rings[sel[j]].s - s0);
+            ds = std::min(ds, tb.length - ds);
+            end[q] = std::min(end[q], tallEnd[qj] + kReachGrow * ds);
+        }
+        // (not into the apron, nor past what this ring's own rows reach)
+        if (footNear[q] || end[q] - (kApronLevel + edges[q].run) < kReachBlendMin || end[q] > edges[q].reach) {
+            end[q] = endOf(q);
+        }
+    }
     for (int k = 0; k < K; k++) {
         const float s = rings[sel[k]].s;
         for (int side = 0; side < 2; side++) {
@@ -1355,13 +1372,31 @@ void TtpRenderer::buildVergeBand(const TrackBin& tb) {
             // A dune's rings lay their rows where it falls (kDuneRow), its
             // foot inside the band.
             const auto rowAt = [&](int r) { return lerp(kBandRow[r], kDuneRow[r], sandy[q]); };
-            const float b0 = lerp(lerp(kBandBlend, kBandRow[kBandNarrow] + 1.0f, wide[q]), rowAt(R - 2), sandy[q]);
-            const float b1 = lerp(kBandRow[kBandNarrow], rowAt(R - 1), wide[q]);
+            float b0 = lerp(lerp(kBandBlend, kBandRow[kBandNarrow] + 1.0f, wide[q]), rowAt(R - 2), sandy[q]);
+            float b1 = lerp(kBandRow[kBandNarrow], rowAt(R - 1), wide[q]);
+            // Inside a tight bend (above): eased to a tall flank's grid, or
+            // ending at the reach over kReachBlend.
+            const float apronEnd = kApronLevel + e.run;
+            const bool spread = end[q] < b1 - 1e-3f;
+            if (spread) {
+                b1 = end[q];
+                const float px = e.E.x + e.l.x * b1, pz = e.E.z + e.l.y * b1;
+                const float field = landAt(e, px, pz, b1), grid = mGroundGrid.gridAt(px, pz);
+                const float over = std::max(0.0f, std::min(field, grid + kBandOver + mNearRise) - grid);
+                b0 = std::max(apronEnd, std::min(b0, b1 - std::max(kReachBlend, kReachRun * over)));
+            } else if (e.reach < b1 && e.reach - apronEnd >= kReachBlendMin) {
+                b1 = e.reach;
+                b0 = std::max(apronEnd, std::min(b0, b1 - kReachBlend));
+            }
+            const auto rowO = [&](int r) {
+                if (!spread || r < kReachRow0) return std::min(rowAt(r), e.reach);
+                return lerp(rowAt(kReachRow0), b1, (float) (r - kReachRow0) / (R - 1 - kReachRow0));
+            };
             const float dune = duneAt[q];
             for (int r = 0; r < R; r++) {
                 // The first row tucks under the kerb, kBandKerbIn short of
                 // its inner face (a wide bank's foot is under the bank too).
-                const float o = r == 0 ? std::min(kBandRow[0], kBandKerbIn - cw) : std::min(rowAt(r), e.reach);
+                const float o = r == 0 ? std::min(kBandRow[0], kBandKerbIn - cw) : rowO(r);
                 const float px = e.E.x + e.l.x * o, pz = e.E.z + e.l.y * o;
                 const size_t v = vi(k, side, r);
                 const float field = landAt(e, px, pz, o);
@@ -3020,13 +3055,15 @@ const GroundPalette& groundPalette(uint32_t kind) {
     // a band runs on across them unbroken. The plain lies in the middle of
     // band 0, the base colour, so the flat keeps the colour it always had
     // and the apron's small rise by the kerb barely moves it; the contour
-    // bands are a shade off it: the sand's most, since its hills wear the
-    // landforms' dark green tint, which takes half the contrast, and the
-    // badlands' a hue wobble toward rust.
+    // bands are a shade off it, the badlands' a hue wobble toward rust. The
+    // sand's are faint: a stronger swing reads the beach's green downs as
+    // hard dark and light strips, while this one still shows a rise up close
+    // and all but goes from the chase camera's distance (it lightens a
+    // striped hill's mean a little).
     // Snow is one white (its bands stood as pleats down a mountain's face);
     // the playroom's planks keep their edges: they are boards, not ground.
     static const GroundPalette sand{ 8, 0xdec896,
-            [](int i, float* f) { f[0] = f[1] = f[2] = i % 2 ? 0.82f : 1.0f; }, 1.0f };
+            [](int i, float* f) { f[0] = f[1] = f[2] = i % 2 ? 0.955f : 1.0f; }, 1.0f };
     static const GroundPalette redrock{ 8, 0xd39671,
             [](int i, float* f) {
                 const bool rust = i % 2;

@@ -365,10 +365,6 @@ struct Theme {
   std::vector<GallerySpot> gallerySpots;
   std::vector<std::string> galleryCars;   // kit car GLB base names, slot order
   std::vector<std::string> galleryNamed;  // always-loaded item GLBs, slot order
-  // THE REVIEW LOOK in force (look_in_force), "" in the shipped world: an
-  // option built for the user to compare. Post-corpus, like the gallery's.
-  // The renderer reads it for the options that are ground colour, not rows.
-  std::string look;
 };
 
 // ---- boost accent -----------------------------------------------------------

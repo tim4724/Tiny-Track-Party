@@ -588,7 +588,17 @@ to do both:
   grid's height a row out: at a massif's foot that chord runs over the
   grid's concave foot as a pale sliver standing out of the slope. Where the grid cannot draw what stands at the usual
   end (a `near` flank the cap pulls down) it runs on to its last row, eased
-  along the road. Every band vertex is paid in every cell that sees it, so
+  along the road. Inside a tight bend its rows stop short of the bend's
+  centre (its reach), and the hand-over ends there too, never in the
+  apron: ending past the reach, it leaves the last row at the flank's
+  height over the grid, a step that reads as a fin up a hill inside the
+  bend, notched ring by ring. Where a tall flank stands there over the grid
+  (which lies in the trough the deck cap pulls round a bend's inside), the
+  band eases down over a run scaled by that height, its rows spread out to
+  the end and the end eased along the road: a short fixed dive with its
+  rows piled at the reach cuts a trench and a straight crease down the
+  flank. Not where a piece stands in the band there: its land stays, as at
+  any other tight bend. Every band vertex is paid in every cell that sees it, so
   it ends at the first row past the apron from which on it would only copy
   the grid (`kBandFlat`): over most of a lap it is a strip a couple of units
   wide (`npm run budget:scene` prices it).

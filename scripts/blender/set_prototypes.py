@@ -2082,23 +2082,23 @@ def bch42_gulls(chain, ctrl, birds, span=0.8, speed=4.5):
         with animated('anim_path:c=%s:p=%.2f:f=3:o=%.3f#%s%d' % (chain, period, o, chain, n), (0.0, 0.0, 0.0)):
             bch42_gull_wing(span, '%s%d' % (chain, n), (3.4 + 0.9 * n, (0.37 * n + 0.21 * len(chain)) % 1.0))
 
-# REVIEW LOOK downs-a (round 47, tracks.js `look`): the east downs as a
-# coast's downs with what grows and breaks out on them GROWN INTO the land,
-# for the user to compare with the turf's own colour (the renderer's downs-b
-# and downs-c). The reef's rock breaks out in TORS where the hill steepens to
-# its crest: stacks of the knoll's rounded lumps, a car's height and more,
+# Tidepool's east downs (rounds 47-48) as a coast's downs with what grows and
+# breaks out on them GROWN INTO the land. The reef's rock breaks out in TORS
+# where the hill steepens to its crest: stacks of the knoll's rounded lumps, a car's height and more,
 # their feet run deep into the slope and the turf over their crowns (round
 # 45's low wide lumps lay on the hill as flat stepping stones). Gorse grows
 # in the shelter of each tor on its downhill side and in a few round drifts
 # lower down, each clump of mounds sunk into the turf, some in flower (its
-# lines of clumps read as hedges); the land under them is washed browner
-# (tracks.js). One draped part that claims no ground, on the downs' summit
-# row; +X is the road.
+# lines of clumps read as hedges). The turf under them is the downs' own
+# green: a ground tint washing it browner round the tors and darker under the
+# gorse came out as odd polygons in another green, since the ground's colour
+# changes only at its 9 u grid's corners. One draped part that claims no
+# ground, on the downs' summit row; +X is the road.
 # (x, z, yaw, size, lumps): no two alike, unevenly over the hill, the biggest
 # on the flank the road sees; (x, z, spread, mounds): each clump its own size,
 # some in a tor's lee and some on their own.
 B47_TORS = ((9.5, 3.0, 0.4, 1.2, 3), (4.5, -8.5, 1.9, 0.8, 2), (-7.0, 10.5, 3.1, 1.0, 2), (1.0, -0.5, 4.4, 0.6, 1))
-B47_GORSE = ((12.5, 4.5, 1.6, 5), (5.5, -11.5, 1.0, 3), (-13.0, -8.0, 2.2, 7), (15.0, -5.0, 1.3, 4),
+B47_GORSE = ((12.5, 4.5, 1.6, 5), (1.5, -12.0, 1.0, 3), (-19.0, -7.0, 2.2, 7), (15.0, -5.0, 1.3, 4),
              (7.0, 14.0, 1.8, 5), (-3.0, 15.5, 1.1, 3))
 
 def b47_mound(r, at, color, yaw, row):
@@ -2106,10 +2106,12 @@ def b47_mound(r, at, color, yaw, row):
     box's twenty-faced one shaded flat read as an angular plate."""
     o = rowed(sphere(r, at, color, subdiv=1 if LITE else 2, flat=False, scale=(1.2, 0.6, 1.05), yaw=yaw), row)
     if LITE:
+        # (the twenty faces meet at 42 degrees, past sphere()'s 40, so its
+        # edges came out sharp: kept, the mounds drew as faceted slabs)
         bpy.ops.object.select_all(action='DESELECT')
         o.select_set(True)
         bpy.context.view_layer.objects.active = o
-        bpy.ops.object.shade_smooth()
+        bpy.ops.object.shade_smooth(keep_sharp_edges=False)
     return o
 
 def b47_downs_build():
@@ -14764,24 +14766,36 @@ def village_street_d():
 def village_church():
     # The church: nave along Z under a slate roof, the tower at its -Z end
     # carrying the spire (the tallest thing in the village, about six cars),
-    # a porch on the road side (+X), the clock; yews and headstones in the
-    # churchyard behind. The churchyard is the open green the church stands
-    # on, with no wall round it (round 46: walled, it read from the road as
-    # the rim of a raised platform, and a low wall along the road still
-    # did): the lychgate at the verge and a gravel path from it to the
-    # porch; on the green beside the path the maypole stands, its ribbons
-    # loose in the breeze. Nothing here drapes and the piece brings no
-    # ground of its own, so the renderer levels the yard a clearing, whose
-    # fade is the slope the land behind and beside it rises from: on a
-    # terrace of its own (SET_GROUND) it could not stand near the road,
-    # whose ground cap cut the terrace from under the green.
+    # the clock, and on the road side (+X) a door in the nave's own wall
+    # (round 48: no porch, and no lychgate where the path starts); yews and
+    # headstones in the churchyard behind. The churchyard is the open green
+    # the church stands on, with no wall round it (round 46: walled, it read
+    # from the road as the rim of a raised platform, and a low wall along
+    # the road still did); the path from the door is y48_church_way's, on
+    # the green beside it the maypole, its ribbons loose in the breeze.
+    # Nothing here drapes and the piece brings no ground of its own, so the
+    # renderer levels the yard a clearing on the land as it lies, cutting
+    # the slope behind back in its own gentle fade. It stands up the east
+    # terrace from the road (round 49, to be seen above the verge): nearer
+    # the road the ground's grid is held down to the road's own height (the
+    # deck cap), so neither a landform nor a terrace of its own (round 46)
+    # could raise the green, and it levelled at the road's foot.
+    # The yard is kept compact (the yews close behind, the maypole close in
+    # front) and the row turned square to the grid, so the whole footprint
+    # lies inside one 9 u cell of the ground's grid, between the road's
+    # capped cell and the hill's next one: a clearing caps every grid
+    # triangle its footprint touches, and a footprint reaching a hand into
+    # the cell behind flattened that whole cell in one tier and stood its far
+    # corner up as a lone peak in the other, the two models' boxes a
+    # millimetre apart (round 49).
     STONE, SLATE = 0xfde4c7, 0x4f5260
     F = local(0, 0, 0)
     D, L, H = 8.0, 16.0, 6.5
-    gable_roof(F, 0.0, 0.0, D, L, H, SLATE, STONE, pitch_deg=45.0)
+    SUNK = 1.0                                            # the walls run on under the green, which falls a little to the road
+    gable_roof(F, 0.0, 0.0, D, L, H, SLATE, STONE, pitch_deg=45.0, sunk=SUNK)
     TZ = -L / 2 - 2.6
     T = 5.6
-    box((T, 14.0, T), (0, 7.0, TZ), STONE)
+    box((T, 14.0 + SUNK, T), (0, 7.0 - SUNK / 2, TZ), STONE)
     for sx in (-1, 1):                                    # the tower's corner pinnacles
         for sz in (-1, 1):
             box((0.8, 1.4, 0.8), (sx * (T / 2 - 0.4), 14.7, TZ + sz * (T / 2 - 0.4)), STONE)
@@ -14793,26 +14807,24 @@ def village_church():
     for z in (-5.0, -1.0, 5.0):                                           # tall windows, both sides
         window(F, 0.0, D / 2, 3.6, z, w=1.0, h=2.8, glass=0x6794d9)       # (the far side's road sees its back)
         window(F, math.pi, -D / 2, 3.6, z, w=1.0, h=2.8, glass=0x6794d9)
-    # the porch on the road side
-    PF = local(D / 2 + 1.5, 2.6, 0.0)
-    box((3.0, 3.0, 3.0), PF(0, 1.5, 0), STONE)
-    bld_door(PF(1.5, 0, 0), 0.0, 0x7a5a3a, trim=None, w=1.3, h=2.3)
-    box((3.4, 0.4, 3.8), PF(-0.1, 3.2, 0), SLATE)
+    GZ = 2.0                                                              # the door, between the road side's windows,
+    bld_door((D / 2, 0, GZ), 0.0, 0x7a5a3a, trim=None, w=1.6, h=3.0)       # where the path comes in
     # the churchyard behind: two yews, headstones. The yews are the orchard's
     # make, Ribbon's one tree family (round lobes up a bare trunk, the
     # darker of its two greens): a cone on a stick read as a fir, which only
     # the snow cup has (round 46).
     # Both tiers the full tier's lobes: the box's (rprop_lobe's, twelve
     # corners) came to a point drawn up tall, a fir again.
+    YX = -D / 2 - 3.5
     for z in (-6.0, 6.0):
-        rprop_round(trees_trunk((-D / 2 - 4.5, -0.3, z), 0.4, 2.4, 0.3))
-        sphere(2.2, (-D / 2 - 4.5, 3.6, z), 0x5f9f4a, subdiv=2, flat=False, scale=(1.0, 1.3, 1.0))
-        sphere(1.4, (-D / 2 - 4.4, 6.1, z + 0.2), 0x5f9f4a, subdiv=2, flat=False, scale=(1.0, 1.3, 1.0))
+        rprop_round(trees_trunk((YX, -0.3, z), 0.4, 2.4, 0.3))
+        sphere(2.2, (YX, 3.6, z), 0x5f9f4a, subdiv=2, flat=False, scale=(1.0, 1.3, 1.0))
+        sphere(1.4, (YX + 0.1, 6.1, z + 0.2), 0x5f9f4a, subdiv=2, flat=False, scale=(1.0, 1.3, 1.0))
     for k in range(4):
         box((0.25, 1.0, 0.7), (-D / 2 - 2.0 - (k % 2) * 2.2, 0.5, -2.0 + (k // 2) * 3.0), 'grey')
     # the green: the maypole to one side of the path
-    MX, MZ = D / 2 + 8.0, -5.0
-    box((0.35, 9.0, 0.35), (MX, 4.5, MZ), 'white')
+    MX, MZ = D / 2 + 6.0, -5.0
+    box((0.35, 9.0 + SUNK, 0.35), (MX, 4.5 - SUNK / 2, MZ), 'white')
     cyl(0.5, 0.5, (MX, 9.0, MZ), 0xff5040, segs=8)
     COLS = (0xff5040, 0x339cf2, 0xffc044, 0x22c46e, 0xa259e6, 0xf8f8fb, 0x339cf2, 0xff5040)
     cyl(0.75, 0.5, (MX, 8.2, MZ), 0xffc044, segs=8)
@@ -14821,17 +14833,36 @@ def village_church():
         ax, az = MX + 0.6 * math.cos(a), MZ + 0.6 * math.sin(a)
         with animated('anim_sway:a=z:d=14:p=%.2f#rib%d' % (2.4 + 0.25 * k, k), (ax, 8.3, az), yaw=-a):
             strut((ax, 8.3, az), (MX + 2.2 * math.cos(a), 2.6, MZ + 2.2 * math.sin(a)), 0.12, COLS[(k + 3) % 8])
-    # the lychgate opposite the porch, where the path meets the verge: two
-    # oak posts under a little slate roof
-    WX1, GZ, GW = D / 2 + 14.0, 2.6, 2.4
-    for sz in (-1, 1):
-        box((0.6, 3.6, 0.6), (WX1, 1.8, GZ + sz * (GW / 2 + 0.4)), 0x7a5a3a)
-    gable_roof(local(WX1, GZ, math.pi / 2), math.pi / 2, 0.0, 2.6, GW + 2.2, 3.4, SLATE, 0x7a5a3a, pitch_deg=45.0, t=0.3, over=0.3, walls=False)
-    # the path: gravel from the gate to the porch, a hand over the yard (flat
-    # on it, the levelled lawn comes through), a bench beside it
-    box((WX1 - D / 2 - 2.6, 0.24, 1.9), ((WX1 + D / 2 + 3.0) / 2, 0.1, GZ), 'cream')
-    bench((MX + 2.5, 0, GZ + 3.2), yaw=math.pi)
+    bench((6.5, -0.2, GZ - 5.5), yaw=math.pi / 2)                          # on the green by the door, looking out over the valley (its feet a hair in the grass)
     join_still('church')
+
+# Ribbon: the church's path to the village (round 48): ONE path from the
+# church's door down the slope to the verge and along it round the outside
+# of the bend to the street's pavement (the `street` landform's paving), so
+# the church stands on a way from the village. It meets the
+# pavement's side past the pavement's tapered end, where the slab stands a
+# finger over the grass (at the taper the kerb's rise made a kerb-high
+# step), and runs on under its edge; it is the pavement's cream. Neither
+# end has a gate or a roof. World points, the church and the pavement as
+# they stand (tracks.js, the gallery's layout()), built like the canyon's
+# ways (cyn_local) in the frame of the way's own row, which stands where the
+# church's does: a move of the church or the road moves the row, never the
+# way. A draped print that claims no ground.
+Y48_CHURCH_FRAME = (56.67, 125.704, 180.0)
+Y48_CHURCH_WAY = [(55.48, 125.08), (53.9, 124.95), (52.4, 124.2), (50.8, 122.3), (49.6, 119.3), (48.9, 116.2),
+                  (48.76, 113.2), (49.56, 108.26), (49.65, 103.24), (48.9, 98.75), (47.69, 95.47), (46.62, 93.2),
+                  (45.63, 92.14), (44.84, 91.82)]
+
+@piece(REAL)
+def y48_church_way():
+    def floor():
+        line = [(4 * x, 4 * z) for x, z in cyn_local(Y48_CHURCH_FRAME, Y48_CHURCH_WAY)]   # build units: four a world unit (REAL)
+        playground_path(line, w=2.4, y=0.06, row=9, color='cream', hill=True)   # (row 9: the pavement's cream as both light)
+    draped('floor', floor)
+    # Its footprint: a stone buried at the church's anchor. Prints alone keep
+    # the box of the whole way, across the bend's verge, and a piece's box
+    # holds the verge band down under it.
+    on_a_rise()
 
 @piece(REAL)
 def windmill():
@@ -18255,9 +18286,9 @@ def sample_path_curve(pts, step):
     return line
 
 
-def playground_path(pts, w=2.6, y=0.1, row=26, step=3.0, hill=False):
-    """A gravel path through `pts` (x, z), cut into short lengths so it drapes.
-    On a `hill` it drapes finer, a corner down its middle too and a length
+def playground_path(pts, w=2.6, y=0.1, row=26, step=3.0, hill=False, color='gravel'):
+    """A gravel path (or one of `color`) through `pts` (x, z), cut into short
+    lengths so it drapes. On a `hill` it drapes finer, a corner down its middle too and a length
     every metre: the ground's 9 u chords fold over a hill, and a path
     draped only at its edges every three metres went under the grass at
     each fold (round 45). It lies a little higher there, too: where the
@@ -18275,7 +18306,7 @@ def playground_path(pts, w=2.6, y=0.1, row=26, step=3.0, hill=False):
         l = math.hypot(dx, dz)
         verts += [(x - dz / l * w / 2 * s, y, z + dx / l * w / 2 * s) for s in across]
     faces = [(m * i + c, m * i + c + 1, m * (i + 1) + c + 1, m * (i + 1) + c) for i in range(len(line) - 1) for c in range(m - 1)]
-    return rowed(ground_poly(verts, faces, 'gravel'), row)
+    return rowed(ground_poly(verts, faces, color), row)
 
 def playground_blob(x, z, r, seed, color, row, y, n=10, stretch=1.0):
     """A ragged round print: grass worn to earth, a pad of rubber. One wider
@@ -18575,11 +18606,12 @@ def playground_hedge(pts, h=2.1, t=1.6, sunk=0.5, color=0x4f9a48):
     than the lawn it stands on (the lawn's own green, it was lost against
     it), running on `t / 2` past either end like bld_hedge's block. ONE
     plain solid, the same square section all along it and in both tiers
-    (the maze's make), mitred at its corners and cut nowhere else: each
-    straight length is one block, draped by its ends, so it stands level
-    and even. Round 47: cut every stride and draped there, it climbed the
-    hill's foot where that came into its line and stood sheared across, its
-    top lumpy, and its top edges cut back in one tier only."""
+    (the maze's make), mitred at its corners and cut nowhere else. Build it
+    inside an `anim_drape` block, which stands it level as one rigid part on
+    the ground under the block's pivot. Draped vertex by vertex (round 47)
+    each corner of its ends took the ground under it, so where the hill's
+    foot came under an end the block stood sheared, its top tilted across
+    and sloping along."""
     import bmesh
     pts = [tuple(p) for p in pts]
     def unit(a, b):
@@ -18657,14 +18689,17 @@ def playground_lawn_build(lite):
         playground_bed(6.5, 3.4, 26, lite)
     draped('floor', floor)
     X0 = PLAY_X0 - 2.0
-    # Round the bend end's corner and along the back until it runs into the
-    # hill, its square end where the bank behind it stands about half its
-    # height: on to the slide's gap, the ground's grid laid the hill's foot
-    # (one vertex's slope, which the slide lies on too) up its back nearly
-    # to its top, and it read as a wall buried in the bank (round 47). The
-    # bank is the yard's edge from there to the slide.
-    playground_hedge(((PLAY_X1 - 1.0, PLAY_Z0 - 2.0), (X0, PLAY_Z0 - 2.0), (X0, -13.6)))
-    playground_hedge(((X0, PLAY_SLIDE_GAP[1] + 0.6), (X0, PLAY_Z1 + 1.5)))
+    # Round the bend end's corner and along the back to the slide, and on
+    # from its far side to the yard's far end: one rigid part standing level
+    # at the yard's ground under its corner, so its top is one height all
+    # along. Short of the slide the hill's bank lies up its back: the
+    # ground's 9 u grid lays it from a vertex just inside the hedge's line
+    # up to one on the hill's face, which the slide's slope rises to as
+    # well, so nothing but the hill itself can lower it (round 48: cutting
+    # a clearing there would cap that vertex and flatten the slide's hill).
+    with animated('anim_drape#hedge', (X0, 0.0, PLAY_Z0 - 2.0)):
+        playground_hedge(((PLAY_X1 - 1.0, PLAY_Z0 - 2.0), (X0, PLAY_Z0 - 2.0), (X0, PLAY_SLIDE_GAP[0] - 0.6)))
+        playground_hedge(((X0, PLAY_SLIDE_GAP[1] + 0.6), (X0, PLAY_Z1 + 1.5)))
     # The cherries behind the hedge stand at the hill's foot, where it is
     # level: on its face (some 40 degrees by the slide) a tree's petals lay
     # tilted with the slope and read edge-on as a sliver (round 46); the one
@@ -20807,7 +20842,7 @@ def kelp_line():
 lite_too('headland-arch', 'seal-skerry', 'fishing-boat', 'kelp-line')
 # Round 25: the reef's ribs and pools on the box, three ribs for five and half the kelp.
 lite_too('tide-ledges', 'reef-pool-a', 'reef-pool-b')
-# Round 47: the downs' review look on the box, three tors in two lumps and half the gorse.
+# Round 47: Tidepool's downs on the box, three tors in two lumps and half the gorse.
 lite_too('b47-downs')
 
 # ---- round 24: Driftwood, the storm track ----
@@ -31541,7 +31576,7 @@ def k46_beach_chevron(hand):
 PIECES['k46-beach-chevron-left'], GROW['k46-beach-chevron-left'] = (lambda: k46_beach_chevron(1)), 1.0
 PIECES['k46-beach-chevron-right'], GROW['k46-beach-chevron-right'] = (lambda: k46_beach_chevron(-1)), 1.0
 
-def k46_yard_board(blocks):
+def k46_yard_board(blocks, lift=0.0):
     """Ribbon's, out of the toy box (both its blind bends turn right): the
     white chevron board, thick as a toy block, held up between two columns
     of stacked building blocks (`blocks`, [(bottom, top, colour)], blue and
@@ -31552,8 +31587,10 @@ def k46_yard_board(blocks):
     the row's `y` (the deck's height over the plain where it stands), its
     bottom blocks running on down past the land under it, and on_a_rise()'s
     buried foot keeps it from levelling a clearing. Built at its size: rows
-    place it at scale 1."""
-    W, H, T, MID = 0.76, 0.48, 0.14, 0.36            # a car stands 0.4, its chase eye 0.69 over the road
+    place it at scale 1. `lift` raises the board and the two blocks the
+    seat sees either side of it (`blocks` stand under those)."""
+    W, H, T, MID = 0.76, 0.48, 0.14, 0.36 + lift     # a car stands 0.4, its chase eye 0.69 over the road
+    blocks = tuple(blocks) + tuple((y0 + lift, y1 + lift, c) for y0, y1, c in K46_YARD_TOP)
     with rounded_over():
         box((T, H, W), (0, MID, 0), 'white')
     k46_chevron(-1, 0xcf534f, MID, d=0.32, h=0.17, p=0.1, t=T)
@@ -31567,22 +31604,31 @@ def k46_yard_board(blocks):
 
 K46_YARD_TOP = ((0.06, 0.38, 'yellow'), (0.38, 0.7, 'blue'))   # what the seat sees of either
 
+def k46_yard_tower(top, low):
+    """Double blocks from `top` on down past `low`, blue and yellow by turns:
+    what stands under the two blocks the seat sees."""
+    blocks, y = [], top
+    while y > low:
+        blocks.append((y - 0.64, y, ('blue', 'yellow')[len(blocks) % 2]))
+        y -= 0.64
+    return blocks
+
 @piece(1.0)
 def k46_yard_chevron():
-    # By the sheep fold, where the land lies a hand under the road: a blue
-    # block sunk into it under the two the seat sees.
-    k46_yard_board(((-0.9, 0.06, 'blue'),) + K46_YARD_TOP)
+    # By the sheep fold, where the land lies a hand under the road (and most
+    # of a unit under it beside the rise's top, round 48's first board): a
+    # blue double block and a yellow one under the two the seat sees, sunk
+    # into the grass as far as it lies under the road.
+    k46_yard_board(k46_yard_tower(0.06, -1.0))
 
 @piece(1.0)
 def k47_yard_chevron_ramp():
     # Up the ramp onto the flyover, at the deck's edge: the columns stacked
-    # on up from the meadow more than two units under it, a toy tower of
-    # double blocks under the two the seat sees, blue and yellow by turns.
-    blocks, y = [], 0.06
-    while y > -3.0:
-        blocks.append((y - 0.64, y, ('blue', 'yellow')[len(blocks) % 2]))
-        y -= 0.64
-    k46_yard_board(tuple(blocks) + K46_YARD_TOP)
+    # on up from the meadow more than two units under it, a toy tower. The
+    # board a little higher than the fold's (round 48), its middle just over
+    # a car's roof.
+    lift = 0.12
+    k46_yard_board(k46_yard_tower(0.06 + lift, -3.0), lift)
 
 @piece(1.0)
 def k46_crag_arrow():

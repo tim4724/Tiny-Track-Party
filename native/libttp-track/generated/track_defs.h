@@ -109,7 +109,7 @@ constexpr SetDef kSet_tidepool[] = {
   { "set-kelp-line", 0x1.3955714b9cb68p-1, 0x1.3p+3, -0x1.68p+7, 0x0p+0, 0x1p+0, 1 },
   { "set-kelp-line", 0x1.b8bac710cb296p-6, 0x1.7p+3, 0x0p+0, 0x0p+0, 0x1p+0, 1 },
   { "set-kelp-line", 0x1.d98201cd5f99cp-1, 0x1.8p+3, -0x1.68p+7, 0x0p+0, 0x1p+0, 1 },
-  { "set-b47-downs", 0x1.ea0ba1f4b1ee2p-3, -0x1.dp+4, 0x1.68p+7, 0x0p+0, 0x1p+0, 1, "downs-a" },
+  { "set-b47-downs", 0x1.ea0ba1f4b1ee2p-3, -0x1.dp+4, 0x1.68p+7, 0x0p+0, 0x1p+0, 1 },
 };
 constexpr LandDef kLand_tidepool[] = {
   { 3, 0, 0x0p+0, 0x0p+0, 0x0p+0, -0x1.8p+1, 0x0p+0, 0x0p+0, 0x1.4p+3, 0x1.8p+3, 0x0p+0, 0x1.ap+3, 0x1.2p+2, 0x1.2p+2, 0x0p+0, 0x1.4cccccccccccdp+0, 0x0u, 0x0p+0, 1 },
@@ -133,16 +133,6 @@ constexpr LandDef kLand_tidepool[] = {
   { 8, -1, 0x1.3955714b9cb68p-1, 0x1.3p+3, 0x0p+0, 0x0p+0, 0x0p+0, 0x1.cp+3, 0x1.4p+1, 0x1.4p+1, 0x0p+0, 0x0p+0, 0x0p+0, 0x0p+0, 0x0p+0, 0x1p+0, 0x0u, 0x0p+0, 1 },
   { 8, -1, 0x1.ea0ba1f4b1ee2p-3, -0x1.dp+4, 0x0p+0, 0x0p+0, 0x0p+0, 0x0p+0, 0x1.ap+4, 0x1.ap+4, 0x0p+0, 0x0p+0, 0x0p+0, 0x0p+0, 0x0p+0, 0x1p+0, 0x0u, 0x0p+0, 1 },
   { 8, -1, 0x1.9209aaa3ad18dp-1, -0x1.acccccccccccdp+4, 0x0p+0, 0x0p+0, 0x0p+0, 0x1.8p+2, 0x1.6p+4, 0x1.6p+4, 0x0p+0, 0x0p+0, 0x0p+0, 0x0p+0, 0x0p+0, 0x1p+0, 0x0u, 0x0p+0, 1 },
-  { 5, -1, 0x1.ea0ba1f4b1ee2p-3, -0x1.dp+4, 0x1.68p+7, 0x1.3p+3, 0x1.8p+1, 0x0p+0, 0x1.cp+1, 0x1.cp+1, 0x1p+2, 0x0p+0, 0x0p+0, 0x0p+0, 0x0p+0, 0x1p+0, 0xdcc08eu, 0x0p+0, 1, "downs-a" },
-  { 5, -1, 0x1.ea0ba1f4b1ee2p-3, -0x1.dp+4, 0x1.68p+7, 0x1.2p+2, -0x1.1p+3, 0x0p+0, 0x1.cp+1, 0x1.cp+1, 0x1p+2, 0x0p+0, 0x0p+0, 0x0p+0, 0x0p+0, 0x1p+0, 0xdcc08eu, 0x0p+0, 1, "downs-a" },
-  { 5, -1, 0x1.ea0ba1f4b1ee2p-3, -0x1.dp+4, 0x1.68p+7, -0x1.cp+2, 0x1.5p+3, 0x0p+0, 0x1.cp+1, 0x1.cp+1, 0x1p+2, 0x0p+0, 0x0p+0, 0x0p+0, 0x0p+0, 0x1p+0, 0xdcc08eu, 0x0p+0, 1, "downs-a" },
-  { 5, -1, 0x1.ea0ba1f4b1ee2p-3, -0x1.dp+4, 0x1.68p+7, 0x1p+0, -0x1p-1, 0x0p+0, 0x1.cp+1, 0x1.cp+1, 0x1p+2, 0x0p+0, 0x0p+0, 0x0p+0, 0x0p+0, 0x1p+0, 0xdcc08eu, 0x0p+0, 1, "downs-a" },
-  { 5, -1, 0x1.ea0ba1f4b1ee2p-3, -0x1.dp+4, 0x1.68p+7, 0x1.9p+3, 0x1.2p+2, 0x0p+0, 0x1.8p+1, 0x1.8p+1, 0x1p+2, 0x0p+0, 0x0p+0, 0x0p+0, 0x0p+0, 0x1p+0, 0xa9c4a2u, 0x0p+0, 1, "downs-a" },
-  { 5, -1, 0x1.ea0ba1f4b1ee2p-3, -0x1.dp+4, 0x1.68p+7, 0x1.6p+2, -0x1.7p+3, 0x0p+0, 0x1.8p+1, 0x1.8p+1, 0x1p+2, 0x0p+0, 0x0p+0, 0x0p+0, 0x0p+0, 0x1p+0, 0xa9c4a2u, 0x0p+0, 1, "downs-a" },
-  { 5, -1, 0x1.ea0ba1f4b1ee2p-3, -0x1.dp+4, 0x1.68p+7, -0x1.ap+3, -0x1p+3, 0x0p+0, 0x1.8p+1, 0x1.8p+1, 0x1p+2, 0x0p+0, 0x0p+0, 0x0p+0, 0x0p+0, 0x1p+0, 0xa9c4a2u, 0x0p+0, 1, "downs-a" },
-  { 5, -1, 0x1.ea0ba1f4b1ee2p-3, -0x1.dp+4, 0x1.68p+7, 0x1.ep+3, -0x1.4p+2, 0x0p+0, 0x1.8p+1, 0x1.8p+1, 0x1p+2, 0x0p+0, 0x0p+0, 0x0p+0, 0x0p+0, 0x1p+0, 0xa9c4a2u, 0x0p+0, 1, "downs-a" },
-  { 5, -1, 0x1.ea0ba1f4b1ee2p-3, -0x1.dp+4, 0x1.68p+7, 0x1.cp+2, 0x1.cp+3, 0x0p+0, 0x1.8p+1, 0x1.8p+1, 0x1p+2, 0x0p+0, 0x0p+0, 0x0p+0, 0x0p+0, 0x1p+0, 0xa9c4a2u, 0x0p+0, 1, "downs-a" },
-  { 5, -1, 0x1.ea0ba1f4b1ee2p-3, -0x1.dp+4, 0x1.68p+7, -0x1.8p+1, 0x1.fp+3, 0x0p+0, 0x1.8p+1, 0x1.8p+1, 0x1p+2, 0x0p+0, 0x0p+0, 0x0p+0, 0x0p+0, 0x1p+0, 0xa9c4a2u, 0x0p+0, 1, "downs-a" },
 };
 
 constexpr WptDef kW_cove[] = {
@@ -1241,7 +1231,7 @@ constexpr FurnDef kBoxes_ribbon[] = {
   { 0x1.df3b645a1cac1p-1, 0x1.0cccccccccccdp+0, false, 0x0p+0 },
 };
 constexpr SetDef kSet_ribbon[] = {
-  { "set-village-church", 0x1.47160956c0d6fp-2, 0x1.afe76c8b43958p+3, 0x1.3ab851eb851ecp+5, 0x0p+0, 0x1.4p+0, 1 },
+  { "set-village-church", 0x1.49081c2e33effp-2, 0x1.30dd2f1a9fbe7p+4, 0x1.3a7ae147ae148p+5, 0x0p+0, 0x1.4p+0, 1 },
   { "set-village-street", 0x1.818e757928e0dp-2, 0x1p+2, 0x1p+0, 0x0p+0, 0x1p+0, 1 },
   { "set-village-street-b", 0x1.a486ad2dcb146p-2, 0x1p+2, 0x0p+0, 0x0p+0, 0x1p+0, 1 },
   { "set-village-street-c", 0x1.841b328b6d86fp-2, -0x1.0333333333333p+2, -0x1.68p+7, 0x0p+0, 0x1p+0, 1 },
@@ -1270,9 +1260,10 @@ constexpr SetDef kSet_ribbon[] = {
   { "set-k47-yard-chevron-ramp", 0x1.5989df1172ef1p-4, -0x1.b333333333333p+1, 0x1.22ae147ae147bp+6, 0x1.67ae147ae147bp+1, 0x1p+0, 1 },
   { "set-k47-yard-chevron-ramp", 0x1.752fc2656abdep-4, -0x1.b333333333333p+1, 0x1.57ccccccccccdp+6, 0x1.ap+1, 0x1p+0, 1 },
   { "set-k47-yard-chevron-ramp", 0x1.8c34c1a8ac5c1p-4, -0x1.b333333333333p+1, 0x1.78p+6, 0x1.b5c28f5c28f5cp+1, 0x1p+0, 1 },
-  { "set-k46-yard-chevron", 0x1.47acc4ef88b97p-1, -0x1.c666666666666p+2, 0x1.016b851eb851fp+7, 0x1.4a3d70a3d70a4p+0, 0x1p+0, 1 },
+  { "set-k46-yard-chevron", 0x1.43a53b8e4b87cp-1, -0x1.4p+2, 0x1.c6e147ae147aep+6, 0x1.9c28f5c28f5c3p+0, 0x1p+0, 1 },
   { "set-k46-yard-chevron", 0x1.4cdb37c99ae92p-1, -0x1.5333333333333p+2, 0x1.06ccccccccccdp+7, 0x1.07ae147ae147bp+0, 0x1p+0, 1 },
   { "set-k46-yard-chevron", 0x1.529dc725c3deep-1, -0x1.3333333333333p+2, 0x1.0d1999999999ap+7, 0x1.0f5c28f5c28f6p+0, 0x1p+0, 1 },
+  { "set-y48-church-way", 0x1.49081c2e33effp-2, 0x1.30dd2f1a9fbe7p+4, 0x1.3a7ae147ae148p+5, 0x0p+0, 0x1p+0, 1 },
 };
 constexpr LandDef kLand_ribbon[] = {
   { 0, -1, 0x1.d41dd1a21ea36p-1, 0x1.71916872b020cp+4, -0x1.047ae147ae148p+2, 0x0p+0, 0x0p+0, 0x1.6p+5, 0x1.4p+4, 0x1.4p+4, 0x0p+0, 0x0p+0, 0x1.cp+2, 0x1.cp+2, 0x1p-2, 0x1p+0, 0x0u, 0x1.3333333333333p-1, 1 },
@@ -1284,6 +1275,7 @@ constexpr LandDef kLand_ribbon[] = {
   { 0, -1, 0x1.d37c99ae924f2p-2, -0x1.a99999999999ap+3, 0x0p+0, 0x0p+0, 0x0p+0, 0x1.4p+3, 0x1.4p+3, 0x1.4p+3, 0x0p+0, 0x0p+0, 0x1.8p+1, 0x1.8p+1, 0x1.999999999999ap-2, 0x1p+0, 0x0u, 0x1.3333333333333p-1, 1 },
   { 0, -1, 0x1.ad566cf41f213p-1, 0x1.07020c49ba5e3p+4, -0x1.69c28f5c28f5cp+4, 0x0p+0, 0x0p+0, 0x1p+3, 0x1.cp+3, 0x1.cp+3, 0x0p+0, 0x0p+0, 0x1.999999999999ap+1, 0x1.999999999999ap+1, 0x1p-2, 0x1p+0, 0x0u, 0x1.3333333333333p-1, 1 },
   { 9, -1, 0x1.9525460aa64c3p-2, 0x0p+0, 0x0p+0, 0x0p+0, 0x0p+0, 0x1p+5, 0x0p+0, 0x0p+0, 0x0p+0, 0x0p+0, 0x0p+0, 0x0p+0, 0x0p+0, 0x1p+0, 0x0u, 0x0p+0, 1 },
+  { 8, -1, 0x1.49081c2e33effp-2, 0x1.30dd2f1a9fbe7p+4, 0x1.3a7ae147ae148p+5, 0x1.a666666666666p+1, -0x1.999999999999ap-3, 0x1p+2, 0x1.e666666666666p+0, 0x1.e666666666666p+0, 0x0p+0, 0x0p+0, 0x0p+0, 0x0p+0, 0x0p+0, 0x1p+0, 0x0u, 0x0p+0, 1 },
   { 8, -1, 0x1.3c28f5c28f5c3p-1, 0x1.0c189374bc6a8p+4, -0x1p+1, 0x0p+0, 0x0p+0, 0x1.0333333333333p+3, 0x1.8p+0, 0x1.8p+0, 0x0p+0, 0x0p+0, 0x0p+0, 0x0p+0, 0x0p+0, 0x1p+0, 0x0u, 0x0p+0, 1 },
 };
 
@@ -2677,7 +2669,7 @@ constexpr SegDef kS_strip[] = {
 };
 
 constexpr TrackDef TTP_TRACKS[] = {
-  { "tidepool", "Tidepool", "beach", true, nullptr, 0, kW_tidepool, 52, 0x1.4p+1, 0x1.199999999999ap+0, nullptr, 0, 0x0p+0, kOils_tidepool, 1, kPads_tidepool, 2, kBoxes_tidepool, 8, nullptr, 0, nullptr, 0, nullptr, 0, kSet_tidepool, 25, kLand_tidepool, 31 },
+  { "tidepool", "Tidepool", "beach", true, nullptr, 0, kW_tidepool, 52, 0x1.4p+1, 0x1.199999999999ap+0, nullptr, 0, 0x0p+0, kOils_tidepool, 1, kPads_tidepool, 2, kBoxes_tidepool, 8, nullptr, 0, nullptr, 0, nullptr, 0, kSet_tidepool, 25, kLand_tidepool, 21 },
   { "cove", "Cove", "beach", true, nullptr, 0, kW_cove, 49, 0x1.4p+1, 0x1.199999999999ap+0, nullptr, 0, 0x0p+0, kOils_cove, 1, kPads_cove, 2, kBoxes_cove, 8, nullptr, 0, nullptr, 0, nullptr, 0, kSet_cove, 27, kLand_cove, 29 },
   { "driftwood", "Driftwood", "beach", true, nullptr, 0, kW_driftwood, 56, 0x1.4p+1, 0x1.199999999999ap+0, nullptr, 0, 0x0p+0, kOils_driftwood, 1, kPads_driftwood, 2, kBoxes_driftwood, 8, nullptr, 0, nullptr, 0, nullptr, 0, kSet_driftwood, 59, kLand_driftwood, 21 },
   { "riptide", "Riptide", "beach", true, nullptr, 0, kW_riptide, 51, 0x1.4p+1, 0x1.199999999999ap+0, kSandOff_riptide, 1, 0x0p+0, kOils_riptide, 1, kPads_riptide, 2, kBoxes_riptide, 8, nullptr, 0, nullptr, 0, nullptr, 0, kSet_riptide, 28, kLand_riptide, 17 },
@@ -2685,7 +2677,7 @@ constexpr TrackDef TTP_TRACKS[] = {
   { "flurry", "Flurry", "snow", true, nullptr, 0, kW_flurry, 61, 0x1.4p+1, 0x1.199999999999ap+0, nullptr, 0, 0x0p+0, kOils_flurry, 2, kPads_flurry, 2, kBoxes_flurry, 8, nullptr, 0, nullptr, 0, nullptr, 0, kSet_flurry, 25, kLand_flurry, 26 },
   { "glacier", "Glacier", "snow", true, nullptr, 0, kW_glacier, 73, 0x1.4p+1, 0x1.199999999999ap+0, nullptr, 0, 0x0p+0, kOils_glacier, 2, kPads_glacier, 2, kBoxes_glacier, 8, nullptr, 0, nullptr, 0, nullptr, 0, kSet_glacier, 22, kLand_glacier, 40 },
   { "avalanche", "Avalanche", "snow", true, nullptr, 0, kW_avalanche, 73, 0x1.4p+1, 0x1.199999999999ap+0, nullptr, 0, 0x0p+0, kOils_avalanche, 2, kPads_avalanche, 2, kBoxes_avalanche, 8, nullptr, 0, nullptr, 0, nullptr, 0, kSet_avalanche, 30, kLand_avalanche, 28 },
-  { "ribbon", "Ribbon", "backyard", true, nullptr, 0, kW_ribbon, 81, 0x1.4p+1, 0x1.199999999999ap+0, nullptr, 0, 0x0p+0, kOils_ribbon, 2, kPads_ribbon, 2, kBoxes_ribbon, 8, nullptr, 0, nullptr, 0, nullptr, 0, kSet_ribbon, 32, kLand_ribbon, 10 },
+  { "ribbon", "Ribbon", "backyard", true, nullptr, 0, kW_ribbon, 81, 0x1.4p+1, 0x1.199999999999ap+0, nullptr, 0, 0x0p+0, kOils_ribbon, 2, kPads_ribbon, 2, kBoxes_ribbon, 8, nullptr, 0, nullptr, 0, nullptr, 0, kSet_ribbon, 33, kLand_ribbon, 11 },
   { "pretzel", "Pretzel", "backyard", true, nullptr, 0, kW_pretzel, 63, 0x1.4p+1, 0x1.199999999999ap+0, nullptr, 0, 0x0p+0, kOils_pretzel, 2, kPads_pretzel, 2, kBoxes_pretzel, 8, nullptr, 0, nullptr, 0, nullptr, 0, kSet_pretzel, 12, kLand_pretzel, 7 },
   { "tangle", "Tangle", "backyard", true, nullptr, 0, kW_tangle, 78, 0x1.4p+1, 0x1.199999999999ap+0, nullptr, 0, 0x0p+0, kOils_tangle, 2, kPads_tangle, 2, kBoxes_tangle, 8, nullptr, 0, nullptr, 0, nullptr, 0, kSet_tangle, 30, kLand_tangle, 18 },
   { "cloverleaf", "Cloverleaf", "backyard", true, nullptr, 0, kW_cloverleaf, 78, 0x1.4p+1, 0x1.199999999999ap+0, nullptr, 0, 0x0p+0, kOils_cloverleaf, 2, kPads_cloverleaf, 2, kBoxes_cloverleaf, 8, nullptr, 0, nullptr, 0, nullptr, 0, kSet_cloverleaf, 33, kLand_cloverleaf, 13 },

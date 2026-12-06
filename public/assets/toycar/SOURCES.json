@@ -794,6 +794,7 @@
     "set-wooden-horse.glb": { "generated": "scripts/gen-set-prototypes.mjs" },
     "set-wreck-buoy-lite.glb": { "generated": "scripts/gen-set-prototypes.mjs" },
     "set-wreck-buoy.glb": { "generated": "scripts/gen-set-prototypes.mjs" },
+    "set-y48-church-way.glb": { "generated": "scripts/gen-set-prototypes.mjs" },
     "skateboard-lite.glb": { "generated": "scripts/gen-set-prototypes.mjs" },
     "skateboard.glb": { "generated": "scripts/gen-set-prototypes.mjs" },
     "snow-bunker.glb": { "generated": "scripts/gen-set-prototypes.mjs" },

@@ -556,7 +556,8 @@ export const TRACKS = {
     // points, Seal Rock stands at the water's edge, the reef's own rock,
     // seals on its low backs. Inland, grassy downs fill
     // both lobes of the lap, their flanks to the kerb, bare of trees as a
-    // windswept coast's are, and at the lap's waist
+    // windswept coast's are, the reef's rock breaking out of the east one in
+    // tors with gorse in their lee, and at the lap's waist
     // a knoll with the same rock breaking out of it; the rock-poolers' vans
     // are parked along their gravel lane by the start straight.
     set: [
@@ -613,12 +614,10 @@ export const TRACKS = {
       // 0.012 its end ran in under the loop's gravel)
       { model: 'set-kelp-line', u: 0.0269, lat: 11.5 },
       { model: 'set-kelp-line', u: 0.92482, lat: 12, yaw: -180 },
-      // REVIEW LOOK downs-a (round 47, the user's question how the downs could
-      // read as real land; drawn only in that look, the gallery's review
-      // stops): the reef's rock breaking out of the east downs in tors and
-      // gorse in their lee and in drifts lower down. Last in the list, so
-      // every other row keeps its index in the layout.
-      { model: 'set-b47-downs', u: 0.23928, lat: -29, yaw: 180, look: 'downs-a' }
+      // the reef's rock breaking out of the east downs in tors, gorse in
+      // their lee and in drifts lower down (round 48: so the downs read as
+      // real land); one draped piece on the hill's summit row
+      { model: 'set-b47-downs', u: 0.23928, lat: -29, yaw: 180 }
     ],
     land: [
       // the sea round Seal Rock and up to the reef on the east bend
@@ -663,20 +662,7 @@ export const TRACKS = {
       // nothing seeded on the downs: a crate on a crest read as a prop
       // dropped on a hilltop
       { kind: 'clear', u: 0.23928, lat: -29, r: 26 },
-      { kind: 'clear', u: 0.78523, lat: -26.8, len: 6, r: 22 },
-      // ...and, in that look, the turf washed thin and brown round each tor
-      // and dark under the gorse drifts (set_prototypes.py B47_TORS, B47_GORSE:
-      // the piece's frame)
-      { kind: 'paint', u: 0.23928, lat: -29, yaw: 180, x: 9.5, z: 3, r: 3.5, w: 4, tint: 0xdcc08e, look: 'downs-a' },
-      { kind: 'paint', u: 0.23928, lat: -29, yaw: 180, x: 4.5, z: -8.5, r: 3.5, w: 4, tint: 0xdcc08e, look: 'downs-a' },
-      { kind: 'paint', u: 0.23928, lat: -29, yaw: 180, x: -7, z: 10.5, r: 3.5, w: 4, tint: 0xdcc08e, look: 'downs-a' },
-      { kind: 'paint', u: 0.23928, lat: -29, yaw: 180, x: 1, z: -0.5, r: 3.5, w: 4, tint: 0xdcc08e, look: 'downs-a' },
-      { kind: 'paint', u: 0.23928, lat: -29, yaw: 180, x: 12.5, z: 4.5, r: 3, w: 4, tint: 0xa9c4a2, look: 'downs-a' },
-      { kind: 'paint', u: 0.23928, lat: -29, yaw: 180, x: 5.5, z: -11.5, r: 3, w: 4, tint: 0xa9c4a2, look: 'downs-a' },
-      { kind: 'paint', u: 0.23928, lat: -29, yaw: 180, x: -13, z: -8, r: 3, w: 4, tint: 0xa9c4a2, look: 'downs-a' },
-      { kind: 'paint', u: 0.23928, lat: -29, yaw: 180, x: 15, z: -5, r: 3, w: 4, tint: 0xa9c4a2, look: 'downs-a' },
-      { kind: 'paint', u: 0.23928, lat: -29, yaw: 180, x: 7, z: 14, r: 3, w: 4, tint: 0xa9c4a2, look: 'downs-a' },
-      { kind: 'paint', u: 0.23928, lat: -29, yaw: 180, x: -3, z: 15.5, r: 3, w: 4, tint: 0xa9c4a2, look: 'downs-a' }
+      { kind: 'clear', u: 0.78523, lat: -26.8, len: 6, r: 22 }
     ]
   },
   cove: {
@@ -1689,13 +1675,18 @@ export const TRACKS = {
     // a racer coming out from under the flyover, its paddock fenced and its
     // lane down to the road. Its fence carries on round the bend past it
     // along the hill's foot (set-farm-fence, two lengths). The church is the village's tallest thing, a quarter
-    // over its real size like the cup's other heroes, on its open green by
-    // the road (no wall), its lychgate at the verge. A
+    // over its real size like the cup's other heroes, on its open green up
+    // the east terrace from the road (no wall; nearer the road the deck cap
+    // holds the land down, and it stood low behind the kerb), a door in its
+    // nave: its path runs from the door down the slope and round the
+    // outside of the bend to the street's pavement
+    // (set-y48-church-way, standing where the church does: its points are
+    // the world's). A
     // piece's box holds the verge band down under it (bandHold), so nothing
     // here is one piece over a whole loop: every box keeps 2 u or more off
     // the kerbs, and the road keeps its verge.
     set: [
-      { model: 'set-village-church', u: 0.31942, lat: 13.497, yaw: 39.34, scale: 1.25 },
+      { model: 'set-village-church', u: 0.32132, lat: 19.054, yaw: 39.31, scale: 1.25 },
       { model: 'set-village-street', u: 0.37652, lat: 4, yaw: 1 },
       { model: 'set-village-street-b', u: 0.41067, lat: 4, yaw: 0 },
       { model: 'set-village-street-c', u: 0.37901, lat: -4.05, yaw: -180 },
@@ -1732,10 +1723,13 @@ export const TRACKS = {
       { model: 'set-k47-yard-chevron-ramp', u: 0.08436, lat: -3.4, yaw: 72.67, y: 2.81 },
       { model: 'set-k47-yard-chevron-ramp', u: 0.09111, lat: -3.4, yaw: 85.95, y: 3.25 },
       { model: 'set-k47-yard-chevron-ramp', u: 0.09673, lat: -3.4, yaw: 94, y: 3.42 },
-      // ...and over the rise by the sheep fold
-      { model: 'set-k46-yard-chevron', u: 0.63999, lat: -7.1, yaw: 128.71, y: 1.29 },
+      // ...and over the rise by the sheep fold, the first on the rise's top
+      // where the climb sees it (past the top it hid behind the crest)
+      { model: 'set-k46-yard-chevron', u: 0.63212, lat: -5, yaw: 113.72, y: 1.61 },
       { model: 'set-k46-yard-chevron', u: 0.65011, lat: -5.3, yaw: 131.4, y: 1.03 },
-      { model: 'set-k46-yard-chevron', u: 0.66136, lat: -4.8, yaw: 134.55, y: 1.06 }
+      { model: 'set-k46-yard-chevron', u: 0.66136, lat: -4.8, yaw: 134.55, y: 1.06 },
+      // the church's path to the street, on the church's spot
+      { model: 'set-y48-church-way', u: 0.32132, lat: 19.054, yaw: 39.31 }
     ],
     // the valley the village lies in: the west side rises off the west
     // bend's verge (`near`) to a terrace above it, the east terraces climb
@@ -1754,6 +1748,10 @@ export const TRACKS = {
       { kind: 'ridge', u: 0.45653, lat: -13.3, len: 10, r: 10, h: 3, top: 0.4, near: 0.6 },
       { kind: 'ridge', u: 0.83855, lat: 16.438, yaw: -22.61, len: 8, r: 14, h: 3.2, top: 0.25, near: 0.6 },
       { kind: 'street', u: 0.39565, len: 32 },
+      // the church's green, in its frame (a unit is its world's): this keeps
+      // the scatter's bushes off the open grass round the maypole and the
+      // bench and the path's bend
+      { kind: 'clear', u: 0.32132, lat: 19.054, yaw: 39.31, x: 3.3, z: -0.2, len: 4, r: 1.9 },
       // the farm track from the windmill to the wheat (set-field-wheat's): a
       // print claims no ground, so this keeps the scatter's bushes off it
       { kind: 'clear', u: 0.6175, lat: 16.756, yaw: -2, len: 8.1, r: 1.5 }

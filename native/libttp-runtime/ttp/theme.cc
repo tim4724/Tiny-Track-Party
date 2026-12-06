@@ -1108,7 +1108,6 @@ Theme resolve_theme(const char* biomeName, const char* trackId) {
       l.near = (float) d.near;
       t.land.push_back(l);
     }
-    t.look = look;
   }
   if (lite) {
     // The life is the corner of the eye's, and every millisecond on the box
