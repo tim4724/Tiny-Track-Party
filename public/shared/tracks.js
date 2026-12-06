@@ -582,15 +582,25 @@ export const TRACKS = {
       { model: 'set-reef-stacks', u: 0.83151, lat: 0, yaw: -1.44 },
       { model: 'set-lifeboat-station', u: 0.89975, lat: 10, y: 1.8, scale: 1.3 },
       { model: 'set-tidepool-cottages', u: 0.58591, lat: -8.2, yaw: 180 },
-      { model: 'set-crab-pots', u: 0.64105, lat: 9.6, yaw: 10, y: 1.13 },
+      // the crab fishers' landing on the seaward side of the waist, and the
+      // shellfish shack along the same hard before it, selling their catch,
+      // turned to the cars coming (inside the west bend it stood on the
+      // downs' flank out of the camera's frame and behind the hill, seen by
+      // no one). Both stand near the kerb, with clear sand between them and
+      // the wrack, which lies further out (round 52: back on the hard among
+      // the weed, they read as rubbish). The shack stands end on at the
+      // kerb, its hatch, boards and umbrella along the road to the cars
+      // coming (turned to the road, its boards reached the kerb and held
+      // the hut back too far to read)
+      { model: 'set-crab-pots', u: 0.6445, lat: 7.4, yaw: 10, y: 1.13 },
+      { model: 'set-shellfish-shack', u: 0.566, lat: 7.1, yaw: 80 },
       { model: 'set-rock-poolers-park', u: 0.96491, lat: 9.5, y: 0.47 },
-      // the west bend, which lay bare: the sea-kayak hire past
-      // the headland and the shellfish shack inside the bend; and on the
-      // hard past the start, where the verge stands at the road's height, a
-      // fishing boat hauled out on her legs (the beach lies most of a unit
-      // under the kerb, and at the hop's foot she stood out of sight)
+      // the west bend, which lay bare: the sea-kayak hire past the
+      // headland; and on the hard past the start, where the verge stands at
+      // the road's height, a fishing boat hauled out on her legs (the beach
+      // lies most of a unit under the kerb, and at the hop's foot she stood
+      // out of sight)
       { model: 'set-kayak-rack', u: 0.77638, lat: 9.5 },
-      { model: 'set-shellfish-shack', u: 0.79943, lat: -10, yaw: 180 },
       { model: 'set-grounded-trawler', u: 0.06031, lat: 10.495, yaw: 0.3 },
       // The rock arch over the road where the west run meets the
       // headland (built astride the road: lat 0), its hole along it. Out
@@ -602,14 +612,15 @@ export const TRACKS = {
       // the west run and the bend, a few pixels of her). And the last
       // tide's wrack along the beach where it lay bare and stands near the
       // road's height (a print: it claims no ground; on the low beach the
-      // kerb hides it). One row past the knoll, on the sand between its
-      // grass and the crab fishers' landing (a second beside it lay on the
-      // knoll's green, which is painted to the kerb).
+      // kerb hides it). One row on the hard between the shack and the crab
+      // fishers' landing, seaward of both and a few strides clear of each (a
+      // second beside it lay on the knoll's green, which is painted to the
+      // kerb).
       { model: 'set-headland-arch', u: 0.70621, lat: 0 },
       { model: 'set-seal-skerry', u: 0.75633, lat: 17.6 },
       { model: 'set-fishing-boat', u: 0.79141, lat: 35.1, scale: 1.5 },
       { model: 'set-lobster-buoys', u: 0.79041, lat: 19.6 },
-      { model: 'set-kelp-line', u: 0.61198, lat: 9.5, yaw: -180 },
+      { model: 'set-kelp-line', u: 0.6255, lat: 12, yaw: -180 },
       // (between the rock-poolers' turning loop and the trawler: at u
       // 0.012 its end ran in under the loop's gravel)
       { model: 'set-kelp-line', u: 0.0269, lat: 11.5 },
@@ -645,8 +656,9 @@ export const TRACKS = {
       // the reef terrace the rock pool lies in, at the road's height, so
       // the seat looks onto its water (flat on the beach it was a sliver)
       { kind: 'ridge', u: 0.67613, lat: 16.5, len: 10, r: 13, h: 1.0, top: 0.7, near: 0.4, w: 5 },
-      // the hard the crab fishers' landing stands on, at the hop's height
-      { kind: 'ridge', u: 0.64105, lat: 17, len: 6, r: 13, h: 1.15, top: 0.55, near: 0.4, w: 5 },
+      // the hard the crab fishers' landing and the shellfish shack stand on,
+      // ONE stretch at the road's height as it climbs to the hop
+      { kind: 'ridge', u: 0.61, lat: 17, len: 16, r: 13, h: 0.8, h1: 1.15, top: 0.55, near: 0.4, w: 5 },
       // the sand the tide has just left, darker and cooler round the reef
       { kind: 'paint', u: 0.31059, lat: 13.013, yaw: 0.09, len: 44, r: 5, w: 5, tint: 0xc4bcae },
       { kind: 'paint', u: 0.78139, lat: 13, len: 44, r: 5, w: 5, tint: 0xc4bcae },
@@ -656,9 +668,13 @@ export const TRACKS = {
       // ...nor on the hard past the line, where a seeded tree stood at the
       // kerb between the grid and the trawler
       { kind: 'clear', u: 0.02, lat: 6.5, len: 10, r: 3 },
-      // ...nor on the wrack past the knoll (a print, likewise: a seeded
+      // ...nor on the wrack on the hard (a print, likewise: a seeded
       // boulder sat on the kelp)
-      { kind: 'clear', u: 0.61198, lat: 9.5, len: 14, r: 2.5 },
+      { kind: 'clear', u: 0.6255, lat: 12, len: 14, r: 2.5 },
+      // ...nor on the reef's beaches by the ledges and the pools: a pale
+      // seeded boulder beside the reef's slate read as a prop at the kerb
+      { kind: 'clear', u: 0.15, lat: 12.5, len: 30, r: 4 },
+      { kind: 'clear', u: 0.42, lat: 12, len: 30, r: 4 },
       // nothing seeded on the downs: a crate on a crest read as a prop
       // dropped on a hilltop
       { kind: 'clear', u: 0.23928, lat: -29, r: 26 },
@@ -720,7 +736,7 @@ export const TRACKS = {
       // straight, the last of them up the foothill behind the posts the
       // rope bridge lands between, so the bridge comes out of the palms;
       // and on the start straight's foothill past the cave
-      { model: 'set-jungle-grove', u: 0.18563, lat: -10.5, yaw: 180 },
+      { model: 'set-jungle-grove', u: 0.15, lat: -10.5, yaw: 180 },
       { model: 'set-jungle-grove', u: 0.27284, lat: -18.534, yaw: -175.93 },
       { model: 'set-jungle-grove', u: 0.03512, lat: -10.5, yaw: 180 },
       { model: 'set-jungle-grove', u: 0.74751, lat: -11.004, yaw: -179.99 },
@@ -731,7 +747,7 @@ export const TRACKS = {
       { model: 'set-palm-stand', u: 0.84105, lat: 7.789, yaw: 17.7 },
       // ...and a low green rise past the bend's exit, south of the start
       // straight's head, palms on it: what the camera looks at coming out
-      { model: 'set-palm-stand', u: 0.88233, lat: 8.94, yaw: 15.34 },
+      { model: 'set-palm-stand', u: 0.868, lat: 9, yaw: 15.34 },
       // where the beach lay bare at the road's own height (the
       // road to the bay runs two units over its sand, and what stood there
       // stood out of sight): the crew's dig for what they buried, beside
@@ -770,6 +786,8 @@ export const TRACKS = {
     // ground's 9 u grid, so only a crest that wide and a tint that deep
     // reads green from the road.
     land: [
+      // no seeded boulder at the kerb by the first bend's grove
+      { kind: 'clear', u: 0.15, lat: -11, len: 14, r: 5 },
       // the island: its peak in the middle of the lap, ONE ridge whose
       // flanks come down to the kerb of the S and toward the east straight
       // (low there, where the rope bridge's posts are set in it), the crew's
@@ -782,8 +800,10 @@ export const TRACKS = {
       { kind: 'ridge', u: 0.9365, lat: -16, len: 36, r: 10, r1: 9, h: 1.5, h1: 8.5, top: 0.2, near: 2.8, tint: 0x7ab878 },
       // the spur's green down to the cave's rock
       { kind: 'paint', u: 0.97492, lat: -12, len: 16, r: 5, w: 4, tint: 0x7ab878 },
-      // a low green rise outside the S-bends' exit, palms on it
-      { kind: 'ridge', u: 0.88853, lat: 17, yaw: 5.62, len: 16, r: 12, h: 2.6, top: 0.2, near: 0.5, tint: 0x6aaa6a },
+      // a low green rise outside the S-bends' exit, palms on it, its flank
+      // to the kerb on the crest the cars come over (beyond the crest only
+      // the palms' crowns showed over the brow)
+      { kind: 'ridge', u: 0.872, lat: 14, yaw: 5.62, len: 16, r: 12, h: 2.6, top: 0.2, near: 0.5, tint: 0x6aaa6a },
       // the grassy rise the east beach's grove stands on, green in ONE paint
       // over its whole body and fading out past its foot over more than a
       // grid cell: the verge band draws the rise finer than the 9 u grid and
@@ -958,8 +978,8 @@ export const TRACKS = {
       { model: 'set-tide-wrack', u: 0.45206, lat: -14.5, yaw: 180 },
       // marram along the dunes' feet, which ran down bare to the verge: the
       // start straight's infield and the first bend's, the bank along the
-      // east run, both sides of the pass, and the lighthouse dune's foot
-      // where the lap comes back past it
+      // east run, the climb to the pass and both its sides, and the
+      // lighthouse dune's foot where the lap comes back past it
       { model: 'set-dune-foot', u: 0.97485, lat: 12.6 },
       { model: 'set-dune-foot', u: 0.04527, lat: 12.6 },
       { model: 'set-dune-foot', u: 0.1344, lat: 12, lite: false },
@@ -968,12 +988,11 @@ export const TRACKS = {
       // brought the road under their ends' tussocks)
       { model: 'set-dune-foot', u: 0.35156, lat: 9.5, yaw: -7.29, lite: false },
       { model: 'set-dune-foot', u: 0.40968, lat: 9.5, yaw: -0.47 },
+      { model: 'set-dune-foot', u: 0.51, lat: 11 },
       { model: 'set-dune-foot', u: 0.57281, lat: -9.6, yaw: -180 },
       { model: 'set-dune-foot', u: 0.64928, lat: -9.4, yaw: -180, lite: false },
-      { model: 'set-dune-foot', u: 0.7499, lat: -9.6, yaw: -180 },
       { model: 'set-dune-foot', u: 0.60099, lat: 12.8, lite: false },
       { model: 'set-dune-foot', u: 0.7167, lat: 14 },
-      { model: 'set-dune-foot', u: 0.91442, lat: 9.2 },
       { model: 'set-dune-foot', u: 0.94467, lat: 13.2 },
       // TURN MARKS (set_prototypes.py k46_beach_chevron): at the two bends a
       // racer cannot see round, a row of chevron boards on the outside, each
@@ -997,7 +1016,7 @@ export const TRACKS = {
       // where they overlapped): bare sand inland, grass-topped on the
       // seaward side, its flank to the kerb. The seaward one's two ends are
       // the terrain region's west and south edges: keep its reach
-      { kind: 'ridge', u: 0.6606, lat: 26, len: 80, r: 15.5, h: 3.6, top: 0.25 },
+      { kind: 'ridge', u: 0.635, lat: 26, len: 100, r: 15.5, h: 3.6, top: 0.25 },
       { kind: 'ridge', u: 0.64312, lat: -24.5, len: 83.12, r: 17, h: 5.8, top: 0.2, near: 3, tint: 0x93c47c },
       // one more dune inside the east side, clear of the pass's own. Once
       // a great dune in the middle of the loop lay under three
@@ -1023,7 +1042,7 @@ export const TRACKS = {
       // since two side by side add where they overlap
       { kind: 'ridge', u: 0.47671, lat: -15, len: 34.3, r: 12, h: 0.85, h1: 2.75, top: 0.55, near: 0.4, w: 2 },
       // nothing seeded on the dunes' faces
-      { kind: 'clear', u: 0.56073, lat: 14, len: 40, r: 9.5 },
+      { kind: 'clear', u: 0.555, lat: 14, len: 44, r: 9.5 },
       { kind: 'clear', u: 0.67141, lat: 14, len: 40, r: 9.5 },
       { kind: 'clear', u: 0.7821, lat: 14, len: 30, r: 9.5 },
       { kind: 'clear', u: 0.56074, lat: -14, len: 40, r: 9.5 },
@@ -1215,6 +1234,8 @@ export const TRACKS = {
       { model: 'set-powder-forest-f', u: 0.62983, lat: -15.339, yaw: -3.26 },
       { model: 'set-powder-forest-g', u: 0.42461, lat: -19.859 },
       { model: 'set-powder-forest-h', u: 0.48288, lat: -11.199 },
+      // and the knoll off the spur before the overpass, its face to the run
+      { model: 'set-s51-powder-knoll-firs', u: 0.664, lat: -18 },
       // the snowman family on the outside verge of the east bend, at road
       // height, ahead of a car coming over the hump off the start straight
       { model: 'set-snowman-field', u: 0.14857, lat: -6.998, yaw: 180 },
@@ -1225,14 +1246,15 @@ export const TRACKS = {
       { model: 'set-powder-resort', u: 0.90023, lat: -32.5, yaw: -180 },
       // the verge at road level where the valley's hills stand back: snow
       // fences and their drifts, rail fences, the road's snow poles, along
-      // the run west from the east bend and round the south-west bend (the
-      // box keeps a snow fence on each)
+      // the run west from the east bend, round the south-west bend and
+      // along the knoll's foot on the run east to the overpass (on the crest
+      // out of the bend the camera looked past them), in both tiers
       { model: 'set-powder-verge-a', u: 0.1768, lat: -6.199, yaw: 180 },
-      { model: 'set-powder-verge-b', u: 0.20402, lat: -6.199, yaw: -180, lite: false },
-      { model: 'set-powder-verge-a', u: 0.23124, lat: -6.2, yaw: 180, lite: false },
-      { model: 'set-powder-verge-b', u: 0.57869, lat: -6.196, yaw: -178.86, lite: false },
-      { model: 'set-powder-verge-a', u: 0.60377, lat: -6.196, yaw: -179.45 },
-      { model: 'set-powder-verge-b', u: 0.62971, lat: -6.16, yaw: 175.4, lite: false }
+      { model: 'set-powder-verge-b', u: 0.20402, lat: -6.199, yaw: -180 },
+      { model: 'set-powder-verge-a', u: 0.23124, lat: -6.2, yaw: 180 },
+      { model: 'set-powder-verge-b', u: 0.57869, lat: -6.196, yaw: -178.86 },
+      { model: 'set-powder-verge-a', u: 0.668, lat: -6.2, yaw: 180 },
+      { model: 'set-powder-verge-b', u: 0.695, lat: -6.2, yaw: 180 }
     ],
     land: [
       // the foothills at the start straight's and the east bend's kerb
@@ -1256,12 +1278,17 @@ export const TRACKS = {
       { kind: 'ridge', u: 0.42562, lat: -31.519, r: 28, h: 14, top: 0.2, near: 2 },
       { kind: 'ridge', u: 0.48681, lat: -29.416, r: 26, h: 11, top: 0.2, near: 2 },
       { kind: 'ridge', u: 0.62929, lat: -25.667, yaw: -2.48, r: 22, h: 7, top: 0.25, near: 2 },
+      // and a knoll off it in the wedge before the overpass, the verge's
+      // fences at its foot (the downhill run east was open plain)
+      { kind: 'ridge', u: 0.664, lat: -18, r: 13, h: 4.5, top: 0.25, near: 2 },
       // nothing seeded on the east verge of the run down from the crossings:
       // a pine the east hill raised there stood with its crown behind the
       // deck from the road below
       { kind: 'clear', u: 0.42582, lat: -9, len: 26, r: 5 },
-      // nor between the road and the snowman family
-      { kind: 'clear', u: 0.14857, lat: -4.499, len: 10, r: 2 }
+      // nor between the road and the snowman family, nor on the knoll's
+      // verge before its fences (a lone snowman stood there)
+      { kind: 'clear', u: 0.14857, lat: -4.499, len: 10, r: 2 },
+      { kind: 'clear', u: 0.652, lat: -6, len: 10, r: 2.5 }
     ]
   },
   flurry: {
@@ -1289,6 +1316,8 @@ export const TRACKS = {
       { model: 'set-flurry-forest-n', u: 0.68395, lat: 14, lite: false },
       { model: 'set-flurry-forest-d', u: 0.13543, lat: 15.355, yaw: 0.19 },
       { model: 'set-flurry-forest-e', u: 0.1863, lat: 14.359, yaw: -2.63 },
+      // and up the knoll off the climb to the bridge, its face to the road
+      { model: 'set-s51-flurry-knoll-firs', u: 0.218, lat: 21 },
       // the west gap the start straight looks into: a clump where the outrun
       // of the old jump stood at the first bend, and pines on the low far ridge
       { model: 'set-flurry-forest-f', u: 0.09426, lat: 10.509, yaw: -0.4 },
@@ -1342,6 +1371,8 @@ export const TRACKS = {
       // past the west loop: the same
       { kind: 'ridge', u: 0.13547, lat: 30.96, yaw: 0.14, r: 28, h: 10, top: 0.2, near: 2 },
       { kind: 'ridge', u: 0.18641, lat: 29.327, yaw: -2.34, r: 26, h: 9, top: 0.2, near: 2 },
+      // and one off the climb to the bridge, short of the farm (sampled)
+      { kind: 'ridge', u: 0.218, lat: 21, r: 18, h: 6, top: 0.2, near: 2 },
       { kind: 'ridge', u: 0.12023, lat: 46.243, yaw: 1.38, r: 34, h: 18, top: 0.12 },
       { kind: 'ridge', u: 0.1584, lat: 51.753, r: 30, h: 15, top: 0.12 },
       // the open west gap the start straight looks into, closed low and far
@@ -1531,8 +1562,6 @@ export const TRACKS = {
       // ...and the first path's slide come down across the road, ploughed
       // through (the blocks stand at the ground sampled under them)
       { model: 'set-avalanche-debris-lobe', u: 0.27549, lat: 0 },
-      // (short of the road crew's machines at the gallery's mouth, not in front of them)
-      { model: 'set-warning-sign', u: 0.29967, lat: 4.42, yaw: 30 },
       // and at the foot of the west slope's path, at the turn onto the crossing
       { model: 'set-warning-sign', u: 0.08546, lat: -4.372, yaw: 118.72 },
       // forest down the mountainside, the S-bend's spur, the west slope and the
@@ -1817,8 +1846,9 @@ export const TRACKS = {
     // and a willow on its far bank, a jetty, a second willow and a duck
     // house by the shore the low road passes). Three stone culverts carry
     // the brook under the road, with open mouths against both kerbs.
-    // The valley's timber is worked at the mill's yard on a bank outside
-    // the south loop (set-mill-yard).
+    // The valley's timber is cut in a coppice on the south loop's outside
+    // (set-y51-coppice) and worked at the mill's yard on a bank round the
+    // bend from it (set-mill-yard).
     set: [
       { model: 'set-watermill', u: 0.09429, lat: 9.587, yaw: -0.33 },
       { model: 'set-mill-wood', u: 0.88446, lat: -12, yaw: -180 },
@@ -1850,7 +1880,9 @@ export const TRACKS = {
       { model: 'set-alder-grove', u: 0.75448, lat: -11.996, yaw: -178.63, scale: 1.2 },
       { model: 'set-alder-grove', u: 0.90456, lat: 5.8, yaw: 0, scale: 0.9 },
       { model: 'set-alder-grove', u: 0.9578, lat: -5.3, yaw: -180 },
-      { model: 'set-alder-grove', u: 0.03014, lat: 5.8, yaw: 0, scale: 1.1 }
+      { model: 'set-alder-grove', u: 0.03014, lat: 5.8, yaw: 0, scale: 1.1 },
+      // the woodman's coppice on the south loop's outside, before the yard
+      { model: 'set-y51-coppice', u: 0.248, lat: -9, yaw: 180 }
     ],
     // the north lawn's hump and the pond under the first bridge; the valley's
     // sides: a hill beyond the stream on each side of the start straight,
@@ -1875,7 +1907,10 @@ export const TRACKS = {
       { kind: 'ridge', u: 0.75554, lat: -20.285, yaw: 1.92, len: 20, r: 10.5, r1: 15, h: 6.5, top: 0.25, near: 0.6 },
       { kind: 'ridge', u: 0.65982, lat: -20.001, yaw: 0.01, len: 12, r: 15, h: 4.5, top: 0.3, near: 0.6 },
       { kind: 'ridge', u: 0.28537, lat: -22.004, yaw: 0.01, len: 14, r: 20, h: 7.5, top: 0.15, near: 0.6 },
-      { kind: 'ridge', u: 0.79076, lat: -24.038, yaw: -0.71, r: 22, h: 7.5, top: 0.1, near: 0.6 }
+      { kind: 'ridge', u: 0.79076, lat: -24.038, yaw: -0.71, r: 22, h: 7.5, top: 0.1, near: 0.6 },
+      // the coppice's cart track to the kerb (set-y51-coppice's): a print
+      // claims no ground, so this keeps the scatter's trees off it
+      { kind: 'clear', u: 0.24909, lat: -7.9, yaw: -84.4, len: 6, r: 1.8 }
     ]
   },
   cloverleaf: {
@@ -1886,7 +1921,8 @@ export const TRACKS = {
     // bends, few alone on the lawn. The park's miniature railway runs from a
     // loop by the start straight, under the high road, along the foot of the
     // bandstand's knoll and along the finger lobe to a loop by the lake, a
-    // halt at each end, its one train going out and back (set-park-rails-*,
+    // halt at each end (a walk from the lake's to the boathouse), its one
+    // train going out and back (set-park-rails-*,
     // one line cut into lengths in set_prototypes.py PARK_ROUTE; it crosses
     // no road at grade and lies on a graded bed, never facet by facet). The playground on the flat outside the south-west hairpin,
     // where the start straight points, between the bend and the foot of its
@@ -1918,7 +1954,7 @@ export const TRACKS = {
       { model: 'set-playground-court', u: 0.0858, lat: -9.988, yaw: 150.07, scale: 1.5 },
       { model: 'set-playground-grove', u: 0.0858, lat: -9.988, yaw: 150.07, scale: 1.5 },
       { model: 'set-park-kiosk', u: 0.40056, lat: -9.507, yaw: 142.61, y: -0.1, scale: 1.45 },
-      { model: 'set-floral-clock', u: 0.44766, lat: -8.482, yaw: -177.46 },
+      { model: 'set-floral-clock', u: 0.452, lat: -11, yaw: 168 },
       { model: 'set-carpet-bed', u: 0.49329, lat: -8.059, yaw: 172.19 },
       { model: 'set-park-railway', u: 0.01741, lat: 6.485, yaw: -179.64 },
       { model: 'set-park-rails-a', u: 0.25549, lat: 4.834, yaw: 92.1 },
@@ -1947,7 +1983,9 @@ export const TRACKS = {
       // appended: a landform names its piece by row)
       { model: 'set-park-carousel', u: 0.0858, lat: -9.988, yaw: 150.07, scale: 1.5 },
       { model: 'set-hedge-maze', u: 0.0858, lat: -9.988, yaw: 150.07, scale: 1.5 },
-      { model: 'set-crazy-golf', u: 0.0858, lat: -9.988, yaw: 150.07, scale: 1.5 }
+      { model: 'set-crazy-golf', u: 0.0858, lat: -9.988, yaw: 150.07, scale: 1.5 },
+      // the walk from the lake halt's steps to the boathouse, on the halt's spot
+      { model: 'set-y51-halt-walk', u: 0.8617, lat: 12.533, yaw: -170.69 }
     ],
     // the round hill beyond the south bend and a long ridge closing the west,
     // the playground's hill (its slide lies on it), the lake and the hill behind it, the bandstand's
@@ -1964,7 +2002,11 @@ export const TRACKS = {
       { kind: 'plain', u: 0.83132, lat: 16.159, yaw: -170.52, len: 4, r: 15, w: 6 },
       { kind: 'ridge', u: 0.83305, lat: 47.496, yaw: -177.66, len: 30, r: 16, h: 7, top: 0.25 },
       { kind: 'ridge', u: 0.51374, lat: -17.271, len: 28, r: 14, h: 5, top: 0.3, near: 0.6 },
-      { kind: 'ridge', u: 0.4473, lat: -17.042, yaw: 1.73, r: 18, h: 6, top: 0.3, near: 0.6 }
+      { kind: 'ridge', u: 0.4473, lat: -17.042, yaw: 1.73, r: 18, h: 6, top: 0.3, near: 0.6 },
+      // the walk from the lake halt to the boathouse (set-y51-halt-walk's):
+      // a print claims no ground, so these keep the scatter off it
+      { kind: 'clear', u: 0.85514, lat: 7.07, yaw: 154.35, len: 13.9, r: 1.2 },
+      { kind: 'clear', u: 0.83676, lat: 6.46, yaw: -153.6, len: 13.9, r: 1.2 }
     ]
   },
   // Canyon Cup — SEEDED hard circuits (scan-seeds `hard` profile: hairpins, stacked
@@ -2010,6 +2052,12 @@ export const TRACKS = {
       // (the east and south arms' last reaches run out into the plain)
       { model: 'set-wash-bed-end', u: 0.59405, lat: -48.9, yaw: 95 },
       { model: 'set-wash-bed-end', u: 0.54012, lat: -46.499, yaw: 78 },
+      // ...and a side wash past the canyon's mouth, coming down out of the
+      // range's lower shoulder (its wide end runs into the shoulder's foot)
+      // and running out toward the outside of the bend, its point a few
+      // units off the kerb (laid along the road, it lay on the plain from
+      // nowhere)
+      { model: 'set-wash-bed-end', u: 0.1925, lat: -12.8, yaw: -35 },
       { model: 'set-wash-bed-ford', u: 0.53359, lat: -19.603, yaw: 68 },
       { model: 'set-wash-bed-ford', u: 0.5185, lat: 8.804, yaw: -91 },
       // between the east loop's two fords the road runs down the bed itself,
@@ -2052,6 +2100,10 @@ export const TRACKS = {
       { kind: 'ridge', u: 0.14814, lat: -24.998, len: 14, r: 14, h: 7.5, top: 0.45, tint: 0xc8846a },
       { kind: 'ridge', u: 0.04426, lat: 18, len: 18, r: 11, h: 6, top: 0.4, tint: 0xc8846a },
       { kind: 'ridge', u: 0.14814, lat: 17.999, len: 12, r: 11, h: 5.5, top: 0.4, tint: 0xc8846a },
+      // ...and a lower shoulder of it out past the bend beyond the canyon,
+      // behind the side wash, so the range goes down into the plain there
+      // (under the ten units that turn to rock)
+      { kind: 'ridge', u: 0.19, lat: -26, len: 12, r: 8, h: 4, top: 0.4, near: 2, tint: 0xc8846a },
       // the wash's far reaches north-west of the creek, its channel only
       { kind: 'plain', u: 0.9862, lat: -74.2, yaw: -112, len: 38, r: 5, w: 8, h: 0.7 },   // (the last: lower, narrower)
       { kind: 'plain', u: 0.9726, lat: -54.7, yaw: 66, len: 38, r: 7, w: 8, h: 1.5 },
@@ -2149,7 +2201,10 @@ export const TRACKS = {
       // the mine's water on the outside of the back loop: a wind engine
       // over its well, a tank on its stand and a flume along the verge to
       // the cistern it fills
-      { model: 'set-water-works', u: 0.67229, lat: 7.236, yaw: 0.89 }
+      { model: 'set-water-works', u: 0.67229, lat: 7.236, yaw: 0.89 },
+      // the boomtown's graveyard on a rise on the outside of the bend before
+      // the town, a wagon track to it off the road
+      { model: 'set-c51-gulch-boot-hill', u: 0.29, lat: 9.5 }
     ],
     // the ridge the mine is in, the shaft's spoil heaps (waste rock, greyer
     // than the land), and the range
@@ -2157,6 +2212,9 @@ export const TRACKS = {
       { kind: 'ridge', u: 0.0004, lat: 48, len: 80, r: 22, h: 18, top: 0.3 },
       { kind: 'ridge', u: 0.18109, lat: 12.497, yaw: 0.01, len: 4, r: 5, h: 4, top: 0.15, near: 2, tint: 0xb0a49c },
       { kind: 'ridge', u: 0.34052, lat: 22.001, yaw: 2.64, len: 14, r: 11, h: 7, top: 0.15, tint: 0xb0a49c },
+      // the graveyard's rise, sand: its crest behind the plot, so the graves
+      // climb its face toward the road
+      { kind: 'ridge', u: 0.29, lat: 13, len: 12, r: 8.5, h: 2.4, top: 0.25, near: 2 },
       // the range: massifs behind the canyon faces, each rising from just
       // past the faces' backs (`near`, so a face stands whole on the verge
       // and its back sinks into the land at the massif's foot; a flank
@@ -2235,11 +2293,15 @@ export const TRACKS = {
       { model: 'set-ranch', u: 0.98586, lat: -13, yaw: 180 },
       // out on the range: the shipping pen and its loading chute by the
       // north straight, the one windpump past the bridge, a stock tank on
-      // the outside of the S (three windpumps stood in one picture as one
-      // tower copied); the ranch's lane from the gateway in the start's
-      // fence up to its corral
+      // the outside of the S, its cattle's trails worn in to it (three
+      // windpumps stood in one picture as one tower copied; at the kerb of
+      // the straight after the S it read for less of the lap than here,
+      // where two strands pass it), and a length of the range fence down that straight's
+      // verge to the bridge; the ranch's lane from the gateway in the
+      // start's fence up to its corral
       { model: 'set-loading-chute', u: 0.16467, lat: 9.2 },
       { model: 'set-stock-tank', u: 0.58024, lat: -12.003, yaw: -180 },
+      { model: 'set-c51-range-fence', u: 0.6659, lat: -5.4, yaw: -180 },
       { model: 'set-windpump', u: 0.47925, lat: 9.502, yaw: -137 },
       { model: 'set-ranch-lane', u: 0.03233, lat: -5.4, yaw: -180 },
       // (two stands, the third the first turned and a size down: one trio
@@ -2254,6 +2316,14 @@ export const TRACKS = {
       // mine yard and an oil camp); the rim begins at the hairpin
       { model: 'set-ranch-fence', u: 0.03233, lat: -5.4, yaw: -180 },
       { model: 'set-ranch-fence', u: 0.03637, lat: 5.4 },
+      // ...and back down the home straight from the line to the south
+      // loop, in plain lengths either side of the bridge's piers, with the
+      // ranch's horse corral inside them on the ranch's side
+      { model: 'set-c51-range-fence', u: 0.9749, lat: -5.4, yaw: -180 },
+      { model: 'set-c51-range-fence', u: 0.9789, lat: 5.4 },
+      { model: 'set-c51-range-fence', u: 0.92, lat: -5.4, yaw: -180 },
+      { model: 'set-c51-range-fence', u: 0.916, lat: 5.4 },
+      { model: 'set-c51-range-corral', u: 0.928, lat: -9.6, yaw: -180 },
       // the herd on the range inside the fences: eight head in two bunches
       // against the fence on the ranch's side, four more across the road
       { model: 'set-ranch-herd', u: 0.03536, lat: -5.9, yaw: -180 },
@@ -2372,7 +2442,7 @@ export const TRACKS = {
       { model: 'set-flare-stack', u: 0.66332, lat: 11.002 },
       // the field's pipe yard on the outside of the south loop, past where
       // the trunk line dives under the S: racked pipe, drums, a mud pit
-      { model: 'set-pipe-yard', u: 0.29837, lat: 11.459, yaw: 0.67 },
+      { model: 'set-pipe-yard', u: 0.3, lat: 10.5, yaw: -10 },   // (boxed in by three strands: a unit nearer the kerb is all there is)
       // the railway round the field, length by length on the rim (laid in
       // the world by scratch geometry, set_prototypes.py SW_RING, each
       // length placed on its own chord, its row solved for SW_PIECE's frame
@@ -2490,6 +2560,12 @@ export const TRACKS = {
       { kind: 'clear', u: 0.68554, lat: 11.5, len: 6, r: 1 },
       { kind: 'clear', u: 0.72007, lat: 11.465, yaw: -3.33, len: 26, r: 1 },
       { kind: 'clear', u: 0.77957, lat: -14.8, len: 17, r: 1 },
+      // ...and along the full tier's detour behind the pumping wells, whose
+      // spans keep the family off there: the lite tier leaves the detour out,
+      // and its tall stack stood centre frame at the kerb where the S runs out
+      { kind: 'clear', u: 0.745, lat: 12.5, len: 14, r: 1 },
+      { kind: 'clear', u: 0.77, lat: 15.5, len: 16, r: 1 },
+      { kind: 'clear', u: 0.793, lat: 12, len: 8, r: 1 },
       { kind: 'clear', u: 0.80988, lat: 11.5, len: 6, r: 1 },
       // ...nor on the outside of the bend back to the start straight
       { kind: 'clear', u: 0.87392, lat: -11.507, yaw: 0.36, len: 26, r: 1 },
@@ -2533,7 +2609,7 @@ export const TRACKS = {
       { model: 'set-snake-humps-blue', u: 0.16039, lat: 7.201 },
       { model: 'set-ladder-stack', u: 0.45311, lat: 8.005 },
       { model: 'set-game-board', u: 0.49817, lat: 8.506 },
-      { model: 'set-card-house', u: 0.60689, lat: 7.258, yaw: -35 },
+      { model: 'set-card-house', u: 0.58, lat: 7.258, yaw: 30 },
       { model: 'set-game-stack', u: 0.67666, lat: 8.01, yaw: -4.05 },
       { model: 'set-snake-jaws', u: 0.7739, lat: 0 },
       { model: 'set-game-pawns', u: 0.93142, lat: 5.639 },
@@ -2579,11 +2655,13 @@ export const TRACKS = {
     // of blocks, and down past the besiegers' guns aimed across it at the
     // castle and their tents, their supply wagon of powder come up outside
     // the bend before them. On the long home straight the siege goes on:
-    // a red rank behind its mantlets and scaling ladders inside it (a rank
-    // the lite tier leaves out), two blue ranks with their cannon outside, the castle's outer gatehouse astride the road (the
-    // racers drive through its arch, under the portcullis), a tin knight of
-    // each side wound up and marching the kerb at the set's own knights'
-    // size, and the castle's dragon, the biggest creature of the set, on
+    // its mantlets and scaling ladders inside it, the
+    // castle's outer gatehouse astride the road (the racers drive through its
+    // arch, under the portcullis), outside past it the castle's knights'
+    // own camp (a blue rank and its cannon drawn up at the kerb before their
+    // pavilion, marquee and standard: a rank alone hid behind the rail), a
+    // tin knight of each side wound up and marching the kerb past it at the
+    // set's own knights' size, and the castle's dragon, the biggest creature of the set, on
     // guard where the straight points (on the gatehouse and on the castle's
     // wall it stood too high for the seat: 2 s a lap against 7 here). The
     // besiegers' wooden horse is left inside the last corner, where the
@@ -2599,10 +2677,9 @@ export const TRACKS = {
     // quintain. The floor's scatter is the tourney's too (theme.cc): shields,
     // butts and banners, none of the biome's other toys.
     set: [
-      { model: 'set-toy-soldiers', u: 0.79913, lat: 6.698, lite: false },
       { model: 'set-siege-mantlets', u: 0.80917, lat: -8.698, yaw: 180 },
       { model: 'set-castle-gate', u: 0.82926, lat: 0, yaw: 3.51 },
-      { model: 'set-toy-soldiers', u: 0.87446, lat: 6.999 },
+      { model: 'set-p51-defenders-camp', u: 0.895, lat: 7.5 },
       { model: 'set-castle-watchtower', u: 0.56178, lat: 8.989 },
       { model: 'set-barbican', u: 0.60889, lat: 0 },
       { model: 'set-cannon-battery', u: 0.67377, lat: 6.994, scale: 1.2 },
@@ -2644,8 +2721,11 @@ export const TRACKS = {
     // marble racer of two stepped boards beside the grid straight, and from
     // its foot back into the tower's. A click-clack board faces the
     // descent's lower turn from outside the skyway, and the run's own box
-    // lies open on the floor past the skyway, its spare pieces in it and a
-    // column begun beside it. Nothing of the run stands apart from its one
+    // lies open on the infield's floor by the run home from loop R, its lid
+    // to the racers coming off the loop, its spare pieces in it and tipped
+    // out towards the kerb, a column begun beside it (past the skyway it
+    // read for 3 s a lap; the infield, seen across from the descent, was
+    // bare boards). Nothing of the run stands apart from its one
     // loop. The run is the room's one mover: this
     // room has no train. Each section is built in the world's
     // frame (set_prototypes.py RUN_ORIGIN), and its row lands it there facing
@@ -2665,7 +2745,7 @@ export const TRACKS = {
       { model: 'set-marble-run-stair', u: 0.93441, lat: 6.905, yaw: 90 },
       { model: 'set-marble-run-racer', u: 0.03595, lat: 4.8, yaw: 0 },
       { model: 'set-marble-zigzag', u: 0.53596, lat: 9.2 },
-      { model: 'set-helix-run-box', u: 0.50591, lat: 17.3 },
+      { model: 'set-helix-run-box', u: 0.94, lat: -11, yaw: 90 },
       { model: 'set-windup-robots', u: 0.06011, lat: -4.6, yaw: 180 },
       { model: 'set-play-rug', u: 0.06011, lat: 0, yaw: 90 },
       { model: 'set-play-sunbeam', u: 0.13475, lat: 28.388, yaw: -72.53 }
@@ -2685,7 +2765,8 @@ export const TRACKS = {
     // skyway with its building site and crane by the south-bound leg, a
     // street of houses and a clock tower outside the grid straight,
     // another with the water tower outside the south-bound leg, the shops
-    // and the fire station outside the south edge, and past the top
+    // and the fire station outside the south edge (their street carried
+    // round the corner onto it, a cafe on the bend), and past the top
     // straight the old town, a crane turning on its building site. The
     // town's tallest blocks stand beside the skyway where it turns for the
     // U and others of their own outside it, its TV tower in the U's eye;
@@ -2709,7 +2790,7 @@ export const TRACKS = {
       { model: 'set-block-terrace', u: 0.547, lat: -7.2, yaw: 180 },
       { model: 'set-block-street-west', u: 0.71, lat: 0 },
       { model: 'set-block-towers', u: 0.768, lat: -7.5, yaw: 180, scale: 0.62 },
-      { model: 'set-windup-trams', u: 0.018, lat: 0 },
+      { model: 'set-windup-trams', u: 0.018, lat: 3 },
       { model: 'set-play-sunbeam', u: 0.0875, lat: -48.78, yaw: 84.56 }
     ]
   }

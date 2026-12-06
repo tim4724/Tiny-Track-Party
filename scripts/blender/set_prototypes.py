@@ -150,7 +150,7 @@ def shade():
 def place(obj, at, yaw=0.0, pitch=0.0, roll=0.0):
     obj.location = P(*at)
     # yaw about up (= Blender Z, same sign); pitch tips the +Z (along) axis up,
-    # a rotation about Blender X by -pitch; roll tips +X up, about Blender Y.
+    # a rotation about Blender X by -pitch; roll tips +X DOWN, about Blender Y.
     obj.rotation_euler = (-pitch, roll, yaw)
     return obj
 
@@ -220,8 +220,8 @@ def cyl(r, h, at, color, r2=None, segs=8, axis='up', yaw=0.0, smooth=False, stem
     o.location = P(*at)
     if yaw:
         o.rotation_euler.z += yaw
-    if smooth:
-        bpy.ops.object.shade_smooth_by_angle(angle=math.radians(40))
+    if smooth:                                     # (a ring's sides meet at 60 degrees on six, 45 on eight; its caps at 90)
+        bpy.ops.object.shade_smooth_by_angle(angle=math.radians(61))
     return paint(o, color)
 
 def tilted(obj, tx, ty):
@@ -385,8 +385,8 @@ def tube(points, r, color, res=4, bevel_res=1, closed=False, smooth=False, wire=
     o.select_set(True)
     bpy.ops.object.convert(target='MESH')
     o = bpy.context.active_object
-    if smooth:
-        bpy.ops.object.shade_smooth_by_angle(angle=math.radians(40))
+    if smooth:                                     # (bevel_res 1 turns a six-sided section: cyl() has why 61)
+        bpy.ops.object.shade_smooth_by_angle(angle=math.radians(61))
     else:
         bpy.ops.object.shade_flat()
     return paint(o, color)
@@ -1564,7 +1564,9 @@ def palm(at, h=2.4, lean=0.3, yaw=0.0, trunk=0x9a7b55, sink=0.0):
         ca, sa = math.cos(a), math.sin(a)
         beam((tx, ty + 0.1 * k, tz), (tx + ca * 2.1 * k, ty - 0.45 * k, tz + sa * 2.1 * k), 0.5 * k, 0x61cb8b, d=0.06)
     for sd in (-1, 1):
-        box((0.3 * k, 0.3 * k, 0.3 * k), (tx + sd * 0.25 * k * dz, ty - 0.2 * k, tz - sd * 0.25 * k * dx), 0x9a6a46)
+        o = box((0.3 * k, 0.3 * k, 0.3 * k), (tx + sd * 0.25 * k * dz, ty - 0.2 * k, tz - sd * 0.25 * k * dx), 0x9a6a46)
+        if LITE:                                         # square as the fronds beside it, a big palm's too
+            o['chamfer'] = 0
 
 class square:
     """Blocks built inside stay square: a small thing far out (a swimmer's
@@ -3822,7 +3824,7 @@ def seafront_wall_c():
     y = road.y(0.0) + 0.05
     x0, _ = road.at(0.0, 0.0)
     rowed(box((2.6, y + 1.13, 3.6), (x0 - 10.1, (y - 0.07 - 1.2) / 2, 0.0), 'grey'), 15)
-    rowed(box((2.5, 0.15, 3.5), (x0 - 10.05, y - 0.025, 0.0), 'grey'), 4)
+    rowed(box((2.5, 0.15, 3.5), (x0 - 10.05, y - 0.005, 0.0), 'grey'), 4)          # (its top 2 cm over the coping's, not in its plane)
     box((0.3, 0.47, 3.8), (x0 - 11.3, y + 0.19, 0.0), 0xfde4c7)                     # its parapet
     for e in (-1, 1):
         box((2.5, 0.47, 0.3), (x0 - 10.1, y + 0.19, e * 1.75), 0xfde4c7)
@@ -7159,17 +7161,23 @@ def drift_dune_sheet():
     a unit apart along it (each mouth's row twice, the cutting's and the
     roof's, with the headwall between them), columns across it with the
     wingwalls' line one of them. Sand on its faces and on the steep, marram
-    on its back where it lies gentler; smooth, as the land is."""
+    on its back where it lies gentler; smooth, as the land is. The box's
+    (LITE) rows are two units apart over the tunnel and up the pass to the
+    entrance's wingwalls; a unit apart where the wingwalls' tops and the
+    rim sinking under the plain bend (from the wingwalls to the mouth, past
+    the exit, and the rim's first rows, so the sheet ends where the full
+    one does)."""
+    step = 2.0 if LITE else 1.0
     rows = []
     t = -32.0
     while t < DUNE_T0 - 1e-6:
         rows.append((t, False))
-        t += 1.0
+        t += step if -30.5 < t < DUNE_T0 - 9.0 else 1.0
     rows += [(DUNE_T0, False), (DUNE_T0, True)]
     t = DUNE_T0 + 1.0
     while t < DUNE_T1 - 1e-6:
         rows.append((t, True))
-        t += 1.0
+        t += step
     rows += [(DUNE_T1, True), (DUNE_T1, False)]
     t = DUNE_T1 + 1.0
     while t <= 20.0 + 1e-6:
@@ -7865,13 +7873,14 @@ def grounded_trawler():
 
 @piece(1.0)
 def shellfish_shack():
-    # Tidepool: the shellfish shack by the west bend, selling what the reef
-    # gives: a white hut under a red roof, its hatch and counter to the road
+    # Tidepool: the shellfish shack by the crab fishers' landing, selling
+    # what the reef gives: a white hut under a red roof, its hatch and counter to the road
     # under a striped awning, a red crab cut from board on the ridge, the
-    # boiler's flue smoking thin behind; a heap of shells at one end, crates
-    # at the other, a table under an umbrella before it and its flag. +X is
-    # the road; it runs along it (+Z). It lies on its rise of sand (tracks.js),
-    # which climbs from the kerb.
+    # boiler's flue smoking thin behind; its door and flag at one end,
+    # crates and a heap of shells past them at the other, a table under an
+    # umbrella before it. +X is the road; it runs along it (+Z). Tidepool's
+    # row turns it end on to the road, the hatch to the cars coming, so the
+    # door end is the one at the kerb. It lies on its rise of sand.
     white, red, wood = 0xfff6eb, 0xff5040, 0x9a7b55
     HX, HW, HD, HH, RH = -1.3, 1.8, 2.6, 1.2, 0.6
     gabled_house(HX, 0.0, HW, HD, HH, RH, white, 0xcf534f)
@@ -7903,17 +7912,19 @@ def shellfish_shack():
             box((0.22, 0.05, 1.0), (TX + sx, 0.24, TZ), wood)
             for sz in (-0.35, 0.35):
                 box((0.06, 0.24, 0.06), (TX + sx, 0.12, TZ + sz), wood)
-        # the board with the day's catch chalked up
-        box((0.06, 0.7, 0.5), (1.4, 0.36, 1.3), 0x38383d, roll=0.2)
-        box((0.06, 0.7, 0.5), (1.15, 0.36, 1.3), wood, roll=-0.2)
+        # the board with the day's catch chalked up, to the road (round 52:
+        # turned to the cars coming, from the chase camera it was a black bin)
+        box((0.5, 0.7, 0.06), (1.275, 0.36, 1.425), 0x38383d, pitch=-0.2)
+        box((0.5, 0.7, 0.06), (1.275, 0.36, 1.175), wood, pitch=0.2)
     marker('anim_drape+smoke:s=0.4', (HX - 0.5, RY + 0.7, -0.7))                # (draped: it lies on its rise)
     umbrella((TX, 0.0, TZ), 0.8, 1.35, (red, white), gores=8)
-    # the shells: the day's emptied by the door in a low heap, each shell a
-    # fan a hand across in its own pale shade, tumbled every way, two fish
-    # boxes of them still to be tipped (round 25: one smooth white dome read
-    # as a blob on the sand)
+    # the shells: the day's tipped out past the crates in a low heap, each
+    # shell a fan a hand across in its own pale shade, tumbled every way, two
+    # fish boxes of them still to be tipped (round 25: one smooth white dome
+    # read as a blob on the sand; round 52: by the door, which tracks.js turns
+    # to the road, they lay between the hut and the kerb)
     with plain_parts():
-        SX, SZ = HX + 0.3, HD / 2 + 1.3
+        SX, SZ = HX + 0.3, -HD / 2 - 2.1
         for k in range(18):
             a, r = 2.4 * k, 0.95 * frac(0.618 * k + 0.3) ** 0.8
             x, z = SX + r * math.cos(a), SZ + 0.8 * r * math.sin(a)
@@ -7921,8 +7932,8 @@ def shellfish_shack():
             o = box((0.3, 0.07, 0.24), (x, 0.05 + lift, z), ('cream', 'white', 'cream', 'lavender')[k % 4], yaw=1.9 * k,
                     pitch=0.5 * jitter(k, 1, 2.0), roll=0.5 * jitter(k, 2, 2.0))
             rowed(o, (4, 10, 20, 2)[k % 4])
-        box((0.6, 0.26, 0.44), (SX + 1.1, 0.13, SZ - 0.5), 0x339cf2, yaw=0.3)
-        box((0.5, 0.06, 0.34), (SX + 1.1, 0.27, SZ - 0.5), 'cream', yaw=0.3)
+        box((0.6, 0.26, 0.44), (SX + 1.1, 0.13, SZ + 0.5), 0x339cf2, yaw=0.3)
+        box((0.5, 0.06, 0.34), (SX + 1.1, 0.27, SZ + 0.5), 'cream', yaw=0.3)
     sand_heap(SX, SZ, 1.05, 0.36, stretch=0.85)
     for (x, y, z, c) in ((HX + 0.2, 0.0, -HD / 2 - 0.6, 0x339cf2), (HX + 0.2, 0.3, -HD / 2 - 0.6, 0xfde4c7),
                          (HX + 0.9, 0.0, -HD / 2 - 0.7, 0xcf534f)):
@@ -9286,8 +9297,9 @@ RESORT_FIRS = ((12.5, -37.5, 1.55, 1.9), (13.0, -41.0, 3.17, 2.1), (25.0, -45.0,
 # step square to it and ends at a door, a step or another path, never in the
 # open, a hair under the way it ends on (its `y`) so where they meet one lies
 # over the other; the points are the doors and steps as powder_resort() and
-# ski_lift() stand them. The box draws one lane, the hut's door to the
-# lodge's. Lamps stand beside them, clear of every roof and path.
+# ski_lift() stand them. The box draws the lane and the paths from the
+# lodge's door and from the two chalets it keeps (RESORT_LITE). Lamps stand
+# beside them, clear of every roof and path.
 RESORT_LANE = ((19.73, -31.1), (20.47, -31.39), (22.6, -32.05), (25.5, -32.0), (28.6, -31.5), (31.0, -30.5),
                (32.7, -30.15), (33.3, -30.6), (33.2, -31.32))
 RESORT_PATHS = (
@@ -9300,8 +9312,9 @@ RESORT_PATHS = (
             (27.95, -26.0), (27.9, -28.3), (28.3, -30.0), (28.7, -31.4))),                       # the verge chalets' lane, from the far one's door
     (0.07, ((26.57, -22.58), (27.35, -22.42), (28.1, -22.45))),                                  # the middle one's door onto it
     (0.07, ((26.21, -28.86), (27.0, -29.1), (27.95, -29.2))))                                    # the near one's
-RESORT_LITE_LANE = ((19.73, -31.1), (20.47, -31.39), (22.6, -32.05), (25.2, -32.3), (26.4, -33.4), (26.5, -35.0),
-                    (26.5, -35.77))
+# The box's chalets: the two nearest the road (with the lodge alone the
+# resort read as one building on a bare slope, round 51)
+RESORT_LITE = (0, 2)
 RESORT_LAMPS = ((22.5, -30.7), (25.0, -33.3), (29.7, -29.8), (32.1, -37.2), (21.0, -36.3))
 
 def p45_lane_rows(pts, half, y):
@@ -9353,23 +9366,24 @@ def powder_resort(lite=False):
     box((0.8, 1.2, 0.06), (lx, b - 0.95, lz + 1.76), 'slate')              # its door under the balcony, at the snow
                                                                            # drawn there (sampled), onto its path
     for n, (x, z, f, wall) in enumerate(RESORT_CHALETS):
-        if lite:
-            break                                                          # the box keeps the lodge and its lane
+        if lite and n not in RESORT_LITE:
+            continue
         ry = -math.pi / 2 + (0.12, -0.1, 0.08, -0.14)[n]                    # doors down the hill
         w, d = (2.7, 2.6, 2.8, 2.6)[n], (3.6, 3.4, 3.8, 3.4)[n]
-        cabin_hut(w, 1.7, d, (x, f, z), wall, 0xeef4f9, yaw=ry, sunk=f + 0.2, chimney=True)   # (its walls down to the plain: set-check)
+        cabin_hut(w, 1.7, d, (x, f, z), wall, 0xeef4f9, yaw=ry, sunk=f + 0.2, chimney=not lite)   # (its walls down to the plain: set-check)
         sx, sz = turned(x, z, ry, w / 2 + 0.17, 0.0)
         box((0.34, f + 0.18, d * 0.34 + 0.16), (sx, (f - 0.02 - 0.2) / 2, sz), 0x868ba1, yaw=ry)   # the step at its door
-    if not lite:
-        for x, z, g, k in RESORT_FIRS:
-            pine((x, g - 0.35 * k, z), k)
-            box((0.24 * k, g, 0.24 * k), (x, g / 2 - 0.35 * k, z), 'salmon')['chamfer'] = 0
+    for x, z, g, k in RESORT_FIRS:
+        pine((x, g - 0.35 * k, z), k)
+        box((0.24 * k, g, 0.24 * k), (x, g / 2 - 0.35 * k, z), 'salmon')['chamfer'] = 0
     def lanes():
         # each path a hair under the one it ends on, so where they meet one
         # lies over the other instead of fighting it; all of them a little
         # proud of the snow, which the 9 u grid creases between their rows
-        ways = [(RESORT_LITE_LANE, 0.65, 0.09)] if lite else \
-            [(RESORT_LANE, 0.65, 0.09)] + [(p, 0.5, y) for y, p in RESORT_PATHS]
+        # (the box's: the lane, which ends at the near chalet's step, and the
+        # paths from the lodge's door and the top chalet's)
+        ways = [(RESORT_LANE, 0.65, 0.09)] + [(p, 0.5, y) for n, (y, p) in enumerate(RESORT_PATHS)
+                                               if not lite or n in (0, 2)]
         for pts, half, y in ways:
             for o in sheet(p45_lane_rows(pts, half, y), lambda i, j, nn: 0xd0e8ff, 'lane'):
                 snowy(o, 0.3)
@@ -9906,9 +9920,14 @@ def darkened(name, trees):
     return tuple(t[:4] + (4,) + t[5:] if len(t) > 4 and t[4] == 0 and (t[3] >= 2.6 or (t[3] >= 1.4 and i % 3 == 0))
                  else t for i, t in enumerate(trees))
 
+# Stands whose every row is `lite: false` (tracks.js): the box never draws them, so no lite build.
+FULL_ONLY_FORESTS = ('flurry-forest-l', 'flurry-forest-m', 'flurry-forest-n', 'avalanche-forest-m')
+
 for _name, _trees in FORESTS.items():
     _trees = darkened(_name, _trees)
     for _n, _t in ((_name, _trees), (_name + '-lite', lite_trees(_name, _trees))):
+        if _n.endswith('-lite') and _name in FULL_ONLY_FORESTS:
+            continue
         PIECES[_n] = (lambda trees: lambda: forest(trees))(_t)
         GROW[_n] = 1.0
 
@@ -10796,10 +10815,9 @@ def flurry_fields(lite=False):
     the piece or the land); the rest drapes."""
     bx, bz, bg = FIELDS_BARN
     flurry_stood(lambda: hay_barn(bg), bx, bz, 0.25, stood_post(bx, bz, bg - 0.05))
-    if not lite:
-        for x, z, g, k in FIELDS_FIRS:
-            pine((x, g - 0.35 * k, z), k)
-            box((0.24 * k, g, 0.24 * k), (x, g / 2 - 0.35 * k, z), 'salmon')['chamfer'] = 0
+    for x, z, g, k in FIELDS_FIRS:                  # (both tiers: the box's barn stood alone on the snow, round 51)
+        pine((x, g - 0.35 * k, z), k)
+        box((0.24 * k, g, 0.24 * k), (x, g / 2 - 0.35 * k, z), 'salmon')['chamfer'] = 0
     def lying():
         rail_fence([(5.0, -15.0), (5.0, -4.6)])                               # along the road, the gateway in it
         rail_fence([(5.0, -1.0), (4.6, 5.0), (3.2, 9.6), (2.4, 12.6)])        # (bending off the road's bank as it closes in)
@@ -10816,16 +10834,17 @@ def flurry_fields(lite=False):
         rail_fence([(0.2, 13.4), (-4.4, 14.0)])                                # (short of the overpass ramp's kerb)
         for (x, z) in ((0.2, 13.4), (2.4, 12.6)):
             box((0.26, 1.5, 0.26), (x, 0.6, z), 0x8a6a46)
+        # the bales stacked by the barn (four stood alone out in the field;
+        # both tiers, round 51)
+        for k, (x, z) in enumerate(((-4.3, -5.0), (-5.6, -5.1), (-6.9, -5.2), (-5.5, -3.8))):
+            # (each lies along X under its cap: turned about its own end, the bale swung out from under it)
+            cyl(0.55, 1.1, (x - 0.55, 0.5, z), 0xd9b054, segs=8, axis='across', stem=True)
+            snowy(box((1.0, 0.14, 0.7), (x, 1.05, z), 0xf3f7fb), 0.5)
         if lite:
             return
         rail_fence([(5.0, -4.6), (2.2, -4.2)], step=9.0)                       # the gate, swung right open along the lane's side
         rail_fence([(5.0, -15.0), (-4.0, -15.6)])
         rail_fence([(0.0, 3.0), (-9.5, 3.9)])                                  # between the two fields
-        # the bales stacked by the barn (four stood alone out in the field)
-        for k, (x, z) in enumerate(((-4.3, -5.0), (-5.6, -5.1), (-6.9, -5.2), (-5.5, -3.8))):
-            # (each lies along X under its cap: turned about its own end, the bale swung out from under it)
-            cyl(0.55, 1.1, (x - 0.55, 0.5, z), 0xd9b054, segs=8, axis='across', stem=True)
-            snowy(box((1.0, 0.14, 0.7), (x, 1.05, z), 0xf3f7fb), 0.5)
     draped('fields', lying)
 
 FARM_CABINS = ((-5.0, -2.0, 1.20, 0.62, 0.15, 1.2), (-6.5, 6.5, 1.41, 0.46, -0.2, False))
@@ -10836,11 +10855,12 @@ def flurry_farm(lite=False):
     (u 0.905, lat -10, yaw 180: +X to the road): the log farmhouse, its door
     and lit window to the road and its chimney smoking, the byre beside it,
     the woodpile, a rail fence along the road with a gateway and the path
-    in from it, firs at its back. The cabins and firs stand at the ground
-    sampled under them; the rest drapes."""
+    in from it, on back down the verge toward the stream, firs at its back.
+    The cabins and firs stand at the ground sampled under them; the rest
+    drapes. The box keeps all but the woodpile and the yard's back fences
+    (with the house alone the farm read as one cabin on a white field,
+    round 51)."""
     for n, (x, z, g, k, yaw, smoke) in enumerate(FARM_CABINS):
-        if lite and n:
-            continue
         flurry_stood((lambda k, smoke, n: lambda: log_cabin_at(0.0, 10.0 * n, k, smoke=smoke))(k, smoke, n),
                      x, z, yaw, stood_post(x, z, g - 0.1), pivot=(0.0, 10.0 * n))
     if not lite:
@@ -10849,9 +10869,9 @@ def flurry_farm(lite=False):
         # quarter of its height in the snow)
         flurry_stood(lambda: woodpile(0.0, 0.0, 0.3), -1.9, 3.5, 0.3, stood_post(-1.9, 3.5, 1.04))
         stood_post(-1.07, 3.75, 0.95)                                          # under its chopping block (in the snow)
-        for x, z, g, k in FARM_FIRS:
-            pine((x, g - 0.35 * k, z), k)
-            box((0.24 * k, g, 0.24 * k), (x, g / 2 - 0.35 * k, z), 'salmon')['chamfer'] = 0
+    for x, z, g, k in FARM_FIRS:
+        pine((x, g - 0.35 * k, z), k)
+        box((0.24 * k, g, 0.24 * k), (x, g / 2 - 0.35 * k, z), 'salmon')['chamfer'] = 0
     def at_door(c, out, along=0.0):        # on a cabin's door's line, `out` off its wall
         x, z, _, k, yaw, _ = c
         return turned(x, z, yaw, 2.1 * k + out, -0.55 * k + along)
@@ -10863,14 +10883,16 @@ def flurry_farm(lite=False):
     to_house = [at_door(house, 1.2), at_door(house, 0.0)]
     def lying():
         rail_fence([(3.2, -12.0), (3.2, -3.6)])
-        rail_fence([(3.2, -0.8), (3.2, 12.0)])
-        if lite:                                                               # (the box draws no byre: the lane to the house alone)
-            lane_sheet([(3.8, -2.2), (-0.5, -2.3)] + to_house, 1.1)
+        # from the yard's corner on back along the verge toward the stream
+        # (+Z, the way the lap came), as far out from the kerb as at the
+        # gate: the run in from the fields had a bare verge
+        rail_fence([(3.2, -0.8), (3.2, 12.0), (6.0, 14.6), (10.0, 17.65), (14.2, 21.55), (18.0, 24.6)])
+        lane_fork((-0.5, -2.3), [[(3.8, -2.2)], to_house,
+                                 [(-2.4, 2.0), (-4.4, 4.6), at_door(byre, 0.85, -1.0), at_door(byre, 0.85), at_door(byre, 0.0)]], 1.1)
+        if lite:
             return
         rail_fence([(3.2, 12.0), (-3.0, 12.6)])
         rail_fence([(3.2, -12.0), (-3.0, -12.6)])
-        lane_fork((-0.5, -2.3), [[(3.8, -2.2)], to_house,
-                                 [(-2.4, 2.0), (-4.4, 4.6), at_door(byre, 0.85, -1.0), at_door(byre, 0.85), at_door(byre, 0.0)]], 1.1)
     draped('yard', lying)
 
 # The stream's line, the way it flows (u 0.815, astride the road: +X east, +Z
@@ -13431,7 +13453,15 @@ def peak_range(sun, peaks, shade_row=None):
 MORAINE = {
     'a': ((0.5, -3.5, 1.25, 3.2, 0.4, 0), (2.0, -1.6, 1.60, 1.8, 1.9, 0), (-1.2, -1.4, 2.03, 2.0, 1.2, 1),
           (2.4, -5.4, 0.75, 1.1, 2.6, 0), (0.8, 4.2, 2.58, 2.8, 0.8, 1), (-1.4, 5.6, 3.66, 2.4, 2.4, 0),
-          (2.3, 5.9, 2.21, 1.2, 1.7, 0), (2.4, 2.6, 1.78, 1.2, 0.2, 1), (-4.0, 0.5, 2.92, 3.4, 3.0, 0)),
+          (2.3, 5.9, 2.21, 1.2, 1.7, 0), (2.4, 2.6, 1.78, 1.2, 0.2, 1), (-4.0, 0.5, 2.92, 3.4, 3.0, 0),
+          # a tongue of it running on from the heap the loop's entry meets
+          # first up the ridge's face, a great slate at its head, against the
+          # sky from the run in (round 51: four stones spread up the face read
+          # as dots sprinkled on it; run up from the far heap, the near one hid
+          # it). Each at the least ground under its foot's ring, so it stands
+          # proud of the bank and lifts clear of nothing.
+          (-3.0, 6.8, 4.86, 1.8, 1.9, 0), (-4.2, 4.8, 4.82, 1.6, 2.1, 1), (-5.0, 7.2, 5.98, 2.2, 1.8, 0),
+          (-6.4, 5.6, 6.33, 1.9, 2.5, 0), (-7.0, 7.8, 6.81, 1.7, 1.7, 1), (-8.6, 6.4, 7.56, 3.0, 2.2, 0)),
     'b': ((0.2, -4.2, 0.47, 3.0, 0.3, 0), (2.0, -2.6, 0.46, 1.7, 1.9, 1), (-1.8, -2.4, 0.64, 2.0, 0.9, 0),
           (1.9, -6.2, 0.47, 1.3, 2.6, 1), (0.4, 4.6, 1.68, 2.6, 0.5, 1), (-1.6, 3.0, 2.17, 2.2, 1.4, 0),
           (2.2, 6.4, 1.37, 1.4, 2.2, 0), (-2.2, 6.4, 3.44, 1.6, 2.9, 1), (-4.4, -0.2, 2.84, 3.2, 0.7, 0)),
@@ -13473,7 +13503,8 @@ def glacier_moraine_a():
     # Glacier: the terminal moraine at the mouth of the bottom loop, on the
     # outside verge the long raised straight drives at: slate erratics the
     # ice carried down and blocks of blue ice it left, in two heaps with one
-    # great block higher up the bank, the rookery beyond them.
+    # great block higher up the bank and a tongue of them on up the ridge's
+    # face, the rookery beyond them.
     glacier_moraine(MORAINE['a'], 3.0)
 
 @piece(1.0)
@@ -13583,8 +13614,9 @@ def glacier_seracs(key, lite=False):
     scale, two or three cars tall at most, stranded blocks between them and
     the road, and the cracks the ice opens in round them. Draped: it lies on
     the verge as drawn. The box's build is three towers of three heights, set
-    apart in depth and leaning their own ways, and two of the blocks: every
-    other tower read as a row of headstones."""
+    apart in depth and leaning their own ways, two of the blocks and the
+    cracks: every other tower read as a row of headstones, and with no cracks
+    the towers stood as loose rocks on blank snow (round 51)."""
     seed, towers, blocks, cracks = SERACS[key]
     def build():
         for i, (x, z, s, h) in enumerate(towers):
@@ -13596,7 +13628,7 @@ def glacier_seracs(key, lite=False):
         for o in bpy.context.scene.objects:
             if o.name.startswith('stone') and o.get('swatch') in ('sky', 'blue'):
                 iced_block(o)
-        for pts, w in (() if lite else cracks):
+        for pts, w in cracks:
             ice_crack(pts, w)
     draped('seracs', build)
 
@@ -14147,12 +14179,24 @@ def avalanche_gallery():
 def avalanche_gallery_short():
     # Avalanche: the shorter gallery on the run to the slide's foot, and the
     # cut through the spur's toe it is let into, which a racer coming round
-    # the bend before it looks straight at.
-    rows = cut_face(ROAD_B, FACE_B, 1, 29, 15, 24, seed=11.0, ledge=5.0,
+    # the bend before it looks straight at. The cut begins a few units short
+    # of the mouth, where the spur rises: from the bend's foot (sample 1) it
+    # stood as a plate of rock on the low slope there, its far end a blade
+    # with sky under it from the chase camera (round 51). Its end tapers in
+    # from sample 10, so its taper is done by the mouth: from 9 the samples
+    # before the spur lay as a skin along the slope, which showed through
+    # the drawn ground as a little hooked claw ahead of a sheer end.
+    rows = cut_face(ROAD_B, FACE_B, 10, 29, 15, 24, seed=11.0, ledge=5.0,
                     verge=lambda i: 6.5 + 1.4 * smooth01((14 - i) / 3.0) + 0.35 * smooth01((i - 24) / 2.0),
                     inner=lambda i: 5.9)
-    # firs along the top of the face the bend looks at
-    cut_firs(rows, 1, firs=(5, 8, 11), seed=13.0)
+    # firs along the top of the face the bend looks at, and on the slope
+    # before it where they stood behind the old cut's top (at the ground)
+    cut_firs(rows, 10, firs=(11,), seed=13.0)
+    for n_, (i, l) in enumerate(((5, 9.1), (8, 11.5))):
+        x, _, z = on_road(ROAD_B, i, -l, 0.0)
+        k, g = 1.0 + 0.35 * (0.5 + jitter(n_, 4, 13.0)), face_ground(FACE_B, i, l)
+        spruce((x, g - 0.35 * k, z), k)
+        box((0.24 * k, g, 0.24 * k), (x, g / 2 - 0.35 * k, z), 'salmon')['chamfer'] = 0
     gallery_shed(ROAD_B, 15, 24, seed=11.0)
     # rock fallen at the far mouth only: half buried in the bank at the
     # cut's foot by the bend, a stone showed as a white fleck or a dark claw
@@ -14202,8 +14246,10 @@ def rotary_plough(x, z, yaw, k=1.0, y=0.0):
                 box(sz(0.06, 0.08, 0.8), at(sd * 0.66, 0.84 + 0.15 * g, -0.75), DARK, yaw=yaw)
     if not WORKS_LITE:
         box(sz(1.34, 0.08, 1.19), at(0, 1.32, -0.75), GREY, yaw=yaw)                        # its lid
-    box(sz(0.12, 0.75, 0.12), at(-0.45, 1.7, -0.3), DARK, yaw=yaw)                      # the exhaust
-    if not WORKS_LITE:
+    if WORKS_LITE:                                                                      # the exhaust, from the lid
+        box(sz(0.12, 0.79, 0.12), at(-0.45, 1.685, -0.3), DARK, yaw=yaw)                # (or the bare deck: it hung over it)
+    else:
+        box(sz(0.12, 0.75, 0.12), at(-0.45, 1.7, -0.3), DARK, yaw=yaw)
         box(sz(0.18, 0.06, 0.18), at(-0.45, 2.1, -0.3), GREY, yaw=yaw)
     box(sz(1.24, 0.95, 0.9), at(0, 1.2, 0.3), ORANGE, yaw=yaw)                          # the cab
     box(sz(0.84, 0.32, 0.06), at(0, 1.32, 0.76), GLASS, yaw=yaw)                        # windscreen (inside the cab's round)
@@ -15312,7 +15358,7 @@ def orchard_trees(seed, lite, pines=False):
             if pines and i == 2 and j != 1:                     # the outer row's corners: poplars
                 lawn_poplar(x, z, 1.0 + 0.12 * j / 2)
             else:
-                apple_tree(x, z, seed, lite)
+                apple_tree(x, z, seed, lite, apples=2 if lite else 3, lite_fruit=True)   # (the box: two; bare it read as green balls)
 
 def ladder_and_crates():
     # a ladder up the middle tree on the road side, crates of apples by it
@@ -17546,11 +17592,13 @@ def kite_flyers_build(lite):
     # and high: each line climbs toward the driver, so the seat sees the kite
     # against the sky over the hill and its line running away down to the turf.
     # (reels further up the hill stood on its crest, and the kites over the
-    # top of the seat's picture)
+    # top of the seat's picture; round 51: over a car's length lower and
+    # further out, the reels being up the hill's face, or a racer near enough
+    # to read them saw only their tails hang in from the top of the picture)
     STAKES = ((-5.0, -12.0, BLUE), (-7.0, 4.0, RED), (-4.5, 19.0, GREEN))
-    DRAGON = (5.0, 6.5, -17.0)                   # the dragon's head, its body trailing along +Z
-    DIAMOND = (4.0, 8.5, 6.0)
-    BOX = (6.0, 6.0, 25.0)
+    DRAGON = (6.5, 3.9, -17.0)                   # the dragon's head, its body trailing along +Z
+    DIAMOND = (5.5, 4.6, 6.0)
+    BOX = (7.5, 3.7, 25.0)
     REEL = 1.0                                   # the line's end on the reel
     def still():
         for x, z, c in STAKES:
@@ -17613,6 +17661,90 @@ def kite_flyers():
 @piece(REAL)
 def kite_flyers_lite():
     kite_flyers_build(True)
+
+# ---- TANGLE: the woodman's coppice (round 51) ------------------------------------------
+# The valley's timber is cut on the south loop's outside before it goes on
+# to the mill's yard (set-mill-yard) round the bend: a coppice of the
+# valley's alders, each stool a ring of poles grown up from one stump (two
+# cut back this winter to their stumps and the first shoots), standing as
+# they grew, not in a row, the poles cut into cordwood and stacked between
+# stakes, their sawn ends to the road, a sawhorse with a log on it, a few
+# chips in the track's own tan, and the cart track worn from it out to the
+# kerb (before it the loop's outside was open lawn as far as the yard). One
+# tree family: the alder's own greens, its poles and logs in the grey-brown
+# bark (the alder's near-black read as stilts). Metres, front (+X) to the
+# road, on the left at yaw 180; it DRAPES. lite (the Android TV's build):
+# fewer, fatter logs to a stack, three poles a stool.
+def y51_stool(x, z, k, lite, cut=False):
+    """An alder coppice stool: a stump and the poles grown up out of it."""
+    cyl(0.75 * k, 0.8, (x, -0.3, z), 'bark', segs=7)
+    if cut:
+        cyl(0.7 * k, 0.06, (x, 0.5, z), 'gravel', segs=7)                     # its sawn top, pale
+        with plain_parts():
+            for j in range(3):
+                a = j * 2.1 + x
+                tilted(cyl(0.07, 1.3, (x + 0.4 * math.cos(a), 0.4, z + 0.4 * math.sin(a)), 0x5f9f4a, segs=4),
+                       0.3 * math.sin(a), 0.3 * math.cos(a))
+        trees_lobe(0.8, (x, 1.5, z), 0x6cae55, scale=(1.2, 0.7, 1.2))          # the first shoots
+        return
+    n = 3 if lite else 5
+    with plain_parts():
+        for j in range(n):
+            a = j * 2 * math.pi / n + x
+            tilted(cyl(0.16 * k, 6.0 * k, (x + 0.35 * math.cos(a), 0.0, z + 0.35 * math.sin(a)), 'bark', r2=0.08 * k, segs=5,
+                       caps=False), 0.16 * math.sin(a), 0.16 * math.cos(a))
+    rowed(trees_lobe(2.4 * k, (x, 6.2 * k, z), 0x5f9f4a, scale=(1.0, 1.35, 1.0), yaw=x), TANGLE_ROWS[1])
+    rowed(trees_lobe(1.7 * k, (x + 0.4, 8.6 * k, z - 0.3), 0x5f9f4a, scale=(1.0, 1.3, 1.0), yaw=z), TANGLE_ROWS[0])
+
+def y51_cordwood(x, z, L, lite):
+    """Cordwood stacked between two stakes at each end: logs lying across
+    (X) in courses, the top one round, each log's sawn end a pale disc on
+    the face to the road."""
+    r, rows = (0.27, (0.42,)) if lite else (0.2, (0.24, 0.66))
+    box((1.3, 0.95, L), (x, 0.48, z), 'bark')
+    n = max(2, int(L / (2.2 * r)))
+    for i in range(n):
+        zz = z - L / 2 + (i + 0.5) * L / n
+        cyl(r + 0.02, 1.3, (x - 0.65, 0.95 + r - 0.06, zz), 'bark', segs=6, axis='across', stem=True)   # the top course
+        with plain_parts():
+            for y in rows + (0.95 + r - 0.06,):
+                cyl(r - 0.04, 0.1, (x + 0.6 + (0.02 if y > 0.9 else 0.0), y, zz), 'gravel', segs=6,
+                    axis='across', stem=True)
+    for sz in (-1, 1):
+        for sx in (-1, 1):
+            box((0.16, 1.7, 0.16), (x + sx * 0.55, 0.65, z + sz * (L / 2 + 0.12)), 0x9a7b55)
+
+def y51_coppice_build(lite):
+    def floor():
+        for x, z, r, sd in ((-0.4, 0.2, 0.45, 61), (2.3, 2.6, 0.35, 63), (0.2, 3.4, 0.3, 64), (2.6, -0.4, 0.25, 65)):
+            playground_blob(x, z, r, sd, 'gravel', 26, 0.08, n=6)              # chips about the sawhorse
+        track = [(-1.0, -2.5), (3.5, -4.0), (8.5, -4.5), (13.0, -3.5), (18.5, -2.8), (25.0, -2.6)]
+        playground_path(track, w=2.8, y=0.08, step=1.5, hill=True)       # (the verge folds under its kerb end)
+        backyard_path_end(track[0], (track[0][0] - track[1][0], track[0][1] - track[1][1]), 2.8, y=0.08, seed=62)
+    def still():
+        for x, z, k in ((-4.5, -8.5, 1.0), (-11.5, -4.0, 1.1), (-6.5, 2.5, 0.9), (-13.5, 6.0, 1.05), (-4.0, 11.0, 0.95),
+                        (-17.5, -1.0, 0.7), (-18.5, 11.0, 0.75)):            # the last two small, at the back
+            y51_stool(x, z, k, lite)
+        for x, z in ((-1.5, 7.0), (-9.5, -13.0)):
+            y51_stool(x, z, 1.0, lite, cut=True)
+        y51_cordwood(-1.5, -11.5, 3.6, lite)
+        y51_cordwood(-3.4, 15.5, 2.8, lite)
+        # the sawhorse, a pole across it
+        with plain_parts():
+            for sz in (-0.6, 0.6):
+                for sx in (-1, 1):
+                    strut((1.0 + sx * 0.5, 0.0, 1.5 + sz), (1.0 - sx * 0.15, 1.0, 1.5 + sz), 0.12, 0x9a7b55)
+        cyl(0.24, 3.2, (1.0, 1.05, 1.5 - 1.6), 'bark', segs=6, axis='along', stem=True)
+    draped('floor', floor)
+    draped('coppice', still)
+
+@piece(REAL)
+def y51_coppice():
+    y51_coppice_build(False)
+
+@piece(REAL)
+def y51_coppice_lite():
+    y51_coppice_build(True)
 
 # ---- TANGLE: the springhouse the stream rises under -------------------------------
 # The stream's source, at the foot of the hill beyond the north loop's top
@@ -18157,7 +18289,26 @@ def park_railway():
 def park_halt():
     # The lake halt, beside the line where it comes to the lake. It DRAPES.
     park_platform(-1)
+    for i in range(3):                     # steps down its back to the walk
+        box((0.26, 0.8, 0.9), (-2.22 - 0.25 * i, 0.22 - 0.21 * i, 0.0), 'cream')
     park_join('halt')
+
+# The walk from the lake halt's steps along the lake's near shore to the
+# boathouse's door (round 51: the train set its passengers down on bare
+# lawn). World points, the halt and the boathouse as they stand (the
+# gallery's layout()), built like the church's way on Ribbon in the frame of
+# the walk's own row, which stands where the halt's does: a move of the halt
+# moves the row, never the walk. A draped print that claims no ground.
+Y51_HALT_FRAME = (87.075, 53.752, 61.31)
+Y51_HALT_WALK = [(85.06, 57.44), (87.3, 63.0), (90.1, 70.4), (91.3, 77.6), (91.9, 83.6), (92.5, 86.7), (93.6, 87.3)]
+
+@piece()
+def y51_halt_walk():
+    def floor():
+        line = [(-2.95, 0.0)] + cyn_local(Y51_HALT_FRAME, Y51_HALT_WALK)
+        playground_path(line, w=0.9, y=0.03, step=1.0, hill=True)
+    draped('floor', floor)
+    on_a_rise()                            # its footprint: a stone buried at the halt's anchor
 
 # ---- CLOVERLEAF: the playground ------------------------------------------------------
 # Cloverleaf's playground, a place in the park and not a yard dropped on its
@@ -19991,36 +20142,44 @@ def fallen_cottonwood():
 @piece(1.0)
 def flood_gauge():
     # Wash: the flood gauge where the road goes down into the wash (+X the
-    # road, the wash on along +Z): a slim white staff two units tall, a dark
-    # band at every foot of water and red bands over the mark where the ford
-    # is shut (a red block a third of the post, it read as a pillar box),
-    # and what the last flood left at its height: a branch snagged on the
-    # post, and its wrack line of bleached sticks stranded along the bank at
-    # the post's foot. Draped, so the line lies on the bank as drawn.
+    # road, the wash on along +Z): a broad white gauge board two units tall
+    # on a heavy post, facing the road, a big dark band at every foot of
+    # water and its top third red where the ford is shut (a slim staff of
+    # thin bands read from the road as a stick at the kerb); and what the
+    # last flood left at its height: a branch snagged on the post, a trunk
+    # propped on it, and the wrack piled round its foot and stranded along
+    # the bank, in drowned wood's dark grey-brown (bleached pale, it was
+    # lost on the pale sand). Draped, so the line lies on the bank as drawn.
+    WRACK = (0x8a6a46, 'bark', 0x9a7b55)
     def build():
+        box((0.24, 2.3, 0.24), (-0.1, 1.15, 0.0), 0x8a6a46)                   # the post
+        box((0.1, 2.0, 0.42), (0.07, 1.06, 0.0), 'white')                       # the board on its road face
+        for k in range(5):                                                       # a band a foot
+            box((0.11, 0.1, 0.46), (0.085, 0.3 + 0.25 * k, 0.0), 'dark')
+        box((0.11, 0.58, 0.46), (0.085, 1.79, 0.0), 'red')                       # the ford is shut from here up
         with plain_parts():
-            box((0.16, 2.0, 0.16), (0.0, 1.0, 0.0), 'white')
-            for k in range(5):                                                     # a band a foot
-                box((0.19, 0.05, 0.19), (0.0, 0.3 + 0.25 * k, 0.0), 'dark')
-            for y in (1.56, 1.76, 1.96):                                           # the ford is shut from here up
-                box((0.19, 0.1, 0.19), (0.0, y, 0.0), 'red')
-            box((0.4, 0.12, 0.4), (0.0, 0.04, 0.0), 'grey')                        # its footing
+            box((0.6, 0.14, 0.6), (-0.05, 0.05, 0.0), 'grey')                   # its footing
             # the snag: a branch the flood hung on the post, twigs downstream
-            rowed(rod((-0.5, 0.78, -0.5), (0.45, 1.0, 0.7), 0.07, 'cream', r2=0.04, segs=5), 12)
-            rowed(rod((0.1, 0.92, 0.25), (0.2, 1.2, 1.1), 0.045, 'cream', r2=0.02, segs=4), 10)
-            rowed(rod((-0.2, 0.85, -0.1), (-0.7, 0.6, 0.8), 0.045, 'cream', r2=0.02, segs=4), 14)
+            rod((-0.6, 0.78, -0.5), (0.35, 1.0, 0.7), 0.08, WRACK[0], r2=0.05, segs=5)
+            rod((0.0, 0.92, 0.25), (0.1, 1.2, 1.1), 0.05, WRACK[1], r2=0.025, segs=4)
+            rod((-0.3, 0.85, -0.1), (-0.8, 0.6, 0.8), 0.05, WRACK[2], r2=0.025, segs=4)
             # a whole trunk the flood left propped on the post, its root wad low
-            rowed(rod((-1.7, 0.2, -3.2), (0.1, 1.3, 0.2), 0.2, 'cream', r2=0.13), 11)
+            rod((-1.7, 0.2, -3.2), (-0.1, 1.3, 0.2), 0.22, WRACK[0], r2=0.14)
             for k in range(4):
                 a = 1.5 * k
-                rowed(rod((-1.7, 0.2, -3.2), (-1.9 + 0.5 * math.cos(a), 0.25 + 0.45 * abs(math.sin(a)), -3.6 + 0.3 * math.sin(a)),
-                          0.08, 'cream', r2=0.04, segs=4), 13)
-            # the wrack line along the bank, pale sticks and a log end to end
-            for i, (a, b, r) in enumerate((((-0.5, 0.1, 0.5), (-0.2, 0.16, 2.3), 0.1), ((-0.3, 0.08, 2.0), (-0.75, 0.2, 3.6), 0.07),
-                                           ((-0.9, 0.08, 3.1), (-0.5, 0.12, 4.9), 0.08), ((-0.4, 0.14, 1.2), (-1.0, 0.1, 2.2), 0.05),
-                                           ((-0.6, 0.07, 4.6), (-1.1, 0.16, 6.2), 0.06), ((-0.7, 0.08, -0.3), (-0.4, 0.14, -1.9), 0.07),
-                                           ((-0.5, 0.07, -1.6), (-0.9, 0.12, -3.0), 0.05))):
-                rowed(rod(a, b, r, 'cream', r2=r * 0.6, segs=5), (8, 13, 10)[i % 3])
+                rod((-1.7, 0.2, -3.2), (-1.9 + 0.5 * math.cos(a), 0.25 + 0.45 * abs(math.sin(a)), -3.6 + 0.3 * math.sin(a)),
+                          0.09, WRACK[1], r2=0.04, segs=4)
+            # piled round its foot: sticks heaped against the post's upstream side
+            for i, (a, b, r) in enumerate((((-0.9, 0.12, -0.6), (0.3, 0.3, 0.5), 0.09), ((-0.7, 0.1, 0.7), (0.2, 0.26, -0.5), 0.08),
+                                           ((-1.0, 0.2, 0.1), (0.25, 0.44, 0.2), 0.07), ((-0.6, 0.06, -0.9), (-0.4, 0.3, 0.9), 0.07),
+                                           ((-1.3, 0.08, 0.5), (-0.2, 0.18, 1.1), 0.06))):
+                rod(a, b, r, WRACK[i % 3], r2=r * 0.7, segs=5)
+            # the wrack line along the bank, sticks and a log end to end
+            for i, (a, b, r) in enumerate((((-0.5, 0.1, 0.8), (-0.2, 0.16, 2.3), 0.1), ((-0.3, 0.08, 2.0), (-0.75, 0.2, 3.6), 0.08),
+                                           ((-0.9, 0.08, 3.1), (-0.5, 0.12, 4.9), 0.09), ((-0.4, 0.14, 1.2), (-1.0, 0.1, 2.2), 0.06),
+                                           ((-0.6, 0.07, 4.6), (-1.1, 0.16, 6.2), 0.07), ((-0.7, 0.08, -0.9), (-0.4, 0.14, -1.9), 0.08),
+                                           ((-0.5, 0.07, -1.6), (-0.9, 0.12, -3.0), 0.06))):
+                rod(a, b, r, WRACK[i % 3], r2=r * 0.6, segs=5)
             brush((-1.3, 0, 1.7), 0.6)
             rock_lump(0.24, (-0.9, 0.08, 0.2), 0xc07a55, (1.25, 0.6, 1.0), 0.7, seed=31.0)
             rock_lump(0.18, (-1.1, 0.06, 4.0), 'tan', (1.25, 0.6, 1.0), 1.9, seed=32.0)
@@ -20339,8 +20498,9 @@ lite_too('ghost-wood', 'fish-racks', 'reef-shelf', 'tidepool-headland', 'reef-st
 lite_too('skull-trail')
 # ...and Driftwood's ship's boxes without their corrugation, half the cargo.
 lite_too('storm-containers', 'storm-containers-b', 'storm-containers-c')
-# Pretzel's lone oaks and avenue and Cloverleaf's first grove: the box's trees (trees_lite).
-lite_too('avenue-oaks', 'swing-oak', 'picnic-oak', 'hay-wain-oak', 'blossom-grove')
+# Pretzel's lone oaks and Cloverleaf's first grove: the box's trees (trees_lite). (The
+# avenue is oaks alone, drawn whole: its lite build was the full one.)
+lite_too('swing-oak', 'picnic-oak', 'hay-wain-oak', 'blossom-grove')
 # Cloverleaf's carousel, maze and crazy golf: what each builder leaves out under LITE.
 lite_too('park-carousel', 'hedge-maze', 'crazy-golf')
 # ...and Riptide's baths on two lane ropes and plainer huts, no rail to the road, its bandstand's audience in one row.
@@ -22785,7 +22945,7 @@ def windpump_body(x0, z0, k, tag='', yaw=0.0):
                 BLADE, pitch=-(math.pi / 2 - a))
         torus(1.5 * k, 0.07 * k, (x0 + 0.68 * k, cy, z0), WOOD, segs=12, axis='across')
     box((1.8 * k, 0.12 * k, 0.12 * k), (x0 - 1.2 * k, cy, z0), WOOD)            # the tail
-    box((1.0 * k, 0.8 * k, 0.08 * k), (x0 - 2.3 * k, cy, z0), 'cream')
+    box((1.0 * k, 0.8 * k, 0.08 * k + 0.04), (x0 - 2.3 * k, cy, z0), 'cream')   # (thicker than the tail it caps: both at MIN_T, their sides flickered)
     box((0.08 * k, H - 0.6 * k, 0.08 * k), (x0, (H - 0.6 * k) / 2 + 0.3 * k, z0), 'slate')   # the pump rod
     box((0.36 * k, 0.7 * k, 0.36 * k), (x0, 0.35 * k, z0), 'slate')
     box((1.6 * k, 0.14 * k, 0.14 * k), (x0 + 0.8 * k, 0.6 * k, z0), 'slate')
@@ -22857,6 +23017,15 @@ def stock_tank():
     range_cow((0.9, 0, 3.2), toward(0.9, 3.2) + 0.5, ROAN, CREAM_HIDE, k=1.1, pose='up', life='anim_sway:a=z:d=28:p=9.2:r=0.78#b')
     range_cow((-0.6, 0, -2.6), -0.9, BLACK, k=1.1, life='anim_sway:a=z:d=30:p=6.7:r=0.72#e')
     join_still('tank')
+    # The cattle's two trails coming in to the water off the range along the
+    # S's outside, their own part, draped, so they lie on the land as drawn
+    # (on plain sand the tank stood as if put down; a trodden patch round it
+    # read as a mat laid under it).
+    def floor():
+        band, edge = ('salmon', 23), ('tan', 9)
+        cyn_trail([(1.2, -2.6), (1.8, -4.4), (2.1, -6.2), (2.2, -7.6)], 0.7, band, band, edge, 3, worn=(0, 2))
+        cyn_trail([(-1.6, -2.4), (-3.4, -3.6), (-5.0, -5.6), (-5.8, -8.4)], 0.7, band, band, edge, 6, worn=(0, 2))
+    draped('floor', floor)
 
 @piece(1.0)
 @plain
@@ -23132,6 +23301,70 @@ def ranch_fence():
     with plain_parts():
         draped('fence', fence)
 
+@piece(1.0)
+def c51_range_fence():
+    # Crag: a plain length of the ranch's range fence, ranch_fence's post and
+    # two rails without its gateway (the gateway's arch copied down the
+    # straight would read as one piece repeated): 16 units of it along Z,
+    # +X the road, laid down the home straight either side of the bridge's
+    # piers and along the S's exit. Symmetric, so a row on either verge
+    # stands it at yaw 0 or 180 alike. Drapes.
+    def fence():
+        zs = [-8.0 + 2.0 * i for i in range(9)]
+        for z in zs:
+            box((0.1, 0.56, 0.1), (0, 0.28, z), TIMBER)
+        for a, b in zip(zs, zs[1:]):
+            for y in (0.22, 0.46):
+                box((0.05, 0.07, b - a), (0, y, (a + b) / 2), 0x9a7b55)
+    with plain_parts():
+        draped('fence', fence)
+
+@piece(1.0)
+def c51_range_corral():
+    # Crag: the ranch's horse corral on its range by the home straight, inside
+    # the range fence (+X the road, Z along it; tracks.js stands it with its
+    # gate toward the ranch past the bridge): a post-and-rail pen (a trodden
+    # floor under it showed as a pale hole and a mat), hay stacked at its back under a lean-to,
+    # a trough, and three horses standing still in it, a bay at the hay, a
+    # grey with its head up toward the road and a black at the water (the
+    # grey and the black read on the red sand where a red cow does not).
+    # Drapes, so it stands on the range as drawn.
+    X0, X1, Z0, Z1 = -2.0, 2.0, -2.6, 2.6
+    RAIL = 0x9a7b55
+    def build():
+        with plain_parts():
+            posts = ([(X0 + (X1 - X0) * i / 3, Z0) for i in range(4)] + [(X1, Z0 + (Z1 - Z0) * i / 4) for i in range(1, 5)]
+                     + [(X1 - (X1 - X0) * i / 3, Z1) for i in range(1, 4)] + [(X0, Z1 - (Z1 - Z0) * i / 4) for i in range(1, 4)])
+            for x, z in posts:
+                box((0.12, 0.66, 0.12), (x, 0.33, z), TIMBER)
+            loop = posts + posts[:1]
+            for a, b in zip(loop, loop[1:]):
+                if a[1] == Z0 and b[1] == Z0 and abs((a[0] + b[0]) / 2) < 0.1:
+                    continue                                                     # the gateway, toward the ranch
+                L = math.dist(a, b)
+                for y in ((0.52,) if LITE else (0.28, 0.56)):
+                    box((0.06, 0.08, L), ((a[0] + b[0]) / 2, y, (a[1] + b[1]) / 2), RAIL, yaw=math.atan2(b[0] - a[0], b[1] - a[1]))
+            gx = X0 + (X1 - X0) / 3                                              # the gate, swung out
+            for y in ((0.52,) if LITE else (0.28, 0.56)):
+                box((0.06, 0.08, 1.3), (gx - 0.42, y, Z0 - 0.52), RAIL, yaw=0.9)
+            box((0.4, 0.24, 1.3), (X0 + 0.45, 0.12, -0.9), 'grey')              # the trough
+            box((0.3, 0.03, 1.2), (X0 + 0.45, 0.25, -0.9), 0x62d3c8)
+            # a lean-to over the hay at the back, roofed in the barn's red, its
+            # roof falling toward the road (a pen a rail high was lost at the kerb),
+            # its underside on all four post tops (a positive roll tips +X DOWN)
+            for x, h in ((X0 + 0.12, 1.5), (X0 + 1.25, 1.2)):
+                for z in (0.75, 2.45):
+                    box((0.12, h, 0.12), (x, h / 2, z), TIMBER)
+            box((1.6, 0.08, 2.1), (X0 + 0.68, 1.39, 1.6), 0xb5443a, roll=0.26)
+        hay_bale((X0 + 0.55, 0, 1.3), 1.57)                                      # hay stacked at the back
+        hay_bale((X0 + 0.55, 0, 1.95), 1.57)
+        hay_bale((X0 + 0.55, 0.32, 1.62), 1.62)
+        hay_bale((X0 + 1.3, 0, 1.7), 0.4)                                        # a bale broken open for them
+        equine((-0.55, 0, 1.55), math.pi, 'brown', L=0.85, mane='dark', legs='dark', head=0.85)
+        equine((0.95, 0, 0.15), 0.35, 0xe3dccf, L=0.85, mane=0x8a8478, muzzle=0x5a5650, stance=1)
+        equine((-0.6, 0, -1.0), math.pi * 0.95, 0x38383d, L=0.82, mane='dark', head=0.6, stance=-1)
+    draped('corral', build)
+
 def loft(path, radii, color, side=(0.0, 0.0, 1.0), n=6, turn=0.0, bury=0):
     """A faceted limb through glTF `path`, an ellipse in section at each
     point (`radii`: half its width along `side`, half its depth across it),
@@ -23189,8 +23422,10 @@ HERD_A = ((-1.6, -11.5, 0.4, RED, None, 0xf8f8fb, 1.0, 'graze'), (-3.2, -10.2, 2
           (-2.2, -8.4, -0.6, BLACK, None, 0xf8f8fb, 1.0, 'graze'), (-3.6, -7.6, 1.6, RED, None, 0xf8f8fb, 0.6, 'up'),
           (-1.8, 3.0, -1.0, RED, None, 0xf8f8fb, 1.0, 'up'), (-3.4, 4.6, 0.2, ROAN, CREAM_HIDE, 0xf8f8fb, 0.95, 'graze'),
           (-2.0, 6.4, 2.7, BLACK, 0xf8f8fb, 0xf8f8fb, 1.0, 'graze'), (-4.6, 5.8, 3.3, RED, None, 0xf8f8fb, 1.0, 'lie'))
-HERD_B = ((-1.8, -3.4, 1.2, RED, None, 0xf8f8fb, 1.0, 'graze'), (-3.4, -2.2, -0.4, BLACK, None, 0xf8f8fb, 1.0, 'up'),
-          (-2.0, -0.4, 2.6, RED, 0xf8f8fb, 0xf8f8fb, 0.95, 'graze'), (-3.8, 0.8, 0.8, ROAN, None, ROAN, 0.6, 'up'))
+# (the black baldy second of the lite build's two: it stands every other
+# one, and two red Herefords alone read as one cow copied on the red sand)
+HERD_B = ((-1.8, -3.4, 1.2, RED, None, 0xf8f8fb, 1.0, 'graze'), (-2.0, -0.4, 2.6, RED, 0xf8f8fb, 0xf8f8fb, 0.95, 'graze'),
+          (-3.4, -2.2, -0.4, BLACK, None, 0xf8f8fb, 1.0, 'up'), (-3.8, 0.8, 0.8, ROAN, None, ROAN, 0.6, 'up'))
 
 def herd(cattle):
     """A bunch of range cattle as ONE draped part (each stands on the land as
@@ -24758,9 +24993,13 @@ def tank_rack():
         for z in (-Z, 0.0, Z):                                                                           # its rail
             box((0.1, 0.9, 0.1), (X1 - 0.12, DECK + 0.45, z), 'white')
         box((0.1, 0.1, 2 * Z), (X1 - 0.12, DECK + 0.9, 0.0), 'white')
-        for k in range(7):                                                                               # the stair
-            box((1.1, 0.08, 0.32), ((1.0 + X1) / 2, DECK - 0.275 * (k + 1), Z + 0.3 + 0.3 * k), 'grey')
-        for s in (0.95, X1 + 0.05):
+        # the stair: its treads run into the stringers each side (narrower,
+        # they hung a hand clear of both), which stand inside the platform's
+        # ends (flush with its side, their faces flickered)
+        SL, SR = 1.0, X1
+        for k in range(7):
+            box((SR - SL, 0.08, 0.32), ((SL + SR) / 2, DECK - 0.275 * (k + 1), Z + 0.3 + 0.3 * k), 'grey')
+        for s in (SL, SR):
             strut((s, DECK, Z), (s, 0.0, Z + 2.4), 0.1, 'slate')
         cyl(0.16, 2 * Z + 0.4, (PX, DECK - 0.35, -Z - 0.2), 'white', segs=10, axis='along', stem=True)  # the header
         AY = DECK + 1.0                                                                                  # (the diesel's roof passes at 2.5: 0.8 left it a hand's breadth)
@@ -25614,6 +25853,83 @@ def headframe():
         for j in range(3 - i):
             cyl(0.12, 0.9, (HX - 0.5 + 0.25 * j + 0.12 * i, 0.12 + 0.22 * i, ZC + 1.7), 0x8a6a46, segs=6, axis='across', stem=True)
 
+@piece(1.0)
+def c51_gulch_boot_hill():
+    # Gulch: the boomtown's graveyard on its rise on the outside of the bend
+    # before the town (+X the road, +Z the way the racers run, toward the
+    # town): a picket fence in the town's weathered paint round a plot of
+    # graves in rows either side of an aisle from the gate, the gate to the
+    # road under a board on two tall posts, a cross or a headboard at the
+    # head of each mound (the crosses' arms across, so the road sees them
+    # whole), and the wagon track worn from the gate down to the road. Long
+    # along the road and full (round 52: "bigger and more"), so it reads
+    # from the race on the rise's face. The lite build has three graves in
+    # four and no pickets. Drapes: it lies on the rise (terrain, not a plinth) as
+    # drawn.
+    X0, X1, Z0, Z1, G = -3.8, 2.0, -4.5, 4.5, 0.68                           # the plot; G the gate's half width
+    PAINT, POST = 0xe3d6c0, 0x9a7b55
+    def run(a, b, n):
+        return [(a[0] + (b[0] - a[0]) * k / n, a[1] + (b[1] - a[1]) * k / n) for k in range(n + 1)]
+    sides = [run((X1, G), (X1, Z1), 3), run((X1, Z1), (X0, Z1), 5), run((X0, Z1), (X0, Z0), 8),
+             run((X0, Z0), (X1, Z0), 5), run((X1, Z0), (X1, -G), 3)]               # round from the gate's post to its other
+    def build():
+        with plain_parts():
+            for i, side in enumerate(sides):
+                for x, z in side[1:] if i < 4 else side[1:-1]:
+                    box((0.1, 0.62, 0.1), (x, 0.31, z), POST)
+                for a, b in zip(side, side[1:]):
+                    L = math.dist(a, b)
+                    yaw = math.atan2(b[0] - a[0], b[1] - a[1])
+                    for y in (0.18, 0.44):
+                        box((0.05, 0.06, L), ((a[0] + b[0]) / 2, y, (a[1] + b[1]) / 2), PAINT, yaw=yaw)
+                    if not LITE:
+                        n = round(L / 0.3)
+                        for k in range(1, n):
+                            f = k / n
+                            box((0.07, 0.56, 0.06), (a[0] + (b[0] - a[0]) * f, 0.28, a[1] + (b[1] - a[1]) * f), PAINT, yaw=yaw)
+            for z in (-G, G):                                                    # the gate's posts and board
+                box((0.12, 1.5, 0.12), (X1, 0.75, z), POST)
+            box((0.1, 0.32, 1.62), (X1 + 0.02, 1.32, 0.0), POST)
+            box((0.11, 0.12, 1.2), (X1 + 0.05, 1.32, 0.0), PAINT)
+            # the gate, swung out toward the road off its post, a stile at its end
+            hx, hz, a, L = X1 + 0.03, -0.62, 1.0, 0.62
+            ex, ez = hx + L * math.sin(a), hz + L * math.cos(a)
+            for y in (0.18, 0.44):
+                box((0.05, 0.06, L), ((hx + ex) / 2, y, (hz + ez) / 2), PAINT, yaw=a)
+            box((0.06, 0.52, 0.06), (ex, 0.26, ez), PAINT)
+        # three columns of six rows either side of the aisle, a little out of
+        # line as dug, two plots not yet taken; about one in three a headboard
+        graves = []
+        for c, gx in enumerate((-2.6, -1.0, 0.6)):
+            for r, gz in enumerate((-3.45, -2.25, -1.05, 1.05, 2.25, 3.45)):
+                i = 6 * c + r
+                if i in (5, 8):
+                    continue
+                graves.append((gx + 0.12 * math.sin(1.7 * i), gz + 0.08 * math.sin(2.9 * i),
+                               'b' if (5 * i + 2) % 7 < 3 else 'x', 0.13 * math.sin(2.3 * i + 0.5)))
+        for i, (x, z, kind, lean) in enumerate([g for k, g in enumerate(graves) if k % 4 != 3] if LITE else graves):
+            # the mound, a soft hump of earth a shade darker than the sand (a
+            # box in the timber's brown read as a plank laid on the ground)
+            rowed(sphere(0.5, (x + 0.15, -0.04, z), 'salmon', subdiv=2, scale=(1.05, 0.36, 0.5), flat=False,
+                         yaw=0.05 * (i % 3 - 1)), 27)
+            with plain_parts():
+                if kind == 'x':                                                  # a cross, its arms across
+                    h = 0.8 + 0.08 * (i % 3)
+                    box((0.08, h, 0.08), (x - 0.42, h / 2, z), POST, roll=lean)
+                    # the arm on the post's own axis, 0.72 of the way up (a
+                    # positive roll tips the post's top toward +X)
+                    up = 0.22 * h
+                    box((0.08, 0.08, 0.38), (x - 0.42 + up * math.sin(lean), h / 2 + up * math.cos(lean), z), POST, roll=lean)
+                else:                                                            # a headboard, painted once
+                    box((0.06, 0.56, 0.34), (x - 0.42, 0.28, z), PAINT, roll=lean)
+                    box((0.07, 0.06, 0.22), (x - 0.42 + 0.03, 0.4, z), 0x868ba1, roll=lean)
+        with plain_parts():
+            cyn_trail([(2.2, 0.0), (3.0, 1.1), (3.8, 2.8), (4.8, 4.8), (5.8, 6.4)], 1.2, ('salmon', 21), ('salmon', 29), ('tan', 8), 7,
+                      worn=(0, 0))
+    draped('yard', build)
+
+lite_too('c51-range-fence', 'c51-range-corral', 'c51-gulch-boot-hill')
+
 lite_too('boomtown-north', 'boomtown-south', 'miners-camp', 'stamp-mill', 'headframe', 'tailings-dump',
          'ranch-herd', 'ranch-herd-east', 'wash-bed', 'wash-bed-ford', 'wash-bed-end', 'wash-road-reach',
          'pipe-yard', 'ore-line', 'water-works', 'loading-chute', 'crag-saguaros', 'ranch-fence')
@@ -25870,12 +26186,15 @@ def castle_gate():
 
 @piece(1.0)
 def helix_run_box():
-    # Helix: the marble run's own box on the floor outside the skyway, between
-    # the run overhead and the wall (+X to the road): the tray open, the
-    # pieces not built in yet lying in it (rails, column blocks, a funnel,
-    # marbles), its lid stood on edge behind it with the run pictured on it,
-    # facing the road; beside it a column the child has begun stacking, the
-    # next block and two rails ready by it, and marbles that rolled off.
+    # Helix: the marble run's own box on the floor of the infield, by the run
+    # home from loop R (+X to the racers coming off the loop, -Z to that
+    # straight's kerb): the tray open, the pieces not built in yet lying in it
+    # (rails, column blocks, a funnel, marbles), its lid stood on edge behind
+    # it with the run pictured on it, facing the racers; beside it a column
+    # the child has begun stacking, the next block and two rails ready by it,
+    # and marbles that rolled off. Between the tray and the kerb lies what was
+    # tipped out on the way: two rails and a funnel on the boards and a trail
+    # of marbles run out towards the felt.
     CARD, RED = 0xf2bf99, 0xe66a5a
     BX, BZ, BH, TW = 4.6, 7.0, 1.2, 0.14
     box((BX - 0.12, 0.12, BZ - 0.12), (0, 0.06, 0), CARD)                            # the tray
@@ -25921,6 +26240,15 @@ def helix_run_box():
     bar((TX + 0.2, 0.0, TZ + 1.7), (TX + 0.1, 2.25, TZ + 0.62), 0.7, 0.2, TOY[0])    # a rail leant on the column
     for k, (x, z) in enumerate(((3.4, 1.2), (3.9, -0.6), (2.9, -2.9), (3.2, 4.6))):
         sphere(RUN_MR, (x, RUN_MR, z), RUN_COLORS[(k + 1) % 4], subdiv=2, flat=False)
+        bpy.ops.object.shade_smooth()
+    # tipped out towards the kerb: two rails and a funnel on the boards, and
+    # the marbles that ran on furthest
+    for k, (x, z, yaw, c) in enumerate(((0.9, -5.0, 1.25, 1), (-0.8, -4.6, 0.35, 2))):
+        box((0.7, 0.2, 3.0), (x, 0.1, z), TOY[c], yaw=yaw)
+        box((0.36, 0.1, 2.8), (x, 0.22, z), CREAM, yaw=yaw)
+    cyl(0.75, 0.7, (-1.9, 0.0, -5.3), 0xa878e8, r2=0.3, segs=8)
+    for k, (x, z) in enumerate(((0.3, -6.4), (1.7, -6.9), (-0.9, -7.2), (2.6, -7.6))):
+        sphere(RUN_MR, (x, RUN_MR, z), RUN_COLORS[(k + 2) % 4], subdiv=2, flat=False)
         bpy.ops.object.shade_smooth()
     merge_paint()
 
@@ -27843,6 +28171,34 @@ def siege_camp():
     ram(8.6, -2.0)
     merge_paint()
 
+@piece(1.0)
+def p51_defenders_camp():
+    # Gauntlet: the castle's own knights' camp outside the home straight, the
+    # besiegers' camp's answer in blue and cream (+X to the road, +Z the way
+    # the racers drive): a rank of four on their stand drawn up at the kerb
+    # with their cannon run out at its head, behind them a round pavilion and,
+    # further on, a long marquee, doors to the road, and the castle's standard between
+    # them, a blue banner with the knights' cream cross, stirring once in a
+    # while. The tents stand over the rail from the chase camera, where the
+    # rank alone (a knight's height) was lost behind it.
+    CR = 0xfdf4de
+    box((1.2 * 0.55, 0.11, 6.4 * 0.55), (1.0, 0.055, -0.3), 0x6cbf6c)                       # the rank's stand
+    for k in range(4):
+        knight((1.0, 0.11, -0.3 + (k - 1.5) * 0.83), DEFENDERS, 0.0)
+    for s in (-1, 1):                                                                       # their cannon
+        cyl(0.3, 0.12, (1.2, 0.3, 2.7 + s * 0.33 - 0.06), 0xb06041, segs=8, axis='along')
+    box((0.38, 0.28, 0.55), (1.2, 0.38, 2.7), 0x6cbf6c)
+    cyl(0.18, 1.1, (0.8, 0.55, 2.7), 0x38383d, r2=0.14, segs=8, axis='across')
+    with transformed((-2.0, 0, -2.5), 0.35):
+        pavilion(-2.0, -2.5, 1.6, 1.9, DEFENDERS, DEFENDERS, flag=0xf2c14e)
+    gauntlet_marquee(-2.8, 2.6, 2.6, 3.8, 1.7, DEFENDERS, DEFENDERS, flag=0xf2c14e)
+    box((BAR * 1.6, 4.4, BAR * 1.6), (-0.6, 2.2, 0.4), 0x2a2735)                           # the standard
+    with animated('anim_flutter:p=2.6#standard', (-0.6, 4.3, 0.4)):
+        box((0.08, 1.4, 1.9), (-0.6, 3.55, 1.35), DEFENDERS)
+        box((0.1, 0.24, 1.3), (-0.6, 3.6, 1.35), CR)
+        box((0.1, 1.0, 0.24), (-0.6, 3.6, 1.35), CR)
+    merge_paint()
+
 # ---- Skyline: the block town round the lap ----
 
 def facing_house(x, z, w, d, h, body, roof, kind, yaw):
@@ -28490,6 +28846,20 @@ def block_high_street():
     for x, z in ((-2.0, 17.0), (-1.6, 19.6), (-2.2, 21.4)):
         wooden_tree(x, z)
     traffic_light(4.6, -1.8, 0.0)
+    # the street carried on round the corner it starts from (+Z, the road
+    # coming out of the south-bound leg's turn at about z 30): its own strip
+    # of rug, two more shops and a block behind them, and on the corner a
+    # cafe turned to the bend, two tables under parasols at its kerb
+    rug(-4.2, 7.0, 22.6, 34.6, [(-4.2, -2.2, 22.6, 34.6)], [], 'floor_shops')
+    for z, h, body, awning, sign in ((24.9, 2.0, 0xa878e8, 0xf2c14e, 0xfdf4de), (27.5, 2.4, 0xfdf4de, 0x5a8fd8, 0xe66a5a)):
+        shop(3.8, z, 2.0, 2.4, h, body, awning, sign)
+    skyscraper(0.2, 26.2, 2.4, 2.6, 4.6, 0x6cbf6c, 0xfdf4de, ('+x', '+z', '-z'), 'crown')
+    with transformed((3.4, 0, 31.4), -0.4):
+        shop(3.4, 31.4, 2.2, 2.8, 1.9, 0xe66a5a, 0xfdf4de, 0xf2c14e)
+        for dz in (-0.8, 0.8):
+            cyl(0.32, 0.5, (5.6, 0.0, 31.4 + dz), 0xfdf4de, segs=8)
+            box((0.06, 1.2, 0.06), (5.6, 0.6, 31.4 + dz), 0x868ba1)
+            cyl(0.75, 0.3, (5.6, 1.2, 31.4 + dz), (0xe66a5a, 0x5a8fd8)[dz > 0], r2=0.05, segs=8)
     merge_paint()
     keep_light(0.1)
 
@@ -31305,6 +31675,7 @@ def cull_hidden(grounded):
     still = np.concatenate([world[o] for o in parts if o.get('anim') is None] or [np.zeros((0, 3))])
     IN = 0.004                                        # how far inside counts: a face in another's plane is not hidden, it flickers
     cut = 0
+    culled = {}
     for o in parts:
         w, me = world[o], o.data
         faces = [list(f.vertices) for f in me.polygons]
@@ -31333,19 +31704,194 @@ def cull_hidden(grounded):
             for i, f in enumerate(faces):
                 if i not in dead and inside[f].all():
                     dead.add(i)
-        if not dead:
+        culled[o] = dead
+    # The same parts measured whatever their size: a face wholly inside a
+    # closed convex piece of another part (m51_convex: a lobe in a crown, an
+    # apple sunk in it, a post's end in a drum), and in a draped part the
+    # floor lying on the land and what is buried under it (m51_draped). These
+    # leave the piece's box as it was (the renderer's footprint, what the
+    # scatter and the verge keep out of, and with `drape_floor` parts left
+    # out, TtpRenderer mSetBox): a face with a corner on its side stays. Nor
+    # do they take a part away whole (a speck draped under the land is what
+    # makes a piece one that levels nothing).
+    every = [o for o in bpy.context.scene.objects if o.type == 'MESH' and len(o.data.polygons)]
+    for o in every:
+        if o not in world:
+            m = np.array(o.matrix_world)
+            v = np.empty(len(o.data.vertices) * 3)
+            o.data.vertices.foreach_get('co', v)
+            world[o] = v.reshape(-1, 3) @ m[:3, :3].T + m[:3, 3]
+    sides = []
+    for objs in (every, [o for o in every if not (o.get('group') or '').startswith('drape_floor')]):
+        if objs:
+            pts = np.concatenate([world[o] for o in objs])
+            sides.append((pts.min(axis=0), pts.max(axis=0)))
+    hulls = [h for o in every for h in m51_convex(o, world[o], moves_with(o), IN)]
+    hlo = np.array([h[1] for h in hulls]).reshape(-1, 3)
+    hhi = np.array([h[2] for h in hulls]).reshape(-1, 3)
+    more = {}
+    for o in every:
+        w, me = world[o], o.data
+        dead = culled.get(o, set())
+        faces = [list(f.vertices) for f in me.polygons]
+        new = set(m51_draped(o, w, faces)) if grounded else set()
+        a, b, key = w.min(axis=0), w.max(axis=0), moves_with(o)
+        k = max(len(f) for f in faces)
+        fa = np.array([f + f[-1:] * (k - len(f)) for f in faces])
+        for j in np.nonzero((hlo < b).all(axis=1) & (hhi > a).all(axis=1))[0] if hulls else ():
+            planes, _, _, margin, hkey, ho, hfaces = hulls[j]
+            if hkey != key:
+                continue
+            inside = ((w @ planes[:, :3].T + planes[:, 3]) < -margin).all(axis=1)
+            if not inside.any():
+                continue
+            for i in np.nonzero(inside[fa].all(axis=1))[0]:
+                if not (ho is o and int(i) in hfaces):
+                    new.add(int(i))
+        edge = np.zeros(len(w), bool)
+        for lo, hi in sides:
+            edge |= (np.abs(w - lo) < 1e-4).any(axis=1) | (np.abs(hi - w) < 1e-4).any(axis=1)
+        new = {i for i in new - dead if not edge[faces[i]].any()}
+        if new and len(new) + len(dead) < len(faces):
+            more[o] = new
+    for o in every:
+        dead, new, me = culled.get(o, set()), more.get(o, set()), o.data
+        if not dead and not new:
             continue
-        cut += len(dead)
-        if len(dead) == len(faces):
+        cut += len(dead) + len(new)
+        if len(dead) + len(new) == len(me.polygons):
             bpy.data.objects.remove(o)
             continue
-        bm = bmesh.new()
-        bm.from_mesh(me)
-        bm.faces.ensure_lookup_table()
-        bmesh.ops.delete(bm, geom=[bm.faces[i] for i in dead], context='FACES')
-        bm.to_mesh(me)
-        bm.free()
+        if me.users > 1:
+            o.data = me = me.copy()
+        if new:                                       # which face each was, through the first cut
+            me.attributes.new('m51_face', 'INT', 'FACE').data.foreach_set('value', list(range(len(me.polygons))))
+        if dead:
+            bm = bmesh.new()
+            bm.from_mesh(me)
+            bm.faces.ensure_lookup_table()
+            bmesh.ops.delete(bm, geom=[bm.faces[i] for i in dead], context='FACES')
+            bm.to_mesh(me)
+            bm.free()
+        if new:
+            m51_cut_keeping_normals(o, new)
     return cut
+
+def m51_convex(o, w, key, IN):
+    """The closed convex pieces of part `o` (`w` its vertices in the world)
+    as occluders for cull_hidden: each connected piece whose every edge joins
+    two of its faces and whose every vertex lies behind every one of its face
+    planes. (planes [n, d] outward, lo, hi, margin, key, o, its faces). A
+    corner counts as inside one `margin` behind every plane: IN, and the
+    chamfer's cut where chamfer() will cut the part (a corner by an edge
+    shallower than that pokes out of the bevel); in a draped part 3% of
+    its breadth more, since its vertices are each lifted by the land under
+    them and its faces are chords across the land's creases. An untouched
+    cube is cull_hidden's own block, measured to its chamfer exactly."""
+    import numpy as np
+    me = o.data
+    faces = [list(f.vertices) for f in me.polygons]
+    if len(me.vertices) == 8 and len(faces) == 6 and all(abs(abs(c) - 0.5) <= 1e-5 for v in me.vertices for c in v.co):
+        return []
+    parent = list(range(len(me.vertices)))
+    def find(i):
+        while parent[i] != i:
+            parent[i] = parent[parent[i]]
+            i = parent[i]
+        return i
+    for f in faces:
+        r = find(f[0])
+        for v in f[1:]:
+            s = find(v)
+            if s != r:
+                parent[s] = r
+    pieces = {}
+    for i, f in enumerate(faces):
+        pieces.setdefault(find(f[0]), []).append(i)
+    out = []
+    for fids in pieces.values():
+        if len(fids) < 4:
+            continue
+        edges = {}
+        for i in fids:
+            f = faces[i]
+            for a, b in zip(f, f[1:] + f[:1]):
+                k = (a, b) if a < b else (b, a)
+                edges[k] = edges.get(k, 0) + 1
+        if any(n != 2 for n in edges.values()):
+            continue                                  # open (a trunk with no caps) or a two-sided sheet
+        vs = sorted({v for i in fids for v in faces[i]})
+        p = w[vs]
+        lo, hi = p.min(axis=0), p.max(axis=0)
+        if (hi - lo).min() < 4 * IN:
+            continue
+        k = max(len(faces[i]) for i in fids)
+        q = w[np.array([faces[i] + faces[i][-1:] * (k - len(faces[i])) for i in fids])]   # (faces, k, 3)
+        n = np.cross(q, np.roll(q, -1, axis=1)).sum(axis=1)                               # Newell's normal
+        L = np.linalg.norm(n, axis=1)
+        n, q0 = n[L > 1e-12] / L[L > 1e-12, None], q[L > 1e-12, 0]
+        planes = np.concatenate([n, -(n * q0).sum(axis=1)[:, None]], axis=1)
+        tol = 1e-5 * max(1.0, float((hi - lo).max()))
+        if any(((p @ c[:, :3].T + c[:, 3]) > tol).any() for c in np.array_split(planes, max(1, len(planes) // 256))):
+            continue
+        margin = IN
+        if o.get('chamfer'):
+            margin += cut_width(o, min(o.dimensions))
+        if key[1]:
+            margin += 0.03 * float(max(hi[0] - lo[0], hi[1] - lo[1]))
+        out.append((planes, lo, hi, margin, key, o, set(fids)))
+    return out
+
+def m51_draped(o, w, faces):
+    """The faces of a still part DRAPED on the land as drawn (`drape_` but
+    not graded, planed or a wall: those stand off it) that no camera
+    reaches: lying on the land facing down (every corner at most 0.02 over
+    it), or buried (every corner more than 0.03 under it). The renderer lays
+    each vertex on the drawn ground, so where the land rises under the piece
+    these go with it: unlike a rigid piece's floor, which can stand over a
+    slope (cull_hidden's own underside rule)."""
+    g = o.get('group') or ''
+    if o.get('anim') is not None or not g.startswith('drape') or g.startswith(('drape_grade', 'drape_plane', 'drape_wall')):
+        return []
+    rot = o.matrix_world.to_3x3()
+    out = []
+    for i, f in enumerate(o.data.polygons):
+        z = w[faces[i]][:, 2]
+        if z.max() < -0.03:
+            out.append(i)
+        elif z.max() <= 0.02:
+            n = rot @ f.normal
+            if n.z < -0.5 * n.length:
+                out.append(i)
+    return out
+
+def m51_cut_keeping_normals(o, faces):
+    """Delete `faces` (indices before cull_hidden's first cut, kept in the
+    `m51_face` attribute) from part `o` keeping every other face's corner
+    normals as they were: a round part (a lobe, a tube) shades each corner
+    by the faces round it, and a hidden face gone would turn the corner it
+    shares with a seen one."""
+    import bmesh
+    me = o.data
+    smooth = any(p.use_smooth for p in me.polygons) and not o.get('chamfer')
+    if smooth and (o.get('group') or o.get('anim') is not None):
+        unscaled(o)                                   # shaded as the join will shade it: scaled first
+        me = o.data
+    if smooth:
+        nv = me.attributes.new('m51_n', 'FLOAT_VECTOR', 'CORNER')
+        nv.data.foreach_set('vector', [c for n in me.corner_normals for c in n.vector])
+    bm = bmesh.new()
+    bm.from_mesh(me)
+    layer = bm.faces.layers.int['m51_face']
+    bmesh.ops.delete(bm, geom=[f for f in bm.faces if f[layer] in faces], context='FACES')
+    bm.to_mesh(me)
+    bm.free()
+    me.attributes.remove(me.attributes['m51_face'])
+    if smooth:
+        nv = me.attributes['m51_n']
+        normals = [tuple(d.vector) for d in nv.data]
+        me.attributes.remove(nv)
+        me.normals_split_custom_set(normals)
 
 def lite_unflush(grow):
     """Two blocks of different colours whose faces lie in one plane only meet
@@ -31647,8 +32193,7 @@ def k46_crag_arrow():
                    (L / 2 - HL, K46_H - hh), (L / 2 - HL, K46_H - sh), (-L / 2, K46_H - sh)], 1, 'white', T)
     draped('mark', build)
 
-lite_too('k46-beach-chevron-left', 'k46-beach-chevron-right', 'k46-yard-chevron', 'k47-yard-chevron-ramp',
-         'k46-crag-arrow')
+lite_too('k46-beach-chevron-left', 'k46-beach-chevron-right', 'k46-yard-chevron', 'k47-yard-chevron-ramp')   # (the arrow is square already)
 
 # Round 27: every built piece the general cuts of the box's tier take a quarter
 # off (BOX_TIER: coarser rings, square small blocks, plus what its builder
@@ -31671,6 +32216,9 @@ lite_too(
     'toy-dragon', 'toy-soldiers', 'treasure-dig', 'trebuchet', 'treehouse', 'village-church', 'warning-sign',
     'watermill', 'windmill', 'windpump', 'windsock', 'windup-ducks', 'windup-knights', 'windup-robots',
     'windup-trams', 'wooden-horse')
+
+# Round 51's Playroom pieces
+lite_too('p51-defenders-camp')
 
 os.makedirs(OUT_DIR, exist_ok=True)
 for name, fn in PIECES.items():

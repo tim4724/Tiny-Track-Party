@@ -515,7 +515,7 @@ test('landmark gallery page: a resize during Score lap refits the parked camera'
 // Lite leaves out, and that turning it off unloads the second renderer.
 test('landmark gallery page: Full and Lite compared', async ({ page }) => {
   test.slow();   // two renderers
-  await page.goto('/gallery-landmarks.html#track=powder');
+  await page.goto('/gallery-landmarks.html#track=flurry');
   await expect(page.locator('#lm-list .kit-row').first()).toBeVisible({ timeout: 30000 });
   const both = (fn) => page.evaluate((f) => ['lm-stage', 'lm-stage-b'].map((id) => {
     const w = document.getElementById(id).contentWindow;
@@ -528,7 +528,7 @@ test('landmark gallery page: Full and Lite compared', async ({ page }) => {
   await expect.poll(() => both((L, w) => w.__scene.detail), { timeout: 30000 }).toEqual(['full', 'lite']);
   await expect(page.locator('#lm-tier')).toBeDisabled();
   await expect(page.getByRole('button', { name: 'Score lap' })).toBeDisabled();
-  // Powder leaves its outer verge out of Lite.
+  // Flurry leaves its far forest stands out of Lite.
   await expect(page.locator('#lm-diff button.kit-row', { hasText: 'left out' }).first()).toBeVisible({ timeout: 30000 });
 
   await page.waitForFunction(() => document.getElementById('lm-stage').contentWindow.__landmarks.race().step > 10,
