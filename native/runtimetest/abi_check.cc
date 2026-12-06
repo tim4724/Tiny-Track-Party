@@ -5349,6 +5349,19 @@ void raceLiveWalks() {
     const Value* skill = got.find("skill");
     check(skill && skill->type == Value::NUM && skill->num == ttp::aiSkillForTier(1) && skill->num < 1,
           "demo_live answers the Beach Cup's CPU skill for a Beach Cup track");
+    // The ladder: each cup's CPU races stronger than the cup before it, and
+    // none at the full bot. Two cups on one step share their front bot, and
+    // the one with the harder tracks then reads as the easier cup.
+    bool ladder = true;
+    double below = 0;
+    for (const CupDef& cup : TTP_CUPS) {
+      const Value demo = parseOrNull(ttp_race_demo_live_json(room, cup.tracks[0], nullptr), "demo cup");
+      const Value* sk = demo.find("skill");
+      const double s = sk && sk->type == Value::NUM ? sk->num : -1;
+      ladder = ladder && s > below && s < 1;
+      below = s;
+    }
+    check(ladder, "every cup's CPU skill rises from the cup before it and stays under the full bot");
     // The signature must move with the TRACK, or a cup change would keep the
     // stale grid on screen.
     check(json::str_field(parseOrNull(ttp_race_demo_live_json(room, "helix", nullptr), "demo2"),

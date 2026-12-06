@@ -269,7 +269,7 @@ struct CatalogEntry {
 // difficulty, so a shell never looks one up.
 std::vector<Cup> shippedCups();
 std::vector<CatalogEntry> shippedCatalog();
-// The authored difficulty (1..4) of the shipped cup holding `trackId`, or 0 for
+// The authored difficulty (1..5) of the shipped cup holding `trackId`, or 0 for
 // a track no cup lists (the dev tracks).
 int shippedCupDifficulty(const std::string& trackId);
 // ...and the spread of its cup's bot field (CupDef::botMistakes); 1 in no cup.

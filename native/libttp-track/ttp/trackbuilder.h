@@ -170,7 +170,7 @@ struct CupDef {
   const char* id;
   const char* name;
   const char* const* tracks; int nTracks;  // ids, easiest -> hardest
-  // Authored, 1..4: the cup's place on the ladder, which picks its bot skill
+  // Authored, 1..5: the cup's place on the ladder, which picks its bot skill
   // (ttp::aiSkillForTier). No track carries one of its own.
   int difficulty;
   // The cup's PAPER colour, packed 0xRRGGBB — the picker's surface tint, and

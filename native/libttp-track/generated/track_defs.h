@@ -2713,7 +2713,7 @@ constexpr const char* TTP_LITE_MODELS[] = { "construction-light", "palm-bend", "
 constexpr int TTP_LITE_MODEL_COUNT = 331;
 
 // The shipped CUPS, in the catalogue's own order — which IS the difficulty
-// ladder and the order every picker draws. `difficulty` is authored, 1..4.
+// ladder and the order every picker draws. `difficulty` is authored, 1..5.
 // `color` is the cup's PAPER tint (public/shared/trackPicker.js CUP_COLOR),
 // packed 0xRRGGBB — the picker's surface colour, not the biome's.
 constexpr const char* kCupTracks_beach[] = { "tidepool", "cove", "driftwood", "riptide" };
@@ -2725,8 +2725,8 @@ constexpr CupDef TTP_CUPS[] = {
   { "beach", "Beach Cup", kCupTracks_beach, 4, 1, 0xE0C070, 0x1.b333333333333p-1, 0x1.8p+1 },
   { "snow", "Snow Cup", kCupTracks_snow, 4, 2, 0x7FB2DC, 0x1.4cccccccccccdp-1, 0x1.4p+2 },
   { "backyard", "Backyard Cup", kCupTracks_backyard, 4, 3, 0x7FBF63, 0x1.999999999999ap-1, 0x1p+3 },
-  { "canyon", "Canyon Cup", kCupTracks_canyon, 4, 3, 0xC4713F, 0x1.6666666666666p-1, 0x1.4p+2 },
-  { "rooftop", "Playroom Cup", kCupTracks_rooftop, 4, 4, 0xF5842B, 0x1.b333333333333p-1, 0x1p+0 },
+  { "canyon", "Canyon Cup", kCupTracks_canyon, 4, 4, 0xC4713F, 0x1.6666666666666p-1, 0x1p+3 },
+  { "rooftop", "Playroom Cup", kCupTracks_rooftop, 4, 5, 0xF5842B, 0x1.b333333333333p-1, 0x1p+0 },
 };
 constexpr int TTP_CUP_COUNT = 5;
 

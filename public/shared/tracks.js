@@ -2727,9 +2727,12 @@ export const TRACKS = {
 // canonical grass look), reached from here through the `cup` field
 // gen-track-defs-header.mjs carries into the C++ catalogue.
 //
-// `difficulty` (1–4) belongs to the CUP, never to a track: it sets how well the CPU
+// `difficulty` (1–5) belongs to the CUP, never to a track: it sets how well the CPU
 // fill drives (ttp::aiSkillForTier). It is data only — no screen renders it — and
-// the codegen refuses a cup without one.
+// the codegen refuses a cup without one. One step per cup: it alone sets the
+// FRONT bot, the one a good player races for the win, so two cups sharing a
+// step share that bot, and the one with the harder tracks gets the softer one
+// (a missed kerb costs more on a hairpin).
 //
 // `stripSpeed` is a car's speed ceiling on the cup's road strip, as a share of
 // what it would be on the asphalt. It follows how the strip LOOKS (theme.cc),
@@ -2738,17 +2741,18 @@ export const TRACKS = {
 // `botMistakes` spreads the cup's bot field: how many times as often as the
 // front bot the last one runs wide, the seats between evenly spaced
 // (ttp::aiSeatMistakes). Per cup, not per difficulty: tuned with
-// `npm run probe:balance` so its regular driver's top-half share falls from
-// cup to cup, and its casual driver reaches the top half of about half the
-// Beach cups. 1 keeps the whole field at the cup's skill.
+// `npm run probe:balance` so its regular driver's top-half share and its
+// expert's win share both fall from cup to cup, and its casual driver reaches
+// the top half of about half the Beach cups. 1 keeps the whole field at the
+// cup's skill.
 export const CUPS = [
   { id: 'beach',    name: 'Beach Cup',    difficulty: 1, stripSpeed: 0.85, botMistakes: 3, tracks: ['tidepool', 'cove', 'driftwood', 'riptide'] }, // easy: flowing sweepers + hops (beach biome)
   { id: 'snow',     name: 'Snow Cup',     difficulty: 2, stripSpeed: 0.65, botMistakes: 5, tracks: ['powder', 'flurry', 'glacier', 'avalanche'] }, // medium: gentle-mid crossings, hills and jumps (snow biome)
   { id: 'backyard', name: 'Backyard Cup', difficulty: 3, stripSpeed: 0.80, botMistakes: 8, tracks: ['ribbon', 'pretzel', 'tangle', 'cloverleaf'] }, // middle: seeded multi-crossing circuits (grass biome)
-  { id: 'canyon',   name: 'Canyon Cup',   difficulty: 3, stripSpeed: 0.70, botMistakes: 5, tracks: ['wash', 'gulch', 'crag', 'sidewinder'] },   // hard: hairpins + stacked crossings (canyon biome)
+  { id: 'canyon',   name: 'Canyon Cup',   difficulty: 4, stripSpeed: 0.70, botMistakes: 8, tracks: ['wash', 'gulch', 'crag', 'sidewinder'] },   // hard: hairpins + stacked crossings (canyon biome)
   // crazy: stunts (playroom biome — orange plastic track).
   // id stays 'rooftop' (wired into CUP_BIOME/selections); only the display name moved.
-  { id: 'rooftop',  name: 'Playroom Cup', difficulty: 4, stripSpeed: 0.85, botMistakes: 1, tracks: ['skysnake', 'skyline', 'helix', 'gauntlet'] }
+  { id: 'rooftop',  name: 'Playroom Cup', difficulty: 5, stripSpeed: 0.85, botMistakes: 1, tracks: ['skysnake', 'skyline', 'helix', 'gauntlet'] }
 ];
 
 // id → { cup, cupName, cupDifficulty } so each track knows its cup for the picker. Validate

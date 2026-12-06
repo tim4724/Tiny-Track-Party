@@ -89,12 +89,14 @@ const Persona AI_PERSONALITIES[7] = {
     {"Bolt", 1.05, -0.6}, {"Pixel", 1.00, 0.6}, {"Rusty", 0.97, -0.25}, {"Zippy", 0.94, 0.25},
     {"Turbo", 1.02, 0.4}, {"Gizmo", 0.99, -0.4}, {"Scoot", 0.96, 0.1}};
 
-// Skill by cup difficulty, index tier-1 (Beach, Snow, Backyard/Canyon, Playroom).
+// Skill by cup difficulty, index tier-1 (Beach, Snow, Backyard, Canyon, Playroom).
 // Tuned on solo laps averaged over AI seeds so that a player who SLIDES meets
 // each cup's bots as close as the cups once put a player who could not: the
 // cup's lap before the slide, quickened by what sliding gains a player there.
-// No cup races the full bot (skill 1).
-static const double AI_TIER_SKILL[4] = {0.15, 0.6, 0.65, 0.9};
+// Canyon's step was set on `npm run probe:balance`, so the expert's share of
+// wins falls from Backyard to Canyon: the same skill costs a bot more on
+// hairpins. No cup races the full bot (skill 1).
+static const double AI_TIER_SKILL[5] = {0.15, 0.6, 0.65, 0.8, 0.9};
 
 // A bot slides a corner the way a player does: the brake down once its steer
 // passes AI_SLIDE_START, up again once it eases under AI_SLIDE_RELEASE on the way out,
@@ -107,7 +109,7 @@ static const double AI_TIER_SKILL[4] = {0.15, 0.6, 0.65, 0.9};
 static const uint32_t SLIDE_RNG_SALT = 0x9e3779b9u;
 
 double aiSkillForTier(int tier) {
-  if (tier < 1 || tier > 4) return 1.0;
+  if (tier < 1 || tier > 5) return 1.0;
   return AI_TIER_SKILL[tier - 1];
 }
 

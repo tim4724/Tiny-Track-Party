@@ -366,7 +366,7 @@ out.push('');
 // own copy of each cup's difficulty. Carried here for exactly the
 // reason `cup` above is: the catalogue is where this is authored, so one source.
 out.push('// The shipped CUPS, in the catalogue\'s own order — which IS the difficulty');
-out.push('// ladder and the order every picker draws. `difficulty` is authored, 1..4.');
+out.push('// ladder and the order every picker draws. `difficulty` is authored, 1..5.');
 out.push('// `color` is the cup\'s PAPER tint (public/shared/trackPicker.js CUP_COLOR),');
 out.push('// packed 0xRRGGBB — the picker\'s surface colour, not the biome\'s.');
 for (const c of CUPS) {
@@ -378,8 +378,8 @@ for (const c of CUPS) {
   const sym = c.id.replace(/[^A-Za-z0-9]/g, '_');
   // Required rather than defaulted: it picks the cup's bot skill, and a cup
   // that forgot one would race whatever the default happened to be.
-  if (!(Number.isInteger(c.difficulty) && c.difficulty >= 1 && c.difficulty <= 4)) {
-    fail(`cup "${c.id}" has difficulty ${JSON.stringify(c.difficulty)}; it must be an integer 1..4`);
+  if (!(Number.isInteger(c.difficulty) && c.difficulty >= 1 && c.difficulty <= 5)) {
+    fail(`cup "${c.id}" has difficulty ${JSON.stringify(c.difficulty)}; it must be an integer 1..5`);
   }
   // A cup with no authored colour is a build error rather than a silent
   // fallback: the fallback exists for a cup-LESS selection (Random), not for a
