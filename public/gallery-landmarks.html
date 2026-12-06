@@ -35,6 +35,7 @@
   <div class="group">
     <button class="ctrl" id="lm-tier" title="The detail tier drawn: Full is the web and the Apple TV, Lite the Android TV box">Tier: Full</button>
     <button class="ctrl" id="lm-compare" aria-pressed="false" title="Full and Lite side by side, one camera; the panel lists what Lite changes (B)">Compare: off</button>
+    <button class="ctrl" id="lm-against" hidden>Beside: Lite</button>
     <button class="ctrl" id="lm-sound" title="The game's sound: the race's engines and effects and the track's own song (V)">Sound: off</button>
   </div>
 
@@ -64,16 +65,17 @@
   <!-- The real display page on a catalogue track, driven through its
        window.__landmarks hook. Interactive like the asset stage: Free mode
        hands the camera to the viewer. Compare stands a second stage beside
-       it in the lite tier, which takes the first one's camera and race
+       it, in the lite tier or (BEFORE=<ref> on the dev server) the world as
+       an older commit built it, which takes the first one's camera and race
        moment and takes no input of its own. -->
   <div class="lm-stages" id="lm-stages">
     <div class="lm-stages__one">
       <iframe id="lm-stage" title="Landmarks"></iframe>
-      <span class="lm-stages__tag">Full</span>
+      <span class="lm-stages__tag" id="lm-tag-a">Full</span>
     </div>
     <div class="lm-stages__one" id="lm-stage-b-box" hidden>
       <iframe id="lm-stage-b" title="Landmarks, lite tier" tabindex="-1"></iframe>
-      <span class="lm-stages__tag">Lite</span>
+      <span class="lm-stages__tag" id="lm-tag-b">Lite</span>
     </div>
   </div>
   <div class="legend-grip" id="lm-grip" role="separator" aria-orientation="vertical"

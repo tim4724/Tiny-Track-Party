@@ -17,7 +17,7 @@ import { LANDMARK_READ as READ } from './shared/landmarkRead.js';
 const STATE_KEY = 'tinytrack_gallery_landmarks_v2';
 const state = (() => {
   const d = { track: '', players: 1, view: 'race', res: 'sharp', speed: 'normal', help: false, tab: 'review',
-              tier: 'full', sort: 'size', item: '', sound: false, compare: false };
+              tier: 'full', sort: 'size', item: '', sound: false, compare: false, against: 'lite' };
   try { return { ...d, ...JSON.parse(localStorage.getItem(STATE_KEY) || '{}'), sound: false }; } catch (_) { return d; }
 })();
 const save = () => { try { localStorage.setItem(STATE_KEY, JSON.stringify(state)); } catch (_) { /* private mode */ } };
@@ -42,12 +42,20 @@ const sum = document.getElementById('lm-sum');
 const frameB = document.getElementById('lm-stage-b');
 const compareBtn = document.getElementById('lm-compare');
 const diffBox = document.getElementById('lm-diff');
-let lmB = null;   // Compare's lite stage, once built
+const againstBtn = document.getElementById('lm-against');
+const tagA = document.getElementById('lm-tag-a');
+const tagB = document.getElementById('lm-tag-b');
+let lmB = null;   // Compare's second stage, once built
+// WHAT COMPARE STANDS BESIDE THE FIRST STAGE: the same world in Lite, or, where
+// the dev server was started with BEFORE=<git ref> (server/index.js), the world
+// as that commit built it, in the same tier, served under /before/.
+let before = null;   // that commit ({ ref, sha }), once the server says so
+const beside = () => (state.against === 'before' && before ? 'before' : 'lite');
 // A model's own name: the lite tier's layout names a piece by the build it
 // draws (`<model>-lite`).
 const base = (model) => model.replace(/-lite$/, '');
 // The tier the first stage draws: Full beside Compare's Lite, else the one picked.
-const tier = () => (state.compare ? 'full' : state.tier);
+const tier = () => (state.compare && beside() === 'lite' ? 'full' : state.tier);
 let drawn = null;   // the tier the first stage has built, null while it builds another
 
 // A LINK NAMES A PIECE. The hash carries the track, the model, which of its
@@ -269,9 +277,16 @@ function paintButtons() {
   for (const b of speedBtns) b.classList.toggle('is-on', b.dataset.speed === state.speed);
   tierBtn.classList.toggle('is-on', state.tier === 'lite');
   tierBtn.textContent = state.tier === 'lite' ? 'Tier: Lite' : 'Tier: Full';
-  tierBtn.disabled = state.compare;   // Compare shows both
+  tierBtn.disabled = state.compare && beside() === 'lite';   // Compare shows both
   compareBtn.textContent = state.compare ? 'Compare: on' : 'Compare: off';
   compareBtn.setAttribute('aria-pressed', String(state.compare));
+  againstBtn.hidden = !before;
+  againstBtn.textContent = beside() === 'before' ? 'Beside: Before' : 'Beside: Lite';
+  againstBtn.title = before ? `What Compare stands beside this stage: Lite, or the world at ${before.ref} (${before.sha.slice(0, 8)}) in the same tier`
+    : '';
+  const tierName = tier() === 'lite' ? 'Lite' : 'Full';
+  tagA.textContent = beside() === 'before' ? `Now · ${tierName}` : tierName;
+  tagB.textContent = beside() === 'before' ? `Before · ${tierName}` : 'Lite';
   paintScore();
   sortSel.value = state.sort;
 }
@@ -536,7 +551,7 @@ async function scoreLap() {
 }
 // The other tier on the standing stage.
 function setTier() {
-  if (!lm || state.compare) return;
+  if (!lm || (state.compare && beside() === 'lite')) return;
   state.tier = state.tier === 'lite' ? 'full' : 'lite';
   save();
   paintButtons();
@@ -592,6 +607,13 @@ trackSel.addEventListener('change', () => { setTrack(trackSel.value); frame.focu
 for (const b of speedBtns) b.addEventListener('click', () => { setSpeed(b.dataset.speed); frame.focus(); });
 tierBtn.addEventListener('click', () => { setTier(); frame.focus(); });
 compareBtn.addEventListener('click', () => { setCompare(!state.compare); frame.focus(); });
+againstBtn.addEventListener('click', () => {
+  state.against = beside() === 'before' ? 'lite' : 'before';
+  save();
+  if (state.compare) setCompare(true);
+  else paintButtons();
+  frame.focus();
+});
 scoreBtn.addEventListener('click', scoreLap);
 sortSel.addEventListener('change', () => { state.sort = sortSel.value; save(); if (lm) paintList(); frame.focus(); });
 resSel.addEventListener('change', () => { setRes(resSel.value); frame.focus(); });
@@ -886,9 +908,9 @@ fetch('/api/review-round').then((r) => (r.ok ? r.json() : null)).then((j) => {
 // pieces, and under Compare what Lite changes. And the keys, folded away
 // until asked for.
 function paintTabs() {
-  const has = (t) => (t === 'review' ? !!round : t === 'diff' ? state.compare : true);
+  const has = (t) => (t === 'review' ? !!round : t === 'diff' ? state.compare && beside() === 'lite' : true);
   const tab = has(state.tab) ? state.tab : 'pieces';
-  tabsBox.hidden = !round && !state.compare;
+  tabsBox.hidden = !round && !has('diff');
   for (const b of tabBtns) {
     b.classList.toggle('is-on', b.dataset.tab === tab);
     b.hidden = !has(b.dataset.tab);
@@ -1203,11 +1225,12 @@ for (const ev of ['pointerdown', 'keydown']) document.addEventListener(ev, () =>
 // picked. Each stage is a whole renderer, so the GPU draws the scene twice.
 const stagesBox = document.getElementById('lm-stages');
 const boxB = document.getElementById('lm-stage-b-box');
+let compareGen = 0;
 function setCompare(on) {
   state.compare = on;
   camLead = 'a';
   wantFree = on;   // Compare opens on the free camera
-  if (on) state.tab = 'diff';
+  if (on && beside() === 'lite') state.tab = 'diff';
   else if (state.tab === 'diff') state.tab = round ? 'review' : 'pieces';
   save();
   boxB.hidden = !on;
@@ -1217,21 +1240,28 @@ function setCompare(on) {
   lmB = null;
   diff = null;
   diffOf = null;
+  // The stage there is dropped at once, so nothing follows it while the next
+  // one's address is found (the before tree's worker first); a newer call
+  // outranks this one.
+  const gen = ++compareGen;
+  nextLoad(frameB);   // abandons a load still waiting
+  frameB.src = 'about:blank';
   if (on) {
-    frameB.src = stageUrl('lite', false);
-    whenReady(frameB, (h) => {
-      lmB = h;
-      h.timeScale(rate());
-      const win = frameB.contentWindow;
-      for (const ev of ['pointerdown', 'wheel', 'keydown']) win.addEventListener(ev, () => { camLead = 'b'; }, true);
-      win.addEventListener('keydown', onKey);
-      win.addEventListener('keyup', onKeyUp);
-      drawDiff();
-    },
-              (e) => diffBox.replaceChildren(el('p', 'legend__note', `The lite stage did not build (${errText(e)}).`)));
-  } else {
-    nextLoad(frameB);   // abandons a load still waiting
-    frameB.src = 'about:blank';
+    const failed = (e) => { tagB.textContent = `Did not load (${errText(e)})`; };
+    const src = beside() === 'before' ? beforeWorker().then(() => '/before' + stageUrl(tier(), false)) : Promise.resolve(stageUrl('lite', false));
+    src.then((url) => {
+      if (gen !== compareGen) return;
+      frameB.src = url;
+      whenReady(frameB, (h) => {
+        lmB = h;
+        h.timeScale(rate());
+        const win = frameB.contentWindow;
+        for (const ev of ['pointerdown', 'wheel', 'keydown']) win.addEventListener(ev, () => { camLead = 'b'; }, true);
+        win.addEventListener('keydown', onKey);
+        win.addEventListener('keyup', onKeyUp);
+        drawDiff();
+      }, failed);
+    }, failed);
   }
   drawDiff();
   return retier();
@@ -1271,6 +1301,7 @@ function followTick() {
   if (!state.compare || !lm || !lmB || busyB) return;
   const build = lmB.trackId() !== lm.trackId() ? lmB.track(lm.trackId())
     : lmB.seats() !== lm.seats() ? lmB.players(lm.seats())
+    : beside() === 'before' && frameB.contentWindow.__scene.detail !== tier() ? lmB.detail(tier())
     : lmB.look() !== lm.look() ? lmB.look(lm.look()) : null;
   if (build) {
     busyB = build.catch(() => {}).then(() => { busyB = null; });
@@ -1285,7 +1316,7 @@ function followTick() {
   const m = lm.moment();
   lmB.follow(m);
   handed = m.free;
-  if (drawn === 'full' && (!diffOf || diffOf.a !== lm.layout() || diffOf.b !== lmB.layout())) paintDiff();
+  if (beside() === 'lite' && drawn === 'full' && (!diffOf || diffOf.a !== lm.layout() || diffOf.b !== lmB.layout())) paintDiff();
 }
 requestAnimationFrame(followTick);
 
@@ -1362,7 +1393,7 @@ async function paintDiff() {
   drawDiff();
 }
 function drawDiff() {
-  if (!state.compare) { diffBox.replaceChildren(); return; }
+  if (!state.compare || beside() !== 'lite') { diffBox.replaceChildren(); return; }
   if (!lm || !diff || diff.track !== lm.trackId()) {
     diffBox.replaceChildren(el('p', 'legend__note', lmB ? 'Reading the two tiers…' : 'Building the lite stage…'));
     return;
@@ -1473,8 +1504,27 @@ function init(h) {
   paintReview();   // its stops name tracks, which have names now
 }
 
+// The before stage's service worker (server/before-sw.js), registered and
+// running before the stage loads, or the stage's first load goes past it.
+// Its scope is not this page's, so `navigator.serviceWorker.ready` never
+// settles here: wait on the worker itself.
+function beforeWorker() {
+  return navigator.serviceWorker.register('/before/sw.js', { scope: '/before/' }).then((reg) => {
+    const w = reg.active || reg.waiting || reg.installing;
+    if (w.state === 'activated') return;
+    return new Promise((ok) => w.addEventListener('statechange', () => { if (w.state === 'activated') ok(); }));
+  });
+}
+
 paintButtons();
 paintTabs();
 Gallery.initMobileOptionsToggle();
 load();
+// Whether this server has a before tree; a page told so with Compare on
+// beside it builds that stage now.
+fetch('/api/before').then((r) => (r.ok ? r.json() : null)).then((j) => {
+  before = j && j.sha ? j : null;
+  paintButtons();
+  if (before && state.compare && state.against === 'before') setCompare(true);
+}).catch(() => { /* a static host: no before tree */ });
 if (state.compare) setCompare(true);

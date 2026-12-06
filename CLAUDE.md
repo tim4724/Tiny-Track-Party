@@ -68,6 +68,8 @@ npm run score:verge -- --track id|--all [--tree path] [--detail lite] [--map] # 
 npm run probe:cost                # what a SIM frame costs in CPU us. The bench above
                                   # cannot see it: the sim is ~10us inside ~8000.
 npm start / npm run dev           # Serve (with --watch)
+BEFORE=<ref> npm run dev          # ...and serve <ref>'s world under /before/: the landmark
+                                  # gallery's Compare can stand it beside this one (Beside: Before)
 npm run build:site                # site/, the static tree every deployed host serves
 native/scripts/build-runtime-web.sh   # Rebuild the engine wasm → public/display/engine/native/
 npm run build:tvos [device|simulator] # The Apple TV app: engine, bundle and project included

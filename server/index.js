@@ -50,6 +50,41 @@ const PARTYPLUG_DIR = path.join(__dirname, '..', 'partyplug');
 // The working tree's HEAD, for the version label ('' without git).
 const GIT_SHA = git('rev-parse HEAD');
 
+// BEFORE (dev only): BEFORE=<git ref> also serves that commit's public/ and
+// partyplug/ under /before/, so the landmark gallery's Compare can stand the
+// world as it was beside the world as it is (one camera, one race). The tree
+// is extracted once per commit into scratch/before/<sha>/. Its pages load
+// everything by absolute path, so /before/sw.js, a service worker scoped to
+// /before/, sends every request such a page makes to its /before/ copy. The
+// gallery registers that worker before it opens a page there; a page opened
+// there by hand first loads the live tree's files.
+const BEFORE_REF = SERVE_SITE ? '' : String(process.env.BEFORE || '').trim();
+const BEFORE = BEFORE_REF ? extractBefore(BEFORE_REF) : null;
+function extractBefore(ref) {
+  const { execFileSync } = require('child_process');
+  const root = path.join(__dirname, '..');
+  let sha;
+  try {
+    sha = execFileSync('git', ['rev-parse', '--verify', '--end-of-options', ref + '^{commit}'],
+      { cwd: root, stdio: ['ignore', 'pipe', 'ignore'] }).toString().trim();
+  } catch (e) { throw new Error(`BEFORE=${ref} names no commit`, { cause: e }); }
+  const dir = path.join(root, 'scratch', 'before', sha);
+  // Extracted beside its final name and renamed into place whole, so a cut-off
+  // extraction is never taken for a complete tree.
+  if (!fs.existsSync(dir)) {
+    const tmp = `${dir}.tmp-${process.pid}`;
+    fs.rmSync(tmp, { recursive: true, force: true });
+    fs.mkdirSync(tmp, { recursive: true });
+    const tar = path.join(tmp, 'tree.tar');
+    execFileSync('git', ['archive', '--format=tar', '-o', tar, sha, 'public', 'partyplug'], { cwd: root, stdio: 'ignore' });
+    execFileSync('tar', ['-x', '-f', tar, '-C', tmp], { stdio: 'ignore' });
+    fs.rmSync(tar);
+    fs.renameSync(tmp, dir);
+  }
+  return { ref, sha, publicDir: path.join(dir, 'public'), partyplugDir: path.join(dir, 'partyplug') };
+}
+const BEFORE_SW = path.join(__dirname, 'before-sw.js');
+
 // Relay override (dev/E2E): RELAY_URL=ws://… points every served page at a
 // local relay — injected into each HTML's <meta name="relay-url"> (read by
 // shared/protocol.js) and added verbatim to connect-src. Operator-set env
@@ -259,6 +294,23 @@ const server = (TLS ? require('https').createServer.bind(null, TLS) : http.creat
     }
   }
 
+  // --- the BEFORE tree (dev only, see BEFORE above) ---
+  let tree = { publicDir: PUBLIC_DIR, partyplugDir: PARTYPLUG_DIR, sha: GIT_SHA };
+  if (urlPath === '/api/before' && req.method === 'GET') {
+    if (BEFORE) sendJson(res, 200, { ref: BEFORE.ref, sha: BEFORE.sha });
+    else sendJson(res, 404, { error: 'start the server with BEFORE=<git ref>' });
+    return;
+  }
+  if (BEFORE && urlPath === '/before/sw.js') {
+    res.writeHead(200, { 'Content-Type': 'text/javascript', 'Cache-Control': 'no-store' });
+    res.end(fs.readFileSync(BEFORE_SW));
+    return;
+  }
+  if (BEFORE && urlPath.startsWith('/before/')) {
+    tree = BEFORE;
+    urlPath = urlPath.slice('/before'.length);
+  }
+
   // --- route remaps (public/.htaccess has the same) ---
   if (urlPath === '/') {
     urlPath = '/display/index.html';
@@ -275,11 +327,11 @@ const server = (TLS ? require('https').createServer.bind(null, TLS) : http.creat
     urlPath = '/controller/index.html';
   }
 
-  let baseDir = PUBLIC_DIR;
+  let baseDir = tree.publicDir;
   let lookupPath = urlPath;
   if (!SERVE_SITE && urlPath.startsWith('/partyplug/')) {
     if (!site.PARTYPLUG_FILES.includes(urlPath.slice('/partyplug/'.length))) { res.writeHead(404); res.end('Not Found'); return; }
-    baseDir = PARTYPLUG_DIR;
+    baseDir = tree.partyplugDir;
     lookupPath = urlPath.slice('/partyplug'.length);
   }
 
@@ -302,7 +354,7 @@ const server = (TLS ? require('https').createServer.bind(null, TLS) : http.creat
     if (br) Object.assign(headers, { 'Content-Encoding': 'br', Vary: 'Accept-Encoding' });
 
     if (ext === '.html') {
-      data = Buffer.from(site.renderHtml(data.toString('utf8'), { sha: GIT_SHA, relayUrl: RELAY_URL_OVERRIDE }));
+      data = Buffer.from(site.renderHtml(data.toString('utf8'), { sha: tree.sha, relayUrl: RELAY_URL_OVERRIDE }));
       const frameable = urlPath === '/display/index.html' || urlPath === '/controller/index.html';
       headers['Content-Security-Policy'] = frameable ? FRAMEABLE_CSP : CSP;
     }
