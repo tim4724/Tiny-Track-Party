@@ -884,6 +884,19 @@ private:
     std::unordered_map<const filament::gltfio::FilamentInstance*, int> mSetRowOf;
     int mSmokeRow = -1;
     std::vector<std::vector<uint32_t>> mSmokeIdSaved;
+    // TTP_DEBUG_DECK_S: the deck's vertex colours encode its arclength and
+    // its baked light is one (paintDeckS), the shipped values kept beside
+    // them. kDeckSPeriod is G's and B's period in world units: R must name
+    // the period within half of it under a few levels of error on the
+    // longest lap. The layout reports it (`deckS`) so a reader decodes
+    // with this number rather than a copy.
+    static constexpr uint32_t kDebugDeckS = 0x80000000;
+    static constexpr float kDeckSPeriod = 64.0f;
+    bool mDeckSOn = false;
+    float mDeckSLength = 0.0f;   // the lap the deck was built over (buildRoadMesh)
+    std::vector<uint32_t> mDeckSSaved;
+    std::vector<filament::math::half4> mDeckSSaved0, mDeckSSaved1;
+    void paintDeckS();
     // Ditto for the whole-lap fallback chunk.
     std::vector<DeckDecal> mRoadInstLastProf;
     int mRoadInstPaintN = 0;               // and its RoadChunk::paintN

@@ -2478,6 +2478,11 @@ void TtpRenderer::debugFeatureMask(uint32_t mask) {
         mSetIdOn = setId;
         paintSetIds();
     }
+    const bool deckS = (mask & kDebugDeckS) != 0;
+    if (deckS != mDeckSOn) {
+        mDeckSOn = deckS;
+        paintDeckS();
+    }
     // The merge ablation: flipping it marks both families dirty and the lazy
     // sites take the groups apart (restoring the originals) or regroup.
     const bool mergeOff = (mask & kFeatNoMerge) != 0;
@@ -2726,6 +2731,9 @@ void TtpRenderer::releaseStatic() {
     resetSandState();
     mSandDrawn = false;
     destroyMesh(mRoad);
+    mDeckSSaved.clear();
+    mDeckSSaved0.clear();
+    mDeckSSaved1.clear();
     if (mRoadFarIb) { mEngine->destroy(mRoadFarIb); mRoadFarIb = nullptr; }
     {
         Mesh far;

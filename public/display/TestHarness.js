@@ -2557,6 +2557,239 @@ export function runDisplayScenario(opts, ctx) {
                  frames, tops, lost, clear, fulls };
       }
 
+      // BEND LAP (window.__landmarks.bends): how far down the road a racer
+      // really sees it, counted in pixels. The deck is drawn in colours that
+      // encode its own arclength (TTP_DEBUG_DECK_S, its period the layout's
+      // `deckS`) while the terrain, the dressing and the cars draw and hide it
+      // as in a race; the same picture drawn without the deck differs exactly
+      // where the deck is in sight, and each of those pixels decodes to the s
+      // it shows. The pixel lap's stepped lap (the autopiloted player's second
+      // lap, cell 0, 60 Hz). Per sample: the car's lap s and race `step`, and
+      // `deck`, the pixels in sight per BEND_BIN of road from BEND_BEHIND
+      // behind the car to BEND_AHEAD ahead (flat [bin, pixels, ...], bin 0
+      // the furthest behind); `other`, the deck in sight that lies elsewhere
+      // on the lap (a crossing, the far leg of a hairpin), and `otherS`, the
+      // most of it by 10 u of s; `sets`, each set piece's pixels in sight
+      // ({layout row: pixels}: a turn mark standing at a bend).
+      // `diag` ([[from, to]], stretches of lap s the car drives) adds `bare`
+      // at the samples there, the deck drawn with
+      // nothing else ([bin, pixels, x0, x1, y0, y1]: what only the road itself
+      // and the frame's edge hide), and `hid`, per bin what covers the deck
+      // the bare frame shows, frontmost first ([bin, piece, terrain, scatter,
+      // cars, several], a set piece named in `pieces`, {layout row: pixels}).
+      // `stills` ([{k, from, to}]) replays the lap and photographs those
+      // samples as the racer sees them, with a map of the stretch from..to
+      // (lap s): green where the race picture shows it, magenta where only
+      // the bare deck does.
+      const BEND_BIN = 1, BEND_BEHIND = 10, BEND_AHEAD = 200;
+      const BEND_RACE = ((FEAT.ALL & ~(FEAT.SKY | FEAT.EFFECTS | FEAT.FOG_VERTEX | FEAT.ROAD_DECALS
+                                       | FEAT.ROAD_RUBBER | FEAT.ROAD_PAINT | FEAT.ROAD_SHADOW))
+                         | DEBUG.SET_ID | DEBUG.NO_LOD | DEBUG.DECK_S) >>> 0;
+      const BEND_BARE = (FEAT.ROAD | DEBUG.NO_LOD | DEBUG.DECK_S) >>> 0;
+      const BEND_NONE = (DEBUG.NO_LOD | DEBUG.DECK_S) >>> 0;
+      // Lap s from a deck colour, NaN off the deck: G and B fix the phase in
+      // the period (each a triangle wave, a quarter apart, so the two must
+      // agree), R the period. The tolerances take a few levels of error and
+      // the flattening where a ring pair straddles a kink.
+      function deckDecoder(len, period) {
+        const phase = new Float32Array(65536).fill(NaN);
+        for (let g = 0; g < 256; g++) {
+          for (let b = 0; b < 256; b++) {
+            const G = g / 255, B = b / 255;
+            // The phase by G, then by B, in the quarter the two name.
+            const e1 = B >= 0.5 ? G / 2 : 1 - G / 2;
+            const e2 = G >= 0.5 ? (1.5 - B) / 2 : B >= 0.5 ? (B - 0.5) / 2 : (B + 1.5) / 2;
+            if (Math.abs(e1 - e2) <= 8 / 510) phase[(g << 8) | b] = (e1 + e2) / 2;
+          }
+        }
+        const win = (5 / 255) * len;
+        return (r, g, b) => {
+          const ph = phase[(g << 8) | b];
+          if (ph !== ph) return NaN;
+          const c = (r / 255) * len;
+          const s = (Math.round((c - ph * period) / period) + ph) * period;
+          let d = s - c;
+          if (d > len / 2) d -= len;
+          else if (d < -len / 2) d += len;
+          if (Math.abs(d) > win) return NaN;
+          return ((s % len) + len) % len;
+        };
+      }
+      const near = (a, b, i) => Math.abs(a[i] - b[i]) <= 2 && Math.abs(a[i + 1] - b[i + 1]) <= 2
+                                && Math.abs(a[i + 2] - b[i + 2]) <= 2;
+      async function bendLap(opts = {}) {
+        const every = Math.max(1, Math.round(((opts.every || 0.1) * 1000) / SEE_STEP_MS));
+        const len = layout.length, period = layout.deckS;
+        if (!(period > 0)) throw new Error('this engine paints no deck in track space (TTP_DEBUG_DECK_S)');
+        const decode = deckDecoder(len, period);
+        const NB = (BEND_BEHIND + BEND_AHEAD) / BEND_BIN;
+        // The pixel's bin ahead of the car at s0, -1 elsewhere on the lap,
+        // -2 off the deck.
+        const binOf = (s, s0) => {
+          if (s !== s) return -2;
+          let d = (((s - s0) % len) + len) % len;
+          if (d > len - BEND_BEHIND) d -= len;
+          return d < BEND_AHEAD ? Math.floor((d + BEND_BEHIND) / BEND_BIN) : -1;
+        };
+        const wrap = (v) => ((v % len) + len) % len;
+        const inDiag = (s0) => (opts.diag || []).some(([a, b]) => wrap(s0 - a) <= wrap(b - a));
+        const stills = new Map((opts.stills || []).map((x) => [x.k, x]));
+        const shooting = stills.size > 0;
+        const ids = new Map(layout.pieces.map((p, i) => [p.id, i]));
+        const me = field.find((f) => !f.ai).peerIndex;
+        const frames = [], shots = [];
+        const run = bareSession(field, track, { bots });
+        const { soloCam } = scene;
+        const savedPoses = poses;
+        const { innerWidth, innerHeight } = window;
+        const wasRunning = scene.isRunning();
+        seeing = true;
+        scene.stop();
+        const dt = SEE_STEP_MS / 1000;
+        let rect;
+        const drawn = (mask) => { display.debugFeatures(mask); display.frame(0); return grab(rect).data; };
+        const jpeg = (img) => {
+          const out = document.createElement('canvas');
+          out.width = rect.w;
+          out.height = rect.h;
+          out.getContext('2d').putImageData(img, 0, 0);
+          return out.toDataURL('image/jpeg', 0.85);
+        };
+        try {
+          scene.soloCam = false;
+          scene.cellBoxes();
+          standPoses([]);
+          const cw = display.canvas.width, ch = display.canvas.height;
+          const [x, y, w, h] = display.cellRects(1);
+          rect = { x: Math.round(x * cw), y: Math.round(y * ch), w: Math.round(w * cw), h: Math.round(h * ch) };
+          if (!rect.w || !rect.h) throw new Error('The scoring camera has no drawing area.');
+          scene.bindSession(run.h);
+          // The stills keep the antialias pass the racer sees (their map
+          // loses a pixel of edge to it); the count never has it.
+          display.antialias(shooting);
+          display.debugFeatures(BEND_RACE);
+          for (let step = 1, k = 0; ; step++) {
+            if (step * SEE_STEP_MS > LAP_MAX_S * 1000) throw new Error(`no two laps of '${track.id}' in ${LAP_MAX_S}s`);
+            run.update(SEE_STEP_MS);
+            if (step % every) { display.advance(dt); continue; }
+            const c = run.getSnapshot().cars.find((q) => q.id === me);
+            if (c.totalS >= 2 * len || c.finished) break;
+            if (c.totalS < len) { display.advance(dt); continue; }
+            const s0 = c.totalS - len;
+            const at = { k, step, s: Math.round(s0 * 100) / 100, lat: Math.round(c.lat * 100) / 100,
+                         x: Math.round(c.pose.pos.x * 10) / 10, z: Math.round(c.pose.pos.z * 10) / 10 };
+            if (k % 20 === 0) {
+              await new Promise((res) => setTimeout(res, 0));
+              scene.stop();
+              if (display.canvas.width !== cw || display.canvas.height !== ch) throw new Error('The stage was resized.');
+            }
+            k++;
+            if (shooting) {
+              const want = stills.get(at.k);
+              if (!want) { display.advance(dt); continue; }
+              display.debugFeatures(FEAT.ALL);
+              const drew = display.frame(dt);
+              const pic = grab(rect);
+              const shot = { ...at, drew, jpeg: jpeg(pic) };
+              if (want.from != null) {
+                const A = drawn(BEND_RACE), B = drawn(BEND_RACE & ~FEAT.ROAD);
+                const C = drawn(BEND_BARE), C0 = drawn(BEND_NONE);
+                const span = wrap(want.to - want.from);
+                const inside = (s) => s === s && wrap(s - want.from) <= span;
+                const m = pic.data;
+                for (let i = 0; i < m.length; i += 4) {
+                  const seen = !near(A, B, i) && inside(decode(A[i], A[i + 1], A[i + 2]));
+                  const bare = !seen && !near(C, C0, i) && inside(decode(C[i], C[i + 1], C[i + 2]));
+                  if (seen) { m[i] = 40; m[i + 1] = 230; m[i + 2] = 60; }
+                  else if (bare) { m[i] = 255; m[i + 1] = 0; m[i + 2] = 255; }
+                  else { m[i] *= 0.55; m[i + 1] *= 0.55; m[i + 2] *= 0.55; }
+                }
+                shot.map = jpeg(pic);
+              }
+              display.debugFeatures(BEND_RACE);
+              shots.push(shot);
+              continue;
+            }
+            display.frame(dt);
+            const A = grab(rect).data;
+            const B = drawn(BEND_RACE & ~FEAT.ROAD);
+            const counts = new Int32Array(NB);
+            const elsewhere = new Map();
+            const sets = {};
+            let other = 0;
+            for (let i = 0; i < A.length; i += 4) {
+              if (near(A, B, i)) {
+                const row = idRow(A[i], A[i + 1], A[i + 2], ids);
+                if (row !== undefined) sets[row] = (sets[row] || 0) + 1;
+                continue;
+              }
+              const s = decode(A[i], A[i + 1], A[i + 2]);
+              const j = binOf(s, s0);
+              if (j >= 0) counts[j]++;
+              else if (j === -1) {
+                other++;
+                const key = Math.floor(s / 10) * 10;
+                elsewhere.set(key, (elsewhere.get(key) || 0) + 1);
+              }
+            }
+            const deck = [];
+            counts.forEach((n, j) => { if (n) deck.push(j, n); });
+            const rec = { ...at, deck, other, sets };
+            if (other) rec.otherS = [...elsewhere].sort((p, q) => q[1] - p[1])[0][0];
+            if (inDiag(s0)) {
+              const C = drawn(BEND_BARE), C0 = drawn(BEND_NONE);
+              const bare = new Map(), hid = new Map(), pieces = {};
+              const hidden = [];
+              for (let i = 0, p = 0; i < C.length; i += 4, p++) {
+                if (near(C, C0, i)) continue;
+                const j = binOf(decode(C[i], C[i + 1], C[i + 2]), s0);
+                if (j < 0) continue;
+                const px = p % rect.w, py = (p / rect.w) | 0;
+                const e = bare.get(j);
+                if (!e) bare.set(j, [j, 1, px, px, py, py]);
+                else { e[1]++; e[2] = Math.min(e[2], px); e[3] = Math.max(e[3], px); e[4] = Math.min(e[4], py); e[5] = Math.max(e[5], py); }
+                if (!near(A, C, i)) hidden.push(i, j);
+              }
+              if (hidden.length) {
+                const T = drawn(BEND_RACE & ~FEAT.TERRAIN), D = drawn(BEND_RACE & ~FEAT.DRESSING),
+                      K = drawn(BEND_RACE & ~FEAT.CARS);
+                for (let n = 0; n < hidden.length; n += 2) {
+                  const i = hidden[n], j = hidden[n + 1];
+                  let e = hid.get(j);
+                  if (!e) hid.set(j, e = [j, 0, 0, 0, 0, 0]);
+                  const row = idRow(A[i], A[i + 1], A[i + 2], ids);
+                  if (row !== undefined) { e[1]++; pieces[row] = (pieces[row] || 0) + 1; }
+                  else if (near(T, C, i)) e[2]++;
+                  else if (near(D, C, i)) e[3]++;
+                  else if (near(K, C, i)) e[4]++;
+                  else e[5]++;
+                }
+              }
+              rec.bare = [...bare.values()];
+              rec.hid = [...hid.values()];
+              rec.pieces = pieces;
+            }
+            display.debugFeatures(BEND_RACE);
+            frames.push(rec);
+          }
+        } finally {
+          display.debugFeatures(FEAT.ALL);
+          display.antialias(true);
+          scene.bindSession(engine.h);
+          run.dispose();
+          scene.hold(mode !== 'race');
+          scene.soloCam = soloCam;
+          scene.cellBoxes();
+          seeing = false;
+          if (!led && (window.innerWidth !== innerWidth || window.innerHeight !== innerHeight)) aim();
+          else standPoses(savedPoses);
+          if (wasRunning) scene.start();
+        }
+        return { track: track.id, every: (every * SEE_STEP_MS) / 1000, length: len, cell: rect,
+                 bin: BEND_BIN, behind: BEND_BEHIND, frames, shots,
+                 pieces: layout.pieces.map((p) => ({ model: p.model, label: labelOf(p.model), s: p.s, lat: p.lat })) };
+      }
+
       const built = serial(async () => { await seat(); setView(mode); });
 
       // The gallery chrome's control surface, same-origin like __showroom. The
@@ -2699,6 +2932,8 @@ export function runDisplayScenario(opts, ctx) {
         see: (opts) => serial(async () => seeLap(opts)),
         // The pop lap (popLap): what swaps form or is lost to its box, per frame.
         pops: (opts) => serial(async () => popLap(opts)),
+        // The bend lap (bendLap): how far down the road cell 0 sees the deck.
+        bends: (opts) => serial(async () => bendLap(opts)),
         // Better spots for the pieces a racer barely reads (the placement
         // search), for a cell of this aspect: per piece searched, where it
         // stands and reads now and where it would read better (`to`, null
