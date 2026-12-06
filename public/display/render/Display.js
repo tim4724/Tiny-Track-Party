@@ -161,6 +161,7 @@ export class Display {
       antialias: mod.cwrap('ttp_display_antialias', null, ['number']),
       detail: mod.cwrap('ttp_display_detail', 'string', ['string', 'string']),
       biome: mod.cwrap('ttp_display_biome', null, ['string']),
+      reviewLook: mod.cwrap('ttp_display_review_look', null, ['string']),
       showcase: mod.cwrap('ttp_display_showcase', null, ['number']),
       galleryMask: mod.cwrap('ttp_display_gallery_mask', null, ['number']),
       setLayout: mod.cwrap('ttp_display_set_layout', 'string', []),
@@ -828,6 +829,9 @@ export class Display {
   // The detail tier (ttp_display_detail): the C++ decides it from this shell's
   // platform; `ask` ('full' | 'lite' | null) overrides. Answers the tier.
   detail(platform, ask) { return this._fn.detail(platform, ask); }
+  // The review look (ttp_display_review_look) the next build draws, '' the
+  // shipped world. The landmark gallery's review stops alone set it.
+  reviewLook(name) { this._fn.reviewLook(name || ''); }
   // Just the frame total, in ms — one heap read, no object. This is the CPU cost
   // of building and submitting the frame; what the GPU then does with it is a
   // different (larger) number, which is why the perf HUD shows both.

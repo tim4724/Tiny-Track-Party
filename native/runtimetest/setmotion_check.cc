@@ -21,8 +21,9 @@
 //      pendulum, and two cloths keep phases of their own.
 //   5. THE SHIPPED PIECES SAY WHAT THEY MEAN: in every set-*.glb, each `anim_`
 //      node parses with no unknown verb or key (a typo parses to a part that
-//      stands still, and nothing else would notice), does something, and a
-//      path names a chain of two or more distinct points.
+//      stands still, and nothing else would notice), does something (moves,
+//      smokes, or is a rigid part laid on the land: a bare `anim_drape`), and
+//      a path names a chain of two or more distinct points.
 //
 // Usage: setmotion_check [public/assets/toycar]
 
@@ -93,7 +94,7 @@ void checkPiece(const std::string& path, const std::string& label) {
     ttp::rt::parse_set_motion(nm->str.c_str(), m, &unknown);
     const std::string who = label + " " + nm->str;
     check(unknown.empty(), who + " has no unknown verb or key (" + unknown + ")");
-    check(m.any() || m.smoke, who + " does something");
+    check(m.any() || m.smoke || m.drape, who + " does something");
     if (!m.path) continue;
     const auto c = chains.find(m.chain);
     double loop = 0;

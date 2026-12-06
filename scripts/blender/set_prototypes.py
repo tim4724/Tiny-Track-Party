@@ -139,9 +139,10 @@ def shade():
         me, (x, y) = o.data, SWATCH[o['swatch']]
         uv, k = me.uv_layers[0], o.get('ramp', 1.0)
         row = o.get('row')                        # rowed(): one shade off the ramp, whatever the height
+        vrows = o.get('vrows')                    # s45_graded_sheet(): a row per vertex, a wash across a sheet
         for loop in me.loops:
             f = max(0.0, min(1.0, (o.matrix_world @ me.vertices[loop.vertex_index].co).z / top))
-            r = row if row is not None else (1 - f) * RAMP * k
+            r = vrows[loop.vertex_index] if vrows is not None else row if row is not None else (1 - f) * RAMP * k
             uv.data[loop.index].uv = ((x + 12) / 128, 1 - (y + 0.5 + r) / 128)
 
 # ---- primitives (glTF frame) ---------------------------------------------------
@@ -302,6 +303,29 @@ def rowed(o, row):
     grey ramp's lifted slate), the same at every height."""
     o['row'] = row
     return o
+
+def s45_graded_sheet(rings, rows, color, name):
+    """One sheet of `color` through `rings` of glTF points (each the same
+    length, consecutive rings joined by quads, the vertices shared), each
+    ring at its own row of the swatch's ramp (`rows`, one a ring, or one a
+    point of it): the shade washes smoothly from ring to ring instead of stepping in bands
+    (a frozen lake drawn as rings of three blues read as a target, round 45).
+    Turned to face up."""
+    n = len(rings[0])
+    verts = [v for ring in rings for v in ring]
+    faces = [(j * n + i, j * n + i + 1, (j + 1) * n + i + 1, (j + 1) * n + i)
+             for j in range(len(rings) - 1) for i in range(n - 1)]
+    me = bpy.data.meshes.new(name)
+    me.from_pydata([tuple(P(*v)) for v in verts], [], faces)
+    me.update()
+    up = sum(p.normal.z for p in me.polygons)
+    if up < 0:
+        for p in me.polygons:
+            p.flip()
+    o = bpy.data.objects.new(name, me)
+    bpy.context.scene.collection.objects.link(o)
+    o['vrows'] = [float(r[i] if isinstance(r, (list, tuple)) else r) for r in rows for i in range(n)]
+    return paint(o, color)
 
 def skin(verts, faces, color, out):
     """One-sided faces (a sheet of water on rock), each turned to face `out`
@@ -1521,34 +1545,25 @@ def palm(at, h=2.4, lean=0.3, yaw=0.0, trunk=0x9a7b55, sink=0.0):
     x, y, z = at
     k = h / 4.2
     dx, dz = math.cos(yaw), math.sin(yaw)
-    # (the box's palm, LITE: its trunk in two lengths of five sides, five
-    # fronds, no coconuts)
-    ts, sides, fronds = ((0, 0.5, 1.0), 5, 5) if LITE else ((0, 0.36, 0.7, 1.0), 6, 6)
+    # The box's palm is the full one (round 46). Its own make, a star crown
+    # of one surface on a trunk of two lengths, never read as the same palm
+    # beside the full one in Compare, however it was drooped and lit (rounds
+    # 45 and 46: darker, a plate). A far form leaves no frond out: one thinner
+    # than its tolerance comes back at a quarter of its triangles
+    # (TtpRenderer::farForm).
+    ts = (0, 0.36, 0.7, 1.0)
     pts = [(x + dx * lean * h * t * t, y + h * t, z + dz * lean * h * t * t) for t in ts]
     if sink:
-        rod((x, y - sink, z), pts[0], 0.3 * k, trunk, segs=sides)
+        rod((x, y - sink, z), pts[0], 0.3 * k, trunk, segs=6)
     for i in range(len(ts) - 1):
-        rod(pts[i], pts[i + 1], (0.3 - 0.18 * ts[i]) * k, trunk, r2=(0.3 - 0.18 * ts[i + 1]) * k, segs=sides) if LITE else \
-            rod(pts[i], pts[i + 1], (0.3 - 0.06 * i) * k, trunk, r2=(0.26 - 0.06 * i) * k, segs=6)
+        rod(pts[i], pts[i + 1], (0.3 - 0.06 * i) * k, trunk, r2=(0.26 - 0.06 * i) * k, segs=6)
     tx, ty, tz = pts[-1]
-    if LITE:
-        # The box's crown is ONE surface, a star of five fronds joined at
-        # the trunk's head. Lite's far form keeps no small shape whole
-        # (TtpRenderer::farForm, kFarWhole is the full tier's): it folded
-        # each separate blade of a short palm away along its own width, and
-        # a stand stood as bare trunks from eighty units off.
-        rim = []
-        for i in range(2 * fronds):
-            a = yaw + i * math.pi / fronds + 0.3
-            r, y = (2.1 * k, ty - 0.45 * k) if i % 2 == 0 else (0.75 * k, ty - 0.1 * k)
-            rim.append((tx + r * math.cos(a), y, tz + r * math.sin(a)))
-        top = (tx, ty - 0.02 * k, tz)
-        poly([top] + rim, [(0, 1 + i, 1 + (i + 1) % (2 * fronds)) for i in range(2 * fronds)], 0x61cb8b)
-    for i in range(0 if LITE else fronds):              # each frond one blade, drooping
+    fronds = 6
+    for i in range(fronds):                              # each frond one blade, drooping
         a = yaw + i * 2 * math.pi / fronds + 0.3
         ca, sa = math.cos(a), math.sin(a)
         beam((tx, ty + 0.1 * k, tz), (tx + ca * 2.1 * k, ty - 0.45 * k, tz + sa * 2.1 * k), 0.5 * k, 0x61cb8b, d=0.06)
-    for sd in () if LITE else (-1, 1):
+    for sd in (-1, 1):
         box((0.3 * k, 0.3 * k, 0.3 * k), (tx + sd * 0.25 * k * dz, ty - 0.2 * k, tz - sd * 0.25 * k * dx), 0x9a6a46)
 
 class square:
@@ -1746,74 +1761,39 @@ POOL_UP = 0.08
 
 def pool_rings(N, rim, shelf, WY, LIP):
     """A reef pool's water and rock as rings of quads by kind, on `N`
-    spokes: the water out to `rim(a)`, deep in the middle and pale over the
-    ledges at its edge, a ring of foam, the rock's lip and its shelf
-    `shelf(a)` past the water. The lip is low on the road side (+X), full on
-    the sea side: on its terrace at the road's height (tracks.js) the seat
-    looks over the near lip onto the water."""
+    spokes: the water out to `rim(a)` and a hand under the lip, ONE flat
+    sheet in one shade, the rock's lip and its shelf `shelf(a)` past the
+    water. The lip is low on the road side (+X), full on the sea side: on
+    its terrace at the road's height (tracks.js) the seat looks over the
+    near lip onto the water. (Round 45: the water was rings of three shades
+    a little dished, under a white ring of foam, and read as a stepped bowl.
+    Still water lies flat: the land under it is level, tracks.js.)"""
     rows = []
     for i in range(N + 1):
         a = i / N * 2 * math.pi
         c, sn = math.cos(a), math.sin(a)
         r0, w = rim(a), shelf(a)
         top = LIP * (0.3 + 0.7 * (0.5 - 0.5 * c)) + 0.12 * max(0.0, -c) + 0.03 * math.sin(3 * a)
-        prof = [(0.0, WY - 0.03), (0.18 * r0, WY - 0.03), (0.35 * r0, WY - 0.03), (0.68 * r0, WY), (0.9 * r0, WY),
-                (r0, WY + 0.01),                                                                               # the water
-                (r0 + 0.12, WY + 0.02),                                                                        # the foam
+        prof = [(0.0, WY), (0.35 * r0, WY), (0.68 * r0, WY), (r0, WY), (r0 + 0.12, WY),               # the water
                 (r0 + 0.2, top), (r0 + 0.45 * w, top + 0.06), (r0 + 0.85 * w, top * 0.7), (r0 + w + 0.5, -0.06 - POOL_UP)]
         # (round 24: all of it but the shelf's buried edge a hand higher,
         # and a ring more in the deep. It drapes vertex by vertex, and the
         # sand as drawn stood through the water's middle as a brown facet.)
         rows.append([(c * r, y + POOL_UP, sn * r) for r, y in prof])
-    kinds = ('deep', 'deep', 'deep', 'mid', 'shallow', 'shallow', 'foam', 'lip', 'shelf', 'shelf')
+    kinds = ('water', 'water', 'water', 'water', 'lip', 'shelf', 'shelf', 'shelf')
     polys = {}
     for i in range(N):
         for j, kind in enumerate(kinds):
             polys.setdefault(kind, []).append([rows[i][j], rows[i + 1][j], rows[i + 1][j + 1], rows[i][j + 1]])
     return polys
 
+POOL_WATER = ('ice', 31)   # a reef pool's still water: one shade, the sea's teal over dark rock
+
 def pool_skin(polys):
     """pool_rings()' quads as parts, a kind each at its own shade."""
     for kind, quads in polys.items():
-        sw = {'deep': 'blue', 'mid': 'blue', 'shallow': 'sky', 'foam': 'white', 'lip': 'grey', 'shelf': 'lavender'}[kind]
+        sw, row = {'water': POOL_WATER, 'lip': ('grey', 26), 'shelf': ('lavender', 30)}[kind]
         o = colored_faces([(sw, q) for q in quads], 'pool_' + kind)[0]
-        for pl in o.data.polygons:
-            if pl.normal.z < 0:
-                pl.flip()
-        rowed(o, {'deep': 16, 'mid': 6, 'shallow': 24, 'foam': 2, 'lip': 26, 'shelf': 30}[kind])
-
-def wet_sand(cx, cz, reach, hole=0.3, M=30, seed=1.0):
-    """The sand the tide has just left, dark and wet, round (cx, cz) out to
-    `reach(a)`: a print on the ground (a `paint` form's tint does not show
-    on the beach's plain). Three bands, the darkest inside, each a shade
-    nearer the dry sand and each with a rounded, lobed outline of its own,
-    so the edge fades out in steps (round 25: an edge jittered spoke by
-    spoke, with damp patches lying off it, read as rectangles and diamonds
-    printed on the beach; before that one hard-edged polygon read as a mat).
-    Its rings give the drape vertices to lie on the land with. It starts
-    `hole` of the way out, or at the radius `hole(a)`: a pool's starts at
-    the foot of its rock (round 24: run on under the shelf it stood through
-    the rock's low road side in sand-coloured facets)."""
-    def lobes(a, k):                                     # a slow wander, a different one for each band
-        return (0.13 * math.sin(2 * a + seed + 1.3 * k) + 0.09 * math.sin(3 * a + 1.7 * seed + 2.1 * k)
-                + 0.06 * math.sin(5 * a + 0.6 * seed + 0.7 * k))
-    def at(a, r, y):
-        return (cx + r * math.cos(a), 0.03 + y, cz + r * math.sin(a))
-    rings = []                                           # per spoke: the hole, then each band's outer edge
-    for i in range(M):
-        a = 2 * math.pi * i / M
-        e = reach(a)
-        h = hole(a) if callable(hole) else hole * e
-        r1 = max(e * (1.0 + lobes(a, 0)), h + 0.5)
-        r2 = r1 + 0.45 + 0.5 * (1.0 + math.sin(3 * a + 2.3 * seed)) * 0.6
-        r3 = r2 + 0.4 + 0.5 * (1.0 + math.sin(4 * a + 0.9 * seed + 1.0)) * 0.7
-        rings.append((a, h, 0.5 * (h + r1), r1, r2, r3))
-    for lo, hi, row, y in ((1, 2, 31, 0.012), (2, 3, 31, 0.012), (3, 4, 22, 0.006), (4, 5, 12, 0.0)):
-        quads = []
-        for i in range(M):
-            p, q = rings[i], rings[(i + 1) % M]
-            quads.append(('gravel', [at(p[0], p[lo], y), at(p[0], p[hi], y), at(q[0], q[hi], y), at(q[0], q[lo], y)]))
-        o = colored_faces(quads, 'wet')[0]
         for pl in o.data.polygons:
             if pl.normal.z < 0:
                 pl.flip()
@@ -1823,10 +1803,9 @@ def wet_sand(cx, cz, reach, hole=0.3, M=30, seed=1.0):
 def rock_pool():
     # Tidepool: the big pool the tide left in the reef, sunk in a low shelf
     # of the reef's slate that runs on along the beach toward the headland
-    # (+Z): the water lies a step down inside the shelf's lip, a ring of
-    # foam where it laps the rock, pale over the shallow ledges at its edge
-    # and a deep saturated blue in the middle, its outline the rock's own
-    # uneven curve. One polar mesh on shared rings and spokes, so nothing of
+    # (+Z): the water lies a step down inside the shelf's lip, still and
+    # flat in one blue, its outline the rock's own uneven curve. One polar
+    # mesh on shared rings and spokes, so nothing of
     # it fights the rest for the depth test, and draped, so it lies on the
     # sand as drawn (round 10: a blue disc in a crown of near-black slabs
     # read as a fountain). A gull stands on the lip watching the cars and
@@ -2103,6 +2082,73 @@ def bch42_gulls(chain, ctrl, birds, span=0.8, speed=4.5):
         with animated('anim_path:c=%s:p=%.2f:f=3:o=%.3f#%s%d' % (chain, period, o, chain, n), (0.0, 0.0, 0.0)):
             bch42_gull_wing(span, '%s%d' % (chain, n), (3.4 + 0.9 * n, (0.37 * n + 0.21 * len(chain)) % 1.0))
 
+# REVIEW LOOK downs-a (round 47, tracks.js `look`): the east downs as a
+# coast's downs with what grows and breaks out on them GROWN INTO the land,
+# for the user to compare with the turf's own colour (the renderer's downs-b
+# and downs-c). The reef's rock breaks out in TORS where the hill steepens to
+# its crest: stacks of the knoll's rounded lumps, a car's height and more,
+# their feet run deep into the slope and the turf over their crowns (round
+# 45's low wide lumps lay on the hill as flat stepping stones). Gorse grows
+# in the shelter of each tor on its downhill side and in a few round drifts
+# lower down, each clump of mounds sunk into the turf, some in flower (its
+# lines of clumps read as hedges); the land under them is washed browner
+# (tracks.js). One draped part that claims no ground, on the downs' summit
+# row; +X is the road.
+# (x, z, yaw, size, lumps): no two alike, unevenly over the hill, the biggest
+# on the flank the road sees; (x, z, spread, mounds): each clump its own size,
+# some in a tor's lee and some on their own.
+B47_TORS = ((9.5, 3.0, 0.4, 1.2, 3), (4.5, -8.5, 1.9, 0.8, 2), (-7.0, 10.5, 3.1, 1.0, 2), (1.0, -0.5, 4.4, 0.6, 1))
+B47_GORSE = ((12.5, 4.5, 1.6, 5), (5.5, -11.5, 1.0, 3), (-13.0, -8.0, 2.2, 7), (15.0, -5.0, 1.3, 4),
+             (7.0, 14.0, 1.8, 5), (-3.0, 15.5, 1.1, 3))
+
+def b47_mound(r, at, color, yaw, row):
+    """One rounded mound of gorse (or its flower), smooth in both tiers: the
+    box's twenty-faced one shaded flat read as an angular plate."""
+    o = rowed(sphere(r, at, color, subdiv=1 if LITE else 2, flat=False, scale=(1.2, 0.6, 1.05), yaw=yaw), row)
+    if LITE:
+        bpy.ops.object.select_all(action='DESELECT')
+        o.select_set(True)
+        bpy.context.view_layer.objects.active = o
+        bpy.ops.object.shade_smooth()
+    return o
+
+def b47_downs_build():
+    def build():
+        polys = []
+        for k, (x, z, yw, sz, n) in enumerate(B47_TORS[:3 if LITE else 4]):
+            tide_lump(polys, (x, z), 1.6 * sz, 1.7 * sz, 1.3 * sz, yw, 120.0 + 3.1 * k, base=-0.1, sink=1.0,
+                      roundness=2.8, top='olive')
+            if n > 1:
+                tide_lump(polys, (x + 0.3 * sz * math.cos(yw), z - 0.25 * sz), 1.1 * sz, 1.1 * sz, 0.9 * sz, yw + 0.7,
+                          140.0 + 2.3 * k, base=1.1 * sz, sink=0.5, roundness=3.0, top='olive')
+            if n > 2 and not LITE:
+                d = (x * x + z * z) ** 0.5 or 1.0
+                tide_lump(polys, (x + 1.7 * sz * x / d - 0.7 * z / d, z + 1.7 * sz * z / d + 0.7 * x / d),
+                          0.8 * sz, 0.9 * sz, 0.8 * sz, yw + 1.9, 160.0 + 1.7 * k, base=-0.1, sink=0.6,
+                          roundness=2.4, top='olive')
+        tide_rock(polys, 'b47_tor')
+        for i, (cx, cz, spread, n) in enumerate(B47_GORSE):
+            for j in range((n + 1) // 2 if LITE else n):
+                a = 2.4 * j + 1.3 * i
+                q = spread * frac(0.61 * j + 0.37 * i) ** 0.5
+                x, z = cx + q * math.cos(a), cz + q * math.sin(a)
+                r = 0.45 + 0.55 * frac(0.43 * j + 0.29 * i)
+                b47_mound(r, (x, -0.05 * r, z), 'sage', a, (29, 26)[(i + j) % 2])
+                if (i + j) % 3 == 0:                               # in flower
+                    for f in range(1 if LITE else 2):
+                        b = a + 2.3 * f
+                        b47_mound(0.2 * r + 0.08, (x + 0.35 * r * math.cos(b), 0.42 * r, z + 0.35 * r * math.sin(b)),
+                                  'yellow', b, 12)
+    draped('floor_downs', build)
+    def foot():                                              # (a part that is no print, so the piece's box is this speck)
+        with plain_parts():
+            box((0.3, 0.2, 0.3), (0.0, -0.6, 0.0), 'slate')
+    draped('foot', foot)
+
+@piece(1.0)
+def b47_downs():
+    b47_downs_build()
+
 def tidepool_foot():
     """A speck draped out of sight under the sand: a piece with a draped part
     stands on the plain and levels nothing (TtpRenderer mSetDrapes), so the
@@ -2291,8 +2337,8 @@ def lifeboat_station():
     # white on a tarred plinth under the cottages' slate. Its great red
     # doors are in the gable the cars come at (-Z), braced and strapped, a
     # lifebuoy and the lamp over them and a hard of planks before them; the
-    # wall along the road (+X) carries the station's name board, two
-    # lifebuoys on their hooks, the crew's door with the duckboards from the
+    # wall along the road (+X) carries the station's name board, the crew's
+    # door with the duckboards from the
     # kerb to it, a window, and the rescue boards stood in their rack. The
     # station's flag flies from a tall staff at the corner between the two,
     # the coxswain's bell under its little roof by the crew's door. On a
@@ -2326,18 +2372,17 @@ def lifeboat_station():
         DZ = BZ + 1.25
         bld_door((RX + 0.05, 0.0, DZ), 0.0, 0x339cf2, trim=white, w=0.6, h=1.06)      # (on the plinth's face)
         bld_window((RX, 1.0, BZ - 1.45), 0.0, w=0.58, h=0.44, trim=white)
-    # lifebuoys, against the wall over the great doors and two on the road
-    # wall: whole orange rings, round in section and shaded round (round 34:
-    # a square bar bent round, four white bands boxed over it, read as a
-    # cross holding it)
-    for (at, axis) in (((BX, H + 0.55, GZ - 0.1), 'along'), ((RX + 0.1, 0.95, BZ - 0.35), 'across'),
-                       ((RX + 0.1, 0.95, BZ + 0.4), 'across'))[:2 if LITE else 3]:
-        bpy.ops.mesh.primitive_torus_add(major_radius=0.3, minor_radius=0.1, major_segments=10 if LITE else 14,
-                                         minor_segments=6)
-        o = bpy.context.active_object
-        o.rotation_euler = (math.radians(90), 0, 0) if axis == 'along' else (0, math.radians(90), 0)
-        o.location = P(*at)
-        rprop_round(paint(o, orange))
+    # the lifebuoy against the wall over the great doors: a whole orange
+    # ring, round in section and shaded round (round 34: a square bar bent
+    # round, four white bands boxed over it, read as a cross holding it).
+    # (Round 45: none on the road wall at a car's height: that read as
+    # Riptide's swimming rings by the road, which went.)
+    bpy.ops.mesh.primitive_torus_add(major_radius=0.3, minor_radius=0.1, major_segments=10 if LITE else 14,
+                                     minor_segments=6)
+    o = bpy.context.active_object
+    o.rotation_euler = (math.radians(90), 0, 0)
+    o.location = P(BX, H + 0.55, GZ - 0.1)
+    rprop_round(paint(o, orange))
     # the rescue boards in their rack by the doors' corner, their noses up
     with plain_parts():
         for z in (GZ + 0.25, GZ + 1.0):
@@ -2746,8 +2791,8 @@ def bonfire():
 @lite_plain
 def lifeguard_tower():
     # Riptide: the surf patrol's tower on the beach where the cars land off
-    # the hop, on its own patch of sand at the road's height (a beach rise,
-    # tracks.js), so a racer coming over the crest looks straight at it.
+    # the hop, on its own patch of sand by the water, so a racer coming over
+    # the crest looks straight at it.
     # One chunky thing at a lifeguard tower's real size and a half: a white
     # hut on four stout stilts a car's height and more up, its lookout window
     # to the sea (+X), a red roof, a big red cross on a white board to the
@@ -4683,14 +4728,19 @@ def jungle_canopy():
                     banana = rnd() < share
                     if not cove_clear(feet, x, z, 0.45 * (bk if banana else R)):
                         continue                          # a palm stands here
+                    # (the box's build, LITE, is the same plants in the same
+                    # spots, a blade fewer each and no young fronds: round
+                    # 45, it left out the dark fern at a banana's foot, and
+                    # its jungle read lighter than the full one's)
                     if banana:
                         cove_banana(x, z, bk * (0.8 + 0.4 * rnd()), turn, 4 if LITE else 5, 4 + int(14 * rnd()))
-                        if not LITE:
-                            cove_rosette(x, z, 0.8 * R, 0.3 * R, 5, turn + 0.5, 8 + int(10 * rnd()))
+                        cove_rosette(x, z, 0.8 * R, 0.3 * R, 4 if LITE else 5, turn + 0.5, 8 + int(10 * rnd()))
                     else:
                         cove_rosette(x, z, R, 0.5 * R, N, turn, 4 + int(14 * rnd()))
-                        if bk and not LITE:              # its young fronds, standing in the middle
-                            cove_rosette(x, z, 0.55 * R, 0.85 * R, 5, turn + 0.4, 2 + int(10 * rnd()), swatch='leaf', droop=0.75)
+                        if bk:                           # its young fronds, standing in the middle
+                            row = 2 + int(10 * rnd())
+                            if not LITE:
+                                cove_rosette(x, z, 0.55 * R, 0.85 * R, 5, turn + 0.4, row, swatch='leaf', droop=0.75)
                 t += 1.9 + 0.5 * rnd()
         return build
     for k in range(3):
@@ -5352,15 +5402,19 @@ def tidepool_kelp(strands, mats, seed):
     """Wrack lying on the sand, for a draped part: `strands` (x, z, length,
     bearing) are kelp straps, each a ribbon of five lengths that curls as
     it goes and runs out to a point at both ends; `mats` (x, z, r) are the
-    heaps the tide rolled up, low and flat, each a ragged fan of the same
-    straps round a middle a hand high, two fans lying across each other. No
-    two parts share a height, so none fights another for the depth test."""
+    heaps the tide rolled up, each two ragged flat fans of the same straps,
+    one lying on the other. Everything is FLAT and no two parts share a
+    height, the heaps under the straps, so each lies over or under the next
+    and none passes through another (round 45: the heaps were fans peaked a
+    hand high, two crossing, and the straps ran through them). Answers
+    whether a disc (x, z, r) on the sand would lie on any of it, so what
+    stands on the wrack's line can be set down beside it."""
     faces = []
     n = 0
     def tone(k):
         return TIDEPOOL_KELP[k % len(TIDEPOOL_KELP)]
     def strap(x, z, L, a, w, k):
-        y = 0.056 + 0.0045 * (n % 23)                   # over the wet sand's prints, and each at its own height
+        y = 0.05 + 0.0025 * (n % 20)                    # over the heaps, and each at its own height
         pts = []
         N = 3 if LITE else 5
         curl = (1.5 if k % 2 else -1.5) * (0.6 + jitter(k, 3, seed))
@@ -5380,13 +5434,13 @@ def tidepool_kelp(strands, mats, seed):
     for m, (x, z, r) in enumerate(mats):
         for layer in range(2):
             M = 7 if LITE else 9
-            h = 0.16 - 0.06 * layer + 0.004 * m
+            h = 0.03 + 0.008 * layer + 0.0015 * m
             ox, oz = x + 0.35 * r * layer * math.cos(2.0 * m), z + 0.45 * r * layer * math.sin(2.0 * m + 1.0)
             rim = []
             for i in range(M):
                 a = 2 * math.pi * (i + 0.3 * jitter(i, m, seed + layer)) / M
                 rr = 0.6 * r * (1.0 - 0.3 * layer) * (0.55 + 0.9 * (jitter(i, m + 7, seed + 3.0 * layer) + 0.5))
-                rim.append((ox + rr * math.cos(a), 0.035 + 0.01 * layer, oz + 1.6 * rr * math.sin(a)))
+                rim.append((ox + rr * math.cos(a), h, oz + 1.6 * rr * math.sin(a)))
             for i in range(M):
                 faces.append((tone(m + layer + i % 2), [(ox, h, oz), rim[(i + 1) % M], rim[i]]))
         for i in range(2 if LITE else 4):                # straps trailing off it
@@ -5402,6 +5456,21 @@ def tidepool_kelp(strands, mats, seed):
             if pl.normal.z < 0:
                 pl.flip()
         rowed(o, row)
+    polys = [[(p[0], p[2]) for p in pts] for _, pts in faces]
+    def lies_on(x, z, r):
+        for poly in polys:
+            inside = False
+            for (ax, az), (bx, bz) in zip(poly, poly[1:] + poly[:1]):
+                if (az > z) != (bz > z) and x < ax + (bx - ax) * (z - az) / (bz - az):
+                    inside = not inside
+                dx, dz = bx - ax, bz - az
+                t = max(0.0, min(1.0, ((x - ax) * dx + (z - az) * dz) / max(dx * dx + dz * dz, 1e-9)))
+                if math.hypot(x - ax - t * dx, z - az - t * dz) < r:
+                    return True
+            if inside:
+                return True
+        return False
+    return lies_on
 
 def tidepool_rib(polys, x0, x1, z0, slant, lumps, seed):
     """A rib of the reef the tide left standing out of the sand, appended to
@@ -5445,34 +5514,30 @@ def tide_ledges():
                 x1 = x0 + (x1 - x0) * 0.7
             tidepool_rib(polys, x0, x1, z0, slant, lumps, 300.0 + 11.0 * k)
         tide_rock(polys)
-        # the puddles between the ribs: still water a hand deep, pale at its edge
+        # the puddles between the ribs: still water a hand deep, flat and in
+        # the pools' one shade (round 45: pale at its edge over a deeper
+        # middle, it read as a dish)
         water = []
         for k, (x, z, r) in enumerate(((-3.2, -5.6, 1.3), (-5.6, 5.4, 1.0))):
             M = 8
             rim = [(r * (0.75 + 0.5 * (jitter(i, k, 9.0) + 0.5)), 2 * math.pi * i / M) for i in range(M)]
             for i in range(M):
                 (r0, a0), (r1, a1) = rim[i], rim[(i + 1) % M]
-                o0, o1 = (x + r0 * math.cos(a0), 0.0605, z + 1.3 * r0 * math.sin(a0)), (x + r1 * math.cos(a1), 0.0605, z + 1.3 * r1 * math.sin(a1))
-                i0, i1 = (x + 0.6 * r0 * math.cos(a0), 0.0635, z + 0.78 * r0 * math.sin(a0)), (x + 0.6 * r1 * math.cos(a1), 0.0635, z + 0.78 * r1 * math.sin(a1))
-                water.append((('sky', 24), [o0, i0, i1, o1]))
-                water.append((('blue', 6), [i0, (x, 0.066, z), i1]))
-        for key in sorted({k for k, _ in water}):
-            o = colored_faces([(key[0], q) for k, q in water if k == key], 'puddle')[0]
-            for pl in o.data.polygons:
-                if pl.normal.z < 0:
-                    pl.flip()
-            rowed(o, key[1])
+                o0, o1 = (x + r0 * math.cos(a0), 0.063, z + 1.3 * r0 * math.sin(a0)), (x + r1 * math.cos(a1), 0.063, z + 1.3 * r1 * math.sin(a1))
+                water.append([o0, (x, 0.063, z), o1])
+        o = colored_faces([(POOL_WATER[0], q) for q in water], 'puddle')[0]
+        for pl in o.data.polygons:
+            if pl.normal.z < 0:
+                pl.flip()
+        rowed(o, POOL_WATER[1])
         strands = []
         for i in range(5 if LITE else 8):
             z = -11.0 + 22.0 * frac(0.618 * i + 0.1)
             strands.append((-1.6 + 1.3 * wobble(z, 3.0, 7.0) + 0.8 * jitter(i, 1, 4.0), z, 1.4 + 1.2 * (jitter(i, 2, 4.0) + 0.5),
                             1.2 * jitter(i, 3, 4.0) + (1.5 if i % 4 == 0 else 0.0)))
         tidepool_kelp(strands, ((-0.9, -7.0, 0.8), (0.4, 1.2, 1.0), (-2.2, 6.4, 0.7))[:2 if LITE else 3], 7.0)
-    # the wet sand between the ribs, from a stride past the kerb down to the
-    # sea (wet_sand)
-    def reach(a):
-        return 1.0 / math.hypot(math.cos(a) / 7.0, math.sin(a) / 13.0)
-    draped('floor_wet', lambda: wet_sand(-4.2, 0.0, reach, hole=0.0, M=36, seed=7.0))
+    # (Round 45: no print of wet sand between the ribs any more: printed in
+    # bands of darker sand it read as hard-edged layers on the beach.)
     draped('ledges', build)
 
 def reef_pool(seed, r, long_a, post):
@@ -5507,8 +5572,8 @@ def reef_pool(seed, r, long_a, post):
                 for k in range(5):                                   # the marker, banded red and white
                     box((0.16, 0.42, 0.16), (px, 0.21 + 0.42 * k, pz), 0xcf534f if k % 2 else 0xfff6eb)
                 box((0.3, 0.08, 0.3), (px, 2.14, pz), 0x38383d)
-    draped('floor_wet', lambda: wet_sand(0.0, 0.0, lambda a: rim(a) + shelf(a) + 1.2 + 2.2 * max(0.0, -math.cos(a)) ** 2,
-                                         hole=lambda a: rim(a) + shelf(a) + 0.1, seed=seed))
+    # (Round 45: no print of wet sand round its rock any more, tide_ledges
+    # says why.)
     draped('pool', pool)
 
 PIECES['reef-pool-a'], GROW['reef-pool-a'] = (lambda: reef_pool(1.7, 2.6, 1.2, True)), 1.0
@@ -6237,8 +6302,7 @@ def causeway_rail():
     # Riptide: what makes the road over the shallows a causeway from the
     # seat: timber piles standing out of the water a hand past each kerb,
     # the hop's length and the causeway's, their heads a car's height over
-    # the deck, a heavy rope slung from head to head, a life ring on a pile
-    # here and there. The causeway carries no sand
+    # the deck, a heavy rope slung from head to head. The causeway carries no sand
     # (tracks.js), so the kerbs stand at the asphalt's edge and the piles
     # and the water right beside them. Where the road leaves the land and
     # where it comes back, a taller pair of piles with a lamp each: the
@@ -6247,8 +6311,9 @@ def causeway_rail():
     # (round 19: on the open sea's side the piles are cut down to stubs a
     # hand over the kerb, every other one, and carry no rope: a rail a car
     # high on both sides fenced the water out of the seat's view, and the
-    # owner wants to feel above it. The rope rail, the life rings and the
-    # tall piles keep to the lagoon's side.)
+    # owner wants to feel above it. The rope rail and the tall piles keep to
+    # the lagoon's side. Round 45: no life rings on the piles, which read as
+    # a swimming ring hung by the road.)
     wood, dark, rope, red, white = 0x8a6a46, 0x6e5b3a, 0xfde4c7, 0xff5040, 0xfff6eb
     STEP, OUT, HEAD, HANG = 3.2, 0.45, 1.05, 0.8
     T0, T1 = -37.6, 29.6           # from the ring where the piles begin: the sand has gone by it
@@ -6274,9 +6339,6 @@ def causeway_rail():
                     mid = ((prev[0] + x) / 2, (prev[1] + deck) / 2 + HANG - 0.22, (prev[2] + z) / 2)
                     beam((prev[0], prev[1] + HANG, prev[2]), mid, 0.13, rope)
                     beam(mid, (x, deck + HANG, z), 0.13, rope)
-                if side < 0 and i % 5 == 2:
-                    ox, _, oz = riptide_rail_at(t, 0.0, out=side * (OUT - 0.24))
-                    torus(0.3, 0.1, (ox, deck + 0.45, oz), red, segs=8, axis='across', yaw=0.0)
                 prev = (x, deck, z)
     join_still('rail')
     on_a_rise()
@@ -7729,8 +7791,9 @@ def grounded_trawler():
     # tide by the rock-poolers' lane, upright on her legs for the season's
     # paint: a blue hull, red below her waterline, a white wheelhouse aft,
     # her mast and its derrick with the net hung up to dry, a ladder against
-    # her side, her anchor laid out up the beach on its chain and the catch
-    # in boxes at the ladder's foot. A gull on the wheelhouse. Her track
+    # her side and the catch in boxes at the ladder's foot. A gull on the
+    # wheelhouse. (Round 45: her anchor laid out up the beach went, its chain
+    # a row of black blocks that read as nothing a boat carries.) Her track
     # runs from her stern round to the sea and down the beach to the tide's
     # edge, a print (`ways`). +X is the road; she lies along it, bow to +Z.
     white, red, wood = 0xfff6eb, 0xcf534f, 0x9a7b55
@@ -7766,26 +7829,16 @@ def grounded_trawler():
         for k in range(4):
             t = 0.2 + 0.2 * k
             box((0.05, 0.05, 0.3), (1.3 - 0.56 * t, -0.1 + (D + 0.3) * t, -0.2), wood)
-        beam((0.0, D + 0.1, 2.2), (0.5, 0.06, 3.0), 0.07, 0x38383d)            # her chain off the bow
     for (x, y, z) in ((1.7, 0.0, 0.6), (1.7, 0.3, 0.6), (2.0, 0.0, 1.3)):      # the catch
         box((0.6, 0.28, 0.44), (x, y + 0.14, z), (0x339cf2, 0xfde4c7, 0xcf534f)[int(z * 3 + y * 5) % 3])
     join_still('trawler')
-    def ground_tackle():
-        with plain_parts():
-            for k in range(6):
-                t = k / 5
-                box((0.3, 0.14, 0.2), (0.6 + 1.3 * t, 0.05, 3.1 + 1.5 * t + 0.3 * math.sin(3 * t)), 'dark',
-                    yaw=0.7 + (0.5 if k % 2 else 0.0))
-            beam((1.9, 0.08, 4.7), (2.5, 0.4, 5.6), 0.1, 0x38383d)             # the anchor: shank, stock, arms
-            box((0.7, 0.09, 0.09), (2.5, 0.4, 5.6), 0x38383d, yaw=0.6)
-            box((0.1, 0.1, 0.8), (1.9, 0.1, 4.7), 0x38383d, yaw=0.9)
-    draped('tackle', ground_tackle)
     def ways():
         # her track up from the sea (round 24): the furrow her keel cut and
         # the two her bilges dragged, from the tide's edge straight up the
-        # beach and round onto the hard, where she was swung along the road;
-        # the greased timbers she came over still lie across its last
-        # lengths. And the duckboards from the kerb to her ladder's foot.
+        # beach and round onto the hard, where she was swung along the road.
+        # And the duckboards from the kerb to her ladder's foot. (Round 45:
+        # the greased timbers she came over no longer lie across it: the
+        # reef's beach has no loose timber, and the wrack lay through them.)
         ARC, LEN = 5.0, 52.0
         def haul(s):
             # (x, z) and the way it runs, `s` along the track from her stern
@@ -7804,11 +7857,6 @@ def grounded_trawler():
                     q.append((x - tz * o, z + tx * o))
                 cells.append(q)
             sand_print(cells, row)
-        with bleached():
-            for k in range(3 if LITE else 5):
-                x, z, tx, tz = haul(0.9 + 1.5 * k)
-                w = 0.95 + 0.1 * math.sin(2.0 * k)
-                rod((x - tz * w, 0.06, z + tx * w), (x + tz * w, 0.06, z - tx * w), 0.11, 'tan', segs=5)
         beach_walk([(3.3, -0.2), (1.55, -0.2)], w=0.8)
     draped('floor', ways)
     lie_on_land()
@@ -8328,12 +8376,17 @@ def storm_containers_c():
 
 @piece(1.0)
 def storm_mast():
-    # Driftwood: the coast's storm-signal station inside the first bend: a
-    # white mast as tall as the smokehouse, stayed, its yard hoisting the two
-    # black cones of a gale warning, a windsock streaming from its head over
-    # the turning cups of the wind gauge; the watch hut, tarred, the white
-    # louvred box of the thermometers on its legs and the rain gauge inside
-    # a rope fence. +X is the road.
+    # Driftwood: the coast's storm-signal station on the crest of the
+    # seaward dune along the pass, where ships at sea see its signals and
+    # nothing shelters its instruments: a white mast as tall as the
+    # smokehouse, stayed, its yard hoisting the two black cones of a gale
+    # warning, a windsock streaming from its head over the turning cups of
+    # the wind gauge; the white louvred box of the thermometers on its legs
+    # and the rain gauge in their own rope-fenced plot in the open, and the
+    # watch hut, tarred, a few of its own heights off them, its path down
+    # toward the road. (Round 45: it stood in the hollow inside the first
+    # bend, its instruments against the hut's wall and its signals behind
+    # the dunes, out of any ship's sight.) +X is the road.
     white, tar, wood = 0xfff6eb, 'brown', 0x8a6a46
     TOP = 4.3
     box((0.14, TOP + 0.4, 0.14), (0.0, (TOP - 0.4) / 2 + 0.2, 0.0), white)
@@ -8355,12 +8408,12 @@ def storm_mast():
                 box((0.14, 0.14, 0.14), (0.4 * math.cos(a), TOP + 0.3, 0.4 * math.sin(a)), 0xcf534f)
     box((0.05, 0.3, 0.05), (0.0, TOP + 0.15, 0.0), 0x38383d)
     # the watch hut
-    gabled_house(-1.9, -1.6, 1.5, 1.9, 1.05, 0.5, tar, 'grey')
+    gabled_house(-2.6, -3.6, 1.5, 1.9, 1.05, 0.5, tar, 'grey')
     with plain_parts():
-        box((0.07, 0.8, 0.46), (-1.14, 0.4, -1.9), 0xcf534f)
-        box((0.07, 0.36, 0.4), (-1.14, 0.7, -1.1), 0x4f5260)
+        box((0.07, 0.8, 0.46), (-1.84, 0.4, -3.9), 0xcf534f)
+        box((0.07, 0.36, 0.4), (-1.84, 0.7, -3.1), 0x4f5260)
     # the instruments
-    SX, SZ = -1.3, 1.5
+    SX, SZ = -1.3, 2.1
     with plain_parts():
         for dx in (-0.2, 0.2):
             for dz in (-0.2, 0.2):
@@ -8369,9 +8422,9 @@ def storm_mast():
             box((0.6, 0.05, 0.6), (SX, 0.82 + 0.15 * k, SZ), 0x9aa1b4)           # its louvres' shadows
     box((0.56, 0.5, 0.56), (SX, 0.95, SZ), white)
     box((0.7, 0.07, 0.7), (SX, 1.24, SZ), white, roll=0.12)
-    cyl(0.12, 0.45, (-0.4, 0.0, 2.3), 0x9aa1b4, segs=7, stem=True)               # the rain gauge
+    cyl(0.12, 0.45, (-0.2, 0.0, 2.9), 0x9aa1b4, segs=7, stem=True)               # the rain gauge
     with plain_parts():
-        pts = ((0.6, -2.9), (0.6, 3.1), (-2.9, 3.1), (-2.9, -2.9))
+        pts = ((0.5, 0.9), (0.5, 3.7), (-2.5, 3.7), (-2.5, 0.9))
         for i, (x, z) in enumerate(pts):
             box((0.09, 0.6, 0.09), (x, 0.3, z), wood)
             if i != 3:                                                           # (open to the hut's side)
@@ -8379,7 +8432,10 @@ def storm_mast():
                 beam((x, 0.5, z), (x1, 0.5, z1), 0.05, 0xfde4c7)
     join_still('station')
     def way():
-        trodden([(3.2, -3.7), (1.3, -3.9), (-0.5, -3.3), (-1.0, -2.1)], w=0.8)
+        # the watch's path from the hut's door down the dune's face to the
+        # verge, wandering a little across the fall (its row stands some
+        # sixteen units off the road's middle, tracks.js)
+        trodden([(15.5, -2.6), (12.0, -3.4), (8.5, -2.7), (5.0, -3.6), (2.0, -4.3), (-0.6, -4.1), (-1.7, -3.9)], w=0.8)
     draped('floor', way)
     lie_on_land()
 
@@ -8405,8 +8461,9 @@ def storm_armour():
     # Driftwood: the sea defence the coast was given after the last great
     # storm, where the tide comes nearest the road: concrete tetrapods
     # tumbled in a bank three deep, weed on the lowest, sand drifted against
-    # them, the red-and-white post of the storm-tide gauge at their end and
-    # a life ring on its own post. +X is the road; the bank runs along it.
+    # them, the red-and-white post of the storm-tide gauge at their end. +X
+    # is the road; the bank runs along it. (Round 45: no life ring on a post
+    # at the other end, Riptide's went as a swimming ring by the road.)
     # (three courses: the strand lies most of a unit under the road behind
     # its kerb, and a bank two deep stood wholly under the kerb's line)
     n = 9
@@ -8425,9 +8482,6 @@ def storm_armour():
             rowed(box((0.5, 0.2, 1.2), (x, 0.1, z), 'olive', yaw=yw), 30)
         for k in range(8):                                                       # the gauge, banded
             box((0.16, 0.4, 0.16), (0.5, 0.2 + 0.4 * k, -4.3), (0xcf534f, 0xfff6eb)[k % 2])
-        box((0.1, 2.2, 0.1), (0.6, 1.1, 4.4), 0xfff6eb)                          # the life ring's post
-        box((0.5, 0.5, 0.08), (0.6, 2.0, 4.4), 0xfff6eb, yaw=math.pi / 2)
-    torus(0.2, 0.07, (0.68, 2.0, 4.4), 0xff7e44, segs=8, axis='across')
     join_still('armour')
     lie_on_land()
 
@@ -8494,7 +8548,13 @@ def lido():
     # between them came up through it in sand-coloured specks (round 42; the
     # box's cells twice as broad let them through by a tenth of a unit). The
     # water (WY) keeps as far over it as it did, under its coping's top (CT).
-    lido_sheet(((YX0, YX1, YZ0, YZ1), (WX0, YX1, WZ0, YZ0)), 'cream', 8, 0.08, 0.9)
+    PAVE = 0.08
+    lido_sheet(((YX0, YX1, YZ0, YZ1), (WX0, YX1, WZ0, YZ0)), 'cream', 8, PAVE, 0.9)
+    # What stands by the yard's edges stands from the paving's top, not from
+    # the sand under it: the paving is a sheet with no edge face, and a post
+    # a stride in from the edge showed its foot under the sheet's edge, a
+    # grey stub below the yard (round 46).
+    FOOT = PAVE - 0.01
     WY, CT = 0.16, 0.26
     with plain_parts():
         paved(X0, X1, Z0, Z1, 'blue', POOL_ROW, y=WY, cell=cell)                 # the water
@@ -8582,7 +8642,7 @@ def lido():
     hut_cols = (red, blue, yellow, green, orange, blue, red, yellow, green, orange, blue, red)
     HX = YX0 + 0.9
     for i, c in enumerate(hut_cols):
-        beach_hut(HX, 0.04, -9.9 + 1.8 * i, 0.0, c)
+        beach_hut(HX, FOOT, -9.9 + 1.8 * i, 0.0, c)
     # the sun deck behind the pool, before the huts: two rows of loungers,
     # their heads to the road, under umbrellas
     cols = (blue, red, yellow, green, orange, blue)
@@ -8605,14 +8665,14 @@ def lido():
                 + [(WX0 + 0.15, z) for z in (-14.2, -12.4, -10.95)] + [(x, YZ0 + 0.15) for x in (-4.5, -6.3, -7.95)])
         for run in () if LITE else runs:
             for i, (x, z) in enumerate(run):
-                box((0.1, 0.62, 0.1), (x, 0.31, z), white)
+                box((0.1, 0.62 - FOOT, 0.1), (x, (0.62 + FOOT) / 2, z), white)
                 if i:
                     beam((run[i - 1][0], 0.5, run[i - 1][1]), (x, 0.5, z), 0.06, white)
         # the attendants' high chairs, by the pool and by the children's
         for (AX, AZ) in ((5.25, 4.4),) if LITE else ((5.25, 4.4), (4.3, -11.6)):
             for dx in (-0.24, 0.24):
                 for dz in (-0.24, 0.24):
-                    beam((AX + dx * 1.5, 0.0, AZ + dz * 1.5), (AX + dx, 1.5, AZ + dz), 0.07, white)
+                    beam((AX + dx * 1.5, FOOT, AZ + dz * 1.5), (AX + dx, 1.5, AZ + dz), 0.07, white)
             box((0.56, 0.07, 0.56), (AX, 1.5, AZ), white)
             box((0.07, 0.5, 0.56), (AX + 0.26, 1.78, AZ), red)
     # the gate: two tall posts, a board between them, a ticket kiosk either
@@ -8620,8 +8680,8 @@ def lido():
     GX = YX1 - 0.15
     with plain_parts() if LITE else contextlib.nullcontext():
         for sz in (-1, 1):
-            box((0.16, 3.0, 0.16), (GX, 1.5, sz * 1.4), white)
-            box((1.0, 1.0, 1.0), (GX - 0.5, 0.5, sz * 2.1), white)
+            box((0.16, 3.0 - FOOT, 0.16), (GX, (3.0 + FOOT) / 2, sz * 1.4), white)
+            box((1.0, 1.0 - FOOT, 1.0), (GX - 0.5, (1.0 + FOOT) / 2, sz * 2.1), white)
             cyl(0.95, 0.5, (GX - 0.5, 1.0, sz * 2.1), blue, r2=0.05, segs=4, yaw=math.pi / 4)
         box((0.14, 0.56, 3.1), (GX, 2.9, 0.0), blue)
     with plain_parts():
@@ -8632,13 +8692,13 @@ def lido():
     wind_bunting((GX, 2.58, -1.3), (GX, 2.58, 1.3), bcols, 'gate', wind, n=6, drop=0.34, cord=white)
     front = (-15.3, -5.6, 5.6) if LITE else (-15.3, -11.5, -5.6, 5.6, 9.7)      # the flagpoles along the front
     for k, z in enumerate(front):
-        wind_flag((GX, 0.0, z), 3.4, ((blue, white, blue), (red, white, red))[k % 2], 'anim_flutter:p=%.1f#lido%d' % (1.9 + 0.2 * k, k), wind,
+        wind_flag((GX, FOOT, z), 3.4 - FOOT, ((blue, white, blue), (red, white, red))[k % 2], 'anim_flutter:p=%.1f#lido%d' % (1.9 + 0.2 * k, k), wind,
                   w=0.6, fh=0.36)
     if not LITE:
         for k, z in enumerate((-5.6, 5.6)):                                      # bunting from the gate's posts to the poles either side
             wind_bunting((GX, 2.95, (-1.4, 1.4)[k]), (GX, 3.2, z), bcols[k:] + bcols[:k], 'front%d' % k, wind, n=8, drop=0.34, cord=white)
         for k, z in enumerate((YZ0 + 0.3, YZ1 - 0.3)):                           # and a flag at each back corner
-            wind_flag((YX0 + 0.3, 0.0, z), 3.4, ((red, white, red), (blue, white, blue))[k], 'anim_flutter:p=%.1f#back%d' % (2.0 + 0.3 * k, k), wind,
+            wind_flag((YX0 + 0.3, FOOT, z), 3.4 - FOOT, ((red, white, red), (blue, white, blue))[k], 'anim_flutter:p=%.1f#back%d' % (2.0 + 0.3 * k, k), wind,
                       w=0.6, fh=0.36)
     # the children's court: the round paddling pool, its mushroom fountain,
     # a small slide into it, two umbrellas over the parents' loungers
@@ -8665,15 +8725,15 @@ def lido():
         for i in () if LITE else range(3):
             box((0.2, 0.06, 0.6), (SX_ + 0.25 + 0.16 * (2 - i), 0.3 + 0.3 * i, SZ_), white)
         for dz in () if LITE else (-0.3, 0.3):                                   # the steps' strings
-            beam((SX_ + 0.8, 0.0, SZ_ + dz), (SX_ + 0.12, 1.14, SZ_ + dz), 0.07, blue)
+            beam((SX_ + 0.8, FOOT, SZ_ + dz), (SX_ + 0.12, 1.14, SZ_ + dz), 0.07, blue)
     if not LITE:
         for k, (x, z) in enumerate(((4.5, -14.6), (-1.0, -11.9))):
             umbrella((x, 0.04, z), 0.75, 1.3, ((orange, white), (blue, white))[k], gores=8)
             sun_lounger((x + 0.3, 0.04, z + 0.7), math.pi, cols[k + 2])
     join_still('lido')
-    def way():
-        lido_sheet(((YX1, YX1 + 3.6, -0.9, 0.9),), 'cream', 8, 0.03, 0.45)         # the gate walk up the bank
-    draped('floor', way)
+    # (Round 45: no paved walk from the gate up the bank to the kerb: lying
+    # on the bank apart from the yard, it read as a pale slab floating over
+    # the sand. The yard lies on the beach's plain, level, tracks.js.)
     lie_on_land()
 
 @piece(1.0)
@@ -8946,14 +9006,6 @@ def skier(x, y, z, coat, hat):
     box((0.5 * u, 0.04 * u, 0.13 * u), (x + 0.03 * u, y + 0.02 * u, z), 0x2a2735)   # the pair of skis
     fig_person((x, y + 0.035 * u, z), 0.0, 'crouch', shirt=coat, hat=hat, legs=0x38383d, arm=0.7, k=1.3)
 
-def sled(x, y, z, yaw, color=0xcf534f, L=0.6):
-    """A sled `L` long along +X turned by `yaw`, its deck on two runners
-    curling up at the front: three blocks."""
-    c, s = math.cos(yaw), math.sin(yaw)
-    box((L * 0.85, 0.06, 0.24), (x - L * 0.05 * c, y + 0.1, z + L * 0.05 * s), color, yaw=yaw)
-    for sd in (-1, 1):
-        box((L, 0.06, 0.06), (x + sd * 0.09 * s, y + 0.03, z + sd * 0.09 * c), 0x555b66, yaw=yaw)
-
 def cabin_hut(w, h, d, at, wall, roof, yaw=0.0, sunk=0.3, chimney=False):
     """A small gabled hut at its real size (one to a few units across), door
     in the gable on +X turned by `yaw`, a window in each eave wall: the walls
@@ -9089,29 +9141,28 @@ def snowcat(x, y, z, k=0.45):
     b((0.3, 1.0, 2.5), 1.95, 0.6, 0, 0xfff6eb)                 # the blade
     b((0.7, 0.36, 2.2), -1.95, 0.4, 0, DARK)                    # the tiller
 
-def piste_edge(pts, lite=False, foot=None):
+def piste_edge(pts, lite=False):
     """One edge of a piste down the (x, ground, z) points, a few units apart:
     orange safety netting from point to point, a band a real net's height,
     and a stout red pole at every point. Loose marker sticks down a slope
     read as a scatter; a continuous line each side is what says "run". The
-    poles run down to `foot` (the plain under a hill the piece does not
-    carry, for set-check). The box's build is the netting alone."""
+    box's build is the netting alone."""
     for (ax, ag, az), (bx, bg, bz) in zip(pts, pts[1:]):
         dx, dy, dz = bx - ax, bg - ag, bz - az
         h = math.hypot(dx, dz)
         box((0.09, 0.7, math.sqrt(h * h + dy * dy) + 0.1), ((ax + bx) / 2, (ag + bg) / 2 + 0.28, (az + bz) / 2),
             0xff7e44, yaw=math.atan2(dx, dz), pitch=math.atan2(dy, h))
-    for k, (x, g, z) in enumerate(pts):
-        if lite and (foot is None or k % 6):
-            continue                                               # (on sampled land a pole at each end still holds the net)
-        lo = g - 0.6 if foot is None else foot
+    if lite:
+        return
+    for x, g, z in pts:
+        lo = g - 0.6
         box((0.2, g + 1.0 - lo, 0.2), (x, (g + 1.0 + lo) / 2, z), 0xcf534f)
 
-def piste_sign(x, g, z, yaw=0.0, foot=None, lite=False):
+def piste_sign(x, g, z, yaw=0.0, lite=False):
     """The piste's signboard at its foot, facing +X turned by `yaw`: a white
     board on two posts, the run's blue disc and a red bar on it."""
     c, s2 = math.cos(yaw), math.sin(yaw)
-    lo = g - 0.5 if foot is None else foot
+    lo = g - 0.5
     for sd in (-1, 1):
         box((0.16, g + 2.3 - lo, 0.16), (x + sd * 0.75 * s2, (g + 2.3 + lo) / 2, z + sd * 0.75 * c), 0x8a6a46, yaw=yaw)
     box((0.12, 1.2, 1.9), (x, g + 1.75, z), 0xfff6eb, yaw=yaw)
@@ -9225,16 +9276,62 @@ RESORT_LODGE = (26.5, -37.5, 3.22)
 RESORT_CHALETS = ((33.0, -33.0, 1.71, 0x9a5f3c), (20.0, -39.5, 2.41, 0xcf534f),
                   (31.5, -42.5, 4.89, 0x9a7b55), (15.0, -34.5, 0.73, 0x9a7b55))
 RESORT_FIRS = ((12.5, -37.5, 1.55, 1.9), (13.0, -41.0, 3.17, 2.1), (25.0, -45.0, 6.55, 1.8))
-RESORT_LANES = (((23.0, -27.0), (20.0, -31.0), (17.5, -32.6), (21.0, -34.6), (26.5, -34.8), (31.0, -34.4), (33.0, -31.2)),
-                ((31.0, -34.4), (33.4, -37.6), (31.6, -40.4), (26.0, -41.6), (22.6, -39.4), (20.0, -37.6)))
+# The village's trodden snow, one network: the lane from the door of the
+# valley station's hut along under the lodge's balcony to the far chalet's
+# step, a path from every other door down to it (or to the next path), and
+# the lift's three chalets out on the verge (ski_lift(), doors to the road)
+# on a lane of their own along their doors up to it. Each leaves its door or
+# step square to it and ends at a door, a step or another path, never in the
+# open, a hair under the way it ends on (its `y`) so where they meet one lies
+# over the other; the points are the doors and steps as powder_resort() and
+# ski_lift() stand them. The box draws one lane, the hut's door to the
+# lodge's. Lamps stand beside them, clear of every roof and path.
+RESORT_LANE = ((19.73, -31.1), (20.47, -31.39), (22.6, -32.05), (25.5, -32.0), (28.6, -31.5), (31.0, -30.5),
+               (32.7, -30.15), (33.3, -30.6), (33.2, -31.32))
+RESORT_PATHS = (
+    (0.08, ((26.5, -35.77), (26.5, -35.0), (26.5, -33.6), (26.2, -32.0))),                       # the lodge's door
+    (0.08, ((19.84, -37.87), (19.76, -37.07), (20.0, -35.5), (20.9, -33.8), (21.7, -31.8))),     # the upper chalet's, by the lodge
+    (0.08, ((31.64, -40.77), (31.7, -39.97), (31.5, -38.3), (30.9, -36.6), (30.5, -34.8), (30.0, -33.0),
+            (29.7, -31.4))),                                                                     # the top chalet's, past its far end
+    (0.07, ((14.77, -32.88), (14.62, -31.95), (15.6, -32.05), (17.4, -32.6), (19.5, -32.85), (20.6, -33.45))),   # by the station, onto the upper's
+    (0.08, ((22.29, -19.91), (22.99, -20.29), (24.6, -20.45), (26.6, -20.5), (27.9, -21.3), (28.15, -23.0),
+            (27.95, -26.0), (27.9, -28.3), (28.3, -30.0), (28.7, -31.4))),                       # the verge chalets' lane, from the far one's door
+    (0.07, ((26.57, -22.58), (27.35, -22.42), (28.1, -22.45))),                                  # the middle one's door onto it
+    (0.07, ((26.21, -28.86), (27.0, -29.1), (27.95, -29.2))))                                    # the near one's
+RESORT_LITE_LANE = ((19.73, -31.1), (20.47, -31.39), (22.6, -32.05), (25.2, -32.3), (26.4, -33.4), (26.5, -35.0),
+                    (26.5, -35.77))
+RESORT_LAMPS = ((22.5, -30.7), (25.0, -33.3), (29.7, -29.8), (32.1, -37.2), (21.0, -36.3))
+
+def p45_lane_rows(pts, half, y):
+    """The rows of a lane `half` wide either side of the (x, z) points, for
+    sheet(): its corners cut twice (its ends kept, so it leaves a door
+    square to the way it set out), a row every unit or less, each across
+    the lane's heading there, so no bend folds or ends in a wedge."""
+    for _ in range(2):
+        cut = [pts[0]]
+        for a, b in zip(pts, pts[1:]):
+            cut += [(0.75 * a[0] + 0.25 * b[0], 0.75 * a[1] + 0.25 * b[1]),
+                    (0.25 * a[0] + 0.75 * b[0], 0.25 * a[1] + 0.75 * b[1])]
+        pts = cut[:1] + cut[2:-1] + [pts[-1]]
+    line = [pts[0]]
+    for a, b in zip(pts, pts[1:]):
+        n = max(1, int(math.ceil(math.hypot(b[0] - a[0], b[1] - a[1]) / 0.6)))
+        line += [(a[0] + (b[0] - a[0]) * k / n, a[1] + (b[1] - a[1]) * k / n) for k in range(1, n + 1)]
+    rows = []
+    for i, (x, z) in enumerate(line):
+        a, b = line[max(0, i - 1)], line[min(len(line) - 1, i + 1)]
+        m = math.hypot(b[0] - a[0], b[1] - a[1])
+        nx, nz = (b[1] - a[1]) / m, -(b[0] - a[0]) / m
+        rows.append([(x - nx * half, y, z - nz * half), (x, y, z), (x + nx * half, y, z + nz * half)])
+    return rows
 
 def powder_resort(lite=False):
     """Powder's resort village: the lodge, a long hall across the slope, its
     stone ground floor let into the hill under the timber one, a balcony
     down its front and a broad snowed roof; chalets below and above it, each
     a broad low gable facing down the hill to the road that drives at them,
-    a stone step at its door; a trodden lane climbs from the valley
-    station's chalets past every door, lamps along it."""
+    a stone step at its door; a trodden lane from the valley station along
+    the lodge's front, a path from every door to it, lamps along them."""
     lx, lz, b = RESORT_LODGE
     top = cabin_hut(7.0, 2.4, 3.4, (lx, b, lz), 0x9a5f3c, 0xeef4f9, sunk=0.1, chimney=not lite)
     box((7.06, b + 1.2, 3.46), (lx, (b + 1.0 - 0.2) / 2, lz), 0x868ba1)    # the stone ground floor, on down through the hill
@@ -9251,6 +9348,8 @@ def powder_resort(lite=False):
                 box((0.2, 0.6, 0.07), (wx + sd * 0.42, b + 1.75, lz + 1.73), 0xcf534f)
         box((0.9, 0.9, 0.06), (lx - 1.6, b + 0.4, lz + 1.76), 'slate')     # the ground floor's
         box((0.9, 0.9, 0.06), (lx + 1.6, b + 0.4, lz + 1.76), 'slate')
+    box((0.8, 1.2, 0.06), (lx, b - 0.95, lz + 1.76), 'slate')              # its door under the balcony, at the snow
+                                                                           # drawn there (sampled), onto its path
     for n, (x, z, f, wall) in enumerate(RESORT_CHALETS):
         if lite:
             break                                                          # the box keeps the lodge and its lane
@@ -9264,21 +9363,17 @@ def powder_resort(lite=False):
             pine((x, g - 0.35 * k, z), k)
             box((0.24 * k, g, 0.24 * k), (x, g / 2 - 0.35 * k, z), 'salmon')['chamfer'] = 0
     def lanes():
-        for n, pts in enumerate(RESORT_LANES[:1] if lite else RESORT_LANES):
-            rows = []
-            for (ax, az), (bx, bz) in zip(pts, pts[1:]):
-                m = math.hypot(bx - ax, bz - az)
-                nx, nz = (bz - az) / m, -(bx - ax) / m
-                steps = max(1, int(m / 1.2 + 0.5))
-                for i in range(steps + (1 if (bx, bz) == pts[-1] else 0)):
-                    f = i / steps
-                    x, z = ax + (bx - ax) * f, az + (bz - az) * f
-                    rows.append([(x - nx * 0.65, 0.05, z - nz * 0.65), (x + nx * 0.65, 0.05, z + nz * 0.65)])
-            for o in sheet(rows, lambda i, j, nn: 0xd0e8ff, 'lane'):
+        # each path a hair under the one it ends on, so where they meet one
+        # lies over the other instead of fighting it; all of them a little
+        # proud of the snow, which the 9 u grid creases between their rows
+        ways = [(RESORT_LITE_LANE, 0.65, 0.09)] if lite else \
+            [(RESORT_LANE, 0.65, 0.09)] + [(p, 0.5, y) for y, p in RESORT_PATHS]
+        for pts, half, y in ways:
+            for o in sheet(p45_lane_rows(pts, half, y), lambda i, j, nn: 0xd0e8ff, 'lane'):
                 snowy(o, 0.3)
         if lite:
             return
-        for (x, z) in ((19.2, -30.2), (23.8, -33.9), (30.0, -33.6), (33.9, -36.2), (28.6, -40.4)):
+        for (x, z) in RESORT_LAMPS:
             bld_lamp((x, 0.0, z), 1.6, color=0x38383d, glow=0xffc044, arm=0.36, row=14)
     draped('lanes', lanes)
     if top:
@@ -9559,9 +9654,6 @@ CHAIRLIFT_GROUND = ((-14.0, 1.2), (-12.0, 1.0), (-10.0, 0.8), (-8.0, 0.6), (-6.0
                     (16.0, 4.8), (18.0, 6.2), (20.0, 7.7), (22.0, 9.3), (24.0, 10.9), (26.0, 12.6), (28.0, 14.4),
                     (30.0, 15.2), (32.0, 15.7), (34.0, 16.3))
 
-RUN_GROUND = ((8.0, 0.7, 0.6), (12.0, 1.5, 1.6), (16.0, 4.4, 4.5), (20.0, 7.6, 7.4), (24.0, 11.3, 10.8),
-              (28.0, 14.6, 14.5), (31.5, 16.0, 15.8))
-
 def chairlift_ground(x):
     pts = CHAIRLIFT_GROUND
     if x <= pts[0][0]:
@@ -9574,8 +9666,7 @@ def chairlift_ground(x):
 @piece(1.0)
 def powder_chairlift_lite():
     # the box's lift: the village without its lamps, garden gear, door paths,
-    # chimneys and queue, one rail to its fence, no hut at the top station,
-    # the run's netting on a pole at each end
+    # chimneys and queue, one rail to its fence, no hut at the top station
     with fig_plain():
         powder_chairlift(True)
 
@@ -9623,12 +9714,8 @@ def powder_chairlift(lite=False):
     # the two stations, their legs down through the snow to the plain
     station(X0, 0.0, y0, 0.0, yaw)
     station(X1, 0.0, y1, 0.0, yaw)
-    # the run back down, west of the line (tracks.js powder `land`, its
-    # paint): its edges' netting and poles at the ground sampled under them (RUN_GROUND:
-    # x up the hill, the ground at the run's west and east edge)
-    piste_edge([(x, gw, -10.5) for x, gw, ge in RUN_GROUND], lite, foot=-0.1)
-    piste_edge([(x, ge, -3.5) for x, gw, ge in RUN_GROUND], lite, foot=-0.1)
-    piste_sign(6.6, 0.75, -7.0, yaw=math.pi + 0.5, foot=-0.1, lite=lite)
+    # No run back down beside the line: its netted piste ended at the start
+    # straight's kerb, a run nobody could ski (round 45), so the lift alone.
     # On the snow as drawn: the stations' huts, the resort's chalets either
     # side of the valley station along the straight's verge (doors to the
     # road), the queue at its gate, the racked skis. The towers stand
@@ -9641,8 +9728,8 @@ def powder_chairlift(lite=False):
         # along the straight behind a rail fence, widening to a little square
         # at the lift's gate; the chalets stand in a row along its far side,
         # doors to the lane, a path from each door to it; lamps along the
-        # fence, a fir by a gable, woodpiles, a bench, a sled left out. (Four
-        # chalets stood here every which way, with nothing between them.)
+        # fence, a fir by a gable, woodpiles, a bench. (Four chalets stood
+        # here every which way, with nothing between them.)
         LANE = 0xd0e8ff
         def lane_x(z):
             return -8.2 + 0.35 * math.sin(z / 4.5)
@@ -9683,7 +9770,6 @@ def powder_chairlift(lite=False):
         # what stands in the gardens
         woodpile(-13.6, -10.5, 0.26)
         woodpile(-13.8, 6.8, 0.26)
-        sled(-9.8, 0, -6.8, 0.7, 0xcf534f, L=0.6)
         bench((-9.6, 0, 3.2), yaw=math.pi / 2, color=0x9a7b55)
         snow_heap((-10.2, 0, 10.6), 0.5, yaw=0.4)
         snow_heap((-10.4, 0, -14.2), 0.45, yaw=1.1)
@@ -9883,49 +9969,72 @@ def rounded(pts, times=2):
 # -Z at x ~12 on its stilts and then its berm, and bends away round to +X. The
 # lake keeps five units and more off it. Flurry's SET_GROUND holds the plain
 # under it (a `plain`: nothing goes under the plain, so the ice lies ON it and
-# the bank round it stands up from it).
+# the bank round it stands up from it). West of it the land rises toward the
+# cabins by the line, and the 9 u grid's chords from there climb over the
+# plain's edge: the west shore is drawn in where they leave the plain (the
+# ground sampled over the piece, round 45; the oval's west third lay under a
+# wedge of snow). Re-sample if the land or the piece moves.
 LAKE_C, LAKE_RX, LAKE_RZ = (-3.0, -1.5), 9.0, 12.0
+LAKE_INLET = 0.07                  # the stream's mouth: its angle round the middle (set-flurry-stream)
 
 def lake_rim(a, inset=0.0):
     """The lake's shore at angle `a` round its middle, `inset` in from it: an
-    oval worn a little out of true, smooth all round."""
+    oval worn a little out of true, smooth all round, its west side drawn in
+    off the rising land."""
     k = 1.0 + 0.05 * math.sin(2 * a + 0.6) + 0.03 * math.sin(3 * a + 1.9)
-    return (LAKE_C[0] + math.cos(a) * (LAKE_RX * k - inset), LAKE_C[1] + math.sin(a) * (LAKE_RZ * k - inset))
+    west = 4.0 * max(0.0, -math.cos(a)) ** 2 + 1.5 * math.exp(-((a - 3.3) / 0.25) ** 2)
+    return (LAKE_C[0] + math.cos(a) * (LAKE_RX * k - west - inset), LAKE_C[1] + math.sin(a) * (LAKE_RZ * k - inset))
+
+def lake_at(a, f):
+    """The point `f` of the way out from the lake's middle to its shore at `a`."""
+    x, z = lake_rim(a)
+    return (LAKE_C[0] + (x - LAKE_C[0]) * f, LAKE_C[1] + (z - LAKE_C[1]) * f)
 
 @piece(1.0)
 def frozen_lake():
     # Flurry: a frozen lake beside the run down off the bridge, a racer
-    # looking down onto it from the deck: one smooth oval of ice lying a hand
-    # under the bank of snow drifted round its shore, pale at the edge and a
-    # deeper blue in the middle where the ice is clear and thick, cracks
-    # running across it from the shore and a ring of them where it has
-    # heaved. On it the village's skaters glide round their rink (anim_path;
-    # carried by their skates, they hold their pose), a snowman stands by the
-    # rink; the fishing huts at its south end are the hamlet's
+    # looking down onto it from the deck: one smooth sheet of ice lying a hand
+    # under the bank of snow drifted round its shore, one pale blue washing a
+    # little deeper toward the middle (rings of three blues read as a target),
+    # a few faint cracks in from the shore. On it the village's skaters glide
+    # round their rink (anim_path; carried by their skates, they hold their
+    # pose), a snowman stands by the rink; the fishing huts at its south end are the hamlet's
     # (set-lake-hamlet). (Two flat
     # sheets of jagged ice either side of the road read as nothing from the
     # seat: no bank, no depth, no line on them.)
     N = 32 if LITE else 48                             # (the box's lake: two thirds of the shore's spokes, three skaters)
-    def ring(inset, y):
-        return [(x, y, z) for x, z in (lake_rim(i / N * 2 * math.pi, inset) for i in range(N + 1))]
-    # the ice, out from the middle: the clear deep blue, then paler to the shore
-    rings = [[(LAKE_C[0], 0.05, LAKE_C[1])] * (N + 1), ring(5.0, 0.05), ring(2.6, 0.05), ring(0.0, 0.05)]
-    for j, (sw, row) in enumerate((('blue', 3), ('sky', 17), ('sky', 8))):
-        o = sheet([rings[j], rings[j + 1]], (lambda sw: lambda i, jj, nn: sw)(sw), 'ice')[0]
-        rowed(o, row)
+    # the ice, out from the middle to the shore: one blue, a shade deeper
+    # in the middle, washing out to the shore's paler one
+    fs = (0.0, 0.3, 0.55, 0.75, 0.9, 1.0)
+    rings = [[(x, 0.05, z) for x, z in (lake_at(i / N * 2 * math.pi, f) for i in range(N + 1))] for f in fs]
+    s45_graded_sheet(rings, [15 - 6 * smooth01(f) for f in fs], 'sky', 'ice')
     # the bank of snow round it: up from the ice to a crest over the shore and
-    # down to the plain outside, wider and higher in turn round the lake
+    # down to the plain outside, wider and higher in turn round the lake, and
+    # open where the stream comes in on the east shore under the road
+    # (set-flurry-stream's west arm, LAKE_INLET in this frame), each side
+    # sinking gently to the shore over spokes of its own, as the stream's
+    # lips do into it (one spoke from full to flat cut it in a sharp wedge)
+    def da(a):
+        return abs((a - LAKE_INLET + math.pi) % (2 * math.pi) - math.pi)
+    # (one revolution, the inlet's spokes folded into it, closed by its first
+    # spoke again: the inlet sits by angle 0, so its spokes left unfolded
+    # lofted the sector under it twice)
+    spokes = [i / N * 2 * math.pi for i in range(N)]
+    spokes = sorted({round((a % (2 * math.pi)), 9) for a in
+                     [a for a in spokes if not 0.12 < da(a) < 0.5] +
+                     [LAKE_INLET + sd * (0.15 + 0.05 * k) for sd in (-1, 1) for k in range(7)]})
+    spokes.append(spokes[0] + 2 * math.pi)
     bank = []
-    for i in range(N + 1):
-        a = i / N * 2 * math.pi
+    for a in spokes:
         w = 0.35 + 0.15 * math.sin(3 * a + 0.4)
+        o = smooth01((da(a) - 0.15) / 0.32)
         prof = [(0.0, 0.05), (-0.35, 0.3 + w * 0.3), (-0.8 - w, 0.42 + w * 0.3), (-1.5 - 2 * w, 0.2), (-2.4 - 2 * w, -0.06)]
-        bank.append([(lambda p: (p[0], y, p[1]))(lake_rim(a, d)) for d, y in prof])
+        bank.append([(lambda p: (p[0], 0.05 + (y - 0.05) * o if y > 0 else y, p[1]))(lake_rim(a, d)) for d, y in prof])
     for o in sheet(bank, lambda i, j, nn: SNOW, 'bank'):
         snowy(o, 0.4)
-    # the cracks: dark lines in the ice, a hand wide, jagged, in from the
-    # shore and round the heave, each a strip of quads a hair over the ice
-    def crack(pts, w=0.13):
+    # the cracks: faint lines in the ice, a hand wide, jagged, in from the
+    # shore, each a strip of quads a hair over the ice, a few shades under it
+    def crack(pts, w=0.11):
         rows = []
         for i, (x, z) in enumerate(pts):
             (ax, az), (bx, bz) = pts[max(0, i - 1)], pts[min(len(pts) - 1, i + 1)]
@@ -9934,8 +10043,8 @@ def frozen_lake():
             nx, nz = tz / ln, -tx / ln
             ww = w * (0.4 if i in (0, len(pts) - 1) else 1.0)
             rows.append([(x - nx * ww / 2, 0.065, z - nz * ww / 2), (x + nx * ww / 2, 0.065, z + nz * ww / 2)])
-        for o in sheet(rows, lambda i, j, nn: 'blue', 'crack'):
-            rowed(o, 12)
+        for o in sheet(rows, lambda i, j, nn: 'sky', 'crack'):
+            rowed(o, 21)
     def jag(x0, z0, x1, z1, n, amp, seed):
         out = []
         for i in range(n + 1):
@@ -9945,14 +10054,10 @@ def frozen_lake():
             ln = math.hypot(dx, dz)
             out.append((x0 + dx * t - dz / ln * off, z0 + dz * t + dx / ln * off))
         return out
-    for k, (a0, a1, f) in enumerate(((0.3, 1.2, 0.55), (1.9, 2.6, 0.6), (3.4, 3.0, 0.5), (4.6, 5.3, 0.62),
-                                     (5.6, 0.1, 0.45))):
-        x0, z0 = lake_rim(a0, 0.4)
-        x1, z1 = lake_rim(a1, LAKE_RX * f)
+    for k, (a0, a1, f) in enumerate(((0.3, 1.2, 0.45), (1.9, 2.6, 0.4), (4.6, 5.3, 0.38), (5.6, 0.1, 0.55))):
+        x0, z0 = lake_at(a0, 0.96)
+        x1, z1 = lake_at(a1, f)
         crack(jag(x0, z0, x1, z1, 6, 0.35, 11 + k))
-    heave = [(LAKE_C[0] + 1.5 + math.cos(a) * 2.2, LAKE_C[1] - 4.0 + math.sin(a) * 1.6)
-             for a in (i / 9 * 2 * math.pi for i in range(10))]
-    crack(heave, 0.11)
     # the rink: an oval on the ice, the skaters spread round it
     M = 14
     rc, rx, rz = (-3.0, 3.5), 4.0, 4.8
@@ -9967,7 +10072,7 @@ def frozen_lake():
         with animated('anim_path:c=rink:p=24:o=%.3f:f=1#%d' % (n / len(skaters), n), at):
             skater(at[0], at[1], at[2], coat, hat)
     # on the ice by the rink, a snowman in a hat
-    snowman((-9.0, 0.07, 4.5), hat=True)
+    snowman((-5.6, 0.07, -5.8), hat=True)
 
 def glacier_igloo(cx, cz, R, yaw, rows=4, upto=None):
     """An igloo at (cx, cz), `R` its radius: courses of blocks cut from the
@@ -10013,8 +10118,7 @@ def igloo_camp():
     # where the snow castle stood (the user's pick): a great igloo and three
     # lesser ones round a trodden yard, every one of ice blocks under a cap of
     # snow, its tunnel and dark doorway turned to the road (+X) or the yard;
-    # a fifth still going up, its blocks cut and stacked beside it with the
-    # saw; a wall of blocks at their back against the wind; the expedition's
+    # a fifth still going up, its blocks cut and stacked beside it; a wall of blocks at their back against the wind; the expedition's
     # gear between them: a loaded cargo sledge and one of fuel drums, skis
     # and poles stood in the snow, crates under a tarp, a line of drying
     # clothes, and the radio mast flying the red flag over it all. Nobody
@@ -10026,10 +10130,8 @@ def igloo_camp():
     glacier_igloo(2.2, 5.2, 1.7, 0.45)
     glacier_igloo(-3.6, -5.4, 1.3, -1.3)
     glacier_igloo(-2.6, 6.6, 1.4, 0.0, upto=2)                       # the one still going up
-    for k, (dx, dz, yw) in enumerate(((1.9, 0.3, 0.2), (2.2, 0.9, -0.3), (2.0, 0.55, 0.6), (2.7, 0.2, 1.1))):
+    for k, (dx, dz, yw) in enumerate(((2.15, 0.3, 0.2), (2.45, 0.9, -0.3), (2.25, 0.55, 0.6), (2.95, 0.2, 1.1))):   # (clear of its wall)
         snowy(box((0.6, 0.36, 0.42), (-2.6 + dx, 0.18 + (0.36 if k == 2 else 0.0), 6.6 + dz), (ICE, ICE2)[k % 2], yaw=yw), 0.35)
-    box((0.08, 0.5, 0.7), (0.4, 0.3, 8.0), 0x868ba1, roll=0.5)       # the snow saw, stood in a block
-    box((0.1, 0.16, 0.2), (0.52, 0.56, 8.3), 0x7a5a3a, roll=0.5)
     for k in range(9):                                               # the wind wall at their back
         a = -1.25 + 0.31 * k
         x, z = -1.8 - 6.3 * math.cos(a), 0.4 + 7.6 * math.sin(a)
@@ -10061,7 +10163,7 @@ def avalanche_slide():
     # Avalanche: a broad mountain behind the verge (summit at -X) whose face
     # let go: its path down through the forest, and the runout of churned
     # snow and heaped blocks at its foot toward the road, trunks it snapped
-    # lying on it, a buried sled. The mountain and the fan are the track's
+    # lying on it. The mountain and the fan are the track's
     # terrain (SET_GROUND); this is what lies on them, at its real size:
     # blocks of snow the size of a car, pines as tall as the ambient ones.
     H = set_ground('avalanche-slide')
@@ -10078,8 +10180,8 @@ def avalanche_slide():
         # mounds across it in two staggered rows, the debris piled in heaps
         # of big blocks behind and between them, trunks the slide snapped
         # lying along the contour on the heaps, a pine snapped off at its
-        # stump, a sled half buried; nothing past the second row, whose
-        # backs stop short of the crest's berm.
+        # stump; nothing past the second row, whose backs stop short of the
+        # crest's berm.
         rows = []
         nr, nc = 11, 11
         for i in range(nr):
@@ -10111,7 +10213,6 @@ def avalanche_slide():
         # the snapped pine: its stump on the slope, the trunk thrown down the fan
         cyl(0.18, 0.8, (-1.0 * G, -0.3, -3.2 * G), 0x7a5a3a, r2=0.15, segs=6)
         cyl(0.16, 3.2, (5.6 * G, 0.05, -5.0 * G), 0x7a5a3a, r2=0.09, segs=6, axis='across', yaw=0.5)
-        sled(5.6 * G, -0.05, 1.0 * G, 0.8, 0xcf534f, L=0.5)
     draped('debris', debris)
     x, z = 6.5 * G, -6.4 * G
     pine((x, H(x, z) - 0.3, z), 1.7)
@@ -10146,7 +10247,7 @@ def windsock():
     # patrol's red hut, a windsock streaming on its mast (one and a half
     # units) and swinging round it as the wind veers off the mountain, a
     # slatted weather screen on legs, a snow stake banded to read the depth,
-    # a rescue sled by the door, and beside the post the rescue helicopter
+    # and beside the post the rescue helicopter
     # parked, its rotors still, on a timber landing deck stood up on legs
     # over the snow, steps down to the hut (the windsock is the pad's): on a
     # pad at the snow's level it sat behind the road's bank to its roof, and
@@ -10188,7 +10289,6 @@ def windsock():
     box((0.34, 0.06, 0.34), (1.0, 0.67, -0.4), 0x555b66)
     for k in range(5):                                             # the snow stake
         box((0.08, 0.2, 0.08), (0.3, 0.1 + k * 0.2, 1.4), 0xff5040 if k % 2 == 0 else 0xfff6eb)
-    sled(0.2, 0, 0.6, 0.4, 0xff7e44, L=0.6)
     MX, MZ, MH = -1.3, -1.7, 3.2                                   # the radio mast behind the hut,
     for i in range(8):                                             # banded, guyed, its aerials
         box((0.1, MH / 8, 0.1), (MX, MH / 8 * (i + 0.5), MZ), 0xff5040 if i % 2 == 0 else 0xfff6eb)
@@ -10298,7 +10398,7 @@ def log_cabin():
     # Flurry: a corner of the village by the line at its real size beside a
     # car: a log cabin two and a half units across and two smaller ones
     # either side of it, their chimneys smoking, the woodpile under its
-    # lean-to between them, a sled by the door. On the bench the track's
+    # lean-to between them. On the bench the track's
     # land raises off the start straight's verge for it (tracks.js flurry
     # `land`; on the plain they stood under the road's own height, behind
     # its bank to the eaves): each cabin level halfway between the lowest
@@ -10307,8 +10407,8 @@ def log_cabin():
     # footing running on down to the plain, so the bench buries its uphill
     # side a little and its footing shows a little at the downhill one, a
     # cabin on a slope (on a post under its middle, a cabin floor stood off
-    # the falling snow on one pole); the woodpile and the sled drape, so the
-    # piece levels nothing.
+    # the falling snow on one pole); the woodpile drapes, so the piece
+    # levels nothing.
     cabins = ((0.0, 0.0, 2.1, 0.58, 1.5), (-1.2, 2.6, 1.97, 0.42, True), (-0.4, -3.9, 2.11, 0.48, True))
     for cx, cz, floor, k, smoke in cabins:
         flurry_stood(lambda: log_cabin_at(cx, cz, k, smoke=smoke, footing=floor + 0.3),
@@ -10316,7 +10416,6 @@ def log_cabin():
     join_still('cabins')
     def lying():
         woodpile(0.2, -2.2, 0.3)
-        sled(2.2, 0.03, -0.9, -math.pi / 2, color=0xcf534f, L=0.8)          # left on the trodden path
         # snow banked against every cabin's corners, on the land as drawn:
         # a cabin stands level on a falling bench, and its stone footing
         # showed under the downhill corner like a plinth
@@ -10327,19 +10426,13 @@ def log_cabin():
                                  yaw=0.3 * sx * sz + 0.2 * n, subdiv=1)
     draped('yard', lying)
     def paths():
-        # the snow trodden from the right doorstep along the cabins' fronts,
-        # clear of the corner drifts, the sled left on it: packed snow a shade
-        # bluer than what lies round it (round 43: in the snow's own white the
-        # path all but vanished). Cut the print into small cells so it follows
-        # the snow at the three doors.
-        outline = [(0.58, -4.48), (1.45, -4.46), (1.84, -4.1), (2.12, -3.45),
-                   (2.39, -1.9), (2.52, -0.35), (2.45, 1.18), (2.19, 1.62),
-                   (1.63, 2.02), (0.58, 2.58), (-0.34, 2.62), (-0.34, 2.14),
-                   (0.49, 2.05), (1.31, 1.55), (1.75, 1.2), (1.84, 0.64), (1.84, 0.12),
-                   (1.73, -0.02), (1.2, -0.02), (1.2, -0.62), (1.75, -0.62),
-                   (1.86, -0.77), (1.8, -1.78), (1.52, -3.19), (1.3, -3.74),
-                   (1.14, -3.86), (0.58, -3.86)]
-        playground_print(outline, 0.027, 'sky', 12, cell=0.18)
+        # the snow trodden from door to door along the cabins' fronts, clear
+        # of the corner drifts, one way forking at the middle door: packed
+        # snow a shade greyer than the drifts, as every footpath on Flurry is
+        # (s47_lane_prof; a print a shade bluer read as a frozen puddle, and
+        # in the snow's own white, round 43, it all but vanished)
+        lane_fork((2.3, -0.32), [[(1.23, -0.32)], [(2.25, 1.3), (1.3, 2.37), (-0.31, 2.37)],
+                                [(2.2, -2.0), (1.55, -4.16), (0.62, -4.16)]], 0.66)
     draped('floor', paths)
 
 # ---- Flurry's lake hamlet ----------------------------------------------------
@@ -10406,24 +10499,24 @@ def flurry_ice_hut(color, pipe=False, window=0xffc044):
     if pipe:
         box((0.12, 0.42, 0.12), (-0.25, 1.25, -0.2), 0x555b66)
 
-def flurry_tip_up(x, z, y=0.06, yaw=0.0):
-    """A hole cut in the ice in its ring of shavings and a tip-up's flag over it."""
-    snowy(cyl(0.3, 0.04, (x, y, z), 0xf3f7fb, segs=8), 0.4)
-    cyl(0.17, 0.045, (x, y + 0.01, z), 0x2f3a4a, segs=8)     # (its foot off the ring's: no two colours in one plane)
-    box((0.07, 0.5, 0.07), (x + 0.28, y + 0.25, z), 0x7a5a3a)
-    box((0.06, 0.16, 0.24), (x + 0.28, y + 0.45, z + 0.14), 0xff7e44, yaw=yaw)
-
 def flurry_boat(color, upturned=True):
-    """A rowing boat about the origin along Z, keel up on the snow (or the
-    right way up): the hull a board cut to its sheer, a keel, two thwarts."""
+    """A rowing boat about the origin along Z, its bow to +Z, keel up on the
+    snow (or the right way up): keel up, a hull pointed at the bow and square
+    at the stern from above, narrowing to its bottom, the keel along it and a
+    little snow on it (a board cut to its sheer was a slab from above, read
+    as a sled); the right way up, that board, its floor and two thwarts."""
     L, W = 1.0, 0.62
     if upturned:
-        prism([(-L, 0.0), (L * 0.85, 0.0), (L, 0.16), (L * 0.6, 0.36), (-L * 0.7, 0.38), (-L, 0.22)], 0.0, W, color)
-        box((0.1, 0.08, 1.7), (0.0, 0.41, -0.05), 0x6e4a32)
-        snowy(box((0.4, 0.07, 1.0), (0.0, 0.43, -0.1), 0xf3f7fb), 0.5)
-    else:
+        plan = ((0.26, -1.0), (0.31, -0.4), (0.3, 0.2), (0.23, 0.62), (0.11, 0.9), (0.0, 1.04))
+        plan = plan + tuple((-x, z) for x, z in reversed(plan[:-1]))
+        n = len(plan)
+        verts = [(x, 0.0, z) for x, z in plan] + [(x * 0.55, 0.34, z * 0.86 - 0.02) for x, z in plan]
+        solid(verts, [tuple(range(n)), tuple(range(n, 2 * n))] + [(i, (i + 1) % n, n + (i + 1) % n, n + i) for i in range(n)], color)
+        box((0.09, 0.07, 1.62), (0.0, 0.37, -0.06), 0x9a7b55)                  # the keel
+        snowy(box((0.24, 0.05, 0.8), (0.0, 0.36, -0.2), 0xf3f7fb), 0.5)
+    else:                                          # (under the boathouse's roof: its boards bare, no snow in it)
         prism([(-L, 0.12), (-L * 0.7, 0.0), (L * 0.6, 0.0), (L, 0.2), (L, 0.42), (-L, 0.4)], 0.0, W, color)
-        snowy(box((W - 0.12, 0.08, 1.7), (0.0, 0.42, 0.0), 0xf3f7fb), 0.5)
+        rowed(box((W - 0.12, 0.08, 1.7), (0.0, 0.42, 0.0), 'brown'), 22)
         for zz in (-0.4, 0.35):
             box((W + 0.04, 0.07, 0.16), (0.0, 0.46, zz), 0x9a7b55)
 
@@ -10433,8 +10526,11 @@ def flurry_boathouse():
     its trestles with its bow out of the door, oars racked on the side."""
     W, D, H = 2.2, 2.6, 1.5
     lean_shed(0.0, 0.0, W, D, H - 0.2, H + 0.2, t=0.14)
-    box((W - 0.4, 0.5, D - 0.4), (-0.05, 0.75, 0.0), 0x38383d)                # the dark inside
+    # (no dark box for its inside: hung at the walls' middle it read as a
+    # black slab floating in the shed, round 45)
     flurry_stood(lambda: flurry_boat(0xcf534f, upturned=False), 0.75, 0.0, -math.pi / 2, 0.22)
+    for x in (0.4, 1.15):                                                      # its trestles, down into the snow
+        box((0.16, 0.84, 0.7), (x, -0.18, 0.0), 0x8a6a46)
     for k in range(2):                                                         # oars on the side wall
         box((1.9, 0.08, 0.08), (0.0, 0.7 + 0.3 * k, D / 2 + 0.06), 0xfff6eb)
         box((0.4, 0.18, 0.13), (0.9, 0.7 + 0.3 * k, D / 2 + 0.06), 0xcf534f)    # (thicker than the shaft: flush, they fought)
@@ -10498,15 +10594,14 @@ def flurry_hamlet_build(lite):
     # hill, each turned its own way to the lake and the road, their chimneys
     # smoking; the boathouse on the shore with a boat drawn up inside and
     # another keel-up beside it, the catch on its drying rack, a woodpile,
-    # sleds and skis by the doors; from the boathouse a timber jetty out over
-    # the bank onto the ice, a lantern at its head; and off the jetty, on the
-    # ice beside the road, the village's painted fishing huts round their
-    # holes, tip-ups flagged, a sledge of gear. Nobody about: their things say
+    # skis by a door; from the boathouse a timber jetty out over the bank
+    # onto the ice, a lantern at its head; and off the jetty, on the ice
+    # beside the road, the village's painted fishing huts. Nobody about: their things say
     # who lives here. Built on the ground sampled under it (HAMLET_G), the
     # trodden paths between the doors draped, so it levels nothing; the ice is
     # the lake's (set-frozen-lake), a hand over the plain. The lite build
-    # keeps every third fir of the forest's edge and leaves the drying rack,
-    # the tip-ups and the sledge of gear out.
+    # keeps every third fir of the forest's edge and leaves the drying rack
+    # out. (No sleds and no holes cut in the ice: the user's round 45.)
     G = flurry_hamlet_ground
     def foot(x, z, r):
         return min(G(x + dx, z + dz) for dx in (-r, 0, r) for dz in (-r, 0, r)) - 0.08
@@ -10522,12 +10617,13 @@ def flurry_hamlet_build(lite):
     by = held(bx, bz, foot(bx, bz, 1.2))
     flurry_stood(flurry_boathouse, bx, bz, -1.2, by)
     held(*turned(bx, bz, -1.2, -0.99, 0.0), by)        # (under its back wall: the walls stand on the shore's rise)
-    flurry_stood(lambda: flurry_boat(0x3f7bd9), -2.2, 3.6, 0.9, held(-2.2, 3.6, G(-2.2, 3.6) - 0.04))
+    # the other boat keel up on the shore, along it by the jetty's foot (on the
+    # path to the boathouse it read as a sled left out)
+    flurry_stood(lambda: flurry_boat(0x3f7bd9), -0.6, 5.0, -1.23, held(-0.6, 5.0, G(-0.6, 5.0) - 0.04))
     if not lite:
-        flurry_stood(flurry_fish_rack, 1.4, 1.6, -0.5, G(1.4, 1.6) - 0.05)
-    wy = held(5.4, -1.0, G(5.4, -1.0) - 0.05)
-    flurry_stood(lambda: woodpile(0.0, 0.0, 0.3), 5.4, -1.0, 0.4, wy)
-    held(*turned(5.4, -1.0, 0.4, 0.72, 0.48), wy)      # under its chopping block
+        # (the drying rack stands back off the paths' corner: a trestle's leg
+        # stood on the path where the two meet, round 46)
+        flurry_stood(flurry_fish_rack, 0.9, 1.1, -0.5, G(0.9, 1.1) - 0.12)   # (its feet on the slope there)
     # the jetty over the bank onto the ice, along the lake's own length
     flurry_jetty((-4.5, 5.6), (-1.75, 12.7))
     # the fishing huts on the ice off its head, toward the road
@@ -10536,14 +10632,6 @@ def flurry_hamlet_build(lite):
         flurry_stood((lambda color, pipe: lambda: flurry_ice_hut(color, pipe, 0xfff6eb if color == 0xffc044 else 0xffc044))(color, pipe),
                      x, z, yaw, 0.06)
     marker('anim_smoke:s=0.6#hut', (1.5, 1.5, 11.5))
-    for x, z in (() if lite else ((2.9, 10.9), (5.3, 14.0), (2.6, 16.4), (0.2, 12.9))):
-        flurry_tip_up(x, z, yaw=0.4 * x)
-    # a sledge of gear on the ice, the auger stood by it
-    if not lite:
-        sled(3.0, 0.06, 13.9, 0.6, color=0xcf534f, L=0.9)
-        box((0.42, 0.28, 0.3), (2.95, 0.3, 13.93), 0x9a7b55, yaw=0.6)
-        box((0.1, 0.8, 0.1), (3.7, 0.46, 14.4), 0x555b66)
-        box((0.4, 0.08, 0.08), (3.7, 0.86, 14.4), 0xff7e44)
     # the forest's edge behind the cabins, up the hill the road bends away under
     for n, (x, z, k) in enumerate(((-6.2, -4.2, 2.0), (-8.8, -1.2, 1.7), (-5.2, -9.6, 2.2), (-9.6, -7.4, 1.9),
                                    (0.8, -11.2, 2.1), (4.2, -8.4, 1.7), (-2.6, -13.2, 2.3), (4.6, -13.4, 1.7),
@@ -10555,23 +10643,36 @@ def flurry_hamlet_build(lite):
         (spruce if n % 4 == 1 else pine)((x, g - 0.35 * k, z), k)
         box((0.24 * k, g, 0.24 * k), (x, g / 2 - 0.35 * k, z), 'salmon')['chamfer'] = 0
     join_still('hamlet')
-    # what lies on the snow as drawn: the trodden paths, sleds and skis by the doors
+    # what lies on the snow as drawn: the trodden paths, skis by the big cabin's door
     def lying():
-        def path(p0, p1, w=0.7):
-            L = math.hypot(p1[0] - p0[0], p1[1] - p0[1])
-            n = max(2, int(L / 0.9))
-            for k in range(n):
-                t = (k + 0.5) / n
-                rowed(box((w, 0.07, L / n + 0.12), (p0[0] + (p1[0] - p0[0]) * t, 0.0, p0[1] + (p1[1] - p0[1]) * t), 'sky',
-                          yaw=math.atan2(p1[0] - p0[0], p1[1] - p0[1])), 1)
-        path((4.8, -2.4), (2.0, 2.6))
-        path((2.0, 2.6), (-3.6, 4.6))
-        path((-1.6, 1.2), (-0.6, 3.6))
-        path((0.2, -6.2), (2.2, -1.6), 0.6)
-        sled(5.4, 0.0, -4.8, 0.3, color=0xcf534f, L=0.9)
-        sled(-0.6, 0.0, 1.3, 2.0, color=0x3f7bd9, L=0.8)
-        for k in range(2):                           # a pair of skis stood in the snow by the big cabin's door
-            box((0.07, 1.1, 0.14), (5.4, 0.5, -2.3 + 0.2 * k), 0xcf534f, roll=0.12)
+        # the paths between the doors, packed snow a shade greyer than the
+        # drifts (s47_lane_prof; in the ice's pale blue by the lake they read
+        # as ice, or as nothing, round 46), one way forking
+        # where they meet: out of the big cabin's door along its front, round
+        # the corner past the drying rack and on to the jetty's foot by the
+        # boathouse, the middle cabin's door into it, and the back cabin's
+        # round the big one's back into it (it ended in the snow beside the
+        # big cabin's wall, cutting its corner, round 46). Each comes square
+        # out of its door.
+        def front(c, lx, lz):                  # in a cabin's own frame (its door on +X)
+            return turned(c[0], c[1], c[3], lx, lz)
+        def door(c, out):                      # on its door's line, `out` off the wall
+            return front(c, 2.1 * c[2] + out, -0.55 * c[2])
+        big, mid, back = cabins
+        f, j, g = front(big, 1.85, 2.6), (2.0, 2.6), (-0.3, 3.53)
+        q = ((f[0] + j[0]) / 2, (f[1] + j[1]) / 2)    # where the two forks' sheets meet, on the straight between them
+        lane_fork(f, [[front(big, 1.9, -0.385), door(big, 0.0)], [q],
+                      [front(big, -0.6, 2.35), front(big, -2.0, 2.0), (0.6, -4.4), (0.95, -6.2), door(back, 0.8), door(back, 0.0)]], 0.66)
+        lane_fork(g, [[j, q], [(-4.25, 5.2)], [door(mid, 0.0)]], 0.66)
+        for k in range(2):                           # a pair of skis stood in the snow by the big cabin's door, off its path
+            box((0.07, 1.1, 0.14), (5.65, 0.5, -2.3 + 0.2 * k), 0xcf534f, roll=0.12)
+        # the woodpile with its back to the big cabin's south side wall, its
+        # chopping block beside it, clear of every door and path (beside the
+        # door its lean-to stood within a hand of the path; out in the snow
+        # by the fork, against no wall, it read as placed, round 47). It lies
+        # on the slope as drawn: the hill falls along that wall, and stood
+        # level it sank at one end or hung at the other.
+        flurry_stood(lambda: woodpile(0.0, 0.0, 0.3), *front(big, 0.6, -1.82), big[3] + math.pi / 2)
     draped('lying', lying)
 
 # ---- Flurry's farms and the stream, the hamlet's fields on round the lap --------
@@ -10583,14 +10684,25 @@ def rail_fence(pts, step=3.2):
     for x, z in bld_fence(pts, 'snow', h=0.9, step=step, rails=(0.32, 0.66), sunk=0.1):
         snowy(box((0.24, 0.08, 0.24), (x, 0.93, z), 0xf3f7fb), 0.5)
 
+def s47_lane_prof(w):
+    """A trodden way's profile across, `w` wide (offset, height), and which
+    of its strips are worn through to the grit: a lane (a unit or wider) two
+    ruts, a footpath between doors none, packed snow alone (a worn line down
+    its middle read as a painted stripe, or a sand path, round 47). Every
+    way on Flurry is one of the two (in the ice's pale blue the hamlet's
+    paths read as ice, or as nothing at all, round 46)."""
+    if w >= 1.0:
+        return ((-w / 2, 0.04), (-0.42, 0.06), (-0.2, 0.06), (0.0, 0.06), (0.2, 0.06), (0.42, 0.06), (w / 2, 0.04)), (1, 4)
+    return ((-w / 2, 0.04), (0.0, 0.06), (w / 2, 0.04)), ()
+
 def lane_sheet(pts, w=1.3, fork=None):
     """A trodden lane through the (x, z) points, a row every unit or so, a
     hand over y = 0 for a drape: packed snow a shade greyer than what lies
-    round it, two ruts worn through to the grit (the ice's pale blue made a
-    second stream of it). A bend is mitred: its row lies on the bend's
-    bisector. `fork` is its first row where it leaves a junction
+    round it, worn through to the grit (s47_lane_prof; the ice's pale blue
+    made a second stream of it). A bend is mitred: its row lies on the
+    bend's bisector. `fork` is its first row where it leaves a junction
     (lane_fork), cut to its neighbours there."""
-    prof = ((-w / 2, 0.04), (-0.42, 0.06), (-0.2, 0.06), (0.0, 0.06), (0.2, 0.06), (0.42, 0.06), (w / 2, 0.04))
+    prof, grit = s47_lane_prof(w)
     stops = []
     for k, ((ax, az), (bx, bz)) in enumerate(zip(pts, pts[1:])):
         steps = max(1, int(math.hypot(bx - ax, bz - az) / 1.2 + 0.5))
@@ -10607,7 +10719,7 @@ def lane_sheet(pts, w=1.3, fork=None):
         tx, tz = unit2(ta[0] + tb[0], ta[1] + tb[1])
         m = 1.0 / max(0.5, tx * ta[0] + tz * ta[1])              # the mitre's stretch across a bend
         rows.append([(x + tz * d * m, y, z - tx * d * m) for d, y in prof])
-    for o in sheet(rows, lambda i, j, nn: 'gravel' if j in (1, 4) else 'white', 'lane'):
+    for o in sheet(rows, lambda i, j, nn: 'gravel' if j in grit else 'white', 'lane'):
         rowed(o, 20 if o['swatch'] == 'gravel' else 27)
 
 def unit2(x, z):
@@ -10641,7 +10753,7 @@ def lane_fork(c, arms, w=1.3):
             bx, bz = math.cos(turn / 2), sgn * math.sin(turn / 2)      # the bisector, in the arm's (along, across) frame
             r = abs(d) / max(0.2, math.sin(turn / 2))
             return (c[0] + (tx * bx + tz * bz) * r, c[1] + (tz * bx - tx * bz) * r, r * bx)
-        prof = ((-w / 2, 0.04), (-0.42, 0.06), (-0.2, 0.06), (0.0, 0.06), (0.2, 0.06), (0.42, 0.06), (w / 2, 0.04))
+        prof = s47_lane_prof(w)[0]
         row = [cut(d) for d, _ in prof]
         reach = max(q[2] for q in row) + 0.4                           # the first square row, clear of the cut
         fork = [(q[0], y, q[1]) for q, (_, y) in zip(row, prof)]
@@ -10689,19 +10801,24 @@ def flurry_fields(lite=False):
     def lying():
         rail_fence([(5.0, -15.0), (5.0, -4.6)])                               # along the road, the gateway in it
         rail_fence([(5.0, -1.0), (4.6, 5.0), (3.2, 9.6), (2.4, 12.6)])        # (bending off the road's bank as it closes in)
-        for z in (-4.6, -1.0):                                                 # the gateposts
-            box((0.26, 1.5, 0.26), (5.0, 0.6, z), 0x6e4a32)
+        for z in (-4.6, -1.0):                                                 # the gateposts (the fence's brown: 0x6e4a32 snapped to black)
+            box((0.26, 1.5, 0.26), (5.0, 0.6, z), 0x8a6a46)
+        # the lane: in at the gate, to the barn's open side, and north out
+        # through a gateway in the far fence (its arms ended in open snow) on
+        # to the stream's footbridge; in both tiers (the box had no lane at
+        # all, round 46: the user saw the walk gone)
+        lane_fork((1.5, -2.8), [[(5.6, -2.8)], [(1.3, 6.0), (1.3, 13.4)], [(-3.6, -6.4), (-4.4, -7.0)]])
+        # the far fence and its gateway's posts, the lane out between them
+        # (in both tiers: the box's lane passed the bare end of the roadside
+        # fence, round 47)
+        rail_fence([(0.2, 13.4), (-4.4, 14.0)])                                # (short of the overpass ramp's kerb)
+        for (x, z) in ((0.2, 13.4), (2.4, 12.6)):
+            box((0.26, 1.5, 0.26), (x, 0.6, z), 0x8a6a46)
         if lite:
             return
         rail_fence([(5.0, -4.6), (2.2, -4.2)], step=9.0)                       # the gate, swung right open along the lane's side
         rail_fence([(5.0, -15.0), (-4.0, -15.6)])
-        rail_fence([(0.2, 13.4), (-4.4, 14.0)])                                # (short of the overpass ramp's kerb)
         rail_fence([(0.0, 3.0), (-9.5, 3.9)])                                  # between the two fields
-        # the lane: in at the gate, to the barn's open side, and north out
-        # through a gateway in the far fence (its arms ended in open snow)
-        lane_fork((1.5, -2.8), [[(5.6, -2.8)], [(1.3, 6.0), (1.3, 13.4)], [(-3.6, -6.4), (-4.4, -7.0)]])
-        for (x, z) in ((0.2, 13.4), (2.4, 12.6)):                              # the far gateway's posts
-            box((0.26, 1.5, 0.26), (x, 0.6, z), 0x6e4a32)
         # the bales stacked by the barn (four stood alone out in the field)
         for k, (x, z) in enumerate(((-4.3, -5.0), (-5.6, -5.1), (-6.9, -5.2), (-5.5, -3.8))):
             # (each lies along X under its cap: turned about its own end, the bale swung out from under it)
@@ -10725,78 +10842,195 @@ def flurry_farm(lite=False):
         flurry_stood((lambda k, smoke, n: lambda: log_cabin_at(0.0, 10.0 * n, k, smoke=smoke))(k, smoke, n),
                      x, z, yaw, stood_post(x, z, g - 0.1), pivot=(0.0, 10.0 * n))
     if not lite:
-        flurry_stood(lambda: woodpile(0.0, 0.0, 0.3), -2.5, 3.5, 0.3, stood_post(-2.5, 3.5, 0.91))
-        stood_post(-1.67, 3.75, 0.91)                                          # under its chopping block
+        # the woodpile off the byre's lane (its lean-to stood over the lane's
+        # edge, round 46), on the ground drawn under it (sampled: it stood a
+        # quarter of its height in the snow)
+        flurry_stood(lambda: woodpile(0.0, 0.0, 0.3), -1.9, 3.5, 0.3, stood_post(-1.9, 3.5, 1.04))
+        stood_post(-1.07, 3.75, 0.95)                                          # under its chopping block (in the snow)
         for x, z, g, k in FARM_FIRS:
             pine((x, g - 0.35 * k, z), k)
             box((0.24 * k, g, 0.24 * k), (x, g / 2 - 0.35 * k, z), 'salmon')['chamfer'] = 0
+    def at_door(c, out, along=0.0):        # on a cabin's door's line, `out` off its wall
+        x, z, _, k, yaw, _ = c
+        return turned(x, z, yaw, 2.1 * k + out, -0.55 * k + along)
+    house, byre = FARM_CABINS
+    # the lane in at the gateway, forking to the house's door and the
+    # byre's, each arm coming square into its door (they stopped short of
+    # the house's and at the byre's corner, round 46); in both tiers
+    # (the box had no lane, round 46: the user saw none)
+    to_house = [at_door(house, 1.2), at_door(house, 0.0)]
     def lying():
         rail_fence([(3.2, -12.0), (3.2, -3.6)])
         rail_fence([(3.2, -0.8), (3.2, 12.0)])
-        if lite:
+        if lite:                                                               # (the box draws no byre: the lane to the house alone)
+            lane_sheet([(3.8, -2.2), (-0.5, -2.3)] + to_house, 1.1)
             return
         rail_fence([(3.2, 12.0), (-3.0, 12.6)])
         rail_fence([(3.2, -12.0), (-3.0, -12.6)])
-        lane_fork((-0.5, -2.3), [[(3.8, -2.2)], [(-3.4, -2.6)], [(-2.4, 2.0), (-4.4, 4.6), (-5.2, 6.0)]], 1.1)   # to the house's door and the byre's
-        sled(-1.6, 0.0, -4.2, 0.5, color=0xcf534f, L=0.8)
+        lane_fork((-0.5, -2.3), [[(3.8, -2.2)], to_house,
+                                 [(-2.4, 2.0), (-4.4, 4.6), at_door(byre, 0.85, -1.0), at_door(byre, 0.85), at_door(byre, 0.0)]], 1.1)
     draped('yard', lying)
 
-# (each arm from where it comes out of the road's bank, the strip and the kerb
-# past it: the culvert's mouth at the west one's head)
-STREAM_WEST = ((-5.6, 6.3), (-8.4, 9.4), (-10.8, 12.4), (-12.6, 15.6), (-13.8, 18.4), (-14.6, 20.6))
-STREAM_EAST = ((6.4, -7.6), (8.4, -10.6), (10.2, -13.6), (11.6, -16.4), (12.6, -18.6))
+# The stream's line, the way it flows (u 0.815, astride the road: +X east, +Z
+# up the lap), in the bed the track's land leaves it (tracks.js flurry `land`,
+# its plain), on the bed's low line as the ground is drawn (sampled over the
+# piece, round 45: re-sample if the land moves). The east arm comes down off
+# the hills to the culvert's mouth at the foot of the road's east bank; the
+# west arm comes out of its twin at the foot of the west bank, under the
+# footbridge, down the bed and under the run down off the bridge (its deck on
+# piers, clear of them) into the lake's east shore (set-frozen-lake, its
+# inlet). Each arm runs its last stride square into its culvert's arch and
+# starts inside the headwall. The bed crosses the road on a long skew, so the
+# two mouths stand well apart along it; the west one north of the crossing's
+# deck, out of its shade (under its edge, on the road's level verge, the
+# bank buried its arch and the ice stopped short of it, round 45).
+STREAM_EAST = ((7.7, -20.2), (8.0, -17.6), (8.4, -15.0), (8.4, -12.6), (8.2, -10.4), (7.4, -8.93), (5.33, -7.94))
+STREAM_WEST = ((-5.45, 8.34), (-8.05, 9.6), (-9.4, 10.7), (-10.8, 12.3), (-12.3, 14.2), (-13.8, 16.6),
+               (-15.6, 19.3), (-17.1, 22.1), (-18.5, 25.0), (-19.8, 27.9), (-21.2, 30.6), (-23.0, 32.6),
+               (-25.2, 33.7), (-27.6, 34.1), (-30.15, 33.78), (-30.65, 33.71))
+# The culverts' headwalls at the foot of the road's banks, along the road
+# (x, z, yaw of the wall's length; its face to the stream): where the bank's
+# slope meets the bed (the road's verge is level 0.7 past its kerb and falls
+# to the land), 6.4 out from the road's middle (a stride further out they
+# stood on the flat with a mound of snow behind them, round 46)
+STREAM_CULVERTS = ((5.33, -7.94, 0.44), (-5.45, 8.34, 0.455 + math.pi))
+# The footbridge over the west arm (x, z, yaw of its span), the lane from the
+# fields ending on its west sill
+STREAM_BRIDGE = (-10.5, 11.96, 0.849)
+
+def s46_culvert(w=3.0, h=0.52, gap=2.0, back=2.0):
+    """A culvert's mouth about the origin, its face to +X and its length
+    along Z: a headwall of grey stone from under the snow to `h`, a cap of
+    snow on it, the dark low arch the stream runs into in its face, a hand
+    proud of the stone; behind it the road's bank come down onto it: snow
+    rising gently from the cap back to the road's level verge (0.7 past its
+    kerb, 0.91 over the bed, falling 2.5 to the land; the wall stands at that
+    fall's foot) and on under it, level with the cap only over the arch and
+    falling away past it to the bed on long, low sides. A wall as high as the
+    road with a level shelf of snow behind it stood out from the bank as a
+    bench on a platform (round 45); a mound level along the whole wall and
+    over the verge's height near it read as a blob (round 46). Built on
+    y = 0 (the plain), its foot sunk."""
+    box((0.45, h + 0.3, w), (-0.1, (h - 0.3) / 2, 0.0), 0x868ba1)
+    snowy(box((0.6, 0.14, w + 0.12), (-0.1, h + 0.05, 0.0), 0xf3f7fb), 0.5)
+    # the fill: one smooth mound (shared vertices, smooth shaded, as a drift
+    # is: a faceted sheet read as a slab)
+    ds = [0.0, 0.2, 0.5, 0.9, 1.4, back]
+    zt = gap / 2 + 0.2                                                       # level over the arch
+    NC = 13
+    verts = []
+    for k, d in enumerate(ds):
+        t = d / back
+        y = h + 0.06 + (0.86 - h - 0.06) * smooth01(d / back)
+        s = 1.5 + 0.4 * t                                                      # its sides' fall, longer up the bank
+        for j in range(NC):
+            v = (j / (NC - 1)) * 2 - 1                                         # -1 .. 1 along the wall
+            q = (abs(v) - 0.42) / 0.58                                         # 0 over the arch's jamb, 1 at the side's foot
+            zz = math.copysign(min(abs(v), 0.42) / 0.42 * zt + max(0.0, q) * s, v)
+            yy = y if q <= 0 else (y + 0.12) * (1.0 - smooth01(q)) - 0.12
+            verts.append((-0.1 - d, yy, zz))
+    faces = [(k * NC + j, k * NC + j + 1, (k + 1) * NC + j + 1, (k + 1) * NC + j)
+             for k in range(len(ds) - 1) for j in range(NC - 1)]
+    me = bpy.data.meshes.new('fill')
+    me.from_pydata([tuple(P(*v)) for v in verts], [], faces)
+    me.update()
+    if sum(p.normal.z for p in me.polygons) < 0:
+        for p in me.polygons:
+            p.flip()
+    for p in me.polygons:
+        p.use_smooth = True
+    o = bpy.data.objects.new('fill', me)
+    bpy.context.scene.collection.objects.link(o)
+    o['chamfer'] = 0
+    snowy(paint(o, SNOW), 0.4)
+    crown = h - 0.08
+    arch = [(gap / 2, -0.25), (gap / 2, 0.15)]
+    arch += [(gap / 2 * math.cos(math.pi * k / 8), 0.15 + (crown - 0.15) * math.sin(math.pi * k / 8)) for k in range(1, 8)]
+    arch += [(-gap / 2, 0.15), (-gap / 2, -0.25)]
+    prism(arch[::-1], 0.15, 0.06, 0x2f3a4a)
 
 def flurry_stream(lite=False):
-    """Flurry: the frozen stream where it meets the road (u 0.815, astride
-    it: +X east, +Z up the lap), in the bed the track's land leaves it
-    (tracks.js flurry `land`, its plain): the ice in its bed either side of
-    the road, pale as the lake's, a lip of drifted snow along both banks; on
-    the hamlet's side a timber footbridge over it, the lane from the fields
-    crossing on it and going on toward the lake, tip-ups flagged over holes
-    in the ice below it and a culvert's stone mouth where the stream goes
-    under the road. The ice, the banks and the lanes lie on the land as
-    drawn and claim no ground (drape_floor); the bridge stands on the bed."""
-    def floor():
-        for pts in (STREAM_WEST, STREAM_EAST):
-            rows = []
-            for i, (x, z) in enumerate(pts):
-                a, b = pts[max(0, i - 1)], pts[min(len(pts) - 1, i + 1)]
-                tx, tz = b[0] - a[0], b[1] - a[1]
-                m = math.hypot(tx, tz)
-                nx, nz = tz / m, -tx / m
-                # its far end runs out under the snow: the ice narrows to
-                # nothing over the last two rows and the lips close and sink
-                e = (1.0, 0.55, 0.0)[max(0, i - (len(pts) - 3))]
-                w = 1.5 * (0.75 if i == 0 else e) + 0.05
-                lip = 0.34 * e - 0.05 * (1 - e)
-                prof = ((-w - 1.0 * e - 0.1, -0.05), (-w - 0.3 * e, lip), (-w, 0.07 * e - 0.04 * (1 - e)),
-                        (w, 0.07 * e - 0.04 * (1 - e)), (w + 0.3 * e, lip), (w + 1.0 * e + 0.1, -0.05))
-                if lite:
-                    prof = prof[2:4]
-                rows.append([(x + nx * d, y, z + nz * d) for d, y in prof])
-            for o in sheet(rows, lambda i, j, nn: 'sky' if lite or j == 2 else SNOW, 'ice'):
-                if o['swatch'] == 'white':
-                    snowy(o, 0.4)
-                else:
-                    rowed(o, 12)
+    """Flurry: the frozen stream that runs off the hills, under the road
+    where it meets it (u 0.815) through a culvert, and on down its bed under
+    the run off the bridge into the lake: the ice pale as the lake's and,
+    like it, a shade deeper down its middle, a lip of drifted snow along both
+    banks, the culverts' stone headwalls at the foot of the road's banks,
+    the stream narrowing into their dark arches; on the hamlet's side a timber
+    footbridge over it, the lane from the fields crossing on it. (No holes
+    cut in the ice: round 45.) The ice, the banks and the lanes lie on the
+    land as drawn and claim no ground (drape_floor); the bridge and the
+    headwalls stand on the bed."""
+    def arm(pts, source):
+        """One arm's lips and ice; `source` its first rows are where it runs
+        out from under a drift (it closes to a point there, lips and all),
+        and its last row is inside a headwall; else its first row is, and it
+        ends on the lake's shore: its last rows flare, their ice the lake's
+        own shade at the shore, and its lips run on into the lake's bank.
+        Over its two rows at a headwall the ice narrows to the arch's width
+        and its lips come down beside the arch."""
+        lips, ice, rows = [], [], []
+        n = len(pts)                                                        # (the west arm's last point is on the lake, its one before on the shore)
+        for i, (x, z) in enumerate(pts):
+            a, b = pts[max(0, i - 1)], pts[min(n - 1, i + 1)]
+            tx, tz = b[0] - a[0], b[1] - a[1]
+            m = math.hypot(tx, tz)
+            nx, nz = tz / m, -tx / m
+            e = (0.05, 0.6, 1.0)[min(i, 2)] if source else 1.0           # the source: closing to a point
+            mouth = 0 if source else max(0, i - (n - 4))                    # 1..3 on the last three rows
+            arch = (n - 1 - i) if source else i                             # rows from the culvert's arch
+            w = (1.5 + (0.0, 0.2, 0.4, 0.5)[mouth]) * e + 0.12 * math.sin(i * 1.7) * e   # its width wanders
+            lip = (0.34, 0.22, 0.08, 0.08)[mouth] * e                      # (sinking to the shore at the mouth, as the lake's bank does)
+            if arch < 2:
+                w, lip = (0.78, 1.1)[arch], (0.16, 0.3)[arch]
+            if source or i < n - 1:                                         # (the lips end at the lake's shore, the ice runs on onto it)
+                lips.append([(x + nx * d, y, z + nz * d) for d, y in ((-w - 1.1 * e, -0.05), (-w - 0.3 * e, lip), (-w, 0.07))])
+                lips.append([(x + nx * d, y, z + nz * d) for d, y in ((w, 0.07), (w + 0.3 * e, lip), (w + 1.1 * e, -0.05))])
+            ice.append([(x + nx * d, 0.07 + (0.01 if d == 0 else 0.0), z + nz * d) for d in (-w, 0.0, w)])
+            mid = (14, 12, 10.5, 9)[mouth]                                  # the lake's shore shade at its mouth
+            rows.append([(10, 10, 9.5, 9)[mouth], mid, (10, 10, 9.5, 9)[mouth]])
+        # the ice: a shade deeper down its middle than at its banks (the lake's
+        # blues), one sheet
+        s45_graded_sheet(ice, rows, 'sky', 'ice')
+        if source:                                                         # the drift it runs out from under
+            (x0, z0), (x1, z1) = pts[0], pts[1]
+            powder_drift(x0 + (x0 - x1) * 0.15, z0 + (z0 - z1) * 0.15, 1.9, 1.5, 0.55,
+                         yaw=math.atan2(x1 - x0, z1 - z0), subdiv=1)
         if lite:
             return
-        lane_sheet([(-10.4, 7.5), (-11.4, 3.0), (-11.0, -3.0)], 1.2)
-        lane_sheet([(-6.5, 11.3), (-5.6, 14.6), (-6.6, 18.0)], 1.2)
+        for side in (0, 1):
+            for o in sheet(lips[side::2], lambda i, j, nn: SNOW, 'ice'):
+                snowy(o, 0.4)
+    bx, bz, byaw = STREAM_BRIDGE
+    ax, az = math.sin(byaw), math.cos(byaw)                                    # along its span
+    def floor():
+        arm(STREAM_EAST, True)
+        arm(STREAM_WEST, False)
+        # the lane from the fields on from their far gateway (set-flurry-fields'
+        # last row, in this frame, its width and its way) under the crossing
+        # between two of its piers, wide of both, to the footbridge's west sill,
+        # one lane with it (two lanes of two widths met a stride apart, round
+        # 45; it ran through a pier, round 46); nothing on from the bridge's far
+        # end (a lane that led off into the open snow, and a bank path that
+        # petered out, read as going nowhere). In both tiers: the box drew the
+        # footbridge with no way to it (round 46)
+        def bez(p0, p1, p2, p3, n):
+            return [tuple(sum(c * q[k] for c, q in zip(((1 - t) ** 3, 3 * t * (1 - t) ** 2, 3 * t * t * (1 - t), t ** 3),
+                                                       (p0, p1, p2, p3))) for k in (0, 1))
+                    for t in (i / n for i in range(n + 1))]
+        p0, d0 = (-12.59, -2.68), (0.477, 0.879)
+        gap = (-13.45, 4.26)                                                   # between the piers at (-15.24, 4.55) and (-11.66, 3.97)
+        end = (bx - 2.6 * ax, bz - 2.6 * az)
+        walk = bez(p0, (p0[0] + 2.0 * d0[0], p0[1] + 2.0 * d0[1]), (gap[0], gap[1] - 2.2), gap, 8)
+        walk += bez(gap, (gap[0], gap[1] + 2.2), (end[0] - 2.2 * ax, end[1] - 2.2 * az), end, 7)[1:]
+        lane_sheet(walk, 1.3)
     draped('floor_stream', floor)
-    flurry_stood(lambda: footbridge((0.0, 0.0, 0.0), span=4.4, w=1.5), -8.4, 9.4, 0.877, 0.2)
-    for sd in (-1, 1):                                                         # each sill down to the bed
-        stood_post(-8.4 + sd * 0.77 * 2.4, 9.4 + sd * 0.64 * 2.4, 0.3)
-    if lite:
-        return
-    def stood():
-        for x, z in ((-7.1, 6.6), (-6.4, 7.2), (-10.9, 12.6)):
-            flurry_tip_up(x, z, y=0.09, yaw=0.5 * x)
-        yw = 0.24                                                              # the culvert's mouth under the road
-        box((0.6, 1.0, 3.0), (-5.2, 0.3, 5.9), 0x868ba1, yaw=yw)
-        box((0.2, 0.55, 1.5), (-5.5, 0.2, 6.0), 0x2f3a4a, yaw=yw)
-        snowy(box((0.8, 0.14, 3.2), (-5.2, 0.86, 5.9), 0xf3f7fb, yaw=yw), 0.5)
-    draped('holes', stood)
+    # its sills on the banks as drawn (the west 0.19 over the bed, the east
+    # at it: sampled), a post under each down to the bed
+    flurry_stood(lambda: footbridge((0.0, 0.0, 0.0), span=4.4, w=1.5), bx, bz, byaw, 0.06)
+    for sd in (-1, 1):
+        stood_post(bx + sd * ax * 2.4, bz + sd * az * 2.4, 0.06)
+    for x, z, yw in STREAM_CULVERTS:
+        flurry_stood(s46_culvert, x, z, yw)
 
 for _n, _fn in (('flurry-fields', flurry_fields), ('flurry-farm', flurry_farm), ('flurry-stream', flurry_stream)):
     for _lite in (False, True):
@@ -11246,8 +11480,9 @@ def snowman_field():
     # Powder: a family of snowmen the resort's children built on the verge
     # of the east bend, stood in a row facing the road: the father in his top
     # hat with a broom, the mother in a bobble hat, two children with their
-    # arms up, a snow dog at their feet, a sled and a heap of spare snowballs
-    # left by them. Big, the father two and a half units tall, so they read
+    # arms up, a snow dog at their feet, a heap of spare snowballs left by
+    # them (a sled left there too was sent back, round 45: no sled anywhere
+    # in the snow cup). Big, the father two and a half units tall, so they read
     # from the chase cam at speed past the bend (a field of thirty half-unit
     # snowmen read as specks, and a family a unit and a half tall as small),
     # and in the snowman's make (rfig_snow_ball). Built on y = 0 and laid on
@@ -11272,8 +11507,7 @@ def snowman_field():
         box((0.1 * k, 0.06 * k, 0.06 * k), (ax_ + 0.38 * k, 0.35 * k, az_), D)
         cyl(0.15 * k, 0.06 * k, (ax_ + 0.12 * k, 0.24 * k, az_), R, segs=10, stem=True)
         snowy(box((0.3 * k, 0.07 * k, 0.07 * k), (ax_ - 0.55 * k, 0.2 * k, az_), 0xf3f7fb, roll=-0.5), 0.5)
-        # what the children left: the sled, the spare snowballs
-        sled(1.2, 0, 7.4, 0.4, R, L=1.3)
+        # what the children left: the spare snowballs
         for i in range(6):
             snow_ball(0.25, (1.3 + 0.45 * (i % 3), 0.18 + 0.32 * (i // 3), -1.6 + 0.4 * (i % 2)))
     draped('field', build)
@@ -11683,7 +11917,7 @@ def expedition_camp():
     # behind a curved wall of snow blocks against the wind, the radio mast
     # over them (some twelve metres, banded red and white, guyed: what reads
     # over the kerb from far down the road) flying the expedition's flag across
-    # to the road, a long sled loaded with kit, rucksacks, two climbers. All
+    # to the road, their kit and rucksacks on the snow, two climbers. All
     # of it on the crest of its snow bank (SET_GROUND), up where a racer sees
     # it over the kerb, and draped: built on y = 0 and laid on the bank as the
     # renderer draws it.
@@ -11698,8 +11932,7 @@ def expedition_camp():
         # round the back of the mess tent, a clear half unit behind its gable
         snowy(box((0.2, 0.34, 0.6), (-0.3 - 2.55 * math.cos(a * 0.62), 0.17, 2.55 * math.sin(a * 0.62)), 0xf3f7fb,
                   yaw=a * 0.62), 0.4)['lite_chamfer'] = 1
-    sled(1.4, 0, 0.9, 0.3, 0x9a7b55, L=0.7)
-    box((0.22, 0.12, 0.3), (1.42, 0.2, 0.9), 0x3f7bd9, yaw=0.3)     # its load
+    box((0.22, 0.12, 0.3), (1.42, 0.06, 0.9), 0x3f7bd9, yaw=0.3)    # a kit bag
     for (x, z, c) in ((1.25, -0.35, 0xcf534f), (1.35, -0.15, 0x61cb8b)):
         box((0.12, 0.18, 0.1), (x, 0.09, z), c, yaw=0.3)
     snow_person(1.6, 0, -0.6, 0xcf534f, 0x38383d, yaw=0.5)
@@ -11830,7 +12063,7 @@ def glacier_airstrip(lite=False):
     # edges, a windsock at its west end, the red ski-plane taxiing up and
     # down its east end with its propeller
     # turning (anim_path, a slow walk's pace, round at each end), and on its far side
-    # the orange hangar tent, the fuel drums on their sledge, the radio mast
+    # the orange hangar tent, the fuel drums stood by it, the radio mast
     # flying its flag, the red snowcat with its two sledges parked. Red and
     # orange on white, so it reads at speed. Placed at u 0.2, lat 9.5, yaw 0:
     # +X north toward the top straight, the strip along Z (east). It levels
@@ -11896,12 +12129,13 @@ def glacier_airstrip(lite=False):
         ski_plane(x0, y0, z0, 'anim_spin:a=x:w=9#prop', k=1.35)
     # its camp on the far side of the strip
     arched_tent(-6.0, -6.0, 4.2, 3.4, 2.1, 0xff7e44, yaw=math.pi / 2)    # open to the strip
-    # the fuel sledge and the mast by the tent, one camp (the drums stood
+    # the fuel drums and the mast by the tent, one camp (the drums stood
     # alone out on the snow, the mast a wing's reach from the taxiing plane):
-    # the mast a wingspan clear of the plane's wingtip at its nearest
-    sled(-5.4, 0.0, -2.6, 0.0, color=0x9a7b55, L=1.6)
+    # the mast a wingspan clear of the plane's wingtip at its nearest. The
+    # drums stand on the snow (their sled went, round 45: no sled anywhere
+    # in the snow cup)
     for i, (dx, dz) in enumerate(((-0.35, -0.2), (0.15, -0.2), (-0.1, 0.25), (0.4, 0.25))):
-        cyl(0.2, 0.55, (-5.4 + dx, 0.16, -2.6 + dz), (0xcf534f, 0x3f7bd9)[i % 2], segs=10)
+        cyl(0.2, 0.55, (-5.4 + dx, 0.0, -2.6 + dz), (0xcf534f, 0x3f7bd9)[i % 2], segs=10)
     radio_mast(-8.6, -2.4, 4.6, 9, 'anim_flutter:p=1.9#flag')
     snowcat(-6.5, 0.0, -13.0, k=0.45)
     # its train: two cargo sledges on a drawbar each, loaded (two bare decks
@@ -12027,9 +12261,9 @@ def glacier_dog_trail():
     # so the team runs at the racers' height: the near side the racers' way
     # at a dog team's lope, so a car overtakes it, and back along the far
     # side. Six dogs in pairs on the gangline, the sled and its musher behind
-    # (anim_path, each pair a part galloping on its own feet). At the trail's
-    # end nearest the road where the drift begins, the expedition's cargo
-    # sledge left at the kerb, loaded, a flag on a pole over it.
+    # (anim_path, each pair a part galloping on its own feet). Nothing else
+    # stands on the crest: a cargo sledge, its crate, a drum and a flag stood
+    # on the loop's bend and the team ran through them.
     # The drift is built, not the track's land: the ground beside this
     # stretch is held down to the run to the line it flies over (the deck
     # cap), so a landform there never rose. It stands on the plain (the
@@ -12040,7 +12274,15 @@ def glacier_dog_trail():
     def crest(z):
         return (glacier_dog_deck(z) - 0.18) * ends(z) ** 0.6
     (ka, xa), (kb, xb) = DOG_KERB
-    A, R, ZC = 9.0, 1.3, -2.0                          # the trail loop's half-length, its bends' radius, its middle
+    # the trail loop's half-length, its bends' radius (round its 1.3 u hairpins
+    # the team knotted, the dogs through each other and the sled over the
+    # wheel pair), its middle; its near side stays at x 1.9
+    A, R, ZC, LX = 8.2, 2.0, -2.0, -0.1
+    def on_crest(x, z):
+        """The drift's top at (x, z) as drift() lays it across the crest."""
+        d = (0.03 * min(1.0, (x - 0.6) / 1.7) if x > 0.6 else
+             0.02 * (0.6 - x) / 1.8 if x > -1.2 else 0.02 + 0.08 * min(1.0, (-1.2 - x) / 1.6))
+        return crest(z) - d
     def drift():
         rows = []
         n = int(Z0 - Z1)
@@ -12069,17 +12311,17 @@ def glacier_dog_trail():
             snowy(o, 0.4)
     drift()
     loop = []                                          # (x, z), the near side -Z first
-    n = 12
+    n, nb = 12, 12
     for i in range(n):
-        loop.append((0.6 + R, ZC + A - 2 * A * i / n))
-    for i in range(8):
-        a = math.pi * i / 8
-        loop.append((0.6 + R * math.cos(a), ZC - A - R * math.sin(a)))
+        loop.append((LX + R, ZC + A - 2 * A * i / n))
+    for i in range(nb):
+        a = math.pi * i / nb
+        loop.append((LX + R * math.cos(a), ZC - A - R * math.sin(a)))
     for i in range(n):
-        loop.append((0.6 - R, ZC - A + 2 * A * i / n))
-    for i in range(8):
-        a = math.pi * i / 8
-        loop.append((0.6 - R * math.cos(a), ZC + A + R * math.sin(a)))
+        loop.append((LX - R, ZC - A + 2 * A * i / n))
+    for i in range(nb):
+        a = math.pi * i / nb
+        loop.append((LX - R * math.cos(a), ZC + A + R * math.sin(a)))
     # the trail: a band of packed snow round the loop on the crest, a shade
     # under the snow either side of it
     rows = []
@@ -12090,21 +12332,10 @@ def glacier_dog_trail():
         ln = math.hypot(tx, tz)
         nx, nz = tz / ln, -tx / ln
         x, z = loop[i % m]
-        y = crest(z) + 0.025
-        rows.append([(x - nx * 0.5, y, z - nz * 0.5), (x + nx * 0.5, y, z + nz * 0.5)])
+        rows.append([(x - nx * 0.5, on_crest(x - nx * 0.5, z) + 0.025, z - nz * 0.5),
+                     (x + nx * 0.5, on_crest(x + nx * 0.5, z) + 0.025, z + nz * 0.5)])
     for o in sheet(rows, lambda i, j, nn: 'white', 'trail'):
         rowed(o, 7)
-    # the cargo sledge left at the road's end of the trail, its flag over it;
-    # a crate and a fuel drum off-loaded beside it
-    SX, SZ = 1.7, ZC + A + 2.0
-    g = crest(SZ)
-    before = set(bpy.context.scene.objects)
-    cargo_sledge(SX, SZ, ('crates',))
-    box((0.5, 0.42, 0.5), (SX - 0.5, 0.21, SZ - 1.7), 0xfde4c7, yaw=0.3)
-    cyl(0.22, 0.6, (SX + 0.7, 0.0, SZ - 1.3), 0xcf534f, segs=10, stem=True)
-    for o in set(bpy.context.scene.objects) - before:
-        o.location.z += g                              # Blender's up: onto the crest
-    flag_across((SX - 0.2, crest(SZ - 0.9), SZ - 0.9), 1.8, 0xff5040, 'anim_flutter:p=1.8#flag', w=0.8, fh=0.48)
     # wands down the drift's far side marking the trail, draped (what makes
     # the piece drape, so it levels no clearing under the drift)
     def wands():
@@ -12113,29 +12344,31 @@ def glacier_dog_trail():
             box((0.05, 0.28, 0.36), (-7.0, 0.62, Z0 - 1.8 - k * 5.0), 0xff5040, yaw=0.2)
     draped('wands', wands)
     for k, (x, z) in enumerate(loop):
-        marker('path_trail_%d' % k, (x, crest(z) + 0.03, z))
+        marker('path_trail_%d' % k, (x, on_crest(x, z) + 0.03, z))
     # the team, a fifth over the world's chunkiness so it reads beside the
-    # kerb: the lead pair at the head, the sled 3.1 u behind it, the whole
+    # kerb: the lead pair at the head, the sled 3.3 u behind it, the pairs a
+    # little closer abreast than a stride apart (so round a bend no pair
+    # reaches into the next), the whole
     # loop in 20 s (a team's lope beside cars at speed). The gangline runs
     # between the pairs at their harness and down from the wheel pair to
     # the sled's brushbow (the sled's own part: held level at the harness
     # past the wheel pair, it ended in the air over the sled).
     L = sum(math.hypot(loop[(i + 1) % m][0] - loop[i][0], loop[(i + 1) % m][1] - loop[i][1]) for i in range(m))
-    P, O, K, GAP, SLED, LINE = 20.0, 0.08, 1.25, 0.86, 3.1, 0.38   # (a dog 0.7 at the ears, its musher 0.95)
+    P, O, K, GAP, SLED, LINE, SIDE = 20.0, 0.08, 1.25, 0.95, 3.3, 0.38, 0.16   # (a dog 0.7 at the ears, its musher 0.95)
     COATS = (0x868ba1, 0x38383d, 0x9a7b55)
     for j in range(3):
         o = O - j * GAP / L
         x, z = loop[2][0], loop[2][1] + j * GAP         # its rest spot, on the near side (the way is -Z)
-        y = crest(z) + 0.03
+        y = on_crest(x, z) + 0.03
         with animated('anim_path:c=trail:p=%.0f:o=%.4f:f=1+bob:h=0.05:p=0.34:b=1#pair%d' % (P, o % 1.0, j),
                       (x, y, z)):
             for sd, st in ((-1, 1), (1, -1)):
-                glacier_husky(x, y, z + sd * 0.2, COATS[(j + (sd > 0)) % 3], k=K, stride=st)
+                glacier_husky(x, y, z + sd * SIDE, COATS[(j + (sd > 0)) % 3], k=K, stride=st)
             if j < 2:
                 box((GAP, 0.06, 0.06), (x - GAP / 2, y + LINE, z), 0x2a2735)   # the gangline back to the next pair
     o = O - SLED / L
     x, z = loop[2][0], loop[2][1] + SLED
-    y = crest(z) + 0.03
+    y = on_crest(x, z) + 0.03
     with animated('anim_path:c=trail:p=%.0f:o=%.4f:f=1+bob:h=0.025:p=0.5#sled' % (P, o % 1.0), (x, y, z)):
         before = set(bpy.context.scene.objects)
         bx, by = glacier_dog_sled(x, z)
@@ -12232,13 +12465,13 @@ def glacier_crevasses():
         # the wands: bamboo, a flag at the top of each, red and orange in
         # turn, a few car lengths apart down the route, now one side of it,
         # now the other: the corridor between the near lanes from the camp
-        # south, and north to the bridge, over it, and on up the corridor
-        # beyond
+        # south, and north to the bridge, over it, and one more past it (a
+        # second, further on, stood alone by the road: the user's round 45)
         def mid(a, b, z):
             return 0.5 * (lane_x(*a, z) + lane_x(*b, z)), z
         route = [mid(A, B, CAMP[1] + dz) for dz in (-4.2, -8.7, -13.2, -17.7, -22.2, 4.3, 7.3)]
         route += [(bx + 1.05, BRIDGE + 0.9), (bx - 1.05, BRIDGE - 0.9)]
-        route += [mid(B, C, z) for z in (8.5, 13.0)]
+        route += [mid(B, C, 8.5)]
         for i, (x, z) in enumerate(route):
             x += 0.35 if i % 2 else -0.35
             box((0.1, 1.35, 0.1), (x, 0.6, z), 0xd9b054)
@@ -12819,62 +13052,12 @@ def cut_face(road, face, i0, i1, s0, s1, seed, ledge, verge, inner):
                 rowed(paint(o, ROCK), 26)
     return rows
 
-def cut_ice(rows, i0, seeps, firs, seed):
+def cut_firs(rows, i0, firs, seed):
     """Dress a cut_face as built (its `rows`, the first at sample i0): at
-    each sample in `seeps`, where water seeps out of the rock and froze, ICE
-    AS IT HANGS: a curtain of icicles from the crest's lip down the upper
-    face, widest at the lip and longest in its middle, no two the same
-    length; the ledge under it glazed; a second, narrower curtain off the
-    ledge's own lip, set a little to one side; and at the foot a boss of
-    three fused lumps. Nothing runs down the face as a band: a strip of ice
-    from crest to foot, and columns laid on it, both read from the road as
-    chutes fixed to the rock. At each sample in `firs` a snow-laden spruce
-    standing back from the cut's top edge, held up from the plain inside
-    the land. Nothing of the cut moves."""
-    def lerp(a, b, f):
-        return tuple(a[k] + (b[k] - a[k]) * f for k in range(3))
-    for n_, i in enumerate(seeps):
-        r = i - i0
-        a, b = rows[r], rows[r + 1]
-        out = (a[0][0] - a[10][0], 0.0, a[0][2] - a[10][2])      # from the crest toward the road
-        m = math.hypot(out[0], out[2]) or 1.0
-        out = (out[0] / m, 0.0, out[2] / m)
-        def lip(j, f, proud):
-            q = lerp(a[j], b[j], f)
-            return (q[0] + out[0] * proud, q[1], q[2] + out[2] * proud)
-        def curtain(j, f0, f1, n, reach, tag):
-            """`n` icicles hanging from row j's lip between f0 and f1, the
-            middle ones `reach` long, each bedded in the lip above it."""
-            fat = 1.0
-            if LITE:                                                       # the box's curtain: half the icicles, each fatter
-                n, fat = (n + 1) // 2, 1.5
-            for k in range(n):
-                f = f0 + (f1 - f0) * (k + 0.5 + 0.35 * jitter(k, tag, seed + n_)) / n
-                mid = 1.0 - abs(2.0 * (k + 0.5) / n - 1.0)                 # 0 at the edges, 1 in the middle
-                L = reach * (0.35 + 0.65 * mid) * (0.75 + 0.5 * (0.5 + jitter(k, tag + 1, seed + n_)))
-                rad = fat * (0.17 + 0.16 * mid + 0.05 * jitter(k, tag + 2, seed + n_))
-                top = lip(j, f, 0.12 + 0.1 * (0.5 + jitter(k, tag + 3, seed + n_)))
-                o = rod((top[0], top[1] + 0.12, top[2]), (top[0] + out[0] * 0.05, top[1] - L, top[2] + out[2] * 0.05),
-                        rad, SNOW if k % 3 != 1 else 'sky', r2=0.025, segs=5)
-                snowy(o, 0.4 if k % 3 != 1 else 0.3)
-            # the ice the lip itself wears: a low cap along it, the icicles' root
-            c0, c1 = lip(j, f0, 0.1), lip(j, f1, 0.1)
-            mid_ = lip(j, (f0 + f1) / 2, 0.14)
-            snowy(sphere(0.3, (mid_[0], mid_[1] + 0.02, mid_[2]), SNOW, subdiv=1,
-                         scale=(math.hypot(c1[0] - c0[0], c1[2] - c0[2]) / 0.6 + 0.4, 0.3, 0.6),
-                         yaw=math.atan2(c1[0] - c0[0], c1[2] - c0[2]) + math.pi / 2), 0.35)
-        s0 = 0.1 + 0.08 * jitter(n_, 1, seed)
-        reach = max(1.5, min(3.4, 0.85 * (a[10][1] - a[7][1])))
-        curtain(10, s0 - 0.25, s0 + 1.1, 9, reach, 3)
-        side = 0.18 if jitter(n_, 9, seed) > 0 else -0.05
-        curtain(6, s0 + side - 0.1, s0 + side + 0.75, 6, max(1.2, min(2.6, 0.8 * (a[6][1] - a[2][1]))), 13)
-        # the boss at the foot, under the lower curtain
-        foot = lip(1, s0 + side + 0.28, 0.3)
-        for k, (dx, dz, rr) in enumerate(((0.0, 0.0, 0.5), (0.45, 0.25, 0.36), (-0.4, 0.2, 0.3))):
-            t = (-out[2], out[0])                                  # along the face
-            snowy(sphere(rr, (foot[0] + t[0] * dx + out[0] * dz, foot[1] - 0.12, foot[2] + t[1] * dx + out[2] * dz),
-                         SNOW if k != 1 else 'sky', subdiv=1, scale=(1.2, 0.55, 1.1), yaw=jitter(n_, 7 + k, seed) * 3.0),
-                  0.4 if k != 1 else 0.3)
+    each sample in `firs` a snow-laden spruce standing back from the cut's
+    top edge, held up from the plain inside the land. The ice that hung in
+    curtains down the faces where water seeped out went (round 45: rows of
+    pale blocks down every face read as odd), so the rock is bare."""
     for n_, i in enumerate(firs):
         r = i - i0
         c, back = rows[r][10], rows[r][12]
@@ -12891,7 +13074,8 @@ def gallery_shed(road, s0, s1, seed):
     roof, the roof's far edge on a concrete seat let into the rock, so the
     mountain itself is the gallery's back wall. The slope's snow lies on the
     roof, deepest against the mountain, and hangs over the valley edge in a
-    cornice with icicles and over each mouth in a lip. Every part over the
+    cornice and over each mouth in a lip (no icicles: round 45 took the ice
+    off the cuts and the roofs alike). Every part over the
     road clears the highest deck under it by OVER_GAP; the camera rides lower
     still."""
     BEAM, (SLAB0, SLAB1) = GALLERY_BEAM, GALLERY_SLAB
@@ -12941,13 +13125,6 @@ def gallery_shed(road, s0, s1, seed):
         rows.append(row)
     for o in sheet(rows, lambda i, j, n: SNOW, 'roof_snow'):
         snowy(o, 0.4)
-    # icicles off the cornice's lip, on the snow's own rows
-    with plain_parts():
-        for i in range(s0 + 2, s1 - 1, 8 if LITE else 4):
-            over = 1.0 + 0.25 * wobble(i, seed + 7, 3.0)
-            ln = 0.35 + 0.35 * (jitter(i, 3, seed) + 0.5)
-            x, _, z = on_road(road, i, COL + 1.15 + 0.25 * over, 0)
-            cyl(0.02, ln, (x, SLAB1 - 0.32 * over + 0.06 - ln, z), 'sky', r2=0.11, segs=3, stem=True)
     # what the slope has left on the roof: rocks half sunk in its snow and
     # drifts heaped on it (from the road above the roof was one white sheet;
     # lobes slumped over the mouths' lips read from the road under them as
@@ -13959,9 +14136,8 @@ def avalanche_gallery():
     # out as the rest.
     rows = cut_face(ROAD_A, FACE_A, 0, 40, 7, 35, seed=3.0, ledge=5.0,
                     verge=lambda i: 6.5 + 0.4 * smooth01((8 - i) / 3.0), inner=lambda i: 5.9)
-    # ice where water seeps out of the rock at both mouths and along the face
-    # the racer runs beside under the roof, firs along its top
-    cut_ice(rows, 0, seeps=(3, 5, 37), firs=(4, 36, 38), seed=5.0)   # at the mouths: under the roof a curtain hung in the dark
+    # firs along its top
+    cut_firs(rows, 0, firs=(4, 36, 38), seed=5.0)
     gallery_shed(ROAD_A, 7, 35, seed=3.0)
     fallen_rock(ROAD_A, ((3, 6.4, 0.5), (4, 6.8, 0.35), (38, 6.2, 0.5), (39, 6.3, 0.4)))
 
@@ -13973,8 +14149,8 @@ def avalanche_gallery_short():
     rows = cut_face(ROAD_B, FACE_B, 1, 29, 15, 24, seed=11.0, ledge=5.0,
                     verge=lambda i: 6.5 + 1.4 * smooth01((14 - i) / 3.0) + 0.35 * smooth01((i - 24) / 2.0),
                     inner=lambda i: 5.9)
-    # ice seeping down the face the bend looks at, firs along its top
-    cut_ice(rows, 1, seeps=(6, 9, 12, 26), firs=(5, 8, 11), seed=13.0)
+    # firs along the top of the face the bend looks at
+    cut_firs(rows, 1, firs=(5, 8, 11), seed=13.0)
     gallery_shed(ROAD_B, 15, 24, seed=11.0)
     # rock fallen at the far mouth only: half buried in the bank at the
     # cut's foot by the bend, a stone showed as a white fleck or a dark claw
@@ -14394,7 +14570,11 @@ def window(F, yaw, x, y, z, w=1.3, h=1.3, glass='slate'):
 def cottage(at, yaw, wall, roof, door=0x339cf2, L=8.0, D=5.5, H=4.2, smoke=False, chimney=1, cap=True):
     """A cottage, its front on +X turned by `yaw`: a steep pitched roof (ridge
     along its length, Z), a chimney at one gable (none at `chimney` 0), a door
-    and two windows in white frames standing proud as a car's lamps do."""
+    and two windows in white frames standing proud as a car's lamps do. The
+    back, which the road on the village's far side looks at, has its own:
+    the garden door off the middle on a stone step, a short path from it,
+    a window either side; and each gable a small window up under the roof
+    (a row's end gables face the oncoming road)."""
     F = local(at[0], at[2], yaw)
     y0 = at[1]
     ridge = gable_roof(F, yaw, y0, D, L, H, roof, wall, cap=cap)
@@ -14406,6 +14586,13 @@ def cottage(at, yaw, wall, roof, door=0x339cf2, L=8.0, D=5.5, H=4.2, smoke=False
     bld_door(F(D / 2, y0, 0), yaw, door, w=1.1, h=2.1)
     for s in (-1, 1):
         window(F, yaw, D / 2, y0 + H * 0.55, s * L * 0.3)
+    bz = -L * 0.08
+    bld_door(F(-D / 2, y0, bz), yaw + math.pi, door, w=1.0, h=2.0)
+    box((0.5, 0.18, 1.5), F(-D / 2 - 0.25, y0 + 0.09, bz), 'grey', yaw=yaw)           # its step
+    box((2.4, 0.12, 1.2), F(-D / 2 - 1.7, y0 + 0.06, bz), 'cream', yaw=yaw)           # its path
+    for s in (-1, 1):
+        window(F, yaw + math.pi, -D / 2, y0 + H * 0.55, s * L * 0.32 - L * 0.04, w=1.1, h=1.1)
+        window(F, yaw - s * math.pi / 2, 0.0, y0 + H + 0.3 * D / 2, s * L / 2, w=0.8, h=0.8)
 
 def washing(at, yaw, n, seed):
     """A garden washing line along Z on two T-posts, chest high, n things
@@ -14578,11 +14765,14 @@ def village_church():
     # The church: nave along Z under a slate roof, the tower at its -Z end
     # carrying the spire (the tallest thing in the village, about six cars),
     # a porch on the road side (+X), the clock; yews and headstones in the
-    # churchyard behind. The churchyard is one flat yard inside a low stone
-    # wall, a lychgate in its road side and a gravel path from it to the
-    # porch; on the green inside the gate the maypole stands, its ribbons
+    # churchyard behind. The churchyard is the open green the church stands
+    # on, with no wall round it (round 46: walled, it read from the road as
+    # the rim of a raised platform, and a low wall along the road still
+    # did): the lychgate at the verge and a gravel path from it to the
+    # porch; on the green beside the path the maypole stands, its ribbons
     # loose in the breeze. Nothing here drapes and the piece brings no
-    # ground of its own, so the renderer levels the yard a clearing: on a
+    # ground of its own, so the renderer levels the yard a clearing, whose
+    # fade is the slope the land behind and beside it rises from: on a
     # terrace of its own (SET_GROUND) it could not stand near the road,
     # whose ground cap cut the terrace from under the green.
     STONE, SLATE = 0xfde4c7, 0x4f5260
@@ -14600,17 +14790,24 @@ def village_church():
     box((0.12, 0.9, 0.16), (T / 2 + 0.22, 10.7, TZ), 0x2a2735)
     box((0.12, 0.16, 0.7), (T / 2 + 0.22, 10.4, TZ + 0.3), 0x2a2735)
     bld_door((T / 2, 0, TZ), 0.0, 0x7a5a3a, trim=None, w=1.6, h=3.0)       # the tower door
-    for z in (-5.0, -1.0, 5.0):                                           # tall windows
-        window(F, 0.0, D / 2, 3.6, z, w=1.0, h=2.8, glass=0x6794d9)
+    for z in (-5.0, -1.0, 5.0):                                           # tall windows, both sides
+        window(F, 0.0, D / 2, 3.6, z, w=1.0, h=2.8, glass=0x6794d9)       # (the far side's road sees its back)
+        window(F, math.pi, -D / 2, 3.6, z, w=1.0, h=2.8, glass=0x6794d9)
     # the porch on the road side
     PF = local(D / 2 + 1.5, 2.6, 0.0)
     box((3.0, 3.0, 3.0), PF(0, 1.5, 0), STONE)
     bld_door(PF(1.5, 0, 0), 0.0, 0x7a5a3a, trim=None, w=1.3, h=2.3)
     box((3.4, 0.4, 3.8), PF(-0.1, 3.2, 0), SLATE)
-    # the churchyard behind: two yews, headstones
-    for z in (-6.0, 6.0):                                 # (a yew's dark green snapped to slate: a second spire)
-        cyl(0.4, 1.4, (-D / 2 - 4.5, 0, z), 0x7a5a3a, segs=6)
-        cyl(2.4, 6.0, (-D / 2 - 4.5, 1.2, z), 0x4f9a48, r2=0.5, segs=8)
+    # the churchyard behind: two yews, headstones. The yews are the orchard's
+    # make, Ribbon's one tree family (round lobes up a bare trunk, the
+    # darker of its two greens): a cone on a stick read as a fir, which only
+    # the snow cup has (round 46).
+    # Both tiers the full tier's lobes: the box's (rprop_lobe's, twelve
+    # corners) came to a point drawn up tall, a fir again.
+    for z in (-6.0, 6.0):
+        rprop_round(trees_trunk((-D / 2 - 4.5, -0.3, z), 0.4, 2.4, 0.3))
+        sphere(2.2, (-D / 2 - 4.5, 3.6, z), 0x5f9f4a, subdiv=2, flat=False, scale=(1.0, 1.3, 1.0))
+        sphere(1.4, (-D / 2 - 4.4, 6.1, z + 0.2), 0x5f9f4a, subdiv=2, flat=False, scale=(1.0, 1.3, 1.0))
     for k in range(4):
         box((0.25, 1.0, 0.7), (-D / 2 - 2.0 - (k % 2) * 2.2, 0.5, -2.0 + (k // 2) * 3.0), 'grey')
     # the green: the maypole to one side of the path
@@ -14624,20 +14821,9 @@ def village_church():
         ax, az = MX + 0.6 * math.cos(a), MZ + 0.6 * math.sin(a)
         with animated('anim_sway:a=z:d=14:p=%.2f#rib%d' % (2.4 + 0.25 * k, k), (ax, 8.3, az), yaw=-a):
             strut((ax, 8.3, az), (MX + 2.2 * math.cos(a), 2.6, MZ + 2.2 * math.sin(a)), 0.12, COLS[(k + 3) % 8])
-    # the yard's wall, the church's own stone under a darker coping, from
-    # behind the yews round to the road side; the lychgate in it opposite
-    # the porch, two oak posts under a little slate roof
-    WX0, WX1, WZ, GZ, GW = -D / 2 - 8.0, D / 2 + 14.0, 13.5, 2.6, 2.4
-    def wall(a, b):
-        L, mx, mz = math.dist(a, b), (a[0] + b[0]) / 2, (a[1] + b[1]) / 2
-        yaw = math.atan2(b[0] - a[0], b[1] - a[1])
-        box((0.7, 1.5, L + 0.7), (mx, 0.55, mz), STONE, yaw=yaw)
-        rowed(box((0.95, 0.3, L + 0.95), (mx, 1.4, mz), 'grey', yaw=yaw), 14)
-    wall((WX0, -WZ), (WX0, WZ))
-    for sz in (-1, 1):
-        wall((WX0, sz * WZ), (WX1, sz * WZ))
-    wall((WX1, -WZ), (WX1, GZ - GW / 2 - 0.4))
-    wall((WX1, GZ + GW / 2 + 0.4), (WX1, WZ))
+    # the lychgate opposite the porch, where the path meets the verge: two
+    # oak posts under a little slate roof
+    WX1, GZ, GW = D / 2 + 14.0, 2.6, 2.4
     for sz in (-1, 1):
         box((0.6, 3.6, 0.6), (WX1, 1.8, GZ + sz * (GW / 2 + 0.4)), 0x7a5a3a)
     gable_roof(local(WX1, GZ, math.pi / 2), math.pi / 2, 0.0, 2.6, GW + 2.2, 3.4, SLATE, 0x7a5a3a, pitch_deg=45.0, t=0.3, over=0.3, walls=False)
@@ -15461,8 +15647,8 @@ def bunting(a, b, colors, n=None, drop=0.55, w=1.0):
 
 def fete(lite):
     # lite (the Android TV's build): what a racer at speed does not read off
-    # the green goes (the bunting between the attractions, the stalls' goods,
-    # the tea tables, the coconut shy), and the slide is cut coarser
+    # the green goes (the stalls' goods, the tea tables), and the slide is
+    # cut coarser
     RED, WHITE, YELLOW, BLUE = 0xcf534f, 0xf8f8fb, 0xffc044, 0x339cf2
     # ---- the helter-skelter, at the near end
     # (no taller than this: at its ten metres it stood over the church, the
@@ -15591,8 +15777,7 @@ def fete(lite):
     box((0.2, 0.2, 5.2), (SX, 3.0, SZ), 0x9a7b55)
     for x, z in ((1.0, 18.0), (1.0, 47.0)):                         # the bunting's poles
         cyl(0.12, 4.6, (x, 0, z), WHITE, segs=6)
-    if not lite:
-        coconuts_and_bunting(SX, SZ, HX, HZ, TH, MX, MZ, ML)
+    coconuts_and_bunting(SX, SZ, HX, HZ, TH, MX, MZ, ML, lite)   # (the box's too: without them its frame and poles stood bare)
     # the walk runs from the helter-skelter to the coconut shy; the castle's
     # step and the carousel's deck stand on its edge, and a spur leaves it for
     # each of the three that stand back from it, to a forecourt before them:
@@ -15632,7 +15817,7 @@ def fete_ground(lite, walk, stops):
     n = 12                                          # mown in stripes, as a show field is
     for q in range(n):
         za, zb = Z0 + (Z1 - Z0) * q / n, Z0 + (Z1 - Z0) * (q + 1) / n
-        rowed(fete_print(X0, X1 - 0.2, za, zb, GY, 'leaf', cell=8.0 if lite else 4.0), (22, 27)[q % 2])
+        rowed(fete_print(X0, X1 - 0.2, za, zb, GY, 'leaf'), (22, 27)[q % 2])   # (the box's too: in 8 m cells the lawn came up through it)
     fete_print(WALK - WW, WALK + WW, walk[0], walk[1], PY, 'cream')
     for z, xa, xb, za, zb in stops:
         fete_print(xb, WALK - WW, z - 1.0, z + 1.0, PY, 'cream')                   # the spur
@@ -15678,19 +15863,25 @@ def fete_ground(lite, walk, stops):
     fence((X0, Z0), (X1, Z0))
     fence((X0, Z1), (X1, Z1))
 
-def coconuts_and_bunting(SX, SZ, HX, HZ, TH, MX, MZ, ML):
+def coconuts_and_bunting(SX, SZ, HX, HZ, TH, MX, MZ, ML, lite):
     RED, WHITE, YELLOW, BLUE = 0xcf534f, 0xf8f8fb, 0xffc044, 0x339cf2
     with plain_parts():
         for k in range(5):
             box((0.12, 0.6, 1.0), (SX - 0.2, 2.6, SZ - 2.0 + k), (RED, WHITE)[k % 2])
             box((0.1, 1.0, 0.1), (SX + 0.8, 0.5, SZ - 2.0 + k), 0x9a7b55)
             sphere(0.24, (SX + 0.8, 1.15, SZ - 2.0 + k), 0x7a5a3a)
-    # bunting: off the helter-skelter's top, along the tea tent, behind the stalls
+    # bunting: off the helter-skelter's top, along the tea tent, behind the
+    # stalls (the box's: a third of the pennants, each bigger, as the road side's)
     COLS = (RED, BLUE, YELLOW, WHITE, 0x22c46e)
-    bunting((HX, TH + 0.2, HZ), (MX, 6.0, MZ - ML / 2 - 0.3), COLS)
-    bunting((MX, 6.0, MZ - ML / 2 - 0.3), (MX, 6.0, MZ + ML / 2 + 0.3), COLS)
-    bunting((MX, 6.0, MZ + ML / 2 + 0.3), (1.0, 4.5, 18.0), COLS)
-    bunting((1.0, 4.5, 18.0), (1.0, 4.5, 47.0), COLS)
+    def string(a, b):
+        if lite:
+            bunting(a, b, COLS, n=max(3, int(math.dist(a, b) / 2.7)), drop=1.2, w=0.75)
+        else:
+            bunting(a, b, COLS)
+    string((HX, TH + 0.2, HZ), (MX, 6.0, MZ - ML / 2 - 0.3))
+    string((MX, 6.0, MZ - ML / 2 - 0.3), (MX, 6.0, MZ + ML / 2 + 0.3))
+    string((MX, 6.0, MZ + ML / 2 + 0.3), (1.0, 4.5, 18.0))
+    string((1.0, 4.5, 18.0), (1.0, 4.5, 47.0))
 
 @piece(REAL)
 def village_fete():
@@ -16769,12 +16960,20 @@ def alder_grove_build(lite):
 # lawn's scatter is the kit's conifers on all four gardens, so the blossom is
 # what says park. Front (+X) to the road, the crowns inside x 3.4 like the
 # grove's, so it stands where a grove stood. It DRAPES.
-def cherry_petals(x, z, k, i):
-    """The petals fallen under a cherry: a ragged pale ring on the lawn."""
-    n, R = 9, 2.5 * k
-    rim = [(x + R * (0.75 + 0.3 * hash01(i, q)) * math.cos(q * 2 * math.pi / n), 0.07,
-            z + R * (0.75 + 0.3 * hash01(q, i)) * math.sin(q * 2 * math.pi / n)) for q in range(n)]
-    ground_poly([(x, 0.07, z)] + rim, [(0, 1 + (q + 1) % n, 1 + q) for q in range(n)], 'blossom')['ramp'] = 0.1
+def cherry_petals(x, z, k, i, hill=False):
+    """The petals fallen under a cherry: a ragged pale ring on the lawn. On a
+    `hill` it drapes finer, two rings of corners inside its rim and more round
+    it, and lies a hair higher: draped only at its middle and rim, the
+    ground's 9 u chords folded over a slope came up through it and left a
+    pink outline (round 45)."""
+    n, R, y = (12, 2.5 * k, 0.2) if hill else (9, 2.5 * k, 0.07)
+    ring = lambda f: [(x + f * R * (0.75 + 0.3 * hash01(i, q)) * math.cos(q * 2 * math.pi / n), y,
+                       z + f * R * (0.75 + 0.3 * hash01(q, i)) * math.sin(q * 2 * math.pi / n)) for q in range(n)]
+    fan = [(0, 1 + (q + 1) % n, 1 + q) for q in range(n)]
+    rings = (1 / 3, 2 / 3, 1.0) if hill else (1.0,)
+    bands = [(1 + j * n + q, 1 + j * n + (q + 1) % n, 1 + (j + 1) * n + (q + 1) % n, 1 + (j + 1) * n + q)
+             for j in range(len(rings) - 1) for q in range(n)]
+    ground_poly([(x, y, z)] + [p for f in rings for p in ring(f)], fan + bands, 'blossom')['ramp'] = 0.1
 
 def blossom_trees(trees, seat=None):
     def still():
@@ -16803,7 +17002,7 @@ def cherry_avenue_build(lite):
             for x, z, k, c in line:
                 if not lite or i % 2 == 0:
                     lawn_cherry(x, z, k, c, i)
-                    cherry_petals(x, z, k, i)
+                    cherry_petals(x, z, k, i, hill=True)   # (an avenue's row runs over the lawn's folds)
                 i += 1
         bench((PX - PW - 0.7, 0, 3.0), yaw=math.pi / 2)
         bench((PX - PW - 0.7, 0, -20.0), yaw=math.pi / 2)
@@ -17207,14 +17406,17 @@ def oak_copse_lite():
 # Front (+X) to the road, metres; on the left at yaw 180. It DRAPES, the
 # tents standing up the slope one over another as the hill is drawn.
 def bell_tent(x, z, r, cap):
-    """A bell tent `r` round: a low wall, a cone of canvas over it, the door
-    on +X, a cap in its colour at the peak. Returns the peak."""
+    """A bell tent `r` round: a low wall, a cone of canvas over it, a cap in
+    its colour at the peak, and the door on +X, a dark opening flat on the
+    wall's face there and under the eave (round 45: a door as tall as the
+    canvas, and a board over it, stood out through the cone). Returns the
+    peak."""
     WALL, H = 1.3, 1.3 + 1.25 * r
     cyl(r, WALL + 0.4, (x, -0.4, z), 'white', segs=10)
     cyl(r + 0.35, H - WALL, (x, WALL, z), 'cream', r2=0.3, segs=10)
     cyl(r * 0.42, (H - WALL) * 0.36, (x, WALL + (H - WALL) * 0.64, z), cap, r2=0.3, segs=10)
-    box((0.3, 1.9, 1.3), (x + r * 0.93, 0.95, z), 0x2a2735)                          # the door, dark
-    box((0.36, 0.45, 1.7), (x + r * 0.93, 2.1, z), cap)                              # a board in its colour over the door, on the canvas
+    face = r * math.cos(math.pi / 10)                    # the ten-sided wall's face on +X (its corners at +-Z of it)
+    box((0.1, 1.15, 1.2), (x + face + 0.03, 0.525, z), 0x2a2735)
     return (x, H + 0.1, z)
 
 def summer_camp_build(lite):
@@ -17252,13 +17454,15 @@ def summer_camp_build(lite):
 # outside of the bend, past the swing oak, to the kite hill's reels (in the
 # camp's frame; Pretzel places the three): a print that drapes and claims
 # no ground, giving out on the turf below the first reel.
-YRD_CAMP_TRAIL = ((6.2, 2.6), (6.0, 12.0), (9.2, 25.7), (17.2, 38.4), (29.1, 52.1), (46.5, 49.6), (62.7, 45.5), (75.3, 38.7))
+YRD_CAMP_TRAIL = ((5.3, 2.0), (6.2, 3.4), (6.0, 12.0), (9.2, 25.7), (17.2, 38.4), (29.1, 52.1), (46.5, 49.6), (62.7, 45.5), (75.3, 38.7))
 
 def yrd_camp_trail():
-    # Short chords follow the terrain crease on the climb to the reels.
+    # Short chords follow the terrain crease on the climb to the reels. Both
+    # ends are worn round: the near one into the ring of stones (round 45:
+    # it stopped square on the turf a stride short of them).
     playground_path(YRD_CAMP_TRAIL, w=2.0, y=0.08, step=0.4)
-    (px, pz), (ex, ez) = YRD_CAMP_TRAIL[-2], YRD_CAMP_TRAIL[-1]
-    backyard_path_end((ex, ez), (ex - px, ez - pz), 2.0, y=0.08, seed=71)
+    for (px, pz), (ex, ez), seed in ((YRD_CAMP_TRAIL[-2], YRD_CAMP_TRAIL[-1], 71), (YRD_CAMP_TRAIL[1], YRD_CAMP_TRAIL[0], 73)):
+        backyard_path_end((ex, ez), (ex - px, ez - pz), 2.0, y=0.08, seed=seed)
 
 @piece(REAL)
 def summer_camp():
@@ -17774,11 +17978,18 @@ def park_track(pts, ends=(None, None)):
         tx, tz = b[0] - a[0], b[1] - a[1]
         d = math.hypot(tx, tz)
         return tx / d, tz / d
-    def band(profile, color):
+    # Where a length meets a loop's apex (a turnout: the two cross-sections
+    # there are not one frame), its bank and ballast run on PARK_LAP past the
+    # joint into the other's, so no grass shows through the seam (round 45).
+    lap = (PARK_LAP if loop or ends[0] is None else 0.0, PARK_LAP if loop or ends[1] is None else 0.0)
+    def band(profile, color, overlap=False):
         m = len(profile)
         verts, faces = [], []
         for i, (x, z) in enumerate(pts):
             tx, tz = frame(i)
+            if overlap and i in (0, n - 1):
+                e = -lap[0] if i == 0 else lap[1]
+                x, z = x + tx * e, z + tz * e
             for o, y in profile:
                 verts.append((x + tz * o, y, z - tx * o))
         for i in range(n - 1):
@@ -17791,17 +18002,18 @@ def park_track(pts, ends=(None, None)):
     B, D = PARK_BANK, PARK_SKIRT
     # the bank: its crest under the ballast and a skirt each side going down
     # into the land, so it shows as much bank as the bed stands over the lawn
-    band(((1.0 + B + D, -D), (1.0, B), (-1.0, B), (-1.0 - B - D, -D)), 'green')['turf'] = 1
+    band(((1.0 + B + D, -D), (1.0, B), (-1.0, B), (-1.0 - B - D, -D)), 'green', overlap=True)['turf'] = 1
     # each at one row of its ramp: shade() runs a ramp over the whole piece's
     # height, and the home stretch's ballast, under its halt and its train,
     # came out a shade darker than the next length's at their joint
-    rowed(band(((0.85, B), (0.55, B + 0.15), (-0.55, B + 0.15), (-0.85, B)), 'lavender'), 2)
-    verts, faces = [], []
+    rowed(band(((0.85, B), (0.55, B + 0.15), (-0.55, B + 0.15), (-0.85, B)), 'grey', overlap=True), 2)
+    # the track standing on the ballast, not printed on it (round 45: flat
+    # lines on a pale bed): timber sleepers a hand thick, the steel rails on
+    # them, each a narrow ridge with a wider foot, shaded round
     def sleeper(x, z, tx, tz, half=0.48):
-        k = len(verts)
-        for a, o in ((-0.11, half), (0.11, half), (0.11, -half), (-0.11, -half)):
-            verts.append((x + tx * a + tz * o, B + 0.19, z + tz * a - tx * o))
-        faces.append(tuple(range(k, k + 4)))
+        with plain_parts():                # its length across the line, (tz, -tx)
+            rowed(box((0.22, PARK_SLEEPER[1] - PARK_SLEEPER[0], 2 * half), (x, sum(PARK_SLEEPER) / 2, z), 'brown',
+                      yaw=math.atan2(tz, -tx)), 1)
     for i, (x, z) in enumerate(pts):
         if i == 0 and (ends[0] or loop):
             continue                       # the length before lays the joint's; a loop's stem lays its apex's
@@ -17814,13 +18026,16 @@ def park_track(pts, ends=(None, None)):
         # turnout has (a sleeper each crossed in an X there)
         (ax, az), (bx, bz) = pts[1], pts[n - 2]
         sleeper((ax + bx) / 2, (az + bz) / 2, *stem, math.hypot(ax - bx, az - bz) / 2 + 0.48)
-    rowed(ground_poly(verts, faces, 'brown'), 1)
+    foot = PARK_SLEEPER[1] - 0.03
     for sd in (-1, 1):
-        rowed(band(((sd * 0.27 + 0.05, PARK_RAIL_Y), (sd * 0.27 - 0.05, PARK_RAIL_Y)), 'slate'), 0)
+        o = sd * 0.27
+        rowed(band(((o + 0.032, foot), (o + 0.025, PARK_RAIL_Y), (o - 0.025, PARK_RAIL_Y), (o - 0.032, foot)), 'slate'), 0)
 
 PARK_BANK = 0.4                                                   # the bank's crest over the graded land
 PARK_SKIRT = 1.2                                                  # how far under it the bank's skirts go
-PARK_RAIL_Y = PARK_BANK + 0.2                                     # the rails' top
+PARK_LAP = 0.4                                                    # a bed's run past a turnout's joint
+PARK_SLEEPER = (PARK_BANK + 0.12, PARK_BANK + 0.25)               # a sleeper's foot (in the ballast) and top
+PARK_RAIL_Y = PARK_SLEEPER[1] + 0.1                               # the rails' top, where the train's wheels run
 
 for _name, _pts in PARK_ROUTE.items():
     PIECES[_name] = (lambda pts, ends: lambda: (park_track(pts, ends), park_join('line')))(_pts, PARK_ENDS.get(_name, (None, None)))
@@ -17845,7 +18060,7 @@ def park_platform(side):
     lamp, and a semaphore signal past its end."""
     RED, BLUE, WOOD = 0xcf534f, 0x339cf2, 0x9a7b55
     PX, B = side * 1.55, PARK_BANK
-    T = B + 0.3                                                    # the platform's top
+    T = PARK_RAIL_Y + 0.08                                         # the platform's top, a step over the rails
     D = PARK_SKIRT                                                 # built down into the land, as the bank is
     box((1.1, T + D, 4.6), (PX, (T - D) / 2, 0.0), 'cream')
     # earth banked against its back and ends, the line's own bank carried
@@ -18040,21 +18255,37 @@ def sample_path_curve(pts, step):
     return line
 
 
-def playground_path(pts, w=2.6, y=0.1, row=26, step=3.0):
-    """A gravel path through `pts` (x, z), cut into short lengths so it drapes."""
+def playground_path(pts, w=2.6, y=0.1, row=26, step=3.0, hill=False):
+    """A gravel path through `pts` (x, z), cut into short lengths so it drapes.
+    On a `hill` it drapes finer, a corner down its middle too and a length
+    every metre: the ground's 9 u chords fold over a hill, and a path
+    draped only at its edges every three metres went under the grass at
+    each fold (round 45). It lies a little higher there, too: where the
+    grid's corner on a hill's shoulder falls between its corners, the corner
+    came up through it as an island of grass (round 46, the grove's seat)."""
+    if hill:
+        step, y = min(step, 1.0), y + 0.05
     line = sample_path_curve(pts, step)
+    across = (-1.0, 0.0, 1.0) if hill else (-1.0, 1.0)
+    m = len(across)
     verts = []
     for i, (x, z) in enumerate(line):
         a, b = line[max(i - 1, 0)], line[min(i + 1, len(line) - 1)]
         dx, dz = b[0] - a[0], b[1] - a[1]
         l = math.hypot(dx, dz)
-        verts += [(x - dz / l * w / 2, y, z + dx / l * w / 2), (x + dz / l * w / 2, y, z - dx / l * w / 2)]
-    return rowed(ground_poly(verts, [(2 * i, 2 * i + 1, 2 * i + 3, 2 * i + 2) for i in range(len(line) - 1)], 'gravel'), row)
+        verts += [(x - dz / l * w / 2 * s, y, z + dx / l * w / 2 * s) for s in across]
+    faces = [(m * i + c, m * i + c + 1, m * (i + 1) + c + 1, m * (i + 1) + c) for i in range(len(line) - 1) for c in range(m - 1)]
+    return rowed(ground_poly(verts, faces, 'gravel'), row)
 
 def playground_blob(x, z, r, seed, color, row, y, n=10, stretch=1.0):
-    """A ragged round print: grass worn to earth, a pad of rubber."""
+    """A ragged round print: grass worn to earth, a pad of rubber. One wider
+    than a stride is cut into cells (playground_print), so it drapes on the
+    land as drawn: a fan from its middle bridged a crease of the ground and
+    the grass came up through it in islands (round 46, the grove's seat)."""
     rim = [(x + r * (0.82 + 0.3 * hash01(q, seed)) * math.cos(q * 2 * math.pi / n), y,
             z + stretch * r * (0.82 + 0.3 * hash01(seed, q)) * math.sin(q * 2 * math.pi / n)) for q in range(n)]
+    if r > 1.5:
+        return playground_print([(p[0], p[2]) for p in rim], y, color, row, cell=0.6)
     return rowed(ground_poly([(x, y, z)] + rim, [(0, 1 + (q + 1) % n, 1 + q) for q in range(n)], color), row)
 
 def playground_lamp(x, z, yaw=0.0):
@@ -18339,18 +18570,54 @@ def playground_table(x, z, yaw):
             box((2.2, 0.12, 0.4), F(0.0, 0.52, s * 0.85), PLAY_TIMBER, yaw=yaw)
             box((0.16, 0.9, 1.9), F(s * 0.8, 0.42, 0.0), 0x7a5a3a, yaw=yaw)
 
-def playground_hedge(a, b, lite, h=2.1, t=1.6):
-    """A clipped hedge (bld_hedge) from (x, z) a to b, in lengths short
-    enough to drape, a darker green than the lawn it stands on (the lawn's
-    own green, it was lost against it)."""
-    L = math.dist(a, b)
-    n = max(1, math.ceil(L / (8.0 if lite else 5.0)))
-    for q in range(n):
-        p0 = [a[i] + (b[i] - a[i]) * q / n for i in (0, 1)]
-        p1 = [a[i] + (b[i] - a[i]) * (q + 1) / n for i in (0, 1)]
-        o = bld_hedge(p0, p1, h, t, sunk=0.5)
-        if lite:
-            o['chamfer'] = 0
+def playground_hedge(pts, h=2.1, t=1.6, sunk=0.5, color=0x4f9a48):
+    """A clipped hedge along the run of (x, z) points `pts`, a darker green
+    than the lawn it stands on (the lawn's own green, it was lost against
+    it), running on `t / 2` past either end like bld_hedge's block. ONE
+    plain solid, the same square section all along it and in both tiers
+    (the maze's make), mitred at its corners and cut nowhere else: each
+    straight length is one block, draped by its ends, so it stands level
+    and even. Round 47: cut every stride and draped there, it climbed the
+    hill's foot where that came into its line and stood sheared across, its
+    top lumpy, and its top edges cut back in one tier only."""
+    import bmesh
+    pts = [tuple(p) for p in pts]
+    def unit(a, b):
+        l = math.dist(a, b)
+        return ((b[0] - a[0]) / l, (b[1] - a[1]) / l)
+    d0, d1 = unit(pts[0], pts[1]), unit(pts[-2], pts[-1])
+    pts[0] = (pts[0][0] - d0[0] * t / 2, pts[0][1] - d0[1] * t / 2)
+    pts[-1] = (pts[-1][0] + d1[0] * t / 2, pts[-1][1] + d1[1] * t / 2)
+    prof = [(-t / 2, -sunk), (-t / 2, h), (t / 2, h), (t / 2, -sunk)]
+    # the sections: the ends and every corner of the run (its offset the mitre's)
+    secs = []
+    for i in range(len(pts)):
+        if 0 < i < len(pts) - 1:
+            a, b = unit(pts[i - 1], pts[i]), unit(pts[i], pts[i + 1])
+            m = (a[0] + b[0], a[1] + b[1])
+            l = math.hypot(*m)
+            n = (m[1] / l, -m[0] / l)
+            k = 1.0 / max(0.3, (a[0] * b[0] + a[1] * b[1] + 1.0) / l)    # 1 / cos of the half turn
+        else:
+            a = d0 if i == 0 else d1
+            n, k = (a[1], -a[0]), 1.0
+        secs.append((pts[i], n, k))
+    bm = bmesh.new()
+    rings = [[bm.verts.new(P(x + n[0] * k * u, y, z + n[1] * k * u)) for u, y in prof] for (x, z), n, k in secs]
+    m = len(prof)
+    for r0, r1 in zip(rings, rings[1:]):
+        for j in range(m):
+            bm.faces.new((r0[j], r0[(j + 1) % m], r1[(j + 1) % m], r1[j]))
+    bm.faces.new(rings[0])
+    bm.faces.new(rings[-1][::-1])
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces[:])
+    me = bpy.data.meshes.new('hedge')
+    bm.to_mesh(me)
+    bm.free()
+    o = bpy.data.objects.new('hedge', me)
+    bpy.context.scene.collection.objects.link(o)
+    o['chamfer'] = 0
+    return paint(o, color)
 
 def playground_bed(x0, z0, nz, lite):
     """A bed of carpet bedding 2.4 across from (x0, z0), `nz` plants along Z:
@@ -18377,10 +18644,10 @@ PLAY_BEND_PATH = ((12.5, -7.5), (10.6, -14.0), (10.4, -21.0), (10.6, -27.1), (13
 PLAY_FRONT_PATH = ((9.5, 1.0), (10.5, 6.0), (10.5, 17.0), (9.0, 23.5), (4.0, 27.0), (-4.0, 27.6), (-10.0, 30.0))
 
 def playground_lawn_build(lite):
-    # lite (the Android TV's build): the hedge in longer plain lengths, six
-    # cherries of the nine, two tables, the beds in bands
+    # lite (the Android TV's build): six cherries of the nine, two tables,
+    # the beds in bands (the hedge is one shape in both)
     def floor():
-        playground_path(PLAY_BEND_PATH)
+        playground_path(PLAY_BEND_PATH, hill=True)
         playground_blob(PLAY_BEND_PATH[-1][0] + 1.2, PLAY_BEND_PATH[-1][1] - 0.9, 3.6, 31, 'gravel', 26, 0.1, n=12)
         playground_path(PLAY_FRONT_PATH)
         playground_path(((PLAY_SIDE_X, PLAY_Z1 - 0.5), (PLAY_SIDE_X, 27.6)), w=2.0, y=0.13, step=2.0)
@@ -18390,17 +18657,27 @@ def playground_lawn_build(lite):
         playground_bed(6.5, 3.4, 26, lite)
     draped('floor', floor)
     X0 = PLAY_X0 - 2.0
-    playground_hedge((X0, PLAY_Z0 - 2.0), (X0, PLAY_SLIDE_GAP[0] - 0.4), lite)
-    playground_hedge((X0, PLAY_SLIDE_GAP[1] + 0.6), (X0, PLAY_Z1 + 1.5), lite)
-    playground_hedge((X0 + 0.6, PLAY_Z0 - 2.0), (PLAY_X1 - 1.0, PLAY_Z0 - 2.0), lite)
-    trees = ((-21.5, -22.0, 0.7, 'pink'), (-22.0, -10.0, 0.8, 'white'), (-21.5, 9.5, 0.75, 'pink'), (-22.0, 19.5, 0.65, 'white'),
+    # Round the bend end's corner and along the back until it runs into the
+    # hill, its square end where the bank behind it stands about half its
+    # height: on to the slide's gap, the ground's grid laid the hill's foot
+    # (one vertex's slope, which the slide lies on too) up its back nearly
+    # to its top, and it read as a wall buried in the bank (round 47). The
+    # bank is the yard's edge from there to the slide.
+    playground_hedge(((PLAY_X1 - 1.0, PLAY_Z0 - 2.0), (X0, PLAY_Z0 - 2.0), (X0, -13.6)))
+    playground_hedge(((X0, PLAY_SLIDE_GAP[1] + 0.6), (X0, PLAY_Z1 + 1.5)))
+    # The cherries behind the hedge stand at the hill's foot, where it is
+    # level: on its face (some 40 degrees by the slide) a tree's petals lay
+    # tilted with the slope and read edge-on as a sliver (round 46); the one
+    # that stood on the face by the slide, which the box's build never had,
+    # is gone.
+    trees = ((-21.5, -23.0, 0.7, 'pink'), (-18.5, 9.5, 0.75, 'pink'), (-20.0, 19.5, 0.65, 'white'),
              (-10.0, -32.5, 0.7, 'white'), (-1.0, -33.0, 0.6, 'pink'),
              (-9.0, 31.0, 0.7, 'pink'), (0.5, 33.5, 0.62, 'white'), (-15.5, 27.0, 0.75, 'pink'))
     for i, (x, z, k, c) in enumerate(trees):
-        if lite and i in (1, 5, 8):
+        if lite and i in (4, 7):
             continue
         lawn_cherry(x, z, k, c, i)
-        cherry_petals(x, z, k, i)
+        cherry_petals(x, z, k, i, hill=True)
     for i, (x, z, yaw) in enumerate(((-7.0, 33.2, 0.3), (-1.6, 30.6, -0.5), (-12.6, 30.4, 1.2))):
         if not (lite and i == 2):
             playground_table(x, z, yaw)
@@ -18535,8 +18812,8 @@ def playground_court_lite():
 # The park carried on past the yard's hedge, so the hedge is not its edge: a
 # walk out of the picnic lawn round the back of the yard along the hill's
 # foot, past the top of the hill slide (a spur to it) and down to the bend's
-# path; cherries either side of it all the way, a seat and a lamp where it
-# passes the slide, and two more groups of cherries out on the lawn beyond,
+# path; cherries along it (off the hill's steep face, below), a seat and a
+# lamp where it passes the slide, and two more groups of cherries out on the lawn beyond,
 # toward the east and up the hill. Same anchor and frame as the yard; all of
 # it drapes.
 PLAY_BACK_PATH = ((-10.0, 30.0), (-20.0, 31.5), (-29.0, 25.0), (-33.5, 11.0), (-34.5, -5.0), (-31.5, -21.0), (-24.0, -34.0),
@@ -18545,21 +18822,26 @@ PLAY_BACK_PATH = ((-10.0, 30.0), (-20.0, 31.5), (-29.0, 25.0), (-33.5, 11.0), (-
 def playground_grove_build(lite):
     # lite (the Android TV's build): every other cherry
     def floor():
-        playground_path(PLAY_BACK_PATH, w=2.2)
-        playground_path(((-34.0, 1.6), (-29.5, 0.9), (-25.4, 0.75)), w=1.8, step=2.0)
+        playground_path(PLAY_BACK_PATH, w=2.2, hill=True)
+        playground_path(((-34.0, 1.6), (-29.5, 0.9), (-25.4, 0.75)), w=1.8, hill=True)
         playground_blob(-36.4, 3.0, 2.4, 41, 'gravel', 26, 0.1)
     draped('floor', floor)
-    trees = ((-27.5, 37.5, 0.8, 'pink'), (-37.5, 22.0, 0.95, 'white'), (-41.0, 8.0, 0.75, 'pink'), (-41.5, -11.0, 1.0, 'pink'),
-             (-38.5, -27.0, 0.8, 'white'), (-30.0, -41.0, 0.9, 'pink'), (-16.0, -47.5, 0.75, 'white'), (-1.0, -46.5, 0.95, 'pink'),
-             (11.5, -40.0, 0.7, 'white'), (-26.5, 15.0, 0.7, 'white'), (-27.5, -13.0, 0.75, 'pink'), (-19.0, -33.0, 0.65, 'pink'),
+    # Where the walk climbs the hill's steep face (some 40 degrees by the
+    # slide) its cherries stand off it, up the gentler ground past its top
+    # and down at the hedge's foot: a tree's petals on the face lay tilted
+    # with it and read edge-on as a sliver from the seat by the slide
+    # (round 46). None stands on ground steeper than 25 degrees.
+    trees = ((-23.5, 37.5, 0.8, 'pink'), (-44.0, 38.5, 0.95, 'white'), (-43.0, 5.0, 0.75, 'pink'), (-45.5, -10.0, 1.0, 'pink'),
+             (-46.5, -31.0, 0.8, 'white'), (-30.0, -41.0, 0.9, 'pink'), (-16.0, -47.5, 0.75, 'white'), (-1.0, -46.5, 0.95, 'pink'),
+             (11.5, -40.0, 0.7, 'white'), (-18.5, 15.0, 0.7, 'white'), (-24.0, -29.0, 0.75, 'pink'), (-19.0, -33.0, 0.65, 'pink'),
              # out on the lawn to the east, and up the hill
-             (-7.0, 45.0, 0.9, 'pink'), (3.5, 48.5, 0.75, 'white'), (-17.0, 47.0, 0.8, 'white'), (-3.0, 56.0, 1.0, 'pink'),
-             (-51.0, -3.0, 0.9, 'white'), (-53.0, 13.0, 1.05, 'pink'), (-49.0, -19.0, 0.8, 'pink'), (-60.0, 4.0, 0.85, 'white'))
+             (-7.0, 45.0, 0.9, 'pink'), (3.5, 48.5, 0.75, 'white'), (-10.0, 49.0, 0.8, 'white'), (-3.0, 56.0, 1.0, 'pink'),
+             (-51.0, -3.0, 0.9, 'white'), (-56.0, 13.0, 1.05, 'pink'), (-49.0, -19.0, 0.8, 'pink'), (-60.0, 4.0, 0.85, 'white'))
     for i, (x, z, k, c) in enumerate(trees):
         if lite and i % 2:
             continue
         lawn_cherry(x, z, k, c, i + 20)
-        cherry_petals(x, z, k, i + 20)
+        cherry_petals(x, z, k, i + 20, hill=True)
     bench((-37.2, 0.0, 3.0), yaw=math.pi / 2)              # facing the yard and the road over the slide's top
     playground_lamp(-36.8, 6.0, 0.0)
     lie_on_land()
@@ -18810,8 +19092,7 @@ def maze_arbour(x, z, lite):
     bench((x, 0.0, z + 0.7), yaw=math.pi)
 
 def hedge_maze_build():
-    # lite (the Android TV's build): the hedges square and in longer
-    # lengths (playground_hedge), half the roses
+    # lite (the Android TV's build): half the roses
     n, s, MX, MZ = MAZE_N, MAZE_S, MAZE_X, MAZE_Z
     x0, z0 = MX - n * s / 2, MZ - n * s / 2
     T, H = 1.0, 1.3
@@ -18825,6 +19106,8 @@ def hedge_maze_build():
     draped('floor', floor)
     open_ = maze_passages(n, 5)
     gate = n // 2
+    def run_hedge(a, b):                                             # a block a run: the maze's terrace is level
+        bld_hedge(a, b, H, T, sunk=0.5)['chamfer'] = 0               # square in both tiers, as the yard's hedge
     def runs(walls):                                                 # consecutive unit walls along a line into one run
         out, run = [], None
         for k, on in enumerate(walls + [False]):
@@ -18838,11 +19121,11 @@ def hedge_maze_build():
         walls = [(j in (0, n) and not (j == 0 and i == gate)) or (0 < j < n and frozenset(((i, j - 1), (i, j))) not in open_)
                  for i in range(n)]
         for a, b in runs(walls):
-            playground_hedge((x0 + a * s, z0 + j * s), (x0 + b * s, z0 + j * s), LITE, h=H, t=T)
+            run_hedge((x0 + a * s, z0 + j * s), (x0 + b * s, z0 + j * s))
     for i in range(n + 1):                                           # and along Z, at the i-th line of X
         walls = [i in (0, n) or frozenset(((i - 1, j), (i, j))) not in open_ for j in range(n)]
         for a, b in runs(walls):
-            playground_hedge((x0 + i * s, z0 + a * s), (x0 + i * s, z0 + b * s), LITE, h=H, t=T)
+            run_hedge((x0 + i * s, z0 + a * s), (x0 + i * s, z0 + b * s))
     # the way in between two clipped pillars, a ball on each
     for sx in (-1, 1):
         px = x0 + (gate + (sx + 1) / 2) * s
@@ -20085,9 +20368,11 @@ def careened_sloop():
     # half of her bottom is scraped and tarred black, the fore half still
     # green with weed; the staging along her, the tar pot on its fire, the
     # tar kegs and the spare strakes. No one about. +X is the road; she lies
-    # along it, bow to +Z, toward the bay.
+    # along it, bow to +Z, toward the bay. Her low bilge lies in the dune's
+    # sand (round 47: on her shores clear of it, she read as set down on the
+    # hill).
     wood, tar, cream = 0x8a6a46, 0x38383d, 0xfde4c7
-    R = heel(math.radians(42), 0.5, 0.34)
+    R = heel(math.radians(42), 0.5, -0.05)
     secs = ((-2.5, 0.16, 0.34, 0.5, 0.6, 0.62, 1.15), (-1.0, 0.24, 0.05, 0.68, 0.52, 0.78, 1.05),
             (0.6, 0.24, 0.0, 0.72, 0.5, 0.8, 1.05), (2.5, 0.05, 0.3, 0.08, 0.66, 0.1, 1.42))
     heeled_hull(R, secs, (tar, tar, 'olive'), (0xb06041, 0xb06041, 0xb06041))
@@ -20126,18 +20411,16 @@ def careened_sloop():
     keg((3.1, 0.0, -0.7), r=0.22, h=0.5, color=0x4f5260)
     if not LITE:
         keg((3.45, 0.0, -1.15), r=0.22, h=0.5, color=0x4f5260)
-    sand_heap(1.0, -0.2, 0.8, 0.4, stretch=3.2)                                  # the sand banked against her keel
+    # (round 47: with her bilge in the dune, no heap of sand banked against her
+    # keel, nor her keel's furrow printed under the rollers: lit as their own,
+    # the heap read as a pale lens beside her and the furrow as a pale stripe)
     join_still('sloop')
     def slip():
-        # the rollers she came up on, and the furrow her keel cut, off toward the bay
-        way = [(0.5 - 0.11 * k * k, 3.3 + 0.95 * k) for k in range(6)]
+        # the rollers she came up on, off toward the bay
+        way = [(0.5 - 0.11 * k * k, 3.3 + 0.95 * k) for k in range(5)]
         with bleached():
-            for k, (x, z) in enumerate(way[:5]):
+            for k, (x, z) in enumerate(way):
                 rowed(rod((x - 0.95, 0.13, z - 0.1 * k), (x + 0.95, 0.13, z + 0.1 * k), 0.13, 'bark', segs=6), 2)
-        cells = []
-        for (x0, z0), (x1, z1) in zip(way[:-1], way[1:]):
-            cells.append([(x0 - 0.3, z0), (x0 + 0.3, z0), (x1 + 0.3, z1), (x1 - 0.3, z1)])
-        sand_print(cells, 14)
     draped('slip', slip)
     lie_on_land()
 
@@ -20182,7 +20465,9 @@ def bay_battery():
     for (a, b) in (((-1.6, 1.5), (-0.5, 1.72)), ((0.5, 1.72), (1.6, 1.5))):
         for y, r in ((0.16, 0.17), (0.46, 0.15)):
             rowed(rod(at(a[0], y, a[1]), at(b[0], y, b[1]), r, 'bark', segs=6), 4 if y > 0.3 else 14)
-    sand_heap(*T(0.0, 2.25), 1.0, 0.42, stretch=2.4)
+    # (round 46: no heap of sand banked before the baskets: a dome in the
+    # ground's colour but lit as a dome, it read as a pale lens pasted on the
+    # dune)
     # powder, shot, the rammer
     keg(at(-2.3, 0.0, -0.9), r=0.2, h=0.46)
     keg(at(-1.95, 0.0, -1.45), r=0.2, h=0.46)
@@ -20473,8 +20758,11 @@ def kelp_line():
     # Tidepool: the line the last tide left along the top of the beach, a
     # few strides past the kerb where the beach stands near the road's
     # height (at the kerb's foot the kerb hides it): kelp in dark straps and
-    # low flat heaps (tidepool_kelp), shells, a rope's end with its float, a
-    # pot the sea took and a bleached branch. A print with its things on it
+    # low flat heaps (tidepool_kelp), shells, a rope's end with its float
+    # and a pot the sea took, each set down on the sand beside the weed,
+    # never through it. No timber: the reef's beach has no driftwood
+    # (theme.cc lowTideReef; round 45 took off its plank and bleached
+    # branch, which lay through the weed). A print with its things on it
     # (`drape_floor`: it claims no ground and lies on the verge as it is
     # drawn); it prints nothing under itself, so it lies on whatever ground
     # a row gives it (round 25: its band of damp sand lay on the knoll's
@@ -20488,20 +20776,28 @@ def kelp_line():
             z0 = -6.4 + 12.8 * frac(0.618 * k + 0.2)
             strands.append((mid(z0) + 0.5 * jitter(k, 7, 3.0), z0, 1.3 + 0.9 * (jitter(k, 5, 3.0) + 0.5),
                             0.5 * jitter(k, 6, 3.0) + (1.3 if k % 4 == 3 else 0.0)))
-        tidepool_kelp(strands, [(mid(z), z, r) for z, r in (heaps[::2] if LITE else heaps)], 3.0)
+        on_weed = tidepool_kelp(strands, [(mid(z), z, r) for z, r in (heaps[::2] if LITE else heaps)], 3.0)
+        def clear_of_weed(x, z, r):
+            """(x, z), or the nearest spot across the line clear of the weed."""
+            for d in (0.0, 0.35, -0.35, 0.7, -0.7, 1.05, -1.05, 1.4, -1.4, 1.75, -1.75):
+                if not on_weed(x + d, z, r):
+                    return x + d, z
+            return None
         with plain_parts():
             for k in range(5 if LITE else 11):                                    # shells
                 z = -6.0 + 12.0 * frac(0.37 * k + 0.11)
-                box((0.17, 0.135, 0.21), (mid(z) + 0.6 * jitter(k, 4, 6.0), 0.0675, z), ('cream', 'white', 'cream')[k % 3], yaw=1.7 * k)
-            # a rope's end and its float
-            beam((0.3, 0.08, 3.4), (-0.4, 0.08, 4.2), 0.15, 'cream')
-            beam((-0.4, 0.08, 4.2), (0.1, 0.08, 4.8), 0.15, 'cream')
-            box((0.28, 0.28, 0.28), (0.2, 0.14, 4.95), 0xff7e44, yaw=0.5)
-            rowed(box((0.9, 0.14, 0.16), (-0.5, 0.07, -3.6), 'bark', yaw=0.8), 4)   # a plank
-        crab_pot((0.6, 0.0, 0.4), yaw=0.9)                                        # a pot the sea took
-        with bleached():
-            rod((-0.3, 0.05, -3.4), (0.4, 0.1, -2.0), 0.1, 'cream', r2=0.07, segs=5)    # a branch, one limb up
-            rod((0.0, 0.08, -2.8), (-0.4, 0.75, -2.4), 0.06, 'cream', r2=0.03, segs=5)
+                at = clear_of_weed(mid(z) + 0.6 * jitter(k, 4, 6.0), z, 0.14)
+                if at:
+                    box((0.17, 0.135, 0.21), (at[0], 0.0675, z), ('cream', 'white', 'cream')[k % 3], yaw=1.7 * k)
+            at = clear_of_weed(0.0, -3.4, 0.5)                    # a rope's end and its float
+            if at:
+                x = at[0]
+                beam((x + 0.3, 0.08, -4.2), (x - 0.4, 0.08, -3.4), 0.15, 'cream')
+                beam((x - 0.4, 0.08, -3.4), (x + 0.1, 0.08, -2.8), 0.15, 'cream')
+                box((0.28, 0.28, 0.28), (x + 0.2, 0.14, -2.65), 0xff7e44, yaw=0.5)
+        at = clear_of_weed(0.6, 0.4, 0.35)
+        if at:
+            crab_pot((at[0], 0.0, at[1]), yaw=0.9)                # a pot the sea took
     draped('floor_wrack', build)
     def foot():                                           # (a part that is no print, so the piece's box is this speck)
         with plain_parts():
@@ -20511,6 +20807,8 @@ def kelp_line():
 lite_too('headland-arch', 'seal-skerry', 'fishing-boat', 'kelp-line')
 # Round 25: the reef's ribs and pools on the box, three ribs for five and half the kelp.
 lite_too('tide-ledges', 'reef-pool-a', 'reef-pool-b')
+# Round 47: the downs' review look on the box, three tors in two lumps and half the gorse.
+lite_too('b47-downs')
 
 # ---- round 24: Driftwood, the storm track ----
 # The old wreck the road runs through, what is still afloat off the strand,
@@ -22209,73 +22507,178 @@ def tailings_dump():
     box((2 * 10.0 + 2 * VR, 0.3, 1.1), (VX, 0.4 + VH + 0.27, VZ), TIMBER)               # the walk along their tops
     join_still('dump')
 
-def telegraph_pole(at, H, yaw=0.0, corner=False):
-    """A telegraph pole `H` tall, its crossarm across the line (the line runs
-    along the pole's Z turned by `yaw`), two insulators' worth of arm; a
-    `corner` pole carries a second arm square to the first, where the line
-    turns."""
+def telegraph_pole(at, H, yaw=0.0):
+    """A telegraph pole `H` to the top of its crossarm, the arm across the
+    line (the line runs along the pole's Z turned by `yaw`), the pole's head
+    flush with the arm's top: the line's three wires lie on the arm, the
+    middle one on the pole's head (telegraph_span, TEL_SEAT)."""
     x, y, z = at
     cyl(0.06, H, (x, y, z), TIMBER, r2=0.05, segs=6, smooth=False)
-    box((0.86, 0.1, 0.1), (x, y + H - 0.2, z), TIMBER, yaw=yaw)
-    if corner:
-        box((0.1, 0.1, 0.86), (x, y + H - 0.34, z), TIMBER, yaw=yaw)
+    box((0.86, 0.1, 0.1), (x, y + H - 0.05, z), TIMBER, yaw=yaw)
 
 # A wire's radius: a third of what it was (0.045, drawn as thick as the poles'
-# arms: over the road it crossed the picture as a black cable).
-TEL_WIRE = 0.016
+# arms: over the road it crossed the picture as a black cable). A wire's
+# middle lies TEL_SEAT under its pole's top, a little into the arm, so it
+# rests on it (round 46: the wires floated over the arms, the middle one
+# through the pole's head).
+TEL_WIRE, TEL_SEAT = 0.016, 0.01
 
 def telegraph_span(a, b, ya, yb, yaw_a=0.0, yaw_b=0.0, arm=(-0.32, 0.0, 0.32)):
-    """Three wires from the pole at glTF (x, z) `a`, its arm at height ya, to
-    the one at `b`, sagging a little."""
+    """Three wires from the pole at glTF (x, z) `a`, its arm's top at height
+    ya, to the one at `b`, sagging a little, every span as much for its
+    length (a curve, not a kink at its middle)."""
     L = math.dist(a, b)
     for k in arm:
-        p = (a[0] + k * math.cos(yaw_a), ya, a[1] - k * math.sin(yaw_a))
-        q = (b[0] + k * math.cos(yaw_b), yb, b[1] - k * math.sin(yaw_b))
-        tube(sag(p, q, 0.012 * L, n=3), TEL_WIRE, ROPE, res=1, bevel_res=0, wire=True)
+        p = (a[0] + k * math.cos(yaw_a), ya - TEL_SEAT, a[1] - k * math.sin(yaw_a))
+        q = (b[0] + k * math.cos(yaw_b), yb - TEL_SEAT, b[1] - k * math.sin(yaw_b))
+        tube(sag(p, q, 0.012 * L, n=5), TEL_WIRE, ROPE, res=2, bevel_res=0, wire=True)
 
 # Sidewinder's telegraph line: its corner pole in its own piece's frame (the
 # far verge from the filling station, whose piece carries the span over the
-# road: STATION_WIRE is the same pole there), and the two tall poles' height.
-TEL_CORNER, TEL_TALL = (0.0, -18.1), 4.3
+# road: STATION_WIRE is the same pole there), the tall poles' height, and a
+# real pole's (two car lengths), the line's past the railway.
+TEL_CORNER, TEL_TALL, TEL_POLE = (0.0, -18.1), 4.2, 1.8
+
+# Where the line turns, at the mesa's foot, and the rest of it (round 47: it
+# ended there; the user asked for it to turn and go off between the
+# mountains with no end in sight). Laid in the WORLD (x, z) like the railway
+# (SW_RING), as C47_TEL_TURNS: the pole before the turn and the turn itself
+# (set-telegraph-line's own, its row's frame C47_TEL_FRAME), then the line's
+# next turn, the foot of the shaped land's fall to the plain round it, and
+# its last pole, on the edge of the world. Each leg after the turn is a
+# piece of its own along its frame's -X, so its footprint is a thin box and
+# the scatter beside it stands: west along the mesa's foot, between it and
+# the low red ridge, onto the rise beyond; north past the mesa's end and
+# through the pass between the two far mesas, down to the plain; and on
+# straight across it to the ground sheet's edge (±400, TtpRendererTrack.cpp's
+# `G`), so nothing a free camera reaches over the drawn world sees the line
+# stop: it goes off the world as the ground does (round 47's review: an end
+# behind the nearer mesa still stood in the open from north of the railway).
+# A pole stands at the fall's foot because the wires DRAPE vertex by vertex:
+# a span across the fall ran down it and then flat, a kink with no sag.
+# C47_TEL_LEG gives each leg its first point (an index into C47_TEL_TURNS),
+# its spans, and the frame of its tracks.js row (x, z and heading, as the
+# forward model of scripts/repin-world.mjs stands it): re-measure the frames
+# when a row or the road moves.
+C47_TEL_FRAME = (60.792440941153, -52.606182786069, -1.041446937890)
+
+def c47_tel_world(F, x, z):
+    """Piece frame `F`'s (x, z) in the world."""
+    X, Z, H = F
+    return X + x * math.cos(H) + z * math.sin(H), Z - x * math.sin(H) + z * math.cos(H)
+
+def c47_tel_local(F, x, z):
+    """The world's (x, z) in piece frame `F`."""
+    X, Z, H = F
+    dx, dz = x - X, z - Z
+    return dx * math.cos(H) - dz * math.sin(H), dx * math.sin(H) + dz * math.cos(H)
+
+C47_TEL_TURNS = (c47_tel_world(C47_TEL_FRAME, -84.0, TEL_CORNER[1]), c47_tel_world(C47_TEL_FRAME, -100.0, TEL_CORNER[1]),
+                 (-92.0, -133.0), (-129.031, -277.325), (-160.378, -399.5))
+C47_TEL_LEG = {
+    'c47-telegraph-foot': (1, 7, (25.922758451567, -148.068985768608, 0.126912933982)),
+    'c47-telegraph-pass': (2, 9, (-92.014868296096, -132.986584035989, -1.319586519471)),
+    'c47-telegraph-plain': (3, 8, (-129.007321834879, -277.355619739928, -1.319798009002)),
+}
+
+def c47_tel_dir(F, a, b):
+    """The unit heading from world point `a` to `b`, in frame `F`."""
+    (ax, az), (bx, bz) = c47_tel_local(F, *a), c47_tel_local(F, *b)
+    d = math.hypot(bx - ax, bz - az)
+    return (bx - ax) / d, (bz - az) / d
+
+def c47_tel_arm(d_in, d_out):
+    """A pole's crossarm yaw (telegraph_pole) across the mean of the line's
+    headings into and out of it: square across a straight, along the bisector
+    at a turn, the same way round on every pole so no two wires cross."""
+    mx, mz = d_in[0] + d_out[0], d_in[1] + d_out[1]
+    return math.atan2(-mx, -mz)
+
+def c47_tel_stay(p, out, h):
+    """Pole `p`'s stay: from under its head down to a stake in the ground a
+    pace `out` (a unit heading) from its foot."""
+    x, z = p
+    ux, uz = out
+    beam((x + 0.04 * ux, h - 0.35, z + 0.04 * uz), (x + 1.2 * ux, 0.02, z + 1.2 * uz), 0.07, ROPE)
+    box((0.18, 0.12, 0.18), (x + 1.25 * ux, 0.06, z + 1.25 * uz), TIMBER)
+
+def c47_tel_out(d_in, d_out):
+    """Where a turn's stay goes: out from the turn, against the pull of its
+    two spans."""
+    x, z = d_in[0] - d_out[0], d_in[1] - d_out[1]
+    n = math.hypot(x, z)
+    return x / n, z / n
 
 @piece(1.0)
 def telegraph_line():
     # Sidewinder: the oil field's telegraph line. It comes in across the
     # open desert from the east, square to the long straight, a pole every
-    # sixteen units at a real pole's height (two car lengths) out to where
-    # the dust takes it, to its corner pole on the straight's right verge by
+    # sixteen units, to its corner pole on the straight's right verge by
     # the filling station; from there two tall poles carry it over the road
     # (the station's own piece has the near one, the span and the drop to
-    # its shop). Out on the rim it crosses the field's railway on two tall
-    # poles of its own, the span between them a little longer, so the
-    # trains pass under its wires (SW_RING, below: the line
-    # crosses between the fourth pole and the fifth). It never comes near
-    # the mountain: a line over the tunnel read as wires through the rock.
+    # its shop). The poles stand tall from the road out over the field's
+    # railway, the span across the rails a little longer, so the trains
+    # pass under its wires (SW_RING, below: the line crosses between the
+    # fourth pole and the fifth); past the rails they step down to a real
+    # pole's height, and at the foot of the mesa the line turns west on a
+    # pole stayed out from the turn, going on as c47_telegraph_leg's three
+    # pieces (round 46: on over the mesa, a span ran up its face through the
+    # rock). It never comes near the mountain: a line over the tunnel read
+    # as wires through the rock.
     # The run DRAPES, each pole on the land as drawn, so it stands on
     # whatever rise the desert has out there. A highway sign faces the
     # oncoming traffic by the straight. In runs of four spans, a draw each,
     # so a cell draws only the runs it sees.
-    H = 1.9
     zc = TEL_CORNER[1]
-    xs = [0.0] + [-14.0 - 16.0 * i - (6.0 if i >= 3 else 0.0) for i in range(12)]   # the corner pole, then out across the desert
-    hs = [TEL_TALL, 2.9] + [H] * (len(xs) - 2)
-    hs[3] = hs[4] = TEL_TALL                                     # either side of the railway
+    xs = [0.0] + [-14.0 - 16.0 * i - (6.0 if i >= 3 else 0.0) for i in range(6)]   # the corner pole, then out across the desert
+    hs = [TEL_TALL] * 5 + [2.8, TEL_POLE]
+    d_out = c47_tel_dir(C47_TEL_FRAME, *C47_TEL_TURNS[1:3])
+    yaws = [math.pi / 2] * (len(xs) - 1) + [c47_tel_arm((-1.0, 0.0), d_out)]
     for r0 in range(0, len(xs), 4):
         before = set(bpy.context.scene.objects)
         for i in range(r0, min(r0 + 4, len(xs))):
-            telegraph_pole((xs[i], 0, zc), hs[i], yaw=math.pi / 2, corner=i == 0)
+            telegraph_pole((xs[i], 0, zc), hs[i], yaw=yaws[i])
             if i + 1 < len(xs):
-                telegraph_span((xs[i], zc), (xs[i + 1], zc), hs[i] - 0.05, hs[i + 1] - 0.05, yaw_a=math.pi / 2, yaw_b=math.pi / 2)
+                telegraph_span((xs[i], zc), (xs[i + 1], zc), hs[i], hs[i + 1], yaw_a=yaws[i], yaw_b=yaws[i + 1])
         if r0 == 0:                                              # the corner pole's stay, along the straight
-            box((0.09, 0.09, math.hypot(TEL_TALL - 0.5, 1.6)), (0, (TEL_TALL - 0.4) / 2, zc + 0.8), ROPE,
-                pitch=-math.atan2(TEL_TALL - 0.5, 1.6))
+            box((0.09, 0.09, math.hypot(TEL_TALL - 0.6, 1.6)), (0, (TEL_TALL - 0.5) / 2, zc + 0.8), ROPE,
+                pitch=-math.atan2(TEL_TALL - 0.6, 1.6))
             box((0.18, 0.12, 0.18), (0, 0.06, zc + 1.65), TIMBER)
+        if r0 + 4 >= len(xs):                                    # the turn's
+            c47_tel_stay((xs[-1], zc), c47_tel_out((-1.0, 0.0), d_out), hs[-1])
         group([o for o in bpy.context.scene.objects if o not in before and o.type == 'MESH'], 'drape_run%d' % r0)
     with plain_parts():
         box((0.1, 0.9, 0.1), (-0.8, 0.45, zc + 22.0), 'slate')                   # the highway sign
         box((0.06, 0.4, 0.6), (-0.8, 1.05, zc + 22.0), 0xd9b054)
         box((0.07, 0.08, 0.42), (-0.77, 1.05, zc + 22.0), ROPE)
     group([o for o in bpy.context.scene.objects if o.type == 'MESH' and not o.get('group')], 'drape_sign')
+
+def c47_telegraph_leg(name):
+    # A leg of Sidewinder's telegraph line past its turn (C47_TEL_LEG): from
+    # the pole at its first point, which the leg before it stands, to the one
+    # at its next, `n` spans of real poles, each crossarm square across the
+    # line and along the bisector at a turn, the pole at a turn stayed out
+    # from it. The last pole has no stay: the line goes on off the world. It
+    # drapes, in runs of four spans, as the line before it does.
+    k, n, F = C47_TEL_LEG[name]
+    T = C47_TEL_TURNS
+    a, b = c47_tel_local(F, *T[k]), c47_tel_local(F, *T[k + 1])
+    d_in, d = c47_tel_dir(F, T[k - 1], T[k]), c47_tel_dir(F, T[k], T[k + 1])
+    d_out = c47_tel_dir(F, T[k + 1], T[k + 2]) if k + 2 < len(T) else None
+    at = [(a[0] + (b[0] - a[0]) * i / n, a[1] + (b[1] - a[1]) * i / n) for i in range(n + 1)]
+    yaws = [c47_tel_arm(d_in, d)] + [c47_tel_arm(d, d)] * (n - 1) + [c47_tel_arm(d, d_out or d)]
+    for r0 in range(0, n, 4):
+        before = set(bpy.context.scene.objects)
+        for i in range(r0, min(r0 + 4, n)):
+            telegraph_pole((at[i + 1][0], 0, at[i + 1][1]), TEL_POLE, yaw=yaws[i + 1])
+            telegraph_span(at[i], at[i + 1], TEL_POLE, TEL_POLE, yaw_a=yaws[i], yaw_b=yaws[i + 1])
+        if r0 + 4 >= n and d_out and d[0] * d_out[0] + d[1] * d_out[1] < 0.9998:   # a turn, not a pole on the straight
+            c47_tel_stay(at[-1], c47_tel_out(d, d_out), TEL_POLE)
+        group([o for o in bpy.context.scene.objects if o not in before and o.type == 'MESH'], 'drape_run%d' % r0)
+
+for _name in C47_TEL_LEG:
+    PIECES[_name], GROW[_name] = (lambda n=_name: c47_telegraph_leg(n)), 1.0
+    lite_too(_name)
 
 @piece(0.55)
 @plain
@@ -23969,7 +24372,15 @@ def emblem(at, yaw, r, d=0.04):
     o.location = P(*out(d + 0.05))
     o.rotation_euler = (0.0, 0.0, yaw)
 
-STATION_WIRE = (15.45, -3.6)   # the telegraph line's corner pole, in the filling station's frame
+# The telegraph line's corner pole in the filling station's frame, where the
+# two rows (tracks.js) stand it on the road as built, how much higher the
+# land under that pole lies than the station's own (the line drapes, the
+# station stands rigid), and the line's bearing in this frame (the two rows'
+# headings less a half turn): re-measure all three when either row or the
+# road moves (round 45: the span stopped four units short of the pole, over
+# the road; round 46: a step in the wires at it, and the near pole off the
+# line).
+STATION_WIRE, STATION_WIRE_RISE, STATION_WIRE_TURN = (19.337, -3.624), 0.011, 0.0374
 
 @piece(1.0)
 def filling_station():
@@ -24005,10 +24416,11 @@ def filling_station():
     # frame) to a tall pole by the sign, high over the cars, and drops to
     # the shop's eaves
     with plain_parts():
-        bx, bz = 4.9, STATION_WIRE[1]
-        telegraph_pole((bx, 0, bz), TEL_TALL, yaw=math.pi / 2)
-        telegraph_span((bx, bz), STATION_WIRE, TEL_TALL - 0.05, TEL_TALL - 0.05, yaw_a=math.pi / 2, yaw_b=math.pi / 2)
-        tube(sag((bx, TEL_TALL - 0.25, bz), (-1.2, 1.5, -1.05), 0.25, n=5), TEL_WIRE, ROPE, res=2, bevel_res=0, wire=True)
+        t, SPAN = STATION_WIRE_TURN, 14.5                     # the near pole on the line, a span short of the corner pole
+        bx, bz = STATION_WIRE[0] - SPAN * math.cos(t), STATION_WIRE[1] - SPAN * math.sin(t)
+        telegraph_pole((bx, 0, bz), TEL_TALL, yaw=math.pi / 2 - t)
+        telegraph_span((bx, bz), STATION_WIRE, TEL_TALL, TEL_TALL + STATION_WIRE_RISE, yaw_a=math.pi / 2 - t, yaw_b=math.pi / 2 - t)
+        tube(sag((bx, TEL_TALL - 0.15, bz), (-1.2, 1.5, -1.05), 0.25, n=5), TEL_WIRE, ROPE, res=2, bevel_res=0, wire=True)
     hawk_circle((0.4, -0.6), 4.6, 3.6, 14.0)
     join_still('station')
 
@@ -27956,17 +28368,30 @@ def shop(x, z, w, d, h, body, awning, sign):
     box((0.1, 0.42, d * 0.8), (x + w / 2 + 0.06, h - 0.35 if h > 1.8 else 1.5, z), sign)
     box((w + 0.16, 0.22, d + 0.16), (x, h + 0.11, z), 0xfdf4de)
 
-def fire_engine(x, z, yaw):
-    """A toy fire engine, its cab to (cos yaw, -sin yaw)."""
-    with transformed((x, 0, z), yaw):
-        for sx in (-0.5, 0.45):
-            for sz in (-1, 1):
-                cyl(0.2, 0.14, (x + sx, 0.2, z + sz * 0.32 - 0.07), 0x2a2735, segs=12, axis='along')
-        box((1.6, 0.5, 0.62), (x, 0.5, z), 0xe66a5a)
-        box((0.5, 0.36, 0.62), (x + 0.55, 0.93, z), 0xe66a5a)
-        box((0.06, 0.2, 0.46), (x + 0.81, 0.95, z), 0x8ecae6)
-        box((1.0, 0.1, 0.24), (x - 0.25, 0.86, z), 0xfdf4de)          # the ladder
-        box((0.16, 0.12, 0.3), (x + 0.55, 1.17, z), 0x5a8fd8)          # the lamp
+def fire_engine(x, z):
+    """A toy fire engine 2.2 long, its cab to +X, the town's chunky rounded
+    blocks: a tall cab with its windscreen, side windows, lamps and bumper
+    and a blue light bar, the body behind it banded cream, the ladder lying
+    along its top on a turntable at the back, four wheels standing proud."""
+    for sx in (-0.65, 0.6):
+        for sz in (-1, 1):
+            toy_wheel(x + sx, z + sz * 0.36, 0.2, 0.14, True)
+    with rounded_over():
+        box((1.4, 0.56, 0.7), (x - 0.3, 0.55, z), 0xe66a5a)                       # the body
+        box((0.66, 0.8, 0.7), (x + 0.75, 0.62, z), 0xe66a5a)                      # the cab
+    box((1.42, 0.09, 0.72), (x - 0.3, 0.62, z), 0xfdf4de)                         # its band
+    box((0.04, 0.3, 0.56), (x + 1.08, 0.8, z), 0x8ecae6)                          # the windscreen
+    for sz in (-1, 1):
+        box((0.34, 0.26, 0.04), (x + 0.8, 0.8, z + sz * 0.35), 0x8ecae6)          # a side window
+        box((0.04, 0.1, 0.12), (x + 1.08, 0.44, z + sz * 0.24), 0xfdf4de)         # a lamp
+    box((0.12, 0.14, 0.76), (x + 1.11, 0.28, z), 0x868ba1)                        # the bumper
+    box((0.2, 0.1, 0.52), (x + 0.75, 1.07, z), 0x5a8fd8)                          # the light bar
+    cyl(0.18, 0.12, (x - 0.7, 0.83, z), 0x868ba1, segs=10)                        # the ladder's turntable
+    box((0.12, 0.1, 0.4), (x + 0.3, 0.88, z), 0x868ba1)                           # and its rest
+    for sz in (-1, 1):
+        box((1.4, 0.06, 0.06), (x - 0.3, 0.98, z + sz * 0.18), 0xfdf4de)         # the ladder's rails
+    for k in range(6):
+        box((0.05, 0.04, 0.36), (x - 0.9 + k * 0.24, 0.98, z), 0xfdf4de)         # and rungs
 
 @piece(1.0)
 def block_high_street():
@@ -27976,7 +28401,13 @@ def block_high_street():
     # their strip of the city rug, fronts 1.5 u past the kerb, the fire
     # station with its engine out front at the street's middle, office
     # blocks behind, a bus and delivery vans at one end.
-    rug(-4.2, 7.0, -22.6, 22.6, [(-4.2, 7.0, -1.4, 1.4), (-4.2, -2.2, -22.6, 22.6)], [], 'floor_shops')
+    # (the cross street off the back street ends in the fire station's yard
+    # behind it; the station's apron runs from its bays out to the kerb, no
+    # street paint on either: round 45, the street ran into its back wall
+    # and its dashes on through the open bay)
+    rug(-4.2, 7.0, -22.6, 22.6, [(-4.2, 0.4, -1.4, 1.4), (-4.2, -2.2, -22.6, 22.6)], [], 'floor_shops')
+    group([floor_quad([(x0, z0), (x1, z0), (x1, z1), (x0, z1)], 0.045, 0x868ba1)
+           for x0, x1, z0, z1 in ((0.4, 1.8, -2.3, 2.3), (1.8, 7.0, -1.4, 1.4))], 'floor_shops')
     shops = ((-20.6, 2.0, 0xfdf4de, 0xe66a5a, 0x5a8fd8), (-18.0, 2.4, 0xf2c14e, 0x5a8fd8, 0xe66a5a),
              (-15.4, 1.8, 0x8ecae6, 0xe66a5a, 0xf2c14e), (-12.8, 2.6, 0xe66a5a, 0x6cbf6c, 0xfdf4de),
              (-10.2, 2.0, WOOD, 0x5a8fd8, 0x6cbf6c), (-7.6, 2.2, 0xfdf4de, 0xa878e8, 0xe66a5a),
@@ -27985,15 +28416,31 @@ def block_high_street():
              (10.2, 2.4, 0x5a8fd8, 0xf2c14e, 0xfdf4de), (12.8, 2.0, 0xe66a5a, 0x5a8fd8, 0xf2c14e))
     for z, h, body, awning, sign in shops:
         shop(3.8, z, 2.0, 2.4, h, body, awning, sign)
-    # the fire station: a red block with three dark doors, a tower for its
-    # hoses, the engine parked out front
-    box((2.8, 2.4, 4.6), (3.2, 1.2, 0.0), 0xe66a5a)
-    for dz in (-1.4, 0.0, 1.4):
-        plate_x(4.61, 0.0, 1.5, dz - 0.5, dz + 0.5, 0x3a2a22)
+    # the fire station: a red block with a tower for its hoses and three
+    # bays to the street, the middle one open and its engine parked in it,
+    # nose at the doorway (round 45: half an engine stood out of a painted
+    # door); the bay dark inside, the two closed ones pale roller shutters.
+    # One block with the bay cut out of it, so no seam rings the bay.
+    station = box((2.8, 2.4, 4.6), (3.2, 1.2, 0.0), 0xe66a5a)
+    bay = box((2.6, 1.8, 1.3), (3.4, 0.8, 0.0), 0xe66a5a)
+    cut = station.modifiers.new('bay', 'BOOLEAN')
+    cut.operation, cut.object = 'DIFFERENCE', bay
+    bpy.context.view_layer.objects.active = station
+    bpy.ops.object.modifier_apply(modifier='bay')
+    bpy.data.objects.remove(bay, do_unlink=True)
+    for sz in (-1, 1):
+        plate_x(4.61, 0.0, 1.5, sz * 1.4 - 0.5, sz * 1.4 + 0.5, 0xc9ccd6)        # a shutter
+        for y in (0.4, 0.8, 1.2):
+            plate_x(4.62, y - 0.03, y + 0.03, sz * 1.4 - 0.46, sz * 1.4 + 0.46, 0x868ba1)
+    with plain_parts():
+        box((0.04, 1.7, 1.3), (2.12, 0.85, 0.0), 0x3a2a22)                         # dark inside
+        for sz in (-1, 1):
+            box((2.5, 1.7, 0.04), (3.35, 0.85, sz * 0.63), 0x3a2a22)
+        box((2.5, 0.04, 1.3), (3.35, 1.68, 0.0), 0x3a2a22)
     box((3.0, 0.26, 4.8), (3.2, 2.53, 0.0), 0xfdf4de)
     box((1.4, 4.2, 1.4), (2.4, 2.1, -2.9), 0xe66a5a)
     box((1.6, 0.26, 1.6), (2.4, 4.33, -2.9), 0xfdf4de)
-    fire_engine(4.9, 1.0, 0.0)
+    fire_engine(3.42, 0.0)
     # office blocks behind the shops
     for z, w, d, h, body, roof, top in ((-19.0, 2.4, 2.6, 4.4, 0x8ecae6, 0xe66a5a, 'slab'),
                                         (-13.6, 2.4, 2.4, 5.6, 0xfdf4de, 0x5a8fd8, 'crown'),
@@ -30326,23 +30773,6 @@ def own_skateboard():
     own_shell('wheels', wheels, smooth=True)
     join_still('skateboard')
 
-@own_model('sled', grow=0.5)
-def own_sled():
-    # A wooden sled, its nose to +Z: two plank runners that curl up in front
-    # into tall horns, three slats low between the horns on four struts.
-    wood = 'brown'
-    horn = [(-1.0, 0.0), (0.4, 0.0), (0.76, 0.1), (0.98, 0.36), (1.0, 0.78), (0.8, 0.78), (0.78, 0.46), (0.64, 0.28),
-            (0.38, 0.16), (-1.0, 0.16)]
-    # Every edge chamfered, the runners' too (round 28: the Kenney sled's soft timber).
-    for sx in (-1, 1):
-        x = sx * 0.5
-        prism(horn, x, 0.11, wood)['chamfer'] = 1
-        for z in (-0.72, 0.12):
-            box((0.1, 0.34, 0.14), (x, 0.31, z), wood)
-    for sx in (-1, 0, 1):
-        box((0.3, 0.08, 1.5), (sx * 0.36, 0.52, -0.26), 'salmon')
-    join_still('sled')
-
 @own_model('snow-bunker')
 def own_snow_bunker():
     # A snow fort's wall, the children's: flat-topped mounds of packed snow
@@ -30427,8 +30857,8 @@ def own_snowman_lite():
 # lengths and narrowing to its tip; palm-bend's six sheets round a small
 # plate, every other one carried higher. Faceted, as the kit's were, each in
 # one colour the light shades (the beach's tint of the kit palms, palmwood
-# and palmleaf). The crown is one shape, so the box's far form keeps it
-# (palm() says why); the box's build stops the trunk under the crown. (A
+# and palmleaf). The crown is one shape, so the box's far form keeps it whole
+# (TtpRenderer::farForm); the box's build stops the trunk under the crown. (A
 # block on the trunk's head showed under the crown as a slab wider than the
 # trunk, which the kit palm never had.)
 R29TREE_PALMS = {
@@ -31056,6 +31486,124 @@ def finalize_and_export(name):
     tris = sum(len(o.data.polygons) for o in bpy.context.scene.objects if o.type == 'MESH')
     print('PIECE %s %s faces=%d grow=%.2f hidden=%d' % (name, out, tris, k, cut))
 
+# ---- Turn marks (round 46) -------------------------------------------------------
+# A blind bend's standing marks, as a real road's alignment chevrons: a short
+# row on the bend's OUTSIDE from turn-in to the apex, one board a row in
+# tracks.js, each turned to face the racer coming at it (a crest or an inside
+# bank hides the road past the bend, and paint on the deck hides with it, so
+# the marks stand up). Only at the bends the user named (round 45's blind-bend
+# survey, `npm run see:bends`); nowhere else. Each board stands in the Z-Y
+# plane, its FRONT (+X) to the racer, the mark on that face alone and pointing
+# the bend's way: to +Z for a left-hander (the racer's left, seen from +X), to
+# -Z for a right-hander. Its back is plain, as a real sign's is: a mark cut
+# through the board read as a false sign from any other leg that saw it from
+# behind. Draped: the posts stand on the land as drawn, sunk into it (but
+# Ribbon's, which stand at the road's own level: k46_yard_board).
+
+K46_H = 1.05                 # the board's middle over the ground
+K46_W, K46_T = 0.6, 0.1      # the board along the road (Z), and through
+
+def k46_front(outline, hand, color, t=K46_T):
+    """A mark cut to `outline` [(z, y), ...] (its tip to +Z, counter-clockwise
+    seen from +X) laid on the front face of a board `t` thick, turned to
+    `hand` (+1 left, -1 right), at the top of its swatch's ramp so a white
+    one reads white against the haze."""
+    pts = [(hand * z, y) for z, y in outline]
+    rowed(prism(pts if hand > 0 else pts[::-1], t / 2 + 0.005, 0.04, color), 0)
+
+def k46_chevron(hand, color, y=K46_H, d=0.34, h=0.26, p=0.13, t=K46_T):
+    """One bold chevron on the front of a board `t` thick, its tip `d` past
+    its back toward `hand`, `h` either side of its middle, its arms `p` thick."""
+    w = p * math.hypot(d, h) / h                        # an arm's width along Z
+    t0, e = d / 2, h * (d - w) / d
+    k46_front([(t0, y), (t0 - d, y - h), (t0 - d, y - e), (t0 - w, y), (t0 - d, y + e), (t0 - d, y + h)],
+              hand, color, t)
+
+def k46_board(face, mark, hand):
+    """The board between two posts at its ends: `face` the board's colour,
+    `mark` its chevron's, pointing to `hand`."""
+    with rounded_over():
+        box((K46_T, 0.6, K46_W), (0, K46_H, 0), face)
+    k46_chevron(hand, mark)
+
+def k46_beach_chevron(hand):
+    # Driftwood's: a red board with a white chevron (the kerb's colours:
+    # white on white sand and surf was lost) nailed between two posts of
+    # driftwood driven into the sand, bleached, a little crooked.
+    def build():
+        k46_board(0xcf534f, 'white', hand)
+        with bleached():
+            for sz, top, lean in ((-1, 1.5, 0.03), (1, 1.42, -0.025)):
+                o = cyl(0.075, top + 0.35, (0, -0.35, sz * (K46_W / 2 + 0.07)), 'tan', r2=0.06, segs=6, stem=True)
+                o.rotation_euler.x += lean
+    draped('mark', build)
+
+PIECES['k46-beach-chevron-left'], GROW['k46-beach-chevron-left'] = (lambda: k46_beach_chevron(1)), 1.0
+PIECES['k46-beach-chevron-right'], GROW['k46-beach-chevron-right'] = (lambda: k46_beach_chevron(-1)), 1.0
+
+def k46_yard_board(blocks):
+    """Ribbon's, out of the toy box (both its blind bends turn right): the
+    white chevron board, thick as a toy block, held up between two columns
+    of stacked building blocks (`blocks`, [(bottom, top, colour)], blue and
+    yellow), the board at a car's own height over the road it marks (round
+    47: standing on the meadow it towered over the cars, and beside the
+    flyover's ramp it stood down in the meadow under the deck). So the
+    model's floor is the ROAD's level, not the land's: rigid, stood there by
+    the row's `y` (the deck's height over the plain where it stands), its
+    bottom blocks running on down past the land under it, and on_a_rise()'s
+    buried foot keeps it from levelling a clearing. Built at its size: rows
+    place it at scale 1."""
+    W, H, T, MID = 0.76, 0.48, 0.14, 0.36            # a car stands 0.4, its chase eye 0.69 over the road
+    with rounded_over():
+        box((T, H, W), (0, MID, 0), 'white')
+    k46_chevron(-1, 0xcf534f, MID, d=0.32, h=0.17, p=0.1, t=T)
+    for sz in (-1, 1):
+        z = sz * (W / 2 + 0.11)
+        with rounded_over():
+            for y0, y1, c in blocks:
+                box((0.22, y1 - y0, 0.22), (0, (y0 + y1) / 2, z), c)
+    join_still('mark')
+    on_a_rise()
+
+K46_YARD_TOP = ((0.06, 0.38, 'yellow'), (0.38, 0.7, 'blue'))   # what the seat sees of either
+
+@piece(1.0)
+def k46_yard_chevron():
+    # By the sheep fold, where the land lies a hand under the road: a blue
+    # block sunk into it under the two the seat sees.
+    k46_yard_board(((-0.9, 0.06, 'blue'),) + K46_YARD_TOP)
+
+@piece(1.0)
+def k47_yard_chevron_ramp():
+    # Up the ramp onto the flyover, at the deck's edge: the columns stacked
+    # on up from the meadow more than two units under it, a toy tower of
+    # double blocks under the two the seat sees, blue and yellow by turns.
+    blocks, y = [], 0.06
+    while y > -3.0:
+        blocks.append((y - 0.64, y, ('blue', 'yellow')[len(blocks) % 2]))
+        y -= 0.64
+    k46_yard_board(tuple(blocks) + K46_YARD_TOP)
+
+@piece(1.0)
+def k46_crag_arrow():
+    # Crag's (its hairpin turns left): a weathered plank board with a big
+    # white arrow painted on it (cream, and then a plank cut to the arrow's
+    # shape, read light grey against the canyon's haze), on two posts
+    # behind it.
+    def build():
+        T = 0.08
+        with plain_parts():
+            box((T, 0.62, 1.0), (0, K46_H, 0), 0x8a6a46)
+            for z in (-0.3, 0.3):
+                box((0.14, K46_H + 0.2 + 0.35, 0.14), (-T / 2 - 0.06, (K46_H + 0.2 - 0.35) / 2, z), 0x8a6a46)
+        L, HL, sh, hh = 0.86, 0.3, 0.09, 0.25
+        k46_front([(-L / 2, K46_H + sh), (L / 2 - HL, K46_H + sh), (L / 2 - HL, K46_H + hh), (L / 2, K46_H),
+                   (L / 2 - HL, K46_H - hh), (L / 2 - HL, K46_H - sh), (-L / 2, K46_H - sh)], 1, 'white', T)
+    draped('mark', build)
+
+lite_too('k46-beach-chevron-left', 'k46-beach-chevron-right', 'k46-yard-chevron', 'k47-yard-chevron-ramp',
+         'k46-crag-arrow')
+
 # Round 27: every built piece the general cuts of the box's tier take a quarter
 # off (BOX_TIER: coarser rings, square small blocks, plus what its builder
 # leaves out under LITE) has a box's build. What is left without one is land
@@ -31069,7 +31617,7 @@ lite_too(
     'glacier-crevasses', 'glacier-route-flags', 'grounded-trawler', 'hay-wain-oak',
     'helix-run-box', 'igloo-camp', 'jetty', 'kayak-rack', 'ladder-stack', 'lagoon-fleet', 'lake-shore', 'lighthouse-dune',
     'log-cabin', 'mine-portal', 'net-huts', 'oil-field', 'own-construction-light', 'own-pirate-cannon',
-    'own-skateboard', 'own-sled', 'park-halt', 'park-railway', 'picnic-oak', 'pirate-camp', 'pirate-lookout',
+    'own-skateboard', 'park-halt', 'park-railway', 'picnic-oak', 'pirate-camp', 'pirate-lookout',
     'pirate-ship', 'powder-magazine', 'ranch', 'road-keeper', 'sail-yard', 'shellfish-shack',
     'shipwreck-ribs', 'siege-mantlets', 'siege-ram', 'siege-tower', 'siege-works', 'ski-jump', 'ski-school',
     'smokehouse', 'smugglers-cave', 'spinning-top', 'springhouse', 'stock-tank', 'storm-mast',

@@ -818,6 +818,7 @@ export function runDisplayScenario(opts, ctx) {
       let track = ctx.track;
       let seats = players;
       let mode = 'driver';
+      let look = '';              // the review look drawn (ttp_display_review_look)
       // SOUND, when the page asks for it (?sfx=1: the landmark gallery): the
       // race's own voices off the bound session and the track's song, decided by
       // the production layer as main.js does; the page owns the context
@@ -2802,6 +2803,10 @@ export function runDisplayScenario(opts, ctx) {
           const next = ctx.built.get(id);
           if (!next) throw new Error(`no catalogue track '${id}'`);
           track = next;
+          // A review look is its stop's, on its own track: another track is
+          // the shipped world.
+          look = '';
+          display.reviewLook('');
           focusAt = 0;
           placeAt = 0;
           await seat();
@@ -2851,6 +2856,26 @@ export function runDisplayScenario(opts, ctx) {
           }
           return scene.detail;
         }),
+        // The review look drawn ('' the shipped world: ttp_display_review_look),
+        // changed on the standing stage like the tier, the race back where it
+        // was. With no name, the look drawn.
+        look: (name) => (name === undefined ? look : serial(async () => {
+          if ((name || '') !== look) {
+            const was = mode === 'race' ? { ...race, eye: free && { eye: { ...free.eye }, yaw: free.yaw, pitch: free.pitch } } : null;
+            look = name || '';
+            display.reviewLook(look);
+            await seat(true);
+            setView(mode);
+            if (was) {
+              Object.assign(race, { dts: was.dts, loop: was.loop, paused: was.paused });
+              scene.frozen = was.paused;
+              seekRace(was.step);
+              setRaceCam(was.cam);
+              if (free && was.eye) Object.assign(free, was.eye);
+            }
+          }
+          return look;
+        })),
         view: (m) => setView(m),
         mode: () => mode,
         // The race view's transport: its clock in updates (`max` is how far

@@ -1100,7 +1100,8 @@ private:
             float* bed) const;
     // The landforms' tints at (x, z), multiplied: what the ground's colour
     // wears there over groundTint (a glacier's ice, a piste).
-    filament::math::float3 landTint(float x, float z) const;
+    // `grass`, if asked, how fully a green tint lies there (the downs' turf).
+    filament::math::float3 landTint(float x, float z, float* grass = nullptr) const;
     float roadLift(const TrackBin& tb, float x, float z, float& edge) const;
     // Per set piece that brings its own ground (SET_GROUND), how far over the
     // plain it stands, as it was modelled on it, levelling no clearing: 0, or
@@ -1154,6 +1155,18 @@ private:
     // ONLY THE VERGE BAND DRAWS IT: its ramps are shorter than a grid cell, so
     // the grid laid it as blocks on its own axes.
     static constexpr float kBeachRamp = 6.0f;
+    // ...and where it stands over the road beside it, the band lays it
+    // climbing out of the land there (the apron, a raised road's bank) over
+    // this many units a unit it stands over the road, never fewer than
+    // kNearRamp: at its steepest it climbs under half a unit a unit, so no
+    // fold shows where it leaves the verge (buildVergeBand).
+    // Only a rise standing more than kBeachRiseOver over the road is laid so
+    // (fully from twice that); one nearer the road's height keeps its ramp.
+    // A DUNE (a rise with no flat `top`, tracks.js) climbs from the apron
+    // held level to its crest across the ring, and the band draws it to its
+    // foot, closer ring by ring where it comes up or goes down along the road
+    // (kBandSandStep).
+    static constexpr float kBeachRiseRun = 3.5f, kBeachRiseOver = 0.15f;
     // THE SUNK SEA. Where a `shore` lets the water in under the road (its
     // `w`), the sea there lies kSeaSink under the plain, so the deck, whose
     // slab bottoms out a few cm over the plain, stands clear of it on legs
@@ -1278,8 +1291,12 @@ private:
     // What the last landforms() call found of beach rises (a `near` ridge
     // carrying a `w`): terrainField lays it under its own, tighter shore
     // mask: mBeachTop is how high it stands over the plain there, and
-    // mBeachDrawn what that added to the land.
+    // mBeachDrawn what that added to the land. mBeachFull and mBeachFullTop
+    // are the same before its ramp off the kerb (buildVergeBand lays a rise
+    // standing over the road by its own climb, kBeachRiseRun), and mBeachDune
+    // and mBeachDuneTop what of that the dunes stand.
     mutable float mBeachRise = 0, mBeachKeep = 0, mBeachDrawn = 0, mBeachTop = 0;
+    mutable float mBeachFull = 0, mBeachFullTop = 0, mBeachDune = 0, mBeachDuneTop = 0;
     // Bucket size for that index. Anything from "a few samples per cell" up
     // works; this keeps the neighbourhood search at 3x3 for a typical track.
     static constexpr float kIndexCell = 32.0f;
@@ -1296,6 +1313,7 @@ private:
     // handed out by groundGrid() so the follow camera keeps clear of it.
     ttp::rt::GroundGrid mGroundGrid;
     void buildTerrainGrid(const TrackBin& tb);
+    void reviewDowns(const TrackBin& tb, const std::vector<float>& grass);
     // THE VERGE BAND (buildVergeBand): the ground beside the road, as a strip
     // that follows it, rows kBandRow out from the kerb's outer foot on rings
     // at most kBandStep apart (closer through a turn, over a crest, or where
@@ -1326,6 +1344,8 @@ private:
     void buildVergeBand(const TrackBin& tb);
     static constexpr int kBandRows = 10, kBandNarrow = 7;
     static constexpr float kBandRow[kBandRows] = { -0.05f, 0.7f, 2.0f, 3.5f, 5.5f, 8.0f, 11.0f, 14.0f, 19.0f, 25.0f };
+    // ...and beside a dune, closer where it falls and ending past its foot.
+    static constexpr float kDuneRow[kBandRows] = { -0.05f, 0.7f, 2.0f, 4.0f, 6.5f, 9.0f, 11.5f, 14.0f, 16.5f, 19.0f };
     // Where the field stands kBandWide over the grid at row kBandNarrow, the
     // band runs on to its last row (buildVergeBand).
     static constexpr float kBandWide = 0.8f;
@@ -1343,6 +1363,8 @@ private:
     static constexpr float kBandKerbIn = 0.17f, kBandSag = 0.12f;
     static constexpr int kBandMinEnd = 2;
     static constexpr float kBandStep = 4.0f, kBandTurnCos = 0.9848f;   // 10 degrees
+    static constexpr float kBandSandStep = 0.5f;   // how much a dune's height may change between rings
+    static constexpr float kDuneEase = 3.0f;       // how far along the road a dune's rule eases in
     static constexpr float kApronLevel = 0.7f, kApronRun = 2.5f, kApronRef = 2.0f;
     static constexpr float kApronGap = 0.02f, kApronTuck = 0.05f, kApronKerb = 0.02f;
     // A pillar is this ring's own when its top sits within kStiltMatch of

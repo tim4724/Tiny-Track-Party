@@ -255,7 +255,9 @@ test('the asset showroom stages every scenery GLB in the kit', async () => {
     .flatMap((id) => JSON.parse(setModels(id)));
   const kit = fs.readdirSync(path.join(ROOT, 'public/assets/toycar'))
     .filter((f) => f.endsWith('.glb')).map((f) => f.slice(0, -4));
-  const drawnBy = new Set([...CARS, ...PROPS, ...staged, ...stagedProps, ...placed]);
+  // ...and a REVIEW LOOK's pieces (tracks.js `look`), drawn in their look alone.
+  const looked = Object.values(TRACKS).flatMap((t) => (t.set || []).filter((r) => r.look).map((r) => r.model));
+  const drawnBy = new Set([...CARS, ...PROPS, ...staged, ...stagedProps, ...placed, ...looked]);
   // A lite build (<m>-lite.glb) is what the lite tier draws in m's place. Only
   // the themed lists are renamed to it (ttp/theme.h lite_models), and each TV
   // app ships one tier's files (its stage-assets.sh), so a car or an always

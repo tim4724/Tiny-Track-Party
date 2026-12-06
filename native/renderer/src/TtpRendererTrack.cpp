@@ -146,7 +146,7 @@ void TtpRenderer::setupTerrain(const TrackBin& tb) {
                 case 2: case 7:                                                          // plain, its banks; pond
                         px1 = nx1 = s.r + (s.kind == 7 ? kPondFloor : 0.0f) + (s.h > 0 ? 2.6f : 1.0f) * s.w;
                         zz = 0.5f * s.len + px1; break;
-                case 5: px1 = nx1 = s.r + s.w; zz = 0.5f * s.len + px1; break;           // paint
+                case 5: case 13: px1 = nx1 = s.r + s.w; zz = 0.5f * s.len + px1; break;  // paint, terrace
                 case 8: px1 = nx1 = s.r; zz = 0.5f * s.len + px1; break;                 // clear
                 case 4: px1 = nx1 = std::max(s.r, s.r1); zz = 0.5f * s.len + px1; fade = 1.3f; break; // fan
                 default: px1 = s.r; nx1 = s.r1; zz = s.rz; fade = 1.3f; break;          // mound
@@ -196,11 +196,12 @@ void TtpRenderer::setupTerrain(const TrackBin& tb) {
     mShelfReach = std::hypot(mGroundGrid.sx, mGroundGrid.sz) + kShelfFine;
     buildTerrainSampleIndex(tb);
     buildTerrainCap(tb);
-    // A piece whose ground is a mound or a fan stands where the land is
-    // raised at its anchor, and its ground rises from there (LandShape::base):
-    // the parts at its foot meet the raised verge rather than being buried by it.
+    // A piece whose ground is a mound, a fan or a terrace stands where the
+    // land is raised at its anchor, and its ground rises from there
+    // (LandShape::base): the parts at its foot meet the raised verge rather
+    // than being buried by it.
     for (LandShape& s : mLand) {
-        if ((s.kind != 3 && s.kind != 4) || s.piece < 0) continue;
+        if ((s.kind != 3 && s.kind != 4 && s.kind != 13) || s.piece < 0) continue;
         const float2 a = anchors[(size_t) s.piece];
         float edge;
         s.base = roadLift(tb, a.x, a.y, edge);
@@ -585,6 +586,10 @@ float TtpRenderer::terrainField(const TrackBin& tb, float x, float z, bool withF
     mBeachRise = 0;
     mBeachDrawn = 0;
     mBeachTop = 0;
+    mBeachFull = 0;
+    mBeachFullTop = 0;
+    mBeachDune = 0;
+    mBeachDuneTop = 0;
     if (mTerrainAmp <= 0 || mTsiCells.empty()) return tb.groundY;
     // Fade to the flat plane at the region border, so the outer sheet joins
     // without a step.
@@ -628,6 +633,8 @@ float TtpRenderer::terrainField(const TrackBin& tb, float x, float z, bool withF
         // It fills the sand UP TO its height and adds nothing where the land
         // already stands there (the raised ground under a hop beside it).
         mBeachTop = mBeachRise * std::min(wet, sea);
+        mBeachFullTop = mBeachFull * std::min(wet, sea);
+        mBeachDuneTop = mBeachDune * std::min(wet, sea);
         beach = std::max(0.0f, mBeachTop - land * shore);
         mBeachDrawn = beach;
         mNearRise += beach;   // the band stands that much over the grid, as for a `near` form
@@ -657,7 +664,8 @@ float TtpRenderer::terrainField(const TrackBin& tb, float x, float z, bool withF
 // raised ground where that stands higher, with the hills withheld (a form
 // authored `near` joins the union instead) — so the piece's parts stand on
 // the very surface they were modelled on, and the road beside its foot keeps
-// its short stilts. A paint shapes nothing (landTint).
+// its short stilts. A terrace then levels whatever all that made under it. A
+// paint shapes nothing (landTint).
 float TtpRenderer::landforms(float x, float z, float edge, float lift, float hill,
         float* dell, float* bed) const {
     const auto local = [&](const LandShape& s, float& lx, float& lz) {
@@ -717,9 +725,12 @@ float TtpRenderer::landforms(float x, float z, float edge, float lift, float hil
         if (t >= 1.0f) continue;
         // A form authored `near` keeps its height to that close past the
         // kerb (the verge band draws it there); the rest clear the corridor.
-        const float rise = h * profile(t, s.top) * (s.near > 0 ? smooth01((edge - s.near) / kNearRamp) : clear);
+        const float full = h * profile(t, s.top);
+        const float rise = full * (s.near > 0 ? smooth01((edge - s.near) / kNearRamp) : clear);
         if (s.kind == 0 && s.near > 0 && s.w > 0) {   // a beach rise: terrainY's own mask, not the shore's
             mBeachRise += rise;
+            mBeachFull += full;
+            if (s.top <= 0) mBeachDune += full;
             mBeachKeep = mBeachRise > rise ? std::min(mBeachKeep, s.w) : s.w;
             continue;
         }
@@ -764,14 +775,30 @@ float TtpRenderer::landforms(float x, float z, float edge, float lift, float hil
     const float under = std::max(top, lift);
     const float joined = near > 0 ? std::max(top, lift + near) : under;
     mNearRise = near * (1.0f - own) + (joined - under) * own;
-    return (lift + hill) * (1.0f - own) + joined * own;
+    float land = (lift + hill) * (1.0f - own) + joined * own;
+    // Last, the terraces: each levels the land within r of its spine at h
+    // over its piece's base, cutting what stands above and filling what lies
+    // below, and gives it back to the land round it over w. A fan only rises
+    // from the base, under the ground the road raises; a plain digs to the
+    // plain, under the verge: neither lays a level floor across both.
+    for (const LandShape& s : mLand) {
+        if (s.kind != 13 || !in(s)) continue;
+        float lx, lz, at;
+        local(s, lx, lz);
+        const float k = 1.0f - smooth01((spine(s, lx, lz, at) - s.r) / std::max(0.01f, s.w));
+        if (k <= 0) continue;
+        land += (s.base + s.h - land) * k;
+        mNearRise *= 1.0f - k;
+        if (dell) *dell *= 1.0f - k;
+    }
+    return land;
 }
 
 // Each tinted form lays its tint where it lies: over a ridge, ring or fan its
 // crest, fading down its flank to the foot; over a plain or paint its width,
 // fading over `w`. Colour only, sampled at the grid's vertices, so a tint
 // reads as a broad wash, never an edge.
-float3 TtpRenderer::landTint(float x, float z) const {
+float3 TtpRenderer::landTint(float x, float z, float* grass) const {
     float3 c{ 1.0f };
     for (const LandShape& s : mLand) {
         if (s.tint == float3{ 1.0f } || s.kind == 7 || x <= s.x0 || x >= s.x1 || z <= s.z0 || z >= s.z1) continue;
@@ -792,6 +819,7 @@ float3 TtpRenderer::landTint(float x, float z) const {
             default: w = crest(d / (s.r + (s.r1 - s.r) * at)); break;   // ridge, fan
         }
         c *= mix(float3{ 1.0f }, s.tint, w);
+        if (grass && s.tint.y > s.tint.x && s.tint.y > s.tint.z) *grass = std::max(*grass, w);
     }
     return c;
 }
@@ -885,11 +913,12 @@ void TtpRenderer::buildTerrainGrid(const TrackBin& tb) {
     mGroundDell.assign(nv, 0.0f);
     mGroundBed.assign(nv, 0.0f);
     mGroundTint.assign(nv, float3{ 1.0f });
+    std::vector<float> grass(tb.look.empty() ? 0 : nv, 0.0f);
     for (int r = 0; r <= rows; r++) {
         for (int c = 0; c <= cols; c++) {
             const size_t v = vi(c, r);
             // A paint ends short of the shelf: no grass on the damp sand.
-            mGroundTint[v] = landTint(mTerrainX0 + c * sx, mTerrainZ0 + r * sz);
+            mGroundTint[v] = landTint(mTerrainX0 + c * sx, mTerrainZ0 + r * sz, grass.empty() ? nullptr : &grass[v]);
             if (!mWetLine.empty()) {
                 mGroundTint[v] = mix(float3{ 1.0f }, mGroundTint[v], smooth01((shoreDist(mWetLine,
                         mTerrainX0 + c * sx, mTerrainZ0 + r * sz, 1.0f + kBeachRamp) - 1.0f) / kBeachRamp));
@@ -917,6 +946,52 @@ void TtpRenderer::buildTerrainGrid(const TrackBin& tb) {
                 y += std::max(0.0f, -d2) / 8.0f;
             }
             mGroundGrid.h[v] = std::max(tb.groundY - bedSink(x, z), std::min(y, mTerrainCap[v]));
+        }
+    }
+    if (!grass.empty()) reviewDowns(tb, grass);
+}
+
+// THE DOWNS' REVIEW LOOKS (tb.look, ttp_display_review_look): two of the ways
+// Tidepool's grassy downs could read as real land, laid on the turf (the
+// green-tinted land) for the user to compare; the third, rock and gorse grown
+// out of them, is a piece and land authored `look` (tracks.js). From the
+// grid's own shape, so a wash follows the hill as it is drawn and changes
+// within no 9 u facet: a whole facet turned to rock read as a grey panel.
+//   downs-b  the reef's rock where the turf is steepest, the grass on the
+//            gentle top and the beach's sand up the foot
+//   downs-c  the grass drier and yellower on the high ground the sun stands
+//            over, a deeper green in the hollows and on the shaded side
+void TtpRenderer::reviewDowns(const TrackBin& tb, const std::vector<float>& grass) {
+    const bool slope = tb.look == "downs-b";
+    if (!slope && tb.look != "downs-c") return;
+    // Multipliers over the sand canvas (landTint's): the reef's rock (the
+    // set pieces' grey), dry downland grass, a deep turf green.
+    const float3 rock{ 0.215f, 0.285f, 0.74f }, dry{ 0.68f, 0.74f, 0.36f }, deep{ 0.09f, 0.27f, 0.13f };
+    const int cols = mGroundGrid.cols, rows = mGroundGrid.rows;
+    const auto h = [&](int c, int r) {
+        return mGroundGrid.h[gridIndex(std::min(cols, std::max(0, c)), std::min(rows, std::max(0, r)))];
+    };
+    for (int r = 0; r <= rows; r++) {
+        for (int c = 0; c <= cols; c++) {
+            const size_t v = gridIndex(c, r);
+            const float g = grass[v];
+            if (g <= 0) continue;
+            const float3 n = gridVertexNormal(c, r);
+            const float over = mGroundGrid.h[v] - tb.groundY;
+            float3& t = mGroundTint[v];
+            if (slope) {
+                const float steep = smooth01((0.85f - n.y) / 0.05f);         // from 32 degrees, all by 37
+                const float foot = 1.0f - smooth01((over - 0.4f) / 1.2f);    // sand to 1.6 u up
+                t = mix(t, float3{ 1.0f }, foot * g);
+                t = mix(t, rock, steep * g);
+            } else {
+                const float sun = smooth01((dot(n, kToSun) - 0.85f) / 0.12f) * smooth01((over - 1.0f) / 8.0f);
+                const float hollow = 0.25f * (h(c - 1, r) + h(c + 1, r) + h(c, r - 1) + h(c, r + 1)) - h(c, r);
+                const float shade = std::max(smooth01((hollow - 0.05f) / 0.3f),
+                                             smooth01((0.86f - dot(n, kToSun)) / 0.08f));
+                t = mix(t, dry, sun * g);
+                t = mix(t, deep, shade * g * (1.0f - sun));
+            }
         }
     }
 }
@@ -996,20 +1071,39 @@ void TtpRenderer::buildVergeBand(const TrackBin& tb) {
         }
         return worst;
     };
+    // How high a dune stands beside ring i, the higher side's, kBandRow[4]
+    // past its kerbs (0 off the beach, and beside a rise with a flat top).
+    const auto sandBy = [&](size_t i) {
+        if (mWetLine.empty()) return 0.0f;
+        const TrackBin::Sample& f = rings[i % N];
+        float top = 0;
+        for (const float sg : { -1.0f, 1.0f }) {
+            const float3 p = f.pos + f.lat * (sg * (0.5f * f.width + tb.kerbW + kBandRow[4]));
+            terrainField(tb, p.x, p.z, true, nullptr, nullptr, 1e30f, true);
+            top = std::max(top, mBeachDuneTop);
+        }
+        return top;
+    };
     // The rings it keeps: kBandStep apart, closer where the road turns or
-    // crests or its kerb would leave the chord (kBandSag), and the last held
-    // off ring 0 so the closing span is no sliver.
+    // crests or its kerb would leave the chord (kBandSag) or a dune beside it
+    // comes up or goes down (kBandSandStep: kBandStep apart, a dune's end
+    // fell in one span, a facet with a crease along each ring), and the last
+    // held off ring 0 so the closing span is no sliver.
     std::vector<uint32_t> sel{ 0 };
     {
         float arc = 0;
         float3 t0 = rings[0].tangent();
+        float sand0 = sandBy(0);
         for (size_t i = 1; i < N; i++) {
             arc += length(rings[i].pos - rings[i - 1].pos);
             const float3 t = rings[i].tangent();
-            if (arc >= kBandStep || dot(t, t0) < kBandTurnCos || sag(sel.back(), i + 1) > kBandSag) {
+            const float sand = sandBy(i);
+            if (arc >= kBandStep || dot(t, t0) < kBandTurnCos || sag(sel.back(), i + 1) > kBandSag
+                    || std::fabs(sand - sand0) > kBandSandStep) {
                 sel.push_back((uint32_t) i);
                 arc = 0;
                 t0 = t;
+                sand0 = sand;
             }
         }
         if (sel.size() > 2 && length(rings[sel.back()].pos - rings[0].pos) < 0.5f * kBandStep
@@ -1021,7 +1115,7 @@ void TtpRenderer::buildVergeBand(const TrackBin& tb) {
     // Per ring and side (2k + side): the kerb's outer foot and the way out
     // from it, the level the apron keeps, how far it may reach (the inside of
     // a bend), and how much of it lies in the land (fill).
-    struct Edge { float3 E; float2 l; float top, lev, hump, reach, fill, street, run; };
+    struct Edge { float3 E; float2 l; float top, lev, hump, reach, fill, street, pave, run, stilts; };
     std::vector<Edge> edges((size_t) K * 2);
     for (int k = 0; k < K; k++) {
         const TrackBin::Sample& f = rings[sel[k]];
@@ -1096,7 +1190,35 @@ void TtpRenderer::buildVergeBand(const TrackBin& tb) {
             const float low = 1.0f - smooth01((std::min(mid, e.lev) - tb.groundY - kApronFull) / (kApronNone - kApronFull));
             const float cut = 1.0f - smooth01((e.lev - natural - kApronCut) / (kApronNone - kApronFull));
             e.fill = std::max(low, cut) * (1.0f - stilts);
+            e.stilts = stilts;
             e.street = street * e.fill;
+            // What the street's land keeps under: the paving's top here, the
+            // lower of its two edges (it tilts with the road), less how far
+            // the road between this ring and either neighbour sags under the
+            // chord the band lays across it. Laid flat at this ring's kerb
+            // foot, a chord over a dip in the road and the paving's outer edge
+            // on a cross slope's low side stood through the paving as lawn.
+            e.pave = kStreetKerbH;
+            if (e.street > 0) {
+                const auto paving = [&](size_t j) {
+                    const TrackBin::Sample& g = rings[j % N];
+                    const float3 in = g.pos + g.lat * (sg * (0.5f * g.width + cw));
+                    const float3 out = g.pos + g.lat * (sg * (0.5f * g.width + kStreetKerbW));
+                    return std::min(in.y, out.y);
+                };
+                const auto arc = [&](size_t j) { return rings[j % N].s + (j >= N ? tb.length : 0.0f); };
+                float dip = 0;
+                for (const int d : { -1, 1 }) {
+                    size_t a = sel[k], b = sel[(k + d + K) % K];
+                    if (d < 0) std::swap(a, b);
+                    if (b < a) b += N;
+                    const float pa = paving(a), pb = paving(b), sa = arc(a), sb = arc(b);
+                    for (size_t j = a + 1; j < b; j++) {
+                        dip = std::max(dip, pa + (pb - pa) * (arc(j) - sa) / (sb - sa) - paving(j));
+                    }
+                }
+                e.pave = std::min(kStreetKerbH, paving(sel[k]) - dip + kStreetKerbH - e.lev);
+            }
         }
     }
     // The land at (px, pz), o past the kerb, as this road alone raises it:
@@ -1120,10 +1242,39 @@ void TtpRenderer::buildVergeBand(const TrackBin& tb) {
     // WIDE where the grid cannot draw what stands at the band's usual end (a
     // mountain's flank the deck cap pulls down): the band runs on to its last
     // row there, eased in and out along the road so its end never steps.
-    std::vector<float> wide((size_t) K * 2, 0.0f);
+    // ...and a DUNE standing there (a beach rise with no flat top) is drawn
+    // to its foot: its hand-over to the grid, which never draws it, waits for
+    // the band's last span. Handed over from kBandRow[kBandNarrow], Cove's
+    // dune's seaward fall was cut short there and lit with the grid's flat
+    // normal: a hard polygon round its foot, ring by ring.
+    // A ring's value eased along the road over kDuneEase either way (a
+    // gaussian in arclength, so the rings' spacing does not matter).
+    const auto alongRoad = [&](const std::vector<float>& on) {
+        std::vector<float> out(on.size(), 0.0f);
+        for (int k = 0; k < K; k++) {
+            const float s0 = rings[sel[k]].s;
+            for (int side = 0; side < 2; side++) {
+                float sum = 0, wsum = 0;
+                for (const int dir : { -1, 1 }) {
+                    for (int d = dir < 0 ? 0 : 1; d < K; d++) {
+                        const int kk = ((k + dir * d) % K + K) % K;
+                        float ds = std::fabs(rings[sel[kk]].s - s0);
+                        ds = std::min(ds, tb.length - ds);
+                        if (ds > 3.0f * kDuneEase) break;
+                        const float w = std::exp(-0.5f * ds * ds / (kDuneEase * kDuneEase));
+                        sum += w * on[(size_t) kk * 2 + side];
+                        wsum += w;
+                    }
+                }
+                out[(size_t) k * 2 + side] = wsum > 0 ? sum / wsum : 0.0f;
+            }
+        }
+        return out;
+    };
+    std::vector<float> wide((size_t) K * 2, 0.0f), sandy(wide.size(), 0.0f);
     {
         constexpr float O = kBandRow[kBandNarrow];
-        std::vector<float> want(wide.size(), 0.0f);
+        std::vector<float> want(wide.size(), 0.0f), wantSand(wide.size(), 0.0f);
         for (size_t q = 0; q < edges.size(); q++) {
             const Edge& e = edges[q];
             if (e.reach < O) continue;
@@ -1133,21 +1284,61 @@ void TtpRenderer::buildVergeBand(const TrackBin& tb) {
             // beside raised road too.
             want[q] = (e.fill > 0 && std::min(field, grid + kBandOver + mNearRise) - grid > kBandWide)
                     || mBeachDrawn > kBandFlat ? 1.0f : 0.0f;
+            wantSand[q] = mBeachDuneTop > kBandFlat ? want[q] : 0.0f;
         }
-        for (size_t q = 0; q < want.size(); q++) {
-            const int k = (int) (q / 2), side = (int) (q % 2);
-            for (int d = -2; d <= 2; d++) wide[q] = std::max(wide[q], want[(size_t) ((k + d + K) % K) * 2 + side]);
-        }
-        for (int pass = 0; pass < 2; pass++) {
-            std::vector<float> eased(wide.size());
-            for (size_t q = 0; q < wide.size(); q++) {
+        const auto ease = [&](const std::vector<float>& on, std::vector<float>& out) {
+            for (size_t q = 0; q < on.size(); q++) {
                 const int k = (int) (q / 2), side = (int) (q % 2);
-                float sum = 0;
-                for (int d = -2; d <= 2; d++) sum += (float) (3 - std::abs(d)) * wide[(size_t) ((k + d + K) % K) * 2 + side];
-                eased[q] = sum / 9.0f;
+                for (int d = -2; d <= 2; d++) out[q] = std::max(out[q], on[(size_t) ((k + d + K) % K) * 2 + side]);
             }
-            wide.swap(eased);
+            for (int pass = 0; pass < 2; pass++) {
+                std::vector<float> eased(out.size());
+                for (size_t q = 0; q < out.size(); q++) {
+                    const int k = (int) (q / 2), side = (int) (q % 2);
+                    float sum = 0;
+                    for (int d = -2; d <= 2; d++) sum += (float) (3 - std::abs(d)) * out[(size_t) ((k + d + K) % K) * 2 + side];
+                    eased[q] = sum / 9.0f;
+                }
+                out.swap(eased);
+            }
+        };
+        ease(want, wide);
+        sandy = alongRoad(wantSand);
+        for (size_t q = 0; q < wide.size(); q++) wide[q] = std::max(wide[q], sandy[q]);
+    }
+    // A DUNE's crest across each ring, sampled finely (kDuneStep): its height
+    // over the plain (crest) and how far out (crestO), the rise's top out to
+    // there as its running highest (rising), and how fully the ring is a
+    // dune's, eased along the road like the hand-over (duneAt). Read only
+    // where a ring is a dune's, so a beach with no dune (a rise with no flat
+    // `top`, landforms()) scans nothing.
+    constexpr float kDuneStep = 0.5f;
+    const int J = (int) (kBandRow[R - 1] / kDuneStep);
+    const bool anyDune = !mWetLine.empty() && std::any_of(mLand.begin(), mLand.end(), [](const LandShape& s) {
+        return s.kind == 0 && s.near > 0 && s.w > 0 && s.top <= 0;
+    });
+    std::vector<float> crest(edges.size(), 0.0f), crestO(edges.size(), 0.0f), duneAt(edges.size(), 0.0f);
+    std::vector<float> rising(anyDune ? edges.size() * (size_t) J : 0, 0.0f);
+    if (anyDune) {
+        for (size_t q = 0; q < edges.size(); q++) {
+            const Edge& e = edges[q];
+            float dunes = 0.0f, high = 0.0f;
+            for (int j = 0; j < J; j++) {
+                const float o = std::min(kDuneStep * (j + 1), e.reach);
+                terrainField(tb, e.E.x + e.l.x * o, e.E.z + e.l.y * o, true, nullptr, nullptr, 1e30f, true);
+                if (mBeachFullTop > high) { high = mBeachFullTop; crestO[q] = o; }
+                rising[q * (size_t) J + (size_t) j] = high;
+                dunes = std::max(dunes, mBeachDuneTop);
+                if (o >= e.reach) {   // the band's end: every later sample is this one
+                    std::fill(rising.begin() + (std::ptrdiff_t) (q * (size_t) J + (size_t) j) + 1,
+                              rising.begin() + (std::ptrdiff_t) ((q + 1) * (size_t) J), high);
+                    break;
+                }
+            }
+            crest[q] = high;
+            duneAt[q] = smooth01((dunes - kBandFlat) / kBandOver);
         }
+        duneAt = alongRoad(duneAt);
     }
     std::vector<float3> P((size_t) K * 2 * R);
     std::vector<uint8_t> live(P.size(), 0);
@@ -1161,47 +1352,104 @@ void TtpRenderer::buildVergeBand(const TrackBin& tb) {
             const size_t q = (size_t) k * 2 + side;
             const Edge& e = edges[q];
             // The hand-over to the grid, from b0 to the band's end b1.
-            const float b0 = lerp(kBandBlend, kBandRow[kBandNarrow] + 1.0f, wide[q]);
-            const float b1 = lerp(kBandRow[kBandNarrow], kBandRow[R - 1], wide[q]);
+            // A dune's rings lay their rows where it falls (kDuneRow), its
+            // foot inside the band.
+            const auto rowAt = [&](int r) { return lerp(kBandRow[r], kDuneRow[r], sandy[q]); };
+            const float b0 = lerp(lerp(kBandBlend, kBandRow[kBandNarrow] + 1.0f, wide[q]), rowAt(R - 2), sandy[q]);
+            const float b1 = lerp(kBandRow[kBandNarrow], rowAt(R - 1), wide[q]);
+            const float dune = duneAt[q];
             for (int r = 0; r < R; r++) {
                 // The first row tucks under the kerb, kBandKerbIn short of
                 // its inner face (a wide bank's foot is under the bank too).
-                const float o = r == 0 ? std::min(kBandRow[0], kBandKerbIn - cw) : std::min(kBandRow[r], e.reach);
+                const float o = r == 0 ? std::min(kBandRow[0], kBandKerbIn - cw) : std::min(rowAt(r), e.reach);
                 const float px = e.E.x + e.l.x * o, pz = e.E.z + e.l.y * o;
                 const size_t v = vi(k, side, r);
                 const float field = landAt(e, px, pz, o);
                 // landAt's walk left the samples in reach of (px, pz) in
                 // mTsiNear, and what the `near` forms raise there in mNearRise.
                 const float nearRise = mNearRise, sand = mBeachDrawn;
+                // How far a beach rise's top stands over the road here.
+                const float sandTop = tb.groundY + mBeachFullTop;
+                const float sandOver = mBeachFullTop > 0 ? sandTop - e.lev : 0.0f;
                 const float grid = mGroundGrid.gridAt(px, pz);
                 // Row 0 stands kApronKerb over the deck's top inside the kerb,
                 // so no sliver of the slab's side shows at the kerb's outer
                 // foot; under a plough bank, whose slope runs on down into
                 // the land, it tucks under instead.
-                float a = e.lev + (r ? -kApronGap : tb.kerbBank ? -kApronTuck : kApronKerb);
-                // A street's land stands a hair under its paving's top, from
-                // the kerb's foot out under the cottages (kStreetFlat), so the
-                // village is at the road's height and no step shows at the
-                // paving's edge.
-                if (r) a += e.street * kStreetKerbH;
+                float apron = e.lev + (r ? -kApronGap : tb.kerbBank ? -kApronTuck : kApronKerb);
+                // A street's land stands a hair under its paving's lowest top
+                // round here (pave), from the kerb's foot out under the
+                // cottages (kStreetFlat), so the village is at the road's
+                // height and no step shows at the paving's edge.
+                if (r) apron += e.street * e.pave;
                 const float level = kApronLevel + e.street * (kStreetFlat - kApronLevel);
-                if (o > level) {
-                    // The land keeps to the grid's within kBandOver, but for a
-                    // form authored `near`: the band follows the road, not
-                    // every swell the grid smoothed away.
-                    const float land = std::max(std::min(field - e.hump * (1.0f - smooth01((o - kApronRun) / kRaiseRampR)),
-                                                         grid + kBandOver + nearRise),
-                                                grid + kBandLift);
-                    a = lerp(a, land, smooth01((o - level) / e.run));
-                }
-                // Raised road keeps the ground the grid lays under it (fill 0).
-                float y = lerp(grid + kBandLift, a, e.fill);
+                // The land the band lays on `land`, the field there.
+                const auto lay = [&](float land) {
+                    float a = apron;
+                    if (o > level) {
+                        // The land keeps to the grid's within kBandOver, but for a
+                        // form authored `near`: the band follows the road, not
+                        // every swell the grid smoothed away.
+                        land = std::max(std::min(land - e.hump * (1.0f - smooth01((o - kApronRun) / kRaiseRampR)),
+                                                 grid + kBandOver + nearRise),
+                                        grid + kBandLift);
+                        a = lerp(a, land, smooth01((o - level) / e.run));
+                    }
+                    // Raised road keeps the ground the grid lays under it (fill 0).
+                    return lerp(grid + kBandLift, a, e.fill);
+                };
+                float y = lay(field);
                 // ...but a beach rise beside it is the band's alone to lay:
                 // it stands there as the sand it is, short of the deck, and
                 // comes down along the road by its own flank.
                 if (sand > 0) y = std::max(y, std::min(field, grid + kBandOver + nearRise));
+                // A rise standing well over the road instead climbs out of the
+                // land the band lays there, over kBeachRiseRun a unit it
+                // stands over the road. Laid by its ramp off the kerb, which
+                // climbs from the plain over kNearRamp, the land's fall from
+                // the apron and the ramp's climb met in a V and a steep face
+                // rose straight off the verge: a hard fold along the road
+                // down the rise's face (Cove's dune by the climb, round 46).
+                // A rise near the road's height keeps its ramp (laid by the
+                // climb, Tidepool's rock pool terrace stood as a bank of sand
+                // between the road and its water), the two eased into each
+                // other between kBeachRiseOver and twice that.
+                // A DUNE climbs from the apron held level, not from the
+                // verge's fall, to its crest across the ring (crest, crestO),
+                // arriving there level: from the fall the land lay level
+                // beside the road and then rose, a ledge with a crease along
+                // its foot; where the dune's flank came down under the road it
+                // dipped before it rose; and a climb still rising where the
+                // crest was taken drew the crest as a knife edge along a row
+                // (Cove's dune, round 47). Faded in along the road (duneAt),
+                // so its ends taper and never step.
+                const float climb = smooth01((sandOver - kBeachRiseOver) / kBeachRiseOver);
+                float sandUp = 0.0f;
+                if (climb > 0 && o > level) {
+                    float up = lay(field - sand);
+                    if (sandTop > up) up += (sandTop - up) * smooth01((o - level) / std::max(kNearRamp, kBeachRiseRun * sandOver));
+                    sandUp = climb * std::max(0.0f, up - grid);
+                    y = lerp(y, up, climb);
+                }
+                if (dune > 0) {
+                    // From the apron to the crest, arriving with no slope; the
+                    // rise's own top past it. The road lies in a dune, however
+                    // high it runs, but on its own pillars.
+                    const float laid = lerp(grid + kBandLift, apron, 1.0f - e.stilts);
+                    float ramp = o > level ? sandTop : laid;
+                    if (o > level && o < crestO[q]) {
+                        const int j = std::max(0, std::min(J - 1, (int) (o / kDuneStep) - 1));
+                        const float top = tb.groundY + std::max(rising[q * (size_t) J + (size_t) j], mBeachFullTop);
+                        // (over the road's level it never dips under it on the way)
+                        const float to = tb.groundY + crest[q] > laid ? std::max(top, laid) : top;
+                        ramp = lerp(laid, to, smooth01((o - level) / (crestO[q] - level)));
+                    }
+                    const float up = o > level ? std::max(lay(field - sand), ramp) : ramp;
+                    sandUp = lerp(sandUp, std::max(0.0f, up - grid), dune);
+                    y = lerp(y, up, dune);
+                }
                 y = lerp(y, grid + kBandLift, smooth01((o - b0) / (b1 - b0)));
-                bool mine = o < b1 - 0.01f && (e.fill > 0 || sand > 0);
+                bool mine = o < b1 - 0.01f && (e.fill > 0 || sand > 0 || sandUp > 0);
                 const float own = o + cw;
                 for (const auto& [i, d] : mTsiNear) {
                     const TrackBin::Sample& sm = tb.samples[i];
@@ -1217,7 +1465,7 @@ void TtpRenderer::buildVergeBand(const TrackBin& tb) {
                 // The street's cottages drape on the land it lays: its height
                 // passes their footprints as a `near` form's rise does.
                 float rise = 0.0f;
-                const float pass = std::max(nearRise, e.street * (y - grid + kBandTuck));
+                const float pass = std::max({ nearRise, sandUp, e.street * (y - grid + kBandTuck) });
                 const float hold = mine ? bandHold(px, pz, pass, rise, r == 0) : 0.0f;
                 y = lerp(grid - kBandTuck, std::min(y, grid + rise), hold);
                 live[v] = hold > 0 && y > grid - kBandTuck;
@@ -1432,8 +1680,11 @@ float3 TtpRenderer::landAlbedo(uint32_t groundKind, const float3& p, float k, fl
 // A run that ends at height (a bridge on, another strand near) slopes on
 // down ALONG the road as its nose, as far as it would down its side, short
 // of any lower road, so its end is an abutment the deck runs on from rather
-// than a cut wedge. Built on the band's and the grid's ground, and only then
-// added to the lookups.
+// than a cut wedge. Where a lower road leaves no room for a nose at all,
+// the run's own last ring comes down to the land instead, under its deck:
+// left at height, its two sides stopped in the air as a sheet with a hard
+// edge under the bridge. Built on the band's and the grid's ground, and
+// only then added to the lookups.
 void TtpRenderer::buildBermLand(const TrackBin& tb) {
     if (tb.berms.empty()) return;
     // Profile points a side, the kerb first: a shoulder and a toe, or on
@@ -1521,8 +1772,10 @@ void TtpRenderer::buildBermLand(const TrackBin& tb) {
             const TrackBin::Sample at = tb.frameAt(run[i].s);
             secs.push_back(section(run[i], { 0, 0 }, 0, reach, &at));
         }
-        const auto nose = [&](size_t end, size_t inward) {
+        // `blocked`: a lower road left no room for the nose.
+        const auto nose = [&](size_t end, size_t inward, bool& blocked) {
             std::vector<Section> out;
+            blocked = false;
             const TrackBin::BermRing& r = run[end];
             const float far[2] = { r.flare, r.flare };
             const TrackBin::Sample here = tb.frameAt(r.s);
@@ -1541,7 +1794,10 @@ void TtpRenderer::buildBermLand(const TrackBin& tb) {
                     }
                 }
             }
-            if (len <= 0.5f) return out;
+            if (len <= 0.5f) {
+                blocked = true;
+                return out;
+            }
             // Which way along the lap the nose runs: the deck over it, if the
             // road still stands over the nose's middle there.
             const float along = dot(dir, tangent(end)) >= 0 ? 1.0f : -1.0f;
@@ -1555,8 +1811,22 @@ void TtpRenderer::buildBermLand(const TrackBin& tb) {
             }
             return out;
         };
-        const std::vector<Section> head = nose(keep.front(), keep.size() > 1 ? keep[1] : keep.front());
-        const std::vector<Section> tail = nose(keep.back(), keep.size() > 1 ? keep[keep.size() - 2] : keep.back());
+        bool headBlocked, tailBlocked;
+        const std::vector<Section> head = nose(keep.front(), keep.size() > 1 ? keep[1] : keep.front(), headBlocked);
+        const std::vector<Section> tail = nose(keep.back(), keep.size() > 1 ? keep[keep.size() - 2] : keep.back(), tailBlocked);
+        // An end with no room for a nose: its last ring as a nose's last
+        // section, unshifted, closed across under the deck as a nose is
+        // (a run of two rings keeps them).
+        const auto tuck = [&](size_t end) {
+            const TrackBin::BermRing& r = run[end];
+            const float far[2] = { r.flare, r.flare };
+            const TrackBin::Sample here = tb.frameAt(r.s);
+            Section sc = section(r, { 0, 0 }, 1.0f, far, &here);
+            sc.nose = true;
+            return sc;
+        };
+        if (headBlocked && keep.size() > 2) secs.front() = tuck(keep.front());
+        if (tailBlocked && keep.size() > 2) secs.back() = tuck(keep.back());
         secs.insert(secs.begin(), head.rbegin(), head.rend());
         secs.insert(secs.end(), tail.begin(), tail.end());
         // The loft: consecutive sections, each side's slope, and across

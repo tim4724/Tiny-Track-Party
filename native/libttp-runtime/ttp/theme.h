@@ -274,7 +274,7 @@ struct SetSpec {
 // the set pieces modelled on one): ttp::LandDef's fields, as the renderer's
 // terrain reads them. A function of the track alone, like the set.
 struct Landform {
-  uint32_t kind = 0;          // 0 ridge, 1 ring, 2 plain, 3 mound, 4 fan, 5 paint, 6 shore, 7 pond, 8 clear, 9 street, 10 snake, 11 ladder, 12 shed (LandDef)
+  uint32_t kind = 0;          // 0 ridge, 1 ring, 2 plain, 3 mound, 4 fan, 5 paint, 6 shore, 7 pond, 8 clear, 9 street, 10 snake, 11 ladder, 12 shed, 13 terrace (LandDef)
   int piece = -1;             // anchored on set.pieces[piece]; -1: on u/lat/yaw
   float u = 0, lat = 0, yaw = 0;   // yaw RADIANS, like SetPiece's
   float x = 0, z = 0, len = 0, r = 0, r1 = 0, w = 0, rz = 0, h = 0, h1 = 0, top = 0, shape = 1;
@@ -365,6 +365,10 @@ struct Theme {
   std::vector<GallerySpot> gallerySpots;
   std::vector<std::string> galleryCars;   // kit car GLB base names, slot order
   std::vector<std::string> galleryNamed;  // always-loaded item GLBs, slot order
+  // THE REVIEW LOOK in force (look_in_force), "" in the shipped world: an
+  // option built for the user to compare. Post-corpus, like the gallery's.
+  // The renderer reads it for the options that are ground colour, not rows.
+  std::string look;
 };
 
 // ---- boost accent -----------------------------------------------------------
@@ -439,7 +443,16 @@ const char* biome_for_track(const char* trackId);
 // In the LITE tier in force (detail.h) a piece authored `lite: false` is left
 // out, and every model with a lite build is named by it (lite_models), so the
 // shell fetches and the renderer builds the lite world from the same lists.
+// A piece or a form authored `look` is in the list only while that REVIEW
+// LOOK is in force (look_in_force), and nothing else changes with it.
 Theme resolve_theme(const char* biomeName, const char* trackId);
+
+// THE REVIEW LOOK IN FORCE: what ttp_display_review_look last named, "" (the
+// shipped world) until one is. Process state, like detail_in_force.
+inline std::string& look_in_force() {
+  static std::string look;
+  return look;
+}
 
 // Each model that has a lite build (<model>-lite.glb, TTP_LITE_MODELS) renamed
 // to it, in place.

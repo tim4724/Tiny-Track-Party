@@ -163,7 +163,14 @@ const DESC_KEYS = ['name', 'waypoints', 'segments', 'startU', 'width', 'sand', '
 // `lite: false` keeps a piece off the lite tier (Android TV) altogether; a
 // piece that brings its own ground (SET_GROUND) cannot, since that ground is
 // anchored on it.
-const SET_KEYS = ['model', 'u', 'lat', 'yaw', 'y', 'scale', 'lite'];
+// `look` keeps a piece to one REVIEW LOOK (ttp_display_review_look): an option
+// shown to the user to compare, never in the shipped world until picked.
+const SET_KEYS = ['model', 'u', 'lat', 'yaw', 'y', 'scale', 'lite', 'look'];
+const lookOf = (v, where) => {
+  if (v == null) return '';
+  if (typeof v !== 'string' || !/^[a-z0-9-]+$/.test(v)) fail(`${where}: look ${JSON.stringify(v)} must be a review look's name`);
+  return `, ${JSON.stringify(v)}`;
+};
 function setInit(p) {
   checkKeys(p, SET_KEYS, 'set piece');
   if (typeof p.model !== 'string' || !/^[a-z0-9-]+$/.test(p.model)) fail(`set piece model ${JSON.stringify(p.model)} is not a GLB base name`);
@@ -172,8 +179,9 @@ function setInit(p) {
   if (p.scale != null && !(p.scale > 0)) fail(`set piece scale ${JSON.stringify(p.scale)} must be positive`);
   if (p.lite != null && p.lite !== false) fail(`set piece lite ${JSON.stringify(p.lite)}: only \`lite: false\` is meaningful`);
   if (p.lite === false && SET_GROUND[p.model]) fail(`set piece "${p.model}" brings its own ground, so it cannot leave the lite tier`);
-  // Field order MUST match SetDef: model, u, lat, yaw, y, scale, lite.
-  return `{ ${JSON.stringify(p.model)}, ${D(p.u)}, ${D(p.lat || 0)}, ${D(p.yaw || 0)}, ${D(p.y || 0)}, ${D(p.scale ?? 1)}, ${p.lite === false ? 0 : 1} }`;
+  if (p.look != null && SET_GROUND[p.model]) fail(`set piece "${p.model}" brings its own ground, so it cannot be a review look's`);
+  // Field order MUST match SetDef: model, u, lat, yaw, y, scale, lite, look.
+  return `{ ${JSON.stringify(p.model)}, ${D(p.u)}, ${D(p.lat || 0)}, ${D(p.yaw || 0)}, ${D(p.y || 0)}, ${D(p.scale ?? 1)}, ${p.lite === false ? 0 : 1}${lookOf(p.look, 'set piece')} }`;
 }
 
 // ---- landforms (renderer-only, like the set) ----
@@ -182,8 +190,8 @@ function setInit(p) {
 // anchored on the piece itself (its index), since the model was built standing
 // on it. Absent numbers read their kind's neutral: r1 = r, h1 = h, the rest 0
 // but shape (1), a plain's or paint's fade (8) and tint (0, none).
-const LAND_KINDS = { ridge: 0, ring: 1, plain: 2, mound: 3, fan: 4, paint: 5, shore: 6, pond: 7, clear: 8, street: 9, snake: 10, ladder: 11, shed: 12 };
-const LAND_KEYS = ['kind', 'u', 'lat', 'yaw', 'x', 'z', 'len', 'r', 'r1', 'w', 'rz', 'h', 'h1', 'top', 'shape', 'tint', 'near', 'lite'];
+const LAND_KINDS = { ridge: 0, ring: 1, plain: 2, mound: 3, fan: 4, paint: 5, shore: 6, pond: 7, clear: 8, street: 9, snake: 10, ladder: 11, shed: 12, terrace: 13 };
+const LAND_KEYS = ['kind', 'u', 'lat', 'yaw', 'x', 'z', 'len', 'r', 'r1', 'w', 'rz', 'h', 'h1', 'top', 'shape', 'tint', 'near', 'lite', 'look'];
 function landInit(l, piece, where) {
   checkKeys(l, LAND_KEYS, where);
   if (!(l.kind in LAND_KINDS)) fail(`${where}: kind ${JSON.stringify(l.kind)} is not one of ${Object.keys(LAND_KINDS).join(', ')}`);
@@ -198,7 +206,8 @@ function landInit(l, piece, where) {
   if (l.r1 != null && !(l.r1 > 0)) fail(`${where}: r1 must be positive (the form's reach at its far end)`);
   if (l.h1 != null && !(l.h1 >= 0)) fail(`${where}: h1 must not be negative (ground never goes below the plain)`);
   if (l.kind === 'pond' && (piece >= 0 || l.h != null)) fail(`${where}: a pond is open water on the plain: len and r (its water), w (the land's fade back), no height, never on a piece`);
-  if (!['plain', 'paint', 'shore', 'pond', 'clear', 'street', 'snake', 'ladder', 'shed'].includes(l.kind) && !(l.h > 0)) fail(`${where}: h must be positive (ground never goes below the plain)`);
+  if (!['plain', 'paint', 'shore', 'pond', 'clear', 'street', 'snake', 'ladder', 'shed', 'terrace'].includes(l.kind) && !(l.h > 0)) fail(`${where}: h must be positive (ground never goes below the plain)`);
+  if (l.kind === 'terrace' && (piece < 0 || l.tint != null || !(l.h >= 0) || !(l.w > 0))) fail(`${where}: a terrace levels the land under a set piece: h (its level over the piece's base, 0 or more) and w (its fade back to the land round it), no tint, in SET_GROUND`);
   if (l.kind === 'shore' && (piece >= 0 || l.h != null || l.tint != null || !(l.len > 0) || (l.w != null && !(l.w > 0)))) fail(`${where}: a shore brings the sea in to its anchor: len (the shore it holds), r (its fade) and, to let the water in past the road, w (how far inside the road's reach it may come); no height or tint, never on a piece`);
   if (l.kind === 'paint' && (l.h != null || l.tint == null)) fail(`${where}: a paint only colours the ground: a tint and no height`);
   if (l.kind === 'mound' && !(l.r1 > 0 && l.rz > 0)) fail(`${where}: a mound needs r (toward +X), r1 (toward -X) and rz`);
@@ -211,10 +220,11 @@ function landInit(l, piece, where) {
   if (l.lite === false && piece >= 0) fail(`${where}: a set piece's ground follows its piece, so it cannot leave the lite tier alone`);
   const n = (v, d = 0) => D(v ?? d);
   const fades = l.kind === 'plain' || l.kind === 'paint' || l.kind === 'pond';
-  // Field order MUST match LandDef: kind, piece, u, lat, yaw, x, z, len, r, r1, w, rz, h, h1, top, shape, tint, near, lite.
+  if (l.look != null && piece >= 0) fail(`${where}: a set piece's ground follows its piece's look`);
+  // Field order MUST match LandDef: kind, piece, u, lat, yaw, x, z, len, r, r1, w, rz, h, h1, top, shape, tint, near, lite, look.
   return `{ ${LAND_KINDS[l.kind]}, ${piece}, ${n(l.u)}, ${n(l.lat)}, ${n(l.yaw)}, ${n(l.x)}, ${n(l.z)}, `
     + `${n(l.len)}, ${n(l.r)}, ${n(l.r1, l.r)}, ${n(l.w, fades ? 8 : 0)}, ${n(l.rz)}, `
-    + `${n(l.h)}, ${n(l.h1, l.h)}, ${n(l.top)}, ${n(l.shape, 1)}, 0x${(l.tint || 0).toString(16)}u, ${n(l.near)}, ${l.lite === false ? 0 : 1} }`;
+    + `${n(l.h)}, ${n(l.h1, l.h)}, ${n(l.top)}, ${n(l.shape, 1)}, 0x${(l.tint || 0).toString(16)}u, ${n(l.near)}, ${l.lite === false ? 0 : 1}${lookOf(l.look, where)} }`;
 }
 for (const [model, list] of Object.entries(SET_GROUND)) {
   if (!fs.existsSync(path.join(ROOT, 'public/assets/toycar', `${model}.glb`))) fail(`SET_GROUND "${model}" has no GLB`);

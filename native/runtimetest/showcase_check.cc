@@ -124,6 +124,7 @@ void testCompleteness() {
   std::vector<std::string> authored;
   for (int i = 0; i < TTP_TRACK_COUNT; i++) {
     for (int k = 0; k < TTP_TRACKS[i].nSet; k++) {
+      if (TTP_TRACKS[i].set[k].look) continue;   // a review look's, no shipped piece
       const std::string m = TTP_TRACKS[i].set[k].model;
       if (!hasModel(authored, m)) authored.push_back(m);
     }

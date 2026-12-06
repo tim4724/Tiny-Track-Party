@@ -135,7 +135,7 @@ Kit buildKit() {
     for (int k = 0; k < TTP_TRACKS[i].nSet; k++) {
       const SetDef& d = TTP_TRACKS[i].set[k];
       if (lite && !d.lite) continue;
-      if (!d.model) continue;
+      if (!d.model || d.look) continue;   // a review look's is no shipped piece
       bool seen = false;
       for (const std::string& m : kit.set) seen = seen || m == d.model;
       if (seen) continue;

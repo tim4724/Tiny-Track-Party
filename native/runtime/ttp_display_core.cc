@@ -176,6 +176,10 @@ void ttp_display_biome(const char* name) {
     g_disp->biome = (name && ttp::rt::has_biome(name)) ? name : "";
 }
 
+void ttp_display_review_look(const char* name) {
+    ttp::rt::look_in_force() = name ? name : "";
+}
+
 void ttp_display_showcase(int on) {
     if (g_disp) g_disp->showcase = on != 0;
 }
@@ -225,6 +229,7 @@ static std::string bakeKeyFor(const char* trackId, const char* biome) {
             + "|" + (biome ? biome : "")
             + "|" + (g_disp && g_disp->showcase ? "1" : "0");
     if (g_disp && g_disp->showcase) key += "|" + std::to_string(g_disp->galleryMask);
+    if (!ttp::rt::look_in_force().empty()) key += "|look:" + ttp::rt::look_in_force();
     key += "|" + std::to_string(g_disp ? g_disp->renderer->backendId() : 0)
             + "|" + ttp::rt::detail_name(ttp::rt::detail_in_force());
     return key;

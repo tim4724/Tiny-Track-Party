@@ -445,6 +445,11 @@ void n_ttp_display_resize(JNIEnv* env, jclass, jint a0, jint a1) {
     ttp_display_resize((uint32_t) a0, (uint32_t) a1);
 }
 
+void n_ttp_display_review_look(JNIEnv* env, jclass, jbyteArray a0) {
+    CStr s0(env, a0);
+    ttp_display_review_look(s0.get());
+}
+
 void n_ttp_display_safe_insets(JNIEnv* env, jclass, jfloat a0, jfloat a1) {
     (void) env;
     ttp_display_safe_insets((float) a0, (float) a1);
@@ -1479,6 +1484,7 @@ const JNINativeMethod kMethods[] = {
     { "ttp_display_release", "()V", (void*) n_ttp_display_release },
     { "ttp_display_reroster", "([B)I", (void*) n_ttp_display_reroster },
     { "ttp_display_resize", "(II)V", (void*) n_ttp_display_resize },
+    { "ttp_display_review_look", "([B)V", (void*) n_ttp_display_review_look },
     { "ttp_display_safe_insets", "(FF)V", (void*) n_ttp_display_safe_insets },
     { "ttp_display_scale_half_rate", "(I)V", (void*) n_ttp_display_scale_half_rate },
     { "ttp_display_scale_panel_ms", "()D", (void*) n_ttp_display_scale_panel_ms },

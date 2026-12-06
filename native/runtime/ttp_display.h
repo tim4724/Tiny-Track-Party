@@ -272,6 +272,15 @@ TTP_ABI const char* ttp_display_asset_textures(void);
  * it wants to tell the user their spelling was wrong. */
 TTP_ABI void ttp_display_biome(const char* name);
 
+/* THE REVIEW LOOK (DEV): build every scene from here on with the options the
+ * user is shown to compare under `name` (a track's pieces and land authored
+ * `look: name`, and the ground colour the renderer gives a look), and none of
+ * another look's. A LATCHED FLAG like ttp_display_biome; null or "" is the
+ * shipped world. The landmark gallery's review stops are its only caller. It
+ * joins the static scene's key only while set, so a shipping key never grows a
+ * field. */
+TTP_ABI void ttp_display_review_look(const char* name);
+
 /* Build every scene from here on as the ASSET GALLERY (ttp/showcase.h): flat
  * coloured pads, one per biome plus a kit pad, with no race and no single
  * biome palette. A LATCHED FLAG, like ttp_display_biome: it changes what the

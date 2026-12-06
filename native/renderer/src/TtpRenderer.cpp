@@ -1291,6 +1291,7 @@ void TtpRenderer::applyTheme(TrackBin& out, const ttp::rt::Theme& th) {
 
     out.groundKind = th.groundKind;
     out.groundBase = th.groundBase;
+    out.look = th.look;
     out.fogTune = th.fogTune;
     out.keyCol = th.key.color;
     out.keyIntensity = th.key.intensity;

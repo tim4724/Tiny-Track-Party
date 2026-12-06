@@ -408,9 +408,16 @@ function paintCard(m) {
   }
 }
 // A piece picked by hand is no longer the review stop's.
+// A review look belongs to its stop: leaving the stop, any way, is the
+// shipped world again (the lite stage follows the first's look).
+function shipped() {
+  if (lm && lm.look()) lm.look('');
+}
 function leaveStop() {
   if (stopAt < 0) return;
   stopAt = -1;
+  stopRev++;
+  shipped();
   paintReview();
 }
 function place(d) {
@@ -831,7 +838,9 @@ fullBtn.addEventListener('click', () => { toggleFull(); frame.focus(); });
 // `place`), a spot on the lap (`s`, `lat`: the driver's view parked there) or a
 // moment of the race (`step`, paused there, through race cam `cam`; the free
 // one from `eye`, `yaw` and `pitch`, as a note saves its camera). A race
-// stop can also name `s` for Drive past when its camera looks elsewhere.
+// stop can also name `s` for Drive past when its camera looks elsewhere, and
+// any stop a `look`: the review look it is seen in (options built for the
+// user to compare: tracks.js `look`), the shipped world at every other stop.
 // See scripts/review-round.example.json. An item with no stops (an
 // idea, a question) is only read here. Each of an item's `ask` gets an answer
 // field. A verdict (Keep, Rework or Drop, a note and the answers, or the
@@ -844,7 +853,7 @@ const tabBtns = [...tabsBox.querySelectorAll('[data-tab]')];
 const helpBtn = document.getElementById('lm-help');
 const keysBox = document.getElementById('lm-keys');
 const DECISIONS = ['keep', 'rework', 'drop'];
-let round = null, itemAt = -1, stopAt = -1, reviewSaid = '';
+let round = null, itemAt = -1, stopAt = -1, stopRev = 0, reviewSaid = '';
 let listOpen = false;   // the round's list rather than the picked item
 // WHAT WAS TYPED AND NOT YET SAVED WITH A VERDICT, per item: a note and the
 // answers. Kept in this browser under the round's name, so a reload (or a
@@ -911,7 +920,7 @@ function stopLabel(st, withTrack) {
   const what = st.label || (st.piece ? st.piece.replace(/^set-/, '').replace(/-/g, ' ') + (st.place ? ` #${st.place + 1}` : '')
     : st.step != null ? `step ${st.step}` : `s ${st.s}`);
   const view = st.step != null ? 'race' + (st.cam ? ' ' + st.cam : '') : st.s != null ? 'parked' : st.view || 'orbit';
-  return `${withTrack ? (opt ? opt.textContent : st.track) + ' · ' : ''}${upper(what)} · ${view}`;
+  return `${withTrack ? (opt ? opt.textContent : st.track) + ' · ' : ''}${upper(what)} · ${view}${st.look ? ' · ' + st.look : ''}`;
 }
 function paintReview() {
   paintTabs();
@@ -1011,24 +1020,35 @@ function pickItem(i) {
   if (!round || !round.items.length) return;
   itemAt = i;
   stopAt = -1;
+  stopRev++;
   listOpen = false;
   reviewSaid = '';
   state.item = round.items[i].id;
   save();
   paintReview();
   if ((round.items[i].stops || []).length) goStop(0);
+  else shipped();
 }
 function stepItem(d) {
   if (!round) return;
   const n = round.items.length;
   pickItem(itemAt < 0 ? (d > 0 ? 0 : n - 1) : (itemAt + d + n) % n);
 }
+// Each goStop is one request: a stop left (or another picked) while it waits
+// on a build is dropped, and a look it set after the user left is cleared.
 async function goStop(k) {
   const st = round.items[itemAt].stops[k];
   if (!lm || !st) return;
+  const rev = ++stopRev;
   stopAt = k;
   paintReview();
   if (st.track && st.track !== state.track) await setTrack(st.track);
+  if (rev !== stopRev) return;
+  await lm.look(st.look || '');
+  if (rev !== stopRev) {
+    if (stopAt < 0) shipped();
+    return;
+  }
   if (st.step != null) {
     setView('race');
     lm.pause(true);
@@ -1250,7 +1270,8 @@ function followTick() {
   requestAnimationFrame(followTick);
   if (!state.compare || !lm || !lmB || busyB) return;
   const build = lmB.trackId() !== lm.trackId() ? lmB.track(lm.trackId())
-    : lmB.seats() !== lm.seats() ? lmB.players(lm.seats()) : null;
+    : lmB.seats() !== lm.seats() ? lmB.players(lm.seats())
+    : lmB.look() !== lm.look() ? lmB.look(lm.look()) : null;
   if (build) {
     busyB = build.catch(() => {}).then(() => { busyB = null; });
     return;

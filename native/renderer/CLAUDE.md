@@ -622,7 +622,9 @@ to do both:
   any other strand) nor past the band's reach on a bend's inside. A run
   that ends at height (a bridge on, another strand near) slopes on down
   along the road as its nose, short of any lower road: an abutment the deck
-  runs on from. A loft of its own, in the canvas's colour on a straight
+  runs on from. Where a lower road leaves no room for a nose, its own last
+  ring comes down to the land instead: left at height, the run ended in the
+  air as a white sheet with a hard edge under the bridge. A loft of its own, in the canvas's colour on a straight
   slope to the plain, stood out of a tinted field as a wedge, its end cut
   square. The keep-outs (`inBerm`, `bermY`, `bermEdge`) still read the
   builder's rings, which reach at least as far.
