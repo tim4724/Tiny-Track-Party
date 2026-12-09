@@ -6,6 +6,7 @@
 // through the decorated `mid` profile and gave up their hand-tuned furniture then). Only
 // the Playroom Cup's segment-DSL tracks author furniture by hand, in OILS/PADS/BOXES.
 import { GEN_TRACKS, GEN_FURNITURE } from './genTracks.js';
+import { BOX_LANES } from './boxLanes.js';
 
 // Auto-placed furniture for a generated track — tolerant of a not-yet-baked id, so the
 // registry can name a new track BEFORE gen-tracks.mjs runs (the bake pipeline itself
@@ -233,7 +234,6 @@ const PADS = {
 // one item, so a second grab point beats clustering them). The second `u` per track sits
 // on the gentlest open stretch ~0.5 lap from the first — lowest curvature/grade, off the
 // bridge decks and loops (pickups are safe, so a low deck is otherwise fine).
-const BOX_LANES = [-1.05, -0.35, 0.35, 1.05];
 const boxRow = (u) => BOX_LANES.map((lat) => ({ u, lat }));
 const boxRows = (...us) => us.flatMap(boxRow);
 const BOXES = {

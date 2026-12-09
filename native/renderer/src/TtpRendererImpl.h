@@ -946,6 +946,13 @@ struct TtpRenderer::TrackBin {
 // stamps in the render loop.
 constexpr float kBlobShadowAlpha = 0.4f;
 
+// The item box's drawn height (the GLB ships about 0.445 tall), and its
+// contact blob's radius. Most of a car's height, so a box reads from the chase
+// camera (players found 0.3 too small to see; 0.48 closed a row into a wall).
+// Drawn only: the sim collects a box when the car's CENTRE comes within its
+// pickup radius (0.45 u), whatever the box's drawn size.
+constexpr float kBoxHeight = 0.42f;
+
 // The item box's baseColorFactor, a LINEAR multiplier over the kit atlas's
 // purple. The atlas face alone is darker than the deck, so a box read on hue
 // only; this lifts it clear of the road. The white stars ride the same

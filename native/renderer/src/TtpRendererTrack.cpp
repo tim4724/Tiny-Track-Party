@@ -14,9 +14,6 @@
 
 
 namespace {
-// TrackProps sizes the kit box to this height. The GLB ships about 0.445 tall.
-constexpr float kBoxHeight = 0.3f;
-
 // Terrain value noise: integer lattice hash, cosine-eased bilinear blend.
 // Renderer-local and cosmetic — no JS twin, no conformance corpus behind it —
 // but integer-hashed rather than sin-based so every platform draws the same
@@ -4203,10 +4200,8 @@ bool TtpRenderer::buildStatic(const std::string& key, const ttp::RaceTrack& geo,
     // per frame from the snapshot), a banana pool for dropped hazards, and the
     // boost-pad overlays.
     mBoxAsset = loadInstancedProp("item-box.glb", tb.boxes.size(), mBoxInstances);
-    // TrackProps sizes the kit box to BOX_H 0.3 world units (the GLB ships
-    // 0.445 tall) and floats its BASE BOX_FLOAT 0.18 over the deck — the
-    // native pool used to place the raw asset at a 0.42 hover, so the boxes
-    // read half again too big and sat too high.
+    // The kit box is drawn kBoxHeight tall, its BASE floating BOX_FLOAT 0.18
+    // over the deck (the per-frame hover).
     mBoxScale = 1.0f;
     if (mBoxAsset) {
         const filament::Aabb bb = mBoxAsset->getBoundingBox();

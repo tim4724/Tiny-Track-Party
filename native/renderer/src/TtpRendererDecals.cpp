@@ -972,7 +972,7 @@ void TtpRenderer::buildStaticDeckDecals(const TrackBin& tb) {
     // so box i must stay decal i.
     const float3 BOXSH = srgbToLinear(0x1c1a18);
     for (const TrackBin::Box& b : tb.boxes) {
-        pushDisc(b.s, b.lat, 0.3f, BOXSH, kBlobShadowAlpha, 0.55f, 0.82f);
+        pushDisc(b.s, b.lat, kBoxHeight, BOXSH, kBlobShadowAlpha, 0.55f, 0.82f);
     }
 
     // The patches and the pads are deck PAINT now — see buildDeckPaint.

@@ -58,7 +58,9 @@ corpora** — math, trackbuilder and track-sampler — because their oracles hav
 been re-emitted from C++, which makes them the last cross-implementation evidence
 in the tree. One exception: a trackbuilder line for a track the JS builder cannot
 express (a sand strip) is re-emitted from C++ through `record_trackbuilder`, and
-is regression evidence from that commit on; the other lines keep the claim. The
+is regression evidence from that commit on; the other lines keep the claim, all
+but their `furniture.boxes` (and its key), re-emitted when the box rows were
+spread wider. The
 audio, ui, session, schematic, theme, raceflow and roomflow oracles
 were **deleted outright** with their twins; those corpora can never be re-derived from
 JS at all. The `record_*`

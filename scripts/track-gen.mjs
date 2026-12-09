@@ -29,6 +29,7 @@
 // use the same value), and native-track asserts it against the engine on the
 // first build rather than trusting the constant.
 import { init as initNativeTrack, buildTrack, trackSweep, trackFrames, SCALE } from './native-track.mjs';
+import { BOX_LANES } from '../public/shared/boxLanes.js';
 await initNativeTrack();
 const DEG = Math.PI / 180;
 // An angle difference brought into (-pi, pi].
@@ -1006,7 +1007,6 @@ export function placeFurniture(source, { oils = 2, jumps = false } = {}) {
   const oilIdx = [];
   for (let n = 0; n < oils; n++) { const o = pick(costOil, 0.1 * L, null, jumps ? 1000 : Infinity); if (o >= 0) oilIdx.push(o); }
 
-  const BOX_LANES = [-1.05, -0.35, 0.35, 1.05]; // mirrors the catalogue's boxRow lanes
   return {
     oils: oilIdx.map((i, n) => ({ u: u(i), lat: n % 2 === 0 ? 0.7 : -0.7 })),
     pads: [p0, p1].filter((i) => i >= 0).map((i) => ({ u: u(i), lat: 0.0 })),

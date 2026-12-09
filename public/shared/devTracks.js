@@ -5,6 +5,8 @@
 // (Nothing here needs `startU` — the grid-on-a-straight rule is enforced over TRACK_LIST,
 // and these are in no cup.)
 
+import { BOX_LANES } from './boxLanes.js';
+
 export const DEV_TRACKS = {
   // Gate-0 parity scene (docs/native-port/plan.md): ONE compact circuit holding a
   // representative of every renderer-relevant track feature — plain curve, banked
@@ -33,10 +35,7 @@ export const DEV_TRACKS = {
       { kind: 'straight', length: 15 },                                  // west leg (12 + 3 drift)
       { kind: 'arc', radius: 4.185, angle: -90 }                         // NW into the grid
     ],
-    boxes: [
-      { u: 0.035, lat: -1.05 }, { u: 0.035, lat: -0.35 },                // grid item row
-      { u: 0.035, lat: 0.35 }, { u: 0.035, lat: 1.05 }
-    ],
+    boxes: BOX_LANES.map((lat) => ({ u: 0.035, lat })),                 // grid item row
     pads: [
       { u: 0.31, lat: 0 }                                                // authored pad on the crest
     ],
@@ -66,8 +65,7 @@ export const DEV_TRACKS = {
     // cluster sits well inside its straight, clear of the U-turns.
     boxes: [
       { u: 0.045, lat: 0 },                                        // isolated box — feel the radius exactly
-      { u: 0.10, lat: -1.05 }, { u: 0.10, lat: -0.35 },            // the standard 4-lane row
-      { u: 0.10, lat: 0.35 }, { u: 0.10, lat: 1.05 }
+      ...BOX_LANES.map((lat) => ({ u: 0.10, lat }))                // the standard 4-lane row
     ],
     pads: [
       { u: 0.135, lat: 0.9 }                                        // one boost disc, off-centre

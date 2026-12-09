@@ -1612,7 +1612,7 @@ private:
     std::vector<filament::gltfio::FilamentInstance*> mBoxFadeInstances;
     std::vector<filament::gltfio::FilamentInstance*> mBananaInstances;
     std::vector<filament::math::mat4f> mBoxXf; // box anchor bases (world)
-    float mBoxScale = 1.0f;                    // kit box → BOX_H 0.3 world units
+    float mBoxScale = 1.0f;                    // kit box → kBoxHeight world units
     std::vector<float> mBoxCollectT;           // grow+fade burst clocks (TrackProps)
     std::vector<uint8_t> mBoxPrevAvail;        // availability edge detect
     // Scene membership for the box pools (setInstanceInScene state): a collected
