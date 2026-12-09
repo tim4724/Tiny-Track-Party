@@ -979,8 +979,6 @@ const RACE_PERFORMERS = {
   'stop-voices': () => sfx(audioDecide.stopVoices()),
   'item-pickup': (e) => { scene.itemPickup(e.id, e.item); pushHeldItems(); },
   'item-ready': (e) => scene.itemReady(e.id),
-  'rocket-impact': (e) => scene.rocketImpact(e.id),
-  'rocket-expire': (e) => scene.rocketExpire(e.s, e.lat),
   // The board itself was composed and RETAINED behind the room inside the walk
   // — nothing about it crosses to this side, and the op is now bare. What is
   // left to perform is the republish that carries it to the phones.
@@ -1248,11 +1246,12 @@ function prepareNextTrack(next) {
 
 // ---- race events ----
 // The frame's one drain. WHICH events do what — the victory-lap grab that
-// spins no roulette, the rocket-strike burst, the countdown routing, the
+// spins no roulette, the countdown routing, the
 // intermediate board that is skipped when the last human is home, the whole
 // end-of-race order — is the orchestration layer's, decided inside the wasm
 // off the queued events and the three live handles. NO AUDIO HERE: the sounds
-// were decided as the sim fired the events (ttp_audio_bind).
+// were decided as the sim fired the events (ttp_audio_bind). Nor the rocket's
+// fireball: the frame builder reads that off the sim (Game::detonations).
 function drainRaceEvents() {
   if (!session) return;
   const d = flow.drainEvents(session.h, net.flow.handle, {

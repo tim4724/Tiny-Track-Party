@@ -193,7 +193,6 @@ export class Display {
       hold: mod.cwrap('ttp_display_hold', null, ['number']),
       frame: mod.cwrap('ttp_display_frame', 'number', ['number']),
       advance: mod.cwrap('ttp_display_advance', 'number', ['number']),
-      burst: mod.cwrap('ttp_display_burst', null, ['string', 'number', 'number']),
       profileNames: mod.cwrap('ttp_display_profile_names', 'string', []),
       // The two GLB container reads (native/runtime/ttp_glb.h). They were JS
       // right here until the shells stopped being one: deriving a translucent
@@ -800,12 +799,6 @@ export class Display {
   // sees pixels while the frame is still in the drawing buffer, i.e. in the task
   // that drew it.
   repaint() { return this.built && this.frame(0); }
-
-  // A rocket detonation, drawn on the next frame. The renderer cannot infer it:
-  // a rocket that HIT a car detonates ON that car and rides it out, while a
-  // whiff self-destructs at a track point.
-  burstOn(id) { this._fn.burst(JSON.stringify(id), 0, 0); }
-  burstAt(s, lat) { this._fn.burst(null, s, lat); }
 
   // The profile's section names, fixed for the life of the module and so
   // marshalled across once: profileTotal() runs every frame while the perf HUD

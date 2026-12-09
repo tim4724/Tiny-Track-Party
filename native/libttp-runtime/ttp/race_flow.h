@@ -88,7 +88,7 @@ enum class Op {
   REVEAL_CHROME, HOLD_CHROME, RESET_SCENE_CARS, CREATE_SESSION, TRANSITION,
   BIND_SESSION, PAINT_HUD, START_COUNTDOWN, SHOW_COUNTDOWN,
   BROADCAST_COUNTDOWN, REFRESH_AUTO_PAUSE, START_MUSIC, STOP_MUSIC,
-  STOP_VOICES, ITEM_PICKUP, ITEM_READY, ROCKET_IMPACT, ROCKET_EXPIRE,
+  STOP_VOICES, ITEM_PICKUP, ITEM_READY,
   BROADCAST_STANDINGS, APPLY_RACE_POINTS, ARM_RESULTS, SHOW_RESULTS,
   ARM_INTERMISSION, CLEAR_INTERMISSION, SERIES_ADVANCE,
   CLEAR_SERIES, SET_TRACK_FROM_SERIES, SET_TRACK, DISPOSE_SESSION,
@@ -200,8 +200,7 @@ struct Effect {
   std::string str;        // screen | to | trackId | item
   OptStr forceItem;       // create-session, null when there is no ?item override
 
-  Id id, id2;             // item-pickup/item-ready/rocket-impact/remove/stop-car-audio; rekey pairs
-  double s = 0, lat = 0;  // rocket-expire's track point
+  Id id, id2;             // item-pickup/item-ready/remove/stop-car-audio; rekey pairs
 
   std::vector<SceneCar> cars;      // reset-scene-cars
   std::vector<FieldEntry> field;   // set-field
@@ -545,16 +544,16 @@ Effects raceStart(const std::string& trackId, bool audioReady);
 
 // A race event, filtered to what the shell must do about it. No audio: a
 // pickup, a banana, a spin and a lap chime are decided into sound inside the
-// wasm as the sim fires them. `fastForwarding` silences the visuals for the
+// wasm as the sim fires them, and no world visual: a rocket's fireball, like
+// everything else in the scene, is read off the sim by the frame builder
+// (Game::detonations). `fastForwarding` silences the HUD's roulette for the
 // same reason it silences the sound — the burst is skipping, not racing.
 struct RaceEvent {
   bool present = false;
   std::string type;
   Id id;
   std::string item;
-  std::string cause;
   bool finished = false;
-  double s = 0, lat = 0;
 };
 Effects raceEvent(const RaceEvent& e, bool fastForwarding, bool humansAllDone);
 

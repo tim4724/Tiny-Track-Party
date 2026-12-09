@@ -324,7 +324,6 @@ int ttp_display_build(const char* trackId, const char* rosterJson) {
     ttp::rt::newField(*g_disp);
     g_disp->nameTags.clear();
     g_disp->tagCover.clear();
-    g_disp->bursts.clear();
     // What this build made that is worth keeping between runs. HERE and not in
     // the shell: whether a blob is worth staging is entirely engine knowledge
     // (does the store hold it, did these bytes come from the store, did the
@@ -772,27 +771,7 @@ void ttp_display_shadows(int enabled) {
 }
 
 void ttp_display_hold(int held) {
-    if (!g_disp) return;
-    g_disp->hold = held != 0;
-    if (!g_disp->hold) { g_disp->held.clear(); return; }
-    // Freeze the poses already on screen and drop every motion cue with them,
-    // so the held field neither drives nor spins its wheels.
-    for (TtpCarInput& c : g_disp->held) atRest(c);
-}
-
-void ttp_display_burst(const char* idJson, double s, double lat) {
-    if (!g_disp) return;
-    TtpBurstInput b{};
-    b.car = -1;
-    b.s = (float) s;
-    b.lat = (float) lat;
-    const ScalarId id = ttp::parse_scalar_id(idJson);
-    if (!id.isNull()) {
-        for (size_t i = 0; i < g_disp->roster.size(); i++) {
-            if (g_disp->roster[i] == id) { b.car = (int32_t) i; b.s = 0; b.lat = 0; break; }
-        }
-    }
-    g_disp->bursts.push_back(b);
+    if (g_disp) ttp::rt::setHold(*g_disp, held != 0);
 }
 
 // ---------------------------------------------------------------------------

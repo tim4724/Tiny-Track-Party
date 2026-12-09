@@ -845,6 +845,13 @@ void Game::spinOut(Car& c, const std::string& cause) {
   Event e; e.type = "spin"; e.id = c.id; e.cause = cause; emit(e);
 }
 
+// Bounded: the renderer reads each entry on the next frame, and more than a
+// handful going off in one frame is more than it draws anyway.
+void Game::detonate(Id car, double s, double lat) {
+  if (detonations_.size() >= 8) detonations_.erase(detonations_.begin());
+  detonations_.push_back({elapsed_, car, s, lat});
+}
+
 void Game::stepRockets(double dt) {
   if (rockets_.empty()) return;
   double L = length_;
@@ -860,7 +867,11 @@ void Game::stepRockets(double dt) {
       r.v += js_max(-accel * dt, js_min(accel * dt, vWant - r.v));
       r.s += js_min(r.v * dt, fwd);
       r.lat += (t->lat - r.lat) * js_min(1.0, ROCKET_HOME * dt);
-      if (fwd <= ROCKET_HIT && r.life >= ROCKET_MIN_LIFE) { spinOut(*t, "rocket"); r.hit = true; }
+      if (fwd <= ROCKET_HIT && r.life >= ROCKET_MIN_LIFE) {
+        spinOut(*t, "rocket");
+        detonate(t->id, 0, 0);
+        r.hit = true;
+      }
     } else {
       r.targetId = Id::None();
       r.v += js_max(-ROCKET_DECEL * dt, js_min(ROCKET_ACCEL * dt, ROCKET_WHIFF_SPEED - r.v));
@@ -868,6 +879,7 @@ void Game::stepRockets(double dt) {
     }
     if (!r.hit && r.life > ROCKET_LIFE) {
       Event e; e.type = "rocket_expire"; e.id = Id::Num(r.id); e.s = wrap_s(r.s, L); e.lat = r.lat; emit(e);
+      detonate(Id::None(), e.s, e.lat);
       r.hit = true;
     }
   }

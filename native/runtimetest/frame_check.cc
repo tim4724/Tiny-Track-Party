@@ -520,7 +520,7 @@ void testCarsAndRoster(const GameTrack& track) {
   checkU(h->carCount, 4, "carCount is the ROSTER size, not the field size");
   checkU(h->viewCount, 1, "no cells means one overview view");
   checkU(h->boxCount, (uint32_t)game.boxes().size(), "boxCount");
-  checkU(h->burstCount, 0, "no bursts queued");
+  checkU(h->burstCount, 0, "no detonations, no bursts");
   checkU(h->flags & TTP_FRAME_DIVIDERS, TTP_FRAME_DIVIDERS,
          "the cell dividers are on unless a shell says otherwise");
   checkU(h->hudCount, 0, "no cells means no cell overlays");
@@ -1856,8 +1856,8 @@ void testRaceViews(const GameTrack& track) {
 }
 
 // ---------------------------------------------------------------------------
-// 7. The props: box availability, the banana liveness filter, the rocket wrap,
-//    the burst queue drain and the scene clock.
+// 7. The props: box availability, the banana liveness filter, the rocket wrap
+//    and the scene clock.
 // ---------------------------------------------------------------------------
 void testProps(const BuiltRaceTrack& base) {
   // A fresh track, with two authored bananas spliced in. Authored bananas
@@ -1927,8 +1927,6 @@ void testProps(const BuiltRaceTrack& base) {
 
   DisplayState d = freshState();
   d.roster = {P0, P1, P2};
-  d.bursts.push_back(TtpBurstInput{-1, 42.5f, 0.5f});
-  d.bursts.push_back(TtpBurstInput{2, 0.0f, 0.0f});
 
   const TtpFrameInput* h = rt::buildFrame(d, &game, DT, caseAspect(d));
 
@@ -1951,17 +1949,99 @@ void testProps(const BuiltRaceTrack& base) {
   checkF(ttp_frame_rockets(h)[1].lat, -1.25f, "rocket 1 lateral");
   check(ttp_frame_rockets(h)[0].s != (float)(len + 12.5), "premise: the wrap actually moved it");
 
-  checkU(h->burstCount, 2, "both queued detonations are on this frame");
-  check(ttp_frame_bursts(h)[0].car == -1 && ttp_frame_bursts(h)[0].s == 42.5f &&
-            ttp_frame_bursts(h)[0].lat == 0.5f,
-        "a whiff burst carries its track position");
-  check(ttp_frame_bursts(h)[1].car == 2, "a hit burst carries its victim's slot");
-  check(d.bursts.empty(), "the burst queue is drained by the frame that carries it");
-
   checkF(h->sceneT, DT, "the scene clock starts at the first dt");
   h = rt::buildFrame(d, &game, DT, caseAspect(d));
-  checkU(h->burstCount, 0, "a drained queue does not repeat itself");
   checkF(h->sceneT, DT + DT, "the scene clock accumulates");
+}
+
+// ---------------------------------------------------------------------------
+// 7a. The fireballs (takeDetonations): each detonation in the sim's log once,
+//     on the frame after the step that fired it, a hit on its victim's slot and
+//     a whiff at its track point; none for what the log held before the
+//     picture or the field began, or for what went off under a hold.
+// ---------------------------------------------------------------------------
+void testDetonations(const GameTrack& track) {
+  Game game(threePlayers(), track, nullptr);
+  DisplayState d = freshState();
+  d.roster = {P0, P1, P2};
+  const auto frame = [&] { return rt::buildFrame(d, &game, DT, caseAspect(d)); };
+  // Steps the sim a frame at a time until `until` holds, and sums the bursts.
+  struct Seen { uint32_t bursts = 0; TtpBurstInput last{}; };
+  const auto race = [&](auto until) {
+    Seen seen;
+    for (int i = 0; i < 60 * 15 && !until(); i++) {
+      game.update(DT_MS);
+      const TtpFrameInput* h = frame();
+      seen.bursts += h->burstCount;
+      if (h->burstCount) seen.last = ttp_frame_bursts(h)[h->burstCount - 1];
+    }
+    return seen;
+  };
+
+  // A hit: the car at the back of the grid fires at the one ahead of it.
+  Car* back = game.cars()[0].get();
+  for (const auto& c : game.cars()) if (c->totalS < back->totalS) back = c.get();
+  back->item = "rocket";
+  check(game.useItem(back->id), "premise: the rocket fires");
+  checkU(frame()->burstCount, 0, "nothing has gone off yet");
+  Seen hit = race([&] { return !game.detonations().empty(); });
+  const bool didHit = !game.detonations().empty() && !game.detonations().back().car.isNull();
+  check(didHit, "premise: the rocket hit a car");
+  checkU(hit.bursts, 1, "a hit is one fireball");
+  check(didHit && hit.last.car >= 0 && (size_t) hit.last.car < d.roster.size() &&
+            d.roster[hit.last.car] == game.detonations().back().car,
+        "…on its victim's slot");
+  checkU(frame()->burstCount, 0, "…started once");
+
+  // A whiff: an untargeted rocket runs out at a track point.
+  const auto whiffAfter = [&](size_t n) {
+    game.stageRocket(game.cars()[2]->totalS + 30, 0.5, 9.0, P2);
+    return [&game, n] { return game.detonations().size() > n; };
+  };
+  Seen whiff = race(whiffAfter(1));
+  check(game.detonations().size() == 2, "premise: the rocket ran out");
+  checkU(whiff.bursts, 1, "a whiff is one fireball");
+  check(game.detonations().size() == 2 && whiff.last.car == -1 &&
+            whiff.last.s == (float) game.detonations().back().s &&
+            whiff.last.lat == (float) game.detonations().back().lat,
+        "…at the point it ran out");
+
+  // Under a hold, nothing starts, and the release does not replay it.
+  rt::setHold(d, true);
+  Seen held = race(whiffAfter(2));
+  check(game.detonations().size() == 3, "premise: a rocket ran out under the hold");
+  checkU(held.bursts, 0, "a held field starts no fireball");
+  rt::setHold(d, false);
+  checkU(frame()->burstCount, 0, "…and its release replays none");
+
+  // Steps with no frame between them (the sim outrunning the picture) still
+  // reach the next frame: the control for the two cases after it.
+  const auto stepUntil = [&](auto until) {
+    for (int i = 0; i < 60 * 15 && !until(); i++) game.update(DT_MS);
+  };
+  stepUntil(whiffAfter(3));
+  check(game.detonations().size() == 4, "premise: a rocket ran out between frames");
+  checkU(frame()->burstCount, 1, "what went off between frames starts on the next");
+
+  // The end-of-race fast-forward: a hold taken and released with no frame
+  // between, the sim stepped inside it. Its release replays none.
+  rt::setHold(d, true);
+  stepUntil(whiffAfter(4));
+  rt::setHold(d, false);
+  check(game.detonations().size() == 5, "premise: a rocket ran out inside the fast-forward");
+  checkU(frame()->burstCount, 0, "what went off inside a frameless hold starts no fireball");
+
+  // A new field (a build, a bind) starts nothing the log held before it.
+  stepUntil(whiffAfter(5));
+  rt::newField(d);
+  check(game.detonations().size() == 6, "premise: a rocket ran out before the new field");
+  checkU(frame()->burstCount, 0, "a new field starts nothing the log already held");
+
+  // A picture that begins on a log already holding entries starts none of them.
+  DisplayState fresh = freshState();
+  fresh.roster = {P0, P1, P2};
+  checkU(rt::buildFrame(fresh, &game, DT, caseAspect(fresh))->burstCount, 0,
+         "a first sight of the log starts nothing it already held");
 }
 
 // ---------------------------------------------------------------------------
@@ -3006,6 +3086,7 @@ int main() {
   testCellHud(bt.game);
   testHud(bt.game);
   testProps(bt);
+  testDetonations(bt.game);
   testShowcaseExhibits(bt.game);
   testNameTags();
   testNameTagCover();

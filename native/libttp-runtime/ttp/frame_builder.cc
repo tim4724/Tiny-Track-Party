@@ -25,6 +25,7 @@ void newField(DisplayState& d) {
     d.coverChase = {};
     d.lens = {};
     d.steerBar.clear();
+    d.detonationsOf = nullptr;
 }
 
 // Drop every motion cue but keep the pose — what "held" means (ttp_display_hold).
@@ -32,6 +33,15 @@ void atRest(TtpCarInput& c) {
     c.spd = c.steer = c.steerYaw = c.brake = c.spin = c.scrub = 0;
     c.hop = c.drift = c.driftHeat = c.driftWind = 0;
     c.boostMul = 1;
+}
+
+void setHold(DisplayState& d, bool held) {
+    d.hold = held;
+    if (!held) { d.held.clear(); return; }
+    // Freeze the poses already on screen and drop every motion cue with them,
+    // so the held field neither drives nor spins its wheels.
+    for (TtpCarInput& c : d.held) atRest(c);
+    d.detonationsOf = nullptr;
 }
 
 float driftHop(float t) {
@@ -146,6 +156,36 @@ std::vector<const Car*> slotCars(const DisplayState& d, const Game* eng) {
     return cars;
 }
 
+// The fireballs this frame starts: each detonation in the sim's log
+// (Game::detonations) once, on the first frame built after the step that
+// fired it, a hit riding its victim's slot. A frame with no cursor on the log
+// starts none and only marks what is there as seen: newField forgets the
+// cursor (a build, a bind), and so does a hold (setHold, and every held frame),
+// so its release replays nothing that went off under it — the end-of-race
+// fast-forward runs inside one, with no frame.
+void takeDetonations(DisplayState& d, const Game* eng, const std::vector<const Car*>& cars) {
+    d.bursts.clear();
+    if (!eng || d.hold) { d.detonationsOf = nullptr; return; }
+    const auto& log = eng->detonations();
+    const bool fresh = eng != d.detonationsOf;
+    if (fresh) d.detonationSeen = -1;
+    if (!fresh) {
+        for (const Game::Detonation& det : log) {
+            if (det.t <= d.detonationSeen) continue;
+            TtpBurstInput b{-1, (float) det.s, (float) det.lat};
+            if (!det.car.isNull()) {
+                auto slot = std::find_if(cars.begin(), cars.end(),
+                                         [&](const Car* c) { return c && c->id == det.car; });
+                if (slot == cars.end()) continue;  // a car this scene does not draw
+                b = TtpBurstInput{(int32_t) (slot - cars.begin()), 0, 0};
+            }
+            d.bursts.push_back(b);
+        }
+    }
+    d.detonationsOf = eng;
+    if (!log.empty()) d.detonationSeen = log.back().t;
+}
+
 // Views: one chase camera per cell car, or a single overview when no car
 // owns a cell (the lobby's attract race, the gallery, a track preview).
 //
@@ -178,6 +218,7 @@ bool filmsScenery(const DisplayState& d, const Game* eng) {
 TtpFrameInput* buildFrame(DisplayState& d, const Game* eng, float dt,
                           float cellAspect) {
     const std::vector<const Car*> cars = slotCars(d, eng);
+    takeDetonations(d, eng, cars);
     const bool raceCams = raceCamsFor(d, cars);
     uint32_t viewCount = raceCams ? (uint32_t) d.cells.size() : 1;
     // The renderer owns the rect — it fits the grid as ONE piece, so a cell is a
@@ -559,7 +600,6 @@ TtpFrameInput* buildFrame(DisplayState& d, const Game* eng, float dt,
 
     auto* outBursts = const_cast<TtpBurstInput*>(ttp_frame_bursts(head));
     for (size_t i = 0; i < d.bursts.size(); i++) outBursts[i] = d.bursts[i];
-    d.bursts.clear();
 
     // Cell overlays. The steer bar mirrors the PHONE's own bar, so it carries
     // `Car::steer` — the raw tilt — where the car cues twenty lines up carry

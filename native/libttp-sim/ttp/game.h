@@ -352,6 +352,11 @@ class Game {
   // a box is available when its cooldown has run out, a rocket's `s` wraps.
   const std::vector<BoxRt>& boxes() const { return boxes_; }
   const std::vector<RocketRt>& rockets() const { return rockets_; }
+  // The last few rocket detonations, newest last, for the renderer's fireball:
+  // it outlives the rocket, which leaves rockets() on the step it goes off.
+  // `car` is the car it hit, or none for a rocket that ran out at (s, lat).
+  struct Detonation { double t; Id car; double s, lat; };
+  const std::vector<Detonation>& detonations() const { return detonations_; }
   // cars in insertion order (Map iteration order).
   const std::vector<std::unique_ptr<Car>>& cars() const { return cars_; }
   // The half-extents the car collides with: its own, or the monster truck's
@@ -438,6 +443,8 @@ class Game {
   long bananaSeqAtStep_ = 0;
   std::vector<RocketRt> rockets_;
   long rocketSeq_ = 0;
+  std::vector<Detonation> detonations_;
+  void detonate(Id car, double s, double lat);
   Mulberry32 rng_{1};
   std::unique_ptr<RacingLine> racingLine_;
   // Scratch reused by resolveCollisions() and rank() so the per-tick path

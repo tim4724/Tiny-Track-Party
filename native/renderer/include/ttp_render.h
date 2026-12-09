@@ -169,7 +169,8 @@ typedef struct TtpRocketInput {
  * matters most: a rocket that HIT a car detonates ON that car, and the car
  * keeps driving — so a burst pinned to the impact point immediately falls
  * behind its victim's own chase camera, i.e. the one player guaranteed to be
- * looking at it never sees it. The events carry which of the two it was:
+ * looking at it never sees it. The sim's detonation log (Game::detonations,
+ * read by the frame builder) says which of the two it was:
  *   car >= 0  — a hit on that car (index into cars[]); the fireball rides it
  *   car <  0  — a whiff self-destruct at track position (s, lat) */
 typedef struct TtpBurstInput {

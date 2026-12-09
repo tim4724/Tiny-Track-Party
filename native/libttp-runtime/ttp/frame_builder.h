@@ -194,7 +194,11 @@ struct DisplayState {
 
     float sceneT = 0;                   // cosmetic clock (see TtpFrameInput.sceneT)
     float orbitAngle = 0;
-    std::vector<TtpBurstInput> bursts;  // queued since the last frame
+    // The detonations this frame starts (takeDetonations), and the cursor on
+    // the sim's log: whose log, and the newest entry already handled.
+    std::vector<TtpBurstInput> bursts;
+    const Game* detonationsOf = nullptr;
+    double detonationSeen = -1;
     std::vector<uint8_t> frame;         // TtpFrameInput scratch, reused every frame
     // TtpHudBlock scratch (ttp/hud.h), likewise reused. The HUD is a ~6 Hz POLL
     // rather than a per-frame push — the one element that needed 60 Hz, the
@@ -212,6 +216,11 @@ void newField(DisplayState& d);
 
 // Freeze one car: pose kept, every motion cue dropped (see the definition).
 void atRest(TtpCarInput& c);
+
+// ttp_display_hold: freeze the field on screen at rest, or let it go. A hold
+// also forgets the detonation cursor (takeDetonations), so its release starts
+// no fireball for what went off under it.
+void setHold(DisplayState& d, bool held);
 
 // The pose a car is DRAWN at, read back off the frame's own car input — what
 // a camera follows when the picture and the sim may disagree (a held field).

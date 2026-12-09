@@ -1097,13 +1097,6 @@ export class Stage {
     }
   }
 
-  // ---- effects the renderer can't infer ---------------------------------------
-
-  // A rocket that HIT a car detonates ON that car and rides it out; a whiff
-  // self-destructs at a track point. Only the event knows which.
-  rocketImpact(id) { if (this.display) this.display.burstOn(id); }
-  rocketExpire(s, lat) { if (this.display) this.display.burstAt(s, lat); }
-
   // Force the distance fog fully OFF (the gallery grid and the free-cam
   // inspector want the whole circuit with zero haze). Left enabled, the renderer
   // picks the profile by camera mode each frame — tight race fog for the chase

@@ -22,7 +22,7 @@
  * renderer's ROSTER SLOT — the order the shell handed ttp_display_build, which
  * is where a car's model and livery were baked. So slot i is the car the shell
  * itself named i, and the shell maps back through the list it authored. That is
- * the same identity ttp_display_burst and TtpCellHudInput already use, and it is
+ * the same identity TtpBurstInput and TtpCellHudInput already use, and it is
  * the answer to the objection that killed the earlier packed-readback proposal:
  * nothing here assumes the live field is dense, contiguous or ordered like the
  * sim's. A slot whose car is not in the bound session (a forfeit, a scene built

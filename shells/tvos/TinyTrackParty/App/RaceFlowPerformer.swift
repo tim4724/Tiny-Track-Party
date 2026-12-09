@@ -166,16 +166,6 @@ struct RaceFlowPerformer {
         case "item-ready":
             if let id = EngineIdentity.from(e["id"]) { game.itemReady(id) }
 
-        case "rocket-impact":
-            if let id = EngineIdentity.from(e["id"]) {
-                game.display.burst(id: id, s: 0, lat: 0)
-            }
-
-        case "rocket-expire":
-            game.display.burst(id: nil,
-                               s: e["s"] as? Double ?? 0,
-                               lat: e["lat"] as? Double ?? 0)
-
         // ---- the finish --------------------------------------------------
         // The board itself was composed and RETAINED behind the room inside the
         // walk — nothing about it crosses to this side, and the op is now bare.
@@ -288,7 +278,7 @@ struct RaceFlowPerformer {
         "paint-hud", "start-countdown", "show-countdown",
         "broadcast-countdown", "refresh-auto-pause", "persist-progression",
         "start-music", "stop-music", "stop-voices",
-        "stop-car-audio", "item-pickup", "item-ready", "rocket-impact", "rocket-expire",
+        "stop-car-audio", "item-pickup", "item-ready",
         "broadcast-standings", "arm-results", "show-results",
         "arm-intermission", "clear-intermission",
         "dispose-session", "fade-to-lobby", "remove-scene-car",

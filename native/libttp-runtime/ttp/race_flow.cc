@@ -43,8 +43,6 @@ const char* key(Op op) {
     case Op::STOP_VOICES: return "stop-voices";
     case Op::ITEM_PICKUP: return "item-pickup";
     case Op::ITEM_READY: return "item-ready";
-    case Op::ROCKET_IMPACT: return "rocket-impact";
-    case Op::ROCKET_EXPIRE: return "rocket-expire";
     case Op::BROADCAST_STANDINGS: return "broadcast-standings";
     case Op::APPLY_RACE_POINTS: return "apply-race-points";
     case Op::ARM_RESULTS: return "arm-results";
@@ -661,14 +659,6 @@ Effects raceEvent(const RaceEvent& ev, bool fastForwarding, bool humansAllDone) 
     // spinning, because a press buffered during the reel fires on this tick.
     if (ev.type == "item_ready") {
       e = mk(Op::ITEM_READY); e.id = ev.id; out.push_back(e);
-    }
-    // Rocket strike: a one-shot impact burst on the target.
-    if (ev.type == "spin" && ev.cause == "rocket") {
-      e = mk(Op::ROCKET_IMPACT); e.id = ev.id; out.push_back(e);
-    }
-    // A rocket self-destructing at the end of its flight (a whiff).
-    if (ev.type == "rocket_expire") {
-      e = mk(Op::ROCKET_EXPIRE); e.s = ev.s; e.lat = ev.lat; out.push_back(e);
     }
   }
   if (ev.type != "finish") return out;

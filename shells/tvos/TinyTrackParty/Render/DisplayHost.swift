@@ -927,13 +927,6 @@ final class DisplayHost {
     /// otherwise be seen whipping across the track).
     func hold(_ held: Bool) { ttp_display_hold(held ? 1 : 0) }
 
-    /// A rocket detonation, drawn on the next frame. The renderer cannot infer
-    /// it: a rocket that HIT a car detonates ON that car and rides it out, while
-    /// a whiff self-destructs at a track point. `id` nil is the whiff.
-    func burst(id: EngineIdentity?, s: Double, lat: Double) {
-        ttp_display_burst(id?.json, s, lat)
-    }
-
     // MARK: - Readback
 
     /// Where the split-screen cells are, in POINTS, top-left origin, in cell

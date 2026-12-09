@@ -1927,14 +1927,14 @@ void TtpRenderer::renderWorld(const TtpFrameInput& input, const TtpCarInput* car
             mLastCar0 = c0;
             mLastCarN = cN;
         }
-        // Detonations, as the engine reported them this frame.
+        // Detonations, as the sim logged them since the last frame.
         //
         // This used to be INFERRED from rocketCount dropping, and the burst was
         // pinned to the rocket's last known spot. That is exactly wrong for a
         // HIT: the rocket detonates on a car, the car drives on, and the burst
         // is left behind — so the victim's own chase camera, the one view
         // guaranteed to be pointed at it, is the only view that never sees it.
-        // The events say which case it is, so the fireball can ride the car out
+        // The log says which case it is, so the fireball can ride the car out
         // like the JS does (TrackProps IMPACT_FOLLOW) while the shockwave ring
         // stays put at the impact point.
         //

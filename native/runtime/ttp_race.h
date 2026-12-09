@@ -211,7 +211,8 @@ TTP_ABI const char* ttp_race_start_live_json(int roomHandle, int sceneReady,
  * track, read off the handle: the shell hands it to ttp_audio_music as is.
  *
  *   audioReady        the device can play (a locked AudioContext picks no song)
- *   fastForwarding    inside the AI-only fast-forward burst: visuals silenced
+ *   fastForwarding    inside the AI-only fast-forward burst: the item HUD's
+ *                     effects silenced
  *   intermissionMs    ttp_race_intermission_ms(), or the E2E override — also
  *                     the budget the retained board's cup chip is priced in
  *   nowMs             the shell's clock (the intermission deadline is absolute)

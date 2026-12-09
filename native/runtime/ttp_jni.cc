@@ -257,11 +257,6 @@ jint n_ttp_display_build(JNIEnv* env, jclass, jbyteArray a0, jbyteArray a1) {
     return (jint) ttp_display_build(s0.get(), s1.get());
 }
 
-void n_ttp_display_burst(JNIEnv* env, jclass, jbyteArray a0, jdouble a1, jdouble a2) {
-    CStr s0(env, a0);
-    ttp_display_burst(s0.get(), (double) a1, (double) a2);
-}
-
 void n_ttp_display_camera(JNIEnv* env, jclass, jint a0) {
     (void) env;
     ttp_display_camera((int) a0);
@@ -1449,7 +1444,6 @@ const JNINativeMethod kMethods[] = {
     { "ttp_display_blob_ready", "()[B", (void*) n_ttp_display_blob_ready },
     { "ttp_display_blob_wrote", "([B)V", (void*) n_ttp_display_blob_wrote },
     { "ttp_display_build", "([B[B)I", (void*) n_ttp_display_build },
-    { "ttp_display_burst", "([BDD)V", (void*) n_ttp_display_burst },
     { "ttp_display_camera", "(I)V", (void*) n_ttp_display_camera },
     { "ttp_display_car_pose", "(IDD)V", (void*) n_ttp_display_car_pose },
     { "ttp_display_car_pose_clear", "()V", (void*) n_ttp_display_car_pose_clear },

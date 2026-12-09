@@ -15,7 +15,7 @@ import java.nio.ByteBuffer
 
 @Suppress("FunctionName", "unused")
 object Ttp {
-    /** Registers all 251 natives via JNI_OnLoad; a mismatch fails here. */
+    /** Registers all 250 natives via JNI_OnLoad; a mismatch fails here. */
     fun load() { System.loadLibrary("ttp_runtime_android") }
 
     external fun ttp_add_bot(h: Int, idJson: ByteArray?, caution: Double, laneBias: Double, aiSeed: Int, statsJsonOrNull: ByteArray?)
@@ -48,7 +48,6 @@ object Ttp {
     external fun ttp_display_blob_ready(): ByteArray?
     external fun ttp_display_blob_wrote(name: ByteArray?)
     external fun ttp_display_build(trackId: ByteArray?, rosterJson: ByteArray?): Int
-    external fun ttp_display_burst(idJson: ByteArray?, s: Double, lat: Double)
     external fun ttp_display_camera(mode: Int)
     external fun ttp_display_car_pose(cell: Int, s: Double, lat: Double)
     external fun ttp_display_car_pose_clear()

@@ -1107,14 +1107,6 @@ class DisplayHost(
     }
 
     /**
-     * A rocket detonation, queued for the NEXT frame. The renderer cannot infer
-     * these: a rocket that hit a car detonates ON that car and rides it out, while
-     * a whiff self-destructs at a track point.
-     */
-    fun burst(id: EngineId?, s: Double, lat: Double) =
-        Ttp.ttp_display_burst(id?.let { TtpJson.arg(it.json) }, s, lat)
-
-    /**
      * This process will never build a scene (a harness board on paper), so its
      * Vulkan boot is no verdict on the driver — see [VulkanPolicy.withdrawAttempt].
      * A no-op once a frame has presented or the engine is GL.

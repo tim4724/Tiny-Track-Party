@@ -192,7 +192,7 @@ class LobbyDemo {
 
         // BARE start (< 0): racing from frame 0, no countdown. A countdown of ZERO
         // is not the same thing: it still runs the countdown state machine, whose
-        // GO rides the event drain, and this demo deliberately never drains events
+        // GO rides the event drain, and this demo deliberately acts on no events
         // (it is scenery) — so the grid sat parked at the gantry forever, a track
         // preview with no ongoing race.
         Ttp.ttp_session_start(handle, -1)
@@ -207,6 +207,11 @@ class LobbyDemo {
      * times, so they lurched back and forth against the scenery.
      */
     fun step(dt: Double) {
-        if (handle != 0) Ttp.ttp_update(handle, dt * 1000)
+        if (handle == 0) return
+        Ttp.ttp_update(handle, dt * 1000)
+        // Nothing here acts on the race's events (its fireballs are the frame
+        // builder's, read off the sim), but they queue until drained, and an
+        // endless race fires them for as long as the lobby is up.
+        Ttp.ttp_events_json(handle)
     }
 }

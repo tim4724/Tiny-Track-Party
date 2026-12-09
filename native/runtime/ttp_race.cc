@@ -176,10 +176,7 @@ race::RaceEvent eventOf(const Value& e) {
   ev.type = json::str_field(e, "type");
   ev.id = idOf(e.find("id"));
   ev.item = json::str_field(e, "item");
-  ev.cause = json::str_field(e, "cause");
   ev.finished = json::truthy(e.find("finished"));
-  ev.s = json::num_field(e, "s");
-  ev.lat = json::num_field(e, "lat");
   return ev;
 }
 
@@ -303,13 +300,8 @@ Value effectVal(const race::Effect& e) {
       v.set("item", Value::Str(e.str));
       break;
     case race::Op::ITEM_READY:
-    case race::Op::ROCKET_IMPACT:
     case race::Op::REMOVE_SCENE_CAR:
     case race::Op::STOP_CAR_AUDIO: v.set("id", e.id.toValue()); break;
-    case race::Op::ROCKET_EXPIRE:
-      v.set("s", Value::Num(e.s));
-      v.set("lat", Value::Num(e.lat));
-      break;
     case race::Op::ARM_RESULTS: v.set("ms", Value::Num(e.num)); break;
     case race::Op::ARM_INTERMISSION:
       v.set("ms", Value::Num(e.num));

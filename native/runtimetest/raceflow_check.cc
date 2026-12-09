@@ -321,13 +321,8 @@ Value effectVal(const race::Effect& e) {
       v.set("item", Value::Str(e.str));
       break;
     case race::Op::ITEM_READY:
-    case race::Op::ROCKET_IMPACT:
     case race::Op::REMOVE_SCENE_CAR:
     case race::Op::STOP_CAR_AUDIO: v.set("id", e.id.toValue()); break;
-    case race::Op::ROCKET_EXPIRE:
-      v.set("s", Value::Num(e.s));
-      v.set("lat", Value::Num(e.lat));
-      break;
     case race::Op::BROADCAST_STANDINGS: v.set("over", Value::Bool(e.over)); break;
     case race::Op::ARM_RESULTS: v.set("ms", Value::Num(e.num)); break;
     case race::Op::ARM_INTERMISSION:
@@ -480,8 +475,6 @@ void applyEffect(Shell& s, const race::Effect& e) {
     case race::Op::STOP_VOICES:
     case race::Op::ITEM_PICKUP:
     case race::Op::ITEM_READY:
-    case race::Op::ROCKET_IMPACT:
-    case race::Op::ROCKET_EXPIRE:
     case race::Op::APPLY_RACE_POINTS:
     case race::Op::SHOW_RESULTS:
     case race::Op::SET_TRACK_FROM_SERIES:
@@ -688,10 +681,7 @@ Value runStep(Shell& s, const std::string& op, const Value& in) {
       ev.type = json::str_field(*e, "type");
       ev.id = idOf(e->find("id"));
       ev.item = json::str_field(*e, "item");
-      ev.cause = json::str_field(*e, "cause");
       ev.finished = json::truthy(e->find("finished"));
-      ev.s = json::num_field(*e, "s");
-      ev.lat = json::num_field(*e, "lat");
     }
     race::Effects es = race::raceEvent(ev, json::truthy(in.find("fastForwarding")),
                                        json::truthy(in.find("humansAllDone")));

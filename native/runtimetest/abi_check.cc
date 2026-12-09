@@ -4551,10 +4551,7 @@ race::RaceEvent raceEventOf(const Value& e) {
   ev.type = json::str_field(e, "type");
   ev.id = json::id_of<race::Id>(e.find("id"));
   ev.item = json::str_field(e, "item");
-  ev.cause = json::str_field(e, "cause");
   ev.finished = json::truthy(e.find("finished"));
-  ev.s = json::num_field(e, "s");
-  ev.lat = json::num_field(e, "lat");
   return ev;
 }
 

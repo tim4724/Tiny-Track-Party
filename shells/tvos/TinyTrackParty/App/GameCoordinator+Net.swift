@@ -190,7 +190,7 @@ extension GameCoordinator {
     }
 
     /// The frame's one drain. WHICH events do what — the countdown routing, the
-    /// GO beat, the rocket-strike burst, the intermediate board skipped when
+    /// GO beat, the intermediate board skipped when
     /// the last human is home, the whole end-of-race order (points banked
     /// against the room's series BEFORE the board effects) — is decided inside
     /// the wasm off the queued events and the two live handles

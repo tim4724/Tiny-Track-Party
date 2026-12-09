@@ -757,12 +757,6 @@ TTP_ABI int ttp_display_advance(double dtSeconds);
  * painted. Sticky per scene; a release re-arms it. */
 TTP_ABI int ttp_display_settled(void);
 
-/* A rocket detonation, queued for the NEXT frame. The renderer cannot infer
- * these: a rocket that hit a car detonates ON that car and rides it out, while
- * a whiff self-destructs at a track point. idJson names the victim, or is null
- * for a whiff at (s, lat). */
-TTP_ABI void ttp_display_burst(const char* idJson, double s, double lat);
-
 /* The full-screen antialias pass, ON by default. Off is a QUALITY TRADE a weak
  * GPU may take: the cells then draw straight onto the swap chain, so the frame
  * loses both the offscreen buffer's store and vpresent's full-screen read, and

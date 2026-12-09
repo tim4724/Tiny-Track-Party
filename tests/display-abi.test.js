@@ -52,7 +52,7 @@ test('the shipped module exports the display ABI the shell binds to', async () =
                       // at them with, and the ground a sight line to one must clear.
                       'set_layout', 'scatter_layout', 'spot_issue', 'cell_look', 'cell_look_clear',
                       'car_pose', 'car_pose_clear', 'ground_y',
-                      'hold', 'frame', 'burst', 'hud', 'slot_ids_json',
+                      'hold', 'frame', 'hud', 'slot_ids_json',
                       'profile', 'profile_names',
                       'biome', 'showcase', 'detail',
                       // What still has to be fetched, and the derived bytes kept
