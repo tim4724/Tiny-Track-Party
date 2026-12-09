@@ -977,23 +977,23 @@ void TtpRenderer::buildStaticDeckDecals(const TrackBin& tb) {
 
     // The patches and the pads are deck PAINT now — see buildDeckPaint.
 
-    // Oil slicks. A dark-blue water puddle on the beach (ONE flat disc — the
-    // shallow-cyan fill and a banded mini-sea were both rejected), a pale
-    // glacial sheet on snow, the dark film everywhere else. The rim ring the
-    // mesh drew as a second annulus is folded into the profile — it was always
-    // just a brighter edge.
-    // The slick is FULLY OPAQUE: the tint is pre-blended against the asphalt
-    // here at what used to be the stamp's alpha (the shader mixes in linear
-    // too), so ice and asphalt keep their old on-screen shade — the beach
-    // values are the newer dark-blue call, not a preserved shade — while
-    // lines and wear no longer ghost through.
-    const bool wet = tb.hasWater, ice = tb.hasIce;
-    const float3 oilTint = wet ? srgbToLinear(tb.waterDeep) * 0.35f
-            : srgbToLinear(ice ? tb.iceSheet : 0x161425);
-    const float oilMix = wet ? 0.9f : ice ? 0.45f : 0.7f;
-    const float3 OILC = mix(srgbToLinear(tb.pal[0]), oilTint, oilMix);
-    for (const TrackBin::Oil& o : tb.oils) {
-        pushDisc(o.s, o.lat, o.radius, OILC, 1.0f, 0.96f, 1.0f);
+    // Oil slicks, opaque flat paint, picked in the gallery to read from the
+    // chase camera (players saw them too late): on the beach a water puddle,
+    // the sea's own blue inside a dark rim; on snow the glacial ice at full
+    // strength; everywhere else the near-black film at full strength. The beach
+    // puddle is two discs, the fill composited over the rim (a decal mix
+    // replaces what is under it).
+    if (tb.hasWater) {
+        const float3 water = srgbToLinear(tb.waterDeep);
+        for (const TrackBin::Oil& o : tb.oils) {
+            pushDisc(o.s, o.lat, o.radius, water * 0.22f, 1.0f, 0.96f, 1.0f);
+            pushDisc(o.s, o.lat, o.radius * 0.8f, water, 1.0f, 0.96f, 1.0f);
+        }
+    } else {
+        const float3 slick = srgbToLinear(tb.hasIce ? tb.iceSheet : 0x161425);
+        for (const TrackBin::Oil& o : tb.oils) {
+            pushDisc(o.s, o.lat, o.radius, slick, 1.0f, 0.96f, 1.0f);
+        }
     }
 }
 
@@ -1277,8 +1277,8 @@ void TtpRenderer::bindVisMap(MaterialInstance* mi, Texture* map) {
     mi->setParameter("shadowFromWorld", mShadowFromWorld);
 }
 
-// Oil slicks + warning cones. The slick is TrackProps' dark translucent disc
-// (0x161425 @ 0.7); the cones ring it exactly like _buildHazards (n on
+// Oil slicks + warning cones. The slick is a deck stamp (its look is in
+// buildStaticDeckDecals); the cones ring it exactly like _buildHazards (n on
 // radius×1.05, half-step offset, clamped inside the kerb). (Authored poles are
 // concrete posts — see buildStructures.)
 //
@@ -1306,7 +1306,7 @@ void TtpRenderer::buildOils(const TrackBin& tb) {
         // and on each outward face the "slippery road" pictogram every driver
         // already knows (MUTCD W8-5): a car head-on over two snaking skid
         // tracks, in black on the safety yellow.
-        constexpr float WETSIGN_H = 0.46f;
+        constexpr float WETSIGN_H = 0.58f;
         constexpr float RIDGE = 1.0f, SPLAY = 0.30f;      // proto: ridge y, foot half-splay
         const float S = WETSIGN_H / RIDGE;                 // scaled to the marker height
         const float L = std::sqrt(RIDGE * RIDGE + SPLAY * SPLAY);
@@ -1585,13 +1585,16 @@ void TtpRenderer::buildOils(const TrackBin& tb) {
             // Silhouette proxy for the ground clamp: a cone's lowest point under
             // any rotation is on its base rim or at the apex, so those points
             // alone reproduce the JS's sampled-vertex _groundOffset exactly.
+            // The kit cone is drawn a quarter over its 0.25 u, so it reads from
+            // further back (players saw the slicks too late).
+            constexpr float CONE_SCALE = 1.25f;
             float coneR = 0.1f, coneLo = 0.0f, coneHi = 0.3f;
             {
                 const filament::Aabb bb = mConeAsset->getBoundingBox();
                 if (bb.max.y > bb.min.y) {
-                    coneLo = bb.min.y;
-                    coneHi = bb.max.y;
-                    coneR = std::max(bb.max.x - bb.min.x, bb.max.z - bb.min.z) * 0.5f;
+                    coneLo = bb.min.y * CONE_SCALE;
+                    coneHi = bb.max.y * CONE_SCALE;
+                    coneR = std::max(bb.max.x - bb.min.x, bb.max.z - bb.min.z) * 0.5f * CONE_SCALE;
                 }
             }
             for (size_t i = 0; i < spots.size(); i++) {
@@ -1604,7 +1607,9 @@ void TtpRenderer::buildOils(const TrackBin& tb) {
                 mConeStates[i].radius = coneR;
                 mConeStates[i].loY = coneLo;
                 mConeStates[i].hiY = coneHi;
-                tcm.setTransform(tcm.getInstance(mConeInstances[i]->getRoot()), home);
+                mConeStates[i].scale = CONE_SCALE;
+                tcm.setTransform(tcm.getInstance(mConeInstances[i]->getRoot()),
+                        home * mat4f::scaling(CONE_SCALE));
             }
         }
     }

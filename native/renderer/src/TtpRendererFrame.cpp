@@ -1624,7 +1624,10 @@ void TtpRenderer::renderWorld(const TtpFrameInput& input, const TtpCarInput* car
                     const float qy = std::max(-c.halfWid, std::min(c.halfWid, ly));
                     const float ex = lx - qx, ey = ly - qy;
                     const float e2 = ex * ex + ey * ey;
-                    if (e2 >= KICK_MARGIN * KICK_MARGIN) continue;
+                    // A marker wider than the margin (the beach's sign) is
+                    // kicked from its own foot's edge.
+                    const float reach = std::max(KICK_MARGIN, cs.radius);
+                    if (e2 >= reach * reach) continue;
                     float dirx, dirz;
                     if (e2 < 1e-4f) {
                         // Origin inside the body: punt straight along the travel.
@@ -1649,7 +1652,8 @@ void TtpRenderer::renderWorld(const TtpFrameInput& input, const TtpCarInput* car
                 // kick doesn't move it THIS frame; the airborne pass writes).
                 if (toppling || !cs.posed) {
                     cs.posed = true;
-                    tcm.setTransform(inst, mat4f::translation(cs.pos) * mat4f(cs.quat));
+                    tcm.setTransform(inst, mat4f::translation(cs.pos) * mat4f(cs.quat)
+                    * mat4f::scaling(cs.scale));
                 }
                 continue;
             }
@@ -1691,7 +1695,8 @@ void TtpRenderer::renderWorld(const TtpFrameInput& input, const TtpCarInput* car
                 const float vLat = dot(cs.vel, f.lat);
                 if (vLat * sgn > 0) cs.vel += f.lat * (-vLat * (1 + WALL_RESTITUTION));
             }
-            tcm.setTransform(inst, mat4f::translation(cs.pos) * mat4f(cs.quat));
+            tcm.setTransform(inst, mat4f::translation(cs.pos) * mat4f(cs.quat)
+                    * mat4f::scaling(cs.scale));
         }
     }
 

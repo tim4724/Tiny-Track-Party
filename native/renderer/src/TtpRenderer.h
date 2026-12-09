@@ -2303,6 +2303,7 @@ private:
         float restRoadY = 0;
         bool hasRest = false;
         float radius = 0.1f, loY = 0, hiY = 0.3f; // silhouette proxy (base rim + apex)
+        float scale = 1;                // the kit cone's draw scale (a built sign is 1)
         bool posed = false;             // rest transform pushed; settled cones skip the write
     };
     std::vector<ConeState> mConeStates;
