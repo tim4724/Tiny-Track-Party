@@ -835,6 +835,7 @@ export function runDisplayScenario(opts, ctx) {
       let field = null, bots = null;
       let free = null;            // the free cam's state, once free mode first opens
       let orbitT = 0;
+      let parkedAt = null;        // the spot park() stood cell 0's car on, until the view changes
       let lastHud = -Infinity;
       let passAt = null;          // drivePast's car per 60 Hz update, per scene
       let poses = [];             // what aim() last pushed, per cell (window.__landmarks.poses)
@@ -1886,11 +1887,25 @@ export function runDisplayScenario(opts, ctx) {
       // race fog band stays on only where a player's eye is (driver, glance,
       // race): the framed views stand off further than a racer ever looks, and
       // the band would haze the very piece they frame.
+      function parkAt(s, lat) {
+        setView('driver');
+        display.cellLookClear();
+        display.carPoseClear();
+        display.carPose(0, s, lat);
+        const f = frameAt(s), b = scene.cellBoxes()[0];
+        const rig = display.chaseRig(f.pos.x + f.lateral.x * lat, f.pos.y + f.lateral.y * lat,
+                                     f.pos.z + f.lateral.z * lat, f.tangent.x, f.tangent.z, 0);
+        poses = [{ eye: v3(rig.eye), target: v3(rig.target), fov: rig.fov, aspect: b ? b.w / Math.max(b.h, 1) : 16 / 9,
+                   piece: -1, look: false, car: { s, lat } }];
+        parkedAt = { s, lat };
+      }
+
       function setView(m) {
         if (!VIEWS.includes(m)) throw new Error(`unknown landmark view '${m}'`);
         const wasRace = mode === 'race';
         mode = m;
         orbitT = 0;
+        parkedAt = null;
         unturn();
         if (free && m !== 'free') closeFree();
         // Orbit takes drags on the canvas too (ORBIT IN HAND).
@@ -2854,21 +2869,31 @@ export function runDisplayScenario(opts, ctx) {
           return scene.detail;
         }),
         // The review look drawn ('' the shipped world: ttp_display_review_look),
-        // changed on the standing stage like the tier, the race back where it
-        // was. With no name, the look drawn.
+        // changed on the standing stage like the tier, the camera where it
+        // was: the race at its step, a parked car where it stood, the free
+        // camera's eye. With no name, the look drawn.
         look: (name) => (name === undefined ? look : serial(async () => {
           if ((name || '') !== look) {
-            const was = mode === 'race' ? { ...race, eye: free && { eye: { ...free.eye }, yaw: free.yaw, pitch: free.pitch } } : null;
+            const eye = free && { eye: { ...free.eye }, yaw: free.yaw, pitch: free.pitch };
+            const was = mode === 'race' ? { ...race } : null;
+            const parked = parkedAt, placed = placeAt;
             look = name || '';
             display.reviewLook(look);
             await seat(true);
-            setView(mode);
+            placeAt = placed;
             if (was) {
+              setView('race');
               Object.assign(race, { dts: was.dts, loop: was.loop, paused: was.paused });
               scene.frozen = was.paused;
               seekRace(was.step);
               setRaceCam(was.cam);
-              if (free && was.eye) Object.assign(free, was.eye);
+              if (free && eye) Object.assign(free, eye);
+            } else if (parked) {
+              parkAt(parked.s, parked.lat);
+            } else {
+              // Re-aim only: the view's own state (an orbit's angle, a turn,
+              // the free camera) stays as it was.
+              aim();
             }
           }
           return look;
@@ -2935,17 +2960,7 @@ export function runDisplayScenario(opts, ctx) {
         placed: () => placeAt,
         // Park cell 0's car at (s, lat) under its own chase rig, the driver
         // view's camera: a moment of the lap (a score's `at`) to look at.
-        park(s, lat) {
-          setView('driver');
-          display.cellLookClear();
-          display.carPoseClear();
-          display.carPose(0, s, lat);
-          const f = frameAt(s), b = scene.cellBoxes()[0];
-          const rig = display.chaseRig(f.pos.x + f.lateral.x * lat, f.pos.y + f.lateral.y * lat,
-                                       f.pos.z + f.lateral.z * lat, f.tangent.x, f.tangent.z, 0);
-          poses = [{ eye: v3(rig.eye), target: v3(rig.target), fov: rig.fov, aspect: b ? b.w / Math.max(b.h, 1) : 16 / 9,
-                     piece: -1, look: false, car: { s, lat } }];
-        },
+        park: (s, lat) => parkAt(s, lat),
         // The lap visibility of every piece on the track (lapScore), for a
         // cell of this aspect (16:9, every split's shape, by default).
         score: (aspect) => serial(async () => lapScore(aspect || 16 / 9)),

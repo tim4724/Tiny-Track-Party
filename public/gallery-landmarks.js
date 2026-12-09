@@ -424,9 +424,11 @@ function paintCard(m) {
 }
 // A piece picked by hand is no longer the review stop's.
 // A review look belongs to its stop: leaving the stop, any way, is the
-// shipped world again (the lite stage follows the first's look).
+// shipped world again (the lite stage follows the first's look). An item's
+// OPTIONS are the exception: the one picked stays until another item is.
 function shipped() {
-  if (lm && lm.look()) lm.look('');
+  const keep = optionsOf(round && round.items[itemAt]) ? itemLook : '';
+  if (lm) lm.look(keep);   // queued behind any build: the setter skips a no-op
 }
 function leaveStop() {
   if (stopAt < 0) return;
@@ -603,7 +605,9 @@ async function pickView(v, players) {
   if ((v === 'high' || v === 'orbit') && state.players > 1) await setPlayers(1);
 }
 for (const b of viewBtns) b.addEventListener('click', () => { pickView(b.dataset.view, +b.dataset.players || 0); frame.focus(); });
-trackSel.addEventListener('change', () => { setTrack(trackSel.value); frame.focus(); });
+// Another track by hand is the shipped world (the harness drops the look), and
+// a stop still building may not land its camera on it.
+trackSel.addEventListener('change', () => { itemLook = ''; leaveStop(); paintReview(); setTrack(trackSel.value); frame.focus(); });
 for (const b of speedBtns) b.addEventListener('click', () => { setSpeed(b.dataset.speed); frame.focus(); });
 tierBtn.addEventListener('click', () => { setTier(); frame.focus(); });
 compareBtn.addEventListener('click', () => { setCompare(!state.compare); frame.focus(); });
@@ -863,7 +867,11 @@ fullBtn.addEventListener('click', () => { toggleFull(); frame.focus(); });
 // stop can also name `s` for Drive past when its camera looks elsewhere, and
 // any stop a `look`: the review look it is seen in (options built for the
 // user to compare: tracks.js `look`), the shipped world at every other stop.
-// See scripts/review-round.example.json. An item with no stops (an
+// An item may also list OPTIONS (`looks`: each a `look` and its `label`), the
+// looks it compares: buttons of their own that redraw the stage in that look
+// where it stands, camera and race kept, so one view compares them all. Its
+// stops are then only where to look from, and the option picked holds across
+// them. See scripts/review-round.example.json. An item with no stops (an
 // idea, a question) is only read here. Each of an item's `ask` gets an answer
 // field. A verdict (Keep, Rework or Drop, a note and the answers, or the
 // answers alone) is kept by the server in verdicts-<round>.json. Without a
@@ -876,6 +884,8 @@ const helpBtn = document.getElementById('lm-help');
 const keysBox = document.getElementById('lm-keys');
 const DECISIONS = ['keep', 'rework', 'drop'];
 let round = null, itemAt = -1, stopAt = -1, stopRev = 0, reviewSaid = '';
+let itemLook = '';      // the option picked on an item with `looks`
+const optionsOf = (it) => (it && Array.isArray(it.looks) && it.looks.length ? it.looks : null);
 let listOpen = false;   // the round's list rather than the picked item
 // WHAT WAS TYPED AND NOT YET SAVED WITH A VERDICT, per item: a note and the
 // answers. Kept in this browser under the round's name, so a reload (or a
@@ -1000,6 +1010,16 @@ function paintReview() {
     stops.append(go);
     open.append(el('h3', '', 'Look'), stops);
   }
+  const opts = optionsOf(it);
+  if (opts) {
+    const row = el('div', 'lm-review__stops seg');
+    opts.forEach((o) => {
+      const b = el('button', 'ctrl' + ((o.look || '') === itemLook ? ' is-on' : ''), o.label || o.look || 'Shipped');
+      b.addEventListener('click', () => { pickOption(o.look || ''); frame.focus(); });
+      row.append(b);
+    });
+    open.append(el('h3', '', 'Options'), row);
+  }
   // Each question gets its own answer, saved with the verdict (or alone:
   // an idea or a question needs no Keep / Rework / Drop).
   const asks = it.ask || [];
@@ -1046,6 +1066,7 @@ function pickItem(i) {
   listOpen = false;
   reviewSaid = '';
   state.item = round.items[i].id;
+  itemLook = '';
   save();
   paintReview();
   if ((round.items[i].stops || []).length) goStop(0);
@@ -1055,6 +1076,13 @@ function stepItem(d) {
   if (!round) return;
   const n = round.items.length;
   pickItem(itemAt < 0 ? (d > 0 ? 0 : n - 1) : (itemAt + d + n) % n);
+}
+// An option redraws the stage in its look where it stands (lm.look keeps the
+// camera and the race).
+async function pickOption(name) {
+  itemLook = name;
+  paintReview();
+  await rebuild(() => lm.look(name));   // a look may stand other pieces: repaint the list
 }
 // Each goStop is one request: a stop left (or another picked) while it waits
 // on a build is dropped, and a look it set after the user left is cleared.
@@ -1066,7 +1094,7 @@ async function goStop(k) {
   paintReview();
   if (st.track && st.track !== state.track) await setTrack(st.track);
   if (rev !== stopRev) return;
-  await lm.look(st.look || '');
+  await lm.look(optionsOf(round.items[itemAt]) ? itemLook : (st.look || ''));
   if (rev !== stopRev) {
     if (stopAt < 0) shipped();
     return;

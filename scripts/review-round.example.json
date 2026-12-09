@@ -52,6 +52,32 @@
       ]
     },
     {
+      "id": "r12-gulch-mill-options",
+      "title": "Gulch: two stamp mills",
+      "text": "An item with `looks` compares options: each button redraws the stage in that review look where it stands (pieces authored `look` in tracks.js), so one camera judges them all. Its stops are only where to look from.",
+      "ask": [
+        "Which mill reads better?"
+      ],
+      "looks": [
+        {
+          "look": "",
+          "label": "Shipped"
+        },
+        {
+          "look": "r12-mill-tall",
+          "label": "Taller mill"
+        }
+      ],
+      "stops": [
+        {
+          "track": "gulch",
+          "s": 115,
+          "lat": 0,
+          "label": "Parked before the mill"
+        }
+      ]
+    },
+    {
       "id": "r12-idea-penguin-groups",
       "title": "Idea: group Glacier's penguins in the full tier",
       "text": "An item with no stops is an idea or a question: read it here, answer each question, and give a verdict or just save the answers.",
