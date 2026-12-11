@@ -66,7 +66,22 @@ if [ "$INSTALL" = install ]; then
   # shellcheck disable=SC1091
   source "$HERE/android-device.sh"
   say "install → $SERIAL"
-  "$ADB" -s "$SERIAL" install -r "$APK"
+  # WITH THE APK'S PROFILE, so the box compiles it speed-profile at install as a
+  # Play install does, instead of sitting at `verify` and recomposing in the
+  # interpreter. AGP writes one .dm per API range; output-metadata.json says
+  # which. A debug build has none.
+  SDK="$("$ADB" -s "$SERIAL" shell getprop ro.build.version.sdk | tr -d '\r')"
+  DM="$(node -e '
+    const dir = process.argv[1], sdk = Number(process.argv[2]);
+    const m = JSON.parse(require("fs").readFileSync(dir + "/output-metadata.json", "utf8"));
+    const hit = (m.baselineProfiles || []).find(p => sdk >= p.minApi && sdk <= p.maxApi);
+    if (hit) console.log(dir + "/" + hit.baselineProfiles[0]);
+  ' "$(dirname "$APK")" "$SDK")"
+  if [ -n "$DM" ]; then
+    "$ADB" -s "$SERIAL" install-multiple -r "$APK" "$DM"
+  else
+    "$ADB" -s "$SERIAL" install -r "$APK"
+  fi
 fi
 
 # The same string app/build.gradle.kts stamps into versionName, so `adb shell

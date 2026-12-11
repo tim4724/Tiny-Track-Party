@@ -59,6 +59,8 @@ const TAG = 'TtpPerf';
  *   --pin 0.667      hold the render scale (0 leaves the adaptive rule alone)
  *   --features 0x…   TTP_FEAT_* ablation mask
  *   --aa 1           put the full-screen antialias pass back on
+ *   --compile profile  keep the install's speed-profile instead of compiling
+ *                    `speed` (install with build.sh, which carries the .dm)
  *   --hz 30          pin every-other-vsync. The readout follows it — the app
  *                    declares the divisor through `ttp_perf_pacing`, so
  *                    `budgetMs` doubles and every share on the line is against
@@ -196,7 +198,23 @@ export function makeAndroidBackend() {
       // never pays that — Play compiles from the baseline profile. `speed`
       // compiles all of it, so no arm depends on what a previous run profiled,
       // and without -f it is a no-op once done.
-      adb('shell', 'cmd', 'package', 'compile', '-m', 'speed', PACKAGE);
+      //
+      // `--compile profile` is the arm that measures what a player runs: it
+      // compiles nothing, so the box keeps the speed-profile build.sh's install
+      // gave it from the APK's own profile. Even without -f, a `speed` compile
+      // would upgrade that, so this arm must skip the call entirely.
+      const compile = arg('compile', 'speed');
+      if (compile === 'speed') {
+        adb('shell', 'cmd', 'package', 'compile', '-m', 'speed', PACKAGE);
+      } else if (compile === 'profile') {
+        const status = adb('shell', 'dumpsys', 'package', PACKAGE).match(/\[status=([^\]]+)\]/);
+        if (!status || status[1] !== 'speed-profile') {
+          throw new Error(`--compile profile: the box is at ${status ? status[1] : 'an unknown compile'}, ` +
+            'not the install\'s speed-profile — reinstall with build.sh release install');
+        }
+      } else {
+        throw new Error(`--compile ${compile}: expected speed or profile`);
+      }
 
       // A property outlives a force-stop AND a reinstall, so an arm that does
       // not set one silently inherits the last arm's. Every one of them is

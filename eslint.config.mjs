@@ -45,6 +45,7 @@ export default [
       'artwork/**',
       'scratch/**',                       // gitignored one-off probes; see .gitignore
       'site/**',                          // scripts/build-site.mjs output, a copy of public/
+      'shells/androidtv/**/build/**',     // Gradle output; the profile run writes an HTML test report
     ],
   },
 

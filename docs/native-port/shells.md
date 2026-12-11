@@ -594,7 +594,7 @@ identically (both are commented where they bite, in `TtpRendererBakes.cpp`):
 This list is an audit walked against the shells' code, not a wishlist: each row
 is a real item, not a simplification. A row leaves it two ways — a shell does
 the work, or the work is decided against and moves to **Decided, not owed**
-below. The first is owed by BOTH TV shells; the second is Android's.
+below.
 
 - **Meshing the next circuit at the intermission** (item 13) — NEITHER TV shell
   does it: both build the next circuit at the launch's `reset-scene-cars`, so a
@@ -602,11 +602,6 @@ below. The first is owed by BOTH TV shells; the second is Android's.
   the gated countdown. The web reference is `prepareNextTrack()` plus
   `Stage.prepare`; there is no `prepare` call anywhere in either shell. On
   Android's GPU a build is seconds, which makes it the most visible item here.
-- **An app baseline profile** — the release APK carries only library-supplied
-  profiles, so this shell's own composables and boot path are not AOT-compiled;
-  the tail it would move is the half the GPU readout cannot see, and it costs a
-  macrobenchmark module plus a device run, which is why it is an investment and
-  not a build-file flag.
 
 ### Decided, not owed
 

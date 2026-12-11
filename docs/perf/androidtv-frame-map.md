@@ -155,6 +155,7 @@ comments beside the code.
 | 2026-10-06 | compositor timing off (`isCompositorTimingSupported`), clamp-free mip filter | beginFrame worst 4.3-5.4 -> 1.5-3.5 ms |
 | 2026-10-06 | the bench compiles `speed`; the APK carries a baseline profile | an adb install runs at `verify`, which is not what a player runs |
 | 2026-10-08 | AudioMixer / DisplayHost keep rules (an interpreted mixer starved the driver thread) | pretzel drops per race 15.4 -> 9.8 |
+| 2026-12-10 | a GENERATED baseline + startup profile (`:baselineprofile`, so R8 lays the startup classes out first), installed with its `.dm`; the relay dialled before the boot's preview build; the roulette's flicks and the lobby/results fades read in draw, the item ticks and the results tally in scoped `derivedStateOf` reads | speed-profile both arms, same data, two interleaved rounds of 7 cold launches: first frame 445 -> 423 ms, cover lift 1888 -> 1855, `racing` scene up 2950 -> 2914. In race (tidepool 4P, 720, `--compile profile`) both hold 60; worst-second GPU 17.8-18.2 -> 15.2-16.9 ms, within the lap's spread |
 | 2026-10-08 | later cells clear their own viewport instead of loading it (fork, proposed upstream) | pretzel 720 drops 425 -> 237 per 80 s, tidepool 232 -> 58 |
 | 2026-10-09 | opaque triangles reordered for vertex reuse (deck ACMR 2.0 -> 1.14) | tidepool heavy 15.9 -> 15.1 |
 | 2026-10-09 | the item roulette without its transform (Android only) | pretzel skips 158 -> 119 a race; the window's cost, not Filament's |

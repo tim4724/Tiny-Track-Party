@@ -277,7 +277,8 @@ Two consequences:
   way this arrangement goes quietly wrong.
 - **Engine rects scale by the AUTHORED canvas, and by nothing else.**
   `ttp_display_cell_rects` answers FRACTIONS of the surface, so `toAuthored()`
-  multiplies by 1920x1080 and takes no argument. It used to answer physical
+  multiplies by the authored width and the authored height the window's aspect
+  gives — never by anything the render scale can move. It used to answer physical
   pixels and need the buffer width alongside — and that width reached Compose as
   a plain field through a `staticCompositionLocalOf`, which Compose cannot see
   change, so a scale move left fresh rects divided by a stale width and parked
@@ -373,8 +374,8 @@ Read the frame CADENCE out of the gaps between `Choreographer#doFrame` slices,
 not out of the slice durations — that is the same present-versus-callback
 distinction the trap below is about. **Leave the perf readout DOWN** — it is off
 unless a previous session asked for it (`setprop debug.ttp.perf 1` or keyevent
-165), and it is four lines of Compose `BasicText` re-measured at 4 Hz, which is
-main-thread work of the same order as anything being hunted: up, it hands you its
+165), and it is a View redrawn at 4 Hz in the window HWUI composites over the
+race, which is work of the same order as anything being hunted: up, it hands you its
 own cost as the finding. Clear the property between runs the way every other knob
 is cleared.
 
@@ -504,14 +505,31 @@ throw the first run away. It is also the reason a debug/release comparison is
 easy to get backwards: run them in that order and the variant gets the credit for
 the warmup.
 
-**AN adb INSTALL IS NOT WHAT A PLAYER RUNS.** It leaves the app at dexopt
-`verify`, so Compose recomposes in the interpreter and its frames stack on the
-very thread the renderer shares — a 4P race reads main-thread overruns a store
-install never has, because Play compiles `speed-profile` from the APK's baseline
-profile (Compose's own plus `app/src/main/baseline-prof.txt`, which marks the
-whole app hot). `perf-race.android.mjs` compiles `speed` before it launches; a
-harness that does not go through it has to do the same
+**AN adb INSTALL IS NOT WHAT A PLAYER RUNS.** A bare `adb install` leaves the
+app at dexopt `verify`, so Compose recomposes in the interpreter and its frames
+stack on the very thread the renderer shares — a 4P race reads main-thread
+overruns a store install never has, because Play compiles `speed-profile` from
+the APK's baseline profile. `build.sh release install` therefore installs the APK
+WITH its `.dm` (`install-multiple`), which is the same compile at install.
+`perf-race.android.mjs` compiles `speed` before it launches, so no arm depends
+on the profile's coverage; `--compile profile` is the arm that measures what a
+player runs instead, and refuses a box whose compile is no longer the install's
+(one `speed` arm upgrades it until the next install). A harness that goes through neither has to compile itself
 (`adb shell cmd package compile -m speed games.paperballoon.tinytrack`).
+
+**THE BASELINE PROFILE IS GENERATED, AND COMMITTED.** It is three layers:
+Compose's own, `app/src/main/baseline-prof.txt` (a wildcard that marks the whole
+app hot, so a method no journey reached is still compiled), and what
+`:baselineprofile` recorded ART running on the box, under
+`app/src/release/generated/` — the libraries' code too, and a STARTUP profile
+that R8's DEX layout puts first. `scripts/gen-baseline-profile.sh` regenerates
+it; re-run it after a change that moves what boot or a race executes. The race
+and the boards are scenarios; the boot and the lobby launch plainly (a scenario
+skips the cover and the relay), so they open the relay once per iteration and
+leave a saved room behind. The startup journey ends where the cover lifts,
+deliberately: what runs after that is the lobby journey's, and a startup
+profile that keeps going stops being a layout for startup. Generating uninstalls
+the app unless told otherwise, which wipes its data; the script tells it.
 
 **The lobby's attract demo is deterministic but it does NOT pick a fixed track**
 — it previews whatever the last pick resolved to, and an EMPTY lobby moves on to

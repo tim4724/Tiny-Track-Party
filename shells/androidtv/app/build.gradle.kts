@@ -5,6 +5,16 @@ plugins {
     id("com.android.application")
     // Kotlin itself is AGP's since 9.0; only the Compose compiler is a plugin.
     id("org.jetbrains.kotlin.plugin.compose")
+    // Merges the profile :baselineprofile generated (committed under
+    // src/release/generated/) into the release build, beside src/main's.
+    id("androidx.baselineprofile")
+}
+
+baselineProfile {
+    // NEVER during a build: generating drives a connected box, and a release
+    // assemble here, on CI or in release.yml must not need one.
+    automaticGenerationDuringBuild = false
+    saveInSrc = true
 }
 
 /**
@@ -253,6 +263,11 @@ dependencies {
     implementation(composeBom)
 
     implementation("androidx.core:core-ktx:1.19.1")
+    // Compose already brings it in; named so the version is ours. It is what
+    // writes the APK's profile for an install Play did not compile (a sideload,
+    // and every adb install here).
+    implementation("androidx.profileinstaller:profileinstaller:1.4.1")
+    baselineProfile(project(":baselineprofile"))
     // THE SYSTEM SPLASH, held until the game is ready. Not decoration: on API 31+
     // the platform shows a splash for every cold start whether an app asks or
     // not, and this library is the only way to (a) say what it looks like on

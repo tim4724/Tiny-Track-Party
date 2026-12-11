@@ -25,3 +25,5 @@ dependencyResolutionManagement {
 
 rootProject.name = "TinyTrackParty"
 include(":app")
+// Generates the app's baseline profile on a connected box; see its build file.
+include(":baselineprofile")
