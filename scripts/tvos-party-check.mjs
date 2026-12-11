@@ -120,13 +120,16 @@ async function main() {
 
   // THE CHOOSER, field by field. Each of these was undefined in the shipped
   // build and each cost a visible piece of the phone's UI.
-  const car = (s.cars || [])[0];
-  const track = (s.tracks || [])[0];
+  // Not in the snapshot: the display answers HELLO with it, once (`MSG.CHOOSER`).
+  await alice.waitFor(() => alice.chooser != null, 'the chooser');
+  const c = alice.chooser;
+  const car = (c.cars || [])[0];
+  const track = (c.tracks || [])[0];
   check('cars carry an id (the picker loads images by it)', typeof car?.id === 'string', car?.id);
   check('cars carry a name', typeof car?.name === 'string', car?.name);
   check('cars carry handling stats', typeof car?.stats?.accel === 'number');
-  check('the livery palette is present', (s.colors || []).length > 0, `${(s.colors || []).length} colours`);
-  check('tracks are present', (s.tracks || []).length > 0, `${(s.tracks || []).length} tracks`);
+  check('the livery palette is present', (c.colors || []).length > 0, `${(c.colors || []).length} colours`);
+  check('tracks are present', (c.tracks || []).length > 0, `${(c.tracks || []).length} tracks`);
   check('tracks carry a packed mini-map (`svg`)', typeof track?.svg === 'string' && track.svg.length > 0);
   check('tracks carry a cup (the mode picker groups by it)', typeof track?.cup === 'string', track?.cup);
   check('tracks carry a cup NAME', typeof track?.cupName === 'string', track?.cupName);

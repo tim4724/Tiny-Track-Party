@@ -40,6 +40,7 @@ export class Phone {
     this.clientId = 'phone-' + Math.random().toString(36).slice(2);
     this.peerIndex = null;
     this.snapshot = null;        // the retained host snapshot (LOBBY_UPDATE)
+    this.chooser = null;         // cars/colors/tracks: the CHOOSER the display answers HELLO with
     this.fromDisplay = [];       // every direct message the display sent us
     this.relayErrors = [];
     this.closed = null;          // {code} once the socket closes
@@ -153,7 +154,10 @@ export class Phone {
         this.snapshot = m.data;
         break;
       case 'message':
-        if (m.from === 0) this.fromDisplay.push(m.data);
+        if (m.from === 0) {
+          this.fromDisplay.push(m.data);
+          if (m.data?.type === this.proto.MSG.CHOOSER) this.chooser = m.data;
+        }
         break;
       case 'error':
         this.relayErrors.push(m.message);
