@@ -526,8 +526,10 @@ private struct ReconnectCard: View {
 
     /// Rendered once per URL rather than per body. This view is rebuilt by the
     /// ~6 Hz HUD poll, and `CIQRCodeGenerator` is not something to run six times
-    /// a second in a layout pass.
-    @State private var code: CGImage?
+    /// a second in a layout pass. Kept WITH its URL: cells are keyed by index,
+    /// so a card can change seats, and the last seat's code must not show while
+    /// the new one renders.
+    @State private var code: (url: String, image: CGImage)?
 
     var body: some View {
         StickerCard(padding: 27) {
@@ -536,8 +538,8 @@ private struct ReconnectCard: View {
                     .font(Fonts.display(titleSize, weight: .bold))
                     .tracking(titleSize * 0.06)
                     .foregroundStyle(Tokens.ink)
-                if let code {
-                    Image(decorative: code, scale: 1)
+                if let code, code.url == cell.reconnectURL {
+                    Image(decorative: code.image, scale: 1)
                         // FILTERED, for the reason spelled out at the lobby
                         // ticket's own QR: the bitmap and the frame are never
                         // an integer multiple apart (a split cell's QR is a
@@ -559,6 +561,13 @@ private struct ReconnectCard: View {
                 }
             }
         }
-        .task(id: cell.reconnectURL) { code = cell.reconnectURL.flatMap { QRCode.image(for: $0) } }
+        // Rendered OFF the main thread: `createCGImage` waits on a GPU readback,
+        // and the main thread is the display link's, mid-race for everyone else.
+        .task(id: cell.reconnectURL) {
+            guard let url = cell.reconnectURL else { code = nil; return }
+            let image = await Task.detached(priority: .userInitiated) { QRCode.image(for: url) }.value
+            // A superseded render must not overwrite a newer URL's code.
+            if !Task.isCancelled { code = image.map { (url, $0) } }
+        }
     }
 }

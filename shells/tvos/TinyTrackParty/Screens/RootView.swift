@@ -39,6 +39,7 @@ struct TinyTrackPartyApp: App {
         // `--ink-2` while the table is still empty — which trips the missing-token
         // assertion and takes the app down on launch. Loading it here costs one
         // bundle read on a path that has nothing else to do.
+        BootClock.mark("app init")
         Tokens.load()
     }
 
@@ -109,11 +110,12 @@ struct RootView: View {
     private static let screenFade = 0.35
 
     /// A full-screen frost hides the 3D (`DisplayHost.setCovered`): the
-    /// display's link anywhere, or the pause overlay over the race. The results
+    /// display's link anywhere, the pause overlay over the race, or an info or
+    /// licence page pushed over the lobby (its paper is opaque). The results
     /// board is deliberately NOT one: the field coasts its victory lap behind
     /// it, as on the web.
     private var sceneCovered: Bool {
-        state.link != nil || (state.screen == .race && state.paused)
+        state.link != nil || !state.infoPath.isEmpty || (state.screen == .race && state.paused)
     }
 
     init(game: GameCoordinator) {

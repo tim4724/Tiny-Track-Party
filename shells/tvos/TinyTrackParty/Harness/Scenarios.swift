@@ -280,7 +280,6 @@ enum Scenarios {
                 state.lastError = "the engine refused hold \(hold)"
             }
             state.paused = false
-            state.pauseButtonShown = true
 
         case "results", "intermission", "podium":
             pinTrack(game)

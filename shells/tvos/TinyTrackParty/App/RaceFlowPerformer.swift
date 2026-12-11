@@ -82,8 +82,10 @@ struct RaceFlowPerformer {
         case "set-pause-overlay":
             game.state.paused = e["on"] as? Bool ?? false
 
+        // The web's corner pause button. This platform's is the remote's
+        // Play/Pause, which is always there, so there is nothing to show.
         case "set-pause-button":
-            game.state.pauseButtonShown = e["shown"] as? Bool ?? false
+            break
 
         // The web hides its chrome after a pointer goes idle and reveals it on
         // movement. A TV has no pointer: the focus engine decides what is

@@ -17,13 +17,26 @@ extension GameCoordinator {
         // The room is warm; the join ticket can be drawn.
         net.onRoomReady = { [weak self] code, url in
             guard let self else { return }
+            // A rejoin of the same room answers room-ready again: the ticket
+            // already holds its code. A NEW room's must not show the old one.
+            let fresh = self.state.joinURL != url
+            if fresh { self.state.joinQR = nil }
             self.state.roomCode = code
             self.state.joinURL = url
-            self.state.joinQR = QRCode.image(for: url)
             // And on the LAN, for a launcher's one-tap join (CONTRACT.md §8).
-            // Same moment as the QR by design: the two are one answer, "this
+            // Same moment as the code by design: the two are one answer, "this
             // room is joinable", published two ways.
             self.syncAdvertisement()
+            // The bitmap OFF the main thread, a beat behind: `createCGImage`
+            // waits on a GPU readback (and the first one builds the CIContext),
+            // which held the display link's thread while the lobby animates.
+            // The ticket reserves the square until it lands; a ticket taken
+            // down meanwhile (`clearJoinTicket`) keeps it from landing.
+            guard fresh || self.state.joinQR == nil else { return }
+            Task {
+                let qr = await Task.detached(priority: .userInitiated) { QRCode.image(for: url) }.value
+                if self.state.joinURL == url { self.state.joinQR = qr }
+            }
         }
 
         // The room itself died under us (the relay's hostless grace, a refused
@@ -150,6 +163,7 @@ extension GameCoordinator {
         // ever asks the backdrop question again and the paper would stay up for
         // the whole lobby (the mirror of the flash it exists to stop).
         display.onFirstPaint = { [weak self] in
+            BootClock.mark("first paint")
             // THE PAPER GOES WITHOUT ITS FADE, UNDER THE SPLASH, AND THE SPLASH
             // LIFTS ON THE SAME PAINT. The reveal is otherwise a 0.45 s fade of
             // the paper off the live scene, and lifting the splash on it half-run

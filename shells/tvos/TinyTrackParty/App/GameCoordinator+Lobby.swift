@@ -51,7 +51,10 @@ extension GameCoordinator {
     func refreshLobby() {
         let seats = TTP.strOrEmpty(ttp_ui_roster_seats_room_json(net.roomHandle, net.hostIdJSON))
         let grid = TTP.arr(ttp_ui_seat_grid_json(seats))
-        state.seats = grid.enumerated().compactMap { GameState.Seat($0.element, index: $0.offset) }
+        // Written only on a change, like `cells`: every write re-evaluates the
+        // lobby, and this runs on every roster announce, mid-race included.
+        let next = grid.enumerated().compactMap { GameState.Seat($0.element, index: $0.offset) }
+        if next != state.seats { state.seats = next }
 
         // The join plink, and the attract demo's debounce. Both ride the roster
         // render on the web for the same reason they do here: this is the one
@@ -172,7 +175,8 @@ extension GameCoordinator {
         // back as an empty dictionary and `CupSlot.init?` refuses. The live
         // card is the stored pick (`ttp_ui_cup_slot_room_json`). Random and the
         // tour stay undrawn; the pure slot stays the gallery's.
-        state.cupSlot = GameState.CupSlot(TTP.obj(ttp_ui_cup_slot_room_json(net.roomHandle)))
+        let next = GameState.CupSlot(TTP.obj(ttp_ui_cup_slot_room_json(net.roomHandle)))
+        if next != state.cupSlot { state.cupSlot = next }
     }
 
     /// The attract grid, as the scene's roster. `cell: false` throughout: the

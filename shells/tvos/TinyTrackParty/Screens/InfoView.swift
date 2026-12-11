@@ -86,6 +86,8 @@ struct InfoView: View {
 private struct LegalCard: View {
     let title: String
     let url: String
+    /// Rendered once, not per body: see `qr`.
+    @State private var code: CGImage?
 
     var body: some View {
         StickerCard(padding: InfoView.cardPadding) {
@@ -105,6 +107,7 @@ private struct LegalCard: View {
         .frame(width: InfoView.cardWidth)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("\(title): \(url)")
+        .task(id: url) { code = QRCode.image(for: url) }
     }
 
     /// Square whether or not Core Image produced anything, so a card that fails
@@ -115,7 +118,7 @@ private struct LegalCard: View {
     @ViewBuilder
     private var qr: some View {
         let side = InfoView.cardWidth - 2 * InfoView.cardPadding
-        if let code = QRCode.image(for: url) {
+        if let code {
             Image(decorative: code, scale: 1)
                 .interpolation(.high)
                 .antialiased(true)

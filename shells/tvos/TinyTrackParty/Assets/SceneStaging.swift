@@ -168,6 +168,7 @@ enum SceneStaging {
     static func build(trackId: String, biome: String?, roster: [RosterSlot], showcase: Bool,
                       display: DisplayHost, store: AssetStore,
                       blobs: BlobStore? = nil) async throws {
+        BootClock.mark("scene build start")
         generation += 1
         let mine = generation
         // THE STEPS ARE TIMED SEPARATELY, and the REUSED count rides beside the
@@ -315,6 +316,7 @@ enum SceneStaging {
             + " (%d assets, %d KiB handed over)",
             trackId, split[0], split[1], split[2], split[3],
             handed, handedBytes / 1024))
+        BootClock.mark("scene built")
         display.sceneBuilt(rosterIds: roster.map(\.id), biome: resolved)
     }
 

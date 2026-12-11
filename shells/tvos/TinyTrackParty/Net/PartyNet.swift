@@ -273,6 +273,7 @@ final class PartyNet {
     /// identity); what comes back is `join-room` or `create-room` plus the
     /// watchdog arm.
     private func handleOpen() {
+        BootClock.mark("relay open")
         walk(TTP.strOrEmpty(ttp_net_on_open_json(roomHandle)))
     }
 
@@ -730,6 +731,7 @@ final class PartyNet {
         // which makes joining from a script (or diagnosing a party that will not
         // form) need a person in front of the television.
         print("[ttp] room \(room) — \(joinURL())")
+        BootClock.mark("room ready")
         onRoomReady?(room, joinURL())
     }
 

@@ -143,6 +143,7 @@ final class GameCoordinator: ObservableObject {
         // goes straight there, and `RootView` renders it for `.welcome` too), so
         // that is what gets asked about. The answer is still the model's.
         state.cover = TTP.strOrEmpty(ttp_ui_cover(GameState.Screen.lobby.rawValue, 0))
+        BootClock.mark("coordinator")
     }
 
     /// A `ttp_*` call that reported failure, with the ENGINE's reason.
@@ -168,6 +169,7 @@ final class GameCoordinator: ObservableObject {
     /// BUILD ships, so the track names and the cup list come out of the wasm
     /// that already holds them.
     func boot() async {
+        BootClock.mark("boot task")
         // Tokens.load() is NOT here: SwiftUI evaluates the first view body before
         // this task runs, so the palette has to be up before the App's body ever
         // does. TinyTrackPartyApp.init() owns it.
@@ -296,6 +298,7 @@ final class GameCoordinator: ObservableObject {
         } catch {
             state.lastError = "materials: \(error)"
         }
+        BootClock.mark("materials")
 
         // The mute is REMEMBERED, like the web's, and is applied before the first
         // sound can play. Same key, same meaning, different store. A simulator
@@ -306,6 +309,7 @@ final class GameCoordinator: ObservableObject {
         #endif
         audio.muted = UserDefaults.standard.bool(forKey: Self.mutedKey)
         try? audio.start()
+        BootClock.mark("audio")
         // The host's Performance/Quality choice, remembered like the mute. A scenario
         // starts at full rate, as the web's test surfaces do.
         halfRate = Scenarios.requested == nil && UserDefaults.standard.bool(forKey: Self.halfRateKey)
@@ -344,6 +348,7 @@ final class GameCoordinator: ObservableObject {
         // photograph is of an emptying field. That was found from the shots
         // themselves — the launch stood up 4 cells and the picture showed none.
         if Scenarios.requested == nil { net.start() }
+        BootClock.mark("boot done, relay dialled")
     }
 
     /// `localStorage`'s key on the web (`main.js`'s LAST_TRACK_KEY);

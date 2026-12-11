@@ -270,12 +270,22 @@ extension GameCoordinator {
     /// is the HUD's and it reads the held item off the packed HUD poll, so all
     /// this owes is the fact that a FRESH pickup happened — the slot re-spins
     /// even on the same item id, which a value compare could not tell it.
+    ///
+    /// Only a car with a CELL has a slot to spin. The engine emits these for
+    /// every car, bots included, and a bot's tick would only re-evaluate the
+    /// race chrome for a slot nobody draws.
     func itemPickup(_ id: EngineIdentity) {
+        guard hasCell(id) else { return }
         state.itemPickupTick[id] = (state.itemPickupTick[id] ?? 0) + 1
     }
 
     func itemReady(_ id: EngineIdentity) {
+        guard hasCell(id) else { return }
         state.itemReadyTick[id] = (state.itemReadyTick[id] ?? 0) + 1
+    }
+
+    private func hasCell(_ id: EngineIdentity) -> Bool {
+        sceneCars.contains { $0.cell && $0.id == id }
     }
 
     // MARK: - Results
@@ -341,8 +351,9 @@ extension GameCoordinator {
         // drift the number away from the deadline the phones were told.
         intermissionTicker = Task { @MainActor in
             while !Task.isCancelled {
-                self.state.intermissionSecs =
-                    Int(ttp_ui_intermission_secs(self.intermissionDeadline, self.nowMs()))
+                // Written only on a change: every write re-evaluates the board.
+                let secs = Int(ttp_ui_intermission_secs(self.intermissionDeadline, self.nowMs()))
+                if secs != self.state.intermissionSecs { self.state.intermissionSecs = secs }
                 try? await Task.sleep(nanoseconds: 500_000_000)
             }
         }
@@ -360,7 +371,7 @@ extension GameCoordinator {
         intermissionTicker?.cancel()
         intermissionTask = nil
         intermissionTicker = nil
-        state.intermissionSecs = nil
+        if state.intermissionSecs != nil { state.intermissionSecs = nil }
     }
 }
 

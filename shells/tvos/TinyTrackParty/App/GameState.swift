@@ -63,7 +63,7 @@ final class GameState: ObservableObject {
     /// shells cannot pad differently.
     @Published var seats: [Seat] = []
 
-    struct Seat: Identifiable {
+    struct Seat: Identifiable, Equatable {
         let index: Int
         let open: Bool
         let name: String
@@ -90,7 +90,7 @@ final class GameState: ObservableObject {
     /// tour stay undrawn.
     @Published var cupSlot: CupSlot?
 
-    struct CupSlot {
+    struct CupSlot: Equatable {
         let nameKey: String     // "random" | "cup" | "track" | "tour"
         let name: String?
         let racesKey: String    // "one" | "endless" | "count"  -> Copy.races
@@ -98,7 +98,7 @@ final class GameState: ObservableObject {
         let maps: [Map]
         let cupId: String?
 
-        struct Map: Identifiable {
+        struct Map: Identifiable, Equatable {
             let index: Int
             /// Nil is an undrawn chip: random, the tour, and a locked rung. A cup
             /// chip names its circuit.
@@ -261,7 +261,6 @@ final class GameState: ObservableObject {
     }
     @Published var countdownCupRace: CupRaceLine?
     @Published var paused = false
-    @Published var pauseButtonShown = false
 
     /// The BOOST item icon's chevron accent, for the biome the current scene
     /// resolved to. `ttp_theme_boost_icon(biome)` answers it, and it is one of

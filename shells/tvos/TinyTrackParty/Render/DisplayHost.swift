@@ -337,6 +337,7 @@ final class DisplayHost {
             return
         }
         isAttached = true
+        BootClock.mark("display created")
         adoptSurface(size, fallback: scale)
         flushPendingAssets()
         // Re-push every latched value that arrived before the surface existed.
