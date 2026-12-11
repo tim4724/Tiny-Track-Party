@@ -94,7 +94,7 @@ final class ShotTests: XCTestCase {
         let verdict = app.otherElements.matching(
             NSPredicate(format: "identifier IN %@", ["ttp-ready", "ttp-unsupported"])
         ).firstMatch
-        // A held card waits for its race moment (an item card, for its item), so
+        // A held card waits for its race moment, so
         // it gets longer than a screen that only has to stand up: the Android
         // harness's 180 s, since a hold late in a race needs most of that on
         // top of a cold launch.

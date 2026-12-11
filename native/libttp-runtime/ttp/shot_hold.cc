@@ -1,8 +1,10 @@
 #include "ttp/shot_hold.h"
 
+#include <cmath>
 #include <string>
 
 #include "ttp/json_read.h"
+#include "ttp/util.h"
 
 namespace ttp {
 namespace rt {
@@ -11,11 +13,22 @@ namespace shot_hold {
 bool parse(const Value& blob, Spec* out) {
   if (!json::is_obj(&blob)) return false;
   const Value* sim = blob.find("simMs");
-  if (!json::is_num(sim) || !(sim->num >= 0)) return false;
+  if (!json::is_num(sim) || !(sim->num >= 0) || !std::isfinite(sim->num)) return false;
+  // At least one fixed step: the trail is due on a step that STARTS past its
+  // moment, and a shorter one can fall inside the last step and never be due.
   const Value* trail = blob.find("trailMs");
-  if (trail && !(json::is_num(trail) && trail->num > 0 && trail->num <= sim->num)) return false;
+  if (trail && !(json::is_num(trail) && trail->num >= FIXED_STEP_MS && trail->num <= sim->num)) return false;
+  const Value* item = blob.find("item");
+  Stage stage = Stage::Banana;
+  if (item) {
+    if (!trail || !json::is_str(item)) return false;
+    if (item->str == "rocket") stage = Stage::Rocket;
+    else if (item->str == "monster") stage = Stage::Monster;
+    else if (item->str != "banana") return false;
+  }
   out->simS = sim->num / 1000;
   out->trailS = trail ? trail->num / 1000 : 0;
+  out->item = stage;
   return true;
 }
 
@@ -28,10 +41,8 @@ double allow(const Spec& spec, State& state, double elapsedS, double dtS) {
   return dtS < spec.simS - elapsedS ? dtS : spec.simS - elapsedS;
 }
 
-bool trailDue(const Spec& spec, State& state, double elapsedS) {
-  if (spec.trailS <= 0 || state.trailed || elapsedS < spec.simS - spec.trailS) return false;
-  state.trailed = true;
-  return true;
+bool trailDue(const Spec& spec, const State& state, double elapsedS) {
+  return spec.trailS > 0 && !state.trailed && elapsedS >= spec.simS - spec.trailS;
 }
 
 int trailPick(const std::vector<CarView>& cars) {
@@ -43,6 +54,31 @@ int trailPick(const std::vector<CarView>& cars) {
       const double gap = cars[i].totalS - o.totalS;
       if (gap > 0 && (pick < 0 || gap < best)) { pick = i; best = gap; }
     }
+  }
+  return pick;
+}
+
+int stagePick(Stage item, const std::vector<CarView>& cars, double trackLen) {
+  if (item == Stage::Banana) return trailPick(cars);
+  int pick = -1;
+  double best = 0;
+  for (int i = 0; i < (int) cars.size(); i++) {
+    const CarView& c = cars[i];
+    if (!c.viewer || c.finished) continue;
+    double gap = -1;
+    if (item == Stage::Rocket) {
+      if (c.targetGap >= STAGE_ROCKET_MIN_GAP_M) gap = c.targetGap;
+    } else {
+      // Along the lap, not the race: a viewer a lap down but a length behind
+      // is the one whose cell sees the truck.
+      for (const CarView& o : cars) {
+        if (&o == &c || !o.viewer || o.finished) continue;
+        const double behind = wrap_s(c.totalS - o.totalS, trackLen);
+        if (behind > 0 && (gap < 0 || behind < gap)) gap = behind;
+      }
+    }
+    // Strictly less: on a tie the earlier car wins.
+    if (gap > 0 && (pick < 0 || gap < best)) { pick = i; best = gap; }
   }
   return pick;
 }

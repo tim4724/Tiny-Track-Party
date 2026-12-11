@@ -13,10 +13,13 @@
 // because all three shells step the race through one call (ttp_update), and a
 // hold decided in each shell would be three copies of it.
 //
-// A hold is `simMs`, the race time to stop at. An item card is a moment of a
-// real race like any other, found on the trailer editor's timeline. The one
-// exception is a held banana: no bot holds the ITEM button, so no real race has
-// one, and `trailMs` stages it (trailPick below).
+// A hold is `simMs`, the race time to stop at. An item card STAGES its item
+// rather than waiting for a race to produce one: `trailMs` before the stop, a
+// player is handed `item` and uses it (stagePick below). A moment a race
+// produced on its own moved with every sim change, and the card still came back
+// as a plausible race with no item in it; a staged one is there by construction.
+// The banana, the default, is staged for a second reason too: no bot holds the
+// ITEM button, so no real race has a held one.
 //
 // Harness-only: nothing in a party arms one.
 #pragma once
@@ -29,19 +32,25 @@ namespace ttp {
 namespace rt {
 namespace shot_hold {
 
+// What `trailMs` stages: a banana taken with ITEM held, a rocket fired, a
+// truck. The hold's `item` key, "banana" when absent.
+enum class Stage { Banana, Rocket, Monster };
+
 struct Spec {
   double simS = 0;
-  double trailS = 0;    // > 0: stage a held banana this long before the stop
+  double trailS = 0;    // > 0: stage `item` this long before the stop
+  Stage item = Stage::Banana;
 };
 
 // A malformed hold is a harness bug, not a save to tolerate: false, and nothing
-// armed. simMs is required and must be >= 0; trailMs is optional, > 0 and no
-// later than simMs.
+// armed. simMs is required, finite and >= 0; trailMs is optional, at least one
+// FIXED_STEP_MS and no later than simMs; item is optional, one of the three, and
+// needs a trailMs.
 bool parse(const Value& blob, Spec* out);
 
 struct State {
   bool held = false;    // latched: once held, the race never steps again
-  bool trailed = false; // latched: the held banana is staged once
+  bool trailed = false; // latched by the caller once the item is staged
 };
 
 // One car as the item showcase reads it.
@@ -50,6 +59,9 @@ struct CarView {
   bool monster = false;
   bool viewer = false;
   bool finished = false;
+  // How far ahead along the lap the car a rocket fired now would fly at is
+  // (the sim's own pick, Game::nextCarAhead); < 0 when there is none.
+  double targetGap = -1;
 };
 
 // A held race steps in FIXED increments of this, whatever the frame rate, so a
@@ -62,15 +74,27 @@ inline constexpr double FIXED_STEP_MS = 1000.0 / 60.0;
 // `state.held` on the frame the target is reached.
 double allow(const Spec& spec, State& state, double elapsedS, double dtS);
 
-// ---- the held banana ----------------------------------------------------------
-// True once, on the first step at or past `trailS` before the stop: the step on
-// which a player is handed a banana with ITEM held, so the card freezes with it
-// trailing and the aim rig up (camera.h). How far before the stop is the card's
-// choice: long enough for the rig to finish moving.
-bool trailDue(const Spec& spec, State& state, double elapsedS);
+// ---- the staged item ---------------------------------------------------------
+// True from the first step at or past `trailS` before the stop until the caller
+// latches `state.trailed`, which it does once a car has been handed the item:
+// a step on which stagePick finds nobody tries again on the next. How far
+// before the stop is the card's choice: for a banana, long enough for the aim
+// rig (camera.h) to finish moving; for a rocket, a few steps of flight; for a
+// truck, long enough for it to grow.
+bool trailDue(const Spec& spec, const State& state, double elapsedS);
 
-// Which car holds it: the viewer with the nearest car behind, since that car
-// is what aiming a banana is about. -1 when no viewer has anyone behind.
+// Which car is handed it, among the unfinished viewers (a car with a camera),
+// or -1 when none fits:
+//   banana  — the one with the nearest car behind, since that car is what
+//             aiming a banana is about (trailPick);
+//   rocket  — the one whose target is nearest, among those whose target is
+//             at least STAGE_ROCKET_MIN_GAP_M ahead, so its own cell sees the
+//             rocket in flight rather than a burst on its bumper;
+//   monster — the one with the nearest racing VIEWER behind it along the lap of
+//             `trackLen`, so another cell sees the truck beside ordinary cars
+//             (its own chase camera reads it as a taller car).
+inline constexpr double STAGE_ROCKET_MIN_GAP_M = 3.0;
+int stagePick(Stage item, const std::vector<CarView>& cars, double trackLen);
 int trailPick(const std::vector<CarView>& cars);
 
 // ---- the item showcase ------------------------------------------------------

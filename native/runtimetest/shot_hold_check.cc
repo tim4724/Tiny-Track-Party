@@ -114,6 +114,53 @@ int main() {
     check(sh::showcasePick(sh::Showcase::Monster, st, 0, field) == 1, "and the next once it is gone");
   }
 
+  // ---- the staged item ----
+  check(parse("{\"simMs\":5000,\"trailMs\":50,\"item\":\"rocket\"}", &s) && s.item == sh::Stage::Rocket,
+        "a staged rocket parses");
+  check(parse("{\"simMs\":5000,\"trailMs\":1500,\"item\":\"monster\"}", &s) && s.item == sh::Stage::Monster,
+        "a staged truck parses");
+  check(parse("{\"simMs\":5000,\"trailMs\":1500,\"item\":\"banana\"}", &s) && s.item == sh::Stage::Banana,
+        "a banana can be named");
+  check(!parse("{\"simMs\":5000,\"item\":\"rocket\"}", &s), "an item needs a trailMs");
+  check(!parse("{\"simMs\":5000,\"trailMs\":50,\"item\":\"boost\"}", &s), "an unknown item is refused");
+  check(!parse("{\"simMs\":5000,\"trailMs\":50,\"item\":1}", &s), "a non-string item is refused");
+  check(!parse("{\"simMs\":25,\"trailMs\":1,\"item\":\"monster\"}", &s),
+        "a trail shorter than a step is refused: it could fall inside the last one");
+  check(!parse("{\"simMs\":1e309}", &s), "a non-finite simMs is refused");
+  {
+    // {totalS, monster, viewer, finished, targetGap}
+    const std::vector<sh::CarView> field = {
+      {40, false, false, false, -1},   // 0: AI, leads
+      {30, false, true, false, 10},    // 1: viewer, its target 10 ahead
+      {22, false, false, false, 8},    // 2: AI
+      {21, false, true, false, 1},     // 3: viewer, its target only 1 ahead
+      {20.5, false, true, true, 0.5},  // 4: viewer, finished
+    };
+    check(sh::stagePick(sh::Stage::Rocket, field, 100) == 1,
+          "a rocket goes to the viewer whose target is nearest but far enough to fly at");
+    check(sh::stagePick(sh::Stage::Rocket, {{10, false, true, false, -1}}, 100) == -1,
+          "a viewer with no target fires nothing");
+    check(sh::stagePick(sh::Stage::Monster, field, 100) == 1,
+          "a truck goes to the viewer with the nearest racing VIEWER behind, AI cars between or not");
+    check(sh::stagePick(sh::Stage::Monster, {{10, false, true, false}, {5, false, false, false}}, 100) == -1,
+          "and to nobody when no viewer is behind one");
+    // On a 100 m lap a viewer at 7 (a lap down) stands 2 m AHEAD of one at 105,
+    // whose cell sees it: the race order would call that gap 98 m.
+    check(sh::stagePick(sh::Stage::Monster,
+                        {{105, false, true, false}, {7, false, true, false}, {22, false, true, false}}, 100) == 1,
+          "a truck reads the gaps along the lap, not the race");
+    check(sh::stagePick(sh::Stage::Monster, {{20, false, true, false}, {10, false, true, false},
+                                             {30, false, true, false}}, 100) == 0,
+          "on a tie the earlier car takes the truck");
+  }
+  {
+    sh::State st;
+    parse("{\"simMs\":5000,\"trailMs\":1500,\"item\":\"rocket\"}", &s);
+    check(sh::trailDue(s, st, 3.6) && sh::trailDue(s, st, 3.7), "a trail stays due until the caller stages it");
+    st.trailed = true;
+    check(!sh::trailDue(s, st, 3.8), "and not after");
+  }
+
   // ---- the held banana ----
   check(parse("{\"simMs\":5000,\"trailMs\":1500}", &s) && near(s.trailS, 1.5), "a trail parses");
   check(!parse("{\"simMs\":5000,\"trailMs\":0}", &s), "a zero trail is refused");
@@ -125,7 +172,6 @@ int main() {
     parse("{\"simMs\":5000,\"trailMs\":1500}", &s);
     check(!sh::trailDue(s, st, 3.4), "not due before simMs - trailMs");
     check(sh::trailDue(s, st, 3.5), "due at it");
-    check(!sh::trailDue(s, st, 3.6), "and only once");
   }
   {
     // {totalS, monster, viewer, finished}
@@ -139,6 +185,7 @@ int main() {
     check(sh::trailPick(field) == 2, "the unfinished viewer with the nearest car behind holds it");
     check(sh::trailPick({{10, false, true, false}, {20, false, false, false}}) == -1,
           "a viewer with nobody behind holds nothing");
+    check(sh::stagePick(sh::Stage::Banana, field, 100) == 2, "a staged banana is trailPick's");
 
     sh::ShowcaseState st;
     auto step = sh::bananaShowcase(st, 0.5, field);

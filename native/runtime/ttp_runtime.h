@@ -154,7 +154,9 @@ TTP_ABI void ttp_dispose(int h);
 
 // ---- the screenshot hold (gallery harnesses only) ---------------------------
 // Arm a freeze: ttp_update stops stepping at the race moment the hold names, and
-// lands its last step exactly on it. `holdJson` is {simMs} (ttp/shot_hold.h).
+// lands its last step exactly on it. `holdJson` is {simMs, trailMs?, item?}:
+// trailMs before the stop a player is handed `item` ("banana" by default,
+// "rocket", "monster") and uses it (ttp/shot_hold.h).
 // 1 = armed; 0 = unknown handle or a malformed hold, which arms nothing.
 // Re-arming replaces the hold and its progress. A hold whose moment the race has
 // already reached is held immediately.

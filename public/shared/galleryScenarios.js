@@ -146,15 +146,19 @@ export const GALLERY_SCENARIOS = [
     params: { track: 'crag', players: 1, seed: 1 }, hold: { simMs: 48000 } },
   { id: 'race-playroom', key: 'racing', title: 'Playroom Cup race', animated: true, store: 5,
     params: { track: 'skyline', players: 4, seed: 1 }, hold: { simMs: 17750 } },
-  // The item cards are moments of real races too, found on the editor's timeline,
-  // which marks every rocket and transform: a player's rocket a few lengths from
-  // the car it is about to hit, a player's own car grown into the truck. The burst
-  // of a hit is the renderer's and fades while the hold settles, so a strike is
-  // shot in flight.
+  // The item cards STAGE their item (ttp/shot_hold.h): `trailMs` before the
+  // stop the engine hands a player `item` and uses it, trying again each step
+  // until a player fits, so a sim change moves the picture around the item but
+  // does not take the item out of it. The rocket flies
+  // a few steps from a player with a car far enough ahead to fly at; the truck
+  // grows on a player another player's cell can see. The burst of a hit fades
+  // while the hold settles, so a strike is shot in flight.
   { id: 'rocket', key: 'racing', title: 'Rocket strike', animated: true, store: 6,
-    params: { track: 'tangle', players: 4, seed: 1 }, hold: { simMs: 35850 } },
+    params: { track: 'tangle', players: 4, seed: 1 },
+    hold: { simMs: 35850, trailMs: 60, item: 'rocket' } },
   { id: 'monster', key: 'racing', title: 'Monster truck', animated: true, store: 8,
-    params: { track: 'driftwood', players: 4, seed: 1 }, hold: { simMs: 12000 } },
+    params: { track: 'driftwood', players: 4, seed: 1 },
+    hold: { simMs: 12000, trailMs: 1500, item: 'monster' } },
   // No bot holds the ITEM button, so the held banana is STAGED (ttp/shot_hold.h),
   // twice over. The live card runs the banana showcase: every few seconds the
   // player with the nearest car behind holds one, then drops it. A capture takes

@@ -369,7 +369,9 @@ static std::vector<ttp::rt::shot_hold::CarView> showcaseCars(const RuntimeSessio
   for (const auto& cp : rs.eng->cars()) {
     bool ai = false;
     for (const auto& b : rs.bots) if (!b.player && b.id == cp->id) ai = true;
-    out.push_back({cp->totalS, cp->monsterT > 0, !ai, cp->finished});
+    const Car* target = rs.eng->nextCarAhead(*cp);
+    out.push_back({cp->totalS, cp->monsterT > 0, !ai, cp->finished,
+                   target ? wrap_s(target->totalS - cp->totalS, rs.eng->length()) : -1});
   }
   return out;
 }
@@ -1212,8 +1214,19 @@ void ttp_update(int h, double dtMs) {
       rs->holdAccumMs = 0;
       return;
     }
-    if (sh::trailDue(rs->hold, rs->holdState, rs->eng->elapsed()))
-      holdBanana(*rs, sh::trailPick(showcaseCars(*rs)));
+    if (sh::trailDue(rs->hold, rs->holdState, rs->eng->elapsed())) {
+      const int pick = sh::stagePick(rs->hold.item, showcaseCars(*rs), rs->eng->length());
+      if (pick >= 0) {
+        rs->holdState.trailed = true;
+        if (rs->hold.item == sh::Stage::Banana) {
+          holdBanana(*rs, pick);
+        } else {
+          const Id id = rs->eng->cars()[pick]->id;
+          rs->eng->giveItem(id, rs->hold.item == sh::Stage::Rocket ? "rocket" : "monster", false, 0);
+          rs->eng->useItem(id);
+        }
+      }
+    }
     stepSession(rs, ms);
   }
 }

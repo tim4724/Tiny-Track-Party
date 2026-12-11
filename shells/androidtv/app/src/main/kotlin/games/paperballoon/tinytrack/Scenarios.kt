@@ -167,7 +167,7 @@ object Scenarios {
     private const val PRESENT_FRAMES = 4
     private const val PRESENT_TIMEOUT_MS = 120_000L
 
-    /** An item card waits for its item, which can take a few box-runs. */
+    /** A held card waits for its race moment, which can be most of a race in. */
     private const val HOLD_TIMEOUT_MS = 180_000L
 
     /**
