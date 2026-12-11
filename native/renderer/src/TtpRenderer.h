@@ -1845,6 +1845,17 @@ private:
     void stepSkidRing();
     filament::Texture* mSkidNullTex = nullptr;    // 1x1 zero, binds when no track
     std::vector<uint8_t> mSkidPix;                // CPU truth, W×H, row 0 = -latHalf
+    // BOOST PADS STAY CLEAN: per pad, the texels of the layer its paint
+    // covers, as how much ink each one may HOLD (255 = any, 0 = none, the
+    // paint's own antialiased rim in between). rasterSkidTri caps a texel's
+    // ink there, so a trail ends at the pad's rim and the
+    // rim keeps its falloff however many passes cross it. The shader is
+    // untouched: masking the tap in vroad instead cost 1.8 ms of the
+    // Streamer's 4P 1080 frame (2026-12-11). x0 is wrapped; a mask may run
+    // past W and wraps with the layer.
+    struct SkidPadMask { int x0, y0, w, h; std::vector<uint8_t> keep; };
+    std::vector<SkidPadMask> mSkidPadMasks;
+    void buildSkidPadMasks(float trackLength, const std::vector<DeckDecal>& padPaint);
     uint32_t mSkidTexW = 0, mSkidTexH = 0;
     // Dirty texel rects laid this frame, in UNWRAPPED x (may run past W; the
     // upload splits at the seam). A handful per frame — one per committed
@@ -2978,7 +2989,8 @@ private:
     // pads. NOT decals: paint is the surface, so the rubber layer composites
     // OVER it. Written straight onto the road chunks once per track, so none
     // of it touches a per-frame path.
-    void buildDeckPaint(const TrackBin& tb, const ttp::rt::WearPlan& wear);
+    // Answers the pads' entries, for the rubber layer's masks.
+    std::vector<DeckDecal> buildDeckPaint(const TrackBin& tb, const ttp::rt::WearPlan& wear);
 public:
     void setDressKeep(float frac);
     void setDressSheets(bool on);

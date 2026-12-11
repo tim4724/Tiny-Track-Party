@@ -3907,9 +3907,10 @@ bool TtpRenderer::buildStatic(const std::string& key, const ttp::RaceTrack& geo,
     // The deck's fixed furniture becomes stamps on the road we just built, and
     // its paint (repairs, pads) goes onto the chunks that carry it. Without a
     // vroad material there are no stamps: the deck draws bare.
+    std::vector<DeckDecal> padPaint;
     if (mRoadMaterial) {
         buildStaticDeckDecals(tb);
-        buildDeckPaint(tb, wear);
+        padPaint = buildDeckPaint(tb, wear);
     }
 
     // Ground sheet at groundY: the biome's banding as vertex-colour bands,
@@ -4479,6 +4480,7 @@ bool TtpRenderer::buildStatic(const std::string& key, const ttp::RaceTrack& geo,
             mSkidTexW = W;
             mSkidTexH = H;
             mSkidPix.assign((size_t) W * H, 0);
+            buildSkidPadMasks(tb.length, padPaint);
             // The chain's CPU truth, one buffer per level below 0 — about a
             // third of level 0 again. refreshSkidMips keeps them in step
             // under the dirty rects.

@@ -105,6 +105,48 @@ void TtpRenderer::flushSkidRing() {
     owed.clear();
 }
 
+// The pads' masks over the rubber layer (mSkidPadMasks), from the pads as
+// buildDeckPaint painted them. Coverage is paintStamp's fill profile in vroad,
+// evaluated at each texel's centre in the layer's own mapping (u = s / L,
+// v = lat across ±mSkidLatHalf), so the mask's rim is the paint's rim.
+void TtpRenderer::buildSkidPadMasks(float L, const std::vector<DeckDecal>& padPaint) {
+    mSkidPadMasks.clear();
+    const int W = (int) mSkidTexW, H = (int) mSkidTexH;
+    if (W <= 0 || H <= 0 || L <= 0.0f || mSkidLatHalf <= 0.0f) return;
+    for (const DeckDecal& d : padPaint) {
+        const float4& r = d.rect;
+        const float inner = d.shape.x, knee = d.shape.z;
+        const bool ell = d.shape.y > 0.5f;
+        const int x0 = (int) std::floor((r.x - r.z) / L * (float) W);
+        const int x1 = (int) std::ceil((r.x + r.z) / L * (float) W);
+        const auto row = [&](float lat) { return (lat / mSkidLatHalf * 0.5f + 0.5f) * (float) H; };
+        const int y0 = std::max(0, (int) std::floor(row(r.y - r.w)));
+        const int y1 = std::min(H - 1, (int) std::ceil(row(r.y + r.w)));
+        if (y1 < y0) continue;
+        SkidPadMask m{ ((x0 % W) + W) % W, y0, std::min(W, x1 - x0 + 1), y1 - y0 + 1, {} };
+        m.keep.resize((size_t) m.w * m.h);
+        for (int y = 0; y < m.h; y++) {
+            const float dl = (((float) (y0 + y) + 0.5f) / (float) H - 0.5f)
+                    * 2.0f * mSkidLatHalf - r.y;
+            for (int x = 0; x < m.w; x++) {
+                const float ds = ((float) (x0 + x) + 0.5f) / (float) W * L - r.x;
+                const float qx = ds / r.z, qy = dl / r.w;
+                const float dd = ell ? std::sqrt(qx * qx + qy * qy)
+                                     : std::max(std::fabs(qx), std::fabs(qy));
+                float prof = 0.0f;
+                if (dd < 1.0f) {
+                    prof = dd <= inner
+                            ? 1.0f + (knee - 1.0f) * (inner > 0.0f ? dd / inner : 0.0f)
+                            : knee * (1.0f - (dd - inner) / std::max(1.0f - inner, 1e-4f));
+                }
+                const float cover = std::min(1.0f, std::max(0.0f, d.color.w * prof));
+                m.keep[(size_t) y * m.w + x] = (uint8_t) std::lround((1.0f - cover) * 255.0f);
+            }
+        }
+        mSkidPadMasks.push_back(std::move(m));
+    }
+}
+
 // One stamp triangle into the CPU accumulation buffer: texel space, top-left
 // fill rule (shared joint edges never double-ink — the same guarantee the GPU
 // rasterizer gave the connected ribbons), ink linearly interpolated across
@@ -141,6 +183,19 @@ void TtpRenderer::rasterSkidTri(const float2* p, const float* ink) {
         return (e0.y == e1.y && e1.x < e0.x) || e1.y > e0.y;
     };
     const bool tlAB = topLeft(a, b), tlBC = topLeft(b, c), tlCA = topLeft(c, a);
+    // The pads this triangle's box reaches (mSkidPadMasks): none, nearly
+    // always, which leaves the loop below as it was.
+    const SkidPadMask* pads[4];
+    int nPads = 0;
+    for (const SkidPadMask& m : mSkidPadMasks) {
+        if (nPads == 4) break;
+        if (y1 < m.y0 || y0 >= m.y0 + m.h) continue;
+        // Columns from the mask's first to the box's, and back, both wrapped:
+        // the two spans overlap when either start lies inside the other.
+        const int boxFromMask = (((x0 - m.x0) % W) + W) % W;
+        const int maskFromBox = (((m.x0 - x0) % W) + W) % W;
+        if (boxFromMask < m.w || maskFromBox <= x1 - x0) pads[nPads++] = &m;
+    }
     // The wrapped x of the first column, once; each row counts on from it
     // rather than paying two software divides a texel on the armv7 box.
     const int wx0 = ((x0 % W) + W) % W;
@@ -158,9 +213,17 @@ void TtpRenderer::rasterSkidTri(const float2* p, const float* ink) {
                     && (eCA > 0 || (eCA == 0 && tlCA))) {
                 // Barycentric ink: eBC weighs vertex a, eCA weighs b, eAB c.
                 const float w = (ink[0] * eBC + ib * eCA + ic * eAB) * inv;
-                const int sum = (int) row[wx]
-                        + (int) std::lround(std::max(0.0f, w) * 255.0f);
-                row[wx] = (uint8_t) std::min(255, sum);
+                const int add = (int) std::lround(std::max(0.0f, w) * 255.0f);
+                int cap = 255;
+                for (int k = 0; k < nPads; k++) {
+                    const SkidPadMask& m = *pads[k];
+                    int mx = wx - m.x0;
+                    if (mx < 0) mx += W;
+                    if (mx < m.w && y >= m.y0 && y < m.y0 + m.h) {
+                        cap = std::min(cap, (int) m.keep[(size_t) (y - m.y0) * m.w + mx]);
+                    }
+                }
+                row[wx] = (uint8_t) std::min(cap, (int) row[wx] + add);
             }
         }
     }
@@ -1020,17 +1083,19 @@ int TtpRenderer::foldToChunk(const std::vector<DeckDecal>& src, float mid,
 }
 
 // THE DECK'S OWN PAINT: the asphalt patches (ttp/wear.h) and the boost pads,
-// onto the chunks that carry them.
+// onto the chunks that carry them. Answers the pads' entries, from which the
+// rubber layer builds its masks (buildSkidPadMasks).
 //
 // WHY THESE ARE NOT DECALS. The decal loop runs AFTER the rubber tap, which is
 // right for everything laid ON the deck — a contact shadow, a boost aura or an
 // oil film composites over laid rubber the way it would over asphalt. A repair
-// and a painted pad ARE the deck, so rubber has to run across them: as opaque
-// decals they blanked the ink under their own footprint and left clean holes
-// punched in the racing line wherever the track had been repaired or marked.
-// The deck's lane dashes already behaved correctly for free, being vertex
-// colour on the road mesh — this channel is what puts pads and repairs on that
-// same side of the ink.
+// IS the deck, so rubber has to run across it: as opaque decals the repairs
+// blanked the ink under their own footprint and left clean holes punched in
+// the racing line. The deck's lane dashes already behaved correctly for free,
+// being vertex colour on the road mesh — this channel is what puts the paint
+// on that same side of the ink. A boost pad is deck too, but it is a marker
+// the player drives at, so the rubber layer lays no ink on it at all
+// (mSkidPadMasks): its trail ends at the rim, a repair's runs across.
 //
 // The entry layout is EXACTLY the decal layout (rect, colour, shape), which is
 // what lets vroad paint both channels through one shared function: a pad must
@@ -1039,7 +1104,8 @@ int TtpRenderer::foldToChunk(const std::vector<DeckDecal>& src, float mid,
 // Written STRAIGHT TO THE CHUNK INSTANCES rather than into a list: none of this
 // moves, and each chunk keeps only its own, so it is off every per-frame path
 // (uploadDeckDecals re-packs its list every frame).
-void TtpRenderer::buildDeckPaint(const TrackBin& tb, const ttp::rt::WearPlan& wear) {
+std::vector<TtpRenderer::DeckDecal> TtpRenderer::buildDeckPaint(const TrackBin& tb,
+        const ttp::rt::WearPlan& wear) {
     // A patch is the deck's own asphalt shifted a shade. The shade scales in
     // sRGB space, not linear, on purpose: the authored 0.86/1.10 are PERCEPTUAL
     // steps (a linear scale of the same factor darkens visibly harder), and the
@@ -1089,6 +1155,7 @@ void TtpRenderer::buildDeckPaint(const TrackBin& tb, const ttp::rt::WearPlan& we
                     0.97f, /*ellipse=*/true, /*chevrons=*/13);
         }
     }
+    const std::vector<DeckDecal> pads = paint;
     // The repairs (ttp/wear.h): the deck's own asphalt shifted a shade.
     for (const ttp::rt::WearMark& w : wear.marks) {
         add(w.s, w.lat, w.halfS, w.halfLat, srgbToLinear(shadeHex(tb.pal[0], w.shade)),
@@ -1131,6 +1198,7 @@ void TtpRenderer::buildDeckPaint(const TrackBin& tb, const ttp::rt::WearPlan& we
     if (mRoadChunks.empty() && mRoadInst) {
         mRoadInstPaintN = writeTo(mRoadInst, 0.0f, L > 0.0f ? L : 1.0e9f);
     }
+    return pads;
 }
 
 void TtpRenderer::uploadDeckDecals() {

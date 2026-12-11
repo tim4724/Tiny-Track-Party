@@ -162,7 +162,11 @@ rectangle's box height is derived from that stroke.
 
 **The asphalt patches (`ttp/wear.h`) and the boost pads are the deck's own PAINT,
 not decals**: their own channel, written once per track onto the road chunks,
-composited BEFORE the rubber tap while every decal composites after. They carry
+composited BEFORE the rubber tap while every decal composites after. A
+**pad still stays clean**: the stamper never lays rubber under one
+(`mSkidPadMasks`), so a marker the player drives at never reads as worn road,
+while a repair takes rubber. Masking the TAP in `vroad` instead cost 1.8 ms of
+the Streamer's 4P frame; keep it on the CPU. They carry
 the decal layout and are painted by the same `paintStamp()`, so a pad cannot look
 different for having changed sides.
 
@@ -366,8 +370,8 @@ what differs per cell in geometry is swapped between the `render()` calls.
 **Skid marks are the same road-shader paint, accumulated — on the CPU.** Rubber
 lands in a per-track R8 texture in track space (u = s / lap, v = lat) that `vroad`
 samples with one tap. **Paint, then rubber, then decals** is the compositing
-order, and it is a rule about what a thing IS: a repair or a pad is the deck's own
-surface so ink lays over it; a shadow, an aura or an oil film is laid ON the deck
+order, and it is a rule about what a thing IS: a repair is the deck's own
+surface so ink lays over it (a boost pad is too, but keeps the ink off); a shadow, an aura or an oil film is laid ON the deck
 so it composites over the ink. The oil slick stays a decal deliberately, at full
 opacity so lines do not ghost through it.
 

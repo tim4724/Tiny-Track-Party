@@ -2768,6 +2768,7 @@ void TtpRenderer::releaseStatic() {
     mSkidOwed.clear();
     mSkidTex = nullptr;
     std::vector<uint8_t>().swap(mSkidPix); // megabytes — actually release
+    mSkidPadMasks.clear();
     std::vector<std::vector<uint8_t>>().swap(mSkidMips); // likewise, ~a third more
     mSkidMipDirty.clear();
     mSkidMipRects.clear();

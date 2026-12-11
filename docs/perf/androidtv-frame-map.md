@@ -1067,6 +1067,7 @@ never loaded or stored (the `Z Load/Store` counter reads 0).
 | the fog per vertex removed (`TTP_FEAT_FOG_VERTEX`), a fog early-out past 95% | NULL (2026-08-23, 2026-08-24) |
 | fp16 in the vertex stage | the ALU is Filament's own transform pipeline; ours moves under 0.2 ms (2026-08-23, counted in the SPIR-V) |
 | the deck's fragment BODY at 4P/720 (a flat fragment, in-build arm, `0d2e5286`, two alternated rounds) | -0.2 ms heavy (+0.35 / -0.73): the deck's 3.8 ms there is its area, its TA share and its iterators, not its shader; no diet of the deck's own fragment ops can move 4P/720 (2026-10-22). At 1P/1080 the same arm reads -1.8 ms (-1.94 / -1.62), the ceiling of every deck fragment lever at that rung |
+| boost pads kept clean by masking the rubber TAP under each pad's paint (`vroad`: one multiply on every deck fragment, a compare per paint entry) | a LOSS (2026-12-11, `90f21e42`, tidepool, Vulkan 4P pinned 1080, three alternated whole races an arm): GPU typical 16.4 -> 18.2 ms (no overlap), 54 -> 50 fps, skips 6 -> 10/s. The pads are masked where the stamper lays the ink instead (`mSkidPadMasks`), off the GPU |
 | the rubber layer's texel density (4096 -> 2048 wide) | not built: the Vulkan box already caps the layer at 4096 (the frame map's "8192" is GL's), the texture unit sits at 37-47% and the near deck magnifies level 0 whatever the width (2026-10-22) |
 
 **Shading, lighting, colour**
