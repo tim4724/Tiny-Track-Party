@@ -235,7 +235,21 @@ material {
         // rgb = what a tyre track multiplies the sand strip by, the biome's
         // (theme.road.rut): warm on sand, cold on snow. float4 for the float3
         // padding trap on Vulkan; a = how fast the ink deepens it.
-        { type : float4, name : rutTint }
+        { type : float4, name : rutTint },
+
+        // — the spill layer —
+        // What a biome's own slick (the playroom's paint or slime) leaves on
+        // the tyres of a car that spun out on it: an R8 texture like the
+        // rubber, on its lat rows and s density, covering only the stretch
+        // after each slick (TtpRenderer::buildSpillLayer packs them along x).
+        { type : sampler2d, name : spillLayer },
+        // This chunk's window: x its start in sLocal, y its span in s (0: the
+        // chunk has none, and the tap is skipped), z the u at its start, w the
+        // u per unit of s.
+        { type : float4, name : spillWin, precision : high },
+        // rgb = the slick's colour, display-encoded like skidColor; a = the
+        // cap on summed ink (0: no spill on this track).
+        { type : float4, name : spillInk }
     ]
 }
 
@@ -256,6 +270,12 @@ fragment {
     // layer has mips.
     float skidInk(highp vec2 uv) {
         return texture(materialParams_skidLayer, uv).r;
+    }
+
+    // The spill tap, likewise a helper (see skidInk). Sampled unmasked and
+    // masked after, so the implicit LOD never sits in divergent control flow.
+    float spillInk(highp vec2 uv) {
+        return texture(materialParams_spillLayer, uv).r;
     }
 
     // ONE stamp — a profile fill plus its optional chevron grid — given the
@@ -477,6 +497,17 @@ fragment {
                 base = mix(base, base * materialParams.rutTint.rgb, min(ink * materialParams.rutTint.a, 0.8));
             } else {
                 base = mix(base, sc.rgb, min(ink, sc.a));
+                // The spill prints over the rubber, on the deck only (the
+                // strip keeps its groove). spillWin.y is uniform per chunk,
+                // so the branch is coherent and costs the other chunks nothing.
+                highp vec4 sw = materialParams.spillWin;
+                if (sw.y > 0.0) {
+                    highp float d = sLocal - sw.x;
+                    float inside = step(0.0, d) * step(d, sw.y);
+                    float pk = spillInk(vec2(sw.z + d * sw.w, variable_uvs.y)) * inside;
+                    vec4 si = materialParams.spillInk;
+                    base = mix(base, si.rgb, min(pk, si.a));
+                }
             }
         }
         // A box in front of the loop — see profBounds. Exact, not conservative:

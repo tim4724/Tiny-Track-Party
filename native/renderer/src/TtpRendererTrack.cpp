@@ -4426,7 +4426,7 @@ bool TtpRenderer::buildStatic(const std::string& key, const ttp::RaceTrack& geo,
     }
 
     // The rubber layer — one R8 accumulation texture in track space (s across
-    // the width, lat across the height), rasterized on the CPU (mSkidPix) and
+    // the width, lat across the height), rasterized on the CPU (mRubber.pix) and
     // uploaded as dirty rects, sampled by every vroad instance. Per-track
     // because its width is the lap length at a fixed texel density; the
     // density is capped by the width ceiling (mMaxTextureDim), so a very long
@@ -4452,57 +4452,12 @@ bool TtpRenderer::buildStatic(const std::string& key, const ttp::RaceTrack& geo,
         const uint32_t H = 512;
         mSkidTexelS = tb.length / (float) W;
         mSkidTexelLat = (2.0f * mSkidLatHalf) / (float) H;
-        // UPLOAD-ONLY — no COLOR_ATTACHMENT, no RenderTarget, ever. The
-        // GPU-stamped shape was tried in every RT arrangement on the A10X
-        // and each tripped a different below-the-API device behaviour; the
-        // full account is at mSkidPix in TtpRenderer.h. The CPU raster in
-        // renderSkids is the only writer, through setImage.
-        // Every slot of the ring, or none: a layer missing a slot would draw
-        // stale ink every other frame.
-        for (uint32_t k = 0; k < mSkidRingN; k++) {
-            mSkidRing.push_back(Texture::Builder()
-                    .width(W).height(H).levels(0xff) // full chain — see the mip
-                                                     // refresh in the stamp block
-                    .format(Texture::InternalFormat::R8)
-                    .usage(Texture::Usage::SAMPLEABLE | Texture::Usage::UPLOADABLE
-                            | Texture::Usage::GEN_MIPMAPPABLE)
-                    .build(*mEngine));
-        }
-        if (std::find(mSkidRing.begin(), mSkidRing.end(), nullptr) != mSkidRing.end()) {
-            for (Texture* t : mSkidRing) if (t) mEngine->destroy(t);
-            mSkidRing.clear();
-        }
-        mSkidOwed.assign(mSkidRing.size(), {});
-        mSkidRingAt = 0;
         mSkidRingAdvance = false;
-        mSkidTex = mSkidRing.empty() ? nullptr : mSkidRing[0];
-        if (mSkidTex) {
-            mSkidTexW = W;
-            mSkidTexH = H;
-            mSkidPix.assign((size_t) W * H, 0);
-            buildSkidPadMasks(tb.length, padPaint);
-            // The chain's CPU truth, one buffer per level below 0 — about a
-            // third of level 0 again. refreshSkidMips keeps them in step
-            // under the dirty rects.
-            mSkidMips.clear();
-            for (uint32_t w = W, h = H; w > 1 || h > 1;) {
-                w = std::max(1u, w >> 1);
-                h = std::max(1u, h >> 1);
-                mSkidMips.emplace_back((size_t) w * h, (uint8_t) 0);
-            }
-            // Zero the texture NOW, not via mSkidWipe on the first frame: a
-            // fresh texture holds garbage, and the frame loop's skid block
-            // only runs when the scene has wheel trails — the LOBBY preview
-            // has none, so a deferred wipe left its road speckled with
-            // uninitialized memory. clearSkidLayer also generates the mip
-            // chain off the zeroed level 0 (the GL backend clamps sampling
-            // to level 0 until the first generateMipmaps; Metal has no such
-            // clamp, so an un-generated chain is garbage under the
-            // mipped tap).
-            clearSkidLayer();
-        } else {
-            mSkidLatHalf = 0;
-        }
+        if (buildInkLayer(mRubber, W, H)) buildSkidPadMasks(tb.length, padPaint);
+        else mSkidLatHalf = 0;
+        // The spill a biome's own slick leaves on the tyres, on the same lat
+        // rows and s density (buildSpillLayer).
+        buildSpillLayer(tb);
         // The road instances bound the null texture while the road was built;
         // now the real one exists, rebind them all.
         if (mRoadInst) bindSkidLayer(mRoadInst);

@@ -11,20 +11,20 @@
 // memset of the CPU accumulation buffer, a whole-level-0 upload, and a mip
 // regeneration. Deliberately not a GPU clear: a draw-less clear rides a pass
 // the FrameGraph may cull (it did, on the A10X), and this layer has no
-// passes at all any more — see the mSkidPix comment in TtpRenderer.h.
-void TtpRenderer::clearSkidLayer() {
-    if (!mSkidTex || mSkidPix.empty()) return;
-    std::fill(mSkidPix.begin(), mSkidPix.end(), (uint8_t) 0);
-    mSkidDirty.clear();
+// passes at all any more — see InkLayer and mRubber in TtpRenderer.h.
+void TtpRenderer::clearSkidLayer(InkLayer& ly) {
+    if (!ly.tex || ly.pix.empty()) return;
+    std::fill(ly.pix.begin(), ly.pix.end(), (uint8_t) 0);
+    ly.dirty.clear();
     // The CPU mip truth zeroes with it — generateMipmaps below zeroes the
     // GPU chain, and the two must agree before the next incremental refresh.
-    for (auto& level : mSkidMips) std::fill(level.begin(), level.end(), (uint8_t) 0);
-    mSkidMipDirty.clear();
-    mSkidMipRects.clear();
-    mSkidMipLevel = 0;
-    const size_t bytes = mSkidPix.size();
+    for (auto& level : ly.mips) std::fill(level.begin(), level.end(), (uint8_t) 0);
+    ly.mipDirty.clear();
+    ly.mipRects.clear();
+    ly.mipLevel = 0;
+    const size_t bytes = ly.pix.size();
     // Every slot of the ring, and nothing is owed after a wipe.
-    for (Texture* t : mSkidRing) {
+    for (Texture* t : ly.ring) {
         auto* zeros = new uint8_t[bytes]();
         t->setImage(*mEngine, 0,
                 Texture::PixelBufferDescriptor(zeros, bytes,
@@ -36,36 +36,142 @@ void TtpRenderer::clearSkidLayer() {
         // un-generated chain is garbage under the mipped tap.
         t->generateMipmaps(*mEngine);
     }
-    for (auto& owed : mSkidOwed) owed.clear();
+    for (auto& owed : ly.owed) owed.clear();
+}
+
+// One ink layer's textures (a ring of mSkidRingN) and its CPU truth, zeroed.
+// UPLOAD-ONLY — no COLOR_ATTACHMENT, no RenderTarget, ever. The GPU-stamped
+// shape was tried in every RT arrangement on the A10X and each tripped a
+// different below-the-API device behaviour; the full account is at mRubber in
+// TtpRenderer.h. The CPU raster in renderSkids is the only writer, through
+// setImage.
+bool TtpRenderer::buildInkLayer(InkLayer& ly, uint32_t w, uint32_t h) {
+    releaseInkLayer(ly);
+    // Every slot of the ring, or none: a layer missing a slot would draw
+    // stale ink every other frame.
+    for (uint32_t k = 0; k < mSkidRingN; k++) {
+        ly.ring.push_back(Texture::Builder()
+                .width(w).height(h).levels(0xff) // full chain — see the mip
+                                                 // refresh in the stamp block
+                .format(Texture::InternalFormat::R8)
+                .usage(Texture::Usage::SAMPLEABLE | Texture::Usage::UPLOADABLE
+                        | Texture::Usage::GEN_MIPMAPPABLE)
+                .build(*mEngine));
+    }
+    if (std::find(ly.ring.begin(), ly.ring.end(), nullptr) != ly.ring.end()) {
+        releaseInkLayer(ly);
+        return false;
+    }
+    ly.owed.assign(ly.ring.size(), {});
+    ly.tex = ly.ring[0];
+    ly.w = w;
+    ly.h = h;
+    ly.pix.assign((size_t) w * h, 0);
+    // The chain's CPU truth, one buffer per level below 0 — about a third of
+    // level 0 again. refreshSkidMips keeps them in step under the dirty rects.
+    for (uint32_t lw = w, lh = h; lw > 1 || lh > 1;) {
+        lw = std::max(1u, lw >> 1);
+        lh = std::max(1u, lh >> 1);
+        ly.mips.emplace_back((size_t) lw * lh, (uint8_t) 0);
+    }
+    // Zero the texture NOW, not via mSkidWipe on the first frame: a fresh
+    // texture holds garbage, and the frame loop's skid block only runs when
+    // the scene has wheel trails — the LOBBY preview has none, so a deferred
+    // wipe left its road speckled with uninitialized memory. clearSkidLayer
+    // also generates the mip chain off the zeroed level 0 (the GL backend
+    // clamps sampling to level 0 until the first generateMipmaps; Metal has no
+    // such clamp, so an un-generated chain is garbage under the mipped tap).
+    clearSkidLayer(ly);
+    return true;
+}
+
+// Per-track, sized by the lap (or the slicks): megabytes, actually released.
+void TtpRenderer::releaseInkLayer(InkLayer& ly) {
+    for (Texture* t : ly.ring) if (t) mEngine->destroy(t);
+    ly = InkLayer{};
+}
+
+// The spill a biome's own slick leaves on the tyres (Theme::slick: the
+// playroom's paint or slime): a car that spins out on the slick lays
+// tyre prints in its colour for kSpillTravel, fading. Rather than a second
+// channel on the whole-lap rubber, a layer covering only the WINDOWS a print
+// can land in (mSpillWins), so it costs a few hundred texels of width per
+// slick instead of the lap's. Built after the rubber, whose rows and s
+// density it shares, and after the road chunks, each of which learns the
+// window it overlaps (spillWin; vroad taps the layer only there).
+void TtpRenderer::buildSpillLayer(const TrackBin& tb) {
+    releaseInkLayer(mSpill);
+    mSpillWins.clear();
+    mSpillCarry.clear();
+    mSpillInk = 0;
+    const float L = tb.length;
+    if (tb.slick.kind != ttp::rt::SLICK_OIL && !tb.oils.empty() && mRubber.tex
+            && mSkidTexelS > 0.0f && L > 0.0f) {
+        // Texels before, between and after the windows: wider than a stamp
+        // reaches past its window (SKID_SEG_MAX plus a tyre) and than the
+        // filter footprint of every mip level but the last few, which only the
+        // far horizon reads. The ends too: the raster wraps x.
+        constexpr uint32_t GAP = 64;
+        uint32_t x = GAP;
+        for (const TrackBin::Oil& o : tb.oils) {
+            float s0 = o.s - o.radius * 1.3f;
+            s0 -= L * std::floor(s0 / L);
+            const float span = o.radius * 2.6f + kSpillTravel + 2.0f;
+            mSpillWins.push_back({ s0, span, x });
+            x += (uint32_t) std::ceil(span / mSkidTexelS) + GAP;
+        }
+        if (buildInkLayer(mSpill, x, mRubber.h)) mSpillInk = tb.slick.fill;
+        else mSpillWins.clear();
+    }
+    // Each chunk's window: x its start relative to the chunk's mid (the
+    // shader's sLocal origin, chunkMid), y its span (0: none), z its first
+    // texel's u, w the u per unit of s. A slick is never within a chunk of
+    // another, so a chunk overlaps one window at most.
+    for (RoadChunk& rc : mRoadChunks) {
+        if (!rc.mi) continue;
+        math::float4 win{ 0, 0, 0, 0 };
+        const float mid = (rc.sMin + rc.sMax) * 0.5f, half = (rc.sMax - rc.sMin) * 0.5f;
+        for (const SpillWindow& sw : mSpillWins) {
+            float d = sw.s0 - mid;
+            d -= L * std::round(d / L);
+            if (d < half && d + sw.span > -half) {
+                win = { d, sw.span, (float) sw.x0 / (float) mSpill.w,
+                        1.0f / (mSkidTexelS * (float) mSpill.w) };
+                break;
+            }
+        }
+        rc.mi->setParameter("spillWin", win);
+    }
+    if (mRoadInst) mRoadInst->setParameter("spillWin", math::float4{ 0, 0, 0, 0 });
 }
 
 // Record each change for both Android GL textures. The slot about to draw gets
 // its older debt and this frame's changes in the same upload per merged region.
 // Other backends have one texture and upload immediately.
-void TtpRenderer::queueSkidLevel(int level, int x0, int y0, int x1, int y1) {
-    if (mSkidRing.size() < 2) {
-        uploadSkidLevel(level, x0, y0, x1, y1);
+void TtpRenderer::queueSkidLevel(InkLayer& ly, int level, int x0, int y0, int x1, int y1) {
+    if (ly.ring.size() < 2) {
+        uploadSkidLevel(ly, level, x0, y0, x1, y1);
         return;
     }
-    for (auto& owed : mSkidOwed) owed.push_back({ level, x0, y0, x1, y1 });
+    for (auto& owed : ly.owed) owed.push_back({ level, x0, y0, x1, y1 });
 }
 
 // Copy the final CPU bytes for one mip rectangle into the drawn texture.
-void TtpRenderer::uploadSkidLevel(int level, int x0, int y0, int x1, int y1) {
-    const int w = std::max(1, (int) mSkidTexW >> level);
-    const int h = std::max(1, (int) mSkidTexH >> level);
+void TtpRenderer::uploadSkidLevel(InkLayer& ly, int level, int x0, int y0, int x1, int y1) {
+    const int w = std::max(1, (int) ly.w >> level);
+    const int h = std::max(1, (int) ly.h >> level);
     x0 = std::max(0, x0); y0 = std::max(0, y0);
     x1 = std::min(w, x1); y1 = std::min(h, y1);
     const int uw = x1 - x0, uh = y1 - y0;
     if (uw <= 0 || uh <= 0) return;
-    const uint8_t* src = level == 0 ? mSkidPix.data()
-            : ((size_t) level - 1 < mSkidMips.size() ? mSkidMips[level - 1].data() : nullptr);
+    const uint8_t* src = level == 0 ? ly.pix.data()
+            : ((size_t) level - 1 < ly.mips.size() ? ly.mips[level - 1].data() : nullptr);
     if (!src) return;
     auto* buf = new uint8_t[(size_t) uw * uh];
     for (int y = 0; y < uh; y++) {
         std::memcpy(buf + (size_t) y * uw, src + (size_t) (y0 + y) * w + x0, (size_t) uw);
     }
-    mSkidTex->setImage(*mEngine, (size_t) level,
+    ly.tex->setImage(*mEngine, (size_t) level,
             (uint32_t) x0, (uint32_t) y0, (uint32_t) uw, (uint32_t) uh,
             Texture::PixelBufferDescriptor(buf, (size_t) uw * uh,
                     Texture::Format::R, Texture::Type::UBYTE,
@@ -74,22 +180,26 @@ void TtpRenderer::uploadSkidLevel(int level, int x0, int y0, int x1, int y1) {
 }
 
 // Only advance after a presented frame. A skipped beginFrame keeps its slot.
-void TtpRenderer::stepSkidRing() {
-    if (mSkidRing.size() < 2 || !mSkidRingAdvance) return;
+// Both ink layers step together: they share the frame skipper's window.
+void TtpRenderer::stepSkidRings() {
+    if (mSkidRingN < 2 || !mSkidRingAdvance) return;
     mSkidRingAdvance = false;
-    mSkidRingAt = (mSkidRingAt + 1) % (uint32_t) mSkidRing.size();
-    mSkidTex = mSkidRing[mSkidRingAt];
+    for (InkLayer* ly : { &mRubber, &mSpill }) {
+        if (ly->ring.size() < 2) continue;
+        ly->ringAt = (ly->ringAt + 1) % (uint32_t) ly->ring.size();
+        ly->tex = ly->ring[ly->ringAt];
+    }
     if (mRoadInst) bindSkidLayer(mRoadInst);
     for (RoadChunk& rc : mRoadChunks) {
         if (rc.mi) bindSkidLayer(rc.mi);
     }
 }
 
-void TtpRenderer::flushSkidRing() {
-    if (mSkidRing.size() < 2) return;
-    auto& owed = mSkidOwed[mSkidRingAt];
+void TtpRenderer::flushSkidRing(InkLayer& ly) {
+    if (ly.ring.size() < 2) return;
+    auto& owed = ly.owed[ly.ringAt];
     if (owed.empty()) return;
-    const size_t levels = mSkidMips.size() + 1;
+    const size_t levels = ly.mips.size() + 1;
     for (size_t l = 0; l < levels; l++) {
         std::vector<SkidRect> rects;
         for (const SkidOwed& o : owed) {
@@ -99,7 +209,7 @@ void TtpRenderer::flushSkidRing() {
         mergeUploadRects(rects);
         for (const SkidRect& r : rects) {
             // Not owed again: the others already hold, or are owed, this rect.
-            uploadSkidLevel((int) l, r.x0, r.y0, r.x1, r.y1);
+            uploadSkidLevel(ly, (int) l, r.x0, r.y0, r.x1, r.y1);
         }
     }
     owed.clear();
@@ -111,7 +221,7 @@ void TtpRenderer::flushSkidRing() {
 // v = lat across ±mSkidLatHalf), so the mask's rim is the paint's rim.
 void TtpRenderer::buildSkidPadMasks(float L, const std::vector<DeckDecal>& padPaint) {
     mSkidPadMasks.clear();
-    const int W = (int) mSkidTexW, H = (int) mSkidTexH;
+    const int W = (int) mRubber.w, H = (int) mRubber.h;
     if (W <= 0 || H <= 0 || L <= 0.0f || mSkidLatHalf <= 0.0f) return;
     for (const DeckDecal& d : padPaint) {
         const float4& r = d.rect;
@@ -154,8 +264,8 @@ void TtpRenderer::buildSkidPadMasks(float L, const std::vector<DeckDecal>& padPa
 // x arrives UNWRAPPED (a segment near the seam runs past W); the write wraps
 // per row. y is clamped-out rather than wrapped — the stamper's lat margin
 // keeps real marks rows away from the CLAMP edge anyway.
-void TtpRenderer::rasterSkidTri(const float2* p, const float* ink) {
-    const int W = (int) mSkidTexW, H = (int) mSkidTexH;
+void TtpRenderer::rasterSkidTri(InkLayer& ly, const float2* p, const float* ink) {
+    const int W = (int) ly.w, H = (int) ly.h;
     if (W <= 0 || H <= 0) return;
     const float area = (p[1].x - p[0].x) * (p[2].y - p[0].y)
                      - (p[2].x - p[0].x) * (p[1].y - p[0].y);
@@ -183,12 +293,12 @@ void TtpRenderer::rasterSkidTri(const float2* p, const float* ink) {
         return (e0.y == e1.y && e1.x < e0.x) || e1.y > e0.y;
     };
     const bool tlAB = topLeft(a, b), tlBC = topLeft(b, c), tlCA = topLeft(c, a);
-    // The pads this triangle's box reaches (mSkidPadMasks): none, nearly
-    // always, which leaves the loop below as it was.
+    // The pads this triangle's box reaches (mSkidPadMasks, the rubber's
+    // alone): none, nearly always, which leaves the loop below as it was.
     const SkidPadMask* pads[4];
     int nPads = 0;
     for (const SkidPadMask& m : mSkidPadMasks) {
-        if (nPads == 4) break;
+        if (nPads == 4 || &ly != &mRubber) break;
         if (y1 < m.y0 || y0 >= m.y0 + m.h) continue;
         // Columns from the mask's first to the box's, and back, both wrapped:
         // the two spans overlap when either start lies inside the other.
@@ -200,7 +310,7 @@ void TtpRenderer::rasterSkidTri(const float2* p, const float* ink) {
     // rather than paying two software divides a texel on the armv7 box.
     const int wx0 = ((x0 % W) + W) % W;
     for (int y = y0; y <= y1; y++) {
-        uint8_t* row = mSkidPix.data() + (size_t) y * W;
+        uint8_t* row = ly.pix.data() + (size_t) y * W;
         const float py = (float) y + 0.5f;
         for (int x = x0, wx = wx0; x <= x1;
                 x++, wx = (wx + 1 == W) ? 0 : wx + 1) {
@@ -271,7 +381,7 @@ void TtpRenderer::mergeUploadRects(std::vector<SkidRect>& rects) {
 // Push this frame's dirty rects into the texture. Each rect is a tight copy
 // with its own free callback — the CPU buffer is mutated again next frame,
 // and native drivers read uploads asynchronously, so handing them a pointer
-// into mSkidPix would race. Merged first: see kUploadEventTexels.
+// into ly.pix would race. Merged first: see kUploadEventTexels.
 //
 // THE MIP FILTER KEEPS THE RECTS FROM BEFORE THAT MERGE. The merge trades
 // bytes for events: a frame's one copy is the box round every car that
@@ -279,8 +389,8 @@ void TtpRenderer::mergeUploadRects(std::vector<SkidRect>& rects) {
 // box holds what it held. Copying it is the price of the one event; filtering
 // it again is not, and that work grew with how far the field strings out
 // along the lap. What is copied, level by level, is unchanged.
-void TtpRenderer::uploadSkidRects() {
-    const int W = (int) mSkidTexW, H = (int) mSkidTexH;
+void TtpRenderer::uploadSkidRects(InkLayer& ly) {
+    const int W = (int) ly.w, H = (int) ly.h;
     // Unwrapped x splits at the lap seam here, once per rect, for the copies
     // and the filter alike, so the two cannot disagree on it.
     const auto physical = [&](const std::vector<SkidRect>& rects) {
@@ -302,15 +412,15 @@ void TtpRenderer::uploadSkidRects() {
         }
         return out;
     };
-    std::vector<SkidRect> inked = physical(mSkidDirty);
-    mergeUploadRects(mSkidDirty);
-    std::vector<SkidRect> copies = physical(mSkidDirty);
-    for (const SkidRect& r : copies) queueSkidLevel(0, r.x0, r.y0, r.x1, r.y1);
-    mSkidDirty.clear();
+    std::vector<SkidRect> inked = physical(ly.dirty);
+    mergeUploadRects(ly.dirty);
+    std::vector<SkidRect> copies = physical(ly.dirty);
+    for (const SkidRect& r : copies) queueSkidLevel(ly, 0, r.x0, r.y0, r.x1, r.y1);
+    ly.dirty.clear();
     // The near mip levels follow level 0 in the same frame; what they leave is
     // the deep pass's work (refreshSkidMips has the two cadences).
-    for (int l = 1; l <= kSkidNearLevels; l++) filterSkidLevel(l, copies, &inked);
-    mSkidMipDirty.insert(mSkidMipDirty.end(), copies.begin(), copies.end());
+    for (int l = 1; l <= kSkidNearLevels; l++) filterSkidLevel(ly, l, copies, &inked);
+    ly.mipDirty.insert(ly.mipDirty.end(), copies.begin(), copies.end());
 }
 
 // One mip level of the rubber layer: box-filter the dirty rects down from the
@@ -335,19 +445,19 @@ void TtpRenderer::uploadSkidRects() {
 // level they leave empty. `inked` is what changed INSIDE them, where the
 // caller knows (uploadSkidRects): the filter then runs under those alone and
 // the copies stay the merged rects. It is carried down the same way.
-void TtpRenderer::filterSkidLevel(int l, std::vector<SkidRect>& rects,
+void TtpRenderer::filterSkidLevel(InkLayer& ly, int l, std::vector<SkidRect>& rects,
         std::vector<SkidRect>* inked) {
     const size_t li = (size_t) l - 1;
-    if (li >= mSkidMips.size()) {
+    if (li >= ly.mips.size()) {
         rects.clear();
         if (inked) inked->clear();
         return;
     }
-    const int W0 = (int) mSkidTexW, H0 = (int) mSkidTexH;
+    const int W0 = (int) ly.w, H0 = (int) ly.h;
     const int sw = std::max(1, W0 >> (l - 1)), sh = std::max(1, H0 >> (l - 1));
     const int dw = std::max(1, W0 >> l), dh = std::max(1, H0 >> l);
-    const uint8_t* src = li == 0 ? mSkidPix.data() : mSkidMips[li - 1].data();
-    uint8_t* dst = mSkidMips[li].data();
+    const uint8_t* src = li == 0 ? ly.pix.data() : ly.mips[li - 1].data();
+    uint8_t* dst = ly.mips[li].data();
     // Halve every rect, then merge overlaps — O(n²) over a handful.
     const auto halve = [&](const std::vector<SkidRect>& in) {
         std::vector<SkidRect> out;
@@ -394,7 +504,7 @@ void TtpRenderer::filterSkidLevel(int l, std::vector<SkidRect>& rects,
             }
         }
     }
-    for (const SkidRect& d : next) queueSkidLevel(l, d.x0, d.y0, d.x1, d.y1);
+    for (const SkidRect& d : next) queueSkidLevel(ly, l, d.x0, d.y0, d.x1, d.y1);
     rects.swap(next);
     if (inked) inked->swap(fine);
 }
@@ -420,22 +530,22 @@ void TtpRenderer::filterSkidLevel(int l, std::vector<SkidRect>& rects,
 // a second at four cells. Spread over the chain's frames it is one copy a
 // frame, like any other. The chain stays consistent: a level is always the
 // filter of the level above as of an earlier frame, and the next pass
-// recomputes every level under whatever the near levels left in mSkidMipDirty
+// recomputes every level under whatever the near levels left in ly.mipDirty
 // since it began.
-void TtpRenderer::refreshSkidMips() {
-    if (!mSkidTex || mSkidMips.size() <= (size_t) kSkidNearLevels) {
-        mSkidMipDirty.clear(); mSkidMipRects.clear(); mSkidMipLevel = 0;
+void TtpRenderer::refreshSkidMips(InkLayer& ly) {
+    if (!ly.tex || ly.mips.size() <= (size_t) kSkidNearLevels) {
+        ly.mipDirty.clear(); ly.mipRects.clear(); ly.mipLevel = 0;
         return;
     }
-    if (mSkidMipLevel == 0) {                    // start a pass
-        if (mSkidMipDirty.empty()) return;
-        mSkidMipRects.swap(mSkidMipDirty);
-        mSkidMipDirty.clear();
-        mSkidMipLevel = kSkidNearLevels + 1;
+    if (ly.mipLevel == 0) {                    // start a pass
+        if (ly.mipDirty.empty()) return;
+        ly.mipRects.swap(ly.mipDirty);
+        ly.mipDirty.clear();
+        ly.mipLevel = kSkidNearLevels + 1;
     }
-    filterSkidLevel(mSkidMipLevel, mSkidMipRects);
-    mSkidMipLevel = (mSkidMipRects.empty() || (size_t) mSkidMipLevel >= mSkidMips.size())
-            ? 0 : mSkidMipLevel + 1;
+    filterSkidLevel(ly, ly.mipLevel, ly.mipRects);
+    ly.mipLevel = (ly.mipRects.empty() || (size_t) ly.mipLevel >= ly.mips.size())
+            ? 0 : ly.mipLevel + 1;
 }
 
 
@@ -945,7 +1055,7 @@ void TtpRenderer::bindSkidLayer(MaterialInstance* mi) {
                             nullptr));
         }
     }
-    Texture* t = mSkidTex ? mSkidTex : mSkidNullTex;
+    Texture* t = mRubber.tex ? mRubber.tex : mSkidNullTex;
     if (!t) return;
     // MIPPED, because the deck ahead minifies this layer hard: a no-mip LINEAR
     // tap made every mark scintillate in motion (deck-wide temporal aliasing).
@@ -958,7 +1068,7 @@ void TtpRenderer::bindSkidLayer(MaterialInstance* mi) {
     // by eye: beside trilinear + 4x anisotropic the marks read the same at
     // 540, 720 and 1080 lines, and no box measured either filter dearer than
     // the noise (the frame map has the readings).
-    TextureSampler smp(t == mSkidTex
+    TextureSampler smp(t == mRubber.tex
                     ? TextureSampler::MinFilter::LINEAR_MIPMAP_NEAREST
                     : TextureSampler::MinFilter::LINEAR,
             TextureSampler::MagFilter::LINEAR);
@@ -967,9 +1077,9 @@ void TtpRenderer::bindSkidLayer(MaterialInstance* mi) {
     smp.setWrapModeS(TextureSampler::WrapMode::REPEAT);
     smp.setWrapModeT(TextureSampler::WrapMode::CLAMP_TO_EDGE);
     mi->setParameter("skidLayer", t, smp);
-    mi->setParameter("skidLatHalf", mSkidTex ? mSkidLatHalf : 0.0f);
+    mi->setParameter("skidLatHalf", mRubber.tex ? mSkidLatHalf : 0.0f);
     mi->setParameter("invSkidLatSpan",
-            (mSkidTex && mSkidLatHalf > 0.0f) ? 0.5f / mSkidLatHalf : 0.0f);
+            (mRubber.tex && mSkidLatHalf > 0.0f) ? 0.5f / mSkidLatHalf : 0.0f);
     // rgb = the pool's SKID_COLOR as the deck wants it, display-encoded (its
     // own bytes); a = the cap on summed ink — two crossing trails darken
     // (1-(1-a)^2 composited to ~0.48 when they were meshes), a donut spot
@@ -978,6 +1088,18 @@ void TtpRenderer::bindSkidLayer(MaterialInstance* mi) {
             math::float4{ srgbUnit(0x241f1c), 0.48f });
     // What the same ink multiplies the sand strip by (the biome's, buildRoadMesh).
     mi->setParameter("rutTint", math::float4{ srgbUnit(mSandRut), mSandRutInk });
+    // The spill layer, mipped like the rubber, CLAMPED both ways (its windows
+    // do not wrap; a chunk's spillWin masks the tap to its own). Its colour's
+    // alpha is the cap on summed ink, near opaque: a print is paint.
+    Texture* sp = mSpill.tex ? mSpill.tex : mSkidNullTex;
+    TextureSampler ssmp(sp == mSpill.tex
+                    ? TextureSampler::MinFilter::LINEAR_MIPMAP_NEAREST
+                    : TextureSampler::MinFilter::LINEAR,
+            TextureSampler::MagFilter::LINEAR);
+    ssmp.setWrapModeS(TextureSampler::WrapMode::CLAMP_TO_EDGE);
+    ssmp.setWrapModeT(TextureSampler::WrapMode::CLAMP_TO_EDGE);
+    mi->setParameter("spillLayer", sp, ssmp);
+    mi->setParameter("spillInk", math::float4{ srgbUnit(mSpillInk), mSpill.tex ? 0.9f : 0.0f });
 }
 
 // The deck's own instance, created on first use so the road (built before the
@@ -1021,6 +1143,13 @@ void TtpRenderer::addDeckDecal(float s, float lat, float halfS, float halfLat,
 // 0.014 above the road; shading them into it removes the lift and the meshes
 // both. Each keeps the profile its mesh baked into vertex alpha, so nothing
 // about the look is re-derived here.
+// Which side of a biome's own slick its tipped pot lies on: the outer one,
+// so the pot stands clear of the line and the chase camera sees the splat
+// past it. +1 is +lat. The splat's poured lobe and the pot both read it.
+static float slickPotSide(float lat) {
+    return lat >= 0 ? 1.0f : -1.0f;
+}
+
 void TtpRenderer::buildStaticDeckDecals(const TrackBin& tb) {
     mStaticDeckDecals.clear();
     const auto pushDisc = [&](float s, float lat, float r,
@@ -1046,7 +1175,51 @@ void TtpRenderer::buildStaticDeckDecals(const TrackBin& tb) {
     // strength; everywhere else the near-black film at full strength. The beach
     // puddle is two discs, the fill composited over the rim (a decal mix
     // replaces what is under it).
-    if (tb.hasWater) {
+    //
+    // A biome's own slick (Theme::slick) is a SPLAT of overlapping discs
+    // instead, one lobe poured from the tipped pot at its outer side
+    // (buildSlickPots). Paint is one flat colour with two flung drops; slime
+    // a rounder blob over a darker rim, with a wet highlight. Each costs a
+    // few profile slots in its chunk, which on the playroom's tracks carries
+    // no box or pad beside a slick.
+    const ttp::rt::SlickSpec& sl = tb.slick;
+    if (sl.kind != ttp::rt::SLICK_OIL) {
+        const auto blob = [&](float s, float lat, float hs, float hl, uint32_t hex) {
+            if ((int) mStaticDeckDecals.size() >= kMaxStaticDeckDecals) return;
+            mStaticDeckDecals.push_back(makeStamp(s, lat, hs, hl, srgbToLinear(hex),
+                    1.0f, 0.96f, 1.0f, /*ellipse=*/true, /*chevrons=*/0));
+        };
+        constexpr float DEG = (float) M_PI / 180.0f;
+        for (size_t k = 0; k < tb.oils.size(); k++) {
+            const TrackBin::Oil& o = tb.oils[k];
+            const float r = o.radius;
+            const float turn = (float) k * 37.0f * DEG;    // no two splats alike
+            const float pour = slickPotSide(o.lat) * 90 * DEG;  // toward the pot
+            // (s, lat) at `d` radii along angle `a` (0: downstream, 90: +lat).
+            const auto at = [&](float a, float d, float& ds, float& dl) {
+                ds = o.s + std::cos(a) * d * r;
+                dl = o.lat + std::sin(a) * d * r;
+            };
+            float ds, dl;
+            // The body covers the sim's whole hit circle (radius r), so no
+            // part of the hazard is bare deck; the lobes and drops shape the
+            // edge outside it.
+            if (sl.kind == ttp::rt::SLICK_PAINT) {
+                blob(o.s, o.lat, r, r, sl.fill);
+                at(pour, 0.85f, ds, dl); blob(ds, dl, 0.30f * r, 0.40f * r, sl.fill);
+                at(pour + 125 * DEG + turn, 0.80f, ds, dl); blob(ds, dl, 0.36f * r, 0.36f * r, sl.fill);
+                at(pour - 110 * DEG + turn, 0.78f, ds, dl); blob(ds, dl, 0.38f * r, 0.32f * r, sl.fill);
+                at(pour + 175 * DEG + turn, 1.35f, ds, dl); blob(ds, dl, 0.11f * r, 0.11f * r, sl.fill);
+                at(pour - 45 * DEG + turn, 1.30f, ds, dl); blob(ds, dl, 0.08f * r, 0.08f * r, sl.fill);
+            } else {
+                blob(o.s, o.lat, 1.08f * r, 1.04f * r, sl.rim);
+                at(pour, 0.85f, ds, dl); blob(ds, dl, 0.36f * r, 0.44f * r, sl.rim);
+                blob(o.s, o.lat, 0.96f * r, 0.92f * r, sl.fill);
+                at(pour, 0.85f, ds, dl); blob(ds, dl, 0.26f * r, 0.34f * r, sl.fill);
+                if (sl.gloss) blob(o.s + 0.22f * r, o.lat - 0.24f * r, 0.22f * r, 0.12f * r, sl.gloss);
+            }
+        }
+    } else if (tb.hasWater) {
         const float3 water = srgbToLinear(tb.waterDeep);
         for (const TrackBin::Oil& o : tb.oils) {
             pushDisc(o.s, o.lat, o.radius, water * 0.22f, 1.0f, 0.96f, 1.0f);
@@ -1680,5 +1853,96 @@ void TtpRenderer::buildOils(const TrackBin& tb) {
                         home * mat4f::scaling(CONE_SCALE));
             }
         }
+    }
+    if (tb.slick.kind != ttp::rt::SLICK_OIL) buildSlickPots(tb, coneEdge);
+}
+
+// What a biome's own slick spilled from (Theme::slick): a pot lying on its
+// side at the splat's outer edge (slickPotSide), across the lane with its open
+// mouth to the splat, so the chase camera sees its label and the splat past it. Paint comes from a tin (cream, a blue label and beads),
+// slime from a squatter tub (purple, lime). A marker like the cones: a car
+// kicks it, after them in mConeStates, drawn as a built mesh like the beach's
+// signs (null entities stand at the cones' indices).
+void TtpRenderer::buildSlickPots(const TrackBin& tb, float edge) {
+    const ttp::rt::SlickSpec& sl = tb.slick;
+    const bool tin = sl.kind == ttp::rt::SLICK_PAINT;
+    const float R = tin ? 0.19f : 0.22f, H = tin ? 0.40f : 0.30f;   // radius; length
+    constexpr int SEG = 16;
+    constexpr float TAU = 2.0f * (float) M_PI;
+    const size_t base = mConeStates.size();
+    mConeStates.resize(base + tb.oils.size());
+    mSignMeshes.resize(base + tb.oils.size());
+    auto& tcm = mEngine->getTransformManager();
+    for (size_t k = 0; k < tb.oils.size(); k++) {
+        const TrackBin::Oil& o = tb.oils[k];
+        Mesh& m = mSignMeshes[base + k];
+        // Pot frame: y up, the axis along z at height R, so it lies on the
+        // deck; the mouth is +z, turned across the lane below.
+        const auto P = [&](float a, float rr, float z) {
+            return float3{ std::cos(a) * rr, R + std::sin(a) * rr, z };
+        };
+        // Normals by hand: the walls are smooth round (house style), the ends flat.
+        const auto quad = [&](const float3 (&p)[4], const float3 (&n)[4], uint32_t hex) {
+            const uint32_t col = packAlbedo(srgbToLinear(hex), 1.0f);  // p: CCW from outside
+            const uint32_t v0 = (uint32_t) m.verts.size();
+            for (int q = 0; q < 4; q++) {
+                m.verts.push_back({ p[q].x, p[q].y, p[q].z, col });
+                m.normals.push_back(n[q]);
+            }
+            m.idx.insert(m.idx.end(), { v0, v0 + 1, v0 + 2, v0, v0 + 2, v0 + 3 });
+        };
+        const auto radial = [](float a, float sg) {
+            return float3{ std::cos(a) * sg, std::sin(a) * sg, 0 };
+        };
+        // A band of wall between z0 and z1 (radius r), facing out (or in).
+        const auto wall = [&](float z0, float z1, float rr, uint32_t hex, bool out) {
+            const float sg = out ? 1.0f : -1.0f;
+            for (int j = 0; j < SEG; j++) {
+                const float a0 = TAU * j / SEG, a1 = TAU * (j + 1) / SEG;
+                const float3 n0 = radial(a0, sg), n1 = radial(a1, sg);
+                if (out) quad({ P(a0, rr, z0), P(a1, rr, z0), P(a1, rr, z1), P(a0, rr, z1) },
+                              { n0, n1, n1, n0 }, hex);
+                else     quad({ P(a0, rr, z0), P(a0, rr, z1), P(a1, rr, z1), P(a1, rr, z0) },
+                              { n0, n0, n1, n1 }, hex);
+            }
+        };
+        // A ring between radii r0 < r1 at z, facing +z (or -z); r0 = 0 is a disc.
+        const auto ring = [&](float z, float r0, float r1, uint32_t hex, bool plusZ) {
+            const float3 n{ 0, 0, plusZ ? 1.0f : -1.0f };
+            for (int j = 0; j < SEG; j++) {
+                const float a0 = TAU * j / SEG, a1 = TAU * (j + 1) / SEG;
+                if (plusZ) quad({ P(a0, r0, z), P(a0, r1, z), P(a1, r1, z), P(a1, r0, z) },
+                                { n, n, n, n }, hex);
+                else       quad({ P(a0, r0, z), P(a1, r0, z), P(a1, r1, z), P(a0, r1, z) },
+                                { n, n, n, n }, hex);
+            }
+        };
+        const float z0 = -H / 2, z1 = H / 2, bead = 0.03f, lip = R * 0.84f;
+        ring(z0, 0, R, sl.pot, false);                               // the base
+        wall(z0, z0 + bead, R, sl.band, true);                       // bead at the base
+        wall(z0 + bead, -H * 0.22f, R, sl.pot, true);
+        wall(-H * 0.22f, H * 0.22f, R, sl.band, true);               // the label
+        wall(H * 0.22f, z1 - bead, R, sl.pot, true);
+        wall(z1 - bead, z1, R, sl.band, true);                       // bead at the mouth
+        ring(z1, lip, R, sl.band, true);                             // the lip
+        wall(z1 - 0.05f, z1, lip, sl.fill, false);                   // inside, coated
+        ring(z1 - 0.05f, 0, lip, sl.fill, true);                     // what is left in it
+        buildMesh(m);
+        // The basis's x is -lat, so a mouth facing -side*lat is +side*x: the
+        // pot's z turned a quarter about y by side.
+        const float side = slickPotSide(o.lat);
+        const float lat = std::max(-edge, std::min(edge, o.lat + side * (o.radius * 1.1f + H / 2)));
+        const float s = o.s;
+        const mat4f home = tb.frameAt(s).basis(lat)
+                * mat4f::rotation(side * (float) M_PI / 2, float3{ 0, 1, 0 });
+        ConeState& cs = mConeStates[base + k];
+        cs.home = home;
+        cs.quat = mat3f(home.upperLeft()).toQuaternion();
+        cs.pos = home[3].xyz;
+        cs.homeS = s;
+        cs.radius = R;
+        cs.loY = 0;
+        cs.hiY = 2 * R;
+        tcm.setTransform(tcm.getInstance(m.entity), home);
     }
 }

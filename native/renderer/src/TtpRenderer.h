@@ -900,20 +900,22 @@ private:
     // Ditto for the whole-lap fallback chunk.
     std::vector<DeckDecal> mRoadInstLastProf;
     int mRoadInstPaintN = 0;               // and its RoadChunk::paintN
-    // The rubber layer's tap binding (the 1x1 null texture is the
-    // engine-lifetime half). The per-track texture + CPU buffer are made in
+    // The ink layers' tap bindings (the 1x1 null texture is the
+    // engine-lifetime half). The per-track textures + CPU buffers are made in
     // buildStatic and die in releaseScene.
     void bindSkidLayer(filament::MaterialInstance* mi);
-    // Zero the rubber layer: memset the CPU buffer, upload level 0 whole,
+    struct InkLayer;
+    // Zero an ink layer: memset the CPU buffer, upload level 0 whole,
     // regenerate the mip chain. Build-time init and the race-restart wipe.
-    void clearSkidLayer();
+    void clearSkidLayer(InkLayer& ly);
     // Saturating-additive CPU raster of one stamp triangle (texel space,
-    // top-left fill rule, ink linearly interpolated) into mSkidPix.
-    void rasterSkidTri(const filament::math::float2* p, const float* ink);
+    // top-left fill rule, ink linearly interpolated) into the layer's pix.
+    void rasterSkidTri(InkLayer& ly, const filament::math::float2* p, const float* ink);
     // Push this frame's dirty rects to the texture as sub-rect uploads.
-    void uploadSkidRects();
-    void flushSkidLayer();      // a drawn frame's uploads + mips (TtpRendererFrame.cpp)
-    void refreshSkidMips();
+    void uploadSkidRects(InkLayer& ly);
+    void flushSkidLayers();     // a drawn frame's uploads + mips (TtpRendererFrame.cpp)
+    void flushSkidLayer(InkLayer& ly);
+    void refreshSkidMips(InkLayer& ly);
     filament::math::float3 mBoostDiskLin{};
     // The structures' and berms' instance of mGroundMaterial: white albedo,
     // their own visibility map (mStructVisMap). Scene-scoped; staticInstance()
@@ -1794,7 +1796,7 @@ private:
     // Skid trails — the same per-wheel channels the SkidMarks.js port drove
     // (slip/scrub/spin/brake/launch, attack/release strength), but committed
     // segments are RASTERIZED ON THE CPU into a persistent track-space R8
-    // accumulation buffer (mSkidPix) whose dirty rects upload into mSkidTex,
+    // accumulation buffer (mRubber.pix) whose dirty rects upload into mRubber.tex,
     // the texture vroad.mat samples. Ink is PERMANENT until the race-restart
     // wipe (a memset + full re-upload) — there is no decay pass, which is
     // what keeps the steady-state cost at a few tiny sub-rect uploads plus
@@ -1813,21 +1815,72 @@ private:
     // for an ACCUMULATING target on that device. Plain uploads are the one
     // path every texture in the game already proves out, and dropping the
     // pass also drops a full-size TBDR load/store per stamp frame.
-    // The slot drawn this frame: always mSkidRing[mSkidRingAt] (or null).
-    filament::Texture* mSkidTex = nullptr;        // per-track, R8, upload-only
-    // The layer's textures: ONE everywhere but the Android GL backend, where
-    // two are drawn alternately. That driver answers an upload into a texture
-    // a frame in flight samples with a copy of the WHOLE texture, so each
-    // frame uploads into the slot the frame before last drew: the frame
-    // skipper polls that frame's fence and skips this frame while it is
-    // unsignalled, so a drawn frame's slot is never still being read. Every
-    // upload the drawn slot takes is OWED to the others (mSkidOwed) and paid
-    // from the CPU truth when their turn comes.
-    std::vector<filament::Texture*> mSkidRing;
+    struct SkidOwed { int level; int x0, y0, x1, y1; };
+    // Dirty texel rects laid this frame, in UNWRAPPED x (may run past W; the
+    // upload splits at the seam). A handful per frame — one per committed
+    // segment, merged when they touch.
+    struct SkidRect { int x0, y0, x1, y1; };      // half-open [x0,x1)×[y0,y1)
+    // ONE INK LAYER: a track-space R8 texture the deck taps, its CPU truth and
+    // the upload machinery below. Two exist: the RUBBER (mRubber, the whole
+    // lap) and the SPILL a biome's own slick leaves on the tyres (mSpill, only
+    // the stretches after its slicks — see buildSpillLayer).
+    struct InkLayer {
+        // The slot drawn this frame: always ring[ringAt] (or null).
+        filament::Texture* tex = nullptr;         // per-track, R8, upload-only
+        // The layer's textures: ONE everywhere but the Android GL backend, where
+        // two are drawn alternately. That driver answers an upload into a texture
+        // a frame in flight samples with a copy of the WHOLE texture, so each
+        // frame uploads into the slot the frame before last drew: the frame
+        // skipper polls that frame's fence and skips this frame while it is
+        // unsignalled, so a drawn frame's slot is never still being read. Every
+        // upload the drawn slot takes is OWED to the others (owed) and paid
+        // from the CPU truth when their turn comes.
+        std::vector<filament::Texture*> ring;
+        uint32_t ringAt = 0;                      // the drawn slot's index
+        std::vector<std::vector<SkidOwed>> owed;
+        std::vector<uint8_t> pix;                 // CPU truth, W×H, row 0 = -latHalf
+        uint32_t w = 0, h = 0;
+        std::vector<SkidRect> dirty;
+        bool catchUp = false;                     // undrawn frames stamped; finish the deep pass
+        // The mip chain's CPU truth, levels 1.. (level 0 is pix), plus the
+        // rects, in level kSkidNearLevels texels, awaiting the deep pass — see
+        // filterSkidLevel for why generateMipmaps could not stay.
+        std::vector<std::vector<uint8_t>> mips;
+        std::vector<SkidRect> mipDirty;
+        // A refresh pass in flight: the rects the NEXT level is filtered under,
+        // and that level (0 = idle). One level per frame — see refreshSkidMips.
+        std::vector<SkidRect> mipRects;
+        int mipLevel = 0;
+        // The deep levels' throttle (flushSkidLayer): stamps land in mip 0; the
+        // chain regenerates at most ~7 Hz so minified marks stop scintillating
+        // without a per-frame megatexel pass. PER-SCENE — mipsAt is on the
+        // mTime clock, which restarts at 0 with every scene build.
+        bool mipsDirty = false;
+        float mipsAt = 0;
+    };
+    InkLayer mRubber;
+    InkLayer mSpill;
+    // The spill layer's WINDOWS, one per slick: the stretch of road from just
+    // before it to as far as a car can carry what it picked up (kSpillTravel),
+    // packed side by side along the texture's x with a gap between. A window
+    // keeps the rubber's lat rows and s density, so a stamp is the same
+    // texels in either layer.
+    struct SpillWindow { float s0, span; uint32_t x0; };
+    std::vector<SpillWindow> mSpillWins;
+    uint32_t mSpillInk = 0;          // its colour (Theme::slick.fill); 0: no spill
+    static constexpr float kSpillTravel = 20.0f;  // u a tyre carries it, fading
+    // Per car: the window it is carrying spill from (-1: none), how much of
+    // kSpillTravel is left, and where it was last frame (to count travel).
+    struct SpillCarry { int win = -1; float left = 0; filament::math::float3 at{}; };
+    std::vector<SpillCarry> mSpillCarry;
+    void buildSpillLayer(const TrackBin& tb);
+    // Builds a layer's ring of W×H textures and its CPU truth, zeroed; false
+    // (and the layer empty) when the driver would not make them.
+    bool buildInkLayer(InkLayer& ly, uint32_t w, uint32_t h);
+    void releaseInkLayer(InkLayer& ly);
     uint32_t mSkidRingN = 1;          // slots to build per track; init() decides
-    uint32_t mSkidRingAt = 0;         // the drawn slot's index
-    // The last frame drew, so the ring steps before this frame's uploads. A
-    // skipped frame does not step it, which keeps the ring on the skipper's
+    // The last frame drew, so the rings step before this frame's uploads. A
+    // skipped frame does not step them, which keeps them on the skipper's
     // own two-frame window.
     bool mSkidRingAdvance = false;
     // The Android GL fallback (init): the GL backend on the box, never the
@@ -1837,15 +1890,12 @@ private:
     // (applyGlPriorities), re-applied whenever a merge rebuild changed the scene.
     bool mGlPrioDirty = false;
     void applyGlPriorities();
-    struct SkidOwed { int level; int x0, y0, x1, y1; };
-    std::vector<std::vector<SkidOwed>> mSkidOwed;
-    void uploadSkidLevel(int level, int x0, int y0, int x1, int y1);
-    void queueSkidLevel(int level, int x0, int y0, int x1, int y1);
-    void flushSkidRing();
-    void stepSkidRing();
+    void uploadSkidLevel(InkLayer& ly, int level, int x0, int y0, int x1, int y1);
+    void queueSkidLevel(InkLayer& ly, int level, int x0, int y0, int x1, int y1);
+    void flushSkidRing(InkLayer& ly);
+    void stepSkidRings();
     filament::Texture* mSkidNullTex = nullptr;    // 1x1 zero, binds when no track
-    std::vector<uint8_t> mSkidPix;                // CPU truth, W×H, row 0 = -latHalf
-    // BOOST PADS STAY CLEAN: per pad, the texels of the layer its paint
+    // BOOST PADS STAY CLEAN: per pad, the texels of the rubber layer its paint
     // covers, as how much ink each one may HOLD (255 = any, 0 = none, the
     // paint's own antialiased rim in between). rasterSkidTri caps a texel's
     // ink there, so a trail ends at the pad's rim and the
@@ -1856,33 +1906,17 @@ private:
     struct SkidPadMask { int x0, y0, w, h; std::vector<uint8_t> keep; };
     std::vector<SkidPadMask> mSkidPadMasks;
     void buildSkidPadMasks(float trackLength, const std::vector<DeckDecal>& padPaint);
-    uint32_t mSkidTexW = 0, mSkidTexH = 0;
-    // Dirty texel rects laid this frame, in UNWRAPPED x (may run past W; the
-    // upload splits at the seam). A handful per frame — one per committed
-    // segment, merged when they touch.
-    struct SkidRect { int x0, y0, x1, y1; };      // half-open [x0,x1)×[y0,y1)
-    std::vector<SkidRect> mSkidDirty;
     static constexpr size_t kSkidDirtyMax = 32;   // past this the list is one union rect
-    bool mSkidCatchUp = false;                    // undrawn frames stamped; finish the deep pass
     static constexpr uint32_t kUndrawnFinish = 60; // undrawn frames between finishes (frame())
     uint32_t mUndrawnFrames = 0;
     static void mergeUploadRects(std::vector<SkidRect>& rects);   // TtpRendererDecals.cpp
     // One mip level refiltered and uploaded under rects in level l-1 texels,
     // which come back in level l texels; filtered under `inked` alone when given.
-    void filterSkidLevel(int l, std::vector<SkidRect>& rects,
+    void filterSkidLevel(InkLayer& ly, int l, std::vector<SkidRect>& rects,
             std::vector<SkidRect>* inked = nullptr);
     // Mip levels refreshed on every stamping frame; the rest ride the
     // throttled deep pass (refreshSkidMips has the two cadences).
     static constexpr int kSkidNearLevels = 3;
-    // The mip chain's CPU truth, levels 1.. (level 0 is mSkidPix), plus the
-    // rects, in level kSkidNearLevels texels, awaiting the deep pass — see
-    // filterSkidLevel for why generateMipmaps could not stay.
-    std::vector<std::vector<uint8_t>> mSkidMips;
-    std::vector<SkidRect> mSkidMipDirty;
-    // A refresh pass in flight: the rects the NEXT level is filtered under,
-    // and that level (0 = idle). One level per frame — see refreshSkidMips.
-    std::vector<SkidRect> mSkidMipRects;
-    int mSkidMipLevel = 0;
     float mSkidLatHalf = 0;                       // half the lat span the texture covers
     uint32_t mSandRut = 0xccb894;                 // the track's rut tint (bindSkidLayer)
     float mSandRutInk = 2.2f;                     //   and how fast the ink deepens it
@@ -1910,13 +1944,7 @@ private:
     // its ramp from mSkidTexelS per scene, so a diagonal mark gets SOFTER
     // rather than blockier.
     uint32_t mMaxTextureDim = 8192;
-    bool mSkidWipe = false;    // clear the layer on the next stamp pass (race restart)
-    // The layer's mip refresh (see the stamp block): stamps land in mip 0; the
-    // chain regenerates at most ~7 Hz so minified marks stop scintillating
-    // without a per-frame megatexel pass. PER-SCENE, like mSkidWipe — mSkidMipsAt
-    // is on the mTime clock, which restarts at 0 with every scene build.
-    bool mSkidMipsDirty = false;
-    float mSkidMipsAt = 0;
+    bool mSkidWipe = false;    // clear the ink layers on the next stamp pass (race restart)
     // The shape the pass stamps, PER MODEL: the rounded rect fitted to the
     // car's own top-down outline (ttp/car_footprint.h), rasterized on the CPU
     // from the same GLB bytes the merged draw groups already decode.
@@ -2319,7 +2347,9 @@ private:
     };
     std::vector<ConeState> mConeStates;
     // Water biomes swap the warning cone for an A-frame "wet floor" sign —
-    // procedural, so it's a mesh per marker rather than a GLB instance.
+    // procedural, so it's a mesh per marker rather than a GLB instance. A
+    // biome's own slick adds its tipped pots after the cones (buildSlickPots);
+    // the cones' indices hold empty meshes.
     std::vector<Mesh> mSignMeshes;
     // Monster chassis pool (MonsterRig: cab dropped, car body seats the slot).
     static constexpr const char* kMonsterGlb = "vehicle-monster-truck.glb";
@@ -3169,5 +3199,6 @@ private:
     void setAssetInScene(filament::gltfio::FilamentAsset* asset, uint8_t& state, bool on);
     void warmEffectPipelines(const TtpFrameInput& input);
     void buildOils(const TrackBin& tb);
+    void buildSlickPots(const TrackBin& tb, float edge);
     void ensureCells(uint32_t count);
 };

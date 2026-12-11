@@ -254,6 +254,16 @@ struct PierSpec {
   uint32_t snow = 0;    // STONE: the snow on the cap and the footing; 0 = none
 };
 struct IceSpec { uint32_t sheet = 0xa9d7ee, frost = 0xf0f8fd; };
+// What an oil slick is drawn as where a biome makes it something of its own.
+// OIL: the dark film (the beach's puddle and snow's ice by hasWater / hasIce).
+// PAINT and SLIME: a splat in `fill` (SLIME's over a `rim`, with `gloss` a wet
+// highlight), spilled from a tipped pot (`pot` its body, `band` its label).
+// Post-corpus (theme_check does not serialize it).
+enum : uint32_t { SLICK_OIL = 0, SLICK_PAINT = 1, SLICK_SLIME = 2 };
+struct SlickSpec {
+  uint32_t kind = SLICK_OIL;
+  uint32_t fill = 0, rim = 0, gloss = 0, pot = 0, band = 0;
+};
 
 // The track's SET PIECES (public/shared/tracks.js `set`): composed landmark
 // models placed by the track, not scattered by the biome. A post-corpus channel
@@ -348,6 +358,7 @@ struct Theme {
   BalloonSpec balloon;
   bool hasIce = false;
   IceSpec ice;
+  SlickSpec slick;
   SetSpec set;
   std::vector<Landform> land;
   // One entry per `scenery.models` index, filled by resolve_model_tints() once
@@ -440,7 +451,8 @@ const char* biome_for_track(const char* trackId);
 // out, and every model with a lite build is named by it (lite_models), so the
 // shell fetches and the renderer builds the lite world from the same lists.
 // A piece or a form authored `look` is in the list only while that REVIEW
-// LOOK is in force (look_in_force), and nothing else changes with it.
+// LOOK is in force (look_in_force); the only other thing a look changes is
+// the playroom's slick (theme.cc playroomSlick).
 Theme resolve_theme(const char* biomeName, const char* trackId);
 
 // THE REVIEW LOOK IN FORCE: what ttp_display_review_look last named, "" (the

@@ -1924,9 +1924,9 @@ void TtpRenderer::renderWorld(const TtpFrameInput& input, const TtpCarInput* car
             const bool jumpedN = input.carCount == 1 || length(cN - mLastCarN) > 5.0f;
             if (jumped0 && jumpedN) {
                 for (Burst& b : mBursts) b.t = -1;
-                if (mSkidTex) {
+                if (mRubber.tex) {
                     for (WheelTrail& t : mWheelTrails) t = {};
-                    mSkidWipe = true; // the next stamp pass clears the layer
+                    mSkidWipe = true; // the next stamp pass clears the layers
                 }
             }
             mLastCar0 = c0;
@@ -2591,15 +2591,17 @@ void TtpRenderer::renderSkids(const TtpFrameInput& input, const TtpCarInput* car
     // frame at speed, so the facets shrink to per-frame travel and the trail
     // hugs the tyre. Per-frame stamp count is bounded by wheels, not by
     // SEG_MIN, so this costs nothing.
-    if (mSkidTex && mTrack && !mWheelTrails.empty()) {
+    if (mRubber.tex && mTrack && !mWheelTrails.empty()) {
         // The restart wipe goes FIRST, so the frame that wipes still lands
         // its own fresh stamps — the order the old clear-on-the-stamp-pass
         // gave. A memset + full upload, never a GPU clear (a draw-less clear
         // rides a pass the FrameGraph is free to cull, and on the A10X it
         // did — the layer has no passes at all now).
         if (mSkidWipe) {
-            clearSkidLayer(); // regenerates the mip chain itself — no
-                              // mSkidMipsDirty needed here
+            // Each regenerates its mip chain itself — no mipsDirty needed here.
+            clearSkidLayer(mRubber);
+            clearSkidLayer(mSpill);
+            mSpillCarry.clear();
             mSkidWipe = false;
         }
         constexpr float SKID_MAX_OPACITY = 0.28f, SKID_THRESH = 0.2f;
@@ -2622,11 +2624,14 @@ void TtpRenderer::renderSkids(const TtpFrameInput& input, const TtpCarInput* car
         // needs no second copy; y = lat mapped across the height). Corner
         // s-values arrive RELATIVE to the segment's own centre so the lap
         // wrap is taken once, not per corner.
-        const auto stamp = [&](float midS, const float2& rL, const float2& rR,
-                const float2& fL, const float2& fR, float strength, float drift) {
-            const float peak = (SKID_MAX_OPACITY + (SKID_DRIFT_OPACITY - SKID_MAX_OPACITY) * drift)
-                    * std::min(1.0f, strength);
-            const float u0 = (L > 0) ? (midS - L * std::floor(midS / L)) / L : 0.0f;
+        //
+        // `x0` is the segment centre's texel column in `ly`: the rubber's runs
+        // round the lap, the spill's within its window (buildSpillLayer). Both
+        // share the s density (texPerS) and the lat rows, so the shape is the
+        // same texels in either.
+        const float texPerS = L > 0 ? (float) mRubber.w / L : 0.0f;
+        const auto stamp = [&](InkLayer& ly, float x0, const float2& rL, const float2& rR,
+                const float2& fL, const float2& fR, float peak) {
             const float2 e[2][2] = { { rL, rR }, { fL, fR } };
             // The outer columns ARE the tyre's contact width and the ink
             // columns sit one small step inside, so the whole footprint —
@@ -2654,7 +2659,7 @@ void TtpRenderer::renderSkids(const TtpFrameInput& input, const TtpCarInput* car
             // the k2 sliver between them.
             float2 tp[2][4];
             float tink[4];
-            const float texW = (float) mSkidTexW, texH = (float) mSkidTexH;
+            const float texH = (float) ly.h;
             for (int ed = 0; ed < 2; ed++) {
                 const float2& a = e[ed][0];
                 const float2& b = e[ed][1];
@@ -2666,7 +2671,7 @@ void TtpRenderer::renderSkids(const TtpFrameInput& input, const TtpCarInput* car
                                          { b.x - d.x, b.y - d.y }, b };
                 for (int k = 0; k < 4; k++) {
                     tp[ed][k] = {
-                        (u0 + cols[k].x / std::max(L, 1e-3f)) * texW,
+                        x0 + cols[k].x * texPerS,
                         (cols[k].y / mSkidLatHalf * 0.5f + 0.5f) * texH,
                     };
                     tink[k] = (k == 0 || k == 3) ? 0.0f : peak;
@@ -2678,10 +2683,10 @@ void TtpRenderer::renderSkids(const TtpFrameInput& input, const TtpCarInput* car
             for (int k = 0; k < 3; k++) {
                 const float2 t1[3] = { tp[0][k], tp[1][k + 1], tp[0][k + 1] };
                 const float i1[3] = { tink[k], tink[k + 1], tink[k + 1] };
-                rasterSkidTri(t1, i1);
+                rasterSkidTri(ly, t1, i1);
                 const float2 t2[3] = { tp[0][k], tp[1][k], tp[1][k + 1] };
                 const float i2[3] = { tink[k], tink[k], tink[k + 1] };
-                rasterSkidTri(t2, i2);
+                rasterSkidTri(ly, t2, i2);
             }
             // The stamp's dirty rect, one texel padded. Merged into a
             // touching rect when there is one (a car's four wheels land
@@ -2696,7 +2701,7 @@ void TtpRenderer::renderSkids(const TtpFrameInput& input, const TtpCarInput* car
                                 std::max(tp[1][0].x, tp[1][3].x))) + 1,
                         (int) std::ceil(std::max(std::max(tp[0][0].y, tp[0][3].y),
                                 std::max(tp[1][0].y, tp[1][3].y))) + 1 };
-            for (SkidRect& q : mSkidDirty) {
+            for (SkidRect& q : ly.dirty) {
                 if (r.x0 <= q.x1 + 8 && q.x0 <= r.x1 + 8
                         && r.y0 <= q.y1 + 8 && q.y0 <= r.y1 + 8) {
                     q.x0 = std::min(q.x0, r.x0); q.y0 = std::min(q.y0, r.y0);
@@ -2704,8 +2709,14 @@ void TtpRenderer::renderSkids(const TtpFrameInput& input, const TtpCarInput* car
                     return;
                 }
             }
-            mSkidDirty.push_back(r);
+            ly.dirty.push_back(r);
         };
+        // A slick's spill (buildSpillLayer): a car that spins out on one
+        // carries its colour on all four tyres for kSpillTravel of travel,
+        // printing even where it rolls clean, fading over the last part.
+        constexpr float SPILL_PEAK = 0.85f;
+        constexpr float SPILL_CLEAR = 1.4f, SPILL_FADE_IN = 2.0f;    // radii; u
+        if (!mSpillWins.empty() && mSpillCarry.size() < nCars) mSpillCarry.resize(nCars);
         for (uint32_t i = 0; i < nCars; i++) {
             const TtpCarInput& c = cars[i];
             if (mCarWheels.size() <= i) continue;
@@ -2714,6 +2725,36 @@ void TtpRenderer::renderSkids(const TtpFrameInput& input, const TtpCarInput* car
             WheelTrail* trails = &mWheelTrails[i * 4];
             const float spd = c.spd; // NORMALIZED v/vmax, like the JS snapshot
             const bool scrub = c.scrub > 0.5f;
+            const bool spinning = std::fabs(c.spin) > 0.05f;
+            // Spill: picked up while spinning inside a slick, used up by the
+            // distance the car covers (a teleport uses it all), never printed
+            // in the air. `spin` carries drift slip too, so the test is the
+            // sim's own hit circle (a hair over, for the projection) rather
+            // than a wider one a drift could skirt.
+            float spillPeak = 0;
+            SpillCarry* carry = mSpillWins.empty() ? nullptr : &mSpillCarry[i];
+            if (carry) {
+                const float3 at{ c.pos.x, c.pos.y, c.pos.z };
+                if (carry->left > 0) carry->left -= length(at - carry->at);
+                carry->at = at;
+                if (spinning) {
+                    int hint = mDecalProjHint.size() > i ? mDecalProjHint[i] : -1;
+                    float cs = 0, cl = 0;
+                    mTrack->project(at, float3{ c.up.x, c.up.y, c.up.z }, cs, cl, &hint);
+                    for (size_t k = 0; k < mSpillWins.size() && k < mTrack->oils.size(); k++) {
+                        const TrackBin::Oil& o = mTrack->oils[k];
+                        const float ds = wrapS(cs - o.s), dl = cl - o.lat;
+                        if (ds * ds + dl * dl < o.radius * o.radius * 1.1f) {
+                            carry->win = (int) k;
+                            carry->left = kSpillTravel;
+                        }
+                    }
+                }
+                if (carry->left <= 0) carry->win = -1;
+                else if (c.airborne < 0.5f) {
+                    spillPeak = SPILL_PEAK * std::min(1.0f, 1.6f * carry->left / kSpillTravel);
+                }
+            }
             // A hopping car's tyres are off the deck: no rubber until it lands.
             if ((spd <= 0.05f && !scrub) || c.hop > 0) {
                 for (int wi = 0; wi < 4; wi++) trails[wi].seeded = false;
@@ -2723,7 +2764,6 @@ void TtpRenderer::renderSkids(const TtpFrameInput& input, const TtpCarInput* car
             const float3 up = { c.up.x, c.up.y, c.up.z };
             const float3 posW = { c.pos.x, c.pos.y, c.pos.z };
             const float turn = std::min(1.0f, std::fabs(c.steer));
-            const bool spinning = std::fabs(c.spin) > 0.05f;
             const float slip = scrub ? 1.0f
                     : std::max(0.0f, (turn - SKID_THRESH) / (1.0f - SKID_THRESH));
             const float brakeBite = (c.brake > SKID_BRAKE_MIN && spd > 0.25f)
@@ -2782,7 +2822,7 @@ void TtpRenderer::renderSkids(const TtpFrameInput& input, const TtpCarInput* car
             // fade out with the rears instead of stopping mid-mark.
             cw.skidAllHold = (scrub || spinning) ? 1.0f
                     : std::max(0.0f, cw.skidAllHold - input.dt / SKID_RELEASE);
-            const bool marksAll = cw.skidAllHold > 0.02f;
+            const bool marksAll = cw.skidAllHold > 0.02f || spillPeak > 0;
             if (!marksAll) { trails[0].seeded = false; trails[1].seeded = false; }
             // A PLAYER's car only (one a view follows): the drift rubber stays
             // on the road, and the bots slide nearly every corner.
@@ -2823,7 +2863,7 @@ void TtpRenderer::renderSkids(const TtpFrameInput& input, const TtpCarInput* car
                 }
                 const float2 seg{ wrapS(cur.x - st.last.x), cur.y - st.last.y };
                 const float dist = std::sqrt(seg.x * seg.x + seg.y * seg.y);
-                if (dist > SKID_SEG_MAX || strengthHere <= 0.02f) {
+                if (dist > SKID_SEG_MAX || (strengthHere <= 0.02f && spillPeak <= 0)) {
                     // Teleport, or not marking. Re-anchor on the wheel EVERY
                     // frame while quiet, not just once it has moved a segment:
                     // a parked `last` up to SEG_MIN behind the tyre made the
@@ -2858,7 +2898,33 @@ void TtpRenderer::renderSkids(const TtpFrameInput& input, const TtpCarInput* car
                 const auto rel = [&](const float2& p) {
                     return float2{ wrapS(p.x - cur.x), p.y };
                 };
-                stamp(cur.x, rel(rL), rel(rR), rel(fL), rel(fR), strengthHere, drift);
+                if (strengthHere > 0.02f) {
+                    const float u0 = (L > 0) ? (cur.x - L * std::floor(cur.x / L)) / L : 0.0f;
+                    stamp(mRubber, u0 * (float) mRubber.w, rel(rL), rel(rR), rel(fL), rel(fR),
+                            (SKID_MAX_OPACITY + (SKID_DRIFT_OPACITY - SKID_MAX_OPACITY) * drift)
+                                    * std::min(1.0f, strengthHere));
+                }
+                if (spillPeak > 0) {
+                    // Inside its window only: a print never lands where no
+                    // chunk taps the layer. A wheel outside it (a rear one
+                    // behind the slick as the car picks it up) skips its
+                    // stamp; the car's travel ends the carry, and the window
+                    // spans all of it. A stamp reaches at most SKID_SEG_MAX
+                    // behind the wheel, inside the gap between windows.
+                    const SpillWindow& sw = mSpillWins[(size_t) carry->win];
+                    const float local = wrapS(cur.x - sw.s0);
+                    // And never round the puddle itself: the spin-out's
+                    // scribble would blur its edge. Prints begin SPILL_CLEAR
+                    // radii out and fade in over SPILL_FADE_IN.
+                    const TrackBin::Oil& o = mTrack->oils[(size_t) carry->win];
+                    const float ds = wrapS(cur.x - o.s), dl = cur.y - o.lat;
+                    const float clear = std::sqrt(ds * ds + dl * dl) - SPILL_CLEAR * o.radius;
+                    if (local > 0.5f && local < sw.span - 0.5f && clear > 0) {
+                        stamp(mSpill, (float) sw.x0 + local * texPerS,
+                                rel(rL), rel(rR), rel(fL), rel(fR),
+                                spillPeak * std::min(1.0f, clear / SPILL_FADE_IN));
+                    }
+                }
                 st.edgeL = fL;
                 st.edgeR = fR;
                 st.hasEdge = true;
@@ -2871,14 +2937,16 @@ void TtpRenderer::renderSkids(const TtpFrameInput& input, const TtpCarInput* car
         // drawn one — so the list is bounded: past kSkidDirtyMax it collapses to its
         // union, one upload of at most the layer. uploadSkidRects wraps and clamps it
         // like any other.
-        if (mSkidDirty.size() > kSkidDirtyMax) {
-            for (size_t i = 1; i < mSkidDirty.size(); i++) {
-                mSkidDirty[0].x0 = std::min(mSkidDirty[0].x0, mSkidDirty[i].x0);
-                mSkidDirty[0].y0 = std::min(mSkidDirty[0].y0, mSkidDirty[i].y0);
-                mSkidDirty[0].x1 = std::max(mSkidDirty[0].x1, mSkidDirty[i].x1);
-                mSkidDirty[0].y1 = std::max(mSkidDirty[0].y1, mSkidDirty[i].y1);
+        for (InkLayer* ly : { &mRubber, &mSpill }) {
+            std::vector<SkidRect>& d = ly->dirty;
+            if (d.size() <= kSkidDirtyMax) continue;
+            for (size_t i = 1; i < d.size(); i++) {
+                d[0].x0 = std::min(d[0].x0, d[i].x0);
+                d[0].y0 = std::min(d[0].y0, d[i].y0);
+                d[0].x1 = std::max(d[0].x1, d[i].x1);
+                d[0].y1 = std::max(d[0].y1, d[i].y1);
             }
-            mSkidDirty.resize(1);
+            d.resize(1);
         }
     }
 }
@@ -2916,11 +2984,16 @@ void TtpRenderer::applyGlPriorities() {
             << touched << " renderables" << utils::io::endl;
 }
 
-// The rubber layer's GPU side, for a DRAWN frame: this frame's stamps up into the
-// texture, then the mip chain. Before beginFrame, so ink stamped this frame is drawn
-// this frame.
-void TtpRenderer::flushSkidLayer() {
-    if (!mSkidTex) return;
+// The ink layers' GPU side, for a DRAWN frame: this frame's stamps up into the
+// textures, then the mip chains. Before beginFrame, so ink stamped this frame is
+// drawn this frame.
+void TtpRenderer::flushSkidLayers() {
+    flushSkidLayer(mRubber);
+    flushSkidLayer(mSpill);
+}
+
+void TtpRenderer::flushSkidLayer(InkLayer& ly) {
+    if (!ly.tex) return;
         // The upload: every frame that commits a stamp, at every cell count.
     // It runs BEFORE beginFrame, so ink stamped this frame is drawn this
     // frame and the ribbon's visible head is the tyre's own position.
@@ -2936,18 +3009,18 @@ void TtpRenderer::flushSkidLayer() {
     // Do not reintroduce one without re-running that sweep — the reading
     // the throttle originally came from was taken in a frame carrying ~7 ms
     // of a car-shadow path that no longer exists.
-        if (!mSkidDirty.empty()) {
-        uploadSkidRects();
-        mSkidMipsDirty = true;
+        if (!ly.dirty.empty()) {
+        uploadSkidRects(ly);
+        ly.mipsDirty = true;
     }
     // Frames went by undrawn (advance) since the last draw: the deep levels' throttle
     // below assumes their marks are a few frames stale at worst, which does not hold
     // for marks laid a lap ago, so finish the deep pass now (the near levels went up
     // with the upload above) and the first drawn frame after a wind is complete.
-    if (mSkidCatchUp) {
-        mSkidCatchUp = false;
-        mSkidMipsDirty = false; mSkidMipsAt = mTime;
-        do { refreshSkidMips(); } while (mSkidMipLevel != 0 || !mSkidMipDirty.empty());
+    if (ly.catchUp) {
+        ly.catchUp = false;
+        ly.mipsDirty = false; ly.mipsAt = mTime;
+        do { refreshSkidMips(ly); } while (ly.mipLevel != 0 || !ly.mipDirty.empty());
         return;
     }
         // Refresh the rubber layer's DEEP mip levels, throttled. The tap is mipped
@@ -2961,10 +3034,9 @@ void TtpRenderer::flushSkidLayer() {
     // The near levels already followed level 0 in uploadSkidRects; only the
     // far deck reads what is left, so it rides a ~7 Hz throttle, ONE LEVEL
     // PER FRAME (refreshSkidMips says why both).
-    if (mSkidTex && (mSkidMipLevel > 0
-            || (mSkidMipsDirty && mTime - mSkidMipsAt > 0.15f))) {
-        if (mSkidMipLevel == 0) { mSkidMipsDirty = false; mSkidMipsAt = mTime; }
-        refreshSkidMips();
+    if (ly.mipLevel > 0 || (ly.mipsDirty && mTime - ly.mipsAt > 0.15f)) {
+        if (ly.mipLevel == 0) { ly.mipsDirty = false; ly.mipsAt = mTime; }
+        refreshSkidMips(ly);
     }
 }
 
@@ -3982,13 +4054,15 @@ bool TtpRenderer::frame(const TtpFrameInput& input, bool draw) {
         // queue; nothing is drawing, so the wait is the queue's few blits.
         mRenderer->skipFrame();
         if (++mUndrawnFrames % kUndrawnFinish == 0) mEngine->flushAndWait();
-        mSkidCatchUp = true;   // the next drawn frame owes the rubber layer a full refresh
+        // The next drawn frame owes the ink layers a full refresh.
+        mRubber.catchUp = mSpill.catchUp = true;
         mProfile[kProfTotal] = ttpNowMs() - tFrame0;
         return true;
     }
-    stepSkidRing();
-    flushSkidLayer();
-    flushSkidRing();
+    stepSkidRings();
+    flushSkidLayers();
+    flushSkidRing(mRubber);
+    flushSkidRing(mSpill);
     // Merged draw groups: regroup lazily — a roster lands one slot at a time
     // and the dressing stages model by model, so grouping at each call site
     // would rebuild many times for one launch — then mirror this frame's node

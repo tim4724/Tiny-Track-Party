@@ -451,6 +451,23 @@ void room(Theme& t, uint32_t wall, uint32_t dado, uint32_t curtain, uint32_t rod
   t.hills[5] = wall; t.hills[6] = dado; t.hills[7] = curtain; t.hills[10] = rod;
   t.groundBase = boards;
 }
+// Oil reads wrong on a toy track. Two options for review, each a REVIEW LOOK
+// (ttp_display_review_look): poster paint from a tipped paint pot, or lime
+// slime from a tipped tub. The paint is each room's own: dark and saturated,
+// so it reads on the orange deck, and never the boost pads' green or the lane
+// dashes' cream. The shipped playroom still draws oil.
+void playroomSlick(Theme& t, const std::string& track) {
+  const std::string& look = look_in_force();
+  if (look == "slick-paint") {
+    uint32_t paint = 0x2448d8;                      // the city-night nursery's blue
+    if (track == "skysnake") paint = 0x0f7f8c;      // the board-game room: teal
+    else if (track == "helix") paint = 0x7434c4;    // the marbles' purple
+    else if (track == "gauntlet") paint = 0xc0245e; // the castle's raspberry
+    t.slick = { SLICK_PAINT, paint, 0, 0, 0xfbf6ec, paint };
+  } else if (look == "slick-slime") {
+    t.slick = { SLICK_SLIME, 0xb4e02a, 0x5d9a16, 0xe8fbae, 0x8a5ad8, 0xb4e02a };
+  }
+}
 void playroomTrack(Theme& t, const std::string& track) {
   if (track == "skysnake") {
     // the board-game room: cream over terracotta, the snake's green at the window, pine boards
@@ -1008,7 +1025,10 @@ void patchTrack(Theme& t, const BiomeEntry* b, const std::string& track) {
     else if (track == "driftwood") stormBeach(t);
     else if (track == "riptide") surfPatrol(t);
   }
-  if (b && std::strcmp(b->name, "playroom") == 0) playroomTrack(t, track);
+  if (b && std::strcmp(b->name, "playroom") == 0) {
+    playroomTrack(t, track);
+    playroomSlick(t, track);
+  }
   if (b && std::strcmp(b->name, "grass") == 0) backyardTrack(t, track);
 
   // Each canyon track's own carriers (canyonTrack): its story's props and

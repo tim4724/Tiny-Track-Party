@@ -77,9 +77,12 @@ const UPLOADED_SAMPLERS = new Set([
   // The rubber layer: CPU-rasterized stamps uploaded as dirty rects
   // (TtpRenderer::renderSkids / uploadSkidRects), sampled by vroad's tap.
   // It WAS a render target; the A10X's below-the-API misbehaviour around
-  // accumulating attachments is why it no longer is — see the mSkidPix
+  // accumulating attachments is why it no longer is — see the InkLayer
   // comment in TtpRenderer.h before ever moving it back.
   'skidLayer',
+  // The spill layer: the same uploaded ink, only the stretches after a
+  // biome's own slicks (TtpRenderer::buildSpillLayer).
+  'spillLayer',
   // The car shadow's stamp: the fitted shape's ramp field baked once per car
   // model and uploaded (TtpRenderer::carShadowStamp), sampled by vshadow's
   // one tap at a car-frame uv. Never a render target.

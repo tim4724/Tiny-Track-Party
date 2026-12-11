@@ -366,7 +366,7 @@ bool TtpRenderer::init(backend::Backend backend, void* nativeWindow,
     // copy of the WHOLE texture, so the layer is capped at the same 4096 the
     // box's Vulkan driver imposes (its GL driver admits 8192, and the width is
     // the price of each upload), and it is a ring of two (TtpRenderer.h,
-    // mSkidRing) so each upload lands in a texture no in-flight frame samples.
+    // InkLayer::ring) so each upload lands in a texture no in-flight frame samples.
     // The terrain sheets: a draw costs this driver CPU where the extra vertices
     // a coarser tile submits cost the GPU nothing it is bound on, so the sheets
     // tile twice as coarse here (buildStatic, which the lite tier shares). The
@@ -1364,6 +1364,7 @@ void TtpRenderer::applyTheme(TrackBin& out, const ttp::rt::Theme& th) {
     out.balloonSize = th.balloon.size;
     out.hasIce = th.hasIce;
     if (th.hasIce) { out.iceSheet = th.ice.sheet; out.iceFrost = th.ice.frost; }
+    out.slick = th.slick;
 
     out.modelTints.clear();
     for (const std::vector<ttp::rt::MatTint>& model : th.modelTints) {
@@ -2510,9 +2511,9 @@ void TtpRenderer::debugFeatureMask(uint32_t mask) {
             std::vector<DeckDecal>& lastProf) {
         lastProf.clear();
         if (!mi) return;
-        mi->setParameter("skidLatHalf", mSkidTex ? mSkidLatHalf : 0.0f);
+        mi->setParameter("skidLatHalf", mRubber.tex ? mSkidLatHalf : 0.0f);
         mi->setParameter("invSkidLatSpan",
-                (mSkidTex && mSkidLatHalf > 0.0f) ? 0.5f / mSkidLatHalf : 0.0f);
+                (mRubber.tex && mSkidLatHalf > 0.0f) ? 0.5f / mSkidLatHalf : 0.0f);
         // The deck's sun-visibility tap likewise: applyRoadDebug forces its lat
         // span to 0, and it has no per-frame writer, so nothing else would ever
         // put it back — and applyRoadDebug returns early once the mask is whole.
@@ -2649,10 +2650,13 @@ void TtpRenderer::releaseStreakPool() {
 // them. mTime is the core's cosmetic clock,
 // which a field rebuild keeps running so the lobby camera does not snap.
 void TtpRenderer::resetRace() {
-    clearSkidLayer();
+    for (InkLayer* ly : { &mRubber, &mSpill }) {
+        clearSkidLayer(*ly);
+        ly->mipsDirty = false;
+        ly->mipsAt = 0;
+    }
     mSkidWipe = false;
-    mSkidMipsDirty = false;
-    mSkidMipsAt = 0;
+    mSpillCarry.clear();
     for (ConeState& cs : mConeStates) {
         cs.quat = mat3f(cs.home.upperLeft()).toQuaternion();
         cs.pos = cs.home[3].xyz;
@@ -2761,25 +2765,18 @@ void TtpRenderer::releaseStatic() {
     destroyMesh(mPlane);
     for (auto& m : mBirds) destroyMesh(m);
     for (auto& m : mKites) destroyMesh(m);
-    // The rubber texture and its CPU accumulation buffer are per-track
+    // The ink layers' textures and CPU accumulation buffers are per-track
     // (sized by lap length); the 1x1 null tap texture is engine-lifetime.
-    for (Texture* t : mSkidRing) mEngine->destroy(t);
-    mSkidRing.clear();
-    mSkidOwed.clear();
-    mSkidTex = nullptr;
-    std::vector<uint8_t>().swap(mSkidPix); // megabytes — actually release
+    // Their mip throttles reset with them: mTime restarts at 0 per scene, and
+    // a stale stamp would hold the refresh gate shut for the whole next race.
+    releaseInkLayer(mRubber);
+    releaseInkLayer(mSpill);
+    mSpillWins.clear();
+    mSpillCarry.clear();
+    mSpillInk = 0;
     mSkidPadMasks.clear();
-    std::vector<std::vector<uint8_t>>().swap(mSkidMips); // likewise, ~a third more
-    mSkidMipDirty.clear();
-    mSkidMipRects.clear();
-    mSkidMipLevel = 0;
-    mSkidDirty.clear();
-    mSkidTexW = mSkidTexH = 0;
     mSkidLatHalf = 0;
     mSkidWipe = false;
-    mSkidMipsDirty = false;
-    mSkidMipsAt = 0; // mTime restarts at 0 per scene; a stale stamp here would
-                     // hold the refresh gate shut for the whole next race
     for (auto& m : mBurstMeshes) destroyMesh(m);
     for (auto& m : mBurstBalls) destroyMesh(m);
     releaseAmbientCull();   // its parked renderables hold mPollen.vb

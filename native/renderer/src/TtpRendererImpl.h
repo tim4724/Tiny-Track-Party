@@ -486,6 +486,7 @@ struct TtpRenderer::TrackBin {
     float balloonY = 44, balloonSize = 6;
     bool hasIce = false;
     uint32_t iceSheet = 0xa9d7ee, iceFrost = 0xf0f8fd;
+    ttp::rt::SlickSpec slick;     // the biome's own slick look (SLICK_OIL: the film above)
     // Per-scenery-model recolour (theme.scenery[].tint), resolved against each
     // model's own glTF materials to gltfio material NAMES — the untextured
     // Nature-Kit palms and cacti ship in their authored teal/peach and need the

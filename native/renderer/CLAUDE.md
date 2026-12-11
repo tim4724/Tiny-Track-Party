@@ -376,7 +376,7 @@ so it composites over the ink. The oil slick stays a decal deliberately, at full
 opacity so lines do not ghost through it.
 
 - **The writer is a CPU rasterizer**: each committed segment's quad is filled
-  top-left-rule into `mSkidPix` (additive, saturating) and the dirty rects upload
+  top-left-rule into the layer's CPU truth (`InkLayer::pix`, additive, saturating) and the dirty rects upload
   on EVERY frame that commits a stamp, before `beginFrame`. A throttle lagged the
   trail's head behind the tyre and bought nothing (`renderSkids`).
 - **A frame's stamps upload as about ONE box, and only the copy may be priced
@@ -423,7 +423,7 @@ TV — below the API, identical command streams from the Metal backend, invisibl
 to GL and the simulator. Uploads are the path every other texture already proves
 out. The bakes stay transient-RT and are fine: they repaint whole layers.
 
-**On the Android GL backend the layer is a ring of two textures** (`mSkidRing`),
+**On the Android GL backend the layer is a ring of two textures** (`InkLayer::ring`),
 because that driver answers an upload into a texture a frame in flight samples
 with a copy of the whole texture: each frame writes the slot the frame before
 last drew (the frame skipper tolerates one frame in flight, so that one is the
@@ -433,6 +433,18 @@ after `beginFrame`'s fence check instead of before it (the check is a poll, not
 a wait, and the uploads then sit between the check and cell 1's draws).
 The same backend caps the layer at 4096 wide (the Vulkan driver's own cap),
 decided in `TtpRenderer::init`. Any backend with one slot is unchanged.
+
+**A slick's SPILL is a second ink layer, never a channel on the rubber.** A
+biome's own slick (`Theme::slick`) leaves its colour on the tyres of a car that
+spins out on it. Paint can only land in the stretch after a slick, so `mSpill`
+covers just those windows, packed along x on the rubber's rows and s density
+(`buildSpillLayer`), and a car carries it for a fixed DISTANCE, so a print can
+never leave its window. It costs a few hundred texels of width per slick; a
+second channel would have doubled the lap-wide layer. Both layers are one
+`InkLayer` through one raster, upload and mip path. Its tap is the deck's one
+DEPENDENT read (the uv is computed from the chunk's `spillWin`), accepted
+because only the chunks overlapping a window take it, where one more varying
+would cost every deck fragment on every track.
 
 ## The Android GL fallback: the backend THREAD is the frame
 
