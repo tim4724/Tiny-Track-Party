@@ -26,11 +26,32 @@ so they live here, stamped, and nowhere else.
 | Output | The HDMI mode does not reach the app's buffers: at 3840x2160@60 (a capture card, 2026-10-17) the SurfaceView is still 1080 lines tall and the hardware composer scales it, so `--pin 0.666667` is 720 lines on either panel. The shell user cannot switch the HDMI mode (`set-user-preferred-display-mode` is refused), so whether a 4K output costs the GPU anything through scan-out bandwidth is unmeasured |
 | Thermal | Cold after a reboot reads 3% off warm. Never throttles: a 15-minute 4P soak peaked at 48 C on the board against a 76 C first trip point, GPU cooling device at 0 (2026-10-09) |
 
-## Where it stands (2026-10-22, the package on `0d2e5286`)
+## Where it stands
 
-**Every player count runs at 60 fps; what differs is the resolution.**
-Pinned, pretzel, 75 s races, after the fragment package and the car-shadow
-ring (the last two rows of the shipped-levers table):
+**What each split gets** (2026-12-11, `9ab27c11`, lite, adaptive 100 s
+races, one per track on glacier, gulch, driftwood, pretzel and gauntlet; the
+Streamer on Vulkan, the stick on GL). The rung is where the race settled: a
+bench race is a fresh launch from 1080, so the opening seconds above it are
+not what a party sees (a split starts where its last same-size split settled).
+
+| split | Streamer, Performance | stick, Performance | stick, Quality (`--hz 30`) |
+|---|---|---|---|
+| 1P | 1080, or 720 on gulch and gauntlet; 59.4-59.9 fps | 720, 59.2-59.9 fps | not run (1080 on 2026-11-13) |
+| 2P | 1080 on all five, 59.6-60.0 fps, 0-0.3 skips/s | 540 (pretzel 720), 59.1-59.6 fps | not run (1080 on 2026-11-13) |
+| 3P | 1080 for 64-94 s, then 720 (gulch holds 1080); 58-59.9 fps | 540, 53.5-58.4 fps, 1.6-6.4 skips/s | 1080, 28.7-29.9 fps, 0.1-0.4 skips/s |
+| 4P | 720 on all five, 59.8-60.0 fps, 0-0.2 skips/s | 540, 43.7-51.5 fps, 8-16 skips/s | 720 on all five, 29.0-30.0 fps, 0 skips/s |
+
+The Streamer in Quality holds 1080 at 30 fps with no skips at 3P and 4P
+(glacier, gauntlet). Against the record: the Streamer reads as on
+2026-10-22 and 2026-11-28; the stick's 4P/540 at 60 Hz is +1.2-1.4 fps on
+driftwood and glacier against "The road strip per cup", inside that table's
+noise; the stick's 4P Quality now holds 720 on every track (see Open,
+Driftwood). One race per cell, so none of these is a paired verdict.
+
+**The pinned frame** (2026-10-22, the package on `0d2e5286`). Every player
+count runs at 60 fps; what differs is the resolution. Pinned, pretzel, 75 s
+races, after the fragment package and the car-shadow ring (the last two rows
+of the shipped-levers table):
 
 | players | rung | heavy p50 | skipped frames a race | clean seconds |
 |---|---|---|---|---|
@@ -949,7 +970,9 @@ its threshold: adaptive, the merge-base fell to 540 after 30 s, the branch
 held 720 for 97 s (0.2 skips/s, 10 seconds under 29 fps), and the levers
 build fell to 540 in three runs of four. A lighter dust only moves which
 side a race lands on (one-ring held 720 in both of its runs) and does not make
-720 hold (17 / 14 skips pinned against 19 / 14).
+720 hold (17 / 14 skips pinned against 19 / 14). On `9ab27c11` (2026-12-11)
+one adaptive race held 720 for 98 s at 29.9 fps and 0 skips/s; whether it
+now holds needs the pinned pairs above.
 
 **The PowerVR fence double close can abort the app** (2026-11-28, Streamer,
 Vulkan). Two native crashes in 72 launches of the levers build, both mid-race
