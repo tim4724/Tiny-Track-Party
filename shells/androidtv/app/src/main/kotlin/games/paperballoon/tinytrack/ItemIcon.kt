@@ -4,7 +4,7 @@ import android.content.res.AssetManager
 import androidx.compose.foundation.Canvas
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
@@ -12,7 +12,6 @@ import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.asComposePath
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.graphics.drawscope.withTransform
 import org.xmlpull.v1.XmlPullParser
 import org.xmlpull.v1.XmlPullParserFactory
 import java.io.StringReader
@@ -147,40 +146,62 @@ object ItemIcon {
         val viewH: Float,
         val nodes: List<Node>,
     ) {
+        /**
+         * The geometry already transformed to the slot's PIXELS, for the last
+         * size drawn. Every slot on screen is one size, so this is built once per
+         * scene rather than per flick.
+         *
+         * NOT a canvas `scale()`, and that is the Fire TV Stick's bug: API 25's
+         * HWUI (the pre-Skia OpenGLRenderer) rasterises a path into a texture at
+         * its LOCAL size and stretches that texture by the canvas matrix, so a
+         * 24-unit viewBox drawn at ~106 px came out a blurred 24 px icon. The
+         * Skia pipeline (API 28+) rasterises at the device size and never
+         * showed it. Paths handed over at device size draw sharp on both.
+         */
+        private var builtFor = Size.Unspecified
+        private var scaled: List<Path> = emptyList()
+        private var scale = 1f
+
         fun draw(scope: DrawScope, accent: Int, car: Int) = with(scope) {
-            // `preserveAspectRatio` defaults to meet/xMidYMid, and every one of
-            // these files is a square viewBox in a square slot — so this is a
-            // uniform fit with no letterbox to compute.
-            val s = minOf(size.width / viewW, size.height / viewH)
-            withTransform({
-                translate((size.width - viewW * s) / 2f, (size.height - viewH * s) / 2f)
-                scale(s, s, Offset.Zero)
-            }) {
-                for (n in nodes) n.draw(this, accent, car, s)
+            if (size != builtFor) {
+                // `preserveAspectRatio` defaults to meet/xMidYMid, and every one
+                // of these files is a square viewBox in a square slot — so this
+                // is a uniform fit with no letterbox to compute.
+                val s = minOf(size.width / viewW, size.height / viewH)
+                val m = android.graphics.Matrix().apply {
+                    setScale(s, s)
+                    postTranslate((size.width - viewW * s) / 2f, (size.height - viewH * s) / 2f)
+                }
+                scaled = nodes.map { n ->
+                    android.graphics.Path(n.path).apply { transform(m) }.asComposePath()
+                }
+                scale = s
+                builtFor = size
             }
+            for (i in nodes.indices) nodes[i].draw(this, scaled[i], accent, car, scale)
         }
     }
 
     /**
      * One drawable element, already resolved against its inherited presentation
-     * attributes. The whole grammar these four files use.
+     * attributes. The whole grammar these four files use. [path] is in viewBox
+     * units; [Doc] draws a copy at the slot's size.
      */
     private class Node(
-        val path: Path,
+        val path: android.graphics.Path,
         val fill: Paintish?,
         val stroke: Paintish?,
         val strokeWidth: Float,
         val cap: StrokeCap,
         val join: StrokeJoin,
     ) {
-        fun draw(scope: DrawScope, accent: Int, car: Int, viewScale: Float) = with(scope) {
-            fill?.let { drawPath(path, it.resolve(accent, car)) }
+        fun draw(scope: DrawScope, at: Path, accent: Int, car: Int, viewScale: Float) = with(scope) {
+            fill?.let { drawPath(at, it.resolve(accent, car)) }
             stroke?.let {
                 drawPath(
-                    path, it.resolve(accent, car),
-                    // The stroke width is in USER units and the canvas is already
-                    // scaled, so it does NOT get multiplied again here.
-                    style = Stroke(width = strokeWidth, cap = cap, join = join),
+                    at, it.resolve(accent, car),
+                    // The stroke width is in USER units and the path is in pixels.
+                    style = Stroke(width = strokeWidth * viewScale, cap = cap, join = join),
                 )
             }
         }
@@ -336,7 +357,7 @@ object ItemIcon {
         val m = android.graphics.Matrix()
         for (t in transforms) m.preConcat(t)
         if (!m.isIdentity) raw.transform(m)
-        return Node(raw.asComposePath(), a.fill, a.stroke, a.strokeWidth, a.cap, a.join)
+        return Node(raw, a.fill, a.stroke, a.strokeWidth, a.cap, a.join)
     }
 
     private fun pathFrom(d: String): android.graphics.Path =

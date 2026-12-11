@@ -148,13 +148,13 @@ fun RootScreen(game: GameCoordinator) {
         // SHOWS NO SYSTEM SPLASH TO HOLD. This shell tried that: API 31+ creates
         // a starting window for every cold start on a phone, and
         // `installSplashScreen().setKeepOnScreenCondition` would keep it until
-        // the game was ready. On a TV build no starting window is ever created —
+        // the game was ready. On Google TV no starting window is ever created —
         // not for this app and not for Settings either, and `dumpsys window`
         // lists none — so the hold had nothing to hold, and all it did was block
         // this composition from drawing: the launcher stayed up until the app's
         // first frame, and then a black SurfaceView hole stood in for the splash
-        // until the lobby painted. The theme's splash attributes stay (they cost
-        // nothing and are right if a box ever does show one); the cover is here.
+        // until the lobby painted. Fire OS does show one, drawn from the launch
+        // theme as this same picture (themes.xml); the cover is here.
         //
         // NOTHING HERE MOVES, and that is a rule rather than a preference. This
         // is a full-screen overlay up at exactly the moment the renderer is

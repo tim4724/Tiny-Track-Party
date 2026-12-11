@@ -1,17 +1,15 @@
 package games.paperballoon.tinytrack
 
-import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
-import androidx.compose.ui.graphics.asComposePath
 import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.graphics.drawscope.withTransform
 
 /**
  * `.track-map` — a circuit's centreline as a mini schematic, the mark the lobby's
@@ -62,7 +60,8 @@ object TrackMap {
      *  a pure cache of work, not of state. */
     private val cache = HashMap<String, Shape?>()
 
-    class Shape(val path: Path, val start: Offset?)
+    /** [path] is in the schematic's 256-unit box; [TrackMapCanvas] builds it at size. */
+    class Shape(val path: android.graphics.Path, val start: Offset?)
 
     fun shape(trackId: String): Shape? = cache.getOrPut(trackId) {
         val d = TtpJson.obj(Ttp.ttp_track_schematic_json(TtpJson.arg(trackId)))
@@ -78,7 +77,7 @@ object TrackMap {
         } ?: return@getOrPut null
         val startObj = d.optJSONObject("start")
         Shape(
-            parsed.asComposePath(),
+            parsed,
             // `start` is explicitly null for a track with no samples, and null is
             // NOT the origin: a dot at 0,0 would sit in the tile's corner looking
             // like a decoration nobody placed.
@@ -94,21 +93,24 @@ fun TrackMapCanvas(trackId: String, modifier: Modifier = Modifier) {
     val casing = Color.White
     val road = Tokens.ink2
     val start = Tokens.danger
-    Canvas(modifier) {
-        val s = size.minDimension
-        withTransform({ scale(s / VIEW, s / VIEW, pivot = Offset.Zero) }) {
+    Spacer(modifier.drawWithCache {
+        // Built at the tile's size, never through a canvas scale ([pathAt]), and
+        // only when that size changes.
+        val k = size.minDimension / VIEW
+        val path = pathAt(shape.path, VIEW, size.minDimension)
+        onDrawBehind {
             // CASING THEN ROAD, in that order and both from the same path: the white
             // under-stroke is what lifts the ribbon off a tinted field, and it is
             // drawn wider rather than as an outline because a stroked outline would
             // double back on itself at every self-crossing an overpass makes.
-            drawPath(shape.path, casing,
-                style = Stroke(CASING_W, cap = StrokeCap.Round, join = StrokeJoin.Round))
-            drawPath(shape.path, road,
-                style = Stroke(ROAD_W, cap = StrokeCap.Round, join = StrokeJoin.Round))
+            drawPath(path, casing,
+                style = Stroke(CASING_W * k, cap = StrokeCap.Round, join = StrokeJoin.Round))
+            drawPath(path, road,
+                style = Stroke(ROAD_W * k, cap = StrokeCap.Round, join = StrokeJoin.Round))
             shape.start?.let {
-                drawCircle(casing, START_R + START_RING_W, it)
-                drawCircle(start, START_R, it)
+                drawCircle(casing, (START_R + START_RING_W) * k, it * k)
+                drawCircle(start, START_R * k, it * k)
             }
         }
-    }
+    })
 }

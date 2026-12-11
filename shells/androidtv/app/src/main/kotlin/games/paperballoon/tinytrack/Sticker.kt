@@ -27,6 +27,7 @@ import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
@@ -318,6 +319,22 @@ fun LabelPill(
 // -- progression marks ----------------------------------------------------------
 
 /**
+ * A path authored in a [box]-unit square, built at [px] pixels: draw it with no
+ * canvas `scale()`, and multiply stroke widths by `px / box`.
+ *
+ * Never scale the canvas instead. API 25's HWUI (the Fire TV Stick) rasterises a
+ * path at its LOCAL size and stretches the texture, so a 24-unit glyph drawn
+ * through a `scale()` came out blurred (shells/androidtv/CLAUDE.md).
+ */
+fun pathAt(src: android.graphics.Path, box: Float, px: Float): Path =
+    android.graphics.Path(src).apply {
+        transform(android.graphics.Matrix().apply { setScale(px / box, px / box) })
+    }.asComposePath()
+
+fun pathAt(d: String, box: Float, px: Float): Path =
+    pathAt(androidx.core.graphics.PathParser.createPathFromPathData(d), box, px)
+
+/**
  * `.starrow` — the cup reward arc.
  *
  * RED, and that is a rule rather than a palette choice: gold and amber are vetoed
@@ -341,18 +358,17 @@ private fun Star(size: Dp, on: Boolean) {
     val red = Tokens.red
     androidx.compose.foundation.Canvas(Modifier.size(size)) {
         // `starRow`'s own path, in its 0 0 24 24 box.
-        val p = androidx.core.graphics.PathParser.createPathFromPathData(
-            "M12 2.6l2.8 5.9 6.3.8-4.6 4.4 1.2 6.3L12 17l-5.7 3 1.2-6.3L2.9 9.3l6.3-.8z"
-        ).asComposePath()
-        drawContext.transform.scale(this.size.minDimension / 24f, this.size.minDimension / 24f,
-            Offset.Zero)
+        val px = this.size.minDimension
+        val s = px / 24f
+        val p = pathAt("M12 2.6l2.8 5.9 6.3.8-4.6 4.4 1.2 6.3L12 17l-5.7 3 1.2-6.3L2.9 9.3l6.3-.8z",
+            24f, px)
         if (on) {
             drawPath(p, red)
-            drawPath(p, red, style = Stroke(width = 3.2f, join = StrokeJoin.Round))
+            drawPath(p, red, style = Stroke(width = 3.2f * s, join = StrokeJoin.Round))
         } else {
             // `.star--off path { stroke: rgba(38, 40, 56, 0.42) }`, a literal there too.
             drawPath(p, Color(38, 40, 56).copy(alpha = 0.42f),
-                style = Stroke(width = 2.2f, join = StrokeJoin.Round))
+                style = Stroke(width = 2.2f * s, join = StrokeJoin.Round))
         }
     }
 }
@@ -368,16 +384,16 @@ private fun Star(size: Dp, on: Boolean) {
 @Composable
 fun LockGlyph(modifier: Modifier = Modifier, size: Dp = 21.dp, color: Color = Tokens.ink) {
     androidx.compose.foundation.Canvas(modifier.size(size)) {
-        val s = this.size.minDimension / 24f
-        drawContext.transform.scale(s, s, Offset.Zero)
-        val shackle = androidx.core.graphics.PathParser
-            .createPathFromPathData("M7 11V8a5 5 0 0 1 10 0v3").asComposePath()
-        drawPath(shackle, color, style = Stroke(width = 2.6f, cap = StrokeCap.Round))
+        // A 24-unit glyph, built at the canvas's size ([pathAt]).
+        val px = this.size.minDimension
+        val s = px / 24f
+        drawPath(pathAt("M7 11V8a5 5 0 0 1 10 0v3", 24f, px), color,
+            style = Stroke(width = 2.6f * s, cap = StrokeCap.Round))
         drawRoundRect(
             color,
-            topLeft = Offset(5f, 10.5f),
-            size = Size(14f, 10.5f),
-            cornerRadius = CornerRadius(2.6f, 2.6f),
+            topLeft = Offset(5f * s, 10.5f * s),
+            size = Size(14f * s, 10.5f * s),
+            cornerRadius = CornerRadius(2.6f * s, 2.6f * s),
         )
     }
 }

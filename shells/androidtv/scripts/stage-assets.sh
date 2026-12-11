@@ -218,10 +218,11 @@ cp "$ROOT/public/assets/brand/banner.png" "$RES/"
 # just being ignored.
 cp "$ROOT/public/assets/brand/splash-icon.png" "$RES/splash_icon.png"
 # The boot cover's picture, and the SAME BAKE tvOS shows (its launch image and
-# its CoverView both come from this file). Android TV creates no starting window
+# its CoverView both come from this file). Google TV creates no starting window
 # for any app, so unlike the two above this one IS drawn by app code — see
 # RootScreen's cover — and a shell that drew live type instead would put a
-# second, subtly different mark on the same beat.
+# second, subtly different mark on the same beat. Fire OS does create one, and
+# it draws this file too (the launch theme's windowBackground).
 cp "$ROOT/public/assets/brand/launch-tv.png" "$RES/launch_tv.png"
 
 # THE LAUNCHER ICON. `mipmap` rather than `drawable` because `@mipmap/ic_launcher`

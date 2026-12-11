@@ -14,16 +14,21 @@
          layer-list `windowBackground` as a splash background, so drawing the
          mark that way was invisible on a modern box.
 
-         THE TWO SPLASH ITEMS BELOW DRAW NOTHING ON THE BOX THIS SHIPS TO, and
-         they stay anyway. Android TV creates no starting window at all (see
-         shells/androidtv/CLAUDE.md's trap, and MainActivity), so what covers the
-         boot here is a board the app draws. These describe what the launch
-         window SHOULD look like on a platform that has one, they cost a colour
-         and a PNG, and the alternative is the near-black above. -->
+         WHICH LAUNCH WINDOW A BOX DRAWS DEPENDS ON ITS PLATFORM. Google TV
+         creates no starting window at all (shells/androidtv/CLAUDE.md), so there
+         the cover is a board the app draws. Fire OS 6 (API 25) DOES draw one,
+         from this theme's windowBackground, and the compat library's own
+         background there is the splash icon on paper, CIRCLE-MASKED, which cut
+         the wordmark's edges off before the app's cover replaced it with a
+         different picture. So windowBackground is the cover's own bake: a box
+         with a starting window opens on the same picture the app then draws, and
+         the hand-over is invisible. The two splash items describe the API 31+
+         system splash, which a TV box has not been seen to draw. -->
     <style name="Theme.TinyTrackParty.Splash" parent="Theme.SplashScreen">
+        <!-- Fills the window, which on a TV is the bake's own 16:9. -->
+        <item name="android:windowBackground">@drawable/launch_tv</item>
         <item name="windowSplashScreenBackground">@color/paper</item>
-        <!-- Masked to a CIRCLE by the platform. The bake lays the mark out to
-             fit the inscribed circle, so this is not cropped. -->
+        <!-- Masked to a CIRCLE by the API 31+ system splash. -->
         <item name="windowSplashScreenAnimatedIcon">@drawable/splash_icon</item>
         <!-- What the Activity switches to once the splash is done with. -->
         <item name="postSplashScreenTheme">@style/Theme.TinyTrackParty</item>

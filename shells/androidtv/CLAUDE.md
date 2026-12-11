@@ -77,10 +77,10 @@ frame, never by `gpu ms`.
 
 ## Traps already sprung
 
-**ANDROID TV CREATES NO STARTING WINDOW, so there is no system splash to hold.**
+**GOOGLE TV CREATES NO STARTING WINDOW, so there is no system splash to hold.**
 On a phone, API 31+ shows one for every cold start whether the app asks or not,
 and `installSplashScreen().setKeepOnScreenCondition` keeps it until the app says
-it is ready. On a TV build `dumpsys window` lists no splash window for this app —
+it is ready. On the Streamer `dumpsys window` lists no splash window for this app —
 and none for Settings either, which is how you tell it is the platform and not
 us. The hold therefore held nothing, and it was not harmless: it blocks the
 Activity's first draw, so the launcher stayed up until the app's own first frame
@@ -88,6 +88,22 @@ and then the black SurfaceView hole stood in for the splash. The boot cover is a
 board this app DRAWS ([RootScreen]), from the same `ttp_ui_cover` answer the web
 and tvOS perform, over the same `launch-tv.png` bake tvOS uses. `installSplashScreen()`
 stays for one job only: swapping the launch theme for `postSplashScreenTheme`.
+**Fire OS 6 (API 25) DOES draw one**, from the launch theme's `windowBackground`,
+which the compat library defaults to the splash icon CIRCLE-MASKED on paper — it
+cut the wordmark's edges off before the cover replaced it with another picture.
+So `windowBackground` is `launch_tv` itself (`themes.xml`), and a box with a
+starting window opens on the cover's own picture.
+
+**Fire OS letterboxes the square app icon in its 16:9 tile** for an app it did
+not install from its own store (it ignores `android:banner`). Accepted: the fix
+would give the launcher activity a 16:9 icon, which every other platform shows
+in a square.
+
+**API 25'S HWUI RASTERISES A PATH AT ITS LOCAL SIZE** and stretches the texture
+by the canvas matrix (the pre-Skia OpenGLRenderer; the Skia pipeline from API 28
+does not). A 24-unit SVG under a `scale()` drew as a blurred 24 px icon on the
+Fire TV Stick and sharp on the Streamer. Hand paths over already at device size
+(`pathAt` in `Sticker.kt`; `ItemIcon.Doc.draw` for the item SVGs).
 
 **A FLAT PNG IN `android:icon` IS A *LEGACY* ICON, AND THE PLATFORM DRAWS IT ON
 A WHITE PLATE.** From API 26 the launcher masks icons to a shape of its own, and

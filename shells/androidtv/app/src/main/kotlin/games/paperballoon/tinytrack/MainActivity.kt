@@ -46,11 +46,12 @@ class MainActivity : ComponentActivity() {
         // created with the wrong one. THAT HANDOVER IS ALL THIS CALL IS FOR here.
         //
         // NO setKeepOnScreenCondition, and that is a measured platform fact
-        // rather than a preference: ANDROID TV CREATES NO STARTING WINDOW. API
+        // rather than a preference: GOOGLE TV CREATES NO STARTING WINDOW. API
         // 31+ gives a phone a system splash for every cold start whether the app
         // asks or not, and holding it until the game was ready is what this shell
-        // used to do — but on a TV build `dumpsys window` lists no splash window
-        // for this app, and none for Settings either. So the hold held nothing.
+        // used to do — but on the Streamer `dumpsys window` lists no splash
+        // window for this app, and none for Settings either. So the hold held
+        // nothing. (Fire OS does draw one, from the launch theme: themes.xml.)
         // What it DID do was block this Activity's first draw, which is how a
         // viewer got the launcher until the app's first frame and then a black
         // SurfaceView hole (the surface punches through windowBackground) until

@@ -47,7 +47,6 @@ import androidx.compose.ui.graphics.FilterQuality
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
-import androidx.compose.ui.graphics.asComposePath
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.drawscope.Stroke
@@ -824,12 +823,9 @@ private fun ReadyTick() {
 @Composable
 private fun HostStar() {
     Canvas(Modifier.size(16.dp)) {
-        val p = androidx.core.graphics.PathParser.createPathFromPathData(
-            "M12 2.5l2.9 5.9 6.5.95-4.7 4.58 1.1 6.47L12 17.9l-5.8 3.05 1.1-6.47-4.7-4.58 6.5-.95z"
-        ).asComposePath()
-        val s = size.minDimension / 24f
-        drawContext.transform.scale(s, s, Offset.Zero)
-        drawPath(p, Color.White)
+        drawPath(pathAt(
+            "M12 2.5l2.9 5.9 6.5.95-4.7 4.58 1.1 6.47L12 17.9l-5.8 3.05 1.1-6.47-4.7-4.58 6.5-.95z",
+            24f, size.minDimension), Color.White)
     }
 }
 
