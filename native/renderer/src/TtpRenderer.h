@@ -1303,7 +1303,15 @@ private:
     static constexpr float kIndexCell = 32.0f;
 
     void buildTerrainSampleIndex(const TrackBin& tb);
-    std::vector<std::vector<uint32_t>> mTsiCells;  // XZ bucket -> sample indices
+    // XZ bucket -> its samples, PACKED: what roadLift reads of each, cell by
+    // cell in sample order (cell c is [mTsiStart[c], mTsiStart[c + 1])), and
+    // per cell the box its samples stand in and its widest half-width, which
+    // is how roadLift knows a cell cannot reach the point before walking it.
+    struct TsiPt { float x, z, half; uint32_t i; };
+    struct TsiBox { float x0, z0, x1, z1, half; };
+    std::vector<TsiPt> mTsiPts;
+    std::vector<uint32_t> mTsiStart;
+    std::vector<TsiBox> mTsiBox;
     int mTsiCols = 0, mTsiRows = 0;
     float mTsiX0 = 0, mTsiZ0 = 0, mTsiReach = 0;
     // The sampled heightfield the ground MESH is built from, kept so every

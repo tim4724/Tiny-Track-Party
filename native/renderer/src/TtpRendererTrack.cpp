@@ -381,7 +381,9 @@ float TtpRenderer::beachMask(float x, float z, float shelf, float& inland) const
 // raised ground's blend and ramp, past its own half-width — and a search of
 // the cells within that reach covers every one of them.
 void TtpRenderer::buildTerrainSampleIndex(const TrackBin& tb) {
-    mTsiCells.clear();
+    mTsiPts.clear();
+    mTsiStart.clear();
+    mTsiBox.clear();
     mTsiTopY.clear();
     mTsiSpan.clear();
     mTsiCols = mTsiRows = 0;
@@ -408,13 +410,29 @@ void TtpRenderer::buildTerrainSampleIndex(const TrackBin& tb) {
     const float h = (mTerrainZ1 + mTsiReach) - mTsiZ0;
     mTsiCols = std::max(1, (int) std::ceil(w / kIndexCell));
     mTsiRows = std::max(1, (int) std::ceil(h / kIndexCell));
-    mTsiCells.assign((size_t) mTsiCols * mTsiRows, {});
+    const size_t cells = (size_t) mTsiCols * mTsiRows;
+    std::vector<uint32_t> cellOf(n, UINT32_MAX);
+    mTsiStart.assign(cells + 1, 0);
     for (uint32_t i = 0; i < n; i++) {
         const auto& s = tb.samples[i];
         const int c = (int) ((s.pos.x - mTsiX0) / kIndexCell);
         const int r = (int) ((s.pos.z - mTsiZ0) / kIndexCell);
         if (c < 0 || r < 0 || c >= mTsiCols || r >= mTsiRows) continue;
-        mTsiCells[(size_t) r * mTsiCols + c].push_back(i);
+        cellOf[i] = (uint32_t) r * mTsiCols + c;
+        mTsiStart[cellOf[i] + 1]++;
+    }
+    for (size_t c = 0; c < cells; c++) mTsiStart[c + 1] += mTsiStart[c];
+    mTsiPts.resize(mTsiStart[cells]);
+    mTsiBox.assign(cells, { 1e30f, 1e30f, -1e30f, -1e30f, 0.0f });
+    std::vector<uint32_t> fill(mTsiStart.begin(), mTsiStart.end() - 1);
+    for (uint32_t i = 0; i < n; i++) {
+        if (cellOf[i] == UINT32_MAX) continue;
+        const auto& s = tb.samples[i];
+        mTsiPts[fill[cellOf[i]]++] = { s.pos.x, s.pos.z, s.width * 0.5f, i };
+        TsiBox& b = mTsiBox[cellOf[i]];
+        b.x0 = std::min(b.x0, s.pos.x); b.x1 = std::max(b.x1, s.pos.x);
+        b.z0 = std::min(b.z0, s.pos.z); b.z1 = std::max(b.z1, s.pos.z);
+        b.half = std::max(b.half, s.width * 0.5f);
     }
 }
 
@@ -516,25 +534,49 @@ float TtpRenderer::roadLift(const TrackBin& tb, float x, float z, float& edge) c
     const int cq = (int) ((x - mTsiX0) / kIndexCell);
     const int rq = (int) ((z - mTsiZ0) / kIndexCell);
     mTsiNear.clear();
-    for (int r = std::max(0, rq - span); r <= std::min(mTsiRows - 1, rq + span); r++) {
-        for (int c = std::max(0, cq - span); c <= std::min(mTsiCols - 1, cq + span); c++) {
-            for (const uint32_t i : mTsiCells[(size_t) r * mTsiCols + c]) {
-                const auto& sm = tb.samples[i];
-                const float dx = x - sm.pos.x, dz = z - sm.pos.z;
-                const float d = std::sqrt(dx * dx + dz * dz) - sm.width * 0.5f;
-                if (d < edge) { edge = d; nearest = i; }
-                if (d < raiseR) {
-                    // Inverse-square in the distance past the edge, softened
-                    // so the deck right overhead does not swamp a vertex just
-                    // beside it; per unit of road, not per sample.
-                    const float dd = std::max(0.0f, d);
-                    const float w = mTsiSpan[i] / (dd * dd + 4.0f);
-                    wSum += w;
-                    tSum += w * mTsiTopY[i];
-                    mTsiNear.push_back({ i, d });
-                }
+    // A CELL THAT CANNOT REACH IS NOT WALKED, and the answer stays the walk's
+    // to the bit. `far` is under every distance its samples can have (their
+    // box less its widest half, a margin past float rounding), so a cell with
+    // `far` at raiseR or more adds nothing to the blend or to mTsiNear, and
+    // the cells that do are summed in the same order as ever. It can still
+    // hold the nearest edge where no road is in reach, so those cells are
+    // walked afterwards for that alone, while they can beat it: a sample
+    // there that ties one walked first only matters when wSum > 0, where none
+    // can (it stands raiseR out or more).
+    std::array<std::pair<uint32_t, float>, 64> later;
+    size_t nLater = 0;
+    const auto walk = [&](uint32_t cell, bool blend) {
+        for (uint32_t k = mTsiStart[cell]; k < mTsiStart[cell + 1]; k++) {
+            const TsiPt& sm = mTsiPts[k];
+            const float dx = x - sm.x, dz = z - sm.z;
+            const float d = std::sqrt(dx * dx + dz * dz) - sm.half;
+            if (d < edge) { edge = d; nearest = sm.i; }
+            if (blend && d < raiseR) {
+                // Inverse-square in the distance past the edge, softened
+                // so the deck right overhead does not swamp a vertex just
+                // beside it; per unit of road, not per sample.
+                const float dd = std::max(0.0f, d);
+                const float w = mTsiSpan[sm.i] / (dd * dd + 4.0f);
+                wSum += w;
+                tSum += w * mTsiTopY[sm.i];
+                mTsiNear.push_back({ sm.i, d });
             }
         }
+    };
+    for (int r = std::max(0, rq - span); r <= std::min(mTsiRows - 1, rq + span); r++) {
+        for (int c = std::max(0, cq - span); c <= std::min(mTsiCols - 1, cq + span); c++) {
+            const uint32_t cell = (uint32_t) r * mTsiCols + c;
+            if (mTsiStart[cell] == mTsiStart[cell + 1]) continue;
+            const TsiBox& b = mTsiBox[cell];
+            const float ux = std::max({ 0.0f, b.x0 - x, x - b.x1 });
+            const float uz = std::max({ 0.0f, b.z0 - z, z - b.z1 });
+            const float far = std::sqrt(ux * ux + uz * uz) - b.half - 0.01f;
+            if (far < raiseR || nLater == later.size()) walk(cell, true);
+            else later[nLater++] = { cell, far };
+        }
+    }
+    for (size_t k = 0; k < nLater; k++) {
+        if (later[k].second < edge) walk(later[k].first, false);
     }
     // The raised ground: kVergeDrop under low road, kRaiseDrop under raised
     // road and level between (TtpRenderer.h), held out to kRaiseFlatR past
@@ -587,7 +629,7 @@ float TtpRenderer::terrainField(const TrackBin& tb, float x, float z, bool withF
     mBeachFullTop = 0;
     mBeachDune = 0;
     mBeachDuneTop = 0;
-    if (mTerrainAmp <= 0 || mTsiCells.empty()) return tb.groundY;
+    if (mTerrainAmp <= 0 || mTsiStart.empty()) return tb.groundY;
     // Fade to the flat plane at the region border, so the outer sheet joins
     // without a step.
     const float border = std::min(
@@ -3859,6 +3901,7 @@ bool TtpRenderer::buildStatic(const std::string& key, const ttp::RaceTrack& geo,
     applyTheme(tb, theme);
     fillGeometry(tb, geo);
     tb.buildArclengthIndex(); // frameAt's bin lookup — see the comment there
+    phases.mark("p:geom");
     // THE WORLD KEEPS ITS DISTANCE FROM THE KERB. A set piece and a free
     // landform are authored a `lat` from the centre of the bare asphalt, which
     // stands asphaltMid() off the centre line; where the road carries a sand
@@ -3877,6 +3920,7 @@ bool TtpRenderer::buildStatic(const std::string& key, const ttp::RaceTrack& geo,
             if (l.piece < 0 && l.kind != 6 && l.kind < 9) out(l.u, l.lat);
     }
     setupTerrain(tb); // before the ground sheet and every builder that stands on it
+    phases.mark("p:terrainSetup");
     {
         // The light every static sheet is folded with (Mesh::bakeLight) —
         // before the first of them is built, and pre-exposed the way Filament
@@ -3904,6 +3948,7 @@ bool TtpRenderer::buildStatic(const std::string& key, const ttp::RaceTrack& geo,
     }
 
     if (!buildRoadMesh(tb)) return false;
+    phases.mark("p:road");
     // The deck's fixed furniture becomes stamps on the road we just built, and
     // its paint (repairs, pads) goes onto the chunks that carry it. Without a
     // vroad material there are no stamps: the deck draws bare.
@@ -4262,19 +4307,23 @@ bool TtpRenderer::buildStatic(const std::string& key, const ttp::RaceTrack& geo,
     buildOils(tb);   // the cones and signs; the slick itself is a road stamp
     phases.mark("w:water+oil");
     buildStructures(tb);
+    phases.mark("w:struct");
     // The track's set pieces before anything seeded: they are authored, so
     // they win their ground, and every pass after keeps out of mSetFeet.
     buildSetPieces(tb);
+    phases.mark("w:set");
     buildStructuresReceiver();   // after the set pieces: their `floor` parts join it
     // Landmarks FIRST: their spots carve flat clearings into the terrain field
     // (mTerrainFlats), which the scatter and the ground mesh then sample. The
     // three streams are independently seeded, so this order moves nothing.
     buildLandmarks(tb);
-    phases.mark("w:struct+land");
+    phases.mark("w:receiver+land");
     buildTerrainGrid(tb); // the clearings are carved; freeze the surface
+    phases.mark("w:grid");
     buildVergeBand(tb);   // and lay the road's verge over it, before anything stands there
+    phases.mark("w:band");
     buildBermLand(tb);    // and the embankments raised road stands on
-    phases.mark("w:terrain");
+    phases.mark("w:berm");
     buildSightLines(tb);  // the scatter and the props keep out of them
     buildScenery(tb);
     phases.mark("w:scenery");

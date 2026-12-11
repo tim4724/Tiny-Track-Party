@@ -905,6 +905,57 @@ added to gulch 1P there.
 Not read: the far cut in motion on a TV, the merge-base beside the levers
 build in one session, 540 on the Streamer, the full tier on either box.
 
+## The scene build on the Fire TV Stick, 2026-12-11
+
+A track build blocks the Android main thread (`SceneStaging.build`), so a
+phone's tap in the lobby waits it out. **On the stick the cost is its libm**
+(Fire OS 6, API 25, 32-bit softfp), measured in an NDK microbenchmark: `powf`
+240 ns, `lroundf` 53, `atan2f` 91, `expf` 58, `floorf` 25 (`sqrtf` inlines).
+A desktop or the tvOS simulator ranks the build's phases differently, so split
+it on the stick: `PhaseLog` marks, and libm calls counted per phase with a
+temporary `-Wl,--wrap` build. simpleperf does not run there (the NDK's needs
+API 26).
+
+Taken, each bit-identical to the build before (the rounding and the floor
+checked exhaustively against libm on the Mac and the stick, `roadLift` against
+the old walk on every call of seven tracks, `read_glb_meshes` hashed over all
+810 kit GLBs):
+
+- **The sRGB curve** (`TtpRendererImpl.h`): bytes decode through a table,
+  encodes are memoised on their input, `packAbgr` rounds inline. The road
+  230-310 -> 140-170 ms.
+- **`roadLift`** walks a packed index and skips the cells that cannot reach.
+  The verge band 190-220 -> 150-200 ms; Cove's dune scan 449 -> 209.
+- **The lobby's obstacle fill** (`Obstacles::add`): quotients once a face, the
+  floor inline. 150-190 -> 74-94 ms.
+- **JSON a caller never reads is skipped** (`Parser::skipKeys`): a glTF's
+  transforms and bounds for the mesh reader, its big sections (nodes, meshes,
+  accessors, ...) for the texture list. The shell's texture step 25-47 -> 7-14 ms.
+- **The shell reads an asset in one call** (`AssetStore.bundled`; `readBytes`
+  copied it in 8 KB calls and again). Its models step 49-93 -> 25-45 ms.
+
+`lobby-empty` per track, build `74ac58dc` against the same plus all five,
+three rounds (ms, the track's build in a warm process):
+
+| track | before | after |
+|---|---|---|
+| tidepool | 986-1043 | 636-742 |
+| cove | 1116-1141 | 794-801 |
+| glacier | 852-886 | 670-675 |
+| gulch | 974-989 | 724-750 |
+| pretzel | 798-818 | 579-596 |
+| skysnake | 766-793 | 514-581 |
+| the launch's cold build | 1177-1293 | 898-979 |
+
+**What is left** (warm build): gltfio's load of the set pieces ~130-200 ms
+(tangents and buffers; the shared `colormap.png` decoded once per model,
+20-35 of it, because gltfio clears its texture cache per load and an asset
+frees the textures it was handed); the verge band 150-200, now the blend
+itself (~370 samples a call, a sqrt and a divide each), which only a shorter
+reach or sparser samples would cut, and both move the ground; the track
+builder 20-78 (fdlibm, the sim's); the obstacle fill 74-94; the road's light
+~40.
+
 ## Open
 
 **An intermediate rung for one and three players** (the user's call: the

@@ -21,7 +21,20 @@ class AssetStore(private val assets: AssetManager) {
 
     /** Read a staged asset by its path under `assets/`. Null when absent. */
     fun bundled(path: String): ByteArray? = try {
-        assets.open(path).use { it.readBytes() }
+        assets.open(path).use { stream ->
+            // ONE READ INTO AN ARRAY OF THE ASSET'S SIZE: an asset stream
+            // knows its length, and `readBytes` copied it in 8 KB calls and
+            // then once more, ~35 ms a scene on the Fire TV Stick.
+            val bytes = ByteArray(stream.available())
+            var at = 0
+            while (at < bytes.size) {
+                val n = stream.read(bytes, at, bytes.size - at)
+                if (n < 0) break
+                at += n
+            }
+            val rest = stream.readBytes()   // empty: the stream told its whole length
+            if (at == bytes.size && rest.isEmpty()) bytes else bytes.copyOf(at) + rest
+        }
     } catch (_: IOException) {
         null
     }

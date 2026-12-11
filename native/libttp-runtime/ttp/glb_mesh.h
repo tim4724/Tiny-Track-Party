@@ -263,7 +263,11 @@ inline std::vector<GlbMeshNode> read_glb_meshes(const uint8_t* bytes, size_t len
     if (json.empty() || !bin) return {};
 
     Value doc;
-    if (!json::Parser(json).parse(doc) || doc.type != Value::OBJ) return {};
+    json::Parser parser(json);
+    // What this reader never asks for, and most of a big piece's numbers.
+    parser.skipKeys({ "translation", "rotation", "scale", "matrix", "min", "max",
+                      "extras", "animations", "weights" });
+    if (!parser.parse(doc) || doc.type != Value::OBJ) return {};
     const Value* meshes = doc.find("meshes");
     const Value* nodes = doc.find("nodes");
     if (!meshes || meshes->type != Value::ARR || !nodes || nodes->type != Value::ARR) {

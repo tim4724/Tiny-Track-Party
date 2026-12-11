@@ -74,7 +74,11 @@ std::vector<std::string> glb_image_uris(const uint8_t* bytes, size_t len) {
     std::string text;
     if (!glb_json_chunk(bytes, len, text)) return uris;
     ttp::Value doc;
-    if (!ttp::json::Parser(text).parse(doc)) return uris;
+    ttp::json::Parser parser(text);
+    // Only `images` is read, and a big piece's JSON is mostly the rest.
+    parser.skipKeys({ "nodes", "meshes", "accessors", "bufferViews", "materials", "textures",
+                      "samplers", "scenes", "animations", "skins", "extras" });
+    if (!parser.parse(doc)) return uris;
     const ttp::Value* images = doc.find("images");
     if (!images || images->type != ttp::Value::ARR) return uris;
     for (const ttp::Value& img : images->arr) {

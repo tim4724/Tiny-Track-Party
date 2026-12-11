@@ -42,6 +42,7 @@
 #include <utils/NameComponentManager.h>
 
 #include <algorithm>
+#include <array>
 #include <cmath>
 #include <chrono>
 #include <cstring>
@@ -136,10 +137,22 @@ constexpr int SKY_DOME_RINGS = 48, SKY_DOME_SEGS = 32;
 inline float srgbChannel(float c) {
     return c <= 0.04045f ? c / 12.92f : std::pow((c + 0.055f) / 1.055f, 2.4f);
 }
+// THE SRGB CURVE IS A pow, AND A pow IS DEAR WHERE A BUILD IS SLOWEST: ~240 ns
+// a call in the Fire TV Stick's libm (32-bit, softfp), ~50x a desktop's, and a
+// track build decodes and encodes millions of colours (the frame map,
+// 2026-12-11). So a byte decodes through a table of the very same expression,
+// and an encode is memoised on its exact input (encodeSrgb): both answer what
+// the pow does, to the bit, on every platform.
+inline float srgbByte(uint32_t b) {
+    static const auto table = [] {
+        std::array<float, 256> t{};
+        for (uint32_t i = 0; i < 256; i++) t[i] = srgbChannel(i / 255.0f);
+        return t;
+    }();
+    return table[b & 0xff];
+}
 inline float3 srgbToLinear(uint32_t rgb) {
-    return { srgbChannel(((rgb >> 16) & 0xff) / 255.0f),
-             srgbChannel(((rgb >> 8) & 0xff) / 255.0f),
-             srgbChannel((rgb & 0xff) / 255.0f) };
+    return { srgbByte(rgb >> 16), srgbByte(rgb >> 8), srgbByte(rgb) };
 }
 
 // The sky's authored colours, decoded the way the shipped JS pipeline does:
@@ -184,9 +197,20 @@ constexpr float kGradeExposure = 1.1f;   // == ttp_shade.inc's TTP_GRADE_EXPOSUR
 // linear → sRGB, no exposure, NOT clamped above 1: a colour the shader
 // MULTIPLIES by a light term (an albedo, a tint, a shadow's ink). A factor over
 // 1 (kBoxTint) stays over 1.
+//
+// MEMOISED ON THE INPUT'S BITS (srgbByte has why): a build's encodes are mostly
+// a palette times a few shades, so most are repeats. Direct-mapped, and
+// unguarded because the renderer runs on one thread (the display ABI's).
 inline float encodeSrgb(float linear) {
     const float c = std::max(linear, 0.0f);
-    return c <= 0.0031308f ? c * 12.92f : 1.055f * std::pow(c, 1.0f / 2.4f) - 0.055f;
+    if (c <= 0.0031308f) return c * 12.92f;
+    struct Slot { uint32_t key; float value; };
+    static Slot memo[4096];   // key 0 is +0.0, which never gets this far
+    uint32_t key;
+    std::memcpy(&key, &c, sizeof key);
+    Slot& slot = memo[(key ^ (key >> 12)) & 4095];
+    if (slot.key != key) slot = { key, 1.055f * std::pow(c, 1.0f / 2.4f) - 0.055f };
+    return slot.value;
 }
 inline float3 encodeSrgb(const float3& linear) {
     return { encodeSrgb(linear.x), encodeSrgb(linear.y), encodeSrgb(linear.z) };
@@ -255,8 +279,13 @@ struct BlurKernel {
 //   packShown  — a colour drawn as it is by an unlit material (vcolor, vblend,
 //                vcloud, vpoint, vburst, vsky): exposed, encoded, clamped.
 inline uint32_t packAbgr(const float3& enc, float alpha) {
+    // std::lround, inline: on [0, 255] the integer part and the fraction are
+    // exact in float, so rounding half away from zero is one compare. The
+    // libm call cost ~50 ns a channel on the Fire TV Stick.
     const auto b = [](float v) -> uint32_t {
-        return (uint32_t) std::lround(std::min(1.0f, std::max(0.0f, v)) * 255.0f);
+        const float x = std::min(1.0f, std::max(0.0f, v)) * 255.0f;
+        const uint32_t i = (uint32_t) x;
+        return x - (float) i >= 0.5f ? i + 1 : i;
     };
     return (b(alpha) << 24) | (b(enc.z) << 16) | (b(enc.y) << 8) | b(enc.x);
 }
@@ -269,9 +298,7 @@ inline uint32_t packShown(const float3& lin, float ao, float alpha = 1.0f) {
 // The inverse of packAlbedo's encode, for buildMesh's fold: the sRGB bytes
 // back to linear, where the light multiplies.
 inline float3 unpackAlbedo(uint32_t abgr) {
-    return { srgbChannel((float) (abgr & 0xff) / 255.0f),
-             srgbChannel((float) ((abgr >> 8) & 0xff) / 255.0f),
-             srgbChannel((float) ((abgr >> 16) & 0xff) / 255.0f) };
+    return { srgbByte(abgr), srgbByte(abgr >> 8), srgbByte(abgr >> 16) };
 }
 
 // WHERE A BUILD'S TIME GOES, as one log line of named phases. A scene build

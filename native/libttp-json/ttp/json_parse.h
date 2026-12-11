@@ -29,7 +29,9 @@
 
 #include <cctype>
 #include <cstdlib>
+#include <initializer_list>
 #include <string>
+#include <vector>
 
 #include "ttp/canonical.h"
 #include "ttp/jsonnum.h"
@@ -57,6 +59,12 @@ class Parser {
     ws();
     return true;  // trailing bytes tolerated (one value per call site)
   }
+
+  // Members a caller will never read, by key at any depth: their values are
+  // scanned past, not built (a glTF's node transforms and accessor bounds,
+  // most of its numbers; glb_mesh.h). The parse accepts what it did before;
+  // STRICT_NUMBERS still checks every number.
+  void skipKeys(std::initializer_list<const char*> keys) { skip_.assign(keys.begin(), keys.end()); }
 
   // Why the last parse() failed, when it can be said more precisely than
   // "malformed" (a STRICT_NUMBERS round-trip miss, or nesting past MAX_DEPTH).
@@ -167,9 +175,13 @@ class Parser {
         ws();
         if (eof() || s_[p_] != ':') return false;
         p_++;
-        Value child;
-        if (!value(child, depth + 1)) return false;
-        v.set(std::move(key), std::move(child));
+        if (skipped(key)) {
+          if (!skipValue(depth + 1)) return false;
+        } else {
+          Value child;
+          if (!value(child, depth + 1)) return false;
+          v.set(std::move(key), std::move(child));
+        }
         ws();
         if (eof()) return false;
         if (s_[p_] == ',') { p_++; continue; }
@@ -204,14 +216,7 @@ class Parser {
     if (s_.compare(p_, 4, "null") == 0) { p_ += 4; v = Value::Null(); return true; }
     // number
     const size_t start = p_;
-    if (!eof() && (s_[p_] == '-' || s_[p_] == '+')) p_++;
-    bool anyDigit = false;
-    while (!eof() && (std::isdigit(static_cast<unsigned char>(s_[p_])) || s_[p_] == '.' ||
-                      s_[p_] == 'e' || s_[p_] == 'E' || s_[p_] == '-' || s_[p_] == '+')) {
-      if (std::isdigit(static_cast<unsigned char>(s_[p_]))) anyDigit = true;
-      p_++;
-    }
-    if (!anyDigit) return false;
+    if (!numberToken()) return false;
     const std::string tok = s_.substr(start, p_ - start);
     const double d = std::strtod(tok.c_str(), nullptr);
     if (strictNumbers_) {
@@ -225,8 +230,68 @@ class Parser {
     return true;
   }
 
+  // A number's token: an optional sign, then digits, '.', 'e', 'E', '+', '-'
+  // (lenient, as ever), at least one a digit.
+  bool numberToken() {
+    if (!eof() && (s_[p_] == '-' || s_[p_] == '+')) p_++;
+    bool anyDigit = false;
+    while (!eof() && (std::isdigit(static_cast<unsigned char>(s_[p_])) || s_[p_] == '.' ||
+                      s_[p_] == 'e' || s_[p_] == 'E' || s_[p_] == '-' || s_[p_] == '+')) {
+      if (std::isdigit(static_cast<unsigned char>(s_[p_]))) anyDigit = true;
+      p_++;
+    }
+    return anyDigit;
+  }
+
+  bool skipped(const std::string& key) const {
+    for (const std::string& k : skip_) if (key == k) return true;
+    return false;
+  }
+
+  // value()'s grammar, building nothing.
+  bool skipValue(int depth) {
+    if (strictNumbers_) {
+      Value checked;
+      return value(checked, depth);
+    }
+    ws();
+    if (eof()) return false;
+    const char c = s_[p_];
+    if (c == '{' || c == '[') {
+      if (depth >= MAX_DEPTH) {
+        err_ = "nesting deeper than " + std::to_string(MAX_DEPTH);
+        return false;
+      }
+      const char close = c == '{' ? '}' : ']';
+      p_++;
+      ws();
+      if (!eof() && s_[p_] == close) { p_++; return true; }
+      while (true) {
+        if (c == '{') {
+          ws();
+          if (!str(scratch_)) return false;
+          ws();
+          if (eof() || s_[p_] != ':') return false;
+          p_++;
+        }
+        if (!skipValue(depth + 1)) return false;
+        ws();
+        if (eof()) return false;
+        if (s_[p_] == ',') { p_++; continue; }
+        if (s_[p_] == close) { p_++; return true; }
+        return false;
+      }
+    }
+    if (c == '"') return str(scratch_);
+    if (c == '-' || c == '+' || std::isdigit(static_cast<unsigned char>(c))) return numberToken();
+    Value literal;
+    return value(literal, depth);
+  }
+
   const std::string& s_;
   size_t p_ = 0;
+  std::vector<std::string> skip_;
+  std::string scratch_;
   bool strictNumbers_ = false;
   std::string err_;
 };

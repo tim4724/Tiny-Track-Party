@@ -59,9 +59,15 @@ struct Obstacles {
         // can be missed, which is why a line is walked in half voxels
         // (wallBlocks). Finer costs the build its square and finds no more wall.
         const int n = std::max(1, (int) std::ceil(longest / (0.8f * kVoxel)));
+        // The lattice's quotients once a face rather than twice a point, and
+        // its row's first term once a row: the same arithmetic, in the same
+        // order, so the same points (a divide is dear on the TV boxes).
+        mStep.resize((size_t) n + 1);
+        for (int k = 0; k <= n; k++) mStep[(size_t) k] = (float) k / n;
         for (int i = 0; i <= n; i++) {
+            const V3 row = a + ab * mStep[(size_t) i];
             for (int j = 0; j <= n - i; j++) {
-                const V3 p = a + ab * ((float) i / n) + ac * ((float) j / n);
+                const V3 p = row + ac * mStep[(size_t) j];
                 const int x = cell(p.x), y = cell(p.y), z = cell(p.z);
                 const uint64_t key = blockKey(x, y, z);
                 if (key != mLastKey || !mLast) {
@@ -87,7 +93,13 @@ struct Obstacles {
     }
 
 private:
-    static int cell(float v) { return (int) std::floor(v / kVoxel); }
+    // floor, inline: a libm call on the Android TV boxes' 32-bit ABI, three a
+    // lattice point. Exact for every cell this world reaches (|q| < 2^24).
+    static int cell(float v) {
+        const float q = v / kVoxel;
+        const int i = (int) q;
+        return (float) i > q ? i - 1 : i;
+    }
     // 21 bits an axis: the world is a few hundred units across.
     static uint64_t blockKey(int x, int y, int z) {
         const auto part = [](int v) { return (uint64_t) ((v >> 3) + (1 << 20)) & 0x1FFFFFu; };
@@ -96,6 +108,7 @@ private:
     static int bitOf(int x, int y, int z) { return (x & 7) | (y & 7) << 3 | (z & 7) << 6; }
 
     std::unordered_map<uint64_t, Block> mFill;
+    std::vector<float> mStep;   // add()'s scratch
     Block* mLast = nullptr;
     uint64_t mLastKey = 0;
     mutable int mAsked = -1;   // solid()'s last block (an index: a copy keeps it); no key reaches ~0
