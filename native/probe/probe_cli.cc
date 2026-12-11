@@ -541,8 +541,8 @@ class HumanDriver {
     if (seen_.size() > lagFrames_) { s = seen_.front(); seen_.pop_front(); }
 
     // The slide: one tap into a corner it means to slide, once its steer
-    // passes CORNER_LEAN and the car can start one; the straightened steer
-    // ends it. A player's brake is a hold, and this player never brakes. The
+    // passes CORNER_LEAN and the car can start one; the eased steer ends it
+    // (the sim's steer debt). A player's brake is a hold, and this player never brakes. The
     // sim slides from any lean, so the corner is this driver's own reading.
     const bool hard = std::fabs(s) >= (hard_ ? AI_SLIDE_RELEASE : CORNER_LEAN);
     if (hard && !hard_) { slideCorner_ = rng_.next() < m_.slide; tapped_ = false; }

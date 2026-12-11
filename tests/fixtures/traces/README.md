@@ -97,6 +97,15 @@ Every trace was re-emitted, with the sweep, the trackbuilder corpus (19 of its
 line keeps the cross-implementation claim), the schematic, theme and audio
 corpora. Skysnake still races to all-finished with every event kind it had.
 
+On 2026-12-11 a bot began sliding only where the road bends its way
+(`AI_DRIFT_BEND`, `ai_driver.cc`); a hard steer off such a bend lifts its brake,
+and a slide is asked for only from `AI_SLIDE_START` (a brake asked for under it
+was a full plain one). Each moved trace first diverges at a bot's brake input
+going 1 to 0; human inputs are verbatim, and
+`tidepool-session-beats-3bots-450f-seed21.jsonl` did not move. The sweep and
+the audio corpus followed. The players' new end of a slide (the steer debt)
+moved nothing: no trace taps a drift. `drift_check` asserts both.
+
 The replay contract is unchanged: EXACT float equality (same operation order, same
 vendored math), compared per frame as an FNV-1a of the canonical snapshot plus the
 event list, with periodic full snapshots.

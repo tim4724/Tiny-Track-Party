@@ -43,8 +43,8 @@ static const double STEER_SCRUB = 0.35;
 // the brake button from a hold) while steering past DRIFT_START at DRIFT_SPEED
 // of vmax, on the ground (canStartSlide), SLIDES the car — the hop, the drawn
 // body slip and the squeal. It runs on with nothing held until the steer
-// straightens (under DRIFT_END for DRIFT_END_GRACE_MS), and a held brake ends
-// it and brakes: a hold always brakes. Nothing shows before the slide: a body
+// eases off for long enough (the steer debt, DRIFT_HOLD_LEAN), and a held
+// brake ends it and brakes: a hold always brakes. Nothing shows before the slide: a body
 // swung off its travel outside one read as the car swimming.
 // A bot's car slides by the rules the cups' bot skills were tuned on: its
 // held brake past AI_SLIDE_START starts it, letting go ends it, and so does a
@@ -76,8 +76,8 @@ static const double SLIDE_HOLD = 0.6, SLIDE_HOLD_POW = 4;
 static const double DRIFT_ENTER_T = 0.25;
 static const double DRIFT_SLIP = 0.3;        // rad at full lock
 static const double DRIFT_SLIP_RATE = 8.0;   // 1/s ease of the drawn slip
-// Exit-boost audition: a clean slide's end (a player's straightened steer, a
-// bot's let-go brake) pays a boost the size of its charge. The charge fills
+// Exit-boost audition: a clean slide's end (a player's eased steer, the steer
+// debt; a bot's let-go brake) pays a boost the size of its charge. The charge fills
 // over most of a corner's slide, so the tyres that show it warm through the
 // corner: full by the corner's entry, they read as a warning light. A short
 // slide stays dark. A slide leaves the car at about its top speed, so the
@@ -1277,21 +1277,21 @@ void Game::update(double dtMs) {
     if (c.monsterT > 0) { c.monsterT -= dt; if (c.monsterT <= 0) { c.monsterT = 0; Event e; e.type = "monster_end"; e.id = c.id; emit(e); } }
     if (c.shoveT > 0) { c.shoveT -= dt; if (c.shoveT < 0) c.shoveT = 0; }
     // The slide (DRIFT_* above): a player's tap with a steer at speed starts
-    // it, a straightened steer or a held brake ends it. A bot's car slides by
+    // it, the steer debt or a held brake ends it. A bot's car slides by
     // the rules the cups' bot skills were tuned on: its held brake from
     // AI_SLIDE_START, ended by letting go or, at once, by a straightened steer.
     // A tap the car cannot slide on is spent, not kept for later.
     const bool wasDrifting = c.drifting;
     const bool tapped = c.wantDrift;
     c.wantDrift = false;
-    const double endLean = c.bot ? BOT_DRIFT_END : DRIFT_END;
     if (c.brake <= 0) c.driftSpent = false;
-    if (!c.drifting || std::fabs(c.steer) >= endLean) c.straightT = 0;
+    if (!c.drifting || c.bot || std::fabs(c.steer) >= DRIFT_HOLD_LEAN) c.endDebt = 0;
+    else c.endDebt += dt * (DRIFT_HOLD_LEAN - std::fabs(c.steer));
     if (c.finished || spinning) { c.drifting = false; c.driftMix = 0; }
     else if (c.drifting && (c.bot ? c.brake <= 0 : c.brake > 0)) c.drifting = false;
-    else if (c.drifting && std::fabs(c.steer) < endLean) {
-      c.straightT += dt;
-      if (c.straightT >= (c.bot ? 0 : DRIFT_END_GRACE_MS / 1000)) { c.drifting = false; c.driftSpent = c.bot; }
+    else if (c.drifting && (c.bot ? std::fabs(c.steer) < BOT_DRIFT_END : c.endDebt >= DRIFT_END_DEBT)) {
+      c.drifting = false;
+      c.driftSpent = c.bot;
     }
     else if (!c.drifting && (c.bot ? !c.driftSpent && c.brake > 0 : tapped && c.brake <= 0)
              && std::fabs(c.steer) >= (c.bot ? AI_SLIDE_START : DRIFT_START)

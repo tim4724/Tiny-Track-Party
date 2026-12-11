@@ -115,14 +115,15 @@ struct Car {
   //   slip        — the body's angle off its travel, in heading space: drawn
   //                 and collided at (bodyYaw), never driven
   //   driftT      — seconds since this slide started (cosmetic: the drawn hop)
-  //   straightT   — seconds this slide's steer has been under DRIFT_END
+  //   endDebt     — a player's slide's steer debt: lean-seconds under
+  //                 DRIFT_HOLD_LEAN since the steer last reached it
   //   slideGain   — the speed this slide saves over plain steering at its lean,
   //                 as a share of full lock's scrub: 1 is the best handler at
   //                 lock, a light lean or a poor handler near 0. Cosmetic (the
   //                 drift's look scales by it), held through the release fade
   bool drifting = false, driftSpent = false;
   double driftMix = 0, slip = 0, slideGain = 0;
-  double driftT = 0, straightT = 0;
+  double driftT = 0, endDebt = 0;
   double driftChargeT = 0;  // this clean slide's charge for the exit boost, in seconds at the full rate
   double driftKick = 0;     // the exit boost's fractional speed bonus
   double driftKickT = 0;    // seconds the boost holds at driftKick before it fades
@@ -213,22 +214,25 @@ inline constexpr double AIR_MIN = 0.02;
 // tyre's, and the tyres are off the road (game.cc).
 inline constexpr double AIR_STEER = 0.7;
 // The steer and the fraction of vmax past which a tap slides a grounded car,
-// and the steer under which a slide ends, once it has stayed under it for
-// DRIFT_END_GRACE_MS (game.cc). In the header because the probes' drivers tap
-// at them, and only into a slide that can start. DRIFT_START is protocol.js
+// and how a player's slide ends: by STEER DEBT. Every moment the steer sits
+// under DRIFT_HOLD_LEAN adds (DRIFT_HOLD_LEAN - |steer|) x dt, a steer back at
+// it clears the debt, and the slide ends once the debt reaches DRIFT_END_DEBT.
+// So the less a player steers the sooner it ends: centred in DRIFT_END_DEBT /
+// DRIFT_HOLD_LEAN (150 ms), at half the hold lean in twice that, and a slide
+// no longer runs on out of its corner on a small lean (playtests: a hold lean
+// of 0.35 still ran on too long). The centred time is the grace a tap and a
+// steer can come in either order within, and it lets a swing from one side to
+// the other cross the centre without ending the slide. In the header because the probes' drivers tap at
+// them, and only into a slide that can start. DRIFT_START is protocol.js
 // STEER's (the phone tells a tap from a held brake by the same lean);
 // partytest/protocol_check pins it.
-// The values were found in playtests: every tap at speed slides,
-// and the slide holds once the lean passes the end inside the grace, so a tap
-// and the steer can come in either order. The grace also lets a wobble, or a
-// swing from one side to the other, cross the centre without ending it.
 // A bot's car slides by the rules the cups were tuned on (Game::update): its
 // held brake, from its own harder lean (AI_SLIDE_START) and BOT_DRIFT_SPEED, so
 // its plain corner braking under that stays a brake, and it ends at once under
 // BOT_DRIFT_END.
 inline constexpr double DRIFT_START = 0;
-inline constexpr double DRIFT_END = 0.2;
-inline constexpr double DRIFT_END_GRACE_MS = 150;
+inline constexpr double DRIFT_HOLD_LEAN = 0.5;
+inline constexpr double DRIFT_END_DEBT = 0.075;
 inline constexpr double DRIFT_SPEED = 0.5;
 inline constexpr double BOT_DRIFT_END = 0.1;
 inline constexpr double BOT_DRIFT_SPEED = 0.6;

@@ -1,17 +1,19 @@
 // Drift check — the slide behind Game::update's DRIFT_* block.
 //
-// A player's tap with a steer at speed slides, straightening up or a held
+// A player's tap with a steer at speed slides, easing off the steer or a held
 // brake ends it, the look rises in and fades out, the slide turns tighter and
 // holds more speed than plain steering and more the better the car handles, a
 // held brake is a plain brake, and a bot slides by its own held-brake rule, as
-// often as its skill. Assertions rather than a corpus, like hazard_check.
+// often as its skill, on real bends only. Assertions rather than a corpus, like hazard_check.
 
+#include <algorithm>
 #include <cmath>
 #include <cstdio>
 #include <string>
 #include <vector>
 
 #include "ttp/ai_driver.h"
+#include "ttp/dmath.h"
 #include "ttp/game.h"
 #include "ttp/race_track.h"
 
@@ -31,8 +33,10 @@ void check(bool ok, const std::string& what) {
 }
 
 const double DT = 1000.0 / 60.0;
-// Frames a straightened steer takes to end a slide (DRIFT_END_GRACE_MS).
-const int graceFrames = (int) std::ceil(DRIFT_END_GRACE_MS * 60 / 1000);
+// Frames a steer held at `lean` takes to end a player's slide (the steer debt).
+int endFrames(double lean) { return (int) std::ceil(DRIFT_END_DEBT / (DRIFT_HOLD_LEAN - lean) * 60); }
+// ...centred, the grace a tap and a steer can come in either order within.
+const int graceFrames = endFrames(0);
 
 // One car alone at the start of tidepool, at racing speed (a gentle bend: s 48 on is straight).
 struct Rig {
@@ -89,6 +93,16 @@ double yawed(const Car& c, const Vec3& f0) {
   return STEER_SIGN * std::atan2(f0.clone().cross(p.forward).dot(p.up), f0.dot(p.forward));
 }
 
+// The road's turn from 1.5 u behind `s` to 6.5 u ahead, the window a bot
+// reads a bend over (ai_driver.cc).
+// The same maths as the bot's (vendored atan2, clamped dot), so a bend at the
+// cutoff reads the same on every leg.
+double roadBend(Centerline& road, double s) {
+  const Frame a = road.sampleAt(s - 1.5), b = road.sampleAt(s + 6.5);
+  return dmath::atan2(a.tangent.clone().cross(b.tangent).dot(a.up),
+                      std::max(-1.0, std::min(1.0, a.tangent.dot(b.tangent))));
+}
+
 }  // namespace
 
 int main() {
@@ -114,7 +128,7 @@ int main() {
     check(!light.car->drifting, "…and ends after the grace if no steer follows");
     late.tap(0);
     late.drive(0, 0, graceFrames - 2);
-    late.drive(DRIFT_END * 2, 0, 30);
+    late.drive(DRIFT_HOLD_LEAN, 0, 30);
     check(late.car->drifting, "a steer past the end lean inside the grace holds it: tap, then steer");
     slow.car->v = slow.car->vmax * 0.3;
     slow.tap(1);
@@ -163,6 +177,23 @@ int main() {
     check(r.car->drifting, "a fresh tap slides again");
   }
 
+  // A small lean ends it too, the later the more the steer: the debt builds by
+  // how far under DRIFT_HOLD_LEAN the steer sits, and a lean at it holds.
+  {
+    Rig small(false), bigger(false), at(false);
+    for (Rig* r : { &small, &bigger, &at }) { r->tap(1); r->drive(1, 0, 19); }
+    small.drive(0.1, 0, endFrames(0.1) - 1);
+    bigger.drive(0.25, 0, endFrames(0.1) - 1);
+    check(small.car->drifting, "a small lean keeps the slide a while");
+    small.drive(0.1, 0, 1);
+    check(!small.car->drifting, "...then ends it");
+    check(bigger.car->drifting, "a bigger lean keeps it longer");
+    bigger.drive(0.25, 0, endFrames(0.25) - endFrames(0.1) + 1);
+    check(!bigger.car->drifting, "...but ends it too");
+    at.drive(DRIFT_HOLD_LEAN, 0, 120);
+    check(at.car->drifting, "a lean at DRIFT_HOLD_LEAN holds the slide");
+  }
+
   // A bot's car slides by its own rule: its held brake past AI_SLIDE_START,
   // ended by letting go or at once by a straightened steer, after which the
   // brake still held brakes. A tap means nothing to it.
@@ -192,8 +223,8 @@ int main() {
   }
 
   // A bot slides corners on its own inputs, by its skill: the full bot brakes
-  // into a slide at every hard steer it can slide, the Beach bot (skill 0)
-  // keeps its plain corner braking there. No bot holds a slide's brake while too
+  // into a slide at every hard steer it can slide on a bend that turns its way
+  // (AI_DRIFT_BEND), the Beach bot (skill 0) keeps its plain corner braking there. No bot holds a slide's brake while too
   // slow to start one (that brake would be a plain one).
   {
     BuiltRaceTrack bt; std::string err;
@@ -207,15 +238,17 @@ int main() {
       for (int f = 0; f < 60 * 30; f++) {
         Input m = ai.drive(c, *g.centerline(), g);
         const bool canSlide = c.drifting || canStartSlide(c);
+        const double bend = roadBend(*g.centerline(), c.totalS);
+        const bool onBend = std::fabs(bend) >= AI_DRIFT_BEND && bend * m.s < 0;
         if (m.b == 1 && !canSlide && std::fabs(m.s) >= AI_SLIDE_START && k == 1) slowBrake = true;
-        loose[k] += canSlide && !c.drifting && std::fabs(m.s) >= AI_SLIDE_START && m.b < 1;
+        loose[k] += canSlide && !c.drifting && onBend && std::fabs(m.s) >= AI_SLIDE_START && m.b < 1;
         g.processInput(Id::Num(0), m);
         g.update(DT);
         if (k == 1) slid += c.drifting;
       }
     }
     check(slid > 60, "the full bot slides corners on its own inputs");
-    check(loose[1] == 0, "the full bot brakes into a slide at every hard steer it can slide");
+    check(loose[1] == 0, "the full bot brakes into a slide at every hard steer it can slide on a bend");
     check(loose[0] > 0, "the Beach bot keeps its plain corner braking there");
     check(!slowBrake, "a bot never holds a slide's brake too slow to slide");
   }
@@ -291,7 +324,7 @@ int main() {
   }
 
   // The exit-boost audition heats only during a clean slide, then spends the
-  // same charge once, on the slide's clean end: a player's straightened steer,
+  // same charge once, on the slide's clean end: a player's eased steer,
   // a bot's let-go brake. Keep these rigs mid-road to isolate the input rules.
   // The charge fills by the lean, so the slides here lean past its full rate.
   {
@@ -320,7 +353,7 @@ int main() {
     Rig lazy(false), mid(false);
     lazy.tap(0.65);
     double was = lazy.car->driftChargeT;
-    slideAt(lazy, 60, (DRIFT_END + DRIFT_CHARGE_FROM) / 2);
+    slideAt(lazy, endFrames(DRIFT_CHARGE_FROM * 0.9) - 1, DRIFT_CHARGE_FROM * 0.9);
     check(lazy.car->drifting && lazy.car->driftChargeT == was, "a slide under the charge's lean earns nothing");
     mid.tap(0.65);
     was = mid.car->driftChargeT;
@@ -415,8 +448,10 @@ int main() {
     debugDriftBoost(-1);
   }
 
-  // A large steering input by itself doesn't justify a drift in the boost
-  // audition. Tangle has both sweepers and tight turns in each direction.
+  // A hard steer by itself doesn't start a bot's slide: only a bend that turns
+  // its way does (AI_DRIFT_BEND), with or without the boost audition, and
+  // tight corners still slide and pay the audition's kick. Tangle has both
+  // sweepers and tight turns in each direction.
   {
     BuiltRaceTrack bt; std::string err;
     if (!build_race_track_by_id("tangle", 1, 13u, bt, err)) {
@@ -433,23 +468,19 @@ int main() {
         const bool wasDrifting = c.drifting;
         Centerline& road = *game.centerline();
         const Input m = ai.drive(c, road, game);
-        const Frame a = road.sampleAt(c.totalS - 1.5), b = road.sampleAt(c.totalS + 6.5);
-        const double bend = std::atan2(a.tangent.clone().cross(b.tangent).dot(a.up), a.tangent.dot(b.tangent));
+        const double bend = roadBend(road, c.totalS);
         game.processInput(c.id, m);
         game.update(DT);
         if (c.drifting && !wasDrifting) {
-          // Clearly wide, or steering against the direction of the road.
-          if (std::fabs(bend) < 0.6 || bend * m.s >= 0) wide++;
+          if (std::fabs(bend) < AI_DRIFT_BEND || bend * m.s >= 0) wide++;
           else tight++;
         }
         if (!c.drifting && wasDrifting && c.driftKick > 0) kicks++;
       }
-      if (audition) {
-        check(wide == 0, "the audition doesn't start drifts on sweepers or corrections");
-        check(tight > 0 && kicks > 0, "tight corners still let a bot drift and charge a kick");
-      } else {
-        check(wide > 0, "the control actually attempts slides on wide turns");
-      }
+      const std::string mode = audition ? " (boost audition)" : "";
+      check(wide == 0, "a bot starts no slide on a sweeper or a correction" + mode);
+      check(tight > 0, "tight corners still let a bot slide" + mode);
+      if (audition) check(kicks > 0, "...and charge a kick" + mode);
     }
     debugDriftBoost(-1);
   }

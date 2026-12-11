@@ -53,6 +53,13 @@ inline constexpr double STEER_GAIN = 1.8;
 // tuned at these leans.
 inline constexpr double AI_SLIDE_START = 0.5;
 inline constexpr double AI_SLIDE_RELEASE = 0.2;
+// ...and only where the road itself bends that way, by at least AI_DRIFT_BEND
+// radians from 1.5 u behind the car to 6.5 u ahead (ai_driver.cc). A hard
+// steer alone was mostly a line correction, a dodge or an item chase: four in
+// ten bot slides started on road bending under 20 degrees, so the cars hopped
+// and their tyres heated where nothing turned. 0.45 halves the slides at
+// ~0.5% of a bot's race time; 0.72 cost ~2%.
+inline constexpr double AI_DRIFT_BEND = 0.45;
 
 // Pure-pursuit steer toward the centerline lookahead point (optionally lane-offset).
 double pursue(const Car& car, Centerline& centerline,

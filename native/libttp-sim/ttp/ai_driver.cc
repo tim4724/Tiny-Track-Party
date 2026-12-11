@@ -101,11 +101,12 @@ static const double AI_TIER_SKILL[5] = {0.15, 0.6, 0.65, 0.8, 0.9};
 // A bot slides a corner the way a player does: the brake down once its steer
 // passes AI_SLIDE_START, up again once it eases under AI_SLIDE_RELEASE on the way out,
 // and only into a slide it can start (canStartSlide), since otherwise that
-// brake is a plain one. Which corners it slides so is rolled once each at its
-// skill, on its own stream so the wander and the mistakes draw exactly what
-// they always did. The other corners keep the plain corner braking, which past
-// AI_SLIDE_START slides too (the sim's rule for a bot's car), just not held
-// through.
+// brake is a plain one, on a bend that turns its way (AI_DRIFT_BEND). Which
+// corners it slides so is rolled once each at its skill, on its own stream so
+// the wander and the mistakes draw exactly what they always did. The other
+// corners keep the plain corner braking, which past AI_SLIDE_START slides too
+// (the sim's rule for a bot's car), just not held through; off such a bend
+// the brake comes up there instead, so no plain brake slides either.
 static const uint32_t SLIDE_RNG_SALT = 0x9e3779b9u;
 
 double aiSkillForTier(int tier) {
@@ -276,14 +277,14 @@ double pursue(const Car& car, Centerline& centerline, double lookahead, double g
   return clampd(-err * gain, -1, 1);
 }
 
-// The boost audition reserves AI slides for a real bend in the direction
-// they're steering, not a correction across a straight or a long sweeper.
+// A bot slides only a real bend in the direction it steers (AI_DRIFT_BEND),
+// not a correction across a straight or a long sweeper.
 static bool tightDriftBend(Centerline& centerline, double s, double steer) {
   const Frame a = centerline.sampleAt(s - 1.5), b = centerline.sampleAt(s + 6.5);
   const double cross = a.tangent.clone().cross(b.tangent).dot(a.up);
   const double dot = clampd(a.tangent.dot(b.tangent), -1, 1);
   const double bend = dmath::atan2(cross, dot);
-  return std::fabs(bend) >= 0.72 && bend * steer < 0;
+  return std::fabs(bend) >= AI_DRIFT_BEND && bend * steer < 0;
 }
 
 static double curvatureAt(Centerline& centerline, double s, double step) {
@@ -472,11 +473,14 @@ Input AiController::drive(Car& car, Centerline& centerline, Game& game) {
   const bool hard = std::fabs(s) >= (hardSteer_ ? AI_SLIDE_RELEASE : AI_SLIDE_START);
   if (hard && !hardSteer_) slideCorner_ = slideRng_.next() < skill_;
   hardSteer_ = hard;
-  const bool canStart = hard && canStartSlide(car);
-  const bool wide = driftBoostEnabled() && canStart && !car.drifting && !tightDriftBend(centerline, car.totalS, s);
+  // A new slide only from AI_SLIDE_START: the sim starts none under it, so a
+  // brake asked for there (a hard steer whose bend came later, at a lean
+  // eased under the start) would be a full plain brake.
+  const bool canStart = std::fabs(s) >= AI_SLIDE_START && canStartSlide(car);
+  const bool wide = canStart && !car.drifting && !tightDriftBend(centerline, car.totalS, s);
   if (slideCorner_ && hard && (car.drifting || (canStart && !wide))) out.b = 1;
   else if (slideCorner_ && car.drifting) out.b = 0;
-  // On a wider bend, don't let ordinary braking accidentally start a slide.
+  // Off a real bend, don't let ordinary braking start a slide.
   if (wide && std::fabs(s) >= AI_SLIDE_START) out.b = 0;
   // The strip showcase's pace. A slide spends no speed on the brake, so a
   // car held back ends its slide and starts none: off the brake on a steer
