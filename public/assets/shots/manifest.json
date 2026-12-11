@@ -7,12 +7,12 @@
       "file": "androidtv/banana-aim.webp",
       "w": 1280,
       "h": 720,
-      "bytes": 37052,
-      "capturedAt": "2026-11-29T16:14:54.374Z",
-      "gitSha": "8d45e81a",
+      "bytes": 37746,
+      "capturedAt": "2026-12-11T15:02:34.949Z",
+      "gitSha": "a50fbf0d",
       "deviceName": "Television_4K_Android_TV",
       "deviceKind": "emulator",
-      "deviceId": "emulator-5554"
+      "deviceId": "emulator-5584"
     },
     {
       "scenario": "banana-aim",
@@ -20,12 +20,12 @@
       "file": "tvos/banana-aim.webp",
       "w": 1280,
       "h": 720,
-      "bytes": 36666,
-      "capturedAt": "2026-11-29T16:13:34.716Z",
-      "gitSha": "8d45e81a",
-      "deviceName": "Apple TV 4K (3rd generation) 4K",
+      "bytes": 37998,
+      "capturedAt": "2026-12-11T15:01:17.274Z",
+      "gitSha": "a50fbf0d",
+      "deviceName": "TTP Shots Apple TV 4K",
       "deviceKind": "simulator",
-      "deviceId": "1352B190-D5A3-4FB3-BE4C-61C3A3A08D5F"
+      "deviceId": "A3B5B13E-6FAE-4BBA-B7DA-19FD840065E6"
     },
     {
       "scenario": "banana-aim",
@@ -43,12 +43,12 @@
       "file": "androidtv/countdown.jpg",
       "w": 1920,
       "h": 1080,
-      "bytes": 547591,
-      "capturedAt": "2026-11-29T16:06:25.418Z",
-      "gitSha": "8d45e81a",
+      "bytes": 529604,
+      "capturedAt": "2026-12-11T14:53:24.300Z",
+      "gitSha": "a50fbf0d",
       "deviceName": "Television_4K_Android_TV",
       "deviceKind": "emulator",
-      "deviceId": "emulator-5554"
+      "deviceId": "emulator-5584"
     },
     {
       "scenario": "countdown",
@@ -56,12 +56,12 @@
       "file": "tvos/countdown.jpg",
       "w": 1920,
       "h": 1080,
-      "bytes": 552076,
-      "capturedAt": "2026-11-29T16:13:32.945Z",
-      "gitSha": "8d45e81a",
-      "deviceName": "Apple TV 4K (3rd generation) 4K",
+      "bytes": 536057,
+      "capturedAt": "2026-12-11T15:01:15.171Z",
+      "gitSha": "a50fbf0d",
+      "deviceName": "TTP Shots Apple TV 4K",
       "deviceKind": "simulator",
-      "deviceId": "1352B190-D5A3-4FB3-BE4C-61C3A3A08D5F"
+      "deviceId": "A3B5B13E-6FAE-4BBA-B7DA-19FD840065E6"
     },
     {
       "scenario": "countdown",
@@ -79,12 +79,12 @@
       "file": "androidtv/disconnected.webp",
       "w": 1280,
       "h": 720,
-      "bytes": 12428,
-      "capturedAt": "2026-11-29T16:15:22.626Z",
-      "gitSha": "8d45e81a",
+      "bytes": 11000,
+      "capturedAt": "2026-12-11T15:03:03.104Z",
+      "gitSha": "a50fbf0d",
       "deviceName": "Television_4K_Android_TV",
       "deviceKind": "emulator",
-      "deviceId": "emulator-5554"
+      "deviceId": "emulator-5584"
     },
     {
       "scenario": "disconnected",
@@ -92,12 +92,12 @@
       "file": "tvos/disconnected.webp",
       "w": 1280,
       "h": 720,
-      "bytes": 7620,
-      "capturedAt": "2026-11-29T16:13:35.244Z",
-      "gitSha": "8d45e81a",
-      "deviceName": "Apple TV 4K (3rd generation) 4K",
+      "bytes": 7016,
+      "capturedAt": "2026-12-11T15:01:17.738Z",
+      "gitSha": "a50fbf0d",
+      "deviceName": "TTP Shots Apple TV 4K",
       "deviceKind": "simulator",
-      "deviceId": "1352B190-D5A3-4FB3-BE4C-61C3A3A08D5F"
+      "deviceId": "A3B5B13E-6FAE-4BBA-B7DA-19FD840065E6"
     },
     {
       "scenario": "disconnected",
@@ -115,12 +115,12 @@
       "file": "androidtv/finished.webp",
       "w": 1280,
       "h": 720,
-      "bytes": 58088,
-      "capturedAt": "2026-11-29T16:16:07.763Z",
-      "gitSha": "8d45e81a",
+      "bytes": 53658,
+      "capturedAt": "2026-12-11T15:04:01.132Z",
+      "gitSha": "a50fbf0d",
       "deviceName": "Television_4K_Android_TV",
       "deviceKind": "emulator",
-      "deviceId": "emulator-5554"
+      "deviceId": "emulator-5584"
     },
     {
       "scenario": "finished",
@@ -128,12 +128,12 @@
       "file": "tvos/finished.webp",
       "w": 1280,
       "h": 720,
-      "bytes": 57820,
-      "capturedAt": "2026-11-29T16:13:35.795Z",
-      "gitSha": "8d45e81a",
-      "deviceName": "Apple TV 4K (3rd generation) 4K",
+      "bytes": 53108,
+      "capturedAt": "2026-12-11T15:01:18.315Z",
+      "gitSha": "a50fbf0d",
+      "deviceName": "TTP Shots Apple TV 4K",
       "deviceKind": "simulator",
-      "deviceId": "1352B190-D5A3-4FB3-BE4C-61C3A3A08D5F"
+      "deviceId": "A3B5B13E-6FAE-4BBA-B7DA-19FD840065E6"
     },
     {
       "scenario": "finished",
@@ -151,12 +151,12 @@
       "file": "androidtv/info.webp",
       "w": 1280,
       "h": 720,
-      "bytes": 23744,
-      "capturedAt": "2026-11-29T16:16:50.395Z",
-      "gitSha": "8d45e81a",
+      "bytes": 23714,
+      "capturedAt": "2026-12-11T15:04:38.078Z",
+      "gitSha": "a50fbf0d",
       "deviceName": "Television_4K_Android_TV",
       "deviceKind": "emulator",
-      "deviceId": "emulator-5554"
+      "deviceId": "emulator-5584"
     },
     {
       "scenario": "info",
@@ -165,11 +165,11 @@
       "w": 1280,
       "h": 720,
       "bytes": 23974,
-      "capturedAt": "2026-11-29T16:13:36.558Z",
-      "gitSha": "8d45e81a",
-      "deviceName": "Apple TV 4K (3rd generation) 4K",
+      "capturedAt": "2026-12-11T15:01:18.802Z",
+      "gitSha": "a50fbf0d",
+      "deviceName": "TTP Shots Apple TV 4K",
       "deviceKind": "simulator",
-      "deviceId": "1352B190-D5A3-4FB3-BE4C-61C3A3A08D5F"
+      "deviceId": "A3B5B13E-6FAE-4BBA-B7DA-19FD840065E6"
     },
     {
       "scenario": "intermission",
@@ -177,12 +177,12 @@
       "file": "androidtv/intermission.webp",
       "w": 1280,
       "h": 720,
-      "bytes": 19178,
-      "capturedAt": "2026-11-29T16:16:24.123Z",
-      "gitSha": "8d45e81a",
+      "bytes": 18510,
+      "capturedAt": "2026-12-11T15:04:21.686Z",
+      "gitSha": "a50fbf0d",
       "deviceName": "Television_4K_Android_TV",
       "deviceKind": "emulator",
-      "deviceId": "emulator-5554"
+      "deviceId": "emulator-5584"
     },
     {
       "scenario": "intermission",
@@ -190,12 +190,12 @@
       "file": "tvos/intermission.webp",
       "w": 1280,
       "h": 720,
-      "bytes": 15714,
-      "capturedAt": "2026-11-29T16:13:36.269Z",
-      "gitSha": "8d45e81a",
-      "deviceName": "Apple TV 4K (3rd generation) 4K",
+      "bytes": 15722,
+      "capturedAt": "2026-12-11T15:01:18.558Z",
+      "gitSha": "a50fbf0d",
+      "deviceName": "TTP Shots Apple TV 4K",
       "deviceKind": "simulator",
-      "deviceId": "1352B190-D5A3-4FB3-BE4C-61C3A3A08D5F"
+      "deviceId": "A3B5B13E-6FAE-4BBA-B7DA-19FD840065E6"
     },
     {
       "scenario": "intermission",
@@ -214,11 +214,11 @@
       "w": 1280,
       "h": 720,
       "bytes": 25658,
-      "capturedAt": "2026-11-29T16:16:55.238Z",
-      "gitSha": "8d45e81a",
+      "capturedAt": "2026-12-11T15:04:42.095Z",
+      "gitSha": "a50fbf0d",
       "deviceName": "Television_4K_Android_TV",
       "deviceKind": "emulator",
-      "deviceId": "emulator-5554"
+      "deviceId": "emulator-5584"
     },
     {
       "scenario": "licenses",
@@ -227,11 +227,11 @@
       "w": 1280,
       "h": 720,
       "bytes": 25602,
-      "capturedAt": "2026-11-29T16:13:36.718Z",
-      "gitSha": "8d45e81a",
-      "deviceName": "Apple TV 4K (3rd generation) 4K",
+      "capturedAt": "2026-12-11T15:01:18.946Z",
+      "gitSha": "a50fbf0d",
+      "deviceName": "TTP Shots Apple TV 4K",
       "deviceKind": "simulator",
-      "deviceId": "1352B190-D5A3-4FB3-BE4C-61C3A3A08D5F"
+      "deviceId": "A3B5B13E-6FAE-4BBA-B7DA-19FD840065E6"
     },
     {
       "scenario": "licenses",
@@ -249,12 +249,12 @@
       "file": "androidtv/lobby-cup.webp",
       "w": 1280,
       "h": 720,
-      "bytes": 52398,
-      "capturedAt": "2026-11-29T16:17:26.732Z",
-      "gitSha": "8d45e81a",
+      "bytes": 48468,
+      "capturedAt": "2026-12-11T14:52:35.937Z",
+      "gitSha": "a50fbf0d",
       "deviceName": "Television_4K_Android_TV",
       "deviceKind": "emulator",
-      "deviceId": "emulator-5554"
+      "deviceId": "emulator-5584"
     },
     {
       "scenario": "lobby-cup",
@@ -262,12 +262,12 @@
       "file": "tvos/lobby-cup.webp",
       "w": 1280,
       "h": 720,
-      "bytes": 46524,
-      "capturedAt": "2026-11-29T16:13:32.236Z",
-      "gitSha": "8d45e81a",
-      "deviceName": "Apple TV 4K (3rd generation) 4K",
+      "bytes": 44804,
+      "capturedAt": "2026-12-11T15:01:13.999Z",
+      "gitSha": "a50fbf0d",
+      "deviceName": "TTP Shots Apple TV 4K",
       "deviceKind": "simulator",
-      "deviceId": "1352B190-D5A3-4FB3-BE4C-61C3A3A08D5F"
+      "deviceId": "A3B5B13E-6FAE-4BBA-B7DA-19FD840065E6"
     },
     {
       "scenario": "lobby-cup",
@@ -285,12 +285,12 @@
       "file": "androidtv/lobby-empty.webp",
       "w": 1280,
       "h": 720,
-      "bytes": 38270,
-      "capturedAt": "2026-11-29T16:03:36.334Z",
-      "gitSha": "8d45e81a",
+      "bytes": 41072,
+      "capturedAt": "2026-12-11T14:52:20.255Z",
+      "gitSha": "a50fbf0d",
       "deviceName": "Television_4K_Android_TV",
       "deviceKind": "emulator",
-      "deviceId": "emulator-5554"
+      "deviceId": "emulator-5584"
     },
     {
       "scenario": "lobby-empty",
@@ -298,12 +298,12 @@
       "file": "tvos/lobby-empty.webp",
       "w": 1280,
       "h": 720,
-      "bytes": 36624,
-      "capturedAt": "2026-11-29T16:13:32.084Z",
-      "gitSha": "8d45e81a",
-      "deviceName": "Apple TV 4K (3rd generation) 4K",
+      "bytes": 36658,
+      "capturedAt": "2026-12-11T15:01:13.837Z",
+      "gitSha": "a50fbf0d",
+      "deviceName": "TTP Shots Apple TV 4K",
       "deviceKind": "simulator",
-      "deviceId": "1352B190-D5A3-4FB3-BE4C-61C3A3A08D5F"
+      "deviceId": "A3B5B13E-6FAE-4BBA-B7DA-19FD840065E6"
     },
     {
       "scenario": "lobby-empty",
@@ -321,12 +321,12 @@
       "file": "androidtv/lobby-loading.webp",
       "w": 1280,
       "h": 720,
-      "bytes": 12828,
-      "capturedAt": "2026-11-29T16:02:57.629Z",
-      "gitSha": "8d45e81a",
+      "bytes": 12786,
+      "capturedAt": "2026-12-11T14:52:04.606Z",
+      "gitSha": "a50fbf0d",
       "deviceName": "Television_4K_Android_TV",
       "deviceKind": "emulator",
-      "deviceId": "emulator-5554"
+      "deviceId": "emulator-5584"
     },
     {
       "scenario": "lobby-loading",
@@ -335,11 +335,11 @@
       "w": 1280,
       "h": 720,
       "bytes": 11526,
-      "capturedAt": "2026-11-29T16:13:31.911Z",
-      "gitSha": "8d45e81a",
-      "deviceName": "Apple TV 4K (3rd generation) 4K",
+      "capturedAt": "2026-12-11T15:01:13.684Z",
+      "gitSha": "a50fbf0d",
+      "deviceName": "TTP Shots Apple TV 4K",
       "deviceKind": "simulator",
-      "deviceId": "1352B190-D5A3-4FB3-BE4C-61C3A3A08D5F"
+      "deviceId": "A3B5B13E-6FAE-4BBA-B7DA-19FD840065E6"
     },
     {
       "scenario": "lobby-loading",
@@ -357,12 +357,12 @@
       "file": "androidtv/lobby-random.webp",
       "w": 1280,
       "h": 720,
-      "bytes": 52674,
-      "capturedAt": "2026-11-29T16:06:12.213Z",
-      "gitSha": "8d45e81a",
+      "bytes": 50094,
+      "capturedAt": "2026-12-11T14:53:06.724Z",
+      "gitSha": "a50fbf0d",
       "deviceName": "Television_4K_Android_TV",
       "deviceKind": "emulator",
-      "deviceId": "emulator-5554"
+      "deviceId": "emulator-5584"
     },
     {
       "scenario": "lobby-random",
@@ -370,12 +370,12 @@
       "file": "tvos/lobby-random.webp",
       "w": 1280,
       "h": 720,
-      "bytes": 45470,
-      "capturedAt": "2026-11-29T16:13:32.608Z",
-      "gitSha": "8d45e81a",
-      "deviceName": "Apple TV 4K (3rd generation) 4K",
+      "bytes": 46604,
+      "capturedAt": "2026-12-11T15:01:14.646Z",
+      "gitSha": "a50fbf0d",
+      "deviceName": "TTP Shots Apple TV 4K",
       "deviceKind": "simulator",
-      "deviceId": "1352B190-D5A3-4FB3-BE4C-61C3A3A08D5F"
+      "deviceId": "A3B5B13E-6FAE-4BBA-B7DA-19FD840065E6"
     },
     {
       "scenario": "lobby-random",
@@ -393,12 +393,12 @@
       "file": "androidtv/lobby-tour.webp",
       "w": 1280,
       "h": 720,
-      "bytes": 45844,
-      "capturedAt": "2026-11-29T16:06:01.897Z",
-      "gitSha": "8d45e81a",
+      "bytes": 46936,
+      "capturedAt": "2026-12-11T14:52:49.773Z",
+      "gitSha": "a50fbf0d",
       "deviceName": "Television_4K_Android_TV",
       "deviceKind": "emulator",
-      "deviceId": "emulator-5554"
+      "deviceId": "emulator-5584"
     },
     {
       "scenario": "lobby-tour",
@@ -406,12 +406,12 @@
       "file": "tvos/lobby-tour.webp",
       "w": 1280,
       "h": 720,
-      "bytes": 41688,
-      "capturedAt": "2026-11-29T16:13:32.401Z",
-      "gitSha": "8d45e81a",
-      "deviceName": "Apple TV 4K (3rd generation) 4K",
+      "bytes": 46464,
+      "capturedAt": "2026-12-11T15:01:14.215Z",
+      "gitSha": "a50fbf0d",
+      "deviceName": "TTP Shots Apple TV 4K",
       "deviceKind": "simulator",
-      "deviceId": "1352B190-D5A3-4FB3-BE4C-61C3A3A08D5F"
+      "deviceId": "A3B5B13E-6FAE-4BBA-B7DA-19FD840065E6"
     },
     {
       "scenario": "lobby-tour",
@@ -429,12 +429,12 @@
       "file": "androidtv/monster.jpg",
       "w": 1920,
       "h": 1080,
-      "bytes": 409389,
-      "capturedAt": "2026-11-29T16:13:13.891Z",
-      "gitSha": "8d45e81a",
+      "bytes": 371472,
+      "capturedAt": "2026-12-11T15:00:50.062Z",
+      "gitSha": "a50fbf0d",
       "deviceName": "Television_4K_Android_TV",
       "deviceKind": "emulator",
-      "deviceId": "emulator-5554"
+      "deviceId": "emulator-5584"
     },
     {
       "scenario": "monster",
@@ -442,12 +442,12 @@
       "file": "tvos/monster.jpg",
       "w": 1920,
       "h": 1080,
-      "bytes": 403250,
-      "capturedAt": "2026-11-29T16:13:34.531Z",
-      "gitSha": "8d45e81a",
-      "deviceName": "Apple TV 4K (3rd generation) 4K",
+      "bytes": 361650,
+      "capturedAt": "2026-12-11T15:01:17.096Z",
+      "gitSha": "a50fbf0d",
+      "deviceName": "TTP Shots Apple TV 4K",
       "deviceKind": "simulator",
-      "deviceId": "1352B190-D5A3-4FB3-BE4C-61C3A3A08D5F"
+      "deviceId": "A3B5B13E-6FAE-4BBA-B7DA-19FD840065E6"
     },
     {
       "scenario": "monster",
@@ -465,12 +465,12 @@
       "file": "androidtv/paused.webp",
       "w": 1280,
       "h": 720,
-      "bytes": 11154,
-      "capturedAt": "2026-11-29T16:15:08.051Z",
-      "gitSha": "8d45e81a",
+      "bytes": 10962,
+      "capturedAt": "2026-12-11T15:02:50.911Z",
+      "gitSha": "a50fbf0d",
       "deviceName": "Television_4K_Android_TV",
       "deviceKind": "emulator",
-      "deviceId": "emulator-5554"
+      "deviceId": "emulator-5584"
     },
     {
       "scenario": "paused",
@@ -478,12 +478,12 @@
       "file": "tvos/paused.webp",
       "w": 1280,
       "h": 720,
-      "bytes": 7700,
-      "capturedAt": "2026-11-29T16:13:34.966Z",
-      "gitSha": "8d45e81a",
-      "deviceName": "Apple TV 4K (3rd generation) 4K",
+      "bytes": 7144,
+      "capturedAt": "2026-12-11T15:01:17.421Z",
+      "gitSha": "a50fbf0d",
+      "deviceName": "TTP Shots Apple TV 4K",
       "deviceKind": "simulator",
-      "deviceId": "1352B190-D5A3-4FB3-BE4C-61C3A3A08D5F"
+      "deviceId": "A3B5B13E-6FAE-4BBA-B7DA-19FD840065E6"
     },
     {
       "scenario": "paused",
@@ -501,12 +501,12 @@
       "file": "androidtv/podium.webp",
       "w": 1280,
       "h": 720,
-      "bytes": 18908,
-      "capturedAt": "2026-11-29T16:16:45.312Z",
-      "gitSha": "8d45e81a",
+      "bytes": 17750,
+      "capturedAt": "2026-12-11T15:04:33.934Z",
+      "gitSha": "a50fbf0d",
       "deviceName": "Television_4K_Android_TV",
       "deviceKind": "emulator",
-      "deviceId": "emulator-5554"
+      "deviceId": "emulator-5584"
     },
     {
       "scenario": "podium",
@@ -514,12 +514,12 @@
       "file": "tvos/podium.webp",
       "w": 1280,
       "h": 720,
-      "bytes": 14440,
-      "capturedAt": "2026-11-29T16:13:36.417Z",
-      "gitSha": "8d45e81a",
-      "deviceName": "Apple TV 4K (3rd generation) 4K",
+      "bytes": 14348,
+      "capturedAt": "2026-12-11T15:01:18.682Z",
+      "gitSha": "a50fbf0d",
+      "deviceName": "TTP Shots Apple TV 4K",
       "deviceKind": "simulator",
-      "deviceId": "1352B190-D5A3-4FB3-BE4C-61C3A3A08D5F"
+      "deviceId": "A3B5B13E-6FAE-4BBA-B7DA-19FD840065E6"
     },
     {
       "scenario": "podium",
@@ -537,12 +537,12 @@
       "file": "androidtv/race-backyard.jpg",
       "w": 1920,
       "h": 1080,
-      "bytes": 387014,
-      "capturedAt": "2026-11-29T16:09:48.693Z",
-      "gitSha": "8d45e81a",
+      "bytes": 394593,
+      "capturedAt": "2026-12-11T14:57:35.832Z",
+      "gitSha": "a50fbf0d",
       "deviceName": "Television_4K_Android_TV",
       "deviceKind": "emulator",
-      "deviceId": "emulator-5554"
+      "deviceId": "emulator-5584"
     },
     {
       "scenario": "race-backyard",
@@ -550,12 +550,12 @@
       "file": "tvos/race-backyard.jpg",
       "w": 1920,
       "h": 1080,
-      "bytes": 378356,
-      "capturedAt": "2026-11-29T16:13:33.879Z",
-      "gitSha": "8d45e81a",
-      "deviceName": "Apple TV 4K (3rd generation) 4K",
+      "bytes": 390469,
+      "capturedAt": "2026-12-11T15:01:16.350Z",
+      "gitSha": "a50fbf0d",
+      "deviceName": "TTP Shots Apple TV 4K",
       "deviceKind": "simulator",
-      "deviceId": "1352B190-D5A3-4FB3-BE4C-61C3A3A08D5F"
+      "deviceId": "A3B5B13E-6FAE-4BBA-B7DA-19FD840065E6"
     },
     {
       "scenario": "race-backyard",
@@ -573,12 +573,12 @@
       "file": "androidtv/race-beach.jpg",
       "w": 1920,
       "h": 1080,
-      "bytes": 374618,
-      "capturedAt": "2026-11-29T16:07:29.414Z",
-      "gitSha": "8d45e81a",
+      "bytes": 371474,
+      "capturedAt": "2026-12-11T14:54:57.466Z",
+      "gitSha": "a50fbf0d",
       "deviceName": "Television_4K_Android_TV",
       "deviceKind": "emulator",
-      "deviceId": "emulator-5554"
+      "deviceId": "emulator-5584"
     },
     {
       "scenario": "race-beach",
@@ -586,12 +586,12 @@
       "file": "tvos/race-beach.jpg",
       "w": 1920,
       "h": 1080,
-      "bytes": 355436,
-      "capturedAt": "2026-11-29T16:13:33.557Z",
-      "gitSha": "8d45e81a",
-      "deviceName": "Apple TV 4K (3rd generation) 4K",
+      "bytes": 363305,
+      "capturedAt": "2026-12-11T15:01:15.962Z",
+      "gitSha": "a50fbf0d",
+      "deviceName": "TTP Shots Apple TV 4K",
       "deviceKind": "simulator",
-      "deviceId": "1352B190-D5A3-4FB3-BE4C-61C3A3A08D5F"
+      "deviceId": "A3B5B13E-6FAE-4BBA-B7DA-19FD840065E6"
     },
     {
       "scenario": "race-beach",
@@ -609,12 +609,12 @@
       "file": "androidtv/race-canyon.jpg",
       "w": 1920,
       "h": 1080,
-      "bytes": 181447,
-      "capturedAt": "2026-11-29T16:10:50.286Z",
-      "gitSha": "8d45e81a",
+      "bytes": 175070,
+      "capturedAt": "2026-12-11T14:58:56.290Z",
+      "gitSha": "a50fbf0d",
       "deviceName": "Television_4K_Android_TV",
       "deviceKind": "emulator",
-      "deviceId": "emulator-5554"
+      "deviceId": "emulator-5584"
     },
     {
       "scenario": "race-canyon",
@@ -622,12 +622,12 @@
       "file": "tvos/race-canyon.jpg",
       "w": 1920,
       "h": 1080,
-      "bytes": 182429,
-      "capturedAt": "2026-11-29T16:13:34.021Z",
-      "gitSha": "8d45e81a",
-      "deviceName": "Apple TV 4K (3rd generation) 4K",
+      "bytes": 176098,
+      "capturedAt": "2026-12-11T15:01:16.548Z",
+      "gitSha": "a50fbf0d",
+      "deviceName": "TTP Shots Apple TV 4K",
       "deviceKind": "simulator",
-      "deviceId": "1352B190-D5A3-4FB3-BE4C-61C3A3A08D5F"
+      "deviceId": "A3B5B13E-6FAE-4BBA-B7DA-19FD840065E6"
     },
     {
       "scenario": "race-canyon",
@@ -645,12 +645,12 @@
       "file": "androidtv/race-playroom.jpg",
       "w": 1920,
       "h": 1080,
-      "bytes": 404861,
-      "capturedAt": "2026-11-29T16:11:32.976Z",
-      "gitSha": "8d45e81a",
+      "bytes": 455472,
+      "capturedAt": "2026-12-11T14:59:28.749Z",
+      "gitSha": "a50fbf0d",
       "deviceName": "Television_4K_Android_TV",
       "deviceKind": "emulator",
-      "deviceId": "emulator-5554"
+      "deviceId": "emulator-5584"
     },
     {
       "scenario": "race-playroom",
@@ -658,12 +658,12 @@
       "file": "tvos/race-playroom.jpg",
       "w": 1920,
       "h": 1080,
-      "bytes": 401617,
-      "capturedAt": "2026-11-29T16:13:34.184Z",
-      "gitSha": "8d45e81a",
-      "deviceName": "Apple TV 4K (3rd generation) 4K",
+      "bytes": 452172,
+      "capturedAt": "2026-12-11T15:01:16.740Z",
+      "gitSha": "a50fbf0d",
+      "deviceName": "TTP Shots Apple TV 4K",
       "deviceKind": "simulator",
-      "deviceId": "1352B190-D5A3-4FB3-BE4C-61C3A3A08D5F"
+      "deviceId": "A3B5B13E-6FAE-4BBA-B7DA-19FD840065E6"
     },
     {
       "scenario": "race-playroom",
@@ -681,12 +681,12 @@
       "file": "androidtv/race-snow.jpg",
       "w": 1920,
       "h": 1080,
-      "bytes": 244099,
-      "capturedAt": "2026-11-29T16:08:18.594Z",
-      "gitSha": "8d45e81a",
+      "bytes": 263094,
+      "capturedAt": "2026-12-11T14:55:52.891Z",
+      "gitSha": "a50fbf0d",
       "deviceName": "Television_4K_Android_TV",
       "deviceKind": "emulator",
-      "deviceId": "emulator-5554"
+      "deviceId": "emulator-5584"
     },
     {
       "scenario": "race-snow",
@@ -694,12 +694,12 @@
       "file": "tvos/race-snow.jpg",
       "w": 1920,
       "h": 1080,
-      "bytes": 250011,
-      "capturedAt": "2026-11-29T16:13:33.719Z",
-      "gitSha": "8d45e81a",
-      "deviceName": "Apple TV 4K (3rd generation) 4K",
+      "bytes": 268463,
+      "capturedAt": "2026-12-11T15:01:16.170Z",
+      "gitSha": "a50fbf0d",
+      "deviceName": "TTP Shots Apple TV 4K",
       "deviceKind": "simulator",
-      "deviceId": "1352B190-D5A3-4FB3-BE4C-61C3A3A08D5F"
+      "deviceId": "A3B5B13E-6FAE-4BBA-B7DA-19FD840065E6"
     },
     {
       "scenario": "race-snow",
@@ -717,12 +717,12 @@
       "file": "androidtv/racing.webp",
       "w": 1280,
       "h": 720,
-      "bytes": 58696,
-      "capturedAt": "2026-11-29T16:06:39.308Z",
-      "gitSha": "8d45e81a",
+      "bytes": 57580,
+      "capturedAt": "2026-12-11T14:53:47.895Z",
+      "gitSha": "a50fbf0d",
       "deviceName": "Television_4K_Android_TV",
       "deviceKind": "emulator",
-      "deviceId": "emulator-5554"
+      "deviceId": "emulator-5584"
     },
     {
       "scenario": "racing",
@@ -730,12 +730,12 @@
       "file": "tvos/racing.webp",
       "w": 1280,
       "h": 720,
-      "bytes": 58348,
-      "capturedAt": "2026-11-29T16:13:33.193Z",
-      "gitSha": "8d45e81a",
-      "deviceName": "Apple TV 4K (3rd generation) 4K",
+      "bytes": 57004,
+      "capturedAt": "2026-12-11T15:01:15.483Z",
+      "gitSha": "a50fbf0d",
+      "deviceName": "TTP Shots Apple TV 4K",
       "deviceKind": "simulator",
-      "deviceId": "1352B190-D5A3-4FB3-BE4C-61C3A3A08D5F"
+      "deviceId": "A3B5B13E-6FAE-4BBA-B7DA-19FD840065E6"
     },
     {
       "scenario": "racing",
@@ -753,12 +753,12 @@
       "file": "androidtv/racing-sidewinder.webp",
       "w": 1280,
       "h": 720,
-      "bytes": 58956,
-      "capturedAt": "2026-11-29T16:06:56.912Z",
-      "gitSha": "8d45e81a",
+      "bytes": 57008,
+      "capturedAt": "2026-12-11T14:54:11.935Z",
+      "gitSha": "a50fbf0d",
       "deviceName": "Television_4K_Android_TV",
       "deviceKind": "emulator",
-      "deviceId": "emulator-5554"
+      "deviceId": "emulator-5584"
     },
     {
       "scenario": "racing-sidewinder",
@@ -766,12 +766,12 @@
       "file": "tvos/racing-sidewinder.webp",
       "w": 1280,
       "h": 720,
-      "bytes": 58260,
-      "capturedAt": "2026-11-29T16:13:33.380Z",
-      "gitSha": "8d45e81a",
-      "deviceName": "Apple TV 4K (3rd generation) 4K",
+      "bytes": 57004,
+      "capturedAt": "2026-12-11T15:01:15.743Z",
+      "gitSha": "a50fbf0d",
+      "deviceName": "TTP Shots Apple TV 4K",
       "deviceKind": "simulator",
-      "deviceId": "1352B190-D5A3-4FB3-BE4C-61C3A3A08D5F"
+      "deviceId": "A3B5B13E-6FAE-4BBA-B7DA-19FD840065E6"
     },
     {
       "scenario": "racing-sidewinder",
@@ -789,12 +789,12 @@
       "file": "androidtv/reconnect.webp",
       "w": 1280,
       "h": 720,
-      "bytes": 71088,
-      "capturedAt": "2026-11-29T16:15:36.329Z",
-      "gitSha": "8d45e81a",
+      "bytes": 69326,
+      "capturedAt": "2026-12-11T15:03:20.900Z",
+      "gitSha": "a50fbf0d",
       "deviceName": "Television_4K_Android_TV",
       "deviceKind": "emulator",
-      "deviceId": "emulator-5554"
+      "deviceId": "emulator-5584"
     },
     {
       "scenario": "reconnect",
@@ -802,12 +802,12 @@
       "file": "tvos/reconnect.webp",
       "w": 1280,
       "h": 720,
-      "bytes": 69916,
-      "capturedAt": "2026-11-29T16:13:35.433Z",
-      "gitSha": "8d45e81a",
-      "deviceName": "Apple TV 4K (3rd generation) 4K",
+      "bytes": 67528,
+      "capturedAt": "2026-12-11T15:01:17.970Z",
+      "gitSha": "a50fbf0d",
+      "deviceName": "TTP Shots Apple TV 4K",
       "deviceKind": "simulator",
-      "deviceId": "1352B190-D5A3-4FB3-BE4C-61C3A3A08D5F"
+      "deviceId": "A3B5B13E-6FAE-4BBA-B7DA-19FD840065E6"
     },
     {
       "scenario": "reconnect",
@@ -825,12 +825,12 @@
       "file": "androidtv/reconnect-solo.webp",
       "w": 1280,
       "h": 720,
-      "bytes": 40366,
-      "capturedAt": "2026-11-29T16:15:49.724Z",
-      "gitSha": "8d45e81a",
+      "bytes": 39260,
+      "capturedAt": "2026-12-11T15:03:38.105Z",
+      "gitSha": "a50fbf0d",
       "deviceName": "Television_4K_Android_TV",
       "deviceKind": "emulator",
-      "deviceId": "emulator-5554"
+      "deviceId": "emulator-5584"
     },
     {
       "scenario": "reconnect-solo",
@@ -838,12 +838,12 @@
       "file": "tvos/reconnect-solo.webp",
       "w": 1280,
       "h": 720,
-      "bytes": 40278,
-      "capturedAt": "2026-11-29T16:13:35.602Z",
-      "gitSha": "8d45e81a",
-      "deviceName": "Apple TV 4K (3rd generation) 4K",
+      "bytes": 40598,
+      "capturedAt": "2026-12-11T15:01:18.149Z",
+      "gitSha": "a50fbf0d",
+      "deviceName": "TTP Shots Apple TV 4K",
       "deviceKind": "simulator",
-      "deviceId": "1352B190-D5A3-4FB3-BE4C-61C3A3A08D5F"
+      "deviceId": "A3B5B13E-6FAE-4BBA-B7DA-19FD840065E6"
     },
     {
       "scenario": "reconnect-solo",
@@ -861,12 +861,12 @@
       "file": "androidtv/reconnecting.webp",
       "w": 1280,
       "h": 720,
-      "bytes": 10740,
-      "capturedAt": "2026-11-29T16:15:15.084Z",
-      "gitSha": "8d45e81a",
+      "bytes": 10790,
+      "capturedAt": "2026-12-11T15:02:57.210Z",
+      "gitSha": "a50fbf0d",
       "deviceName": "Television_4K_Android_TV",
       "deviceKind": "emulator",
-      "deviceId": "emulator-5554"
+      "deviceId": "emulator-5584"
     },
     {
       "scenario": "reconnecting",
@@ -874,12 +874,12 @@
       "file": "tvos/reconnecting.webp",
       "w": 1280,
       "h": 720,
-      "bytes": 6838,
-      "capturedAt": "2026-11-29T16:13:35.103Z",
-      "gitSha": "8d45e81a",
-      "deviceName": "Apple TV 4K (3rd generation) 4K",
+      "bytes": 6840,
+      "capturedAt": "2026-12-11T15:01:17.593Z",
+      "gitSha": "a50fbf0d",
+      "deviceName": "TTP Shots Apple TV 4K",
       "deviceKind": "simulator",
-      "deviceId": "1352B190-D5A3-4FB3-BE4C-61C3A3A08D5F"
+      "deviceId": "A3B5B13E-6FAE-4BBA-B7DA-19FD840065E6"
     },
     {
       "scenario": "reconnecting",
@@ -897,12 +897,12 @@
       "file": "androidtv/results.webp",
       "w": 1280,
       "h": 720,
-      "bytes": 15880,
-      "capturedAt": "2026-11-29T16:16:15.296Z",
-      "gitSha": "8d45e81a",
+      "bytes": 17102,
+      "capturedAt": "2026-12-11T15:04:09.183Z",
+      "gitSha": "a50fbf0d",
       "deviceName": "Television_4K_Android_TV",
       "deviceKind": "emulator",
-      "deviceId": "emulator-5554"
+      "deviceId": "emulator-5584"
     },
     {
       "scenario": "results",
@@ -910,12 +910,12 @@
       "file": "tvos/results.webp",
       "w": 1280,
       "h": 720,
-      "bytes": 12894,
-      "capturedAt": "2026-11-29T16:13:35.967Z",
-      "gitSha": "8d45e81a",
-      "deviceName": "Apple TV 4K (3rd generation) 4K",
+      "bytes": 12870,
+      "capturedAt": "2026-12-11T15:01:18.429Z",
+      "gitSha": "a50fbf0d",
+      "deviceName": "TTP Shots Apple TV 4K",
       "deviceKind": "simulator",
-      "deviceId": "1352B190-D5A3-4FB3-BE4C-61C3A3A08D5F"
+      "deviceId": "A3B5B13E-6FAE-4BBA-B7DA-19FD840065E6"
     },
     {
       "scenario": "results",
@@ -933,12 +933,12 @@
       "file": "androidtv/rocket.jpg",
       "w": 1920,
       "h": 1080,
-      "bytes": 387972,
-      "capturedAt": "2026-11-29T16:12:51.768Z",
-      "gitSha": "8d45e81a",
+      "bytes": 390697,
+      "capturedAt": "2026-12-11T15:00:20.265Z",
+      "gitSha": "a50fbf0d",
       "deviceName": "Television_4K_Android_TV",
       "deviceKind": "emulator",
-      "deviceId": "emulator-5554"
+      "deviceId": "emulator-5584"
     },
     {
       "scenario": "rocket",
@@ -946,12 +946,12 @@
       "file": "tvos/rocket.jpg",
       "w": 1920,
       "h": 1080,
-      "bytes": 381357,
-      "capturedAt": "2026-11-29T16:13:34.351Z",
-      "gitSha": "8d45e81a",
-      "deviceName": "Apple TV 4K (3rd generation) 4K",
+      "bytes": 387352,
+      "capturedAt": "2026-12-11T15:01:16.906Z",
+      "gitSha": "a50fbf0d",
+      "deviceName": "TTP Shots Apple TV 4K",
       "deviceKind": "simulator",
-      "deviceId": "1352B190-D5A3-4FB3-BE4C-61C3A3A08D5F"
+      "deviceId": "A3B5B13E-6FAE-4BBA-B7DA-19FD840065E6"
     },
     {
       "scenario": "rocket",
