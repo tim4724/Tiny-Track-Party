@@ -238,7 +238,7 @@ material {
         { type : float4, name : rutTint },
 
         // — the spill layer —
-        // What a biome's own slick (the playroom's paint or slime) leaves on
+        // What a biome's own slick (the playroom's paint) leaves on
         // the tyres of a car that spun out on it: an R8 texture like the
         // rubber, on its lat rows and s density, covering only the stretch
         // after each slick (TtpRenderer::buildSpillLayer packs them along x).

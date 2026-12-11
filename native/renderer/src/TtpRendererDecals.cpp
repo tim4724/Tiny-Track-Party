@@ -92,7 +92,7 @@ void TtpRenderer::releaseInkLayer(InkLayer& ly) {
 }
 
 // The spill a biome's own slick leaves on the tyres (Theme::slick: the
-// playroom's paint or slime): a car that spins out on the slick lays
+// playroom's paint): a car that spins out on the slick lays
 // tyre prints in its colour for kSpillTravel, fading. Rather than a second
 // channel on the whole-lap rubber, a layer covering only the WINDOWS a print
 // can land in (mSpillWins), so it costs a few hundred texels of width per
@@ -1178,10 +1178,12 @@ void TtpRenderer::buildStaticDeckDecals(const TrackBin& tb) {
     //
     // A biome's own slick (Theme::slick) is a SPLAT of overlapping discs
     // instead, one lobe poured from the tipped pot at its outer side
-    // (buildSlickPots). Paint is one flat colour with two flung drops; slime
-    // a rounder blob over a darker rim, with a wet highlight. Each costs a
-    // few profile slots in its chunk, which on the playroom's tracks carries
-    // no box or pad beside a slick.
+    // (buildSlickPots): one flat colour with two flung drops. The bodies go
+    // in first and the lobes and drops after them as the list's TAIL
+    // (mSlickTrim), which takes only the profile slots a chunk's moving
+    // decals leave (foldToChunk): a boost aura or an item's shadow by a
+    // slick keeps its slot, and the splat loses its edge first.
+    mSlickTrim = 0;
     const ttp::rt::SlickSpec& sl = tb.slick;
     if (sl.kind != ttp::rt::SLICK_OIL) {
         const auto blob = [&](float s, float lat, float hs, float hl, uint32_t hex) {
@@ -1189,6 +1191,11 @@ void TtpRenderer::buildStaticDeckDecals(const TrackBin& tb) {
             mStaticDeckDecals.push_back(makeStamp(s, lat, hs, hl, srgbToLinear(hex),
                     1.0f, 0.96f, 1.0f, /*ellipse=*/true, /*chevrons=*/0));
         };
+        // The body covers the sim's whole hit circle (radius r), so no part
+        // of the hazard is bare deck; the lobes and drops shape the edge
+        // outside it.
+        for (const TrackBin::Oil& o : tb.oils) blob(o.s, o.lat, o.radius, o.radius, sl.fill);
+        const size_t bodies = mStaticDeckDecals.size();
         constexpr float DEG = (float) M_PI / 180.0f;
         for (size_t k = 0; k < tb.oils.size(); k++) {
             const TrackBin::Oil& o = tb.oils[k];
@@ -1201,24 +1208,13 @@ void TtpRenderer::buildStaticDeckDecals(const TrackBin& tb) {
                 dl = o.lat + std::sin(a) * d * r;
             };
             float ds, dl;
-            // The body covers the sim's whole hit circle (radius r), so no
-            // part of the hazard is bare deck; the lobes and drops shape the
-            // edge outside it.
-            if (sl.kind == ttp::rt::SLICK_PAINT) {
-                blob(o.s, o.lat, r, r, sl.fill);
-                at(pour, 0.85f, ds, dl); blob(ds, dl, 0.30f * r, 0.40f * r, sl.fill);
-                at(pour + 125 * DEG + turn, 0.80f, ds, dl); blob(ds, dl, 0.36f * r, 0.36f * r, sl.fill);
-                at(pour - 110 * DEG + turn, 0.78f, ds, dl); blob(ds, dl, 0.38f * r, 0.32f * r, sl.fill);
-                at(pour + 175 * DEG + turn, 1.35f, ds, dl); blob(ds, dl, 0.11f * r, 0.11f * r, sl.fill);
-                at(pour - 45 * DEG + turn, 1.30f, ds, dl); blob(ds, dl, 0.08f * r, 0.08f * r, sl.fill);
-            } else {
-                blob(o.s, o.lat, 1.08f * r, 1.04f * r, sl.rim);
-                at(pour, 0.85f, ds, dl); blob(ds, dl, 0.36f * r, 0.44f * r, sl.rim);
-                blob(o.s, o.lat, 0.96f * r, 0.92f * r, sl.fill);
-                at(pour, 0.85f, ds, dl); blob(ds, dl, 0.26f * r, 0.34f * r, sl.fill);
-                if (sl.gloss) blob(o.s + 0.22f * r, o.lat - 0.24f * r, 0.22f * r, 0.12f * r, sl.gloss);
-            }
+            at(pour, 0.85f, ds, dl); blob(ds, dl, 0.30f * r, 0.40f * r, sl.fill);
+            at(pour + 125 * DEG + turn, 0.80f, ds, dl); blob(ds, dl, 0.36f * r, 0.36f * r, sl.fill);
+            at(pour - 110 * DEG + turn, 0.78f, ds, dl); blob(ds, dl, 0.38f * r, 0.32f * r, sl.fill);
+            at(pour + 175 * DEG + turn, 1.35f, ds, dl); blob(ds, dl, 0.11f * r, 0.11f * r, sl.fill);
+            at(pour - 45 * DEG + turn, 1.30f, ds, dl); blob(ds, dl, 0.08f * r, 0.08f * r, sl.fill);
         }
+        mSlickTrim = mStaticDeckDecals.size() - bodies;
     } else if (tb.hasWater) {
         const float3 water = srgbToLinear(tb.waterDeep);
         for (const TrackBin::Oil& o : tb.oils) {
@@ -1239,16 +1235,32 @@ void TtpRenderer::buildStaticDeckDecals(const TrackBin& tb) {
 // the short way round, and folding x here is what lets the shader take the wrap
 // out of its per-entry test (a subtract and a compare). Fills up to `cap` in
 // list order and returns how many landed — an overflowing chunk keeps the HEAD
-// of the list, which is why each caller orders its list by priority.
+// of the list, which is why each caller orders its list by priority. The
+// entries in [trimFrom, trimTo) are the exception: they take only the slots
+// every other entry reaching the chunk leaves, and keep their place in the
+// order (the compositing order) when they land.
 int TtpRenderer::foldToChunk(const std::vector<DeckDecal>& src, float mid,
-        float halfSpan, float L, DeckDecal* out, int cap) {
-    int n = 0;
-    for (const DeckDecal& d : src) {
-        if (n >= cap) break;
-        float ds = d.rect.x - mid;
+        float halfSpan, float L, DeckDecal* out, int cap, size_t trimFrom, size_t trimTo) {
+    const auto reach = [&](const DeckDecal& d, float& ds) {
+        ds = d.rect.x - mid;
         if (L > 0.0f) ds -= L * std::floor(ds / L + 0.5f);
-        if (std::fabs(ds) > halfSpan + d.rect.z) continue;
-        out[n] = d;
+        return std::fabs(ds) <= halfSpan + d.rect.z;
+    };
+    float ds;
+    int spare = cap;
+    if (trimTo > trimFrom) {
+        for (size_t i = 0; i < src.size() && spare > 0; i++) {
+            if ((i < trimFrom || i >= trimTo) && reach(src[i], ds)) spare--;
+        }
+    }
+    int n = 0;
+    for (size_t i = 0; i < src.size() && n < cap; i++) {
+        if (!reach(src[i], ds)) continue;
+        if (i >= trimFrom && i < trimTo) {
+            if (spare == 0) continue;
+            spare--;
+        }
+        out[n] = src[i];
         out[n].rect.x = ds;
         n++;
     }
@@ -1386,6 +1398,7 @@ void TtpRenderer::uploadDeckDecals() {
     // still evaluate it, and a collected box's stamp lies exactly where the
     // grabbing player's camera is about to drive. On the Android box at 1080
     // that pass over it cost a frame on every pickup.
+    size_t trimFrom = 0, trimTo = 0;   // the slick's lobes, as mDeckDecals holds them
     if (!mStaticDeckDecals.empty() && !(mDecalDebug & kDebugNoDecalStatics)) {
         size_t live = 0;
         for (const DeckDecal& d : mStaticDeckDecals) live += d.color.w > 0.0f;
@@ -1394,6 +1407,10 @@ void TtpRenderer::uploadDeckDecals() {
         for (const DeckDecal& d : mStaticDeckDecals) {
             if (d.color.w > 0.0f) mDeckDecals[k++] = d;
         }
+        // The trim is the static list's tail and never goes dark, so it is
+        // the tail of what was copied.
+        trimTo = live;
+        trimFrom = live - std::min(live, mSlickTrim);
     }
     const float L = mTrack ? mTrack->length : 0.0f;
 
@@ -1415,7 +1432,8 @@ void TtpRenderer::uploadDeckDecals() {
         DeckDecal prof[kMaxProfileDeckDecals];
         const int profCap = (mDecalDebug & kDebugDecalCapsHalf)
                 ? kMaxProfileDeckDecals / 2 : kMaxProfileDeckDecals;
-        const int np = foldToChunk(mDeckDecals, mid, halfSpan, L, prof, profCap);
+        const int np = foldToChunk(mDeckDecals, mid, halfSpan, L, prof, profCap,
+                trimFrom, trimTo);
         const bool profSame = (size_t) np == lastProf.size()
                 && (np == 0 || std::memcmp(prof, lastProf.data(),
                         np * sizeof(DeckDecal)) == 0);
@@ -1870,14 +1888,14 @@ void TtpRenderer::buildOils(const TrackBin& tb) {
 
 // What a biome's own slick spilled from (Theme::slick): a pot lying on its
 // side at the splat's outer edge (slickPotSide), across the lane with its open
-// mouth to the splat, so the chase camera sees its label and the splat past it. Paint comes from a tin (cream, a blue label and beads),
-// slime from a squatter tub (purple, lime). A marker like the cones: a car
-// kicks it, after them in mConeStates, drawn as a built mesh like the beach's
-// signs (null entities stand at the cones' indices).
+// mouth to the splat, so the chase camera sees its label and the splat past
+// it: a paint tin, cream with its label and beads in the paint. A marker like
+// the cones: a car kicks it, after them in mConeStates, drawn as a built mesh
+// like the beach's signs (null entities stand at the cones' indices).
 void TtpRenderer::buildSlickPots(const TrackBin& tb, float edge) {
     const ttp::rt::SlickSpec& sl = tb.slick;
-    const bool tin = sl.kind == ttp::rt::SLICK_PAINT;
-    const float R = tin ? 0.19f : 0.22f, H = tin ? 0.40f : 0.30f;   // radius; length
+    constexpr float R = 0.19f, H = 0.40f;   // radius; length
+    constexpr uint32_t TIN = 0xfbf6ec;      // the tin's cream; its label and beads are the paint
     constexpr int SEG = 16;
     constexpr float TAU = 2.0f * (float) M_PI;
     const size_t base = mConeStates.size();
@@ -1929,13 +1947,13 @@ void TtpRenderer::buildSlickPots(const TrackBin& tb, float edge) {
             }
         };
         const float z0 = -H / 2, z1 = H / 2, bead = 0.03f, lip = R * 0.84f;
-        ring(z0, 0, R, sl.pot, false);                               // the base
-        wall(z0, z0 + bead, R, sl.band, true);                       // bead at the base
-        wall(z0 + bead, -H * 0.22f, R, sl.pot, true);
-        wall(-H * 0.22f, H * 0.22f, R, sl.band, true);               // the label
-        wall(H * 0.22f, z1 - bead, R, sl.pot, true);
-        wall(z1 - bead, z1, R, sl.band, true);                       // bead at the mouth
-        ring(z1, lip, R, sl.band, true);                             // the lip
+        ring(z0, 0, R, TIN, false);                               // the base
+        wall(z0, z0 + bead, R, sl.fill, true);                       // bead at the base
+        wall(z0 + bead, -H * 0.22f, R, TIN, true);
+        wall(-H * 0.22f, H * 0.22f, R, sl.fill, true);               // the label
+        wall(H * 0.22f, z1 - bead, R, TIN, true);
+        wall(z1 - bead, z1, R, sl.fill, true);                       // bead at the mouth
+        ring(z1, lip, R, sl.fill, true);                             // the lip
         wall(z1 - 0.05f, z1, lip, sl.fill, false);                   // inside, coated
         ring(z1 - 0.05f, 0, lip, sl.fill, true);                     // what is left in it
         buildMesh(m);

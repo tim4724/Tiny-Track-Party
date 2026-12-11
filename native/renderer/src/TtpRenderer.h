@@ -739,6 +739,7 @@ private:
     // which is cheaper than it sounds (a memcpy of a handful of float4s) and
     // keeps ONE code path for compositing order.
     std::vector<DeckDecal> mStaticDeckDecals;
+    size_t mSlickTrim = 0;   // its tail that yields a chunk's slots (buildStaticDeckDecals)
     // ONE MATERIAL INSTANCE PER ROAD CHUNK, each told only the decals that
     // overlap its own stretch of track. The road is already chunked for frustum
     // culling, and a chunk covers a contiguous arclength range because the ribbon
@@ -3022,9 +3023,11 @@ private:
             const filament::math::float3& col, float alpha, float inner, float knee,
             bool ellipse, int chevrons);
     // The lap-wrap fold both deck channels share — see the definition. Fills
-    // `out` in list order up to `cap`, so an overflowing chunk keeps the head.
+    // `out` in list order up to `cap`, so an overflowing chunk keeps the head,
+    // but for [trimFrom, trimTo), which takes only the slots the rest leave.
     static int foldToChunk(const std::vector<DeckDecal>& src, float mid,
-            float halfSpan, float L, DeckDecal* out, int cap);
+            float halfSpan, float L, DeckDecal* out, int cap,
+            size_t trimFrom = 0, size_t trimTo = 0);
     void uploadDeckDecals();
     // Resolve the decals that never move — oil slicks and item-box contact
     // shadows — into mStaticDeckDecals, once per track.
