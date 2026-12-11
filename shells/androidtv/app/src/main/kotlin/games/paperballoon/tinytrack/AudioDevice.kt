@@ -143,6 +143,17 @@ class AudioDevice(
 
     fun start() {
         mixer.start()
+        // The code -> file map is asked of the ENGINE, so it is built HERE, on main
+        // (rule 1), and handed over whole; only the decode leaves the thread.
+        // DERIVED, walking the code space until it stops naming families — the
+        // same move the item vocabulary makes. The bound guards a corrupt artifact
+        // answering forever, not a claim about how many there are.
+        val ids = HashMap<Int, String>()
+        var code = 1
+        while (code < 64) {
+            ids[code] = TtpJson.str(Ttp.ttp_audio_cue_id(code)) ?: break
+            code += 1
+        }
         // The palette is DECODED off the frame's thread, and that is not tidiness:
         // every sustained stop is a WAV to decode and the engine loop needs a
         // MediaCodec, so [CueBank.load] is hundreds of milliseconds of work, and
@@ -152,7 +163,7 @@ class AudioDevice(
         // benign race whose worst case is one silent block on the frame the
         // palette lands. The cold-play trap this design retires is in
         // shells/androidtv/CLAUDE.md.
-        Thread({ bank.load() }, "ttp-cues").start()
+        Thread({ bank.load(ids) }, "ttp-cues").start()
     }
 
     /** The session whose events are heard. The lobby's attract race is never bound, so it is silent for free. */

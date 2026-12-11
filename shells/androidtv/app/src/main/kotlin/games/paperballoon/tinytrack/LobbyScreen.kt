@@ -31,6 +31,7 @@ import androidx.compose.foundation.focusable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -40,7 +41,6 @@ import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.FilterQuality
@@ -133,11 +133,16 @@ fun LobbyScreen(state: GameState) {
         // sibling BENEATH this whole composition and keeps drawing underneath, so
         // this has nothing to switch off — it gets out of the way. `sceneVisible`
         // is set by the coordinator, never derived here.
-        val paper by animateFloatAsState(
+        //
+        // The fade is read in the LAYER and composition sees only whether the
+        // paper is there at all, so the lobby recomposes when it comes or goes and
+        // not on every frame between.
+        val paper = animateFloatAsState(
             if (state.sceneVisible) 0f else 1f,
             if (state.cover == "boot") snap() else tween(BACKDROP_FADE_MS), label = "backdrop",
         )
-        if (paper > 0f) PaperStage(Modifier.alpha(paper))
+        val paperShown by remember { derivedStateOf { paper.value > 0f } }
+        if (paperShown) PaperStage(Modifier.graphicsLayer { alpha = paper.value })
 
         // ONE BAND, and the dock is BESIDE the rails rather than under them —
         // the web's `grid-template-areas: "ticket dock race"`. It used to be the

@@ -6,7 +6,6 @@ import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.tween
-import androidx.compose.ui.draw.alpha
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -25,8 +24,10 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -38,6 +39,7 @@ import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.zIndex
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
@@ -73,8 +75,10 @@ fun ResultsScreen(state: GameState, game: GameCoordinator) {
 
     // A single-race board has one phase and opens already settled.
     var standings by remember(results) { mutableStateOf(!results.twoPhase) }
-    // How much of each row's "+N" has moved into its total, 0..1.
-    var accounted by remember(results) { mutableStateOf(0f) }
+    // How much of each row's "+N" has moved into its total, 0..1. Held as the
+    // State and read only where a number is drawn (the points cell, `settled`),
+    // so a counted point recomposes that cell and not the board.
+    val accounted = remember(results) { mutableFloatStateOf(0f) }
     // The rows stand in the cup's FINAL order. Flipped once, at the start of the
     // count, and the rows glide there for as long as the count takes.
     var placed by remember(results) { mutableStateOf(!results.twoPhase) }
@@ -82,7 +86,9 @@ fun ResultsScreen(state: GameState, game: GameCoordinator) {
     // The CUT's fade: the race table dips out and the cup's comes back in its
     // place. See the LaunchedEffect below.
     var listVisible by remember(results) { mutableStateOf(true) }
-    val listAlpha by animateFloatAsState(
+    // Read in the layer, never in composition: a value read here would
+    // recompose the whole board on every frame of the dip.
+    val listAlpha = animateFloatAsState(
         if (listVisible) 1f else 0f,
         tween(((results.racePhaseMs * FADE_OF_PHASE).toInt()).coerceAtLeast(1)),
         label = "results-cut")
@@ -116,7 +122,7 @@ fun ResultsScreen(state: GameState, game: GameCoordinator) {
         listVisible = false
         delay(fadeMs)
         standings = true
-        accounted = 0f
+        accounted.floatValue = 0f
         listVisible = true
         delay(fadeMs)   // let the cup's table arrive before its numbers move
 
@@ -131,7 +137,7 @@ fun ResultsScreen(state: GameState, game: GameCoordinator) {
         // the WINNER owed, which tied the length of the board to the top of
         // POINTS_BY_RANK. A bigger ladder now counts faster instead.
         placed = true
-        if (results.listRows.none { it.owed() > 0 }) { accounted = 1f; game.settleStandings(); return@LaunchedEffect }
+        if (results.listRows.none { it.owed() > 0 }) { accounted.floatValue = 1f; game.settleStandings(); return@LaunchedEffect }
         // Driven from the CLOCK, not from accumulated nominal delays. `delay` is a
         // floor, so summing them stretches the tally under a starved main thread
         // — on this GPU, exactly when the next circuit is meshing — and it can
@@ -141,40 +147,41 @@ fun ResultsScreen(state: GameState, game: GameCoordinator) {
         while (clock < 1f) {
             delay(16)
             clock = min(1.0, (SystemClock.uptimeMillis() - startedAt) / runMs).toFloat()
-            // A write recomposes the whole board, and only a whole point or the
-            // end is visible (the floor() and `settled` below), so the clock
-            // writes only those: the same numbers on the same frames.
-            val a = accounted
+            // Only a whole point or the end is visible (the floor() in
+            // [PointsCell] and `settled` below), so the clock writes only
+            // those: the same numbers on the same frames, and no frame is
+            // woken for a write that shows nothing.
+            val a = accounted.floatValue
             if (clock >= 1f || results.listRows.any {
-                    floor(clock * it.owed()) != floor(a * it.owed()) }) accounted = clock
+                    floor(clock * it.owed()) != floor(a * it.owed()) }) accounted.floatValue = clock
         }
         // The cup is now told. Anything waiting on it — the phones — can say so.
         game.settleStandings()
     }
 
     // The rows as they stand RIGHT NOW: the race phase is the race's order and
-    // states NO cup number at all; the standings phase is the cup table with each
-    // row's total part-way to what it banked, in the cup's order before these
-    // points (B) until the glide places it in the final one (C).
-    val rows: List<LiveRow> = if (!standings) {
-        results.raceRows.map { LiveRow(it, null) }
-    } else {
-        val live = results.listRows.mapIndexed { seat, r ->
-            // WHOLE points, each row at its own rate, and floor() holds every
-            // row's last point for the end, so the totals land as the glide does.
-            LiveRow(r, (r.pointsBefore ?: 0) + floor(accounted * r.owed()).toInt(), seat = seat)
+    // states NO cup number at all; the standings phase is the cup table, each
+    // row's total counting up in its own cell ([PointsCell]), in the cup's order
+    // before these points (B) until the glide places it in the final one (C).
+    // The ORDER never depends on the count, so the count never rebuilds it.
+    val rows: List<LiveRow> = remember(results, standings, placed) {
+        if (!standings) {
+            results.raceRows.map { LiveRow(it, counted = false) }
+        } else {
+            val live = results.listRows.mapIndexed { seat, r -> LiveRow(r, counted = true, seat = seat) }
+            // B: the totals the rows came in on, the model's own order breaking a
+            // tie. Joining rows raced nothing and stay under the field.
+            if (placed) live else live.sortedWith(
+                compareBy<LiveRow> { it.row.joining }
+                    .thenByDescending { it.row.pointsBefore ?: 0 }
+                    .thenBy { it.seat })
         }
-        // B: the totals the rows came in on, the model's own order breaking a
-        // tie. Joining rows raced nothing and stay under the field.
-        if (placed) live else live.sortedWith(
-            compareBy<LiveRow> { it.row.joining }
-                .thenByDescending { it.row.pointsBefore ?: 0 }
-                .thenBy { it.seat })
     }
 
     // The title, the medals and the footer all wait for the last point. Crowning a
-    // champion while rows can still overtake would mark the wrong one.
-    val settled = standings && accounted >= 1f
+    // champion while rows can still overtake would mark the wrong one. Derived, so
+    // the board recomposes when this flips and not on every point before it.
+    val settled by remember(results) { derivedStateOf { standings && accounted.floatValue >= 1f } }
 
     Box(
         // FROST over the frozen race, the board ONE paper card on it (`#results`).
@@ -264,7 +271,7 @@ fun ResultsScreen(state: GameState, game: GameCoordinator) {
                 // cut; only the rows on it dip out and back.
                 PaperCard(padding = 10.dp, horizontalPadding = 16.dp) {
                 Box(
-                    Modifier.alpha(listAlpha)
+                    Modifier.graphicsLayer { alpha = listAlpha.value }
                         .width(boardWidth * columns + COL_GAP * max(0, columns - 1))
                         .height(ROW_HEIGHT * perColumn),
                 ) {
@@ -282,7 +289,7 @@ fun ResultsScreen(state: GameState, game: GameCoordinator) {
                             //
                             // The RULE belongs to the SLOT: none over a column's
                             // top row, and none under the leader's wash.
-                            BoardRow(i + 1, live, settled,
+                            BoardRow(i + 1, live, settled, { accounted.floatValue },
                                 leader = i == 0,
                                 rule = i % perColumn != 0 && i != 1,
                                 modifier = Modifier.offset { IntOffset(x.roundToPx(), y.roundToPx()) }
@@ -312,7 +319,9 @@ fun ResultsScreen(state: GameState, game: GameCoordinator) {
                     Alignment.Center,
                 ) {
                     val next = results.next
-                    if (next != null && settled) NextUp(next.trackName, state.intermissionSecs ?: next.secs)
+                    // The seconds are read inside [NextUp], so the tick a second
+                    // recomposes the footer and not the board.
+                    if (next != null && settled) NextUp(next.trackName) { state.intermissionSecs ?: next.secs }
                 }
 
                 // TAKE FOCUS. A TV has no pointer, so an unfocused screen is a
@@ -367,10 +376,11 @@ private fun GameState.ResultsView.Row.owed(): Int =
     if (kind == "points" && points != null && pointsBefore != null)
         max(0, points - pointsBefore) else 0
 
-/** A row as it stands right now: the model's record plus the total being SHOWN. */
+/** A row as it stands right now: the model's record, and whether its total is
+ * SHOWN — the standings phase counts one, the race phase states none. */
 private data class LiveRow(
     val row: GameState.ResultsView.Row,
-    val total: Int?,
+    val counted: Boolean,
     val seat: Int = 0,
 )
 
@@ -422,7 +432,7 @@ private val ROW_HEIGHT = 50.dp
  */
 @Composable
 private fun BoardRow(
-    rank: Int, live: LiveRow, settled: Boolean,
+    rank: Int, live: LiveRow, settled: Boolean, accounted: () -> Float,
     leader: Boolean, rule: Boolean, modifier: Modifier = Modifier,
 ) {
     val row = live.row
@@ -575,15 +585,27 @@ private fun BoardRow(
             // appears nowhere on the web's board — it made the total the loudest
             // thing in the row, which is backwards: the total is data, and what the
             // row is ABOUT is whose it is.
-            val pts = @Composable {
-                CellText(
-                    if (cup) live.total?.let { Copy.points(it) } ?: "" else "",
-                    ROW_TYPE * 4.2f, size = ROW_TYPE, color = Tokens.ink2,
-                )
-            }
+            val pts = @Composable { PointsCell(row, cup && live.counted, accounted) }
             if (cup) { time(); gain(); pts() } else { gain(); pts(); time() }
         }
     }
+}
+
+/**
+ * The trailing total, counting. Its own composable, and the count is read only
+ * here, so a counted point recomposes this cell and nothing around it.
+ *
+ * WHOLE points, each row at its own rate, and floor() holds every row's last
+ * point for the end, so the totals land as the glide does.
+ */
+@Composable
+private fun PointsCell(row: GameState.ResultsView.Row, shown: Boolean, accounted: () -> Float) {
+    val total by remember(row, shown, accounted) {
+        derivedStateOf {
+            if (shown) (row.pointsBefore ?: 0) + floor(accounted() * row.owed()).toInt() else null
+        }
+    }
+    CellText(total?.let { Copy.points(it) } ?: "", ROW_TYPE * 4.2f, size = ROW_TYPE, color = Tokens.ink2)
 }
 
 @Composable
@@ -600,7 +622,7 @@ private fun CellText(text: String, width: Dp, size: Dp, color: Color) {
  * next circuit's name in the display face and full ink inside it.
  */
 @Composable
-private fun NextUp(trackName: String, secs: Int) {
+private fun NextUp(trackName: String, secs: () -> Int) {
     val size = FOOTER_TYPE
     val ink = labelInk(Tokens.ink2)
     Row(
@@ -611,7 +633,7 @@ private fun NextUp(trackName: String, secs: Int) {
     ) {
         StickerText(Copy.nextUp, size = size, weight = Fonts.extraBold, color = ink, body = true)
         StickerText(trackName, size = size, color = Tokens.ink)
-        StickerText(Copy.startingIn + secs + Copy.ellipsis, size = size,
+        StickerText(Copy.startingIn + secs() + Copy.ellipsis, size = size,
             weight = Fonts.extraBold, color = ink, body = true)
     }
 }

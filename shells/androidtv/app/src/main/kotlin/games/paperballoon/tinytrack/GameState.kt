@@ -343,7 +343,7 @@ class GameState {
          * and those differ when a box re-rolls the same id.
          */
         val car: EngineId,
-        /** Top-left origin, in the SURFACE's physical pixels, exactly as the ABI answered. */
+        /** Top-left origin, in AUTHORED pixels: the ABI's fractions through [toAuthored]. */
         val rect: CellRect,
         val name: String,
         val colorIndex: Int,

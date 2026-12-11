@@ -18,6 +18,7 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -96,6 +97,12 @@ private fun CellChrome(cell: GameState.CellHUD, state: GameState) {
     val showsReconnect = cell.reconnecting && !cell.finished
     val cardInCell = cell.finished
 
+    // A state map is ONE state object: reading an entry subscribes to every write,
+    // so any car's pickup (bots included) would recompose every cell. The derived
+    // value only notifies when THIS car's counter moves.
+    val tick by remember(state, cell.car) { derivedStateOf { state.itemPickupTick[cell.car] ?: 0 } }
+    val ready by remember(state, cell.car) { derivedStateOf { state.itemReadyTick[cell.car] ?: 0 } }
+
     // TWO BOXES, on the cell's two rects. The chips hang off a CORNER, and a
     // corner is what a television that overscans crops, so they are laid out in
     // the SAFE rect and their authored margins become margins from the safe edge.
@@ -116,8 +123,8 @@ private fun CellChrome(cell: GameState.CellHUD, state: GameState) {
                 item = cell.item,
                 accent = state.boostAccent,
                 carIndex = cell.carIndex,
-                tick = state.itemPickupTick[cell.car] ?: 0,
-                ready = state.itemReadyTick[cell.car] ?: 0,
+                tick = tick,
+                ready = ready,
             )
         }
 
@@ -273,8 +280,9 @@ private fun ItemSlot(item: String?, accent: Int, carIndex: Int, tick: Int, ready
     val corner = 28.dp
     val shape = RoundedCornerShape(corner)
 
+    // Read only inside the icon's draw lambda, never here: a flick then re-runs
+    // the draw alone, not this composable and its layout.
     var rolling by remember { mutableStateOf<String?>(null) }
-    val shown = rolling ?: item
 
     // The web's `_rouletteChip` flick: through the item keys, decelerating, then
     // the real item. Self-driven because it animates far faster than the ~6 Hz HUD
@@ -305,7 +313,7 @@ private fun ItemSlot(item: String?, accent: Int, carIndex: Int, tick: Int, ready
             .size(side)
             .then(
                 // Holding an item, the slot is PAPER: the icon on a white card.
-                if (shown != null) Modifier.background(Tokens.surface, shape)
+                if (item != null) Modifier.background(Tokens.surface, shape)
                 // Empty, it reads as a RESERVED SPACE over the live view: a faint
                 // dark tint and a DASHED white rule (`.cell-label__item.is-empty`,
                 // literals there too).
@@ -315,9 +323,9 @@ private fun ItemSlot(item: String?, accent: Int, carIndex: Int, tick: Int, ready
             ),
         contentAlignment = Alignment.Center,
     ) {
-        if (shown != null) {
+        if (item != null) {
             ItemIcon.Draw(
-                key = shown,
+                key = { rolling ?: item },
                 modifier = Modifier.size(side * 0.7f),
                 accent = accent,
                 carIndex = carIndex,

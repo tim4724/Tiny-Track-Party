@@ -237,8 +237,8 @@ object PerfMonitor {
 
         // THE WINDOW IS ALWAYS KEPT; ONLY THE READOUT IS ON DEMAND. The sample
         // above is a push into a 120-frame ring — the cost of this object is
-        // `readout_json` plus four Compose `BasicText` re-measures on the one
-        // frame thread, and both are behind the rate limits below.
+        // `readout_json` plus a [PerfOverlayView] redraw on the one frame
+        // thread, and both are behind the rate limits below.
         //
         // It used to return here when nothing was watching, and that is what
         // forced the render scale to keep a second window of its own: the rule

@@ -128,8 +128,13 @@ class CueBank(private val assets: AssetManager) {
      * engine loop needs a MediaCodec — so this runs on the caller's thread and the
      * caller is expected not to be the frame's. [AudioDevice.start] does it on the
      * cue thread.
+     *
+     * [ids] (`TTP_CUE_*` -> manifest id) comes in ALREADY ASKED, because asking is
+     * a `ttp_*` call and those belong to the main thread (shells/androidtv/CLAUDE.md
+     * rule 1). Nothing in this class calls the engine, which is what makes running
+     * it off main safe.
      */
-    fun load() {
+    fun load(ids: Map<Int, String>) {
         val root = try {
             JSONObject(assets.open(DIR + "manifest.json").use { it.readBytes() }
                 .toString(Charsets.UTF_8))
@@ -146,19 +151,7 @@ class CueBank(private val assets: AssetManager) {
             return
         }
 
-        // DERIVED from the engine, walking the code space until it stops naming
-        // families — the same move the item vocabulary makes. The bound guards a
-        // corrupt artifact answering forever, not a claim about how many there are.
-        var max = 0
-        val ids = HashMap<Int, String>()
-        var code = 1
-        while (code < 64) {
-            val id = TtpJson.str(Ttp.ttp_audio_cue_id(code)) ?: break
-            ids[code] = id
-            max = code
-            code += 1
-        }
-        val built = arrayOfNulls<Cue>(max + 1)
+        val built = arrayOfNulls<Cue>((ids.keys.maxOrNull() ?: 0) + 1)
         for ((c, id) in ids) {
             val entry = cues.optJSONObject(id)
             if (entry == null) { Log.w(TAG, "cue '$id' is not in the manifest"); continue }

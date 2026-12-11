@@ -91,22 +91,25 @@ object ItemIcon {
     /**
      * Draw item [key] into the given box.
      *
+     * [key] is read at DRAW time, so the slot's roulette changes the icon without
+     * recomposing or remeasuring anything (CLAUDE.md, "Compose is on the frame's
+     * thread").
+     *
      * No placeholder for a missing icon. An unstaged file leaves the slot's card
      * empty, which is honest — the slot itself still says an item is held, and a
      * question mark would read as a fifth item.
      */
     @Composable
     fun Draw(
-        key: String,
+        key: () -> String,
         modifier: Modifier = Modifier,
         accent: Int = DEFAULT_ACCENT,
         carIndex: Int = 0,
     ) {
-        val doc = source(key) ?: return
         val car = CAR_BODY_COLORS[
             ((carIndex % CAR_BODY_COLORS.size) + CAR_BODY_COLORS.size) % CAR_BODY_COLORS.size
         ]
-        Canvas(modifier) { doc.draw(this, accent, car) }
+        Canvas(modifier) { source(key())?.draw(this, accent, car) }
     }
 
     /**

@@ -357,6 +357,19 @@ class GameCoordinator(
         display.halfRate(halfRate)
         wireNet()
 
+        // THE RELAY IS THE ONE THING A SCENARIO MUST NOT HAVE, and this is the only
+        // line that opens it. With a live room the 1 Hz liveness sweep sees four
+        // scripted players who never ping and drops them one by one, so every race
+        // photograph is of an emptying field — and seating a fake party is safe in
+        // the first place ONLY because the liveness timer starts on a created/joined
+        // walk that never runs. tvOS gates the same line for the same reason.
+        //
+        // DIALLED BEFORE THE PREVIEW BUILDS, so the TLS handshake runs on OkHttp's
+        // threads under that long main-thread stretch instead of after it. Nothing
+        // it answers can land early: every socket callback is posted to main, and
+        // this whole boot is one turn of it.
+        if (!Scenarios.active) net.start()
+
         // The room warms eagerly, and on THIS platform there is no board in front
         // of it: the app opens on the lobby. The web's welcome screen is not a
         // design element, it is a BROWSER WORKAROUND — the NEW GAME press is the
@@ -370,13 +383,7 @@ class GameCoordinator(
         show(GameState.Screen.LOBBY)
         previewLastCircuit()
 
-        // THE RELAY IS THE ONE THING A SCENARIO MUST NOT HAVE, and this is the only
-        // line that opens it. With a live room the 1 Hz liveness sweep sees four
-        // scripted players who never ping and drops them one by one, so every race
-        // photograph is of an emptying field — and seating a fake party is safe in
-        // the first place ONLY because the liveness timer starts on a created/joined
-        // walk that never runs. tvOS gates the same line for the same reason.
-        if (Scenarios.active) Scenarios.standUp(this) else net.start()
+        if (Scenarios.active) Scenarios.standUp(this)
     }
 
     /**
@@ -686,8 +693,15 @@ class GameCoordinator(
      * THE ROOM CODE COMES FROM [net], NOT FROM [state]. `state.roomCode` is a
      * display field, and the screenshot harness writes "TEST" straight into it to
      * photograph a lobby — reading it here would put a fixture room on the air
-     * during every gallery capture. `net.roomCode` is only ever set by the walk
-     * that owns a real relay room, so the harness cannot reach it.
+     * during every gallery capture. The harness's fake room (`net.fakeRoom`)
+     * does reach `net.roomCode` and the ticket, so a scenario withdraws outright.
+     *
+     * BUT THE TICKET MUST BE UP. `net.roomCode` also holds a crash-recovery code
+     * the relay has not confirmed yet ([PartyNet.start] restores it, and [boot]
+     * dials before the lobby's first roster render), and a dead one would put a
+     * card on every launcher that lands on "Room not found". The join URL is
+     * written only by `room-ready` and cleared with the ticket, so it gates; it
+     * never supplies the code.
      *
      * A FULL ROOM IS WITHDRAWN, and republished when a slot frees. The launcher
      * does hide a full room when it resolves the code (it compares `clients`
@@ -701,7 +715,8 @@ class GameCoordinator(
     private fun syncAdvertisement() {
         val room = net.roomCode
         val seated = state.seats.count { !it.open }
-        if (suspended || room.isNullOrEmpty() || seated >= proto.maxPlayers) {
+        if (suspended || Scenarios.active || room.isNullOrEmpty() || state.joinUrl.isEmpty()
+            || seated >= proto.maxPlayers) {
             advertiser.withdraw()
             return
         }
@@ -979,8 +994,9 @@ class GameCoordinator(
         net.onTrackChange = { id ->
             // Remember every confirmed pick's resolved circuit: it is what the NEXT
             // party's lobby attracts on before anyone joins. The walk only ever
-            // resolves catalogue tracks, so no membership check.
-            if (id.isNotEmpty()) prefs.edit().putString(LAST_TRACK_KEY, id).apply()
+            // resolves catalogue tracks, so no membership check. A scenario's pinned
+            // track is not a party's pick, so the harness leaves it unremembered.
+            if (id.isNotEmpty() && !Scenarios.active) prefs.edit().putString(LAST_TRACK_KEY, id).apply()
             setTrack(id)
             refreshLobby()
         }

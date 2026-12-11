@@ -43,9 +43,9 @@ import androidx.compose.ui.unit.dp
  *   answers the real 960, not the virtual 1920, and mixing the two spaces is the
  *   one way this arrangement goes quietly wrong.
  * - **Engine rectangles need the OTHER conversion** — [toAuthored] —
- *   because `ttp_display_cell_rects` answers in the SURFACE's physical pixels,
- *   and the surface is not the window: the adaptive render scale resizes the
- *   buffer underneath while the view keeps its bounds.
+ *   because `ttp_display_cell_rects` answers FRACTIONS of the surface, not dp:
+ *   they become authored pixels by the authored canvas, never by the buffer,
+ *   which the adaptive render scale resizes while the view keeps its bounds.
  */
 @Composable
 fun TtpTheme(windowWidthPx: Int, content: @Composable () -> Unit) {
