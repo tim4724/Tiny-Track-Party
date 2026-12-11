@@ -424,6 +424,8 @@ export class Stage {
 
   // The drawing buffer's height in lines: where the render scale stands.
   get bufferLines() { return this._canvas.height; }
+  // The track the scene was last asked to build (setTrack), or null.
+  get track() { return this._track; }
 
   // THE PAGE WAS RESIZED UNDER US — a drag, fullscreen in or out, DevTools —
   // as opposed to _onResize performing a size the rule chose.

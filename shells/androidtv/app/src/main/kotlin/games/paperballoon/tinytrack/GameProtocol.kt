@@ -83,6 +83,8 @@ class GameProtocol private constructor(
     val fieldSize: Int,
     val totalLaps: Int,
     val countdownSeconds: Int,
+    /** How long a lobby preview's track move waits for the picks to settle. */
+    val previewSettleMs: Long,
 ) {
     /**
      * The presence WINDOWS this shell's own timers arm — never the timers
@@ -169,6 +171,7 @@ class GameProtocol private constructor(
                 fieldSize = num(m, "FIELD_SIZE", "manifest").toInt(),
                 totalLaps = num(m, "TOTAL_LAPS", "manifest").toInt(),
                 countdownSeconds = num(m, "COUNTDOWN_SECONDS", "manifest").toInt(),
+                previewSettleMs = num(m, "PREVIEW_SETTLE_MS", "manifest").toLong(),
             )
         }
 

@@ -137,6 +137,12 @@ var MAX_PLAYERS = 4;
 var FIELD_SIZE = 8;
 var TOTAL_LAPS = 3;
 var COUNTDOWN_SECONDS = 3;
+// DISPLAY. A lobby preview that moves to another track waits this long with no
+// further move before it builds, so a host flicking through cups builds once,
+// for the last pick, instead of once per pick. A build blocks a TV's main
+// thread (~0.85 s on a Fire TV Stick), and every relay frame queues behind it.
+// The phones are not kept waiting: the pick's snapshot goes out at once.
+var PREVIEW_SETTLE_MS = 400;
 // The schematic codec's max deviation (shared/schematicCodec.js SCHEMATIC_EPS,
 // native schematic.h EPS — both pinned to this line by tests). It lives here
 // because the display PACKS with it and the phone's mini-map DECODES what it
@@ -356,7 +362,7 @@ if (typeof module !== 'undefined' && module.exports) {
   module.exports = {
     MSG, FASTLANE_TYPES, ROOM_STATE,
     RELAY_URL, STUN_URL,
-    MAX_PLAYERS, FIELD_SIZE, TOTAL_LAPS, COUNTDOWN_SECONDS, SCHEMATIC_EPS, STEER, LIVENESS, RANDOM_RACES,
+    MAX_PLAYERS, FIELD_SIZE, TOTAL_LAPS, COUNTDOWN_SECONDS, PREVIEW_SETTLE_MS, SCHEMATIC_EPS, STEER, LIVENESS, RANDOM_RACES,
     CAR_COLORS, CAR_MODELS, CAR_NAMES,
     CAR_STATS, carStats
   };

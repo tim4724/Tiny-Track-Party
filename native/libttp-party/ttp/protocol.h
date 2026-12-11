@@ -70,6 +70,9 @@ inline constexpr int MAX_PLAYERS = 4;
 inline constexpr int FIELD_SIZE = 8;
 inline constexpr int TOTAL_LAPS = 3;
 inline constexpr int COUNTDOWN_SECONDS = 3;
+// How long a lobby preview's track move waits for the picks to settle. Here only
+// so the manifest carries it to the TV shells, which perform the wait.
+inline constexpr double PREVIEW_SETTLE_MS = 400;
 // The schematic codec's max deviation — schematic.h EPS must equal this
 // (abi_check pins it), exactly as getSteerExpo() must equal STEER_EXPO.
 inline constexpr double SCHEMATIC_EPS = 0.35;

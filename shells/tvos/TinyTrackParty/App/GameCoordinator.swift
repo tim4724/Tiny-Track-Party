@@ -82,6 +82,9 @@ final class GameCoordinator: ObservableObject {
     /// would close a room it had just opened.
     var suspended = false
 
+    /// The lobby preview's pending track move (`refreshDemo`).
+    var demoMove: Task<Void, Never>?
+
     /// The stored lobby pick, read where the walks keep it (`ttp_net_pick_json`
     /// behind the room handle). One crossing per ask, at button-press frequency;
     /// the mirror two shells used to carry is gone, so there is nothing to

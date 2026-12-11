@@ -37,7 +37,7 @@ import { dismissDeviceChoice, whenDeviceChosen } from './deviceChoice.js';
 import * as ui from './NativeUiModel.js';
 import { ITEM_IDS } from './engine/contract.js';
 
-const { MSG, ROOM_STATE, COUNTDOWN_SECONDS, TOTAL_LAPS, CAR_COLORS, CAR_MODELS, MAX_PLAYERS, FIELD_SIZE, carStats } = window;
+const { MSG, ROOM_STATE, COUNTDOWN_SECONDS, PREVIEW_SETTLE_MS, TOTAL_LAPS, CAR_COLORS, CAR_MODELS, MAX_PLAYERS, FIELD_SIZE, carStats } = window;
 const el = (id) => document.getElementById(id);
 const screens = { welcome: el('welcome'), lobby: el('lobby'), race: el('race') };
 // Back stack (live play only): each forward step pushes one history entry, each
@@ -258,6 +258,9 @@ if (!isPreview) {
   };
 }
 
+// The lobby's pending track move (selectTrack), a timer id or 0.
+let previewMove = 0;
+
 // Aim the launch track, and the lobby picture, at `id`.
 //
 // The picture can already be further along a picked card. A return whose
@@ -281,17 +284,30 @@ function selectTrack(id) {
   if (!sceneReady) {
     refreshLobbyDemo(); // keep the prepared grid aligned with picks during boot
   } else if (net.roomState === ROOM_STATE.LOBBY) {
-    // Swap with a crossfade — see fadeBackdrop. Track→track dissolves one
-    // circuit straight into the next; the very first pick reveals the track
-    // over the diorama. The build runs under cover either way.
-    fadeBackdrop(() => {
-      // setTrack is ASYNC, so hand the crossfade something to wait on —
-      // otherwise the still dissolves off a canvas that still holds the old
-      // circuit. refreshLobbyDemo restarts the attract field on the new track.
-      const placed = scene.setTrack(built.get(id));
-      refreshLobbyDemo(true);
-      return placed;
-    });
+    clearTimeout(previewMove);
+    previewMove = 0;
+    // Back to the circuit already on screen: nothing to build.
+    if (scene.track === built.get(id)) { refreshLobbyDemo(); return; }
+    // The move waits PREVIEW_SETTLE_MS (protocol.js) for the picks to settle,
+    // so a host flicking through cups builds once, for the last one; until
+    // then refreshLobbyDemo leaves the running demo alone.
+    previewMove = setTimeout(() => {
+      previewMove = 0;
+      // Swap with a crossfade — see fadeBackdrop. Track→track dissolves one
+      // circuit straight into the next; the very first pick reveals the track
+      // over the diorama. The build runs under cover either way.
+      fadeBackdrop(() => {
+        // setTrack is ASYNC, so hand the crossfade something to wait on —
+        // otherwise the still dissolves off a canvas that still holds the old
+        // circuit. refreshLobbyDemo restarts the attract field on the new track.
+        // A pick that landed since is still settling: leave the scene be, its
+        // own move follows.
+        if (previewMove) return;
+        const placed = scene.setTrack(built.get(previewTrackId));
+        refreshLobbyDemo(true);
+        return placed;
+      });
+    }, PREVIEW_SETTLE_MS);
   } else if (moved) {
     updateBackdrop();
   }
@@ -365,7 +381,8 @@ function fadeBackdrop(mid) {
 function refreshLobbyDemo(force = false) {
   // A launch is putting race 1 back under the session. A roster render in that
   // gap must not stand the attract race up again on the circuit being left.
-  if (launching) return;
+  // A pending track move refreshes the demo itself once the picks settle.
+  if (launching || previewMove) return;
   const preview = built.get(previewTrackId);
   if (isPreview || !scene.display || session || !preview || (net && net.roomState !== ROOM_STATE.LOBBY)) {
     lobbyDemo.stop();
@@ -1112,8 +1129,11 @@ async function startRace() {
   // The picture may be further along the card. The session is built from
   // `track` (race 1), so the scene has to be that circuit before the launch
   // effects bind it. The await is the only yield; `launching` keeps the tour
-  // from stepping again while the rebuild is in flight.
-  if (previewTrackId !== selectedTrackId) {
+  // from stepping again while the rebuild is in flight. A pick still settling
+  // (selectTrack's previewMove) has not reached the scene either.
+  clearTimeout(previewMove);
+  previewMove = 0;
+  if (previewTrackId !== selectedTrackId || scene.track !== track) {
     launching = true;
     lobbyDemo.stop();
     previewTrackId = selectedTrackId;

@@ -48,6 +48,26 @@ extension GameCoordinator {
     ///
     /// The padding is the MODEL'S so that three shells cannot pad differently,
     /// which is also why this hands seats back rather than appending its own.
+    /// The attract demo's refresh, and a NEW TRACK waits for the picks to
+    /// settle: `PREVIEW_SETTLE_MS` (protocol.js) with no further move, so a host
+    /// flicking through cups builds once, for the last pick. Every other refresh
+    /// (a join, a leave, a car pick) is a re-dress and runs at once; one landing
+    /// while a move waits waits with it, since the move's refresh reads the
+    /// roster too. The phones do not wait: the pick's snapshot is already out.
+    func refreshDemo() {
+        guard lobbyDemo.trackMoving else { lobbyDemo.refresh(); return }
+        demoMove?.cancel()
+        let ms = proto.previewSettleMs
+        demoMove = Task { @MainActor [weak self] in
+            try? await Task.sleep(nanoseconds: UInt64(ms * 1_000_000))
+            // A START walked meanwhile has taken the scene for its race, and a
+            // suspended app stopped the demo on purpose.
+            guard let self, !Task.isCancelled, !self.suspended,
+                  self.state.screen == .lobby else { return }
+            self.lobbyDemo.refresh()
+        }
+    }
+
     func refreshLobby() {
         let seats = TTP.strOrEmpty(ttp_ui_roster_seats_room_json(net.roomHandle, net.hostIdJSON))
         let grid = TTP.arr(ttp_ui_seat_grid_json(seats))
@@ -61,7 +81,7 @@ extension GameCoordinator {
         // place that knows the roster moved.
         audio.roster(count: state.seats.filter { !$0.open }.count,
                      inLobby: state.screen == .lobby)
-        if state.screen == .lobby { lobbyDemo.refresh() }
+        if state.screen == .lobby { refreshDemo() }
 
         // THE SCREENSAVER waits while a party exists, and only then: the rule is
         // session.h's keep_screen_awake, the same one Android's keep-screen-on

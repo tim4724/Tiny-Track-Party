@@ -85,6 +85,10 @@ final class LobbyDemo {
         return live["sig"] as? String != signature || handle == 0
     }
 
+    /// Whether a `refresh()` now would move a running demo onto another track:
+    /// a whole scene build, where any other refresh is a cheap re-dress.
+    var trackMoving: Bool { handle != 0 && trackId() != track }
+
     /// Whether an attract race is on screen.
     var active: Bool { handle != 0 }
 

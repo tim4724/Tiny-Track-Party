@@ -1346,7 +1346,7 @@ class GameCoordinator(
         // render on the web for the same reason they do here: this is the one place
         // that knows the roster moved.
         audio.roster(state.seats.count { !it.open }, state.screen == GameState.Screen.LOBBY)
-        if (state.screen == GameState.Screen.LOBBY) lobbyDemo.refresh()
+        if (state.screen == GameState.Screen.LOBBY) refreshDemo()
 
         // The right rail's race card. It rides the ROSTER render for the same
         // reason the web's does: the pre-pick slot names the host, so a join or a
@@ -1460,6 +1460,37 @@ class GameCoordinator(
             "set-sound" -> setSoundOn(msg.optBoolean("on", true))
             "set-frame-rate" -> setHalfRate(msg.optBoolean("half", false))
             else -> Unit   // "none" — refused, or not a word this layer knows
+        }
+    }
+
+    /**
+     * The attract demo's refresh, and a NEW TRACK waits for the picks to settle.
+     *
+     * Moving the demo to another track is a scene build, synchronous on this
+     * thread, and every relay frame waits behind it. A host flicking through
+     * cups paid one whole build per pick, back to back: on the Fire TV Stick
+     * (~0.85 s a build) six picks a quarter second apart froze the lobby for
+     * ~4.5 s, and each tap was confirmed up to 3 s late. So a refresh that
+     * moves the track waits `PREVIEW_SETTLE_MS` (protocol.js) without another,
+     * and a burst builds once, for its last pick. The phones and the cup card
+     * do not wait: their answer is the pick's publish, which is already out.
+     *
+     * Every other refresh (a join, a leave, a car pick) is a re-dress and runs
+     * at once. One landing while a move waits waits with it, since the move's
+     * refresh reads the roster too.
+     */
+    private val demoMove = Runnable {
+        // A START walked meanwhile has taken the scene for its race, and a
+        // suspended app stopped the demo on purpose.
+        if (!suspended && state.screen == GameState.Screen.LOBBY) lobbyDemo.refresh()
+    }
+
+    private fun refreshDemo() {
+        if (lobbyDemo.trackMoving) {
+            main.removeCallbacks(demoMove)
+            main.postDelayed(demoMove, proto.previewSettleMs)
+        } else {
+            lobbyDemo.refresh()
         }
     }
 

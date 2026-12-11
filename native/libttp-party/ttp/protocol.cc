@@ -55,6 +55,7 @@ Value manifest() {
   m.set("FIELD_SIZE", Value::Num(FIELD_SIZE));
   m.set("TOTAL_LAPS", Value::Num(TOTAL_LAPS));
   m.set("COUNTDOWN_SECONDS", Value::Num(COUNTDOWN_SECONDS));
+  m.set("PREVIEW_SETTLE_MS", Value::Num(PREVIEW_SETTLE_MS));
   m.set("SCHEMATIC_EPS", Value::Num(SCHEMATIC_EPS));
 
   Value steer = Value::Obj();
