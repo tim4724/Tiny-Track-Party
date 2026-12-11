@@ -1160,8 +1160,8 @@ void TtpRenderer::buildStaticDeckDecals(const TrackBin& tb) {
     };
 
     // Item-box contact shadows: 1 -> 0.82 at 0.55r. FIRST, one per box in box
-    // order — the collect fade in render() rewrites entry i's alpha in place,
-    // so box i must stay decal i.
+    // order — a grab and a respawn in render() rewrite entry i's alpha in
+    // place, so box i must stay decal i.
     const float3 BOXSH = srgbToLinear(0x1c1a18);
     for (const TrackBin::Box& b : tb.boxes) {
         pushDisc(b.s, b.lat, kBoxHeight, BOXSH, kBlobShadowAlpha, 0.55f, 0.82f);
@@ -1380,9 +1380,20 @@ void TtpRenderer::uploadDeckDecals() {
     // order the separate meshes used to get from their render priorities. The
     // car shadows are not in this array: vroad taps their layer before the
     // whole list, so they sit under the statics too.
+    //
+    // A static at zero alpha (a collected box's shadow, until the respawn)
+    // stays OUT: it draws nothing, yet every fragment inside its window would
+    // still evaluate it, and a collected box's stamp lies exactly where the
+    // grabbing player's camera is about to drive. On the Android box at 1080
+    // that pass over it cost a frame on every pickup.
     if (!mStaticDeckDecals.empty() && !(mDecalDebug & kDebugNoDecalStatics)) {
-        mDeckDecals.insert(mDeckDecals.begin(),
-                mStaticDeckDecals.begin(), mStaticDeckDecals.end());
+        size_t live = 0;
+        for (const DeckDecal& d : mStaticDeckDecals) live += d.color.w > 0.0f;
+        mDeckDecals.insert(mDeckDecals.begin(), live, DeckDecal{});
+        size_t k = 0;
+        for (const DeckDecal& d : mStaticDeckDecals) {
+            if (d.color.w > 0.0f) mDeckDecals[k++] = d;
+        }
     }
     const float L = mTrack ? mTrack->length : 0.0f;
 

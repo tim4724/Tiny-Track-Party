@@ -155,7 +155,12 @@ ground's tap first, not the deck's.
 every chevron reads as a brake marking. A pad is **flat paint** — a radial
 gradient reads as an emissive saucer. The static list is capped by
 `kMaxStaticDeckDecals`, not the shader's per-chunk cap; the item boxes come first
-in it, because the collect fade rewrites entry i's alpha in place. Their grid is
+in it, because a grab and a respawn rewrite entry i's alpha in place. **A static
+at zero alpha keeps its entry but stays out of the frame's decal list**
+(`uploadDeckDecals`), and a grab zeroes the box's
+stamp at once rather than fading it: the stamp lies where the grabbing player's
+camera drives next, and evaluated under it by every road fragment it covered a
+1080 frame on every pickup on the Android box. Their grid is
 **a margin plus a packed run**, never one chevron per cell; the **stroke is a world
 width** while the layout stays normalised (the frame is anisotropic), and the
 rectangle's box height is derived from that stroke.

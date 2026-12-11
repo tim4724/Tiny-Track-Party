@@ -180,6 +180,7 @@ comments beside the code.
 | 2026-10-08 | later cells clear their own viewport instead of loading it (fork, proposed upstream) | pretzel 720 drops 425 -> 237 per 80 s, tidepool 232 -> 58 |
 | 2026-10-09 | opaque triangles reordered for vertex reuse (deck ACMR 2.0 -> 1.14) | tidepool heavy 15.9 -> 15.1 |
 | 2026-10-09 | the item roulette without its transform (Android only) | pretzel skips 158 -> 119 a race; the window's cost, not Filament's |
+| 2026-12-11 | a collected box's shadow stamp drops out of the deck's decal list at the grab instead of fading over the poof (zero-alpha statics are skipped) | Streamer, Vulkan, 1P pinned 1080: a dropped frame ~105 ms after EVERY own pickup (31/31 on tidepool; pretzel and gulch alike) -> 0/9 on tidepool. The roulette, the whole HUD, the item effects and the cues each ablated null; `TTP_DEBUG_NO_DECAL_STATICS` removed it; snapping the fade (no per-frame uniform rewrites) without skipping the zero-alpha stamp did not |
 | 2026-10 | VkPipelineCache persisted across launches (off by accident from the fork's gate on 2026-10-07 until 2026-11-04: it needs `backend.vulkan.enable_pipeline_cache_persistence`) | first-use pipeline compiles off the race |
 | 2026-10-14 | paint loop bounds box; B-spline gate at 0.6 x remapLo; deck and ground in `vertexDomain : world` | -0.9 to -1.75 ms heavy together; clean 38-41 -> 57-59 of 75 |
 | 2026-10-14 | sky as a vertex-gradient dome at each cell's eye, not a cubemap skybox | -0.5 / -0.7 ms heavy |

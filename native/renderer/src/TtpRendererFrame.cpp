@@ -1754,7 +1754,6 @@ void TtpRenderer::renderWorld(const TtpFrameInput& input, const TtpCarInput* car
             // bobs ±BOX_BOB_AMP 0.07 at ω 3.0 with the 0.9·i phase stagger.
             const float bob = 0.18f + 0.07f * std::sin(mTime * 3.0f + 0.9f * i);
             const mat4f hover = mBoxXf[i] * mat4f::translation(float3{ 0, bob, 0 });
-            float alpha = 1.0f; // the box's own opacity, and its blob's
             // A collected box LEAVES the scene (and its fade twin only enters
             // it for the poof) — membership, not an underground park.
             const bool poofing = !avail && mBoxCollectT[i] > 0 && fadeInst;
@@ -1766,7 +1765,7 @@ void TtpRenderer::renderWorld(const TtpFrameInput& input, const TtpCarInput* car
             }
             if (poofing) {
                 mBoxCollectT[i] = std::max(0.0f, mBoxCollectT[i] - input.dt);
-                alpha = mBoxCollectT[i] / POOF;                  // 1 → 0
+                const float alpha = mBoxCollectT[i] / POOF;      // 1 → 0
                 const float grow = 1.0f + (1.0f - alpha) * 1.1f; // 1 → 2.1
                 // The idle angle plus the extra spin since the grab, so the
                 // twin takes over at the solid box's own yaw; a spin-up phased
@@ -1783,21 +1782,23 @@ void TtpRenderer::renderWorld(const TtpFrameInput& input, const TtpCarInput* car
                                 math::float4{ kBoxTintFactor, alpha });
                     }
                 }
-            } else if (!avail) {
-                alpha = 0.0f;
-            } else {
+            } else if (avail) {
                 mBoxCollectT[i] = 0;
                 // Idle (TrackProps _stepBoxes): spin 1.6 rad/s in unison.
                 tcm.setTransform(inst, hover
                         * mat4f::rotation(mTime * 1.6f, float3{ 0, 1, 0 })
                         * mat4f::scaling(float3{ mBoxScale }));
             }
-            // The box's contact-shadow stamp fades with it. buildStaticDeckDecals
-            // pushes one decal per box FIRST and in box order, so entry i is box
-            // i's stamp; rewriting its alpha in place dirties the chunk's memcmp
-            // only while a poof is actually running.
+            // The box's contact-shadow stamp goes with the grab and comes back
+            // with the respawn; it does NOT fade through the poof. A zero-alpha
+            // static leaves the deck's decal list (uploadDeckDecals), and the
+            // grabbed box's stamp is exactly where the grabbing player's camera
+            // drives next: still fading, every road fragment it covered under
+            // that camera evaluated it, which cost a 1080 frame on every pickup
+            // on the Android box. buildStaticDeckDecals pushes one decal per box FIRST
+            // and in box order, so entry i is box i's stamp.
             if (i < mStaticDeckDecals.size() && i < (uint32_t) kMaxStaticDeckDecals) {
-                mStaticDeckDecals[i].color.w = kBlobShadowAlpha * alpha;
+                mStaticDeckDecals[i].color.w = avail ? kBlobShadowAlpha : 0.0f;
             }
         }
         // Ground blob under each dynamic prop (TrackProps shares one blob
