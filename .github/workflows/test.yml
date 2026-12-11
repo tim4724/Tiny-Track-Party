@@ -256,10 +256,17 @@ jobs:
           key: pw-webkit-${{ steps.image.outputs.os }}-${{ hashFiles('package-lock.json') }}
           restore-keys: pw-webkit-${{ steps.image.outputs.os }}-
       - name: Install Playwright browsers
-        # Its own cap, as in e2e: past four minutes the mirror is not coming
-        # back, and a re-run is cheaper than the wait.
-        timeout-minutes: 4
-        run: npx playwright install --with-deps webkit
+        # The apt half normally takes seconds, but the mirror sometimes crawls
+        # mid-download for minutes. A fresh attempt keeps the .debs already
+        # fetched, so a short cap per attempt beats one long wait. The cap runs
+        # as root so its kill reaches apt-get: under Playwright's own sudo it
+        # did not, and the orphan held the dpkg lock. dpkg --configure -a mends
+        # an install the cap cut off.
+        timeout-minutes: 7
+        run: |
+          deps() { sudo timeout -k 10 "$1" env "PATH=$PATH" node_modules/.bin/playwright install-deps webkit; }
+          deps 100 || { sudo dpkg --configure -a; deps 100; } || { sudo dpkg --configure -a; deps 100; }
+          npx playwright install webkit
       - name: Run E2E tests
         run: npx playwright test tests/e2e/webkit-controller-layout.spec.js
       - name: Upload traces on failure
