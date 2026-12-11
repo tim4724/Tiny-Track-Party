@@ -53,6 +53,11 @@ export const CUP_COLOR = {
   // the one surface that does show them in sequence (the display's cup slot).
   rooftop:  '#F5842B'
 };
+// The cups that stay free for good. During launch no cup costs anything, and
+// each open one NOT in this list wears a "Free now" tab, so the later one-time
+// unlock is no surprise. The tab goes when the unlock ships.
+const FREE_CUPS = ['beach'];
+
 // Cup-less catalogue: the old default green. Exported for the same reason.
 export const CUP_COLOR_FALLBACK = CUP_COLOR.backyard;
 // Random belongs to no cup, so it has no colour to turn up — a warm grey stands in,
@@ -321,7 +326,7 @@ function buildBand({ maps, icon }) {
 // are built once per catalogue and re-dressed in place, exactly as the car
 // strip does it (shared/carPicker.js), so the element you press outlives the
 // press.
-function buildTile({ label, locked, maps, icon }) {
+function buildTile({ key, label, locked, maps, icon, freeNow }) {
   const btn = document.createElement('button');
   btn.type = 'button';
   btn.className = 'mode-opt';
@@ -338,6 +343,15 @@ function buildTile({ label, locked, maps, icon }) {
   lab.className = 'mode-opt__name';
   lab.textContent = label;
   btn.appendChild(lab);
+  if (freeNow) {
+    const tab = document.createElement('span');
+    tab.className = 'pill mode-opt__tab';
+    tab.id = `free-now-${key}`;
+    tab.textContent = 'Free now';
+    btn.appendChild(tab);
+    // The aria-label names the cup alone, so the tab is read as its description.
+    btn.setAttribute('aria-describedby', tab.id);
+  }
   return btn;
 }
 
@@ -489,6 +503,7 @@ export function buildModePicker({ gridEl, keyEl, catalog, progress, selection,
       trail: () => (locked ? lockTrail((p && p.unlockDone) || 0, (p && p.unlockNeed) || 0)
         : starRow(starsOf(g.id))),
       mine: !locked && sel.mode === 'cup' && sel.cupId === g.id,
+      freeNow: !locked && !FREE_CUPS.includes(g.id),
       tint: cupTint(g.id, BAND_TINT),
       wash: cupTint(g.id, PICK_TINT),
       press: cupTint(g.id, PRESS_TINT),

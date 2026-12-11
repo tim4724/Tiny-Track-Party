@@ -289,6 +289,11 @@ html.app-offer-up body { background: var(--surface); }
    themselves in the tile — the ribbon is shared, so what sits in it is the
    page's, not the lobby's. */
 .lobby-keys { flex: none; margin-left: auto; }
+/* The launch label: the race page only, centred in the ribbon's free space
+   (both auto margins share it). A narrow phone has no free space to give, so
+   it drops the label there; the tiles' "Free now" tabs still say it. */
+.lobby-launch { display: none; --c: var(--green); margin-left: auto; white-space: nowrap; }
+@media (min-width: 600px) { #lobby.lobby--race .lobby-launch { display: inline-block; } }
 .race-key { display: none; }
 #lobby.lobby--race .race-key { display: flex; }
 #lobby.lobby--race .race-key:not(:empty) + .settings-btn::before {
@@ -798,6 +803,9 @@ html.app-offer-up body { background: var(--surface); }
   transition: transform var(--press-up), background var(--press-up);
 }
 .mode-opt:disabled { cursor: default; }
+/* "Free now" rides the tile's top edge like a sticker tab, kept inside the
+   grid's 0.4rem bleed so the list's top edge does not cut it off. */
+.mode-opt__tab { position: absolute; top: -0.4rem; right: 0.6rem; z-index: 1; --c: var(--green); font-size: 0.62rem; }
 /* A SIZE container, so the art inside can be sized off the band's own box:
    the four circuits stay ONE row at every size and shrink with the band. */
 .mode-opt__band {
