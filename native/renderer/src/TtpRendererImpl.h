@@ -948,10 +948,11 @@ constexpr float kBlobShadowAlpha = 0.4f;
 
 // The item box's drawn height (the GLB ships about 0.445 tall), and its
 // contact blob's radius. Most of a car's height, so a box reads from the chase
-// camera (players found 0.3 too small to see; 0.48 closed a row into a wall).
-// Drawn only: the sim collects a box when the car's CENTRE comes within its
-// pickup radius (0.45 u), whatever the box's drawn size.
-constexpr float kBoxHeight = 0.42f;
+// camera (players found 0.3 too small to see, and 0.42 a little too large;
+// 0.48 closed a row into a wall). Drawn only: the sim collects a box when the
+// car's CENTRE comes within its pickup radius (the track builder's, from the
+// road's width), whatever the box's drawn size.
+constexpr float kBoxHeight = 0.38f;
 
 // The item box's baseColorFactor, a LINEAR multiplier over the kit atlas's
 // purple. The atlas face alone is darker than the deck, so a box read on hue
