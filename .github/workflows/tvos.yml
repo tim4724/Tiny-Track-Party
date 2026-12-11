@@ -145,12 +145,20 @@ jobs:
             brew list --formula "$f" >/dev/null 2>&1 || brew install "$f"
           done
 
+      # Xcode 26 stopped bundling the Metal compiler, and the device materials'
+      # shaders are precompiled with it (native/scripts/build-metal-libraries.sh).
+      - name: Install the Metal toolchain
+        run: xcrun -sdk appletvos metal --version >/dev/null 2>&1 || xcodebuild -downloadComponent MetalToolchain
+
       # KEYED ON THE PIN AND THE XCODE MAJOR, and no restore-keys: a near-miss
       # would restore a DIFFERENT Filament's headers and libs, and a
       # MATERIAL_VERSION mismatch surfaces as a material that fails to parse on
       # the television, not as a build error. The Xcode major keeps a release
       # from linking libraries an older toolchain built; a new one costs a
       # single cold build here, on main.
+      # The `-matedit` suffix marks the entry that also carries matedit, which a
+      # hit cannot build (the fetch below has no sources): an entry without it
+      # must miss.
       #
       # THE INSTALL TREES ONLY, never out/cmake-tvos-*. Two reasons, and both
       # matter: ~72 MB instead of gigabytes, and no CMakeCache.txt for
@@ -175,7 +183,8 @@ jobs:
             ${{ runner.temp }}/filament/out/tvos-release/filament-appletvos
             ${{ runner.temp }}/filament/out/tvos-release/filament-appletvsimulator
             ${{ runner.temp }}/filament/out/cmake-release/tools/matc/matc
-          key: filament-tvos-xcode${{ steps.pin.outputs.xcode }}-${{ steps.pin.outputs.commit }}
+            ${{ runner.temp }}/filament/out/cmake-release/tools/matedit/matedit
+          key: filament-tvos-xcode${{ steps.pin.outputs.xcode }}-${{ steps.pin.outputs.commit }}-matedit
 
       # OUTSIDE THE WORKSPACE, like release.yml's: a 1.6 GB tree inside the repo
       # makes every `git status --porcelain` dirty, and build.sh stamps that
@@ -228,6 +237,8 @@ jobs:
             test -f "out/tvos-release/filament-$sdk/include/filament/Engine.h"
           done
           test -x out/cmake-release/tools/matc/matc
+          cmake --build out/cmake-release --target matedit
+          test -x out/cmake-release/tools/matedit/matedit
 
       # Keyed and pathed identically to the restore, or the next run misses and
       # rebuilds what this just saved.
@@ -239,7 +250,8 @@ jobs:
             ${{ runner.temp }}/filament/out/tvos-release/filament-appletvos
             ${{ runner.temp }}/filament/out/tvos-release/filament-appletvsimulator
             ${{ runner.temp }}/filament/out/cmake-release/tools/matc/matc
-          key: filament-tvos-xcode${{ steps.pin.outputs.xcode }}-${{ steps.pin.outputs.commit }}
+            ${{ runner.temp }}/filament/out/cmake-release/tools/matedit/matedit
+          key: filament-tvos-xcode${{ steps.pin.outputs.xcode }}-${{ steps.pin.outputs.commit }}-matedit
 
       # THE SHIPPING SLICE, and it is not the one the app build below produces.
       # Apple TV device and simulator are both arm64, so they are separate

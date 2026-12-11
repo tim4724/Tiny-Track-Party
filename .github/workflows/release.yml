@@ -328,6 +328,11 @@ jobs:
             brew list --formula "$f" >/dev/null 2>&1 || brew install "$f"
           done
 
+      # Xcode 26 stopped bundling the Metal compiler, and the device materials'
+      # shaders are precompiled with it (native/scripts/build-metal-libraries.sh).
+      - name: Install the Metal toolchain
+        run: xcrun -sdk appletvos metal --version >/dev/null 2>&1 || xcodebuild -downloadComponent MetalToolchain
+
       - name: Fetch the pinned Filament fork
         run: |
           set -eu
@@ -351,7 +356,8 @@ jobs:
             ${{ runner.temp }}/filament/out/tvos-release/filament-appletvos
             ${{ runner.temp }}/filament/out/tvos-release/filament-appletvsimulator
             ${{ runner.temp }}/filament/out/cmake-release/tools/matc/matc
-          key: filament-tvos-xcode${{ steps.pin.outputs.xcode }}-${{ steps.pin.outputs.commit }}
+            ${{ runner.temp }}/filament/out/cmake-release/tools/matedit/matedit
+          key: filament-tvos-xcode${{ steps.pin.outputs.xcode }}-${{ steps.pin.outputs.commit }}-matedit
 
       - name: Build the Filament tvOS SDK (pin bump only)
         if: steps.filament-cache.outputs.cache-hit != 'true'
@@ -365,6 +371,8 @@ jobs:
             test -f "out/tvos-release/filament-$sdk/include/filament/Engine.h"
           done
           test -x out/cmake-release/tools/matc/matc
+          cmake --build out/cmake-release --target matedit
+          test -x out/cmake-release/tools/matedit/matedit
 
       # Directly after the build, not in a post step: everything below can fail
       # for reasons that have nothing to do with Filament, and a missing secret
@@ -377,7 +385,8 @@ jobs:
             ${{ runner.temp }}/filament/out/tvos-release/filament-appletvos
             ${{ runner.temp }}/filament/out/tvos-release/filament-appletvsimulator
             ${{ runner.temp }}/filament/out/cmake-release/tools/matc/matc
-          key: filament-tvos-xcode${{ steps.pin.outputs.xcode }}-${{ steps.pin.outputs.commit }}
+            ${{ runner.temp }}/filament/out/cmake-release/tools/matedit/matedit
+          key: filament-tvos-xcode${{ steps.pin.outputs.xcode }}-${{ steps.pin.outputs.commit }}-matedit
 
       # A THROWAWAY KEYCHAIN, discarded with the runner. The import needs -T for
       # each tool allowed to use the key AND the partition list set afterwards,

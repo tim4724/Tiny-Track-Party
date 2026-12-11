@@ -54,7 +54,7 @@ ROOT="$(cd "$TVOS/../.." && pwd)"
 # ---- 2. the bundle ----------------------------------------------------------
 # After step 1, never before: it copies the .filamat blobs that step just
 # compiled, and the other way round bundles the previous set.
-"$HERE/stage-assets.sh"
+"$HERE/stage-assets.sh" "$WHICH"
 
 # ---- 3. which Filament the APP links ----------------------------------------
 # The same resolver every artifact build sources, so the app and the engine

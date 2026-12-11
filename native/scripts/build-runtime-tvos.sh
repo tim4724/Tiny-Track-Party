@@ -82,6 +82,17 @@ MATC="$FILAMENT_SRC/out/cmake-release/tools/matc/matc"
 MATERIALS_OUT="$ROOT/shells/tvos/Generated/materials"
 bash "$NATIVE/scripts/build-materials.sh" "$MATC" "$MATERIALS_OUT" metal mobile
 
+# ---- 2b. the device set, its shaders precompiled ----------------------------
+# What a television loads: the same materials with each MSL shader swapped for a
+# .metallib, so a fresh install draws its first frame without compiling them
+# (build-metal-libraries.sh says why that matters). The simulator ships the MSL
+# set above.
+if [ "$WHICH" != simulator ]; then
+  bash "$NATIVE/scripts/build-metal-libraries.sh" \
+    "$FILAMENT_SRC/out/cmake-release/tools/matedit/matedit" \
+    "$MATERIALS_OUT" "$ROOT/shells/tvos/Generated/materials-device" "$TVOS_MIN"
+fi
+
 # ---- 3 + 4. configure and build, once per SDK -------------------------------
 build_slice() {
   local platform="$1"

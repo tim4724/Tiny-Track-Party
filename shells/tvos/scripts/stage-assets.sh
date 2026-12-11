@@ -16,7 +16,8 @@
 #   audio/cues/ the pre-baked WAVs + manifest — the shell only plays them
 #   audio/      the engine loop, transcoded (below)
 #   audio/music/ the race-music catalogue, ~62 MB (below)
-#   materials/  the .filamat set, compiled for METAL by build-runtime-tvos.sh
+#   materials/  the .filamat set, compiled for METAL by build-runtime-tvos.sh;
+#               a device build's has its shaders precompiled (materials-device)
 #   licenses/   the notice texts the info board drills into (gen-legal.mjs)
 #   fonts       committed TTFs (Resources/Fonts, staged by Xcode not by this)
 #
@@ -48,8 +49,15 @@ OUT="$TVOS/Generated/assets"
 
 say() { printf '==> %s\n' "$*"; }
 
-if [ ! -d "$TVOS/Generated/materials" ] || [ -z "$(ls -A "$TVOS/Generated/materials" 2>/dev/null)" ]; then
-  echo "stage-assets.sh: no Metal materials — run native/scripts/build-runtime-tvos.sh first" >&2
+WHICH="${1:-device}"
+case "$WHICH" in
+  device)    MATERIALS="$TVOS/Generated/materials-device" ;;
+  simulator) MATERIALS="$TVOS/Generated/materials" ;;
+  *) echo "usage: stage-assets.sh [device|simulator]" >&2; exit 2 ;;
+esac
+
+if [ ! -d "$MATERIALS" ] || [ -z "$(ls -A "$MATERIALS" 2>/dev/null)" ]; then
+  echo "stage-assets.sh: no Metal materials in $MATERIALS — run native/scripts/build-runtime-tvos.sh $WHICH first" >&2
   exit 1
 fi
 
@@ -144,7 +152,7 @@ cp "$ROOT/public/assets/audio/music/CREDITS.txt" "$OUT/audio/music/"
 # whole set at load rather than skipping like the web's `if (res.ok)` does.
 # SceneStaging.materialNames is that set, held equal to the web's MATERIALS by
 # tests/material-list.test.js.
-cp "$TVOS/Generated/materials"/*.filamat "$OUT/materials/"
+cp "$MATERIALS"/*.filamat "$OUT/materials/"
 
 # The design tokens, as DATA — the same file the web's CSS is baked to, so the
 # sticker palette has one source across all three shells rather than three
