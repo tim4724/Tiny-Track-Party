@@ -979,7 +979,7 @@ the browser's:
   `LicensesScreen.LicenseText`), so it will come up again.
 
 **The frost is a FLAT wash, and that is the finished look.** The web's frost
-(pause, link, results) blurs the frozen race behind it; this shell does not, and
+(pause, link, results) blurs the race behind it; this shell does not, and
 will not. The mechanism is why, and it is permanent: that picture is the
 SurfaceView, composited by SurfaceFlinger in a layer BELOW the app window, so no
 `RenderEffect` or modifier anywhere in the view hierarchy can ever see it —

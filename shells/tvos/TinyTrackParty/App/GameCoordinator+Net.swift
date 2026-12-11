@@ -178,10 +178,18 @@ extension GameCoordinator {
             // countdown holds the cars anyway, so this only extends the pose
             // they were already in.
             guard releaseCountdown() else { audio.frame(nowMs: nowMs()); return }
-            ttp_update(sessionHandle, dt * 1000)
-            // Drained IMMEDIATELY after the update: the event queue is
-            // per-handle and a second update would overwrite it.
-            drainRaceEvents()
+            // THE CURTAIN CALL: a finished race does not freeze behind its
+            // board. Every car is home and drives its own victory lap, muted
+            // and raising nothing, until the next race or the lobby takes the
+            // scene.
+            if raceEnded {
+                ttp_coast(sessionHandle, dt * 1000)
+            } else {
+                ttp_update(sessionHandle, dt * 1000)
+                // Drained IMMEDIATELY after the update: the event queue is
+                // per-handle and a second update would overwrite it.
+                drainRaceEvents()
+            }
         } else {
             lobbyDemo.step(dt)
             rotatePreview(dt)
@@ -220,7 +228,10 @@ extension GameCoordinator {
     /// here instead, and the finish check rides it rather than asking sixty times
     /// a second whether anyone has crossed the line.
     func slowTick() {
-        guard sessionHandle != 0, state.screen == .race else { return }
+        // Not once the race has ended: the coasting field is no longer the
+        // race, and a cut-off car crossing the line behind the board would
+        // flip its cell to a finish card the board does not show.
+        guard sessionHandle != 0, state.screen == .race, !raceEnded else { return }
         paintHUD(display.hud())
         pushItems()
 
@@ -259,7 +270,8 @@ extension GameCoordinator {
     /// frames, and a just-finished human keeps driving a victory lap — so
     /// without freezing the field at the finish moment the chase camera is seen
     /// whipping across the track to a far-away pose, through the translucent
-    /// results glass. `raceEnded` holds that frame until the next race.
+    /// results glass. Released once the burst is drained, under the board's
+    /// fade: from there the field coasts (`frame`).
     ///
     /// `fastForwarding` is read by `dispatch`: the burst is SKIPPING, not
     /// racing, so its events must not spawn visuals. The muting is already the
@@ -277,6 +289,9 @@ extension GameCoordinator {
         // not racing.
         drainRaceEvents()
         fastForwarding = false
+        // Only if the burst ended the race: a paused session fast-forwards
+        // nothing, and its hold is the pause's to lift.
+        if raceEnded { display.hold(false) }
     }
 
     /// `{allDone, forfeit[]}` — both halves in ONE crossing, deliberately: the

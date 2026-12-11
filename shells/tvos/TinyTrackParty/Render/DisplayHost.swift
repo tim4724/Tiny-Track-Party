@@ -518,8 +518,8 @@ final class DisplayHost {
         if !paused { lastTimestamp = 0 }
     }
 
-    /// A full-screen frost is over the scene (pause, the display's link, a
-    /// results board).
+    /// A full-screen frost is over the scene (pause, the display's link). Not
+    /// the results board: the field coasts behind it.
     ///
     /// **A SCENE UNDER THE FROST DOES NOT DRAW**, the web's hidden-scene idle
     /// (`Stage._hiddenIdle`) for the boards this shell draws over a live

@@ -1023,13 +1023,12 @@ class GameCoordinator(
         display.onFrame = { dt -> frame(dt) }
         display.onSlowTick = { slowTick() }
         // The boards [RootScreen] stands over the whole 3D: the display's link
-        // anywhere, an info page over the lobby, the pause overlay or a results
-        // board over the race. The results board lands after `endFlourish` has
-        // held the field and leaves at the launch that builds the next scene,
-        // so like the pause it covers a still picture.
+        // anywhere, an info page over the lobby, the pause overlay. The results
+        // board is deliberately NOT one: the field coasts its victory lap
+        // behind it, as on the web.
         display.covered = {
             state.link != null || state.infoPath.isNotEmpty()
-                || (state.screen == GameState.Screen.RACE && (state.paused || state.results != null))
+                || (state.screen == GameState.Screen.RACE && state.paused)
         }
         // Fires once, when a built scene first reaches the glass. At boot the
         // preview pick lands long before the pixels do, so without this nothing
@@ -1066,10 +1065,17 @@ class GameCoordinator(
             // holds the cars anyway, so this only extends the pose they were
             // already in.
             if (!releaseCountdown()) { audio.frame(nowMs()); return }
-            Ttp.ttp_update(sessionHandle, dt * 1000)
-            // Drained IMMEDIATELY after the update: the event queue is per-handle
-            // and a second update would overwrite it.
-            drainRaceEvents()
+            // THE CURTAIN CALL: a finished race does not freeze behind its board.
+            // Every car is home and drives its own victory lap, muted and raising
+            // nothing, until the next race or the lobby takes the scene.
+            if (raceEnded) {
+                Ttp.ttp_coast(sessionHandle, dt * 1000)
+            } else {
+                Ttp.ttp_update(sessionHandle, dt * 1000)
+                // Drained IMMEDIATELY after the update: the event queue is
+                // per-handle and a second update would overwrite it.
+                drainRaceEvents()
+            }
         } else {
             lobbyDemo.step(dt)
             rotatePreview(dt)
@@ -1104,7 +1110,10 @@ class GameCoordinator(
      * second whether anyone has crossed the line.
      */
     private fun slowTick() {
-        if (sessionHandle == 0 || state.screen != GameState.Screen.RACE) return
+        // Not once the race has ended: the coasting field is no longer the
+        // race, and a cut-off car crossing the line behind the board would
+        // flip its cell to a finish card the board does not show.
+        if (sessionHandle == 0 || state.screen != GameState.Screen.RACE || raceEnded) return
         paintHUD(display.hud())
         pushItems()
 
@@ -1156,6 +1165,10 @@ class GameCoordinator(
         // overwrite the queue.
         drainRaceEvents()
         fastForwarding = false
+        // The jump is done, under the board's fade: coast on. Only if it ended
+        // the race: a paused session fast-forwards nothing, and its hold is the
+        // pause's to lift.
+        if (raceEnded) display.hold(false)
         logSlow("results (fast-forward $forwardMs ms, then the drain)", started)
     }
 
@@ -1794,8 +1807,8 @@ class GameCoordinator(
      * painted at the flag would land on the same frame the flag does and the
      * finisher would never see the place card their own cell just earned. When
      * this arrives the race is STILL RUNNING; after [ms] (race_flow.h
-     * FINISH_FLOURISH_MS) endFlourish drops the hold, freezes the picture and
-     * resolves what is left, and the sim's own _raceEnd lands the board.
+     * FINISH_FLOURISH_MS) endFlourish drops the hold, resolves what is left under
+     * a held picture, then lets the field coast, and the sim's own _raceEnd lands the board.
      */
     fun armResults(ms: Double) {
         resultsTask?.let { main.removeCallbacks(it) }

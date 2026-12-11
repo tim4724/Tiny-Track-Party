@@ -109,12 +109,11 @@ struct RootView: View {
     private static let screenFade = 0.35
 
     /// A full-screen frost hides the 3D (`DisplayHost.setCovered`): the
-    /// display's link anywhere, or the pause overlay or a results board over the
-    /// race. On this shell the results board lands after `endFlourish` has held
-    /// the picture, and the next cup race hides it before building its scene,
-    /// so it covers a still field just as the pause overlay does.
+    /// display's link anywhere, or the pause overlay over the race. The results
+    /// board is deliberately NOT one: the field coasts its victory lap behind
+    /// it, as on the web.
     private var sceneCovered: Bool {
-        state.link != nil || (state.screen == .race && (state.paused || state.results != nil))
+        state.link != nil || (state.screen == .race && state.paused)
     }
 
     init(game: GameCoordinator) {

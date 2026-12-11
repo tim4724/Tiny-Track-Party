@@ -248,7 +248,8 @@ class DisplayHost(
 
     /**
      * Whether a full-screen board hides the 3D right now: a frost (pause, the
-     * display's link, a results board over a held field) or an opaque info page.
+     * display's link) or an opaque info page. Not the results board: the field
+     * coasts behind it.
      * Read at every tick rather than told on a change, so the tick after a board
      * comes down already draws.
      *
