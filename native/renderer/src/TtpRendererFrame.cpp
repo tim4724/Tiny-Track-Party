@@ -2559,6 +2559,20 @@ void TtpRenderer::renderDriftTyres(const TtpFrameInput& input, const TtpCarInput
     }
 }
 
+// The tail lamps: lit while the brake costs the car speed (TtpCarInput::
+// brakeLamp), written only on a change. The lamp cell's texels show at least
+// this red (vglbflat.mat), so a lamp in the shade glows as one in the sun.
+void TtpRenderer::renderBrakeLamps(const TtpCarInput* cars, uint32_t nCars) {
+    static const float3 LIT = { 1.0f, 0.22f, 0.16f };   // display-encoded
+    for (MergedGroup& g : mMergedCars) {
+        if (g.lampMis.empty()) continue;
+        const int lit = (uint32_t) g.car < nCars && cars[g.car].brakeLamp > 0;
+        if (lit == g.lampLit) continue;
+        g.lampLit = lit;
+        for (MaterialInstance* mi : g.lampMis) mi->setParameter("brakeLamp", lit ? LIT : float3{ 0, 0, 0 });
+    }
+}
+
 void TtpRenderer::renderSkids(const TtpFrameInput& input, const TtpCarInput* cars,
         uint32_t nCars) {
 
@@ -4028,6 +4042,7 @@ bool TtpRenderer::frame(const TtpFrameInput& input, bool draw) {
     renderSkids(input, cars, nCars);
     renderSandSpray(input, cars, nCars);
     renderDriftTyres(input, cars, nCars);
+    renderBrakeLamps(cars, nCars);
     mProfile[kProfSkids] = ttpNowMs() - tMark; tMark += mProfile[kProfSkids];
     renderAmbient(input);
     mProfile[kProfAmbient] = ttpNowMs() - tMark; tMark += mProfile[kProfAmbient];

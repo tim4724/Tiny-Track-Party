@@ -45,6 +45,7 @@ TYRE = (3, 5)        # the tyres' dark slate (the windows' cell)
 WINDOW = (3, 5)      # the kit's dark window
 LIGHTSLATE = (3, 7)  # chrome
 WHITE = (3, 9)       # hubs, lamps
+LAMP = (0, 8)        # the tail lamps alone: the car shader lights it on the brake (gen-colormap.mjs)
 GLASS = (2, 13)      # pale glass, pinned near its top (up-facing glass washes white)
 DIRS = {'y+': (0, 1, 0), 'y-': (0, -1, 0), 'x+': (1, 0, 0), 'x-': (-1, 0, 0)}
 
@@ -194,10 +195,10 @@ class Car:
         """A front pair of white lamp blocks standing proud of the nose face at y."""
         return self.pair(self.box, 'lamp', x0, x1, (0, y - 0.01, z), (0, y + 0.03, z + size), WHITE, 0.008)
 
-    def tails(self, y, z, x0=0.08, x1=0.14, cell=None):
-        """A rear pair of tail lamps on the tail face at y (red, or `cell` on a red car)."""
+    def tails(self, y, z, x0=0.08, x1=0.14):
+        """A rear pair of tail lamps on the tail face at y, in the brake lamp cell."""
         return self.pair(self.box, 'tail', x0, x1, (0, y - 0.025, z), (0, y + 0.01, z + 0.04),
-                         cell or PAINT['red'], 0.006)
+                         LAMP, 0.006)
 
     def bumper(self, y, z, front=True, hw=0.18, h=0.04, d=0.04, cell=SLATE):
         """A bumper slab across the nose (front) or the tail at y, slate unless chrome."""
@@ -418,6 +419,7 @@ def jeep(c):
     c.bumper(0.42, 0.12)
     c.bumper(-0.4, 0.12, front=False, d=0.06)
     c.pair(c.box, 'lamp', 0.07, 0.12, (0, 0.4, 0.22), (0, 0.44, 0.27), WHITE, 0.01)
+    c.tails(-0.4, 0.19, 0.11, 0.15)
 
 
 def lemans(c):
@@ -439,7 +441,7 @@ def lemans(c):
     c.lamps(0.4, 0.14, 0.04, 0.07, 0.03)
     c.lamps(0.4, 0.14, 0.08, 0.11, 0.03)
     c.exhausts(-0.42, 0.12, 0.06, 0.11)
-    c.tails(-0.42, 0.19, 0.09, 0.14, cell=PAINT['orange'])
+    c.tails(-0.42, 0.19, 0.09, 0.14)
 
 
 def jeep_hardtop(c):

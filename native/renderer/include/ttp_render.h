@@ -125,6 +125,10 @@ typedef struct TtpCarInput {
      * (ttp/game.h), the line below which a car still drives as grounded: the
      * wheels hang and the tyres stop marking the road only above it. */
     float air, airPitch, airborne;
+    /* The brake that costs the car speed (ttp::brakeApplied), 0..1: `brake`
+     * less a spin's, a slide's and a boost's, where it slows nothing. The
+     * tail lamps light on it (renderBrakeLamps). */
+    float brakeLamp;
 } TtpCarInput;
 
 typedef struct TtpViewInput {
@@ -279,7 +283,7 @@ typedef struct TtpFrameInput {
 } TtpFrameInput;
 
 
-#define TTP_FRAME_INPUT_VERSION 17u
+#define TTP_FRAME_INPUT_VERSION 18u
 
 static inline const TtpCarInput* ttp_frame_cars(const TtpFrameInput* f) {
     return (const TtpCarInput*) (f + 1);

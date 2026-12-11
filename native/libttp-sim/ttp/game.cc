@@ -243,6 +243,8 @@ double driftBoostHeat(const Car& c) {
 
 double driftBoostWind(const Car& c) { return c.driftKick / DRIFT_KICK_MAX; }
 
+double brakeApplied(const Car& c) { return c.spinT > 0 || c.boostMul > 1 || c.drifting ? 0 : c.brake; }
+
 double getSteerExpo() { return STEER_EXPO; }
 double steerShape(double s) {
   return js_sign(s) * dmath::pow(std::fabs(s), STEER_EXPO);
@@ -1306,8 +1308,7 @@ void Game::update(double dtMs) {
       c.driftMix = js_max(0.0, c.driftMix - dt / DRIFT_RELEASE_T);
     }
     bool boosting = c.boostMul > 1;
-    // in a slide the brake costs no speed
-    double brakeEff = boosting || c.drifting ? 0 : c.brake;
+    double brakeEff = brakeApplied(c);
     double steerEff = spinning ? 0 : c.steer;
     double steerIn = steerShape(steerEff);
     double scrubEff = boosting ? 0 : STEER_SCRUB * steerIn * steerIn;

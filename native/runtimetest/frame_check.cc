@@ -165,6 +165,10 @@ void checkCar(const TtpCarInput& o, const Car& c, const std::string& what) {
           what + ".steerYaw is SHAPED — the wheels must not lead the car mid-range");
   }
   checkF(o.brake, (float)c.brake, what + ".brake");
+  // Spelled out, as steerYaw is: a held brake lights nothing in a spin, a
+  // slide or a boost, where it costs no speed (dressCars has a boosting brake).
+  checkF(o.brakeLamp, c.spinT > 0 || c.boostMul > 1 || c.drifting ? 0.0f : (float)c.brake,
+         what + ".brakeLamp");
   checkF(o.boostMul, (float)c.boostMul, what + ".boostMul");
   checkF(o.monster, c.monsterT > 0 ? 1.0f : 0.0f, what + ".monster");
   checkF(o.spin, (float)c.spin, what + ".spin");
@@ -269,8 +273,9 @@ void dressCars(Game& game) {
   b.monsterT = 1.5; b.spin = 0.0; b.onWall = false;
 
   Car& c = *game.cars()[2];
-  c.v = 3.25; c.vmax = 26.5; c.steer = 0.11; c.brake = 0.0; c.boostMul = 2.0;
-  c.monsterT = 0.0; c.spin = 0.25; c.onWall = false;
+  // A held brake in a spin: its drag slows the car, not the brake (brakeLamp).
+  c.v = 3.25; c.vmax = 26.5; c.steer = 0.11; c.brake = 0.25; c.boostMul = 1.0;
+  c.monsterT = 0.0; c.spin = 0.25; c.spinT = 0.5; c.onWall = false;
 }
 
 float carSpd(const Car& c) { return c.vmax != 0 ? (float)(c.v / c.vmax) : 0.0f; }
@@ -429,7 +434,7 @@ void testAtRest() {
   c.pos = {1.5f, 2.25f, -3.75f};
   c.forward = {0.5f, 0.0f, 0.5f};
   c.up = {0.0f, 1.0f, 0.0f};
-  c.spd = 0.8f; c.steer = -0.4f; c.steerYaw = -0.3f; c.brake = 0.6f; c.boostMul = 1.9f;
+  c.spd = 0.8f; c.steer = -0.4f; c.steerYaw = -0.3f; c.brake = 0.6f; c.brakeLamp = 0.6f; c.boostMul = 1.9f;
   c.monster = 1.0f; c.spin = 2.5f; c.scrub = 1.0f;
   c.hop = 0.1f; c.drift = c.driftHeat = c.driftWind = 1.0f;
 
@@ -445,6 +450,7 @@ void testAtRest() {
   checkF(c.steer, 0.0f, "atRest zeroes steer");
   checkF(c.steerYaw, 0.0f, "atRest zeroes steerYaw — a held car's wheels centre too");
   checkF(c.brake, 0.0f, "atRest zeroes brake");
+  checkF(c.brakeLamp, 0.0f, "atRest puts the brake lamps out");
   checkF(c.spin, 0.0f, "atRest zeroes spin");
   checkF(c.scrub, 0.0f, "atRest zeroes scrub");
   checkF(c.boostMul, 1.0f, "atRest returns boostMul to 1, not 0");

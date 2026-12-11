@@ -40,7 +40,13 @@ material {
         { type : float, name : metallicFactor },
         { type : float, name : roughnessFactor },
         { type : float, name : normalScale },
-        { type : float, name : aoStrength }
+        { type : float, name : aoStrength },
+        // — ours: the BRAKE LAMPS. A texel of the lamp cell (kit_atlas.h
+        // kLampCell, as glTF uv u0 v0 u1 v1) shows at least brakeLamp, a
+        // display-encoded red, so a lit lamp ignores the light it faces. Both
+        // zero but on a car's body (rebuildCarMerge, renderBrakeLamps).
+        { type : float4, name : lampCell, precision : high },
+        { type : float3, name : brakeLamp }
     ]
 }
 
@@ -50,7 +56,13 @@ fragment {
 
     void material(inout MaterialInputs material) {
         prepareMaterial(material);
-        material.baseColor = vec4(ttpFogMix(ttpGlbBaseColor().rgb * variable_light.xyz, getColor().x), 1.0);
+        vec3 lit = ttpGlbBaseColor().rgb * variable_light.xyz;
+        highp vec2 uv = getUV0();
+        highp vec4 cell = materialParams.lampCell;
+        if (all(greaterThanEqual(uv, cell.xy)) && all(lessThan(uv, cell.zw))) {
+            lit = max(lit, materialParams.brakeLamp);
+        }
+        material.baseColor = vec4(ttpFogMix(lit, getColor().x), 1.0);
     }
 }
 

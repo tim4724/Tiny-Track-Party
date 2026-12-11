@@ -257,6 +257,11 @@ double driftBoostCharge(const Car& car);
 double driftBoostHeat(const Car& car);
 double driftBoostWind(const Car& car);
 
+// The brake that costs speed: none in a spin (its drag alone slows the car),
+// a slide or a boost, where a held brake at most shapes the slide. What Game::update slows the car by, and what
+// lights its brake lamps (frame_builder).
+double brakeApplied(const Car& car);
+
 // That exponent APPLIED: sign(s)*|s|^expo, the factor Game::update multiplies
 // its turn rate by. Sim-side this is one line of one function, so it lived
 // inline there until libttp-runtime's frame builder needed the SAME curve to

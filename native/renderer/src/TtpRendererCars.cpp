@@ -1,6 +1,7 @@
 // The car field: slot bodies and the body pool, ghosts, the shadow fits and
 // the merged draws. TtpRendererImpl.h carries what the topic files share.
 #include "TtpRendererImpl.h"
+#include "../generated/kit_atlas.h"
 
 #include <gltfio/TextureProvider.h>
 #include <utils/Log.h>
@@ -756,6 +757,23 @@ void TtpRenderer::rebuildCarMerge() {
                     g.ownMis.push_back(own);
                 }
                 g.car = (int) c;
+            }
+            // A BODY group lights its brake lamps on the asset's own vglbflat
+            // instance, which no other car shares (loadCarAsset), told here
+            // where the lamp cell is. What the lamps show is left alone: this
+            // frame's renderBrakeLamps already wrote it on these instances.
+            for (size_t k = before; !wheels && k < mMergedCars.size(); k++) {
+                MergedGroup& g = mMergedCars[k];
+                const auto ri = rcm.getInstance(g.ent);
+                if (!ri) continue;
+                for (size_t p = 0; p < rcm.getPrimitiveCount(ri); p++) {
+                    MaterialInstance* mi = rcm.getMaterialInstanceAt(ri, p);
+                    if (!mi || !mi->getMaterial()->hasParameter("brakeLamp")) continue;
+                    const float* cell = ttp::kitcolors::kLampCell;
+                    mi->setParameter("lampCell", math::float4{ cell[0], cell[1], cell[2], cell[3] });
+                    g.lampMis.push_back(mi);
+                }
+                if (!g.lampMis.empty()) g.car = (int) c;
             }
         }
     }

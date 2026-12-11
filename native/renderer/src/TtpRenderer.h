@@ -2064,6 +2064,7 @@ private:
     // Wheel groups glow with the eased drift envelope and cool after release.
     std::vector<float> mTyreHeat;      // per slot, 0..1
     void renderDriftTyres(const TtpFrameInput& input, const TtpCarInput* cars, uint32_t nCars);
+    void renderBrakeLamps(const TtpCarInput* cars, uint32_t nCars);
     std::vector<filament::math::float3> mCarShadowPos;     // this frame's rows
     std::vector<filament::math::half4> mCarShadowC0;        // ...and their baked light
     std::vector<filament::math::float4> mCarShadowUv;       // ...atlas (u, v), peak alpha
@@ -2776,6 +2777,11 @@ private:
         int car = -1;
         std::vector<filament::MaterialInstance*> ownMis;
         float glowSet = 0;
+        // A car's BODY group: its asset's instances that draw the brake lamps
+        // (the asset owns them), and whether they were last written lit
+        // (renderBrakeLamps; -1 = not yet, so a new group writes either way).
+        std::vector<filament::MaterialInstance*> lampMis;
+        int lampLit = -1;
         std::vector<uint32_t> idSaved;           // its shipped colours while painted
     };
     std::vector<MergedGroup> mMergedCars;   // rebuilt whenever the roster moves

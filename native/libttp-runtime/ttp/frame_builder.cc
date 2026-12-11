@@ -30,7 +30,7 @@ void newField(DisplayState& d) {
 
 // Drop every motion cue but keep the pose — what "held" means (ttp_display_hold).
 void atRest(TtpCarInput& c) {
-    c.spd = c.steer = c.steerYaw = c.brake = c.spin = c.scrub = 0;
+    c.spd = c.steer = c.steerYaw = c.brake = c.brakeLamp = c.spin = c.scrub = 0;
     c.hop = c.drift = c.driftHeat = c.driftWind = 0;
     c.boostMul = 1;
 }
@@ -292,6 +292,7 @@ TtpFrameInput* buildFrame(DisplayState& d, const Game* eng, float dt,
             // ulp of some other leg's pow.
             o.steerYaw = (float) (ttp::STEER_SIGN * ttp::steerShape(c->steer));
             o.brake = (float) c->brake;
+            o.brakeLamp = (float) ttp::brakeApplied(*c);
             o.boostMul = (float) c->boostMul;
             o.monster = c->monsterT > 0 ? 1.0f : 0.0f;
             // A drift's slip is the same cosmetic body yaw as the whirl: the
