@@ -429,9 +429,9 @@
       "file": "androidtv/monster.jpg",
       "w": 1920,
       "h": 1080,
-      "bytes": 371472,
-      "capturedAt": "2026-12-11T15:00:50.062Z",
-      "gitSha": "a50fbf0d",
+      "bytes": 366080,
+      "capturedAt": "2026-12-11T18:32:15.853Z",
+      "gitSha": "1255b050",
       "deviceName": "Television_4K_Android_TV",
       "deviceKind": "emulator",
       "deviceId": "emulator-5584"
@@ -442,12 +442,12 @@
       "file": "tvos/monster.jpg",
       "w": 1920,
       "h": 1080,
-      "bytes": 361650,
-      "capturedAt": "2026-12-11T15:01:17.096Z",
-      "gitSha": "a50fbf0d",
+      "bytes": 353558,
+      "capturedAt": "2026-12-11T18:31:36.932Z",
+      "gitSha": "1255b050",
       "deviceName": "TTP Shots Apple TV 4K",
       "deviceKind": "simulator",
-      "deviceId": "A3B5B13E-6FAE-4BBA-B7DA-19FD840065E6"
+      "deviceId": "6229338E-C563-4A54-BEDD-C0FCFA1E351A"
     },
     {
       "scenario": "monster",
@@ -455,9 +455,9 @@
       "file": "web/monster.jpg",
       "w": 1920,
       "h": 1080,
-      "bytes": 263404,
-      "capturedAt": "2026-11-29T16:05:16.659Z",
-      "gitSha": "8d45e81a"
+      "bytes": 233897,
+      "capturedAt": "2026-12-11T18:30:14.836Z",
+      "gitSha": "1255b050"
     },
     {
       "scenario": "paused",
@@ -933,9 +933,9 @@
       "file": "androidtv/rocket.jpg",
       "w": 1920,
       "h": 1080,
-      "bytes": 390697,
-      "capturedAt": "2026-12-11T15:00:20.265Z",
-      "gitSha": "a50fbf0d",
+      "bytes": 392664,
+      "capturedAt": "2026-12-11T18:31:48.056Z",
+      "gitSha": "1255b050",
       "deviceName": "Television_4K_Android_TV",
       "deviceKind": "emulator",
       "deviceId": "emulator-5584"
@@ -946,12 +946,12 @@
       "file": "tvos/rocket.jpg",
       "w": 1920,
       "h": 1080,
-      "bytes": 387352,
-      "capturedAt": "2026-12-11T15:01:16.906Z",
-      "gitSha": "a50fbf0d",
+      "bytes": 389243,
+      "capturedAt": "2026-12-11T18:31:36.708Z",
+      "gitSha": "1255b050",
       "deviceName": "TTP Shots Apple TV 4K",
       "deviceKind": "simulator",
-      "deviceId": "A3B5B13E-6FAE-4BBA-B7DA-19FD840065E6"
+      "deviceId": "6229338E-C563-4A54-BEDD-C0FCFA1E351A"
     },
     {
       "scenario": "rocket",
@@ -959,9 +959,9 @@
       "file": "web/rocket.jpg",
       "w": 1920,
       "h": 1080,
-      "bytes": 254370,
-      "capturedAt": "2026-11-29T16:05:03.247Z",
-      "gitSha": "8d45e81a"
+      "bytes": 259249,
+      "capturedAt": "2026-12-11T18:30:01.202Z",
+      "gitSha": "1255b050"
     },
     {
       "scenario": "welcome",
