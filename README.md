@@ -79,7 +79,8 @@ tests/         # Unit, wire-compat and E2E suites; conformance fixtures
 ## Testing
 
 ```bash
-npm test             # lint + unit tests (node:test)
+npm test             # lint + unit and wire compatibility tests
+npm run test:unit    # the same node:test suites without lint
 npm run test:native  # engine conformance suite (ctest)
 npm run test:e2e     # Playwright end-to-end, against a local relay stub
 ```

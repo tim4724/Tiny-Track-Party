@@ -42,7 +42,7 @@ console.log(`\nTiny Track Party — worktree setup\n  ${ROOT}\n`);
 // ---- 1. node dependencies ---------------------------------------------------
 step('npm dependencies', () => {
   if (has('node_modules')) return 'already installed';
-  execFileSync('npm', ['install', '--no-audit', '--no-fund'], { cwd: ROOT, stdio: 'pipe' });
+  execFileSync('npm', ['ci', '--no-audit', '--no-fund'], { cwd: ROOT, stdio: 'pipe' });
   return 'installed';
 });
 

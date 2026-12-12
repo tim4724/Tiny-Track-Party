@@ -48,7 +48,7 @@ jobs:
           node-version-file: .nvmrc
           cache: 'npm'
       - run: npm ci
-      - run: npm test
+      - run: npm run test:unit
 
   # SHARDED across runners, which is not the same knob as playwright's `workers`.
   # The runner has no GPU, so every display page rasterizes a full Filament scene
