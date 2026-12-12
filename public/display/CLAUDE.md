@@ -316,6 +316,13 @@ fraction of the drawn cost and the next drawn frame is what every-frame drawing
 would have shown. `onFrame(dt, nowMs)` carries the loop's own clock, dt summed,
 which under a gate is the sim's time rather than the wall's.
 
+**A live page can replay a captured shot without the gate.** `?fixedstep=60`
+makes every frame from the first a fixed step, so the race is the captured one;
+`Stage.fastForward(n)` turns the same loop n times undrawn inside one call, to
+reach the moment; `setFixedStep(sec, true)` then plays fixed steps at the wall's
+speed rather than one a refresh, which a 120 Hz panel would play at double speed.
+The trailer studio's player (`/gallery-trailer.html`) is the user.
+
 **A scene nobody can see does not draw.** While `#scene` is `.is-dim` (the
 welcome board, a lobby with no preview) the loop steps undrawn on its own
 (`Stage._hiddenIdle`): a frame at opacity 0 costs the GPU what a visible one

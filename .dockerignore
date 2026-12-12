@@ -7,10 +7,8 @@ site
 .playwright-mcp
 tests
 scripts
-# …except what the Dockerfile's build stage runs: build-site and the trailer's
-# shot list it bakes into /api/trailer-shots.
+# …except what the Dockerfile's build stage runs.
 !scripts/build-site.mjs
-!scripts/trailer/shots.js
 test-results
 # Audition candidate dumps (see .gitignore). Gone from git, but a checkout that
 # ran an audition round locally would otherwise drag hundreds of MB back into

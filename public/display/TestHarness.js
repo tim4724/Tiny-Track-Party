@@ -64,14 +64,17 @@ const byCar = (field, pick) => new Map(field.map((f, i) => [f.peerIndex, pick(f,
 const raceOver = (snap) => snap.cars.length > 0 && snap.cars.every((c) => c.finished);
 
 // What a live preview exposes to artwork capture and the music gallery:
-// which deal of the race this is, the frame clock at the deal and now, and the race's
-// events stamped with the race's own time — the sim's word on when a rocket went, a
-// truck grew or a car was struck, with no snapshot to diff. Kept for the current deal
-// and the one before, so a capture can read the last event even if the race restarts.
-function raceLog() { return { deal: 0, dealAtMs: 0, frameMs: 0, events: [] }; }
+// which deal of the race this is, the frame clock at the deal and now, how many
+// frames this deal has stepped, and the race's events stamped with the race's own
+// time — the sim's word on when a rocket went, a truck grew or a car was struck,
+// with no snapshot to diff. Kept for the current deal and the one before, so a
+// capture can read the last event even if the race restarts. The step count is what
+// a page replaying a trailer shot winds from (Stage.fastForward).
+function raceLog() { return { deal: 0, dealAtMs: 0, frameMs: 0, steps: 0, events: [] }; }
 function logDeal(log) {
   log.deal++;
   log.dealAtMs = log.frameMs;
+  log.steps = 0;
   log.events = log.events.filter((e) => e.deal >= log.deal - 1);
 }
 
@@ -95,7 +98,7 @@ function raceEventPerformer(scene, log) {
 
 // Restart the preview from the grid and read
 // the deal count and the log (see holdFrame).
-const previewControl = (restart, log) => ({ restart, deal: () => log.deal, events: () => log.events });
+const previewControl = (restart, log) => ({ restart, deal: () => log.deal, steps: () => log.steps, events: () => log.events });
 
 // A bare preview session starts racing at frame zero, without a lobby or countdown.
 function bareSession(field, track, opts) {
@@ -276,6 +279,11 @@ export function runDisplayScenario(opts, ctx) {
   // live FIELD_SIZE with cell-less CPU racers (raceField below), so a gallery
   // race reads like a real one: 8 cars, at most 4 cells.
   const players = Math.max(1, Math.min(opts.players != null ? opts.players : 4, window.MAX_PLAYERS || 4));
+  // ?cells=: how many of those seats get a cell, the first in grid order; the
+  // others race on autopiloted with none. The trailer films one race in any
+  // split this way. Only the racing and chain previews read it.
+  const cells = Math.max(1, Math.min(opts.cells ?? players, players));
+  const withCell = (field) => new Set(field.filter((f) => !f.ai).slice(0, cells).map((f) => f.peerIndex));
   // ?seed= (see main.js): null leaves NativeRaceSession's own default, which is what
   // every gallery card wants — one pinned take, so a preview never shifts under a
   // reviewer. Spread into the session opts rather than defaulted here so the number
@@ -3053,7 +3061,10 @@ export function runDisplayScenario(opts, ctx) {
       //
       // Decided by the production layer off the bound session, exactly as
       // main.js does it: nothing here picks a cue or a track.
-      const audible = !inIframe && !!window.__audio && !!window.__audioDecide;
+      // A frame that asks with ?sfx=1 hears the race but not the song: the trailer
+      // studio's player, whose page lays its own.
+      const asked = inIframe && new URLSearchParams(location.search).get('sfx') === '1';
+      const audible = (!inIframe || asked) && !!window.__audio && !!window.__audioDecide;
       const sfx = (cmds) => { if (audible) window.__audio.apply(cmds); };
 
       // The launch, performed in the walks' own order. Both rebuild triggers
@@ -3063,8 +3074,9 @@ export function runDisplayScenario(opts, ctx) {
         const t = entry(cup.tracks[leg]);
         hideResults();                // hide-results
         for (const id of [...scene.cars.keys()]) scene.removeCar(id);
+        const celled = withCell(field);
         field.forEach((f) => scene.addCar(f.peerIndex, f.colorIndex, f.name,
-                                         { carIndex: f.carIndex, cell: !f.ai }));
+                                         { carIndex: f.carIndex, cell: celled.has(f.peerIndex) }));
         scene.rebuild();                                      // reset-scene-cars
         if (engine) engine.dispose();                         // dispose-session
         // A COUNTDOWN-MODE session, not a bare one: the beats, their cadence and
@@ -3173,6 +3185,7 @@ export function runDisplayScenario(opts, ctx) {
       scene.onFrame = (dt, nowMs) => {
         const ms = dt * 1000;
         log.frameMs = nowMs;
+        log.steps++;
         if (phase === 'board') {
           // The board sits for the layer's own budget, which is also the number
           // it is at that moment printing in its "starting in N…" footer.
@@ -3205,7 +3218,7 @@ export function runDisplayScenario(opts, ctx) {
         // THE SONG STARTS ON GO, not at the launch. That is where the live walk
         // puts it (race_flow's raceStart, not launchRace), so the countdown beats
         // play over silence and the music arrives with the field.
-        if (!raceMs && audible) sfx(window.__audioDecide.startMusic(cup.tracks[leg]));
+        if (!raceMs && audible && !asked) sfx(window.__audioDecide.startMusic(cup.tracks[leg]));
         raceMs += ms;
         if (raceMs >= CHAIN_RACE_MS || raceOver(engine.getSnapshot())) flag();
       };
@@ -3285,9 +3298,10 @@ export function runDisplayScenario(opts, ctx) {
 
     for (const id of [...scene.cars.keys()]) scene.removeCar(id);
     // Humans get their split-screen cell, the CPU fill drives cell-less — the
-    // C++ rule live launches apply (race_flow's cell = !ai).
+    // C++ rule live launches apply (race_flow's cell = !ai), up to ?cells=.
+    const celled = withCell(field);
     field.forEach((f) => scene.addCar(f.peerIndex, f.colorIndex, f.name,
-                                     { carIndex: f.carIndex, cell: !f.ai }));
+                                     { carIndex: f.carIndex, cell: celled.has(f.peerIndex) }));
     scene.bindSession(engine.h); // the renderer draws this session's cars
     if (audible) window.__audio.apply(window.__audioDecide.bind(engine.h)); // …and the audio hears it
 
@@ -3321,6 +3335,7 @@ export function runDisplayScenario(opts, ctx) {
     scene.onFrame = (dt, nowMs) => {
       if (!live) return; // frozen preview: the renderer holds the field (see below)
       log.frameMs = nowMs;
+      log.steps++;
       // The bots, item pickups and the roulette all run inside the wasm sim, and
       // the renderer reads the result from the same engine — so a frame is one
       // update plus the shell's own business below.

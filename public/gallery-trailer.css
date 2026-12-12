@@ -1,0 +1,90 @@
+.trailer-page { margin-inline: auto; max-width: 1660px; padding: 20px; display: grid; gap: 22px; }
+.trailer-page h2 { font-size: clamp(1.6rem, 4vw, 2.3rem); color: #fff; margin-bottom: 6px; }
+.trailer-page h3 { font-size: 1rem; color: #e0e0ff; }
+.trailer-page [hidden] { display: none !important; }
+.trailer-page button:disabled { opacity: .46; cursor: default; }
+.trailer-page button { min-height: 32px; }
+.trailer-page .primary { background: #343670; border-color: #686b9f; color: #fff; }
+.trailer-page .primary:hover:not(:disabled) { background: #45488a; }
+.trailer-page output, .trailer-note { color: #b6b8d2; font-size: .86rem; }
+.trailer-page .error { color: #ffa8a1; }
+.trailer-heading { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin: 6px 0 10px; }
+.trailer-note { margin-bottom: 12px; }
+.trailer-video { display: block; width: min(100%, 960px); aspect-ratio: 16 / 9; background: #000; border-radius: 9px; }
+.trailer-music { display: flex; align-items: center; gap: 6px; color: #b6b8d2; font-size: .86rem; }
+
+#studio { background: #0b0b1a; border: 1px solid #282943; border-radius: 10px; padding: 16px; }
+
+.clip-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 420px), 1fr)); gap: 14px; margin-bottom: 18px; }
+.clip { overflow: hidden; background: #101122; border: 1px solid #25263c; border-radius: 9px; }
+.clip.is-playing { border-color: #5060c0; }
+/* The take's still, and the take itself, live, in the same place. The frame
+   takes no clicks: the controls over it drive it. */
+.clip-media { position: relative; aspect-ratio: 16 / 9; background: #141529; }
+.clip-media img { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.clip-media iframe { position: absolute; left: 0; top: 0; border: 0; transform-origin: 0 0; pointer-events: none; background: #000; }
+.clip-media video { position: absolute; inset: 0; width: 100%; height: 100%; background: #000; }
+.clip-wait { position: absolute; inset: 0; display: grid; place-items: center; padding: 12px; color: #b6b8d2; font-size: .86rem; text-align: center; }
+.clip-start { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); z-index: 1; }
+.clip-controls { position: absolute; left: 8px; bottom: 8px; display: flex; gap: 5px; z-index: 1; }
+.clip figcaption { padding: 10px 12px; display: grid; gap: 8px; justify-items: start; }
+.clip strong { color: #f2f1fe; font-size: .93rem; font-weight: 650; }
+.clip-cameras { display: flex; flex-wrap: wrap; gap: 5px; }
+.clip-cameras .ctrl { opacity: .6; }
+.clip-cameras .ctrl[data-state="ready"] { opacity: 1; }
+.clip-cameras .ctrl[aria-pressed="true"] { background: #2a2a5a; border-color: #5060c0; color: #fff; opacity: 1; }
+.clip-cameras .ctrl[data-state="queued"], .clip-cameras .ctrl[data-state="running"] { border-style: dashed; }
+.clip-cameras .ctrl[data-state="failed"] { border-color: #a05050; }
+.picker { display: flex; flex-wrap: wrap; gap: 5px; }
+.picker .ctrl[aria-pressed="true"] { background: #2a2a5a; border-color: #5060c0; color: #fff; }
+.clip-actions { display: flex; flex-wrap: wrap; gap: 5px; }
+.clip-actions .ctrl[aria-pressed="true"]:not(.primary) { background: #2a2a5a; border-color: #5060c0; color: #fff; }
+
+/* The trailer's timeline: the clips laid out as the preview plays them (a dissolve
+   overlaps two clips, a cut does not), over a ruler and the song's waveform, with
+   the preview's playhead across all three. */
+.timeline { position: relative; margin-bottom: 8px; user-select: none; }
+.timeline-ruler { position: relative; height: 20px; border-bottom: 1px solid #282943; cursor: pointer; }
+.timeline-ruler .tick { position: absolute; bottom: 0; height: 5px; border-left: 1px solid #3a3c5c;
+  padding-left: 3px; font-size: .7rem; line-height: 1; color: #8f92b8; }
+.timeline-ruler .tick.major { height: 14px; border-color: #686b9f; }
+.timeline-clips { position: relative; height: 84px; margin: 6px 0; list-style: none; }
+.timeline-clip { position: absolute; top: 0; bottom: 0; display: flex; flex-direction: column; justify-content: flex-end;
+  padding: 5px 7px; overflow: hidden; cursor: grab; border: 2px solid #25263c; border-radius: 7px;
+  background: #141529 center / cover no-repeat; box-sizing: border-box; }
+.timeline-clip::before { content: ''; position: absolute; inset: 0; background: linear-gradient(transparent 35%, rgba(6, 6, 15, .85)); }
+.timeline-clip > span { position: relative; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.timeline-clip.is-selected { border-color: #9aa3ff; z-index: 1; }
+.timeline-clip.is-filming { opacity: .7; border-style: dashed; }
+.timeline-clip.is-cut { border-left: 4px solid #fff; }
+.timeline-clip:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+.timeline-label { color: #fff; font-size: .8rem; font-weight: 650; }
+.timeline-meta { color: #c4c6e4; font-size: .7rem; }
+.timeline-empty { color: #b6b8d2; font-size: .86rem; padding: 30px 0; }
+.timeline-music { position: relative; height: 40px; background: #15163a; border-radius: 5px; cursor: pointer; overflow: hidden; }
+.timeline-music canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+.music-label { position: absolute; left: 8px; top: 4px; color: #e0e0ff; font-size: .72rem; text-shadow: 0 1px 2px #000; pointer-events: none; }
+.timeline-head { position: absolute; top: 0; bottom: 0; width: 2px; margin-left: -1px; background: #ff6b6b; pointer-events: none; z-index: 2; }
+.trailer-song { display: flex; flex-wrap: wrap; align-items: center; gap: 16px; margin-bottom: 14px; }
+.trailer-song .song-from { width: min(100%, 520px); grid-template-columns: max-content minmax(160px, 1fr) 60px; }
+
+/* The preview beside the selected clip, cut against the footage filmed for it. */
+/* The stage, and beside it the selected clip's controls. */
+.editor { display: grid; grid-template-columns: minmax(0, 2fr) minmax(300px, 1fr); gap: 16px; align-items: start; }
+@media (max-width: 900px) { .editor { grid-template-columns: 1fr; } }
+.editor-preview .clip-media { border-radius: 9px; overflow: hidden; }
+.editor-preview figcaption { margin-top: 8px; }
+/* Two slots take turns, so the next clip is loaded and waiting while one plays,
+   and a dissolve is the later slot fading in over the earlier. */
+#stage { background: #000; }
+.stage-slot { position: absolute; inset: 0; opacity: 0; }
+.preview-controls { margin-top: 8px; align-items: center; }
+.inspector { display: grid; gap: 10px; justify-items: start; padding: 12px; background: #101122; border: 1px solid #25263c; border-radius: 9px; }
+.inspector strong { color: #f2f1fe; font-size: 1rem; }
+.source-bar { position: relative; width: 100%; height: 10px; background: #22234a; border-radius: 5px; }
+.source-cut { position: absolute; top: 0; bottom: 0; background: #5060c0; border-radius: 5px; }
+.source-cut.is-outside { background: #a05050; }
+.source-head { position: absolute; top: -3px; bottom: -3px; width: 2px; background: #fff; }
+.inspector-range { display: grid; grid-template-columns: 60px minmax(100px, 1fr) 70px; align-items: center; gap: 8px;
+  width: 100%; color: #e0e0ff; font-size: .86rem; }
+.inspector-range input { width: 100%; }

@@ -14,6 +14,8 @@ const path = require('path');
 const os = require('os');
 const site = require('./site.js');
 const { artworkRoute } = require('./artwork.js');
+const { trailerRoute } = require('./trailer.js');
+const { sendBody } = require('./local-api.js');
 
 const PORT = parseInt(process.env.PORT, 10) || 4000;
 // SERVE_SITE=1 serves site/ instead, the tree scripts/build-site.mjs made and
@@ -178,6 +180,10 @@ const server = (TLS ? require('https').createServer.bind(null, TLS) : http.creat
 
   if (!SERVE_SITE && urlPath.startsWith('/api/artwork-')) {
     artworkRoute(req, res, urlPath, SCHEME, sendJson);
+    return;
+  }
+  if (!SERVE_SITE && urlPath.startsWith('/api/trailer-')) {
+    trailerRoute(req, res, urlPath, SCHEME, sendJson);
     return;
   }
 
@@ -363,34 +369,8 @@ const server = (TLS ? require('https').createServer.bind(null, TLS) : http.creat
     // must be no-store rather than no-cache, is in public/.htaccess.
     headers['Cache-Control'] = 'no-store';
 
-    // Byte-range support — media elements need 206 responses to compute a
-    // track's duration and to scrub (a streamed Ogg over a plain 200 reports
-    // duration = Infinity and can't seek). data is already fully buffered, so
-    // a range is just a slice. HTML is templated per-request, so never ranged.
-    const total = data.length;
-    headers['Accept-Ranges'] = 'bytes';
-    const rangeHeader = ext !== '.html' && req.headers.range;
-    const m = rangeHeader && /^bytes=(\d*)-(\d*)$/.exec(rangeHeader);
-    if (m && (m[1] || m[2])) {
-      let start = m[1] ? parseInt(m[1], 10) : total - parseInt(m[2], 10);
-      let end = m[1] && m[2] ? parseInt(m[2], 10) : total - 1;
-      start = Math.max(0, start);
-      end = Math.min(end, total - 1);
-      if (start > end) { // unsatisfiable
-        res.writeHead(416, { ...headers, 'Content-Range': `bytes */${total}` });
-        res.end();
-        return;
-      }
-      headers['Content-Range'] = `bytes ${start}-${end}/${total}`;
-      headers['Content-Length'] = end - start + 1;
-      res.writeHead(206, headers);
-      res.end(data.subarray(start, end + 1));
-      return;
-    }
-
-    headers['Content-Length'] = data.length;
-    res.writeHead(200, headers);
-    res.end(data);
+    // HTML is templated per-request, so never ranged.
+    sendBody(req, res, data, headers, ext !== '.html');
   });
 });
 

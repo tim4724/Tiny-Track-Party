@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>Trailer — Tiny Track Party</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="/gallery.css?v=__APP_V__">
+<link rel="stylesheet" href="/gallery-trailer.css?v=__APP_V__">
+</head>
+<body>
+<header>
+  <h1>TINY TRACK · TRAILER</h1>
+  <nav>
+    <a href="/gallery.html">Display</a>
+    <a href="/gallery-controller.html">Phone</a>
+    <a href="/gallery-tracks.html">Tracks</a>
+    <a href="/gallery-assets.html">Assets</a>
+    <a href="/gallery-landmarks.html">Landmarks</a>
+    <a href="/gallery-dust.html">Dust</a>
+    <a href="/gallery-artwork.html">Artwork</a>
+    <a href="/gallery-trailer.html" class="active" aria-current="page">Trailer</a>
+    <a href="/gallery-brand.html">Brand assets</a>
+    <a href="/gallery-sounds.html">Sounds</a>
+    <a href="/gallery-music.html">Music</a>
+    <a href="/gallery-shots.html">Screens</a>
+    <a href="/licenses.html">Licenses</a>
+  </nav>
+</header>
+<main class="trailer-page">
+  <section id="studio" aria-label="Trailer studio" hidden>
+    <h2>Trailer studio</h2>
+    <div class="trailer-heading">
+      <h3>Clips</h3>
+      <div class="picker" id="cups" role="group" aria-label="Cups the clips come from"></div>
+      <div class="picker" id="moments" role="group" aria-label="Moments the clips show"></div>
+      <button type="button" class="ctrl primary" id="random">10 random clips</button>
+      <output id="studio-status" role="status"></output>
+    </div>
+    <p class="trailer-note">Each clip is a moment on a track. Pick a camera to see its still, play it live in place, then add the takes you want to the trailer.</p>
+    <div id="clips" class="clip-grid"></div>
+
+    <div class="trailer-heading">
+      <h3 id="reel-title">Trailer</h3>
+      <button type="button" class="ctrl" id="undo" disabled title="Undo (⌘Z)">Undo</button>
+      <button type="button" class="ctrl" id="redo" disabled title="Redo (⇧⌘Z)">Redo</button>
+      <button type="button" class="ctrl" id="sound" aria-pressed="true">Sound on</button>
+      <button type="button" class="ctrl primary" id="save" disabled>Save trailer</button>
+      <output id="save-status" role="status"></output>
+    </div>
+    <p class="trailer-note">Drag clips to reorder them and select one to cut it. Click the ruler or the song to play the trailer from there; a clip still being filmed plays live until its footage is in. Dragging a clip’s Start or Length shows that frame. Keys: Space plays and pauses, Home goes to the start, ← and → select the clip before or after, Delete removes the selected clip. Save writes the trailer to scripts/trailer/trailer.json, and <code>npm run trailer</code> renders it.</p>
+    <div class="timeline" id="timeline">
+      <div class="timeline-ruler" id="ruler" title="Play the preview from here"></div>
+      <ol class="timeline-clips" id="reel" aria-label="Clips, in the order they play"></ol>
+      <div class="timeline-music" id="music-lane" title="Play the preview from here">
+        <canvas id="waveform" aria-hidden="true"></canvas>
+        <span id="music-label" class="music-label"></span>
+      </div>
+      <div class="timeline-head" id="playhead" hidden></div>
+    </div>
+    <div class="trailer-song">
+      <label class="trailer-music">Music <select id="music"></select></label>
+      <label class="inspector-range song-from">Song from <input type="range" id="music-from" min="0" step="0.1"> <output id="music-from-out"></output></label>
+    </div>
+
+    <div class="editor">
+      <figure class="editor-preview">
+        <div class="clip-media" id="stage">
+          <div class="stage-slot" id="slot-0"><img alt=""><video playsinline preload="auto"></video></div>
+          <div class="stage-slot" id="slot-1"><img alt=""><video playsinline preload="auto"></video></div>
+          <p id="preview-wait" class="clip-wait">Add a moment to start the trailer.</p>
+        </div>
+        <div class="clip-actions preview-controls">
+          <button type="button" class="ctrl primary" id="show-play">▶ Play trailer</button>
+          <output id="show-time"></output>
+        </div>
+        <figcaption id="preview-status" class="trailer-note"></figcaption>
+        <audio id="song" preload="auto"></audio>
+      </figure>
+
+      <div class="inspector" id="inspector" hidden>
+        <strong id="clip-title"></strong>
+        <div class="source-bar" id="source-bar" title="The footage filmed for this clip, and its cut in it" aria-hidden="true">
+          <div class="source-cut" id="source-cut"></div>
+          <div class="source-head" id="source-head"></div>
+        </div>
+        <div class="clip-cameras" id="clip-cameras"></div>
+        <label class="inspector-range">Start <input type="range" id="clip-start"> <output id="clip-start-out"></output></label>
+        <label class="inspector-range">Length <input type="range" id="clip-length"> <output id="clip-length-out"></output></label>
+        <div class="clip-actions">
+          <button type="button" class="ctrl primary" id="clip-play">▶ Play clip</button>
+          <button type="button" class="ctrl" id="clip-join" title="How this clip follows the one before">Dissolve in</button>
+          <button type="button" class="ctrl" id="clip-hud">HUD</button>
+          <button type="button" class="ctrl" id="clip-earlier">◀ Earlier</button>
+          <button type="button" class="ctrl" id="clip-later">Later ▶</button>
+          <button type="button" class="ctrl" id="clip-remove">Remove</button>
+        </div>
+        <output id="clip-status" role="status"></output>
+      </div>
+    </div>
+  </section>
+
+  <section aria-labelledby="current-title">
+    <h2 id="current-title">Current trailer</h2>
+    <p class="trailer-note">The cut the welcome board plays.</p>
+    <video id="current" class="trailer-video" controls preload="metadata" playsinline></video>
+  </section>
+</main>
+<script type="module" src="/gallery-trailer.js?v=__APP_V__"></script>
+</body>
+</html>

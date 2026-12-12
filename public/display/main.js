@@ -222,6 +222,13 @@ if (isPreview) {
   scene.followCam = params.get('cam') === 'follow';
   scene.showDividers = params.get('dividers') !== '0';
   scene.showHud = params.get('hud') !== '0';
+  // `?fixedstep=60`: the race steps 1/60 s a frame from its very first, so a shot
+  // replayed by another page is the race the trailer captured
+  // (scripts/trailer/clip.mjs). A frame on the wall clock would make it another race.
+  const steps = parseFloat(params.get('fixedstep'));
+  if (steps > 0) scene.setFixedStep(1 / steps);
+  // `?countdown=0`: the race counts down unseen (a trailer shot of the launch).
+  if (params.get('countdown') === '0') el('countdown').style.setProperty('display', 'none', 'important');
 }
 scene.orbit = true;
 scene.coverage = true; // the lobby covers its attract race in cuts between battles and chases
@@ -1488,6 +1495,7 @@ if (isPreview) {
     {
       scenario,
       players: _int(params.get('players'), 4),
+      cells: _int(params.get('cells'), null),
       host: params.get('host') === null ? null : _int(params.get('host'), 0),
       picked: params.get('picked') || false,  // lobby scenario: post-pick chrome ('cup'|'track'|'random'; legacy '1' = cup)
       // ?seed=: the race's item/wander seed. Harness races are otherwise pinned to

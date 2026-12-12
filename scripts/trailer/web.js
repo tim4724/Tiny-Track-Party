@@ -14,7 +14,7 @@
 //
 // The Paper Balloon apps play this file from paperballoon.games/games-manifest.json and cache it
 // by URL forever, so a recut must ship under a new name (trailer-v2.mp4, …): bump OUT,
-// display/index.html and tests/trailer-web.test.js, then the manifest's `video` in
+// display/index.html, gallery-trailer.js and tests/trailer-web.test.js, then the manifest's `video` in
 // Couch-Games and its bundled copies in Couch-Games-Controller.
 
 const { execFileSync } = require('child_process');

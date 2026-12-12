@@ -19,6 +19,9 @@ test('the trailer is committed, within budget, and is what the welcome board pla
   assert.ok(mb <= BUDGET_MB, `trailer is ${mb.toFixed(1)} MB, over the ${BUDGET_MB} MB budget`);
   const html = fs.readFileSync(path.join(ROOT, 'public', 'display', 'index.html'), 'utf8');
   assert.match(html, /<video id="trailer-video" src="\/assets\/trailer\/trailer-v2\.mp4"/);
+  // …and what the trailer studio shows as the current one.
+  const studio = fs.readFileSync(path.join(ROOT, 'public', 'gallery-trailer.js'), 'utf8');
+  assert.match(studio, /'\/assets\/trailer\/trailer-v2\.mp4'/);
 });
 
 test('the trailer is H.264 + AAC with its index up front', () => {

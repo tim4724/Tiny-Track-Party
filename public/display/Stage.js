@@ -177,6 +177,9 @@ export class Stage {
     this._fixedDt = 0;       // >0: ignore the rAF clock entirely (see setFixedStep)
     this._clock = new FrameClock();   // rAF deltas to scene steps (see _loop)
     this._undrawn = false;   // step everything but the draw (see setUndrawn)
+    this._paced = false;     // fixed steps at the wall's speed (see setFixedStep)
+    this._paceMs = 0;
+    this._winding = false;   // inside fastForward
     // Draw with the renderer's own clock stopped: the chase rigs, the dust and
     // the clouds hold while the viewer's camera still flies. The landmark
     // gallery's paused race is a still of the moment, not a camera easing in on it.
@@ -202,7 +205,7 @@ export class Stage {
     // follows the lead battle from outside the circuit (CAM.FOLLOW — the rig is C++'s).
     this.followCam = false;
     this.showDividers = true;   // ?dividers=0; pushed to the renderer by _loop
-    // ?hud=0, the trailer's clean chase shot (scripts/trailer/shots.js lists what
+    // ?hud=0, the trailer's clean chase shot (scripts/trailer/clip.mjs lists what
     // goes): the cells draw no HUD, the renderer's steer bars included — pushed
     // like the dividers.
     this.showHud = true;
@@ -1326,10 +1329,34 @@ export class Stage {
   // Pairs with start() + pauseAfterFrame() to advance exactly one frame per call.
   // 0 (the default) restores the real clock. _timeScale still applies, so a shot can
   // be stepped in slow motion without changing the step.
-  setFixedStep(sec) {
+  //
+  // `paced`: the same steps at the WALL's speed, for a live page replaying a shot
+  // (the trailer studio's player). One step a refresh would play a 120 Hz panel at
+  // double speed, so each refresh takes the whole steps of wall time since the
+  // last, all but one of them undrawn, and a refresh owed none draws nothing.
+  setFixedStep(sec, paced = false) {
     const v = parseFloat(sec);
     this._fixedDt = Number.isFinite(v) && v > 0 ? Math.min(v, 0.05) : 0;
+    this._paced = paced && this._fixedDt > 0;
+    this._paceMs = 0;
     return this._fixedDt;
+  }
+  // WIND THE RACE ON, NOW: `steps` turns of the loop at the fixed step, undrawn,
+  // inside this call rather than one a refresh. For a live page that has to reach
+  // a moment far into a race without sitting through it (the trailer studio's
+  // player). It is the loop's own body, so the race is the one the capture clock
+  // steps, and the next drawn frame shows what drawing all along would have.
+  fastForward(steps) {
+    if (!this._fixedDt) throw new Error('fastForward winds the fixed step: setFixedStep first');
+    const undrawn = this._undrawn, running = this._running;
+    this._undrawn = this._running = this._winding = true;
+    try {
+      for (let i = 0; i < steps; i++) this._loop(this._last);
+    } finally {
+      this._winding = false;
+      this._undrawn = undrawn;
+      this._running = running;
+    }
   }
   // Render exactly one more frame with the state set so far, then halt. Gallery
   // previews hold a still this way instead of redrawing an unchanged scene at
@@ -1445,6 +1472,7 @@ export class Stage {
   _loop(t) {
     if (!this._running) return;
     const rawMs = t - this._last; // true rAF cadence (pre-clamp) for the FPS meter
+    if (this._paced && !this._winding && !this._pace(t, rawMs)) return;
     // One global dt drives EVERYTHING downstream (sim, cosmetics, camera
     // damping), so the DEBUG slow-mo scale here slows the whole scene uniformly.
     // rawMs stays real → the FPS meter is honest. Clamped at BOTH ends: start()
@@ -1463,6 +1491,7 @@ export class Stage {
     // time and not the wall's, which a frame drawn in 300 ms would otherwise be.
     this._clockMs += dt * 1000;
     if (this.onFrame) this.onFrame(dt, this._clockMs);
+    this._spinChips();
     if (!this.display) { this._scheduleNext(); return; }
     const hiddenIdle = this._hiddenIdle(t);
     if (this._hiddenIdling && !hiddenIdle) {
@@ -1491,7 +1520,6 @@ export class Stage {
       this._scheduleNext();
       return;
     }
-    this._spinChips();
     this._adaptScale(t);
 
     const ids = this._syncCells();
@@ -1693,8 +1721,26 @@ export class Stage {
     if (this.perf.watching) this.perf.cpu(this.display.profileTotal());
   }
 
-  // Tail of every iteration: idle if asked, else queue the next frame.
+  // A paced fixed step's share of this refresh (setFixedStep): the whole steps of
+  // wall time that have passed, all but the last wound on undrawn here. False when
+  // none has, and the refresh is skipped. The backlog is capped, so a stalled tab
+  // comes back slow rather than winding through the stall.
+  _pace(t, rawMs) {
+    const stepMs = this._fixedDt * 1000;
+    this._paceMs = Math.min(this._paceMs + Math.max(rawMs, 0), 15 * stepMs);
+    const steps = Math.floor(this._paceMs / stepMs);
+    this._paceMs -= steps * stepMs;
+    if (steps > 1) this.fastForward(steps - 1);
+    if (steps) return true;
+    this._last = t;
+    this._scheduleNext();
+    return false;
+  }
+
+  // Tail of every iteration: idle if asked, else queue the next frame. Not inside
+  // fastForward, whose turns are its own and queue nothing.
   _scheduleNext() {
+    if (this._winding) return;
     // Post-present hook — the drawing buffer still holds this frame's pixels, so
     // a same-task canvas readback here works.
     if (this.onAfterFrame) this.onAfterFrame();

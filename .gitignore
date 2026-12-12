@@ -38,7 +38,7 @@ public/assets/audio/music/candidates/
 /worktrees/
 native/build/
 # Trailer renders — frames, per-shot clips and the cut master (a 4K/60 master runs to
-# hundreds of MB). Wholly derived from scripts/trailer/shots.js, and the shot seeds are
+# hundreds of MB). Wholly derived from scripts/trailer/trailer.json, and the shot seeds are
 # pinned there, so `npm run trailer` reproduces the same film: the bytes are an output,
 # not a source. Publish the master from a release, don't commit it.
 artwork/trailer/

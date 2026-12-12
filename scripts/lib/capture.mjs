@@ -151,6 +151,10 @@ export async function launchBrowser({ realUser = true, headed = false, fixedFram
   // Linux (CI) has no GPU to ask for and keeps SwiftShader.
   const args = ['--mute-audio'];
   if (process.platform === 'darwin') args.push('--use-angle=metal');
+  // Under the capture clock the pump is the page's only clock, so the browser's
+  // own frame-rate cap does nothing but make each readback wait for a vsync: a
+  // 1080p screenshot took 33 ms with it and 21 ms without.
+  if (fixedFrames) args.push('--disable-frame-rate-limit', '--disable-gpu-vsync');
   const browser = await chromium.launch({ headless: !headed, args });
   async function context(opts = {}) {
     const ctx = await browser.newContext(opts);

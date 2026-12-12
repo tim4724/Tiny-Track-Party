@@ -4,6 +4,7 @@
 // The deployed gallery reads those static files directly.
 const fs = require('node:fs');
 const path = require('node:path');
+const { readJson, refuseRemote } = require('./local-api.js');
 
 const galleryDir = path.join(__dirname, '..', 'public', 'assets', 'artwork');
 const candidateDir = path.join(__dirname, '..', 'scratch', 'artwork-candidates');
@@ -14,24 +15,8 @@ const nextFiles = {
 };
 const galleryFile = path.join(galleryDir, 'gallery.json');
 const idPattern = /^[a-z0-9][a-z0-9-]{0,79}$/;
-const localAddress = /^(127\.0\.0\.1|::1|::ffff:127\.0\.0\.1)$/;
-const localHost = /^(127\.0\.0\.1|localhost|\[::1\])(?::\d+)?$/i;
 const preparing = new Map();
 let renderQueue = Promise.resolve();
-
-async function readJson(request) {
-  let size = 0;
-  const chunks = [];
-  for await (const chunk of request.iterator({ destroyOnReturn: false })) {
-    size += chunk.length;
-    if (size > 64 * 1024) {
-      request.resume();
-      throw new Error('Request is too large.');
-    }
-    chunks.push(chunk);
-  }
-  return JSON.parse(Buffer.concat(chunks));
-}
 
 function readCandidate(id) {
   if (!idPattern.test(id) || !fs.existsSync(path.join(candidateDir, `${id}.jpg`))) return null;
@@ -125,16 +110,8 @@ function saveGallery(ids, basedOn, brandFrames) {
 }
 
 async function artworkRoute(req, res, pathname, scheme, sendJson) {
-  if (!localAddress.test(req.socket.remoteAddress) || !localHost.test(req.headers.host)) {
-    sendJson(res, 403, { error: 'The artwork editor is available on localhost.' });
-    return;
-  }
+  if (refuseRemote(req, res, scheme, sendJson)) return;
   const origin = `${scheme}://${req.headers.host}`;
-  if (req.method === 'POST' && (req.headers.origin !== origin ||
-      req.headers['content-type']?.split(';')[0] !== 'application/json')) {
-    sendJson(res, 403, { error: 'Open the editor on this server.' });
-    return;
-  }
 
   const candidate = /^\/api\/artwork-(candidate|preview)\/([^/]+)\.jpg$/.exec(pathname);
   if (candidate && req.method === 'GET') {

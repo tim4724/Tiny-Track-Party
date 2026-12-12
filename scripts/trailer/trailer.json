@@ -1,0 +1,14 @@
+{
+  "music": "vivacity",
+  "musicFrom": 0,
+  "shots": [
+    {"id":"01-tidepool-launch-4fcb73-1p","title":"Tidepool: off the grid","track":"tidepool","scenario":"chain","camera":"1p","seed":64493,"seconds":3.05,"warmup":3.1},
+    {"id":"02-cove-landmark-1b7ae4-1p","title":"Cove: past the pirate ship","track":"cove","scenario":"racing","camera":"1p","seed":10170,"seconds":4,"warmup":14.55,"hud":true},
+    {"id":"03-glacier-landmark-fd3f5a-follow","title":"Glacier: past the penguin chute","track":"glacier","scenario":"racing","camera":"follow","seed":61832,"seconds":4,"warmup":35.367},
+    {"id":"04-flurry-monster-808c3e-2p","title":"Flurry: monster truck","track":"flurry","scenario":"racing","camera":"2p","seed":56434,"seconds":5,"warmup":6.75,"hud":true},
+    {"id":"05-ribbon-landmark-790144-4p","title":"Ribbon: past the village church","track":"ribbon","scenario":"racing","camera":"4p","seed":55292,"seconds":4,"warmup":12.167,"hud":true},
+    {"id":"06-gulch-landmark-b754f4-2p","title":"Gulch: past the stamp mill","track":"gulch","scenario":"racing","camera":"2p","seed":53937,"seconds":4,"warmup":39.167,"hud":true},
+    {"id":"07-wash-impact-2f7b9d-4p","title":"Wash: rocket hit","track":"wash","scenario":"racing","camera":"4p","seed":51990,"seconds":4,"warmup":5.683,"hud":true},
+    {"id":"08-skyline-race-be1001-4p","title":"Skyline: racing","track":"skyline","scenario":"racing","camera":"4p","players":4,"seed":54269,"seconds":4.5,"warmup":18.25,"hud":true}
+  ]
+}

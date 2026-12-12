@@ -102,6 +102,10 @@ Review the launcher icons, link preview, tvOS Top Shelf and web landing assets a
 
 The gallery also previews the 3000×2000 Tiny Track App Clip header. Run `npm run bake:appclip` to capture the four-player scene at 3:2 with its HUD. The command uses the same emsdk and Filament setup as the web engine build and keeps its capture renderer under `native/build/web-app-clip/`. Copy the baked JPEG to `store/appclip/` in the Paper Balloon Controller repo for App Store Connect.
 
+## Trailer
+
+Open `/gallery-trailer.html` on the dev server to make a new trailer. **10 random clips** picks ten moments (launch, racing, a set piece, a rocket, a hit, a monster truck) on ten tracks. The toggles beside it narrow a batch to some cups' tracks or to some kinds of moment. Each card shows a still of its take with the chosen camera (1P, 2P or 4P split, or the overview of the lead battle) and plays the take live in place, with pause and mute. The game's HUD is off unless a card turns it on. **Add to trailer** puts a take on the timeline as a clip with its own cut. Drag clips to reorder them, and select one to change its start, length, camera, HUD, or whether it dissolves or cuts in from the clip before. A clip's footage is filmed with three seconds to spare at each end, so trimming within that is instant. Under the clips is the song's waveform, so cuts can land on the beat, with where in the song the trailer starts. The preview plays the timeline in the page from each clip's footage (a clip not filmed yet plays live, as its card does), so it follows every change at once, and Undo / Redo (⌘Z / ⇧⌘Z) step through the edits. **Save trailer** writes the trailer, song included, to `scripts/trailer/trailer.json`. Then `npm run trailer` films it in 4K and `npm run trailer:web` makes the copy the welcome board plays. Everything else stays in `scratch/trailer-studio/`.
+
 ## Tech Stack
 
 The engine uses C++17 and the renderer uses C++20. The web apps use vanilla JavaScript and ES modules. The repo's Blender scripts generate the toy-car models. The local server uses only Node.js built-ins.

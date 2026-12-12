@@ -7,7 +7,7 @@ import { FPS } from './artwork-scenes.mjs';
 import { captureArtwork } from './lib/artwork-capture.mjs';
 import { encode, launchBrowser } from './lib/capture.mjs';
 
-const landmarks = {
+export const landmarks = {
   tidepool: ['headland-arch', 'reef-stacks', 'lifeboat-station', 'tidepool-cottages'],
   cove: ['pirate-lookout', 'pirate-ship', 'pirate-stockade', 'skull-rock'],
   driftwood: ['driftwood-forts', 'boat-huts', 'lighthouse-dune'],
