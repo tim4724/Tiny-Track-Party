@@ -1336,11 +1336,7 @@ class GameCoordinator(
         val seats = TtpJson.strOrEmpty(Ttp.ttp_ui_roster_seats_room_json(
             net.roomHandle, TtpJson.arg(net.hostIdJson)))
         val grid = TtpJson.arr(Ttp.ttp_ui_seat_grid_json(TtpJson.arg(seats)))
-        state.seats.clear()
-        for (i in 0 until grid.length()) {
-            val d = grid.optJSONObject(i) ?: continue
-            state.seats.add(GameState.Seat.from(d, i))
-        }
+        state.updateSeats(grid)
 
         // The join plink, and the attract demo's debounce. Both ride the roster
         // render on the web for the same reason they do here: this is the one place

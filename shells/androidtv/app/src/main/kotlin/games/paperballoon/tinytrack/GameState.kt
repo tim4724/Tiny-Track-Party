@@ -127,9 +127,16 @@ class GameState {
     /**
      * One entry per grid cell, already padded to `maxPlayers` with open seats by
      * `ttp_ui_seat_grid_json`. The padding is the model's job precisely so three
-     * shells cannot pad differently.
+     * shells cannot pad differently. Compose compares the whole grid by value,
+     * so an identical refresh publishes nothing.
      */
-    val seats = mutableStateListOf<Seat>()
+    var seats by mutableStateOf<List<Seat>>(emptyList())
+
+    fun updateSeats(grid: JSONArray) {
+        seats = (0 until grid.length()).mapNotNull { i ->
+            grid.optJSONObject(i)?.let { Seat.from(it, i) }
+        }
+    }
 
     data class Seat(
         val index: Int,

@@ -296,6 +296,12 @@ object Scenarios {
     private fun apply(id: String, game: GameCoordinator): Plan? {
         val state = game.state
 
+        fun resetEmptyLobby() {
+            // The dock needs every placeholder from the first frame to anchor the join ticket.
+            state.seats = List(game.proto.maxPlayers) { GameState.Seat.open(it) }
+            state.cupSlot = null
+        }
+
         when (id) {
             // NOT A SCREEN ON THIS PLATFORM, and `RootScreen`'s own comment says why:
             // the web's title board exists to collect the user GESTURE that unlocks
@@ -317,17 +323,7 @@ object Scenarios {
                 previewProgress(game)
                 game.show(GameState.Screen.LOBBY)
                 game.releaseScene()
-                // A FULL DOCK OF OPEN SEATS, not an empty one. `display/index.html`
-                // ships the same placeholders statically for its pre-JS paint,
-                // because the dock is part of the board from the first frame — and
-                // with no dock the rails have no floor to stop at, so the join
-                // ticket centred on the whole screen and sat 50 px low.
-                //
-                // `maxPlayers`, which is what the seat grid pads to, NOT how many
-                // this launch seats: a two-player couch still shows a full dock.
-                state.seats.clear()
-                state.seats.addAll((0 until game.proto.maxPlayers).map { GameState.Seat.open(it) })
-                state.cupSlot = null
+                resetEmptyLobby()
                 return Plan(needsScene = false)
             }
 
@@ -352,9 +348,7 @@ object Scenarios {
                 // The card's circuit (`--es ttpTrack`), or the saved pick of whatever
                 // launched before it.
                 trackOverride?.let { game.net.setTrack(it) }
-                state.seats.clear()
-                state.seats.addAll((0 until game.proto.maxPlayers).map { GameState.Seat.open(it) })
-                state.cupSlot = null
+                resetEmptyLobby()
                 game.net.fakeRoom(ROOM_CODE)
             }
 
@@ -366,9 +360,7 @@ object Scenarios {
                 previewProgress(game)
                 game.show(GameState.Screen.LOBBY)
                 trackOverride?.let { game.net.setTrack(it) }
-                state.seats.clear()
-                state.seats.addAll((0 until game.proto.maxPlayers).map { GameState.Seat.open(it) })
-                state.cupSlot = null
+                resetEmptyLobby()
                 game.net.fakeRoom(ROOM_CODE)
                 val gaveUp = id == "disconnected"
                 state.link = GameState.LinkView(
@@ -724,10 +716,7 @@ object Scenarios {
         val wire = JSONArray()
         for (s in scriptedSeats()) wire.put(s.wire())
         val grid = TtpJson.arr(Ttp.ttp_ui_seat_grid_json(TtpJson.arg(wire.toString())))
-        state.seats.clear()
-        for (i in 0 until grid.length()) {
-            grid.optJSONObject(i)?.let { state.seats.add(GameState.Seat.from(it, i)) }
-        }
+        state.updateSeats(grid)
     }
 
     /** A finished board over the bench race this card launched — the engine's
