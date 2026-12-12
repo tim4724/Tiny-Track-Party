@@ -300,6 +300,7 @@ private struct ItemSlot: View {
 
     var body: some View {
         let shape = RoundedRectangle(cornerRadius: Self.corner, style: .continuous)
+        let spinning = rolling != nil
         ZStack {
             if let key = shown {
                 shape.fill(Tokens.surface).overlay(icon(key))
@@ -327,8 +328,8 @@ private struct ItemSlot: View {
         // return the track to `initialValue`: it halts on whatever frame it was
         // drawing, so a slot that had rolled rested up to 12% oversized and 4°
         // tilted, eating the gap under the name chip.
-        .keyframeAnimator(initialValue: Pose(), repeating: rolling != nil) { view, p in
-            let p = rolling == nil ? Pose() : p
+        .keyframeAnimator(initialValue: Pose(), repeating: spinning) { view, p in
+            let p = spinning ? p : Pose()
             view.scaleEffect(p.scale).rotationEffect(.degrees(p.tilt)).brightness(p.bright)
         } keyframes: { _ in
             KeyframeTrack(\.scale) {
@@ -398,7 +399,7 @@ private struct ItemSlot: View {
             // A cancelled spin (the item changed mid-roll) just stops: both
             // tracks return to their resting pose on their own, which is the
             // whole reason there is no state to put back any more.
-            if Task.isCancelled { rolling = nil; return }
+            if Task.isCancelled { return }
             // `readyTick` already landed it.
             if rolling == nil { return }
         }
