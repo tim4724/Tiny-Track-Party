@@ -1069,6 +1069,10 @@ scale ladder, pacing and detail settings are unchanged.
   scene so rotating back to a slot reuses its hardware primitive. On
   `279d14d01acf`, used for these races and browser measurements, the
   same holds also prevented eviction when only the draw range changed.
+  The subsequent pin `096c3411a81e` includes [Filament PR #10934](https://github.com/google/filament/pull/10934),
+  which handles range-only changes in the engine. Switching buffer pairs
+  still benefits from the holds. See the [patch and regression test](render-review/filament-draw-range.patch)
+  and [standalone measurements](render-review/filament-draw-range/README.md).
 
 **Browser measurements** in Chromium at a 1920×1080 viewport. Each race
 ran 1,200 fixed steps at 60 Hz after ten warm-up frames, seed 1234, with
