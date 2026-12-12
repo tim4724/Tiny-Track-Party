@@ -111,7 +111,8 @@ export class DebugSolo {
       this.held.add(c);
     };
     this._onKeyUp = (e) => this.held.delete(e.code);
-    window.addEventListener('keydown', this._onKeyDown);
+    // Claim driving keys before the corner controls see keyboard activity.
+    window.addEventListener('keydown', this._onKeyDown, { capture: true });
     window.addEventListener('keyup', this._onKeyUp);
     // A blur (alt-tab) drops every held key so the car doesn't steer into the
     // wall while the page is unfocused.

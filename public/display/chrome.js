@@ -9,7 +9,7 @@ const el = (id) => document.getElementById(id);
 // the corner buttons (which share the top-right with each cell's place/lap
 // readout) fade, and the mouse pointer goes with them — this is a TV surface,
 // so a parked arrow is litter on the track. One class on <html> drives both
-// (display.css), and any mouse move / tap / key press brings them back.
+// (display.css), and pointer activity and unclaimed keys bring them back.
 //
 // Armed ONLY while a race is actually running, since a vanished cursor is a
 // trap wherever there's something to click: the welcome board, the lobby and
@@ -36,8 +36,12 @@ export function holdRaceChrome() {
   document.documentElement.classList.remove('chrome-idle');
 }
 
-// Any pointer or key activity re-arms the idle timer.
-for (const ev of ['pointermove', 'pointerdown', 'keydown']) {
+// DebugSolo claims its keys during capture. Steering would otherwise
+// keep the controls over the player's place badge for the entire race.
+window.addEventListener('keydown', (event) => {
+  if (!event.defaultPrevented) revealRaceChrome();
+});
+for (const ev of ['pointermove', 'pointerdown']) {
   window.addEventListener(ev, revealRaceChrome, { passive: true });
 }
 

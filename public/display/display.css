@@ -1054,8 +1054,8 @@ html.cam-free #scene { touch-action: none; }
    lives inside that one, unlayered on #scene — so nothing the race paints can
    reach over the row whatever z-index it is later given. Nothing is nudged out
    of the way either: the badge is placed from its own cell and stays there.
-   What resolves the overlap is the auto-hide: a few seconds without a mouse or a
-   key and the row fades off the badge entirely (html.chrome-idle below). The
+   What resolves the overlap is the auto-hide: a few seconds without a mouse or
+   an unclaimed key and the row fades off the badge (html.chrome-idle below). The
    fade is the ROW's transition, which leaves each button's own .icon-btn
    hover/press transitions untouched. */
 #corner-btns {
@@ -1083,8 +1083,8 @@ html.cam-free #scene { touch-action: none; }
    the welcome board, the lobby, the results, or behind the pause overlay, where
    a vanished cursor would strand a mouse user mid-click). The corner row fades
    off the place/lap readout, and the mouse pointer goes with it: this is a TV
-   surface, and an arrow parked over the track is nothing but litter. Any input
-   brings both straight back.
+   surface, and an arrow parked over the track is nothing but litter. Pointer
+   activity and unclaimed keys bring both straight back.
    `html.chrome-idle *` (0,1,1) is deliberately more specific than the .btn /
    .icon-btn `cursor: pointer` rules (0,1,0), so hovering one of those can't
    resurrect the arrow regardless of stylesheet order. */
