@@ -145,6 +145,27 @@ test('fastlane: a release supersedes an unacknowledged turn at the send floor', 
   });
 });
 
+test('fastlane: the first packet of a replacement offer starts a new sequence', async () => {
+  const ctx = await bringUpLink();
+  const { connectPair } = require('./wire-compat/rtc.js');
+  const { PartyFastlane } = H.kit();
+  H.withFakeClock((clock) => {
+    const { displayCh } = pairAndOpen(ctx);
+    ctx.net.sendControl({ s: 1 }, clock.now);
+    clock.flush();
+    const oldInput = displayCh.onmessage;
+    ctx.display.handleSignal(1, { __rtc: 'offer', sdp: { type: 'offer', sdp: 'v=0' } });
+    const replacement = new PartyFastlane({ selfIndex: 1, sendSignal() {} });
+    connectPair(replacement, 0, ctx.display, 1);
+    oldInput({ data: JSON.stringify({ ps: 99, h: [{ s: 0 }] }) });
+    replacement.enqueue(0, { s: -1 });
+    clock.flush();
+    assert.equal(displayCh.readyState, 'closed');
+    assert.deepEqual(ctx.applied.map(({ ev }) => ev.s), [1, -1]);
+    replacement.closeAll();
+  });
+});
+
 test('fastlane: every CONTROL sample the phone sends is applied exactly once by C++', async () => {
   const ctx = await bringUpLink();
   H.withFakeClock((clock) => {

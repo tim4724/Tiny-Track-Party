@@ -32,6 +32,17 @@ function shell(rel) {
 const FASTLANE = `${KOTLIN}/Fastlane.kt`;
 const NET = `${KOTLIN}/PartyNet.kt`;
 
+test('Android checks peer ownership after the observer hop and channel identity on input', () => {
+  const src = shell(FASTLANE);
+  assert.match(src, /main\.post \{ if \(peers\[from\]\?\.observer === this\) block\(\) \}/);
+  for (const fn of ['emitIceCandidate', 'onChannelMessage', 'onChannelState', 'onConnectionState']) {
+    assert.ok(src.includes(`postIfCurrent { ${fn}(`), `unguarded ${fn} callback`);
+  }
+  assert.match(src, /if \(peers\[from\]\?\.observer === this\) adoptChannel\(from, dc\)\s+else releaseChannel\(dc\)/);
+  const input = src.match(/private fun onChannelMessage\([^]*?\n {4}\}/)[0];
+  assert.match(input, /peer\.channel !== channel[^]*return[^]*ttp_link_inbound/);
+});
+
 test('the signal key is the kit\'s, spelled once', () => {
   const kit = read('partyplug/PartyFastlane.js');
   assert.match(kit, /var RTC_KEY = '__rtc'/, 'premise: the kit\'s envelope key moved');

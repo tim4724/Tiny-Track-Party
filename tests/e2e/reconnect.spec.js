@@ -169,6 +169,30 @@ test('a phone whose link gave up redials the moment the network comes back', asy
   await expect(page.locator('#players')).toContainText('Alice');
 });
 
+test('a replacement tab can steer immediately on the same live relay seat', async ({ page, browser }) => {
+  const roomCode = await openDisplay(page);
+  const first = await joinController(browser, roomCode, 'Alice');
+  const fastlaneUp = () => window.__net.fastlane?.isOpen(0);
+  await first.waitForFunction(fastlaneUp);
+  // Observe only inputs applied by the display's native DataChannel receiver.
+  await page.evaluate(() => {
+    const lane = window.__net.fastlane;
+    const apply = lane.onInput;
+    lane.onInput = (id, ev) => { window.__lastSteer = ev.s; apply(id, ev); };
+  });
+  await first.evaluate(() => window.__net.sendControl({ s: 1 }));
+  await page.waitForFunction(() => window.__lastSteer === 1);
+  const next = await first.context().newPage();
+  await next.goto('/' + roomCode);
+  await next.fill('#name-input', 'Alice');
+  await next.click('#join-btn');
+  await next.waitForFunction(fastlaneUp);
+  await expect(first.locator('#conn-title')).toHaveText('Opened on another tab');
+  expect(await first.evaluate(() => window.__net.fastlane === null)).toBe(true);
+  await next.evaluate(() => window.__net.sendControl({ s: -1 }));
+  await page.waitForFunction(() => window.__lastSteer === -1, null, { timeout: 5000 });
+});
+
 test('the fastlane reopens when a crashed display comes back', async ({ page, browser }) => {
   // While the display is away its relay slot is empty, so an offer sent then is
   // never answered — and a peer left waiting on one makes the phone's open(0)

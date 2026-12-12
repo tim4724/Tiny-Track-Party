@@ -1,13 +1,11 @@
 // NativePartyFastlane — the fastlane's NETCODE on the native party layer
-// (ttp_party.h's ttp_link_* entry points), with the WebRTC handshake untouched.
+// (ttp_party.h's ttp_link_* entry points).
 //
 // PartyFastlane mixes two concerns in one class: the handshake (RTCPeerConnection,
 // offer/answer, ICE, glare) which must stay JS, and the netcode (resend ring +
 // TTL, implicit per-event seq, cumulative ack, receive dedup, RTT EWMA, packet
-// classification) which is ported. Rather than refactor the shared kit fork, this
-// SUBCLASSES it and overrides exactly the netcode methods; everything else —
-// open(), _handleRtcSignal(), the channel open/close/error wiring, the watchdog,
-// _teardownPeer's cleanup — is inherited verbatim.
+// classification) which is ported. This subclass owns the Link for each
+// incoming offer. The handshake, watchdog and timers stay in the kit.
 //
 // Per-peer native state is one Link handle, created alongside the JS peer record
 // and disposed with it. Before every op the channel's real readyState is pushed
@@ -50,6 +48,18 @@ export async function init() {
 export function makeNativePartyFastlane(Base) {
   return class NativePartyFastlane extends Base {
     // ---- per-peer Link lifecycle ------------------------------------------
+    _handleRtcSignal(from, data) {
+      // The display only answers. Each offer comes from a new sender whose
+      // sequence starts over, even on a live relay slot (no peer_left).
+      // Keep a peer created solely to queue ICE ahead of its first offer.
+      if (data.__rtc === 'offer' && this.selfIndex != null) {
+        const old = this.peers.get(from);
+        if (old && (old._offered || old.channel)) this._teardownPeer(from);
+        this._ensurePeer(from)._offered = true;
+      }
+      return super._handleRtcSignal(from, data);
+    }
+
     _ensurePeer(peerIdx) {
       const existed = this.peers.get(peerIdx);
       const peer = super._ensurePeer(peerIdx);
@@ -60,6 +70,15 @@ export function makeNativePartyFastlane(Base) {
     _teardownPeer(peerIdx) {
       const peer = this.peers.get(peerIdx);
       const link = peer && peer._link;
+      if (peer) {
+        // A late close on the retired connection must never tear down the
+        // replacement by index. Detach before the kit closes both objects.
+        peer._link = 0;
+        peer.pc.onicecandidate = peer.pc.ondatachannel = peer.pc.onconnectionstatechange = null;
+        if (peer.channel) {
+          peer.channel.onopen = peer.channel.onmessage = peer.channel.onclose = peer.channel.onerror = null;
+        }
+      }
       super._teardownPeer(peerIdx);   // fires onPeerClosed, closes pc/channel
       if (link) fn.dispose(link);
     }
@@ -140,9 +159,8 @@ export function makeNativePartyFastlane(Base) {
     _wireChannel(peer, peerIdx, channel) {
       super._wireChannel(peer, peerIdx, channel);
       channel.onmessage = (e) => {
-        if (peer.channel !== channel) return;   // orphan from a rolled-back offer
+        if (!peer._link || peer.channel !== channel) return;
         this._resetWatchdog(peer, peerIdx);     // transport concern, stays JS
-        if (!peer._link) return;
         const text = String(e.data);
         // Longer than the Link reads: dropped before cwrap copies it onto the
         // wasm stack (NativePartyConnection's onmessage says why).

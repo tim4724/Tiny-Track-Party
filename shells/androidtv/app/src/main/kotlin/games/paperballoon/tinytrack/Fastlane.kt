@@ -92,7 +92,7 @@ class Fastlane(
     private var disposed = false
 
     /** Per-controller state: the connection, the adopted channel, the C++ Link handle. */
-    private class Peer(val pc: PeerConnection) {
+    private class Peer(val pc: PeerConnection, val observer: PeerObserver) {
         var channel: DataChannel? = null
         var link = 0
         var watchdog: Runnable? = null
@@ -160,8 +160,9 @@ class Fastlane(
         val f = factory ?: return
         val cfg = PeerConnection.RTCConfiguration(ice)
             .apply { sdpSemantics = PeerConnection.SdpSemantics.UNIFIED_PLAN }
-        val pc = f.createPeerConnection(cfg, PeerObserver(from)) ?: return
-        val peer = Peer(pc)
+        val observer = PeerObserver(from)
+        val pc = f.createPeerConnection(cfg, observer) ?: return
+        val peer = Peer(pc, observer)
         peer.link = Ttp.ttp_link_create()
         peers[from] = peer
         Log.i(TAG, "peer $from: offer received")
@@ -182,8 +183,8 @@ class Fastlane(
         peer.pc.createAnswer(
             object : SdpAdapter() {
                 override fun onCreateSuccess(desc: SessionDescription) {
-                    peer.pc.setLocalDescription(
-                        onSet {
+                    peer.observer.postIfCurrent {
+                        peer.pc.setLocalDescription(onSet {
                             if (peers[from] !== peer) return@onSet
                             Log.i(TAG, "peer $from: answer sent")
                             sendSignal(
@@ -194,9 +195,8 @@ class Fastlane(
                                         .put("type", "answer")
                                         .put("sdp", desc.description)),
                             )
-                        },
-                        desc,
-                    )
+                        }, desc)
+                    }
                 }
             },
             MediaConstraints(),
@@ -227,6 +227,7 @@ class Fastlane(
      * and handing the next offer a stale pc).
      */
     fun close(peerIdx: Int) {
+        queued.removeAll { it.first == peerIdx }
         val peer = peers.remove(peerIdx) ?: return
         Log.i(TAG, "peer $peerIdx: teardown (channel=${peer.channel != null}, inputs=${peer.inputs})")
         peer.watchdog?.let { main.removeCallbacks(it) }
@@ -234,11 +235,7 @@ class Fastlane(
         // the observer registered in onDataChannel, so skipping this leaks the
         // native observer plus the Kotlin object graph it pins on every
         // controller reconnect.
-        peer.channel?.let {
-            runCatching { it.unregisterObserver() }
-            runCatching { it.close() }
-            runCatching { it.dispose() }
-        }
+        peer.channel?.let { releaseChannel(it) }
         runCatching { peer.pc.close() }
         runCatching { peer.pc.dispose() }
         if (peer.link != 0) Ttp.ttp_link_dispose(peer.link)
@@ -259,6 +256,12 @@ class Fastlane(
 
     // -- the channel (forwarded from PeerObserver, already hopped to main) -----
 
+    private fun releaseChannel(channel: DataChannel, closeStream: Boolean = true) {
+        runCatching { channel.unregisterObserver() }.onFailure { Log.w(TAG, "Unregister channel", it) }
+        if (closeStream) runCatching { channel.close() }.onFailure { Log.w(TAG, "Close channel", it) }
+        runCatching { channel.dispose() }.onFailure { Log.w(TAG, "Dispose channel", it) }
+    }
+
     private fun emitIceCandidate(peerIdx: Int, candidate: IceCandidate) {
         sendSignal(
             peerIdx,
@@ -277,7 +280,7 @@ class Fastlane(
         // rolled-back offer shares the SCTP stream id, and close() would tear
         // down the adopted channel remotely (the kit's _wireChannel only nulls
         // the handlers for the same reason).
-        peer.channel?.let { if (it !== channel) runCatching { it.unregisterObserver() } }
+        peer.channel?.let { if (it !== channel) releaseChannel(it, closeStream = false) }
         peer.channel = channel
         peer.inputs = 0
         Log.i(TAG, "peer $peerIdx: data channel ${channel.label()}")
@@ -304,9 +307,9 @@ class Fastlane(
         }
     }
 
-    private fun onChannelMessage(peerIdx: Int, text: String) {
+    private fun onChannelMessage(peerIdx: Int, channel: DataChannel, text: String) {
         val peer = peers[peerIdx] ?: return
-        if (peer.link == 0) return
+        if (peer.channel !== channel || peer.link == 0) return
         resetWatchdog(peerIdx, peer)
         // The REAL readyState is pushed before every op: the Link's belief about
         // the channel is what decides whether its ack write counts.
@@ -366,6 +369,7 @@ class Fastlane(
     private fun resetWatchdog(peerIdx: Int, peer: Peer) {
         peer.watchdog?.let { main.removeCallbacks(it) }
         val r = Runnable {
+            if (peers[peerIdx] !== peer) return@Runnable
             Log.w(TAG, "peer $peerIdx: watchdog fired (no inbound in ${WATCHDOG_MS}ms)")
             close(peerIdx)
         }
@@ -391,8 +395,14 @@ class Fastlane(
      */
     private inner class PeerObserver(private val from: Int) : PeerConnection.Observer {
 
+        // The seat can change hands between libwebrtc's callback and the
+        // main-thread hop. Only the observer that owns the seat may act.
+        fun postIfCurrent(block: () -> Unit) {
+            main.post { if (peers[from]?.observer === this) block() }
+        }
+
         override fun onIceCandidate(candidate: IceCandidate) {
-            main.post { emitIceCandidate(from, candidate) }
+            postIfCurrent { emitIceCandidate(from, candidate) }
         }
 
         override fun onDataChannel(dc: DataChannel) {
@@ -403,22 +413,25 @@ class Fastlane(
                     val bytes = ByteArray(buffer.data.remaining())
                     buffer.data.get(bytes)   // must copy here — the buffer is reused after return
                     val text = bytes.toString(Charsets.UTF_8)
-                    main.post { onChannelMessage(from, text) }
+                    postIfCurrent { onChannelMessage(from, dc, text) }
                 }
 
                 override fun onStateChange() {
                     val state = runCatching { dc.state() }.getOrNull()
-                    main.post { onChannelState(from, dc, state) }
+                    postIfCurrent { onChannelState(from, dc, state) }
                 }
 
                 override fun onBufferedAmountChange(previousAmount: Long) {}
             })
-            main.post { adoptChannel(from, dc) }
+            main.post {
+                if (peers[from]?.observer === this) adoptChannel(from, dc)
+                else releaseChannel(dc)
+            }
         }
 
         override fun onConnectionChange(newState: PeerConnection.PeerConnectionState) {
             Log.i(TAG, "peer $from: connectionState=$newState")
-            main.post { onConnectionState(from, newState) }
+            postIfCurrent { onConnectionState(from, newState) }
         }
 
         // ICE state is the key P2P-reachability signal: CONNECTED = a candidate
