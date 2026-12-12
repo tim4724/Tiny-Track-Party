@@ -51,7 +51,8 @@ final class Fastlane {
         let observer: PeerObserver
         var channel: LKRTCDataChannel?
         var link: Int32 = 0
-        var watchdog: Timer?
+        var watchdog: Task<Void, Never>?
+        var deadline = ContinuousClock.now
         var pendingCandidates: [LKRTCIceCandidate] = []
         init(pc: LKRTCPeerConnection, observer: PeerObserver) {
             self.pc = pc
@@ -120,21 +121,20 @@ final class Fastlane {
         peer.link = ttp_link_create()
         peers[from] = peer
 
-        pc.setRemoteDescription(LKRTCSessionDescription(type: .offer, sdp: sdpText)) { err in
-            Task { @MainActor [weak self] in
-                guard let self, err == nil, let peer = self.peers[from], peer.pc === pc else { return }
-                self.drainPendingCandidates(peer)
-                peer.pc.answer(for: constraints) { answer, _ in
-                    Task { @MainActor in
-                        guard let answer, let peer = self.peers[from], peer.pc === pc else { return }
-                        peer.pc.setLocalDescription(answer) { _ in
-                            Task { @MainActor in
-                                self.sendSignal(from, ["__rtc": "answer",
-                                                       "sdp": ["type": "answer", "sdp": answer.sdp]])
-                            }
-                        }
-                    }
-                }
+        Task { @MainActor [weak self, weak peer] in
+            guard let peer, self?.peers[from] === peer else { return }
+            do {
+                try await pc.setRemoteDescription(LKRTCSessionDescription(type: .offer, sdp: sdpText))
+                guard self?.peers[from] === peer else { return }
+                self?.drainPendingCandidates(peer)
+                let answer = try await pc.answer(for: constraints)
+                guard self?.peers[from] === peer else { return }
+                try await pc.setLocalDescription(answer)
+                guard self?.peers[from] === peer else { return }
+                self?.sendSignal(from, ["__rtc": "answer",
+                                        "sdp": ["type": "answer", "sdp": answer.sdp]])
+            } catch {
+                if self?.peers[from] === peer { self?.close(from) }
             }
         }
     }
@@ -164,7 +164,9 @@ final class Fastlane {
     /// until ICE gives up ~30 s later, and handing the next offer a stale pc).
     func close(_ peerIdx: Int) {
         guard let peer = peers.removeValue(forKey: peerIdx) else { return }
-        peer.watchdog?.invalidate()
+        peer.watchdog?.cancel()
+        // Queued WebRTC callbacks for this index may outlive the connection.
+        peer.observer.owner = nil
         peer.channel?.delegate = nil
         peer.channel?.close()
         peer.pc.close()
@@ -191,6 +193,7 @@ final class Fastlane {
         // rolled-back offer shares the SCTP stream id, and close() would tear
         // down the adopted channel remotely (the kit's _wireChannel only nulls
         // the handlers for the same reason).
+        // Keep the peer's deadline until its replacement channel opens.
         if let previous = peer.channel, previous !== channel { previous.delegate = nil }
         peer.channel = channel
         channel.delegate = peer.observer
@@ -213,8 +216,9 @@ final class Fastlane {
         }
     }
 
-    fileprivate func onChannelMessage(_ peerIdx: Int, _ buffer: LKRTCDataBuffer) {
-        guard let peer = peers[peerIdx], peer.link != 0,
+    fileprivate func onChannelMessage(_ peerIdx: Int, _ channel: LKRTCDataChannel,
+                                      _ buffer: LKRTCDataBuffer) {
+        guard let peer = peers[peerIdx], peer.channel === channel, peer.link != 0,
               let text = String(data: buffer.data, encoding: .utf8) else { return }
         resetWatchdog(peerIdx, peer)
         // The REAL readyState is pushed before every op: the Link's belief
@@ -253,12 +257,22 @@ final class Fastlane {
     }
 
     private func resetWatchdog(_ peerIdx: Int, _ peer: Peer) {
-        peer.watchdog?.invalidate()
-        let t = Timer(timeInterval: Self.watchdogMs / 1000, repeats: false) { _ in
-            Task { @MainActor [weak self] in self?.close(peerIdx) }
+        // A steering packet only moves the deadline. Keep one sleeper per
+        // peer instead of allocating and scheduling a timer for every packet.
+        peer.deadline = .now + .milliseconds(Self.watchdogMs)
+        guard peer.watchdog == nil else { return }
+        peer.watchdog = Task { @MainActor [weak self, weak peer] in
+            while let peer, !Task.isCancelled {
+                let deadline = peer.deadline
+                do { try await Task.sleep(until: deadline, clock: .continuous) }
+                catch { return }
+                guard !Task.isCancelled, self?.peers[peerIdx] === peer else { return }
+                if ContinuousClock.now >= peer.deadline {
+                    self?.close(peerIdx)
+                    return
+                }
+            }
         }
-        RunLoop.main.add(t, forMode: .common)
-        peer.watchdog = t
     }
 
     private func nowMs() -> Double { Date().timeIntervalSince1970 * 1000 }
@@ -302,7 +316,7 @@ private final class PeerObserver: NSObject, LKRTCPeerConnectionDelegate, LKRTCDa
 
     func dataChannel(_ dataChannel: LKRTCDataChannel, didReceiveMessageWith buffer: LKRTCDataBuffer) {
         let idx = peerIdx
-        Task { @MainActor [weak self] in self?.owner?.onChannelMessage(idx, buffer) }
+        Task { @MainActor [weak self] in self?.owner?.onChannelMessage(idx, dataChannel, buffer) }
     }
 
     // Unused delegate requirements (data-channel-only peer; no media).
