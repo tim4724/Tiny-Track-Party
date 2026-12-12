@@ -117,7 +117,7 @@ only wrong in Settings, the Apps row, notifications and the share sheet. The fix
 is `res/mipmap-anydpi-v26/ic_launcher.xml` — an `<adaptive-icon>` naming two
 staged layers — and it is not only plumbing: the platform draws only part of the
 canvas and guarantees less, so the layers are their own composition and not the
-square icon cut in two (`scripts/bake-wordmark.mjs` owns that geometry).
+square icon cut in two (`scripts/bake-launcher.mjs` owns that geometry).
 `mipmap-nodpi/ic_launcher.png` is the pre-26 fallback, which minSdk keeps live.
 
 **The surface joins the view tree ONE FRAME LATE, and the cover is why.** Attach

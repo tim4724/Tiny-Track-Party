@@ -7,7 +7,7 @@
     "artwork:stills": "node scripts/capture-artwork.mjs",
     "bake:appclip": "node scripts/bake-appclip.mjs",
     "bake:cues": "node scripts/bake-cues.mjs",
-    "bake:icon": "node scripts/capture-car-thumbs.js --name vehicle-lemans --yaw 240 --pitch 23 --size 2048 --aspect 1.0 --frames 1 --bias 0 --out public/assets/brand/car-hero.png && npm run bake:wordmark",
+    "bake:icon": "node scripts/bake-launcher.mjs && npm run bake:wordmark",
     "bake:lite": "node scripts/bake-lite.mjs",
     "bake:shelf": "node scripts/bake-shelf.mjs",
     "build:androidtv": "shells/androidtv/scripts/build.sh",

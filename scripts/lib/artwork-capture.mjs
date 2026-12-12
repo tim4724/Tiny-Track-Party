@@ -3,9 +3,14 @@ import { displayURL, hideChrome } from './capture.mjs';
 
 const MAX_FRAMES = FPS * 180;
 
-// Stand the real scene up before the first step. Once gated, only the fixed
-// simulation clock moves the cars, camera, effects and HUD.
 export async function captureArtwork(page, originOrPort, recipe, scale) {
+  const frame = await prepareArtwork(page, originOrPort, recipe, scale);
+  return { png: await page.screenshot({ timeout: 60000 }), frame };
+}
+
+// Hold the requested frame so a caller can photograph it from several angles
+// or render separate parallax layers without advancing the simulation.
+export async function prepareArtwork(page, originOrPort, recipe, scale) {
   const { key, params, moment, camera } = recipe;
   await page.goto(displayURL(originOrPort, { ...params, scenario: key, dpr: scale }));
   await page.waitForFunction(({ key, players }) =>
@@ -15,7 +20,7 @@ export async function captureArtwork(page, originOrPort, recipe, scale) {
   await page.evaluate(() => document.fonts.ready);
   await hideChrome(page);
 
-  const frame = await page.evaluate(({ params, moment, camera, fps, maxFrames }) => {
+  return page.evaluate(({ params, moment, camera, fps, maxFrames }) => {
     const scene = window.__scene;
     const preview = window.__preview;
     const deal = preview?.deal();
@@ -118,6 +123,4 @@ export async function captureArtwork(page, originOrPort, recipe, scale) {
     if (camera?.split && scene.showHud) scene._paintNameTags(scene._order);
     return step;
   }, { params, moment, camera, fps: FPS, maxFrames: MAX_FRAMES });
-
-  return { png: await page.screenshot({ timeout: 60000 }), frame };
 }

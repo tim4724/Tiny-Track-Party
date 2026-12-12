@@ -159,7 +159,7 @@ test('artwork: nothing in the brand tree is unlisted', () => {
   }
 
   const orphans = [];
-  for (const { dir, skip } of MANIFEST.ARTWORK_SWEEP) {
+  for (const dir of MANIFEST.ARTWORK_SWEEP) {
     const abs = path.join(ROOT, dir);
     if (!fs.existsSync(abs)) continue;
     for (const name of fs.readdirSync(abs)) {
@@ -170,7 +170,6 @@ test('artwork: nothing in the brand tree is unlisted', () => {
       // .DS_Store behind and fails the suite for everyone on a Mac, naming a
       // file git is already ignoring.
       if (name.startsWith('.')) continue;
-      if (skip.includes(name)) continue;
       if (!named.has(file)) orphans.push(path.relative(ROOT, file));
     }
   }

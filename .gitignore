@@ -43,6 +43,10 @@ native/build/
 # not a source. Publish the master from a release, don't commit it.
 artwork/trailer/
 artwork/stills/
+# Local launcher comparisons, concept art and device screenshots.
+/artwork/index.html
+/artwork/launcher-concepts/
+/artwork/launcher-races/
 
 # Local scratch from the authoring/preview scripts (preview-tracks.mjs writes
 # its gallery beside itself; captures land wherever they are pointed).

@@ -191,7 +191,7 @@ node "$HERE/gen-legal.mjs"
 # runs — the launcher tile by the home screen from the installed package, the
 # splash icon by the window manager from the theme — so they cannot ask Compose
 # to draw, and a VectorDrawable has no text primitive: the wordmark reaches them
-# as a BAKE of the real `.wordmark` rule (scripts/bake-wordmark.mjs). res/ is
+# through the shared `.wordmark` rule (npm run bake:icon). res/ is
 # also simply where a Compose `painterResource` reads, which is what launch_tv
 # is for.
 #

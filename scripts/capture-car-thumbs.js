@@ -37,10 +37,7 @@
 // --margin (sphere-fit slack), --bias (look-at nudge, frame heights up), --port,
 // --headed, --out.
 //
-// --out writes the HERO STILL ALONE to one named path and skips the strip, which
-// is how the brand car is baked — a lobby thumbnail and a brand hero want the
-// same renderer at different angles, not two harnesses. See the command in
-// scripts/bake-wordmark.mjs, which consumes what it produces.
+// --out exports a single transparent still without changing the lobby strip.
 
 const path = require('path');
 const fs = require('fs');

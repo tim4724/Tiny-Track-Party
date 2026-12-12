@@ -41,10 +41,7 @@ export const ARTWORK_FAMILIES = [
   {
     id: 'icon',
     title: 'App icon and favicon',
-    blurb: 'One square composition at four sizes, each RENDERED at its own size rather than '
-         + 'downscaled from one master — so the grass band’s curve and the car’s edges stay crisp at 32. '
-         + 'Square and full-bleed everywhere a platform masks it; rounded only for the favicon, which '
-         + 'nothing masks.',
+    blurb: 'Four square crops from the Glacier race. Only the browser favicon has rounded corners.',
     bake: 'npm run bake:icon'
   },
   {
@@ -110,36 +107,33 @@ export const ARTWORK = [
   APP_CLIP_BANNER,
   // ---- the square icon -----------------------------------------------------
   { id: 'icon-1024', family: 'icon', file: 'brand/icon-1024.png', w: 1024, h: 1024,
-    drawnAt: 220, bake: 'npm run bake:wordmark',
+    drawnAt: 220, bake: 'npm run bake:icon',
     note: 'The App Store master. Never shipped in an app bundle — the biggest slot either TV launcher '
         + 'draws is a few hundred px, so this in an APK would be four times the bytes for nothing.' },
   { id: 'icon-512', family: 'icon', file: 'brand/icon.png', w: 512, h: 512,
-    drawnAt: 180, bake: 'npm run bake:wordmark',
+    drawnAt: 180, bake: 'npm run bake:icon',
     note: 'What Play wants. Also the Android shell’s PRE-API-26 fallback and nothing more: from 26 '
         + 'the launcher takes the adaptive pair below, and a launcher old enough to want this one '
         + 'masks nothing, so full bleed is right for it.' },
   { id: 'icon-180', family: 'icon', file: 'icon/apple-touch-icon.png', w: 180, h: 180,
-    drawnAt: 180, bake: 'npm run bake:wordmark',
+    drawnAt: 180, bake: 'npm run bake:icon',
     note: 'The iOS home-screen icon for the controller page. Drawn 1:1 here.' },
   { id: 'icon-32', family: 'icon', file: 'icon/favicon-32.png', w: 32, h: 32,
-    drawnAt: 32, bake: 'npm run bake:wordmark',
+    drawnAt: 32, bake: 'npm run bake:icon',
     note: 'THE HARD CASE: at 32px the only question is whether the shape still reads as a car. '
         + 'The ONE rounded output of this bake, and transparent outside the corner — a browser tab '
         + 'masks nothing, so unlike every platform icon here its shape has to be in the file.' },
 
   // ---- launcher and splash -------------------------------------------------
   { id: 'icon-adaptive', family: 'launcher', file: 'brand/icon-adaptive-back.png', w: 432, h: 432,
-    drawnAt: 220, bake: 'npm run bake:wordmark', adaptive: 'icon-adaptive',
+    drawnAt: 220, bake: 'npm run bake:icon', adaptive: 'icon-adaptive',
     note: 'THE ANDROID LAUNCHER ICON, and the one entry here that is not a picture: two layers the '
         + 'platform masks to a shape of its own choosing and slides against each other. Drawn here '
         + 'the way a launcher draws it — the canvas is bigger than the viewport, and the viewport is '
         + 'what the card shows. Pick a mask above: what survives the CIRCLE survives every launcher.' },
   { id: 'banner', family: 'launcher', file: 'brand/banner.png', w: 1280, h: 720,
-    drawnAt: 320, bake: 'npm run bake:wordmark',
-    note: 'The Android TV launcher tile. Laid out at 320x180 DP and baked at 4x: it is staged into '
-        + 'drawable-nodpi, so the platform never scales it for density and the LAUNCHER resamples it '
-        + 'to a box around 640x360 on a 1080p TV. A 1x bitmap arrived there upscaled. Full bleed — '
-        + 'the launcher draws its own card behind it.' },
+    drawnAt: 320, bake: 'npm run bake:icon',
+    note: 'The village chase on Flurry, with the game’s wordmark. Android TV displays it at 320×180 dp.' },
   { id: 'splash-icon', family: 'launcher', file: 'brand/splash-icon.png', w: 512, h: 512,
     drawnAt: 200, bake: 'npm run bake:wordmark',
     note: 'The Android 12 splash. That splash masks to a CIRCLE, so the mark is laid out to fit the '
@@ -155,11 +149,10 @@ export const ARTWORK = [
 
   // ---- the tvOS layered icon ----------------------------------------------
   { id: 'tvicon-400', family: 'tvicon', file: 'brand/tv/icon-front.png', w: 400, h: 240,
-    drawnAt: 400, bake: 'npm run bake:wordmark', layers: 'tv/icon',
-    note: 'The home-screen stack at 1x. No wordmark by design — type in an app icon is on Apple’s own '
-        + 'vetoed list. Nothing clips: the roof sits at 5.8% of the height.' },
+    drawnAt: 400, bake: 'npm run bake:icon', layers: 'tv/icon',
+    note: 'Flurry’s snowy track, the contact shadow and the buggy move independently on focus.' },
   { id: 'tvicon-store', family: 'tvicon', file: 'brand/tv/icon-store-front.png', w: 1280, h: 768,
-    drawnAt: 420, bake: 'npm run bake:wordmark', layers: 'tv/icon-store',
+    drawnAt: 420, bake: 'npm run bake:icon', layers: 'tv/icon-store',
     note: 'The App Store stack, 1x only.' },
 
   // ---- the static top shelf ------------------------------------------------
@@ -220,18 +213,16 @@ export const STATIC_SHELF = { from: 'cup-backyard', cropCenterY: 0.61 };
 // files are named from it.
 export const ITEM_DIR = 'items';
 
-// Directories the test sweeps for orphans — a file here that no entry names is a
-// bake nobody is looking at. `skip` is for outputs with a home of their own:
-// `car-hero.png` is an INPUT to the wordmark bake, not one of its products.
+// Directories the test sweeps for unlisted artwork.
 export const ARTWORK_SWEEP = [
-  { dir: 'public/assets/brand', skip: ['car-hero.png'] },
-  { dir: 'public/assets/icon', skip: [] },
-  { dir: 'public/assets/brand/tv', skip: [] },
+  'public/assets/brand',
+  'public/assets/icon',
+  'public/assets/brand/tv',
   // The shelf directory has to be swept like the rest. The bake writes a file per
   // frame and never deletes, so a frame renamed or dropped from SHELF_FRAMES
   // leaves the old jpg behind — and reconciling only against carousel.json would
   // never see it, which made the orphan test's own title untrue.
-  { dir: 'public/assets/brand/tv/shelf', skip: [] },
-  { dir: 'public/assets/brand/web', skip: [] },
-  { dir: 'public/assets/brand/appclip', skip: [] }
+  'public/assets/brand/tv/shelf',
+  'public/assets/brand/web',
+  'public/assets/brand/appclip'
 ];

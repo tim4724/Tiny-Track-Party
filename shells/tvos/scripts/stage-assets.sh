@@ -231,9 +231,8 @@ JSON
 # A tvOS app icon is not a picture, it is a STACK. The system separates the
 # layers as focus moves across the icon, and that parallax is the entire reason
 # the format exists — a one-layer stack is legal and looks dead next to every
-# other icon on the shelf. So the same composition the square icon shows flat is
-# baked as three: paper behind, grass between, car in front. It is also WIDE
-# (5:3), which is why it cannot be the square icon resized.
+# other icon on the shelf. scripts/bake-launcher.mjs frames the Flurry
+# race at 5:3 and separates the track, contact shadow and buggy.
 #
 # `role` is what binds each entry to a slot; the sizes are the platform's and
 # are not ours to choose. Names carry spaces because that is what Xcode writes
@@ -287,7 +286,7 @@ JSON
 }
 
 # FRONT FIRST. The layer order in this list is front-to-back, so a reversed one
-# buries the car behind the paper and the icon renders as an empty field.
+# buries the buggy and shadow behind the opaque track.
 tv_stack() {  # $1 stack dir
   mkdir -p "$1"
   cat > "$1/Contents.json" <<'JSON'
