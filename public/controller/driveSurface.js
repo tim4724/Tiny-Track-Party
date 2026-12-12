@@ -54,10 +54,15 @@ export function startDriving(playerName, paused = false) {
   if (steerRaf) return; // already driving (may have begun during the countdown)
   _tilt.start();
   const fill = el('steer-fill');
+  let lastSteer;
   steerRaf = requestAnimationFrame(function loop() {
-    fill.style.transform = `translateX(${_tilt.state.steer * 50}%)`;
+    const state = _tilt.state;
+    if (state.steer !== lastSteer) {
+      lastSteer = state.steer;
+      fill.style.transform = `translateX(${lastSteer * 50}%)`;
+    }
     refreshMotionTip();
-    rumble();   // a lean can start or end a drift under a held button
+    rumble(state);   // a lean can start or end a drift under a held button
     steerRaf = requestAnimationFrame(loop);
   });
 }
@@ -119,8 +124,7 @@ export function resetHeldItem() {
 // phone to end it but the phone's own guess at the sim's slide.
 let _drifts = 0;   // TiltInput's tap counter at the last beat
 
-function rumble() {
-  const { braking, drifts } = _tilt.state;
+function rumble({ braking, drifts } = _tilt.state) {
   if (drifts !== _drifts) { _drifts = drifts; _buzz('drift'); }
   if (braking) _haptics.startLoop();
   else _haptics.stopLoop();

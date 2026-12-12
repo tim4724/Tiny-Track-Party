@@ -134,7 +134,7 @@ export class PerfHud {
     this._measuring = false;
     this._hold = [];          // frames measured but not yet pushed (see _flush)
     this._ring = [];          // the last STRIP pushed frames, for the scope only
-    this._n = 0;              // absolute frame counter (never wraps)
+    this._spares = [];        // completed samples the hidden panel can reuse
     // What is being driven, for a bench that spans a catalogue — it rides the
     // readout beside the buffer size and the cell count, and a logged number
     // carrying none of them is not comparable to any other logged number.
@@ -152,7 +152,7 @@ export class PerfHud {
     this._gl = null;
     this._ext = null;
     this._gpuState = 'idle';  // idle | ext | unavailable | lost
-    this._pending = [];       // { query, n }
+    this._pending = [];       // frames with an outstanding timer query
     this._open = null;
 
     const el = document.createElement('div');
@@ -266,8 +266,14 @@ export class PerfHud {
   // One tick of the frame loop, drawn or not (rawMs = the unclamped rAF delta).
   tick(t, rawMs) {
     if (!this._measuring) return;
-    this._hold.push({ n: this._n++, t, interval: rawMs, presented: false,
-                      cpu: -1, gpu: -1, waiting: false });
+    const f = this._spares.pop() || {};
+    f.t = t;
+    f.interval = rawMs;
+    f.presented = false;
+    f.cpu = f.gpu = -1;
+    f.query = null;
+    f.waiting = false;
+    this._hold.push(f);
     this._flush();
     if (this._visible && t - this._lastText >= TEXT_MS) { this._lastText = t; this._render(); }
   }
@@ -283,6 +289,9 @@ export class PerfHud {
     // about the pacing. Marked before the pool check below: a frame that draws
     // presented a picture whether or not it also got a timer query.
     const f = this._hold[this._hold.length - 1];
+    // A discarded rAF delta (e.g. after a long stall) can draw without a
+    // new tick. The preceding sample may still own a pending query.
+    if (f.presented) return;
     f.presented = true;
     // SAMPLE WHAT THE POOL CAN CARRY, rather than issuing a query per frame and
     // throwing the overflow away. Results come back at the driver's own rate,
@@ -296,7 +305,8 @@ export class PerfHud {
     const query = gl.createQuery();
     if (!query) return;
     gl.beginQuery(this._ext.TIME_ELAPSED_EXT, query);
-    this._open = { query, n: f.n };
+    f.query = query;
+    this._open = f;
     f.waiting = true;             // held until this comes back (see _flush)
   }
 
@@ -340,11 +350,16 @@ export class PerfHud {
       const f = this._hold[0];
       if (f.waiting && this._hold.length <= HOLD_MAX) break;
       this._hold.shift();
+      f.waiting = false;  // ignore a late result if this hit HOLD_MAX
       if (perf) perf.sample(f.t, f.interval, f.presented ? 1 : 0, f.cpu, f.gpu);
       // The ring is the SCOPE's, and nothing else reads it: kept only while
       // there is a scope being drawn. (The sample above is unconditional and
       // must stay so — it is the rule's window, not the panel's.)
-      if (!this._visible) continue;
+      if (!this._visible) {
+        // A late query still owns its frame. Don't reuse it for another tick.
+        if (!f.query) this._spares.push(f);
+        continue;
+      }
       this._ring.push(f);
       if (this._ring.length > STRIP) this._ring.shift();
     }
@@ -378,16 +393,18 @@ export class PerfHud {
     const disjoint = gl.getParameter(this._ext.GPU_DISJOINT_EXT);
     if (disjoint) this._disjoints++;
     for (let i = this._pending.length - 1; i >= 0; i--) {
-      const p = this._pending[i];
-      if (!gl.getQueryParameter(p.query, gl.QUERY_RESULT_AVAILABLE)) continue;
-      const ms = gl.getQueryParameter(p.query, gl.QUERY_RESULT) / 1e6;
-      gl.deleteQuery(p.query);
-      this._pending.splice(i, 1);
+      const f = this._pending[i];
+      if (!gl.getQueryParameter(f.query, gl.QUERY_RESULT_AVAILABLE)) continue;
+      const ms = gl.getQueryParameter(f.query, gl.QUERY_RESULT) / 1e6;
+      gl.deleteQuery(f.query);
+      f.query = null;
+      // Only _hold is ordered. The last pending query was already checked.
+      this._pending[i] = this._pending[this._pending.length - 1];
+      this._pending.pop();
       // The frame may have gone over already (HOLD_MAX), in which case the
       // result has nowhere to land. A disjoint one has nowhere to land either:
       // the cost stays ABSENT, which is not the same as zero.
-      const f = this._hold.find((x) => x.n === p.n);
-      if (!f) continue;
+      if (!f.waiting) continue;
       f.waiting = false;
       if (!disjoint) f.gpu = ms;
     }

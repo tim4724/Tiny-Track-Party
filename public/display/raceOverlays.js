@@ -397,7 +397,7 @@ function tally(v) {
   for (const li of el('results-list').children) nodes.set(li.dataset.pid, li);
   // In the model's FINAL order, which is what the glide lands the list on.
   const live = v.listRows.map((row) => ({
-    row, li: nodes.get(String(row.playerId)),
+    row, li: nodes.get(String(row.playerId)), counted: 0,
     owed: row.kind === 'points' ? Math.max(0, Math.round(row.points - row.pointsBefore)) : 0
   })).filter((r) => r.li);
 
@@ -416,6 +416,9 @@ function tally(v) {
     for (const r of live) {
       if (!r.owed) continue;
       const done = Math.floor(k * r.owed);
+      // The timer ticks much faster than the whole points change.
+      if (done === r.counted) continue;
+      r.counted = done;
       r.li.querySelector('.res-gain').textContent = `+${r.owed - done}`;
       r.li.querySelector('.res-pts').textContent = `${r.row.pointsBefore + done} pts`;
     }

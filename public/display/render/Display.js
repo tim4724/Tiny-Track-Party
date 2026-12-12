@@ -669,11 +669,8 @@ export class Display {
   // opinion on split-screen layout, and none on how far in the chrome goes
   // either (ttp_display.h).
   //
-  // Values are DRAWING-BUFFER pixels, like every other number this class passes
-  // (resize, create); the caller scales to CSS pixels, since the DPR is its own.
-  // Packed floats over JSON because the HUD reads this every frame: one cwrap
-  // call and a heap read, no parse and no garbage. The returned array is a VIEW
-  // over a scratch buffer reused by the next call — read it now, don't keep it.
+  // Values are fractions of the surface. The returned array is a view over
+  // a scratch buffer reused by the next call — read it now, don't keep it.
   cellRects(maxCells) {
     const n = Math.max(0, maxCells | 0);
     if (!n) return EMPTY_RECTS;

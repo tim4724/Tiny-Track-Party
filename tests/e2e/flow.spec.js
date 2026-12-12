@@ -322,6 +322,13 @@ test('lobby → race → pause → new game returns everyone to the lobby', asyn
     expect(b[1] + b[3]).toBeCloseTo(c[1] + c[3] - BAR.clear * u, 4);
   }
 
+  // The phone's bar follows a steering change and recentres on release.
+  const steering = () => bob.locator('#steer-fill').evaluate((el) => el.style.transform);
+  await bob.keyboard.down('ArrowLeft');
+  await expect.poll(steering).toBe('translateX(-50%)');
+  await bob.keyboard.up('ArrowLeft');
+  await expect.poll(steering).toBe('translateX(0%)');
+
   // Any phone can pause; the overlay raises on every screen.
   await bob.click('#pause-btn');
   await bob.waitForSelector(visible('#pause-overlay'));

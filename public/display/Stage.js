@@ -85,9 +85,8 @@ function cssFraction(name) {
 //
 // Lines, not pixel counts: height is the axis every display shares, so an
 // ultrawide keeps its full width rather than being letterboxed into a budget.
-// Layout is unaffected by any of it — the cell grid and the HUD are computed
-// from the buffer and divided back out by _dpr (see _cellRects), so this changes
-// how many pixels the picture has and nothing about where anything sits.
+// The HUD follows the grid in surface fractions (see _cellRects), so the
+// number of pixels in the picture doesn't change the layout.
 //
 // An explicit ?dpr= is a caller naming a buffer scale and BYPASSES the whole
 // mechanism — that is how the trailer renders a true 4K master, and how a fixed
@@ -159,6 +158,7 @@ const SUPERSAMPLE_ARM_MS = 3000;
 // for none of them, so treat it as a budget to revisit, not a constant to
 // preserve.
 export const HUD_TICK_MS = 160;
+const NO_CELLS = Object.freeze([]);
 
 export class Stage {
   constructor(container, colors, params) {
@@ -167,10 +167,14 @@ export class Stage {
     this.container = container;
     this.colors = colors || ['#e6492d'];
     this.cars = new Map();   // id -> { name, colorIndex, cell DOM, place/lap state }
-    this._order = [];        // stable cell order
+    this._order = NO_CELLS;  // replace on seat edits so _syncCells can compare by identity
     this._running = false;
     this._suspended = false;
     this._framePending = false;
+    this._frameCallback = (t) => {
+      this._framePending = false;
+      this._loop(t);
+    };
     this._last = 0;
     this._timeScale = 1;
     this._fixedDt = 0;       // >0: ignore the rAF clock entirely (see setFixedStep)
@@ -274,6 +278,7 @@ export class Stage {
     this._superArmed = false;
     this._superReached = false;
     this._dpr = 1;           // real value comes from the _sizeCanvas below
+    this._band = {};         // scratch shared by the resize and frame polls
     // THE OPERATING POINT THIS SIDE PERFORMS — the buffer scale it sized and the
     // cadence it paced. Not a second opinion about what to do: everything the
     // decision is MADE from (the missed frames, the fastest present, the failed
@@ -322,8 +327,8 @@ export class Stage {
     this._sizeCanvas();
     this._initOverlay();
     this._free = null;       // free-cam state, once enableUserCamera() runs
-    this._cellSig = null;    // last pushed cell list / camera mode (see _loop)
-    this._hudSig = null;     // last-placed HUD layout (rects + cards) — see _loop
+    this._pushedCells = null;
+    this._hudDirty = true;   // cell ownership, surface or card changed
     this._camMode = null;
     this._cardMask = null;   // last pushed "a card owns this cell" bitmask
     this._divPushed = null;  // last pushed divider toggle
@@ -377,18 +382,19 @@ export class Stage {
   // exactly right — those are not budgets to be renegotiated.
   _scaleBand() {
     const ch = Math.max(1, this.container.clientHeight);
+    const band = this._band;
+    band.baseLines = ch;
     if (this._superArmed) {
       // Held AT the debug ceiling until the point has been there once
       // (`_superReached`, latched in _pollScale); released after, so the rescue
       // this exists to show is not fought by its own floor.
-      return {
-        min: this._superReached ? 0 : this._superSample,
-        max: this._superSample,
-        baseLines: ch
-      };
+      band.min = this._superReached ? 0 : this._superSample;
+      band.max = this._superSample;
+    } else {
+      band.min = 0;
+      band.max = Math.min(window.devicePixelRatio || 1, this._autoCap, MAX_BUFFER_H / ch);
     }
-    const max = Math.min(window.devicePixelRatio || 1, this._autoCap, MAX_BUFFER_H / ch);
-    return { min: 0, max, baseLines: ch };
+    return band;
   }
 
   // NO PANEL PERIOD TO DECLARE. There is no reliable web API for refresh rate,
@@ -453,6 +459,7 @@ export class Stage {
   _onResize() {
     const { w, h } = this._sizeCanvas();
     if (this.display) this.display.resize(w, h);
+    this._hudDirty = true;
     this._freshFrames = 0;   // the reallocated buffer holds no frame at all
     // DROP THE WINDOW, every time — this is the one place the buffer changes
     // size, and the readout is LABELLED with the size it was measured at. Held,
@@ -751,11 +758,11 @@ export class Stage {
       // Without this, reset-scene-cars rebuilding the SAME layout (same ids,
       // rects and flags — a chained cup race whose finish flags never got a
       // placement pass) skips the pass and the whole cell HUD stays hidden.
-      this._hudSig = null;
+      this._hudDirty = true;
     }
 
     this.cars.set(id, c);
-    if (cell && !this._order.includes(id)) this._order.push(id);
+    if (cell && !this._order.includes(id)) this._order = [...this._order, id];
     // The renderer bakes a car's model and livery into its slot, so any change
     // to the field goes through _rebuild — which routes it to an in-place
     // re-dress when only the dressing changed (a car pick on the same seats, a
@@ -773,7 +780,7 @@ export class Stage {
       if (el && el.parentNode) el.parentNode.removeChild(el);
     }
     this.cars.delete(id);
-    this._order = this._order.filter((x) => x !== id);
+    if (this._order.includes(id)) this._order = this._order.filter((x) => x !== id);
     this._rebuild();
   }
 
@@ -788,9 +795,7 @@ export class Stage {
     this.setCarReconnect(oldId, null);
     this.cars.delete(oldId);
     this.cars.set(newId, c);
-    for (let i = 0; i < this._order.length; i++) {
-      if (this._order[i] === oldId) this._order[i] = newId;
-    }
+    this._order = this._order.map((id) => id === oldId ? newId : id);
     this.rebuild(); // the renderer keys its slots by id too
     return true;
   }
@@ -830,6 +835,8 @@ export class Stage {
   setCarReconnect(id, el) {
     const c = this.cars.get(id);
     if (!c || !c.label) return false;
+    // A replacement QR needs positioning even when the seat stays disconnected.
+    if (c.reconnectEl !== el) this._hudDirty = true;
     if (c.reconnectEl && c.reconnectEl !== el && c.reconnectEl.parentNode) {
       c.reconnectEl.parentNode.removeChild(c.reconnectEl);
     }
@@ -886,6 +893,7 @@ export class Stage {
       if (next) this._rouletteChip(c, next);
       else if (c.itemEl) this._paintSlot(c.itemEl, null, false);
     }
+    if (c.finished !== !!info.finished) this._hudDirty = true;
     c.finished = !!info.finished;
     if (c.finished && c.finishEl) {
       // Both fields are fixed the moment the car crosses, so this card is
@@ -967,19 +975,9 @@ export class Stage {
   // pixels and in cell order — the renderer's OWN split, not a second opinion.
   // Empty until a car owns a cell.
   //
-  // THE ONE CONVERSION. C++ answers in drawing-buffer pixels, which is the only
-  // surface it is ever told about (ttp_display_create/resize take physical
-  // pixels; CSS pixels are a web idea that tvOS and Android do not share). The
-  // canvas was sized by multiplying the CSS box by _dpr in _sizeCanvas, so the
-  // DOM's coordinates are the reciprocal of that, applied here — the single
-  // place in the shell holding both numbers. Scale in the wrong place, or not at
-  // all, and every label, steer bar and FINISHED card lands at 1/dpr of its cell
-  // on a HiDPI screen (and 4x outside it under the E2E suite's 0.25 cap).
-  //
   // The rects are truncated to whole DEVICE pixels C++-side, so a cell edge can
   // land on a half CSS pixel at dpr 2. That is deliberate: the label follows the
   // edge the player actually sees, which is where the renderer put its viewport.
-  // The cell grid in CSS pixels, for placing the DOM chrome over it.
   //
   // The ABI answers FRACTIONS of the surface, so what they are multiplied by is
   // the container — never the buffer, and therefore never anything the adaptive
@@ -1017,10 +1015,10 @@ export class Stage {
   // viewport edge is rather than a rounded-back copy of it.
   _syncOverlay(ids) {
     let mask = 0;
-    ids.forEach((id, i) => {
-      const c = this.cars.get(id);
+    for (let i = 0; i < ids.length; i++) {
+      const c = this.cars.get(ids[i]);
       if (c && cellDropsSteerBar(c)) mask |= 1 << i;
-    });
+    }
     if (mask !== this._cardMask) { this._cardMask = mask; this.display.cellCards(mask); }
     if (this.showDividers !== this._divPushed) {
       this._divPushed = this.showDividers;
@@ -1036,10 +1034,10 @@ export class Stage {
   // same elements 60 times a second is a style write per car per frame for a
   // HUD that is already hidden.
   _hideCellHud() {
-    this._paintNameTags([]);
+    this._paintNameTags(NO_CELLS);
     if (this._hudHidden) return;
     this._hudHidden = true;
-    this._hudSig = null; // the labels are display:none now — re-place on return
+    this._hudDirty = true; // the labels are display:none now — re-place on return
     for (const c of this.cars.values()) {
       for (const el of [c.label, c.finishEl, c.placeEl, c.reconnectEl]) {
         if (el) el.style.display = 'none';
@@ -1100,8 +1098,8 @@ export class Stage {
       const c = this.cars.get(id);
       if (slot < 0 || !c) continue;
       const name = tagName(c, id);
-      const key = `${name}|${cw}x${ch}`;
-      if (this._tagSized[slot] === key) continue;
+      const size = this._tagSized[slot];
+      if (size && size.name === name && size.cw === cw && size.ch === ch) continue;
       if (!this._tagProbe) {
         this._tagProbe = document.createElement('div');
         this._tagProbe.className = 'name-tag';
@@ -1112,7 +1110,7 @@ export class Stage {
       el.textContent = name;
       const lift = TAG_LIFT_EM * parseFloat(getComputedStyle(el).fontSize);
       this.display.nameTagSize(slot, el.offsetWidth / cw, el.offsetHeight / ch, lift / ch);
-      this._tagSized[slot] = key;
+      this._tagSized[slot] = { name, cw, ch };
     }
   }
 
@@ -1305,10 +1303,7 @@ export class Stage {
     // A restart can reuse the callback already queued when the loop stopped.
     if (!this._running || this._framePending) return;
     this._framePending = true;
-    requestAnimationFrame((t) => {
-      this._framePending = false;
-      this._loop(t);
-    });
+    requestAnimationFrame(this._frameCallback);
   }
   // Is the loop live right now? (false once pauseAfterFrame has idled it.) The
   // gallery play overlay derives its ▶/❚❚ state from this instead of guessing.
@@ -1561,21 +1556,11 @@ export class Stage {
     }
     this._paintNameTags(ids);
 
-    // Place this frame's HUD over the cells the renderer just drew — ASKING it
-    // where they are (_cellRects) instead of scoring the same grid again here.
-    // The placement only moves on a seat edit, a resize or a card flip, so the
-    // ~40 style writes below latch on a signature of exactly those inputs and
-    // the steady-state frame writes no DOM (this file's own rule).
+    // The grid depends on the seats and the surface. Read it only when the
+    // chrome needs placing, keeping layout reads out of the moving tag pass.
+    if (!this._hudDirty) { this._scheduleNext(); return; }
+    this._hudDirty = false;
     const cells = this._cellRects(ids.length);
-    const hudSig = this._cellSig + '|'
-        + cells.map((r) => [r.x, r.y, r.w, r.h,
-                            r.safe.x, r.safe.y, r.safe.w, r.safe.h].join(',')).join(';') + '|'
-        + ids.map((id) => {
-          const c = this.cars.get(id);
-          return (c.finished ? 'f' : '') + (c.reconnecting ? 'r' : '');
-        }).join(',');
-    if (hudSig === this._hudSig) { this._scheduleNext(); return; }
-    this._hudSig = hudSig;
     ids.forEach((id, i) => {
       const c = this.cars.get(id);
       const r = cells[i];
@@ -1639,10 +1624,13 @@ export class Stage {
   // move, so the steady-state frame really is one call with a dt. Returns the
   // cell owners, in order.
   _syncCells() {
-    const ids = this.soloCam || this.followCam ? [] : this._order.filter((id) => this.cars.has(id));
+    const ids = this.soloCam || this.followCam ? NO_CELLS : this._order;
     if (ids.length && this.showHud) this._hudHidden = false; // cells with a HUD: it gets placed below
-    const cellSig = ids.join(',');
-    if (cellSig !== this._cellSig) { this._cellSig = cellSig; this.display.cells(ids); }
+    if (ids !== this._pushedCells) {
+      this.display.cells(ids);
+      this._pushedCells = ids;
+      this._hudDirty = true;
+    }
     // …and the same for the cell overlay's two flags, BEFORE the frame draws
     // with them: a mask pushed afterwards would leave the bar under a fresh
     // FINISHED card for one frame.
