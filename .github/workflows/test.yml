@@ -3,6 +3,8 @@ name: Tests
 on:
   push:
     branches: ['**']
+  # Hetzner Deploy calls the suite for release tags.
+  workflow_call:
   workflow_dispatch:
 
 concurrency:

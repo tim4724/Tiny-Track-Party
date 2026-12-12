@@ -249,10 +249,10 @@ that way.
 
 | Workflow | Runs on | Gates |
 |---|---|---|
-| `test.yml` | every push | lint, `npm run test:unit`, the E2E suite across runners |
+| `test.yml` | every branch push and, via Hetzner Deploy, every version tag | lint, `npm run test:unit`, the E2E suite across runners |
 | `native.yml` | changes under `native/` or `tests/fixtures/` | the ctest suite on every platform leg, plus the full Android link; on main it also keeps `release.yml`'s Filament Android cache warm |
 | `tvos.yml`, `androidtv.yml` | changes to a shell or to what it stages | that the TV app still builds |
-| `preview.yml` / `hetzner-deploy.yml` | every branch push / a green `test.yml` on main | see [Deploys](#deploys) |
+| `preview.yml` / `hetzner-deploy.yml` | other branches / main and version tags | see [Deploys](#deploys) |
 | `release.yml` | a version tag | the store builds |
 | `test-the-tests.yml`, `partyplug-upstream.yml` | a schedule | nothing a push watches: read them when surveying CI health |
 
@@ -268,11 +268,22 @@ and both workflows run on a schedule to keep theirs read.
 
 ## Deploys
 
-Every push to `main` uploads `site/` to Hetzner Webhosting
-(`.github/workflows/hetzner-deploy.yml`), served at
-`https://tinytrack-main.paperballoon.games` and, until there is a production
-deploy, at `https://tinytrack.paperballoon.games` too, the host the TV apps and
-the Paper Balloon launcher use. Every other branch builds the Dockerfile's
+On each push to `main`, `.github/workflows/hetzner-deploy.yml` waits for Tests
+to pass, then publishes that commit to `https://tinytrack-main.paperballoon.games`.
+Manual deploys target `main` only. Pushing a bare version tag such as `1.2.3` runs Tests
+on the tagged commit and, if green, publishes it to
+`https://tinytrack.paperballoon.games`, the host the TV apps and the Paper
+Balloon launcher use. The same tag starts the store builds in `release.yml`.
+
+The GitHub `hetzner` environment must allow branch `main` and tag pattern
+`[0-9]*.[0-9]*.[0-9]*`. In konsoleH each subdomain must point to its own
+`public_html/<hostname>` folder. To split a shared folder without triggering
+the store builds, copy the contents of `public_html/tinytrack-main.paperballoon.games/`
+into the empty `public_html/tinytrack.paperballoon.games/` directory, preserving
+hidden files (including `.htaccess`, `.well-known` and `.deploy.json`) and modification
+times. Then switch the `tinytrack` subdomain to that directory in konsoleH.
+
+Every other branch builds the Dockerfile's
 Apache image and deploys a preview to `https://tinytrack-<branch>.paperballoon.games`
 (`.github/workflows/preview.yml`). All of them serve the same `site/` under the
 same `.htaccess`, so a route or header is changed there once.

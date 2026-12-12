@@ -1,5 +1,5 @@
 // `npm run build:site`: assembles site/, the static tree every deployed host
-// serves through Apache with public/.htaccess — main on Hetzner
+// serves through Apache with public/.htaccess — main and releases on Hetzner
 // (hetzner-deploy.yml), branch previews in the Dockerfile's httpd image. Local
 // dev serves the same routes live from server/index.js.
 //

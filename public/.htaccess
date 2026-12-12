@@ -1,8 +1,7 @@
-# Server config of every deployed host: Apache 2.4 on Hetzner Webhosting (main,
-# at tinytrack-main and tinytrack.paperballoon.games) and the Dockerfile's httpd
-# image (branch previews on k8s). Both serve site/
-# (scripts/build-site.mjs). Local dev runs server/index.js instead, which reads
-# the CSP below and mirrors the routes (server/site.js).
+# Apache 2.4 serves site/ (scripts/build-site.mjs) on Hetzner Webhosting
+# for main and tagged releases and in the Dockerfile's httpd image for branch
+# previews on k8s. Local dev runs server/index.js instead, which reads the CSP
+# below and mirrors the routes (server/site.js).
 
 RewriteEngine On
 RewriteBase /

@@ -1,41 +1,46 @@
 name: Hetzner Deploy
 
-# Uploads site/ (scripts/build-site.mjs) to Hetzner Webhosting over SFTP, into
-# public_html/tinytrack-main.paperballoon.games on the account that also hosts
-# paperballoon.games (account setup: that repo's README). Until there is a
-# production deploy, tinytrack.paperballoon.games, the host the TV apps and
-# the Paper Balloon launcher use, serves that same folder (konsoleH points both
-# subdomains at it). Branches get a k8s preview instead (preview.yml).
-#
-# Runs once Tests has passed on main, not on the push itself: what goes up is
-# what players get, so a commit that fails them stays off the server.
+# Upload site/ over SFTP to each host's own public_html/<host> on Hetzner.
+# Main follows Tests. Only a pushed release tag updates the site used by the
+# TV apps and the Paper Balloon launcher. Other branches use preview.yml.
 on:
   workflow_run:
     workflows: [Tests]
     types: [completed]
     branches: [main]
+  push:
+    # Bare version tags, as in release.yml.
+    tags: ['[0-9]+.[0-9]+.[0-9]+']
   workflow_dispatch:
 
 permissions:
   contents: read
 
-# One upload at a time: a newer push waits instead of cutting an upload off
-# halfway.
+# Serialize uploads per host without interrupting an upload in progress.
 concurrency:
-  group: hetzner-deploy
+  group: hetzner-deploy-${{ github.ref_type }}
 
 env:
   # The commit Tests ran on; github.sha would be main's newest.
   SHA: ${{ github.event.workflow_run.head_sha || github.sha }}
 
 jobs:
+  # Branch pushes already run Tests. Tags need their own run on the tagged commit.
+  tests:
+    if: github.event_name == 'push' && !github.event.deleted
+    uses: ./.github/workflows/test.yml
+
   # npm ci runs every dependency's install scripts, so the build stays out of
   # the job that holds the deploy key.
   build:
-    # A manual run could start from any branch, and deploys main as it is.
+    needs: tests
+    # Manual deploys are main-only. A skipped or cancelled tag suite must block.
     if: >-
-      github.ref_name == 'main'
-      && (github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success')
+      !cancelled() && (
+        (github.ref_type == 'tag' && needs.tests.result == 'success')
+        || (github.ref == 'refs/heads/main'
+            && (github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success'))
+      )
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -65,12 +70,14 @@ jobs:
 
   deploy:
     needs: build
+    # The tag-only tests job is skipped on main.
+    if: ${{ !cancelled() && needs.build.result == 'success' }}
     runs-on: ubuntu-latest
-    # Holds the SFTP secrets; only main may use it.
+    # Holds the SFTP secrets for main and release tags.
     environment: hetzner
     timeout-minutes: 15
     env:
-      HOST: tinytrack-main.paperballoon.games
+      HOST: ${{ github.ref_type == 'tag' && 'tinytrack.paperballoon.games' || 'tinytrack-main.paperballoon.games' }}
     steps:
       # For scripts/deploy-mtimes.mjs, which needs only Node's own modules.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
@@ -130,18 +137,15 @@ jobs:
             mirror --reverse --no-perms --only-missing --delete --exclude-glob .well-known/acme-challenge/ site $REMOTE
             bye"
 
-      # Both hosts, from GitHub's network, not from home: Hetzner blocks an
-      # address that sends many requests. A bad .htaccess is a 500 on every path.
+      # Check the updated host from GitHub's network because Hetzner blocks
+      # addresses that send many requests. A bad .htaccess breaks every route.
       - name: Check
         run: |
           set -euo pipefail
-          for host in "$HOST" tinytrack.paperballoon.games; do
-            curl -fsS -o /dev/null "https://$host/health"
-            # The page names this commit, so this is the upload just made.
-            PAGE=$(curl -fsS "https://$host/")
-            grep -q "(#${SHA:0:7})" <<< "$PAGE"
-            # The bundle it names is there, under the keep-for-good rule.
-            BUNDLE=$(grep -o '/bundle/display\.[^"]*' <<< "$PAGE")
-            curl -fsSI "https://$host$BUNDLE" | grep -qi '^cache-control:.*immutable'
-            echo "Deployed https://$host" >> "$GITHUB_STEP_SUMMARY"
-          done
+          curl -fsS -o /dev/null "https://$HOST/health"
+          PAGE=$(curl -fsS "https://$HOST/")
+          grep -qF "(#${SHA:0:7})" <<< "$PAGE"
+          # The bundle it names is there, under the keep-for-good rule.
+          BUNDLE=$(grep -o '/bundle/display\.[^"]*' <<< "$PAGE")
+          curl -fsSI "https://$HOST$BUNDLE" | grep -qi '^cache-control:.*immutable'
+          echo "Deployed https://$HOST" >> "$GITHUB_STEP_SUMMARY"
