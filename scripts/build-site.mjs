@@ -114,8 +114,7 @@ const CODE_REF = /(\b(?:src|href)=")(\/[^"?]+\.(?:js|css))(?:\?[^"]*)?(")/g;
 for (const rel of fs.readdirSync(OUT, { recursive: true })) {
   if (!rel.endsWith('.html')) continue;
   const file = path.join(OUT, rel);
-  let html = site.renderHtml(fs.readFileSync(file, 'utf8'), { sha, relayUrl })
-    .replaceAll('/display/engine/native/', `/display/engine/${engine}/`);
+  let html = site.renderHtml(fs.readFileSync(file, 'utf8'), { sha, relayUrl });
   if (APPS.some((app) => rel === path.join(app, 'index.html'))) {
     html = html.replace(CODE_REF, (_, pre, url, post) => pre + hashedUrl(url) + post);
   }

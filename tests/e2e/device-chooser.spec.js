@@ -8,7 +8,10 @@ test('phone-sized visit gets the chooser and defers the engine boot', async ({ b
   const ctx = await browser.newContext({ viewport: { width: 390, height: 844 } });
   const page = await ctx.newPage();
   const engineFetches = [];
-  page.on('request', (r) => { if (/\/engine\/[^/]+\/.*\.(wasm|filamat)$/.test(r.url())) engineFetches.push(r.url()); });
+  page.on('request', (request) => {
+    const { pathname } = new URL(request.url());
+    if (/\/engine\/[^/]+\/.*\.(mjs|wasm|filamat)$/.test(pathname)) engineFetches.push(pathname);
+  });
   await page.goto('/');
 
   await page.waitForSelector('#device-choice', { state: 'visible' });
@@ -24,6 +27,7 @@ test('phone-sized visit gets the chooser and defers the engine boot', async ({ b
   // Committing to the big screen creates the room and dismisses the chooser.
   await page.click('#device-continue');
   await page.waitForFunction(() => window.__net && window.__net.roomCode, null, { timeout: 20000 });
+  expect(engineFetches.some((url) => url.endsWith('/ttp_runtime.mjs'))).toBe(true);
   await page.waitForSelector('#device-choice', { state: 'hidden' });
 });
 

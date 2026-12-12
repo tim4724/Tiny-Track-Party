@@ -26,15 +26,6 @@
   <link rel="apple-touch-icon" href="/assets/icon/apple-touch-icon.png?v=__APP_V__" />
   <link rel="preload" as="font" type="font/woff2" href="/assets/fonts/fredoka-variable.woff2" crossorigin />
   <link rel="preload" as="font" type="font/woff2" href="/assets/fonts/nunito-variable.woff2" crossorigin />
-  <!-- The engine: sim, party layer and Filament renderer in one wasm module.
-       Nothing draws until it lands and main.js awaits it at boot, so start the
-       glue early rather than let it be discovered deep in the module graph
-       (modulepreload doesn't follow a module's own imports). The .wasm itself is
-       deliberately NOT preloaded: WebKit downloads a preloaded one twice, and a
-       preload without `crossorigin` misses the glue's credentials 'same-origin'
-       fetch in every browser. boot.js asks for it before anything else instead.
-       scripts/build-site.mjs renames the folder in this path. -->
-  <link rel="modulepreload" href="/display/engine/native/ttp_runtime.mjs" />
   <!-- The phone landing's picture (#device-choice) is its largest paint, and as
        a lazy image it would not be asked for until the stylesheets had loaded
        and laid it out. Declared here instead, but behind the SAME media query

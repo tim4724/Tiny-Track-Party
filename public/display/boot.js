@@ -1,18 +1,7 @@
-// Standing up the native stack, and the world handed to it once. Everything here
-// runs ONCE, in this order, before the page renders anything — which is why it is
-// its own file: the sequence is the contract (configure before read, world before
-// any render), and inline it was a hundred lines of ceremony between the URL
-// parsing and the game.
-//
-// The C++ stack is the ONLY engine: the sim, the cup-series layer above it, and
-// the party layer's decisions (room state, relay framing, fastlane netcode). The
-// JS twins were retired once every layer was conformance-proven and the whole E2E
-// suite ran green on them. A failure here is FATAL rather than a silent downgrade
-// — there is nothing left to fall back to.
-// Still JS by design: rendering, HUD, and the transport I/O (WebSocket /
-// RTCPeerConnection), which wasm cannot own without proxying through JS anyway.
+// The display boots one C++ engine for simulation, rendering and party decisions.
+// Fetch the adapters together, then configure the game before reading the
+// catalogue or drawing the first scene. A load failure stops boot.
 import { loadBiomes } from '../shared/biomes.js';
-import { loadNativeRuntime } from './nativeRuntime.js';
 import * as ui from './NativeUiModel.js';
 import * as schem from './NativeSchematic.js';
 
@@ -34,21 +23,22 @@ export function trackEntry(t, totalLaps) {
 // window globals (field sizes, car table, lap count) arrive as `world` rather
 // than being read here, so this module has no opinion about where they live.
 export async function bootEngine({ maxPlayers, fieldSize, carModels, carColors, carNames, carStatsRows, totalLaps }) {
-  // The engine's download first: the layers below arrive as chunks of their own,
-  // one round trip each, and every one of them waits on it anyway. Memoized, so
-  // their init()s join this load; a failure surfaces through them.
-  loadNativeRuntime().catch(() => {});
-  const sim = await import('./NativeRaceSession.js');
-  // The audio DECISIONS are C++ too (ttp_audio.h). Only the device half — the
-  // AudioContext, the cue palette, the song element — is still JS, and it decides
-  // nothing.
-  const audio = await import('./NativeAudio.js');
-  // The RACE ORCHESTRATION is C++ too (ttp_race.h): the state machine that starts
-  // a race, launches one, walks the countdown, ends it, chains a cup and returns
-  // to the lobby. It answers in ORDERED EFFECT LISTS and main.js's `perform` walks
-  // them — the order is the contract, so nothing there may reorder or skip.
-  const flow = await import('./NativeRaceFlow.js');
-  await Promise.all([sim.init(), audio.init(), ui.init(), flow.init(), schem.init()]);
+  // loadBiomes starts the shared WASM load. Fetch every adapter alongside it
+  // once the device choice has committed this page to running the display.
+  const [biomes, sim, audio, flow, room, conn, lane, sess] = await Promise.all([
+    loadBiomes(),
+    import('./NativeRaceSession.js'),
+    import('./NativeAudio.js'),
+    import('./NativeRaceFlow.js'),
+    import('./NativeRoomFlow.js'),
+    import('./NativePartyConnection.js'),
+    import('./NativePartyFastlane.js'),
+    import('./NativeSessionModel.js')
+  ]);
+  await Promise.all([
+    sim.init(), audio.init(), ui.init(), flow.init(), schem.init(),
+    room.init(), conn.init(), lane.init(), sess.init()
+  ]);
 
   // The world the UI model resolves ids against, handed over ONCE. Authored data
   // — it changes when the game ships, not while it runs — so it is set here
@@ -90,20 +80,6 @@ export async function bootEngine({ maxPlayers, fieldSize, carModels, carColors, 
     fieldSize, carCount: carModels.length, colorCount: carColors.length,
     aiPrefix: 'ai-', carStats: carStatsRows, cups
   });
-  // The biome ABI off the same module: the ?biome= list and the HUD boost
-  // chip's accent. The palette itself never leaves C++.
-  const biomes = await loadBiomes();
-
-  const [room, conn, lane, sess] = await Promise.all([
-    import('./NativeRoomFlow.js'),
-    import('./NativePartyConnection.js'),
-    import('./NativePartyFastlane.js'),
-    // The SESSION POLICY: the room snapshot, the seat rules, the message guards,
-    // the self-heartbeat, the seat claim. DisplayNet performs its answers.
-    import('./NativeSessionModel.js')
-  ]);
-  // One shared wasm module backs all of these (nativeRuntime.js memoizes it).
-  await Promise.all([room.init(), conn.init(), lane.init(), sess.init()]);
 
   // Car id/name/handling stats for the phones' chooser (images load by id from
   // the web host), and the livery hex palette so a phone's dots always match the
