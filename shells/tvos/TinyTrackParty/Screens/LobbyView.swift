@@ -55,7 +55,9 @@ struct LobbyView: View {
         .defaultFocus($focus, .parked)
         .onAppear { focus = .parked }
         #if DEBUG
-        .overlay(alignment: .bottomTrailing) { BuildTag() }
+        .overlay(alignment: .topLeading) {
+            if Scenarios.requested == nil { BuildTag() }
+        }
         #endif
     }
 
@@ -943,8 +945,12 @@ private struct BuildTag: View {
         if let tag = Self.text {
             Text(tag)
                 .font(.system(size: 20, weight: .medium, design: .monospaced))
-                .foregroundStyle(Tokens.color("ink").opacity(0.45))
-                .padding(.trailing, 8)
+                .foregroundStyle(Tokens.ink)
+                .padding(.horizontal, 10)
+                .padding(.vertical, 4)
+                .background(Tokens.surface.opacity(0.85), in: Capsule())
+                .allowsHitTesting(false)
+                .accessibilityHidden(true)
         }
     }
 }
