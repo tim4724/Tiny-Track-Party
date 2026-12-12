@@ -691,7 +691,7 @@ export class Stage {
                 label: null, placeEl: null, placeTextEl: null, lapTextEl: null,
                 itemEl: null, finPlaceEl: null, finTimeEl: null,
                 _placeText: null, _lapText: null, _finPlaceText: null, _finTimeText: null,
-                finishEl: null, reconnectEl: null, _chipItem: null, _chipTimer: null };
+                finishEl: null, reconnectEl: null, _chipItem: null, _spin: null };
 
     if (cell) {
       const label = document.createElement('div');
@@ -759,7 +759,7 @@ export class Stage {
   removeCar(id) {
     const c = this.cars.get(id);
     if (!c) return;
-    if (c._chipTimer) { clearTimeout(c._chipTimer); c._chipTimer = null; }
+    c._spin = null;
     for (const el of [c.label, c.finishEl, c.placeEl, c.reconnectEl]) {
       if (el && el.parentNode) el.parentNode.removeChild(el);
     }
@@ -873,7 +873,7 @@ export class Stage {
     const next = (!info.finished && info.item) ? info.item : null;
     if (next !== c._chipItem) {
       c._chipItem = next;
-      if (c._chipTimer) { clearTimeout(c._chipTimer); c._chipTimer = null; }
+      c._spin = null;
       if (next) this._rouletteChip(c, next);
       else if (c.itemEl) this._paintSlot(c.itemEl, null, false);
     }
@@ -908,37 +908,45 @@ export class Stage {
     const c = this.cars.get(id);
     if (!c || !c.label || !item) return; // cell-less AI car → no HUD chip
     c._chipItem = item;
-    if (c._chipTimer) { clearTimeout(c._chipTimer); c._chipTimer = null; }
     this._rouletteChip(c, item);
   }
 
   // The sim's reveal gate opened (the 'item-ready' effect). A reel still
   // spinning lands NOW: a press buffered during the spin fires on this same
-  // tick, and the timers below only ever run late, never early.
+  // tick, and the reel's own steps only ever land late, never early.
   itemReady(id) {
     const c = this.cars.get(id);
-    if (!c || !c._chipTimer) return;
-    clearTimeout(c._chipTimer); c._chipTimer = null;
+    if (!c || !c._spin) return;
+    c._spin = null;
     this._landChip(c.itemEl, c._chipItem);
   }
 
   // Slot-machine the cell's item slot: flick through the item ICONS,
-  // decelerating, then land on `item` with a pop. Self-driven so it animates
-  // faster than the ~6 Hz HUD poll; cancelled on change/teardown.
+  // decelerating, then land on `item` with a pop. Stepped by the loop
+  // (_spinChips), so it animates faster than the ~6 Hz HUD poll; cancelled on
+  // change/teardown. ON THE FRAME CLOCK, not a timer: a capture spends far longer
+  // than 1/60 s of wall time on each frame, and a reel timed by the wall spun
+  // out inside two or three of its frames.
   _rouletteChip(c, item) {
-    const el = c.itemEl;
-    if (!el) return;
-    let i = 0, n = 0; const TOTAL = 9;
-    const spin = () => {
-      this._paintSlot(el, ITEM_KEYS[i % ITEM_KEYS.length], true); i++; n++;
-      if (n >= TOTAL) { // land on the real item
-        c._chipTimer = null;
-        this._landChip(el, item);
-        return;
-      }
-      c._chipTimer = setTimeout(spin, 35 + n * 16); // decelerate ~35ms → ~165ms
-    };
-    spin();
+    if (!c.itemEl) return;
+    c._spin = { item, n: 0, due: this._clockMs };
+    this._spinChip(c);
+  }
+
+  _spinChip(c) {
+    const spin = c._spin;
+    this._paintSlot(c.itemEl, ITEM_KEYS[spin.n % ITEM_KEYS.length], true);
+    spin.n++;
+    if (spin.n >= 9) { // land on the real item
+      c._spin = null;
+      this._landChip(c.itemEl, spin.item);
+      return;
+    }
+    spin.due += 35 + spin.n * 16; // decelerate ~35ms → ~165ms
+  }
+
+  _spinChips() {
+    for (const c of this.cars.values()) if (c._spin && this._clockMs >= c._spin.due) this._spinChip(c);
   }
 
   _landChip(el, item) {
@@ -1483,6 +1491,7 @@ export class Stage {
       this._scheduleNext();
       return;
     }
+    this._spinChips();
     this._adaptScale(t);
 
     const ids = this._syncCells();
