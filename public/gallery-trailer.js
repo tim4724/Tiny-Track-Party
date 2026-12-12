@@ -22,7 +22,7 @@ import { CUPS } from './shared/tracks.js';
 // clip is dragged, the stage shows that end's frame.
 // `npm run trailer` makes the video.
 const $ = (id) => document.getElementById(id);
-$('current').src = assetUrl('/assets/trailer/trailer-v2.mp4');   // trailer-web.test.js keeps it current
+$('current').src = assetUrl('/assets/trailer/trailer-v3.mp4');   // trailer-web.test.js keeps it current
 
 let studio = null;           // the server's view: batch, reel, cameras, songs
 const shown = new Map();     // recipe id -> the camera its card has picked

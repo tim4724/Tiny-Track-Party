@@ -4,7 +4,7 @@
 // and committed under public/assets/trailer/, so the game's own server serves it.
 //
 //   npm run trailer        # render + cut → artwork/trailer/trailer.mp4
-//   npm run trailer:web    # → public/assets/trailer/trailer-v2.mp4, then commit it
+//   npm run trailer:web    # → public/assets/trailer/trailer-v3.mp4, then commit it
 //
 // 1080p H.264 + AAC, the one pairing every browser and TV browser plays. faststart puts
 // the index up front so playback starts before the download ends, and the server
@@ -23,7 +23,7 @@ const path = require('path');
 
 const ROOT = path.join(__dirname, '..', '..');
 const MASTER = path.join(ROOT, 'artwork', 'trailer', 'trailer.mp4');
-const OUT = path.join(ROOT, 'public', 'assets', 'trailer', 'trailer-v2.mp4');
+const OUT = path.join(ROOT, 'public', 'assets', 'trailer', 'trailer-v3.mp4');
 
 if (!fs.existsSync(MASTER)) throw new Error(`no master at ${path.relative(ROOT, MASTER)}: run npm run trailer first`);
 fs.mkdirSync(path.dirname(OUT), { recursive: true });
@@ -32,7 +32,7 @@ execFileSync('ffmpeg', [
   '-vf', 'scale=1920:1080:flags=lanczos',
   // veryslow, not slow: the same quality in fewer bytes, which the budget in
   // tests/trailer-web.test.js needs.
-  '-c:v', 'libx264', '-preset', 'veryslow', '-crf', '25', '-pix_fmt', 'yuv420p',
+  '-c:v', 'libx264', '-preset', 'veryslow', '-crf', '27', '-pix_fmt', 'yuv420p',
   // The master's colour tags (cut.js), carried over so the web copy is read the same way.
   '-x264-params', 'colorprim=bt709:transfer=bt709:colormatrix=bt709:range=tv',
   '-c:a', 'aac', '-b:a', '160k',
