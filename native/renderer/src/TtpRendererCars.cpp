@@ -683,17 +683,14 @@ void TtpRenderer::buildCarGhost(uint32_t c) {
     auto& tcmG = mEngine->getTransformManager();
     tcmG.setTransform(tcmG.getInstance(ga->getRoot()),
             mat4f::translation(float3{ 0, -1000, 0 }));
-    // The ghost body is only ever shown as the GRAFTED monster body, and
-    // MonsterRig strips the car's wheels before seating it — collapse them
-    // once here (this instance's wheels are never animated).
-    // Unconditional, and it has to be: a parked ghost comes back at its PARSE
-    // pose (takeAsset), so the collapse is undone on every reuse. The
-    // scale is absolute rather than relative, and the translation it preserves is
-    // read back out of the transform it is about to overwrite — which works only
-    // because the scale zeroes no row. Noted so nobody makes it relative.
+    // Ghosts are only ever grafted onto a truck. Keep the stripped wheels
+    // off every layer even when the whole asset rejoins the scene. The
+    // collapse still applies to any children hanging from these nodes.
+    auto& rcm = mEngine->getRenderableManager();
     for (const char* wn : { "wheel-fl", "wheel-fr", "wheel-bl", "wheel-br", "axle" }) {
         const utils::Entity we = ga->getFirstEntityByName(wn);
         if (we.isNull()) continue;
+        if (const auto ri = rcm.getInstance(we)) rcm.setLayerMask(ri, 0xff, 0);
         const auto wi = tcmG.getInstance(we);
         mat4f local = mat4f::scaling(float3{ 1e-4f });
         local[3] = tcmG.getTransform(wi)[3];
@@ -706,8 +703,8 @@ void TtpRenderer::buildCarGhost(uint32_t c) {
 // Regroup the whole field into merged draws: per CAR, per distinct MESH (the
 // per-side wheel pairs share one, so a car's four wheels land in two
 // 2-instance groups; a body or axle node alone keeps its gltfio draw unless
-// it is a flat body on vglbflat, which merges alone to be drawn welded), one
-// instanced renderable whose transforms mirror the gltfio nodes every frame
+// it is a flat body on vglbflat, drawn welded as a child of its gltfio node).
+// The pairs mirror their gltfio nodes in an instance buffer each frame
 // (updateMergedTransforms). Per car rather than per model because a group's
 // box is the union of its instances: a group spanning two cars spread round
 // the lap meets nearly every cell's frustum, while a car's own group culls
@@ -757,6 +754,13 @@ void TtpRenderer::rebuildCarMerge() {
                     g.ownMis.push_back(own);
                 }
                 g.car = (int) c;
+                // Only omit nodes that renderCars actually collapses. A
+                // decorative wheel on the body can keep its own draw.
+                const CarWheels& w = mCarWheels[c];
+                g.graftWheels = std::all_of(g.sources.begin(), g.sources.end(),
+                        [&](utils::Entity e) {
+                            return e == w.fl || e == w.fr || e == w.bl || e == w.br;
+                        });
             }
             // A BODY group lights its brake lamps on the asset's own vglbflat
             // instance, which no other car shares (loadCarAsset), told here

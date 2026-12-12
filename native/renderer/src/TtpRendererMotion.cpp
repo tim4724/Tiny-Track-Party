@@ -355,9 +355,7 @@ void TtpRenderer::buildSetMovers() {
                             const float3 pl = (into * pos).xyz;
                             const float3 nw = normalize(nm3 * float3{ sp.normal[i * 3],
                                     sp.normal[i * 3 + 1], sp.normal[i * 3 + 2] });
-                            const float3 lin = float3{ srgbChannel(rgb[i * 3] / 255.0f),
-                                    srgbChannel(rgb[i * 3 + 1] / 255.0f),
-                                    srgbChannel(rgb[i * 3 + 2] / 255.0f) } * factor;
+                            const float3 lin = srgbBytesToLinear(rgb + 3 * i) * factor;
                             pv.push_back({ pl.x, pl.y, pl.z,
                                     packShown(lin * bakedMatteLight(nw), 1.0f) });
                         }

@@ -151,6 +151,9 @@ inline float srgbByte(uint32_t b) {
     }();
     return table[b & 0xff];
 }
+inline float3 srgbBytesToLinear(const uint8_t* rgb) {
+    return { srgbByte(rgb[0]), srgbByte(rgb[1]), srgbByte(rgb[2]) };
+}
 inline float3 srgbToLinear(uint32_t rgb) {
     return { srgbByte(rgb >> 16), srgbByte(rgb >> 8), srgbByte(rgb) };
 }

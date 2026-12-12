@@ -550,7 +550,7 @@ const std::vector<uint8_t>* TtpRenderer::asset(const char* name) const {
 // vertex count it is given, so a range is rebased onto the window of vertices
 // it spans: a chunked mesh would otherwise pay its whole buffer once per chunk.
 // The order it picks depends on the adjacency, not on the labels.
-static void reorderForVertexReuse(uint32_t* idx, size_t n) {
+void TtpRenderer::reorderForVertexReuse(uint32_t* idx, size_t n) {
     if (!n) return;
     const auto [lo, hi] = std::minmax_element(idx, idx + n);
     const uint32_t base = *lo, span = *hi - *lo + 1;
@@ -1923,9 +1923,7 @@ void TtpRenderer::appendBaked(Mesh& m, const mat4f& xf,
             const float3 nw = normalize(nm * float3{ sp.normal[i * 3],
                     sp.normal[i * 3 + 1], sp.normal[i * 3 + 2] });
             const float3 lin = turf ? groundColorAt(pw) * landTint(pw.x, pw.z)
-                    : float3{ srgbChannel(rgb[i * 3] / 255.0f),
-                    srgbChannel(rgb[i * 3 + 1] / 255.0f),
-                    srgbChannel(rgb[i * 3 + 2] / 255.0f) } * factor[p];
+                    : srgbBytesToLinear(rgb + 3 * i) * factor[p];
             m.verts.push_back({ pw.x, pw.y, pw.z,
                     packShown(lin * bakedMatteLight(nw), 1.0f) });
         }
@@ -2059,7 +2057,6 @@ bool TtpRenderer::buildMergedGroup(std::vector<MergedGroup>& out,
                 exact[p] = weldPrimExact(prims[p], isOpaque(rcm.getMaterialInstanceAt(ri0, p)));
             }
         }
-        g.xf.assign(n, mat4f{});
         float r2 = 0;
         for (size_t primIndex = 0; primIndex < prims.size(); primIndex++) {
             const ttp::rt::FlatWeld* weld = welds[primIndex];
@@ -2069,7 +2066,7 @@ bool TtpRenderer::buildMergedGroup(std::vector<MergedGroup>& out,
             mp.pos.resize(nv);
             for (size_t i = 0; i < nv; i++) {
                 mp.pos[i] = { sp.pos[i * 3], sp.pos[i * 3 + 1], sp.pos[i * 3 + 2] };
-                r2 = std::max(r2, dot(mp.pos[i], mp.pos[i]));
+                if (n > 1) r2 = std::max(r2, dot(mp.pos[i], mp.pos[i]));
             }
             std::vector<float3> normals(nv);
             for (size_t i = 0; i < nv; i++) {
@@ -2138,21 +2135,30 @@ bool TtpRenderer::buildMergedGroup(std::vector<MergedGroup>& out,
             fp.ib->setBuffer(*mEngine, IndexBuffer::BufferDescriptor(
                     fp.idx.data(), fp.idx.size() * sizeof(uint32_t), nullptr));
         }
-        g.radius = std::sqrt(r2);
-        // Initial transforms and box off the sources' CURRENT world transforms
-        // — final for the dressing, re-mirrored every frame for the cars.
-        float3 mn, mx;
-        mirrorMergedGroup(g, mn, mx);
-        g.ibuf = InstanceBuffer::Builder(n)
-                .localTransforms(g.xf.data())
-                .build(*mEngine);
         g.ent = utils::EntityManager::get().create();
-        // Identity transform on the renderable itself: the instance transforms
-        // ARE world transforms, so the box below is world space too.
-        tcm.create(g.ent);
         Box box;
-        box.set(mn, mx);
         RenderableManager::Builder b(g.prims.size());
+        if (n == 1) {
+            // A welded body keeps the original node's frame and local box.
+            // Follow it directly, including per-cell monster swaps. An explicit
+            // InstanceBuffer would duplicate its per-renderable UBO record in
+            // every visible cell and need a new world box each frame.
+            tcm.create(g.ent, tcm.getInstance(chunk[0]));
+            box = rcm.getAxisAlignedBoundingBox(rcm.getInstance(chunk[0]));
+        } else {
+            // Instances carry world transforms, so the group is at identity
+            // and its box is in world space. Dynamic groups mirror each frame.
+            tcm.create(g.ent);
+            g.radius = std::sqrt(r2);
+            g.xf.resize(n);
+            float3 mn, mx;
+            mirrorMergedGroup(g, mn, mx);
+            box.set(mn, mx);
+            g.ibuf = InstanceBuffer::Builder(n)
+                    .localTransforms(g.xf.data())
+                    .build(*mEngine);
+            b.instances(n, g.ibuf);
+        }
         b.boundingBox(box)
                 .culling(true)
                 // Neither the cars nor the per-copy dressing are shadow casters
@@ -2162,8 +2168,7 @@ bool TtpRenderer::buildMergedGroup(std::vector<MergedGroup>& out,
                 .receiveShadows(false)
                 // Whatever layer the originals sit on — bit 0, or their
                 // feature-group bit when a sweep already tagged the scene.
-                .layerMask(0xFF, rcm.getLayerMask(ri0))
-                .instances(n, g.ibuf);
+                .layerMask(0xFF, rcm.getLayerMask(ri0));
         for (size_t p = 0; p < g.prims.size(); p++) {
             b.geometry(p, RenderableManager::PrimitiveType::TRIANGLES,
                     g.prims[p].vb, g.prims[p].ib);
@@ -2242,7 +2247,20 @@ void TtpRenderer::updateMergedTransforms() {
     auto& rcm = mEngine->getRenderableManager();
     for (auto* vec : { &mMergedCars, &mMergedDress }) {
         for (MergedGroup& g : *vec) {
-            if (!g.dynamic || !g.ibuf) continue;
+            if (!g.dynamic) continue;
+            if (g.graftWheels) {
+                // The rig supplies the tyres in every cell, solid or ghost.
+                // Collapsing the original nodes alone still submits their
+                // geometry. On return, refresh the poses and box below.
+                const bool hidden = (size_t) g.car < mMonsterViews.size()
+                        && mMonsterViews[g.car].on;
+                if (hidden != g.wheelsHidden) {
+                    if (hidden) mScene->remove(g.ent); else mScene->addEntity(g.ent);
+                    g.wheelsHidden = hidden;
+                }
+                if (hidden) continue;
+            }
+            if (!g.ibuf) continue;
             float3 mn, mx;
             mirrorMergedGroup(g, mn, mx);
             g.ibuf->setLocalTransforms(g.xf.data(), g.xf.size(), 0);
@@ -2262,14 +2280,14 @@ void TtpRenderer::updateMergedTransforms() {
 
 // Move a renderable off the default layer bit onto its feature's. It has to be
 // a MOVE: bit 0 is set on everything and every view draws it, so a renderable
-// keeping bit 0 would still draw with its own group hidden. mGroundProxy is the
-// one renderable that already clears bit 0 (it exists for the bake only) and is
-// deliberately in no group, so nothing here can hand it to a main view.
+// keeping bit 0 would still draw with its own group hidden. mGroundProxy
+// exists for the bake only and is deliberately in no group. Permanently
+// stripped monster parts have no layer and must stay hidden in debug too.
 void TtpRenderer::tagEntities(const utils::Entity* e, size_t n, uint8_t bit) {
     auto& rcm = mEngine->getRenderableManager();
     for (size_t i = 0; i < n; i++) {
         const auto ri = rcm.getInstance(e[i]);
-        if (!ri) continue;
+        if (!ri || (bit == kFeatCars && !rcm.getLayerMask(ri))) continue;
         rcm.setLayerMask(ri, (uint8_t) (0x01 | bit), bit);
     }
 }
@@ -2710,6 +2728,12 @@ void TtpRenderer::releaseStatic() {
     destroyMergedGroups(mMergedDress);
     mDressMergeDirty = false;
     mAssetMeshKey.clear();
+    // Drop the extra references before releasing any effect buffers.
+    for (const utils::Entity e : mEffectHolds) {
+        mEngine->destroy(e);
+        utils::EntityManager::get().destroy(e);
+    }
+    mEffectHolds.clear();
     // The shadow draw: its entity and its ring of vertex and index buffers go
     // (buildCarShadowDraws); the instances are scene instances.
     if (!mCarShadowEntity.isNull()) {
@@ -2779,7 +2803,7 @@ void TtpRenderer::releaseStatic() {
     mSkidWipe = false;
     for (auto& m : mBurstMeshes) destroyMesh(m);
     for (auto& m : mBurstBalls) destroyMesh(m);
-    releaseAmbientCull();   // its parked renderables hold mPollen.vb
+    releaseAmbientCull();
     destroyMesh(mPollen);
     destroyMesh(mLife);
     mLifeAnchors.clear();

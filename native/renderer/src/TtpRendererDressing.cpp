@@ -2056,6 +2056,14 @@ void TtpRenderer::buildWater(const TrackBin& tb) {
     const float3 foam = srgbToLinear(tb.waterFoam);
     const float3 shallow = srgbToLinear(tb.waterShallow);
     const float3 deep = srgbToLinear(tb.waterDeep);
+    // Both sheets run all the way around the island, so one box per sheet
+    // submits every spoke in every view. On a level sea each sheet is a
+    // plane with strictly outward rings. Its triangles share only edges and
+    // can draw in any order, even though they blend. Priorities 1 and 2
+    // still put all damp sand under all water. Keep the original order for
+    // a sunk bay (the sheet bends) or a pond (it shares priority 2).
+    const bool levelSea = mShoreSink.empty() && std::none_of(mLand.begin(), mLand.end(),
+            [](const LandShape& s) { return s.kind == 7; });
     // One vertex per ring per spoke, its height read where it lands; `sunk`
     // says where a ring lies behind a causeway (null: where it always does).
     const auto ringMesh = [&](Mesh& m, const std::vector<float>& radii, bool fade, const Sunk* sunk,
@@ -2067,6 +2075,7 @@ void TtpRenderer::buildWater(const TrackBin& tb) {
         // ring laid off the waterline): a fold drew the sheet twice over
         // itself as a hard line across the shallows.
         std::vector<float> was(SEG + 1, -1e30f);
+        bool split = levelSea;
         for (int ri = 0; ri < rings; ri++) {
             const float off = radii[ri] - WATER_INNER;
             // The outline relaxes back to a circle as the water deepens — out
@@ -2080,16 +2089,27 @@ void TtpRenderer::buildWater(const TrackBin& tb) {
                     r += (to - r) * calm[si];
                 }
                 r = std::max(r, was[si] + 0.05f);
+                if (r <= 0) split = false;
                 was[si] = r;
                 const float x = cosA[si] * r, z = sinA[si] * r;
                 m.verts.push_back({ x, yAt(x, z), z, colAt(ri, si) });
             }
         }
         const uint32_t verts = SEG + 1;
-        for (int ri = 0; ri + 1 < rings; ri++) {
-            for (int si = 0; si < SEG; si++) {
-                const uint32_t a = ri * verts + si, b = a + verts;
-                m.idx.insert(m.idx.end(), { a, a + 1, b, a + 1, b + 1, b });
+        constexpr int wedges = 8;
+        static_assert(SEG % wedges == 0);
+        const int span = split ? SEG / wedges : SEG;
+        for (int first = 0; first < SEG; first += span) {
+            const size_t start = m.idx.size();
+            for (int ri = 0; ri + 1 < rings; ri++) {
+                for (int si = first; si < first + span; si++) {
+                    const uint32_t a = ri * verts + si, b = a + verts;
+                    m.idx.insert(m.idx.end(), { a, a + 1, b, a + 1, b + 1, b });
+                }
+            }
+            if (split) {
+                m.tileStarts.push_back((uint32_t) (start / 3));
+                reorderForVertexReuse(m.idx.data() + start, m.idx.size() - start);
             }
         }
     };
@@ -2776,8 +2796,7 @@ bool TtpRenderer::appendFloorPart(const gltfio::FilamentAsset* asset, utils::Ent
         const uint32_t base = (uint32_t) mStructures.verts.size();
         for (size_t i = 0; i < sp.pos.size() / 3; i++) {
             const float3 pw = (xf * float4{ sp.pos[i * 3], sp.pos[i * 3 + 1], sp.pos[i * 3 + 2], 1.0f }).xyz;
-            const float3 lin = float3{ srgbChannel(rgb[i * 3] / 255.0f), srgbChannel(rgb[i * 3 + 1] / 255.0f),
-                    srgbChannel(rgb[i * 3 + 2] / 255.0f) } * factor[p];
+            const float3 lin = srgbBytesToLinear(rgb + 3 * i) * factor[p];
             mStructures.verts.push_back({ pw.x, pw.y, pw.z, packAlbedo(lin, 1.0f) });
         }
         for (const uint32_t k : sp.idx) mStructures.idx.push_back(base + k);

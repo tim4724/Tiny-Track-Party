@@ -22,7 +22,7 @@
 // blends premultiplied like vblend.
 material {
     name : TtpVshadow,
-    variables : [ { name : fog, precision : medium }, { name : inkd, precision : medium },
+    variables : [ { name : inkd, precision : medium },
                   { name : suv, precision : high } ],
     vertexDomain : world,
     requires : [
@@ -59,7 +59,7 @@ fragment {
         // TV; the stamp's own alpha is the look (2026-10-14). Premultiplied,
         // same as vblend: a straight colour at alpha 0 ADDED itself over the
         // whole cell.
-        material.baseColor = vec4(ttpFogMix(variable_inkd.xyz, variable_fog.x) * a, a);
+        material.baseColor = vec4(ttpFogMix(variable_inkd.xyz, variable_suv.z) * a, a);
     }
 }
 
@@ -67,7 +67,7 @@ vertex {
     #include "ttp_fog.inc"
     void materialVertex(inout MaterialVertexInputs material) {
         highp vec3 wp = material.worldPosition.xyz;
-        material.fog = vec4(ttpFogFactor(wp), 0.0, 0.0, 0.0);
+        float fog = ttpFogFactor(wp);
         // THE DEPTH BIAS IS A SHRINK TOWARD THE EYE, not a polygon offset.
         // Every vertex moves a fixed fraction of its distance along its own
         // eye ray, so its screen position does not change and its depth lands
@@ -85,7 +85,7 @@ vertex {
         // The stamp's (u, v) in the atlas, from the CPU (placeCarShadow):
         // affine in world position, so exact under interpolation.
         highp vec4 c1 = getCustom1();
-        material.suv = vec4(c1.xy, 0.0, 0.0);
+        material.suv = vec4(c1.xy, fog, 0.0);
         // The ink (encoded) under the ring's full light (custom0 = the deck's
         // encoded ambient + sun, mRingLight): display space, so a multiply is
         // the whole of the shading. The car's peak alpha rides .w.

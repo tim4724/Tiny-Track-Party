@@ -716,9 +716,9 @@ private:
     // they lead the frame's dynamic stamps (render()'s auraDecals has the
     // compositing order).
     void renderCars(const TtpFrameInput& input, const TtpCarInput* cars, uint32_t nCars,
-            std::vector<filament::math::float3>& carPosW, std::vector<DeckDecal>& auraDecals);
+            std::vector<filament::math::float3>& carPosW, std::vector<DeckDecal>& auraDecals, bool draw);
     void renderWorld(const TtpFrameInput& input, const TtpCarInput* cars, uint32_t nCars,
-            const std::vector<filament::math::float3>& carPosW, std::vector<DeckDecal>& auraDecals);
+            const std::vector<filament::math::float3>& carPosW, std::vector<DeckDecal>& auraDecals, bool draw);
     // render() and advance() are one body: `draw` is where they part.
     bool frame(const TtpFrameInput& input, bool draw);
     void renderSkids(const TtpFrameInput& input, const TtpCarInput* cars, uint32_t nCars);
@@ -905,6 +905,7 @@ private:
     // engine-lifetime half). The per-track textures + CPU buffers are made in
     // buildStatic and die in releaseScene.
     void bindSkidLayer(filament::MaterialInstance* mi);
+    void bindInkTextures(filament::MaterialInstance* mi, bool rotating);
     struct InkLayer;
     // Zero an ink layer: memset the CPU buffer, upload level 0 whole,
     // regenerate the mip chain. Build-time init and the race-restart wipe.
@@ -2067,17 +2068,43 @@ private:
     std::vector<float> mSandPrevSpd;   // ...and speed: the turn and the bite read them
     uint32_t mSandSeed = 1;
     void buildSandDraws(const TrackBin& tb);
-    void renderSandSpray(const TtpFrameInput& input, const TtpCarInput* cars, uint32_t nCars);
+    void renderSandSpray(const TtpFrameInput& input, const TtpCarInput* cars, uint32_t nCars, bool draw);
     void resetSandState();             // what a race left in the air: puffs and per-tyre memory
 
     // Wheel groups glow with the eased drift envelope and cool after release.
     std::vector<float> mTyreHeat;      // per slot, 0..1
     void renderDriftTyres(const TtpFrameInput& input, const TtpCarInput* cars, uint32_t nCars);
     void renderBrakeLamps(const TtpCarInput* cars, uint32_t nCars);
-    std::vector<filament::math::float3> mCarShadowPos;     // this frame's rows
-    std::vector<filament::math::half4> mCarShadowC0;        // ...and their baked light
-    std::vector<filament::math::float4> mCarShadowUv;       // ...atlas (u, v), peak alpha
-    std::vector<uint32_t> mCarShadowIdx;
+    // A single interleaved upload. vshadow reads only xyz of CUSTOM1.
+    struct ShadowVertex {
+        filament::math::float3 pos;
+        filament::math::float3 uvPeak;
+        filament::math::half4 light;
+    };
+    static_assert(sizeof(ShadowVertex) == 32 && kCarShadowVtxCap <= 65536);
+    std::vector<ShadowVertex> mShadowVertices;
+    std::vector<uint16_t> mCarShadowIdx;
+
+    // Trim only the ends of each blended batch. Internal gaps stay in place
+    // to keep blend order and share one index buffer across all cameras.
+    struct EffectRange {
+        uint32_t first = 0, end = 0;
+        void include(uint32_t from, uint32_t to) {
+            if (!end) first = from;
+            end = to;
+        }
+    };
+    struct EffectView {
+        filament::math::float4 sides[4];
+        EffectRange sand, shadows;
+        bool sees(filament::math::float3 centre, float radius) const;
+    };
+    std::vector<EffectView> mEffectViews;
+    void prepareEffectViews(const TtpFrameInput& input);
+    void applyEffectRanges(uint32_t cell);
+    void holdEffectPrimitive(filament::VertexBuffer* vb, filament::IndexBuffer* ib,
+            filament::MaterialInstance* material);
+    std::vector<utils::Entity> mEffectHolds;
     // The deck's baked light per RING (the mean of the ring's deck vertices'
     // custom0), so a stamp row lights as the deck under it does.
     std::vector<filament::math::half4> mRingLight;
@@ -2105,7 +2132,7 @@ private:
     void placeCarShadow(size_t slot, const filament::math::float3& origin,
             const filament::math::float3& fwd, const filament::math::float3& right,
             float halfF, float halfR, float carS, float alpha,
-            const ttp::rt::RoundedFit& fit);
+            const ttp::rt::RoundedFit& fit, bool draw);
     struct WheelTrail {
         filament::math::float2 last{}, dir{}, edgeL{}, edgeR{}; // all (s, lat)
         bool hasEdge = false, seeded = false;
@@ -2415,7 +2442,7 @@ private:
     std::vector<filament::VertexBuffer*> mRocketSmokeRing;
     uint32_t mRocketSmokeAt = 0;
     void buildRocketSmoke();
-    void renderRocketSmoke(const TtpFrameInput& input);
+    void renderRocketSmoke(const TtpFrameInput& input, bool draw);
     std::vector<Mesh> mRockets;      // in-flight toy rockets
     std::vector<Mesh> mRocketFlames; // per-rocket blend tail flames
     // Impact bursts: expanding rings where a rocket vanished (hit or whiff).
@@ -2473,12 +2500,10 @@ private:
     float mAmbDriftAt = 0;
     // Per-cell subset of the cloud: each cell draws only the sprites that can
     // reach ITS frustum, as indices into the same vertex buffer in ascending
-    // order (cullAmbientCells). One index buffer per ring slot, written once a
-    // frame; each slot's (vb, ib) pair is pinned by a parked renderable that is
-    // in no scene, so the per-cell setGeometryAt never drops the factory's last
-    // reference and rebuilds the hardware primitive.
+    // order (cullAmbientCells). Each ring slot has its own index buffer,
+    // written once per frame and retained by holdEffectPrimitive.
     std::vector<filament::IndexBuffer*> mAmbCullIbs;
-    std::vector<utils::Entity> mAmbCullHolds;
+    std::vector<double> mAmbSpeed;   // shared by all cells and frames of this cloud
     std::vector<uint32_t> mAmbCellOff, mAmbCellCnt;
     uint32_t mAmbCullCap = 0;   // indices each slot buffer holds
     uint32_t mAmbCullFrames = 0;
@@ -2574,6 +2599,8 @@ private:
             // its own bounds and frustum culling ON. 0 = one renderable, no
             // culling (the default every dynamic mesh wants).
             uint32_t chunkTris = 0);
+    // Order-independent triangle lists, one renderable range at a time.
+    static void reorderForVertexReuse(uint32_t* idx, size_t n);
     // Merge the vertices equal in position and colour, keeping each one's
     // first slot and the triangle order. For a mesh that carries nothing else.
     static void weldExact(Mesh& m);
@@ -2741,14 +2768,14 @@ private:
     // is depth-bucketed and winding-split; see the shell docs). So the two
     // families that are many-copies-of-one-mesh — the car field and the
     // per-copy dressing — are re-issued as ONE renderable per distinct MESH
-    // with an explicit InstanceBuffer: geometry decoded from the same GLB
-    // bytes the shell already provided (ttp/glb_mesh.h), materials SHARED from
-    // the gltfio-loaded originals, and the original renderables taken out of
-    // the scene. The gltfio node entities STAY, transforms and all: every
+    // with geometry decoded from the GLB bytes the shell already provided
+    // (ttp/glb_mesh.h). They share the original gltfio materials and replace
+    // the original renderables in the scene. The gltfio nodes stay, so every
     // behaviour that rides a transform — wheel spin/steer/travel, the monster
-    // park, the ghost swap, debugHideCars — is inherited by mirroring node
-    // world transforms into the instance buffer (updateMergedTransforms),
-    // never re-implemented. A model this machinery cannot fully decode keeps
+    // park, the ghost swap, debugHideCars — follows those nodes. A single
+    // welded body inherits its source transform directly. Groups of copies
+    // mirror node world transforms into the instance buffer
+    // (updateMergedTransforms). A model this machinery cannot fully decode keeps
     // drawing exactly as gltfio loaded it — merging is an optimisation with a
     // whole-model fallback, not a second code path to keep correct.
     struct MergedPrim {
@@ -2779,6 +2806,8 @@ private:
         float radius = 0;                        // mesh-local bound, world AABB
         bool dynamic = false;                    // mirror world transforms per frame
         uint8_t feat = 0;                        // kFeat* bit for tagFeatures
+        bool graftWheels = false;                // car tyres stripped during a monster graft
+        bool wheelsHidden = false;               // out of the scene until the graft ends
         int setRow = -1;                         // a set piece's layout row (TTP_DEBUG_SET_ID)
         // A car's WHEEL group owns its material instances (copies of the
         // asset's, which the body shares), so its drift glow is its own

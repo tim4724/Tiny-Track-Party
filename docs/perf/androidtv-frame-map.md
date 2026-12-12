@@ -956,6 +956,141 @@ reach or sparser samples would cut, and both move the ground; the track
 builder 20-78 (fdlibm, the sim's); the obstacle fill 74-94; the road's light
 ~40.
 
+## Four-player rendering, 2026-12-11
+
+Release builds from `fa78807e` and the renderer changes on top. Lite, 4P,
+60 Hz, fixed scale, all features enabled. Each install discarded a 9 s
+Pretzel warm-up. Each build ran both track orders, counting 55 s per
+track with `scripts/perf-race.mjs`. The table lists runs in time order
+within each build, starting with Pretzel on the baseline and Driftwood
+on the revision. The second revised pair followed the adaptive probes
+on the same install. FPS is the mean at the pinned resolution. Heavy
+averages the highest 30% of per-second median GPU times on Vulkan.
+Use FPS on the stick where GL timing also reflects driver stalls.
+
+| Device and track | Baseline fps | Revised fps | Baseline heavy ms | Revised heavy ms |
+|---|---:|---:|---:|---:|
+| Streamer Vulkan 1080p, Driftwood | 48.1 / 47.8 | 48.3 / 47.8 | 21.95 / 21.49 | 21.59 / 21.71 |
+| Streamer Vulkan 1080p, Pretzel | 50.3 / 51.5 | 52.2 / 51.8 | 21.35 / 20.69 | 20.51 / 20.86 |
+| Fire TV Stick 4K GL 540p, Driftwood | 42.7 / 42.9 | 42.8 / 43.3 | | |
+| Fire TV Stick 4K GL 540p, Pretzel | 52.0 / 50.2 | 51.2 / 51.7 | | |
+
+The Streamer shows a small gain on Pretzel and overlapping results on
+Driftwood. Its heavy seconds still need roughly 4–5 ms off the GPU time
+for 1080p60. Both stick ranges overlap the baseline. Neither the quality tiers nor the resolution
+controller changed. The pass structure stays as measured below to preserve
+overlap between one cell's fragments and the next cell's geometry.
+
+Separate 60 s runs on the revised build, same split and detail. On
+Driftwood, `--pin 0.833333` on the Streamer gave 1600×900, 58.0 fps,
+16.80 ms heavy and 40 of 61 seconds at 60 with no skips. Adaptive Quality
+on the stick (`--hz 30`) settled at 720p for 57 seconds at 29.7 fps.
+On Gauntlet, adaptive Performance settled at 720p and 59.9 fps on the
+Streamer, 540p and 50.5 fps on the stick (58 seconds each).
+
+The changes reduce work in specific parts of a frame.
+
+- A welded car body with one copy inherits its source transform and local
+  bounds. GL tyre texture rotation leaves the chunk's decal uniforms alone.
+  Fogged tint interpolates directly on scenery, clouds and particles. A
+  launch strip now tests four segments per pixel instead of twenty. The
+  WebGL test compares the actual material against an exhaustive search.
+- In Chromium, with all scenery and effects active, 4P Lite WebGL buffer
+  payload fell 882.85 → 846.52 MB (4.1%) across Pretzel, Glacier, Driftwood
+  and Gauntlet. Uniform buffers account for 35.61 MB of the 36.32 MB
+  difference. This counts data passed to `bufferData` and `bufferSubData`
+  over 1,200 continuously drawn fixed steps per track after 10 warm-up
+  frames, at a 1920×1080 viewport. It excludes textures and measures
+  browser API traffic only.
+- After the shadow bake, identical road corners share indices. On Pretzel,
+  Tidepool, Skyline, Flurry and Tangle, `meshopt_analyzeVertexCache`
+  (16, 32, 0) estimates 212,321 → 205,017 vertex transforms near and
+  56,672 → 53,971 far, including the far index reorder. These are model
+  counts. All 30 road-only 4P 1080p comparisons were pixel-identical.
+- While a board covers the race, the renderer maintains effect state and
+  tyre history and defers geometry until the next draw. Across 2,570
+  covered ticks per track in Chromium, Lite 4P buffer uploads with data
+  fell from 13,154–14,405 to zero on Glacier, Pretzel, Gauntlet and
+  Driftwood. This excludes textures. In 54 resumed and 36 continuously
+  drawn 720p frames including Full 1P and 4P, with scenery disabled for
+  comparison, car progress matched and no RGB channel differed by more
+  than one level. The check excludes the initial load frame. The
+  animation phase of moving scenery varied even across repeated baseline
+  captures.
+
+## Visibility and draw ranges, 2026-12-12
+
+The revised build from the preceding section is the baseline here.
+Both releases use Filament `279d14d01acf`. One 55 s race per track per
+build after a discarded warm-up, Lite 4P, all graphics features, pinned
+60 Hz target. FPS is the mean. The last column counts frame skips in
+the worst rolling ten seconds of each race, lower is better.
+
+| Device | Track | FPS before → after | Worst 10 s skips before → after |
+|---|---|---:|---:|
+| Streamer Vulkan 1080p | Driftwood | 47.9 → 49.1 | 153 → 148 |
+| | Pretzel | 51.9 → 52.6 | 129 → 118 |
+| | Gulch | 49.8 → 50.6 | 151 → 128 |
+| Fire TV Stick 4K GL 540p | Driftwood | 44.2 → 44.6 | 211 → 217 |
+| | Pretzel | 51.8 → 51.0 | 121 → 135 |
+| | Gulch | 48.9 → 50.3 | 168 → 147 |
+
+These are small changes within or close to the variation between races.
+The Streamer's heavy GPU times were 21.83 → 21.27, 20.51 → 20.74 and
+20.62 → 19.88 ms respectively. Pretzel's worst second dropped from
+39 to 32 fps even as its worst ten-second window improved. The stick
+still struggles in busy views. Its results support no general FPS or
+frame-pacing claim.
+
+With the existing adaptive controller, one 65 s run per track on the
+Streamer averaged 60.0 fps at 720p on Driftwood, Gulch and Pretzel.
+Of the seconds at that resolution, 62/64, 65/66 and 64/65 respectively
+had 60 frames with zero skips. The GL fallback also ran Gauntlet in
+a short smoke test. On the stick, Performance settled at 540p with
+45.3 fps on Driftwood and 52.5 on Pretzel. Quality settled at 720p
+with 29.2 fps on Driftwood. These are averages after settling. The
+scale ladder, pacing and detail settings are unchanged.
+
+**What changed across platforms**
+
+- Each camera trims the ends of the shadow and dust batches. The renderer
+  skips building invisible dust puffs, keeps their simulation and resolves
+  a draw-order tie in favour of dust over the ground shadow. That last
+  change can make the dust lighter where the two overlap. Shadow vertices
+  now upload as one interleaved stream plus 16-bit indices. Monster trucks
+  omit the hidden original wheels and stripped rig parts.
+- Level coastal water and wet sand have eight independently culled
+  sectors. The trade on Driftwood, Tidepool and Cove was 10–11% fewer
+  total submitted indices for 4–6% more indexed draws in the browser
+  runs below. Sunk bays and scenes with ponds keep their original order.
+  The road and ground shaders interpolate the difference between sunlight
+  and ambient, leaving the visibility sample and colour composition per pixel.
+- The game holds a reference to each effect buffer pair outside the
+  scene so rotating back to a slot reuses its hardware primitive. On
+  `279d14d01acf`, used for these races and browser measurements, the
+  same holds also prevented eviction when only the draw range changed.
+
+**Browser measurements** in Chromium at a 1920×1080 viewport. Each race
+ran 1,200 fixed steps at 60 Hz after ten warm-up frames, seed 1234, with
+all scenery present and the monster showcase triggered after step 277.
+Lite 4P ran Pretzel, Gulch, Driftwood, Gauntlet and Glacier. The other
+scenarios were Full 1P Flurry, Lite 2P Tidepool, Lite 3P Cove and Full 4P
+Sidewinder. Car progress agreed at all checkpoints.
+
+| WebGL calls or payload across 10,800 frames | Before | After | Reduction |
+|---|---:|---:|---:|
+| Vertex array creations | 58,311 | 33,039 | 43.3% |
+| Buffer uploads carrying data | 266,108 | 243,815 | 8.4% |
+| Buffer payload, MB | 1,860.5 | 1,743.1 | 6.3% |
+| Indices × instances, millions | 4,206.4 | 3,983.6 | 5.3% |
+
+The buffer counts cover `bufferData` and `bufferSubData` with data, excluding
+textures. Index counts cover `drawElements` and `drawElementsInstanced`.
+Separately, 77 settled 1080p frames matched pixel for pixel on the new
+build with culling on versus `NO_CULL`. That comparison isolated the
+race from moving scenery on seven tracks. It tests the visibility decisions.
+The shader arithmetic and dust ordering can differ from the earlier build.
+
 ## Open
 
 **An intermediate rung for one and three players** (the user's call: the

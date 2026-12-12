@@ -704,7 +704,7 @@ const char* const* TtpRenderer::profileNames() {
 // method; what crosses a phase boundary crosses as a parameter, so the seam is
 // readable off the signature. Behaviour is unchanged from the single-body form.
 void TtpRenderer::renderCars(const TtpFrameInput& input, const TtpCarInput* cars,
-        uint32_t nCars, std::vector<float3>& carPosW, std::vector<DeckDecal>& auraDecals) {
+        uint32_t nCars, std::vector<float3>& carPosW, std::vector<DeckDecal>& auraDecals, bool draw) {
     auto& tcm = mEngine->getTransformManager();
     mWindOwn = isLiteSplit(input);
     // The shadow draws start every frame empty — unconditionally, ablation
@@ -1245,7 +1245,7 @@ void TtpRenderer::renderCars(const TtpFrameInput& input, const TtpCarInput* cars
                 if ((mRoadMask & kFeatRoadDecals)
                         && !(mDecalDebug & kDebugNoDecalBlob)) {
                     placeCarShadow(i, aPos, wF, wR, halfF, halfR, carS, blobA,
-                            carShadowFitFor(i));
+                            carShadowFitFor(i), draw);
                 }
             }
         }
@@ -1253,7 +1253,6 @@ void TtpRenderer::renderCars(const TtpFrameInput& input, const TtpCarInput* cars
         // and shortened by its kind's level (TtpRenderer.h, WindKnob). The
         // per-view pass aims the billboards.
         if (mStreaks.size() >= (i + 1) * 4 && mStreakSeed.size() > i) {
-            const mat4f mInv = inverse(m);
             // A held preview stands in for the car's own boost, a pad or
             // item first as when live.
             const auto& B = mWind[kWindBoost];
@@ -1277,6 +1276,7 @@ void TtpRenderer::renderCars(const TtpFrameInput& input, const TtpCarInput* cars
                 followed = vc < 0 || (uint32_t) vc == i;
             }
             const bool on = followed && level > 0;
+            const mat4f mInv = on ? inverse(m) : mat4f{};
             const uint32_t rgb = W[kWindTint] < 0 ? mBoostStreakRgb
                     : packAbgr(srgbUnit((uint32_t) W[kWindTint]), 0.0f);
             CarWheels* cwp = mCarWheels.size() > i ? &mCarWheels[i] : nullptr;
@@ -1344,7 +1344,14 @@ void TtpRenderer::renderCars(const TtpFrameInput& input, const TtpCarInput* cars
                         st.width = W[kWindWidth];
                     }
                 }
-                if (alpha != st.alpha || (alpha > 0 && rgb != st.rgb)) {
+                // No mesh samples the buffer while absent. Leave the last
+                // upload cached until the next visible colour or opacity.
+                if (st.dead || alpha <= 0.0f) {
+                    setMeshInScene(sm, false);
+                    continue;
+                }
+                if (!draw) continue;
+                if (alpha != st.alpha || rgb != st.rgb) {
                     // Keep the baked feathering; only the tint and opacity change.
                     st.alpha = alpha;
                     st.rgb = rgb;
@@ -1396,10 +1403,7 @@ void TtpRenderer::renderCars(const TtpFrameInput& input, const TtpCarInput* cars
                                 vb, sm.ib, 0, sm.idx.size());
                     }
                 }
-                // A dead streak leaves the scene (edge-triggered) rather than
-                // parking underground — see setMeshInScene for what a parked
-                // slot costs per cell.
-                setMeshInScene(sm, !st.dead && st.alpha > 0.0f);
+                setMeshInScene(sm, true);
             }
         }
         // Boost pool: the JS breathes both the opacity (min(0.85, 0.7 + k·0.3)
@@ -1408,7 +1412,7 @@ void TtpRenderer::renderCars(const TtpFrameInput& input, const TtpCarInput* cars
         // road's own depth, so there is no lift, no chord sag to clear and no
         // render order to get wrong. Into the held-back aura list (see
         // auraDecals in render(), which has the compositing order and why).
-        if (c.boostMul > 1.001f) {
+        if (draw && c.boostMul > 1.001f) {
             const float k = c.boostMul - 1.0f;
             const float pulse = 0.9f + 0.1f * std::sin(mTime * 11.0f);
             const float sc = (1.25f + k * 1.4f) * (0.94f + 0.08f * pulse);
@@ -1436,7 +1440,7 @@ void TtpRenderer::renderCars(const TtpFrameInput& input, const TtpCarInput* cars
 }
 
 void TtpRenderer::renderWorld(const TtpFrameInput& input, const TtpCarInput* cars,
-        uint32_t nCars, const std::vector<float3>& carPosW, std::vector<DeckDecal>& auraDecals) {
+        uint32_t nCars, const std::vector<float3>& carPosW, std::vector<DeckDecal>& auraDecals, bool draw) {
     auto& tcm = mEngine->getTransformManager();
 
     // Clouds drift slowly east, wrapping outside the playfield. The JS drifts
@@ -1906,7 +1910,7 @@ void TtpRenderer::renderWorld(const TtpFrameInput& input, const TtpCarInput* car
             }
         }
         mRocketTraces = traces;
-        renderRocketSmoke(input);
+        renderRocketSmoke(input, draw);
         // A sim reset (fixture scrubbing) teleports every car — kill any live
         // bursts and wipe the skid layer (the JS cleared marks + patina on
         // restart; here the wipe is one unconditional clear).
@@ -2031,6 +2035,13 @@ void TtpRenderer::renderWorld(const TtpFrameInput& input, const TtpCarInput* car
         }
     }
 
+    // Dynamic stamps describe only this tick. Keep lastProf at the last
+    // uploaded list so the next draw compares against the actual uniforms.
+    if (!draw) {
+        mDeckDecals.clear();
+        mProfile[kProfDecalUp] = 0;
+        return;
+    }
     // Auras FIRST among the dynamics, so a banana's or rocket's ground blob
     // lands over an aura it sits in (render()'s auraDecals has the whole
     // order), then the frame's one decal upload. This sits after the world
@@ -2093,13 +2104,13 @@ void TtpRenderer::buildRocketSmoke() {
     mRocketSmokeAt = 0;
 }
 
-void TtpRenderer::renderRocketSmoke(const TtpFrameInput& input) {
+void TtpRenderer::renderRocketSmoke(const TtpFrameInput& input, bool draw) {
     if (mRocketPuffs.empty() || mRocketSmoke.entity.isNull()) return;
     constexpr float life = 0.55f;
     std::erase_if(mRocketPuffs, [&](const RocketPuff& p) { return mTime - p.born >= life; });
     const bool visible = !mRocketPuffs.empty() && input.viewCount > 0 && (mFeatureMask & kFeatEffects);
     setMeshInScene(mRocketSmoke, visible);
-    if (!visible) return;
+    if (!visible || !draw) return;
 
     // A single depth-tested draw for all trails. Puffs are left in world space,
     // so the smoke keeps curling and fading even after its rocket disappears.
@@ -2207,17 +2218,83 @@ void TtpRenderer::buildSandDraws(const TrackBin& tb) {
     }
     mSandIb->setBuffer(*mEngine, IndexBuffer::BufferDescriptor(idx, ib,
             [](void* b, size_t, void*) { free(b); }));
+    MaterialInstance* mi = sceneInstance(mBlendMaterial);
+    for (VertexBuffer* vb : mSandVbRing) holdEffectPrimitive(vb, mSandIb, mi);
     mSandEntity = utils::EntityManager::get().create();
     RenderableManager::Builder(1)
             .boundingBox({ float3{ 0.0f }, float3{ 1e4f } })
             .culling(false)
             .receiveShadows(false)
             .castShadows(false)
-            .material(0, sceneInstance(mBlendMaterial))
+            .material(0, mi)
+            // Dust and contact shadows have identical sorting bounds. Keep
+            // dust over the ground shadow even as other draws enter and leave.
+            .blendOrder(0, 1)
             .geometry(0, RenderableManager::PrimitiveType::TRIANGLES,
                     mSandVbRing[0], mSandIb, 0, 0)
             .build(*mEngine, mSandEntity);
     mScene->addEntity(mSandEntity);
+}
+
+// Each ring slot has a distinct buffer pair. Keep one reference outside
+// the scene so switching slots doesn't evict a hardware primitive we'll
+// need again on the next rotation. Release the holds before the buffers.
+void TtpRenderer::holdEffectPrimitive(VertexBuffer* vb, IndexBuffer* ib, MaterialInstance* material) {
+    const utils::Entity e = utils::EntityManager::get().create();
+    RenderableManager::Builder(1)
+            .boundingBox({ { 0, 0, 0 }, { 1, 1, 1 } })
+            .material(0, material)
+            .geometry(0, RenderableManager::PrimitiveType::TRIANGLES, vb, ib, 0, 3)
+            .castShadows(false)
+            .receiveShadows(false)
+            .build(*mEngine, e);
+    mEffectHolds.push_back(e);
+}
+
+// These batches have one world-sized box, so Filament cannot reject
+// individual puffs or stamps. Use the same vertical FOV and aspect as
+// renderCells. Keep anything touching an edge and ignore near/far entirely.
+void TtpRenderer::prepareEffectViews(const TtpFrameInput& input) {
+    mEffectViews.clear();
+    if (mNoCull) return;
+    const auto* views = ttp_frame_views(&input);
+    mEffectViews.resize(input.viewCount);
+    for (uint32_t i = 0; i < input.viewCount; ++i) {
+        const auto& v = views[i];
+        mat4f world;
+        std::memcpy(&world, v.world, sizeof(world));
+        const auto rows = transpose(mat4::perspective(v.fov, v.aspect, v.nearZ, v.farZ)
+                * inverse(mat4(world)));
+        for (int j = 0; j < 4; ++j) {
+            const auto plane = rows[3] + ((j & 1) ? -rows[j / 2] : rows[j / 2]);
+            mEffectViews[i].sides[j] = float4(plane / length(plane.xyz));
+        }
+    }
+}
+
+bool TtpRenderer::EffectView::sees(float3 centre, float radius) const {
+    // A centimetre of slack for float projection and rasterizer rounding.
+    for (const auto& p : sides) {
+        if (dot(p.xyz, centre) + p.w < -radius - 0.01f) return false;
+    }
+    return true;
+}
+
+void TtpRenderer::applyEffectRanges(uint32_t cell) {
+    if (mEffectViews.empty()) return;
+    auto& rcm = mEngine->getRenderableManager();
+    const auto& view = mEffectViews[cell];
+    if (mSandDrawn) {
+        const auto& r = view.sand;
+        rcm.setGeometryAt(rcm.getInstance(mSandEntity), 0, RenderableManager::PrimitiveType::TRIANGLES,
+                mSandVbRing[mSandRingAt], mSandIb, r.first, r.end - r.first);
+    }
+    if (!mCarShadowIdx.empty() && !mCarShadowEntity.isNull()) {
+        const auto& r = view.shadows;
+        rcm.setGeometryAt(rcm.getInstance(mCarShadowEntity), 0, RenderableManager::PrimitiveType::TRIANGLES,
+                mCarShadowVbRing[mCarShadowRingAt], mCarShadowIbRing[mCarShadowRingAt],
+                r.first, r.end - r.first);
+    }
 }
 
 // The dust a rear tyre on the sand raises: one blended draw of soft puffs,
@@ -2233,7 +2310,7 @@ void TtpRenderer::buildSandDraws(const TrackBin& tb) {
 // low, drifts behind and thins out. It faces the camera following its car; the
 // others see it at an angle, which a soft blob forgives.
 void TtpRenderer::renderSandSpray(const TtpFrameInput& input, const TtpCarInput* cars,
-        uint32_t nCars) {
+        uint32_t nCars, bool draw) {
     if (mSandEntity.isNull()) return;
     // The authored puff parameters are in TtpRenderer.h.
     constexpr float SHED = 12.0f;                     // puffs a second off a tyre just off the sand
@@ -2407,6 +2484,8 @@ void TtpRenderer::renderSandSpray(const TtpFrameInput& input, const TtpCarInput*
             due = std::min(due, 1.0f);
         }
     }
+    // Age and spawn under a cover, then rebuild only the visible frame's mesh.
+    if (!draw) return;
     const bool any = !mSandPuffs.empty() && input.viewCount > 0;
     if (!any && !mSandDrawn) return;
     auto& rcm = mEngine->getRenderableManager();
@@ -2422,6 +2501,7 @@ void TtpRenderer::renderSandSpray(const TtpFrameInput& input, const TtpCarInput*
         }
         return;
     }
+    uint32_t count = 0;
     if (any) {
         // The outline's angles: side k of a puff, turned by the three bits of
         // its seed. A few dozen of them, so their sines are a table, filled
@@ -2443,20 +2523,33 @@ void TtpRenderer::renderSandSpray(const TtpFrameInput& input, const TtpCarInput*
         // Handed to Filament, which frees it once the backend has read it: a
         // scratch kept here could be rewritten before then.
         Vertex* v = (Vertex*) malloc(vb);
-        for (size_t d = 0; d < mSandPuffs.size(); d++) {
-            const SandPuff& p = mSandPuffs[d];
-            // Faces the camera that follows its car (the first one, if none does).
-            const TtpViewInput* view = &views[0];
-            for (uint32_t k = 0; k < input.viewCount; k++) if (views[k].car == p.car) view = &views[k];
-            const float3 cam{ view->world[12], view->world[13], view->world[14] };
+        for (const SandPuff& p : mSandPuffs) {
             const float t = p.age / p.life;
             // Grows fast and eases out; fades in at once and thins away.
             const float R = p.r0 + (p.r1 - p.r0) * (1.0f - (1.0f - t) * (1.0f - t));
             const float alpha = p.peak * std::min(1.0f, t / 0.08f) * std::pow(1.0f - t, 1.5f);
+            // The centre has the highest opacity. If its byte rounds to
+            // zero the whole puff is transparent and writes no depth.
+            if (alpha * 255.0f < 0.5f) continue;
             // A dome on the deck: wide, a rounded top, a short belly that just
             // dips under it. Lifted clear of the deck whole, it hung in the air.
             const float rx = R, ry = R * flat, rb = ry * BELLY;
             const float3 centre = p.pos + float3{ 0, rb * (1.0f - SUNK) + 0.004f, 0 };
+            // Jitter is at most 1.2 and both rings lie inside the unit
+            // disc before scaling. Keep the simulation untouched, pack
+            // only puffs that can reach at least one camera, in order.
+            const float radius = 1.2f * std::max(std::abs(rx), std::abs(ry));
+            bool visible = mEffectViews.empty();
+            for (auto& cell : mEffectViews) {
+                if (!cell.sees(centre, radius)) continue;
+                cell.sand.include(count * kSandPuffIdx, (count + 1) * kSandPuffIdx);
+                visible = true;
+            }
+            if (!visible) continue;
+            // Faces the camera that follows its car (the first one, if none does).
+            const TtpViewInput* view = &views[0];
+            for (uint32_t k = 0; k < input.viewCount; k++) if (views[k].car == p.car) view = &views[k];
+            const float3 cam{ view->world[12], view->world[13], view->world[14] };
             const float3 toCam = cam - centre;
             float3 ax = cross(float3{ 0, 1, 0 }, toCam);
             ax = dot(ax, ax) > 1e-8f ? normalize(ax) : float3{ 1, 0, 0 };
@@ -2468,7 +2561,7 @@ void TtpRenderer::renderSandSpray(const TtpFrameInput& input, const TtpCarInput*
                 h = h * 1664525u + 1013904223u;
                 return 0.8f + 0.4f * (float) (h >> 16) / 65536.0f;
             };
-            Vertex* o = v + d * kSandPuffVerts;
+            Vertex* o = v + count++ * kSandPuffVerts;
             // Lit from above: the top paler, the belly darker. The form is what
             // reads where the dust and the ground share a colour (pale sand,
             // grey gravel).
@@ -2500,13 +2593,17 @@ void TtpRenderer::renderSandSpray(const TtpFrameInput& input, const TtpCarInput*
                 *rimOut++ = { e.x, e.y, e.z, shade(sa, body * (1.0f - RIM) / (1.0f - BODY)) };
             }
         }
-        mSandVbRing[mSandRingAt]->setBufferAt(*mEngine, 0, VertexBuffer::BufferDescriptor(v, vb,
-                [](void* b, size_t, void*) { free(b); }));
+        if (count) {
+            mSandVbRing[mSandRingAt]->setBufferAt(*mEngine, 0, VertexBuffer::BufferDescriptor(v,
+                    count * kSandPuffVerts * sizeof(Vertex), [](void* b, size_t, void*) { free(b); }));
+        } else {
+            free(v);
+        }
     }
-    const size_t indices = any ? mSandPuffs.size() * kSandPuffIdx : 0;
+    const size_t indices = count * kSandPuffIdx;
     rcm.setGeometryAt(rcm.getInstance(mSandEntity), 0, RenderableManager::PrimitiveType::TRIANGLES,
             mSandVbRing[mSandRingAt], mSandIb, 0, indices);
-    mSandDrawn = any;
+    mSandDrawn = count != 0;
 }
 
 void TtpRenderer::resetSandState() {
@@ -3146,22 +3243,6 @@ void TtpRenderer::renderAmbient(const TtpFrameInput& input) {
             mLifeMat->setParameter("lite", vc >= 3 ? 1.0f : 0.0f);
         }
     }
-
-    // Frame pacing. beginFrame() drops a frame when the GPU is behind — it waits
-    // on a fence from two frames ago, and on WEB that fence signals late enough
-    // that it dropped ~38% of frames on an idle GPU. The cost is a stale canvas
-    // while the page keeps ticking at full rate: the visible framerate falls but
-    // the rAF-counting fps meter still reads 60, which is exactly what a stutter
-    // with no explanation looks like. In a browser the pacing is already done
-    // for us — rAF fires on the compositor's schedule and stops firing when we
-    // can't keep up — so we take the choice the API offers: "when beginFrame()
-    // returns false, the caller has the choice to either skip the frame ... or
-    // proceed as though true was returned" (Renderer.h). Native shells keep the
-    // skipper; they have a real display pipeline behind them and no rAF.
-    // The 2D cell overlay's geometry for this frame — placed before beginFrame,
-    // since it edits scene membership, and drawn after the present pass below.
-    drawOverlay(input);
-
 }
 
 // ---------------------------------------------------------------------------
@@ -3308,16 +3389,19 @@ inline double ambWrap(double lo, double len, double P, double invP, int& n) {
     return a;
 }
 
-// Can sprite k (seed s*) reach this cell's frustum, wherever the GPU's
-// rounding and the unevaluated bob put it?
-bool ambSpriteMayReach(const AmbCullCell& c, float sx, float sy, float sz, uint32_t k) {
-    // h1 exactly as the shader forms it: fract(float(k) * 0.618...). Within a
-    // few ulp of the wrap it could land on either side, and the speed with it,
-    // so those few always draw.
+// vpoint's speed depends only on the sprite index. Zero marks a sprite
+// close enough to the fract seam that either speed is possible on the GPU.
+double ambSpriteSpeed(uint32_t k) {
     const float hf = (float) k * 0.6180339887f;
-    const float h1 = hf - (float) (int32_t) hf;   // hf >= 0
-    if (h1 < (1.0f / 512.0f) || h1 > 1.0f - (1.0f / 512.0f)) return true;
-    const double speed = 1.1 + 1.4 * (double) h1;
+    const float h1 = hf - (float) (int32_t) hf;
+    if (h1 < (1.0f / 512.0f) || h1 > 1.0f - (1.0f / 512.0f)) return 0.0;
+    return 1.1 + 1.4 * (double) h1;
+}
+
+// Can the sprite reach this cell's frustum, wherever the GPU's rounding
+// and the unevaluated bob put it?
+bool ambSpriteMayReach(const AmbCullCell& c, float sx, float sy, float sz, double speed) {
+    if (speed == 0.0) return true;
     int nx, ny, nz;
     const double x0 = ambWrap(sx + c.xOff, c.lenXZ, c.bx, c.invBx, nx);
     const double z0 = ambWrap(sz + c.zOff, c.lenXZ, c.bx, c.invBx, nz);
@@ -3390,23 +3474,16 @@ bool TtpRenderer::cullAmbientCells(const TtpFrameInput& input, uint32_t slot) {
     if (mAmbCullIbs.empty()) {
         // Every cell keeps at most its own `per` sprites, or one degenerate
         // triangle: vc * per * 3 <= 3 * max(vc, particles).
+        mAmbSpeed.resize(particles);
+        for (uint32_t k = 0; k < particles; ++k) mAmbSpeed[k] = ambSpriteSpeed(k);
         mAmbCullCap = 3 * (particles + 8);
         for (uint32_t k = 0; k < mCellRing; k++) {
             IndexBuffer* ib = IndexBuffer::Builder()
                     .indexCount(mAmbCullCap)
                     .bufferType(IndexBuffer::IndexType::USHORT)
                     .build(*mEngine);
-            const utils::Entity e = utils::EntityManager::get().create();
-            RenderableManager::Builder(1)
-                    .boundingBox({ { 0, 0, 0 }, { 1, 1, 1 } })
-                    .material(0, mPollenMat)
-                    .geometry(0, RenderableManager::PrimitiveType::TRIANGLES,
-                            mPollen.vb, ib, 0, 3)
-                    .castShadows(false)
-                    .receiveShadows(false)
-                    .build(*mEngine, e);
+            holdEffectPrimitive(mPollen.vb, ib, mPollenMat);
             mAmbCullIbs.push_back(ib);
-            mAmbCullHolds.push_back(e);
         }
     }
     if ((uint64_t) vc * per * 3 > mAmbCullCap || slot >= mAmbCullIbs.size()) return false;
@@ -3440,7 +3517,7 @@ bool TtpRenderer::cullAmbientCells(const TtpFrameInput& input, uint32_t slot) {
             const float pick = (float) k * 0.7548777f;
             // NO_CULL keeps every sprite the share leaves, frustum or not.
             const bool keep = (share >= 1.0f || pick - (float) (int32_t) pick < share)
-                    && (mNoCull || ambSpriteMayReach(c, s.px, s.py, s.pz, k));
+                    && (mNoCull || ambSpriteMayReach(c, s.px, s.py, s.pz, mAmbSpeed[k]));
             if (keep) {
                 out->push_back((uint16_t) (k * 3));
                 out->push_back((uint16_t) (k * 3 + 1));
@@ -3485,13 +3562,9 @@ void TtpRenderer::restoreAmbientRange() {
 void TtpRenderer::releaseAmbientCull() {
     if (!mEngine) return;
     restoreAmbientRange();   // the cloud lets go of the ring buffers first
-    for (const utils::Entity e : mAmbCullHolds) {
-        mEngine->destroy(e);
-        utils::EntityManager::get().destroy(e);
-    }
-    mAmbCullHolds.clear();
     for (IndexBuffer* ib : mAmbCullIbs) mEngine->destroy(ib);   // after their holders
     mAmbCullIbs.clear();
+    mAmbSpeed.clear();
     mAmbCellOff.clear();
     mAmbCellCnt.clear();
     mAmbCullCap = 0;
@@ -3604,6 +3677,7 @@ void TtpRenderer::renderCells(const TtpFrameInput& input, double& tMark) {
             // every other cell — including the monster driver's own — keeps it
             // solid. Same between-render() trick as the cloud billboards.
             applyMonsterGhosts(i);
+            applyEffectRanges(i);
             // The folded steer bars likewise: THIS cell's in the scene, the
             // rest out, each an empty draw everywhere but its own cell.
             if (mOverlayFolded) applyCellSteerBars(i);
@@ -3742,7 +3816,9 @@ void TtpRenderer::applyMonsterGhosts(uint32_t cell) {
     bool changed = false;
     for (size_t mi = 0; mi < mMonsterViews.size(); mi++) {
         const MonsterView& mv = mMonsterViews[mi];
-        if (!mv.on) continue;
+        // renderCars already placed the solid roots and removed both
+        // ghosts for a truck blocking no camera this frame.
+        if (!mv.on || !mv.mask) continue;
         const bool ghost = (mv.mask & (1u << cell)) != 0;
         // renderCells visits every camera in order. The first cell establishes
         // this frame's pose. Adjacent cells with the same state can share it.
@@ -3946,13 +4022,10 @@ void TtpRenderer::orientCellBillboards(const float3& camPos, float farZ, int32_t
     // quad is edge-on from dead astern.
     for (size_t si = 0; si < mStreakMeshes.size(); si++) {
         Mesh& sm = mStreakMeshes[si];
-        if (sm.entity.isNull()) continue;
+        if (sm.entity.isNull() || !sm.inScene) continue;
         auto sInst = tcm.getInstance(sm.entity);
         const Streak& st = mStreaks[si];
         const size_t car = si / 4;
-        // A dead streak was already removed from the scene by the update pass
-        // — nothing to park, nothing to write.
-        if (!sm.inScene) continue;
         if (mWindOwn && cellCar >= 0 && (int32_t) car != cellCar) {
             // Another cell's car: parked out of this cell's frustum.
             tcm.setTransform(sInst, mat4f::translation(float3{ 0, -1000, 0 }));
@@ -4035,17 +4108,19 @@ bool TtpRenderer::frame(const TtpFrameInput& input, bool draw) {
     // their own pass drawn after the deck (placeCarShadow), so a shadow lands
     // over its car's aura.
     std::vector<DeckDecal> auraDecals;
-    renderCars(input, cars, nCars, carPosW, auraDecals);
-    flushCarShadows();
+    if (draw) prepareEffectViews(input);
+    renderCars(input, cars, nCars, carPosW, auraDecals, draw);
+    if (draw) flushCarShadows();
     mProfile[kProfCars] = ttpNowMs() - tMark; tMark += mProfile[kProfCars];
-    renderWorld(input, cars, nCars, carPosW, auraDecals);
+    renderWorld(input, cars, nCars, carPosW, auraDecals, draw);
     mProfile[kProfWorld] = ttpNowMs() - tMark; tMark += mProfile[kProfWorld];
     renderSkids(input, cars, nCars);
-    renderSandSpray(input, cars, nCars);
+    renderSandSpray(input, cars, nCars, draw);
     renderDriftTyres(input, cars, nCars);
     renderBrakeLamps(cars, nCars);
     mProfile[kProfSkids] = ttpNowMs() - tMark; tMark += mProfile[kProfSkids];
     renderAmbient(input);
+    if (draw) drawOverlay(input);
     mProfile[kProfAmbient] = ttpNowMs() - tMark; tMark += mProfile[kProfAmbient];
     const bool warming = draw && !mEffectsWarm && input.viewCount > 0
             && !(input.flags & TTP_FRAME_OVERVIEW);
@@ -4129,6 +4204,17 @@ bool TtpRenderer::frame(const TtpFrameInput& input, bool draw) {
     // the backend thread is that frame's bound. The second hands it
     // beginFrame's own work the same way.
     if (mAndroidGl) mEngine->flush();
+    // Frame pacing. beginFrame() drops a frame when the GPU is behind — it waits
+    // on a fence from two frames ago, and on WEB that fence signals late enough
+    // that it dropped ~38% of frames on an idle GPU. The cost is a stale canvas
+    // while the page keeps ticking at full rate: the visible framerate falls but
+    // the rAF-counting fps meter still reads 60, which is exactly what a stutter
+    // with no explanation looks like. In a browser the pacing is already done
+    // for us — rAF fires on the compositor's schedule and stops firing when we
+    // can't keep up — so we take the choice the API offers: "when beginFrame()
+    // returns false, the caller has the choice to either skip the frame ... or
+    // proceed as though true was returned" (Renderer.h). Native shells keep the
+    // skipper; they have a real display pipeline behind them and no rAF.
     const bool pace = mRenderer->beginFrame(mSwapChain);
     if (mAndroidGl && pace) mEngine->flush();
     mProfile[kProfBeginFrame] = ttpNowMs() - tMark; tMark += mProfile[kProfBeginFrame];

@@ -6,6 +6,7 @@
 #include <utils/Log.h>
 
 #include <algorithm>
+#include <cfloat>
 
 // Zero the rubber layer — the build-time init and the race-restart wipe. A
 // memset of the CPU accumulation buffer, a whole-level-0 upload, and a mip
@@ -189,9 +190,9 @@ void TtpRenderer::stepSkidRings() {
         ly->ringAt = (ly->ringAt + 1) % (uint32_t) ly->ring.size();
         ly->tex = ly->ring[ly->ringAt];
     }
-    if (mRoadInst) bindSkidLayer(mRoadInst);
+    if (mRoadInst) bindInkTextures(mRoadInst, true);
     for (RoadChunk& rc : mRoadChunks) {
-        if (rc.mi) bindSkidLayer(rc.mi);
+        if (rc.mi) bindInkTextures(rc.mi, true);
     }
 }
 
@@ -677,14 +678,17 @@ void TtpRenderer::buildCarShadowDraws() {
     for (uint32_t k = 0; k < mCellRing; k++) {
         VertexBuffer* vb = VertexBuffer::Builder()
                 .vertexCount((uint32_t) kCarShadowVtxCap)
-                .bufferCount(3)
-                .attribute(VertexAttribute::POSITION, 0, VertexBuffer::AttributeType::FLOAT3)
-                .attribute(VertexAttribute::CUSTOM0, 1, VertexBuffer::AttributeType::HALF4)
-                .attribute(VertexAttribute::CUSTOM1, 2, VertexBuffer::AttributeType::FLOAT4)
+                .bufferCount(1)
+                .attribute(VertexAttribute::POSITION, 0, VertexBuffer::AttributeType::FLOAT3,
+                        offsetof(ShadowVertex, pos), sizeof(ShadowVertex))
+                .attribute(VertexAttribute::CUSTOM0, 0, VertexBuffer::AttributeType::HALF4,
+                        offsetof(ShadowVertex, light), sizeof(ShadowVertex))
+                .attribute(VertexAttribute::CUSTOM1, 0, VertexBuffer::AttributeType::FLOAT3,
+                        offsetof(ShadowVertex, uvPeak), sizeof(ShadowVertex))
                 .build(*mEngine);
         IndexBuffer* ib = IndexBuffer::Builder()
                 .indexCount((uint32_t) kCarShadowIdxCap)
-                .bufferType(IndexBuffer::IndexType::UINT)
+                .bufferType(IndexBuffer::IndexType::USHORT)
                 .build(*mEngine);
         if (!vb || !ib) {
             if (vb) mEngine->destroy(vb);
@@ -696,6 +700,9 @@ void TtpRenderer::buildCarShadowDraws() {
     }
     mCarShadowRingAt = 0;
     mCarShadowMi = sceneInstance(mShadowMaterial);
+    for (size_t i = 0; i < mCarShadowVbRing.size(); ++i) {
+        holdEffectPrimitive(mCarShadowVbRing[i], mCarShadowIbRing[i], mCarShadowMi);
+    }
     TextureSampler smp(TextureSampler::MinFilter::LINEAR_MIPMAP_LINEAR,
             TextureSampler::MagFilter::LINEAR);
     smp.setWrapModeS(TextureSampler::WrapMode::CLAMP_TO_EDGE);
@@ -716,9 +723,7 @@ void TtpRenderer::buildCarShadowDraws() {
 
 void TtpRenderer::hideCarShadowDraws() {
     mShadowRings.clear();
-    mCarShadowPos.clear();
-    mCarShadowC0.clear();
-    mCarShadowUv.clear();
+    mShadowVertices.clear();
     mCarShadowIdx.clear();
 }
 
@@ -755,7 +760,7 @@ int clipPoly(const ClipV* in, int n, ClipV* out, F f) {
 
 void TtpRenderer::placeCarShadow(size_t slot, const float3& origin, const float3& fwd,
         const float3& right, float halfF, float halfR, float carS, float alpha,
-        const ttp::rt::RoundedFit& fit) {
+        const ttp::rt::RoundedFit& fit, bool draw) {
     if (slot >= kCarShadowSlots || !mCarShadowMi || !mTrack) return;
     const float L = mTrack->length;
     const int N = (int) mTrack->rings.size();
@@ -765,7 +770,8 @@ void TtpRenderer::placeCarShadow(size_t slot, const float3& origin, const float3
     // clipped to below.
     const uint64_t key = mCarShadowMaskOfSlot.size() > slot ? mCarShadowMaskOfSlot[slot] : 0;
     const CarShadowStamp* stamp = carShadowStamp(key, fit);
-    if (!stamp) return;
+    // Warm the atlas under cover. Clipping is specific to the next visible pose.
+    if (!stamp || !draw) return;
     const float4 sup = stamp->support;
     // The stamp-local (u, v) lands in its atlas tile; the peak alpha rides
     // with it, doubled under TTP_DEBUG_SHADOW_SOLID so the field saturates at
@@ -810,6 +816,8 @@ void TtpRenderer::placeCarShadow(size_t slot, const float3& origin, const float3
     TrackBin::DeckQuad q;
     // The caps are shared by every car, so one placed late keeps only what
     // fits after the cars before it.
+    const uint32_t first = (uint32_t) mCarShadowIdx.size();
+    float3 lo{ FLT_MAX }, hi{ -FLT_MAX };
     bool full = false;
     for (int ii = i0; ii <= i1 && ii - i0 <= 2 * kCarShadowRings && !full; ii++) {
         const int i = ((ii % N) + N) % N;
@@ -866,7 +874,7 @@ void TtpRenderer::placeCarShadow(size_t slot, const float3& origin, const float3
                 n = clipPoly(poly, n, tmp, [&](const ClipV& v) { return v.v - sup.z; });
                 n = clipPoly(tmp, n, poly, [&](const ClipV& v) { return sup.w - v.v; });
                 if (n < 3) continue;
-                if (mCarShadowPos.size() + (size_t) n > kCarShadowVtxCap
+                if (mShadowVertices.size() + (size_t) n > kCarShadowVtxCap
                         || mCarShadowIdx.size() + (size_t) (n - 2) * 3 > kCarShadowIdxCap) {
                     full = true;
                     break;
@@ -876,17 +884,18 @@ void TtpRenderer::placeCarShadow(size_t slot, const float3& origin, const float3
                 const ClipV& P0 = *tris[tri][0]; const ClipV& P1 = *tris[tri][1]; const ClipV& P2 = *tris[tri][2];
                 const float det = (P1.t - P0.t) * (P2.l - P0.l) - (P2.t - P0.t) * (P1.l - P0.l);
                 if (std::fabs(det) < 1e-12f) continue;
-                const uint32_t base = (uint32_t) mCarShadowPos.size();
+                const uint32_t base = (uint32_t) mShadowVertices.size();
                 for (int c = 0; c < n; c++) {
                     const ClipV& v = poly[c];
                     const float w1 = ((v.t - P0.t) * (P2.l - P0.l) - (P2.t - P0.t) * (v.l - P0.l)) / det;
                     const float w2 = ((P1.t - P0.t) * (v.l - P0.l) - (v.t - P0.t) * (P1.l - P0.l)) / det;
                     const float w0 = 1.0f - w1 - w2;
-                    mCarShadowPos.push_back(*wtri[tri][0] * w0 + *wtri[tri][1] * w1 + *wtri[tri][2] * w2);
+                    const float3 pos = *wtri[tri][0] * w0 + *wtri[tri][1] * w1 + *wtri[tri][2] * w2;
+                    lo = min(lo, pos);
+                    hi = max(hi, pos);
                     const float4 lf = mix(lightA, lightB, v.t);
-                    mCarShadowC0.push_back(math::half4{ lf.x, lf.y, lf.z, lf.w });
-                    mCarShadowUv.push_back(float4{ stamp->tile.x + v.u * tileScale,
-                            stamp->tile.y + v.v * tileScale, peak, 0.0f });
+                    mShadowVertices.push_back({ pos, { stamp->tile.x + v.u * tileScale,
+                            stamp->tile.y + v.v * tileScale, peak }, math::half4{ lf.x, lf.y, lf.z, lf.w } });
                 }
                 for (int c = 1; c + 1 < n; c++) {
                     mCarShadowIdx.push_back(base);
@@ -894,6 +903,15 @@ void TtpRenderer::placeCarShadow(size_t slot, const float3& origin, const float3
                     mCarShadowIdx.push_back(base + (uint32_t) c + 1);
                 }
             }
+        }
+    }
+    // Use the actual clipped corners. The shader's depth bias moves them
+    // along the eye ray, leaving all four screen edges unchanged.
+    if (mCarShadowIdx.size() > first && !mEffectViews.empty()) {
+        const float3 centre = (lo + hi) * 0.5f;
+        const float radius = length(hi - lo) * 0.5f;
+        for (auto& view : mEffectViews) {
+            if (view.sees(centre, radius)) view.shadows.include(first, (uint32_t) mCarShadowIdx.size());
         }
     }
 }
@@ -921,27 +939,17 @@ void TtpRenderer::flushCarShadows() {
         }
         mCarShadowSolidBound = (int) mShadowSolid;
     }
-    if (!mCarShadowPos.empty()) {
+    if (!mShadowVertices.empty()) {
         // Next ring slot (buildCarShadowDraws): the one written mCellRing
         // uploads ago is free, so this write is a memcpy, not a staged copy.
         mCarShadowRingAt = (mCarShadowRingAt + 1) % (uint32_t) mCarShadowVbRing.size();
         VertexBuffer* vb = mCarShadowVbRing[mCarShadowRingAt];
-        const size_t pb = mCarShadowPos.size() * sizeof(float3);
+        const size_t pb = mShadowVertices.size() * sizeof(ShadowVertex);
         void* pbuf = malloc(pb);
-        std::memcpy(pbuf, mCarShadowPos.data(), pb);
+        std::memcpy(pbuf, mShadowVertices.data(), pb);
         vb->setBufferAt(*mEngine, 0, VertexBuffer::BufferDescriptor(pbuf, pb,
                 [](void* b, size_t, void*) { free(b); }));
-        const size_t cb = mCarShadowC0.size() * sizeof(math::half4);
-        void* cbuf = malloc(cb);
-        std::memcpy(cbuf, mCarShadowC0.data(), cb);
-        vb->setBufferAt(*mEngine, 1, VertexBuffer::BufferDescriptor(cbuf, cb,
-                [](void* b, size_t, void*) { free(b); }));
-        const size_t ub = mCarShadowUv.size() * sizeof(float4);
-        void* ubuf = malloc(ub);
-        std::memcpy(ubuf, mCarShadowUv.data(), ub);
-        vb->setBufferAt(*mEngine, 2, VertexBuffer::BufferDescriptor(ubuf, ub,
-                [](void* b, size_t, void*) { free(b); }));
-        const size_t ib = mCarShadowIdx.size() * sizeof(uint32_t);
+        const size_t ib = mCarShadowIdx.size() * sizeof(uint16_t);
         void* ibuf = malloc(ib);
         std::memcpy(ibuf, mCarShadowIdx.data(), ib);
         mCarShadowIbRing[mCarShadowRingAt]->setBuffer(*mEngine,
@@ -1055,6 +1063,25 @@ void TtpRenderer::bindSkidLayer(MaterialInstance* mi) {
                             nullptr));
         }
     }
+    bindInkTextures(mi, false);
+    mi->setParameter("skidLatHalf", mRubber.tex ? mSkidLatHalf : 0.0f);
+    mi->setParameter("invSkidLatSpan",
+            (mRubber.tex && mSkidLatHalf > 0.0f) ? 0.5f / mSkidLatHalf : 0.0f);
+    // rgb = the pool's SKID_COLOR as the deck wants it, display-encoded (its
+    // own bytes); a = the cap on summed ink — two crossing trails darken
+    // (1-(1-a)^2 composited to ~0.48 when they were meshes), a donut spot
+    // saturates there instead of going black.
+    mi->setParameter("skidColor",
+            math::float4{ srgbUnit(0x241f1c), 0.48f });
+    // What the same ink multiplies the sand strip by (the biome's, buildRoadMesh).
+    mi->setParameter("rutTint", math::float4{ srgbUnit(mSandRut), mSandRutInk });
+    mi->setParameter("spillInk", math::float4{ srgbUnit(mSpillInk), mSpill.tex ? 0.9f : 0.0f });
+}
+
+// Only samplers change when the GL ring advances. Writing the same five
+// constants would dirty the entire decal uniform buffer of every chunk,
+// even on frames when uploadDeckDecals found nothing to update.
+void TtpRenderer::bindInkTextures(MaterialInstance* mi, bool rotating) {
     Texture* t = mRubber.tex ? mRubber.tex : mSkidNullTex;
     if (!t) return;
     // MIPPED, because the deck ahead minifies this layer hard: a no-mip LINEAR
@@ -1077,17 +1104,7 @@ void TtpRenderer::bindSkidLayer(MaterialInstance* mi) {
     smp.setWrapModeS(TextureSampler::WrapMode::REPEAT);
     smp.setWrapModeT(TextureSampler::WrapMode::CLAMP_TO_EDGE);
     mi->setParameter("skidLayer", t, smp);
-    mi->setParameter("skidLatHalf", mRubber.tex ? mSkidLatHalf : 0.0f);
-    mi->setParameter("invSkidLatSpan",
-            (mRubber.tex && mSkidLatHalf > 0.0f) ? 0.5f / mSkidLatHalf : 0.0f);
-    // rgb = the pool's SKID_COLOR as the deck wants it, display-encoded (its
-    // own bytes); a = the cap on summed ink — two crossing trails darken
-    // (1-(1-a)^2 composited to ~0.48 when they were meshes), a donut spot
-    // saturates there instead of going black.
-    mi->setParameter("skidColor",
-            math::float4{ srgbUnit(0x241f1c), 0.48f });
-    // What the same ink multiplies the sand strip by (the biome's, buildRoadMesh).
-    mi->setParameter("rutTint", math::float4{ srgbUnit(mSandRut), mSandRutInk });
+    if (rotating && mSpill.ring.size() < 2) return;
     // The spill layer, mipped like the rubber, CLAMPED both ways (its windows
     // do not wrap; a chunk's spillWin masks the tap to its own). Its colour's
     // alpha is the cap on summed ink, near opaque: a print is paint.
@@ -1099,7 +1116,6 @@ void TtpRenderer::bindSkidLayer(MaterialInstance* mi) {
     ssmp.setWrapModeS(TextureSampler::WrapMode::CLAMP_TO_EDGE);
     ssmp.setWrapModeT(TextureSampler::WrapMode::CLAMP_TO_EDGE);
     mi->setParameter("spillLayer", sp, ssmp);
-    mi->setParameter("spillInk", math::float4{ srgbUnit(mSpillInk), mSpill.tex ? 0.9f : 0.0f });
 }
 
 // The deck's own instance, created on first use so the road (built before the

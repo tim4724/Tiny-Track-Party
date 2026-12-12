@@ -198,6 +198,18 @@ a track-space R8 layer that was CPU-rasterized and uploaded every frame and tapp
 stamps) on every road fragment; the frame map (2026-10-14) has the whole
 ladder. What the pass is built on, and why each piece is what it is:
 
+- **One upload per vertex stream and one per index stream.** Position,
+  atlas coordinates, peak alpha and light fit in one 32-byte vertex.
+  The shared vertex cap fits in 16-bit indices. Each camera draws the
+  contiguous range from the first to the last potentially visible stamp.
+  The bounds come from the clipped corners. Keep the shadowed road rings
+  pinned near across all views even when trimming a draw.
+- **Dust shares the same camera tests.** A puff invisible to every camera
+  stays in the simulation. The mesh contains only puffs that can contribute,
+  in order, and each camera trims the ends of that batch. Dust wins the
+  blend-order tie with contact shadows. `holdEffectPrimitive` keeps each
+  buffer pair live outside the scene so returning to a ring slot reuses
+  its hardware primitive. Drop those references before freeing the buffers.
 - **The geometry IS the deck's own planes.** Per ring cell and per deck
   strip the box touches, the cell's two triangles are clipped in (t, lat) to
   the box and each clipped corner mapped through that triangle's affine map
@@ -1392,10 +1404,14 @@ optimizer strips their reads, which is why the GL blobs are never compiled `-Os`
 (`build-materials.sh`, the frame map 2026-11-04).
 **A per-vertex term needs vertices**:
 anything large, flat and fogged carries enough to interpolate between (the ground
-sheet's STEP). On `vroad`, `vground` and `vcolor` even the fragment's mix is
+sheet's STEP). On `vroad` and `vground` even the fragment's mix is
 folded away (`ttp_fog.inc`, `ttpFogTerm`, has the algebra): `(1 - a)`
-multiplies into the light halves (or the vertex colour) per vertex and `F a`
-rides a spare varying component, leaving the fragment one add.
+multiplies into the light halves per vertex and `F a` rides spare varying
+components. Each vertex passes the encoded ambient term and the difference
+between full light and ambient. The fragment scales that difference by the
+visibility sample, then adds fog to the lit colour. On `vcolor` that add happens in
+the vertex stage too. `vcloud` and `vpoint` can also interpolate the fogged
+colour directly because each sprite has a single tint.
 
 **A dynamically-indexed uniform ARRAY costs whether or not the loop runs, and it
 costs by DECLARED SIZE** (`vroad.mat` has the readings). That is why the car

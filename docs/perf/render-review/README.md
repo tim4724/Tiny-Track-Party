@@ -2,7 +2,7 @@
 
 The split-screen weather and sky follow-up compares nearby world-space snow and rain, half-density weather and clouds painted into the sky. The moving comparisons include a four-player race and individual player views. [Read the measurements](weather-sky.md)
 
-This review was recorded on 29 November 2026 after the Android GLES tyre-mark upload change. “Shipping” in the measurements refers to the baseline at the time. The renderer now reuses monster poses across cameras, uses coarser outer ground in Lite, and draws nearby weather and painted clouds in Lite split-screen races. The board-cover experiment and the other alternatives are recorded here for comparison.
+This review was recorded on 29 November 2026 after the Android GLES tyre-mark upload change. “Shipping” in the measurements refers to the baseline at the time. The renderer now reuses monster poses across cameras, uses coarser outer ground in Lite, and draws nearby weather and painted clouds in Lite split-screen races. It also defers shadow, dust, smoke, wind and overlay geometry under a cover. The patch below records the original experiment. See the [frame map](../androidtv-frame-map.md#four-player-rendering-2026-12-11) for the expanded version.
 
 The saved frames cover Driftwood’s outer ground at the horizon and Pretzel’s distant kerbs. [Frame captures](frames/)
 

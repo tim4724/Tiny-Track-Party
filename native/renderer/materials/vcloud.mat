@@ -14,8 +14,6 @@
 // rather than two hundred and fifty-six.
 material {
     name : TtpVcloud,
-    // The per-vertex fog factor (ttp_fog.inc); .yzw unused.
-    variables : [ fog ],
     requires : [
         color,
         uv0
@@ -31,9 +29,6 @@ material {
 }
 
 fragment {
-    #define TTP_FOG_SKY
-    #include "ttp_fog.inc"
-
     // Coverage of one blurred disc. A gaussian blur of a hard edge is an erf:
     // half coverage at the rim, flat by about 1.7 sigma either side. smoothstep
     // over that span tracks it to well under a quantisation level, and costs a
@@ -64,7 +59,7 @@ fragment {
         // The vertex alpha is the sprite's own opacity (theme.clouds/haze).
         material.baseColor.a *= 1.0 - clear;
         // Premultiply, same as vblend: the vertex colour is displayed already.
-        material.baseColor.rgb = ttpFogMix(material.baseColor.rgb, variable_fog.x) * material.baseColor.a;
+        material.baseColor.rgb *= material.baseColor.a;
     }
 }
 
@@ -72,9 +67,9 @@ vertex {
     #define TTP_FOG_SKY
     #include "ttp_fog.inc"
 
-    // The fog factor is the only thing this stage exists for: per vertex, so the
-    // fragment pays a mix instead of a sqrt and an exp. See ttp_fog.inc.
+    // puffPoly uses a single tint across the hull, so interpolating the
+    // fogged tint gives the same mix as interpolating the fog factor.
     void materialVertex(inout MaterialVertexInputs material) {
-        material.fog = vec4(ttpFogFactor(material.worldPosition.xyz), 0.0, 0.0, 0.0);
+        material.color.rgb = ttpFogMix(material.color.rgb, ttpFogFactor(material.worldPosition.xyz));
     }
 }

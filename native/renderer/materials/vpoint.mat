@@ -62,8 +62,6 @@
 // Same vertices, same draw.
 material {
     name : TtpVpoint,
-    // The per-vertex fog factor (ttp_fog.inc); .yzw unused.
-    variables : [ fog ],
     requires : [
         color,
         uv0
@@ -177,7 +175,6 @@ vertex {
         // A streak a few units from the lens is a bar across the picture:
         // rain fades out toward the camera.
         if (materialParams.streak > 0.0) material.color.a *= smoothstep(2.0, 7.0, length(posU - camU));
-        material.fog = vec4(0.0);
         highp vec2 uv = (posU.xz - materialParams.floorOrigin) * materialParams.floorInvSpan;
         if (materialParams.mask > 0.5) {
             highp vec2 f = textureLod(materialParams_floorTex, uv, 0.0).rg;
@@ -204,13 +201,15 @@ vertex {
                 + (right * material.uv0.x + up * material.uv0.y) * hs;
         // LAST: this stage moves worldPosition, and the fog factor has to be
         // measured from where the vertex actually ends up.
-        if (materialParams.lite < 0.5) material.fog.x = ttpFogFactor(material.worldPosition.xyz);
+        // All three corners share the seed's tint. The mix is affine in
+        // fog opacity, so interpolate the fogged colour directly.
+        if (materialParams.lite < 0.5) {
+            material.color.rgb = ttpFogMix(material.color.rgb, ttpFogFactor(material.worldPosition.xyz));
+        }
     }
 }
 
 fragment {
-    #include "ttp_fog.inc"
-
     void material(inout MaterialInputs material) {
         prepareMaterial(material);
         material.baseColor = getColor();
@@ -219,6 +218,6 @@ fragment {
         float a = d < 0.4 ? 1.0 - 0.25 * d : 0.9 * (1.0 - (d - 0.4) / 0.6);
         material.baseColor.a *= clamp(a, 0.0, 1.0);
         // Premultiply, same as vblend: the vertex colour is displayed already.
-        material.baseColor.rgb = ttpFogMix(material.baseColor.rgb, variable_fog.x) * material.baseColor.a;
+        material.baseColor.rgb *= material.baseColor.a;
     }
 }

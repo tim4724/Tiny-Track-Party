@@ -2833,6 +2833,31 @@ bool TtpRenderer::buildRoadMesh(TrackBin& tb) {
             mRingLight[u] = math::half4{ acc.x, acc.y, acc.z, acc.w };
         }
     }
+    // Adjacent strips on the flat deck can have slightly different normals
+    // from the cross products above, yet bake to identical half-precision
+    // light. After averaging the ORIGINAL corners for the car shadows, share
+    // such vertices in both ribbons. Check every uploaded attribute, including
+    // custom0.w (the visibility bake), before changing a corner's index.
+    {
+        std::vector<uint32_t> shared(mRoad.verts.size());
+        std::iota(shared.begin(), shared.end(), 0u);
+        for (const Slots& slots : laidAt) {
+            for (const uint32_t k : slots) {
+                if (k == kNone) break;
+                for (const uint32_t j : slots) {
+                    if (j == k) break;
+                    if (std::memcmp(&mRoad.verts[j], &mRoad.verts[k], sizeof(Vertex))
+                            || std::memcmp(&mRoad.uvs[j], &mRoad.uvs[k], sizeof(float2))
+                            || std::memcmp(&mRoad.custom0[j], &mRoad.custom0[k], sizeof(math::half4))
+                            || std::memcmp(&mRoad.custom1[j], &mRoad.custom1[k], sizeof(math::half4))) continue;
+                    shared[k] = j;
+                    break;
+                }
+            }
+        }
+        for (uint32_t& k : mRoad.idx) k = shared[k];
+        for (uint32_t& k : roadRemap) k = shared[k];
+    }
     // Chunked by RINGS, each chunk with its own bounds, so a chase camera pays
     // for the stretch of circuit it can actually see instead of all ~59k
     // triangles of it — per cell, every frame.
@@ -2973,6 +2998,11 @@ bool TtpRenderer::buildRoadMesh(TrackBin& tb) {
             farRange.push_back({ off, (uint32_t) mRoadFarIdx.size() - off });
         }
         for (uint32_t& k : mRoadFarIdx) k = roadRemap[k];
+        // Bring shared corners on neighbouring strips together in the far
+        // ribbon too. As in buildMesh, never cross a chunk boundary.
+        for (const auto& [off, count] : farRange) {
+            reorderForVertexReuse(mRoadFarIdx.data() + off, count);
+        }
         mRoadFarIb = IndexBuffer::Builder()
                 .indexCount((uint32_t) mRoadFarIdx.size())
                 .bufferType(IndexBuffer::IndexType::UINT)
@@ -4624,6 +4654,7 @@ bool TtpRenderer::buildStatic(const std::string& key, const ttp::RaceTrack& geo,
         mAmbStreak = tb.ambKind == ttp::rt::AMB_RAIN ? kRainStreak : 0.0f;
         mPollenMat->setParameter("streak", mAmbStreak);
         if (!buildMesh(mPollen, true, mPollenMat)) return false;
+        holdEffectPrimitive(mPollen.vb, mPollen.ib, mPollenMat);
         // The drawn positions follow the cameras, so no authored-time AABB can
         // bound them: make the box world-sized instead of culling on a lie.
         auto& rcm = mEngine->getRenderableManager();
@@ -5120,10 +5151,14 @@ bool TtpRenderer::buildField(const std::vector<TtpRosterCar>& roster) {
         const auto collapseNodes = [&](gltfio::FilamentAsset* asset) {
             if (!asset) return;
             auto& tcmC = mEngine->getTransformManager();
+            auto& rcmC = mEngine->getRenderableManager();
             std::vector<utils::Entity> hits(carCount * 4);
             for (const char* nm : { "cab", "chassis-trim" }) {
                 const size_t n = asset->getEntitiesByName(nm, hits.data(), hits.size());
                 for (size_t i = 0; i < n; i++) {
+                    // The entire pool member returns on pickup. Keep its
+                    // stripped parts off every layer across those swaps.
+                    if (const auto ri = rcmC.getInstance(hits[i])) rcmC.setLayerMask(ri, 0xff, 0);
                     tcmC.setTransform(tcmC.getInstance(hits[i]), mat4f::scaling(float3{ 0.001f }));
                 }
             }

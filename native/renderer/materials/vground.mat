@@ -52,7 +52,8 @@ material {
     // identity transform — vroad.mat says why `world` is worth it.
     vertexDomain : world,
     variables : [
-        // fog.yzw = the baked ambient and sun.xyz = ambient + sun, both
+        // fog.yzw = baked ambient, sun.xyz = the increase in display
+        // colour from full sun (vroad.mat). Both terms are
         // encoded and both ALREADY SCALED by (1 - fog) per vertex, with the
         // fog's own term riding fog.x / sun.w / suv.z (ttp_fog.inc has the
         // fold): display colour, so mediump. suv.xy = the visibility-map
@@ -118,9 +119,10 @@ fragment {
         // visibility here, in display space.
         vec4 tint = getColor();
         vec3 base = albedoAt(getUV0()) * tint.rgb;
-        // The pixel's height span, taken out here: a derivative inside a
-        // branch a quad splits is undefined.
-        highp float dh = abs(dFdx(variable_suv.w)) + abs(dFdy(variable_suv.w));
+        // Only banded rock needs the pixel height span. The guard must
+        // be uniform across the quad, before the per-triangle tint test.
+        highp float dh = 0.0;
+        if (materialParams.strata.x > 0.0) dh = fwidth(variable_suv.w);
         if (tint.a < 0.5) {
             vec3 rc = materialParams.rockA.rgb;
             if (materialParams.strata.x > 0.0) {
@@ -144,11 +146,10 @@ fragment {
             }
             base = rc * (tint.r * materialParams.facet.x);
         }
-        // The light terms arrive scaled by (1 - fog) and the fog's own term
-        // rides the spare components (the vertex block), so the composite is
-        // one mix and one add.
-        material.baseColor = vec4(base * mix(variable_fog.yzw, variable_sun.xyz, vis)
-                + vec3(variable_fog.x, variable_sun.w, variable_suv.z), 1.0);
+        // Same two multiply-adds as the deck.
+        vec3 light = variable_fog.yzw + variable_sun.xyz * vis;
+        vec3 fog = vec3(variable_fog.x, variable_sun.w, variable_suv.z);
+        material.baseColor = vec4(base * light + fog, 1.0);
     }
 }
 
@@ -169,8 +170,9 @@ vertex {
         float a = ttpFogFactor(material.worldPosition.xyz);
         float k = 1.0 - a;
         vec3 F = ttpFogTerm(a);
-        material.fog = vec4(F.r, getCustom0().xyz * k);
-        material.sun = vec4(getCustom1().xyz * k, F.g);
+        vec3 ambient = getCustom0().xyz * k;
+        material.fog = vec4(F.r, ambient);
+        material.sun = vec4(getCustom1().xyz * k - ambient, F.g);
         material.suv = vec4(suv, F.b, uwp.y);
     }
 }

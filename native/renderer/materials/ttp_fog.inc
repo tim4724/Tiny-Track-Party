@@ -1,5 +1,5 @@
-// The distance fog, computed PER VERTEX: mixed per fragment on the blended
-// materials, folded into the vertex's own colour on the opaque ones
+// Compute distance fog per vertex. A material that still needs a texture
+// or paint in the fragment can carry the fog contribution separately
 // (ttpFogTerm).
 //
 // WHY IT IS OURS AT ALL. Filament composites fog inside every surface shader,
@@ -25,8 +25,8 @@
 // numbers `TtpRenderer::fogFor` chose — nothing is restated, and a fog tuned
 // there still lands here.
 //
-// A blended material includes it in BOTH blocks (the factor is computed in one
-// and mixed in the other); an opaque one includes it in the vertex block alone.
+// Include this in both blocks when mixing per fragment. A sprite with a
+// constant tint (vcloud, vpoint) can mix in the vertex block alone.
 
 // The fog opacity at a world position. Filament's own expression with the two
 // branches this scene never enters removed, and with heightFalloff pinned to 0
@@ -67,18 +67,18 @@ float ttpFogFactor(highp vec3 worldPos) {
 // (every material's inputs arrive encoded; Filament's own fog also ran on
 // fragColor, past evaluateMaterial).
 //
-// THE OPAQUE MATERIALS FOLD THE WHOLE MIX INTO THE VERTEX STAGE. The
-// expression is linear in c, so (1 - a) multiplies into whatever the fragment
-// will multiply anyway — the two baked light halves on vroad and vground, the
-// vertex colour on vcolor — and F a rides a spare varying component; the
-// fragment is left with one add. Exact at every vertex; between vertices the
-// interpolated product differs from the product of the interpolants by a
-// second-order term, under the fp16 step of a display value.
+// On vroad and vground, (1 - a) multiplies into the two baked light halves
+// and F a rides spare varying components, leaving the fragment one add.
+// vcolor has no texture or paint to apply, so it can add F a directly to
+// the vertex colour before interpolation. Addition commutes with
+// interpolation. As before, interpolating a product can differ from
+// multiplying the interpolated values, which matters on large triangles
+// with significant changes in both colour and fog.
 vec3 ttpFogTerm(float a) {
     return frameUniforms.fogColor * (frameUniforms.iblLuminance * a);
 }
 
-// The fragment half, for a material that mixes per fragment.
+// The complete mix for a displayed colour, in either stage.
 vec3 ttpFogMix(vec3 displayed, float a) {
     return displayed * (1.0 - a) + ttpFogTerm(a);
 }
