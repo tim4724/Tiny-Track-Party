@@ -27,7 +27,7 @@ import { engineUrl } from '../nativeRuntime.js';
 // `-bake` is the name of the one store there is, kept so the databases already
 // on players' machines stay reachable rather than orphaned.
 const DB_NAME = 'ttp-blobs-bake';
-const DB_VERSION = 1;
+const DB_VERSION = 2;
 
 /**
  * What identifies the runtime that produced (or would produce) these bytes.
@@ -60,27 +60,46 @@ function open() {
     }
     req.onupgradeneeded = () => {
       const db = req.result;
-      if (!db.objectStoreNames.contains('blobs')) db.createObjectStore('blobs');
+      const usage = db.createObjectStore('usage', { keyPath: 'name' });
+      if (!db.objectStoreNames.contains('blobs')) {
+        db.createObjectStore('blobs');
+        return;
+      }
+      // Preserve v1 bakes in place. Copy only their timestamps once.
+      const scan = req.transaction.objectStore('blobs').openCursor();
+      scan.onsuccess = () => {
+        const cursor = scan.result;
+        if (!cursor) return;
+        usage.put({ name: cursor.primaryKey, usedMs: cursor.value.usedMs || 0 });
+        cursor.continue();
+      };
     };
-    req.onsuccess = () => resolve(req.result);
+    let blocked = false;
+    req.onsuccess = () => {
+      const db = req.result;
+      if (blocked) { db.close(); return; }
+      db.onversionchange = () => db.close();
+      resolve(db);
+    };
     req.onerror = () => resolve(null);
-    req.onblocked = () => resolve(null);
+    req.onblocked = () => { blocked = true; resolve(null); };
   });
 }
 
-function tx(db, mode, run) {
+// Keep the bytes and their eviction metadata atomic. Resolving on commit
+// also covers late transaction failures (e.g. exceeding the storage quota).
+function transaction(db, mode, run) {
   return new Promise((resolve) => {
-    let os;
+    let tx;
     try {
-      os = db.transaction('blobs', mode).objectStore('blobs');
+      tx = db.transaction(['blobs', 'usage'], mode);
+      const request = run(tx.objectStore('blobs'), tx.objectStore('usage'));
+      tx.oncomplete = () => resolve(request?.result);
+      tx.onabort = () => resolve(null);
     } catch {
+      tx?.abort();
       resolve(null);
-      return;
     }
-    const req = run(os);
-    if (!req) { resolve(null); return; }
-    req.onsuccess = () => resolve(req.result);
-    req.onerror = () => resolve(null);
   });
 }
 
@@ -101,57 +120,39 @@ export class BlobStore {
   async entriesJson() {
     const db = await this._db;
     if (!db) return '[]';
-    // Both reads in ONE transaction: a write landing between two would shift
-    // getAll's key order against getAllKeys, pairing a name with a neighbour's
-    // usedMs.
-    const pair = await new Promise((resolve) => {
-      let os;
-      try {
-        os = db.transaction('blobs', 'readonly').objectStore('blobs');
-      } catch {
-        resolve(null);
-        return;
-      }
-      const keys = os.getAllKeys();
-      const rows = os.getAll();
-      let left = 2;
-      const done = () => { if (--left === 0) resolve([keys.result, rows.result]); };
-      keys.onsuccess = rows.onsuccess = done;
-      keys.onerror = rows.onerror = () => resolve(null);
-    });
-    if (!pair) return '[]';
-    const [names, rows] = pair;
-    return JSON.stringify(names.map((name, i) => ({
-      name: String(name), usedMs: rows[i]?.usedMs || 0
-    })));
+    const rows = await transaction(db, 'readonly', (_, usage) => usage.getAll());
+    return JSON.stringify(rows || []);
   }
 
-  /** The blob's bytes, or null for a miss. Touches it, so eviction sees it used. */
+  /** Reading a hit updates only the small timestamp record. */
   async read(name) {
     const db = await this._db;
     if (!db) return null;
-    const row = await tx(db, 'readonly', (s) => s.get(name));
-    if (!row?.bytes) return null;
-    await tx(db, 'readwrite', (s) => s.put({ bytes: row.bytes, usedMs: Date.now() }, name));
-    return row.bytes;
+    const row = await transaction(db, 'readwrite', (blobs, usage) => {
+      const request = blobs.get(name);
+      request.onsuccess = () => {
+        if (request.result?.bytes) usage.put({ name, usedMs: Date.now() });
+      };
+      return request;
+    });
+    return row?.bytes ?? null;
   }
 
-  /**
-   * Store bytes under `name`.
-   *
-   * There is no half-written blob to guard against the way a file needs one: a
-   * put is atomic, so a reload mid-write finds the old value or none.
-   */
   async write(name, bytes) {
     const db = await this._db;
     if (!db) return;
-    await tx(db, 'readwrite', (s) => s.put({ bytes, usedMs: Date.now() }, name));
+    await transaction(db, 'readwrite', (blobs, usage) => {
+      blobs.put({ bytes }, name);
+      usage.put({ name, usedMs: Date.now() });
+    });
   }
 
-  /** Throw one away. A delete that fails is not an error; the plan repeats it. */
   async delete(name) {
     const db = await this._db;
     if (!db) return;
-    await tx(db, 'readwrite', (s) => s.delete(name));
+    await transaction(db, 'readwrite', (blobs, usage) => {
+      blobs.delete(name);
+      usage.delete(name);
+    });
   }
 }

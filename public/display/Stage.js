@@ -1517,7 +1517,7 @@ export class Stage {
     // unhandled rejection from the frame loop. Ahead of the undrawn return, so a
     // bake the hidden scene's last drawn frame landed is written while nobody is
     // watching, not under the fade that reveals it.
-    this.display.writeReadyBlobs().catch(() => {});
+    this.display.writeReadyBlobs();
     if (this._undrawn || hiddenIdle) {
       // Everything a frame does before the GPU — the sim above, the bookkeeping, the
       // renderer's own state — and no draw. See setUndrawn.

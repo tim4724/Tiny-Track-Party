@@ -298,10 +298,14 @@ export class Display {
   // Re-entrancy matters here and nowhere else in the walk: the writes are
   // IndexedDB and the frame loop will call this again long before they settle.
   // A second pass would export the same name and race its own put.
-  async writeReadyBlobs() {
+  writeReadyBlobs() {
     if (!this.blobs || this._writingBlobs) return;
     const name = this._fn.blobReady();
-    if (!name) return;
+    // The usual frame has no work. Only a real write needs a promise.
+    if (name) this._writeBlob(name).catch(() => {});
+  }
+
+  async _writeBlob(name) {
     this._writingBlobs = true;
     try {
       const bytes = this.blobExport(name);
