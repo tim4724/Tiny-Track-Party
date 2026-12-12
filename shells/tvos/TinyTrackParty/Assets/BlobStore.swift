@@ -2,17 +2,8 @@ import Foundation
 
 /// Bytes kept between runs, in a directory, under names the ENGINE chooses.
 ///
-/// FOUR PRIMITIVES AND NO POLICY. This lists, reads, writes and deletes; it does
-/// not know what a blob contains, what it is called, when it stops being valid
-/// or which one to throw away. Those are rules rather than platform facts, and
-/// they live in `libttp-runtime/ttp/blobstore.h` where they are stated once for
-/// every shell and pinned by the `abi` ctest — because the answers are not
-/// equally visible when wrong. A bad eviction wastes disk. A bad INVALIDATION
-/// serves a stale blob forever, across restarts, with nothing on screen to say
-/// so.
-///
-/// It knows nothing about what it is storing either. `ttp_display.h`'s walk
-/// decides what to read, write and drop, and hands over a name.
+/// The store lists entries, applies the engine's read and eviction plan, and
+/// writes new blobs. Cache policy lives in `libttp-runtime/ttp/blobstore.h`.
 ///
 /// **`generation` is this shell's one real contribution.** The engine folds it
 /// into the NAME, so a new binary cannot name the old one's file at all — which
@@ -24,7 +15,9 @@ import Foundation
 ///
 /// NOTHING HERE IS LOAD-BEARING. A miss, a short read, a corrupt blob, a full
 /// disk and a failed delete all mean the same thing: compute it again.
-final class BlobStore {
+/// The actor serializes file operations away from the display link. A plan
+/// cannot list a temporary file while the previous scene is writing it.
+actor BlobStore {
 
     private let dir: URL?
     let generation: String
@@ -67,15 +60,6 @@ final class BlobStore {
             at: dir, includingPropertiesForKeys: [.contentModificationDateKey])) ?? []
         var entries: [[String: Any]] = []
         for url in names {
-            // A `.part` is a write that died between its temp file and its
-            // rename, so it is junk rather than a blob: no plan can ever name
-            // it, but it WOULD count towards the cap, and evicting a real blob
-            // to make room for a corpse is the one way this could cost
-            // something. Dropped on sight.
-            if url.lastPathComponent.hasSuffix(".part") {
-                try? FileManager.default.removeItem(at: url)
-                continue
-            }
             let stamp = (try? url.resourceValues(forKeys: [.contentModificationDateKey]))?
                 .contentModificationDate?.timeIntervalSince1970 ?? 0
             entries.append(["name": url.lastPathComponent, "usedMs": stamp * 1000])
@@ -83,9 +67,13 @@ final class BlobStore {
         return TTP.json(entries)
     }
 
-    /// The blob's bytes, or nil for a miss. Touches it, so eviction sees it used.
-    func read(_ name: String) -> Data? {
+    /// Apply the engine's drops and touch a hit so eviction sees it used.
+    func apply(dropping names: [String], reading name: String) -> Data? {
         guard let dir else { return nil }
+        for dropped in names {
+            try? FileManager.default.removeItem(at: dir.appendingPathComponent(dropped))
+        }
+        guard !name.isEmpty else { return nil }
         let url = dir.appendingPathComponent(name)
         guard let data = try? Data(contentsOf: url) else { return nil }
         try? FileManager.default.setAttributes([.modificationDate: Date()], ofItemAtPath: url.path)
@@ -97,21 +85,11 @@ final class BlobStore {
     /// would refuse it on its length checks, but only after paying to find out.
     func write(_ name: String, _ bytes: Data) {
         guard let dir else { return }
-        let tmp = dir.appendingPathComponent("\(name).part")
-        let dst = dir.appendingPathComponent(name)
         do {
-            try bytes.write(to: tmp, options: .atomic)
-            try? FileManager.default.removeItem(at: dst)
-            try FileManager.default.moveItem(at: tmp, to: dst)
+            try bytes.write(to: dir.appendingPathComponent(name), options: .atomic)
+            print("[ttp] stored \(name) (\(bytes.count / 1024) KiB)")
         } catch {
-            try? FileManager.default.removeItem(at: tmp)
             print("[ttp] could not store blob \(name): \(error)")
         }
-    }
-
-    /// Throw one away. A delete that fails is not an error; the plan repeats it.
-    func delete(_ name: String) {
-        guard let dir else { return }
-        try? FileManager.default.removeItem(at: dir.appendingPathComponent(name))
     }
 }

@@ -92,15 +92,6 @@ final class LobbyDemo {
     /// Whether an attract race is on screen.
     var active: Bool { handle != 0 }
 
-    /// The leader's display lap, for the lobby's once-a-second preview poll.
-    /// Handle 0 (the gap between stop and the next start) reads as 0, so a
-    /// poll in that gap does not advance the card again.
-    func leaderLap() -> Double {
-        guard handle != 0 else { return 0 }
-        let cars = TTP.obj(ttp_snapshot_json(handle))["cars"] as? [[String: Any]] ?? []
-        return cars.compactMap { ($0["lap"] as? NSNumber)?.doubleValue }.max() ?? 0
-    }
-
     /// `force` restarts the sim even when the picture would not change, so a
     /// card that steps onto the circuit already showing still resets the lap.
     func refresh(force: Bool = false) {

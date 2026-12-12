@@ -145,7 +145,18 @@ extension GameCoordinator {
         return trackId
     }
 
-    func rebuildScene() {
+    func releaseScene() {
+        sceneTask?.cancel()
+        sceneTask = nil
+        sceneBuildPending = false
+        display.release()
+    }
+
+    func rebuildScene(tryRedress: Bool = false) {
+        // A new pick can replace a pending redress, but must carry through
+        // a track change even if the previous build hasn't started yet.
+        let redress = tryRedress && !sceneBuildPending
+        sceneTask?.cancel()
         let roster = sceneRoster()
         // Captured HERE, not inside the task: a preview swap that lands while
         // this build is in flight belongs to the next call, not this one.
@@ -153,15 +164,25 @@ extension GameCoordinator {
         // The cells are the cars that own a split-screen view, in roster order —
         // which IS cell order, and is the only place that mapping exists.
         display.setCells(sceneCars.filter(\.cell).map(\.id))
-        // THE COUNTDOWN GATE'S HALF OF THE QUESTION. `display.hasScene` cannot
-        // answer it: it goes true on the first build of the process and stays
-        // true through every one after, so during a launch's rebuild it is still
-        // describing the LOBBY's scene. What the gate needs is whether the build
-        // just asked for has returned.
-        sceneBuildPending = true
-        Task { @MainActor in
-            defer { sceneBuildPending = false }
+        // Close the countdown gate synchronously. Until the task runs,
+        // display.hasScene can still describe the lobby.
+        sceneBuildPending = !redress
+        sceneTask = Task { @MainActor in
+            defer {
+                // A superseded task never opens the next race's countdown gate.
+                if !Task.isCancelled {
+                    sceneBuildPending = false
+                    sceneTask = nil
+                }
+            }
             do {
+                try Task.checkCancellation()
+                if redress {
+                    let updated = try await SceneStaging.redress(roster: roster, display: display, store: assets)
+                    try Task.checkCancellation()
+                    if updated { return }
+                    sceneBuildPending = true
+                }
                 try await SceneStaging.build(trackId: building,
                                              biome: nil,
                                              roster: roster,
@@ -174,7 +195,8 @@ extension GameCoordinator {
                 // scenery, so it can only be read once the build has resolved
                 // which biome won. One of the two colours `biomes.js` allows a
                 // shell to ask the theme for.
-                state.boostAccent = ttp_theme_boost_icon(display.biomeName)
+                let accent = ttp_theme_boost_icon(display.biomeName)
+                if state.boostAccent != accent { state.boostAccent = accent }
                 // And warm the item icons for it, here rather than mid-race:
                 // the first bitmap for a variant costs a parse and a 512px
                 // raster, and without this the bill lands on the frame an item
@@ -182,6 +204,8 @@ extension GameCoordinator {
                 // known, and the lobby's attract build reaches it long before
                 // any race does.
                 ItemIcon.prewarm(accent: state.boostAccent)
+            } catch is CancellationError {
+                return
             } catch {
                 state.lastError = "scene: \(error)"
             }
@@ -227,7 +251,7 @@ extension GameCoordinator {
         previewIndex = 0
         previewShownMs = 0
         sceneCars = []
-        if !shouldPlace { display.release() } else if !lobbyDemo.willRebuild(for: trackId) { rebuildScene() }
+        if !shouldPlace { releaseScene() } else if !lobbyDemo.willRebuild(for: trackId) { rebuildScene() }
         lobbyDemo.refresh()
     }
 
@@ -242,7 +266,9 @@ extension GameCoordinator {
             return SceneCar(id: new, colorIndex: $0.colorIndex, name: $0.name,
                             cell: $0.cell, carIndex: $0.carIndex)
         }
-        display.setCells(sceneCars.filter(\.cell).map(\.id))
+        // The native field and the HUD both index cars by the built roster.
+        // Rebuild the field on the resident track so both follow the new ID.
+        rebuildScene()
     }
 
     /// A seated player changed their name.

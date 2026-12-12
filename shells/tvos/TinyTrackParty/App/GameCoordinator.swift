@@ -58,9 +58,10 @@ final class GameCoordinator: ObservableObject {
     var sessionHandle: Int32 = 0
     var autoPaused = false
     var raceEnded = false
-    /// Is the scene build a launch just asked for still in flight? The countdown
-    /// gate's one shell-side fact — see `rebuildScene`, which owns both edges.
+    /// The countdown waits for a full field build. In-place car changes can run freely.
     var sceneBuildPending = false
+    /// A new request or a release cancels the previous build or car change.
+    var sceneTask: Task<Void, Never>?
     /// The launch effects a scene build stands between (`ttp_race.h`'s countdown
     /// gate): the held-back `start-countdown` plus the moment the walk ran, which
     /// is what the rule's backstop is measured from. Nil when nothing waits.

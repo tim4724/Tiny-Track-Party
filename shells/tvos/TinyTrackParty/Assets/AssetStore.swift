@@ -76,7 +76,7 @@ final class AssetStore {
     /// Mapped rather than copied: the bytes exist only to be handed to
     /// `ttp_display_asset`, which copies them before it returns, so nothing here
     /// needs 4 MB of models resident.
-    func bundled(_ relativePath: String) -> Data? {
+    nonisolated func bundled(_ relativePath: String) -> Data? {
         guard let staged else { return nil }
         let url = staged.appendingPathComponent(relativePath)
         return try? Data(contentsOf: url, options: .mappedIfSafe)
@@ -112,7 +112,7 @@ final class AssetStore {
     /// A pack that does not inflate is a staging defect, loud in debug. A
     /// release build answers nil, which `SceneStaging` turns into one fetch from
     /// the origin rather than a model the reader rejects.
-    func glb(_ name: String) -> Data? {
+    nonisolated func glb(_ name: String) -> Data? {
         guard let packed = bundled("toycar/\(name).glb.lzfse") else { return nil }
         do {
             return try (packed as NSData).decompressed(using: .lzfse) as Data

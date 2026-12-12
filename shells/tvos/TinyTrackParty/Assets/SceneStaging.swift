@@ -51,7 +51,7 @@ struct RosterSlot {
 /// ## The `DisplayHost` surface this uses
 ///
 /// Four members, and nothing else: `provide(_:_:)` (one asset's bytes, throwing
-/// when `ttp_display_asset` refuses them), `hasScene`, `release()`, and
+/// when `ttp_display_asset` refuses them), `hasScene`, `release(replacing:)`, and
 /// `sceneBuilt(rosterIds:biome:)` — the host owns "is a scene up", the
 /// slot-ordered id list its HUD readback maps by, and the biome name the HUD's
 /// boost accent keys off, and this is where all three become true.
@@ -118,13 +118,6 @@ enum SceneStaging {
     /// others, so it is asked for by name rather than discovered by the scan.
     private static let palette = "Textures/colormap.png"
 
-    /// Bumped by every `build`, so a build that is overtaken while it is fetching
-    /// abandons instead of landing its stale roster on top of the newer one.
-    /// `rebuildScene()` fires a fresh `Task` on every seat change, so two
-    /// overlapping builds is an ordinary lobby, not a pathological case.
-    private static var generation = 0
-
-
     // MARK: - Materials
 
     /// Hand the renderer its `.filamat` blobs. Once, at boot, **before any
@@ -169,8 +162,6 @@ enum SceneStaging {
                       display: DisplayHost, store: AssetStore,
                       blobs: BlobStore? = nil) async throws {
         BootClock.mark("scene build start")
-        generation += 1
-        let mine = generation
         // THE STEPS ARE TIMED SEPARATELY, and the REUSED count rides beside the
         // handed-over one — Android's build split says why: provisioning is
         // re-read-and-re-hand-over work, `ttp_display_build` is geometry only an
@@ -199,7 +190,7 @@ enum SceneStaging {
         //    static scene survives a release (as do the engine, the views, the
         //    materials and every provided asset), so a build of the same track
         //    rebuilds only the field.
-        if display.hasScene { display.release() }
+        if display.hasScene { display.release(replacing: true) }
 
         // 3. THE BIOME, BEFORE ANY FETCHING. The scenery list is a function of
         //    it, so a fetch that runs first is a fetch of the wrong models.
@@ -250,10 +241,10 @@ enum SceneStaging {
                 want.append(["name": ghostName, "tag": name, "from": "\(name).glb"])
             }
         }
-        let handedNow = await fetchPlanned(want, display: display, store: store)
+        let handedNow = try await fetchPlanned(want, display: display, store: store)
         handed += handedNow.count; handedBytes += handedNow.bytes
         step(1)
-        guard generation == mine else { return }
+        try Task.checkCancellation()
 
         // 5. Textures, under their EXACT authored URI. There is no path
         //    resolution on the C side — `registerAssetUris` walks the parsed
@@ -271,12 +262,13 @@ enum SceneStaging {
             texWant.append(["name": uri, "tag": uri])
         }
         for case let uri as String in TTP.arr(ttp_display_asset_plan(TTP.json(texWant))) {
-            guard let bytes = await textureBytes(uri, store) else { continue }
+            let bytes = await textureBytes(uri, store)
+            try Task.checkCancellation()
+            guard let bytes else { continue }
             try display.provide(uri, bytes)
             handed += 1; handedBytes += bytes.count
         }
         step(2)
-        guard generation == mine else { return }
 
         // 6. THE BLOB WALK, first half — AFTER provisioning and before the
         //    build: the bake's key needs the biome, latched at step 3. The
@@ -286,18 +278,20 @@ enum SceneStaging {
         //    gives: a readback does not finish inside the build that issues it
         //    on every backend, so a build's tail is the wrong place to ask.
         if let blobs {
-            let plan = TTP.obj(ttp_display_blob_plan(trackId, blobs.generation, blobs.entriesJSON()))
-            for case let dropped as String in (plan["drop"] as? [Any]) ?? [] {
-                blobs.delete(dropped)
-            }
-            if let name = plan["read"] as? String, !name.isEmpty, let bytes = blobs.read(name) {
-                bytes.withUnsafeBytes { raw in
+            let entries = await blobs.entriesJSON()
+            try Task.checkCancellation()
+            let plan = TTP.obj(ttp_display_blob_plan(trackId, blobs.generation, entries))
+            let dropped = plan["drop"] as? [String] ?? []
+            let name = plan["read"] as? String ?? ""
+            if !dropped.isEmpty || !name.isEmpty {
+                let bytes = await blobs.apply(dropping: dropped, reading: name)
+                try Task.checkCancellation()
+                bytes?.withUnsafeBytes { raw in
                     ttp_display_blob_offer(raw.bindMemory(to: UInt8.self).baseAddress,
-                                           UInt32(bytes.count))
+                                           UInt32(raw.count))
                 }
             }
         }
-        guard generation == mine else { return }
 
         // 7. Build. A track ID and a roster, and nothing else: the geometry is
         //    the native TrackBuilder's (the same `ttp::RaceTrack` a session on
@@ -330,12 +324,13 @@ enum SceneStaging {
     /// job, exactly as at build); whether a change qualifies is C++'s call.
     /// `false` means it was NOT a re-dress — no scene, a changed id list —
     /// and the caller performs the full `build`.
-    static func redress(roster: [RosterSlot], display: DisplayHost, store: AssetStore) async -> Bool {
+    static func redress(roster: [RosterSlot], display: DisplayHost, store: AssetStore) async throws -> Bool {
         guard display.hasScene else { return false }
         // Through the same plan the build uses, which is what makes the common
         // re-dress free: a ready toggle, a rename, a welcome and a seat expiry
         // all move the roster without moving a single byte.
-        _ = await fetchPlanned(carWants(roster), display: display, store: store)
+        _ = try await fetchPlanned(carWants(roster), display: display, store: store)
+        try Task.checkCancellation()
         return ttp_display_reroster(slotsJson(roster)) != 0
     }
 
@@ -381,8 +376,9 @@ enum SceneStaging {
     /// so it cannot silently grow, which means a bundle miss is a staging
     /// mistake rather than a design. Fetching it anyway costs one bounded request
     /// and turns "this prop is a coloured box" into "this prop loaded slowly".
-    private static func modelBytes(_ name: String, _ store: AssetStore) async -> Data? {
+    nonisolated private static func modelBytes(_ name: String, _ store: AssetStore) async -> Data? {
         if let bytes = store.glb(name) { return bytes }
+        guard !Task.isCancelled else { return nil }
         return await store.remote("/assets/toycar/\(name).glb")
     }
 
@@ -438,25 +434,46 @@ enum SceneStaging {
     /// version of this that collected ghosts and provided them afterwards would
     /// hand every car the last one's body.
     private static func fetchPlanned(_ want: [[String: Any]], display: DisplayHost,
-                                     store: AssetStore) async -> (count: Int, bytes: Int) {
+                                     store: AssetStore) async throws -> (count: Int, bytes: Int) {
         let need = Set(TTP.arr(ttp_display_asset_plan(TTP.json(want)))
             .compactMap { $0 as? String })
+        guard !need.isEmpty else { return (0, 0) }
+
+        // Inflate each kit model once off the main actor. Only the current
+        // request may fill the renderer's named slots, in the planned order.
+        let sources: [(name: String, tag: String)] = want.compactMap { w in
+            guard let name = w["name"] as? String, need.contains(name), w["from"] == nil,
+                  let tag = w["tag"] as? String, !tag.isEmpty else { return nil }
+            return (name, tag)
+        }
+        let models = await withTaskGroup(of: (String, Data?).self) { group in
+            for tag in Set(sources.map(\.tag)) {
+                _ = group.addTaskUnlessCancelled {
+                    guard !Task.isCancelled else { return (tag, nil) }
+                    return (tag, await modelBytes(tag, store))
+                }
+            }
+            var result: [String: Data] = [:]
+            for await (tag, data) in group { result[tag] = data }
+            return result
+        }
+        try Task.checkCancellation()
         var fetched: [String: Data] = [:]
         var count = 0, total = 0
-        for w in want {
-            guard let name = w["name"] as? String, need.contains(name) else { continue }
-            guard w["from"] == nil else { continue }
-            guard let tag = w["tag"] as? String, !tag.isEmpty else { continue }
-            guard let bytes = await modelBytes(tag, store) else { continue }
+        for (name, tag) in sources {
+            guard let bytes = models[tag] else {
+                // A missing model must not inherit the previous biome's slot.
+                try? display.provide(name, Data())
+                continue
+            }
             fetched[name] = bytes
             try? display.provide(name, bytes)
             count += 1; total += bytes.count
         }
         for w in want {
             guard let name = w["name"] as? String, need.contains(name),
-                  let from = w["from"] as? String, let src = fetched[from],
-                  let clone = ghost(of: src) else { continue }
-            try? display.provide(name, clone)
+                  let from = w["from"] as? String else { continue }
+            try? display.provide(name, fetched[from].flatMap(ghost) ?? Data())
         }
         return (count, total)
     }

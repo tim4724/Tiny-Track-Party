@@ -17,9 +17,12 @@ extension GameCoordinator {
         let before = (previewShownMs / 1000).rounded(.down)
         previewShownMs += dt * 1000
         guard (previewShownMs / 1000).rounded(.down) != before else { return }
+        // The attract grid is bound to the display. Its packed HUD has the
+        // same display laps as the full race snapshot, without the JSON.
+        let leaderLap = display.hud().lazy.map(\.lap).max() ?? 0
         let next = TTP.obj(ttp_race_demo_next_json(
             net.roomHandle, previewTrackId.isEmpty ? trackId : previewTrackId,
-            previewShownMs, lobbyDemo.leaderLap(), Int32(previewIndex)))
+            previewShownMs, Double(leaderLap), Int32(previewIndex)))
         if let n = next["index"] as? NSNumber { previewIndex = n.intValue }
         guard let id = next["trackId"] as? String, !id.isEmpty else { return }
         if let picked = pick["trackId"] as? String, !picked.isEmpty {
@@ -218,12 +221,7 @@ extension GameCoordinator {
     /// start bearing. A refusal (C++'s call) falls back to the full build.
     func redressDemoSceneCars(_ field: [Any]) {
         sceneCars = demoSceneCars(field)
-        let roster = sceneRoster()
-        Task { @MainActor in
-            if await !SceneStaging.redress(roster: roster, display: display, store: assets) {
-                rebuildScene()
-            }
-        }
+        rebuildScene(tryRedress: true)
     }
 
     private func demoSceneCars(_ field: [Any]) -> [SceneCar] {

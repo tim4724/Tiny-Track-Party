@@ -175,7 +175,7 @@ enum Scenarios {
             previewProgress(game)
             game.show(.lobby)
             game.trackId = ""
-            game.display.release()
+            game.releaseScene()
             game.refreshBackdrop()
             state.seats = []
             state.cupSlot = nil
@@ -191,7 +191,7 @@ enum Scenarios {
             // list behind it.
             game.show(.lobby)
             game.trackId = ""
-            game.display.release()
+            game.releaseScene()
             state.infoPath = id == "info" ? [.info] : [.info, .licenses]
 
         case "lobby-empty":
@@ -368,6 +368,14 @@ enum Scenarios {
             // The cup line a live cup puts up on this track: its place in its cup.
             game.state.countdownCupRace =
                 GameState.CupRaceLine(TTP.obj(ttp_race_preview_cup_race_json(game.trackId)))
+        case "racing" where UserDefaults.standard.bool(forKey: "ttpTestRejoin"):
+            // Two phones reclaim one car before the renderer gets a turn.
+            // Rename the final seat so the test can distinguish a fresh HUD
+            // from the still-visible pre-reconnect lap and rank.
+            guard let car = game.sceneCars.first(where: \.cell) else { return }
+            game.rekey(car.id, .number(10))
+            game.rekey(.number(10), .number(11))
+            game.renamePlayer(.number(11), "Rejoined")
         case "paused":
             // The pause goes up AFTER the hold: raised at stand-up it stopped the
             // race before the card's moment, so the hold was never reached.

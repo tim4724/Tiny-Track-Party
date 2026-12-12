@@ -246,7 +246,9 @@ extension GameCoordinator {
         // race, and a cut-off car crossing the line behind the board would
         // flip its cell to a finish card the board does not show.
         guard sessionHandle != 0, state.screen == .race, !raceEnded else { return }
-        paintHUD(display.hud())
+        // While a field is being replaced, its native HUD slots are empty.
+        // Leave the previous chrome alone until the new roster is installed.
+        if display.hasScene && !sceneBuildPending { paintHUD(display.hud()) }
         pushItems()
 
         // The finish. `ttp_ui_race_flow_live_json` answers {allDone} and is

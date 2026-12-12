@@ -43,6 +43,7 @@ final class DisplayHost {
     /// the coordinator, because the WRITE half of the blob walk is a frame beat
     /// rather than a build's tail — see `writeReadyBlobs`.
     var blobs: BlobStore?
+    private var writingBlob = false
 
     // MARK: - State the ABI cannot be asked for
 
@@ -237,6 +238,7 @@ final class DisplayHost {
 
     /// A scale move armed by `adaptScale`, performed at the top of a later tick.
     private var pendingScaleMove = false
+    private var scaleResult = [Double](repeating: 0, count: 2)
 
     // MARK: - Latched pushes
 
@@ -585,6 +587,15 @@ final class DisplayHost {
             onSlowTick?()
         }
 
+        // During asynchronous staging the old roster may no longer match the
+        // live session. Keep the last picture and its tags together until the
+        // new field presents. An absent field gives no pacing information.
+        guard hasScene else {
+            pendingDt = 0
+            writeReadyBlobs()
+            return
+        }
+
         // Under the frost (see `setCovered`): the frame's CPU half and no draw,
         // and nothing a drawn frame feeds — no present, no tags, no perf sample
         // and no scale poll, so the rule never reads the gap as frames.
@@ -677,26 +688,24 @@ final class DisplayHost {
     /// choice, and it arrives as an ordinary point.
     private func adaptScale(_ link: CADisplayLink) {
         guard Self.scalePin == 0, isAttached else { return }
-        var out = [Double](repeating: 0, count: 2)
-        // `duration` — the panel's NOMINAL period, for the reason declarePacing
-        // gives about the same number.
+        // Use the panel's nominal period, as in declarePacing.
         let moved = ttp_display_scale_poll(link.timestamp * 1000,
                                            0, 1, surface.baseLines,
-                                           link.duration * 1000, &out)
+                                           link.duration * 1000, &scaleResult)
         guard moved != 0 else { return }
         // WHAT THE RULE ANSWERED, and in RELEASE: a `racing` scenario logs no
         // readout at all, so without this there is no way to watch the scale
         // through a REAL race — which is exactly the path whose defects the bench
         // never showed. The numbers it was judged on are on the readout line.
         print(String(format: "[ttp] point %.3f/%d -> %.3f/%d | panel %.1f ms",
-                     renderScale, presentDivisor, out[0], Int(out[1]), link.duration * 1000))
+                     renderScale, presentDivisor, scaleResult[0], Int(scaleResult[1]), link.duration * 1000))
         // The rate half takes effect from the next tick, and the readout is
         // told at once (declarePacing) so no run of frames is priced at a
         // cadence nobody was aiming at.
-        presentDivisor = max(1, min(4, Int(out[1])))
+        presentDivisor = max(1, min(4, Int(scaleResult[1])))
         declarePacing(link)
-        guard out[0] != renderScale else { return }
-        renderScale = out[0]
+        guard scaleResult[0] != renderScale else { return }
+        renderScale = scaleResult[0]
         // ARMED HERE, PERFORMED AT THE TOP OF THE NEXT TICK. This runs from
         // inside the frame callback, and `TtpRenderer::resize` destroys the scene
         // target — which `flushAndWait`s, blocking on the Metal driver thread —
@@ -793,13 +802,21 @@ final class DisplayHost {
     /// and a store is a cache — the road out of a failed write is to make the
     /// thing again.
     private func writeReadyBlobs() {
-        guard let blobs, let name = TTP.str(ttp_display_blob_ready()) else { return }
+        guard !writingBlob, let blobs, let name = TTP.str(ttp_display_blob_ready()) else { return }
         var outLen: UInt32 = 0
-        if let p = ttp_display_blob_export(name, &outLen), outLen > 0 {
-            blobs.write(name, Data(bytes: p, count: Int(outLen)))
-            print("[ttp] stored \(name) (\(outLen / 1024) KiB)")
+        guard let p = ttp_display_blob_export(name, &outLen), outLen > 0 else {
+            ttp_display_blob_wrote(name)
+            return
         }
-        ttp_display_blob_wrote(name)
+        // Copy the engine's scratch before yielding. The same name stays
+        // ready until the write finishes, so keep just one write in flight.
+        let bytes = Data(bytes: p, count: Int(outLen))
+        writingBlob = true
+        Task { @MainActor in
+            await blobs.write(name, bytes)
+            ttp_display_blob_wrote(name)
+            writingBlob = false
+        }
     }
 
     /// Told by the staging sequence once `ttp_display_build` has accepted.
@@ -850,11 +867,11 @@ final class DisplayHost {
 
     /// Tear the field down and stop drawing; the static scene stays resident
     /// (see ttp_display_release), so the next build of this track is cheap.
-    func release() {
+    func release(replacing: Bool = false) {
         ttp_display_release()
         hasScene = false
-        // No scene means no frame will present to clear them.
-        nameTags.show(0)
+        // Only a replacement has a next frame to update the tags.
+        if !replacing { nameTags.show(0) }
     }
 
     // MARK: - What to draw

@@ -272,17 +272,13 @@ struct RootView: View {
         // odds. (No second `isAttached` loop here: the wait above already
         // cleared it and nothing ever detaches a display.)
         //
-        // THE SCENARIO'S OWN SCENE, not whichever scene was up before it.
-        // A race scenario's launch rebuilds asynchronously (SceneStaging
-        // releases the old scene, fetches, then builds with the race's
-        // roster), so `hasScene` is briefly the PREVIOUS build's answer. The
-        // first sleep is one beat for that release to run; the loop then waits
-        // for the new build to land. Photographing between the two is how
-        // every race shot came out an empty overview: the cells named the
-        // race's cars while the surface still held a scene without them.
-        try? await Task.sleep(nanoseconds: 300_000_000)
-        for _ in 0..<200 where !game.display.hasScene {
-            try? await Task.sleep(nanoseconds: 50_000_000)
+        // A scheduled build can still have the previous scene on screen.
+        // Paper-only scenarios deliberately release it and have no track.
+        if !game.trackId.isEmpty {
+            for _ in 0..<200 where game.sceneBuildPending || !game.display.hasScene
+                    || (state.screen == .lobby && game.lobbyDemo.trackMoving) {
+                try? await Task.sleep(nanoseconds: 50_000_000)
+            }
         }
         try? await Task.sleep(nanoseconds: 1_000_000_000)
         // A HELD card is a race moment, not a settle: the engine stops the race
