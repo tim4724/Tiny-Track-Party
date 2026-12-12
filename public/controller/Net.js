@@ -181,7 +181,15 @@ export class ControllerNet extends GameNet {
         // (4001). That is display-gone, not a refused join — inside the Paper Balloon
         // shell any other error ends the session.
         if (this.peerIndex != null && msg.message === 'Target peer not found') this.onStatus('display_gone');
-        else this.onStatus('error', msg.message);
+        else {
+          // A refused join leaves the socket open without a seat. Stop it
+          // before offering an exit (or another try for a full room).
+          if (msg.message === 'Room not found' || msg.message === 'Room is full') {
+            this._roomGone = msg.message === 'Room not found';
+            this._dropLink();
+          }
+          this.onStatus('error', msg.message);
+        }
       } else if (type === 'peer_left' && msg.index === 0) {
         // Offers to an empty slot go nowhere, and an unanswered one is worse
         // than none: its peer sits in have-local-offer, so the open(0) on

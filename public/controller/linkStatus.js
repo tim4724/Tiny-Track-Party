@@ -25,7 +25,6 @@ export function hideConn() { el('conn').classList.add('hidden'); }
 
 // Relay error strings (Party-Server) → copy a party guest can act on.
 function friendlyRelayError(msg) {
-  if (msg === 'Room not found') return 'That race has ended. Scan a fresh QR code on the big screen.';
   if (msg === 'Room is full') return 'This race is full. Wait for a free seat, then try again.';
   return 'Error: ' + msg;
 }
@@ -61,10 +60,15 @@ export function linkCopy(state, info) {
         status: 'Opened on another tab.',
         conn: { title: 'Opened on another tab', msg: 'This seat is now controlled from another tab or device.', retry: false, leave: true }
       };
-    // A join that was refused never reaches the room, so the name screen's status
-    // line is the whole story — no overlay.
-    case 'error':
-      return { status: friendlyRelayError(info), conn: null };
+    case 'error': {
+      // On a refused REJOIN the name screen is hidden. main.js presents
+      // the overlay only to someone already on an in-room screen.
+      if (info === 'Room not found') return linkCopy('room_closed');
+      const status = friendlyRelayError(info);
+      const conn = info === 'Room is full'
+        ? { title: 'Room is full', msg: status, retry: true, leave: true } : null;
+      return { status, conn };
+    }
     default:
       return { status: null, conn: null };
   }

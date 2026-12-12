@@ -45,6 +45,21 @@ test('closing the room bails every phone terminally and re-opens the display on 
   await carol.waitForSelector(visible('#lobby'));
 });
 
+test('a suspended phone that missed room closure can exit on return', async ({ page, browser }) => {
+  const roomCode = await openDisplay(page);
+  const alice = await joinController(browser, roomCode, 'Alice');
+  await alice.waitForSelector(visible('#lobby'));
+  await alice.evaluate(() => window.__net.suspend());
+  await page.waitForFunction(() => !window.__net.flow.has(1));
+  await page.evaluate(() => window.__net.closeRoom());
+  await page.waitForFunction((old) => window.__net.roomCode && window.__net.roomCode !== old, roomCode);
+  await alice.evaluate(() => window.__net.resume());
+  await expectRaceOver(alice);
+  expect(await alice.evaluate(() => window.__net.party === null)).toBe(true);
+  await alice.click('#conn-leave');
+  await expect(alice.locator('#name')).toBeVisible();
+});
+
 test('the display tab exiting (pagehide) ends the party on every phone', async ({ page, browser }) => {
   const roomCode = await openDisplay(page);
   const alice = await joinController(browser, roomCode, 'Alice');
