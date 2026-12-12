@@ -8,15 +8,13 @@ Multiplayer toy-car racing where phones become tilt controllers and a shared scr
 
 ## Overview
 
-A couch party game for 1–4 players on one shared screen — a TV, monitor, or laptop. Players join by scanning a QR code and tilt their phones to steer; empty seats fill with CPU racers, so every race runs a full grid. The display browser is authoritative: it runs the race simulation and drives the renderer. The Node.js server only serves static files and a few JSON endpoints.
+A couch party game for 1–4 players on one shared screen — a TV, monitor, or laptop. Players join by scanning a QR code and tilt their phones to steer; empty seats fill with CPU racers, so every race runs a full grid. The display runs the race simulation and drives the renderer, whether you play in a browser, on Android TV, or on Apple TV.
 
 ## Architecture
 
-**The engine is native.** The car simulation, AI, track builder, party-layer decisions and the 3D renderer are C++ (`native/`), compiled to WebAssembly and loaded by the display page. The renderer is [Filament](https://github.com/google/filament) on WebGL2. There is no JavaScript engine and no fallback — the display awaits the wasm at boot.
+**One C++ engine powers all three displays.** It handles simulation, AI, track building, party decisions, and 3D rendering with [Filament](https://github.com/google/filament). The browser loads the engine as WebAssembly and uses WebGL2. The Android TV and tvOS apps link the engine natively.
 
-That C++ is shared, not web-specific: each platform supplies a thin shell around the same ABIs, which is what makes an Apple TV and Android TV build tractable. The browser is simply the first shell.
-
-JavaScript remains, by design, for the parts that are genuinely per-platform or genuinely browser-only: the HUD and screen rendering, the phone controller, the audio device layer, the authored track descriptors, and the transport I/O.
+Each shell draws its menus and HUD, plays audio, and handles network I/O. The phone controller runs in the browser.
 
 The display broadcasts game state to every phone through a [Party-Sockets](https://github.com/tim4724/Party-Sockets) WebSocket relay. Steering input rides a lower-latency WebRTC DataChannel (`partyplug/PartyFastlane.js`) when one is open, and falls back to the relay otherwise.
 
@@ -66,9 +64,12 @@ Local development serves ES modules directly. For production, `npm run build:sit
 
 ```
 native/        # The C++ engine: sim, track builder, party layer, UI model,
-               # audio decisions, Filament renderer. Compiled to wasm.
+               # audio decisions, Filament renderer
+shells/
+  androidtv/   # Android TV display (Kotlin and Jetpack Compose)
+  tvos/        # Apple TV display (Swift and SwiftUI)
 public/
-  display/     # The browser shell: renders and performs
+  display/     # Browser display and checked-in WebAssembly runtime
   controller/  # Phone tilt controller
   shared/      # protocol.js — wire contract, tilt/presence manifest, theme
 server/        # Local dev host; deploys serve site/ via Apache
@@ -85,7 +86,9 @@ npm run test:native  # engine conformance suite (ctest)
 npm run test:e2e     # Playwright end-to-end, against a local relay stub
 ```
 
-The engine is checked against recorded traces of the original JavaScript implementation, replayed on every platform, so a port is held to evidence rather than to review. The E2E suite drives the real display and controller pages and needs no production relay — run `npx playwright install chromium webkit` once.
+The original JavaScript engine supplied the scenarios and expected answers used to check the C++ port. Some corpora still retain those answers. The [simulation traces](tests/fixtures/traces/README.md) and several other corpora now use expected results recorded from C++. Replaying them detects changes in engine behavior. The original JS parity evidence for those cases lives in Git history.
+
+Playwright drives the real display and controller pages against a local relay stub. Install the browsers once with `npx playwright install chromium webkit`.
 
 `/gallery.html` is a manual preview surface for UI checks.
 
@@ -101,4 +104,4 @@ The gallery also previews the 3000×2000 Tiny Track App Clip header. Run `npm ru
 
 ## Tech Stack
 
-C++17 compiled to WebAssembly for the engine (the Filament renderer at C++20). Vanilla JavaScript + ES modules for the shells, with no build step and no framework. The 3D models are built by the repo's own Blender scripts, in the style of Kenney's toy kits. Transport is the [Party-Sockets](https://github.com/tim4724/Party-Sockets) WebSocket relay plus WebRTC DataChannels for low-latency input. No production dependencies: the server is node builtins only.
+The engine uses C++17 and the renderer uses C++20. The web apps use vanilla JavaScript and ES modules. The repo's Blender scripts generate the toy-car models. The local server uses only Node.js built-ins.
