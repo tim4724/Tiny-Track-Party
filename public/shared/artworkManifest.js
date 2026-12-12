@@ -46,10 +46,9 @@ export const ARTWORK_FAMILIES = [
   },
   {
     id: 'launcher',
-    title: 'Launcher and splash',
-    blurb: 'The tiles and boards a platform draws before a line of app code runs: the Android '
-         + 'ADAPTIVE icon (two layers, masked and slid by the launcher), an Android TV launcher '
-         + 'banner, an Android 12 splash icon masked to a circle, a tvOS launch image.',
+    title: 'Launcher, link preview and splash',
+    blurb: 'The Android adaptive icon and TV banner, the image for shared game and room links, '
+         + 'and the Android and Apple TV startup images.',
     bake: 'npm run bake:icon'
   },
   {
@@ -134,6 +133,9 @@ export const ARTWORK = [
   { id: 'banner', family: 'launcher', file: 'brand/banner.png', w: 1280, h: 720,
     drawnAt: 320, bake: 'npm run bake:icon',
     note: 'The village chase on Flurry, with the game’s wordmark. Android TV displays it at 320×180 dp.' },
+  { id: 'share', family: 'launcher', title: 'Link preview', file: 'brand/web/share.jpg', w: 2400, h: 1260,
+    drawnAt: 420, bake: 'npm run bake:icon',
+    note: 'A high-resolution crop of the 4K Flurry scene for Open Graph and Twitter cards on game and room links.' },
   { id: 'splash-icon', family: 'launcher', file: 'brand/splash-icon.png', w: 512, h: 512,
     drawnAt: 200, bake: 'npm run bake:wordmark',
     note: 'The Android 12 splash. That splash masks to a CIRCLE, so the mark is laid out to fit the '

@@ -132,14 +132,24 @@ async function banner(game, browser, files) {
     <div class="wordmark"><span>TINY TRACK</span><span class="l2">PARTY!</span></div>`;
   const server = await servePages({ '/tile.html': tile });
   try {
-    const page = await browser.page({ viewport: { width: 1280, height: 720 } });
-    await page.goto('http://127.0.0.1:' + server.port + '/tile.html');
-    await page.evaluate(async () => {
-      await document.images[0].decode();
-      if (!(await document.fonts.load('700 96px Fredoka')).length) throw new Error('Missing Fredoka');
-    });
-    files.set('brand/banner.png', await page.screenshot());
-    await page.close();
+    // Both outputs use the original 4K frame. Rasterize the title at each
+    // target density and keep the social crop centered on the same layout.
+    const viewport = { width: 1280, height: 720 };
+    for (const [file, width, options] of [
+      ['brand/banner.png', 1280, {}],
+      ['brand/web/share.jpg', 2400, {
+        type: 'jpeg', quality: 93, clip: { x: 0, y: 24, width: 1280, height: 672 }
+      }]
+    ]) {
+      const page = await browser.page({ viewport, deviceScaleFactor: width / viewport.width });
+      await page.goto('http://127.0.0.1:' + server.port + '/tile.html');
+      await page.evaluate(async () => {
+        await document.images[0].decode();
+        if (!(await document.fonts.load('700 96px Fredoka')).length) throw new Error('Missing Fredoka');
+      });
+      files.set(file, await page.screenshot(options));
+      await page.close();
+    }
   } finally {
     server.close();
   }

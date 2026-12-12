@@ -111,6 +111,23 @@ test('artwork: every manifest entry exists at the size it claims', () => {
   }
 });
 
+test('game and room links advertise the same full-size share image', () => {
+  const { file, w, h } = MANIFEST.ARTWORK.find(entry => entry.id === 'share');
+  for (const app of ['display', 'controller']) {
+    const head = fs.readFileSync(path.join(PUBLIC, app, 'index.html'), 'utf8').split('</head>')[0];
+    const tags = Object.fromEntries([...head.matchAll(/<meta (?:name|property)="([^"]+)" content="([^"]+)"/g)]
+      .map(([, key, value]) => [key, value]));
+    assert.equal(tags['og:image'], `https://tinytrack.paperballoon.games/assets/${file}`);
+    assert.equal(tags['og:image:width'], String(w));
+    assert.equal(tags['og:image:height'], String(h));
+    assert.ok(tags['og:image:alt']);
+    assert.equal(tags['twitter:card'], 'summary_large_image');
+    assert.equal(tags['twitter:image'], tags['og:image']);
+    assert.equal(tags['twitter:image:alt'], tags['og:image:alt']);
+    if (app === 'controller') assert.equal(tags['og:url'], undefined, 'keep the room code in shared links');
+  }
+});
+
 test('artwork: every family is non-empty and names the command that bakes it', () => {
   for (const fam of MANIFEST.ARTWORK_FAMILIES) {
     assert.ok(fam.title && fam.blurb && fam.bake, `${fam.id}: incomplete family entry`);
