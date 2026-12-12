@@ -11,7 +11,8 @@
 // So instead of "transmit every sample", the rule is SEND UNTIL CONFIRMED,
 // PACED BY URGENCY:
 //
-//   1. sample matches what the display confirmed  → skip, unless idleMs elapsed
+//   1. sample matches what the display confirmed and no send is pending
+//      → skip, unless idleMs elapsed
 //   2. it differs (u or b at all, or |Δs| >= steerThreshold) → send, paced:
 //      STRONG news (u or b changed, or |Δs| >= strongThreshold — a deliberate
 //      action, not drift) goes as soon as sendMinIntervalMs has passed since
@@ -40,12 +41,9 @@
 // (300 ms) — past that the ring is empty and nothing but rule 3 would ever tell
 // the display again.
 //
-// Every comparison is against the LAST ACKNOWLEDGED sample, never the last sent
-// one. If a send was lost, "last sent" is a value the display never saw, and
-// gating against it would leave the display stale with the sender believing
-// otherwise. Only an ack reveals what the display actually holds. Because the ack
-// lags by one RTT, the comparison is against a slightly old state, which makes the
-// gate keener to send — the safe direction.
+// While a send is pending either value may be on the display. If a flick
+// landed but its ack was lost, the release matches the old confirmation.
+// It must supersede the flick immediately and be retried until confirmed.
 //
 // A rule-3 resend is a fresh SEND, not a retransmit. The receiver identifies an event by
 // its seq (`es > lastAppliedEs`), so re-sending a newer payload under an already
@@ -186,7 +184,8 @@ export class InputGate {
   decide(sample, nowMs, srttMs) {
     // The display already holds an equivalent value: only the staleness bound
     // can justify spending a packet.
-    if (!differs(sample, this._acked, this.steerThreshold)) {
+    const matchesAck = !differs(sample, this._acked, this.steerThreshold);
+    if (!this._pending && matchesAck) {
       return nowMs - this._sentAt >= this.idleMs ? 'idle' : null;
     }
     // It needs this value. If an equivalent one is already in flight, hold off
@@ -197,7 +196,7 @@ export class InputGate {
     }
     // Fresh news: how soon it may go depends on how big it is. Strong changes
     // wait only the hard floor; sub-strong drift rides the baseline cadence.
-    const wait = this._isStrong(sample) ? this.sendMinIntervalMs : this.sendIntervalMs;
+    const wait = matchesAck || this._isStrong(sample) ? this.sendMinIntervalMs : this.sendIntervalMs;
     return nowMs - this._sentAt >= wait ? 'change' : null;
   }
 
@@ -206,7 +205,8 @@ export class InputGate {
   // — so it IS differs(), at the other dead-band. One function carries the
   // u/b/rail rules for both.
   _isStrong(sample) {
-    return differs(sample, this._acked, this.strongThreshold);
+    return differs(sample, this._acked, this.strongThreshold)
+      || (this._pending && differs(sample, this._sent, this.strongThreshold));
   }
 
   // Record that `sample` was handed to the transport.

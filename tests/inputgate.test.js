@@ -87,6 +87,14 @@ test('a rail (full lock / centre) always goes out, and urgently', () => {
   assert.equal(gate.decide(sample(0), 160, 0), 'change', 'released centre reaches exactly 0');
 });
 
+test('returning to the confirmed steering angle cancels even a small pending correction', () => {
+  const gate = new InputGate();
+  feed(gate, [sample(0.5)]);
+  gate.markSent(sample(0.56), 100);
+  assert.equal(gate.decide(sample(0.5), 139, 150), null);
+  assert.equal(gate.decide(sample(0.5), 140, 150), 'change');
+});
+
 test('a strong change interrupts the baseline but never the send floor', () => {
   const gate = new InputGate({ idleMs: 10_000 });
   gate.decide(sample(0), 0, 0);

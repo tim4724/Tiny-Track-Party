@@ -119,6 +119,32 @@ function pairAndOpen(ctx) {
 // 1. The gated control stream, end to end
 // ---------------------------------------------------------------------------
 
+test('fastlane: a release supersedes an unacknowledged turn at the send floor', async () => {
+  const ctx = await bringUpLink();
+  H.withFakeClock((clock) => {
+    const { displayCh } = pairAndOpen(ctx);
+    const send = (s) => ctx.net.sendControl({ s, b: 0, u: 0 }, clock.now);
+    send(0);
+    clock.advance(40);
+    displayCh.medium = () => 'drop';  // only the return path loses packets
+    send(1);
+    clock.advance(39);
+    assert.equal(send(0), false);
+    clock.advance(1);
+    assert.equal(send(0), true);
+    clock.flush();
+    assert.deepEqual(ctx.applied.map(({ ev }) => ev.s), [0, 1, 0]);
+    // The correction also needs confirmation, even though it matches the
+    // last successful ack. The display could have missed this packet too.
+    clock.advance(60);
+    assert.equal(send(0), true);
+    displayCh.medium = () => 'deliver';
+    clock.advance(60);
+    assert.equal(send(0), false);
+    assert.equal(ctx.net.gate._pending, false);
+  });
+});
+
 test('fastlane: every CONTROL sample the phone sends is applied exactly once by C++', async () => {
   const ctx = await bringUpLink();
   H.withFakeClock((clock) => {
