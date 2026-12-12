@@ -7,6 +7,31 @@
 // host who leaves hands it on with the race still paused.
 const { test, expect, openDisplay, joinController, startRace, waitForRacing, visible } = require('./helpers');
 
+// Capture the first visible state inside each phone. A round trip through
+// Playwright and the other phone can outlast the entire arming interval.
+async function observePause(phone) {
+  await phone.evaluate(() => {
+    const overlay = document.querySelector('#pause-overlay');
+    window.__pauseEntry = null;
+    const observer = new MutationObserver(() => {
+      if (overlay.classList.contains('hidden')) return;
+      observer.disconnect();
+      window.__pauseEntry = {
+        arming: overlay.classList.contains('pause--arming'),
+        visibility: getComputedStyle(document.querySelector('#pause-continue')).visibility,
+      };
+    });
+    observer.observe(overlay, { attributes: true, attributeFilter: ['class'] });
+  });
+}
+
+async function expectPause(phone, arming) {
+  await expect(phone.locator('#pause-overlay')).toBeVisible();
+  expect(await phone.evaluate(() => window.__pauseEntry))
+    .toEqual({ arming, visibility: arming ? 'hidden' : 'visible' });
+  await expect(phone.locator('#pause-continue')).toBeVisible();
+}
+
 test('the scene under the pause frost stops drawing once settled, and Continue draws again', async ({ page, browser }) => {
   // Stage.setCovered: the frost shows the last drawn frame, so past the settle
   // the loop steps undrawn, counted at the renderer's own frame call as
@@ -47,12 +72,9 @@ test('pause arms the other phones, New game is the host\'s, and leaving keeps th
   await expect(alice.locator('#lobby-close')).toBeHidden();
 
   // Bob asked for the pause: his choices are up at once, Alice's wait a beat.
+  await Promise.all([observePause(alice), observePause(bob)]);
   await bob.click('#pause-btn');
-  await alice.waitForSelector(visible('#pause-overlay'));
-  await expect(bob.locator('#pause-overlay')).not.toHaveClass(/pause--arming/);
-  await expect(alice.locator('#pause-overlay')).toHaveClass(/pause--arming/);
-  await expect(alice.locator('#pause-continue')).toBeHidden();
-  await expect(alice.locator('#pause-continue')).toBeVisible();
+  await Promise.all([expectPause(alice, true), expectPause(bob, false)]);
 
   await expect(alice.locator('#pause-newgame')).toBeVisible();
   await expect(bob.locator('#pause-newgame')).toBeHidden();
@@ -67,11 +89,10 @@ test('pause arms the other phones, New game is the host\'s, and leaving keeps th
   await expect(alice.locator('#pause-overlay')).toBeHidden();
 
   // A TV pause (back on the display) arms every phone.
+  await expect(bob.locator('#pause-overlay')).toBeHidden();
+  await Promise.all([observePause(alice), observePause(bob)]);
   await page.goBack();
-  await alice.waitForSelector(visible('#pause-overlay'));
-  await bob.waitForSelector(visible('#pause-overlay'));
-  await expect(alice.locator('#pause-overlay')).toHaveClass(/pause--arming/);
-  await expect(bob.locator('#pause-overlay')).toHaveClass(/pause--arming/);
+  await Promise.all([expectPause(alice, true), expectPause(bob, true)]);
 
   // The host leaves: the race stays paused and Bob is promoted, menu and all.
   await alice.click('#pause-leave');

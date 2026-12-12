@@ -272,7 +272,9 @@ test('Random runs an endless series of drawn tracks until the host ends it', asy
   await inResults(page);
   // Endless intermission: numbered but not "of N", always a next draw on deck.
   await expect(page.locator('#results-sub')).toHaveText('Random · Race 1');
-  await expect(page.locator(visible('#results-next'))).toBeVisible();
+  // The footer is held until the points finish counting. Give the reveal
+  // the same budget as the final podium under software rendering.
+  await expect(page.locator('#results-next')).toBeVisible({ timeout: 20000 });
   await expect(alice.locator('#newgame-btn')).toHaveText('Next race ▸');
 
   await alice.click('#newgame-btn');
