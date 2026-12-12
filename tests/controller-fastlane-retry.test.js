@@ -31,7 +31,7 @@ async function joinedPhone() {
 function spyOpens(net, clock) {
   const opens = [];
   const fl = net.fastlane;
-  fl.open = (peerIdx) => { opens.push(clock.now); fl._ensurePeer(peerIdx); };
+  fl.open = async (peerIdx) => { opens.push(clock.now); fl._ensurePeer(peerIdx); };
   return opens;
 }
 
@@ -40,6 +40,40 @@ function iceFails(net) {
   pc.connectionState = 'failed';
   pc.onconnectionstatechange();
 }
+
+test('fastlane: an unanswered offer times out and retries with a fresh peer', async (t) => {
+  const net = await joinedPhone();
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  net._openFastlane();
+  const lane = net.fastlane;
+  const first = lane.peers.get(0);
+  await H.flush();
+  t.mock.timers.tick(6000);
+  assert.equal(first.pc.connectionState, 'closed');
+  t.mock.timers.tick(2000);
+  const next = lane.peers.get(0);
+  await H.flush();
+  assert.ok(next && next !== first);
+  assert.equal(lane.peers.get(0), next);
+  assert.equal(next.pc.localDescription.type, 'offer');
+  net.disconnect();
+});
+
+test('fastlane: an answered offer gets time to finish ICE after the answer deadline', async (t) => {
+  const net = await joinedPhone();
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  net._openFastlane();
+  const lane = net.fastlane;
+  const peer = lane.peers.get(0);
+  await H.flush();
+  lane.handleSignal(0, { __rtc: 'answer', sdp: { type: 'answer', sdp: 'v=0' } });
+  await H.flush();
+  t.mock.timers.tick(7000);
+  assert.equal(lane.peers.get(0), peer);
+  peer.channel.open();
+  assert.ok(lane.isOpen(0));
+  net.disconnect();
+});
 
 test('fastlane: ICE that keeps failing backs off 2 s, doubling, capped at 30 s', async () => {
   const net = await joinedPhone();

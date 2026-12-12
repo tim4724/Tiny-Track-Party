@@ -33,6 +33,9 @@ const PONG_TIMEOUT_MS = LIVENESS.PONG_TIMEOUT_MS;
 const FASTLANE_RETRY_MIN_MS = 2000;
 const FASTLANE_RETRY_MAX_MS = 30000;
 const FASTLANE_STABLE_MS = 10000;
+// The channel watchdog only starts on open. Retry a lost answer, but
+// leave ICE its own time to connect once the answer has arrived.
+const FASTLANE_ANSWER_MS = 6000;
 
 function deriveRoomCode() {
   const seg = (location.pathname || '/').split('/').filter(Boolean)[0];
@@ -107,6 +110,7 @@ export class ControllerNet extends GameNet {
     // A socket reconnect or suspension keeps the same running controller.
     this._freshControls = true;
     this._srtt = 0;
+    this._fastlaneAnswerTimer = null;
     this._fastlaneRetryTimer = null;
     this._fastlaneRetryMs = 0;
     this._fastlaneStableTimer = null;
@@ -170,7 +174,9 @@ export class ControllerNet extends GameNet {
       if (type === 'joined') {
         this.peerIndex = msg.index;
         this.party.resetReconnectCount(); // fresh retry budget — each clean (re)join starts over
-        this._openFastlane();
+        // A phone can join during the display's absence and never see
+        // peer_left(0). Wait for its return before making the first offer.
+        this._openFastlane(!Array.isArray(msg.peers) || msg.peers.includes(0));
         // rejoinToken claims a dropped seat when this is a cross-device rejoin
         // (harmless otherwise — the display ignores a token that matches our own
         // fresh slot or names a seat that's no longer waiting).
@@ -194,10 +200,8 @@ export class ControllerNet extends GameNet {
           this.onStatus('error', msg.message);
         }
       } else if (type === 'peer_left' && msg.index === 0) {
-        // Offers to an empty slot go nowhere, and an unanswered one is worse
-        // than none: its peer sits in have-local-offer, so the open(0) on
-        // peer_joined(0) would find it and send nothing. Drop the peer now, and
-        // with it any retry its teardown armed.
+        // Retire the channel and cancel any retry its close armed. Offers
+        // to an empty slot would keep the retry loop running for no reason.
         if (this.fastlane) this.fastlane.close(0);
         this._cancelFastlaneReopen();
         this.onStatus('display_gone');
@@ -208,8 +212,7 @@ export class ControllerNet extends GameNet {
         // for the retry tick. The snapshot it republishes clears any
         // "waiting for the big screen" overlay.
         this._hello();
-        this._cancelFastlaneReopen();   // a fresh display starts the backoff over
-        if (this.fastlane) this.fastlane.open(0);
+        this._openFastlane();  // discard any unanswered offer to the old display
       }
     };
     this.party.onMessage = (from, data) => {
@@ -394,7 +397,7 @@ export class ControllerNet extends GameNet {
     return true;
   }
 
-  _openFastlane() {
+  _openFastlane(displayPresent = true) {
     // Fresh (re)join: the display may be a brand new one with no memory of us,
     // so nothing previously confirmed still counts.
     this.gate.reset();
@@ -435,8 +438,29 @@ export class ControllerNet extends GameNet {
     // A fresh (re)join starts the backoff over; closing the previous fastlane
     // above fired its onPeerClosed, which armed a retry at the old delay.
     this._cancelFastlaneReopen();
-    if (this.fastlane) this.fastlane.open(0); // null with no WebRTC: relay only
-    else this.onFastlane('none');
+    if (!this.fastlane) this.onFastlane('none');
+    else if (displayPresent) this._dialFastlane();
+  }
+
+  _dialFastlane() {
+    const lane = this.fastlane;
+    const opening = lane.open(0);
+    const peer = lane.peers.get(0);
+    const current = () => this.fastlane === lane && lane.peers.get(0) === peer;
+    // Without a timeout option open() resolves when the offer has been sent.
+    // The kit's timeout would close even an answered peer waiting on ICE.
+    opening.then(() => {
+      if (!current() || lane.isOpen(0)) return;
+      this._fastlaneAnswerTimer = setTimeout(() => {
+        this._fastlaneAnswerTimer = null;
+        if (current() && !peer.pc.remoteDescription) lane.close(0);
+      }, FASTLANE_ANSWER_MS);
+    }, () => {
+      // Creating the peer or its offer failed. Only retire this attempt.
+      if (!current()) return;
+      if (peer) lane.close(0);
+      else this._scheduleFastlaneReopen();
+    });
   }
 
   // Whether the open channel stays on the local network ('lan': both ends chose
@@ -458,15 +482,14 @@ export class ControllerNet extends GameNet {
   }
 
   _scheduleFastlaneReopen() {
-    clearTimeout(this._fastlaneStableTimer);   // it died before it proved stable
-    this._fastlaneStableTimer = null;
     if (this._fastlaneRetryTimer) return;
+    this._clearFastlaneTimers();
     this._fastlaneRetryMs = this._fastlaneRetryMs
       ? Math.min(this._fastlaneRetryMs * 2, FASTLANE_RETRY_MAX_MS)
       : FASTLANE_RETRY_MIN_MS;
     this._fastlaneRetryTimer = setTimeout(() => {
       this._fastlaneRetryTimer = null;
-      if (this.fastlane && this.peerIndex != null) this.fastlane.open(0);
+      if (this.fastlane && this.peerIndex != null) this._dialFastlane();
     }, this._fastlaneRetryMs);
   }
 
@@ -475,20 +498,24 @@ export class ControllerNet extends GameNet {
   _noteFastlaneOpen() {
     this.onFastlane('open');
     this._reportFastlanePath();
-    clearTimeout(this._fastlaneRetryTimer);
-    this._fastlaneRetryTimer = null;
-    clearTimeout(this._fastlaneStableTimer);
+    this._clearFastlaneTimers();
     this._fastlaneStableTimer = setTimeout(() => {
       this._fastlaneStableTimer = null;
       this._fastlaneRetryMs = 0;
     }, FASTLANE_STABLE_MS);
   }
 
-  _cancelFastlaneReopen() {
+  _clearFastlaneTimers() {
+    clearTimeout(this._fastlaneAnswerTimer);
     clearTimeout(this._fastlaneRetryTimer);
     clearTimeout(this._fastlaneStableTimer);
+    this._fastlaneAnswerTimer = null;
     this._fastlaneRetryTimer = null;
     this._fastlaneStableTimer = null;
+  }
+
+  _cancelFastlaneReopen() {
+    this._clearFastlaneTimers();
     this._fastlaneRetryMs = 0;
   }
 

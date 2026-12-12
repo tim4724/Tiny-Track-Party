@@ -414,12 +414,15 @@ test('wire: a fresh controller repeats its counter reset if the display was away
   const fresh = await bringUpPhone(relay, room);
   assert.equal(fresh.net.peerIndex, seat);
   assert.ok(fresh.seen.status.some(({ s }) => s === 'display_gone'));
+  assert.equal(fresh.net.fastlane.peers.has(0), false, 'no offer to a vacant display slot');
   seen.message.length = 0;
   host.onOpen = () => host.join(room);
   host.connect();
   await H.flush();
   const hello = seen.message.find(({ from, data }) => from === seat && data.type === 'hello');
   assert.equal(hello?.data.resetActions, true, 'the greeting that reached the display resets the car');
+  const offers = seen.message.filter(({ from, data }) => from === seat && data.__rtc === 'offer');
+  assert.equal(offers.length, 1, 'a new offer reaches the returning display');
   host.close();
 });
 

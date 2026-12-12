@@ -193,11 +193,56 @@ test('a replacement tab can steer immediately on the same live relay seat', asyn
   await page.waitForFunction(() => window.__lastSteer === -1, null, { timeout: 5000 });
 });
 
+test('a lost WebRTC answer keeps relay input live and a new offer restores direct input', async ({ page, browser }) => {
+  const roomCode = await openDisplay(page);
+  await page.evaluate(() => {
+    const net = window.__net;
+    const lane = net.fastlane;
+    const signal = lane.sendSignal;
+    window.__answers = 0;
+    lane.sendSignal = (id, msg) => {
+      if (msg.__rtc === 'answer' && ++window.__answers === 1) return;
+      signal(id, msg);
+    };
+    const receive = net.party.onMessage;
+    net.party.onMessage = (id, msg) => {
+      if (msg?.type === window.MSG.CONTROL) window.__relaySteer = msg.s;
+      receive(id, msg);
+    };
+  });
+  const phone = await joinController(browser, roomCode, 'Alice');
+  await page.waitForFunction(() => window.__answers === 1, null, { timeout: 15000 });
+  await phone.evaluate(() => window.__net.sendControl({ s: 1 }));
+  await page.waitForFunction(() => window.__relaySteer === 1, null, { timeout: 5000 });
+  await phone.waitForFunction(() => window.__net.fastlane.isOpen(0), null, { timeout: 25000 });
+  expect(await page.evaluate(() => window.__answers)).toBeGreaterThan(1);
+  await phone.evaluate(() => window.__net.sendControl({ s: -1 }));
+  await phone.waitForFunction(() => window.__net.gate._acked?.s === -1, null, { timeout: 5000 });
+  expect(await page.evaluate(() => window.__relaySteer)).toBe(1);
+});
+
+test('a phone joining while the display is away negotiates when it returns', async ({ page, browser }) => {
+  const roomCode = await openDisplay(page);
+  const alice = await joinController(browser, roomCode, 'Alice');
+  await page.evaluate(() => { window.__net.shutdown = () => {}; });
+  await page.goto('about:blank');
+  await expect(alice.locator('#conn-title')).toHaveText('Waiting for the big screen…');
+
+  // Alice keeps the room alive. Bob missed peer_left(0) entirely.
+  const bob = await browser.newPage({ viewport: { width: 844, height: 390 } });
+  await bob.goto('/' + roomCode);
+  await bob.fill('#name-input', 'Bob');
+  await bob.click('#join-btn');
+  await bob.waitForFunction(() => window.__net.peerIndex != null);
+  expect(await bob.evaluate(() => window.__net.fastlane.peers.has(0))).toBe(false);
+  await page.goto('/');
+  await bob.waitForFunction(() => window.__net.fastlane.isOpen(0), null, { timeout: 20000 });
+  await expect(page.locator('#players')).toContainText('Bob');
+});
+
 test('the fastlane reopens when a crashed display comes back', async ({ page, browser }) => {
-  // While the display is away its relay slot is empty, so an offer sent then is
-  // never answered — and a peer left waiting on one makes the phone's open(0)
-  // on peer_joined(0) a no-op. The phone drops its peer on peer_left(0) so the
-  // display's return gets a fresh offer.
+  // The phone should retire the peer and stop offering while the display
+  // is away, then make a fresh offer when it comes back.
   const roomCode = await openDisplay(page);
   const alice = await joinController(browser, roomCode, 'Alice');
   const fastlaneUp = () => window.__net.fastlane && window.__net.fastlane.isOpen(0);
@@ -205,10 +250,11 @@ test('the fastlane reopens when a crashed display comes back', async ({ page, br
 
   await page.evaluate(() => { window.__net.shutdown = () => {}; });   // crash, as below
   await page.goto('about:blank');
-  // Away for longer than the phone's watchdog (3 s) plus its first reopen (2 s),
-  // so an offer sent in that window reaches nobody. A plain reload is back in
-  // time to answer it, which is how this went unseen.
-  await alice.waitForTimeout(6000);
+  await expect(alice.locator('#conn-title')).toHaveText('Waiting for the big screen…');
+  expect(await alice.evaluate(() => ({
+    peer: window.__net.fastlane.peers.has(0),
+    retry: window.__net._fastlaneRetryTimer,
+  }))).toEqual({ peer: false, retry: null });
   await page.goto('/');   // same tab: sessionStorage rejoins the room
   await page.waitForFunction(() => window.__net && window.__net.roomCode, null, { timeout: 20000 });
   await expect(page.locator('#players')).toContainText('Alice', { timeout: 15000 });
