@@ -58,13 +58,16 @@ final class InfoBoardTests: XCTestCase {
         XCTAssertTrue(app.staticTexts["Licenses"].waitForExistence(timeout: 10),
                       "the licenses board did not open")
         shoot("ttp-info-licenses")
+        // The title is the first row of a lazy stack. Once scrolled off
+        // screen it can disappear from the accessibility tree.
+        let list = app.scrollViews["licenses-list"]
 
         // Down past the end of the list lands on the LAST row, which is the last
         // Software credit — a notice-bearing one, because the tvOS-only packages
         // are appended there (gen-legal.mjs). Walking to it rather than indexing
         // a row keeps this from rotting every time a track gets a new song.
         for _ in 0..<(Self.pressesPastTheEnd) { XCUIRemote.shared.press(.down) }
-        XCTAssertTrue(app.staticTexts["Licenses"].exists, "a d-pad move pushed a page")
+        XCTAssertTrue(list.exists, "a d-pad move pushed a page")
         // A focused NOTICE row, which is a different view from a focused music
         // row (a link, not a plain focusable) and therefore a second focus
         // dressing to look at. The first cut of this screen shipped the system's
@@ -84,7 +87,7 @@ final class InfoBoardTests: XCTestCase {
         // Menu walks back one board per press, and the stack is what does it —
         // a shell that also popped would fall through two levels on one press.
         XCUIRemote.shared.press(.menu)
-        XCTAssertTrue(app.staticTexts["Licenses"].waitForExistence(timeout: 10),
+        XCTAssertTrue(list.waitForExistence(timeout: 10),
                       "Menu did not come back to the licenses board")
 
         // EVERY ROW OPENS, and a MUSIC row is what proves it: those owe no
@@ -107,7 +110,7 @@ final class InfoBoardTests: XCTestCase {
         shoot("ttp-info-license-text-cc-by")
 
         XCUIRemote.shared.press(.menu)
-        XCTAssertTrue(app.staticTexts["Licenses"].waitForExistence(timeout: 10),
+        XCTAssertTrue(list.waitForExistence(timeout: 10),
                       "Menu did not come back from the licence text")
         XCUIRemote.shared.press(.menu)
         XCTAssertTrue(licenses.waitForExistence(timeout: 10),

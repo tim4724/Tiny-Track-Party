@@ -85,6 +85,7 @@ struct LicensesView: View {
                 }
             }
             .scrollClipDisabled()
+            .accessibilityIdentifier("licenses-list")
         }
         // Seat the remote on the first row, so the list is live on arrival and
         // the board does not need a press to wake up.
