@@ -1846,8 +1846,12 @@ float TtpRenderer::bermEdge(const TrackBin& tb, float x, float z) const {
 gltfio::FilamentAsset* TtpRenderer::loadInstancedProp(const char* assetName,
         size_t count, std::vector<gltfio::FilamentInstance*>& out,
         bool shareMaterials) {
+    if (!count) return nullptr;
     const auto it = mAssets.find(assetName);
-    if (it == mAssets.end() || count == 0) return nullptr;
+    if (it == mAssets.end()) {
+        mMissingProps.insert(assetName);
+        return nullptr;
+    }
     ensureAssetLoader();
     out.assign(count, nullptr);
     gltfio::FilamentAsset* asset = mAssetLoader->createInstancedAsset(

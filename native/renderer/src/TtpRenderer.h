@@ -109,6 +109,7 @@ struct CarShadowTuning {
 #include <memory>
 #include <string>
 #include <unordered_map>
+#include <unordered_set>
 #include <vector>
 
 namespace filament {
@@ -2561,9 +2562,10 @@ private:
     filament::math::float3 mFogColor = { 0, 0, 0 }; // linear; set at scene build
 
     std::unordered_map<std::string, std::vector<uint8_t>> mAssets;
-    // What each held asset's bytes are a function of, in the caller's own
-    // vocabulary — see AssetWant. Same lifetime as mAssets by construction,
-    // which is the point of keeping it here rather than in a shell.
+    // Props omitted from the resident scene. Rebuild only when one arrives.
+    std::unordered_set<std::string> mMissingProps;
+    // A tag guarantees mAssets holds nonempty bytes for this slot.
+    // provideAsset maintains both maps together.
     std::unordered_map<std::string, std::string> mAssetTag;
     // …and what the last assetPlan said each name WOULD be a function of, so the
     // provideAsset that answers it can stamp the tag without a second crossing.

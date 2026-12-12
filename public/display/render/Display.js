@@ -840,11 +840,26 @@ export class Display {
 // BYTES — nothing in the browser decodes a model any more.
 export function assetCache() {
   const cache = new Map();
-  const raw = async (url) => {
-    if (cache.has(url)) return cache.get(url);
-    const p = fetch(url).then((r) => (r.ok ? r.arrayBuffer().then((b) => new Uint8Array(b)) : null));
-    cache.set(url, p);
-    return p;
+  async function download(url) {
+    try {
+      const response = await fetch(url);
+      if (!response.ok) return null;
+      const bytes = new Uint8Array(await response.arrayBuffer());
+      return bytes.length ? bytes : null;
+    } catch {
+      // Network and body-read failures follow the same empty-slot path as HTTP errors.
+      return null;
+    }
+  }
+  const raw = (url) => {
+    if (!cache.has(url)) {
+      // Share in-flight requests, but retry a miss on the next scene build.
+      cache.set(url, download(url).then((bytes) => {
+        if (!bytes) cache.delete(url);
+        return bytes;
+      }));
+    }
+    return cache.get(url);
   };
   const glb = (name) => {
     // `concept:<name>`: a concept car (scripts/gen-concept-cars.py; Stage.js `?cars=`)

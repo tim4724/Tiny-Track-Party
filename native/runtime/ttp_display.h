@@ -252,7 +252,8 @@ TTP_ABI int ttp_display_asset(const char* name, const uint8_t* bytes, uint32_t l
  *
  * The answer is the subset to fetch, as a JSON array of names, and the tags are
  * REMEMBERED: the ttp_display_asset calls that follow stamp them, so nothing
- * crosses twice and there is no second call to forget.
+ * crosses twice and there is no second call to forget. Providing zero bytes
+ * clears the slot and leaves it eligible for the next plan.
  *
  * ttp_display_asset_textures answers the images[].uri every model now held
  * references and that the engine does not already have — sorted, deduplicated,

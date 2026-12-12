@@ -453,7 +453,13 @@ static uint64_t bytesPrint(const uint8_t* p, size_t n) {
 bool TtpRenderer::provideAsset(const char* name, const uint8_t* bytes,
         uint32_t len) {
     if (!name || (!bytes && len)) return false;
-    mAssets[name].assign(bytes, bytes + len);
+    if (len) {
+        mAssets[name].assign(bytes, bytes + len);
+        // A same-track build normally keeps the scenery, including any holes.
+        if (mMissingProps.erase(name)) dropStaticKey();
+    } else {
+        mAssets.erase(name);
+    }
     // Stamp what the last plan said these bytes would be a function of. An asset
     // handed over WITHOUT a plan (the .filamat blobs at boot) has no provenance
     // this class can vouch for, so it keeps none and a plan would always ask for
@@ -465,8 +471,9 @@ bool TtpRenderer::provideAsset(const char* name, const uint8_t* bytes,
     // first ever provided under that tag keep no tag, because the memos below
     // and glbKey trust a tag to name its bytes.
     const auto want = mAssetWantTag.find(name);
-    bool vouched = want != mAssetWantTag.end();
-    if (vouched && len) {
+    // A failed download clears the old slot without satisfying the next plan.
+    bool vouched = len != 0 && want != mAssetWantTag.end();
+    if (vouched) {
         const uint64_t print = bytesPrint(bytes, len);
         vouched = mTagPrint.try_emplace(want->second, print).first->second == print;
         if (!vouched) {
@@ -498,10 +505,7 @@ std::vector<std::string> TtpRenderer::assetPlan(const std::vector<AssetWant>& wa
         const std::string tag = w.from.empty() ? w.tag : w.tag + "\x1f" "derived";
         mAssetWantTag[w.name] = tag;
         const auto held = mAssetTag.find(w.name);
-        if (held != mAssetTag.end() && held->second == tag
-                && mAssets.count(w.name)) {
-            continue;
-        }
+        if (held != mAssetTag.end() && held->second == tag) continue;
         need.push_back(w.name);
     }
     // A wanted DERIVATIVE brings its source: the shell makes a ghost out of the
@@ -1731,8 +1735,7 @@ void TtpRenderer::setShadows(const utils::Entity* e, size_t n, bool cast, bool r
 
 std::string TtpRenderer::memoKey(const std::string& name) const {
     const auto tag = mAssetTag.find(name);
-    const auto bytes = mAssets.find(name);
-    if (tag == mAssetTag.end() || bytes == mAssets.end() || bytes->second.empty()) return name;
+    if (tag == mAssetTag.end()) return name;
     return "\x1f" + tag->second;   // no asset name starts with it
 }
 

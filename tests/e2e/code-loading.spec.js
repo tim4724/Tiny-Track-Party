@@ -55,3 +55,20 @@ test('from the sources, the display and the phone still boot', async ({ browser 
   expectLoaded(code, [/^\/display\/main\.js$/, /^\/controller\/main\.js$/, /^\/display\/engine\/native\/ttp_runtime\.mjs$/]);
   expect(code.filter((p) => p.startsWith('/bundle/'))).toEqual([]);
 });
+
+test('a failed model appears on the next build of the same track', async ({ page }) => {
+  const model = 'set-driftwood-trunk';
+  const url = `**/toycar/${model}.glb`;
+  await page.route(url, (route) => route.fulfill({ status: 503 }));
+  await page.goto('/?scenario=racing&track=driftwood&players=1&dpr=0.5');
+  await page.waitForFunction(() => window.__scene?.cars.size && window.__scene.sceneBuilt());
+
+  // Read the placed scenery. A successful retry alone can leave a hole if
+  // the renderer reuses the first build's static scene on a restart.
+  const placed = () => page.evaluate((name) =>
+    window.__scene.display.setLayout().pieces.some((piece) => piece.model === name), model);
+  expect(await placed()).toBe(false);
+  await page.unroute(url);
+  await page.evaluate(() => window.__scene.rebuild());
+  expect(await placed()).toBe(true);
+});

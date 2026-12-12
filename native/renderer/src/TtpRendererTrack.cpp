@@ -5546,7 +5546,10 @@ bool TtpRenderer::buildScene(const std::string& key, const ttp::RaceTrack& geo,
     // C++ objects, not payloads that might be missing). An empty roster is a
     // legal scene — it is what the lobby's track preview is before any car
     // joins it.
+    mMissingProps.clear();
     if (!buildStatic(key, geo, theme, wear)) return false;
+    // Keep drawing the partial scene, but never persist its incomplete shadows.
+    if (!mMissingProps.empty()) mBakedKey.clear();
     mStaticKey = key;
     return buildField(roster);
 }
