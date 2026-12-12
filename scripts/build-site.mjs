@@ -12,6 +12,7 @@
 // caches those names for good:
 //   - the engine's folder, display/engine/<hash>/ (display/engine/dir.js is
 //     rewritten to name it, for the galleries' unbundled modules too);
+//   - model packs under bundle/models.<hash>.bin, shared across tracks;
 //   - one esbuild bundle per app plus the chunks they share or load late, flat
 //     in bundle/ because shared/assetUrl.js resolves against its own location,
 //     which has to stay one level below the root;
@@ -37,6 +38,9 @@ import zlib from 'node:zlib';
 import esbuild from 'esbuild';
 
 import site from '../server/site.js';
+import { loadBiomes } from '../public/shared/biomes.js';
+import { TRACK_LIST } from '../public/shared/tracks.js';
+import { PROP_MODELS } from '../public/display/render/Display.js';
 
 const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 const OUT = path.join(ROOT, 'site');
@@ -63,11 +67,60 @@ for (const name of site.PARTYPLUG_FILES) {
   fs.copyFileSync(path.join(ROOT, 'partyplug', name), path.join(OUT, 'partyplug', name));
 }
 
+// Concatenate the original bytes and record the subarray bounds for each.
+// Keep the individual files available if a pack download fails.
+function packFiles(files, read, outputName) {
+  const ranges = {};
+  let size = 0;
+  const data = Buffer.concat(files.map((name) => {
+    const bytes = read(name);
+    ranges[name] = [size, size + bytes.length];
+    size += bytes.length;
+    return bytes;
+  }));
+  const file = outputName(data);
+  fs.writeFileSync(file, data);
+  return { file: path.basename(file), size, ranges };
+}
+
+// All scenes use the same materials, so they share a single download.
 const engineRoot = path.join(OUT, 'display', 'engine');
-const engineFiles = fs.readdirSync(path.join(engineRoot, 'native')).sort();
-const engine = hashOf(...engineFiles.flatMap((name) => [name, fs.readFileSync(path.join(engineRoot, 'native', name))]));
-fs.renameSync(path.join(engineRoot, 'native'), path.join(engineRoot, engine));
-fs.writeFileSync(path.join(engineRoot, 'dir.js'), `export const ENGINE_DIR = '${engine}';\n`);
+const nativeDir = path.join(engineRoot, 'native');
+const engineFiles = fs.readdirSync(nativeDir).sort();
+const pack = packFiles(engineFiles.filter((name) => name.endsWith('.filamat')),
+    (name) => fs.readFileSync(path.join(nativeDir, name)),
+    () => path.join(nativeDir, 'materials.filamat'));
+engineFiles.push(pack.file);
+const engine = hashOf(...engineFiles.flatMap((name) => [name, fs.readFileSync(path.join(nativeDir, name))]));
+fs.renameSync(nativeDir, path.join(engineRoot, engine));
+fs.writeFileSync(path.join(engineRoot, 'dir.js'), `export const ENGINE_DIR = '${engine}';\n`
+    + `export const MATERIAL_PACK = ${JSON.stringify(pack)};\n`);
+
+// Group by exactly which tracks need each model. Shared scenery has one
+// URL across races. Track-specific pieces never pull in the next track,
+// and variable car picks and singletons keep their individual URLs.
+const biomes = await loadBiomes();
+const usage = new Map();
+for (const { id } of TRACK_LIST) {
+  const biome = biomes.forTrack(id);
+  const names = new Set([...PROP_MODELS, ...biomes.sceneryModels(biome),
+                         ...biomes.propModels(biome), ...biomes.setModels(id)]);
+  for (const name of names) {
+    if (!usage.has(name)) usage.set(name, []);
+    usage.get(name).push(id);
+  }
+}
+const groups = Map.groupBy(usage.keys(), (name) => usage.get(name).join(','));
+const modelPacks = [];
+fs.mkdirSync(path.join(OUT, 'bundle'));
+for (const names of groups.values()) {
+  if (names.length < 2) continue;
+  modelPacks.push(packFiles(names.sort(),
+      (name) => fs.readFileSync(path.join(OUT, 'assets', 'toycar', name + '.glb')),
+      (data) => path.join(OUT, 'bundle', `models.${hashOf(data)}.bin`)));
+}
+fs.writeFileSync(path.join(OUT, 'display/render/modelPacks.js'),
+    `export const MODEL_PACKS = ${JSON.stringify(modelPacks)};\n`);
 
 // Each app's main.js and everything it imports. es2022 is what the sources
 // are written in, so minifying adds no newer syntax; keepNames because the
@@ -149,6 +202,7 @@ async function compressedBytes(data) {
 }
 
 const compressed = new Set([
+  ...modelPacks.map(({ file }) => `bundle/${file}`),
   ...engineFiles.map((name) => `display/engine/${engine}/${name}`),
   ...Object.keys(metafile.outputs).filter((out) => !out.endsWith('.map')),
   ...[...hashed.values()].map((url) => url.slice(1)),

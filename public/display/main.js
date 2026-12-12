@@ -9,6 +9,7 @@
 import { DisplayNet, renderQR, renderJoinUrl, buildReconnectCard } from './Net.js';
 import { buildQRMatrix } from '../shared/qr.js';
 import { Stage, HUD_TICK_MS } from './Stage.js';
+import { preloadAssets } from './render/Display.js';
 import { LobbyDemo } from './LobbyDemo.js';
 import { renderSeats, renderLobbyPick, renderCupCard, renderCupShelf } from './lobbySeats.js';
 import { createWakeLock } from '../shared/wakeLock.js';
@@ -147,6 +148,7 @@ const soloBotCap = solo && params.has('bots') ? Math.max(0, parseInt(params.get(
 
 if (isPreview || solo) dismissDeviceChoice();
 await whenDeviceChosen();
+const renderAssets = preloadAssets();
 // ---- the native engine ------------------------------------------------------
 // Stood up in boot.js, which owns the ordering; a failure is FATAL rather than a
 // silent downgrade, so nothing here catches. `flow` is the RACE ORCHESTRATION
@@ -203,7 +205,7 @@ let track = built.get(selectedTrackId || TRACK_LIST[0].id);
 //
 // NOT a top-level await, deliberately: that would hold the whole module body —
 // net.start() at the tail included — behind standing up a Filament engine, a
-// WebGL2 context and ten .filamat fetches. The room is supposed to warm EAGERLY
+// WebGL2 context and material downloads. The room is supposed to warm EAGERLY
 // behind the welcome board, and a display that hasn't opened its room yet is a
 // display phones cannot join. (The engine wasm above is a different story: the
 // party layer is in it, so the room genuinely cannot start without it.)
@@ -211,7 +213,7 @@ let track = built.get(selectedTrackId || TRACK_LIST[0].id);
 // Still FATAL on failure — there is no second renderer — it just fails through
 // scenePromise instead of by aborting module evaluation.
 const scene = new Stage(el('scene'), CAR_COLORS, displayParams);
-const sceneBooted = scene.boot().catch((e) => {
+const sceneBooted = scene.boot(renderAssets).catch((e) => {
   console.error('[display] renderer boot failed — nothing will draw', e);
   throw e;
 });

@@ -54,7 +54,7 @@ AddEncoding br .br
 AddType application/wasm .wasm
 AddType text/javascript .mjs
 AddType model/gltf-binary .glb
-AddType application/octet-stream .filamat
+AddType application/octet-stream .filamat .bin
 AddType text/plain .md
 AddCharset utf-8 .txt .md
 # The App Clip's app-site-association: Apple's CDN only accepts it as
@@ -94,13 +94,13 @@ Header always set Content-Security-Policy "default-src 'self'; script-src 'self'
 # scripts beside a freshly fetched engine fail the boot's ABI checks. CSS too,
 # as its ?v= is the app version, which deploys do not bump. Code named by its
 # content (scripts/build-site.mjs: the two apps' bundles, scripts and styles,
-# and the engine's folder) is kept for good, as a page can only ever name the
-# set it was built with. Everything else revalidates by Last-Modified. No
-# "always", so errors aren't cached.
+# model packs, and the engine folder) is kept for good. Model packs use the
+# hex digest from hashOf. Everything else revalidates by Last-Modified.
+# No "always", so errors aren't cached.
 Header set Cache-Control "no-cache"
 <FilesMatch "\.(html|js|mjs|wasm|filamat|css)$">
   Header set Cache-Control "no-store"
 </FilesMatch>
-<If "%{REQUEST_URI} =~ m#(\.[0-9A-Z]{8}\.(js|css)(\.map|\.br)?|^/display/engine/[0-9A-Z]{8}/[^/]+)$#">
+<If "%{REQUEST_URI} =~ m#(\.[0-9A-Z]{8}\.(js|css)(\.map|\.br)?|^/bundle/models\.[0-9A-F]{8}\.bin(\.br)?|^/display/engine/[0-9A-Z]{8}/[^/]+)$#">
   Header set Cache-Control "public, max-age=31536000, immutable"
 </If>

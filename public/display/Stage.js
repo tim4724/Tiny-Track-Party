@@ -39,8 +39,7 @@ const ITEM_LABELS = Object.fromEntries(ITEM_IDS.map((id) => [id, id.toUpperCase(
 // --icon-accent (the biome's boost accent, set on the overlay in setTrack) and
 // the monster cab fills --icon-car (the body tone of the car model this cell
 // drives, set in addCar — the 2D echo of the in-race graft, which stands the
-// player's own body on the kit chassis). Filled by setTrack, which every
-// scene awaits before a race can hand an item out.
+// player's own body on the kit chassis). Loaded alongside the renderer at boot.
 const ITEM_ICONS = {};
 // The roulette reel cycles the ROLL-TABLE order — deliberately (ITEM_IDS is
 // the one vocabulary, and the reel landing on the real item depends on every
@@ -322,7 +321,6 @@ export class Stage {
     this.perf.pacing(this._pacedMs, this._pacedDivisor);
     this._sizeCanvas();
     this._initOverlay();
-    this._assets = assetCache();
     this._free = null;       // free-cam state, once enableUserCamera() runs
     this._cellSig = null;    // last pushed cell list / camera mode (see _loop)
     this._hudSig = null;     // last-placed HUD layout (rects + cards) — see _loop
@@ -335,12 +333,16 @@ export class Stage {
 
   // Boot the native renderer onto our canvas. Fatal on failure: there is no
   // second renderer to fall back to.
-  async boot() {
-    this.display = await Display.create(this._canvas);
+  async boot({ materials, models }) {
+    // Warm the shared loader while the renderer starts. setTrack joins this
+    // request or retries a miss. An unavailable icon must not block the scene.
+    loadItemIcons().catch(() => {});
+    const [display, packs] = await Promise.all([Display.create(this._canvas, materials), models]);
+    this._assets = assetCache(packs);
+    this.display = display;
     this.detail = this.display.detail(CP_PLATFORM, this._detailAsk);
-    // RECONCILE THE SIZE THE RENDERER WAS BORN AT. ttp_display_create is handed
-    // the buffer's dimensions and Display.create THEN fetches the .filamat
-    // blobs, so `display` is null for a network round trip — and _onResize drops
+    // While renderer assets are still arriving, ttp_display_create may have
+    // already received the buffer's dimensions. Until display is set, _onResize drops
     // its half of a resize for exactly as long. A window change landing in there
     // moves the canvas and leaves the viewport short, which draws the picture at
     // the BOTTOM of a taller buffer (GL's origin) under a bar of the black clear.
@@ -495,11 +497,15 @@ export class Stage {
     // is that the ?biome= inspector override, which is a URL, beats them.
     const b = await loadBiomes();
     this._biome = this.biomeOverride || b.forTrack(track.id);
+    try {
+      Object.assign(ITEM_ICONS, await loadItemIcons());
+    } catch (error) {
+      console.warn('[stage] item artwork unavailable, retrying on the next track', error);
+    }
     // The boost chip wears the biome's own accent (green on Playroom, blue on
     // Snow) so the HUD reads as the same item the deck does. This is the ONE
     // colour of the palette that crosses back, because the chip is DOM: every
     // other boost surface is drawn by the renderer from the same one recipe.
-    Object.assign(ITEM_ICONS, await loadItemIcons());
     this.overlay.style.setProperty('--icon-accent', cssHex(b.boostIcon(this._biome)));
     return this._rebuild();
   }

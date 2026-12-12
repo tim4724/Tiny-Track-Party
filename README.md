@@ -60,6 +60,8 @@ Set the relay URL in `public/shared/protocol.js` (and the CSP `connect-src` in `
 
 Local development serves ES modules directly. For production, `npm run build:site` uses esbuild to bundle and minify the display and controller, splitting shared and dynamically imported code into chunks. It writes content-hashed code and Brotli copies of code and models to `site/`, which Apache serves with `public/.htaccess`. Repeat builds reuse compressed bytes from `.cache/brotli/`. You can delete this directory to reclaim space.
 
+The site build packs the renderer's materials together and groups models used by the same set of tracks. This lets a browser reuse scenery across races without downloading other tracks' landmarks. The display requests the material pack and model index alongside the engine after device selection. If a pack is unavailable or incomplete, the display falls back to the original files.
+
 ## Project Structure
 
 ```

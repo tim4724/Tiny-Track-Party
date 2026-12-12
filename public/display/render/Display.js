@@ -23,6 +23,7 @@ import { loadNativeRuntime, nativeError, engineUrl } from '../nativeRuntime.js';
 import { loadBiomes } from '../../shared/biomes.js';
 import { assetUrl } from '../../shared/assetUrl.js';
 import { ITEM_IDS } from '../engine/contract.js';
+import { MATERIAL_PACK } from '../engine/dir.js';
 import { BlobStore } from './BlobStore.js';
 
 // Camera modes for a surface with no split-screen cells — the C side's
@@ -219,7 +220,7 @@ export class Display {
   // Boot the renderer onto `canvas`. Filament takes that canvas's WebGL2
   // context for the life of the page, so it must be a canvas nothing else
   // draws to.
-  static async create(canvas) {
+  static async create(canvas, materials) {
     const mod = await loadNativeRuntime();
     if (typeof mod._ttp_display_create !== 'function') {
       throw new Error('the runtime module was built without the renderer — '
@@ -229,10 +230,7 @@ export class Display {
     if (!d._fn.create('#' + canvas.id, canvas.width, canvas.height)) {
       throw new Error('ttp_display_create failed (no WebGL2 context?)');
     }
-    await Promise.all(MATERIALS.map(async (name) => {
-      const res = await fetch(engineUrl(`${name}.filamat`));
-      if (res.ok) d.provide(`${name}.filamat`, new Uint8Array(await res.arrayBuffer()));
-    }));
+    await d._loadMaterials(await materials);
     // The disk tier. AUTOMATION GETS NONE,
     // the same rule Android applies to its scenario launches: a suite that
     // asserts what a build produces must not be served what a previous run left
@@ -240,6 +238,19 @@ export class Display {
     // so half of what there is to keep would not exist anyway.
     if (!(typeof navigator !== 'undefined' && navigator.webdriver)) d.blobs = new BlobStore();
     return d;
+  }
+
+  async _loadMaterials(packed) {
+    await Promise.all(MATERIALS.map(async (name) => {
+      const file = `${name}.filamat`;
+      const range = packed && MATERIAL_PACK.ranges[file];
+      if (range) {
+        this.provide(file, packed.subarray(...range));
+        return;
+      }
+      const res = await fetch(engineUrl(file));
+      if (res.ok) this.provide(file, new Uint8Array(await res.arrayBuffer()));
+    }));
   }
 
   // Hand the renderer an asset's bytes. The name marshals through cwrap; the
@@ -513,20 +524,15 @@ export class Display {
       const ghostName = PROP_GHOSTS[name];
       if (ghostName) want.push({ name: ghostName, tag: name, from: `${name}.glb` });
     }
-    await this._fetchPlanned(want, assets);
-
-    // The textures those models reference. The URI list comes from the ENGINE,
-    // off the bytes it is holding — so a model the plan skipped still
-    // contributes its textures, and nothing here re-reads a container it just
-    // handed over. The kit's shared palette is asked for by name because it is
-    // authored into some models and not others.
-    const texWant = [{ name: PALETTE_URI, tag: PALETTE_URI }];
-    for (const uri of this._json(this._fn.assetTextures())) texWant.push({ name: uri, tag: uri });
-    const texNeed = this._json(this._fn.assetPlan(JSON.stringify(texWant)));
-    await Promise.all(texNeed.map(async (uri) => {
-      const bytes = await assets.raw(assetUrl(`/assets/toycar/${uri}`));
-      if (bytes) this.provide(uri, bytes);
-    }));
+    // The build stamp and kit palette are known before the first GLB lands.
+    // Only the remaining texture URIs depend on the engine reading the models.
+    const [gen] = await Promise.all([
+      this.blobs?.generation(),
+      this._fetchTextures([PALETTE_URI], assets),
+      this._fetchPlanned(want, assets)
+    ]);
+    const textures = this._json(this._fn.assetTextures()).filter((uri) => uri !== PALETTE_URI);
+    if (textures.length) await this._fetchTextures(textures, assets);
 
     // THE BLOB WALK, first half — AFTER provisioning and before the build: the
     // bake's key needs the biome, latched at the top of this method. The engine
@@ -534,7 +540,6 @@ export class Display {
     // here at all — it is a frame beat (writeReadyBlobs), for the reason
     // ttp_display.h gives.
     if (this.blobs) {
-      const gen = await this.blobs.generation();
       const plan = this._json(this._fn.blobPlan(trackId, gen, await this.blobs.entriesJson()));
       for (const drop of plan.drop || []) await this.blobs.delete(drop);
       const bytes = plan.read && await this.blobs.read(plan.read);
@@ -587,6 +592,15 @@ export class Display {
       }
     }
     return [...want.values()];
+  }
+
+  async _fetchTextures(uris, assets) {
+    const want = uris.map((name) => ({ name, tag: name }));
+    const need = this._json(this._fn.assetPlan(JSON.stringify(want)));
+    await Promise.all(need.map(async (uri) => {
+      const bytes = await assets.raw(assetUrl(`/assets/toycar/${uri}`));
+      if (bytes) this.provide(uri, bytes);
+    }));
   }
 
   // Fetch and hand over exactly what the engine says it still needs, then derive
@@ -836,32 +850,51 @@ export class Display {
   }
 }
 
-// Fetch-and-cache for the GLBs and textures the renderer needs. It wants the
-// BYTES — nothing in the browser decodes a model any more.
-export function assetCache() {
-  const cache = new Map();
-  async function download(url) {
-    try {
-      const response = await fetch(url);
-      if (!response.ok) return null;
-      const bytes = new Uint8Array(await response.arrayBuffer());
-      return bytes.length ? bytes : null;
-    } catch {
-      // Network and body-read failures follow the same empty-slot path as HTTP errors.
-      return null;
-    }
+// A short pack is a miss for every member, even if its first slices fit.
+async function download(url, size) {
+  try {
+    const response = await fetch(url);
+    if (!response.ok) return null;
+    const bytes = new Uint8Array(await response.arrayBuffer());
+    return bytes.length && (size == null || bytes.length === size) ? bytes : null;
+  } catch {
+    return null;
   }
-  const raw = (url) => {
+}
+
+// Start both downloads after device choice, without delaying the room. A
+// missing pack or index leaves the original per-file loading path available.
+export function preloadAssets() {
+  return {
+    materials: MATERIAL_PACK && download(engineUrl(MATERIAL_PACK.file), MATERIAL_PACK.size),
+    models: import('./modelPacks.js').then((m) => m.MODEL_PACKS).catch(() => [])
+  };
+}
+
+export function assetCache(packs = []) {
+  const cache = new Map();
+  const byModel = new Map();
+  for (const pack of packs) {
+    for (const name of Object.keys(pack.ranges)) byModel.set(name, pack);
+  }
+
+  // Share in-flight downloads, including the single request behind every
+  // slice of a pack. A miss can be retried on the next scene build.
+  const raw = (url, size) => {
     if (!cache.has(url)) {
-      // Share in-flight requests, but retry a miss on the next scene build.
-      cache.set(url, download(url).then((bytes) => {
+      cache.set(url, download(url, size).then((bytes) => {
         if (!bytes) cache.delete(url);
         return bytes;
       }));
     }
     return cache.get(url);
   };
-  const glb = (name) => {
+  const glb = async (name) => {
+    const pack = byModel.get(name);
+    if (pack) {
+      const bytes = await raw(assetUrl(`/bundle/${pack.file}`), pack.size);
+      if (bytes) return bytes.subarray(...pack.ranges[name]);
+    }
     // `concept:<name>`: a concept car (scripts/gen-concept-cars.py; Stage.js `?cars=`)
     const concept = /^concept:([\w.-]+)$/.exec(name);
     if (concept) return raw(assetUrl(`/assets/concepts/${concept[1]}.glb`));

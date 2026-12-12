@@ -25,3 +25,31 @@ for (const [failure, respond] of Object.entries({
     assert.equal(attempts, 2);
   });
 }
+
+test('model packs share one download across slots and later track builds', async (t) => {
+  const { assetCache } = await import('../public/display/render/Display.js');
+  const assets = assetCache([{ file: 'models.12345678.bin', size: 5, ranges: { a: [0, 2], b: [2, 5] } }]);
+  const requests = [];
+  t.mock.method(globalThis, 'fetch', async (url) => {
+    requests.push(new URL(url).pathname.split('/').pop());
+    return new Response(Uint8Array.of(1, 2, 3, 4, 5));
+  });
+  const [a, b] = await Promise.all([assets.glb('a'), assets.glb('b')]);
+  assert.deepEqual([...a], [1, 2]);
+  assert.deepEqual([...b], [3, 4, 5]);
+  assert.deepEqual(await assets.glb('a'), a);
+  assert.deepEqual(requests, ['models.12345678.bin']);
+});
+
+test('a truncated pack falls back even for a slice that fits, then retries', async (t) => {
+  const { assetCache } = await import('../public/display/render/Display.js');
+  const assets = assetCache([{ file: 'models.12345678.bin', size: 5, ranges: { a: [0, 2], b: [2, 5] } }]);
+  let attempts = 0;
+  t.mock.method(globalThis, 'fetch', async (url) => {
+    if (url.endsWith('a.glb')) return new Response(Uint8Array.of(1, 2));
+    return new Response(++attempts === 1 ? Uint8Array.of(9, 9) : Uint8Array.of(1, 2, 3, 4, 5));
+  });
+  assert.deepEqual([...await assets.glb('a')], [1, 2]);
+  assert.deepEqual([...await assets.glb('b')], [3, 4, 5]);
+  assert.equal(attempts, 2);
+});

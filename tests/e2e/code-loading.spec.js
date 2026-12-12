@@ -25,7 +25,7 @@ async function bootBoth(browser, baseURL) {
     const page = await (await browser.newContext({ baseURL, ...options })).newPage();
     page.on('request', (r) => {
       const { pathname } = new URL(r.url());
-      if (/\.(js|mjs|css|wasm|filamat)$/.test(pathname)) code.push(pathname);
+      if (/\.(js|mjs|css|wasm|filamat|bin)$/.test(pathname)) code.push(pathname);
     });
     return page;
   };
@@ -46,8 +46,25 @@ function expectLoaded(code, parts) {
 
 test('from site/, the display and the phone load only content-named code', async ({ browser, baseURL }) => {
   const code = await bootBoth(browser, baseURL);
+  expect(code.filter((p) => p.endsWith('.filamat'))).toHaveLength(1);
+  const packs = code.filter((p) => p.endsWith('.bin'));
+  expect(packs.length).toBeGreaterThan(0);
+  expect(new Set(packs).size).toBe(packs.length);
   expectLoaded(code, [/^\/bundle\/display\./, /^\/bundle\/controller\./, /\/ttp_runtime\.mjs$/, /\.wasm$/, /\.filamat$/]);
   expect(code.filter((p) => !IMMUTABLE.test(p))).toEqual([]);
+});
+
+test('a truncated material pack falls back to the original files', async ({ page }) => {
+  const files = [];
+  await page.route('**/*.filamat', (route) => {
+    const file = path.basename(route.request().url());
+    if (file === 'materials.filamat') return route.fulfill({ body: 'short' });
+    files.push(file);
+    return route.continue();
+  });
+  await openDisplay(page);
+  const native = path.join(__dirname, '../../public/display/engine/native');
+  expect(files.sort()).toEqual(fs.readdirSync(native).filter((f) => f.endsWith('.filamat')).sort());
 });
 
 test('from the sources, the display and the phone still boot', async ({ browser }, testInfo) => {
@@ -57,6 +74,8 @@ test('from the sources, the display and the phone still boot', async ({ browser 
 });
 
 test('a failed model appears on the next build of the same track', async ({ page }) => {
+  // Force the per-file fallback, then fail one of those files as well.
+  await page.route('**/bundle/models.*.bin', (route) => route.fulfill({ body: 'short' }));
   const model = 'set-driftwood-trunk';
   const url = `**/toycar/${model}.glb`;
   await page.route(url, (route) => route.fulfill({ status: 503 }));
@@ -71,4 +90,65 @@ test('a failed model appears on the next build of the same track', async ({ page
   await page.unroute(url);
   await page.evaluate(() => window.__scene.rebuild());
   expect(await placed()).toBe(true);
+});
+
+test('material download starts before the WASM response arrives', async ({ page }) => {
+  const hold = Promise.withResolvers();
+  await page.route('**/*.wasm', async (route) => {
+    await hold.promise;
+    await route.continue();
+  });
+  try {
+    await Promise.all([
+      page.waitForRequest('**/materials.filamat'),
+      page.waitForRequest('**/*.wasm'),
+      page.goto('/', { waitUntil: 'commit' })
+    ]);
+  } finally {
+    hold.resolve();
+  }
+  await page.waitForFunction(() => window.__scene?.sceneBuilt());
+});
+
+test('every packed model recovers the original GLB bytes', async ({ page }) => {
+  await page.goto('/health.txt');
+  const packs = await page.evaluate(async () =>
+    (await import('/display/render/modelPacks.js')).MODEL_PACKS);
+  const root = path.join(__dirname, '../..');
+  const seen = new Set();
+  for (const { file, size, ranges } of packs) {
+    const data = fs.readFileSync(path.join(root, 'site/bundle', file));
+    expect(data.length).toBe(size);
+    for (const [name, [start, end]] of Object.entries(ranges)) {
+      expect(seen.has(name), name).toBe(false);
+      seen.add(name);
+      const original = fs.readFileSync(path.join(root, 'public/assets/toycar', name + '.glb'));
+      expect(data.subarray(start, end).equals(original), name).toBe(true);
+    }
+  }
+  expect(seen.size).toBeGreaterThan(0);
+});
+
+test('a missing item icon allows racing and retries on the next track build', async ({ page }) => {
+  const url = '**/assets/items/rocket.svg';
+  let failures = 0;
+  await page.route(url, (route) => {
+    failures++;
+    return route.fulfill({ status: 503 });
+  });
+  await page.goto('/?scenario=racing&track=tidepool&players=1');
+  await page.waitForFunction(() => window.__engine && window.__scene?.sceneBuilt());
+  await expect(page.locator('.cell-label').first()).toBeVisible();
+  expect(failures).toBeGreaterThan(0);
+
+  await page.unroute(url);
+  const icon = await page.evaluate(async () => {
+    const scene = window.__scene;
+    await scene.setTrack(scene.track);
+    const id = scene._order[0];
+    scene.itemPickup(id, 'rocket');
+    scene.itemReady(id);
+    return !!scene.cars.get(id).itemEl.querySelector('svg');
+  });
+  expect(icon).toBe(true);
 });
