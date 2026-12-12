@@ -395,6 +395,15 @@ Game::Game(const std::vector<PlayerDesc>& players, const GameTrack& track,
 }
 
 // ---- input / lifecycle -------------------------------------------------------
+// A freshly loaded controller starts both counters at zero. Establish that
+// baseline without synthesizing either button press or discarding a real one.
+void Game::resetActionCounters(const Id& id) {
+  if (Car* c = find(id)) {
+    c->useSeq = 0;
+    c->driftSeq = 0;
+  }
+}
+
 void Game::processInput(const Id& id, const Input& msg) {
   Car* c = find(id);
   if (!c || c->finished) return;

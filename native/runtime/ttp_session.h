@@ -2,8 +2,8 @@
 // ABI: the display shell reads the live Game of a session handle in C++ rather
 // than receiving a serialized copy of it back from the shell.
 //
-// One MUTATION path for the RACE, deliberately: the sim ABI in ttp_runtime.h
-// stays the only way anything mutates a session's Game. The Value accessors
+// All Game mutations stay in ttp_runtime.cc. A fresh controller's HELLO uses
+// the internal attach operation below. The Value accessors
 // below are describe-only reads for the ui twins (ttp_ui.cc's *_live_json
 // exports), which gather the role sets a shell used to loop the C boundary to
 // build — see ttp_room.h for the same rule on the room side. The one writable
@@ -15,6 +15,7 @@
 namespace ttp {
 class CupSeries;
 class Game;
+struct ScalarId;
 struct Value;
 namespace rt { namespace ui { class LastItems; } }
 }
@@ -22,6 +23,10 @@ namespace rt { namespace ui { class LastItems; } }
 // The engine behind a ttp_session_begin handle, or nullptr for an unknown,
 // disposed or not-yet-built handle. Never owns: the session outlives the call.
 ttp::Game* ttp_session_engine(int handle);
+
+// Does this controller have a live car? A new page starts both action
+// counters at zero. Align them before the first CONTROL can reach the car.
+bool ttp_session_attach_controller(int handle, const ttp::ScalarId& id, bool resetActions);
 
 // The live car ids in grid order (humans first, then bots, in add order) — the
 // same source and order ttp_car_ids_json answers from. Empty array for an

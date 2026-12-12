@@ -1759,7 +1759,8 @@ class GameCoordinator(
 
     fun rekeySceneCar(old: EngineId, new: EngineId) {
         sceneCars = sceneCars.map { if (it.id == old) it.copy(id = new) else it }
-        display.setCells(sceneCars.filter { it.cell }.map { it.id })
+        // The camera and HUD resolve the new cell ID against the built roster.
+        rebuildScene()
     }
 
     /**

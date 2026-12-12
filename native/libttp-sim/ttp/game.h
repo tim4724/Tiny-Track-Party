@@ -305,6 +305,7 @@ class Game {
        std::string forceItem = "");
 
   void processInput(const Id& id, const Input& msg);
+  void resetActionCounters(const Id& id);
   bool removeCar(const Id& id);
   bool setCarStats(const Id& id, const Stats& stats);
   bool rekeyCar(const Id& oldId, const Id& newId);

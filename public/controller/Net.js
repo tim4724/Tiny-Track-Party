@@ -103,6 +103,9 @@ export class ControllerNet extends GameNet {
     // Gates the sensor-rate CONTROL stream down to what the display doesn't
     // already hold (see InputGate).
     this.gate = new InputGate();
+    // TiltInput starts at zero on a new page and after leaving the room.
+    // A socket reconnect or suspension keeps the same running controller.
+    this._freshControls = true;
     this._srtt = 0;
     this._fastlaneRetryTimer = null;
     this._fastlaneRetryMs = 0;
@@ -248,6 +251,7 @@ export class ControllerNet extends GameNet {
   // anywhere else it stays reserved (with a reconnect QR) until the lobby.
   disconnect() {
     this._suspended = false;   // an intentional back-out is never resumed
+    this._freshControls = true;
     this._dropLink();
   }
 
@@ -321,8 +325,10 @@ export class ControllerNet extends GameNet {
   // whether to answer with a CHOOSER.
   _hello() {
     this._chooserAsked = true;
+    // The relay can accept a join while the display is away. Repeat the
+    // zero baseline until the display answers or an action changes it.
     this.party.sendTo(0, { type: MSG.HELLO, name: this.playerName, rejoinToken: this.rejoinToken,
-                           chooserRev: this.chooserRev });
+                           chooserRev: this.chooserRev, resetActions: this._freshControls });
   }
 
   // A snapshot names the chooser revision it was composed against, and one this
@@ -344,6 +350,7 @@ export class ControllerNet extends GameNet {
   }
 
   _onChooser(data) {
+    this._freshControls = false;  // the display handled our HELLO
     this.chooserRev = data.rev;
     this._chooserAsked = false;
     this.onMessage(data);
@@ -366,6 +373,9 @@ export class ControllerNet extends GameNet {
   // already holds never reaches the wire (see InputGate). Returns true when it
   // was transmitted. `nowMs` is injectable so tests drive the clock.
   sendControl(sample, nowMs = Date.now()) {
+    // An explicit leave and rejoin can reuse a cached chooser, so no reply
+    // is required. Never reset a live counter on a subsequent HELLO.
+    if (sample.u || sample.d) this._freshControls = false;
     if (!this.party) return false;
     const why = this.gate.decide(sample, nowMs, this._srtt);
     if (!why) return false;

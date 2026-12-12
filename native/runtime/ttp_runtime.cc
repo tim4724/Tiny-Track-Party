@@ -469,7 +469,7 @@ static void buildSession(RuntimeSession* rs) {
   buildBots(*rs);  // the field (and its cars) exist now
 }
 
-// ttp_session.h — the display's read-only seam onto the live engine. Same lazy
+// ttp_session.h — the display's seam onto the live engine. Same lazy
 // build every other query does, so binding a display to a begun-but-not-started
 // handle draws the grid poses rather than nothing.
 ttp::Game* ttp_session_engine(int h) {
@@ -477,6 +477,13 @@ ttp::Game* ttp_session_engine(int h) {
   if (!rs) return nullptr;
   if (!rs->eng) buildSession(rs);
   return rs->eng;
+}
+
+bool ttp_session_attach_controller(int h, const ScalarId& id, bool resetActions) {
+  Game* game = ttp_session_engine(h);
+  if (!game || !game->hasCar(id)) return false;
+  if (resetActions) game->resetActionCounters(id);
+  return true;
 }
 
 Value ttp_session_car_ids(int h) {

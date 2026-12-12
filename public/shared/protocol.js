@@ -45,7 +45,8 @@ var STUN_URL = 'stun:stun.paperballoon.games:3478';
 // changes too often for the blob).
 var MSG = {
   // Controller -> Display (intents)
-  HELLO: 'hello',               // {name?, rejoinToken?, chooserRev?} sent right after join — rejoinToken claims a dropped seat (cross-device reconnect, from the QR's ?claim=);
+  HELLO: 'hello',               // {name?, rejoinToken?, chooserRev?, resetActions?} sent right after join — rejoinToken claims a dropped seat (cross-device reconnect, from the QR's ?claim=);
+                                // resetActions: true when the phone starts u/d at zero on a new page or after leaving the room.
                                 // chooserRev is the CHOOSER rev this phone holds (null: none), answered with a CHOOSER unless it is the display's
   CONTROL: 'control',           // {s: steer[-1,1], b: brake[0,1], u: ACTION use-counter[0-255, wrapping], h: ACTION held[0|1],
                                 //  d: DRIFT tap-counter[0-255, wrapping]} — hot path, sensor-rate gated, fastlane.

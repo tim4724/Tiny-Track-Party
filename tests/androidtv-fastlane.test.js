@@ -32,6 +32,12 @@ function shell(rel) {
 const FASTLANE = `${KOTLIN}/Fastlane.kt`;
 const NET = `${KOTLIN}/PartyNet.kt`;
 
+test('reclaiming a car updates both the Android cell IDs and the built field', () => {
+  const coordinator = shell(`${KOTLIN}/GameCoordinator.kt`);
+  const rekey = coordinator.match(/fun rekeySceneCar\([^]*?\n {4}\}/)[0];
+  assert.match(rekey, /sceneCars = [^]*copy\(id = new\)[^]*rebuildScene\(\)/);
+});
+
 test('Android checks peer ownership after the observer hop and channel identity on input', () => {
   const src = shell(FASTLANE);
   assert.match(src, /main\.post \{ if \(peers\[from\]\?\.observer === this\) block\(\) \}/);

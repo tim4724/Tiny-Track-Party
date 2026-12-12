@@ -1192,8 +1192,9 @@ const char* ttp_net_on_peer_message_json(int roomHandle, int sessionHandle,
       // claim the car is still keyed to the CLAIMED seat at this point (the
       // shell performs rekey-player, already in this list, before
       // welcome-item), so that spelling of "holds a car" counts too.
-      Game* g = ttp_session_engine(sessionHandle);
-      if (g && (g->hasCar(from) || (!claimedOld.isNull() && g->hasCar(claimedOld))))
+      const bool resetActions = strictEquals(orUndef(mfind(msg, "resetActions")), Value::Bool(true));
+      if (ttp_session_attach_controller(sessionHandle, from, resetActions) ||
+          (!claimedOld.isNull() && ttp_session_attach_controller(sessionHandle, claimedOld, resetActions)))
         pushPeerOp(effects, "welcome-item", from);
       pushOp(effects, "announce");
       break;

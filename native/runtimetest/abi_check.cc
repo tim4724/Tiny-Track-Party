@@ -1443,6 +1443,42 @@ void seatTakeover() {
   std::printf("  the seat takeover\n");
 }
 
+// A reload and a QR claim both return a zeroed controller to a running car.
+// The first genuine tap after either must still register.
+void reconnectActions() {
+  for (bool claim : {false, true}) {
+    const int room = ttp_room_create("{}");
+    ttp_room_add_player(room, "1", "{}");
+    ttp_room_transition_to(room, "countdown");
+    ttp_room_transition_to(room, "playing");
+    const int sess = ttp_session_begin("tidepool", 7u, 3, nullptr);
+    ttp_add_human(sess, "1", nullptr);
+    ttp_session_start(sess, -1);
+    Game* game = ttp_session_engine(sess);
+    Car& car = *game->cars().front();
+    car.useSeq = 3;
+    car.driftSeq = 4;
+    game->giveItem(car.id, "boost", false, 0);
+    ttp_net_on_peer_message_json(room, sess, "1", R"({"type":"hello","name":"Ada"})", 0, 10);
+    check(car.useSeq == 3 && car.driftSeq == 4, "a rename keeps the controller's counters");
+
+    const char* seat = claim ? "7" : "1";
+    if (claim) ttp_net_on_protocol_json(room, "peer_left", R"({"index":1})", 20);
+    ttp_net_on_peer_message_json(room, sess, seat,
+        R"({"type":"hello","resetActions":true,"rejoinToken":1})", 0, 30);
+    if (claim) check(ttp_rekey_car(sess, "1", seat), "move the claimed car");
+    const int actions = 4 | 16;  // CONTROL u and d
+    ttp_process_input(sess, seat, actions, 0, 0, 0, 0, 0);
+    check(!car.wantUse && !car.wantDrift, "the zeroed controller generated no press");
+    ttp_update(sess, 16);
+    check(car.item == "boost", "the returning player keeps their boost");
+    ttp_process_input(sess, seat, actions, 0, 0, 1, 0, 1);
+    check(car.wantUse && car.wantDrift, "the first real presses register");
+    ttp_dispose(sess);
+    ttp_room_dispose(room);
+  }
+}
+
 bool framingCorpusThroughAbi(const std::string& path) {
   std::ifstream in(path);
   if (!in) { fail("cannot open framing corpus " + path); return false; }
@@ -6310,6 +6346,7 @@ int main(int argc, char** argv) {
   abandonedRacePolicy();
   lobbyEmptiesDropThePick();
   seatTakeover();
+  reconnectActions();
   framingCorpusThroughAbi(argv[2]);
   fastlaneThroughAbi();
   hostileInboundThroughAbi();

@@ -385,6 +385,44 @@ test('wire: hostile frames are dropped unread, and the display keeps routing', a
 // 3. The full loop: C++ host <-> prod-shaped relay <-> the real JS phone.
 // ---------------------------------------------------------------------------
 
+test('wire: action counters restart on a fresh controller, survive rename and resume', async () => {
+  const { relay, room, seen } = await bringUpDisplay();
+  const { net } = await bringUpPhone(relay, room);
+  net.sendControl({ s: 0, b: 0, u: 1, d: 0 });
+  net.rename('Eve');
+  await H.flush();
+  net.suspend();
+  await H.flush();
+  net.resume();
+  await H.flush();
+  net.disconnect();
+  await H.flush();
+  net.connect('Eve');
+  await H.flush();
+  const greetings = seen.message.filter(({ data }) => data.type === 'hello');
+  assert.deepEqual(greetings.map(({ data }) => data.resetActions), [true, false, false, true]);
+});
+
+test('wire: a fresh controller repeats its counter reset if the display was away', async () => {
+  const { relay, room, host, seen } = await bringUpDisplay();
+  const phone = await bringUpPhone(relay, room);
+  const seat = phone.net.peerIndex;
+  await bringUpPhone(relay, room, { clientKey: 'phone-2' }); // keep the room alive
+  host.close();
+  phone.net.disconnect();
+  await H.flush();
+  const fresh = await bringUpPhone(relay, room);
+  assert.equal(fresh.net.peerIndex, seat);
+  assert.ok(fresh.seen.status.some(({ s }) => s === 'display_gone'));
+  seen.message.length = 0;
+  host.onOpen = () => host.join(room);
+  host.connect();
+  await H.flush();
+  const hello = seen.message.find(({ from, data }) => from === seat && data.type === 'hello');
+  assert.equal(hello?.data.resetActions, true, 'the greeting that reached the display resets the car');
+  host.close();
+});
+
 test('wire: a real phone joins a C++-hosted room and HELLO/PING cross both parsers', async () => {
   const { relay, host, seen, room } = await bringUpDisplay();
   const { net, seen: pseen } = await bringUpPhone(relay, room, { name: 'Ada' });
