@@ -121,11 +121,33 @@ for (const rel of fs.readdirSync(OUT, { recursive: true })) {
   fs.writeFileSync(file, html);
 }
 
-// Off the main thread and in parallel: the engine wasm alone is seconds. The
-// E2E build (the one that sets RELAY_URL) tests the .br path, not its ratio,
-// so it takes Apache's own quality and leaves every test run ~10 s sooner.
+// Compress cache misses in parallel. E2E exercises the .br delivery path
+// at Apache's lower quality to keep cold test builds fast.
 const brotli = promisify(zlib.brotliCompress);
 const quality = relayUrl ? 5 : 11;
+// Keep compressed bytes outside site/ so an HTML edit doesn't pay for every
+// model again. The size hint is determined by the input itself.
+const brCache = path.join(ROOT, '.cache', 'brotli', `${process.versions.brotli}-q${quality}`);
+fs.mkdirSync(brCache, { recursive: true });
+let reused = 0;
+
+async function compressedBytes(data) {
+  const file = path.join(brCache, crypto.hash('sha256', data));
+  if (fs.existsSync(file)) {
+    reused++;
+    return fs.readFileSync(file);
+  }
+  const br = await brotli(data, { params: {
+    [zlib.constants.BROTLI_PARAM_QUALITY]: quality,
+    [zlib.constants.BROTLI_PARAM_SIZE_HINT]: data.length
+  } });
+  // An interrupted build must never leave a partial cache hit.
+  const tmp = file + '.' + crypto.randomUUID();
+  fs.writeFileSync(tmp, br);
+  fs.renameSync(tmp, file);
+  return br;
+}
+
 const compressed = new Set([
   ...engineFiles.map((name) => `display/engine/${engine}/${name}`),
   ...Object.keys(metafile.outputs).filter((out) => !out.endsWith('.map')),
@@ -135,7 +157,7 @@ const compressed = new Set([
 ]);
 await Promise.all([...compressed].map(async (rel) => {
   const data = fs.readFileSync(path.join(OUT, rel));
-  const br = await brotli(data, { params: { [zlib.constants.BROTLI_PARAM_QUALITY]: quality, [zlib.constants.BROTLI_PARAM_SIZE_HINT]: data.length } });
+  const br = await compressedBytes(data);
   if (br.length < data.length) fs.writeFileSync(path.join(OUT, rel + '.br'), br);
 }));
 
@@ -144,4 +166,4 @@ for (const [route, payload] of Object.entries(site.JSON_ROUTES)) {
   fs.writeFileSync(path.join(OUT, route.slice(1) + '.json'), JSON.stringify(payload()));
 }
 
-console.log(`build-site: site/ (${sha ? sha.slice(0, 7) : 'no GIT_SHA'})`);
+console.log(`build-site: site/ (${sha ? sha.slice(0, 7) : 'no GIT_SHA'}), reused ${reused}/${compressed.size} Brotli outputs`);

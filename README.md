@@ -60,7 +60,7 @@ Set the relay URL in `public/shared/protocol.js` (and the CSP `connect-src` in `
 | `BASE_URL` | Auto-detected LAN IP | Base URL for join links / QR codes |
 | `RELAY_URL` | — | Points every page at another relay (the E2E stub) |
 
-Deployed hosts are static: `npm run build:site` writes `site/`, which Apache serves with `public/.htaccess`.
+Local development serves ES modules directly. For production, `npm run build:site` uses esbuild to bundle and minify the display and controller, splitting shared and dynamically imported code into chunks. It writes content-hashed code and Brotli copies of code and models to `site/`, which Apache serves with `public/.htaccess`. Repeat builds reuse compressed bytes from `.cache/brotli/`. You can delete this directory to reclaim space.
 
 ## Project Structure
 
