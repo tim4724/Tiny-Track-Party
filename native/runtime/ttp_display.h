@@ -52,13 +52,11 @@ TTP_ABI void ttp_display_resize(uint32_t width, uint32_t height);
  * height off the top AND the bottom. Everything the shell then places from
  * ttp_display_cell_rects lands this far inside its own cell.
  *
- * THE SHELL REPORTS IT, because only the shell can know it and the three do not
- * agree. tvOS is handed a real safe area by the system (90 x 60 pt of a
- * 1920 x 1080 screen, so not the same fraction on both axes) and passes that;
- * the web and Android have nothing to ask and pass the authored `--safe-frac-x/y`
- * from theme.css, whose note carries why 2.5% and not the 5% Google's TV guidance
- * asks for. A platform that ever learns its true overscan reports it here and
- * nothing else changes.
+ * THE SHELL REPORTS IT, because only the shell can know it. All three pass the
+ * authored `--safe-frac-x/y` from theme.css, whose note carries why 2.5% and not
+ * the ~5% that Google's TV guidance and tvOS's own system safe area ask for. A
+ * platform that ever learns its true overscan reports it here and nothing else
+ * changes.
  *
  * Defaults to 2.5% per side, and that is deliberately not zero: a shell that
  * forgets to call this gets the safe layout rather than the clipped one, which

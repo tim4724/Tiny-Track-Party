@@ -224,8 +224,7 @@ fun LobbyScreen(state: GameState) {
         // same margin itself and its edges line up with the cards it floats over.
         // It carried an extra 16dp until the web's corner row lost the matching
         // `--corner-inset` — an inset there put the buttons OUTSIDE the content,
-        // and one here put the badge inside it. tvOS takes neither: the system
-        // safe area it reports is already bigger than this token.
+        // and one here put the badge inside it.
         //
         // THE BACKEND'S NAME SITS BESIDE IT, in the lobby's quiet grey: the
         // one fact about this box a player can read off the sofa that decides

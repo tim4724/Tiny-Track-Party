@@ -110,10 +110,6 @@ final class DisplayHost {
     /// The surface's size in physical pixels, for the perf readout.
     private(set) var surfacePixels: CGSize = .zero
 
-    /// The safe-inset fractions last pushed across the ABI, so `setSafeInsets`
-    /// can be called from every layout pass and only speak when they change.
-    private var safeInsets: CGSize = .zero
-
     /// Floats per cell in `ttp_display_cell_rects`' answer: two rects, four each.
     /// Named because the buffer is sized in one place and indexed in another, and
     /// a stride that only half-moved would read cells C++ never wrote.
@@ -341,6 +337,13 @@ final class DisplayHost {
         isAttached = true
         BootClock.mark("display created")
         adoptSurface(size, fallback: scale)
+        // The overscan margin the per-cell HUD hangs inside: the authored
+        // `--safe-frac-x/y`, as on the web and Android, and NOT tvOS's own
+        // 90 x 60 pt safe area. That one is ~5% a side, the margin theme.css
+        // records as shipped and rejected for chrome that reads as floating
+        // rather than cornered; the lobby left it for the same reason.
+        ttp_display_safe_insets(Float(Tokens.number("safe-frac-x")),
+                                Float(Tokens.number("safe-frac-y")))
         flushPendingAssets()
         // Re-push every latched value that arrived before the surface existed.
         // The ABI is a safe no-op with no display (ttp_abi.h), which cuts both
@@ -401,29 +404,6 @@ final class DisplayHost {
         guard size != surfacePixels else { return }
         guard !inFrame else { pendingSize = size; return }
         applyResize(size)
-    }
-
-    /// The safe area the SYSTEM handed this view, as the per-side fractions
-    /// `ttp_display_safe_insets` wants, so the per-cell HUD lands inside a
-    /// television's overscan.
-    ///
-    /// tvOS is the one platform of the three that does not have to guess: it
-    /// insets a full-screen view by 90 x 60 pt of a 1920 x 1080 screen, which is
-    /// 4.7% and 5.6% rather than the flat 2.5% the web and Android assume. Ratios,
-    /// so points against points and no scale involved — the same number in both
-    /// output modes.
-    ///
-    /// Latched: this is a fixed property of the screen, and pushing it from every
-    /// layout pass would be noise across the ABI for a value that never moves.
-    func setSafeInsets(fx: CGFloat, fy: CGFloat) {
-        guard isAttached else { return }
-        // A zero is a view that is not in a window yet, NOT a television without
-        // a bezel — tvOS never reports one. Leaving it alone keeps the C++
-        // default, which is the safe 2.5% and not nothing.
-        guard fx > 0, fy > 0 else { return }
-        guard safeInsets != CGSize(width: fx, height: fy) else { return }
-        safeInsets = CGSize(width: fx, height: fy)
-        ttp_display_safe_insets(Float(fx), Float(fy))
     }
 
     private func applyResize(_ size: CGSize) {

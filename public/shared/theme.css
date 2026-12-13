@@ -176,8 +176,8 @@
      which is what insets the per-cell HUD rects — see public/display/CLAUDE.md.
      Applied to EVERY edge of every cell and not only to the screen's own, which
      is a look decision argued where it is applied (ttp_display_core.cc).
-     tvOS does NOT read these: it reports the safe area the system gives it,
-     which is a real 90/60 pt rather than an assumption.
+     tvOS reads them too, for the race HUD and the lobby, rather than the
+     90 x 60 pt safe area the system hands it: that is the ~5% a side above.
 
      The steer bar is deliberately NOT inset by them. It is the one HUD element
      the player also has in their hand, and moving it up crowds the car in a
