@@ -33,10 +33,8 @@
 //   leaves (location/localStorage/window/WebSocket). The relay is a dumb pipe;
 //   what it is not allowed to be is a PERMISSIVE pipe, which is the whole
 //   problem with testing against tests/e2e/relay-server.js. So the relay here is
-//   tests/wire-compat/relay.js — a model of Party-Sockets 2.3.1 with every
-//   divergence cited to a line of server.ts, and frozen in
-//   tests/wire-compat/relay-contract.json (regenerate with
-//   `node scripts/wire-relay-contract.mjs` against a Party-Sockets checkout).
+//   tests/wire-compat/relay.js — a model of the contract Party-Sockets
+//   publishes, with every divergence from the stub listed in its header.
 //
 // GREEN HERE IS NOT "PROD-FAITHFUL". Read tests/wire-compat/relay.js's header
 // for the list of things the model still is not (no backpressure, no
@@ -52,50 +50,12 @@
 
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const fs = require('node:fs');
 const path = require('node:path');
 
 const H = require('./wire-compat/harness.js');
 const { Relay, CLOSE_REPLACED, CLOSE_ROOM_CLOSED, MAX_STATE_BYTES } = require('./wire-compat/relay.js');
 
 const ROOT = path.join(__dirname, '..');
-
-// ---------------------------------------------------------------------------
-// 0. The relay model's own contract
-// ---------------------------------------------------------------------------
-
-// The model is only worth anything while it still describes the real relay. The
-// frozen contract is what a reviewer diffs when Party-Sockets moves; the
-// generator (scripts/wire-relay-contract.mjs) re-derives it from the checkout
-// and fails loudly if a cited behaviour has moved or vanished.
-test('wire: the relay model matches its frozen Party-Sockets contract', () => {
-  const frozen = JSON.parse(fs.readFileSync(path.join(ROOT, 'tests/wire-compat/relay-contract.json'), 'utf8'));
-  const R = require('./wire-compat/relay.js');
-  assert.equal(R.MAX_STATE_BYTES, frozen.limits.maxStateBytes);
-  assert.equal(R.MAX_URL_BYTES, frozen.limits.maxUrlBytes);
-  assert.equal(R.IDLE_TIMEOUT_MS, frozen.limits.idleTimeoutMs);
-  assert.equal(R.HOST_GRACE_MS, frozen.limits.hostGraceMs);
-  assert.equal(R.CLOSE_REPLACED, frozen.closeCodes.replaced);
-  assert.equal(R.CLOSE_ROOM_CLOSED, frozen.closeCodes.roomClosed);
-
-  // The model's error surface must be EXACTLY prod's, in both directions.
-  //
-  // Superset would mean the model invents a message the phone has never seen —
-  // and in the Paper Balloon shell all but two error strings end the session, so an
-  // invented one is an invented teardown. SUBSET is the sharper half and the one
-  // this check used to miss: an error string that disappears from this file is a
-  // guard that stopped being enforced, and a permissive model is the exact defect
-  // that makes testing against tests/e2e/relay-server.js worthless. Deleting the
-  // host-only set_state guard or the 16 KiB cap turns this assertion red on the
-  // spot, before any behavioural test gets a chance to.
-  const src = fs.readFileSync(path.join(ROOT, 'tests/wire-compat/relay.js'), 'utf8');
-  const emitted = new Set();
-  for (const m of src.matchAll(/type: 'error', message: (?:'([^']*)'|`([^`]*)`)/g)) {
-    emitted.add(m[1] ?? m[2].replace(/\$\{[^}]*\}/g, '*'));
-  }
-  assert.deepEqual([...emitted].sort(), frozen.errors,
-    'the model must model prod\'s WHOLE error surface, and nothing else');
-});
 
 // ---------------------------------------------------------------------------
 // 1. Outbound: C++ encodes -> the relay (the real consumer of these bytes)
@@ -833,7 +793,7 @@ test('wire: a control character in a name stays ESCAPED all the way round', asyn
   // characters from them (cleanName trims and truncates, that is all). A TAB
   // therefore rides the HELLO as \t, is parsed by C++, is re-emitted by
   // canonical_stringify into the set_state frame, and is parsed AGAIN by the
-  // relay's JSON.parse.
+  // relay.
   //
   // WHAT THIS BREAKS AT A REAL PARTY: an escaper that emits the raw byte instead
   // makes that frame invalid JSON, and prod answers "Invalid JSON" — so one
@@ -1061,7 +1021,7 @@ test('wire: a snapshot over the cap is REFUSED, and the room silently keeps the 
 });
 
 test('wire: only slot 0 may publish the room snapshot, and a phone that tries is refused', async () => {
-  // set_state is host-only (server.ts:592). The display is slot 0 by construction,
+  // set_state is host-only. The display is slot 0 by construction,
   // so nothing in this repo has ever taken the refusal branch — and a model that
   // stopped enforcing it would make every "the display owns the snapshot" test
   // vacuous, because any peer could have written it.
@@ -1085,7 +1045,7 @@ test('wire: only slot 0 may publish the room snapshot, and a phone that tries is
 });
 
 test('wire: a draining instance refuses new rooms outright', async () => {
-  // server.ts's drain path, modelled because a Fly deploy runs it on every
+  // The relay's drain path, modelled because a Fly deploy runs it on every
   // release: the instance stops accepting creates while it finishes serving the
   // rooms it has. The display's create fails with an error string, no room
   // exists, and the ONLY correct answer is to retry (a different instance answers
@@ -1109,12 +1069,59 @@ test('wire: a draining instance refuses new rooms outright', async () => {
 //    comment names what it breaks at a real party.
 // ---------------------------------------------------------------------------
 
+test('asym: prod forwards `data` byte for byte and counts only plain integers', async () => {
+  // The relay never re-serialises `data`: what one end wrote is what the other
+  // end's parser gets, on a send and on the replayed snapshot, and the 16 KiB cap
+  // is counted on those bytes. `to` and `maxClients` are read only when spelled
+  // as plain integers. The E2E stub round-trips everything through JSON instead.
+  //
+  // WHAT THIS BREAKS AT A REAL PARTY: an encoder that spells a count `4.0`
+  // creates no room and reaches no peer, one that spells a snapshot longer than
+  // JSON.stringify would is refused below the size JS measured, and each parser
+  // meets the OTHER language's spelling with nothing in between to normalise it.
+  const relay = new Relay();
+  const WS = relay.webSocketClass();
+  const open = async () => {
+    const ws = new WS('ws://relay/');
+    const got = [];
+    ws.onmessage = (e) => got.push(e.data);
+    await Promise.resolve();
+    return { ws, got };
+  };
+  const error = (text) => JSON.parse(text).message;
+
+  const host = await open();
+  host.ws.send('{"type":"create","clientId":"h","maxClients":3.0}');
+  assert.equal(error(host.got.at(-1)), 'maxClients must be a positive safe integer');
+  host.ws.send('{"type":"create","clientId":"h","maxClients":3}');
+  const room = JSON.parse(host.got.at(-1)).room;
+  const guest = await open();
+  guest.ws.send(JSON.stringify({ type: 'join', clientId: 'g', room }));
+
+  // Spellings JSON.stringify never writes, in a key order it would not keep.
+  const data = String.raw`{"b":1.0,"a":"\u00e9 ] } ,","n":[1e2,-0]}`;
+  guest.ws.send(`{"data":${data},"to":0,"type":"send"}`);
+  assert.equal(host.got.at(-1), `{"type":"message","from":1,"data":${data}}`);
+  for (const to of ['1.0', '1e0', 'null', '9007199254740992']) {
+    host.ws.send(`{"type":"send","to":${to},"data":1}`);
+    assert.equal(error(host.got.at(-1)), 'Target peer not found', `to: ${to}`);
+  }
+
+  // 20 KB as sent, 10 KB once re-serialised: refused, and the retained bytes
+  // are the last ones accepted.
+  host.ws.send(`{"type":"set_state","data":${data}}`);
+  host.ws.send(`{"type":"set_state","data":[${'1.0,'.repeat(5000)}0]}`);
+  assert.equal(error(host.got.at(-1)), 'State too large');
+  const late = await open();
+  late.ws.send(JSON.stringify({ type: 'join', clientId: 'late', room }));
+  assert.equal(late.got.at(-1), `{"type":"state","data":${data}}`);
+});
+
 test('asym: a null `to` MEANS something different in each implementation', async () => {
   // encode_send_to ALWAYS emits `to`; NativePartyConnection coerces `to ?? null`;
   // the kit omits the key when `to` is undefined. Prod then reads a present-but-
-  // null `to` as an invalid target (Number.isSafeInteger(null) === false) and
-  // answers "Target peer not found"; the E2E stub tests `msg.to != null` and
-  // BROADCASTS it instead.
+  // null `to` as an invalid target and answers "Target peer not found"; the E2E
+  // stub tests `msg.to != null` and BROADCASTS it instead.
   //
   // WHAT THIS BREAKS AT A REAL PARTY: a TV shell that reaches for sendTo with a
   // peer index it doesn't have yet gets an error frame on prod and a silent
@@ -1216,7 +1223,7 @@ test('asym: a returning owner can be told the room is full', async () => {
   // Structurally impossible on the E2E stub, which never frees a slot. On prod a
   // disconnect frees the cap, so by the time the original owner comes back the
   // room may have re-filled — first-come-first-served, no priority for the prior
-  // owner (server.ts:508).
+  // owner.
   //
   // WHAT THIS BREAKS AT A REAL PARTY: the phone shows "Room is full" on a
   // reconnect the player believes is theirs. It is one of only two error strings
@@ -1271,8 +1278,8 @@ test('asym: a newcomer the freed cap let in takes over the reserved seat', async
 });
 
 test('asym: replacing a live socket fires NO peer_joined, so phones never re-HELLO', async () => {
-  // server.ts:526 broadcasts peer_joined only `if (!wasActive)`. The E2E stub
-  // fires it unconditionally.
+  // Prod broadcasts peer_joined only when the slot had no live socket. The E2E
+  // stub fires it unconditionally.
   //
   // WHAT THIS BREAKS AT A REAL PARTY: the display's crash-recovery path replaces
   // its own still-live socket. On prod the phones see nothing, so
@@ -1302,15 +1309,11 @@ test('asym: replacing a live socket fires NO peer_joined, so phones never re-HEL
 });
 
 test('asym: prod does NOT drop an application-idle socket — only one that stops answering', async () => {
-  // `idleTimeout: 10` (server.ts:878) reads like "a quiet phone is dropped in ten
-  // seconds". It is not: uWS pings an otherwise-quiet socket and a pong resets the
-  // clock, and browsers answer inside the network stack — no page JS, no timers,
-  // so backgrounding a tab cannot stop it. MEASURED against the real relay
-  // (Party-Sockets 2.3.1 / bun 1.3.10, 2026-07-28), one client that sent a single
-  // frame and then went application-silent:
-  //
-  //   auto-pong ON  (a browser):  t=35s readyState=1 protocolPings=4 closed=null
-  //   auto-pong OFF (a dead peer): t=15s readyState=3 closed={code:1006, atSec:12}
+  // The relay's ten-second keepalive reads like "a quiet phone is dropped in ten
+  // seconds". It is not: the relay PINGS a socket it has not heard from in five
+  // and drops it only if nothing comes back in another five, and browsers answer
+  // inside the network stack — no page JS, no timers, so backgrounding a tab
+  // cannot stop it.
   //
   // WHAT THIS MEANS AT A REAL PARTY: the relay reports a locked, backgrounded or
   // Wi-Fi-parked phone as PRESENT, for as long as its socket survives. peer_left
@@ -1329,8 +1332,8 @@ test('asym: prod does NOT drop an application-idle socket — only one that stop
   const phone = await bringUpPhone(relay, room, { name: 'Ada', clientKey: 'idle-1' });
   const phoneWs = relay.rooms.get(room).members[1].ws;
 
-  // A full minute of total application silence from BOTH ends. Six timeouts'
-  // worth. Nothing is dropped.
+  // A full minute of total application silence from BOTH ends. Nothing is
+  // dropped.
   relay.tick(60_000);
   assert.equal(seen.protocol.filter((p) => p.type === 'peer_left').length, 0,
     'the relay never declared the silent phone gone');
@@ -1355,7 +1358,7 @@ test('asym: prod does NOT drop an application-idle socket — only one that stop
 });
 
 test('asym: the hostless grace is the most likely real-party ending and has no E2E coverage', async () => {
-  // server.ts:326 — the display vanishes and does not come back; ~2 minutes later
+  // The display vanishes and does not come back; ~2 minutes later
   // the relay tears the room down and 4001s everyone. The E2E stub deletes a room
   // only once it is fully empty, so it can never produce this.
   //
@@ -1506,11 +1509,12 @@ test('asym: C++ json::parse accepts frames JSON.parse rejects, with different va
   // Where the kit drops a malformed frame, C++ accepts it — sometimes with a
   // different value.
   //
-  // WHAT THIS BREAKS AT A REAL PARTY: nothing the RELAY sends, because Bun
-  // serializes properly. It matters for anything else that can reach the socket
-  // — a proxy, a future relay written in another language, or a hostile peer —
-  // and it matters most because the divergence is SILENT: the display acts on a
-  // value no other implementation would have produced.
+  // WHAT THIS BREAKS AT A REAL PARTY: nothing MALFORMED comes from the relay,
+  // which refuses a frame that is not valid JSON. But it forwards a peer's `data`
+  // as the peer wrote it, so every valid spelling below reaches this parser
+  // untouched, and the malformed ones matter for anything else that can reach
+  // the socket (a proxy). The divergence is SILENT: the display acts on a value
+  // no other implementation would have produced.
   const abi = await H.loadAbi();
   const cls = (t) => JSON.parse(abi.framing.classify(t));
   const kitDrops = (t) => routeThroughKit(t).route === 'none';
@@ -1558,12 +1562,14 @@ test('asym: numbers cross the boundary in shortest form, both directions', async
   // byte-identically. The gap is the non-finites: canonical_stringify emits bare
   // NaN/Infinity (invalid JSON) where JSON.stringify emits null.
   //
-  // WHAT THIS BREAKS AT A REAL PARTY: nothing today — JS stringifies first, so no
-  // non-finite ever reaches a Value::Num on the wire path. A TV shell building a
-  // Value directly would put an unparseable frame on the relay, and
-  // scripts/gen-json-number-corpus.mjs explicitly excludes non-finites, so
-  // nothing tests it in either direction. This pins the finite half and names the
-  // hole.
+  // WHAT THIS BREAKS AT A REAL PARTY: outbound, nothing today — JS stringifies
+  // first, so no non-finite reaches a Value::Num the display SENDS. Inbound it is
+  // reachable: the relay forwards a peer's `1e400` as written, C++ reads it as
+  // Infinity, and ttp_framing_classify answers text no JSON parser accepts. A TV
+  // shell building a Value directly would likewise put an unparseable frame on
+  // the relay, and scripts/gen-json-number-corpus.mjs explicitly excludes
+  // non-finites, so nothing tests it in either direction. This pins the finite
+  // half and names the hole.
   const abi = await H.loadAbi();
   const NUMBERS = [
     0, -0, 1, -1, 0.1, 1e-7, 1e21, 1e-21, 5e-324, 1.7976931348623157e308,

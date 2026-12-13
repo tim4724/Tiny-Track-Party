@@ -5,50 +5,49 @@
 //
 // READ THIS BEFORE TRUSTING A GREEN RUN.
 //
-// This is a MODEL of Party-Sockets (/Users/tim/Projects/Party-Sockets/server.ts,
-// package version 2.3.1), not the relay itself. It exists because the two things
-// the wire-compat suite must pin — the C++ encoders/decoders on the TV and the JS
-// encoders/decoders on the phone — can only be pinned against a relay that
-// behaves like the real one, and CI cannot reach the real one.
+// This is a MODEL of Party-Sockets, not the relay itself. It exists because the
+// two things the wire-compat suite must pin — the C++ encoders/decoders on the TV
+// and the JS encoders/decoders on the phone — can only be pinned against a relay
+// that behaves like the real one, and CI cannot reach the real one.
+//
+// WHAT IT MODELS is what Party-Sockets states as its contract: the protocol
+// reference, "Reconnect", "Room lifetime" and "Limits" in its README, and the
+// cases of its black-box suite (tests/contract.test.ts), as of 2.4.0. Nothing
+// here is read out of that repo, by a script or by a line number: the relay can
+// be rewritten whole (it was, Bun to Rust) without this file noticing, and only
+// a change to what it PROMISES is a reason to edit the rules below, by hand and
+// on purpose. scripts/wire-mutate-js.mjs proves this file still enforces them.
 //
 // It is deliberately NOT tests/e2e/relay-server.js. That stub is a permissive
 // pipe: it accepts anything, never frees a slot, never times out, never errors on
 // a bad target, and can therefore never mint the frames that break a real party.
-// Everything it cannot do is modelled here, each cited to the line of server.ts it
-// comes from:
+// Everything it cannot do is modelled here:
 //
-//   * `to: null` on a send                -> "Target peer not found"   (server.ts:576)
-//     (the stub BROADCASTS it instead     -> relay-server.js:110)
-//   * a send to a vanished slot           -> "Target peer not found"   (server.ts:580)
-//     (the stub silently drops it)
-//   * peer indices grow past maxClients   -> index = members.length    (server.ts:544)
-//   * a returning owner can be refused    -> "Room is full"            (server.ts:513)
-//   * peer_joined SUPPRESSED on a replace -> `if (!wasActive)`         (server.ts:526)
-//   * a socket that stops ANSWERING PINGS is closed 1006 (see KEEPALIVE below)
-//                                         -> idleTimeout: 10           (server.ts:878)
-//   * hostless grace tears the room down  -> startHostGrace            (server.ts:326)
-//   * unknown type / invalid JSON error   -> server.ts:902 / :886
-//   * `created`/`joined` carry instance/region/url (server.ts:471/:523)
-//   * create validates the url template   -> validateUrlTemplate       (server.ts:403)
-//   * set_state: host-only, 16 KiB of UTF-8, `undefined` refused but `null`
-//     RETAINED as a cleared-state signal  -> server.ts:592
+//   * a send whose `to` is null, not a plain integer (1.0, 1e0), or a vanished
+//     slot                                -> "Target peer not found"
+//     (the stub BROADCASTS a null and silently drops the rest)
+//   * `data` crosses BYTE FOR BYTE, on send and set_state: the receiver parses
+//     the sender's own spelling, never a re-serialisation of it
+//   * peer indices grow past maxClients   -> a slot is never reassigned
+//   * a returning owner can be refused    -> "Room is full": the cap counts LIVE
+//     sockets, so a disconnect frees a place anyone may take
+//   * peer_joined SUPPRESSED when a join replaces a live socket
+//   * a socket that stops ANSWERING PINGS is dropped (see KEEPALIVE below)
+//   * hostless grace tears the room down and 4001s everyone
+//   * invalid JSON, a non-object, a non-string or unknown type each answer an
+//     error and leave the socket open
+//   * `created`/`joined` carry instance/region/url; create validates the url
+//     template
+//   * set_state: host-only, 16 KiB of bytes AS SENT, a missing `data` refused but
+//     `null` RETAINED as a cleared-state signal
 //
-// KEEPALIVE, AND WHY IT IS NOT WHAT `idleTimeout: 10` LOOKS LIKE.
-// Bun's idleTimeout is not an APPLICATION-traffic timeout. uWS sends protocol
-// PING frames on an otherwise-quiet socket and a pong resets the timer, and every
-// browser answers a ping inside its network stack — no page JS, no timers, so
-// backgrounding a phone cannot stop it. An application-silent socket therefore
-// stays open indefinitely; only one that stops answering AT THE PROTOCOL LEVEL is
-// dropped. Measured against the real relay (Party-Sockets 2.3.1 on bun 1.3.10,
-// 2026-07-28), one `ws` client that sent a single frame and then went quiet:
-//
-//     auto-pong ON  (what a browser does):  t=35s readyState=1 pings=4 closed=null
-//     auto-pong OFF (a dead peer):          t=15s readyState=3 closed={code:1006, atSec:12}
-//
-// So the model counts idle SWEEPS the way uWS does (a 4 s timer, ping once the
-// counter reaches 80% of the timeout, close once it passes it) and closes only
-// the socket that does not answer (`ws.autoPong = false`). That reproduces both
-// observed instants exactly: the ping at 8 s and, unanswered, the close at 12 s.
+// KEEPALIVE IS NOT AN APPLICATION-TRAFFIC TIMEOUT.
+// The relay sends a protocol PING after 5 s without incoming data and drops the
+// connection if nothing arrives within another 5. Every browser answers a ping
+// inside its network stack — no page JS, no timers, so backgrounding a phone
+// cannot stop it. An application-silent socket therefore stays open
+// indefinitely; only one that stops answering AT THE PROTOCOL LEVEL is dropped
+// (`ws.autoPong = false`), and it is dropped without a close frame.
 //
 // This matters because the opposite model ("the relay drops a quiet phone")
 // invents a drop path the display DOES rely on: presence is peer_left and nothing
@@ -58,52 +57,74 @@
 // its own link on background rather than waiting to be noticed.
 //
 // WHAT THIS MODEL STILL IS NOT:
-//   * not the real Bun socket stack: no fragmentation, no backpressure, no
-//     maxPayloadLength, no TLS, no real close handshake timing;
-//   * the keepalive sweep is a MODEL of uWS's timer, on the same 4 s grid but
-//     driven by tick() rather than by a loop: sweeps land on absolute multiples
-//     of SWEEP_MS, so where a test stops the clock cannot shift the grid;
+//   * not the real socket stack: no fragmentation, no backpressure and none of
+//     what the relay does under it (the 256 KiB message cap, 1013 closes, the
+//     "Server busy" / "Server full" / "Room slot limit reached" errors), no TLS,
+//     no real close handshake timing;
 //   * delivery is SYNCHRONOUS (a server->client frame lands inside the client's
 //     own send() call). Real ordering is preserved, real interleaving is not;
-//   * the shard/instance routing, /room/:code, /metrics and the drain path are
-//     absent — nothing on the wire path depends on them;
+//   * the shard/instance routing, /room/:code and /metrics are absent — nothing
+//     on the wire path depends on them;
 //   * every timer is explicit (relay.tick(nowMs)); nothing fires on its own.
-//
-// The rules above are frozen in tests/wire-compat/relay-contract.json, and
-// scripts/wire-relay-contract.mjs re-derives that file from a Party-Sockets
-// checkout. When the relay changes, the generator's output changes, the frozen
-// contract test goes red, and this model gets updated on purpose. That is the
-// only thing standing between this file and quiet fiction.
 // ============================================================================
 
 const CLOSE_REPLACED = 4000;
 const CLOSE_ROOM_CLOSED = 4001;
-// Bun reports an idle-timeout close to the peer as an abnormal closure (1006,
-// observed). The value only matters here in that it is NEITHER 4000 nor 4001, so
+// A keepalive drop sends no close frame, so the client reports an abnormal
+// closure. The value only matters here in that it is NEITHER 4000 nor 4001, so
 // both client implementations take their reconnect path.
 const CLOSE_IDLE = 1006;
 
-const MAX_STATE_BYTES = 16 * 1024;   // server.ts:97
-const MAX_URL_BYTES = 512;           // server.ts:116
+const MAX_STATE_BYTES = 16 * 1024;
+const MAX_URL_BYTES = 512;
 const URL_PLACEHOLDERS = new Set(['room', 'instance']);
-const IDLE_TIMEOUT_MS = 10_000;      // server.ts:878 (idleTimeout: 10, seconds)
-// uWS's keepalive, in the transport's units, not Party-Sockets': a 4 s timer
-// grid, a PING once a socket has been quiet for 80% of the timeout (observed at
-// t=8 s), and a close on the first sweep past the timeout itself (observed at
-// t=12 s). Not Party-Sockets constants, which is why they are not in the frozen
-// contract — server.ts only chooses `idleTimeout: 10`.
-const SWEEP_MS = 4_000;
-const PING_AFTER_MS = IDLE_TIMEOUT_MS * 0.8;
-const HOST_GRACE_MS = 120_000;       // server.ts:106 HOST_DISCONNECT_GRACE_MS
+const PING_MS = 5_000;
+const HOST_GRACE_MS = 120_000;
 
-// server.ts:391
+// The top-level values of a message AS THE CLIENT SPELLED THEM (the last of a
+// repeated key wins, as in JSON.parse). The relay forwards `data` untouched and
+// reads `to` and `maxClients` only when written as plain integers, so the
+// spelling is part of the wire and a parse would normalise it away. `text` has
+// already parsed as a JSON object.
+function rawFields(text) {
+  const out = {};
+  let i = text.indexOf('{') + 1;
+  const space = () => { while (' \t\n\r'.includes(text[i])) i++; };
+  const string = () => {
+    const start = i++;
+    while (text[i] !== '"') i += text[i] === '\\' ? 2 : 1;
+    return text.slice(start, ++i);
+  };
+  for (space(); text[i] !== '}'; space()) {
+    const key = JSON.parse(string());
+    space();
+    i++;                                   // the colon
+    space();
+    const start = i;
+    for (let depth = 0; depth > 0 || !',}'.includes(text[i]);) {
+      if (text[i] === '"') { string(); continue; }
+      if ('[{'.includes(text[i])) depth++;
+      else if (']}'.includes(text[i])) depth--;
+      i++;
+    }
+    out[key] = text.slice(start, i).trimEnd();
+    if (text[i] === ',') i++;
+  }
+  return out;
+}
+
+// 4, never 4.0 or 4e0.
+function plainInteger(raw) {
+  return raw !== undefined && /^\d+$/.test(raw) && Number.isSafeInteger(Number(raw)) ? Number(raw) : null;
+}
+
 function fillUrlTemplate(template, code, instance) {
   return template
     .replaceAll('{room}', encodeURIComponent(code))
     .replaceAll('{instance}', encodeURIComponent(instance));
 }
 
-// server.ts:403 — verbatim rule set, same order, same messages.
+// The relay's rule set: same order, same messages.
 function validateUrlTemplate(url) {
   if (typeof url !== 'string') return 'url must be a string';
   if (Buffer.byteLength(url) > MAX_URL_BYTES) return 'url too large';
@@ -135,7 +156,6 @@ class Relay {
   constructor(opts = {}) {
     this.instanceId = opts.instanceId ?? '';
     this.region = opts.region ?? '';
-    this.idleTimeoutMs = opts.idleTimeoutMs ?? IDLE_TIMEOUT_MS;
     this.hostGraceMs = opts.hostGraceMs ?? HOST_GRACE_MS;
     this.draining = false;
     // code -> { maxClients, members: [{clientId, ws}|undefined], active, url, state?,
@@ -153,42 +173,37 @@ class Relay {
   // Nothing in this relay fires on its own. Tests advance the clock explicitly,
   // which runs exactly the two timers the real relay owns.
   //
-  // The keepalive is SWEPT rather than evaluated once at `nowMs`: a test that
-  // jumps the clock a minute must see the same sequence of pings a real socket
-  // would have answered, not a single overdue verdict. The grid is absolute
-  // (multiples of SWEEP_MS), so where a test happens to stop the clock cannot
-  // shift it and manufacture an idle close. See the header.
+  // The timers run EVENT BY EVENT, earliest first, rather than being evaluated
+  // once at `nowMs`: a test that jumps the clock a minute must see the same
+  // sequence of pings a real socket would have answered, and a room that closed
+  // before a socket would have been dropped must 4001 it, not 1006 it.
   tick(nowMs) {
-    for (let t = Math.floor(this.now / SWEEP_MS) * SWEEP_MS + SWEEP_MS; t <= nowMs; t += SWEEP_MS) {
-      this.now = t;
-      this._keepaliveSweep();
+    for (;;) {
+      let due = null;
+      const at = (ms, run) => { if (ms <= nowMs && (!due || ms < due.ms)) due = { ms, run }; };
+      for (const ws of this._sockets) {
+        if (ws.readyState === 1) at((ws._pingedAt ?? ws._lastRead) + PING_MS, () => this._keepalive(ws));
+      }
+      for (const [code, room] of this.rooms) {
+        if (room.hostGraceDeadline != null) at(room.hostGraceDeadline, () => this._closeRoom(code, room));
+      }
+      if (!due) break;
+      this.now = due.ms;
+      due.run();
     }
     this.now = nowMs;
-    for (const [code, room] of [...this.rooms]) {
-      if (room.hostGraceDeadline != null && nowMs >= room.hostGraceDeadline) {
-        room.hostGraceDeadline = null;
-        if (this.rooms.get(code) === room && !room.members[0]?.ws) this._closeRoom(code, room);
-      }
-    }
   }
 
-  // One uWS keepalive pass. Idleness is counted in SWEEPS since the socket last
-  // said anything, exactly as uWS counts it: at 2 sweeps (8 s) a quiet socket
-  // gets a protocol PING, and a peer that answers — every browser, in its network
-  // stack — resets the counter, so it is never closed. A peer that does not
-  // answer reaches 3 sweeps (12 s) and is closed 1006, which is the ordinary
-  // reconnect path on both clients, indistinguishable from a network failure,
+  // A socket quiet for PING_MS gets a protocol PING. A peer that answers — every
+  // browser, in its network stack — has been heard from again, so it is never
+  // dropped. One that does not is dropped PING_MS later, which the client sees
+  // as the ordinary reconnect path: indistinguishable from a network failure,
   // which is exactly what it is.
-  _keepaliveSweep() {
-    for (const ws of [...this._sockets]) {
-      if (ws.readyState !== 1) continue;
-      const idleMs = ++ws._idleSweeps * SWEEP_MS;
-      if (idleMs >= this.idleTimeoutMs) { this._serverClose(ws, CLOSE_IDLE, 'idle'); continue; }
-      if (idleMs >= PING_AFTER_MS) {
-        ws._pingsSent++;
-        if (ws.autoPong) ws._idleSweeps = 0;
-      }
-    }
+  _keepalive(ws) {
+    if (ws._pingedAt != null) return this._serverClose(ws, CLOSE_IDLE, '');
+    ws._pingsSent++;
+    if (ws.autoPong) ws._lastRead = this.now;
+    else ws._pingedAt = this.now;
   }
 
   // ---- the client-facing WebSocket ---------------------------------------
@@ -202,11 +217,12 @@ class Relay {
         this.readyState = 0;
         this.onopen = this.onmessage = this.onclose = this.onerror = null;
         this._data = { origin: 'wire-compat', room: undefined, clientId: undefined, index: undefined };
-        // Sweeps since the last PROTOCOL-level sign of life: an application frame
-        // or an answered ping. A browser answers in its network stack, so
-        // autoPong defaults on; a test sets it false to model a peer that has
-        // genuinely gone away (airplane mode, a killed app, a dead route).
-        this._idleSweeps = 0;
+        // The last PROTOCOL-level sign of life: an application frame or an
+        // answered ping. A browser answers in its network stack, so autoPong
+        // defaults on; a test sets it false to model a peer that has genuinely
+        // gone away (airplane mode, a killed app, a dead route).
+        this._lastRead = relay.now;
+        this._pingedAt = null;
         this.autoPong = true;
         this._pingsSent = 0;
         relay._sockets.add(this);
@@ -222,7 +238,8 @@ class Relay {
       send(text) {
         if (this.readyState !== 1) throw new Error('InvalidStateError');
         relay.log.push({ dir: 'c2s', text });
-        this._idleSweeps = 0;      // application traffic answers the keepalive too
+        this._lastRead = relay.now;   // application traffic answers the keepalive too
+        this._pingedAt = null;
         relay._onMessage(this, text);
       }
 
@@ -243,7 +260,8 @@ class Relay {
   // ---- server -> client ---------------------------------------------------
   _send(ws, msg) {
     if (!ws || ws.readyState !== 1) return;
-    const text = JSON.stringify(msg);
+    // A string is a frame assembled around a client's own bytes.
+    const text = typeof msg === 'string' ? msg : JSON.stringify(msg);
     this.log.push({ dir: 's2c', text });
     if (ws.onmessage) ws.onmessage({ data: text });
   }
@@ -265,7 +283,7 @@ class Relay {
     }
   }
 
-  // ---- inbound dispatch (server.ts:880) ----------------------------------
+  // ---- inbound dispatch --------------------------------------------------
   _onMessage(ws, raw) {
     let msg;
     try {
@@ -273,11 +291,15 @@ class Relay {
     } catch (_) {
       return this._send(ws, { type: 'error', message: 'Invalid JSON' });
     }
-    switch (msg && msg.type) {
-      case 'create': return this._handleCreate(ws, msg);
+    if (msg === null || typeof msg !== 'object' || Array.isArray(msg) || typeof msg.type !== 'string') {
+      return this._send(ws, { type: 'error', message: 'Expected an object with a string type' });
+    }
+    const sent = rawFields(raw);
+    switch (msg.type) {
+      case 'create': return this._handleCreate(ws, msg, sent);
       case 'join': return this._handleJoin(ws, msg);
-      case 'send': return this._handleSend(ws, msg);
-      case 'set_state': return this._handleSetState(ws, msg);
+      case 'send': return this._handleSend(ws, sent);
+      case 'set_state': return this._handleSetState(ws, msg, sent);
       case 'close_room': return this._handleCloseRoom(ws);
       default: return this._send(ws, { type: 'error', message: 'Unknown message type' });
     }
@@ -293,15 +315,15 @@ class Relay {
     return c;
   }
 
-  // server.ts:433
-  _handleCreate(ws, msg) {
+  _handleCreate(ws, msg, sent) {
     if (this.draining) return this._send(ws, { type: 'error', message: 'Server draining' });
     if (ws._data.room) return this._send(ws, { type: 'error', message: 'Already in a room' });
     if (!msg.clientId || typeof msg.clientId !== 'string') {
       return this._send(ws, { type: 'error', message: 'clientId is required' });
     }
-    if (!msg.maxClients || typeof msg.maxClients !== 'number' || msg.maxClients < 1) {
-      return this._send(ws, { type: 'error', message: 'maxClients must be a positive number' });
+    const maxClients = plainInteger(sent.maxClients);
+    if (!maxClients) {
+      return this._send(ws, { type: 'error', message: 'maxClients must be a positive safe integer' });
     }
     if (msg.url !== undefined) {
       const urlError = validateUrlTemplate(msg.url);
@@ -309,7 +331,7 @@ class Relay {
     }
     const code = this._newCode();
     const room = {
-      maxClients: msg.maxClients,
+      maxClients,
       members: [{ clientId: msg.clientId, ws }],
       active: 1,
       url: msg.url === undefined ? undefined : fillUrlTemplate(msg.url, code, this.instanceId),
@@ -325,7 +347,6 @@ class Relay {
     });
   }
 
-  // server.ts:474
   _handleJoin(ws, msg) {
     if (ws._data.room) return this._send(ws, { type: 'error', message: 'Already in a room' });
     if (!msg.clientId || typeof msg.clientId !== 'string') {
@@ -364,7 +385,7 @@ class Relay {
         peers: this._peerIndices(room, existingIndex), url: room.url,
       });
       this._sendRetainedState(ws, room);
-      // THE SUPPRESSION (server.ts:526): a replace is invisible to the room.
+      // THE SUPPRESSION: a replace is invisible to the room.
       if (!wasActive) this._broadcast(msg.room, { type: 'peer_joined', index: existingIndex }, ws);
       return;
     }
@@ -372,7 +393,7 @@ class Relay {
     if (room.active >= room.maxClients) {
       return this._send(ws, { type: 'error', message: 'Room is full' });
     }
-    // Indices grow monotonically and MAY EXCEED maxClients (server.ts:544).
+    // Indices grow monotonically and MAY EXCEED maxClients.
     const index = room.members.length;
     room.members.push({ clientId: msg.clientId, ws });
     room.active++;
@@ -387,7 +408,7 @@ class Relay {
   }
 
   _sendRetainedState(ws, room) {
-    if (room.state !== undefined) this._send(ws, { type: 'state', data: room.state });
+    if (room.stateFrame) this._send(ws, room.stateFrame);
   }
 
   _peerIndices(room, selfIndex) {
@@ -398,8 +419,7 @@ class Relay {
     return out;
   }
 
-  // server.ts:564
-  _handleSend(ws, msg) {
+  _handleSend(ws, sent) {
     const { index, room: roomCode } = ws._data;
     if (index === undefined || !roomCode) {
       return this._send(ws, { type: 'error', message: 'Not in a room' });
@@ -407,25 +427,24 @@ class Relay {
     const room = this.rooms.get(roomCode);
     if (!room) return this._send(ws, { type: 'error', message: 'Room not found' });
 
-    if (msg.to !== undefined) {
-      // Number.isSafeInteger(null) === false, so an explicit `to: null` lands
-      // HERE, not in the broadcast branch. This is the single sharpest divergence
-      // from the E2E stub, which tests `msg.to != null` and broadcasts instead.
-      if (!Number.isSafeInteger(msg.to) || msg.to < 0) {
-        return this._send(ws, { type: 'error', message: 'Target peer not found' });
-      }
-      const target = room.members[msg.to];
+    let target = null;
+    if (sent.to !== undefined) {
+      // A `to` that is PRESENT must be a plain integer naming a live slot, so an
+      // explicit `to: null` lands HERE, not in the broadcast branch. This is the
+      // single sharpest divergence from the E2E stub, which tests
+      // `msg.to != null` and broadcasts instead.
+      const to = plainInteger(sent.to);
+      target = to === null ? null : room.members[to];
       if (!target || !target.ws) {
         return this._send(ws, { type: 'error', message: 'Target peer not found' });
       }
-      this._send(target.ws, { type: 'message', from: index, data: msg.data });
-    } else {
-      this._broadcast(roomCode, { type: 'message', from: index, data: msg.data }, ws);
     }
+    const frame = `{"type":"message","from":${index}${sent.data === undefined ? '' : `,"data":${sent.data}`}}`;
+    if (target) this._send(target.ws, frame);
+    else this._broadcast(roomCode, frame, ws);
   }
 
-  // server.ts:592
-  _handleSetState(ws, msg) {
+  _handleSetState(ws, msg, sent) {
     const { index, room: roomCode } = ws._data;
     if (index === undefined || !roomCode) {
       return this._send(ws, { type: 'error', message: 'Not in a room' });
@@ -433,18 +452,19 @@ class Relay {
     const room = this.rooms.get(roomCode);
     if (!room) return this._send(ws, { type: 'error', message: 'Room not found' });
     if (index !== 0) return this._send(ws, { type: 'error', message: 'Only the host can set state' });
-    if (msg.data === undefined) {
+    if (sent.data === undefined) {
       return this._send(ws, { type: 'error', message: 'State data is required' });
     }
-    // UTF-8 BYTES, not UTF-16 units.
-    if (Buffer.byteLength(JSON.stringify(msg.data)) > MAX_STATE_BYTES) {
+    // UTF-8 BYTES, not UTF-16 units, and of `data` AS SENT: an encoder that
+    // spells the same value longer hits the cap sooner.
+    if (Buffer.byteLength(sent.data) > MAX_STATE_BYTES) {
       return this._send(ws, { type: 'error', message: 'State too large' });
     }
-    room.state = msg.data;
-    this._broadcast(roomCode, { type: 'state', data: msg.data }, ws);
+    room.state = msg.data;       // decoded, for a test to read
+    room.stateFrame = `{"type":"state","data":${sent.data}}`;
+    this._broadcast(roomCode, room.stateFrame, ws);
   }
 
-  // server.ts:625
   _handleCloseRoom(ws) {
     const { index, room: roomCode } = ws._data;
     if (index === undefined || !roomCode) {
@@ -458,7 +478,6 @@ class Relay {
     this._closeRoom(roomCode, room);
   }
 
-  // server.ts:373
   _closeRoom(code, room) {
     room.hostGraceDeadline = null;
     this.rooms.delete(code);
@@ -473,7 +492,6 @@ class Relay {
     }
   }
 
-  // server.ts:320
   _removeFromRoom(ws) {
     const { index, room: roomCode } = ws._data;
     if (index === undefined || !roomCode) return;
@@ -502,7 +520,4 @@ module.exports = {
   CLOSE_REPLACED,
   CLOSE_ROOM_CLOSED,
   MAX_STATE_BYTES,
-  MAX_URL_BYTES,
-  IDLE_TIMEOUT_MS,
-  HOST_GRACE_MS,
 };

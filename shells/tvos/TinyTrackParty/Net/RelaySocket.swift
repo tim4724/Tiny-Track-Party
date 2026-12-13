@@ -22,11 +22,10 @@ import Foundation
 /// verbatim rather than a verdict. `hasCode == false` models a close with no code
 /// at all, which is the ABI's own first argument.
 ///
-/// **Protocol-level PING is not the game's PING.** The relay is Bun/uWS with
-/// `idleTimeout: 10`, which sends WebSocket PING control frames on a quiet socket
-/// and closes at 1006 if nothing pongs (`tests/wire-compat/relay.js` documents the
-/// measured cadence). URLSession answers those inside its own networking stack,
-/// exactly as a browser does — there is nothing to write here for it, and nothing
+/// **Protocol-level PING is not the game's PING.** The relay sends WebSocket PING
+/// control frames on a quiet socket and drops it if nothing pongs
+/// (`tests/wire-compat/relay.js` documents the cadence). URLSession answers
+/// those inside its own networking stack, exactly as a browser does — there is nothing to write here for it, and nothing
 /// to schedule. `MSG.PING` from a phone is a GAME message that arrives as socket
 /// text and is answered with `MSG.PONG`; that is `PartyNet`'s job, because
 /// answering it requires knowing which peer asked.

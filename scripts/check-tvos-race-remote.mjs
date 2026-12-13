@@ -59,8 +59,8 @@ async function main() {
   console.log('==> racing; pressing the remote');
 
   // NOT spawnSync. A blocked event loop is a dead phone: it cannot answer the
-  // relay's keepalive pings (the relay drops it after `idleTimeoutMs`,
-  // tests/wire-compat/relay-contract.json) or read
+  // relay's keepalive pings (the relay drops it within ten seconds, see
+  // tests/wire-compat/relay.js) or read
   // a frame, so anything asserted from it afterwards is the state from BEFORE
   // the presses. Sampled while the test runs, the phones also prove the pause
   // reached the room, not just the overlay.

@@ -89,8 +89,8 @@ That is a decision with a known cost, not an oversight. The display used to run 
 because two authorities disagreeing about the room is worse than one authority
 being slow: Party-Sockets' cap counts LIVE SOCKETS, so a seat dropped here still
 filled a relay slot and the reconnect QR offered for it was answered "Room is
-full". What that costs is measured and pinned by `tests/wire-compat.test.js` — uWS
-answers its own keepalive pings inside the browser's network stack, so a locked or
+full". What that costs is pinned by `tests/wire-compat.test.js` — the relay's
+keepalive pings are answered inside the browser's network stack, so a locked or
 backgrounded phone reads as PRESENT for as long as its socket survives. The phone
 closing its own link on background (`controller/Net.js` `suspend()`) is what turns
 a pocketed phone into a free seat; one killed without that `pagehide` holds its

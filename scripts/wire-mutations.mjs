@@ -369,11 +369,19 @@ export const JS_MUTATIONS = [
     expect: 'a snapshot over the cap is REFUSED',
   },
   {
-    name: 'relay/idle-drops-quiet-sockets',
-    kind: 'restore the WRONG model of idleTimeout (drop application-idle sockets)',
+    name: 'relay/reserialises-data',
+    kind: 'make the model re-serialise what it forwards, as the retired relay did',
     file: 'tests/wire-compat/relay.js',
-    find: '      if (idleMs >= PING_AFTER_MS) {\n        ws._pingsSent++;\n        if (ws.autoPong) ws._idleSweeps = 0;\n      }',
-    replace: '      if (idleMs >= PING_AFTER_MS) { ws._pingsSent++; }',
+    find: '    const sent = rawFields(raw);',
+    replace: '    const sent = rawFields(JSON.stringify(msg));',
+    expect: 'prod forwards `data` byte for byte',
+  },
+  {
+    name: 'relay/idle-drops-quiet-sockets',
+    kind: 'restore the WRONG model of the keepalive (drop application-idle sockets)',
+    file: 'tests/wire-compat/relay.js',
+    find: '    if (ws.autoPong) ws._lastRead = this.now;\n    else ws._pingedAt = this.now;',
+    replace: '    ws._pingedAt = this.now;',
     expect: 'prod does NOT drop an application-idle socket',
   },
 ];

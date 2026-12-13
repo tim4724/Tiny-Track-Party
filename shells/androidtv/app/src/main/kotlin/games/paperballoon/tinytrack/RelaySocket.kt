@@ -31,9 +31,8 @@ import java.util.concurrent.TimeUnit
  * lives in [PartyNet] over `ttp_framing_close_outcome`, which is why [onClose]
  * carries `(hasCode, code)` verbatim rather than a verdict.
  *
- * **Protocol-level PING is not the game's PING.** The relay is Bun/uWS with
- * `idleTimeout: 10`, which sends WebSocket PING control frames on a quiet socket
- * and closes at 1006 if nothing pongs. OkHttp answers those inside its own reader
+ * **Protocol-level PING is not the game's PING.** The relay sends WebSocket PING
+ * control frames on a quiet socket and drops it if nothing pongs. OkHttp answers those inside its own reader
  * thread, exactly as a browser does — there is nothing to write here for it.
  * `MSG.PING` from a phone is a GAME message that arrives as socket text and is
  * answered with `MSG.PONG`; that is [PartyNet]'s job, because answering it

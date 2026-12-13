@@ -170,12 +170,11 @@ fabricated. It covers what neither the corpora nor E2E can, since the corpora
 replay recorded JS rather than a live peer, and E2E's stub relay is permissive
 enough that it cannot produce the frames that break a real party.
 
-So the relay here is a **model** of Party-Sockets with every prod/stub divergence
-cited to a line of the real server, frozen in `relay-contract.json` by
-`scripts/wire-relay-contract.mjs` (`--check` verifies without rewriting), which
-re-derives it from a checkout and fails loudly when a cited behaviour moves.
-**Green is not "prod-faithful"**: read that file's header for what the model still
-is not.
+So the relay here is a **model** of the contract Party-Sockets publishes (its
+README and black-box suite), with every prod/stub divergence listed in
+`tests/wire-compat/relay.js`'s header. **Nothing here reads that repo**: when the
+relay's promises change, the model is updated by hand. **Green is not
+"prod-faithful"**: read that header for what the model still is not.
 
 `scripts/wire-mutate.mjs` is the gate's own gate — it patches `native/`, rebuilds,
 swaps the artifact in and requires the named test to go red. It immediately found

@@ -361,10 +361,10 @@ const char* put(std::string& buf, const Value& v) {
 // The most raw text ttp_framing_classify and ttp_link_inbound will parse. Both
 // read the network, where anyone holding the room code can send anything, so
 // longer text is dropped unread. What a display acts on is a few KB at most (a
-// phone's SDP is the largest), and nothing on the relay bounds a message
-// frame, so the size is a choice: twice the largest frame the relay sends a
-// display at all, the replay of its own retained snapshot, which the relay
-// does cap (tests/wire-compat/relay-contract.json maxStateBytes) and which
+// phone's SDP is the largest), and the relay's own bound on a message frame
+// is far above that, so the size is a choice: twice the largest frame the
+// relay sends a display at all, the replay of its own retained snapshot, which
+// the relay does cap (tests/wire-compat/relay.js MAX_STATE_BYTES) and which
 // tests/wire-compat.test.js holds to still classifying.
 constexpr size_t MAX_INBOUND_BYTES = 32 * 1024;
 

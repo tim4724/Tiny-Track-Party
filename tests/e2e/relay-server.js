@@ -36,8 +36,9 @@ const PORT = Number(process.env.RELAY_PORT || 4201);
 //           nextIndex, state? }  // state = retained host snapshot (set_state)
 const rooms = new Map();
 
-// Real-relay cap on the retained snapshot (Party-Sockets MAX_STATE_BYTES), kept
-// here so an oversize snapshot fails in E2E the same way it would in prod.
+// Real-relay cap on the retained snapshot (Party-Sockets' set_state limit), kept
+// here so an oversize snapshot fails in E2E as it would in prod. Prod counts the
+// bytes as sent; this counts them re-serialised, the same for a frame JS wrote.
 const MAX_STATE_BYTES = 16 * 1024;
 
 // Unambiguous A-Z/2-9 (no I/O/0/1), like the real relay's short codes.
