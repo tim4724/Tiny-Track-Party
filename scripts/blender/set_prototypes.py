@@ -1079,13 +1079,16 @@ def fig_block(size, at, color, yaw=0.0, pitch=0.0, roll=0.0):
 # or shaded round; between the blocks they were, "blocky", and round 27's
 # split spheres, "too round").
 
-def rfig_snow_ball(r, at, squash=0.9, yaw=0.0):
+def rfig_snow_ball(r, at, squash=0.9, yaw=0.0, soft=False):
     """A rolled ball of snow `r` in radius and `squash` of that high: a block
     rounded over at every edge, in two segments under 0.4 u grown, where a
     third is not seen (the box's tier: one cut, at any size), white at any
     height."""
     o = box((1.8 * r, 1.7 * r * squash, 1.8 * r), at, 0xf3f7fb, yaw=yaw)
-    o['round'], o['segs'], o['lite_chamfer'] = 0.45 * r, 3 if r * bld_grow() >= 0.4 else 2, 1
+    if soft:  # Powder's family has wider corners with just two cuts.
+        o['round'], o['segs'], o['lite_chamfer'] = 0.51 * r, 2, 1
+    else:
+        o['round'], o['segs'], o['lite_chamfer'] = 0.45 * r, 3 if r * bld_grow() >= 0.4 else 2, 1
     return snowy(o, 0.35)
 
 def rfig_round_sides(o):
@@ -1097,8 +1100,19 @@ def rfig_round_sides(o):
     bpy.ops.object.shade_smooth_by_angle(angle=math.radians(62))
     return o
 
+def face_dot(p, x, y, z, ry, rz, color='dark', slope=0, n=6):
+    """Paint a dot on a toy, following the slope of its cheek. The local
+    frame p carries the mark through the head's turn and scale."""
+    verts = []
+    for i in range(n):
+        a = i * 2 * math.pi / n
+        dz = rz * math.sin(a)
+        verts.append(p(x + slope * dz, y + ry * math.cos(a), z + dz))
+    forward = tuple(a - b for a, b in zip(p(1, 0, 0), p(0, 0, 0)))
+    return rowed(skin(verts, [tuple(range(n))], color, forward), 1)
+
 def fig_snowman(at, h, yaw=0.0, hat=None, hat_c=0x2a2735, scarf=0xff5040, arms='out', balls=3, lean=0.0, broom=False,
-                buttons=0x38383d):
+                buttons=0x38383d, family=False):
     """THE snowman, `h` tall in the game, its carrot to +X turned by `yaw`:
     `balls` rolled balls of snow (two for a child's, rfig_snow_ball), a
     carrot, coal eyes and buttons, stick arms (`arms`: out, up, down
@@ -1119,25 +1133,42 @@ def fig_snowman(at, h, yaw=0.0, hat=None, hat_c=0x2a2735, scarf=0xff5040, arms='
         y += r * 1.62
     for i, r in enumerate(rs):                           # (each rolled a little turned on the last)
         off = lean * k if i == len(rs) - 1 else 0.0
-        rfig_snow_ball(r, p(0.0, cy[i], off), yaw=yaw + (0.18, -0.12, 0.0)[i])
+        rfig_snow_ball(r, p(0.0, cy[i], off), yaw=yaw + (0.18, -0.12, 0.0)[i], soft=family)
     hr, hy, hz = rs[-1], cy[-1], lean * k
     cyl(0.3 * hr, 0.62 * hr, p(hr * 0.78, hy - 0.04 * hr, hz), 0xff7e44, r2=0.1 * hr, segs=6, axis='across', yaw=yaw, stem=True)
     def b(size, pos, color, **kw):
         return fig_block(size, p(*pos), color, yaw=yaw, **kw)
-    for sd in (-1, 1):
-        b((0.04 * k, 0.05 * k, 0.05 * k), (hr * 0.9, hy + 0.3 * hr, hz + sd * 0.38 * hr), 0x2a2735)
-    for i in range(2 if balls == 3 else 1):
-        b((0.04 * k, 0.055 * k, 0.055 * k), (rs[-2] * 0.97, cy[-2] + (0.25 - 0.5 * i) * rs[-2], 0.0), buttons)
-    ny = cy[-1] - hr * 0.82                              # the scarf: a band round the neck, an end down the front
-    box((1.9 * hr, 0.11 * k, 1.9 * hr), p(0.0, ny, hz * 0.6), scarf, yaw=yaw)
-    # its end, short, tucked under the band at the side of the neck and
-    # lying on the middle ball's shoulder, turned with it (a long length
-    # from the knot down the front hung off the body like a tie)
-    r2, ez = rs[-2], hz * 0.6 + 0.55 * hr
-    ya, yb = ny - 0.03 * k, ny - 0.17 * k
-    xa = xb = 0.9 * r2 + 0.025 * k                       # (the middle ball's front face)
-    fig_block((0.05 * k, math.hypot(xb - xa, ya - yb), 0.09 * k), p((xa + xb) / 2, (ya + yb) / 2, ez), scarf,
-              yaw=yaw - math.atan2(ez, (xa + xb) / 2), roll=math.atan2(xb - xa, ya - yb))
+    ny = cy[-1] - hr * 0.82
+    if family:
+        for sd in (-1, 1):
+            face_dot(p, 0.919 * hr, hy + 0.23 * hr, hz + sd * 0.37 * hr, 0.153 * hr, 0.108 * hr, n=8)
+        for i in (-1, 0, 1):
+            face_dot(p, 0.912 * hr, hy + (-0.388 + 0.092 * abs(i)) * hr, hz + i * 0.275 * hr,
+                     0.069 * hr, 0.075 * hr, n=5)
+        for i in range(2 if balls == 3 else 1):
+            face_dot(p, rs[-2] * 0.924, cy[-2] + (0.225 - 0.48 * i) * rs[-2], 0, 0.026 * k, 0.026 * k, buttons)
+        cyl(1.19 * hr, 0.105 * k, p(0.0, ny - 0.06 * k, hz * 0.6), scarf, segs=10, stem=True, smooth=True)
+
+        # Tuck the loose end under the band and run it over the shoulder.
+        top_x, hem_x = hr * 1.02, rs[-2] * 0.94
+        end = [(top_x, ny + 0.006 * k), (hem_x, ny - 0.139 * k), (hem_x, ny - 0.238 * k)]
+        for (a0, y1), (a1, y2) in zip(end, end[1:]):
+            fig_block((0.053 * k, math.hypot(a1 - a0, y1 - y2) + 0.01 * k, 0.088 * k),
+                      p((a0 + a1) / 2, (y1 + y2) / 2, hz * 0.6 + 0.54 * hr), scarf, yaw=yaw, roll=-math.atan2(a1 - a0, y1 - y2))
+    else:
+        for sd in (-1, 1):
+            b((0.04 * k, 0.05 * k, 0.05 * k), (hr * 0.9, hy + 0.3 * hr, hz + sd * 0.38 * hr), 0x2a2735)
+        for i in range(2 if balls == 3 else 1):
+            b((0.04 * k, 0.055 * k, 0.055 * k), (rs[-2] * 0.97, cy[-2] + (0.25 - 0.5 * i) * rs[-2], 0.0), buttons)
+        box((1.9 * hr, 0.11 * k, 1.9 * hr), p(0.0, ny, hz * 0.6), scarf, yaw=yaw)
+        # its end, short, tucked under the band at the side of the neck and
+        # lying on the middle ball's shoulder, turned with it (a long length
+        # from the knot down the front hung off the body like a tie)
+        r2, ez = rs[-2], hz * 0.6 + 0.55 * hr
+        ya, yb = ny - 0.03 * k, ny - 0.17 * k
+        xa = xb = 0.9 * r2 + 0.025 * k                       # (the middle ball's front face)
+        fig_block((0.05 * k, math.hypot(xb - xa, ya - yb), 0.09 * k), p((xa + xb) / 2, (ya + yb) / 2, ez), scarf,
+                  yaw=yaw - math.atan2(ez, (xa + xb) / 2), roll=math.atan2(xb - xa, ya - yb))
     ar, ay = rs[-2], cy[-2] + 0.15 * rs[-2]
     L, stick = 0.42 * k, 0.045 * k
     if arms != 'none':
@@ -1153,12 +1184,14 @@ def fig_snowman(at, h, yaw=0.0, hat=None, hat_c=0x2a2735, scarf=0xff5040, arms='
     if hat == 'top':
         rfig_round_sides(cyl(hr * 1.0, 0.07 * k, p(0.0, top - 0.035 * k, hz), hat_c, segs=8, stem=True))
         rfig_round_sides(cyl(hr * 0.65, hr * 1.1, p(0.0, top, hz), hat_c, segs=8, stem=True))
+        if family:
+            cyl(0.67 * hr, 0.2 * hr, p(0, top + 0.24 * hr, hz), scarf, segs=8, stem=True, smooth=True, caps=False)
     elif hat == 'bucket':
         rfig_round_sides(cyl(hr * 0.8, hr * 0.95, p(0.0, top - 0.05 * k, hz), hat_c, r2=hr * 0.6, segs=8, stem=True))
     elif hat == 'bobble':
         # the bobble alone, white on the white head, half the head's size: under
         # a cap in `hat_c` it read as a cap, not as this snowman
-        rfig_snow_ball(0.48 * hr, p(0.0, hy + 1.3 * hr, hz), squash=1.0)
+        rfig_snow_ball(0.48 * hr, p(0.0, hy + 1.3 * hr, hz), squash=1.0, soft=family)
     elif hat == 'cone':
         rfig_round_sides(cyl(hr * 0.7, hr * 1.5, p(0.0, top - 0.06 * k, hz), hat_c, r2=0.03 * k, segs=6, stem=True))
 
@@ -1310,7 +1343,112 @@ FIG_QUAD = {
         look=dict(mane=0xfff6eb, muzzle=0xfff6eb, belly=0xfff6eb, sock=0xfff6eb, eye=0x2a2735)),
 }
 
-def fig_quad(kind, at, yaw=0.0, coat=0x8a5a3c, k=1.0, pose='up', dip=None, life=None, step=(0, 0, 0, 0), ears=None, **look):
+def toy_coat(F, kind, palette):
+    """A continuous surface with the saddle and chest colours built in."""
+    saddle = kind == 'cow' and palette.get('patch')
+    if kind == 'cow':
+        rings = [(-0.405, 0.46, 0.115, 0.118), (-0.28, 0.455, 0.175, 0.184), (0.224, 0.45, 0.17, 0.184), (0.342, 0.462, 0.119, 0.122)]
+        if saddle:
+            rings[2:2] = [(-0.15, 0.45, 0.182, 0.194), (0.085, 0.445, 0.18, 0.194)]
+    elif kind == 'sheep':
+        rings = [(-0.28, 0.33, 0.109, 0.123), (-0.17, 0.34, 0.175, 0.19), (0.114, 0.34, 0.18, 0.195), (0.245, 0.342, 0.115, 0.134)]
+    else:
+        rings = [(-0.25, 0.349, 0.052, 0.065), (-0.15, 0.34, 0.089, 0.091), (0.15, 0.33, 0.099, 0.12), (0.25, 0.36, 0.065, 0.09)]
+    side = [(math.sin(a), math.cos(a)) for a in ((i + 0.5) * math.pi / 3 for i in range(6))]
+    rows = []
+    for i, (x, y, rz, ry) in enumerate(rings):
+        # Shift the saddle's edges with height, straight elsewhere.
+        lean = (0.046 if i == 2 else -0.029) if saddle and i in (2, 3) else 0
+        rows.append([F.p(x + lean * dy, y + ry * dy, rz * dz) + (9 - 8 * dy,) for dz, dy in side])
+    coat = snap(palette['coat'])
+    out = [(coat, rows[0][::-1], 'coat'), (coat, rows[-1], 'coat')]
+    for j, (a, b) in enumerate(zip(rows, rows[1:])):
+        for i in range(6):
+            col = snap(palette['patch']) if saddle and j == 2 else coat
+            if kind == 'dog' and j > 0 and i in (2, 3, 4):
+                col = 'white'
+            out.append((col, [a[i - 1], a[i], b[i], b[i - 1]], 'coat'))
+    own_shell('coat', out, smooth=True)
+
+def toy_face(F, kind, palette):
+    """Three small heads, each built in the existing neck hinge.
+    Ink eyes on both bevels follow the head through its grazing arc."""
+    cow, dog = kind == 'cow', kind == 'dog'
+    if cow:
+        cx, cy, rx, ry, rz = 0.515, 0.602, 0.108, 0.112, 0.114
+    elif dog:
+        cx, cy, rx, ry, rz = 0.309, 0.468, 0.089, 0.082, 0.095
+    else:
+        cx, cy, rx, ry, rz = 0.323, 0.402, 0.081, 0.086, 0.086
+
+    def p(x, y, z):
+        return F.p(cx + x * rx, cy + y * ry, z * rz)
+    face = snap(palette['face'])
+    marked = dog or face in ('slate', 'dark')
+    # A short neck under the jaw meets the chest in both grazing poses.
+    if cow or dog:
+        trees_round(F.limb(((0.28, 0.475, 0.1, 0.12), (0.50, 0.569, 0.1, 0.095)) if cow else
+                           ((0.155, 0.32, 0.079, 0.08), (0.29, 0.465, 0.075, 0.085)),
+                           palette['coat'], n=4, bury=3))
+
+    # The cheeks are faces of the skull, all the paint is in the same mesh.
+    corners = ((1, -0.34), (1, 0.34), (0.45, 1), (-0.95, 0.74), (-0.95, -0.74), (0.45, -1))
+    rings = [[p(x * t, y, z * t) for x, z in corners] for y, t in ((-0.96, 0.68), (-0.45, 1), (0.54, 1), (1, 0.65))]
+    out = []
+    top = 'white' if kind == 'sheep' else face
+    for j, (lo, hi) in enumerate(zip(rings, rings[1:])):
+        for i in range(6):
+            k = (i + 1) % 6
+            col = face
+            if j == 2:
+                col = top
+            elif i in (0, 1, 5) and marked:
+                col = 'cream' if kind == 'sheep' else 'white'
+            shade = (8, 5, 1, 0) if col in ('cream', 'white') else (17, 12, 5, 1)
+            out.append((col, [lo[i] + (shade[j],), hi[i] + (shade[j + 1],), hi[k] + (shade[j + 1],), lo[k] + (shade[j],)], 'face'))
+    out.append((top, [q + (1,) for q in reversed(rings[-1])], 'face'))
+    out.append((face, [q + (15,) for q in rings[0]], 'face'))
+    own_shell('head', out, smooth=True)
+
+    for sd in (-1, 1):
+        # The eye sits just over the angled panel between the nose and ear.
+        face_dot(p, 0.757, 0.194, 0.68 * sd, 0.189, 0.127, 'dark', slope=-sd * 5 / 6, n=6)
+        if dog:
+            ear = [(0.23, 0.535, sd * 0.045, 0.045, 0.042), (0.247, 0.625, sd * 0.079, 0.008, 0.01)]
+        elif kind == 'sheep':
+            ear = [(cx - 0.012, cy + 0.024, sd * rz * 0.64, 0.034, 0.033),
+                   (cx - 0.033, cy - 0.005, sd * rz * 1.52, 0.012, 0.014)]
+        else:
+            ear = [(cx - 0.03, cy + 0.025, sd * rz * 0.68, 0.03, 0.044),
+                   (cx - 0.05, cy + 0.018, sd * rz * 1.82, 0.017, 0.024)]
+        ear_color = palette['coat'] if dog else 'dark'
+        trees_round(F.limb(ear, ear_color, n=3, bury=1))
+        if cow:
+            trees_round(F.limb([(0.455, 0.651, sd * 0.064, 0.027, 0.026), (0.474, 0.746, sd * 0.139, 0.011, 0.01)],
+                               'cream', n=4, bury=1))
+    # A contrasting muzzle with a flat end for the nose or nostrils.
+    if cow:
+        snout = ((0.565, 0.551, 0.097, 0.06), (0.675, 0.524, 0.105, 0.061))
+        tone = 'tan'
+    elif dog:
+        snout = ((0.347, 0.441, 0.067, 0.05), (0.453, 0.423, 0.047, 0.039))
+        tone = 'white'
+    else:
+        snout = ((0.36, 0.368, 0.06, 0.044), (0.411, 0.354, 0.047, 0.03))
+        tone = 'tan'
+    # Offset cross sections keep both the tip and the base upright.
+    corners = ((1, 0), (0.58, 0.93), (-0.58, 0.93), (-1, 0), (-0.58, -0.93), (0.58, -0.93))
+    vs = [F.p(x, y + ry0 * b, rz0 * a) for x, y, rz0, ry0 in snout for a, b in corners]
+    fs = [(i, (i + 1) % 6, (i + 1) % 6 + 6, i + 6) for i in range(6)] + [tuple(range(6, 12))]
+    trees_round(bld_open(vs, fs, tone, F.p(snout[0][0] + 0.01, snout[0][1])))
+    x, y = snout[-1][:2]
+    if cow:
+        for sd in (-1, 1):
+            face_dot(F.p, x + 0.004, y + 0.004, sd * 0.038, 0.014, 0.011)
+    else:
+        face_dot(F.p, x + 0.004, y + 0.007, 0, 0.022 if dog else 0.014, 0.032 if dog else 0.02, n=6)
+
+def fig_quad(kind, at, yaw=0.0, coat=0x8a5a3c, k=1.0, pose='up', dip=None, life=None, step=(0, 0, 0, 0), ears=None, rounded=False, **look):
     """THE four-legged animal, `kind` of FIG_QUAD, `k` sizing it (a calf, a
     burro less than 1), facing +X turned by `yaw`: a faceted
     barrel, four jointed legs on their hooves, a tail, and the neck and
@@ -1322,7 +1460,9 @@ def fig_quad(kind, at, yaw=0.0, coat=0x8a5a3c, k=1.0, pose='up', dip=None, life=
     that length on the poll (a horse's, a burro's longer). `look`
     recolours: face, muzzle, mane, legs (the whole leg), sock (below the
     knee), belly, patch (a saddle of a second colour), hoof. Returns its
-    frame, for what its piece hangs on it (a saddle, a harness)."""
+    frame, for what its piece hangs on it (a saddle, a harness).
+    The rounded animals use one coat and a painted face on the same
+    hinges and legs. The smaller background herds keep their old cuts."""
     A = FIG_QUAD[kind]
     C = dict(A['look'], **{q: v for q, v in look.items() if v is not None})
     coat = C.get('coat', coat)
@@ -1330,11 +1470,14 @@ def fig_quad(kind, at, yaw=0.0, coat=0x8a5a3c, k=1.0, pose='up', dip=None, life=
     C['coat'] = coat
     lie = pose == 'lie'
     F = fig_frame(at, yaw, k, drop=0.2 if lie else 0.0, white=0xfff6eb if kind == 'dog' else None)
-    F.limb(A['barrel'], coat)
-    if C.get('patch'):
-        F.limb(A['patch'], C['patch'], f=1.07 if fig_lite() else 1.0)   # (clear of the lite barrel's flats)
-    if C.get('belly') and 'belly' in A:
-        F.limb(A['belly'], C['belly'], fine=True)
+    if rounded:
+        toy_coat(F, kind, C)
+    else:
+        F.limb(A['barrel'], coat)
+        if C.get('patch'):
+            F.limb(A['patch'], C['patch'], f=1.07 if fig_lite() else 1.0)
+        if C.get('belly') and 'belly' in A:
+            F.limb(A['belly'], C['belly'], fine=True)
     fx, hx, hz = A['stand']
     leg = C.get('legs') or coat
     for i, (lx, lz) in enumerate(((fx, -hz), (fx, hz), (hx, -hz), (hx, hz))):
@@ -1346,7 +1489,9 @@ def fig_quad(kind, at, yaw=0.0, coat=0x8a5a3c, k=1.0, pose='up', dip=None, life=
         J = [(lx + q[0] + step[i] * (1.0 if j == len(J) - 1 else 0.4 if j == len(J) - 2 else 0.0), q[1], lz, q[2], q[3])
              for j, q in enumerate(J)]
         if fig_lite():                                         # one limb straight to the ground, no hoof
-            F.limb([J[0], (J[-1][0] - step[i], 0.0, lz, J[-1][3] * 1.25, J[-1][4] * 1.25)], leg, n=4, bury=3)
+            shin = F.limb([J[0], (J[-1][0] - step[i], 0.0, lz, J[-1][3] * 1.25, J[-1][4] * 1.25)], leg, n=4, bury=3)
+            if rounded:
+                trees_round(shin)
             continue                                           # (a stride, unjointed, set the legs as an A, a goat's)
         # (an end inside the barrel, the next joint or the hoof, and the sole on the ground, are left open)
         if C.get('sock'):
@@ -1360,6 +1505,10 @@ def fig_quad(kind, at, yaw=0.0, coat=0x8a5a3c, k=1.0, pose='up', dip=None, life=
     a = A['dip'][pose] if dip is None else dip
     def head():
         F.hinge = (A['hinge'], a)
+        if rounded:
+            toy_face(F, kind, C)
+            F.hinge = None
+            return
         box_ = fig_lite() and 'lite_head' in A
         for rings, key, kw in A['lite_head' if box_ else 'head']:
             F.limb(rings, C[key], **kw)
@@ -1385,7 +1534,7 @@ def fig_quad(kind, at, yaw=0.0, coat=0x8a5a3c, k=1.0, pose='up', dip=None, life=
 # rings tail to breast, the head, the bill, the tail, the wings folded
 # (`back`, one saddle; `folded`, one a flank) or spread (`spread` and its
 # `spread_tip`), a leg, and its blocks (size, where, colour, fine). The
-# penguin is a toy of blocks of its own (penguin()).
+# penguin has its own rounded shell (penguin()).
 FIG_BIRD = {
     'gull': dict(
         colors=dict(body=0xf8f8fb, wing=0x9aa1b4, tip=0x2a2735, bill=0xffc044, leg=0xff7e44),
@@ -1539,34 +1688,57 @@ def palm(at, h=2.4, lean=0.3, yaw=0.0, trunk=0x9a7b55, sink=0.0):
     leaning trunk in three tapering lengths, a crown of drooping fronds, two
     coconuts. `sink` carries the trunk on that far under its foot, for a palm
     set rigidly on a slope (its downhill side shows trunk, not air). The
-    approved palm (abd6c467), back as it was (round 29: the user liked it
-    better than round 28's folded leaves round a knot). The scatter's palms
-    are their own make (r29tree_palm)."""
+    scatter's palms are their own make (r29tree_palm)."""
     x, y, z = at
     k = h / 4.2
     dx, dz = math.cos(yaw), math.sin(yaw)
-    # The box's palm is the full one (round 46). Its own make, a star crown
-    # of one surface on a trunk of two lengths, never read as the same palm
-    # beside the full one in Compare, however it was drooped and lit (rounds
-    # 45 and 46: darker, a plate). A far form leaves no frond out: one thinner
-    # than its tolerance comes back at a quarter of its triangles
-    # (TtpRenderer::farForm).
+    # One continuous tapered trunk. The intermediate rings mark changes
+    # in the lean and the collars of the old leaves, with no internal caps.
     ts = (0, 0.36, 0.7, 1.0)
     pts = [(x + dx * lean * h * t * t, y + h * t, z + dz * lean * h * t * t) for t in ts]
+    rings = [(p, r * k, shade) for p, r, shade in zip(pts, (0.32, 0.26, 0.21, 0.15), (16, 5, 10, 20))]
     if sink:
-        rod((x, y - sink, z), pts[0], 0.3 * k, trunk, segs=6)
-    for i in range(len(ts) - 1):
-        rod(pts[i], pts[i + 1], (0.3 - 0.06 * i) * k, trunk, r2=(0.26 - 0.06 * i) * k, segs=6)
+        rings.insert(0, ((x, y - sink, z), 0.34 * k, 21))
+    faces = []
+    def ring(p, r, shade):
+        return [v + (shade,) for v in own_ring(r, p[1], 6, yaw, (p[0], p[2]))]
+    bands = [ring(*row) for row in rings]
+    for lo, hi in zip(bands, bands[1:]):
+        for i in range(6):
+            faces.append((snap(trunk), [lo[i - 1], hi[i - 1], hi[i], lo[i]], 'bark'))
+    faces.append((snap(trunk), bands[-1][::-1], 'cap'))
     tx, ty, tz = pts[-1]
-    fronds = 6
-    for i in range(fronds):                              # each frond one blade, drooping
-        a = yaw + i * 2 * math.pi / fronds + 0.3
+    # Keep six separate blades in both tiers. A low ridge catches the
+    # light along each arched leaf, the darker underside faces the driver.
+    for i in range(6):
+        a = yaw + i * math.pi / 3 + 0.3
         ca, sa = math.cos(a), math.sin(a)
-        beam((tx, ty + 0.1 * k, tz), (tx + ca * 2.1 * k, ty - 0.45 * k, tz + sa * 2.1 * k), 0.5 * k, 0x61cb8b, d=0.06)
+        def leaf(d, up, side, row):
+            return (tx + k * (ca * d - sa * side), ty + k * up, tz + k * (sa * d + ca * side), row)
+        reach = 2.08 + 0.14 * math.sin(3 * a + i)
+        up = 0.26 + 0.12 * math.sin(2 * a)
+        outline = [leaf(0, 0, 0, 18), leaf(0.82, up - 0.08, -0.32, 6),
+                   leaf(1.48, up - 0.22, -0.23, 8), leaf(reach, -0.53 + 0.13 * (i % 3), 0.08, 12),
+                   leaf(1.48, up - 0.22, 0.28, 8), leaf(0.82, up - 0.08, 0.32, 6)]
+        for side in (-1, 1):
+            centre = leaf(1.02, up + 0.1 * side, 0, 1 if side > 0 else 21)
+            for j, v in enumerate(outline):
+                face = own_facing([centre, outline[j - 1], v], (0, side, 0))
+                faces.append(('green', face, (i, side)))
+    coconuts = []
     for sd in (-1, 1):
-        o = box((0.3 * k, 0.3 * k, 0.3 * k), (tx + sd * 0.25 * k * dz, ty - 0.2 * k, tz - sd * 0.25 * k * dx), 0x9a6a46)
-        if LITE:                                         # square as the fronds beside it, a big palm's too
-            o['chamfer'] = 0
+        cx, cz = tx + sd * 0.2 * k * dz, tz - sd * 0.2 * k * dx
+        if BOX_TIER:
+            # One ring per coconut in Lite. Keep the whole silhouette
+            # of the trunk and every frond at both resolutions.
+            middle = (0.23 * k, ty - 0.12 * k, 10)
+            faces += own_band('brown', (0, ty - 0.34 * k, 18), middle, 5, sd, at=(cx, cz))
+            faces += own_band('brown', middle, (0, ty + 0.1 * k, 4), 5, sd, at=(cx, cz))
+        else:
+            coconuts.append((cx, ty - 0.12 * k, cz))
+    own_shell('palm', faces, smooth=True)
+    for centre in coconuts:
+        trees_round(sphere(0.22 * k, centre, 'brown', flat=False))
 
 class square:
     """Blocks built inside stay square: a small thing far out (a swimmer's
@@ -3889,21 +4061,43 @@ def seafront_wall_d():
     join_still('wall')
     on_a_rise()
 
-def riptide_pane(T, lx, ly, lz, w, h, face, color=0x4f5260):
-    """The box's window on a wall the seafront does not face (LITE): one
-    flat pane a finger off the wall, `w` wide and `h` tall about the local
-    point, on the wall `face` looks out of ('back', or +1/-1 for an end)."""
-    if face == 'back':
-        q = [T(lx - 0.02, ly + dy, lz + dz) for dy, dz in ((-h / 2, -w / 2), (-h / 2, w / 2), (h / 2, w / 2), (h / 2, -w / 2))]
-        o, a = T(0.0, 0.0, 0.0), T(-1.0, 0.0, 0.0)
-    else:
-        q = [T(lx + dx, ly + dy, lz + face * 0.02) for dy, dx in ((-h / 2, -w / 2), (-h / 2, w / 2), (h / 2, w / 2), (h / 2, -w / 2))]
-        o, a = T(0.0, 0.0, 0.0), T(0.0, 0.0, float(face))
-    return skin(q, [(0, 1, 2, 3)], color, (a[0] - o[0], 0.0, a[2] - o[2]))
+def riptide_pane(T, lx, ly, lz, w, h, face='front', color='blue'):
+    """One sheet of glass with a blue sky gradient. A sloping white
+    reveal gives the front windows depth without a second solid pane."""
+    front = face == 'front'
+    def at(d, y, z):
+        if front:
+            return T(lx + d, ly + y, lz + z)
+        if face == 'back':
+            return T(lx - d, ly + y, lz - z)
+        return T(lx - face * z, ly + y, lz + face * d)
+    def frame(d, hw, hh):
+        return [at(d, dy, dz) for dy, dz in ((-hh, -hw), (-hh, hw), (hh, hw), (hh, -hw))]
+    out = tuple(a - b for a, b in zip(at(1, 0, 0), at(0, 0, 0)))
+    pane = frame(0.018, w / 2, h / 2)
+    glass = skin(pane, [(0, 1, 2, 3)], color, out)
+    if color == 'blue':
+        glass['vrows'] = [28.0, 24.0, 0.0, 9.0]
+    if front:
+        rim = frame(0.001, w / 2 + 0.04, h / 2 + 0.045)
+        rowed(skin(pane + rim, [(i, (i + 1) % 4, (i + 1) % 4 + 4, i + 4) for i in range(4)],
+                   'white', out), 2)
+        if not LITE:
+            sash = [at(0.028, dy * h, dz * w) for dy, dz in ((0.09, -0.52), (0.09, 0.52), (0.17, 0.52), (0.17, -0.52))]
+            rowed(skin(sash, [(0, 1, 2, 3)], 'white', out), 4)
 
 RIP_FRONT = 5.75   # facade setback in the seafront's road fit
 RIP_PAVE = 0.28    # pavement at the doors, above the fitted road height
 
+
+def balcony_flowers(T, a, x, y, z, petals):
+    """A window box hooked over the parapet. One row of foliage
+    with three clumps of flowers peeking over it."""
+    box((0.16, 0.13, 0.64), T(x, y, z), 'brown', yaw=a)
+    trees_round(sphere(0.14, T(x, y + 0.09, z), 'leaf', scale=(0.8, 0.72, 2.45), flat=False, yaw=a))
+    for j in (-1, 0, 1):
+        rowed(trees_round(sphere(0.079, T(x + 0.05, y + 0.165 - 0.03 * j * j, z + 0.2 * j),
+                                  petals if j else 'white', flat=False)), 1)
 
 def riptide_house(road, zc, w, floors, wall, roof, bay=False, balcony=False, dep=2.8, door=0x339cf2, side=0, sunk=1.0):
     """A seaside house in the terrace, `w` along the road at zc,
@@ -3939,42 +4133,31 @@ def riptide_house(road, zc, w, floors, wall, roof, bay=False, balcony=False, dep
                     continue
                 if bay and f < 2 and cz == cols[-1]:
                     continue
-                bld_window(T(fx, wy, cz), a, w=0.32, h=0.38, glass=0x4f5260, trim=0xfff6eb)   # (the box's windows: no frames)
+                riptide_pane(T, fx, wy, cz, 0.32, 0.38)
         if bay:                                                                         # a bay window, two floors
             bz = cols[-1]
             box((0.42, 1.5, 0.78), T(fx + 0.2, 0.2 + 0.75, bz), wall, yaw=a)
             for f in range(2):
-                box((0.08, 0.42, 0.56), T(fx + 0.43, 0.2 + 0.78 * f + 0.42, bz), 0x8ecae6, yaw=a)
+                riptide_pane(T, fx + 0.41, 0.2 + 0.78 * f + 0.42, bz, 0.56, 0.42)
             box((0.56, 0.1, 0.92), T(fx + 0.22, 1.76, bz), roof, yaw=a)
         if balcony:                                                                     # a balcony on the first floor
             box((0.4, 0.1, w * 0.7), T(fx + 0.2, 0.98, 0.0), 0xfff6eb, yaw=a)
             box((0.08, 0.32, w * 0.7), T(fx + 0.38, 1.18, 0.0), 0xfff6eb, yaw=a)
+            if not LITE:
+                balcony_flowers(T, a, fx + 0.48, 1.28, 0.15, 'red')
         for f in range(floors):                                                         # the back
             wy = 0.2 + 0.78 * f + 0.42
             for cz in cols:
                 if f == 0 and cz == cols[0]:
-                    if LITE:
-                        riptide_pane(T, -fx, 0.32, cz, 0.34, 0.6, 'back', door)
-                    else:
-                        bld_door(T(-fx, 0.02, cz), a + math.pi, door, trim=None, w=0.34, h=0.6)   # the yard door
-                    continue
-                if LITE:                                                                # (the box's: flat panes)
+                    riptide_pane(T, -fx, 0.32, cz, 0.34, 0.6, 'back', door)
+                else:
                     riptide_pane(T, -fx, wy, cz, 0.32, 0.38, 'back')
-                    continue
-                bld_window(T(-fx, wy, cz), a + math.pi, w=0.32, h=0.38, glass=0x4f5260, trim=0xfff6eb)
-        for e in (-1, 1):                                                               # the gables' windows
-            if LITE:
-                riptide_pane(T, 0.0, H + 0.24, e * w / 2, 0.3, 0.3, e)
-                continue
-            bld_window(T(0.0, H + 0.24, e * w / 2), a - e * math.pi / 2, w=0.3, h=0.3, glass=0x4f5260, trim=0xfff6eb)
-        if side:                                                                        # the row's end wall
+        for e in (-1, 1):
+            riptide_pane(T, 0.0, H + 0.24, e * w / 2, 0.3, 0.3, e)
+        if side:
             for f in range(floors):
-                wy = 0.2 + 0.78 * f + 0.42
                 for lx in (-dep / 4, dep / 4):
-                    if LITE:
-                        riptide_pane(T, lx, wy, side * w / 2, 0.32, 0.38, side)
-                        continue
-                    bld_window(T(lx, wy, side * w / 2), a - side * math.pi / 2, w=0.32, h=0.38, glass=0x4f5260, trim=0xfff6eb)
+                    riptide_pane(T, lx, 0.62 + 0.78 * f, side * w / 2, 0.32, 0.38, side)
 
 # The pavement toe (distance from the road fit, height over the plain),
 # sampled at each local z under the kerb's outer bevel. Re-sample if the
@@ -4071,24 +4254,20 @@ def seafront_hotel():
                 cz = -w / 2 + 0.5 + k * (w - 1.0) / 4
                 if f == 0 and abs(cz) < 0.7:
                     continue
-                box((0.08, 0.46, 0.44), T(fx + 0.02, wy, cz), 0xfde4c7, yaw=a)
-                box((0.08, 0.38, 0.34), T(fx + 0.05, wy, cz), 0x4f5260, yaw=a)
+                riptide_pane(T, fx, wy, cz, 0.34, 0.38)
             if f > 0:                                                                   # a balcony along each upper floor
                 box((0.36, 0.08, w - 0.3), T(fx + 0.18, wy - 0.36, 0.0), 0xfff6eb, yaw=a)
                 box((0.08, 0.26, w - 0.3), T(fx + 0.34, wy - 0.2, 0.0), 0x339cf2, yaw=a)
+                if not LITE:
+                    for side in (-1, 1):
+                        balcony_flowers(T, a, fx + 0.44, wy - 0.11, side * (1.55 if f % 2 else 0.78), 'yellow' if f == 2 else 'red')
             for k in range(5):                                                          # the back's windows
                 cz = -w / 2 + 0.5 + k * (w - 1.0) / 4
-                if LITE:
-                    riptide_pane(T, -fx, wy, cz, 0.34, 0.38, 'back')
-                    continue
-                box((0.08, 0.46, 0.44), T(-fx - 0.02, wy, cz), 0xfde4c7, yaw=a)
-                box((0.08, 0.38, 0.34), T(-fx - 0.05, wy, cz), 0x4f5260, yaw=a)
-            for e in (-1, 1):                                                           # ...and its ends', over the neighbours' roofs
-                for lx in (-0.8, 0.8) if f >= 2 else ():
-                    if LITE:
+                riptide_pane(T, -fx, wy, cz, 0.34, 0.38, 'back')
+            if f >= 2:
+                for e in (-1, 1):
+                    for lx in (-0.8, 0.8):
                         riptide_pane(T, lx, wy, e * w / 2, 0.34, 0.38, e)
-                    else:
-                        box((0.34, 0.38, 0.08), T(lx, wy, e * (w / 2 + 0.03)), 0x4f5260, yaw=a)
         # the sign on the roof, to the road and the sea: a red board, white bars on it
         box((0.18, 0.62, 3.0), T(0.4, H + 0.7, 0.0), 0xff5040, yaw=a)
         for k in range(5):
@@ -9016,8 +9195,12 @@ def skier(x, y, z, coat, hat):
     """A skier running toward +X, tucked over the skis (fig_person). Joined
     into one moving part by its caller."""
     u = 1.3 * fig_u()                                # (tucked, as tall as the lift's queue stands)
-    box((0.5 * u, 0.04 * u, 0.13 * u), (x + 0.03 * u, y + 0.02 * u, z), 0x2a2735)   # the pair of skis
-    fig_person((x, y + 0.035 * u, z), 0.0, 'crouch', shirt=coat, hat=hat, legs=0x38383d, arm=0.7, k=1.3)
+    with plain_parts():
+        for sd in ((0,) if BOX_TIER else (-1, 1)):
+            box((0.51 * u, 0.04 * u, (0.13 if BOX_TIER else 0.06) * u),
+                (x + 0.03 * u, y + 0.02 * u, z + sd * 0.046 * u), 'slate')
+    for o in fig_person((x, y + 0.035 * u, z), 0.0, 'crouch', shirt=coat, hat=hat, legs=0x38383d, arm=0.7, k=1.3):
+        o['segs'] = 1
 
 def cabin_hut(w, h, d, at, wall, roof, yaw=0.0, sunk=0.3, chimney=False):
     """A small gabled hut at its real size (one to a few units across), door
@@ -9102,26 +9285,45 @@ def chair(at, yaw, color=0x3f7bd9, riders=(), k=1.0, lite=False):
     wide enough for two (`k` sizes it); `riders` are the coats of whoever
     sits in it (fig_person). Returns its parts."""
     x, y, z = at
-    # the hanger runs up past the rope to its grip: the rope is a smooth curve
-    # through the towers, so between them it sits a little off the line
-    parts = [box((0.06 * k, 0.72 * k, 0.06 * k), (x, y - 0.06 * k, z), 0x2a2735, yaw=yaw)]
-    for (lx, ly, lz, size, c) in ((0, -0.45, 0.04, (0.64, 0.06, 0.2), color),
-                                  (0, -0.35, -0.07, (0.64, 0.2, 0.06), color)):
+    # Bend the hanger behind the seat so that it clears the passengers.
+    # A single chamfer on their helmets and coats suffices at this distance.
+    def seat(lx, ly, lz):
         px, pz = turned(x, z, yaw, lx * k, lz * k)
-        parts.append(box(tuple(e * k for e in size), (px, y + ly * k, pz), c, yaw=yaw))
+        return (px, y + ly * k, pz)
+    parts = []
+    with plain_parts():
+        parts.append(beam(seat(0, 0.22, 0), seat(0, -0.3, -0.12), 0.055 * k, 'slate'))
+        parts.append(box((0.66 * k, 0.065 * k, 0.18 * k), seat(0, -0.45, 0.005), color, yaw=yaw))
+        parts.append(box((0.66 * k, 0.21 * k, 0.065 * k), seat(0, -0.35, -0.09), color, yaw=yaw))
+        if not lite:
+            parts.append(box((0.65 * k, 0.05 * k, 0.05 * k), seat(0, -0.29, 0.18), 'slate', yaw=yaw))
+            for sd in (-1, 1):
+                parts.append(beam(seat(sd * 0.3, -0.29, 0.18), seat(sd * 0.3, -0.29, -0.09), 0.05 * k, 'slate'))
     for i, coat in enumerate(riders):
-        px, pz = turned(x, z, yaw, (-0.17, 0.17)[i] * k, -0.02 * k)
-        with fig_plain():                                # (many and small on the rope: an arm at the side is left out)
-            parts += fig_person((px, y - 0.42 * k, pz), yaw - math.pi / 2, 'sit', shirt=coat, lean=0.0,
-                                legs=None if lite else 0x38383d,     # (the box's riders: what shows over the chair)
-                                hat=(0x3f7bd9, 0xffc044)[i], k=k)
+        offset = (-0.17, 0.17)[i]
+        with fig_plain():
+            rider = fig_person(seat(offset, -0.42, 0.025), yaw - math.pi / 2, 'ride', shirt=coat, lean=0.0,
+                               legs=None if lite else 'dark', hat=('blue', 'yellow')[i], k=k)
+        for o in rider:
+            o['segs'] = 1
+        parts += rider
+        if not lite:
+            # The shins hang just past the cushion. Each ski is a
+            # tapered board with a turned-up nose, broad under the boot.
+            for sd in (-1, 1):
+                u = offset + sd * 0.041
+                edge = ((-0.09, -0.56), (0.32, -0.56), (0.39, -0.52), (0.32, -0.58), (-0.09, -0.58))
+                verts = [seat(u + w, y, z) for w in (-0.03, 0.03) for z, y in edge]
+                faces = [(0, 1, 2, 3, 4), (5, 6, 7, 8, 9)]
+                faces += [(j, j + 5, (j + 1) % 5 + 5, (j + 1) % 5) for j in range(5)]
+                parts.append(trees_round(solid(verts, faces, 'slate')))
     return parts
 
 def station(x, z, y, ground, yaw, roof=0xff5040, k=1.0):
     """A lift station at its real size: the bullwheel the haul rope turns
     round, at the gauge, under a red roof on four legs; `k` grows the roof
     and its legs (a valley station is a hall, not a shelter)."""
-    cyl(GAUGE + 0.03, 0.08, (x, y - 0.04, z), 0x555b66, segs=10)
+    cyl(GAUGE + 0.03, 0.08, (x, y - 0.04, z), 0x555b66, segs=10, smooth=True)
     box((0.14, 0.52, 0.14), (x, y + 0.26, z), 0x555b66)
     top = y + 0.52
     for sx in (-1, 1):
@@ -11493,11 +11695,11 @@ def snowman(at, hat=False):
 
 def snow_ball(r, at, squash=0.9):
     """A rolled ball of snow, the snowman's make (rfig_snow_ball)."""
-    return rfig_snow_ball(r, at, squash)
+    return rfig_snow_ball(r, at, squash, soft=True)
 
 def snowfolk(x, z, h, **kw):
     """One of the snowman field's crowd at (x, z), `h` tall (fig_snowman)."""
-    fig_snowman((x, 0.0, z), h, **kw)
+    fig_snowman((x, 0.0, z), h, family=True, **kw)
 
 @piece(1.0)
 def snowman_field():
@@ -11521,98 +11723,129 @@ def snowman_field():
         )
         for (fx, fz, h, yw, hat, hc, sc, arms, balls, lean, broom) in F:
             snowfolk(fx, fz, h, yaw=yw, hat=hat, hat_c=hc, scarf=sc, arms=arms, balls=balls, lean=lean, broom=broom)
-        # the snow dog at the father's feet, a red collar on
+        # A snow puppy with its paws tucked under it, looking up at the road.
         ax_, az_, k = 0.6, -6.4, 2.8
-        snow_ball(0.2 * k, (ax_, 0.15 * k, az_))
-        snow_ball(0.2 * k, (ax_ - 0.3 * k, 0.15 * k, az_))
-        snow_ball(0.15 * k, (ax_ + 0.22 * k, 0.36 * k, az_))
+        def dog(dx, dy, dz):
+            return (ax_ + dx * k, dy * k, az_ + dz * k)
+        snow_ball(0.20 * k, dog(-0.15, 0.15, 0))
+        snow_ball(0.169 * k, dog(0.105, 0.185, 0))
+        snow_ball(0.168 * k, dog(0.165, 0.42, 0))
         for sd in (-1, 1):
-            snowy(box((0.07 * k, 0.12 * k, 0.07 * k), (ax_ + 0.22 * k, 0.52 * k, az_ + sd * 0.08 * k), 0xf3f7fb), 0.5)
-        box((0.1 * k, 0.06 * k, 0.06 * k), (ax_ + 0.38 * k, 0.35 * k, az_), D)
-        cyl(0.15 * k, 0.06 * k, (ax_ + 0.12 * k, 0.24 * k, az_), R, segs=10, stem=True)
-        snowy(box((0.3 * k, 0.07 * k, 0.07 * k), (ax_ - 0.55 * k, 0.2 * k, az_), 0xf3f7fb, roll=-0.5), 0.5)
+            snowy(trees_round(sphere(0.085 * k, dog(0.22, 0.051, sd * 0.099), 'snow', flat=False, scale=(1, 0.8, 0.9))), 0.35)
+            ear = loft([dog(0.124, 0.495, sd * 0.092), dog(0.107, 0.646, sd * 0.138)],
+                       [(0.064 * k, 0.061 * k), (0.014 * k, 0.015 * k)], 'snow', n=5, bury=1)
+            snowy(ear, 0.25)
+            face_dot(dog, 0.321, 0.453, sd * 0.061, 0.022, 0.017, n=8)
+        snow_ball(0.083 * k, dog(0.315, 0.376, 0), squash=0.8)
+        trees_round(sphere(0.044 * k, dog(0.388, 0.394, 0), 'dark', flat=False, scale=(0.75, 0.7, 1.05)))
+        cyl(0.174 * k, 0.055 * k, dog(0.13, 0.268, 0), 'red', segs=8, smooth=True, stem=True)
+        cyl(0.036 * k, 0.026 * k, dog(0.292, 0.274, 0), 'yellow', segs=8, axis='across', smooth=True)
+        snowy(trees_round(loft([dog(-0.26, 0.19, 0), dog(-0.41, 0.26, 0), dog(-0.46, 0.385, 0), dog(-0.416, 0.418, 0)],
+                              [(0.12, 0.12), (0.14, 0.14), (0.13, 0.13), (0.06, 0.06)], 'snow', n=6, bury=1)), 0.28)
         # what the children left: the spare snowballs
         for i in range(6):
-            snow_ball(0.25, (1.3 + 0.45 * (i % 3), 0.18 + 0.32 * (i // 3), -1.6 + 0.4 * (i % 2)))
+            pos = (1.3 + 0.45 * (i % 3), 0.18 + 0.32 * (i // 3), -1.6 + 0.4 * (i % 2))
+            snowy(trees_round(sphere(0.25, pos, 'snow', flat=False)), 0.35)
     draped('field', build)
 
-# A penguin's eyes are one bar through its head standing this far (world
-# units: they are built at grow 1) out of the head's sides and set as far
-# back of its front, so no face of theirs lies within a hair of the head's
-# (at 0.004 they flickered).
-PENGUIN_EYE = 0.012
-
-# THE penguin is a toy of blocks, not one of the faceted birds (fig_bird):
-# a dark body full at the belly and narrower at the shoulders, the head on
-# top, the white front wrapped round its front half, the gold at its ears,
-# eyes, beak, flippers and feet. The big blocks have the round edge (box()'s
-# chamfer, kept in the box's tier too: `lite_chamfer`, a square crowd read
-# as posts), the small ones are square. This is the penguin approved before
-# round 27 (a faceted one in its place read as another make, twice).
-
-def penguin(x, y, z, k=0.46, yaw=0.0):
-    """A penguin standing at (x, y, z), beak to +X turned by `yaw`, `k` tall:
-    a penguin beside a car is under half a unit. A live one is joined into
-    one moving part by its caller. The box's (fig_lite) has no eyes."""
-    u = k / 0.47
-    c, s2 = math.cos(yaw), math.sin(yaw)
-    def b(size, dx, dy, dz, color, turn=0.0, pitch=0.0):
-        return box(size, (x + dx * c + dz * s2, y + dy, z - dx * s2 + dz * c), color, yaw=yaw + turn, pitch=pitch)
-    soft = (b((0.23 * u, 0.2 * u, 0.21 * u), 0, 0.14 * u, 0, 0x2a2735),             # belly
-            b((0.2 * u, 0.16 * u, 0.18 * u), 0, 0.29 * u, 0, 0x2a2735),             # shoulders
-            b((0.16 * u, 0.13 * u, 0.15 * u), 0.01 * u, 0.405 * u, 0, 0x2a2735),    # head
-            # the white front wraps round the front half of the body, so a car beside
-            # it sees white as well as one coming at it (a plate on the front alone
-            # read as a black peg from every side but one); its foot over the
-            # belly's round edge (in it, the two cuts lay a hair apart and flickered)
-            snowy(b((0.14 * u, 0.233 * u, 0.235 * u), 0.055 * u, 0.1985 * u, 0, 0xfff6eb), 0.15))   # white at any height
-    for o in soft:
-        o['lite_chamfer'] = 1
-    with plain_parts():                                  # too thin for a chamfer to show
-        b((0.18 * u, 0.06, 0.16 * u), 0.03 * u, 0.03, 0, 0xff7e44)                       # feet
-        b((0.06 * u, 0.06 * u, 0.165 * u), 0.01 * u, 0.385 * u, 0, 0xffc044)             # the gold at its ears
-        if not fig_lite():
-            e = max(0.04 * u, MIN_T)                     # the eyes (as box() floors them)
-            snowy(b((e, e, 0.15 * u + 2 * PENGUIN_EYE), 0.09 * u - PENGUIN_EYE - e / 2, 0.425 * u, 0, 0xfff6eb), 0.15)
-        b((0.08 * u, 0.06, 0.06), 0.11 * u, 0.385 * u, 0, 0xff7e44)                      # beak
+def penguin(x, y, z, k=0.46, yaw=0.0, sliding=False):
+    """The rounded toy bird, facing +X. The white bib is part of the
+    breast. The same shell tips onto its belly for a slide, with the
+    head still held up. The walking and sliding pivots stay at the ice."""
+    before = set(bpy.context.scene.objects)
+    faces = []
+    def body(dx, dy, dz):
+        return (dy - 0.21, 0.115 - dx, dz) if sliding else (dx, dy, dz)
+    # A rectangle with clipped corners. Narrow the bib at the shoulders
+    # and carry a highlight round the back of the head.
+    corners = ((1, -0.58), (1, 0.58), (0.58, 1), (-0.58, 1),
+               (-1, 0.58), (-1, -0.58), (-0.58, -1), (0.58, -1))
+    def shell(points, rings, head=False):
+        def add(col, verts):
+            pts = [v + (4 - 9 * t if col == 'white' else 14 - 28 * t,) for v, t in verts]
+            faces.append((col, pts, head))
+        loops = [[points(cx + rx * a, h, rz * b) for a, b in corners] for h, cx, rx, rz in rings]
+        for j, (lo, hi) in enumerate(zip(loops, loops[1:])):
+            for i in range(8):
+                swatch = 'dark'
+                if not head and (i == 0 or (i in (1, 7) and j < 3)):
+                    swatch = 'white'
+                # Carry the bib up into white cheek patches, including
+                # in Lite. The dark eyes sit on the two forward bevels.
+                if head and j <= 1 and i in (0, 1, 7):
+                    swatch = 'white'
+                if head and j == 0 and i in (2, 6):
+                    swatch = 'yellow'
+                q = (i + 1) % 8
+                a, b = rings[j][0], rings[j + 1][0]
+                quad = [(lo[i], a), (hi[i], b), (hi[q], b), (lo[q], a)]
+                if head and i == 0 and j == 1:
+                    # Black cap comes down to a point over the bill.
+                    peak = ((hx + 0.083, hy + 0.011, 0), 0.011)
+                    for k in range(4):
+                        add('dark' if k == 1 else 'white', [quad[k], quad[(k + 1) % 4], peak])
+                elif not head and j == 3 and i in (1, 7):
+                    # Round off each upper corner of the white bib.
+                    if i == 7:
+                        quad = quad[2:] + quad[:2]
+                    add('white', [quad[0], quad[1], quad[3]])
+                    add('dark', quad[1:])
+                else:
+                    add(swatch, quad)
+        # The standing bird's neck closes inside the adjoining shell.
+        # Sliding tips the body away and exposes both ends.
+        if sliding or not head:
+            faces.append(('dark', [p + (16,) for p in loops[0]], head))
+        if sliding or head:
+            faces.append(('dark', [p + (0,) for p in loops[-1][::-1]], head))
+    shell(body, [(0.036, 0, 0.081, 0.081), (0.087, 0, 0.119, 0.112),
+                 (0.179, 0.003, 0.124, 0.12), (0.288, 0, 0.099, 0.098), (0.365, 0.012, 0.068, 0.072)])
+    hx, hy = (0.172, 0.186) if sliding else (0.019, 0.383)
+    shell(lambda a, b, c: (hx + a, hy + b, c),
+          [(-0.078, 0, 0.053, 0.06), (-0.022, 0, 0.085, 0.082),
+           (0.045, 0, 0.081, 0.078), (0.087, -0.01, 0.044, 0.046)], True)
+    def oval(at, r, color, angle=0, pitch=0):
+        # A tapered paddle with a broad middle and just two tips.
+        verts = [(r[0] * math.cos(i * math.pi / 3), 0, r[2] * math.sin(i * math.pi / 3)) for i in range(6)]
+        verts += [(0, r[1], 0), (0, -r[1], 0)]
+        tris = [(i, (i + 1) % 6, pole) for i in range(6) for pole in (6, 7)]
+        place(trees_round(solid(verts, tris, color)), at, yaw=angle, pitch=pitch)
+    with plain_parts():
         for sd in (-1, 1):
-            b((0.12 * u, 0.18 * u, 0.06), 0, 0.22 * u, sd * 0.125 * u, 0x2a2735, pitch=sd * 0.25)   # flippers, angled out
+            # Two splayed feet and swept flippers. A sliding bird spreads
+            # its flippers wide to balance on the chute.
+            oval((-0.205 if sliding else 0.049, 0.028, sd * 0.058), (0.099, 0.039, 0.065), 'orange', -sd * 0.18)
+            if sliding:
+                oval((-0.042, 0.079, sd * 0.154), (0.068, 0.036, 0.108), 'dark', -sd * 0.4)
+            else:
+                oval((-0.006, 0.21, sd * 0.125), (0.063, 0.123, 0.032), 'dark', pitch=sd * 0.28)
+            # A single black oval per cheek. Follow the taper of the
+            # bevel from jaw to brow so the ink stays flush with it.
+            eye = []
+            for n in range(8):
+                t = n * math.pi / 4
+                dy, across = 0.011 + 0.018 * math.cos(t), 0.011 * math.sin(t)
+                depth = 0.085 - 0.004 * (dy + 0.022) / 0.067
+                eye.append((hx + 0.84 * depth - across, hy + dy, sd * (0.78 * depth + across), 24))
+            faces.append(('dark', own_facing(eye, (1, 0, sd)), ('eye', sd)))
+    # A low, broad bill. The base is inside the face, so five shared
+    # rim vertices and the tip suffice in both tiers.
+    bill = [(hx + 0.062, hy + dy, dz, row) for dy, dz, row in
+            ((0.011, 0, 0), (-0.012, 0.044, 4), (-0.039, 0.032, 12),
+             (-0.039, -0.032, 12), (-0.012, -0.044, 4))]
+    tip = (hx + 0.157, hy - 0.025, 0, 6)
+    for i, v in enumerate(bill):
+        faces.append(('orange', [bill[i - 1], v, tip], 'bill'))
+    own_shell('penguin', faces, smooth=True)
+    # All parts were built in one bird's frame. Move them together into
+    # the caller's animation, which may carry several birds in Lite.
+    bpy.context.view_layer.update()
+    world = Matrix.Translation(P(x, y, z)) @ Matrix.Rotation(yaw, 4, 'Z') @ Matrix.Scale(k / 0.47, 4)
+    for o in set(bpy.context.scene.objects) - before:
+        o.matrix_world = world @ o.matrix_world
 
 def slider_penguin(x, y, z, k=0.45, yaw=0.0):
-    """A penguin on its belly toward +X turned by `yaw`, the size of one `k`
-    tall standing and in its blocks, the pivot under the middle of its
-    belly: long and flat, the white under it and up its flanks, the head up
-    at the front to see where it is going, a white face on it, the flippers
-    out flat along its sides and the feet trailing flat behind. The box's
-    has no eyes."""
-    u = k / 0.47
-    c, s2 = math.cos(yaw), math.sin(yaw)
-    def b(size, dx, dy, dz, color, turn=0.0, pitch=0.0):
-        return box(size, (x + dx * c + dz * s2, y + dy, z - dx * s2 + dz * c), color, yaw=yaw + turn, pitch=pitch)
-    # the standing one's body laid on its front, flattened: its white the
-    # underside, a hand proud of the body below and at the flanks as it is
-    # at the front and sides standing, its end well short of the belly's
-    # (nearly level with it, the two round edges flickered)
-    soft = (snowy(b((0.285 * u, 0.09 * u, 0.235 * u), -0.0275 * u, 0.045 * u, 0, 0xfff6eb), 0.15),
-            b((0.22 * u, 0.16 * u, 0.21 * u), -0.1 * u, 0.09 * u, 0, 0x2a2735),        # belly
-            b((0.18 * u, 0.14 * u, 0.18 * u), 0.08 * u, 0.08 * u, 0, 0x2a2735),        # shoulders
-            b((0.16 * u, 0.13 * u, 0.15 * u), 0.2 * u, 0.19 * u, 0, 0x2a2735))         # the head, up
-    for o in soft:
-        o['lite_chamfer'] = 1
-    # the white face on the front of its head, the approved slider's: head on
-    # it read all black, its belly's white under it
-    snowy(b((0.06, 0.09 * u, 0.12 * u), 0.28 * u, 0.18 * u, 0, 0xfff6eb), 0.15)
-    with plain_parts():
-        b((0.06 * u, 0.06 * u, 0.165 * u), 0.2 * u, 0.17 * u, 0, 0xffc044)                # the gold at its ears
-        if not fig_lite():
-            e = max(0.04 * u, MIN_T)                     # the eyes (as box() floors them)
-            snowy(b((e, e, 0.15 * u + 2 * PENGUIN_EYE), 0.28 * u - PENGUIN_EYE - e / 2, 0.21 * u, 0, 0xfff6eb), 0.15)
-        b((0.08 * u, 0.06, 0.06), 0.3 * u, 0.17 * u, 0, 0xff7e44)                         # beak
-        t = 0.4                                                                           # the flippers, a little swept back
-        for sd in (-1, 1):
-            b((0.1 * u, 0.06, 0.12 * u), -0.02 * u - 0.06 * u * math.sin(t), 0.07 * u,
-              sd * (0.095 * u + 0.06 * u * math.cos(t)), 0x2a2735, turn=-sd * t)
-        b((0.12 * u, 0.06, 0.15 * u), -0.26 * u, 0.05 * u, 0, 0xff7e44)                   # feet, trailing
+    penguin(x, y, z, k, yaw, sliding=True)
 
 # The standing penguins' life (set_motion.h): rock on their feet out of step,
 # turn to watch a car coming (radii in world units), a little hop as one
@@ -12203,7 +12436,7 @@ def glacier_husky(x, y, z, coat, k=1.0, stride=1):
     harness, legs stretched out front and back (`stride` -1 swaps them, so
     a pair runs out of step)."""
     d = 0.15 * stride
-    F = fig_quad('dog', (x, y, z), 0.0, coat, k=k, step=(d, d, -d, -d))
+    F = fig_quad('dog', (x, y, z), 0.0, coat, k=k, step=(d, d, -d, -d), rounded=True)
     F.limb(((0.06, 0.335, 0.097, 0.108), (0.115, 0.335, 0.1, 0.114)), 0xff5040)
 
 DOG_TEAM = 1.25       # the team over a person's size: read from the road it was a dark smudge at the people's
@@ -15076,8 +15309,7 @@ def hash01(*v):
 # ends (its foot is in the ground and its head in the crown: trees_trunk),
 # under a crown of a few faceted lobes (trees_lobe), each shaded by its
 # height in the piece, light on top. The box's build (trees_lite: a `-lite`
-# piece, or LITE) is faceted the same (shaded round over shared corners, its
-# lobes melted into one blob). It cuts lobes or streamers only where that
+# piece, or LITE) keeps the same shoulders. It cuts lobes or streamers where that
 # saves a quarter of the tree's vertices (the alder, the willow, the
 # orchard's); the oak, the cherry and the shrub are drawn whole.
 TREES_BARK = 0x7a5a3a
@@ -15108,15 +15340,23 @@ def trees_bough(at, r, h, r2, a, tip, color=TREES_BARK):
     return tilted(cyl(r, h, at, color, r2=r2, segs=5, stem=True, caps=False), math.cos(a) * tip, math.sin(a) * tip)
 
 def trees_lobe(r, at, color, scale=(1, 1, 1), yaw=0.0):
-    """A lobe of a crown: an icosphere of one split, flat-faced."""
-    return sphere(r, at, color, subdiv=1, scale=scale, yaw=yaw)
+    """Keep a crisp shoulder around each lobe. The two pentagonal caps
+    and the belt between them each share corners (22 vertices vs 60)."""
+    o = trees_round(sphere(r, at, color, subdiv=1, scale=scale, yaw=yaw))
+    for edge in o.data.edges:
+        a, b = (o.data.vertices[i].co for i in edge.vertices)
+        edge.use_edge_sharp = abs(a.z - b.z) < 0.001 * r
+    return o
 
-def lawn_oak(x, z, k=1.0):
+def lawn_oak(x, z, k=1.0, fork=True):
     """Pretzel's oak: a stout trunk under four faceted lobes."""
     trees_trunk((x, -0.5, z), 0.7 * k, 7.5 * k, 0.5 * k)
+    if fork:
+        for a in (-1.0, 2.8):
+            trees_round(trees_bough((x, 3.6 * k, z), 0.36 * k, 3.7 * k, 0.16 * k, a, 0.65))
     for (dx, y, dz), r, c in (((0.0, 8.6, 0.0), 3.4, 0x5f9f4a), ((-2.2, 7.6, 1.4), 2.6, 0x6cae55),
                               ((0.6, 7.9, -1.8), 2.4, 0x6cae55), ((-0.8, 10.6, 0.4), 2.4, 0x5f9f4a)):
-        trees_lobe(r * k, (x + dx * k, y * k, z + dz * k), c)
+        trees_lobe(r * k, (x + dx * k, y * k, z + dz * k), c, yaw=dx + dz)
 
 CHERRY_CROWN = (((0.0, 7.2, 0.0), 2.9, 0), ((-2.2, 6.2, 1.3), 2.2, 0), ((1.9, 6.5, -1.6), 2.1, 1),
                 ((0.4, 8.8, 0.5), 1.9, 0), ((-0.5, 5.4, -2.3), 1.6, 2))
@@ -15147,8 +15387,9 @@ def lawn_alder(x, z, k=1.0, turn=0.0):
     c, s = math.cos(turn), math.sin(turn)
     for (dx, y, dz), r, sy, row in (((0.0, 7.4, 0.0), 3.3, 1.35, TANGLE_ROWS[1]), ((0.6, 11.8, -0.4), 2.5, 1.45, TANGLE_ROWS[0]),
                                     ((-1.6, 5.8, 1.0), 2.5, 1.15, TANGLE_ROWS[2]))[:2 if trees_lite() else 3]:
-        rowed(trees_lobe(r * k, (x + (dx * c + dz * s) * k, y * k, z + (dz * c - dx * s) * k), 0x5f9f4a,
-                         scale=(1.0, sy, 1.0), yaw=turn), row)
+        o = trees_lobe(r * k, (x + (dx * c + dz * s) * k, y * k, z + (dz * c - dx * s) * k), 0x5f9f4a,
+                       scale=(1.0, sy, 1.0), yaw=turn)
+        o['vrows'] = [row - 5 * v.co.z / (r * k) for v in o.data.vertices]
 
 def lawn_poplar(x, z, k=1.0):
     """Ribbon's poplar: the tall shape among its orchards, a slim column of
@@ -15275,11 +15516,8 @@ def rprop_round(o, angle=70.0):
     return o
 
 def rprop_lobe(r, at, color, scale=(1, 1, 1), yaw=0.0):
-    """A lobe of the orchard's crown, shaded round (round 5's approved
-    apple tree; round 28): an icosphere of two splits, its 42 shared
-    corners fewer than the faceted lobe's 60 (four times its triangles: a
-    split fewer, rounded over 12 corners, read as faceted in the vertex
-    bake). The box's (trees_lite) is that one split."""
+    """A lobe of a poplar's crown, shaded round over the icosphere's
+    42 corners in Full and 12 in Lite."""
     if trees_lite():
         return trees_round(sphere(r, at, color, subdiv=1, flat=False, scale=scale, yaw=yaw))
     return sphere(r, at, color, subdiv=2, flat=False, scale=scale, yaw=yaw)
@@ -15294,6 +15532,7 @@ def apple(r, at, out, color):
     o.location = P(*at)
     o.rotation_mode = 'QUATERNION'
     o.rotation_quaternion = Vector((0.0, 0.0, 1.0)).rotation_difference(out.normalized())
+    o['vrows'] = [8 - 7 * v.co.z / r for v in o.data.vertices]
     return trees_round(paint(o, color))
 
 def apple_tree(x, z, seed, lite, apples=3, lite_fruit=False):
@@ -15306,7 +15545,7 @@ def apple_tree(x, z, seed, lite, apples=3, lite_fruit=False):
     if lite:
         trees_round(sphere(1.9 * k, (cx, cy, cz), 0x6cae55, subdiv=1, flat=False, scale=(1.0, 0.84, 1.0)))
         # One lobe, and for the scatter's tree a few apples on it, balls of
-        # twenty faces shaded round (apple()'s 48 are the full tier's).
+        # twenty faces shaded round (apple()'s 32 are the full tier's).
         fruit = 0xffc044 if hash01(x, z, seed, 5) > 0.85 else 0xcf534f
         for j in range(apples if lite_fruit else 0):
             trees_round(sphere(0.34 * k, (cx + 1.75 * k * math.cos(a + 2.1 * j), cy + (-0.5, 0.45, -0.1)[j % 3] * k,
@@ -15316,12 +15555,27 @@ def apple_tree(x, z, seed, lite, apples=3, lite_fruit=False):
     # after a faceted round 27): a middle lobe and four smaller round it,
     # close set, so the crown is one soft mass. Two of them on a bough
     # showing under it, so the tree is branched, not a ball on a stick.
-    lobes = [rprop_lobe(1.7 * k, (cx, cy, cz), 0x6cae55, scale=(1.0, 0.88, 1.0), yaw=a)]
-    for j, (da, r, dy, off, c) in enumerate(((0.0, 1.3, -0.45, 1.4, 0x5f9f4a), (1.6, 1.2, 0.35, 1.35, 0x6cae55),
-                                             (3.2, 1.25, -0.2, 1.4, 0x5f9f4a), (4.7, 1.15, 1.0, 0.75, 0x6cae55))):
+    # Blender can create these 48 triangles in a different order each
+    # run. Keep the sphere's exact coordinates for the fruit ray casts
+    # but order its faces consistently for the gallery's file hashes.
+    def foliage(r, at, yaw, shade):
+        bpy.ops.mesh.primitive_uv_sphere_add(segments=8, ring_count=4, radius=1)
+        o = bpy.context.active_object
+        me = o.data
+        verts = [tuple(v.co) for v in me.vertices]
+        faces = sorted(tuple(f.vertices) for f in me.polygons)
+        me.clear_geometry()
+        me.from_pydata(verts, [], faces)
+        me.update()
+        o.scale = (r, r, 0.86 * r)
+        o['vrows'] = [shade - 6 * v.co.z for v in me.vertices]
+        return paint(trees_round(place(o, at, yaw)), 'green')
+    lobes = [foliage(1.7 * k, (cx, cy, cz), a, 13)]
+    for j, (da, r, dy, off, shade) in enumerate(((0.0, 1.3, -0.45, 1.4, 16), (1.6, 1.2, 0.35, 1.35, 10),
+                                                 (3.2, 1.25, -0.2, 1.4, 14), (4.7, 1.15, 1.0, 0.75, 7))):
         b = a + da
         px, pz = cx + off * k * math.cos(b), cz + off * k * math.sin(b)
-        lobes.append(rprop_lobe(r * k, (px, cy + dy * k, pz), c, scale=(1.0, 0.86, 1.0), yaw=b * 1.7))
+        lobes.append(foliage(r * k, (px, cy + dy * k, pz), b * 1.7, shade))
         if j < 2:
             with plain_parts():
                 strut((x, 1.9 * k, z), (px, cy + (dy - 0.6) * k, pz), 0.3 * k, TREES_BARK)
@@ -15493,15 +15747,15 @@ def cow_farm_build(lite):
             for k in range(3):                                              # churns at the door
                 cyl(0.09, 0.26, (-0.6, 0, GZ - 0.75 - 0.22 * k), 'white', segs=8)
             hay_bale((-0.4, 0, 1.9), yaw=0.3)
-        # the herd, the ranch's build (range_cow) in a dairy's colours:
+        # The dairy herd uses the ranch's poses with rounded coats and painted faces.
         # black-and-white, brown; (x, z, yaw, coat, patch, face, pose)
         H, PIED, WHITE, JERSEY = math.pi / 2, 0x2a2735, 0xf8f8fb, 0x8a5a3c
         HERD = ((1.6, -1.6, H, JERSEY, None, JERSEY, 'graze'), (1.5, 1.5, -H, WHITE, PIED, WHITE, 'up'),
                 (1.7, 3.3, H, PIED, WHITE, WHITE, 'graze'), (0.2, -1.0, -H, WHITE, PIED, PIED, 'graze'),
                 (0.6, 2.4, H + 0.3, 'bark', None, WHITE, 'up'), (-0.4, 3.8, -H, PIED, WHITE, PIED, 'graze'))
-        with lite_parts(True):                     # the plainer cows in both tiers, as the flock (flock())
+        with lite_parts(True):                     # straight legs in both tiers
             for k, (x, z, yaw, coat, patch, face, pose) in enumerate(HERD):
-                range_cow((x, 0, z), yaw, coat, patch, face, pose=pose, udder=True,
+                range_cow((x, 0, z), yaw, coat, patch, face, pose=pose, udder=True, rounded=True,
                           life=None if lite else 'anim_drape+sway:a=z:d=30:p=%.1f:r=0.75#c%d' % (6.6 + 0.9 * k, k))
         # the paddock's fence and its gate, the lane through it in short
         # lengths so it lies on the bank as drawn
@@ -15555,22 +15809,19 @@ def cow_farm_lite():
 # now and then; and more of the flock on the lawn under the flyover, round
 # their trough and hay rack. World units; front (+X) to the road, on the left
 # at yaw 180.
-def sheep(at, yaw, life, pose='graze'):
+def sheep(at, yaw, life, pose='graze', rounded=False):
     """A sheep half a car long, facing +X turned by `yaw` (fig_quad): `pose` graze or up;
     `life` hinges the head and neck."""
-    fig_quad('sheep', at, yaw, pose=pose, life=life)
+    fig_quad('sheep', at, yaw, pose=pose, life=life, rounded=rounded)
 
-def flock(spots, tag, lite=False):
-    # Both tiers plant the plainer sheep (the box's build: the user liked it
-    # better beside the full one, 2026-11-22). The lite one's heads keep still,
-    # so the whole flock is in its piece's one draped part instead of a draw a
-    # sheep, and every third one stands looking up; the full one's graze.
+def flock(spots, tag, lite=False, rounded=False):
+    # The meadow's sheep start in the same poses in both tiers. Lite
+    # holds those poses and draws the whole flock in one draped part.
     with lite_parts(True):
         for k, (x, z, yaw) in enumerate(spots):
-            if lite:
-                sheep((x, 0, z), yaw, None, 'up' if k % 3 == 1 else 'graze')
-            else:
-                sheep((x, 0, z), yaw, 'anim_drape+sway:a=z:d=28:p=%.1f:r=0.72#%s%d' % (5.8 + 0.7 * k, tag, k))
+            pose = 'up' if (lite or rounded) and k % 3 == 1 else 'graze'
+            life = None if lite else 'anim_drape+sway:a=z:d=28:p=%.1f:r=0.72#%s%d' % (5.8 + 0.7 * k, tag, k)
+            sheep((x, 0, z), yaw, life, pose, rounded=rounded)
 
 def sheep_meadow_build(lite):
     def still():
@@ -15591,7 +15842,7 @@ def sheep_meadow_build(lite):
         sphere(0.6, (HX - 0.95, 1.3, HZ - 1.15), 0x5f9f4a, subdiv=1, flat=False)
         sphere(0.55, (HX + 0.2, 1.4, HZ - 2.2), 0x5f9f4a, subdiv=1, flat=False)
         flock(((0.6, -1.2, 0.4), (1.4, -0.3, 2.6), (0.9, 0.9, -0.7), (2.0, 1.6, 1.2), (1.8, -1.9, -2.4),
-               (0.2, 2.3, 3.1), (2.6, 0.2, 0.9), (-0.2, -2.6, 1.8), (1.2, 3.0, -1.5)), 's', lite)
+               (0.2, 2.3, 3.1), (2.6, 0.2, 0.9), (-0.2, -2.6, 1.8), (1.2, 3.0, -1.5)), 's', lite, rounded=True)
     draped('meadow', still)
 
 @piece(1.0)
@@ -17411,7 +17662,9 @@ def scatter_tree(build):
 
 @piece(REAL)
 def tree_oak():
-    scatter_tree(lambda: lawn_oak(0.0, 0.0, 1.0))
+    # Keep the fork on the individual landmark trees. It costs twenty
+    # triangles per stamp across the whole hillside.
+    scatter_tree(lambda: lawn_oak(0.0, 0.0, fork=False))
 
 @piece(REAL)
 def tree_cherry():
@@ -19781,9 +20034,9 @@ def dry_creek():
     sandstone_rock((10.0, 0, zc(10.0) + 3.0), 0.7, yaw=1.2)
     hawk_circle((2.0, 1.5), 3.6, 3.0, 15.0, k=1 / 1.45)
 
-def cactus_limb(path, radii, ribs, side=(1.0, 0.0, 0.0), color='sage', pleat=0.78):
+def cactus_limb(path, radii, ribs, side=(1.0, 0.0, 0.0), color='sage', pleat=0.78, faceted=False):
     """A ribbed cactus limb swept along glTF `path` (its radius at each point
-    in `radii`): a star in section, `ribs` points, each face flat, so the
+    in `radii`): a star in section, `ribs` points, so the
     pleats shade light and dark in turn as a saguaro's ribs do, closed over
     its tip in a low dome. `side` is the horizontal across the limb's own
     plane (an arm turns from out to up in it without twisting)."""
@@ -19805,6 +20058,15 @@ def cactus_limb(path, radii, ribs, side=(1.0, 0.0, 0.0), color='sage', pleat=0.7
     tip = bm.verts.new(P(*(pts[-1] + (pts[-1] - pts[-2]).normalized() * radii[-1] * 0.55)))
     for k in range(n):
         bm.faces.new((rings[-1][k], rings[-1][(k + 1) % n], tip))
+    # Share corners up the elbow, keeping each lengthwise pleat sharp.
+    # The crown rounds over the last ring without another seam.
+    if not faceted:
+        for f in bm.faces:
+            f.smooth = True
+        if not BOX_TIER or ribs > 3:
+            for a, b in zip(rings, rings[1:]):
+                for u0, u1 in zip(a, b):
+                    bm.edges.get((u0, u1)).smooth = False
     bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
     me = bpy.data.meshes.new('limb')
     bm.to_mesh(me)
@@ -19813,7 +20075,7 @@ def cactus_limb(path, radii, ribs, side=(1.0, 0.0, 0.0), color='sage', pleat=0.7
     bpy.context.scene.collection.objects.link(o)
     return paint(o, color)
 
-def saguaro(at, h, arms=((0.0, 0.45, 0.55),), yaw=0.0, ribs=(5, 4), bloom=False):
+def saguaro(at, h, arms=((0.0, 0.45, 0.55),), yaw=0.0, ribs=(5, 4), bloom=False, faceted=False):
     """A saguaro `h` tall, the desert's own tall plant, in its dusty
     grey-green (the atlas's `sage`): a ribbed column swelling a little to
     its shoulder and rounded over its crown, each of its `arms` (turn about
@@ -19824,9 +20086,13 @@ def saguaro(at, h, arms=((0.0, 0.45, 0.55),), yaw=0.0, ribs=(5, 4), bloom=False)
     flowers."""
     x, y, z = at
     r = 0.075 * h
-    lean = ribs[0] < 5                                           # the scatter's: a ring fewer
-    cactus_limb([(x, y - 0.1, z)] + ([] if lean else [(x, y + 0.5 * h, z)]) + [(x, y + 0.88 * h, z), (x, y + 0.97 * h, z)],
-                [r * 0.95] + ([] if lean else [r]) + [r * 0.95, r * 0.62], ribs[0])
+    short = BOX_TIER and ribs[1] == 2 and not faceted
+    profile = [(0.5, 1)] if ribs[0] >= 5 else []
+    if not short:
+        profile.append((0.88, 0.95))
+    profile.append((0.97, 0.84 if short else 0.62))
+    cactus_limb([(x, y - 0.1, z)] + [(x, y + t * h, z) for t, _ in profile],
+                [r * 0.95] + [r * k for _, k in profile], ribs[0], faceted=faceted)
     ra = r * 0.72
     for a, at_h, up in arms:
         a += yaw
@@ -19836,10 +20102,16 @@ def saguaro(at, h, arms=((0.0, 0.45, 0.55),), yaw=0.0, ribs=(5, 4), bloom=False)
         def out(d, dy):
             return (x + c * d, ey + dy, z - sn * d)
         top = re + h * up
+        if short:
+            # One ring at the elbow of a four-sided Lite arm, tapering
+            # straight to the crown. The shoulder stays inside the trunk.
+            cactus_limb([out(0, 0), out(reach, 0.4 * re), out(reach, top)],
+                        [ra, ra * 1.12, ra * 0.8], ribs[1], side=(sn, 0, c))
+            continue
         bend = (30, 60) if ribs[1] > 3 else ()                   # the elbow's facets
         arc = [out(reach - re * (1 - math.sin(math.radians(f))), re * (1 - math.cos(math.radians(f)))) for f in bend]
         cactus_limb([out(0.0, 0.0), out(reach - re, 0.0)] + arc + [out(reach, re), out(reach, top - ra), out(reach, top)],
-                    [ra * 0.9, ra] + [ra * 1.04] * len(arc) + [ra, ra * 0.95, ra * 0.62], ribs[1], side=(sn, 0.0, c))
+                    [ra * 0.9, ra] + [ra * 1.04] * len(arc) + [ra, ra * 0.95, ra * 0.62], ribs[1], side=(sn, 0.0, c), faceted=faceted)
     if bloom:
         # the blossoms, a ring of cream cups on short stalks, their feet in
         # the crown's dome and their mouths turned up and out (round 42: three
@@ -19873,12 +20145,12 @@ def brush(at, k=1.0, yaw=0.0):
     sphere(0.55 * k, (x, y + 0.12 * k, z), 'olive', scale=(1.0, 0.62, 0.9), yaw=yaw)
     sphere(0.4 * k, (x + 0.5 * k * math.cos(yaw), y + 0.08 * k, z + 0.32 * k), 'sage', scale=(1.0, 0.6, 1.0), yaw=yaw + 0.5)
 
-def barrel_cactus(at, k=1.0):
+def barrel_cactus(at, k=1.0, faceted=False):
     """A barrel cactus a knee high: a ribbed drum, its crown in flower."""
     x, y, z = at
     r = 0.24 * k
     cactus_limb([(x, y - 0.03, z), (x, y + 0.16 * k, z), (x, y + 0.32 * k, z), (x, y + 0.4 * k, z)],
-                [r * 0.8, r, r * 0.92, r * 0.55], 6)
+                [r * 0.8, r, r * 0.92, r * 0.55], 6, faceted=faceted)
     for i in range(3):
         a = 2.1 * i + x
         box((0.1 * k, 0.07 * k, 0.1 * k), (x + 0.07 * k * math.cos(a), y + 0.46 * k, z + 0.07 * k * math.sin(a)),
@@ -20490,7 +20762,7 @@ def lite_too(*names):
 # of the groves and stands (palm()); Driftwood's marram in three-bladed
 # tussocks, its ghost wood on three limbs a tree and its drying racks with
 # half the fish, each twice as broad; Riptide's camp on the vans' plainer
-# wheels and its town's windows without their frames.
+# wheels and its town's windows without their sash bars.
 lite_too('ghost-wood', 'fish-racks', 'reef-shelf', 'tidepool-headland', 'reef-stacks', 'seal-rock', 'rock-poolers-park', 'pirate-stockade',
          'jungle-grove', 'palm-stand', 'dune-marram', 'dune-fence-a', 'dune-fence-b',
          'surf-campers', 'seafront-hotel', 'seafront-terrace', 'seafront-cafe', 'lifeboat-station')
@@ -23398,16 +23670,16 @@ def loft(path, radii, color, side=(0.0, 0.0, 1.0), n=6, turn=0.0, bury=0):
     bpy.context.scene.collection.objects.link(o)
     return paint(o, color)
 
-def range_cow(at, yaw=0.0, coat=0x8a5a3c, patch=None, face=0xf8f8fb, k=1.0, pose='graze', life=None, udder=False):
+def range_cow(at, yaw=0.0, coat=0x8a5a3c, patch=None, face=0xf8f8fb, k=1.0, pose='graze', life=None, udder=False, rounded=False):
     """One of the cattle, about a car long at `k` 1 (a calf 0.6), facing +X
     turned by `yaw` (fig_quad). `face`: a Hereford's white, or
     the coat's; `patch` saddles it with a second colour. `pose`: `graze`,
     `up`, `drink` (the muzzle over a tank's rim) or `lie`; `life` hinges
     the head and neck. `udder` (a dairy cow's) hangs one under the flank.
-    The plainer build in both tiers, as the flock (flock()): the look the
-    user picked beside the fuller one; the head's life stays."""
+    Both tiers use straight legs. The dairy herd opts into the rounded
+    faces and coats. The head's hinge is the same in either style."""
     with lite_parts(True):
-        F = fig_quad('cow', at, yaw, coat, k=k, pose=pose, life=life, patch=patch, face=face)
+        F = fig_quad('cow', at, yaw, coat, k=k, pose=pose, life=life, patch=patch, face=face, rounded=rounded)
     if udder and pose != 'lie':
         F.block((0.13, 0.09, 0.13), (-0.2, 0.27), 0xf2bf99)['chamfer'] = 1     # (round-edged: not an ear or a horn)
 
@@ -23457,14 +23729,14 @@ def crag_saguaros():
     # the start's landmark). They drape, so they stand on the ground as drawn.
     def stand():
         ribs = (3, 2) if LITE else (5, 4)                        # the box's stand in the scatter's few ribs
-        saguaro((0.0, 0, 0.0), 4.6, arms=((0.3, 0.36, 0.42), (3.5, 0.48, 0.36), (1.9, 0.6, 0.26)), bloom=not LITE, ribs=ribs)
-        saguaro((1.3, 0, -1.6), 3.3, arms=((2.2, 0.45, 0.36),), ribs=ribs)
-        saguaro((-1.2, 0, 2.0), 2.6, arms=((4.6, 0.5, 0.34),), ribs=ribs)
+        saguaro((0.0, 0, 0.0), 4.6, arms=((0.3, 0.36, 0.42), (3.5, 0.48, 0.36), (1.9, 0.6, 0.26)), bloom=not LITE, ribs=ribs, faceted=True)
+        saguaro((1.3, 0, -1.6), 3.3, arms=((2.2, 0.45, 0.36),), ribs=ribs, faceted=True)
+        saguaro((-1.2, 0, 2.0), 2.6, arms=((4.6, 0.5, 0.34),), ribs=ribs, faceted=True)
         ocotillo((1.6, 0, 1.4), 1.8, seed=2)
         brush((-1.4, 0, -1.1), 0.9)
         brush((2.4, 0, 0.3), 0.7, yaw=1.1)
-        barrel_cactus((0.6, 0, 2.6), 1.1)
-        barrel_cactus((-0.4, 0, -2.4), 0.9)
+        barrel_cactus((0.6, 0, 2.6), 1.1, faceted=True)
+        barrel_cactus((-0.4, 0, -2.4), 0.9, faceted=True)
     draped('cacti', stand)
 
 def crag_caprocks(tiers, extent):
@@ -24909,6 +25181,19 @@ def sidewinder_samples(name):
         line = line[::2] + ([line[-1]] if (len(line) - 1) % 2 else [])
     return line, i0 * SW_STEP
 
+def tank_badge(x, y, z, side):
+    """The company's enamel badge. Seat its rim in the curved tank and
+    paint the disc and drop on the front, with no backs inside the rim."""
+    n = 8 if LITE else 10
+    cyl(0.37, 0.21, (x + side * 0.44, y, z), 'red', segs=n, axis='across',
+        yaw=0 if side > 0 else math.pi, smooth=True)
+    def paint_face(dx, yz, color):
+        verts = [(x + side * dx, y + dy, z + dz) for dy, dz in yz]
+        rowed(skin(verts, [tuple(range(len(verts)))], color, (side, 0, 0)), 2)
+    paint_face(0.66, [(0.31 * math.sin(i * math.tau / n), 0.31 * math.cos(i * math.tau / n)) for i in range(n)], 'white')
+    paint_face(0.67, [(0.21, 0), (-0.02, 0.14), (-0.13, 0.11), (-0.19, 0),
+                      (-0.13, -0.11), (-0.02, -0.14)], 'red')
+
 @rounded_over()
 def sidewinder_tank_car(at, color):
     """A tank car on its bogies, along +Z, its middle at `at` (rail height):
@@ -24918,21 +25203,19 @@ def sidewinder_tank_car(at, color):
     for sz in (-1.25, 1.25):                                     # the bogies, their wheels
         box((0.9, 0.3, 0.95), (x, y + 0.2, z + sz), 'dark')
         for dz in (-0.3, 0.3):
-            for sx in (() if LITE else (-0.42, 0.42)):                # the box draws the bogie, not its wheels
-                cyl(0.2, 0.08, (x + sx, y + 0.2, z + sz + dz), 'slate', segs=8, axis='across')
+            for sx in (() if LITE else (-0.50, 0.42)):                # the box draws the bogie, not its wheels
+                cyl(0.2, 0.08, (x + sx, y + 0.2, z + sz + dz), 'slate', segs=8, axis='across', smooth=True)
     box((0.8, 0.14, 3.6), (x, y + 0.42, z), 'dark')              # the underframe
-    cyl(0.62, 3.2, (x, y + 1.05, z - 1.6), color, segs=12, axis='along', stem=True, smooth=True)
-    cyl(0.62, 0.22, (x, y + 1.05, z + 1.6), color, r2=0.4, segs=12, axis='along', smooth=True, stem=True)   # its heads
-    cyl(0.4, 0.22, (x, y + 1.05, z - 1.82), color, r2=0.62, segs=12, axis='along', smooth=True, stem=True)
-    cyl(0.26, 0.24, (x, y + 1.62, z), 'grey', segs=10)          # the dome
+    cyl(0.62, 3.2, (x, y + 1.05, z - 1.6), color, segs=10, axis='along', stem=True, smooth=True, caps=False)
+    cyl(0.62, 0.22, (x, y + 1.05, z + 1.6), color, r2=0.4, segs=10, axis='along', smooth=True, stem=True)   # its heads
+    cyl(0.4, 0.22, (x, y + 1.05, z - 1.82), color, r2=0.62, segs=10, axis='along', smooth=True, stem=True)
+    cyl(0.26, 0.24, (x, y + 1.62, z), 'grey', segs=8, smooth=True)  # the dome
     box((0.3, 0.06, 3.0), (x, y + 1.7, z), 'grey')               # the walkway
-    for side, yaw in ((0.6, 0.0), (-0.6, math.pi)):
-        if LITE:                                                 # the mark as two discs, its drop left off
-            fx, fz = math.cos(yaw), -math.sin(yaw)
-            cyl(0.37, 0.08, (x + side, y + 1.05, z), 'red', segs=8, axis='across', yaw=yaw)
-            cyl(0.32, 0.04, (x + side + 0.07 * fx, y + 1.05, z + 0.07 * fz), 'white', segs=8, axis='across', yaw=yaw)
-        else:
-            emblem((x + side, y + 1.05, z), yaw, 0.32, d=0.08)
+    for side in (-1, 1):
+        tank_badge(x, y + 1.05, z, side)
+        if not LITE:
+            cyl(0.64, 0.09, (x, y + 1.05, z + side * 1.16 - 0.045), 'slate',
+                segs=10, axis='along', smooth=True, caps=False)
 
 @rounded_over()
 def sidewinder_loco(at):
@@ -24941,8 +25224,8 @@ def sidewinder_loco(at):
     for sz in (-1.3, 1.3):
         box((0.95, 0.34, 1.1), (x, y + 0.22, z + sz), 'dark')
         for dz in (-0.32, 0.32):
-            for sx in (() if LITE else (-0.44, 0.44)):
-                cyl(0.22, 0.08, (x + sx, y + 0.22, z + sz + dz), 'slate', segs=8, axis='across')
+            for sx in (() if LITE else (-0.52, 0.44)):
+                cyl(0.22, 0.08, (x + sx, y + 0.22, z + sz + dz), 'slate', segs=8, axis='across', smooth=True)
     box((1.0, 0.18, 4.0), (x, y + 0.48, z), 'dark')               # the frame
     box((0.82, 0.9, 2.5), (x, y + 1.02, z + 0.65), 'red')['share'] = 0.1   # the long hood, softened (a fifth puffed it up)
     for sx in (-0.39, 0.39):
@@ -28224,7 +28507,15 @@ def windows(o, face, half, w, h, cols, rows, y0, glass=0x8ecae6):
         for c in range(cols):
             u = (c + 0.5) / cols * w - w / 2
             v = y0 + (r + 0.5) / rows * h
-            face_rect(o, face, half + 0.012, u - 0.17, u + 0.17, v - 0.22, v + 0.22, glass)
+            # A few warm rooms among reflections of the playroom sky.
+            # Paint varies per window without changing the quad count.
+            light = hash01(o.location.x, o.location.y, r, c)
+            tint = 'yellow' if light < 0.13 else 'blue' if light < 0.26 else glass
+            pane = face_rect(o, face, half + 0.012, u - 0.17, u + 0.17, v - 0.22, v + 0.22, tint)
+            # Keep each pane's ramp until shade(), then join all the paint.
+            pane.name = 'pane'
+            pane['vrows'] = [6., 6., 0., 0.] if tint == 'yellow' else [18., 15., 0., 3.]
+            pane['group'] = 'windows'
 
 def skyscraper(x, z, w, d, h, body, roof, faces, top='slab'):
     """A wooden toy tower block: a tall painted block with rows of windows
@@ -28247,16 +28538,30 @@ def skyscraper(x, z, w, d, h, body, roof, faces, top='slab'):
         cyl(min(w, d) * 0.3, 1.6, (x, h + 0.3, z), roof, r2=0.04, segs=4, yaw=math.pi / 4)
 
 def wooden_tree(x, z, k=1.0):
-    cyl(0.14 * k, 0.7 * k, (x, 0, z), 0x9a7b55, segs=4 if LITE else 6)
-    cyl(0.6 * k, 1.5 * k, (x, 0.6 * k, z), 0x6cbf6c, r2=0.05, segs=5 if LITE else 8)
+    """Turned wooden fir, with a dark rim under each skirt. Both tiers
+    use the same profile. The post ends inside the lower tier."""
+    cyl(0.14 * k, 0.7 * k, (x, 0, z), 'brown', segs=5, stem=True, smooth=True, caps=False)
+    n = 5 if LITE else 7
+    profile = ((0, 0.6, 28), (0.6, 0.6, 22), (0.31, 1.31, 6), (0.48, 1.29, 19), (0, 2.1, 0))
+    faces = []
+    if LITE:
+        profile = (profile[0], profile[1], profile[-1])
+    for i, (a, b) in enumerate(zip(profile, profile[1:])):
+        faces += own_band('green', a, b, n, i)
+    o = own_shell('fir', faces, smooth=True)
+    o.location = P(x, 0, z)
+    o.scale = (k, k, k)
 
 def traffic_light(x, z, yaw):
-    """A toy traffic light on its post, its lamps to (cos yaw, -sin yaw)."""
-    box((BAR, 1.6, BAR), (x, 0.8, z), 0x38383d)
+    """Round lamps printed on a wooden post. One lamp is lit, with the
+    other two low on their colour ramps."""
+    box((BAR, 1.6, BAR), (x, 0.8, z), 'dark')
     with transformed((x, 0, z), yaw):
-        box((0.3, 0.75, 0.3), (x + 0.12, 1.75, z), 0x38383d)
-        for k, c in enumerate((0xff5040, 0xf2c14e, 0x6cbf6c)):
-            box((0.06, 0.16, 0.16), (x + 0.29, 2.0 - k * 0.24, z), c)
+        box((0.3, 0.75, 0.3), (x + 0.12, 1.75, z), 'dark')
+        for k, c in enumerate(('red', 'yellow', 'green')):
+            circle = [(x + 0.283, 1.98 - k * 0.23 + 0.091 * math.cos(a), z + 0.091 * math.sin(a))
+                      for a in (i * math.pi / 4 for i in range(8))]
+            rowed(skin(circle, [tuple(range(8))], c, (1, 0, 0)), 1 if k == 2 else 21)
 
 def rug(x0, x1, z0, z1, streets, parks, name):
     """A city play rug lying on the floor: the cream mat with its blue
@@ -28467,35 +28772,46 @@ def block_town():
     merge_paint()
     keep_light(0.1)
 
+def town_wheels(x, z, along_x, side, spacing, r, w):
+    # The bus and van share one turned wheel. Six sides at this size
+    # leave room for a painted hub on the outward face.
+    for sign in (-1, 1):
+        for off in (-spacing, spacing):
+            a = side * sign
+            px, pz = (x + off, z + a) if along_x else (x + a, z + off)
+            base = (px, r, pz - w / 2) if along_x else (px - w / 2, r, pz)
+            cyl(r, w, base, 'dark', segs=6, axis='along' if along_x else 'across', smooth=True)
+            at = local(px, pz, math.pi / 2 if not along_x else 0)
+            rim = [at(0.54 * r * math.cos(t), r + 0.54 * r * math.sin(t), (w / 2 + 0.01) * sign)
+                   for t in (i * math.pi / 3 for i in range(6))]
+            rowed(skin(rim, [tuple(range(6))], 'cream', (0, 0, sign) if along_x else (sign, 0, 0)), 2)
+
 def toy_bus(x, z, color, along_x=False):
-    """A toy town bus, twice a racer's length and taller, its windows in a
-    band down both sides: parked in a street it reads as a bus, never a
-    rival."""
-    def P2(a, b):
-        return (x + b, z + a) if along_x else (x + a, z + b)
-    for sa in (-1, 1):
-        for sb in (-0.65, 0.65):
-            px, pz = P2(sa * 0.36, sb)
-            toy_wheel(px, pz, 0.15, 0.12, along_x)
-    px, pz = P2(0, 0)
-    box((2.1, 0.8, 0.74) if along_x else (0.74, 0.8, 2.1), (px, 0.62, pz), color)
-    box((1.7, 0.24, 0.76) if along_x else (0.76, 0.24, 1.7), (px, 0.78, pz), 0x8ecae6)
-    px, pz = P2(0, 1.06)
-    box((0.04, 0.3, 0.6) if along_x else (0.6, 0.3, 0.04), (px, 0.75, pz), 0x8ecae6)
+    # Five passenger windows and a stripe printed down each side.
+    before = set(bpy.context.scene.objects)
+    town_wheels(x, z, along_x, 0.36, 0.65, 0.15, 0.12)
+    yaw = math.pi / 2 if along_x else 0
+    at = local(x, z, yaw)
+    box((0.74, 0.8, 2.1), at(0, 0.62, 0), color, yaw=yaw)
+    for side in (-1, 1):
+        out = (0, 0, -side) if along_x else (side, 0, 0)
+        for i in range(5):
+            pane = [at(side * 0.385, y, (i - 2) * 0.38 + dz)
+                    for dz, y in ((-0.155, 0.64), (0.155, 0.64), (0.155, 0.91), (-0.155, 0.91))]
+            skin(pane, [(0, 1, 2, 3)], 'blue', out)['vrows'] = [20., 20., 2., 2.]
+        stripe = [at(side * 0.385, y, dz) for dz, y in ((-1, 0.43), (1, 0.43), (1, 0.53), (-1, 0.53))]
+        rowed(skin(stripe, [(0, 1, 2, 3)], 'red', out), 1)
+    box((0.6, 0.3, 0.04), at(0, 0.75, 1.06), 'blue', yaw=yaw)
+    group(set(bpy.context.scene.objects) - before, 'parked_%.1f_%.1f' % (x, z))
 
 def toy_van(x, z, color, along_x=False):
-    """A boxy toy delivery van, taller than a racer, its windscreen to +Z
-    (or +X along_x)."""
-    def P2(a, b):
-        return (x + b, z + a) if along_x else (x + a, z + b)
-    for sa in (-1, 1):
-        for sb in (-0.4, 0.4):
-            px, pz = P2(sa * 0.3, sb)
-            toy_wheel(px, pz, 0.14, 0.1, along_x)
-    px, pz = P2(0, -0.08)
-    box((1.15, 0.7, 0.62) if along_x else (0.62, 0.7, 1.15), (px, 0.55, pz), color)
-    px, pz = P2(0, 0.5)
-    box((0.04, 0.24, 0.5) if along_x else (0.5, 0.24, 0.04), (px, 0.72, pz), 0x8ecae6)
+    before = set(bpy.context.scene.objects)
+    town_wheels(x, z, along_x, 0.3, 0.4, 0.14, 0.1)
+    yaw = math.pi / 2 if along_x else 0
+    at = local(x, z, yaw)
+    box((0.62, 0.7, 1.15), at(0, 0.55, -0.08), color, yaw=yaw)
+    box((0.5, 0.24, 0.04), at(0, 0.72, 0.5), 'blue', yaw=yaw)
+    group(set(bpy.context.scene.objects) - before, 'parked_%.1f_%.1f' % (x, z))
 
 NEUTRAL = (0xfdf4de, 0xf2bf99, 0x868ba1)   # the town's vehicles: cream, beech, grey, never a racer's livery
 
@@ -32219,6 +32535,275 @@ lite_too(
 
 # Round 51's Playroom pieces
 lite_too('p51-defenders-camp')
+
+# Keep the elbows intact on the scattered cacti in Lite.
+lite_too('cactus-saguaro', 'cactus-spear')
+
+# Small groups beside the road. Each is a single static mesh, draped on
+# the drawn ground except for the stacking toy on the playroom floor.
+@piece(1.0)
+@plain
+def surf_rack():
+    """Riptide's longboards propped against a timber rail. The two faces
+    of a board share a stripe down the centre, tapering into the nose."""
+    def build():
+        for z in (-1.6, 1.6):
+            box((0.16, 1.55, 0.16), (-0.25, 0.6, z), 'palmwood')
+        box((0.18, 0.18, 3.65), (-0.25, 1.13, 0), 'brown')
+        for z, h, color, stripe, lean in ((-1.09, 2.45, 'red', 'cream', 0.14), (-0.35, 2.1, 'yellow', 'red', 0.28),
+                                          (0.41, 2.55, 'blue', 'white', 0.19), (1.14, 2.24, 'cream', 'orange', 0.09)):
+            # Bent profile with a broad tail and a pointed nose.
+            profile = [(0.19, -0.1), (0.31, h * 0.43), (0.25, h * 0.8), (0, h)]
+            rim = [(z + w, y) for w, y in profile] + [(z - w, y) for w, y in profile[-2::-1]]
+            cx = -0.12 + 1.13 * math.tan(lean)
+            board = prism(rim, 0, 0.11, color)
+            place(board, (cx, 0, 0), roll=-lean)
+            line = prism([(z - 0.052, -0.08), (z + 0.052, -0.08), (z + 0.052, 0.85 * h),
+                          (z, 0.97 * h), (z - 0.052, 0.85 * h)], 0, 0.135, stripe)
+            place(line, (cx, 0, 0), roll=-lean)
+    draped('rack', build)
+
+@piece(1.0)
+@plain
+def snow_saplings():
+    def build():
+        for x, z, kind, height in ((0.25, -2.0, 'c', 2.35), (-0.3, -0.55, 'b', 3.8), (0.14, 1.98, 'a', 2.9)):
+            snow_fir(kind, (x, -0.19, z), height)
+        powder_drift(0.0, -0.5, 1.0, 2.05, 0.46, subdiv=1)
+    draped('saplings', build)
+
+def cut_roll(at, yaw, radius, length, shell, core, row):
+    """Octagonal log or bale along local X. Each end is a single fan,
+    with the darker heart shaded into the same atlas ramp as its edge."""
+    faces = own_band(shell, (radius, 0, 9), (radius, length, 9), 8, 'side')
+    for y, side in ((0, -1), (length, 1)):
+        rim, centre = (radius, y, row), (0, y, row + 14)
+        a, b = (rim, centre) if side > 0 else (centre, rim)
+        faces += own_band(core, a, b, 8, side)
+    place(own_shell('roll', faces, smooth=True), at, yaw=yaw, roll=math.pi / 2)
+
+@piece(1.0)
+@plain
+def harvest_rolls():
+    """A stack and an outlier. The bindings are open sleeves and the
+    cut straw darkens towards the centre of each roll."""
+    def build():
+        for x, y, z, yaw in ((0, 0.67, -2.5, 0), (0, 0.67, -1.02, 0), (0, 1.92, -1.76, 0),
+                             (0.24, 0.67, 1.05, 0.45), (-0.44, 0.67, 4.12, -0.72)):
+            at = local(x, z, yaw)
+            cut_roll(at(-0.86, y, 0), yaw, 0.76, 1.72, 'yellow', 'yellow', 0)
+            for s in (-1, 1):
+                cyl(0.785, 0.085, at(s * 0.48 - 0.04, y, 0), 'ochre', axis='across', yaw=yaw, caps=False, smooth=True)
+    draped('harvest', build)
+
+@piece(1.0)
+@plain
+def mill_logs():
+    """Fresh cuts waiting upstream of the sawmill. Offset the ends down
+    the length of the stack and vary the sapwood inside the bark."""
+    def build():
+        for i, n in enumerate((4, 3, 2)):
+            for j in range(n):
+                y, z = 0.33 + i * 0.63, (j - (n - 1) / 2) * 0.73
+                length = 2.16 + 0.24 * math.sin(5 * i + j)
+                cut_roll((-1.14, y, z), 0, 0.38, length, 'bark', 'tan', 3 + 2 * ((i + j) % 3))
+        for z in (-1.55, 1.55):
+            box((0.18, 1.62, 0.18), (0.46, 0.7, z), 'brown')
+        for x, z, k in ((-0.46, -3.2, 0.8), (0.15, 2.82, 0.68)):
+            lawn_alder(x, z, k * REAL, z)
+    draped('logs', build)
+
+@piece(1.0)
+def stacking_rings():
+    """Helix's stacking toy. The underside of each smaller ring sits
+    inside the one below, so only its outer curve and top show."""
+    faces = []
+    for i, color in enumerate(('purple', 'blue', 'green', 'yellow', 'orange', 'red')):
+        r, y = 1.64 - i * 0.18, 0.73 * i
+        profile = [(r - 0.16, y, 19), (r, y + 0.16, 10), (r, y + 0.56, 4), (r - 0.16, y + 0.73, 1),
+                   (0.33, y + 0.73, 4)]
+        for a, b in zip(profile, profile[1:]):
+            faces += own_band(color, a, b, 12, i)
+    own_shell('rings', faces, smooth=True)
+    cyl(0.34, 4.68, (0, 0, 0), 'cream', smooth=True, stem=True)
+    trees_round(sphere(0.5, (0, 4.76, 0), 'yellow', flat=False))
+    join_still('stack')
+
+# Trackside scenes. Each rests on the drawn terrain as a single mesh.
+@piece(1.0)
+@plain
+def groomer():
+    """Powder's parked snowcat. Facing back down the piste, the wide
+    blade at -Z and the tiller behind the engine at +Z."""
+    def build():
+        for side in (-1, 1):
+            # A continuous track with clipped ends and the road wheels
+            # painted on the outside. Its bottom edge beds into the snow.
+            outline = [(-1.32, 0.21), (-1.09, -0.07), (1.13, -0.07),
+                       (1.36, 0.23), (1.18, 0.52), (-1.15, 0.52)]
+            prism(outline, side * 0.74, 0.46, 'dark')
+            for z in (-0.93, -0.31, 0.31, 0.93):
+                rim = [(side * 0.984, 0.23 + 0.205 * math.cos(a), z + 0.205 * math.sin(a))
+                       for a in (i * math.pi / 4 for i in range(8))]
+                rowed(skin(rim, [tuple(range(8))], 'grey', (side, 0, 0)), 9)
+            box((0.51, 0.09, 2.45), (side * 0.74, 0.55, 0.02), 'red')
+            beam((side * 0.52, 0.42, -1.0), (side * 0.68, 0.24, -1.63), 0.13, 'grey')
+        box((1.21, 0.41, 2.25), (0, 0.61, 0.04), 'red')
+        box((1.14, 0.38, 0.93), (0, 0.89, 0.68), 'slate')
+        # Raked windscreen with a light top and dark foot.
+        cab = prism([(-1.16, 0.8), (0.17, 0.8), (0.11, 1.56), (-0.9, 1.56)], 0, 1.32, 'blue')
+        cab['vrows'] = [26., 28., 6., 0.] * 2
+        beam((0, 0.8, -1.17), (0, 1.56, -0.91), 0.065, 'slate')
+        for side in (-1, 1):
+            x = side * 0.65
+            beam((x, 0.8, -1.16), (x, 1.56, -0.9), 0.105, 'red')
+            box((0.095, 0.79, 0.13), (x, 1.16, 0.11), 'red')
+            rowed(box((0.25, 0.13, 0.12), (side * 0.42, 1.61, -0.97), 'cream'), 0)
+        box((1.49, 0.13, 1.16), (0, 1.59, -0.4), 'red')
+        cyl(0.115, 0.2, (0, 1.65, -0.36), 'orange', segs=6, smooth=True)
+        for z in (0.44, 0.63, 0.82):
+            box((0.96, 0.07, 0.1), (0, 1.09, z), 'dark')
+        box((2.44, 0.67, 0.16), (0, 0.33, -1.67), 'grey', pitch=0.16)
+        box((2.49, 0.12, 0.2), (0, 0.64, -1.72), 'yellow')
+        box((1.92, 0.26, 0.43), (0, 0.23, 1.45), 'red')
+        powder_drift(0.24, -1.91, 1.33, 0.65, 0.38, subdiv=1)
+    draped('groomer', build)
+
+@piece(1.0)
+@plain
+def cocoa_hut():
+    """Flurry's hot chocolate kiosk at the foot of the ski jump.
+    A red enamel cup sits on the snowy ridge above the open hatch."""
+    def build():
+        box((1.64, 1.85, 2.48), (0, 0.77, 0), 'brown')
+        box((0.08, 0.84, 1.88), (0.83, 1.08, 0), 'dark')
+        box((0.44, 0.1, 2.15), (0.98, 0.68, 0), 'tan')
+        for side in (-1, 1):
+            box((0.14, 1.65, 0.14), (0.83, 0.77, side * 1.05), 'palmwood')
+            win = box((0.88, 0.65, 0.08), (0, 1.03, side * 1.25), 'yellow')
+            win['ramp'] = 0.32
+            box((0.1, 0.7, 0.1), (0, 1.03, side * 1.27), 'brown')
+            box((1.35, 0.16, 2.95), (side * 0.59, 1.83, 0), 'red', roll=side * 0.37)
+            snowy(box((1.32, 0.17, 2.9), (side * 0.62, 1.97, 0), 'snow', roll=side * 0.37), 0.22)
+        box((0.24, 0.88, 0.28), (-0.47, 2.08, 0.78), 'slate')
+        snowy(box((0.34, 0.1, 0.36), (-0.47, 2.55, 0.78), 'snow'), 0.15)
+        cyl(0.33, 0.57, (0, 2.19, -0.2), 'red', r2=0.42, smooth=True, segs=10)
+        cyl(0.44, 0.08, (0, 2.73, -0.2), 'white', smooth=True, segs=10)
+        cyl(0.37, 0.04, (0, 2.79, -0.2), 'bark', smooth=True, segs=10)
+        # Open handle, anchored at both ends in the side of the cup.
+        tube([(0, 2.5 + 0.18 * math.sin(t), 0.12 + 0.3 * math.cos(t))
+              for t in (math.pi * i / 6 for i in range(-3, 4))], 0.053, 'red', res=2, smooth=True, wire=True)
+        # A warmly lit shelf behind the hatch.
+        rowed(box((0.07, 0.37, 1.72), (0.881, 1.27, 0), 'yellow'), 8)
+        box((0.08, 0.07, 1.78), (0.892, 1.055, 0), 'tan')
+        for z, color in ((-0.64, 'cream'), (-0.37, 'red'), (0.49, 'cream')):
+            cyl(0.085, 0.19, (0.93, 1.08, z), color, segs=5, smooth=True)
+        for i, color in enumerate(('red', 'cream', 'red')):
+            cyl(0.08, 0.17, (1.02, 0.73, -0.64 + i * 0.23), color, segs=6, smooth=True)
+        for i in range(4):
+            box((0.16, 1.55, 0.09), (0.37 + i * 0.21, 0.7, -1.57), ('blue', 'yellow')[i // 2], pitch=-0.26)
+        powder_drift(0, 1.38, 0.97, 0.64, 0.43, subdiv=1)
+    draped('kiosk', build)
+    # A packed footpath from the hatch, round the drift on the right
+    # and up to the ski jump's scoreboard. In the kiosk's frame the
+    # board stands at (-9.87, 9.09). Stay outside the landing fence.
+    walk = [(0.8, -0.3), (1.31, -0.25), (1.61, -0.06), (1.75, 0.28), (1.76, 0.89),
+            (1.57, 1.61), (1.25, 2.1), (0.78, 2.52), (-0.25, 2.93), (-2.65, 3.32),
+            (-5.1, 4.26), (-7.35, 5.85), (-8.86, 7.64), (-9.2, 9.05)]
+    draped('floor', lambda: lane_sheet(walk, 0.94))
+
+@piece(1.0)
+@plain
+def ice_survey():
+    """A field station on Glacier's crossing. A little solar panel feeds
+    the instrument box below the mast. The sample crates ride on a sled."""
+    def build():
+        cargo_sledge(0.0, -1.3, 'crates')
+        for i in range(5):
+            box((0.14, 0.68, 0.14), (0, 0.31 + i * 0.68, 1.04), ('red', 'white')[i % 2])
+        for z in (0.26, 1.84):
+            beam((0, 1.5, 1.04), (0, -0.06, z), 0.09, 'slate')
+        box((0.38, 0.58, 0.53), (0.14, 0.89, 1.04), 'orange')
+        # Hinge the high edge to the mast, with a triangular bracket
+        # under the lower edge. The panel slopes down towards the road.
+        tilt = math.radians(35)
+        c, s = math.cos(tilt), math.sin(tilt)
+        def panel(run, side, lift=0):
+            return (0.07 + c * run + s * lift, 2.26 - s * run + c * lift, 1.04 + side)
+        box((0.94, 0.08, 1.36), panel(0.47, 0), 'grey', roll=tilt)
+        beam((0, 1.34, 1.04), panel(0.74, 0, -0.045), 0.085, 'slate')
+        # Six flush prints, with the same slope as the backing plate.
+        for run in (0.25, 0.69):
+            for side in (-0.43, 0, 0.43):
+                cell = [panel(run + u, side + v, 0.053) for u, v in
+                        ((-0.2, -0.196), (-0.2, 0.196), (0.2, 0.196), (0.2, -0.196))]
+                skin(cell, [(0, 1, 2, 3)], 'blue', (s, c, 0))['vrows'] = [5., 3., 16., 21.]
+        box((0.09, 0.09, 1.31), (0, 3.2, 1.04), 'slate')
+        for z in (0.41, 1.67):
+            cyl(0.13, 0.34, (0, 3.06, z), 'orange', r2=0.18, segs=6, smooth=True)
+        powder_drift(-0.2, 1.23, 0.86, 1.12, 0.37, subdiv=1)
+    draped('survey', build)
+
+@piece(1.0)
+@plain
+def harbour_posts():
+    """Driftwood's landing. A striped lifebuoy on the high post,
+    a gull on the next and a slack mooring line between the bollards."""
+    def build():
+        posts = ((0.26, -2.52, 1.15), (0, -0.76, 2.28), (-0.27, 1.24, 1.66), (-0.65, 2.85, 0.93))
+        for i, (x, z, h) in enumerate(posts):
+            cyl(0.22, h + 0.27, (x, -0.27, z), 'brown', r2=0.19, segs=7, stem=True)
+            cyl(0.215, 0.14, (x, h - 0.16, z), 'cream', segs=7, smooth=True)
+            if i:
+                a, b, _ = posts[i - 1]
+                tube(sag((a, 0.81, b), (x, 0.81, z), 0.34, n=4), 0.055, 'palmwood', res=2, smooth=True)
+        gull((-0.27, 1.66, 1.24), yaw=0.64)
+        # One continuous four-sided section, alternating paint every
+        # quarter turn. The hole through the centre stays clear.
+        faces = []
+        profile = ((0.54, -0.08), (0.54, 0.08), (0.31, 0.08), (0.31, -0.08))
+        for j, (r, d) in enumerate(profile):
+            r1, d1 = profile[(j + 1) % 4]
+            band = own_band('red', (r, d, 4), (r1, d1, 4), 12, j)
+            for i, (color, pts, group) in enumerate(band):
+                faces.append(('cream' if i % 3 == 0 else color, pts, group))
+        place(own_shell('lifebuoy', faces, smooth=True), (0.265, 1.02, -0.76), roll=math.pi / 2)
+    draped('landing', build)
+
+@piece(1.0)
+@plain
+def ore_siding():
+    """The end of a wooden siding on the approach to Gulch's high road.
+    The second tub is still full. The first is ready to go back."""
+    def build():
+        for j in range(7):
+            box((1.48, 0.19, 0.28), (0, 0.045, j * 0.85 - 2.55), 'brown')
+        for side in (-1, 1):
+            box((0.125, 0.14, 5.65), (side * 0.45, 0.18, 0), 'slate')
+            box((0.19, 1.05, 0.19), (side * 0.61, 0.44, 2.55), 'brown')
+            beam((side * 0.61, 0.14, 1.88), (side * 0.61, 0.77, 2.55), 0.13, 'tan')
+        box((1.58, 0.24, 0.18), (0, 0.85, 2.46), 'brown')
+        for z in (-1.29, 0.94):
+            # Open steel tubs. One continuous lip joins the inside to
+            # the flared sides, with the floor dark below the rim.
+            box((0.86, 0.14, 1.7), (0, 0.69, z), 'slate')
+            for dz in (-0.58, 0.58):
+                for sd in (-1, 1):
+                    cut_roll((sd * 0.45 - 0.07, 0.53, z + dz), 0, 0.28, 0.14, 'dark', 'grey', 8)
+            sections = ((0.42, 0.62, 0.75), (0.67, 0.95, 1.53), (0.56, 0.84, 1.53), (0.36, 0.55, 0.93))
+            verts = [(sx * w, y, z + sz * d) for w, d, y in sections for sx, sz in ((-1, -1), (1, -1), (1, 1), (-1, 1))]
+            faces = [(0, 1, 2, 3), (15, 14, 13, 12)]
+            for a in (0, 4, 8):
+                for i in range(4):
+                    b, c = a + i, a + (i + 1) % 4
+                    faces.append((b, c, c + 4, b + 4))
+            tub = solid(verts, faces, 'grey')
+            tub['vrows'] = [row for row in (25., 6., 12., 31.) for _ in range(4)]
+            if z > 0:
+                for i, (x, dz, r) in enumerate(((0, -0.33, 0.48), (-0.19, 0.36, 0.39), (0.22, 0.25, 0.34))):
+                    trees_round(sphere(r, (x, 1.43, z + dz), ('ochre', 'tan', 'brown')[i],
+                                       flat=False, scale=(1.08, 0.87, 1.13), yaw=i))
+    draped('siding', build)
 
 os.makedirs(OUT_DIR, exist_ok=True)
 for name, fn in PIECES.items():

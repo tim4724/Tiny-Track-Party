@@ -1008,7 +1008,8 @@ export const TRACKS = {
       { model: 'set-k46-beach-chevron-left', u: 0.23819, lat: 8.6, yaw: 43.48, scale: 1.4 },
       { model: 'set-k46-beach-chevron-left', u: 0.24878, lat: 7.6, yaw: 43.83, scale: 1.4 },
       { model: 'set-k46-beach-chevron-left', u: 0.25937, lat: 7.3, yaw: 43.61, scale: 1.4 },
-      { model: 'set-k46-beach-chevron-left', u: 0.26995, lat: 6.8, yaw: 44.55, scale: 1.4 }
+      { model: 'set-k46-beach-chevron-left', u: 0.26995, lat: 6.8, yaw: 44.55, scale: 1.4 },
+      { model: 'set-harbour-posts', u: 0.05161, lat: -4.8, yaw: 180 }
     ],
     land: [
       // the dune pass: the long diagonal runs between two dunes, ONE long
@@ -1152,7 +1153,8 @@ export const TRACKS = {
       { model: 'set-pedalos', u: 0.2095, lat: -21.986, yaw: -180 },
       { model: 'set-lagoon-launch', u: 0.47144, lat: -17.002 },
       { model: 'set-ferry', u: 0.52181, lat: -52, yaw: 180 },
-      { model: 'set-beach-kites', u: 0.90426, lat: -17.465, yaw: -177.77 }
+      { model: 'set-beach-kites', u: 0.90426, lat: -17.465, yaw: -177.77 },
+      { model: 'set-surf-rack', u: 0.08957, lat: -4.8, yaw: 156 }
     ],
     land: [
       // the sea at the road from the patrol's tower round the bend and along
@@ -1254,7 +1256,9 @@ export const TRACKS = {
       { model: 'set-powder-verge-a', u: 0.23124, lat: -6.2, yaw: 180 },
       { model: 'set-powder-verge-b', u: 0.57869, lat: -6.196, yaw: -178.86 },
       { model: 'set-powder-verge-a', u: 0.668, lat: -6.2, yaw: 180 },
-      { model: 'set-powder-verge-b', u: 0.695, lat: -6.2, yaw: 180 }
+      { model: 'set-powder-verge-b', u: 0.695, lat: -6.2, yaw: 180 },
+      // Park beside the ski school, broadside to the approach into the bend.
+      { model: 'set-groomer', u: 0.56803, lat: -5.05, scale: 1.1 }
     ],
     land: [
       // the foothills at the start straight's and the east bend's kerb
@@ -1306,6 +1310,8 @@ export const TRACKS = {
       { model: 'set-log-cabin', u: 0.05044, lat: 12, yaw: 30 },
       { model: 'set-flurry-peaks-ne', u: 0.63957, lat: 44.998 },
       { model: 'set-flurry-peaks-sw', u: 0.12158, lat: 44.895, yaw: 1.63 },
+      // The cocoa hut's path ends at this jump's scoreboard. If either
+      // row moves, remeasure the walk in cocoa_hut() and bake it again.
       { model: 'set-ski-jump', u: 0.53999, lat: 19.589, yaw: 101.7 },
       { model: 'set-flurry-forest-a', u: 0.58398, lat: 9.11 },
       { model: 'set-flurry-forest-b', u: 0.65953, lat: 13.14 },
@@ -1341,7 +1347,9 @@ export const TRACKS = {
       // FIELDS_*, FARM_*, STREAM_*; the box keeps each one's bones)
       { model: 'set-flurry-fields', u: 0.76489, lat: 11.968, yaw: 3.46 },
       { model: 'set-flurry-stream', u: 0.81338, lat: 0 },
-      { model: 'set-flurry-farm', u: 0.90417, lat: -10, yaw: -180 }
+      { model: 'set-flurry-farm', u: 0.90417, lat: -10, yaw: -180 },
+      // Paired with set-ski-jump above.
+      { model: 'set-cocoa-hut', u: 0.51749, lat: 6.3, yaw: 16 }
     ],
     // A frozen stream runs from the village loop under the crossing down to
     // the lake. The village's ski jump is cut into the south shoulder of the
@@ -1461,7 +1469,8 @@ export const TRACKS = {
       // of the glacier's blue under each, `land`)
       { model: 'set-glacier-seracs-a', u: 0.13552, lat: -8.361, yaw: -179.88 },
       { model: 'set-glacier-seracs-b', u: 0.30076, lat: -8.503, yaw: -180 },
-      { model: 'set-glacier-seracs-a', u: 0.8142, lat: 8.501, yaw: 20.02 }
+      { model: 'set-glacier-seracs-a', u: 0.8142, lat: 8.501, yaw: 20.02 },
+      { model: 'set-ice-survey', u: 0.50968, lat: 10, yaw: 15 }
     ],
     // Each piece stands where a racer reads it from the chase camera (the
     // see:landmarks probe), not where the old sight-line score put it: the
@@ -1476,6 +1485,8 @@ export const TRACKS = {
     // straight at. The ice is set-glacier-tongue, faces on this ridge's crest:
     // as the ridge's tint it read as a colour gradient, the 9 u grid's wash.
     land: [
+      // The survey station sits on a snow shelf beside the raised straight.
+      { kind: 'ridge', u: 0.50968, lat: 10, len: 6, r: 8.5, h: 1.5, top: 0.45, near: 1.4 },
       { kind: 'ridge', u: 0.04959, lat: -126.101, yaw: 151, len: 60, r: 42, h: 28 },
       { kind: 'ridge', u: 0.9954, lat: -71.7, yaw: -122, z: 7, len: 136, r: 15, r1: 9, h: 5.5, h1: 1.2, top: 0.5 },
       { kind: 'ridge', u: 0.00926, lat: -51.4, yaw: -122, x: 8, z: -5, len: 80, r: 13, h: 11, h1: 3.5, top: 0.15 },
@@ -1615,7 +1626,10 @@ export const TRACKS = {
       // firs up the north-west face of the cirque's south slope to a ragged
       // treeline: the one bare dome the run to the last loop looked at (the
       // full tier's: the box's cells barely see it)
-      { model: 'set-avalanche-forest-m', u: 0.8699, lat: 28.174, yaw: -0.06, lite: false }
+      { model: 'set-avalanche-forest-m', u: 0.8699, lat: 28.174, yaw: -0.06, lite: false },
+      { model: 'set-snow-saplings', u: 0.11261, lat: -8.2, yaw: 180 },
+      { model: 'set-snow-saplings', u: 0.20356, lat: -9.1, yaw: 180 },
+      { model: 'set-snow-saplings', u: 0.23604, lat: 7.8, scale: 0.78 }
     ],
     // The mountains round the last loop, its outside a cirque the slide comes
     // down into: a spur off the western massif runs down to the kerb, the
@@ -1815,11 +1829,14 @@ export const TRACKS = {
       { model: 'set-hay-wain-oak', u: 0.51977, lat: 7.002, yaw: 0, scale: 1.35 },
       { model: 'set-kite-flyers', u: 0.71571, lat: -9, yaw: 179.51, scale: 1.4 },
       { model: 'set-oak-copse', u: 0.37588, lat: 12.951, yaw: 30.26, scale: 1.3 },
-      { model: 'set-summer-camp', u: 0.77505, lat: -7.701, yaw: 179.91, scale: 1.6 }
+      { model: 'set-summer-camp', u: 0.77505, lat: -7.701, yaw: 179.91, scale: 1.6 },
+      { model: 'set-harvest-rolls', u: 0.34967, lat: 7.5 }
     ],
     // low wide downs round the lap's outsides, each rising off the verge
     // (`near`) gently enough to keep its grass (a steep face goes to earth)
     land: [
+      // Lift the harvest to the driver's eye as the flyover comes down.
+      { kind: 'ridge', u: 0.34967, lat: 11, len: 9, r: 9, h: 1.45, top: 0.42, near: 1, tint: 0xf6d783 },
       { kind: 'clear', u: 0.01011, len: 28, r: 14 },
       { kind: 'ridge', u: 0.71593, lat: -20.999, yaw: -0.47, len: 22, r: 20, h: 7, top: 0.2, near: 0.6 },
       { kind: 'ridge', u: 0.67439, lat: -15.022, yaw: 0.31, len: 8, r: 14, h: 4, top: 0.2, near: 0.6 },
@@ -1882,7 +1899,8 @@ export const TRACKS = {
       { model: 'set-alder-grove', u: 0.9578, lat: -5.3, yaw: -180 },
       { model: 'set-alder-grove', u: 0.03014, lat: 5.8, yaw: 0, scale: 1.1 },
       // the woodman's coppice on the south loop's outside, before the yard
-      { model: 'set-y51-coppice', u: 0.248, lat: -9, yaw: 180 }
+      { model: 'set-y51-coppice', u: 0.248, lat: -9, yaw: 180 },
+      { model: 'set-mill-logs', u: 0.23435, lat: -6.1, yaw: 170 }
     ],
     // the north lawn's hump and the pond under the first bridge; the valley's
     // sides: a hill beyond the stream on each side of the start straight,
@@ -2204,7 +2222,8 @@ export const TRACKS = {
       { model: 'set-water-works', u: 0.67229, lat: 7.236, yaw: 0.89 },
       // the boomtown's graveyard on a rise on the outside of the bend before
       // the town, a wagon track to it off the road
-      { model: 'set-c51-gulch-boot-hill', u: 0.29, lat: 9.5 }
+      { model: 'set-c51-gulch-boot-hill', u: 0.29, lat: 9.5 },
+      { model: 'set-ore-siding', u: 0.53775, lat: 10 }
     ],
     // the ridge the mine is in, the shaft's spoil heaps (waste rock, greyer
     // than the land), and the range
@@ -2524,7 +2543,8 @@ export const TRACKS = {
       { model: 'set-pipeline-8', u: 0.24396, lat: 6.252, yaw: 6.26 },
       { model: 'set-pipeline-8', u: 0.25754, lat: 6.27, yaw: 6.89 },
       { model: 'set-pipeline-8', u: 0.27111, lat: 6.226, yaw: 6.2 },
-      { model: 'set-pipeline-dive', u: 0.2846, lat: 6.249, yaw: 1.97 }
+      { model: 'set-pipeline-dive', u: 0.2846, lat: 6.249, yaw: 1.97 },
+      { model: 'set-wellhead', u: 0.89016, lat: -6.3, yaw: 180 }
     ],
     // the mesa rims: across the far end of the long straight, and south-west
     // past the south loop, no crest edge more than about 8 degrees over the
@@ -2748,7 +2768,8 @@ export const TRACKS = {
       { model: 'set-helix-run-box', u: 0.94, lat: -11, yaw: 90 },
       { model: 'set-windup-robots', u: 0.06011, lat: -4.6, yaw: 180 },
       { model: 'set-play-rug', u: 0.06011, lat: 0, yaw: 90 },
-      { model: 'set-play-sunbeam', u: 0.13475, lat: 28.388, yaw: -72.53 }
+      { model: 'set-play-sunbeam', u: 0.13475, lat: 28.388, yaw: -72.53 },
+      { model: 'set-stacking-rings', u: 0.62859, lat: 8.5, scale: 1.42 }
     ]
   },
   skyline: {
