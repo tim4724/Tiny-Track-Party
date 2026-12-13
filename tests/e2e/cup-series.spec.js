@@ -11,6 +11,28 @@ const { test, expect, openDisplay, joinController, startRace, waitForRacing, vis
 
 const BEACH = ['tidepool', 'cove', 'driftwood', 'riptide']; // CUPS order (race 1..4)
 
+test('the display lap override applies to every race in an unlocked Playroom Cup', async ({ page, browser }) => {
+  await page.addInitScript(() => { window.__intermissionMs = 60000; });
+  const roomCode = await openDisplay(page, 'unlockAll=1&laps=1');
+  const host = await joinController(browser, roomCode, 'Alice');
+  await host.click('#ready-btn');
+  await host.locator('.mode-opt', { hasText: 'Playroom Cup' }).click();
+  await page.waitForFunction(() => window.__net.cupId === 'rooftop');
+  await startRace(host, []);
+  for (const id of ['skysnake', 'skyline', 'helix', 'gauntlet']) {
+    if (id !== 'skysnake') {
+      await finishHumans(page);
+      await inResults(page);
+      await host.click('#newgame-btn');
+    }
+    await waitForRacing(page);
+    expect(await page.evaluate(() => ({
+      track: window.__net.trackId,
+      laps: window.__session().getSnapshot().cars[0].totalLaps
+    }))).toEqual({ track: id, laps: 1 });
+  }
+});
+
 test('a cup chains through all 4 races to the podium (host advancing early)', async ({ page, browser }) => {
   // Intermission effectively OFF (60 s) — every advance in this test is the host's tap.
   await page.addInitScript(() => { window.__intermissionMs = 60000; });

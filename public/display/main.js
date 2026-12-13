@@ -133,15 +133,16 @@ trailerVideo.addEventListener('ended', () => closeTrailer());
 trailer.addEventListener('click', (e) => { if (e.target === trailer) closeTrailer(); });   // the glass, not the film
 window.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeTrailer(); });
 
-// Gallery previews and keyboard solo share the display, with their own URL options.
+// The display sets the lap count for every race, including chained cup races.
+// Track and item overrides stay local to gallery previews and keyboard solo.
 const params = new URLSearchParams(location.search);
+const raceLaps = Math.max(0, parseInt(params.get('laps'), 10) || 0) || TOTAL_LAPS;
 const scenario = params.get('scenario');
 const isPreview = !!scenario;
 const solo = !isPreview && params.has('solo');
 const displayParams = isPreview || solo ? params : new URLSearchParams();
 const requestedTrack = displayParams.get('track')
   || (scenario === 'assets' ? 'showroom' : null);
-const raceLaps = Math.max(0, parseInt(displayParams.get('laps'), 10) || 0) || TOTAL_LAPS;
 const item = displayParams.get('item');
 const forceItem = ITEM_IDS.includes(item) ? item : null;
 const soloBotCap = solo && params.has('bots') ? Math.max(0, parseInt(params.get('bots'), 10) || 0) : null;
