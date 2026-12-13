@@ -114,6 +114,14 @@ still finishes all five cars. The audio, theme, schematic and trackbuilder
 corpora followed. This includes Skyline's last JS-derived trackbuilder row,
 so all twenty catalogue rows now carry C++ regression evidence.
 
+Later that day the Playroom ramps were smoothed. The first Skysnake
+climb and the Helix spirals no longer have their previous profiles, and
+the bends on each descent now share a continuous grade. Both Helix traces
+and Skysnake were re-recorded with the same headers and human inputs.
+Only Playroom rows changed in the catalogue sweep and trackbuilder corpus.
+The Gauntlet map and Helix audio cues followed. `air_check` now checks that
+the four-bot field keeps contact on every Playroom course.
+
 The replay contract is unchanged: EXACT float equality (same operation order, same
 vendored math), compared per frame as an FNV-1a of the canonical snapshot plus the
 event list, with periodic full snapshots.

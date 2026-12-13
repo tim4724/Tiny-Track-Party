@@ -3639,8 +3639,9 @@ void TtpRenderer::buildRoomRing(const TrackBin& tb) {
             }
         }
         // A box standing `d` proud of the wall: [a, b] along it, [lo, hi] up.
-        const auto block = [&](float a, float b, float lo, float hi, float d, const float3& col) {
-            const float3 A = W.o + W.t * a, B = W.o + W.t * b, An = A + W.n * d, Bn = B + W.n * d;
+        const auto block = [&](float a, float b, float lo, float hi, float d, const float3& col, float back = 0) {
+            const float3 A = W.o + W.t * a + W.n * back, B = W.o + W.t * b + W.n * back;
+            const float3 An = W.o + W.t * a + W.n * d, Bn = W.o + W.t * b + W.n * d;
             flat(An + Y * lo, Bn + Y * lo, Bn + Y * hi, An + Y * hi, W.n, col);   // front
             flat(A + Y * hi, B + Y * hi, Bn + Y * hi, An + Y * hi, Y, col);         // top
             flat(A + Y * lo, B + Y * lo, Bn + Y * lo, An + Y * lo, -Y, col);        // underside
@@ -3670,18 +3671,24 @@ void TtpRenderer::buildRoomRing(const TrackBin& tb) {
             const int seed = w * 3 + i;
             const float3 wood = TRIM * 0.84f;
             const float3 inside = DADO * 0.45f;
-            block(left, right, floorY, floorY + 23, 1.1f, inside);
-            for (int j = 0; j <= 3; ++j) {
-                const float x = left + 12 * j;
-                block(x, x + 1, floorY, floorY + 23, 10, wood);
+            // Stand clear of the wall trim. The old full-size backing box
+            // shared its sides with the uprights and its top with the shelf.
+            // Give each opening just one back face and butt the boards together.
+            constexpr float back = 1.1f;
+            const float3 rear = W.o + W.n * back;
+            for (float x : { left, right - 1 }) {
+                block(x, x + 1, floorY, floorY + 23, 10, wood, back);
             }
             for (int j = 0; j <= 2; ++j) {
                 const float y = floorY + 11 * j;
-                block(left, right, y, y + 1, 10.3f, TRIM);
+                block(left + 1, right - 1, y, y + 1, 10.3f, TRIM, back);
             }
             for (int j = 0; j < 6; ++j) {
                 const float x = left + 1 + 12 * (j % 3);
                 const float y = floorY + 1 + 11 * (j / 3);
+                if (j % 3 != 0) block(x - 1, x, y, y + 10, 10, wood, back);
+                const float3 a0 = rear + W.t * x + Y * y, b0 = a0 + W.t * 11.0f;
+                flat(a0, b0, b0 + Y * 10.0f, a0 + Y * 10.0f, W.n, inside);
                 const int slot = seed + j;
                 const float3 paint = colour(slot % 4);
                 if (slot % 3 == 0) {
@@ -3689,20 +3696,20 @@ void TtpRenderer::buildRoomRing(const TrackBin& tb) {
                     for (int k = 0; k < 4; ++k) {
                         const float a = x + 0.4f + 2.5f * k;
                         const float h = 9.5f - (slot + 3 * k) % 4;
-                        block(a, a + 2.4f, y, y + h, 8.5f, colour((slot + k) % 4));
-                        block(a, a + 2.4f, y + h - 2, y + h - 1.3f, 8.6f, TRIM);
+                        block(a, a + 2.4f, y, y + h, 8.5f, colour((slot + k) % 4), back);
+                        block(a, a + 2.4f, y + h - 2, y + h - 1.3f, 8.6f, TRIM, 8.5f);
                     }
                 } else if (slot % 3 == 1) {
                     // A toy bin with a rolled lip and a recessed handhold.
-                    block(x + 0.5f, x + 10.5f, y, y + 7, 9.4f, paint);
-                    block(x + 0.2f, x + 10.8f, y + 7, y + 8, 9.9f, paint * 1.2f);
-                    block(x + 3.5f, x + 7.5f, y + 4, y + 5.5f, 9.5f, inside);
+                    block(x + 0.5f, x + 10.5f, y, y + 7, 9.4f, paint, back);
+                    block(x + 0.2f, x + 10.8f, y + 7, y + 8, 9.9f, paint * 1.2f, back);
+                    block(x + 3.5f, x + 7.5f, y + 4, y + 5.5f, 9.5f, inside, 9.4f);
                 } else {
                     // Board games stacked flat with contrasting lids.
                     for (int k = 0; k < 3; ++k) {
                         const float a = x + 0.4f + 0.5f * k, b = y + 2.6f * k;
-                        block(a, a + 9.2f, b, b + 1, 8, wood);
-                        block(a, a + 9.2f, b + 1, b + 2.6f, 8.4f, colour((slot + k) % 4));
+                        block(a, a + 9.2f, b, b + 1, 8, wood, back);
+                        block(a, a + 9.2f, b + 1, b + 2.6f, 8.4f, colour((slot + k) % 4), back);
                     }
                 }
             }

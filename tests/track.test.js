@@ -549,11 +549,35 @@ test('every Playroom course combines inversions with sustained cornering', async
   }
 });
 
+test('a graded S-bend keeps its slope and level rails through the change of direction', () => {
+  // Quarter turns of plan length 5, with a constant slope between the
+  // approach and exit. An independent ease on either bend would level out
+  // at the joint. Uncorrected frame rotation would lift one rail.
+  const side = (rise) => {
+    const slope = rise / 5;
+    const ramp = { grade: [slope, slope], rise, pillars: true };
+    return [
+      straight(10, { rise, grade: [0, slope], pillars: true }),
+      arc(10 / Math.PI, 90, ramp), arc(10 / Math.PI, -90, ramp),
+      straight(10, { rise, grade: [slope, 0], pillars: true }),
+      arc(8, -180, { pillars: true })
+    ];
+  };
+  const t = buildTrack([...side(1), ...side(-1)]);
+  assert.ok(t.closed);
+  const bends = t.centerline.samples.filter((s) => s.pos.y > 2.1 && s.pos.y < 5.9);
+  assert.ok(bends.length > 30);
+  for (const { tangent, lateral } of bends) {
+    const grade = Math.abs(tangent.y) / Math.hypot(tangent.x, tangent.z);
+    assert.ok(Math.abs(grade - 0.2) < 0.002, `slope changed to ${grade}`);
+    assert.ok(Math.abs(lateral.y) < 0.01, `rails tilted by ${lateral.y}`);
+  }
+});
+
 // ---- Helix: the stunt-geometry reference (the segments that go 3D) — two 450°
 // climbing/descending spirals, a pillared skyway, and an S-pair of tilted toy loops.
 // The loops/spirals roll the car via the centerline curving through space; each
-// geometric element carries a probe-measured `roll` trim cancelling its transported
-// holonomy (see scripts/compose-stunt.mjs). ----
+// graded spiral corrects its frame along the slope and each ring has a roll trim. ----
 
 test('helix closes and the loops genuinely invert the frame', () => {
   const t = buildTrack(TRACKS.helix);
