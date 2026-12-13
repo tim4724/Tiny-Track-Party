@@ -463,12 +463,14 @@ int main() {
   {
     const char* const ID = "gauntlet";
     BuiltRaceTrack bt = track(ID);
-    // The stretch is wherever the strips differ most, so nothing else may be
-    // lying on it: a pad there would lift the ceiling, oil would spin the car.
+    // The car coasts without steering for 12 steps. Pick the most asymmetric
+    // straight stretch so a rail strike in the hairpin cannot slow it down.
+    // A pad would lift the ceiling and oil would spin the car.
     bt.game.hazards.clear(); bt.game.pads.clear(); bt.game.bananas.clear();
     double s0 = 0, most = 0;
     for (double s = 0; s < bt.game.length; s += 0.5) {
       const Frame f = bt.centerline->sampleAt(s);
+      if (f.tangent.dot(bt.centerline->sampleAt(s + 2.5).tangent) < 0.999) continue;
       const double d = std::fabs(f.sandL - f.sandR);
       if (d > most) { most = d; s0 = s; }
     }

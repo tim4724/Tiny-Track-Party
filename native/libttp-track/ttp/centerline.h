@@ -60,6 +60,7 @@ class Centerline {
 
   const std::vector<Sample>& samples() const { return samples_; }
   double length() const { return length_; }
+  bool hasInversion() const { return hasInversion_; }
 
  private:
   struct Segment { double h; Vec3 mB, mC; };
@@ -76,6 +77,7 @@ class Centerline {
   std::vector<Sample> samples_;
   std::vector<Segment> segments_;
   double length_;
+  bool hasInversion_ = false;
 
   // Where seg() landed last time. A HINT, never an answer: seg validates it and
   // falls back to the full binary search, so the value it returns does not

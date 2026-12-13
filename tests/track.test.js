@@ -534,6 +534,21 @@ test('an unknown segment kind throws a clear error', () => {
   assert.throws(() => buildTrack([straight(L), { kind: 'definitely-not-a-kind' }]), /refused this descriptor/);
 });
 
+// The old Playroom layouts spent most of the lap driving straight between
+// stunts. Measure steering demand on the built road, excluding the vertical
+// parts of a loop, and check for real hairpins as well as total turning.
+test('every Playroom course combines inversions with sustained cornering', async () => {
+  const { measureTrack } = await import('../scripts/track-gen.mjs');
+  const { CUPS } = await import('../public/shared/tracks.js');
+  for (const id of CUPS.find((cup) => cup.id === 'rooftop').tracks) {
+    const track = buildTrack(id);
+    const { cornerDensity, hairpins } = measureTrack(track, id);
+    assert.ok(cornerDensity >= 0.06, `${id}: only ${cornerDensity} radians of turns per unit`);
+    assert.ok(hairpins >= 3, `${id}: only ${hairpins} tight hairpins`);
+    assert.ok(track.centerline.samples.some((s) => s.up.y < -0.9), `${id}: no inversion`);
+  }
+});
+
 // ---- Helix: the stunt-geometry reference (the segments that go 3D) — two 450°
 // climbing/descending spirals, a pillared skyway, and an S-pair of tilted toy loops.
 // The loops/spirals roll the car via the centerline curving through space; each
