@@ -180,12 +180,15 @@ const brotli = promisify(zlib.brotliCompress);
 const quality = relayUrl ? 5 : 11;
 // Keep compressed bytes outside site/ so an HTML edit doesn't pay for every
 // model again. The size hint is determined by the input itself.
-const brCache = path.join(ROOT, '.cache', 'brotli', `${process.versions.brotli}-q${quality}`);
+const brRoot = path.join(ROOT, '.cache', 'brotli');
+const brCache = path.join(brRoot, `${process.versions.brotli}-q${quality}`);
 fs.mkdirSync(brCache, { recursive: true });
 let reused = 0;
+const used = new Set();
 
 async function compressedBytes(data) {
   const file = path.join(brCache, crypto.hash('sha256', data));
+  used.add(path.basename(file));
   if (fs.existsSync(file)) {
     reused++;
     return fs.readFileSync(file);
@@ -214,6 +217,18 @@ await Promise.all([...compressed].map(async (rel) => {
   const br = await compressedBytes(data);
   if (br.length < data.length) fs.writeFileSync(path.join(OUT, rel + '.br'), br);
 }));
+// The cache keeps this build's outputs only: CI restores the nearest earlier
+// one (hetzner-deploy.yml), and what it saves back must not grow with every
+// model that has since changed.
+for (const name of fs.readdirSync(brCache)) {
+  if (!used.has(name)) fs.rmSync(path.join(brCache, name));
+}
+// ...and another brotli version's outputs at this quality are never read again.
+for (const dir of fs.readdirSync(brRoot)) {
+  if (dir.endsWith(`-q${quality}`) && path.join(brRoot, dir) !== brCache) {
+    fs.rmSync(path.join(brRoot, dir), { recursive: true });
+  }
+}
 
 fs.mkdirSync(path.join(OUT, 'api'));
 for (const [route, payload] of Object.entries(site.JSON_ROUTES)) {

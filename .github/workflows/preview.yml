@@ -46,6 +46,16 @@ jobs:
           images: ghcr.io/${{ github.repository }}
           tags: type=sha
 
+      # What main's deploy compressed last (hetzner-deploy.yml saves it), for
+      # the Dockerfile's build stage to reuse. Restore only: a save here would
+      # be one more cache per branch (see cache-to below).
+      - name: Restore build-site's brotli outputs
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
+        with:
+          path: .cache/brotli
+          key: brotli-${{ github.sha }}
+          restore-keys: brotli-
+
       - name: Build and push image
         uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7
         with:

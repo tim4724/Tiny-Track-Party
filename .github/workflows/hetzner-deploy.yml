@@ -55,10 +55,29 @@ jobs:
       # For build-site's esbuild.
       - run: npm ci
 
+      # build-site's brotli outputs, which it reuses by content and prunes to
+      # what it used. Restored from the newest entry, saved under a key of what
+      # the build left behind, so a push that compressed nothing new saves
+      # nothing. This job runs on main, whose caches every branch can read
+      # (preview.yml).
+      - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
+        with:
+          path: .cache/brotli
+          key: brotli-${{ github.sha }}
+          restore-keys: brotli-
+
       - name: Build site
         env:
           GIT_SHA: ${{ env.SHA }}
         run: npm run build:site
+
+      # The folder carries the brotli version, which the file hash cannot see.
+      - id: brotli
+        run: echo "dir=$(cd .cache/brotli && printf '%s+' *)" >> "$GITHUB_OUTPUT"
+      - uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
+        with:
+          path: .cache/brotli
+          key: brotli-${{ steps.brotli.outputs.dir }}${{ hashFiles('.cache/brotli/**') }}
 
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:

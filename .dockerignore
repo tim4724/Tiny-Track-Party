@@ -21,3 +21,5 @@ public/assets/audio/_engine-audition
 # otherwise push 164 MB through the build context on every image build for
 # files that never enter the image.
 .cache
+# …except build-site's brotli outputs, which the build stage reuses.
+!.cache/brotli

@@ -15,8 +15,11 @@ COPY public/ ./public/
 ARG GIT_SHA=
 # assets/ comes straight from the context below; build-site copies it verbatim,
 # so all that stays of it here is the models' brotli copies build-site made.
-RUN --mount=type=cache,target=/app/.cache/brotli \
-    node scripts/build-site.mjs && find site/assets -type f ! -name '*.br' -delete
+# The checkout's .cache/brotli, which build-site reuses by content: preview.yml
+# restores main's into it, and a local `npm run build:site` fills it. The
+# brackets make it optional: a pattern may match nothing, a plain path may not.
+COPY .cach[e]/brotl[i] ./.cache/brotli/
+RUN node scripts/build-site.mjs && find site/assets -type f ! -name '*.br' -delete
 
 # Runtime: Apache with public/.htaccess (httpd.conf sets up what Hetzner
 # Webhosting provides around it).
