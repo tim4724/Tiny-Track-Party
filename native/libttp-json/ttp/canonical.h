@@ -8,6 +8,7 @@
 // the sim path is ASCII, so a plain std::string byte compare is identical.
 #pragma once
 
+#include <cstddef>
 #include <cstdint>
 #include <string>
 #include <utility>
@@ -24,12 +25,20 @@ struct Value {
   std::vector<Value> arr;
   std::vector<std::pair<std::string, Value>> obj;
 
-  static Value Null() { Value v; v.type = NUL; return v; }
-  static Value Bool(bool x) { Value v; v.type = BOOL; v.b = x; return v; }
-  static Value Num(double x) { Value v; v.type = NUM; v.num = x; return v; }
-  static Value Str(std::string s) { Value v; v.type = STR; v.str = std::move(s); return v; }
-  static Value Arr() { Value v; v.type = ARR; return v; }
-  static Value Obj() { Value v; v.type = OBJ; return v; }
+  // The factories, push and set are defined in canonical.cc, not here: a tree
+  // is built field by field at every call site, and inline each one
+  // carried the temporary Value, its destructor and the unwind pad. The
+  // const char* forms keep a literal from becoming a std::string at the call;
+  // the deleted nullptr_t forms make `Str({})` and `set({}, v)`, which would
+  // pick the pointer overload with a null, fail to compile.
+  static Value Null();
+  static Value Bool(bool x);
+  static Value Num(double x);
+  static Value Str(std::string s);
+  static Value Str(const char* s);
+  static Value Str(std::nullptr_t) = delete;
+  static Value Arr();
+  static Value Obj();
 
   // Object member lookup; nullptr when the key is absent OR present-but-undefined
   // (the two are indistinguishable in JS, and canonical_stringify drops both).
@@ -41,19 +50,16 @@ struct Value {
   bool has(const std::string& key) const { return find(key) != nullptr; }
 
   // Array append.
-  void push(Value x) { arr.push_back(std::move(x)); }
+  void push(Value x);
   // Object set (insertion order irrelevant — canonical_stringify sorts keys). A
   // value of type UNDEF is dropped at stringify time, mirroring JS `v[k] !== undefined`.
   // JS assignment semantics: an existing key is REPLACED in place (its
   // position kept), a new one appended. The old blind emplace_back silently
   // duplicated the key when a parsed object was repaired — and find() then
   // answered the stale first copy, which bit both walk-side field repairs.
-  void set(std::string key, Value x) {
-    for (auto& kv : obj) {
-      if (kv.first == key) { kv.second = std::move(x); return; }
-    }
-    obj.emplace_back(std::move(key), std::move(x));
-  }
+  void set(std::string key, Value x);
+  void set(const char* key, Value x);
+  void set(std::nullptr_t, Value) = delete;
 };
 
 // JSON.stringify with a recursive key sort and shortest-form numbers.

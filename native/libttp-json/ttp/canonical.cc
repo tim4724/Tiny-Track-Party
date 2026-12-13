@@ -6,6 +6,25 @@
 #include "ttp/jsonnum.h"
 
 namespace ttp {
+
+Value Value::Null() { Value v; v.type = NUL; return v; }
+Value Value::Bool(bool x) { Value v; v.type = BOOL; v.b = x; return v; }
+Value Value::Num(double x) { Value v; v.type = NUM; v.num = x; return v; }
+Value Value::Str(std::string s) { Value v; v.type = STR; v.str = std::move(s); return v; }
+Value Value::Str(const char* s) { Value v; v.type = STR; v.str = s; return v; }
+Value Value::Arr() { Value v; v.type = ARR; return v; }
+Value Value::Obj() { Value v; v.type = OBJ; return v; }
+
+void Value::push(Value x) { arr.push_back(std::move(x)); }
+
+void Value::set(std::string key, Value x) {
+  for (auto& kv : obj) {
+    if (kv.first == key) { kv.second = std::move(x); return; }
+  }
+  obj.emplace_back(std::move(key), std::move(x));
+}
+void Value::set(const char* key, Value x) { set(std::string(key), std::move(x)); }
+
 namespace {
 
 // Every node appends into ONE buffer. The obvious recursive shape — each node
