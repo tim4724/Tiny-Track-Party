@@ -2,7 +2,7 @@
 material {
     name : TtpCloudSky,
     shadingModel : unlit,
-    variantFilter : [ fog ],
+    variantFilter : [ fog, skinning, stereo, vsm, ssr, motionVectors ],
     culling : none,
     flipUV : false,
     requires : [ color, uv0 ],

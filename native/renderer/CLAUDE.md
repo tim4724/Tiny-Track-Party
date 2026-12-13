@@ -1397,7 +1397,10 @@ holds the C++ disc table to the shader's.
 Filament's costs a SHADER VARIANT (a cubemap sampler and a pow behind branches this
 scene never takes), which its own `linearFog` does not fix; per fragment ours was
 still several times the per-vertex cost. **So every material filters the fog
-variant out** (`variantFilter : [ fog ]`, held by `tests/material-rules.test.js`).
+variant out**, along with every other variant no draw asks for (`variantFilter`,
+held by `tests/material-rules.test.js`). **A draw that asks for a filtered variant
+ABORTS inside Filament, it does not fall back**: `vcolor` keeps `skinning` for
+the set pieces' movers, and a second skinned material lifts its own filter first.
 Filament's built-in interpolants (`vertex_worldPosition`, `vertex_worldNormal`,
 `vertex_position`) reach no unlit fragment here only because matc's default
 optimizer strips their reads, which is why the GL blobs are never compiled `-Os`

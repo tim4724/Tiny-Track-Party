@@ -15,9 +15,13 @@
 //      GPU cannot issue before the shader runs — which is why vroad.mat gives
 //      the visibility map a varying of its own rather than packing it as `.zw`
 //      of the rubber layer's.
-//   3. Every material filters Filament's fog variant out. The fog is ours, per
-//      vertex (ttp_fog.inc), the view's fog is off, so the variant never runs and
-//      would only add shaders to every blob.
+//   3. Every material filters out the Filament variants no draw asks for,
+//      which would only add shaders to every blob. The fog is ours, per vertex
+//      (ttp_fog.inc), with the view's fog off, and no view turns on stereo, a
+//      VSM shadow pass, screen-space reflections or motion vectors. `skinning`
+//      is held both ways, because a draw that asks for a filtered variant
+//      aborts inside Filament: one material has a skinned draw and keeps the
+//      variant, every other filters it.
 
 'use strict';
 
@@ -62,12 +66,26 @@ test('an unlit material writes baseColor, never emissive', () => {
     + stale.join('\n  '));
 });
 
-test('every material filters the fog variant out', () => {
-  const missing = sources().filter((f) => f.endsWith('.mat'))
-    .filter((f) => !/variantFilter\s*:\s*\[[^\]]*\bfog\b[^\]]*\]/.test(codeOf(f)));
-  assert.deepEqual(missing, [],
-    'these carry a fog variant that never runs — add `variantFilter : [ fog ]` '
-    + 'to the material block:\n  ' + missing.join('\n  '));
+// The variants no draw asks for, as matc spells them, and the one material with
+// a skinned draw (the set pieces' movers, TtpRendererMotion.cpp).
+const UNDRAWN = ['fog', 'stereo', 'vsm', 'ssr', 'motionVectors'];
+const SKINNED = 'vcolor.mat';
+
+test('every material filters out the variants no draw asks for', () => {
+  const files = sources().filter((f) => f.endsWith('.mat'));
+  assert.ok(files.includes(SKINNED), `${SKINNED} is gone: which material draws the skin now?`);
+  const wrong = [];
+  for (const file of files) {
+    const list = /variantFilter\s*:\s*\[([^\]]*)\]/.exec(codeOf(file));
+    const have = list ? list[1].split(',').map((s) => s.trim()).filter(Boolean).sort() : [];
+    const want = [...UNDRAWN, ...(file === SKINNED ? [] : ['skinning'])].sort();
+    if (have.join() !== want.join()) wrong.push(`${file}: [ ${have.join(', ')} ]`);
+  }
+  assert.deepEqual(wrong, [],
+    `a material block's variantFilter is [ ${UNDRAWN.join(', ')}, skinning ], and `
+    + `${SKINNED} alone leaves skinning out. A second material with a skinned draw `
+    + 'needs its variant kept here and its program warmed (the compile() loop in '
+    + 'TtpRendererTrack.cpp). These differ:\n  ' + wrong.join('\n  '));
 });
 
 test('a texture coordinate handed whole out of a varying is its .xy', () => {
