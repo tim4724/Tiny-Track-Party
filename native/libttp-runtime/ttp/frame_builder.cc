@@ -19,6 +19,8 @@ namespace rt {
 constexpr float CHASE_CUT_DIST = 6.0f;
 
 void newField(DisplayState& d) {
+    d.frame.clear();
+    d.heldFrame.clear();
     d.chase.clear();
     d.follow = {};
     d.coverage = {};   // a new field starts the cycle over
@@ -37,7 +39,10 @@ void atRest(TtpCarInput& c) {
 
 void setHold(DisplayState& d, bool held) {
     d.hold = held;
-    if (!held) { d.held.clear(); return; }
+    if (!held) { d.held.clear(); d.heldFrame.clear(); return; }
+    // A finish can span several drawn frames. Keep the last visible items
+    // too, so no pickup or projectile jumps through the frozen field.
+    d.heldFrame = d.frame;
     // Freeze the poses already on screen and drop every motion cue with them,
     // so the held field neither drives nor spins its wheels.
     for (TtpCarInput& c : d.held) atRest(c);
@@ -161,7 +166,7 @@ void resolveCars(const DisplayState& d, const Game* eng, std::vector<const Car*>
 // starts none and only marks what is there as seen: newField forgets the
 // cursor (a build, a bind), and so does a hold (setHold, and every held frame),
 // so its release replays nothing that went off under it — the end-of-race
-// fast-forward runs inside one, with no frame.
+// fast-forward runs inside one.
 void takeDetonations(DisplayState& d, const Game* eng, const std::vector<const Car*>& cars) {
     d.bursts.clear();
     if (!eng || d.hold) { d.detonationsOf = nullptr; return; }
@@ -236,9 +241,12 @@ TtpFrameInput* buildFrame(DisplayState& d, const Game* eng, float dt,
             ? cellAspect
             : (float) d.width / (float) (d.height ? d.height : 1);
 
-    const size_t nBananas = eng ? eng->bananas().size() : 0;  // filtered below
-    const size_t nRockets = eng ? eng->rockets().size() : 0;
-    const size_t nBoxes = eng ? eng->boxes().size() : 0;
+    const bool fromHeld = d.hold && d.held.size() == cars.size();
+    const auto* held = fromHeld && !d.heldFrame.empty()
+            ? reinterpret_cast<const TtpFrameInput*>(d.heldFrame.data()) : nullptr;
+    const size_t nBananas = held ? held->bananaCount : eng ? eng->bananas().size() : 0;
+    const size_t nRockets = held ? held->rocketCount : eng ? eng->rockets().size() : 0;
+    const size_t nBoxes = held ? held->boxCount : eng ? eng->boxes().size() : 0;
 
     // A cell overlay per cell, but only once the cells are REAL: the no-car
     // fallback above collapses to a single overview camera, and a steer bar
@@ -272,7 +280,6 @@ TtpFrameInput* buildFrame(DisplayState& d, const Game* eng, float dt,
     if (boostLook) head->flags |= TTP_FRAME_DRIFT_BOOST;
 
     auto* outCars = const_cast<TtpCarInput*>(ttp_frame_cars(head));
-    const bool fromHeld = d.hold && d.held.size() == cars.size();
     if (fromHeld) {
         std::memcpy(outCars, d.held.data(), cars.size() * sizeof(TtpCarInput));
     } else {
@@ -563,7 +570,8 @@ TtpFrameInput* buildFrame(DisplayState& d, const Game* eng, float dt,
     }
 
     auto* outBoxes = const_cast<uint32_t*>(ttp_frame_box_states(head));
-    if (eng) {
+    if (held) std::copy_n(ttp_frame_box_states(held), nBoxes, outBoxes);
+    else if (eng) {
         const auto& boxes = eng->boxes();
         for (size_t i = 0; i < boxes.size(); i++) outBoxes[i] = boxes[i].cooldown <= 0 ? 1u : 0u;
     }
@@ -572,7 +580,10 @@ TtpFrameInput* buildFrame(DisplayState& d, const Game* eng, float dt,
     // and drawing it would show the dropper a hazard they haven't dropped.
     auto* outBananas = const_cast<TtpBananaInput*>(ttp_frame_bananas(head));
     uint32_t nb = 0;
-    if (eng) {
+    if (held) {
+        nb = held->bananaCount;
+        std::copy_n(ttp_frame_bananas(held), nb, outBananas);
+    } else if (eng) {
         const double now = eng->elapsed();
         for (const auto& b : eng->bananas()) {
             if (now < b.liveAt) continue;
@@ -585,7 +596,10 @@ TtpFrameInput* buildFrame(DisplayState& d, const Game* eng, float dt,
 
     auto* outRockets = const_cast<TtpRocketInput*>(ttp_frame_rockets(head));
     uint32_t nr = 0;
-    if (eng) {
+    if (held) {
+        nr = held->rocketCount;
+        std::copy_n(ttp_frame_rockets(held), nr, outRockets);
+    } else if (eng) {
         for (const auto& rk : eng->rockets()) {
             outRockets[nr].s = (float) ttp::wrap_s(rk.s, eng->length());
             outRockets[nr].lat = (float) rk.lat;

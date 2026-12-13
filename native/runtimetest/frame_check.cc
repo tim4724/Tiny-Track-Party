@@ -608,6 +608,15 @@ void testHold(const GameTrack& track) {
   d.hold = false;
   h = rt::buildFrame(d, &game, DT, caseAspect(d));
   checkCar(ttp_frame_cars(h)[0], a, "released hold, slot 0");
+
+  const uint32_t before = h->rocketCount;
+  rt::setHold(d, true);
+  game.stageRocket(12, 0, 9, P0);
+  h = rt::buildFrame(d, &game, DT, caseAspect(d));
+  checkU(h->rocketCount, before, "a finish batch cannot reveal a new projectile");
+  rt::setHold(d, false);
+  h = rt::buildFrame(d, &game, DT, caseAspect(d));
+  checkU(h->rocketCount, before + 1, "the release reads live projectiles again");
 }
 
 // ---------------------------------------------------------------------------

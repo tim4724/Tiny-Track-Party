@@ -392,3 +392,34 @@ test('the flag keeps the race running, and the board arrives a flourish later', 
   await expect(page.locator('#results-list')).toContainText('Alice');
   await inResults(page);   // …and only NOW is the room in results
 });
+
+test('a forfeit ending the race during the flourish leaves the results field coasting', async ({ page, browser }) => {
+  const roomCode = await openDisplay(page);
+  const alice = await joinController(browser, roomCode, 'Alice');
+  await startRace(alice, []);
+  await waitForRacing(page);
+  await finishHumans(page);
+  await expect(page.locator('.cell-finish').first()).toBeVisible({ timeout: 20000 });
+
+  const result = await page.evaluate(async () => {
+    const scene = window.__scene;
+    const session = window.__session();
+    const m = scene.display.m;
+    const remove = m.cwrap('ttp_force_remove_car', 'number', ['number', 'string']);
+    const bots = session.carIds().filter((id) => String(id).startsWith('ai-'));
+    const last = bots.pop();
+    for (const id of bots) session.forceFinish(id, 30);
+    if (!session.racing || !remove(session.h, JSON.stringify(last)) || session.racing) {
+      throw new Error('removing the last unfinished car should end the live race');
+    }
+
+    // The sim coasts even when the display is frozen. Observe the display
+    // through the timer that would normally start the finish batches.
+    const hold = scene.hold.bind(scene);
+    let frozen = false;
+    scene.hold = (on) => { frozen = on; hold(on); };
+    await new Promise((resolve) => setTimeout(resolve, m._ttp_race_flourish_ms()));
+    return { frozen, state: window.__net.roomState };
+  });
+  expect(result).toEqual({ frozen: false, state: 'results' });
+});

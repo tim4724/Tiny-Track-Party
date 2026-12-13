@@ -15,7 +15,7 @@ import java.nio.ByteBuffer
 
 @Suppress("FunctionName", "unused")
 object Ttp {
-    /** Registers all 250 natives via JNI_OnLoad; a mismatch fails here. */
+    /** Registers all 251 natives via JNI_OnLoad; a mismatch fails here. */
     fun load() { System.loadLibrary("ttp_runtime_android") }
 
     external fun ttp_add_bot(h: Int, idJson: ByteArray?, caution: Double, laneBias: Double, aiSeed: Int, statsJsonOrNull: ByteArray?)
@@ -101,6 +101,7 @@ object Ttp {
     external fun ttp_dispose(h: Int)
     external fun ttp_events_json(h: Int): ByteArray?
     external fun ttp_fast_forward(h: Int)
+    external fun ttp_fast_forward_batch(h: Int): Int
     external fun ttp_force_finish(h: Int, idJson: ByteArray?, time: Double)
     external fun ttp_force_remove_car(h: Int, idJson: ByteArray?): Int
     external fun ttp_framing_backoff_ms(attempt: Double): Double

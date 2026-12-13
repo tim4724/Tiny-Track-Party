@@ -242,7 +242,9 @@ class AudioDevice(
         drain()
     }
 
-    private fun drain() {
+    // A finish batch still owes stops and pause commands while the live
+    // car mix is suspended.
+    fun drain() {
         val buf = Ttp.ttp_audio_drain() ?: return
         buf.order(ByteOrder.nativeOrder())
         if (buf.capacity() < HEADER_BYTES) return

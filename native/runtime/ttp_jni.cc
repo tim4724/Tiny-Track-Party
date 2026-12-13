@@ -532,6 +532,11 @@ void n_ttp_fast_forward(JNIEnv* env, jclass, jint a0) {
     ttp_fast_forward((int) a0);
 }
 
+jint n_ttp_fast_forward_batch(JNIEnv* env, jclass, jint a0) {
+    (void) env;
+    return (jint) ttp_fast_forward_batch((int) a0);
+}
+
 void n_ttp_force_finish(JNIEnv* env, jclass, jint a0, jbyteArray a1, jdouble a2) {
     CStr s1(env, a1);
     ttp_force_finish((int) a0, s1.get(), (double) a2);
@@ -1496,6 +1501,7 @@ const JNINativeMethod kMethods[] = {
     { "ttp_dispose", "(I)V", (void*) n_ttp_dispose },
     { "ttp_events_json", "(I)[B", (void*) n_ttp_events_json },
     { "ttp_fast_forward", "(I)V", (void*) n_ttp_fast_forward },
+    { "ttp_fast_forward_batch", "(I)I", (void*) n_ttp_fast_forward_batch },
     { "ttp_force_finish", "(I[BD)V", (void*) n_ttp_force_finish },
     { "ttp_force_remove_car", "(I[B)I", (void*) n_ttp_force_remove_car },
     { "ttp_framing_backoff_ms", "(D)D", (void*) n_ttp_framing_backoff_ms },

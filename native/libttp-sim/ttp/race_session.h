@@ -5,7 +5,7 @@
 //
 // The golden-trace session driver only exercises startCountdown / update /
 // processInput / racing / results; the rest of the surface (pause / resume /
-// fastForwardToEnd / forceRemoveCar / rekeyCar / getResults / getSnapshot /
+// fastForward / forceRemoveCar / rekeyCar / getResults / getSnapshot /
 // dispose) is the live-play lifecycle the native runtime ABI wraps for the
 // browser adapter.
 #pragma once
@@ -33,11 +33,12 @@ class RaceSession {
   void processInput(const Id& id, const Input& msg) { engine_->processInput(id, msg); }
 
   // Live-play lifecycle. pause()/resume() freeze injected time;
-  // resume replays the held countdown banner. fastForwardToEnd steps the sim to
-  // the flag in one burst, feeding the bots each step via `stepBots`.
+  // resume replays the held countdown banner.
   void pause();
   void resume();
-  void fastForwardToEnd(const std::function<void()>& stepBots, double dtMs = 1000.0 / 30.0);
+  // Run at most maxSteps fixed ticks. True while the race needs another
+  // batch, including when a pause has suspended it between batches.
+  bool fastForward(const std::function<void()>& stepBots, int maxSteps);
   // THE FINISH FLOURISH. Every human is home, so the shell wants a few seconds
   // of live picture — the place cards up, the field still moving — before the
   // board. Without this it cannot have them: when the last human is ALSO the

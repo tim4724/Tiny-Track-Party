@@ -198,6 +198,11 @@ extension GameCoordinator {
             // scene.
             if raceEnded {
                 ttp_coast(sessionHandle, dt * 1000)
+            } else if fastForwarding {
+                guard ttp_fast_forward_batch(sessionHandle) == 0 else { return }
+                drainRaceEvents()
+                fastForwarding = false
+                display.hold(false)
             } else {
                 ttp_update(sessionHandle, dt * 1000)
                 // Drained IMMEDIATELY after the update: the event queue is
@@ -245,7 +250,7 @@ extension GameCoordinator {
         // Not once the race has ended: the coasting field is no longer the
         // race, and a cut-off car crossing the line behind the board would
         // flip its cell to a finish card the board does not show.
-        guard sessionHandle != 0, state.screen == .race, !raceEnded else { return }
+        guard sessionHandle != 0, state.screen == .race, !raceEnded, !fastForwarding else { return }
         // While a field is being replaced, its native HUD slots are empty.
         // Leave the previous chrome alone until the new roster is installed.
         if display.hasScene && !sceneBuildPending { paintHUD(display.hud()) }
@@ -271,43 +276,15 @@ extension GameCoordinator {
         }
     }
 
-    /// THE FLOURISH'S FAR END: stop holding the race open and resolve the rest
-    /// of it at once.
-    ///
-    /// NOT COSMETIC, which is what made this worth porting rather than shrugging
-    /// at. Calling `endRace()` straight from here — which is what this shell did
-    /// — ends the race with the BOTS STILL MID-LAP, so they reach the results
-    /// board unfinished and the standings a TV shows differ from the ones a
-    /// browser shows for the same race. The burst runs the deterministic sim on
-    /// to its own end with no rendering, so every car finishes (or DNFs) the way
-    /// it would have, and `endRace` then fires from the sim's own `_raceEnd`.
-    ///
-    /// THE HOLD COMES FIRST. `ttp_fast_forward` advances the world with no
-    /// frames, and a just-finished human keeps driving a victory lap — so
-    /// without freezing the field at the finish moment the chase camera is seen
-    /// whipping across the track to a far-away pose, through the translucent
-    /// results glass. Released once the burst is drained, under the board's
-    /// fade: from there the field coasts (`frame`).
-    ///
-    /// `fastForwarding` is read by `dispatch`: the burst is SKIPPING, not
-    /// racing, so its events must not spawn visuals. The muting is already the
-    /// wasm's (ttp_fast_forward runs silent).
+    /// Keep the finish poses on screen while the frame loop resolves the
+    /// remaining bots in batches. Only the final batch drains the board.
     func endFlourish() {
         guard flourishing, sessionHandle != 0, ttp_racing(sessionHandle) != 0 else { return }
         flourishing = false
         ttp_hold_end(sessionHandle, 0)
         display.hold(true)
+        audio.stopVoices()
         fastForwarding = true
-        ttp_fast_forward(sessionHandle)
-        // Drained here rather than left for the next frame: the burst queues
-        // every remaining finish AND the race's end, and the next `ttp_update`
-        // would overwrite the queue. Decided muted — the burst is skipping,
-        // not racing.
-        drainRaceEvents()
-        fastForwarding = false
-        // Only if the burst ended the race: a paused session fast-forwards
-        // nothing, and its hold is the pause's to lift.
-        if raceEnded { display.hold(false) }
     }
 
     /// `{allDone, forfeit[]}` — both halves in ONE crossing, deliberately: the

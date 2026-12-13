@@ -100,15 +100,20 @@ void RaceSession::resume() {
   }
 }
 
-void RaceSession::fastForwardToEnd(const std::function<void()>& stepBots, double dtMs) {
-  if (!racing_ || paused_ || ended_) return;
-  long guard = 0;
-  while (!engine_->raceOver() && !timedOut() && guard++ < 100000) {
+bool RaceSession::fastForward(const std::function<void()>& stepBots, int maxSteps) {
+  if (!racing_ || ended_) return false;
+  if (paused_) return true;
+  constexpr double dtMs = 1000.0 / 30.0;
+  // Check for a finish even on the last tick of a batch. Both the grace
+  // clocks and every input stay on the original 30 Hz simulation timeline.
+  while (!engine_->raceOver() && !timedOut()) {
+    if (maxSteps-- <= 0) return true;
     if (stepBots) stepBots();
     engine_->update(dtMs);
     raceMs_ += dtMs;
   }
   finish();
+  return false;
 }
 
 bool RaceSession::forceRemoveCar(const Id& id) {

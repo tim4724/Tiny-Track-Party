@@ -109,11 +109,8 @@ class GameCoordinator(
      *  ran, which is what the rule's backstop is measured from. */
     private var pendingCountdown: Pair<JSONArray, Double>? = null
 
-    /**
-     * True only inside the AI fast-forward burst. Read by the race-event dispatch,
-     * which must not spawn visuals for a race that is being SKIPPED rather than
-     * watched.
-     */
+    // Keep the picture and HUD held across finish batches and suppress live
+    // effects until the final event drain has delivered the board.
     private var fastForwarding = false
 
     /**
@@ -1070,6 +1067,17 @@ class GameCoordinator(
             // nothing, until the next race or the lobby takes the scene.
             if (raceEnded) {
                 Ttp.ttp_coast(sessionHandle, dt * 1000)
+            } else if (fastForwarding) {
+                val started = System.nanoTime()
+                val more = Ttp.ttp_fast_forward_batch(sessionHandle) != 0
+                logSlow("finish batch", started)
+                if (more) {
+                    audio.drain()
+                    return
+                }
+                drainRaceEvents()
+                fastForwarding = false
+                display.hold(false)
             } else {
                 Ttp.ttp_update(sessionHandle, dt * 1000)
                 // Drained IMMEDIATELY after the update: the event queue is
@@ -1113,7 +1121,7 @@ class GameCoordinator(
         // Not once the race has ended: the coasting field is no longer the
         // race, and a cut-off car crossing the line behind the board would
         // flip its cell to a finish card the board does not show.
-        if (sessionHandle == 0 || state.screen != GameState.Screen.RACE || raceEnded) return
+        if (sessionHandle == 0 || state.screen != GameState.Screen.RACE || raceEnded || fastForwarding) return
         paintHUD(display.hud())
         pushItems()
 
@@ -1136,40 +1144,15 @@ class GameCoordinator(
         }
     }
 
-    /**
-     * The flourish's far end: stop holding the race open and resolve the rest of
-     * it at once.
-     *
-     * NOT COSMETIC. Ending the race straight from here would end it with the BOTS
-     * STILL MID-LAP, so they reach the results board unfinished and the standings a
-     * TV shows differ from the ones a browser shows for the same race. The burst
-     * runs the deterministic sim on to its own end with no rendering, so every car
-     * finishes (or DNFs) the way it would have.
-     *
-     * THE HOLD COMES FIRST. `ttp_fast_forward` advances the world with no frames,
-     * and a just-finished human keeps driving a victory lap — so without freezing
-     * the field at the finish moment the chase camera is seen whipping across the
-     * track to a far-away pose, through the translucent results glass.
-     */
+    // Keep the finish poses on screen while the frame loop resolves the
+    // remaining bots in batches. Only the final batch drains the board.
     private fun endFlourish() {
         if (!flourishing || sessionHandle == 0 || Ttp.ttp_racing(sessionHandle) == 0) return
-        val started = System.nanoTime()
         flourishing = false
         Ttp.ttp_hold_end(sessionHandle, 0)
         display.hold(true)
+        audio.stopVoices()
         fastForwarding = true
-        Ttp.ttp_fast_forward(sessionHandle)
-        val forwardMs = (System.nanoTime() - started) / 1_000_000
-        // Drained here rather than left for the next frame: the burst queues every
-        // remaining finish AND the race's end, and the next ttp_update would
-        // overwrite the queue.
-        drainRaceEvents()
-        fastForwarding = false
-        // The jump is done, under the board's fade: coast on. Only if it ended
-        // the race: a paused session fast-forwards nothing, and its hold is the
-        // pause's to lift.
-        if (raceEnded) display.hold(false)
-        logSlow("results (fast-forward $forwardMs ms, then the drain)", started)
     }
 
     /**
@@ -1624,6 +1607,10 @@ class GameCoordinator(
         // Unbind BOTH consumers before disposing: a disposed handle takes its queued
         // audio beats with it, and the display would otherwise read a dead Game for
         // one frame.
+        if (fastForwarding) {
+            fastForwarding = false
+            display.hold(false)
+        }
         display.bind(0)
         audio.bind(0)
         Ttp.ttp_dispose(sessionHandle)
@@ -1667,7 +1654,7 @@ class GameCoordinator(
                 "pause-music" -> audio.setMusicPaused(true)
                 "resume-music" -> audio.setMusicPaused(false)
                 "hold-cars" -> display.hold(true)
-                "release-cars" -> display.hold(false)
+                "release-cars" -> if (!fastForwarding) display.hold(false)
                 else -> state.fail("freeze op this build cannot perform: ${ops.optString(i)}")
             }
         }

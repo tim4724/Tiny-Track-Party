@@ -1398,14 +1398,24 @@ void ttp_coast(int h, double dtMs) {
   rs->outQueue.resize(queued);
 }
 
+int ttp_fast_forward_batch(int h) {
+  RuntimeSession* rs = get(h);
+  if (!rs || !rs->session) return 0;
+  AudioMute silent;
+  // Bound the work on the display thread. The queue stays on this session
+  // until the final batch, so the shell publishes the standings only once.
+  constexpr int stepsPerFrame = 64;
+  return rs->session->fastForward([rs]() { rs->driveBots(); }, stepsPerFrame);
+}
+
 void ttp_fast_forward(int h) {
   RuntimeSession* rs = get(h);
   if (!rs || !rs->eng) return;
-  AudioMute silent;
   if (rs->session) {
-    RuntimeSession* self = rs;
-    rs->session->fastForwardToEnd([self]() { self->driveBots(); });
+    // A paused batch asks to be resumed later. Never spin waiting for it.
+    while (!rs->session->paused() && ttp_fast_forward_batch(h)) {}
   } else if (rs->racingBare && !rs->pausedBare) {
+    AudioMute silent;
     long guard = 0;
     while (!rs->eng->raceOver() && guard++ < 100000) {
       rs->driveBots();

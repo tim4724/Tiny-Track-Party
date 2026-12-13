@@ -1,8 +1,8 @@
 // The AI fast-forward burst: what it does, and that a shell runs it.
 //
 // When every HUMAN is home the race is decided, but the bots are still driving.
-// The web resolves the rest at once — `ttp_fast_forward` advances the
-// deterministic sim to its own end with no rendering — so every car finishes the
+// The live shells batch the same fixed steps that `ttp_fast_forward` runs
+// synchronously in the gallery. The sim runs to its own end so every car finishes the
 // way it would have and the results board shows real times.
 //
 // A shell that instead ends the race there and then produces a DIFFERENT BOARD
@@ -23,7 +23,7 @@ const { pathToFileURL } = require('node:url');
 
 const ROOT = path.join(__dirname, '..');
 
-async function race() {
+async function race(countdown = -1) {
   const M = await (await import(pathToFileURL(
     path.join(ROOT, 'public/display/engine/native/ttp_runtime.mjs')).href)).default();
   const c = (n, r, a) => M.cwrap(n, r, a);
@@ -41,11 +41,12 @@ async function race() {
     c('ttp_add_bot', null, ['number', 'string', 'number', 'number', 'number', 'string'])(
       h, id, caution, bias, seed, null);
   }
-  c('ttp_session_start', null, ['number', 'number'])(h, -1);   // bare: racing at once
+  c('ttp_session_start', null, ['number', 'number'])(h, countdown);
   return {
     h,
     update: c('ttp_update', null, ['number', 'number']),
     fastForward: c('ttp_fast_forward', null, ['number']),
+    batch: c('ttp_fast_forward_batch', 'number', ['number']),
     racing: c('ttp_racing', 'number', ['number']),
     results: () => JSON.parse(c('ttp_results_json', 'string', ['number'])(h)),
     events: () => JSON.parse(c('ttp_events_json', 'string', ['number'])(h)),
@@ -73,7 +74,7 @@ test('the burst runs the race to its end and brings every car home', async () =>
   // burst's bare branch does not clear `racingBare` — so the flag still reads 1
   // while every car is demonstrably home. That is a bare-mode inconsistency and
   // not the property under test: the shipping path is session mode, where
-  // fastForwardToEnd ends the race properly. What matters here, and what the
+  // fast-forward ends the race properly. What matters here, and what the
   // results board actually shows, is that the cars finished.
   const rows = r.results().results;
   assert.equal(rows.length, 3, 'all three cars are on the board');
@@ -83,6 +84,23 @@ test('the burst runs the race to its end and brings every car home', async () =>
   // Real times, not zeroes — the sim actually ran the remaining laps.
   for (const x of rows) assert.ok(x.time > 0, `${x.playerId} finished with no time`);
   r.dispose(r.h);
+});
+
+test('a live finish yields between batches and queues one identical final board', async () => {
+  const whole = await race(0);
+  const split = await race(0);
+  whole.fastForward(whole.h);
+  assert.equal(split.batch(split.h), 1);
+  assert.equal(split.racing(split.h), 1);
+  let remaining = 100;
+  while (split.batch(split.h)) assert.ok(--remaining > 0, 'batch loop must finish');
+  assert.equal(split.racing(split.h), 0);
+  const events = split.events();
+  assert.equal(events.filter((e) => e.type === '_raceEnd').length, 1);
+  assert.deepEqual(events, whole.events());
+  assert.deepEqual(split.results(), whole.results());
+  split.dispose(split.h);
+  whole.dispose(whole.h);
 });
 
 test('the burst queues its finishes for the shell to drain', async () => {
@@ -102,15 +120,15 @@ test('the burst queues its finishes for the shell to drain', async () => {
 // ---- and that the shells actually run it ----------------------------------
 
 const SHELLS = [
-  { file: 'public/display/main.js', call: /fastForwardToEnd\(\)/, hold: /freezeCars\(\)/ },
+  { file: 'public/display/main.js', call: /fastForwardBatch\(\)/, hold: /freezeCars\(\)/ },
   {
     file: 'shells/tvos/TinyTrackParty/App/GameCoordinator+Net.swift',
-    call: /ttp_fast_forward\(sessionHandle\)/,
+    call: /ttp_fast_forward_batch\(sessionHandle\)/,
     hold: /display\.hold\(true\)/
   },
   {
     file: 'shells/androidtv/app/src/main/kotlin/games/paperballoon/tinytrack/GameCoordinator.kt',
-    call: /ttp_fast_forward\(sessionHandle\)/,
+    call: /ttp_fast_forward_batch\(sessionHandle\)/,
     hold: /display\.hold\(true\)/
   }
 ];

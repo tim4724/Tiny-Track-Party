@@ -53,6 +53,10 @@ extension GameCoordinator {
         // Unbind BOTH consumers before disposing: a disposed handle takes its
         // queued audio beats with it, and the display would otherwise read a
         // dead Game for one frame.
+        if fastForwarding {
+            fastForwarding = false
+            display.hold(false)
+        }
         display.bind(session: 0)
         audio.bind(session: 0)
         ttp_dispose(sessionHandle)
@@ -112,7 +116,7 @@ extension GameCoordinator {
             case "pause-music": audio.setMusicPaused(true)
             case "resume-music": audio.setMusicPaused(false)
             case "hold-cars": display.hold(true)
-            case "release-cars": display.hold(false)
+            case "release-cars": if !fastForwarding { display.hold(false) }
             default:
                 let why = "freeze op this build cannot perform: \(op)"
                 state.lastError = why

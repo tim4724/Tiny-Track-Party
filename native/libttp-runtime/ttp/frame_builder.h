@@ -138,6 +138,7 @@ struct DisplayState {
 
     bool hold = false;                  // draw the last-read field, at rest
     std::vector<TtpCarInput> held;
+    std::vector<uint8_t> heldFrame;   // item positions at the start of a hold
 
     // The ?biome= inspector override: force a biome on every track regardless
     // of its cup, so any track can be compared in any look. Empty = the cup

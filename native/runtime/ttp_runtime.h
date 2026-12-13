@@ -131,7 +131,10 @@ TTP_ABI int ttp_track_point(int h, double s, double lat, double* out3);
 TTP_ABI int ttp_force_remove_car(int h, const char* idJson);                 // forceRemoveCar (incl. end-trigger)
 TTP_ABI int ttp_rekey_car(int h, const char* oldJson, const char* newJson);  // rekeyCar
 TTP_ABI void ttp_force_finish(int h, const char* idJson, double time);       // forceFinish (synthetic time)
-TTP_ABI void ttp_fast_forward(int h);                                        // fastForwardToEnd (drives bots internally)
+TTP_ABI void ttp_fast_forward(int h);  // Synchronous, including bare gallery sessions.
+// Live finish. Call once per frame in place of ttp_update, with cars held.
+// 1 = continue next frame (also while paused), 0 = drain the events now.
+TTP_ABI int ttp_fast_forward_batch(int h);
 // THE FINISH FLOURISH: hold the race's END off while the sim keeps stepping, so
 // the shell can show a few seconds of live picture with the place cards up. Set
 // it when every human is home and clear it when the flourish is over — the shell

@@ -620,7 +620,7 @@ void boundaryExports() {
   }
 
   // ---- a REAL RaceSession (countdown >= 0), which is the only path that reaches
-  // RaceSession::pause/resume/rekeyCar/forceRemoveCar/fastForwardToEnd. The bare
+  // RaceSession::pause/resume/rekeyCar/forceRemoveCar/fastForward. The bare
   // no-countdown path used by the trace replay bypasses all of them.
   const int h = ttp_session_begin("tidepool", 42u, 3, nullptr);
   check(h > 0, "ttp_session_begin('tidepool') returns a handle");
@@ -829,6 +829,41 @@ void boundaryExports() {
     ttp_dispose(r);
   }
 
+
+  // A batched finish, interrupted by a pause, must land on the same tick
+  // and produce the same event stream as the synchronous finish.
+  for (int laps : {1, 3}) {
+    const auto start = [laps]() {
+      const int r = ttp_session_begin("tidepool", 42, laps, nullptr);
+      ttp_add_human(r, "0", nullptr);
+      ttp_add_bot(r, "1", 1, -0.6, 12, nullptr);
+      ttp_add_bot(r, "2", 1, 0.6, 13, nullptr);
+      ttp_session_start(r, 0);
+      for (int i = 0; i < 600; i++) ttp_update(r, 1000.0 / 30.0);
+      ttp_force_finish(r, "0", 20);
+      ttp_events_json(r);
+      return r;
+    };
+    const int whole = start(), split = start();
+    ttp_fast_forward(whole);
+    check(ttp_fast_forward_batch(split) == 1 && ttp_racing(split), "first batch yields");
+    ttp_pause(split);
+    const std::string held = ttp_snapshot_json(split);
+    ttp_fast_forward(split);
+    check(held == ttp_snapshot_json(split), "synchronous finish returns immediately while paused");
+    check(ttp_fast_forward_batch(split) == 1 && held == ttp_snapshot_json(split), "paused batch waits");
+    ttp_resume(split);
+    int batches = 1;
+    while (batches < 100 && ttp_fast_forward_batch(split)) batches++;
+    check(!ttp_racing(split) && batches < 100, "batched finish terminates");
+    check(ttp_fast_forward_batch(split) == 0, "ended session stays ended");
+    check(std::string(ttp_events_json(whole)) == ttp_events_json(split), "identical finish events");
+    check(std::string(ttp_results_json(whole)) == ttp_results_json(split), "identical results");
+    check(std::string(ttp_snapshot_json(whole)) == ttp_snapshot_json(split), "identical final poses");
+    ttp_dispose(whole);
+    ttp_dispose(split);
+    check(ttp_fast_forward_batch(split) == 0, "disposed session cancels the batch");
+  }
 
   // ---- fast-forward drives the remaining bots to the flag and ends the race.
   ttp_fast_forward(h);

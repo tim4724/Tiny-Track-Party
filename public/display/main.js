@@ -539,7 +539,7 @@ const pushHeldItems = () => {
 // own moment, which is what the rule's backstop is measured from — a party may
 // never hang on a build that will not arrive.
 let pendingCountdown = null;
-let fastForwarding = false; // true only inside the AI-only fast-forward burst
+let fastForwarding = false; // hold the picture and suppress live effects through the final batch
 let raceEnded = false;      // race over → the field coasts behind the (translucent) results overlay until the next race
 let debugSolo = null;       // DEBUG ?solo=1 keyboard player (null in normal play); see DebugSolo.js
 
@@ -553,6 +553,13 @@ scene.onFrame = (dt) => {
   // nothing, until the next race or the lobby takes the scene.
   if (raceEnded) { session.coast(dt * 1000); return; }
   if (paused || autoPaused) return; // frozen: cars hold their last pose
+  if (fastForwarding) {
+    if (session.fastForwardBatch()) return;
+    drainRaceEvents();  // Keep the skip flag set through the final board.
+    fastForwarding = false;
+    freezeCars(false);
+    return;
+  }
   // THE COUNTDOWN GATE. A launch answers with two lists and this is where the
   // second one lands: the grid is already dressed, framed and painted, and
   // "3, 2, 1" waits here until the scene has stopped assembling itself. The
@@ -590,22 +597,8 @@ scene.onFrame = (dt) => {
   // the cost is paid on HUD_TICK_MS rather than on every frame.
   const now = performance.now();
   const slowTick = now - lastHudTick > HUD_TICK_MS;
-  // Every human across the line but CPU cars still circulating? Don't make the
-  // humans watch them crawl home — fast-forward the deterministic sim to the
-  // flag and show the final board now (the AI get their true finish times).
-  //
-  // NOT PER FRAME, and it never needed to be. This question is a pure function of
-  // who holds a car, who is connected and who has finished — three sets that only
-  // move on discrete events — and asking it costs ~11 us against a ~15 us sim
-  // tick: a car-ids readback, then two string-marshalled ABI calls PER CAR, then
-  // a four-array JSON round trip. The moment it can actually flip is already
-  // covered by the event drain's own finish handling (humans-all-done is read
-  // in C++ exactly when a finish asks), so what is left here is the SAFETY NET for the paths that carry no
-  // finish event (a drop, a forfeit, a rekey). A net does not need 60 Hz; the
-  // worst case is ~160 ms before a fast-forward that then resolves the whole
-  // remaining race instantly.
-  // Named for what it is, not `flow` — that is the orchestration MODULE in this
-  // scope, and a local of the same name shadowed it for the whole branch below.
+  // A drop, forfeit or rekey can leave every connected human home without
+  // a finish event. Check on the HUD tick and arm the flourish once.
   const finish = (slowTick && session.racing && !flourishing) ? raceFlow() : null;
   if (finish && finish.allDone) {
     // A dropped racer is NOT forfeited here: their car and cell stay, with the
@@ -1037,6 +1030,7 @@ const RACE_PERFORMERS = {
     // …and with it any countdown still waiting on that race's scene: an abort
     // mid-gate would otherwise start one over the lobby a moment later.
     pendingCountdown = null;
+    if (fastForwarding) { fastForwarding = false; freezeCars(false); }
     if (session) { scene.bindSession(0); sfx(audioDecide.bind(0)); session.dispose(); session = null; }
   },
   // ALWAYS place the track, not only on the effect's `placeTrack`. That flag
@@ -1217,27 +1211,20 @@ function advanceSeriesRace() {
 // THE FLOURISH'S FAR END. The live part is over: stop holding the race open,
 // freeze the picture, and resolve whatever is still running.
 //
-// THE ORDER IS THE WHOLE FUNCTION. fastForwardToEnd advances the deterministic
-// sim with NO rendering, so every car still running teleports to the line — the
-// freeze has to bracket that burst or the just-finished human's chase camera is
-// seen whipping across the track to a pose the screen never showed. That is why
-// the hold is not an effect: this walk's own _raceEnd event is raised BY the
-// burst, so anything it emitted would land too late.
-//
-// The drain is what runs endRace, which banks the points, lands the board and —
-// mid-cup — arms the intermission off the clock as it stands HERE, so a chained
-// race keeps its whole budget rather than the flourish eating into it.
+// Keep the finish cards and the last live poses on screen. The frame loop
+// now spends a bounded batch on the remaining bots instead of a normal tick.
+// Only the final drain banks cup points and starts the intermission clock.
 function endFlourish() {
   resultsTimer = null;
   if (!flourishing || !session) return;
   flourishing = false;
+  // Forfeiting the last unfinished car can end the race during the flourish.
+  // The results loop is already coasting and would never release a new hold.
+  if (!session.racing) return;
   session.holdEnd(false);
   freezeCars();
+  sfx(audioDecide.stopVoices());
   fastForwarding = true;
-  session.fastForwardToEnd(); // runs to raceOver, queueing the end events
-  drainRaceEvents();          // ...decided muted: the burst is skipping, not racing
-  fastForwarding = false;
-  freezeCars(false);          // the jump is done, under the board's fade: coast on
 }
 
 // Every exit from the results screen clears these, and the flourish timer is one
@@ -1400,7 +1387,7 @@ function syncSessionFrozen() {
       case 'pause-music': sfx(audioDecide.pauseMusic()); break;
       case 'resume-music': sfx(audioDecide.resumeMusic()); break;
       case 'hold-cars': freezeCars(); break;
-      case 'release-cars': freezeCars(false); break;
+      case 'release-cars': if (!fastForwarding) freezeCars(false); break;
       default: throw new Error(`freeze op this build cannot perform: ${op}`);
     }
   }

@@ -42,6 +42,7 @@ export async function init() {
     forceFinish: c('ttp_force_finish', null, ['number', 'string', 'number']),
     holdEnd: c('ttp_hold_end', null, ['number', 'number']),
     fastForward: c('ttp_fast_forward', null, ['number']),
+    fastForwardBatch: c('ttp_fast_forward_batch', 'number', ['number']),
     coast: c('ttp_coast', null, ['number', 'number']),
     pause: c('ttp_pause', null, ['number']),
     resume: c('ttp_resume', null, ['number']),
@@ -149,6 +150,13 @@ export class NativeRaceSession {
   // behind the board. Muted and eventless (ttp_coast).
   coast(dtMs) { if (this.h) fn.coast(this.h, dtMs); }
 
+  fastForwardBatch() {
+    if (!this.h || this._ended) return false;
+    const more = !!fn.fastForwardBatch(this.h);
+    if (!more) this._drain();
+    return more;
+  }
+
   fastForwardToEnd() {
     if (!this.h || this._ended) return;
     fn.fastForward(this.h);
@@ -160,7 +168,7 @@ export class NativeRaceSession {
   // THE FINISH FLOURISH: keep stepping past the point the race would otherwise
   // end, so the shell can show a few live seconds with the place cards up. Set
   // it when every human is home, clear it when the flourish is over — and then
-  // fastForwardToEnd() as usual. See ttp_hold_end.
+  // finish in batches. See ttp_hold_end.
   holdEnd(on) { if (this.h) fn.holdEnd(this.h, on ? 1 : 0); }
 
   pause() { if (this.h) fn.pause(this.h); }
