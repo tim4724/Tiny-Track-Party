@@ -533,11 +533,6 @@ def flagpole(at, h, color, w=1.2, fh=0.7, pole=0xfff6eb, wave=None):
     else:
         cloth()
 
-def post_and_rail(a, b, h, color, r=0.06):
-    cyl(r, h, a, color, segs=6, smooth=False)
-    cyl(r, h, b, color, segs=6, smooth=False)
-    tube([(a[0], a[1] + h, a[2]), (b[0], b[1] + h, b[2])], r * 0.8, color, res=2, bevel_res=0)
-
 def bench(at, yaw=0.0, color=0x9a7b55):
     """A park bench; whoever sits on it faces the piece's +Z turned by `yaw`."""
     bld_bench(at, yaw, color, seat=0.5, legs=0x555b66)
@@ -1773,15 +1768,6 @@ class moved:
 
 SEA = 0.12   # the sea's surface over the sand a piece in it stands on (buildWater's WATER_LIFT)
 SEA_SUNK = 0.8   # how far a `shore` with a `w` lets the sea down by the road (TtpRenderer.h kSeaSink)
-
-def stadium(cx, cz, r, half, n):
-    """A closed loop of (x, z) like a running track: two straights along Z
-    `half` either side of cz, `r` either side of cx, joined by half circles
-    of `n` steps, starting at the +X straight's far end."""
-    pts = []
-    for zc, a0 in ((cz + half, 0.0), (cz - half, math.pi)):
-        pts += [(cx + r * math.cos(a0 + math.pi * i / n), zc + r * math.sin(a0 + math.pi * i / n)) for i in range(n)]
-    return pts
 
 def wave(at, L):
     """A breaking wave rolling in to -X from `at` (its foot on the sand, the
@@ -10164,16 +10150,6 @@ def slab(outline, y0, y1, color):
     o = bpy.data.objects.new('slab', me)
     bpy.context.scene.collection.objects.link(o)
     return paint(o, color)
-
-def shrink(pts, d):
-    """An outline pulled in toward its centroid by `d` all round."""
-    cx = sum(x for x, _ in pts) / len(pts)
-    cz = sum(z for _, z in pts) / len(pts)
-    out = []
-    for x, z in pts:
-        l = math.hypot(x - cx, z - cz)
-        out.append((x - (x - cx) / l * d, z - (z - cz) / l * d))
-    return out
 
 def rounded(pts, times=2):
     """A closed outline with its corners cut (Chaikin), `times` over: a shore
@@ -26677,18 +26653,6 @@ def print_band(pts, y, w, color):
         l = math.hypot(x1 - x0, z1 - z0) or 1.0
         nx, nz = -(z1 - z0) / l * w / 2, (x1 - x0) / l * w / 2
         quad([(x0 - nx, y, z0 - nz), (x1 - nx, y, z1 - nz), (x1 + nx, y, z1 + nz), (x0 + nx, y, z0 + nz)], color)
-
-def print_ladder(a, b, w, y, color):
-    """A ladder printed on the board from (x, z) a to b, `w` wide."""
-    l = math.hypot(b[0] - a[0], b[1] - a[1])
-    nx, nz = -(b[1] - a[1]) / l * w / 2, (b[0] - a[0]) / l * w / 2
-    for s in (-1, 1):
-        print_band([(a[0] + s * nx, a[1] + s * nz), (b[0] + s * nx, b[1] + s * nz)], y, 0.14, color)
-    n = max(2, int(l / 0.45))
-    for k in range(1, n):
-        f = k / n
-        cx, cz = a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f
-        print_band([(cx - nx, cz - nz), (cx + nx, cz + nz)], y + 0.002, 0.1, color)
 
 def keep_light(below):
     """A print on the floor (a board's squares, a rug's streets) keeps its
