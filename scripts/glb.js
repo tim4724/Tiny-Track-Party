@@ -1,11 +1,9 @@
 'use strict';
 
-// Shared GLB geometry helpers for the dev inspection scripts — no 3D engine, no
-// build step. A GLB is a 12-byte header + length-prefixed chunks: the JSON chunk
-// describes nodes/meshes/accessors, the BIN chunk holds raw vertex data. These
-// scripts decode that directly to measure the models' geometry (car footprints)
-// so the hardcoded numbers in TrackBuilder/protocol can be re-derived when
-// assets change.
+// A model's vertices in world space, for tests that measure the models'
+// geometry (tests/devtrack.test.js): no 3D engine, no build step. A GLB is a
+// 12-byte header + length-prefixed chunks: the JSON chunk describes
+// nodes/meshes/accessors, the BIN chunk holds raw vertex data.
 
 const fs = require('fs');
 
@@ -100,7 +98,4 @@ function loadVerts(filePath) {
   return verts;
 }
 
-module.exports = {
-  identity, multiply, fromTRS, transformPoint, nodeMatrix,
-  parseGLB, readAccessor, walkScene, loadVerts,
-};
+module.exports = { loadVerts };
