@@ -48,6 +48,13 @@ const double kInf = std::numeric_limits<double>::infinity();
 // SMOOTHERSTEP (Perlin, C2 ends) and smoothstep (C1 ends) — the exact JS forms.
 inline double smootherstep(double t) { return t * t * t * (t * (t * 6 - 15) + 10); }
 inline double smoothstep(double t) { return t * t * (3 - 2 * t); }
+// Cubic Hermite in plan distance. Matching end slopes let a ramp run
+// through several bends without a flat spot at each change of direction.
+inline double segmentRise(const SegDef& seg, double len, double f) {
+  if (!seg.graded) return seg.rise * smootherstep(f);
+  return seg.rise * smoothstep(f)
+       + len * (seg.g0 * (f * (f - 1) * (f - 1)) + seg.g1 * (f * f * (f - 1)));
+}
 inline double bankWindow(double f) {
   return f < BANK_RAMP ? smootherstep(f / BANK_RAMP)
        : f > 1 - BANK_RAMP ? smootherstep((1 - f) / BANK_RAMP) : 1.0;
@@ -724,10 +731,7 @@ RaceTrack buildTrackSegments(const TrackDef& def) {
       double x0 = X, z0 = Z, y0 = elev;
       for (int i = 1; i <= N; i++) {
         double f = (double)i / (double)N;
-        // graded: the cubic Hermite from (0, slope g0) to (rise, slope g1)
-        double y = seg.graded
-            ? rise * (f * f * (3 - 2 * f)) + len * (seg.g0 * (f * (f - 1) * (f - 1)) + seg.g1 * (f * f * (f - 1)))
-            : rise * smootherstep(f);
+        double y = segmentRise(seg, len, f);
         worldPts.push_back(Vec3(x0 + dx * len * f, y0 + y, z0 + dz * len * f));
         widths.push_back(segWidth(seg, f));
         banks.push_back(segTwist(seg, f));
@@ -742,10 +746,20 @@ RaceTrack buildTrackSegments(const TrackDef& def) {
       double A = std::fabs(ang);
       double x0 = X, z0 = Z, y0 = elev, th0 = theta;
       int N = (int)js_max(1.0, js_round(R * A / DS));
+      double prevY = 0;
       for (int i = 1; i <= N; i++) {
         double f = (double)i / (double)N, th = th0 + ang * f;
+        const double y = segmentRise(seg, R * A, f);
+        if (seg.graded && A > 0) {
+          // A turn on a slope rotates the transported frame by the change
+          // of heading times sin(pitch). Cancel it as the slope changes so
+          // the two rails stay level apart from deliberate bank and roll.
+          const double dy = y - prevY;
+          rollAcc -= (ang / N) * dy / ttp_fd_hypot(R * A / N, dy);
+          prevY = y;
+        }
         worldPts.push_back(Vec3(x0 + R * sgn * (latX(th0) - latX(th)),
-                                y0 + rise * smootherstep(f),
+                                y0 + y,
                                 z0 + R * sgn * (latZ(th0) - latZ(th))));
         widths.push_back(segWidth(seg, f));
         banks.push_back(segTwist(seg, f));

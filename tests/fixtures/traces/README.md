@@ -106,6 +106,17 @@ going 1 to 0; human inputs are verbatim, and
 the audio corpus followed. The players' new end of a slide (the steer debt)
 moved nothing: no trace taps a drift. `drift_check` asserts both.
 
+On 2026-12-13 the Playroom redesign changed all four layouts, scenery,
+paint and pickups. The S-bends widen at direction changes and the ramps
+carry a continuous grade through turns. Tracks with inversions use the
+axle chord to align each car with the road. `air_check` verifies that
+the four-bot field stays on the deck. Both Helix traces and Skysnake
+were re-recorded with unchanged headers and human inputs. All five cars
+still finish Skysnake. Only Playroom rows changed in the catalogue sweep,
+schematic and trackbuilder corpora. This includes Skyline's last JS-derived
+trackbuilder row, so all twenty now carry C++ regression evidence. The
+theme and audio corpora changed with the courses.
+
 The replay contract is unchanged: EXACT float equality (same operation order, same
 vendored math), compared per frame as an FNV-1a of the canonical snapshot plus the
 event list, with periodic full snapshots.

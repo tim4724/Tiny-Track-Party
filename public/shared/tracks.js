@@ -13,9 +13,9 @@ import { BOX_LANES } from './boxLanes.js';
 // imports this module; a hard read here would deadlock that workflow).
 const genFurn = (id) => GEN_FURNITURE[id] || { oils: [], pads: [], boxes: [] };
 // The road strip between asphalt and kerb (`sand`), plan units per side at full
-// width, on every track but Skyline. It lies on all road on the land; where it
-// narrows (a corner's inside, two strands side by side, the ease onto pillars)
-// is the builder's rule (trackbuilder.cc sandWidths), not authored. `sandOff`
+// width on outdoor tracks. The toys leave less room on the Playroom floor.
+// The builder narrows it inside turns, between neighbouring strands and
+// on the approach to a raised deck (trackbuilder.cc sandWidths). `sandOff`
 // is left for road the builder cannot tell is off the land (a causeway on piles):
 // its [from, to] spans are fractions of the layout as built, before `startU`
 // moves the line and before the strips move the centre line, so not the lap's
@@ -47,8 +47,8 @@ const STRIP = 1.1;
 //                                holonomy per loop — cancel it with a matching
 //                                `roll` (probe it) or the stretch after the loop
 //                                rides visibly rolled.
-// opts (any segment): rise (Δelevation over the segment, eased; a straight's
-//   `grade: [in, out]` gives the slopes it starts and ends at instead), bank (peak roll°,
+// opts (any segment): rise (Δelevation over the segment, eased; a straight or arc
+//   can specify its end slopes with `grade: [in, out]`), bank (peak roll°,
 //   eased — corners only in practice), roll (heartline twist about the centerline,
 //   eased over the segment and CUMULATIVE downstream — small rolls trim the geometric
 //   holonomy of climbing/tilted elements like the spiral and the drift loops; a full
@@ -59,10 +59,9 @@ const STRIP = 1.1;
 //
 // ── HOW A TRACK CLOSES ───────────────────────────────────────────────────────
 // The builder walks the segments and auto-closes the loop (gap < 0.5): headings must
-// net a whole number of turns and the plan must return to the origin — the shipped
-// stunt tracks below get their leg lengths from scripts/compose-stunt.mjs's closure
-// solver rather than by hand. Rise…fall pairs are net-flat, so elevation closes by
-// construction.
+// net a whole number of turns and the plan must return to the origin. The solver in
+// scripts/compose-stunt.mjs finds two lengths for a given layout. Rise and
+// fall pairs are net-flat, so elevation closes by construction.
 //
 // This module holds the tracks that SHIP — everything reachable from CUPS, i.e. the
 // phone picker. Dev surfaces (the Gym) live in devTracks.js.
@@ -73,124 +72,109 @@ const straight = (length, opts = {}) => ({ kind: 'straight', length, ...opts });
 const arc = (radius, angle, opts = {}) => ({ kind: 'arc', radius, angle, ...opts });
 const loop = (radius, opts = {}) => ({ kind: 'loop', radius, ...opts });
 
-// ---- Helix (Expert): the double-spiral skyway. Climb a 450° spiral to a long
-// pillared bridge riding the east side at height, then corkscrew back to earth through
-// a SAME-hand descending spiral; the south leg home threads an S-pair of tilted toy
-// loops. Same-hand spirals wind the lap to a net -1080° (3 full turns — the plan is
-// still a simple rounded rectangle). Composed by
-// scripts/compose-stunt.mjs: the grid/top-leg lengths are its closure solve, each
-// stunt's `roll` its probe-measured holonomy trim, swept with no tilt allowance so
-// every floor leg and the skyway ride level and the spirals keep their own 10° bank
-// (compose-stunt's 12° allowance had left the legs leaning 13-15°).
+// The inverted rings all use the same radius and offset. Mirror the frame
+// correction with the drift so each exit is level again.
+const ring = (side) => loop(2.2, { drift: 3 * side, roll: 75.3 * side });
+const deck = (length) => straight(length, { pillars: true });
+const bend = (radius, angle, bank = 0) => arc(radius, angle, { pillars: true, bank });
+
+// Three arcs return to the same line after 4R sin(|angle|) plan units.
+// A larger radius and shallower angle keep the endpoints fixed. Give the
+// driver extra width at both steering reversals, tapering at the ends.
+function weave(radius, angle, width, { pillars = false, entry = 2.5, exit = 2.5 } = {}) {
+  return [
+    arc(radius, angle, { pillars, width: [entry, width] }),
+    arc(radius, -2 * angle, { pillars, width }),
+    arc(radius, angle, { pillars, width: [width, exit] })
+  ];
+}
+
+// One cubic ramp across a whole sequence of bends. Sample its height and
+// slope at the joints so only the two ends of the ramp level out.
+function ramp(rise, ...segments) {
+  const lengths = segments.map((s) => s.kind === 'straight' ? s.length : s.radius * Math.abs(s.angle) * Math.PI / 180);
+  const length = lengths.reduce((a, b) => a + b, 0);
+  const height = (t) => rise * t * t * (3 - 2 * t);
+  const slope = (t) => 6 * rise * t * (1 - t) / length;
+  let distance = 0;
+  return segments.map((segment, i) => {
+    const from = distance / length;
+    distance += lengths[i];
+    const to = distance / length;
+    return { ...segment, rise: height(to) - height(from), grade: [slope(from), slope(to)] };
+  });
+}
+
+// Helix winds through the working marble run. The two spirals wrap the
+// spinning tops. Between them the deck doubles back under the marble rails.
 export const HELIX = [
-  straight(28),                                                      // grid, north-bound
-  arc(RL, -90),                                                      // NE corner (unbanked — the spirals carry the cup's lean)
-  straight(26),                                                      // top leg, east-bound
-  arc(RL, -450, { rise: 2.6, bank: 10, pillars: true, roll: 35.3 }), // SPIRAL UP
-  straight(28, { pillars: true }),                                   // THE SKYWAY, south-bound at height
-  arc(RL, -450, { rise: -2.6, bank: 10, pillars: true, roll: -35.4 }),// SPIRAL DOWN (same hand)
-  straight(8),                                                       // south leg — boost — straight into
-  loop(2.2, { drift: 3, roll: 74.7 }),                               // TOY LOOP L
-  straight(10),                                                      // beat (rings stay 20 world apart)
-  loop(2.2, { drift: -3, roll: -75.7 }),                             // TOY LOOP R (the S-pair)
-  straight(8),                                                       // south-west run home
-  arc(RL, -90)                                                       // SW corner into the grid
+  straight(11.6), ...weave(5.90213, -44, 2.75), arc(RL, -90),
+  straight(7.655), ...weave(3.26487, 64, 2.7), straight(7),
+  ...ramp(2.2, bend(3.6, -450, 5)),
+  deck(7.65), bend(3, -90), deck(9),
+  bend(4.5, 180, 5), deck(9), bend(3, -90), deck(6.52),
+  ...ramp(-2.2, bend(3.6, -450, 5)),
+  // Change lines between the rings.
+  straight(5), ring(1), straight(2.134),
+  ...weave(4.52989, -42, 2.85),
+  straight(2.134), ring(-1), straight(5), arc(RL, -90)
 ];
 
-// ---- Skyline (Expert): the big-air one. A HALF-LOOP fires the pack straight up onto
-// an 8-world-high skyway ridden back over its own approach — an Immelmann: the deck
-// carries the 180° righting roll, eased across the whole span (peak twist ~0.17
-// rad/world, inside the helicoid test's 0.21 bound) — then a banked descending U-turn
-// swings outboard and dives home past one tilted toy loop. Composed by
-// scripts/compose-stunt.mjs (solved legs + probe-measured roll trims, like Helix).
+// Skyline climbs an Immelmann over the city. The half-loop leaves the
+// road upside down. Roll it upright around a broad rooftop bend, then
+// lose all 4.6 units of altitude in a tightening sequence of turns.
 export const SKYLINE = [
-  straight(13.8),                                                    // grid, north-bound (+1.8 with the south-bound run
-  arc(RL, 90),                                                       //  below: slides the whole stunt section 3.6 world
-  straight(16),                                                      //  north of the south edge, whose deck merged with
-  arc(RL, 90),                                                       //  the half-loop mouth; closure stays exact)
-  straight(14),                                                      // boost approach, south-bound
-  loop(2.0),                                                         // HALF-LOOP UP → 8 world, heading flipped, frame inverted
-  straight(24, { roll: 180, pillars: true }),                        // SKYWAY back over the approach — rolls upright
-  arc(RL, 180, { rise: -2.0, bank: 10, pillars: true, roll: 6 }),    // descending U, swings outboard
-  straight(6, { rise: -2.0, pillars: true }),                        // dive to ground
-  straight(6),                                                       // flat beat — boost — straight into
-  loop(2.2, { drift: -3, roll: -84 }),                               // TOY LOOP
-  straight(11.8),                                                    // south-bound run (+1.8, see the grid straight)
-  arc(RL, 90),                                                       // SW corner
-  straight(27.37),                                                   // south edge home (closure-solved)
-  arc(RL, 90)                                                        // into the grid
+  straight(12.272), arc(3, 90, { width: [2.5, 2.85] }),
+  straight(4, { width: 2.85 }), arc(3, -90, { width: [2.85, 2.5] }),
+  straight(7.5), arc(3.35, 180), straight(6), arc(3, -90),
+  straight(10.118), arc(3, 90), straight(6),
+  loop(2.3), deck(2), arc(11, 95, { pillars: true, roll: 180 }),
+  ...ramp(-4.6, bend(3.7, 175, 5), bend(3.6, -90), bend(3.5, 65), bend(3.5, -65)),
+  straight(4), ring(-1), straight(4), arc(3.4, 90),
+  straight(5), arc(3, -90, { width: [2.5, 2.95] }), arc(3, 180, { width: 2.95 }),
+  straight(5, { width: [2.95, 2.5] }),
+  arc(3, -90), ...weave(4.34895, -41, 2.85), straight(5), arc(3, 90)
 ];
 
-// ---- Gauntlet (Expert): thread the needle. The lap fires straight THROUGH the ring
-// of its own toy loop — a pillared ramp narrows as it climbs, crests dead-centre in
-// the ring's opening (5.0 world; the hole faces ±lateral, so the ramp runs
-// perpendicular to the loop's travel), then plunges onto a low bridge that clears the
-// loop's own boost leg before dropping home. Composed by scripts/compose-stunt.mjs:
-// the align solver (solveAlign + measureRing) parked the crest 0.00 world off the
-// ring axis; the odd lengths are its alignment + closure solves.
+// Gauntlet circles the fort, then threads its own ring. The southbound
+// loop moves x from 19 to 22 at z=9. The eastbound ramp crests on its
+// axis at (20.5, 9) and stays level through the opening.
 export const GAUNTLET = [
-  straight(14),                                                      // grid, north-bound
-  arc(RL, -90),                                                      // NE corner
-  straight(12),                                                      // east leg
-  arc(RL, -90),                                                      // south-bound
-  straight(8),                                                       // boost — straight into
-  loop(2.2, { drift: 3, roll: 66 }),                                 // THE RING (opening faces ±X)
-  straight(10),                                                      // south spacing
-  arc(RL, -90),                                                      // west-bound
-  straight(6.315),                                                   // overshoot past the ring (align-solved)
-  arc(RL, -90),                                                      // north-bound
-  straight(5.815),                                                   // back to ring latitude (align-solved)
-  arc(RL, -90),                                                      // east — straight at the ring
-  straight(9, { rise: 2.51, pillars: true, width: [2.5, 2.2] }),     // THE RAMP — narrows, crests in the ring
-  straight(6, { rise: -1.61, pillars: true, width: [2.2, 2.5] }),    // THE PLUNGE through and out
-  straight(8, { pillars: true }),                                    // low bridge over the boost leg
-  straight(5, { rise: -0.9, pillars: true }),                        // final drop to ground
-  straight(8),                                                       // east run out
-  arc(RL, -90),                                                      // south-bound
-  straight(9.63),                                                    // (closure-solved 7.815, then +1.815 with the home leg
-  arc(RL, -90),                                                      //  below: the south edge sat only 4 world from the
-  straight(44.685),                                                  //  overshoot corridor — decks merged; stretching this
-  arc(RL, -90),                                                      //  anti-parallel pair slides it 3.6 world clear while
-  straight(7.815)                                                    //  keeping closure exact)
+  straight(12), arc(3, -90), straight(7),
+  arc(3, 90, { width: [2.5, 2.63] }), arc(3, -180, { width: [2.63, 2.5] }),
+  straight(9), ring(1), straight(9),
+  arc(3, -90), straight(7.5), arc(3, -90), straight(6),
+  ...ramp(2.5, bend(3, -90), straight(9, { pillars: true, width: [2.5, 2.2] })),
+  straight(4, { pillars: true, width: [2.2, 2.5] }),
+  ...ramp(-2.5,
+    arc(3.5, 90, { pillars: true, width: [2.5, 2.7] }),
+    arc(3, -180, { pillars: true, width: 2.7, bank: 5 }),
+    arc(3.1, 90, { pillars: true, width: [2.7, 2.5] })),
+  // Through the barbican, a second inversion, then the cup's tightest hairpin.
+  straight(5), arc(3, -90), straight(10.59), arc(3, -90),
+  straight(5), ring(1), straight(5.5), arc(3, 90),
+  straight(3, { width: [2.5, 2.8] }), arc(2.05, -180, { width: 2.8 }),
+  straight(3, { width: [2.8, 2.5] }), arc(3, 90), straight(1.16),
+  ...weave(3.70295, 50, 2.55), straight(1.5),
+  arc(3, -90), arc(4, 64), arc(4, -64)
 ];
 
-// ---- Skysnake (Hard): snakes and ladders, raced across the board. Up two LADDERS
-// (straight climbs, each cresting above its deck so a car raced flat out hops off
-// the top: a hill, launched by its crest as the other cups' are) to the top deck
-// at 5.2 world, the S-S weave in the sky, round the top corner and down the SNAKE (one long dive) to the
-// board, then home past a toy loop. Composed by scripts/compose-stunt.mjs (solved
-// grid and first legs + the loop's probe-measured roll trim).
-// A ladder: the climb runs straight on into its crest, with no flat before it
-// (a hump after a flat stood across the view as a wall, and swung the chase
-// camera 40 degrees), rounds over it tightly enough to throw a car raced flat
-// out (game.cc's crest lift), and comes down a long shallow slope to the deck,
-// 1.3 above where it began.
-const LADDER_UP = 0.24, LADDER_DOWN = 0.14, LADDER_CREST = 0.75, LADDER_LAND = 5;
-const LADDER = [
-  straight(10, { rise: 1.3 + (LADDER_DOWN * LADDER_LAND - (LADDER_UP - LADDER_DOWN) * LADDER_CREST) / 2, grade: [0, LADDER_UP], pillars: true }),
-  straight(LADDER_CREST, { rise: (LADDER_UP - LADDER_DOWN) * LADDER_CREST / 2, grade: [LADDER_UP, -LADDER_DOWN], pillars: true }),
-  straight(LADDER_LAND, { rise: -LADDER_DOWN * LADDER_LAND / 2, grade: [-LADDER_DOWN, 0], pillars: true })
-];
+// Two low, continuous climbs with no launch crest or landing dip.
+// The last weave descends through the jaws of the snake into the loop.
+const LADDER = straight(15.75, { rise: 0.65, grade: [0, 0], pillars: true });
+const SKY_WIDTH = 2.95;
 export const SKYSNAKE = [
-  straight(35.837),                                                  // grid straight (closure-solved)
-  arc(RL, -90),                                                      // east
-  straight(12),                                                      // (closure-solved)
-  ...LADDER,                                                         // LADDER 1 → 2.6 world
-  straight(2.25, { pillars: true }),                                 // the mid deck
-  arc(RL, -90, { pillars: true }),                                   // south
-  straight(6, { pillars: true }),
-  ...LADDER,                                                         // LADDER 2 → 5.2 world
-  straight(2.25, { pillars: true }),                                 // the top deck
-  arc(RL, 45, { pillars: true }), arc(RL, -45, { pillars: true }),   // THE SKY WEAVE @5.2 world
-  arc(RL, -45, { pillars: true }), arc(RL, 45, { pillars: true }),
-  straight(3, { pillars: true }),
-  arc(RL, -90, { pillars: true }),                                   // west, on the top deck
-  straight(3, { pillars: true }),
-  straight(13, { rise: -2.6, pillars: true }),                       // THE SNAKE, down to the board
-  straight(5),                                                       // boost — straight into
-  loop(2.2, { drift: -3, roll: -84 }),                               // TOY LOOP
-  straight(9),
-  arc(RL, -90)                                                       // home
+  straight(15.482), arc(3, -90), straight(7), arc(3.2, 180),
+  straight(5.654), arc(3.6, -180), LADDER,
+  arc(3.3, 90, { pillars: true, width: [2.5, 2.9] }),
+  arc(3.3, -90, { pillars: true, width: [2.9, 2.5] }), deck(7.8), bend(3.5, -90), LADDER,
+  // Keep the entire upper deck wide until the last turn down to the jaws.
+  bend(3.2, -90), straight(5, { pillars: true, width: [2.5, SKY_WIDTH] }),
+  arc(3.1, 180, { pillars: true, width: SKY_WIDTH }), arc(3, -90, { pillars: true, width: SKY_WIDTH }),
+  ...weave(4.73271, -32, SKY_WIDTH, { pillars: true, entry: SKY_WIDTH, exit: SKY_WIDTH }),
+  arc(3, -90, { pillars: true, width: SKY_WIDTH }),
+  ...ramp(-2 * LADDER.rise, ...weave(4.90009, -37, SKY_WIDTH, { pillars: true, entry: SKY_WIDTH })),
+  straight(6), ring(-1), straight(9), arc(3, -90)
 ];
 
 // ---- BACKYARD CUP — four SEEDED multi-crossing tracks. Each is a procedurally-generated
@@ -206,41 +190,36 @@ export const SKYSNAKE = [
 // generated cup (Beach/Snow/Backyard/Canyon) carries auto-placed furniture in
 // GEN_FURNITURE instead, resolved via genFurn() in the registry below.
 const OILS = {
-  // Auto-placed (scripts/track-gen.mjs placeFurniture on the composed geometry) — gentle
-  // open ground, clear of decks, spirals and the loops. The three tracks carrying a
-  // `startU` were re-placed against their moved line (u is measured from it).
-  helix:      [ { u: 0.198, lat: 0.7 }, { u: 0.818, lat: -0.7 } ],
-  skyline:    [ { u: 0.834, lat: 0.7 }, { u: 0.245, lat: -0.7 } ],
-  gauntlet:   [ { u: 0.29, lat: 0.7 }, { u: 0.795, lat: -0.7 } ],
-  skysnake:   [ { u: 0.222, lat: 0.7 }, { u: 0.915, lat: -0.7 } ]
+  // Paint on alternate sides, clear of the loop mouths.
+  helix:      [ { u: 0.15, lat: 0.7 }, { u: 0.945, lat: -0.7 } ],
+  skyline:    [ { u: 0.201, lat: -1.1 }, { u: 0.835, lat: 1.15 } ],
+  gauntlet:   [ { u: 0.32, lat: 1.15 }, { u: 0.62, lat: -0.7 } ],
+  skysnake:   [ { u: 0.18, lat: 1.15 }, { u: 0.93, lat: -0.85 } ]
 };
 
 // Boost pads — drive-over speed strips, position-scaled for catch-up. Place on STRAIGHTS
 // (XZ curvature ≈ 0, where the boost isn't wasted mid-corner), centred (lat 0) on the
 // racing line. `u` = fraction of lap. A pure climb/descent counts as straight.
 const PADS = {
-  // Auto-placed on the cleanest straights. No pad is authored at a loop: every looping
-  // auto-places a full-width launch strip at its own mouth (see main.js /
-  // TrackBuilder.loopStarts), so the pack is always fired INTO each ring on boost.
-  helix:      [ { u: 0.063, lat: 0.0 }, { u: 0.443, lat: 0.0 } ],
-  skyline:    [ { u: 0.103, lat: 0.0 }, { u: 0.575, lat: 0.0 } ],
-  gauntlet:   [ { u: 0.105, lat: 0.0 }, { u: 0.683, lat: 0.0 } ],
-  skysnake:   [ { u: 0.065, lat: 0.0 }, { u: 0.446, lat: 0.0 } ]
+  // Loop mouths have their own automatic launch strips.
+  helix:      [ { u: 0.246, lat: 0 }, { u: 0.582, lat: 0 } ],
+  skyline:    [ { u: 0.262, lat: 0 }, { u: 0.743, lat: 0 } ],
+  gauntlet:   [ { u: 0.066, lat: 0 }, { u: 0.555, lat: 0 } ],
+  skysnake:   [ { u: 0.098, lat: 0 }, { u: 0.405, lat: 0 } ]
 };
 
 // Item boxes — drive-over pickups in rows ACROSS the lane. `u` = fraction of lap, `lat`
 // = lateral offset. A row is 4 spread across the lane; each track lays down TWO rows
 // ~half a lap apart so there's a fresh pickup on each side of the lap (you can only hold
-// one item, so a second grab point beats clustering them). The second `u` per track sits
-// on the gentlest open stretch ~0.5 lap from the first — lowest curvature/grade, off the
-// bridge decks and loops (pickups are safe, so a low deck is otherwise fine).
+// one item, so a second grab point beats clustering them). Keep rows level
+// and out of the twists and loop mouths.
 const boxRow = (u) => BOX_LANES.map((lat) => ({ u, lat }));
 const boxRows = (...us) => us.flatMap(boxRow);
 const BOXES = {
-  helix:      boxRows(0.086, 0.705),  // auto-placed: the grid run, then the south leg past the loops
-  skyline:    boxRows(0.131, 0.695),  // auto-placed: the north leg, then the flat past the toy loop
-  gauntlet:   boxRows(0.128, 0.559),  // auto-placed: the east leg, then the exit run past the plunge
-  skysnake:   boxRows(0.093, 0.632)   // the grid straight (auto-placed), then the top deck past the weave
+  helix:      boxRows(0.055, 0.45),
+  skyline:    boxRows(0.064, 0.693),
+  gauntlet:   boxRows(0.26, 0.741),
+  skysnake:   boxRows(0.051, 0.573)
 };
 
 // Set pieces — `set`, per track: the big landmarks that make one circuit look
@@ -2598,221 +2577,156 @@ export const TRACKS = {
       { kind: 'clear', u: 0.96666, lat: -8, len: 14, r: 4 }
     ]
   },
-  // Rooftop Cup — segment-DSL stunt circuits (overpass + loops).
-  // `startU` moves the start/finish line a fraction of a lap along the ring (see
-  // TrackBuilder.finalizeTrack). The GRID sits BEHIND the line — the cars spawn at
-  // totalS -2.5…-6.5 and lap 1 opens by driving across it — and a segment walk's opening
-  // straight runs FORWARD from the origin, so without this the grid backs into whatever
-  // corner closes the lap. Each value here nudges the line ~8.5 world units up its own
-  // opening straight, which puts the whole grid on it. The generated tracks solve the same
-  // problem at bake time instead (scripts/track-gen.mjs chooseAnchor). Gauntlet needs none:
-  // its walk already opens with enough straight behind the line.
+  // Playroom Cup. Start nine world units into each opening straight to leave
+  // a level grid behind the gantry. The narrower felt strips leave room for
+  // the hairpins. Skyline runs flush with the city streets.
   skysnake: {
-    name: 'Skysnake', sand: STRIP, segments: SKYSNAKE, startU: 0.026,
+    name: 'Skysnake', sand: 0.42, segments: SKYSNAKE, startU: 0.02265,
     oils: OILS.skysnake, pads: PADS.skysnake, boxes: BOXES.skysnake,
-    // Snakes and ladders, raced across the board at the toy cars' own scale,
-    // and the board stood up where the racers look: two of its printed
-    // snakes are jointed wooden ones arching along the kerb (the grid
-    // straight, the last corner), wind-up ducks hop the grid's kerb, and
-    // outside the first deck a ladder leans up a stack of dice with a snake
-    // hung down it, another game's board stood open past it. The games
-    // shelf's other things stand where the floor cannot be seen: a house of
-    // cards and a stack of game boxes under a spinner outside the top deck,
-    // the game's big pawns and a spilled deck past the loop. The dive ends
-    // through the snake's head, astride the road at its foot. The room's
-    // train runs over the board's edge.
+    // The first hairpins wrap the ring stack and the dice tower. The dominoes lead
+    // to the chessmen between the ladders. Both jointed snakes rest on the
+    // board squares, 0.06 above the room floor. The descent is a painted snake.
     set: [
-      { model: 'set-snake-board', u: 0, lat: 0 },
-      { model: 'set-dice-tower', u: 0.19648, lat: 11.002 },
-      { model: 'set-game-box', u: 0.39096, lat: 9.004, scale: 1.4 },
-      { model: 'set-windup-ducks', u: 0.10426, lat: 4.5 },
-      { model: 'set-snake-humps-blue', u: 0.16039, lat: 7.201 },
-      { model: 'set-ladder-stack', u: 0.45311, lat: 8.005 },
-      { model: 'set-game-board', u: 0.49817, lat: 8.506 },
-      { model: 'set-card-house', u: 0.58, lat: 7.258, yaw: 30 },
-      { model: 'set-game-stack', u: 0.67666, lat: 8.01, yaw: -4.05 },
-      { model: 'set-snake-jaws', u: 0.7739, lat: 0 },
-      { model: 'set-game-pawns', u: 0.93142, lat: 5.639 },
-      { model: 'set-snake-humps-purple', u: 0.97494, lat: 7.5 },
-      { model: 'set-room-train-skysnake', u: 0, lat: 0 },
-      { model: 'set-play-sunbeam', u: 0.207, lat: 30.17, yaw: -72.98 },
-      // The toy box's classics left out on the board (each its own piece, to
-      // keep or drop), as a child left a game: a line of dominoes run across
-      // the middle into the chessmen, knocking the pawn over (the chess row
-      // stands at the dominoes' end, along their line); the teddy sat by the
-      // rocking horse with the ring stack, looking at the race; the top
-      // spinning by the dice; the pull-along snake watching the cars. Set
-      // from the grid straight's frame, so lat is minus the board's x and u
-      // its z.
-      { model: 'set-board-top', u: 0.0254, lat: -10, yaw: 0 },
-      { model: 'set-board-rocking-horse', u: 0.07915, lat: -16.001, yaw: -90 },
-      { model: 'set-board-teddy', u: 0.09329, lat: -12.501, yaw: -130 },
-      { model: 'set-board-ring-stack', u: 0.11592, lat: -20.001, yaw: 0 },
-      { model: 'set-board-dominoes', u: 0.06416, lat: -34.662, yaw: 25.82 },
-      { model: 'set-board-chess', u: 0.11394, lat: -43.182, yaw: 25.82 },
-      { model: 'set-board-pull-snake', u: 0.983007, lat: -28, yaw: -100 }
+      { model: 'set-snake-board', u: 0.000077, lat: 0 },
+      { model: 'set-room-train-skysnake', u: 0.000077, lat: 0 },
+      { model: 'set-board-top', u: 0.02045, lat: -8.16, scale: 1.4 },
+      { model: 'set-snake-humps-blue', u: 0.03578, lat: 4.96, y: -0.055 },
+      { model: 'set-windup-ducks', u: 0.21104, lat: 12.23, yaw: 43.55 },
+      { model: 'set-dice-tower', u: 0.13712, lat: -5.223, yaw: 74.34, scale: 1.35 },
+      { model: 'set-board-ring-stack', u: 0.10571, lat: 5.696, yaw: -90, scale: 1.12 },
+      { model: 'set-snake-humps-purple', u: 0.22754, lat: 6.804, yaw: -7.89, y: -0.055 },
+      { model: 'set-ladder-stack', u: 0.29558, lat: 8.836, scale: 1.25 },
+      { model: 'set-game-box', u: 0.3857, lat: 7.704, yaw: 5.59, scale: 1.5 },
+      { model: 'set-card-house', u: 0.45148, lat: 10.392, yaw: -7.93, scale: 1.14 },
+      { model: 'set-game-board', u: 0.49453, lat: 9.008, scale: 1.45 },
+      { model: 'set-game-stack', u: 0.54077, lat: 9.758, yaw: -27.52, scale: 1.35 },
+      { model: 'set-board-dominoes', u: 0.61349, lat: -15.511, yaw: -154.01 },
+      { model: 'set-board-chess', u: 0.59827, lat: -15.938, yaw: 150.89 },
+      { model: 'set-board-rocking-horse', u: 0.03067, lat: -20.16, yaw: -95, scale: 1.3 },
+      { model: 'set-board-teddy', u: 0.03578, lat: -7.16, yaw: -130, scale: 1.3 },
+      { model: 'set-board-pull-snake', u: 0.8294, lat: -17, yaw: -10, scale: 1.25 },
+      { model: 'set-snake-jaws', u: 0.81152, lat: 0 },
+      { model: 'set-game-pawns', u: 0.93767, lat: 8.651, scale: 1.2 },
+      { model: 'set-dice-tower', u: 0.66828, lat: -19.053, yaw: 130.17, scale: 1.25 },
+      { model: 'set-game-pawns', u: 0.6691, lat: 8.463, yaw: -19.78, scale: 1.45 },
+      { model: 'set-game-box', u: 0.75007, lat: 9.965, yaw: -0.75, scale: 1.28 },
+      { model: 'set-board-ring-stack', u: 0.40166, lat: -14.364, yaw: -90, scale: 1.8 },
+      { model: 'set-board-teddy', u: 0.5862, lat: -15.535, yaw: -170.37, scale: 1.5 },
+      { model: 'set-game-board', u: 0.7341, lat: 11.84, yaw: 8.65, scale: 1.52 },
+      { model: 'set-game-stack', u: 0.25723, lat: 11.836, yaw: -10, scale: 1.48 },
+      { model: 'set-card-house', u: 0.31859, lat: -11.164, yaw: -30, scale: 1.42 },
+      { model: 'set-ladder-stack', u: 0.68647, lat: -8.741, yaw: 6.96, scale: 1.28 },
+      { model: 'set-play-sunbeam', u: 0.24974, lat: 45.094, yaw: -77.1 }
     ],
-    // The dive is the board's snake, from the top deck down to the board.
-    // The climbs stay plain road: painted as the board's ladders, their
-    // rungs read as stripes across the lane.
     land: [
-      { kind: 'snake', u: 0.744, len: 31 }
+      { kind: 'snake', u: 0.771, len: 28 }
     ]
   },
   gauntlet: {
-    name: 'Gauntlet', sand: STRIP, segments: GAUNTLET,
+    name: 'Gauntlet', sand: 0.52, segments: GAUNTLET, startU: 0.01913,
     oils: OILS.gauntlet, pads: PADS.gauntlet, boxes: BOXES.gauntlet,
-    // The toy castle siege, one set of toy knights split into two sides,
-    // and the race runs the gauntlet between them. The block castle stands
-    // in the lap's heart, in the loop the road makes inside it, so the race
-    // circles its walls on four sides and the ramp climbs past its gate to
-    // thread the ring. Across the ramp lie the red besiegers' camp of
-    // pavilions and their trebuchet just thrown at the castle, a siege
-    // tower rolling up where the grid straight points; a blue rank of the
-    // castle's knights holds the gap between the castle and the grid
-    // straight. The castle's watchtower stands over the bridge out of the
-    // plunge, then the road runs through its barbican, a covered passage
-    // of blocks, and down past the besiegers' guns aimed across it at the
-    // castle and their tents, their supply wagon of powder come up outside
-    // the bend before them. On the long home straight the siege goes on:
-    // its mantlets and scaling ladders inside it, the
-    // castle's outer gatehouse astride the road (the racers drive through its
-    // arch, under the portcullis), outside past it the castle's knights'
-    // own camp (a blue rank and its cannon drawn up at the kerb before their
-    // pavilion, marquee and standard: a rank alone hid behind the rail), a
-    // tin knight of each side wound up and marching the kerb past it at the
-    // set's own knights' size, and the castle's dragon, the biggest creature of the set, on
-    // guard where the straight points (on the gatehouse and on the castle's
-    // wall it stood too high for the seat: 2 s a lap against 7 here). The
-    // besiegers' wooden horse is left inside the last corner, where the
-    // road south of the castle points. Outside the east leg, across the road
-    // from their camp, stand their works: palisades, a mangonel and their
-    // banners. The besiegers' ram,
-    // its log swinging, stands with their guns outside the corner after
-    // them, aimed across at the castle, and the castle's corner towers fly
-    // tall blue pennants. Between the fights the two sides hold a tourney:
-    // the lists outside the grid straight, a red knight and a blue riding at
-    // each other along the tilt before the king's stand, and the castle's
-    // knights' camp inside the home straight, its archery butts and
-    // quintain. The floor's scatter is the tourney's too (theme.cc): shields,
-    // butts and banners, none of the biome's other toys.
+    // The grid looks through the castle gate. The fort stands inside the
+    // loop approach, the dragon guards the upper hairpin and the barbican
+    // opens onto the second ring. The two camps face the final switchbacks.
     set: [
-      { model: 'set-siege-mantlets', u: 0.80917, lat: -8.698, yaw: 180 },
-      { model: 'set-castle-gate', u: 0.82926, lat: 0, yaw: 3.51 },
-      { model: 'set-p51-defenders-camp', u: 0.895, lat: 7.5 },
-      { model: 'set-castle-watchtower', u: 0.56178, lat: 8.989 },
-      { model: 'set-barbican', u: 0.60889, lat: 0 },
-      { model: 'set-cannon-battery', u: 0.67377, lat: 6.994, scale: 1.2 },
-      { model: 'set-siege-ram', u: 0.72289, lat: 8.495, yaw: -150.5 },
-      { model: 'set-toy-dragon', u: 0.94978, lat: 7.2, scale: 1.25 },
-      // the castle, the camp and the trebuchet face the world's north (yaw against the road's heading, lat short by the strip's push)
-      { model: 'set-block-fortress', u: 0.42123, lat: -12.381, yaw: 0 },
-      { model: 'set-siege-camp', u: 0.12031, lat: -6.169, yaw: -90 },
-      { model: 'set-trebuchet', u: 0.11378, lat: -15.571, yaw: -90 },
-      { model: 'set-siege-tower', u: 0.07804, lat: 11, yaw: 35 },
-      { model: 'set-toy-soldiers', u: 0.022, lat: -6, yaw: 180 },
-      { model: 'set-tilt-yard', u: 0.02709, lat: 8.5 },
-      { model: 'set-tourney-camp', u: 0.76096, lat: -9.495, yaw: 180 },
-      { model: 'set-windup-knights', u: 0.91964, lat: 4.3 },
-      { model: 'set-tourney-rug', u: 0.8845, lat: 0, yaw: 90 },
-      { model: 'set-supply-wagon', u: 0.63843, lat: 8.392 },
-      { model: 'set-wooden-horse', u: 0.9699, lat: -9, yaw: 180 },
-      { model: 'set-siege-works', u: 0.15049, lat: 7.198, yaw: -0.44 },
-      { model: 'set-play-sunbeam', u: 0.08736, lat: 28.04, yaw: -72.68 }
+      { model: 'set-tourney-rug', u: 0.87539, lat: -3.96, yaw: 133.84 },
+      { model: 'set-tilt-yard', u: 0.98927, lat: 8.96 },
+      { model: 'set-toy-soldiers', u: 0.997875, lat: -5.96, yaw: 180 },
+      { model: 'set-castle-gate', u: 0.02582, lat: 0, scale: 0.86 },
+      { model: 'set-siege-tower', u: 0.10193, lat: 29.043, yaw: 67.24, scale: 1.18 },
+      { model: 'set-siege-camp', u: 0.0633, lat: 13.96, yaw: -90, scale: 0.76 },
+      { model: 'set-trebuchet', u: 0.0741, lat: -6.96, yaw: 35 },
+      { model: 'set-castle-watchtower', u: 0.12405, lat: 9.989, yaw: 56.63, scale: 1.15 },
+      { model: 'set-windup-knights', u: 0.16295, lat: -6.92, scale: 0.9 },
+      { model: 'set-block-fortress', u: 0.31972, lat: -9.961, yaw: 90, scale: 0.8 },
+      { model: 'set-wooden-horse', u: 0.35723, lat: 6.967, yaw: 180, scale: 1.15 },
+      { model: 'set-siege-works', u: 0.50452, lat: 14.276, yaw: -7.88, scale: 1.14 },
+      { model: 'set-toy-dragon', u: 0.50186, lat: -8.024, yaw: -66.28, scale: 1.4 },
+      { model: 'set-siege-ram', u: 0.56328, lat: 8.331, yaw: 145, scale: 1.3 },
+      { model: 'set-supply-wagon', u: 0.58179, lat: 8.646, yaw: -14.64 },
+      { model: 'set-barbican', u: 0.60941, lat: 0 },
+      { model: 'set-cannon-battery', u: 0.63292, lat: 10.834, yaw: -5.2 },
+      { model: 'set-siege-mantlets', u: 0.74805, lat: -14.38, yaw: -90 },
+      { model: 'set-tourney-camp', u: 0.26929, lat: 18.591, yaw: -90, scale: 0.76 },
+      { model: 'set-castle-watchtower', u: 0.65678, lat: 10.598, yaw: -35 },
+      { model: 'set-p51-defenders-camp', u: 0.80532, lat: 9.603, yaw: 7.41, scale: 1.3 },
+      { model: 'set-toy-soldiers', u: 0.76572, lat: -8.235, yaw: 34.01 },
+      { model: 'set-siege-tower', u: 0.82066, lat: 7.068, yaw: -62.37, scale: 1.1 },
+      { model: 'set-windup-knights', u: 0.31972, lat: 6.96 },
+      { model: 'set-p51-defenders-camp', u: 0.89231, lat: 13.235, yaw: -16.99, scale: 1.3 },
+      { model: 'set-toy-dragon', u: 0.93581, lat: 11.123, yaw: -1.67, scale: 1.4 },
+      { model: 'set-castle-watchtower', u: 0.32403, lat: 9.961, yaw: 180, scale: 0.7 },
+      { model: 'set-wooden-horse', u: 0.92269, lat: 9.611, yaw: 116.72, scale: 1.55 },
+      { model: 'set-castle-watchtower', u: 0.15219, lat: 9.284, yaw: -90, scale: 1.08 },
+      { model: 'set-play-sunbeam', u: 0.11257, lat: 40.384, yaw: -42.44 }
     ]
   },
   helix: {
-    name: 'Helix', sand: STRIP, segments: HELIX, startU: 0.020,
+    name: 'Helix', sand: 0.42, segments: HELIX, startU: 0.0179,
     oils: OILS.helix, pads: PADS.helix, boxes: BOXES.helix,
-    // The marble run: ONE run round the whole room in the race's direction,
-    // its marbles rolling only downhill but at its three lifts, each a
-    // different machine. Up inside the marble tower's column, where the grid
-    // straight points (a slinky walking down off its block beside it), out
-    // of its cup and over the corner after the straight on twin rails; along
-    // the top leg's infield through a marble wheel, behind a tin humming top
-    // and a wooden one spinning short of it, into a catch tray and up the
-    // summit screw lift outside the climb, the tallest thing in the room;
-    // over the skyway three times, weaving out, back to the infield and out
-    // again on twin rails the racers drive under, each span lower than the
-    // last; south along its outside, ticking down a stair of tone bars, into
-    // a vortex bowl and a helix outside the descent; along
-    // the south leg's outside and round a loop of its own beside the mid
-    // leg's; on the floor to a stair lift at the corner home, onto a wooden
-    // marble racer of two stepped boards beside the grid straight, and from
-    // its foot back into the tower's. A click-clack board faces the
-    // descent's lower turn from outside the skyway, and the run's own box
-    // lies open on the infield's floor by the run home from loop R, its lid
-    // to the racers coming off the loop, its spare pieces in it and tipped
-    // out towards the kerb, a column begun beside it (past the skyway it
-    // read for 3 s a lap; the infield, seen across from the descent, was
-    // bare boards). Nothing of the run stands apart from its one
-    // loop. The run is the room's one mover: this
-    // room has no train. Each section is built in the world's
-    // frame (set_prototypes.py RUN_ORIGIN), and its row lands it there facing
-    // north: its yaw the road heading's opposite, its lat short of the
-    // origin by the strip the renderer pushes it out by (re-solve the rows
-    // whenever the road or its strip moves). The marble tower's row likewise
-    // stands its column on TOWER.
+    // Keep the eight sections of the marble run joined at RUN_ORIGIN
+    // (set_prototypes.py). The robots march inside the high hairpin and
+    // each spiral circles a spinning top.
     set: [
-      { model: 'set-marble-tower', u: 0.1253, lat: 12.3, yaw: -44.98 },
-      { model: 'set-spinning-top', u: 0.21539, lat: -5.5 },
-      { model: 'set-marble-run-head', u: 0.09626, lat: 4.8, yaw: 0 },
-      { model: 'set-marble-run-wheel', u: 0.17924, lat: -4.77, yaw: -90 },
-      { model: 'set-marble-run-summit', u: 0.24187, lat: -5.023, yaw: -90 },
-      { model: 'set-marble-run-skyway', u: 0.47472, lat: 6.96, yaw: 180 },
-      { model: 'set-marble-run-vortex', u: 0.52111, lat: 6.96, yaw: 180 },
-      { model: 'set-marble-run-loop', u: 0.81056, lat: 7.03, yaw: 90 },
-      { model: 'set-marble-run-stair', u: 0.93441, lat: 6.905, yaw: 90 },
-      { model: 'set-marble-run-racer', u: 0.03595, lat: 4.8, yaw: 0 },
-      { model: 'set-marble-zigzag', u: 0.53596, lat: 9.2 },
-      { model: 'set-helix-run-box', u: 0.94, lat: -11, yaw: 90 },
-      { model: 'set-windup-robots', u: 0.06011, lat: -4.6, yaw: 180 },
-      { model: 'set-play-rug', u: 0.06011, lat: 0, yaw: 90 },
-      { model: 'set-play-sunbeam', u: 0.13475, lat: 28.388, yaw: -72.53 },
-      { model: 'set-stacking-rings', u: 0.62859, lat: 8.5, scale: 1.42 }
+      { model: 'set-marble-tower', u: 0.11933, lat: 13.66, yaw: -44.98 },
+      { model: 'set-marble-run-head', u: 0.09819, lat: 7.094, yaw: 17.7 },
+      { model: 'set-marble-run-wheel', u: 0.16625, lat: -6.194, yaw: -84.42 },
+      { model: 'set-marble-run-summit', u: 0.32588, lat: 1.965, yaw: -1.57 },
+      { model: 'set-marble-run-skyway', u: 0.41349, lat: 11.858, yaw: 138.35 },
+      { model: 'set-marble-run-vortex', u: 0.58108, lat: 7.345, yaw: 180 },
+      { model: 'set-marble-run-loop', u: 0.81856, lat: 8.433, yaw: 66.83 },
+      { model: 'set-marble-run-stair', u: 0.9411, lat: 7.029, yaw: 90 },
+      { model: 'set-marble-run-racer', u: 0.03142, lat: 6.177, yaw: -2.44 },
+      { model: 'set-windup-robots', u: 0.00712, lat: -6.16, yaw: 180 },
+      { model: 'set-play-rug', u: 0.05324, lat: -13.072, yaw: 55.44, scale: 1.3 },
+      { model: 'set-helix-run-box', u: 0.00296, lat: -14.16, scale: 1.25 },
+      { model: 'set-board-ring-stack', u: 0.48075, lat: -14.751, yaw: 89.21, scale: 1.7 },
+      { model: 'set-spinning-top', u: 0.2199, lat: -7.832, yaw: -23.88 },
+      { model: 'set-marble-zigzag', u: 0.19493, lat: 10.461, yaw: 1.34, scale: 1.45 },
+      { model: 'set-board-ring-stack', u: 0.34441, lat: 9.472, yaw: -87.16, scale: 1.5 },
+      { model: 'set-board-top', u: 0.266, lat: -7.43, yaw: -133.42, scale: 1.22 },
+      { model: 'set-marble-zigzag', u: 0.41022, lat: 15.985, yaw: -31.68, scale: 1.5 },
+      { model: 'set-helix-run-box', u: 0.49271, lat: -9.487, yaw: -84.18 },
+      { model: 'set-windup-robots', u: 0.53813, lat: 8.131 },
+      { model: 'set-marble-zigzag', u: 0.6942, lat: 10.446, yaw: 17.27 },
+      { model: 'set-board-top', u: 0.67387, lat: -6.044, yaw: -85.3, scale: 1.25 },
+      { model: 'set-board-ring-stack', u: 0.83195, lat: -11.469, yaw: 69.9, scale: 1.55 },
+      { model: 'set-spinning-top', u: 0.50994, lat: -16.64, yaw: 148.59, scale: 1.4 },
+      { model: 'set-marble-zigzag', u: 0.84348, lat: -8.73, yaw: 15, scale: 1.1 },
+      { model: 'set-board-top', u: 0.14688, lat: 7.79, yaw: -90, scale: 1.35 },
+      { model: 'set-play-sunbeam', u: 0.1286, lat: 35.268, yaw: -75.19 },
+      { model: 'set-stacking-rings', u: 0.54001, lat: 8.9, scale: 1.42 }
     ]
   },
   skyline: {
-    // No strip: the block city stands at the kerb round most of the lap.
-    name: 'Skyline', segments: SKYLINE, startU: 0.024,
+    name: 'Skyline', segments: SKYLINE, startU: 0.02149,
     oils: OILS.skyline, pads: PADS.skyline, boxes: BOXES.skyline,
-    // Block city: the lap is laid through a town of wooden blocks on city
-    // play rugs, the skyway an elevated road over its streets. The infield
-    // is one rug: downtown's tower blocks stacked up to the skyway's own
-    // height along its run, a wooden train going round past the station
-    // beside the south edge, houses facing the grid straight and the top
-    // straight across their kerbs and a park in the middle. Across the
-    // road from each, more of the town: the west side's street under the
-    // skyway with its building site and crane by the south-bound leg, a
-    // street of houses and a clock tower outside the grid straight,
-    // another with the water tower outside the south-bound leg, the shops
-    // and the fire station outside the south edge (their street carried
-    // round the corner onto it, a cafe on the bend), and past the top
-    // straight the old town, a crane turning on its building site. The
-    // town's tallest blocks stand beside the skyway where it turns for the
-    // U and others of their own outside it, its TV tower in the U's eye;
-    // round the U's outside the old town's square, a minster, the town hall
-    // and its clock, a stepped block of flats, all over the deck, and a
-    // terrace of tall houses stepping down beside the ramp off it; and
-    // towers a child stacked of the small blocks stand outside the corner
-    // the south-bound leg turns. A tin bus and tram, wound up, drive round
-    // a street on a mat of their own laid against the end of the grid
-    // straight's street rug, outside the first corner, where the straight
-    // points: the town's traffic, past its bus stop.
+    // Streets frame the two ends of the station rug. The clock towers mark
+    // the hairpins, with the tallest buildings up around the rooftop turn.
     set: [
-      { model: 'set-block-city', u: 0.125, lat: -15, yaw: 180 },
-      { model: 'set-block-town', u: 0.0147, lat: 24.35 },
-      { model: 'set-block-street', u: 0.018, lat: 0 },
-      { model: 'set-block-westside', u: 0.2282, lat: -8.56, yaw: -180 },
-      { model: 'set-block-high-street', u: 0.8655, lat: -9.63, yaw: 180 },
-      { model: 'set-block-uptown', u: 0.4534, lat: -6.64 },
-      { model: 'set-block-midtown', u: 0.485, lat: -9, yaw: 90 },
-      { model: 'set-block-minster', u: 0.5, lat: -8.6, yaw: 180 },
-      { model: 'set-block-terrace', u: 0.547, lat: -7.2, yaw: 180 },
-      { model: 'set-block-street-west', u: 0.71, lat: 0 },
-      { model: 'set-block-towers', u: 0.768, lat: -7.5, yaw: 180, scale: 0.62 },
-      { model: 'set-windup-trams', u: 0.018, lat: 3 },
-      { model: 'set-play-sunbeam', u: 0.0875, lat: -48.78, yaw: 84.56 }
+      { model: 'set-block-town', u: 0.92811, lat: 18.299, yaw: -81.47, scale: 0.78 },
+      { model: 'set-block-street', u: 0.01447, lat: 0 },
+      { model: 'set-windup-trams', u: 0.01447, lat: 3 },
+      { model: 'set-block-uptown', u: 0.06517, lat: -12.456, yaw: 55, scale: 1.12 },
+      { model: 'set-block-towers', u: 0.20556, lat: 6.4, yaw: -75, scale: 0.7 },
+      { model: 'set-block-minster', u: 0.16461, lat: -7.759, yaw: -178.81 },
+      { model: 'set-block-city', u: 0.27931, lat: -14.456, yaw: 180, scale: 1.03 },
+      { model: 'set-block-westside', u: 0.27689, lat: 24.544, yaw: 90, scale: 0.78 },
+      { model: 'set-block-midtown', u: 0.29175, lat: -33.599, yaw: 54.87, scale: 1.28 },
+      { model: 'set-block-terrace', u: 0.45589, lat: -9.929, yaw: 164.17, scale: 1.15 },
+      { model: 'set-block-street-west', u: 0.5233, lat: -15.568, yaw: 66.46, scale: 1.06 },
+      { model: 'set-block-uptown', u: 0.33884, lat: -22.364, scale: 1.02 },
+      { model: 'set-block-towers', u: 0.70934, lat: -9.815, yaw: 133.22, scale: 0.96 },
+      { model: 'set-block-terrace', u: 0.77003, lat: -13.357, yaw: 122.94, scale: 1.16 },
+      { model: 'set-block-high-street', u: 0.90806, lat: -17.14, yaw: -161, scale: 0.62 },
+      { model: 'set-block-midtown', u: 0.79515, lat: -9.301, yaw: 26.2, scale: 1.1 },
+      { model: 'set-block-uptown', u: 0.84332, lat: 6.175, yaw: 90, scale: 0.7 },
+      { model: 'set-block-towers', u: 0.96536, lat: -8.213, yaw: -160.71 },
+      { model: 'set-block-terrace', u: 0.24543, lat: 23.544, yaw: -90, scale: 0.92 },
+      { model: 'set-block-midtown', u: 0.47552, lat: -12.622, yaw: 36.05, scale: 1.1 },
+      { model: 'set-block-towers', u: 0.86721, lat: 6.413, yaw: 14.82, scale: 0.65 },
+      { model: 'set-block-terrace', u: 0.61216, lat: -14.375, yaw: 170, scale: 1.1 },
+      { model: 'set-play-sunbeam', u: 0.15451, lat: -35.12, yaw: 55.48 }
     ]
   }
 };

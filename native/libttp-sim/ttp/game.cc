@@ -1183,19 +1183,31 @@ Pose carPose(Centerline& cl, double totalS, double lat, double heading, double h
              double halfLen) {
   Frame f = cl.sampleAt(totalS);
   Vec3 up = f.up;
-  if (lat > 0.05 || lat < -0.05) {
-    Frame f2 = cl.sampleAt(totalS + CURV_PROBE);
-    double tau = dmath::atan2(f.up.clone().cross(f2.up).dot(f.tangent), f.up.dot(f2.up)) / CURV_PROBE;
-    if (tau > 1e-3 || tau < -1e-3) up = f.up.clone().addScaledVector(f.tangent, lat * tau).normalize();
-  }
-  Vec3 forward = f.tangent.clone().applyAxisAngle(f.up, heading);
+  Vec3 forward;
   Frame fR = cl.sampleAt(totalS - halfLen);
   Frame fF = cl.sampleAt(totalS + halfLen);
   Vec3 chord = fF.pos.addScaledVector(fF.lateral, lat)
                    .sub(fR.pos.addScaledVector(fR.lateral, lat));
-  double rise = chord.dot(up);
-  double run = chord.addScaledVector(up, -rise).length();
-  if (run > 1e-6) forward.addScaledVector(up, rise / run).normalize();
+  if (cl.hasInversion()) {
+    // Use one pose calculation for the entire lap on tracks with inversions
+    // so the car stays aligned through each transition. The inside
+    // rail is much shorter than the centreline, so its pitch cannot be
+    // estimated from centreline twist alone. Use the actual axle chord
+    // across the bank transition, then steer in that plane.
+    Vec3 normal = f.lateral.clone().cross(chord);
+    if (normal.dot(f.up) > 1e-6) up = normal.normalize();
+    forward = up.clone().cross(f.lateral).applyAxisAngle(up, heading);
+  } else {
+    if (lat > 0.05 || lat < -0.05) {
+      Frame f2 = cl.sampleAt(totalS + CURV_PROBE);
+      double tau = dmath::atan2(f.up.clone().cross(f2.up).dot(f.tangent), f.up.dot(f2.up)) / CURV_PROBE;
+      if (tau > 1e-3 || tau < -1e-3) up = f.up.clone().addScaledVector(f.tangent, lat * tau).normalize();
+    }
+    forward = f.tangent.clone().applyAxisAngle(f.up, heading);
+    double rise = chord.dot(up);
+    double run = chord.addScaledVector(up, -rise).length();
+    if (run > 1e-6) forward.addScaledVector(up, rise / run).normalize();
+  }
   Pose p;
   p.pos = f.pos.clone().addScaledVector(f.lateral, lat);
   p.pos.addScaledVector(up, h);

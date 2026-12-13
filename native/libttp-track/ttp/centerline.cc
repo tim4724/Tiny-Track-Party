@@ -18,6 +18,7 @@ Centerline::Centerline(std::vector<Sample> samples, double length)
   for (int i = 0; i < n; i++) {
     const Sample& a = samples_[(i + n - 1) % n];
     const Sample& b = samples_[i];
+    if (b.up.y < 0) hasInversion_ = true;
     const Sample& c = samples_[(i + 1) % n];
     const Sample& d = samples_[(i + 2) % n];
     double sA = a.s, sC = c.s, sD = d.s;

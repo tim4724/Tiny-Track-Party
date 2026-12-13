@@ -12,6 +12,7 @@
 
 #include <cmath>
 #include <cstdio>
+#include <cstring>
 #include <string>
 #include <vector>
 
@@ -250,6 +251,11 @@ int main() {
       check(longest < MAX_AIR, std::string(TTP_TRACKS[t].id) + ": every flight comes back down");
       if (TTP_TRACKS[t].isSpline)
         check(peak >= SEEN, std::string(TTP_TRACKS[t].id) + ": a seeded track sends a car visibly off the deck");
+      // Playroom ramps carry the cars smoothly between the floor and the
+      // stunts. Even the fastest bot should stay in contact over each crest.
+      const char* cup = TTP_TRACKS[t].cup;
+      if (cup && std::strcmp(cup, "rooftop") == 0)
+        check(trackHops == 0, std::string(TTP_TRACKS[t].id) + ": no launches on the Playroom ramps");
     }
     check(hops > 0, "somewhere in the catalogue a hill launches a fast car");
   }

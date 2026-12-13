@@ -113,7 +113,9 @@ function segInit(seg) {
     } else if (typeof seg.width === 'number') { widthKind = 1; w0 = seg.width; }
     else fail(`segment width must be a number or [a,b], got ${typeof seg.width}`);
   }
-  if (seg.grade && !(seg.kind === 'straight' && Array.isArray(seg.grade) && seg.grade.length === 2)) fail('segment grade must be [in, out] on a straight');
+  if (seg.grade && !((seg.kind === 'straight' || seg.kind === 'arc') && Array.isArray(seg.grade) && seg.grade.length === 2)) {
+    fail('segment grade must be [in, out] on a straight or arc');
+  }
   const over = !(seg.over === false); // over===false -> vert -1; default up
   // Field order MUST match SegDef in trackbuilder.h.
   return `{ ${kindEnum}, ${D(seg.length || 0)}, ${D(seg.radius || 0)}, ${D(seg.angle || 0)}, `

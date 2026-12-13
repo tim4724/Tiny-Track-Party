@@ -2817,6 +2817,7 @@ private:
         int car = -1;
         std::vector<filament::MaterialInstance*> ownMis;
         float glowSet = 0;
+        filament::math::float3 tyreDownSet{};
         // A car's BODY group: its asset's instances that draw the brake lamps
         // (the asset owns them), and whether they were last written lit
         // (renderBrakeLamps; -1 = not yet, so a new group writes either way).

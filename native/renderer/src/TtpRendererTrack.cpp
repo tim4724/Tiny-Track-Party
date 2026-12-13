@@ -3537,7 +3537,7 @@ TtpRenderer::MatteRig TtpRenderer::matteRig(const TrackBin& tb) const {
 // kRoomMargin past the lap's reach on every side, near enough for the fog to
 // leave them their colour. At the toy cars' scale (1 u is about 5.5 cm) the
 // room is all there is of the real world, so it is drawn as a room is seen
-// from the floor, never as furniture to recognise: a white skirting board
+// from the floor: shelves of books and toy bins, a white skirting board
 // along the foot of every wall, a dado rail with the wall a deeper shade
 // under it, bunting strung round the walls, and one window, in the wall the
 // grid straight points at, with the daylight in it and its curtains drawn
@@ -3639,8 +3639,9 @@ void TtpRenderer::buildRoomRing(const TrackBin& tb) {
             }
         }
         // A box standing `d` proud of the wall: [a, b] along it, [lo, hi] up.
-        const auto block = [&](float a, float b, float lo, float hi, float d, const float3& col) {
-            const float3 A = W.o + W.t * a, B = W.o + W.t * b, An = A + W.n * d, Bn = B + W.n * d;
+        const auto block = [&](float a, float b, float lo, float hi, float d, const float3& col, float back = 0) {
+            const float3 A = W.o + W.t * a + W.n * back, B = W.o + W.t * b + W.n * back;
+            const float3 An = W.o + W.t * a + W.n * d, Bn = W.o + W.t * b + W.n * d;
             flat(An + Y * lo, Bn + Y * lo, Bn + Y * hi, An + Y * hi, W.n, col);   // front
             flat(A + Y * hi, B + Y * hi, Bn + Y * hi, An + Y * hi, Y, col);         // top
             flat(A + Y * lo, B + Y * lo, Bn + Y * lo, An + Y * lo, -Y, col);        // underside
@@ -3657,6 +3658,61 @@ void TtpRenderer::buildRoomRing(const TrackBin& tb) {
             block(frameE, W.len, dado, dado + kRoomRail, 0.4f, TRIM);
         } else {
             block(0, W.len, dado, dado + kRoomRail, 0.4f, TRIM);
+        }
+        // From the high decks the floor toys slip below the rail. Give the
+        // turns a backdrop at eye level, leaving the window and corners open.
+        // The bookcases share the wall mesh and its lighting and culling.
+        const int cases = (int) (W.len / 52.0f);
+        for (int i = 0; i < cases; ++i) {
+            const float centre = W.len * (i + 0.5f) / cases;
+            const float left = centre - 18.5f, right = centre + 18.5f;
+            if (left < 11 || right > W.len - 11) continue;
+            if (w == 0 && right > winS - 15 && left < winE + 15) continue;
+            const int seed = w * 3 + i;
+            const float3 wood = TRIM * 0.84f;
+            const float3 inside = DADO * 0.45f;
+            // Stand clear of the wall trim. The old full-size backing box
+            // shared its sides with the uprights and its top with the shelf.
+            // Give each opening just one back face and butt the boards together.
+            constexpr float back = 1.1f;
+            const float3 rear = W.o + W.n * back;
+            for (float x : { left, right - 1 }) {
+                block(x, x + 1, floorY, floorY + 23, 10, wood, back);
+            }
+            for (int j = 0; j <= 2; ++j) {
+                const float y = floorY + 11 * j;
+                block(left + 1, right - 1, y, y + 1, 10.3f, TRIM, back);
+            }
+            for (int j = 0; j < 6; ++j) {
+                const float x = left + 1 + 12 * (j % 3);
+                const float y = floorY + 1 + 11 * (j / 3);
+                if (j % 3 != 0) block(x - 1, x, y, y + 10, 10, wood, back);
+                const float3 a0 = rear + W.t * x + Y * y, b0 = a0 + W.t * 11.0f;
+                flat(a0, b0, b0 + Y * 10.0f, a0 + Y * 10.0f, W.n, inside);
+                const int slot = seed + j;
+                const float3 paint = colour(slot % 4);
+                if (slot % 3 == 0) {
+                    // Picture books, standing on end with a stripe on the spine.
+                    for (int k = 0; k < 4; ++k) {
+                        const float a = x + 0.4f + 2.5f * k;
+                        const float h = 9.5f - (slot + 3 * k) % 4;
+                        block(a, a + 2.4f, y, y + h, 8.5f, colour((slot + k) % 4), back);
+                        block(a, a + 2.4f, y + h - 2, y + h - 1.3f, 8.6f, TRIM, 8.5f);
+                    }
+                } else if (slot % 3 == 1) {
+                    // A toy bin with a rolled lip and a dark handhold.
+                    block(x + 0.5f, x + 10.5f, y, y + 7, 9.4f, paint, back);
+                    block(x + 0.2f, x + 10.8f, y + 7, y + 8, 9.9f, paint * 1.2f, back);
+                    block(x + 3.5f, x + 7.5f, y + 4, y + 5.5f, 9.5f, inside, 9.4f);
+                } else {
+                    // Board games stacked flat with contrasting lids.
+                    for (int k = 0; k < 3; ++k) {
+                        const float a = x + 0.4f + 0.5f * k, b = y + 2.6f * k;
+                        block(a, a + 9.2f, b, b + 1, 8, wood, back);
+                        block(a, a + 9.2f, b + 1, b + 2.6f, 8.4f, colour((slot + k) % 4), back);
+                    }
+                }
+            }
         }
         // BUNTING all round the room: a string of flags in the toys' four
         // colours, swagged between pins every kBuntPin, clear of the window
