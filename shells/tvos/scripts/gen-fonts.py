@@ -5,15 +5,15 @@ The web ships ONE file per family and lets the browser interpolate the weight
 axis (`font-weight: 300 700` in shared/theme.css). Neither half of that works
 here: CoreText cannot read woff2 at all, and while it does support OpenType
 variations, reaching a weight through SwiftUI means building a UIFontDescriptor
-with an axis dictionary at every call site instead of naming a face. Baking the
-weights the design system actually uses buys back `Font.custom("Fredoka-SemiBold")`
-and costs ~200 KB.
+with an axis dictionary at every call site instead of naming a face. Baking a
+face per weight buys back `Font.custom("Fredoka-SemiBold")`.
 
-WHICH WEIGHTS: exactly the ones the CSS names, scraped rather than guessed —
-`grep -oE 'font-weight: *[0-9]+' public/shared/theme.css public/display/display.css`
-gives 200, 300, 600, 700, 800. Fredoka's axis stops at 700, so its 800 requests
-clamp there (the browser does the same); Nunito's runs to 1000 and covers all
-five. Adding a weight to the CSS means adding it here.
+WHICH WEIGHTS: the ones a TV shell asks for, which is fewer than the CSS names.
+Both shells stage this directory whole (the Android one through its
+stage-assets.sh), and their call sites pass Fredoka at 600 and 700 and Nunito at
+700 and 800. Fredoka's axis stops at 700, so a heavier request clamps there (the
+browser does the same). A shell that wants another weight adds it here, to
+`UIAppFonts` in project.yml, and to the tables in Fonts.swift and Fonts.kt.
 
 The OUTPUT IS COMMITTED, under TinyTrackParty/Resources/Fonts/. It is generated
 build output like the .filamat blobs, but unlike those it needs fontTools +
@@ -47,10 +47,10 @@ OUT = ROOT / "shells" / "tvos" / "TinyTrackParty" / "Resources" / "Fonts"
 # reports as the face name, so they are what Swift's Font.custom() spells.
 FAMILIES = [
     ("fredoka-variable.woff2", "Fredoka", {
-        300: "Light", 600: "SemiBold", 700: "Bold",
+        600: "SemiBold", 700: "Bold",
     }),
     ("nunito-variable.woff2", "Nunito", {
-        200: "ExtraLight", 300: "Light", 600: "SemiBold", 700: "Bold", 800: "ExtraBold",
+        700: "Bold", 800: "ExtraBold",
     }),
 ]
 

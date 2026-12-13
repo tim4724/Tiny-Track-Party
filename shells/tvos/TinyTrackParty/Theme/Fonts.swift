@@ -7,9 +7,8 @@ import UIKit
 /// interpolate the weight axis. Neither half of that survives the port:
 /// CoreText cannot read woff2 at all, and reaching a weight on a variable font
 /// from SwiftUI means building a `UIFontDescriptor` with an axis dictionary at
-/// every call site. `shells/tvos/scripts/gen-fonts.py` bakes the weights the
-/// design system actually names (200/300/600/700/800, scraped from the CSS
-/// rather than guessed) into named faces, `project.yml` registers them through
+/// every call site. `shells/tvos/scripts/gen-fonts.py` bakes the weights the TV
+/// shells ask for into named faces, `project.yml` registers them through
 /// `UIAppFonts`, and this file is the only thing that spells a face name.
 ///
 /// `--font-display` is Fredoka (headings, numerals, buttons, chips, the
@@ -51,7 +50,7 @@ enum Fonts {
     }
 
     /// Nunito. Running text — the welcome tagline, the info board's prose.
-    static func body(_ size: CGFloat, weight: Font.Weight = .regular) -> Font {
+    static func body(_ size: CGFloat, weight: Font.Weight = .bold) -> Font {
         face(nunito.face(for: cssWeight(weight)), size)
     }
 
@@ -61,7 +60,8 @@ enum Fonts {
         let name: String
         /// (usWeightClass, style name) for each BAKED face, ascending. Pinned to
         /// `gen-fonts.py`'s FAMILIES table and to `project.yml`'s `UIAppFonts`.
-        /// Adding a weight to the CSS means adding it in all three.
+        /// A new weight is added in all three, and in the Android shell's
+        /// `Fonts.kt`, which loads the same files.
         let faces: [(weight: Int, style: String)]
 
         /// Nearest baked weight. Ties go to the HEAVIER face, because at TV
@@ -83,12 +83,11 @@ enum Fonts {
     /// Do not "fix" this by faking a heavier face with a stroke; the wordmark's
     /// weight comes from its poster SIZE, not from a fatter axis.
     private static let fredoka = Family(name: "Fredoka", faces: [
-        (300, "Light"), (600, "SemiBold"), (700, "Bold"),
+        (600, "SemiBold"), (700, "Bold"),
     ])
 
-    /// Nunito's axis runs to 1000 and covers every weight the CSS names.
     private static let nunito = Family(name: "Nunito", faces: [
-        (200, "ExtraLight"), (300, "Light"), (600, "SemiBold"), (700, "Bold"), (800, "ExtraBold"),
+        (700, "Bold"), (800, "ExtraBold"),
     ])
 
     // MARK: - Weight mapping
@@ -96,11 +95,9 @@ enum Fonts {
     /// `Font.Weight` → the CSS numeric weight it stands for, so "nearest face"
     /// is a comparison on the same scale the design system is authored in.
     ///
-    /// Note what falls out for `.regular` (400): the CSS never asks for 400, so
-    /// no 400 face is baked, and the nearest is Light (300) in both families. If
-    /// you wanted "normal body text", the design system's answer is `.light` for
-    /// Nunito and `.semibold` for Fredoka — 400 is simply not a weight this look
-    /// contains.
+    /// Only the weights a call site asks for are baked, so anything lighter
+    /// than `.semibold` lands on the family's lightest face: SemiBold for
+    /// Fredoka, Bold for Nunito. Bake the face before asking for a lighter one.
     private static func cssWeight(_ w: Font.Weight) -> Int {
         switch w {
         case .ultraLight: return 100

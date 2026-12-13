@@ -176,12 +176,8 @@ targets:
         # (scripts/gen-fonts.py). CoreText cannot read woff2, and a named face
         # beats building a variation descriptor at every call site.
         UIAppFonts:
-          - Fredoka-Light.ttf
           - Fredoka-SemiBold.ttf
           - Fredoka-Bold.ttf
-          - Nunito-ExtraLight.ttf
-          - Nunito-Light.ttf
-          - Nunito-SemiBold.ttf
           - Nunito-Bold.ttf
           - Nunito-ExtraBold.ttf
         # The relay is wss:// and the origin is https://, so no ATS exception is

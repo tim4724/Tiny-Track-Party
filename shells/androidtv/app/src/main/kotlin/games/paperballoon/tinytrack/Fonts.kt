@@ -11,8 +11,7 @@ import androidx.compose.ui.text.font.FontWeight
  * `theme.css` ships ONE variable woff2 per family and lets the browser
  * interpolate the weight axis. Neither half survives the port: Android's font
  * loader cannot read woff2 at all. `shells/tvos/scripts/gen-fonts.py` bakes the
- * weights the design system actually names (200/300/600/700/800, scraped from
- * the CSS rather than guessed) into static TTFs, and `stage-assets.sh` copies
+ * weights the TV shells ask for into static TTFs, and `stage-assets.sh` copies
  * those into `assets/fonts/`.
  *
  * `--font-display` is Fredoka (headings, numerals, buttons, chips, the wordmark,
@@ -39,13 +38,9 @@ object Fonts {
      * declared `300 700` range. Do not "fix" this by faking a heavier face with
      * a stroke; the wordmark's weight comes from its poster SIZE.
      */
-    private val FREDOKA = listOf(300 to "Light", 600 to "SemiBold", 700 to "Bold")
+    private val FREDOKA = listOf(600 to "SemiBold", 700 to "Bold")
 
-    /** Nunito's axis runs to 1000 and covers every weight the CSS names. */
-    private val NUNITO = listOf(
-        200 to "ExtraLight", 300 to "Light", 600 to "SemiBold",
-        700 to "Bold", 800 to "ExtraBold",
-    )
+    private val NUNITO = listOf(700 to "Bold", 800 to "ExtraBold")
 
     lateinit var display: FontFamily
         private set
@@ -73,12 +68,9 @@ object Fonts {
         })
 
     /**
-     * The weights the design system actually contains, named so a call site does
-     * not spell a number the bake has no face for.
-     *
-     * Note what is absent: 400. The CSS never asks for it, so no 400 face is
-     * baked, and "normal body text" in this look is Light (300) for Nunito and
-     * [semibold] for Fredoka. 400 is simply not a weight this design contains.
+     * The weights the bake has a face for, named so a call site does not spell
+     * a number it has none for. Nunito is baked at [bold] and [extraBold] only:
+     * bake the face (`gen-fonts.py`) before asking either family for another.
      */
     val semibold = FontWeight(600)
     val bold = FontWeight(700)
