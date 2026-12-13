@@ -64,10 +64,12 @@ jobs:
   e2e:
     needs: e2e-plan
     runs-on: ubuntu-latest
-    # Six, measured against four on the real thing rather than reasoned about:
-    # 1m40s vs 2m01s for the whole workflow. Both were tried in anger, because
-    # once the automation render budget landed and whole-suite execution fell
-    # from 903 s to 219 s, the old arithmetic no longer applied.
+    # The count is about the suite's seconds over its longest test's, both in
+    # the table e2e-plan hands out: the point where an even share comes down
+    # to that one test. Past it the slowest shard is that test however the
+    # rest is dealt, and more shards only wait on the account's limit of
+    # concurrent jobs, which a push that also starts the native and TV
+    # workflows reaches.
     #
     # Do not "optimise" this down to save runners. The repo is PUBLIC, so
     # standard-runner minutes are free, and wall clock is the only axis that
@@ -78,7 +80,7 @@ jobs:
     # slow gallery spec in one shard and made it run several times longer than
     # the rest.
     #
-    # 10 covered the slowest shard plus the retry the config arms, with room for
+    # A 10-minute cap covered the slowest shard plus the retry the config arms, with room for
     # a cold-cache run, and still tripped on a genuine hang. What it did NOT
     # cover was setup going wrong: `--with-deps` shells out to apt, and a slow
     # mirror stalled it past the whole budget three times in one afternoon — the
@@ -89,7 +91,7 @@ jobs:
     strategy:
       fail-fast: false   # one shard's failure shouldn't hide the others' results
       matrix:
-        shard: [1, 2, 3, 4, 5, 6]
+        shard: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]
     # NO `container:`. This job used to run in mcr.microsoft.com/playwright,
     # which is 922 MB and was re-pulled by every shard on every run — 25-40 s
     # before a single test started, and then a different Node was installed on
@@ -147,7 +149,7 @@ jobs:
         env:
           E2E_DURATIONS: ${{ needs.e2e-plan.outputs.durations }}
         # --grep matches the file name too; e2e-webkit runs that spec.
-        run: node scripts/e2e-shard.mjs ${{ matrix.shard }}/6 --grep-invert webkit-controller-layout
+        run: node scripts/e2e-shard.mjs ${{ matrix.shard }}/${{ strategy.job-total }} --grep-invert webkit-controller-layout
       - name: Upload traces on failure
         if: failure()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
@@ -166,7 +168,7 @@ jobs:
           retention-days: 1
           if-no-files-found: error
 
-  # THE DURATION TABLE the shards deal by, read ONCE here and handed to all six,
+  # THE DURATION TABLE the shards deal by, read ONCE here and handed to them all,
   # because each shard computes the deal on its own, and two shards dealing from
   # different tables can each leave out a test the other took, and stay green. A
   # cache restored per shard can change between two shards' restores, whenever
@@ -201,7 +203,7 @@ jobs:
             echo "durations={}" >> "$GITHUB_OUTPUT"
           fi
 
-  # The next table, from this run's six reports. Main only, and only from a
+  # The next table, from this run's shard reports. Main only, and only from a
   # GREEN run, so it always covers the whole suite and no test that has since
   # been deleted lingers in it. A new key per run (cache keys cannot be
   # overwritten); the old ones go unread and GitHub drops them within the week.
