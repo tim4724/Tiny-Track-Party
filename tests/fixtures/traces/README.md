@@ -122,6 +122,12 @@ Only Playroom rows changed in the catalogue sweep and trackbuilder corpus.
 The Gauntlet map and Helix audio cues followed. `air_check` now checks that
 the four-bot field keeps contact on every Playroom course.
 
+The subsequent Playroom steering adjustment opened up the S-bends,
+widened the road at direction changes and moved paint and pickups.
+The same three traces were re-recorded with unchanged headers and human
+inputs. Only the four Playroom rows moved in the trackbuilder, schematic
+and catalogue sweep corpora. Audio changes were confined to Helix.
+
 The replay contract is unchanged: EXACT float equality (same operation order, same
 vendored math), compared per frame as an FNV-1a of the canonical snapshot plus the
 event list, with periodic full snapshots.

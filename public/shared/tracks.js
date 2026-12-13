@@ -78,6 +78,17 @@ const ring = (side) => loop(2.2, { drift: 3 * side, roll: 75.3 * side });
 const deck = (length) => straight(length, { pillars: true });
 const bend = (radius, angle, bank = 0) => arc(radius, angle, { pillars: true, bank });
 
+// Three arcs return to the same line after 4R sin(|angle|) plan units.
+// A larger radius and shallower angle keep the endpoints fixed. Give the
+// driver extra width at both steering reversals, tapering at the ends.
+function weave(radius, angle, width, { pillars = false, entry = 2.5, exit = 2.5 } = {}) {
+  return [
+    arc(radius, angle, { pillars, width: [entry, width] }),
+    arc(radius, -2 * angle, { pillars, width }),
+    arc(radius, angle, { pillars, width: [width, exit] })
+  ];
+}
+
 // One cubic ramp across a whole sequence of bends. Sample its height and
 // slope at the joints so only the two ends of the ramp level out.
 function ramp(rise, ...segments) {
@@ -97,60 +108,72 @@ function ramp(rise, ...segments) {
 // Helix winds through the working marble run. The two spirals wrap the
 // spinning tops. Between them the deck doubles back under the marble rails.
 export const HELIX = [
-  straight(11.6), arc(4.6015, -63), arc(4.6015, 126), arc(4.6015, -63), arc(RL, -90),
-  straight(7.655), arc(3, 78), arc(3, -156), arc(3, 78), straight(7),
+  straight(11.6), ...weave(5.90213, -44, 2.75), arc(RL, -90),
+  straight(7.655), ...weave(3.26487, 64, 2.7), straight(7),
   ...ramp(2.2, bend(3.6, -450, 5)),
   deck(7.65), bend(3, -90), deck(9),
   bend(4.5, 180, 5), deck(9), bend(3, -90), deck(6.52),
   ...ramp(-2.2, bend(3.6, -450, 5)),
   // Change lines between the rings.
-  straight(5), ring(1), straight(3),
-  arc(3, -60), arc(3, 120), arc(3, -60),
-  straight(3), ring(-1), straight(5), arc(RL, -90)
+  straight(5), ring(1), straight(2.134),
+  ...weave(4.52989, -42, 2.85),
+  straight(2.134), ring(-1), straight(5), arc(RL, -90)
 ];
 
 // Skyline climbs an Immelmann over the city. The half-loop leaves the
 // road upside down. Roll it upright around a broad rooftop bend, then
 // lose all 4.6 units of altitude in a tightening sequence of turns.
 export const SKYLINE = [
-  straight(12.272), arc(3, 90), straight(4), arc(3, -90),
+  straight(12.272), arc(3, 90, { width: [2.5, 2.85] }),
+  straight(4, { width: 2.85 }), arc(3, -90, { width: [2.85, 2.5] }),
   straight(7.5), arc(3.35, 180), straight(6), arc(3, -90),
   straight(10.118), arc(3, 90), straight(6),
   loop(2.3), deck(2), arc(11, 95, { pillars: true, roll: 180 }),
   ...ramp(-4.6, bend(3.7, 175, 5), bend(3.6, -90), bend(3.5, 65), bend(3.5, -65)),
   straight(4), ring(-1), straight(4), arc(3.4, 90),
-  straight(5), arc(3, -90), arc(3, 180), straight(5),
-  arc(3, -162), arc(3, 144), arc(3, -72), straight(5), arc(3, 90)
+  straight(5), arc(3, -90, { width: [2.5, 2.95] }), arc(3, 180, { width: 2.95 }),
+  straight(5, { width: [2.95, 2.5] }),
+  arc(3, -90), ...weave(4.34895, -41, 2.85), straight(5), arc(3, 90)
 ];
 
 // Gauntlet circles the fort, then threads its own ring. The southbound
 // loop moves x from 19 to 22 at z=9. The eastbound ramp crests on its
 // axis at (20.5, 9) and stays level through the opening.
 export const GAUNTLET = [
-  straight(12), arc(3, -90), straight(7), arc(3, 90), arc(3, -180),
+  straight(12), arc(3, -90), straight(7),
+  arc(3, 90, { width: [2.5, 2.63] }), arc(3, -180, { width: [2.63, 2.5] }),
   straight(9), ring(1), straight(9),
   arc(3, -90), straight(7.5), arc(3, -90), straight(6),
   ...ramp(2.5, bend(3, -90), straight(9, { pillars: true, width: [2.5, 2.2] })),
   straight(4, { pillars: true, width: [2.2, 2.5] }),
-  ...ramp(-2.5, bend(3.5, 90), bend(3, -180, 5), bend(3.1, 90)),
+  ...ramp(-2.5,
+    arc(3.5, 90, { pillars: true, width: [2.5, 2.7] }),
+    arc(3, -180, { pillars: true, width: 2.7, bank: 5 }),
+    arc(3.1, 90, { pillars: true, width: [2.7, 2.5] })),
   // Through the barbican, a second inversion, then the cup's tightest hairpin.
   straight(5), arc(3, -90), straight(10.59), arc(3, -90),
-  straight(5), ring(1), straight(6),
-  arc(3, 90), straight(3), arc(1.8, -180), straight(3), arc(3, 90), straight(1.16),
-  arc(2.9, 78), arc(2.9, -156), arc(2.9, 78), straight(1.5),
+  straight(5), ring(1), straight(5.5), arc(3, 90),
+  straight(3, { width: [2.5, 2.8] }), arc(2.05, -180, { width: 2.8 }),
+  straight(3, { width: [2.8, 2.5] }), arc(3, 90), straight(1.16),
+  ...weave(3.70295, 50, 2.55), straight(1.5),
   arc(3, -90), arc(4, 64), arc(4, -64)
 ];
 
 // Two low, continuous climbs with no launch crest or landing dip.
 // The last weave descends through the jaws of the snake into the loop.
 const LADDER = straight(15.75, { rise: 0.65, grade: [0, 0], pillars: true });
+const SKY_WIDTH = 2.95;
 export const SKYSNAKE = [
   straight(15.482), arc(3, -90), straight(7), arc(3.2, 180),
   straight(5.654), arc(3.6, -180), LADDER,
-  bend(3.3, 90), bend(3.3, -90), deck(7.8), bend(3.5, -90), LADDER,
-  bend(3.2, -90), deck(5), bend(3.1, 180), bend(3, -90),
-  bend(3.1, -54), bend(3.1, 108), bend(3.1, -54), bend(3, -90),
-  ...ramp(-2 * LADDER.rise, bend(3.6, -55), bend(3.6, 110), bend(3.6, -55)),
+  arc(3.3, 90, { pillars: true, width: [2.5, 2.9] }),
+  arc(3.3, -90, { pillars: true, width: [2.9, 2.5] }), deck(7.8), bend(3.5, -90), LADDER,
+  // Keep the entire upper deck wide until the last turn down to the jaws.
+  bend(3.2, -90), straight(5, { pillars: true, width: [2.5, SKY_WIDTH] }),
+  arc(3.1, 180, { pillars: true, width: SKY_WIDTH }), arc(3, -90, { pillars: true, width: SKY_WIDTH }),
+  ...weave(4.73271, -32, SKY_WIDTH, { pillars: true, entry: SKY_WIDTH, exit: SKY_WIDTH }),
+  arc(3, -90, { pillars: true, width: SKY_WIDTH }),
+  ...ramp(-2 * LADDER.rise, ...weave(4.90009, -37, SKY_WIDTH, { pillars: true, entry: SKY_WIDTH })),
   straight(6), ring(-1), straight(9), arc(3, -90)
 ];
 
@@ -168,10 +191,10 @@ export const SKYSNAKE = [
 // GEN_FURNITURE instead, resolved via genFurn() in the registry below.
 const OILS = {
   // Paint on alternate sides, clear of the loop mouths.
-  helix:      [ { u: 0.108, lat: 0.7 }, { u: 0.84, lat: -0.7 } ],
-  skyline:    [ { u: 0.262, lat: 0.7 }, { u: 0.844, lat: -0.7 } ],
-  gauntlet:   [ { u: 0.361, lat: 0.7 }, { u: 0.875, lat: -0.7 } ],
-  skysnake:   [ { u: 0.25, lat: 0.7 }, { u: 0.93, lat: -0.85 } ]
+  helix:      [ { u: 0.15, lat: 0.7 }, { u: 0.945, lat: -0.7 } ],
+  skyline:    [ { u: 0.201, lat: -1.1 }, { u: 0.835, lat: 1.15 } ],
+  gauntlet:   [ { u: 0.32, lat: 1.15 }, { u: 0.62, lat: -0.7 } ],
+  skysnake:   [ { u: 0.18, lat: 1.15 }, { u: 0.93, lat: -0.85 } ]
 };
 
 // Boost pads — drive-over speed strips, position-scaled for catch-up. Place on STRAIGHTS
@@ -179,10 +202,10 @@ const OILS = {
 // racing line. `u` = fraction of lap. A pure climb/descent counts as straight.
 const PADS = {
   // Loop mouths have their own automatic launch strips.
-  helix:      [ { u: 0.151, lat: 0 }, { u: 0.546, lat: 0 } ],
-  skyline:    [ { u: 0.117, lat: 0 }, { u: 0.733, lat: 0 } ],
-  gauntlet:   [ { u: 0.066, lat: 0 }, { u: 0.597, lat: 0 } ],
-  skysnake:   [ { u: 0.098, lat: 0 }, { u: 0.57, lat: 0 } ]
+  helix:      [ { u: 0.246, lat: 0 }, { u: 0.582, lat: 0 } ],
+  skyline:    [ { u: 0.262, lat: 0 }, { u: 0.743, lat: 0 } ],
+  gauntlet:   [ { u: 0.066, lat: 0 }, { u: 0.555, lat: 0 } ],
+  skysnake:   [ { u: 0.098, lat: 0 }, { u: 0.405, lat: 0 } ]
 };
 
 // Item boxes — drive-over pickups in rows ACROSS the lane. `u` = fraction of lap, `lat`
@@ -196,7 +219,7 @@ const BOXES = {
   helix:      boxRows(0.055, 0.45),
   skyline:    boxRows(0.064, 0.693),
   gauntlet:   boxRows(0.26, 0.741),
-  skysnake:   boxRows(0.051, 0.419)
+  skysnake:   boxRows(0.051, 0.573)
 };
 
 // Set pieces — `set`, per track: the big landmarks that make one circuit look
@@ -2566,34 +2589,34 @@ export const TRACKS = {
     set: [
       { model: 'set-snake-board', u: 0.000077, lat: 0 },
       { model: 'set-room-train-skysnake', u: 0.000077, lat: 0 },
-      { model: 'set-board-top', u: 0.02022, lat: -8.16, scale: 1.4 },
-      { model: 'set-snake-humps-blue', u: 0.03537, lat: 4.96, y: -0.055 },
-      { model: 'set-windup-ducks', u: 0.20862, lat: 12.23, yaw: 43.55 },
-      { model: 'set-dice-tower', u: 0.13555, lat: -5.223, yaw: 74.34, scale: 1.35 },
-      { model: 'set-board-ring-stack', u: 0.1045, lat: 5.696, yaw: -90, scale: 1.12 },
-      { model: 'set-snake-humps-purple', u: 0.22493, lat: 6.804, yaw: -7.89, y: -0.055 },
-      { model: 'set-ladder-stack', u: 0.29219, lat: 8.836, scale: 1.25 },
-      { model: 'set-game-box', u: 0.38128, lat: 7.704, yaw: 5.59, scale: 1.5 },
-      { model: 'set-card-house', u: 0.44631, lat: 10.392, yaw: -7.93, scale: 1.14 },
-      { model: 'set-game-board', u: 0.48886, lat: 9.008, scale: 1.45 },
-      { model: 'set-game-stack', u: 0.53457, lat: 9.758, yaw: -27.52, scale: 1.35 },
-      { model: 'set-board-dominoes', u: 0.60646, lat: -15.511, yaw: -154.01 },
-      { model: 'set-board-chess', u: 0.59142, lat: -15.938, yaw: 150.89 },
-      { model: 'set-board-rocking-horse', u: 0.03032, lat: -20.16, yaw: -95, scale: 1.3 },
-      { model: 'set-board-teddy', u: 0.03537, lat: -7.16, yaw: -130, scale: 1.3 },
-      { model: 'set-board-pull-snake', u: 0.83135, lat: -17, yaw: -10, scale: 1.25 },
-      { model: 'set-snake-jaws', u: 0.81368, lat: 0 },
-      { model: 'set-game-pawns', u: 0.93838, lat: 8.651, scale: 1.2 },
-      { model: 'set-dice-tower', u: 0.65683, lat: -18.935, yaw: 134.67, scale: 1.25 },
-      { model: 'set-game-pawns', u: 0.69146, lat: 13.662, yaw: 32.12, scale: 1.45 },
-      { model: 'set-game-box', u: 0.74531, lat: 10.26, yaw: -4.46, scale: 1.28 },
-      { model: 'set-board-ring-stack', u: 0.39706, lat: -14.364, yaw: -90, scale: 1.8 },
-      { model: 'set-board-teddy', u: 0.57948, lat: -15.535, yaw: -170.37, scale: 1.5 },
-      { model: 'set-game-board', u: 0.7313, lat: 11.84, yaw: 8.65, scale: 1.52 },
-      { model: 'set-game-stack', u: 0.25428, lat: 11.836, yaw: -10, scale: 1.48 },
-      { model: 'set-card-house', u: 0.31494, lat: -11.164, yaw: -30, scale: 1.42 },
-      { model: 'set-ladder-stack', u: 0.68149, lat: -6.517, yaw: 5.64, scale: 1.28 },
-      { model: 'set-play-sunbeam', u: 0.24688, lat: 45.094, yaw: -77.1 }
+      { model: 'set-board-top', u: 0.02045, lat: -8.16, scale: 1.4 },
+      { model: 'set-snake-humps-blue', u: 0.03578, lat: 4.96, y: -0.055 },
+      { model: 'set-windup-ducks', u: 0.21104, lat: 12.23, yaw: 43.55 },
+      { model: 'set-dice-tower', u: 0.13712, lat: -5.223, yaw: 74.34, scale: 1.35 },
+      { model: 'set-board-ring-stack', u: 0.10571, lat: 5.696, yaw: -90, scale: 1.12 },
+      { model: 'set-snake-humps-purple', u: 0.22754, lat: 6.804, yaw: -7.89, y: -0.055 },
+      { model: 'set-ladder-stack', u: 0.29558, lat: 8.836, scale: 1.25 },
+      { model: 'set-game-box', u: 0.3857, lat: 7.704, yaw: 5.59, scale: 1.5 },
+      { model: 'set-card-house', u: 0.45148, lat: 10.392, yaw: -7.93, scale: 1.14 },
+      { model: 'set-game-board', u: 0.49453, lat: 9.008, scale: 1.45 },
+      { model: 'set-game-stack', u: 0.54077, lat: 9.758, yaw: -27.52, scale: 1.35 },
+      { model: 'set-board-dominoes', u: 0.61349, lat: -15.511, yaw: -154.01 },
+      { model: 'set-board-chess', u: 0.59827, lat: -15.938, yaw: 150.89 },
+      { model: 'set-board-rocking-horse', u: 0.03067, lat: -20.16, yaw: -95, scale: 1.3 },
+      { model: 'set-board-teddy', u: 0.03578, lat: -7.16, yaw: -130, scale: 1.3 },
+      { model: 'set-board-pull-snake', u: 0.8294, lat: -17, yaw: -10, scale: 1.25 },
+      { model: 'set-snake-jaws', u: 0.81152, lat: 0 },
+      { model: 'set-game-pawns', u: 0.93767, lat: 8.651, scale: 1.2 },
+      { model: 'set-dice-tower', u: 0.66828, lat: -19.053, yaw: 130.17, scale: 1.25 },
+      { model: 'set-game-pawns', u: 0.6691, lat: 8.463, yaw: -19.78, scale: 1.45 },
+      { model: 'set-game-box', u: 0.75007, lat: 9.965, yaw: -0.75, scale: 1.28 },
+      { model: 'set-board-ring-stack', u: 0.40166, lat: -14.364, yaw: -90, scale: 1.8 },
+      { model: 'set-board-teddy', u: 0.5862, lat: -15.535, yaw: -170.37, scale: 1.5 },
+      { model: 'set-game-board', u: 0.7341, lat: 11.84, yaw: 8.65, scale: 1.52 },
+      { model: 'set-game-stack', u: 0.25723, lat: 11.836, yaw: -10, scale: 1.48 },
+      { model: 'set-card-house', u: 0.31859, lat: -11.164, yaw: -30, scale: 1.42 },
+      { model: 'set-ladder-stack', u: 0.68647, lat: -8.741, yaw: 6.96, scale: 1.28 },
+      { model: 'set-play-sunbeam', u: 0.24974, lat: 45.094, yaw: -77.1 }
     ],
     land: [
       { kind: 'snake', u: 0.771, len: 28 }
@@ -2606,36 +2629,36 @@ export const TRACKS = {
     // loop approach, the dragon guards the upper hairpin and the barbican
     // opens onto the second ring. The two camps face the final switchbacks.
     set: [
-      { model: 'set-tourney-rug', u: 0.88779, lat: -8.88, yaw: 66.14 },
-      { model: 'set-tilt-yard', u: 0.989376, lat: 8.96 },
+      { model: 'set-tourney-rug', u: 0.87539, lat: -3.96, yaw: 133.84 },
+      { model: 'set-tilt-yard', u: 0.98927, lat: 8.96 },
       { model: 'set-toy-soldiers', u: 0.997875, lat: -5.96, yaw: 180 },
-      { model: 'set-castle-gate', u: 0.02555, lat: 0, scale: 0.86 },
-      { model: 'set-siege-tower', u: 0.10088, lat: 29.043, yaw: 67.24, scale: 1.18 },
-      { model: 'set-siege-camp', u: 0.06265, lat: 13.96, yaw: -90, scale: 0.76 },
-      { model: 'set-trebuchet', u: 0.07334, lat: -6.96, yaw: 35 },
-      { model: 'set-castle-watchtower', u: 0.12277, lat: 9.989, yaw: 56.63, scale: 1.15 },
-      { model: 'set-windup-knights', u: 0.16127, lat: -6.92, scale: 0.9 },
-      { model: 'set-block-fortress', u: 0.31643, lat: -9.961, yaw: 90, scale: 0.8 },
-      { model: 'set-wooden-horse', u: 0.35355, lat: 6.967, yaw: 180, scale: 1.15 },
-      { model: 'set-siege-works', u: 0.49932, lat: 14.276, yaw: -7.88, scale: 1.14 },
-      { model: 'set-toy-dragon', u: 0.52007, lat: -6.163, yaw: -150.7, scale: 1.4 },
-      { model: 'set-siege-ram', u: 0.55748, lat: 8.331, yaw: 145, scale: 1.3 },
-      { model: 'set-supply-wagon', u: 0.5758, lat: 8.646, yaw: -14.64 },
-      { model: 'set-barbican', u: 0.60313, lat: 0 },
-      { model: 'set-cannon-battery', u: 0.6264, lat: 10.834, yaw: -5.2 },
-      { model: 'set-siege-mantlets', u: 0.74034, lat: -14.38, yaw: -90 },
-      { model: 'set-tourney-camp', u: 0.26652, lat: 18.591, yaw: -90, scale: 0.76 },
-      { model: 'set-castle-watchtower', u: 0.65001, lat: 10.598, yaw: -35 },
-      { model: 'set-p51-defenders-camp', u: 0.79698, lat: 10.176, yaw: 9.32, scale: 1.3 },
-      { model: 'set-toy-soldiers', u: 0.75892, lat: -7.972, yaw: 31.24 },
-      { model: 'set-siege-tower', u: 0.81097, lat: 7.073, yaw: -62.03, scale: 1.1 },
-      { model: 'set-windup-knights', u: 0.31643, lat: 6.96 },
-      { model: 'set-p51-defenders-camp', u: 0.88751, lat: 9.656, yaw: -22.58, scale: 1.3 },
-      { model: 'set-toy-dragon', u: 0.93647, lat: 11.123, yaw: -1.67, scale: 1.4 },
-      { model: 'set-castle-watchtower', u: 0.32069, lat: 9.961, yaw: 180, scale: 0.7 },
-      { model: 'set-wooden-horse', u: 0.90775, lat: 11.015, yaw: 80.41, scale: 1.55 },
-      { model: 'set-castle-watchtower', u: 0.15062, lat: 9.284, yaw: -90, scale: 1.08 },
-      { model: 'set-play-sunbeam', u: 0.11141, lat: 40.384, yaw: -42.44 }
+      { model: 'set-castle-gate', u: 0.02582, lat: 0, scale: 0.86 },
+      { model: 'set-siege-tower', u: 0.10193, lat: 29.043, yaw: 67.24, scale: 1.18 },
+      { model: 'set-siege-camp', u: 0.0633, lat: 13.96, yaw: -90, scale: 0.76 },
+      { model: 'set-trebuchet', u: 0.0741, lat: -6.96, yaw: 35 },
+      { model: 'set-castle-watchtower', u: 0.12405, lat: 9.989, yaw: 56.63, scale: 1.15 },
+      { model: 'set-windup-knights', u: 0.16295, lat: -6.92, scale: 0.9 },
+      { model: 'set-block-fortress', u: 0.31972, lat: -9.961, yaw: 90, scale: 0.8 },
+      { model: 'set-wooden-horse', u: 0.35723, lat: 6.967, yaw: 180, scale: 1.15 },
+      { model: 'set-siege-works', u: 0.50452, lat: 14.276, yaw: -7.88, scale: 1.14 },
+      { model: 'set-toy-dragon', u: 0.50186, lat: -8.024, yaw: -66.28, scale: 1.4 },
+      { model: 'set-siege-ram', u: 0.56328, lat: 8.331, yaw: 145, scale: 1.3 },
+      { model: 'set-supply-wagon', u: 0.58179, lat: 8.646, yaw: -14.64 },
+      { model: 'set-barbican', u: 0.60941, lat: 0 },
+      { model: 'set-cannon-battery', u: 0.63292, lat: 10.834, yaw: -5.2 },
+      { model: 'set-siege-mantlets', u: 0.74805, lat: -14.38, yaw: -90 },
+      { model: 'set-tourney-camp', u: 0.26929, lat: 18.591, yaw: -90, scale: 0.76 },
+      { model: 'set-castle-watchtower', u: 0.65678, lat: 10.598, yaw: -35 },
+      { model: 'set-p51-defenders-camp', u: 0.80532, lat: 9.603, yaw: 7.41, scale: 1.3 },
+      { model: 'set-toy-soldiers', u: 0.76572, lat: -8.235, yaw: 34.01 },
+      { model: 'set-siege-tower', u: 0.82066, lat: 7.068, yaw: -62.37, scale: 1.1 },
+      { model: 'set-windup-knights', u: 0.31972, lat: 6.96 },
+      { model: 'set-p51-defenders-camp', u: 0.89231, lat: 13.235, yaw: -16.99, scale: 1.3 },
+      { model: 'set-toy-dragon', u: 0.93581, lat: 11.123, yaw: -1.67, scale: 1.4 },
+      { model: 'set-castle-watchtower', u: 0.32403, lat: 9.961, yaw: 180, scale: 0.7 },
+      { model: 'set-wooden-horse', u: 0.92269, lat: 9.611, yaw: 116.72, scale: 1.55 },
+      { model: 'set-castle-watchtower', u: 0.15219, lat: 9.284, yaw: -90, scale: 1.08 },
+      { model: 'set-play-sunbeam', u: 0.11257, lat: 40.384, yaw: -42.44 }
     ]
   },
   helix: {
@@ -2645,34 +2668,34 @@ export const TRACKS = {
     // (set_prototypes.py). The robots march inside the high hairpin and
     // each spiral circles a spinning top.
     set: [
-      { model: 'set-marble-tower', u: 0.12555, lat: 13.66, yaw: -44.98 },
-      { model: 'set-marble-run-head', u: 0.10561, lat: 7.235, yaw: 20.32 },
-      { model: 'set-marble-run-wheel', u: 0.17148, lat: -6.197, yaw: -84.19 },
-      { model: 'set-marble-run-summit', u: 0.33512, lat: 1.965, yaw: -1.57 },
-      { model: 'set-marble-run-skyway', u: 0.42099, lat: 11.858, yaw: 138.35 },
-      { model: 'set-marble-run-vortex', u: 0.58526, lat: 7.345, yaw: 180 },
-      { model: 'set-marble-run-loop', u: 0.84751, lat: 14.089, yaw: 126.68 },
-      { model: 'set-marble-run-stair', u: 0.942273, lat: 7.029, yaw: 90 },
-      { model: 'set-marble-run-racer', u: 0.030721, lat: 6.18, yaw: -2.76 },
-      { model: 'set-windup-robots', u: 0.006976, lat: -6.16, yaw: 180 },
-      { model: 'set-play-rug', u: 0.056618, lat: -10.999, yaw: 46.07, scale: 1.3 },
-      { model: 'set-helix-run-box', u: 0.002904, lat: -14.16, scale: 1.25 },
-      { model: 'set-board-ring-stack', u: 0.48692, lat: -14.751, yaw: 89.21, scale: 1.7 },
-      { model: 'set-spinning-top', u: 0.23152, lat: -7.879, yaw: -24.72 },
-      { model: 'set-marble-zigzag', u: 0.20318, lat: 8.291, yaw: 1.58, scale: 1.45 },
-      { model: 'set-board-ring-stack', u: 0.35328, lat: 9.472, yaw: -87.16, scale: 1.5 },
-      { model: 'set-board-top', u: 0.27643, lat: -7.43, yaw: -133.41, scale: 1.22 },
-      { model: 'set-marble-zigzag', u: 0.41779, lat: 15.985, yaw: -31.68, scale: 1.5 },
-      { model: 'set-helix-run-box', u: 0.49864, lat: -9.487, yaw: -84.18 },
-      { model: 'set-windup-robots', u: 0.543163, lat: 8.131 },
-      { model: 'set-marble-zigzag', u: 0.69613, lat: 10.446, yaw: 17.27 },
-      { model: 'set-board-top', u: 0.67621, lat: -6.044, yaw: -85.3, scale: 1.25 },
-      { model: 'set-board-ring-stack', u: 0.83431, lat: -10.225, yaw: 64.79, scale: 1.55 },
-      { model: 'set-spinning-top', u: 0.51553, lat: -16.64, yaw: 148.59, scale: 1.4 },
-      { model: 'set-marble-zigzag', u: 0.84387, lat: -7.4, yaw: 19.61, scale: 1.1 },
-      { model: 'set-board-top', u: 0.18584, lat: 14.23, yaw: -16.86, scale: 1.35 },
-      { model: 'set-play-sunbeam', u: 0.13464, lat: 35.268, yaw: -75.19 },
-      { model: 'set-stacking-rings', u: 0.545, lat: 8.9, scale: 1.42 }
+      { model: 'set-marble-tower', u: 0.11933, lat: 13.66, yaw: -44.98 },
+      { model: 'set-marble-run-head', u: 0.09819, lat: 7.094, yaw: 17.7 },
+      { model: 'set-marble-run-wheel', u: 0.16625, lat: -6.194, yaw: -84.42 },
+      { model: 'set-marble-run-summit', u: 0.32588, lat: 1.965, yaw: -1.57 },
+      { model: 'set-marble-run-skyway', u: 0.41349, lat: 11.858, yaw: 138.35 },
+      { model: 'set-marble-run-vortex', u: 0.58108, lat: 7.345, yaw: 180 },
+      { model: 'set-marble-run-loop', u: 0.81856, lat: 8.433, yaw: 66.83 },
+      { model: 'set-marble-run-stair', u: 0.9411, lat: 7.029, yaw: 90 },
+      { model: 'set-marble-run-racer', u: 0.03142, lat: 6.177, yaw: -2.44 },
+      { model: 'set-windup-robots', u: 0.00712, lat: -6.16, yaw: 180 },
+      { model: 'set-play-rug', u: 0.05324, lat: -13.072, yaw: 55.44, scale: 1.3 },
+      { model: 'set-helix-run-box', u: 0.00296, lat: -14.16, scale: 1.25 },
+      { model: 'set-board-ring-stack', u: 0.48075, lat: -14.751, yaw: 89.21, scale: 1.7 },
+      { model: 'set-spinning-top', u: 0.2199, lat: -7.832, yaw: -23.88 },
+      { model: 'set-marble-zigzag', u: 0.19493, lat: 10.461, yaw: 1.34, scale: 1.45 },
+      { model: 'set-board-ring-stack', u: 0.34441, lat: 9.472, yaw: -87.16, scale: 1.5 },
+      { model: 'set-board-top', u: 0.266, lat: -7.43, yaw: -133.42, scale: 1.22 },
+      { model: 'set-marble-zigzag', u: 0.41022, lat: 15.985, yaw: -31.68, scale: 1.5 },
+      { model: 'set-helix-run-box', u: 0.49271, lat: -9.487, yaw: -84.18 },
+      { model: 'set-windup-robots', u: 0.53813, lat: 8.131 },
+      { model: 'set-marble-zigzag', u: 0.6942, lat: 10.446, yaw: 17.27 },
+      { model: 'set-board-top', u: 0.67387, lat: -6.044, yaw: -85.3, scale: 1.25 },
+      { model: 'set-board-ring-stack', u: 0.83195, lat: -11.469, yaw: 69.9, scale: 1.55 },
+      { model: 'set-spinning-top', u: 0.50994, lat: -16.64, yaw: 148.59, scale: 1.4 },
+      { model: 'set-marble-zigzag', u: 0.84348, lat: -8.73, yaw: 15, scale: 1.1 },
+      { model: 'set-board-top', u: 0.14688, lat: 7.79, yaw: -90, scale: 1.35 },
+      { model: 'set-play-sunbeam', u: 0.1286, lat: 35.268, yaw: -75.19 },
+      { model: 'set-stacking-rings', u: 0.54001, lat: 8.9, scale: 1.42 }
     ]
   },
   skyline: {
@@ -2681,29 +2704,29 @@ export const TRACKS = {
     // Streets frame the two ends of the station rug. The clock towers mark
     // the hairpins, with the tallest buildings up around the rooftop turn.
     set: [
-      { model: 'set-block-town', u: 0.929727, lat: 18.331, yaw: -80.54, scale: 0.78 },
-      { model: 'set-block-street', u: 0.014289, lat: 0 },
-      { model: 'set-windup-trams', u: 0.014289, lat: 3 },
-      { model: 'set-block-uptown', u: 0.064354, lat: -12.456, yaw: 55, scale: 1.12 },
-      { model: 'set-block-towers', u: 0.20298, lat: 6.4, yaw: -75, scale: 0.7 },
-      { model: 'set-block-minster', u: 0.16254, lat: -7.759, yaw: -178.81 },
-      { model: 'set-block-city', u: 0.2758, lat: -14.456, yaw: 180, scale: 1.03 },
-      { model: 'set-block-westside', u: 0.27341, lat: 24.544, yaw: 90, scale: 0.78 },
-      { model: 'set-block-midtown', u: 0.28809, lat: -33.599, yaw: 54.87, scale: 1.28 },
-      { model: 'set-block-terrace', u: 0.45016, lat: -9.929, yaw: 164.17, scale: 1.15 },
-      { model: 'set-block-street-west', u: 0.51673, lat: -15.568, yaw: 66.46, scale: 1.06 },
-      { model: 'set-block-uptown', u: 0.33458, lat: -22.364, scale: 1.02 },
-      { model: 'set-block-towers', u: 0.70043, lat: -9.815, yaw: 133.22, scale: 0.96 },
-      { model: 'set-block-terrace', u: 0.76036, lat: -13.357, yaw: 122.94, scale: 1.16 },
-      { model: 'set-block-high-street', u: 0.9024, lat: -13.605, yaw: -154.59, scale: 0.62 },
-      { model: 'set-block-midtown', u: 0.78516, lat: -9.301, yaw: 26.2, scale: 1.1 },
-      { model: 'set-block-uptown', u: 0.83273, lat: 6.175, yaw: 90, scale: 0.7 },
-      { model: 'set-block-towers', u: 0.965793, lat: -8.213, yaw: -160.71 },
-      { model: 'set-block-terrace', u: 0.24235, lat: 23.544, yaw: -90, scale: 0.92 },
-      { model: 'set-block-midtown', u: 0.46955, lat: -12.622, yaw: 36.05, scale: 1.1 },
-      { model: 'set-block-towers', u: 0.85632, lat: 6.413, yaw: 14.82, scale: 0.65 },
-      { model: 'set-block-terrace', u: 0.60447, lat: -14.375, yaw: 170, scale: 1.1 },
-      { model: 'set-play-sunbeam', u: 0.15257, lat: -35.12, yaw: 55.48 }
+      { model: 'set-block-town', u: 0.92811, lat: 18.299, yaw: -81.47, scale: 0.78 },
+      { model: 'set-block-street', u: 0.01447, lat: 0 },
+      { model: 'set-windup-trams', u: 0.01447, lat: 3 },
+      { model: 'set-block-uptown', u: 0.06517, lat: -12.456, yaw: 55, scale: 1.12 },
+      { model: 'set-block-towers', u: 0.20556, lat: 6.4, yaw: -75, scale: 0.7 },
+      { model: 'set-block-minster', u: 0.16461, lat: -7.759, yaw: -178.81 },
+      { model: 'set-block-city', u: 0.27931, lat: -14.456, yaw: 180, scale: 1.03 },
+      { model: 'set-block-westside', u: 0.27689, lat: 24.544, yaw: 90, scale: 0.78 },
+      { model: 'set-block-midtown', u: 0.29175, lat: -33.599, yaw: 54.87, scale: 1.28 },
+      { model: 'set-block-terrace', u: 0.45589, lat: -9.929, yaw: 164.17, scale: 1.15 },
+      { model: 'set-block-street-west', u: 0.5233, lat: -15.568, yaw: 66.46, scale: 1.06 },
+      { model: 'set-block-uptown', u: 0.33884, lat: -22.364, scale: 1.02 },
+      { model: 'set-block-towers', u: 0.70934, lat: -9.815, yaw: 133.22, scale: 0.96 },
+      { model: 'set-block-terrace', u: 0.77003, lat: -13.357, yaw: 122.94, scale: 1.16 },
+      { model: 'set-block-high-street', u: 0.90806, lat: -17.14, yaw: -161, scale: 0.62 },
+      { model: 'set-block-midtown', u: 0.79515, lat: -9.301, yaw: 26.2, scale: 1.1 },
+      { model: 'set-block-uptown', u: 0.84332, lat: 6.175, yaw: 90, scale: 0.7 },
+      { model: 'set-block-towers', u: 0.96536, lat: -8.213, yaw: -160.71 },
+      { model: 'set-block-terrace', u: 0.24543, lat: 23.544, yaw: -90, scale: 0.92 },
+      { model: 'set-block-midtown', u: 0.47552, lat: -12.622, yaw: 36.05, scale: 1.1 },
+      { model: 'set-block-towers', u: 0.86721, lat: 6.413, yaw: 14.82, scale: 0.65 },
+      { model: 'set-block-terrace', u: 0.61216, lat: -14.375, yaw: 170, scale: 1.1 },
+      { model: 'set-play-sunbeam', u: 0.15451, lat: -35.12, yaw: 55.48 }
     ]
   }
 };
