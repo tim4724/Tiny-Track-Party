@@ -1065,6 +1065,12 @@ class DisplayHost(
 
     /** The session whose cars this display draws; 0 between races (an empty track). */
     fun bind(session: Int) {
+        // ttp_display_bind spends a hold on a session CHANGE (a hold taken at the
+        // old race's finish is not the new field's), and the latch below must
+        // agree: a race quit from its pause, or disposed while held, left `held`
+        // true here, and the next surface create re-applied it to the lobby's
+        // attract race, which then stood still after every trip to Home.
+        if (session != boundSession) held = false
         boundSession = session
         Ttp.ttp_display_bind(session)
     }
