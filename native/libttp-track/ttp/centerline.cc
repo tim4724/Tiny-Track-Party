@@ -11,9 +11,23 @@ static inline double or_eps(double d) { return d != 0.0 ? d : 1e-6; }
 
 Centerline::Centerline(std::vector<Sample> samples, double length)
     : samples_(std::move(samples)), length_(length) {
-  // Scratch frames start as copies of an existing sample position, matching the
-  // JS `samples[0].pos.clone()` seed; every field is fully overwritten per call,
-  // so the seed value is inconsequential.
+  // The four-point stencil depends only on the segment. Unwrap it once,
+  // keeping the exact finite-difference tangents of the non-uniform spline.
+  const int n = (int)samples_.size();
+  segments_.reserve(n);
+  for (int i = 0; i < n; i++) {
+    const Sample& a = samples_[(i + n - 1) % n];
+    const Sample& b = samples_[i];
+    const Sample& c = samples_[(i + 1) % n];
+    const Sample& d = samples_[(i + 2) % n];
+    double sA = a.s, sC = c.s, sD = d.s;
+    while (sA > b.s) sA -= length_;
+    while (sC < b.s) sC += length_;
+    while (sD < sC) sD += length_;
+    const double h = or_eps(sC - b.s);
+    segments_.push_back({h, c.pos.clone().sub(a.pos).multiplyScalar(h / or_eps(sC - sA)),
+                            d.pos.clone().sub(b.pos).multiplyScalar(h / or_eps(sD - b.s))});
+  }
 }
 
 // Largest index i with samples[i].s <= s (capped at n-1, the wrap segment).
@@ -27,10 +41,8 @@ Centerline::Centerline(std::vector<Sample> samples, double length)
 // It pays because callers arrive in order. A car advances a few centimetres per
 // tick along a centreline sampled every ~0.5 units, so consecutive lookups land
 // in the same segment or the next one or two; the search meanwhile is ~10 levels
-// of dependent, unpredictable loads over a 663-1001 sample array (one cache miss
-// per level, none of which the branch predictor can help with). game.cc calls
-// this 8 times a tick per car and ai_driver twice more, and projectNear probes
-// it 8 times in one go — it was ~19% of the sim tick.
+// of dependent loads. Most probes in the AI's braking scan land within
+// a few segments of the previous one.
 //
 // Four steps and no more: past that the walk is losing to the search, which is
 // what a fresh lookup after a teleport, a respawn or a new car gets.
@@ -50,55 +62,50 @@ int Centerline::seg(double s) const {
   return i;
 }
 
-Frame& Centerline::sampleInto(double s, Frame& out) {
-  double len = length_;
-  s = std::fmod(std::fmod(s, len) + len, len);   // ((s % len) + len) % len
-  const auto& a = samples_;
-  int n = (int)a.size();
-  int i = seg(s);
+Centerline::Span Centerline::spanAt(double s) const {
+  s = std::fmod(std::fmod(s, length_) + length_, length_);
+  const int i = seg(s);
+  const int next = i + 1 == (int)samples_.size() ? 0 : i + 1;
+  return {samples_[i], samples_[next], segments_[i], (s - samples_[i].s) / segments_[i].h};
+}
 
-  // Four-point stencil around [i, i+1], wrapping the closed loop. Index wrap is
-  // INT math ((k % n) + n) % n (fp-profile §3.2).
-  auto idx = [n](int k) { return ((k % n) + n) % n; };
-  const Sample& pA = a[idx(i - 1)];
-  const Sample& pB = a[i];
-  const Sample& pC = a[idx(i + 1)];
-  const Sample& pD = a[idx(i + 2)];
-  double sB = pB.s;
-  double sA = pA.s, sC = pC.s, sD = pD.s;
-  while (sA > sB) sA -= len;
-  while (sC < sB) sC += len;
-  while (sD < sC) sD += len;
-
-  double h = or_eps(sC - sB);
-  double u = (s - sB) / h, u2 = u * u, u3 = u2 * u;
-  // Non-uniform Catmull-Rom = cubic Hermite with finite-difference tangents.
-  Vec3& mB = mB_.copy(pC.pos).sub(pA.pos).multiplyScalar(h / or_eps(sC - sA));
-  Vec3& mC = mC_.copy(pD.pos).sub(pB.pos).multiplyScalar(h / or_eps(sD - sB));
-  double h00 = 2 * u3 - 3 * u2 + 1, h10 = u3 - 2 * u2 + u;
-  double h01 = -2 * u3 + 3 * u2, h11 = u3 - u2;
-  out.pos.copy(pB.pos).multiplyScalar(h00)
-      .addScaledVector(mB, h10).addScaledVector(pC.pos, h01).addScaledVector(mC, h11);
-  // Derivative of the same curve → tangent (motion direction == facing).
-  double g00 = 6 * u2 - 6 * u, g10 = 3 * u2 - 4 * u + 1;
-  double g01 = -6 * u2 + 6 * u, g11 = 3 * u2 - 2 * u;
-  out.tangent.copy(pB.pos).multiplyScalar(g00)
-      .addScaledVector(mB, g10).addScaledVector(pC.pos, g01).addScaledVector(mC, g11).normalize();
-
-  double f = u;
-  out.up.copy(pB.up).lerp(pC.up, f).normalize();
-  out.lateral.copy(out.tangent).cross(out.up).normalize();
-  // Tracks always carry widths (pB.width != null in JS), so no undefined branch.
-  out.width = pB.width + (pC.width - pB.width) * f;
-  out.sandL = pB.sandL + (pC.sandL - pB.sandL) * f;
-  out.sandR = pB.sandR + (pC.sandR - pB.sandR) * f;
+Centerline::Direction Centerline::Span::direction() const {
+  const double u2 = u * u;
+  const double g00 = 6 * u2 - 6 * u, g10 = 3 * u2 - 4 * u + 1;
+  const double g01 = -6 * u2 + 6 * u, g11 = 3 * u2 - 2 * u;
+  Direction out;
+  out.tangent.copy(b.pos).multiplyScalar(g00)
+      .addScaledVector(segment.mB, g10).addScaledVector(c.pos, g01).addScaledVector(segment.mC, g11).normalize();
+  out.up.copy(b.up).lerp(c.up, u).normalize();
   return out;
 }
 
-Frame Centerline::sampleAt(double s) {
+Centerline::Direction Centerline::directionAt(double s) const {
+  return spanAt(s).direction();
+}
+
+Frame Centerline::sampleAt(double s) const {
+  const Span span = spanAt(s);
+  const auto& [b, c, segment, u] = span;
+  const double u2 = u * u, u3 = u2 * u;
+  const double h00 = 2 * u3 - 3 * u2 + 1, h10 = u3 - 2 * u2 + u;
+  const double h01 = -2 * u3 + 3 * u2, h11 = u3 - u2;
   Frame out;
-  sampleInto(s, out);
+  out.pos.copy(b.pos).multiplyScalar(h00)
+      .addScaledVector(segment.mB, h10).addScaledVector(c.pos, h01).addScaledVector(segment.mC, h11);
+  const Direction dir = span.direction();
+  out.tangent = dir.tangent;
+  out.up = dir.up;
+  out.lateral.copy(out.tangent).cross(out.up).normalize();
+  out.width = b.width + (c.width - b.width) * u;
+  out.sandL = b.sandL + (c.sandL - b.sandL) * u;
+  out.sandR = b.sandR + (c.sandR - b.sandR) * u;
   return out;
+}
+
+double Centerline::widthAt(double s) const {
+  const Span span = spanAt(s);
+  return span.b.width + (span.c.width - span.b.width) * span.u;
 }
 
 // The foot is the root of g(s) = (point - pos(s)) . tangent(s). Stepping by g
@@ -107,26 +114,22 @@ Frame Centerline::sampleAt(double s) {
 // hairpin's outer curb) that step returns sHint and the car hangs
 // (simtest/curb_hang_check.cc). Only the first step assumes the slope; every
 // later one is a secant through the last two probes, which measures it.
-ProjectResult Centerline::projectNear(const Vec3& point, double sHint, double maxStep) {
+ProjectResult Centerline::projectNear(const Vec3& point, double sHint, double maxStep,
+                                      const Frame* initial) const {
   double lo = sHint - maxStep, hi = sHint + maxStep;
   double s = sHint, sPrev = 0, gPrev = 0;
+  Frame f = initial ? *initial : sampleAt(s);
   for (int i = 0; i < 8; i++) {
-    Frame& f = sampleInto(s, scratch_);            // pooled probe — never escapes
-    double along = d_.copy(point).sub(f.pos).dot(f.tangent);
+    double along = point.clone().sub(f.pos).dot(f.tangent);
     if (std::fabs(along) < 1e-6) break;
     // The first step, or a flat secant, falls back to the plain step.
     double step = i > 0 && along != gPrev ? -along * (s - sPrev) / (along - gPrev) : along;
     sPrev = s; gPrev = along;
     s += step;
     if (s < lo) s = lo; else if (s > hi) s = hi;   // clamp every step
+    f = sampleAt(s);  // Keep the frame at the final s even if we exhaust the eight steps.
   }
-  Frame frame = sampleAt(s);                        // fresh frame the caller owns
-  double lat = d_.copy(point).sub(frame.pos).dot(frame.lateral);
-  return {s, lat, frame};
-}
-
-double Centerline::widthAt(double s) {
-  return sampleInto(s, scratch_).width;
+  return {s, point.clone().sub(f.pos).dot(f.lateral), f};
 }
 
 }  // namespace ttp

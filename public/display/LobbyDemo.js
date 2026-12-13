@@ -106,9 +106,8 @@ export class LobbyDemo {
   // advance the card again.
   leaderLap() {
     if (!this.active || !this.engine) return 0;
-    const snap = this.engine.getSnapshot();
     let lap = 0;
-    for (const c of (snap && snap.cars) || []) {
+    for (const c of this.scene.hudRows()) {
       if (typeof c.lap === 'number' && c.lap > lap) lap = c.lap;
     }
     return lap;

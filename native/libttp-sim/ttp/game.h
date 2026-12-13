@@ -387,6 +387,10 @@ class Game {
   void computeCatchUp(double dt);
   void tickProps(double dt);
   void stepRockets(double dt);
+  void stepDrift(Car& c, double dt, bool spinning);
+  double stepDrive(Car& c, double dt, bool spinning, bool grounded);
+  void moveCar(Car& c, double dt, double steerHeading);
+  void stepAir(Car& c, double dt);
   void resolveCollisions(double dt);
   void recomputePoses();
   void rank();
@@ -415,9 +419,9 @@ class Game {
   void dropCarried(Car& c);
   void carryBananas();
   bool enterBanana(Car& c);
-  void collidePole(Car& c, const PoleRt& p);
+  bool collidePole(Car& c, const PoleRt& p);
   void monsterHit(const Car& m, Car& v);
-  void collidePair(Car& a, Car& b);
+  bool collidePair(Car& a, Car& b);
   // A contact normal in WORLD units, plus how deep the pair is along it.
   struct Hit { bool hit; Vec3 n; double pen; };
   Hit satRects(const Car& a, const Car& b) const;

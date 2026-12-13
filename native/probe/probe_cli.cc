@@ -36,7 +36,7 @@
 //   probe_cli <mode> --nobrake   force b=0: humans hold flat-out, so this is the
 //                                pace/balance the couch actually sees
 //   probe_cli laptime --json     one JSON object per track (probe-difficulty.mjs)
-//   probe_cli <mode> --skill=X   bot skill 0..1 (AI_TIER_SKILL; default 1, the full bot)
+//   probe_cli <mode> --skill=X   bot skill 0..1 (cost defaults to cup settings, other modes to 1)
 //   probe_cli laptime --item=ID  every box rolls ID: what each item is worth to a solo lap
 //
 // Determinism: fixed 60 Hz step, AI personas taken from AiDriver.js's
@@ -52,6 +52,7 @@
 #include <deque>
 #include <memory>
 #include <mutex>
+#include <optional>
 #include <string>
 #include <thread>
 #include <vector>
@@ -82,8 +83,8 @@ constexpr double DT_MS = 1000.0 / 60.0;
 using ttp::AI_PERSONALITIES;
 // The JS AiController's default seed when a persona carries none.
 constexpr uint32_t DEFAULT_AI_SEED = 1;
-// --skill: every bot this run drives. 1 = the full bot.
-double g_skill = 1.0;
+// An explicit skill also overrides the cup settings in cost mode.
+std::optional<double> g_skill;
 std::string g_item;  // --item=: every box rolls this (Game forceItem), "" = the roll table
 
 std::string mmss(double secs) {
@@ -170,7 +171,7 @@ std::vector<double> soloLaps(const std::string& trackId, int laps, bool hasStats
   std::vector<PlayerDesc> players{PlayerDesc{Id::Num(0), hasStats, st, true}};
   Game game(players, bt.game, [](const Event&) {}, g_item);
   AiController ai(AI_PERSONALITIES[0].caution, LOOKAHEAD, STEER_GAIN, AI_PERSONALITIES[0].laneBias, DEFAULT_AI_SEED,
-                  g_skill);
+                  g_skill.value_or(1));
 
   double t = 0, sum = 0;
   int lastLap = 0;
@@ -341,7 +342,7 @@ int runPacked(const std::string& only, uint32_t seed, bool noBrake) {
       std::vector<std::unique_ptr<AiController>> ais;
       for (size_t slot = 0; slot < N; slot++) {
         ais.push_back(std::make_unique<AiController>(AI_PERSONALITIES[slot].caution, LOOKAHEAD, STEER_GAIN,
-                                                     AI_PERSONALITIES[slot].laneBias, DEFAULT_AI_SEED, g_skill));
+                                                     AI_PERSONALITIES[slot].laneBias, DEFAULT_AI_SEED, g_skill.value_or(1)));
       }
 
       std::vector<double> rowS;
@@ -412,13 +413,9 @@ int runPacked(const std::string& only, uint32_t seed, bool noBrake) {
 }
 
 // ---- cost --------------------------------------------------------------------
-// What a sim frame COSTS, in CPU microseconds. Nothing else in the tree can see
-// this: `perf:race` measures the RENDERED frame, where the whole sim is ~10 us
-// inside ~8000, three orders of magnitude under the noise, and the balance modes
-// above report seconds of race time rather than seconds of CPU.
-//
-// So this exists to answer "what did that cost?" for a sim change — the
-// collision passes are the worked example, at about 0.8 us each.
+// Measure a sim frame in isolation. Cup bots blend the racing line with road
+// curvature at every braking probe. A full-skill bot skips that work entirely,
+// so --skill=1 reproduces the old benchmark but misses the cost in live races.
 //
 // It measures CPU time (std::clock), not wall-clock, because this tree is worked
 // in many worktrees at once and a wall-clock reading taken while another build
@@ -437,29 +434,51 @@ int runCost(const std::string& only, uint32_t seed, int cars) {
   if (ids.empty()) { std::fprintf(stderr, "no such track\n"); return 2; }
 
   // Built once and reused: track building is not what is being measured.
-  std::vector<BuiltRaceTrack> built;
+  struct Course {
+    BuiltRaceTrack track;
+    double skill = 1;
+    double mistakes = 1;
+  };
+  std::vector<Course> built;
   for (const std::string& id : ids) {
-    BuiltRaceTrack bt; std::string err;
-    if (build_race_track_by_id(id, LAPS, seed, bt, err)) built.push_back(std::move(bt));
+    Course course;
+    std::string err;
+    if (!build_race_track_by_id(id, LAPS, seed, course.track, err)) {
+      std::fprintf(stderr, "%s\n", err.c_str());
+      return 2;
+    }
+    const auto* def = find_track_def(id);
+    if (g_skill) {
+      course.skill = *g_skill;
+    } else {
+      for (const auto& cup : TTP_CUPS) {
+        if (def->cup && std::strcmp(def->cup, cup.id) == 0) {
+          course.skill = aiSkillForTier(cup.difficulty);
+          course.mistakes = cup.botMistakes;
+          break;
+        }
+      }
+    }
+    built.push_back(std::move(course));
   }
-  if (built.empty()) { std::fprintf(stderr, "no track built\n"); return 2; }
 
   double bestAi = 1e18, bestStep = 1e18;
   long frames = 0;
   for (int rep = 0; rep < REPS; rep++) {
     double aiTicks = 0, stepTicks = 0;
     frames = 0;
-    for (const BuiltRaceTrack& bt : built) {
+    for (const Course& course : built) {
       std::vector<PlayerDesc> players;
       for (int i = 0; i < cars; i++)
         players.push_back(PlayerDesc{Id::Num((double)i), true,
                                      statsOf(protocol::CAR_STATS[(size_t)i % protocol::CAR_STATS.size()]), true});
-      Game game(players, bt.game, [](const Event&) {});
+      Game game(players, course.track.game, [](const Event&) {});
       std::vector<std::unique_ptr<AiController>> ais;
       for (int i = 0; i < cars; i++) {
         const Persona& p = AI_PERSONALITIES[(size_t)i % 7];
-        ais.push_back(std::make_unique<AiController>(p.caution, LOOKAHEAD, STEER_GAIN,
-                                                     p.laneBias, DEFAULT_AI_SEED));
+        ais.push_back(std::make_unique<AiController>(
+            p.caution, LOOKAHEAD, STEER_GAIN, p.laneBias, DEFAULT_AI_SEED, course.skill,
+            aiSeatMistakes(course.mistakes, i, cars)));
       }
       for (int f = 0; f < FRAMES; f++) {
         std::clock_t t0 = std::clock();
@@ -478,8 +497,10 @@ int runCost(const std::string& only, uint32_t seed, int cars) {
   }
 
   const double budget = 1e6 / 60.0;   // one 60 Hz frame, in the same microseconds
-  std::printf("\n# sim cost - %d cars - %zu track(s) - %d frames each - min of %d (CPU time)\n\n",
+  std::printf("\n# sim cost - %d cars - %zu track(s) - %d frames each - min of %d (CPU time)\n",
               cars, built.size(), FRAMES, REPS);
+  if (g_skill) std::printf("# fixed skill %g\n\n", *g_skill);
+  else std::printf("# cup skill and per-seat mistakes\n\n");
   std::printf("%-16s %10s %12s\n", "", "us/frame", "% of 60Hz");
   std::printf("%-16s %10.2f %11.3f%%\n", "bots (AI)", bestAi, 100 * bestAi / budget);
   std::printf("%-16s %10.2f %11.3f%%\n", "step (sim)", bestStep, 100 * bestStep / budget);

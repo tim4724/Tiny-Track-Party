@@ -144,8 +144,8 @@ V3 coverFollow(DisplayState& d, const std::vector<const Car*>& cars, const Game*
 // Cars, in ROSTER order: the renderer baked each slot's model and livery at
 // build time, so slot i must keep carrying the car the roster named. Ids,
 // not indices — `cars()` is insertion order and the roster is cell order.
-std::vector<const Car*> slotCars(const DisplayState& d, const Game* eng) {
-    std::vector<const Car*> cars(d.roster.size(), nullptr);
+void resolveCars(const DisplayState& d, const Game* eng, std::vector<const Car*>& cars) {
+    cars.assign(d.roster.size(), nullptr);
     if (eng) {
         for (const auto& cp : eng->cars()) {
             for (size_t i = 0; i < d.roster.size(); i++) {
@@ -153,7 +153,6 @@ std::vector<const Car*> slotCars(const DisplayState& d, const Game* eng) {
             }
         }
     }
-    return cars;
 }
 
 // The fireballs this frame starts: each detonation in the sim's log
@@ -194,32 +193,40 @@ void takeDetonations(DisplayState& d, const Game* eng, const std::vector<const C
 // and stare at whatever happens to be there. That is reachable whenever the
 // cells are set before the scene that holds those cars has finished
 // building, so fall back to the overview until at least one of them lands.
-bool raceCamsFor(const DisplayState& d, const std::vector<const Car*>& cars) {
+bool resolveCells(const DisplayState& d, const std::vector<const Car*>& cars,
+                  std::vector<int32_t>& slots) {
+    bool raceCams = false;
+    slots.clear();
     for (const ScalarId& cell : d.cells) {
-        for (size_t i = 0; i < d.roster.size(); i++) {
-            if (d.roster[i] == cell && cars[i]) return true;
-        }
+        const auto it = std::find(d.roster.begin(), d.roster.end(), cell);
+        const int32_t slot = it == d.roster.end() ? -1 : (int32_t) (it - d.roster.begin());
+        slots.push_back(slot);
+        if (slot >= 0 && cars[slot]) raceCams = true;
     }
-    return false;
+    return raceCams;
 }
 
 }  // namespace
 
 bool filmsScenery(const DisplayState& d, const Game* eng) {
     if (d.camMode != CAM_COVERAGE && d.camMode != CAM_FOLLOW) return false;
-    const std::vector<const Car*> cars = slotCars(d, eng);
-    if (raceCamsFor(d, cars)) return false;
-    // With no car to film, both rigs stand still (FollowCam::update,
-    // Coverage's WIDE); a held field is every slot (buildFrame's `live`).
-    if (d.hold && d.held.size() == cars.size() && !cars.empty()) return true;
-    return std::any_of(cars.begin(), cars.end(), [](const Car* c) { return c != nullptr; });
+    // A race can leave scenery pending for every frame. Stop at the first
+    // live cell without allocating or constructing the full slot table.
+    bool hasCar = false;
+    for (const auto& id : d.roster) {
+        if (!eng || !eng->hasCar(id)) continue;
+        if (std::find(d.cells.begin(), d.cells.end(), id) != d.cells.end()) return false;
+        hasCar = true;
+    }
+    return hasCar || (d.hold && d.held.size() == d.roster.size() && !d.roster.empty());
 }
 
 TtpFrameInput* buildFrame(DisplayState& d, const Game* eng, float dt,
                           float cellAspect) {
-    const std::vector<const Car*> cars = slotCars(d, eng);
+    auto& cars = d.slotCars;
+    resolveCars(d, eng, cars);
     takeDetonations(d, eng, cars);
-    const bool raceCams = raceCamsFor(d, cars);
+    const bool raceCams = resolveCells(d, cars, d.cellSlots);
     uint32_t viewCount = raceCams ? (uint32_t) d.cells.size() : 1;
     // The renderer owns the rect — it fits the grid as ONE piece, so a cell is a
     // tile of the fitted picture and not of the raw surface. The caller measured
@@ -342,28 +349,26 @@ TtpFrameInput* buildFrame(DisplayState& d, const Game* eng, float dt,
     // exhibits below, applied to `outCars` and NOT to `d.held`, so clearing the
     // poses hands every car straight back to the sim. `posed[j]` is per SLOT,
     // for the chase rigs further down.
-    std::vector<bool> posed(cars.size(), false);
+    auto& posed = d.posed;
+    posed.assign(cars.size(), false);
     if (eng) {
         const double L = eng->length();
         for (size_t i = 0; i < d.cells.size() && i < d.carPoses.size(); i++) {
             if (!d.carPoses[i].on) continue;
-            for (size_t j = 0; j < d.roster.size(); j++) {
-                if (d.roster[j] != d.cells[i]) continue;
-                if (!cars[j]) break;   // no car in this scene: nothing to stand
-                const double s = ttp::wrap_s(d.carPoses[i].s, L);
-                const double lat = d.carPoses[i].lat;
-                const ttp::Pose p = ttp::carPose(*eng->centerline(), s, lat, 0, 0, cars[j]->halfLen);
-                TtpCarInput& o = outCars[j];
-                o.pos = { (float) p.pos.x, (float) p.pos.y, (float) p.pos.z };
-                o.forward = { (float) p.forward.x, (float) p.forward.y, (float) p.forward.z };
-                o.up = { (float) p.up.x, (float) p.up.y, (float) p.up.z };
-                o.trackS = (float) s;
-                o.trackLat = (float) lat;
-                o.air = o.airborne = o.airPitch = 0;
-                atRest(o);
-                posed[j] = true;
-                break;
-            }
+            const int32_t j = d.cellSlots[i];
+            if (j < 0 || !cars[j]) continue;
+            const double s = ttp::wrap_s(d.carPoses[i].s, L);
+            const double lat = d.carPoses[i].lat;
+            const ttp::Pose p = ttp::carPose(*eng->centerline(), s, lat, 0, 0, cars[j]->halfLen);
+            TtpCarInput& o = outCars[j];
+            o.pos = { (float) p.pos.x, (float) p.pos.y, (float) p.pos.z };
+            o.forward = { (float) p.forward.x, (float) p.forward.y, (float) p.forward.z };
+            o.up = { (float) p.up.x, (float) p.up.y, (float) p.up.z };
+            o.trackS = (float) s;
+            o.trackLat = (float) lat;
+            o.air = o.airborne = o.airPitch = 0;
+            atRest(o);
+            posed[j] = true;
         }
     }
 
@@ -375,8 +380,11 @@ TtpFrameInput* buildFrame(DisplayState& d, const Game* eng, float dt,
     //
     // `camMode` is what the shell asked for; `mode` is the rig drawing this
     // frame, which for coverage is the shot's.
-    std::vector<bool> live(cars.size());
-    for (size_t i = 0; i < cars.size(); i++) live[i] = fromHeld || cars[i];
+    auto& live = d.live;
+    if (!raceCams) {
+        live.resize(cars.size());
+        for (size_t i = 0; i < cars.size(); i++) live[i] = fromHeld || cars[i];
+    }
     const bool covered = !raceCams && d.camMode == CAM_COVERAGE;
     int mode = d.camMode;
     bool chase = false;
@@ -405,18 +413,9 @@ TtpFrameInput* buildFrame(DisplayState& d, const Game* eng, float dt,
     if (raceCams) {
         for (size_t i = 0; i < d.cells.size(); i++) {
             ChaseCam& cam = d.chase[d.cells[i].key()];
-            const Car* c = nullptr;
-            int32_t subject = -1;
-            for (size_t j = 0; j < d.roster.size(); j++) {
-                if (d.roster[j] == d.cells[i]) {
-                    c = cars[j];
-                    // The slot index, not the roster position it was found at:
-                    // outCars is indexed by slot, and a slot with no car in
-                    // this scene stays zeroed rather than shifting the rest.
-                    if (c) subject = (int32_t) j;
-                    break;
-                }
-            }
+            const int32_t slot = d.cellSlots[i];
+            const Car* c = slot >= 0 ? cars[slot] : nullptr;
+            const int32_t subject = c ? slot : -1;
             // THE RIG FOLLOWS THE PICTURE, NOT THE SIM. While the field is
             // held, the live pose is not what is on screen: the end-of-race hold
             // is taken at the flag and the sim then runs ON to the flag for the
@@ -617,24 +616,22 @@ TtpFrameInput* buildFrame(DisplayState& d, const Game* eng, float dt,
     auto* outHud = const_cast<TtpCellHudInput*>(ttp_frame_hud(head));
     for (uint32_t i = 0; i < hudCount; i++) {
         TtpCellHudInput& o = outHud[i];
-        o.car = -1;
+        const int32_t j = d.cellSlots[i];
+        o.car = j;
         o.steer = 0;
         o.flags = d.steerBars && !((d.cardMask >> i) & 1u) ? TTP_HUD_STEER_BAR : 0u;
-        for (size_t j = 0; j < d.roster.size(); j++) {
-            if (d.roster[j] != d.cells[i]) continue;
-            o.car = (int32_t) j;
-            float& shown = d.steerBar[d.cells[i].key()];
-            // A held field is at rest, so its bars are centred with it — the
-            // pause overlay must not show a car steering it is not doing. That
-            // one SNAPS: easing would leave the bar the only thing still moving
-            // in a frozen scene.
-            if (!cars[j] || d.hold) shown = 0;
-            else shown += ((float) cars[j]->steer - shown) * steerAlpha;
-            o.steer = shown;
-            break;
-        }
+        if (j < 0) continue;
+        float& shown = d.steerBar[d.cells[i].key()];
+        // A held field is at rest, so its bars are centred with it — the
+        // pause overlay must not show a car steering it is not doing. That
+        // one SNAPS: easing would leave the bar the only thing still moving
+        // in a frozen scene.
+        if (!cars[j] || d.hold) shown = 0;
+        else shown += ((float) cars[j]->steer - shown) * steerAlpha;
+        o.steer = shown;
     }
 
+    cars.clear();  // Keep the storage, never the borrowed pointers.
     d.sceneT += dt;
     head->sceneT = d.sceneT;
     return head;

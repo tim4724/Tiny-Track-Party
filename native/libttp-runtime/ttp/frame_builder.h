@@ -31,6 +31,7 @@
 namespace ttp {
 
 class Game;
+struct Car;
 
 namespace rt {
 
@@ -199,6 +200,10 @@ struct DisplayState {
     std::vector<TtpBurstInput> bursts;
     const Game* detonationsOf = nullptr;
     double detonationSeen = -1;
+    // Refreshed on every build, including rekeys, holds and partial rosters.
+    std::vector<const Car*> slotCars;
+    std::vector<int32_t> cellSlots;
+    std::vector<bool> live, posed;
     std::vector<uint8_t> frame;         // TtpFrameInput scratch, reused every frame
     // TtpHudBlock scratch (ttp/hud.h), likewise reused. The HUD is a ~6 Hz POLL
     // rather than a per-frame push — the one element that needed 60 Hz, the

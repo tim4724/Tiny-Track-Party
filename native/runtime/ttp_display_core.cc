@@ -798,7 +798,7 @@ const TtpFrameInput* frameInput(DisplayCore& d, double dtSeconds) {
 // grid.
 void placeNameTags(DisplayCore& d, const TtpFrameInput& f) {
     const uint32_t n = (uint32_t) d.cells.size();
-    if (n == 0 || f.viewCount != n) { d.nameTags.clear(); return; }
+    if (n < 2 || f.viewCount != n) { d.nameTags.clear(); return; }
     const double sw = d.width > 0 ? (double) d.width : 1.0;
     const double sh = d.height > 0 ? (double) d.height : 1.0;
     std::vector<float> pictures(4 * n);

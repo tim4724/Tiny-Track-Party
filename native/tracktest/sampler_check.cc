@@ -247,6 +247,11 @@ int main(int argc, char** argv) {
       ttp::Frame f = cl->sampleAt(double_of(s_bits));
       got = {f.pos.x, f.pos.y, f.pos.z, f.tangent.x, f.tangent.y, f.tangent.z,
              f.up.x, f.up.y, f.up.z, f.lateral.x, f.lateral.y, f.lateral.z, f.width};
+      const auto dir = cl->directionAt(double_of(s_bits));
+      if (!compare(id, "direction", idx,
+                   {dir.tangent.x, dir.tangent.y, dir.tangent.z, dir.up.x, dir.up.y, dir.up.z},
+                   {bits_of(f.tangent.x), bits_of(f.tangent.y), bits_of(f.tangent.z),
+                    bits_of(f.up.x), bits_of(f.up.y), bits_of(f.up.z)}, 0)) failed++;
       per_q[0]++;
     } else if (q == "width") {
       uint64_t s_bits;
@@ -264,6 +269,10 @@ int main(int argc, char** argv) {
       ttp::ProjectResult r =
           cl->projectNear(vec_from(p, 0), double_of(sHint_bits), double_of(maxStep_bits));
       got = {r.s, r.lat};
+      const auto initial = cl->sampleAt(double_of(sHint_bits));
+      const auto seeded = cl->projectNear(vec_from(p, 0), double_of(sHint_bits), double_of(maxStep_bits), &initial);
+      if (!compare(id, "seeded projection", idx, {seeded.s, seeded.lat}, {bits_of(r.s), bits_of(r.lat)}, 0))
+        failed++;
       per_q[2]++;
     } else {
       std::fprintf(stderr, "unknown q: %s\n", q.c_str());

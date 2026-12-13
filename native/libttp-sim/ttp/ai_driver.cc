@@ -280,7 +280,7 @@ double pursue(const Car& car, Centerline& centerline, double lookahead, double g
 // A bot slides only a real bend in the direction it steers (AI_DRIFT_BEND),
 // not a correction across a straight or a long sweeper.
 static bool tightDriftBend(Centerline& centerline, double s, double steer) {
-  const Frame a = centerline.sampleAt(s - 1.5), b = centerline.sampleAt(s + 6.5);
+  const auto a = centerline.directionAt(s - 1.5), b = centerline.directionAt(s + 6.5);
   const double cross = a.tangent.clone().cross(b.tangent).dot(a.up);
   const double dot = clampd(a.tangent.dot(b.tangent), -1, 1);
   const double bend = dmath::atan2(cross, dot);
@@ -288,7 +288,7 @@ static bool tightDriftBend(Centerline& centerline, double s, double steer) {
 }
 
 static double curvatureAt(Centerline& centerline, double s, double step) {
-  Frame a = centerline.sampleAt(s), b = centerline.sampleAt(s + step);
+  const auto a = centerline.directionAt(s), b = centerline.directionAt(s + step);
   double cross = a.tangent.clone().cross(b.tangent).dot(b.up);
   double dot = a.tangent.dot(b.tangent);
   return std::fabs(dmath::atan2(cross, dot)) / step;

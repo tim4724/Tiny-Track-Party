@@ -397,7 +397,8 @@ V3 LensPlan::apply(const Obstacles& o, const NameTagDeck& deck, size_t n, bool s
     const LensView* asked = nullptr;
     const V3 lift = { 0, FOLLOW_LENS_CLEAR * 0.5f, 0 };
     const auto clear = [&](const LensView& v, float at) {
-        if (asked != &v) {
+        // Only a raised eye compares its obstructions to the original view.
+        if (at > 0 && asked != &v) {
             asked = &v;
             deckNear = deckBlocks(deck, v.eye - lift, v.eye + lift, 0, 0);
             deckHides.resize(v.subjects.size());

@@ -404,14 +404,17 @@ void Game::resetActionCounters(const Id& id) {
   }
 }
 
+static void applyInput(Car& car, const Input& msg) {
+  if (msg.hasS) car.steer = js_max(-1.0, js_min(1.0, msg.s));
+  if (msg.hasB) car.brake = js_max(0.0, js_min(1.0, msg.b));
+  if (msg.hasU && msg.u != car.useSeq) { car.useSeq = msg.u; car.wantUse = true; }
+  if (msg.hasH) car.itemHeld = msg.h != 0;
+  if (msg.hasD && msg.d != car.driftSeq) { car.driftSeq = msg.d; car.wantDrift = true; }
+}
+
 void Game::processInput(const Id& id, const Input& msg) {
   Car* c = find(id);
-  if (!c || c->finished) return;
-  if (msg.hasS) c->steer = js_max(-1.0, js_min(1.0, msg.s));
-  if (msg.hasB) c->brake = js_max(0.0, js_min(1.0, msg.b));
-  if (msg.hasU && msg.u != c->useSeq) { c->useSeq = msg.u; c->wantUse = true; }
-  if (msg.hasH) c->itemHeld = msg.h != 0;
-  if (msg.hasD && msg.d != c->driftSeq) { c->driftSeq = msg.d; c->wantDrift = true; }
+  if (c && !c->finished) applyInput(*c, msg);
 }
 
 static long indexOfId(const std::vector<Id>& v, const Id& id) {
@@ -487,7 +490,7 @@ bool Game::driveBot(const Id& id, AiController& ai, Input* out) {
   if (!c || c->finished) return false;  // pose always present after ctor
   Input m = ai.drive(*c, *centerline_, *this);
   if (out) *out = m;
-  processInput(id, m);
+  applyInput(*c, m);
   return true;
 }
 
@@ -708,12 +711,11 @@ void Game::enterBox(Car& c) {
       if (c.rowIn.count(b.row)) continue;
       c.rowIn[b.row] = i;
       if (!c.finished || c.item.empty()) {
-        c.item = roll(placeT(c)); c.pickupAge = 0; b.cooldown = BOX_RESPAWN;
-        Event e; e.type = "pickup"; e.id = c.id; e.item = c.item; e.finished = c.finished; emit(e);
-      } else {
-        b.cooldown = BOX_RESPAWN;
-        Event e; e.type = "pickup"; e.id = c.id; e.item = c.item; e.finished = true; emit(e);
+        c.item = roll(placeT(c));
+        c.pickupAge = 0;
       }
+      b.cooldown = BOX_RESPAWN;
+      Event e; e.type = "pickup"; e.id = c.id; e.item = c.item; e.finished = c.finished; emit(e);
     } else if (!inside) { c.boxIn.erase(i); }
   }
   if (!c.rowIn.empty()) {
@@ -773,7 +775,7 @@ void Game::bananaDropPoint(const Car& c, double& s, double& lat) const {
   Frame f = centerline_->sampleAt(c.totalS);
   Vec3 fwd = f.tangent.clone().applyAxisAngle(f.up, c.heading);
   Vec3 world = f.pos.clone().addScaledVector(f.lateral, c.lat).addScaledVector(fwd, -back);
-  ProjectResult hit = centerline_->projectNear(world, c.totalS, back + 0.5);
+  ProjectResult hit = centerline_->projectNear(world, c.totalS, back + 0.5, &f);
   double lim = curbLimit(hit.frame.width);
   lat = js_max(-lim, js_min(lim, hit.lat));
   s = wrap_s(hit.s, length_);
@@ -1017,7 +1019,7 @@ void Game::monsterHit(const Car& m, Car& v) {
   v.vlat += side < 0 ? -MONSTER_KNOCK : MONSTER_KNOCK;
 }
 
-void Game::collidePair(Car& a, Car& b) {
+bool Game::collidePair(Car& a, Car& b) {
   // Broadphase in world metres: one subtraction and a length, no trigonometry.
   // Each car contributes its own longer half-extent, and the sum is doubled —
   // comfortably past the diagonals it stands in for, which is the only property
@@ -1025,9 +1027,9 @@ void Game::collidePair(Car& a, Car& b) {
   HalfExtents ea = halfExtents(a), eb = halfExtents(b);
   double reach = (js_max(ea.len, ea.wid) + js_max(eb.len, eb.wid)) * 2;
   Vec3 d = colWorld(b).sub(colWorld(a));
-  if (d.lengthSq() >= reach * reach) return;
+  if (d.lengthSq() >= reach * reach) return false;
   Hit hit = satRects(a, b);
-  if (!hit.hit) return;
+  if (!hit.hit) return false;
 
   bool aMon = a.monsterT > 0, bMon = b.monsterT > 0;
   if (aMon && !bMon && b.spinT <= 0) monsterHit(a, b);
@@ -1066,12 +1068,13 @@ void Game::collidePair(Car& a, Car& b) {
     if (a.v > va0) a.shoveT = SHOVE_GRACE;
     if (b.v > vb0) b.shoveT = SHOVE_GRACE;
   }
+  return true;
 }
 
 // A pole is a static circle standing on the road. Same world frame as the pair
 // collider: the pole's centre is expressed in the car's own body axes, clamped
 // to the rectangle, and the residual is the contact.
-void Game::collidePole(Car& c, const PoleRt& p) {
+bool Game::collidePole(Car& c, const PoleRt& p) {
   HalfExtents e = halfExtents(c);
   double hl = e.len, hw = e.wid;
   // The pole's world position. Its frame never moves, so this is the car's
@@ -1082,13 +1085,13 @@ void Game::collidePole(Car& c, const PoleRt& p) {
                    .addScaledVector(c.colLat, p.lat);
   Vec3 d = poleW.sub(colWorld(c));
   double reach = hl + hw + p.radius;
-  if (d.lengthSq() >= reach * reach) return;
+  if (d.lengthSq() >= reach * reach) return false;
   double lx = d.dot(c.colFwd), ly = d.dot(c.colRight);
   double qx = js_max(-hl, js_min(hl, lx));
   double qy = js_max(-hw, js_min(hw, ly));
   double ex = lx - qx, ey = ly - qy;
   double d2 = ex * ex + ey * ey;
-  if (d2 >= p.radius * p.radius) return;
+  if (d2 >= p.radius * p.radius) return false;
   double nx, ny, pen;
   if (d2 > 1e-6) {
     double dist = std::sqrt(d2);
@@ -1128,6 +1131,7 @@ void Game::collidePole(Car& c, const PoleRt& p) {
   // A head-on hit kills a boost; a graze down the flank does not.
   if (std::fabs(n.dot(c.colTan)) > 0.6) { c.boostT = 0; c.boostMul = 1; }
   c.onWall = true;
+  return true;
 }
 
 void Game::resolveCollisions(double dt) {
@@ -1146,21 +1150,30 @@ void Game::resolveCollisions(double dt) {
   // geometry without pumping the velocities.
   for (Car* c : list) c->curbHit = false;
   for (int pass = 0; pass < COLLIDE_PASSES; pass++) {
+    // A contact-free sweep leaves every input to the next sweep unchanged.
+    // Always visit every pair and pole, even after the first hit.
+    bool touched = false;
     for (size_t i = 0; i < list.size(); i++)
       for (size_t j = i + 1; j < list.size(); j++)
         if (list[i]->finished == list[j]->finished
             && std::fabs(list[i]->h - list[j]->h) < AIR_CLEAR)
-          collidePair(*list[i], *list[j]);
+          touched |= collidePair(*list[i], *list[j]);
     if (!poles_.empty())
       for (Car* c : list)
         if (!c->finished)
-          for (const PoleRt& p : poles_) collidePole(*c, p);
+          for (const PoleRt& p : poles_) touched |= collidePole(*c, p);
     // The curb is a constraint like any other and belongs INSIDE the loop.
     // Clamped only at the end, two cars pinned on the same wall stayed buried
     // in each other: the sweep separated them laterally, the clamp put them
     // straight back, and no pass was left to find the escape along the road.
     // That was every worst overlap on the catalogue.
-    for (Car* c : list) if (pinCurb(*c)) c->curbHit = true;
+    for (Car* c : list) {
+      if (pinCurb(*c)) {
+        c->curbHit = true;
+        touched = true;
+      }
+    }
+    if (!touched) break;
   }
   // Billed once, however many passes had to pin: the wall costs what it costs.
   for (Car* c : list) if (c->curbHit) billCurb(*c, dt);
@@ -1228,6 +1241,180 @@ void Game::rank() {
 }
 
 // ---- the frame ---------------------------------------------------------------
+void Game::stepDrift(Car& c, double dt, bool spinning) {
+  // The slide (DRIFT_* above): a player's tap with a steer at speed starts
+  // it, the steer debt or a held brake ends it. A bot's car slides by
+  // the rules the cups' bot skills were tuned on: its held brake from
+  // AI_SLIDE_START, ended by letting go or, at once, by a straightened steer.
+  // A tap the car cannot slide on is spent, not kept for later.
+  const bool tapped = c.wantDrift;
+  c.wantDrift = false;
+  if (c.brake <= 0) c.driftSpent = false;
+  if (!c.drifting || c.bot || std::fabs(c.steer) >= DRIFT_HOLD_LEAN) c.endDebt = 0;
+  else c.endDebt += dt * (DRIFT_HOLD_LEAN - std::fabs(c.steer));
+  if (c.finished || spinning) { c.drifting = false; c.driftMix = 0; }
+  else if (c.drifting && (c.bot ? c.brake <= 0 : c.brake > 0)) c.drifting = false;
+  else if (c.drifting && (c.bot ? std::fabs(c.steer) < BOT_DRIFT_END : c.endDebt >= DRIFT_END_DEBT)) {
+    c.drifting = false;
+    c.driftSpent = c.bot;
+  }
+  else if (!c.drifting && (c.bot ? !c.driftSpent && c.brake > 0 : tapped && c.brake <= 0)
+           && std::fabs(c.steer) >= (c.bot ? AI_SLIDE_START : DRIFT_START)
+           && canStartSlide(c)) {
+    c.drifting = true;
+    c.driftT = 0;
+  }
+  if (c.drifting) {
+    c.driftMix = js_min(1.0, c.driftMix + dt / DRIFT_ENTER_T);
+    c.driftT += dt;
+  } else if (c.driftMix > 0) {
+    c.driftMix = js_max(0.0, c.driftMix - dt / DRIFT_RELEASE_T);
+  }
+}
+
+double Game::stepDrive(Car& c, double dt, bool spinning, bool grounded) {
+  const bool wasDrifting = c.drifting;
+  stepDrift(c, dt, spinning);
+  bool boosting = c.boostMul > 1;
+  double brakeEff = brakeApplied(c);
+  double steerEff = spinning ? 0 : c.steer;
+  double steerIn = steerShape(steerEff);
+  double scrubEff = boosting ? 0 : STEER_SCRUB * steerIn * steerIn;
+  // a slide turns a little tighter (a bot's by its brake), and the scrub is
+  // billed on the yaw it actually turns (capped at full lock's): an extra
+  // yaw that skipped the scrub let a slide take every corner on less lean
+  // and so at more speed
+  if (c.drifting) {
+    const double plain = scrubEff;
+    steerIn *= 1 + (c.bot ? SLIDE_TIGHT * c.brake
+                          : SLIDE_TIGHT * dmath::pow(std::fabs(steerEff), DRIFT_TURN_POW));
+    const double billed = js_min(1.0, std::fabs(steerIn));
+    const double holdStrength = g_driftBoost ? SLIDE_HOLD * 0.96 : SLIDE_HOLD;
+    const double hold = js_min(1.0, holdStrength * dmath::pow(c.turn / TURN_RATE, SLIDE_HOLD_POW));
+    if (!boosting) scrubEff = STEER_SCRUB * billed * billed * (1 - hold);
+    c.slideGain = grounded && !boosting ? js_max(0.0, plain - scrubEff) / STEER_SCRUB : 0;
+  }
+  // Tyres off the deck scrub nothing: a tilt held through a flight still
+  // steers (at AIR_STEER) but costs no speed, so a tilt never slows a car
+  // in flight.
+  if (!grounded) scrubEff = 0;
+  double slipTo = c.driftMix * STEER_SIGN * DRIFT_SLIP * js_max(-1.0, js_min(1.0, steerIn));
+  if (slipTo != 0 || c.slip != 0) {
+    c.slip += (slipTo - c.slip) * (1 - dmath::exp(-DRIFT_SLIP_RATE * dt));
+    if (slipTo == 0 && std::fabs(c.slip) < 1e-3) c.slip = 0;
+  }
+  double vmaxEff = c.monsterT > 0 ? c.vmax * MONSTER_VMAX_MUL : c.vmax;
+  double targetV = vmaxEff * c.boostMul * (1 - brakeEff) * (1 - scrubEff);
+  const double strip = c.lat < 0 ? c.sandL : c.sandR;
+  c.onSand = strip > 0 && grounded && c.curbLimSet
+             && std::fabs(c.lat) > c.curbLim + LAT_MARGIN - strip;
+  if (c.onSand && !boosting) targetV *= sandSpeed_;
+  if (g_driftBoost) {
+    // A flight is no fault: it holds the charge (only tyres on the road
+    // build it) and a kick runs on through it.
+    const bool clean = !spinning && !c.finished && !c.onSand
+        && c.wallRashT <= 0 && !boosting && c.monsterT <= 0;
+    if (clean && c.drifting) {
+      const double rate = js_max(0.0, js_min(1.0, (std::fabs(c.steer) - DRIFT_CHARGE_FROM)
+                                                     / (DRIFT_CHARGE_LEAN - DRIFT_CHARGE_FROM)));
+      if (grounded) c.driftChargeT = js_min(DRIFT_CHARGE_FULL, c.driftChargeT + dt * rate);
+    } else {
+      const double q = driftBoostCharge(c);
+      if (clean && wasDrifting && c.brake <= 0 && q > 0) {
+        c.driftKick = js_max(c.driftKick, DRIFT_KICK_MAX * q);
+        c.driftKickT = js_max(c.driftKickT, DRIFT_KICK_HOLD * q);
+      }
+      c.driftChargeT = 0;
+    }
+    // Leave steering scrub in force. This boost doesn't stack with the
+    // pad/item boost, which has its own speed and steering rules.
+    if (!clean || c.brake > 0) c.driftKick = c.driftKickT = 0;
+    else if (c.driftKickT > 0) c.driftKickT = js_max(0.0, c.driftKickT - dt);
+    else c.driftKick = js_max(0.0, c.driftKick - DRIFT_KICK_FADE * dt);
+    if (c.driftKick > 0) targetV *= 1 + c.driftKick;
+  } else {
+    c.driftChargeT = c.driftKick = c.driftKickT = 0;
+  }
+  if (c.wallRashT > 0) {
+    c.wallRashT -= dt;
+    if (!boosting) {
+      double heal = 1 - js_max(0.0, c.wallRashT) / WALL_RASH_T;
+      targetV = js_min(targetV, c.vmax * (WALL_SPEED_FRAC + (1 - WALL_SPEED_FRAC) * heal));
+    }
+  }
+  if (spinning) c.v *= dmath::exp(-SPIN_DRAG_RATE * dt);
+  else if (c.v < targetV)
+    c.v = js_min(targetV, c.v + (boosting || c.driftKick > 0 ? BOOST_ACCEL : c.accel) * dt);
+  // A car carried above its targetV by a shove bleeds it off gently, so a
+  // rear-end reads as a push rather than as chatter. Off the brake ONLY:
+  // contact must never blunt the brakes.
+  else c.v = js_max(targetV,
+                    c.v - (c.shoveT > 0 && brakeEff <= 0 ? SHOVE_DECEL : BRAKE_DECEL) * dt);
+
+  double authority = steerAuthority(c);
+  if (!grounded) authority *= AIR_STEER;
+  return c.heading + STEER_SIGN * steerIn * c.turn * authority * dt;
+}
+
+void Game::moveCar(Car& c, double dt, double steerHeading) {
+  Frame f0 = centerline_->sampleAt(c.totalS);
+  Vec3 fwd = f0.tangent.clone().applyAxisAngle(f0.up, steerHeading);
+  Vec3 world = f0.pos.clone()
+                   .addScaledVector(f0.lateral, c.lat)
+                   .addScaledVector(fwd, c.v * dt)
+                   .addScaledVector(f0.lateral, c.vlat * dt);
+  c.vlat *= dmath::exp(-KNOCK_DAMP * dt);
+  ProjectResult hit = centerline_->projectNear(world, c.totalS, c.v * dt + 0.5, &f0);
+  c.totalS = js_max(c.totalS, hit.s);
+  c.lat = hit.lat;
+  c.curbLim = curbLimit(hit.frame.width); c.curbLimSet = true;
+  c.sandL = hit.frame.sandL; c.sandR = hit.frame.sandR;
+  c.asphaltMid = hit.frame.asphaltMid();
+  c.heading = dmath::atan2(
+      hit.frame.tangent.clone().cross(fwd).dot(hit.frame.up),
+      hit.frame.tangent.dot(fwd));
+  if (c.heading > MAX_HEADING) c.heading = MAX_HEADING;
+  else if (c.heading < -MAX_HEADING) c.heading = -MAX_HEADING;
+
+  clampCurb(c, dt);
+  // The collision passes run in world space off this frame — cached here
+  // because the integration has already paid for it.
+  cacheColFrame(c, hit.frame);
+}
+
+void Game::stepAir(Car& c, double dt) {
+  // Off the deck, measured from the road. A kicker's wedge carries the car
+  // up at its slope times its speed. Over a crest nothing kicks it: the car
+  // carries on along its own line and the road bends away beneath it, so its
+  // height accelerates by v^2*k - GRAVITY (k the crest curvature) and it
+  // leaves the deck only when the road falls away faster than gravity pulls
+  // it down. In a dip or a loop that term is negative and the deck holds it.
+  // On the sharper humps that happens a little before the summit, on purpose:
+  // holding the car to the top and releasing it there puts the whole pull
+  // into one instant, which reads as a hop off the crest.
+  // In the air the body leaves at the angle it had, so against a road that
+  // turns away under it the car pitches nose-up by k per metre travelled,
+  // and tips back toward the road's angle at AIR_TIP. Once falling it falls
+  // under GRAVITY_FALL.
+  // Landing is neutral: the car keeps its speed and pays nothing.
+  double ramp = kickerFloor(c.totalS);
+  double k = crestAt(c.totalS);
+  double lift = c.v * c.v * k - GRAVITY - (k > 0 ? CREST_PULL * c.h : 0);
+  if (c.h <= ramp && lift <= 0) {
+    c.h = ramp;
+    // The climb a kicker gives counts the car's speed only up to its own top
+    // speed: a boost flies further off the lip, never higher.
+    c.vh = ramp > 0 ? js_min(c.v, c.vmax) * (KICKER_RISE / KICKER_LEN) : 0;
+    c.pitch = ramp > 0 ? KICKER_PITCH : 0;
+  } else {
+    if (c.vh < 0) lift = js_min(0.0, c.v * c.v * k - GRAVITY_FALL);
+    c.vh += lift * dt;
+    c.h += c.vh * dt;
+    c.pitch += (k * c.v - AIR_TIP * c.pitch) * dt;
+    if (c.h <= ramp) { c.h = ramp; c.vh = 0; }
+  }
+}
+
 void Game::update(double dtMs) {
   double dt = js_min(dtMs / 1000, 0.05);
   if (dt <= 0) return;
@@ -1287,171 +1474,11 @@ void Game::update(double dtMs) {
     else if (c.boostMul > 1) c.boostMul = js_max(1.0, c.boostMul - BOOST_FADE * dt);
     if (c.monsterT > 0) { c.monsterT -= dt; if (c.monsterT <= 0) { c.monsterT = 0; Event e; e.type = "monster_end"; e.id = c.id; emit(e); } }
     if (c.shoveT > 0) { c.shoveT -= dt; if (c.shoveT < 0) c.shoveT = 0; }
-    // The slide (DRIFT_* above): a player's tap with a steer at speed starts
-    // it, the steer debt or a held brake ends it. A bot's car slides by
-    // the rules the cups' bot skills were tuned on: its held brake from
-    // AI_SLIDE_START, ended by letting go or, at once, by a straightened steer.
-    // A tap the car cannot slide on is spent, not kept for later.
-    const bool wasDrifting = c.drifting;
-    const bool tapped = c.wantDrift;
-    c.wantDrift = false;
-    if (c.brake <= 0) c.driftSpent = false;
-    if (!c.drifting || c.bot || std::fabs(c.steer) >= DRIFT_HOLD_LEAN) c.endDebt = 0;
-    else c.endDebt += dt * (DRIFT_HOLD_LEAN - std::fabs(c.steer));
-    if (c.finished || spinning) { c.drifting = false; c.driftMix = 0; }
-    else if (c.drifting && (c.bot ? c.brake <= 0 : c.brake > 0)) c.drifting = false;
-    else if (c.drifting && (c.bot ? std::fabs(c.steer) < BOT_DRIFT_END : c.endDebt >= DRIFT_END_DEBT)) {
-      c.drifting = false;
-      c.driftSpent = c.bot;
-    }
-    else if (!c.drifting && (c.bot ? !c.driftSpent && c.brake > 0 : tapped && c.brake <= 0)
-             && std::fabs(c.steer) >= (c.bot ? AI_SLIDE_START : DRIFT_START)
-             && canStartSlide(c)) {
-      c.drifting = true;
-      c.driftT = 0;
-    }
-    if (c.drifting) {
-      c.driftMix = js_min(1.0, c.driftMix + dt / DRIFT_ENTER_T);
-      c.driftT += dt;
-    } else if (c.driftMix > 0) {
-      c.driftMix = js_max(0.0, c.driftMix - dt / DRIFT_RELEASE_T);
-    }
-    bool boosting = c.boostMul > 1;
-    double brakeEff = brakeApplied(c);
-    double steerEff = spinning ? 0 : c.steer;
-    double steerIn = steerShape(steerEff);
-    double scrubEff = boosting ? 0 : STEER_SCRUB * steerIn * steerIn;
-    // a slide turns a little tighter (a bot's by its brake), and the scrub is
-    // billed on the yaw it actually turns (capped at full lock's): an extra
-    // yaw that skipped the scrub let a slide take every corner on less lean
-    // and so at more speed
-    if (c.drifting) {
-      const double plain = scrubEff;
-      steerIn *= 1 + (c.bot ? SLIDE_TIGHT * c.brake
-                            : SLIDE_TIGHT * dmath::pow(std::fabs(steerEff), DRIFT_TURN_POW));
-      const double billed = js_min(1.0, std::fabs(steerIn));
-      const double holdStrength = g_driftBoost ? SLIDE_HOLD * 0.96 : SLIDE_HOLD;
-      const double hold = js_min(1.0, holdStrength * dmath::pow(c.turn / TURN_RATE, SLIDE_HOLD_POW));
-      if (!boosting) scrubEff = STEER_SCRUB * billed * billed * (1 - hold);
-      c.slideGain = grounded && !boosting ? js_max(0.0, plain - scrubEff) / STEER_SCRUB : 0;
-    }
-    // Tyres off the deck scrub nothing: a tilt held through a flight still
-    // steers (at AIR_STEER) but costs no speed, so a tilt never slows a car
-    // in flight.
-    if (!grounded) scrubEff = 0;
-    double slipTo = c.driftMix * STEER_SIGN * DRIFT_SLIP * js_max(-1.0, js_min(1.0, steerIn));
-    if (slipTo != 0 || c.slip != 0) {
-      c.slip += (slipTo - c.slip) * (1 - dmath::exp(-DRIFT_SLIP_RATE * dt));
-      if (slipTo == 0 && std::fabs(c.slip) < 1e-3) c.slip = 0;
-    }
-    double vmaxEff = c.monsterT > 0 ? c.vmax * MONSTER_VMAX_MUL : c.vmax;
-    double targetV = vmaxEff * c.boostMul * (1 - brakeEff) * (1 - scrubEff);
-    const double strip = c.lat < 0 ? c.sandL : c.sandR;
-    c.onSand = strip > 0 && grounded && c.curbLimSet
-               && std::fabs(c.lat) > c.curbLim + LAT_MARGIN - strip;
-    if (c.onSand && !boosting) targetV *= sandSpeed_;
-    if (g_driftBoost) {
-      // A flight is no fault: it holds the charge (only tyres on the road
-      // build it) and a kick runs on through it.
-      const bool clean = !spinning && !c.finished && !c.onSand
-          && c.wallRashT <= 0 && !boosting && c.monsterT <= 0;
-      if (clean && c.drifting) {
-        const double rate = js_max(0.0, js_min(1.0, (std::fabs(c.steer) - DRIFT_CHARGE_FROM)
-                                                       / (DRIFT_CHARGE_LEAN - DRIFT_CHARGE_FROM)));
-        if (grounded) c.driftChargeT = js_min(DRIFT_CHARGE_FULL, c.driftChargeT + dt * rate);
-      } else {
-        const double q = driftBoostCharge(c);
-        if (clean && wasDrifting && c.brake <= 0 && q > 0) {
-          c.driftKick = js_max(c.driftKick, DRIFT_KICK_MAX * q);
-          c.driftKickT = js_max(c.driftKickT, DRIFT_KICK_HOLD * q);
-        }
-        c.driftChargeT = 0;
-      }
-      // Leave steering scrub in force. This boost doesn't stack with the
-      // pad/item boost, which has its own speed and steering rules.
-      if (!clean || c.brake > 0) c.driftKick = c.driftKickT = 0;
-      else if (c.driftKickT > 0) c.driftKickT = js_max(0.0, c.driftKickT - dt);
-      else c.driftKick = js_max(0.0, c.driftKick - DRIFT_KICK_FADE * dt);
-      if (c.driftKick > 0) targetV *= 1 + c.driftKick;
-    } else {
-      c.driftChargeT = c.driftKick = c.driftKickT = 0;
-    }
-    if (c.wallRashT > 0) {
-      c.wallRashT -= dt;
-      if (!boosting) {
-        double heal = 1 - js_max(0.0, c.wallRashT) / WALL_RASH_T;
-        targetV = js_min(targetV, c.vmax * (WALL_SPEED_FRAC + (1 - WALL_SPEED_FRAC) * heal));
-      }
-    }
-    if (spinning) c.v *= dmath::exp(-SPIN_DRAG_RATE * dt);
-    else if (c.v < targetV)
-      c.v = js_min(targetV, c.v + (boosting || c.driftKick > 0 ? BOOST_ACCEL : c.accel) * dt);
-    // A car carried above its targetV by a shove bleeds it off gently, so a
-    // rear-end reads as a push rather than as chatter. Off the brake ONLY:
-    // contact must never blunt the brakes.
-    else c.v = js_max(targetV,
-                      c.v - (c.shoveT > 0 && brakeEff <= 0 ? SHOVE_DECEL : BRAKE_DECEL) * dt);
 
-
-    double authority = steerAuthority(c);
-    if (!grounded) authority *= AIR_STEER;
-    double steerHeading = c.heading + STEER_SIGN * steerIn * c.turn * authority * dt;
-
-    double prevTotal = c.totalS;
-    Frame f0 = centerline_->sampleAt(c.totalS);
-    Vec3 fwd = f0.tangent.clone().applyAxisAngle(f0.up, steerHeading);
-    Vec3 world = f0.pos.clone()
-                     .addScaledVector(f0.lateral, c.lat)
-                     .addScaledVector(fwd, c.v * dt)
-                     .addScaledVector(f0.lateral, c.vlat * dt);
-    c.vlat *= dmath::exp(-KNOCK_DAMP * dt);
-    ProjectResult hit = centerline_->projectNear(world, c.totalS, c.v * dt + 0.5);
-    c.totalS = js_max(prevTotal, hit.s);
-    c.lat = hit.lat;
-    c.curbLim = curbLimit(hit.frame.width); c.curbLimSet = true;
-    c.sandL = hit.frame.sandL; c.sandR = hit.frame.sandR;
-    c.asphaltMid = hit.frame.asphaltMid();
-    c.heading = dmath::atan2(
-        hit.frame.tangent.clone().cross(fwd).dot(hit.frame.up),
-        hit.frame.tangent.dot(fwd));
-    if (c.heading > MAX_HEADING) c.heading = MAX_HEADING;
-    else if (c.heading < -MAX_HEADING) c.heading = -MAX_HEADING;
-
-    clampCurb(c, dt);
-    // The collision passes run in world space off this frame — cached here
-    // because the integration has already paid for it.
-    cacheColFrame(c, hit.frame);
-
-    // Off the deck, measured from the road. A kicker's wedge carries the car
-    // up at its slope times its speed. Over a crest nothing kicks it: the car
-    // carries on along its own line and the road bends away beneath it, so its
-    // height accelerates by v^2*k - GRAVITY (k the crest curvature) and it
-    // leaves the deck only when the road falls away faster than gravity pulls
-    // it down. In a dip or a loop that term is negative and the deck holds it.
-    // On the sharper humps that happens a little before the summit, on purpose:
-    // holding the car to the top and releasing it there puts the whole pull
-    // into one instant, which reads as a hop off the crest.
-    // In the air the body leaves at the angle it had, so against a road that
-    // turns away under it the car pitches nose-up by k per metre travelled,
-    // and tips back toward the road's angle at AIR_TIP. Once falling it falls
-    // under GRAVITY_FALL.
-    // Landing is neutral: the car keeps its speed and pays nothing.
-    double ramp = kickerFloor(c.totalS);
-    double k = crestAt(c.totalS);
-    double lift = c.v * c.v * k - GRAVITY - (k > 0 ? CREST_PULL * c.h : 0);
-    if (c.h <= ramp && lift <= 0) {
-      c.h = ramp;
-      // The climb a kicker gives counts the car's speed only up to its own top
-      // speed: a boost flies further off the lip, never higher.
-      c.vh = ramp > 0 ? js_min(c.v, c.vmax) * (KICKER_RISE / KICKER_LEN) : 0;
-      c.pitch = ramp > 0 ? KICKER_PITCH : 0;
-    } else {
-      if (c.vh < 0) lift = js_min(0.0, c.v * c.v * k - GRAVITY_FALL);
-      c.vh += lift * dt;
-      c.h += c.vh * dt;
-      c.pitch += (k * c.v - AIR_TIP * c.pitch) * dt;
-      if (c.h <= ramp) { c.h = ramp; c.vh = 0; }
-    }
+    const double prevTotal = c.totalS;
+    const double steerHeading = stepDrive(c, dt, spinning, grounded);
+    moveCar(c, dt, steerHeading);
+    stepAir(c, dt);
 
     if (c.finished) continue;
 

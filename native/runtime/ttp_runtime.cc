@@ -598,6 +598,8 @@ struct AudioBeat {
 
 struct AudioBus {
   au::Decider dec;
+  std::vector<au::Car> cars;
+  std::vector<au::Rocket> rockets;
   std::vector<au::Command> cmds;   // decided, not yet drained
   std::vector<AudioBeat> pending;  // fired, not yet decided
   std::vector<uint8_t> block;      // the packed readback
@@ -814,7 +816,8 @@ void ttp_audio_frame(double nowMs) {
   // serialized copy of it: `spd` is v/vmax, `steer` carries STEER_SIGN (the sim
   // turns the car by STEER_SIGN * steer, and the sign is what a snapshot
   // publishes), `monster` is the transform timer still running.
-  std::vector<au::Car> cars;
+  auto& cars = b.cars;
+  cars.clear();
   cars.reserve(eng->cars().size());
   for (const auto& cp : eng->cars()) {
     const Car& c = *cp;
@@ -837,7 +840,8 @@ void ttp_audio_frame(double nowMs) {
     cars.push_back(std::move(a));
   }
 
-  std::vector<au::Rocket> rockets;
+  auto& rockets = b.rockets;
+  rockets.clear();
   rockets.reserve(eng->rockets().size());
   for (const RocketRt& r : eng->rockets()) {
     au::Rocket a;

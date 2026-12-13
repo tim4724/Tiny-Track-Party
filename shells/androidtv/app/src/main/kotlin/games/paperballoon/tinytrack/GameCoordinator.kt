@@ -1309,7 +1309,7 @@ class GameCoordinator(
         if (Math.floor(previewShownMs / 1000) == before) return
         val next = TtpJson.obj(Ttp.ttp_race_demo_next_json(
             net.roomHandle, TtpJson.arg(previewTrackId.ifEmpty { trackId }),
-            previewShownMs, lobbyDemo.leaderLap(), previewIndex))
+            previewShownMs, (display.hud().maxOfOrNull { it.lap } ?: 0).toDouble(), previewIndex))
         if (next.has("index") && !next.isNull("index")) previewIndex = next.optInt("index")
         val id = TtpJson.optStr(next, "trackId")
         if (id == null) return

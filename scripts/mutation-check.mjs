@@ -74,8 +74,8 @@ export const MUTATIONS = [
   {
     name: 'centerline/sample-off-by-one',
     file: 'native/libttp-track/ttp/centerline.cc',
-    find: 'const Sample& pD = a[idx(i + 2)];',
-    replace: 'const Sample& pD = a[idx(i + 3)];',
+    find: 'const Sample& d = samples_[(i + 2) % n];',
+    replace: 'const Sample& d = samples_[(i + 3) % n];',
     expect: 'track_sampler',
   },
   {
@@ -104,7 +104,7 @@ export const MUTATIONS = [
     file: 'native/libttp-sim/ttp/game.cc',
     // An empty body, not an empty string: deleting the statement would hand the
     // `if` above it the curb pin that follows.
-    find: 'for (const PoleRt& p : poles_) collidePole(*c, p);',
+    find: 'for (const PoleRt& p : poles_) touched |= collidePole(*c, p);',
     replace: '{}',
     expect: 'hazards',
   },

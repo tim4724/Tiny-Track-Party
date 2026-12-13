@@ -1,11 +1,8 @@
 // Centerline — a closed polyline
 // of oriented frames (pos, tangent, up, lateral) with cumulative arclength,
 // interpolated with a non-uniform Catmull-Rom spline. The sampler mirrors the
-// JS operation order exactly; the scratch-buffer reuse is an allocation
-// optimization only (results identical), but the `|| 1e-6` falsy-guards on
-// segment spans DO change results and are transliterated faithfully. The
-// projection left the JS on purpose (see projectNear). See
-// docs/native-port/fp-profile.md.
+// JS operation order and the 1e-6 guards on segment spans for bit-exact replay.
+// See docs/native-port/fp-profile.md.
 #pragma once
 
 #include <cstddef>
@@ -45,25 +42,39 @@ class Centerline {
   Centerline(std::vector<Sample> samples, double length);
 
   // Interpolated frame at arclength s (a fresh frame the caller owns).
-  Frame sampleAt(double s);
+  Frame sampleAt(double s) const;
+
+  // AI bend probes need just these two axes of the same interpolated frame.
+  struct Direction { Vec3 tangent, up; };
+  Direction directionAt(double s) const;
 
   // Project a world point onto the centreline near arclength sHint. Returns the
   // foot's accumulated (NOT wrapped) arclength, the signed lateral offset, and
-  // the frame there.
+  // the frame there. Pass sampleAt(sHint) if the caller already has it.
   ProjectResult projectNear(const Vec3& point, double sHint,
-                            double maxStep = std::numeric_limits<double>::infinity());
+                            double maxStep = std::numeric_limits<double>::infinity(),
+                            const Frame* initial = nullptr) const;
 
-  // Drivable width at arclength s (reads through the pooled probe frame).
-  double widthAt(double s);
+  // Drivable width at arclength s.
+  double widthAt(double s) const;
 
   const std::vector<Sample>& samples() const { return samples_; }
   double length() const { return length_; }
 
  private:
-  int seg(double s) const;                 // Centerline.js _seg
-  Frame& sampleInto(double s, Frame& out); // Centerline.js _sampleInto
+  struct Segment { double h; Vec3 mB, mC; };
+  struct Span {
+    const Sample& b;
+    const Sample& c;
+    const Segment& segment;
+    double u;
+    Direction direction() const;
+  };
+  int seg(double s) const;
+  Span spanAt(double s) const;
 
   std::vector<Sample> samples_;
+  std::vector<Segment> segments_;
   double length_;
 
   // Where seg() landed last time. A HINT, never an answer: seg validates it and
@@ -72,10 +83,6 @@ class Centerline {
   // what makes it safe to carry across calls and across races — and it is why it
   // may be `mutable` under a const seg(). See seg() for why it pays.
   mutable int lastSeg_ = 0;
-
-  // Reusable scratch, exactly as the JS module pools it.
-  Vec3 mB_, mC_, d_;
-  Frame scratch_;
 };
 
 }  // namespace ttp
