@@ -50,6 +50,8 @@ Open `/?solo` to race with a keyboard. Steer with the arrow keys or A/D, brake w
 
 Add `?unlockAll=1` to open every cup for the current display session while keeping your saved star progress.
 
+Add `?laps=1` to the browser display URL for one lap per race, including every track in a cup. Use `/?unlockAll=1&laps=1` to combine both settings.
+
 Set the relay URL in `public/shared/protocol.js` (and the CSP `connect-src` in `public/.htaccess` if you self-host one). Dev server env vars:
 
 | Variable | Default | Description |

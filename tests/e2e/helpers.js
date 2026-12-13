@@ -22,7 +22,7 @@ const test = base.test.extend({
 
 // Open the display, wait for its room + the 3D scene (startRace gates on
 // sceneReady, so tests must not press Start before the GLBs are in).
-async function openDisplay(page) {
+async function openDisplay(page, query = '') {
   // Collapse the 3 s race countdown to a single beat under automation (mirrors
   // __abandonGraceMs). The countdown→GO→racing path still runs end to end, it
   // just resolves in ~1 s instead of ~3 s. Per-test time is dominated by the 3D
@@ -40,7 +40,7 @@ async function openDisplay(page) {
   // CI runs — this is plain '/' and the JS kit. The few specs that navigate
   // themselves (device-chooser, paperballoon-shell, welcome) are shell tests and
   // stay on the default path.
-  const flags = process.env.TTP_DISPLAY_FLAGS || '';
+  const flags = [process.env.TTP_DISPLAY_FLAGS, query].filter(Boolean).join('&');
   await page.goto(flags ? `/?${flags}` : '/');
   // Click through the welcome board (its NEW GAME carries the fullscreen/audio
   // unlocks — both harmless headless). Wait for the module first (__net is set
