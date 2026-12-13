@@ -1308,6 +1308,11 @@ if(ANDROID)
     set(TTP_ANDROID_MAP ${CMAKE_CURRENT_SOURCE_DIR}/runtime/ttp_android.map)
     target_link_options(ttp_runtime_android PRIVATE "-Wl,--version-script=${TTP_ANDROID_MAP}")
     set_property(TARGET ttp_runtime_android APPEND PROPERTY LINK_DEPENDS ${TTP_ANDROID_MAP})
+    # The dynamic relocations in Android's packed form. The loader reads it from
+    # API 23, below the app's minSdk; the RELR form it could be combined with
+    # needs 28. A library the loader cannot relocate fails at
+    # System.loadLibrary, so a change here is proven by a launch on each ABI.
+    target_link_options(ttp_runtime_android PRIVATE "-Wl,--pack-dyn-relocs=android")
   else()
     # NO SDK, NO .so — an OBJECT library instead, and the difference is not
     # cosmetic. The generated bridge takes the ADDRESS of every export in its
