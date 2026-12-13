@@ -2903,6 +2903,14 @@ private:
     // address is the prim's identity). The weld is quadratic in triangles, so
     // it is paid once per model, not per roster rebuild.
     std::unordered_map<const ttp::rt::GlbMeshPrim*, ttp::rt::FlatWeld> mFlatWelds;
+    // ...and its front range as an opaque merged draw reorders it
+    // (buildMergedGroup), once per weld rather than once per group.
+    std::unordered_map<const ttp::rt::FlatWeld*, std::vector<uint32_t>> mWeldOrder;
+    // Per prim, by its address as mFlatWelds is: each vertex's first vertex
+    // at the same position bits (itself if none). A draped bake lifts every
+    // copy of a corner by the same land, so it reads the land once per position.
+    std::unordered_map<const ttp::rt::GlbMeshPrim*, std::vector<uint32_t>> mPrimTwins;
+    const std::vector<uint32_t>& primTwins(const ttp::rt::GlbMeshPrim& sp);
     // Which parse an instanced dressing asset was loaded from (scene scope).
     std::unordered_map<const filament::gltfio::FilamentAsset*, uint64_t> mAssetMeshKey;
     // The model identity of asset `name` (whose bytes are `glb`): its tag's
