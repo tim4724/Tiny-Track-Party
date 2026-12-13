@@ -2615,7 +2615,7 @@ void TtpRenderer::resetSandState() {
 }
 
 // HOT TYRES (TTP_FRAME_DRIFT_TYRES): a drifting car's tyres glow where they meet
-// the road (vglb weights the glow by the surface facing down), added over their
+// the road (vglb weights the glow by the surface facing the deck), added over their
 // lit albedo through the wheel groups' own instances (rebuildCarMerge).
 // The heat BUILDS over the drift, at the rate of its look (what the slide saves),
 // so a flick barely warms the tyres and a long clean slide makes them glow; it
@@ -2651,9 +2651,18 @@ void TtpRenderer::renderDriftTyres(const TtpFrameInput& input, const TtpCarInput
         if (g.car < 0 || g.ownMis.empty()) continue;
         const float h = (uint32_t) g.car < nCars ? mTyreHeat[(size_t) g.car] : 0.0f;
         const float q = std::round(h * STEPS) / STEPS;
-        if (q == g.glowSet) continue;
-        g.glowSet = q;
-        for (MaterialInstance* mi : g.ownMis) mi->setParameter("glow", GLOW * q);
+        if (q != g.glowSet) {
+            g.glowSet = q;
+            for (MaterialInstance* mi : g.ownMis) mi->setParameter("glow", GLOW * q);
+        }
+        // The car can roll while the heat holds steady. Use the same
+        // road-relative up as the car, independent of the wheel's spin.
+        if (q == 0) continue;
+        const auto& up = cars[g.car].up;
+        const float3 down{ -up.x, -up.y, -up.z };
+        if (dot(down, g.tyreDownSet) > 0.99999f) continue;
+        g.tyreDownSet = down;
+        for (MaterialInstance* mi : g.ownMis) mi->setParameter("tyreDown", down);
     }
 }
 

@@ -2462,6 +2462,19 @@ void TtpRenderer::buildStructures(const TrackBin& tb) {
         }
     };
 
+    // The sample that carries this pillar. On stacked roads ignore any
+    // lower strand passing beneath the one being supported.
+    const auto deckOver = [&](const TrackBin::Pillar& p) {
+        const TrackBin::Sample* nearest = nullptr;
+        float best = 1e30f;
+        for (const TrackBin::Sample& s : tb.samples) {
+            if (s.pos.y < p.topY) continue;
+            const float d = (s.pos.x - p.x) * (s.pos.x - p.x) + (s.pos.z - p.z) * (s.pos.z - p.z);
+            if (d < best) { best = d; nearest = &s; }
+        }
+        return nearest;
+    };
+
     // A toy kit's stacked cylinders (theme.structureStack): pieces the kit's
     // own height, each in its own colour, on a grey foot disc lying on the
     // floor. Every piece keeps its own vertices, so the colours meet in a clean
@@ -2470,14 +2483,14 @@ void TtpRenderer::buildStructures(const TrackBin& tb) {
     // this radius), no lid on any band (the deck hides the top one, the next
     // piece the rest), and the foot a lid alone, flat on the floor, where a
     // camera only ever sees it from above.
-    const auto band = [&](float x, float z, float r, float y0, float y1, uint32_t col) {
+    const auto band = [&](float x, float z, float r, float y0, float y1, uint32_t col, float2 slope) {
         constexpr int SEG = 8;
         const uint32_t base = (uint32_t) mStructures.verts.size();
         for (int j = 0; j <= SEG; j++) {
             const float a = (float) j / SEG * 2.0f * (float) M_PI;
             const float vx = x + std::cos(a) * r, vz = z + std::sin(a) * r;
             mStructures.verts.push_back({ vx, y0, vz, col });
-            mStructures.verts.push_back({ vx, y1, vz, col });
+            mStructures.verts.push_back({ vx, y1 + slope.x * (vx - x) + slope.y * (vz - z), vz, col });
         }
         for (int j = 0; j < SEG; j++) {
             const uint32_t a0 = base + (uint32_t) j * 2, b0 = a0 + 1, a1 = a0 + 2, b1 = a0 + 3;
@@ -2504,10 +2517,19 @@ void TtpRenderer::buildStructures(const TrackBin& tb) {
             disc(p.x, p.z, p.radius * 1.7f, tb.groundY + FOOT, packAlbedo(srgbToLinear(0x9aa1b4u), 1.0f));
         }
         const int n = std::max(1, (int) std::lround((top - p.baseY) / PIECE));
+        // The builder tucks the centre of the post inside the slab. Carry
+        // that same inset to the rim, even on Skyline's rolling skyway.
+        // Only the top piece meets the deck. The joints below stay level.
+        float2 slope{};
+        const auto* deck = deckOver(p);
+        if (deck && deck->up.y > 1e-4f) {
+            slope = { -deck->up.x / deck->up.y, -deck->up.z / deck->up.y };
+        }
         for (int k = 0; k < n; k++) {
             const uint32_t c = tb.structureStack[(phase + (size_t) k) % tb.structureStack.size()];
             band(p.x, p.z, p.radius * 1.04f, p.baseY + (top - p.baseY) * k / n,
-                    p.baseY + (top - p.baseY) * (k + 1) / n, packAlbedo(srgbToLinear(c), 1.0f));
+                    p.baseY + (top - p.baseY) * (k + 1) / n, packAlbedo(srgbToLinear(c), 1.0f),
+                    k + 1 == n ? slope : float2{});
         }
     };
     // A CUP'S PIER (theme.pier): a prism of `sides` flat faces, each face its
@@ -2566,15 +2588,9 @@ void TtpRenderer::buildStructures(const TrackBin& tb) {
         quad4(P(-1, -1, y0), P(-1, 1, y0), P(-1, 1, y1), P(-1, -1, y1), -ax);
         quad4(P(1, -1, y0), P(1, 1, y0), P(1, 1, y1), P(1, -1, y1), ax);
     };
-    // The deck's direction over a pillar: the nearest sample standing over it.
     const auto deckAxis = [&](const TrackBin::Pillar& p) {
-        float best = 1e30f;
-        float3 t{ 1, 0, 0 };
-        for (const TrackBin::Sample& s : tb.samples) {
-            if (s.pos.y < p.topY) continue;
-            const float d = (s.pos.x - p.x) * (s.pos.x - p.x) + (s.pos.z - p.z) * (s.pos.z - p.z);
-            if (d < best) { best = d; t = s.tangent(); }
-        }
+        const auto* deck = deckOver(p);
+        const float3 t = deck ? deck->tangent() : float3{ 1, 0, 0 };
         const float l = std::hypot(t.x, t.z);
         return l > 1e-4f ? float3{ t.x / l, 0, t.z / l } : float3{ 1, 0, 0 };
     };

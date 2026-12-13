@@ -110,7 +110,8 @@ material {
         // surface faces the road (the vertex stage), zero but on a car's wheels
         // while they run hot from a drift (renderDriftTyres; the wheel groups
         // own their instances for it, rebuildCarMerge) —
-        { type : float3, name : glow }
+        { type : float3, name : glow },
+        { type : float3, name : tyreDown }
     ]
 }
 
@@ -140,8 +141,9 @@ vertex {
                 ttpMatteLightDisplay(n));
         // The hot contact patch: full where the tyre faces the road, gone a
         // third of the way up, so the rest stays black (a whole tinted tyre
-        // read as paint, half of one as more heat than a drift makes). World
-        // down, which a bank tilts a little and a loop inverts.
-        material.glow = vec4(materialParams.glow * smoothstep(0.4, 0.9, -n.y), 0.0);
+        // read as paint, half of one as more heat than a drift makes).
+        // The contact direction follows the car through banks and inversions.
+        float contact = dot(n, materialParams.tyreDown);
+        material.glow = vec4(materialParams.glow * smoothstep(0.4, 0.9, contact), 0.0);
     }
 }
