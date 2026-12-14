@@ -819,16 +819,28 @@ TtpRenderer::LodRange TtpRenderer::farForm(Mesh& m, size_t idx0, size_t idxN,
     // simplifier leaves nothing of is judged by them below.
     std::vector<uint32_t> shape, count;
     {
-        std::vector<uint32_t> order;
-        for (size_t i = 0; i < idxN; i++) order.push_back(src[i]);
-        std::sort(order.begin(), order.end());
-        order.erase(std::unique(order.begin(), order.end()), order.end());
+        // The range's vertices, each once and in index order (a mark per
+        // vertex of the window rather than a sort of every index).
+        std::vector<uint8_t> used(v1 - v0, 0);
+        for (size_t i = 0; i < idxN; i++) used[src[i] - v0] = 1;
+        // Sorted by position with each vertex's position beside its index,
+        // so the sort compares in place rather than reaching into m.verts.
+        // The same comparisons on the same sequence: the same order.
+        struct Keyed { float px, py, pz; uint32_t v; };
+        std::vector<Keyed> keyed;
+        for (uint32_t v = v0; v < v1; v++) {
+            if (used[v - v0]) keyed.push_back({ m.verts[v].px, m.verts[v].py, m.verts[v].pz, v });
+        }
+        std::sort(keyed.begin(), keyed.end(), [](const Keyed& p, const Keyed& q) {
+            return p.px != q.px ? p.px < q.px : p.py != q.py ? p.py < q.py : p.pz < q.pz;
+        });
+        std::vector<uint32_t> order(keyed.size());
+        for (size_t k = 0; k < keyed.size(); k++) order[k] = keyed[k].v;
         const auto before = [&](uint32_t a, uint32_t b) {
             const Vertex& p = m.verts[a];
             const Vertex& q = m.verts[b];
             return p.px != q.px ? p.px < q.px : p.py != q.py ? p.py < q.py : p.pz < q.pz;
         };
-        std::sort(order.begin(), order.end(), before);
         shape.resize(m.verts.size());
         for (const uint32_t v : order) shape[v] = v;
         const auto root = [&](uint32_t v) {
@@ -1607,10 +1619,23 @@ float3 TtpRenderer::bakedMatteLight(const float3& n) const {
 void TtpRenderer::bakeVertexLight(Mesh& m) const {
     m.custom0.resize(m.verts.size(), math::half4{ 0.0f });
     m.custom1.resize(m.verts.size(), math::half4{ 0.0f });
+    // The terms are a function of the normal's bits alone, and flat land and
+    // deck repeat normals: a small direct-mapped table of the last answer per
+    // slot saves the six encodes a repeat would pay.
+    struct Slot { uint32_t n[3]; bool full; math::half4 c0, c1; };
+    std::vector<Slot> seen(1024, Slot{ { 0, 0, 0 }, false, math::half4{ 0.0f }, math::half4{ 0.0f } });
     for (size_t i = 0; i < m.verts.size(); i++) {
-        const float4 t = matteTerms(i < m.normals.size() ? m.normals[i] : float3{ 0, 1, 0 });
-        m.custom0[i] = math::half4{ displayLight(t.xyz), t.w };
-        m.custom1[i] = math::half4{ displayLight(t.xyz + mBakeRig.sunPre * t.w), 0.0f };
+        const float3 n = i < m.normals.size() ? m.normals[i] : float3{ 0, 1, 0 };
+        uint32_t b[3];
+        std::memcpy(b, &n, sizeof b);
+        Slot& s = seen[((b[0] * 0x9E3779B1u) ^ (b[1] * 0x85EBCA77u) ^ (b[2] * 0xC2B2AE3Du)) >> 22];
+        if (!s.full || s.n[0] != b[0] || s.n[1] != b[1] || s.n[2] != b[2]) {
+            const float4 t = matteTerms(n);
+            s = { { b[0], b[1], b[2] }, true, math::half4{ displayLight(t.xyz), t.w },
+                  math::half4{ displayLight(t.xyz + mBakeRig.sunPre * t.w), 0.0f } };
+        }
+        m.custom0[i] = s.c0;
+        m.custom1[i] = s.c1;
     }
 }
 
@@ -1850,6 +1875,21 @@ bool TtpRenderer::bakeFactors(utils::Entity src,
     return true;
 }
 
+const std::vector<uint32_t>& TtpRenderer::primTwins(const ttp::rt::GlbMeshPrim& sp) {
+    const auto it = mPrimTwins.find(&sp);
+    if (it != mPrimTwins.end()) return it->second;
+    const size_t nv = sp.pos.size() / 3;
+    std::vector<uint32_t> twin(nv);
+    std::unordered_map<std::string_view, uint32_t> first;
+    first.reserve(nv);
+    const char* bytes = reinterpret_cast<const char*>(sp.pos.data());
+    for (size_t i = 0; i < nv; i++) {
+        twin[i] = first.try_emplace(std::string_view(bytes + i * 3 * sizeof(float), 3 * sizeof(float)),
+                (uint32_t) i).first->second;
+    }
+    return mPrimTwins.emplace(&sp, std::move(twin)).first->second;
+}
+
 // One copy of a mesh into a baked mesh: its vertices in world space under
 // `xf`, each coloured with the kit's texture colour times the prim's factor
 // times the matte light of its own world normal.
@@ -1896,15 +1936,21 @@ void TtpRenderer::appendBaked(Mesh& m, const mat4f& xf,
     constexpr int kWallSteps = 4, kWallAlongSteps = 1;
     constexpr float kWallAlong = 2.0f;
     const float3 along = normalize(float3{ xf[2].x, 0.0f, xf[2].z });
+    std::vector<float> lifts;
     for (size_t p = 0; p < prims.size(); p++) {
         const ttp::rt::GlbMeshPrim& sp = prims[p];
         const uint8_t* rgb = colors.prims[p].rgb;
         const uint32_t base = (uint32_t) m.verts.size();
         const size_t nv = sp.pos.size() / 3;
+        const std::vector<uint32_t>* twins = drapeOn ? &primTwins(sp) : nullptr;
+        if (drapeOn) lifts.resize(nv);
         for (size_t i = 0; i < nv; i++) {
             float3 pw = (xf * float4{ sp.pos[i * 3], sp.pos[i * 3 + 1],
                     sp.pos[i * 3 + 2], 1.0f }).xyz;
-            if (drapeOn) {
+            if (drapeOn && (*twins)[i] != i) {
+                // A twin of an earlier corner: the same pw, so the same lift.
+                pw.y += lifts[i] = lifts[(*twins)[i]];
+            } else if (drapeOn) {
                 float lift = plane ? pl[0] + pl[1] * (pw.x - po.x) + pl[2] * (pw.z - po.z)
                         : (grade ? gradeSurfaceY(*drapeOn, pw.x, pw.z)
                         : groundSurfaceY(*drapeOn, pw.x, pw.z)) - foot;
@@ -1921,7 +1967,7 @@ void TtpRenderer::appendBaked(Mesh& m, const mat4f& xf,
                     }
                     lift = std::min(lift, low + std::max(0.0f, pw.y - foot));
                 }
-                pw.y += lift;
+                pw.y += lifts[i] = lift;
             }
             const float3 nw = normalize(nm * float3{ sp.normal[i * 3],
                     sp.normal[i * 3 + 1], sp.normal[i * 3 + 2] });
@@ -2099,7 +2145,12 @@ bool TtpRenderer::buildMergedGroup(std::vector<MergedGroup>& out,
             // so the provoking corner survives it). An exact prim arrived
             // reordered (weldPrimExact).
             if (weld && isOpaque(rcm.getMaterialInstanceAt(ri0, primIndex))) {
-                reorderForVertexReuse(mp.idx.data(), weld->baseTris * 3);
+                auto [order, fresh] = mWeldOrder.try_emplace(weld);
+                if (fresh) {
+                    order->second = mp.idx;
+                    reorderForVertexReuse(order->second.data(), weld->baseTris * 3);
+                }
+                mp.idx = order->second;
             }
             // vglbflat requires COLOR and overwrites it before anything reads it.
             if (weld) mp.colors.assign(nv, 0);
