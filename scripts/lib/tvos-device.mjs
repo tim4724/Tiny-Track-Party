@@ -38,7 +38,7 @@ export function resolveDestination({ sim = false, device } = {}) {
   // depending on whether a tunnel is currently up, and both are usable. Matching
   // only one of them makes this fail with "no paired Apple TV" while the TV is
   // sitting right there.
-  const line = out.split('\n').find((l) => /Apple TV/.test(l) && /available|connected/.test(l));
+  const line = pairedTvRow(out, /Apple TV/);
   if (!line) throw new Error('no paired Apple TV — pair one in Xcode, or pass --device <udid>');
 
   // MATCH BY NAME, because the two tools do not agree on anything else.
@@ -100,6 +100,15 @@ export function assertAwake(deviceId) {
   }
 }
 
+/// The `devicectl list devices` row of a usable physical Apple TV. A booted
+/// SIMULATOR is listed too, as `connected` with Reality `simulated`, and above
+/// the box; taking it ran a "device" check on the simulator's GPU. Whole words,
+/// so `unavailable` and `disconnected` are not usable states.
+function pairedTvRow(out, model) {
+  return out.split('\n').find((l) => model.test(l) && /\b(available|connected)\b/.test(l)
+    && !/\bsimulated\b/.test(l));
+}
+
 /// `devicectl`'s own UUID for the paired Apple TV — the one its `device …`
 /// verbs take, which is NOT the identifier `xcodebuild -destination` wants.
 export function resolveDevicectlId() {
@@ -107,7 +116,7 @@ export function resolveDevicectlId() {
   // Matched on the MODEL column too (`AppleTV6,2`): a box renamed in Settings
   // carries no "Apple TV" in its name, and devicectl may list it by its
   // 40-hex hardware UDID rather than a UUID. Both spellings work as --device.
-  const line = out.split('\n').find((l) => /Apple ?TV/.test(l) && /available|connected/.test(l));
+  const line = pairedTvRow(out, /Apple ?TV/);
   const id = line && line.match(/([0-9A-F]{8}-[0-9A-F]{4}-[0-9A-F]{4}-[0-9A-F]{4}-[0-9A-F]{12}|\b[0-9a-f]{40}\b)/)?.[1];
   if (!id) throw new Error('no paired Apple TV — pair one in Xcode');
   return id;
