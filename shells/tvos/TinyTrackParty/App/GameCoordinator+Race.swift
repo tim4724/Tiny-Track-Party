@@ -165,6 +165,17 @@ extension GameCoordinator {
         // Captured HERE, not inside the task: a preview swap that lands while
         // this build is in flight belongs to the next call, not this one.
         let building = sceneTrackId()
+        // A build that changes the picture — another track, or another screen —
+        // crossfades into it (`DisplayHost.holdStill`): a new track holds the
+        // main thread through its build and skips frames after it, and a launch
+        // cuts from the lobby's camera to the grid. Anything else (a join, a
+        // rekey) is a field rebuild in place.
+        if Scenarios.requested == nil,
+           building != stillTrack || state.screen != stillScreen {
+            display.holdStill()
+        }
+        stillTrack = building
+        stillScreen = state.screen
         // The cells are the cars that own a split-screen view, in roster order —
         // which IS cell order, and is the only place that mapping exists.
         display.setCells(sceneCars.filter(\.cell).map(\.id))
@@ -255,7 +266,9 @@ extension GameCoordinator {
         previewIndex = 0
         previewShownMs = 0
         sceneCars = []
-        if !shouldPlace { releaseScene() } else if !lobbyDemo.willRebuild(for: trackId) { rebuildScene() }
+        // Nor is the race released under a demo that builds: its build takes the
+        // still off the race's last picture, and a released scene has none to give.
+        if !lobbyDemo.willRebuild(for: trackId) { if shouldPlace { rebuildScene() } else { releaseScene() } }
         lobbyDemo.refresh()
     }
 

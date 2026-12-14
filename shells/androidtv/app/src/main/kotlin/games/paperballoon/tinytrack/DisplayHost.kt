@@ -1,10 +1,16 @@
 package games.paperballoon.tinytrack
 
+import android.graphics.Bitmap
+import android.os.Handler
+import android.os.Looper
 import android.os.Trace
 import android.util.Log
 import android.view.Choreographer
+import android.view.PixelCopy
 import android.view.SurfaceHolder
 import android.view.SurfaceView
+import android.view.View
+import android.widget.ImageView
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.setValue
@@ -68,6 +74,12 @@ class DisplayHost(
         /** Presents of the CURRENT scene and buffer before a covered scene may
          *  stop drawing, or the frost would show the old one, or nothing. */
         private const val FRESH_FRAMES_TO_IDLE = 2
+
+        /** The still's fade once the new scene is on the glass ([buildUnderStill]). */
+        private const val STILL_FADE_MS = 400L
+
+        /** A still whose scene never paints (a refused build) lifts anyway after this. */
+        private const val STILL_TIMEOUT_NANOS = 3_000_000_000L
 
         /**
          * The CEILING, in buffer lines — what a panel is worth rendering at all.
@@ -294,6 +306,149 @@ class DisplayHost(
         TtpSurface.nativePrepare(vulkan, programCacheDir)
     }
 
+    // -- the still over a scene change ----------------------------------------
+
+    /**
+     * The picture a scene change leaves up while it builds, then fades off the
+     * new scene ([buildUnderStill]). A plain View over the surface and the name
+     * tags, added by [MainActivity]. Null in a window without one: builds bare.
+     */
+    var still: ImageView? = null
+
+    /** True while a still holds the glass, false once it starts to fade (or never shows). */
+    var onStill: ((Boolean) -> Unit)? = null
+
+    private enum class Still { NONE, COPYING, BUILDING, WAITING, FADING }
+    private var stillState = Still.NONE
+    private var stillBuild: (() -> Unit)? = null
+    private var stillBitmap: Bitmap? = null
+    private var stillSince = 0L
+    private val main = Handler(Looper.getMainLooper())
+
+    /**
+     * Run [build] under a still of the last picture, and fade the still off the
+     * new scene once that has reached the glass. False when there is no picture
+     * worth keeping (no painted scene, a board over it, no surface): the caller
+     * builds bare.
+     *
+     * A BUILD BLOCKS THIS THREAD, and a big one is most of a second on the
+     * reference box. Bare, the picture stops dead and then cuts to the new scene;
+     * under the still it is a crossfade from the old picture to the new one.
+     * Nothing is drawn from the moment the copy is asked for until the build is
+     * done, so the copy is the last frame of the OLD scene (whatever the caller
+     * binds meanwhile never presents) and the still covers the frames between.
+     *
+     * A second call before the build runs replaces the build, so a burst of
+     * picks builds once.
+     */
+    fun buildUnderStill(build: () -> Unit): Boolean {
+        if (stillState == Still.COPYING || stillState == Still.BUILDING) {
+            stillBuild = build
+            return true
+        }
+        val v = still ?: return false
+        if (!hasSurface || !hasScene || !hasPainted || covered() || surfaceWidth <= 0) return false
+        // A still still up keeps its picture: the scene under it is not the one
+        // anybody is looking at.
+        if (stillState == Still.WAITING) {
+            stillBuild = build
+            stillState = Still.BUILDING
+            runStillBuildAfterDraw()
+            return true
+        }
+        if (stillState == Still.FADING) {
+            v.animate().cancel()
+            hideStill()
+        }
+        val bmp = stillBitmap?.takeIf { it.width == surfaceWidth && it.height == surfaceHeight }
+            ?: Bitmap.createBitmap(surfaceWidth, surfaceHeight, Bitmap.Config.ARGB_8888)
+        stillBitmap = bmp
+        stillBuild = build
+        stillState = Still.COPYING
+        stillSince = System.nanoTime()
+        onStill?.invoke(true)
+        try { PixelCopy.request(view, bmp, { result ->
+            if (stillState != Still.COPYING) return@request
+            if (result == PixelCopy.SUCCESS) {
+                v.setImageBitmap(bmp)
+                v.alpha = 1f
+                v.visibility = View.VISIBLE
+                WindowErase.unbounded(+1)
+                stillState = Still.BUILDING
+                runStillBuildAfterDraw()
+            } else {
+                Log.w(TAG, "still copy failed ($result): building bare")
+                stillState = Still.NONE
+                onStill?.invoke(false)
+                stillBuild?.also { stillBuild = null }?.invoke()
+            }
+        }, main) } catch (e: IllegalArgumentException) {
+            // The surface went invalid between the checks and the request.
+            Log.w(TAG, "still copy refused (${e.message}): building bare")
+            stillState = Still.NONE
+            onStill?.invoke(false)
+            stillBuild = null
+            return false
+        }
+        return true
+    }
+
+    /** A build that is waiting on the still, which every other build has to queue behind. */
+    val stillBuildPending: Boolean get() = frozen
+
+    /** A copy or a draw that never came back: drop the still and build bare. */
+    private fun unstickStill() {
+        Log.w(TAG, "still stuck in $stillState: building bare")
+        val build = stillBuild
+        stillBuild = null
+        hideStill()
+        build?.invoke()
+    }
+
+    /** After the traversal that draws the still, so it is on the glass before the new scene is. */
+    private fun runStillBuildAfterDraw() {
+        Choreographer.getInstance().postFrameCallback {
+            main.post {
+                if (stillState != Still.BUILDING) return@post
+                stillState = Still.WAITING
+                stillSince = System.nanoTime()
+                stillBuild?.also { stillBuild = null }?.invoke()
+            }
+        }
+    }
+
+    /** Called on every presented frame while a still waits for its scene. */
+    private fun liftStill(presented: Boolean) {
+        if (stillState != Still.WAITING) return
+        val painted = presented && hasScene && Ttp.ttp_display_settled() != 0
+        if (!painted && System.nanoTime() - stillSince < STILL_TIMEOUT_NANOS) return
+        val v = still ?: return
+        stillState = Still.FADING
+        onStill?.invoke(false)
+        v.animate().alpha(0f).setDuration(STILL_FADE_MS).withLayer().withEndAction { hideStill() }
+    }
+
+    private fun hideStill() {
+        val v = still ?: return
+        if (v.visibility == View.VISIBLE) WindowErase.unbounded(-1)
+        v.visibility = View.GONE
+        v.setImageDrawable(null)
+        if (stillState != Still.FADING) onStill?.invoke(false)
+        stillState = Still.NONE
+    }
+
+    /** The surface is gone: whatever build the still held is redone by the next surface's ready. */
+    private fun dropStill() {
+        stillBitmap = null
+        if (stillState == Still.NONE) return
+        still?.animate()?.cancel()
+        stillBuild = null
+        hideStill()
+    }
+
+    /** Nothing is drawn between the copy and the build: see [buildUnderStill]. */
+    private val frozen get() = stillState == Still.COPYING || stillState == Still.BUILDING
+
     // -- SurfaceHolder.Callback ---------------------------------------------
 
     override fun surfaceCreated(holder: SurfaceHolder) {
@@ -397,6 +552,7 @@ class DisplayHost(
         // down the swap chain, and a frame in flight while that happens is a
         // native crash rather than a dropped frame.
         stop()
+        dropStill()
         onSurfaceShowing?.invoke(false)
         surfacePresents = 0
         pendingW = 0; pendingH = 0; pendingSent = false
@@ -562,10 +718,14 @@ class DisplayHost(
                 // tvOS (the display link is), so this is Android's alone.
                 if (!idle) {
                     vsyncCount++
-                    pendingDt += dt
+                    // Frozen, the cosmetic clock waits with the picture: the
+                    // new scene starts from its own first frame.
+                    pendingDt = if (frozen) 0.0 else pendingDt + dt
                 }
                 var presented = false
-                if (pendingW != 0) {
+                // Frozen, a resize waits too: it must go out with a render.
+                if (frozen && System.nanoTime() - stillSince > STILL_TIMEOUT_NANOS) unstickStill()
+                if (pendingW != 0 && !frozen) {
                     // A resize is armed. PERFORM IT AT THE TOP OF THIS CALLBACK
                     // and render in the same one — the latch below clears here so
                     // the frame goes out with it.
@@ -605,7 +765,7 @@ class DisplayHost(
                         pendingW = 0; pendingH = 0; pendingSent = false
                     }
                 }
-                if (!idle && pendingW == 0 && vsyncCount % vsyncInterval == 0L) {
+                if (!idle && !frozen && pendingW == 0 && vsyncCount % vsyncInterval == 0L) {
                     Trace.beginSection("ttp:render")
                     presented = Ttp.ttp_display_frame(pendingDt) != 0
                     Trace.endSection()
@@ -657,6 +817,7 @@ class DisplayHost(
                     // carried the two-half latch since its own boot flash; this
                     // one had only `framesPresented`, which counts the empty
                     // ones too.
+                    liftStill(presented)
                     if (presented && hasScene && !hasPainted
                             && Ttp.ttp_display_settled() != 0) {
                         hasPainted = true
@@ -682,7 +843,8 @@ class DisplayHost(
                 // ONE WINDOW, TWO READERS: the readout draws it and the scale
                 // rule steers off it. The fold answers both series, so the tick
                 // cadence below is all this callback owes either of them.
-                if (idle) return
+                // Frozen under a still: no present is due, so none is late.
+                if (idle || frozen) return
                 if (tickMs > 0) {
                     // `callback` stops HERE, so the monitor's own fold and
                     // `adaptScale` are outside it — an instrument must not be in

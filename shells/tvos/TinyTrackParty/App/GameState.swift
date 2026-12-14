@@ -46,6 +46,9 @@ final class GameState: ObservableObject {
     /// always over the paper diorama; the lobby crossfades to the live track
     /// preview once a scene is built.
     @Published var sceneVisible = false
+    /// A still of the last picture holds the glass while the next scene builds
+    /// (`DisplayHost.holdStill`); the race HUD waits it out.
+    @Published var stillUp = false
 
     // MARK: - Room (the join ticket)
 

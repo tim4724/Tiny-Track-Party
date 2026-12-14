@@ -78,7 +78,7 @@ fun RootScreen(game: GameCoordinator) {
                     UnboundedContent()
                     LobbyScreen(state)
                 }
-                GameState.Screen.RACE -> if (!PerfDebug.hudHidden) RaceHud(state)
+                GameState.Screen.RACE -> if (!PerfDebug.hudHidden && !state.stillUp) RaceHud(state)
             }
         }
 
@@ -111,7 +111,8 @@ fun RootScreen(game: GameCoordinator) {
         // The overlays, in paint order. Each is a conditional insertion, and
         // each is UnboundedContent: the window under a race erases only the
         // HUD's retained groups and the name tags (GameWindow.kt).
-        CountdownOverlay(state, game.proto.countdownSeconds)
+        // Not over a still: it is the picture of the scene before this race.
+        if (!state.stillUp) CountdownOverlay(state, game.proto.countdownSeconds)
 
         // THE BOARD FADES UP, because it no longer arrives at the flag: the race's
         // end holds the frozen finish frame for the flourish (race_flow.h

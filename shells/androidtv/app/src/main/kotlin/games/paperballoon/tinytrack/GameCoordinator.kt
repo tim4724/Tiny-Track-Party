@@ -1034,6 +1034,7 @@ class GameCoordinator(
         // has already SNAPPED away (LobbyScreen's backdrop), so the title hands
         // straight over to the circuit on this frame. tvOS lifts the same way.
         display.onFirstPaint = { refreshCover() }
+        display.onStill = { state.stillUp = it }
     }
 
     /**
@@ -1502,7 +1503,8 @@ class GameCoordinator(
      */
     private fun redressDemoSceneCars(field: JSONArray) {
         sceneCars = demoSceneCars(field)
-        if (!SceneStaging.redress(rosterSlots(), display, assets)) rebuildScene()
+        // A build waiting on the still would land over the redress with its older roster.
+        if (display.stillBuildPending || !SceneStaging.redress(rosterSlots(), display, assets)) rebuildScene()
     }
 
     private fun demoSceneCars(field: JSONArray): List<SceneCar> =
@@ -1681,25 +1683,49 @@ class GameCoordinator(
         if (state.screen == GameState.Screen.LOBBY && previewTrackId.isNotEmpty()) previewTrackId
         else trackId
 
+    /** The screen the last build was for: a build for another one (a launch, a
+     *  return) changes the picture even on the same track. */
+    private var builtScreen: GameState.Screen? = null
+
+    /**
+     * A build that changes the picture — another track, or another screen —
+     * crossfades into it ([DisplayHost.buildUnderStill]): a new track holds this
+     * thread for most of a second on the reference box, and a launch cuts from
+     * the lobby's camera to the grid. Anything else (a join, a rekey) is a field
+     * rebuild in place, and builds bare.
+     */
     fun rebuildScene() {
         // The cells are the cars that own a split-screen view, in roster order —
         // which IS cell order, and is the only place that mapping exists.
         display.setCells(sceneCars.filter { it.cell }.map { it.id })
-        // THE COUNTDOWN GATE'S HALF OF THE QUESTION, and on this platform it is
-        // answered by the time this returns: `display.build` is synchronous here,
-        // unlike the web's promise and the tvOS Task. What is still worth
-        // carrying is whether it SUCCEEDED — a refused build leaves the previous
-        // scene up, and warm frames of that scene say nothing about this race.
         val building = sceneTrackId()
-        sceneBuildOk = display.build(building, rosterSlots(), assets)
-        if (sceneBuildOk) {
-            // The boost icon's chevrons are the BIOME's accent, chosen for contrast
-            // with this track's deck rather than to match the scenery, so it can
-            // only be read once the build has resolved which biome won.
-            state.boostAccent = Ttp.ttp_theme_boost_icon(TtpJson.arg(display.biome))
+        val roster = rosterSlots()
+        val screen = state.screen
+        // THE COUNTDOWN GATE'S HALF OF THE QUESTION: whether the build landed.
+        // A refused build leaves the previous scene up, and warm frames of that
+        // scene say nothing about this race. Under a still the build runs a
+        // frame or two later, so the gate reads false until it has.
+        val build = {
+            sceneBuildOk = display.build(building, roster, assets)
+            if (sceneBuildOk) {
+                builtScreen = screen
+                // The boost icon's chevrons are the BIOME's accent, chosen for contrast
+                // with this track's deck rather than to match the scenery, so it can
+                // only be read once the build has resolved which biome won.
+                state.boostAccent = Ttp.ttp_theme_boost_icon(TtpJson.arg(display.biome))
 
-            ItemIcon.prewarm()
+                ItemIcon.prewarm()
+            }
         }
+        // A build waiting on the still is replaced by this one whatever it builds:
+        // run bare now, this one would be overwritten by the older one a frame later.
+        if (!Scenarios.active
+                && (display.stillBuildPending || building != display.trackId || screen != builtScreen)
+                && display.buildUnderStill(build)) {
+            sceneBuildOk = false
+            return
+        }
+        build()
     }
 
     /**
@@ -1729,13 +1755,15 @@ class GameCoordinator(
     }
 
     /** The track is placed by the demo when it is about to build anyway (see [setTrack]).
-     *  A cup return may not emit a track-change — the launch id never left race 1. */
+     *  A cup return may not emit a track-change — the launch id never left race 1.
+     *  Nor is the race released under a demo that builds: its build takes the still
+     *  off the race's last picture, and a released scene has none to give. */
     fun fadeToLobby(shouldPlace: Boolean) {
         previewTrackId = trackId
         previewIndex = 0
         previewShownMs = 0.0
         sceneCars = emptyList()
-        if (!shouldPlace) display.release() else if (!lobbyDemo.willRebuild(trackId)) rebuildScene()
+        if (!lobbyDemo.willRebuild(trackId)) { if (shouldPlace) rebuildScene() else display.release() }
         lobbyDemo.refresh()
     }
 

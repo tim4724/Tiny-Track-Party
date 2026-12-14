@@ -62,6 +62,10 @@ final class GameCoordinator: ObservableObject {
     var sceneBuildPending = false
     /// A new request or a release cancels the previous build or car change.
     var sceneTask: Task<Void, Never>?
+    /// What the last scene build was asked for, track and screen: a build for
+    /// another one changes the picture and crossfades (`rebuildScene`).
+    var stillTrack = ""
+    var stillScreen: GameState.Screen?
     /// The launch effects a scene build stands between (`ttp_race.h`'s countdown
     /// gate): the held-back `start-countdown` plus the moment the walk ran, which
     /// is what the rule's backstop is measured from. Nil when nothing waits.

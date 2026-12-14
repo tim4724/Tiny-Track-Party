@@ -43,6 +43,13 @@ class GameState {
     var sceneVisible by mutableStateOf(false)
 
     /**
+     * A still of the last picture is holding the glass while the next scene
+     * builds ([DisplayHost.buildUnderStill]). The race HUD waits it out: placed
+     * for the new scene's cells, it would sit over the old one's picture.
+     */
+    var stillUp by mutableStateOf(false)
+
+    /**
      * `ttp_ui_cover`'s answer — "none" | "boot". A full-bleed board over whichever
      * screen is up, and deliberately NOT a screen of its own: it is not navigable,
      * pushes nothing and has no back behaviour. See `ttp/ui_model.h`, and

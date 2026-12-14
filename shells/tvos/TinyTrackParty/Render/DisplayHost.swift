@@ -517,6 +517,67 @@ final class DisplayHost {
         coveredSince = on ? CACurrentMediaTime() : nil
     }
 
+    // MARK: - The still over a scene change
+
+    /// The picture a scene change leaves up while it builds (`holdStill`).
+    private var still: UIView?
+    /// The still is waiting for its scene: set by `holdStill`, answered by the
+    /// first settled present after a `sceneBuilt`.
+    private var stillWaiting = false
+    private var stillBuilt = false
+    private var stillSince: CFTimeInterval = 0
+    /// The still's fade once the new scene is on the glass.
+    private static let stillFade = 0.4
+    /// A still whose scene never paints (a refused build) lifts anyway after this.
+    private static let stillTimeout = 3.0
+    /// True while a still holds the glass, false once it starts to fade.
+    var onStill: ((Bool) -> Void)?
+
+    /// Lay a still of the last picture over the surface, to fade off the next
+    /// scene once that is on the glass.
+    ///
+    /// A BUILD BLOCKS THE MAIN THREAD: the picture stops while it runs, then cuts
+    /// to the new scene, and its first frames skip while the GPU catches up.
+    /// Under the still that is a crossfade from the old picture to the new one.
+    /// The snapshot is the render server's copy of what is on screen, so it holds
+    /// the Metal layer's last frame, and the fade is Core Animation's, so a busy
+    /// main thread cannot stall it.
+    func holdStill() {
+        if let old = still {
+            // Still waiting: it already shows the picture anybody was looking at.
+            if stillWaiting { stillBuilt = false; stillSince = CACurrentMediaTime(); return }
+            old.layer.removeAllAnimations()
+            old.removeFromSuperview()
+            still = nil
+        }
+        guard hasScene, hasPainted, coveredSince == nil,
+              let snap = surface.snapshotView(afterScreenUpdates: false) else { return }
+        snap.frame = surface.bounds
+        snap.isUserInteractionEnabled = false
+        surface.addSubview(snap)
+        still = snap
+        stillWaiting = true
+        stillBuilt = false
+        stillSince = CACurrentMediaTime()
+        onStill?(true)
+    }
+
+    /// Every presented tick while a still waits: lift it off the new scene's
+    /// first settled frame.
+    private func liftStill(presented: Bool, now: CFTimeInterval) {
+        guard stillWaiting, let s = still else { return }
+        let painted = presented && stillBuilt && hasScene && ttp_display_settled() != 0
+        guard painted || now - stillSince > Self.stillTimeout else { return }
+        stillWaiting = false
+        onStill?(false)
+        UIView.animate(withDuration: Self.stillFade, delay: 0, options: [.curveEaseInOut],
+                       animations: { s.alpha = 0 },
+                       completion: { [weak self] _ in
+                           s.removeFromSuperview()
+                           if self?.still === s { self?.still = nil }
+                       })
+    }
+
     /// Whether this tick may skip the draw. Three holds keep the frozen picture
     /// honest: the cover has settled (`coverSettleSeconds`), the first paint
     /// has happened (it lifts the boot cover), and the layer holds fresh frames
@@ -573,6 +634,8 @@ final class DisplayHost {
         guard hasScene else {
             pendingDt = 0
             writeReadyBlobs()
+            // A build that failed never brings its scene: the still's timeout.
+            liftStill(presented: false, now: link.timestamp)
             return
         }
 
@@ -584,6 +647,7 @@ final class DisplayHost {
             pendingDt = 0
             _ = ttp_display_advance(dt)
             writeReadyBlobs()
+            liftStill(presented: false, now: link.timestamp)
             return
         }
         if idling {
@@ -629,6 +693,7 @@ final class DisplayHost {
         // pipeline compiles, and a cover lifted on submission uncovered seconds
         // of an empty dark surface under the lobby on a cold install.
         // `ttp_display_settled` says when the GPU is actually through.
+        liftStill(presented: presented, now: link.timestamp)
         if presented && hasScene && !hasPainted && ttp_display_settled() != 0 {
             hasPainted = true
             onFirstPaint?()
@@ -808,6 +873,7 @@ final class DisplayHost {
     /// nowhere else.
     func sceneBuilt(rosterIds: [EngineIdentity], biome: String) {
         hasScene = true
+        stillBuilt = true
         freshFrames = 0
         roster = rosterIds
         // The tags name cars by SLOT, and a build is the one thing that can

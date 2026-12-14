@@ -5,9 +5,11 @@ import android.os.Bundle
 import android.util.Log
 import android.view.Gravity
 import android.view.KeyEvent
+import android.view.View
 import android.view.ViewGroup
 import android.view.WindowManager
 import android.widget.FrameLayout
+import android.widget.ImageView
 import androidx.activity.ComponentActivity
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import androidx.activity.OnBackPressedCallback
@@ -196,7 +198,22 @@ class MainActivity : ComponentActivity() {
         // The tag view draws the window's clear first thing (GameWindow.kt).
         WindowErase.onChanged = { tagView.invalidate() }
         game.display.onSurfaceShowing = { surfaceView.setShowing(it) }
+        // The still a scene change crossfades from (DisplayHost.buildUnderStill):
+        // over the surface AND the tags, because the tag view draws the window's
+        // clear (GameWindow.kt), which would erase anything under it. The copy
+        // carries no tags, so the old scene's leave with it and the new scene's
+        // fade in under it. A plain View for the tags' reason, GONE between changes.
+        val still = ImageView(this).apply {
+            layoutParams = ViewGroup.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT)
+            // The copy is the BUFFER, at the render scale; the surface stretches
+            // it the same way.
+            scaleType = ImageView.ScaleType.FIT_XY
+            visibility = View.GONE
+        }
+        game.display.still = still
         root.addView(tagView)
+        root.addView(still)
         root.addView(compose)
         // The perf readout, OVER the ComposeView and outside it — a plain View,
         // for the cost argument in PerfOverlay.kt. Its corner and margins are

@@ -337,13 +337,20 @@ struct RootView: View {
     /// over everything (it is a modal, and the only one).
     private var raceChrome: some View {
         ZStack {
-            RaceHUDView(cells: state.cells, boostAccent: state.boostAccent,
-                        itemPickupTick: state.itemPickupTick,
-                        itemReadyTick: state.itemReadyTick)
+            // The HUD waits out a still (`DisplayHost.holdStill`): placed for
+            // the new scene's cells, it would sit over the old one's picture.
+            // An opacity rather than an insertion, since none of it takes focus.
+            Group {
+                RaceHUDView(cells: state.cells, boostAccent: state.boostAccent,
+                            itemPickupTick: state.itemPickupTick,
+                            itemReadyTick: state.itemReadyTick)
 
-            CountdownView(text: state.countdown, steps: game.proto.countdownSeconds,
-                          cupRace: state.countdownCupRace,
-                          cells: state.cells.map { ($0.rect, $0.safeRect) })
+                CountdownView(text: state.countdown, steps: game.proto.countdownSeconds,
+                              cupRace: state.countdownCupRace,
+                              cells: state.cells.map { ($0.rect, $0.safeRect) })
+            }
+            .opacity(state.stillUp ? 0 : 1)
+            .animation(.easeOut(duration: 0.25), value: state.stillUp)
 
             if let results = state.results {
                 RaceResultsView(view: results,

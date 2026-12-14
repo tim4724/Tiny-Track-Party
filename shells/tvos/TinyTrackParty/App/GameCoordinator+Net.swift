@@ -158,6 +158,7 @@ extension GameCoordinator {
         // faster than it has to.
         display.onFrame = { [weak self] dt in self?.frame(dt) }
         display.onSlowTick = { [weak self] in self?.slowTick() }
+        display.onStill = { [weak self] up in self?.state.stillUp = up }
         // Fires once, when a built scene first reaches the panel. At boot the
         // preview pick lands long before the pixels do, so without this nothing
         // ever asks the backdrop question again and the paper would stay up for
