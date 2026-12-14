@@ -1627,7 +1627,7 @@ void TtpRenderer::bakeVertexLight(Mesh& m) const {
     for (size_t i = 0; i < m.verts.size(); i++) {
         const float3 n = i < m.normals.size() ? m.normals[i] : float3{ 0, 1, 0 };
         uint32_t b[3];
-        std::memcpy(b, &n, sizeof b);
+        __builtin_memcpy(b, &n, sizeof b);   // (sameBits has why)
         Slot& s = seen[((b[0] * 0x9E3779B1u) ^ (b[1] * 0x85EBCA77u) ^ (b[2] * 0xC2B2AE3Du)) >> 22];
         if (!s.full || s.n[0] != b[0] || s.n[1] != b[1] || s.n[2] != b[2]) {
             const float4 t = matteTerms(n);

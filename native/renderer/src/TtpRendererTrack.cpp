@@ -428,7 +428,7 @@ void TtpRenderer::buildTerrainSampleIndex(const TrackBin& tb) {
     for (uint32_t i = 0; i < n; i++) {
         if (cellOf[i] == UINT32_MAX) continue;
         const auto& s = tb.samples[i];
-        mTsiPts[fill[cellOf[i]]++] = { s.pos.x, s.pos.z, s.width * 0.5f, i };
+        mTsiPts[fill[cellOf[i]]++] = { s.pos.x, s.pos.z, s.width * 0.5f, i, mTsiSpan[i], mTsiTopY[i] };
         TsiBox& b = mTsiBox[cellOf[i]];
         b.x0 = std::min(b.x0, s.pos.x); b.x1 = std::max(b.x1, s.pos.x);
         b.z0 = std::min(b.z0, s.pos.z); b.z1 = std::max(b.z1, s.pos.z);
@@ -534,6 +534,7 @@ float TtpRenderer::roadLift(const TrackBin& tb, float x, float z, float& edge) c
     const int cq = (int) ((x - mTsiX0) / kIndexCell);
     const int rq = (int) ((z - mTsiZ0) / kIndexCell);
     mTsiNear.clear();
+    // roadEdge walks these same cells for the edge alone; the two move together.
     // A CELL THAT CANNOT REACH IS NOT WALKED, and the answer stays the walk's
     // to the bit. `far` is under every distance its samples can have (their
     // box less its widest half, a margin past float rounding), so a cell with
@@ -545,20 +546,32 @@ float TtpRenderer::roadLift(const TrackBin& tb, float x, float z, float& edge) c
     // can (it stands raiseR out or more).
     std::array<std::pair<uint32_t, float>, 64> later;
     size_t nLater = 0;
+    float best = 1e30f;   // the nearest edge so far
     const auto walk = [&](uint32_t cell, bool blend) {
+        // A SAMPLE THAT CAN NEITHER COME NEARER NOR BLEND NEEDS NO ROOT,
+        // and the walk stays the walk to the bit: q at (best + bh)² or over
+        // puts its d 0.01 or more past best (the root of a float's rounded
+        // square is that float again; bh is the cell's widest half plus that
+        // margin), and where best + bh < 0 none here can beat best at all
+        // (no d is under -half). Likewise for the blend against raiseR.
+        const float bh = mTsiBox[cell].half + 0.01f;
+        const float farBlend = (raiseR + bh) * (raiseR + bh);
+        float farEdge = (best + bh) * (best + bh);
         for (uint32_t k = mTsiStart[cell]; k < mTsiStart[cell + 1]; k++) {
             const TsiPt& sm = mTsiPts[k];
             const float dx = x - sm.x, dz = z - sm.z;
-            const float d = std::sqrt(dx * dx + dz * dz) - sm.half;
-            if (d < edge) { edge = d; nearest = sm.i; }
+            const float q = dx * dx + dz * dz;
+            if (q >= farEdge && (!blend || q >= farBlend)) continue;
+            const float d = std::sqrt(q) - sm.half;
+            if (d < best) { best = d; nearest = sm.i; farEdge = (best + bh) * (best + bh); }
             if (blend && d < raiseR) {
                 // Inverse-square in the distance past the edge, softened
                 // so the deck right overhead does not swamp a vertex just
                 // beside it; per unit of road, not per sample.
                 const float dd = std::max(0.0f, d);
-                const float w = mTsiSpan[sm.i] / (dd * dd + 4.0f);
+                const float w = sm.span / (dd * dd + 4.0f);
                 wSum += w;
-                tSum += w * mTsiTopY[sm.i];
+                tSum += w * sm.topY;
                 mTsiNear.push_back({ sm.i, d });
             }
         }
@@ -576,8 +589,9 @@ float TtpRenderer::roadLift(const TrackBin& tb, float x, float z, float& edge) c
         }
     }
     for (size_t k = 0; k < nLater; k++) {
-        if (later[k].second < edge) walk(later[k].first, false);
+        if (later[k].second < best) walk(later[k].first, false);
     }
+    edge = best;
     // The raised ground: kVergeDrop under low road, kRaiseDrop under raised
     // road and level between (TtpRenderer.h), held out to kRaiseFlatR past
     // the edge and relaxing to the plain over kRaiseRampR. Close in, the
@@ -601,9 +615,14 @@ float TtpRenderer::roadLift(const TrackBin& tb, float x, float z, float& edge) c
         float target = nearTop + (blend - nearTop) * smooth01((reach - kRaiseFlatR) / 12.0f);
         const float s0 = tb.samples[nearest].s;
         for (const auto& [i, d] : mTsiNear) {
+            // (what it allows first: std::min keeps the target unless the
+            // cone is under it, so a sample whose cone is not needs no
+            // strand test)
+            const float cone = mTsiTopY[i] + kStrandSlope * std::max(0.0f, d - kRaiseFlatR);
+            if (!(cone < target)) continue;
             const float ds = std::fabs(tb.samples[i].s - s0);
             if (std::min(ds, tb.length - ds) < kOtherStrandS) continue;
-            target = std::min(target, mTsiTopY[i] + kStrandSlope * std::max(0.0f, d - kRaiseFlatR));
+            target = cone;
         }
         const float h = target - tb.groundY;
         lift = std::max(0.0f, std::min(h - kVergeDrop, std::max(kVergeLow - kVergeDrop, h - kRaiseDrop)))
@@ -612,13 +631,43 @@ float TtpRenderer::roadLift(const TrackBin& tb, float x, float z, float& edge) c
     return lift;
 }
 
+// roadLift's edge is the least d over every sample of the cells in reach (a
+// cell it skips cannot come under it), and a least float is the same in any
+// order: so here the same cells and the same d, a cell that cannot come
+// nearer than the edge so far (its `far`, as there) not walked, and no blend.
+float TtpRenderer::roadEdge(float x, float z) const {
+    float edge = 1e30f;
+    const int span = (int) std::ceil(mTsiReach / kIndexCell);
+    const int cq = (int) ((x - mTsiX0) / kIndexCell);
+    const int rq = (int) ((z - mTsiZ0) / kIndexCell);
+    for (int r = std::max(0, rq - span); r <= std::min(mTsiRows - 1, rq + span); r++) {
+        for (int c = std::max(0, cq - span); c <= std::min(mTsiCols - 1, cq + span); c++) {
+            const uint32_t cell = (uint32_t) r * mTsiCols + c;
+            if (mTsiStart[cell] == mTsiStart[cell + 1]) continue;
+            const TsiBox& b = mTsiBox[cell];
+            const float ux = std::max({ 0.0f, b.x0 - x, x - b.x1 });
+            const float uz = std::max({ 0.0f, b.z0 - z, z - b.z1 });
+            if (std::sqrt(ux * ux + uz * uz) - b.half - 0.01f >= edge) continue;
+            const float bh = b.half + 0.01f;   // (roadLift's root skip)
+            for (uint32_t k = mTsiStart[cell]; k < mTsiStart[cell + 1]; k++) {
+                const TsiPt& sm = mTsiPts[k];
+                const float dx = x - sm.x, dz = z - sm.z;
+                const float q = dx * dx + dz * dz;
+                if (q >= (edge + bh) * (edge + bh)) continue;
+                edge = std::min(edge, std::sqrt(q) - sm.half);
+            }
+        }
+    }
+    return edge;
+}
+
 // The land before the deck cap: the raised ground, the hills and (withFlats)
 // the clearings, and a sunk sea's bed. Never through a deck and never under
 // the plain (that bed aside) is the caller's to apply (terrainY,
 // buildTerrainGrid): the pillars, posts and berms stand on groundY, and
 // ground below it would leave them hanging.
 float TtpRenderer::terrainField(const TrackBin& tb, float x, float z, bool withFlats,
-        float* dell, float* bed, float liftCap, bool fine) const {
+        float* dell, float* bed, float liftCap, bool fine, bool risesOnly) const {
     if (dell) *dell = 0;
     if (bed) *bed = 0;
     mNearRise = 0;
@@ -629,6 +678,7 @@ float TtpRenderer::terrainField(const TrackBin& tb, float x, float z, bool withF
     mBeachFullTop = 0;
     mBeachDune = 0;
     mBeachDuneTop = 0;
+    mFieldLift = -1.0f;
     if (mTerrainAmp <= 0 || mTsiStart.empty()) return tb.groundY;
     // Fade to the flat plane at the region border, so the outer sheet joins
     // without a step.
@@ -636,8 +686,13 @@ float TtpRenderer::terrainField(const TrackBin& tb, float x, float z, bool withF
             std::min(x - mTerrainX0, mTerrainX1 - x),
             std::min(z - mTerrainZ0, mTerrainZ1 - z));
     if (border <= 0) return tb.groundY;
-    float edge;
-    const float lift = std::min(liftCap, roadLift(tb, x, z, edge));
+    float edge = 0, lift = 0;
+    if (risesOnly) {
+        edge = roadEdge(x, z);
+    } else {
+        mFieldLift = roadLift(tb, x, z, edge);
+        lift = std::min(liftCap, mFieldLift);
+    }
     // The hills: clear of the road's corridor, full height 28 u out. Not on
     // the beach, whose hills are its authored dunes alone, each the simple
     // shape it is authored (the user's call).
@@ -1070,7 +1125,7 @@ void TtpRenderer::buildVergeBand(const TrackBin& tb) {
         float top = 0;
         for (const float sg : { -1.0f, 1.0f }) {
             const float3 p = f.pos + f.lat * (sg * (0.5f * f.width + tb.kerbW + kBandRow[4]));
-            terrainField(tb, p.x, p.z, true, nullptr, nullptr, 1e30f, true);
+            terrainField(tb, p.x, p.z, true, nullptr, nullptr, 1e30f, true, true);
             top = std::max(top, mBeachDuneTop);
         }
         return top;
@@ -1174,10 +1229,17 @@ void TtpRenderer::buildVergeBand(const TrackBin& tb) {
             // sand brought up to a hop), though only the band lays it: read
             // where the apron has come down to the land, past the rise's own
             // ramp off the kerb.
-            const float os = std::min(kApronLevel + kApronRun, e.reach);
-            terrainField(tb, e.E.x + e.l.x * os, e.E.z + e.l.y * os, true, nullptr, nullptr, 1e30f, true);
-            const float sand = tb.groundY + mBeachTop;
-            const float natural = std::max(sand, terrainField(tb, rx, rz, true) - roadLift(tb, rx, rz, edge));
+            // (Off the beach no rise is a beach's, mBeachTop 0: nothing to read.)
+            float beachTop = 0.0f;
+            if (!mWetLine.empty()) {
+                const float os = std::min(kApronLevel + kApronRun, e.reach);
+                terrainField(tb, e.E.x + e.l.x * os, e.E.z + e.l.y * os, true, nullptr, nullptr, 1e30f, true, true);
+                beachTop = mBeachTop;
+            }
+            const float sand = tb.groundY + beachTop;
+            // (the field's own walk is the road's lift there: mFieldLift)
+            const float field = terrainField(tb, rx, rz, true);
+            const float natural = std::max(sand, field - (mFieldLift >= 0 ? mFieldLift : roadLift(tb, rx, rz, edge)));
             const float low = 1.0f - smooth01((std::min(mid, e.lev) - tb.groundY - kApronFull) / (kApronNone - kApronFull));
             const float cut = 1.0f - smooth01((e.lev - natural - kApronCut) / (kApronNone - kApronFull));
             e.fill = std::max(low, cut) * (1.0f - stilts);
@@ -1268,7 +1330,8 @@ void TtpRenderer::buildVergeBand(const TrackBin& tb) {
         std::vector<float> want(wide.size(), 0.0f), wantSand(wide.size(), 0.0f);
         for (size_t q = 0; q < edges.size(); q++) {
             const Edge& e = edges[q];
-            if (e.reach < O) continue;
+            // (off the beach, mBeachDrawn 0, a ring with no fill wants nothing)
+            if (e.reach < O || (!(e.fill > 0) && mWetLine.empty())) continue;
             const float px = e.E.x + e.l.x * O, pz = e.E.z + e.l.y * O;
             const float field = landAt(e, px, pz, O), grid = mGroundGrid.gridAt(px, pz);
             // A beach rise is the band's alone to draw, however low and
@@ -1316,7 +1379,7 @@ void TtpRenderer::buildVergeBand(const TrackBin& tb) {
             float dunes = 0.0f, high = 0.0f;
             for (int j = 0; j < J; j++) {
                 const float o = std::min(kDuneStep * (j + 1), e.reach);
-                terrainField(tb, e.E.x + e.l.x * o, e.E.z + e.l.y * o, true, nullptr, nullptr, 1e30f, true);
+                terrainField(tb, e.E.x + e.l.x * o, e.E.z + e.l.y * o, true, nullptr, nullptr, 1e30f, true, true);
                 if (mBeachFullTop > high) { high = mBeachFullTop; crestO[q] = o; }
                 rising[q * (size_t) J + (size_t) j] = high;
                 dunes = std::max(dunes, mBeachDuneTop);
@@ -1438,9 +1501,27 @@ void TtpRenderer::buildVergeBand(const TrackBin& tb) {
                 const float o = r == 0 ? std::min(kBandRow[0], kBandKerbIn - cw) : rowO(r);
                 const float px = e.E.x + e.l.x * o, pz = e.E.z + e.l.y * o;
                 const size_t v = vi(k, side, r);
+                // A vertex the band cannot own (`mine` below: past its end,
+                // or beside raised road off the beach, where no rise is a
+                // beach's and sand and sandUp stay 0) goes under the grid
+                // whatever the land does there: no field to read, and every
+                // output as the hold of 0 below leaves it.
+                if (!(o < b1 - 0.01f) || (!(e.fill > 0) && mWetLine.empty())) {
+                    const float grid = mGroundGrid.gridAt(px, pz);
+                    const float y = grid - kBandTuck;
+                    live[v] = 0;
+                    held[v] = 0.0f;
+                    P[v] = { px, y, pz };
+                    over[v] = smooth01((o - b0) / (b1 - b0));
+                    lift[v] = y - grid;
+                    continue;
+                }
                 const float field = landAt(e, px, pz, o);
                 // landAt's walk left the samples in reach of (px, pz) in
                 // mTsiNear, and what the `near` forms raise there in mNearRise.
+                // Only when terrainField got as far as roadLift: past the
+                // terrain's border it returns first and mTsiNear is whatever an
+                // earlier walk left (no row this reads lies past it).
                 const float nearRise = mNearRise, sand = mBeachDrawn;
                 // How far a beach rise's top stands over the road here.
                 const float sandTop = tb.groundY + mBeachFullTop;
@@ -1525,7 +1606,14 @@ void TtpRenderer::buildVergeBand(const TrackBin& tb) {
                 y = lerp(y, grid + kBandLift, smooth01((o - b0) / (b1 - b0)));
                 bool mine = o < b1 - 0.01f && (e.fill > 0 || sand > 0 || sandUp > 0);
                 const float own = o + cw;
+                // Only while the vertex can still be the band's does what
+                // another strand allows matter (below: a vertex that is not
+                // goes under the grid), and only from a sample near enough to
+                // take it or to hold it under its deck.
+                const float reachOwn = std::max(own - 0.25f, cw + kBandStep);
                 for (const auto& [i, d] : mTsiNear) {
+                    if (!mine) break;
+                    if (!(d < reachOwn)) continue;
                     const TrackBin::Sample& sm = tb.samples[i];
                     const float ds = std::fabs(sm.s - s);
                     if (std::min(ds, tb.length - ds) < kBandOwnS) continue;
@@ -2224,6 +2312,12 @@ bool TtpRenderer::buildRoadMesh(TrackBin& tb) {
         const float wave = 0.6f * std::sin(u * toneA + phase) + 0.4f * std::sin(u * toneB + 2.1f * phase);
         return 1.0f + kStripMottle * wave;
     };
+    // ...per ring and edge, once: every gap corner reads one.
+    std::vector<float> tones((size_t) N * 2);
+    for (uint32_t i = 0; i < N; i++) {
+        tones[2 * i] = stripTone(i, false);
+        tones[2 * i + 1] = stripTone(i, true);
+    }
     // Retained on the bin: uv0's track space is linear along exactly these
     // chords, so project() must scan these and no others — see its comment.
     tb.rings = frames;
@@ -2628,9 +2722,8 @@ bool TtpRenderer::buildRoadMesh(TrackBin& tb) {
             const math::float2& uv) {
         Slots& here = laidAt[(size_t) u * kAll + pt];
         for (const uint32_t k : here) {
-            if (k != kNone && !std::memcmp(&mRoad.verts[k], &v, sizeof v)
-                    && !std::memcmp(&mRoad.normals[k], &n, sizeof n)
-                    && !std::memcmp(&mRoad.uvs[k], &uv, sizeof uv)) {
+            if (k != kNone && sameBits(mRoad.verts[k], v) && sameBits(mRoad.normals[k], n)
+                    && sameBits(mRoad.uvs[k], uv)) {
                 return k;
             }
         }
@@ -2666,6 +2759,9 @@ bool TtpRenderer::buildRoadMesh(TrackBin& tb) {
     // triangle is noted as its first ring is laid.
     constexpr uint32_t kRoadChunkRings = 26;
     mRoad.tileStarts.clear();
+    // A strip's normal at a ring serves the quad before it and the one after:
+    // each is taken once, ring 0's kept for the lap's last quad.
+    std::array<float3, kLaid> nPrev{}, nFirst{};
     for (uint32_t i = 0; i < N; i++) {
         if (i % kRoadChunkRings == 0) mRoad.tileStarts.push_back((uint32_t) (mRoad.idx.size() / 3));
         const uint32_t ni = (i + 1) % N;
@@ -2737,7 +2833,9 @@ bool TtpRenderer::buildRoadMesh(TrackBin& tb) {
                 const float len = length(n);
                 return len > 1e-9f ? n / len : frames[ring].up;
             };
-            const float3 nA = stripNormal(i), nB = stripNormal(ni);
+            const float3 nA = i ? nPrev[s] : (nFirst[s] = stripNormal(0));
+            const float3 nB = ni ? stripNormal(ni) : nFirst[s];
+            nPrev[s] = nB;
             uint32_t corner[4];
             for (int v = 0; v < 4; v++) {
                 const int pt = VSEQ_PT[v] ? st.b : st.a;
@@ -2774,7 +2872,7 @@ bool TtpRenderer::buildRoadMesh(TrackBin& tb) {
                 float3 cv = cb;
                 if (st.kind == K_GAP && game < 0) {
                     const float t = smooth01(sandWidth(ri, gs) / gap);
-                    cv = bareGap + (SAND * stripTone(ri, pt == 6 || pt == 13) - bareGap) * t;
+                    cv = bareGap + (SAND * tones[2 * ri + (pt == 6 || pt == 13 ? 1 : 0)] - bareGap) * t;
                 }
                 corner[v] = lay(uIdx[v], pt, { p.x, p.y, p.z, packAlbedo(cv, ao, flag) },
                         ri == i ? nA : nB,
@@ -2846,10 +2944,9 @@ bool TtpRenderer::buildRoadMesh(TrackBin& tb) {
                 if (k == kNone) break;
                 for (const uint32_t j : slots) {
                     if (j == k) break;
-                    if (std::memcmp(&mRoad.verts[j], &mRoad.verts[k], sizeof(Vertex))
-                            || std::memcmp(&mRoad.uvs[j], &mRoad.uvs[k], sizeof(float2))
-                            || std::memcmp(&mRoad.custom0[j], &mRoad.custom0[k], sizeof(math::half4))
-                            || std::memcmp(&mRoad.custom1[j], &mRoad.custom1[k], sizeof(math::half4))) continue;
+                    if (!sameBits(mRoad.verts[j], mRoad.verts[k]) || !sameBits(mRoad.uvs[j], mRoad.uvs[k])
+                            || !sameBits(mRoad.custom0[j], mRoad.custom0[k])
+                            || !sameBits(mRoad.custom1[j], mRoad.custom1[k])) continue;
                     shared[k] = j;
                     break;
                 }

@@ -1080,8 +1080,13 @@ private:
     // `liftCap` holds the road's raised ground under it (the verge band's own road).
     // `fine`: as the verge band lays it, down to the shelf's very edge and
     // with the beach rises (the grid's is the default, and every lookup's).
+    // `risesOnly`: for a caller reading only what the beach rises reach there
+    // (mBeachTop, mBeachFullTop, mBeachDuneTop), which the road's edge decides
+    // and its raised ground does not: the walk skips the blend (roadEdge), and
+    // the height returned and the other outputs are not the land's.
     float terrainField(const TrackBin& tb, float x, float z, bool withFlats,
-            float* dell = nullptr, float* bed = nullptr, float liftCap = 1e30f, bool fine = false) const;
+            float* dell = nullptr, float* bed = nullptr, float liftCap = 1e30f, bool fine = false,
+            bool risesOnly = false) const;
     // The track's landforms (TrackBin::land), resolved by setupTerrain into the
     // world: an anchor, its local +X axis (ax, az; +Z is (-az, ax)), the form's
     // own lengths and heights already scaled, and the box it can reach.
@@ -1107,6 +1112,8 @@ private:
     // wears there over groundTint (a glacier's ice, a piste).
     filament::math::float3 landTint(float x, float z) const;
     float roadLift(const TrackBin& tb, float x, float z, float& edge) const;
+    // roadLift's `edge` alone, to the bit.
+    float roadEdge(float x, float z) const;
     // Per set piece that brings its own ground (SET_GROUND), how far over the
     // plain it stands, as it was modelled on it, levelling no clearing: 0, or
     // for a mound the land's lift at its anchor. -1 for every other piece.
@@ -1292,6 +1299,9 @@ private:
     // the point it last sampled (the verge band lets the land stand that
     // much over the grid).
     mutable float mNearRise = 0;
+    // ...and the raised ground's lift there as roadLift returned it, before
+    // the caller's cap; negative where the call returned before walking.
+    mutable float mFieldLift = -1.0f;
     // What the last landforms() call found of beach rises (a `near` ridge
     // carrying a `w`): terrainField lays it under its own, tighter shore
     // mask: mBeachTop is how high it stands over the plain there, and
@@ -1310,7 +1320,7 @@ private:
     // cell in sample order (cell c is [mTsiStart[c], mTsiStart[c + 1])), and
     // per cell the box its samples stand in and its widest half-width, which
     // is how roadLift knows a cell cannot reach the point before walking it.
-    struct TsiPt { float x, z, half; uint32_t i; };
+    struct TsiPt { float x, z, half; uint32_t i; float span, topY; };   // mTsiSpan, mTsiTopY of i
     struct TsiBox { float x0, z0, x1, z1, half; };
     std::vector<TsiPt> mTsiPts;
     std::vector<uint32_t> mTsiStart;

@@ -76,7 +76,11 @@ target_compile_options(ttp_warnings INTERFACE
 # A browser downloads the engine on its first visit, so the wasm is -Oz. The
 # sources below keep -O3: the ones a sampling profile of the bench race (4P and
 # 1P) shows the frame spending its wasm time in, measured null against an
-# all--O3 module. A source that starts running every frame belongs here — and
+# all--O3 module. Two more are build-time, not frame-time: the road and ground
+# (TtpRendererTrack.cpp) and the sun bake (TtpRendererBakes.cpp) are most of a
+# track build, which blocks the page for the whole scene change; at -O3 they cost
+# about a third less there for about 30 KB of download. A source that starts
+# running every frame belongs here — and
 # so does one whose INLINE helpers a hot caller reaches out of line: the linker
 # keeps one copy of an inline function, from whichever object it meets first, so
 # a -Oz caller can hand the -O3 ones its slow copy. Configure with
@@ -91,6 +95,8 @@ if(EMSCRIPTEN)
     renderer/src/TtpRendererDecals.cpp
     renderer/src/TtpRendererFrame.cpp
     renderer/src/TtpRendererMotion.cpp
+    renderer/src/TtpRendererTrack.cpp
+    renderer/src/TtpRendererBakes.cpp
     runtime/ttp_display_core.cc
     runtime/ttp_runtime.cc
     libttp-runtime/ttp/frame_builder.cc

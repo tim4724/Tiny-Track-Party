@@ -210,7 +210,7 @@ inline float encodeSrgb(float linear) {
     struct Slot { uint32_t key; float value; };
     static Slot memo[4096];   // key 0 is +0.0, which never gets this far
     uint32_t key;
-    std::memcpy(&key, &c, sizeof key);
+    __builtin_memcpy(&key, &c, sizeof key);   // (sameBits has why)
     Slot& slot = memo[(key ^ (key >> 12)) & 4095];
     if (slot.key != key) slot = { key, 1.055f * std::pow(c, 1.0f / 2.4f) - 0.055f };
     return slot.value;
@@ -265,6 +265,21 @@ struct BlurKernel {
         return sum > 0 ? acc / sum : 0.0f;
     }
 };
+
+// Two plain values equal in every bit, compared a word at a time: what a
+// std::memcmp of them answers. Under -fno-builtin (the strict-FP flags,
+// native/CMakeLists.txt) std::memcmp and std::memcpy stay library calls, a
+// call per compare in a hot loop; __builtin_memcpy of a fixed size inlines.
+template <typename T> inline bool sameBits(const T& a, const T& b) {
+    static_assert(sizeof(T) % 4 == 0, "a whole number of words");
+    uint32_t x[sizeof(T) / 4], y[sizeof(T) / 4];
+    __builtin_memcpy(x, &a, sizeof(T));
+    __builtin_memcpy(y, &b, sizeof(T));
+    for (size_t i = 0; i < sizeof(T) / 4; i++) {
+        if (x[i] != y[i]) return false;
+    }
+    return true;
+}
 
 // boostShades — every boost SURFACE from the one biome accent, so the pad, the
 // launch strip, the under-car aura and the streaks stay in lockstep — lives in
