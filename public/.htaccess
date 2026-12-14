@@ -78,6 +78,11 @@ Header always set X-Content-Type-Options "nosniff"
 # Only tinytrack.paperballoon.games is for search engines; tinytrack-main and
 # the previews are review hosts.
 Header always set X-Robots-Tag "noindex, nofollow" "expr=%{HTTP_HOST} != 'tinytrack.paperballoon.games'"
+# The license and font notices are verbatim upstream copies, which Search
+# Console reports as duplicates, and plain text has no <meta> for a noindex.
+<FilesMatch "\.(txt|md)$">
+  Header always set X-Robots-Tag "noindex" "expr=%{HTTP_HOST} == 'tinytrack.paperballoon.games'"
+</FilesMatch>
 
 # CSP. Every script is a same-origin file, so no nonce. 'wasm-unsafe-eval'
 # admits WebAssembly only (the engine), not JS eval. connect-src: the relay
