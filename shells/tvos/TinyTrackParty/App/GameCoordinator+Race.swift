@@ -1,4 +1,5 @@
 import Foundation
+import QuartzCore
 
 /// The coordinator's race half: the inputs the orchestration layer takes, the
 /// session's lifecycle, and the two loops (the frame, and the ~6 Hz poll).
@@ -198,6 +199,8 @@ extension GameCoordinator {
                     if updated { return }
                     sceneBuildPending = true
                 }
+                await display.awaitStill()
+                try Task.checkCancellation()
                 try await SceneStaging.build(trackId: building,
                                              biome: nil,
                                              roster: roster,
@@ -219,6 +222,9 @@ extension GameCoordinator {
                 // known, and the lobby's attract build reaches it long before
                 // any race does.
                 ItemIcon.prewarm(accent: state.boostAccent)
+                // After everything the build holds the main actor for: picks
+                // that queued behind it are a burst (`refreshDemo`).
+                sceneBuiltMs = CACurrentMediaTime() * 1000
             } catch is CancellationError {
                 return
             } catch {

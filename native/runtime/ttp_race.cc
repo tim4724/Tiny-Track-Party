@@ -793,6 +793,10 @@ const char* ttp_race_demo_next_json(int roomHandle, const char* trackId, double 
   return put(g_bufDemoNext, v);
 }
 
+double ttp_race_preview_wait_ms(double nowMs, double lastAskMs, double lastBuildMs) {
+  return race::previewMoveWaitMs(nowMs, lastAskMs, lastBuildMs);
+}
+
 // ---- start / launch ----------------------------------------------------------
 
 const char* ttp_race_start_live_json(int roomHandle, int sceneReady, double seed,

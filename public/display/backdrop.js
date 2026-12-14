@@ -14,7 +14,7 @@
 // by which time the answer can have changed.
 const el = (id) => document.getElementById(id);
 
-// Mirrors the opacity transitions on #scene / #scene-snap in display.css.
+// Mirrors the opacity transition on #scene in display.css.
 const FADE_MS = 450;
 let fadeTimer = null, snapTimer = null, fadeGen = 0;
 
@@ -87,7 +87,8 @@ export function crossfadeBackdrop(stage, mid, { show3D, stillValid }) {
   const dissolve = () => {
     if (gen !== fadeGen) return;
     still.classList.add('is-fading');            // hand the dissolve to the compositor
-    snapTimer = setTimeout(() => { still.remove(); }, FADE_MS);
+    // Gone once its fade has run: the CSS's own length (#scene-snap), read off the element.
+    snapTimer = setTimeout(() => { still.remove(); }, parseFloat(getComputedStyle(still).transitionDuration) * 1000);
   };
   // The swap finishes LATER than the frame that starts it (asset provisioning +
   // buildScene), so the still stays opaque until mid()'s promise resolves —

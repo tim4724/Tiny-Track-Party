@@ -146,6 +146,27 @@ test('the tvOS lobby refresh asks for the cup slot', () => {
     'the live card is the MODEL\'s answer — a shell composing one would be a second rule');
 });
 
+// ---- 4. a pick's track move ----------------------------------------------
+
+test('every shell asks C++ whether a preview track move waits, and stamps its builds', () => {
+  // Whether a pick builds now or waits for a burst to settle is ONE rule
+  // (ttp_race_preview_wait_ms). A shell that waits on its own clock instead
+  // is a second rule, and one that never stamps a build's end lets picks
+  // queued behind a slow build each read as lone and build again.
+  const web = codeOf('public/display/main.js');
+  const i = web.indexOf('function selectTrack');
+  assert.ok(i > 0, 'selectTrack has moved');
+  assert.match(web.slice(i, web.indexOf('\n}', i)), /flow\.previewWaitMs\(now, previewAskedMs, scene\.builtMs\)/);
+  assert.match(codeOf('public/display/Stage.js'), /this\.builtMs = /);
+  const kt = shell('shells/androidtv/app/src/main/kotlin/games/paperballoon/tinytrack/GameCoordinator.kt');
+  assert.match(kt, /Ttp\.ttp_race_preview_wait_ms\(now, demoMoveAskedMs, sceneBuiltMs\)/);
+  assert.match(kt, /ItemIcon\.prewarm\(\)\s*\n(\s*\/\/.*\n)*\s*sceneBuiltMs = nowMs\(\)/);
+  const swift = shell('shells/tvos/TinyTrackParty/App/GameCoordinator+Lobby.swift');
+  assert.match(swift, /ttp_race_preview_wait_ms\(now, demoMoveAskedMs, sceneBuiltMs\)/);
+  assert.match(shell('shells/tvos/TinyTrackParty/App/GameCoordinator+Race.swift'),
+    /ItemIcon\.prewarm\(accent: state\.boostAccent\)\s*\n(\s*\/\/.*\n)*\s*sceneBuiltMs = CACurrentMediaTime\(\) \* 1000/);
+});
+
 // ---- the harness must not photograph a screen the game cannot produce -----
 
 test('a picked lobby scenario stages the TRACK, not just the card', () => {

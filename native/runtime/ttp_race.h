@@ -171,6 +171,17 @@ TTP_ABI const char* ttp_race_demo_next_json(int roomHandle, const char* trackId,
                                             double shownMs, double leaderLap,
                                             int previewIndex);
 
+/* A lobby pick that moves the preview to another track: how long to wait
+ * before building it, 0 = build now (race_flow.h previewMoveWaitMs). A lone
+ * pick builds at once; one that follows another track move, or the end of a
+ * scene build, inside the settle window waits it out, and a pick landing
+ * meanwhile cancels the wait and asks again. Re-dresses never ask.
+ *   nowMs        the shell's monotonic clock, in ms
+ *   lastAskMs    the previous ask's nowMs, -Infinity before the first
+ *   lastBuildMs  when the last scene build returned, -Infinity before one */
+TTP_ABI double ttp_race_preview_wait_ms(double nowMs, double lastAskMs,
+                                        double lastBuildMs);
+
 /* ---- start / launch ------------------------------------------------------ */
 
 /* The lobby start, whole: the START_GAME go/no-go (re-checked here so a stale

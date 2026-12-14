@@ -323,6 +323,12 @@ bool demoRotates(double shownMs, bool anySeated, bool hasPick) {
   return shownMs >= DEMO_ROTATE_MS && !anySeated && !hasPick;
 }
 
+double previewMoveWaitMs(double nowMs, double lastAskMs, double lastBuildMs) {
+  const bool burst = nowMs - lastAskMs < PREVIEW_SETTLE_MS ||
+                     nowMs - lastBuildMs < PREVIEW_SETTLE_MS;
+  return burst ? PREVIEW_SETTLE_MS : 0;
+}
+
 PreviewStep previewCardNext(const std::vector<std::string>& card,
                             const std::string& current, double leaderLap,
                             int previewIndex) {

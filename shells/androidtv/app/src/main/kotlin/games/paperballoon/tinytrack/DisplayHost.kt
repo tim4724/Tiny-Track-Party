@@ -75,11 +75,8 @@ class DisplayHost(
          *  stop drawing, or the frost would show the old one, or nothing. */
         private const val FRESH_FRAMES_TO_IDLE = 2
 
-        /** The still's fade once the new scene is on the glass ([buildUnderStill]). */
-        private const val STILL_FADE_MS = 400L
-
-        /** A still whose scene never paints (a refused build) lifts anyway after this. */
-        private const val STILL_TIMEOUT_NANOS = 3_000_000_000L
+        /** A copy, or the frame that draws it, that never came back ([unstickStill]). */
+        private const val STILL_STUCK_NANOS = 3_000_000_000L
 
         /**
          * The CEILING, in buffer lines — what a panel is worth rendering at all.
@@ -411,7 +408,7 @@ class DisplayHost(
             main.post {
                 if (stillState != Still.BUILDING) return@post
                 stillState = Still.WAITING
-                stillSince = System.nanoTime()
+                Ttp.ttp_display_still_hold(System.nanoTime() / 1e6)
                 stillBuild?.also { stillBuild = null }?.invoke()
             }
         }
@@ -420,12 +417,11 @@ class DisplayHost(
     /** Called on every presented frame while a still waits for its scene. */
     private fun liftStill(presented: Boolean) {
         if (stillState != Still.WAITING) return
-        val painted = presented && hasScene && Ttp.ttp_display_settled() != 0
-        if (!painted && System.nanoTime() - stillSince < STILL_TIMEOUT_NANOS) return
+        if (Ttp.ttp_display_still_lift(if (presented) 1 else 0, System.nanoTime() / 1e6) == 0) return
         val v = still ?: return
         stillState = Still.FADING
         onStill?.invoke(false)
-        v.animate().alpha(0f).setDuration(STILL_FADE_MS).withLayer().withEndAction { hideStill() }
+        v.animate().alpha(0f).setDuration(Ttp.ttp_display_still_fade_ms().toLong()).withLayer().withEndAction { hideStill() }
     }
 
     private fun hideStill() {
@@ -724,7 +720,7 @@ class DisplayHost(
                 }
                 var presented = false
                 // Frozen, a resize waits too: it must go out with a render.
-                if (frozen && System.nanoTime() - stillSince > STILL_TIMEOUT_NANOS) unstickStill()
+                if (frozen && System.nanoTime() - stillSince > STILL_STUCK_NANOS) unstickStill()
                 if (pendingW != 0 && !frozen) {
                     // A resize is armed. PERFORM IT AT THE TOP OF THIS CALLBACK
                     // and render in the same one — the latch below clears here so

@@ -42,6 +42,7 @@ export async function init() {
     effectOps: c('ttp_race_effect_ops_json', 'string', []),
     demoLive: c('ttp_race_demo_live_json', 'string', ['number', 'string', 'string']),
     demoNext: c('ttp_race_demo_next_json', 'string', ['number', 'string', 'number', 'number', 'number']),
+    previewWaitMs: c('ttp_race_preview_wait_ms', 'number', ['number', 'number', 'number']),
     benchField: c('ttp_race_bench_field_json', 'string', ['string', 'number', 'number']),
     previewCupRace: c('ttp_race_preview_cup_race_json', 'string', ['string']),
     start: c('ttp_race_start_live_json', 'string',
@@ -99,6 +100,13 @@ export function demoLive(roomHandle, trackId, botCap) {
 // twice in order.
 export function demoNext(roomHandle, trackId, shownMs, leaderLap, previewIndex) {
   return P(fn.demoNext(roomHandle, trackId || '', shownMs, leaderLap || 0, previewIndex | 0));
+}
+
+// A lobby pick that moves the picture to another track: how long to wait
+// before building it, 0 = now. The stamps are performance.now() ms, -Infinity
+// for never.
+export function previewWaitMs(nowMs, lastAskMs, lastBuildMs) {
+  return fn.previewWaitMs(nowMs, lastAskMs, lastBuildMs);
 }
 
 // The BENCH field, without a room: `players` autopiloted player seats at the

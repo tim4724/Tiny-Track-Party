@@ -13,6 +13,7 @@
 
 #include "ttp/frame_builder.h"
 #include "ttp/name_tags.h"
+#include "ttp/still_gate.h"
 #include "ttp/trackbuilder.h"
 
 #include <string>
@@ -28,6 +29,10 @@ namespace rt {
 struct DisplayCore : DisplayState {
     TtpRenderer* renderer = nullptr;
     bool built = false;
+    // Counts the builds that landed, so a still knows a scene from the one it
+    // was taken of (ttp_display_still_*).
+    uint32_t buildGen = 0;
+    StillGate still;
 
     // The static scene's `obstacles` and `loops` are still to be filled
     // (fillScenery), out of the renderer's scene and these samples of its road.

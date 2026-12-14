@@ -756,6 +756,17 @@ TTP_ABI int ttp_display_advance(double dtSeconds);
  * painted. Sticky per scene; a release re-arms it. */
 TTP_ABI int ttp_display_settled(void);
 
+/* THE STILL OVER A SCENE CHANGE (ttp/still_gate.h). A TV shell lays a copy of
+ * the last picture over the surface while a new scene builds, and fades it off
+ * once the new scene is fit to be seen; the copy is the shell's, the timing is
+ * this. `hold` when the still goes up (again, if it is still waiting when
+ * another build is asked for); `lift` on every tick while it waits, with
+ * whether that tick presented, until it answers 1 (once): then fade it over
+ * `fade_ms`. A held still never lifts over the scene it was taken of. */
+TTP_ABI void ttp_display_still_hold(double nowMs);
+TTP_ABI int ttp_display_still_lift(int presented, double nowMs);
+TTP_ABI double ttp_display_still_fade_ms(void);
+
 /* The full-screen antialias pass, ON by default. Off is a QUALITY TRADE a weak
  * GPU may take: the cells then draw straight onto the swap chain, so the frame
  * loses both the offscreen buffer's store and vpresent's full-screen read, and

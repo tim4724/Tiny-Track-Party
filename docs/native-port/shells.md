@@ -440,11 +440,14 @@ identically (both are commented where they bite, in `TtpRendererBakes.cpp`):
     connected humans, so the prepared scene is the one it wants. The web
     reference is `prepareNextTrack()` in `public/display/main.js` plus
     `Stage.prepare`/`rebuild`, and `tests/e2e/cup-series.spec.js` pins it.
-    In the LOBBY the opposite holds: a preview that moves to another track
-    waits `PREVIEW_SETTLE_MS` (the manifest) with no further move before it
-    builds, so a host flicking through cups pays one build, not one per pick.
-    A re-dress (a join, a car pick) does not wait. The web reference is
-    `selectTrack()`'s `previewMove`.
+    In the LOBBY a preview that moves to another track asks
+    `ttp_race_preview_wait_ms` first: a lone pick builds at once, and one that
+    follows another move or the end of a scene build inside the settle window
+    waits it out with no further move, so a host flicking through cups pays
+    for the last pick, not one build per pick. A shell keeps the two clocks
+    (last ask, last build returned) and performs the wait. A re-dress (a join,
+    a car pick) does not ask. The web reference is `selectTrack()`'s
+    `previewMove`.
 14. **Cell rects are FRACTIONS.** `ttp_display_cell_rects` answers 0..1 of the
     surface, and a shell multiplies by whatever it lays out in — CSS pixels,
     points, authored dp. Do NOT convert through the buffer size: it answered

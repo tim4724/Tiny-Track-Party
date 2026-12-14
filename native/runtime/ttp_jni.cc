@@ -517,6 +517,21 @@ void n_ttp_display_steer_bars(JNIEnv* env, jclass, jint a0) {
     ttp_display_steer_bars((int) a0);
 }
 
+jdouble n_ttp_display_still_fade_ms(JNIEnv* env, jclass) {
+    (void) env;
+    return (jdouble) ttp_display_still_fade_ms();
+}
+
+void n_ttp_display_still_hold(JNIEnv* env, jclass, jdouble a0) {
+    (void) env;
+    ttp_display_still_hold((double) a0);
+}
+
+jint n_ttp_display_still_lift(JNIEnv* env, jclass, jint a0, jdouble a1) {
+    (void) env;
+    return (jint) ttp_display_still_lift((int) a0, (double) a1);
+}
+
 void n_ttp_dispose(JNIEnv* env, jclass, jint a0) {
     (void) env;
     ttp_dispose((int) a0);
@@ -1005,6 +1020,11 @@ jbyteArray n_ttp_race_personas_json(JNIEnv* env, jclass) {
 jbyteArray n_ttp_race_preview_cup_race_json(JNIEnv* env, jclass, jbyteArray a0) {
     CStr s0(env, a0);
     return toBytes(env, ttp_race_preview_cup_race_json(s0.get()));
+}
+
+jdouble n_ttp_race_preview_wait_ms(JNIEnv* env, jclass, jdouble a0, jdouble a1, jdouble a2) {
+    (void) env;
+    return (jdouble) ttp_race_preview_wait_ms((double) a0, (double) a1, (double) a2);
 }
 
 jbyteArray n_ttp_race_rekey_live_json(JNIEnv* env, jclass, jint a0, jint a1, jbyteArray a2, jbyteArray a3) {
@@ -1498,6 +1518,9 @@ const JNINativeMethod kMethods[] = {
     { "ttp_display_slot_ids_json", "()[B", (void*) n_ttp_display_slot_ids_json },
     { "ttp_display_spot_issue", "(DDDDI)[B", (void*) n_ttp_display_spot_issue },
     { "ttp_display_steer_bars", "(I)V", (void*) n_ttp_display_steer_bars },
+    { "ttp_display_still_fade_ms", "()D", (void*) n_ttp_display_still_fade_ms },
+    { "ttp_display_still_hold", "(D)V", (void*) n_ttp_display_still_hold },
+    { "ttp_display_still_lift", "(ID)I", (void*) n_ttp_display_still_lift },
     { "ttp_dispose", "(I)V", (void*) n_ttp_dispose },
     { "ttp_events_json", "(I)[B", (void*) n_ttp_events_json },
     { "ttp_fast_forward", "(I)V", (void*) n_ttp_fast_forward },
@@ -1591,6 +1614,7 @@ const JNINativeMethod kMethods[] = {
     { "ttp_race_pause_live_json", "(IIIII)[B", (void*) n_ttp_race_pause_live_json },
     { "ttp_race_personas_json", "()[B", (void*) n_ttp_race_personas_json },
     { "ttp_race_preview_cup_race_json", "([B)[B", (void*) n_ttp_race_preview_cup_race_json },
+    { "ttp_race_preview_wait_ms", "(DDD)D", (void*) n_ttp_race_preview_wait_ms },
     { "ttp_race_rekey_live_json", "(II[B[B)[B", (void*) n_ttp_race_rekey_live_json },
     { "ttp_race_resume_live_json", "(IIIII)[B", (void*) n_ttp_race_resume_live_json },
     { "ttp_race_return_live_json", "(I)[B", (void*) n_ttp_race_return_live_json },

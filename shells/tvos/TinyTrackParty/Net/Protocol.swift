@@ -108,8 +108,6 @@ struct GameProtocol {
     let fieldSize: Int
     let totalLaps: Int
     let countdownSeconds: Int
-    /// How long a lobby preview's track move waits for the picks to settle.
-    let previewSettleMs: Double
 
     // RANDOM_RACES is deliberately NOT here: what a bare `random` pick means
     // and the ceiling a SELECT_MODE is clamped against are the pick walk's
@@ -183,8 +181,7 @@ struct GameProtocol {
             maxPlayers: Int(num(m, "MAX_PLAYERS", "manifest")),
             fieldSize: Int(num(m, "FIELD_SIZE", "manifest")),
             totalLaps: Int(num(m, "TOTAL_LAPS", "manifest")),
-            countdownSeconds: Int(num(m, "COUNTDOWN_SECONDS", "manifest")),
-            previewSettleMs: num(m, "PREVIEW_SETTLE_MS", "manifest"))
+            countdownSeconds: Int(num(m, "COUNTDOWN_SECONDS", "manifest")))
     }
 
     /// Where the phones load the controller from when nothing overrides it.

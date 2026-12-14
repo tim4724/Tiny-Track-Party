@@ -338,6 +338,31 @@ PreviewStep previewCardNext(const std::vector<std::string>& card,
                             const std::string& current, double leaderLap,
                             int previewIndex);
 
+// A LOBBY PICK THAT MOVES THE PREVIEW TO ANOTHER TRACK: build now, or wait for
+// the picks to settle? A build blocks a TV's main thread (~0.85 s on a Fire TV
+// Stick) and every relay frame queues behind it, so a host flicking through
+// cups must not pay one build per pick. A LONE pick builds at once (0); a pick
+// that follows another within PREVIEW_SETTLE_MS waits that long with no further
+// move (a trailing debounce: each one restarts the wait, and the burst builds
+// once more, for its last pick).
+//
+// THE END OF THE LAST BUILD COUNTS AS A PICK. The picks a host makes during a
+// blocking build are handled only once it returns, bunched together, each long
+// after the pick that started it: measured from that pick alone the first of
+// them reads as lone and builds again, and so on down the queue — a build per
+// pick, which is the freeze this exists to prevent. Measured from the build's
+// end they read as the burst they are. What it costs is that ANY pick inside the
+// window after a build waits it out: on a box whose build is near a second (the
+// Fire TV Stick), a host picking about once a second waits on every pick after
+// the first, as every pick did before the lone-pick rule.
+//
+//   nowMs         the shell's monotonic clock
+//   lastAskMs     when the previous track move was asked for (-inf: never)
+//   lastBuildMs   when the last scene build returned (-inf: never)
+//   -> 0 to build now, else how long to wait before building
+inline constexpr double PREVIEW_SETTLE_MS = 400;
+double previewMoveWaitMs(double nowMs, double lastAskMs, double lastBuildMs);
+
 // ---- the series behind a start ----------------------------------------------
 
 // The lobby card's cup row, shared rather than mirrored — this layer reads

@@ -86,8 +86,12 @@ final class GameCoordinator: ObservableObject {
     /// would close a room it had just opened.
     var suspended = false
 
-    /// The lobby preview's pending track move (`refreshDemo`).
+    /// The lobby preview's pending track move (`refreshDemo`), and the two
+    /// clocks its rule reads: when the last move was asked for and when the
+    /// last scene build returned (`CACurrentMediaTime`, ms).
     var demoMove: Task<Void, Never>?
+    var demoMoveAskedMs = -Double.infinity
+    var sceneBuiltMs = -Double.infinity
 
     /// The stored lobby pick, read where the walks keep it (`ttp_net_pick_json`
     /// behind the room handle). One crossing per ask, at button-press frequency;

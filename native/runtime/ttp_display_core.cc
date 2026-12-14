@@ -318,6 +318,7 @@ int ttp_display_build(const char* trackId, const char* rosterJson) {
     // The shells latch the cells before they build, so none is a lobby's.
     if (g_disp->sceneryPending && g_disp->cells.empty()) fillScenery(*g_disp);
     g_disp->built = true;
+    g_disp->buildGen++;
     g_disp->roster = roster.ids;
     g_disp->rosterCars = roster.cars; // ttp_display_reroster's diff base
     g_disp->rosterPlayers = roster.players;
@@ -851,6 +852,19 @@ int ttp_display_advance(double dtSeconds) {
 
 int ttp_display_settled(void) {
     return g_disp && g_disp->built && g_disp->renderer->settled() ? 1 : 0;
+}
+
+void ttp_display_still_hold(double nowMs) {
+    if (g_disp) g_disp->still.hold(nowMs, g_disp->buildGen);
+}
+
+int ttp_display_still_lift(int presented, double nowMs) {
+    if (!g_disp) return 0;
+    return g_disp->still.lift(presented != 0, ttp_display_settled() != 0, g_disp->buildGen, nowMs) ? 1 : 0;
+}
+
+double ttp_display_still_fade_ms(void) {
+    return ttp::rt::StillGate::FADE_MS;
 }
 
 // ---------------------------------------------------------------------------

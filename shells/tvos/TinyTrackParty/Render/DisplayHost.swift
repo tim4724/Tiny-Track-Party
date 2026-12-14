@@ -521,15 +521,21 @@ final class DisplayHost {
 
     /// The picture a scene change leaves up while it builds (`holdStill`).
     private var still: UIView?
-    /// The still is waiting for its scene: set by `holdStill`, answered by the
-    /// first settled present after a `sceneBuilt`.
-    private var stillWaiting = false
-    private var stillBuilt = false
-    private var stillSince: CFTimeInterval = 0
-    /// The still's fade once the new scene is on the glass.
-    private static let stillFade = 0.4
-    /// A still whose scene never paints (a refused build) lifts anyway after this.
-    private static let stillTimeout = 3.0
+    /// Where a still is. COPYING: the surface is frozen and the copy waits for
+    /// the glass to catch up. BUILDING: the copy is up and the build has not
+    /// landed, so nothing is drawn. SHOWING: the new scene draws under the copy
+    /// until `ttp_display_still_lift` says it is fit to be seen. FADING: the
+    /// copy is fading off it.
+    private enum StillState { case none, copying, building, showing, fading }
+    private var stillState = StillState.none
+    private var stillTicks = 0
+    /// Display ticks the frozen surface stands before it is copied: the render
+    /// server is a frame or two behind the layer, so a copy taken at once is a
+    /// picture from just before the last one shown, and the scene jumped back
+    /// as the still went up.
+    private static let stillSettleTicks = 3
+    /// The builds waiting for the copy to be up (`awaitStill`).
+    private var stillAwaiters: [CheckedContinuation<Void, Never>] = []
     /// True while a still holds the glass, false once it starts to fade.
     var onStill: ((Bool) -> Void)?
 
@@ -539,42 +545,76 @@ final class DisplayHost {
     /// A BUILD BLOCKS THE MAIN THREAD: the picture stops while it runs, then cuts
     /// to the new scene, and its first frames skip while the GPU catches up.
     /// Under the still that is a crossfade from the old picture to the new one.
-    /// The snapshot is the render server's copy of what is on screen, so it holds
-    /// the Metal layer's last frame, and the fade is Core Animation's, so a busy
-    /// main thread cannot stall it.
+    /// The fade is Core Animation's, so a busy main thread cannot stall it.
     func holdStill() {
-        if let old = still {
-            // Still waiting: it already shows the picture anybody was looking at.
-            if stillWaiting { stillBuilt = false; stillSince = CACurrentMediaTime(); return }
-            old.layer.removeAllAnimations()
-            old.removeFromSuperview()
+        switch stillState {
+        case .copying:
+            return  // the copy about to be taken is the picture anybody saw
+        case .building, .showing:
+            // Already up: it waits for the build asked for now instead.
+            stillState = .building
+            ttp_display_still_hold(CACurrentMediaTime() * 1000)
+            return
+        case .fading:
+            still?.layer.removeAllAnimations()
+            still?.removeFromSuperview()
             still = nil
+            stillState = .none
+        case .none:
+            break
         }
-        guard hasScene, hasPainted, coveredSince == nil,
-              let snap = surface.snapshotView(afterScreenUpdates: false) else { return }
+        guard hasScene, hasPainted, coveredSince == nil else { return }
+        stillState = .copying
+        stillTicks = 0
+        onStill?(true)
+    }
+
+    /// Lay the copy of the frozen picture over the surface, and let the build go.
+    private func copyStill() {
+        // A COPY OF THE PIXELS, never `snapshotView`: that one stands on the
+        // Metal layer's own drawable, which the new scene draws into again two
+        // or three frames later, so the still showed a frame of the new scene
+        // before its fade. 20-45 ms on the A10X, at the screen's point size:
+        // the still is up for a fraction of a second.
+        let format = UIGraphicsImageRendererFormat.default()
+        format.scale = 1
+        format.opaque = true
+        let image = UIGraphicsImageRenderer(bounds: surface.bounds, format: format).image { _ in
+            _ = surface.drawHierarchy(in: surface.bounds, afterScreenUpdates: false)
+        }
+        let snap = UIImageView(image: image)
         snap.frame = surface.bounds
         snap.isUserInteractionEnabled = false
         surface.addSubview(snap)
         still = snap
-        stillWaiting = true
-        stillBuilt = false
-        stillSince = CACurrentMediaTime()
-        onStill?(true)
+        stillState = .building
+        ttp_display_still_hold(CACurrentMediaTime() * 1000)
+        let waiting = stillAwaiters
+        stillAwaiters.removeAll()
+        waiting.forEach { $0.resume() }
     }
 
-    /// Every presented tick while a still waits: lift it off the new scene's
-    /// first settled frame.
-    private func liftStill(presented: Bool, now: CFTimeInterval) {
-        guard stillWaiting, let s = still else { return }
-        let painted = presented && stillBuilt && hasScene && ttp_display_settled() != 0
-        guard painted || now - stillSince > Self.stillTimeout else { return }
-        stillWaiting = false
+    /// The build under a still starts once the copy is up: until then the
+    /// frozen surface IS the picture, and a build would draw over it.
+    func awaitStill() async {
+        guard stillState == .copying else { return }
+        await withCheckedContinuation { stillAwaiters.append($0) }
+    }
+
+    /// Every tick while a still waits: lift it once the new scene is fit to
+    /// be seen (or the wait has timed out: `ttp/still_gate.h`).
+    private func liftStill(presented: Bool) {
+        guard stillState == .building || stillState == .showing, let s = still,
+              ttp_display_still_lift(presented ? 1 : 0, CACurrentMediaTime() * 1000) != 0 else { return }
+        stillState = .fading
         onStill?(false)
-        UIView.animate(withDuration: Self.stillFade, delay: 0, options: [.curveEaseInOut],
+        UIView.animate(withDuration: ttp_display_still_fade_ms() / 1000, delay: 0, options: [.curveEaseInOut],
                        animations: { s.alpha = 0 },
                        completion: { [weak self] _ in
                            s.removeFromSuperview()
-                           if self?.still === s { self?.still = nil }
+                           guard let self, self.still === s else { return }
+                           self.still = nil
+                           self.stillState = .none
                        })
     }
 
@@ -628,6 +668,12 @@ final class DisplayHost {
             onSlowTick?()
         }
 
+        // A frozen surface is copied once the glass has caught up with it.
+        if stillState == .copying {
+            stillTicks += 1
+            if stillTicks >= Self.stillSettleTicks { copyStill() }
+        }
+
         // During asynchronous staging the old roster may no longer match the
         // live session. Keep the last picture and its tags together until the
         // new field presents. An absent field gives no pacing information.
@@ -635,7 +681,18 @@ final class DisplayHost {
             pendingDt = 0
             writeReadyBlobs()
             // A build that failed never brings its scene: the still's timeout.
-            liftStill(presented: false, now: link.timestamp)
+            liftStill(presented: false)
+            return
+        }
+
+        // Under a still whose build has not landed, nothing is drawn: the
+        // frozen surface is the picture until the copy is laid over it, and a
+        // frame drawn now is the OLD scene with whatever the caller rebound for
+        // the new one (the next demo's cars on the old track).
+        if stillState == .copying || stillState == .building {
+            pendingDt = 0
+            writeReadyBlobs()
+            liftStill(presented: false)
             return
         }
 
@@ -647,7 +704,7 @@ final class DisplayHost {
             pendingDt = 0
             _ = ttp_display_advance(dt)
             writeReadyBlobs()
-            liftStill(presented: false, now: link.timestamp)
+            liftStill(presented: false)
             return
         }
         if idling {
@@ -693,7 +750,7 @@ final class DisplayHost {
         // pipeline compiles, and a cover lifted on submission uncovered seconds
         // of an empty dark surface under the lobby on a cold install.
         // `ttp_display_settled` says when the GPU is actually through.
-        liftStill(presented: presented, now: link.timestamp)
+        liftStill(presented: presented)
         if presented && hasScene && !hasPainted && ttp_display_settled() != 0 {
             hasPainted = true
             onFirstPaint?()
@@ -873,7 +930,7 @@ final class DisplayHost {
     /// nowhere else.
     func sceneBuilt(rosterIds: [EngineIdentity], biome: String) {
         hasScene = true
-        stillBuilt = true
+        if stillState == .building { stillState = .showing }
         freshFrames = 0
         roster = rosterIds
         // The tags name cars by SLOT, and a build is the one thing that can

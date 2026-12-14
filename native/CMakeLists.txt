@@ -889,6 +889,12 @@ target_link_libraries(shot_hold_check PRIVATE libttp_runtime ttp_strict_fp ttp_w
 ttp_emscripten_cli(shot_hold_check)
 add_test(NAME shot_hold COMMAND shot_hold_check)
 
+# ---- Behaviour: when a TV shell's still lifts --------------------------------
+add_executable(still_gate_check runtimetest/still_gate_check.cc)
+target_link_libraries(still_gate_check PRIVATE libttp_runtime ttp_strict_fp ttp_warnings)
+ttp_emscripten_cli(still_gate_check)
+add_test(NAME still_gate COMMAND still_gate_check)
+
 # ---- Behaviour: the gallery's fabrications ----------------------------------
 add_executable(preview_check runtimetest/preview_check.cc)
 target_link_libraries(preview_check PRIVATE libttp_runtime ttp_strict_fp ttp_warnings)

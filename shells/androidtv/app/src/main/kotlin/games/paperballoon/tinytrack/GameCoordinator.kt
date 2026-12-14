@@ -1444,16 +1444,18 @@ class GameCoordinator(
     }
 
     /**
-     * The attract demo's refresh, and a NEW TRACK waits for the picks to settle.
+     * The attract demo's refresh, and a NEW TRACK may wait for the picks to settle.
      *
      * Moving the demo to another track is a scene build, synchronous on this
      * thread, and every relay frame waits behind it. A host flicking through
      * cups paid one whole build per pick, back to back: on the Fire TV Stick
      * (~0.85 s a build) six picks a quarter second apart froze the lobby for
      * ~4.5 s, and each tap was confirmed up to 3 s late. So a refresh that
-     * moves the track waits `PREVIEW_SETTLE_MS` (protocol.js) without another,
-     * and a burst builds once, for its last pick. The phones and the cup card
-     * do not wait: their answer is the pick's publish, which is already out.
+     * moves the track asks `ttp_race_preview_wait_ms`: a lone pick builds at
+     * once, one hard on the heels of another move (or of a build, which is how
+     * picks queued behind one arrive) waits, and a burst builds for its last
+     * pick. The phones and the cup card do not wait: their answer is the pick's
+     * publish, which is already out.
      *
      * Every other refresh (a join, a leave, a car pick) is a re-dress and runs
      * at once. One landing while a move waits waits with it, since the move's
@@ -1465,10 +1467,18 @@ class GameCoordinator(
         if (!suspended && state.screen == GameState.Screen.LOBBY) lobbyDemo.refresh()
     }
 
+    /** When the last track move was asked for, and when the last scene build
+     *  returned ([nowMs]): the two clocks [refreshDemo]'s rule reads. */
+    private var demoMoveAskedMs = Double.NEGATIVE_INFINITY
+    private var sceneBuiltMs = Double.NEGATIVE_INFINITY
+
     private fun refreshDemo() {
         if (lobbyDemo.trackMoving) {
             main.removeCallbacks(demoMove)
-            main.postDelayed(demoMove, proto.previewSettleMs)
+            val now = nowMs()
+            val wait = Ttp.ttp_race_preview_wait_ms(now, demoMoveAskedMs, sceneBuiltMs)
+            demoMoveAskedMs = now
+            if (wait > 0) main.postDelayed(demoMove, wait.toLong()) else demoMove.run()
         } else {
             lobbyDemo.refresh()
         }
@@ -1715,6 +1725,9 @@ class GameCoordinator(
                 state.boostAccent = Ttp.ttp_theme_boost_icon(TtpJson.arg(display.biome))
 
                 ItemIcon.prewarm()
+                // After everything the build holds this thread for: picks that
+                // queued behind it are a burst ([refreshDemo]).
+                sceneBuiltMs = nowMs()
             }
         }
         // A build waiting on the still is replaced by this one whatever it builds:

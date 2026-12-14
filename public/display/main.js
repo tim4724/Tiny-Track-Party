@@ -38,7 +38,7 @@ import { dismissDeviceChoice, whenDeviceChosen } from './deviceChoice.js';
 import * as ui from './NativeUiModel.js';
 import { ITEM_IDS } from './engine/contract.js';
 
-const { MSG, ROOM_STATE, COUNTDOWN_SECONDS, PREVIEW_SETTLE_MS, TOTAL_LAPS, CAR_COLORS, CAR_MODELS, MAX_PLAYERS, FIELD_SIZE, carStats } = window;
+const { MSG, ROOM_STATE, COUNTDOWN_SECONDS, TOTAL_LAPS, CAR_COLORS, CAR_MODELS, MAX_PLAYERS, FIELD_SIZE, carStats } = window;
 const el = (id) => document.getElementById(id);
 const screens = { welcome: el('welcome'), lobby: el('lobby'), race: el('race') };
 // Back stack (live play only): each forward step pushes one history entry, each
@@ -268,8 +268,10 @@ if (!isPreview) {
   };
 }
 
-// The lobby's pending track move (selectTrack), a timer id or 0.
+// The lobby's pending track move (selectTrack), a timer id or 0, and when the
+// last move was asked for (performance.now()).
 let previewMove = 0;
+let previewAskedMs = -Infinity;
 
 // Aim the launch track, and the lobby picture, at `id`.
 //
@@ -298,10 +300,14 @@ function selectTrack(id) {
     previewMove = 0;
     // Back to the circuit already on screen: nothing to build.
     if (scene.track === built.get(id)) { refreshLobbyDemo(); return; }
-    // The move waits PREVIEW_SETTLE_MS (protocol.js) for the picks to settle,
-    // so a host flicking through cups builds once, for the last one; until
-    // then refreshLobbyDemo leaves the running demo alone.
-    previewMove = setTimeout(() => {
+    // A lone pick builds at once; one hard on the heels of another (or of a
+    // build) waits for the picks to settle, so a host flicking through cups
+    // builds for the last one. The rule is C++'s (ttp_race_preview_wait_ms).
+    // Until the move runs refreshLobbyDemo leaves the running demo alone.
+    const now = performance.now();
+    const wait = flow.previewWaitMs(now, previewAskedMs, scene.builtMs);
+    previewAskedMs = now;
+    const move = () => {
       previewMove = 0;
       // Swap with a crossfade — see fadeBackdrop. Track→track dissolves one
       // circuit straight into the next; the very first pick reveals the track
@@ -310,14 +316,17 @@ function selectTrack(id) {
         // setTrack is ASYNC, so hand the crossfade something to wait on —
         // otherwise the still dissolves off a canvas that still holds the old
         // circuit. refreshLobbyDemo restarts the attract field on the new track.
-        // A pick that landed since is still settling: leave the scene be, its
-        // own move follows.
-        if (previewMove) return;
-        const placed = scene.setTrack(built.get(previewTrackId));
+        // A pick that landed since is still settling, or took the picture
+        // back to the circuit on screen: leave the scene be.
+        const next = built.get(previewTrackId);
+        if (previewMove || scene.track === next) return;
+        const placed = scene.setTrack(next);
         refreshLobbyDemo(true);
         return placed;
       });
-    }, PREVIEW_SETTLE_MS);
+    };
+    if (wait > 0) previewMove = setTimeout(move, wait);
+    else move();
   } else if (moved) {
     updateBackdrop();
   }

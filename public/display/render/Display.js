@@ -153,6 +153,7 @@ export class Display {
       scalePoll: mod.cwrap('ttp_display_scale_poll', 'number',
                            ['number', 'number', 'number', 'number', 'number', 'number']),
       scalePanelMs: mod.cwrap('ttp_display_scale_panel_ms', 'number', []),
+      stillFadeMs: mod.cwrap('ttp_display_still_fade_ms', 'number', []),
       scaleHalfRate: mod.cwrap('ttp_display_scale_half_rate', null, ['number']),
       build: mod.cwrap('ttp_display_build', 'number', ['string', 'string']),
       reroster: mod.cwrap('ttp_display_reroster', 'number', ['string']),
@@ -406,6 +407,7 @@ export class Display {
   // The panel period the rule is judging against — declared or learned. For
   // perf.pacing, so the readout's budget and the rule's are one number.
   scalePanelMs() { return this._fn.scalePanelMs(); }
+  stillFadeMs() { return this._fn.stillFadeMs(); }
 
   // Build every scene from here on as the ASSET GALLERY: flat pads, one per
   // biome, no race (ttp_display_showcase). Latched, and set before setTrack —

@@ -48,6 +48,7 @@
 #include <cstdio>
 #include <cstring>
 #include <fstream>
+#include <limits>
 #include <string>
 #include <vector>
 
@@ -4049,6 +4050,31 @@ void netWalksMatchMultiCallPath() {
             "demo_next: a bagless room has nothing to rotate to");
       ttp_room_dispose(f);
       ttp_room_dispose(g);
+    }
+
+    // A preview track move: a lone pick builds now, a pick inside the settle
+    // window of the last ask OR the last build's end waits the window out.
+    {
+      const double S = race::PREVIEW_SETTLE_MS;
+      const double never = -std::numeric_limits<double>::infinity();
+      const double t = 50000;
+      check(S > 0, "preview wait: the settle window is a real wait");
+      check(ttp_race_preview_wait_ms(t, never, never) == 0, "preview wait: the first pick builds now");
+      check(ttp_race_preview_wait_ms(t, t - S, t - 2 * S) == 0 &&
+                ttp_race_preview_wait_ms(t, t - 2 * S, t - S) == 0,
+            "preview wait: a pick a whole window after the last ask and build builds now");
+      check(ttp_race_preview_wait_ms(t, t - S + 1, never) == S,
+            "preview wait: a pick inside the window of the last waits it out");
+      // The Fire TV Stick case: a pick queued behind a ~0.85 s build is handled
+      // the moment the build returns, long after the pick that started it.
+      check(ttp_race_preview_wait_ms(t, t - 850, t) == S,
+            "preview wait: a pick queued behind a build is a burst, not a lone pick");
+      check(ttp_race_preview_wait_ms(t, never, t - S + 1) == S,
+            "preview wait: a pick just after a build waits even with no ask before it");
+      for (double ask : {never, t - 1, t - S, t - 10 * S})
+        for (double built : {never, t - 1, t - S, t - 10 * S})
+          check(ttp_race_preview_wait_ms(t, ask, built) == race::previewMoveWaitMs(t, ask, built),
+                "preview wait: the export is race::previewMoveWaitMs");
     }
 
     ttp_room_events_json(walkRoom);

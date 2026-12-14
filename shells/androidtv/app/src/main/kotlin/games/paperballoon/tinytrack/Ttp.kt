@@ -15,7 +15,7 @@ import java.nio.ByteBuffer
 
 @Suppress("FunctionName", "unused")
 object Ttp {
-    /** Registers all 251 natives via JNI_OnLoad; a mismatch fails here. */
+    /** Registers all 255 natives via JNI_OnLoad; a mismatch fails here. */
     fun load() { System.loadLibrary("ttp_runtime_android") }
 
     external fun ttp_add_bot(h: Int, idJson: ByteArray?, caution: Double, laneBias: Double, aiSeed: Int, statsJsonOrNull: ByteArray?)
@@ -98,6 +98,9 @@ object Ttp {
     external fun ttp_display_slot_ids_json(): ByteArray?
     external fun ttp_display_spot_issue(x: Double, z: Double, lo: Double, hi: Double, skip: Int): ByteArray?
     external fun ttp_display_steer_bars(enabled: Int)
+    external fun ttp_display_still_fade_ms(): Double
+    external fun ttp_display_still_hold(nowMs: Double)
+    external fun ttp_display_still_lift(presented: Int, nowMs: Double): Int
     external fun ttp_dispose(h: Int)
     external fun ttp_events_json(h: Int): ByteArray?
     external fun ttp_fast_forward(h: Int)
@@ -191,6 +194,7 @@ object Ttp {
     external fun ttp_race_pause_live_json(sessionHandle: Int, roomHandle: Int, paused: Int, autoPaused: Int, raceEnded: Int): ByteArray?
     external fun ttp_race_personas_json(): ByteArray?
     external fun ttp_race_preview_cup_race_json(trackId: ByteArray?): ByteArray?
+    external fun ttp_race_preview_wait_ms(nowMs: Double, lastAskMs: Double, lastBuildMs: Double): Double
     external fun ttp_race_rekey_live_json(sessionHandle: Int, roomHandle: Int, oldIdJson: ByteArray?, newIdJson: ByteArray?): ByteArray?
     external fun ttp_race_resume_live_json(sessionHandle: Int, roomHandle: Int, paused: Int, autoPaused: Int, raceEnded: Int): ByteArray?
     external fun ttp_race_return_live_json(roomHandle: Int): ByteArray?

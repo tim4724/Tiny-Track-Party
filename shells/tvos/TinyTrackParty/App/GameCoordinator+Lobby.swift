@@ -44,25 +44,25 @@ extension GameCoordinator {
 
     // MARK: - The seat grid
 
-    /// Re-read the lobby from the ROOM HANDLE. There is no roster copy in this
-    /// shell to keep in step: `ttp_ui_roster_seats_room_json` reads the room's
-    /// own records across the `ttp_room.h` seam, and `ttp_ui_seat_grid_json` pads
-    /// the result to `maxPlayers` with open placeholders.
-    ///
-    /// The padding is the MODEL'S so that three shells cannot pad differently,
-    /// which is also why this hands seats back rather than appending its own.
-    /// The attract demo's refresh, and a NEW TRACK waits for the picks to
-    /// settle: `PREVIEW_SETTLE_MS` (protocol.js) with no further move, so a host
-    /// flicking through cups builds once, for the last pick. Every other refresh
-    /// (a join, a leave, a car pick) is a re-dress and runs at once; one landing
-    /// while a move waits waits with it, since the move's refresh reads the
-    /// roster too. The phones do not wait: the pick's snapshot is already out.
+    /// The attract demo's refresh, and a NEW TRACK may wait for the picks to
+    /// settle: `ttp_race_preview_wait_ms` builds a lone pick at once and makes
+    /// one hard on the heels of another move (or of a build, which is how picks
+    /// queued behind one arrive) wait, so a host flicking through cups builds
+    /// for the last pick. Every other refresh (a join, a leave, a car pick) is a
+    /// re-dress and runs at once; one landing while a move waits waits with it,
+    /// since the move's refresh reads the roster too. The phones do not wait:
+    /// the pick's snapshot is already out.
     func refreshDemo() {
         guard lobbyDemo.trackMoving else { lobbyDemo.refresh(); return }
         demoMove?.cancel()
-        let ms = proto.previewSettleMs
+        demoMove = nil
+        let now = CACurrentMediaTime() * 1000
+        let ms = ttp_race_preview_wait_ms(now, demoMoveAskedMs, sceneBuiltMs)
+        demoMoveAskedMs = now
+        guard ms > 0 else { lobbyDemo.refresh(); return }
         demoMove = Task { @MainActor [weak self] in
-            try? await Task.sleep(nanoseconds: UInt64(ms * 1_000_000))
+            // No tolerance: the default let the sleep land 14-82 ms late.
+            try? await Task.sleep(for: .milliseconds(ms), tolerance: .zero)
             // A START walked meanwhile has taken the scene for its race, and a
             // suspended app stopped the demo on purpose.
             guard let self, !Task.isCancelled, !self.suspended,
@@ -71,6 +71,13 @@ extension GameCoordinator {
         }
     }
 
+    /// Re-read the lobby from the ROOM HANDLE. There is no roster copy in this
+    /// shell to keep in step: `ttp_ui_roster_seats_room_json` reads the room's
+    /// own records across the `ttp_room.h` seam, and `ttp_ui_seat_grid_json` pads
+    /// the result to `maxPlayers` with open placeholders.
+    ///
+    /// The padding is the MODEL'S so that three shells cannot pad differently,
+    /// which is also why this hands seats back rather than appending its own.
     func refreshLobby() {
         let seats = TTP.strOrEmpty(ttp_ui_roster_seats_room_json(net.roomHandle, net.hostIdJSON))
         let grid = TTP.arr(ttp_ui_seat_grid_json(seats))

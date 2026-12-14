@@ -195,6 +195,7 @@ export class Stage {
     this._hiddenIdling = false;
     this._clockMs = 0;       // the frame clock: dt summed, handed to onFrame
     this._track = null;
+    this.builtMs = -Infinity; // when the last full build returned (performance.now())
     this._biome = 'grass';   // resolved from the track's cup, or forced by biomeOverride
     this.display = null;     // set by boot()
     this.biomeOverride = null;
@@ -361,6 +362,8 @@ export class Stage {
     // in C++, so it belongs beside the boot resize and not in _onResize.
     const safeX = cssFraction('--safe-frac-x'), safeY = cssFraction('--safe-frac-y');
     if (safeX != null && safeY != null) this.display.safeInsets(safeX, safeY);
+    // The scene-change crossfade's length is the TV shells' too (ttp/still_gate.h).
+    document.documentElement.style.setProperty('--still-fade', `${this.display.stillFadeMs()}ms`);
     // The other half of the automation budget (see the DPR cap in the ctor):
     // drop the per-track shadow bake. Must be set before any setTrack, since
     // the map is baked into the scene at build time.
@@ -612,8 +615,8 @@ export class Stage {
             // A FULL BUILD ONLY. The reroster path above is an in-place re-dress
             // of the same scene — same meshes, same cost — so it inherits its own
             // scale legitimately and must not re-arm the scene's grace.
-            this.display.scaleScene(
-                typeof performance !== 'undefined' ? performance.now() : 0);
+            this.builtMs = typeof performance !== 'undefined' ? performance.now() : 0;
+            this.display.scaleScene(this.builtMs);
             // …and the window describes the scene that just went away, exactly as
             // it does after a resize. Left in place, the first decision about the
             // NEW scene is made from the old one's frames.
