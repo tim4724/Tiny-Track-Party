@@ -206,6 +206,8 @@ struct RootView: View {
         }
         .animation(.easeOut(duration: 0.2), value: state.link == nil)
         .onChange(of: sceneCovered) { _, covered in game.display.setCovered(covered) }
+        // The rivals' names go under the results board with the rest of the HUD.
+        .onChange(of: state.results != nil) { _, up in game.display.nameTags.isHidden = up }
         .task {
             await game.boot()
             // The frame loop, started once the engine is configured.
@@ -349,7 +351,9 @@ struct RootView: View {
                               cupRace: state.countdownCupRace,
                               cells: state.cells.map { ($0.rect, $0.safeRect) })
             }
-            .opacity(state.stillUp ? 0 : 1)
+            // And it goes under the results board, whose frost has no blur to
+            // dissolve it in.
+            .opacity(state.stillUp || state.results != nil ? 0 : 1)
             .animation(.easeOut(duration: 0.25), value: state.stillUp)
 
             if let results = state.results {

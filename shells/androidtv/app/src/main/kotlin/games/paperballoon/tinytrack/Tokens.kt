@@ -129,7 +129,7 @@ object Tokens {
         }
         for (n in listOf("paper", "ink", "ink-2", "ink-3", "red", "green", "blue", "purple",
             "brand", "accent", "danger", "item", "surface", "surface-2", "hairline",
-            "grass", "edge", "pick", "press", "glass", "frost")) {
+            "grass", "edge", "pick", "press", "glass", "frost", "frost-flat")) {
             tokenRequire(colors[n] != null) { "design-tokens.json is missing --$n" }
         }
         tokenRequire(liveries.size == 8) { "expected 8 car liveries, got ${liveries.size}" }
@@ -290,7 +290,7 @@ object Tokens {
     val pick get() = color("pick")
     val press get() = color("press")
     val glass get() = color("glass")
-    val frost get() = color("frost")
+    val frostFlat get() = color("frost-flat")
 }
 
 /**

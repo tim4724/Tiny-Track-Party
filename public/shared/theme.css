@@ -122,6 +122,7 @@
   --frost:      rgba(243, 245, 250, 0.88);
   --frost-r:    14px;            /* the frost's blur radius                   */
   --frost-blur: blur(var(--frost-r));
+  --frost-flat: rgba(243, 245, 250, 0.94); /* where nothing blurs (both TVs) */
   --focus-ring: 3px solid var(--blue);
 
   /* -- type -------------------------------------------------------------- */

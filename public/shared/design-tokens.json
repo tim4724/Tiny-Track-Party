@@ -1,7 +1,7 @@
 {
   "generated": "derived from public/shared/theme.css by scripts/gen-design-tokens.mjs — edit the CSS, not this",
   "source": "public/shared/theme.css",
-  "count": 56,
+  "count": 57,
   "groups": [
     {
       "label": "car palette (mirrors CAR_COLORS in shared/protocol.js)",
@@ -73,6 +73,7 @@
         "frost",
         "frost-r",
         "frost-blur",
+        "frost-flat",
         "focus-ring"
       ]
     },
@@ -635,6 +636,21 @@
       "type": "raw",
       "value": "blur(var(--frost-r))",
       "resolved": "blur(14px)"
+    },
+    {
+      "name": "frost-flat",
+      "var": "--frost-flat",
+      "group": "the six roles' surfaces (see the header)",
+      "type": "color",
+      "value": "rgba(243, 245, 250, 0.94)",
+      "resolved": "rgba(243, 245, 250, 0.94)",
+      "rgba": [
+        243,
+        245,
+        250,
+        0.94
+      ],
+      "note": "where nothing blurs (both TVs)"
     },
     {
       "name": "focus-ring",

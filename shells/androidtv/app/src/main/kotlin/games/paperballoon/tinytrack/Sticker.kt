@@ -91,10 +91,10 @@ object Sticker {
      * this window where nothing in the view tree can sample it — and the user
      * decided this box gets no blur in any form. At the token's 0.88 the sharp
      * race, HUD chips and all, read through as a busy ghost behind the board, so
-     * the same paper colour is laid at 0.94 instead: still the screen behind,
+     * the same paper colour is laid thicker instead (`--frost-flat`): still the screen behind,
      * lightened, which is what frost means.
      */
-    val frost: Color get() = Tokens.frost.copy(alpha = 0.94f)
+    val frost: Color get() = Tokens.frostFlat
 }
 
 // -- colour -------------------------------------------------------------------

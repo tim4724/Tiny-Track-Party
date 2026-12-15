@@ -112,11 +112,22 @@ struct StickerCard<Content: View>: View {
 /// is the system material, forced LIGHT so it stays the web's pale wash and
 /// never tvOS's default dark one; the frost token on top does the lightening.
 /// The GLASS reaches the bezel; whatever stands on it stays inside the safe area.
+///
+/// `overLive`: FLAT, the thicker wash and no blur, for the one layer whose scene
+/// still draws (the results board). The system blurs the whole 4K picture again
+/// for every new frame under the material, and a 4-way split then misses about
+/// every third one. A drawable at a lower rung does not buy it back.
 struct Frost: View {
+    var overLive = false
+
     var body: some View {
         ZStack {
-            Rectangle().fill(.ultraThinMaterial)
-            Rectangle().fill(Tokens.frost)
+            if overLive {
+                Rectangle().fill(Tokens.frostFlat)
+            } else {
+                Rectangle().fill(.ultraThinMaterial)
+                Rectangle().fill(Tokens.frost)
+            }
         }
         .environment(\.colorScheme, .light)
         .ignoresSafeArea()

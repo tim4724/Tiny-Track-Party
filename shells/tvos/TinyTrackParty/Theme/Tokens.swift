@@ -134,7 +134,8 @@ enum Tokens {
                "design-tokens.json declares \(declaredCount ?? -1) tokens but \(parsed) parsed — stale copy?")
         let required = ["paper", "ink", "ink-2", "ink-3", "red", "green", "blue", "purple",
                         "brand", "accent", "danger", "item", "surface", "surface-2",
-                        "hairline", "grass", "edge", "pick", "press", "glass", "frost"]
+                        "hairline", "grass", "edge", "pick", "press", "glass", "frost",
+                        "frost-flat"]
         for name in required where colors[name] == nil {
             assertionFailure("design-tokens.json is missing --\(name)")
         }
@@ -242,6 +243,7 @@ enum Tokens {
     static var press: Color { color("press") }
     static var glass: Color { color("glass") }
     static var frost: Color { color("frost") }
+    static var frostFlat: Color { color("frost-flat") }
 
     /// The glass's own tint at another strength, for the two placeholders the
     /// CSS spells as `rgba(24, 28, 44, a)` beside it: an empty item slot (0.18)

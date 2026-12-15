@@ -84,11 +84,10 @@ struct RaceResultsView: View {
 
     var body: some View {
         ZStack {
-            // FROST over the live scene, the same surface as the pause overlay:
-            // see-through on purpose, because behind it is the race that just
-            // ended and, between cup races, the next track coming in. The frost
+            // FROST over the live scene, see-through on purpose: the field is
+            // still coasting behind it, so it is the flat one (`Frost`). It
             // reaches the bezel; the board itself stays inside the safe area.
-            Frost()
+            Frost(overLive: true)
 
             // The title, the one paper card of rows, the footer and the button
             // stand straight on the frost.

@@ -1002,7 +1002,7 @@ SurfaceView, composited by SurfaceFlinger in a layer BELOW the app window, so no
 unreachable from Compose is not the same as impossible, but every route out of
 Compose costs more than the difference is worth. Unblurred at the token's 0.88
 the race, HUD chips and all, read through as a sharp ghost, which is why
-`Sticker.frost` lays the same colour at 0.94. The scene's edge vignette is
+`Sticker.frost` is `--frost-flat`, the same colour thicker. The scene's edge vignette is
 decided the same way and is not Android's alone: see `docs/native-port/shells.md`
 (Decided, not owed).
 
