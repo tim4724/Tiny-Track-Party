@@ -1697,11 +1697,12 @@ def palm(at, h=2.4, lean=0.3, yaw=0.0, trunk=0x9a7b55, sink=0.0):
     if sink:
         rings.insert(0, ((x, y - sink, z), 0.34 * k, 21))
     faces = []
+    sides = 5 if BOX_TIER else 6
     def ring(p, r, shade):
-        return [v + (shade,) for v in own_ring(r, p[1], 6, yaw, (p[0], p[2]))]
+        return [v + (shade,) for v in own_ring(r, p[1], sides, yaw, (p[0], p[2]))]
     bands = [ring(*row) for row in rings]
     for lo, hi in zip(bands, bands[1:]):
-        for i in range(6):
+        for i in range(sides):
             faces.append((snap(trunk), [lo[i - 1], hi[i - 1], hi[i], lo[i]], 'bark'))
     faces.append((snap(trunk), bands[-1][::-1], 'cap'))
     tx, ty, tz = pts[-1]
@@ -1712,30 +1713,30 @@ def palm(at, h=2.4, lean=0.3, yaw=0.0, trunk=0x9a7b55, sink=0.0):
         ca, sa = math.cos(a), math.sin(a)
         def leaf(d, up, side, row):
             return (tx + k * (ca * d - sa * side), ty + k * up, tz + k * (sa * d + ca * side), row)
-        reach = 2.08 + 0.14 * math.sin(3 * a + i)
-        up = 0.26 + 0.12 * math.sin(2 * a)
-        outline = [leaf(0, 0, 0, 18), leaf(0.82, up - 0.08, -0.32, 6),
-                   leaf(1.48, up - 0.22, -0.23, 8), leaf(reach, -0.53 + 0.13 * (i % 3), 0.08, 12),
-                   leaf(1.48, up - 0.22, 0.28, 8), leaf(0.82, up - 0.08, 0.32, 6)]
+        reach = 2.28 + 0.19 * math.sin(3 * a + i)
+        up = 0.43 + 0.19 * math.sin(2 * a)
+        outline = [leaf(0, 0, 0, 18), leaf(0.86, up - 0.08, -0.47, 6),
+                   leaf(1.58, up - 0.22, -0.36, 8), leaf(reach, -0.79 + 0.24 * (i % 3), 0.17, 12),
+                   leaf(1.58, up - 0.22, 0.38, 8), leaf(0.86, up - 0.08, 0.47, 6)]
         for side in (-1, 1):
             centre = leaf(1.02, up + 0.1 * side, 0, 1 if side > 0 else 21)
             for j, v in enumerate(outline):
                 face = own_facing([centre, outline[j - 1], v], (0, side, 0))
-                faces.append(('green', face, (i, side)))
+                faces.append(('leaf' if i % 3 == 0 else 'green', face, (i, side)))
     coconuts = []
     for sd in (-1, 1):
-        cx, cz = tx + sd * 0.2 * k * dz, tz - sd * 0.2 * k * dx
+        cx, cz = tx + sd * 0.25 * k * dz, tz - sd * 0.25 * k * dx
         if BOX_TIER:
             # One ring per coconut in Lite. Keep the whole silhouette
             # of the trunk and every frond at both resolutions.
-            middle = (0.23 * k, ty - 0.12 * k, 10)
-            faces += own_band('brown', (0, ty - 0.34 * k, 18), middle, 5, sd, at=(cx, cz))
+            middle = (0.31 * k, ty - 0.17 * k, 10)
+            faces += own_band('brown', (0, ty - 0.46 * k, 18), middle, 5, sd, at=(cx, cz))
             faces += own_band('brown', middle, (0, ty + 0.1 * k, 4), 5, sd, at=(cx, cz))
         else:
             coconuts.append((cx, ty - 0.12 * k, cz))
     own_shell('palm', faces, smooth=True)
     for centre in coconuts:
-        trees_round(sphere(0.22 * k, centre, 'brown', flat=False))
+        trees_round(sphere(0.29 * k, centre, 'brown', flat=False))
 
 class square:
     """Blocks built inside stay square: a small thing far out (a swimmer's
@@ -2400,7 +2401,7 @@ def reef_shelf():
     # them side on: on the backs' road-side shoulders one with its head up,
     # one flat out, a cow with her white pup, and one on its back's seaward
     # edge looking out to sea; up on the first and last outcrops' crowns,
-    # against the sky, two bowed head and tail up
+    # against the sky, one balancing a ball and a pup trying the pose
     def crown(th, d):
         cx, cz = tidepool_on_bend(R, spine + d, th)
         return max(((cx + 0.3 * i, cz + 0.3 * j) for i in range(-6, 7) for j in range(-6, 7)),
@@ -2408,15 +2409,16 @@ def reef_shelf():
     # (round 20: half as big again; at a seal's size beside a car they read
     # from the road as stones on the rock)
     spots = ((tidepool_on_bend(R, spine - 5.2, -0.53), 'up', 'brown', 1.8, 0.0),
-             (crown(-0.5, 0.2), 'arch', 'grey', 1.7, 0.2),
+             (crown(-0.5, 0.2), 'balance', 'brown', 3.9, -0.5),
              (tidepool_on_bend(R, spine - 5.2, -0.08), 'flat', 'brown', 1.8, 0.0),
              (tidepool_on_bend(R, spine - 5.2, 0.07), 'up', 'brown', 1.7, 0.0),
-             (crown(0.45, 0.0), 'arch', 'brown', 1.8, -0.3),
+             (crown(0.45, 0.0), 'arch', 'pup', 2.7, -0.3),
              (tidepool_on_bend(R, spine - 3.0, 0.54), 'flat', 'grey', 1.8, math.pi))
     for k, ((x, z), pose, coat, size, turn_) in enumerate(spots):
         th = math.atan2(z, R - x)                       # facing the bend's middle: the road
-        beach_seal(x, tide_seat(polys, x, z, 0.5) - 0.03, z, th + turn_ + 0.25 * jitter(k, 1, 7.0), 's%d' % k,
-                   pose, coat, size)
+        # Set the larger seal into the crown through the flat of its belly.
+        seat = tide_seat(polys, x, z, 0.5) - (0.27 if pose == 'balance' else 0.03)
+        beach_seal(x, seat, z, th + turn_ + 0.25 * jitter(k, 1, 7.0), 's%d' % k, pose, coat, size)
     x, z = tidepool_on_bend(R, spine - 4.6, 0.11)       # the pup, at its mother's flank
     beach_seal(x, tide_seat(polys, x, z, 0.3) - 0.02, z, -0.4, 'pup', 'flat', 'pup', 0.9)
     # the gulls: along the bend over the reef, climbing, out over the surf
@@ -3051,25 +3053,28 @@ def lifeguard_tower():
 # ---- Riptide's promenade ----
 
 def beach_hut(x, y, z, yaw, body, trim=0xfff6eb):
-    """A bathing hut a little chunkier than life (about 5 m to the ridge), its
+    """A bathing hut with a tall, sharply pitched roof, its
     gable and door to the front (+X turned by `yaw`): a box in one colour, a
     white door, a pitched roof in its own colour with white bargeboards on
     both gables (a row seen from behind closes up into one striped box
     unless each back shows its pitch), standing on the boardwalk at `y`."""
-    w, h, d, peak = 0.8, 0.86, 0.8, 0.34
+    w, h, d, peak = 0.8, 1.12, 0.8, 0.52
     c, sn = math.cos(yaw), math.sin(yaw)
     def T(lx, ly, lz):
         return (x + lx * c + lz * sn, ly, z - lx * sn + lz * c)
+    # The contrasting fascia wraps the gable even on the Lite huts.
+    with plain_parts():
+        box((w + 0.14, 0.11, d + 0.12), T(0, y + h - 0.045, 0), trim, yaw=yaw)
     if LITE:                                              # the box's hut: a block under a roof
         with plain_parts():
             box((w, h, d), (x, y + h / 2, z), body, yaw=yaw)
-            bld_door(T(w / 2, y, 0.0), yaw, trim, trim=None, w=d * 0.42, h=h * 0.74)
+            bld_door(T(w / 2, y, 0.0), yaw, trim, trim=None, w=d * 0.51, h=h * 0.74)
         e, o = w / 2 + 0.06, d / 2 + 0.07
         poly([T(e, y + h, -o), T(e, y + h, o), T(e, y + h + peak, 0.0), T(-e, y + h, -o), T(-e, y + h, o), T(-e, y + h + peak, 0.0)],
              [(0, 1, 2), (3, 5, 4), (0, 2, 5, 3), (1, 4, 5, 2)], body)
         return
     box((w, h, d), (x, y + h / 2, z), body, yaw=yaw)
-    bld_door(T(w / 2, y, 0.0), yaw, trim, trim=None, w=d * 0.42, h=h * 0.74)                  # the door
+    bld_door(T(w / 2, y, 0.0), yaw, trim, trim=None, w=d * 0.51, h=h * 0.74)                  # the door
     e, o = w / 2 + 0.06, d / 2 + 0.07
     verts = [T(e, y + h, -o), T(e, y + h, o), T(e, y + h + peak, 0.0),
              T(-e, y + h, -o), T(-e, y + h, o), T(-e, y + h + peak, 0.0)]
@@ -3410,7 +3415,7 @@ def pier_bridge():
         x0, x1 = E0 + (E1 - E0) * k / n, E0 + (E1 - E0) * (k + 1) / n
         box((x1 - x0 - 0.03, BT, BW), ((x0 + x1) / 2, BU + BT / 2, 0.0), 0xb06041 if k % 2 else wood)
     for sz in (-1, 1):                               # its edge beams
-        box((E1 - E0 + 0.1, 0.4, 0.16), ((E0 + E1) / 2, BU + 0.06, sz * (BW / 2 + 0.04)), dark)
+        box((E1 - E0 + 0.1, 0.4, 0.16), ((E0 + E1) / 2, BU + 0.06, sz * (BW / 2 + 0.04)), blue)
     box((3.4, BT + 0.2, 3.2), (0.0, BU + BT / 2, 0.0), wood)                     # the stall's stage
     def bent(x):
         for sz in (-1, 1):
@@ -3418,7 +3423,7 @@ def pier_bridge():
         with plain_parts():
             beam((x, 0.9, -(BW / 2 + 0.2)), (x, BU - 0.6, BW / 2 - 0.2), 0.12, wood)
             beam((x, 0.9, BW / 2 + 0.2), (x, BU - 0.6, -(BW / 2 - 0.2)), 0.12, wood)
-        box((0.32, 0.28, BW + 0.5), (x, BU - 0.14, 0.0), dark)
+        box((0.36, 0.28, BW + 0.5), (x, BU - 0.14, 0.0), dark)
     for x in (E0 + 0.6, -LEG, LEG, E1 - 0.3):
         bent(x)
     for x, sgn in ((-LEG, 1), (LEG, -1)):            # knee braces under the span
@@ -3435,12 +3440,12 @@ def pier_bridge():
             box((1.6 / 3, 0.05, 0.5), (-0.533 + i * 0.533, KY + 0.84, KZ + face * (KW / 2 + 0.22)), red if i % 2 == 0 else white, pitch=-0.35 * face)
         with plain_parts():
             box((1.0, 0.36, 0.06), (0.0, KY + 0.52, KZ + face * (KW / 2 + 0.01)), 0x4f5260)       # the hatch
-    cyl(0.15, 0.36, (0.0, KY + 1.05, KZ), 0xf2bf99, r2=0.02, segs=6)              # the cone, point down
-    o = bpy.context.active_object
-    o.location = P(0.0, KY + 1.41, KZ)
-    o.rotation_euler = (math.pi, 0, 0)
-    box((0.32, 0.26, 0.32), (0.0, KY + 1.52, KZ), 0xfde4c7)                      # the scoop
-    wind_flag((0.6, KY + 1.05, KZ + 0.45), 1.5, (red, white, red), 'anim_flutter:p=1.9#pier', wind, w=0.8, fh=0.48)
+    # Visible over the span from the approach, with room for the flag.
+    cyl(0.12, 1.32, (-0.15, KY + 1.04, KZ), 'ochre', r2=0.59, segs=8)
+    trees_round(sphere(0.67, (-0.15, KY + 2.59, KZ), 'cream'))
+    trees_round(sphere(0.59, (-0.27, KY + 3.33, KZ), 'blossom'))
+    sphere(0.19, (-0.1, KY + 3.88, KZ), 'red', flat=False)
+    wind_flag((0.72, KY + 1.05, KZ + 0.45), 1.8, (red, white, red), 'anim_flutter:p=1.9#pier', wind, w=0.95, fh=0.63)
     with plain_parts():                              # the rails
         # (the sea end open over the +Z half, where the promenade's stair
         # sets off down from it)
@@ -3710,7 +3715,7 @@ def beach_kites():
         with plain_parts():
             box((0.12, 0.5, 0.12), (sx, 0.25, sz), wood)
             box((0.2, 0.1, 0.2), (sx, 0.5, sz), cols[0])
-        wind_kite((sx, 0.5, sz), reach, height, span, cols, 'k%d' % k, p, wind, side=side)
+        wind_kite((sx, 0.5, sz), reach, height, span * 1.65, cols, 'k%d' % k, p, wind, side=side)
     with plain_parts():
         beach_pitch(-2.4, 0.6, wind, (orange, white), (blue, red, yellow))
         # the spare kite, flat on the sand, and its reel
@@ -4357,12 +4362,12 @@ def drift_light_station():
     the road."""
     white, red, dark = 0xfff6eb, 0xcf534f, 0x38383d
     TX, TZ = -1.7, 0.0                                   # the tower, back from the road
-    H, R0, R1, B = 6.0, 0.8, 0.52, 0.3                    # its height, its radii, its foot's top
+    H, R0, R1, B = 6.0, 1.02, 0.68, 0.3                    # its height, its radii, its foot's top
     def r_at(y):
         return R0 + (R1 - R0) * (y - B) / H
     cyl(1.1, B + 0.3, (TX, -0.3, TZ), 'grey', r2=1.02, segs=12)                   # the stone foot
     cyl(R0, H, (TX, B, TZ), white, r2=R1, segs=12)                                 # the tower
-    for y0, y1 in ((1.5, 2.6), (3.7, 4.8)):                                        # its red bands
+    for y0, y1 in ((1.4, 2.72), (3.67, 4.95)):                                        # its red bands
         cyl(r_at(y0) + 0.03, y1 - y0, (TX, y0, TZ), red, r2=r_at(y1) + 0.03, segs=12)
     # the door to the road under a red hood, a window up each white stretch
     box((0.12, 0.72, 0.42), (TX + r_at(0.6) - 0.02, B + 0.36, TZ), 'slate')
@@ -4379,16 +4384,16 @@ def drift_light_station():
     # the lantern: a white drum, the lamp behind eight glazing bars, the red
     # cupola, its ball and vane
     cyl(0.56, 0.3, (TX, G + 0.12, TZ), white, segs=10)
-    L0, L1 = G + 0.42, G + 1.12
+    L0, L1 = G + 0.42, G + 1.42
     for k in range(8):
         a = (k + 0.5) / 8 * 2 * math.pi
         box((0.07, L1 - L0, 0.07), (TX + 0.5 * math.cos(a), (L0 + L1) / 2, TZ + 0.5 * math.sin(a)), dark, yaw=-a)
     cyl(0.2, L1 - L0, (TX, L0, TZ), 0xffc044, segs=8)                             # the lamp
     with animated('anim_spin:a=y:w=1.1#lamp', (TX, (L0 + L1) / 2, TZ)):            # its lens, turning
-        box((0.74, 0.4, 0.12), (TX, (L0 + L1) / 2, TZ), 0xffc044)
+        box((0.9, 0.75, 0.12), (TX, (L0 + L1) / 2, TZ), 0xffc044)
         for s in (-1, 1):
-            box((0.22, 0.22, 0.04), (TX + 0.2 * s, (L0 + L1) / 2, TZ + 0.07), white)
-            box((0.22, 0.22, 0.04), (TX + 0.2 * s, (L0 + L1) / 2, TZ - 0.07), white)
+            box((0.28, 0.48, 0.04), (TX + 0.2 * s, (L0 + L1) / 2, TZ + 0.07), white)
+            box((0.28, 0.48, 0.04), (TX + 0.2 * s, (L0 + L1) / 2, TZ - 0.07), white)
     cyl(0.6, 0.12, (TX, L1, TZ), red, segs=10)
     cyl(0.56, 0.5, (TX, L1 + 0.12, TZ), red, r2=0.1, segs=10)
     box((0.16, 0.16, 0.16), (TX, L1 + 0.68, TZ), dark)
@@ -4404,7 +4409,7 @@ def drift_light_station():
     fx = CX + 0.95
     bld_door((fx, 0.0, CZ), 0.0, 0x339cf2, trim=white, w=0.46, h=0.78)             # the door, in its frame
     for dz in (-1.05, 1.05):                                                       # the windows either side of the door
-        bld_window((fx, 0.68, CZ + dz), 0.0, w=0.46, h=0.4, trim=white)
+        bld_window((fx, 0.68, CZ + dz), 0.0, w=0.58, h=0.51, trim=white, glass=0xffc044)
     box((0.5, 0.08, 0.9), (fx + 0.22, 0.98, CZ), red, roll=-0.25)                  # the porch
     for dz in (-0.38, 0.38):
         box((0.07, 0.95, 0.07), (fx + 0.44, 0.47, CZ + dz), white)
@@ -4713,7 +4718,7 @@ def palm_clump(tag, cx, cz, palms, bushes):
     and one sunk deep enough to stay grounded stood out of the hill as a
     green crystal. The hill's own green carries the scrub."""
     n = ord(tag[-1])
-    sway = 'sway:a=%s:d=3:p=%.1f' % ('xz'[n % 2], 3.2 + 0.3 * (n % 5))
+    sway = 'sway:a=%s:d=4:p=%.1f' % ('xz'[n % 2], 3.2 + 0.3 * (n % 5))
     with animated('anim_drape+%s#%s' % (sway, tag), (cx, 0.0, cz)):
         for (dx, dz, h, lean, yw) in palms:                # close in: a palm a stride uphill of the pivot stood buried to its crown
             palm((cx + 0.5 * dx, 0, cz + 0.5 * dz), h=h, lean=lean, yaw=math.radians(yw), trunk='tan', sink=1.1)
@@ -5006,8 +5011,8 @@ def pirate_lookout():
     for (wx, wz) in ((LX - 0.96, 0.0), (LX + 0.96, 0.0)):
         box((0.06, 0.5, 0.8), (wx, P0 + 1.05, wz), 0x38383d)
     box((0.8, 0.5, 0.06), (LX, P0 + 1.05, -0.96), 0x38383d)
-    cyl(1.55, 0.9, (LX, P0 + 1.5, 0.0), 0xd9b054, r2=0.12, segs=8)                    # the thatch
-    own_jolly_roger((LX, P0 + 1.9, 0.0), math.radians(90), 0.7, 'anim_flutter:p=2.0')
+    cyl(1.97, 1.18, (LX, P0 + 1.5, 0.0), 0xffc044, r2=0.12, segs=8)                    # the thatch
+    own_jolly_roger((LX, P0 + 1.9, 0.0), math.radians(90), 1.05, 'anim_flutter:p=2.0')
     # the bridge from its platform over the road to the island's foothill,
     # which reaches the deck's height 15 u past the road (tracks.js, the
     # ridge at lat -21): planks slung on two rope rails, sagging, with the
@@ -5040,6 +5045,14 @@ def pirate_lookout():
         box((0.2, 1.4, 0.2), (A, P0 + 0.8, sz), wood)          # the posts the rails hang from: on the platform,
         box((0.34, 3.6, 0.34), (HX, P0 + 0.1, sz), dark)       # and set in the hill
     beam((HX, P0 + 1.55, -0.95), (HX, P0 + 1.55, 0.95), 0.2, wood)
+    # A row of canvas pennants tied to the handrail over the bridge.
+    # Their points stop above the planks to keep the view under the bridge clear.
+    for i in range(1, R - 1):
+        a, b = i / R, (i + 1) / R
+        def tie(t):
+            return (A + (B - A) * t, deck_y(t) + 1.0 + 0.6 * t * (1 - t), -0.76)
+        mid, h, z = tie((a + b) / 2)
+        poly([tie(a), tie(b), (mid, h - 0.91, z - 0.11)], [(0, 1, 2)], ('red', 'yellow', 'cream')[i % 3])
     join_still('lookout')
     def shot():
         with plain_parts():
@@ -5348,10 +5361,14 @@ def camper(x, z, yaw, lower, upper=0xfff6eb, boards=(), pop=False, y=0.0):
 def surfboard(x, z, yaw, color, stripe, lean=0.25, h=0.7):
     """A surfboard stood on its tail and leant back (roll) against whatever
     is behind it, `h` long, its stripe down the middle."""
-    half = [(0.0, 0.0), (0.05, 0.02), (0.08, 0.12), (0.09, 0.32), (0.08, 0.5), (0.05, 0.64), (0.0, h)]
-    outline = [(zz, y) for zz, y in half] + [(-zz, y) for zz, y in reversed(half[1:-1])]
-    o = prism([(z + zz, y) for zz, y in outline], x, 0.04, color)
-    o.rotation_euler = (0.0, -lean, yaw)
+    w = min(0.16, 0.14 * h)
+    half = [(0, 0), (w * 0.6, 0.04 * h), (w, 0.33 * h), (w, 0.67 * h), (w * 0.58, 0.91 * h), (0, h)]
+    outline = half + [(-zz, y) for zz, y in reversed(half[1:-1])]
+    place(prism(outline, 0, 0.05, color), (x, 0, z), yaw=yaw, roll=-lean)
+    # Lay the stripe on the visible face and tip it about the same tail.
+    if stripe:
+        corners = [(0.029, h * t, side * w * 0.25) for t, side in ((0.07, -1), (0.93, -1), (0.93, 1), (0.07, 1))]
+        place(skin(corners, [(0, 1, 2, 3)], stripe, (1, 0, 0)), (x, 0, z), yaw=yaw, roll=-lean)
 
 def kiosk(x, z, yaw):
     """The rock-poolers' kiosk: a white hut with a red and white striped
@@ -5418,11 +5435,38 @@ SEAL_POSES = {
                        ((0.29, 0.26), (0.35, 0.31), (0.42, 0.34), (0.48, 0.34), (0.525, 0.33), (0.55, 0.325)),
                        0.7, 'flank'),
     # in the sea to its shoulders, its head up out of the water
+    # Upturned snout, with the neck and spine still part of one skin.
+    'balance': seal_spine((0.075, 0.09, 0.115, 0.135, 0.145, 0.17),
+                          ((0.21, 0.24, 0.18, 0.14), (0.25, 0.34, 0.15, 0.12), (0.26, 0.43, 0.13, 0.11)),
+                          ((0.26, 0.45), (0.26, 0.52), (0.27, 0.59), (0.29, 0.66), (0.31, 0.69), (0.32, 0.72)),
+                          0.22, 'out'),
     'swim': (((-0.05, -0.12, 0.15, 0.14), (0.0, 0.0, 0.14, 0.13), (0.04, 0.08, 0.12, 0.1)),
              tuple((x, y, w, h) for (x, y), (w, h) in zip(((0.03, 0.07), (0.1, 0.12), (0.17, 0.13), (0.23, 0.12),
                                                             (0.275, 0.11), (0.3, 0.105)), SEAL_HEAD)),
              None, None),
 }
+
+def beach_ball(at, radius):
+    """Eight sewn panels, with a fan of triangles at each pole."""
+    x, y, z = at
+    count, steps = (8, 6) if BOX_TIER else (16, 10)
+    colors = ('red', 'cream', 'yellow', 'white', 'blue', 'white', 'yellow', 'cream')
+    def point(i, j):
+        angle, lat = math.tau * i / count, math.pi * (j / steps - 0.5)
+        r = radius * math.cos(lat)
+        return (x + r * math.cos(angle), y + radius * math.sin(lat), z + r * math.sin(angle), 16 * (1 - j / steps))
+    faces = []
+    for i in range(count):
+        color = colors[i * len(colors) // count]
+        for j in range(steps):
+            quad = [point(i, j), point(i, j + 1), point(i + 1, j + 1), point(i + 1, j)]
+            if j == 0:
+                quad.pop()
+            elif j == steps - 1:
+                quad.pop(2)
+            faces.append((color, quad, 'ball'))
+    own_shell('beach_ball', faces, smooth=True)
+
 
 def beach_seal(x, y, z, yaw, tag, pose='flat', coat='brown', k=1.0):
     """A seal lying on the rock at (x, y, z), its head to +X turned by
@@ -5435,6 +5479,11 @@ def beach_seal(x, y, z, yaw, tag, pose='flat', coat='brown', k=1.0):
     def turn(lx, lz):                                    # a direction in the seal's frame, in the piece's
         return (lx * c + lz * s, 0.0, -lx * s + lz * c)
     (back, blot, belly), (body, head, hind, fore) = SEAL_COATS[coat], SEAL_POSES[pose]
+    if pose == 'balance':
+        px, py = head[-1][:2]
+        centre = at(px, py + 0.295)
+        with animated('anim_spin:a=y:w=1.6#ball', centre):
+            beach_ball(centre, k * 0.3)
     N = 8
     def rings(spine):
         out = []
@@ -5530,8 +5579,8 @@ def beach_seal(x, y, z, yaw, tag, pose='flat', coat='brown', k=1.0):
                 flipper(root, (-0.6, -0.2, sd * 0.35), 0.19, 0.075, (0.35 * sd, 0.0, 0.6))
     sk = head[1]                                         # the skull: the eyes high on its sides, well forward
     for sd in (-1, 1):
-        e = at(sk[0] + 0.05, sk[1] + 0.5 * sk[3], sd * 0.74 * sk[2])
-        bpy.ops.mesh.primitive_ico_sphere_add(subdivisions=1, radius=0.032 * k, location=P(*e))
+        e = at(sk[0] + 0.063, sk[1] + 0.38 * sk[3], sd * 0.69 * sk[2])
+        bpy.ops.mesh.primitive_ico_sphere_add(subdivisions=1, radius=0.047 * k, location=P(*e))
         bpy.ops.object.shade_smooth()                    # one normal a corner: a bead, not a cut gem
         rowed(paint(bpy.context.active_object, 'dark'), 31)
 
@@ -5566,7 +5615,7 @@ def seal_rock():
         tide_lump(polys, (x, z), 1.1 * sz, 1.4 * sz, 1.2 * sz, 0.9 * k, 150.0 + k, wet=0.45)
     tide_rock(polys)
     spots = ((6.3, -4.0, 0.5, 'up', 'brown', 1.65), (7.3, -2.6, -0.4, 'flat', 'grey', 1.5),
-             (6.7, 1.4, 0.2, 'arch', 'brown', 1.6), (7.6, 2.8, 0.9, 'flat', 'pup', 0.85),
+             (6.7, 1.4, 0.2, 'arch', 'brown', 2.25), (7.6, 2.8, 0.9, 'up', 'pup', 1.34),
              (4.2, 6.2, 1.2, 'flat', 'brown', 1.6), (5.2, 7.4, 0.4, 'up', 'grey', 1.45))
     for k, (x, z, yw, pose, coat, size) in enumerate(spots):
         beach_seal(x, tide_seat(polys, x, z, 0.5) - 0.03, z, yw, 'r%d' % k, pose, coat, size)
@@ -6141,7 +6190,7 @@ def surf_club():
     for sz in (-1, 1):
         beam((MX, MH - 0.1, MZ), (MX, RY + 0.1, MZ + sz * 1.6), 0.04, 0x9aa1b4)       # the stays
     wind = rip_wind('surf-club')
-    wind_cloth((MX, MH + 0.1, MZ), 0.7, 0.42, (red, yellow), 'anim_flutter:p=2.1#mast', wind)
+    wind_cloth((MX, MH + 0.1, MZ), 1.26, 0.79, (red, yellow), 'anim_flutter:p=2.1#mast', wind)
     box((0.05, 0.7, 0.05), (MX, MH - 0.25, MZ), white)
     wind_cloth((MX, MH - 0.94, MZ + 0.85), 0.5, 0.34, (0x339cf2,), 'anim_flutter:p=2.6#yard', wind)
     # the rescue boat on its trailer, on the apron before the doors
@@ -6250,7 +6299,7 @@ def surf_contest():
     pairs = ((red, yellow), (blue, white), (0xff7e44, white), (yellow, blue), (red, white))
     wind = rip_wind('surf-contest')
     for k, z in enumerate((-13.0, -10.4, -7.8, -5.2, 5.4, 8.0, 10.6, 13.2)):
-        pennant((1.6, 0.0, z), 2.3 if k % 2 else 2.0, pairs[k % 5], 'run%d' % k, wind=wind)
+        pennant((1.6, 0.0, z), 3.0 if k % 2 else 2.45, pairs[k % 5], 'run%d' % k, wind=wind)
     # the judges' tower: two decks of scaffold, a canopy, the scoreboard
     S, H1, H2 = 0.9, 1.3, 2.5
     with plain_parts():
@@ -6292,7 +6341,7 @@ def surf_contest():
     for z in (2.4, 4.0):
         box((0.08, 0.64, 0.08), (0.9, 0.32, z), wood)
     for k, (col, st) in enumerate(((red, white), (white, blue), (yellow, red), (blue, yellow))):
-        surfboard(0.84, 2.6 + k * 0.4, 0.0, col, st, lean=0.15, h=1.0)
+        surfboard(1.03, 2.6 + k * 0.4, 0.0, col, st, lean=0.16, h=1.85 + 0.32 * (k % 2))
     join_still('contest')
 
 @piece(1.0)
@@ -6315,7 +6364,7 @@ def beach_day():
     for z in (-6.6, -4.2, -1.8):
         for x in (0.2, -2.0):
             cx, cz = x + 0.3 * math.sin(3.0 * k), z + 0.4 * math.cos(2.0 * k)
-            umbrella((cx, 0, cz), 0.85, 1.25, cols[k % 6], gores=8)
+            umbrella((cx, 0, cz), 1.04, 1.54, cols[k % 6], gores=8)
             lx, lz, ly = cx + 0.45, cz + 0.2, 0.2 * k + math.pi / 2
             sun_lounger((lx, 0.0, lz), ly, cols[(k + 2) % 6][0])
             box((0.4, 0.03, 0.8), (cx - 0.55, 0.02, cz - 0.3), cols[(k + 3) % 6][0], yaw=0.5 + 0.3 * k)   # a towel
@@ -6394,8 +6443,14 @@ def riptide_dinghy(hull, sail, trim=0xfff6eb):
     box((1.64, 0.07, 0.64), (-0.1, 0.25, 0.0), trim)
     box((0.13, 4.0, 0.13), (0.26, 2.2, 0.0), trim)                                # the mast
     box((1.7, 0.1, 0.1), (-0.55, 0.64, 0.0), trim)                                # the boom
-    poly([(0.18, 0.7, 0.0), (-1.4, 0.7, 0.0), (0.18, 4.1, 0.0)], [(0, 1, 2)], 0xfff6eb)        # the mainsail
-    poly([(0.18, 1.9, 0.02), (-0.7, 1.9, 0.02), (0.18, 3.5, 0.02)], [(0, 1, 2)], sail)          # its colour panel
+    # Cut the diagonal stripe into the mainsail so both tacks show it.
+    def seam(t):
+        return [(0.18 - 1.58 * (1 - t), 0.7 + 3.4 * t, 0), (0.18, 0.7 + 3.4 * t, 0)]
+    a, b = seam(0)
+    c, d = seam(0.32)
+    e, f = seam(0.61)
+    poly([a, b, d, c, e, f, (0.18, 4.1, 0)], [(0, 1, 2, 3), (4, 5, 6)], trim)
+    poly([c, d, f, e], [(0, 1, 2, 3)], sail)
     poly([(0.34, 0.5, 0.0), (1.1, 0.3, 0.0), (0.34, 3.1, 0.0)], [(0, 1, 2)], sail)                # the jib
 
 def riptide_water(L):
@@ -6406,6 +6461,26 @@ def riptide_water(L):
     and a little)."""
     t = min(1.0, max(0.0, (L - 10.7) / 18.0))
     return SEA - SEA_SUNK * (1.0 - t)
+
+def lagoon_float(x, y, z):
+    """A big inflatable flamingo moored clear of the dinghies' turning circle."""
+    def at(dx, h, dz=0):
+        return (x + dx, y + h, z + dz)
+    with animated('anim_bob:h=0.11:p=3.1+sway:a=x:d=4:p=4.2#float', at(0, 0)):
+        trees_round(torus(1.82, 0.62, at(0, 0.18), 'pink', minor=5 if LITE else 7))
+        neck = [at(0.0, 0.36, 1.77), at(0.0, 1.09, 2.08), at(-0.2, 1.84, 1.92),
+                at(-0.48, 2.52, 1.72), at(-0.46, 3.19, 1.69), at(0.04, 3.68, 1.77)]
+        sizes = (0.53, 0.43, 0.36, 0.37, 0.39, 0.44)
+        trees_round(loft(neck, [(r, r) for r in sizes], 'pink', n=7))
+        sphere(0.82, at(0.23, 3.7, 1.8), 'pink', subdiv=2, scale=(1.08, 0.93, 1), flat=False)
+        for side in (-1, 1):
+            sphere(0.23, at(0.73, 3.83, 1.8 + side * 0.52), 'white', flat=False)
+            sphere(0.125, at(0.87, 3.85, 1.8 + side * 0.62), 'dark', flat=False)
+        rod(at(0.86, 3.57, 1.8), at(1.47, 3.41, 1.8), 0.38, 'cream', r2=0.33, segs=7)
+        rod(at(1.38, 3.45, 1.8), at(1.78, 2.89, 1.8), 0.34, 'dark', r2=0.1, segs=7)
+        for side in (-1, 1):
+            rod(at(0.27 * side, 0.42, -1.72), at(0.54 * side, 1.45, -2.54), 0.43, 'pink', r2=0.1, segs=6)
+
 
 @piece(1.0)
 def lagoon_fleet():
@@ -6419,6 +6494,7 @@ def lagoon_fleet():
     # road (placed at yaw 180), the course along it.
     def road_x(z):
         return 17.871 + 0.1568 * z + 0.01446 * z * z       # the causeway's centreline here (scratch fit)
+    lagoon_float(9.8, riptide_water(road_x(-7.3) - 9.8), -7.3)
     course = [(8.0, 7.0), (3.5, 2.5), (8.5, -2.5), (3.5, -7.5), (8.5, -12.5), (4.0, -17.5), (8.0, -22.0),
               (2.0, -24.5), (-2.0, -16.0), (-2.5, -4.0), (-1.5, 4.5), (3.0, 9.5)]
     for k, (x, z) in enumerate(course):
@@ -6639,7 +6715,7 @@ def sailing_club():
     box((0.2, 0.2, 0.2), (mx, 5.06, mz), red)
     wind = rip_wind('sailing-club')
     for k, (dz, cols) in enumerate(((-1.0, (red, yellow)), (1.0, (blue, white)))):   # the signals, flown from the yard's arms
-        wind_cloth((mx, 3.84, mz + dz), 0.56, 0.8, cols, 'anim_flutter:p=%.1f#signal%d' % (1.8 + 0.4 * k, k), wind)
+        wind_cloth((mx, 3.84, mz + dz), 0.79, 1.06, cols, 'anim_flutter:p=%.1f#signal%d' % (1.8 + 0.4 * k, k), wind)
     with animated(rip_calm('anim_flutter:p=2.0#burgee'), (mx, 4.9, mz)):
         poly([(mx, 4.95, mz), (mx, 4.45, mz), (mx + wind[0], 4.7, mz + wind[1])], [(0, 1, 2)], red)
     # the dinghies on their trolleys on the hard, bows to the road, sails up
@@ -7520,8 +7596,7 @@ def drift_portal(t, out):
                     [at(s * DUNE_WC, -0.4, E), at(s * DUNE_WC, DUNE_HW, E)], DUNE_STONE, 10, away)
     drift_strip('soffit', [at(d, y, E) for d, y in sec], [at(d, y, 0.0) for d, y in sec],
                 'slate', 8, lambda c: drift_at(t, 0.0, DUNE_SPRING, 0.25, out))
-    # the voussoirs: blocks round the arch, proud of the face, two dressed
-    # tones in turn, the keystone standing out over the crown
+    # The blocks project from the wall, with a raised keystone at the crown.
     n = 15
     for i in range(n):
         a0, a1 = math.pi * (1 - i / n), math.pi * (1 - (i + 1) / n)
@@ -7549,7 +7624,8 @@ def drift_portal(t, out):
                 p.flip()
         o = bpy.data.objects.new('voussoir', me)
         bpy.context.scene.collection.objects.link(o)
-        paint(o, 'white' if key else (DUNE_DRESSED if i % 2 else DUNE_COPE))
+        # Broad red bands echo the lighthouse in the driver's view.
+        paint(o, 'yellow' if key else ('red' if i // 3 % 2 == 0 else 'cream'))
         o['chamfer'] = 1
     # the imposts the arch springs from, the pilasters and the coping
     for s in (-1, 1):
@@ -7717,6 +7793,7 @@ def drift_boat_hut(cz, L, W, H, door, seed):
     box((W * 0.95, H * 0.95, 0.12), (0.0, H * 0.45, zs), 0xfde4c7)         # the sawn-off stern, walled
     box((0.12, H * 0.62, W * 0.34), (0.5 * W * 0.55, H * 0.31, zs + 0.2), door)   # its door to the road
     box((0.5, 0.9, 0.14), (0.25 * W, H * 0.33, zs - 0.03), door)
+    lifering((-0.26 * W, H * 0.47, zs - 0.04), 0.19 * W, math.pi / 2)
     cyl(0.1, 0.9, (-0.1, H - 0.1, cz + 0.15 * L), 'grey', segs=6, stem=True)   # the stove pipe
     box((0.28, 0.08, 0.28), (-0.1, H + 0.82, cz + 0.15 * L), 'slate')
 
@@ -7976,6 +8053,22 @@ def paved(x0, x1, z0, z1, color='cream', row=10, y=0.04, cell=0.9):
     nx, nz = max(2, int((x1 - x0) / cell) + 2), max(2, int((z1 - z0) / cell) + 2)
     return rowed(terrain(lambda x, z: y, x0, x1, nx, z0, z1, nz, color), row)
 
+def lifering(at, radius, yaw=0.0):
+    """Flat-backed ring with four broad bands, facing local +X."""
+    x, y, z = at
+    f = local(x, z, yaw)
+    faces = []
+    def point(i, r, depth):
+        a = i * math.pi / 6
+        return (*f(depth * radius, y + r * radius * math.cos(a), r * radius * math.sin(a)), 4 if depth else 18)
+    profile = ((1, 0), (1, 0.22), (0.57, 0.22), (0.57, 0))
+    for i in range(12):
+        for j, (a, b) in enumerate(zip(profile, profile[1:])):
+            faces.append(('white' if i % 3 == 0 else 'red',
+                          [point(i, *a), point(i + 1, *a), point(i + 1, *b), point(i, *b)], j))
+    own_shell('lifering', faces, smooth=True)
+
+
 @piece(1.0)
 def grounded_trawler():
     # Tidepool: an inshore fishing boat hauled out on the hard above the
@@ -8002,7 +8095,9 @@ def grounded_trawler():
     with plain_parts():
         box((0.9, 0.26, 0.74), (0.0, D + 0.56, -1.3), 0x4f5260)
         box((0.6, 0.26, 0.06), (0.0, D + 0.56, -0.83), 0x4f5260)
-    box((1.0, 0.08, 1.16), (0.0, D + 0.9, -1.35), red)
+    box((1.12, 0.14, 1.28), (0.0, D + 0.87, -1.35), 'yellow')
+    lifering((0.42, D + 0.4, -1.35), 0.37)
+    lifering((0, D + 0.41, -1.84), 0.35, math.pi / 2)
     gull((0.15, D + 0.94, -1.5), 0.6, 'anim_watch:r=24+hop:r=10:h=0.2#gull')
     box((0.1, 2.3, 0.1), (0.0, D + 1.15, 0.75), wood)                          # the mast and its derrick
     beam((0.0, D + 0.5, 0.7), (0.0, D + 1.65, -0.75), 0.08, wood)
@@ -8011,7 +8106,7 @@ def grounded_trawler():
     with plain_parts():
         for k in range(4):                                                     # the net's floats
             t = 0.15 + 0.22 * k
-            box((0.1, 0.1, 0.1), (0.0, D + 1.55 - 0.95 * t, -0.6 + 1.15 * t), 0xff7e44)
+            box((0.18, 0.18, 0.18), (0.0, D + 1.55 - 0.95 * t, -0.6 + 1.15 * t), 0xff7e44)
         for sx in (-1, 1):                                                     # her legs
             for z in (-1.5, 0.4):
                 beam((sx * 0.68, D - 0.1, z), (sx * 1.15, -0.2, z), 0.1, wood)
@@ -8282,7 +8377,8 @@ def treasure_dig():
     # the parrot, a scarlet macaw facing +X: its red body and round head,
     # the white cheek with its eye, a hooked bill, blue wings folded and a
     # long green tail out over the block's edge, its feet on the block
-    with animated('anim_watch:r=24#parrot', (0.0, TOP + 0.08, 0.0)):
+    perch = (0.0, TOP + 0.08, 0.0)
+    with animated('anim_watch:r=24+hop:r=12:h=0.28#parrot', perch) as bird:
         Z, X = (0.0, 0.0, 1.0), (1.0, 0.0, 0.0)
         def q(dx, dy, dz=0.0):
             return (dx, TOP + 0.08 + dy, dz)
@@ -8296,15 +8392,20 @@ def treasure_dig():
                  [(0.045, 0.016), (0.05, 0.016), (0.02, 0.01)], 0x339cf2, X, 4)
             loft([q(0.02, 0.05, sd * 0.03), q(0.035, 0.0, sd * 0.03)], [(0.013, 0.013), (0.016, 0.02)], 0x38383d, Z, 4)
         loft([q(-0.03, 0.08), q(-0.17, 0.045), q(-0.34, -0.04)], [(0.034, 0.022), (0.028, 0.016), (0.012, 0.008)], 0x22c46e, Z, 4)
+    # Scale the bird about its feet to keep its pivot on the perch.
+    bpy.context.view_layer.update()
+    scale = Matrix.Translation(P(*perch)) @ Matrix.Scale(4.6, 4) @ Matrix.Translation(-P(*perch))
+    for part in set(bpy.context.scene.objects) - bird.before:
+        part.matrix_world = scale @ part.matrix_world
     # the treasure, on the road side of the pit
-    cove_chest((1.85, 0.0, 0.25), yaw=math.radians(78), k=1.2, lid='open')
-    cove_chest((1.05, 0.0, -2.25), yaw=math.radians(120), k=0.95)
+    cove_chest((1.85, 0.0, 0.25), yaw=math.radians(78), k=2.1, lid='open')
+    cove_chest((1.05, 0.0, -2.25), yaw=math.radians(120), k=1.32)
     cyl(0.62, 0.3, (2.15, -0.04, -1.1), gold, r2=0.2, segs=8)                    # the gold shovelled out on the sand
     with plain_parts():
         cyl(0.24, 0.16, (2.2, 0.2, -1.05), gold, r2=0.08, segs=6)
         for k in range(9):                                                       # coins strewn from it
             a = 0.7 * k
-            cyl(0.085, 0.035, (2.15 + (0.75 + 0.07 * (k % 3)) * math.cos(a), 0.0, -1.1 + (0.75 + 0.07 * (k % 3)) * math.sin(a)),
+            cyl(0.14, 0.065, (2.15 + (0.75 + 0.07 * (k % 3)) * math.cos(a), 0.0, -1.1 + (0.75 + 0.07 * (k % 3)) * math.sin(a)),
                 gold, segs=6)
         for (x, z) in ((2.85, -0.35), (2.5, -1.75)):                             # goblets stood in it
             cyl(0.09, 0.03, (x, 0.0, z), gold, segs=6)
@@ -8321,7 +8422,7 @@ def treasure_dig():
         box((0.22, 0.07, 0.22), (1.95, 0.48, -2.5), 'brown')
         cyl(0.24, 0.12, (3.42, 0.0, -2.33), gold, r2=0.1, segs=6)
         for k in range(5):
-            cyl(0.085, 0.035, (3.55 + 0.17 * (k % 3), 0.0, -2.75 + 0.2 * k), gold, segs=6)
+            cyl(0.14, 0.065, (3.55 + 0.17 * (k % 3), 0.0, -2.75 + 0.2 * k), gold, segs=6)
     # the spoil, the spades
     for (x, z, r) in ((-1.6, 1.1, 0.95), (-1.9, -0.9, 0.8), (-0.5, -2.3, 0.8), (0.2, 2.15, 0.7)):
         sand_heap(x, z, r, 0.55)
@@ -8476,12 +8577,31 @@ def ship_can(at, color, yaw=0.0, roll=0.0, pitch=0.0, L=2.7):
         rowed(part((0.05, 1.05, 0.05), (0.0, 0.0, -L / 2 - 0.005), color), 30)   # the doors' seam
     return part
 
+def captain_duck(x, z):
+    """One oversized bath toy washed up with the shipping containers.
+    The watch pivot faces +X. Its blue cap and wings ride on the same node."""
+    def at(dx, y, dz=0):
+        return (x + dx, y, z + dz)
+    with animated('anim_watch:r=32:d=55#captain', at(0, 0), yaw=-0.52):
+        sphere(1, at(0, 0.69), 'yellow', subdiv=2, scale=(1.68, 0.94, 1.14), flat=False)
+        sphere(1.02, at(0.61, 1.82), 'yellow', subdiv=2, flat=False)
+        rod(at(-1.04, 0.82), at(-1.96, 1.58), 0.64, 'yellow', r2=0.11, segs=6)
+        for side in (-1, 1):
+            sphere(0.71, at(-0.2, 0.86, side * 0.94), 'ochre', scale=(1.31, 0.68, 0.47), flat=False)
+            cyl(0.16, 0.18, at(1.19, 2.03, side * 0.66), 'dark', axis='across')
+        with rounded_over():
+            box((0.93, 0.34, 1.18), at(1.69, 1.7), 'orange')
+        # Broad white sailor cap with a navy brim.
+        cyl(0.74, 0.32, at(0.52, 2.51), 'blue', segs=10)
+        cyl(0.75, 0.43, at(0.52, 2.81), 'white', r2=0.98, segs=10)
+        cyl(0.19, 0.09, at(0.52, 3.22), 'blue', segs=6)
+
+
 def toy_duck(x, y, z, yaw, k=1.0):
     """A yellow bath duck, a ship's lost cargo, its bill to +Z turned by
     `yaw`: body, head and bill in blocks, the toy approved before round 27
-    (lofted, it read as a slipper), the body and head round-edged; one
-    size wherever its piece is placed, `k` over that for the raft out on
-    the water, a speck from the road."""
+    (lofted, it read as a slipper), the body and head round-edged.
+    `k` scales the duck independently of the placement, largest at sea."""
     u = k * row_k()
     cc, ss = math.cos(yaw), math.sin(yaw)
     def b(size, d, h, color):
@@ -8528,15 +8648,15 @@ def storm_containers():
             for k in range(6):                                                    # its corrugation's shadows
                 for sx in (-1, 1):
                     rowed(box((0.05, 0.95, 0.12), T(sx * 0.545, 0.575, -1.35 + 2.7 * (k + 0.5) / 6), green, yaw=YW), 24)
-    n = 7 if LITE else 13
+    n = 5 if LITE else 10
     for k in range(n):
         t = (k + 0.5) / n
         lx, lz = 1.6 * math.sin(7.3 * k) * (0.3 + t), -1.5 - 3.6 * t * (0.6 + 0.4 * frac(k * 0.37))
         x, y, z = T(lx, 0.0, lz)
-        toy_duck(x, 0.0, z, 2.4 * k)
+        toy_duck(x, 0.0, z, 2.4 * k, k=2.65)
     for (lx, lz, yw) in ((0.1, 0.4, 0.5), (-0.2, -0.6, 2.0)):                    # two rode it out on the roof
         x, y, z = T(lx, 1.15, lz)
-        toy_duck(x, y, z, yw)
+        toy_duck(x, y, z, yw, k=2.4)
     with bleached():
         rod((0.7, 0.2, -4.4), (1.3, 0.25, -0.6), 0.2, 'tan', r2=0.13, segs=6)
     storm_wrack(((0.3, -1.6, 0.4), (0.5, 1.4, 1.5), (-1.9, 0.6, 2.3)))
@@ -8581,10 +8701,12 @@ def storm_containers_c():
     # hawser trails from the near one. +X is the road.
     ship_can((-6.4, 0.25, 0.6), 0xcf534f, 0.9, roll=0.22, pitch=0.12)
     ship_can((-1.6, 0.3, -1.0), 0xff7e44, -0.35, roll=-0.08, pitch=-0.16)
-    n = 5 if LITE else 9
+    # The captain has already reached the dry sand. Its crew follows.
+    captain_duck(3.9, 3.4)
+    n = 4 if LITE else 7
     for k in range(n):
         t = (k + 0.5) / n
-        toy_duck(-4.6 + 5.4 * t, 0.0, 1.6 + 1.2 * math.sin(4.1 * k) + 1.0 * t, 2.4 * k)
+        toy_duck(-3.9 + 6.0 * t, 0.0, 2.7 + 0.55 * math.sin(4.1 * k) + t, 1.35, k=2.65)
     toy_duck(-1.5, 0.92, -0.8, 0.8)
     with plain_parts():
         line = [(-1.2, 0.3, 0.3), (-0.4, 0.06, 1.0), (0.3, 0.06, 0.6), (1.0, 0.06, 1.2)]
@@ -8975,7 +9097,7 @@ def riptide_lagoon_beach():
     cols = ((red, white), (blue, white), (yellow, white), (green, white))
     spots = ((0.4, -7.0), (-2.2, -5.4), (0.8, -2.8), (-1.8, -0.6), (0.6, 2.4), (-1.6, 5.2))
     for k, (x, z) in enumerate(spots[:4] if LITE else spots):
-        umbrella((x, 0.0, z), 0.85, 1.3, cols[k % 4], gores=6 if LITE else 8)
+        umbrella((x, 0.0, z), 1.04, 1.63, cols[k % 4], gores=6 if LITE else 8)
         sun_lounger((x + 0.5, 0.0, z + 0.3), math.pi, cols[(k + 1) % 4][0])
         if not LITE:
             sun_lounger((x + 0.5, 0.0, z - 0.5), math.pi, cols[(k + 2) % 4][0])
@@ -21182,7 +21304,7 @@ def lobster_buoys():
 def fishing_boat():
     # Tidepool: an inshore boat working the water off the west bend, where
     # the west run looks out to sea: a red hull with a white wheelhouse aft,
-    # a mast and derrick forward and a tan steadying sail on her mizzen,
+    # a mast and derrick forward and a cream steadying sail on her mizzen,
     # towing her net (its floats in an arc astern) round and round a slow
     # loop, her wake behind her and the gulls wheeling over her water for
     # what the net stirs up. Built bow to +X at the origin (a path faces its part's +X
@@ -21191,7 +21313,7 @@ def fishing_boat():
     # stands her loop south of the skerry, off the reef's edge: seen from
     # the west run and round the bend she works clear water to its left
     # (round 25: outside the skerry she passed behind it).
-    red, white, wood, dark, tan = 0xcf534f, 0xfff6eb, 0x8a6a46, 0x38383d, 0xb06041
+    red, white, wood, dark = 0xcf534f, 0xfff6eb, 0x8a6a46, 0x38383d
     N, PERIOD = 40, 70
     def at(i):
         a = 2 * math.pi * i / N
@@ -21211,11 +21333,13 @@ def fishing_boat():
             hexa(a[1], b[1], red)
         box((3.0, 0.06, 1.3), (-0.8, D + 0.02, 0.0), wood)                         # her deck
         box((1.0, 0.9, 0.92), (-1.3, D + 0.45, 0.0), white)                        # the wheelhouse
-        box((1.16, 0.08, 1.06), (-1.3, D + 0.94, 0.0), red)
+        box((1.26, 0.15, 1.15), (-1.3, D + 0.94, 0.0), 'yellow')
+        for side in (-1, 1):
+            lifering((-1.3, D + 0.39, side * 0.45), 0.37, -side * math.pi / 2)
         box((0.1, 2.5, 0.1), (0.7, D + 1.25, 0.0), wood)                           # the mast and its derrick
         beam((0.7, D + 0.6, 0.0), (-0.6, D + 1.75, 0.0), 0.08, wood)
         box((0.09, 2.0, 0.09), (-2.05, D + 1.0, 0.0), wood)                        # the mizzen and its sail
-        poly([(-2.1, D + 0.55, 0.0), (-3.15, D + 0.65, 0.0), (-2.1, D + 1.95, 0.0)], [(0, 1, 2)], tan)
+        poly([(-2.1, D + 0.55, 0.0), (-3.45, D + 0.65, 0.0), (-2.1, D + 1.95, 0.0)], [(0, 1, 2)], 'cream')
         with plain_parts():
             box((0.76, 0.26, 0.96), (-1.26, D + 0.58, 0.0), 0x4f5260)             # her windows
             box((0.06, 0.26, 0.64), (-0.79, D + 0.58, 0.0), 0x4f5260)
@@ -21395,6 +21519,9 @@ def hull_arch():
                                                      (1.5, F + 0.84, zs[0] - 0.3, zs[4] + 0.5, 0.0), (2.0, F + 0.92, zs[1] - 0.6, zs[3] + 0.8, -0.25),
                                                      (2.5, F + 0.95, zs[1] - 0.3, zs[2] + 0.6, 0.0))[:3 if LITE else 5]):
                 beam((-x, y, z0), (-x, y + sag, z1), 0.14, ('tan', 'cream')[j % 2], d=0.46)
+    # A strip of the old red hull survives on the seaward side.
+    with plain_parts():
+        beam((-F - 1.04, 1.33, -5.1), (-F - 1.04, 1.33, 3.7), 0.14, 'red', d=0.45)
     join_still('ribs')
     def lying():
         with plain_parts(), bleached():
@@ -21560,9 +21687,9 @@ def storm_adrift():
     for at, color, yaw, roll, pitch, wave in cans:
         with animated(wave, (at[0], SEA, at[2])):
             ship_can(at, color, yaw, roll=roll, pitch=pitch)
-    with animated('anim_drape+bob:h=0.06:p=2.3#ducks', (2.6, SEA, 0.6)):
+    with animated('anim_drape+bob:h=0.16:p=2.3+sway:a=x:d=4:p=3.1#ducks', (2.6, SEA, 0.6)):
         for k in range(4 if LITE else 7):
-            toy_duck(2.6 + 1.3 * math.sin(2.3 * k), SEA - 0.04, 0.6 + 1.6 * math.cos(1.7 * k + 0.4), 0.9 * k, k=1.4)
+            toy_duck(2.6 + 1.3 * math.sin(2.3 * k), SEA - 0.04, 0.6 + 1.6 * math.cos(1.7 * k + 0.4), 0.9 * k, k=3.2)
     def foot():
         with plain_parts():
             box((0.3, 0.3, 0.3), (0.0, -0.8, 0.0), 'slate')
@@ -21760,7 +21887,11 @@ def stockade_gate():
         beam((sx * GX, UNDER - 1.5, 0.0), (sx * (GX - 1.5), UNDER + 0.2, 0.0), 0.22, wood)       # a knee under the lintel
     rod((-GX - 0.9, UNDER + 0.3, 0.0), (GX + 0.9, UNDER + 0.3, 0.0), 0.3, wood, segs=segs)
     rod((-GX - 0.6, UNDER + 0.82, 0.0), (GX + 0.6, UNDER + 0.82, 0.0), 0.24, dark, segs=segs)
-    own_jolly_roger((0.0, UNDER + 0.95, 0.0), 0.0, 0.8, 'anim_flutter:p=2.1#gate')
+    # Scarlet and gold rope bindings, repeated on the ship's canvas.
+    for side in (-1, 1):
+        for y, h, tint in ((0.4, 0.59, 'red'), (1.0, 0.23, 'yellow'), (UNDER - 0.65, 0.51, 'red')):
+            cyl(0.402, h, (side * GX, y, 0), tint, segs=segs, stem=True, caps=False)
+    own_jolly_roger((0.0, UNDER + 0.95, 0.0), math.pi / 2, 1.2, 'anim_flutter:p=2.1#gate')
     join_still('gate')
     def palisade():
         # one wall from the stockade's corner (COVE_GATE_CORNER) to the beach
@@ -21874,8 +22005,7 @@ lite_too('prize-at-anchor')
 
 def macaw_on_the_wing(at, k=1.0, tag='m', beat=0.0):
     """The dig's scarlet macaw flying, heading +X at `at`, 0.6 u from tip
-    to tip at k = 1 (a bird that size is a speck from the seat; Cove's fly
-    at 1.3): red body and head,
+    to tip at k = 1. A red body and head,
     the white cheek, a hooked yellow bill, a long tail of red run out to
     blue, and a macaw's wings, red at the shoulder, a yellow band, blue
     flight feathers. The wings beat as a macaw's do, all the way, quick
@@ -21996,7 +22126,7 @@ def parrot_crossing():
         beat = 0.37 * n
         with animated('anim_path:c=%s:p=17:f=3:o=%.3f+bob:h=0.035:p=0.24:o=%.3f#p%d' % (chain, o, (beat + 0.25) % 1.0, n),
                       (bx, 0.07, bz)):
-            macaw_on_the_wing((bx, 0.07, bz), k=1.8, tag='w%d' % n, beat=beat)
+            macaw_on_the_wing((bx, 0.07, bz), k=3.0, tag='w%d' % n, beat=beat)
     x0, _, z0 = loop[0]
     def foot():
         with plain_parts():
@@ -31702,7 +31832,14 @@ def r29tree_palm(kind, lite):
         a = math.radians(deg)
         ca, sa = math.cos(a), math.sin(a)
         secs = (P_['high'] if P_['high'] and i % 2 else P_['low'])
-        pt = lambda r, w, y: (ca * r - sa * w, y, sa * r + ca * w)
+        # Keep the trunk socket and the shared rim fixed. Broaden the
+        # blades at the shoulder and curl their tips down, with no extra rings.
+        def pt(r, w, y):
+            t = (r - secs[0][0]) / (secs[-1][0] - secs[0][0])
+            arch = 4 * t * (1 - t)
+            w *= 1 + 0.43 * arch
+            r += 0.07 * t
+            return (ca * r - sa * w, y + 0.066 * arch - 0.07 * t, sa * r + ca * w)
         for (r0, w0, t0, u0), (r1, w1, t1, u1) in zip(secs, secs[1:]):
             n = (t0 - t1) / max(r1 - r0, 1e-6)                        # the top's fall along the arm
             quad(L, (pt(r0, -w0, t0), pt(r0, w0, t0), pt(r1, w1, t1), pt(r1, -w1, t1)), (ca * n, 1.0, sa * n))
@@ -31973,7 +32110,13 @@ def own_sail(K, S, yaw, z, y0, y1, w, color, belly=0.55, mark=False, brace=0.0, 
         return K(cols[i] * w * (1 - 0.06 * (1 - rows[j])), y0 + (y1 - y0) * rows[j], z + f * (0.08 + bx))
     verts = [at(i, j) for j in range(3) for i in range(4)]
     faces = [(j * 4 + i, j * 4 + i + 1, (j + 1) * 4 + i + 1, (j + 1) * 4 + i) for j in range(2) for i in range(3)]
-    parts = [rprop_cloth(verts, faces, color)]
+    # Split the existing cloth along its seams. The stripes use the same
+    # faces as the plain sail and get batched into the same ship.
+    if isinstance(color, tuple):
+        parts = [rprop_cloth(verts, [face for i, face in enumerate(faces) if color[i % 3] == tint], tint)
+                 for tint in dict.fromkeys(color)]
+    else:
+        parts = [rprop_cloth(verts, faces, color)]
     parts.append(rprop_round(rod(K(-w - 0.15, y1, z), K(w + 0.15, y1, z), 0.11 * S, 'brown', segs=6)))
     parts.append(rprop_round(rod(K(-w, y0, z + f * (0.08 + belly * 0.3)), K(w, y0, z + f * (0.08 + belly * 0.3)), 0.09 * S, 'brown', segs=6)))
     if mark:                                              # (the middle cloth lies at 0.75 x full(0) of the belly)
@@ -31984,7 +32127,7 @@ def own_sail(K, S, yaw, z, y0, y1, w, color, belly=0.55, mark=False, brace=0.0, 
 @piece(1.0)
 def pirate_ship():
     # Cove: the crew's own ship at anchor in the shallows, bare timber under
-    # black sails, the skull on her main course, at both mastheads and on
+    # striped canvas, the skull on her black main course, at both mastheads and on
     # the staff at her stern, three gun ports a side; her longboat
     # alongside. She stands in the sea, so nothing that belongs on land
     # rides with her. Her hull runs along +Z,
@@ -31994,17 +32137,17 @@ def pirate_ship():
     # swell (set_motion.h): a cove is an anchorage because it is sheltered,
     # so she rolls a few degrees on a slow period, which still swings the
     # masthead a unit, and heaves a little; the longboat bobs out of step.
-    S, YAW, black = 0.65, 0.12, 0x38383d
+    S, YAW, black = 0.78, 0.12, 0x38383d
     LONG, BRACE = 1.24, 0.75          # her yards braced round, the skull to the road; each sail hangs before its mast, the road's side
     with animated('anim_sway:a=z:d=5:p=7.5+bob:h=0.12:p=5.2', (0.0, 0.0, 0.0), yaw=YAW):
-        K = own_ship((0.0, -0.35 * S, 0.0), YAW, S, 'salmon', 'brown', stretch=LONG, ports=True, bare=1)   # no shrouds on the road's side: they crossed the skull
+        K = own_ship((0.0, -0.35 * S, 0.0), YAW, S, 'brown', 'yellow', stretch=LONG, ports=True, bare=1)   # no shrouds on the road's side: they crossed the skull
         (fore, _, _), (main, _, _) = OWN_SHIP_MASTS
-        own_sail(K, S, YAW, fore, 3.5, 6.3, 1.8, black, belly=0.45, brace=BRACE, stretch=LONG)   # the fore course and topsail
-        own_sail(K, S, YAW, fore, 7.2, 8.5, 1.3, black, belly=0.45, brace=BRACE, stretch=LONG)
+        own_sail(K, S, YAW, fore, 3.5, 6.3, 1.8, ('red', 'cream', 'red'), belly=0.45, brace=BRACE, stretch=LONG)   # the fore course and topsail
+        own_sail(K, S, YAW, fore, 7.2, 8.5, 1.3, 'red', belly=0.45, brace=BRACE, stretch=LONG)
         own_sail(K, S, YAW, main, 3.3, 6.85, 2.2, black, mark=True, brace=BRACE, stretch=LONG)   # the main course, the skull (under her top: braced, a yard swings clear of it)
-        own_sail(K, S, YAW, main, 7.95, 9.3, 1.5, black, belly=0.55, brace=BRACE, stretch=LONG)
+        own_sail(K, S, YAW, main, 7.95, 9.3, 1.5, ('red', 'cream', 'red'), belly=0.55, brace=BRACE, stretch=LONG)
         poly([K(0.0, 4.5, 5.15), K(0.0, 3.4, 3.6), K(0.0, 7.4, 2.75)], [(0, 1, 2)], black)   # her jib, to the foremast
-        for (z, _, head), k, p in zip(OWN_SHIP_MASTS, (0.45, 0.55), ('2.4#fore', '2.2#main')):   # her colours at each masthead
+        for (z, _, head), k, p in zip(OWN_SHIP_MASTS, (0.68, 0.8), ('2.4#fore', '2.2#main')):   # her colours at each masthead
             fx, fy, fz = K(0.0, head, z)
             own_jolly_roger((fx, fy - 0.3, fz), YAW + math.pi / 2, k, 'anim_flutter:p=' + p)
         if not LITE:

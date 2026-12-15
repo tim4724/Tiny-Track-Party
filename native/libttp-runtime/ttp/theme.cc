@@ -134,10 +134,9 @@ Theme grassTheme() {
   // it (the user's too), its white edge line kept on top.
   t.road.sand = 0x6f7379; t.road.rut = 0xc4c2be; t.road.rutInk = 1.6f; t.road.stripCue = "sand_gravel";
   t.road.sandStep = -0.03f;
-  // Gravel throws grit: brief, compact and darker than itself (the user's
-  // shade), dense enough to read over the gravel's own grey.
-  { const float grit[7] = { 1.0f, 0.8f, 1.2f, 1.3f, 0.7f, -0.8f, 1.6f };
-    for (int k = 0; k < 7; k++) t.road.dust[k] = grit[k]; }
+  // Brief puffs of dark dust stay visible against the grey gravel.
+  { const float gravel[7] = { 1.0f, 0.76f, 1.05f, 1.04f, 0.65f, -0.68f, 1.15f };
+    for (int k = 0; k < 7; k++) t.road.dust[k] = gravel[k]; }
   t.hills = { 0x65be63, 0x4ca773, 0x85d25d };
   // The Backyard is a PLACE, not the default: garden clutter trackside, drifting
   // pollen in the sun, and a hot-air balloon over the meadow. The cup's four
@@ -199,13 +198,11 @@ Theme beachTheme() {
   t.fogTune = 1.3f;  // clear seaside air: the water must read from track level
   // A cool road keeps the warm sand and the rescue colours legible at a distance.
   t.road.asphalt = 0x48536d;
-  t.road.sand = 0xffce73;
+  t.road.sand = 0xf5cc84;
   t.road.kerbA = 0xf75436; t.road.kerbB = 0xfff1cc;
   t.road.rutInk = 1.2f;                              // dry sand barely holds a track; its cloud is the tell
-  // ...a big, dense sand cloud: pale dust over pale sand reads by its size,
-  // its opacity and its shading, never its colour. A shade sandier than the
-  // haze it began as (the user's pick).
-  { const float cloud[7] = { 1.2f, 1.2f, 1.2f, 1.4f, 1.0f, 0.8f, 1.4f };
+  // Short, pale puffs with a bright edge above the warm sand.
+  { const float cloud[7] = { 1.2f, 1.05f, 1.16f, 1.28f, 1.0f, 0.57f, 1.26f };
     for (int k = 0; k < 7; k++) t.road.dust[k] = cloud[k]; }
   deriveRoad(t.road, false, false, false);
   t.structure = 0x9a7b55;  // overpass supports stay timber piles — pier flavour
@@ -325,7 +322,10 @@ void lowTideReef(Theme& t) {
 // the snow cup's cloud (vpoint.mat) drawn as streaks, at under its lightest
 // day's count.
 void stormBeach(Theme& t) {
-  t.road.sand = 0xd9bf90;  // wet sand under the squall
+  t.road.sand = 0xd9bf90;
+  // Damp sand settles close to the tyre under the squall.
+  { const float wet[7] = { 1.0f, 0.85f, 1.12f, 1.16f, 0.58f, -0.24f, 1.08f };
+    for (int k = 0; k < 7; k++) t.road.dust[k] = wet[k]; }
   t.sky[0] = 0x55657a; t.sky[1] = 0x9db0bc; t.sky[2] = 0xb3c2c8;
   t.fog = 0x9db0bc;
   t.hemi = { 0xe9eff4, 0xc9b78a, 2.1f };
@@ -633,7 +633,7 @@ Theme canyonTheme() {
   // one colour where the strip stops (a bridge, a tight inside).
   t.road.shoulder = t.road.sandEdge;
   t.road.rutInk = 3.0f; t.road.sandSink = 0.01f;     // soft enough to rut deep
-  { const float plume[7] = { 1.3f, 1.4f, 1.1f, 1.4f, 1.2f, 0.8f, 1.0f };   // ...and to hang the biggest cloud
+  { const float plume[7] = { 1.25f, 1.27f, 1.1f, 1.36f, 1.23f, 0.18f, 1.06f };   // ...and to hang the biggest cloud
     for (int k = 0; k < 7; k++) t.road.dust[k] = plume[k]; }
   deriveRoad(t.road, /*dashSet=*/true, false, /*shoulderSet=*/true);
   // Grit on the wind: fast low sand streaks under the drifting dust banks.

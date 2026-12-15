@@ -2297,29 +2297,19 @@ void TtpRenderer::applyEffectRanges(uint32_t cell) {
     }
 }
 
-// The dust a rear tyre on the sand raises: one blended draw of soft puffs,
-// rewritten once a frame. Grains thrown off the tyre came first and were replaced
-// by this; a coat on the tyre itself was tried as overlay geometry and read as a
-// glitch on the kit's tyres (a real one is a tint in the wheels' own shader).
-//
-// The dust answers what the tyre is DOING, because it is the sand's feedback: the
-// outer rear tyre in a turn raises more, a turn or a slide throws it to the
-// outside (a straight throws none sideways), the bite of running
-// onto the sand (the speed it takes off) raises a burst, and a tyre just off the
-// sand trails a little. A puff is lit by the deck under the car, grows wide and
-// low, drifts behind and thins out. It faces the camera following its car; the
-// others see it at an angle, which a soft blob forgives.
+// A short, low cloud at each rear contact patch. The outside tyre raises
+// more in a turn, and a tyre returning to asphalt sheds a little dust.
 void TtpRenderer::renderSandSpray(const TtpFrameInput& input, const TtpCarInput* cars,
         uint32_t nCars, bool draw) {
-    if (mSandEntity.isNull()) return;
+    if (mSandEntity.isNull() || !mTrack) return;
     // The authored puff parameters are in TtpRenderer.h.
-    constexpr float SHED = 12.0f;                     // puffs a second off a tyre just off the sand
-    constexpr float BODY = 0.65f, RIM = 0.93f;        // a puff's ring radii, as its radius's share
+    constexpr float SHED = 5.25f;                     // puffs a second off a tyre just off the sand
+    constexpr float BODY = 0.78f, RIM = 0.93f;        // a puff's ring radii, as its radius's share
     constexpr float BELLY = 0.45f;                    // the belly's height, as the top's share
     constexpr float SUNK = 0.15f;                     // ...and how much of it is under the deck
-    constexpr float BELLY_FADE = 0.75f;               // how far its bottom thins
-    constexpr float LIT = 0.35f, SHADOW = 0.35f;      // the top toward white, the belly toward black
-    constexpr float BASE = -0.2f;                     // the centre, near the deck: a little in shadow
+    constexpr float EDGE_JITTER = 0.13f;
+    constexpr float BELLY_FADE = 0.48f;               // how far its bottom thins
+    constexpr float SHADOW = 0.28f, BASE = 0.06f;
     constexpr float DUST_NEAR = 10.0f;                // world units: full dust within this of a camera
     constexpr float DUST_FAR_SHARE = 0.25f;           // the least of it, however far
     constexpr float DUST_CUT_NEAR = 20.0f, DUST_CUT_FAR = 35.0f;  // lite: a car's dust falls to none across these
@@ -2331,7 +2321,7 @@ void TtpRenderer::renderSandSpray(const TtpFrameInput& input, const TtpCarInput*
     constexpr float MONSTER_PUFF_MAX = 2.0f;          // a truck's tyre grows its puffs by at most this
     // How a turn and a slide throw the dust outward (shares of kDustDrift),
     // the inner tyre's share of the outer's, and the sideways jitter (u/s).
-    constexpr float THROW_TURN = 1.5f, THROW_SLIDE = 2.0f, INNER_THROW = 0.6f, JITTER = 0.03f;
+    constexpr float THROW_TURN = 1.5f, THROW_SLIDE = 2.0f, INNER_THROW = 0.6f, JITTER = 0.13f;
     constexpr float ON = 5.0f, OFF = 1.4f;            // 1/s: how fast `mSandOn` follows
     const float dt = input.dt;
     const auto rnd = [&](float lo, float hi) {
@@ -2340,10 +2330,10 @@ void TtpRenderer::renderSandSpray(const TtpFrameInput& input, const TtpCarInput*
     };
     const float RATE = dustKnob(kDustRate);
     const float drag = std::exp(-dustKnob(kDustDrag) * dt);
-    // Paler than the sand, toward a warm off-white (brighter sand glows yellow):
-    // dust in the air is a haze, and sand-coloured dust over sand is invisible.
-    // A negative whiteness darkens it instead, to black at -1.
+    // A bright edge catches the sun on dry sand. On the darker plumes
+    // (gravel and wet sand) that same edge would read as white smoke.
     const float white = std::min(1.0f, std::max(-1.0f, dustKnob(kDustWhite)));
+    const float litTop = white < 0 ? 0.26f : 0.60f;
     const float3 dustCol = white < 0 ? mSandEnc * (1.0f + white)
             : mSandEnc + (float3{ 0.94f, 0.91f, 0.86f } - mSandEnc) * white;
     size_t live = 0;
@@ -2360,15 +2350,15 @@ void TtpRenderer::renderSandSpray(const TtpFrameInput& input, const TtpCarInput*
     mSandPrevFwd.resize(nCars, float3{ 0.0f });
     mSandPrevSpd.resize(nCars, 0.0f);
 
-    const float L = mTrack ? mTrack->length : 0.0f;
-    const size_t N = mTrack ? mTrack->rings.size() : 0;
+    const float L = mTrack->length;
+    const size_t N = mTrack->rings.size();
     // Lite's half pool fills, so its cars take turns going first: the slots
     // a full pool frees each frame go round the field and starve no car.
     const uint32_t first = mSandLite ? mSandTurn++ : 0;
     for (uint32_t n = 0; n < nCars; n++) {
         const uint32_t i = (n + first) % nCars;
         const TtpCarInput& c = cars[i];
-        const bool grounded = mTrack && c.airborne < 0.5f;
+        const bool grounded = c.airborne < 0.5f;
         const float speed = i < mCarWheels.size() && dt > 0 ? mCarWheels[i].lastDs / dt : 0.0f;
         const float3 fwd = { c.forward.x, c.forward.y, c.forward.z };
         const float3 up = { c.up.x, c.up.y, c.up.z };
@@ -2526,8 +2516,9 @@ void TtpRenderer::renderSandSpray(const TtpFrameInput& input, const TtpCarInput*
         for (const SandPuff& p : mSandPuffs) {
             const float t = p.age / p.life;
             // Grows fast and eases out; fades in at once and thins away.
-            const float R = p.r0 + (p.r1 - p.r0) * (1.0f - (1.0f - t) * (1.0f - t));
-            const float alpha = p.peak * std::min(1.0f, t / 0.08f) * std::pow(1.0f - t, 1.5f);
+            const float fade = (1.0f - t) * (1.0f - t);
+            const float R = p.r0 + (p.r1 - p.r0) * (1.0f - fade);
+            const float alpha = p.peak * std::min(1.0f, t / 0.08f) * fade;
             // The centre has the highest opacity. If its byte rounds to
             // zero the whole puff is transparent and writes no depth.
             if (alpha * 255.0f < 0.5f) continue;
@@ -2535,10 +2526,9 @@ void TtpRenderer::renderSandSpray(const TtpFrameInput& input, const TtpCarInput*
             // dips under it. Lifted clear of the deck whole, it hung in the air.
             const float rx = R, ry = R * flat, rb = ry * BELLY;
             const float3 centre = p.pos + float3{ 0, rb * (1.0f - SUNK) + 0.004f, 0 };
-            // Jitter is at most 1.2 and both rings lie inside the unit
-            // disc before scaling. Keep the simulation untouched, pack
+            // Bound the outermost jittered rim. Keep the simulation untouched, pack
             // only puffs that can reach at least one camera, in order.
-            const float radius = 1.2f * std::max(std::abs(rx), std::abs(ry));
+            const float radius = (1.0f + EDGE_JITTER) * RIM * std::max(std::abs(rx), std::abs(ry));
             bool visible = mEffectViews.empty();
             for (auto& cell : mEffectViews) {
                 if (!cell.sees(centre, radius)) continue;
@@ -2559,7 +2549,7 @@ void TtpRenderer::renderSandSpray(const TtpFrameInput& input, const TtpCarInput*
             uint32_t h = p.seed * 2654435761u + 1u;
             const auto jitter = [&]() {
                 h = h * 1664525u + 1013904223u;
-                return 0.8f + 0.4f * (float) (h >> 16) / 65536.0f;
+                return 1.0f - EDGE_JITTER + 2.0f * EDGE_JITTER * (float) (h >> 16) / 65536.0f;
             };
             Vertex* o = v + count++ * kSandPuffVerts;
             // Lit from above: the top paler, the belly darker. The form is what
@@ -2567,7 +2557,7 @@ void TtpRenderer::renderSandSpray(const TtpFrameInput& input, const TtpCarInput*
             // grey gravel).
             const uint32_t lit = p.rgb;
             const auto shade = [&](float k, float a) {
-                const float dark = 1.0f + std::min(0.0f, k) * SHADOW, pale = std::max(0.0f, k) * LIT;
+                const float dark = 1.0f + std::min(0.0f, k) * SHADOW, pale = std::max(0.0f, k) * litTop;
                 const auto ch = [&](uint32_t c) {
                     const float x = (float) c * dark;
                     return (uint32_t) std::min(255.0f, x + (255.0f - x) * pale);
@@ -2580,17 +2570,15 @@ void TtpRenderer::renderSandSpray(const TtpFrameInput& input, const TtpCarInput*
             const Turn* turn = turns[p.seed & 7];
             for (uint32_t k = 0; k < segs; k++) {
                 const float ca = turn[k].ca, sa = turn[k].sa, j = jitter();
-                // A body that holds its density most of the way out, then a soft
-                // edge: a lump of dust, not a glow. The edge's last few percent,
-                // nearly transparent, is cut off (RIM) with the alpha the ramp has
-                // there: the same picture, for fewer blended pixels. The belly
-                // thins as it goes under, so the deck meets it soft.
+                // A short fade at the rim keeps the lit and shaded facets readable.
                 const float tall = sa > 0 ? ry : rb;
                 const float body = alpha * 0.92f * (1.0f + std::min(0.0f, sa) * BELLY_FADE);
                 const float3 m = centre + ax * (ca * rx * BODY * j) + ay * (sa * tall * BODY * j);
                 const float3 e = centre + ax * (ca * rx * RIM * j) + ay * (sa * tall * RIM * j);
-                *o++ = { m.x, m.y, m.z, shade(sa, body) };
-                *rimOut++ = { e.x, e.y, e.z, shade(sa, body * (1.0f - RIM) / (1.0f - BODY)) };
+                const float tone = sa > 0.25f ? 1.0f : (sa < -0.25f ? -1.0f : BASE);
+                const uint32_t color = shade(tone, body);
+                *o++ = { m.x, m.y, m.z, color };
+                *rimOut++ = { e.x, e.y, e.z, color & 0x00ffffffu };
             }
         }
         if (count) {
