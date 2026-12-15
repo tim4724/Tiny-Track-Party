@@ -396,6 +396,9 @@ void ploughBanks(Theme& t) {
 // the snow cup: the user sent it back as too plain (round 45). Glacier's dog
 // team and the pieces' cargo sledges stay.
 void powderResort(Theme& t) {
+  // Clear morning sky over the red and blue slalom gates.
+  t.sky[0] = 0x1e78cd; t.sky[1] = 0x94defd; t.sky[2] = 0xffeed2;
+  t.fog = 0xb6ddf7; t.groundBase = 0xdcecff;
   t.props.scatterDensity = 0.18f;
   t.road.kerbA = 0xf75655; t.road.kerbB = 0x458ade;
   t.gantry.pylon = t.road.kerbB; t.gantry.hasRings = true; t.gantry.rings = 0xff5040;
@@ -404,9 +407,11 @@ void powderResort(Theme& t) {
 }
 
 // Flurry is a frozen lake below a village: open snow round the ice (fewer
-// pines, which also pays for the lake on the long view down its middle leg);
-// its one snowman is the set's, on the lake.
+// pines, which also pays for the lake on the long view down its middle leg).
 void flurryLake(Theme& t) {
+  // Late sun above the lake, peach at the horizon and lilac in the shade.
+  t.sky[0] = 0x737bce; t.sky[1] = 0xffd6c3; t.sky[2] = 0xffedd7;
+  t.fog = 0xf6e2e0; t.groundBase = 0xe6e2fc;
   ploughBanks(t);
   t.scenery.density = 0.42f;
   t.props.scatterDensity = 0.28f;
@@ -417,6 +422,9 @@ void flurryLake(Theme& t) {
 // Glacier is wild ice: no cabin, no village leavings and no trees (open
 // snow, where the penguins read), rock the ice dropped.
 void penguinGlacier(Theme& t) {
+  // Turquoise sky and blue ice behind the white penguin bibs.
+  t.sky[0] = 0x057ba9; t.sky[1] = 0x8ce6ec; t.sky[2] = 0xe8ffff;
+  t.fog = 0xb4e4ee; t.groundBase = 0xcbecf8;
   t.landmarks.clear();
   // No tree grows on a glacier (the penguins' climate, not the pines'): no
   // spot rolls one, and the snow biome has no boulder palette, so the seeded
@@ -438,6 +446,9 @@ void penguinGlacier(Theme& t) {
 // orange and black like the avalanche poles that mark a road through a
 // slide path.
 void avalanchePass(Theme& t) {
+  // Approaching storm. Keep the rescue orange clear against slate blue.
+  t.sky[0] = 0x3f5098; t.sky[1] = 0x9ab3cf; t.sky[2] = 0xd7dbf1;
+  t.fog = 0xc1cee4; t.groundBase = 0xd8e2f5;
   ploughBanks(t);
   t.gantry.pylon = 0xff7e44; t.gantry.hasRings = true; t.gantry.rings = 0x38383d;
   snowProps(t, { { "snow-pile", 0.85f, 1.0f, 0.6f, false, false }, { "set-snow-log", 0.15f, 1.0f, 0.2f, false, true } });
@@ -470,11 +481,11 @@ void playroomSlick(Theme& t, const std::string& track) {
 void playroomTrack(Theme& t, const std::string& track) {
   if (track == "skysnake") {
     // the board-game room: cream over lagoon green, tangerine curtains, pine boards
-    room(t, 0xffefcf, 0x489e99, 0xf3a232, 0x9a7b55, 0xd6b07c);
+    room(t, 0xffefcf, 0x3a9394, 0xf3a232, 0x9a7b55, 0xd6b07c);
     t.gantry.pylon = 0x5cb168; t.gantry.finial = 0xf2c14e;
   } else if (track == "skyline") {
     // a city-night nursery: dusk blue over navy, curtains the yellow of lit windows, pale ash boards
-    room(t, 0x728bd6, 0x25397e, 0xffc52f, 0xfbf6ec, 0xc2b49c);
+    room(t, 0x556baf, 0x24316c, 0xffc52f, 0xfbf6ec, 0xc2b49c);
     t.gantry.pylon = 0x5a8fd8; t.gantry.finial = 0xfff6eb;
     // the skyway's U stands on stacked toy blocks in two of the rails' blues,
     // so under a town of coloured blocks they read as the track's own
@@ -486,7 +497,7 @@ void playroomTrack(Theme& t, const std::string& track) {
     t.props.scatterDensity = 0.14f;
   } else if (track == "helix") {
     // the workshop: pale aqua over teal, the marbles' purple at the window, walnut boards
-    room(t, 0xb6ebdf, 0x197e80, 0x9a5add, 0x5b4a3a, 0xa87c54);
+    room(t, 0x9fded7, 0x197e80, 0x9a5add, 0x5b4a3a, 0xa87c54);
     t.gantry.pylon = 0xa878e8; t.gantry.finial = 0xe66a5a;
     // the skyway and both spirals stand on one plain connector blue: a
     // striped stack is a station of the marble run, and posts banded in two
@@ -498,7 +509,7 @@ void playroomTrack(Theme& t, const std::string& track) {
     t.scenery.clutterDensity = 0.05f;
   } else if (track == "gauntlet") {
     // the castle's hall: pale stone over stone grey, heraldic red on a gold rod, grey oak boards
-    room(t, 0xffe2b9, 0x747c9e, 0xcd3038, 0xd9a441, 0xb5a288);
+    room(t, 0xffdeac, 0x67698d, 0xcd3038, 0xd9a441, 0xb5a288);
     t.gantry.pylon = 0xe66a5a; t.gantry.finial = 0xf2c14e;
     // the bridge past the ring stands on the castle's stacked toy blocks
     t.structureStack = { 0xe66a5a, 0x5a8fd8, 0xf2c14e, 0x6cbf6c };
@@ -532,6 +543,7 @@ void lawnTrees(Theme& t, std::initializer_list<std::pair<const char*, float>> mi
 void backyardTrack(Theme& t, const std::string& track) {
   if (track != "ribbon" && track != "pretzel" && track != "tangle" && track != "cloverleaf") return;
   t.landmarks.clear();
+  if (track == "ribbon" || track == "cloverleaf") t.hills = { 0x54b759, 0x3e9f64, 0x85cd54 };
   // The balloon is the fete's: one sky per track (Pretzel's is its kites).
   if (track != "ribbon") t.balloon.panels.clear();
   // Nothing scattered on the verge: a hay bale alone on the lawn belonged to
@@ -541,6 +553,8 @@ void backyardTrack(Theme& t, const std::string& track) {
   t.props.scatter = { { 0, 1.0f, 0.34f, 0.08f, false, true } };
   t.props.scatterDensity = 0.0f;
   if (track == "ribbon") {
+    t.sky[0] = 0x217dd3; t.sky[1] = 0x93dcff; t.sky[2] = 0xfff3cd;
+    t.fog = 0xb5e6f4;
     // The village: fewer wildflowers (a patch costs more vertices than a
     // cottage) and a few fewer trees, so the village fits the frame the
     // washing lines had.
@@ -553,6 +567,8 @@ void backyardTrack(Theme& t, const std::string& track) {
     t.gantry.pylon = 0xf8f8fb; t.gantry.finial = 0x339cf2;
     t.pier.cap = 0x339cf2;
   } else if (track == "pretzel") {
+    t.sky[0] = 0x137fca; t.sky[1] = 0x89dce9; t.sky[2] = 0xffe9a6;
+    t.fog = 0xcce5c5;
     // The children's summer. Timber kerbs and gantry, the treehouse's.
     // Fewer wildflowers: the road lies on the lawn, so its whole verge is
     // open to them.
@@ -567,9 +583,11 @@ void backyardTrack(Theme& t, const std::string& track) {
     lawnTrees(t, { { "set-tree-oak", 1.0f } });
     t.scenery.density = 0.85f;
     t.scenery.mixTree = 0.85f;
-    t.hills = { 0x8ec555, 0x78ac4a, 0xabd560 };
-    t.groundBase = 0x7ab543;
+    t.hills = { 0x6ab551, 0x529e52, 0x85c75b };
+    t.groundBase = 0x65b355;
   } else if (track == "tangle") {
+    t.sky[0] = 0x2167ac; t.sky[1] = 0x84cfd7; t.sky[2] = 0xe8f8e6;
+    t.fog = 0x99d8d1;
     // The mill's water meadows: open grass mown along the stream, so the
     // stream reads across it, fewer trees and wildflowers (the hose's lawn
     // used to keep both off half the map), the hay made. Meadow-green kerbs
@@ -584,6 +602,8 @@ void backyardTrack(Theme& t, const std::string& track) {
     t.gantry.pylon = 0x2bb673; t.gantry.finial = 0xffc044;
     t.pier.cap = 0x2bb673;
   } else if (track == "cloverleaf") {
+    t.sky[0] = 0x497bd1; t.sky[1] = 0xc6deff; t.sky[2] = 0xffe6d3;
+    t.fog = 0xe1d8f3;
     // The park: the gantry in the climbing frame's blue. Fewer wildflowers,
     // as on Pretzel: the road lies on the grass, its verge open to them.
     t.scenery.clutterDensity = 0.15f;
@@ -610,7 +630,8 @@ Theme canyonTheme() {
   // the rock's, turning blue just over the mesas (skyCurve) instead of
   // meeting the dust halfway up the frame as a mauve.
   t.sky[0] = 0x0998e8; t.sky[1] = 0xffc096; t.sky[2] = 0xffeda9;
-  t.skyCurve = 0.23f;
+  // Leave a band of pale light between the mesas and the high sky.
+  t.skyCurve = 0.42f;
   t.fog = 0xffc8a5;
   t.boost = 0x7a4fd0;  // violet — teal/aqua washes out in the sand-fog
   t.hemi = { 0xffeedd, 0xb9825e, 2.15f };
@@ -698,16 +719,24 @@ void canyonTrack(Theme& t, const std::string& track) {
   const PropStamp sage = { 6, 0.0f, 1.1f, 0.5f };
   const auto with = [&](PropStamp p, float w) { p.w = w; return p; };
   if (track == "wash") {
+    t.sky[0] = 0xb29db5; t.sky[1] = 0xffdfb8; t.sky[2] = 0xffebb5;
+    t.fog = 0xf8c497;
     t.props.scatter = { { 2, 0.44f, 1.6f, 0.6f }, { 3, 0.36f, 1.4f, 0.5f }, with(sage, 0.2f) };
   } else if (track == "gulch") {
+    t.sky[0] = 0x976f98; t.sky[1] = 0xffca98; t.sky[2] = 0xffdc96;
+    t.fog = 0xffc29a;
     t.structure = 0x8a6a46;  // timber, like the mine's own trestles
     t.pier = { PIER_TIMBER, 0, 0, 0x6e5236, 0, 0 };
     t.props.scatter = { { 0, 0.3f, 0.6f, 0.2f, false, true }, { 1, 0.26f, 0.3f, 0.08f, false, true },
                         { 3, 0.3f, 1.4f, 0.5f }, with(sage, 0.14f) };
   } else if (track == "crag") {
+    t.sky[0] = 0xc3a3a8; t.sky[1] = 0xffda9f; t.sky[2] = 0xffe4af;
+    t.fog = 0xfac596;
     t.props.scatter = { { 4, 0.26f, 0.6f, 0.25f, false, true }, { 1, 0.14f, 0.3f, 0.08f, false, true },
                         { 2, 0.26f, 1.5f, 0.6f }, { 3, 0.2f, 1.4f, 0.5f }, with(sage, 0.14f) };
   } else if (track == "sidewinder") {
+    t.sky[0] = 0x946b94; t.sky[1] = 0xffba95; t.sky[2] = 0xffca87;
+    t.fog = 0xf3b591;
     t.props.scatter = { { 5, 0.2f, 2.4f, 0.4f, true, true }, { 2, 0.36f, 1.5f, 0.6f },
                         { 3, 0.3f, 1.4f, 0.5f }, with(sage, 0.14f) };
   }
