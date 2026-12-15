@@ -56,12 +56,12 @@
       "file": "tvos/countdown.jpg",
       "w": 1920,
       "h": 1080,
-      "bytes": 536057,
-      "capturedAt": "2026-12-11T15:01:15.171Z",
-      "gitSha": "a50fbf0d",
+      "bytes": 541762,
+      "capturedAt": "2026-12-15T16:58:52.323Z",
+      "gitSha": "dc2e037c",
       "deviceName": "TTP Shots Apple TV 4K",
       "deviceKind": "simulator",
-      "deviceId": "A3B5B13E-6FAE-4BBA-B7DA-19FD840065E6"
+      "deviceId": "F86B87A4-B836-47F3-937C-EC44AEE995DA"
     },
     {
       "scenario": "countdown",
@@ -442,12 +442,12 @@
       "file": "tvos/monster.jpg",
       "w": 1920,
       "h": 1080,
-      "bytes": 353558,
-      "capturedAt": "2026-12-11T18:31:36.932Z",
-      "gitSha": "1255b050",
+      "bytes": 362575,
+      "capturedAt": "2026-12-15T16:58:53.714Z",
+      "gitSha": "dc2e037c",
       "deviceName": "TTP Shots Apple TV 4K",
       "deviceKind": "simulator",
-      "deviceId": "6229338E-C563-4A54-BEDD-C0FCFA1E351A"
+      "deviceId": "F86B87A4-B836-47F3-937C-EC44AEE995DA"
     },
     {
       "scenario": "monster",
@@ -550,12 +550,12 @@
       "file": "tvos/race-backyard.jpg",
       "w": 1920,
       "h": 1080,
-      "bytes": 390469,
-      "capturedAt": "2026-12-11T15:01:16.350Z",
-      "gitSha": "a50fbf0d",
+      "bytes": 392315,
+      "capturedAt": "2026-12-15T16:58:52.882Z",
+      "gitSha": "dc2e037c",
       "deviceName": "TTP Shots Apple TV 4K",
       "deviceKind": "simulator",
-      "deviceId": "A3B5B13E-6FAE-4BBA-B7DA-19FD840065E6"
+      "deviceId": "F86B87A4-B836-47F3-937C-EC44AEE995DA"
     },
     {
       "scenario": "race-backyard",
@@ -586,12 +586,12 @@
       "file": "tvos/race-beach.jpg",
       "w": 1920,
       "h": 1080,
-      "bytes": 363305,
-      "capturedAt": "2026-12-11T15:01:15.962Z",
-      "gitSha": "a50fbf0d",
+      "bytes": 371168,
+      "capturedAt": "2026-12-15T16:58:52.496Z",
+      "gitSha": "dc2e037c",
       "deviceName": "TTP Shots Apple TV 4K",
       "deviceKind": "simulator",
-      "deviceId": "A3B5B13E-6FAE-4BBA-B7DA-19FD840065E6"
+      "deviceId": "F86B87A4-B836-47F3-937C-EC44AEE995DA"
     },
     {
       "scenario": "race-beach",
@@ -622,12 +622,12 @@
       "file": "tvos/race-canyon.jpg",
       "w": 1920,
       "h": 1080,
-      "bytes": 176098,
-      "capturedAt": "2026-12-11T15:01:16.548Z",
-      "gitSha": "a50fbf0d",
+      "bytes": 175796,
+      "capturedAt": "2026-12-15T16:58:53.065Z",
+      "gitSha": "dc2e037c",
       "deviceName": "TTP Shots Apple TV 4K",
       "deviceKind": "simulator",
-      "deviceId": "A3B5B13E-6FAE-4BBA-B7DA-19FD840065E6"
+      "deviceId": "F86B87A4-B836-47F3-937C-EC44AEE995DA"
     },
     {
       "scenario": "race-canyon",
@@ -658,12 +658,12 @@
       "file": "tvos/race-playroom.jpg",
       "w": 1920,
       "h": 1080,
-      "bytes": 452172,
-      "capturedAt": "2026-12-11T15:01:16.740Z",
-      "gitSha": "a50fbf0d",
+      "bytes": 380830,
+      "capturedAt": "2026-12-15T16:58:53.248Z",
+      "gitSha": "dc2e037c",
       "deviceName": "TTP Shots Apple TV 4K",
       "deviceKind": "simulator",
-      "deviceId": "A3B5B13E-6FAE-4BBA-B7DA-19FD840065E6"
+      "deviceId": "F86B87A4-B836-47F3-937C-EC44AEE995DA"
     },
     {
       "scenario": "race-playroom",
@@ -694,12 +694,12 @@
       "file": "tvos/race-snow.jpg",
       "w": 1920,
       "h": 1080,
-      "bytes": 268463,
-      "capturedAt": "2026-12-11T15:01:16.170Z",
-      "gitSha": "a50fbf0d",
+      "bytes": 273342,
+      "capturedAt": "2026-12-15T16:58:52.710Z",
+      "gitSha": "dc2e037c",
       "deviceName": "TTP Shots Apple TV 4K",
       "deviceKind": "simulator",
-      "deviceId": "A3B5B13E-6FAE-4BBA-B7DA-19FD840065E6"
+      "deviceId": "F86B87A4-B836-47F3-937C-EC44AEE995DA"
     },
     {
       "scenario": "race-snow",
@@ -946,12 +946,12 @@
       "file": "tvos/rocket.jpg",
       "w": 1920,
       "h": 1080,
-      "bytes": 389243,
-      "capturedAt": "2026-12-11T18:31:36.708Z",
-      "gitSha": "1255b050",
+      "bytes": 397375,
+      "capturedAt": "2026-12-15T16:58:53.454Z",
+      "gitSha": "dc2e037c",
       "deviceName": "TTP Shots Apple TV 4K",
       "deviceKind": "simulator",
-      "deviceId": "6229338E-C563-4A54-BEDD-C0FCFA1E351A"
+      "deviceId": "F86B87A4-B836-47F3-937C-EC44AEE995DA"
     },
     {
       "scenario": "rocket",
