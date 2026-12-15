@@ -1379,8 +1379,19 @@ drives toward it.
 
 **A cheaper antialias.** `ttp_display_antialias` is a switch whose saving is the
   offscreen scene BUFFER, not the FXAA filter, so a shorter span or a 3-tap filter
-  chases the small half: the decision is BINARY. **Both TV shells turn it off**;
-  the web keeps it. What vpresent's custom shader buys is the pass count.
+  chases the small half. **Android TV turns it off**, the Apple TV runs MSAA
+  cells (mode 2, below) and the web keeps FXAA. What vpresent's custom shader
+  buys is the pass count.
+- **MSAA on a tiler goes through our own per-cell targets, nothing else.** Mode 2
+  (`CellTarget`) gives each cell a 4-sample target over single-sample textures
+  and copies them on in the one present pass. Two Filament routes measured and
+  rejected on the A10X: a 4x MSAA SWAP CHAIN (`CONFIG_MSAA_4_SAMPLES`) is cheap
+  but corrupts split screen, because a memoryless attachment cannot be
+  loaded, so each later pass resolves undefined samples over the partial tiles
+  of the ones before; and View MSAA (`setMultiSampleAntiAliasingOptions`) adds
+  an intermediate plus a blit onto the swap chain PER VIEW, several times the
+  cost of the whole mode-2 path. The mode's own measurements sit beside the switch
+  (ttp_display.h).
 - **Approximating a transcendental** over a full-screen surface: a fitted
   replacement for the sRGB `pow` measured no faster — which is why the encode
   left the fragment stage altogether (above) rather than getting cheaper.

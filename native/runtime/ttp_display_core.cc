@@ -875,7 +875,7 @@ const double* ttp_display_profile(void) {
 }
 
 void ttp_display_antialias(int on) {
-    if (g_disp && g_disp->renderer) g_disp->renderer->setAntialias(on != 0);
+    if (g_disp && g_disp->renderer) g_disp->renderer->setAntialias(on);
 }
 
 const char* ttp_display_detail(const char* platform, const char* ask) {

@@ -480,12 +480,19 @@ public:
     // See ttp_display_gpu_ms for which platforms answer and which do not.
     double gpuMs() const { return mGpuMs; }
 
-    // The full-screen antialias pass, and with it the offscreen scene buffer it
-    // exists to filter. See ttp_display_antialias.
-    void setAntialias(bool on) {
-        if (mAntialias == on) return;
+    // The antialias pass, and with it the offscreen buffers it reads: 0 off,
+    // 1 FXAA over the one scene buffer, 2 MSAA cells (each cell into its own
+    // 4x target, copied on by the same present pass with FXAA off). See
+    // ttp_display_antialias.
+    void setAntialias(int mode) {
+        const bool on = mode != 0, msaa = mode == 2;
+        if (mAntialias == on && mMsaaCells == msaa) return;
         mAntialias = on;
-        if (!on) destroySceneTarget();   // ~8 MB at 1080p, and nothing reads it now
+        mMsaaCells = msaa;
+        // Whichever buffers the old mode held; the frame path ensures the new
+        // mode's lazily.
+        destroySceneTarget();
+        destroyCellTargets();
     }
 
     // Block until the driver thread has executed everything recorded so far —
@@ -954,6 +961,44 @@ private:
     utils::Entity mPresentQuad;
     filament::VertexBuffer* mPresentVB = nullptr;
     filament::IndexBuffer* mPresentIB = nullptr;
+    // MSAA CELLS (setAntialias 2). Each cell draws into ITS OWN target, built
+    // with 4 samples over single-sample textures: on a tiler the samples live
+    // in memoryless tile storage and resolve into `color` as each tile stores
+    // (Filament's Metal sidecar). One target per cell because a memoryless
+    // attachment cannot be loaded: a second pass into a shared target would
+    // resolve undefined samples over the first one's partial tiles. The present
+    // view then copies every cell on in ONE pass, a quad per cell with FXAA
+    // off. Rebuilt when the cell layout or the canvas changes.
+    struct CellTarget {
+        filament::Texture* color = nullptr;
+        filament::RenderTarget* rt = nullptr;
+        filament::MaterialInstance* mi = nullptr;
+        filament::VertexBuffer* vb = nullptr;
+        utils::Entity quad;
+    };
+    std::vector<CellTarget> mCellTargets;
+    // One depth texture per distinct cell size, shared by the cells of that
+    // size: depth is discarded at the end of every cell's pass and the cells
+    // draw one after another, so they never need it at the same time.
+    std::vector<filament::Texture*> mCellDepths;
+    // The rects (canvas px, bottom-left origin) the set was built for: a cell
+    // grid, or one whole-canvas rect for an overview.
+    std::vector<CellRect> mCellTargetRects;
+    filament::Scene* mCellPresentScene = nullptr;
+    filament::IndexBuffer* mCellQuadIB = nullptr;
+    // True when the set matches `rects`; rebuilds it when it does not.
+    bool ensureCellTargets(const std::vector<CellRect>& rects);
+    void destroyCellTargets();
+    // The one present pass: every cell's resolved buffer copied into place.
+    void presentCellTargets();
+    // The rects this frame's views draw into: the fitted grid, the whole
+    // canvas for an overview (TTP_FRAME_OVERVIEW, or no views at all).
+    std::vector<CellRect> frameRects(const TtpFrameInput& input) const;
+    // BEFORE beginFrame: the antialias pass's targets for this frame. A
+    // surface material instance is committed once a frame, in beginFrame
+    // (Filament's Engine::prepare), so one created after it would draw its
+    // first frame on uniforms that never reached the GPU.
+    void prepareAntialiasTargets(const TtpFrameInput& input);
     // Size the scene buffer to the canvas (no-op when it already fits), and
     // stand up the present view on first use. Both no-op without vpresent.
     void ensureSceneTarget();
@@ -1001,7 +1046,7 @@ private:
     uint32_t mOverlayUsed = 0;
     // FOLDED: the quads live in the main scene and each race cell draws its
     // own inside its pass (voverlay.mat says how), and mOverlayView does not
-    // render. Unfolded (a present pass: antialias) they live in mOverlayScene.
+    // render. Unfolded (FXAA, which would filter them) they live in mOverlayScene.
     bool mOverlayFolded = false;
     void ensureOverlay();
     // Next pooled quad, placed at (x, y, w, h) in DEVICE pixels with a TOP-LEFT
@@ -2567,6 +2612,7 @@ private:
     double mProfile[kProfCount] = {};
     double mGpuMs = 0.0;
     bool mAntialias = true;
+    bool mMsaaCells = false;
     uint32_t mWidth = 0;
     uint32_t mHeight = 0;
     filament::math::float3 mFogColor = { 0, 0, 0 }; // linear; set at scene build

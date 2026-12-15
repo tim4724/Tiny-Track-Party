@@ -425,11 +425,12 @@ void TtpRenderer::resize(uint32_t width, uint32_t height) {
     // Called between frames, which is the only safe place to swap the scene
     // buffer: render() must never find a size mismatch, so rebuild it here.
     destroySceneTarget();
+    destroyCellTargets();
     // Only where the antialias pass will actually read it: with AA off (the
     // Android shell) this allocated a full-surface RGBA8+depth on EVERY
-    // adaptive-scale move, for nothing — the frame path re-ensures it lazily
-    // whenever post-processing is on (renderCells).
-    if (mAntialias) ensureSceneTarget();
+    // adaptive-scale move, for nothing. The frame path ensures whichever targets
+    // its mode needs (prepareAntialiasTargets).
+    if (mAntialias && !mMsaaCells) ensureSceneTarget();
 }
 
 void TtpRenderer::updateCamera() {
@@ -2982,6 +2983,12 @@ TtpRenderer::~TtpRenderer() {
     }
 #endif
     if (!mEngine) return;
+    // FIRST: destroySceneTarget re-binds the present instance to the white
+    // texture before freeing the scene buffer, so it must run while that
+    // texture still exists (it is destroyed with the other shared textures
+    // below).
+    destroySceneTarget();
+    destroyCellTargets();
     releaseScene();
     // The engine is going away, so no frame will ever age these out. This is
     // the one teardown that still has to pay the fence — and the only one where
@@ -3020,7 +3027,8 @@ TtpRenderer::~TtpRenderer() {
     delete mNames; // outlives the loader: it holds the name components
     mNames = nullptr;
     if (mMatProvider) { mMatProvider->destroyMaterials(); delete mMatProvider; }
-    destroySceneTarget();
+    if (mCellPresentScene) mEngine->destroy(mCellPresentScene);
+    if (mCellQuadIB) mEngine->destroy(mCellQuadIB);
     if (mPresentView) mEngine->destroy(mPresentView);
     if (mPresentScene) mEngine->destroy(mPresentScene);
     if (mPresentCamera) {

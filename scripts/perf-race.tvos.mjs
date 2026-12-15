@@ -95,7 +95,7 @@ const flag = (name) => process.argv.includes(`--${name}`);
  *   --device <udid>  an explicit devicectl device
  *   --features 0x…   TTP_FEAT_* ablation mask (ttp_display.h); absent = the
  *                    shipped picture
- *   --aa 0|1         force the full-screen antialias pass off or on; absent
+ *   --aa 0|1|2       force the antialias pass off, FXAA or MSAA cells; absent
  *                    leaves the renderer's own default
  *   --tags 0         take the name tags out (Android: `debug.ttp.tags 0`)
  *   --panel 0        measure without the readout drawn over the picture

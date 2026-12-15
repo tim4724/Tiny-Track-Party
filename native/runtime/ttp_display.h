@@ -778,7 +778,16 @@ TTP_ABI double ttp_display_still_fade_ms(void);
  * 15.3 ms without, and a full lobby 91.2 against 78.5. A whole 60 Hz budget is
  * 16.7 ms, so on that device the antialiasing alone is most of a frame.
  *
- * The shell decides, because affordability is a fact about ITS device. */
+ * The shell decides, because affordability is a fact about ITS device.
+ *
+ * 2 is MSAA CELLS: every cell draws into its own 4x target and the same present
+ * pass copies them on with the filter off (TtpRenderer.h, CellTarget). On a
+ * tiler the samples never leave tile memory, and it smooths sub-pixel edges
+ * (distant rails, poles, the road's rim) that FXAA cannot see. Measured on the
+ * Apple TV (A10X) at native 4K, Avalanche, GPU ms: 4 players 10.1 off, 13.4
+ * FXAA, 12.3 MSAA cells; 1 player 5.9 off, 10.3 MSAA cells. The overlay rides
+ * inside the cells in this mode, so the frame makes ONE pass onto the drawable
+ * (each full-surface pass there is a load and a store of the whole 4K buffer). */
 TTP_ABI void ttp_display_antialias(int on);
 
 /* THE DETAIL TIER (ttp/detail.h): "full", the world as authored, or "lite",

@@ -200,11 +200,11 @@ final class DisplayHost {
     private static let featurePin =
         UInt32(max(0, UserDefaults.standard.integer(forKey: "ttpFeatures")))
 
-    /// `-ttpAntialias <0|1>` takes the full-screen filter out of the frame, and
-    /// the offscreen scene buffer with it — so the arm prices BOTH halves, the
-    /// buffer's store and vpresent's read. Absent, this platform passes 0: the
-    /// pass is OFF here as it is on Android TV, and the measurement that decided
-    /// it sits beside the call in `attach`.
+    /// `-ttpAntialias <0|1|2>` picks the antialias pass (ttp_display_antialias:
+    /// off, FXAA, MSAA cells); 0 takes the offscreen buffers out of the frame
+    /// with it — so the arm prices BOTH halves, the buffer's store and
+    /// vpresent's read. Absent, this platform passes 2 (MSAA cells);
+    /// why sits beside the call in `attach`.
     ///
     /// Presence is `object(forKey:)`, not a sentinel value: the argument domain
     /// holds `0` and "unset" as different things and 0 is a meaningful arm.
@@ -356,24 +356,17 @@ final class DisplayHost {
         if boundSession != 0 { ttp_display_bind(boundSession) }
         if lastCardMask != 0 { ttp_display_cell_cards(lastCardMask) }
         if let mode = lastCamMode { ttp_display_camera(mode) }
-        // NO FULL-SCREEN ANTIALIAS PASS ON THIS PLATFORM, the same call Android
-        // TV makes and a different balance of the same trade. Measured on
-        // AppleTV6,2 at 4 players / native 4K with a real GPU timer: the switch
-        // is worth 1.8 ms of a 16.68 ms budget (13.67 -> 11.83), and ablating
-        // vpresent's fragment to a passthrough puts only ~0.3 of that in the
-        // FILTER — the rest is
-        // the offscreen 4K buffer's store and vpresent's read (see
-        // vpresent.mat). So turning it off buys a whole frame's worth of
-        // headroom and gives up very little: at native there is no upscale to
-        // magnify a stair-step, and vpresent's span is tuned for buffers the
-        // compositor stretches. It also buys RUNGS, which is what this ladder
-        // converts into picture — the same reason Android takes it.
+        // MSAA CELLS ON THIS PLATFORM (ttp_display_antialias 2): the distant
+        // road rim, rails and poles are thinner than a pixel and crawl, which
+        // FXAA cannot see, and on this tiler 4x MSAA per cell costs less than
+        // FXAA did. The measurements sit beside the switch (ttp_display.h).
+        // Android TV keeps it off: its Vulkan path has no cheap MSAA, and the
+        // filter costs it a step of render scale.
         //
-        // UNCONDITIONAL, not gated on being near native. A gate would ship
-        // something nobody looked at: what was judged on the television is this,
-        // at every rung. The pin still overrides, so `--aa 1` measures it back
-        // on without a build.
-        ttp_display_antialias(Int32(Self.antialiasPin ?? 0))
+        // UNCONDITIONAL, not gated on players or rung: what was judged on the
+        // television is this, at every rung. The pin still overrides, so
+        // `--aa 0|1` measures the other arms without a build.
+        ttp_display_antialias(Int32(Self.antialiasPin ?? 2))
         // THE DETAIL TIER, decided in C++ from the platform: full here, the world
         // as authored (the lite tier is the Android TV box's), unless
         // `-ttpDetail` asks. Before the first build, which meshes it.
@@ -390,17 +383,16 @@ final class DisplayHost {
     /// Tell the renderer the surface changed size. The caller sets
     /// `layer.drawableSize` first (the view does).
     ///
-    /// **Between frames, never inside one.** `TtpRenderer::resize` does
-    /// `destroySceneTarget(); ensureSceneTarget();`, and the first of those
-    /// calls `flushAndWait()` — which on Metal blocks on the driver thread. A
-    /// resize asked for from inside the frame callback is deferred to the top of
-    /// the next tick rather than run there.
+    /// **Between frames, never inside one.** `TtpRenderer::resize` drops the
+    /// antialias targets (and under FXAA blocks on the driver thread to do it).
+    /// A resize asked for from inside the frame callback is deferred to the top
+    /// of the next tick rather than run there.
     func resize(size: CGSize) {
         guard isAttached else { return }
         // Latched on the size, not just called politely. `MetalSurfaceView` syncs
         // from every layout pass, and a layout pass is not a resize: without this
         // every SwiftUI update that touches the hierarchy would rebuild the
-        // renderer's targets and block on `flushAndWait`.
+        // renderer's targets.
         guard size != surfacePixels else { return }
         guard !inFrame else { pendingSize = size; return }
         applyResize(size)
@@ -415,9 +407,8 @@ final class DisplayHost {
         // (ttp_perf.h). Without this an output-mode switch leaves 4K frames
         // folded into a 1080p reading for the next two seconds.
         // AND THIS IS THE ONE THAT MATTERS TO THE SCALE, not the drop the rule
-        // already took when it decided. `TtpRenderer::resize` destroys the scene
-        // target, which `flushAndWait`s and blocks, so the resize ITSELF produces
-        // one very late present. Left in the window it lands in the frames that
+        // already took when it decided. The resize rebuilds the drawable and the
+        // renderer's targets, so it can produce a very late present ITSELF. Left in the window it lands in the frames that
         // decide the NEXT step: the rule reads it as the box still being late and
         // steps down again, each step stalling again. Measured as a visible
         // cascade down the ladder in a solo race, which is the whole of "it hangs

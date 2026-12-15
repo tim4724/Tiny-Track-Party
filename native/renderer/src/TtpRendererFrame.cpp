@@ -260,6 +260,10 @@ void TtpRenderer::ensurePresentQuad() {
     if (mPresentInstance || !mPresentMaterial) return;
     {
         mPresentInstance = mPresentMaterial->createInstance();
+        // The whole canvas, filtered (vpresent.mat): the MSAA cells' quads are
+        // the only instances that say otherwise.
+        mPresentInstance->setParameter("cell", math::float4{ 0.0f, 0.0f, 1.0f, 1.0f });
+        mPresentInstance->setParameter("fxaa", 1.0f);
         // No exposure parameter — the scene's inputs carry it (kGradeExposure,
         // TtpRendererImpl.h), and this pass only antialiases.
         // The fullscreen triangle, in clip space (vertexDomain:device), exactly
@@ -332,6 +336,141 @@ void TtpRenderer::destroySceneTarget() {
     mEngine->destroy(mSceneRT); mSceneRT = nullptr;
     mEngine->destroy(mSceneColor); mSceneColor = nullptr;
     mEngine->destroy(mSceneDepth); mSceneDepth = nullptr;
+}
+
+// One 4x target per cell of an n-cell layout, and its present quad. Called
+// before beginFrame (prepareAntialiasTargets), never inside a frame: an instance
+// created there would draw its first frame uncommitted. Every reference to the
+// old set (the cell views' targets, the quads in the present scene) is dropped
+// before it is destroyed, and Filament orders the destroys after the commands
+// already recorded against them.
+bool TtpRenderer::ensureCellTargets(const std::vector<CellRect>& rects) {
+    if (!mPresentMaterial || !mWidth || !mHeight || rects.empty()) return false;
+    auto same = [](const CellRect& a, const CellRect& b) {
+        return a.x == b.x && a.y == b.y && a.w == b.w && a.h == b.h;
+    };
+    if (rects.size() == mCellTargetRects.size()
+            && std::equal(rects.begin(), rects.end(), mCellTargetRects.begin(), same)) {
+        return true;
+    }
+    destroyCellTargets();
+    ensurePresentQuad();
+    if (!mCellPresentScene) mCellPresentScene = mEngine->createScene();
+    if (!mCellQuadIB) {
+        static const uint16_t idx[6] = { 0, 1, 2, 0, 2, 3 };
+        mCellQuadIB = IndexBuffer::Builder()
+                .indexCount(6).bufferType(IndexBuffer::IndexType::USHORT)
+                .build(*mEngine);
+        mCellQuadIB->setBuffer(*mEngine, IndexBuffer::BufferDescriptor(idx, sizeof(idx), nullptr));
+    }
+    const float W = (float) mWidth, H = (float) mHeight;
+    for (const CellRect& r : rects) {
+        if (!r.w || !r.h) { destroyCellTargets(); return false; }
+        CellTarget t;
+        // RGBA8 holding sRGB, as the scene buffer does (ensureSceneTarget).
+        t.color = Texture::Builder()
+                .width(r.w).height(r.h).levels(1)
+                .usage(Texture::Usage::COLOR_ATTACHMENT | Texture::Usage::SAMPLEABLE)
+                .format(Texture::InternalFormat::RGBA8)
+                .build(*mEngine);
+        Texture* depth = nullptr;
+        for (Texture* d : mCellDepths) {
+            if (d->getWidth() == r.w && d->getHeight() == r.h) depth = d;
+        }
+        if (!depth) {
+            depth = Texture::Builder()
+                    .width(r.w).height(r.h).levels(1)
+                    .usage(Texture::Usage::DEPTH_ATTACHMENT)
+                    .format(Texture::InternalFormat::DEPTH32F)
+                    .build(*mEngine);
+            mCellDepths.push_back(depth);
+        }
+        t.rt = RenderTarget::Builder()
+                .texture(RenderTarget::AttachmentPoint::COLOR, t.color)
+                .texture(RenderTarget::AttachmentPoint::DEPTH, depth)
+                .samples(4)
+                .build(*mEngine);
+        // The cell's rect in clip space; GL convention, bottom-left origin, as
+        // cellRect measures it.
+        const float x0 = 2.0f * r.x / W - 1.0f, x1 = 2.0f * (r.x + r.w) / W - 1.0f;
+        const float y0 = 2.0f * r.y / H - 1.0f, y1 = 2.0f * (r.y + r.h) / H - 1.0f;
+        auto* verts = new math::float4[4]{
+            { x0, y0, 1.0f, 1.0f }, { x1, y0, 1.0f, 1.0f },
+            { x1, y1, 1.0f, 1.0f }, { x0, y1, 1.0f, 1.0f },
+        };
+        t.vb = VertexBuffer::Builder()
+                .vertexCount(4).bufferCount(1)
+                .attribute(VertexAttribute::POSITION, 0,
+                        VertexBuffer::AttributeType::FLOAT4, 0, sizeof(math::float4))
+                .build(*mEngine);
+        t.vb->setBufferAt(*mEngine, 0, VertexBuffer::BufferDescriptor(verts,
+                4 * sizeof(math::float4),
+                [](void* p, size_t, void*) { delete[] static_cast<math::float4*>(p); }));
+        t.mi = mPresentMaterial->createInstance();
+        TextureSampler smp(TextureSampler::MinFilter::NEAREST, TextureSampler::MagFilter::NEAREST);
+        t.mi->setParameter("scene", t.color, smp);
+        t.mi->setParameter("texel", math::float2{ 1.0f / (float) r.w, 1.0f / (float) r.h });
+        t.mi->setParameter("cell", math::float4{ r.x / W, r.y / H, r.w / W, r.h / H });
+        t.mi->setParameter("fxaa", 0.0f);
+        t.quad = utils::EntityManager::get().create();
+        RenderableManager::Builder(1)
+                .boundingBox({ { 0, 0, 0 }, { 1, 1, 1 } })
+                .material(0, t.mi)
+                .geometry(0, RenderableManager::PrimitiveType::TRIANGLES, t.vb, mCellQuadIB, 0, 6)
+                .culling(false)
+                .castShadows(false).receiveShadows(false)
+                .build(*mEngine, t.quad);
+        mCellPresentScene->addEntity(t.quad);
+        mCellTargets.push_back(t);
+    }
+    mCellTargetRects = rects;
+    mPresentView->setViewport({ 0, 0, mWidth, mHeight });
+    return true;
+}
+
+std::vector<TtpRenderer::CellRect> TtpRenderer::frameRects(const TtpFrameInput& input) const {
+    if (input.viewCount == 0) return { CellRect{ 0, 0, mWidth, mHeight } };
+    std::vector<CellRect> rects(input.viewCount);
+    for (uint32_t i = 0; i < input.viewCount; i++) {
+        rects[i] = (input.flags & TTP_FRAME_OVERVIEW)
+                ? CellRect{ 0, 0, mWidth, mHeight } : cellRect(input.viewCount, i);
+    }
+    return rects;
+}
+
+void TtpRenderer::prepareAntialiasTargets(const TtpFrameInput& input) {
+    if (!mAntialias) return;
+    if (mMsaaCells) ensureCellTargets(frameRects(input));
+    else if (input.viewCount) ensureSceneTarget();
+}
+
+void TtpRenderer::presentCellTargets() {
+    // Re-bound every frame: a texture attached to a persistent target whose
+    // binding goes untouched can sample as zero on the A10X (the rubber
+    // layer's lesson, TtpRenderer.h, mSkidPix).
+    TextureSampler smp(TextureSampler::MinFilter::NEAREST, TextureSampler::MagFilter::NEAREST);
+    for (CellTarget& t : mCellTargets) t.mi->setParameter("scene", t.color, smp);
+    mPresentView->setScene(mCellPresentScene);
+    mRenderer->render(mPresentView);
+}
+
+void TtpRenderer::destroyCellTargets() {
+    if (mCellTargets.empty()) return;
+    for (View* v : mCellViews) v->setRenderTarget(nullptr);
+    mView->setRenderTarget(nullptr);
+    for (CellTarget& t : mCellTargets) {
+        mCellPresentScene->remove(t.quad);
+        mEngine->destroy(t.quad);
+        utils::EntityManager::get().destroy(t.quad);
+        mEngine->destroy(t.mi);
+        mEngine->destroy(t.vb);
+        mEngine->destroy(t.rt);
+        mEngine->destroy(t.color);
+    }
+    for (Texture* d : mCellDepths) mEngine->destroy(d);
+    mCellDepths.clear();
+    mCellTargets.clear();
+    mCellTargetRects.clear();
 }
 
 // Why a ring (three Views per cell on Vulkan, one elsewhere): a View's uniform
@@ -494,7 +633,10 @@ MaterialInstance* TtpRenderer::overlayQuad(float x, float y, float w, float h,
 void TtpRenderer::drawOverlay(const TtpFrameInput& input) {
     const uint32_t before = mOverlayUsed;
     mOverlayUsed = 0;
-    mOverlayFolded = !mAntialias;
+    // Folded into the cells (last in each cell's own pass) unless FXAA would
+    // filter it; MSAA cells copy their buffers 1:1, so the overlay rides inside
+    // them and the frame keeps a single pass onto the drawable.
+    mOverlayFolded = !mAntialias || mMsaaCells;
     if (mOverlayMaterial && input.hudCount && mWidth && mHeight) {
         // Every size here is a fraction of something this function can measure:
         // the cell and the canvas for the bar, the canvas alone for the rules.
@@ -3608,7 +3750,11 @@ void TtpRenderer::renderCells(const TtpFrameInput& input, double& tMark) {
         if (mOverlayFolded) {
             mView->setMaterialGlobal(3, float4{ 0.0f, 0.0f, (float) mWidth, (float) mHeight });
         }
+        // MSAA cells draw the overview as one whole-canvas cell.
+        const bool msaaCells = mAntialias && mMsaaCells && !mCellTargets.empty();
+        mView->setRenderTarget(msaaCells ? mCellTargets[0].rt : nullptr);
         mRenderer->render(mView);
+        if (msaaCells) presentCellTargets();
     } else {
         // Split-screen: same cell grid as the display (bestGrid ≈ square-ish,
         // row 0 on top — flipped here because GL viewports are bottom-left).
@@ -3620,7 +3766,13 @@ void TtpRenderer::renderCells(const TtpFrameInput& input, double& tMark) {
         // why the switch is here rather than a flag inside vpresent. See
         // ttp_display_antialias for the measurement that made it a switch.
         const bool post = mAntialias;
-        if (post) ensureSceneTarget();
+        // A CELL gets its tile of the fitted grid; an OVERVIEW gets the
+        // surface entire. The frame says which (TTP_FRAME_OVERVIEW) rather
+        // than this guessing from viewCount, which is 1 for both. The targets
+        // were built for these same rects before beginFrame
+        // (prepareAntialiasTargets).
+        const std::vector<CellRect> rects = frameRects(input);
+        const bool msaaCells = post && mMsaaCells && !mCellTargets.empty();
         ensureCells(input.viewCount);
         // This frame's ring slot, the same for every cell.
         const uint32_t slot = mCellRingAt;
@@ -3633,12 +3785,7 @@ void TtpRenderer::renderCells(const TtpFrameInput& input, double& tMark) {
             for (View* cv : mCellViews) if (cv) cv->setVisibleLayers(kFeatAll, mFeatureMask);
         }
         for (uint32_t i = 0; i < input.viewCount; i++) {
-            // A CELL gets its tile of the fitted grid; an OVERVIEW gets the
-            // surface entire. The frame says which (TTP_FRAME_OVERVIEW) rather
-            // than this guessing from viewCount, which is 1 for both.
-            const CellRect rect = (input.flags & TTP_FRAME_OVERVIEW)
-                    ? CellRect{ 0, 0, mWidth, mHeight }
-                    : cellRect(input.viewCount, i);
+            const CellRect rect = rects[i];
             View* v = mCellViews[i * mCellRing + slot];
             Camera* cam = mCellCameras[i];
             // Every cell into the one scene buffer, each in its own sub-rect.
@@ -3646,8 +3793,15 @@ void TtpRenderer::renderCells(const TtpFrameInput& input, double& tMark) {
             // (depth still clears per view), so the cells accumulate instead of
             // wiping each other — the same thing three does with one target and
             // per-cell viewport + scissor.
-            v->setRenderTarget(post ? mSceneRT : nullptr);
-            v->setViewport({ rect.x, rect.y, rect.w, rect.h });
+            // MSAA cells: the cell owns its whole target, so it draws at the
+            // origin and the present quad puts it in place.
+            if (msaaCells) {
+                v->setRenderTarget(mCellTargets[i].rt);
+                v->setViewport({ 0, 0, rect.w, rect.h });
+            } else {
+                v->setRenderTarget(post ? mSceneRT : nullptr);
+                v->setViewport({ rect.x, rect.y, rect.w, rect.h });
+            }
             // The folded overlay's cell, in canvas pixels — voverlay.mat.
             if (mOverlayFolded) {
                 v->setMaterialGlobal(3, float4{ (float) rect.x, (float) rect.y,
@@ -3721,8 +3875,14 @@ void TtpRenderer::renderCells(const TtpFrameInput& input, double& tMark) {
             mRenderer->render(v);
             mProfile[kProfCellRender] += ttpNowMs() - tMark; tMark = ttpNowMs();
         }
-        // One pass for the whole canvas: FXAA over the already-graded colours.
-        if (post && mSceneRT) mRenderer->render(mPresentView);
+        // One pass for the whole canvas: FXAA over the already-graded colours,
+        // or (MSAA cells) every cell's resolved buffer copied into place.
+        if (msaaCells) {
+            presentCellTargets();
+        } else if (post && mSceneRT) {
+            mPresentView->setScene(mPresentScene);
+            mRenderer->render(mPresentView);
+        }
     }
     // The cell overlay goes on LAST, over the graded canvas — see voverlay.mat
     // for why it is past the grade and not inside it.
@@ -4213,6 +4373,7 @@ bool TtpRenderer::frame(const TtpFrameInput& input, bool draw) {
     // the backend thread is that frame's bound. The second hands it
     // beginFrame's own work the same way.
     if (mAndroidGl) mEngine->flush();
+    prepareAntialiasTargets(input);
     // Frame pacing. beginFrame() drops a frame when the GPU is behind — it waits
     // on a fence from two frames ago, and on WEB that fence signals late enough
     // that it dropped ~38% of frames on an idle GPU. The cost is a stale canvas

@@ -48,7 +48,13 @@ material {
     parameters : [
         { type : sampler2d, name : scene, precision : medium },
         // 1 / drawing-buffer px — FXAA steps in real texels, like three's
-        { type : float2,    name : texel, precision : high }
+        { type : float2,    name : texel, precision : high },
+        // The quad's rect on the canvas, in [0,1] uv (x, y, w, h; bottom-left
+        // origin), and whether to filter. The full-screen triangle is
+        // (0, 0, 1, 1) and 1; an MSAA cell's quad (TtpRenderer::CellTarget) is
+        // its own rect and 0: it copies its resolved buffer into place.
+        { type : float4,    name : cell,  precision : high },
+        { type : float,     name : fxaa }
     ],
     variables : [ uv ],
     vertexDomain : device,
@@ -65,7 +71,10 @@ vertex {
     void materialVertex(inout MaterialVertexInputs material) {
         // clip xy [-1,1] → uv [0,1], through the backend's render-target
         // convention (identity on GL, flipped on Metal/Vulkan).
-        material.uv.xy = uvToRenderTargetUV(getPosition().xy * 0.5 + 0.5);
+        // Into the quad's own buffer: canvas uv less the cell's origin, over
+        // its size (identity for the full-screen triangle).
+        highp vec4 cell = materialParams.cell;
+        material.uv.xy = uvToRenderTargetUV((getPosition().xy * 0.5 + 0.5 - cell.xy) / cell.zw);
     }
 }
 
@@ -112,6 +121,11 @@ fragment {
         highp vec2 uv = variable_uv.xy;
         highp vec2 texel = materialParams.texel;
         vec3 mC = displayed(uv);
+        // An MSAA cell is antialiased already: copy it.
+        if (materialParams.fxaa < 0.5) {
+            material.emissive = vec4(mC, 0.0);
+            return;
+        }
         vec3 nw = displayed(uv + vec2(-1.0, -1.0) * texel);
         vec3 ne = displayed(uv + vec2( 1.0, -1.0) * texel);
         vec3 sw = displayed(uv + vec2(-1.0,  1.0) * texel);

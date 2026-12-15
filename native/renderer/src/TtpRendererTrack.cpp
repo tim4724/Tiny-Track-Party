@@ -5693,7 +5693,7 @@ bool TtpRenderer::buildScene(const std::string& key, const ttp::RaceTrack& geo,
     // the target, and building it here was what left the present instance
     // holding a texture the next gated resize would free (see
     // destroySceneTarget). The frame path re-ensures lazily when AA is on.
-    if (mAntialias) ensureSceneTarget();
+    if (mAntialias && !mMsaaCells) ensureSceneTarget();
     // No "track.bin" gate here any more, and nothing replaces it: the scene is
     // a function of `geo` and `theme`, both of which the caller HAS (they are
     // C++ objects, not payloads that might be missing). An empty roster is a
