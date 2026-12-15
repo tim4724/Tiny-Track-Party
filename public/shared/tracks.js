@@ -619,12 +619,12 @@ export const TRACKS = {
       // terraces and folds), each painted green to the kerb: a form's own
       // tint fades out toward its foot, which left a green cap on bare sand
       { kind: 'ridge', u: 0.23928, lat: -29, r: 26, h: 12, top: 0.15, near: 0.5 },
-      { kind: 'paint', u: 0.23928, lat: -29, r: 22, w: 5, tint: 0x6faa62 },
+      { kind: 'paint', u: 0.23928, lat: -29, r: 22, w: 5, tint: 0x28be7b },
       { kind: 'ridge', u: 0.78523, lat: -26.8, len: 6, r: 22, h: 7, top: 0.15, near: 0.5 },
-      { kind: 'paint', u: 0.78523, lat: -26.8, len: 6, r: 20, w: 5, tint: 0x6faa62 },
+      { kind: 'paint', u: 0.78523, lat: -26.8, len: 6, r: 20, w: 5, tint: 0x34c674 },
       // the knoll at the waist (the piece brings it: SET_GROUND), green to
       // the kerb
-      { kind: 'paint', u: 0.5007, lat: 16, len: 14, r: 9, w: 5, tint: 0x6faa62 },
+      { kind: 'paint', u: 0.5007, lat: 16, len: 14, r: 9, w: 5, tint: 0x21b27d },
       { kind: 'clear', u: 0.5007, lat: 16, len: 14, r: 11 },
       // the lifeboat station's swell of sand over the beach, at the height of
       // the hop the road comes over beside it (lower, only its roof and flag
