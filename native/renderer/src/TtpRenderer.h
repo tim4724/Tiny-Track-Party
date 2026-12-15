@@ -662,6 +662,7 @@ private:
     filament::Texture* mCloudCoverage = nullptr;
     bool mCloudsOnDome = false;
     void prepareCloudSky(const TrackBin& track);
+    void placeClouds(const TtpFrameInput& input);
     // How far inside its unit sphere the dome's nearest facet sits (the
     // cosines of a facet's half-angles), for the sky band's fit
     // (orientCellBillboards); the lite tier builds the dome coarser.

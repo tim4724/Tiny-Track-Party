@@ -3721,16 +3721,13 @@ void TtpRenderer::releaseAmbientCull() {
     mAmbCullCap = 0;
 }
 
-void TtpRenderer::renderCells(const TtpFrameInput& input, double& tMark) {
-    const TtpViewInput* views = ttp_frame_views(&input);
-    // Feature ablation, off until a caller asks for it: the tag pass has moved
-    // every renderable off bit 0 onto its group's, so from here the view's
-    // visible layers are what decides. Bits 0 and 1 are left alone — 1 is the
-    // shadow bake's caster set, and its view filters on that alone.
-    if (mFeatureTagged) mView->setVisibleLayers(kFeatAll, mFeatureMask);
-    // The far forms (LodRange) are every race cell's trade past that cell's
-    // own gate; only the overviews draw every near range.
-    const bool lods = input.viewCount > 0 && (input.flags & TTP_FRAME_OVERVIEW) == 0;
+// The clouds move onto the sky dome for a Lite split, and off it again. Called
+// before beginFrame, never inside a frame: beginFrame is where Filament commits
+// material instances, so one made after it draws its first frame with no
+// descriptor set. Vulkan then samples garbage, which hung the Google TV
+// Streamer's GPU on the first 4-player frame. Filament's only sign is the log
+// line "Descriptor set (handle=4294967295) ... was set between begin/endRenderPass".
+void TtpRenderer::placeClouds(const TtpFrameInput& input) {
     const bool cloudSky = isLiteSplit(input) && mCloudSkyMaterial && !mClouds.empty()
             && !mSkyDome.entity.isNull() && (mFeatureMask & kFeatSky);
     if (cloudSky != mCloudsOnDome) {
@@ -3741,6 +3738,18 @@ void TtpRenderer::renderCells(const TtpFrameInput& input, double& tMark) {
         for (Mesh& cloud : mClouds) setMeshInScene(cloud, !cloudSky);
         mCloudsOnDome = cloudSky;
     }
+}
+
+void TtpRenderer::renderCells(const TtpFrameInput& input, double& tMark) {
+    const TtpViewInput* views = ttp_frame_views(&input);
+    // Feature ablation, off until a caller asks for it: the tag pass has moved
+    // every renderable off bit 0 onto its group's, so from here the view's
+    // visible layers are what decides. Bits 0 and 1 are left alone — 1 is the
+    // shadow bake's caster set, and its view filters on that alone.
+    if (mFeatureTagged) mView->setVisibleLayers(kFeatAll, mFeatureMask);
+    // The far forms (LodRange) are every race cell's trade past that cell's
+    // own gate; only the overviews draw every near range.
+    const bool lods = input.viewCount > 0 && (input.flags & TTP_FRAME_OVERVIEW) == 0;
     if (!lods) {
         chooseLods(float3{ 0 }, 0.0f, 0.0f, 0.0f);
         chooseCuts(float3{ 0 }, 0.0f);
@@ -4374,6 +4383,7 @@ bool TtpRenderer::frame(const TtpFrameInput& input, bool draw) {
     // beginFrame's own work the same way.
     if (mAndroidGl) mEngine->flush();
     prepareAntialiasTargets(input);
+    placeClouds(input);
     // Frame pacing. beginFrame() drops a frame when the GPU is behind — it waits
     // on a fence from two frames ago, and on WEB that fence signals late enough
     // that it dropped ~38% of frames on an idle GPU. The cost is a stale canvas
