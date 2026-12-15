@@ -198,9 +198,12 @@ jobs:
       #
       # A commit while other changes are in review cancels that review and
       # resubmits everything together (Play's default; the action has no switch
-      # for it), so don't tag while a production release is in review.
+      # for it). To tag while a production release is in review, set the repo
+      # variable HOLD_PLAY to true first: the bundle is still built and kept as
+      # this run's artifact, to be published by hand once the review is over.
       - name: Publish TV bundle to Play (tv:beta)
         id: play
+        if: vars.HOLD_PLAY != 'true'
         continue-on-error: true
         uses: r0adkll/upload-google-play@e738b9dd8f2476ea806d921b64aacd24f34515a5 # v1.1.5
         with:
