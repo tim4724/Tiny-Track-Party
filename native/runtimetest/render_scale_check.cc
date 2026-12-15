@@ -726,6 +726,59 @@ int main() {
       }
     }
     {
+      // THE RESULTS BOARD'S FRAMES ARE NOT THE RACE'S. A stall for as long as
+      // the field coasts under it leaves the next race on the rung this one
+      // held, and a smooth board earns no step up either.
+      const auto cheap = [](double) { return 1.0; };
+      for (int told = 1; told >= 0; told--) {
+        Box b;
+        b.cells = 4;
+        b.ctl.scene(b.t);
+        b.race(40, k4K, cheap);
+        b.everyNth = 3;
+        for (int i = 0; i < 15; i++) {
+          if (told) b.ctl.coasted();
+          b.race(1, k4K, cheap);
+        }
+        b.everyNth = 1;
+        if (told) {
+          nearly(b.lines(k4K), 2160.0, "a stall under the board steps nothing down");
+          b.everyNth = 3;
+          b.race(kDownMinSec + 1, k4K, cheap);
+          check(b.lines(k4K) < 2160.0, "…and the same stall after it does");
+          b.everyNth = 1;
+          const double low = b.lines(k4K);
+          for (int i = 0; i < kUpSec + 3; i++) {
+            b.ctl.coasted();
+            b.race(1, k4K, cheap);
+          }
+          nearly(b.lines(k4K), low, "a clean board climbs nothing");
+        } else {
+          check(b.lines(k4K) < 2160.0, "…where the same stall in a race does (the control)");
+        }
+      }
+      // A BAR THAT RUNS OUT UNDER THE BOARD climbs nothing on the clean run the
+      // race left behind.
+      for (int told = 1; told >= 0; told--) {
+        Box b;
+        b.cells = 4;
+        b.ctl.scene(b.t);
+        b.everyNth = 3;
+        for (int i = 0; i < 30 && b.lines(k4K) > 2159.0; i++) b.race(1, k4K, cheap);
+        b.everyNth = 1;
+        nearly(b.lines(k4K), 1620.0, "native is lost and barred");
+        b.race((int) kBarSec - 10, k4K, cheap);
+        nearly(b.lines(k4K), 1620.0, "…for the rest of a clean race");
+        for (int i = 0; i < 20; i++) {
+          if (told) b.ctl.coasted();
+          b.race(1, k4K, cheap);
+        }
+        nearly(b.lines(k4K), told ? 1620.0 : 2160.0,
+               told ? "the bar runs out under the board and nothing climbs"
+                    : "…where the same seconds in a race do (the control)");
+      }
+    }
+    {
       // A STRAY SKIP DOES NOT BAR THE CLIMB BACK. The ceiling holds with a late
       // frame every second or so, and an outside stall steps it down: a clean
       // second allows a stray, so the climb back is not owed a perfect page.

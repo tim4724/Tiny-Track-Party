@@ -98,6 +98,12 @@ class RenderScaleController {
     resizedMs_ = tMs;
   }
 
+  // THE FIELD IS COASTING UNDER THE RESULTS BOARD (ttp_coast, every tick). The
+  // second it falls in is not judged, late or clean, and the clean run ends: the
+  // board is full-screen chrome over the scene, so what a frame costs under it
+  // says nothing about the rung the next race can hold.
+  void coasted() { coasted_ = true; }
+
   // Re-decide, at most once per kScalePollMs. Answers whether the point MOVED,
   // and writes the new one to `out`.
   //
@@ -197,6 +203,7 @@ class RenderScaleController {
   double sceneMs_ = 0;
   bool resized_ = false;     // resized() has been called at all
   double resizedMs_ = 0;
+  bool coasted_ = false;     // coasted() since the last poll
   double lastPollMs_ = 0;
   bool halfRate_ = false;
   bool offered_ = false;

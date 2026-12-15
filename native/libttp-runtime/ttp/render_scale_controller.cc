@@ -80,7 +80,12 @@ bool RenderScaleController::poll(double tMs, RenderScaleLimits limits,
   // hidden tab, a stalled loop: the next present's gap carries the late one).
   const std::vector<double> gaps = mon.takeGaps();
   const bool resizing = resized_ && tMs - resizedMs_ < kScaleResizeGraceSec * 1000.0;
-  if (!gaps.empty() && !resizing && tMs - sceneMs_ >= kScaleSceneGraceSec * 1000.0) {
+  const bool coasting = coasted_;
+  coasted_ = false;
+  // …and the race's clean run ends with it, or a bar running out under the
+  // board would climb on it.
+  if (coasting) cleanRun_ = 0;
+  if (!gaps.empty() && !resizing && !coasting && tMs - sceneMs_ >= kScaleSceneGraceSec * 1000.0) {
     const double due = pointPeriodMs(point_, limits);
     int lateNow = 0, vsyncs = 0;
     for (double g : gaps) {

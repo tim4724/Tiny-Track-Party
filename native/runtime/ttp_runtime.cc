@@ -33,6 +33,7 @@
 #include "ttp/shot_hold.h"
 #include "ttp/theme.h"
 #include "ttp/race_track_json.h"
+#include "ttp/render_scale_controller.h"
 #include "ttp/schematic.h"
 #include "ttp/json_parse.h"
 #include "ttp/json_read.h"
@@ -1391,6 +1392,7 @@ void ttp_hold_end(int h, int on) {
 void ttp_coast(int h, double dtMs) {
   RuntimeSession* rs = get(h);
   if (!rs || !rs->session || !rs->session->ended()) return;
+  ttp::rt::renderScale().coasted();
   AudioMute silent;
   const size_t queued = rs->outQueue.size();
   rs->driveBots();   // a bot the DNF ladder cut off is still racing

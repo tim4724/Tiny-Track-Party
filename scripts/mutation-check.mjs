@@ -557,8 +557,8 @@ export const MUTATIONS = [
     // slow while it builds steps down off its own loading.
     name: 'render-scale/grace-judged',
     file: 'native/libttp-runtime/ttp/render_scale_controller.cc',
-    find: 'if (!gaps.empty() && !resizing && tMs - sceneMs_ >= kScaleSceneGraceSec * 1000.0) {',
-    replace: 'if (!gaps.empty() && !resizing) {',
+    find: 'if (!gaps.empty() && !resizing && !coasting && tMs - sceneMs_ >= kScaleSceneGraceSec * 1000.0) {',
+    replace: 'if (!gaps.empty() && !resizing && !coasting) {',
     expect: 'render_scale',
   },
   {
@@ -568,6 +568,23 @@ export const MUTATIONS = [
     file: 'native/libttp-runtime/ttp/render_scale_controller.cc',
     find: 'const bool resizing = resized_ && tMs - resizedMs_ < kScaleResizeGraceSec * 1000.0;',
     replace: 'const bool resizing = false;',
+    expect: 'render_scale',
+  },
+  {
+    // The results board's frames price the board. Judged, its frost stepped the
+    // Apple TV's split down a rung before the cup's next race.
+    name: 'render-scale/board-judged',
+    file: 'native/libttp-runtime/ttp/render_scale_controller.cc',
+    find: 'const bool coasting = coasted_;',
+    replace: 'const bool coasting = false;',
+    expect: 'render_scale',
+  },
+  {
+    // …and the race's clean run climbed on the first bar to run out under it.
+    name: 'render-scale/board-climbs',
+    file: 'native/libttp-runtime/ttp/render_scale_controller.cc',
+    find: 'if (coasting) cleanRun_ = 0;',
+    replace: '(void) coasting;',
     expect: 'render_scale',
   },
   {
