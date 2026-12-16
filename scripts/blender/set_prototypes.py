@@ -1674,7 +1674,7 @@ def boat(at, yaw, hull, trim=0xfff6eb, L=0.95):
     b((0.4, 0.05, L * 0.82), 0, 0.165, -L * 0.08, trim)
     b((0.3, 0.06, 0.08), 0, 0.17, 0.0, 0x9a7b55)                            # the thwart
 
-def umbrella(at, r, h, colors, gores=8, *, split_back=False):
+def umbrella(at, r, h, colors, gores=8, *, panel=poly):
     """A beach umbrella: a pole and a canopy of gores in alternating colours,
     peaked over the pole and falling to its rim. A gore is wound to face the
     sky (poly()'s reversed twin is the same face and is dropped: wound the
@@ -1687,7 +1687,7 @@ def umbrella(at, r, h, colors, gores=8, *, split_back=False):
         a0, a1 = i / gores * 2 * math.pi, (i + 1) / gores * 2 * math.pi
         rim0 = (x + math.cos(a0) * r, y + h - 0.1, z + math.sin(a0) * r)
         rim1 = (x + math.cos(a1) * r, y + h - 0.1, z + math.sin(a1) * r)
-        poly([top, rim1, rim0], [(0, 1, 2)], colors[i % len(colors)], split_back=split_back)
+        panel([top, rim1, rim0], [(0, 1, 2)], colors[i % len(colors)])
 
 def palm(at, h=2.4, lean=0.3, yaw=0.0, trunk=0x9a7b55, sink=0.0):
     """A palm in the kit's manner, as tall as the beach's own (1.8 to 3): a
@@ -14981,17 +14981,18 @@ def road_keeper():
     ra = math.atan2(2.9 - 2.2, W)
     rl = (W + 0.72) / math.cos(ra)
     KEEP0 = set(bpy.context.scene.objects)
-    snowy(box((rl - 0.05, 0.42, D + 0.67), (sx - 0.33 * math.sin(ra), 2.55 + 0.33 * math.cos(ra), szc), 0xeef4f9, roll=-ra), 0.6)
+    casework((rl - 0.05, 0.42, D + 0.67), (sx - 0.33 * math.sin(ra), 2.55 + 0.33 * math.cos(ra), szc),
+             'snow', 0.17, roll=-ra)
     for k in range(5):
         box((0.36, 0.12, 0.12), (x0 - 0.18, 2.08, szc - 1.5 + 0.75 * k), 0x6e4a32)
     bld_door((x0, 0.0, 2.2), math.pi, 0x6e4a32, trim=0xfff6eb, w=0.8, h=1.5)
     bld_window((x0, 1.35, 0.8), math.pi, w=0.9, h=0.6, trim=None)
     for s in (-1, 1):
         bld_plate((x0, 1.05, 0.8 + s * 0.57), math.pi, 0.055, 0.6, 0.22, RED)
+    # One continuous post under the paint. Lean it against the shed.
+    bands = [(0.36 * (j + 1), ('red', 'cream')[j % 2]) for j in range(5)]
     for k in range(2):
-        for j in range(5):
-            box((0.12, 0.36, 0.12), (x0 - 0.5 + 0.09 * j, 0.2 + 0.36 * j, 3.0 + 0.24 * k), 0xff5040 if j % 2 == 0 else 0xfff6eb,
-                roll=-0.24)
+        casework((0.12, bands[-1][0], 0.12), (x0 - 0.32, 0.92, 3.0 + 0.24 * k), bands, 0, roll=0.24)
     for o in bpy.context.scene.objects:                             # small and square: no chamfer to pay for
         if o not in KEEP0 and o.type == 'MESH' and max(o.dimensions) < 1.2:
             o['chamfer'] = 0
@@ -15003,9 +15004,7 @@ def road_keeper():
     box((0.1, 1.0, 0.1), (2.3, 0.5, 4.1), 0x7a5a3a, roll=0.3)
     box((0.3, 0.3, 0.06), (2.45, 0.9, 4.1), 0x868ba1, roll=0.3)
     for k in range(4):                                              # spare marker poles against the shed
-        for j in range(5):
-            box((0.12, 0.36, 0.12), (1.45 + 0.09 * j, 0.2 + 0.36 * j, -0.5 + 0.26 * k), 0xff5040 if j % 2 == 0 else 0xfff6eb,
-                roll=-0.24)
+        casework((0.12, bands[-1][0], 0.12), (1.63, 0.92, -0.5 + 0.26 * k), bands, 0, roll=0.24)
     cyl(0.42, 1.5, (-0.2, 0.55, -1.0), 0xfff6eb, segs=10, axis='across', stem=True)
     for dx in (0.25, 1.05):
         box((0.16, 0.6, 0.9), (-0.2 + dx, 0.3, -1.0), DARK)
@@ -20139,7 +20138,7 @@ def footbridge(at, span=4.0, w=1.6):
                 pitch=math.atan2(yb - ya, b - a))
 
 @rounded_over()
-def ore_cart(at, yaw=0.0, ore=True, ore_color=0xa8623f, k=1.0, parts='both'):
+def ore_cart(at, yaw=0.0, ore=True, ore_color=0xa8623f, k=1.0, parts='both', wheel_sides=10):
     """A mine cart on rails along its local Z, 1.9 long at k 1: a tub
     flaring to its rim on a frame, four spoked wheels' worth of disc under
     it, ore heaped in it. `parts` 'tub' or 'chassis' builds one half (the
@@ -20157,7 +20156,7 @@ def ore_cart(at, yaw=0.0, ore=True, ore_color=0xa8623f, k=1.0, parts='both'):
         box((0.86 * k, 0.14 * k, 1.7 * k), at2(0, 0.44, 0), 'slate', yaw=yaw)                   # the frame
         for sx in (-1, 1):
             for sz in (-1, 1):
-                cyl(0.28 * k, 0.14 * k, at2(sx * 0.52 - (0.14 if sx > 0 else 0), 0.28, sz * 0.58), ROPE, segs=10, axis='across', yaw=yaw)
+                cyl(0.28 * k, 0.14 * k, at2(sx * 0.52 - (0.14 if sx > 0 else 0), 0.28, sz * 0.58), ROPE, segs=wheel_sides, axis='across', yaw=yaw)
     if ore and parts != 'chassis':
         rock_lump(0.58 * k, at2(0, 1.3, 0), ore_color, (0.9, 0.5, 1.35), yaw, seed=x)
 
@@ -20674,10 +20673,11 @@ def flood_gauge():
     WRACK = (0x8a6a46, 'bark', 0x9a7b55)
     def build():
         box((0.24, 2.95, 0.24), (-0.1, 1.475, 0.0), 0x8a6a46)                   # the post
-        box((0.1, 2.75, 0.85), (0.07, 1.435, 0.0), 'white')                       # the board on its road face
-        for k in range(5):                                                       # a band a foot
-            box((0.11, 0.18, 0.88), (0.085, 0.34 + 0.36 * k, 0.0), 'dark')
-        box((0.11, 0.81, 0.88), (0.085, 2.4, 0.0), 'red')                       # the ford is shut from here up
+        # Painted markings on a single enamel staff, readable from the road.
+        casework((0.14, 2.75, 0.88), (0.07, 1.435, 0), [(1.94, 'white'), (2.75, 'red')], 0.06)
+        for k in range(5):
+            y = 0.34 + 0.36 * k
+            plate_x(0.151, y - 0.09, y + 0.09, -0.37, 0.37 if k % 2 == 0 else 0.13, 'dark')
         with plain_parts():
             box((0.6, 0.14, 0.6), (-0.05, 0.05, 0.0), 'grey')                   # its footing
             # the snag: a branch the flood hung on the post, twigs downstream
@@ -25203,8 +25203,7 @@ def filling_station():
     for sx in (0.2, 2.6):
         for sz in (-1.1, 1.1):
             box((0.14, 1.4, 0.14), (sx, 0.7, sz), 'white')
-    box((3.0, 0.2, 2.8), (1.4, 1.5, 0), 'white')                                 # the canopy
-    box((3.06, 0.12, 2.86), (1.4, 1.36, 0), 0xc0392b)
+    casework((3.06, 0.34, 2.86), (1.4, 1.47, 0), [(0.12, 'red'), (0.34, 'cream')], 0.13)
     with plain_parts():
         for z in (-0.5, 0.5):                                                        # the pumps on their island
             box((0.3, 0.6, 0.26), (1.4, 0.38, z), 0xc0392b)
@@ -25212,9 +25211,9 @@ def filling_station():
             box((0.06, 0.06, 0.06), (1.58, 0.5, z), 'dark')
         box((0.6, 0.08, 1.6), (1.4, 0.04, 0), 'grey')
         for k, (x, z) in enumerate(((-0.6, 1.4), (-0.3, 1.6), (-0.9, 1.7))):          # oil drums
-            cyl(0.13, 0.34, (x, 0, z), 0x3f6fd1 if k % 2 else 0xc0392b, segs=8)
+            cyl(0.13, 0.34, (x, 0, z), 0x3f6fd1 if k % 2 else 0xc0392b, segs=6)
         for i in range(3):                                                           # a stack of tyres
-            cyl(0.2, 0.1, (-0.7, i * 0.1, -1.5), ROPE, segs=8)
+            cyl(0.2, 0.1, (-0.7, i * 0.1, -1.5), ROPE, segs=6, caps=i == 2)
         box((0.14, 3.0, 0.14), (2.6, 1.5, -2.6), 'slate')                            # the sign's pole
         with animated('anim_spin:a=y:w=0.9#s', (2.6, 3.3, -2.6)):
             # The oil drop sits in the hub of a winged tyre, visible
@@ -29635,18 +29634,21 @@ def round_die(x, y, z, s, yaw, body, pip, faces):
     """A soft foam die `s` a side standing at (x, y, z), turned `yaw`, its
     round pips on the four sides named in `faces` [(face, n)]."""
     with transformed((x, 0, z), yaw):
-        box((s, s, s), (x, y + s / 2, z), body)
+        # The corner cut ends before the outermost pip. Print the pips
+        # on the flat faces instead of standing a cylinder up for each.
+        die = box((s, s, s), (x, y + s / 2, z), body)
+        die['share'] = 0.082
+        circle = [(0.11 * s * math.cos(a), 0.11 * s * math.sin(a))
+                  for a in (i * math.pi / 4 for i in range(8))]
         for face, n in faces:
             nrm, right = FACES[face]
             for u, v in PIP[n]:
-                cx = x + nrm[0] * s / 2 + right[0] * u * 0.27 * s
-                cz = z + nrm[2] * s / 2 + right[2] * u * 0.27 * s
+                cx = x + nrm[0] * (s / 2 + 0.012) + right[0] * u * 0.27 * s
+                cz = z + nrm[2] * (s / 2 + 0.012) + right[2] * u * 0.27 * s
                 cy = y + s / 2 + v * 0.27 * s
-                h = 0.06
-                if face in ('+x', '-x'):
-                    cyl(0.11 * s, h, (cx - (h if face == '-x' else 0.0) + (-0.01 if face == '+x' else 0.01), cy, cz), pip, segs=8, axis='across')
-                else:
-                    cyl(0.11 * s, h, (cx, cy, cz - (h if face == '-z' else 0.0) + (-0.01 if face == '+z' else 0.01)), pip, segs=8, axis='along')
+                outline = [(cx + right[0] * du, cy + dv, cz + right[2] * du)
+                           for du, dv in circle]
+                skin(outline, [tuple(range(8))], pip, nrm)
 
 @piece(1.0)
 def dice_tower():
@@ -29804,11 +29806,13 @@ def game_pawns():
     # board and two already stood up into a tent.
     for i, c in enumerate((0xa878e8,) + tuple(TOY[1:])):       # purple for the set's red: the room's wall is red
         x, z = 0.35 * (i % 2), -4.4 + 2.5 * i
-        pawn((x, 0, z), c, k=1.3)
-        # A painted foot and a contrasting turned collar on each playing piece.
-        cyl(1.01, 0.16, (x, 0.16, z), 'cream', segs=10, caps=False)
-        cyl(0.58, 0.22, (x, 1.91, z), 'yellow', r2=0.51, segs=10)
-    box((2.5, 0.85, 1.8), (0.4, 0.425, 6.3), 0xe66a5a, yaw=0.25)                  # the pack, on its side
+        # Turn the foot and shoulder in one piece, including the painted rings.
+        tint = snap(c)
+        turned_post(x, z, [(0.96, 0, None), (0.99, 0.15, tint), (0.99, 0.29, 'cream'),
+                           (0.78, 0.45, tint), (0.53, 1.81, tint), (0.48, 2.03, 'yellow'),
+                           (0.34, 2.19, tint)], 8)
+        painted_oval((x, 2.67, z), (0.65, 0.65, 0.65), tint)
+    casework((2.5, 0.85, 1.8), (0.4, 0.425, 6.3), 'red', 0.15, base=False, yaw=0.25)
     box((0.06, 0.6, 1.3), (-0.84, 0.425, 6.62), 0xfdf4de, yaw=0.25)
     for k in range(7):                                                            # the spill, fanned out of its mouth
         a = -0.5 + 0.22 * k
@@ -30603,17 +30607,19 @@ def windup_robot(x, z, body, tag):
         box((0.32, 0.9, 0.3), (x, 1.45, z + sd * 0.82), TIN)
         with plain_parts():
             cyl(0.26, 0.27, (x, 0.87, z + sd * 0.82), 'yellow', segs=6)
-    box((0.9, 1.1, 1.3), (x, 1.35, z), body)
-    box((0.06, 0.5, 0.6), (x + 0.46, 1.4, z), 0xf2c14e)
-    box((0.06, 0.16, 0.16), (x + 0.5, 1.45, z - 0.15), 0xe66a5a)
-    box((0.06, 0.16, 0.16), (x + 0.5, 1.45, z + 0.15), 0x5a8fd8)
-    box((0.96, 0.9, 1.26), (x, 2.3, z), TIN)
+    casework((0.9, 1.1, 1.3), (x, 1.35, z), snap(body), 0.12)
+    plate_x(x + 0.461, 1.15, 1.65, z - 0.31, z + 0.31, 'yellow')
+    plate_x(x + 0.476, 1.36, 1.54, z - 0.24, z - 0.06, 'red')
+    plate_x(x + 0.476, 1.36, 1.54, z + 0.06, z + 0.24, 'blue')
+    casework((0.96, 0.9, 1.26), (x, 2.3, z), snap(TIN), 0.135)
     with plain_parts():
-        box((0.11, 0.46, 1.08), (x + 0.48, 2.41, z), 'slate')
+        box((0.11, 0.46, 0.98), (x + 0.48, 2.41, z), 'slate')
         for sd in (-1, 1):
-            cyl(0.16, 0.12, (x + 0.51, 2.41, z + sd * 0.26), 'yellow', segs=8, axis='across')
+            eye = [(x + 0.55, 2.41 + 0.16 * math.cos(a), z + sd * 0.26 + 0.16 * math.sin(a))
+                   for a in (i * math.pi / 4 for i in range(8))]
+            rowed(skin(eye, [tuple(range(8))], 'yellow', (1, 0, 0)), 0)
             box((0.57, 0.56, 0.24), (x, 2.31, z + sd * 0.68), body)
-    box((0.06, 0.08, 0.4), (x + 0.49, 2.05, z), 0x38383d)
+    plate_x(x + 0.493, 2.01, 2.09, z - 0.2, z + 0.2, 'dark')
     box((BAR, 0.45, BAR), (x, 2.9, z), 0x38383d)
     painted_oval((x, 3.18, z), (0.31, 0.31, 0.31), 'red')
     windup_key(x - 0.45, 1.4, z, tag)
@@ -30647,11 +30653,12 @@ def windup_knight(x, z, tabard, tag):
     for sd in (-1, 1):
         box((0.56, 0.28, 0.4), (x + 0.06, 0.14, z + sd * 0.3), 0x38383d)
         box((0.34, 0.75, 0.34), (x, 0.65, z + sd * 0.3), TIN)
-    box((0.8, 1.05, 1.15), (x, 1.5, z), tabard)
-    box((0.06, 0.6, 0.2), (x + 0.41, 1.55, z), 0xf2c14e)
-    box((0.06, 0.2, 0.6), (x + 0.41, 1.7, z), 0xf2c14e)
-    box((0.75, 0.8, 0.8), (x, 2.42, z), TIN)
-    box((0.06, 0.1, 0.55), (x + 0.38, 2.5, z), 0x2a2735)
+    casework((0.8, 1.05, 1.15), (x, 1.5, z), snap(tabard), 0.12)
+    plate_x(x + 0.41, 1.25, 1.85, z - 0.1, z + 0.1, 'yellow')
+    for dz in (-0.2, 0.2):
+        plate_x(x + 0.41, 1.6, 1.8, z + dz - 0.1, z + dz + 0.1, 'yellow')
+    casework((0.75, 0.8, 0.8), (x, 2.42, z), snap(TIN), 0.135)
+    plate_x(x + 0.387, 2.44, 2.56, z - 0.23, z + 0.23, 'dark')
     box((0.74, 0.39, 0.35), (x - 0.05, 2.98, z), tabard)
     box((0.35, 0.54, 0.34), (x - 0.46, 2.83, z), tabard, roll=-0.32)
     box((0.2, 1.0, 0.8), (x + 0.2, 1.5, z + 0.75), 0xfdf4de)
@@ -32929,14 +32936,14 @@ def snow_saplings():
         powder_drift(0.0, -0.5, 1.0, 2.05, 0.46, subdiv=1)
     draped('saplings', build)
 
-def cut_roll(at, yaw, radius, length, shell, core, row):
-    """Octagonal log or bale along local X. Each end is a single fan,
+def cut_roll(at, yaw, radius, length, shell, core, row, sides=8):
+    """Faceted log or bale along local X. Each end is a single fan,
     with the darker heart shaded into the same atlas ramp as its edge."""
-    faces = own_band(shell, (radius, 0, 9), (radius, length, 9), 8, 'side')
+    faces = own_band(shell, (radius, 0, 9), (radius, length, 9), sides, 'side')
     for y, side in ((0, -1), (length, 1)):
         rim, centre = (radius, y, row), (0, y, row + 14)
         a, b = (rim, centre) if side > 0 else (centre, rim)
-        faces += own_band(core, a, b, 8, side)
+        faces += own_band(core, a, b, sides, side)
     place(own_shell('roll', faces, smooth=True), at, yaw=yaw, roll=math.pi / 2)
 
 @piece(1.0)
@@ -33010,12 +33017,13 @@ def groomer():
             prism(outline, side * 0.74, 0.46, 'dark')
             for z in (-0.93, -0.31, 0.31, 0.93):
                 rim = [(side * 0.984, 0.23 + 0.205 * math.cos(a), z + 0.205 * math.sin(a))
-                       for a in (i * math.pi / 4 for i in range(8))]
-                rowed(skin(rim, [tuple(range(8))], 'grey', (side, 0, 0)), 9)
+                       for a in (i * math.pi / 3 for i in range(6))]
+                rowed(skin(rim, [tuple(range(6))], 'grey', (side, 0, 0)), 9)
             box((0.51, 0.09, 2.45), (side * 0.74, 0.55, 0.02), 'red')
             beam((side * 0.52, 0.42, -1.0), (side * 0.68, 0.24, -1.63), 0.13, 'grey')
         box((1.21, 0.41, 2.25), (0, 0.61, 0.04), 'red')
-        box((1.14, 0.38, 0.93), (0, 0.89, 0.68), 'slate')
+        prism([(0.215, 0.76), (0.215, 1.0), (0.295, 1.08), (1.065, 1.08),
+               (1.145, 1.0), (1.145, 0.76)], 0, 1.14, 'slate')
         # Raked windscreen with a light top and dark foot.
         cab = prism([(-1.16, 0.8), (0.17, 0.8), (0.11, 1.56), (-0.9, 1.56)], 0, 1.32, 'blue')
         cab['vrows'] = [26., 28., 6., 0.] * 2
@@ -33024,11 +33032,15 @@ def groomer():
             x = side * 0.65
             beam((x, 0.8, -1.16), (x, 1.56, -0.9), 0.105, 'red')
             box((0.095, 0.79, 0.13), (x, 1.16, 0.11), 'red')
-            rowed(box((0.25, 0.13, 0.12), (side * 0.42, 1.61, -0.97), 'cream'), 0)
-        box((1.49, 0.13, 1.16), (0, 1.59, -0.4), 'red')
+            rowed(skin([(side * 0.42 + dx, y, -0.995) for dx, y in
+                        ((-0.155, 1.515), (0.155, 1.515), (0.155, 1.6), (-0.155, 1.6))],
+                       [(0, 1, 2, 3)], 'cream', (0, 0, -1)), 0)
+        prism([(-0.98, 1.51), (-0.98, 1.6), (-0.91, 1.67), (0.11, 1.67),
+               (0.18, 1.6), (0.18, 1.51)], 0, 1.49, 'red')
         cyl(0.21, 0.27, (0, 1.65, -0.36), 'yellow', segs=6, smooth=True)
         for z in (0.44, 0.63, 0.82):
-            box((0.96, 0.07, 0.1), (0, 1.09, z), 'dark')
+            ground_poly([(-0.46, 1.094, z - 0.05), (0.46, 1.094, z - 0.05),
+                         (0.46, 1.094, z + 0.05), (-0.46, 1.094, z + 0.05)], [(0, 1, 2, 3)], 'dark')
         box((2.44, 0.67, 0.16), (0, 0.33, -1.67), 'grey', pitch=0.16)
         box((2.49, 0.12, 0.2), (0, 0.64, -1.72), 'yellow')
         box((1.92, 0.26, 0.43), (0, 0.23, 1.45), 'red')
@@ -33041,38 +33053,33 @@ def cocoa_hut():
     """Flurry's hot chocolate kiosk at the foot of the ski jump.
     A red enamel cup sits on the snowy ridge above the open hatch."""
     def build():
-        box((1.64, 1.85, 2.48), (0, 0.77, 0), 'brown')
-        box((0.08, 0.84, 1.88), (0.83, 1.08, 0), 'dark')
+        casework((1.64, 1.85, 2.48), (0, 0.77, 0), 'brown', 0.12, base=False, lid=False)
+        plate_x(0.84, 0.66, 1.5, -0.94, 0.94, 'dark')
         box((0.44, 0.1, 2.15), (0.98, 0.68, 0), 'tan')
         for side in (-1, 1):
             box((0.14, 1.65, 0.14), (0.83, 0.77, side * 1.05), 'palmwood')
-            win = box((0.88, 0.65, 0.08), (0, 1.03, side * 1.25), 'yellow')
-            win['ramp'] = 0.32
-            box((0.1, 0.7, 0.1), (0, 1.03, side * 1.27), 'brown')
+            for x in (-0.24, 0.24):
+                window_pane(x, 1.03, side * 1.254, 0.39, 0.65, 'yellow', side)
             box((1.35, 0.16, 2.95), (side * 0.59, 1.83, 0), 'red', roll=side * 0.37)
-            snowy(box((1.32, 0.17, 2.9), (side * 0.62, 1.97, 0), 'snow', roll=side * 0.37), 0.22)
+            casework((1.32, 0.19, 2.9), (side * 0.62, 1.97, 0), 'snow', 0.079, base=False, roll=side * 0.37)
         box((0.24, 0.88, 0.28), (-0.47, 2.08, 0.78), 'slate')
         snowy(box((0.34, 0.1, 0.36), (-0.47, 2.55, 0.78), 'snow'), 0.15)
         # Red enamel, a cream band, and three marshmallows on the cocoa.
-        cyl(0.63, 1.18, (0, 2.13, -0.31), 'red', r2=0.84, smooth=True, segs=10)
-        cyl(0.71, 0.15, (0, 2.44, -0.31), 'cream', r2=0.74, segs=10, caps=False)
-        cyl(0.87, 0.12, (0, 3.26, -0.31), 'cream', smooth=True, segs=10)
-        cyl(0.77, 0.05, (0, 3.36, -0.31), 'brown', smooth=True, segs=10)
+        turned_post(0, -0.31, [(0.58, 2.1, None), (0.71, 2.44, 'red'), (0.74, 2.59, 'cream'),
+                               (0.87, 3.26, 'red'), (0.83, 3.36, 'cream'), (0.75, 3.36, 'cream'),
+                               (0.73, 3.3, 'brown')], 10)
         tube([(0, 2.79 + 0.38 * math.sin(t), -0.99 - 0.54 * math.cos(t))
               for t in (math.pi * i / 6 for i in range(-3, 4))], 0.123, 'red', res=2, smooth=True, wire=True)
         for x, z, tilt in ((0.15, -0.59, 0.33), (-0.22, -0.22, -0.18), (0.32, -0.04, -0.36)):
             box((0.4, 0.36, 0.36), (x, 3.48, z), 'white', pitch=tilt, yaw=tilt)
-        # The candy stick is one rod with alternating bands along its lean.
-        for i in range(6):
-            def tip(j):
-                return (-0.18, 3.34 + 0.2 * j, 0.17 + 0.087 * j)
-            rod(tip(i), tip(i + 1), 0.109, ('red', 'cream')[i % 2], segs=6)
-        rowed(box((0.07, 0.37, 1.72), (0.881, 1.27, 0), 'yellow'), 8)
-        box((0.08, 0.07, 1.78), (0.892, 1.055, 0), 'tan')
-        for z, color in ((-0.64, 'cream'), (-0.37, 'red'), (0.49, 'cream')):
-            cyl(0.085, 0.19, (0.93, 1.08, z), color, segs=5, smooth=True)
+        # The striped stick is a single tube with only its top cap.
+        step = math.hypot(0.2, 0.087)
+        stick = turned_post(0, 0, [(0.109, i * step, ('cream', 'red')[i % 2]) for i in range(7)], 5)
+        place(stick, (-0.18, 3.26, 0.17), pitch=-math.atan2(0.087, 0.2))
+        rowed(plate_x(0.892, 1.09, 1.455, -0.86, 0.86, 'yellow'), 8)
+        plate_x(0.895, 1.02, 1.09, -0.89, 0.89, 'tan')
         for i, color in enumerate(('red', 'cream', 'red')):
-            cyl(0.08, 0.17, (1.02, 0.73, -0.64 + i * 0.23), color, segs=6, smooth=True)
+            cyl(0.08, 0.17, (1.02, 0.73, -0.64 + i * 0.23), color, segs=5, smooth=True)
         for i in range(4):
             box((0.16, 1.55, 0.09), (0.37 + i * 0.21, 0.7, -1.57), ('blue', 'yellow')[i // 2], pitch=-0.26)
         powder_drift(0, 1.38, 0.97, 0.64, 0.43, subdiv=1)
@@ -33093,11 +33100,12 @@ def ice_survey():
     the instrument box below the mast. The sample crates ride on a sled."""
     def build():
         cargo_sledge(0.0, -1.3, 'crates')
-        for i in range(5):
-            box((0.14, 0.68, 0.14), (0, 0.31 + i * 0.68, 1.04), ('red', 'white')[i % 2])
+        casework((0.14, 3.4, 0.14), (0, 1.67, 1.04),
+                 [(1.06, 'red'), (2.18, 'cream'), (3.4, 'red')], 0, base=False)
         for z in (0.26, 1.84):
             beam((0, 1.5, 1.04), (0, -0.06, z), 0.09, 'slate')
-        box((0.38, 0.58, 0.53), (0.14, 0.89, 1.04), 'orange')
+        casework((0.38, 0.58, 0.53), (0.14, 0.89, 1.04), 'orange', 0.07)
+        plate_x(0.344, 0.86, 1.06, 0.86, 1.22, 'slate')
         # Hinge the high edge to the mast, with a triangular bracket
         # under the lower edge. The panel slopes down towards the road.
         tilt = math.radians(35)
@@ -33114,7 +33122,7 @@ def ice_survey():
                 skin(cell, [(0, 1, 2, 3)], 'blue', (s, c, 0))['vrows'] = [5., 3., 16., 21.]
         box((0.09, 0.09, 1.31), (0, 3.2, 1.04), 'slate')
         for z in (0.41, 1.67):
-            cyl(0.13, 0.34, (0, 3.06, z), 'orange', r2=0.18, segs=6, smooth=True)
+            cyl(0.13, 0.34, (0, 3.06, z), 'orange', r2=0.18, segs=5, smooth=True)
         powder_drift(-0.2, 1.23, 0.86, 1.12, 0.37, subdiv=1)
     draped('survey', build)
 
@@ -33126,8 +33134,8 @@ def harbour_posts():
     def build():
         posts = ((0.26, -2.52, 1.15), (0, -0.76, 2.28), (-0.27, 1.24, 1.66), (-0.65, 2.85, 0.93))
         for i, (x, z, h) in enumerate(posts):
-            cyl(0.22, h + 0.27, (x, -0.27, z), 'brown', r2=0.19, segs=7, stem=True)
-            cyl(0.215, 0.14, (x, h - 0.16, z), 'cream', segs=7, smooth=True)
+            turned_post(x, z, [(0.22, -0.27, None), (0.19, h - 0.21, 'brown'),
+                               (0.22, h - 0.06, 'cream'), (0.16, h, 'cream')])
             if i:
                 a, b, _ = posts[i - 1]
                 tube(sag((a, 0.81, b), (x, 0.81, z), 0.34, n=4), 0.055, 'palmwood', res=2, smooth=True)
@@ -33179,6 +33187,91 @@ def ore_siding():
                                        flat=False, scale=(1.08, 0.87, 1.13), yaw=i))
     draped('siding', build)
 
+# The boxes beside the road are usually much wider than a car. Cut the
+# corners that break their outline, leaving the feet and the trim square.
+# Build the paint into the same shell so a stripe costs no hidden caps.
+def casework(size, at, paint, cut, *, base=True, lid=True, yaw=0.0, roll=0.0):
+    """Flat-sided case with clipped corners and a single 45-degree shoulder.
+    Paint is a swatch, or (height from the bottom, swatch) bands in order.
+    Use base=False on the ground, lid=False under a separate roof."""
+    w, h, d = size
+    c = min(cut, 0.24 * min(w, d), 0.42 * h)
+    x, z = w / 2, d / 2
+    path = [(x, -z + c), (x, z - c), (x - c, z), (-x + c, z),
+            (-x, z - c), (-x, -z + c), (-x + c, -z), (x - c, -z)]
+    if not c:
+        path = path[::2]
+    bands = [(h, paint)] if isinstance(paint, str) else paint
+    assert math.isclose(bands[-1][0], h)
+    faces = []
+    def ring(y, shade):
+        return [(a, y - h / 2, b, shade) for a, b in path]
+    if base:
+        faces.append((bands[0][1], ring(0, 27), 'base'))
+    low = 0
+    for high, tint in bands:
+        y = min(high, h - c if lid else h)
+        assert y > low
+        a, b = ring(low, 21 - 13 * low / h), ring(y, 17 - 13 * y / h)
+        for i in range(len(path)):
+            faces.append((tint, [a[i - 1], b[i - 1], b[i], a[i]], i))
+        low = y
+    if lid and not c:
+        faces.append((tint, ring(h, 1)[::-1], 'lid'))
+    elif lid:
+        # The inset top has four vertices. One triangle closes each
+        # mitre, with no second bevel loop on the hidden underside.
+        top = [(a, h / 2, b, 0) for a, b in ((x - c, -z + c), (x - c, z - c), (-x + c, z - c), (-x + c, -z + c))]
+        edge = ring(h - c, 5)
+        for i in range(4):
+            faces.append((tint, [edge[2 * i - 1], top[i], edge[2 * i]], 'corner'))
+            faces.append((tint, [edge[2 * i], top[i], top[(i + 1) % 4], edge[2 * i + 1]], 'edge'))
+        faces.append((tint, top[::-1], 'lid'))
+    return place(own_shell('case', faces), at, yaw=yaw, roll=roll)
+
+
+def striped_awning(at, reach, stripe, drop):
+    """One folded sheet over the counter. Seven alternating gores meet
+    edge to edge, with the underside and two end panels shared."""
+    front = reach / 2
+    back = -front
+    points = [(back, 0.18), (front - 0.12, -0.07), (front, -0.19),
+              (front, -drop), (front - 0.13, -drop), (front - 0.13, -0.23), (back, 0.04)]
+    faces = []
+    def seam(z):
+        return [(x, y, z, shade) for (x, y), shade in zip(points, (1, 2, 5, 11, 19, 21, 17))]
+    end = 3.5 * stripe
+    for j in range(7):
+        a, b = seam(j * stripe - end), seam((j + 1) * stripe - end)
+        for i in range(3):
+            faces.append(('cream' if j % 2 else 'red', [a[i], b[i], b[i + 1], a[i + 1]], i))
+    a, b = seam(-end), seam(end)
+    for i in range(3, len(a)):
+        k = (i + 1) % len(a)
+        faces.append(('red', [a[i], b[i], b[k], a[k]], i))
+    faces.extend([('red', a, 'end'), ('red', b[::-1], 'end')])
+    return place(own_shell('awning', faces), at)
+
+
+def turned_post(x, z, levels, sides=6):
+    """A post or drum with painted bands. Each (radius, height, colour)
+    gives the next ring and the paint up to it. Only the top needs a cap."""
+    faces = []
+    for i, ((r0, y0, _), (r1, y1, color)) in enumerate(zip(levels, levels[1:])):
+        faces += own_band(color, (r0, y0, 14), (r1, y1, 4), sides, i)
+    r, y, tint = levels[-1]
+    cap = [(a, b, c, 1) for a, b, c in own_ring(r, y, sides)]
+    faces.append((tint, cap[::-1], 'cap'))
+    return place(own_shell('turned', faces, smooth=True), (x, 0, z))
+
+
+def window_pane(x, y, z, width, height, color, side):
+    """Flat paint on an end wall, facing along the local Z axis."""
+    verts = [(x + sx * width / 2, y + sy * height / 2, z)
+             for sx, sy in ((-1, -1), (1, -1), (1, 1), (-1, 1))]
+    return rowed(skin(verts, [(0, 1, 2, 3)], color, (0, 0, side)), 3)
+
+
 # Near the road the eye has very little time to pick out a shape. Use
 # solid colours, short spans that can follow the bank, and a single
 # stationary draped mesh per group, shared by both detail tiers.
@@ -33190,14 +33283,14 @@ def harbour_rail():
     def build():
         for i, z in enumerate((-3.6, -1.6, 0.4, 2.4, 4.4)):
             h = 2.48 if i == 1 else 1.14
-            cyl(0.23, h, (0, -0.06, z), 'palmwood', segs=6, stem=True)
-            cyl(0.26, 0.32, (0, h - 0.34, z), 'white', segs=6)
+            turned_post(0, z, [(0.23, -0.06, None), (0.23, h - 0.26, 'palmwood'),
+                               (0.19, h + 0.02, 'white')], 5)
             if i:
                 box((0.18, 0.26, 2.04), (-0.12, 0.73, z - 1), 'brown')
         lifering((0.19, 1.58, -1.6), 0.87)
         for z, col in ((2.78, 'yellow'), (3.58, 'blue')):
-            box((0.74, 0.69, 0.74), (0.32, 0.33, z), col)
-            box((0.78, 0.13, 0.78), (0.32, 0.7, z), 'cream')
+            casework((0.77, 0.78, 0.75), (0.32, 0.37, z), [(0.57, col), (0.78, 'cream')], 0.092, base=False)
+            plate_x(0.718, 0.44, 0.62, z - 0.09, z + 0.09, 'slate')
     draped('quay', build)
 
 @piece(1.0)
@@ -33206,12 +33299,16 @@ def cove_supplies():
     """A small unloading site between the stockade and the skull rock."""
     def build():
         for z, h in ((-2.6, 2.25), (2.6, 3.42)):
-            cyl(0.15, h, (0, -0.05, z), 'palmwood', segs=5, stem=True)
-            cyl(0.19, 0.34, (0, h - 0.47, z), 'cream', segs=5)
+            turned_post(0, z, [(0.15, -0.05, None), (0.15, h - 0.47, 'palmwood'),
+                               (0.18, h - 0.11, 'cream'), (0.09, h - 0.02, 'cream')], 5)
         bunting((0, 2.03, -2.6), (0, 3.22, 2.6), ('red', 'cream', 'slate'), n=5, drop=0.82, split_back=True)
         for x, z, k in ((0.15, -1.6, 1), (-0.48, -0.68, 0.8), (0.49, -0.57, 0.9)):
-            keg((x, 0, z), 0.43 * k, 1.15 * k)
-        crate((0, 0, 1.46), 1.12, 0.2)
+            turned_post(x, z, [(0.33 * k, 0, None), (0.39 * k, 0.18 * k, 'brown'), (0.43 * k, 0.32 * k, 'slate'),
+                               (0.43 * k, 0.83 * k, 'brown'), (0.39 * k, 0.97 * k, 'slate'), (0.33 * k, 1.15 * k, 'palmwood')])
+        casework((1.12, 1.12, 1.12), (0, 0.56, 1.46), 'palmwood', 0.1, yaw=0.2, base=False)
+        # Brace across the front of the crate.
+        f = local(0, 1.46, 0.2)
+        bar(f(0.56, 0.11, -0.41), f(0.56, 0.95, 0.41), 0.09, 0.18, 'brown')
     draped('stores', build)
 
 @piece(1.0)
@@ -33222,15 +33319,21 @@ def beach_windbreak():
         for j in (-1, 0, 1):
             box((0.14, 1.77, 0.14), (-0.96 + 0.6 * abs(j), 0.85, 2.7 * j), 'palmwood')
         for side in (-1, 1):
-            for i, tint in enumerate(('blue', 'white', 'red')):
-                box((0.1, 0.44, 2.78), (-0.66, 0.4 + 0.44 * i, 1.35 * side), tint, yaw=side * 0.22)
+            # The stripes share seams, including above and below the white panel.
+            casework((0.12, 1.32, 2.78), (-0.66, 0.84, 1.35 * side),
+                     [(0.44, 'blue'), (0.88, 'white'), (1.32, 'red')], 0, yaw=side * 0.22)
             z = 1.14 * side
             for dz in (-0.43, 0.43):
                 bar((0, 0, z + dz), (0.93, 0.54, z + dz), 0.1, 0.1, 'cream')
                 bar((1, 0, z + dz), (-0.15, 1.27, z + dz), 0.1, 0.1, 'cream')
-            bar((-0.15, 1.25, z), (0.61, 0.4, z), 0.8, 0.11, 'yellow')
-            box((0.48, 0.12, 0.84), (0.76, 0.42, z), 'yellow')
-        umbrella((0.05, -0.04, 0), 1.41, 2.37, ('red', 'cream'), split_back=True)
+            # The baked material draws both sides. A coplanar reverse
+            # sheet competes with the sunlit canvas in the depth buffer.
+            strip = [(-0.15, 1.25), (0.55, 0.44), (1.0, 0.48)]
+            for j, tint in enumerate(('yellow', 'cream', 'yellow')):
+                lo, hi = z - 0.42 + j * 0.28, z - 0.42 + (j + 1) * 0.28
+                skin([(x, y, d) for x, y in strip for d in (lo, hi)],
+                     [(0, 1, 3, 2), (2, 3, 5, 4)], tint, (0, 1, 0))
+        umbrella((0.05, -0.04, 0), 1.41, 2.37, ('red', 'cream'), panel=ground_poly)
     draped('shelter', build)
 
 def snow_barrier(x, height, tint):
@@ -33250,8 +33353,11 @@ def piste_boundary():
         for z, tint in ((-3.4, 'blue'), (2.72, 'red')):
             pole = local(-0.88, z, 1.09)
             box((0.13, 3.47, 0.13), pole(0, 1.72, 0), 'slate')
-            box((0.1, 0.38, 1.26), pole(0, 2.29, 0.62), 'cream', yaw=1.09)
-            box((0.1, 0.96, 1.26), pole(0, 2.96, 0.62), tint, yaw=1.09)
+            # A clipped fly end keeps the silhouette legible from either side.
+            fly = [(0, 2.1), (1.05, 2.1), (1.275, 2.32), (1.275, 2.48), (0, 2.48)]
+            top = [(0, 2.48), (1.275, 2.48), (1.275, 3.22), (1.05, 3.44), (0, 3.44)]
+            for outline, shade in ((fly, 'cream'), (top, tint)):
+                poly([pole(0, y, d) for d, y in outline], [tuple(range(5))], shade, split_back=True)
     draped('piste', build)
 
 @piece(1.0)
@@ -33269,18 +33375,22 @@ def ski_patrol():
 def skate_hire():
     """A shuttered hut on runners, with a red and white canvas awning."""
     def build():
-        box((1.76, 1.95, 2.86), (0, 0.99, 0), 'blue')
+        casework((1.76, 1.95, 2.86), (0, 0.99, 0), 'blue', 0.13, base=False, lid=False)
         for z in (-1.09, 1.09):
             box((2.26, 0.22, 0.23), (0.08, 0.07, z), 'bark')
             box((0.28, 1.1, 0.22), (0.91, 1.27, z), 'cream')
-        box((0.13, 0.9, 2.12), (0.89, 1.25, 0), 'slate')
+        plate_x(0.9, 0.8, 1.7, -1.06, 1.06, 'slate')
+        # A pair of skates painted on the shutter.
+        for z, color in ((-0.39, 'cream'), (0.36, 'sky')):
+            shape = [(-0.31, 1.046), (0.29, 1.046), (0.29, 1.18), (0.04, 1.27), (0.04, 1.5), (-0.31, 1.5)]
+            skin([(0.918, y, z + d) for d, y in shape], [tuple(range(6))], color, (1, 0, 0))
+            plate_x(0.918, 0.923, 0.99, z - 0.34, z + 0.34, 'white')
         box((0.58, 0.16, 2.41), (1.01, 0.79, 0), 'ochre')
-        for j in range(7):
-            box((0.67, 0.28, 0.41), (1.05, 1.85, (j - 3) * 0.41), 'red' if j % 2 == 0 else 'cream', roll=0.23)
+        striped_awning((1.05, 1.94, 0), 0.77, 0.41, 0.35)
         for z in (-1.44, 1.44):
-            box((1.09, 0.84, 0.12), (0, 1.13, z), 'yellow')
-            box((0.14, 0.87, 0.16), (0, 1.13, z), 'cream')
-        snowy(box((2.13, 0.32, 3.26), (-0.03, 2.1, 0), 'snow'))
+            for x in (-0.3, 0.3):
+                window_pane(x, 1.13, z, 0.49, 0.84, 'yellow', z)
+        casework((2.13, 0.34, 3.26), (-0.03, 2.1, 0), 'snow', 0.14)
         snow_fir('c', (-0.23, -0.2, -3.1), 3.88)
     draped('rental', build)
 
@@ -33307,18 +33417,20 @@ def ice_pinnacles():
 def orchard_stall():
     """Apple boxes under the village fete's striped canvas."""
     def build():
-        box((1.42, 0.84, 3.08), (0, 0.39, 0), 'palmwood')
+        casework((1.42, 0.84, 3.08), (0, 0.39, 0), 'palmwood', 0.09, base=False)
         for s in (-1, 1):
-            box((0.18, 2.71, 0.18), (-0.5, 1.33, s * 1.42), 'brown')
-            box((0.18, 2.38, 0.18), (0.61, 1.17, s * 1.42), 'brown')
-        for j in range(7):
-            color = 'cream' if j % 2 else 'red'
-            z = (j - 3) * 0.53
-            box((2.29, 0.19, 0.53), (0, 2.51, z), color, roll=0.26)
-            box((0.18, 0.37, 0.53), (1.03, 2.11, z), color)
+            box((0.18, 2.6, 0.18), (-0.5, 1.27, s * 1.42), 'brown')
+            box((0.18, 2.32, 0.18), (0.61, 1.13, s * 1.42), 'brown')
+        striped_awning((0, 2.54, 0), 2.29, 0.53, 0.61)
+        # A painted apple on the front board, visible past the trays.
+        fruit = [(-0.27, 0.51), (-0.13, 0.61), (0, 0.56), (0.13, 0.61), (0.27, 0.51),
+                 (0.21, 0.26), (0.11, 0.17), (-0.11, 0.17), (-0.21, 0.26)]
+        skin([(0.725, y, z) for z, y in fruit], [tuple(range(len(fruit)))], 'red', (1, 0, 0))
+        skin([(0.725, 0.61, 0), (0.725, 0.71, 0.09), (0.725, 0.69, 0.23), (0.725, 0.61, 0.15)],
+             [(0, 1, 2, 3)], 'leaf', (1, 0, 0))
         for j, tint in enumerate(('leaf', 'red', 'yellow')):
             z = (j - 1) * 0.96
-            box((0.95, 0.27, 0.9), (0.29, 0.94, z), 'ochre')
+            casework((0.92, 0.27, 0.88), (0.29, 0.94, z), 'ochre', 0.072, base=False)
             for dz in (-0.205, 0.205):
                 painted_oval((0.42, 1.18, z + dz), (0.24, 0.25, 0.24), tint)
         bld_fence([(0, 1.63), (0, 4.81)], kind='garden', h=0.95, step=1.6)
@@ -33331,12 +33443,12 @@ def meadow_fair():
     """Strung from two tall poles so the flags show above the bridge."""
     def build():
         for z in (-4.2, 4.2):
-            box((0.23, 4.96, 0.23), (0, 2.42, z), 'brown')
-            painted_oval((0, 4.99, z), (0.32, 0.32, 0.32), 'yellow')
+            turned_post(0, z, [(0.17, -0.06, None), (0.125, 4.72, 'brown'),
+                               (0.31, 4.87, 'yellow'), (0.18, 5.16, 'yellow')], 5)
         bunting((0, 4.72, -4.2), (0, 4.72, 4.2), ('red', 'cream', 'blue', 'yellow'), n=7, drop=1.02, split_back=True)
         for y, z in ((0.7, -2.95), (0.7, -1.46), (1.96, -2.2), (0.7, 2.51)):
             cut_roll((-0.81, y, z), 0, 0.76, 1.65, 'yellow', 'ochre', 2)
-        bld_fence([(-0.88, -3.88), (-0.88, 3.88)], h=1.07, step=1.96)
+        bld_fence([(-0.88, -3.88), (-0.88, 3.88)], h=1.07, step=2.6)
     draped('fair', build)
 
 @piece(1.0)
@@ -33347,10 +33459,11 @@ def mill_stack():
         for i, n in enumerate((5, 4, 3)):
             for j in range(n):
                 y, z = 0.44 + i * 0.76, (j - (n - 1) / 2) * 0.9
-                cut_roll((-1.12, y, z), 0, 0.47, 2.1 + 0.21 * math.cos(j + i * 5), 'bark', 'tan', 3 + j)
+                cut_roll((-1.12, y, z), 0, 0.47, 2.1 + 0.21 * math.cos(j + i * 5), 'bark', 'tan', 3 + j,
+                         sides=7 if i == 0 else 8)
         for z in (-2.28, 2.28):
-            box((0.22, 2.62, 0.25), (0.72, 1.27, z), 'brown')
-            box((0.25, 0.37, 0.28), (0.72, 2.34, z), 'red')
+            turned_post(0.72, z, [(0.167, -0.04, None), (0.167, 2.16, 'brown'),
+                                  (0.18, 2.49, 'red'), (0.09, 2.58, 'cream')], 5)
         for z, k in ((-3.66, 0.32), (3.73, 0.39)):
             lawn_alder(-0.24, z, k, z)
     draped('timber', build)
@@ -33361,17 +33474,15 @@ def park_lanterns():
     """Paired enamel lamps with hanging baskets on the park viaduct approach."""
     def build():
         for z, color in ((-3.1, 'blossom'), (3.1, 'red')):
-            cyl(0.15, 4.32, (0, -0.07, z), 'slate', r2=0.11, segs=6, stem=True)
-            cyl(0.28, 0.82, (0, -0.06, z), 'slate', segs=6)
-            cyl(0.34, 0.88, (0, 4.21, z), 'cream', r2=0.52, segs=6)
-            cyl(0.65, 0.49, (0, 5.08, z), 'slate', r2=0.09, segs=6)
-            cyl(0.37, 0.42, (0, 3.04, z), 'brown', r2=0.65, segs=8)
+            turned_post(0, z, [(0.28, -0.07, None), (0.28, 0.72, 'slate'), (0.15, 0.84, 'slate'),
+                               (0.12, 4.12, 'slate'), (0.34, 4.26, 'slate'), (0.52, 5.08, 'cream'),
+                               (0.65, 5.13, 'slate'), (0.09, 5.57, 'slate')], 5)
+            cyl(0.37, 0.42, (0, 3.04, z), 'brown', r2=0.65, segs=6, caps=False)
             painted_oval((0, 3.48, z), (0.83, 0.41, 0.83), 'leaf')
             for j in range(5):
                 a = j * 2 * math.pi / 5
                 painted_oval((0.54 * math.cos(a), 3.64, z + 0.54 * math.sin(a)), (0.32, 0.37, 0.33), color)
-        box((1.16, 1.84, 4.9), (0, 0.88, 0), 'palmleaf')
-        box((1.08, 0.32, 4.86), (0, 1.92, 0), 'leaf')
+        casework((1.16, 2.12, 4.9), (0, 1.02, 0), [(1.81, 'palmleaf'), (2.12, 'leaf')], 0.19, base=False)
     draped('lanterns', build)
 
 @piece(1.0)
@@ -33401,14 +33512,16 @@ def ore_trestle():
         for x in (-0.55, 0.55):
             box((0.19, 0.18, 9.5), (x, 3.66, 0), 'slate')
         for z in (-1.54, 0.56):
-            ore_cart((0, 3.69, z), ore_color='ochre', k=0.93)
+            ore_cart((0, 3.69, z), ore_color='ochre', k=0.93, wheel_sides=7)
             # Ochre stripe on the tubs, ore just visible above the rim.
             for dz in (-0.39, 0.24):
                 rock_lump(0.39, (0, 5.06, z + dz), 'tan', (0.93, 1, 0.96), dz, seed=z)
-            for x in (-0.55, 0.55):
-                box((0.08, 0.15, 1.49), (x, 4.58, z), 'ochre')
+            for side in (-1, 1):
+                skin([(side * x, y, z + d) for x, y, d in
+                      ((0.525, 4.51, -0.69), (0.525, 4.51, 0.69), (0.575, 4.66, 0.69), (0.575, 4.66, -0.69))],
+                     [(0, 1, 2, 3)], 'ochre', (side, 0, 0))
         for z in (-4.46, 4.46):
-            box((1.63, 0.39, 0.25), (0, 3.88, z), 'red')
+            casework((1.63, 0.39, 0.25), (0, 3.88, z), 'red', 0.06)
     draped('trestle', build)
 
 @piece(1.0)
@@ -33437,11 +33550,11 @@ def rim_needle():
 def ranch_gate():
     def build():
         for z in (-2.01, 2.01):
-            box((0.42, 4.4, 0.41), (0, 2.15, z), 'brown')
-            box((0.48, 0.55, 0.48), (0, 4.13, z), 'cream')
-            bld_fence([(0, z), (0, 2.38 * z)], h=1.38, step=1.46, post='bark', rail='cream')
+            turned_post(0, z, [(0.275, -0.05, None), (0.26, 3.88, 'brown'),
+                               (0.29, 4.27, 'cream'), (0.19, 4.4, 'cream')], 5)
+            bld_fence([(0, z), (0, 2.38 * z)], h=1.38, step=3.0, post='bark', rail='cream')
         box((0.43, 0.52, 5.39), (0, 3.72, 0), 'bark')
-        box((0.24, 0.27, 3.61), (0.15, 3.71, 0), 'ochre')
+        plate_x(0.23, 3.57, 3.85, -1.81, 1.81, 'ochre')
         for side in (-1, 1):
             bar((0.0, 2.48, 1.96 * side), (0, 3.65, 0.82 * side), 0.2, 0.23, 'brown')
         for h in (0.45, 1.31):
@@ -33459,17 +33572,22 @@ def service_bay():
             faces = []
             for i in range(n):
                 y = 0.34 * i
-                profile = ((0.69, y, 23), (0.76, y + 0.055, 13), (0.76, y + 0.27, 8), (0.69, y + 0.34, 1))
+                profile = ((0.69, y, 28), (0.76, y + 0.24, 8), (0.69, y + 0.34, 1))
                 for j, (lo, hi) in enumerate(zip(profile, profile[1:])):
                     faces += own_band('dark', lo, hi, 8, j, at=(0, z))
             y = 0.34 * n
             faces += own_band('slate', (0.69, y, 8), (0.39, y, 12), 8, 'rim', at=(0, z))
             faces += own_band('dark', (0.39, y, 12), (0, y - 0.26, 31), 8, 'well', at=(0, z))
             own_shell('tyres', faces, smooth=True)
-        box((1.14, 2.27, 1.01), (0, 1.1, 0.26), 'red')
-        box((1.19, 0.86, 1.09), (0, 1.51, 0.26), 'cream')
+        # A continuous enamel housing and a needle painted across the gauge.
+        casework((1.19, 2.3, 1.1), (0, 1.12, 0.26),
+                 [(1.08, 'red'), (1.96, 'cream'), (2.3, 'red')], 0.15, base=False)
         for side in (-1, 1):
-            box((0.75, 0.5, 0.07), (0, 1.5, 0.26 + 0.57 * side), 'slate')
+            z = 0.26 + 0.56 * side
+            skin([(-0.38, 1.26, z), (0.38, 1.26, z), (0.38, 1.74, z), (-0.38, 1.74, z)],
+                 [(0, 1, 2, 3)], 'slate', (0, 0, side))
+            skin([(-0.11, 1.31, z + side * 0.012), (0.11, 1.31, z + side * 0.012), (0.22, 1.69, z + side * 0.012)],
+                 [(0, 1, 2)], 'yellow', (0, 0, side))
         cyl(0.15, 0.69, (0, 2.18, 0.26), 'slate')
         painted_oval((0, 2.99, 0.26), (0.55, 0.55, 0.55), 'yellow', 2)
     draped('service', build)
@@ -33478,23 +33596,31 @@ def service_bay():
 @plain
 def tram_stop():
     """A ticket booth in the colours of the town's double-decker."""
-    box((2.3, 0.26, 8.44), (0, 0.13, 0), 'grey')
-    box((1.68, 2.92, 2.2), (-0.12, 1.71, -1.72), 'red')
-    box((1.74, 1.36, 2.26), (-0.12, 2.18, -1.72), 'sky')
-    for s in (-1, 1):
-        for end in (-1, 1):
-            box((0.16, 1.62, 0.15), (-0.12 + s * 0.83, 2.2, -1.72 + end * 1.09), 'cream')
-    box((2.18, 0.34, 3.02), (0, 3.24, -1.72), 'yellow')
+    # Clip the corners of the platform but keep its paving level.
+    slab([(-0.95, -4.22), (-1.15, -4.02), (-1.15, 4.02), (-0.95, 4.22),
+          (0.95, 4.22), (1.15, 4.02), (1.15, -4.02), (0.95, -4.22)], 0, 0.26, 'grey')
+    casework((1.74, 2.92, 2.26), (-0.12, 1.71, -1.72),
+             [(1.25, 'red'), (2.61, 'sky'), (2.92, 'red')], 0.17, base=False, lid=False)
+    casework((2.18, 0.34, 3.02), (0, 3.24, -1.72), 'yellow', 0.13)
     box((0.16, 2.58, 0.16), (-0.81, 1.55, 2.89), 'slate')
-    box((2.06, 0.24, 4.12), (0, 2.86, 1.26), 'blue')
+    prism([(-0.8, 2.72), (-0.8, 2.89), (-0.68, 3.01), (3.2, 3.01),
+           (3.32, 2.89), (3.32, 2.72)], 0, 2.06, 'blue')
     box((0.68, 0.15, 2.69), (-0.41, 0.83, 1.41), 'ochre')
     for z in (0.25, 2.58):
-        box((0.45, 0.58, 0.19), (-0.45, 0.53, z), 'slate')
-    # A roundel above the booth and white lines along the fascia.
-    cyl(0.65, 0.34, (-0.09, 3.82, -1.72), 'blue', axis='across', segs=10)
-    box((0.39, 0.29, 0.98), (-0.09, 3.82, -1.72), 'cream')
-    for s in (-1, 1):
-        box((0.12, 0.13, 3.7), (s * 1.01, 2.86, 1.29), 'cream')
+        # Both ends are inside the platform or the seat.
+        cyl(0.13, 0.58, (-0.45, 0.24, z), 'slate', segs=5, stem=True, caps=False)
+    # A double-sided station clock, with the hands painted on the face.
+    cyl(0.64, 0.34, (-0.26, 3.82, -1.72), 'cream', axis='across', segs=8)
+    for side in (-1, 1):
+        x = -0.09 + side * 0.17
+        hands = [(-0.055, 0.41), (0.055, 0.41), (0.055, -0.05), (-0.34, -0.05), (-0.34, 0.05), (-0.055, 0.05)]
+        skin([(x + 0.014 * side, 3.82 + dy, -1.72 + side * dz) for dz, dy in hands],
+             [tuple(range(6))], 'dark', (side, 0, 0))
+        for dx in (-0.42, 0.42):
+            window_pane(-0.12 + dx, 2.18, -1.72 + side * 1.15, 0.11, 1.36, 'cream', side)
+    plate_x(0.764, 1.21, 1.4, -2.54, -0.9, 'cream')
+    plate_x(0.764, 1.5, 2.86, -1.78, -1.66, 'cream')
+    join_still('station')
 
 @piece(1.0)
 @plain
