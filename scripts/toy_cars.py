@@ -41,8 +41,8 @@ CAR_H = (0.0, 0.45)  # the height the paint gradient runs over, light on top
 PAINT = {'cream': (2, 1), 'green': (2, 3), 'gold': (2, 5), 'orange': (2, 7),
          'red': (2, 9), 'blue': (2, 11), 'sky': (2, 13), 'purple': (2, 15)}
 SLATE = (3, 3)       # bumpers, struts
-TYRE = (3, 5)        # the tyres' dark slate (the windows' cell)
-WINDOW = (3, 5)      # the kit's dark window
+TYRE = (3, 1)        # graphite
+WINDOW = (0, 10)     # marine blue, flat part of the reef cell
 LIGHTSLATE = (3, 7)  # chrome
 WHITE = (3, 9)       # hubs, lamps
 LAMP = (0, 8)        # the tail lamps alone: the car shader lights it on the brake (gen-colormap.mjs)
@@ -193,7 +193,7 @@ class Car:
     # ---- the details, bold and few
     def lamps(self, y, z, x0=0.07, x1=0.12, size=0.05):
         """A front pair of white lamp blocks standing proud of the nose face at y."""
-        return self.pair(self.box, 'lamp', x0, x1, (0, y - 0.01, z), (0, y + 0.03, z + size), WHITE, 0.008)
+        return self.pair(self.box, 'lamp', x0, x1, (0, y - 0.01, z), (0, y + 0.03, z + size), WHITE, 0)
 
     def tails(self, y, z, x0=0.08, x1=0.14):
         """A rear pair of tail lamps on the tail face at y, in the brake lamp cell."""
@@ -214,11 +214,11 @@ class Car:
 
     def grille(self, y, z0, z1, hw=0.08):
         """A slate grille block standing a little proud of the nose face at y."""
-        return self.box('grille', (-hw, y - 0.01, z0), (hw, y + 0.015, z1), SLATE, 0.006)
+        return self.box('grille', (-hw, y - 0.01, z0), (hw, y + 0.015, z1), SLATE, 0)
 
     def wing(self, y0, y1, z, hw=0.17, struts=(0.08, 0.12), base=0.27):
         """A rear wing plate on two struts rising from `base`."""
-        self.pair(self.bar, 'strut', *struts, (0, y0 + 0.02, base), (0, y0 + 0.08, z))
+        self.pair(self.box, 'strut', *struts, (0, y0 + 0.02, base), (0, y0 + 0.08, z), SLATE, 0)
         return self.plate('wing', (-hw, y0, z), (hw, y1, z + 0.03))
 
     def exhausts(self, y, z, x0=0.05, x1=0.1):
@@ -383,6 +383,44 @@ def wheel_mesh(left, r, w, spare=False):
 
 # ============================================================== the cars
 
+def marking(c, name, corners, cell):
+    """A single painted face. Points wind outwards in the car's local frame."""
+    bm = bmesh.new()
+    bm.faces.new([bm.verts.new(point) for point in corners])
+    return c._obj(name, bm, cell, 0)
+
+
+def relief(c, name, y, outline, depth, cell):
+    """Raised badge on a rear panel, open where it meets the body."""
+    if not depth:
+        return marking(c, name, [(x, y, z) for x, z in outline], cell)
+    bm = bmesh.new()
+    back, front = [[bm.verts.new((x, yp, z)) for x, z in outline] for yp in (y, y - depth)]
+    bm.faces.new(front)
+    for i in range(len(outline)):
+        bm.faces.new((back[i - 1], back[i], front[i], front[i - 1]))
+    return c._obj(name, bm, cell, 0)
+
+
+def disc(c, name, x, y, z, r, depth, cell, n):
+    angles = [math.tau * (i + 0.5) / n for i in range(n)]
+    outline = [(x + r * math.cos(a), z + r * math.sin(a)) for a in angles]
+    return relief(c, name, y, outline, depth, cell)
+
+
+def wing_stripes(c, y, z, tilt, bands):
+    """Wrap the paint over a wing's rear chamfer, in its pitched frame."""
+    m = Matrix.Translation((0, y, z)) @ Matrix.Rotation(math.radians(tilt), 4, 'X')
+    for x, w, skew, color in bands:
+        bm = bmesh.new()
+        rows = []
+        for v, h in ((-0.042, -0.012), (-0.042, 0.008), (-0.032, 0.017), (0.032, 0.017)):
+            rows.append([bm.verts.new(m @ Vector((x + dx + skew * v, v, h))) for dx in (0, w)])
+        for p, q in zip(rows, rows[1:]):
+            bm.faces.new((p[0], p[1], q[1], q[0]))
+        c._obj('band', bm, color, 0)
+
+
 def gt(c):
     """GT coupe: long hood with a scoop (the only one on the grid), a fastback glasshouse with a rear window over a short deck, rear wing, twin exhausts, splitter."""
     c.wheel(True, 0.27, 0.21, 0.13, 0.14)
@@ -394,15 +432,29 @@ def gt(c):
     # one-piece fastback slope missed that, so the GT had no back window.
     c.windows(c.loft('glass', [(0.14, 0.14, 0.27, 0.29), (0.02, 0.14, 0.27, 0.4),
                                (-0.12, 0.14, 0.27, 0.4), (-0.24, 0.14, 0.27, 0.32)]))
-    c.loft('deck', [(-0.24, 0.14, 0.27, 0.32), (-0.34, 0.14, 0.27, 0.3)])
+    c.loft('deck', [(-0.24, 0.14, 0.27, 0.32), (-0.34, 0.14, 0.27, 0.3)], bev=0)
     c.box('scoop', (-0.05, 0.2, 0.26), (0.05, 0.34, 0.31), SLATE)
     c.wing(-0.42, -0.34, 0.36)
-    c.exhausts(-0.4, 0.14)
+    c.pair(c.box, 'tip', 0.15, 0.186, (0, -0.429, 0.352), (0, -0.332, 0.4), PAINT['gold'], 0.009)
+    bands = [(0.031, 0.039, 0, WHITE), (0.082, 0.014, 0, WHITE)]
+    wing_stripes(c, -0.38, 0.375, 0, bands)
+    for x, w, _, color in bands:
+        marking(c, 'roofStripe', [(x, -0.115, 0.402), (x + w, -0.115, 0.402),
+                                  (x + w, 0.017, 0.402), (x, 0.017, 0.402)], color)
+    # A single painted flash on the sloping rear glass.
+    points = [(-0.109, -0.221), (-0.064, -0.221), (0.003, -0.135), (-0.042, -0.135)]
+    flash = marking(c, 'flash', [(x, y, 0.403 + (y + 0.12) * 2 / 3) for x, y in points], (0, 5))
+    c._set_uv(flash, (0, 5), pin=1)
+    # Two circular brake buttons in a dark recess and twin little pipes.
+    c.box('fascia', (-0.149, -0.409, 0.168), (0.149, -0.381, 0.266), TYRE, 0.012)
+    for side in (-1, 1):
+        disc(c, 'tail', side * 0.098, -0.408, 0.218, 0.035, 0.013, LAMP, 10)
+        disc(c, 'pipe', side * 0.058, -0.405, 0.146, 0.027, 0.037, LIGHTSLATE, 8)
+        disc(c, 'bore', side * 0.058, -0.444, 0.146, 0.017, 0, TYRE, 8)
     c.splitter(0.42, 0.1)
     c.grille(0.42, 0.15, 0.21, 0.08)
     c.lamps(0.41, 0.17, 0.09, 0.14, 0.04)
-    c.bumper(-0.4, 0.13, front=False, hw=0.17, h=0.03)
-    c.tails(-0.4, 0.2)
+    c.bumper(-0.4, 0.114, front=False, hw=0.17, h=0.032, cell=LIGHTSLATE)
 
 
 def jeep(c):
@@ -412,14 +464,22 @@ def jeep(c):
     c.box('tub', (-0.16, -0.4, 0.14), (0.16, 0.12, 0.32))
     c.paint_faces(c.box('hood', (-0.14, 0.12, 0.14), (0.14, 0.42, 0.3)), (0, 1, 0), SLATE)
     c.plate('screen', (-0.14, 0.1, 0.32), (0.14, 0.12, 0.42), GLASS)
-    c.pair(c.box, 'seat', 0.03, 0.13, (0, -0.1, 0.32), (0, 0.02, 0.4), SLATE)
+    c.pair(c.box, 'seat', 0.03, 0.13, (0, -0.1, 0.32), (0, 0.02, 0.4), SLATE, 0)
     c.pair(c.bar, 'hoop', 0.12, 0.16, (0, -0.2, 0.32), (0, -0.16, 0.44))
     c.bar('hoopTop', (-0.16, -0.2, 0.4), (0.16, -0.16, 0.44))
-    c.spare('spare', (0, -0.44, 0.28), 0.1, 0.06)
+    c.spare('spare', (0, -0.44, 0.275), 0.109, 0.06)
+    disc(c, 'cover', 0, -0.459, 0.275, 0.079, 0.014, TYRE, 12)
+    star = []
+    for i in range(10):
+        a = math.tau * i / 10 + 0.15
+        r = 0.068 if i % 2 == 0 else 0.033
+        star.append((r * math.sin(a), 0.275 + r * math.cos(a)))
+    relief(c, 'star', -0.471, star, 0.009, PAINT['gold'])
+    c.pair(c.box, 'strap', 0.085, 0.123, (0, -0.205, 0.397), (0, -0.155, 0.444), WHITE, 0)
     c.bumper(0.42, 0.12)
     c.bumper(-0.4, 0.12, front=False, d=0.06)
-    c.pair(c.box, 'lamp', 0.07, 0.12, (0, 0.4, 0.22), (0, 0.44, 0.27), WHITE, 0.01)
-    c.tails(-0.4, 0.19, 0.11, 0.15)
+    c.pair(c.box, 'lamp', 0.07, 0.12, (0, 0.4, 0.22), (0, 0.44, 0.27), WHITE, 0)
+    c.pair(c.box, 'tail', 0.111, 0.15, (0, -0.424, 0.185), (0, -0.397, 0.26), LAMP, 0.007)
 
 
 def lemans(c):
@@ -441,7 +501,12 @@ def lemans(c):
     c.lamps(0.4, 0.14, 0.04, 0.07, 0.03)
     c.lamps(0.4, 0.14, 0.08, 0.11, 0.03)
     c.exhausts(-0.42, 0.12, 0.06, 0.11)
-    c.tails(-0.42, 0.19, 0.09, 0.14)
+    wing_stripes(c, -0.4, 0.37, -12, [(-0.069, 0.052, 0.85, WHITE), (-0.017, 0.084, 0.85, PAINT['gold'])])
+    c.box('fascia', (-0.152, -0.428, 0.149), (0.152, -0.407, 0.22), TYRE, 0.009)
+    c.pair(c.box, 'tail', 0.061, 0.132, (0, -0.436, 0.17), (0, -0.425, 0.2), LAMP, 0)
+    relief(c, 'bolt', -0.418, [(-0.006, 0.244), (0.036, 0.244), (0.005, 0.204),
+                              (0.033, 0.204), (-0.03, 0.127), (-0.009, 0.182), (-0.04, 0.182)],
+           0.017, WHITE)
 
 
 def jeep_hardtop(c):
@@ -502,7 +567,7 @@ def louvres(c, y0, z0, y1, z1, n=3, hw=0.1):
     for i in range(1, n + 1):
         t = i / (n + 1)
         y, z = y0 + (y1 - y0) * t, z0 + (z1 - z0) * t
-        c.plate(f'louvre{i}', (-hw, y - 0.012, z), (hw, y + 0.012, z + 0.025), SLATE)
+        c.box(f'louvre{i}', (-hw, y - 0.012, z), (hw, y + 0.012, z + 0.025), WINDOW, 0)
 
 
 def stock(c):
@@ -515,12 +580,15 @@ def stock(c):
     c.loft('sail', [(-0.2, 0.14, 0.28, 0.4), (-0.42, 0.14, 0.28, 0.3)])
     louvres(c, -0.2, 0.4, -0.42, 0.3)
     c.plate('spoiler', (-0.17, -0.44, 0.3), (0.17, -0.4, 0.35))
-    c.pair(c.plate, 'number', 0.16, 0.17, (0, -0.14, 0.15), (0, 0.08, 0.27), WHITE)
+    c.pair(c.box, 'number', 0.16, 0.17, (0, -0.14, 0.15), (0, 0.08, 0.27), WHITE, 0)
     c.pair(c.bar, 'pipe', 0.16, 0.2, (0, -0.1, 0.14), (0, 0.1, 0.18))
     c.pair(c.plate, 'hoodstripe', 0.02, 0.06, (0, 0.08, 0.28), (0, 0.28, 0.288), WHITE)
     muscle_trim(c, hood=(0.27, 0.39, 0.237, -29.7), roof=(-0.19, -0.03, 0.4), nose_y=0.4, nose_z=0.15,
                 tail_y=-0.42)
-    c.tails(-0.42, 0.2)
+    c.box('fascia', (-0.153, -0.428, 0.171), (0.153, -0.403, 0.264), TYRE, 0.011)
+    for x in (0.071, 0.101, 0.131):
+        c.pair(c.box, 'tail', x - 0.01, x + 0.01, (0, -0.437, 0.187), (0, -0.425, 0.248), LAMP, 0)
+    c.pair(c.box, 'spoilerStripe', 0.02, 0.06, (0, -0.442, 0.302), (0, -0.403, 0.352), WHITE, 0)
 
 
 def hatch_muscle(c):
@@ -610,8 +678,8 @@ def build_monster():
 # role's established colour, so every table keyed on a role's body tone (the
 # item chips, the TV shells' copies) still holds. The user's picks of
 # 2026-10-17/18, out of three review rounds of alternates (git history has
-# them). Each car owns its signature detail: only the GT has a scoop, only the
-# prototype a strutted wing, only the stocker stripes, only the jeep a spare.
+# them). Rear signatures seen from the chase camera:
+# round lamps, a bolt, six vertical lights and a star on the spare.
 #   Dash   balanced              GT coupe                    green
 #   Bolt   fastest, lightest     Group C prototype           red
 #   Carve  corner king, heavier  fastback stocker, muscle dress  blue

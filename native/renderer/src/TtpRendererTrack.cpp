@@ -2333,6 +2333,9 @@ bool TtpRenderer::buildRoadMesh(TrackBin& tb) {
     const float3 SHOULDER = srgbToLinear(tb.pal[6]);
     const float3 SAND = srgbToLinear(tb.pal[7]);
     const float3 SAND_EDGE = srgbToLinear(tb.sandEdge);
+    // A warm scuff on Playroom plastic. The same rubber coverage as asphalt
+    // left near-black ribbons across the orange loops after a pack went by.
+    mSkidColor = tb.groundKind == 4 ? 0x97452a : 0x241f1c;
     mSandRut = tb.sandRut; mSandRutInk = tb.sandRutInk;  // before the chunks bind them
     const float3 SLUSH = srgbToLinear(tb.kerbSlush);
 
@@ -3242,7 +3245,7 @@ const GroundPalette& groundPalette(uint32_t kind) {
     static const GroundPalette wood{ 8, 0xc99c68,  // planks: per-board tone
             [](int i, float* f) { f[0] = f[1] = f[2] = 0.96f + ((i * 37) % 5) * 0.02f; }, 0.0f };
     static const GroundPalette lawn{ 8, LAWN_SRGB,
-            [](int i, float* f) { f[0] = f[1] = f[2] = i % 2 ? 0.87f : 1.0f; }, 1.0f };
+            [](int i, float* f) { f[0] = f[1] = f[2] = i % 2 ? 0.91f : 1.0f; }, 1.0f };
     switch (kind) {
         case 1: return sand;
         case 2: return redrock;
@@ -3499,39 +3502,35 @@ void TtpRenderer::buildGantry(const TrackBin& tb) {
         mGantry.idx.insert(mGantry.idx.end(),
                 { base, base + 1, base + 2, base + 2, base + 1, base + 3 });
     };
-    // Vertical (optionally tapered) tube in the road frame, plus a top cap. Flat
+    // The post and dome share a profile. Only the foot needs a lid. Flat
     // colour: the JS pylon is plain Lambert, and the vertical AO ramp this used
     // to carry read as a seam inside every ring of a banded post.
-    const auto tubeAo = [&](float cx, float rBot, float rTop, float y0, float y1,
-            const float3& col, float aoLo, float aoHi) {
-        const int SEG = 16; // FinishGate's CylinderGeometry radial count
+    constexpr int SEG = 10;
+    const auto tube = [&](float cx, float rBot, float rTop, float y0, float y1,
+            const float3& col, bool lid = false) {
         const uint32_t base = (uint32_t) mGantry.verts.size();
-        const uint32_t cLo = packAlbedo(col, aoLo);
-        const uint32_t cHi = packAlbedo(col, aoHi);
+        const uint32_t color = packAlbedo(col, 1.0f);
         for (int j = 0; j <= SEG; j++) {
             const float a = (float) j / SEG * 2.0f * (float) M_PI;
             const float dx = std::cos(a), dz = std::sin(a);
             const float3 lo = toWorld(cx + dx * rBot, y0, dz * rBot);
             const float3 hi = toWorld(cx + dx * rTop, y1, dz * rTop);
-            mGantry.verts.push_back({ lo.x, lo.y, lo.z, cLo });
-            mGantry.verts.push_back({ hi.x, hi.y, hi.z, cHi });
+            mGantry.verts.push_back({ lo.x, lo.y, lo.z, color });
+            mGantry.verts.push_back({ hi.x, hi.y, hi.z, color });
         }
         for (int j = 0; j < SEG; j++) {
             const uint32_t a0 = base + j * 2, b0 = a0 + 1, a1 = a0 + 2, b1 = a0 + 3;
             mGantry.idx.insert(mGantry.idx.end(), { a0, b0, a1, b0, b1, a1 });
         }
+        if (!lid) return;
         const uint32_t capC = (uint32_t) mGantry.verts.size();
         const float3 ctr = toWorld(cx, y1, 0);
-        mGantry.verts.push_back({ ctr.x, ctr.y, ctr.z, cHi });
+        mGantry.verts.push_back({ ctr.x, ctr.y, ctr.z, color });
         for (int j = 0; j < SEG; j++) {
             mGantry.idx.insert(mGantry.idx.end(),
                     { capC, base + (uint32_t) j * 2 + 1, base + ((uint32_t) j + 1) * 2 + 1 });
         }
     };
-    const auto tube = [&](float cx, float r, float y0, float y1, const float3& col) {
-        tubeAo(cx, r, r, y0, y1, col, 1.0f, 1.0f);
-    };
-
     // FinishGate.js: the pylon runs from the LAWN (footY = −dropDepth) to the
     // banner top, standing in a squat INK flag-stand plinth down there. The port
     // had the foot as a fat RED collar sitting ON the road — visible from every
@@ -3542,9 +3541,10 @@ void TtpRenderer::buildGantry(const TrackBin& tb) {
     // kerb skirt on a flush track. A fixed 0.35 left the plinth floating.
     const float footY = -std::max(0.15f, f.pos.y - tb.groundY);
     const float topY = CLEARH + BANNER_H;
+    const float3 gold = srgbToLinear(0xffbe36) * grade;
     for (const float sx : { -halfSpan, halfSpan }) {
         // Flag-stand foot: a squat TAPERED plinth (FOOT_R 0.55 → 0.82 of it).
-        tubeAo(sx, 0.55f, 0.451f, footY, footY + 0.24f, INKC, 1.0f, 1.0f);
+        tube(sx, 0.55f, 0.451f, footY, footY + 0.24f, INKC, true);
         if (tb.gantryHasRings) {
             // Striped pylon (the beach lighthouse look): an ODD band count, so
             // it starts and ends on the base colour.
@@ -3552,16 +3552,17 @@ void TtpRenderer::buildGantry(const TrackBin& tb) {
             const int bands = 2 * (int) std::lround((topY / RING_H - 1) / 2) + 1;
             for (int b = 0; b < bands; b++) {
                 const float f0 = (float) b / bands, f1 = (float) (b + 1) / bands;
-                tubeAo(sx, POST_R, POST_R, footY + (topY - footY) * f0,
-                        footY + (topY - footY) * f1, (b % 2) ? RING_C : PYLON_C,
-                        1.0f, 1.0f);
+                tube(sx, POST_R, POST_R, footY + (topY - footY) * f0,
+                        footY + (topY - footY) * f1, (b % 2) ? RING_C : PYLON_C);
             }
         } else {
-            tube(sx, POST_R, footY, topY, PYLON_C);
+            tube(sx, POST_R, POST_R, footY, CLEARH - 0.24f, PYLON_C);
+            tube(sx, POST_R, POST_R, CLEARH - 0.24f, CLEARH, FINIAL_C);
+            tube(sx, POST_R, POST_R, CLEARH, topY, PYLON_C);
         }
         // Finial: a flush dome cap at PYLON_R (an oversized/pillbox cap swallows
         // the pylon top with a visible crease).
-        const int RINGS = 4, SEG = 12;
+        constexpr int RINGS = 2;
         const uint32_t capBase = (uint32_t) mGantry.verts.size();
         const uint32_t domeC = packAlbedo(FINIAL_C, 1.0f);
         for (int r = 0; r <= RINGS; r++) {
@@ -3610,6 +3611,53 @@ void TtpRenderer::buildGantry(const TrackBin& tb) {
             toWorld(halfSpan, CLEARH, -BANNER_D / 2),
             toWorld(-halfSpan, CLEARH, BANNER_D / 2),
             toWorld(halfSpan, CLEARH, BANNER_D / 2), PYLON_C); // underside
+    // A trophy on a chamfered enamel plate. Keep the underside of the
+    // banner clear and stay below the two domes (track-gen gantryHeadroom).
+    // Both faces share the rim and are part of the one baked gate mesh.
+    const float cy = CLEARH + 0.52f;
+    const auto corner = [&](int i, float r, float z) {
+        const float a = (i + 0.5f) * (float) M_PI / 4;
+        return toWorld(r * std::cos(a), cy + r * std::sin(a), z);
+    };
+    for (int i = 0; i < 8; ++i) {
+        quadW(corner(i, 0.56f, -0.10f), corner(i, 0.56f, 0.10f),
+                corner(i + 1, 0.56f, -0.10f), corner(i + 1, 0.56f, 0.10f), INKC);
+    }
+    for (const float side : { -1.0f, 1.0f }) {
+        const float z = side * 0.15f;
+        for (int i = 0; i < 8; ++i) {
+            const int j = side < 0 ? i : 7 - i;
+            const int k = side < 0 ? i + 1 : 8 - i;
+            quadW(corner(j, 0.56f, side * 0.10f), corner(k, 0.56f, side * 0.10f),
+                    corner(j, 0.48f, z), corner(k, 0.48f, z), gold);
+        }
+        // Three strips tile the octagon. Paint the cup just proud of the face.
+        const auto bar = [&](float y0, float y1, float w0, float w1, float depth, float3 col) {
+            const float d = z + side * depth;
+            quadW(toWorld(side * w0, cy + y0, d), toWorld(-side * w0, cy + y0, d),
+                    toWorld(side * w1, cy + y1, d), toWorld(-side * w1, cy + y1, d), col);
+        };
+        const float a = 0.48f * std::sin((float) M_PI / 8), b = 0.48f * std::cos((float) M_PI / 8);
+        bar(-b, -a, a, b, 0, INKC);
+        bar(-a, a, b, b, 0, INKC);
+        bar(a, b, b, a, 0, INKC);
+        bar(-0.31f, -0.23f, 0.17f, 0.14f, 0.016f, gold);
+        bar(-0.23f, -0.10f, 0.05f, 0.05f, 0.016f, gold);
+        bar(-0.10f, 0.01f, 0.07f, 0.18f, 0.016f, gold);
+        bar(0.01f, 0.24f, 0.18f, 0.21f, 0.016f, gold);
+        bar(0.24f, 0.30f, 0.23f, 0.23f, 0.016f, PAPER);
+        // Each handle follows the bowl up to the lip.
+        for (float x : { -1.0f, 1.0f }) {
+            const auto handle = [&](float y0, float y1, float l0, float r0, float l1, float r1) {
+                if (side == x) { std::swap(l0, r0); std::swap(l1, r1); }
+                const float d = z + side * 0.016f;
+                quadW(toWorld(x * l0, cy + y0, d), toWorld(x * r0, cy + y0, d),
+                        toWorld(x * l1, cy + y1, d), toWorld(x * r1, cy + y1, d), gold);
+            };
+            handle(0.16f, 0.22f, 0.196f, 0.32f, 0.204f, 0.36f);
+            handle(0.01f, 0.16f, 0.18f, 0.26f, 0.27f, 0.32f);
+        }
+    }
     accumulateNormals(mGantry);
     mGantry.bakeLight = true;
     buildMesh(mGantry);

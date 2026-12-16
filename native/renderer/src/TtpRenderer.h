@@ -1985,6 +1985,7 @@ private:
     // throttled deep pass (refreshSkidMips has the two cadences).
     static constexpr int kSkidNearLevels = 3;
     float mSkidLatHalf = 0;                       // half the lat span the texture covers
+    uint32_t mSkidColor = 0x241f1c;              // rubber on this deck (bindSkidLayer)
     uint32_t mSandRut = 0xccb894;                 // the track's rut tint (bindSkidLayer)
     float mSandRutInk = 2.2f;                     //   and how fast the ink deepens it
     // Texel edges in world units per axis. The stamp feather is sized from
@@ -2094,7 +2095,7 @@ private:
     std::vector<filament::VertexBuffer*> mCarShadowVbRing;
     std::vector<filament::IndexBuffer*> mCarShadowIbRing;
     uint32_t mCarShadowRingAt = 0;
-    // The dust a rear tyre on the sand raises (renderSandSpray): soft blobs hugging
+    // The dust a rear tyre on the sand raises (renderSandSpray): low puffs hugging
     // the ground, each facing the camera that follows its car, in fixed slots of one
     // blended draw rewritten once a frame through a ring of vertex buffers (the
     // streak ring's rule). A track with no sand has no entity and pays nothing.
@@ -3230,7 +3231,7 @@ public:
         kDustKnobs
     };
     static constexpr std::array<float, kDustKnobs> kSandDustAuthored = {
-        60.0f, 0.75f, 0.1f, 0.11f, 0.5f, 0.85f, 0.8f, 0.3f, 0.04f, 3.0f, 0.5f, 0.7f, 0.8f };
+        27.0f, 0.48f, 0.083f, 0.135f, 0.68f, 0.94f, 0.82f, 0.3f, 0.17f, 3.0f, 0.5f, 0.7f, 0.8f };
     // The hot tyres' warm tint, which the drift kick's wind wears too.
     static constexpr uint32_t kDriftHeatRgb = 0xff8a2a;
     // The boost wind (renderCars), one set of knobs for each kind: a pad or

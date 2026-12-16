@@ -69,6 +69,37 @@ test.beforeEach(async ({ page }) => {
   await page.route('**/api/review-round', (route) => route.fulfill({ status: 404, json: { error: 'none' } }));
 });
 
+test('Gauntlet knights stay off the road through both turns of their patrol', async ({ page }) => {
+  // The gallery checks a moving model's initial footprint. Its walk can
+  // reach a different road strand, particularly at the foot of the loop.
+  const { readGlb } = await import('../../scripts/lib/glb-compose.mjs');
+  const { TRACKS } = await import('../../public/shared/tracks.js');
+  const model = 'set-windup-knights';
+  const scales = TRACKS.gauntlet.set.filter((p) => p.model === model).map((p) => p.scale ?? 1);
+  expect(scales).toHaveLength(2);
+  for (const detail of ['full', 'lite']) {
+    const name = detail === 'lite' ? model + '-lite' : model;
+    const { json } = readGlb(`public/assets/toycar/${name}.glb`);
+    const walk = json.nodes.filter((n) => n.name?.startsWith('path_walk_'))
+      .map((n) => n.translation ?? [0, 0, 0]);
+    expect(walk.length).toBeGreaterThan(0);
+    await page.goto(`/?scenario=landmarks&track=gauntlet&detail=${detail}`);
+    await page.waitForFunction(() => window.__landmarks?.ready());
+    const patrols = await page.evaluate(({ name, scales, walk }) => {
+      const pieces = window.__landmarks.layout().pieces;
+      return pieces.filter((p) => p.model === name).map((p, i) => {
+        const skip = pieces.indexOf(p);
+        // The GLB has a path marker every quarter unit or less. Use the
+        // renderer's road margin to allow for the shield and rocking gait.
+        return walk.filter(([x, , z]) => window.__scene.display.spotIssue(
+          p.x + scales[i] * (p.ax * x - p.az * z),
+          p.z + scales[i] * (p.az * x + p.ax * z), p.y, p.top, skip) === 'road');
+      });
+    }, { name, scales, walk });
+    expect(patrols, name).toEqual([[], []]);
+  }
+});
+
 test('landmark gallery: layout, split and every view', async ({ page }) => {
   // It walks every view of every piece on several tracks, so it grows with the
   // world; beside the suite's other workers it outruns the default limit.

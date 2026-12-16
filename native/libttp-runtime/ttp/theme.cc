@@ -120,22 +120,24 @@ PropsSpec gardenProps() {
 
 Theme grassTheme() {
   Theme t;
-  t.sky[0] = 0x59a7e8; t.sky[1] = 0x8ecae6; t.sky[2] = 0xc8e9f2;
-  t.fog = 0x8ecae6;
+  t.sky[0] = 0x267dda; t.sky[1] = 0x8ddcec; t.sky[2] = 0xffefd2;
+  t.fog = 0xb8e6e5;
   t.boost = 0x22c9b6;  // the classic teal — the canonical backyard accent
   t.hemi = { 0xffffff, 0x9aa68f, 2.2f };
   t.key = { 0xfff1d0, 1.4f };
   t.groundKind = GROUND_LAWN;
+  t.groundBase = 0x69be58;
+  t.road.asphalt = 0x464e67;
+  t.road.kerbB = 0xfff3d9;
   // The strip is dark grey gravel (the user's pick over a pale path's); long
   // grass read green on green. The road is a flat slab with a sudden drop to
   // it (the user's too), its white edge line kept on top.
   t.road.sand = 0x6f7379; t.road.rut = 0xc4c2be; t.road.rutInk = 1.6f; t.road.stripCue = "sand_gravel";
   t.road.sandStep = -0.03f;
-  // Gravel throws grit: brief, compact and darker than itself (the user's
-  // shade), dense enough to read over the gravel's own grey.
-  { const float grit[7] = { 1.0f, 0.8f, 1.2f, 1.3f, 0.7f, -0.8f, 1.6f };
-    for (int k = 0; k < 7; k++) t.road.dust[k] = grit[k]; }
-  t.hills = { 0x8cc578, 0x7cb86a, 0x9bce86 };
+  // Brief puffs of dark dust stay visible against the grey gravel.
+  { const float gravel[7] = { 1.0f, 0.76f, 1.05f, 1.04f, 0.65f, -0.68f, 1.15f };
+    for (int k = 0; k < 7; k++) t.road.dust[k] = gravel[k]; }
+  t.hills = { 0x65be63, 0x4ca773, 0x85d25d };
   // The Backyard is a PLACE, not the default: garden clutter trackside, drifting
   // pollen in the sun, and a hot-air balloon over the meadow. The cup's four
   // tracks take their own from this (backyardTrack): no giants, and the
@@ -178,8 +180,8 @@ Theme sunsetTheme() {
 // past the dunes, and the dune hills rise out of it as headlands.
 Theme beachTheme() {
   Theme t;
-  t.sky[0] = 0x37b4e6; t.sky[1] = 0xbfe7ec; t.sky[2] = 0xcdeef0;
-  t.fog = 0xbfe7ec;
+  t.sky[0] = 0x008de0; t.sky[1] = 0x82e0eb; t.sky[2] = 0xffedc9;
+  t.fog = 0xb9e8e2;
   t.boost = 0x1fc0c9;  // bright aqua — the one biome whose accent echoes its scenery
   t.hemi = { 0xffffff, 0xd2bd8a, 2.35f };
   t.key = { 0xfff0cf, 1.55f };
@@ -191,17 +193,16 @@ Theme beachTheme() {
   // `wet` is the damp-sand tint: the SAND's own hue taken darker and MORE
   // saturated, because water deepens sand's colour.
   t.hasWater = true;
-  t.water.foam = 0xf2fbf5; t.water.shallow = 0x62d3c8;
-  t.water.deep = 0x2596c8; t.water.wet = 0x7d5f34;
+  t.water.foam = 0xf2fbf5; t.water.shallow = 0x29cfbb;
+  t.water.deep = 0x007eae; t.water.wet = 0x7d5f34;
   t.fogTune = 1.3f;  // clear seaside air: the water must read from track level
-  // Sun-bleached coastal asphalt — the CANONICAL circuit road, just lighter and
-  // warmer, as if years of salt sun baked it.
-  t.road.asphalt = 0x6c6a74;
+  // A cool road keeps the warm sand and the rescue colours legible at a distance.
+  t.road.asphalt = 0x48536d;
+  t.road.sand = 0xf5cc84;
+  t.road.kerbA = 0xf75436; t.road.kerbB = 0xfff1cc;
   t.road.rutInk = 1.2f;                              // dry sand barely holds a track; its cloud is the tell
-  // ...a big, dense sand cloud: pale dust over pale sand reads by its size,
-  // its opacity and its shading, never its colour. A shade sandier than the
-  // haze it began as (the user's pick).
-  { const float cloud[7] = { 1.2f, 1.2f, 1.2f, 1.4f, 1.0f, 0.8f, 1.4f };
+  // Short, pale puffs with a bright edge above the warm sand.
+  { const float cloud[7] = { 1.2f, 1.05f, 1.16f, 1.28f, 1.0f, 0.57f, 1.26f };
     for (int k = 0; k < 7; k++) t.road.dust[k] = cloud[k]; }
   deriveRoad(t.road, false, false, false);
   t.structure = 0x9a7b55;  // overpass supports stay timber piles — pier flavour
@@ -285,8 +286,8 @@ void pirateCove(Theme& t) {
 //
 // Tidepool is the reef at low tide: no postcard and no kites, the boulders
 // the reef's own grey stone, starfish and shells on the sand rather than
-// driftwood, and the gantry's posts the grey of the reef banded in the
-// shallows' teal. No trees: a windswept reef coast and its grassy downs are
+// driftwood, and the gantry's posts in the lifeboat
+// station's cream and vermilion. No trees: a windswept reef coast and its grassy downs are
 // treeless, and the cup's palms are the pirates' island's and the holiday
 // beach's (round 46: the coast's own pines went, their green was wrong).
 // Every spot that would have rolled a tree rolls a boulder instead, so the
@@ -295,12 +296,12 @@ void lowTideReef(Theme& t) {
   t.landmarks.clear();
   t.kites.count = 0;
   t.kites.tints.clear();
-  t.gantry.pylon = 0x9aa1b4; t.gantry.hasRings = true; t.gantry.rings = 0x1fc0c9;
+  t.gantry.pylon = 0xfff1cc; t.gantry.hasRings = true; t.gantry.rings = 0xf75436;
   t.gantry.finial = 0xe4784f;
   ScenerySpec& s = t.scenery;
   s.mixTree = 0; s.mixBush = 0;
   s.density *= 0.55f;
-  s.rocks = { 0x9aa1b4, 0x868ba1, 0x7b8194 };
+  s.rocks = { 0xac9f8c, 0x887b72, 0x726867 };
   s.clutter = { { CL_SHELL, 0.45f, { 0xf5ead8, 0xecc8b4, 0xd9b8c4 } },
                 { CL_STARFISH, 0.55f, { 0xe4784f, 0xd95f6a, 0xf2c14e } } };
   t.props.models = { "prop-crate" };
@@ -321,6 +322,10 @@ void lowTideReef(Theme& t) {
 // the snow cup's cloud (vpoint.mat) drawn as streaks, at under its lightest
 // day's count.
 void stormBeach(Theme& t) {
+  t.road.sand = 0xd9bf90;
+  // Damp sand settles close to the tyre under the squall.
+  { const float wet[7] = { 1.0f, 0.85f, 1.12f, 1.16f, 0.58f, -0.24f, 1.08f };
+    for (int k = 0; k < 7; k++) t.road.dust[k] = wet[k]; }
   t.sky[0] = 0x55657a; t.sky[1] = 0x9db0bc; t.sky[2] = 0xb3c2c8;
   t.fog = 0x9db0bc;
   t.hemi = { 0xe9eff4, 0xc9b78a, 2.1f };
@@ -391,17 +396,22 @@ void ploughBanks(Theme& t) {
 // the snow cup: the user sent it back as too plain (round 45). Glacier's dog
 // team and the pieces' cargo sledges stay.
 void powderResort(Theme& t) {
+  // Clear morning sky over the red and blue slalom gates.
+  t.sky[0] = 0x1e78cd; t.sky[1] = 0x94defd; t.sky[2] = 0xffeed2;
+  t.fog = 0xb6ddf7; t.groundBase = 0xdcecff;
   t.props.scatterDensity = 0.18f;
-  t.road.kerbA = 0xf2877c; t.road.kerbB = 0x86a9e6;
+  t.road.kerbA = 0xf75655; t.road.kerbB = 0x458ade;
   t.gantry.pylon = t.road.kerbB; t.gantry.hasRings = true; t.gantry.rings = 0xff5040;
   snowProps(t, { { "snowman", 0.12f, 1.0f, 0.2f, true, true }, { "snow-pile", 0.38f, 1.0f, 0.6f, false, false },
                  { "set-snow-boulder", 0.25f, 0.6f, 0.3f, false, false } });
 }
 
 // Flurry is a frozen lake below a village: open snow round the ice (fewer
-// pines, which also pays for the lake on the long view down its middle leg);
-// its one snowman is the set's, on the lake.
+// pines, which also pays for the lake on the long view down its middle leg).
 void flurryLake(Theme& t) {
+  // Late sun above the lake, peach at the horizon and lilac in the shade.
+  t.sky[0] = 0x737bce; t.sky[1] = 0xffd6c3; t.sky[2] = 0xffedd7;
+  t.fog = 0xf6e2e0; t.groundBase = 0xe6e2fc;
   ploughBanks(t);
   t.scenery.density = 0.42f;
   t.props.scatterDensity = 0.28f;
@@ -412,6 +422,9 @@ void flurryLake(Theme& t) {
 // Glacier is wild ice: no cabin, no village leavings and no trees (open
 // snow, where the penguins read), rock the ice dropped.
 void penguinGlacier(Theme& t) {
+  // Turquoise sky and blue ice behind the white penguin bibs.
+  t.sky[0] = 0x057ba9; t.sky[1] = 0x8ce6ec; t.sky[2] = 0xe8ffff;
+  t.fog = 0xb4e4ee; t.groundBase = 0xcbecf8;
   t.landmarks.clear();
   // No tree grows on a glacier (the penguins' climate, not the pines'): no
   // spot rolls one, and the snow biome has no boulder palette, so the seeded
@@ -433,6 +446,9 @@ void penguinGlacier(Theme& t) {
 // orange and black like the avalanche poles that mark a road through a
 // slide path.
 void avalanchePass(Theme& t) {
+  // Approaching storm. Keep the rescue orange clear against slate blue.
+  t.sky[0] = 0x3f5098; t.sky[1] = 0x9ab3cf; t.sky[2] = 0xd7dbf1;
+  t.fog = 0xc1cee4; t.groundBase = 0xd8e2f5;
   ploughBanks(t);
   t.gantry.pylon = 0xff7e44; t.gantry.hasRings = true; t.gantry.rings = 0x38383d;
   snowProps(t, { { "snow-pile", 0.85f, 1.0f, 0.6f, false, false }, { "set-snow-log", 0.15f, 1.0f, 0.2f, false, true } });
@@ -464,12 +480,12 @@ void playroomSlick(Theme& t, const std::string& track) {
 }
 void playroomTrack(Theme& t, const std::string& track) {
   if (track == "skysnake") {
-    // the board-game room: cream over terracotta, the snake's green at the window, pine boards
-    room(t, 0xf6e9cf, 0xb5584c, 0x4f9f5c, 0x9a7b55, 0xd6b07c);
+    // the board-game room: cream over lagoon green, tangerine curtains, pine boards
+    room(t, 0xffefcf, 0x3a9394, 0xf3a232, 0x9a7b55, 0xd6b07c);
     t.gantry.pylon = 0x5cb168; t.gantry.finial = 0xf2c14e;
   } else if (track == "skyline") {
     // a city-night nursery: dusk blue over navy, curtains the yellow of lit windows, pale ash boards
-    room(t, 0x7f93cf, 0x2a3c8c, 0xf2c14e, 0xfbf6ec, 0xc2b49c);
+    room(t, 0x556baf, 0x24316c, 0xffc52f, 0xfbf6ec, 0xc2b49c);
     t.gantry.pylon = 0x5a8fd8; t.gantry.finial = 0xfff6eb;
     // the skyway's U stands on stacked toy blocks in two of the rails' blues,
     // so under a town of coloured blocks they read as the track's own
@@ -481,7 +497,7 @@ void playroomTrack(Theme& t, const std::string& track) {
     t.props.scatterDensity = 0.14f;
   } else if (track == "helix") {
     // the workshop: pale aqua over teal, the marbles' purple at the window, walnut boards
-    room(t, 0xc4e4dc, 0x2f8c88, 0xa878e8, 0x5b4a3a, 0xa87c54);
+    room(t, 0x9fded7, 0x197e80, 0x9a5add, 0x5b4a3a, 0xa87c54);
     t.gantry.pylon = 0xa878e8; t.gantry.finial = 0xe66a5a;
     // the skyway and both spirals stand on one plain connector blue: a
     // striped stack is a station of the marble run, and posts banded in two
@@ -493,7 +509,7 @@ void playroomTrack(Theme& t, const std::string& track) {
     t.scenery.clutterDensity = 0.05f;
   } else if (track == "gauntlet") {
     // the castle's hall: pale stone over stone grey, heraldic red on a gold rod, grey oak boards
-    room(t, 0xd2cfc8, 0x868c98, 0xb8322f, 0xd9a441, 0xb5a288);
+    room(t, 0xffdeac, 0x67698d, 0xcd3038, 0xd9a441, 0xb5a288);
     t.gantry.pylon = 0xe66a5a; t.gantry.finial = 0xf2c14e;
     // the bridge past the ring stands on the castle's stacked toy blocks
     t.structureStack = { 0xe66a5a, 0x5a8fd8, 0xf2c14e, 0x6cbf6c };
@@ -527,6 +543,7 @@ void lawnTrees(Theme& t, std::initializer_list<std::pair<const char*, float>> mi
 void backyardTrack(Theme& t, const std::string& track) {
   if (track != "ribbon" && track != "pretzel" && track != "tangle" && track != "cloverleaf") return;
   t.landmarks.clear();
+  if (track == "ribbon" || track == "cloverleaf") t.hills = { 0x54b759, 0x3e9f64, 0x85cd54 };
   // The balloon is the fete's: one sky per track (Pretzel's is its kites).
   if (track != "ribbon") t.balloon.panels.clear();
   // Nothing scattered on the verge: a hay bale alone on the lawn belonged to
@@ -536,6 +553,8 @@ void backyardTrack(Theme& t, const std::string& track) {
   t.props.scatter = { { 0, 1.0f, 0.34f, 0.08f, false, true } };
   t.props.scatterDensity = 0.0f;
   if (track == "ribbon") {
+    t.sky[0] = 0x217dd3; t.sky[1] = 0x93dcff; t.sky[2] = 0xfff3cd;
+    t.fog = 0xb5e6f4;
     // The village: fewer wildflowers (a patch costs more vertices than a
     // cottage) and a few fewer trees, so the village fits the frame the
     // washing lines had.
@@ -548,6 +567,8 @@ void backyardTrack(Theme& t, const std::string& track) {
     t.gantry.pylon = 0xf8f8fb; t.gantry.finial = 0x339cf2;
     t.pier.cap = 0x339cf2;
   } else if (track == "pretzel") {
+    t.sky[0] = 0x137fca; t.sky[1] = 0x89dce9; t.sky[2] = 0xffe9a6;
+    t.fog = 0xcce5c5;
     // The children's summer. Timber kerbs and gantry, the treehouse's.
     // Fewer wildflowers: the road lies on the lawn, so its whole verge is
     // open to them.
@@ -562,9 +583,11 @@ void backyardTrack(Theme& t, const std::string& track) {
     lawnTrees(t, { { "set-tree-oak", 1.0f } });
     t.scenery.density = 0.85f;
     t.scenery.mixTree = 0.85f;
-    t.hills = { 0xb7bf6c, 0xa8b160, 0xc5cb7e };
-    t.groundBase = 0xa2b654;
+    t.hills = { 0x6ab551, 0x529e52, 0x85c75b };
+    t.groundBase = 0x65b355;
   } else if (track == "tangle") {
+    t.sky[0] = 0x2167ac; t.sky[1] = 0x84cfd7; t.sky[2] = 0xe8f8e6;
+    t.fog = 0x99d8d1;
     // The mill's water meadows: open grass mown along the stream, so the
     // stream reads across it, fewer trees and wildflowers (the hose's lawn
     // used to keep both off half the map), the hay made. Meadow-green kerbs
@@ -573,12 +596,14 @@ void backyardTrack(Theme& t, const std::string& track) {
     t.scenery.density = 0.6f;
     // A wooded valley: tall dark alders and the stream's willows, dark hills beyond.
     lawnTrees(t, { { "set-tree-alder", 0.8f }, { "set-tree-willow", 0.2f } });
-    t.hills = { 0x5f9f6a, 0x4f8f5c, 0x6fae78 };
-    t.groundBase = 0x4f9a58;
+    t.hills = { 0x42995b, 0x338965, 0x61b764 };
+    t.groundBase = 0x439c62;
     t.road.kerbA = 0x2bb673;
     t.gantry.pylon = 0x2bb673; t.gantry.finial = 0xffc044;
     t.pier.cap = 0x2bb673;
   } else if (track == "cloverleaf") {
+    t.sky[0] = 0x497bd1; t.sky[1] = 0xc6deff; t.sky[2] = 0xffe6d3;
+    t.fog = 0xe1d8f3;
     // The park: the gantry in the climbing frame's blue. Fewer wildflowers,
     // as on Pretzel: the road lies on the grass, its verge open to them.
     t.scenery.clutterDensity = 0.15f;
@@ -604,14 +629,15 @@ Theme canyonTheme() {
   // A clear desert blue over the dust: the canyon's one colour that is not
   // the rock's, turning blue just over the mesas (skyCurve) instead of
   // meeting the dust halfway up the frame as a mauve.
-  t.sky[0] = 0x4cbaf2; t.sky[1] = 0xe8c8a2; t.sky[2] = 0xf4e3c6;
-  t.skyCurve = 0.36f;
-  t.fog = 0xe8c8a2;
+  t.sky[0] = 0x0998e8; t.sky[1] = 0xffc096; t.sky[2] = 0xffeda9;
+  // Leave a band of pale light between the mesas and the high sky.
+  t.skyCurve = 0.42f;
+  t.fog = 0xffc8a5;
   t.boost = 0x7a4fd0;  // violet — teal/aqua washes out in the sand-fog
   t.hemi = { 0xffeedd, 0xb9825e, 2.15f };
   t.key = { 0xffdca6, 1.6f };
   t.groundKind = GROUND_REDROCK;
-  t.hills = { 0xc47a52, 0xa96545, 0xd68f62 };
+  t.hills = { 0xdb7044, 0xb75543, 0xe89556 };
   t.hillShape = HILL_MESA;  // flat-topped buttes, not meadow mounds
   // Bone-dry air: a few high, stretched, barely-there wisps with a warm dust tint.
   t.clouds = { 3, 0.3f, 1.35f, 0.2f, 0xfff2e2 };
@@ -619,16 +645,16 @@ Theme canyonTheme() {
   t.haze = { 4, 0.16f, 0xe9c9a0, 1 };  // blowing dust at mesa height
   // Desert highway: sun-baked warm asphalt, NO painted edge lines (a dusty
   // shoulder fades to the kerb instead), a faded-yellow centre dash.
-  t.road.asphalt = 0x6e6560;
-  t.road.dash = 0xd9b054;
+  t.road.asphalt = 0x494963;
+  t.road.dash = 0xffce4c;
   t.road.edgeLines = false;
-  t.road.kerbA = 0xc06a42; t.road.kerbB = 0xe3cfa4;  // rust / sand
-  t.road.sand = 0xd9a878; t.road.rut = 0xb89e8c; t.road.sandStep = -0.03f; t.road.sandEdge = 0xa9805f; t.road.stripCue = "sand_dirt";     // loose red dirt, a rally shoulder
+  t.road.kerbA = 0xe3552f; t.road.kerbB = 0xffe6bc;  // rust / sand
+  t.road.sand = 0xf6b878; t.road.rut = 0xb89e8c; t.road.sandStep = -0.03f; t.road.sandEdge = 0xa9805f; t.road.stripCue = "sand_dirt";     // loose red dirt, a rally shoulder
   // The shoulder is the strip's packed edge band, so the road's edge keeps
   // one colour where the strip stops (a bridge, a tight inside).
   t.road.shoulder = t.road.sandEdge;
   t.road.rutInk = 3.0f; t.road.sandSink = 0.01f;     // soft enough to rut deep
-  { const float plume[7] = { 1.3f, 1.4f, 1.1f, 1.4f, 1.2f, 0.8f, 1.0f };   // ...and to hang the biggest cloud
+  { const float plume[7] = { 1.25f, 1.27f, 1.1f, 1.36f, 1.23f, 0.18f, 1.06f };   // ...and to hang the biggest cloud
     for (int k = 0; k < 7; k++) t.road.dust[k] = plume[k]; }
   deriveRoad(t.road, /*dashSet=*/true, false, /*shoulderSet=*/true);
   // Grit on the wind: fast low sand streaks under the drifting dust banks.
@@ -693,16 +719,24 @@ void canyonTrack(Theme& t, const std::string& track) {
   const PropStamp sage = { 6, 0.0f, 1.1f, 0.5f };
   const auto with = [&](PropStamp p, float w) { p.w = w; return p; };
   if (track == "wash") {
+    t.sky[0] = 0xb29db5; t.sky[1] = 0xffdfb8; t.sky[2] = 0xffebb5;
+    t.fog = 0xf8c497;
     t.props.scatter = { { 2, 0.44f, 1.6f, 0.6f }, { 3, 0.36f, 1.4f, 0.5f }, with(sage, 0.2f) };
   } else if (track == "gulch") {
+    t.sky[0] = 0x976f98; t.sky[1] = 0xffca98; t.sky[2] = 0xffdc96;
+    t.fog = 0xffc29a;
     t.structure = 0x8a6a46;  // timber, like the mine's own trestles
     t.pier = { PIER_TIMBER, 0, 0, 0x6e5236, 0, 0 };
     t.props.scatter = { { 0, 0.3f, 0.6f, 0.2f, false, true }, { 1, 0.26f, 0.3f, 0.08f, false, true },
                         { 3, 0.3f, 1.4f, 0.5f }, with(sage, 0.14f) };
   } else if (track == "crag") {
+    t.sky[0] = 0xc3a3a8; t.sky[1] = 0xffda9f; t.sky[2] = 0xffe4af;
+    t.fog = 0xfac596;
     t.props.scatter = { { 4, 0.26f, 0.6f, 0.25f, false, true }, { 1, 0.14f, 0.3f, 0.08f, false, true },
                         { 2, 0.26f, 1.5f, 0.6f }, { 3, 0.2f, 1.4f, 0.5f }, with(sage, 0.14f) };
   } else if (track == "sidewinder") {
+    t.sky[0] = 0x946b94; t.sky[1] = 0xffba95; t.sky[2] = 0xffca87;
+    t.fog = 0xf3b591;
     t.props.scatter = { { 5, 0.2f, 2.4f, 0.4f, true, true }, { 2, 0.36f, 1.5f, 0.6f },
                         { 3, 0.3f, 1.4f, 0.5f }, with(sage, 0.14f) };
   }
@@ -713,8 +747,8 @@ void canyonTrack(Theme& t, const std::string& track) {
 // assets read "winter forest" with zero new models.
 Theme snowTheme() {
   Theme t;
-  t.sky[0] = 0x6f9fd4; t.sky[1] = 0xdfe9f2; t.sky[2] = 0xf3f8fc;
-  t.fog = 0xdfe9f2;
+  t.sky[0] = 0x407cca; t.sky[1] = 0xc0e5ff; t.sky[2] = 0xffebdc;
+  t.fog = 0xcde5fa;
   t.boost = 0x2f7de0;  // ski-gate blue — dark-on-white reads on the pale deck
   t.hemi = { 0xedf3fc, 0xb2bdcc, 2.25f };
   t.key = { 0xf4f8ff, 1.45f };
@@ -725,8 +759,8 @@ Theme snowTheme() {
   // against the white ground), ice-tinted paint, and kerbs that become plain
   // white banks — wider and taller than a racing kerb. A grey a step off
   // slate: deeper and bluer, the road filled half the picture in dark blue.
-  t.road.asphalt = 0x5c616e;
-  t.road.line = 0xc2d6e6;
+  t.road.asphalt = 0x495670;
+  t.road.line = 0xd3ebfc;
   t.road.kerbA = 0xeff4f9; t.road.kerbB = 0xdde7f0;  // whisper-contrast bank pair
   // The powder the plough left: as white as fresh snow, piled up towards the
   // bank (the slope is what lights it apart from the bank), its ruts a cold
@@ -734,7 +768,7 @@ Theme snowTheme() {
   // fine low powder). No band at its road edge, the ice-tinted edge line stays: a slush
   // grey one matched the step's lit face beside it, and the two read as one
   // ramp up to the snow instead of a step.
-  t.road.sand = 0xf0f5fa; t.road.rut = 0xa8bfe8; t.road.rutInk = 3.2f; t.road.stripCue = "sand_snow";
+  t.road.sand = 0xe6f3ff; t.road.rut = 0xa8bfe8; t.road.rutInk = 3.2f; t.road.stripCue = "sand_snow";
   t.road.sandStep = 0.03f; t.road.sandSlope = 0.03f; t.road.sandSink = 0.015f;
   t.road.sandDust = false;
   t.road.kerbW = 0.55f; t.road.kerbH = 0.3f;         // squat ploughed bank, not a kerb
@@ -756,7 +790,8 @@ Theme snowTheme() {
   // Bridges on stone piers: pale granite in courses on a footing, under a
   // dressed cap, snow lying on both. Not slate: a pier stands in the deck's
   // shadow, where slate read near-black, a dark tower in a white world.
-  t.pier = { PIER_STONE, 0x8e929e, 0x7c808c, 0xa2a6b0, 0x7c808c, 0xf3f7fb };
+  // Vermilion bearing plates under the snow, like the poles on the pass.
+  t.pier = { PIER_STONE, 0xabb9c9, 0x8393a8, 0xf15f44, 0x71819b, 0xf3f7fb };
   // The snowman that used to head this list is a Holiday Kit model now, in the
   // prop scatter below — one greeter a track became several a lap.
   t.landmarks = { LM_CABIN };
@@ -822,8 +857,8 @@ Theme playroomTheme() {
   t.road.dash = 0xfdf4de;      // printed cream lane decal — keeps the speedometer read
   t.road.edgeLines = false;    // moulded plastic has no painted lines
   t.road.patched = false;      // nor repairs — a patch on orange plastic is a stain
-  t.road.kerbA = 0x3e6ed8; t.road.kerbB = 0x4677e0;  // solid blue snap-on rails
-  t.road.sand = 0x5fae5a; t.road.rut = 0xbfd1bf; t.road.rutInk = 2.0f; t.road.stripCue = "sand_felt";     // a toy race mat's green felt
+  t.road.kerbA = 0x234cb5; t.road.kerbB = 0x315eca;  // solid blue snap-on rails
+  t.road.sand = 0x33b576; t.road.rut = 0xbfd1bf; t.road.rutInk = 2.0f; t.road.stripCue = "sand_felt";     // a toy race mat's green felt
   t.road.sandDust = false;                           // felt throws nothing up
   t.road.sandSlope = 0.10f;                          // level with the road, rising to the rail (the user's pick)
   t.road.kerbW = 0.26f; t.road.kerbH = 0.26f;        // beefier rail profile
