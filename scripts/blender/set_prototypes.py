@@ -27131,9 +27131,11 @@ def game_box():
         cell = S * 0.6 / 5
         for c0, r0, c1, r1 in DIGIT[ch]:
             slab(3, yc + (r0 - 2.5) * cell, yc + (r1 - 1.5) * cell, zc - (c1 - 1.5) * cell, zc - (c0 - 2.5) * cell, 0xfdf4de)
-    for k in range(0, 9, 2):                                                       # the board's squares along the foot, the field between them
-        z0 = -W / 2 + 0.36 + k * (W - 0.72) / 9
-        slab(2, 0.36, 1.0, z0, z0 + (W - 0.72) / 9, TOY[(k // 2) % 4])
+    # Print the running row of squares as one chequered strip.
+    step = (W - 0.72) / 9
+    for k in range(9):
+        z0 = -W / 2 + 0.36 + k * step
+        plate_x(D / 2 + T + 0.022, 0.36, 1, z0, z0 + step, TOY[k % 4])
     for y0, y1, zc in ((1.3, 3.05, -0.2),):                                        # the ladder, its top over the squares' foot
         for s in (-1, 1):
             slab(2, y0, y1, zc + s * 0.42 - 0.08, zc + s * 0.42 + 0.08, 0xb06041, t=0.12)
@@ -27141,9 +27143,37 @@ def game_box():
             slab(2, y - 0.06, y + 0.06, zc - 0.4, zc + 0.4, 0xb06041, t=0.09)
     sx = D / 2 + T + 0.2                                                           # the snake over it all, head up by the numerals
     pts = [(sx, 1.45, 3.0), (sx, 2.2, 1.9), (sx, 1.55, 0.6), (sx, 2.5, -0.6), (sx, 3.3, -1.7), (sx, 3.75, -2.6)]
-    tube(pts, 0.24, 0x6cbf6c, res=3, bevel_res=0)
-    box((0.44, 0.62, 0.8), (sx, 3.85, -2.9), 0x6cbf6c)                             # its head
-    box((0.2, 0.16, 0.16), (sx + 0.22, 4.0, -3.05), 0x2a2735)
+    # Gold bands on the curve are part of the body, even on Lite.
+    # Run the six-sided section around the bends using their bisectors.
+    sections = []
+    for i, (_, y, z) in enumerate(pts):
+        _, y0, z0 = pts[max(0, i - 1)]
+        _, y1, z1 = pts[min(len(pts) - 1, i + 1)]
+        a = math.atan2(y1 - y0, z1 - z0)
+        r = 0.12 if i == 0 else 0.27
+        sections.append([(sx + x, y + v * math.cos(a), z - v * math.sin(a), 10 - 25 * v)
+                         for x, _, v in own_ring(r, 0, 6)])
+    stripes = []
+    for a, b in zip(sections, sections[1:]):
+        c = [tuple(x * 0.22 + y * 0.78 for x, y in zip(l, r)) for l, r in zip(a, b)]
+        for tint, lo, hi in (('green', a, c), ('yellow', c, b)):
+            for k in range(6):
+                stripes.append((tint, [lo[k-1], lo[k], hi[k], hi[k-1]], k))
+    stripes.append(('green', sections[0][::-1], 'tail'))
+    own_shell('snake', stripes)
+    casework((0.55, 0.69, 0.82), (sx, 3.85, -2.9), 'green', 0.13)
+    plate_x(sx + 0.29, 3.87, 4.04, -3.13, -2.96, 'dark')
+    # From the lower deck the box is edge-on. The little counters on
+    # each spine repeat the squares on the lid, in the same four inks.
+    faces = []
+    for side in (-1, 1):
+        for j, tint in enumerate(TOY):
+            y = 0.96 + j * 0.96
+            field = [(-0.38, -0.41), (0.38, -0.41), (0.38, 0.41), (-0.38, 0.41)]
+            diamond = [(0.29, 0), (0, 0.32), (-0.29, 0), (0, -0.32)]
+            for outline, depth, ink in ((field, 0.023, 'cream'), (diamond, 0.048, snap(tint))):
+                faces.append((ink, [(dx, y + dy, side * (W / 2 + depth), 3) for dx, dy in outline[::side]], side))
+    own_shell('spines', faces)
     # its back: a cream panel, the board in small on it, the four pawns' colours along the foot
     def back(layer, y0, y1, z0, z1, color):
         box((T + 0.02, y1 - y0, z1 - z0), (-D / 2 - (layer - 1) * T - (T - 0.02) / 2, (y0 + y1) / 2, (z0 + z1) / 2), color)['ramp'] = 0.3
@@ -33576,7 +33606,13 @@ def park_lanterns():
             painted_oval((0, 3.48, z), (0.83, 0.41, 0.83), 'leaf')
             for j in range(5):
                 a = j * 2 * math.pi / 5
-                painted_oval((0.54 * math.cos(a), 3.64, z + 0.54 * math.sin(a)), (0.32, 0.37, 0.33), color)
+                # Each bloom opens from a point inside the leaves. A
+                # five-sided crown keeps the outline of the hanging basket.
+                center = (0.54 * math.cos(a), z + 0.54 * math.sin(a))
+                rim = (0.34, 3.69, 5)
+                faces = own_band(color, (0, 3.27, 21), rim, 5, 'petal', phase=a, at=center)
+                faces += own_band(color, rim, (0, 4.01, 1), 5, 'petal', phase=a, at=center)
+                own_shell('bloom', faces, smooth=True)
         casework((1.16, 2.12, 4.9), (0, 1.02, 0), [(1.81, 'palmleaf'), (2.12, 'leaf')], 0.19, base=False)
     draped('lanterns', build)
 
@@ -33727,6 +33763,202 @@ def tourney_standard():
     for i, tint in enumerate(('red', 'yellow')):
         y = 4.43 - i * 0.82
         prism([(0, y), (1.22, y - 0.43), (0, y - 0.85)], 0, 0.13, tint)
+
+# The short scenes along the open stretches. A draped group is one
+# stationary mesh. Each slope carries the whole group, including its
+# painted details. Fabric has one skin, drawn from both sides.
+
+@piece(1.0)
+@plain
+def signal_yard():
+    """The two flags hang from the yardarm beside the mooring."""
+    def build():
+        turned_post(0, 0, [(0.42, -0.1, None), (0.38, 0.67, 'bark'), (0.24, 0.76, 'palmwood'),
+                           (0.15, 4.69, 'brown'), (0.13, 5.08, 'yellow')])
+        box((0.23, 0.21, 4.55), (0, 4.27, 0), 'palmwood')
+        for s, colors in ((-1, ('red', 'cream', 'red')), (1, ('slate', 'yellow', 'slate'))):
+            bar((0, 3.21, 0), (0, 4.24, s * 1.49), 0.11, 0.11, 'brown')
+            for j, tint in enumerate(colors):
+                y = 4.28 - 0.62 * j
+                a, b = s * 0.54, s * 1.96
+                quad([(0.11, y, a), (0.11, y, b), (0.11, y - 0.62, b), (0.11, y - 0.62, a)], tint)
+            skin([(0.11, 2.42, a), (0.11, 2.42, b), (0.11, 1.91, s * 1.25)], [(0, 1, 2)], colors[-1], (1, 0, 0))
+            box((0.38, 1.11, 0.38), (0, 0.5, 2.92 * s), 'brown')
+            bar((0, 0.64, 0), (0, 0.89, 2.92 * s), 0.12, 0.12, 'cream')
+    draped('mast', build)
+
+
+@piece(1.0)
+@plain
+def rescue_post():
+    def build():
+        for z, h in ((-2.67, 1.49), (0, 3.48), (2.51, 1.01)):
+            turned_post(0, z, [(0.27, -0.13, None), (0.21, h - 0.4, 'palmwood'),
+                               (0.21, h - 0.11, 'white'), (0.13, h, 'red')])
+        bar((0, 0.92, -2.67), (0, 0.95, 0), 0.18, 0.26, 'brown')
+        bar((0, 0.72, 0), (0, 0.34, 2.51), 0.18, 0.26, 'brown')
+        lifering((0.2, 2.02, 0), 0.98)
+    draped('rescue', build)
+
+
+@piece(1.0)
+@plain
+def mill_copse():
+    """Alder crowns and stepped stumps with pale cut surfaces."""
+    def build():
+        lawn_alder(-0.41, -2.49, 0.43, 1)
+        lawn_alder(-0.13, 1.37, 0.36, 2)
+        for x, z, h in ((0.43, -0.38, 1.3), (0.68, 0.54, 0.86), (0.08, 3.59, 1.67)):
+            turned_post(x, z, [(0.61, -0.05, None), (0.46, 0.36, 'bark'), (0.42, h, 'palmwood'),
+                               (0.33, h + 0.04, 'tan')])
+    draped('copse', build)
+
+
+@piece(1.0)
+@plain
+def split_hoodoo():
+    """Two tapered sandstone columns with one pale layer through both."""
+    def build():
+        for x, z, r, h in ((0, -1.72, 1.42, 4.67), (-0.21, 0.91, 1.08, 3.14)):
+            faces = []
+            levels = [(1, -0.07, 0, None), (0.72, 1.51, 0.03, 'brown'), (0.67, 1.86, 0.1, 'salmon'),
+                      (0.54, h - 0.98, 0.23, 'brown'), (0.94, h - 0.81, 0.26, 'bark'),
+                      (0.86, h - 0.24, 0.32, 'brown'), (0.63, h, 0.35, 'tan')]
+            for j, (width, y, lean, tint) in enumerate(levels):
+                ring = [(a, y + 0.14 * b, z + b, 22 - j * 3)
+                        for a, _, b in own_ring(width * r, y, 7, phase=z, at=(x + lean, 0))]
+                if j:
+                    for k in range(7):
+                        faces.append((tint, [prev[k-1], ring[k-1], ring[k], prev[k]], k))
+                prev = ring
+            faces.append(('tan', ring[::-1], 'top'))
+            own_shell('sandstone', faces)
+        saguaro((0.18, 0, 3.13), 2.39, arms=((1.3, 0.39, 0.39),), ribs=(3, 2), faceted=True)
+    draped('stacks', build)
+
+
+@piece(1.0)
+@plain
+def railway_tank():
+    """A timber water tank with painted hoops and a standpipe."""
+    def build():
+        for x in (-0.71, 0.71):
+            for z in (-0.71, 0.71):
+                box((0.25, 2.7, 0.25), (x, 1.27, z), 'bark')
+            bar((x, 0.32, -0.71), (x, 2.35, 0.71), 0.15, 0.15, 'brown')
+        box((2.26, 0.2, 2.26), (0, 2.57, 0), 'brown')
+        turned_post(0, 0, [(1.16, 2.64, None), (1.16, 2.89, 'slate'), (1.16, 3.53, 'palmwood'),
+                           (1.16, 3.74, 'cream'), (1.16, 4.38, 'palmwood'), (1.16, 4.56, 'slate'),
+                           (1.37, 4.6, 'red'), (0.18, 5.36, 'red')], 9)
+        bar((0, 3.04, 1.03), (0, 2.61, 2.71), 0.27, 0.27, 'slate')
+        cyl(0.19, 0.56, (0, 2.12, 2.67), 'slate', segs=6)
+    draped('tank', build)
+
+
+@piece(1.0)
+@plain
+def paddock_rail():
+    """Sun-bleached timber rails with a crossed centre bay."""
+    def build():
+        for z in (-3.81, -1.27, 1.27, 3.81):
+            casework((0.36, 1.97, 0.36), (0, 0.93, z), [(1.63, 'brown'), (1.97, 'cream')], 0.07, base=False)
+        for z in (-2.54, 2.54):
+            for y in (0.63, 1.35):
+                box((0.17, 0.29, 2.62), (0.19, y, z), 'palmwood')
+        for s in (-1, 1):
+            bar((0.13 * s, 0.28, -1.27 * s), (0.13 * s, 1.59, 1.27 * s), 0.17, 0.26, 'cream')
+        saguaro((-0.57, 0, -2.48), 3.67, arms=((1.52, 0.47, 0.31), (4.72, 0.38, 0.21)), ribs=(3, 2), faceted=True)
+    draped('paddock', build)
+
+
+@piece(1.0)
+@plain
+def pipe_riser():
+    """A loop in the oil line with a red handwheel and painted collars."""
+    def build():
+        for z in (-2.33, 2.33):
+            turned_post(0, z, [(0.57, -0.22, None), (0.57, 0.47, 'slate'), (0.4, 0.53, 'grey'),
+                               (0.4, 2.64, 'cream'), (0.51, 2.69, 'red'), (0.51, 2.99, 'red'),
+                               (0.4, 3.06, 'slate'), (0.4, 3.87, 'cream')], 8)
+            rod((0, 3.62, z), (0, 4.34, z * 0.69), 0.41, 'cream', segs=8)
+        cyl(0.4, 3.61, (0, 4.23, -1.805), 'cream', segs=8, axis='along')
+        casework((1.17, 1.21, 1.36), (0, 4.23, 0), 'slate', 0.16)
+        cyl(0.24, 0.43, (0.56, 4.23, 0), 'yellow', axis='across')
+        torus(0.95, 0.16, (0.86, 4.23, 0), 'red', segs=10, axis='across')
+        for j in range(3):
+            a = j * math.pi * 2 / 3
+            bar((0.86, 4.23, 0), (0.86, 4.23 + 0.91 * math.sin(a), 0.91 * math.cos(a)), 0.17, 0.18, 'red')
+    draped('riser', build)
+
+
+@piece(1.0)
+@plain
+def street_clock():
+    """A double-faced town clock on a stepped cast base."""
+    turned_post(0, 0, [(0.69, 0, None), (0.69, 0.36, 'blue'), (0.43, 0.54, 'yellow'),
+                       (0.31, 0.73, 'blue'), (0.18, 2.12, 'blue'), (0.46, 2.27, 'yellow')], 8)
+    cyl(1.24, 0.56, (-0.28, 3.26, 0), 'red', axis='across', segs=12)
+    for side in (-1, 1):
+        x = 0.302 * side
+        rim = [(x, 3.26 + math.cos(j * math.pi / 6), math.sin(j * math.pi / 6)) for j in range(12)]
+        skin(rim, [tuple(range(12))], 'cream', (side, 0, 0))
+        hands = [(-0.09, 0.83), (0.09, 0.83), (0.09, -0.11), (-0.66, -0.11), (-0.66, 0.11), (-0.09, 0.11)]
+        skin([(x + side * 0.025, 3.26 + y, z * side) for z, y in hands], [tuple(range(6))], 'dark', (side, 0, 0))
+    join_still('clock')
+
+
+@piece(1.0)
+@plain
+def peg_spiral():
+    """A wooden marble tree. The stepped paddles wrap around one dowel."""
+    turned_post(0, 0, [(1.29, 0, None), (1.29, 0.33, 'blue'), (1.09, 0.46, 'yellow'),
+                       (0.21, 0.46, 'cream'), (0.21, 5.36, 'palmwood')], 9)
+    for j in range(11):
+        a = 0.76 * j
+        f = local(0, 0, a)
+        tint = ('red', 'yellow', 'green', 'blue', 'purple')[j % 5]
+        casework((1.44, 0.25, 0.84), f(0.74, 0.89 + 0.39 * j, 0), tint, 0.1, yaw=a, roll=-0.14)
+    painted_oval((0, 5.53, 0), (0.49, 0.49, 0.49), 'red', 2)
+    join_still('spiral')
+
+
+@piece(1.0)
+@plain
+def castle_pennon():
+    """A forked tournament banner rising above the elevated track."""
+    turned_post(0, 0, [(0.69, 0, None), (0.69, 0.43, 'red'), (0.43, 0.75, 'yellow'),
+                       (0.22, 0.75, 'cream'), (0.22, 8.67, 'palmwood'),
+                       (0.47, 8.96, 'yellow'), (0.17, 9.33, 'yellow')], 8)
+    # A fork at the foot, away from the driving line. Horizontal
+    # swallowtails read as direction arrows in the loop.
+    box((0.23, 0.23, 3.64), (0, 8.53, 1.52), 'yellow')
+    prism([(0.36, 8.52), (0.36, 5.19), (1.74, 5.92), (3.12, 5.19), (3.12, 8.52)], 0, 0.16, 'blue')
+    for s in (-1, 1):
+        crown = [(-0.96, 7.73), (-0.45, 7.26), (0, 7.98), (0.45, 7.26), (0.96, 7.73),
+                 (0.73, 6.72), (-0.73, 6.72)]
+        skin([(s * 0.103, y, 1.74 + z) for z, y in crown], [tuple(range(7))], 'yellow', (s, 0, 0))
+        skin([(s * 0.103, y, z) for y, z in ((6.37, 1), (6.37, 2.48), (6.57, 2.48), (6.57, 1))],
+             [(0, 1, 2, 3)], 'cream', (s, 0, 0))
+    join_still('pennon')
+
+
+@piece(1.0)
+@plain
+def park_picnic():
+    """Two sunshades with painted tables between the cherry trees."""
+    def build():
+        for z, h, color in ((-1.99, 3.42, 'red'), (1.99, 2.79, 'blue')):
+            cyl(0.097, h + 0.08, (0, -0.07, z), 'cream', segs=5, stem=True, caps=False)
+            rim = own_ring(1.76, h - 0.49, 8, at=(0, z))
+            for i, (x, y, d) in enumerate(rim):
+                a, b = rim[i-1], rim[i]
+                tint = color if i % 2 else 'cream'
+                skin([(0, h, z), b, a], [(0, 1, 2)], tint, (0, 1, 0))
+                quad([a, b, (x, y - 0.24, d), (a[0], y - 0.24, a[2])], tint)
+            cyl(0.78, 0.16, (0, 0.97, z), 'cream', segs=7)
+            for s in (-1, 1):
+                box((0.7, 0.56, 0.52), (0, 0.24, z + s * 1.12), color)
+    draped('picnic', build)
 
 os.makedirs(OUT_DIR, exist_ok=True)
 for name, fn in PIECES.items():

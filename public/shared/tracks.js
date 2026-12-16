@@ -761,7 +761,9 @@ export const TRACKS = {
       // 0.745 and 0.775 (COVE_PARROTS: their way is laid over those palms)
       { model: 'set-parrot-crossing', u: 0.76257, lat: 0 },
       // The unloading point at the end of the stockade.
-      { model: 'set-cove-supplies', u: 0.548, lat: 5.5, yaw: 7 }
+      { model: 'set-cove-supplies', u: 0.548, lat: 5.5, yaw: 7 },
+      // The signal mast stands just inland of the moored ship.
+      { model: 'set-signal-yard', u: 0.5, lat: 8, yaw: 12 }
     ],
     // The peak and the headland are green with the scrub and jungle that
     // hold them (bare and peaked, a hill that size is a desert dune; the
@@ -994,7 +996,9 @@ export const TRACKS = {
       { model: 'set-k46-beach-chevron-left', u: 0.26995, lat: 6.8, yaw: 44.55, scale: 1.4 },
       { model: 'set-harbour-posts', u: 0.05161, lat: -4.8, yaw: 180 },
       // Part of the old landing still stands beyond the first wreck.
-      { model: 'set-harbour-rail', u: 0.188, lat: -8, yaw: 180, scale: 1.08 }
+      { model: 'set-harbour-rail', u: 0.188, lat: -8, yaw: 180, scale: 1.08 },
+      // A life ring on the remains of the slipway.
+      { model: 'set-rescue-post', u: 0.858, lat: -5.5, yaw: 165 }
     ],
     land: [
       // the dune pass: the long diagonal runs between two dunes, ONE long
@@ -1907,7 +1911,9 @@ export const TRACKS = {
       { model: 'set-y51-coppice', u: 0.248, lat: -9, yaw: 180 },
       { model: 'set-mill-logs', u: 0.23435, lat: -6.1, yaw: 170 },
       // Stacked timber continues the sawmill yard round the stream bend.
-      { model: 'set-mill-stack', u: 0.388, lat: -5.5, yaw: 180 }
+      { model: 'set-mill-stack', u: 0.388, lat: -5.5, yaw: 180 },
+      // A break in the alders around the woodpile.
+      { model: 'set-mill-copse', u: 0.204, lat: -5.5, yaw: 180 }
     ],
     // the north lawn's hump and the pond under the first bridge; the valley's
     // sides: a hill beyond the stream on each side of the start straight,
@@ -2014,7 +2020,9 @@ export const TRACKS = {
       // The park lamps rise above the return viaduct on the kiosk side.
       { model: 'set-park-lanterns', u: 0.638, lat: 8.5 },
       { model: 'set-park-lanterns', u: 0.692, lat: 7.5 },
-      { model: 'set-park-lanterns', u: 0.574, lat: -7.48, yaw: 180, scale: 0.72 }
+      { model: 'set-park-lanterns', u: 0.574, lat: -7.48, yaw: 180, scale: 0.72 },
+      // A picnic spot in the park below the bandstand.
+      { model: 'set-park-picnic', u: 0.186, lat: -10.29, yaw: 165 }
     ],
     // the round hill beyond the south bend and a long ridge closing the west,
     // the playground's hill (its slide lies on it), the lake and the hill behind it, the bandstand's
@@ -2123,7 +2131,9 @@ export const TRACKS = {
       { model: 'set-flood-gauge', u: 0.50723, lat: 4.4 },
       // Two broken ledges on opposite sides of the arroyo.
       { model: 'set-wash-outcrop', u: 0.23, lat: -8.42, yaw: 180 },
-      { model: 'set-wash-outcrop', u: 0.784, lat: 7.7, scale: 0.84 }
+      { model: 'set-wash-outcrop', u: 0.784, lat: 7.7, scale: 0.84 },
+      // Two eroded stacks beside the arroyo.
+      { model: 'set-split-hoodoo', u: 0.412, lat: 8 }
     ],
     // the range the canyon's mountainsides belong to, rising behind them
     land: [
@@ -2239,7 +2249,9 @@ export const TRACKS = {
       { model: 'set-c51-gulch-boot-hill', u: 0.29, lat: 9.5 },
       { model: 'set-ore-siding', u: 0.53775, lat: 10 },
       // The upper loading deck brings the mine railway up alongside the bridge.
-      { model: 'set-ore-trestle', u: 0.544, lat: 5.5 }
+      { model: 'set-ore-trestle', u: 0.544, lat: 5.5 },
+      // The water stop on the run into town.
+      { model: 'set-railway-tank', u: 0.244, lat: 6.6, yaw: 14 }
     ],
     // the ridge the mine is in, the shaft's spoil heaps (waste rock, greyer
     // than the land), and the range
@@ -2392,7 +2404,9 @@ export const TRACKS = {
       // A sandstone needle rises beside the high road. The gate marks the next pasture.
       { model: 'set-rim-needle', u: 0.23, lat: -4.5, yaw: 180 },
       { model: 'set-ranch-gate', u: 0.502, lat: 5.5 },
-      { model: 'set-wash-outcrop', u: 0.144, lat: 6, scale: 0.95 }
+      { model: 'set-wash-outcrop', u: 0.144, lat: 6, scale: 0.95 },
+      // A short run of ranch fence below the bridge.
+      { model: 'set-paddock-rail', u: 0.254, lat: -9.35, yaw: 165 }
     ],
     land: [
       // the rim: the mesa the canyon lengths are the near faces of, rising
@@ -2566,7 +2580,9 @@ export const TRACKS = {
       { model: 'set-pipeline-dive', u: 0.2846, lat: 6.249, yaw: 1.97 },
       { model: 'set-wellhead', u: 0.89016, lat: -6.3, yaw: 180 },
       // The station stores its spare tyres at the edge of the oil field.
-      { model: 'set-service-bay', u: 0.868, lat: -4.76, yaw: 180, scale: 1.04 }
+      { model: 'set-service-bay', u: 0.868, lat: -4.76, yaw: 180, scale: 1.04 },
+      // An exposed bend of the pipeline on the rise above the tanks.
+      { model: 'set-pipe-riser', u: 0.522, lat: 5.8 }
     ],
     // the mesa rims: across the far end of the long straight, and south-west
     // past the south loop, no crest edge more than about 8 degrees over the
@@ -2704,7 +2720,9 @@ export const TRACKS = {
       { model: 'set-play-sunbeam', u: 0.11257, lat: 40.384, yaw: -42.44 },
       // Two standards lead into the tournament grounds.
       { model: 'set-tourney-standard', u: 0.844, lat: -4.82, yaw: 127 },
-      { model: 'set-tourney-standard', u: 0.796, lat: 5.19, yaw: -47, scale: 0.89 }
+      { model: 'set-tourney-standard', u: 0.796, lat: 5.19, yaw: -47, scale: 0.89 },
+      // The pennon is tall enough to reach above the high crossing.
+      { model: 'set-castle-pennon', u: 0.459, lat: -9.7, yaw: 165 }
     ]
   },
   helix: {
@@ -2741,7 +2759,9 @@ export const TRACKS = {
       { model: 'set-marble-zigzag', u: 0.84348, lat: -8.73, yaw: 15, scale: 1.1 },
       { model: 'set-board-top', u: 0.14688, lat: 7.79, yaw: -90, scale: 1.35 },
       { model: 'set-play-sunbeam', u: 0.1286, lat: 35.268, yaw: -75.19 },
-      { model: 'set-stacking-rings', u: 0.54001, lat: 8.9, scale: 1.42 }
+      { model: 'set-stacking-rings', u: 0.54001, lat: 8.9, scale: 1.42 },
+      // A spiral of wooden paddles above the zigzag run.
+      { model: 'set-peg-spiral', u: 0.207, lat: 6.7, yaw: 15, scale: 0.89 }
     ]
   },
   skyline: {
@@ -2775,7 +2795,9 @@ export const TRACKS = {
       { model: 'set-play-sunbeam', u: 0.15451, lat: -35.12, yaw: 55.48 },
       // A pair of stops along the town tram route.
       { model: 'set-tram-stop', u: 0.326, lat: -5.5, yaw: 180, scale: 0.92 },
-      { model: 'set-tram-stop', u: 0.61, lat: 4.9, scale: 0.92 }
+      { model: 'set-tram-stop', u: 0.61, lat: 4.9, scale: 0.92 },
+      // A pavement clock on the approach to the minster.
+      { model: 'set-street-clock', u: 0.114, lat: -6.1, yaw: 115 }
     ]
   }
 };
