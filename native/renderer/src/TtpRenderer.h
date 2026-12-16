@@ -1939,6 +1939,7 @@ private:
     // throttled deep pass (refreshSkidMips has the two cadences).
     static constexpr int kSkidNearLevels = 3;
     float mSkidLatHalf = 0;                       // half the lat span the texture covers
+    uint32_t mSkidColor = 0x241f1c;              // rubber on this deck (bindSkidLayer)
     uint32_t mSandRut = 0xccb894;                 // the track's rut tint (bindSkidLayer)
     float mSandRutInk = 2.2f;                     //   and how fast the ink deepens it
     // Texel edges in world units per axis. The stamp feather is sized from

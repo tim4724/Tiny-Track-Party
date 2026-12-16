@@ -1072,7 +1072,7 @@ void TtpRenderer::bindSkidLayer(MaterialInstance* mi) {
     // (1-(1-a)^2 composited to ~0.48 when they were meshes), a donut spot
     // saturates there instead of going black.
     mi->setParameter("skidColor",
-            math::float4{ srgbUnit(0x241f1c), 0.48f });
+            math::float4{ srgbUnit(mSkidColor), 0.48f });
     // What the same ink multiplies the sand strip by (the biome's, buildRoadMesh).
     mi->setParameter("rutTint", math::float4{ srgbUnit(mSandRut), mSandRutInk });
     mi->setParameter("spillInk", math::float4{ srgbUnit(mSpillInk), mSpill.tex ? 0.9f : 0.0f });

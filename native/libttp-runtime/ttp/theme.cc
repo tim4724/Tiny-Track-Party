@@ -790,7 +790,8 @@ Theme snowTheme() {
   // Bridges on stone piers: pale granite in courses on a footing, under a
   // dressed cap, snow lying on both. Not slate: a pier stands in the deck's
   // shadow, where slate read near-black, a dark tower in a white world.
-  t.pier = { PIER_STONE, 0x8e929e, 0x7c808c, 0xa2a6b0, 0x7c808c, 0xf3f7fb };
+  // Vermilion bearing plates under the snow, like the poles on the pass.
+  t.pier = { PIER_STONE, 0xabb9c9, 0x8393a8, 0xf15f44, 0x71819b, 0xf3f7fb };
   // The snowman that used to head this list is a Holiday Kit model now, in the
   // prop scatter below — one greeter a track became several a lap.
   t.landmarks = { LM_CABIN };
