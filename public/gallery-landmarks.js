@@ -64,6 +64,10 @@ let drawn = null;   // the tier the first stage has built, null while it builds 
 // from one side. A hash on arrival outranks this browser's remembered state.
 const linked = new URLSearchParams(location.hash.slice(1));
 for (const k of ['track', 'view', 'tier']) if (linked.get(k)) state[k] = linked.get(k);
+// Wait for the dev server to confirm the previous build. A link to a
+// revision comparison must never show Full vs Lite while it loads.
+const compareBefore = linked.get('compare') === 'before';
+if (compareBefore) state.compare = false;
 let wantPiece = linked.get('piece'), wantPlace = +linked.get('n') || 0;
 function link() {
   const m = lm && lm.landmarks()[lm.focused()];
@@ -71,6 +75,7 @@ function link() {
   if (m) q.set('piece', base(m.model).replace(/^set-/, ''));
   if (m && lm.placed()) q.set('n', String(lm.placed()));
   if (tier() !== 'full') q.set('tier', tier());
+  if (state.compare && beside() === 'before') q.set('compare', 'before');
   history.replaceState(null, '', '#' + q);
 }
 
@@ -1254,14 +1259,15 @@ for (const ev of ['pointerdown', 'keydown']) document.addEventListener(ev, () =>
 const stagesBox = document.getElementById('lm-stages');
 const boxB = document.getElementById('lm-stage-b-box');
 let compareGen = 0;
-function setCompare(on) {
+function setCompare(on, openFree = true) {
   state.compare = on;
   camLead = 'a';
-  wantFree = on;   // Compare opens on the free camera
+  wantFree = on && openFree;
   if (on && beside() === 'lite') state.tab = 'diff';
   else if (state.tab === 'diff') state.tab = round ? 'review' : 'pieces';
   save();
   boxB.hidden = !on;
+  if (lm) link();
   stagesBox.classList.toggle('is-compare', on);
   paintButtons();
   paintTabs();
@@ -1553,6 +1559,9 @@ load();
 fetch('/api/before').then((r) => (r.ok ? r.json() : null)).then((j) => {
   before = j && j.sha ? j : null;
   paintButtons();
-  if (before && state.compare && state.against === 'before') setCompare(true);
+  if (before && compareBefore) {
+    state.against = 'before';
+    setCompare(true, !linked.has('view'));
+  } else if (before && state.compare && state.against === 'before') setCompare(true);
 }).catch(() => { /* a static host: no before tree */ });
 if (state.compare) setCompare(true);
