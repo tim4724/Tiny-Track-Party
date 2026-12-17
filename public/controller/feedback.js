@@ -145,7 +145,10 @@ export function syncFeedbackAsk(board, roomState, meId, cup) {
   const s = board.series;
   const landed = !!(board.over && roomState === ROOM_STATE.RESULTS);
   const final = landed && (!s || s.final);
-  const ask = final && (board.order || []).some((o) => o.playerId === meId && !o.joining);
+  // Never on AirConsole: its technical requirements do not permit servers we
+  // manage ourselves, which the feedback service is; and typing needs focus,
+  // which in the AC frame freezes tilt for the session (controller-airconsole.js).
+  const ask = !window.airconsole && final && (board.order || []).some((o) => o.playerId === meId && !o.joining);
   if (ask) {
     ctx = cup;
     // A fresh page back on a board it answered: the way out must not ask either.
