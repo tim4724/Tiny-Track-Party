@@ -354,11 +354,22 @@ void stormBeach(Theme& t) {
   t.props.scatterDensity = 0.22f;
 }
 
+// A brighter kerb bevel and a deeper contact shadow give the cars and
+// the road edge more contrast without changing the asphalt.
+void roadAccents(Theme& t) {
+  t.road.kerbHighlights = true;
+  t.carShadowOpacity = 0.73f;
+}
+
 // Riptide is the surf patrol's beach: its parasols and its tower are the
 // holiday here, so the procedural parasol and sandcastle go; the lighthouse,
 // the sailboat and the kites stay, and the gantry keeps the lifeguard's red
 // and white. A town beach is raked (shellsAndStarfish).
 void surfPatrol(Theme& t) {
+  roadAccents(t);
+  t.sky[0] = 0x116bd9; t.sky[1] = 0x90ecf3; t.skyCurve = 0.47f;
+  t.clouds = { 8, 0.83f, 1.52f, 0.32f, 0xf8ffff };
+  t.horizonGlow = 0.27f;
   t.landmarks = { LM_LIGHTHOUSE, LM_SAILBOAT };
   shellsAndStarfish(t);
 }
@@ -397,7 +408,9 @@ void ploughBanks(Theme& t) {
 // team and the pieces' cargo sledges stay.
 void powderResort(Theme& t) {
   // Clear morning sky over the red and blue slalom gates.
-  t.sky[0] = 0x1e78cd; t.sky[1] = 0x94defd; t.sky[2] = 0xffeed2;
+  roadAccents(t);
+  t.sky[0] = 0x285bc6; t.sky[1] = 0xabebff; t.sky[2] = 0xffeed2;
+  t.skyCurve = 0.52f; t.horizonGlow = 0.27f;
   t.fog = 0xb6ddf7; t.groundBase = 0xdcecff;
   t.props.scatterDensity = 0.18f;
   t.road.kerbA = 0xf75655; t.road.kerbB = 0x458ade;
@@ -484,8 +497,10 @@ void playroomTrack(Theme& t, const std::string& track) {
     room(t, 0xffefcf, 0x3a9394, 0xf3a232, 0x9a7b55, 0xd6b07c);
     t.gantry.pylon = 0x5cb168; t.gantry.finial = 0xf2c14e;
   } else if (track == "skyline") {
-    // a city-night nursery: dusk blue over navy, curtains the yellow of lit windows, pale ash boards
-    room(t, 0x556baf, 0x24316c, 0xffc52f, 0xfbf6ec, 0xc2b49c);
+    // a city-night nursery: dusk blue over navy, gold curtains and warm floorboards
+    room(t, 0x414681, 0x191c4a, 0xffb538, 0xffe1b8, 0xc49970);
+    roadAccents(t);
+    t.road.kerbA = 0x275bd2; t.road.kerbB = 0x3268df;
     t.gantry.pylon = 0x5a8fd8; t.gantry.finial = 0xfff6eb;
     // the skyway's U stands on stacked toy blocks in two of the rails' blues,
     // so under a town of coloured blocks they read as the track's own
@@ -553,7 +568,10 @@ void backyardTrack(Theme& t, const std::string& track) {
   t.props.scatter = { { 0, 1.0f, 0.34f, 0.08f, false, true } };
   t.props.scatterDensity = 0.0f;
   if (track == "ribbon") {
-    t.sky[0] = 0x217dd3; t.sky[1] = 0x93dcff; t.sky[2] = 0xfff3cd;
+    roadAccents(t);
+    t.sky[0] = 0x1e80dd; t.sky[1] = 0xb9edff; t.sky[2] = 0xfff3cd;
+    t.skyCurve = 0.48f; t.horizonGlow = 0.27f;
+    t.clouds = { 8, 0.89f, 1.65f, 0.36f, 0xfff9e9 };
     t.fog = 0xb5e6f4;
     // The village: fewer wildflowers (a patch costs more vertices than a
     // cottage) and a few fewer trees, so the village fits the frame the
@@ -730,7 +748,11 @@ void canyonTrack(Theme& t, const std::string& track) {
     t.props.scatter = { { 0, 0.3f, 0.6f, 0.2f, false, true }, { 1, 0.26f, 0.3f, 0.08f, false, true },
                         { 3, 0.3f, 1.4f, 0.5f }, with(sage, 0.14f) };
   } else if (track == "crag") {
-    t.sky[0] = 0xc3a3a8; t.sky[1] = 0xffda9f; t.sky[2] = 0xffe4af;
+    roadAccents(t);
+    t.sky[0] = 0x936491; t.sky[1] = 0xffcb99; t.sky[2] = 0xffe4af;
+    t.skyCurve = 0.52f; t.horizonGlow = 0.48f;
+    t.clouds = { 3, 0.4f, 1.78f, 0.17f, 0xffedd7 };
+    t.road.kerbA = 0xe75d39;
     t.fog = 0xfac596;
     t.props.scatter = { { 4, 0.26f, 0.6f, 0.25f, false, true }, { 1, 0.14f, 0.3f, 0.08f, false, true },
                         { 2, 0.26f, 1.5f, 0.6f }, { 3, 0.2f, 1.4f, 0.5f }, with(sage, 0.14f) };

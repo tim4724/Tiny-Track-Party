@@ -81,8 +81,8 @@ struct CarShadowTuning {
     // (the outline mask's wheel lobes blurring away) left with the rounded
     // rect, which has no lobes to lose.
     float blur = 0.07f;        // the field's ramp, as a fraction of mask width
-    // The tail-cut remap, AS FRACTIONS OF THE PEAK ALPHA — `placeCarShadow`
-    // multiplies them by `ao` on the way to the uniform. The SHADER takes it on
+    // The tail-cut remap, AS FRACTIONS OF THE PEAK ALPHA — `flushCarShadows`
+    // scales them by the track's peak on the way to the uniform. The SHADER takes it on
     // the interpolated field (the signed-distance trick); taking it in the
     // raster instead measured 44% MORE edge flicker on identical gated frames.
     //
@@ -2785,7 +2785,7 @@ private:
     void resetRace();
     // The roster half of TrackBin — a copy now that the liveries arrive typed.
     static void applyRoster(TrackBin& out, const std::vector<TtpRosterCar>& roster);
-    static void applyTheme(TrackBin& out, const ttp::rt::Theme& theme);
+    void applyTheme(TrackBin& out, const ttp::rt::Theme& theme) const;
     // The geometry half, copied (and float-narrowed) straight off the built
     // track. Also derives what used to be computed JS-side from the geometry:
     // the launch-strip blanking zones and the scenery/landmark/clutter seeds.

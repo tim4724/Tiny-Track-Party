@@ -129,6 +129,7 @@ struct RoadPalette {
   float sandSink = 0;          // world units a tyre sinks into it (loose snow); drawn only
   float sandStep = 0;        // world units the strip stands over (+) or under (-) the asphalt; drawn only
   float kerbW = 0.22f, kerbH = 0.20f;  // kerb cross-section (visual only)
+  bool kerbHighlights = false;  // widen the bevel and shade the kerb profile
   bool edgeLines = true;         // false drops the painted side lines
   // The kerb drawn as a plough's snowbank (buildRoadMesh): rounded and lumpy,
   // its height wandering under kerbH, slush (`kerbSlush`) on its road face,
@@ -307,6 +308,8 @@ struct GallerySpot {
 
 struct Theme {
   RoadPalette road;
+  float carShadowOpacity = 0.0f;  // zero uses the renderer's default
+  float horizonGlow = 0.0f;  // sunward tint at the horizon
   uint32_t sky[3] = { 0x59a7e8, 0x8ecae6, 0xc8e9f2 };  // zenith / horizon / below
   // How fast the dome climbs from the horizon's colour to the zenith's: the
   // mix's exponent over the sine of the elevation. Lower turns the sky above a

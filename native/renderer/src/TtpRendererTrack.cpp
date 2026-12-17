@@ -2346,9 +2346,11 @@ bool TtpRenderer::buildRoadMesh(TrackBin& tb) {
     // ribbon's distance a bevel is under a pixel, so there the kerb stays a
     // box: its top is one far-only strip across the two bevels' feet (kFar
     // below), with corners of its own lit as a top, so it meets both faces at
-    // shared positions and stays watertight. It sits `bev` low, inside
-    // kDeckLodTol. The fine ribbon pays four strips a ring; the far one none.
-    const float bev = 0.2f * std::min(cw, ch);
+    // shared positions and stays watertight. Widen the highlighted bevel
+    // across the top only, keeping the far top at its original height.
+    // The fine ribbon pays four strips a ring; the far one none.
+    const float drop = 0.20f * std::min(cw, ch);
+    const float bev = tb.kerbHighlights ? 0.26f * std::min(cw, ch) : drop;
     struct PPoint { int sign; float off, y; };
     // kPts is the closed ring round the section. Two more points stand outside
     // it: THE STRIP'S STEP, a point under (or over) each strip's road edge at
@@ -2356,13 +2358,13 @@ bool TtpRenderer::buildRoadMesh(TrackBin& tb) {
     // on the slab and the strip meets it by a vertical face, not down a ramp.
     constexpr int kPts = 20, kStepL = kPts, kStepR = kPts + 1, kAll = kPts + 2;
     PPoint P[kAll] = {
-        { -1, -cw, -deck }, { -1, -cw, 0 }, { -1, -cw, ch - bev }, { -1, -cw + bev, ch },
-        { -1, -bev, ch }, { -1, 0, ch - bev },
+        { -1, -cw, -deck }, { -1, -cw, 0 }, { -1, -cw, ch - drop }, { -1, -cw + bev, ch },
+        { -1, -bev, ch }, { -1, 0, ch - drop },
         { -1, 0, 0 }, { -1, gap, 0 }, { -1, gap + lw, 0 },     // gap: offAt widens it per ring
         { 0, -dashW / 2, 0 }, { 0, dashW / 2, 0 },
         { 1, -gap - lw, 0 }, { 1, -gap, 0 }, { 1, 0, 0 },
-        { 1, 0, ch - bev }, { 1, bev, ch },
-        { 1, cw - bev, ch }, { 1, cw, ch - bev }, { 1, cw, 0 }, { 1, cw, -deck },
+        { 1, 0, ch - drop }, { 1, bev, ch },
+        { 1, cw - bev, ch }, { 1, cw, ch - drop }, { 1, cw, 0 }, { 1, cw, -deck },
         { -1, gap, 0 }, { 1, -gap, 0 },                        // the step's feet: points 7 and 12 again
     };
     // THE PLOUGH BANK (tb.kerbBank): the kerb drawn as the snow a plough threw
@@ -2876,6 +2878,22 @@ bool TtpRenderer::buildRoadMesh(TrackBin& tb) {
                 if (st.kind == K_GAP && game < 0) {
                     const float t = smooth01(sandWidth(ri, gs) / gap);
                     cv = bareGap + (SAND * tones[2 * ri + (pt == 6 || pt == 13 ? 1 : 0)] - bareGap) * t;
+                }
+                if (tb.kerbHighlights && game < 0) {
+                    // Shade the existing cross-section, mirrored on the two sides.
+                    const int edge = std::min(pt, kPts - 1 - pt);
+                    if (st.kind == K_KERB) {
+                        // The far top spans the bevel feet but represents the same painted top.
+                        if (s == kFarTopL || s == kFarTopR || edge == 3 || edge == 4) {
+                            cv = mix(cv, float3{ 1.0f, 0.96f, 0.88f }, 0.12f);
+                        } else if (edge == 2 || edge == 5) {
+                            cv = mix(cv, float3{ 1.0f }, 0.028f);
+                        } else if (edge == 1 || edge == 6) {
+                            cv *= float3{ 0.61f, 0.61f, 0.73f };
+                        }
+                    } else if (st.kind == K_GAP && edge == 6) {
+                        cv *= float3{ 0.79f, 0.76f, 0.86f };
+                    }
                 }
                 corner[v] = lay(uIdx[v], pt, { p.x, p.y, p.z, packAlbedo(cv, ao, flag) },
                         ri == i ? nA : nB,
@@ -4448,6 +4466,7 @@ bool TtpRenderer::buildStatic(const std::string& key, const ttp::RaceTrack& geo,
                          low = skyLinear(tb.sky[2]);
             mSkyDome.verts.clear();
             mSkyDome.idx.clear();
+            const float3 sunFlat = normalize(float3{ kToSun.x, 0, kToSun.z });
             for (int r = 0; r <= R; r++) {
                 const float el = ((float) r / R - 0.5f) * (float) M_PI;   // nadir .. zenith
                 const float t = std::sin(el), ce = std::cos(el);
@@ -4457,8 +4476,16 @@ bool TtpRenderer::buildStatic(const std::string& key, const ttp::RaceTrack& geo,
                 const uint32_t col = packShown(c, 1.0f);
                 for (int sg = 0; sg <= S; sg++) {
                     const float az = (float) sg / S * 2.0f * (float) M_PI;
+                    const float x = std::cos(az), z = std::sin(az);
+                    uint32_t tint = col;
+                    // Bake a warm horizon into the dome, fading out before the poles.
+                    if (tb.horizonGlow > 0.0f && std::abs(t) < 0.4f) {
+                        const float bearing = dot(float3{ x, 0, z }, sunFlat);
+                        const float sun = smooth01(bearing) * smooth01(1.0f - std::abs(t) * 2.5f);
+                        tint = packShown(mix(c, float3{ 1.0f, 0.78f, 0.45f }, tb.horizonGlow * sun), 1.0f);
+                    }
                     if (cloudUVs) mSkyDome.uvs.push_back({ (float) sg / S, (float) r / R });
-                    mSkyDome.verts.push_back({ ce * std::cos(az), t, ce * std::sin(az), col });
+                    mSkyDome.verts.push_back({ ce * x, t, ce * z, tint });
                 }
             }
             for (int r = 0; r < R; r++) {

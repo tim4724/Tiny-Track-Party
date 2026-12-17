@@ -28896,14 +28896,19 @@ def windows(o, face, half, w, h, cols, rows, y0, glass=0x8ecae6):
         for c in range(cols):
             u = (c + 0.5) / cols * w - w / 2
             v = y0 + (r + 0.5) / rows * h
-            # A few warm rooms among reflections of the playroom sky.
-            # Paint varies per window without changing the quad count.
-            light = hash01(o.location.x, o.location.y, r, c)
-            tint = 'yellow' if light < 0.13 else 'blue' if light < 0.26 else glass
-            pane = face_rect(o, face, half + 0.012, u - 0.17, u + 0.17, v - 0.22, v + 0.22, tint)
+            # Dusk on Skyline. The warm panes come in small groups,
+            # with a deeper sky reflection between them. The same four
+            # corners carry the gradient in both detail tiers.
+            light = hash01(o.location.x, o.location.y, r, c // 2)
+            warm = light < 0.32
+            if warm:
+                tint = 'cream' if light < 0.14 else 'yellow'
+            else:
+                tint = 'blue' if light < 0.69 else glass
+            pane = face_rect(o, face, half + 0.012, u - 0.197, u + 0.197, v - 0.255, v + 0.255, tint)
             # Keep each pane's ramp until shade(), then join all the paint.
             pane.name = 'pane'
-            pane['vrows'] = [6., 6., 0., 0.] if tint == 'yellow' else [18., 15., 0., 3.]
+            pane['vrows'] = [10., 8., 0., 0.] if warm else [30., 27., 3., 9.]
             pane['group'] = 'windows'
 
 def skyscraper(x, z, w, d, h, body, roof, faces, top='slab'):

@@ -1376,7 +1376,7 @@ void TtpRenderer::renderCars(const TtpFrameInput& input, const TtpCarInput* cars
                 const float3 wR = normalize(cross(aUp, wF));
                 // Load shift folded into the stamp's peak alpha, one
                 // expression for the CPU entry and the pass.
-                const float blobA = mShadowTune.ao
+                const float blobA = mTrack->carShadowOpacity
                         * (1.0f + mShadowTune.loadGain * load)
                         * (1.0f - AIR_SHADOW_FADE * lift);
                 // Gated by the decal ablation arm and its blob sub-arm: a

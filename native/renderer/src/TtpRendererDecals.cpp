@@ -919,7 +919,7 @@ void TtpRenderer::placeCarShadow(size_t slot, const float3& origin, const float3
 // Upload this frame's strips and point the primitive at them; a
 // frame nothing placed draws nothing.
 void TtpRenderer::flushCarShadows() {
-    if (mCarShadowVbRing.empty() || mCarShadowEntity.isNull()) return;
+    if (!mTrack || mCarShadowVbRing.empty() || mCarShadowEntity.isNull()) return;
     auto& rcm = mEngine->getRenderableManager();
     const auto ri = rcm.getInstance(mCarShadowEntity);
     if (!ri) return;
@@ -933,8 +933,8 @@ void TtpRenderer::flushCarShadows() {
             mCarShadowMi->setParameter("fill", float4{ 0.98f, 1.0f, 1.0f, 0.0f });
             mCarShadowMi->setParameter("ink", float4{ 0.0f, 0.0f, 0.0f, 0.0f });
         } else {
-            mCarShadowMi->setParameter("fill", float4{ mShadowTune.remapLo * mShadowTune.ao,
-                    mShadowTune.remapHi * mShadowTune.ao, mShadowTune.cap, 0.0f });
+            mCarShadowMi->setParameter("fill", float4{ mShadowTune.remapLo * mTrack->carShadowOpacity,
+                    mShadowTune.remapHi * mTrack->carShadowOpacity, mShadowTune.cap, 0.0f });
             mCarShadowMi->setParameter("ink", float4{ encodeSrgb(mShadowInkLinear), 0.0f });   // display space
         }
         mCarShadowSolidBound = (int) mShadowSolid;

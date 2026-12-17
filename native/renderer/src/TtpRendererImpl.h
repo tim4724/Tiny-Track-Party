@@ -396,6 +396,7 @@ struct TtpRenderer::TrackBin {
     static constexpr float kDashW = 0.18f;
     std::vector<uint32_t> carColors;
     std::vector<int32_t> carModels; // per slot: TtpRosterCar::carIndex
+    float carShadowOpacity = 0.0f;  // resolved peak for the stamp and its remap band
     uint32_t pal[8]; // asphalt line dash kerbA kerbB skirt shoulder sand (sRGB)
     uint32_t sandRut = 0xccb894; // what a tyre track multiplies the sand by (theme.road.rut)
     bool sandDust = true;        // theme.road.sandDust
@@ -406,11 +407,13 @@ struct TtpRenderer::TrackBin {
     uint32_t sandEdge = 0;      // theme.road.sandEdge: the band at the road's edge (0 = the edge line)
     float sandSink = 0;         // theme.road.sandSink: how far a tyre sinks into it (deckPoint)
     float kerbW = 0.22f, kerbH = 0.20f;
+    bool kerbHighlights = false;
     bool kerbBank = false;      // the kerb as a plough's snowbank (theme.road.kerbBank)
     uint32_t kerbSlush = 0;     //   and the slush on its road face (sRGB)
     bool edgeLines = true;
     std::vector<std::pair<float, float>> zones; // launch strips: (s, halfLen+margin)
     uint32_t sky[3];                            // zenith horizon below (sRGB)
+    float horizonGlow = 0.0f;
     float skyCurve = 0.65f;                     // theme.skyCurve
     uint32_t fog = 0x8ecae6;
     uint32_t hillShape = 0;                     // 0 dome, 1 mesa, 2 room, 3 island

@@ -1234,7 +1234,8 @@ void TtpRenderer::applyRoster(TrackBin& out, const std::vector<TtpRosterCar>& ro
 // The field names are kept verbatim from the payload they replace, so every
 // reader downstream (buildRoadMesh, buildScenery, the sky dome, the fog bands)
 // is untouched by the move.
-void TtpRenderer::applyTheme(TrackBin& out, const ttp::rt::Theme& th) {
+void TtpRenderer::applyTheme(TrackBin& out, const ttp::rt::Theme& th) const {
+    out.carShadowOpacity = th.carShadowOpacity > 0.0f ? th.carShadowOpacity : mShadowTune.ao;
     out.pal[0] = th.road.asphalt; out.pal[1] = th.road.line; out.pal[2] = th.road.dash;
     out.pal[3] = th.road.kerbA;   out.pal[4] = th.road.kerbB;
     out.pal[5] = th.road.skirt;   out.pal[6] = th.road.shoulder;
@@ -1249,11 +1250,13 @@ void TtpRenderer::applyTheme(TrackBin& out, const ttp::rt::Theme& th) {
     for (int k = 0; k < ttp::rt::kRoadDustMuls; k++) out.dustMul[k] = th.road.dust[k];
     out.kerbW = th.road.kerbW;
     out.kerbH = th.road.kerbH;
+    out.kerbHighlights = th.road.kerbHighlights;
     out.kerbBank = th.road.kerbBank;
     out.kerbSlush = th.road.kerbSlush;
     out.edgeLines = th.road.edgeLines;
 
     out.sky[0] = th.sky[0]; out.sky[1] = th.sky[1]; out.sky[2] = th.sky[2];
+    out.horizonGlow = th.horizonGlow;
     out.skyCurve = th.skyCurve;
     out.fog = th.fog;
     out.hillShape = th.hillShape;

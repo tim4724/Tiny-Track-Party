@@ -62,6 +62,7 @@ Value roadOf(const rt::RoadPalette& r) {
   o.set("kerbA", u(r.kerbA)); o.set("kerbB", u(r.kerbB));
   o.set("skirt", u(r.skirt)); o.set("shoulder", u(r.shoulder));
   o.set("kerbW", f(r.kerbW)); o.set("kerbH", f(r.kerbH));
+  if (r.kerbHighlights) o.set("kerbHighlights", Value::Bool(true));
   o.set("edgeLines", Value::Bool(r.edgeLines));
   return o;
 }
@@ -111,6 +112,8 @@ Value sceneryOf(const rt::ScenerySpec& s) {
 Value themeOf(const rt::Theme& t) {
   Value o = Value::Obj();
   o.set("road", roadOf(t.road));
+  if (t.carShadowOpacity) o.set("carShadowOpacity", f(t.carShadowOpacity));
+  if (t.horizonGlow) o.set("horizonGlow", f(t.horizonGlow));
   Value sky = Value::Arr();
   for (uint32_t c : t.sky) sky.push(u(c));
   o.set("sky", sky);
