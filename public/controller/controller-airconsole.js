@@ -121,16 +121,33 @@ window.__acController = {
   }
 };
 
+// FOCUS FREEZES TILT. The AirConsole app's device_motion relay keeps
+// calling onDeviceMotion after focus enters this frame, but with the reading it
+// had at that moment, for the rest of the session: nothing brings it back
+// (handing focus to the parent, blurring, backgrounding the app). Measured on
+// Android 2026-12-17 with a minimal controller; reported to AirConsole. So
+// focus must never enter this frame:
+// - a cancelled pointerdown keeps a tap from focusing anything while its click
+//   still fires (measured: hasFocus stays false, activeElement stays BODY);
+// - programmatic focus is switched off: the popups' focus moves are keyboard
+//   aids, and a phone on AirConsole has no keyboard;
+// - nothing here takes typing (the name comes from the AC profile, and
+//   feedback.js does not ask on AirConsole).
+document.addEventListener('pointerdown', function (e) { e.preventDefault(); }, true);
+HTMLElement.prototype.focus = function () {};
+
 // TEMPORARY debug overlay — remove before the AirConsole submission. The SDK
 // relay sometimes delivers only null fields (reported to AirConsole
 // 2026-10-02), and on a real device this readout is the only way to tell that
 // apart from a bug of ours. main.js's onDeviceMotion reports every call here.
 (function () {
-  var calls = 0, numeric = 0, last = null;
+  var calls = 0, numeric = 0, last = null, lastKey = '', changedAt = 0;
   window.__acController.noteMotion = function (data) {
     calls++;
     last = data;
     if (data && typeof data.beta === 'number') numeric++;
+    var key = JSON.stringify(data);
+    if (key !== lastKey) { lastKey = key; changedAt = Date.now(); }
   };
   function fmt(v) { return typeof v === 'number' ? v.toFixed(1) : String(v); }
   document.addEventListener('DOMContentLoaded', function () {
@@ -143,7 +160,9 @@ window.__acController = {
       var p = last || {};
       box.textContent = 'onDeviceMotion ' + calls + ' (numeric ' + numeric + ')\n'
         + 'x ' + fmt(p.x) + ' y ' + fmt(p.y) + ' z ' + fmt(p.z)
-        + ' | a ' + fmt(p.alpha) + ' b ' + fmt(p.beta) + ' g ' + fmt(p.gamma);
+        + ' | a ' + fmt(p.alpha) + ' b ' + fmt(p.beta) + ' g ' + fmt(p.gamma) + '\n'
+        + 'changed ' + (changedAt ? ((Date.now() - changedAt) / 1000).toFixed(1) + 's ago' : '-')
+        + '  hasFocus ' + document.hasFocus();
     }, 250);
   });
 })();

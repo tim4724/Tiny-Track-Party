@@ -149,6 +149,10 @@ test('AC: screen boots to the lobby, profile-named phones join, a race runs', as
   // Ready → start → countdown → racing, the same flow the relay suite drives
   // (startRace knows the host bar is a stepper: Select race → Start race).
   await startRace(ana, [ben]);
+  // Those taps never moved focus into the phone's frame: on a real AC phone
+  // focus there freezes the device_motion relay for the session
+  // (controller-airconsole.js), so a tapped button must not take it.
+  expect(await ana.evaluate(() => document.activeElement === document.body)).toBe(true);
   await page.waitForSelector(visible('#race'));
   await ana.waitForSelector(visible('#game'));
   await ben.waitForSelector(visible('#game'));
