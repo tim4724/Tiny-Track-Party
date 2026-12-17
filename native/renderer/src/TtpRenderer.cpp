@@ -571,6 +571,35 @@ static bool isOpaque(const MaterialInstance* mi) {
     return mi->getMaterial()->getBlendingMode() == BlendingMode::OPAQUE;
 }
 
+std::pair<float3, float3> TtpRenderer::Mesh::boundsOf(
+        const uint32_t* indices, size_t count) const {
+    float3 lo{ 1e30f }, hi{ -1e30f };
+    for (size_t i = 0; i < count; ++i) {
+        const Vertex& v = verts[indices[i]];
+        const float3 p{ v.px, v.py, v.pz };
+        lo = min(lo, p);
+        hi = max(hi, p);
+    }
+    return { lo, hi };
+}
+
+// After the vertex-reuse reorder. Sheets append the far form to the
+// same index buffer. The road stores its far ribbon separately.
+void TtpRenderer::buildBlockBounds(LodRange& r, const Mesh& m,
+        const std::vector<uint32_t>& farIndices) {
+    if (!mLite) return;
+    auto build = [&](uint32_t off, uint32_t count, const auto& indices, auto& blocks) {
+        if (count < kMinTrimIndices) return;
+        blocks.reserve((count + kBlockIndices - 1) / kBlockIndices);
+        for (uint32_t j = off; j < off + count; j += kBlockIndices) {
+            const auto [lo, hi] = m.boundsOf(indices.data() + j, std::min(kBlockIndices, off + count - j));
+            blocks.push_back({ (lo + hi) * 0.5f, (hi - lo) * 0.5f });
+        }
+    };
+    build(r.off, r.cnt, m.idx, r.blocks);
+    build(r.farOff, r.farCnt, farIndices, r.farBlocks);
+}
+
 bool TtpRenderer::buildMesh(Mesh& m, bool addToScene,
         MaterialInstance* materialInstance, uint8_t priority, uint32_t chunkTris) {
     if (m.verts.empty() || m.idx.empty() || m.idx.size() % 3) return false;
@@ -704,18 +733,10 @@ bool TtpRenderer::buildMesh(Mesh& m, bool addToScene,
     // for culling. Meshes whose verts are rewritten in world space every frame
     // keep whatever their template spanned, which is exactly why culling is
     // opt-in: they must never be culled on a stale box.
-    const auto boundsOf = [&](size_t idx0, size_t idxN) {
-        float3 lo{ 1e30f }, hi{ -1e30f };
-        for (size_t k = idx0; k < idx0 + idxN; k++) {
-            const Vertex& v = m.verts[m.idx[k]];
-            lo = min(lo, float3{ v.px, v.py, v.pz });
-            hi = max(hi, float3{ v.px, v.py, v.pz });
-        }
-        return std::pair{ lo, hi };
-    };
+    const bool trim = mLite && m.trimToView;
     for (size_t i = 0; i < ranges.size(); i++) {
         const auto [t0, n] = ranges[i];
-        const auto [lo, hi] = boundsOf(t0 * 3, n * 3);
+        const auto [lo, hi] = m.boundsOf(m.idx.data() + t0 * 3, n * 3);
         utils::Entity e = utils::EntityManager::get().create();
         RenderableManager::Builder rb(1);
         // A skinned mesh's bones start at the identity; its owner poses them
@@ -742,7 +763,7 @@ bool TtpRenderer::buildMesh(Mesh& m, bool addToScene,
                 .build(*mEngine, e);
         if (t0 == 0) m.entity = e; else m.chunks.push_back(e);
         if (addToScene) mScene->addEntity(e);
-        if (far[i].farCnt) {
+        if (far[i].farCnt || (trim && n * 3 >= kMinTrimIndices)) {
             LodRange& r = far[i];
             r.entity = e;
             r.vb = m.vb;
@@ -751,7 +772,8 @@ bool TtpRenderer::buildMesh(Mesh& m, bool addToScene,
             r.cnt = (uint32_t) (n * 3);
             r.lo = lo;
             r.hi = hi;
-            mLods.push_back(r);
+            if (trim) buildBlockBounds(r, m, m.idx);
+            mLods.push_back(std::move(r));
         }
     }
     m.inScene = addToScene;
@@ -1090,6 +1112,7 @@ VertexBuffer* TtpRenderer::buildVertexBuffer(uint32_t vertexCount, const Mesh::L
 }
 
 void TtpRenderer::tileMajor(Mesh& m, float tile, uint32_t minTris) {
+    m.trimToView = true;
     m.tileStarts.clear();
     const size_t triCount = m.idx.size() / 3;
     if (triCount < 2 * minTris) return;   // one renderable is the right answer
@@ -1841,6 +1864,7 @@ bool TtpRenderer::bakeMergedRun(MergedGroup& g,
     Mesh& m = g.baked;
     m.weld = true;
     m.simplify = true;
+    m.trimToView = true;
     for (const utils::Entity src : g.sources) {
         const auto ti = tcm.getInstance(src);
         if (!ti) return false;

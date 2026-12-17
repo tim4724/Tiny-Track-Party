@@ -737,6 +737,7 @@ void TtpRenderer::buildClutter(const TrackBin& tb) {
         if (mClutter.verts.empty()) return;
         accumulateNormals(mClutter);
         mClutter.bakeLight = true;
+        mClutter.trimToView = true;
         buildMesh(mClutter, true, nullptr, 4, 2000);
     };
 
@@ -2079,6 +2080,7 @@ void TtpRenderer::buildWater(const TrackBin& tb) {
         // ring laid off the waterline): a fold drew the sheet twice over
         // itself as a hard line across the shallows.
         std::vector<float> was(SEG + 1, -1e30f);
+        m.trimToView = true;
         bool split = levelSea;
         for (int ri = 0; ri < rings; ri++) {
             const float off = radii[ri] - WATER_INNER;
@@ -3015,6 +3017,7 @@ bool TtpRenderer::bakePlacements(const std::vector<gltfio::FilamentInstance*>& i
             g.setRow = row != mSetRowOf.end() ? row->second : -1;
             g.baked.weld = true;
             g.baked.simplify = true;
+            g.baked.trimToView = true;
             noteAmbientRoof(g.baked);
             if (!buildMesh(g.baked)) {
                 // Not reachable for parts that passed the checks above; if it

@@ -110,6 +110,7 @@ struct CarShadowTuning {
 #include <string>
 #include <unordered_map>
 #include <unordered_set>
+#include <utility>
 #include <vector>
 
 namespace filament {
@@ -521,6 +522,8 @@ private:
         // release callback, so the GPU upload may read them at any flush.
         std::vector<Vertex> verts;
         std::vector<uint32_t> idx;
+        std::pair<filament::math::float3, filament::math::float3> boundsOf(
+                const uint32_t* indices, size_t count) const;
         // Optional per-vertex normals → the mesh renders LIT (vlit material,
         // qtangents in a second buffer slot) unless it bakes its light
         // (custom0, bakeLight). Empty = unlit vcolor.
@@ -555,6 +558,9 @@ private:
         // OPT-IN for a mesh buildMesh welds (see `weld`): each of its
         // renderables gets a far form simplified to kFarTol (mLods).
         bool simplify = false;
+        // Static, world-space positions only. A cell can then draw a
+        // subrange using the bounds calculated at mesh build time.
+        bool trimToView = false;
         // Optional per-vertex BONE, in its own buffer slot: non-empty makes
         // the mesh SKINNED, each vertex carried whole (weight 1) by bone
         // idx[0] of `boneCount`, posed with setBones (the set pieces' moving
@@ -773,16 +779,16 @@ private:
     // buffer dies in releaseScene.
     filament::IndexBuffer* mRoadFarIb = nullptr;
     std::vector<uint32_t> mRoadFarIdx;
-    // THE FAR FORMS. A renderable listed here owns two index ranges over its
-    // own vertices: the one it ships and a cheaper one that strays at most
+    // Each listed renderable owns a near index range and can have a
+    // cheaper far range over the same vertices that strays at most
     // `err` world units from it. chooseLods points it at one of them per CELL,
     // the far one wherever the nearest point of its box is far enough that
     // `err` covers under kLodPx pixels of THAT cell (counted as at most
     // kLodLines of a frame), so a big cell pushes the swap out on its own and
     // a 4-way split's small ones pull it in. Nothing else about the renderable
-    // changes: culling, material and decal fold are its own. Listed: the
-    // deck's chunks (buildRoadMesh) and every static mesh built with
-    // `simplify` (buildMesh).
+    // changes: culling, material and decal fold are its own. The list also
+    // includes static Lite ranges large enough to trim per camera, even
+    // when they have no far form.
     struct LodRange {
         utils::Entity entity;
         filament::VertexBuffer* vb = nullptr;
@@ -799,7 +805,18 @@ private:
         // failed the depth test — no shadow under a car on a far chunk, which
         // LOD_ALL showed under the player's own.
         int ring0 = -1, ring1 = -1;
+        // Blocks in the final index order of each form. Trim only the
+        // ends so every camera shares one buffer and keeps blend order.
+        struct Bounds { filament::math::float3 centre, extent; };
+        std::vector<Bounds> blocks, farBlocks;
+        uint32_t trimFront = 0, trimBack = 0;
     };
+    // 32 triangles amortize a box test. Skip short draws, where
+    // changing the range can cost more CPU than the saved vertices.
+    static constexpr uint32_t kBlockIndices = 3 * 32;
+    static constexpr uint32_t kMinTrimIndices = 3 * kBlockIndices;
+    void buildBlockBounds(LodRange& r, const Mesh& m, const std::vector<uint32_t>& farIndices);
+    struct CellVisibility;
     std::vector<LodRange> mLods;
     // LITE'S SMALL-THING CUT, the far form that is nothing: a renderable of
     // small things (a run of scatter or props, a chunk of clutter) leaves a
@@ -860,7 +877,7 @@ private:
     // with `pxPerRad` pixels per radian; 0 puts them all on their near range.
     // `fogStart` and `fogDensity` are that cell's haze (density 0: none).
     void chooseLods(const filament::math::float3& cam, float pxPerRad, float fogStart,
-            float fogDensity);
+            float fogDensity, const CellVisibility* view = nullptr);
     // TTP_DEBUG_NO_LOD keeps every near range, so a sweep prices the far
     // forms as interleaved arms; TTP_DEBUG_LOD_ALL draws every far range,
     // gate or no gate, own car included: what the trade looks like where the
@@ -2152,13 +2169,15 @@ private:
             end = to;
         }
     };
-    struct EffectView {
+    struct CellVisibility {
         filament::math::float4 sides[4];
+        filament::math::float3 magnitudes[4];
         EffectRange sand, shadows;
         bool sees(filament::math::float3 centre, float radius) const;
+        bool sees(const LodRange::Bounds& box) const;
     };
-    std::vector<EffectView> mEffectViews;
-    void prepareEffectViews(const TtpFrameInput& input);
+    std::vector<CellVisibility> mCellVisibility;
+    void prepareCellVisibility(const TtpFrameInput& input);
     void applyEffectRanges(uint32_t cell);
     void holdEffectPrimitive(filament::VertexBuffer* vb, filament::IndexBuffer* ib,
             filament::MaterialInstance* material);

@@ -28,6 +28,10 @@ so they live here, stamped, and nowhere else.
 
 ## Where it stands
 
+The [December 17 measurements](#android-tv-race-performance-2026-12-17)
+cover per-camera geometry trimming and the rejected 864p experiment.
+Android TV keeps the shared resolution ladder and input handling.
+
 **What each split gets** (2026-12-11, `9ab27c11`, lite, adaptive 100 s
 races, one per track on glacier, gulch, driftwood, pretzel and gauntlet; the
 Streamer on Vulkan, the stick on GL). The rung is where the race settled: a
@@ -1095,7 +1099,117 @@ build with culling on versus `NO_CULL`. That comparison isolated the
 race from moving scenery on seven tracks. It tests the visibility decisions.
 The shader arithmetic and dust ordering can differ from the earlier build.
 
-## Open
+## Android TV race performance, 2026-12-17
+
+Baseline `49559983`, then the Android TV changes on that source. Both use
+Filament `096c3411a81e`, the stock Lite assets and release code. The devices
+were a Google TV Streamer (kirkwood, API 34, Vulkan) and a Fire TV Stick 4K
+(mantis, API 25, GLES). Both run the 32-bit ARM build.
+
+### Work removed from a split
+
+Filament culls whole renderables. Even a narrow slice of a ground tile
+could put every triangle of that tile through the GPU. Lite now builds
+bounds for blocks of 32 triangles in the final index order, separately
+for each near and far form. Each camera keeps the span from the first
+block that could be visible to the last. This preserves drawing order
+and needs one draw even if the span contains gaps. The blocks cover the
+road, static sheets, baked scenery and water. Moving parts keep their
+existing culling. The distance thresholds, models, materials, effects
+and physics are unchanged. In a separate WebAssembly
+probe, the block arrays reserved 54–79 KiB per track, excluding vector
+headers and allocator overhead.
+
+The WebGL comparison covered 360 frames across all 20 race tracks at
+4P 960×540. On the original artwork, trimming saved 14.1% of submitted
+indices. Repeating with the artwork through `cc6827ce` gave
+**127,411,146 → 109,514,472 indices × instances (−14.0%)** with 102,230
+indexed draws in both runs. Per-track savings ranged from 10.2% on
+Riptide to 22.4% on Helix. These are WebGL calls in Chromium on Metal
+with all features enabled. GPU vertex invocations and TV timing require
+separate measurements.
+
+To repeat the comparison, apply the [test-only switch](render-review/trim-toggle.patch)
+in a disposable copy and rebuild the web runtime. In the same view,
+alternate `display.debugFeatures(mask | 0x10000)` (trimming off) with
+`display.debugFeatures(mask)` (on). Count `drawElements` indices and
+`drawElementsInstanced` indices times instances with mask `0x9ffc`.
+The browser ran the bench with seed 1 and a fixed
+1/60 s step, sampling 18 times per track after groups of 144 undrawn steps
+and a drawn step. Each sample settled for 16 repaints, then alternated the
+two settings twice, with four zero-time draws per setting. The last draw
+supplied the counts and pixels. A second pass kept just the surfaces being
+checked (mask `0x981c`, road, terrain, dressing, sun and fog). Their RGBA
+bytes matched in all 450 views, including 18 each on Flurry 3P/720,
+Driftwood 4P/864, Tangle 1P/1080, Skyline 2P/720 and Gauntlet 4P/1080.
+With all effects enabled even repeat draws of one setting changed pixels,
+so the exact image comparison is limited to the isolated surfaces.
+
+### Hardware measurements
+
+Use `node scripts/perf-race.mjs --platform androidtv --serial DEVICE
+--players 4 --track TRACK --seconds 55 --timeline`. Add `--vk 1 --pin 1`
+on the Streamer and `--vk -1 --pin 0.5` on the Stick. Each install ran
+a discarded nine-second Pretzel warm-up. The harness compiles with
+`speed`, drives a full grid on autopilot, skips six seconds after readiness
+and reports the engine's frame submissions and skips. The table uses the
+mean FPS of each run at its fixed resolution. A callback that Filament
+declines contributes no frame. The GL timer includes driver stalls, so
+compare FPS on that device.
+
+[Per-run results](render-review/androidtv-races-2026-12-17.csv) include
+the number of one-second readouts. For fixed runs the file also gives
+the worst second, the most skips in any ten successive readouts, the
+mean GPU median in the heaviest 30% of seconds on Vulkan, and typical
+renderer CPU and camera setup times. The revised passes used the same
+32-bit library in the single-ABI and dual-ABI APKs. These comparisons
+predate removal of the experimental Vulkan scale step and WebRTC
+receiver changes. The fixed buffer bypasses scaling, and the offline
+race has no controller traffic.
+
+| Four-player race | Baseline FPS | Revised FPS |
+|---|---:|---:|
+| Streamer 1080p, Driftwood | 50.6 / 50.7 | 51.3 / 50.4 |
+| Streamer 1080p, Pretzel | 54.4 / 53.8 | 54.6 / 55.1 |
+| Streamer 1080p, Gulch | 51.5 / 51.9 | 53.1 / 53.4 |
+| Streamer 1080p, Glacier | 49.9 | 51.5 / 50.6 |
+| Stick 540p, Driftwood | 44.9 / 46.2 / 46.1 | 47.0 / 45.9 |
+| Stick 540p, Pretzel | 53.3 / 53.0 / 53.6 | 55.0 / 55.4 |
+| Stick 540p, Gulch | 49.6 / 50.5 / 51.1 | 52.8 / 52.3 |
+| Stick 540p, Glacier | 47.0 / 46.6 | 48.3 / 48.3 |
+
+The two revised passes ran in opposite track orders. Averaging the
+runs per track, then weighting the four tracks equally, the Stick went
+from **49.1 to 50.6 FPS** and 10.8 to 9.2 skips/s. The Streamer went
+from **51.6 to 52.5 FPS** and 8.3 to 7.4 skips/s. Driftwood overlaps on
+both devices. The clearest Stick gains were on Pretzel and Gulch.
+
+Trimming trades CPU time for GPU work. Typical renderer CPU time,
+averaged the same way, went from 5.76 to 6.03 ms on the Stick and 3.73
+to 4.00 ms on the Streamer. This includes camera setup, which went
+from 0.52 to 0.84 ms on the Stick and 0.38 to 0.58 ms on the Streamer.
+Full detail skips block construction and trimming.
+The [Apple TV Full comparison](render-review/apple-tv-full-trimming.md)
+found no frame-rate gain from enabling them there. Both detail tiers
+passed the scene budget. After restoring the original ladder and input
+handling, a four-player Driftwood smoke test on the Streamer averaged
+59.9 FPS at 720p across 54 readouts.
+
+### Trials excluded from the renderer change
+
+- The Streamer tried 1536×864 between 1080p and 720p. On Glacier it
+  dropped to 720p, retried 864p and dropped again. With the shared
+  ladder restored, the 85-second repeat resized just once, directly
+  from 1080p to 720p, then averaged 59.9 FPS there. The CSV separates
+  the Vulkan trial from the restored ladder. The Stick always used
+  the original GLES ladder.
+- Simpler wheels gained about 0.6 FPS across one Stick pass, within
+  normal variation. The original hubs remain visible on nearby rivals.
+- A controller timer helped short button releases but showed no median
+  improvement over 52 simulated tilt reversals. The controller and
+  Android receiver are unchanged.
+
+## Earlier intermediate resolution tests
 
 **An intermediate rung for one and three players** (the user's call: the
 ladder's clean-fraction doctrine, shared with the web and tvOS). Measured
@@ -1126,6 +1240,8 @@ has the readings), and the same on every build: pinned, 1P/1080 is 59.0-59.8
 fps with 16-79 skips a race on `636cfeec` and `05a8a86b` over five tracks,
 and adaptive the rule now leaves one and three players at 1080 for the whole
 100 s. So the rung's case is the whole race again.
+
+## Open
 
 **The dressing at 3P/1080** (2026-10-23, `191648db`, Vulkan, four cores,
 pretzel pinned, 75 s, alternated arms on one install; each arm is two rounds

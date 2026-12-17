@@ -1,0 +1,19 @@
+--- a/native/renderer/src/TtpRenderer.h
++++ b/native/renderer/src/TtpRenderer.h
+@@ -893,2 +893,3 @@
+     static constexpr uint32_t kDebugFogWhole = 0x40000000;
++    bool mTrimOff = false;
+     bool mLodHold = false, mNoCull = false, mFogWhole = false;
+--- a/native/renderer/src/TtpRenderer.cpp
++++ b/native/renderer/src/TtpRenderer.cpp
+@@ -2558,2 +2558,3 @@
+ void TtpRenderer::debugFeatureMask(uint32_t mask) {
++    mTrimOff = (mask & 0x10000) != 0;
+     mFeatureMask = (uint8_t) (mask & kFeatAll);
+--- a/native/renderer/src/TtpRendererFrame.cpp
++++ b/native/renderer/src/TtpRendererFrame.cpp
+@@ -3956,3 +3956,3 @@
+         uint32_t front = 0, back = 0;
+-        if (view && !blocks.empty()) {
++        if (!mTrimOff && view && !blocks.empty()) {
+             // Filament will cull this whole draw. Avoid scanning every

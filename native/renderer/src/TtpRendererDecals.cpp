@@ -907,10 +907,10 @@ void TtpRenderer::placeCarShadow(size_t slot, const float3& origin, const float3
     }
     // Use the actual clipped corners. The shader's depth bias moves them
     // along the eye ray, leaving all four screen edges unchanged.
-    if (mCarShadowIdx.size() > first && !mEffectViews.empty()) {
+    if (mCarShadowIdx.size() > first && !mCellVisibility.empty()) {
         const float3 centre = (lo + hi) * 0.5f;
         const float radius = length(hi - lo) * 0.5f;
-        for (auto& view : mEffectViews) {
+        for (auto& view : mCellVisibility) {
             if (view.sees(centre, radius)) view.shadows.include(first, (uint32_t) mCarShadowIdx.size());
         }
     }

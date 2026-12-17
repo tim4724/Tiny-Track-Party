@@ -1,0 +1,63 @@
+build,device,track,players,scale,target_fps,readouts,buffer,mean_fps,skips_per_s,worst_fps,worst_10s_skips,gpu_heavy_ms,render_cpu_ms,cell_setup_ms
+baseline 1,stick,driftwood,4,0.5,60,56,960x540,44.9,15.0,34,211,,5.726,0.5
+baseline 1,stick,driftwood,4,adaptive,60,54,960x540,45.3,14.2,,,,,
+baseline 1,stick,gulch,4,0.5,60,56,960x540,49.6,10.3,39,142,,5.985,0.6
+baseline 1,stick,pretzel,4,0.5,60,56,960x540,53.3,6.7,41,108,,4.988,0.4
+baseline 1,streamer,driftwood,4,1,60,56,1920x1080,50.6,9.3,41,122,20.33,3.778,0.4
+baseline 1,streamer,driftwood,4,adaptive,60,55,1280x720,60.0,0.0,,,,,
+baseline 1,streamer,gulch,4,1,60,56,1920x1080,51.5,8.4,44,120,19.73,3.861,0.4
+baseline 1,streamer,pretzel,4,1,60,56,1920x1080,54.4,5.5,41,96,19.39,3.215,0.3
+baseline 2,stick,driftwood,4,0.5,60,56,960x540,46.2,13.6,35,206,,5.922,0.5
+baseline 2,stick,glacier,4,0.5,60,56,960x540,47.0,12.9,37,188,,5.946,0.5
+baseline 2,stick,gulch,4,0.5,60,56,960x540,50.5,9.3,40,123,,6.017,0.6
+baseline 2,stick,pretzel,4,0.5,60,56,960x540,53.0,6.9,40,115,,5.396,0.5
+baseline 2,streamer,driftwood,4,1,60,55,1920x1080,50.7,9.1,40,133,20.71,3.682,0.3
+baseline 2,streamer,glacier,4,1,60,55,1920x1080,49.9,9.9,41,143,20.56,3.936,0.4
+baseline 2,streamer,gulch,4,1,60,55,1920x1080,51.9,8.0,42,115,19.11,4.153,0.5
+baseline 2,streamer,pretzel,4,1,60,55,1920x1080,53.8,6.0,39,111,18.99,3.311,0.3
+revised 1,stick,driftwood,4,0.5,60,55,960x540,47.0,12.8,34,193,,6.146,0.9
+revised 1,stick,glacier,4,0.5,60,56,960x540,48.3,11.5,36,184,,6.119,0.8
+revised 1,stick,gulch,4,0.5,60,55,960x540,52.8,7.1,40,124,,6.163,0.9
+revised 1,stick,pretzel,4,0.5,60,55,960x540,55.0,4.9,42,85,,5.675,0.8
+revised 1,streamer,driftwood,4,1,60,56,1920x1080,51.3,8.6,43,117,20.17,4.082,0.6
+revised 1,streamer,glacier,4,1,60,56,1920x1080,51.5,8.4,40,134,20.68,4.105,0.6
+revised 1,streamer,gulch,4,1,60,56,1920x1080,53.1,6.8,45,108,18.93,4.139,0.6
+revised 1,streamer,pretzel,4,1,60,56,1920x1080,54.6,5.3,43,91,19.21,3.566,0.5
+864p trial 1,streamer,driftwood,4,adaptive,60,85,1536x864,59.8,0.2,,,,,
+864p trial 1,streamer,gauntlet,4,adaptive,60,3,1920x1080,47.0,13.0,,,,,
+864p trial 1,streamer,gauntlet,4,adaptive,60,67,1536x864,59.2,0.8,,,,,
+864p trial 1,streamer,gauntlet,4,adaptive,60,13,1280x720,59.9,0.0,,,,,
+864p trial 1,streamer,glacier,4,adaptive,60,7,1920x1080,52.6,7.4,,,,,
+864p trial 1,streamer,glacier,4,adaptive,60,43,1536x864,59.0,1.0,,,,,
+864p trial 1,streamer,glacier,4,adaptive,60,32,1280x720,59.9,0.0,,,,,
+864p trial 1,streamer,gulch,4,adaptive,60,85,1536x864,60.0,0.0,,,,,
+864p trial 1,streamer,pretzel,4,adaptive,60,1,1920x1080,60.0,0.0,,,,,
+864p trial 1,streamer,pretzel,4,adaptive,60,84,1536x864,59.8,0.2,,,,,
+wheel trial,stick,driftwood,4,0.5,60,55,960x540,47.6,12.1,36,184,,6.189,0.9
+wheel trial,stick,glacier,4,0.5,60,56,960x540,49.3,10.4,38,164,,6.209,0.8
+wheel trial,stick,gulch,4,0.5,60,56,960x540,53.0,6.9,40,102,,6.167,0.9
+wheel trial,stick,pretzel,4,0.5,60,56,960x540,55.4,4.5,42,82,,5.520,0.7
+baseline 3,stick,driftwood,4,0.5,60,55,960x540,46.1,13.6,35,195,,5.777,0.5
+baseline 3,stick,glacier,4,0.5,60,56,960x540,46.6,13.0,35,196,,5.994,0.5
+baseline 3,stick,gulch,4,0.5,60,55,960x540,51.1,8.7,41,131,,6.105,0.7
+baseline 3,stick,pretzel,4,0.5,60,56,960x540,53.6,6.3,40,110,,5.255,0.4
+revised 2,stick,driftwood,4,0.5,60,55,960x540,45.9,13.9,35,199,,6.075,0.9
+revised 2,stick,driftwood,4,adaptive,60,1,1280x720,35.0,24.0,,,,,
+revised 2,stick,driftwood,4,adaptive,60,68,960x540,47.3,12.5,,,,,
+revised 2,stick,driftwood,4,adaptive,30,2,1920x1080,25.5,4.5,,,,,
+revised 2,stick,driftwood,4,adaptive,30,67,1280x720,30.0,0.0,,,,,
+revised 2,stick,glacier,4,0.5,60,56,960x540,48.3,11.4,37,183,,6.371,0.8
+revised 2,stick,gulch,4,0.5,60,56,960x540,52.3,7.6,40,137,,6.221,0.9
+revised 2,stick,gulch,3,adaptive,60,3,1280x720,57.7,2.3,,,,,
+revised 2,stick,gulch,3,adaptive,60,62,960x540,58.4,1.6,,,,,
+revised 2,stick,pretzel,4,0.5,60,56,960x540,55.4,4.5,40,92,,5.453,0.7
+revised 2,streamer,driftwood,4,1,60,55,1920x1080,50.4,9.4,42,126,19.75,4.195,0.6
+864p trial 2,streamer,driftwood,4,adaptive,30,60,1920x1080,30.0,0.0,,,,,
+864p trial 2,streamer,gauntlet,3,adaptive,60,5,1920x1080,53.4,6.6,,,,,
+864p trial 2,streamer,gauntlet,3,adaptive,60,59,1536x864,60.0,0.0,,,,,
+revised 2,streamer,glacier,4,1,60,55,1920x1080,50.6,9.3,39,137,21.17,4.143,0.6
+revised 2,streamer,gulch,4,1,60,55,1920x1080,53.4,6.5,46,91,18.57,4.162,0.6
+revised 2,streamer,pretzel,4,1,60,55,1920x1080,55.1,4.8,40,88,18.64,3.578,0.5
+864p trial 2,streamer,pretzel,1,adaptive,60,60,1920x1080,59.5,0.5,,,,,
+restored ladder,streamer,glacier,4,adaptive,60,7,1920x1080,52.7,7.0,,,,,
+restored ladder,streamer,glacier,4,adaptive,60,78,1280x720,59.9,0.1,,,,,

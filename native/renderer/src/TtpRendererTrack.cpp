@@ -3161,14 +3161,11 @@ bool TtpRenderer::buildRoadMesh(TrackBin& tb) {
                 r.err = kDeckLodTol;
                 r.ring0 = (int) ring0;
                 r.ring1 = (int) ringEnd + 1;
-                r.lo = float3{ 1e30f };
-                r.hi = float3{ -1e30f };
-                for (size_t q = t0 * 3; q < (t0 + n) * 3; q++) {
-                    const Vertex& vt = mRoad.verts[mRoad.idx[q]];
-                    r.lo = min(r.lo, float3{ vt.px, vt.py, vt.pz });
-                    r.hi = max(r.hi, float3{ vt.px, vt.py, vt.pz });
-                }
-                mLods.push_back(r);
+                const auto [lo, hi] = mRoad.boundsOf(mRoad.idx.data() + r.off, r.cnt);
+                r.lo = lo;
+                r.hi = hi;
+                buildBlockBounds(r, mRoad, mRoadFarIdx);
+                mLods.push_back(std::move(r));
             }
             MaterialInstance* mi = sceneInstance(mRoadMaterial);
             mi->setParameter("profCount", 0);

@@ -2393,14 +2393,14 @@ void TtpRenderer::holdEffectPrimitive(VertexBuffer* vb, IndexBuffer* ib, Materia
     mEffectHolds.push_back(e);
 }
 
-// These batches have one world-sized box, so Filament cannot reject
-// individual puffs or stamps. Use the same vertical FOV and aspect as
+// Filament culls whole renderables. Also cull puffs, stamps and static
+// blocks within them. Use the same vertical FOV and aspect as
 // renderCells. Keep anything touching an edge and ignore near/far entirely.
-void TtpRenderer::prepareEffectViews(const TtpFrameInput& input) {
-    mEffectViews.clear();
+void TtpRenderer::prepareCellVisibility(const TtpFrameInput& input) {
+    mCellVisibility.clear();
     if (mNoCull) return;
     const auto* views = ttp_frame_views(&input);
-    mEffectViews.resize(input.viewCount);
+    mCellVisibility.resize(input.viewCount);
     for (uint32_t i = 0; i < input.viewCount; ++i) {
         const auto& v = views[i];
         mat4f world;
@@ -2409,12 +2409,13 @@ void TtpRenderer::prepareEffectViews(const TtpFrameInput& input) {
                 * inverse(mat4(world)));
         for (int j = 0; j < 4; ++j) {
             const auto plane = rows[3] + ((j & 1) ? -rows[j / 2] : rows[j / 2]);
-            mEffectViews[i].sides[j] = float4(plane / length(plane.xyz));
+            mCellVisibility[i].sides[j] = float4(plane / length(plane.xyz));
+            mCellVisibility[i].magnitudes[j] = abs(mCellVisibility[i].sides[j].xyz);
         }
     }
 }
 
-bool TtpRenderer::EffectView::sees(float3 centre, float radius) const {
+bool TtpRenderer::CellVisibility::sees(float3 centre, float radius) const {
     // A centimetre of slack for float projection and rasterizer rounding.
     for (const auto& p : sides) {
         if (dot(p.xyz, centre) + p.w < -radius - 0.01f) return false;
@@ -2422,10 +2423,20 @@ bool TtpRenderer::EffectView::sees(float3 centre, float radius) const {
     return true;
 }
 
+// Reject only if every corner lies outside the same plane. Allow for
+// projection and rasterizer rounding as for the sphere test above.
+bool TtpRenderer::CellVisibility::sees(const LodRange::Bounds& box) const {
+    for (int i = 0; i < 4; ++i) {
+        const float reach = dot(magnitudes[i], box.extent);
+        if (dot(sides[i].xyz, box.centre) + sides[i].w < -reach - 0.02f) return false;
+    }
+    return true;
+}
+
 void TtpRenderer::applyEffectRanges(uint32_t cell) {
-    if (mEffectViews.empty()) return;
+    if (mCellVisibility.empty()) return;
     auto& rcm = mEngine->getRenderableManager();
-    const auto& view = mEffectViews[cell];
+    const auto& view = mCellVisibility[cell];
     if (mSandDrawn) {
         const auto& r = view.sand;
         rcm.setGeometryAt(rcm.getInstance(mSandEntity), 0, RenderableManager::PrimitiveType::TRIANGLES,
@@ -2671,8 +2682,8 @@ void TtpRenderer::renderSandSpray(const TtpFrameInput& input, const TtpCarInput*
             // Bound the outermost jittered rim. Keep the simulation untouched, pack
             // only puffs that can reach at least one camera, in order.
             const float radius = (1.0f + EDGE_JITTER) * RIM * std::max(std::abs(rx), std::abs(ry));
-            bool visible = mEffectViews.empty();
-            for (auto& cell : mEffectViews) {
+            bool visible = mCellVisibility.empty();
+            for (auto& cell : mCellVisibility) {
                 if (!cell.sees(centre, radius)) continue;
                 cell.sand.include(count * kSandPuffIdx, (count + 1) * kSandPuffIdx);
                 visible = true;
@@ -3865,7 +3876,8 @@ void TtpRenderer::renderCells(const TtpFrameInput& input, double& tMark) {
                 // The haze this cell draws through, as fogFor lays it.
                 const float span = mFogOn ? views[i].fogFar - views[i].fogNear : 0.0f;
                 chooseLods(world[3].xyz, pxPerRad, views[i].fogNear + 0.075f * span,
-                        span > 0.0f ? 1.85f / span : 0.0f);
+                        span > 0.0f ? 1.85f / span : 0.0f,
+                        mCellVisibility.empty() ? nullptr : &mCellVisibility[i]);
                 chooseCuts(world[3].xyz, pxPerRad);
             }
             mProfile[kProfCellSetup] += ttpNowMs() - tMark; tMark = ttpNowMs();
@@ -3915,7 +3927,8 @@ void TtpRenderer::renderCells(const TtpFrameInput& input, double& tMark) {
 // surface's colour that still arrives, so a form swaps where the fog has
 // taken the difference. Lite keeps kLodPx and no haze term: its frame is the
 // box's budget.
-void TtpRenderer::chooseLods(const float3& cam, float pxPerRad, float fogStart, float fogDensity) {
+void TtpRenderer::chooseLods(const float3& cam, float pxPerRad, float fogStart,
+        float fogDensity, const CellVisibility* view) {
     auto& rcm = mEngine->getRenderableManager();
     const float k = mLodOff ? 0.0f : pxPerRad / (mLite ? kLodPx : kLodPxFull);
     const bool haze = !mLite && fogDensity > 0.0f;
@@ -3933,13 +3946,36 @@ void TtpRenderer::chooseLods(const float3& cam, float pxPerRad, float fogStart, 
         }
         // Held (the pop probe), a range keeps its form; the shadow pin still wins.
         const bool far = mLodHold ? r.far && !pinned
-                : k > 0.0f && !pinned && (mLodAll || dot(d, d) > near * near);
-        if (far == r.far) continue;
+                : r.farCnt && k > 0.0f && !pinned && (mLodAll || dot(d, d) > near * near);
+        // A ribbon or a tiled sheet can cross several sides of the
+        // frustum. Keep the span from the first visible block through
+        // the last. Interior holes cost vertices but preserve one draw.
+        // Overviews and NO_CULL restore the whole selected form.
+        const auto& blocks = far ? r.farBlocks : r.blocks;
+        const uint32_t count = far ? r.farCnt : r.cnt;
+        uint32_t front = 0, back = 0;
+        if (view && !blocks.empty()) {
+            // Filament will cull this whole draw. Avoid scanning every
+            // block and keep the range until another camera needs it.
+            if (far == r.far && !view->sees({ (r.lo + r.hi) * 0.5f, (r.hi - r.lo) * 0.5f })) continue;
+            size_t first = 0, end = blocks.size();
+            while (first < end && !view->sees(blocks[first])) ++first;
+            while (first + 1 < end && !view->sees(blocks[end - 1])) --end;
+            if (first == end) {
+                back = count;
+            } else {
+                front = uint32_t(first) * kBlockIndices;
+                back = count - std::min(count, uint32_t(end) * kBlockIndices);
+            }
+        }
+        if (far == r.far && r.trimFront == front && r.trimBack == back) continue;
         r.far = far;
+        r.trimFront = front;
+        r.trimBack = back;
         const auto ri = rcm.getInstance(r.entity);
         if (!ri) continue;
         rcm.setGeometryAt(ri, 0, RenderableManager::PrimitiveType::TRIANGLES, r.vb,
-                far ? r.farIb : r.ib, far ? r.farOff : r.off, far ? r.farCnt : r.cnt);
+                far ? r.farIb : r.ib, (far ? r.farOff : r.off) + front, count - front - back);
     }
 }
 
@@ -4274,7 +4310,7 @@ bool TtpRenderer::frame(const TtpFrameInput& input, bool draw) {
     // their own pass drawn after the deck (placeCarShadow), so a shadow lands
     // over its car's aura.
     std::vector<DeckDecal> auraDecals;
-    if (draw) prepareEffectViews(input);
+    if (draw) prepareCellVisibility(input);
     renderCars(input, cars, nCars, carPosW, auraDecals, draw);
     if (draw) flushCarShadows();
     mProfile[kProfCars] = ttpNowMs() - tMark; tMark += mProfile[kProfCars];

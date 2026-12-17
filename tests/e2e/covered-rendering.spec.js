@@ -63,3 +63,59 @@ test('four cameras keep the same contact shadows as the unculled batch', async (
   expect(result.shadow).toBeGreaterThan(100);
   expect(result.mismatch).toBe(0);
 });
+
+test('Lite clips static batches per camera and restores their full ranges', async ({ page }) => {
+  await page.goto('/?scenario=racing&track=driftwood&players=4&detail=lite&dpr=0.5&seed=1234');
+  await page.waitForFunction(() => window.__scene?.cars.size >= 4 && window.__scene.sceneBuilt());
+  const result = await page.evaluate(() => {
+    const d = window.__scene.display, gl = d.canvas.getContext('webgl2');
+    // Pin each form while comparing index spans. The far road has its
+    // own buffer, while baked scenery shares one across both forms.
+    const road = 0x04, terrain = 0x08, dressing = 0x10;
+    const near = 0x1000000, far = 0x8000000, noCull = 0x20000000;
+    const draws = { drawElements: gl.drawElements, drawElementsInstanced: gl.drawElementsInstanced };
+    const render = (flags) => {
+      const spans = [];
+      for (const [name, draw] of Object.entries(draws)) {
+        gl[name] = function (mode, count, type, offset, ...args) {
+          if (count && type === gl.UNSIGNED_INT) {
+            spans.push({ buffer: gl.getParameter(gl.ELEMENT_ARRAY_BUFFER_BINDING),
+              start: offset, end: offset + 4 * count });
+          }
+          return draw.call(this, mode, count, type, offset, ...args);
+        };
+      }
+      d.debugFeatures(flags);
+      d.frame(0);
+      const w = gl.drawingBufferWidth, h = gl.drawingBufferHeight;
+      const pixels = new Uint8Array(w * h * 4);
+      gl.readPixels(0, 0, w, h, gl.RGBA, gl.UNSIGNED_BYTE, pixels);
+      return { pixels, spans };
+    };
+    const check = (mask) => {
+      render(mask);
+      const clipped = render(mask), all = render(mask | noCull), again = render(mask);
+      // A wholly missing draw could be Filament's own frustum culling.
+      // Require a proper subrange of the same static index buffer.
+      const shorter = clipped.spans.some((a) => all.spans.some((b) =>
+        a.buffer === b.buffer && a.start >= b.start && a.end <= b.end
+        && (a.start !== b.start || a.end !== b.end)));
+      let changed = 0;
+      for (let i = 0; i < all.pixels.length; i++) {
+        if (Math.abs(all.pixels[i] - clipped.pixels[i]) > 1 ||
+            Math.abs(all.pixels[i] - again.pixels[i]) > 1) changed++;
+      }
+      return { shorter, changed };
+    };
+    try {
+      return {
+        near: check(road | terrain | near),
+        far: check(road | terrain | dressing | far),
+      };
+    } finally {
+      Object.assign(gl, draws);
+    }
+  });
+  expect(result.near).toEqual({ shorter: true, changed: 0 });
+  expect(result.far).toEqual({ shorter: true, changed: 0 });
+});
