@@ -445,6 +445,16 @@ def gt(c):
     points = [(-0.109, -0.221), (-0.064, -0.221), (0.003, -0.135), (-0.042, -0.135)]
     flash = marking(c, 'flash', [(x, y, 0.403 + (y + 0.12) * 2 / 3) for x, y in points], (0, 5))
     c._set_uv(flash, (0, 5), pin=1)
+    # A door roundel and the little seven are flat prints. The wheels
+    # keep their full travel, and the number reads from either side.
+    for side in (-1, 1):
+        def print_side(x, yz, tint):
+            marking(c, 'livery', [(side * x, y * side, z) for y, z in yz], tint)
+        print_side(0.162, [(-0.14, 0.173), (0.126, 0.173), (0.126, 0.192), (-0.14, 0.192)], PAINT['gold'])
+        print_side(0.164, [(0.051 * math.cos(j * math.pi / 5), 0.205 + 0.051 * math.sin(j * math.pi / 5))
+                           for j in range(10)], WHITE)
+        print_side(0.166, [(-0.024, 0.222), (0.007, 0.222), (-0.019, 0.173), (0, 0.173),
+                           (0.025, 0.224), (0.025, 0.237), (-0.024, 0.237)], TYRE)
     # Two circular brake buttons in a dark recess and twin little pipes.
     c.box('fascia', (-0.149, -0.409, 0.168), (0.149, -0.381, 0.266), TYRE, 0.012)
     for side in (-1, 1):
