@@ -745,7 +745,8 @@ function modeInCatalog(m) {
   if (!m) return false;
   const locked = lockedCupIds();
   if (m.mode === 'random') return true;
-  if (m.mode === 'tour') return trackCatalog.some((t) => t.cup); // needs cups to tour
+  if (m.mode === 'tour') return !(progressData && progressData.tourPaid)
+    && trackCatalog.some((t) => t.cup);   // needs cups to tour, and not sold
   if (m.mode === 'cup') return !locked.has(m.cupId) && trackCatalog.some((t) => t.cup === m.cupId);
   return false;
 }
@@ -764,7 +765,10 @@ function maybeAutoSelectMode() {
     net.send(MSG.SELECT_MODE, selectedMode);
     return;
   }
-  if (displayMode || modeRequested) return;
+  // A lock can close under the pick we hold (AirConsole's last Hero leaving):
+  // the display would refuse to start it, so fall back to an open one.
+  const lockedPick = selectedMode && !startPending && !modeInCatalog(selectedMode);
+  if (!lockedPick && (displayMode || modeRequested)) return;
   if (!modeInCatalog(selectedMode)) {
     const stored = storedMode();
     // The first UNLOCKED cup — auto-picking a locked one would send a pick the
