@@ -927,6 +927,7 @@ class PartyNet(
     }
 
     private fun announceRoomReady() {
+        if (socket.platformOwnsRoom) return
         val room = roomCode ?: return
         // Logged as well as shown: a TV has no address bar and no console, so
         // without this the only way to learn which room the app is in is to read it
@@ -1133,7 +1134,7 @@ class PartyNet(
 
     private fun restoreRoom() {
         try {
-            if (roomFile.exists()) {
+            if (!socket.platformOwnsRoom && roomFile.exists()) {
                 val saved = JSONObject(roomFile.readText())
                 val room = saved.optString("room")
                 if (room.isNotEmpty()) {
@@ -1157,6 +1158,7 @@ class PartyNet(
     }
 
     private fun saveRoomFile() {
+        if (socket.platformOwnsRoom) return
         val room = roomCode ?: return
         val blob = JSONObject()
             .put("room", room)

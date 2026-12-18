@@ -50,3 +50,6 @@
 # `oatdump` of the installed odex is how to check (shells/androidtv/CLAUDE.md).
 -keepclassmembers,allowobfuscation,allowshrinking class games.paperballoon.tinytrack.AudioMixer { <methods>; }
 -keepclassmembers,allowobfuscation,allowshrinking class games.paperballoon.tinytrack.DisplayHost { <methods>; }
+
+# AirConsole's page calls these by name (AirConsoleSocket.kt); no code of ours does.
+-keepclassmembers class games.paperballoon.tinytrack.** { @android.webkit.JavascriptInterface <methods>; }

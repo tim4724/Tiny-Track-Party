@@ -52,7 +52,10 @@ import java.util.concurrent.TimeUnit
  * logged here, because the number is only meaningful next to what the walk that
  * follows it then cost: see [PartyNet.handleText].
  */
-class RelaySocket {
+open class RelaySocket {
+
+    /** True where the platform owns the room ([AirConsoleSocket]): no code, QR or saved room. */
+    open val platformOwnsRoom get() = false
 
     /** The socket reached OPEN. [PartyNet] sends its one first frame here. */
     var onOpen: (() -> Unit)? = null
@@ -67,7 +70,7 @@ class RelaySocket {
     var onClose: ((Boolean, Double) -> Unit)? = null
 
     var isOpen = false
-        private set
+        protected set
 
     private val main = Handler(Looper.getMainLooper())
 
@@ -77,9 +80,9 @@ class RelaySocket {
      * liveness the transport actually has; the GAME's liveness is a separate
      * contract entirely and lives in `ttp_net_liveness_json`.
      */
-    private val client = OkHttpClient.Builder()
-        .readTimeout(0, TimeUnit.MILLISECONDS)
-        .build()
+    private val client by lazy {
+        OkHttpClient.Builder().readTimeout(0, TimeUnit.MILLISECONDS).build()
+    }
 
     private var socket: WebSocket? = null
 
@@ -101,7 +104,7 @@ class RelaySocket {
      */
     private var reported = false
 
-    fun open(url: String) {
+    open fun open(url: String) {
         discard()
         generation += 1
         reported = false
@@ -163,7 +166,7 @@ class RelaySocket {
      * genuinely weaker guarantee than URLSession's; it is recorded rather than
      * papered over.
      */
-    fun send(text: String, done: ((Boolean) -> Unit)? = null) {
+    open fun send(text: String, done: ((Boolean) -> Unit)? = null) {
         val ok = isOpen && socket?.send(text) == true
         done?.invoke(ok)
     }
@@ -175,7 +178,7 @@ class RelaySocket {
      * end-party path our own 4001 echo would otherwise race a fresh room into
      * existence behind the board that replaced it.
      */
-    fun close() = discard()
+    open fun close() = discard()
 
     /**
      * Close GRACEFULLY, draining the write queue first, then detach.
@@ -188,7 +191,7 @@ class RelaySocket {
      * tvOS shell shipped, and it shipped it by having no caller at all rather
      * than by closing wrongly.
      */
-    fun closeGracefully() {
+    open fun closeGracefully() {
         generation += 1
         isOpen = false
         socket?.close(1000, null)

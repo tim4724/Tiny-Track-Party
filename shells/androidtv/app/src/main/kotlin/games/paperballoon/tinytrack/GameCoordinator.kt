@@ -172,7 +172,7 @@ class GameCoordinator(
         // screenshot harness must photograph what a build produces, not what a
         // previous run left on disk.
         if (!Scenarios.active) display.blobs = BlobStore(context)
-        net = PartyNet(proto, RelaySocket(), context)
+        net = PartyNet(proto, AirConsoleSocket.current ?: RelaySocket(), context)
         advertiser = RoomAdvertiser(context)
         audio = AudioDevice(context.assets, baseUrl)
         ItemIcon.attach(context.assets)

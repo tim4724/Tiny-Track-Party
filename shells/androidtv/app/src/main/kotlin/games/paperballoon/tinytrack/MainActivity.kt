@@ -71,6 +71,7 @@ class MainActivity : ComponentActivity() {
         // platform's spelling of the same thing, and it needs no test runner:
         //   adb shell am start -n <activity> --es ttpScenario racing
         Scenarios.read(intent)
+        AirConsoleSocket.read(intent)
 
         // Registers every native through JNI_OnLoad. A signature that does not
         // match the generated Kotlin fails HERE, named, rather than as an
@@ -230,6 +231,7 @@ class MainActivity : ComponentActivity() {
             bottomMargin = (Tokens.safeMarginY.value * authored).toInt()
         })
         PerfMonitor.onChanged = { perfView.refresh() }
+        AirConsoleSocket.current?.attach(this, root)
         setContentView(root)
 
         // THE SURFACE JOINS ONE FRAME LATER, AND THAT IS THE WHOLE COVER.

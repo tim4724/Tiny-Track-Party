@@ -1,0 +1,63 @@
+<!doctype html>
+<!-- PROTOTYPE. The native TV game's stand-in for screen.html inside AirConsole's
+     page (AirConsoleSocket.kt): a relay made of AirConsole's SDK. The app sends the
+     relay frames it would send a socket; this answers the ones a relay would. -->
+<meta charset="utf-8">
+<style>html,body{margin:0;background:#000}</style>
+<script src="https://www.airconsole.com/api/airconsole-1.12.0.js"></script>
+<script>
+  'use strict';
+  const app = window.TtpNative;
+  const ac = new AirConsole({ orientation: AirConsole.ORIENTATION_LANDSCAPE, silence_inactive_players: false });
+  const toApp = (frame) => app.frame(JSON.stringify(frame));
+  let code = null;
+  let hosting = false;   // the app has asked for its room
+
+  ac.onReady = (c) => {
+    code = c;
+    app.ready();
+    if (__LOAD__) simulatePhones(__LOAD__);
+  };
+  ac.onConnect = (id) => { if (id !== AirConsole.SCREEN && hosting) toApp({ type: 'peer_joined', index: id }); };
+  ac.onDisconnect = (id) => { if (id !== AirConsole.SCREEN && hosting) toApp({ type: 'peer_left', index: id }); };
+  ac.onMessage = (from, data) => { if (from !== AirConsole.SCREEN && hosting) toApp({ type: 'message', from, data }); };
+  ac.onAdShow = () => app.ad(true);
+  ac.onAdComplete = () => app.ad(false);
+
+  function fromApp(m) {
+    switch (m.type) {
+      case 'create':
+        hosting = true;
+        toApp({ type: 'created', room: code, index: 0 });
+        for (const index of ac.getControllerDeviceIds()) toApp({ type: 'peer_joined', index });
+        break;
+      case 'join':
+        hosting = true;
+        toApp({ type: 'joined', room: code, index: 0, peers: ac.getControllerDeviceIds() });
+        break;
+      case 'set_state': ac.setCustomDeviceState(m.data); break;
+      case 'send':
+        if (m.to === undefined) ac.broadcast(m.data);
+        // The display's own heartbeat: a relay would echo it.
+        else if (m.to === 0) toApp({ type: 'message', from: 0, data: m.data });
+        else ac.message(m.to, m.data);
+        break;
+    }
+  }
+  // AirConsole's page hands us what the app passed to androidUnityPostMessage.
+  // The SDK listens on the same event and ignores actions it does not know.
+  window.addEventListener('message', (e) => {
+    if (e.data && e.data.action === 'androidunity') fromApp(JSON.parse(e.data.data_string));
+  });
+
+  // The bench's stand-in for phones: each one's steering at the phone's 40 ms floor.
+  function simulatePhones(n) {
+    let t = 0;
+    setInterval(() => {
+      t++;
+      for (let i = 0; i < n; i++) {
+        toApp({ type: 'message', from: 1000 + i, data: { type: 'control', s: Math.sin(t / 10 + i), b: 0, u: 0, h: 0, d: 0 } });
+      }
+    }, 40);
+  }
+</script>
