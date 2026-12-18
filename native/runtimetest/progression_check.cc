@@ -108,6 +108,18 @@ int main() {
           "synthetic worlds lock nothing");
   }
 
+  // ---- the platform paywall -----------------------------------------------------
+  {
+    for (const char* id : {"beach", "snow", "backyard", "canyon", "rooftop"})
+      check(!progression::paywalled(id, SHIPPED, 0), "no paywall locks nothing");
+    check(!progression::paywalled("beach", SHIPPED, 2) && !progression::paywalled("snow", SHIPPED, 2),
+          "the first two cups in ladder order stay free");
+    check(progression::paywalled("backyard", SHIPPED, 2) && progression::paywalled("canyon", SHIPPED, 2)
+              && progression::paywalled("rooftop", SHIPPED, 2),
+          "every later cup is paid, the Playroom included");
+    check(!progression::paywalled("tour", SHIPPED, 2), "a mode that is not a cup is never paid");
+  }
+
   // ---- banking ----------------------------------------------------------------
   {
     progression::Record r;

@@ -397,6 +397,8 @@ const lockTrail = (done, need) => {
   s.appendChild(starCount(done, need));
   return s;
 };
+// A cup the platform sells (AirConsole: Hero) trails what opens it, not stars.
+const paidTrail = () => subSpan('Hero');
 
 // What a star is worth, one row per tier. Shared by the stars popup's two
 // renderers (the live page and the gallery).
@@ -417,7 +419,7 @@ export function renderStarsCard({ countEl, rulesEl, unlockEl, progress, catalog 
     li.appendChild(t);
     rulesEl.appendChild(li);
   }
-  const locked = ((progress && progress.cups) || []).find((c) => c.locked);
+  const locked = ((progress && progress.cups) || []).find((c) => c.locked && !c.paid);
   unlockEl.classList.toggle('hidden', !locked);
   if (!locked) return;
   const entry = (catalog || []).find((t) => t.cup === locked.id);
@@ -438,11 +440,13 @@ export function renderStarsCard({ countEl, rulesEl, unlockEl, progress, catalog 
 //   selection : {mode:'cup'|'random'|'tour', cupId?, randomRaces?} | null
 //   canPick   : whether taps are live (host only)
 //   onStarsInfo: () => void — the star count was tapped (open the stars popup)
+//   onPaid    : () => void — a cup the platform sells was tapped (AirConsole:
+//               offer Hero); without it such a tap opens the stars popup
 //   onPickMode: ({mode, cupId?, randomRaces?}) => void — every random-family tap
 //               fires, same pick or not: each one deals fresh track(s) on the
 //               display, so don't filter them.
 export function buildModePicker({ gridEl, keyEl, catalog, progress, selection,
-                                  canPick, onPickMode, onStarsInfo }) {
+                                  canPick, onPickMode, onStarsInfo, onPaid }) {
   if (!gridEl) return;
   // This runs on EVERY room snapshot push (any player's car pick or ready
   // toggle re-renders the host's lobby), so skip when nothing it renders
@@ -482,6 +486,7 @@ export function buildModePicker({ gridEl, keyEl, catalog, progress, selection,
   const progressCups = (progress && progress.cups) || [];
   const progressOf = (id) => progressCups.find((c) => c.id === id) || null;
   const lockedOf = (id) => { const p = progressOf(id); return !!(p && p.locked); };
+  const paidOf = (id) => { const p = progressOf(id); return !!(p && p.paid); };
   const starsOf = (id) => { const p = progressOf(id); return p ? p.stars : 0; };
 
   // The length a random pick is CURRENTLY at. A selection with no length at all
@@ -495,12 +500,14 @@ export function buildModePicker({ gridEl, keyEl, catalog, progress, selection,
   // everything else is dressing applied to whatever is already there.
   const tiles = groups.map((g) => {
     const locked = lockedOf(g.id);
+    const paid = paidOf(g.id);
     const p = progressOf(g.id);
     return {
       key: g.id, label: g.name, locked,
       maps: g.items.map((t) => t.svg).filter(Boolean),
       // A locked tile trails its unlock progress; an open one its stars.
-      trail: () => (locked ? lockTrail((p && p.unlockDone) || 0, (p && p.unlockNeed) || 0)
+      trail: () => (paid ? paidTrail()
+        : locked ? lockTrail((p && p.unlockDone) || 0, (p && p.unlockNeed) || 0)
         : starRow(starsOf(g.id))),
       mine: !locked && sel.mode === 'cup' && sel.cupId === g.id,
       freeNow: !locked && !FREE_CUPS.includes(g.id),
@@ -510,7 +517,7 @@ export function buildModePicker({ gridEl, keyEl, catalog, progress, selection,
       color: cupTint(g.id, 100),
       // A locked cup is not a choice, but it is the tile a curious player taps:
       // it opens the stars popup, which says what unlocks it. It never picks.
-      onTap: locked ? onStarsInfo : () => pick({ mode: 'cup', cupId: g.id })
+      onTap: paid && onPaid ? onPaid : locked ? onStarsInfo : () => pick({ mode: 'cup', cupId: g.id })
     };
   });
   // The random runs sit AFTER the cups: the cups are the game's own ladder and

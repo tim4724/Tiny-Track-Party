@@ -150,10 +150,28 @@ if (window.AirConsole && window.AirConsoleAdapter) {
     handleSignal() { return false; }
   }
 
+  // Is an AirConsole Hero in the session? The cups past the free ones open
+  // while one is (main.js); nothing is stored, it is asked live.
+  let heroListener = null, heroWas = null;
+  function heroPresent() {
+    try { return airconsole.getPremiumDeviceIds().length > 0; } catch (_) { return false; }
+  }
+  function heroChanged() {
+    const now = heroPresent();
+    if (now === heroWas || !heroListener) return;
+    heroWas = now;
+    heroListener(now);
+  }
+
   // The platform surface main.js's AC branch reads (the transport half is
   // __acParty below, which is spread straight into DisplayNet's opts).
   window.__acDisplay = {
     storage,
+    onHero(fn) {
+      heroListener = fn;
+      heroWas = null;
+      heroChanged();
+    },
     onHold(fn) {
       holdChanged = fn;
       if (holds.size) fn(true);
@@ -176,6 +194,19 @@ if (window.AirConsole && window.AirConsoleAdapter) {
       airconsole.onConnect = function (id) {
         connected(id);
         storage.requestLoad();
+        heroChanged();
+      };
+      // The adapter answers these too (the master can move); the Hero check
+      // rides along.
+      const disconnected = airconsole.onDisconnect;
+      airconsole.onDisconnect = function (id) {
+        if (disconnected) disconnected(id);
+        heroChanged();
+      };
+      const premium = airconsole.onPremium;
+      airconsole.onPremium = function (id) {
+        if (premium) premium(id);
+        heroChanged();
       };
       if (readyCode !== undefined) airconsole.onReady(readyCode);
       return adapter;
