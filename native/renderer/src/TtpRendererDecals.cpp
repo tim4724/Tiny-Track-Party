@@ -93,8 +93,8 @@ void TtpRenderer::releaseInkLayer(InkLayer& ly) {
 }
 
 // The spill a biome's own slick leaves on the tyres (Theme::slick: the
-// playroom's paint): a car that spins out on the slick lays
-// tyre prints in its colour for kSpillTravel, fading. Rather than a second
+// playroom's paint): the tyres that roll through the slick, left and right
+// apart, print its colour for kSpillTravel, fading. Rather than a second
 // channel on the whole-lap rubber, a layer covering only the WINDOWS a print
 // can land in (mSpillWins), so it costs a few hundred texels of width per
 // slick instead of the lap's. Built after the rubber, whose rows and s

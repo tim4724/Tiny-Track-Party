@@ -2973,9 +2973,9 @@ void TtpRenderer::renderSkids(const TtpFrameInput& input, const TtpCarInput* car
             }
             ly.dirty.push_back(r);
         };
-        // A slick's spill (buildSpillLayer): a car that spins out on one
-        // carries its colour on all four tyres for kSpillTravel of travel,
-        // printing even where it rolls clean, fading over the last part.
+        // A slick's spill (buildSpillLayer): the left or right tyres that roll
+        // through one carry its colour for kSpillTravel of travel, printing
+        // even where they roll clean, fading over the last part.
         constexpr float SPILL_PEAK = 0.85f;
         constexpr float SPILL_CLEAR = 1.4f, SPILL_FADE_IN = 2.0f;    // radii; u
         if (!mSpillWins.empty() && mSpillCarry.size() < nCars) mSpillCarry.resize(nCars);
@@ -2988,33 +2988,74 @@ void TtpRenderer::renderSkids(const TtpFrameInput& input, const TtpCarInput* car
             const float spd = c.spd; // NORMALIZED v/vmax, like the JS snapshot
             const bool scrub = c.scrub > 0.5f;
             const bool spinning = std::fabs(c.spin) > 0.05f;
-            // Spill: picked up while spinning inside a slick, used up by the
-            // distance the car covers (a teleport uses it all), never printed
-            // in the air. `spin` carries drift slip too, so the test is the
-            // sim's own hit circle (a hair over, for the projection) rather
-            // than a wider one a drift could skirt.
-            float spillPeak = 0;
+            const float3 fwd = { c.forward.x, c.forward.y, c.forward.z };
+            const float3 up = { c.up.x, c.up.y, c.up.z };
+            const float3 posW = { c.pos.x, c.pos.y, c.pos.z };
+            // Wheel contact patches from the posed wheel nodes (whirl included,
+            // lean/dive not — JS wheels are children of the yawed car, not the
+            // leaning body). project() takes them to (s, lat); no deck drop and
+            // no ridge lift any more — the stamp is paint in the road's own
+            // shader, so there is nothing to hover above the facets.
+            static const mat4f FLIP = mat4f::rotation(M_PI, float3{ 0, 1, 0 });
+            const float3 right = normalize(cross(up, fwd));
+            const mat4f m2{ float4{ right, 0 }, float4{ up, 0 }, float4{ fwd, 0 },
+                            float4{ posW, 1 } };
+            const mat4f poseSpun = (c.spin != 0)
+                    ? m2 * mat4f::rotation(c.spin, float3{ 0, 1, 0 }) * FLIP
+                    : m2 * FLIP;
+            // While the monster transform is up the car's own wheels are scaled
+            // to nothing and the RIG's fat tyres are the ones on the road, so
+            // the trails come off THEIR contact points and carry THEIR width.
+            // The rig rides the same `base` frame the car does (rigPose = flat
+            // at the rig's scale), so its rest translations, scaled, live in
+            // this very local space.
+            const bool onRig = c.monster > 0.5f && mMonsterWheels.size() > i
+                    && !mMonsterWheels[i].bl.isNull();
+            const MonsterWheels* mwp = onRig ? &mMonsterWheels[i] : nullptr;
+            const float rs = cw.rigScale;
+            const float3 wlocal[4] = {
+                mwp ? mwp->flT * rs : cw.flT, mwp ? mwp->frT * rs : cw.frT,
+                mwp ? mwp->blT * rs : cw.blT, mwp ? mwp->brT * rs : cw.brT,
+            };
+            const float tyreHalfW = (mwp && mMonsterSkidWidth > 0
+                    ? mMonsterSkidWidth * rs : cw.skidWidth) / 2;
+            const auto wheelAt = [&](int wi) {
+                const float3 gp = (poseSpun * float4{ wlocal[wi], 1 }).xyz;
+                int& hint = trails[wi].projHint;
+                if (hint < 0 && mDecalProjHint.size() > i) hint = mDecalProjHint[i]; // seed from the car
+                float2 at{ 0, 0 };
+                mTrack->project(gp, up, at.x, at.y, &hint);
+                return at;
+            };
+            // Spill: a side picks it up where one of its tyres touches a slick,
+            // spinning or not (a monster truck rolls straight through), uses it
+            // up by the distance the car covers (a teleport uses it all), and
+            // never prints in the air. Read off all four wheels before anything
+            // below decides who marks: a slow or hopping car gets wet too (the
+            // hop is only drawn; the sim has it on the deck).
+            float spillPeak[2] = { 0, 0 };   // left, right
             SpillCarry* carry = mSpillWins.empty() ? nullptr : &mSpillCarry[i];
             if (carry) {
-                const float3 at{ c.pos.x, c.pos.y, c.pos.z };
-                if (carry->left > 0) carry->left -= length(at - carry->at);
-                carry->at = at;
-                if (spinning) {
-                    int hint = mDecalProjHint.size() > i ? mDecalProjHint[i] : -1;
-                    float cs = 0, cl = 0;
-                    mTrack->project(at, float3{ c.up.x, c.up.y, c.up.z }, cs, cl, &hint);
+                const float moved = length(posW - carry->at);
+                carry->at = posW;
+                for (float& left : carry->left) left = std::max(0.0f, left - moved);
+                if (c.airborne < 0.5f) {
                     for (size_t k = 0; k < mSpillWins.size() && k < mTrack->oils.size(); k++) {
                         const TrackBin::Oil& o = mTrack->oils[k];
-                        const float ds = wrapS(cs - o.s), dl = cl - o.lat;
-                        if (ds * ds + dl * dl < o.radius * o.radius * 1.1f) {
+                        const float reach = o.radius + tyreHalfW;
+                        if (std::fabs(wrapS(c.trackS - o.s)) > reach + 1.0f) continue; // no wheel near
+                        for (int wi = 0; wi < 4; wi++) {
+                            const float2 at = wheelAt(wi);
+                            const float ds = wrapS(at.x - o.s), dl = at.y - o.lat;
+                            if (ds * ds + dl * dl >= reach * reach) continue;
                             carry->win = (int) k;
-                            carry->left = kSpillTravel;
+                            carry->left[wi & 1] = kSpillTravel;
                         }
                     }
-                }
-                if (carry->left <= 0) carry->win = -1;
-                else if (c.airborne < 0.5f) {
-                    spillPeak = SPILL_PEAK * std::min(1.0f, 1.6f * carry->left / kSpillTravel);
+                    for (int side = 0; side < 2; side++) {
+                        spillPeak[side] = SPILL_PEAK
+                                * std::min(1.0f, 1.6f * carry->left[side] / kSpillTravel);
+                    }
                 }
             }
             // A hopping car's tyres are off the deck: no rubber until it lands.
@@ -3022,9 +3063,6 @@ void TtpRenderer::renderSkids(const TtpFrameInput& input, const TtpCarInput* car
                 for (int wi = 0; wi < 4; wi++) trails[wi].seeded = false;
                 continue;
             }
-            const float3 fwd = { c.forward.x, c.forward.y, c.forward.z };
-            const float3 up = { c.up.x, c.up.y, c.up.z };
-            const float3 posW = { c.pos.x, c.pos.y, c.pos.z };
             const float turn = std::min(1.0f, std::fabs(c.steer));
             const float slip = scrub ? 1.0f
                     : std::max(0.0f, (turn - SKID_THRESH) / (1.0f - SKID_THRESH));
@@ -3054,38 +3092,10 @@ void TtpRenderer::renderSkids(const TtpFrameInput& input, const TtpCarInput* car
             // fading: touching down lays a fresh one through the attack.
             if (c.airborne > 0.5f) cw.skidHold = 0;
             const float strength = cw.skidHold;
-            // Wheel contact patches from the posed wheel nodes (whirl included,
-            // lean/dive not — JS wheels are children of the yawed car, not the
-            // leaning body). project() takes them to (s, lat); no deck drop and
-            // no ridge lift any more — the stamp is paint in the road's own
-            // shader, so there is nothing to hover above the facets.
-            static const mat4f FLIP = mat4f::rotation(M_PI, float3{ 0, 1, 0 });
-            const float3 right = normalize(cross(up, fwd));
-            const mat4f m2{ float4{ right, 0 }, float4{ up, 0 }, float4{ fwd, 0 },
-                            float4{ posW, 1 } };
-            const mat4f poseSpun = (c.spin != 0)
-                    ? m2 * mat4f::rotation(c.spin, float3{ 0, 1, 0 }) * FLIP
-                    : m2 * FLIP;
-            // While the monster transform is up the car's own wheels are scaled
-            // to nothing and the RIG's fat tyres are the ones on the road, so
-            // the trails come off THEIR contact points and carry THEIR width.
-            // The rig rides the same `base` frame the car does (rigPose = flat
-            // at the rig's scale), so its rest translations, scaled, live in
-            // this very local space.
-            const bool onRig = c.monster > 0.5f && mMonsterWheels.size() > i
-                    && !mMonsterWheels[i].bl.isNull();
-            const MonsterWheels* mwp = onRig ? &mMonsterWheels[i] : nullptr;
-            const float rs = cw.rigScale;
-            const float3 wlocal[4] = {
-                mwp ? mwp->flT * rs : cw.flT, mwp ? mwp->frT * rs : cw.frT,
-                mwp ? mwp->blT * rs : cw.blT, mwp ? mwp->brT * rs : cw.brT,
-            };
             // The four-wheel channel releases on the same taper, so the fronts
             // fade out with the rears instead of stopping mid-mark.
             cw.skidAllHold = (scrub || spinning) ? 1.0f
                     : std::max(0.0f, cw.skidAllHold - input.dt / SKID_RELEASE);
-            const bool marksAll = cw.skidAllHold > 0.02f || spillPeak > 0;
-            if (!marksAll) { trails[0].seeded = false; trails[1].seeded = false; }
             // A PLAYER's car only (one a view follows): the drift rubber stays
             // on the road, and the bots slide nearly every corner.
             bool followed = false;
@@ -3094,29 +3104,31 @@ void TtpRenderer::renderSkids(const TtpFrameInput& input, const TtpCarInput* car
             }
             const float drift = followed && (input.flags & TTP_FRAME_DRIFT_RUBBER)
                     ? std::min(1.0f, std::max(0.0f, c.drift)) : 0.0f;
-            const float halfW = (mwp && mMonsterSkidWidth > 0
-                    ? mMonsterSkidWidth * rs : cw.skidWidth) / 2 * (1.0f + SKID_DRIFT_WIDEN * drift);
+            const float halfW = tyreHalfW * (1.0f + SKID_DRIFT_WIDEN * drift);
             // Anchored at the wheel node's ground point (the contact patch
             // centre), with NO lead along the body axis: a body yawed off its
             // travel (drift slip, spin-out) would put any such shift ACROSS
             // the trail. The head lags by the commit distance (see the block
             // above), which stays under the tyre.
-            for (int wi = marksAll ? 0 : 2; wi < 4; wi++) {
+            for (int wi = 0; wi < 4; wi++) {
                 WheelTrail& st = trails[wi];
-                const float3 gp = (poseSpun * float4{ wlocal[wi], 1 }).xyz;
-                if (st.projHint < 0 && mDecalProjHint.size() > i) {
-                    st.projHint = mDecalProjHint[i]; // seed from the car
+                const float spill = spillPeak[wi & 1];
+                // The rears lay rubber; a front only with the four-wheel
+                // channel, and it prints its side's spill without it.
+                const bool rubber = wi >= 2 || cw.skidAllHold > 0.02f;
+                if (!rubber && spill <= 0) {
+                    st.seeded = false;
+                    continue;
                 }
-                float ws = 0, wl = 0;
-                mTrack->project(gp, up, ws, wl, &st.projHint);
-                const float2 cur{ ws, wl };
+                const float2 cur = wheelAt(wi);
+                const float ws = cur.x, wl = cur.y;
                 // A tyre on the sand always grooves it, whatever the scuff
                 // channels say, and only that tyre: the one still on the
                 // asphalt leaves no rubber for it.
                 const TrackBin::Sample here = mTrack->sand > 0 ? mTrack->frameAt(ws) : TrackBin::Sample{};
                 const bool grooving = here.sandOn(wl) > 0 && c.airborne < 0.5f
                         && here.pastAsphalt(wl);
-                const float strengthHere = grooving ? 1.0f : strength;
+                const float strengthHere = !rubber ? 0.0f : grooving ? 1.0f : strength;
                 if (!st.seeded) {
                     st.last = cur;
                     st.seeded = true;
@@ -3125,7 +3137,7 @@ void TtpRenderer::renderSkids(const TtpFrameInput& input, const TtpCarInput* car
                 }
                 const float2 seg{ wrapS(cur.x - st.last.x), cur.y - st.last.y };
                 const float dist = std::sqrt(seg.x * seg.x + seg.y * seg.y);
-                if (dist > SKID_SEG_MAX || (strengthHere <= 0.02f && spillPeak <= 0)) {
+                if (dist > SKID_SEG_MAX || (strengthHere <= 0.02f && spill <= 0)) {
                     // Teleport, or not marking. Re-anchor on the wheel EVERY
                     // frame while quiet, not just once it has moved a segment:
                     // a parked `last` up to SEG_MIN behind the tyre made the
@@ -3166,7 +3178,7 @@ void TtpRenderer::renderSkids(const TtpFrameInput& input, const TtpCarInput* car
                             (SKID_MAX_OPACITY + (SKID_DRIFT_OPACITY - SKID_MAX_OPACITY) * drift)
                                     * std::min(1.0f, strengthHere));
                 }
-                if (spillPeak > 0) {
+                if (spill > 0) {
                     // Inside its window only: a print never lands where no
                     // chunk taps the layer. A wheel outside it (a rear one
                     // behind the slick as the car picks it up) skips its
@@ -3184,7 +3196,7 @@ void TtpRenderer::renderSkids(const TtpFrameInput& input, const TtpCarInput* car
                     if (local > 0.5f && local < sw.span - 0.5f && clear > 0) {
                         stamp(mSpill, (float) sw.x0 + local * texPerS,
                                 rel(rL), rel(rR), rel(fL), rel(fR),
-                                spillPeak * std::min(1.0f, clear / SPILL_FADE_IN));
+                                spill * std::min(1.0f, clear / SPILL_FADE_IN));
                     }
                 }
                 st.edgeL = fL;
