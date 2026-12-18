@@ -915,10 +915,21 @@ html.chrome-idle #corner-btns { opacity: 0; pointer-events: none; }
   border-radius: var(--r-sm); image-rendering: pixelated;
 }
 
-/* Live race chrome is away from the top-right driver's timing plate. */
+/* Use the seam for a full grid. A pair leaves the middle clear for driving. */
 body:has(#race:not(.hidden) #results.hidden) #corner-btns {
-  left:50%; right:auto; top:50%; transform:translate(-50%,-50%);
   padding:.55vw; background:white; border:var(--pp-border); gap:.45vw;
+}
+body:has(#race:not(.hidden) #results.hidden) #corner-btns:not([data-pair]) {
+  left:50%; right:auto; top:50%; transform:translate(-50%,-50%);
+}
+body:has(#race:not(.hidden) #results.hidden) #corner-btns[data-pair="column"] {
+  flex-direction:column;
+}
+body:has(#race:not(.hidden) #results.hidden) #corner-btns[data-pair="top"] {
+  --corner-btn:clamp(32px,2.8vw,66px); padding:.25vw;
+}
+body:has(#race:not(.hidden) #results.hidden) #corner-btns[data-pair="inset"] {
+  top:calc(var(--pair-safe-top) + 3.7vw + 14px);
 }
 body:has(#race:not(.hidden)) #corner-btns .icon-btn { background:var(--surface-2); border:none; border-radius:50%; }
 body:has(#pause-overlay:not(.hidden)) #corner-btns { visibility:hidden; }

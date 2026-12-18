@@ -85,7 +85,7 @@ test('resizing a held countdown keeps each signal above its driver', async ({ pa
   });
 });
 
-test('two-player HUD stays inside both stacked cameras and leaves the side bars clear', async ({ page }) => {
+test('two-player HUD stays inside the cameras with the shared controls in the upper right bar', async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 720 });
   await page.goto('/?scenario=racing&track=powder&players=2');
   await expect(page.locator('.cell-rank:visible')).toHaveCount(2);
@@ -110,6 +110,23 @@ test('two-player HUD stays inside both stacked cameras and leaves the side bars 
   for (const view of views) {
     expect(view.side).toBeGreaterThan(0);
     expect(view.inside && view.across).toBe(true);
+  }
+
+  const controls = page.locator('#corner-btns');
+  await expect(controls.locator('button:visible')).toHaveCount(2);
+  const inBar = () => controls.evaluate(el => {
+    const box = el.getBoundingClientRect();
+    const cells = window.__scene.cellBoxes();
+    return box.top < innerHeight * .05 && box.right < innerWidth &&
+      cells.every(r => box.left >= r.x + r.w || box.bottom <= r.y);
+  });
+  expect(await inBar()).toBe(true);
+  // The actual race also includes Pause. Keep all three keys clear through
+  // the change from stacked cameras to side-by-side and back.
+  await page.locator('#pause-btn').evaluate(button => button.classList.remove('hidden'));
+  for (const [width, height] of [[1280, 720], [1600, 640], [640, 360]]) {
+    await page.setViewportSize({ width, height });
+    await expect.poll(inBar).toBe(true);
   }
 });
 

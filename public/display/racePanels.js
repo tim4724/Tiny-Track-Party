@@ -1,4 +1,4 @@
-// Three-player standings and minimap in the unused quadrant.
+// Shared race controls and the three-player standings and minimap.
 import { carImage } from '../shared/pitPass.js';
 import { pathPoints } from '../shared/schematicCodec.js';
 import { schematicSvg } from '../shared/trackPicker.js';
@@ -77,6 +77,29 @@ function moveDots(entries, map, route, display) {
     if (shown == null) continue;
     dot.style.transitionDuration = previous == null || Math.abs(distance - previous) > route.length / 8 ? '0s' : '';
     dot.style.offsetDistance = (100 * shown / route.length) + '%';
+  }
+}
+
+// A pair can stack or sit side by side. Use the actual margins on layout
+// changes, including fullscreen. The renderer centers the grid, so the first
+// cell's left margin also measures the room on the right, less TV overscan.
+export function placeRaceControls(cells) {
+  const keys = document.getElementById('corner-btns');
+  if (!keys) return;
+  if (cells.length !== 2) {
+    delete keys.dataset.pair;
+    return;
+  }
+  const { x, y, safe } = cells[0];
+  const side = x - (safe.x - x);
+  const above = y - (safe.y - y);
+  // Reserve the entire pill, including Pause even while it is hidden.
+  if (side >= Math.max(130, innerWidth * .14)) keys.dataset.pair = 'right';
+  else if (side >= Math.max(50, innerWidth * .055)) keys.dataset.pair = 'column';
+  else if (above >= Math.max(40, innerWidth * .036)) keys.dataset.pair = 'top';
+  else {
+    keys.dataset.pair = 'inset';
+    keys.style.setProperty('--pair-safe-top', safe.y + 'px');
   }
 }
 
