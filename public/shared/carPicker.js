@@ -19,14 +19,6 @@
 
 import { carThumbNode, releaseSpin } from './carThumbs.js';
 
-// The display supplies the catalogue order. Describe the model itself.
-const CAR_SUMMARY = {
-  'vehicle-gt': 'Balanced for every track.',
-  'vehicle-lemans': 'Quick starts and fast straights.',
-  'vehicle-stock': 'Tight turns are its speciality.',
-  'vehicle-jeep': 'Hard to push off the road.'
-};
-
 // Retire a layer by fading it OVER its replacement instead of cutting to it.
 // NOT a fade toward the paper: the replacement is already underneath at full
 // opacity, so the pixel beneath the fade is never the page. `outClass` takes the
@@ -233,6 +225,4 @@ export function buildCarPicker({ gridEl, selected, onPick, canPick = true, cars 
       if (shown) { if (mine) shown.remove(); else retireLayer(shown, 'carthumb--out'); }
     }
   }
-  const summary = document.getElementById('car-summary');
-  if (summary) summary.textContent = CAR_SUMMARY[idOf(sel)] || nameOf(sel);
 }

@@ -198,9 +198,7 @@ for (const vp of [{ width: 1024, height: 500 }, { width: 1180, height: 620 }]) {
   });
 }
 
-// Narrow enough to stack (controller.css @media max-width: 620px). The page
-// scrolls here, so the only thing holding the blocks in a sensible order is the
-// grid-template-areas list.
+// Narrow phones use two rows of horizontal tiles, keeping the action visible.
 test('narrow viewport: the stack reads ribbon, then choices, then the way on', async ({ page }) => {
   await page.setViewportSize({ width: 568, height: 320 });
   await page.goto('/controller/index.html?scenario=lobby-host&color=0');
@@ -225,6 +223,18 @@ test('narrow viewport: the stack reads ribbon, then choices, then the way on', a
   expect(boxes).toHaveLength(4);
   expect(new Set(boxes.map((b) => b.top)).size, 'two rows').toBe(2);
   expect(new Set(boxes.map((b) => b.left)).size, 'two columns').toBe(2);
+  for (const height of [320, 270, 232]) {
+    await page.setViewportSize({ width: 568, height });
+    await expect(page.locator('#ready-btn')).toBeInViewport({ ratio: 1 });
+    const fits = await page.locator('#carpick .car-opt').evaluateAll(tiles => tiles.every(tile => {
+      const bounds = tile.getBoundingClientRect();
+      return [...tile.querySelectorAll('.car-opt__name,.carthumb,.car-opt__stats')].every(el => {
+        const r = el.getBoundingClientRect();
+        return !r.width || (r.top >= bounds.top && r.bottom <= bounds.bottom);
+      });
+    }));
+    expect(fits).toBe(true);
+  }
 });
 
 // The RACE page does not stack with it: it stays pinned, four across and two

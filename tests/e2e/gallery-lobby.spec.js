@@ -94,6 +94,27 @@ test('all five cups stay under the code without a progress popup', async ({ page
   }
   await expect(page.locator('#joinbox')).toBeVisible();
   await expect(page.locator('#corner-btns button:visible')).toHaveCount(2);
+  await page.setViewportSize({ width: 844, height: 390 });
+  await expect(page.locator('.cup-shelf__row:visible')).toHaveCount(1);
+  await expect(page.locator('.cup-shelf__row:visible .cup-shelf__track')).toHaveText(/.+/);
+  await expect(page.locator('.cup-shelf__row[aria-current]')).toHaveCount(0);
+});
+
+test('short lobbies show the chosen cup and restore the list on resize', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.setViewportSize({ width: 960, height: 540 });
+  await page.goto('/?scenario=lobby&players=3&picked=cup&track=powder');
+  await expectAttractLobby(page);
+  const rows = page.locator('.cup-shelf__row:visible');
+  await expect(rows).toHaveCount(1);
+  await expect(rows).toHaveAttribute('aria-current', 'true');
+  await expect(rows).toContainText('Snow');
+  await expect(rows).toContainText('Powder');
+  await expect(rows).toBeInViewport({ ratio: 1 });
+  await expect(page.locator('#qr')).toBeInViewport({ ratio: 1 });
+  await page.setViewportSize({ width: 1280, height: 720 });
+  await expect(rows).toHaveCount(5);
+  await expect(page.locator('.cup-shelf__row[aria-current]')).toContainText('Snow');
 });
 
 test('the seat strip stays below the preview on wide and 4:3 screens', async ({ page }) => {

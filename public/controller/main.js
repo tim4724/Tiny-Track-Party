@@ -670,7 +670,7 @@ function chooseCar(i) {
 let lockedHintTimer = 0;
 el('carpick').addEventListener('click', () => {
   if (!amReady) return;
-  el('ready-note').textContent = 'Tap “Ready ✓” to change your car';
+  el('ready-note').textContent = 'Tap “Ready” to change your car';
   const btn = el('ready-btn');
   btn.classList.remove('btn--nudge');
   void btn.offsetWidth; // restart the wiggle when it's already run

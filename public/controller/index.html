@@ -112,19 +112,14 @@
        page differ only in what fills the grid, so stepping between them moves
        nothing structural. Layout in controller.css (#lobby). -->
   <section id="lobby" class="hidden">
-    <!-- Identity ribbon — your NAME in your livery on the left (in the
-         launcher a tap renames), and one pill of keys pinned far right: the
-         Settings gear and the close X (the race's gear + pause, in the same
-         corner), behind whatever KEY the page below needs. Today that is
-         the race page's star count, which opens #stars-overlay (buildModePicker;
-         hidden on the car page, whose ratings name themselves in the tile). It
-         rides up here because the ribbon is the one row that is not the
-         choices — the grid gets every pixel below it. Nothing else lives here: the lobby's navigation is the
-         action corner at the bottom. -->
+    <!-- The host's four track maps fit between the driver and the corner
+         controls, even when the action row needs a waiting message. -->
     <div class="lobby-top">
-      <div class="lobby-me"><button id="me-name" class="lobby-me__name" type="button"></button></div>
-      <div class="lobby-heading"><span>Choose a car</span><span>Choose a race</span></div>
-      <span class="pill lobby-launch">All cups free during launch</span>
+      <div class="lobby-me">
+        <button id="me-name" class="lobby-me__name" type="button"></button>
+        <span class="host-crown" role="img" aria-label="Host"></span>
+      </div>
+      <div id="pick-summary" role="group"></div>
       <div class="key-pill lobby-keys">
         <div id="race-key" class="race-key"></div>
         <button id="settings-btn" class="settings-btn icon-btn" type="button" aria-label="Settings" aria-haspopup="dialog"><svg class="gear-glyph" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#gear"/></svg></button>
@@ -136,7 +131,7 @@
       <!-- your car — no section header; the tiles speak for themselves. Each
            carries its render, its name and its four stat ratings, every rating
            named in its own row (buildCarPicker). -->
-      <div id="carpick" class="carpick"></div>
+      <div id="carpick" class="carpick" role="group" aria-label="Choose a car"></div>
     </div>
 
     <div class="lobby-race">
@@ -149,7 +144,7 @@
            #trackpick leaves both grid areas to the car half (the "No picker"
            note in controller.css). -->
       <div id="trackpick" class="trackpick hidden">
-        <div id="track-strip" class="trackpick__strip"></div>
+        <div id="track-strip" class="trackpick__strip" role="group" aria-label="Choose a race"></div>
       </div>
     </div>
 
@@ -164,8 +159,6 @@
          width nothing else wants and the grid keeps the height. -->
     <div class="lobby-go">
       <div id="ready-note"></div>
-      <div id="car-summary"></div>
-      <div id="pick-summary"></div>
       <button id="lobby-back" class="btn btn--ghost lobby-back hidden" type="button"><svg class="back-glyph" viewBox="0 0 10 16" aria-hidden="true" focusable="false"><path d="M7.5 2 2.5 8l5 6"/></svg>Car</button>
       <button id="ready-btn" class="btn btn--brand hidden">I’m ready</button>
     </div>
@@ -346,7 +339,7 @@
        link drops so the player isn't tapping a dead surface: "Reconnecting…" while
        PartyConnection retries, then "Connection lost" with a retry (and a nudge to
        the big screen's reconnect QR) once it gives up. Hidden on a clean (re)join. -->
-  <div id="conn" class="conn hidden" role="alertdialog" aria-live="assertive">
+  <div id="conn" class="conn hidden" role="alertdialog" aria-labelledby="conn-title" aria-describedby="conn-msg" aria-live="assertive">
     <div class="conn__card">
       <div id="conn-title" class="conn__title">Reconnecting…</div>
       <div id="conn-msg" class="conn__msg"></div>

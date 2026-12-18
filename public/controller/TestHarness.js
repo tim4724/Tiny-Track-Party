@@ -126,7 +126,7 @@ export function runControllerScenario(opts) {
 
   // Lobby footer — the SAME renderer as main.js (renderReadyFoot), fed fake
   // roster data. For a non-host, tapping toggles the ready state so the gallery
-  // shows the held-down "Ready ✓" + waiting note live — and re-renders the car
+  // shows the held-down "Ready" + waiting note live — and re-renders the car
   // picker locked while ready (mirrors main.js renderLobby); the host's "Start
   // race" button just renders (no race to start here).
   function renderReadyPreview(amHost, amReady, host, others, tab = 'car') {

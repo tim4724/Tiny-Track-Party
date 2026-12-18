@@ -112,6 +112,9 @@ export function renderLobbyPick(shelf, slot, preview) {
     const current = !series && row.dataset.cup === slot?.cupId;
     if (current) row.setAttribute('aria-current', 'true');
     else row.removeAttribute('aria-current');
-    row.querySelector('.cup-shelf__track').textContent = current ? track || '' : '';
+    const onCamera = !slot && row.dataset.cup === preview?.cup;
+    row.toggleAttribute('data-preview', onCamera);
+    const subtitle = row.querySelector('.cup-shelf__track');
+    subtitle.textContent = current || onCamera ? track || '' : '';
   }
 }

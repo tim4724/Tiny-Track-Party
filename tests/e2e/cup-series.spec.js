@@ -339,7 +339,7 @@ test('every random tap deals a fresh draw, and the card shows that order', async
   const trackNow = () => page.evaluate(() => window.__net.trackId);
   await page.waitForFunction(() => window.__net.mode === 'cup', null, { timeout: 10000 });
   await alice.click('#ready-btn');  // "Select race" — the corner steps to the picker page
-  await alice.locator('.mode-opt', { hasText: 'Races' }).click();
+  await alice.getByRole('button', { name: 'Random', exact: true }).click();
   await page.waitForFunction(() => window.__net.mode === 'random' && window.__net.randomRaces === 4, null, { timeout: 10000 });
   const drawn = await trackNow();
   expect(drawn).not.toBe(null);
@@ -355,13 +355,13 @@ test('every random tap deals a fresh draw, and the card shows that order', async
   const endlessDraw = await trackNow();
   expect(endlessDraw).not.toBe(drawn);
 
-  await alice.locator('.mode-opt', { hasText: 'Races' }).click();
+  await alice.getByRole('button', { name: 'Random', exact: true }).click();
   await page.waitForFunction(() => window.__net.randomRaces === 4, null, { timeout: 10000 });
   const back4 = await trackNow();
 
   // Re-tapping the SAME tile deals again too — nothing on the pick changes
   // except the draw itself.
-  await alice.locator('.mode-opt', { hasText: 'Races' }).click();
+  await alice.getByRole('button', { name: 'Random', exact: true }).click();
   await page.waitForFunction((prev) => window.__net.trackId !== prev, back4, { timeout: 10000 });
   const rerolled = await trackNow();
 

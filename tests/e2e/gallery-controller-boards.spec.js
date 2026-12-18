@@ -125,6 +125,15 @@ test('phone race page: the grid carries stars and the lock, and the ribbon the k
   // Cups in ladder order plus the three random runs — 8 tiles for a 5-cup
   // catalogue, and nothing else on the page: this page IS the grid.
   await expect(page.locator('.racelist .mode-opt')).toHaveCount(8);
+  await expect(page.locator('.host-crown')).toBeVisible();
+  await expect(page.locator('.mode-opt__tab')).toHaveText(['Free', 'Free']);
+  await expect(page.locator('[data-mode=beach] .mode-opt__tab')).toBeVisible();
+  await expect(page.locator('[data-mode=snow] .mode-opt__tab')).toBeVisible();
+  await expect(page.locator('#pick-summary .track-map')).toHaveCount(4);
+  await expect(page.locator('#pick-summary')).toHaveText('');
+  await expect(page.getByRole('button', { name: 'Random', exact: true })).toBeVisible();
+  await expect(page.locator('.mode-opt__icon')).toHaveCount(3);
+  await page.locator('.mode-opt__icon').evaluateAll(images => Promise.all(images.map(img => img.decode())));
   await expect(page.locator('.mode-opt', { hasText: 'World Tour' })).toHaveCount(1);
   await expect(page.locator('.mode-opt', { hasText: 'Endless Run' })).toHaveCount(1);
   // Stars only the payload can produce: Beach earned 3, Canyon none.
@@ -169,6 +178,8 @@ test('phone race page: the grid carries stars and the lock, and the ribbon the k
   await page.goto(`${CONTROLLER}lobby-host&color=1`);
   await page.waitForSelector('#carpick .car-opt');
   await expect(page.locator('#race-key')).toBeHidden();
+  await expect(page.locator('#pick-summary')).toBeHidden();
+  await expect(page.locator('#car-summary, .lobby-heading, .lobby-launch')).toHaveCount(0);
 });
 
 test('phone stars popup card: the count, the three tiers and the unlock', async ({ page }) => {
@@ -189,6 +200,7 @@ test('phone race page: waiting on the grid gates Start, and the note clears the 
   await expect(page.locator('#ready-btn')).toHaveText('Start race');
   await expect(page.locator('#ready-btn')).toBeDisabled();
   await expect(page.locator('#ready-note')).toHaveText(/Waiting for all players/);
+  await expect(page.locator('#pick-summary .track-map:visible')).toHaveCount(4);
 
   // The note shares the action row with the buttons rather than hanging over
   // them, so it has to clear the grid on its own — and the buttons must not move

@@ -119,9 +119,9 @@ export function renderReadyFoot(btnEl, noteEl, { amHost, amReady, tab, canStart,
   // than in its own renderer, which is what let the old tab strip drift out of
   // step with the bar below it.
   if (backEl) backEl.classList.toggle('hidden', !(amHost && tab === 'race'));
-  // An empty note gives the space between buttons back to the course summary.
   const allReady = others.every((p) => p.ready);
   if (amHost) {
+    btnEl.removeAttribute('aria-pressed');
     // The host's button is a STEPPER between the two lobby pages: on CAR it
     // advances ("Select race", always enabled — picking needs no permission),
     // on RACE it launches. Blue for the step, brand green stays "go". There is
@@ -141,7 +141,8 @@ export function renderReadyFoot(btnEl, noteEl, { amHost, amReady, tab, canStart,
     noteEl.textContent = (!onCar && !allReady) ? 'Waiting for all players to get ready…' : '';
   } else {
     btnEl.disabled = false;
-    btnEl.textContent = amReady ? 'Ready ✓' : 'I’m ready';
+    btnEl.setAttribute('aria-pressed', String(amReady));
+    btnEl.textContent = amReady ? 'Ready' : 'I’m ready';
     btnEl.classList.toggle('is-pressed', amReady); // stays visually held down while ready
     if (!amReady) noteEl.textContent = '';
     else if (allReady) renderWaitNote(noteEl, host || {}, ' to start…');

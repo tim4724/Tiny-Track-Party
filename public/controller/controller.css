@@ -264,34 +264,34 @@ html.app-offer-up body { background: var(--surface); }
 #lobby::before, #results::before, #settings-overlay::before, #stars-overlay::before, .fb::before {
   content:""; position:absolute; inset:auto 0 0; height:3vw; background:var(--checks); pointer-events:none;
 }
-.lobby-top, .lobby-go, .lobby-me { display:flex; align-items:center; }
-.lobby-top { grid-area:top; position:relative; }
-.lobby-me { padding-inline:.45vw; max-width:32%; gap:1.1vw; min-width:0; }
-#lobby.is-host .lobby-me::after {
-  content:'Host'; font-size:clamp(11px,1.66vw,22px); font-weight:880; color:var(--ink-2);
-  background:url('../assets/pit-pass/crown.svg') left center / 1.18em no-repeat; padding-left:1.48em;
+.lobby-go, .lobby-me { display:flex; align-items:center; }
+.lobby-top {
+  grid-area:top; display:grid; align-items:center; grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);
 }
-.lobby-heading, .lobby-launch {
-  position:absolute; left:50%; translate:-50% 0; white-space:nowrap; pointer-events:none;
+.lobby-keys { grid-column:3; justify-self:end; }
+.lobby-me { position:relative; padding-inline:.45vw; min-width:0; justify-self:start; max-width:calc(100% - 1.2em); }
+.host-crown { display:none; }
+.is-host .host-crown {
+  display:block; position:absolute; pointer-events:none; width:clamp(20px,3.3vw,34px); aspect-ratio:32/26;
+  top:0; right:0; translate:34% -4px; rotate:14deg;
+  background:url('../assets/pit-pass/host.svg') center / contain no-repeat;
 }
-.lobby-heading, .join-heading, .settings-title, .results-title, #pause-overlay h2 {
+.join-heading, .settings-title, .results-title, #pause-overlay h2 {
   font:1000 min(3.55vw,8dvh)/1 var(--font-display);
   text-transform:uppercase; letter-spacing:-.045em; transform:skewX(-8deg);
 }
-.lobby--race .lobby-heading { font-size:min(3vw,6.6dvh); top:0; }
-.lobby-heading span+span, .lobby--race .lobby-heading span:first-child, .lobby-launch, .race-key { display:none; }
-.lobby--race .lobby-heading span+span, .lobby--race .lobby-launch { display:block; }
-.lobby--race .lobby-launch {
-  font:850 min(1.52vw,3.55dvh)/1 var(--font-body); text-transform:none; letter-spacing:0;
-  background:none; bottom:0; padding:0; color:var(--mint-ink);
-}
-.lobby-keys { margin-left:auto; }
-.pit-pass .lobby-keys, .pit-pass .hud-btns { gap:1px; }
-#game { padding-inline:max(3vw,var(--edge-left)) max(3vw,var(--edge-right)); }
-.pit-pass .lobby-keys .icon-btn { border-radius:50%; }
+.race-key { display:none; border-radius:inherit; }
 .lobby--race .race-key { display:flex; }
+.pit-pass :is(.lobby-keys,.hud-btns) {
+  margin-left:auto; background:white; border-radius:clamp(10px,1.8vw,20px); gap:.2vw;
+}
+.pit-pass :is(.lobby-keys,.hud-btns) .icon-btn {
+  border:none; background:none; border-radius:inherit;
+}
+.pit-pass :is(.lobby-keys,.hud-btns) .icon-btn:is(:hover,:active,.held) { background:var(--sky); }
+#game { padding-inline:max(3vw,var(--edge-left)) max(3vw,var(--edge-right)); }
 #race-key .race-key__total {
-  width:auto; padding-inline:1.4vw; font:950 clamp(13px,2vw,24px)/1 var(--font-display); border-radius:99px;
+  width:auto; padding-inline:1.4vw; font:950 clamp(13px,2vw,24px)/1 var(--font-display);
 }
 .lobby-me__name, .hud-name, .result-driver {
   position:relative; min-width:0; border:var(--pp-border); border-left:none;
@@ -314,7 +314,7 @@ html.app-offer-up body { background: var(--surface); }
 }
 .racelist { grid-template-columns:repeat(15,minmax(0,1fr)); grid-template-rows:1.86fr 1fr; }
 .lobby-go {
-  grid-area:go; justify-content:space-between; gap:1vw;
+  grid-area:go; position:relative; justify-content:space-between; gap:1vw;
   padding-right:max(0px,calc(max(var(--safe-right),3.4rem) + .3rem - max(3vw,var(--edge-right))));
   min-height:clamp(36px,11.8dvh,66px); color:var(--ink-2);
   font-size:clamp(12px,min(1.91vw,4.51dvh),23px); font-weight:820;
@@ -325,13 +325,13 @@ html.app-offer-up body { background: var(--surface); }
 #ready-btn.is-pressed::after, #leavecup-btn:not(.hidden) + #newgame-btn::after { display:none; }
 #lobby-back { order:-1; display:inline-flex; align-items:center; gap:.45em; min-width:5.7em; justify-content:center; }
 .back-glyph { width:.55em; height:.9em; fill:none; stroke:currentColor; stroke-width:2.6; }
-#pick-summary,#ready-note { flex:1; text-align:center; }
-#car-summary { background:url('../assets/pit-pass/wheel.svg') left center / 1.2em no-repeat; padding-left:1.58em; }
-#pick-summary { display:flex; align-items:center; justify-content:center; gap:.55em; }
-#pick-summary svg { width:2em; }
-#ready-note { min-width:0; text-wrap:balance; }
-#ready-note:empty, #ready-note:not(:empty) ~ :is(#pick-summary,#car-summary),
-.lobby--race #car-summary, #lobby:not(.lobby--race) #pick-summary { display:none; }
+#ready-note { flex:1; min-width:0; text-align:center; text-wrap:balance; }
+#pick-summary {
+  display:flex; align-items:center; justify-content:center; gap:1.55vw; text-align:center;
+  max-width:33vw; color:var(--ink-2); font:880 min(1.95vw,4.35dvh)/1.38 var(--font-display);
+}
+#pick-summary svg { width:min(5.2vw,10dvh,46px); height:min(5.2vw,10dvh,46px); }
+#ready-note:empty, #lobby:not(.lobby--race) #pick-summary { display:none; }
 @keyframes lobby-step-in { from { opacity:0; } to { opacity:1; } }
 @media (prefers-reduced-motion:no-preference) {
   .lobby--step :is(.carpick,.racelist,.race-key) { animation:lobby-step-in .16s ease-out; }
@@ -352,11 +352,6 @@ html.app-offer-up body { background: var(--surface); }
 :is(.car-opt,.mode-opt):is(:active,.held):enabled { transform:scale(.97); transition:none; }
 :is(.car-opt,.mode-opt):focus-visible { outline:var(--focus-ring); outline-offset:-4px; }
 :is(.car-opt,.mode-opt)[aria-current] { outline:max(2px,.32vw) solid var(--red); outline-offset:min(-2px,-.32vw); }
-:is(.car-opt,.mode-opt)[aria-current]::after {
-  content:''; position:absolute; z-index:2; width:3.26vw; aspect-ratio:1; border-radius:100%;
-  right:.84vw; top:.8vw; background:var(--red) url('../assets/pit-pass/check.svg') center / 67% no-repeat;
-}
-.car-opt[aria-current]::after { left:.84vw; right:auto; }
 .car-opt:disabled { pointer-events:none; }
 .car-opt:disabled:not([aria-current]) { opacity:.64; }
 .car-opt { justify-content:center; container-type:inline-size; gap:1dvh; padding:1.55dvh 1.25vw; }
@@ -403,28 +398,41 @@ html.app-offer-up body { background: var(--surface); }
 .mode-opt--mine .mode-opt__name { color:#b82e1c; }
 .mode-opt--locked { background:var(--surface-2); color:var(--ink-2); }
 .mode-opt--locked .cup-model { opacity:.94; }
-.mode-opt__tab { display:none; } /* accessible via aria-describedby, the ribbon carries the launch offer */
-.mode-opt .lock-glyph { width:1em; height:1em; margin-right:.25em; }
-.mode-opt :is(.mode-opt__sub,.starrow) { display:flex; align-items:center; justify-content:center; height:1.17em; }
-.mode-opt--run {
-  grid-column:span 5; display:grid; padding:0 1.65vw; justify-content:start;
-  grid-template-columns:auto minmax(0,1fr); grid-template-rows:auto auto;
-  align-content:center; text-align:left; gap:1dvh 1.6vw;
+.mode-opt__tab {
+  position:absolute; left:0; top:7%; padding:.22em 1em .22em .55em;
+  font:1000 italic .82em/1.1 var(--font-display); letter-spacing:.04em; text-transform:uppercase;
+  background:#16ed9d; color:#073f35; clip-path:polygon(0 0,100% 0,87% 100%,0 100%);
 }
-.mode-opt--run .mode-opt__name { font-size:1.36em; }
-.mode-opt--run .mode-opt__band { grid-row:1/3; width:min(6.16vw,14dvh); aspect-ratio:1; border-radius:1.52vw; overflow:hidden; }
-.mode-opt--run .mode-opt__art { background:#dfe3fd; }
-.mode-opt--run[data-mode=tour] .mode-opt__art { height:90%; }
-.mode-opt--run .mode-opt__sub { color:var(--ink-2); justify-content:start; }
-.mode-opt--run[data-mode=card] .mode-opt__art { background:#ddf0fc; }
-.mode-opt--run[data-mode=endless] .mode-opt__art { background:#e6dffb; }
-.mode-opt__icon { width:67%; height:67%; fill:none; stroke:var(--blue); stroke-width:2.25; stroke-linecap:round; stroke-linejoin:round; }
-.mode-opt--run[aria-current]::after { top:50%; translate:0 -50%; }
+.mode-opt .lock-glyph { width:1em; height:1em; margin-right:.25em; }
+.mode-opt :is(.mode-opt__sub,.starrow) { display:flex; align-items:center; justify-content:center; height:1.34em; line-height:1.34; }
+.mode-opt--run {
+  grid-column:span 5; display:grid; padding:0 1.45vw; justify-content:start;
+  grid-template-columns:auto minmax(0,1fr); grid-template-rows:auto auto;
+  align-content:center; text-align:left; gap:.68dvh 1.45vw;
+}
+.mode-opt--run[data-mode=tour] { --wash:#d5f1ff; --run-ink:#1252a6; }
+.mode-opt--run[data-mode=card] { --wash:#ffe3d4; --run-ink:#a23416; }
+.mode-opt--run[data-mode=endless] { --wash:#eee8ff; --run-ink:#5330a4; }
+.mode-opt--run .mode-opt__name { font-size:1.4em; }
+.mode-opt--run .mode-opt__band {
+  grid-row:1/3; width:min(7.7vw,17dvh); aspect-ratio:1; border-radius:1.55vw; overflow:hidden;
+}
+.mode-opt--run .mode-opt__art { background:var(--wash); }
+.mode-opt--run[data-mode=tour] .mode-opt__art { height:92%; }
+.mode-opt--run .mode-opt__sub { color:var(--run-ink); justify-content:start; }
+.mode-opt__icon { width:85%; height:86%; object-fit:contain; pointer-events:none; }
 @media(max-width:620px) {
-  #lobby:not(.lobby--race) { height:auto; grid-template-rows:auto auto auto; }
-  .carpick { grid-template-columns:repeat(2,minmax(0,1fr)); grid-auto-rows:auto; overflow:visible; }
-  .car-opt__view { flex:none; height:30dvh; }
-
+  /* Two rows of horizontal tiles keep the way forward on screen. */
+  .carpick { grid-template-columns:repeat(2,minmax(0,1fr)); }
+  .car-opt {
+    display:grid; grid-template-columns:44% minmax(0,1fr); grid-template-rows:auto auto;
+    align-content:center; gap:1dvh 1.4vw; text-align:left;
+  }
+  .car-opt::before { inset:0 49% 0 0; clip-path:polygon(0 0,100% 0,83% 100%,0 100%); }
+  .car-opt__view { grid-row:1/3; align-self:stretch; align-items:center; }
+  .car-opt .carthumb--out { bottom:50%; translate:-50% 50%; }
+  .car-opt__name { font-size:min(3.1vw,6.6dvh); }
+  .car-opt__stats { gap:.8dvh .75vw; }
   #race-key .race-key__total { padding-inline:.65vw; }
 }
 
@@ -905,18 +913,10 @@ html.app-offer-up body { background: var(--surface); }
   gap: 0.8rem; padding: 1.3rem 1.6rem 1.4rem;
 }
 
-/* The left column: the title big at the top centre, then the groups and "Got
-   it" as ONE block centred in what is left (the auto margins on its first
-   and last pieces), so spare height falls above and below the block and never
-   between its parts — pinned to the foot, "Got it" floated off on its own
-   whenever the sheet had no Graphics row. Auto margins rather than centring
-   because they give way: a sheet taller than its screen scrolls from the
-   title, where centring pushed the title out past the top, beyond reach. */
 .settings-col {
   grid-area: col; min-height: 0;
   display: flex; flex-direction: column; gap: 0.9rem;
 }
-.settings-col > .set-group:first-of-type { margin-top: auto; }
 .settings-title {
   flex: none; margin: 0; text-align: center;
   font-family: var(--font-display); font-weight: 700; font-size: 2.2rem; line-height: 1;
@@ -1484,6 +1484,10 @@ body:has(#settings-overlay:not(.hidden), #motion-overlay:not(.hidden),
      phone is putting the browser bar away. */
   .car-opt__stats { display: none; }
 }
+@media (max-width:620px) and (max-height:270px) {
+  .car-opt { grid-template-rows:minmax(0,1fr); }
+  .car-opt__view { grid-row:1; }
+}
 
 /* Join and keyboard. Keep the form on the right, and return the full
    width to the text field while a landscape keyboard is open. */
@@ -1583,11 +1587,13 @@ body:has(#settings-overlay:not(.hidden), #motion-overlay:not(.hidden),
   display:block; margin:0;
   font-size:clamp(18px,min(3.75vw,8.35dvh),44px); font-weight:1000; text-align:left;
 }
-.settings-options { display:flex; flex-direction:column; gap:2dvh; }
+.settings-options { display:contents; }
 .settings-options .set-group { padding:0; border:0; border-radius:0; gap:1.85dvh; }
 .settings-options .set-cap--phone { position:absolute; clip-path:inset(50%); }
 .settings-options .set-cap { margin:0 0 1.8dvh; padding:0; font-size:min(1.48vw,3.65dvh); font-weight:840; letter-spacing:0; text-transform:none; }
-.settings-options #tv-seg { border-top:var(--pp-border); padding-top:1.75dvh; }
+.settings-options #tv-seg { border-top:var(--pp-border); padding-top:1dvh; gap:5dvh; }
+.settings-options #tv-seg .set-cap { padding-right:.8em; }
+@media (max-height:300px) { .settings-options #tv-seg { gap:2dvh; } }
 .settings-options .set-row { grid-template-columns:24% 1fr; gap:1vw; }
 .settings-options .set-row__name { padding:0; font-weight:880; font-size:min(2.14vw,5dvh); }
 .settings-options .seg { padding:.28vw; border-radius:1.25vw; border:var(--pp-border); box-shadow:none; background:var(--surface-2); }
@@ -1634,40 +1640,26 @@ body:has(#settings-overlay:not(.hidden), #motion-overlay:not(.hidden),
 #stars-done { width:auto; margin:0; font-size:1em; background:var(--green); }
 #stars-overlay .motion-card:has(#stars-art:empty) { padding-left:1vw; align-items:center; }
 
-/* Alerts keep the same controls and focus order when a link drops. */
+/* Compact, text-first prompts. Keep the two actions side by side. */
 .conn__card, :is(#motion-overlay,#leavecup-overlay) .motion-card {
-  position:relative; width:100%; max-width:1100px; text-align:left; align-items:flex-start;
-  display:flex; flex-flow:row wrap; gap:min(1.1vw,2.4dvh); padding:1.55vw 1.5vw 1.55vw 39vw;
-}
-:is(#motion-overlay,#leavecup-overlay) .motion-card { min-height:min(32vw,70dvh); align-content:center; }
-.conn__card { --symbol:url('../assets/pit-pass/offline.svg'); }
-#motion-overlay .motion-card { --symbol:url('../assets/pit-pass/phone.svg'); }
-#motion-overlay .motion-card:has(#motion-fix:not(.hidden)) { --symbol:url('../assets/pit-pass/alert.svg'); }
-#leavecup-overlay .motion-card { --symbol:url('../assets/pit-pass/exit.svg'); }
-:is(.conn__card,#motion-overlay .motion-card,#leavecup-overlay .motion-card)::before,
-:is(.conn__card,#motion-overlay .motion-card,#leavecup-overlay .motion-card)::after {
-  content:''; position:absolute; left:5vw; top:50%; translate:0 -50%;
-  width:min(26vw,56dvh); aspect-ratio:1; background:var(--sky); border-radius:50%;
-  outline:var(--pp-border); outline-offset:1.75vw;
-}
-:is(.conn__card,#motion-overlay .motion-card,#leavecup-overlay .motion-card)::after {
-  outline:none; mask:var(--symbol) center / 57% no-repeat; background:#154f9b;
+  position:relative; width:min(84vw,48rem); max-width:100%; align-content:center; text-align:center;
+  display:flex; flex-flow:row wrap; justify-content:center; align-items:center;
+  gap:min(1.6vw,3.6dvh); padding:2dvh 1vw;
 }
 .conn__title, :is(#motion-overlay,#leavecup-overlay) h2, .fb__title {
   margin:0; font:1000 min(4vw,9dvh)/1.07 var(--font-display);
   letter-spacing:-.04em; transform:skewX(-7deg); text-transform:uppercase;
 }
 .conn__card .btn, :is(#motion-overlay,#leavecup-overlay) .btn {
-  width:auto; padding:.7em 1em; margin:0; font-size:min(2.15vw,5dvh);
+  width:auto; padding:.7em 1.35em; margin:0; font-size:min(2.35vw,5.3dvh);
 }
-:is(#motion-overlay,#leavecup-overlay) .help-copy, .conn__msg, .conn__title {
-  flex-basis:100%; margin:0; font-size:min(2.04vw,4.76dvh); line-height:1.28;
+:is(#motion-overlay,#leavecup-overlay) .help-copy, .conn__msg {
+  flex-basis:100%; margin:0; font-size:min(2.26vw,5.15dvh); line-height:1.3; text-wrap:balance;
 }
-.conn__title { font-size:min(4vw,9dvh); line-height:1.07; }
-#motion-fix { order:-1; font-size:min(1.55vw,3.8dvh); }
+.conn__title, :is(#motion-overlay,#leavecup-overlay) h2 { flex-basis:100%; }
+#motion-fix { order:-1; text-align:center; font-size:min(1.9vw,4.35dvh); max-width:65vw; }
 #motion-title, #motion-status { order:-2; }
 #motion-overlay .settings-card.motion-card { padding-block:1.5dvh; }
-#motion-overlay .motion-card { align-content:center; }
 
 .rotate__card .wordmark { width:min(54vw,16rem); margin-bottom:6dvh; }
 .rotate__phone {
