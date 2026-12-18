@@ -58,7 +58,7 @@ export function startDriving(playerName, paused = false) {
   steerRaf = requestAnimationFrame(function loop(now) {
     const state = _tilt.state;
     // Eased exactly like the TV's bar (frame_builder.h STEER_BAR_TAU, 50 ms),
-    // so it glides between readings however often they come: ~60 a second
+    // so it glides between readings however often they come: up to 60 a second
     // from a phone's own sensor, ~10 through AirConsole's iOS relay.
     const dt = lastNow ? now - lastNow : 0;
     lastNow = now;
