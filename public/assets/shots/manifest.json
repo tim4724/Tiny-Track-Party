@@ -54,12 +54,12 @@
       "file": "tvos/countdown.jpg",
       "w": 1920,
       "h": 1080,
-      "bytes": 541762,
-      "capturedAt": "2026-12-15T16:58:52.323Z",
-      "gitSha": "dc2e037c",
-      "deviceName": "TTP Shots Apple TV 4K",
+      "bytes": 562709,
+      "capturedAt": "2026-12-18T09:34:53.165Z",
+      "gitSha": "835d7876",
+      "deviceName": "Apple TV 4K (3rd generation) 4K",
       "deviceKind": "simulator",
-      "deviceId": "F86B87A4-B836-47F3-937C-EC44AEE995DA"
+      "deviceId": "1352B190-D5A3-4FB3-BE4C-61C3A3A08D5F"
     },
     {
       "scenario": "countdown",
@@ -429,12 +429,12 @@
       "file": "tvos/monster.jpg",
       "w": 1920,
       "h": 1080,
-      "bytes": 362575,
-      "capturedAt": "2026-12-15T16:58:53.714Z",
-      "gitSha": "dc2e037c",
-      "deviceName": "TTP Shots Apple TV 4K",
+      "bytes": 364956,
+      "capturedAt": "2026-12-18T09:34:54.146Z",
+      "gitSha": "835d7876",
+      "deviceName": "Apple TV 4K (3rd generation) 4K",
       "deviceKind": "simulator",
-      "deviceId": "F86B87A4-B836-47F3-937C-EC44AEE995DA"
+      "deviceId": "1352B190-D5A3-4FB3-BE4C-61C3A3A08D5F"
     },
     {
       "scenario": "monster",
@@ -534,12 +534,12 @@
       "file": "tvos/race-backyard.jpg",
       "w": 1920,
       "h": 1080,
-      "bytes": 392315,
-      "capturedAt": "2026-12-15T16:58:52.882Z",
-      "gitSha": "dc2e037c",
-      "deviceName": "TTP Shots Apple TV 4K",
+      "bytes": 410129,
+      "capturedAt": "2026-12-18T09:34:53.598Z",
+      "gitSha": "835d7876",
+      "deviceName": "Apple TV 4K (3rd generation) 4K",
       "deviceKind": "simulator",
-      "deviceId": "F86B87A4-B836-47F3-937C-EC44AEE995DA"
+      "deviceId": "1352B190-D5A3-4FB3-BE4C-61C3A3A08D5F"
     },
     {
       "scenario": "race-backyard",
@@ -569,12 +569,12 @@
       "file": "tvos/race-beach.jpg",
       "w": 1920,
       "h": 1080,
-      "bytes": 371168,
-      "capturedAt": "2026-12-15T16:58:52.496Z",
-      "gitSha": "dc2e037c",
-      "deviceName": "TTP Shots Apple TV 4K",
+      "bytes": 378552,
+      "capturedAt": "2026-12-18T09:34:53.317Z",
+      "gitSha": "835d7876",
+      "deviceName": "Apple TV 4K (3rd generation) 4K",
       "deviceKind": "simulator",
-      "deviceId": "F86B87A4-B836-47F3-937C-EC44AEE995DA"
+      "deviceId": "1352B190-D5A3-4FB3-BE4C-61C3A3A08D5F"
     },
     {
       "scenario": "race-beach",
@@ -604,12 +604,12 @@
       "file": "tvos/race-canyon.jpg",
       "w": 1920,
       "h": 1080,
-      "bytes": 175796,
-      "capturedAt": "2026-12-15T16:58:53.065Z",
-      "gitSha": "dc2e037c",
-      "deviceName": "TTP Shots Apple TV 4K",
+      "bytes": 201624,
+      "capturedAt": "2026-12-18T09:34:53.725Z",
+      "gitSha": "835d7876",
+      "deviceName": "Apple TV 4K (3rd generation) 4K",
       "deviceKind": "simulator",
-      "deviceId": "F86B87A4-B836-47F3-937C-EC44AEE995DA"
+      "deviceId": "1352B190-D5A3-4FB3-BE4C-61C3A3A08D5F"
     },
     {
       "scenario": "race-canyon",
@@ -639,12 +639,12 @@
       "file": "tvos/race-playroom.jpg",
       "w": 1920,
       "h": 1080,
-      "bytes": 380830,
-      "capturedAt": "2026-12-15T16:58:53.248Z",
-      "gitSha": "dc2e037c",
-      "deviceName": "TTP Shots Apple TV 4K",
+      "bytes": 407556,
+      "capturedAt": "2026-12-18T09:34:53.860Z",
+      "gitSha": "835d7876",
+      "deviceName": "Apple TV 4K (3rd generation) 4K",
       "deviceKind": "simulator",
-      "deviceId": "F86B87A4-B836-47F3-937C-EC44AEE995DA"
+      "deviceId": "1352B190-D5A3-4FB3-BE4C-61C3A3A08D5F"
     },
     {
       "scenario": "race-playroom",
@@ -674,12 +674,12 @@
       "file": "tvos/race-snow.jpg",
       "w": 1920,
       "h": 1080,
-      "bytes": 273342,
-      "capturedAt": "2026-12-15T16:58:52.710Z",
-      "gitSha": "dc2e037c",
-      "deviceName": "TTP Shots Apple TV 4K",
+      "bytes": 287763,
+      "capturedAt": "2026-12-18T09:34:53.457Z",
+      "gitSha": "835d7876",
+      "deviceName": "Apple TV 4K (3rd generation) 4K",
       "deviceKind": "simulator",
-      "deviceId": "F86B87A4-B836-47F3-937C-EC44AEE995DA"
+      "deviceId": "1352B190-D5A3-4FB3-BE4C-61C3A3A08D5F"
     },
     {
       "scenario": "race-snow",
@@ -919,12 +919,12 @@
       "file": "tvos/rocket.jpg",
       "w": 1920,
       "h": 1080,
-      "bytes": 397375,
-      "capturedAt": "2026-12-15T16:58:53.454Z",
-      "gitSha": "dc2e037c",
-      "deviceName": "TTP Shots Apple TV 4K",
+      "bytes": 401066,
+      "capturedAt": "2026-12-18T09:34:54.000Z",
+      "gitSha": "835d7876",
+      "deviceName": "Apple TV 4K (3rd generation) 4K",
       "deviceKind": "simulator",
-      "deviceId": "F86B87A4-B836-47F3-937C-EC44AEE995DA"
+      "deviceId": "1352B190-D5A3-4FB3-BE4C-61C3A3A08D5F"
     },
     {
       "scenario": "rocket",
