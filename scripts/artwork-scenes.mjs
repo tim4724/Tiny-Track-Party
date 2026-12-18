@@ -31,5 +31,6 @@ export const CANDIDATES = [
   action('rocket-impact', 'Rocket impact', 'tangle', 'spin', 'rocket', 28, { item: 'rocket' }),
   action('monster-grow', 'Monster truck transformation', 'driftwood', 'item_use', 'monster', 23, { item: 'monster' }),
   race('pack-launch', 'The field breaks from the grid', 'Action', 'riptide', { frame: 126 }, null, { cam: 'follow' }),
+  race('riptide-four-way', 'Beachside split screen', 'Action', 'riptide', { frame: 405 }, null, { players: 4, hud: 1 }),
   race('four-way', 'Four phones, one screen', 'Action', 'tidepool', { frame: 1290 }, null, { players: 4, hud: 1 }),
 ];

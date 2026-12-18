@@ -41,7 +41,7 @@ export const ARTWORK_FAMILIES = [
   {
     id: 'icon',
     title: 'App icon and favicon',
-    blurb: 'Four square crops from the Glacier race. Only the browser favicon has rounded corners.',
+    blurb: 'Bolt on a blue racing stripe. The favicon uses a closer crop to keep the silhouette legible at 32 pixels.',
     bake: 'npm run bake:icon'
   },
   {
@@ -54,8 +54,7 @@ export const ARTWORK_FAMILIES = [
   {
     id: 'tvicon',
     title: 'tvOS app icon',
-    blurb: 'A LAYERED stack, not a picture: tvOS slides the three layers apart as focus moves across '
-         + 'the icon, which is the whole reason the platform asks for a stack. Hover a card to see it.',
+    blurb: 'Hover over the artwork to preview how the three layers move on Apple TV.',
     bake: 'npm run bake:icon'
   },
   {
@@ -98,7 +97,7 @@ export const ARTWORK_FAMILIES = [
 export const APP_CLIP_BANNER = {
   id: 'app-clip-banner', family: 'app-clip', title: 'App Clip header',
   file: 'brand/appclip/tinytrack-appclip-3000x2000.jpg', w: 3000, h: 2000,
-  drawnAt: 360, bake: 'npm run bake:appclip', scene: 'four-way',
+  drawnAt: 360, bake: 'npm run bake:appclip', scene: 'riptide-four-way',
   note: 'Four-way split screen, rendered at 3:2 with the in-game HUD.'
 };
 
@@ -132,10 +131,10 @@ export const ARTWORK = [
         + 'what the card shows. Pick a mask above: what survives the CIRCLE survives every launcher.' },
   { id: 'banner', family: 'launcher', file: 'brand/banner.png', w: 1280, h: 720,
     drawnAt: 320, bake: 'npm run bake:icon',
-    note: 'The village chase on Flurry, with the game’s wordmark. Android TV displays it at 320×180 dp.' },
+    note: 'Bolt leads the pack on Cove. The white backing keeps the Pit Pass wordmark visible at 320×180 dp.' },
   { id: 'share', family: 'launcher', title: 'Link preview', file: 'brand/web/share.jpg', w: 2400, h: 1260,
     drawnAt: 420, bake: 'npm run bake:icon',
-    note: 'A high-resolution crop of the 4K Flurry scene for Open Graph and Twitter cards on game and room links.' },
+    note: 'A wider crop of the Cove race with room for the title and the lead car.' },
   { id: 'splash-icon', family: 'launcher', file: 'brand/splash-icon.png', w: 512, h: 512,
     drawnAt: 200, bake: 'npm run bake:wordmark',
     note: 'The Android 12 splash. That splash masks to a CIRCLE, so the mark is laid out to fit the '
@@ -146,13 +145,12 @@ export const ARTWORK = [
         + 'as the Android splash, so a player switching boxes sees one app.' },
   { id: 'wordmark', family: 'launcher', file: 'brand/wordmark.png', w: null, h: null,
     drawnAt: 420, bake: 'npm run bake:wordmark',
-    note: 'The mark alone, transparent and cropped to the ink — callers composite it over their own '
-        + 'background. Baked at the board’s own font-size 130 and supersampled 4x.' },
+    note: 'The transparent Pit Pass wordmark, with the same four-degree tilt as the welcome screen.' },
 
   // ---- the tvOS layered icon ----------------------------------------------
   { id: 'tvicon-400', family: 'tvicon', file: 'brand/tv/icon-front.png', w: 400, h: 240,
     drawnAt: 400, bake: 'npm run bake:icon', layers: 'tv/icon',
-    note: 'Flurry’s snowy track, the contact shadow and the buggy move independently on focus.' },
+    note: 'The track, boost trail and car move independently as the icon comes into focus.' },
   { id: 'tvicon-store', family: 'tvicon', file: 'brand/tv/icon-store-front.png', w: 1280, h: 768,
     drawnAt: 420, bake: 'npm run bake:icon', layers: 'tv/icon-store',
     note: 'The App Store stack, 1x only.' },
@@ -198,18 +196,18 @@ export const CAROUSEL_DIR = 'brand/tv/shelf';
 
 // Top Shelf slot order and source screenshot IDs from the artwork gallery.
 export const SHELF_FRAMES = [
-  { id: 'cup-beach', source: 'driftwood-driftwood-forts-rear-2fea13e8', context: 'Grand Prix', title: 'Beach Cup' },
-  { id: 'cup-snow', source: 'avalanche-avalanche-debris-lobe-trackside-6ba218bf', context: 'Grand Prix', title: 'Snow Cup' },
-  { id: 'cup-backyard', source: 'tangle-monster-trackside-c3a4fdf1', context: 'Grand Prix', title: 'Backyard Cup' },
-  { id: 'cup-canyon', source: 'crag-loading-chute-head-on-d1583e8d', context: 'Grand Prix', title: 'Canyon Cup' },
-  { id: 'cup-playroom', source: 'skysnake-snake-jaws-rear-e9805887', context: 'Grand Prix', title: 'Playroom Cup' },
-  { id: 'split', source: 'four-way', context: 'Up to four players', title: 'Four phones, one screen' },
+  { id: 'cup-beach', source: 'cove-sprint', context: 'Grand Prix', title: 'Beach Cup' },
+  { id: 'cup-snow', source: 'flurry-curve', context: 'Grand Prix', title: 'Snow Cup' },
+  { id: 'cup-backyard', source: 'tangle-dash', context: 'Grand Prix', title: 'Backyard Cup' },
+  { id: 'cup-canyon', source: 'crag-descent', context: 'Grand Prix', title: 'Canyon Cup' },
+  { id: 'cup-playroom', source: 'skysnake-grid', context: 'Grand Prix', title: 'Playroom Cup' },
+  { id: 'split', source: 'riptide-four-way', context: 'Up to four players', title: 'Four phones, one screen' },
   { id: 'countdown', source: 'gauntlet-start-trackside-8b58d858', context: 'Race start', title: 'Off the starting grid' },
   { id: 'monster', source: 'monster-grow', context: 'Items', title: 'Monster truck' },
   { id: 'rocket', source: 'cloverleaf-rocket-raised-4d8e84d6', context: 'Items', title: 'Rocket launch' }
 ];
 
-export const STATIC_SHELF = { from: 'cup-backyard', cropCenterY: 0.61 };
+export const STATIC_SHELF = { from: 'cup-beach', cropCenterY: 0.68 };
 
 // Likewise the item chips: `ITEM_IDS` in the engine contract is the list, and the
 // files are named from it.
