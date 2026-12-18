@@ -543,11 +543,10 @@ html.cam-free #scene { touch-action: none; }
 #results-newgame { grid-area:action; font-size:1.8em; padding:.71em 1.65em; min-width:10em; }
 .results-next { grid-area:next; font-size:1.55em; font-weight:820; color:var(--ink-2); margin:0 0 1.44em; text-align:center; }
 .results-next b { color:var(--ink); font-size:1.15em; }
-.results-next.is-held, .results-sub.is-held { visibility:hidden; }
-#results:has(.results-next.is-held) .results-next { display:none; }
+.results-next.is-held { visibility:hidden; }
+#results-next-secs { font-variant-numeric:tabular-nums; }
 
-/* Transform the same scored rows into steps only after the tally has landed.
-   The native medal field skips late arrivals. Keep their rows in the rail. */
+/* Final cup scores. The medal field skips late arrivals, who stay in the rail. */
 #results.is-podium {
   display:flex; flex-direction:column; justify-content:center; gap:.26em;
   background:var(--paper);
@@ -614,15 +613,28 @@ html.cam-free #scene { touch-action: none; }
 }
 .is-podium #results-list li.is-medal-2::after { transform:rotate(7deg); }
 .is-podium #results-list li.is-medal-1::after { background:#e8ae9b52; }
-#results.is-podium::after {
-  content:''; position:absolute; inset:0; z-index:-1;
+#results-confetti { display:none; }
+.is-podium #results-confetti {
+  display:block; position:absolute; inset:0; z-index:-1; overflow:hidden; pointer-events:none;
   background:url('../assets/pit-pass/confetti.svg') center top / 100% auto no-repeat;
 }
 @media (prefers-reduced-motion:no-preference) {
-  #results.is-podium::after { animation:rain .95s ease-out both; }
-  @keyframes rain { from { translate:0 -40%; opacity:0; } }
-}
-@media(prefers-reduced-motion:no-preference) {
+  .is-podium #results-confetti { background:none; }
+  #results-confetti i {
+    position:absolute; top:-2em; width:.64em; height:1.36em; border-radius:.24em;
+    background:#ff432e; animation:confetti-fall linear infinite;
+  }
+  #results-confetti i:nth-child(3n) { background:#267cee; }
+  #results-confetti i:nth-child(3n+1) { background:#08b787; }
+  #results-confetti i:nth-child(5n) { background:#9362ef; height:.66em; border-radius:50%; }
+  #results-confetti i:nth-child(even) { --drift:-2.5em; }
+  @keyframes confetti-fall {
+    0% { transform:translate(0,0) rotate(0); }
+    25% { transform:translate(var(--drift,2.5em),26vh) rotate(135deg) scaleX(.55); }
+    50% { transform:translate(0,52vh) rotate(270deg); }
+    75% { transform:translate(var(--drift,2.5em),78vh) rotate(405deg) scaleX(.55); }
+    100% { transform:translate(0,calc(100vh + 4em)) rotate(540deg); }
+  }
   #results { animation:results-fade 320ms ease-out both; }
   @keyframes results-fade { from { opacity:0; } to { opacity:1; } }
 }

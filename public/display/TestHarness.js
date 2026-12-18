@@ -3151,8 +3151,7 @@ export function runDisplayScenario(opts, ctx) {
       // Off the FRAME clock, not main.js's setInterval, for the reason every
       // other clock in this preview is: a gallery card's pause has to freeze the
       // footer along with the picture, and an interval would march on behind a
-      // still. The span only exists once the board turns to its cup phase — the
-      // race phase has no footer — so a null here is "not up yet", not a fault.
+      // still. Keep ticking the same span while the race results hide it.
       function tickNextSecs(remainMs) {
         const secs = el('results-next-secs');
         if (secs) secs.textContent = String(intermissionSecs(remainMs, 0));

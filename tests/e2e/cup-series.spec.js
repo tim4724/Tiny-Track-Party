@@ -97,11 +97,8 @@ test('a cup chains through all 4 races to the podium (host advancing early)', as
     await expect(page.locator('.cell-rank').first()).toBeVisible();
   }
 
-  // Race 4: finish → podium. The TV board opens on the RACE like every cup board,
-  // then accounts the points one at a time, and only crowns the champion once the
-  // last one has landed — some seconds after `inResults` goes true. The generous
-  // timeout is that animation plus the scene teardown that can block the page
-  // through it, not slack for a hang.
+  // Race 4: hold the finishing order, then reveal the cup winner on the TV
+  // and phones together. No separate standings tally on the last race.
   await finishHumans(page);
   // The flag's board reaches the phones BEFORE the TV's (the finish flourish),
   // and on the last race its cup chip does not yet know the cup is over. The

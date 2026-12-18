@@ -1327,14 +1327,9 @@ function renderIntermissionCountdown() {
 function showResults() {
   const view = ui.resultsViewLive(net.flow.handle, { intermissionMs: intermissionMs() });
   if (!view) return hideResults();
-  // The phones were handed this board the moment the race ended, which is the
-  // moment this one STARTS revealing what the cup did with it. So once the
-  // reveal has landed the board is STAMPED `settled` and pushed again — the
-  // phones' cue to stop reporting the race and report the cup. Ahead of it they
-  // would be crowning the champion on four screens while the TV was still
-  // counting points towards it. WHICH boards settle is the rule's, not this
-  // file's — only a cup's last — so the callback is armed on every board and
-  // the answer decides whether anything moved and needs republishing.
+  // Phones already have the race result. The model accepts the settled
+  // stamp only on the last race, when the display reveals the cup winner.
+  // Republish then so every phone switches to the cup at the same time.
   const nextTrackId = view.intermission ? flow.seriesState(net.flow.handle)?.nextTrack : null;
   renderResults(view, CAR_COLORS,
                 () => { if (ui.settleStandings(net.flow.handle)) net.syncState(); }, { cars: scene.cars, track, nextTrackId });

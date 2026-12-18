@@ -13,7 +13,7 @@
 // right board can produce.
 //
 // A CUP BOARD IS TWO PHASES (see raceOverlays): the race that just ended, then
-// the cup table it rewrote. The cases below step through the transition rather
+// the cup table or, on the last race, the podium. Step through the transition rather
 // than only inspecting where it lands, because the phases share every element —
 // a board stuck on phase 1, or one that skipped straight to phase 2, differs
 // from a correct one only in TIME.
@@ -42,11 +42,20 @@ const settled = (page, title) => page.waitForFunction(
 async function recordFirstPaint(page) {
   await page.addInitScript(() => {
     window.__firstBoard = null;
+    window.__boardTitles = [];
     const grab = () => {
       const r = document.getElementById('results');
-      if (window.__firstBoard || !r || r.classList.contains('hidden')) return;
+      if (!r || r.classList.contains('hidden')) return;
+      const title = document.getElementById('results-title').textContent;
+      if (window.__boardTitles.at(-1) !== title) window.__boardTitles.push(title);
+      if (title === 'Standings' && !window.__heldLayout) {
+        window.__heldLayout = ['results-title', 'results-feature', 'results-next', 'results-newgame']
+          .map(id => document.getElementById(id).offsetTop);
+      }
+      if (window.__firstBoard) return;
+      window.__countdownNode = document.getElementById('results-next-secs');
       window.__firstBoard = {
-        title: document.getElementById('results-title').textContent,
+        title,
         subHidden: document.getElementById('results-sub').classList.contains('hidden'),
         nextHidden: document.getElementById('results-next').classList.contains('hidden'),
         nextHeld: document.getElementById('results-next').classList.contains('is-held'),
@@ -149,6 +158,11 @@ test('gallery cup intermission: the race board becomes the cup table', async ({ 
   // seconds come from the engine's own intermission budget, so pin the shape
   // rather than the number.
   expect(await boardText(page, 'results-next')).toMatch(/Next up:.+starting in \d+…/);
+  await expect(page.locator('#results-next')).toBeVisible();
+  // Neither reset the live timer nor shift the left column on reveal.
+  expect(await page.evaluate(() => window.__countdownNode === document.getElementById('results-next-secs'))).toBe(true);
+  expect(await page.evaluate(() => ['results-title', 'results-feature', 'results-next', 'results-newgame']
+    .map(id => document.getElementById(id).offsetTop))).toEqual(await page.evaluate(() => window.__heldLayout));
   await expect(page.locator('#results-newgame')).toHaveText('Next race ▸');
   // Every racer is still on the board — the phases re-order the SAME rows.
   await expect(page.locator('#results-list li')).toHaveCount(8);
@@ -162,7 +176,8 @@ test('gallery cup intermission: the race board becomes the cup table', async ({ 
   expect(listBox).toBe(p1.listBox);
 });
 
-test('gallery cup podium: the champs header lands on the full standings', async ({ page }) => {
+test('gallery cup podium: the last race goes straight to the winner with final scores', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
   await recordFirstPaint(page);
   await page.goto('/?scenario=podium&players=4');
   // A podium opens on its race like any other cup board; only phase 2 celebrates.
@@ -176,6 +191,15 @@ test('gallery cup podium: the champs header lands on the full standings', async 
     () => /CHAMPS!$/.test(document.getElementById('results-title')?.textContent || ''),
     null, { timeout: 30000 });
   await expect(page.locator('#results')).toHaveClass(/is-podium/);
+  expect(await page.evaluate(() => window.__boardTitles)).toEqual(['', expect.stringMatching(/CHAMPS!$/)]);
+  await expect(page.locator('#results-list .res-pts')).toHaveText(Array(8).fill(/^\d+ pts$/));
+  await expect(page.locator('#results-list .res-gain')).toHaveCount(0);
+  const piece = page.locator('#results-confetti i').first();
+  await expect(piece).toHaveCSS('animation-iteration-count', 'infinite');
+  const start = await piece.evaluate(e => getComputedStyle(e).transform);
+  await expect.poll(() => piece.evaluate(e => getComputedStyle(e).transform)).not.toBe(start);
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await expect(piece).toHaveCSS('animation-name', 'none');
   const centre = await page.locator('#results-feature').evaluate(el => {
     const box = el.getBoundingClientRect();
     return { offset: Math.abs(box.left + box.right - innerWidth), trophy: getComputedStyle(el, '::before').content };

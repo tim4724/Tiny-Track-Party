@@ -216,9 +216,8 @@ export const GALLERY_SCENARIOS = [
   // about stills, because the countdown wants the opposite: its banner settles
   // on the first frame and never turns.
   //
-  // The two cup budgets are phase 1 (RACE_PHASE_MS) plus the tally, which runs
-  // one tick per point the WINNER owes — so WIDENING POINTS_BY_RANK LENGTHENS
-  // THEM, and the slack left over is what absorbs a capture machine under load.
+  // Allow for the opening race result and row entrances. Only intermissions
+  // also tally points before the final frame. The podium keeps its confetti.
   { id: 'results', key: 'results', title: 'Results', settleMs: 1200, params: { track: 'tidepool', seed: 1 } },
   { id: 'intermission', key: 'intermission', title: 'Cup intermission', settleMs: 5200,
     params: { track: 'tidepool', seed: 1 } },

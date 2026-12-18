@@ -92,28 +92,9 @@ function paintSteps(cd, count) {
 }
 
 // ---- the results board ------------------------------------------------------
-// Three dressings, and on a cup, TWO PHASES of one board. Phase 1 is the race
-// that just ended: finishing order, lap time, what each place scored, and the
-// cup total each row held COMING IN. Phase 2 counts those scores into those
-// totals while every row glides, once, to its place in the new standings.
-// Painting the end state alone states the delta and never shows the change,
-// which is what this board used to do.
-//
-// NOTHING APPEARS, DISAPPEARS OR RESIZES ACROSS THE TWO. Both phases lay out
-// the same filled cells at the same widths; the numbers change and the rows
-// re-order, and that is the entire animation. Two earlier cuts each broke a
-// piece of that, and the notes are kept because each is easy to reinvent:
-//   - swapping the trailing cell (lap time OUT, "+N" IN) changed every row's
-//     width and height at the exact moment the FLIP began translating it, so
-//     the board jumped 48px sideways and grew 130px mid-slide;
-//   - leaving the total blank until phase 2 gave the climb no visible starting
-//     point — it appeared and began counting in the same frame.
-//
-// WHICH dressing, which rows are in each phase, and what each row's trailing
-// cell says are all uiModel.resultsView's — it answers in KEYS, and the tables
-// below are where those keys become English. Everything from here down is
-// markup and motion. `colors` is the livery palette (CAR_COLORS), indexed by
-// row.colorIndex.
+// Every cup race starts with finishing times. Between races, tally the points
+// into the current standings. The last race goes straight to the podium with
+// the model's final totals. Phones reveal the cup result on the same turn.
 const TITLE_COPY = {
   cup_champs: (v) => `${v.cupName} CHAMPS!`,
   standings: () => 'Standings',
@@ -142,10 +123,7 @@ let phaseTimer = null;
 let countTimer = null;
 let settledCb = null;
 
-// `onSettled` fires when the last point has landed and the board has stopped
-// moving. The phones need it: they are handed the standings the instant the race
-// ends, which is the instant this board STARTS its reveal, so anything they say
-// about the cup before this would be said ahead of the TV.
+// Notify the phones only once the cup board has replaced the race results.
 // Capture models at the flag. By the time the standings are revealed the
 // renderer may already be preparing the following circuit.
 export function renderResults(view, colors, onSettled, { cars, track, nextTrackId } = {}) {
@@ -159,15 +137,12 @@ export function renderResults(view, colors, onSettled, { cars, track, nextTrackI
   settledCb = onSettled || null;
   const root = el('results');
   root.classList.remove('is-podium', 'is-crowded');
-  root.classList.toggle('is-champs', !!v.podium);
-  paintPhase(v, colors, v.twoPhase ? v.raceRows : v.listRows, {
-    titleKey: v.twoPhase ? v.raceTitleKey : v.titleKey,
-    showSub: v.twoPhase ? !!v.sub : v.intermission,
-    showNext: false
-  });
+  paintNext(v);
+  paintPhase(v, colors, v.twoPhase ? v.raceRows : v.listRows,
+             v.twoPhase ? v.raceTitleKey : v.titleKey);
   el('results-newgame').textContent = NEWGAME_COPY[v.newGameKey];
   root.classList.remove('hidden');
-  if (v.twoPhase) phaseTimer = setTimeout(() => toStandings(v, colors), v.racePhaseMs);
+  if (v.twoPhase) phaseTimer = setTimeout(() => showCup(v, colors), v.racePhaseMs);
 }
 
 // Hiding the board has to stop the phase timers too, or a board dismissed
@@ -180,25 +155,26 @@ export function hideResults() {
 function cancelPhases() {
   clearTimeout(phaseTimer); phaseTimer = null;
   clearInterval(countTimer); countTimer = null;
-  settledCb = null;          // a board torn down mid-reveal never settled
+  settledCb = null;
+  // A fast advance can cancel the dip between the two boards.
+  const list = el('results-list');
+  list.style.transition = '';
+  list.style.opacity = '';
 }
 
 // ---- phase 1 (and single-race boards) ---------------------------------------
 
-function paintPhase(v, colors, rows, dressing) {
-  el('results-title').textContent = TITLE_COPY[dressing.titleKey](v);
+function paintPhase(v, colors, rows, titleKey) {
+  el('results-title').textContent = TITLE_COPY[titleKey](v);
   const sub = el('results-sub');
-  sub.classList.toggle('hidden', !dressing.showSub);
-  sub.classList.remove('is-held');
+  sub.classList.toggle('hidden', !v.sub || titleKey === 'cup_champs');
   if (v.sub) sub.textContent = SUB_COPY[v.sub.key](v.sub);
 
   const list = el('results-list');
   list.innerHTML = '';
   list.style.setProperty('--result-rows', Math.max(1, rows.length));
   rows.forEach((row, i) => list.appendChild(buildRow(row, colors, i, v)));
-  feature(v, rows, dressing.titleKey);
-
-  paintNext(v, dressing.showNext);
+  feature(v, rows, titleKey);
 }
 
 // The entrance stagger is set here rather than by :nth-child in the CSS — see
@@ -223,6 +199,11 @@ function feature(v, rows, title) {
   const first = rows.find(row => !row.joining);
   box.replaceChildren();
   if (!first) return;
+  if (title === 'cup_champs') {
+    const champion = rows.find(row => row.medal === 1);
+    if (champion) showWinner(box, champion.name);
+    return;
+  }
   const standings = title === 'standings';
   const picture = standings ? v.nextArt || cupImage(v.track?.cup) : null;
   box.append(picture || carImage(modelFor(v, first)));
@@ -245,7 +226,12 @@ function buildRow(row, colors, i, v) {
   nm.className = 'res-name';
   nm.style.setProperty('--c', colors[row.colorIndex] || 'inherit');
   nm.textContent = row.name;
-  if (!row.joining && !row.ai) li.appendChild(carImage(modelFor(v, row)));
+  if (row.medal) {
+    li.classList.add(`is-medal-${row.medal}`);
+    li.appendChild(carImage(modelFor(v, row), row.medal === 2));
+  } else if (!row.joining && !row.ai) {
+    li.appendChild(carImage(modelFor(v, row)));
+  }
   li.append(nm);
   // A bot says so in a small grey tag after its name rather than in the name.
   if (row.ai) {
@@ -257,26 +243,13 @@ function buildRow(row, colors, i, v) {
   const trail = document.createElement('span');
   trail.className = 'res-trail';
   li.append(trail);
-  fillTrail(trail, row);
+  fillTrail(trail, row, v.podium);
   return li;
 }
 
-// The trailing cells. A CUP ROW ALWAYS BUILDS ALL THREE, whichever beat it is
-// for, and a beat that has nothing to say in a cell leaves it EMPTY rather than
-// leaving it out: each has a min-width in the CSS, so an empty one still holds
-// its box and the row is the same width in every beat. That is what lets the
-// board cut from the race table to the cup's without the list changing size
-// under a title that is supposed to be the only thing that changed.
-//
-// Which cell each beat speaks in is the row KIND's, and the kinds are the
-// model's (ui_model.h):
-//   time_gain  the race: the lap clock. Cup cells reserved, empty.
-//   points     the cup:  the score and the total. Lap clock reserved, empty.
-//   time       a single race, no cup anywhere: the lap clock, with the same two
-//              cells reserved beside it. There is no second beat for THIS board
-//              to line up with — it lines up with the OTHER boards, so a race
-//              result, a cup table and a podium are all one width.
-function fillTrail(trail, row) {
+// The race shows lap times. Only intermissions start from the previous
+// points and count up. A podium already has its final order and scores.
+function fillTrail(trail, row, podium) {
   trail.innerHTML = '';
   const cell = (cls, text) => {
     const n = document.createElement('span');
@@ -286,6 +259,10 @@ function fillTrail(trail, row) {
   };
   if (row.kind === 'joining') {
     trail.appendChild(cell('res-time', 'Next race'));
+    return;
+  }
+  if (podium && row.kind === 'points') {
+    trail.appendChild(cell('res-pts', `${row.points ?? 0} pts`));
     return;
   }
   const lap = row.finished ? `${row.time.toFixed(1)}s` : 'DNF';
@@ -308,19 +285,16 @@ function fillTrail(trail, row) {
   trail.append(...(cup ? [time, gain, pts] : [gain, pts, time]));
 }
 
-// Intermission footer: what's next + the auto-advance countdown (ticked by
-// main.js's renderIntermissionCountdown against seriesDeadline). Built even
-// while hidden, so the ticker always has its span to write into.
-function paintNext(v, show) {
+// Build this once so the live countdown keeps ticking through the phase
+// change. Reserve its space until the standings finish moving.
+function paintNext(v) {
   const next = el('results-next');
-  // A board that will NEVER have a footer takes no space for one. A board that
-  // is merely not showing it yet HOLDS the space: `display:none` here would let
-  // the footer's arrival in phase 2 shove the title, the list and the button up
-  // by its own height — and those three are not what the FLIP animates, so they
-  // would jump while the rows slid.
   next.classList.toggle('hidden', !v.intermission);
-  next.classList.toggle('is-held', v.intermission && !show);
-  if (!v.next) return;
+  next.classList.toggle('is-held', v.intermission);
+  if (!v.next) {
+    next.replaceChildren();
+    return;
+  }
   next.textContent = 'Next up: ';
   const b = document.createElement('b');
   b.textContent = v.next.trackName;
@@ -330,47 +304,9 @@ function paintNext(v, show) {
   next.append(b, ' · starting in ', secs, '…');
 }
 
-// ---- phase 2: the cup answers, in three beats -------------------------------
-// A CUP BOARD CARRIES THREE ORDERS:
-//   A  the race that just ended      (phase 1: finishing order, lap times)
-//   B  the cup BEFORE these points   (what the totals on screen already say)
-//   C  the cup AFTER them            (the model's listRows)
-//
-// A -> B is a CUT, not a move. Sliding from the race order into B would be a
-// move uncorrelated with the race just watched, made before a single point has
-// landed. So the race table dips out, the title turns over to "Standings", and
-// the cup's own table slaps back in — the same entrance the board arrived with.
-// Nothing travels, so nothing has to be justified: the heading says why the
-// list is different.
-//
-// B -> C is ONE GLIDE. Every row travels once, straight from where it stood to
-// where it ends, for exactly as long as its total takes to count up — and each
-// total counts at its own speed, so they all land together with the rows. The
-// board used to re-sort on the totals it was showing at every beat instead, and
-// that cannot be smooth: rows climb at different rates, so a row that passes one
-// car and is then passed by another goes up and comes back down, and on the
-// two-column board a 4th/5th swap flew diagonally across the whole list. Four
-// boards in ten had a row reversing in a simulation of random cups.
-//
-// (Race 1 of a cup is the degenerate case and it is free: everyone comes in on
-// zero and the ladder is monotonic in finishing rank, so A = B = C. The cut
-// re-enters the same order and the glide moves nothing.)
-//
-// The medals and the CHAMPS title wait for the LAST point — the cut turns the
-// heading to "Standings", never to a champion.
-//
-// BEAT 2 — the cut. The race table dips out and the CUP's table, as it stood
-// BEFORE this race, slaps back in under a new heading. paintPhase rebuilds the
-// list, and rebuilding is what replays the entrance animation: the same slap the
-// board arrived on, so the turn reads as the board answering a second question
-// rather than as rows scurrying.
-//
-// B'S ORDER IS DERIVED HERE, and that is the one thing on this path that ought
-// to be the model's (CLAUDE.md rule 2) — `pointsBefore` is on every row, but
-// what breaks a TIE in the pre-race table is a policy question this side cannot
-// answer. Ties fall back to the model's own C order until it emits a B.
-function toStandings(v, colors) {
-  phaseTimer = null;
+// The second board replaces the race order in a short fade. Only the
+// intermission has a points tally, from the old standings to the new ones.
+function showCup(v, colors) {
   const list = el('results-list');
   const fadeMs = v.racePhaseMs * FADE_OF_PHASE;
   list.style.transition = `opacity ${fadeMs}ms ease-in`;
@@ -378,11 +314,17 @@ function toStandings(v, colors) {
   phaseTimer = setTimeout(() => {
     list.style.transition = '';
     list.style.opacity = '';
-    // 'standings', not v.titleKey: a podium's key is cup_champs and the champion
-    // is not known until the last point. settle() is where that lands.
-    paintPhase(v, colors, standingsBefore(v), {
-      titleKey: 'standings', showSub: !!v.sub, showNext: false
-    });
+    phaseTimer = null;
+    if (v.podium) {
+      const root = el('results');
+      root.classList.add('is-podium');
+      root.classList.toggle('is-crowded', v.listRows.filter(row => !row.medal).length > 6);
+      paintPhase(v, colors, v.listRows, v.titleKey);
+      celebrate();
+      notifySettled();
+      return;
+    }
+    paintPhase(v, colors, standingsBefore(v), v.titleKey);
     // LET THE TABLE FINISH ARRIVING. The entrance is staggered, so the last row
     // lands about half a second after the first; starting the tally on the fade's
     // own clock had the top of the board already counting while the bottom of it
@@ -429,7 +371,7 @@ function tally(v) {
 
   const runMs = v.racePhaseMs * TALLY_OF_PHASE;
   glide(live, runMs);
-  if (!live.some((r) => r.owed)) return settle(v, live);   // nothing owed: B is already C
+  if (!live.some((r) => r.owed)) return settle(live);   // nothing owed: B is already C
 
   // Driven by ELAPSED TIME, not by counting firings: the scenario page blocks the
   // main thread for seconds during boot, and a starved page then skips ahead and
@@ -448,7 +390,7 @@ function tally(v) {
       r.li.querySelector('.res-gain').textContent = `+${r.owed - done}`;
       r.li.querySelector('.res-pts').textContent = `${r.row.pointsBefore + done} pts`;
     }
-    if (k >= 1) { clearInterval(countTimer); countTimer = null; settle(v, live); }
+    if (k >= 1) { clearInterval(countTimer); countTimer = null; settle(live); }
   }, 16);
 }
 
@@ -492,44 +434,34 @@ function glide(live, ms) {
   }
 }
 
-// The last point has landed: the order is final, so the board can now say what
-// it is. The spent "+0" empties rather than resting on a figure that reads as
-// "scored nothing" for the rest of the intermission.
-function settle(v, live) {
-  const root = el('results');
-  root.classList.toggle('is-podium', v.podium);
-  if (v.podium) {
-    const winner = live.find(r => r.row.medal === 1);
-    const box = el('results-feature');
-    if (winner) showWinner(box, winner.row.name);
-    else box.replaceChildren();
-    const count = live.filter(r => !r.row.medal).length;
-    root.classList.toggle('is-crowded', count > 6);
+// Keep the width of spent gains and the reserved countdown slot unchanged.
+function settle(live) {
+  for (const { li } of live) {
+    li.style.position = '';
+    li.style.zIndex = '';
+    li.style.transition = '';
+    li.querySelector('.res-gain')?.classList.add('is-spent');
   }
-  el('results-title').textContent = TITLE_COPY[v.titleKey](v);
-  el('results-sub').classList.toggle('is-held', !v.intermission);
-  paintNext(v, true);
-  for (const r of live) {
-    // The glide temporarily positions a row relative to its old slot. The
-    // podium establishes a new containing block for its three steps.
-    r.li.style.position = '';
-    r.li.style.zIndex = '';
-    r.li.style.transition = '';
-    r.li.classList.remove('is-medal-1', 'is-medal-2', 'is-medal-3');
-    if (r.row.medal) {
-      r.li.classList.add(`is-medal-${r.row.medal}`);
-      r.li.querySelector('img')?.remove();
-      r.li.prepend(carImage(modelFor(v, r.row), r.row.medal === 2));
-    }
-    if (r.row.kind === 'joining') continue;   // "Next race" is still true here
-    // The gain retires: it would otherwise rest on "+0", which reads as "scored
-    // nothing" on a board that stays up for the rest of the intermission. Only
-    // the gain — the lap time went at the CUT, when the board stopped being
-    // about the race, and its cell has been standing empty ever since.
-    const gain = r.li.querySelector('.res-gain');
-    if (gain) gain.classList.add('is-spent');
+  el('results-next').classList.remove('is-held');
+  notifySettled();
+}
+
+// Stagger both sides of the podium. CSS owns motion and stops it when
+// the results board is hidden, including when the player starts over.
+function celebrate() {
+  const confetti = el('results-confetti');
+  if (confetti.childElementCount) return;
+  for (let i = 0; i < 36; i++) {
+    const piece = document.createElement('i');
+    const inset = 2 + (i * 13 % 25);
+    piece.style.left = (i % 2 ? inset : 100 - inset) + '%';
+    piece.style.animationDuration = (5 + i * 7 % 13 / 4) + 's';
+    piece.style.animationDelay = -(i * 2.37) + 's';
+    confetti.appendChild(piece);
   }
-  // The cup is now told. Anything waiting on it — the phones — can say so too.
+}
+
+function notifySettled() {
   const done = settledCb; settledCb = null;
   if (done) done();
 }
