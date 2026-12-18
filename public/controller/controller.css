@@ -1016,7 +1016,7 @@ html.app-offer-up body { background: var(--surface); }
 #steer-fill {
   position: absolute; z-index: 1; left: 50%; top: var(--pad-y); bottom: var(--pad-y);
   width: calc(50% - var(--pad-x)); margin-left: calc((50% - var(--pad-x)) / -2);
-  background: var(--car); border-radius: var(--r-pill); transition: transform 0.05s linear;
+  background: var(--car); border-radius: var(--r-pill);
 }
 
 /* The big controls. The grid areas above decide which show and where. Height
