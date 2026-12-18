@@ -73,6 +73,7 @@ std::vector<ui::CatalogEntry> g_catalog;
 // the catalogue itself — a synthetic conformance world never locks anything.
 progression::Record g_progress;
 bool g_unlockAll = false;
+int g_freeCups = 0;   // the platform paywall (ttp_ui_set_free_cups); 0 = none
 
 std::vector<std::string> shippedCupIds() {
   std::vector<std::string> ids;
@@ -350,9 +351,13 @@ const char* ttp_ui_catalogue_json(void) {
     // The couch's DERIVED progression (see the header): a shell draws these,
     // it never re-derives a threshold or the unlock rule.
     v.set("stars", Value::Num(progression::stars(g_progress.bestOf(c.id))));
-    const bool locked = !g_unlockAll && !progression::unlocked(g_progress, c.id, cupIds);
+    const bool paid = !g_unlockAll && progression::paywalled(c.id, cupIds, g_freeCups);
+    const bool locked = paid || (!g_unlockAll && !progression::unlocked(g_progress, c.id, cupIds));
     v.set("locked", Value::Bool(locked));
-    if (locked) {
+    // Present only when true: the paywall is a platform's, and a catalogue
+    // without one carries exactly the keys it always did.
+    if (paid) v.set("paid", Value::Bool(true));
+    else if (locked) {
       v.set("unlockDone", Value::Num(progression::unlockDone(g_progress, c.id, cupIds)));
       v.set("unlockNeed", Value::Num(progression::unlockNeed(c.id)));
     }
@@ -407,6 +412,11 @@ int ttp_ui_progress_load(const char* jsonOrNull, int unlockAll) {
   const Value v = json::parse(jsonOrNull && *jsonOrNull ? jsonOrNull : "", &ok);
   // Tolerant on purpose: a corrupt save loads a fresh couch, never a failure.
   g_progress = ok ? progression::parse(v) : progression::Record();
+  return 1;
+}
+
+int ttp_ui_set_free_cups(int freeCups) {
+  g_freeCups = freeCups > 0 ? freeCups : 0;
   return 1;
 }
 
@@ -487,7 +497,10 @@ int ttp_progress_bank(const std::string& cupId, const std::vector<bool>& aiByRan
 ttp::Value ttp_progress_value(void) { return progression::serialize(g_progress); }
 
 bool ttp_progress_cup_unlocked(const std::string& cupId) {
-  return g_unlockAll || progression::unlocked(g_progress, cupId, shippedCupIds());
+  if (g_unlockAll) return true;
+  const std::vector<std::string> cupIds = shippedCupIds();
+  return !progression::paywalled(cupId, cupIds, g_freeCups)
+      && progression::unlocked(g_progress, cupId, cupIds);
 }
 
 // ---- screens -----------------------------------------------------------------

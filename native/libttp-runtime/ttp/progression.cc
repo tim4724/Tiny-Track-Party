@@ -84,6 +84,13 @@ int unlockNeed(const std::string& cupId) {
   return cupId == kLockedCup ? kUnlockStars : 0;
 }
 
+bool paywalled(const std::string& cupId, const std::vector<std::string>& allCupIds, int freeCups) {
+  if (freeCups <= 0) return false;
+  for (size_t i = 0; i < allCupIds.size(); ++i)
+    if (allCupIds[i] == cupId) return static_cast<int>(i) >= freeCups;
+  return false;   // not a shipped cup: nothing to sell
+}
+
 bool bankEligible(const std::string& cupId, const std::vector<std::string>& allCupIds) {
   for (const std::string& id : allCupIds)
     if (id == cupId) return true;

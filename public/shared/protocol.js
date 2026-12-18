@@ -87,7 +87,7 @@ var MSG = {
                                 //   chooserRev: the CHOOSER rev this snapshot was composed against — a phone holding another one
                                 //   asks (HELLO) and applies no snapshot until the CHOOSER lands. An older display carries no rev and
                                 //   puts cars/colors/tracks on every snapshot instead (tracks lobby only, null elsewhere).
-                                //   progress:{cups:[{id,stars,locked,unlockDone?,unlockNeed?}],stars:{earned,total}} (lobby only; absent, not null, elsewhere —
+                                //   progress:{cups:[{id,stars,locked,paid?,unlockDone?,unlockNeed?}],stars:{earned,total}} (lobby only; absent, not null, elsewhere —
                                 //   the couch's DERIVED star record, composed display-side off the wasm catalogue; phones draw it, never re-derive it),
                                 //   frameRate:{half,fullHz,halfHz} (ABSENT unless the display could not hold 1080@60 — the host's
                                 //   Graphics row shows only when it is present; the Hz are the panel's, so 60/30 or 50/25) }.

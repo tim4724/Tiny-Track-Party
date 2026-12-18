@@ -172,6 +172,12 @@ TTP_ABI const char* ttp_ui_chooser_tracks_json(void);
  * verbatim. ttp_ui_progress_json is the same blob on demand — canonical
  * key-sorted JSON, byte-stable for a given record. */
 TTP_ABI int ttp_ui_progress_load(const char* jsonOrNull, int unlockAll);
+/* The platform paywall (progression::paywalled): with freeCups > 0 only the
+ * first freeCups shipped cups are open, the rest lock with `paid` in the
+ * catalogue, and every walk refuses them like the star lock. 0, the default,
+ * is none. AirConsole sets 2 while no AirConsole Hero is in the session and 0
+ * once one is; nothing is stored. unlockAll still opens everything. */
+TTP_ABI int ttp_ui_set_free_cups(int freeCups);
 TTP_ABI const char* ttp_ui_progress_json(void);
 
 /* ---- the screens gallery's fabrications (harness only) ----------------------

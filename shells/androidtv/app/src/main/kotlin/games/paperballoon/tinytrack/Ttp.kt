@@ -15,7 +15,7 @@ import java.nio.ByteBuffer
 
 @Suppress("FunctionName", "unused")
 object Ttp {
-    /** Registers all 263 natives via JNI_OnLoad; a mismatch fails here. */
+    /** Registers all 264 natives via JNI_OnLoad; a mismatch fails here. */
     fun load() { System.loadLibrary("ttp_runtime_android") }
 
     external fun ttp_add_bot(h: Int, idJson: ByteArray?, caution: Double, laneBias: Double, aiSeed: Int, statsJsonOrNull: ByteArray?)
@@ -276,6 +276,7 @@ object Ttp {
     external fun ttp_ui_screen_step(prevScreen: ByteArray?, nextScreen: ByteArray?): Int
     external fun ttp_ui_seat_grid_json(seatsJson: ByteArray?): ByteArray?
     external fun ttp_ui_series_info_live_json(gpHandle: Int, autoAdvanceMs: Double): ByteArray?
+    external fun ttp_ui_set_free_cups(freeCups: Int): Int
     external fun ttp_ui_settle_standings(roomHandle: Int): Int
     external fun ttp_ui_shelf_mark_room_json(roomHandle: Int, previewTrackId: ByteArray?): ByteArray?
     external fun ttp_ui_standings_live_json(sessionHandle: Int, roomHandle: Int, over: Int, resultsJsonOrNull: ByteArray?, autoAdvanceMs: Double): ByteArray?

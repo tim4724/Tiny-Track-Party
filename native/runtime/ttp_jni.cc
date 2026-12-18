@@ -1465,6 +1465,11 @@ jbyteArray n_ttp_ui_series_info_live_json(JNIEnv* env, jclass, jint a0, jdouble 
     return toBytes(env, ttp_ui_series_info_live_json((int) a0, (double) a1));
 }
 
+jint n_ttp_ui_set_free_cups(JNIEnv* env, jclass, jint a0) {
+    (void) env;
+    return (jint) ttp_ui_set_free_cups((int) a0);
+}
+
 jint n_ttp_ui_settle_standings(JNIEnv* env, jclass, jint a0) {
     (void) env;
     return (jint) ttp_ui_settle_standings((int) a0);
@@ -1753,6 +1758,7 @@ const JNINativeMethod kMethods[] = {
     { "ttp_ui_screen_step", "([B[B)I", (void*) n_ttp_ui_screen_step },
     { "ttp_ui_seat_grid_json", "([B)[B", (void*) n_ttp_ui_seat_grid_json },
     { "ttp_ui_series_info_live_json", "(ID)[B", (void*) n_ttp_ui_series_info_live_json },
+    { "ttp_ui_set_free_cups", "(I)I", (void*) n_ttp_ui_set_free_cups },
     { "ttp_ui_settle_standings", "(I)I", (void*) n_ttp_ui_settle_standings },
     { "ttp_ui_shelf_mark_room_json", "(I[B)[B", (void*) n_ttp_ui_shelf_mark_room_json },
     { "ttp_ui_standings_live_json", "(III[BD)[B", (void*) n_ttp_ui_standings_live_json },
