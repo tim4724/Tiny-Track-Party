@@ -258,8 +258,8 @@ async function main() {
         capturedAt: new Date().toISOString(),
         gitSha: sha,
         deviceName: name,
-        deviceKind: EMU ? 'emulator' : 'device',
-        deviceId: serial
+        // Never the serial: a TV box's is its LAN address, and the manifest is published.
+        deviceKind: EMU ? 'emulator' : 'device'
       });
       console.log(`  ${scenario.id.padEnd(18)} ${String(shot.bytes).padStart(7)} B`);
     }

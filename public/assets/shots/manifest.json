@@ -11,8 +11,7 @@
       "capturedAt": "2026-12-11T15:02:34.949Z",
       "gitSha": "a50fbf0d",
       "deviceName": "Television_4K_Android_TV",
-      "deviceKind": "emulator",
-      "deviceId": "emulator-5584"
+      "deviceKind": "emulator"
     },
     {
       "scenario": "banana-aim",
@@ -43,12 +42,11 @@
       "file": "androidtv/countdown.jpg",
       "w": 1920,
       "h": 1080,
-      "bytes": 529604,
-      "capturedAt": "2026-12-11T14:53:24.300Z",
-      "gitSha": "a50fbf0d",
-      "deviceName": "Television_4K_Android_TV",
-      "deviceKind": "emulator",
-      "deviceId": "emulator-5584"
+      "bytes": 609914,
+      "capturedAt": "2026-12-18T07:21:45.509Z",
+      "gitSha": "854e85a6",
+      "deviceName": "google Google TV Streamer",
+      "deviceKind": "device"
     },
     {
       "scenario": "countdown",
@@ -83,8 +81,7 @@
       "capturedAt": "2026-12-11T15:03:03.104Z",
       "gitSha": "a50fbf0d",
       "deviceName": "Television_4K_Android_TV",
-      "deviceKind": "emulator",
-      "deviceId": "emulator-5584"
+      "deviceKind": "emulator"
     },
     {
       "scenario": "disconnected",
@@ -119,8 +116,7 @@
       "capturedAt": "2026-12-11T15:04:01.132Z",
       "gitSha": "a50fbf0d",
       "deviceName": "Television_4K_Android_TV",
-      "deviceKind": "emulator",
-      "deviceId": "emulator-5584"
+      "deviceKind": "emulator"
     },
     {
       "scenario": "finished",
@@ -155,8 +151,7 @@
       "capturedAt": "2026-12-11T15:04:38.078Z",
       "gitSha": "a50fbf0d",
       "deviceName": "Television_4K_Android_TV",
-      "deviceKind": "emulator",
-      "deviceId": "emulator-5584"
+      "deviceKind": "emulator"
     },
     {
       "scenario": "info",
@@ -181,8 +176,7 @@
       "capturedAt": "2026-12-11T15:04:21.686Z",
       "gitSha": "a50fbf0d",
       "deviceName": "Television_4K_Android_TV",
-      "deviceKind": "emulator",
-      "deviceId": "emulator-5584"
+      "deviceKind": "emulator"
     },
     {
       "scenario": "intermission",
@@ -217,8 +211,7 @@
       "capturedAt": "2026-12-11T15:04:42.095Z",
       "gitSha": "a50fbf0d",
       "deviceName": "Television_4K_Android_TV",
-      "deviceKind": "emulator",
-      "deviceId": "emulator-5584"
+      "deviceKind": "emulator"
     },
     {
       "scenario": "licenses",
@@ -253,8 +246,7 @@
       "capturedAt": "2026-12-11T14:52:35.937Z",
       "gitSha": "a50fbf0d",
       "deviceName": "Television_4K_Android_TV",
-      "deviceKind": "emulator",
-      "deviceId": "emulator-5584"
+      "deviceKind": "emulator"
     },
     {
       "scenario": "lobby-cup",
@@ -289,8 +281,7 @@
       "capturedAt": "2026-12-11T14:52:20.255Z",
       "gitSha": "a50fbf0d",
       "deviceName": "Television_4K_Android_TV",
-      "deviceKind": "emulator",
-      "deviceId": "emulator-5584"
+      "deviceKind": "emulator"
     },
     {
       "scenario": "lobby-empty",
@@ -325,8 +316,7 @@
       "capturedAt": "2026-12-11T14:52:04.606Z",
       "gitSha": "a50fbf0d",
       "deviceName": "Television_4K_Android_TV",
-      "deviceKind": "emulator",
-      "deviceId": "emulator-5584"
+      "deviceKind": "emulator"
     },
     {
       "scenario": "lobby-loading",
@@ -361,8 +351,7 @@
       "capturedAt": "2026-12-11T14:53:06.724Z",
       "gitSha": "a50fbf0d",
       "deviceName": "Television_4K_Android_TV",
-      "deviceKind": "emulator",
-      "deviceId": "emulator-5584"
+      "deviceKind": "emulator"
     },
     {
       "scenario": "lobby-random",
@@ -397,8 +386,7 @@
       "capturedAt": "2026-12-11T14:52:49.773Z",
       "gitSha": "a50fbf0d",
       "deviceName": "Television_4K_Android_TV",
-      "deviceKind": "emulator",
-      "deviceId": "emulator-5584"
+      "deviceKind": "emulator"
     },
     {
       "scenario": "lobby-tour",
@@ -429,12 +417,11 @@
       "file": "androidtv/monster.jpg",
       "w": 1920,
       "h": 1080,
-      "bytes": 366080,
-      "capturedAt": "2026-12-11T18:32:15.853Z",
-      "gitSha": "1255b050",
-      "deviceName": "Television_4K_Android_TV",
-      "deviceKind": "emulator",
-      "deviceId": "emulator-5584"
+      "bytes": 401989,
+      "capturedAt": "2026-12-18T07:26:24.247Z",
+      "gitSha": "854e85a6",
+      "deviceName": "google Google TV Streamer",
+      "deviceKind": "device"
     },
     {
       "scenario": "monster",
@@ -469,8 +456,7 @@
       "capturedAt": "2026-12-11T15:02:50.911Z",
       "gitSha": "a50fbf0d",
       "deviceName": "Television_4K_Android_TV",
-      "deviceKind": "emulator",
-      "deviceId": "emulator-5584"
+      "deviceKind": "emulator"
     },
     {
       "scenario": "paused",
@@ -505,8 +491,7 @@
       "capturedAt": "2026-12-11T15:04:33.934Z",
       "gitSha": "a50fbf0d",
       "deviceName": "Television_4K_Android_TV",
-      "deviceKind": "emulator",
-      "deviceId": "emulator-5584"
+      "deviceKind": "emulator"
     },
     {
       "scenario": "podium",
@@ -537,12 +522,11 @@
       "file": "androidtv/race-backyard.jpg",
       "w": 1920,
       "h": 1080,
-      "bytes": 394593,
-      "capturedAt": "2026-12-11T14:57:35.832Z",
-      "gitSha": "a50fbf0d",
-      "deviceName": "Television_4K_Android_TV",
-      "deviceKind": "emulator",
-      "deviceId": "emulator-5584"
+      "bytes": 449239,
+      "capturedAt": "2026-12-18T07:24:02.395Z",
+      "gitSha": "854e85a6",
+      "deviceName": "google Google TV Streamer",
+      "deviceKind": "device"
     },
     {
       "scenario": "race-backyard",
@@ -573,12 +557,11 @@
       "file": "androidtv/race-beach.jpg",
       "w": 1920,
       "h": 1080,
-      "bytes": 371474,
-      "capturedAt": "2026-12-11T14:54:57.466Z",
-      "gitSha": "a50fbf0d",
-      "deviceName": "Television_4K_Android_TV",
-      "deviceKind": "emulator",
-      "deviceId": "emulator-5584"
+      "bytes": 418963,
+      "capturedAt": "2026-12-18T07:22:16.223Z",
+      "gitSha": "854e85a6",
+      "deviceName": "google Google TV Streamer",
+      "deviceKind": "device"
     },
     {
       "scenario": "race-beach",
@@ -609,12 +592,11 @@
       "file": "androidtv/race-canyon.jpg",
       "w": 1920,
       "h": 1080,
-      "bytes": 175070,
-      "capturedAt": "2026-12-11T14:58:56.290Z",
-      "gitSha": "a50fbf0d",
-      "deviceName": "Television_4K_Android_TV",
-      "deviceKind": "emulator",
-      "deviceId": "emulator-5584"
+      "bytes": 212285,
+      "capturedAt": "2026-12-18T07:24:56.738Z",
+      "gitSha": "854e85a6",
+      "deviceName": "google Google TV Streamer",
+      "deviceKind": "device"
     },
     {
       "scenario": "race-canyon",
@@ -645,12 +627,11 @@
       "file": "androidtv/race-playroom.jpg",
       "w": 1920,
       "h": 1080,
-      "bytes": 455472,
-      "capturedAt": "2026-12-11T14:59:28.749Z",
-      "gitSha": "a50fbf0d",
-      "deviceName": "Television_4K_Android_TV",
-      "deviceKind": "emulator",
-      "deviceId": "emulator-5584"
+      "bytes": 445625,
+      "capturedAt": "2026-12-18T07:25:20.553Z",
+      "gitSha": "854e85a6",
+      "deviceName": "google Google TV Streamer",
+      "deviceKind": "device"
     },
     {
       "scenario": "race-playroom",
@@ -681,12 +662,11 @@
       "file": "androidtv/race-snow.jpg",
       "w": 1920,
       "h": 1080,
-      "bytes": 263094,
-      "capturedAt": "2026-12-11T14:55:52.891Z",
-      "gitSha": "a50fbf0d",
-      "deviceName": "Television_4K_Android_TV",
-      "deviceKind": "emulator",
-      "deviceId": "emulator-5584"
+      "bytes": 316801,
+      "capturedAt": "2026-12-18T07:22:52.543Z",
+      "gitSha": "854e85a6",
+      "deviceName": "google Google TV Streamer",
+      "deviceKind": "device"
     },
     {
       "scenario": "race-snow",
@@ -721,8 +701,7 @@
       "capturedAt": "2026-12-11T14:53:47.895Z",
       "gitSha": "a50fbf0d",
       "deviceName": "Television_4K_Android_TV",
-      "deviceKind": "emulator",
-      "deviceId": "emulator-5584"
+      "deviceKind": "emulator"
     },
     {
       "scenario": "racing",
@@ -757,8 +736,7 @@
       "capturedAt": "2026-12-11T14:54:11.935Z",
       "gitSha": "a50fbf0d",
       "deviceName": "Television_4K_Android_TV",
-      "deviceKind": "emulator",
-      "deviceId": "emulator-5584"
+      "deviceKind": "emulator"
     },
     {
       "scenario": "racing-sidewinder",
@@ -793,8 +771,7 @@
       "capturedAt": "2026-12-11T15:03:20.900Z",
       "gitSha": "a50fbf0d",
       "deviceName": "Television_4K_Android_TV",
-      "deviceKind": "emulator",
-      "deviceId": "emulator-5584"
+      "deviceKind": "emulator"
     },
     {
       "scenario": "reconnect",
@@ -829,8 +806,7 @@
       "capturedAt": "2026-12-11T15:03:38.105Z",
       "gitSha": "a50fbf0d",
       "deviceName": "Television_4K_Android_TV",
-      "deviceKind": "emulator",
-      "deviceId": "emulator-5584"
+      "deviceKind": "emulator"
     },
     {
       "scenario": "reconnect-solo",
@@ -865,8 +841,7 @@
       "capturedAt": "2026-12-11T15:02:57.210Z",
       "gitSha": "a50fbf0d",
       "deviceName": "Television_4K_Android_TV",
-      "deviceKind": "emulator",
-      "deviceId": "emulator-5584"
+      "deviceKind": "emulator"
     },
     {
       "scenario": "reconnecting",
@@ -901,8 +876,7 @@
       "capturedAt": "2026-12-11T15:04:09.183Z",
       "gitSha": "a50fbf0d",
       "deviceName": "Television_4K_Android_TV",
-      "deviceKind": "emulator",
-      "deviceId": "emulator-5584"
+      "deviceKind": "emulator"
     },
     {
       "scenario": "results",
@@ -933,12 +907,11 @@
       "file": "androidtv/rocket.jpg",
       "w": 1920,
       "h": 1080,
-      "bytes": 392664,
-      "capturedAt": "2026-12-11T18:31:48.056Z",
-      "gitSha": "1255b050",
-      "deviceName": "Television_4K_Android_TV",
-      "deviceKind": "emulator",
-      "deviceId": "emulator-5584"
+      "bytes": 442690,
+      "capturedAt": "2026-12-18T07:26:02.403Z",
+      "gitSha": "854e85a6",
+      "deviceName": "google Google TV Streamer",
+      "deviceKind": "device"
     },
     {
       "scenario": "rocket",
