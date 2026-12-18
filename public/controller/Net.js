@@ -420,6 +420,7 @@ export class ControllerNet extends GameNet {
     const viaP2p = !!(FASTLANE_TYPES[MSG.CONTROL] && this.fastlane
       && this.fastlane.enqueue(0, msg) === 'p2p');
     if (!viaP2p) this.party.sendTo(0, msg);
+    window.__acController?.noteControlSent?.();   // TEMPORARY debug overlay (controller-airconsole.js)
     this.gate.markSent(sample, nowMs);
     // The relay path carries no acks — WS is reliable and ordered, so handing
     // the message over IS the confirmation. Only the fastlane (unreliable,

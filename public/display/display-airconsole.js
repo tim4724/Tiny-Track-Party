@@ -160,6 +160,35 @@ if (window.AirConsole && window.AirConsoleAdapter) {
     }
   };
 
+  // TEMPORARY debug overlay, with the phone's (controller-airconsole.js): how
+  // many steering messages arrive per second and the longest gap between two,
+  // to tell AirConsole queueing them from the phone not sending them.
+  let windowCount = 0, windowGap = 0, lastAt = 0, readout = '';
+  function countSteering() {
+    const deliver = airconsole.onMessage;
+    airconsole.onMessage = function (from, data) {
+      if (data && data.type === 'control') {
+        const now = performance.now();
+        if (lastAt) windowGap = Math.max(windowGap, now - lastAt);
+        lastAt = now;
+        windowCount++;
+      }
+      deliver(from, data);
+    };
+  }
+  document.addEventListener('DOMContentLoaded', function () {
+    const box = document.createElement('pre');
+    box.style.cssText = 'position:fixed;right:8px;bottom:8px;z-index:2147483647;margin:0;'
+      + 'padding:4px 8px;font:14px/1.3 monospace;color:#0f0;background:rgba(0,0,0,.7);'
+      + 'border-radius:4px;pointer-events:none;white-space:pre';
+    document.body.appendChild(box);
+    setInterval(function () {
+      readout = 'steering recv/s ' + windowCount + '  longest gap ' + Math.round(windowGap) + ' ms';
+      box.textContent = readout;
+      windowCount = 0; windowGap = 0;
+    }, 1000);
+  });
+
   window.__acParty = {
     // Constructed by DisplayNet._connect as `new Impl(url, {clientId})` — both
     // arguments are relay-isms the adapter ignores. A function returning an
@@ -178,6 +207,7 @@ if (window.AirConsole && window.AirConsoleAdapter) {
         storage.requestLoad();
       };
       if (readyCode !== undefined) airconsole.onReady(readyCode);
+      countSteering();
       return adapter;
     },
     FastlaneImpl: AirConsoleFastlaneStub,

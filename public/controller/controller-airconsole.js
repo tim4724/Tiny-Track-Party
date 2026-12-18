@@ -90,6 +90,8 @@ if (window.AirConsole && window.AirConsoleAdapter && window.AirConsoleStorage) {
     var calls = 0, numeric = 0, last = null, lastKey = '', changedAt = 0;
     var windowCalls = 0, windowChanges = 0, callRate = 0, changeRate = 0;
     var rtts = [];
+    var windowSent = 0, sentRate = 0;
+    window.__acController.noteControlSent = function () { windowSent++; };
     window.__acController.noteMotion = function (data) {
       calls++;
       windowCalls++;
@@ -109,8 +111,8 @@ if (window.AirConsole && window.AirConsoleAdapter && window.AirConsoleStorage) {
       return s[s.length >> 1] + ' ms';
     }
     setInterval(function () {
-      callRate = windowCalls; changeRate = windowChanges;
-      windowCalls = 0; windowChanges = 0;
+      callRate = windowCalls; changeRate = windowChanges; sentRate = windowSent;
+      windowCalls = 0; windowChanges = 0; windowSent = 0;
     }, 1000);
     function fmt(v) { return typeof v === 'number' ? v.toFixed(1) : String(v); }
     document.addEventListener('DOMContentLoaded', function () {
@@ -126,7 +128,7 @@ if (window.AirConsole && window.AirConsoleAdapter && window.AirConsoleStorage) {
           + ' | a ' + fmt(p.alpha) + ' b ' + fmt(p.beta) + ' g ' + fmt(p.gamma) + '\n'
           + 'changed ' + (changedAt ? ((Date.now() - changedAt) / 1000).toFixed(1) + 's ago' : '-')
           + '  hasFocus ' + document.hasFocus() + '\n'
-          + 'tilt calls/s ' + callRate + '  changes/s ' + changeRate + '\n'
+          + 'tilt calls/s ' + callRate + '  changes/s ' + changeRate + '  steering sent/s ' + sentRate + '\n'
           + 'ping round trip median ' + median(rtts) + ' (' + rtts.length + ')';
       }, 250);
     });
