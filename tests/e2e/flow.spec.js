@@ -51,6 +51,16 @@ test('phone steering matches the display geometry and centers over the pads', as
 
 test('lobby → race → pause → new game returns everyone to the lobby', async ({ page, browser }) => {
   const roomCode = await openDisplay(page);
+  // The race adds Pause, but the control group and its keys keep the lobby styling.
+  const controlStyle = () => page.locator('#corner-btns').evaluate(group => {
+    const row = getComputedStyle(group);
+    const key = getComputedStyle(group.querySelector('#mute-btn'));
+    return {
+      group: [row.backgroundColor, row.borderRadius, row.padding, row.gap],
+      button: [key.width, key.height, key.borderRadius, key.backgroundColor]
+    };
+  });
+  const lobbyStyle = await controlStyle();
 
   const alice = await joinController(browser, roomCode, 'Alice'); // first in → host
   const bob = await joinController(browser, roomCode, 'Bob');
@@ -82,6 +92,7 @@ test('lobby → race → pause → new game returns everyone to the lobby', asyn
   await alice.waitForSelector(visible('#game'));
   await bob.waitForSelector(visible('#game'));
   await waitForRacing(page);
+  expect(await controlStyle()).toEqual(lobbyStyle);
 
   // The COUNTDOWN snapshot must ALREADY list every seated player inRace. The bug:
   // the display flipped to COUNTDOWN before the race session existed, so inRace

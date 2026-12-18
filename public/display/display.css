@@ -85,13 +85,6 @@ body:has(#lobby:not(.hidden)) :is(#scene,#lobby-diorama) {
 .ticket__url { font-size:1.24em; line-height:1.1; font-weight:820; letter-spacing:-.035em; color:var(--ink-2); overflow-wrap:anywhere; }
 .ticket__cd { display:block; color:var(--ink); font-size:2em; margin-top:.09em; letter-spacing:.08em; font-weight:1000; }
 
-#lobby:not(.hidden) ~ #corner-btns {
-  gap:.24em; padding:.3em;
-  font-size:var(--u); background:white; border-radius:1.1em;
-}
-#lobby:not(.hidden) ~ #corner-btns .icon-btn { width:3.85em; height:3.85em; font-size:inherit; border:0; background:none; }
-#lobby:not(.hidden) ~ #corner-btns .icon-btn:hover { background:var(--sky); }
-
 /* The collection lives under the join code. Its rows never move when
    the host switches cups or the preview moves to the next track. */
 .cup-shelf {
@@ -633,18 +626,23 @@ html.cam-free #scene { touch-action: none; }
 }
 
 
-/* Shared controls keep one home on every display screen. */
+/* One flat group across lobby, racing and results. Pause joins the same row. */
 #corner-btns {
   position: fixed; z-index: 12;
   top: var(--safe-y);
   right: var(--safe-x);
-  flex-flow:row nowrap;
-  padding: 5px;
+  flex-flow:row nowrap; gap:.24em; padding:.3em;
+  font-size:var(--u); background:white; border-radius:1.1em;
   transition: opacity 0.4s ease;
 }
-/* an empty pill (every button hidden) must not leave a white dot behind */
+#corner-btns .icon-btn {
+  width:var(--corner-btn); height:var(--corner-btn);
+  font-size:inherit; border:0; border-radius:.85em; background:transparent;
+}
+#corner-btns .icon-btn:is(:hover,:active,.held) { background:var(--sky); }
 #corner-btns:not(:has(> .icon-btn:not(.hidden))) { display: none; }
-#corner-btns .icon-btn, .trailer__close { width: var(--corner-btn); height: var(--corner-btn); }
+body:has(#pause-overlay:not(.hidden)) #corner-btns { visibility:hidden; }
+.trailer__close { width: var(--corner-btn); height: var(--corner-btn); }
 
 /* The welcome board has no fullscreen toggle: NEW GAME is the gesture that
    claims fullscreen, so a second control beside it is only a way to spend the
@@ -902,11 +900,6 @@ html.chrome-idle #corner-btns { opacity: 0; pointer-events: none; }
   font:1000 calc(var(--qr)*.145)/1.1 var(--font-display); letter-spacing:-.04em; white-space:nowrap;
 }
 
-body:has(#race:not(.hidden) #results.hidden) #corner-btns {
-  padding:.55vw; background:white; border:var(--pp-border); gap:.45vw;
-}
-body:has(#race:not(.hidden)) #corner-btns .icon-btn { background:var(--surface-2); border:none; border-radius:50%; }
-body:has(#pause-overlay:not(.hidden)) #corner-btns { visibility:hidden; }
 #pause-overlay, #link-overlay { background:#f4f9ff69; font-size:var(--u); overflow:hidden; }
 .pause-card, .link-card {
   position:relative; isolation:isolate; justify-content:center; width:48em; max-width:76vw;
