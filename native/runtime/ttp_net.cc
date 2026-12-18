@@ -655,6 +655,12 @@ bool chooserTrackUnlocked(const Value* wanted) {
   return true;
 }
 
+// The same question by id, for the bag's dealt cards.
+bool trackUnlocked(const std::string& id) {
+  const Value want = Value::Str(id);
+  return chooserTrackUnlocked(&want);
+}
+
 // ---- the shuffle bag ---------------------------------------------------------
 // {seed, deck:[ids], cursor} behind the room handle. xorshift64* over the
 // chooser's track ids, re-shuffled when the deck empties — the JS bag's rule
@@ -702,6 +708,9 @@ BagStep stepGlobal(Value bag) {
   uint64_t rng = (uint64_t)seedV->num;
   std::vector<std::string> deck = readDeck(bag);
   size_t cursor = readCursor(bag);
+  // A lock can close mid-deck (AirConsole's last Hero leaving), so a dealt
+  // card whose cup is locked now is passed over rather than raced.
+  while (cursor < deck.size() && !trackUnlocked(deck[cursor])) ++cursor;
   if (cursor >= deck.size()) {
     deck.clear();
     // The refill is the ONE place the deck is populated, so filtering the lock

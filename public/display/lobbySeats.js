@@ -64,7 +64,13 @@ export function renderCupShelf(shelf, cups, stars) {
     const name = label('cup-shelf__name', cup.name.replace(/ Cup$/, ''));
     name.append(label('cup-shelf__track', ''));
     row.append(name);
-    if (cup.locked) {
+    if (cup.paid) {
+      // A cup the platform sells (AirConsole: Hero) has no star progress.
+      row.classList.add('cup-shelf__row--locked');
+      const paid = label('starcount', 'Hero');
+      paid.prepend(lockGlyph());
+      row.append(paid);
+    } else if (cup.locked) {
       row.classList.add('cup-shelf__row--locked');
       const count = starCount(cup.unlockDone || 0, cup.unlockNeed || 0);
       count.prepend(lockGlyph());

@@ -338,6 +338,24 @@ test('AC: the first two cups are free and the rest open while a Hero is in the s
   await page.waitForFunction(() => window.__net.mode === 'tour');
 });
 
+test('AC: when the last Hero leaves, a paid pick falls back to an open cup', async ({ page }) => {
+  await openAcDisplay(page);
+  const ana = await joinAcController(page, 11, 'Ana', { relay: false });
+  const ben = await joinAcController(page, 12, 'Ben', { relay: false });
+  // Ben is a Hero, which also makes him AirConsole's master and so the host.
+  await page.evaluate(() => window.airconsole.triggerPremium(12));
+  await ben.click('#ready-btn');
+  await ben.locator('.mode-opt', { hasText: 'Backyard Cup' }).click();
+  await page.waitForFunction(() => window.__net.cupId === 'backyard');
+
+  await ben.evaluate(() => window.airconsole.triggerDisconnect());
+  // Ana is host now, and the cup she inherited is paid again: her phone picks
+  // the first open cup instead, and the TV shelf says what Backyard needs.
+  await page.waitForFunction(() => window.__net.cupId === 'beach');
+  await expect(page.locator('.cup-shelf__row', { hasText: 'Backyard' })).toContainText('Hero');
+  expect(await ana.evaluate(() => window.__net.peerIndex)).toBe(11);
+});
+
 test('AC: a hold blocks starts and preserves an Endless Run intermission until release', async ({ page }) => {
   await page.addInitScript(() => { window.__intermissionMs = 2000; });
   await openAcDisplay(page);

@@ -4222,6 +4222,23 @@ void netWalksMatchMultiCallPath() {
       std::sort(deck.begin(), deck.end());
       check(deck == std::vector<std::string>({"lagoon", "summit", "tidepool"}),
             "netwalk bag: a deck walks the whole catalogue before any repeat");
+      // A lock can close mid-deck (AirConsole's last Hero leaving): the cards
+      // already dealt for a cup that is paid now are passed over, not raced.
+      {
+        ttp_net_configure("{\"cars\":[{\"id\":\"dash\"}],\"colors\":[\"#f00\"],"
+                          "\"tracks\":[{\"id\":\"tidepool\",\"cup\":\"beach\"},"
+                          "{\"id\":\"powder\",\"cup\":\"snow\"},"
+                          "{\"id\":\"ribbon\",\"cup\":\"backyard\"}]}");
+        const int g = ttp_room_create("{}");
+        ttp_net_init_pick(g, nullptr, 1, 13579);
+        const std::string first = ttp_live_bag_draw(g);   // deals all three
+        ttp_ui_set_free_cups(2);                          // backyard is paid now
+        bool raced = false;
+        for (int i = 0; i < 6; i++) raced = raced || ttp_live_bag_draw(g) == "ribbon";
+        ttp_ui_set_free_cups(0);
+        check(!first.empty() && !raced, "netwalk bag: a paid cup's dealt cards are passed over");
+        ttp_net_configure(kChooser);
+      }
       // An unseeded bag draws nothing — the bagless surface's refusal, one
       // layer below the pick walk that reads hasBag.
       const int c = ttp_room_create("{}");
