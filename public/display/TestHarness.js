@@ -26,7 +26,7 @@ import { renderSeats, renderLobbyPick, renderCupShelf } from './lobbySeats.js';
 // screen that no longer existed by the time anyone noticed.
 import { renderResults, hideResults, showCountdownBanner } from './raceOverlays.js';
 import { dissolveInto } from './backdrop.js';
-import { resultsView, intermissionSecs, previewBoard, previewProgress, progressLoad, catalogue } from './NativeUiModel.js';
+import { resultsView, intermissionSecs, previewBoard, previewProgress, progressLoad, catalogue, cupSlot } from './NativeUiModel.js';
 import { benchField, previewCupRace, intermissionMs, flourishMs } from './NativeRaceFlow.js';
 import { LobbyDemo } from './LobbyDemo.js';
 import { CUPS, TRACKS, TRACK_LIST } from '../shared/tracks.js';
@@ -314,18 +314,16 @@ export function runDisplayScenario(opts, ctx) {
   // times and +N gains) into phase 2 (the cup table) on its own clock, and only
   // phase 1 carries that dressing. `settleMs` in shared/galleryScenarios.js is
   // how a capture waits for the phase it wants.
-  const showBoard = (board) => renderResults(resultsView(board, { intermissionMs: intermissionMs() }), COLORS);
+  const showBoard = (board) => renderResults(resultsView(board, { intermissionMs: intermissionMs() }), COLORS, null, { track: ctx.track });
 
-  // The lobby's cup slot, off the same renderLobbyPick the live lobby calls: a
-  // PICK goes in, the model decides the whole card. null empties the slot.
-  // The fabricated couch dresses the shelf below, so gallery-lobby.spec can pin
-  // dressings only the right payload produces. The couch is
-  // ttp_ui_preview_progress_json's, loaded like a saved record so the shelf and
-  // the tour card derive their stars and lock exactly as live play does.
+  // The gallery uses the same cup list and room model as the live display.
   progressLoad(previewProgress(), false);
-  const PREVIEW_PROGRESS = catalogue();
-  const previewCatalog = TRACK_LIST.map((t) => ({ id: t.id, svg: trackSchematic(t.id) }));
-  const showPick = (pick) => renderLobbyPick(el('cup-slot'), pick || {}, previewCatalog);
+  const showPick = (pick) => {
+    const { cups, stars } = catalogue();
+    const shelf = el('cup-shelf');
+    renderCupShelf(shelf, cups, stars);
+    renderLobbyPick(shelf, cupSlot(pick || {}), ctx.track);
+  };
 
   // ?picked=<mode> → the pick the preview shows. A matching ?track=<id> aims the
   // card at that circuit (and its cup) so the card names what the 3D preview is
@@ -519,13 +517,6 @@ export function runDisplayScenario(opts, ctx) {
     show('lobby');
     renderRoster([], null);
     showPick(null);
-    // The shelf is on the board from BOOT in live play (main.js calls
-    // refreshCupShelf at module scope, off the catalogue the engine already
-    // holds) — it is the couch's record, not something a pick reveals. Left out
-    // here, the two lobby cards that show no pick were the only ones in the
-    // gallery missing a card the live lobby always has, and every TV column
-    // compared against them looked like it had grown one.
-    renderCupShelf(el('cup-shelf'), PREVIEW_PROGRESS.cups, PREVIEW_PROGRESS.stars);
     return;
   }
 
@@ -538,7 +529,6 @@ export function runDisplayScenario(opts, ctx) {
     renderJoinUrl(el('joinurl'), (location.host || 'tinytrack.party'), null); // stamps the fade-in class
     showPick(null);   // no pick yet → empty slot
     renderQR(el('qr'), buildQRMatrix(location.origin || 'https://tinytrack.party'));
-    renderCupShelf(el('cup-shelf'), PREVIEW_PROGRESS.cups, PREVIEW_PROGRESS.stars);
     startAttractDemo([]);
     if (scenario !== 'lobby-empty') {
       // The display's OWN link over that board: the overlay main.js fills off
@@ -573,14 +563,7 @@ export function runDisplayScenario(opts, ctx) {
     renderRoster(slots, hostIdx);
     fakeJoin('TEST');
     startAttractDemo(slots);
-    // Post-pick lobby: the race card fills the rail's slot. `picked` names the
-    // MODE ('cup' — legacy '1' — 'track', 'random' or 'tour'); everything the
-    // card then says is the model's, off the same renderLobbyPick the live
-    // lobby calls. Pair the card with a matching ?track=<id> so the orbiting
-    // preview shows the circuit the card names.
     showPick(opts.picked ? previewPick(opts.picked) : null);
-    // The star shelf under it, off the same renderer as live play.
-    renderCupShelf(el('cup-shelf'), PREVIEW_PROGRESS.cups, PREVIEW_PROGRESS.stars);
     return;
   }
 
@@ -3368,6 +3351,7 @@ export function runDisplayScenario(opts, ctx) {
       for (const c of engine.getSnapshot().cars) scene.setCarHud(c.id, c);
       scene.hold(true); // the renderer holds the field at rest — no wheel spin, no dust
       el('pause-btn').classList.remove('hidden');
+      el('pause-track').textContent = [ctx.track.cupName, ctx.track.name].filter(Boolean).join(' · ');
       el('pause-overlay').classList.remove('hidden');
     } else if (kind === 'reconnect') {
       // Spin the field forward so it reads mid-race, then freeze it and float a

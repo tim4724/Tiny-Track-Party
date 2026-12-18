@@ -1,4 +1,4 @@
-/* Controller — phone. "Toy Box" look (the six roles: theme.css's header).
+/* Pit Pass — phone controller.
    Tokens + reusable bits live in /shared/theme.css. --car is the player's
    livery colour, set at runtime by controller/main.js (applyLivery). */
 
@@ -250,647 +250,185 @@ html.app-offer-up body { background: var(--surface); }
   fill: none; stroke: var(--ink-2); stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round;
 }
 
-/* ---- lobby: one grammar for both pages ---- */
-/* Three rows, and the middle one is the page: a slim RIBBON on top (name, the
-   page's key, settings), the CHOICES as a tile grid taking everything between,
-   and a slim ACTION ROW along the bottom — note far left, buttons far right.
-   The car page and the race page fill the grid with different tiles and differ
-   in nothing else, so stepping between them moves no structure.
-
-   There is no tab strip and no full-width GO bar. Both were full-width chrome
-   rows on a screen whose scarce axis is height, and between them they took
-   ~102px of 370 — which is why every label in here used to be a size smaller
-   than it wanted to be. The corner is the navigation now: the primary button
-   steps forward, #lobby-back steps back (renderReadyFoot owns both).
-
-   ONE COLUMN. It was 16rem + the rest for a while, cut for a foot that held
-   each page's key under its grid; the keys have gone to the ribbon and to the
-   tiles themselves, and with nothing left to sit in track 1 the split only
-   narrowed the tiles. What that means for the tiles is real height: the foot's
-   row and the paper the note chip used to hang in were together the best part
-   of 5rem, and every one of those pixels is now the renders'.
-
-   The section is clamped to the viewport so the action row is ALWAYS on screen;
-   the grid scrolls by itself when it doesn't fit. */
+/* Pit Pass. Keep the primary action fixed through car → cup → grid. */
 #lobby {
-  display: grid;
-  height: 100dvh; box-sizing: border-box;
-  grid-template-columns: minmax(0, 1fr);
-  grid-template-rows: auto minmax(0, 1fr) auto;
-  grid-template-areas:
-    'top'
-    'pick'
-    'go';
-  row-gap: 0.5rem;
+  height:100dvh;
+  display:grid;
+  grid-template:'top' auto 'pick' minmax(0,1fr) 'go' auto / minmax(0,1fr);
+  gap:clamp(4px,2.1dvh,14px);
+  padding-inline:max(3vw,var(--edge-left)) max(3vw,var(--edge-right));
 }
-.lobby-top { grid-area: top; display: flex; align-items: center; gap: 0.8rem; }
-/* The ribbon's keys, one pill at the far right: the race page's star count,
-   then the gear. The count is hidden on the car page, whose ratings name
-   themselves in the tile — the ribbon is shared, so what sits in it is the
-   page's, not the lobby's. */
-.lobby-keys { flex: none; margin-left: auto; }
-/* The launch label: the race page only, centred in the ribbon's free space
-   (both auto margins share it). A narrow phone has no free space to give, so
-   it drops the label there; the tiles' "Free now" tabs still say it. */
-.lobby-launch { display: none; --c: var(--green); margin-left: auto; white-space: nowrap; }
-@media (min-width: 600px) { #lobby.lobby--race .lobby-launch { display: inline-block; } }
-.race-key { display: none; }
-#lobby.lobby--race .race-key { display: flex; }
-#lobby.lobby--race .race-key:not(:empty) + .settings-btn::before {
-  content: ''; position: absolute; left: -1px; top: 28%; bottom: 28%;
-  width: 2px; border-radius: 1px; background: var(--edge);
+#lobby, #results, .fb, #settings-overlay, #stars-overlay, #pause-overlay {
+  background:var(--paper);
 }
-
-/* The wrappers the markup needs for hiding are display:contents here and lay
-   out nothing: both pages hand their parts straight to #lobby's own areas. */
-.lobby-car, .lobby-race,
-.trackpick, .trackpick__strip { display: contents; }
-/* RACE page: the car half stands down (and vice versa — a hidden #trackpick
-   takes .lobby-race's whole subtree with it). */
-#lobby.lobby--race .lobby-car { display: none; }
-
-/* -- the middle row: the choices ------------------------------------------ */
-/* Both grids are scroll containers, so they carry their own overhang room:
-   padding + matching negative margin (content stays on the grid track, and a
-   tile's focus ring lands in the padding instead of being clipped). A bleed on
-   a child instead makes the row scroll sideways by the bleed's width. */
-.carpick, .racelist {
-  grid-area: pick; align-self: stretch; min-width: 0; min-height: 0;
-  overflow-y: auto; padding: 0.4rem; margin: -0.4rem;
+#lobby::before, #results::before, #settings-overlay::before, #stars-overlay::before, .fb::before {
+  content:""; position:absolute; inset:auto 0 0; height:3vw; background:var(--checks); pointer-events:none;
 }
-/* Cars: four tiles across the page, the same grid the race page's races run in.
-   ONE shape for both pages and at every size — a picker that is a 2x2 here and a
-   rail there is a picker the player has to re-read on a different phone.
-
-   The rows are minmax(0, 1fr), not 1fr, for the reason .racelist's are: a bare
-   1fr carries a MIN-CONTENT floor, which here is a 5:4 render at the column's
-   full width plus a name and a stat block, and that is more height than a
-   landscape phone has. With the floor lifted the row takes the height there is
-   and the render shrinks to fit (see .car-opt__view). */
-.carpick {
-  display: grid; grid-template-columns: repeat(4, minmax(0, 1fr));
-  grid-auto-rows: minmax(0, 1fr);
-  gap: 0.55rem;
+.lobby-top, .lobby-go, .lobby-me { display:flex; align-items:center; }
+.lobby-top { grid-area:top; position:relative; }
+.lobby-me { padding-inline:.45vw; max-width:32%; gap:1.1vw; min-width:0; }
+#lobby.is-host .lobby-me::after {
+  content:'Host'; font-size:clamp(11px,1.66vw,22px); font-weight:880; color:var(--ink-2);
+  background:url('../assets/pit-pass/crown.svg') left center / 1.18em no-repeat; padding-left:1.48em;
 }
-/* Every race there is, in one grid: five cups then three random runs, four
-   across and two down. Four columns rather than the two this had while it was a
-   list in half the page — the page's whole width is the grid's now, and at two
-   columns the eight tiles wanted four rows out of a track that has three.
-   The rows are minmax(0, 1fr), not 1fr, for the reason .carpick's are: a bare
-   1fr carries a min-content floor, and here that floor is a name plus a star
-   row, which on a short phone would push the last row into a scroll nobody
-   would guess was there. */
-.racelist {
-  display: grid; grid-template-columns: repeat(4, minmax(0, 1fr));
-  grid-auto-rows: minmax(0, 1fr);
-  gap: 0.55rem;
+.lobby-heading, .lobby-launch {
+  position:absolute; left:50%; translate:-50% 0; white-space:nowrap; pointer-events:none;
 }
-
-/* -- the action row -------------------------------------------------------- */
-/* One slim row along the bottom: the note far LEFT, the buttons far RIGHT. The
-   corner is where the thumb already is in landscape, and buttons sized to their
-   labels rather than a full-width bar is what let the choices take the width.
-
-   FLUSH RIGHT, which it could not be while it was the only thing on this row:
-   the latency chip has held the bottom-right on every screen since before this
-   layout, so the row reserves the chip's own strip (.latency is
-   max(--safe-right, 3.4rem) wide) and butts up against it. The page's side gutter
-   already pays part of that, so only the difference is added here.
-   scripts/lobby-fit-check.mjs is what keeps the two from ever meeting.
-
-   Right-aligned is also what pins the primary button: it is the SAME element on
-   both lobby pages with a different face, so anything that centres it moves it
-   when the back chip appears beside it — you press "Select race" and "Start
-   race" lands somewhere your thumb isn't. Anchored to the right edge, nothing
-   arriving on its left can shift it (tests/e2e/lobby-feedback.spec.js pins this
-   to the pixel). */
-.lobby-go {
-  grid-area: go;
-  display: flex; align-items: center; justify-content: flex-end; gap: 0.6rem;
-  /* A .btn's own height (its line plus its padding, theme.css), held whether a
-     button is showing or not: a phone with nothing to press ("You're in the
-     next race!") gets the same choices row as everyone else, rather than tiles
-     that grow into the space the buttons would have had. */
-  min-height: calc(1.15rem * (1.1 + 2 * 0.85));
-  padding-right: max(0px, calc(max(var(--safe-right), 3.4rem) + 0.3rem - var(--edge-right)));
+.lobby-heading, .join-heading, .settings-title, .results-title, #pause-overlay h2 {
+  font:1000 min(3.55vw,8dvh)/1 var(--font-display);
+  text-transform:uppercase; letter-spacing:-.045em; transform:skewX(-8deg);
 }
-.lobby-go .btn {
-  flex: none; width: auto; min-width: 11rem; padding-inline: 1.5rem; margin: 0;
+.lobby--race .lobby-heading { font-size:min(3vw,6.6dvh); top:0; }
+.lobby-heading span+span, .lobby--race .lobby-heading span:first-child, .lobby-launch, .race-key { display:none; }
+.lobby--race .lobby-heading span+span, .lobby--race .lobby-launch { display:block; }
+.lobby--race .lobby-launch {
+  font:850 min(1.52vw,3.55dvh)/1 var(--font-body); text-transform:none; letter-spacing:0;
+  background:none; bottom:0; padding:0; color:var(--mint-ink);
 }
-/* the chip is sized by its label, not by the forward button's floor — it has to
-   read as the smaller, quieter half of the pair */
-.lobby-go .lobby-back {
-  min-width: 0; padding-inline: 1rem 1.2rem;
-  display: inline-flex; align-items: center; gap: 0.35rem;
-}
-/* DRAWN, not the ‹ glyph: the font's sits low and off its own centre. */
-.back-glyph {
-  width: 0.55em; height: 0.9em; flex: none;
-  fill: none; stroke: currentColor; stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round;
-}
-/* The stepper's forward face ("Select race") — blue, so brand green stays "go". */
-.btn--step { --btn-bg: var(--blue); }
-
-/* No picker (non-host, or the catalog hasn't landed) needs no rule of its own:
-   a hidden #trackpick takes .lobby-race's whole subtree with it, the `pick` area
-   is filled by the car half, and renderReadyFoot leaves the back chip hidden.
-   The grammar is the same one; only the stepper collapses. */
-
-/* Narrow screens: the landscape row heights leave the CAR page cramped — it
-   goes back to PAGE scrolling (a pinned action row would leave the middle
-   almost no height). The order is the landscape one, which is already top to
-   bottom: ribbon, choices, the way on. The race page stays pinned, four across
-   and two rows down at every width: its tiles give up their band before they
-   would push the page into a scroll (.mode-opt__band). */
-@media (max-width: 620px) {
-  #lobby:not(.lobby--race) {
-    height: auto;
-    grid-template-rows: auto;      /* every row sizes to content when the page scrolls */
-    row-gap: 1rem;
-  }
-  /* The note gets a line of its own rather than competing with the buttons for
-     a width that isn't there — and it can wrap, the page having height to spare
-     once it scrolls. */
-  .lobby-go { flex-wrap: wrap; }
-  #ready-note {
-    flex: 1 1 100%; margin-inline: 0; text-align: center;
-    white-space: normal; text-overflow: clip;
-  }
-  /* Two across, not four: a quarter of this tier's width is not a tap target
-     for a tile carrying a render, a name AND four rated rows. The rows size to
-     CONTENT — `1fr` rows against an auto-height track collapse. */
-  .carpick {
-    overflow-y: visible;
-    grid-template-columns: repeat(2, minmax(0, 1fr)); grid-auto-rows: auto;
-  }
-}
-
-/* Stepping between the two lobby pages. The primary button is the same element
-   with a different face, so something has to say "the page changed" or the
-   label appears to mutate under the thumb that pressed it. The content fades
-   in; the corner does not move, animate or fade, because it is the fixed point
-   the finger is already on. */
-@keyframes lobby-step-in { from { opacity: 0; } to { opacity: 1; } }
-
-#lobby.lobby--step .carpick,
-#lobby.lobby--step .racelist,
-#lobby.lobby--step .race-key {
-  animation: lobby-step-in 0.16s ease-out;
-}
-@media (prefers-reduced-motion: reduce) {
-  #lobby.lobby--step .carpick,
-  #lobby.lobby--step .racelist,
-  #lobby.lobby--step .race-key { animation: none; }
-}
-
-/* Player identity — your name in your livery, leading the ribbon.
-   ONE rule for both screens, because it is one chip: it sits in the same corner
-   in the lobby and in the race, and the lobby -> game transition must not move
-   or resize it. It was two identical rules for a while and they drifted the
-   moment a short-viewport tier touched only one of them — the race chip went to
-   1rem while this one stayed at 1.4rem, on the very phones where the two screens
-   are closest together. The padding is tuned so the sticker's height lands on
-   the icon buttons beside it (.settings-btn / .hud-btns, sized by one rule for
-   the same reason). */
-.lobby-me { display: flex; min-width: 0; max-width: 70%; }
-/* Both are BUTTONS — in the launcher a tap renames, in a browser main.js
-   disables them into plain labels. So in a browser the name is a LABEL, your
-   livery as a tint with the name in it, and only where a tap does something
-   does it become a button: your livery solid with the name in white, the TV's
-   name tag over your car, with the action's press. */
-.lobby-me__name, .hud-name {
-  font-family: var(--font-display); font-weight: 600; font-size: 1.4rem; line-height: 1;
-  color: color-mix(in srgb, var(--car, var(--brand)) 78%, #1B1830);
-  background: color-mix(in srgb, var(--car, var(--brand)) 20%, #fff);
-  border: 0; border-radius: var(--r-pill);
-  padding: 0.5em 0.8em; text-align: left;
-  min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
-  transition: transform var(--press-up), filter var(--press-up);
-}
-.lobby-me__name:enabled, .hud-name:enabled {
-  cursor: pointer; color: #fff; background: var(--car, var(--brand));
-}
-.lobby-me__name:enabled:active, .lobby-me__name.held, .hud-name:enabled:active, .hud-name.held {
-  transform: scale(0.96); filter: brightness(0.9);
-  transition: none;
-}
-
-/* THE TILE, for both of them. A car and a race tile are different components
-   with one body and one press: a CHOICE, white with the edge. It was
-   byte-identical blocks until the duration moved and every one of them had
-   to be found; one rule is one place to change it.
-   Each tile has ONE colour, the one its pick wears: a car your livery, a race
-   its cup's (trackPicker.js sets --tile-c, --tile-wash and --tile-press on
-   each). A finger on a tile squashes it and washes it pale in that colour, so
-   the press already says what the pick will look like. The PICKED tile is
-   washed deeper and its edge turns into a ring of the colour, deep enough to
-   tell a sand tile from a white one. It does not squash: a pick must move no
-   tile's box (lobby specs pin that). */
-.car-opt, .mode-opt {
-  border: 0; border-radius: var(--r);
-  box-shadow: inset 0 0 0 2px var(--edge);
-}
-.car-opt {
-  --tile-c: var(--car, var(--brand));
-  --tile-wash: color-mix(in srgb, var(--tile-c) 36%, #fff);
-  --tile-press: color-mix(in srgb, var(--tile-c) 16%, #fff);
-}
-.car-opt:active:not(:disabled), .car-opt.held,
-.mode-opt:active:not(:disabled), .mode-opt.held {
-  transform: scale(0.97); background: var(--tile-press, var(--press));
-  transition: transform 0s, background 0s;   /* down NOW; see theme.css .btn */
-}
-/* Doubled classes: the tiles' own white background is declared further down.
-   A tap on the pick moves nothing and keeps its wash. */
-.car-opt.car-opt--mine, .mode-opt.mode-opt--mine,
-.car-opt--mine:active:not(:disabled), .car-opt--mine.held,
-.mode-opt--mine:active:not(:disabled), .mode-opt--mine.held {
-  transform: none; background: var(--tile-wash);
-  box-shadow: inset 0 0 0 3px color-mix(in srgb, var(--tile-c, var(--ink-2)) 82%, #1B1830);
-}
-
-/* ---- car picker: the CAR page ----
-   Every car as a TILE in one grid, the same grid the race page's races run in:
-   the render on top, the name under it, its four named stat ratings at the foot
-   of the tile (shared/carPicker.js).
-
-   The render's box. It wears NO card of its own and takes whatever height the
-   tile has left once the name and the bars have theirs, which is what lets one
-   grid shape serve a 430px screen and a 232px one — the render is the part with
-   give. `relative` is what the outgoing render hangs off while it fades.
-
-   The basis is ZERO rather than `auto` so this box is the leftover height and
-   nothing else. On `auto` its basis would be its own CONTENT — the thumbnail,
-   an aspect-ratio box that takes its height FROM this box — and the two would
-   be sizing each other. Both engines currently settle that loop the same way
-   and the geometry spec passes either spelling, so this is not a bug fix; it is
-   the one of the two that isn't circular. */
-.car-opt__view {
-  flex: 1 1 0; min-height: 0; align-self: stretch;
-  /* BOTTOM-aligned, not centred, for the pixel or two the cap below can leave:
-     slack under the wheels is the gap before the name, where the same slack
-     above the roof is just the tile's own air. */
-  display: flex; align-items: flex-end; justify-content: center;
-  position: relative;
-}
-/* The render is sized by the ROW and capped by its column, so it shrinks with
-   the tile on a short screen instead of setting a floor the tile cannot go
-   under. That cap is the whole difficulty: `aspect-ratio` with a height AND a
-   max-width does not letterbox, it OBEYS BOTH — the box keeps the full height,
-   takes the capped width, and stops being 5:4. The still inside it is
-   object-fit: contain and rides that out; the TURNTABLE is a background-image
-   sized in percentages (carThumbs.js writes SPIN_FRAMES * 100%), so it stretches
-   with the box. The spinning car went visibly narrow on exactly the shapes where
-   a tile is taller than 5:4 is wide, which is most of them once the page's foot
-   went and the tiles got its height.
-   So the box is sized from BOTH of its container's axes at once and is never
-   capped afterwards: whichever of the two runs out first decides, and the ratio
-   holds. cq units are the only way to ask a flex item's own box that question;
-   the @supports is the fallback path (the cap, and its stretch) for an engine
-   without them.
-
-   The ratio is the CROPPED one below, not the frame's own 5:4. */
-.car-opt .carthumb { height: 100%; width: auto; max-width: 100%; }
-@supports (width: 1cqh) {
-  .car-opt__view {
-    container-type: size;
-    /* …AND NEVER TALLER THAN THE RENDER CAN USE. Above about 430px of viewport
-       height the render is WIDTH-bound — it has all of the tile's width and
-       cannot take more — so every further pixel of tile height was landing in
-       this box as dead space: 90px of it at 1024x500, 182px at 1180x620, all of
-       it above the car. The cap hands that height back to the TILE, which
-       centres the whole group in it (.car-opt), so the air ends up split evenly
-       above and below three blocks that stay snug — rather than pooling in one
-       hole at the top.
-       The number is the render's own: at 125:97 a full-width render is
-       0.776 of the tile's content width, and `cqw` here is .car-opt's content
-       box (the tile's padding is already out of it). Below that height the cap
-       never binds and the render is height-bound exactly as before. */
-    max-height: calc(100cqw * 97 / 125);
-  }
-  /* The crop ratio the other way up, and SPELLED rather than transcribed: this
-     is the reciprocal of the max-height above it, and a hand-worked decimal is
-     how the two drift. It was 137.36 for a while, which is 125/91 — a percent
-     too tall, enough to push the render a pixel past its box on the short
-     tiers, where the box is what the tile has left. */
-  .car-opt .carthumb { width: min(100cqw, calc(100cqh * 125 / 97)); height: auto; max-width: none; }
-}
-
-/* The tile CROPS the frame's baked bottom padding. Every thumbnail is a 5:4
-   transparent PNG with the car fitted inside it by the bake
-   (scripts/capture-car-thumbs.js: horizontal from the bounding SPHERE so a yaw
-   spin doesn't jitter, vertical from the bbox with slack), and what that leaves
-   under the wheels is air. On a tile that is a gap between the car and its name
-   — an uneven one, which is what makes it read as a mistake rather than as
-   spacing. Cropping here rather than re-baking is deliberate: the frames are
-   shared with the display's lobby and the shelf art, the horizontal fit is
-   already tight (2.3% on Bolt), and re-fitting the vertical would re-judge the
-   whole roster's framing for a phone's tile.
-
-   HOW DEEP the crop may go is set by the TURNTABLE, not by the hero still, and
-   that is the whole subtlety. The ground shadow is the car's top-down
-   silhouette parented to the spin, so it sweeps: a car is far longer than it is
-   wide, and side-on its shadow reaches much further down the frame than it does
-   at the hero's front-3/4. Every car therefore leaves more air under its still
-   than under its worst turntable frame, so a crop fitted to the stills — which
-   is what this was, and why the shadow came off — severs it every time that
-   frame comes round. Measure the STRIPS before touching this number (lowest
-   non-transparent row, every cell) and leave a little under the roster's worst
-   frame: the still is the one case that cannot be the binding one.
-   The window is 125:97 and both layers are drawn at the full frame INSIDE it,
-   anchored top — so the still keeps object-fit: contain and the turntable keeps
-   its percentage cells, and neither knows it has been cropped. */
-.car-opt .carthumb { aspect-ratio: 125 / 97; overflow: hidden; }
-.car-opt .carthumb__still,
-.car-opt .carthumb__spin { bottom: auto; height: 103.093%; }
-
-/* Picking a car swaps that tile's render for a spinning one (and the tile you
-   left for a still). The swap you SEE here is the second one: the outgoing
-   turntable lies over the incoming still and fades off it, so a tile never
-   shows an empty frame and the arriving render never has to come from blank.
-   (It used to be a cut — worse than a cut, since a rebuilt thumb re-ran its own
-   still→spin handoff and flashed a static frame before settling.)
-   The other direction does not reach this class at all: a turntable opens on
-   frame 0, which is the still it is replacing, and fading identical translucent
-   layers over each other only doubles the car's ground shadow. carPicker.js
-   holds that rule.
-   Laid out exactly as the live render is — same letterboxed width (it carries
-   .carthumb, so the sizing rules above are its too), centred, and sitting on the
-   view's floor like the live one — so the two sit on top of each other rather
-   than one jumping. Stretching it edge to edge was near enough while the box
-   filled its column and is not now.
-   NOT a fade toward the paper: the replacement is already underneath at full
-   opacity, so the pixel beneath the fade is never the page. That was tried on
-   the race page's old cup panel and read as a white flash between two cups. */
-@keyframes swap-out { from { opacity: 1; } to { opacity: 0; } }
-.carthumb--out {
-  position: absolute; left: 50%; bottom: 0; transform: translateX(-50%);
-  pointer-events: none;
-  animation: swap-out 0.14s ease-out forwards;
-}
-@media (prefers-reduced-motion: reduce) {
-  .carthumb--out { animation: none; opacity: 0; }
-}
-
-/* The stat ratings — four NAMED rows, each five die-cut pips with the earned
-   ones filled in the player's livery so the block reads as "theirs". Normalised
-   across the roster in JS (shared/carPicker.js).
-
-   A two-column GRID, not four flex rows: the labels are different lengths and
-   the pips have to start on one line down the tile, or the block reads as four
-   unrelated things. Every tile has the same four words, so the label column
-   lands at the same width on all of them without being told to.
-
-   Pips, not a continuous fill, and that is the second answer here. The first was
-   full-width bars with the fill floored at 66% (every car reads as capable, the
-   real spread in the top third) and their names as a key in the page's foot: two
-   problems, one shape. A fill between 66% and 100%, on four separate tiles, is a
-   difference the eye has to MEASURE — pips are counted. And a key in the foot
-   made the reader carry four words up the page to four unlabelled bars, which
-   only ever worked because the key was a column in the bars' own order. Named
-   rows of countable pips need neither trick. */
-.car-opt__stats {
-  flex: none; align-self: stretch; width: 100%;
-  display: grid; grid-template-columns: auto minmax(0, 1fr);
-  align-items: center; gap: 0.2rem 0.3rem;
-}
-.stat__lab {
-  min-width: 0; white-space: nowrap; line-height: 1;
-  font-weight: 800; font-size: 0.72rem; color: var(--ink-2);
-  text-transform: lowercase;
-  /* Ragged LEFT, flush against the pips: the tile centres its text (the name is
-     centred on the render) and a centred label leaves a gap that reads as a
-     column break between a word and the row it names. */
-  text-align: right;
-}
-/* The pips share the row's leftover width evenly, so a longer label narrows all
-   five rather than pushing the last one off the tile. */
-.stat__pips { display: flex; gap: 2px; min-width: 0; }
-.stat__pips > i {
-  flex: 1 1 0; min-width: 0; height: 8px;
-  border-radius: 4px;
-  background: var(--hairline);
-  /* Picking a car RE-RATES all four rows, and the pips light rather than cut:
-     the block exists to be compared, and a change you can see happen is the
-     comparison. Only possible because the block is dressed rather than rebuilt
-     (shared/carPicker.js). Slower than the render's cross-fade above it on
-     purpose: the fade is covering a change, this one IS the change. */
-  transition: background 0.22s ease-out;
-}
-.stat__pips > i.is-on { background: var(--car); }
-@media (prefers-reduced-motion: reduce) {
-  .stat__pips > i { transition: none; }
-}
-
-/* One model as a tap target: a COLUMN — the render taking whatever height is
-   left, the name under it, the rated rows at the foot. The same sticker a race tile
-   is, and in the same grid, so stepping between the two lobby pages moves
-   nothing structural. */
-.car-opt {
-  position: relative; cursor: pointer; min-width: 0; min-height: 0;
-  /* An inline-size container so the render's box can be capped against the
-     TILE's width (see .car-opt__view). Inline-size only: the tile's width is a
-     grid track and never depends on its contents, where its HEIGHT is what the
-     contents are being measured against. */
-  container-type: inline-size;
-  /* CENTRED, which is what the cap above is for: whatever height the tile has
-     over what its three blocks need is split evenly above and below them,
-     instead of all of it sitting on top of the car. */
-  display: flex; flex-direction: column; align-items: center;
-  justify-content: center; gap: 0.3rem;
-  padding: 0.4rem 0.45rem 0.5rem;
-  background: var(--surface);
-  transition: transform var(--press-up), background 0.08s;
-}
-/* Stacked (max-width: 620px), .carpick's rows are `auto`: a height:100% render
-   and the row that contains it would each be waiting on the other, and both
-   settle at nothing. Sized by its column there instead — and the size container
-   has to go with it, since size containment means the box CANNOT be measured
-   from what is in it, which is the only thing left to measure it from here. */
-@media (max-width: 620px) {
-  /* max-height goes too: the render IS the box's content here, so a cap at its
-     own height is at best a no-op and at worst a rounding error's worth of clip. */
-  .car-opt__view { flex: none; container-type: normal; max-height: none; }
-  .car-opt .carthumb { height: auto; width: 100%; max-width: 100%; }
-}
-/* The car's name. Sized and clipped exactly like a race tile's name, because on
-   this page it IS one — one line, though, since a car's name is one word and
-   there is no second line to reserve. */
-.car-opt__name {
-  flex: none; min-width: 0; max-width: 100%;
-  font-family: var(--font-display); font-weight: 700; font-size: 1.25rem;
-  color: var(--ink);
-  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
-}
-
-/* Pressed: the tile squashes and washes in its own colour (the shared tile
-   rule above), springing back at the theme's own --press-up, so a tile presses
-   like every other control on the page. The duration was never the
-   reason this read as missing: the tile was being destroyed mid-animation by
-   its own tap (see buildModePicker). */
-/* locked grid (player is READY): the pick stands, the alternatives recede.
-   pointer-events off so a tap on a locked tile falls through to the grid
-   container, where main.js answers with the "tap Ready ✓ to change" hint —
-   a dead tap on a visible control otherwise just reads as broken. */
-.car-opt:disabled { cursor: default; pointer-events: none; }
-.car-opt:disabled:not(.car-opt--mine) { opacity: 0.45; box-shadow: none; background: var(--surface-2); }
-/* the hint's pointer: wiggle the held-down ready button sideways (keeping its
-   is-pressed squash) so the eye lands on the thing that unlocks the strip */
-@keyframes btn-nudge {
-  0%, 100% { transform: scale(0.96); }
-  25% { transform: translateX(-5px) scale(0.96); }
-  75% { transform: translateX(5px) scale(0.96); }
-}
-.btn--nudge { animation: btn-nudge 0.2s 2; }
-/* The car pick's wash (the shared tile rule) stops short of loud because a
-   car tile has a render sitting on it, and the four car models are coloured
-   green / orange / blue / purple, the same four liveries a player picks from:
-   a full-strength fill sinks the matching model into it. */
-/* Beside the corner's buttons, on the action row: why it's gated / who we're
-   waiting on. A sticker chip in the row's own flow, taking the width the buttons
-   don't want — it used to hang ABOVE them, out of flow, which kept it from
-   moving the button but made the row reserve a second row's worth of paper for a
-   note that is usually absent. On the row, an empty note costs nothing and a
-   long one has the whole left half rather than one button's width.
-
-   CENTRED in that leftover width, by an auto margin on EACH side: flush left it
-   sat under the first tile of the grid with a page of paper between it and the
-   thing it explains, and a chip alone against the left edge reads as a fifth
-   corner rather than as part of the row. The two autos are also what keep the
-   buttons pinned right — auto margins eat all the free space, so the note
-   growing or vanishing moves nothing but itself. Hidden by :empty
-   (renderReadyFoot clears it rather than toggling a class). */
-#ready-note {
-  margin-inline: auto; min-width: 0;
-  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
-  color: var(--ink-2); font-weight: 800; font-size: 1.05rem;
-  padding: 0.2em 0.4em;
-}
-#ready-note:empty { display: none; }
-/* Host name in the wait text — tinted in their livery colour (set inline from
-   CAR_COLORS), heavier weight so the colour reads as intentional. */
-.host-name { font-weight: 800; }
-
-/* ---- mode picker: the RACE page ----
-   The host's second lobby page, and the whole of it: every race as a TILE in one
-   grid — the cups in ladder order with their stars, the locked Playroom in
-   place, the three random runs after them. Nothing under it; what the stars mean
-   is the star count up in the ribbon (.race-key__total). Host only (everyone else sees the
-   pick on the big screen).
-
-   It lands in #lobby's `pick` area directly, the wrappers between being
-   display:contents. The one cost of a grid over a single column: the cups are a
-   difficulty ladder, and columns make that order zigzag instead of running
-   straight down. */
-
-/* A tile is a white choice (the shared tile rule above) carrying three rows: a
-   BAND in the cup's colour with the cup's four circuits drawn on it in white
-   (a random run draws its shape instead, a locked cup its padlock), the name,
-   and the trail (stars, the run's hint, or unlock progress). The band is the
-   row that flexes: the tile's height is the grid row's, so the band takes
-   everything the name and trail leave, and its art grows with it. That is
-   what gives every tile one shape at every size.
-   The pick is your livery ring alone.
-   The tile is a SIZE container (its height is always the grid row's, the race
-   page never scrolling) so the band can give way to it, below. */
-.mode-opt {
-  container: race-tile / size;
-  position: relative;
-  display: flex; flex-direction: column; align-items: stretch;
-  min-height: 0; gap: 0.35rem;
-  cursor: pointer; padding: 0.4rem 0.4rem 0.5rem;
-  background: var(--surface);
-  transition: transform var(--press-up), background var(--press-up);
-}
-.mode-opt:disabled { cursor: default; }
-/* "Free now" rides the tile's top edge like a sticker tab, kept inside the
-   grid's 0.4rem bleed so the list's top edge does not cut it off. */
-.mode-opt__tab { position: absolute; top: -0.4rem; right: 0.6rem; z-index: 1; --c: var(--green); font-size: 0.62rem; }
-/* A SIZE container, so the art inside can be sized off the band's own box:
-   the four circuits stay ONE row at every size and shrink with the band. */
-.mode-opt__band {
-  flex: 1 1 0; min-height: 0;
-  container-type: size;
-  border-radius: calc(var(--r) - 0.4rem);
-  display: grid; place-items: center; overflow: hidden;
-  background: var(--surface-2);
-}
-.mode-opt__art {
-  --gap: 0.4rem;
-  display: grid; grid-auto-flow: column; gap: var(--gap); place-items: center;
-}
-/* The circuits as icons: the casing alone, in white, no field and no dot. */
-.mode-opt__art .track-map {
-  --s: min(78cqh, (88cqw - 3 * var(--gap)) / 4);
-  width: var(--s); height: var(--s);
-  background: none; border-radius: 0;
-}
-/* The band is what gives on a short tile. Once it would be under ~20px its
-   circuits are outlines nobody can read, so it goes and the name and trail
-   centre in the tile. Measured on the tile, not the viewport: the host's
-   waiting note can take a row of its own and shorten every tile. */
-@container race-tile (max-height: 4.9rem) {
-  .mode-opt__band { display: none; }
-  .mode-opt__name { margin-top: auto; }
-  .mode-opt__sub, .mode-opt .starrow { margin-bottom: auto; }
-}
-.mode-opt__band .track-map__casing { stroke: #fff; stroke-width: 22; }
-.mode-opt__band .track-map__road, .mode-opt__band .track-map__start { display: none; }
-.mode-opt__icon {
-  width: min(62cqh, 3.2rem); height: min(62cqh, 3.2rem);
-  fill: none; stroke: var(--ink-3); stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round;
-}
-/* The tour's band is the cups' colours, so its globe is white like theirs. */
-.mode-opt__band[style*="gradient"] .mode-opt__icon { stroke: #fff; }
-/* Locked: out of reach, so flat grey with no edge, the band empty but for its
-   padlock, the trail showing unlock progress. Still a thing you press (it
-   opens the stars popup that says what unlocks it), so it still squashes. */
-.mode-opt.mode-opt--locked { background: var(--surface-2); box-shadow: none; }
-.mode-opt.mode-opt--locked:active:not(:disabled), .mode-opt.mode-opt--locked.held {
-  background: #DCE0E8;
-}
-.mode-opt--locked .mode-opt__band { background: #DADEE6; }
-.mode-opt--locked .mode-opt__name { color: var(--ink-3); }
-.mode-opt__name {
-  min-width: 0; text-align: center;
-  font-family: var(--font-display); font-weight: 600; font-size: 1.2rem; line-height: 1.15;
-  color: var(--ink);
-  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
-}
-/* Both trails are one centred row, so the padlock inside the locked one sits
-   with its count rather than out at the tile's edge. A fixed height, so a
-   row of stars and a line of text are the same row. */
-.mode-opt__sub, .mode-opt .starrow {
-  display: flex; align-items: center; justify-content: center; height: 1.1rem;
-}
-.mode-opt__sub { font-weight: 800; font-size: 0.85rem; color: var(--ink-3); }
-.mode-opt .starrow { font-size: 0.95rem; gap: 0.14em; }
-/* Sized off the TRAIL's font rather than the name's, so it sits with the
-   numbers it qualifies. */
-.mode-opt .lock-glyph {
-  flex: none; width: 0.88rem; height: 0.88rem; margin-right: 0.3rem;
-}
-.mode-opt .lock-glyph path { stroke: var(--ink-3); }
-.mode-opt .lock-glyph rect { fill: var(--ink-3); }
-/* Small landscape phones already drop the ROOT font to 14px (top of this file),
-   but the tile does not narrow in proportion, so the names step down a tier
-   at the same breakpoint. */
-@media (max-height: 360px), (max-width: 700px) {
-  .mode-opt__name, .car-opt__name { font-size: 1.08rem; }
-}
-/* The couch's star count in the race page's top RIBBON, as a tappable chip:
-   it opens the stars popup (#stars-overlay), which is where what a star is
-   worth gets explained. A key of finish / top 3 / win used to sit beside the
-   count, and the two read as one thing. */
-/* It is the gear's kind of button — it opens a popup over this page rather than
-   moving to another — so it IS an .icon-btn, the gear's height and widened to
-   its text, and it shares the gear's pill. Moving between pages stays the
-   bottom corner's .btn. */
+.lobby-keys { margin-left:auto; }
+.pit-pass .lobby-keys, .pit-pass .hud-btns { gap:1px; }
+#game { padding-inline:max(3vw,var(--edge-left)) max(3vw,var(--edge-right)); }
+.pit-pass .lobby-keys .icon-btn { border-radius:50%; }
+.lobby--race .race-key { display:flex; }
 #race-key .race-key__total {
-  flex: none; width: auto; height: var(--corner-btn); padding: 0 0.85rem;
-  font-family: var(--font-display); font-weight: 700; font-size: 1.15rem;
+  width:auto; padding-inline:1.4vw; font:950 clamp(13px,2vw,24px)/1 var(--font-display); border-radius:99px;
 }
-.race-key__total .starrow { font-size: 1.1em; }
+.lobby-me__name, .hud-name, .result-driver {
+  position:relative; min-width:0; border:var(--pp-border); border-left:none;
+  background:white; color:var(--ink); text-align:left; font:1000 clamp(14px,2.42vw,30px)/1.7 var(--font-display);
+  border-radius:.52em; padding:0 .7em 0 2.64em; transform:skewX(-7deg); white-space:nowrap;
+  overflow:hidden; text-overflow:ellipsis; display:block;
+}
+.lobby-me__name::before, .hud-name::before, .result-driver::before {
+  content:var(--seat,'P1'); position:absolute; inset:0 auto 0 0; background:var(--car);
+  width:2.44em; font-size:.86em; display:grid; place-items:center;
+}
+.hud-name { max-width:26%; }
+.lobby-me__name:enabled, .hud-name:enabled { cursor:pointer; }
+.lobby-me__name:active, .hud-name:active { scale:.96; }
+.lobby-car,.lobby-race,.trackpick,.trackpick__strip { display:contents; }
+.lobby--race .lobby-car, #lobby:not(.lobby--race) .lobby-race { display:none; }
+.carpick, .racelist {
+  grid-area:pick; display:grid; gap:min(1vw,2.1dvh); min-width:0; min-height:0;
+  overflow-y:auto; grid-template-columns:repeat(4,minmax(0,1fr)); grid-auto-rows:minmax(0,1fr);
+}
+.racelist { grid-template-columns:repeat(15,minmax(0,1fr)); grid-template-rows:1.86fr 1fr; }
+.lobby-go {
+  grid-area:go; justify-content:space-between; gap:1vw;
+  padding-right:max(0px,calc(max(var(--safe-right),3.4rem) + .3rem - max(3vw,var(--edge-right))));
+  min-height:clamp(36px,11.8dvh,66px); color:var(--ink-2);
+  font-size:clamp(12px,min(1.91vw,4.51dvh),23px); font-weight:820;
+}
+.host-name { font-weight:950; color:color-mix(in srgb,var(--host-color,var(--ink)) 50%,var(--ink)); }
+.lobby-go .btn { flex:none; margin:0; width:auto; height:100%; min-height:inherit; font-size:1.28em; padding:0 .95em; }
+#ready-btn { margin-left:auto; min-width:10em; }
+#ready-btn.is-pressed::after, #leavecup-btn:not(.hidden) + #newgame-btn::after { display:none; }
+#lobby-back { order:-1; display:inline-flex; align-items:center; gap:.45em; min-width:5.7em; justify-content:center; }
+.back-glyph { width:.55em; height:.9em; fill:none; stroke:currentColor; stroke-width:2.6; }
+#pick-summary,#ready-note { flex:1; text-align:center; }
+#car-summary { background:url('../assets/pit-pass/wheel.svg') left center / 1.2em no-repeat; padding-left:1.58em; }
+#pick-summary { display:flex; align-items:center; justify-content:center; gap:.55em; }
+#pick-summary svg { width:2em; }
+#ready-note { min-width:0; text-wrap:balance; }
+#ready-note:empty, #ready-note:not(:empty) ~ :is(#pick-summary,#car-summary),
+.lobby--race #car-summary, #lobby:not(.lobby--race) #pick-summary { display:none; }
+@keyframes lobby-step-in { from { opacity:0; } to { opacity:1; } }
+@media (prefers-reduced-motion:no-preference) {
+  .lobby--step :is(.carpick,.racelist,.race-key) { animation:lobby-step-in .16s ease-out; }
+}
+@keyframes btn-nudge {
+  0%,100% { transform:scale(.96); }
+  25% { transform:translateX(-5px) scale(.96); }
+  75% { transform:translateX(5px) scale(.96); }
+}
+.btn--nudge { animation:btn-nudge .2s 2; }
+
+.car-opt,.mode-opt {
+  position:relative; isolation:isolate; display:flex; flex-direction:column; align-items:center;
+  min-width:0; min-height:0; overflow:hidden; background:white; color:var(--ink);
+  border:var(--pp-border); border-radius:2vw; cursor:pointer;
+  transition:transform var(--press-up),background var(--press-up);
+}
+:is(.car-opt,.mode-opt):is(:active,.held):enabled { transform:scale(.97); transition:none; }
+:is(.car-opt,.mode-opt):focus-visible { outline:var(--focus-ring); outline-offset:-4px; }
+:is(.car-opt,.mode-opt)[aria-current] { outline:max(2px,.32vw) solid var(--red); outline-offset:min(-2px,-.32vw); }
+:is(.car-opt,.mode-opt)[aria-current]::after {
+  content:''; position:absolute; z-index:2; width:3.26vw; aspect-ratio:1; border-radius:100%;
+  right:.84vw; top:.8vw; background:var(--red) url('../assets/pit-pass/check.svg') center / 67% no-repeat;
+}
+.car-opt[aria-current]::after { left:.84vw; right:auto; }
+.car-opt:disabled { pointer-events:none; }
+.car-opt:disabled:not([aria-current]) { opacity:.64; }
+.car-opt { justify-content:center; container-type:inline-size; gap:1dvh; padding:1.55dvh 1.25vw; }
+.car-opt:nth-child(1) { --wash:#d1f6e5; }
+.car-opt:nth-child(2) { --wash:#ffd5c8; }
+.car-opt:nth-child(3) { --wash:#d8e2ff; }
+.car-opt:nth-child(4) { --wash:#efdefb; }
+.car-opt::before, .mode-opt:not(.mode-opt--run)::before {
+  content:''; position:absolute; inset:0 0 40%; z-index:-1;
+  background:var(--wash,var(--sky)); clip-path:polygon(0 0,100% 0,100% 78%,0 100%);
+}
+.car-opt::before {
+  background:linear-gradient(112deg,transparent 71%,#ffffff48 71% 76%,transparent 76% 79%,#ffffff48 79% 81%,transparent 81%),var(--wash);
+}
+.car-opt__view {
+  flex:1; position:relative; align-self:stretch; min-height:0; max-height:77.6cqw;
+  display:flex; align-items:flex-end; justify-content:center; container-type:size;
+}
+.car-opt .carthumb { width:min(100cqw,calc(100cqh * 125 / 97)); height:auto; aspect-ratio:125 / 97; }
+@keyframes swap-out { from { opacity:1; } to { opacity:0; } }
+.carthumb--out { position:absolute; left:50%; bottom:0; translate:-50%; pointer-events:none; animation:swap-out .14s ease-out forwards; }
+@media (prefers-reduced-motion:reduce) { .carthumb--out { animation:none; opacity:0; } }
+.car-opt__name { font:1000 min(3.22vw,7.2dvh)/1 var(--font-display); letter-spacing:-.04em; transform:skewX(-8deg); text-transform:uppercase; }
+.car-opt__stats { width:100%; display:grid; grid-template-columns:auto 1fr; align-items:center; gap:1dvh .58vw; }
+.stat__lab { font:850 min(1.55vw,3.78dvh)/1 var(--font-body); text-align:left; color:var(--ink-2); }
+.stat__pips { display:flex; gap:.28vw; }
+.stat__pips i { flex:1; height:min(1vw,2dvh); background:#d6e0e9; border-radius:.2vw; transform:skewX(-10deg); transition:background .16s; }
+.stat__pips .is-on { background:#526e8c; }
+.car-opt--mine .is-on { background:#da3e29; }
+.mode-opt {
+  grid-column:span 3; gap:.7dvh; padding:.9dvh .2vw 1.6dvh;
+  font:900 min(1.8vw,4.2dvh)/1.1 var(--font-display);
+}
+.mode-opt[data-mode=beach] { --wash:#cef0f4; }
+.mode-opt[data-mode=snow] { --wash:#c6e4ff; }
+.mode-opt[data-mode=backyard] { --wash:#d2f3dd; }
+.mode-opt[data-mode=canyon] { --wash:#f6ddd7; }
+.mode-opt[data-mode=rooftop] { --wash:#e6e3fc; }
+.mode-opt:not(.mode-opt--run)::before { bottom:36%; }
+.mode-opt:not(.mode-opt--run) .mode-opt__band { flex:1; min-height:0; width:100%; background:none !important; }
+.mode-opt__art { display:flex; width:100%; height:100%; align-items:center; justify-content:center; }
+.mode-opt .cup-model { height:107%; max-width:95%; }
+.mode-opt__name { line-height:1.32; font-size:1.24em; font-weight:1000; letter-spacing:-.04em; white-space:nowrap; max-width:100%; overflow:hidden; text-overflow:ellipsis; }
+.mode-opt--mine .mode-opt__name { color:#b82e1c; }
+.mode-opt--locked { background:var(--surface-2); color:var(--ink-2); }
+.mode-opt--locked .cup-model { opacity:.94; }
+.mode-opt__tab { display:none; } /* accessible via aria-describedby, the ribbon carries the launch offer */
+.mode-opt .lock-glyph { width:1em; height:1em; margin-right:.25em; }
+.mode-opt :is(.mode-opt__sub,.starrow) { display:flex; align-items:center; justify-content:center; height:1.17em; }
+.mode-opt--run {
+  grid-column:span 5; display:grid; padding:0 1.65vw; justify-content:start;
+  grid-template-columns:auto minmax(0,1fr); grid-template-rows:auto auto;
+  align-content:center; text-align:left; gap:1dvh 1.6vw;
+}
+.mode-opt--run .mode-opt__name { font-size:1.36em; }
+.mode-opt--run .mode-opt__band { grid-row:1/3; width:min(6.16vw,14dvh); aspect-ratio:1; border-radius:1.52vw; overflow:hidden; }
+.mode-opt--run .mode-opt__art { background:#dfe3fd; }
+.mode-opt--run[data-mode=tour] .mode-opt__art { height:90%; }
+.mode-opt--run .mode-opt__sub { color:var(--ink-2); justify-content:start; }
+.mode-opt--run[data-mode=card] .mode-opt__art { background:#ddf0fc; }
+.mode-opt--run[data-mode=endless] .mode-opt__art { background:#e6dffb; }
+.mode-opt__icon { width:67%; height:67%; fill:none; stroke:var(--blue); stroke-width:2.25; stroke-linecap:round; stroke-linejoin:round; }
+.mode-opt--run[aria-current]::after { top:50%; translate:0 -50%; }
+@media(max-width:620px) {
+  #lobby:not(.lobby--race) { height:auto; grid-template-rows:auto auto auto; }
+  .carpick { grid-template-columns:repeat(2,minmax(0,1fr)); grid-auto-rows:auto; overflow:visible; }
+  .car-opt__view { flex:none; height:30dvh; }
+
+  #race-key .race-key__total { padding-inline:.65vw; }
+}
+
+
 /* ---- game / driving HUD ---- */
 /* No countdown here — the full HUD shows immediately so players can pre-steer
    while the display counts down 3..2..1..GO. Same paper backdrop as the lobby;
@@ -1081,29 +619,8 @@ html.app-offer-up body { background: var(--surface); }
 #game.mode-buttons .motion-tip { display: none; }
 
 /* ---- latency readout ---- */
-/* One-way latency (RTT/2), living in the bottom-right UNSAFE strip — it's a
-   passive readout (pointer-events:none), not chrome the player aims at, so it
-   OVERLAPS whatever is under it rather than reserving a strip of its own. That
-   is a decision, not an oversight: during a race every edge down there belongs
-   to a control, so the corner it holds on every other screen can only be kept by
-   the drive buttons giving up height for it — a bottom margin that matches no
-   other screen. The buttons keep the page's own margin instead, and the number
-   sits over the last few pixels of the right-hand one.
-   Which is why it carries a PAPER HALO. Bare ink was legible while it had a
-   strip to itself; overlapping, it lands on the pad's solid colour, ink on a
-   saturated red. The halo is not the pill that was
-   vetoed here before: no box, no border, nothing that reads as a control. It is
-   invisible against the paper it sits on everywhere else, and it is the only
-   thing separating the number from the pad during a race. The element is a box as wide
-   as that strip (--safe-right) with the number CENTRED in it; the 3.4rem floor
-   means a thin/absent inset pushes the box into safe content rather than
-   squeezing the text off the edge. Bare ink text + bolt, no pill: a boxed
-   pill read as another button down among the controls. The good/ok/bad state
-   classes stay on the element (ui.js applyLatencyChip) but paint nothing — the number
-   is the readout. The bolt only shows under .latency--fastlane (P2P
-   DataChannel carrying the input/ping path). z 14: UNDER every frosted
-   overlay (pause is the lowest at 15), so a covered screen scrims the number
-   with everything else; above the page sections (z 1). */
+/* The lobby reserves the latency readout's width. On the drive surface
+   it sits beside the settings key, clear of the touch pads. */
 .latency {
   position: fixed;
   right: 0;
@@ -1172,81 +689,40 @@ html.app-offer-up body { background: var(--surface); }
 .conn__msg { color: var(--ink-2); font-weight: 700; min-height: 1.2em; }
 .conn__card .btn { width: min(100%, 18rem); margin-top: 0.2rem; }
 
-/* ---- results overlay ---- */
-/* Shown on your phone once you finish. Landscape: a shallow title, your
-   placement card, the footer's buttons in a row — all of it centred and small
-   enough to read at a glance, because the screen worth watching is the TV. */
-/* Three beats down the middle with real air between them: what this was,
-   where you came, what happens next. The title sits closer to its card than
-   the card to the foot, so the first two read as one thing. */
-#results { justify-content: center; gap: 0; max-height: 100dvh; box-sizing: border-box; }
-.results-title {
-  font-family: var(--font-display); font-weight: 700; font-size: 1.9rem;
-  text-align: center; margin: 0 0 0.9rem; color: var(--ink);
+/* The phone reports its own result. The public field stays on the display. */
+#results {
+  display:grid; height:100dvh; padding:0; align-content:center; justify-items:center; align-items:center;
+  grid-template:'meta' auto 'card' auto 'foot' auto / 100%; gap:3dvh; isolation:isolate;
 }
-#result-foot { margin-top: 1.6rem; }
-/* WHERE YOU CAME — one row, and the phone's whole contribution to the results.
-   Built from the DISPLAY board's row parts (see display.css: the same surface,
-   the same 3px ink border, the same --r-sm corners, the same hard pop shadow,
-   the same rank chip and the same right-aligned tabular figures) so the phone
-   and the TV read as one screen rather than two designs. No livery outline:
-   over there the livery rides the NAME, and there is no name here because the
-   only player this card can be about is the one holding it. */
+#results.results--ask { grid-template:'meta ask' auto 'card ask' auto 'foot ask' auto / 53% 47%; }
+#results.results--ask::after { content:''; position:absolute; inset:0 0 0 53%; background:white; z-index:-1; }
+.result-meta { grid-area:meta; display:flex; align-items:center; gap:1.55vw; }
+.result-driver { max-width:20vw; font-size:min(2.2vw,5dvh); }
+.results-title { margin:0; font-size:min(2.36vw,5dvh); transform:none; text-transform:none; letter-spacing:-.03em; }
 .result-me {
-  display: flex; align-items: center; gap: 1.2rem;
-  align-self: center; padding: 0.9rem 1.9rem;
-  background: var(--surface);
-  border-radius: var(--r-lg);
-  box-shadow: var(--shadow-card);
+  display:grid; grid-area:card; grid-template-columns:30vw auto; grid-template-rows:auto auto;
+  align-items:center; justify-items:center; gap:1dvh 1vw;
 }
-.result-me.hidden { display: none; }
-/* the placement itself: an ORDINAL, not the display's bare numeral. Over there
-   a "2" sits in a ranked column and reads itself; here it would be one loose
-   digit next to a lap time. A win takes the celebration red, as a label. */
-.result-me__place {
-  font-family: var(--font-display); font-weight: 700; font-size: 2.5rem;
-  line-height: 1.1; color: var(--ink); font-variant-numeric: tabular-nums;
-  padding: 0.02em 0.34em; border-radius: var(--r-pill);
+.result-art { position:relative; grid-row:1/3; height:min(46dvh,23vw); width:100%; }
+.result-art img { position:absolute; inset:0; width:100%; height:100%; }
+.cup-final .result-me--won .result-art::before {
+  content:''; position:absolute; inset:0 0 40% 49%;
+  background:url('../assets/pit-pass/trophy.svg') center / contain no-repeat;
 }
-.result-me--won .result-me__place {
-  color: color-mix(in srgb, var(--accent) 78%, #1B1830);
-  background: color-mix(in srgb, var(--accent) 20%, #fff); border-radius: var(--r);
-}
-.result-me .res-time {
-  margin-left: auto; color: var(--ink-2); font-weight: 800;
-  font-size: 1.4rem; font-variant-numeric: tabular-nums;
-}
+.cup-final .result-me--won .car-model { inset:auto auto 0 0; width:80%; height:72%; }
+.result-me__place { align-self:end; font:1000 min(9.4vw,23dvh)/1 var(--font-display); letter-spacing:-.08em; transform:skewX(-8deg); }
+.result-me--won .result-me__place { color:#d33120; }
+.res-time { align-self:start; max-width:18vw; text-align:center; font:970 min(2.84vw,6.2dvh)/1.1 var(--font-display); color:var(--ink-2); }
+#result-foot { grid-area:foot; display:flex; align-items:center; justify-content:center; gap:1.2vw; max-width:93%; }
+#result-foot .btn { flex:none; width:auto; min-width:21vw; margin:0; padding:.63em 1.2em; font-size:min(2.6vw,5.9dvh); }
+.result-wait { color:var(--ink-2); font-size:min(2vw,5dvh); text-align:center; }
+.result-ask { grid-area:ask; display:grid; justify-items:center; gap:5dvh; }
+.result-ask__label { font:1000 min(3.2vw,7.2dvh)/1.13 var(--font-display); letter-spacing:-.04em; max-width:32vw; text-align:center; }
+.result-ask .fb-face { width:min(7vw,16dvh); height:min(7vw,16dvh); box-shadow:none; background:var(--surface-2); }
+.result-ask .fb-face svg { width:62%; height:62%; }
+.result-ask .fb-faces { gap:.7vw; }
+.result-ask__done { display:grid; justify-items:center; gap:.6rem; font-weight:940; font-size:min(2.35vw,5.5dvh); text-align:center; }
 
-/* One child is visible (renderFoot: the host's button XOR the note), except on
-   a cup's intermission, where the host also gets "New game" — ghost, on the
-   LEFT, the lobby corner's own back-chip-then-primary order. */
-#result-foot { display: flex; align-items: center; justify-content: center; gap: 0.6rem; }
-#result-foot .btn { width: auto; min-width: 11rem; margin-top: 0; }
-.result-wait { color: var(--ink-2); font-weight: 700; text-align: center; }
-
-/* ---- the cup's one question, and the feedback layer behind it (feedback.js) ----
-   On a cup's last board the screen splits: the result and its buttons keep the
-   left half on paper, the question sits alone on a white right half. */
-#results.results--ask {
-  display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-  grid-template-areas: "title ask" "card ask" "foot ask";
-  align-content: center; justify-items: center;
-}
-#results.results--ask::before {
-  content: ""; position: absolute; top: 0; right: 0; bottom: 0; width: 50%;
-  background: var(--surface); z-index: -1;
-}
-.results--ask > .results-title { grid-area: title; }
-.results--ask > .result-me { grid-area: card; }
-.results--ask > #result-foot { grid-area: foot; }
-.result-ask { grid-area: ask; align-self: center; display: grid; justify-items: center; gap: 0.7rem; }
-.result-ask.hidden { display: none; }
-.result-ask__label { font-family: var(--font-display); font-weight: 600; font-size: 1.3rem; color: var(--ink); text-align: center; }
-.result-ask__done {
-  display: grid; justify-items: center; gap: 0.6rem;
-  font-family: var(--font-display); font-weight: 600; font-size: 1.3rem; color: var(--ink); text-align: center;
-}
-.result-ask__done.hidden { display: none; }
 .result-ask__done .fb__mark { width: 2.8rem; height: 2.8rem; }
 .result-ask__done .fb__mark svg { width: 1.5rem; height: 1.5rem; }
 
@@ -1772,7 +1248,7 @@ html.app-offer-up body { background: var(--surface); }
 /* BRAKE darkens by colour, not filter: an animated filter inside the tilt
    phone's 3D slab crashes Linux WebKit (the webkit-controller-layout spec). */
 @keyframes mini-press-brake {
-  0%, 41.9%, 45%, 100% { transform: none; background: var(--danger); }
+  0%, 41.9%, 45%, 100% { transform: none; background: var(--brake); }
   42%, 44.9% { transform: scale(0.9); background: color-mix(in srgb, var(--danger) 80%, var(--ink)); }
 }
 @keyframes steer-snap {
@@ -1973,7 +1449,7 @@ body:has(#settings-overlay:not(.hidden), #motion-overlay:not(.hidden),
      smaller in the race than in the lobby, on exactly the phones where the two
      screens are closest together. */
   .steer { width: clamp(11rem, 34vw, 18rem); }
-  .results-title { font-size: 1.3rem; }
+
 }
 @media (max-height: 380px) {
   .settings-card { gap: 0.45rem 0.9rem; padding: 0.6rem 1rem 0.8rem; }
@@ -1999,39 +1475,6 @@ body:has(#settings-overlay:not(.hidden), #motion-overlay:not(.hidden),
   .settings-done { padding-block: 0.5em; margin-top: 0; }
   .settings-col { gap: 0.6rem; }
 }
-/* Short of height, the sheet's HEADINGS give their lines to the controls
-   before any control gets smaller, in the order they matter least. The title
-   shows wherever it fits: on the usual sheet down to the floor tier below,
-   where it goes with "This phone" (the Steering row says whose it is) and the
-   demo's headline (the phone and its legend say which mode); on the tallest
-   one, with the Graphics row, only above 420px. "On the TV" stays at
-   every height: it carries the host chip. Each stays readable to assistive
-   tech. */
-@media (max-height: 420px) {
-  .settings-card:not(.is-intro):has(#rate-row:not(.hidden)) .settings-title {
-    position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0;
-    overflow: hidden; clip-path: inset(50%); white-space: nowrap;
-  }
-}
-@media (max-height: 300px) {
-  /* Below here the sheet takes back the overlay's floored margins (see
-     --overlay-bottom): here the card hopping as an Android nav bar fades in
-     is the lesser cost than a sheet that scrolls. A real safe area still
-     wins. */
-  #settings-overlay {
-    padding-top: max(var(--safe-top), 6px);
-    padding-bottom: max(var(--safe-bottom), 6px);
-  }
-}
-@media (max-height: 270px) {
-  .settings-title, .set-cap--phone, .demo-title {
-    position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0;
-    overflow: hidden; clip-path: inset(50%); white-space: nowrap;
-  }
-  /* the outlines draw in tighter round their rows */
-  .set-group { gap: 0.3rem; padding-bottom: 0.35rem; }
-}
-
 @media (max-height: 270px) {
   /* And the CAR page spends its ratings. Below this height a car tile cannot
      hold a render, a name AND four rated rows: the row is under 90px and the
@@ -2040,4 +1483,225 @@ body:has(#settings-overlay:not(.hidden), #motion-overlay:not(.hidden),
      can be read without. They come back the moment there is room, which on a
      phone is putting the browser bar away. */
   .car-opt__stats { display: none; }
+}
+
+/* Join and keyboard. Keep the form on the right, and return the full
+   width to the text field while a landscape keyboard is open. */
+#name:not(.kb-open) {
+  grid-template-columns:46% minmax(0,1fr); column-gap:7vw; isolation:isolate; overflow:hidden;
+  padding-inline:var(--edge-left) max(6vw,var(--edge-right)); background:white;
+}
+#name:not(.kb-open)::before, #name:not(.kb-open)::after {
+  content:''; position:absolute; inset:0 auto 0 0; width:49%; z-index:-1;
+  background:var(--photo) 48% center / cover; clip-path:polygon(0 0,100% 0,81% 100%,0 100%);
+}
+#name:not(.kb-open)::after {
+  background:linear-gradient(90deg,white 0 18%,var(--red) 18% 63%,#ffb6a8 63%);
+  width:1.75vw; left:48.6%; clip-path:none; transform-origin:top; transform:skewX(atan2(-9.31vw,100dvh));
+}
+.name-wordmark {
+  position:absolute; width:24vw; left:9vw; top:4dvh; border:solid 1.1vw white;
+  border-radius:1.4vw; background-color:white !important; box-sizing:content-box;
+}
+#name-form { grid-area:1/2; }
+#name.kb-open #name-form { grid-area:1/1; }
+#name.kb-open .join-heading { display:none; }
+.join-heading { margin:0 0 1.9dvh; font-size:min(4.44vw,9.4dvh); }
+.join-heading::before { content:'///  Tiny Track Party'; display:block; font-size:.39em; letter-spacing:.075em; margin-bottom:1.8dvh; color:var(--ink-2); }
+#name-input { border:var(--pp-border); border-radius:1.2vw; padding:.75em 1em; font-size:clamp(16px,2.4vw,27px); }
+#name-input:focus { outline:2px solid var(--blue); }
+#join-btn { font-size:clamp(16px,2.48vw,26px); padding:.68em; }
+#name-status { font-size:min(1rem,3.8dvh); }
+@media(orientation:landscape) {
+  .app-offer-up #app-offer {
+    position:static; grid-area:1/2; display:grid; grid-template-columns:1fr;
+    gap:4dvh; padding:0; border-radius:0; animation:none;
+  }
+  .app-offer__actions { gap:2dvh; }
+  .app-offer__browser { border:var(--pp-border); border-radius:1vw; text-decoration:none; }
+}
+@media(orientation:portrait) {
+  .app-offer-up #name:not(.kb-open) {
+    display:grid; grid-template-columns:100%; grid-template-rows:minmax(0,1fr) auto;
+    height:100dvh; padding:0;
+  }
+  .app-offer-up #app-offer { margin:0; }
+  .app-offer-up #name:not(.kb-open)::before { grid-area:1/1; background-position:56% center; }
+  .app-offer-up #name:not(.kb-open)::before { width:100%; bottom:0; clip-path:none; }
+  .app-offer-up #name:not(.kb-open)::after { display:none; }
+  .name-wordmark { width:48vw; left:25vw; }
+}
+
+/* Steering and the animated demo share their three pad colours. */
+#drive-hud { gap:1.8dvh 1.3vw; grid-template-rows:minmax(0,1fr) 68%; }
+.hud-mid { align-content:start; grid-template-rows:4.2dvh auto auto; }
+.steer { width:38vw; }
+.steer__track { background:#dce7f1; height:min(7.25dvh,4.2vw); aspect-ratio:auto; }
+.steer__track::before { inset:23% 6%; width:auto; translate:none; background:repeating-linear-gradient(90deg,transparent 0 4.8%,#96adc6 4.8% 5.2%); }
+.steer__track::after { content:''; position:absolute; inset:12% auto 12% 50%; width:2px; background:var(--ink); z-index:1; }
+.hud-under { margin-top:1.65dvh; }
+.hud-hint { font-size:clamp(12px,min(2vw,4.5dvh),24px); }
+#game :is(#action-btn,#brake-btn,.steerbtn) {
+  position:relative; overflow:hidden; font:1000 italic min(5.3vw,12dvh)/1 var(--font-display);
+  letter-spacing:-.04em; border-radius:3.25vw;
+}
+#game #action-btn, .mini-btn--item { background:var(--pickup); color:var(--pickup-ink); }
+#game #brake-btn, .mini-btn--brake { background:var(--brake); color:var(--brake-ink); }
+#game .steerbtn, .mini-btn--steer { background:var(--turn); color:var(--turn-ink); }
+#game #action-btn:disabled { background:#e8e8f2; color:#607189; filter:none; opacity:1; }
+#game :is(#brake-btn,#action-btn)::before {
+  content:''; display:block; width:1.65em; height:1.65em; margin:0 auto .2em;
+  mask:var(--glyph) center / contain no-repeat; background:currentColor;
+}
+#action-btn { --glyph:url('../assets/pit-pass/bolt.svg'); }
+#action-btn:disabled { --glyph:url('../assets/pit-pass/cube.svg'); }
+#brake-btn { --glyph:url('../assets/pit-pass/brake.svg'); }
+.drive-controls button::after {
+  content:''; position:absolute; inset:-4vw auto -4vw 1.8vw; transform:skewX(-14deg);
+  width:3.6vw; border-inline:.8vw solid #ffffff62; pointer-events:none;
+}
+.drive-controls :is(#steer-right,#brake-btn)::after { left:auto; right:1.8vw; }
+#game .steerbtn .steer-glyph { font-size:1.1em; border-color:currentColor; }
+#game.mode-buttons:has(#steer-left.held):has(#steer-right.held) .steerbtn { background:var(--brake); color:var(--brake-ink); }
+#game #pause-overlay { padding-left:max(46vw,var(--safe-left)); }
+#paused-car { position:absolute; left:7vw; width:33vw; }
+#paused-car::before { content:''; position:absolute; inset:17% 0 10%; transform:skewX(-11deg); background:var(--sky); border-radius:2vw; }
+#paused-car img { width:100%; position:relative; }
+#pause-overlay h2 { font-size:min(5.6vw,11dvh); font-weight:1000; }
+#pause-overlay .btn { font-size:clamp(14px,min(2.4vw,5.3dvh),26px); width:35vw; padding-block:.72em; }
+#pause-overlay { gap:2.6dvh; }
+#pause-leave { color:#b52f1d; }
+
+/* The heading and exit stay put as the room adds or removes TV options. */
+#settings-overlay { padding:max(4.6dvh,var(--safe-top)) max(4vw,var(--safe-right)) max(4.6dvh,var(--safe-bottom)) max(4vw,var(--safe-left)); }
+#settings-card {
+  max-width:1100px; padding:0; gap:3.2vw; grid-template-columns:minmax(0,1fr) minmax(0,1fr);
+  grid-template-rows:minmax(207px,1fr);
+}
+#settings-card .settings-col { padding:2dvh .4vw; justify-content:space-between; gap:1.2dvh; }
+#settings-card .settings-title {
+  display:block; margin:0;
+  font-size:clamp(18px,min(3.75vw,8.35dvh),44px); font-weight:1000; text-align:left;
+}
+.settings-options { display:flex; flex-direction:column; gap:2dvh; }
+.settings-options .set-group { padding:0; border:0; border-radius:0; gap:1.85dvh; }
+.settings-options .set-cap--phone { position:absolute; clip-path:inset(50%); }
+.settings-options .set-cap { margin:0 0 1.8dvh; padding:0; font-size:min(1.48vw,3.65dvh); font-weight:840; letter-spacing:0; text-transform:none; }
+.settings-options #tv-seg { border-top:var(--pp-border); padding-top:1.75dvh; }
+.settings-options .set-row { grid-template-columns:24% 1fr; gap:1vw; }
+.settings-options .set-row__name { padding:0; font-weight:880; font-size:min(2.14vw,5dvh); }
+.settings-options .seg { padding:.28vw; border-radius:1.25vw; border:var(--pp-border); box-shadow:none; background:var(--surface-2); }
+.settings-options .seg__opt {
+  font-size:clamp(11px,min(1.8vw,4.5dvh),21px); min-height:10.7dvh; padding:0 .24vw; color:var(--ink-2);
+  font-weight:900; border-radius:1vw;
+}
+.settings-options .seg__opt small { font-size:.72em; }
+.settings-options #input-tilt:enabled small { display:none; }
+.pit-pass .seg__opt[aria-checked=true]:enabled, .pit-pass .fb-face[aria-checked=true] {
+  background:var(--turn); color:var(--turn-ink); box-shadow:none;
+}
+.settings-options .seg__opt[aria-checked=true]:disabled { background:white; }
+#settings-card .settings-done { width:100%; min-width:0; padding:.48em; margin:0; min-height:12.3dvh; font-size:min(2.6vw,5.8dvh); }
+#settings-card .demo-stage {
+  --demo-zoom:1;
+  --demo-zoom:clamp(.65, min(calc(100vw / 586px), calc(100dvh / 285px)), 1.9);
+  padding:0; border:none; background:white; border-radius:2.2vw; gap:2dvh;
+}
+#settings-card .demo-title { order:1; text-transform:none; font-size:min(2.38vw,5dvh); font-weight:960; letter-spacing:-.025em; color:var(--ink); }
+#settings-card .settings-legend { order:2; gap:1.1dvh; }
+#settings-card .phone-frame { background:#6e8aa4; border:none; padding:3px; }
+#settings-card .phone-frame::before, #settings-card .phone-island { display:none; }
+#settings-card .phone-inner { background:white; }
+#settings-card .help-chip { height:1.7em; width:5.25em; font-weight:940; font-size:min(1.55vw,3.7dvh); letter-spacing:0; }
+#settings-card .help-ctrl__cap { font-size:min(1.67vw,3.94dvh); font-weight:830; }
+#settings-card .help-ctrl { gap:1.1vw; }
+#settings-card .steer-demo { max-height:40dvh; }
+@media (max-height:300px) {
+  #settings-overlay { padding-block:max(5px,var(--safe-top)) max(5px,var(--safe-bottom)); }
+  #settings-card .settings-col { padding-block:1dvh; }
+  #settings-card .settings-title { font-size:7.8dvh; }
+  .settings-options .seg__opt { min-height:10dvh; }
+}
+#stars-overlay .motion-card {
+  padding:1.45vw 1vw 1.45vw 43vw; max-width:100%; align-items:flex-start;
+  font-size:clamp(12px,2.1vw,24px); gap:2dvh; text-align:left;
+}
+#stars-art { position:absolute; left:6vw; top:50%; translate:0 -50%; width:30vw; }
+#stars-art img { width:100%; }
+#stars-overlay h2 { font:1000 min(4vw,8.5dvh)/1 var(--font-display); text-transform:uppercase; transform:skewX(-8deg); }
+#stars-overlay .help-copy { font-size:.9em; margin:0; text-align:left; }
+#stars-overlay .stars-rules { margin:0; font-size:1em; }
+#stars-done { width:auto; margin:0; font-size:1em; background:var(--green); }
+#stars-overlay .motion-card:has(#stars-art:empty) { padding-left:1vw; align-items:center; }
+
+/* Alerts keep the same controls and focus order when a link drops. */
+.conn__card, :is(#motion-overlay,#leavecup-overlay) .motion-card {
+  position:relative; width:100%; max-width:1100px; text-align:left; align-items:flex-start;
+  display:flex; flex-flow:row wrap; gap:min(1.1vw,2.4dvh); padding:1.55vw 1.5vw 1.55vw 39vw;
+}
+:is(#motion-overlay,#leavecup-overlay) .motion-card { min-height:min(32vw,70dvh); align-content:center; }
+.conn__card { --symbol:url('../assets/pit-pass/offline.svg'); }
+#motion-overlay .motion-card { --symbol:url('../assets/pit-pass/phone.svg'); }
+#motion-overlay .motion-card:has(#motion-fix:not(.hidden)) { --symbol:url('../assets/pit-pass/alert.svg'); }
+#leavecup-overlay .motion-card { --symbol:url('../assets/pit-pass/exit.svg'); }
+:is(.conn__card,#motion-overlay .motion-card,#leavecup-overlay .motion-card)::before,
+:is(.conn__card,#motion-overlay .motion-card,#leavecup-overlay .motion-card)::after {
+  content:''; position:absolute; left:5vw; top:50%; translate:0 -50%;
+  width:min(26vw,56dvh); aspect-ratio:1; background:var(--sky); border-radius:50%;
+  outline:var(--pp-border); outline-offset:1.75vw;
+}
+:is(.conn__card,#motion-overlay .motion-card,#leavecup-overlay .motion-card)::after {
+  outline:none; mask:var(--symbol) center / 57% no-repeat; background:#154f9b;
+}
+.conn__title, :is(#motion-overlay,#leavecup-overlay) h2, .fb__title {
+  margin:0; font:1000 min(4vw,9dvh)/1.07 var(--font-display);
+  letter-spacing:-.04em; transform:skewX(-7deg); text-transform:uppercase;
+}
+.conn__card .btn, :is(#motion-overlay,#leavecup-overlay) .btn {
+  width:auto; padding:.7em 1em; margin:0; font-size:min(2.15vw,5dvh);
+}
+:is(#motion-overlay,#leavecup-overlay) .help-copy, .conn__msg, .conn__title {
+  flex-basis:100%; margin:0; font-size:min(2.04vw,4.76dvh); line-height:1.28;
+}
+.conn__title { font-size:min(4vw,9dvh); line-height:1.07; }
+#motion-fix { order:-1; font-size:min(1.55vw,3.8dvh); }
+#motion-title, #motion-status { order:-2; }
+#motion-overlay .settings-card.motion-card { padding-block:1.5dvh; }
+#motion-overlay .motion-card { align-content:center; }
+
+.rotate__card .wordmark { width:min(54vw,16rem); margin-bottom:6dvh; }
+.rotate__phone {
+  position:relative;
+  width:clamp(54px,19vw,84px); height:auto; aspect-ratio:1/2; margin-block:2rem;
+  background:linear-gradient(var(--pickup) 0 48%, white 48% 52%, var(--brake) 52%) center right / 67% 95% no-repeat white;
+  border-color:#6e8aa4;
+}
+.rotate__phone::after {
+  content:''; position:absolute; inset:24% auto 24% 11%; width:10%;
+  background:linear-gradient(to bottom,var(--red) 50%,var(--surface-2) 50%); border-radius:1em;
+}
+.rotate__title { font-weight:1000; letter-spacing:-.04em; }
+#game:not(.hidden) ~ .latency {
+  right:calc(var(--edge-right) + 2 * var(--corner-btn) + 2vw);
+  top:calc(var(--edge-top) + var(--corner-btn) / 2);
+  bottom:auto; translate:0 -50%; text-shadow:none;
+}
+#game:not(.hidden) ~ .latency .latency__bolt { color:var(--mint-ink); }
+@media (max-width:740px) { #game:not(.hidden) ~ .latency { top:calc(var(--edge-top) + var(--corner-btn) + .6rem); right:var(--edge-right); } }
+.pit-pass .fb__title { font-size:min(3.12vw,7.3dvh); padding-inline:.2em; }
+.pit-pass .fb__body { align-content:center; }
+.pit-pass .fb-rate__name, .pit-pass .fb-field__label, .fb-rate .seg__opt { font-weight:900; }
+.fb-rate .seg--3 { background:none; box-shadow:none; padding:0; gap:.68vw; }
+.fb-rate .seg--3 .seg__opt, .fb-field { border:var(--pp-border); background:white; border-radius:1.2vw; box-shadow:none; }
+.pit-pass .fb-check { background:none; box-shadow:none; }
+.fb-check[aria-checked=true] .fb-check__box { background:var(--turn); color:var(--turn-ink); }
+.fb-field__value { overflow-wrap:anywhere; }
+@media (min-height:360px) {
+  .fb__ratings { gap:3dvh; }
+  .fb__texts { gap:2.4dvh; }
+  .fb-field { align-content:center; }
+}
+.res-time.is-time::before {
+  content:''; display:inline-block; width:1em; aspect-ratio:1; vertical-align:-.08em;
+  mask:url('../assets/pit-pass/clock.svg') center / contain no-repeat; background:currentColor; margin-right:.25em;
 }

@@ -109,6 +109,11 @@ test('lobby → race → pause → new game returns everyone to the lobby', asyn
       ranks: [...document.querySelectorAll('.cell-rank')].map((el) => [px(el, 'left'), px(el, 'top')])
     };
   });
+  // The lobby scales the canvas visually. Its layout dimensions alone won't
+  // catch a race that is still being drawn inside the preview rectangle.
+  expect(await page.locator('#scene canvas').boundingBox()).toEqual({
+    x: 0, y: 0, width: layout.view.w, height: layout.view.h
+  });
   // Two racers, two cells, same size, tiling a grid that starts at the TOP of
   // the drawing buffer and is centred across it. Not `x: 0`: a stacked pair is
   // the one small-party grid whose tiles fall outside the aspect band, so the

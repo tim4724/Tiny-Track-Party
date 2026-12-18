@@ -12,17 +12,9 @@
   <link rel="stylesheet" href="/shared/theme.css?v=__APP_V__" />
   <link rel="stylesheet" href="/licenses.css?v=__APP_V__" />
 </head>
-<body>
-  <!-- Paper stage, same backdrop as the welcome board (see .scene in
-       /shared/theme.css). Fixed rather than absolute here: this page scrolls.
-       No clouds: they are placed for the TV board, where nothing sits at their
-       height, and on a page of running text they land on top of it. -->
-  <div class="scene" aria-hidden="true">
-    <div class="scene__sky"></div>
-    <div class="scene__grass"></div>
-  </div>
-
+<body class="pit-pass">
   <main class="sheet">
+    <a class="wordmark" href="/" aria-label="Tiny Track Party, back to the game"></a>
     <h1 class="sheet__title">Licenses</h1>
 
     <!-- Filled by /licenses.js from shared/credits.js. The songs are NOT written

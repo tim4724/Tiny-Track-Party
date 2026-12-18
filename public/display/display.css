@@ -1,4 +1,4 @@
-/* Display — big shared screen. "Toy Box" look (the six roles: theme.css's header).
+/* Pit Pass — browser display.
    Tokens + reusable bits live in /shared/theme.css; this file is layout +
    display-only composition. Class/ID names are contracted with display/main.js,
    Stage.js and the render modules beside them — don't rename without updating
@@ -35,415 +35,134 @@ html {
   --safe-y-b: calc(var(--safe-frac-y) * 100vh + env(safe-area-inset-bottom));
 }
 
-/* The corner button's SIZE, declared once: the row is FIXED over every screen,
-   so chrome that must not sit under it (the lobby's right rail) has to derive
-   its own clearance from this — see .race-rail.
+html { --corner-btn:clamp(35px, 3.8vw, 66px); }
 
-   There is no offset token beside it because THE ROW SITS ON THE SAFE EDGE and
-   `#corner-btns` reads `--safe-x/y` directly. Every edge-anchored thing on this
-   page lines up on that one rectangle, so the buttons, the lobby's rails and the
-   sound hint share a margin instead of each carrying its own guess at one. It
-   also fixes the order they used to sit in: the row carried a 1.1rem inset of
-   its own while the lobby carried a bigger authored gutter, which put the
-   buttons OUTSIDE the content they float over. */
-html {
-  --corner-btn: 3.4rem;
+/* Keep the race buffer at its normal size. Scaling both axes equally keeps
+   the camera framing and restores the entire picture on the first race frame. */
+body {
+  --u:min(1vw, 1.77778vh);
+  --preview-scale:.76;
+  --strip:calc(100% * (1 - var(--preview-scale)));
 }
-
-/* GLASS WITHOUT THE BLUR. Over the live canvas a backdrop-filter is re-run by
-   the compositor every frame, and even the four small LAP pills were a large
-   share of the browser's GPU-process CPU per frame. So the glass here is the
-   tint alone, as on both TV shells, laid thicker than --glass: the blur used to
-   smear what showed through, and at this strength the tint hides it instead
-   and reads as dark as the blurred glass did. The open seat thickens its own
-   lighter wash the same way. */
-html {
-  --glass-flat: rgba(24, 28, 44, 0.7);
+#lobby-diorama { background:var(--photo) center / cover; }
+body:has(#lobby:not(.hidden)) :is(#scene,#lobby-diorama) {
+  transform-origin:top right;
+  transform:scale(var(--preview-scale));
 }
-
-/* ---- Lobby ---- */
-/* Sticker chrome FRAMING the board (paper stage OR live 3D preview behind —
-   the layout is identical in both states): two rails that run the full height
-   of the board, and the seat dock hanging from the bottom of the middle.
-   Everything hangs off ONE bottom line. The hand-slapped tilts stay playful
-   because the grid beneath is straight.
-
-   THE DOCK IS BESIDE THE RAILS, NOT BELOW THEM, and that is what keeps the
-   cars on screen. It used to be a footer row under a `1fr auto` grid, which
-   made the board's height the sum of the tallest rail AND the dock — and the
-   race rail does not shrink: ~280px of it (the corner-button clearance and the
-   cup shelf's five text rows) is authored in rem, so it costs the same on a
-   720p board as on a 1080p one. The sum therefore only fitted at 1080, and on
-   every shorter board — 16:9 ones included — the dock, last in the column, was
-   what went over the edge. The middle column is the free space the rails leave,
-   the dock is narrower than it at every size the wide layout is used at, and
-   in its own column it cannot push anything anywhere.
-
-   Both rails are capped by VIEWPORT HEIGHT as well as width (the `min()` in
-   the columns): a rail's cards are sized by their column, so on a squat board
-   an unclamped column makes a card taller than the band it has to fit in. */
 #lobby {
-  position: relative;
-  z-index: 1;                 /* float the lobby over the #scene backdrop */
-  height: 100%;
-  display: grid;
-  grid-template-columns:
-    min(clamp(240px, 26vw, 440px), 38vh)
-    minmax(0, 1fr)
-    min(clamp(220px, 24vw, 460px), 32vh);
-  /* ONE ROW, full height. The middle column carries only the dock, hung from
-     its bottom edge; the rest of it is left open for #scene, which is behind
-     the whole grid rather than an item in it.
-
-     `minmax(0, 1fr)` and not `1fr`: a bare 1fr floors at the dock's min-content,
-     so a wide roster would push the middle column past the space the rails left
-     and take the whole board with it. The dock overflows its own column instead,
-     centred, into the gutters it shares with nothing. */
-  grid-template-areas: "ticket dock race";
-  /* The row is CLAMPED to the board, not floored at its tallest item: on a
-     board squat enough that even a full-height race rail does not fit, an auto
-     floor would grow the row and carry the dock off the bottom with it — the
-     exact failure this layout exists to remove. Clamped, the dock keeps the
-     bottom line and the cup shelf is what runs past it instead, which is the
-     right thing to lose: it is the long game, and the cars are the room. */
-  grid-template-rows: minmax(0, 1fr);
-  column-gap: clamp(16px, 2vw, 36px);
-  /* THE SAFE ZONE IS THE GUTTER. The rails used to add an authored gutter on
-     top of it, which framed the centre well on a set that crops nothing and
-     read as two different margins beside the corner buttons. One rectangle
-     now: the rails, the button row and the hint all measure from it. The
-     middle stays open for the live track preview either way — what sets that
-     is the column widths above, not this padding. */
-  padding: var(--safe-y) var(--safe-x) var(--safe-y-b);
+  position:fixed; inset:0; z-index:1; isolation:isolate; overflow:hidden;
+  font-size:var(--u);
 }
-/* Left rail — the join ticket with the scan hint hanging under it. The rail
-   spans the band and CENTRES the pair rather than stretching the ticket: the
-   QR is what sets the card's height, and a card grown past its content is just
-   a field of white with a small QR marooned in it. */
 .ticket-rail {
-  grid-area: ticket; align-self: stretch;
-  display: flex; flex-direction: column; justify-content: center; align-items: center;
-  gap: 14px;
+  position:absolute; inset:0 auto 0 0; width:var(--strip); background:white;
+  display:grid; grid-template-rows:61% 39%; justify-items:center; align-items:center;
 }
-/* Join ticket — the wordmark masthead over QR + URL, one sticker card.
-   A <button>: the whole ticket copies the join link. */
 .ticket {
-  width: 100%;                        /* the QR is the lobby's MAIN element */
-  display: flex; flex-direction: column; align-items: center; gap: 0.5rem;
-  padding: 0.85rem 0.85rem 1rem;
-  font: inherit; color: var(--ink); text-align: center;
-  background: var(--surface);
-  border: 0; border-radius: var(--r-lg);
-  box-shadow: var(--shadow-card);
-  cursor: pointer;
-  transition: box-shadow 0.08s ease, transform 0.08s ease;
+  display:flex; flex-direction:column; align-items:center; width:100%; cursor:pointer;
+  background:none; padding:0; border:0; color:inherit; font:inherit;
 }
-.ticket:active { transform: scale(0.99); box-shadow: var(--shadow-pop); }
-.ticket:focus-visible { outline: var(--focus-ring); outline-offset: 3px; }
-/* the in-card wordmark: the kit badge's white die-cut edge would vanish on the
-   white card, so here it's the plain ink/red lockup — same face, same tilt */
-.ticket__wordmark {
-  font-size: clamp(25px, 2.5vw, 38px);   /* .l2 scales along at 1.24em */
-  -webkit-text-stroke-width: 0;
-  filter: none;
-  margin: 0.1rem 0 0.15rem;
+.ticket__wordmark { width:13.6em; margin:0 0 1.36em .3em; }
+.ticket__code {
+  position:relative; padding:.74em;
+  --corner:linear-gradient(var(--red) 0 0);
+  background:
+    var(--corner) left top, var(--corner) left top,
+    var(--corner) right top, var(--corner) right top,
+    var(--corner) left bottom, var(--corner) left bottom,
+    var(--corner) right bottom, var(--corner) right bottom;
+  background-repeat:no-repeat;
+  background-size:1.75em .28em,.28em 1.75em;
 }
-/* Reserve a square box up front (aspect-ratio, not the canvas' intrinsic size)
-   so the ticket holds its final footprint before the async QR fetch resolves
-   (a blank <canvas> is 300×150 — without this the card would pop taller). */
-#qr { display: block; width: 100%; aspect-ratio: 1 / 1; border-radius: 6px; image-rendering: pixelated; }
-/* Until the room opens that reserved box is a blank white square (the card
-   surface); the QR and URL fade in when they render (Net.js stamps .is-in),
-   rather than popping in over a lobby that's already up. */
-#qr, #joinurl { opacity: 0; transition: opacity 0.4s ease; }
-#qr.is-in, #joinurl.is-in { opacity: 1; }
-/* The URL line reads "Loading…" until then — overlapped with the real URL in
-   one grid cell so the swap is a crossfade, not a reflow. */
-.ticket__urlbox {
-  display: grid; max-width: 100%;
-  /* the URL scale lives HERE (both lines inherit it) so the em reserve below
-     tracks it. Smaller than the code under it: the host is the boring half of
-     the URL, and a preview host (up to ~76 chars) needs to wrap in few lines. */
-  font-size: clamp(13px, 1.15vw, 17px);
-  /* reserve the final host-line + code-line footprint up front: the card must
-     not grow (and recentre) when the room opens — only its content fades */
-  min-height: 3.4em;
-  align-items: center;
-}
-.ticket__urlbox > * { grid-area: 1 / 1; }
-.ticket__wait { color: var(--ink-2); transition: opacity 0.4s ease; }
-.ticket__urlbox:has(#joinurl.is-in) .ticket__wait { opacity: 0; }
-/* The URL must stay readable in full — it's the type-it-in fallback for anyone
-   who can't scan. So it WRAPS rather than truncating: an ellipsis eats the tail,
-   and the tail is the room code (preview hosts like
-   tinytrack-<branch>.paperballoon.games are long enough to lose it entirely).
-   `anywhere` because a host has no spaces to break at. */
-.ticket__url {
-  max-width: 100%;
-  font-family: var(--font-display); font-weight: 600;
-  /* font-size inherits from .ticket__urlbox, where the em height reserve needs it */
-  line-height: 1.25;
-  color: var(--ink);
-  overflow-wrap: anywhere;
-}
-/* the room code — its own line under the host, in the accent colour, and the
-   biggest text on the ticket: it's the only part that changes per party and the
-   only part worth reading from the sofa. Always broken out (not just when the
-   host is long) so it lands in the same place on every screen. */
-.ticket__cd {
-  display: block;
-  font-size: 1.45em;
-  color: var(--blue); font-weight: 700; letter-spacing: 0.08em;
-}
+#qr { display:block; width:16.3em; aspect-ratio:1; image-rendering:pixelated; }
+#qr, #joinurl { opacity:0; transition:opacity .25s ease; }
+#qr.is-in, #joinurl.is-in { opacity:1; }
+#qr:not(.is-in) { opacity:1; background:var(--surface-2); }
+.ticket__scan { font-size:1.6em; line-height:1.15; font-weight:960; letter-spacing:-.04em; margin-top:.57em; }
+.ticket:not(:has(#qr.is-in)) .ticket__scan { visibility:hidden; }
+.ticket__urlbox { display:grid; width:92%; min-height:4.15em; align-items:center; margin-top:.38em; }
+.ticket__urlbox > * { grid-area:1 / 1; }
+.ticket__urlbox:has(.is-in) .ticket__wait { visibility:hidden; }
+.ticket__url { font-size:1.24em; line-height:1.1; font-weight:820; letter-spacing:-.035em; color:var(--ink-2); overflow-wrap:anywhere; }
+.ticket__cd { display:block; color:var(--ink); font-size:2em; margin-top:.09em; letter-spacing:.08em; font-weight:1000; }
 
-/* Race rail — tonight's race over the long game. It spans the band; the pick
-   hangs from the top, the shelf from the bottom. */
-.race-rail {
-  grid-area: race; align-self: stretch;
-  display: flex; flex-direction: column;
-  gap: clamp(10px, 1.4vh, 18px);
-  /* clear #corner-btns, which is FIXED over every screen — without this the
-     pick card would sit under the mute/fullscreen row. The row and this rail
-     both start at the safe edge, so the clearance is the button plus air. */
-  padding-top: calc(var(--corner-btn) + 0.5rem);
+#lobby:not(.hidden) ~ #corner-btns {
+  top:var(--safe-y); right:var(--safe-x); gap:.24em; padding:.3em;
+  font-size:var(--u); background:white; border-radius:1.1em;
 }
+#lobby:not(.hidden) ~ #corner-btns .icon-btn { width:3.85em; height:3.85em; font-size:inherit; border:0; background:none; }
+#lobby:not(.hidden) ~ #corner-btns .icon-btn:hover { background:var(--sky); }
 
-/* Cup slot — empty pre-pick, the race card post-pick (renderCupSlot fills it).
-   AUTO MARGINS BOTH SIDES: the pick floats in the middle of the rail's free
-   space and the shelf keeps the bottom line. Top-aligned, the card clung under
-   the corner buttons with the whole surplus dropped in one hole between it and
-   the shelf; split in two, the same surplus reads as air.
-
-   The margin below is also what pins the SHELF to the rail's bottom, and that
-   is the half that must not become `justify-content`: the slot is empty
-   (zero-height) until the host picks, and a `space-between` rail would park the
-   lone shelf at the TOP and then drop it when the pick arrived. This way the
-   shelf never moves. */
-.cup-slot {
-  margin: auto 0;
-  display: flex; justify-content: center;
-}
-/* the pick sits on its own white sticker card (mirroring the join ticket's
-   surface, leaning the other way) so it doesn't dangle in the air */
-.cup-slot__pick {
-  width: 100%;
-  display: flex; flex-direction: column; align-items: center; gap: 0.65rem;
-  padding: 0.9rem 0.8rem 1rem;
-  background: var(--surface);
-  border-radius: var(--r-lg);
-  box-shadow: var(--shadow-card);
-}
-/* The cup's name: a LABEL in the cup's own colour (--c, lobbySeats.js; the
-   neutral grey for a run that belongs to no cup), because nothing here is
-   pressed. The tint is the colour, the words stay ink: the label recipe's
-   darkened text turns muddy on a pale cup colour (Beach's sand). */
-.cup-sticker {
-  font-family: var(--font-display); font-weight: 700;
-  font-size: clamp(1.2rem, 1.8vw, 1.7rem); line-height: 1.05;
-  color: var(--ink); text-align: center;
-  background: color-mix(in srgb, var(--c, var(--ink-2)) 34%, #fff); border-radius: var(--r-pill);
-  padding: 0.35em 0.85em 0.4em;
-}
-/* the picked circuits as mini schematics — a 2×2 grid for a cup's four races
-   (numbered), one full-width map for an exact pick. Random and the World Tour
-   stay undrawn ("?" / ∞, and one cup-tinted chip per tour rung; random is the
-   neutral grey). The --five/--many variants are BOX-COUNT
-   layouts, not mode hooks — a bigger cup roster degrades to the denser grid
-   by itself. */
-.cup-maps { width: 100%; display: grid; grid-template-columns: repeat(2, 1fr); gap: 7px; }
-.cup-maps--one { grid-template-columns: 1fr; }
-.cup-maps--one .track-map { max-width: 72%; margin: 0 auto; }
-.cup-maps--one .cup-maps__tile--q { width: 72%; margin: 0 auto; }
-.cup-maps--five { grid-template-columns: repeat(3, 1fr); }
-/* the long random card: 8 "?" boxes shrink to a 4-wide strip of pips */
-.cup-maps--many { grid-template-columns: repeat(4, 1fr); }
-.cup-maps__tile { position: relative; }
-.cup-maps__tile .track-map { border-radius: 14px; }
-/* an undrawn race: same footprint as a mini under a big "?". The wash is set
-   inline — its cup's colour, or the picker's neutral grey when even the cup
-   is unknown (lobbySeats.js, single-sourced from trackPicker's palette). */
-.cup-maps__tile--q {
-  aspect-ratio: 1 / 1;
-  display: grid; place-items: center;
-  border-radius: 14px;
-  container-type: inline-size;
-  font-family: var(--font-display); font-weight: 700;
-  /* fallback size for engines without container queries; the span rule below
-     is the real one. line-height 1 keeps ∞ (whose glyph box rides high)
-     truly centred */
-  font-size: clamp(1.5rem, 5vh, 3.2rem); line-height: 1; color: var(--ink);
-}
-/* the glyph tracks its own BOX, not the card: a third of the tile whether
-   that tile is the endless card's lone big square or one of the long card's
-   eight small ones */
-.cup-maps__glyph { font-size: 34cqw; }
-/* the tour's teaser for a locked cup: the "?" box anatomy on sunken paper,
-   a padlock where the glyph would be — a rung on the ladder, not a race */
-.cup-maps__tile--locked {
-  aspect-ratio: 1 / 1;
-  display: grid; place-items: center;
-  border-radius: 14px;
-  background: var(--surface-2);
-}
-.cup-maps__tile--locked .lock-glyph { width: 34%; height: auto; }
-/* the running-order badge: at 1920 wide a 20px digit in a 30px ink disc,
-   hung 8px off the tile's corner */
-.cup-maps__n {
-  position: absolute; top: -0.4em; left: -0.4em;
-  width: 1.5em; height: 1.5em; text-align: center;
-  font-family: var(--font-display); font-weight: 600;
-  font-size: clamp(14px, 1.05vw, 20px); line-height: 1.5em;
-  color: #fff; background: var(--ink); border-radius: 50%;
-}
-.cup-races {
-  font-family: var(--font-display); font-weight: 600; font-size: 0.78rem;
-  letter-spacing: 0.1em; text-transform: uppercase;
-  color: var(--ink-2);
-  background: var(--surface-2); border-radius: var(--r-pill);
-  padding: 0.3em 0.95em;
-}
-
-/* Scan hint — a quiet white sticker of its own under the ticket, as on both TV
-   shells. In flow, so it can never land on the seat dock: the dock has its own
-   column. Hidden until there's a code to scan (the QR's .is-in), then it fades
-   in; its box is held from the start, so the ticket never re-centres. It
-   wraps at the ticket's width where the TV shells overhang on one line: a
-   browser window can be far squatter than a TV, and one line would overflow
-   the rail there. */
-.tagline {
-  max-width: 100%;
-  text-align: center;
-  font-family: var(--font-display); font-weight: 600;
-  font-size: clamp(14px, 1.15vw, 22px); line-height: 1.15;
-  color: #fff; background: var(--glass-flat);
-  border-radius: var(--r);
-  padding: 0.6em 1.1em;
-  opacity: 0; transition: opacity 0.4s ease;
-}
-.ticket-rail:has(#qr.is-in) .tagline { opacity: 1; }
-
-/* "Cups" — the couch's star shelf, at the bottom of the right rail under the
-   "Up next" card. ONE sticker card of
-   short-name rows (renderCupShelf strips the " Cup" suffix) rather than a
-   stack of separate pills: five pills with five outlines, five drops and a gap
-   between each read as five things scattered down the corner, and the shelf is
-   one thing. The locked cup trails its unlock count in stars, and the label
-   tab carries the couch's total. */
-/* Ships .hidden (index.html) because the shelf is a CARD now, and an unfilled
-   one paints a blank white slab for the whole first paint. renderCupShelf owns
-   the class from there. */
+/* The collection lives under the join code. Its rows never move when
+   the host switches cups or the preview moves to the next track. */
 .cup-shelf {
-  position: relative;
-  background: var(--surface);
-  border-radius: var(--r-lg);
-  box-shadow: var(--shadow-card);
-  padding: 0.55rem 0.9rem 0.45rem;
+  align-self:stretch; width:100%; min-height:0; padding:0 1.4em var(--safe-y-b);
+  display:grid; grid-template-rows:3.26em repeat(5,minmax(0,1fr));
 }
-/* the label rides the card's top-left corner like a sticker tab — a full
-   label row is height the rail can't spare above the 720p seat band */
-.cup-shelf__label { position: absolute; top: -0.75rem; left: 0.7rem; z-index: 1; font-size: 0.8rem; }
-/* rows are separated by a hairline, not by air: inside one card the divider is
-   what makes them a list */
+.cup-shelf__label:not([hidden]), .cup-series {
+  display:flex; align-items:center; justify-content:space-between;
+  margin:0 .45em; border-top:var(--pp-border);
+  font-size:1.7em; font-weight:1000; letter-spacing:-.04em;
+}
+.cup-shelf__total { font-size:.86em; letter-spacing:0; }
+.cup-shelf__total::first-letter { color:var(--red); }
 .cup-shelf__row {
-  display: flex; align-items: center; gap: 0.45rem; min-width: 0;
-  border-bottom: 2px solid var(--hairline);
-  padding: 0.34rem 0.15rem;
-  font-family: var(--font-display); font-weight: 700;
-  font-size: clamp(14px, 1.5vw, 21px); color: var(--ink);
+  display:grid; grid-template-columns:3em minmax(0,1fr) auto; gap:.55em;
+  align-items:center; min-height:0; padding:0 .55em 0 .28em;
+  font-size:1.43em; font-weight:930; line-height:1.1; letter-spacing:-.025em;
 }
-.cup-shelf__row:last-child { border-bottom: 0; }
-.cup-shelf__row .dot { width: 0.65rem; height: 0.65rem; }
-.cup-shelf__name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.cup-shelf__row .starrow { margin-left: auto; font-size: 0.78em; flex: none; }
-.cup-shelf__row .lock-glyph { width: 0.85em; height: 0.85em; flex: none; }
-/* locked: the row recedes in place. It can't take the sunken fill any more —
-   inside one card that would read as a hole punched in the paper. */
-.cup-shelf__row--locked { color: var(--ink-2); }
-.cup-shelf__row--locked .starcount { margin-left: auto; font-size: 0.85em; }
-.cup-shelf__row--locked .starrow { margin-left: 0; font-size: 1em; }
+.cup-shelf__row[aria-current] { background:var(--sky); border-radius:.6em; color:var(--turn-ink); }
+.cup-shelf__row .cup-model { width:100%; height:96%; min-height:0; }
+.cup-shelf__track { display:block; font-size:.78em; font-weight:830; color:var(--ink-2); }
+.cup-shelf__row .starcount { font-size:.95em; gap:.28em; }
+.cup-shelf__row--locked { color:var(--ink-2); }
+.cup-series { font-size:1.3em; gap:.4em; white-space:nowrap; }
+.cup-races { color:var(--ink-2); font-weight:820; }
+.cup-maps { display:flex; align-items:center; gap:.19em; font-size:.84em; }
+.cup-maps__tile--q, .cup-maps__tile--locked {
+  display:grid; place-items:center; background:var(--surface-2);
+  width:1.3em; height:1.3em; border-radius:50%;
+}
+.cup-maps:has(:nth-child(6)) { font-size:.68em; }
 
-/* Seat dock — a horizontal row of sticker seat cards across the bottom of the
-   board, and the floor the two rails stop at. Room is capped at 4 players, so
-   the dock never wraps. */
+/* The four seats occupy the entire band underneath the race. */
 .lobby-foot {
-  grid-area: dock;
-  align-self: end;            /* the bottom line the rails also hang off */
-  min-width: 0;
-  display: flex; flex-direction: column; align-items: center; gap: 0.8rem;
+  position:absolute; inset:auto 0 0 var(--strip); height:var(--strip); background:#e9f4ff;
 }
-#players { display: flex; justify-content: center; gap: clamp(0.6rem, 1.1vw, 1.1rem); }
-/* Seat card — a sticker: the kart render on top, the player's name (in their
-   livery colour) beneath. Ready check / host star pinned to the top-right
-   corner. Neighbours lean opposite ways, like stickers slapped down one after
-   another. Every card is the same height whatever it holds — see .seat__name. */
+#players { display:grid; height:100%; grid-template-columns:repeat(4,minmax(0,1fr)); padding-right:1em; }
 .seat {
-  position: relative;
-  width: clamp(100px, 9.5vw, 134px);
-  display: flex; flex-direction: column; align-items: center; gap: 0.1rem;
-  padding: 0.45rem 0.5rem 0.55rem;
-  background: var(--surface);
-  border-radius: var(--r);
-  box-shadow: var(--shadow-card);
+  position:relative; display:flex; flex-direction:column; align-items:center; justify-content:center;
+  gap:.36em; min-width:0; padding-bottom:1em;
 }
-/* The name box ALWAYS reserves both lines (--name-lines), so the card's height is
-   the same from the empty "Open" state through to a two-line name — the dock
-   can't lift when someone called "Alexandra Smith" joins. Shorter names (and
-   "Open") centre in the reserved box rather than hugging the render above. */
-.seat__name {
-  --name-lh: 1.15;
-  --name-lines: 2;
-  max-width: 100%;
-  min-height: calc(var(--name-lh) * var(--name-lines) * 1em);
-  display: flex; justify-content: center; align-items: center;
-  font-family: var(--font-display); font-weight: 700;
-  font-size: clamp(1rem, 1.3vw, 1.3rem); line-height: var(--name-lh); color: color-mix(in srgb, var(--c, var(--ink)) 80%, var(--ink));
+.seat + .seat::before { content:''; position:absolute; top:21%; bottom:21%; left:0; width:.14em; background:#cbdff3; }
+.seat .car-model, .seat__open { width:12.4em; height:7.45em; }
+.seat__name { display:flex; gap:.63em; align-items:center; justify-content:center; max-width:94%; }
+.seat__number {
+  font-size:1.38em; padding:.1em .45em; font-style:italic; font-weight:1000;
+  border-radius:.3em; transform:skewX(-7deg); background:var(--c,#d1e2f5);
 }
-/* Names break at the SPACE — "Alexandra Smith" stacks instead of clipping to
-   "Alexandra …". `anywhere` only kicks in for a name with no space to break at
-   (16 chars max, per the controller's input): it breaks mid-word rather than
-   hard-clipping, since the clamp ellipsises across lines, not within one. */
 .seat__label {
-  display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: var(--name-lines);
-  overflow: hidden;
-  overflow-wrap: anywhere;
-  text-align: center;
+  font-size:2.1em; font-weight:1000; line-height:1.16; letter-spacing:-.04em;
+  white-space:nowrap; overflow:hidden; text-overflow:ellipsis;
 }
-.seat--off { opacity: 0.5; }
-/* readiness check — a green circle checkmark on the card's top-right corner;
-   present (invisible) on every taken seat and revealed once the player's
-   "I'm ready" lands, so the card layout never shifts. */
-.seat__ready {
-  visibility: hidden;
-  position: absolute; top: -0.6rem; right: -0.55rem;
-  width: 1.6rem; aspect-ratio: 1;
-  display: grid; place-items: center;
-  color: #fff; background: var(--green);
-  border-radius: 50%; box-shadow: 0 0 0 3px #fff;
+.seat > :last-child:not(.seat__name) {
+  display:flex; align-items:center; gap:.32em; color:var(--ink-2);
+  font-size:1.36em; line-height:1.2; font-weight:930; letter-spacing:-.02em;
 }
-.seat__ready svg { width: 70%; height: 70%; }
-.seat--ready .seat__ready { visibility: visible; }
-/* host marker — a white star on an ink disc, same corner as the ready check
-   (mutually exclusive: the host never readies). */
-.seat__host {
-  position: absolute; top: -0.6rem; right: -0.55rem;
-  width: 1.6rem; aspect-ratio: 1;
-  display: grid; place-items: center;
-  background: var(--ink); border-radius: 50%; box-shadow: 0 0 0 3px #fff;
+.seat > .seat__ready:last-child { color:#00794d; }
+.seat .seat__ready::before {
+  mask:none; background:#008759 url('../assets/pit-pass/check.svg') center/80% no-repeat; border-radius:50%;
 }
-.seat__host svg {
-  width: 62%; height: 62%;
-  fill: #fff; stroke: none;
+.seat > .seat__picking:last-child { color:var(--blue); }
+.seat__picking::before {
+  content:''; width:1.1em; height:1.1em; background:currentColor;
+  mask:url('../assets/pit-pass/clock.svg') center/contain no-repeat;
 }
-/* open seat — a glass placeholder of the SAME footprint: the empty
-   .seat__open square stands in for the kart render, "Open" sits where the
-   name goes */
-.seat--open {
-  background: rgba(24, 28, 44, 0.4);
-  box-shadow: none;
+.seat--open { padding-bottom:3em; color:var(--ink-2); }
+.seat__open { display:grid; place-items:center; }
+.seat__open::before {
+  content:'+'; display:grid; place-items:center; font-size:3em; font-weight:900; line-height:1;
+  width:1.72em; height:1.72em; border-radius:50%; border:.068em dashed #86a7ca; color:#6384aa;
 }
-.seat--open .seat__name { color: rgba(255, 255, 255, 0.85); }
-/* matches .carthumb's box (theme.css) so an open seat is the same size as a taken one */
-.seat--open .seat__open { width: 100%; aspect-ratio: 5 / 4; }
 
 /* Build/version badge. Pinned to the welcome board's bottom-right
    corner, deliberately quiet. Not uppercased so the commit hash stays
@@ -460,61 +179,36 @@ html {
   pointer-events: none; user-select: none;
 }
 
-/* ---- Boot cover ---- */
-/* The splash. Above every board AND the corner chrome (the mute/fullscreen
-   buttons are 12, the toast 13) — a board with a mute button floating over it
-   reads as a half-drawn screen rather than a cover. Below the pause overlay (20)
-   and the modals, because it covers the game rather than interrupting it.
-   DELIBERATELY STATIC: no spinner, no pulse, nothing that animates. A
-   full-screen animated overlay over a live 3D surface is the exact shape that
-   cost an Apple TV 60 -> 7 fps through the GO beat, and this one is up while
-   the renderer is at its busiest. Paper rather than transparent so it does not
-   depend on whatever is behind it having drawn. */
-#cover {
-  position: fixed; inset: 0; z-index: 15;
-  display: flex; align-items: center; justify-content: center;
-  background: var(--paper);
-  /* INERT, like the tvOS board's allowsHitTesting(false). It is a picture, not a
-     modal: a full-screen element that eats clicks while it is up would make the
-     boot window swallow input on whatever it happens to be covering. */
-  pointer-events: none;
+#cover { position:fixed; inset:0; z-index:15; display:grid; place-items:center; background:white; pointer-events:none; }
+.cover__wordmark { width:32vw; }
+#welcome { position:relative; isolation:isolate; height:100%; overflow:hidden; background:white; font-size:var(--u); display:flex; align-items:center; }
+#welcome::before {
+  content:""; position:absolute; inset:0 0 0 36%; background:var(--photo) 46% center / cover;
+  clip-path:polygon(18% 0,100% 0,100% 100%,0 100%); z-index:-1;
 }
-.cover__wordmark {
-  font-size: clamp(56px, 9vw, 130px);
-  text-align: center;
+#welcome::after {
+  content:''; position:absolute; inset:0; z-index:-1;
+  background:linear-gradient(90deg, #ffbdad 0 24%, white 24% 38%, var(--red) 38% 80%, white 80%);
+  width:2vw; left:46vw; transform-origin:top; transform:skewX(atan2(-11.52vw, 100vh));
+}
+.welcome-copy { padding-left:max(5.5vw,var(--safe-x)); }
+.welcome-players { font-size:1.22em; font-weight:1000; text-transform:uppercase; letter-spacing:.12em; transform:skewX(-7deg); }
+.welcome-players::before { content:''; display:inline-block; width:2em; height:1em; margin-right:.6em; background:linear-gradient(90deg,var(--red) 0 45%,transparent 45% 56%,var(--red) 56% 78%,transparent 78% 88%,var(--red) 88%); transform:skewX(-16deg); }
+.welcome__wordmark { width:34em; margin:2em 0; }
+.welcome__tag { font-size:1.79em; font-weight:850; letter-spacing:-.03em; margin:0 0 1.55em; }
+.welcome-actions { display:flex; gap:1.25em; }
+.welcome-actions .btn { font-size:1.89em; height:2.8em; padding:0 1.22em; border-radius:.57em; transform:skewX(-7deg); }
+.welcome-actions .btn:active { scale:.96; }
+.welcome__foot { position:absolute; left:5.5vw; bottom:max(3.2em,var(--safe-y-b)); display:flex; gap:1.38em; font-size:1.06em; font-weight:800; }
+.welcome__foot a { color:var(--ink-2); text-decoration:none; }
+.welcome__foot a:hover { text-decoration:underline; }
+@media (orientation:portrait) {
+  #welcome { align-items:flex-end; padding:0 0 12vh; font-size:1.8vw; }
+  #welcome::before { inset:0 0 50%; clip-path:polygon(0 0,100% 0,100% 92%,0 100%); }
+  #welcome::after { display:none; }
+  .welcome__foot { font-size:1.68em; }
 }
 
-/* ---- Welcome ---- */
-/* Title board at boot: the wordmark at poster scale + NEW GAME, centred over
-   the paper diorama. Same stacking slot as #lobby (they swap via .hidden). */
-#welcome {
-  position: relative; z-index: 1;      /* over the diorama / #scene backdrop */
-  height: 100%;
-  display: flex; flex-direction: column; align-items: center; justify-content: center;
-  gap: clamp(1.1rem, 3.6vh, 2.2rem);
-  padding-bottom: 7vh;                 /* optical centre: sit above the grass band */
-}
-.welcome__wordmark {
-  font-size: clamp(56px, 9vw, 130px);
-  text-align: center;
-}
-.welcome__tag {
-  margin: 0;
-  font-weight: 800; color: var(--ink-2);
-  font-size: clamp(16px, 1.7vw, 24px);
-}
-.welcome__btn {
-  font-size: clamp(22px, 2.6vw, 34px);
-  padding: 0.72em 1.6em;
-  letter-spacing: 0.03em;
-  border-radius: 24px;
-}
-/* TRAILER: the white choice under NEW GAME, a size down. */
-.welcome__btn--trailer {
-  font-size: clamp(15px, 1.6vw, 22px);
-  padding: 0.6em 1.3em;
-  border-radius: var(--r);
-}
 
 /* The trailer player (index.html #trailer): the film on the overlays' frost
    (grouped with #pause-overlay below), so the title board it
@@ -541,24 +235,6 @@ html:not(.device-choice-dismissed) #trailer { z-index: 31; }
    button's corner, so the 80vw clearance only costs width: go nearly edge to edge. */
 @media (orientation: portrait) { html:not(.device-choice-dismissed) #trailer video { width: calc(100vw - 1.25rem); } }
 .trailer__close { position: absolute; top: var(--safe-y); right: var(--safe-x); }
-/* Legal footer (.site-foot lives in theme.css) — pinned along the bottom of the
-   title board rather than sitting in its centred column, so it never pushes the
-   wordmark off the optical centre. It stops short of the version badge's
-   corner, which is absolute at the same edge. Deliberately NOT in the slap-in
-   stagger above: it is the one piece of chrome that should not draw an eye. */
-.welcome__foot {
-  position: absolute; z-index: 2;
-  left: 50%; transform: translateX(-50%);
-  bottom: clamp(0.7rem, 1.4vh, 1.3rem);
-  max-width: min(90%, 40rem);
-  text-align: center;
-  /* This row lands on the GRASS band, not on paper, so it takes a darker ink
-     than the kit's default — the muted greys the theme uses on paper wash out
-     against green. */
-  color: var(--ink-2);
-}
-.welcome__foot a, .landing__contact a, .landing__foot a { color: var(--ink); text-decoration-color: rgba(42, 39, 53, 0.45); }
-
 /* ---- 3D scene: a persistent backdrop behind BOTH the lobby (orbiting preview)
    and the race (split-screen). The lobby/race sections layer on top. ---- */
 /* Diorama backdrop (shown until a track is picked) — pin it to the viewport so it
@@ -615,167 +291,115 @@ html.cam-free #scene { touch-action: none; }
   transition: opacity 0.7s ease;
 }
 .cam-hint.is-faded { opacity: 0; }
-/* Diorama vignette: gently darken the frame edges so the eye locks to the centre,
-   reinforcing the miniature/tilt-shift focus. Cosmetic only — never catches clicks. */
-#scene::after {
-  content: ""; position: absolute; inset: 0; pointer-events: none;
-  background: radial-gradient(120% 120% at 50% 45%, transparent 55%, rgba(0, 0, 0, 0.28) 100%);
+/* One beat per viewport, derived from the countdown effect. */
+#countdown { position:fixed; inset:0; pointer-events:none; }
+.cd-view { position:absolute; --unit:min(calc(var(--cell-h) / 18), 2vw); }
+.cd-steps,.cd-race {
+  position:absolute; left:50%; translate:-50% 0; background:white;
+  display:flex; align-items:center; justify-content:center;
 }
-
-/* START LIGHTS along the top of every player's view (.cd-view, placed over
-   its cell by raceOverlays.js placeViews): the whole count on a glass strip,
-   the current beat lit a size up, GO green. Nothing sits in the middle of the
-   picture, so no player's car is ever under the count. Sized off the VIEW's
-   height (--cell-h), so the lights keep their share of the 3D picture: a
-   fixed size reads right in a split and lost in a lone full-screen view.
-   --light is one light's diameter and everything else is a multiple of it. */
-#countdown { position: fixed; inset: 0; pointer-events: none; }
-.cd-view { position: absolute; --light: calc(var(--cell-h) * 0.128); }
 .cd-steps {
-  /* level with the name tag and the place badge, which hang the same 11px
-     under the safe edge (.cell-label margin, Stage.js _loop's placeEl) */
-  position: absolute; left: 50%; top: calc(var(--safe-top) + 11px); translate: -50% 0;
-  display: flex; gap: calc(var(--light) * 0.125); padding: calc(var(--light) * 0.156); border-radius: var(--r-pill);
-  background: var(--glass-flat);
+  top:calc(var(--safe-top) + 2.2 * var(--unit));
+  width:6.4em; height:5.48em; border-radius:.72em; font-size:var(--unit);
+  align-items:end; gap:.3em; padding-bottom:1.04em;
 }
-.cd-step {
-  width: var(--light); height: var(--light); border-radius: 50%; display: grid; place-items: center;
-  font-family: var(--font-display); font-weight: 700; font-size: calc(var(--light) * 0.44);
-  color: rgba(255, 255, 255, 0.7); background: rgba(255, 255, 255, 0.14);
+.cd-step { font-size:0; width:calc(var(--unit) * .8); height:calc(var(--unit) * .8); border-radius:50%; background:#d9e3ed; }
+.cd-step--go { width:0; height:0; position:absolute; }
+.cd-step.is-now, .cd-step:has(~ .is-now) { background:var(--red); }
+.cd-step.is-now::before {
+  content:attr(data-n); position:absolute; inset:.08em 0 auto; text-align:center;
+  font:1000 calc(3.12 * var(--unit))/1 var(--font-display); transform:skewX(-8deg);
 }
-/* A "1" centred by its box reads right of centre: its flag reaches left, so
-   its stem, which is what the eye reads, sits right of the middle. */
-.cd-step[data-n='1'] { padding-right: 0.09em; }
-.cd-step--go { width: calc(var(--light) * 1.4); border-radius: var(--r-pill); }
-/* The size up is a transform, so the slap's `scale` multiplies with it. */
-.cd-step.is-now { background: #fff; color: var(--ink); transform: scale(1.15); }
-.cd-step--go.is-now { background: var(--brand); color: #fff; }
-/* The cup line ("Race 2 of 4") hung under the strip in the lap pill's GLASS
-   type, sized off the light like the strip. Its top clears the lit beat's
-   size up (the strip is 1.312 lights tall, the lit one reaches 0.075 past). A
-   cup's last race says so in red, the celebration colour. */
+/* Keep the digit positioned against the strip while its dot animates. */
+.cd-step.slap { animation:none; }
+@media (prefers-reduced-motion:no-preference) {
+  .cd-step.slap::before { animation:sticker-slap .24s ease-out both; }
+}
+.cd-step--go.is-now { position:static; }
+.cd-step--go.is-now::before { content:'GO!'; color:var(--mint-ink); font-size:calc(2.6 * var(--unit)); top:.2em; }
 .cd-race {
-  position: absolute; left: 50%; translate: -50% 0;
-  top: calc(var(--safe-top) + 11px + var(--light) * 1.47);
-  font-family: var(--font-display); font-weight: 600; font-size: calc(var(--light) * 0.27);
-  letter-spacing: 0.12em; text-transform: uppercase; white-space: nowrap; color: #fff;
-  padding: 0.3em 0.95em; border-radius: var(--r-pill);
-  background: var(--glass-flat);
+  top:calc(var(--safe-top) + 7.05 * var(--unit)); font:1000 calc(.73 * var(--unit))/1 var(--font-display);
+  min-width:8.77em; padding:.25em .24em .55em; border-radius:0 0 .85em .85em;
+  letter-spacing:.045em; text-transform:uppercase; white-space:nowrap;
 }
-.cd-race.is-final { background: color-mix(in srgb, var(--red) 80%, transparent); }
-/* GO stays up the beat after the start (cars are already moving) and fades
-   out over that ~1s window. Added/removed by onCountdownTick on the n=0 beat.
-   A PLAIN FADE, no grow: see CountdownView.swift for what a grow cost the TV. */
-#countdown.is-go { animation: countdown-go 1s ease-out forwards; }
-@keyframes countdown-go {
-  from { opacity: 1; }
-  to   { opacity: 0; }
-}
+#countdown.is-go { animation:countdown-go 1s ease-out forwards; }
+#countdown.is-go :is(.cd-steps,.cd-race) { background:var(--mint); }
+#countdown.is-go .cd-step { background:var(--mint-ink); }
+@keyframes countdown-go { from { opacity:1; } to { opacity:0; } }
 
-/* per-viewport (split-screen) label, anchored at each cell's top-left: the
-   player's name as a LIVERY sticker tag, the item slot beneath it. */
-.cell-label {
-  position: absolute; display: none; margin: 0.7rem; pointer-events: none;
+.cell-label, .cell-rank {
+  position:absolute; display:none; pointer-events:none;
+  font:1000 min(1.55vw,calc(var(--cell-h) * .056),calc(var(--cell-w) * .033))/1 var(--font-display);
 }
-/* name on top, the item slot stacked + left-aligned below it (place + lap
-   moved out to the top-right .cell-rank readout) */
-.cell-label__row { display: flex; flex-direction: column; align-items: flex-start; gap: 0.5rem; }
-/* FILLED with the player's livery, white text — the same tag the phone wears
-   (controller.css .lobby-me__name), so your name reads as one object across both
-   screens. Filled rather than livery text on white: across a 4-way split the
-   thing you hunt for is your cell, and a solid block of your car's colour is
-   found in peripheral vision where coloured GLYPHS are not. It also degrades
-   better on the palest liveries, where the name washes out either way round but
-   the tag still says whose cell this is. */
+.cell-label__row { display:flex; flex-direction:column; align-items:flex-start; gap:.41em; padding:.4em; }
 .cell-label__name {
-  font-family: var(--font-display); font-weight: 700; font-size: clamp(1.5rem, 2vw, 2.2rem);
-  line-height: 1;
-  color: #fff;
-  background: var(--c, var(--brand));
-  border-radius: var(--r-pill);
-  padding: 0.28em 0.75em 0.32em;
-  box-shadow: var(--shadow-card);
-  white-space: nowrap; max-width: 14em; overflow: hidden; text-overflow: ellipsis;
+  display:block; position:relative; font-size:1.12em; color:var(--ink); background:white;
+  max-width:min(13em,calc(var(--cell-w)*.4)); overflow:hidden; text-overflow:ellipsis; white-space:nowrap;
+  border-radius:.4em; padding:.42em .8em .42em 2.67em; transform:skewX(-8deg);
 }
-
-/* Another player's name over their car, in your cell (CPU cars get none).
-   Placed per frame by Stage's _paintNameTags from ttp_display_name_tags: the
-   transform anchors the tag's tail's tip just above the point C++ projected,
-   so nothing here may set transform. A filled livery pill, one weight lighter
-   than the cell's name tag, with tight padding so a pack of tags does not turn
-   into a wall of chips.
-   AUTHORED AT THE CLOSEST SIZE, C++'s scale 1 (ttp/name_tags.h), which is 4/3
-   of the usual tag: C++ only ever shrinks it, so the type is never an upscaled
-   raster. */
-.name-tag {
-  --b: calc(2px * 4 / 3);
-  position: absolute; left: 0; top: 0; display: none;
-  transform-origin: 0 0; will-change: transform, opacity;
-  font-family: var(--font-display); font-weight: 600; font-size: clamp(1.2rem, 1.56vw, 1.8rem);
-  line-height: 1; color: #fff; white-space: nowrap;
-  background: var(--c, var(--brand));
-  border-radius: 999px;
-  padding: 0.14em 0.55em 0.18em;
-  box-shadow: var(--shadow-card);
+.cell-label__name::before {
+  content:var(--seat); position:absolute; inset:0 auto 0 0; display:grid; place-items:center;
+  width:2.33em; background:var(--c); font-size:.94em;
 }
-/* The tail: one livery triangle under the tag's centre, its tip flattened a
-   little to soften the point. When two tags overlap, the tail says whose car is
-   whose. `--b` sizes it, and the TV shells' tags (NameTags.swift, NameTags.kt)
-   size theirs by the same number. */
-.name-tag::after {
-  content: ''; position: absolute; left: 50%; top: calc(100% - 1px);
-  width: calc(0.6em + 2 * var(--b)); height: calc(0.3em + var(--b));
-  transform: translateX(-50%);
-  clip-path: polygon(0 0, 100% 0, 54% 92%, 46% 92%);
-  background: var(--c, var(--brand));
-}
-
-/* Place + lap — top-right of the cell: a white sticker badge for the ordinal
-   over an ink "LAP 2/3" pill, the pair leaning +1.5°. Positioned by _loop; the
-   transform anchors its RIGHT edge to the left coord _loop sets (cell right). */
-.cell-rank {
-  position: absolute; display: none; transform: translateX(-100%);
-  transform-origin: top right;
-  text-align: right; pointer-events: none;
-}
-/* _loop shows the wrapper with display:block, so the badge + pill right-align
-   themselves (display:table shrink-wraps while honouring margin-left:auto). */
-.cell-rank__place {
-  display: table; margin-left: auto;
-  font-family: var(--font-display); font-weight: 700; line-height: 1;
-  font-size: clamp(2rem, 2.8vw, 2.9rem);
-  color: var(--ink); background: var(--surface);
-  border-radius: var(--r);
-  padding: 0.22em 0.5em;
-  box-shadow: var(--shadow-card);
-}
-.cell-rank__lap {
-  display: table; margin-left: auto; margin-top: 0.45rem;
-  font-family: var(--font-display); font-weight: 600;
-  font-size: clamp(0.9rem, 1.25vw, 1.15rem); letter-spacing: 0.12em; text-transform: uppercase;
-  color: #fff; background: var(--glass-flat); border-radius: var(--r-pill);
-  padding: 0.32em 0.9em;
-  white-space: nowrap;
-}
-
-/* Held-item indicator — a FIXED reserved sticker slot (no reflow when empty)
-   under the player name so players read what they got at a glance (the
-   controller has no item UI; place/lap live in .cell-rank). Dashed ink outline
-   while empty; a solid white sticker with the hard drop once an item lands. */
 .cell-label__item {
-  flex: none; width: clamp(112px, 10vw, 152px); height: clamp(112px, 10vw, 152px); transform-origin: center;
-  display: flex; align-items: center; justify-content: center;
-  background: var(--surface);
-  border-radius: 28px;
-  box-shadow: var(--shadow-card);
+  flex:none; width:4.42em; aspect-ratio:1; display:grid; place-items:center; transform:skewX(-5deg);
+  border-radius:.73em; background:white; border:.12em solid #ded5fa;
 }
-.cell-label__item.is-empty {
-  background: rgba(24, 28, 44, 0.18);
-  border: 3px dashed rgba(255, 255, 255, 0.75);
-  box-shadow: none;
+.cell-label__item svg { width:89%; height:89%; transform:skewX(5deg); }
+.cell-label__item.is-empty { background:#ffffffa8; border:.11em dashed white; }
+.cell-label__item.is-empty::before {
+  content:''; background:#435b7a; width:42%; height:42%;
+  mask:url('../assets/pit-pass/cube.svg') center / contain no-repeat;
 }
-/* every icon is an inlined /assets/items/*.svg (see shared/itemIcons.js) */
-.cell-label__item svg { width: 70%; height: 70%; display: block; }
+.is-finished .cell-label__item { display:none; }
+.cell-rank {
+  flex-direction:row-reverse; align-items:center; background:#edf4fc; color:var(--ink);
+  transform:translateX(-100%) skewX(-8deg); border-radius:.37em; outline:var(--pp-border);
+}
+.cell-rank__place { background:white; font-size:1.68em; letter-spacing:-.05em; padding:.13em .35em; border-radius:.22em; }
+.cell-rank__lap { font-size:1em; padding:0 .72em; white-space:nowrap; }
+.cell-rank:not(.wing) img { display:none; }
+.name-tag {
+  position:absolute; inset:0 auto auto 0; display:none; transform-origin:0 0;
+  will-change:transform,opacity; background:var(--c); color:#091628;
+  font:1000 1.41vw/1 var(--font-display); padding:.18em .45em; white-space:nowrap;
+  border-radius:.42em; border:.09em solid white;
+}
+.name-tag::after {
+  content:''; position:absolute; left:calc(50% - .28em); top:100%;
+  border:.28em solid transparent; border-top-color:white;
+}
+
+/* On wide stacked views the letterboxes are free, even at the safe inset. */
+.wing {
+  width:var(--wing); height:var(--cell-h); background:white; outline:1px solid var(--hairline);
+  transform:translate(var(--dx),var(--dy)); border-radius:0;
+}
+.wing .cell-label__row, .cell-rank.wing {
+  height:var(--cell-h); align-items:center; justify-content:center; flex-direction:column; gap:1.2em;
+}
+.wing .cell-label__name { max-width:76%; outline:var(--pp-border); }
+.wing .cell-label__item { width:min(5.82em,72%); }
+.wing .cell-label__item.is-empty { background:var(--surface-2); border-color:#9cacc1; }
+.cell-rank.wing { background:var(--paper); transform:translate(calc(var(--dx) - 100%),var(--dy)); gap:.65em; }
+.wing .cell-rank__place { background:none; font-size:3.32em; transform:skewX(-8deg); }
+.wing .cell-rank__lap { font-size:1.25em; }
+.wing img { width:77%; height:40%; }
+.race-spare {
+  position:absolute; display:grid; grid-template-columns:45% 51%; align-items:center; gap:4%;
+  grid-template-rows:minmax(0,1fr); padding:calc(2.35 * var(--u));
+  background:var(--paper); text-align:center; font-size:calc(1.46 * var(--u));
+}
+.race-spare[hidden] { display:none; }
+.race-spare strong { display:block; font-size:1.78em; font-weight:1000; letter-spacing:-.04em; transform:skewX(-8deg); }
+.race-spare .track-map { height:calc(13 * var(--u)); margin-top:.4em; }
+.race-spare .standings { display:flex; flex-direction:column; text-align:left; font-weight:900; }
+.standings > div { display:grid; grid-template-columns:23% 45% 32%; align-items:center; background:white; border-radius:.4em; margin-top:.5em; padding:.25em .6em; }
+.standings b { text-overflow:ellipsis; overflow:hidden; white-space:nowrap; }
+.standings span { font-size:1.3em; font-weight:1000; }
+.standings img { width:100%; max-height:3.5em; }
+
+
 /* roulette spin: a fast scale/tilt flicker while the slot rolls */
 .cell-label__item.rolling { animation: cellItemRoll 0.1s linear infinite; }
 @keyframes cellItemRoll {
@@ -790,28 +414,6 @@ html.cam-free #scene { touch-action: none; }
   60%  { filter: brightness(1.15); }
   100% { transform: scale(1); filter: none; }
 }
-
-/* The per-cell steer indicator is NOT here any more, and neither are the ink
-   rules between cells: both are cell-anchored and textless, so the RENDERER
-   draws them (native/renderer/materials/voverlay.mat), from the same cell
-   rectangles this file's chrome is placed on. The composition moved with them —
-   270 x 34 with a 4px border, pill radius, ink on --surface with a 40% centre
-   tick and a --c fill, 20 clear of the bottom — but the UNITS did not: every
-   number scales with a DAMPED SHARE OF SCREEN HEIGHT now — the geometric mean
-   of the cell's height and the screen's, over 1080, times the renderer's
-   BAR_SCALE (1.7). A split takes height away so each bar shrinks, but by the
-   square root of the share, not proportionally: 459 x 58 at one player, 325 x 41
-   at every split. No CSS pixel is left for the renderer to convert,
-   deliberately: a TV shell cannot supply a points-per-pixel scale, knowing
-   neither the panel's size nor the couch's distance.
-
-   NOTE THE ASYMMETRY, since it is a live design question: .cell-label and
-   .cell-rank below are still sized in CSS pixels and do NOT scale with the
-   split at all, so a 2x2 cell mixes one element that shrinks with the split
-   against three that hold their size.
-
-   The line, so this does not become a habit: cell-anchored AND textless goes to
-   the renderer; anything carrying type or sticker chrome stays right here. */
 
 /* per-cell FINISHED overlay — a sticker card centred in a player's split-screen
    cell the moment they cross the line, while the rest of the field is still
@@ -836,7 +438,7 @@ html.cam-free #scene { touch-action: none; }
   padding: 0.2rem 0.9rem; border-radius: var(--r-pill);
 }
 .cell-finish__place {
-  font-family: var(--font-display); font-weight: 700; line-height: 1;
+  font-family: var(--font-display); font-weight: 1000; line-height: 1; transform: skewX(-8deg);
   font-size: clamp(2rem, 4vw, 3.4rem); color: var(--ink);
 }
 .cell-finish__time {
@@ -844,219 +446,161 @@ html.cam-free #scene { touch-action: none; }
   color: var(--ink-2); font-variant-numeric: tabular-nums;
 }
 
-/* results overlay — FROST over the live scene, the board ONE paper card on it.
-   See-through on purpose: the scene behind is the race that just ended, and
-   between cup races it is where the next track comes in. */
+/* A stable right column lets the points count up and reorder in place. */
 #results {
-  position: fixed; inset: 0; display: flex; flex-direction: column;
-  align-items: center; justify-content: center;
-  background: var(--frost);
-  -webkit-backdrop-filter: var(--frost-blur); backdrop-filter: var(--frost-blur);
+  position:fixed; inset:0; display:grid; align-items:center; justify-items:center; align-content:center;
+  grid-template:'sub list' auto 'title list' auto 'feature list' auto 'next list' auto 'action list' auto / 43% 51%;
+  justify-content:space-between; padding:var(--safe-y) max(5.5vw,var(--safe-x));
+  font-size:var(--u); background:var(--paper); isolation:isolate;
 }
-/* THE BOARD FADES UP, because it no longer arrives at the flag. The race's end
-   arms it and the frozen finish frame holds the screen for the flourish
-   (race_flow.h FINISH_FLOURISH_MS) while everyone reads the place cards — so
-   the paper glass has something to fade OVER, and cutting to it throws away the
-   beat the hold exists to buy. The pieces keep their own slap-ins below and
-   land on the glass as it arrives; the fade restarts on its own every time
-   because showing the board is a display:none → shown flip. */
-@media (prefers-reduced-motion: no-preference) {
-  #results { animation: results-fade 320ms ease-out both; }
-  @keyframes results-fade { from { opacity: 0; } to { opacity: 1; } }
-}
+#results::before { content:''; position:absolute; inset:auto 0 0; height:3em; background:var(--checks); z-index:-1; }
 #results h2 {
-  font-family: var(--font-display); font-weight: 700;
-  font-size: clamp(2.4rem, 6vw, 4.6rem); margin: 0 0 1rem; color: var(--ink);
+  grid-area:title; margin:0; font-size:4.39em; font-weight:1000; line-height:1;
+  text-transform:uppercase; transform:skewX(-8deg); letter-spacing:-.055em; text-align:center;
 }
-/* podium boards: the title goes celebration red — a red LABEL round it
-   (capped a step below the plain title so it doesn't dwarf the podium).
-   SPLIT IN TWO ON PURPOSE. The sticker is bigger than a plain title, so a board
-   that grew one at the end would push everything under it — and the rows are
-   mid-FLIP at that moment while the button is not animated at all. So a podium
-   board carries the sticker's BOX from its first frame (.is-champs, below) and
-   the celebration lands as PAINT ONLY: colour, background, and a rotate/scale
-   that are transforms and therefore cost no layout. Nothing under
-   the header moves by so much as a pixel.
-   Keep every property here layout-free — a padding or font-size added to this
-   rule instead of the one above reintroduces the jump. */
-#results.is-champs h2 {
-  font-size: clamp(2rem, 4.2vw, 3.4rem);
-  margin-bottom: 0.5em;
-  border-radius: var(--r-lg);
-  padding: 0.25em 0.7em;
+#results.is-plain h2::before, .results-sub {
+  display:block; font-size:calc(1.37 * var(--u)); font-weight:950; color:var(--ink-2);
+  letter-spacing:.09em; text-transform:uppercase; margin-bottom:1em; grid-area:sub;
 }
-#results.is-podium h2 {
-  color: color-mix(in srgb, var(--red) 78%, #1B1830);
-  background: color-mix(in srgb, var(--red) 20%, #fff);
-  transform: rotate(-2deg);
+#results.is-plain h2::before { content:'///  ' attr(data-track); }
+#results-feature {
+  grid-area:feature; display:flex; flex-direction:column; justify-content:center;
+  align-items:center; width:100%; min-width:0; position:relative; isolation:isolate; margin:1.75em 0;
 }
-@media (prefers-reduced-motion: no-preference) {
-  /* `scale` is its own property, not `transform` — it composes with the rotate
-     above and, like it, changes no layout. */
-  #results.is-podium h2 { animation: champs-slam 0.42s cubic-bezier(0.2, 1.5, 0.35, 1) both; }
-  @keyframes champs-slam {
-    0%   { scale: 1.14; }
-    60%  { scale: 0.98; }
-    100% { scale: 1; }
-  }
+#results-feature img { width:32em; height:21em; max-width:100%; }
+#results-feature:has(.car-model)::before {
+  content:''; position:absolute; inset:3em 9% auto; height:15em;
+  transform:skewX(-11deg) rotate(-3deg); background:var(--sky); border-radius:1em; z-index:-1;
 }
-/* The board's rows. A full grid plus late joiners is eleven of them, which does
-   not fit a 720p TV in one column, so .is-two-col (set by raceOverlays above
-   ONE_COL_MAX rows) splits it. COLUMN-major — --result-rows is ceil(n/2), so
-   ranks 1-N fill the left column top-down and the rest the right, the same
-   reading order the phone's board uses. Counters follow DOM order, which is
-   that order, so the numerals stay correct in both layouts. */
-/* The board is ONE paper card and its rows are printed on it, ruled apart by
-   a hairline: rows that each looked like a button were the old board's
-   problem. Every row draws its rule ABOVE itself, and the strip along the
-   card's top edge (::before, out of the grid's flow) paints over the top row's
-   in both columns, which is the one rule a column-major list cannot pick out
-   by selector. */
+#results-feature strong {
+  display:flex; align-items:center;
+  max-width:95%; font-size:2.6em; letter-spacing:-.04em; font-weight:1000;
+  white-space:nowrap; margin-top:.66em;
+}
+.winner-name { overflow:hidden; text-overflow:ellipsis; margin-right:.22em; }
+#results-feature strong::before, #results-feature strong::after {
+  content:''; flex:none; width:1em; height:.74em; margin:0 .45em;
+  background:repeating-conic-gradient(var(--red) 0 25%,transparent 0 50%) 0 0/50% 66.667%; transform:skewX(-10deg);
+}
 #results-list {
-  position: relative;
-  list-style: none; margin: 0; counter-reset: li;
-  font-size: 1.5rem; display: grid; gap: 0; min-width: 24rem;
-  padding: 10px 1rem; background: var(--surface);
-  border-radius: var(--r-lg); box-shadow: var(--shadow-card);
-}
-/* Whole pixels on both sides: at a fractional offset the row's rule snaps a
-   pixel lower than the strip and a sliver of it shows. Above every row: the
-   standings re-sort stacks its sliding rows by rank (raceOverlays). */
-#results-list::before {
-  content: ''; position: absolute; z-index: 99; left: 1rem; right: 1rem;
-  top: 10px; height: 2px; background: var(--surface);
-}
-#results-list.is-two-col {
-  grid-auto-flow: column;
-  grid-template-rows: repeat(var(--result-rows, 4), auto);
-  column-gap: 2rem;
+  grid-area:list; width:100%; height:calc(45 * var(--u)); align-self:center;
+  display:grid; grid-template-rows:repeat(var(--result-rows), minmax(0,1fr)); gap:.37em;
+  margin:0; padding:0; list-style:none; counter-reset:racer;
 }
 #results-list li {
-  counter-increment: li;
-  display: flex; align-items: center; gap: 0.7rem;
-  border-top: 2px solid var(--hairline);
-  padding: 0.55rem 0.7rem; font-family: var(--font-display); font-weight: 600;
+  display:flex; align-items:center; min-width:0; font-weight:960; background:white;
+  padding-right:1.15em; border-radius:.72em; gap:.77em;
 }
-/* The leader's row is washed in the celebration red, the way the artifact's
-   board marks it, so the eye finds the top of the table first. */
-#results-list li:first-child {
-  background: color-mix(in srgb, var(--red) 12%, #fff);
-  border-radius: 14px; border-top-color: transparent;
-}
-#results-list li:first-child + li { border-top-color: transparent; }
-/* A bot's tag: small, grey, after the name. */
-.res-cpu {
-  font-family: var(--font-body); font-weight: 800; font-size: 0.5em; letter-spacing: 0.08em;
-  color: var(--ink-3); background: var(--surface-2);
-  border-radius: var(--r-pill); padding: 0.3em 0.7em;
-}
-/* The rank numeral reserves the MEDAL CHIP's box on every row, medalled or not
-   (the chip below only paints it in). Sizing the chip larger than the plain
-   numeral widened the rank column when the medals landed, so the podium's list
-   grew as it re-sorted. */
+#results-list li:not(.is-joining) { counter-increment:racer; }
 #results-list li::before {
-  content: counter(li); font-family: var(--font-display); font-weight: 600;
-  color: var(--ink-3); min-width: 1.6em; text-align: center;
-  padding: 0.05em 0.45em; border-radius: var(--r-pill);
+  content:counter(racer); display:grid; place-items:center; height:100%; width:2.44em;
+  background:var(--surface-2); color:var(--ink-2); font-size:1.75em; font-weight:1000;
+  border-radius:.4em 0 0 .4em; flex:none;
 }
-/* racer names carry their livery colour (no swatch dot) */
-#results-list .res-name { color: color-mix(in srgb, var(--c, var(--ink)) 80%, var(--ink)); }
-/* The trailing cells. FIXED WIDTHS, and that is load-bearing: a cup board's two
-   phases lay out the same three cells and phase 2 only fills the total in, so
-   the re-sort animation moves rows without any of them changing size under it.
-   tabular-nums keeps a counting total from twitching for the same reason. */
-.res-trail { margin-left: auto; display: flex; align-items: center; gap: 0.7rem; font-family: var(--font-body); }
-.res-time { color: var(--ink-2); font-weight: 800; font-variant-numeric: tabular-nums;
-            min-width: 3.6em; text-align: right; }
-/* Late joiners ride along under the field: no rank number, "Next race" status. */
-#results-list li.is-joining::before { content: '–'; }
-#results-list li.is-joining .res-time { font-style: italic; }
-#results-newgame { margin-top: 1.8rem; }
+#results-list li:first-child { background:var(--mint); }
+#results-list li:first-child::before { background:#a5f2d3; color:var(--ink); }
+#results-list li.is-joining { background:transparent; color:var(--ink-2); }
+#results-list li.is-joining::before { content:'+'; background:transparent; }
+.res-cpu { order:-1; text-align:center; font-size:1.1em; color:var(--ink-2); }
+#results-list li::before { order:-2; }
+#results-list :is(.res-cpu,img) { width:calc(6 * var(--u)); max-height:93%; flex:none; }
+.res-name { font-size:1.97em; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; letter-spacing:-.03em; }
+.res-trail { display:flex; align-items:center; gap:.68em; font-size:1.91em; margin-left:auto; white-space:nowrap; font-variant-numeric:tabular-nums; }
+.res-trail > :empty { display:none; }
+.res-gain { color:var(--mint-ink); min-width: 2.7em; text-align:right; font-size:.8em; }
+.res-gain.is-zero { color:var(--ink-3); }
+.res-gain.is-spent { visibility:hidden; }
+.res-pts { min-width:4.2em; text-align:right; }
+#results-newgame { grid-area:action; font-size:1.8em; padding:.71em 1.65em; min-width:10em; }
+.results-next { grid-area:next; font-size:1.55em; font-weight:820; color:var(--ink-2); margin:0 0 1.44em; text-align:center; }
+.results-next b { color:var(--ink); font-size:1.15em; }
+.results-next.is-held, .results-sub.is-held { visibility:hidden; }
+#results:has(.results-next.is-held) .results-next { display:none; }
 
-/* ---- cup dressing (intermission + podium) ---- */
-.results-sub {
-  font-family: var(--font-display); font-weight: 700;
-  font-size: clamp(1.1rem, 2vw, 1.6rem); color: var(--ink-2);
-  margin: -0.4rem 0 1.3rem;
+/* Transform the same scored rows into steps only after the tally has landed.
+   The native medal field skips late arrivals. Keep their rows in the rail. */
+#results.is-podium {
+  display:flex; flex-direction:column; justify-content:center; gap:.26em;
+  background:var(--paper);
 }
-/* Cup boards trade the race time for points: this race's gain + the cup total.
-   margin-left is the TRAIL's now (all three cells sit in it), not this cell's:
-   an `auto` here would push the gain away from the time by whatever slack the
-   row has, which differs per row and per phase. The width holds the WIDEST gain
-   the ladder pays (POINTS_BY_RANK[0]), not the "+0" the count-up empties it to
-   while filling the total — a min-width fitting only the settled state lets the
-   cell, and so the whole board, shrink under the re-sort. Both TV shells lay
-   this cell out at the same multiple; tests/points-ladder.test.js pins them. */
-.res-gain { color: var(--brand); font-weight: 800; font-variant-numeric: tabular-nums;
-            min-width: 2.7em; text-align: right; }
-.res-gain.is-zero { color: var(--ink-3); }
-/* Spent once the last point has landed. The gain would otherwise rest on "+0",
-   which reads as "scored nothing" on a board that stays up for the rest of the
-   intermission; the lap time would be the only number on a settled CUP board
-   still talking about the race. Fading (not removing) keeps both columns' width,
-   so the settled board is the same shape as the one that was just animating. */
-.res-gain.is-spent, .res-time.is-spent { opacity: 0; transition: opacity 0.35s ease 0.15s; }
-/* Filled in BOTH phases and differing only in value (the total coming in, then
-   the total banked), so the count-up has a before state the eye can actually
-   read and nothing has to materialise mid-transition. */
-.res-pts { color: var(--ink-2); font-weight: 800; font-variant-numeric: tabular-nums;
-           min-width: 4.2em; text-align: right; }
-/* "Next up: Gulch — starting in 8…" under the intermission board: a LABEL */
-.results-next {
-  margin-top: 1.4rem; font-weight: 800; font-size: clamp(1.6rem, 3vw, 2.25rem);
-  color: color-mix(in srgb, var(--ink-2) 78%, #1B1830);
-  background: color-mix(in srgb, var(--ink-2) 20%, #fff);
-  border-radius: var(--r-pill); padding: 0.45em 1.1em;
+#results.is-podium::before {
+  inset:0; height:auto; background:
+    repeating-conic-gradient(var(--red) 0 25%, transparent 0 50%) 0 0 / 6em 6em;
+  opacity:.04; clip-path:polygon(0 0,12% 0,0 100%,100% 100%,88% 100%,100% 0,100% 100%,0 100%);
 }
-.results-next b { font-family: var(--font-display); font-weight: 700; color: var(--ink); }
-/* Held, not hidden: the race phase RESERVES the footer's box so its arrival in
-   the standings phase moves nothing above it. The title, the list and the button
-   are not what the FLIP animates, so they would jump while the rows slid. */
-.results-next.is-held, .results-sub.is-held { visibility: hidden; }
+#results.is-podium .results-sub { display:none; }
+#results.is-podium h2 {
+  order:-1; font-size:1.33em; color:var(--ink-2); letter-spacing:.1em;
+  transform:none; padding-left:6em;
+}
+#results.is-podium #results-feature {
+  flex-direction:row; width:auto; max-width:77vw; font:1000 5.32em/1.1 var(--font-display);
+  transform:skewX(-8deg); text-transform:uppercase; letter-spacing:-.05em; margin:0;
+  white-space:nowrap; padding:.05em .13em;
+}
+#results.is-podium #results-feature::before {
+  content:''; flex:none; width:1.38em; height:1.38em;
+  margin:-.28em .33em 0 0; background:url('../assets/pit-pass/trophy.svg') center / contain no-repeat;
+}
+.is-podium #results-list {
+  display:flex; align-items:end; justify-content:center; height:34em; width:80em; max-width:94vw;
+  position:relative; gap:.38em; margin-bottom:1.36em;
+}
+.is-podium #results-list li {
+  display:grid; grid-template-columns:auto minmax(0,max-content); grid-template-rows:auto auto;
+  justify-content:center; align-content:center; column-gap:.65em; row-gap:.15em;
+  height:4em; background:none; padding:0 .56em; flex:1; min-width:0;
+}
+.is-podium #results-list li::before {
+  grid-row:1/3; font-size:2.35em; line-height:1; background:none; width:auto; transform:skewX(-8deg); color:var(--ink-2);
+}
+.is-podium #results-list li:not([class*="is-medal-"]) + li:not([class*="is-medal-"]) { border-left:var(--pp-border); }
+.is-podium .res-name { grid-area:1/2; font-size:1.66em; line-height:1.1; }
+.is-podium .res-trail { grid-area:2/2; margin:0; font-size:1.32em; color:var(--ink-2); }
+.is-podium .res-pts { min-width:0; }
+.is-podium #results-list :is(.res-cpu,.res-gain), .is-podium #results-list li:not([class*="is-medal-"]) img { display:none; }
+.is-podium .res-name:has(+.res-cpu)::after { content:' CPU'; font-size:.55em; color:var(--ink-2); }
+.is-podium.is-crowded #results-list li:not([class*="is-medal-"]) { font-size:.8em; }
+.is-podium #results-list li[class*="is-medal-"] {
+  position:absolute; bottom:5.54em; width:31%; height:8.6em;
+  padding:.55em 1.4em 0; border-radius:1.55em 1.55em .52em .52em;
+  column-gap:1.3em; background:#e8e4fc; right:0;
+}
+.is-podium #results-list li.is-medal-2 { left:0; height:9.55em; background:#dbedff; }
+.is-podium #results-list li.is-medal-1 { left:31.5%; width:37%; height:13.33em; background:#ffded1; }
+.is-podium #results-list li[class*="is-medal-"]::before { font-size:5.7em; color:#624798; }
+.is-podium #results-list li.is-medal-2::before { color:#335795; }
+.is-podium #results-list li.is-medal-1::before { color:#df311d; font-size:7.45em; }
+.is-podium [class*="is-medal-"] .res-name { font-size:2.48em; }
+.is-podium [class*="is-medal-"] .res-trail { font-size:1.65em; color:var(--ink); }
+.is-podium .is-medal-1 .res-name { font-size:3.18em; }
+.is-podium .is-medal-1 .res-trail { font-size:1.94em; }
+.is-podium #results-list li[class*="is-medal-"] img {
+  position:absolute; bottom:calc(100% - 1.24em); left:50%; translate:-50% 0;
+  width:20.8em; max-height:none;
+}
+.is-podium #results-list li.is-medal-1 img { width:26.3em; }
+.is-podium #results-list li[class*="is-medal-"]::after {
+  content:''; position:absolute; inset:-2em 14% auto; height:2.55em;
+  background:#7794bb40; border-radius:50%; transform:rotate(-7deg); z-index:-1;
+}
+.is-podium #results-list li.is-medal-2::after { transform:rotate(7deg); }
+.is-podium #results-list li.is-medal-1::after { background:#e8ae9b52; }
+#results.is-podium::after {
+  content:''; position:absolute; inset:0; z-index:-1;
+  background:url('../assets/pit-pass/confetti.svg') center top / 100% auto no-repeat;
+}
+@media (prefers-reduced-motion:no-preference) {
+  #results.is-podium::after { animation:rain .95s ease-out both; }
+  @keyframes rain { from { translate:0 -40%; opacity:0; } }
+}
+@media(prefers-reduced-motion:no-preference) {
+  #results { animation:results-fade 320ms ease-out both; }
+  @keyframes results-fade { from { opacity:0; } to { opacity:1; } }
+}
 
-/* podium — the cup's top three, medalled in place in the standings list rather
-   than lifted onto separate steps. Gold/silver/bronze is what a medal wants and
-   what the theme forbids (yellow and amber are vetoed in chrome), so the ranking
-   is carried by WEIGHT instead of by metal: the champion takes a filled rank
-   chip in the celebration red, 2nd and 3rd take ink chips, everyone else keeps
-   the plain numeral. */
-/* The champion is marked by the CHIP, not by a bigger name. Scaling the name
-   widened the grid column and grew the row, so the podium's list changed size
-   the moment the medals landed — the one thing the two phases must never do. */
-#results-list li.is-medal-1::before,
-#results-list li.is-medal-2::before,
-#results-list li.is-medal-3::before {
-  color: #fff; background: var(--ink-2);
-}
-/* The champion's chip pops — on the ::before, NOT on the li, which the FLIP
-   owns: a keyframed transform outranks even an inline one, so a pop on the row
-   itself would freeze that row where it stands while every other row slides. */
-#results-list li.is-medal-1::before {
-  background: var(--red);
-  animation: champ-pop 0.45s cubic-bezier(0.2, 1.6, 0.4, 1) both;
-}
-@keyframes champ-pop {
-  from { transform: scale(0.4); }
-  to   { transform: scale(1); }
-}
 
-/* ---- Corner buttons ---- */
-/* The top-right row over the scene, on EVERY screen: mute + fullscreen
-   (everywhere but the welcome board, see below) + pause (races only, .hidden
-   off-race), as ONE white pill of keys (theme.css .key-pill), the same over the
-   lobby, the race and the frost; we only place it here. The row keeps this corner during a race too (user call): it is
-   where a viewer reaches for these controls, and moving it on the lobby -> race
-   change only means they are not there when someone reaches.
-
-   IT SHARES THE CORNER WITH A CELL'S PLACE/LAP BADGE, and simply draws over it:
-   the row is layered above #race's whole stacking context, and the cell overlay
-   lives inside that one, unlayered on #scene — so nothing the race paints can
-   reach over the row whatever z-index it is later given. Nothing is nudged out
-   of the way either: the badge is placed from its own cell and stays there.
-   What resolves the overlap is the auto-hide: a few seconds without a mouse or
-   an unclaimed key and the row fades off the badge (html.chrome-idle below). The
-   fade is the ROW's transition, which leaves each button's own .icon-btn
-   hover/press transitions untouched. */
+/* Shared controls follow the safe edges except during live racing. */
 #corner-btns {
   position: fixed; z-index: 12;
   top: var(--safe-y);
@@ -1160,31 +704,13 @@ html.chrome-idle #corner-btns { opacity: 0; pointer-events: none; }
    (the controller page does the same). */
 #device-choice * { -webkit-tap-highlight-color: transparent; }
 
-/* The welcome board's grass (theme.css .scene__grass and the two hills behind
-   it), drawn by the block that holds the last links. It spans the screen,
-   whatever the column's width, and its edge sits a fixed distance above the
-   first link, however tall the page above it is. The hill colours are
-   .scene__sky's in theme.css. */
 .landing__ground {
-  position: relative; z-index: 0;   /* a stacking context, so the -z grass and hills paint under the links */
+  position: relative; z-index: 0;
   width: 100vw; margin-top: auto;
   display: flex; flex-direction: column; align-items: center; gap: 1.1rem;
-  padding: 4.2rem 1.2rem 1.4rem;
+  padding: 1.2rem;
 }
-/* The hills take the block's top 1.6rem and the grass starts under them, so
-   nothing reaches up into the share button above. */
-.landing__ground::before {
-  content: ''; position: absolute; inset: 1.6rem 0 0; z-index: -1;
-  background: var(--grass);
-  border-radius: 50% 50% 0 0 / 2.4rem 2.4rem 0 0;
-}
-.landing__ground::after {
-  content: ''; position: absolute; left: 0; right: 0; top: 0; height: 4rem; z-index: -2;
-  background:
-    radial-gradient(ellipse 48% 100% at 14% 100%, #d3edbb 98%, transparent 100%),
-    radial-gradient(ellipse 52% 100% at 88% 100%, #e0f3cd 98%, transparent 100%);
-}
-.landing__wordmark { font-size: 2.6rem; margin: 0; }
+.landing__wordmark { width:68%; flex:none; margin:0; }
 .landing__tag { text-wrap: balance; margin: 0; color: var(--ink-2); font-weight: 700; font-size: 1.05rem; max-width: 22rem; }
 
 /* The picture is the trailer's play button: a die-cut sticker with a hard
@@ -1261,25 +787,22 @@ html.chrome-idle #corner-btns { opacity: 0; pointer-events: none; }
 
 /* ---- Motion: sticker slap-ins (sticker-slap keyframes in theme.css) ----
    Lobby chrome slaps on in a quick stagger every time #lobby is (re)shown
-   (display:none → shown restarts CSS animations), the cup sticker pops as the
-   pick lands (.cup-slot__pick loses .hidden), and the results board's pieces
+   (display:none → shown restarts CSS animations), and the results board's pieces
    land one after another on reveal. Countdown digits are re-triggered from JS
    (the .slap class) since their element never re-enters the DOM. All of it
    only exists under prefers-reduced-motion: no-preference.
 
-   The scan hint has no slap: it is held back until the QR lands, which is
-   long after the slap, so its arrival is the fade (see .tagline). */
+   The ticket remains visible while the room code loads. */
 @media (prefers-reduced-motion: no-preference) {
-  .welcome__wordmark, .welcome__tag, .welcome__btn,
-  .ticket, .cup-slot__pick, .lobby-foot {
+  .welcome__tag, .welcome__btn,
+  .ticket, .cup-shelf, .lobby-foot {
     animation: sticker-slap 240ms cubic-bezier(0.2, 1.5, 0.35, 1) both;
   }
   .welcome__tag { animation-delay: 60ms; }
   .welcome__btn { animation-delay: 120ms; }
-  .welcome__btn--trailer { animation-delay: 180ms; }
+  #trailer-btn { animation-delay: 180ms; }
   .ticket { animation-delay: 40ms; }
-  .cup-slot__pick { animation-delay: 120ms; }
-  .cup-shelf { animation: sticker-slap 240ms cubic-bezier(0.2, 1.5, 0.35, 1) both; animation-delay: 140ms; }
+  .cup-shelf { animation-delay: 140ms; }
   .lobby-foot { animation-delay: 160ms; }
 
   /* sticker-slap animates `scale`/`rotate`, never `transform` — which is what
@@ -1296,37 +819,6 @@ html.chrome-idle #corner-btns { opacity: 0; pointer-events: none; }
   }
   .results-sub { animation-delay: 60ms; }
   .results-next, #results-newgame { animation-delay: 300ms; }
-}
-
-/* ---- Narrow / portrait (e.g. someone opens the display on a phone) ----
-   The rail layout is designed for a wide screen; on a narrow viewport stack
-   the chrome in one scrolling column instead. (The device chooser covers most
-   of these visits anyway.)
-
-   The lobby's padding below DROPS the safe zone, deliberately: a viewport this
-   shape is a phone or a small window and never a television, and 5vw of overscan
-   margin on a 380px-wide column is a quarter of the column. The per-cell HUD
-   keeps its inset regardless — that one is C++'s and this file cannot reach it. */
-@media (max-width: 860px) {
-  html, body { overflow-y: auto; }
-  #lobby {
-    height: auto; min-height: 100%;
-    display: flex; flex-direction: column; align-items: center;
-    gap: 1.4rem; padding: 1.4rem 1rem 2rem;
-  }
-  .ticket-rail { order: 1; width: min(84vw, 400px); }
-  /* the race rail joins the column whole (pick, then shelf); nothing above it
-     to clear, and no band to spread over */
-  .race-rail { order: 2; width: min(84vw, 360px); padding-top: 0; }
-  .lobby-foot { order: 3; }
-  #players { flex-wrap: wrap; justify-content: center; }
-  /* the stage clouds are placed for the wide layout — behind the stacked
-     column they poke out from odd corners, so they sit this one out */
-  .scene__cloud { display: none; }
-  /* The corner row measures from the safe zone, which this viewport has just
-     dropped: 2.5vw of a 380px window is 9px, and 9px is not a margin. Back to a
-     flat inset, matching the column's own side padding above. */
-  #corner-btns { top: 1rem; right: 1rem; }
 }
 
 /* ---- Toast ---- transient confirmation (e.g. "Copied"), bottom-centre.
@@ -1358,8 +850,12 @@ html.chrome-idle #corner-btns { opacity: 0; pointer-events: none; }
   font: inherit; font-weight: 800; font-size: 0.95rem; color: var(--ink);
   background: var(--surface);
   border: 0; padding: 0.6rem 1.2rem; border-radius: var(--r-pill);
-  box-shadow: inset 0 0 0 2px var(--edge);
+  box-shadow: inset 0 0 0 2px var(--pp-border);
   cursor: pointer;
+}
+
+#lobby:not(.hidden) ~ #sound-hint {
+  left:auto; right:var(--safe-x); top:calc(var(--safe-y) + var(--u) * 5.2); bottom:auto;
 }
 
 /* ---- Reconnect card ---- a QR for a dropped player, centred in their own
@@ -1389,3 +885,46 @@ html.chrome-idle #corner-btns { opacity: 0; pointer-events: none; }
   display: block; width: var(--qr); aspect-ratio: 1 / 1;
   border-radius: var(--r-sm); image-rendering: pixelated;
 }
+
+/* Live race chrome is away from the top-right driver's timing plate. */
+body:has(#race:not(.hidden) #results.hidden) #corner-btns {
+  left:50%; right:auto; top:50%; transform:translate(-50%,-50%);
+  padding:.55vw; background:white; border:var(--pp-border); gap:.45vw;
+}
+body:has(#race:not(.hidden)) #corner-btns .icon-btn { background:var(--surface-2); border:none; border-radius:50%; }
+body:has(#pause-overlay:not(.hidden)) #corner-btns { visibility:hidden; }
+#pause-overlay, #link-overlay { background:#f4f9ff69; font-size:var(--u); overflow:hidden; }
+.pause-card, .link-card {
+  position:relative; isolation:isolate; justify-content:center; width:48em; max-width:76vw;
+  height:100%; gap:1.55em; padding:2em;
+}
+.pause-card::before, .link-card::before {
+  content:''; position:absolute; inset:0; z-index:-1; transform:skewX(-8deg);
+  background:var(--paper); border-left:.63em solid var(--red); border-right:.63em solid #ffbdad;
+}
+.pause-card::after, .link-card::after {
+  content:''; position:absolute; inset:0 .63em auto; height:3.2em; background:var(--checks);
+  transform:skewX(-8deg); translate:3.71em;
+}
+.pause-card h2, .link-card h2 {
+  margin:0; font-size:4.48em; text-transform:uppercase; font-weight:1000;
+  transform:skewX(-8deg); line-height:1; letter-spacing:-.05em;
+}
+.pause-card h2::before {
+  content:'Ⅱ'; display:grid; place-items:center; width:1.62em; aspect-ratio:1;
+  background:#ffe5dd; color:#d43822; border-radius:.36em; margin:0 auto .32em;
+}
+#pause-track, .link-status { font-size:1.88em; margin:0 0 .76em; color:var(--ink-2); font-weight:830; }
+.pause-card .btn, .link-card .btn { font-size:1.74em; }
+
+.cell-reconnect {
+  --qr:min(calc(var(--cell-h)*.44),calc(var(--cell-w)*.29),26vh);
+  flex-direction:row-reverse; gap:1vw; border:var(--pp-border);
+  padding:1.15vw; border-radius:1vw;
+}
+.rc-card__title { text-align:left; font-size:calc(var(--qr)*.12); font-weight:780; text-transform:none; letter-spacing:0; color:var(--ink-2); }
+.rc-card__title::before { content:'Scan to rejoin'; display:block; font-size:1.42em; letter-spacing:-.04em; font-weight:1000; color:var(--ink); }
+.landing .landing__hero { border-radius:1.3rem; box-shadow:none; transform:none; }
+.landing .landing__step { background:none; padding-block:0; }
+.landing .landing__play { background:white; }
+.landing .landing__play svg { fill:var(--ink); }

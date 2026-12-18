@@ -40,6 +40,11 @@ test('a cup chains through all 4 races to the podium (host advancing early)', as
   const alice = await joinController(browser, roomCode, 'Alice'); // first in → host
   const bob = await joinController(browser, roomCode, 'Bob');
 
+  // The host chooses a different model from their livery default.
+  await alice.locator('.car-opt').nth(3).click();
+  await expect(page.locator('.seat', { hasText: 'Alice' }).locator('.car-model'))
+    .toHaveAttribute('src', /vehicle-jeep\.webp$/);
+
   // Fresh host storage → the Beach Cup is auto-picked (cup mode, race 1 resolved).
   await page.waitForFunction(() => window.__net.mode === 'cup' && window.__net.trackId != null, null, { timeout: 10000 });
   expect(await page.evaluate(() => ({ cup: window.__net.cupId, track: window.__net.trackId })))
@@ -106,6 +111,10 @@ test('a cup chains through all 4 races to the podium (host advancing early)', as
   // is still showing the race — which is the whole point of sending it twice.
   await expect(alice.locator('#results-title')).toContainText('Beach Cup · Final');
   await expect(alice.locator('#result-time')).toContainText('pts');
+
+  await expect(page.locator('#results-list li', { hasText: 'Alice' }).locator('.car-model'))
+    .toHaveAttribute('src', /vehicle-jeep(-right)?\.webp$/);
+  await expect(alice.locator('#result-me .car-model')).toHaveAttribute('src', /vehicle-jeep\.webp$/);
 
   // The finished GP BANKED: the persist-progression effect wrote the engine's
   // record to localStorage. Both humans out-finish the fast-forwarded AI in
@@ -375,17 +384,16 @@ test('World Tour draws one track per cup and races them in cup order', async ({ 
   const alice = await joinController(browser, roomCode, 'Alice');
   await page.waitForFunction(() => window.__net.mode === 'cup', null, { timeout: 10000 });
   await alice.click('#ready-btn');  // "Select race" — the corner steps to the picker page
-  // A cup and a random run are tiles of the SAME grid and the same shape, so
-  // moving between them moves nothing on the phone.
+  // The host can switch to a different format without moving any target.
   await alice.waitForSelector('.racelist .mode-opt');
-  const cupTileH = await alice.evaluate(() =>
-    document.querySelector('.mode-opt').getBoundingClientRect().height);
+  const gridBoxes = () => alice.locator('.racelist .mode-opt').evaluateAll(tiles =>
+    tiles.map(t => t.getBoundingClientRect().toJSON()));
+  const before = await gridBoxes();
+  expect(before).toHaveLength(8);
   await alice.locator('.mode-opt', { hasText: 'World Tour' }).click();
   await page.waitForFunction(() => window.__net.mode === 'tour' && window.__net.trackId != null, null, { timeout: 10000 });
-  const tourTileH = await alice.evaluate(() =>
-    [...document.querySelectorAll('.mode-opt')].find((n) => n.textContent.includes('World Tour'))
-      .getBoundingClientRect().height);
-  expect(Math.abs(tourTileH - cupTileH)).toBeLessThanOrEqual(1);
+  await expect.poll(gridBoxes).toEqual(before);
+  await expect(alice.locator('#pick-summary')).toHaveText('One race per unlocked cup');
   const first = await page.evaluate(() => window.__net.trackId);
   expect(BEACH).toContain(first); // race 1 is drawn from the FIRST cup
 

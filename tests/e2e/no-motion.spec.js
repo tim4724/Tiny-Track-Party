@@ -48,7 +48,7 @@ test('no DeviceOrientationEvent at all: buttons forced, Settings shows Tilt as n
 
   await expectButtonsForcedWithReason(phone);
   // The first-run face is "How to drive": steering only, the TV group held back.
-  await expect(phone.locator('#settings-title')).toHaveText('How to drive', { useInnerText: true });
+  await expect(phone.locator('#settings-title')).toHaveAccessibleName('How to drive');
   await expect(phone.locator('#tv-seg')).toBeHidden();
 
   // Dismiss; reopening the card keeps Tilt unavailable (it re-renders from
@@ -57,7 +57,7 @@ test('no DeviceOrientationEvent at all: buttons forced, Settings shows Tilt as n
   await phone.click('#settings-done');
   await expect(phone.locator('#settings-overlay')).toBeHidden();
   await phone.click('#settings-btn');
-  await expect(phone.locator('#settings-title')).toHaveText('Settings', { useInnerText: true });
+  await expect(phone.locator('#settings-title')).toHaveAccessibleName('Settings');
   await expect(phone.locator('#tv-seg')).toBeVisible();
   await expect(phone.locator('#input-tilt')).toBeDisabled();
   await expect(phone.locator('#steer-note')).toHaveText('not available');

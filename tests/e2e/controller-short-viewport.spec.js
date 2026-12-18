@@ -108,12 +108,13 @@ for (const vp of LOBBY) {
 
     const seen = await page.evaluate(() => {
       const note = document.getElementById('ready-note').getBoundingClientRect();
-      const btn = document.querySelector('.lobby-go .btn:not(.hidden)').getBoundingClientRect();
+      const back = document.querySelector('#lobby-back').getBoundingClientRect();
+      const btn = document.querySelector('#ready-btn').getBoundingClientRect();
       let deepest = 0;
       for (const t of document.querySelectorAll('.racelist .mode-opt')) {
         deepest = Math.max(deepest, t.getBoundingClientRect().bottom);
       }
-      return { overTiles: note.top - deepest, pastButtons: btn.left - note.right, bottom: note.bottom };
+      return { overTiles: note.top - deepest, pastButtons: Math.min(btn.left - note.right, note.left - back.right), bottom: note.bottom };
     });
     expect(seen.overTiles, 'the note must not land on the tiles').toBeGreaterThanOrEqual(0);
     expect(seen.pastButtons, 'the note must not reach the buttons').toBeGreaterThanOrEqual(0);

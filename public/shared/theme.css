@@ -1,5 +1,5 @@
 /* ============================================================================
-   Tiny Track Party — the "Toy Box" theme
+   Tiny Track Party — shared foundations. The browser game uses Pit Pass (below).
    ----------------------------------------------------------------------------
    ONE source of truth for the look. Shared by the display and the controller
    (both <link> this before their own page CSS). To add a new UI element in the
@@ -571,3 +571,78 @@ body {
   }
   .slap { animation: sticker-slap 240ms cubic-bezier(0.2, 1.5, 0.35, 1) both; }
 }
+
+/* Pit Pass. Scope the web palette to the two play surfaces so the gallery
+   tools and the native token export can keep their existing contracts. */
+.pit-pass {
+  --paper: #f4f8ff;
+  --ink: #122548;
+  --ink-2: #435b7a;
+  --ink-3: #566d86;
+  --red: #ff432e;
+  --blue: #145acb;
+  --green: #19e392;
+  --brand: var(--green);
+  --accent: var(--red);
+  --danger: #ff6956;
+  --hairline: #d2dfef;
+  --surface-2: #eaf1fa;
+  --sky: #dcedff;
+  --turn: #9ad5ff;
+  --turn-ink: #143b77;
+  --pickup: #bcabff;
+  --pickup-ink: #382271;
+  --brake: #ff8974;
+  --brake-ink: #631c22;
+  --mint: #e0faed;
+  --mint-ink: #066844;
+  --frost: var(--paper);
+  --frost-blur: none;
+  --font-display: 'Nunito', system-ui, sans-serif;
+  --pp-border: max(1px, .12vw) solid var(--hairline);
+  --checks: repeating-conic-gradient(#152d4d0d 0 25%, transparent 0 50%) 0 0 / 3.2vw 3.2vw;
+  --photo: url('../assets/pit-pass/riptide.webp');
+  font-weight: 750;
+}
+.pit-pass .btn, .pit-pass .icon-btn {
+  font-weight: 1000;
+  color: var(--ink);
+  border-radius: clamp(7px, 1.15vw, 22px);
+  letter-spacing: -.025em;
+}
+.pit-pass .btn--brand { background: var(--brand); color: #0c3034; }
+.pit-pass .btn--step { background: var(--turn); color: var(--turn-ink); }
+.pit-pass .btn--ghost, .pit-pass .icon-btn { box-shadow:none; background: white; border: var(--pp-border); }
+.pit-pass .btn--danger { background: var(--danger); color: var(--brake-ink); }
+.pit-pass .btn:disabled { background: var(--surface-2); color: var(--ink-3); opacity: 1; }
+.pit-pass .key-pill { box-shadow:none; gap:.9vw; background: transparent; padding: 0; border: 0; }
+.pit-pass .wordmark {
+  display: block;
+  background: url('../assets/pit-pass/wordmark.svg') center / contain no-repeat;
+  aspect-ratio: 551 / 217;
+  rotate: -4deg;
+}
+.pit-pass .wordmark span {
+  position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%);
+}
+.pit-pass :is(.car-model,.cup-model) { display: block; object-fit: contain; pointer-events: none; }
+.pit-pass .key-pill .icon-btn::before { display:none; }
+.pit-pass .starrow .star path { fill:currentColor; stroke:none; }
+.pit-pass .track-map { background:none; }
+.pit-pass .star { color: var(--red); }
+.pit-pass .star--off { color: #c3d0de; }
+.pit-pass .track-map__road, .pit-pass .track-map__casing { stroke: var(--ink); }
+.pit-pass .track-map__start { fill: var(--red); stroke: white; }
+.pit-pass :where(#newgame-btn,#trailer-btn,.seat__host,.seat__ready,#ready-btn,#settings-done) {
+  display: inline-flex; gap: .47em; align-items: center; justify-content: center;
+}
+.pit-pass :where(#newgame-btn,#ready-btn,#settings-done)::after,
+.pit-pass :where(#trailer-btn,.seat__host,.seat__ready)::before {
+  content: ''; width: 1.07em; height: 1.07em; background: currentColor;
+  mask: var(--mark) center / contain no-repeat;
+}
+.pit-pass #newgame-btn, .pit-pass #ready-btn.btn--step { --mark: url('../assets/pit-pass/next.svg'); }
+.pit-pass #trailer-btn { --mark: url('../assets/pit-pass/play.svg'); }
+.pit-pass .seat__host { --mark: url('../assets/pit-pass/crown.svg'); }
+.pit-pass :where(.seat__ready,#settings-done,#ready-btn) { --mark: url('../assets/pit-pass/check.svg'); }
+.pit-pass .lobby--race #ready-btn { --mark: url('../assets/pit-pass/flag.svg'); }

@@ -43,6 +43,9 @@ test('portrait: the sheet stands in for the rotate overlay until the browser is 
   const phone = await openPhone(browser, `/${roomCode}`, IPHONE, PORTRAIT);
 
   await expect(phone.locator('#app-offer')).toBeVisible();
+  const badge = await phone.locator('.name-wordmark').boundingBox();
+  const offer = await phone.locator('#app-offer').boundingBox();
+  expect(badge.y + badge.height).toBeLessThan(offer.y);
   await expect(phone.locator('#rotate')).toBeHidden();
   await phone.click('#app-offer-browser');
   await expect(phone.locator('#rotate')).toBeVisible();

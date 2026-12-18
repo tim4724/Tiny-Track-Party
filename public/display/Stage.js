@@ -22,6 +22,7 @@
 // them now is two setters and no stream: cellCards and dividers, latched in
 // _loop and pushed only when they change. No size and no unit — both elements
 // size themselves off the cell, which is already a C++ answer.
+import { placeInstruments, paintSpare, updateStanding } from './racePanels.js';
 import { ordinal } from '../shared/format.js';
 import { cssHex, loadBiomes } from '../shared/biomes.js';
 import { CAM, Display, RECT_STRIDE, TAG_STRIDE, assetCache } from './render/Display.js';
@@ -481,8 +482,11 @@ export class Stage {
     o.style.cssText = 'position:fixed;inset:0;pointer-events:none;';
     this.container.appendChild(o);
     this.overlay = o;
-    // Name tags sit UNDER every cell's chrome: the first child, so the chips and
-    // the centred cards appended after it paint over a tag that drifts beneath.
+    this._spare = document.createElement('div');
+    this._spare.className = 'race-spare';
+    this._spare.hidden = true;
+    o.appendChild(this._spare);
+    // Chips and centred cards paint above the moving tags.
     this._tagLayer = document.createElement('div');
     o.appendChild(this._tagLayer);
     this._tags = [];         // pooled .name-tag elements, reused in paint order
@@ -491,7 +495,7 @@ export class Stage {
     // its size only when the name or the surface changes. The font may still be
     // loading at the first measure, so a loaded font re-measures everything.
     this._tagSized = [];
-    document.fonts?.ready.then(() => { this._tagSized = []; });
+    document.fonts?.ready.then(() => { this._tagSized = []; this._hudDirty = true; });
   }
 
   // ---- track ----------------------------------------------------------------
@@ -718,6 +722,7 @@ export class Stage {
       label.innerHTML = `<div class="cell-label__row"><span class="cell-label__name"></span><div class="cell-label__item is-empty"></div></div>`;
       label.querySelector('.cell-label__name').textContent = name || ('P' + id);
       label.style.setProperty('--c', colHex);
+      label.style.setProperty('--seat', '"P' + (colorIndex + 1) + '"');
       // The monster chip's cab wears the CAR's own body tone, not the player's
       // livery — the in-race transform grafts the player's body onto the
       // chassis, and the body keeps its model paint.
@@ -818,6 +823,11 @@ export class Stage {
       // the monster chip's cab follows the MODEL, so a re-pick retints it
       if (c.label) c.label.style.setProperty('--icon-car', CAR_BODY_COLORS[carIndex % CAR_BODY_COLORS.length]);
     }
+    if (c.label) {
+      this._hudDirty = true;
+      c.label.style.setProperty('--seat', '"P' + (c.colorIndex + 1) + '"');
+      c.label.style.setProperty('--c', this.colors[c.colorIndex % this.colors.length]);
+    }
     if (name != null) {
       c.name = name;
       if (c.label) c.label.querySelector('.cell-label__name').textContent = name || ('P' + id);
@@ -883,7 +893,7 @@ export class Stage {
     if (c.placeEl) {
       const place = ordinal(info.position);
       const lap = `Lap ${info.lap}/${info.totalLaps}`;
-      if (place !== c._placeText) { c._placeText = place; c.placeTextEl.textContent = place; }
+      if (place !== c._placeText) { c._placeText = place; c.placeTextEl.textContent = place; updateStanding(c); }
       if (lap !== c._lapText) { c._lapText = lap; c.lapTextEl.textContent = lap; }
     }
     // Held-item slot — a fixed reserved square. On a fresh pickup it SLOT-MACHINES
@@ -1040,6 +1050,7 @@ export class Stage {
     this._paintNameTags(NO_CELLS);
     if (this._hudHidden) return;
     this._hudHidden = true;
+    this._spare.hidden = true;
     this._hudDirty = true; // the labels are display:none now — re-place on return
     for (const c of this.cars.values()) {
       for (const el of [c.label, c.finishEl, c.placeEl, c.reconnectEl]) {
@@ -1065,9 +1076,20 @@ export class Stage {
       this._measureNameTags(ids, slots, cw, ch);
       const packed = this.display.nameTags(maxTags);
       for (let i = 0; i + TAG_STRIDE - 1 < packed.length; i += TAG_STRIDE) {
-        const id = slots[packed[i + 1]];
+        const slot = packed[i + 1];
+        const id = slots[slot];
         const c = this.cars.get(id);
         if (!c) continue;
+        // Avoid drawing moving labels under the corner instruments.
+        // Cell bounds and text metrics are cached, never read per tag.
+        const cell = this._hudCells[packed[i]];
+        const size = this._tagSized[slot];
+        if (cell && !cell.wing && size) {
+          const x = packed[i + 2] * cw - size.width * packed[i + 4] / 2;
+          const y = packed[i + 3] * ch - size.height * packed[i + 4];
+          if (y < cell.safe.y + cw * .04 ||
+              (x < cell.safe.x + cw * .083 && y < cell.safe.y + cw * .118)) continue;
+        }
         let el = this._tags[n];
         if (!el) {
           el = document.createElement('div');
@@ -1113,7 +1135,7 @@ export class Stage {
       el.textContent = name;
       const lift = TAG_LIFT_EM * parseFloat(getComputedStyle(el).fontSize);
       this.display.nameTagSize(slot, el.offsetWidth / cw, el.offsetHeight / ch, lift / ch);
-      this._tagSized[slot] = { name, cw, ch };
+      this._tagSized[slot] = { name, cw, ch, width: el.offsetWidth, height: el.offsetHeight + lift };
     }
   }
 
@@ -1557,13 +1579,14 @@ export class Stage {
       this._scheduleNext();
       return;
     }
-    this._paintNameTags(ids);
-
     // The grid depends on the seats and the surface. Read it only when the
     // chrome needs placing, keeping layout reads out of the moving tag pass.
-    if (!this._hudDirty) { this._scheduleNext(); return; }
+    if (!this._hudDirty) { this._paintNameTags(ids); this._scheduleNext(); return; }
     this._hudDirty = false;
     const cells = this._cellRects(ids.length);
+    const width = this.container.clientWidth;
+    paintSpare(this._spare, ids.map(id => this.cars.get(id)), cells, this.track);
+    this._hudCells = cells;
     ids.forEach((id, i) => {
       const c = this.cars.get(id);
       const r = cells[i];
@@ -1577,12 +1600,11 @@ export class Stage {
         c.label.style.left = r.safe.x + 'px';
         c.label.style.top = r.safe.y + 'px';
       }
-      // place/lap is hidden only under the FINISHED card — the race is over for
-      // them. The reconnect card leaves them up (the steer bar is
-      // _syncOverlay's, one layer down, and hides under both — cellDropsSteerBar
-      // above).
+      // Finished cars keep their side panel only when it occupies a
+      // letterbox. A side-by-side pair uses ordinary in-picture ranks.
+      r.wing = placeInstruments(c, r, ids.length === 2, width);
       if (c.placeEl) {
-        c.placeEl.style.display = c.finished ? 'none' : 'block';
+        c.placeEl.style.display = c.finished && !r.wing ? 'none' : 'flex';
         c.placeEl.style.left = (r.safe.x + r.safe.w - 12) + 'px';
         c.placeEl.style.top = (r.safe.y + 11) + 'px';
       }
@@ -1609,6 +1631,7 @@ export class Stage {
         }
       }
     });
+    this._paintNameTags(ids);
     this._scheduleNext();
   }
 

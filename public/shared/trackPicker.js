@@ -15,6 +15,8 @@
 // its cup + a top-down SVG path; see native/libttp-track/ttp/schematic.h). Only the HOST
 // picks, so `canPick` gates the taps — read-only rendering is for the gallery.
 
+import { cupImage } from './pitPass.js';
+
 const SVGNS = 'http://www.w3.org/2000/svg';
 
 // Each cup owns a COLOUR, worn on its tile's band (BAND_TINT below). The pick is
@@ -331,7 +333,12 @@ function buildTile({ key, label, locked, maps, icon, freeNow }) {
   btn.type = 'button';
   btn.className = 'mode-opt';
   btn.setAttribute('aria-label', label);
-  btn.appendChild(buildBand(locked ? { icon: 'lock' } : { maps, icon }));
+  btn.dataset.mode = key;
+  btn.classList.toggle('mode-opt--run', !!icon);
+  const model = maps && cupImage(key);
+  const band = buildBand({ maps: model ? [] : maps, icon: locked ? 'lock' : icon });
+  if (model) band.querySelector('.mode-opt__art').appendChild(model);
+  btn.appendChild(band);
   if (locked) {
     btn.appendChild(lockGlyph());
     btn.setAttribute('aria-haspopup', 'dialog');   // it opens the stars popup
@@ -419,6 +426,8 @@ export function renderStarsCard({ countEl, rulesEl, unlockEl, progress, catalog 
   }
   const locked = ((progress && progress.cups) || []).find((c) => c.locked);
   unlockEl.classList.toggle('hidden', !locked);
+  const art = document.getElementById('stars-art');
+  if (art) art.replaceChildren(cupImage(locked?.id || progress?.cups?.[0]?.id || 'beach') || '');
   if (!locked) return;
   const entry = (catalog || []).find((t) => t.cup === locked.id);
   const name = (entry && entry.cupName) || locked.id;
@@ -565,6 +574,18 @@ export function buildModePicker({ gridEl, keyEl, catalog, progress, selection,
   // (A finish / top 3 / win key used to sit beside it, and the count read as
   // part of the key.) Built once and re-dressed, like the tiles, so a snapshot
   // landing under the finger never cancels its press.
+  const summary = document.getElementById('pick-summary');
+  if (summary) {
+    const group = sel.mode === 'cup' && byCup.get(sel.cupId);
+    summary.replaceChildren();
+    if (group) {
+      for (const track of group.items) {
+        if (track.svg) summary.appendChild(schematicSvg(track.svg));
+      }
+      summary.append(group.items.length + ' races');
+    } else if (sel.mode === 'tour') summary.textContent = 'One race per unlocked cup';
+    else if (sel.mode === 'random') summary.textContent = randomRaces ? randomRaces + ' random races' : 'Race until you stop';
+  }
   if (!keyEl) return;
   const total = progress && progress.stars;
   let chip = keyEl.querySelector('.race-key__total');

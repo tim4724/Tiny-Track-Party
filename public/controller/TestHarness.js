@@ -9,7 +9,7 @@ import { buildModePicker, renderStarsCard } from '../shared/trackPicker.js';
 import { TRACK_LIST } from '../shared/tracks.js';
 import { TRACK_SCHEMATICS } from '../shared/trackSchematics.js';
 import { packSchematic, unpackSchematic } from '../shared/schematicCodec.js';
-import { applyLatencyChip, renderReadyFoot, motionHelpCopy, NEXT_RACE_NOTE } from './ui.js';
+import { setDriverArt, applyLatencyChip, renderReadyFoot, motionHelpCopy, NEXT_RACE_NOTE } from './ui.js';
 import { renderResultsBoard } from './resultsBoard.js';
 import { syncFeedbackAsk, askOnLeaving, openPane, markSent } from './feedback.js';
 import { noteFastlane, noteRtt, noteRace } from './raceStats.js';
@@ -61,12 +61,10 @@ export function runControllerScenario(opts) {
   // the car-picker tiles).
   const myColor = COLORS[color % COLORS.length];
   document.documentElement.style.setProperty('--car', myColor);
+  setDriverArt(color, color);
 
-  // Car picker — the real shared layout (hero preview + stats + tap strip). Taps
-  // re-render so the gallery shows the selection updating the big preview live.
-  // The selection is remembered so the ready toggle (below) can re-render the
-  // strip locked/unlocked without losing the picked car.
-  let carSel = color;
+  // Remember the model independently of the seat when toggling ready.
+  let carSel = color % window.CAR_MODELS.length;
   function renderCarPicker(selected = carSel, canPick = true) {
     carSel = selected;
     buildCarPicker({
@@ -94,6 +92,7 @@ export function runControllerScenario(opts) {
   // The back chip is NOT set here: renderReadyFoot owns it, exactly as on the
   // live page, so a scenario can't show a corner the real phone wouldn't.
   function setLobbyPage(tab, isHost) {
+    el('lobby').classList.toggle('is-host', isHost);
     el('lobby').classList.toggle('lobby--race', isHost && tab === 'race');
   }
   // The chip has to actually step back, or the gallery is showing a dead
@@ -175,7 +174,7 @@ export function runControllerScenario(opts) {
     renderResultsBoard(board,
       // The room state the board rides in on: an `over` board here is the TV's
       // landed one, so the footer's controls show (resultsBoard.js renderFoot).
-      { meId: ME, hostPeerIndex: ME, amHost: true, liveryOf: (i) => COLORS[i] || '#888', roomState }
+      { model: carSel, meId: ME, hostPeerIndex: ME, amHost: true, liveryOf: (i) => COLORS[i] || '#888', roomState }
     );
     // The cup's one question rides the same board, as it does live (main.js).
     syncFeedbackAsk(board, roomState, ME, { car: 'Carve', cupId: 'beach', cupName: series && series.cupName, region: 'fra' });

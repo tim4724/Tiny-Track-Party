@@ -51,7 +51,7 @@
   <script defer src="/partyplug/PartyConnection.js?v=__APP_V__"></script>
   <script defer src="/partyplug/PartyFastlane.js?v=__APP_V__"></script>
 </head>
-<body>
+<body class="pit-pass">
   <!-- Shared SVG defs. The gear glyph is drawn ONCE and <use>d by both settings
        buttons (lobby + game) — controller.css tunes them to read as the same
        control on both screens, and the path's widened centre hole is itself
@@ -74,7 +74,8 @@
   <section id="name">
     <div class="wordmark name-wordmark"><span>TINY TRACK</span><span class="l2">PARTY!</span></div>
     <form id="name-form">
-      <input id="name-input" type="text" placeholder="Your name" maxlength="16" autocomplete="off" />
+      <div class="join-heading">Your name</div>
+      <input id="name-input" type="text" aria-label="Your name" placeholder="Enter your name" maxlength="16" autocomplete="off" />
       <button id="join-btn" type="submit" class="btn btn--brand">Join race</button>
       <!-- The app offer's second stage (appOffer.js): once the player picked the
            browser, the app stays one quiet row under Join. -->
@@ -122,6 +123,7 @@
          action corner at the bottom. -->
     <div class="lobby-top">
       <div class="lobby-me"><button id="me-name" class="lobby-me__name" type="button"></button></div>
+      <div class="lobby-heading"><span>Choose a car</span><span>Choose a race</span></div>
       <span class="pill lobby-launch">All cups free during launch</span>
       <div class="key-pill lobby-keys">
         <div id="race-key" class="race-key"></div>
@@ -162,6 +164,8 @@
          width nothing else wants and the grid keeps the height. -->
     <div class="lobby-go">
       <div id="ready-note"></div>
+      <div id="car-summary"></div>
+      <div id="pick-summary"></div>
       <button id="lobby-back" class="btn btn--ghost lobby-back hidden" type="button"><svg class="back-glyph" viewBox="0 0 10 16" aria-hidden="true" focusable="false"><path d="M7.5 2 2.5 8l5 6"/></svg>Car</button>
       <button id="ready-btn" class="btn btn--brand hidden">I’m ready</button>
     </div>
@@ -214,7 +218,7 @@
          while a series runs (pauseMenu.js). Leave game is THIS phone's exit,
          so the TV's own menu has no twin of it. -->
     <div id="pause-overlay" class="hidden">
-      <h2>Paused</h2>
+      <div id="paused-car"></div><h2>Paused</h2>
       <button id="pause-continue" class="btn btn--brand">Continue</button>
       <button id="pause-newgame" class="btn btn--ghost">New game</button>
       <button id="pause-leave" class="btn btn--ghost">Leave game</button>
@@ -226,7 +230,10 @@
        During a cup it doubles as the intermission (points board, host's "Next
        race") and the final podium board. -->
   <section id="results" class="hidden">
-    <h2 id="results-title" class="results-title">Results</h2>
+    <div class="result-meta">
+      <div class="result-driver"></div>
+      <h2 id="results-title" class="results-title">Results</h2>
+    </div>
     <!-- WHERE YOU CAME, and nothing else. The cup table is the TV's, and the TV
          now REVEALS it — counting the points across and re-ranking as it goes —
          so a phone printing the new standing the moment the board appears would
@@ -234,6 +241,7 @@
          ranking also means there is only one number here, which is the only way
          it can never be mistaken for the other one. See resultsBoard.js. -->
     <div id="result-me" class="result-me hidden">
+      <div class="result-art"></div>
       <span id="result-place" class="result-me__place">–</span>
       <span id="result-time" class="res-time"></span>
     </div>
@@ -371,57 +379,57 @@
            stays readable. -->
       <div class="settings-col">
         <!-- The dialog's name: "How to drive" on the first-run sheet
-             (.is-intro), "Settings" from the gear. On a very short phone the
-             full sheet gives it to assistive tech only (controller.css). -->
+             (.is-intro), "Settings" from the gear. -->
         <h2 id="settings-title" class="settings-title"><span class="settings-title--full">Settings</span><span class="settings-title--intro">How to drive</span></h2>
-        <fieldset class="set-group" aria-labelledby="phone-group-label">
-          <legend class="set-cap set-cap--phone"><span id="phone-group-label">This phone</span></legend>
-          <div class="set-row">
-            <span id="steer-label" class="set-row__name">Steering</span>
-            <div class="seg" role="radiogroup" aria-labelledby="steer-label">
-              <button id="input-buttons" type="button" class="seg__opt" role="radio" aria-checked="false">Buttons</button>
-              <!-- Re-resolved on every open by refreshSettingsCard: on a device
-                   with no motion sensor Tilt is disabled and this says why. -->
-              <button id="input-tilt" type="button" class="seg__opt" role="radio" aria-checked="true">Tilt<small id="steer-note">recommended</small></button>
+        <div class="settings-options">
+          <fieldset class="set-group" aria-labelledby="phone-group-label">
+            <legend class="set-cap set-cap--phone"><span id="phone-group-label">This phone</span></legend>
+            <div class="set-row">
+              <span id="steer-label" class="set-row__name">Steering</span>
+              <div class="seg" role="radiogroup" aria-labelledby="steer-label">
+                <button id="input-tilt" type="button" class="seg__opt" role="radio" aria-checked="true">Tilt<small id="steer-note">recommended</small></button>
+                <button id="input-buttons" type="button" class="seg__opt" role="radio" aria-checked="false">Buttons</button>
+                <!-- Re-resolved on every open by refreshSettingsCard: on a device
+                     with no motion sensor Tilt is disabled and this says why. -->
+              </div>
             </div>
-          </div>
-        </fieldset>
+          </fieldset>
 
-        <!-- The TV's settings control the BIG SCREEN, not this phone, and only
-             the host may change them (the display's C++ verdict re-checks). Every
-             phone sees them, so a player can tell why the TV is quiet; on a
-             non-host phone the group is LOCKED (refreshSettingsCard: .is-locked,
-             choices disabled, flat grey like a locked cup) and the label reads
-             "Host only" with a lock; on the host's own it reads "You're the
-             host". Sound sends SET_SOUND and renders the snapshot's soundOn, so
-             the TV's own mute button and this row stay in step. -->
-        <fieldset id="tv-seg" class="set-group" aria-labelledby="tv-group-label">
-          <legend class="set-cap">
-            <span id="tv-group-label">On the TV</span>
-            <span class="host-chip"><svg class="host-chip__lock" viewBox="0 0 10 11" aria-hidden="true" focusable="false"><rect x="1" y="4.5" width="8" height="6" rx="1.5"/><path d="M2.8 4.5V3.2a2.2 2.2 0 0 1 4.4 0v1.3"/></svg><span class="host-chip__you">You're the host</span><span class="host-chip__only">Host only</span></span>
-          </legend>
-          <div class="set-row">
-            <span id="sound-label" class="set-row__name">Sound</span>
-            <div class="seg" role="radiogroup" aria-labelledby="sound-label">
-              <button id="sound-off" type="button" class="seg__opt" role="radio" aria-checked="false">Off</button>
-              <button id="sound-on" type="button" class="seg__opt" role="radio" aria-checked="true">On</button>
+          <!-- The TV's settings control the BIG SCREEN, not this phone, and only
+               the host may change them (the display's C++ verdict re-checks). Every
+               phone sees them, so a player can tell why the TV is quiet; on a
+               non-host phone the group is LOCKED (refreshSettingsCard: .is-locked,
+               choices disabled, flat grey like a locked cup) and the label reads
+               "Host only" with a lock; on the host's own it reads "You're the
+               host". Sound sends SET_SOUND and renders the snapshot's soundOn, so
+               the TV's own mute button and this row stay in step. -->
+          <fieldset id="tv-seg" class="set-group" aria-labelledby="tv-group-label">
+            <legend class="set-cap">
+              <span id="tv-group-label">On the TV</span>
+              <span class="host-chip"><svg class="host-chip__lock" viewBox="0 0 10 11" aria-hidden="true" focusable="false"><rect x="1" y="4.5" width="8" height="6" rx="1.5"/><path d="M2.8 4.5V3.2a2.2 2.2 0 0 1 4.4 0v1.3"/></svg><span class="host-chip__you">You're the host</span><span class="host-chip__only">Host only</span></span>
+            </legend>
+            <div class="set-row">
+              <span id="sound-label" class="set-row__name">Sound</span>
+              <div class="seg" role="radiogroup" aria-labelledby="sound-label">
+                <button id="sound-off" type="button" class="seg__opt" role="radio" aria-checked="false">Off</button>
+                <button id="sound-on" type="button" class="seg__opt" role="radio" aria-checked="true">On</button>
+              </div>
             </div>
-          </div>
-          <!-- Graphics — only where the TV OFFERS it: the snapshot's frameRate
-               is absent on a display that holds 1080@60, and this row hides
-               with it. Quality is half the TV's rate for a sharper picture; its
-               small print is the TV's own half rate (30, or 25 on a 50 Hz set),
-               filled by refreshSettingsCard. -->
-          <div id="rate-row" class="set-row hidden">
-            <span id="rate-label" class="set-row__name">Graphics</span>
-            <div class="seg" role="radiogroup" aria-labelledby="rate-label">
-              <button id="rate-full" type="button" class="seg__opt" role="radio" aria-checked="true">Performance</button>
-              <button id="rate-half" type="button" class="seg__opt" role="radio" aria-checked="false">Quality<small id="rate-half-hz">30 fps</small></button>
+            <!-- Graphics — only where the TV OFFERS it: the snapshot's frameRate
+                 is absent on a display that holds 1080@60, and this row hides
+                 with it. Quality is half the TV's rate for a sharper picture; its
+                 small print is the TV's own half rate (30, or 25 on a 50 Hz set),
+                 filled by refreshSettingsCard. -->
+            <div id="rate-row" class="set-row hidden">
+              <span id="rate-label" class="set-row__name">Graphics</span>
+              <div class="seg" role="radiogroup" aria-labelledby="rate-label">
+                <button id="rate-full" type="button" class="seg__opt" role="radio" aria-checked="true">Performance</button>
+                <button id="rate-half" type="button" class="seg__opt" role="radio" aria-checked="false">Quality<small id="rate-half-hz">30 fps</small></button>
+              </div>
             </div>
-          </div>
-        </fieldset>
-
-        <button id="settings-done" class="btn btn--brand settings-done" type="button">Got it</button>
+          </fieldset>
+        </div>
+        <button id="settings-done" class="btn btn--brand settings-done" type="button">Done</button>
       </div>
 
       <!-- The stage — the picked mode's animated demo phone under a headline
@@ -512,7 +520,8 @@
        (shared/trackPicker.js); wiring in modals.js. -->
   <div id="stars-overlay" class="hidden" tabindex="-1" role="dialog" aria-modal="true" aria-labelledby="stars-title">
     <div class="settings-card motion-card">
-      <h2 id="stars-title">Stars</h2>
+      <div id="stars-art"></div>
+      <h2 id="stars-title">Cup stars</h2>
       <p id="stars-count" class="help-copy"></p>
       <ul id="stars-rules" class="stars-rules"></ul>
       <p id="stars-unlock" class="help-copy"></p>
@@ -541,6 +550,7 @@
        had, iOS Safari first among them. -->
   <div id="rotate" class="rotate" role="alertdialog" aria-live="assertive" aria-labelledby="rotate-title" aria-describedby="rotate-msg">
     <div class="rotate__card">
+      <div class="wordmark" aria-label="Tiny Track Party"></div>
       <div class="rotate__phone" aria-hidden="true"></div>
       <h2 id="rotate-title" class="rotate__title">Turn your phone sideways</h2>
       <p id="rotate-msg" class="rotate__msg">This controller plays in landscape. Once you're sideways, lock rotation so tilting doesn't flip the screen.</p>

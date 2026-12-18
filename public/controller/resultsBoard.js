@@ -14,6 +14,7 @@
 // because printing the new position on four phones the moment the board arrives
 // gives away the reveal the TV is still building. What stays is the half the TV
 // cannot personalise, plus the controls only this phone has.
+import { carImage } from '../shared/pitPass.js';
 import { renderWaitNote } from './ui.js';
 import { ordinal } from '../shared/format.js';
 const { ROOM_STATE } = window; // protocol.js is a classic script: the page's globals
@@ -30,14 +31,15 @@ const el = (id) => document.getElementById(id);
 // screen is about the race; after it, about the cup — and the title has to move
 // with the card, or a phone reading "Beach Cup · Final" over a RACE place tells
 // whoever won the last race that they won the cup.
-export function renderResultsBoard(data, { meId, hostPeerIndex, amHost, liveryOf, roomState }) {
+export function renderResultsBoard(data, { model, meId, hostPeerIndex, amHost, liveryOf, roomState }) {
   const s = data.series;
   const cupDone = !!(s && s.final && data.settled);
   el('results-title').textContent = !s ? 'Results'
     : cupDone ? `${s.cupName} · Final`
       : s.endless ? `Race ${s.raceIndex + 1}`                  // endless random: no "of N"
         : `Race ${s.raceIndex + 1} of ${s.raceCount}`;
-  renderMe(data, meId, cupDone);
+  el('results').classList.toggle('cup-final', cupDone);
+  renderMe(data, meId, cupDone, model);
   renderFoot(data, { hostPeerIndex, amHost, liveryOf, roomState });
 }
 
@@ -48,7 +50,7 @@ export function renderResultsBoard(data, { meId, hostPeerIndex, amHost, liveryOf
 // moment the board arrived would spoil that for everyone holding one. The race place
 // is the half the TV cannot personalise, it is true the instant you cross the
 // line, and being the only number here it can never be read as the other one.
-function renderMe(data, meId, cupDone) {
+function renderMe(data, meId, cupDone, selectedModel) {
   const card = el('result-me');
   const order = data.order || [];
   const idx = order.findIndex((o) => o.playerId === meId);
@@ -56,10 +58,20 @@ function renderMe(data, meId, cupDone) {
   // A phone with no car this race (spectating, or the display's own host seat)
   // has no placement to report; the TV is showing the board either way.
   card.classList.toggle('hidden', !me);
+  const driver = el('results').querySelector('.result-driver');
+  driver.textContent = me?.name || '';
+  driver.classList.toggle('hidden', !me);
   if (!me) return;
+  const art = card.querySelector('.result-art');
+  const model = selectedModel ?? me.colorIndex ?? 0;
+  if (art.dataset.car !== String(model)) {
+    art.dataset.car = String(model);
+    art.replaceChildren(carImage(model));
+  }
 
   const place = el('result-place');
   const time = el('result-time');
+  time.classList.toggle('is-time', !!me.finished && !cupDone && !me.joining);
   if (me.joining) {
     card.classList.remove('result-me--won');
     place.textContent = '–';

@@ -1,45 +1,17 @@
-// Shared car-thumbnail component. The lobby car picker (controller) and the
-// display lobby both show pre-baked renders of each car model instead of
-// running a 3D renderer on the phone — plain image assets, so no WebGL,
-// and it works on every mobile browser (old ones included). Assets are generated
-// offline by rendering each GLB (front-3/4 hero + a full spin), matching the
-// in-race toy-plastic look:
-//   <model>.png        — front-3/4 hero still (universal PNG)
-//   <model>.strip.webp — horizontal sprite strip of the turntable (SPIN_FRAMES
-//                        frames), lossless. Animated by stepping
-//                        background-position. A browser without WebP (Safari
-//                        before 14) never loads it and keeps the still.
-//
-// Spin sync: ALL spinning cars are driven by ONE shared clock, so they read the
-// same frame index every tick and rotate in lockstep (the display shows several
-// cars pointing the same way, not a random jumble). It ticks at the strip's own
-// SPIN_FPS, not every vsync: between two spin frames there is nothing to write.
-// The clock RESTARTS at frame 0 whenever it spins up from idle, so a car that
-// starts turning with nothing else on the turntable — the phone, where only
-// your own pick spins — begins at the hero pose it was already showing and
-// steps on from there. Joining a clock already running keeps the lockstep.
+// Controller picker. Renders baked by scripts/ui-pass/art.py use the same
+// starting angle for the high-resolution still and the 24-frame strip.
+// Only the selected car needs the strip. Its first frame is held until
+// decoding completes, and reduced motion keeps the still throughout.
 import { assetUrl } from './assetUrl.js';
 
-const BASE = assetUrl('/assets/toycar/thumbs/');
+const BASE = assetUrl('/assets/pit-pass/');
 
-const carStill = (model) => BASE + model + '.png';
+const carStill = (model) => BASE + model + '.webp';
 const carStrip = (model) => BASE + model + '.strip.webp';
 
-// Turntable cell count — the one source: carThumbNode() writes the overlay's
-// background-size from it and the bake (scripts/capture-car-thumbs.js) defaults
-// to it, so only the committed strips have to match (re-bake when it changes).
-// Frames are 5:4 (256×205) — .carthumb's aspect-ratio must match, see theme.css,
-// and the controller's car tiles then crop the frame's baked bottom padding and
-// size the render from both axes of the box they have (.car-opt .carthumb in
-// controller.css), so a re-bake at another shape — or one that changes how much
-// air sits under the wheels — has three places to follow.
 export const SPIN_FRAMES = 24;
 const SPIN_FPS = 8; // 24 frames / 8 fps = 3s per full turn
 
-// Lobby/picker render mode. Spinning cars (the focused car — the player's
-// current pick on the controller, each joined car on the display) turn on a
-// turntable; everything else shows the calm hero still. Accessibility opt-out:
-// prefers-reduced-motion: reduce → hold the still everywhere.
 function spinAllowed() {
   try {
     if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return false;
@@ -95,7 +67,7 @@ export function releaseSpin(box) {
   _spins.delete(overlay);
 }
 
-// Build a car thumbnail node: a 5:4 box showing the still hero, plus (in spin
+// Build a car thumbnail node showing the still hero, plus (in spin
 // mode) a synchronized turntable overlay that takes over once its strip is
 // DECODED — so there's never a blank frame and the static hero never ghosts
 // behind the spin. The takeover is a cut, not a fade: frame 0 is the still, so

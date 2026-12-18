@@ -64,7 +64,20 @@ const firstBoard = async (page) => {
   return page.evaluate(() => window.__firstBoard);
 };
 
-test('gallery results board: plain finishes plus the joining row, in two columns', async ({ page }) => {
+async function expectLongWinnerFits(page) {
+  const name = page.locator('#results-feature .winner-name');
+  await expect(name).toBeVisible();
+  const fit = await name.evaluate(async driver => {
+    await document.fonts.ready;
+    const title = driver.parentElement;
+    driver.textContent = 'W'.repeat(16);
+    return { text: title.textContent, overflow: title.scrollWidth - title.clientWidth };
+  });
+  expect(fit.text).toMatch(/ wins!$/);
+  expect(fit.overflow).toBeLessThanOrEqual(1);
+}
+
+test('gallery results board: plain finishes plus the joining row, beside the winner', async ({ page }) => {
   await page.goto('/?scenario=results&players=3');
   expect(await boardText(page, 'results-title')).toBe('Results');
   // 3 humans + the CPU fill to the live 8-car field, plus the late joiner
@@ -74,9 +87,12 @@ test('gallery results board: plain finishes plus the joining row, in two columns
   // time, the "Next race" cell instead.
   await expect(page.locator('#results-list li.is-joining')).toHaveCount(1);
   await expect(page.locator('#results-list li.is-joining .res-time')).toHaveText('Next race');
-  // Nine rows do not fit a 720p TV in one column — the title and the button used
-  // to be pushed off the screen edges.
-  await expect(page.locator('#results-list')).toHaveClass(/is-two-col/);
+  const positions = await page.locator('#results-list li').evaluateAll(rows =>
+    rows.map(row => row.getBoundingClientRect().toJSON()));
+  expect(new Set(positions.map(r => r.left)).size).toBe(1);
+  expect(positions.at(-1).bottom).toBeLessThanOrEqual(page.viewportSize().height);
+  await expect(page.locator('#results-feature .car-model')).toBeVisible();
+  await expectLongWinnerFits(page);
   // A single race has ONE phase: it is already what it will be. It STATES only
   // the lap time — there are no cup points anywhere in it — but it still builds
   // the two cells that would carry them, EMPTY, so a race board, a cup table and
@@ -169,6 +185,14 @@ test('gallery cup podium: the champs header lands on the full standings', async 
   await expect(page.locator('#results-list li.is-medal-2')).toHaveCount(1);
   await expect(page.locator('#results-list li.is-medal-3')).toHaveCount(1);
   // A finished cup queues nothing.
+  const [first, second, third] = await page.evaluate(() => [1, 2, 3].map(n =>
+    document.querySelector('.is-medal-' + n).getBoundingClientRect().toJSON()));
+  expect(second.right).toBeLessThanOrEqual(first.left);
+  expect(first.right).toBeLessThanOrEqual(third.left);
+  expect(first.top).toBeLessThan(second.top);
+  expect(second.top).toBeLessThan(third.top);
+  await expect(page.locator('#results-list [class*="is-medal-"] img')).toHaveCount(3);
+  await expectLongWinnerFits(page);
   await expect(page.locator('#results-next')).toBeHidden();
   await expect(page.locator('#results-newgame')).toHaveText('New Game');
 });

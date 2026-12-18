@@ -1,3 +1,5 @@
+import { carImage, cupImage } from '../shared/pitPass.js';
+
 // The two full-screen overlays the race screen floats over the live 3D: the
 // countdown banner and the results board. Both PAINT A MODEL ANSWER and decide
 // nothing — the beat semantics are the race walk's, the board's dressing is
@@ -59,8 +61,8 @@ export function showCountdownBanner(e, cells) {
 
 // One strip per cell, centred on it, sized off its height (--cell-h) and hung
 // from its SAFE rect's top edge (--safe-top), since a television may be
-// cropping the picture's. Re-placed on every beat, so a resize mid-count is
-// caught on the next one.
+// cropping the picture's. Store relative lengths so a resize between beats
+// also fits, including when a gallery holds the countdown indefinitely.
 function placeViews(cd, cells) {
   const boxes = cells.length ? cells : [{ x: 0, y: 0, w: innerWidth, h: innerHeight, safe: { y: 0 } }];
   const views = cd.getElementsByClassName('cd-view');
@@ -68,11 +70,11 @@ function placeViews(cd, cells) {
   while (views.length > boxes.length) views[views.length - 1].remove();
   boxes.forEach((r, i) => {
     const s = views[i].style;
-    s.left = r.x + 'px';
-    s.top = r.y + 'px';
-    s.width = r.w + 'px';
-    s.setProperty('--cell-h', r.h + 'px');
-    s.setProperty('--safe-top', (r.safe.y - r.y) + 'px');
+    s.left = (100 * r.x / innerWidth) + '%';
+    s.top = (100 * r.y / innerHeight) + '%';
+    s.width = (100 * r.w / innerWidth) + '%';
+    s.setProperty('--cell-h', (100 * r.h / innerHeight) + 'vh');
+    s.setProperty('--safe-top', (100 * (r.safe.y - r.y) / innerHeight) + 'vh');
   });
 }
 
@@ -113,7 +115,6 @@ function paintSteps(cd, count) {
 // markup and motion. `colors` is the livery palette (CAR_COLORS), indexed by
 // row.colorIndex.
 const TITLE_COPY = {
-  // Podium boards celebrate: "<cup> CHAMPS!" on a red header sticker (.is-podium h2).
   cup_champs: (v) => `${v.cupName} CHAMPS!`,
   standings: () => 'Standings',
   results: () => 'Results'
@@ -123,11 +124,6 @@ const SUB_COPY = {
   cup_race_of: (v) => `${v.cupName} · Race ${v.race} of ${v.of}`
 };
 const NEWGAME_COPY = { next_race: 'Next race ▸', new_game: 'New Game' };
-
-// Up to this many rows the board stays a single column; above it, two. A full
-// grid plus late joiners is eleven rows, which does not fit a 720p TV in one
-// column — the title and the button used to be pushed off the screen edges.
-const ONE_COL_MAX = 5;
 
 // The phase-2 timings, as fractions of the model's phase-1 hold. Proportional
 // rather than fixed because racePhaseMs is itself scaled off the intermission
@@ -149,16 +145,17 @@ let settledCb = null;
 // moving. The phones need it: they are handed the standings the instant the race
 // ends, which is the instant this board STARTS its reveal, so anything they say
 // about the cup before this would be said ahead of the TV.
-export function renderResults(v, colors, onSettled) {
+// Capture models at the flag. By the time the standings are revealed the
+// renderer may already be preparing the following circuit.
+export function renderResults(view, colors, onSettled, { cars, track } = {}) {
+  const models = new Map();
+  if (cars) for (const [id, car] of cars) models.set(String(id), car.carIndex);
+  const v = { ...view, models, track };
   cancelPhases();
   settledCb = onSettled || null;
   const root = el('results');
-  // The champs header is phase 2's alone — phase 1 is still just "race 4 of 4".
-  // Its BOX, though, goes on from the first frame: the sticker is bigger than a
-  // plain title, so growing one at settle would shove the list and the button
-  // down exactly as the rows are mid-FLIP. `is-champs` reserves that box now and
-  // `is-podium` only paints it later. See display.css.
-  root.classList.remove('is-podium');
+  root.classList.remove('is-podium', 'is-crowded');
+  root.classList.toggle('is-plain', !v.sub);
   root.classList.toggle('is-champs', !!v.podium);
   paintPhase(v, colors, v.twoPhase ? v.raceRows : v.listRows, {
     titleKey: v.twoPhase ? v.raceTitleKey : v.titleKey,
@@ -194,11 +191,9 @@ function paintPhase(v, colors, rows, dressing) {
 
   const list = el('results-list');
   list.innerHTML = '';
-  // Column-major fill (1-4 left of 5-8), matching the phone's board, so the
-  // two screens rank in the same reading order.
-  list.style.setProperty('--result-rows', Math.ceil(Math.max(1, rows.length) / 2));
-  list.classList.toggle('is-two-col', rows.length > ONE_COL_MAX);
-  rows.forEach((row, i) => list.appendChild(buildRow(row, colors, i)));
+  list.style.setProperty('--result-rows', Math.max(1, rows.length));
+  rows.forEach((row, i) => list.appendChild(buildRow(row, colors, i, v)));
+  feature(v, rows, dressing.titleKey);
 
   paintNext(v, dressing.showNext);
 }
@@ -208,7 +203,35 @@ function paintPhase(v, colors, rows, dressing) {
 // changes under a moving row restarts its slap-in from opacity 0.
 const SLAP_FIRST_MS = 100, SLAP_STEP_MS = 40, SLAP_LAST_MS = 260;
 
-function buildRow(row, colors, i) {
+function modelFor(v, row) {
+  return v.models.get(String(row.playerId)) ?? row.colorIndex;
+}
+
+// Keep the result readable even when the name needs an ellipsis.
+function showWinner(target, name) {
+  const driver = document.createElement('span');
+  driver.className = 'winner-name';
+  driver.textContent = name;
+  target.replaceChildren(driver, ' wins!');
+}
+
+function feature(v, rows, title) {
+  const box = el('results-feature');
+  const first = rows.find(row => !row.joining);
+  box.replaceChildren();
+  el('results-title').dataset.track = v.sub ? '' : (v.track?.name || '');
+  if (!first) return;
+  const standings = title === 'standings';
+  const picture = standings ? cupImage(v.track?.cup) : null;
+  box.append(picture || carImage(modelFor(v, first)));
+  if (!standings && first.finished) {
+    const winner = document.createElement('strong');
+    showWinner(winner, first.name);
+    box.append(winner);
+  }
+}
+
+function buildRow(row, colors, i, v) {
   const li = document.createElement('li');
   li.dataset.pid = String(row.playerId);
   li.style.animationDelay = `${Math.min(SLAP_FIRST_MS + i * SLAP_STEP_MS, SLAP_LAST_MS)}ms`;
@@ -220,6 +243,7 @@ function buildRow(row, colors, i) {
   nm.className = 'res-name';
   nm.style.setProperty('--c', colors[row.colorIndex] || 'inherit');
   nm.textContent = row.name;
+  if (!row.joining && !row.ai) li.appendChild(carImage(modelFor(v, row)));
   li.append(nm);
   // A bot says so in a small grey tag after its name rather than in the name.
   if (row.ai) {
@@ -470,19 +494,31 @@ function glide(live, ms) {
 // it is. The spent "+0" empties rather than resting on a figure that reads as
 // "scored nothing" for the rest of the intermission.
 function settle(v, live) {
-  el('results').classList.toggle('is-podium', v.podium);
+  const root = el('results');
+  root.classList.toggle('is-podium', v.podium);
+  if (v.podium) {
+    const winner = live.find(r => r.row.medal === 1);
+    const box = el('results-feature');
+    if (winner) showWinner(box, winner.row.name);
+    else box.replaceChildren();
+    const count = live.filter(r => !r.row.medal).length;
+    root.classList.toggle('is-crowded', count > 6);
+  }
   el('results-title').textContent = TITLE_COPY[v.titleKey](v);
-  // HELD, not hidden — same reason as the footer. A podium drops the "Race 4 of
-  // 4" line once it is crowned, and this board is a centred column: removing
-  // that line's box shrinks the column and re-centres EVERYTHING, so the list
-  // and the button slide up under a sticker that is supposed to be the only
-  // thing arriving. (The sticker itself moves nothing: its box is reserved from
-  // frame one by .is-champs, and its rotate is a transform.)
   el('results-sub').classList.toggle('is-held', !v.intermission);
   paintNext(v, true);
   for (const r of live) {
+    // The glide temporarily positions a row relative to its old slot. The
+    // podium establishes a new containing block for its three steps.
+    r.li.style.position = '';
+    r.li.style.zIndex = '';
+    r.li.style.transition = '';
     r.li.classList.remove('is-medal-1', 'is-medal-2', 'is-medal-3');
-    if (r.row.medal) r.li.classList.add(`is-medal-${r.row.medal}`);
+    if (r.row.medal) {
+      r.li.classList.add(`is-medal-${r.row.medal}`);
+      r.li.querySelector('img')?.remove();
+      r.li.prepend(carImage(modelFor(v, r.row), r.row.medal === 2));
+    }
     if (r.row.kind === 'joining') continue;   // "Next race" is still true here
     // The gain retires: it would otherwise rest on "+0", which reads as "scored
     // nothing" on a board that stays up for the rest of the intermission. Only

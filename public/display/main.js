@@ -11,7 +11,7 @@ import { buildQRMatrix } from '../shared/qr.js';
 import { Stage, HUD_TICK_MS } from './Stage.js';
 import { preloadAssets } from './render/Display.js';
 import { LobbyDemo } from './LobbyDemo.js';
-import { renderSeats, renderLobbyPick, renderCupCard, renderCupShelf } from './lobbySeats.js';
+import { renderSeats, renderLobbyPick, renderCupShelf } from './lobbySeats.js';
 import { createWakeLock } from '../shared/wakeLock.js';
 import { RaceAudio } from './Audio.js';
 // The native stack, stood up once in a fixed order (configure before read, world
@@ -446,7 +446,7 @@ function rotatePreview(dt) {
   if (step && Number.isFinite(step.index)) previewIndex = step.index;
   if (!step || !step.trackId) return;
   if (net.pick && net.pick.trackId) showPreview(step.trackId, previewIndex);
-  else selectTrack(step.trackId);
+  else { selectTrack(step.trackId); renderPick(); }
 }
 
 // ---- audio ----
@@ -887,7 +887,7 @@ function renderRoster(rosterSize, hostPeerIndex) {
   sfx(audioDecide.roster(rosterSize, net.roomState === ROOM_STATE.LOBBY));
   if (!isPreview && net.keepAwake) wakeLock.enable(); else wakeLock.disable();
   renderSeats(el('players'), ui.rosterSeatsFromRoom(net.flow.handle, hostPeerIndex));
-  renderPick();   // the pre-pick cup slot names the host — track joins/renames
+  renderPick();
   // Reflect joins/leaves/car-picks in the attract demo at once. No debounce:
   // on a full grid a roster change is an in-place re-dress (swapCar), so there
   // is nothing to coalesce, and a wait here is the lag between the tap and the
@@ -895,24 +895,19 @@ function renderRoster(rosterSize, hostPeerIndex) {
   refreshLobbyDemo();
 }
 
-// Lobby right-rail cup slot, driven by the same state as the phones' track-pick
-// UI (the room's stored pick). Pre-pick the slot is empty; post-pick it shows
-// the race card. The markup and the copy live in lobbySeats.js, shared with the
-// gallery preview so the two cannot drift. The scan hint under the ticket stays
-// up for the whole lobby — joining is possible until the race starts.
+// The host's pick selects the row. Only the subtitle follows the demo
+// as it moves between the tracks in a cup.
 function renderPick() {
-  // The live card is the stored pick. A cup names its circuits; random and
-  // the tour stay "?" — the picture is what cycles those. The gallery uses
-  // the same slot off a pick with no room (renderLobbyPick).
-  const handle = net.flow && net.flow.handle;
-  if (handle) renderCupCard(el('cup-slot'), ui.cupSlotRoom(handle), trackCatalog);
-  else renderLobbyPick(el('cup-slot'), net.pick, trackCatalog);
+  const handle = net.flow?.handle;
+  const slot = handle ? ui.cupSlotRoom(handle) : ui.cupSlot(net.pick || {});
+  renderLobbyPick(el('cup-shelf'), slot, built.get(previewTrackId));
 }
 
-// The race rail's "Cups" shelf, from the wasm-stamped catalogue. Refreshed
-// only when the record can have moved: boot (below) and the persist performer.
 function refreshCupShelf() {
-  if (!isPreview) { const cat = ui.catalogue(); renderCupShelf(el('cup-shelf'), cat.cups, cat.stars); }
+  if (isPreview) return;
+  const { cups, stars } = ui.catalogue();
+  renderCupShelf(el('cup-shelf'), cups, stars);
+  renderPick();
 }
 refreshCupShelf();
 
@@ -1341,7 +1336,7 @@ function showResults() {
   // file's — only a cup's last — so the callback is armed on every board and
   // the answer decides whether anything moved and needs republishing.
   renderResults(view, CAR_COLORS,
-                () => { if (ui.settleStandings(net.flow.handle)) net.syncState(); });
+                () => { if (ui.settleStandings(net.flow.handle)) net.syncState(); }, { cars: scene.cars, track });
 }
 
 function returnToLobby() {
@@ -1413,6 +1408,7 @@ function freezeCars(held = true) {
 }
 
 function setPauseOverlay(on) {
+  if (on) el('pause-track').textContent = [track?.cupName, track?.name].filter(Boolean).join(' · ');
   el('pause-overlay').classList.toggle('hidden', !on);
   scene.setCovered('pause', on);
 }

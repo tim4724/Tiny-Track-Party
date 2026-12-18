@@ -177,6 +177,9 @@ test('one cup tap moves the mark and rebuilds nothing', async ({ page, browser }
   await alice.locator('#ready-btn').click();
   await expect(alice.locator('#ready-btn')).toHaveText('Start race');
   await alice.waitForTimeout(400);
+  const selected = page.locator('#cup-shelf [aria-current="true"]');
+  await expect(selected).toContainText('Beach');
+  const codeBox = await page.locator('#qr').boundingBox();
 
   await alice.evaluate(() => {
     window.__adds = 0;
@@ -187,6 +190,9 @@ test('one cup tap moves the mark and rebuilds nothing', async ({ page, browser }
   });
   await alice.locator('.mode-opt', { hasText: 'Snow Cup' }).click();
   await expect(alice.locator('.mode-opt[aria-current="true"]')).toContainText('Snow');
+  await expect(selected).toContainText('Snow');
+  await expect(selected.locator('.cup-shelf__track')).toHaveText(/.+/);
+  expect(await page.locator('#qr').boundingBox()).toEqual(codeBox);
   await alice.waitForTimeout(600);        // long enough for the display's echo
   expect(await alice.evaluate(() => window.__adds),
     'a render may only DRESS the tiles, never replace them').toBe(0);
