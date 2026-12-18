@@ -92,6 +92,9 @@ export function paintSpare(panel, ids, cars, cells, track, display) {
     left: right.x + 'px', top: bottom.y + 'px',
     width: right.w + 'px', height: bottom.h + 'px'
   });
+  // Match TtpRendererFrame's 7 px at 1080p. Snap the thickness once for
+  // both axes, independently of the adaptive 3D drawing buffer.
+  panel.style.setProperty('--divider', Math.max(1, Math.round(window.innerHeight * 7 / 1080)) + 'px');
   const course = document.createElement('div');
   const name = document.createElement('strong');
   name.textContent = track.name;

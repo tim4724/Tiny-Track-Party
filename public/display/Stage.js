@@ -13,15 +13,9 @@
 // C++ (display.cellRects): this file used to score the split-screen grid a
 // second time, and the two copies had already drifted once.
 //
-// The steer bar and the cell dividers used to be here too, and are not any
-// more: both are cell-anchored and textless, so they need no part of the UI
-// toolkit this file exists for, and the renderer draws them (voverlay.mat). The
-// bar was also the ONLY per-frame element in the HUD — everything left here is
-// written from a ~6 Hz poll, which is a far cleaner contract for three shells
-// than each writing its own 60 Hz animation over a GL surface. What crosses for
-// them now is two setters and no stream: cellCards and dividers, latched in
-// _loop and pushed only when they change. No size and no unit — both elements
-// size themselves off the cell, which is already a C++ answer.
+// The renderer draws the steer bars and the dividers between cameras.
+// When the map fills the fourth cell, its DOM layer draws both dividers
+// over the whole grid so the opaque map cannot cover half of either one.
 import { paintSpare } from './racePanels.js';
 import { ordinal } from '../shared/format.js';
 import { cssHex, loadBiomes } from '../shared/biomes.js';
@@ -209,7 +203,7 @@ export class Stage {
     // The trailer's overview (?cam=follow): no cells either, and the one camera
     // follows the lead battle from outside the circuit (CAM.FOLLOW — the rig is C++'s).
     this.followCam = false;
-    this.showDividers = true;   // ?dividers=0; pushed to the renderer by _loop
+    this.showDividers = true;   // ?dividers=0
     // ?hud=0, the trailer's clean chase shot (scripts/trailer/clip.mjs lists what
     // goes): the cells draw no HUD, the renderer's steer bars included — pushed
     // like the dividers.
@@ -333,7 +327,7 @@ export class Stage {
     this._hudDirty = true;   // cell ownership, surface or card changed
     this._camMode = null;
     this._cardMask = null;   // last pushed "a card owns this cell" bitmask
-    this._divPushed = null;  // last pushed divider toggle
+    this._divPushed = null;  // last divider owner
     this._hudPushed = null;  // last pushed steer-bar toggle
     window.addEventListener('resize', () => this._onWindowResize());
   }
@@ -1023,16 +1017,7 @@ export class Stage {
     return out;
   }
 
-  // Push what the renderer's own cell overlay needs, on change only. Two latched
-  // values, neither of them per-frame state: which cells have a centred card
-  // over them (so the steer bar under it goes), and the divider toggle. That is
-  // the whole of it — no size and no unit, since both elements measure
-  // themselves against the cell rects C++ already owns.
-  //
-  // The rules themselves are NOT computed here any more. They used to be built
-  // from the CSS-pixel rects — one per distinct cell edge — and the renderer now
-  // derives the same set from the same grid, so the seam is exactly where the
-  // viewport edge is rather than a rounded-back copy of it.
+  // Push changes to the steer bars before drawing a frame.
   _syncOverlay(ids) {
     let mask = 0;
     for (let i = 0; i < ids.length; i++) {
@@ -1040,10 +1025,6 @@ export class Stage {
       if (c && cellDropsSteerBar(c)) mask |= 1 << i;
     }
     if (mask !== this._cardMask) { this._cardMask = mask; this.display.cellCards(mask); }
-    if (this.showDividers !== this._divPushed) {
-      this._divPushed = this.showDividers;
-      this.display.dividers(this.showDividers);
-    }
     if (this.showHud !== this._hudPushed) {
       this._hudPushed = this.showHud;
       this.display.steerBars(this.showHud);
@@ -1581,6 +1562,19 @@ export class Stage {
       return;
     }
 
+    // Place the map before drawing so the right layer owns the seams on
+    // the very first frame, including after a resize or a change of seats.
+    if (this.showHud && this._hudDirty) {
+      this._hudCells = this._cellRects(ids.length);
+      this._updateSpare = paintSpare(this._spare, ids, this.cars, this._hudCells, this.track, this.display);
+    }
+    const hasPanel = this.showHud && this._updateSpare;
+    const dividers = !this.showDividers ? 'off' : hasPanel ? 'panel' : 'renderer';
+    if (dividers !== this._divPushed) {
+      this._divPushed = dividers;
+      this.display.dividers(dividers === 'renderer');
+      this._spare.classList.toggle('has-dividers', dividers === 'panel');
+    }
     this._renderFrame(frameDt, ids.length);
     if (!this.showHud) {
       this._hideCellHud();
@@ -1589,19 +1583,13 @@ export class Stage {
     }
     // Paint all three positions together after the HUD poll, so a pass
     // moves both rows in a single transition. No per-frame layout reads.
-    if (this._spareDirty && !this._hudDirty) {
+    if (this._spareDirty || this._hudDirty) {
       this._updateSpare?.();
       this._spareDirty = false;
     }
-    // The grid depends on the seats and the surface. Read it only when the
-    // chrome needs placing, keeping layout reads out of the moving tag pass.
     if (!this._hudDirty) { this._paintNameTags(ids); this._scheduleNext(); return; }
     this._hudDirty = false;
-    const cells = this._cellRects(ids.length);
-    this._updateSpare = paintSpare(this._spare, ids, this.cars, cells, this.track, this.display);
-    this._updateSpare?.();
-    this._spareDirty = false;
-    this._hudCells = cells;
+    const cells = this._hudCells;
     ids.forEach((id, i) => {
       const c = this.cars.get(id);
       const r = cells[i];

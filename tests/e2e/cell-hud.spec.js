@@ -82,6 +82,40 @@ test('three drivers share positions in the unused quadrant and keep item slots c
   })).toBe(true);
 });
 
+test('three-player dividers keep the same thickness across the map', async ({ page }) => {
+  await page.goto('/?scenario=racing&track=tidepool&players=3&dpr=0.75');
+  const panel = page.locator('.race-spare');
+  await expect(panel).toBeVisible({ timeout: 20000 });
+  for (const [width, height] of [[1280, 720], [1600, 640]]) {
+    await page.setViewportSize({ width, height });
+    await expect(panel).toHaveCSS('height', height / 2 + 'px');
+    // Sample the composited screen. The canvas alone cannot see a panel
+    // covering half the divider, and the panel alone cannot see the cameras.
+    const clip = { x: width / 2 - 40, y: height / 2 - 40, width: 80, height: 80 };
+    const png = await page.screenshot({ clip, scale: 'css' });
+    const widths = await page.evaluate(async data => {
+      const image = new Image();
+      image.src = 'data:image/png;base64,' + data;
+      await image.decode();
+      const ctx = document.createElement('canvas').getContext('2d');
+      ctx.drawImage(image, 0, 0);
+      const pixels = ctx.getImageData(0, 0, 80, 80).data;
+      const black = (x, y) => {
+        const i = (80 * y + x) * 4;
+        return Math.max(pixels[i], pixels[i + 1], pixels[i + 2]) < 8;
+      };
+      const range = Array.from({ length: 20 }, (_, i) => i);
+      // Count continuous black strips on each of the four arms.
+      return [0, 60].flatMap(start => [
+        range.filter(i => range.every(j => black(30 + i, start + j))).length,
+        range.filter(i => range.every(j => black(start + j, 30 + i))).length
+      ]);
+    }, png.toString('base64'));
+    expect(widths[0]).toBeGreaterThan(0);
+    expect(new Set(widths).size).toBe(1);
+  }
+});
+
 test('resizing a held countdown keeps each signal above its driver', async ({ page }) => {
   await page.goto('/?scenario=countdown&players=4&track=powder');
   const lights = page.locator('.cd-steps');

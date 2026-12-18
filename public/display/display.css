@@ -412,6 +412,17 @@ html.cam-free #scene { touch-action: none; }
   background:var(--paper); text-align:center; font-size:calc(1.46 * var(--u));
 }
 .race-spare[hidden] { display:none; }
+/* The panel starts at the renderer's two seams. Span the fitted grid
+   from that corner so each line stays continuous across the map. */
+.race-spare.has-dividers::before, .race-spare.has-dividers::after {
+  content:''; position:absolute; background:#000;
+}
+.race-spare.has-dividers::before {
+  bottom:0; left:calc(-.5 * var(--divider)); height:200%; width:var(--divider);
+}
+.race-spare.has-dividers::after {
+  right:0; top:calc(-.5 * var(--divider)); width:200%; height:var(--divider);
+}
 .race-spare strong { display:block; font-size:1.78em; font-weight:1000; letter-spacing:-.04em; transform:skewX(-8deg); }
 .race-spare .track-map { height:calc(14.4 * var(--u)); margin-top:.4em; overflow:visible; }
 .race-spare .track-map__casing { stroke-width:12; }
