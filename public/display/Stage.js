@@ -1143,7 +1143,16 @@ export class Stage {
   // THIS task, because a WebGL drawing buffer is cleared the moment the browser
   // composites and a readback of an idle canvas comes back black.
   snapshot() {
-    if (!this.display || !this.display.repaint()) return null;
+    if (!this.display) return null;
+    // A crossfade copies only the canvas, without the map layer. Let the
+    // renderer include its own dividers in that one frozen frame.
+    const panel = this._divPushed === 'panel';
+    if (panel) this.display.dividers(true);
+    try {
+      if (!this.display.repaint()) return null;
+    } finally {
+      if (panel) this.display.dividers(false);
+    }
     const src = this._canvas;
     if (!src.width || !src.height) return null;
     const c = document.createElement('canvas');
