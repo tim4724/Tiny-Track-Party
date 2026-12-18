@@ -6,7 +6,8 @@
 // site/ is public/ with the HTML templates filled in, plus what the dev server
 // answers from elsewhere (server/site.js): the partyplug kit under /partyplug/
 // and the JSON routes as api/<name>.json. GIT_SHA is the commit the pages
-// name in their version label and the screens gallery checks its shots against.
+// name in their version label and the screens gallery checks its shots against;
+// RELEASE is the version tag, which a release's label shows instead.
 //
 // The code the two apps load is named by its content here, and public/.htaccess
 // caches those names for good:
@@ -46,6 +47,7 @@ const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 const OUT = path.join(ROOT, 'site');
 const APPS = ['display', 'controller'];
 const sha = String(process.env.GIT_SHA || '').trim();
+const release = String(process.env.RELEASE || '').trim();
 const relayUrl = String(process.env.RELAY_URL || '').trim();
 
 // esbuild's own [hash] is eight of A-Z2-7; this is eight of 0-9A-F. The
@@ -167,7 +169,7 @@ const CODE_REF = /(\b(?:src|href)=")(\/[^"?]+\.(?:js|css))(?:\?[^"]*)?(")/g;
 for (const rel of fs.readdirSync(OUT, { recursive: true })) {
   if (!rel.endsWith('.html')) continue;
   const file = path.join(OUT, rel);
-  let html = site.renderHtml(fs.readFileSync(file, 'utf8'), { sha, relayUrl });
+  let html = site.renderHtml(fs.readFileSync(file, 'utf8'), { sha, release, relayUrl });
   if (APPS.some((app) => rel === path.join(app, 'index.html'))) {
     html = html.replace(CODE_REF, (_, pre, url, post) => pre + hashedUrl(url) + post);
   }

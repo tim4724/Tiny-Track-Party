@@ -12,13 +12,14 @@ const path = require('path');
 
 const APP_VERSION = require('../package.json').version;
 
-// sha: the commit being served, '' when unknown. relayUrl: the dev/E2E relay
-// override (see public/shared/protocol.js), '' on every deploy.
-function renderHtml(text, { sha, relayUrl }) {
+// sha: the commit being served, '' when unknown. release: the version tag being
+// served, which is then the whole label. relayUrl: the dev/E2E relay override
+// (see public/shared/protocol.js), '' on every deploy.
+function renderHtml(text, { sha, release, relayUrl }) {
   const short = sha ? sha.slice(0, 7) : '';
-  const label = APP_VERSION + (short ? ' (#' + short + ')' : '');
+  const label = release || APP_VERSION + (short ? ' (#' + short + ')' : '');
   return text.replace(/__APP_VERSION__/g, label)
-    // The welcome board's build badge; `.version-badge:empty` hides it.
+    // The welcome board's build badge.
     .replace(/__VERSION_BADGE__/g, label)
     .replace(/__APP_V__/g, APP_VERSION)
     // /gallery-shots.html compares it with the SHA each frozen screenshot was

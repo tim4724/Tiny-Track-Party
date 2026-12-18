@@ -69,6 +69,7 @@ jobs:
       - name: Build site
         env:
           GIT_SHA: ${{ env.SHA }}
+          RELEASE: ${{ github.ref_type == 'tag' && github.ref_name || '' }}
         run: npm run build:site
 
       # The folder carries the brotli version, which the file hash cannot see.
@@ -159,11 +160,15 @@ jobs:
       # Check the updated host from GitHub's network because Hetzner blocks
       # addresses that send many requests. A bad .htaccess breaks every route.
       - name: Check
+        env:
+          RELEASE: ${{ github.ref_type == 'tag' && github.ref_name || '' }}
         run: |
           set -euo pipefail
           curl -fsS -o /dev/null "https://$HOST/health"
           PAGE=$(curl -fsS "https://$HOST/")
-          grep -qF "(#${SHA:0:7})" <<< "$PAGE"
+          # A release's label is its tag alone; main's ends in the commit.
+          if [ -n "$RELEASE" ]; then LABEL="content=\"$RELEASE\""; else LABEL="(#${SHA:0:7})"; fi
+          grep -qF "$LABEL" <<< "$PAGE"
           # The bundle it names is there, under the keep-for-good rule.
           BUNDLE=$(grep -o '/bundle/display\.[^"]*' <<< "$PAGE")
           curl -fsSI "https://$HOST$BUNDLE" | grep -qi '^cache-control:.*immutable'

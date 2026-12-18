@@ -149,9 +149,8 @@
     <p class="welcome__tag">Race your friends! Everyone steers with their phone.</p>
     <button id="newgame-btn" class="btn btn--brand welcome__btn">NEW GAME</button>
     <button id="trailer-btn" class="btn btn--ghost welcome__btn welcome__btn--trailer">▶ TRAILER</button>
-    <!-- Build badge: version + short commit, shown on preview (non-production)
-         builds only. The server fills __VERSION_BADGE__ with "x.y.z (#sha)" off
-         production and leaves it empty in prod; .version-badge:empty hides it.
+    <!-- Build badge: the version alone on a release, "x.y.z (#sha)" on every
+         other build (server/site.js renderHtml).
          Lives on the title board so the lobby chrome stays clean. -->
     <div class="version-badge" aria-label="Build version">__VERSION_BADGE__</div>
     <!-- Legal footer — the only screen that carries it. The lobby and the race
