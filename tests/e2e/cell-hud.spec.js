@@ -95,7 +95,7 @@ test('resizing a held countdown keeps each signal above its driver', async ({ pa
   });
 });
 
-test('two-player HUD stays inside the cameras with the shared controls in the upper right bar', async ({ page }) => {
+test('two-player HUD stays inside the cameras with the shared controls at top left', async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 720 });
   await page.goto('/?scenario=racing&track=powder&players=2');
   await expect(page.locator('.cell-rank:visible')).toHaveCount(2);
@@ -127,8 +127,8 @@ test('two-player HUD stays inside the cameras with the shared controls in the up
   const inBar = () => controls.evaluate(el => {
     const box = el.getBoundingClientRect();
     const cells = window.__scene.cellBoxes();
-    return box.top < innerHeight * .05 && box.right < innerWidth &&
-      cells.every(r => box.left >= r.x + r.w || box.bottom <= r.y);
+    return box.top < innerHeight * .05 && box.left < innerWidth * .05 &&
+      cells.every(r => box.right <= r.x || box.bottom <= r.y);
   });
   expect(await inBar()).toBe(true);
   // The actual race also includes Pause. Keep all three keys clear through

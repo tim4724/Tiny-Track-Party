@@ -1,8 +1,9 @@
 // Shared by the room and the gallery. Seat order, connectivity, host and
 // model selection all come from the UI model.
 import { assetUrl } from '../shared/assetUrl.js';
-import { carImage, cupImage } from '../shared/pitPass.js';
-import { starRow, starCount, lockGlyph } from '../shared/trackPicker.js';
+import { carImage, cupImage, trackImage } from '../shared/pitPass.js';
+import { starRow, starCount, lockGlyph, schematicSvg } from '../shared/trackPicker.js';
+import { trackSchematic } from './NativeSchematic.js';
 import { seatGrid } from './NativeUiModel.js';
 
 function label(className, text) {
@@ -78,24 +79,36 @@ export function renderCupShelf(shelf, cups, stars) {
   }
 }
 
-// Show the run over the preview. Neither the cup list nor this chip
-// gives away the order of the tracks that were drawn.
-function showSeries(chip, slot) {
-  const endless = slot.racesKey === 'endless';
-  const tour = slot.nameKey === 'tour';
-  const mode = endless ? 'endless' : tour ? 'world-tour' : 'random';
-  // A camera change can refresh the pick. Announce only a changed run.
-  const sig = JSON.stringify([mode, slot.raceCount, slot.maps.map(map => map.locked)]);
+// Keep the host's pick in the picture as the camera moves. Fixed races
+// show their actual layouts. Surprise draws stay hidden until the start.
+function showPick(chip, slot, surprise) {
+  const sig = JSON.stringify(slot);
   if (chip.dataset.sig === sig) return;
   chip.dataset.sig = sig;
-  const icon = document.createElement('img');
-  icon.src = assetUrl('/assets/pit-pass/' + mode + '.svg');
-  icon.alt = '';
-  const title = label('cup-sticker', endless ? 'Endless Run' : tour ? 'World Tour' : 'Random');
-  const count = slot.raceCount === 1 ? '1 race' : `${slot.raceCount} races`;
+  chip.toggleAttribute('data-surprise', surprise);
+  chip.replaceChildren();
+  if (!slot) return;
+
+  const endless = slot.racesKey === 'endless';
+  if (surprise) {
+    const tour = slot.nameKey === 'tour';
+    const mode = endless ? 'endless' : tour ? 'world-tour' : 'random';
+    const icon = document.createElement('img');
+    icon.src = assetUrl('/assets/pit-pass/' + mode + '.svg');
+    icon.alt = '';
+    chip.append(icon, label('cup-sticker', endless ? 'Endless Run' : tour ? 'World Tour' : 'Random'));
+    if (!endless) chip.append(label('cup-races', slot.raceCount === 1 ? '1 race' : `${slot.raceCount} races`));
+  } else {
+    const icon = slot.nameKey === 'track' ? trackImage(slot.maps[0]?.trackId) : cupImage(slot.cupId);
+    if (icon) chip.append(icon);
+    chip.append(label('cup-sticker', slot.name));
+  }
   const maps = label('cup-maps', '');
   for (const map of slot.maps) {
-    if (map.locked) {
+    if (!surprise && map.trackId) {
+      const course = trackSchematic(map.trackId);
+      if (course) maps.append(schematicSvg(course));
+    } else if (map.locked) {
       const locked = label('cup-maps__tile--locked', '');
       locked.append(lockGlyph());
       maps.append(locked);
@@ -103,18 +116,12 @@ function showSeries(chip, slot) {
       maps.append(label('cup-maps__tile--q', endless ? '∞' : '?'));
     }
   }
-  chip.replaceChildren(icon, title);
-  if (!endless) chip.append(label('cup-races', count));
   chip.append(maps);
 }
 
 export function renderLobbyPick(shelf, chip, slot, preview) {
   const series = slot?.nameKey === 'random' || slot?.nameKey === 'tour';
-  if (series) showSeries(chip, slot);
-  else if (chip.childElementCount) {
-    delete chip.dataset.sig;
-    chip.replaceChildren();
-  }
+  showPick(chip, slot, series);
 
   const track = slot?.nameKey === 'track' ? slot.name : preview?.name;
   for (const row of shelf.querySelectorAll('.cup-shelf__row')) {

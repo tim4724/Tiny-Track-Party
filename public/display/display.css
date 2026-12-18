@@ -58,10 +58,13 @@ body:has(#lobby:not(.hidden)) :is(#scene,#lobby-diorama) {
   display:grid; grid-template-rows:61% 39%; justify-items:center; align-items:center;
 }
 .ticket {
-  display:flex; flex-direction:column; align-items:center; width:100%; cursor:pointer;
-  background:none; padding:0; border:0; color:inherit; font:inherit;
+  position:relative; display:flex; flex-direction:column; align-items:center; justify-content:center;
+  width:100%; height:100%; cursor:pointer; background:none; padding:5.8em 0 0;
+  border:0; color:inherit; font:inherit;
 }
-.ticket__wordmark { width:13.6em; margin:0 0 1.36em .3em; }
+.ticket__wordmark {
+  position:absolute; top:var(--safe-y); right:1.65em; width:11em;
+}
 .ticket__code {
   position:relative; padding:.74em;
   --corner:linear-gradient(var(--red) 0 0);
@@ -86,7 +89,7 @@ body:has(#lobby:not(.hidden)) :is(#scene,#lobby-diorama) {
 .ticket__cd { display:block; color:var(--ink); font-size:2em; margin-top:.09em; letter-spacing:.08em; font-weight:1000; }
 
 #lobby:not(.hidden) ~ #corner-btns {
-  top:var(--safe-y); right:var(--safe-x); gap:.24em; padding:.3em;
+  gap:.24em; padding:.3em;
   font-size:var(--u); background:white; border-radius:1.1em;
 }
 #lobby:not(.hidden) ~ #corner-btns .icon-btn { width:3.85em; height:3.85em; font-size:inherit; border:0; background:none; }
@@ -125,6 +128,7 @@ body:has(#lobby:not(.hidden)) :is(#scene,#lobby-diorama) {
 .cup-sticker { font:1000 2em/1 var(--font-display); letter-spacing:-.04em; }
 .cup-races { font-size:1.45em; color:var(--ink-2); font-weight:820; }
 .cup-maps { display:flex; align-items:center; gap:.19em; font-size:1.32em; font-weight:950; }
+.cup-maps .track-map { width:2.14em; height:2.14em; }
 .cup-maps__tile--q, .cup-maps__tile--locked {
   display:grid; place-items:center; background:var(--surface-2);
   width:1.3em; height:1.3em; border-radius:50%;
@@ -136,7 +140,7 @@ body:has(#lobby:not(.hidden)) :is(#scene,#lobby-diorama) {
    show the cup on camera. A surprise series only reveals its format. */
 @media (max-height:560px) {
   .ticket-rail { grid-template-rows:calc(100% - var(--strip)) var(--strip); }
-  .ticket__wordmark { width:16.5em; margin-bottom:2.1em; }
+  .ticket { padding-top:6.5em; }
   #qr { width:18em; }
   .ticket__scan { font-size:1.8em; }
   .ticket__url { font-size:1.36em; }
@@ -155,15 +159,15 @@ body:has(#lobby:not(.hidden)) :is(#scene,#lobby-diorama) {
   .cup-shelf__track { margin-top:.15em; }
   .cup-shelf__row > :last-child { align-self:start; font-size:.86em; }
   /* A surprise run has no selected cup. Show the collection and total. */
-  #lobby:has(#lobby-mode:not(:empty)) .cup-shelf {
+  #lobby:has(#lobby-mode[data-surprise]) .cup-shelf {
     grid-template-columns:repeat(5,minmax(0,1fr)); gap:.36em;
   }
-  #lobby:has(#lobby-mode:not(:empty)) .cup-shelf__label {
+  #lobby:has(#lobby-mode[data-surprise]) .cup-shelf__label {
     display:flex; grid-column:1/-1; margin:0; border:none;
   }
-  #lobby:has(#lobby-mode:not(:empty)) .cup-shelf__row { display:block; padding:0; }
-  #lobby:has(#lobby-mode:not(:empty)) .cup-shelf__row > :not(.cup-model) { display:none; }
-  #lobby:has(#lobby-mode:not(:empty)) .cup-model { height:auto; }
+  #lobby:has(#lobby-mode[data-surprise]) .cup-shelf__row { display:block; padding:0; }
+  #lobby:has(#lobby-mode[data-surprise]) .cup-shelf__row > :not(.cup-model) { display:none; }
+  #lobby:has(#lobby-mode[data-surprise]) .cup-model { height:auto; }
 }
 
 /* The four seats occupy the entire band underneath the race. */
@@ -632,11 +636,11 @@ html.cam-free #scene { touch-action: none; }
 }
 
 
-/* Shared controls follow the safe edges except during live racing. */
+/* Shared controls keep one home on every display screen. */
 #corner-btns {
   position: fixed; z-index: 12;
   top: var(--safe-y);
-  right: var(--safe-x);
+  left: var(--safe-x);
   padding: 5px;
   transition: opacity 0.4s ease;
 }
@@ -656,9 +660,8 @@ html.cam-free #scene { touch-action: none; }
 /* Idle race chrome — main.js sets html.chrome-idle after a few seconds without
    a pointer move / tap / key press, and ONLY while a race is running (never on
    the welcome board, the lobby, the results, or behind the pause overlay, where
-   a vanished cursor would strand a mouse user mid-click). The corner row fades
-   off the place/lap readout, and the mouse pointer goes with it: this is a TV
-   surface, and an arrow parked over the track is nothing but litter. Pointer
+   a vanished cursor would strand a mouse user mid-click). The controls and
+   the mouse pointer fade together. Pointer
    activity and unclaimed keys bring both straight back.
    `html.chrome-idle *` (0,1,1) is deliberately more specific than the .btn /
    .icon-btn `cursor: pointer` rules (0,1,0), so hovering one of those can't
@@ -901,25 +904,16 @@ html.chrome-idle #corner-btns { opacity: 0; pointer-events: none; }
   font:1000 calc(var(--qr)*.145)/1.1 var(--font-display); letter-spacing:-.04em; white-space:nowrap;
 }
 
-/* Use the seam for a full grid. A pair leaves the middle clear for driving. */
 body:has(#race:not(.hidden) #results.hidden) #corner-btns {
   padding:.55vw; background:white; border:var(--pp-border); gap:.45vw;
 }
-body:has(#race:not(.hidden) #results.hidden) #corner-btns:not([data-pair]) {
-  left:50%; right:auto; top:50%; transform:translate(-50%,-50%);
-}
-/* A solo reconnect card occupies the centre where the buttons normally sit. */
-body:has(#race:not(.hidden) #results.hidden):has(.cell-reconnect.is-solo) #corner-btns {
-  top:var(--safe-y); transform:translateX(-50%);
-}
-body:has(#race:not(.hidden) #results.hidden) #corner-btns[data-pair="column"] {
-  flex-direction:column;
-}
-body:has(#race:not(.hidden) #results.hidden) #corner-btns[data-pair="top"] {
+body:has(#race:not(.hidden) #results.hidden) #corner-btns.is-column { flex-direction:column; }
+body:has(#race:not(.hidden) #results.hidden) #corner-btns.is-compact {
   --corner-btn:clamp(32px,2.8vw,66px); padding:.25vw;
 }
-body:has(#race:not(.hidden) #results.hidden) #corner-btns[data-pair="inset"] {
-  top:calc(var(--pair-safe-top) + 3.7vw + 14px);
+html:not(.chrome-idle) .cell-label.under-controls { translate:0 calc(var(--corner-btn) + 1.5vw + 2px); }
+@media (prefers-reduced-motion:no-preference) {
+  html.chrome-idle .cell-label.under-controls { transition:translate .18s ease-out .3s; }
 }
 body:has(#race:not(.hidden)) #corner-btns .icon-btn { background:var(--surface-2); border:none; border-radius:50%; }
 body:has(#pause-overlay:not(.hidden)) #corner-btns { visibility:hidden; }

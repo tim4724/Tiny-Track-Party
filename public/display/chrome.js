@@ -5,11 +5,8 @@
 const el = (id) => document.getElementById(id);
 
 // ---- race chrome auto-hide ----
-// A running race hides its own furniture after a spell of pointer inactivity:
-// the corner buttons (which share the top-right with each cell's place/lap
-// readout) fade, and the mouse pointer goes with them — this is a TV surface,
-// so a parked arrow is litter on the track. One class on <html> drives both
-// (display.css), and pointer activity and unclaimed keys bring them back.
+// The upper-left controls and pointer fade together during a race.
+// Pointer activity and unclaimed keys bring them back.
 //
 // Armed ONLY while a race is actually running, since a vanished cursor is a
 // trap wherever there's something to click: the welcome board, the lobby and
@@ -37,7 +34,7 @@ export function holdRaceChrome() {
 }
 
 // DebugSolo claims its keys during capture. Steering would otherwise
-// keep the controls over the player's place badge for the entire race.
+// keep the controls on screen for the entire race.
 window.addEventListener('keydown', (event) => {
   if (!event.defaultPrevented) revealRaceChrome();
 });

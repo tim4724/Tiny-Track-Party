@@ -83,6 +83,11 @@ test('phone cup intermission: New game asks first', async ({ page }) => {
   await expect(page.locator('#leavecup-title')).toHaveText('Start a new game?');
   await expect(page.locator('#leavecup-overlay button:visible')).toHaveText(['New game', 'Keep racing']);
   await expect(page.locator('#leavecup-confirm')).toHaveClass(/btn--danger/);
+  const [reset, keep] = await page.locator('#leavecup-overlay button:visible').evaluateAll(buttons =>
+    buttons.map(button => button.getBoundingClientRect().toJSON()));
+  expect(reset.width).toBeCloseTo(keep.width, 0);
+  expect(reset.height).toBeCloseTo(keep.height, 0);
+  expect(reset.y).toBeCloseTo(keep.y, 0);
 });
 
 // The last board of a cup has TWO states and the phone must not confuse them.

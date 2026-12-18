@@ -332,9 +332,12 @@ test('the lobby action aligns with the grid and latency stays below the controls
       await page.waitForSelector(lobby ? '#ready-btn' : '#latency');
       const bounds = await page.evaluate(lobby => {
         const box = sel => document.querySelector(sel).getBoundingClientRect();
+        // A camera cutout and home indicator inset the controls only.
+        document.documentElement.style.setProperty('--inset-right', '34px');
+        document.documentElement.style.setProperty('--safe-bottom', '18px');
         const latency = document.querySelector('#latency');
         latency.classList.remove('hidden');
-        const button = lobby ? '#ready-btn' : '.drive-controls button';
+        const button = lobby ? '#ready-btn' : '#action-btn';
         const grid = document.querySelector('.lobby--race') ? '.racelist' : '#carpick';
         // Both host actions are centered, text-only buttons.
         const label = document.createRange();

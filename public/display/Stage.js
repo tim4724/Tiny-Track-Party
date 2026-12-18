@@ -1599,7 +1599,7 @@ export class Stage {
     if (!this._hudDirty) { this._paintNameTags(ids); this._scheduleNext(); return; }
     this._hudDirty = false;
     const cells = this._cellRects(ids.length);
-    placeRaceControls(cells);
+    const clearControls = placeRaceControls(cells);
     this._updateSpare = paintSpare(this._spare, ids, this.cars, cells, this.track, this.display);
     this._updateSpare?.();
     this._spareDirty = false;
@@ -1619,6 +1619,7 @@ export class Stage {
       }
       if (c.label) {
         c.label.classList.toggle('is-finished', c.finished);
+        c.label.classList.toggle('under-controls', clearControls && i === 0);
         c.label.style.display = 'block';
         c.label.style.left = r.safe.x + 'px';
         c.label.style.top = r.safe.y + 'px';
@@ -1637,8 +1638,7 @@ export class Stage {
       }
       // Reconnect QR: centred exactly like FINISHED, while their car keeps its
       // place on track. FINISHED wins the cell if both.
-      // Size the card to this camera. In solo play the controls need to
-      // clear the QR even while the player is moving the pointer.
+      // Size the card to its camera.
       if (c.reconnectEl) {
         const showRc = c.reconnecting && !c.finished;
         c.reconnectEl.style.display = showRc ? 'flex' : 'none';

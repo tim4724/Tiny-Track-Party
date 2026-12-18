@@ -80,27 +80,20 @@ function moveDots(entries, map, route, display) {
   }
 }
 
-// A pair can stack or sit side by side. Use the actual margins on layout
-// changes, including fullscreen. The renderer centers the grid, so the first
-// cell's left margin also measures the room on the right, less TV overscan.
+// Keep the shared controls at the top left. When there is no black margin
+// for them, the first driver's label makes room while the mouse is active.
 export function placeRaceControls(cells) {
   const keys = document.getElementById('corner-btns');
-  if (!keys) return;
-  if (cells.length !== 2) {
-    delete keys.dataset.pair;
-    return;
-  }
-  const { x, y, safe } = cells[0];
-  const side = x - (safe.x - x);
-  const above = y - (safe.y - y);
-  // Reserve the entire pill, including Pause even while it is hidden.
-  if (side >= Math.max(130, innerWidth * .14)) keys.dataset.pair = 'right';
-  else if (side >= Math.max(50, innerWidth * .055)) keys.dataset.pair = 'column';
-  else if (above >= Math.max(40, innerWidth * .036)) keys.dataset.pair = 'top';
-  else {
-    keys.dataset.pair = 'inset';
-    keys.style.setProperty('--pair-safe-top', safe.y + 'px');
-  }
+  if (!keys) return false;
+  const first = cells[0];
+  const side = first ? first.x - (first.safe.x - first.x) : 0;
+  const above = first ? first.y - (first.safe.y - first.y) : 0;
+  const rowFits = side >= Math.max(130, innerWidth * .14);
+  const stack = !rowFits && side >= Math.max(50, innerWidth * .055);
+  const topFits = above >= Math.max(40, innerWidth * .036);
+  keys.classList.toggle('is-column', stack);
+  keys.classList.toggle('is-compact', topFits && above < Math.max(50, innerWidth * .052));
+  return !rowFits && !stack && !topFits;
 }
 
 export function paintSpare(panel, ids, cars, cells, track, display) {

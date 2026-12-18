@@ -4,8 +4,8 @@
 
 /* Safe zone. env(safe-area-inset-*) is the whole source in the Paper Balloon
    launcher (contract §5: status bar, cutout, home indicator, Android's nav bar
-   while it shows) and in a browser alike. Every fixed/edge element pads
-   against these, never bare env(). */
+   while it shows) and in a browser alike. Only the noninteractive latency
+   readout sits outside the safe area. */
 :root {
   --safe-top:    env(safe-area-inset-top,    0px);
   --safe-bottom: env(safe-area-inset-bottom, 0px);
@@ -276,7 +276,7 @@ html.app-offer-up body { background: var(--surface); }
 .pit-pass #close-btn:is(:hover,:active,.held) { background:var(--sky); }
 #game { padding-inline:max(3vw,var(--edge-left)) max(3vw,var(--edge-right)); }
 /* Reserve a line below the controls, even before the first ping arrives. */
-#game, #lobby { padding-bottom:calc(var(--safe-bottom) + 1.18rem); }
+#game, #lobby { padding-bottom:max(var(--edge-bottom),1.18rem); }
 #race-key .race-key__total {
   width:auto; padding-inline:1.4vw; font:950 clamp(13px,2vw,24px)/1 var(--font-display);
 }
@@ -449,15 +449,9 @@ html.app-offer-up body { background: var(--surface); }
    width, buttons = ‹ | ITEM | ›. */
 #drive-hud {
   flex: 1; min-height: 0;
-  display: grid; gap: 0.6rem 0.9rem;
+  display: grid; gap: 1.8dvh 1.3vw;
   position: relative;                 /* anchors the floating .hud-top */
-  /* The controls' share went up with the identity row's lane: that height is
-     the point of floating .hud-top, and dead paper above the buttons is not
-     where a driver wants it. The MID row keeps the rest and the bar stays
-     CENTRED in it — sizing that row to its content instead would pin the bar to
-     the top of the screen, level with the name sticker, which is the one thing
-     this must not do. */
-  grid-template-rows: minmax(0, 1fr) 60%;
+  grid-template-rows: minmax(0, 1fr) 68%;
 }
 #game.mode-tilt #drive-hud {
   grid-template-columns: 1fr 1fr;
@@ -492,60 +486,34 @@ html.app-offer-up body { background: var(--surface); }
 /* .hud-name is dressed with .lobby-me__name, up in the lobby ribbon: same chip,
    same corner, one rule. */
 
-/* MID row — the steer indicator centred on the TOTAL screen width, with the
-   BAR ALONE centred in the row's free height: the two spacer tracks are equal
-   and the text hangs into the lower one, so the hint (and the motion chip under
-   it) never pull the bar off centre, and a screen too short for them lets them
-   overflow toward the controls rather than shift the thing you are watching.
-   The bar deliberately echoes the DISPLAY's own bar, at roughly the share of
-   screen the display gives one player, so the phone's indicator reads as a
-   miniature of the one on the TV (.steer__track says the one way it is
-   not). */
+/* Center the complete readout above the pads. Its width is limited by
+   both the space between the corner controls and the height of a short phone. */
 .hud-mid {
-  grid-area: mid;
-  display: grid; grid-template-rows: minmax(0, 1fr) auto minmax(0, 1fr);
-  justify-items: center; min-width: 0;
+  grid-area:mid; min-width:0; min-height:0; display:flex; flex-direction:column;
+  align-items:center; justify-content:center; gap:1.55dvh;
 }
-.hud-under {
-  grid-row: 3; align-self: start;
-  display: flex; flex-direction: column; align-items: center;
-  margin-top: 0.45rem;
+.steer { width:min(38vw,76dvh); flex:none; }
+.hud-hint { color:var(--ink-2); font-weight:800; font-size:clamp(12px,min(2vw,4.5dvh),24px); line-height:1; }
+#game.mode-tilt .hud-hint__buttons, #game.mode-buttons .hud-hint__tilt,
+#game.mode-tilt .hud-under:has(.motion-tip:not(.hidden)) .hud-hint { display:none; }
+
+/* Match TtpRendererFrame.cpp and voverlay.mat, including the translucent
+   center tick behind the moving fill. Full lock travels half a fill width. */
+.steer__track, .mini-steer {
+  --pad-x:calc(100% * 5 / 270); --pad-y:calc(100% * 5 / 34);
+  position:relative; aspect-ratio:270 / 34; overflow:hidden;
+  background:rgb(42 39 53 / 50%); border-radius:var(--r-pill);
 }
-.steer { grid-row: 2; width: clamp(13rem, 38vw, 21rem); }
-/* the mode hint — one line under the strip; the #game mode class picks which
-   span shows. ink-2 at 1rem: it's the only steering instruction on the screen,
-   so it must survive glare, not whisper. */
-.hud-hint { color: var(--ink-2); font-weight: 800; font-size: 1rem; line-height: 1; }
-#game.mode-tilt .hud-hint__buttons { display: none; }
-#game.mode-buttons .hud-hint__tilt { display: none; }
-/* THE TV'S BAR, in miniature: the composition the renderer draws under each
-   player's cell (TtpRendererFrame.cpp, a 270 x 34 pill), so the phone in your
-   hand and your cell on the TV show one indicator. Dark ink glass at half
-   strength; the fill inset 5 all round (12.5% of the height, 1.85% of the
-   width); a 3-wide white tick at 45%, as tall as the fill and BEHIND it.
-   ONE difference, on purpose: the phone's pill is 270 x 40. On the TV the
-   dark glass melts into the road and the eye reads the fill; on the phone's
-   light ground the whole pill shows, and at the TV's exact shape it read
-   thinner than the TV's.
-   The fill travels half its own width each way (translateX(steer * 50%),
-   driveSurface.js), so its width, half the track less one inset, is what puts
-   its edge one inset short of the end at full lock. */
-.steer__track {
-  --pad-x: 1.85%; --pad-y: 12.5%;
-  position: relative; aspect-ratio: 270 / 40; overflow: hidden;
-  background: rgba(38, 40, 56, 0.5); border-radius: var(--r-pill);
+.steer__track::before, .mini-steer::before {
+  content:''; position:absolute; z-index:0; left:50%; top:var(--pad-y); bottom:var(--pad-y);
+  width:calc(100% * 3 / 270); translate:-50% 0; background:rgb(255 255 255 / 45%);
 }
-.steer__track::before {
-  content: ''; position: absolute; z-index: 0;
-  left: 50%; top: var(--pad-y); bottom: var(--pad-y);
-  width: calc(100% * 3 / 270); translate: -50% 0;
-  background: rgba(255, 255, 255, 0.45);
+#steer-fill, .mini-steer__fill {
+  position:absolute; z-index:1; left:50%; top:var(--pad-y); bottom:var(--pad-y);
+  width:calc(50% - var(--pad-x)); margin-left:calc((50% - var(--pad-x)) / -2);
+  background:var(--car); border-radius:var(--r-pill);
 }
-#steer-fill {
-  position: absolute; z-index: 1; left: 50%; top: var(--pad-y); bottom: var(--pad-y);
-  width: calc(50% - var(--pad-x)); margin-left: calc((50% - var(--pad-x)) / -2);
-  background: var(--car); border-radius: var(--r-pill); transition: transform 0.05s linear;
-}
+#steer-fill { transition:transform .05s linear; }
 
 /* The big controls. The grid areas above decide which show and where. Height
    comes from the grid (they stretch to whatever the screen has left), so no
@@ -590,15 +558,8 @@ html.app-offer-up body { background: var(--surface); }
 .steer-glyph--l { border-left-width: 0.22em; border-bottom-width: 0.22em; }
 .steer-glyph--r { border-right-width: 0.22em; border-top-width: 0.22em; }
 
-/* In-race "tilt is off" chip — a tappable pill (reopens the motion-blocked popup),
-   so it reads as actionable on a touch screen. Lives in the mid column under the
-   hint; tilt mode only, while motion isn't granted (driveSurface.refreshMotionTip). */
+/* When motion is unavailable the fix takes the hint's place. */
 .motion-tip {
-  /* It is the LAST thing in the mid row and the bar above it is centred, not the
-     stack, so on a short screen the chip reaches past the row onto the controls.
-     It stays on top there rather than being clipped by them: a sticker lapping
-     over a button is the theme's own language, and this one has to stay tappable
-     wherever it lands. */
   position: relative; z-index: 3;
   margin: 0.1rem 0 0; padding: 0.4rem 0.9rem;
   background: var(--surface); border: 0; border-radius: var(--r-pill);
@@ -611,8 +572,8 @@ html.app-offer-up body { background: var(--surface); }
 /* ---- latency readout ---- */
 .latency {
   position: fixed;
-  right: max(.45rem, var(--safe-right));
-  bottom: calc(.22rem + var(--safe-bottom));
+  right: .45rem;
+  bottom: .22rem;
   white-space: nowrap;
   z-index: 14;
   display: inline-flex; align-items: center; justify-content: center; gap: 3px;
@@ -1193,22 +1154,7 @@ html.app-offer-up body { background: var(--surface); }
   color: var(--car, var(--ink));
   overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
 }
-/* Mini steer strip — the live bar (.steer__track) scaled down, one
-   composition: ink glass, the fill inset, the tick behind it, the fill sliding
-   with the lean (tilt) or snapping full-side (buttons). */
-.mini-steer {
-  position: relative; height: 14px; overflow: hidden;
-  background: rgba(38, 40, 56, 0.5); border-radius: var(--r-pill);
-}
-.mini-steer::before {
-  content: ''; position: absolute; z-index: 0;
-  left: 50%; top: 2px; bottom: 2px; width: 1px;
-  background: rgba(255, 255, 255, 0.45);
-}
 .mini-steer__fill {
-  position: absolute; z-index: 1; top: 2px; bottom: 2px; left: 50%;
-  width: calc(50% - 2px); margin-left: calc((50% - 2px) / -2);
-  background: var(--car); border-radius: var(--r-pill);
   animation: steer-slide 4.2s ease-in-out infinite;
 }
 /* Buttons mode: the fill SNAPS to whichever side is held — binary steering is
@@ -1443,18 +1389,7 @@ body:has(#settings-overlay:not(.hidden), #motion-overlay:not(.hidden),
      the padding: the shape stays the one at the top of this file, so there is
      still exactly one place that computes an edge. */
   :root { --edge-top: calc(max(var(--safe-top), 2px) + 4px); }
-  #drive-hud { gap: 0.4rem 0.7rem; }
   .demo-stage { --demo-zoom: 1; }
-  /* The race's name chip and corner buttons used to shrink here, and that is
-     all this tier ever bought: height for the row they sat in. That row does
-     not exist any more (.hud-top floats), so the shrink paid for nothing and
-     cost the one thing it should not — the same chip and the same gear were
-     smaller in the race than in the lobby, on exactly the phones where the two
-     screens are closest together. */
-  .steer { width: clamp(11rem, 34vw, 18rem); }
-
-}
-@media (max-height: 380px) {
   .settings-card { gap: 0.45rem 0.9rem; padding: 0.6rem 1rem 0.8rem; }
   .settings-title { font-size: 1.8rem; }
   .settings-legend { gap: 0.3rem; }
@@ -1539,14 +1474,6 @@ body:has(#settings-overlay:not(.hidden), #motion-overlay:not(.hidden),
 }
 
 /* Steering and the animated demo share their three pad colours. */
-#drive-hud { gap:1.8dvh 1.3vw; grid-template-rows:minmax(0,1fr) 68%; }
-.hud-mid { align-content:start; grid-template-rows:4.2dvh auto auto; }
-.steer { width:38vw; }
-.steer__track { background:#dce7f1; height:min(7.25dvh,4.2vw); aspect-ratio:auto; }
-.steer__track::before { inset:23% 6%; width:auto; translate:none; background:repeating-linear-gradient(90deg,transparent 0 4.8%,#96adc6 4.8% 5.2%); }
-.steer__track::after { content:''; position:absolute; inset:12% auto 12% 50%; width:2px; background:var(--ink); z-index:1; }
-.hud-under { margin-top:1.65dvh; }
-.hud-hint { font-size:clamp(12px,min(2vw,4.5dvh),24px); }
 #game :is(#action-btn,#brake-btn,.steerbtn) {
   position:relative; overflow:hidden; font:1000 italic min(5.3vw,12dvh)/1 var(--font-display);
   letter-spacing:-.04em; border-radius:3.25vw;
@@ -1652,6 +1579,9 @@ body:has(#settings-overlay:not(.hidden), #motion-overlay:not(.hidden),
 }
 .conn__card .btn, :is(#motion-overlay,#leavecup-overlay) .btn {
   width:auto; padding:.7em 1.35em; margin:0; font-size:min(2.35vw,5.3dvh);
+}
+#leavecup-overlay .btn {
+  min-width:min(10em,46%); align-self:stretch; font-size:min(2.35vw,5.3dvh,2rem);
 }
 :is(#motion-overlay,#leavecup-overlay) .help-copy, .conn__msg {
   flex-basis:100%; margin:0; font-size:min(2.26vw,5.15dvh); line-height:1.3; text-wrap:balance;

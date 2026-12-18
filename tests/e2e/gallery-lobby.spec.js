@@ -74,6 +74,9 @@ for (const q of [
       expect(chip.y).toBeGreaterThan(preview.height * .7);
       expect(chip.y + chip.height).toBeLessThan(preview.height);
       expect(chip.x).toBeGreaterThan(preview.x);
+    } else if (q.includes('picked=track')) {
+      await expect(page.locator('#lobby-mode .cup-sticker')).toHaveText('Driftwood');
+      await expect(page.locator('#lobby-mode .track-map')).toHaveCount(1);
     } else {
       await expect(page.locator('#lobby-mode')).toBeEmpty();
     }
@@ -93,6 +96,9 @@ test('gallery lobby: the cup shelf carries the couch stars', async ({ page }) =>
   await expect(page.locator('.cup-shelf__row--locked .starcount')).toHaveText('5/6');
   await expect(page.locator('.cup-shelf__label')).toHaveText('Cups ★ 5/15');
   await expect(page.locator('.cup-shelf__row[aria-current]')).toContainText('Beach');
+  await expect(page.locator('#lobby-mode .cup-sticker')).toHaveText('Beach Cup');
+  await expect(page.locator('#lobby-mode .track-map')).toHaveCount(4);
+  await expect(page.locator('#lobby-mode .cup-model')).toBeVisible();
 });
 
 test('all five cups stay under the code without a progress popup', async ({ page }) => {
@@ -124,6 +130,7 @@ test('short lobbies show the chosen cup and restore the list on resize', async (
   await expect(rows).toHaveAttribute('aria-current', 'true');
   await expect(rows).toContainText('Snow');
   await expect(rows).toContainText('Powder');
+  await expect(page.locator('#lobby-mode .cup-sticker')).toHaveText('Snow Cup');
   await expect(rows).toBeInViewport({ ratio: 1 });
   await expect(page.locator('#qr')).toBeInViewport({ ratio: 1 });
   await page.setViewportSize({ width: 1280, height: 720 });
@@ -153,7 +160,9 @@ test('the seat strip stays below the preview on wide and 4:3 screens', async ({ 
             row.bottom <= innerHeight && row.top >= (i ? rows[i - 1].bottom : shelf.top) - 1) &&
           seats.every((seat, i) => seat.top >= preview.bottom - 1 && seat.bottom <= innerHeight + 1 &&
             seat.left >= (i ? seats[i - 1].right : preview.left) - 1 && seat.right <= innerWidth + 1),
-        controlsClear: box('#corner-btns').bottom < innerHeight * .15,
+        controlsClear: box('#corner-btns').left < innerWidth * .05 &&
+          box('#corner-btns').bottom < box('.ticket__code').top &&
+          box('#corner-btns').right <= box('.ticket__wordmark').left,
         picture: [preview.width / innerWidth, preview.height / innerHeight]
       };
     });
