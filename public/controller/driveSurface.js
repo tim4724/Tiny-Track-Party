@@ -48,12 +48,19 @@ export function startDriving(playerName, paused = false) {
   if (steerRaf) return; // already driving (may have begun during the countdown)
   _tilt.start();
   const fill = el('steer-fill');
-  let lastSteer;
-  steerRaf = requestAnimationFrame(function loop() {
+  let shown = 0, lastNow = 0;
+  steerRaf = requestAnimationFrame(function loop(now) {
     const state = _tilt.state;
-    if (state.steer !== lastSteer) {
-      lastSteer = state.steer;
-      fill.style.transform = `translateX(${lastSteer * 50}%)`;
+    // Eased exactly like the TV's bar (frame_builder.h STEER_BAR_TAU, 50 ms),
+    // so it glides between readings however often they come: ~60 a second
+    // from a phone's own sensor, ~10 through AirConsole's iOS relay.
+    const dt = lastNow ? now - lastNow : 0;
+    lastNow = now;
+    const next = Math.abs(state.steer - shown) < 0.001 ? state.steer
+      : shown + (state.steer - shown) * (1 - Math.exp(-dt / 50));
+    if (next !== shown) {
+      shown = next;
+      fill.style.transform = `translateX(${shown * 50}%)`;
     }
     refreshMotionTip();
     rumble(state);   // a lean can start or end a drift under a held button

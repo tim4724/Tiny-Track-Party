@@ -528,7 +528,6 @@ html:has(#game:not(.hidden)), body:has(#game:not(.hidden)) { background:var(--ca
   width:calc(50% - var(--pad-x)); margin-left:calc((50% - var(--pad-x)) / -2);
   background:#fff; border-radius:var(--r-pill);
 }
-#steer-fill { transition:transform .05s linear; }
 
 /* The big controls. The grid areas above decide which show and where. Height
    comes from the grid (they stretch to whatever the screen has left), so no
