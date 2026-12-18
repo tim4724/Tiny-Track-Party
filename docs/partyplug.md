@@ -17,9 +17,9 @@ a local edit, an added file and a missing one all fail it.
 The phone loads `PartyConnection.js` and `PartyFastlane.js`. The display uses
 `NativePartyConnection` for the relay and loads only `PartyFastlane.js` for the
 WebRTC handshake. The AirConsole entries (`screen.html`, `controller.html`) also
-load `AirConsoleAdapter.js` and `AirConsoleStorage.js`. Those four are the only
-kit files `server/site.js` serves. The rest stays in the folder to keep the
-upstream copy intact:
+load `AirConsoleAdapter.js`, and the phone loads `AirConsoleStorage.js`. Those
+four are the only kit files `server/site.js` serves. The rest stays in the
+folder to keep the upstream copy intact:
 
 - `RoomFlow.*` is upstream's JS room state machine. Ours is C++
   (`native/libttp-party/ttp/room_flow.h`, adapter

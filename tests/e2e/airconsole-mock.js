@@ -29,12 +29,10 @@
     this._nicknames = {};
     this._connectedDevices = new Set();
 
-    // Per-device persistent-data store (in-memory; per-tab — sufficient
-    // for the existing e2e suite which doesn't exercise reload persistence).
-    // window.__AC_PERSISTENT seeds it, which is how a spec stands up a device
-    // that has PLAYED BEFORE: the platform's record is the only thing carrying
-    // state across AC sessions (the iframe's own localStorage is shimmed away).
+    // Key by UID so a screen using its own identity can't pass a save test.
     this._persistentData = Object.assign({}, window.__AC_PERSISTENT || {});
+    this._requests = [];
+    this._ads = 0;
 
     // Per-device custom device state (the SDK's retained per-device blob).
     // Keyed by deviceId and replicated across pages over the channel so a
@@ -152,7 +150,8 @@
   };
 
   AirConsole.prototype.getMasterControllerDeviceId = function() {
-    return undefined;
+    if (this._connectedDevices.has(this._premium)) return this._premium;
+    return this.getControllerDeviceIds().sort((a, b) => a - b)[0];
   };
 
   AirConsole.prototype.message = function(deviceId, data) {
@@ -185,6 +184,10 @@
     return this._customDeviceStates[deviceId];
   };
   AirConsole.prototype.setOrientation = function() {};
+  AirConsole.prototype.showAd = function() {
+    if (this._deviceId !== AirConsole.SCREEN) throw new Error('Only the screen can request an ad');
+    this._ads++;
+  };
   AirConsole.prototype.vibrate = function() {};
   // The real SDK's constants (airconsole-1.12.0.js), which Haptics.js's
   // airConsoleBackend reads for every named cue.
@@ -198,27 +201,36 @@
   };
 
   AirConsole.prototype.getUID = function(deviceId) {
-    return 'uid_' + deviceId;
+    return 'uid_' + (deviceId === undefined ? this._deviceId : deviceId);
   };
 
-  AirConsole.prototype.storePersistentData = function(key, value /*, uid */) {
+  AirConsole.prototype.storePersistentData = function(key, value, uid) {
+    if (this._deviceId !== AirConsole.SCREEN) uid = this.getUID();
+    if (!uid) throw new Error('A valid uid must be provided on the screen');
+    var entry = this._persistentData[uid] ||= {};
     if (value === null || value === undefined) {
-      delete this._persistentData[key];
+      delete entry[key];
     } else {
-      this._persistentData[key] = value;
+      entry[key] = value;
     }
   };
 
   AirConsole.prototype.requestPersistentData = function(uids) {
     var self = this;
     var data = {};
-    var ownUid = this.getUID(this._deviceId);
-    for (var i = 0; i < (uids || []).length; i++) {
-      data[uids[i]] = (uids[i] === ownUid) ? Object.assign({}, this._persistentData) : {};
+    if (this._deviceId !== AirConsole.SCREEN) uids = [...(uids || []), this.getUID()];
+    if (!Array.isArray(uids) || !uids.length || uids.some((uid) => !uid)) {
+      throw new Error('At least one valid uid must be provided on the screen');
     }
-    setTimeout(function() {
+    this._requests.push(uids.slice());
+    for (var i = 0; i < uids.length; i++) {
+      data[uids[i]] = Object.assign({}, this._persistentData[uids[i]]);
+    }
+    const deliver = function() {
       if (self.onPersistentDataLoaded) self.onPersistentDataLoaded(data);
-    }, 0);
+    };
+    if (window.__AC_HOLD_PREFS) this.releasePrefs = deliver;
+    else setTimeout(deliver, 0);
   };
 
   // Test helpers — trigger SDK lifecycle events
@@ -226,6 +238,10 @@
   AirConsole.prototype.triggerResume = function() { if (this.onResume) this.onResume(); };
   AirConsole.prototype.triggerAdShow = function() { if (this.onAdShow) this.onAdShow(); };
   AirConsole.prototype.triggerAdComplete = function() { if (this.onAdComplete) this.onAdComplete(); };
+  AirConsole.prototype.triggerPremium = function(id) {
+    this._premium = id;
+    if (this.onPremium) this.onPremium(id);
+  };
   AirConsole.prototype.triggerDisconnect = function() {
     this._channel.postMessage({ _ac_type: 'disconnect', deviceId: this._deviceId });
   };

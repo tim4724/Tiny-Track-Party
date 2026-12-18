@@ -12,7 +12,7 @@
 // LIVE mode (AC_LIVE=1, local only): the REAL SDK through AirConsole's HTTP
 // simulator — see the describe block at the bottom. Not part of the default
 // suite: it needs the network, a headed Firefox, and ~2 minutes.
-const { test, expect, startRace, waitForRacing, visible } = require('./helpers');
+const { test, expect, startRace, waitForRacing, finishHumans, inResults, visible } = require('./helpers');
 const { firefox } = require('@playwright/test');
 const path = require('path');
 
@@ -21,17 +21,37 @@ const MOCK_PATH = path.join(__dirname, 'airconsole-mock.js');
 const blockSdk = (page) => page.route('**/airconsole-*.js', (route) =>
   route.fulfill({ status: 200, contentType: 'text/javascript', body: '// blocked: airconsole-mock.js is the SDK' }));
 
-async function openAcDisplay(page) {
+for (const entry of ['screen', 'controller']) {
+  test(`AC: ${entry} stays off the web relay when the SDK is unavailable`, async ({ page }) => {
+    const calls = [];
+    page.on('pageerror', (err) => calls.push(err.message));
+    await page.routeWebSocket('**/*', (ws) => { calls.push(ws.url()); ws.close(); });
+    await page.route('**/room/**', (route) => { calls.push(route.request().url()); return route.abort(); });
+    await blockSdk(page);
+    await page.goto('/' + entry + '.html');
+    await expect(page.getByText('AirConsole could not load', { exact: false })).toBeVisible();
+    await page.waitForFunction(() => !!window.__net);
+    if (entry === 'controller') await page.locator('#name-form').dispatchEvent('submit');
+    expect(await page.evaluate(() => !!window.__net.party)).toBe(false);
+    expect(calls).toEqual([]);
+  });
+}
+
+async function loadAcDisplay(page) {
   await page.addInitScript(() => { window.__countdownSeconds = 1; });
   await page.addInitScript({ path: MOCK_PATH });
   await blockSdk(page);
-  await page.goto('/screen.html');
+  await page.goto('/screen.html', { waitUntil: 'domcontentloaded' });
   // No welcome board in AC — the LOBBY is the boot screen. Asserted HERE,
   // before the engine-boot waits below, so this pins the boot window itself:
   // the welcome is CSS-dead from first paint (display.css) and the bootstrap
   // reveals the lobby's static markup at DOMContentLoaded.
   await expect(page.locator('#welcome')).toBeHidden();
   await expect(page.locator('#lobby')).toBeVisible();
+}
+
+async function openAcDisplay(page) {
+  await loadAcDisplay(page);
   // …and the room opens through the adapter (roomCode = the SDK ready code).
   await page.waitForFunction(() => {
     const n = window.__net;
@@ -56,13 +76,17 @@ async function openAcDisplay(page) {
 // here — the AC storage shim replaces it per page, and clientIds are unused.
 // `relay: false` models a relay that delivers no tilt (AirConsole sending
 // all-null samples), so the phone never sees one.
-async function joinAcController(displayPage, deviceId, nickname, { relay = true } = {}) {
+async function loadAcController(displayPage, deviceId, nickname, { relay = true, heldPrefs } = {}) {
   const context = displayPage.context();
   const page = await context.newPage();
-  await page.addInitScript(({ deviceId, nickname }) => {
+  await page.addInitScript(({ deviceId, nickname, heldPrefs }) => {
     window.__AC_DEVICE_ID = deviceId;
     window.__AC_NICKNAME = nickname;
-  }, { deviceId, nickname });
+    if (heldPrefs) {
+      window.__AC_HOLD_PREFS = true;
+      window.__AC_PERSISTENT = { ['uid_' + deviceId]: heldPrefs };
+    }
+  }, { deviceId, nickname, heldPrefs });
   await page.addInitScript({ path: MOCK_PATH });
   // An UNDELEGATED frame, which is what real AirConsole is: DeviceOrientation
   // never fires and the SDK's device_motion relay is the only sensor. So the
@@ -80,10 +104,7 @@ async function joinAcController(displayPage, deviceId, nickname, { relay = true 
   // and would pass this spec with the bug in place.
   await context.grantPermissions(['accelerometer', 'gyroscope', 'magnetometer']);
   if (relay) await page.addInitScript(() => {
-    // The Settings card's "Tilt: Not available" IS motionState 'unsupported',
-    // and it holds from the settle until the relay's first sample — so watch
-    // for it rather than for the input mode, which the pref shim's late
-    // hydration can put back to tilt by accident, as it does in this spec.
+    // A late sample can undo an incorrect unsupported verdict.
     const watch = setInterval(() => {
       if (!window.__tilt) return;
       if (window.__tilt.motionState === 'unsupported') window.__tiltWrittenOff = true;
@@ -99,22 +120,66 @@ async function joinAcController(displayPage, deviceId, nickname, { relay = true 
   await blockSdk(page);
   await page.setViewportSize({ width: 844, height: 390 }); // landscape-only controller
   await page.goto('/controller.html');
-  // No name form in AC — the profile nickname joins by itself once the mock
-  // fires onReady (+250 ms). First lobby entry auto-shows the Settings popup:
-  // the AC pref shim starts empty (a real AC device hydrates seen-help from
-  // the platform's persistent data; the mock's is always fresh), so dismiss it
-  // the way a first-run player would.
-  await page.waitForSelector(visible('#lobby'), { timeout: 15000 });
-  // Until the relay's first sample the phone's tilt is unsorted, and the intro
-  // waits for it (modals.js onEnterLobby), so it opens only after that sample.
-  const done = page.locator('#settings-done');
-  if (relay) {
-    await page.waitForFunction(() => window.__tilt && window.__tilt.haveTilt, null, { timeout: 15000 });
-    await done.waitFor({ state: 'visible', timeout: 5000 });
-  }
-  if (await done.isVisible()) await done.click();
   return page;
 }
+
+async function joinAcController(displayPage, deviceId, nickname, { relay = true } = {}) {
+  const page = await loadAcController(displayPage, deviceId, nickname, { relay });
+  // A fresh device gets the first-run help once its preferences have loaded.
+  await page.waitForSelector(visible('#lobby'), { timeout: 15000 });
+  if (relay) {
+    await page.waitForFunction(() => window.__tilt && window.__tilt.haveTilt, null, { timeout: 15000 });
+  }
+  await page.click('#settings-done');
+  return page;
+}
+
+async function holdEngineBoot(page) {
+  const wasm = Promise.withResolvers();
+  await page.route('**/ttp_runtime.wasm', async (route) => {
+    await wasm.promise;
+    await route.continue();
+  });
+  await loadAcDisplay(page);
+  await page.waitForFunction(() => window.airconsole._ready);
+  return wasm.resolve;
+}
+
+test('AC: a phone that joins before the engine boots gets its seat and catalogue', async ({ page }) => {
+  await page.addInitScript(() => {
+    window.__AC_PERSISTENT = {
+      uid_17: { tinytrack_progress: '{"v":1,"cups":{"beach":{"best":1}}}' }
+    };
+  });
+  const release = await holdEngineBoot(page);
+  const ana = await loadAcController(page, 17, 'Ana', { relay: false });
+  await expect(ana.locator('#name-status')).toHaveText('Waiting for the screen…');
+  expect(await page.evaluate(() => !!window.__net)).toBe(false);
+  release();
+
+  await expect(ana.locator('#lobby')).toBeVisible({ timeout: 20000 });
+  await expect(ana.locator('#carpick button')).toHaveCount(4);
+  await expect(page.locator('#players')).toContainText('Ana');
+  await expect(beachStars(page)).toHaveAttribute('aria-label', '3 of 3 stars');
+  await expect(ana.locator('#latency')).toBeHidden();
+});
+
+test('AC: pause and ad holds during boot apply before audio starts', async ({ page }) => {
+  const release = await holdEngineBoot(page);
+  await page.evaluate(() => {
+    window.airconsole.triggerPause();
+    window.airconsole.triggerPause();
+    window.airconsole.triggerAdShow();
+  });
+  release();
+  await page.waitForFunction(() => window.__net?.roomCode);
+  const gain = () => page.evaluate(() => window.__audio.master.gain.value);
+  expect(await gain()).toBe(0);
+  await page.evaluate(() => window.airconsole.triggerResume());
+  expect(await gain()).toBe(0);
+  await page.evaluate(() => window.airconsole.triggerAdComplete());
+  expect(await gain()).toBeGreaterThan(0);
+});
 
 test('AC: screen boots to the lobby, profile-named phones join, a race runs', async ({ page }) => {
   await openAcDisplay(page);
@@ -145,6 +210,13 @@ test('AC: screen boots to the lobby, profile-named phones join, a race runs', as
   // The phones joined under their AC profile names with no name screen.
   await expect(ana.locator('#me-name')).toHaveText('Ana');
   await expect(ben.locator('#me-name')).toHaveText('Ben');
+  await expect(ana.locator('#lobby-close')).toBeHidden();
+  expect(await ana.evaluate(() => {
+    let left = false;
+    history.back = () => { left = true; };
+    document.getElementById('lobby-close').click();
+    return left;
+  })).toBe(false);
 
   // Ready → start → countdown → racing, the same flow the relay suite drives
   // (startRace knows the host bar is a stepper: Select race → Start race).
@@ -185,38 +257,125 @@ test('AC: screen boots to the lobby, profile-named phones join, a race runs', as
   expect(await silent()).toEqual([true, false]);
   await page.evaluate(() => window.airconsole.triggerAdShow());
   await page.evaluate(() => window.airconsole.triggerResume());
+  await page.evaluate(() => window.airconsole.onMessage(102, { type: window.MSG.RESUME_GAME }));
+  expect(await page.evaluate(() => window.__session().paused)).toBe(true);
   await expect(page.locator('#pause-overlay')).toBeVisible();
   expect(await silent()).toEqual([true, false]);
   await page.evaluate(() => window.airconsole.triggerAdComplete());
   await page.waitForSelector('#pause-overlay.hidden', { state: 'attached' });
   expect(await silent()).toEqual([false, false]);
 
+  // A pause a player took before the ad is still theirs to release.
+  await ben.click('#pause-btn');
+  await page.waitForSelector(visible('#pause-overlay'));
+  await expect(ben.locator('#pause-leave')).toBeHidden();
+  await expect(ben.locator('#pause-newgame')).toBeHidden();
+  await expect(page.locator('#pause-newgame')).toBeHidden();
+  await expect(ana.locator('#pause-newgame')).toBeVisible();
+  await page.evaluate(() => {
+    window.airconsole.onMessage(102, { type: window.MSG.RETURN_TO_LOBBY });
+    document.getElementById('pause-newgame').click();
+  });
+  await page.evaluate(() => {
+    window.airconsole.triggerAdShow();
+    window.airconsole.triggerAdComplete();
+  });
+  expect(await page.evaluate(() => window.__session().paused)).toBe(true);
+  await ben.click('#pause-continue');
+  await expect(page.locator('#pause-overlay')).toBeHidden();
+
   // A live AC profile rename lands on the display roster (the launcher-rename
   // path, driven from onDeviceProfileChange).
   await ben.evaluate(() => window.airconsole.triggerProfileChange('Benji'));
   await expect(page.locator('#players')).toContainText('Benji');
+
+  // The host can change after the cup confirmation has opened.
+  await ana.click('#pause-btn');
+  await ana.click('#pause-newgame');
+  await expect(ana.locator('#leavecup-confirm')).toBeVisible();
+  await page.evaluate(() => window.airconsole.triggerPremium(102));
+  await expect(ana.locator('#leavecup-confirm')).toBeHidden();
+  await ben.click('#pause-newgame');
+  await ben.click('#leavecup-confirm');
+  await expect(page.locator('#lobby')).toBeVisible();
 });
 
-// The couch's star record is the one durable thing the display owns, and in AC
-// it cannot ride the iframe's localStorage — that is shimmed onto AirConsole
-// persistent data, which hydrates AFTER main.js's synchronous boot read has
-// already loaded a fresh couch. So the re-apply on storage.onLoad is the whole
-// mechanism, and without it AC players would silently never keep a cup: no
-// stars, and the Playroom locked forever.
-//
-// Read off the TV's own Cups shelf, which the re-apply rebuilds: its star row
-// carries the count in an aria-label, so the assertion is rendered state and
-// not an internal.
+test('AC: a hold blocks starts and preserves an Endless Run intermission until release', async ({ page }) => {
+  await page.addInitScript(() => { window.__intermissionMs = 2000; });
+  await openAcDisplay(page);
+  const ana = await joinAcController(page, 11, 'Ana', { relay: false });
+  await page.waitForFunction(() => window.__net.cupId === 'beach');
+  await page.evaluate(() => {
+    window.airconsole.triggerPause();
+    window.airconsole.onMessage(11, { type: window.MSG.START_GAME });
+  });
+  expect(await page.evaluate(() => window.__net.roomState)).toBe('lobby');
+  await page.evaluate(() => window.airconsole.triggerResume());
+  await ana.click('#ready-btn');
+  await ana.locator('.mode-opt', { hasText: 'Endless Run' }).click();
+  await page.waitForFunction(() => window.__net.mode === 'random' && window.__net.randomRaces === 0);
+  await startRace(ana, []);
+  await waitForRacing(page);
+  await finishHumans(page);
+  await inResults(page);
+  expect(await page.evaluate(() => window.airconsole._ads)).toBe(1);
+  await expect(page.locator('#results-newgame')).toBeHidden();
+  await page.evaluate(() => {
+    window.airconsole.triggerAdShow();
+    window.airconsole.onMessage(11, { type: window.MSG.SERIES_NEXT });
+  });
+  // Outlast the original deadline, then let the remaining time elapse.
+  await page.waitForTimeout(2300);
+  expect(await page.evaluate(() => window.__net.roomState)).toBe('results');
+  await page.evaluate(() => window.airconsole.triggerAdComplete());
+  await waitForRacing(page);
+  expect(await page.evaluate(() => window.__series().raceIndex)).toBe(1);
+});
+
 const beachStars = (page) =>
   page.locator('.cup-shelf__row', { hasText: 'Beach' }).locator('.starrow');
 
-test('AC: a played-before couch keeps its cups (progression hydrates from the platform)', async ({ page }) => {
+test('AC: controllers pool their best cup results and each receives the new record', async ({ page }) => {
   await page.addInitScript(() => {
-    window.__AC_PERSISTENT = { tinytrack_progress: '{"v":1,"cups":{"beach":{"best":1}}}' };
+    window.__intermissionMs = 60000;
+    window.__AC_PERSISTENT = {
+      uid_11: { tinytrack_progress: '{"v":1,"cups":{"beach":{"best":4},"snow":{"best":1}}}' },
+      uid_19: { tinytrack_progress: '{"v":1,"cups":{"beach":{"best":3},"snow":{"best":6},"backyard":{"best":5}}}' },
+      uid_35: { tinytrack_progress: 'broken' },
+    };
   });
   await openAcDisplay(page);
-  // Hydration lands after boot, so this is a wait, not a read: the shelf shows
-  // the fresh couch first and is rebuilt when the platform's record arrives.
+  await expect(beachStars(page)).toHaveAttribute('aria-label', '0 of 3 stars');
+  const ana = await joinAcController(page, 11, 'Ana', { relay: false });
+  await expect(beachStars(page)).toHaveAttribute('aria-label', '1 of 3 stars');
+  const ben = await joinAcController(page, 19, 'Ben', { relay: false });
+  await expect(beachStars(page)).toHaveAttribute('aria-label', '2 of 3 stars');
+  await expect(page.locator('.cup-shelf__label')).toHaveText('Cups ★ 6/15');
+  const cal = await joinAcController(page, 35, 'Cal', { relay: false });
+  await cal.evaluate(() => window.airconsole.triggerDisconnect());
+  await cal.close();
+  await expect(page.locator('#players')).not.toContainText('Cal');
+  expect(await page.evaluate(() => window.airconsole._requests.flat())).toEqual(['uid_11', 'uid_19', 'uid_35']);
+
+  await startRace(ana, [ben]);
+  for (let race = 1; race <= 4; race++) {
+    await waitForRacing(page);
+    await finishHumans(page);
+    await inResults(page);
+    expect(await page.evaluate(() => window.airconsole._ads)).toBe(race);
+    await expect(ben.locator('#leavecup-btn')).toBeHidden();
+    await expect(ben.locator('#newgame-btn')).toBeHidden();
+    if (race < 4) await ana.click('#newgame-btn');
+  }
+  const saved = await page.evaluate(() => window.airconsole._persistentData);
+  await expect(ana.locator('#results')).toBeVisible();
+  await expect(ana.locator('#close-btn')).toBeHidden();
+  const best = { v: 1, cups: { beach: { best: 1 }, snow: { best: 1 }, backyard: { best: 5 } } };
+  expect(JSON.parse(saved.uid_11.tinytrack_progress)).toEqual(best);
+  expect(JSON.parse(saved.uid_19.tinytrack_progress)).toEqual(best);
+  expect(saved.uid_35.tinytrack_progress).toBe('broken');
+  expect(saved.uid_0).toBeUndefined();
+  await ana.click('#newgame-btn');
   await expect(beachStars(page)).toHaveAttribute('aria-label', '3 of 3 stars');
 });
 
@@ -233,10 +392,83 @@ test('AC: the screen never reports its own link down — there is no relay to ec
 });
 
 test('AC: a first-time couch starts on a fresh record', async ({ page }) => {
-  // The other half of the pair: with no platform record the boot load stands,
-  // so the test above is proving hydration and not "beach always has stars".
+  await page.addInitScript(() => {
+    window.__AC_PERSISTENT = {
+      uid_0: { tinytrack_progress: '{"v":1,"cups":{"beach":{"best":1}}}' }
+    };
+  });
   await openAcDisplay(page);
+  await joinAcController(page, 31, 'Ana', { relay: false });
   await expect(beachStars(page)).toHaveAttribute('aria-label', '0 of 3 stars');
+});
+
+test('AC: a pending controller read cannot lose a cup banked in the meantime', async ({ page }) => {
+  await page.addInitScript(() => {
+    window.__AC_HOLD_PREFS = true;
+    window.__AC_PERSISTENT = {
+      uid_31: { tinytrack_progress: '{"v":1,"cups":{"snow":{"best":1},"beach":{"best":6}}}' }
+    };
+  });
+  await openAcDisplay(page);
+  await joinAcController(page, 31, 'Ana', { relay: false });
+  const saved = await page.evaluate(() => {
+    const ac = window.airconsole;
+    localStorage.setItem('tinytrack_progress', '{"v":1,"cups":{"beach":{"best":2}}}');
+    const before = ac._persistentData.uid_31.tinytrack_progress;
+    ac.releasePrefs();
+    return [JSON.parse(before), JSON.parse(ac._persistentData.uid_31.tinytrack_progress)];
+  });
+  expect(saved[0].cups.beach.best).toBe(6);
+  expect(saved[1]).toEqual({ v: 1, cups: { snow: { best: 1 }, beach: { best: 2 } } });
+  await expect(beachStars(page)).toHaveAttribute('aria-label', '2 of 3 stars');
+});
+
+test('AC: late preferences restore the car, cup and open Settings without first-run help', async ({ page }) => {
+  await openAcDisplay(page);
+  const ana = await loadAcController(page, 11, 'Ana', { relay: false, heldPrefs: {
+    tinytrack_input: 'buttons', tinytrack_car: '2', tinytrack_seen_help: '1',
+    tinytrack_mode: JSON.stringify({ mode: 'cup', cupId: 'snow' })
+  } });
+  await page.waitForFunction(() => window.__net.cupId === 'beach');
+  await ana.click('#settings-btn');
+  await expect(ana.locator('#input-tilt')).toHaveAttribute('aria-checked', 'true');
+  await ana.evaluate(() => window.airconsole.releasePrefs());
+  await expect(ana.locator('#input-buttons')).toHaveAttribute('aria-checked', 'true');
+  await expect(ana.locator('#settings-card')).not.toHaveClass(/is-intro/);
+  await ana.click('#settings-done');
+  await expect(ana.locator('#carpick button').nth(2)).toHaveAttribute('aria-current', 'true');
+  await page.waitForFunction(() => window.__net.cupId === 'snow' && window.__net.flow.list()[0].carIndex === 2);
+  expect(await ana.evaluate(() => window.airconsole._requests)).toEqual([['uid_11']]);
+});
+
+test('AC: help has a deadline and a late seen flag dismisses only the intro', async ({ page }) => {
+  await openAcDisplay(page);
+  const ana = await loadAcController(page, 11, 'Ana', {
+    relay: false, heldPrefs: { tinytrack_seen_help: '1', tinytrack_car: '1' }
+  });
+  await ana.locator('#carpick button').last().click();
+  await expect(ana.locator('#settings-card.is-intro')).toBeVisible();
+  await ana.evaluate(() => window.airconsole.releasePrefs());
+  await expect(ana.locator('#settings-overlay')).toBeHidden();
+  await expect(ana.locator('#carpick button').last()).toHaveAttribute('aria-current', 'true');
+});
+
+test('AC: steering leaves room for discrete messages', async ({ page }) => {
+  const phone = await loadAcController(page, 11, 'Ana', { relay: false });
+  await phone.waitForFunction(() => window.__net?.peerIndex === 11);
+  const sent = await phone.evaluate(() => {
+    const messages = [];
+    window.airconsole.message = (_, data) => messages.push(data.type);
+    for (let ms = 0; ms < 1000; ms++) {
+      window.__net.sendControl({ s: ms % 2 ? 1 : -1 }, ms);
+    }
+    window.__net.send(window.MSG.PAUSE_GAME);
+    window.__net.send(window.MSG.RESUME_GAME);
+    return messages;
+  });
+  expect(sent.filter(type => type === 'control')).toHaveLength(20);
+  expect(sent.slice(-2)).toEqual(['pause_game', 'resume_game']);
+  expect(sent.length).toBeLessThanOrEqual(25);
 });
 
 test('AC: a phone whose screen never answers says so, instead of showing nothing', async ({ page }) => {
@@ -274,6 +506,46 @@ test('AC: a phone whose screen never answers says so, instead of showing nothing
   expect(await page.evaluate(() => window.__nameFormSeenAtLoad)).toBe(false);
   // The name FORM stays gone either way — AC owns identity, there is nothing to type.
   await expect(page.locator('#name-form')).toBeHidden();
+});
+
+for (const reason of ['disconnect', 'premium upgrade']) {
+  test(`AC: ${reason} promotes a ready player with an unlocked car picker`, async ({ page }) => {
+    await openAcDisplay(page);
+    const ana = await joinAcController(page, 11, 'Ana', { relay: false });
+    const ben = await joinAcController(page, 27, 'Ben', { relay: false });
+    await ben.click('#ready-btn');
+    await page.waitForFunction(() => window.__net.flow.list().some(p => p.peerIndex === 27 && p.ready));
+    await expect(ben.locator('#carpick button').first()).toBeDisabled();
+    if (reason === 'disconnect') {
+      await ana.evaluate(() => window.airconsole.triggerDisconnect());
+      await ana.close();
+      await expect(page.locator('#players')).not.toContainText('Ana');
+    } else {
+      await page.evaluate(() => window.airconsole.triggerPremium(27));
+      await expect(ana.locator('#ready-btn')).toHaveText('I’m ready');
+    }
+    await expect(ben.locator('#ready-btn')).toHaveText('Select race');
+    await expect(ben.locator('#carpick button:disabled')).toHaveCount(0);
+    await ben.locator('#carpick button').last().click();
+    await page.waitForFunction(() => window.__net.flow.list().some(p => p.peerIndex === 27 && p.carIndex === 3));
+  });
+}
+
+test('AC: a fifth phone sees a full room and joins when a seat opens', async ({ page }) => {
+  await openAcDisplay(page);
+  const phones = [];
+  for (const id of [11, 19, 25, 51]) {
+    phones.push(await joinAcController(page, id, 'Racer ' + id, { relay: false }));
+  }
+  const eve = await loadAcController(page, 71, 'Eve', { relay: false });
+  await expect(eve.locator('#name-status')).toBeVisible();
+  await expect(eve.locator('#name-status')).toHaveText(/race is full/);
+  await expect(eve.locator('#lobby')).toBeHidden();
+  await phones[1].evaluate(() => window.airconsole.triggerDisconnect());
+  await phones[1].close();
+  await expect(eve.locator('#lobby')).toBeVisible();
+  await expect(page.locator('#players')).toContainText('Eve');
+  expect(await page.evaluate(() => window.__net.flow.size)).toBe(4);
 });
 
 test('AC: a dropped controller frees its lobby seat', async ({ page }) => {

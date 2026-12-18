@@ -34,17 +34,16 @@ with the build and that page is the only thing pointing at them.
 loads: it swaps the transport (adapter for the relay connection, a no-op
 fastlane, AC's master provider via `window.__acParty`) and
 neutralizes the History API — AirConsole reads the screen iframe's
-`history.back()` as "game ended". Platform lifecycle (boot flow, pause, the
-ad break, the QR-less ticket) is the `window.airconsole` branch in `main.js`;
-everything below it — the walks, the performers, the model — runs unchanged.
+`history.back()` as "game ended". The bootstrap captures pause and ad holds
+immediately, including during engine boot. The AC branch in `main.js` applies
+them to the race, audio and intermission timer. Transport selection depends
+on the entry's `body.airconsole` even if the SDK fails.
 
 **Anything durable there rides AirConsole persistent data, and hydrates LATE.**
-`localStorage` is shimmed onto the platform's store, which answers
-asynchronously — so every synchronous read at module init returns null on an AC
-launch, whatever the allowlist says. A key is worth allowlisting only if
-something re-applies it from `storage.onLoad`; the star record is, and its
-re-apply is in the AC branch. The mute switch is deliberately left out, so on
-AC it lasts one session.
+The display pools the best rank per cup from controller UIDs and saves to
+each connected UID explicitly. Every new controller can improve the record
+through `storage.onLoad`. Stars and locks are derived by the engine. The
+mute switch lasts one session.
 
 ## Rendering from the model, not deciding
 

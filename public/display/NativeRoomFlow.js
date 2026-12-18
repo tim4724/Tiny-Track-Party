@@ -66,6 +66,7 @@ export class NativeRoomFlow {
     // Read LIVE in JS (the C++ side holds a settable value), so it is mirrored
     // across before each op that can consult it.
     this._masterProvider = opts.masterProvider || null;
+    this._master = cfg.master;
   }
 
   // The wasm handle behind this room, for the ABIs that read a LIVE ROOM in C++
@@ -111,15 +112,25 @@ export class NativeRoomFlow {
   _drain() {
     const raw = fn.events(this._h);
     if (raw === '[]') return;
-    for (const { type, detail } of JSON.parse(raw)) {
-      for (const h of this._listeners[type] || []) h(detail);
-      for (const h of this._listeners['*'] || []) h(type, detail);
-    }
+    for (const { type, detail } of JSON.parse(raw)) this._emit(type, detail);
   }
 
-  // Push the live master into the C++ side before an op reads it.
+  _emit(type, detail) {
+    for (const h of this._listeners[type] || []) h(detail);
+    for (const h of this._listeners['*'] || []) h(type, detail);
+  }
+
+  // The provider setter emits no event. A change here can promote a player
+  // before the disconnect walk, or without any roster change at all.
   _syncMaster() {
-    if (this._masterProvider) fn.setMaster(this._h, idJson(this._masterProvider() ?? null));
+    if (!this._masterProvider) return;
+    const master = this._masterProvider() ?? null;
+    if (master === this._master) return;
+    const before = this.host;
+    this._master = master;
+    fn.setMaster(this._h, idJson(master));
+    const hostPeerIndex = this.host; // only the room knows which seats are eligible
+    if (hostPeerIndex !== before) this._emit('hostchange', { hostPeerIndex });
   }
 
   // ---- roster ---------------------------------------------------------------

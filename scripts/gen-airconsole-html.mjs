@@ -24,6 +24,14 @@ const PUBLIC = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'pu
 
 export const SDK_VERSION = '1.12.0';
 
+// The upload lives under a versioned prefix. Each srcset candidate has
+// its own URL, including those after a comma.
+export function relativeAssets(html) {
+  return html.replace(/(src|href)="\/(?!\/)/g, '$1="')
+    .replace(/\b((?:image)?srcset)="([^"]*)"/g, (_, name, urls) =>
+      `${name}="${urls.replace(/(^|,)(\s*)\/(?!\/)/g, '$1$2')}"`);
+}
+
 export function generateAirconsoleHtml(sdkVersion = SDK_VERSION) {
   const sdkTag = `<script defer src="https://www.airconsole.com/api/airconsole-${sdkVersion}.js"></script>`;
 
@@ -38,13 +46,13 @@ export function generateAirconsoleHtml(sdkVersion = SDK_VERSION) {
     // build — the one surface nothing automated exercises.
     html = html.replace(/[ \t]*<link rel="(icon|apple-touch-icon)"[^>]*>\n?/g, '');
     html = html.replace(/[ \t]*<meta name="(theme-color|cp-accent-color)"[^>]*>\n?/g, '');
-    // The phone landing's picture preload goes too: the landing never shows on
-    // AirConsole (display.css), and its images are not in the zip.
+    // Hidden media can still be fetched. Keep the controls main.js binds
+    // but remove the landing picture and trailer from the AC entry.
     html = html.replace(/[ \t]*<link rel="preload" as="image"[^>]*>\n?/g, '');
-
-    // Absolute → relative in src/href, so the same file resolves from the zip
-    // root and from the dev server's root-rewritten route.
-    html = html.replace(/(src|href)="\/(?!\/)/g, '$1="');
+    html = html.replace(/(<button id="device-trailer"[^>]*>)\s*<picture>[\s\S]*?<\/picture>/, '$1');
+    html = html.replace(/(<video id="trailer-video") src="[^"]*"/, '$1');
+    html = html.replace(/[ \t]*<img class="app-(?:offer|nudge)__icon"[^>]*>\n?/g, '');
+    html = relativeAssets(html);
 
     // The SDK, the kit's AC modules and the page bootstrap, straight after the
     // transport scripts (the bootstrap constructs `new AirConsole(...)` and
@@ -58,7 +66,9 @@ export function generateAirconsoleHtml(sdkVersion = SDK_VERSION) {
       '$1',
       `  ${sdkTag}`,
       '  <script defer src="partyplug/AirConsoleAdapter.js?v=__APP_V__"></script>',
-      '  <script defer src="partyplug/AirConsoleStorage.js?v=__APP_V__"></script>',
+      ...(bootstrap.startsWith('controller/') ? [
+        '  <script defer src="partyplug/AirConsoleStorage.js?v=__APP_V__"></script>'
+      ] : []),
       `  <script defer src="${bootstrap}?v=__APP_V__"></script>`
     ].join('\n'));
 
