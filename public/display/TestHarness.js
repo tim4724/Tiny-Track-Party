@@ -324,7 +324,7 @@ export function runDisplayScenario(opts, ctx) {
     const { cups, stars } = catalogue();
     const shelf = el('cup-shelf');
     renderCupShelf(shelf, cups, stars);
-    renderLobbyPick(shelf, cupSlot(pick || {}), ctx.track);
+    renderLobbyPick(shelf, el('lobby-mode'), cupSlot(pick || {}), ctx.track);
   };
 
   // ?picked=<mode> → the pick the preview shows. A matching ?track=<id> aims the
@@ -337,6 +337,7 @@ export function runDisplayScenario(opts, ctx) {
     if (mode === 'track') {
       return { mode, trackId: (qTrack && TRACKS[qTrack]) ? qTrack : CUPS[0].tracks[2] };
     }
+    if (mode === 'endless') return { mode: 'random', randomRaces: 0 };
     if (mode === 'random') return { mode, randomRaces: window.RANDOM_RACES.DEFAULT };
     if (mode === 'tour') return { mode };
     return { mode: 'cup', cupId: ((qTrack && cupOf(qTrack)) || CUPS[0]).id };

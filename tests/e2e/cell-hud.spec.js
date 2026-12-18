@@ -34,6 +34,16 @@ test('split-screen HUD reuses a stable layout and positions replacement cards', 
     .not.toBe(result.first);
 });
 
+test('solo rejoin keeps the shared buttons above the code', async ({ page }) => {
+  await page.goto('/?scenario=reconnect&players=1');
+  const card = page.locator('.cell-reconnect');
+  await expect(card).toBeVisible({ timeout: 20000 });
+  const controls = await page.locator('#corner-btns').boundingBox();
+  const box = await card.boundingBox();
+  expect(controls.y + controls.height).toBeLessThan(box.y);
+  await expect(card).toBeInViewport({ ratio: 1 });
+});
+
 test('three drivers share positions in the unused quadrant and keep item slots clear', async ({ page }) => {
   await page.goto('/?scenario=racing&track=ribbon&players=3');
   await expect(page.locator('.race-spare .standings img')).toHaveCount(3);

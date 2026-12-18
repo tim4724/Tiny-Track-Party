@@ -251,8 +251,8 @@ html.app-offer-up body { background: var(--surface); }
 .lobby-top {
   grid-area:top; display:grid; align-items:center; grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);
 }
-.lobby-keys { grid-column:3; justify-self:end; }
-.lobby-me { position:relative; padding-inline:.45vw; min-width:0; justify-self:start; max-width:calc(100% - 1.2em); }
+.lobby-keys { grid-column:1; justify-self:start; }
+.lobby-me { grid-column:3; position:relative; min-width:0; justify-self:end; }
 .host-crown { display:none; }
 .is-host .host-crown {
   display:block; position:absolute; pointer-events:none; width:clamp(20px,3.3vw,34px); aspect-ratio:32/26;
@@ -266,7 +266,7 @@ html.app-offer-up body { background: var(--surface); }
 .race-key { display:none; border-radius:inherit; }
 .lobby--race .race-key { display:flex; }
 .pit-pass :is(.lobby-keys,.hud-btns) {
-  margin-left:auto; background:white; border-radius:clamp(10px,1.8vw,20px); gap:.2vw;
+  background:white; border-radius:clamp(10px,1.8vw,20px); gap:.2vw;
 }
 .pit-pass :is(.lobby-keys,.hud-btns) .icon-btn,
 .pit-pass #close-btn {
@@ -290,7 +290,7 @@ html.app-offer-up body { background: var(--surface); }
   content:var(--seat,'P1'); position:absolute; inset:0 auto 0 0; background:var(--car);
   width:2.44em; font-size:.86em; display:grid; place-items:center;
 }
-.hud-name { max-width:26%; }
+.lobby-me, .hud-name, .result-driver { max-width:24vw; }
 .lobby-me__name:enabled, .hud-name:enabled { cursor:pointer; }
 .lobby-me__name:active, .hud-name:active { scale:.96; }
 .lobby-car,.lobby-race,.trackpick,.trackpick__strip { display:contents; }
@@ -313,7 +313,7 @@ html.app-offer-up body { background: var(--surface); }
 .back-glyph { width:.55em; height:.9em; fill:none; stroke:currentColor; stroke-width:2.6; }
 #ready-note { flex:1; min-width:0; text-align:center; text-wrap:balance; }
 #pick-summary {
-  display:flex; align-items:center; justify-content:center; gap:1.55vw; text-align:center;
+  grid-column:2; display:flex; align-items:center; justify-content:center; gap:1.55vw; text-align:center;
   max-width:33vw; color:var(--ink-2); font:880 min(1.95vw,4.35dvh)/1.38 var(--font-display);
 }
 #pick-summary svg { width:min(5.2vw,10dvh,46px); height:min(5.2vw,10dvh,46px); }
@@ -466,27 +466,15 @@ html.app-offer-up body { background: var(--surface); }
 }
 .drive-controls { display: contents; }
 
-/* The identity row: the player name (livery sticker, like the display's
-   .cell-label__name) on the left, settings + pause pinned FAR RIGHT.
-   No place/lap on the phone — the standings live on the big screen.
-
-   It FLOATS over the HUD rather than taking a row of it. Height is the scarce
-   axis on this screen and this row was buying ~52px of it (its own 2.9rem plus
-   the grid gap) to hold a name nobody reads mid-race and two buttons that are
-   found by their corner. Out of flow, that height goes to the steer bar and the
-   controls, which is where a driver is actually looking. The two may in theory
-   meet: the bar centres in the row and a tall enough screen keeps them well
-   apart, a short one lets the sticker sit near it. That is the accepted trade,
-   not an oversight — nothing here is obscured by it, since the sticker is at the
-   far left and the buttons at the far right while the bar is centred.
-   z-index so the BUTTONS stay pressable wherever they land. */
+/* Keep the keys on the left and the driver on the right, clear of the
+   centered steering bar. Floating the row leaves the driving pads full size. */
 .hud-top {
   position: absolute; top: 0; left: 0; right: 0; z-index: 2;
   display: flex; align-items: center;
   pointer-events: none;               /* the paper between them stays inert */
 }
 .hud-top > * { pointer-events: auto; }
-.hud-btns { margin-left: auto; }
+.hud-btns { margin-right:auto; }
 /* sized with .settings-btn — see there for the 44px floor */
 /* The gear is DRAWN (inline SVG, currentColor) like .pause-glyph/.steer-glyph —
    the old ⚙ text glyph came from whatever system font had it: thin, small and
@@ -684,12 +672,16 @@ html.app-offer-up body { background: var(--surface); }
 
 /* The phone reports its own result. The public field stays on the display. */
 #results {
-  display:grid; height:100dvh; padding:0; align-content:center; justify-items:center; align-items:center;
-  grid-template:'meta' auto 'card' auto 'foot' auto / 100%; gap:3dvh; isolation:isolate;
+  display:grid; height:100dvh; padding:var(--edge-top) 0 var(--edge-bottom);
+  justify-items:center; align-items:center; isolation:isolate;
+  grid-template:'meta' auto '.' 1fr 'card' auto 'foot' auto '.' 1fr / 100%;
 }
-#results.results--ask, #results:has(#result-next:not(.hidden)) { grid-template:'meta ask' auto 'card ask' auto 'foot ask' auto / 53% 47%; }
+#results.results--ask, #results:has(#result-next:not(.hidden)) {
+  grid-template:'meta meta' auto '. ask' 1fr 'card ask' auto 'foot ask' auto '. ask' 1fr / 53% 47%;
+}
 #results.results--ask::after, #results:has(#result-next:not(.hidden))::after {
-  content:''; position:absolute; inset:14% auto 14% 53%; border-left:var(--pp-border); z-index:-1;
+  content:''; position:absolute; inset:calc(var(--edge-top) + var(--corner-btn) + 4dvh) auto 10% 53%;
+  border-left:var(--pp-border); z-index:-1;
 }
 #result-next {
   grid-area:ask; display:grid; justify-items:center; align-content:center; gap:1.55dvh;
@@ -701,8 +693,13 @@ html.app-offer-up body { background: var(--surface); }
   color:var(--ink); transform:skewX(-7deg); text-transform:uppercase;
 }
 #result-next img { width:36vw; height:min(32vw,54dvh); }
-.result-meta { grid-area:meta; display:flex; align-items:center; gap:1.55vw; }
-.result-driver { max-width:20vw; font-size:min(2.2vw,5dvh); }
+.result-meta {
+  grid-area:meta; display:grid; grid-template-columns:1fr auto 1fr; width:100%;
+  min-height:var(--corner-btn); align-items:center;
+  padding-inline:max(3vw,var(--edge-left)) max(3vw,var(--edge-right));
+}
+.result-driver { grid-area:1/3; justify-self:end; }
+.result-meta .results-title { grid-area:1/2; }
 .results-title { margin:0; font-size:min(2.36vw,5dvh); transform:none; text-transform:none; letter-spacing:-.03em; }
 .result-me {
   display:grid; grid-area:card; grid-template-columns:30vw auto; grid-template-rows:auto auto;
@@ -720,7 +717,7 @@ html.app-offer-up body { background: var(--surface); }
 .result-me__place { align-self:end; font:1000 min(9.4vw,23dvh)/1 var(--font-display); letter-spacing:-.08em; transform:skewX(-8deg); }
 .result-me--won .result-me__place { color:#d33120; }
 .res-time { align-self:start; max-width:18vw; text-align:center; font:970 min(2.84vw,6.2dvh)/1.1 var(--font-display); color:var(--ink-2); }
-#result-foot { grid-area:foot; display:flex; align-items:center; justify-content:center; gap:1.2vw; max-width:93%; }
+#result-foot { grid-area:foot; margin-top:3dvh; display:flex; align-items:center; justify-content:center; gap:1.2vw; max-width:93%; }
 #result-foot .btn { flex:none; width:auto; min-width:21vw; margin:0; padding:.63em 1.2em; font-size:min(2.6vw,5.9dvh); }
 .result-wait { color:var(--ink-2); font-size:min(2.2vw,5dvh); text-align:center; text-wrap:balance; }
 .result-me__place, .res-time { font-variant-numeric:tabular-nums; }
@@ -1336,7 +1333,7 @@ html.app-offer-up body { background: var(--surface); }
 }
 .help-motion-fix em { color: var(--ink); font-style: normal; font-weight: 800; }
 
-/* The corner keys: at the top-right ONE pill (theme.css .key-pill) — the
+/* The corner keys share a pill on the left (theme.css .key-pill) — the
    lobby's gear + X (behind the race page's star count) and the race's gear +
    pause — and the X alone on the screens with no gear. ONE rule, because they
    are the same control in the same corner on consecutive screens — the name
@@ -1356,13 +1353,13 @@ html.app-offer-up body { background: var(--surface); }
   font-size: 1.5rem; line-height: 1;
 }
 
-/* The lone close button (closeButton.js) — a corner icon button sized by the
-   rule above, in the top-RIGHT corner of the screens with no settings pill to
-   join (the lobby's X is #lobby-close, in the pill). */
+/* Keep name entry clear of the wordmark. Once joined, the driver
+   occupies the right corner and the exit sits on the left. */
 #close-btn {
   position: fixed; z-index: 14;   /* over the screens (z 1), under every popup (15+) */
   top: var(--edge-top); right: max(3vw,var(--edge-right));
 }
+body:has(#results:not(.hidden)) #close-btn { left:max(3vw,var(--edge-left)); right:auto; }
 /* …and every X is GONE while any dialog is up: a player reaches for an X in
    the corner to close the dialog, and this one would leave the game. Every
    popup, the pause overlay and #conn (which carries its own "Exit to start").

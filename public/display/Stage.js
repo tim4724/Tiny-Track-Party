@@ -1637,13 +1637,13 @@ export class Stage {
       }
       // Reconnect QR: centred exactly like FINISHED, while their car keeps its
       // place on track. FINISHED wins the cell if both.
-      // The card also learns its cell's size: the QR is sized off the cell (half
-      // its height, see .cell-reconnect in display.css), so one player's card
-      // fills the screen while a split cell's stays inside its own quarter.
+      // Size the card to this camera. In solo play the controls need to
+      // clear the QR even while the player is moving the pointer.
       if (c.reconnectEl) {
         const showRc = c.reconnecting && !c.finished;
         c.reconnectEl.style.display = showRc ? 'flex' : 'none';
         if (showRc) {
+          c.reconnectEl.classList.toggle('is-solo', ids.length === 1);
           c.reconnectEl.style.left = (r.x + r.w / 2) + 'px';
           c.reconnectEl.style.top = (r.y + r.h / 2) + 'px';
           c.reconnectEl.style.setProperty('--cell-w', r.w + 'px');

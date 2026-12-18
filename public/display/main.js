@@ -900,7 +900,7 @@ function renderRoster(rosterSize, hostPeerIndex) {
 function renderPick() {
   const handle = net.flow?.handle;
   const slot = handle ? ui.cupSlotRoom(handle) : ui.cupSlot(net.pick || {});
-  renderLobbyPick(el('cup-shelf'), slot, built.get(previewTrackId));
+  renderLobbyPick(el('cup-shelf'), el('lobby-mode'), slot, built.get(previewTrackId));
 }
 
 function refreshCupShelf() {
@@ -1493,7 +1493,7 @@ if (isPreview) {
       players: _int(params.get('players'), 4),
       cells: _int(params.get('cells'), null),
       host: params.get('host') === null ? null : _int(params.get('host'), 0),
-      picked: params.get('picked') || false,  // lobby scenario: post-pick chrome ('cup'|'track'|'random'; legacy '1' = cup)
+      picked: params.get('picked') || false,  // lobby scenario: post-pick chrome (cup, track, tour, random, endless)
       // ?seed=: the race's item/wander seed. Harness races are otherwise pinned to
       // ONE seed (NativeRaceSession's default), so every take of a preview is the
       // same take — fine for a gallery card, useless for a capture that wants a

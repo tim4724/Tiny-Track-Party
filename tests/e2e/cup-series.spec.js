@@ -304,6 +304,7 @@ test('Random runs an endless series of drawn tracks until the host ends it', asy
   const first = await page.evaluate(() => window.__net.trackId);
   // An endless card has one undrawn chip (∞). The picture cycles the bag;
   // the card does not name the draws, and it does not grow a strip.
+  await expect(page.locator('#lobby-mode .cup-sticker')).toHaveText('Endless Run');
   await expect(page.locator('.cup-maps .track-map')).toHaveCount(0);
   await expect(page.locator('.cup-maps .cup-maps__tile--q')).toHaveCount(1);
 
@@ -353,6 +354,8 @@ test('every random tap deals a fresh draw, and the card shows that order', async
   await page.waitForFunction(() => window.__net.mode === 'random' && window.__net.randomRaces === 4, null, { timeout: 10000 });
   const drawn = await trackNow();
   expect(drawn).not.toBe(null);
+  await expect(page.locator('#lobby-mode .cup-sticker')).toHaveText('Random');
+  await expect(page.locator('#cup-shelf .cup-shelf__label')).toBeVisible();
   await expect(page.locator('.cup-races')).toHaveText('4 races');
   // The card stays four grey "?" chips. The picture cycles the draws;
   // race 1 is still what Start launches.

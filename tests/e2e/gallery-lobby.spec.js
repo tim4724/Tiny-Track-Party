@@ -63,6 +63,20 @@ for (const q of [
   test(`gallery ${q} attracts like the live lobby`, async ({ page }) => {
     await page.goto('/?' + q);
     await expectAttractLobby(page);
+    if (q.includes('picked=tour')) {
+      await expect(page.locator('.cup-shelf__label')).toBeVisible();
+      await expect(page.locator('#lobby-mode')).toContainText('World Tour');
+      await page.setViewportSize({ width: 844, height: 390 });
+      await expect(page.locator('.cup-shelf__label')).toBeVisible();
+      await expect(page.locator('.cup-shelf__row .cup-model:visible')).toHaveCount(5);
+      const chip = await page.locator('#lobby-mode').boundingBox();
+      const preview = await page.locator('#scene canvas').boundingBox();
+      expect(chip.y).toBeGreaterThan(preview.height * .7);
+      expect(chip.y + chip.height).toBeLessThan(preview.height);
+      expect(chip.x).toBeGreaterThan(preview.x);
+    } else {
+      await expect(page.locator('#lobby-mode')).toBeEmpty();
+    }
   });
 }
 

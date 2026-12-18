@@ -197,8 +197,7 @@ export const GALLERY_SCENARIOS = [
   // platform's focus ring.
   { id: 'reconnecting', key: 'reconnecting', title: 'Reconnecting', params: { track: 'tidepool' } },
   { id: 'disconnected', key: 'disconnected', title: 'Disconnected', params: { track: 'tidepool' } },
-  // The reconnect QR is sized off the CELL (display.css .cell-reconnect): half
-  // the screen's height for one player, most of the cell in a split. Two cards,
+  // The reconnect QR is sized off the cell and capped for solo play. Two cards,
   // because a capture shoots every card at four players unless the table pins
   // a count — the solo case is the other arm of the rule, and a column that
   // photographs only the split arm never shows it.

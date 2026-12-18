@@ -98,7 +98,7 @@ body:has(#lobby:not(.hidden)) :is(#scene,#lobby-diorama) {
   align-self:stretch; width:100%; min-height:0; padding:0 1.4em var(--safe-y-b);
   display:grid; grid-template-rows:3.26em repeat(5,minmax(0,1fr));
 }
-.cup-shelf__label:not([hidden]), .cup-series {
+.cup-shelf__label {
   display:flex; align-items:center; justify-content:space-between;
   margin:0 .45em; border-top:var(--pp-border);
   font-size:1.7em; font-weight:1000; letter-spacing:-.04em;
@@ -115,14 +115,20 @@ body:has(#lobby:not(.hidden)) :is(#scene,#lobby-diorama) {
 .cup-shelf__track { display:block; font-size:.78em; font-weight:830; color:var(--ink-2); }
 .cup-shelf__row .starcount { font-size:.95em; gap:.28em; }
 .cup-shelf__row--locked { color:var(--ink-2); }
-.cup-series { font-size:1.3em; gap:.4em; white-space:nowrap; }
-.cup-races { color:var(--ink-2); font-weight:820; }
-.cup-maps { display:flex; align-items:center; gap:.19em; font-size:.84em; }
+#lobby-mode:not(:empty) {
+  position:absolute; bottom:calc(var(--strip) + 1.5em); left:calc((100% + var(--strip)) / 2);
+  transform:translateX(-50%); display:flex; align-items:center; gap:.75em;
+  padding:.55em 1.1em .55em .75em; border-radius:1.4em; background:white;
+  box-shadow:0 .25em .9em #12264924; white-space:nowrap; pointer-events:none;
+}
+#lobby-mode img { width:3.2em; height:3em; }
+.cup-sticker { font:1000 2em/1 var(--font-display); letter-spacing:-.04em; }
+.cup-races { font-size:1.45em; color:var(--ink-2); font-weight:820; }
+.cup-maps { display:flex; align-items:center; gap:.19em; font-size:1.32em; font-weight:950; }
 .cup-maps__tile--q, .cup-maps__tile--locked {
   display:grid; place-items:center; background:var(--surface-2);
   width:1.3em; height:1.3em; border-radius:50%;
 }
-.cup-maps:has(:nth-child(6)) { font-size:.68em; }
 
 .cup-shelf__row[data-preview] .cup-shelf__track { display:none; }
 
@@ -138,7 +144,7 @@ body:has(#lobby:not(.hidden)) :is(#scene,#lobby-diorama) {
     background:#e9f4ff; padding:0 1.1em var(--safe-y-b);
     grid-template-rows:auto; align-content:center;
   }
-  .cup-shelf__label:not([hidden]), .cup-shelf__row { display:none; }
+  .cup-shelf__label, .cup-shelf__row { display:none; }
   .cup-shelf__row:is([aria-current],[data-preview]) {
     display:grid; grid-template-columns:4.7em minmax(0,1fr);
     gap:.24em .65em; background:none; font-size:1.72em; padding:0;
@@ -148,11 +154,16 @@ body:has(#lobby:not(.hidden)) :is(#scene,#lobby-diorama) {
   .cup-shelf__row[data-preview] .cup-shelf__track { display:block; }
   .cup-shelf__track { margin-top:.15em; }
   .cup-shelf__row > :last-child { align-self:start; font-size:.86em; }
-  .cup-series {
-    display:grid; grid-template-columns:auto auto; justify-content:center;
-    border:0; gap:.45em .7em; margin:0; font-size:1.65em;
+  /* A surprise run has no selected cup. Show the collection and total. */
+  #lobby:has(#lobby-mode:not(:empty)) .cup-shelf {
+    grid-template-columns:repeat(5,minmax(0,1fr)); gap:.36em;
   }
-  .cup-maps { grid-column:1/-1; justify-self:center; font-size:1.15em; }
+  #lobby:has(#lobby-mode:not(:empty)) .cup-shelf__label {
+    display:flex; grid-column:1/-1; margin:0; border:none;
+  }
+  #lobby:has(#lobby-mode:not(:empty)) .cup-shelf__row { display:block; padding:0; }
+  #lobby:has(#lobby-mode:not(:empty)) .cup-shelf__row > :not(.cup-model) { display:none; }
+  #lobby:has(#lobby-mode:not(:empty)) .cup-model { height:auto; }
 }
 
 /* The four seats occupy the entire band underneath the race. */
@@ -887,32 +898,16 @@ html.chrome-idle #corner-btns { opacity: 0; pointer-events: none; }
   left:auto; right:var(--safe-x); top:calc(var(--safe-y) + var(--u) * 5.2); bottom:auto;
 }
 
-/* ---- Reconnect card ---- a QR for a dropped player, centred in their own
-   split-screen cell exactly like the FINISHED card. It REUSES .cell-finish for
-   placement + chrome (absolute, translate(-50%,-50%), frosted card, livery
-   top-border); _loop sets left/top and toggles display, and hands the card its
-   cell's size as --cell-w/--cell-h.
-
-   The QR is BIG: a phone has to read it from the couch, and a fixed ~9vw square
-   was a postage stamp on a television. Half the screen's height for one
-   player; a split cell gives it most of its height instead, because half of a
-   half-screen cell was too small to scan and the cell has nothing better to
-   show while its driver is gone. Sized off the CELL, not the viewport, so the
-   card stays inside its own half or quarter. The width cap only bites on a
-   portrait cell (one player on a phone held upright). The type scales with the
-   QR so the card reads as one sticker at every size. */
+/* Leave a white quiet zone around the QR. In a split, clear the lap and name above. */
 .cell-reconnect {
-  --qr: min(50vh, calc(var(--cell-h, 100vh) * 0.6), calc(var(--cell-w, 100vw) * 0.6));
-  gap: calc(var(--qr) * 0.04);
+  --qr:min(calc(var(--cell-h)*.46),calc(var(--cell-w)*.39),38vh);
+  padding:calc(var(--qr)*.1); gap:calc(var(--qr)*.09);
+  background:white; border-radius:calc(var(--qr)*.105); box-shadow:none;
 }
+.cell-reconnect:not(.is-solo) { margin-top:calc(var(--cell-h)*.07); }
+.rc-card__qr { display:block; width:var(--qr); height:var(--qr); image-rendering:pixelated; }
 .rc-card__title {
-  font-family: var(--font-display); font-weight: 700;
-  font-size: clamp(0.9rem, calc(var(--qr) * 0.08), 2.6rem); letter-spacing: 0.06em;
-  text-transform: uppercase; color: var(--ink);
-}
-.rc-card__qr {
-  display: block; width: var(--qr); aspect-ratio: 1 / 1;
-  border-radius: var(--r-sm); image-rendering: pixelated;
+  font:1000 calc(var(--qr)*.145)/1.1 var(--font-display); letter-spacing:-.04em; white-space:nowrap;
 }
 
 /* Use the seam for a full grid. A pair leaves the middle clear for driving. */
@@ -921,6 +916,10 @@ body:has(#race:not(.hidden) #results.hidden) #corner-btns {
 }
 body:has(#race:not(.hidden) #results.hidden) #corner-btns:not([data-pair]) {
   left:50%; right:auto; top:50%; transform:translate(-50%,-50%);
+}
+/* A solo reconnect card occupies the centre where the buttons normally sit. */
+body:has(#race:not(.hidden) #results.hidden):has(.cell-reconnect.is-solo) #corner-btns {
+  top:var(--safe-y); transform:translateX(-50%);
 }
 body:has(#race:not(.hidden) #results.hidden) #corner-btns[data-pair="column"] {
   flex-direction:column;
@@ -957,13 +956,6 @@ body:has(#pause-overlay:not(.hidden)) #corner-btns { visibility:hidden; }
 #pause-track, .link-status { font-size:1.88em; margin:0 0 .76em; color:var(--ink-2); font-weight:830; }
 .pause-card .btn, .link-card .btn { font-size:1.74em; }
 
-.cell-reconnect {
-  --qr:min(calc(var(--cell-h)*.44),calc(var(--cell-w)*.29),26vh);
-  flex-direction:row-reverse; gap:1vw; border:var(--pp-border);
-  padding:1.15vw; border-radius:1vw;
-}
-.rc-card__title { text-align:left; font-size:calc(var(--qr)*.12); font-weight:780; text-transform:none; letter-spacing:0; color:var(--ink-2); }
-.rc-card__title::before { content:'Scan to rejoin'; display:block; font-size:1.42em; letter-spacing:-.04em; font-weight:1000; color:var(--ink); }
 .landing .landing__hero { border-radius:1.3rem; box-shadow:none; transform:none; }
 .landing .landing__step { background:none; padding-block:0; }
 .landing .landing__play { background:white; }
