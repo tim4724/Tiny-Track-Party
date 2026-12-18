@@ -58,6 +58,12 @@ int unlockDone(const Record& r, const std::string& cupId,
                const std::vector<std::string>& allCupIds);
 int unlockNeed(const std::string& cupId);
 
+// The platform paywall: with `freeCups` > 0, only the first `freeCups` of the
+// shipped cups (ladder order) are open and the rest are locked whatever the
+// stars say. 0 is no paywall, which is every platform that sells nothing.
+// AirConsole sets it while no AirConsole Hero is in the session.
+bool paywalled(const std::string& cupId, const std::vector<std::string>& allCupIds, int freeCups);
+
 // May this series id bank at all? Shipped cups only; "tour", "random" (and
 // anything else a future mode invents) do not.
 bool bankEligible(const std::string& cupId, const std::vector<std::string>& allCupIds);

@@ -44,6 +44,7 @@ export async function init() {
     chooserTracks: c('ttp_ui_chooser_tracks_json', 'string', []),
     progressLoad: c('ttp_ui_progress_load', 'number', ['string', 'number']),
     progressJson: c('ttp_ui_progress_json', 'string', []),
+    setFreeCups: c('ttp_ui_set_free_cups', 'number', ['number']),
     previewProgress: c('ttp_ui_preview_progress_json', 'string', []),
     previewBoard: c('ttp_ui_preview_board_json', 'string', ['string', 'string', 'number', 'number', 'number']),
     screenStep: c('ttp_ui_screen_step', 'number', ['string', 'string']),
@@ -116,6 +117,8 @@ export function chooserTracks() { return JSON.parse(fn.chooserTracks()); }
 // catalogue() above. The display's `?unlockAll=1` flag sets the lock override.
 export function progressLoad(json, unlockAll) { fn.progressLoad(json || '', unlockAll ? 1 : 0); }
 export function progressJson() { return fn.progressJson(); }
+// The platform paywall (ttp_ui.h): with n > 0 only the first n cups are open.
+export function setFreeCups(n) { fn.setFreeCups(n); }
 
 // The screens gallery's fabrications (ttp_ui.h): the couch record a preview
 // loads, and a finished board over the bench race the harness launched.

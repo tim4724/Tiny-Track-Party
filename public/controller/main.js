@@ -595,7 +595,9 @@ function renderModePicker() {
     gridEl: el('track-strip'), keyEl: el('race-key'),
     catalog: trackCatalog, progress: progressData,
     selection: selectedMode, canPick: true, onPickMode: chooseMode,
-    onStarsInfo: () => { buzz('tap'); openStarsPopup(progressData, trackCatalog); }
+    onStarsInfo: () => { buzz('tap'); openStarsPopup(progressData, trackCatalog); },
+    // AirConsole's own Hero offer; only a controller may ask for it.
+    onPaid: acBoot ? () => { buzz('tap'); acBoot.airconsole.getPremium(); } : null
   });
 }
 

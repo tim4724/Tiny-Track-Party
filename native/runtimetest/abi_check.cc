@@ -90,6 +90,7 @@
 #include "ttp/ui_model.h"
 #include "ttp_audio.h"
 #include "ttp_live.h"     // the shared live gathers the race + ui walks compose over
+#include "ttp_progress.h" // the lock every walk asks, paywall included
 #include "ttp_room.h"     // the room seam: the pick slot, the machine, the synced reads
 #include "ttp_session.h"  // the session seam: the live Game, the cup series
 #include "ttp_net.h"
@@ -2391,6 +2392,32 @@ void uiProgression() {
   check(!anyLocked, "unlockAll leaves nothing locked");
   check(std::string(ttp_ui_progress_json()) == canonical_stringify(prog::serialize(rec)),
         "…and the record itself is untouched");
+
+  // The platform paywall: the first two cups stay open, every later one locks
+  // as `paid` (with no star progress to show), and unlockAll still wins.
+  ttp_ui_progress_load(nullptr, 0);
+  check(ttp_ui_set_free_cups(2) == 1, "the paywall sets");
+  {
+    const Value paidCat = json::parse_or(ttp_ui_catalogue_json(), Value::Obj());
+    auto cup = [&](const char* id) -> const Value* {
+      if (const Value* cs = paidCat.find("cups"))
+        for (const Value& c : cs->arr) if (const Value* i = c.find("id")) if (i->str == id) return &c;
+      return nullptr;
+    };
+    const Value* snow = cup("snow");
+    const Value* backyard = cup("backyard");
+    const Value* rooftop = cup("rooftop");
+    check(snow && !json::truthy(snow->find("locked")) && !snow->has("paid"), "the second cup stays free");
+    check(backyard && json::truthy(backyard->find("locked")) && json::truthy(backyard->find("paid"))
+              && !backyard->has("unlockNeed"),
+          "a later cup locks as paid, with no star progress");
+    check(rooftop && json::truthy(rooftop->find("paid")), "the Playroom is paid before its stars count");
+    check(!ttp_progress_cup_unlocked("canyon") && ttp_progress_cup_unlocked("beach"),
+          "every walk sees the same lock");
+  }
+  ttp_ui_progress_load(nullptr, 1);
+  check(ttp_progress_cup_unlocked("canyon"), "unlockAll opens a paid cup too");
+  ttp_ui_set_free_cups(0);
   ttp_ui_progress_load(nullptr, 0);   // leave a fresh couch for later cases
 }
 

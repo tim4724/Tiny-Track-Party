@@ -149,6 +149,16 @@
     return Array.from(this._connectedDevices);
   };
 
+  AirConsole.prototype.getPremiumDeviceIds = function() {
+    return this._connectedDevices.has(this._premium) ? [this._premium] : [];
+  };
+
+  // The real SDK opens AirConsole's Hero offer (and, in development, makes the
+  // device premium at once). Recorded so a test can see the tap asked.
+  AirConsole.prototype.getPremium = function() {
+    window.__acPremiumAsked = (window.__acPremiumAsked || 0) + 1;
+  };
+
   AirConsole.prototype.getMasterControllerDeviceId = function() {
     if (this._connectedDevices.has(this._premium)) return this._premium;
     return this.getControllerDeviceIds().sort((a, b) => a - b)[0];

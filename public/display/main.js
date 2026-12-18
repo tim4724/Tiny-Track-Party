@@ -1584,6 +1584,15 @@ if (isPreview) {
       resumeRace();
     }
   });
+  // AirConsole sells the later cups through its Hero subscription: the first
+  // two (Beach, Snow) are free, and the rest open while any Hero is in the
+  // session. The engine owns the lock (ttp_ui_set_free_cups); this only says
+  // whether a Hero is here.
+  window.__acDisplay.onHero((hero) => {
+    ui.setFreeCups(hero ? 0 : 2);
+    net.setChooser({ progress: progressChooser() });
+    refreshCupShelf();
+  });
   dismissDeviceChoice();
   show('lobby');
   renderRoster(0, null);

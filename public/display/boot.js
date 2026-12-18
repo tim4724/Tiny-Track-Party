@@ -119,7 +119,7 @@ export function progressChooser() {
   return {
     cups: cat.cups.map((c) => ({
       id: c.id, stars: c.stars, locked: c.locked,
-      ...(c.locked ? { unlockDone: c.unlockDone, unlockNeed: c.unlockNeed } : {})
+      ...(c.paid ? { paid: true } : c.locked ? { unlockDone: c.unlockDone, unlockNeed: c.unlockNeed } : {})
     })),
     stars: cat.stars
   };
