@@ -30,12 +30,38 @@ const STILTS = constant('kVergeLow') - constant('kVergeDrop') + constant('kRaise
 const TOUCH = 0.1;                      // scripts/set-check.mjs: a part held up
 const SLACK = 1e-3;
 
-const loadTrack = async (page, id) => {
-  await page.goto(`/?scenario=track&track=${id}&dpr=0.5`);
+const loadTrack = async (page, id, detail = 'full') => {
+  await page.goto(`/?scenario=track&track=${id}&dpr=0.5&detail=${detail}`);
   await page.waitForFunction(() => window.__scene && window.__scene.display
     && window.__scene.display.setLayout().length > 0, null, { timeout: 90000, polling: 200 });
   return page.evaluate(() => window.__scene.display.setLayout());
 };
+
+for (const tier of ['full', 'lite']) {
+  test(`Avalanche keeps the plough shed and hut clear of trees (${tier})`, async ({ page }) => {
+    const { glbTriangles } = await import(path.join(ROOT, 'public/display/glbTriangles.js'));
+    const { pieces } = await loadTrack(page, 'avalanche', tier);
+    const suffix = tier === 'lite' ? '-lite' : '';
+    const depot = pieces.find(p => p.model === 'set-road-keeper' + suffix);
+    const stand = pieces.find(p => p.model === 'set-avalanche-forest-h' + suffix);
+    // Transform the shipped trees into the depot's local coordinates.
+    const delta = stand.heading - depot.heading;
+    const dx = stand.x - depot.x, dz = stand.z - depot.z;
+    const ox = dx * Math.cos(depot.heading) - dz * Math.sin(depot.heading);
+    const oz = dx * Math.sin(depot.heading) + dz * Math.cos(depot.heading);
+    const trees = glbTriangles(fs.readFileSync(path.join(ROOT, 'public/assets/toycar', stand.model + '.glb')));
+    const hit = trees.find(tri => !tri.drape && tri.some(([u, h, v]) => {
+      const x = ox + u * Math.cos(delta) + v * Math.sin(delta);
+      const z = oz - u * Math.sin(delta) + v * Math.cos(delta);
+      const y = h + stand.y - depot.y;
+      // Building footprints from road_keeper() in set_prototypes.py.
+      const shed = x >= -2.9 && x <= 1.3 && z >= -.2 && z <= 3.4;
+      const hut = x >= -1.75 && x <= .55 && z >= -4.7 && z <= -2.1;
+      return y > 0 && y < depot.top - depot.y && (shed || hut);
+    }));
+    expect(hit).toBeUndefined();
+  });
+}
 
 test('the raised ground stays under every road and holds up the terrain pieces', async ({ page }) => {
   test.setTimeout(600000);
