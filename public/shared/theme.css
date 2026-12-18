@@ -492,8 +492,8 @@ body {
 /* 5. Wordmark — ONE lockup (never a row of pills):
      <div class="wordmark"><span>TINY TRACK</span><span class="l2">PARTY!</span></div>
    Ink over a red PARTY! tipped against it, with a soft moulded drop. The TV
-   shells still bake the die-cut version (scripts/bake-wordmark.mjs).
-   Size by context via font-size. */
+   shells bake this same mark (scripts/bake-wordmark.mjs); the launcher banner
+   adds a white edge (scripts/bake-launcher.mjs). Size by context via font-size. */
 .wordmark {
   font-family: var(--font-display);
   font-weight: 700;

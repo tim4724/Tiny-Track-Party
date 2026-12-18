@@ -63,7 +63,7 @@ async function render(page, image, [x, y, w, h], width, height, { under, radius 
         if (trimBoost && i % (4 * w) === 0) beforeCar = i < 4 * w * (h / 2);
         const diff = Math.max(Math.abs(pixels[i] - below[i]),
           Math.abs(pixels[i + 1] - below[i + 1]), Math.abs(pixels[i + 2] - below[i + 2]));
-        if (diff > 20) beforeCar = false;
+        if (diff > 24) beforeCar = false;
         if (diff <= 1 || beforeCar) pixels[i + 3] = 0;
         else changed++;
       }
@@ -121,15 +121,20 @@ async function tvIcons(game, page, files) {
 
 async function banner(game, browser, files) {
   const image = await shot(game, village);
+  const wordmark = (cls) => `<div class="${cls}"><span>TINY TRACK</span><span class="l2">PARTY!</span></div>`;
   const tile = `<!doctype html>
     <link rel="stylesheet" href="/shared/theme.css">
     <style>
       body { margin: 0; }
       img { position: absolute; inset: 0; width: 100%; height: 100%; }
       .wordmark { position: absolute; top: 38px; left: 57px; width: 550px; font-size: ${550 / 5.73}px; white-space: nowrap; }
+      /* Flurry's sunset is close to the red of PARTY!, so the title gets a white
+         edge. A copy behind it draws the edge: a stroke on the title itself
+         would eat into its letters. */
+      .edge, .edge .l2 { color: #fff; -webkit-text-stroke: 18px #fff; }
     </style>
     <img src="data:image/png;base64,${image.toString('base64')}" alt="">
-    <div class="wordmark"><span>TINY TRACK</span><span class="l2">PARTY!</span></div>`;
+    ${wordmark('wordmark edge')}${wordmark('wordmark')}`;
   const server = await servePages({ '/tile.html': tile });
   try {
     // Both outputs use the original 4K frame. Rasterize the title at each
