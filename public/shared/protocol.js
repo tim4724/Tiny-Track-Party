@@ -263,8 +263,7 @@ var STEER = {
   SEND_INTERVAL_MS: 100,
   // WIRE. Hard floor between ANY two CONTROL sends. Every InputGate tier waits
   // at least this long, so the wire rate is provably bounded at 1000/this
-  // msgs/s — sized to the strictest platform message budget in sight
-  // (AirConsole allows 25 messages/s).
+  // msgs/s.
   SEND_MIN_INTERVAL_MS: 40,
   // DISPLAY + PHONE. The slide (game.cc): a tap with |steer| at or past
   // DRIFT_START slides the car, so at 0 every tap does. The phone waits to tell
