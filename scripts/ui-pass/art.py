@@ -13,6 +13,11 @@ names = [a for a in args if a != '--draft']
 root = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import track_scenes
+sys.path.insert(0, str(root / 'scripts'))
+import toy_cars
+# Only this offline process builds the rounder menu wheels. The exported
+# race meshes keep the game's wheel budget, paint and steering rig.
+toy_cars.WHEEL_SIDES = 64
 kit = root / 'public/assets/toycar'
 out = root / 'scratch/ui-pass' / ('draft' if draft else 'art')
 out.mkdir(parents=True, exist_ok=True)
@@ -86,9 +91,12 @@ def drum(pos, r, h, color, bevel=.01, top=None, sides=64):
     bpy.ops.mesh.primitive_cone_add(vertices=sides, radius1=r, radius2=top if top is not None else r, depth=h, location=pos)
     return apply(bpy.context.object, color, bevel)
 
-def toy(name, x, y, z, width, yaw=0, keep=None, height=None):
+def toy(name, x, y, z, width, yaw=0, keep=None, height=None, menu_car=False):
     prev = set(bpy.data.objects)
-    bpy.ops.import_scene.gltf(filepath=str(kit / (name+'.glb')))
+    if menu_car:
+        toy_cars.build(name, live=True)
+    else:
+        bpy.ops.import_scene.gltf(filepath=str(kit / (name+'.glb')))
     added = set(bpy.data.objects) - prev
     for o in list(added):
         if o.name.startswith(('path_', 'portal_', 'anim_smoke', 'anim_drape+smoke')) or (keep and not keep(o.name)):
@@ -153,7 +161,7 @@ def studio():
 
 def render(name, w, h):
     scene.render.resolution_x, scene.render.resolution_y = w,h
-    scene.render.filepath = str(out / (name+'.webp'))
+    scene.render.filepath = str(out / name)
     bpy.ops.render.render(write_still=True)
 
 def car(i):
@@ -169,7 +177,7 @@ def grid_car(i, right=False, spin=False):
     reset('f4f9ff',.92)
     light((-3,-4,6),(0,0,.4),5,320,'fffafa')
     light((4,2,5),(0,0,.4),5,260,'e4f2ff')
-    body = toy(cars[i],0,0,0,1.8,231 if right else 129)
+    body = toy(cars[i],0,0,0,1.8,231 if right else 129,menu_car=True)
     for obj in body.children_recursive:
         for slot in obj.material_slots:
             bsdf = slot.material.node_tree.nodes.get('Principled BSDF')
@@ -177,20 +185,25 @@ def grid_car(i, right=False, spin=False):
             bsdf.inputs['Specular IOR Level'].default_value = .06
     camera((0,-5,1.64),(0,0,.41),lens=81)
     if not spin:
-        render('grid-car'+str(i)+('-right' if right else ''),920,584)
+        render('grid-car'+str(i)+('-right' if right else ''),1380,876)
         return
     # Match the controller's 125:97 turntable and its 24-frame shared clock.
     import subprocess
     samples = scene.cycles.samples
-    scene.cycles.samples = 10
+    scene.cycles.samples = min(16, samples)
+    # Encode only once, after packing. Six columns keep both dimensions
+    # below 4096 pixels at 625 x 485 per frame (see carThumbs.js).
+    scene.render.image_settings.file_format = 'PNG'
     files = []
     for frame in range(24):
         body.rotation_euler.z = radians(129+frame*15)
         name = f'{cars[i]}-{frame:02}'
-        render(name,300,233)
-        files.append(str(out/(name+'.webp')))
+        render(name,625,485)
+        files.append(str(out/(name+'.png')))
     scene.cycles.samples = samples
-    subprocess.run(['magick',*files,'+append','-quality','90',
+    scene.render.image_settings.file_format = 'WEBP'
+    subprocess.run(['magick','montage',*files,'-tile','6x4','-geometry','+0+0',
+                    '-background','none','-quality','92',
                     str(out/(cars[i]+'.strip.webp'))],check=True)
 
 # A swept toy track with paired kerbs, edge lights and old tyre marks.
@@ -519,6 +532,10 @@ for n in range(5):
     jobs['platform'+str(n)] = lambda i=n: platform(i)
 for track, (index, _) in track_scenes.TRACKS.items():
     jobs['track-'+track] = lambda i=index,t=track: platform(i,t)
+if 'cars' in names:
+    names.remove('cars')
+    for i in range(len(cars)):
+        names.extend([f'grid-car{i}', f'grid-car{i}-right', f'spin{i}'])
 if 'tracks' in names:
     names.remove('tracks')
     names.extend('track-'+t for t in track_scenes.TRACKS)

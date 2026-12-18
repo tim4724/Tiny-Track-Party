@@ -464,15 +464,9 @@ body {
   flex: none;
 }
 
-/* Car thumbnail (see /shared/carThumbs.js) — a box showing a pre-baked render.
-   The container sizes it (width:100%); aspect-ratio reserves the box before
-   images load so nothing below jumps. In spin mode an overlay sprites the
-   turntable strip, stepped by a shared clock (so all cars stay in sync).
-   5:4 MATCHES the baked frames (256×205, see scripts/capture-car-thumbs.js) —
-   these cars are far longer than they are tall, so a square box was mostly air
-   above the roof. The two must stay in step: the stills are object-fit:contain,
-   so a box that disagrees with the asset letterboxes it and shrinks the car. */
-.carthumb { position: relative; width: 100%; aspect-ratio: 5 / 4; }
+/* The picker and the turntable frames share the same 625×485 window.
+   The wider still is centered in it with the same horizontal framing. */
+.carthumb { position: relative; width: 100%; aspect-ratio: 125 / 97; }
 /* No transition on the opacity: the turntable's frame 0 IS this still, so the
    handoff in carThumbs.js is a CUT. Fading between them looked like a safe
    dissolve and is not — both layers carry the car's soft ground shadow, and
@@ -485,7 +479,7 @@ body {
 .carthumb__spin {
   position: absolute; inset: 0;
   background-repeat: no-repeat;
-  /* background-size is written inline by carThumbs.js from SPIN_FRAMES */
+  /* carThumbs.js sets the sheet size and the current frame. */
   background-position: 0 0;
 }
 

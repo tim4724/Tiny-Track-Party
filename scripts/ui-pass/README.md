@@ -6,9 +6,18 @@ Open [the local gallery](../../scratch/ui-pass/index.html) in a browser. The [si
 
 From the repository root run `npm start` and open [the game](http://localhost:4000/) or [keyboard solo](http://localhost:4000/?solo). For the live layouts with sample data, open [the display gallery](http://localhost:4000/gallery.html) or [the controller gallery](http://localhost:4000/gallery-controller.html). A phone on local HTTP can use button steering. Motion sensors require HTTPS.
 
-The game reads the checked-in assets from `public/assets/pit-pass/`. To refresh them after the capture and Blender steps, run `node scripts/ui-pass/export.mjs`. ImageMagick assembles 24 frames per car into a single WebP strip for the controller picker. The WebP still and the strip share their starting angle.
+The game reads the checked-in assets from `public/assets/pit-pass/`. To refresh them after the capture and Blender steps, run `node scripts/ui-pass/export.mjs`.
 
 The playable lobby keeps the join code and all five cups on the left. The host’s selection highlights a row. The automatic camera fills the rectangle above the driver strip. The gallery below preserves the earlier design alternatives, including their progress popups.
+
+## Car renders
+
+To update only the cars, build from the same Blender source as the race models. The menu bake uses 64 sides per wheel. The gameplay GLBs stay unchanged. Both still angles are 1380×876. For the selected car, ImageMagick packs 24 lossless intermediate frames into one 6×4 WebP sheet. Each frame is 625×485, matching the picker’s 125∶97 window. The first frame uses the same camera as the still.
+
+```sh
+blender -b --factory-startup -t 6 --python-exit-code 1 -P scripts/ui-pass/art.py -- cars
+node scripts/ui-pass/export.mjs --cars
+```
 
 ## Intermission art
 

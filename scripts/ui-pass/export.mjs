@@ -18,6 +18,14 @@ function write(name, svg) {
 function copy(file, name) {
   fs.copyFileSync(new URL(file + '.webp', input), new URL(name + '.webp', out));
 }
+for (const [i, id] of protocol.CAR_MODELS.entries()) {
+  for (const suffix of ['', '-right']) copy('art/grid-car' + i + suffix, id + suffix);
+  copy('art/' + id + '.strip', id + '.strip');
+}
+if (process.argv.includes('--cars')) {
+  console.log('Pit Pass cars in', fileURLToPath(out));
+  process.exit(0);
+}
 for (const name of ['bolt', 'cube', 'brake', 'wheel', 'next', 'flag', 'crown', 'scan', 'check',
   'phone', 'play', 'clock', 'alert', 'offline', 'tv', 'exit']) {
   const svg = identity.icon(name);
@@ -28,10 +36,6 @@ fs.writeFileSync(new URL('trophy.svg', out), drawings.trophy + '\n');
 copy('captures/welcome-riptide', 'riptide');
 for (const [i, id] of ['beach','snow','backyard','canyon','rooftop'].entries()) {
   copy('art/platform' + i, id);
-}
-for (const [i, id] of protocol.CAR_MODELS.entries()) {
-  for (const suffix of ['', '-right']) copy('art/grid-car' + i + suffix, id + suffix);
-  copy('art/' + id + '.strip', id + '.strip');
 }
 fs.mkdirSync(new URL('tracks/', out), { recursive: true });
 for (const { id } of TRACK_LIST) copy('art/track-' + id, 'tracks/' + id);
