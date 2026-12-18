@@ -67,7 +67,7 @@ export const DEADZONE = 0.06;     // normalized steer ignored around centre
 // function of the alpha alone and doesn't move with the event rate. It cannot be
 // dropped outright: raw wobble (1-2° over ROLL_LOCK) clears GATE_THRESHOLD, so
 // an unfiltered stream would chatter packets from a phone lying still.
-export const SMOOTH = 0.5;
+export const SMOOTH = 1;   // EXPERIMENT (branch smoothing-off): no smoothing, compare by feel
 // The lean a tap slides the car from (game.cc): a brake press made at it or
 // past is undecided until DRIFT_TAP_MS tells a tap from a hold. At 0 that is
 // every press: the steer may follow the tap (the slide waits a grace for it).
