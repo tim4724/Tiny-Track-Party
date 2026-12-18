@@ -15,6 +15,9 @@ test('phone-sized visit gets the chooser and defers the engine boot', async ({ b
   await page.goto('/');
 
   await page.waitForSelector('#device-choice', { state: 'visible' });
+  const chooser = page.locator('#device-choice');
+  await expect(chooser.getByRole('link', { name: 'Contact' })).toHaveAttribute('href', 'https://paperballoon.games/contact');
+  await expect(chooser).not.toContainText('@');
   // The boot must take the DEFERRED path: __deviceChoicePending flips true the
   // moment whenDeviceChosen defers (deterministic — the chooser itself is
   // visible from first paint, before the module runs). The whole engine boot

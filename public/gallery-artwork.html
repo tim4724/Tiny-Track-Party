@@ -21,36 +21,52 @@
     <a href="/gallery-dust.html">Dust</a>
     <a href="/gallery-artwork.html" class="active" aria-current="page">Artwork</a>
     <a href="/gallery-trailer.html">Trailer</a>
-    <a href="/gallery-brand.html">Brand assets</a>
     <a href="/gallery-sounds.html">Sounds</a>
     <a href="/gallery-music.html">Music</a>
     <a href="/gallery-shots.html">Screens</a>
     <a href="/licenses.html">Licenses</a>
   </nav>
 </header>
+<nav class="artwork-nav" aria-label="Artwork">
+  <a href="#gameplay" aria-current="page">Gameplay</a>
+  <a href="/gallery-artwork.html#tracks">Track artwork</a>
+  <a href="/gallery-brand.html">Brand assets</a>
+</nav>
 <main class="artwork-page">
-  <div class="artwork-heading">
-    <h2>Gameplay artwork</h2>
-    <div class="artwork-save" id="selection-actions" hidden>
-      <button type="button" class="ctrl" id="save-gallery" disabled>Save gallery</button>
-      <output id="save-status" role="status"></output>
-    </div>
-  </div>
-
-  <section id="artwork-editor" aria-label="Artwork editor" hidden>
+  <section id="track-artwork" aria-labelledby="track-heading" hidden>
     <div class="artwork-heading">
-      <h3>Candidates</h3>
-      <button type="button" class="ctrl primary" id="generate-random" aria-controls="artwork-candidates" disabled>Next random screenshots</button>
-      <button type="button" class="ctrl" id="generate-gaps" aria-controls="artwork-candidates" title="Prioritize underused tracks, split layouts, and camera angles" disabled>Find new shots</button>
-      <output id="capture-status" role="status"></output>
+      <h2 id="track-heading">Track artwork</h2>
+      <div class="artwork-save">
+        <output id="download-status" role="status"></output>
+        <button type="button" class="ctrl primary" id="download-tracks">Download all (.zip)</button>
+      </div>
     </div>
-    <div id="artwork-candidates" class="artwork-grid"></div>
+    <div id="track-cups"></div>
   </section>
+  <div id="gameplay-artwork">
+    <div class="artwork-heading">
+      <h2>Gameplay artwork</h2>
+      <div class="artwork-save" id="selection-actions" hidden>
+        <button type="button" class="ctrl" id="save-gallery" disabled>Save gallery</button>
+        <output id="save-status" role="status"></output>
+      </div>
+    </div>
 
-  <section aria-label="Selected screenshots">
-    <h3 class="artwork-list-title" id="selected-title" hidden>Gallery selection</h3>
-    <div id="artwork-images" class="artwork-groups" aria-busy="true"></div>
-  </section>
+    <section id="artwork-editor" aria-label="Artwork editor" hidden>
+      <div class="artwork-heading">
+        <h3>Candidates</h3>
+        <button type="button" class="ctrl primary" id="generate-random" aria-controls="artwork-candidates" disabled>Next random screenshots</button>
+        <button type="button" class="ctrl" id="generate-gaps" aria-controls="artwork-candidates" title="Prioritize underused tracks, split layouts, and camera angles" disabled>Find new shots</button>
+        <output id="capture-status" role="status"></output>
+      </div>
+      <div id="artwork-candidates" class="artwork-grid"></div>
+    </section>
+
+    <section aria-label="Selected screenshots">
+      <h3 class="artwork-list-title" id="selected-title" hidden>Gallery selection</h3>
+      <div id="artwork-images" class="artwork-groups" aria-busy="true"></div>
+    </section>
+  </div>
 </main>
 <script type="module" src="/gallery-artwork.js?v=__APP_V__"></script>
 </body>

@@ -436,7 +436,7 @@ html.cam-free #scene { touch-action: none; }
 }
 @media (prefers-reduced-motion:no-preference) {
   .standings > div { transition:transform .28s cubic-bezier(.22,.72,.26,1); }
-  .track-map__driver { transition:transform var(--map-tick) linear; }
+  .track-map__driver { transition:offset-distance var(--map-tick) linear; }
 }
 .standings b { text-overflow:ellipsis; overflow:hidden; white-space:nowrap; }
 .standings span { font-size:1.3em; font-weight:1000; }
@@ -822,7 +822,7 @@ html.chrome-idle #corner-btns { opacity: 0; pointer-events: none; }
   text-decoration: underline; text-underline-offset: 3px; text-decoration-thickness: 2px;
   cursor: pointer;
 }
-.landing__contact { margin: 0.4rem 0 0; color: var(--ink-3); font-weight: 700; font-size: 0.85rem; }
+.landing__contact { margin: .4rem 0 0; }
 .landing__foot { margin-top: 0.2rem; }
 
 @media (max-width: 700px), (max-height: 500px) {

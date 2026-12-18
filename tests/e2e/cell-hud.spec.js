@@ -101,7 +101,7 @@ test('the three-player minimap follows the live session on the HUD tick', async 
   await waitForRacing(page);
   const dots = page.locator('.track-map__driver:visible');
   await expect(dots).toHaveCount(3);
-  const positions = () => dots.evaluateAll(nodes => nodes.map(dot => dot.style.transform));
+  const positions = () => dots.evaluateAll(nodes => nodes.map(dot => dot.style.offsetDistance));
   const start = await positions();
   await expect.poll(positions).not.toEqual(start);
   const matches = await page.evaluate(() => {
@@ -122,10 +122,27 @@ test('three-player dots move with the field and the standings slide on an overta
   await page.goto('/?scenario=racing&track=ribbon&players=3');
   const dots = page.locator('.track-map__driver');
   await expect(dots).toHaveCount(3);
-  const positions = () => dots.evaluateAll(nodes => nodes.map(dot => dot.style.transform));
+  const positions = () => dots.evaluateAll(nodes => nodes.map(dot => dot.style.offsetDistance));
   const initial = await positions();
   expect(new Set(initial).size).toBe(3);
   await expect.poll(positions).not.toEqual(initial);
+  // Measure the rendered centers during motion, including a bunched start.
+  // A transform tween between two valid positions can cut across a bend.
+  const onRoad = await dots.evaluateAll(async nodes => {
+    const svg = nodes[0].ownerSVGElement;
+    const road = svg.querySelector('.track-map__road');
+    for (let frame = 0; frame < 12; frame++) {
+      await new Promise(requestAnimationFrame);
+      const toMap = svg.getScreenCTM().inverse();
+      for (const dot of nodes) {
+        const box = dot.getBoundingClientRect();
+        const center = new DOMPoint(box.x + box.width / 2, box.y + box.height / 2);
+        if (!road.isPointInStroke(center.matrixTransform(toMap))) return false;
+      }
+    }
+    return true;
+  });
+  expect(onRoad).toBe(true);
   const result = await page.evaluate(async () => {
     const scene = window.__scene;
     scene.onFrame = null; // hold the race while feeding two known HUD samples

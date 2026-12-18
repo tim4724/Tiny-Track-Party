@@ -52,7 +52,7 @@ const VIEW = 256;   // viewBox square == the uint8 range: a coordinate IS a byte
 export const SCHEMATIC_EPS = 0.35;
 const VBOX = `0 0 ${VIEW} ${VIEW}`;
 
-function pathPoints(d) {
+export function pathPoints(d) {
   if (!d) return [];
   return d.replace(/^M/, '').replace(/ Z$/, '').split(' L')
     .map((s) => { const [x, y] = s.trim().split(' '); return [+x, +y]; });

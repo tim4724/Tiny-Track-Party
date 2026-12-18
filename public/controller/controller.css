@@ -307,9 +307,8 @@ html.app-offer-up body { background: var(--surface); }
 }
 .host-name { font-weight:950; color:color-mix(in srgb,var(--host-color,var(--ink)) 50%,var(--ink)); }
 .lobby-go .btn { flex:none; margin:0; width:auto; height:100%; min-height:inherit; font-size:1.28em; padding:0 .95em; }
-#ready-btn { position:relative; margin-left:auto; min-width:10em; padding-inline:1.95em; }
-#ready-btn::after { position:absolute; right:.65em; }
-#ready-btn.is-pressed::after, #leavecup-btn:not(.hidden) + #newgame-btn::after { display:none; }
+#ready-btn { margin-left:auto; min-width:10em; }
+#leavecup-btn:not(.hidden) + #newgame-btn::after { display:none; }
 #lobby-back { order:-1; display:inline-flex; align-items:center; gap:.45em; min-width:5.7em; justify-content:center; }
 .back-glyph { width:.55em; height:.9em; fill:none; stroke:currentColor; stroke-width:2.6; }
 #ready-note { flex:1; min-width:0; text-align:center; text-wrap:balance; }

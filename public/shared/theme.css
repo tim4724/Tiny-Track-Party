@@ -636,13 +636,12 @@ body {
 .pit-pass :where(#newgame-btn,#trailer-btn,.seat__host,.seat__ready,#ready-btn,#settings-done) {
   display: inline-flex; gap: .47em; align-items: center; justify-content: center;
 }
-.pit-pass :where(#newgame-btn,#ready-btn.btn--step,.lobby--race #ready-btn)::after,
+.pit-pass :where(#newgame-btn)::after,
 .pit-pass :where(#trailer-btn,.seat__host,.seat__ready)::before {
   content: ''; width: 1.07em; height: 1.07em; background: currentColor;
   mask: var(--mark) center / contain no-repeat;
 }
-.pit-pass #newgame-btn, .pit-pass #ready-btn.btn--step { --mark: url('../assets/pit-pass/next.svg'); }
+.pit-pass #newgame-btn { --mark: url('../assets/pit-pass/next.svg'); }
 .pit-pass #trailer-btn { --mark: url('../assets/pit-pass/play.svg'); }
 .pit-pass .seat__host { --mark: url('../assets/pit-pass/crown.svg'); }
 .pit-pass .seat__ready { --mark: url('../assets/pit-pass/check.svg'); }
-.pit-pass .lobby--race #ready-btn { --mark: url('../assets/pit-pass/flag.svg'); }
