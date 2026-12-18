@@ -91,6 +91,12 @@ device), which is how a live phone once read "Tilt: Not available". Asking the p
 cross-origin frames outright and never consults `allow`, so iOS needs the relay
 whatever AirConsole ships.
 
+`npm run build:airconsole -- --debug` builds a `-debug` zip whose phone shows
+`ac-debug.js`: what the relay delivers (calls and value changes per second,
+gaps, empty readings) and focus. The release zip ships neither the file nor
+its tag. Relay facts so far: Android ~60 changes a second, AirConsole's iOS
+app ~10.
+
 No WS ping on AC: AirConsole owns liveness, and a held snapshot retries
 HELLO without it. CONTROL keeps the web's 40 ms floor there, and every other
 message takes the next CONTROL slot (`InputGate.noteOtherSend`), so the phone
