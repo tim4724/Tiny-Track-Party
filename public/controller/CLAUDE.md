@@ -91,9 +91,10 @@ device), which is how a live phone once read "Tilt: Not available". Asking the p
 cross-origin frames outright and never consults `allow`, so iOS needs the relay
 whatever AirConsole ships.
 
-No WS ping on AC. A held snapshot can retry HELLO independently, and
-`AIRCONSOLE_SEND_MIN_INTERVAL_MS` in Net.js leaves headroom for
-discrete messages. The latency chip stays dark.
+On AC a held snapshot retries HELLO without the ping, and
+`AIRCONSOLE_SEND_MIN_INTERVAL_MS` in Net.js leaves headroom for discrete
+messages. The 1 Hz ping runs there only while the temporary debug overlay
+measures the round trip; it goes with the overlay.
 
 ## The display is authoritative
 

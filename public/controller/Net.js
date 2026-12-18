@@ -187,8 +187,11 @@ export class ControllerNet extends GameNet {
         // (harmless otherwise — the display ignores a token that matches our own
         // fresh slot or names a seat that's no longer waiting).
         this._hello();
-        // AirConsole owns liveness. Keep its message budget for game input.
-        if (!window.airconsole) this._startPing();
+        // TEMPORARY on AirConsole, with the debug overlay in
+        // controller-airconsole.js: the 1 Hz ping measures the round trip
+        // through AirConsole's servers, inside the five spare messages a
+        // second the steering cap leaves.
+        this._startPing();
         this.onJoined(this.peerIndex);
       } else if (type === 'error') {
         // Once joined, a send to a vacant slot 0 means the big screen is away (a
