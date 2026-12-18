@@ -82,15 +82,36 @@ if (window.AirConsole && window.AirConsoleAdapter && window.AirConsoleStorage) {
   // relay sometimes delivers only null fields (reported to AirConsole
   // 2026-10-02), and on a real device this readout is the only way to tell that
   // apart from a bug of ours. main.js's onDeviceMotion reports every call here.
+  // It also measures why steering can feel less direct than on the web: how
+  // often the relay's tilt VALUE changes (the SDK resends a cached reading, so
+  // calls/s overstates it; a browser's own sensor gives about 60), and the
+  // round trip of a ping through AirConsole to the screen and back (Net.js).
   (function () {
     var calls = 0, numeric = 0, last = null, lastKey = '', changedAt = 0;
+    var windowCalls = 0, windowChanges = 0, callRate = 0, changeRate = 0;
+    var rtts = [];
     window.__acController.noteMotion = function (data) {
       calls++;
+      windowCalls++;
       last = data;
       if (data && typeof data.beta === 'number') numeric++;
-      var key = JSON.stringify(data);
-      if (key !== lastKey) { lastKey = key; changedAt = Date.now(); }
+      var key = data ? data.beta + ',' + data.gamma : '';
+      if (key !== lastKey) { lastKey = key; changedAt = Date.now(); windowChanges++; }
     };
+    window.__acController.noteRtt = function (halfMs) {
+      if (halfMs < 0) return;
+      rtts.push(halfMs * 2);
+      if (rtts.length > 20) rtts.shift();
+    };
+    function median(a) {
+      if (!a.length) return '-';
+      var s = a.slice().sort(function (x, y) { return x - y; });
+      return s[s.length >> 1] + ' ms';
+    }
+    setInterval(function () {
+      callRate = windowCalls; changeRate = windowChanges;
+      windowCalls = 0; windowChanges = 0;
+    }, 1000);
     function fmt(v) { return typeof v === 'number' ? v.toFixed(1) : String(v); }
     document.addEventListener('DOMContentLoaded', function () {
       var box = document.createElement('pre');
@@ -104,7 +125,9 @@ if (window.AirConsole && window.AirConsoleAdapter && window.AirConsoleStorage) {
           + 'x ' + fmt(p.x) + ' y ' + fmt(p.y) + ' z ' + fmt(p.z)
           + ' | a ' + fmt(p.alpha) + ' b ' + fmt(p.beta) + ' g ' + fmt(p.gamma) + '\n'
           + 'changed ' + (changedAt ? ((Date.now() - changedAt) / 1000).toFixed(1) + 's ago' : '-')
-          + '  hasFocus ' + document.hasFocus();
+          + '  hasFocus ' + document.hasFocus() + '\n'
+          + 'tilt calls/s ' + callRate + '  changes/s ' + changeRate + '\n'
+          + 'ping round trip median ' + median(rtts) + ' (' + rtts.length + ')';
       }, 250);
     });
   })();
