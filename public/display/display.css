@@ -493,7 +493,6 @@ html.cam-free #scene { touch-action: none; }
   justify-content:space-between; padding:var(--safe-y) max(5.5vw,var(--safe-x));
   font-size:var(--u); background:var(--paper); isolation:isolate;
 }
-#results::before { content:''; position:absolute; inset:auto 0 0; height:3em; background:var(--checks); z-index:-1; }
 #results h2 {
   grid-area:title; margin:0; font-size:4.39em; font-weight:1000; line-height:1;
   text-transform:uppercase; transform:skewX(-8deg); letter-spacing:-.055em; text-align:center;
@@ -516,10 +515,6 @@ html.cam-free #scene { touch-action: none; }
   white-space:nowrap; margin-top:.66em;
 }
 .winner-name { overflow:hidden; text-overflow:ellipsis; margin-right:.22em; }
-#results-feature strong::before, #results-feature strong::after {
-  content:''; flex:none; width:1em; height:.74em; margin:0 .45em;
-  background:repeating-conic-gradient(var(--red) 0 25%,transparent 0 50%) 0 0/50% 66.667%; transform:skewX(-10deg);
-}
 #results-list {
   grid-area:list; width:100%; height:calc(45 * var(--u)); align-self:center;
   display:grid; grid-template-rows:repeat(var(--result-rows), minmax(0,1fr)); gap:.37em;
@@ -560,11 +555,6 @@ html.cam-free #scene { touch-action: none; }
 #results.is-podium {
   display:flex; flex-direction:column; justify-content:center; gap:.26em;
   background:var(--paper);
-}
-#results.is-podium::before {
-  inset:0; height:auto; background:
-    repeating-conic-gradient(var(--red) 0 25%, transparent 0 50%) 0 0 / 6em 6em;
-  opacity:.04; clip-path:polygon(0 0,12% 0,0 100%,100% 100%,88% 100%,100% 0,100% 100%,0 100%);
 }
 #results.is-podium .results-sub { display:none; }
 #results.is-podium h2 {
