@@ -233,3 +233,11 @@ test('PROPERTY: the two-tier pacing bounds hold, and so does the rate cap', () =
   assert.ok(sends < SAMPLES,
     `gate suppressed nothing (${sends} sends of ${SAMPLES} samples) — bounds are meaningless`);
 });
+
+test('another message on a budgeted link takes the next CONTROL slot', () => {
+  const gate = new InputGate();
+  feed(gate, [sample(0)]);                      // CONTROL at 0
+  gate.noteOtherSend(50);                       // a pause at 50
+  assert.equal(gate.decide(sample(0.9), 80, 0), null, 'a flick 30 ms after the pause waits');
+  assert.equal(gate.decide(sample(0.9), 90, 0), 'change', 'and goes one floor after it');
+});

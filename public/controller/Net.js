@@ -11,10 +11,6 @@ import { InputGate } from './InputGate.js';
 const { PartyConnection, MSG, RELAY_URL, FASTLANE_TYPES, LIVENESS, MAX_PLAYERS } = window;
 const enc = encodeURIComponent;
 
-// AirConsole allows a controller 25 messages a second in total. Steering stops
-// at 20 there and leaves five for pause, ready and picks.
-const AIRCONSOLE_SEND_MIN_INTERVAL_MS = 50;
-
 // Ping cadence and the overdue-PONG threshold after which we surface a "no
 // signal" reading (only when the fastlane isn't carrying its own live RTT).
 // Both come from the shared presence contract (protocol.js LIVENESS) rather
@@ -109,8 +105,7 @@ export class ControllerNet extends GameNet {
     this._lastPong = 0;
     // Gates the sensor-rate CONTROL stream down to what the display doesn't
     // already hold (see InputGate).
-    this.gate = new InputGate(window.airconsole
-      ? { sendMinIntervalMs: AIRCONSOLE_SEND_MIN_INTERVAL_MS } : {});
+    this.gate = new InputGate();
     // TiltInput starts at zero on a new page and after leaving the room.
     // A socket reconnect or suspension keeps the same running controller.
     this._freshControls = true;
@@ -403,6 +398,9 @@ export class ControllerNet extends GameNet {
     msg.type = type;
     if (FASTLANE_TYPES[type] && this.fastlane && this.fastlane.enqueue(0, msg) === 'p2p') return;
     this.party.sendTo(0, msg);
+    // AirConsole budgets every message a controller sends (25 a second), and
+    // CONTROL alone may use all of it, so this one takes the next CONTROL slot.
+    if (window.airconsole) this.gate.noteOtherSend(Date.now());
   }
 
   // Hot-path CONTROL send. Unlike send(), this is GATED: a sample the display
