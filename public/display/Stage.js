@@ -22,7 +22,7 @@
 // them now is two setters and no stream: cellCards and dividers, latched in
 // _loop and pushed only when they change. No size and no unit — both elements
 // size themselves off the cell, which is already a C++ answer.
-import { paintSpare, placeRaceControls } from './racePanels.js';
+import { paintSpare } from './racePanels.js';
 import { ordinal } from '../shared/format.js';
 import { cssHex, loadBiomes } from '../shared/biomes.js';
 import { CAM, Display, RECT_STRIDE, TAG_STRIDE, assetCache } from './render/Display.js';
@@ -1057,7 +1057,6 @@ export class Stage {
     this._paintNameTags(NO_CELLS);
     if (this._hudHidden) return;
     this._hudHidden = true;
-    placeRaceControls(NO_CELLS);
     this._spare.hidden = true;
     this._updateSpare = null;
     this._hudDirty = true; // the labels are display:none now — re-place on return
@@ -1599,7 +1598,6 @@ export class Stage {
     if (!this._hudDirty) { this._paintNameTags(ids); this._scheduleNext(); return; }
     this._hudDirty = false;
     const cells = this._cellRects(ids.length);
-    const clearControls = placeRaceControls(cells);
     this._updateSpare = paintSpare(this._spare, ids, this.cars, cells, this.track, this.display);
     this._updateSpare?.();
     this._spareDirty = false;
@@ -1619,7 +1617,6 @@ export class Stage {
       }
       if (c.label) {
         c.label.classList.toggle('is-finished', c.finished);
-        c.label.classList.toggle('under-controls', clearControls && i === 0);
         c.label.style.display = 'block';
         c.label.style.left = r.safe.x + 'px';
         c.label.style.top = r.safe.y + 'px';

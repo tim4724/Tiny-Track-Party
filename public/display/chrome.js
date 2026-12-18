@@ -5,14 +5,11 @@
 const el = (id) => document.getElementById(id);
 
 // ---- race chrome auto-hide ----
-// The upper-left controls and pointer fade together during a race.
+// The upper-right controls and pointer fade together during a race.
 // Pointer activity and unclaimed keys bring them back.
 //
-// Armed ONLY while a race is actually running, since a vanished cursor is a
-// trap wherever there's something to click: the welcome board, the lobby and
-// the results screen never arm it (the pause button is .hidden there — the
-// same signal), and pauseRace/resumeRace disarm and re-arm it around the pause
-// overlay, whose buttons are the one thing a mouse user MUST be able to hit.
+// Live races show the pause button. The gallery runs without one, so
+// race previews opt in explicitly. Menus always keep the pointer.
 const CHROME_IDLE_MS = 2500;    // starting value — long enough to aim + click after moving
 let chromeIdleTimer = 0;
 
@@ -21,7 +18,7 @@ export function revealRaceChrome() {
   // .hidden off-race, and a visible overlay means a modal wants the mouse —
   // true for a real pause AND for the test harness's `paused` preview, which
   // dresses the overlay without touching the pause state.
-  if (el('pause-btn').classList.contains('hidden')) return;
+  if (el('pause-btn').classList.contains('hidden') && !el('race').hasAttribute('data-auto-hide')) return;
   if (!el('pause-overlay').classList.contains('hidden')) return;
   document.documentElement.classList.remove('chrome-idle');
   clearTimeout(chromeIdleTimer);

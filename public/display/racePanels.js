@@ -1,4 +1,4 @@
-// Shared race controls and the three-player standings and minimap.
+// Three-player standings and minimap in the unused quadrant.
 import { carImage } from '../shared/pitPass.js';
 import { pathPoints } from '../shared/schematicCodec.js';
 import { schematicSvg } from '../shared/trackPicker.js';
@@ -78,22 +78,6 @@ function moveDots(entries, map, route, display) {
     dot.style.transitionDuration = previous == null || Math.abs(distance - previous) > route.length / 8 ? '0s' : '';
     dot.style.offsetDistance = (100 * shown / route.length) + '%';
   }
-}
-
-// Keep the shared controls at the top left. When there is no black margin
-// for them, the first driver's label makes room while the mouse is active.
-export function placeRaceControls(cells) {
-  const keys = document.getElementById('corner-btns');
-  if (!keys) return false;
-  const first = cells[0];
-  const side = first ? first.x - (first.safe.x - first.x) : 0;
-  const above = first ? first.y - (first.safe.y - first.y) : 0;
-  const rowFits = side >= Math.max(130, innerWidth * .14);
-  const stack = !rowFits && side >= Math.max(50, innerWidth * .055);
-  const topFits = above >= Math.max(40, innerWidth * .036);
-  keys.classList.toggle('is-column', stack);
-  keys.classList.toggle('is-compact', topFits && above < Math.max(50, innerWidth * .052));
-  return !rowFits && !stack && !topFits;
 }
 
 export function paintSpare(panel, ids, cars, cells, track, display) {

@@ -160,9 +160,10 @@ test('the seat strip stays below the preview on wide and 4:3 screens', async ({ 
             row.bottom <= innerHeight && row.top >= (i ? rows[i - 1].bottom : shelf.top) - 1) &&
           seats.every((seat, i) => seat.top >= preview.bottom - 1 && seat.bottom <= innerHeight + 1 &&
             seat.left >= (i ? seats[i - 1].right : preview.left) - 1 && seat.right <= innerWidth + 1),
-        controlsClear: box('#corner-btns').left < innerWidth * .05 &&
-          box('#corner-btns').bottom < box('.ticket__code').top &&
-          box('#corner-btns').right <= box('.ticket__wordmark').left,
+        controlsClear: innerWidth - box('#corner-btns').right < innerWidth * .05 &&
+          box('#corner-btns').top < innerHeight * .05 &&
+          box('#mute-btn').top === box('#fullscreen-btn').top &&
+          box('#mute-btn').right <= box('#fullscreen-btn').left,
         picture: [preview.width / innerWidth, preview.height / innerHeight]
       };
     });

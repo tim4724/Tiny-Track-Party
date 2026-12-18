@@ -26,6 +26,7 @@ import { renderSeats, renderLobbyPick, renderCupShelf } from './lobbySeats.js';
 // screen that no longer existed by the time anyone noticed.
 import { renderResults, hideResults, showCountdownBanner } from './raceOverlays.js';
 import { dissolveInto } from './backdrop.js';
+import { revealRaceChrome } from './chrome.js';
 import { resultsView, intermissionSecs, previewBoard, previewProgress, progressLoad, catalogue, cupSlot } from './NativeUiModel.js';
 import { benchField, previewCupRace, intermissionMs, flourishMs } from './NativeRaceFlow.js';
 import { LobbyDemo } from './LobbyDemo.js';
@@ -3292,6 +3293,10 @@ export function runDisplayScenario(opts, ctx) {
     if (audible) window.__audio.apply(window.__audioDecide.bind(engine.h)); // …and the audio hears it
 
     const live = kind === 'racing' || kind === 'bench';
+    if (['racing', 'countdown', 'finished', 'reconnect'].includes(kind)) {
+      el('race').setAttribute('data-auto-hide', '');
+      revealRaceChrome();
+    }
 
     // The seats the decision layer treats as PEOPLE: not in the sim's aiIds, so
     // they are its listeners and the only cars it voices. The bench field's

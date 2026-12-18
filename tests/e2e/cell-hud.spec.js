@@ -95,7 +95,7 @@ test('resizing a held countdown keeps each signal above its driver', async ({ pa
   });
 });
 
-test('two-player HUD stays inside the cameras with the shared controls at top left', async ({ page }) => {
+test('two-player HUD stays inside the cameras with the shared controls in one upper-right row', async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 720 });
   await page.goto('/?scenario=racing&track=powder&players=2');
   await expect(page.locator('.cell-rank:visible')).toHaveCount(2);
@@ -124,19 +124,21 @@ test('two-player HUD stays inside the cameras with the shared controls at top le
 
   const controls = page.locator('#corner-btns');
   await expect(controls.locator('button:visible')).toHaveCount(2);
-  const inBar = () => controls.evaluate(el => {
+  const atTopRight = () => controls.evaluate(el => {
     const box = el.getBoundingClientRect();
-    const cells = window.__scene.cellBoxes();
-    return box.top < innerHeight * .05 && box.left < innerWidth * .05 &&
-      cells.every(r => box.right <= r.x || box.bottom <= r.y);
+    const keys = [...el.querySelectorAll('button:not(.hidden)')].map(btn => btn.getBoundingClientRect());
+    return box.top < innerHeight * .05 && innerWidth - box.right < innerWidth * .05 &&
+      keys.every((key, i) => key.top === keys[0].top && (!i || keys[i-1].right <= key.left));
   });
-  expect(await inBar()).toBe(true);
-  // The actual race also includes Pause. Keep all three keys clear through
-  // the change from stacked cameras to side-by-side and back.
+  expect(await atTopRight()).toBe(true);
+  await expect(controls).toHaveCSS('opacity', '0', { timeout: 10000 });
+  await page.mouse.move(80, 80);
+  await expect(controls).toHaveCSS('opacity', '1');
+  // Pause joins the same row, even when the black margin is narrower than the row.
   await page.locator('#pause-btn').evaluate(button => button.classList.remove('hidden'));
   for (const [width, height] of [[1280, 720], [1600, 640], [640, 360]]) {
     await page.setViewportSize({ width, height });
-    await expect.poll(inBar).toBe(true);
+    await expect.poll(atTopRight).toBe(true);
   }
 });
 
