@@ -14,8 +14,8 @@ a local edit, an added file and a missing one all fail it.
 
 ## What this game uses of it
 
-Both apps load `PartyConnection.js` and `PartyFastlane.js`; their AirConsole
-entries (`screen.html`, `controller.html`) also load `AirConsoleAdapter.js` and
+Both apps load `PartyConnection.js` and `PartyFastlane.js`. Their AirConsole
+entries also load `AirConsoleAdapter.js`, and the phone loads
 `AirConsoleStorage.js`. Those four are the only kit files `server/site.js`
 serves. The rest comes along so the folder stays identical:
 

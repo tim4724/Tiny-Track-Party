@@ -47,7 +47,6 @@
   <script defer src="partyplug/PartyFastlane.js?v=__APP_V__"></script>
   <script defer src="https://www.airconsole.com/api/airconsole-1.12.0.js"></script>
   <script defer src="partyplug/AirConsoleAdapter.js?v=__APP_V__"></script>
-  <script defer src="partyplug/AirConsoleStorage.js?v=__APP_V__"></script>
   <script defer src="display/display-airconsole.js?v=__APP_V__"></script>
 </head>
 <body class="airconsole">
@@ -90,10 +89,6 @@
       <h1 id="device-choice-title" class="wordmark landing__wordmark"><span>TINY TRACK</span><span class="l2">PARTY!</span></h1>
       <p class="landing__tag">Toy car racing for 1 - 4 players</p>
       <button id="device-trailer" class="landing__hero" aria-label="Play the trailer">
-        <picture>
-          <source type="image/webp" srcset="/assets/brand/web/landing-640.webp 640w, /assets/brand/web/landing-960.webp 960w, /assets/brand/web/landing-1280.webp 1280w" sizes="(max-width: 30rem) calc(100vw - 1.2rem), 27.6rem" />
-          <img src="assets/brand/tv/shelf/split.jpg" alt="Four players racing toy cars in split screen" width="1920" height="1080" loading="lazy" fetchpriority="high" />
-        </picture>
         <!-- A drawn triangle, not the ▶ character: iOS sets that glyph with
              emoji metrics and it sits off the disc's centre. -->
         <span class="landing__play" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M8 5.5v13l10.5-6.5z" /></svg></span>
@@ -172,7 +167,7 @@
        opens and closes). The file is committed (npm run trailer:web) and served
        by this server; preload="none" keeps it off the boot. -->
   <div id="trailer" class="hidden" role="dialog" aria-modal="true" aria-label="Trailer">
-    <video id="trailer-video" src="assets/trailer/trailer-v3.mp4" preload="none" playsinline controls></video>
+    <video id="trailer-video" preload="none" playsinline controls></video>
     <button id="trailer-close" class="icon-btn trailer__close" aria-label="Close trailer">
       <svg class="fs-glyph" viewBox="0 0 20 20" aria-hidden="true"><path d="M4.5 4.5L15.5 15.5M15.5 4.5L4.5 15.5" /></svg>
     </button>
