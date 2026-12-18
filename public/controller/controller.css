@@ -290,7 +290,9 @@ html.app-offer-up body { background: var(--surface); }
   content:var(--seat,'P1'); position:absolute; inset:0 auto 0 0; background:var(--car);
   width:2.44em; font-size:.86em; display:grid; place-items:center;
 }
-.lobby-me, .hud-name, .result-driver { max-width:24vw; }
+/* Use the whole left column for the name, leaving room for the host crown
+   and a gap before the centered track maps or result title. */
+.lobby-me, .result-driver { max-width:calc(100% - max(14px,1.8vw)); }
 .lobby-me__name:enabled, .hud-name:enabled { cursor:pointer; }
 .lobby-me__name:active, .hud-name:active { scale:.96; }
 .lobby-car,.lobby-race,.trackpick,.trackpick__strip { display:contents; }
@@ -448,6 +450,8 @@ html.app-offer-up body { background: var(--surface); }
    share of the height. Only the columns differ: tilt = ITEM | BRAKE sharing the
    width, buttons = ‹ | ITEM | ›. */
 #drive-hud {
+  /* Keep at least 28vw on either side of the centered bar, even with a cutout. */
+  --steer-width:min(38vw,76dvh,calc(100% - 56vw));
   flex: 1; min-height: 0;
   display: grid; gap: 1.8dvh 1.3vw;
   position: relative;                 /* anchors the floating .hud-top */
@@ -475,6 +479,7 @@ html.app-offer-up body { background: var(--surface); }
   pointer-events: none;               /* the paper between them stays inert */
 }
 .hud-top > * { pointer-events: auto; }
+.hud-name { max-width:calc((100% - var(--steer-width)) / 2 - 1vw); }
 .hud-btns { margin-left:auto; }
 /* sized with .settings-btn — see there for the 44px floor */
 /* The gear is DRAWN (inline SVG, currentColor) like .pause-glyph/.steer-glyph —
@@ -492,7 +497,7 @@ html.app-offer-up body { background: var(--surface); }
   grid-area:mid; min-width:0; min-height:0; display:flex; flex-direction:column;
   align-items:center; justify-content:center; gap:1.55dvh;
 }
-.steer { width:min(38vw,76dvh); flex:none; }
+.steer { width:var(--steer-width); flex:none; }
 .hud-hint { color:var(--ink-2); font-weight:800; font-size:clamp(12px,min(2vw,4.5dvh),24px); line-height:1; }
 #game.mode-tilt .hud-hint__buttons, #game.mode-buttons .hud-hint__tilt,
 #game.mode-tilt .hud-under:has(.motion-tip:not(.hidden)) .hud-hint { display:none; }
@@ -662,7 +667,7 @@ html.app-offer-up body { background: var(--surface); }
 }
 #result-next img { width:36vw; height:min(32vw,54dvh); }
 .result-meta {
-  grid-area:meta; display:grid; grid-template-columns:1fr auto 1fr; width:100%;
+  grid-area:meta; display:grid; grid-template-columns:minmax(0,1fr) auto minmax(0,1fr); width:100%;
   min-height:var(--corner-btn); align-items:center;
   padding-inline:max(3vw,var(--edge-left)) max(3vw,var(--edge-right));
 }
