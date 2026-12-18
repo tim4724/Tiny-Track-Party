@@ -678,7 +678,7 @@ const USE_LIVE = process.env.AC_LIVE === '1' && !process.env.CI;
 // The simulator prompts for a Game ID via a native dialog before routing the
 // session; answer it on every page so it can't sit open and re-fire. The game
 // is not registered yet, so any well-formed id routes the dev session.
-const AC_GAME_ID = 'games.couchpad.tinytrack';
+const AC_GAME_ID = 'games.paperballoon.tinytrack';
 function autoAnswerAcGameId(page) {
   page.on('dialog', (dialog) => {
     if (dialog.type() === 'prompt') dialog.accept(AC_GAME_ID).catch(() => {});
