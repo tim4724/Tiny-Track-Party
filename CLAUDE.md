@@ -277,11 +277,7 @@ Balloon launcher use. The same tag starts the store builds in `release.yml`.
 
 The GitHub `hetzner` environment must allow branch `main` and tag pattern
 `[0-9]*.[0-9]*.[0-9]*`. In konsoleH each subdomain must point to its own
-`public_html/<hostname>` folder. To split a shared folder without triggering
-the store builds, copy the contents of `public_html/tinytrack-main.paperballoon.games/`
-into the empty `public_html/tinytrack.paperballoon.games/` directory, preserving
-hidden files (including `.htaccess`, `.well-known` and `.deploy.json`) and modification
-times. Then switch the `tinytrack` subdomain to that directory in konsoleH.
+`public_html/<hostname>` folder.
 
 Every other branch builds the Dockerfile's
 Apache image and deploys a preview to `https://tinytrack-<branch>.paperballoon.games`
