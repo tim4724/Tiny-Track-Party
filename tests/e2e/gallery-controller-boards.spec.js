@@ -126,9 +126,12 @@ test('phone race page: the grid carries stars and the lock, and the ribbon the k
   // catalogue, and nothing else on the page: this page IS the grid.
   await expect(page.locator('.racelist .mode-opt')).toHaveCount(8);
   await expect(page.locator('.host-crown')).toBeVisible();
-  await expect(page.locator('.mode-opt__tab')).toHaveText(['Free', 'Free']);
-  await expect(page.locator('[data-mode=beach] .mode-opt__tab')).toBeVisible();
-  await expect(page.locator('[data-mode=snow] .mode-opt__tab')).toBeVisible();
+  for (const key of ['beach', 'snow', 'backyard', 'canyon', 'rooftop', 'tour']) {
+    const badge = page.locator(`[data-mode=${key}] .mode-opt__tab`);
+    await expect(badge).toBeVisible();
+    await expect(badge).toHaveText(['beach', 'snow'].includes(key) ? 'Free' : 'Free now');
+  }
+  await expect(page.locator('.mode-opt__tab')).toHaveCount(6);
   await expect(page.locator('#pick-summary .track-map')).toHaveCount(4);
   await expect(page.locator('#pick-summary')).toHaveText('');
   await expect(page.getByRole('button', { name: 'Random', exact: true })).toBeVisible();
@@ -148,19 +151,11 @@ test('phone race page: the grid carries stars and the lock, and the ribbon the k
   await expect(page.locator('#stars-unlock')).toHaveText('Collect 6 stars to unlock the Playroom Cup.');
   await page.click('#stars-done');
   await expect(page.locator('.mode-opt--locked')).not.toHaveClass(/mode-opt--mine/);
-  // The World Tour wears one BAND PER UNLOCKED CUP, in the ladder's own order —
-  // the same thing the TV's card says with one tinted chip per cup
-  // (native ui_model.cc PickMode::TOUR). The preview has five cups with the
-  // Playroom locked, and a locked cup is not toured (ttp_net.cc chooserCups), so
-  // FOUR bands is the count that matches the races that would actually run.
-  // Its two neighbours stay the flat "belongs to no cup" grey.
-  const bg = (name) => page.locator('.mode-opt', { hasText: name })
-    .evaluate((e) => getComputedStyle(e.querySelector('.mode-opt__band')).backgroundImage);
-  const tour = await bg('World Tour');
-  expect(tour).toContain('linear-gradient');
-  expect(new Set(tour.match(/(?:rgba?|color)\([^)]*\)/g)).size,
-    'one band per unlocked cup').toBe(4);
-  expect(await bg('Endless Run'), 'the other random runs stay flat').toBe('none');
+  const tour = page.locator('[data-mode=tour] .mode-opt__band');
+  await expect(tour).toHaveCSS('background-image', 'none');
+  await expect(tour.locator('.mode-opt__icon')).toBeVisible();
+  expect(await tour.evaluate(band => band.querySelector('.mode-opt__art').clientHeight))
+    .toBe(await tour.evaluate(band => band.clientHeight));
 
   // The star count lives in the page's top ribbon, and ONLY on this page (the
   // car page's ribbon has no stars to count). It is the ribbon's only star copy:

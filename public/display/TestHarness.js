@@ -30,7 +30,7 @@ import { resultsView, intermissionSecs, previewBoard, previewProgress, progressL
 import { benchField, previewCupRace, intermissionMs, flourishMs } from './NativeRaceFlow.js';
 import { LobbyDemo } from './LobbyDemo.js';
 import { CUPS, TRACKS, TRACK_LIST } from '../shared/tracks.js';
-import { trackSchematic } from './NativeSchematic.js';
+import { projectPosition, trackSchematic } from './NativeSchematic.js';
 import { glbTriangles } from './glbTriangles.js';
 import { assetUrl } from '../shared/assetUrl.js';
 import { FEAT, DEBUG } from './render/Display.js';
@@ -197,8 +197,9 @@ function buildMinimap(parent, trackId, field, colors) {
           svg.appendChild(dot);
           dots.set(c.id, dot);
         }
-        dot.setAttribute('cx', (proj.offX + (c.pose.pos.x - proj.minX) * proj.scale).toFixed(1));
-        dot.setAttribute('cy', (proj.offZ + (c.pose.pos.z - proj.minZ) * proj.scale).toFixed(1));
+        const { x, y } = projectPosition(proj, c.pose.pos);
+        dot.setAttribute('cx', x.toFixed(1));
+        dot.setAttribute('cy', y.toFixed(1));
       }
     }
   };

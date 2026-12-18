@@ -2,7 +2,45 @@
 // cameras. Compute these boxes only when Stage invalidates the HUD layout.
 import { carImage } from '../shared/pitPass.js';
 import { schematicSvg } from '../shared/trackPicker.js';
-import { trackSchematic } from './NativeSchematic.js';
+import { projectPosition, trackSchematic } from './NativeSchematic.js';
+
+const DOT_RADIUS = 10;
+
+// At the start and during overtakes several drivers can share a few pixels.
+// Spread only touching dots and keep the group's centre on the actual pack.
+function separateDots(entries) {
+  const gap = 2 * DOT_RADIUS + 2;
+  for (let pass = 0; pass < 4; pass++) {
+    for (let i = 0; i < entries.length; i++) {
+      const a = entries[i].point;
+      if (!a) continue;
+      for (let j = 0; j < i; j++) {
+        const b = entries[j].point;
+        if (!b) continue;
+        const dx = a.x - b.x, dy = a.y - b.y;
+        const distance = Math.hypot(dx, dy);
+        if (distance >= gap) continue;
+        const push = (gap - distance) * .5;
+        const x = distance ? (dx / distance) * push : push;
+        const y = distance ? (dy / distance) * push : 0;
+        a.x += x; a.y += y;
+        b.x -= x; b.y -= y;
+      }
+    }
+  }
+}
+
+function moveDots(entries, proj, display) {
+  for (const entry of entries) {
+    const position = display.carWorldPosition(entry.id);
+    entry.point = position && projectPosition(proj, position);
+  }
+  separateDots(entries);
+  for (const { dot, point } of entries) {
+    dot.style.display = point ? '' : 'none';
+    if (point) dot.style.transform = `translate(${point.x.toFixed(1)}px, ${point.y.toFixed(1)}px)`;
+  }
+}
 
 export function placeInstruments(car, rect, paired, width) {
   const { label, placeEl } = car;
@@ -22,23 +60,17 @@ export function placeInstruments(car, rect, paired, width) {
       node.style.setProperty('--dy', (rect.y - rect.safe.y - (node === label ? 0 : 11)) + 'px');
     }
   }
-  if (wide && placeEl.dataset.model !== String(car.carIndex)) {
-    placeEl.querySelector('img')?.remove();
-    placeEl.appendChild(carImage(car.carIndex));
-    placeEl.dataset.model = String(car.carIndex);
-  }
   return wide;
 }
 
-export function paintSpare(panel, cars, cells, track) {
-  for (const car of cars) car.standing = null;
+export function paintSpare(panel, ids, cars, cells, track, display) {
   panel.replaceChildren();
   panel.hidden = true;
-  if (cars.length !== 3 || !track) return;
+  if (ids.length !== 3 || !track) return null;
   // A three-player grid normally leaves the lower right cell unused. In
   // other camera configurations never put a panel over a live view.
   const right = cells[1], bottom = cells[2];
-  if (!right || !bottom || bottom.x + bottom.w > right.x + 1 || right.y + right.h > bottom.y + 1) return;
+  if (!right || !bottom || bottom.x + bottom.w > right.x + 1 || right.y + right.h > bottom.y + 1) return null;
   Object.assign(panel.style, {
     left: right.x + 'px', top: bottom.y + 'px',
     width: right.w + 'px', height: bottom.h + 'px'
@@ -48,26 +80,48 @@ export function paintSpare(panel, cars, cells, track) {
   name.textContent = track.name;
   course.append(name, track.cupName || '');
   const map = trackSchematic(track.id);
-  if (map) course.appendChild(schematicSvg(map));
+  const svg = map && schematicSvg(map);
+  if (svg) course.appendChild(svg);
   const places = document.createElement('div');
   places.className = 'standings';
   places.append('Players');
-  for (const car of cars) {
+  const entries = ids.map((id, index) => {
+    const car = cars.get(id);
+    const color = car.label.style.getPropertyValue('--c');
     const row = document.createElement('div');
+    row.style.setProperty('--c', color);
     const driver = document.createElement('b');
     driver.textContent = car.name;
     const rank = document.createElement('span');
     row.append(rank, driver, carImage(car.carIndex));
     places.appendChild(row);
-    car.standing = rank;
-    updateStanding(car);
-  }
+    let dot = null;
+    if (svg && map.proj) {
+      dot = document.createElementNS(svg.namespaceURI, 'circle');
+      dot.setAttribute('class', 'track-map__driver');
+      dot.setAttribute('fill', color);
+      dot.setAttribute('r', String(DOT_RADIUS));
+      svg.appendChild(dot);
+    }
+    return { id, car, row, rank, dot, index };
+  });
   panel.append(course, places);
   panel.hidden = false;
-}
+  const ranked = entries.slice();
 
-export function updateStanding(car) {
-  if (!car.standing) return;
-  car.standing.textContent = car._placeText || '–';
-  car.standing.parentNode.style.order = String(parseInt(car._placeText, 10) || 99);
+  // Keep the nodes in their original slots. The offset is measured in row
+  // heights, so resizing needs no animation measurements or extra layout.
+  return () => {
+    if (map?.proj) moveDots(entries, map.proj, display);
+    ranked.sort((a, b) => (a.car.position ?? Infinity) - (b.car.position ?? Infinity));
+    ranked.forEach(({ car, row, rank, index }, place) => {
+      const text = car._placeText || '–';
+      if (rank.textContent !== text) rank.textContent = text;
+      const shift = String(place - index);
+      if (row.style.getPropertyValue('--shift') !== shift) {
+        row.style.setProperty('--shift', shift);
+        row.style.zIndex = String(entries.length - place);
+      }
+    });
+  };
 }

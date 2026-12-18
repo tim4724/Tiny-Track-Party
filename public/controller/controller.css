@@ -290,6 +290,8 @@ html.app-offer-up body { background: var(--surface); }
 }
 .pit-pass :is(.lobby-keys,.hud-btns) .icon-btn:is(:hover,:active,.held) { background:var(--sky); }
 #game { padding-inline:max(3vw,var(--edge-left)) max(3vw,var(--edge-right)); }
+/* Reserve a line below the controls, even before the first ping arrives. */
+#game, #lobby { padding-bottom:calc(var(--safe-bottom) + 1.18rem); }
 #race-key .race-key__total {
   width:auto; padding-inline:1.4vw; font:950 clamp(13px,2vw,24px)/1 var(--font-display);
 }
@@ -315,7 +317,6 @@ html.app-offer-up body { background: var(--surface); }
 .racelist { grid-template-columns:repeat(15,minmax(0,1fr)); grid-template-rows:1.86fr 1fr; }
 .lobby-go {
   grid-area:go; position:relative; justify-content:space-between; gap:1vw;
-  padding-right:max(0px,calc(max(var(--safe-right),3.4rem) + .3rem - max(3vw,var(--edge-right))));
   min-height:clamp(36px,11.8dvh,66px); color:var(--ink-2);
   font-size:clamp(12px,min(1.91vw,4.51dvh),23px); font-weight:820;
 }
@@ -391,15 +392,15 @@ html.app-offer-up body { background: var(--surface); }
 .mode-opt[data-mode=canyon] { --wash:#f6ddd7; }
 .mode-opt[data-mode=rooftop] { --wash:#e6e3fc; }
 .mode-opt:not(.mode-opt--run)::before { bottom:36%; }
-.mode-opt:not(.mode-opt--run) .mode-opt__band { flex:1; min-height:0; width:100%; background:none !important; }
+.mode-opt:not(.mode-opt--run) .mode-opt__band { flex:1; min-height:0; width:100%; }
 .mode-opt__art { display:flex; width:100%; height:100%; align-items:center; justify-content:center; }
-.mode-opt .cup-model { height:107%; max-width:95%; }
+.mode-opt .cup-model { height:calc(100% - .72em); align-self:flex-end; max-width:95%; }
 .mode-opt__name { line-height:1.32; font-size:1.24em; font-weight:1000; letter-spacing:-.04em; white-space:nowrap; max-width:100%; overflow:hidden; text-overflow:ellipsis; }
 .mode-opt--mine .mode-opt__name { color:#b82e1c; }
 .mode-opt--locked { background:var(--surface-2); color:var(--ink-2); }
 .mode-opt--locked .cup-model { opacity:.94; }
 .mode-opt__tab {
-  position:absolute; left:0; top:7%; padding:.22em 1em .22em .55em;
+  position:absolute; left:0; top:0; padding:.12em .85em .12em 1.1em;
   font:1000 italic .82em/1.1 var(--font-display); letter-spacing:.04em; text-transform:uppercase;
   background:#16ed9d; color:#073f35; clip-path:polygon(0 0,100% 0,87% 100%,0 100%);
 }
@@ -418,7 +419,8 @@ html.app-offer-up body { background: var(--surface); }
   grid-row:1/3; width:min(7.7vw,17dvh); aspect-ratio:1; border-radius:1.55vw; overflow:hidden;
 }
 .mode-opt--run .mode-opt__art { background:var(--wash); }
-.mode-opt--run[data-mode=tour] .mode-opt__art { height:92%; }
+.mode-opt--run .mode-opt__tab { font-size:.76em; }
+.mode-opt--run[data-mode=tour] .mode-opt__icon { translate:0 7%; }
 .mode-opt--run .mode-opt__sub { color:var(--run-ink); justify-content:start; }
 .mode-opt__icon { width:85%; height:86%; object-fit:contain; pointer-events:none; }
 @media(max-width:620px) {
@@ -627,13 +629,11 @@ html.app-offer-up body { background: var(--surface); }
 #game.mode-buttons .motion-tip { display: none; }
 
 /* ---- latency readout ---- */
-/* The lobby reserves the latency readout's width. On the drive surface
-   it sits beside the settings key, clear of the touch pads. */
 .latency {
   position: fixed;
-  right: 0;
-  width: max(var(--safe-right), 3.4rem);
-  bottom: calc(0.5rem + var(--safe-bottom));
+  right: max(.45rem, var(--safe-right));
+  bottom: calc(.22rem + var(--safe-bottom));
+  white-space: nowrap;
   z-index: 14;
   display: inline-flex; align-items: center; justify-content: center; gap: 3px;
   font-family: var(--font-body); font-weight: 800; font-size: 0.72rem; line-height: 1;
@@ -713,11 +713,13 @@ html.app-offer-up body { background: var(--surface); }
 }
 .result-art { position:relative; grid-row:1/3; height:min(46dvh,23vw); width:100%; }
 .result-art img { position:absolute; inset:0; width:100%; height:100%; }
-.cup-final .result-me--won .result-art::before {
-  content:''; position:absolute; inset:0 0 40% 49%;
+.cup-final .result-me--won { grid-template-rows:auto auto auto; }
+.cup-final .result-me--won .result-art { grid-row:1/4; }
+.cup-final .result-me--won::before {
+  content:''; grid-area:1/2; align-self:end; width:min(8.6vw,16dvh); aspect-ratio:1;
   background:url('../assets/pit-pass/trophy.svg') center / contain no-repeat;
 }
-.cup-final .result-me--won .car-model { inset:auto auto 0 0; width:80%; height:72%; }
+.cup-final .result-me--won .result-me__place { align-self:center; font-size:min(7.5vw,16dvh); }
 .result-me__place { align-self:end; font:1000 min(9.4vw,23dvh)/1 var(--font-display); letter-spacing:-.08em; transform:skewX(-8deg); }
 .result-me--won .result-me__place { color:#d33120; }
 .res-time { align-self:start; max-width:18vw; text-align:center; font:970 min(2.84vw,6.2dvh)/1.1 var(--font-display); color:var(--ink-2); }
@@ -927,11 +929,6 @@ html.app-offer-up body { background: var(--surface); }
 .settings-card:not(.is-intro) .settings-title--intro,
 .settings-card.is-intro .settings-title--full,
 .settings-card.is-intro #tv-seg { display: none; }
-/* Its one group would float in the middle of a lot of air, so where there is
-   height to spare "Got it" stands off it, and the pair sits a little high
-   (the column's foot padding shifts the centred block up). */
-.settings-card.is-intro .settings-col { padding-bottom: clamp(0rem, 5vh, 1.5rem); }
-.settings-card.is-intro .settings-done { margin-top: clamp(0.3rem, 6vh, 1.8rem); }
 
 /* A group: its rows inside a faint outline, the caption naming whose settings
    they are set INTO the outline's top line. A fieldset and its legend, so the
@@ -1569,8 +1566,7 @@ body:has(#settings-overlay:not(.hidden), #motion-overlay:not(.hidden),
 #game.mode-buttons:has(#steer-left.held):has(#steer-right.held) .steerbtn { background:var(--brake); color:var(--brake-ink); }
 #game #pause-overlay { padding-left:max(46vw,var(--safe-left)); }
 #paused-car { position:absolute; left:7vw; width:33vw; }
-#paused-car::before { content:''; position:absolute; inset:17% 0 10%; transform:skewX(-11deg); background:var(--sky); border-radius:2vw; }
-#paused-car img { width:100%; position:relative; }
+#paused-car img { width:100%; }
 #pause-overlay h2 { font-size:min(5.6vw,11dvh); font-weight:1000; }
 #pause-overlay .btn { font-size:clamp(14px,min(2.4vw,5.3dvh),26px); width:35vw; padding-block:.72em; }
 #pause-overlay { gap:2.6dvh; }
@@ -1582,7 +1578,7 @@ body:has(#settings-overlay:not(.hidden), #motion-overlay:not(.hidden),
   max-width:1100px; padding:0; gap:3.2vw; grid-template-columns:minmax(0,1fr) minmax(0,1fr);
   grid-template-rows:minmax(207px,1fr);
 }
-#settings-card .settings-col { padding:2dvh .4vw; justify-content:space-between; gap:1.2dvh; }
+#settings-card .settings-col { padding-inline:.4vw; justify-content:space-evenly; gap:0; }
 #settings-card .settings-title {
   display:block; margin:0;
   font-size:clamp(18px,min(3.75vw,8.35dvh),44px); font-weight:1000; text-align:left;
@@ -1624,7 +1620,6 @@ body:has(#settings-overlay:not(.hidden), #motion-overlay:not(.hidden),
 #settings-card .steer-demo { max-height:40dvh; }
 @media (max-height:300px) {
   #settings-overlay { padding-block:max(5px,var(--safe-top)) max(5px,var(--safe-bottom)); }
-  #settings-card .settings-col { padding-block:1dvh; }
   #settings-card .settings-title { font-size:7.8dvh; }
   .settings-options .seg__opt { min-height:10dvh; }
 }
@@ -1673,13 +1668,7 @@ body:has(#settings-overlay:not(.hidden), #motion-overlay:not(.hidden),
   background:linear-gradient(to bottom,var(--red) 50%,var(--surface-2) 50%); border-radius:1em;
 }
 .rotate__title { font-weight:1000; letter-spacing:-.04em; }
-#game:not(.hidden) ~ .latency {
-  right:calc(var(--edge-right) + 2 * var(--corner-btn) + 2vw);
-  top:calc(var(--edge-top) + var(--corner-btn) / 2);
-  bottom:auto; translate:0 -50%; text-shadow:none;
-}
-#game:not(.hidden) ~ .latency .latency__bolt { color:var(--mint-ink); }
-@media (max-width:740px) { #game:not(.hidden) ~ .latency { top:calc(var(--edge-top) + var(--corner-btn) + .6rem); right:var(--edge-right); } }
+.latency .latency__bolt { color:var(--mint-ink); }
 .pit-pass .fb__title { font-size:min(3.12vw,7.3dvh); padding-inline:.2em; }
 .pit-pass .fb__body { align-content:center; }
 .pit-pass .fb-rate__name, .pit-pass .fb-field__label, .fb-rate .seg__opt { font-weight:900; }

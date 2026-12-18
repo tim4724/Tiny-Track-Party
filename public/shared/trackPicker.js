@@ -20,10 +20,7 @@ import { assetUrl } from './assetUrl.js';
 
 const SVGNS = 'http://www.w3.org/2000/svg';
 
-// Each cup owns a COLOUR, worn on its tile's band (BAND_TINT below). The pick is
-// marked the way the car page marks it, by washing the whole tile, here in the
-// cup's own colour (.mode-opt--mine), so the two pages speak one language.
-//
+// The native cup catalogue uses these colours for its track maps.
 // These are authored, not derived. They started life pulled from each biome's first
 // horizon-hill colour — the same source the 3D world themes from — on the theory that
 // the two surfaces then couldn't drift. That theory broke on two of five cups: those
@@ -58,6 +55,12 @@ export const CUP_COLOR = {
 };
 // Presentation only. The room's progress still controls access.
 const FREE_CUPS = ['beach', 'snow'];
+const FREE_NOW = ['backyard', 'canyon', 'rooftop', 'tour'];
+
+function priceBadge(key) {
+  if (FREE_CUPS.includes(key)) return 'Free';
+  return FREE_NOW.includes(key) ? 'Free now' : null;
+}
 
 // Cup-less catalogue: the old default green. Exported for the same reason.
 export const CUP_COLOR_FALLBACK = CUP_COLOR.backyard;
@@ -115,18 +118,6 @@ const randomRuns = () => {
   ];
 };
 
-// How much colour a tile's BAND wears; `pct` is how much survives a mix with
-// white. One strength for every tile, picked or not: the pick is the tile's
-// own wash in your livery (controller.css .mode-opt--mine), so the cup's colour only has
-// to name the cup, and a cup is the same colour wherever it appears.
-const BAND_TINT = 60;
-// The PICKED tile is washed whole in the same colour, a step paler than its
-// band so the band still reads on it: the pick is the cup's own colour turned
-// up, and the other tiles stay white. A finger on a tile washes it paler
-// still in that colour, so the press shows what the pick will be; the pick's
-// ring is the colour itself (controller.css, the shared tile rule).
-const PICK_TINT = 34;
-const PRESS_TINT = 16;
 // The schematic's field. Exported, and the one tint here that leaves JS: the
 // display's cup slot paints the same minis, and the C++ ui model serves it as
 // cupFieldTintPct() — tests/ui-model.test.js pins the two equal.
@@ -145,49 +136,6 @@ export function cupTint(cupId, pct) {
 // own fill above, so "belongs to no cup" is one colour everywhere).
 export function neutralTint(pct) {
   return towardWhite(NEUTRAL_COLOR, pct);
-}
-
-// The World Tour's fill: one BAND PER CUP, in the ladder's own order, raked a
-// few degrees off vertical and blended into each other so it reads as one run
-// through the ladder rather than as a progress bar. It is the one random run that is not "any biome" — it races one
-// draw from every cup — and wearing all five colours is the shortest way to say
-// so, next to four tiles each wearing one of them.
-//
-// Not a new idea: the DISPLAY already renders a tour pick as one "?" chip per
-// cup tinted with that cup's colour (native ui_model.cc, PickMode::TOUR), so
-// this is the phone saying what the TV says, out of the same CUP_COLOR table.
-//
-// UNLOCKED cups only, which is what the tour actually races: the authority's cup
-// list for it skips a locked cup outright (ttp_net.cc chooserCups — "the tour's
-// cup count, and so its race count, falls straight out of this list"), and the
-// TV's card filters the same way before drawing its chips (ttp_ui.cc). So the
-// band count IS the race count, and opening a cup visibly adds a band. Counting
-// the locked one would have the tile promise a race that never runs.
-//
-// Below two cups there is nothing to band and it falls back to the neutral grey,
-// which is also what a phone with a one-cup catalogue should show.
-const RAKE = '96deg';
-// How much of a band is spent BLENDING into its neighbour rather than holding
-// its own colour. Hard stops read as a chart — five cups filed side by side —
-// where the tour is one continuous run through all of them, and a soft edge
-// says that. It is deliberately small: this is a seam between two colours, not
-// a wash over them. Most of every band stays flat, which is what keeps the tile
-// countable at arm's length and keeps each cup's colour the one on its own tile
-// in the row above; at half a band and up it stops reading as bands at all.
-// The one place the theme's flat colour is deliberately not flat.
-const BLEND = 0.28;
-function tourBands(cupIds, pct) {
-  if (cupIds.length < 2) return towardWhite(NEUTRAL_COLOR, pct);
-  const step = 100 / cupIds.length;
-  const half = (step * BLEND) / 2;   // each boundary blends `half` into both sides
-  const stops = cupIds.map((id, i) => {
-    // The outer edges do NOT blend — there is nothing beyond them to blend into,
-    // and a band that fades at the tile's own border reads as a print error.
-    const from = i === 0 ? 0 : i * step + half;
-    const to = i === cupIds.length - 1 ? 100 : (i + 1) * step - half;
-    return `${cupTint(id, pct)} ${from.toFixed(2)}% ${to.toFixed(2)}%`;
-  });
-  return `linear-gradient(${RAKE}, ${stops.join(', ')})`;
 }
 
 // Build one schematic <svg>: a wide casing path under a narrower road path (the
@@ -306,7 +254,7 @@ function buildBand({ key, maps, icon }) {
 // are built once per catalogue and re-dressed in place, exactly as the car
 // strip does it (shared/carPicker.js), so the element you press outlives the
 // press.
-function buildTile({ key, label, locked, maps, icon, free }) {
+function buildTile({ key, label, locked, maps, icon, badge }) {
   const btn = document.createElement('button');
   btn.type = 'button';
   btn.className = 'mode-opt';
@@ -325,11 +273,11 @@ function buildTile({ key, label, locked, maps, icon, free }) {
   lab.className = 'mode-opt__name';
   lab.textContent = label;
   btn.appendChild(lab);
-  if (free) {
+  if (badge) {
     const tab = document.createElement('span');
     tab.className = 'mode-opt__tab';
     tab.id = `free-${key}`;
-    tab.textContent = 'Free';
+    tab.textContent = badge;
     btn.appendChild(tab);
     // The aria-label names the cup alone, so the tab is read as its description.
     btn.setAttribute('aria-describedby', tab.id);
@@ -340,17 +288,9 @@ function buildTile({ key, label, locked, maps, icon, free }) {
 // Everything that changes without changing the tile's SHAPE: which mark it
 // wears, what its trail says, and what a tap does. `mine` marks the current pick
 // with its own colour.
-function dressTile(btn, { trail, locked, mine, tint, wash, press, color, canPick, onTap }) {
+function dressTile(btn, { trail, locked, mine, canPick, onTap }) {
   btn.classList.toggle('mode-opt--mine', !!mine);
   btn.classList.toggle('mode-opt--locked', !!locked);
-  // EVERY tile's band wears its cup's colour, so the grid reads as the ladder
-  // it is. A locked cup takes no colour at all: it is not a choice.
-  btn.querySelector('.mode-opt__band').style.background = locked ? '' : tint || '';
-  // Carried on every tile: the press wears --tile-press, the pick the wash and
-  // a ring of --tile-c (controller.css, the shared tile rule).
-  btn.style.setProperty('--tile-wash', wash || '');
-  btn.style.setProperty('--tile-press', press || '');
-  btn.style.setProperty('--tile-c', color || '');
   if (mine) btn.setAttribute('aria-current', 'true');
   else btn.removeAttribute('aria-current');
   btn.disabled = !canPick;
@@ -487,11 +427,7 @@ export function buildModePicker({ gridEl, keyEl, catalog, progress, selection,
       trail: () => (locked ? lockTrail((p && p.unlockDone) || 0, (p && p.unlockNeed) || 0)
         : starRow(starsOf(g.id))),
       mine: !locked && sel.mode === 'cup' && sel.cupId === g.id,
-      free: !locked && FREE_CUPS.includes(g.id),
-      tint: cupTint(g.id, BAND_TINT),
-      wash: cupTint(g.id, PICK_TINT),
-      press: cupTint(g.id, PRESS_TINT),
-      color: cupTint(g.id, 100),
+      badge: priceBadge(g.id),
       // A locked cup is not a choice, but it is the tile a curious player taps:
       // it opens the stars popup, which says what unlocks it. It never picks.
       onTap: locked ? onStarsInfo : () => pick({ mode: 'cup', cupId: g.id })
@@ -501,11 +437,7 @@ export function buildModePicker({ gridEl, keyEl, catalog, progress, selection,
   // read in difficulty order, so anything in front of them cut that order in
   // half. Last, they read as what they are — what you reach for once the named
   // cups aren't what you want.
-  // The tour's own colour is every OPEN cup's, so it needs the ladder the cup
-  // tiles above were just built from.
-  const openCups = groups.filter((g) => !lockedOf(g.id)).map((g) => g.id);
   for (const r of randomRuns()) {
-    const tour = r.key === 'tour';
     tiles.push({
       key: r.key, label: r.label, locked: false, icon: r.icon,
       trail: () => subSpan(r.sub),
@@ -515,13 +447,7 @@ export function buildModePicker({ gridEl, keyEl, catalog, progress, selection,
       // and an unmarked grid is worse than a tile whose label rounds.
       mine: r.key === 'tour' ? sel.mode === 'tour'
         : sel.mode === 'random' && (r.key === 'endless' ? randomRaces === 0 : randomRaces !== 0),
-      // Belonging to no cup, they have no colour of their own: a neutral grey
-      // stands in. The tour belongs to all of them instead, and wears one band
-      // of each.
-      tint: tour ? tourBands(openCups, BAND_TINT) : towardWhite(NEUTRAL_COLOR, 22),
-      wash: tour ? tourBands(openCups, PICK_TINT) : towardWhite(NEUTRAL_COLOR, PICK_TINT),
-      press: tour ? tourBands(openCups, PRESS_TINT) : towardWhite(NEUTRAL_COLOR, PRESS_TINT),
-      color: NEUTRAL_COLOR,
+      badge: priceBadge(r.key),
       // Not filtered on the same pick: every random-family tap deals fresh
       // track(s) on the display, which is the whole gesture.
       onTap: () => pick({ ...r.pick })

@@ -316,3 +316,31 @@ for (const vp of [...LOBBY, { width: 844, height: 390 }]) {
     });
   }
 }
+
+test('the lobby action aligns with the grid and latency stays below the controls', async ({ page }) => {
+  for (const vp of [FLOOR, { width: 844, height: 390 }]) {
+    await page.setViewportSize(vp);
+    for (const scenario of ['lobby-host', 'lobby-race', 'playing', 'playing-buttons']) {
+      await page.goto('/controller/index.html?scenario=' + scenario);
+      const lobby = scenario.startsWith('lobby');
+      await page.waitForSelector(lobby ? '#ready-btn' : '#latency');
+      const bounds = await page.evaluate(lobby => {
+        const box = sel => document.querySelector(sel).getBoundingClientRect();
+        const latency = document.querySelector('#latency');
+        latency.classList.remove('hidden');
+        const button = lobby ? '#ready-btn' : '.drive-controls button';
+        const grid = document.querySelector('.lobby--race') ? '.racelist' : '#carpick';
+        return {
+          offset: lobby ? box(grid).right - box(button).right : 0,
+          gap: box('#latency').top - box(button).bottom,
+          bottom: innerHeight - box('#latency').bottom,
+          right: innerWidth - box('#latency').right
+        };
+      }, lobby);
+      expect(Math.abs(bounds.offset)).toBeLessThan(1);
+      expect(bounds.gap).toBeGreaterThanOrEqual(0);
+      expect(bounds.bottom).toBeLessThan(10);
+      expect(bounds.right).toBeLessThan(12);
+    }
+  }
+});

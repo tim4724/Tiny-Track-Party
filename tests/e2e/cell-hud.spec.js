@@ -1,4 +1,4 @@
-const { test, expect } = require('./helpers');
+const { test, expect, openDisplay, joinController, startRace, waitForRacing } = require('./helpers');
 
 test('split-screen HUD reuses a stable layout and positions replacement cards', async ({ page }) => {
   await page.goto('/?scenario=racing&track=tidepool&players=4');
@@ -83,4 +83,79 @@ test('resizing a held countdown keeps each signal above its driver', async ({ pa
     expect(b.top).toBeGreaterThan(i < 2 ? 0 : 300);
     expect(b.bottom).toBeLessThan(i < 2 ? 300 : 600);
   });
+});
+
+test('two-player side panels show rank and lap without repeating the car', async ({ page }) => {
+  await page.goto('/?scenario=racing&track=powder&players=2');
+  await expect(page.locator('.cell-rank.wing:visible')).toHaveCount(2);
+  await expect(page.locator('.cell-rank img, .race-spare .track-map')).toHaveCount(0);
+  await expect(page.locator('.wing .cell-rank__lap').first()).toContainText('Lap');
+});
+
+test('the three-player minimap follows the live session on the HUD tick', async ({ page, browser }) => {
+  const code = await openDisplay(page);
+  const host = await joinController(browser, code, 'Mia');
+  const theo = await joinController(browser, code, 'Theo');
+  const ava = await joinController(browser, code, 'Ava');
+  await startRace(host, [theo, ava]);
+  await waitForRacing(page);
+  const dots = page.locator('.track-map__driver:visible');
+  await expect(dots).toHaveCount(3);
+  const positions = () => dots.evaluateAll(nodes => nodes.map(dot => dot.style.transform));
+  const start = await positions();
+  await expect.poll(positions).not.toEqual(start);
+  const matches = await page.evaluate(() => {
+    const scene = window.__scene;
+    const cars = window.__session().getSnapshot().cars;
+    return scene._order.map(id => {
+      const read = scene.display.carWorldPosition(id);
+      const pos = cars.find(car => car.id === id).pose.pos;
+      return Math.hypot(read.x - pos.x, read.z - pos.z);
+    });
+  });
+  expect(matches).toHaveLength(3);
+  for (const error of matches) expect(error).toBeLessThan(.001);
+});
+
+test('three-player dots move with the field and the standings slide on an overtake', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await page.goto('/?scenario=racing&track=ribbon&players=3');
+  const dots = page.locator('.track-map__driver');
+  await expect(dots).toHaveCount(3);
+  const positions = () => dots.evaluateAll(nodes => nodes.map(dot => dot.style.transform));
+  const initial = await positions();
+  expect(new Set(initial).size).toBe(3);
+  await expect.poll(positions).not.toEqual(initial);
+  const result = await page.evaluate(async () => {
+    const scene = window.__scene;
+    scene.onFrame = null; // hold the race while feeding two known HUD samples
+    const paint = positions => scene._order.forEach((id, i) =>
+      scene.setCarHud(id, { position: positions[i], lap: 1, totalLaps: 3 }));
+    const rows = [...document.querySelectorAll('.standings > div')];
+    const frame = () => new Promise(requestAnimationFrame);
+    const settle = async () => {
+      await frame();
+      await frame();
+      const moves = rows.flatMap(row => row.getAnimations());
+      await Promise.all(moves.map(move => move.finished));
+      return moves.length;
+    };
+    paint([1, 3, 5]);
+    await settle();
+    paint([3, 1, 5]);
+    const moves = await settle();
+    return {
+      moves,
+      order: rows.map(row => row.getBoundingClientRect().top),
+      colors: rows.map(row => row.style.getPropertyValue('--c')),
+      dots: [...document.querySelectorAll('.track-map__driver')].map(dot => dot.getAttribute('fill'))
+    };
+  });
+  expect(result.moves).toBe(2);
+  expect(result.order[1]).toBeLessThan(result.order[0]);
+  expect(result.order[0]).toBeLessThan(result.order[2]);
+  expect(result.dots).toEqual(result.colors);
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await expect(page.locator('.standings > div').first()).toHaveCSS('transition-duration', '0s');
+  await expect(dots.first()).toHaveCSS('transition-duration', '0s');
 });

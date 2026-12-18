@@ -22,7 +22,7 @@
 // them now is two setters and no stream: cellCards and dividers, latched in
 // _loop and pushed only when they change. No size and no unit — both elements
 // size themselves off the cell, which is already a C++ answer.
-import { placeInstruments, paintSpare, updateStanding } from './racePanels.js';
+import { placeInstruments, paintSpare } from './racePanels.js';
 import { ordinal } from '../shared/format.js';
 import { cssHex, loadBiomes } from '../shared/biomes.js';
 import { CAM, Display, RECT_STRIDE, TAG_STRIDE, assetCache } from './render/Display.js';
@@ -484,6 +484,9 @@ export class Stage {
     this.overlay = o;
     this._spare = document.createElement('div');
     this._spare.className = 'race-spare';
+    this._spare.style.setProperty('--map-tick', HUD_TICK_MS + 'ms');
+    this._updateSpare = null;
+    this._spareDirty = false;
     this._spare.hidden = true;
     o.appendChild(this._spare);
     // Chips and centred cards paint above the moving tags.
@@ -893,7 +896,11 @@ export class Stage {
     if (c.placeEl) {
       const place = ordinal(info.position);
       const lap = `Lap ${info.lap}/${info.totalLaps}`;
-      if (place !== c._placeText) { c._placeText = place; c.placeTextEl.textContent = place; updateStanding(c); }
+      if (place !== c._placeText) { c._placeText = place; c.placeTextEl.textContent = place; }
+      if (this._order.length === 3) {
+        c.position = info.position;
+        this._spareDirty = true;
+      }
       if (lap !== c._lapText) { c._lapText = lap; c.lapTextEl.textContent = lap; }
     }
     // Held-item slot — a fixed reserved square. On a fresh pickup it SLOT-MACHINES
@@ -1051,6 +1058,7 @@ export class Stage {
     if (this._hudHidden) return;
     this._hudHidden = true;
     this._spare.hidden = true;
+    this._updateSpare = null;
     this._hudDirty = true; // the labels are display:none now — re-place on return
     for (const c of this.cars.values()) {
       for (const el of [c.label, c.finishEl, c.placeEl, c.reconnectEl]) {
@@ -1579,13 +1587,21 @@ export class Stage {
       this._scheduleNext();
       return;
     }
+    // Paint all three positions together after the HUD poll, so a pass
+    // moves both rows in a single transition. No per-frame layout reads.
+    if (this._spareDirty && !this._hudDirty) {
+      this._updateSpare?.();
+      this._spareDirty = false;
+    }
     // The grid depends on the seats and the surface. Read it only when the
     // chrome needs placing, keeping layout reads out of the moving tag pass.
     if (!this._hudDirty) { this._paintNameTags(ids); this._scheduleNext(); return; }
     this._hudDirty = false;
     const cells = this._cellRects(ids.length);
     const width = this.container.clientWidth;
-    paintSpare(this._spare, ids.map(id => this.cars.get(id)), cells, this.track);
+    this._updateSpare = paintSpare(this._spare, ids, this.cars, cells, this.track, this.display);
+    this._updateSpare?.();
+    this._spareDirty = false;
     this._hudCells = cells;
     ids.forEach((id, i) => {
       const c = this.cars.get(id);
