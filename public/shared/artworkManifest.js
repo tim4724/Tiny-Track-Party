@@ -41,7 +41,7 @@ export const ARTWORK_FAMILIES = [
   {
     id: 'icon',
     title: 'App icon and favicon',
-    blurb: 'Bolt on a blue racing stripe. The favicon uses a closer crop to keep the silhouette legible at 32 pixels.',
+    blurb: 'Snow Drift pairs a low-angle render of Bolt with an illustrated snow course.',
     bake: 'npm run bake:icon'
   },
   {
@@ -131,7 +131,7 @@ export const ARTWORK = [
         + 'what the card shows. Pick a mask above: what survives the CIRCLE survives every launcher.' },
   { id: 'banner', family: 'launcher', file: 'brand/banner.png', w: 1280, h: 720,
     drawnAt: 320, bake: 'npm run bake:icon',
-    note: 'Bolt leads the pack on Cove. The white backing keeps the Pit Pass wordmark visible at 320×180 dp.' },
+    note: 'The wide Snow Drift illustration adds a second racer and the Pit Pass wordmark.' },
   { id: 'share', family: 'launcher', title: 'Link preview', file: 'brand/web/share.jpg', w: 2400, h: 1260,
     drawnAt: 420, bake: 'npm run bake:icon',
     note: 'A wider crop of the Cove race with room for the title and the lead car.' },
@@ -150,7 +150,7 @@ export const ARTWORK = [
   // ---- the tvOS layered icon ----------------------------------------------
   { id: 'tvicon-400', family: 'tvicon', file: 'brand/tv/icon-front.png', w: 400, h: 240,
     drawnAt: 400, bake: 'npm run bake:icon', layers: 'tv/icon',
-    note: 'The track, boost trail and car move independently as the icon comes into focus.' },
+    note: 'The course, chasing car and Bolt move independently as the icon comes into focus.' },
   { id: 'tvicon-store', family: 'tvicon', file: 'brand/tv/icon-store-front.png', w: 1280, h: 768,
     drawnAt: 420, bake: 'npm run bake:icon', layers: 'tv/icon-store',
     note: 'The App Store stack, 1x only.' },

@@ -8,7 +8,7 @@ const outputs = [
   ['icon/favicon-32.png', 32, 32, 'favicon'],
   ['brand/icon-adaptive-back.png', 432, 432, 'adaptive', 'back'],
   ['brand/icon-adaptive-fore.png', 432, 432, 'adaptive', 'front'],
-  ['brand/banner.png', 1280, 720, 'cover'],
+  ['brand/banner.png', 1280, 720, 'banner'],
   ['brand/web/share.jpg', 2400, 1260, 'cover']
 ];
 
