@@ -1609,6 +1609,8 @@ body.airconsole #close-btn,
 body.airconsole #pause-leave,
 body.airconsole #conn-leave,
 body.airconsole #name-form { display: none; }
-/* The launch's "Free now" tab promises the web's later one-time unlock;
-   AirConsole sells its cups through Hero instead. */
-body.airconsole .mode-opt__tab { display: none; }
+/* The launch's "Free now" tab and "All cups free during launch" pill promise
+   the web's later one-time unlock; AirConsole sells its cups through Hero
+   instead. */
+body.airconsole .mode-opt__tab,
+body.airconsole #lobby .lobby-launch { display: none; }

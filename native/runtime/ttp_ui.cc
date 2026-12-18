@@ -378,6 +378,8 @@ const char* ttp_ui_catalogue_json(void) {
   stars.set("earned", Value::Num(progression::starsEarned(g_progress, cupIds)));
   stars.set("total", Value::Num(progression::starsTotal(cupIds)));
   out.set("stars", std::move(stars));
+  // Present only when true, like a cup's `paid`.
+  if (!ttp_progress_tour_unlocked()) out.set("tourPaid", Value::Bool(true));
   return put(g_bufCatalogue, out);
 }
 
@@ -495,6 +497,10 @@ int ttp_progress_bank(const std::string& cupId, const std::vector<bool>& aiByRan
 }
 
 ttp::Value ttp_progress_value(void) { return progression::serialize(g_progress); }
+
+bool ttp_progress_tour_unlocked(void) {
+  return g_unlockAll || !progression::tourPaywalled(g_freeCups);
+}
 
 bool ttp_progress_cup_unlocked(const std::string& cupId) {
   if (g_unlockAll) return true;

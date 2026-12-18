@@ -121,6 +121,7 @@ export function progressChooser() {
       id: c.id, stars: c.stars, locked: c.locked,
       ...(c.paid ? { paid: true } : c.locked ? { unlockDone: c.unlockDone, unlockNeed: c.unlockNeed } : {})
     })),
-    stars: cat.stars
+    stars: cat.stars,
+    ...(cat.tourPaid ? { tourPaid: true } : {})
   };
 }

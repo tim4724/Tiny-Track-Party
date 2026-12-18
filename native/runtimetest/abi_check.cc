@@ -2629,10 +2629,14 @@ void uiProgression() {
     check(rooftop && json::truthy(rooftop->find("paid")), "the Playroom is paid before its stars count");
     check(!ttp_progress_cup_unlocked("canyon") && ttp_progress_cup_unlocked("beach"),
           "every walk sees the same lock");
+    check(json::truthy(paidCat.find("tourPaid")) && !ttp_progress_tour_unlocked(),
+          "the World Tour is paid behind the paywall");
   }
   ttp_ui_progress_load(nullptr, 1);
   check(ttp_progress_cup_unlocked("canyon"), "unlockAll opens a paid cup too");
   ttp_ui_set_free_cups(0);
+  check(!json::parse_or(ttp_ui_catalogue_json(), Value::Obj()).has("tourPaid"),
+        "without a paywall the catalogue carries no tourPaid");
   ttp_ui_progress_load(nullptr, 0);   // leave a fresh couch for later cases
 }
 

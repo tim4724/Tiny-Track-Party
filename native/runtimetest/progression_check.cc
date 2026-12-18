@@ -117,7 +117,9 @@ int main() {
     check(progression::paywalled("backyard", SHIPPED, 2) && progression::paywalled("canyon", SHIPPED, 2)
               && progression::paywalled("rooftop", SHIPPED, 2),
           "every later cup is paid, the Playroom included");
-    check(!progression::paywalled("tour", SHIPPED, 2), "a mode that is not a cup is never paid");
+    check(!progression::paywalled("tour", SHIPPED, 2), "a mode that is not a cup is never paid as a cup");
+    check(progression::tourPaywalled(2) && !progression::tourPaywalled(0),
+          "the World Tour is paid exactly while a paywall is on");
   }
 
   // ---- banking ----------------------------------------------------------------
