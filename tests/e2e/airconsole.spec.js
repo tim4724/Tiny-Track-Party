@@ -302,6 +302,32 @@ test('AC: screen boots to the lobby, profile-named phones join, a race runs', as
   await expect(page.locator('#lobby')).toBeVisible();
 });
 
+test('AC: the first two cups are free and the rest open while a Hero is in the session', async ({ page }) => {
+  await openAcDisplay(page);
+  const ana = await joinAcController(page, 11, 'Ana', { relay: false });
+  await page.waitForFunction(() => window.__net.cupId === 'beach');
+  await ana.click('#ready-btn');                       // "Select race": the race page
+  const tile = (name) => ana.locator('.mode-opt', { hasText: name });
+  await expect(tile('Snow Cup')).not.toContainText('Hero');
+  for (const name of ['Backyard Cup', 'Canyon Cup', 'Playroom Cup']) await expect(tile(name)).toContainText('Hero');
+
+  // A paid tile offers Hero (AirConsole's own sheet) and picks nothing, and the
+  // display refuses a paid pick sent anyway.
+  await tile('Backyard Cup').click();
+  expect(await ana.evaluate(() => window.__acPremiumAsked)).toBe(1);
+  await page.evaluate(() => window.airconsole.onMessage(11, { type: window.MSG.SELECT_MODE, mode: 'cup', cupId: 'canyon' }));
+  expect(await page.evaluate(() => window.__net.cupId)).toBe('beach');
+  await tile('Snow Cup').click();
+  await page.waitForFunction(() => window.__net.cupId === 'snow');
+
+  // Ana subscribes: the paid cups open on the spot, the Playroom back to its stars.
+  await page.evaluate(() => window.airconsole.triggerPremium(11));
+  await expect(tile('Backyard Cup')).not.toContainText('Hero');
+  await expect(tile('Playroom Cup')).not.toContainText('Hero');
+  await tile('Backyard Cup').click();
+  await page.waitForFunction(() => window.__net.cupId === 'backyard');
+});
+
 test('AC: a hold blocks starts and preserves an Endless Run intermission until release', async ({ page }) => {
   await page.addInitScript(() => { window.__intermissionMs = 2000; });
   await openAcDisplay(page);

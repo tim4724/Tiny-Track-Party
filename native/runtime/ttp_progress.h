@@ -20,5 +20,6 @@ int ttp_progress_bank(const std::string& cupId, const std::vector<bool>& aiByRan
 // The current record as a Value — the persist effect's payload.
 ttp::Value ttp_progress_value(void);
 
-// The lock, honouring the dev unlockAll override. Unknown cup ids are open.
+// The lock: the platform paywall and the star rule, honouring the dev
+// unlockAll override. Unknown cup ids are open.
 bool ttp_progress_cup_unlocked(const std::string& cupId);
