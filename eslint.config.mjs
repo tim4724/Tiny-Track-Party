@@ -82,6 +82,7 @@ export default [
     files: [
       'public/display/display-airconsole.js',
       'public/controller/controller-airconsole.js',
+      'public/controller/ac-debug.js',
     ],
     languageOptions: {
       ecmaVersion: 'latest',

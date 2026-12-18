@@ -12,9 +12,14 @@ set -e
 SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
 PROJECT_DIR="$(dirname "$SCRIPT_DIR")"
 BUILD_DIR="$PROJECT_DIR/build/airconsole"
+# --debug adds the phone's tilt-relay overlay (controller/ac-debug.js) and
+# names the zip -debug; without it the file is not shipped at all.
+DEBUG=0
+SUFFIX=""
+if [ "$1" = "--debug" ]; then DEBUG=1; SUFFIX="-debug"; shift; fi
 # Release builds pass the bare tag. Local builds use the package version.
 APP_VERSION=${1:-$(node -p "require('$PROJECT_DIR/package.json').version")}
-ZIP_FILE="$PROJECT_DIR/build/tiny-track-party-airconsole-$APP_VERSION.zip"
+ZIP_FILE="$PROJECT_DIR/build/tiny-track-party-airconsole-$APP_VERSION$SUFFIX.zip"
 
 echo "Building AirConsole package..."
 
@@ -45,6 +50,13 @@ bake() {
 }
 bake "$BUILD_DIR/display/screen.html" "$BUILD_DIR/screen.html"
 bake "$BUILD_DIR/controller/controller.html" "$BUILD_DIR/controller.html"
+if [ "$DEBUG" = 1 ]; then
+  sed -e 's|\(<script defer src="controller/controller-airconsole.js[^>]*></script>\)|\1\n  <script defer src="controller/ac-debug.js"></script>|' \
+    "$BUILD_DIR/controller.html" > "$BUILD_DIR/controller.html.tmp" && mv "$BUILD_DIR/controller.html.tmp" "$BUILD_DIR/controller.html"
+  grep -q 'controller/ac-debug.js' "$BUILD_DIR/controller.html" || { echo "ERROR: debug overlay not wired" >&2; exit 1; }
+else
+  rm -f "$BUILD_DIR/controller/ac-debug.js"
+fi
 rm -f "$BUILD_DIR/display/screen.html" "$BUILD_DIR/controller/controller.html" \
       "$BUILD_DIR/display/index.html" "$BUILD_DIR/controller/index.html"
 
