@@ -1110,6 +1110,10 @@ body.airconsole .ticket__wordmark {
    over from there. */
 body.airconsole #welcome { display: none; }
 
+/* Nor the phone landing, whatever the screen's size: the screen there is the
+   big screen by definition, and the landing's link would name AirConsole's CDN. */
+body.airconsole #device-choice { display: none; }
+
 /* …which is why the lobby carries the legal footer, and only there: elsewhere
    the welcome board is where anybody sits and reads, and the lobby stays clean.
    It floats bare over the live preview like the wordmark above it, so it wears

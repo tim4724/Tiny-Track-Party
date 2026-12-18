@@ -186,7 +186,7 @@
   };
   AirConsole.prototype.setOrientation = function() {};
   AirConsole.prototype.vibrate = function() {};
-  // The real SDK's constants (airconsole-1.11.0.js), which Haptics.js's
+  // The real SDK's constants (airconsole-1.12.0.js), which Haptics.js's
   // airConsoleBackend reads for every named cue.
   AirConsole.VIBRATE = {
     TYPE: { COMPOSITION: 'composition' },

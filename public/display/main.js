@@ -1368,7 +1368,7 @@ function showResults() {
   // session (a Grand Prix must not stall on an ad at every intermission). That
   // is the results button's own condition: a cup's last race and a single race
   // both end here, an intermission does not. AC rate-limits showAd itself; the
-  // music duck rides onAdShow/onAdComplete in the AC boot branch below.
+  // hold (sim and sound) rides onAdShow/onAdComplete in the AC boot branch below.
   if (window.airconsole && ui.resultsAction(net.flow.handle) !== 'advance') {
     try { window.airconsole.showAd(); } catch (_) {}
   }
@@ -1594,23 +1594,31 @@ if (isPreview) {
   audio.resume();
   net.start();
 
-  // Platform pause (AC menu / connection wobble) rides the same manual-pause
-  // walk the pause button drives — flow.pauseRace validates (live session,
-  // not already paused), and a host pause already standing simply wins: this
-  // resume only lifts what this flag set.
+  // AirConsole's pause (its menu, a connection wobble) and its ad break are one
+  // hold: the race freezes through the same manual-pause walk the pause button
+  // drives (flow.pauseRace validates: live session, not already paused), and
+  // every sound goes silent. A host pause already standing simply wins: the
+  // release only lifts what the hold set. The ad itself is requested in
+  // showResults. The two can overlap, so each source holds on its own and the
+  // last one out releases; a repeated event is a no-op.
+  const acHolds = new Set();
   let acPaused = false;
-  ac.onPause = () => {
-    if (session && !paused) { acPaused = true; pauseRace(); }
+  const acHold = (why) => {
+    if (acHolds.size === 0) {
+      if (session && !paused) { acPaused = true; pauseRace(); }
+      audio.hold(true);
+    }
+    acHolds.add(why);
   };
-  ac.onResume = () => {
+  const acRelease = (why) => {
+    if (!acHolds.delete(why) || acHolds.size > 0) return;
     if (acPaused) { acPaused = false; resumeRace(); }
+    audio.hold(false);
   };
-
-  // The ad break itself is requested in showResults (final results only);
-  // here the music ducks for the ad's duration — resumeMusic no-ops when
-  // nothing was playing.
-  ac.onAdShow = () => { sfx(audioDecide.pauseMusic()); };
-  ac.onAdComplete = () => { sfx(audioDecide.resumeMusic()); };
+  ac.onPause = () => acHold('pause');
+  ac.onResume = () => acRelease('pause');
+  ac.onAdShow = () => acHold('ad');
+  ac.onAdComplete = () => acRelease('ad');
 
   // The couch's star record lives in AirConsole persistent data here, and that
   // hydrates asynchronously — so the boot read above resolved null and loaded a

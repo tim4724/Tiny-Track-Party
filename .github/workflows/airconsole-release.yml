@@ -17,12 +17,10 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v6
-      - uses: actions/setup-node@v6
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
         with:
-          # Plain reproducibility pin, same as test.yml — the zip's content is
-          # the committed tree; Node only runs the entry codegen and sed bakes.
-          node-version: 26
+          node-version-file: .nvmrc
           cache: 'npm'
       - run: npm ci
       # The zip bakes package.json's version into both pages and its own file
