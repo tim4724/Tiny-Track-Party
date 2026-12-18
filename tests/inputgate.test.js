@@ -241,3 +241,28 @@ test('another message on a budgeted link takes the next CONTROL slot', () => {
   assert.equal(gate.decide(sample(0.9), 80, 0), null, 'a flick 30 ms after the pause waits');
   assert.equal(gate.decide(sample(0.9), 90, 0), 'change', 'and goes one floor after it');
 });
+
+test('with two saved slots, a strong change after a quiet moment goes at once, then the floor holds', () => {
+  const gate = new InputGate({ burst: 2 });
+  const send = (s, t) => {
+    const why = gate.decide(sample(s), t, 0);
+    if (why) { gate.markSent(sample(s), t); gate.markAcked(sample(s)); }
+    return why;
+  };
+  assert.equal(send(0, 0), 'change');
+  // Quiet for 200 ms: the bucket refills to its two slots.
+  assert.equal(send(0.9, 200), 'change', 'a flick goes at once');
+  assert.equal(send(-0.9, 210), 'change', '…and its reversal 10 ms later, on the second saved slot');
+  assert.equal(send(0.9, 220), null, 'the slots are spent: the next waits');
+  assert.equal(send(0.9, 250), 'change', 'one floor after the slots ran out');
+});
+
+test('over a second of constant flicking the rate stays at the floor plus the burst', () => {
+  const gate = new InputGate({ burst: 2 });
+  let sent = 0;
+  for (let t = 0; t < 1000; t++) {
+    const s = sample(t % 2 ? 1 : -1);
+    if (gate.decide(s, t, 0)) { gate.markSent(s, t); gate.markAcked(s); sent++; }
+  }
+  assert.ok(sent <= 1000 / 40 + 2, `sent ${sent}`);
+});

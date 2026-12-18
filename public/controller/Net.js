@@ -105,7 +105,11 @@ export class ControllerNet extends GameNet {
     this._lastPong = 0;
     // Gates the sensor-rate CONTROL stream down to what the display doesn't
     // already hold (see InputGate).
-    this.gate = new InputGate();
+    // EXPERIMENT (branch smoothing-off), the same on every platform: raw tilt
+    // needs a dead band over its 1-2 degree wobble, every change may go at the
+    // 40 ms floor (no 100 ms tier), and two saved slots let a strong change go
+    // at once after a quiet moment.
+    this.gate = new InputGate({ steerThreshold: 0.06, sendIntervalMs: 40, burst: 2 });
     // TiltInput starts at zero on a new page and after leaving the room.
     // A socket reconnect or suspension keeps the same running controller.
     this._freshControls = true;
@@ -398,9 +402,9 @@ export class ControllerNet extends GameNet {
     msg.type = type;
     if (FASTLANE_TYPES[type] && this.fastlane && this.fastlane.enqueue(0, msg) === 'p2p') return;
     this.party.sendTo(0, msg);
-    // AirConsole budgets every message a controller sends (25 a second), and
-    // CONTROL alone may use all of it, so this one takes the next CONTROL slot.
-    if (window.airconsole) this.gate.noteOtherSend(Date.now());
+    // Every message spends a slot of the same budget as CONTROL (AirConsole
+    // allows 25 a second), so steering cannot push the link over it.
+    this.gate.noteOtherSend(Date.now());
   }
 
   // Hot-path CONTROL send. Unlike send(), this is GATED: a sample the display

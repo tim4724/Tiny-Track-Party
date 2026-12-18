@@ -165,19 +165,37 @@ export class InputGate {
     this.sendMinIntervalMs = opts.sendMinIntervalMs != null ? opts.sendMinIntervalMs : DEFAULT_SEND_MIN_INTERVAL_MS;
     this.idleMs = opts.idleMs != null ? opts.idleMs : DEFAULT_IDLE_MS;
     this.minResendMs = opts.minResendMs != null ? opts.minResendMs : DEFAULT_MIN_RESEND_MS;
+    // EXPERIMENT (branch smoothing-off): a token bucket in place of the fixed
+    // floor. One token per sendMinIntervalMs, at most `burst` kept, and every
+    // message spends one. A strong change goes the moment a token is there, so
+    // after a quiet moment it need not wait out the floor; the rate stays at
+    // most 1000/sendMinIntervalMs a second plus the burst. burst 1 is the old
+    // fixed floor exactly.
+    this.burst = opts.burst != null ? opts.burst : 1;
+    this._tokens = this.burst;
+    this._tokensAt = -Infinity;
 
     this._acked = null;      // newest sample the display CONFIRMED applying
     this._sent = null;       // newest sample handed to the transport
     this._sentAt = -Infinity; // when that happened; never-sent means no pacing wait
     this._pending = false;   // that send is outstanding (sent, not yet acked)
-    this._otherAt = -Infinity; // the last OTHER message on a budgeted link (noteOtherSend)
   }
 
-  // A link with a total message budget (AirConsole: 25 a second per
-  // controller) counts every message, not just CONTROL. A pause or ping then
-  // takes the next steering slot instead of pushing the link over budget.
+  // Tokens available at `nowMs`, without spending any.
+  _available(nowMs) {
+    if (this._tokensAt === -Infinity) return this.burst;
+    return Math.min(this.burst, this._tokens + (nowMs - this._tokensAt) / this.sendMinIntervalMs);
+  }
+
+  _spend(nowMs) {
+    this._tokens = this._available(nowMs) - 1;
+    this._tokensAt = nowMs;
+  }
+
+  // Every message counts against the link's budget (AirConsole: 25 a second
+  // per controller), not just CONTROL: a pause or ping spends a token too.
   noteOtherSend(nowMs) {
-    this._otherAt = nowMs;
+    this._spend(nowMs);
   }
 
   // Resend cadence for an unacked sample, from the live smoothed RTT.
@@ -190,7 +208,7 @@ export class InputGate {
   // markSent() when the send actually happens, so a dropped or failed transmit
   // doesn't get recorded as confirmed-in-flight.
   decide(sample, nowMs, srttMs) {
-    if (nowMs - this._otherAt < this.sendMinIntervalMs) return null;
+    if (this._available(nowMs) < 1) return null;
     // The display already holds an equivalent value: only the staleness bound
     // can justify spending a packet.
     const matchesAck = !differs(sample, this._acked, this.steerThreshold);
@@ -205,7 +223,7 @@ export class InputGate {
     }
     // Fresh news: how soon it may go depends on how big it is. Strong changes
     // wait only the hard floor; sub-strong drift rides the baseline cadence.
-    const wait = matchesAck || this._isStrong(sample) ? this.sendMinIntervalMs : this.sendIntervalMs;
+    const wait = matchesAck || this._isStrong(sample) ? 0 : this.sendIntervalMs;
     return nowMs - this._sentAt >= wait ? 'change' : null;
   }
 
@@ -222,6 +240,7 @@ export class InputGate {
   markSent(sample, nowMs) {
     this._sent = { s: num(sample.s), b: num(sample.b), u: num(sample.u), h: num(sample.h), d: num(sample.d) };
     this._sentAt = nowMs;
+    this._spend(nowMs);
     this._pending = true;
   }
 

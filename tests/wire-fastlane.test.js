@@ -119,7 +119,7 @@ function pairAndOpen(ctx) {
 // 1. The gated control stream, end to end
 // ---------------------------------------------------------------------------
 
-test('fastlane: a release supersedes an unacknowledged turn at the send floor', async () => {
+test('fastlane: a release supersedes an unacknowledged turn at once, on a saved slot', async () => {
   const ctx = await bringUpLink();
   H.withFakeClock((clock) => {
     const { displayCh } = pairAndOpen(ctx);
@@ -129,9 +129,7 @@ test('fastlane: a release supersedes an unacknowledged turn at the send floor', 
     displayCh.medium = () => 'drop';  // only the return path loses packets
     send(1);
     clock.advance(39);
-    assert.equal(send(0), false);
-    clock.advance(1);
-    assert.equal(send(0), true);
+    assert.equal(send(0), true, 'the phone was quiet before the turn, so a slot is saved');
     clock.flush();
     assert.deepEqual(ctx.applied.map(({ ev }) => ev.s), [0, 1, 0]);
     // The correction also needs confirmation, even though it matches the
