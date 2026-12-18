@@ -510,7 +510,9 @@ html.cam-free #scene { touch-action: none; }
   max-width:95%; font-size:2.6em; letter-spacing:-.04em; font-weight:1000;
   white-space:nowrap; margin-top:.66em;
 }
-.winner-name { overflow:hidden; text-overflow:ellipsis; margin-right:.22em; }
+/* Tight letter spacing leaves the last glyph overhanging its box. Give it
+   room inside the ellipsis clip while preserving the .22em gap to “wins!”. */
+.winner-name { overflow:hidden; text-overflow:ellipsis; padding-right:.1em; margin-right:.12em; }
 #results-list {
   grid-area:list; width:100%; height:calc(45 * var(--u)); align-self:center;
   display:grid; grid-template-rows:repeat(var(--result-rows), minmax(0,1fr)); gap:.37em;
