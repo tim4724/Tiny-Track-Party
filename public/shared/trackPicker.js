@@ -527,16 +527,19 @@ export function buildModePicker({ gridEl, keyEl, catalog, progress, selection,
   // The tour's own colour is every OPEN cup's, so it needs the ladder the cup
   // tiles above were just built from.
   const openCups = groups.filter((g) => !lockedOf(g.id)).map((g) => g.id);
+  // The World Tour races every cup, so a platform that sells cups sells it too.
+  const tourPaid = !!(progress && progress.tourPaid);
   for (const r of randomRuns()) {
     const tour = r.key === 'tour';
+    const paid = tour && tourPaid;
     tiles.push({
-      key: r.key, label: r.label, locked: false, icon: r.icon,
-      trail: () => subSpan(r.sub),
+      key: r.key, label: r.label, locked: paid, icon: r.icon,
+      trail: () => (paid ? paidTrail() : subSpan(r.sub)),
       // The endless tile owns length 0 and the card tile owns every other
       // length, rather than the card matching its own number: the display
       // clamps to the manifest's ceiling and could echo a length no tile sells,
       // and an unmarked grid is worse than a tile whose label rounds.
-      mine: r.key === 'tour' ? sel.mode === 'tour'
+      mine: r.key === 'tour' ? !paid && sel.mode === 'tour'
         : sel.mode === 'random' && (r.key === 'endless' ? randomRaces === 0 : randomRaces !== 0),
       // Belonging to no cup, they have no colour of their own: a neutral grey
       // stands in. The tour belongs to all of them instead, and wears one band
@@ -547,7 +550,7 @@ export function buildModePicker({ gridEl, keyEl, catalog, progress, selection,
       color: NEUTRAL_COLOR,
       // Not filtered on the same pick: every random-family tap deals fresh
       // track(s) on the display, which is the whole gesture.
-      onTap: () => pick({ ...r.pick })
+      onTap: paid ? onPaid : () => pick({ ...r.pick })
     });
   }
 

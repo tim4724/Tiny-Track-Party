@@ -23,3 +23,5 @@ ttp::Value ttp_progress_value(void);
 // The lock: the platform paywall and the star rule, honouring the dev
 // unlockAll override. Unknown cup ids are open.
 bool ttp_progress_cup_unlocked(const std::string& cupId);
+// The World Tour under the platform paywall, likewise honouring unlockAll.
+bool ttp_progress_tour_unlocked(void);

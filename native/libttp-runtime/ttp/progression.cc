@@ -91,6 +91,8 @@ bool paywalled(const std::string& cupId, const std::vector<std::string>& allCupI
   return false;   // not a shipped cup: nothing to sell
 }
 
+bool tourPaywalled(int freeCups) { return freeCups > 0; }
+
 bool bankEligible(const std::string& cupId, const std::vector<std::string>& allCupIds) {
   for (const std::string& id : allCupIds)
     if (id == cupId) return true;
