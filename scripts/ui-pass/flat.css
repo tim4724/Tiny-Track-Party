@@ -1,0 +1,287 @@
+/* Pit Pass, light. The course image and video are the only places for
+   lighting. Interface surfaces use solid fills, ink and flat printed motifs. */
+.flat .game{
+  --paper:#fbfaf4;--panel:#fff;--ink:#172948;--soft:#445c76;--faint:#d6e0e9;--well:#eef3f8;
+  --blue:#145acb;--red:#f44130;--accent:var(--red);--act:#21df8c;--on:#103333;
+  --mint:#e1faec;--mint-ink:#066844;--sky:#e1efff;--sky-ink:#154f9b;--coral:#ffe6dd;
+  --item:#7547d8;--locked:#55677e;--divider:max(.5px,.11cqw) solid #dfe6eb;
+  --unearned:#c3d0de;
+  --outline:max(.5px,.13cqw) solid var(--faint);
+  color:var(--ink);background:var(--paper)
+}
+.flat .game .toy:before,.flat .game .platform:before{content:none}
+.flat .game .mark{filter:none}
+.flat .game .action,.flat .game .circle,.flat .game input,.flat .game textarea{box-shadow:none}
+.flat .game .action:disabled{background:var(--well);color:var(--locked);opacity:1}
+.flat .game .action.stepper{background:#9cd8ff;color:#113e6c}
+.flat .game .action.danger{background:#ff6555;color:#351422}
+.flat .game .action.ghost,.flat .game .circle{border:var(--outline)}
+.flat .game :is(input,textarea):focus{outline:.2cqw solid var(--focus);outline-offset:.1cqw}
+.flat .game .checker{opacity:.065}
+.flat .game .scene{background:#d6edff}
+.flat .game .toy img,.flat .game .island{filter:none}
+.flat .game .stars .missing{color:var(--unearned)}
+.flat .game .stars .earned{color:var(--red)}
+
+/* Real game photographs meet a flat paper edge on both devices. */
+.flat .title-screen .cut{background:var(--paper);border-right:.64cqw solid #ffbdad}
+.flat .title-screen .cut-stripe{width:1.36cqw;border-right:.59cqw solid var(--paper);background:var(--red);right:51.28%}
+.flat .title-track:before,.flat .title-track:after{mask-image:none;opacity:.042}
+.flat .title-screen .players,.flat .title-copy p{color:var(--ink)}
+.flat .title-copy .start-game{background:var(--act);color:var(--on)}
+.flat .title-copy .watch{background:white;border-color:var(--faint)}
+.flat .game .join:before{background:#ffb6a8;border-left:.82cqw solid var(--red)}
+.flat .game .title-screen .watch:focus-visible{outline-offset:.36cqw}
+.flat.tv .game .trailer{background:var(--paper)}
+.flat .game .trailer .circle{background:#fff;color:var(--ink)}
+.flat .game .cover{background:var(--paper)}
+
+/* Lobby. Keep both round-two layouts, but frame the photo with solid
+   continuous paper bands. All names and circuits sit clear of the picture. */
+.flat .lobby{
+  --banner-height:9.83cqw;--sill:15.48cqw;
+  background:var(--paper);color:var(--ink)
+}
+.flat .lobby.paddock{--sill:13.9cqw}
+.flat .lobby.empty{--sill:13.6cqw}
+.flat .game .lobby>.lobby-tint{display:none}
+.flat .game .lobby>.photo,.flat .game .lobby>.scene{
+  inset:var(--banner-height) 0 var(--sill) auto;
+  width:calc(100% - var(--rail) + 1.5cqw);
+  height:calc(100% - var(--banner-height) - var(--sill));
+  object-fit:cover;object-position:50% 8%;
+  clip-path:polygon(0 0,100% 0,100% 96%,0 100%)
+}
+.flat .game .paddock>.photo,.flat .game .paddock>.scene{
+  clip-path:polygon(0 0,100% 0,100% 100%,0 96%);
+  width:calc(100% - var(--rail))
+}
+.flat .lobby .join-rail{background:white}
+.flat .lineup .join-rail:before{background:white;border-right:.57cqw solid #ffbcac}
+.flat .lineup .join-rail:after{width:.82cqw;border-right:.36cqw solid white}
+.flat .paddock .join-rail:before{background:white;border-right:var(--divider)}
+.flat .lobby .ticket .qr{outline:var(--divider)}
+.flat .lobby .ticket .qr.collecting{background:var(--well)}
+.flat .lobby .ticket .hint{color:var(--soft)}
+.flat .lobby .race-plan,.flat .lobby .waiting,.flat .lobby .series .series-top h2,
+.flat .lobby .mini,.flat .game .lobby .shelf,.flat .game .lobby .shelf .locked,.flat .lobby .seat{color:var(--ink)}
+.flat .lobby .race-plan{top:1.92cqw}
+.flat .lobby .series .series-top span,.flat .lobby .mini b,
+.flat .lobby .seat.host .seat-label span:last-child,.flat .lobby .seat.vacant{color:var(--soft)}
+.flat .lobby .seat:not(.host) .seat-label span:last-child{color:var(--mint-ink)}
+.flat .lobby .seat.vacant .seat-no{background:#e2e8ee;color:var(--soft)}
+.flat .lobby .roster .seat{border-top:0}
+.flat .paddock .roster .seat+.seat{border-top:var(--divider)}
+.flat .game .lobby .shelf .missing{color:var(--unearned)}
+.flat .game .lobby .shelf-name,.flat .lobby .minis{border-color:var(--faint)}
+.flat .lobby .shelf-name .ico,.flat .lobby .progress-total .ico-star{color:var(--red)}
+.flat .lobby .series-top>.ico{color:var(--blue)}
+.flat .lobby .room-controls{top:3.26cqw}
+.flat .lobby .top-tools .circle,.flat .lobby .progress-total{background:none;color:var(--ink);border:0}
+.flat .lobby .progress-total:after{background:var(--faint)}
+.flat .lobby .progress-total[aria-expanded=true],.flat .lobby .top-tools .circle:hover,
+.flat .lobby .progress-total:hover{background:#e3effa;color:#214b80}
+.flat .lobby .progress-total[aria-expanded=true] .ico{color:inherit}
+.flat .lineup .roster{bottom:1.97cqw}
+.flat .lineup .seat .toy{height:8.26cqw;width:13.5cqw}
+.flat .lineup .seat-label{gap:.31cqw .67cqw}
+.flat .lineup .seat .seat-label .seat-no{color:#142237}
+.flat .lineup .seat-label b{font-size:2cqw}
+.flat .lobby .late .ico-lock{color:var(--ink)}
+.flat .lobby .late .island{opacity:.14}
+.flat .paddock:not(.empty) .race-plan{top:auto;bottom:2.99cqw}
+.flat .paddock:not(.empty) .lobby-mark{top:2.64cqw}
+.flat .paddock:not(.empty) .lobby-mark .mark .logo-ink{fill:var(--ink);stroke:var(--ink)}
+.flat .paddock:not(.empty) .lobby-mark .mark .logo-red{fill:var(--red);stroke:var(--red)}
+.flat .paddock.empty .race-plan{top:3.26cqw}
+.flat .lobby.empty>.shelf{bottom:2.13cqw}
+.flat .lobby .island{filter:none}
+
+/* White timing plates are readable over sand, snow, asphalt and Playroom
+   plastic. Keep the opaque seat tab and the full-size item in a fixed slot. */
+.flat .game .cell{--glass:white;--dark:var(--ink)}
+.flat .cell .driver,.flat .phone-head .player-name,.flat.phone .game .player-name{
+  background:white;color:var(--ink);border:var(--divider)
+}
+.flat .cell .driver,.flat.phone .game .player-name{border-left:0}
+.flat .cell .driver-no,.flat.phone .player-name strong{color:#101d35}
+.flat .game .cell .timing{background:#edf4fc;color:var(--ink);outline:var(--divider)}
+.flat .cell .timing .type{background:#fff;color:var(--ink);border-left:var(--divider)}
+.flat .cell .lap span,.flat .cell .lap small{color:#385675;opacity:1}
+.flat .cell .pickup.loaded{box-shadow:none;background:#fff;border:.12em solid #ded5fa}
+.flat .cell .pickup.empty-slot{color:#364e6c;border:.11em dashed #f8fcff;background:#ffffffa8}
+.flat .cell .pickup.empty-slot .ico{opacity:.86}
+.flat .cell .steer-rail{background:white;outline:max(.5px,.055cqw) solid #adbed1}
+.flat .cell .steer-rail:after{background:var(--ink);border-radius:1em}
+.flat .dual .wing{background:var(--paper);color:var(--ink);border:none}
+.flat .dual .wing.personal{background:#fff}
+.flat .dual .wing.stats{background:#fafbf6}
+.flat .dual .wing .timing{background:none;outline:0}
+.flat .dual .wing .type{background:none;border-left:0}
+.flat .dual .wing .driver{border:var(--outline);border-left:none}
+.flat .dual .personal .pickup.empty-slot{background:var(--well)}
+.flat .dual .wing .toy{height:8.3cqw;width:13.4cqw}
+.flat .dual.lower .wing{border-top:.18cqw solid #c6d6e0}
+.flat .spare .positions>div:not(.label){border:0}
+.flat .spare .positions .type{color:var(--ink)}
+.flat .lights{background:white;color:var(--ink);outline:var(--outline)}
+.flat .lamps i{background:#d9e3ed}
+.flat .lamps .lit{background:var(--red)}
+.flat .lights.go{background:#c9fbe1;color:#035339}
+.flat .go .lit{background:#09a967}
+.flat .race-card{outline:var(--divider)}
+.flat .reclaim{background:#f9fbf4cc}
+.flat .race-tools{background:white;border:var(--divider)}
+.flat .game .race-tools .circle{background:var(--well);border:none}
+.flat .game .interrupt:before{background:#f4f9ff69}
+.flat .interrupt .dialog-copy{
+  min-width:48cqw;height:100%;isolation:isolate;position:relative;justify-content:center
+}
+.flat .interrupt .dialog-copy:before{
+  content:"";position:absolute;inset:0;background:var(--paper);transform:skewX(-8deg);
+  z-index:-1;border-left:.63cqw solid var(--red);border-right:.63cqw solid #ffbdad
+}
+.flat .interrupt .dialog-copy:after{
+  content:"";position:absolute;inset:0 .63cqw auto;height:3.2cqw;pointer-events:none;
+  transform:skewX(-8deg);translate:3.71cqw;opacity:.055;
+  background:repeating-conic-gradient(var(--ink) 0 25%,transparent 0 50%) 0 0/3.2cqw 3.2cqw;
+}
+.flat .game .dialog-copy .symbol{background:var(--sky);color:var(--sky-ink)}
+.flat .game .pause .symbol{background:var(--coral);color:#d42e15}
+
+/* Results. Each of the podium cars is now an independent illustration,
+   so it follows its driver when the ranking changes. */
+.flat .scores li:first-child{background:var(--mint);color:var(--ink)}
+.flat .scores li:first-child .row-index{background:#a5f2d3;border-color:transparent}
+.flat .scores li:first-child .earned-points{color:var(--mint-ink)}
+.flat .board-list .row-index{background:#f0f3f6;border:0}
+.flat .feature-toy:before{background:var(--sky);transform:skewX(-11deg) rotate(-3deg)}
+.flat .results .callout>.flag{color:var(--red)}
+.flat .results-lead .feature-toy .toy{width:31cqw}
+.flat .results.intermission .feature-toy:before{display:none}
+.flat .results-lead .feature-toy .island{height:92%}
+.flat .game .ceremony,.flat .game .personal-result.cup-final{background:var(--paper)}
+.flat .victory-lines:before,.flat .victory-lines:after{mask-image:none;opacity:.63;width:14%}
+.flat .ceremony .platform{
+  width:76cqw;height:29.54cqw;display:grid;grid-template-columns:1fr 1.14fr 1fr;
+  align-items:end;justify-content:center;gap:.32cqw;margin:0 0 1.55cqw
+}
+.flat .platform .place-label{
+  position:relative;inset:auto;transform:none;width:100%;height:8.55cqw;
+  display:flex;align-items:center;justify-content:center;gap:1.55cqw;
+  border-radius:1.46cqw 1.46cqw .48cqw .48cqw;color:var(--ink)
+}
+.flat .platform .finish-1{order:2;height:13.33cqw;color:#9e271a;background:#ffded1}
+.flat .platform .finish-2{order:1;height:9.55cqw;background:#dbedff}
+.flat .platform .finish-3{order:3;background:#e8e4fc}
+.flat .platform .place-label b{color:#335795}
+.flat .platform .finish-3 b{color:#65499e}
+.flat .platform .finish-1 b{color:#df311d}
+.flat .platform .place-label strong,.flat .platform .place-label span{color:var(--ink)}
+.flat .platform .place-label span{font-size:1.64cqw;font-weight:860;line-height:1.28}
+.flat .platform .finish-1 span{font-size:2cqw}
+.flat .platform .place-label .toy{
+  position:absolute;bottom:calc(100% - 1.24cqw);left:50%;width:19.2cqw;transform:translateX(-50%)
+}
+.flat .platform .finish-2 .toy{transform:translateX(-50%) scaleX(-1)}
+.flat .platform .finish-1 .toy{width:23.54cqw}
+.flat .ceremony .remaining{margin-top:0;margin-bottom:1.75cqw}
+.flat .ceremony .remaining li+li{border-left:var(--outline)}
+.flat .ceremony .prize-cup{transform:none}
+.flat .ceremony .victory-head{height:9.45cqw}
+.flat .ceremony .victory-head p{color:var(--soft)}
+.flat .champion .medal-art .personal-trophy{width:46%;height:62%;top:-1%;right:0}
+.flat .champion .medal-art .toy{height:67%;width:79%;left:-1%}
+.flat .thanks .confetti{clip-path:polygon(0 0,100% 0,100% 100%,0 100%,0 0,26% 15%,26% 85%,74% 85%,74% 15%,26% 15%)}
+
+/* Phone controls and their instructional miniatures share fill colours. */
+.flat.phone .game{
+  --outline:max(.5px,.18cqw) solid var(--faint);
+  --stop-pad:#ff8974;--stop-text:#631c22;--item-pad:#bcabff;--item-text:#382271;
+  --turn-pad:#9ad5ff;--turn-text:#143b77;--rail-fill:#dce7f1;
+}
+.flat .setup button[aria-pressed=true]{box-shadow:none;background:#fff8f4;border-color:transparent}
+.flat .setup button[aria-pressed=true]:after{inset:0;border-width:max(2px,.3cqw);border-radius:calc(var(--radius) - .18cqw)}
+.flat .setup .picked{background:var(--red)}
+.flat .car-tile .picked{left:.86cqw;right:auto}
+.flat .phone-foot .action.stepper{background:var(--turn-pad);color:var(--turn-text)}
+.flat .pips .full{background:#526e8c}
+.flat .kit-swatch:before,.flat .kit-swatch:after{background:#ffffff43}
+.flat .car-tile .toy{width:96%;height:96%;translate:0 6%}
+.flat .car-tile .toy img{object-fit:contain}
+.flat .car-tile>strong{margin-top:.34cqh}
+.flat .mode-grid .mode-tile.locked .mode-art img{filter:none;opacity:.72}
+.flat .mode-grid .mode-tile .mode-art img{height:103%}
+.flat .demo-phone{border-color:#6e8aa4;background:#fff}
+.flat .switches{background:var(--well)}
+.flat .switches button[aria-pressed=true]:enabled,.flat .game .moods button[aria-pressed=true],
+.flat .game .questions button[aria-pressed=true]{
+  background:var(--turn-pad);color:var(--turn-text);border-color:#508ccc
+}
+.flat .settings-main .switches button:disabled[aria-pressed=true]{opacity:1;background:#fff;color:var(--soft)}
+.flat .demo-gauge,.flat .driving .rail{background:var(--rail-fill)}
+.flat .demo-gauge:before,.flat .driving .rail i{background:var(--red)}
+.flat .demo-phone .mini-controls span{background:var(--turn-pad);color:var(--turn-text)}
+.flat .demo-phone .mini-controls .mini-stop{background:var(--stop-pad);color:var(--stop-text)}
+.flat .demo-phone .mini-controls .mini-item{background:var(--item-pad);color:var(--item-text)}
+.flat .driving .rail:before{background:repeating-linear-gradient(90deg,transparent 0 4.8%,#96adc6 4.8% 5.2%)}
+.flat .driving .rail b{background:#234261}
+.flat .pads .pad{background:var(--turn-pad);color:var(--turn-text)}
+.flat .pads .pad.brake{background:var(--stop-pad);color:var(--stop-text)}
+.flat .pads .pad.item{background:var(--item-pad);color:var(--item-text)}
+.flat .pads .pad.item:disabled{background:#e8e8f2;color:#64738d}
+.flat .pads .pad.held{background:#6ab8f4;color:#123962}
+.flat .drive-tilt .pad.brake.held,.flat .braking .pad:not(.item){background:#ff6555;color:#48212c}
+.flat .braking .pad:not(.item) .ico{color:inherit}
+.flat .pads .pad:after{border-color:#ffffff70;background:none}
+.flat .phone-alert.paused .message-art:before{background:var(--sky)}
+.flat .opt-in[aria-pressed=true] i{background:var(--turn-pad);color:var(--turn-text)}
+.flat .game .message-art:before{border-color:#d6e5f4}
+
+/* Round four keeps the flat controls. Only the game models and track
+   photographs carry lighting. Cool white separates the cards and the page. */
+.grid-art .game{
+  --paper:#f4f8ff;--ink:#122548;--soft:#435b7a;--faint:#d2dfef;--well:#eaf1fa;
+  --red:#ff432e;--accent:var(--red);--sky:#dcedff;--act:#19e392
+}
+.grid-art .title-screen .cut,.grid-art .game .join,.grid-art .game .cover{background:white}
+.grid-art .game .checker{color:var(--blue);opacity:.05}
+.grid-art .dual .wing.stats{background:var(--paper)}
+.grid-art .reclaim{background:#f4f8ffcc}
+.grid-art .setup button[aria-pressed=true]{background:white}
+.grid-art .platform .finish-2 .toy{transform:translateX(-50%)}
+.grid-art .platform .place-label{padding-top:.58cqw}
+.grid-art .platform .place-label .toy{bottom:calc(100% - 1.24cqw);width:20.8cqw}
+.grid-art .platform .finish-1 .toy{width:26.3cqw}
+.grid-art .platform .place-label .toy:before{
+  content:"";inset:auto 10% 7% 10%;height:19%;border-radius:50%;
+  background:#96accf52;transform:rotate(-7deg)
+}
+.grid-art .platform .finish-1 .toy:before{background:#e8ae9b52}
+.grid-art .platform .finish-2 .toy:before{transform:rotate(7deg)}
+.grid-art .platform .finish-3 .toy:before{background:#b4a7dd52}
+.grid-art .car-tile .toy{width:106%;height:100%;translate:0 1%}
+.grid-art .lineup .seat .toy{width:14.5cqw;height:8.95cqw}
+.grid-art .lineup .roster{bottom:1.75cqw}
+.grid-art .mode-grid .mode-tile.postcard{
+  padding:0 0 1.8cqh;justify-content:flex-start;gap:0;overflow:hidden
+}
+.grid-art .postcard .mode-art{height:auto;flex:1;min-height:0}
+.grid-art .postcard .mode-art:before{content:none}
+.grid-art .mode-grid .postcard .mode-art img{
+  width:100%;max-width:none;height:100%;object-fit:cover;opacity:1;
+  clip-path:polygon(0 0,100% 0,100% 92%,0 100%)
+}
+.grid-art .postcard .mode-info{margin-top:1.18cqh;gap:.88cqh}
+.grid-art .postcard .picked{outline:.2cqw solid white;right:.92cqw;top:.94cqw}
+.grid-art .postcard.locked .mode-info{color:var(--soft)}
+.grid-art .mode-grid .postcard.locked .mode-art img{opacity:.93}
+
+/* Preserve the island silhouette above the name even on short screens. */
+.platforms .round-cups .mode-tile .mode-art .island{
+  width:96%;max-width:96%;height:109%;translate:0 -1.5%;
+}
+.platforms .round-cups .biome-1{--wash:#c6e4ff}
+.platforms .round-cups .biome-4{--wash:#e6e3fc}
+.platforms .round-cups .mode-tile.locked .mode-art .island{opacity:.94}
+.platforms .round-cups .mode-tile.locked .mode-info strong{color:var(--soft)}

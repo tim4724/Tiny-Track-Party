@@ -1,0 +1,35 @@
+// Stage the approved art independently of the comparison gallery.
+// Usage after the Riptide capture and Blender bake: node scripts/ui-pass/export.mjs
+import fs from 'node:fs';
+import { fileURLToPath } from 'node:url';
+import { drawings } from './illustrations.mjs';
+import identity from './identity.js';
+import protocol from '../../public/shared/protocol.js';
+
+const out = new URL('../../public/assets/pit-pass/', import.meta.url);
+const input = new URL('../../scratch/ui-pass/', import.meta.url);
+fs.mkdirSync(out, { recursive: true });
+
+function write(name, svg) {
+  fs.writeFileSync(new URL(name + '.svg', out),
+    svg.replace('<svg ', '<svg xmlns="http://www.w3.org/2000/svg" ') + '\n');
+}
+function copy(file, name) {
+  fs.copyFileSync(new URL(file + '.webp', input), new URL(name + '.webp', out));
+}
+for (const name of ['bolt', 'cube', 'brake', 'wheel', 'next', 'flag', 'crown', 'scan', 'check',
+  'phone', 'play', 'clock', 'alert', 'offline', 'tv', 'exit']) {
+  const svg = identity.icon(name);
+  write(name, name === 'check' ? svg.replaceAll('currentColor', 'white') : svg);
+}
+write('wordmark', identity.logo(false));
+fs.writeFileSync(new URL('trophy.svg', out), drawings.trophy + '\n');
+copy('captures/welcome-riptide', 'riptide');
+for (const [i, id] of ['beach','snow','backyard','canyon','rooftop'].entries()) {
+  copy('art/platform' + i, id);
+}
+for (const [i, id] of protocol.CAR_MODELS.entries()) {
+  for (const suffix of ['', '-right']) copy('art/grid-car' + i + suffix, id + suffix);
+  copy('art/' + id + '.strip', id + '.strip');
+}
+console.log('Pit Pass artwork in', fileURLToPath(out));
