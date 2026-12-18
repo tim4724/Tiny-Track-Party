@@ -251,8 +251,8 @@ html.app-offer-up body { background: var(--surface); }
 .lobby-top {
   grid-area:top; display:grid; align-items:center; grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);
 }
-.lobby-keys { grid-column:1; justify-self:start; }
-.lobby-me { grid-column:3; position:relative; min-width:0; justify-self:end; }
+.lobby-keys { grid-column:3; justify-self:end; }
+.lobby-me { grid-column:1; position:relative; min-width:0; justify-self:start; }
 .host-crown { display:none; }
 .is-host .host-crown {
   display:block; position:absolute; pointer-events:none; width:clamp(20px,3.3vw,34px); aspect-ratio:32/26;
@@ -337,7 +337,14 @@ html.app-offer-up body { background: var(--surface); }
 }
 :is(.car-opt,.mode-opt):is(:active,.held):enabled { transform:scale(.97); transition:none; }
 :is(.car-opt,.mode-opt):focus-visible { outline:var(--focus-ring); outline-offset:-4px; }
-:is(.car-opt,.mode-opt)[aria-current] { outline:max(2px,.32vw) solid var(--red); outline-offset:min(-2px,-.32vw); }
+.car-opt[aria-current] { outline:max(2px,.32vw) solid var(--red); outline-offset:min(-2px,-.32vw); }
+/* Paint the inside edge last, above both promotional ribbons. The tile's
+   own border keeps the rounded outside edge red without moving its content. */
+.mode-opt[aria-current] { border-color:var(--red); }
+.mode-opt[aria-current]::after {
+  content:''; position:absolute; inset:0; z-index:1; pointer-events:none;
+  border-radius:calc(2vw - max(1px,.12vw)); box-shadow:inset 0 0 0 max(1px,.2vw) var(--red);
+}
 .car-opt:disabled { pointer-events:none; }
 .car-opt:disabled:not([aria-current]) { opacity:.64; }
 .car-opt { justify-content:center; container-type:inline-size; gap:1dvh; padding:1.55dvh 1.25vw; }
@@ -385,7 +392,7 @@ html.app-offer-up body { background: var(--surface); }
 .mode-opt--locked { background:var(--surface-2); color:var(--ink-2); }
 .mode-opt--locked .cup-model { opacity:.94; }
 .mode-opt__tab {
-  position:absolute; left:0; top:0; padding:.12em .85em .12em 1.1em;
+  position:absolute; left:0; top:0; padding:.22em .85em .12em 1.1em;
   font:1000 italic .82em/1.1 var(--font-display); letter-spacing:.04em; text-transform:uppercase;
   background:#16ed9d; color:#073f35; clip-path:polygon(0 0,100% 0,87% 100%,0 100%);
 }
@@ -466,7 +473,7 @@ html.app-offer-up body { background: var(--surface); }
 }
 .drive-controls { display: contents; }
 
-/* Keep the keys on the left and the driver on the right, clear of the
+/* Keep the driver on the left and the keys on the right, clear of the
    centered steering bar. Floating the row leaves the driving pads full size. */
 .hud-top {
   position: absolute; top: 0; left: 0; right: 0; z-index: 2;
@@ -474,7 +481,7 @@ html.app-offer-up body { background: var(--surface); }
   pointer-events: none;               /* the paper between them stays inert */
 }
 .hud-top > * { pointer-events: auto; }
-.hud-btns { margin-right:auto; }
+.hud-btns { margin-left:auto; }
 /* sized with .settings-btn — see there for the 44px floor */
 /* The gear is DRAWN (inline SVG, currentColor) like .pause-glyph/.steer-glyph —
    the old ⚙ text glyph came from whatever system font had it: thin, small and
@@ -698,7 +705,7 @@ html.app-offer-up body { background: var(--surface); }
   min-height:var(--corner-btn); align-items:center;
   padding-inline:max(3vw,var(--edge-left)) max(3vw,var(--edge-right));
 }
-.result-driver { grid-area:1/3; justify-self:end; }
+.result-driver { grid-area:1/1; justify-self:start; }
 .result-meta .results-title { grid-area:1/2; }
 .results-title { margin:0; font-size:min(2.36vw,5dvh); transform:none; text-transform:none; letter-spacing:-.03em; }
 .result-me {
@@ -1333,7 +1340,7 @@ html.app-offer-up body { background: var(--surface); }
 }
 .help-motion-fix em { color: var(--ink); font-style: normal; font-weight: 800; }
 
-/* The corner keys share a pill on the left (theme.css .key-pill) — the
+/* The corner keys share a pill on the right (theme.css .key-pill) — the
    lobby's gear + X (behind the race page's star count) and the race's gear +
    pause — and the X alone on the screens with no gear. ONE rule, because they
    are the same control in the same corner on consecutive screens — the name
@@ -1353,13 +1360,11 @@ html.app-offer-up body { background: var(--surface); }
   font-size: 1.5rem; line-height: 1;
 }
 
-/* Keep name entry clear of the wordmark. Once joined, the driver
-   occupies the right corner and the exit sits on the left. */
+/* Keep the standalone close button in the same corner as the lobby exit. */
 #close-btn {
   position: fixed; z-index: 14;   /* over the screens (z 1), under every popup (15+) */
   top: var(--edge-top); right: max(3vw,var(--edge-right));
 }
-body:has(#results:not(.hidden)) #close-btn { left:max(3vw,var(--edge-left)); right:auto; }
 /* …and every X is GONE while any dialog is up: a player reaches for an X in
    the corner to close the dialog, and this one would leave the game. Every
    popup, the pause overlay and #conn (which carries its own "Exit to start").

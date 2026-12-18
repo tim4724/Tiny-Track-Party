@@ -277,14 +277,14 @@ for (const vp of LOBBY) {
         const N = document.querySelector(n), B = document.querySelector(b);
         const nb = N.getBoundingClientRect(), bb = B.getBoundingClientRect();
         return { font: getComputedStyle(N).fontSize, nameH: Math.round(nb.height),
-          nameTop: Math.round(nb.top), nameRight: Math.round(innerWidth - nb.right),
+          nameTop: Math.round(nb.top), nameLeft: Math.round(nb.left),
           btnW: Math.round(bb.width), btnH: Math.round(bb.height) };
       }, [nameSel, btnSel]);
     };
     const lobby = await read('lobby-host', '.lobby-me__name', '.settings-btn');
     const race = await read('playing', '.hud-name', '.hud-btns .icon-btn');
     expect(race).toEqual(lobby);
-    expect(lobby.nameRight).toBeLessThan(vp.width * .05);
+    expect(lobby.nameLeft).toBeLessThan(vp.width * .05);
     expect(lobby.nameTop).toBeLessThan(24);
     for (const screen of ['finished', 'results', 'intermission', 'cup-podium-settled']) {
       expect(await read(screen, '.result-driver', '#close-btn'), screen).toEqual(lobby);
@@ -296,8 +296,8 @@ for (const vp of LOBBY) {
 
 // .hud-top floats over the HUD rather than taking a row of it, so the identity
 // row and the steer bar MAY meet — an accepted trade, not a promise. What is
-// pinned is that it stays theoretical: the sticker is far right and the buttons
-// far left while the bar is centred, so nothing a driver reads or presses is
+// pinned is that it stays theoretical: the sticker is far left and the buttons
+// far right while the bar is centred, so nothing a driver reads or presses is
 // ever actually covered.
 for (const vp of [...LOBBY, { width: 844, height: 390 }]) {
   const at = `${vp.width}x${vp.height}`;

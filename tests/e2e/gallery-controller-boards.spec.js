@@ -118,6 +118,25 @@ test('phone cup final: reports the CUP once the TV has revealed it', async ({ pa
   await expect(page.locator('#newgame-btn')).toHaveText('New game');
 });
 
+test('the selected race border paints above the Free and Free now ribbons', async ({ page }) => {
+  await page.goto(`${CONTROLLER}lobby-race&color=1`);
+  for (const mode of ['beach', 'backyard', 'tour']) {
+    const tile = page.locator(`[data-mode="${mode}"]`);
+    await tile.locator('.mode-opt__tab').click();
+    await expect(tile).toHaveAttribute('aria-current', 'true');
+    const frame = await tile.evaluate(el => {
+      const edge = getComputedStyle(el, '::after');
+      const tab = getComputedStyle(el.querySelector('.mode-opt__tab'));
+      return {
+        above: Number(edge.zIndex) > (parseInt(tab.zIndex, 10) || 0),
+        sameColor: edge.boxShadow.includes(getComputedStyle(el).borderTopColor),
+        pointerEvents: edge.pointerEvents
+      };
+    });
+    expect(frame).toEqual({ above: true, sameColor: true, pointerEvents: 'none' });
+  }
+});
+
 // The RACE page's progression dressings — same contract as the boards above:
 // each assertion pins something only the right `progress` payload can produce
 // (a renamed field degrades to a starless, lock-less picker rather than throw).
