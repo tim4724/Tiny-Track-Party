@@ -2973,7 +2973,7 @@ void TtpRenderer::renderSkids(const TtpFrameInput& input, const TtpCarInput* car
             }
             ly.dirty.push_back(r);
         };
-        // A slick's spill (buildSpillLayer): a car that spins out on one
+        // A slick's spill (buildSpillLayer): a car that drives through one
         // carries its colour on all four tyres for kSpillTravel of travel,
         // printing even where it rolls clean, fading over the last part.
         constexpr float SPILL_PEAK = 0.85f;
@@ -2988,24 +2988,21 @@ void TtpRenderer::renderSkids(const TtpFrameInput& input, const TtpCarInput* car
             const float spd = c.spd; // NORMALIZED v/vmax, like the JS snapshot
             const bool scrub = c.scrub > 0.5f;
             const bool spinning = std::fabs(c.spin) > 0.05f;
-            // Spill: picked up while spinning inside a slick, used up by the
-            // distance the car covers (a teleport uses it all), never printed
-            // in the air. `spin` carries drift slip too, so the test is the
-            // sim's own hit circle (a hair over, for the projection) rather
-            // than a wider one a drift could skirt.
+            // Spill: picked up on the deck inside a slick, whether or not the
+            // car spins out (a monster truck rolls straight through), used up
+            // by the distance the car covers (a teleport uses it all), never
+            // printed in the air. The test is the sim's own hit circle, a hair
+            // over because a frame samples the path coarser than the sim does.
             float spillPeak = 0;
             SpillCarry* carry = mSpillWins.empty() ? nullptr : &mSpillCarry[i];
             if (carry) {
                 const float3 at{ c.pos.x, c.pos.y, c.pos.z };
                 if (carry->left > 0) carry->left -= length(at - carry->at);
                 carry->at = at;
-                if (spinning) {
-                    int hint = mDecalProjHint.size() > i ? mDecalProjHint[i] : -1;
-                    float cs = 0, cl = 0;
-                    mTrack->project(at, float3{ c.up.x, c.up.y, c.up.z }, cs, cl, &hint);
+                if (c.airborne < 0.5f) {
                     for (size_t k = 0; k < mSpillWins.size() && k < mTrack->oils.size(); k++) {
                         const TrackBin::Oil& o = mTrack->oils[k];
-                        const float ds = wrapS(cs - o.s), dl = cl - o.lat;
+                        const float ds = wrapS(c.trackS - o.s), dl = c.trackLat - o.lat;
                         if (ds * ds + dl * dl < o.radius * o.radius * 1.1f) {
                             carry->win = (int) k;
                             carry->left = kSpillTravel;

@@ -453,8 +453,8 @@ decided in `TtpRenderer::init`. Any backend with one slot is unchanged.
 
 **A slick's SPILL is a second ink layer, never a channel on the rubber.** A
 biome's own slick (`Theme::slick`) leaves its colour on the tyres of a car that
-spins out on it. Paint can only land in the stretch after a slick, so `mSpill`
-covers just those windows, packed along x on the rubber's rows and s density
+drives through it, spinning or not. Paint can only land in the stretch after a
+slick, so `mSpill` covers just those windows, packed along x on the rubber's rows and s density
 (`buildSpillLayer`), and a car carries it for a fixed DISTANCE, so a print can
 never leave its window. It costs a few hundred texels of width per slick; a
 second channel would have doubled the lap-wide layer. Both layers are one
