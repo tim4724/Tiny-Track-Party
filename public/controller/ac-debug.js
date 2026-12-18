@@ -49,6 +49,15 @@
       + ' max ' + Math.round(s[s.length - 1]) + ' ms';
   }
 
+  // Which way up the page is, and what TiltInput makes of it (window.__tilt).
+  function view() {
+    var so = screen.orientation || {}, t = window.__tilt;
+    return 'screen ' + (so.type || '?') + ' ' + (so.angle === undefined ? '?' : so.angle) + '\u00b0'
+      + ' legacy ' + window.orientation + ' | page ' + innerWidth + 'x' + innerHeight
+      + (t ? (t._pageTurned() ? ' TURNED by AirConsole' : '') + '\nread as ' + t._screenAngle() + '\u00b0'
+        + '  steer ' + t._sensorSteer().toFixed(2) : '');
+  }
+
   document.addEventListener('DOMContentLoaded', function () {
     var box = document.createElement('pre');
     box.style.cssText = 'position:fixed;left:4px;bottom:4px;z-index:2147483647;margin:0;'
@@ -66,6 +75,9 @@
         + 'gaps between changes: ' + gapStats() + '\n'
         + 'alpha ' + fmt(p.alpha) + ' beta ' + fmt(p.beta) + ' gamma ' + fmt(p.gamma)
         + ' | x ' + fmt(p.x) + ' y ' + fmt(p.y) + ' z ' + fmt(p.z) + '\n'
+        // Android's app also relays the browser's untouched angles; iOS's does not.
+        + (typeof p.rawBeta === 'number' ? 'raw beta ' + fmt(p.rawBeta) + ' gamma ' + fmt(p.rawGamma) + '\n' : 'no raw angles\n')
+        + view() + '\n'
         + 'hasFocus ' + document.hasFocus() + '  active ' + (document.activeElement || {}).tagName;
     }, 250);
   });
