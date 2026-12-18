@@ -621,7 +621,8 @@ function modeInCatalog(m) {
   if (!m) return false;
   const locked = lockedCupIds();
   if (m.mode === 'random') return true;
-  if (m.mode === 'tour') return trackCatalog.some((t) => t.cup); // needs cups to tour
+  if (m.mode === 'tour') return !(progressData && progressData.tourPaid)
+    && trackCatalog.some((t) => t.cup);   // needs cups to tour, and not sold
   if (m.mode === 'cup') return !locked.has(m.cupId) && trackCatalog.some((t) => t.cup === m.cupId);
   return false;
 }
@@ -638,6 +639,9 @@ function maybeAutoSelectMode() {
   // A saved cup can arrive after the initial pick, or unlock when the
   // screen receives another controller's record. Only replace our default.
   if (acDefaultPick && !startPending && modeInCatalog(storedMode())) selectedMode = null;
+  // A lock can close under the pick we hold (AirConsole's last Hero leaving):
+  // the display would refuse to start it, so fall back to an open one.
+  if (selectedMode && !startPending && !modeInCatalog(selectedMode)) selectedMode = null;
   if (!selectedMode) {
     const stored = storedMode();
     // The first UNLOCKED cup — auto-picking a locked one would send a pick the

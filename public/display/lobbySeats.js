@@ -226,7 +226,13 @@ export function renderCupShelf(shelfEl, cups, stars) {
     // the rail is too narrow to spend width on it.
     nm.textContent = (c.name || '').replace(/ Cup$/, '');
     row.appendChild(nm);
-    if (c.locked) {
+    if (c.paid) {
+      // A cup the platform sells (AirConsole: Hero) has no star progress.
+      const paid = document.createElement('span');
+      paid.className = 'starcount';
+      paid.textContent = 'Hero';
+      row.appendChild(paid);
+    } else if (c.locked) {
       row.appendChild(starCount(c.unlockDone || 0, c.unlockNeed || 0));
     } else {
       row.appendChild(starRow(c.stars || 0));

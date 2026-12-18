@@ -809,6 +809,12 @@ const char* ttp_race_start_live_json(int roomHandle, int sceneReady, double seed
   race::StartResult r = race::startRace(si);
   if (r.action != race::StartAction::LAUNCH)
     return put(g_bufStart, refuse(race::key(r.reason)));
+  // A lock can CLOSE under a pick already made (AirConsole's last Hero
+  // leaving), and the pick walk only judged it when it was made. A pick that
+  // is locked now has nothing it may race.
+  if ((si.mode == "cup" && si.cupId.has && !ttp_progress_cup_unlocked(si.cupId.v))
+      || (si.mode == "tour" && !ttp_progress_tour_unlocked()))
+    return put(g_bufStart, refuse("no-track"));
   const int need = race::drawsNeeded(si.mode, si.randomRaces);
   if (si.mode == "tour") {
     // The World Tour draws per UNLOCKED cup, in cup order — race 1 is the
