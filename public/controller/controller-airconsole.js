@@ -78,6 +78,35 @@ if (window.AirConsole && window.AirConsoleAdapter && window.AirConsoleStorage) {
   // -webkit-touch-callout handles iOS.
   document.addEventListener('contextmenu', function (e) { e.preventDefault(); }, true);
 
+  // TEMPORARY: a 3 s strip chart of steering, -1 at the bottom to 1 at the
+  // top. The display bootstrap draws the same chart of what ARRIVES there.
+  function steerGraph(where) {
+    var cv = document.createElement('canvas');
+    cv.width = 300; cv.height = 90;
+    cv.style.cssText = 'position:fixed;' + where + ';z-index:2147483647;width:300px;height:90px;'
+      + 'background:rgba(0,0,0,.7);border-radius:4px;pointer-events:none';
+    document.body.appendChild(cv);
+    var g = cv.getContext('2d');
+    return function (now, line, dots, label) {
+      var x = function (t) { return 300 - (now - t) / 10; };
+      var y = function (s) { return 45 - s * 40; };
+      g.clearRect(0, 0, 300, 90);
+      g.strokeStyle = 'rgba(255,255,255,.25)';
+      g.beginPath(); g.moveTo(0, 45); g.lineTo(300, 45); g.stroke();
+      if (line.length) {
+        g.strokeStyle = '#0f0';
+        g.beginPath();
+        line.forEach(function (p, i) { if (i) g.lineTo(x(p.t), y(p.s)); else g.moveTo(x(p.t), y(p.s)); });
+        g.stroke();
+      }
+      g.fillStyle = '#ff0';
+      dots.forEach(function (p) { g.fillRect(x(p.t) - 1.5, y(p.s) - 1.5, 3, 3); });
+      g.fillStyle = '#fff';
+      g.font = '10px monospace';
+      g.fillText(label, 4, 10);
+    };
+  }
+
   // TEMPORARY debug overlay — remove before the AirConsole submission. The SDK
   // relay sometimes delivers only null fields (reported to AirConsole
   // 2026-10-02), and on a real device this readout is the only way to tell that
@@ -91,7 +120,11 @@ if (window.AirConsole && window.AirConsoleAdapter && window.AirConsoleStorage) {
     var windowCalls = 0, windowChanges = 0, callRate = 0, changeRate = 0;
     var rtts = [];
     var windowSent = 0, sentRate = 0;
-    window.__acController.noteControlSent = function () { windowSent++; };
+    var sentDots = [];   // {t, s}: every steering message that left, for the graph
+    window.__acController.noteControlSent = function (s) {
+      windowSent++;
+      sentDots.push({ t: performance.now(), s: s });
+    };
     window.__acController.noteMotion = function (data) {
       calls++;
       windowCalls++;
@@ -121,6 +154,18 @@ if (window.AirConsole && window.AirConsoleAdapter && window.AirConsoleStorage) {
         + 'padding:2px 6px;font:10px/1.3 monospace;color:#0f0;background:rgba(0,0,0,.7);'
         + 'border-radius:4px;pointer-events:none;white-space:pre';
       document.body.appendChild(box);
+      // The last 3 s: the phone's own steering as a line (what its bar shows)
+      // and every message sent as a dot (what the TV can know).
+      var graph = steerGraph('left:4px;bottom:88px');
+      var line = [];
+      (function frame() {
+        var now = performance.now();
+        if (window.__tilt) line.push({ t: now, s: window.__tilt.state.steer });
+        while (line.length && now - line[0].t > 3000) line.shift();
+        while (sentDots.length && now - sentDots[0].t > 3000) sentDots.shift();
+        graph(now, line, sentDots, 'phone: line = its tilt, dots = sent');
+        requestAnimationFrame(frame);
+      })();
       setInterval(function () {
         var p = last || {};
         box.textContent = 'onDeviceMotion ' + calls + ' (numeric ' + numeric + ')\n'

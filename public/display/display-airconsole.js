@@ -164,6 +164,7 @@ if (window.AirConsole && window.AirConsoleAdapter) {
   // many steering messages arrive per second and the longest gap between two,
   // to tell AirConsole queueing them from the phone not sending them.
   let windowCount = 0, windowGap = 0, lastAt = 0, readout = '';
+  const arrived = [];   // {t, s}: every steering message that arrived, for the graph
   function countSteering() {
     const deliver = airconsole.onMessage;
     airconsole.onMessage = function (from, data) {
@@ -172,6 +173,7 @@ if (window.AirConsole && window.AirConsoleAdapter) {
         if (lastAt) windowGap = Math.max(windowGap, now - lastAt);
         lastAt = now;
         windowCount++;
+        arrived.push({ t: now, s: data.s });
       }
       deliver(from, data);
     };
@@ -182,6 +184,38 @@ if (window.AirConsole && window.AirConsoleAdapter) {
       + 'padding:4px 8px;font:14px/1.3 monospace;color:#0f0;background:rgba(0,0,0,.7);'
       + 'border-radius:4px;pointer-events:none;white-space:pre';
     document.body.appendChild(box);
+    // The last 3 s of what arrived, -1 at the bottom to 1 at the top: a dot per
+    // message, joined as steps (what the TV holds between messages). Compare
+    // with the phone's chart of what it sent.
+    const cv = document.createElement('canvas');
+    cv.width = 450; cv.height = 135;
+    cv.style.cssText = 'position:fixed;right:8px;bottom:40px;z-index:2147483647;width:450px;height:135px;'
+      + 'background:rgba(0,0,0,.7);border-radius:4px;pointer-events:none';
+    document.body.appendChild(cv);
+    const g = cv.getContext('2d');
+    (function frame() {
+      const now = performance.now();
+      while (arrived.length && now - arrived[0].t > 3000) arrived.shift();
+      const x = (t) => 450 - (now - t) * 0.15;
+      const y = (s) => 67 - s * 60;
+      g.clearRect(0, 0, 450, 135);
+      g.strokeStyle = 'rgba(255,255,255,.25)';
+      g.beginPath(); g.moveTo(0, 67); g.lineTo(450, 67); g.stroke();
+      g.strokeStyle = '#0f0';
+      g.beginPath();
+      arrived.forEach((p, i) => {
+        if (i) g.lineTo(x(p.t), y(arrived[i - 1].s));
+        if (i) g.lineTo(x(p.t), y(p.s)); else g.moveTo(x(p.t), y(p.s));
+      });
+      if (arrived.length) g.lineTo(450, y(arrived[arrived.length - 1].s));
+      g.stroke();
+      g.fillStyle = '#ff0';
+      arrived.forEach((p) => g.fillRect(x(p.t) - 2, y(p.s) - 2, 4, 4));
+      g.fillStyle = '#fff';
+      g.font = '13px monospace';
+      g.fillText('TV: dots = steering arrived (all phones)', 6, 15);
+      requestAnimationFrame(frame);
+    })();
     setInterval(function () {
       readout = 'steering recv/s ' + windowCount + '  longest gap ' + Math.round(windowGap) + ' ms';
       box.textContent = readout;
