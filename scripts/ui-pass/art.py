@@ -431,6 +431,11 @@ def platform(index, track=None):
             corners = [o.matrix_world @ Vector(v) for o in group.children_recursive if o.type=='MESH' for v in o.bound_box]
             span = max(max(p[i] for p in corners)-min(p[i] for p in corners) for i in [0,1])
             group.scale *= min(1, width / span)
+            if model == 'avalanche-peaks-east':
+                # Compress the mountain into the back of the disc so its
+                # snowfield stops behind the depot and its peak clears the roof.
+                group.scale.y *= .5
+                group.scale.z *= 1.86
     elif index==0:
         # Driftwood's light station without the full road tunnel.
         prop('set-lighthouse-dune',.13,.14,1.2,-79,
