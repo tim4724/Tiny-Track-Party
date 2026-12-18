@@ -2042,10 +2042,10 @@ body:has(#settings-overlay:not(.hidden), #motion-overlay:not(.hidden),
   .car-opt__stats { display: none; }
 }
 
-/* ---- AirConsole (controller.html) ---- There is no name screen to exit to
-   (AC owns identity and leaving), so the conn overlay keeps its retry but
-   drops the exit. Nor is there a name to type: the form is gone from first
-   paint, before main.js (a deferred module) could hide it, so it never flashes.
-   The name screen itself stays as the surface the phone waits on (main.js). */
+/* AirConsole owns identity and leaving. Keep the name screen's status line
+   while waiting for the screen, but hide the form from the first paint. */
+body.airconsole #lobby-close,
+body.airconsole #close-btn,
+body.airconsole #pause-leave,
 body.airconsole #conn-leave,
 body.airconsole #name-form { display: none; }

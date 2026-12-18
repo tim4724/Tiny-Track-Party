@@ -5,15 +5,15 @@
 # asset referenced relatively — which the committed entries already are (see
 # scripts/gen-airconsole-html.mjs); this script's own work is baking the
 # serve-time placeholders the dev server normally substitutes, and pruning the
-# trees down to what the two pages actually reach. There is no bundler in this
-# repo: the pages ship as the same individual files the web serves.
+# trees down to what the two pages actually reach.
 
 set -e
 
 SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
 PROJECT_DIR="$(dirname "$SCRIPT_DIR")"
 BUILD_DIR="$PROJECT_DIR/build/airconsole"
-APP_VERSION=$(node -e "console.log(require('$PROJECT_DIR/package.json').version)")
+# Release builds pass the bare tag. Local builds use the package version.
+APP_VERSION=${1:-$(node -p "require('$PROJECT_DIR/package.json').version")}
 ZIP_FILE="$PROJECT_DIR/build/tiny-track-party-airconsole-$APP_VERSION.zip"
 
 echo "Building AirConsole package..."
@@ -116,15 +116,14 @@ fi
 # Favicons belong to the top document — the AC iframe can't surface them.
 rm -rf "$BUILD_DIR/assets/icon"
 
-# Store and gallery art: the galleries are not in the zip, and the one page
-# picture under brand/ is the phone landing's, which never shows on AirConsole
-# (display.css; gen-airconsole-html.mjs drops its preload).
+# The generator strips the phone landing's picture and the trailer source.
 rm -rf "$BUILD_DIR/assets/artwork" "$BUILD_DIR/assets/shots" "$BUILD_DIR/assets/brand"
-
-# The trailer plays from the welcome board, which never shows in AC (the lobby
-# is the boot screen), and its <video> is preload="none", so nothing ever asks
-# for it there. 11 MB the upload doesn't need.
 rm -rf "$BUILD_DIR/assets/trailer"
+rm -f "$BUILD_DIR/controller/paperballoon-controller.webp"
+
+# Web Audio synthesizes cues in display/audio/cues.js. Only the native TV
+# shells play the baked WAVs. The two recorded OGG samples stay.
+rm -rf "$BUILD_DIR/assets/audio/cues"
 
 # Dev-only modules the AC pages never load: each is a dynamic import behind a
 # gate the AirConsole iframe can't satisfy — a query param (?scenario= gallery,
@@ -135,12 +134,11 @@ rm -f "$BUILD_DIR/display/TestHarness.js" "$BUILD_DIR/display/DebugSolo.js" \
       "$BUILD_DIR/controller/TestHarness.js" "$BUILD_DIR/controller/NetStats.js" \
       "$BUILD_DIR/shared/debugPanel.js" "$BUILD_DIR/shared/debugPanel.css"
 
-# Docs and build-time records nothing at runtime reads. License and credit
-# files (OFL, Kenney, CREDITS.txt, engine_loop.LICENSE.txt) deliberately stay.
+# BlobStore uses the stamp's sourceHash for cross-launch cache hits.
+test -s "$BUILD_DIR/display/engine/native/BUILD_STAMP.json"
+# License and credit files travel with the game.
 find "$BUILD_DIR" -name CLAUDE.md -delete
-rm -f "$BUILD_DIR/display/engine/native/BUILD_STAMP.json" \
-      "$BUILD_DIR/shared/design-tokens.json" \
-      "$BUILD_DIR/assets/audio/cues/manifest.json" \
+rm -f "$BUILD_DIR/shared/design-tokens.json" \
       "$BUILD_DIR/assets/audio/music/SOURCES.json"
 
 cd "$BUILD_DIR"

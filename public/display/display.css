@@ -1396,6 +1396,8 @@ html.chrome-idle #corner-btns { opacity: 0; pointer-events: none; }
    AC iframe. */
 body.airconsole #qr,
 body.airconsole .ticket__urlbox,
+body.airconsole #pause-newgame,
+body.airconsole #results-newgame,
 body.airconsole #fullscreen-btn { display: none; }
 
 /* Without the QR the ticket would be a near-empty sticker card floating

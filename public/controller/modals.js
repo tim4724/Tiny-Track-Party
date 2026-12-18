@@ -108,8 +108,10 @@ function refreshSettingsCard() {
 // The snapshot moved something the open card renders — host handover, or the
 // display's own mute button flipping soundOn. No-op while the card is closed
 // (openSettings re-syncs anyway).
-export function refreshSettingsState() {
-  if (settingsOpen()) refreshSettingsCard();
+export function refreshSettingsState({ prefsLoaded = false } = {}) {
+  if (!settingsOpen()) return;
+  if (prefsLoaded && el('settings-card').classList.contains('is-intro') && helpSeen()) closeSettings();
+  else refreshSettingsCard();
 }
 
 // motionState moved (main.js onMotionState) — the background delivery verdict,
@@ -138,6 +140,7 @@ function openSettings(intro = false) {
 }
 
 function closeSettings() {
+  if (window.airconsole && el('settings-card').classList.contains('is-intro')) markHelpSeen();
   el('settings-overlay').classList.add('hidden');
   if (!motionOpen()) setBackgroundInert(false);   // un-inert BEFORE restoring focus
   restoreFocus(_settingsReturnFocus); _settingsReturnFocus = null;
@@ -152,7 +155,9 @@ function setDemoNames(name) {
 function maybeAutoShowSettings() {
   if (inScenario() || helpSeen() || settingsOpen()) return;
   openSettings(true);    // show first, THEN stamp — a throw before it shows can't burn the once
-  markHelpSeen();
+  // A late AirConsole read must still be able to tell us this is a
+  // returning player. Stamp on dismissal there.
+  if (!window.airconsole) markHelpSeen();
 }
 
 // ---- Motion-blocked popup ----

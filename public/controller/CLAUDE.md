@@ -63,15 +63,17 @@ gets pinned.
 
 Both have already cost shipped bugs; each one's mechanism is commented where it
 was fixed, not restated here.
+
 ## AirConsole (controller.html)
 
 `controller-airconsole.js` is a classic script only the generated
 `controller.html` loads: it re-points `window.PartyConnection` at the adapter
-and `window.PartyFastlane` at a stub before the modules capture them, installs
+and clears `window.PartyFastlane` before the modules capture them, installs
 the AC-backed pref shim, and hands `main.js` the platform surface
-(`window.__acController`: ready promise, nickname, SDK haptics). The few
-in-module gates test `window.airconsole`: no suspend/resume teardown, no
-history, no self-leave on popstate.
+(`window.__acController`: ready promise, nickname, SDK haptics). The entry's
+`body.airconsole` keeps the phone off the relay even if the SDK fails.
+The platform owns navigation and leaving. Load preferences once on ready
+and account for a lobby that was already open when they arrived.
 
 **TILT THERE IS THE SDK's `device_motion` RELAY, permanently.** The game is a
 cross-origin iframe and no AC embedder delegates the motion sensors to it, so
@@ -89,8 +91,9 @@ device), which is how a live phone once read "Tilt: Not available". Asking the p
 cross-origin frames outright and never consults `allow`, so iOS needs the relay
 whatever AirConsole ships.
 
-No WS ping on AC: steering alone is sized to fill AC's 25 msg/s budget
-(`STEER.SEND_MIN_INTERVAL_MS`), so the latency chip stays dark there.
+No WS ping on AC. A held snapshot can retry HELLO independently, and
+`AIRCONSOLE_SEND_MIN_INTERVAL_MS` in Net.js leaves headroom for
+discrete messages. The latency chip stays dark.
 
 ## The display is authoritative
 
