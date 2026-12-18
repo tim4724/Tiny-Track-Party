@@ -63,6 +63,7 @@ export class RaceAudio {
     this._music = null;       // streamed background track (HTMLAudioElement)
     this._musicUrl = null;    // its current src, so we only reload on a track change
     this._muted = storedMuted(); // the display's mute switch, persisted in bus.js
+    this._held = false;          // a platform hold (hold() below), never persisted
     // ?offlineaudio=<seconds> — the trailer render's seam (scripts/trailer/render.js):
     // the same graph on an OfflineAudioContext of that length, which the driver
     // renders in lockstep with the gated frames and reads back as the clip's
@@ -87,7 +88,7 @@ export class RaceAudio {
     // galleries build, which is what makes their A/B a comparison of cues rather
     // than of mixes.
     this.master = createMasterBus(this.ctx);
-    if (this._muted) this.master.gain.value = 0;
+    if (this._silent) this.master.gain.value = 0;
     // Decode the one recorded cue (the engine loop) up front, on the same
     // user-gesture that creates the context — so the buffer is ready by the
     // time the first race frame asks for an engine. Fire-and-forget: the voice
@@ -118,8 +119,18 @@ export class RaceAudio {
   setMuted(on) {
     this._muted = !!on;
     saveMuted(this._muted);
-    if (this.master) this.master.gain.value = this._muted ? 0 : storedVolume();
-    if (this._music) this._music.muted = this._muted;
+    this._applySilence();
+  }
+  // A platform hold (AirConsole's pause and ad break): the same two silencers,
+  // without touching the mute switch or the preference it saves.
+  hold(on) {
+    this._held = !!on;
+    this._applySilence();
+  }
+  get _silent() { return this._muted || this._held; }
+  _applySilence() {
+    if (this.master) this.master.gain.value = this._silent ? 0 : storedVolume();
+    if (this._music) this._music.muted = this._silent;
   }
 
   // Music is an <audio> element routed straight to the device rather than through
@@ -258,7 +269,7 @@ export class RaceAudio {
       const el = new Audio();
       el.loop = true;
       el.preload = 'auto';
-      el.muted = this._muted;
+      el.muted = this._silent;
       this._music = el;
       try {
         const node = this.ctx.createMediaElementSource(el);

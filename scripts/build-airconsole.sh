@@ -116,6 +116,11 @@ fi
 # Favicons belong to the top document — the AC iframe can't surface them.
 rm -rf "$BUILD_DIR/assets/icon"
 
+# Store and gallery art: the galleries are not in the zip, and the one page
+# picture under brand/ is the phone landing's, which never shows on AirConsole
+# (display.css; gen-airconsole-html.mjs drops its preload).
+rm -rf "$BUILD_DIR/assets/artwork" "$BUILD_DIR/assets/shots" "$BUILD_DIR/assets/brand"
+
 # The trailer plays from the welcome board, which never shows in AC (the lobby
 # is the boot screen), and its <video> is preload="none", so nothing ever asks
 # for it there. 11 MB the upload doesn't need.

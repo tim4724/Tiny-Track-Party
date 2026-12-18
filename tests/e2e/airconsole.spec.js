@@ -175,12 +175,21 @@ test('AC: screen boots to the lobby, profile-named phones join, a race runs', as
   });
 
   // Platform pause freezes the race through the same walk the pause button
-  // drives (overlay up everywhere), and the platform resume lifts exactly it.
+  // drives (overlay up everywhere) and silences the TV without flipping its
+  // mute switch. An ad break holds the same way, and when the two overlap
+  // the race resumes only once both have let go.
+  const silent = () => page.evaluate(() => [window.__audio._silent, window.__audio.muted]);
   await page.evaluate(() => window.airconsole.triggerPause());
   await page.waitForSelector(visible('#pause-overlay'));
   await ana.waitForSelector(visible('#pause-overlay'));
+  expect(await silent()).toEqual([true, false]);
+  await page.evaluate(() => window.airconsole.triggerAdShow());
   await page.evaluate(() => window.airconsole.triggerResume());
+  await expect(page.locator('#pause-overlay')).toBeVisible();
+  expect(await silent()).toEqual([true, false]);
+  await page.evaluate(() => window.airconsole.triggerAdComplete());
   await page.waitForSelector('#pause-overlay.hidden', { state: 'attached' });
+  expect(await silent()).toEqual([false, false]);
 
   // A live AC profile rename lands on the display roster (the launcher-rename
   // path, driven from onDeviceProfileChange).

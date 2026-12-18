@@ -51,6 +51,11 @@ jobs:
           cache: 'npm'
       - run: npm ci
       - run: npm run test:unit
+      # The AirConsole zip is otherwise built only on a version tag
+      # (airconsole-release.yml), so a script the tree has moved under would
+      # first fail at release. Built here and thrown away; its own checks
+      # (relative links, no .mjs left) are the gate.
+      - run: npm run build:airconsole
 
   # SHARDED across runners, which is not the same knob as playwright's `workers`.
   # The runner has no GPU, so every display page rasterizes a full Filament scene

@@ -136,6 +136,11 @@ window.__acController = {
 document.addEventListener('pointerdown', function (e) { e.preventDefault(); }, true);
 HTMLElement.prototype.focus = function () {};
 
+// No long-press menu either: AirConsole asks that no picture on a controller
+// offers "save image" (its launch checklist), and the car thumbnails are
+// <img>s. body's -webkit-touch-callout covers iOS; this covers Android.
+document.addEventListener('contextmenu', function (e) { e.preventDefault(); }, true);
+
 // TEMPORARY debug overlay — remove before the AirConsole submission. The SDK
 // relay sometimes delivers only null fields (reported to AirConsole
 // 2026-10-02), and on a real device this readout is the only way to tell that
