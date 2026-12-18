@@ -245,8 +245,8 @@ int main(int argc, char** argv) {
   // or the model changes.
   if (argc > 1) {
     const std::map<std::string, size_t> weldedAtMost = {
-        { "vehicle-gt", 506 }, { "vehicle-jeep", 347 }, { "vehicle-lemans", 467 },
-        { "vehicle-stock", 664 } };
+        { "vehicle-gt", 503 }, { "vehicle-jeep", 337 }, { "vehicle-lemans", 417 },
+        { "vehicle-stock", 490 } };
     int flatBodies = 0;
     for (const auto& [name, atMost] : weldedAtMost) {
       const char* car = name.c_str();
