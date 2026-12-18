@@ -66,6 +66,7 @@ export class RaceAudio {
     this._musicGain = null;
     this._nextSong = null;    // the NEXT race's Song
     this._muted = storedMuted(); // the display's mute switch, persisted in bus.js
+    this._held = false;          // a platform hold (hold() below), never persisted
     // ?offlineaudio=<seconds> — the trailer render's seam (scripts/trailer/render.js):
     // the same graph on an OfflineAudioContext of that length, which the driver
     // renders in lockstep with the gated frames and reads back as the clip's
@@ -90,7 +91,7 @@ export class RaceAudio {
     // galleries build, which is what makes their A/B a comparison of cues rather
     // than of mixes.
     this.master = createMasterBus(this.ctx);
-    if (this._muted) this.master.gain.value = 0;
+    if (this._silent) this.master.gain.value = 0;
     // Decode the one recorded cue (the engine loop) up front, on the same
     // user-gesture that creates the context — so the buffer is ready by the
     // time the first race frame asks for an engine. Fire-and-forget: the voice
@@ -128,7 +129,17 @@ export class RaceAudio {
   setMuted(on) {
     this._muted = !!on;
     saveMuted(this._muted);
-    if (this.master) this.master.gain.value = this._muted ? 0 : storedVolume();
+    this._applySilence();
+  }
+  // A platform hold (AirConsole's pause and ad break): the master's silence,
+  // without touching the mute switch or the preference it saves.
+  hold(on) {
+    this._held = !!on;
+    this._applySilence();
+  }
+  get _silent() { return this._muted || this._held; }
+  _applySilence() {
+    if (this.master) this.master.gain.value = this._silent ? 0 : storedVolume();
   }
 
   // Gallery picks, read once per session (re-read after resume() if you ever

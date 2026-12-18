@@ -14,7 +14,7 @@
 // them as it does for index.html, and scripts/build-airconsole.sh bakes them
 // for the zip.
 //
-// Usage: node scripts/gen-airconsole-html.mjs [--sdk-version 1.11.0]
+// Usage: node scripts/gen-airconsole-html.mjs [--sdk-version 1.12.0]
 
 import fs from 'node:fs';
 import path from 'node:path';
@@ -22,7 +22,7 @@ import { fileURLToPath } from 'node:url';
 
 const PUBLIC = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'public');
 
-export const SDK_VERSION = '1.11.0';
+export const SDK_VERSION = '1.12.0';
 
 export function generateAirconsoleHtml(sdkVersion = SDK_VERSION) {
   const sdkTag = `<script defer src="https://www.airconsole.com/api/airconsole-${sdkVersion}.js"></script>`;
@@ -38,6 +38,9 @@ export function generateAirconsoleHtml(sdkVersion = SDK_VERSION) {
     // build — the one surface nothing automated exercises.
     html = html.replace(/[ \t]*<link rel="(icon|apple-touch-icon)"[^>]*>\n?/g, '');
     html = html.replace(/[ \t]*<meta name="(theme-color|cp-accent-color)"[^>]*>\n?/g, '');
+    // The phone landing's picture preload goes too: the landing never shows on
+    // AirConsole (display.css), and its images are not in the zip.
+    html = html.replace(/[ \t]*<link rel="preload" as="image"[^>]*>\n?/g, '');
 
     // Absolute → relative in src/href, so the same file resolves from the zip
     // root and from the dev server's root-rewritten route.

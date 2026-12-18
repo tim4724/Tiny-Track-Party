@@ -30,10 +30,6 @@
        display.css shows the landing at, so a big screen, where the landing is
        display:none, still never fetches it (tests/artwork-manifest.test.js
        holds the two together, and holds both srcsets to the baked widths). -->
-  <link rel="preload" as="image" type="image/webp" fetchpriority="high"
-        imagesrcset="/assets/brand/web/landing-640.webp 640w, /assets/brand/web/landing-960.webp 960w, /assets/brand/web/landing-1280.webp 1280w"
-        imagesizes="(max-width: 30rem) calc(100vw - 1.2rem), 27.6rem"
-        media="(max-width: 700px), (max-height: 500px)" />
   <link rel="stylesheet" href="shared/theme.css?v=__APP_V__" />
   <link rel="stylesheet" href="display/display.css?v=__APP_V__" />
 
@@ -49,7 +45,7 @@
        gone — the room state machine is C++ now (NativeRoomFlow). -->
   <script defer src="partyplug/PartyConnection.js?v=__APP_V__"></script>
   <script defer src="partyplug/PartyFastlane.js?v=__APP_V__"></script>
-  <script defer src="https://www.airconsole.com/api/airconsole-1.11.0.js"></script>
+  <script defer src="https://www.airconsole.com/api/airconsole-1.12.0.js"></script>
   <script defer src="partyplug/AirConsoleAdapter.js?v=__APP_V__"></script>
   <script defer src="partyplug/AirConsoleStorage.js?v=__APP_V__"></script>
   <script defer src="display/display-airconsole.js?v=__APP_V__"></script>
