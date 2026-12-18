@@ -1,5 +1,4 @@
-// Additional instruments live in the space the renderer left outside the
-// cameras. Compute these boxes only when Stage invalidates the HUD layout.
+// Three-player standings and minimap in the unused quadrant.
 import { carImage } from '../shared/pitPass.js';
 import { pathPoints } from '../shared/schematicCodec.js';
 import { schematicSvg } from '../shared/trackPicker.js';
@@ -79,27 +78,6 @@ function moveDots(entries, map, route, display) {
     dot.style.transitionDuration = previous == null || Math.abs(distance - previous) > route.length / 8 ? '0s' : '';
     dot.style.offsetDistance = (100 * shown / route.length) + '%';
   }
-}
-
-export function placeInstruments(car, rect, paired, width) {
-  const { label, placeEl } = car;
-  const left = rect.x;
-  const right = width - rect.x - rect.w;
-  const wide = paired && Math.min(left, right) >= width * .135;
-  label.classList.toggle('is-finished', car.finished);
-  for (const [node, size] of [[label, left], [placeEl, right]]) {
-    node.classList.toggle('wing', wide);
-    node.style.setProperty('--cell-h', rect.h + 'px');
-    node.style.setProperty('--cell-w', rect.w + 'px');
-    if (wide) {
-      // The anchor is the safe corner of the picture. Shift to the edge of
-      // the corresponding pillarbox using the actual pixel-rounded width.
-      node.style.setProperty('--wing', size + 'px');
-      node.style.setProperty('--dx', (node === label ? -rect.safe.x : width - rect.safe.x - rect.safe.w + 12) + 'px');
-      node.style.setProperty('--dy', (rect.y - rect.safe.y - (node === label ? 0 : 11)) + 'px');
-    }
-  }
-  return wide;
 }
 
 export function paintSpare(panel, ids, cars, cells, track, display) {

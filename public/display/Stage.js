@@ -22,7 +22,7 @@
 // them now is two setters and no stream: cellCards and dividers, latched in
 // _loop and pushed only when they change. No size and no unit — both elements
 // size themselves off the cell, which is already a C++ answer.
-import { placeInstruments, paintSpare } from './racePanels.js';
+import { paintSpare } from './racePanels.js';
 import { ordinal } from '../shared/format.js';
 import { cssHex, loadBiomes } from '../shared/biomes.js';
 import { CAM, Display, RECT_STRIDE, TAG_STRIDE, assetCache } from './render/Display.js';
@@ -1092,7 +1092,7 @@ export class Stage {
         // Cell bounds and text metrics are cached, never read per tag.
         const cell = this._hudCells[packed[i]];
         const size = this._tagSized[slot];
-        if (cell && !cell.wing && size) {
+        if (cell && size) {
           const x = packed[i + 2] * cw - size.width * packed[i + 4] / 2;
           const y = packed[i + 3] * ch - size.height * packed[i + 4];
           if (y < cell.safe.y + cw * .04 ||
@@ -1598,7 +1598,6 @@ export class Stage {
     if (!this._hudDirty) { this._paintNameTags(ids); this._scheduleNext(); return; }
     this._hudDirty = false;
     const cells = this._cellRects(ids.length);
-    const width = this.container.clientWidth;
     this._updateSpare = paintSpare(this._spare, ids, this.cars, cells, this.track, this.display);
     this._updateSpare?.();
     this._spareDirty = false;
@@ -1611,16 +1610,19 @@ export class Stage {
       // the corner it hangs in may be under a television's bezel, and a name
       // nobody can read is the same as no name. The centred cards below keep
       // the picture rect.
+      for (const node of [c.label, c.placeEl]) {
+        if (!node) continue;
+        node.style.setProperty('--cell-h', r.h + 'px');
+        node.style.setProperty('--cell-w', r.w + 'px');
+      }
       if (c.label) {
+        c.label.classList.toggle('is-finished', c.finished);
         c.label.style.display = 'block';
         c.label.style.left = r.safe.x + 'px';
         c.label.style.top = r.safe.y + 'px';
       }
-      // Finished cars keep their side panel only when it occupies a
-      // letterbox. A side-by-side pair uses ordinary in-picture ranks.
-      r.wing = placeInstruments(c, r, ids.length === 2, width);
       if (c.placeEl) {
-        c.placeEl.style.display = c.finished && !r.wing ? 'none' : 'flex';
+        c.placeEl.style.display = c.finished ? 'none' : 'flex';
         c.placeEl.style.left = (r.safe.x + r.safe.w - 12) + 'px';
         c.placeEl.style.top = (r.safe.y + 11) + 'px';
       }

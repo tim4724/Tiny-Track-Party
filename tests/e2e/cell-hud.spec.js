@@ -85,11 +85,32 @@ test('resizing a held countdown keeps each signal above its driver', async ({ pa
   });
 });
 
-test('two-player side panels show rank and lap without repeating the car', async ({ page }) => {
+test('two-player HUD stays inside both stacked cameras and leaves the side bars clear', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 720 });
   await page.goto('/?scenario=racing&track=powder&players=2');
-  await expect(page.locator('.cell-rank.wing:visible')).toHaveCount(2);
+  await expect(page.locator('.cell-rank:visible')).toHaveCount(2);
   await expect(page.locator('.cell-rank img, .race-spare .track-map')).toHaveCount(0);
-  await expect(page.locator('.wing .cell-rank__lap').first()).toContainText('Lap');
+  await expect(page.locator('.cell-rank__lap')).toHaveText([/Lap/, /Lap/]);
+  const views = await page.evaluate(() => {
+    const scene = window.__scene;
+    return scene.cellBoxes().map((cell, i) => {
+      const car = scene.cars.get(scene._order[i]);
+      const name = car.label.getBoundingClientRect();
+      const item = car.itemEl.getBoundingClientRect();
+      const rank = car.placeEl.getBoundingClientRect();
+      return {
+        side: cell.x,
+        inside: [name, item, rank].every(box => box.left >= cell.x && box.right <= cell.x + cell.w &&
+          box.top >= cell.y && box.bottom <= cell.y + cell.h / 2),
+        across: name.right < rank.left
+      };
+    });
+  });
+  expect(views).toHaveLength(2);
+  for (const view of views) {
+    expect(view.side).toBeGreaterThan(0);
+    expect(view.inside && view.across).toBe(true);
+  }
 });
 
 test('the three-player minimap follows the live session on the HUD tick', async ({ page, browser }) => {

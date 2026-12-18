@@ -399,20 +399,6 @@ html.cam-free #scene { touch-action: none; }
   border:.28em solid transparent; border-top-color:white;
 }
 
-/* On wide stacked views the letterboxes are free, even at the safe inset. */
-.wing {
-  width:var(--wing); height:var(--cell-h); background:white; outline:1px solid var(--hairline);
-  transform:translate(var(--dx),var(--dy)); border-radius:0;
-}
-.wing .cell-label__row, .cell-rank.wing {
-  height:var(--cell-h); align-items:center; justify-content:center; flex-direction:column; gap:1.2em;
-}
-.wing .cell-label__name { max-width:76%; outline:var(--pp-border); }
-.wing .cell-label__item { width:min(5.82em,72%); }
-.wing .cell-label__item.is-empty { background:var(--surface-2); border-color:#9cacc1; }
-.cell-rank.wing { background:var(--paper); transform:translate(calc(var(--dx) - 100%),var(--dy)); gap:.65em; }
-.wing .cell-rank__place { background:none; font-size:3.32em; transform:skewX(-8deg); }
-.wing .cell-rank__lap { font-size:1.25em; }
 .race-spare {
   position:absolute; display:grid; grid-template-columns:45% 51%; align-items:center; gap:4%;
   grid-template-rows:minmax(0,1fr); padding:calc(2.35 * var(--u));
