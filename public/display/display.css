@@ -498,11 +498,12 @@ html.cam-free #scene { touch-action: none; }
   grid-area:title; margin:0; font-size:4.39em; font-weight:1000; line-height:1;
   text-transform:uppercase; transform:skewX(-8deg); letter-spacing:-.055em; text-align:center;
 }
-#results.is-plain h2::before, .results-sub {
+#results-title:empty { display:none; }
+.results-sub {
   display:block; font-size:calc(1.37 * var(--u)); font-weight:950; color:var(--ink-2);
   letter-spacing:.09em; text-transform:uppercase; margin-bottom:1em; grid-area:sub;
 }
-#results.is-plain h2::before { content:'///  ' attr(data-track); }
+#results-title:empty + .results-sub { font-size:1.75em; margin-bottom:0; }
 #results-feature {
   grid-area:feature; display:flex; flex-direction:column; justify-content:center;
   align-items:center; width:100%; min-width:0; position:relative; isolation:isolate; margin:1.75em 0;

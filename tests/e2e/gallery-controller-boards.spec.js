@@ -22,20 +22,15 @@ const { test, expect } = require('./helpers');
 
 const CONTROLLER = '/controller/index.html?scenario=';
 
-// Pure DOM, no relay and no scene — the board is painted as soon as the module
-// graph lands, so a non-empty title is enough to know the scenario ran.
+// The driver's result appears on every board. Only a series has a title.
 async function boardReady(page) {
-  await page.waitForFunction(() => {
-    const t = document.getElementById('results-title');
-    return t && t.textContent && t.textContent.length > 0;
-  }, null, { timeout: 30000 });
+  await expect(page.locator('#result-me')).toBeVisible({ timeout: 30000 });
 }
 
 test('phone results board: my finishing place and time, host gets New game', async ({ page }) => {
   await page.goto(`${CONTROLLER}results&color=1`);
   await boardReady(page);
-  // A single race has no series, which is the only way to reach this title.
-  await expect(page.locator('#results-title')).toHaveText('Results');
+  await expect(page.locator('#results-title')).toBeHidden();
   // The card is MINE, not row 1's: in this board I came 2nd. Reading the wrong
   // player (or the array head) is the failure this pins.
   await expect(page.locator('#result-place')).toHaveText('2nd');
@@ -48,7 +43,7 @@ test('phone results board: my finishing place and time, host gets New game', asy
 test('phone results board mid-race: my time, the field still out', async ({ page }) => {
   await page.goto(`${CONTROLLER}finished&color=1`);
   await boardReady(page);
-  await expect(page.locator('#results-title')).toHaveText('Results');
+  await expect(page.locator('#results-title')).toBeHidden();
   // The point of this screen: I am home, the others are not. `over:false` plus
   // per-row `finished` is what separates them.
   await expect(page.locator('#result-place')).toHaveText('1st');

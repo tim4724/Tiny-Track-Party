@@ -34,7 +34,9 @@ const el = (id) => document.getElementById(id);
 export function renderResultsBoard(data, { model, meId, hostPeerIndex, amHost, liveryOf, roomState }) {
   const s = data.series;
   const cupDone = !!(s && s.final && data.settled);
-  el('results-title').textContent = !s ? 'Results'
+  const title = el('results-title');
+  title.hidden = !s;
+  title.textContent = !s ? ''
     : cupDone ? `${s.cupName} · Final`
       : s.endless ? `Race ${s.raceIndex + 1}`                  // endless random: no "of N"
         : `Race ${s.raceIndex + 1} of ${s.raceCount}`;

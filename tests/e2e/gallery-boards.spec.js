@@ -78,8 +78,8 @@ async function expectLongWinnerFits(page) {
 }
 
 test('gallery results board: plain finishes plus the joining row, beside the winner', async ({ page }) => {
-  await page.goto('/?scenario=results&players=3');
-  expect(await boardText(page, 'results-title')).toBe('Results');
+  await page.goto('/?scenario=results&players=3&track=powder');
+  expect(await boardText(page, 'results-title')).toBe('Powder');
   // 3 humans + the CPU fill to the live 8-car field, plus the late joiner
   // riding along underneath.
   expect(await page.locator('#results-list li').count()).toBe(9);
@@ -109,11 +109,9 @@ test('gallery cup intermission: the race board becomes the cup table', async ({ 
   await recordFirstPaint(page);
   await page.goto('/?scenario=intermission&players=4');
 
-  // PHASE 1 — the race that just ended. "Results" over a cup board is only
-  // reachable from raceTitleKey, and the rows carry the lap time, the score for
-  // the place, and the cup total this row held COMING IN.
+  // The cup and race number identify this phase without another heading.
   const p1 = await firstBoard(page);
-  expect(p1.title).toBe('Results');
+  expect(p1.title).toBe('');
   expect(p1.subHidden).toBe(false);
   expect(p1.rows.length).toBe(8);
   // THE RACE PHASE IS THE RACE: a lap time, and no cup number anywhere on the
@@ -169,7 +167,8 @@ test('gallery cup podium: the champs header lands on the full standings', async 
   await page.goto('/?scenario=podium&players=4');
   // A podium opens on its race like any other cup board; only phase 2 celebrates.
   const p1 = await firstBoard(page);
-  expect(p1.title).toBe('Results');
+  expect(p1.title).toBe('');
+  expect(p1.subHidden).toBe(false);
   expect(p1.podium).toBe(false);
 
   // The CHAMPS header needs series.final — the flag the harness has to spell right.

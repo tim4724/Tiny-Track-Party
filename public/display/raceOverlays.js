@@ -117,7 +117,8 @@ function paintSteps(cd, count) {
 const TITLE_COPY = {
   cup_champs: (v) => `${v.cupName} CHAMPS!`,
   standings: () => 'Standings',
-  results: () => 'Results'
+  // Cup races already have the cup and race number in the subtitle.
+  results: (v) => v.sub ? '' : (v.track?.name || '')
 };
 const SUB_COPY = {
   cup_race: (v) => `${v.cupName} · Race ${v.race}`,          // endless: no "of N"
@@ -158,7 +159,6 @@ export function renderResults(view, colors, onSettled, { cars, track, nextTrackI
   settledCb = onSettled || null;
   const root = el('results');
   root.classList.remove('is-podium', 'is-crowded');
-  root.classList.toggle('is-plain', !v.sub);
   root.classList.toggle('is-champs', !!v.podium);
   paintPhase(v, colors, v.twoPhase ? v.raceRows : v.listRows, {
     titleKey: v.twoPhase ? v.raceTitleKey : v.titleKey,
@@ -222,7 +222,6 @@ function feature(v, rows, title) {
   const box = el('results-feature');
   const first = rows.find(row => !row.joining);
   box.replaceChildren();
-  el('results-title').dataset.track = v.sub ? '' : (v.track?.name || '');
   if (!first) return;
   const standings = title === 'standings';
   const picture = standings ? v.nextArt || cupImage(v.track?.cup) : null;
