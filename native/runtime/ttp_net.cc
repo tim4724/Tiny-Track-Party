@@ -841,6 +841,7 @@ bool selectModeWalk(int roomHandle, const PeerId& from, const Value& msg,
     // to it) and stores the cup count as randomRaces, which is what makes
     // drawsNeeded's shared everything-past-race-1 formula hold at Start.
     // Every accepted tour message draws afresh, a re-tap included.
+    if (!ttp_progress_tour_unlocked()) return false;   // the platform paywall
     if (!json::truthy(mfind(pick, "hasBag"))) return false;
     const std::vector<std::string> cups = chooserCups();
     if (cups.empty()) return false;   // a cupless catalogue has nothing to tour

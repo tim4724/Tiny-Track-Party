@@ -40,7 +40,8 @@ them to the race, audio and intermission timer. Transport selection depends
 on the entry's `body.airconsole` even if the SDK fails.
 
 **AirConsole sells the later cups through Hero.** Beach and Snow are free;
-the rest open while any Hero is in the session. The bootstrap only reports
+the rest, and the World Tour that races them all, open while any Hero is in
+the session. The bootstrap only reports
 whether one is there, the AC branch hands `ttp_ui_set_free_cups` the count,
 and the engine's lock (`progression::paywalled`) does the rest, walks and
 phone tiles included. Nothing is stored.
