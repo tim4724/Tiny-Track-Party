@@ -349,7 +349,22 @@ export class TiltInput {
         && typeof screen.orientation.angle === 'number') ? screen.orientation.angle
       : (typeof window !== 'undefined' && typeof window.orientation === 'number'
         ? window.orientation : 0);
-    return (((Math.round(so / 90) * 90) % 360) + 360) % 360;
+    const turned = this._pageTurned() ? 90 : 0;
+    return (((Math.round(so / 90) * 90 + turned) % 360) + 360) % 360;
+  }
+
+  // AirConsole shows a landscape game on a phone whose own screen is in portrait
+  // by turning our frame 90° clockwise with CSS. The player turns the phone to
+  // match, so the page is up where landscape-primary would put it while the
+  // screen still reports portrait. Seen from in here that is a landscape frame on
+  // a portrait screen, which nothing else produces. Asked on every sample: the
+  // app can go between the two mid-session.
+  _pageTurned() {
+    if (typeof window === 'undefined' || !window.airconsole) return false;
+    const so = typeof screen !== 'undefined' ? screen.orientation : null;
+    const portrait = so && so.type ? so.type.startsWith('portrait')
+      : typeof window.orientation === 'number' && window.orientation % 180 === 0;
+    return portrait && window.innerWidth > window.innerHeight;
   }
 
   _tick(now = performance.now()) {

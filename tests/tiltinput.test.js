@@ -462,6 +462,37 @@ test('a relayed orientation steers exactly like the browser event, whatever the 
   });
 });
 
+// AirConsole turns a landscape game 90° clockwise with CSS while the phone's own
+// screen stays in portrait, so the screen's angle alone names the wrong axis.
+test('on AirConsole a landscape page on a portrait screen steers like landscape-primary', () => {
+  const steer = ({ airconsole, type, angle, size, beta, gamma, legacy }) => {
+    const had = { window: globalThis.window, screen: globalThis.screen };
+    const t = new TiltInput({});
+    globalThis.window = { airconsole, innerWidth: size[0], innerHeight: size[1], orientation: legacy };
+    globalThis.screen = legacy === undefined ? { orientation: { type, angle } } : {};
+    try { t._onOrient({ beta, gamma }); return t._sensorSteer(); } finally {
+      for (const k of ['window', 'screen']) if (had[k] === undefined) delete globalThis[k]; else globalThis[k] = had[k];
+    }
+  };
+  const near = (got, want) => assert.ok(Math.abs(got - want) < EPS, `got ${got}, want ${want}`);
+  const wide = [844, 390];
+  // Held sideways (gamma near -80), 12° to the right: beta carries the lean.
+  const lean = { beta: 12, gamma: -80 };
+  const turned = { airconsole: {}, type: 'portrait-primary', angle: 0, size: wide };
+  near(steer({ ...turned, ...lean }), HALF);
+  near(steer({ ...turned, ...lean, beta: -12 }), -HALF);
+  // The same phone where the app really rotates its screen, both ways up.
+  near(steer({ airconsole: {}, type: 'landscape-primary', angle: 90, size: wide, ...lean }), HALF);
+  near(steer({ airconsole: {}, type: 'landscape-secondary', angle: 270, size: wide, ...lean }), -HALF);
+  // iOS before screen.orientation: only the legacy angle.
+  near(steer({ airconsole: {}, size: wide, legacy: 0, ...lean }), HALF);
+  near(steer({ airconsole: {}, size: wide, legacy: 90, ...lean }), HALF);
+  // A tablet whose natural way up IS landscape is not turned.
+  near(steer({ airconsole: {}, type: 'landscape-primary', angle: 0, size: [1280, 800], beta: 0, gamma: 12 }), HALF);
+  // And the web page never is: nothing but AirConsole turns it.
+  near(steer({ airconsole: undefined, type: 'portrait-primary', angle: 0, size: wide, beta: 0, gamma: 12 }), HALF);
+});
+
 test('stop() resets brake + ACTION + keyboard state so the next race cannot inherit a stale press', () => {
   const t = new TiltInput({});
   t.setActionEnabled(true);

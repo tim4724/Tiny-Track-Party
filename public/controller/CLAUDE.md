@@ -91,6 +91,13 @@ device), which is how a live phone once read "Tilt: Not available". Asking the p
 cross-origin frames outright and never consults `allow`, so iOS needs the relay
 whatever AirConsole ships.
 
+**The page can be sideways on the screen.** Where the phone's own screen stays
+in portrait, AirConsole turns our landscape frame 90° clockwise with CSS, and
+the screen's angle alone names the wrong steering axis. `TiltInput._pageTurned`
+adds that quarter turn; it is asked per sample, since an app can go between the
+two mid-session. Android's app (5.4 on) relays the browser's own angles, iOS's
+app reads the sensor natively.
+
 `npm run build:airconsole -- --debug` builds a `-debug` zip whose phone shows
 `ac-debug.js`: what the relay delivers (calls and value changes per second,
 gaps, empty readings) and focus. The release zip ships neither the file nor
