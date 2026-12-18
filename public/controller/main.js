@@ -197,7 +197,10 @@ const net = new ControllerNet({
     if (inRoom && conn) showConnectionOverlay(conn);
   },
   onMessage: handleMessage,
-  onRtt: (halfMs, viaFastlane) => { applyLatencyChip(latencyEl, halfMs, viaFastlane); noteRtt(halfMs, viaFastlane); },
+  onRtt: (halfMs, viaFastlane) => {
+    applyLatencyChip(latencyEl, halfMs, viaFastlane); noteRtt(halfMs, viaFastlane);
+    acBoot?.noteRtt?.(halfMs);   // TEMPORARY debug overlay (controller-airconsole.js)
+  },
   onFastlane: noteFastlane
 });
 
