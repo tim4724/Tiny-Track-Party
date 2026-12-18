@@ -1953,9 +1953,10 @@ private:
     std::vector<SpillWindow> mSpillWins;
     uint32_t mSpillInk = 0;          // its colour (Theme::slick.fill); 0: no spill
     static constexpr float kSpillTravel = 20.0f;  // u a tyre carries it, fading
-    // Per car: the window it is carrying spill from (-1: none), how much of
-    // kSpillTravel is left, and where it was last frame (to count travel).
-    struct SpillCarry { int win = -1; float left = 0; filament::math::float3 at{}; };
+    // Per car: the window it last picked spill up from, how much of
+    // kSpillTravel its left and right tyres have left, and where it was last
+    // frame (to count travel).
+    struct SpillCarry { int win = 0; float left[2] = { 0, 0 }; filament::math::float3 at{}; };
     std::vector<SpillCarry> mSpillCarry;
     void buildSpillLayer(const TrackBin& tb);
     // Builds a layer's ring of W×H textures and its CPU truth, zeroed; false

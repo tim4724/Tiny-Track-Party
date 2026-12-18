@@ -2973,9 +2973,9 @@ void TtpRenderer::renderSkids(const TtpFrameInput& input, const TtpCarInput* car
             }
             ly.dirty.push_back(r);
         };
-        // A slick's spill (buildSpillLayer): a car that drives through one
-        // carries its colour on all four tyres for kSpillTravel of travel,
-        // printing even where it rolls clean, fading over the last part.
+        // A slick's spill (buildSpillLayer): the left or right tyres that roll
+        // through one carry its colour for kSpillTravel of travel, printing
+        // even where they roll clean, fading over the last part.
         constexpr float SPILL_PEAK = 0.85f;
         constexpr float SPILL_CLEAR = 1.4f, SPILL_FADE_IN = 2.0f;    // radii; u
         if (!mSpillWins.empty() && mSpillCarry.size() < nCars) mSpillCarry.resize(nCars);
@@ -2988,30 +2988,21 @@ void TtpRenderer::renderSkids(const TtpFrameInput& input, const TtpCarInput* car
             const float spd = c.spd; // NORMALIZED v/vmax, like the JS snapshot
             const bool scrub = c.scrub > 0.5f;
             const bool spinning = std::fabs(c.spin) > 0.05f;
-            // Spill: picked up on the deck inside a slick, whether or not the
-            // car spins out (a monster truck rolls straight through), used up
-            // by the distance the car covers (a teleport uses it all), never
-            // printed in the air. The test is the sim's own hit circle, a hair
-            // over because a frame samples the path coarser than the sim does.
-            float spillPeak = 0;
+            // Spill: what each side still carries, used up by the distance the
+            // car covers (a teleport uses it all), never printed in the air.
+            // The wheel loop below picks it up.
+            float spillPeak[2] = { 0, 0 };   // left, right
             SpillCarry* carry = mSpillWins.empty() ? nullptr : &mSpillCarry[i];
             if (carry) {
                 const float3 at{ c.pos.x, c.pos.y, c.pos.z };
-                if (carry->left > 0) carry->left -= length(at - carry->at);
+                const float moved = length(at - carry->at);
                 carry->at = at;
-                if (c.airborne < 0.5f) {
-                    for (size_t k = 0; k < mSpillWins.size() && k < mTrack->oils.size(); k++) {
-                        const TrackBin::Oil& o = mTrack->oils[k];
-                        const float ds = wrapS(c.trackS - o.s), dl = c.trackLat - o.lat;
-                        if (ds * ds + dl * dl < o.radius * o.radius * 1.1f) {
-                            carry->win = (int) k;
-                            carry->left = kSpillTravel;
-                        }
+                for (int side = 0; side < 2; side++) {
+                    float& left = carry->left[side];
+                    left = std::max(0.0f, left - moved);
+                    if (c.airborne < 0.5f) {
+                        spillPeak[side] = SPILL_PEAK * std::min(1.0f, 1.6f * left / kSpillTravel);
                     }
-                }
-                if (carry->left <= 0) carry->win = -1;
-                else if (c.airborne < 0.5f) {
-                    spillPeak = SPILL_PEAK * std::min(1.0f, 1.6f * carry->left / kSpillTravel);
                 }
             }
             // A hopping car's tyres are off the deck: no rubber until it lands.
@@ -3081,8 +3072,6 @@ void TtpRenderer::renderSkids(const TtpFrameInput& input, const TtpCarInput* car
             // fade out with the rears instead of stopping mid-mark.
             cw.skidAllHold = (scrub || spinning) ? 1.0f
                     : std::max(0.0f, cw.skidAllHold - input.dt / SKID_RELEASE);
-            const bool marksAll = cw.skidAllHold > 0.02f || spillPeak > 0;
-            if (!marksAll) { trails[0].seeded = false; trails[1].seeded = false; }
             // A PLAYER's car only (one a view follows): the drift rubber stays
             // on the road, and the bots slide nearly every corner.
             bool followed = false;
@@ -3098,8 +3087,15 @@ void TtpRenderer::renderSkids(const TtpFrameInput& input, const TtpCarInput* car
             // travel (drift slip, spin-out) would put any such shift ACROSS
             // the trail. The head lags by the commit distance (see the block
             // above), which stays under the tyre.
-            for (int wi = marksAll ? 0 : 2; wi < 4; wi++) {
+            for (int wi = 0; wi < 4; wi++) {
                 WheelTrail& st = trails[wi];
+                const float spill = spillPeak[wi & 1];
+                // The rears always mark; a front only with the four-wheel
+                // channel or its own side's spill.
+                if (wi < 2 && cw.skidAllHold <= 0.02f && spill <= 0) {
+                    st.seeded = false;
+                    continue;
+                }
                 const float3 gp = (poseSpun * float4{ wlocal[wi], 1 }).xyz;
                 if (st.projHint < 0 && mDecalProjHint.size() > i) {
                     st.projHint = mDecalProjHint[i]; // seed from the car
@@ -3107,6 +3103,18 @@ void TtpRenderer::renderSkids(const TtpFrameInput& input, const TtpCarInput* car
                 float ws = 0, wl = 0;
                 mTrack->project(gp, up, ws, wl, &st.projHint);
                 const float2 cur{ ws, wl };
+                // A tyre touching a slick wets its side, spinning or not (a
+                // monster truck rolls straight through).
+                if (carry && c.airborne < 0.5f) {
+                    for (size_t k = 0; k < mSpillWins.size() && k < mTrack->oils.size(); k++) {
+                        const TrackBin::Oil& o = mTrack->oils[k];
+                        const float ds = wrapS(ws - o.s), dl = wl - o.lat, reach = o.radius + halfW;
+                        if (ds * ds + dl * dl < reach * reach) {
+                            carry->win = (int) k;
+                            carry->left[wi & 1] = kSpillTravel;
+                        }
+                    }
+                }
                 // A tyre on the sand always grooves it, whatever the scuff
                 // channels say, and only that tyre: the one still on the
                 // asphalt leaves no rubber for it.
@@ -3122,7 +3130,7 @@ void TtpRenderer::renderSkids(const TtpFrameInput& input, const TtpCarInput* car
                 }
                 const float2 seg{ wrapS(cur.x - st.last.x), cur.y - st.last.y };
                 const float dist = std::sqrt(seg.x * seg.x + seg.y * seg.y);
-                if (dist > SKID_SEG_MAX || (strengthHere <= 0.02f && spillPeak <= 0)) {
+                if (dist > SKID_SEG_MAX || (strengthHere <= 0.02f && spill <= 0)) {
                     // Teleport, or not marking. Re-anchor on the wheel EVERY
                     // frame while quiet, not just once it has moved a segment:
                     // a parked `last` up to SEG_MIN behind the tyre made the
@@ -3163,7 +3171,7 @@ void TtpRenderer::renderSkids(const TtpFrameInput& input, const TtpCarInput* car
                             (SKID_MAX_OPACITY + (SKID_DRIFT_OPACITY - SKID_MAX_OPACITY) * drift)
                                     * std::min(1.0f, strengthHere));
                 }
-                if (spillPeak > 0) {
+                if (spill > 0) {
                     // Inside its window only: a print never lands where no
                     // chunk taps the layer. A wheel outside it (a rear one
                     // behind the slick as the car picks it up) skips its
@@ -3181,7 +3189,7 @@ void TtpRenderer::renderSkids(const TtpFrameInput& input, const TtpCarInput* car
                     if (local > 0.5f && local < sw.span - 0.5f && clear > 0) {
                         stamp(mSpill, (float) sw.x0 + local * texPerS,
                                 rel(rL), rel(rR), rel(fL), rel(fR),
-                                spillPeak * std::min(1.0f, clear / SPILL_FADE_IN));
+                                spill * std::min(1.0f, clear / SPILL_FADE_IN));
                     }
                 }
                 st.edgeL = fL;
