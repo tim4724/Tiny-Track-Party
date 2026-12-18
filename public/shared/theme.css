@@ -633,6 +633,7 @@ body {
 .pit-pass :where(#newgame-btn)::after,
 .pit-pass :where(#trailer-btn,.seat__host,.seat__ready)::before {
   content: ''; width: 1.07em; height: 1.07em; background: currentColor;
+  -webkit-mask: var(--mark) center / contain no-repeat;
   mask: var(--mark) center / contain no-repeat;
 }
 .pit-pass #newgame-btn { --mark: url('../assets/pit-pass/next.svg'); }

@@ -257,7 +257,8 @@ html.app-offer-up body { background: var(--surface); }
 .is-host .host-crown {
   display:block; position:absolute; pointer-events:none; width:clamp(20px,3.3vw,34px); aspect-ratio:32/26;
   top:0; right:0; translate:34% -4px; rotate:14deg;
-  background:var(--ink-2); mask:url('../assets/pit-pass/crown.svg') center / contain no-repeat;
+  background:var(--ink-2); -webkit-mask:url('../assets/pit-pass/crown.svg') center / contain no-repeat;
+  mask:url('../assets/pit-pass/crown.svg') center / contain no-repeat;
 }
 .join-heading, .settings-title, .results-title, #pause-overlay h2 {
   font:1000 min(3.55vw,8dvh)/1 var(--font-display);
@@ -698,7 +699,8 @@ html.app-offer-up body { background: var(--surface); }
 #results:not(.results--ask):has(#result-next.hidden) .result-art { height:min(49dvh,26vw); }
 #results:not(.cup-final) .result-me--won .result-me__place::before {
   content:''; display:block; height:.5em; margin:0 auto .12em;
-  background:var(--red); mask:url('../assets/pit-pass/flag.svg') center / contain no-repeat;
+  background:var(--red); -webkit-mask:url('../assets/pit-pass/flag.svg') center / contain no-repeat;
+  mask:url('../assets/pit-pass/flag.svg') center / contain no-repeat;
 }
 .result-ask { grid-area:ask; display:grid; justify-items:center; gap:5dvh; }
 .result-ask__label { font:1000 min(3.2vw,7.2dvh)/1.13 var(--font-display); letter-spacing:-.04em; max-width:32vw; text-align:center; }
@@ -1489,6 +1491,7 @@ body:has(#settings-overlay:not(.hidden), #motion-overlay:not(.hidden),
 #game #action-btn:disabled { background:#e8e8f2; color:#607189; filter:none; opacity:1; }
 #game :is(#brake-btn,#action-btn)::before {
   content:''; display:block; width:1.65em; height:1.65em; margin:0 auto .2em;
+  -webkit-mask:var(--glyph) center / contain no-repeat;
   mask:var(--glyph) center / contain no-repeat; background:currentColor;
 }
 #action-btn { --glyph:url('../assets/pit-pass/bolt.svg'); }
@@ -1624,5 +1627,6 @@ body:has(#settings-overlay:not(.hidden), #motion-overlay:not(.hidden),
 }
 .res-time.is-time::before {
   content:''; display:inline-block; width:1em; aspect-ratio:1; vertical-align:-.08em;
+  -webkit-mask:url('../assets/pit-pass/clock.svg') center / contain no-repeat;
   mask:url('../assets/pit-pass/clock.svg') center / contain no-repeat; background:currentColor; margin-right:.25em;
 }

@@ -179,20 +179,17 @@ the stamped hash is over bytes, so comment-only edits count.
 
 ## Look and feel
 
-The web UI is the **"Toy Box"** theme: six roles, each meaning the same thing
-on the phone and the TV, so what a thing looks like says what it does. **Paper**
-(white cards) is what you read; **frost** is every full-screen layer on both
-screens, never a card on a scrim; an **action** is the one solid colour button
-per screen; a **choice** is everything else you press, white with a faint edge
-(picked = washed and ringed in the colour it picks, pressed = a paler wash of
-that colour, out of reach = flat grey; on the phone that colour is your livery); a **label** is a tinted pill,
-never a solid fill; **glass** is only dark readouts over the live 3D view,
-never something you press. Everything is flat: no ledges, no drop shadows.
-The driving pads and the name tags over the race keep a solid colour on
-purpose. `theme.css`'s header is the full statement. Chrome colours are
-**red/green/blue/purple ONLY** — yellow/amber and pink are vetoed in chrome
-(liveries only; celebration is RED).
-Both TV shells draw the same roles from the baked tokens (`design-tokens.json`);
+The browser display and phone controller use **Pit Pass**. The `.pit-pass`
+rules in `public/shared/theme.css` define the pale blue background, white
+surfaces, navy Nunito lettering, green primary actions and red selection
+borders. The name badge and steering fill use the player's colour. The
+steering, item and brake pads have their own colours. Use the game's
+rendered cars and track miniatures in `public/assets/pit-pass/`. The
+rendering instructions are in `scripts/ui-pass/README.md`.
+
+The native TV shells still use the base Toy Box tokens in
+`design-tokens.json` for their own UI. The base roles are described at the
+top of `theme.css`. Both shells use the shared Pit Pass launch artwork.
 Android TV is deliberately simpler — no blur and no per-frame chrome animation,
 its frost a little more opaque to make up for the missing blur
 (`shells/androidtv/CLAUDE.md`).

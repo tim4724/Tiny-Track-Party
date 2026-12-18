@@ -186,11 +186,12 @@ body:has(#lobby:not(.hidden)) :is(#scene,#lobby-diorama) {
 }
 .seat > .seat__ready:last-child { color:#00794d; }
 .seat .seat__ready::before {
-  mask:none; background:#008759 url('../assets/pit-pass/check.svg') center/80% no-repeat; border-radius:50%;
+  -webkit-mask:none; mask:none; background:#008759 url('../assets/pit-pass/check.svg') center/80% no-repeat; border-radius:50%;
 }
 .seat > .seat__picking:last-child { color:var(--blue); }
 .seat__picking::before {
   content:''; width:1.1em; height:1.1em; background:currentColor;
+  -webkit-mask:url('../assets/pit-pass/clock.svg') center/contain no-repeat;
   mask:url('../assets/pit-pass/clock.svg') center/contain no-repeat;
 }
 .seat--open { padding-bottom:3em; color:var(--ink-2); }
@@ -384,6 +385,7 @@ html.cam-free #scene { touch-action: none; }
 .cell-label__item.is-empty { background:#ffffffa8; border:.11em dashed white; }
 .cell-label__item.is-empty::before {
   content:''; background:#435b7a; width:42%; height:42%;
+  -webkit-mask:url('../assets/pit-pass/cube.svg') center / contain no-repeat;
   mask:url('../assets/pit-pass/cube.svg') center / contain no-repeat;
 }
 .is-finished .cell-label__item { display:none; }
@@ -879,8 +881,7 @@ html.chrome-idle #corner-btns { opacity: 0; pointer-events: none; }
   position: fixed; left: var(--safe-x); bottom: var(--safe-y-b); z-index: 10;
   font: inherit; font-weight: 800; font-size: 0.95rem; color: var(--ink);
   background: var(--surface);
-  border: 0; padding: 0.6rem 1.2rem; border-radius: var(--r-pill);
-  box-shadow: inset 0 0 0 2px var(--pp-border);
+  border: var(--pp-border); padding: 0.6rem 1.2rem; border-radius: var(--r-pill);
   cursor: pointer;
 }
 

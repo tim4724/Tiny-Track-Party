@@ -8,6 +8,10 @@
 #       public/assets/toycar/.
 #       Then: scripts/dedupe-wheel-meshes.mjs, scripts/quantize-glbs.mjs and
 #       a wasm rebuild, scripts/capture-car-thumbs.js.
+#       Refresh the Pit Pass picker, lobby, podium and launcher artwork:
+#       blender -b --factory-startup --python-exit-code 1 -P scripts/ui-pass/art.py -- cars
+#       node scripts/ui-pass/export.mjs --cars
+#       npm run bake:icon
 #   blender -b --factory-startup --python scripts/gen-concept-cars.py [-- name ...]
 #       the CONCEPT cars (toy_cars.CARS) into public/assets/concepts/ with an
 #       index.json listing them. Nothing ships them; `?cars=<name>,...` races
