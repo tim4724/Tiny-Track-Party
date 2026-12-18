@@ -196,15 +196,16 @@ Value framingCase(const FramingCase& c) {
 }
 
 // ---------------------------------------------------------------------------
-// 3. ChaseCam — one continuous drive through six legs, each a straight run at a
+// 3. ChaseCam — one continuous drive through the legs below, each a straight run at a
 //    fixed heading and speed. The camera state carries across them, so every leg
 //    starts with the spring mid-swing from the last heading change, which is the
 //    behaviour worth pinning (a camera that only ever settles proves nothing).
 //
 //    The legs between them reach: the first-update snap, a standing start, the
 //    speed^2 tightening of the position spring, the CAM_RATE_SPD_MAX clamp
-//    (boost runs at 1.9), a leg at half the frame rate (frame-rate-independent
-//    damping must not care), and both arms of the asymmetric FOV response.
+//    (boost runs at 1.9), a leg at half the frame rate, and both arms of the
+//    asymmetric FOV response. Each leg is sampled at its END, nearly settled, so
+//    the damping on the way there is frame_check's to gate (testChaseFrameRate).
 //
 //    Every pose fed in is EXACT on every platform: the headings are literals and
 //    normalise through sqrt (correctly rounded everywhere), and the position

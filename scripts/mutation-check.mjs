@@ -287,7 +287,9 @@ export const MUTATIONS = [
     file: 'native/libttp-runtime/ttp/camera.cc',
     find: 'const float decay = std::exp(-k * dt);',
     replace: 'const float decay = 1 - k * dt;',
-    expect: 'runtime_check',
+    // Not runtime_check: its corpus samples settled legs, and the settled gap
+    // does not depend on the decay.
+    expect: 'frame_builder',
   },
   // The lag measured over the frame rather than the tuned 60 Hz one turns the
   // trail back into the plain lerp: the chase lurches as frame times vary.
