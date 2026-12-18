@@ -22,6 +22,13 @@ test('Artwork groups the racing miniatures by cup and keeps the gameplay and bra
   await expect(images.first()).toBeVisible();
   await nav.getByText('Brand assets').click();
   await expect(page.locator('.art-plate').first()).toBeVisible();
+  // The HUD inlines the item SVGs as HTML. The gallery loads them as XML.
+  const items = page.locator('.art-plate img[src*="/items/"]');
+  await expect(items).toHaveCount(4);
+  await items.evaluateAll(images => Promise.all(images.map(img => {
+    img.loading = 'eager';
+    return img.decode();
+  })));
   await page.getByLabel('Dark mat').check();
   await expect(page.locator('body')).toHaveClass(/dark-mat/);
   await nav.getByText('Track artwork').click();
