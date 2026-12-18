@@ -236,10 +236,7 @@ const net = new ControllerNet({
     if (conn && currentScreen !== 'name') showConnectionOverlay(conn);
   },
   onMessage: handleMessage,
-  onRtt: (halfMs, viaFastlane) => {
-    applyLatencyChip(latencyEl, halfMs, viaFastlane); noteRtt(halfMs, viaFastlane);
-    acBoot?.noteRtt?.(halfMs);   // TEMPORARY debug overlay (controller-airconsole.js)
-  },
+  onRtt: (halfMs, viaFastlane) => { applyLatencyChip(latencyEl, halfMs, viaFastlane); noteRtt(halfMs, viaFastlane); },
   onFastlane: noteFastlane,
   onResend: resendUnconfirmed
 });
@@ -1242,7 +1239,6 @@ if (acEntry && !acBoot) {
   // are orientation angles (see TiltInput.relayOrientation); x/y/z, the
   // accelerometer, is not needed.
   acBoot.airconsole.onDeviceMotion = (data) => {
-    acBoot.noteMotion(data);   // TEMPORARY debug overlay (controller-airconsole.js)
     if (data && typeof data.beta === 'number') tilt.relayOrientation(data.beta, data.gamma);
   };
 } else {

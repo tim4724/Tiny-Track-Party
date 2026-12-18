@@ -91,11 +91,10 @@ device), which is how a live phone once read "Tilt: Not available". Asking the p
 cross-origin frames outright and never consults `allow`, so iOS needs the relay
 whatever AirConsole ships.
 
-On AC a held snapshot retries HELLO without the ping. CONTROL keeps the
-web's 40 ms floor there, and every other message takes the next CONTROL slot
-(`InputGate.noteOtherSend`), so the phone stays inside AC's 25 messages a
-second. The 1 Hz ping runs there only while the temporary debug overlay
-measures the round trip; it goes with the overlay.
+No WS ping on AC: AirConsole owns liveness, and a held snapshot retries
+HELLO without it. CONTROL keeps the web's 40 ms floor there, and every other
+message takes the next CONTROL slot (`InputGate.noteOtherSend`), so the phone
+stays inside AC's 25 messages a second. The latency chip stays dark.
 
 ## The display is authoritative
 
