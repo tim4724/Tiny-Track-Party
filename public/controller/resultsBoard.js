@@ -14,7 +14,7 @@
 // because printing the new position on four phones the moment the board arrives
 // gives away the reveal the TV is still building. What stays is the half the TV
 // cannot personalise, plus the controls only this phone has.
-import { carImage, trackImage } from '../shared/pitPass.js';
+import { carImage, trackImage, trophyUrl } from '../shared/pitPass.js';
 import { renderWaitNote } from './ui.js';
 import { ordinal } from '../shared/format.js';
 const { ROOM_STATE } = window; // protocol.js is a classic script: the page's globals
@@ -84,6 +84,7 @@ function renderMe(data, meId, cupDone, selectedModel) {
   // cup order, so the position in it is the cup finish.
   if (cupDone) {
     card.classList.toggle('result-me--won', idx === 0);
+    if (idx === 0) card.style.setProperty('--cup-trophy', `url("${trophyUrl(data.series.cupId)}")`);
     place.textContent = ordinal(idx + 1);
     time.textContent = `${me.points || 0} pts`;
     return;

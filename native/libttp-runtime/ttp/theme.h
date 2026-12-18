@@ -207,6 +207,7 @@ struct GantrySpec {  // FinishGate's DEFAULT_GANTRY: celebration-red posts + pap
   uint32_t pylon = 0xff5040, finial = 0xfff6eb;
   bool hasRings = false;             // rings switches the pylon to lighthouse bands
   uint32_t rings = 0xff5040;
+  const char* cup = nullptr;         // catalogue id for the finish plate, independent of biome overrides
 };
 struct WaterSpec {
   uint32_t foam = 0xffffff, shallow = 0x62d3c8, deep = 0x2596c8, wet = 0x7d5f34;

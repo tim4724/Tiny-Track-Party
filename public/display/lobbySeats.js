@@ -15,26 +15,21 @@ function label(className, text) {
 
 export function renderSeats(listEl, seats) {
   const grid = seatGrid(seats);
-  // If a middle seat opens, the remaining drivers keep their numbers.
-  const numbers = grid.map((_, i) => i).filter(i => !grid.some(p => p.colorIndex === i));
   grid.forEach((p, i) => {
-    const number = p.open ? numbers.shift() : p.colorIndex;
-    const sig = JSON.stringify([p, number]);
+    const sig = JSON.stringify(p);
     const cur = listEl.children[i];
     if (cur && cur.dataset.sig === sig) return;
-    const seat = buildSeat(p, number);
+    const seat = buildSeat(p);
     seat.dataset.sig = sig;
     if (cur) cur.replaceWith(seat); else listEl.appendChild(seat);
   });
   while (listEl.children.length > grid.length) listEl.lastChild.remove();
 }
 
-function buildSeat(p, number) {
+function buildSeat(p) {
   const seat = document.createElement('div');
   seat.className = 'seat';
-  const identity = label('seat__name', '');
-  identity.append(label('seat__number', 'P' + (number + 1)),
-    label('seat__label', p.open ? 'Open' : p.name));
+  const identity = label('seat__name', p.open ? 'Open' : p.name);
   if (p.open) {
     seat.classList.add('seat--open');
     seat.append(label('seat__open', ''), identity);

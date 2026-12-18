@@ -282,14 +282,14 @@ html.app-offer-up body { background: var(--surface); }
   width:auto; padding-inline:1.4vw; font:950 clamp(13px,2vw,24px)/1 var(--font-display);
 }
 .lobby-me__name, .hud-name, .result-driver {
-  position:relative; min-width:0; border:var(--pp-border); border-left:none;
+  position:relative; min-width:0; border:var(--pp-border);
   background:white; color:var(--ink); text-align:left; font:1000 clamp(14px,2.42vw,30px)/1.7 var(--font-display);
-  border-radius:.52em; padding:0 .7em 0 2.64em; transform:skewX(-7deg); white-space:nowrap;
+  border-radius:.52em; padding:0 .7em 0 1.78em; transform:skewX(-7deg); white-space:nowrap;
   overflow:hidden; text-overflow:ellipsis; display:block;
 }
 .lobby-me__name::before, .hud-name::before, .result-driver::before {
-  content:var(--seat,'P1'); position:absolute; inset:0 auto 0 0; background:var(--car);
-  width:2.44em; font-size:.86em; display:grid; place-items:center;
+  content:''; position:absolute; left:.55em; top:50%; transform:translateY(-50%) skewX(7deg);
+  width:.86em; height:.86em; border-radius:50%; background:var(--car);
 }
 /* Use the whole left column for the name, leaving room for the host crown
    and a gap before the centered track maps or result title. */
@@ -685,7 +685,7 @@ html.app-offer-up body { background: var(--surface); }
 .cup-final .result-me--won .result-art { grid-row:1/4; }
 .cup-final .result-me--won::before {
   content:''; grid-area:1/2; align-self:end; width:min(8.6vw,16dvh); aspect-ratio:1;
-  background:url('../assets/pit-pass/trophy.svg') center / contain no-repeat;
+  background:var(--cup-trophy) center / contain no-repeat;
 }
 .cup-final .result-me--won .result-me__place { align-self:center; font-size:min(7.5vw,16dvh); }
 .result-me__place { align-self:end; font:1000 min(9.4vw,23dvh)/1 var(--font-display); letter-spacing:-.08em; transform:skewX(-8deg); }

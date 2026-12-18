@@ -61,7 +61,7 @@ export function runControllerScenario(opts) {
   // the car-picker tiles).
   const myColor = COLORS[color % COLORS.length];
   document.documentElement.style.setProperty('--car', myColor);
-  setDriverArt(color, color);
+  setDriverArt(color);
 
   // Remember the model independently of the seat when toggling ready.
   let carSel = color % window.CAR_MODELS.length;
@@ -520,7 +520,7 @@ export function runControllerScenario(opts) {
         }))
       ], {
         over: true, settled: scenario !== 'cup-podium',
-        series: { final: true, raceIndex: 3, raceCount: 4, cupName: PREVIEW_TRACKS[0].cupName }
+        series: { final: true, raceIndex: 3, raceCount: 4, cupId: PREVIEW_TRACKS[0].cup, cupName: PREVIEW_TRACKS[0].cupName }
       });
       // The feedback layer over that settled board, one pane per scenario, entered
       // the way a player enters it: by a face on the board. Nothing here sends.

@@ -18,6 +18,11 @@ export function cupImage(id) {
   return cupIds.has(id) ? illustration(id, 'cup-model') : null;
 }
 
+// World Tour and Random span several cups.
+export function trophyUrl(id) {
+  return art + (cupIds.has(id) ? 'trophies/' + id : 'trophy') + '.svg';
+}
+
 // Only request the upcoming track, and only from this game's artwork directory.
 export function trackImage(id) {
   if (typeof id !== 'string' || !/^[a-z0-9-]+$/.test(id)) return null;

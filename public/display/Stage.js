@@ -90,8 +90,8 @@ function cssFraction(name) {
 // projected (the tail hangs in the gap). The paint's transform and the size
 // reported to C++ (_measureNameTags) both read it, so the two cannot drift.
 const TAG_LIFT_EM = 0.4;
-// What a tag says: the car's name, or its seat for a car with none.
-const tagName = (c, id) => c.name || ('P' + id);
+// The same fallback on the car and in its driver's HUD.
+const tagName = c => c.name || 'Racer';
 
 export const MAX_BUFFER_H = 2160;
 // How many drawn frames of the CURRENT scene the canvas must hold before a
@@ -717,9 +717,8 @@ export class Stage {
       const label = document.createElement('div');
       label.className = 'cell-label';
       label.innerHTML = `<div class="cell-label__row"><span class="cell-label__name"></span><div class="cell-label__item is-empty"></div></div>`;
-      label.querySelector('.cell-label__name').textContent = name || ('P' + id);
+      label.querySelector('.cell-label__name').textContent = tagName(c);
       label.style.setProperty('--c', colHex);
-      label.style.setProperty('--seat', '"P' + (colorIndex + 1) + '"');
       // The monster chip's cab wears the CAR's own body tone, not the player's
       // livery — the in-race transform grafts the player's body onto the
       // chassis, and the body keeps its model paint.
@@ -822,12 +821,11 @@ export class Stage {
     }
     if (c.label) {
       this._hudDirty = true;
-      c.label.style.setProperty('--seat', '"P' + (c.colorIndex + 1) + '"');
       c.label.style.setProperty('--c', this.colors[c.colorIndex % this.colors.length]);
     }
     if (name != null) {
       c.name = name;
-      if (c.label) c.label.querySelector('.cell-label__name').textContent = name || ('P' + id);
+      if (c.label) c.label.querySelector('.cell-label__name').textContent = tagName(c);
     }
     this._rebuild();
     return true;
@@ -1086,7 +1084,7 @@ export class Stage {
           this._tagLayer.appendChild(el);
           this._tags.push(el);
         }
-        const name = tagName(c, id);
+        const name = tagName(c);
         if (el._name !== name) { el._name = name; el.textContent = name; }
         const col = this.colors[c.colorIndex % this.colors.length] || '#fff';
         if (el._col !== col) { el._col = col; el.style.setProperty('--c', col); }
@@ -1111,7 +1109,7 @@ export class Stage {
       const slot = slots.indexOf(id);
       const c = this.cars.get(id);
       if (slot < 0 || !c) continue;
-      const name = tagName(c, id);
+      const name = tagName(c);
       const size = this._tagSized[slot];
       if (size && size.name === name && size.cw === cw && size.ch === ch) continue;
       if (!this._tagProbe) {

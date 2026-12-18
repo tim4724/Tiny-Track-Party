@@ -3058,7 +3058,7 @@ private:
     void buildWater(const TrackBin& tb);
     void buildPonds(const TrackBin& tb);
     void buildFliers(const TrackBin& tb);
-    void buildGantry(const TrackBin& tb);
+    void buildGantry(const TrackBin& tb, const char* cup);
     void buildScenery(const TrackBin& tb);
     void buildRoomRing(const TrackBin& tb);
     // The playroom's room (buildRoomRing), in world units: its walls stand

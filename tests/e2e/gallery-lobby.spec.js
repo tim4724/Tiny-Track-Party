@@ -192,11 +192,14 @@ test('a fourth phone only fills a seat and a lobby drop reopens it', async ({ pa
   expect(await position()).toEqual(before);
   await phones[3].context().close();
   await expect(open).toHaveCount(1);
-  await expect(open).toContainText('P4');
+  await expect(open).toHaveText('Open');
   await expect(page.locator('#players')).not.toContainText('Leo');
   await expect(page.locator('#lobby')).not.toContainText('Disconnected');
   expect(await position()).toEqual(before);
   await phones[1].context().close();
   await expect(open).toHaveCount(2);
-  await expect(page.locator('.seat__number')).toHaveText(['P1', 'P3', 'P2', 'P4']);
+  await expect(page.locator('.seat__name')).toHaveText(['Mia', 'Ava', 'Open', 'Open']);
+  const colors = await page.locator('.seat:not(.seat--open) .seat__name').evaluateAll(names =>
+    names.map(n => getComputedStyle(n, '::before').backgroundColor));
+  expect(new Set(colors).size).toBe(2);
 });

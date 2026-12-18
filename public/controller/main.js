@@ -498,7 +498,7 @@ function feedbackCup() {
 
 function applyLivery() {
   document.documentElement.style.setProperty('--car', liveryOf(myColorIndex));
-  setDriverArt(myColorIndex, myCarModel());
+  setDriverArt(myCarModel());
 }
 
 // The display supplies the model catalogue. Only the selected car turns,

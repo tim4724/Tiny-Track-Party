@@ -1,7 +1,6 @@
 import { carImage } from '../shared/pitPass.js';
 
-export function setDriverArt(colorIndex, model) {
-  document.body.style.setProperty('--seat', '"P' + (colorIndex + 1) + '"');
+export function setDriverArt(model) {
   const box = document.getElementById('paused-car');
   if (box.dataset.car !== String(model)) {
     box.dataset.car = String(model);

@@ -115,6 +115,7 @@ test('phone cup final: reports the CUP once the TV has revealed it', async ({ pa
   await expect(page.locator('#results-title')).toHaveText(/ · Final$/);
   await expect(page.locator('#result-place')).toHaveText('1st');
   await expect(page.locator('#result-time')).toHaveText('52 pts');
+  await expect(page.locator('#result-me')).toHaveCSS('background-image', /trophies\/beach\.svg/, { pseudo: 'before' });
   await expect(page.locator('#newgame-btn')).toHaveText('New game');
 });
 
