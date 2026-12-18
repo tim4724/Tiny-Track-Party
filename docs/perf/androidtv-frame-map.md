@@ -1369,6 +1369,24 @@ Builds without and with it, installs interleaved, 4P, lite:
 | Streamer 720p Vulkan, Avalanche | 59.7 | 59.8 | 3.65 | 3.85 |
 | Streamer 720p Vulkan, Riptide (one run without) | 59.7 | 59.6 | 4.25 | 4.24 |
 
+## AirConsole's page over the race, 2026-12-18
+
+What AirConsole's Android TV arrangement costs: its page in a WebView over the
+native game (`docs/airconsole-androidtv.md`), here with a live session, its top
+bar, one phone connected and four phones' steering sent through the page. The
+prototype on `9197633c`, Streamer, Vulkan, lite, 4P tidepool, the same 45 s of
+the race in every run.
+
+| render scale | game alone | under AirConsole |
+|---|---|---|
+| adaptive, 2 runs each | 720, 60 fps, 0 and 0 skips, 25 and 28 good seconds of 44 | 720, 60 fps, 1 and 2 skips, 5 and 10 good seconds |
+| pinned 1080 | 51.9, 51.3, 51.8 fps | 48.0, 47.9 fps |
+| memory (PSS) | 206-216 MB | 265-274 MB, plus 187 MB for the page's process |
+
+The connect page, full screen over the same race at 1080, read 42.6-43.2 fps
+(three runs). The hardware composer takes the page's layer directly. The
+steering was made inside the page, so nothing here is about latency.
+
 ## Earlier intermediate resolution tests
 
 **An intermediate rung for one and three players** (the user's call: the
