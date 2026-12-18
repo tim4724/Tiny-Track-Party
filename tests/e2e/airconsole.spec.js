@@ -309,14 +309,21 @@ test('AC: the first two cups are free and the rest open while a Hero is in the s
   await ana.click('#ready-btn');                       // "Select race": the race page
   const tile = (name) => ana.locator('.mode-opt', { hasText: name });
   await expect(tile('Snow Cup')).not.toContainText('Hero');
-  for (const name of ['Backyard Cup', 'Canyon Cup', 'Playroom Cup']) await expect(tile(name)).toContainText('Hero');
+  for (const name of ['Backyard Cup', 'Canyon Cup', 'Playroom Cup', 'World Tour']) await expect(tile(name)).toContainText('Hero');
+  // The web's launch promise is not AirConsole's.
+  await expect(ana.locator('.lobby-launch')).toBeHidden();
 
   // A paid tile offers Hero (AirConsole's own sheet) and picks nothing, and the
   // display refuses a paid pick sent anyway.
   await tile('Backyard Cup').click();
   expect(await ana.evaluate(() => window.__acPremiumAsked)).toBe(1);
-  await page.evaluate(() => window.airconsole.onMessage(11, { type: window.MSG.SELECT_MODE, mode: 'cup', cupId: 'canyon' }));
-  expect(await page.evaluate(() => window.__net.cupId)).toBe('beach');
+  await page.evaluate(() => {
+    window.airconsole.onMessage(11, { type: window.MSG.SELECT_MODE, mode: 'cup', cupId: 'canyon' });
+    window.airconsole.onMessage(11, { type: window.MSG.SELECT_MODE, mode: 'tour' });
+  });
+  expect(await page.evaluate(() => [window.__net.mode, window.__net.cupId])).toEqual(['cup', 'beach']);
+  await tile('World Tour').click();
+  expect(await ana.evaluate(() => window.__acPremiumAsked)).toBe(2);
   await tile('Snow Cup').click();
   await page.waitForFunction(() => window.__net.cupId === 'snow');
 
@@ -326,6 +333,9 @@ test('AC: the first two cups are free and the rest open while a Hero is in the s
   await expect(tile('Playroom Cup')).not.toContainText('Hero');
   await tile('Backyard Cup').click();
   await page.waitForFunction(() => window.__net.cupId === 'backyard');
+  await expect(tile('World Tour')).not.toContainText('Hero');
+  await tile('World Tour').click();
+  await page.waitForFunction(() => window.__net.mode === 'tour');
 });
 
 test('AC: a hold blocks starts and preserves an Endless Run intermission until release', async ({ page }) => {

@@ -63,6 +63,8 @@ int unlockNeed(const std::string& cupId);
 // stars say. 0 is no paywall, which is every platform that sells nothing.
 // AirConsole sets it while no AirConsole Hero is in the session.
 bool paywalled(const std::string& cupId, const std::vector<std::string>& allCupIds, int freeCups);
+// The World Tour races every cup, so it is paid whenever a paywall is on.
+bool tourPaywalled(int freeCups);
 
 // May this series id bank at all? Shipped cups only; "tour", "random" (and
 // anything else a future mode invents) do not.
