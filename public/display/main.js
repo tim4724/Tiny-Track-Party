@@ -40,6 +40,14 @@ import { ITEM_IDS } from './engine/contract.js';
 
 const { MSG, ROOM_STATE, COUNTDOWN_SECONDS, TOTAL_LAPS, CAR_COLORS, CAR_MODELS, MAX_PLAYERS, FIELD_SIZE, carStats } = window;
 const el = (id) => document.getElementById(id);
+// The entry owns transport selection even if the SDK failed to load.
+const acEntry = document.body.classList.contains('airconsole');
+const acUnavailable = acEntry && (!window.airconsole || !window.__acDisplay || !window.__acParty);
+if (acUnavailable) {
+  el('link-heading').textContent = 'AirConsole could not load';
+  el('link-status').textContent = 'Please reopen the game in AirConsole.';
+  el('link-overlay').classList.remove('hidden');
+}
 const screens = { welcome: el('welcome'), lobby: el('lobby'), race: el('race') };
 // Back stack (live play only): each forward step pushes one history entry, each
 // backward step pops one, so the browser back button walks race → lobby →
@@ -559,6 +567,7 @@ function setHalfRate(on) {
 let session = null;
 let paused = false;        // race frozen via the pause overlay (display or a controller)
 let autoPaused = false;    // race frozen because no connected human holds a car (silent; see refreshAutoPause)
+let platformHeld = false;  // applies across screens, including between races
 let lastHudTick = 0;
 // AI ("CPU") racers that filled empty seats this race: peerIndex -> controller.
 // Empty when four humans race. The full field (humans + AI) is retained
@@ -591,6 +600,7 @@ let raceEnded = false;      // race over → the session coasts until the next r
 let debugSolo = null;       // DEBUG ?solo=1 keyboard player (null in normal play); see DebugSolo.js
 
 scene.onFrame = (dt) => {
+  if (platformHeld) return;
   if (!session) {
     if (currentScreen === 'lobby') { lobbyDemo.step(dt); rotatePreview(dt); }
     return;
@@ -798,6 +808,7 @@ const net = new DisplayNet({
     net.sendTo(peerIndex, { type: MSG.ITEM, item: ui.welcomeItem(session.h, peerIndex) });
   },
   onControllerMessage: (from, data) => {
+    if (platformHeld) return;
     // CONTROL stays on its own short-circuit: it is the relay-fallback INPUT
     // path (sensor-rate when the fastlane is down), and adding a crossing
     // there was measured and refuted. Every button-press message routes
@@ -905,6 +916,7 @@ let resultsTimer = null;        // the finish flourish: the timer that ends it
 let flourishing = false;
 let seriesTimer = null;         // auto-advance timeout (armed per intermission)
 let seriesDeadline = 0;         // shared with the Next race fill
+let heldIntermissionMs = null;
 
 // Seat grid + headline live in lobbySeats.js (shared with the gallery preview).
 //
@@ -1045,10 +1057,7 @@ const RACE_PERFORMERS = {
   // ENDS it — endFlourish() starts resolving the remaining racers.
   'arm-results': (e) => { resultsTimer = setTimeout(endFlourish, e.ms); },
   'show-results': () => showResults(),
-  'arm-intermission': (e) => {
-    seriesDeadline = e.deadline;
-    seriesTimer = setTimeout(advanceSeriesRace, e.ms);
-  },
+  'arm-intermission': (e) => armIntermission(e.ms, e.deadline),
   'clear-intermission': () => clearSeriesTimers(),
   // endParty's teardown — closeRoom bails every phone terminally while the
   // display's own 4001 self-heals into a FRESH room (Net.js onClose
@@ -1165,7 +1174,7 @@ function releaseCountdown() {
 }
 
 async function startRace() {
-  if (launching) return;
+  if (launching || platformHeld) return;
   // The picture may be further along the card. The session is built from
   // `track` (race 1), so the scene has to be that circuit before the launch
   // effects bind it. The await is the only yield; `launching` keeps the tour
@@ -1185,7 +1194,7 @@ async function startRace() {
       launching = false;
       throw err;
     }
-    if (session) { launching = false; return; }
+    if (session || platformHeld) { launching = false; return; }
   }
   // ONE walk: the go/no-go (room phase, scene, pick, connected players — all
   // read off the room handle in C++), the bag draws a random pick needs, the
@@ -1232,6 +1241,7 @@ function createSession(e) {
 // intact, so nothing else — a stale START_GAME, __startRace — can skip an
 // intermission.
 function advanceSeriesRace() {
+  if (platformHeld) return;
   // ONE walk: verdict, the series advanced, the pick re-aimed at the cup's
   // next circuit AND the launch — RESULTS → COUNTDOWN with nothing sequenced
   // here. Phones that sat out flip to the wheel off the COUNTDOWN republish.
@@ -1260,6 +1270,13 @@ function endFlourish() {
   fastForwarding = true;
 }
 
+function armIntermission(ms, deadline) {
+  // An ad can already be up when the board arms its timer.
+  if (platformHeld) { heldIntermissionMs = ms; return; }
+  seriesDeadline = deadline;
+  seriesTimer = setTimeout(advanceSeriesRace, ms);
+}
+
 // Every exit from the results screen clears these, and the flourish timer is one
 // of them: a race still being held open when the host jumps to the next race (or
 // back to the lobby) would end itself over a countdown.
@@ -1268,6 +1285,7 @@ function clearSeriesTimers() {
   // Stop the reveal now so it cannot prepare a track over the lobby demo.
   dismissResults();
   clearTimeout(seriesTimer); seriesTimer = null;
+  heldIntermissionMs = null;
   clearTimeout(resultsTimer); resultsTimer = null;
   flourishing = false;
 }
@@ -1364,14 +1382,8 @@ function showResults() {
   const fade = board.getAnimations().find(a => a.animationName === 'results-fade');
   if (fade) fade.finished.then(idle, idle); // motion settings may cancel a running fade
   else idle();
-  // AirConsole: request the platform ad break only where this board ENDS the
-  // session (a Grand Prix must not stall on an ad at every intermission). That
-  // is the results button's own condition: a cup's last race and a single race
-  // both end here, an intermission does not. AC rate-limits showAd itself; the
-  // hold (sim and sound) rides onAdShow/onAdComplete in the AC boot branch below.
-  if (window.airconsole && ui.resultsAction(net.flow.handle) !== 'advance') {
-    try { window.airconsole.showAd(); } catch (_) {}
-  }
+  // AirConsole schedules the breaks. Endless Run has no final board.
+  if (window.airconsole) window.airconsole.showAd();
 }
 
 function returnToLobby() {
@@ -1404,6 +1416,7 @@ function pauseRace() {
 }
 
 function resumeRace() {
+  if (platformHeld) return;
   perform(flow.resumeRace(session ? session.h : 0, net.flow.handle,
                           { paused, autoPaused, raceEnded }).effects);
 }
@@ -1506,12 +1519,24 @@ if (!isPreview && _audioSupported) {
 // ---- the buttons the race screen owns ----
 el('pause-btn').addEventListener('click', () => { paused ? resumeRace() : pauseRace(); });
 el('pause-continue').addEventListener('click', resumeRace);
-el('pause-newgame').addEventListener('click', () => {
-  if (isPreview) { leaveCupDialog.showModal(); return; }
-  if (!paused) return;
-  if (flow.seriesState(net.flow.handle)) leaveCupDialog.showModal();
-  else returnToLobby();
-});
+// On AirConsole only the master phone may end or advance a session.
+// Controller requests already go through the engine's host check.
+if (!acEntry) {
+  el('pause-newgame').addEventListener('click', () => {
+    if (isPreview) { leaveCupDialog.showModal(); return; }
+    if (!paused) return;
+    if (flow.seriesState(net.flow.handle)) leaveCupDialog.showModal();
+    else returnToLobby();
+  });
+  // On the results board the same button is "Next race" during a cup
+  // intermission and "New game" otherwise (label swapped by showResults). The
+  // ACTION behind the click is the model's too: label and branch can no longer
+  // disagree.
+  el('results-newgame').addEventListener('click', () => {
+    if (ui.resultsAction(net.flow.handle) === 'advance') advanceSeriesRace();
+    else returnToLobby();
+  });
+}
 el('leavecup-cancel').addEventListener('click', () => leaveCupDialog.close());
 el('leavecup-confirm').addEventListener('click', () => {
   if (!leaveCupDialog.open) return;
@@ -1519,14 +1544,6 @@ el('leavecup-confirm').addEventListener('click', () => {
   if (paused && flow.seriesState(net.flow.handle)) returnToLobby();
 });
 el('link-reconnect').addEventListener('click', () => net.reconnect());
-// On the results board the same button is "Next race" during a cup
-// intermission and "New game" otherwise (label swapped by showResults). The
-// ACTION behind the click is the model's too — label and branch can no longer
-// disagree.
-el('results-newgame').addEventListener('click', () => {
-  if (ui.resultsAction(net.flow.handle) === 'advance') advanceSeriesRace();
-  else returnToLobby();
-});
 
 // ---- join link → clipboard ----
 el('joinbox').addEventListener('click', async () => {
@@ -1578,53 +1595,44 @@ if (isPreview) {
     window.__debugSolo = debugSolo;
     debugSolo.start();
   });
-} else if (window.airconsole) {
+} else if (acEntry && !acUnavailable) {
   // AirConsole (screen.html): the platform owns pairing and the iframe's
   // chrome — no welcome board, no device chooser, no history entries (the
   // bootstrap neutralized the History API: AC reads the screen iframe's
   // history.back() as "game ended"). Straight to the lobby with the room
   // opening through the adapter.
-  const ac = window.airconsole;
+  // Only release a pause the platform itself took. A player's pause survives.
+  let acPaused = false;
+  window.__acDisplay.onHold((held) => {
+    platformHeld = held;
+    audio.hold(held);
+    if (held && seriesTimer !== null) {
+      // Stop only the countdown: clearSeriesTimers would take the board down.
+      heldIntermissionMs = Math.max(0, seriesDeadline - Date.now());
+      clearTimeout(seriesTimer); seriesTimer = null;
+    } else if (!held && heldIntermissionMs !== null) {
+      const ms = heldIntermissionMs;
+      heldIntermissionMs = null;
+      armIntermission(ms, Date.now() + ms);
+    }
+    if (held && session && !paused) {
+      pauseRace();
+      acPaused = paused;
+    } else if (!held && acPaused) {
+      acPaused = false;
+      resumeRace();
+    }
+  });
   dismissDeviceChoice();
   show('lobby');
-  renderRoster([], null);
+  renderRoster(0, null);
   updateBackdrop();
   // The AC iframe carries allow=autoplay, so the AudioContext resumes without
   // a gesture; if a host build ever refuses, the sound-hint pill still shows.
   audio.resume();
   net.start();
 
-  // AirConsole's pause (its menu, a connection wobble) and its ad break are one
-  // hold: the race freezes through the same manual-pause walk the pause button
-  // drives (flow.pauseRace validates: live session, not already paused), and
-  // every sound goes silent. A host pause already standing simply wins: the
-  // release only lifts what the hold set. The ad itself is requested in
-  // showResults. The two can overlap, so each source holds on its own and the
-  // last one out releases; a repeated event is a no-op.
-  const acHolds = new Set();
-  let acPaused = false;
-  const acHold = (why) => {
-    if (acHolds.size === 0) {
-      if (session && !paused) { acPaused = true; pauseRace(); }
-      audio.hold(true);
-    }
-    acHolds.add(why);
-  };
-  const acRelease = (why) => {
-    if (!acHolds.delete(why) || acHolds.size > 0) return;
-    if (acPaused) { acPaused = false; resumeRace(); }
-    audio.hold(false);
-  };
-  ac.onPause = () => acHold('pause');
-  ac.onResume = () => acRelease('pause');
-  ac.onAdShow = () => acHold('ad');
-  ac.onAdComplete = () => acRelease('ad');
-
-  // The couch's star record lives in AirConsole persistent data here, and that
-  // hydrates asynchronously — so the boot read above resolved null and loaded a
-  // FRESH couch. Load it again for real once the platform answers, then rebuild
-  // everything derived from it, exactly as the persist-progression effect does
-  // after a cup is banked. Fires at most once, before anyone can have picked.
+  // Each new controller may improve the couch's record, even after boot.
   window.__acDisplay.storage.onLoad(() => {
     let saved = null;
     try { saved = localStorage.getItem(PROGRESS_KEY); } catch (_) {}
@@ -1633,7 +1641,7 @@ if (isPreview) {
     net.setChooser({ progress: progressChooser() });
     refreshCupShelf();
   });
-} else {
+} else if (!acEntry) {
   // NEW GAME — reveal the (already-connecting) lobby. The listener and the
   // pre-boot half of the handshake live at the top of the file; here the click
   // becomes the real reveal, adding what only the booted engine can do: the

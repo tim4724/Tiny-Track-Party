@@ -47,6 +47,8 @@ function friendlyRelayError(msg) {
 // `conn` for the in-room overlay (null = this state needs no overlay). Pure.
 export function linkCopy(state, info) {
   switch (state) {
+    case 'waiting_for_seat':
+      return { status: 'This race is full. You’ll join when a seat opens.' };
     case 'reconnecting': {
       const txt = `Reconnecting… (${Math.min(info.attempt, info.max)}/${info.max})`;
       return { status: txt, conn: { title: 'Reconnecting…', msg: txt, retry: false, leave: false } };

@@ -42,10 +42,11 @@ import { offerPlatform, showAppOffer, dropAppOffer } from './appOffer.js';
 const { MSG, ROOM_STATE } = window;
 const el = (id) => document.getElementById(id);
 
-// AirConsole (controller.html): the bootstrap swapped the transport globals
-// before this module ran and left the platform surface here — the ready
-// promise, the profile nickname, SDK-routed haptics. Null everywhere else.
+// The AC entry must stay off the relay even if its SDK fails.
+const acEntry = document.body.classList.contains('airconsole');
 const acBoot = window.__acController || null;
+let waitingForPrefs = !!acBoot;
+let acDefaultPick = false;
 
 const screens = { name: el('name'), lobby: el('lobby'), game: el('game'), results: el('results') };
 // Screen "depth": name is the entry point (0); every in-room screen sits one
@@ -211,6 +212,7 @@ const net = new ControllerNet({
 // that happens HERE, the room dropped under the form and leave() once it
 // closes, because nothing of the page runs after leave().
 function exitRoom() {
+  if (acEntry) return;
   buzz('tap');
   if (inShell) {
     if (askOnLeaving(feedbackCup(), leave)) dropRoom(); else leave();
@@ -444,6 +446,7 @@ function syncRoom(data) {
   applyLivery();
 
   const rs = data.roomState;
+  if (!amHost || rs !== ROOM_STATE.LOBBY) acDefaultPick = false;
   const cupOver = rs === ROOM_STATE.LOBBY && roomState != null && roomState !== ROOM_STATE.LOBBY;
   const midRace = rs === ROOM_STATE.COUNTDOWN || rs === ROOM_STATE.PLAYING;
   // A rejoining phone can miss the whole lobby. A race after the final
@@ -489,7 +492,7 @@ function syncRoom(data) {
     setPauseOverlay(false);
     renderLobby();
     show('lobby');
-    if (entering) onEnterLobby(); // teach controls / surface blocked motion once, on entry
+    if (entering && !waitingForPrefs) onEnterLobby();
   }
 }
 
@@ -670,14 +673,19 @@ function modeInCatalog(m) {
 // non-hosts or before the catalog arrives.
 function maybeAutoSelectMode() {
   if (!amHost || !trackCatalog.length) return;
+  // A saved cup can arrive after the initial pick, or unlock when the
+  // screen receives another controller's record. Only replace our default.
+  if (acDefaultPick && !startPending && modeInCatalog(storedMode())) selectedMode = null;
   if (!selectedMode) {
     const stored = storedMode();
     // The first UNLOCKED cup — auto-picking a locked one would send a pick the
     // display silently refuses, stranding the Start gate.
     const locked = lockedCupIds();
     const firstCup = trackCatalog.find((t) => t.cup && !locked.has(t.cup));
-    if (!modeInCatalog(stored) && !firstCup) return;   // nothing pickable to assert
-    selectedMode = modeInCatalog(stored) ? stored : { mode: 'cup', cupId: firstCup.cup };
+    const available = modeInCatalog(stored);
+    if (!available && !firstCup) return;   // nothing pickable to assert
+    acDefaultPick = !!acBoot && !available;
+    selectedMode = available ? stored : { mode: 'cup', cupId: firstCup.cup };
     net.send(MSG.SELECT_MODE, selectedMode); // optimistic; LOBBY_UPDATE is the source of truth
     return;
   }
@@ -692,6 +700,7 @@ function maybeAutoSelectMode() {
 }
 
 function chooseMode(pick) {
+  acDefaultPick = false;
   const cur = selectedMode || {};
   const same = cur.mode === pick.mode
     // The random family is never filtered: a tap that changes the run changes
@@ -898,6 +907,7 @@ async function joinRace(n) {
 // The name screen's Join: the name is this device's default for next time.
 el('name-form').addEventListener('submit', (e) => {
   e.preventDefault();
+  if (acEntry) return;
   const n = cleanName(el('name-input').value);
   saveName(n);
   joinRace(n);
@@ -998,8 +1008,10 @@ installBackHook(() => {
 // there (Net.checkRoom); a ?scenario= page's fake code is held by no relay.
 const isScenario = !!new URLSearchParams(location.search).get('scenario');
 // AirConsole has no relay room to ask about: the SDK is the transport.
-if (!isScenario && !acBoot) net.checkRoom();
-if (shellName) {
+if (!isScenario && !acEntry) net.checkRoom();
+if (acEntry && !acBoot) {
+  setStatus('AirConsole could not load. Please reopen the game.');
+} else if (shellName && !acEntry) {
   // Never flash the name screen (it's the default-visible section): hide it up
   // front and go straight to joining. The launcher's own joining cover floats
   // over the blank paper until the replayed room snapshot lands and
@@ -1011,34 +1023,35 @@ if (shellName) {
   // the relay's "Room not found" for the fake code, and end the session.
   if (!isScenario) joinRace(shellName);
 } else if (acBoot) {
-  // AirConsole owns identity like the shell does: there is no name to type, so
-  // the form goes — but the name screen STAYS, as the surface we wait on.
-  //
-  // Hiding it outright (what the shell can afford, having its own chrome
-  // behind) left this page with nothing on it whatsoever until the retained
-  // snapshot arrived: a blank phone whose only mark was the latency chip
-  // reading "no signal". The gap is real and not rare — the snapshot is the
-  // FIRST thing that puts this phone on a screen (there is no per-phone
-  // greeting to land sooner; see protocol.js), so any display that is booting,
-  // slow or absent leaves the page empty for exactly that long. It is also the
-  // one state `onStatus` cannot report from: its full-screen #conn overlay is
-  // gated on being IN a room, on the reasoning that anywhere else the name
-  // screen's own status line is enough. That is still true — so keep the name
-  // screen, and the status line is enough here too. (The form is CSS-dead on
-  // AC from first paint — controller.css — so it never flashes.)
+  // Keep the name screen's status line until a snapshot seats this phone.
+  // AirConsole supplies the nickname, so the form stays hidden.
   setStatus('Connecting…');
   acBoot.ready.then(async () => {
-    // Awaited so this lands AFTER the join: joinRace clears the status line and
-    // the transport's synchronous `joined` (onJoined) clears it again, so a
-    // message set before either would be wiped by both. If the snapshot beats
-    // us here, syncRoom has already shown a screen and the text is never seen.
-    await joinRace(acBoot.nickname());
+    // Both joinRace and the synchronous joined callback clear the status.
+    await joinRace(cleanName(acBoot.nickname()));
     setStatus('Waiting for the screen…');
   });
-  // The pref shim hydrates after the module read its defaults — re-apply the
-  // one pref that changes live wiring (steering mode; a stored car pick is
-  // read later, at WELCOME, and usually wins the race).
-  acBoot.storage.onLoad(() => applyInputMode(storedInputMode()));
+  // Join immediately. Only the first-run help waits for the seen flag.
+  function offerHelp() {
+    if (!waitingForPrefs) return;
+    waitingForPrefs = false;
+    if (currentScreen === 'lobby') onEnterLobby();
+  }
+  const helpTimeout = setTimeout(offerHelp, 1500);
+  acBoot.storage.onLoad(() => {
+    clearTimeout(helpTimeout);
+    const saved = storedInputMode();
+    if (saved !== inputMode) {
+      inputMode = saved;
+      setInputMode(inputMode);
+    }
+    refreshSettingsState({ prefsLoaded: true });
+    if (currentScreen === 'lobby') {
+      if (!amReady) maybeRestoreCar();
+      renderLobby();
+    }
+    offerHelp();
+  });
   // Live profile rename (the AC profile editor, or a late-loading profile):
   // same path as the CouchPad launcher's setName. Only our own device — the
   // event fires for every device whose profile changed. The adapter never

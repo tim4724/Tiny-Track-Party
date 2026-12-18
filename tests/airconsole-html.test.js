@@ -24,9 +24,28 @@ test('the AC entries carry no absolute asset paths', () => {
   // The zip serves from its root with no server — one absolute src/href would
   // 404 only there, the deploy surface nobody tests by hand.
   for (const rel of ['display/screen.html', 'controller/controller.html']) {
-    const abs = read(rel).match(/(?:src|href)="\/(?!\/)[^"]*"/g) || [];
+    const html = read(rel);
+    const abs = html.match(/(?:src|href)="\/(?!\/)[^"]*"/g) || [];
     assert.deepEqual(abs, [], `${rel} still references absolute paths`);
+    for (const [, urls] of html.matchAll(/\b(?:image)?srcset="([^"]*)"/g)) {
+      for (const candidate of urls.split(',')) assert.doesNotMatch(candidate.trim(), /^\/(?!\/)/, rel);
+    }
+    assert.doesNotMatch(html, /(?:src|href|srcset)="[^"]*assets\/(?:brand|trailer)\//);
   }
+});
+
+test('AirConsole resolves every image candidate under the game URL', async () => {
+  const { relativeAssets } = await import('../scripts/gen-airconsole-html.mjs');
+  for (const name of ['srcset', 'imagesrcset']) {
+    assert.equal(relativeAssets(`${name}="/a.webp 1x, /b.webp 2x, https://cdn.example/c.webp 3x"`),
+      `${name}="a.webp 1x, b.webp 2x, https://cdn.example/c.webp 3x"`);
+  }
+});
+
+test('only the web controller advertises the launcher', () => {
+  const icon = /<img[^>]*paperballoon-controller\.webp/g;
+  assert.equal(read('controller/index.html').match(icon).length, 2);
+  assert.doesNotMatch(read('controller/controller.html'), icon);
 });
 
 // The same trap one layer down — a '/assets/…' literal built in JS or CSS — is

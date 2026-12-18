@@ -9,8 +9,12 @@ import { GameNet } from '../shared/GameNet.js';
 import { InputGate } from './InputGate.js';
 import { storedSeat, saveSeat } from './prefs.js';
 
-const { PartyConnection, MSG, RELAY_URL, FASTLANE_TYPES, LIVENESS } = window;
+const { PartyConnection, MSG, RELAY_URL, FASTLANE_TYPES, LIVENESS, MAX_PLAYERS } = window;
 const enc = encodeURIComponent;
+
+// AirConsole allows a controller 25 messages a second in total. Steering stops
+// at 20 there and leaves five for pause, ready and picks.
+const AIRCONSOLE_SEND_MIN_INTERVAL_MS = 50;
 
 // Ping cadence and the overdue-PONG threshold after which we surface a "no
 // signal" reading (only when the fastlane isn't carrying its own live RTT).
@@ -115,7 +119,8 @@ export class ControllerNet extends GameNet {
     this._lastPong = 0;
     // Gates the sensor-rate CONTROL stream down to what the display doesn't
     // already hold (see InputGate).
-    this.gate = new InputGate();
+    this.gate = new InputGate(window.airconsole
+      ? { sendMinIntervalMs: AIRCONSOLE_SEND_MIN_INTERVAL_MS } : {});
     // TiltInput starts at zero on a new page and after leaving the room.
     // A socket reconnect or suspension keeps the same running controller.
     this._freshControls = true;
@@ -136,6 +141,7 @@ export class ControllerNet extends GameNet {
     this.chooserRev = null;
     this._chooserAsked = false;
     this._heldSnapshot = null;
+    this._waitingForSeat = false;
   }
 
   // Ask the relay whether the room is there (GET /room/:code), so a gone or full
@@ -228,10 +234,7 @@ export class ControllerNet extends GameNet {
         // (harmless otherwise — the display ignores a token that matches our own
         // fresh slot or names a seat that's no longer waiting).
         this._hello();
-        // No WS ping on AirConsole: STEER.SEND_MIN_INTERVAL_MS is sized so the
-        // CONTROL stream alone fills the platform's 25 msg/s budget — a ping on
-        // top would breach it. AC's own connect/disconnect events carry
-        // liveness, and the latency chip simply stays dark.
+        // AirConsole owns liveness. Keep its message budget for game input.
         if (!window.airconsole) this._startPing();
         this.onJoined(this.peerIndex);
       } else if (type === 'error') {
@@ -403,8 +406,27 @@ export class ControllerNet extends GameNet {
     if (!('chooserRev' in data) || data.chooserRev === this.chooserRev) {
       this._chooserAsked = false;
       this._heldSnapshot = null;
+      // AirConsole admits more phones than the room can seat. Retry once
+      // per vacancy, including a dropped racer's transferable seat.
+      if (window.airconsole && data.players) {
+        const seated = data.players.some(p => p.peerIndex === this.peerIndex);
+        const full = !seated && data.players.filter(p => p.connected !== false).length >= MAX_PLAYERS;
+        if (full && !this._waitingForSeat) this.onStatus('waiting_for_seat');
+        const retry = this._waitingForSeat && !full && !seated;
+        this._waitingForSeat = full;
+        if (retry) this._hello();
+      }
       this.onMessage(data);
       return;
+    }
+    // On AirConsole HELLO can beat the screen's engine boot. Its first
+    // snapshot proves the screen is listening. Give an in-flight reply
+    // time to land, then retry once without starting the relay ping.
+    if (window.airconsole && !this._heldSnapshot && this._chooserAsked) {
+      const party = this.party;
+      setTimeout(() => {
+        if (this.party === party && this._heldSnapshot) this._hello();
+      }, PING_INTERVAL_MS);
     }
     this._heldSnapshot = data;
     if (!this._chooserAsked) this._hello();
