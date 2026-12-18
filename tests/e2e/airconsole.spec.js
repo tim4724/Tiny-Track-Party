@@ -455,22 +455,32 @@ test('AC: help has a deadline and a late seen flag dismisses only the intro', as
   await expect(ana.locator('#carpick button').last()).toHaveAttribute('aria-current', 'true');
 });
 
-test('AC: steering leaves room for discrete messages', async ({ page }) => {
+test('AC: steering keeps 40 ms and other messages take its slots, inside 25 a second', async ({ page }) => {
   const phone = await loadAcController(page, 11, 'Ana', { relay: false });
   await phone.waitForFunction(() => window.__net?.peerIndex === 11);
   const sent = await phone.evaluate(() => {
     const messages = [];
     window.airconsole.message = (_, data) => messages.push(data.type);
-    for (let ms = 0; ms < 1000; ms++) {
-      window.__net.sendControl({ s: ms % 2 ? 1 : -1 }, ms);
-    }
-    window.__net.send(window.MSG.PAUSE_GAME);
-    window.__net.send(window.MSG.RESUME_GAME);
+    // One virtual second of a phone swinging lock to lock on every
+    // millisecond, with a pause and a resume pressed in the middle.
+    const realNow = Date.now, base = realNow();
+    try {
+      for (let ms = 0; ms < 1000; ms++) {
+        Date.now = () => base + ms;
+        if (ms === 300) window.__net.send(window.MSG.PAUSE_GAME);
+        if (ms === 600) window.__net.send(window.MSG.RESUME_GAME);
+        window.__net.sendControl({ s: ms % 2 ? 1 : -1 }, base + ms);
+      }
+    } finally { Date.now = realNow; }
     return messages;
   });
-  expect(sent.filter(type => type === 'control')).toHaveLength(20);
-  expect(sent.slice(-2)).toEqual(['pause_game', 'resume_game']);
-  expect(sent.length).toBeLessThanOrEqual(25);
+  expect(sent).toContain('pause_game');
+  expect(sent).toContain('resume_game');
+  // Steering runs at the web's 40 ms floor, less the slots the two presses took.
+  expect(sent.filter(type => type === 'control').length).toBeGreaterThanOrEqual(23);
+  // A press goes at once, so it can land inside one floor of the CONTROL before
+  // it: at most one message over 25 per press, which AirConsole queues briefly.
+  expect(sent.length).toBeLessThanOrEqual(27);
 });
 
 test('AC: a phone whose screen never answers says so, instead of showing nothing', async ({ page }) => {

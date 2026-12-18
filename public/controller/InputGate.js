@@ -170,6 +170,14 @@ export class InputGate {
     this._sent = null;       // newest sample handed to the transport
     this._sentAt = -Infinity; // when that happened; never-sent means no pacing wait
     this._pending = false;   // that send is outstanding (sent, not yet acked)
+    this._otherAt = -Infinity; // the last OTHER message on a budgeted link (noteOtherSend)
+  }
+
+  // A link with a total message budget (AirConsole: 25 a second per
+  // controller) counts every message, not just CONTROL. A pause or ping then
+  // takes the next steering slot instead of pushing the link over budget.
+  noteOtherSend(nowMs) {
+    this._otherAt = nowMs;
   }
 
   // Resend cadence for an unacked sample, from the live smoothed RTT.
@@ -182,6 +190,7 @@ export class InputGate {
   // markSent() when the send actually happens, so a dropped or failed transmit
   // doesn't get recorded as confirmed-in-flight.
   decide(sample, nowMs, srttMs) {
+    if (nowMs - this._otherAt < this.sendMinIntervalMs) return null;
     // The display already holds an equivalent value: only the staleness bound
     // can justify spending a packet.
     const matchesAck = !differs(sample, this._acked, this.steerThreshold);
