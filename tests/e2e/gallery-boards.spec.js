@@ -92,6 +92,7 @@ test('gallery results board: plain finishes plus the joining row, beside the win
   expect(new Set(positions.map(r => r.left)).size).toBe(1);
   expect(positions.at(-1).bottom).toBeLessThanOrEqual(page.viewportSize().height);
   await expect(page.locator('#results-feature .car-model')).toBeVisible();
+  expect(await page.locator('#results-feature').evaluate(e => getComputedStyle(e, '::before').content)).toBe('none');
   await expectLongWinnerFits(page);
   // A single race has ONE phase: it is already what it will be. It STATES only
   // the lap time — there are no cup points anywhere in it — but it still builds
@@ -133,6 +134,7 @@ test('gallery cup intermission: the race board becomes the cup table', async ({ 
 
   // PHASE 2 — the cup table. "Standings" is only reachable with a series.
   await settled(page, 'Standings');
+  await expect(page.locator('#results-feature .track-model')).toHaveAttribute('src', /tracks\/driftwood\.webp$/);
   await expect(page.locator('#results-list li .res-pts').first()).toHaveText(/\d+ pts/);
   // NEITHER RACE NUMBER SURVIVES ONTO THE CUP TABLE, and they leave by different
   // routes. The lap time went at the CUT — the standings phase never states one,
@@ -175,6 +177,12 @@ test('gallery cup podium: the champs header lands on the full standings', async 
     () => /CHAMPS!$/.test(document.getElementById('results-title')?.textContent || ''),
     null, { timeout: 30000 });
   await expect(page.locator('#results')).toHaveClass(/is-podium/);
+  const centre = await page.locator('#results-feature').evaluate(el => {
+    const box = el.getBoundingClientRect();
+    return { offset: Math.abs(box.left + box.right - innerWidth), trophy: getComputedStyle(el, '::before').content };
+  });
+  expect(centre.offset).toBeLessThan(1);
+  expect(centre.trophy).toBe('none');
   // The WHOLE field stands on the podium board. The old shape lifted the top
   // three onto steps and started the list at index 3 of the raw order, which
   // dropped a racer off both whenever a joining row sat in the first three.

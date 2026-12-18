@@ -625,7 +625,7 @@ body {
 .pit-pass .wordmark span {
   position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%);
 }
-.pit-pass :is(.car-model,.cup-model) { display: block; object-fit: contain; pointer-events: none; }
+.pit-pass :is(.car-model,.cup-model,.track-model) { display: block; object-fit: contain; pointer-events: none; }
 .pit-pass .key-pill .icon-btn::before { display:none; }
 .pit-pass .starrow .star path { fill:currentColor; stroke:none; }
 .pit-pass .track-map { background:none; }

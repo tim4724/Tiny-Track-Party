@@ -79,10 +79,9 @@
       <button id="join-btn" type="submit" class="btn btn--brand">Join race</button>
       <!-- The app offer's second stage (appOffer.js): once the player picked the
            browser, the app stays one quiet row under Join. -->
-      <a id="app-nudge" class="app-nudge app-link">
+      <a id="app-nudge" class="app-nudge app-link btn btn--ghost">
         <img class="app-nudge__icon" src="/controller/paperballoon-controller.webp?v=__APP_V__" alt="" width="38" height="38" loading="lazy" />
         <span class="app-nudge__title">Get the app</span>
-        <svg class="app-nudge__chev" viewBox="0 0 10 16" aria-hidden="true" focusable="false"><path d="M2.5 2l5 6-5 6"/></svg>
       </a>
     </form>
     <div id="name-status"></div>
@@ -237,6 +236,10 @@
       <div class="result-art"></div>
       <span id="result-place" class="result-me__place">–</span>
       <span id="result-time" class="res-time"></span>
+    </div>
+    <div id="result-next" class="hidden">
+      <span>Next up</span>
+      <strong></strong>
     </div>
     <div id="result-foot">
       <button id="leavecup-btn" class="btn btn--ghost hidden" type="button" aria-haspopup="dialog">New game</button>

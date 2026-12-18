@@ -14,7 +14,7 @@
 // because printing the new position on four phones the moment the board arrives
 // gives away the reveal the TV is still building. What stays is the half the TV
 // cannot personalise, plus the controls only this phone has.
-import { carImage } from '../shared/pitPass.js';
+import { carImage, trackImage } from '../shared/pitPass.js';
 import { renderWaitNote } from './ui.js';
 import { ordinal } from '../shared/format.js';
 const { ROOM_STATE } = window; // protocol.js is a classic script: the page's globals
@@ -94,6 +94,20 @@ function renderMe(data, meId, cupDone, selectedModel) {
     : data.over ? 'DNF' : 'Still racing';
 }
 
+// The room can send several snapshots of one intermission. Reuse its image.
+function renderNextTrack(series) {
+  const panel = el('result-next');
+  const id = series?.nextTrackId;
+  panel.classList.toggle('hidden', !id);
+  if (!id) return;
+  panel.querySelector('strong').textContent = series.nextTrackName || '';
+  if (panel.dataset.track === id) return;
+  panel.dataset.track = id;
+  panel.querySelector('img')?.remove();
+  const model = trackImage(id);
+  if (model) panel.append(model);
+}
+
 // Footer: while cars are still out, a waiting note for everyone. Once the race is
 // over, the host gets "Next race" during a cup intermission and "New game"
 // otherwise; everyone else gets a note. On an intermission the host also gets
@@ -114,6 +128,7 @@ function renderFoot(data, { hostPeerIndex, amHost, liveryOf, roomState }) {
   const s = data.series;
   const landed = !!(data.over && roomState === ROOM_STATE.RESULTS);
   const intermission = !!(s && !s.final && landed);
+  renderNextTrack(intermission ? s : null);
   el('leavecup-btn').classList.toggle('hidden', !(amHost && intermission));
   if (!landed) {
     btn.classList.add('hidden');
@@ -127,7 +142,7 @@ function renderFoot(data, { hostPeerIndex, amHost, liveryOf, roomState }) {
     btn.classList.add('hidden');
     wait.classList.remove('hidden');
     if (intermission) {
-      wait.textContent = `Next race starting soon: ${s.nextTrackName || '…'}`;
+      wait.textContent = s.nextTrackId ? 'Next race starting soon…' : `Next race starting soon: ${s.nextTrackName || '…'}`;
     } else {
       const host = (data.order || []).find((o) => o.playerId === hostPeerIndex);
       renderWaitNote(wait, { name: host && host.name, color: host && liveryOf(host.colorIndex) }, ' to start a new game…');

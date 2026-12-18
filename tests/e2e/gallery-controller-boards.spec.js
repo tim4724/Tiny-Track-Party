@@ -64,6 +64,8 @@ test('phone cup intermission: my RACE place only, race counter, advance or leave
   await boardReady(page);
   // Derived from series.raceIndex/raceCount — the harness used to hardcode this.
   await expect(page.locator('#results-title')).toHaveText('Race 2 of 4');
+  await expect(page.locator('#result-next')).toContainText('Driftwood');
+  await expect(page.locator('#result-next img')).toHaveAttribute('src', /tracks\/driftwood\.webp$/);
   // The card shows the RACE place. This board is in cup order and I am 2nd in
   // it, so a card reading its row position instead of `racePlace` would say
   // "2nd" here — and look entirely plausible doing it.

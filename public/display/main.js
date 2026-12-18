@@ -1335,8 +1335,9 @@ function showResults() {
   // counting points towards it. WHICH boards settle is the rule's, not this
   // file's — only a cup's last — so the callback is armed on every board and
   // the answer decides whether anything moved and needs republishing.
+  const nextTrackId = view.intermission ? flow.seriesState(net.flow.handle)?.nextTrack : null;
   renderResults(view, CAR_COLORS,
-                () => { if (ui.settleStandings(net.flow.handle)) net.syncState(); }, { cars: scene.cars, track });
+                () => { if (ui.settleStandings(net.flow.handle)) net.syncState(); }, { cars: scene.cars, track, nextTrackId });
 }
 
 function returnToLobby() {

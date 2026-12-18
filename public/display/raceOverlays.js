@@ -1,4 +1,4 @@
-import { carImage, cupImage } from '../shared/pitPass.js';
+import { carImage, cupImage, trackImage } from '../shared/pitPass.js';
 
 // The two full-screen overlays the race screen floats over the live 3D: the
 // countdown banner and the results board. Both PAINT A MODEL ANSWER and decide
@@ -147,10 +147,13 @@ let settledCb = null;
 // about the cup before this would be said ahead of the TV.
 // Capture models at the flag. By the time the standings are revealed the
 // renderer may already be preparing the following circuit.
-export function renderResults(view, colors, onSettled, { cars, track } = {}) {
+export function renderResults(view, colors, onSettled, { cars, track, nextTrackId } = {}) {
   const models = new Map();
   if (cars) for (const [id, car] of cars) models.set(String(id), car.carIndex);
-  const v = { ...view, models, track };
+  // Start loading during the finishing order so the miniature is ready
+  // when the standings replace it. A final has no next track.
+  const nextArt = view.intermission ? trackImage(nextTrackId) : null;
+  const v = { ...view, models, track, nextArt };
   cancelPhases();
   settledCb = onSettled || null;
   const root = el('results');
@@ -222,7 +225,7 @@ function feature(v, rows, title) {
   el('results-title').dataset.track = v.sub ? '' : (v.track?.name || '');
   if (!first) return;
   const standings = title === 'standings';
-  const picture = standings ? cupImage(v.track?.cup) : null;
+  const picture = standings ? v.nextArt || cupImage(v.track?.cup) : null;
   box.append(picture || carImage(modelFor(v, first)));
   if (!standings && first.finished) {
     const winner = document.createElement('strong');

@@ -511,10 +511,7 @@ html.cam-free #scene { touch-action: none; }
   align-items:center; width:100%; min-width:0; position:relative; isolation:isolate; margin:1.75em 0;
 }
 #results-feature img { width:32em; height:21em; max-width:100%; }
-#results-feature:has(.car-model)::before {
-  content:''; position:absolute; inset:3em 9% auto; height:15em;
-  transform:skewX(-11deg) rotate(-3deg); background:var(--sky); border-radius:1em; z-index:-1;
-}
+#results-feature img.track-model { height:24em; }
 #results-feature strong {
   display:flex; align-items:center;
   max-width:95%; font-size:2.6em; letter-spacing:-.04em; font-weight:1000;
@@ -574,38 +571,42 @@ html.cam-free #scene { touch-action: none; }
 #results.is-podium .results-sub { display:none; }
 #results.is-podium h2 {
   order:-1; font-size:1.33em; color:var(--ink-2); letter-spacing:.1em;
-  transform:none; padding-left:6em;
+  transform:none;
 }
 #results.is-podium #results-feature {
   flex-direction:row; width:auto; max-width:77vw; font:1000 5.32em/1.1 var(--font-display);
   transform:skewX(-8deg); text-transform:uppercase; letter-spacing:-.05em; margin:0;
   white-space:nowrap; padding:.05em .13em;
 }
-#results.is-podium #results-feature::before {
-  content:''; flex:none; width:1.38em; height:1.38em;
-  margin:-.28em .33em 0 0; background:url('../assets/pit-pass/trophy.svg') center / contain no-repeat;
-}
 .is-podium #results-list {
-  display:flex; align-items:end; justify-content:center; height:34em; width:80em; max-width:94vw;
-  position:relative; gap:.38em; margin-bottom:1.36em;
+  display:flex; align-items:end; justify-content:center; height:35em; width:82em; max-width:94vw;
+  position:relative; gap:.55em; margin-bottom:1.36em;
 }
 .is-podium #results-list li {
   display:grid; grid-template-columns:auto minmax(0,max-content); grid-template-rows:auto auto;
-  justify-content:center; align-content:center; column-gap:.65em; row-gap:.15em;
-  height:4em; background:none; padding:0 .56em; flex:1; min-width:0;
+  justify-content:center; align-content:center; column-gap:.7em; row-gap:.22em;
+  height:5.25em; background:white; padding:0 .55em; flex:1; min-width:0;
 }
 .is-podium #results-list li::before {
   grid-row:1/3; font-size:2.35em; line-height:1; background:none; width:auto; transform:skewX(-8deg); color:var(--ink-2);
 }
-.is-podium #results-list li:not([class*="is-medal-"]) + li:not([class*="is-medal-"]) { border-left:var(--pp-border); }
-.is-podium .res-name { grid-area:1/2; font-size:1.66em; line-height:1.1; }
-.is-podium .res-trail { grid-area:2/2; margin:0; font-size:1.32em; color:var(--ink-2); }
+.is-podium #results-list li:not([class*="is-medal-"]) {
+  grid-template-columns:3.26em minmax(0,1fr);
+}
+.is-podium #results-list li:not([class*="is-medal-"])::before {
+  background:var(--surface-2); font-size:1.92em; border-radius:.32em; transform:skewX(-6deg);
+}
+.is-podium .res-name { grid-area:1/2; font-size:1.64em; line-height:1.1; }
+.is-podium .res-trail { grid-area:2/2; margin:0; gap:.42em; font-size:1.32em; color:var(--ink-2); }
 .is-podium .res-pts { min-width:0; }
 .is-podium #results-list :is(.res-cpu,.res-gain), .is-podium #results-list li:not([class*="is-medal-"]) img { display:none; }
-.is-podium .res-name:has(+.res-cpu)::after { content:' CPU'; font-size:.55em; color:var(--ink-2); }
+.is-podium .res-cpu + .res-trail::after {
+  content:'CPU'; font-size:.68em; font-weight:950; color:var(--ink-2);
+  background:var(--surface-2); padding:.08em .34em; border-radius:.3em;
+}
 .is-podium.is-crowded #results-list li:not([class*="is-medal-"]) { font-size:.8em; }
 .is-podium #results-list li[class*="is-medal-"] {
-  position:absolute; bottom:5.54em; width:31%; height:8.6em;
+  position:absolute; bottom:6.58em; width:31%; height:8.6em;
   padding:.55em 1.4em 0; border-radius:1.55em 1.55em .52em .52em;
   column-gap:1.3em; background:#e8e4fc; right:0;
 }

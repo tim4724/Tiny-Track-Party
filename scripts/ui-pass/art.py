@@ -11,6 +11,8 @@ args = sys.argv[sys.argv.index('--') + 1:] if '--' in sys.argv else []
 draft = '--draft' in args
 names = [a for a in args if a != '--draft']
 root = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import track_scenes
 kit = root / 'public/assets/toycar'
 out = root / 'scratch/ui-pass' / ('draft' if draft else 'art')
 out.mkdir(parents=True, exist_ok=True)
@@ -389,7 +391,7 @@ def cup_bend(index):
     for r in (1.52,1.875):
         band(r,r+.045,.035,kerb,13,other=alternate)
 
-def platform(index):
+def platform(index, track=None):
     reset('f4f9ff',.85)
     light((-3,-4,6),(0,0,.4),4.6,350,'fffafa')
     light((4,2,5),(0,0,.4),5,240,'e4f2ff')
@@ -408,7 +410,15 @@ def platform(index):
                 shader.inputs['Specular IOR Level'].default_value=.06
         return group
 
-    if index==0:
+    if track:
+        for model,x,y,h,yaw,width in track_scenes.TRACKS[track][1]:
+            name = model if (kit / (model+'.glb')).exists() else 'set-'+model
+            group = prop(name,x,y,h,yaw,lambda obj:track_scenes.include(model,obj))
+            bpy.context.view_layer.update()
+            corners = [o.matrix_world @ Vector(v) for o in group.children_recursive if o.type=='MESH' for v in o.bound_box]
+            span = max(max(p[i] for p in corners)-min(p[i] for p in corners) for i in [0,1])
+            group.scale *= min(1, width / span)
+    elif index==0:
         # Driftwood's light station without the full road tunnel.
         prop('set-lighthouse-dune',.13,.14,1.2,-79,
              lambda name:name=='light' or 'lamp' in name or 'pennant' in name,z=-.032)
@@ -436,7 +446,7 @@ def platform(index):
         prop('set-stacking-rings',-.57,-.075,.8,11)
         prop('set-dice-tower',.64,-.09,.82,-17)
     camera((0,-6,2.81),(0,0,.365),ortho=2.15)
-    render('platform'+str(index),800,708)
+    render('track-'+track if track else 'platform'+str(index),800,708)
 
 def star(pos, radius, depth, color):
     pts=[]
@@ -507,5 +517,10 @@ for n in range(4):
 for n in range(5):
     jobs['cup'+str(n)] = lambda i=n: island(i)
     jobs['platform'+str(n)] = lambda i=n: platform(i)
+for track, (index, _) in track_scenes.TRACKS.items():
+    jobs['track-'+track] = lambda i=index,t=track: platform(i,t)
+if 'tracks' in names:
+    names.remove('tracks')
+    names.extend('track-'+t for t in track_scenes.TRACKS)
 for name in names or jobs.keys():
     jobs[name]()

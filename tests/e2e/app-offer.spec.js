@@ -32,6 +32,8 @@ test('landscape: an iPhone is offered the App Store, then joins in the browser',
   await phone.click('#app-offer-browser');
   await expect(phone.locator('#app-offer')).toBeHidden();
   await expect(phone.locator('#app-nudge')).toBeVisible();
+  await expect(phone.locator('#app-nudge')).toHaveClass(/btn--ghost/);
+  expect(await phone.locator('.join-heading').evaluate(el => getComputedStyle(el, '::before').content)).toBe('none');
   expect(await phone.locator('#app-nudge').getAttribute('href')).toBe(link.href);
   await phone.fill('#name-input', 'Ann');
   await phone.click('#join-btn');

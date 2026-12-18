@@ -185,7 +185,7 @@ input[type=text]:disabled { opacity: 0.6; }
 html.app-offer-up body { background: var(--surface); }
 .app-offer-up #name { background: var(--paper); }
 .app-offer__app { display: flex; align-items: center; gap: 1rem; min-width: 0; }
-.app-offer__icon { flex: none; width: 4.25rem; height: 4.25rem; border-radius: 23%; }
+.app-offer__icon { flex: none; width: 4.7rem; height: 4.7rem; border-radius: 23%; }
 .app-offer__name {
   margin: 0; font-family: var(--font-display); font-weight: 700;
   font-size: 1.3rem; line-height: 1.1; color: var(--ink); text-wrap: balance;
@@ -222,33 +222,19 @@ html.app-offer-up body { background: var(--surface); }
     --offer-pad: max(1.4rem, calc((100% - 24rem) / 2));
     padding-top: 1.6rem; padding-bottom: calc(var(--safe-bottom) + 1.2rem);
   }
-  .app-offer__icon { width: 4.75rem; height: 4.75rem; }
+  .app-offer__icon { width: 5rem; height: 5rem; }
 }
 @media (prefers-reduced-motion: reduce) {
   .app-offer-up #app-offer { animation: none; }
 }
 /* The second stage: the app as a CHOICE under Join once the player picked the
    browser. Gone while the keyboard is up, which has no height to spare. */
-.app-nudge { display: none; }
-.app-offer-nudge .app-nudge {
-  display: flex; align-items: center; gap: 0.75rem;
-  margin-top: 0.75rem; padding: 0.5rem 0.9rem 0.5rem 0.55rem;
-  color: var(--ink); text-decoration: none;
-  background: var(--surface); border-radius: var(--r);
-  box-shadow: inset 0 0 0 2px var(--edge);
-  transition: transform var(--press-up) ease, background-color var(--press-up) ease;
+#app-nudge { display:none; }
+.app-offer-nudge #name:not(.kb-open) #app-nudge {
+  display:flex; align-items:center; justify-content:center; gap:.55em;
+  padding:.48em .8em; margin-top:.65em; font-size:clamp(16px,2.48vw,26px); text-decoration:none;
 }
-.app-nudge:active, .app-nudge.held {
-  transform: scale(0.97); background: var(--press);
-  transition: transform 0s, background-color 0s;
-}
-#name.kb-open .app-nudge { display: none; }
-.app-nudge__icon { flex: none; width: 2.4rem; height: 2.4rem; border-radius: 23%; }
-.app-nudge__title { flex: 1; min-width: 0; font-family: var(--font-display); font-weight: 600; font-size: 1.05rem; line-height: 1.15; }
-.app-nudge__chev {
-  flex: none; width: 0.6rem; height: 1rem;
-  fill: none; stroke: var(--ink-2); stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round;
-}
+.app-nudge__icon { width:1.45em; height:1.45em; border-radius:23%; }
 
 /* Pit Pass. Keep the primary action fixed through car → cup → grid. */
 #lobby {
@@ -261,9 +247,6 @@ html.app-offer-up body { background: var(--surface); }
 #lobby, #results, .fb, #settings-overlay, #stars-overlay, #pause-overlay {
   background:var(--paper);
 }
-#lobby::before, #results::before, #settings-overlay::before, #stars-overlay::before, .fb::before {
-  content:""; position:absolute; inset:auto 0 0; height:3vw; background:var(--checks); pointer-events:none;
-}
 .lobby-go, .lobby-me { display:flex; align-items:center; }
 .lobby-top {
   grid-area:top; display:grid; align-items:center; grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);
@@ -274,7 +257,7 @@ html.app-offer-up body { background: var(--surface); }
 .is-host .host-crown {
   display:block; position:absolute; pointer-events:none; width:clamp(20px,3.3vw,34px); aspect-ratio:32/26;
   top:0; right:0; translate:34% -4px; rotate:14deg;
-  background:url('../assets/pit-pass/host.svg') center / contain no-repeat;
+  background:var(--ink-2); mask:url('../assets/pit-pass/crown.svg') center / contain no-repeat;
 }
 .join-heading, .settings-title, .results-title, #pause-overlay h2 {
   font:1000 min(3.55vw,8dvh)/1 var(--font-display);
@@ -285,10 +268,12 @@ html.app-offer-up body { background: var(--surface); }
 .pit-pass :is(.lobby-keys,.hud-btns) {
   margin-left:auto; background:white; border-radius:clamp(10px,1.8vw,20px); gap:.2vw;
 }
-.pit-pass :is(.lobby-keys,.hud-btns) .icon-btn {
-  border:none; background:none; border-radius:inherit;
+.pit-pass :is(.lobby-keys,.hud-btns) .icon-btn,
+.pit-pass #close-btn {
+  border:none; background:white; border-radius:clamp(10px,1.8vw,20px);
 }
-.pit-pass :is(.lobby-keys,.hud-btns) .icon-btn:is(:hover,:active,.held) { background:var(--sky); }
+.pit-pass :is(.lobby-keys,.hud-btns) .icon-btn:is(:hover,:active,.held),
+.pit-pass #close-btn:is(:hover,:active,.held) { background:var(--sky); }
 #game { padding-inline:max(3vw,var(--edge-left)) max(3vw,var(--edge-right)); }
 /* Reserve a line below the controls, even before the first ping arrives. */
 #game, #lobby { padding-bottom:calc(var(--safe-bottom) + 1.18rem); }
@@ -322,7 +307,8 @@ html.app-offer-up body { background: var(--surface); }
 }
 .host-name { font-weight:950; color:color-mix(in srgb,var(--host-color,var(--ink)) 50%,var(--ink)); }
 .lobby-go .btn { flex:none; margin:0; width:auto; height:100%; min-height:inherit; font-size:1.28em; padding:0 .95em; }
-#ready-btn { margin-left:auto; min-width:10em; }
+#ready-btn { position:relative; margin-left:auto; min-width:10em; padding-inline:1.95em; }
+#ready-btn::after { position:absolute; right:.65em; }
 #ready-btn.is-pressed::after, #leavecup-btn:not(.hidden) + #newgame-btn::after { display:none; }
 #lobby-back { order:-1; display:inline-flex; align-items:center; gap:.45em; min-width:5.7em; justify-content:center; }
 .back-glyph { width:.55em; height:.9em; fill:none; stroke:currentColor; stroke-width:2.6; }
@@ -702,8 +688,20 @@ html.app-offer-up body { background: var(--surface); }
   display:grid; height:100dvh; padding:0; align-content:center; justify-items:center; align-items:center;
   grid-template:'meta' auto 'card' auto 'foot' auto / 100%; gap:3dvh; isolation:isolate;
 }
-#results.results--ask { grid-template:'meta ask' auto 'card ask' auto 'foot ask' auto / 53% 47%; }
-#results.results--ask::after { content:''; position:absolute; inset:0 0 0 53%; background:white; z-index:-1; }
+#results.results--ask, #results:has(#result-next:not(.hidden)) { grid-template:'meta ask' auto 'card ask' auto 'foot ask' auto / 53% 47%; }
+#results.results--ask::after, #results:has(#result-next:not(.hidden))::after {
+  content:''; position:absolute; inset:14% auto 14% 53%; border-left:var(--pp-border); z-index:-1;
+}
+#result-next {
+  grid-area:ask; display:grid; justify-items:center; align-content:center; gap:1.55dvh;
+  font-size:min(2.1vw,4.7dvh); font-weight:900; color:var(--ink-2);
+}
+#result-next > span { text-transform:uppercase; letter-spacing:.12em; }
+#result-next strong {
+  font:1000 min(4.65vw,9.5dvh)/1 var(--font-display); letter-spacing:-.05em;
+  color:var(--ink); transform:skewX(-7deg); text-transform:uppercase;
+}
+#result-next img { width:36vw; height:min(32vw,54dvh); }
 .result-meta { grid-area:meta; display:flex; align-items:center; gap:1.55vw; }
 .result-driver { max-width:20vw; font-size:min(2.2vw,5dvh); }
 .results-title { margin:0; font-size:min(2.36vw,5dvh); transform:none; text-transform:none; letter-spacing:-.03em; }
@@ -725,10 +723,17 @@ html.app-offer-up body { background: var(--surface); }
 .res-time { align-self:start; max-width:18vw; text-align:center; font:970 min(2.84vw,6.2dvh)/1.1 var(--font-display); color:var(--ink-2); }
 #result-foot { grid-area:foot; display:flex; align-items:center; justify-content:center; gap:1.2vw; max-width:93%; }
 #result-foot .btn { flex:none; width:auto; min-width:21vw; margin:0; padding:.63em 1.2em; font-size:min(2.6vw,5.9dvh); }
-.result-wait { color:var(--ink-2); font-size:min(2vw,5dvh); text-align:center; }
+.result-wait { color:var(--ink-2); font-size:min(2.2vw,5dvh); text-align:center; text-wrap:balance; }
+.result-me__place, .res-time { font-variant-numeric:tabular-nums; }
+#results:not(.results--ask):has(#result-next.hidden) .result-me { grid-template-columns:36vw auto; }
+#results:not(.results--ask):has(#result-next.hidden) .result-art { height:min(49dvh,26vw); }
+#results:not(.cup-final) .result-me--won .result-me__place::before {
+  content:''; display:block; height:.5em; margin:0 auto .12em;
+  background:var(--red); mask:url('../assets/pit-pass/flag.svg') center / contain no-repeat;
+}
 .result-ask { grid-area:ask; display:grid; justify-items:center; gap:5dvh; }
 .result-ask__label { font:1000 min(3.2vw,7.2dvh)/1.13 var(--font-display); letter-spacing:-.04em; max-width:32vw; text-align:center; }
-.result-ask .fb-face { width:min(7vw,16dvh); height:min(7vw,16dvh); box-shadow:none; background:var(--surface-2); }
+.result-ask .fb-face { width:min(7vw,16dvh); height:min(7vw,16dvh); box-shadow:none; background:white; border:var(--pp-border); }
 .result-ask .fb-face svg { width:62%; height:62%; }
 .result-ask .fb-faces { gap:.7vw; }
 .result-ask__done { display:grid; justify-items:center; gap:.6rem; font-weight:940; font-size:min(2.35vw,5.5dvh); text-align:center; }
@@ -1357,7 +1362,7 @@ html.app-offer-up body { background: var(--surface); }
    join (the lobby's X is #lobby-close, in the pill). */
 #close-btn {
   position: fixed; z-index: 14;   /* over the screens (z 1), under every popup (15+) */
-  top: var(--edge-top); right: var(--edge-right);
+  top: var(--edge-top); right: max(3vw,var(--edge-right));
 }
 /* …and every X is GONE while any dialog is up: a player reaches for an X in
    the corner to close the dialog, and this one would leave the game. Every
@@ -1508,7 +1513,6 @@ body:has(#settings-overlay:not(.hidden), #motion-overlay:not(.hidden),
 #name.kb-open #name-form { grid-area:1/1; }
 #name.kb-open .join-heading { display:none; }
 .join-heading { margin:0 0 1.9dvh; font-size:min(4.44vw,9.4dvh); }
-.join-heading::before { content:'///  Tiny Track Party'; display:block; font-size:.39em; letter-spacing:.075em; margin-bottom:1.8dvh; color:var(--ink-2); }
 #name-input { border:var(--pp-border); border-radius:1.2vw; padding:.75em 1em; font-size:clamp(16px,2.4vw,27px); }
 #name-input:focus { outline:2px solid var(--blue); }
 #join-btn { font-size:clamp(16px,2.48vw,26px); padding:.68em; }

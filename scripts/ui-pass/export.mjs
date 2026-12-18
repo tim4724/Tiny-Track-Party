@@ -5,6 +5,7 @@ import { fileURLToPath } from 'node:url';
 import { drawings } from './illustrations.mjs';
 import identity from './identity.js';
 import protocol from '../../public/shared/protocol.js';
+import { TRACK_LIST } from '../../public/shared/tracks.js';
 
 const out = new URL('../../public/assets/pit-pass/', import.meta.url);
 const input = new URL('../../scratch/ui-pass/', import.meta.url);
@@ -32,4 +33,6 @@ for (const [i, id] of protocol.CAR_MODELS.entries()) {
   for (const suffix of ['', '-right']) copy('art/grid-car' + i + suffix, id + suffix);
   copy('art/' + id + '.strip', id + '.strip');
 }
+fs.mkdirSync(new URL('tracks/', out), { recursive: true });
+for (const { id } of TRACK_LIST) copy('art/track-' + id, 'tracks/' + id);
 console.log('Pit Pass artwork in', fileURLToPath(out));

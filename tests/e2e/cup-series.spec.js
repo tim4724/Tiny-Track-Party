@@ -69,6 +69,15 @@ test('a cup chains through all 4 races to the podium (host advancing early)', as
     await expect(page.locator('#results-next')).toContainText(BEACH[race].charAt(0).toUpperCase() + BEACH[race].slice(1));
     await expect(alice.locator('#newgame-btn')).toHaveText('Next race ▸');
     await expect(bob.locator('#result-wait')).toContainText('starting soon');
+    // Both phones preview the actual next circuit while the TV is
+    // still showing the race order. Let the first tally land on the TV.
+    const art = new RegExp('/pit-pass/tracks/' + BEACH[race] + '\\.webp$');
+    for (const phone of [alice, bob]) {
+      await expect(phone.locator('#result-next img')).toHaveAttribute('src', art);
+    }
+    if (race === 1) {
+      await expect(page.locator('#results-feature img')).toHaveAttribute('src', art, { timeout: 15000 });
+    }
     // The board stands over the race just run, still driving its victory laps
     // (ttp_coast), not over a preview of the next circuit: that one is meshed
     // at the chained start, under a still (main.js prepareNextTrack).
@@ -104,6 +113,7 @@ test('a cup chains through all 4 races to the podium (host advancing early)', as
   await expect(page.locator('#results-title')).toHaveText('Beach Cup CHAMPS!', { timeout: 20000 });
   await expect(page.locator('#results-list li.is-medal-1')).toHaveCount(1);
   await expect(alice.locator('#results-title')).toContainText('Beach Cup · Final');
+  await expect(alice.locator('#result-next')).toBeHidden();
   await expect(alice.locator('#newgame-btn')).toHaveText('New game');
   // …and only NOW do the phones report the cup: the display pushes the standings
   // a second time once its reveal has landed (showResults' settled callback), so

@@ -485,7 +485,8 @@ export function runControllerScenario(opts) {
           // cup order is sorted by TOTAL — the tail must not out-point row 4's 14
           points: [13, 9, 5, 3][i - 4]
         }))
-      ], { over: true, series: { final: false, raceIndex: 1, raceCount: 4, cupName: PREVIEW_TRACKS[0].cupName } });
+      ], { over: true, series: { final: false, raceIndex: 1, raceCount: 4, cupName: PREVIEW_TRACKS[0].cupName,
+        nextTrackId: PREVIEW_TRACKS[2].id, nextTrackName: PREVIEW_TRACKS[2].name } });
       if (scenario === 'leave-cup') {
         el('leavecup-overlay').classList.remove('hidden');
         el('leavecup-overlay').focus({ preventScroll: true });

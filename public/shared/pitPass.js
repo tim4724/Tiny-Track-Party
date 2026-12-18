@@ -18,6 +18,14 @@ export function cupImage(id) {
   return cupIds.has(id) ? illustration(id, 'cup-model') : null;
 }
 
+// Only request the upcoming track, and only from this game's artwork directory.
+export function trackImage(id) {
+  if (typeof id !== 'string' || !/^[a-z0-9-]+$/.test(id)) return null;
+  const image = illustration('tracks/' + id, 'track-model');
+  image.addEventListener('error', () => image.classList.add('hidden'), { once: true });
+  return image;
+}
+
 export function carImage(model, right = false) {
   const models = window.CAR_MODELS;
   const id = typeof model === 'string' && models.includes(model) ? model :

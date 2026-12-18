@@ -330,14 +330,20 @@ test('the lobby action aligns with the grid and latency stays below the controls
         latency.classList.remove('hidden');
         const button = lobby ? '#ready-btn' : '.drive-controls button';
         const grid = document.querySelector('.lobby--race') ? '.racelist' : '#carpick';
+        // Measure the words alone. The flag and arrow sit to their right.
+        const label = document.createRange();
+        label.selectNodeContents(document.querySelector(button));
+        const words = label.getBoundingClientRect();
         return {
           offset: lobby ? box(grid).right - box(button).right : 0,
+          textOffset: lobby ? (words.left + words.right - box(button).left - box(button).right) / 2 : 0,
           gap: box('#latency').top - box(button).bottom,
           bottom: innerHeight - box('#latency').bottom,
           right: innerWidth - box('#latency').right
         };
       }, lobby);
       expect(Math.abs(bounds.offset)).toBeLessThan(1);
+      expect(Math.abs(bounds.textOffset)).toBeLessThan(1);
       expect(bounds.gap).toBeGreaterThanOrEqual(0);
       expect(bounds.bottom).toBeLessThan(10);
       expect(bounds.right).toBeLessThan(12);

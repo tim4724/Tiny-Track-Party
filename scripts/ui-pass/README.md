@@ -10,6 +10,15 @@ The game reads the checked-in assets from `public/assets/pit-pass/`. To refresh 
 
 The playable lobby keeps the join code and all five cups on the left. The host’s selection highlights a row. The automatic camera fills the rectangle above the driver strip. The gallery below preserves the earlier design alternatives, including their progress popups.
 
+## Intermission art
+
+The display and controller load the miniature for the upcoming track by its ID. Each composition in `track_scenes.py` combines track landmarks from the toy kit with the road and platform from `art.py`. To render all track scenes, run the following from the repository root. Replace `tracks` with a job name such as `track-driftwood` to rerender one. The export step also expects the existing car, cup, and title bakes.
+
+```sh
+blender -b --factory-startup -t 6 --python-exit-code 1 -P scripts/ui-pass/art.py -- tracks
+node scripts/ui-pass/export.mjs
+```
+
 ## Offline comparison
 
 **Pit Pass** opens the fifth round. All 40 big-screen and 48 phone views use cool whites, flat controls and dark lettering. Each cup has its own round platform with the game's scenery. The car picker uses softly lit renders of the four game models.

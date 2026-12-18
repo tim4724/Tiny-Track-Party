@@ -315,7 +315,8 @@ export function runDisplayScenario(opts, ctx) {
   // times and +N gains) into phase 2 (the cup table) on its own clock, and only
   // phase 1 carries that dressing. `settleMs` in shared/galleryScenarios.js is
   // how a capture waits for the phase it wants.
-  const showBoard = (board) => renderResults(resultsView(board, { intermissionMs: intermissionMs() }), COLORS, null, { track: ctx.track });
+  const showBoard = (board) => renderResults(resultsView(board, { intermissionMs: intermissionMs() }), COLORS, null,
+    { track: ctx.track, nextTrackId: board.series?.nextTrackId });
 
   // The gallery uses the same cup list and room model as the live display.
   progressLoad(previewProgress(), false);
