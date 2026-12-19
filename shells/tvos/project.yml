@@ -179,7 +179,11 @@ targets:
           - Fredoka-SemiBold.ttf
           - Fredoka-Bold.ttf
           - Nunito-Bold.ttf
+          - Nunito-W750.ttf
           - Nunito-ExtraBold.ttf
+          - Nunito-Black.ttf
+          - Nunito-W950.ttf
+          - Nunito-W1000.ttf
         # The relay is wss:// and the origin is https://, so no ATS exception is
         # needed for the shipping path. A local dev server over http:// is the
         # exception, and it is scoped to nothing but localhost.

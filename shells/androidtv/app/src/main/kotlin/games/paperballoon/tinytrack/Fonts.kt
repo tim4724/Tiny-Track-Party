@@ -1,9 +1,12 @@
 package games.paperballoon.tinytrack
 
 import android.content.res.AssetManager
+import android.graphics.Typeface
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.sp
 
 /**
  * The web's two families, as the static faces Android can actually load.
@@ -40,7 +43,17 @@ object Fonts {
      */
     private val FREDOKA = listOf(600 to "SemiBold", 700 to "Bold")
 
-    private val NUNITO = listOf(700 to "Bold", 800 to "ExtraBold")
+    private val NUNITO = listOf(700 to "Bold", 750 to "W750", 800 to "ExtraBold",
+        900 to "Black", 950 to "W950", 1000 to "W1000")
+
+    /**
+     * CSS weight up to, to baked weight. The same rows as `Fonts.swift`: each
+     * toolkit would resolve an unbaked weight its own way.
+     */
+    private val PIT_SNAP = listOf(725 to 700, 775 to 750, 850 to 800, 925 to 900, 980 to 950, 1000 to 1000)
+
+    private lateinit var assets: AssetManager
+    private val typefaces = HashMap<Int, Typeface>()
 
     lateinit var display: FontFamily
         private set
@@ -57,9 +70,25 @@ object Fonts {
      * way the rest of the system resolves it.
      */
     fun load(assets: AssetManager) {
+        this.assets = assets
         display = family("Fredoka", FREDOKA, assets)
         body = family("Nunito", NUNITO, assets)
     }
+
+    /**
+     * Pit Pass: Nunito at [size] authored px and a CSS `font-weight`, snapped to
+     * the nearest baked face.
+     */
+    fun pit(size: Float, cssWeight: Int): TextStyle =
+        TextStyle(fontFamily = body, fontWeight = FontWeight(pitWeight(cssWeight)), fontSize = size.sp)
+
+    /** The face [pit] uses, for type drawn into a bitmap. */
+    fun pitTypeface(cssWeight: Int): Typeface = typefaces.getOrPut(pitWeight(cssWeight)) {
+        val style = NUNITO.first { it.first == pitWeight(cssWeight) }.second
+        Typeface.createFromAsset(assets, "fonts/Nunito-$style.ttf")
+    }
+
+    private fun pitWeight(cssWeight: Int) = PIT_SNAP.first { cssWeight <= it.first }.second
 
     private fun family(name: String, faces: List<Pair<Int, String>>, assets: AssetManager) =
         FontFamily(faces.map { (weight, style) ->
@@ -69,8 +98,7 @@ object Fonts {
 
     /**
      * The weights the bake has a face for, named so a call site does not spell
-     * a number it has none for. Nunito is baked at [bold] and [extraBold] only:
-     * bake the face (`gen-fonts.py`) before asking either family for another.
+     * a number it has none for. Pit Pass type goes through [pit] instead.
      */
     val semibold = FontWeight(600)
     val bold = FontWeight(700)

@@ -10,10 +10,12 @@ face per weight buys back `Font.custom("Fredoka-SemiBold")`.
 
 WHICH WEIGHTS: the ones a TV shell asks for, which is fewer than the CSS names.
 Both shells stage this directory whole (the Android one through its
-stage-assets.sh), and their call sites pass Fredoka at 600 and 700 and Nunito at
-700 and 800. Fredoka's axis stops at 700, so a heavier request clamps there (the
-browser does the same). A shell that wants another weight adds it here, to
-`UIAppFonts` in project.yml, and to the tables in Fonts.swift and Fonts.kt.
+stage-assets.sh). Fredoka's axis stops at 700, so a heavier request clamps there
+(the browser does the same). Pit Pass is Nunito at a dozen weights from 700 to
+1000; the six baked here are the ones `Fonts.pit` snaps to on both shells, none
+more than 30 units away. Another weight is added here, to `UIAppFonts` in
+project.yml, and to the tables in Fonts.swift and Fonts.kt
+(tests/shell-fonts.test.js holds the four together).
 
 The OUTPUT IS COMMITTED, under TinyTrackParty/Resources/Fonts/. It is generated
 build output like the .filamat blobs, but unlike those it needs fontTools +
@@ -50,7 +52,7 @@ FAMILIES = [
         600: "SemiBold", 700: "Bold",
     }),
     ("nunito-variable.woff2", "Nunito", {
-        700: "Bold", 800: "ExtraBold",
+        700: "Bold", 750: "W750", 800: "ExtraBold", 900: "Black", 950: "W950", 1000: "W1000",
     }),
 ]
 

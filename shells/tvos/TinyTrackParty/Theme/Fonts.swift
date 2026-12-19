@@ -54,6 +54,27 @@ enum Fonts {
         face(nunito.face(for: cssWeight(weight)), size)
     }
 
+    /// Pit Pass: Nunito at a CSS `font-weight`, snapped to the nearest baked face.
+    static func pit(_ size: CGFloat, _ cssWeight: Int) -> Font {
+        face(pitFace(cssWeight), size)
+    }
+
+    /// `pit(size, cssWeight)` as a UIFont, for type measured or rasterized
+    /// outside SwiftUI.
+    static func uiPit(_ size: CGFloat, _ cssWeight: Int) -> UIFont {
+        UIFont(name: pitFace(cssWeight), size: size) ?? UIFont.systemFont(ofSize: size)
+    }
+
+    /// (CSS weight up to, baked weight). The same rows as `Fonts.kt`: each
+    /// toolkit would resolve an unbaked weight its own way.
+    private static let pitSnap: [(upTo: Int, weight: Int)] = [
+        (725, 700), (775, 750), (850, 800), (925, 900), (980, 950), (1000, 1000),
+    ]
+
+    private static func pitFace(_ cssWeight: Int) -> String {
+        nunito.face(for: pitSnap.first { cssWeight <= $0.upTo }!.weight)
+    }
+
     // MARK: - Families
 
     private struct Family {
@@ -87,7 +108,8 @@ enum Fonts {
     ])
 
     private static let nunito = Family(name: "Nunito", faces: [
-        (700, "Bold"), (800, "ExtraBold"),
+        (700, "Bold"), (750, "W750"), (800, "ExtraBold"),
+        (900, "Black"), (950, "W950"), (1000, "W1000"),
     ])
 
     // MARK: - Weight mapping
