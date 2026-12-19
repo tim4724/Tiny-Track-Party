@@ -1007,9 +1007,9 @@ file size they do not fit this process. A picture is decoded near the size it is
 at, a board's large ones go with the board, and the lobby's small ones stay.
 
 `Tokens.kt` reads the staged `design-tokens.json` — the same file the web's CSS is
-baked to, and Pit Pass is its `pitPass` key, read through `Tokens.pit`. The top-level
-tokens are the Toy Box's: inside Pit Pass they resolve and are the wrong colour. **No
-colour or length that exists in that file may be spelled again in
+baked to, and Pit Pass is its `pitPass` key, read through `Tokens.pit`. Of the
+top-level tokens this shell reads only the liveries and the unitless numbers. **No
+colour that exists in that file may be spelled again in
 Kotlin.** What the file does not carry, the ABI usually does: the cup palette is
 `ttp_ui_cup_tint_rgb`, the cup-less wash is `ttp_ui_neutral_tint_rgb`, the
 schematic is `ttp_track_schematic_json`. Look for the export before concluding
@@ -1111,6 +1111,12 @@ symptom is focus on NOTHING, not focus somewhere wrong. `RootScreen` cancels the
 ENTRY and the park reclaims focus when the page closes; both sites carry the why.
 The trap is reaching for `canFocus = false`, which is what `focusGroup` already
 sets: it deactivates the group and leaves its children reachable.
+
+**THE LINK OVERLAY TRAPS THE FOCUS**, which is what keeps a press off every board under
+it: `LinkOverlay` takes it and cancels each exit, so a board's `requestFocus` is refused
+while it stands. A board therefore takes its focus through `firstFocus`, which asks
+again when the overlay goes; a bare `LaunchedEffect(Unit)` leaves it dead after a
+dropped link.
 
 **The license text scrolls by handling the d-pad itself.** `verticalScroll` is
 driven by drags and by the focus system bringing a child into view, and a page of
