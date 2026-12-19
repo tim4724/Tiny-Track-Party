@@ -470,6 +470,8 @@ enum Scenarios {
             // The cup line a live cup puts up on this track: its place in its cup.
             game.state.countdownCupRace =
                 GameState.CupRaceLine(TTP.obj(ttp_race_preview_cup_race_json(game.trackId)))
+            // Past the numeral's slap: a shot inside it shows a faint one, or none.
+            try? await Task.sleep(nanoseconds: 500_000_000)
         case "racing" where UserDefaults.standard.bool(forKey: "ttpTestRejoin"):
             // Two phones reclaim one car before the renderer gets a turn.
             // Rename the final seat so the test can distinguish a fresh HUD
