@@ -1,0 +1,123 @@
+// @ts-check
+// Drive the live session callbacks without a relay so a snapshot or link
+// failure can land at an exact point in a gesture, timer or history change.
+const { test, expect } = require('./helpers');
+
+test.use({ viewport: { width: 844, height: 390 } });
+
+async function phone(page) {
+  await page.goto('/controller/index.html?scenario=name');
+  await page.waitForFunction(() => window.__net);
+  await page.evaluate(() => {
+    window.__net.peerIndex = 1;
+    window.__net.send = () => {};
+  });
+}
+
+async function snapshot(page, { paused = false, host = 1, ready = false, otherName = 'Mia' } = {}) {
+  await page.evaluate(({ paused, host, ready, otherName }) => {
+    window.__net.onMessage({
+      type: window.MSG.LOBBY_UPDATE, hostPeerIndex: host, mode: 'cup', paused,
+      roomState: paused ? window.ROOM_STATE.PLAYING : window.ROOM_STATE.LOBBY,
+      players: [
+        { peerIndex: 1, name: 'Ava', colorIndex: 2, carIndex: 0, inRace: true, ready },
+        { peerIndex: 2, name: otherName, colorIndex: 0, carIndex: 1, inRace: true }
+      ]
+    });
+  }, { paused, host, ready, otherName });
+}
+
+test('connection loss dismisses End cup and Exit to start takes one tap', async ({ page }) => {
+  await phone(page);
+  await snapshot(page, { paused: true });
+  await page.click('#pause-newgame');
+  await expect(page.locator('#leavecup-confirm')).toBeVisible();
+  await page.evaluate(() => window.__net.onStatus('lost'));
+  await expect(page.locator('#leavecup-overlay')).toBeHidden();
+  await page.click('#conn-leave');
+  await expect(page.locator('#name')).toBeVisible();
+  await expect(page.locator('#conn')).toBeHidden();
+});
+
+test('an automatic reconnect preserves the feedback editor, draft and rating', async ({ page }) => {
+  await phone(page);
+  const results = () => page.evaluate(() => window.__net.onMessage({
+    type: window.MSG.LOBBY_UPDATE, roomState: window.ROOM_STATE.RESULTS, hostPeerIndex: 1,
+    players: [{ peerIndex: 1, name: 'Ava', colorIndex: 2, carIndex: 0 }],
+    standings: {
+      over: true, settled: true,
+      series: { final: true, cupId: 'beach', cupName: 'Beach Cup', raceIndex: 3, raceCount: 4 },
+      order: [{ playerId: 1, name: 'Ava', finished: true, racePlace: 1, points: 52 }]
+    }
+  }));
+  await results();
+  await page.click('#result-ask-faces [data-value="4"]');
+  await page.click('[data-field="liked"]');
+  await page.fill('#fb-input', 'The jumps');
+  await page.evaluate(() => window.__net.onStatus('reconnecting', { attempt: 1, max: 5 }));
+  await expect(page.locator('#conn')).toBeVisible();
+  await results();
+  await expect(page.locator('#conn')).toBeHidden();
+  await expect(page.locator('#fb-input')).toBeVisible();
+  await expect(page.locator('#fb-input')).toHaveValue('The jumps');
+  await page.click('#fb-done');
+  await expect(page.locator('#fb-faces [aria-checked=true]')).toHaveAttribute('data-value', '4');
+
+  await page.evaluate(() => window.__net.onStatus('lost'));
+  await expect(page.locator('#feedback-overlay')).toBeHidden();
+  await page.click('#conn-leave');
+  await expect(page.locator('#name')).toBeVisible();
+});
+
+test('browser Back dismisses Settings and preserves the room entry for the next Back', async ({ page }) => {
+  await phone(page);
+  await snapshot(page);
+  await page.click('#settings-btn');
+  await expect(page.locator('#settings-overlay')).toBeVisible();
+  await page.goBack();
+  await expect(page.locator('#settings-overlay')).toBeHidden();
+  await expect(page.locator('#lobby')).toBeVisible();
+  await page.goBack();
+  await expect(page.locator('#name')).toBeVisible();
+});
+
+test('a host handover cancels a stale confirmation without resuming the race', async ({ page }) => {
+  await phone(page);
+  await snapshot(page, { paused: true });
+  await page.click('#pause-newgame');
+  await expect(page.locator('#leavecup-confirm')).toBeVisible();
+  await snapshot(page, { paused: true, host: 2 });
+  await expect(page.locator('#leavecup-overlay')).toBeHidden();
+  await expect(page.locator('#pause-newgame')).toBeHidden();
+  await expect(page.locator('#pause-continue')).toBeVisible();
+  // Even an already queued click must not send the old host's request.
+  const sent = await page.evaluate(() => {
+    const calls = [];
+    window.__net.send = type => calls.push(type);
+    document.getElementById('leavecup-confirm').click();
+    return calls;
+  });
+  expect(sent).toEqual([]);
+});
+
+test('a locked car hint lasts 2.5 seconds across roster updates and restores the latest name', async ({ page }) => {
+  const start = Date.now();
+  await page.clock.install({ time: start });
+  await page.clock.pauseAt(start + 60000);
+  await phone(page);
+  await snapshot(page, { host: 2, ready: true });
+  const note = page.locator('#ready-note');
+  await page.click('#carpick');
+  await expect(note).toContainText('change your car');
+  await page.clock.fastForward(1000);
+  await snapshot(page, { host: 2, ready: true, otherName: 'Leo' });
+  await page.clock.fastForward(1499);
+  await expect(note).toContainText('change your car');
+  await page.clock.fastForward(1);
+  await expect(note).toHaveText('Waiting for Leo to start…');
+
+  await page.click('#carpick');
+  await page.click('#ready-btn');
+  await expect(note).toBeEmpty();
+  await expect(page.locator('#ready-btn')).not.toHaveClass(/btn--nudge/);
+});

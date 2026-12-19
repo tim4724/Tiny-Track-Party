@@ -43,46 +43,22 @@ export function renderWaitNote(waitEl, { name, color } = {}, suffix) {
   waitEl.append(nameEl, suffix);
 }
 
-// "Motion sensor is blocked" popup copy — one source of truth for the live phone
-// (main.js refreshMotionPopup) and the gallery preview (TestHarness's
-// 'motion-blocked' case), keyed off tilt.motionState so the two can't drift. Returns
-// what to render: { show, title, status, allow, action, allowText, fix } (fix is an
-// HTML string or null — set via innerHTML for the <em> emphasis; the only markup is
-// our own literal). `action` says what the primary button DOES:
-//   'request' — (re-)call requestPermission(); only useful before a choice was made.
-//   'reload'  — reload the page (the only way to re-raise the iOS prompt once denied).
-// The distinction matters because iOS already prompts on the Join tap, then caches the
-// answer for the life of the page load: a second requestPermission() after a deny
-// resolves 'denied' SILENTLY (no prompt). So 'denied' offers RELOAD, not re-request —
-// reloading lets the next Join prompt again (name is restored from localStorage, so
-// it's a one-tap rejoin). If the global Safari toggle is off, even reload won't
-// prompt, hence the Settings fix line. 'granted' (incl. Android/desktop, which resolve
-// granted on the Join tap) needs no recovery, so the popup stays shut. 'unsupported'
-// has no case: a device with no sensor is forced onto button steering
-// (main.js) and the settings card's Tilt row reads "Not available" — nothing to
-// recover, so it never reaches this popup. 'unknown' is the one state where a
-// fresh request CAN still prompt — and it is not only the gallery's pre-prompt
-// edge: a request the platform refused to even put for want of a gesture (a
-// launcher join, see TiltInput._askOnNextGesture) lands a real phone here too.
-export function motionHelpCopy(state) {
-  switch (state) {
-    case 'granted':
-      return { show: false };
-    case 'denied':
-      return {
-        show: true, allow: true, action: 'reload', allowText: 'Reload & ask again',
-        title: 'Motion sensor is blocked',
-        status: 'Steering uses your phone’s tilt, which is switched off.',
-        fix: 'Still off after reloading? Turn on <em>Settings → Apps → Safari → Motion &amp; Orientation Access</em>, then rejoin.'
-      };
-    default: // 'unknown' — nothing has asked yet (the gallery), or the ask was refused a hearing
-      return {
-        show: true, allow: true, action: 'request', allowText: 'Allow motion',
-        title: 'Turn on motion access',
-        status: 'Steering uses your phone’s tilt, so the game needs motion access. Tap below to turn it on.',
-        fix: null
-      };
-  }
+// Keep the permission explanation and action together for the live popup and gallery.
+// A denial can persist for this page load. Only an unanswered request can
+// prompt again in place, e.g. after a launcher join without a user gesture.
+export function renderMotionHelp(state) {
+  if (state !== 'denied' && state !== 'unknown') return false;
+  const denied = state === 'denied';
+  document.getElementById('motion-status').textContent = denied
+    ? 'This game doesn’t have motion access.'
+    : 'Tilt steering needs permission to use your phone’s motion sensors.';
+  document.getElementById('motion-fix').textContent = denied
+    ? 'Reload and rejoin. If asked for motion access, tap Allow.'
+    : 'Tap Allow motion, then allow access if prompted.';
+  const allow = document.getElementById('motion-allow');
+  allow.textContent = denied ? 'Reload & rejoin' : 'Allow motion';
+  allow.disabled = false;
+  return true;
 }
 
 // The late joiner's footer note (their ready button is hidden) — one string for
@@ -97,7 +73,7 @@ export const NEXT_RACE_NOTE = 'You’re in the next race!';
 // this gate is purely UX). `others` is every other NON-host connected player
 // as {name, color, ready}; `host` is {name, color} for the non-host waiting
 // note; `canStart` additionally gates the host until a track is picked.
-export function renderReadyFoot(btnEl, noteEl, { amHost, amReady, tab, canStart, host, others, backEl, starting }) {
+export function renderReadyFoot(btnEl, noteEl, { amHost, amReady, tab, canStart, host, others, backEl, starting, lockedHint }) {
   // A new NODE for a new face, so the relabelled button can never inherit an
   // in-flight press from the face before it — its release, its :active, or a
   // phone's sticky :hover. Timing fixes all failed here: on a touch tap the
@@ -123,7 +99,7 @@ export function renderReadyFoot(btnEl, noteEl, { amHost, amReady, tab, canStart,
     btnEl.removeAttribute('aria-pressed');
     // The host's button is a STEPPER between the two lobby pages: on CAR it
     // advances ("Select race", always enabled — picking needs no permission),
-    // on RACE it launches. Blue for the step, brand green stays "go". There is
+    // on RACE it launches. Only the navigation step has a chevron. There is
     // no tab strip above it: this button and the chip beside it ARE the
     // navigation, so the label has to name the destination, not the action.
     const onCar = tab === 'car';
@@ -134,7 +110,6 @@ export function renderReadyFoot(btnEl, noteEl, { amHost, amReady, tab, canStart,
     // screen. Left bare, the button reads as dead for the whole of that. So the
     // press owns the button until the snapshot arrives (or main.js gives up).
     btnEl.textContent = onCar ? 'Select race' : (starting ? 'Starting…' : 'Start race');
-    btnEl.classList.toggle('btn--step', onCar);
     btnEl.disabled = onCar ? false : (starting || !canStart || !allReady);
     btnEl.classList.toggle('is-pressed', !onCar && !!starting);
     noteEl.textContent = (!onCar && !allReady) ? 'Waiting for all players to get ready…' : '';
@@ -144,6 +119,7 @@ export function renderReadyFoot(btnEl, noteEl, { amHost, amReady, tab, canStart,
     btnEl.textContent = amReady ? 'Ready' : 'I’m ready';
     btnEl.classList.toggle('is-pressed', amReady); // stays visually held down while ready
     if (!amReady) noteEl.textContent = '';
+    else if (lockedHint) noteEl.textContent = 'Tap “Ready” to change your car';
     else if (allReady) renderWaitNote(noteEl, host || {}, ' to start…');
     else noteEl.textContent = 'Waiting for all players to get ready…';
   }

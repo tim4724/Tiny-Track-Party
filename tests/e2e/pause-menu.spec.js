@@ -3,7 +3,7 @@
 // close button's corner, and the way out is the menu's "Leave game". The phone
 // that asked for the pause gets its choices at once; every other phone, and
 // all of them on a TV pause, waits a beat so a thumb mid-press can't land on
-// one. New game is the host's, refused by the display from anyone else, and a
+// one. End cup is the host's, refused by the display from anyone else, and a
 // host who leaves hands it on with the race still paused.
 const { test, expect, openDisplay, joinController, startRace, waitForRacing, visible } = require('./helpers');
 
@@ -60,7 +60,7 @@ test('the scene under the pause frost stops drawing once settled, and Continue d
   await page.waitForFunction((n) => window.__drawn > n + 10, settled, { timeout: 20000 });
 });
 
-test('pause arms the other phones, New game is the host\'s, and leaving keeps the race paused', async ({ page, browser }) => {
+test('pause arms the other phones, End cup is the host\'s, and leaving keeps the race paused', async ({ page, browser }) => {
   const roomCode = await openDisplay(page);
   const alice = await joinController(browser, roomCode, 'Alice'); // host
   const bob = await joinController(browser, roomCode, 'Bob');
@@ -79,7 +79,12 @@ test('pause arms the other phones, New game is the host\'s, and leaving keeps th
   await expect(alice.locator('#pause-newgame')).toBeVisible();
   await expect(bob.locator('#pause-newgame')).toBeHidden();
   await expect(bob.locator('#pause-leave')).toBeVisible();
-  // However a guest sends it, the display refuses New game.
+  await alice.click('#pause-newgame');
+  await expect(alice.locator('#leavecup-cancel')).toBeFocused();
+  await alice.goBack();
+  await expect(alice.locator('#leavecup-overlay')).toBeHidden();
+  await expect(alice.locator('#pause-newgame')).toBeVisible();
+  // However a guest sends it, the display refuses End cup.
   await bob.evaluate(() => window.__net.send(window.MSG.RETURN_TO_LOBBY));
   await page.waitForTimeout(500);
   expect(await page.evaluate(() => window.__net.roomState)).toBe('playing');
@@ -98,7 +103,7 @@ test('pause arms the other phones, New game is the host\'s, and leaving keeps th
   await alice.click('#pause-leave');
   await alice.waitForSelector(visible('#name'));
   await expect(bob.locator('#pause-newgame')).toBeVisible();
-  await expect(bob.locator('#pause-newgame')).toHaveText('New game');
+  await expect(bob.locator('#pause-newgame')).toHaveText('End cup');
   expect(await page.evaluate(() => window.__net.roomState)).toBe('playing');
   await expect(page.locator('#pause-overlay')).toBeVisible();
 

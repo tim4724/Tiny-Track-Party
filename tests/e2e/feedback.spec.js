@@ -95,7 +95,7 @@ test('a finished cup asks once, and Send posts ratings plus this phone\'s race s
   for (let race = 1; race <= 3; race++) {
     await finishHumans(page);
     await inResults(page);
-    await expect(alice.locator('#newgame-btn')).toHaveText('Next race ▸');
+    await expect(alice.locator('#newgame-btn')).toHaveText('Next race');
     await expect(alice.locator('#result-ask')).toBeHidden();   // an intermission is not the end
     await alice.click('#newgame-btn');
     await waitForRacing(page);

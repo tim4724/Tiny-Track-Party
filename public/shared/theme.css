@@ -598,9 +598,9 @@ body {
   --photo: url('../assets/pit-pass/riptide.webp');
   font-weight: 750;
 }
-/* The phone gets its player colour from --car, the display from --c.
-   The floating tag needs the same fill on its pointer and its badge. */
-.driver-badge, .driver-chip, .name-tag {
+/* Phone selections inherit the badge fill from the page's --car.
+   Display badges and pointers recompute it for each driver's --c. */
+.pit-pass, .driver-badge, .driver-chip, .name-tag {
   --driver-fill:color-mix(in srgb,var(--c,var(--car,white)) 82%,white);
 }
 .driver-badge, .driver-chip {
@@ -622,7 +622,7 @@ body {
   letter-spacing: -.025em;
 }
 .pit-pass .btn--brand { background: var(--brand); color: #0c3034; }
-.pit-pass .btn--step { background: var(--turn); color: var(--turn-ink); }
+.pit-pass .btn--navy:enabled { background:var(--ink); color:white; }
 .pit-pass .btn--ghost, .pit-pass .icon-btn { box-shadow:none; background: white; border: var(--pp-border); }
 .pit-pass .btn--danger { background: var(--danger); color: var(--brake-ink); }
 .pit-pass .btn:disabled { background: var(--surface-2); color: var(--ink-3); opacity: 1; }
@@ -642,6 +642,18 @@ body {
 .pit-pass .track-map { background:none; }
 .pit-pass .star { color: var(--red); }
 .pit-pass .star--off { color: #c3d0de; }
+/* The same three-star crown on the display podium and the winning phone.
+   The lower two stars follow the handles, clear of the tallest cup rim. */
+#cup-award .trophy { display:block; width:100%; }
+#cup-award .starrow {
+  position:absolute; bottom:91%; left:17%; width:66%;
+  justify-content:space-between; align-items:end; gap:0;
+}
+#cup-award .star { width:28%; height:auto; aspect-ratio:1; }
+#cup-award .star:first-child { rotate:-14deg; }
+#cup-award .star:nth-child(2) { width:37%; translate:0 -17%; }
+#cup-award .star:last-child { rotate:14deg; }
+#cup-award .starrow .star path { stroke:currentColor; stroke-width:1.2; }
 .pit-pass .track-map__road, .pit-pass .track-map__casing { stroke: var(--ink); }
 .pit-pass .track-map__start { fill: var(--red); stroke: white; }
 .pit-pass :where(#newgame-btn,#trailer-btn,.seat__host,.seat__ready,#ready-btn,#settings-done) {

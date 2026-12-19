@@ -15,7 +15,7 @@
 // its cup + a top-down SVG path; see native/libttp-track/ttp/schematic.h). Only the HOST
 // picks, so `canPick` gates the taps — read-only rendering is for the gallery.
 
-import { cupImage } from './pitPass.js';
+import { cupImage, hasCupTrophy, trophyImage } from './pitPass.js';
 import { assetUrl } from './assetUrl.js';
 
 const SVGNS = 'http://www.w3.org/2000/svg';
@@ -191,6 +191,17 @@ export function starRow(n, max = 3) {
   return row;
 }
 
+// The phone keeps its generic trophy for mixed series. Only a named cup
+// awards stars, and the display only requests the award for those cups.
+export function cupAward(id) {
+  const award = document.createElement('div');
+  award.id = 'cup-award';
+  award.dataset.cup = id;
+  award.append(trophyImage(id));
+  if (hasCupTrophy(id)) award.append(starRow(3));
+  return award;
+}
+
 // "★ n/of": the couch's star total, or a locked cup's unlock progress (both
 // counted in stars). One drawn star, not a row of them — the counts run past 3.
 export function starCount(n, of) {
@@ -263,6 +274,9 @@ function buildTile({ key, label, locked, maps, icon, badge }) {
   btn.dataset.mode = key;
   btn.classList.toggle('mode-opt--run', !!icon);
   btn.appendChild(buildBand({ key, maps, icon }));
+  const check = document.createElement('span');
+  check.className = 'pick-check';
+  btn.appendChild(check);
   if (locked) {
     btn.appendChild(lockGlyph());
     btn.setAttribute('aria-haspopup', 'dialog');   // it opens the stars popup
@@ -323,7 +337,7 @@ const lockTrail = (done, need) => {
 
 // What a star is worth, one row per tier. Shared by the stars popup's two
 // renderers (the live page and the gallery).
-const STAR_RULES = [[1, 'Finish the Grand Prix'], [2, 'Finish in the top 3'], [3, 'Win the cup']];
+const STAR_RULES = [[1, 'Finish the cup'], [2, 'Place in the top 3'], [3, 'Win the cup']];
 
 // Fill the stars popup from the snapshot's `progress` and the track catalogue:
 // the couch's count, the three tiers, and while a cup is locked, what opens it.
@@ -347,7 +361,10 @@ export function renderStarsCard({ countEl, rulesEl, unlockEl, progress, catalog 
   if (!locked) return;
   const entry = (catalog || []).find((t) => t.cup === locked.id);
   const name = (entry && entry.cupName) || locked.id;
-  unlockEl.textContent = `Collect ${locked.unlockNeed || 0} stars to unlock the ${name}.`;
+  const remaining = locked.unlockNeed - (locked.unlockDone ?? total.earned);
+  unlockEl.textContent = remaining > 0
+    ? `${remaining} more ${remaining === 1 ? 'star' : 'stars'} to unlock the ${name}.`
+    : '';
 }
 
 // Render the picker into `gridEl` — ONE grid of tiles, nothing under it. Each

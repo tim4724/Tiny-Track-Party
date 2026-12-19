@@ -30,7 +30,7 @@ const MOUTHS = [
 ];
 const PROMPTS = {
   liked: { label: 'What did you like?', hint: 'A track, a car, a moment…' },
-  disliked: { label: 'What bugged you?', hint: 'What got in the way? No personal data please.' }
+  disliked: { label: 'What bugged you?', hint: 'What got in the way?' }
 };
 
 // The relay's region code (a Fly.io region) is what is sent; "What's sent" names

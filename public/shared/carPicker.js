@@ -185,6 +185,9 @@ export function buildCarPicker({ gridEl, selected, onPick, canPick = true, cars 
       nm.textContent = nameOf(i);
       btn.appendChild(nm);
       btn.appendChild(buildStatPips());
+      const check = document.createElement('span');
+      check.className = 'pick-check';
+      btn.appendChild(check);
       if (canPick && onPick) btn.addEventListener('click', () => onPick(i));
       gridEl.appendChild(btn);
     }

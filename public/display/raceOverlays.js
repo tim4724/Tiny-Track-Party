@@ -1,6 +1,6 @@
 import { pointsLabel } from '../shared/format.js';
-import { carImage, cupImage, trackImage, trophyImage } from '../shared/pitPass.js';
-import { starRow } from '../shared/trackPicker.js';
+import { carImage, cupImage, trackImage } from '../shared/pitPass.js';
+import { cupAward } from '../shared/trackPicker.js';
 
 // The two full-screen overlays the race screen floats over the live 3D: the
 // countdown banner and the results board. Both PAINT A MODEL ANSWER and decide
@@ -14,8 +14,12 @@ import { starRow } from '../shared/trackPicker.js';
 // renders through these functions cannot drift from live play by construction.
 const el = (id) => document.getElementById(id);
 
-export function showPauseTrack(track) {
+export function showPauseTrack(track, inSeries) {
   el('pause-track').textContent = [track?.cupName, track?.name].filter(Boolean).join(' · ');
+  const exit = el('pause-newgame');
+  exit.textContent = inSeries ? 'End cup' : 'New game';
+  if (inSeries) exit.setAttribute('aria-haspopup', 'dialog');
+  else exit.removeAttribute('aria-haspopup');
 }
 
 // The countdown banner: START LIGHTS, a strip of every beat with the current
@@ -110,7 +114,7 @@ const SUB_COPY = {
   cup_race: (v) => `${v.cupName} · Race ${v.race}`,          // endless: no "of N"
   cup_race_of: (v) => `${v.cupName} · Race ${v.race} of ${v.of}`
 };
-const NEWGAME_COPY = { next_race: 'Next race', new_game: 'New Game' };
+const NEWGAME_COPY = { next_race: 'Next race', new_game: 'New game' };
 
 // The phase-2 timings, as fractions of the model's phase-1 hold. Proportional
 // rather than fixed because racePhaseMs is itself scaled off the intermission
@@ -240,12 +244,7 @@ function buildRow(row, colors, i, v) {
   nm.textContent = row.name;
   if (row.medal) li.classList.add(`is-medal-${row.medal}`);
   if (row.medal || (!row.joining && !row.ai)) appendCar(li, v, row);
-  if (row.medal === 1 && !row.ai && v.cup) {
-    const award = document.createElement('div');
-    award.id = 'cup-award';
-    award.append(trophyImage(v.cup.id), starRow(3));
-    li.append(award);
-  }
+  if (row.medal === 1 && !row.ai && v.cup) li.append(cupAward(v.cup.id));
   li.append(nm);
   // A bot says so in a small grey tag after its name rather than in the name.
   if (row.ai) {
@@ -306,6 +305,8 @@ function fillTrail(trail, row, podium) {
 function paintNext(v) {
   const button = el('results-newgame');
   button.textContent = NEWGAME_COPY[v.newGameKey];
+  button.classList.toggle('btn--navy', v.newGameKey === 'new_game');
+  button.classList.toggle('btn--brand', v.newGameKey === 'next_race');
   button.classList.toggle('is-next', !!v.next);
   const next = el('results-next');
   next.classList.toggle('hidden', !v.intermission);

@@ -36,7 +36,7 @@ var CONTROLLER_CARDS = [
   { key: 'finished',        title: 'Finished',        perColor: true },
   { key: 'results',         title: 'Results',         perColor: true },
   { key: 'intermission',    title: 'Cup intermission', perColor: true },
-  { key: 'leave-cup',       title: 'New game mid-cup (confirm)', perColor: true },
+  { key: 'leave-cup',       title: 'End cup (confirm)', perColor: true },
   { key: 'cup-podium',      title: 'Cup last race',   perColor: true },
   { key: 'cup-podium-settled', title: 'Cup final (TV settled), asks for feedback', perColor: true },
   { key: 'feedback-form',       title: 'Feedback form', perColor: true },

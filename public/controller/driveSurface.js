@@ -19,19 +19,13 @@ let _mode = 'tilt';
 // --- steering ---
 let steerRaf = null;
 
-// The motion chip only means something while TILT is the steering mode — a
-// buttons phone never needs the sensor.
-//
-// Read on the steer beat below rather than off a state change: motionState resolves
-// in stages (the permission answer, then the settle window, then a late sample
-// that takes the verdict back), so a chip rendered once at any one of those
-// moments is a snapshot of a value that keeps moving — which is how it came to
-// sit over a phone whose tilt was working fine. `haveTilt` is the honest test:
-// permission is not delivery, and it is a granted-but-silent sensor — the dead
-// wheel — that this chip exists to explain.
+// Only offer help while the player can act on a permission problem.
+// A granted sensor still waiting for its first sample gets the normal
+// settle window, then automatic button steering if it stays silent.
 let motionTipUp = false;   // last painted state; the beat writes only on a change
 function refreshMotionTip() {
-  const show = !!steerRaf && _mode === 'tilt' && !_tilt.haveTilt;
+  const show = !!steerRaf && _mode === 'tilt' && !_tilt.haveTilt &&
+    (_tilt.motionState === 'unknown' || _tilt.motionState === 'denied');
   if (show === motionTipUp) return;
   motionTipUp = show;
   el('motion-tip').classList.toggle('hidden', !show);

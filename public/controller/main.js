@@ -51,16 +51,18 @@ let currentScreen = null;
 function show(name) {
   const prev = currentScreen;
   currentScreen = name;
-  // A held Start belongs to the lobby: landing anywhere else IS the answer to it.
-  if (name !== 'lobby') clearStartPending();
+  if (name !== 'lobby') {
+    clearStartPending();
+    clearLockedHint();
+  }
   // Likewise the leave-cup question belongs to the screen that asked it: the
   // intermission board, or the pause menu over the race.
   if (name !== prev) closeLeaveCupPopup();
   if (name !== 'results') closeFeedback();
   for (const k of Object.keys(screens)) screens[k].classList.toggle('hidden', k !== name);
   // Push history only when stepping UP a level (name → lobby). Same-level and
-  // back transitions don't push, so there's exactly one entry to pop: pressing
-  // back from anywhere in the room returns to the name screen in one step.
+  // back transitions don't push. Back restores this entry when it dismisses a
+  // dialog, otherwise it takes the player back to the name screen.
   // In the shell the launcher owns the back gesture (§9) and the close button
   // leaves through it (§3), so we push nothing — our own back handling would
   // fight it.
@@ -172,7 +174,7 @@ const net = new ControllerNet({
     // A refused join (checkRoom's answer included) or a closed room: drop the
     // offer, so the name screen's status line says why.
     if (state === 'error' || state === 'room_closed') dropAppOffer();
-    if (inRoom && conn) showConn(conn);
+    if (inRoom && conn) showConnectionOverlay(conn);
   },
   onMessage: handleMessage,
   onRtt: (halfMs, viaFastlane) => { applyLatencyChip(latencyEl, halfMs, viaFastlane); noteRtt(halfMs, viaFastlane); },
@@ -199,7 +201,15 @@ function exitRoom() {
   else if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
 }
 
-const showRedialing = () => showConn({ title: 'Reconnecting…', msg: '', retry: false, leave: false });
+// Dismiss room controls that may be stale on reconnect. Keep a feedback
+// draft open during automatic retries, but never let it consume Exit to start.
+function showConnectionOverlay(conn) {
+  closeAnyModal();
+  if (conn.leave) closeFeedback();
+  showConn(conn);
+}
+
+const showRedialing = () => showConnectionOverlay({ title: 'Reconnecting…', msg: '', retry: false, leave: false });
 
 initLinkStatus({
   onRetry: () => {
@@ -276,7 +286,7 @@ initModals({
     if (displayFrameRate) displayFrameRate = { ...displayFrameRate, half };
     net.send(MSG.SET_FRAME_RATE, { half });
   },
-  // The same request as the pause menu's "New game": the display ends the
+  // The same request as the pause menu's "End cup": the display ends the
   // series on the way back to the lobby.
   leaveCup: () => net.send(MSG.RETURN_TO_LOBBY),
   onModalToggle: syncShellBack
@@ -384,6 +394,8 @@ function syncRoom(data) {
   roster = data.players || [];
   hostPeerIndex = data.hostPeerIndex;
   amHost = net.isHost(hostPeerIndex);
+  // A handover can happen without leaving pause or the intermission board.
+  if (!amHost) closeLeaveCupPopup();
   // The display's mute state — absent (an older display) means sound ON. Keep
   // the open settings card in step: a host handover or the TV's own mute
   // button can move it while the card is up.
@@ -496,8 +508,12 @@ function feedbackCup() {
   return { car: carOf(net.peerIndex), cupId, cupName: s ? s.cupName : track && track.cupName, region };
 }
 
+const hostPlayer = () => roster.find((p) => p.peerIndex === hostPeerIndex);
+
 function applyLivery() {
   document.documentElement.style.setProperty('--car', liveryOf(myColorIndex));
+  // The host can change while a guest has Settings open, including mid-race.
+  el('tv-seg').style.setProperty('--host-color', liveryOf(hostPlayer()?.colorIndex));
   setDriverArt(myCarModel());
 }
 
@@ -509,7 +525,12 @@ function renderLobby() {
   renderLobbyPage();
   buildCarPicker({ gridEl: el('carpick'), selected: myCarIndex, onPick: chooseCar, canPick: !amReady, cars: carCatalog });
   renderModePicker();
-  const hostP = roster.find((p) => p.peerIndex === hostPeerIndex);
+  renderLobbyFoot();
+}
+
+function renderLobbyFoot() {
+  if (!amReady || amHost || waitingForNextRace) clearLockedHint();
+  const hostP = hostPlayer();
   if (waitingForNextRace) {
     // Late joiner: a race is running without us. No ready button (readiness
     // gates a lobby we're not in) — pick a car and hold for the next race.
@@ -522,6 +543,7 @@ function renderLobby() {
   }
   renderReadyFoot(el('ready-btn'), el('ready-note'), {
     amHost, amReady,
+    lockedHint: !!lockedHintTimer,
     backEl: el('lobby-back'),     // the corner's other half: shown on the race page only
     tab: lobbyTab,                // the stepper: CAR says "Select race", RACE "Start race"
     canStart: !!selectedMode,     // host can't start without a pick (auto-picked, so ~always true)
@@ -661,24 +683,26 @@ function chooseCar(i) {
 
 // A tap on the LOCKED strip — while ready the tiles are disabled with
 // pointer-events off (controller.css), so the tap lands here on the container.
-// A dead tap on a visible control reads as broken, so answer it: say how to
-// unlock in the note line and wiggle the ready button. The note re-renders from
-// the roster on the next renderLobby; the timer restores it sooner so the
-// waiting text isn't gone for long. (Enabled tiles' taps bubble here too —
-// the amReady guard drops those.)
+// Keep the hint through roster updates. Only another tap extends the timer.
 let lockedHintTimer = 0;
+function clearLockedHint() {
+  if (!lockedHintTimer) return;
+  clearTimeout(lockedHintTimer);
+  lockedHintTimer = 0;
+  el('ready-btn').classList.remove('btn--nudge');
+}
+
 el('carpick').addEventListener('click', () => {
-  if (!amReady) return;
-  el('ready-note').textContent = 'Tap “Ready” to change your car';
+  if (!amReady || amHost || waitingForNextRace) return;
+  clearLockedHint();
   const btn = el('ready-btn');
-  btn.classList.remove('btn--nudge');
   void btn.offsetWidth; // restart the wiggle when it's already run
   btn.classList.add('btn--nudge');
-  clearTimeout(lockedHintTimer);
   lockedHintTimer = setTimeout(() => {
-    btn.classList.remove('btn--nudge');
-    if (!el('lobby').classList.contains('hidden')) renderLobby();
+    clearLockedHint();
+    renderLobbyFoot();
   }, 2500);
+  renderLobbyFoot();
 });
 
 // Restore the car model this phone last used, overriding the display's slot-based
@@ -760,7 +784,13 @@ function dropRoom() {
 }
 window.addEventListener('popstate', () => {
   if (inShell) return;   // the launcher owns leaving (§3) — we never pushed, and don't self-leave
-  if (currentScreen && currentScreen !== 'name') leaveToName();
+  if (!currentScreen || currentScreen === 'name') return;
+  // Match the launcher's dialog order. Keep the room entry for the next Back.
+  if (closeTopModal() || closeFeedback()) {
+    history.pushState({ screen: currentScreen }, '');
+    return;
+  }
+  leaveToName();
 });
 
 // ---- app lifecycle: hand the seat back while backgrounded (§7) ----
@@ -903,7 +933,7 @@ initPauseMenu({
 
 // Host's results button: mid-series it advances to the next race, otherwise it
 // sends everyone to the lobby. Abandoning a running cup is #leavecup-btn beside
-// it, also labelled "New game", which asks first (see resultsBoard's renderFoot).
+// it, labelled "End cup", which asks first (see resultsBoard's renderFoot).
 el('newgame-btn').addEventListener('click', () => {
   if (!amHost) return;
   buzz('tap');

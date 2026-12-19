@@ -109,3 +109,36 @@ test('a sensor that answers late takes the open card back to Tilt', async ({ pag
   await expect(phone.locator('#input-tilt')).toHaveAttribute('aria-checked', 'true');
   await expect(phone.locator('#settings-card')).not.toHaveClass(/is-buttons/);
 });
+
+test('denied tilt offers a working steering choice on join and from Settings', async ({ page, browser }) => {
+  const roomCode = await openDisplay(page);
+  const context = await browser.newContext({ viewport: { width: 653, height: 232 } });
+  await context.addInitScript(() => {
+    Object.defineProperty(DeviceOrientationEvent, 'requestPermission', { value: async () => 'denied' });
+  });
+  const phone = await context.newPage();
+  await phone.goto(`/${roomCode}`);
+  await phone.fill('#name-input', 'Arrow');
+  await phone.click('#join-btn');
+
+  const dialog = phone.locator('#motion-overlay');
+  await expect(dialog).toBeVisible();
+  await expect(phone.locator('#settings-overlay')).toBeHidden();
+  await expect(phone.locator('#motion-allow')).toHaveText('Reload & rejoin');
+  await expect(phone.locator('#motion-allow')).toBeInViewport({ ratio: 1 });
+  const buttons = phone.getByRole('button', { name: 'Use buttons', exact: true });
+  await expect(buttons).toBeInViewport({ ratio: 1 });
+  await buttons.click();
+  await expect(dialog).toBeHidden();
+  await expect(phone.locator('#game')).toHaveClass(/mode-buttons/);
+  expect(await phone.evaluate(() => localStorage.getItem('tinytrack_input'))).toBe('buttons');
+
+  await phone.click('#settings-btn');
+  await expect(phone.locator('#input-buttons')).toHaveAttribute('aria-checked', 'true');
+  await phone.click('#input-tilt');
+  await expect(dialog).toBeVisible();
+  await buttons.click();
+  await expect(dialog).toBeHidden();
+  await expect(phone.locator('#settings-card')).toHaveClass(/is-buttons/);
+  await expect(phone.locator('#input-buttons')).toHaveAttribute('aria-checked', 'true');
+});

@@ -1344,7 +1344,7 @@ function endParty() {
 // ---- pause ----
 // Any player's controller (or the on-screen pause button) can freeze the race;
 // the display is authoritative, so it owns `paused` and tells the controllers.
-// "New game" routes through returnToLobby (a full reset), so it isn't handled
+// Ending a cup routes through returnToLobby (a full reset), so it isn't handled
 // here. The verdict AND the five-step order are the walk's
 // (ttp_race_pause_json / resume_json); these two only hand in the shell's
 // latches and perform.
@@ -1392,8 +1392,11 @@ function freezeCars(held = true) {
   scene.hold(held);
 }
 
+const leaveCupDialog = el('leavecup-overlay');
+
 function setPauseOverlay(on) {
-  if (on) showPauseTrack(track);
+  if (on) showPauseTrack(track, !!flow.seriesState(net.flow.handle));
+  else leaveCupDialog.close(); // another phone resumed or ended the race
   el('pause-overlay').classList.toggle('hidden', !on);
   scene.setCovered('pause', on);
 }
@@ -1408,6 +1411,7 @@ function renderLink(link) {
   el('link-overlay').classList.toggle('hidden', !on);
   scene.setCovered('link', on);
   if (on) {
+    leaveCupDialog.close();
     el('link-heading').textContent = link.state === 'disconnected' ? 'Disconnected' : 'Reconnecting…';
     // Attempt 0 is the heartbeat's unnumbered immediate retry: heading only.
     el('link-status').textContent = (link.state === 'reconnecting' && link.attempt > 0)
@@ -1448,10 +1452,21 @@ if (!isPreview && _audioSupported) {
 // ---- the buttons the race screen owns ----
 el('pause-btn').addEventListener('click', () => { paused ? resumeRace() : pauseRace(); });
 el('pause-continue').addEventListener('click', resumeRace);
-el('pause-newgame').addEventListener('click', returnToLobby); // mid-race quit — cancels a cup too
+el('pause-newgame').addEventListener('click', () => {
+  if (isPreview) { leaveCupDialog.showModal(); return; }
+  if (!paused) return;
+  if (flow.seriesState(net.flow.handle)) leaveCupDialog.showModal();
+  else returnToLobby();
+});
+el('leavecup-cancel').addEventListener('click', () => leaveCupDialog.close());
+el('leavecup-confirm').addEventListener('click', () => {
+  if (!leaveCupDialog.open) return;
+  leaveCupDialog.close();
+  if (paused && flow.seriesState(net.flow.handle)) returnToLobby();
+});
 el('link-reconnect').addEventListener('click', () => net.reconnect());
-// On the results board the same button is "Next race ▸" during a cup
-// intermission and "New Game" otherwise (label swapped by showResults). The
+// On the results board the same button is "Next race" during a cup
+// intermission and "New game" otherwise (label swapped by showResults). The
 // ACTION behind the click is the model's too — label and branch can no longer
 // disagree.
 el('results-newgame').addEventListener('click', () => {
@@ -1533,7 +1548,7 @@ if (isPreview) {
 
   // Browser back: one level up the SCREEN_ORDER stack. WHAT that means is
   // uiModel's back table, which reads the two race latches as well as the
-  // screen (a live race freezes behind the pause overlay, whose own "New game"
+  // screen (a live race freezes behind the pause overlay, whose exit button
   // is the way out; the overlay thaws; a FINISHED race retreats; lobby → end
   // the party, with a fresh room warming behind the title board; welcome is the
   // root and swallows it). Only the History API traversal is here — the plan's
@@ -1555,6 +1570,11 @@ if (isPreview) {
     'resume-race': stay(resumeRace),
   };
   onScreenBack = (e) => {
+    if (leaveCupDialog.open) {
+      history.pushState({ screen: currentScreen }, '');
+      leaveCupDialog.close();
+      return;
+    }
     const act = BACK_ACTION[ui.backEffect(currentScreen, paused, raceEnded)];
     if (!act) {
       // Forward-nav (or a stale reloaded entry) landed ahead of the UI — the

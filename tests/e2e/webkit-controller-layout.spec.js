@@ -310,3 +310,16 @@ test('webkit 568x270: the cup question and the feedback form sit inside the scre
   const rows = await page.$$eval('#fb-form .seg--3', (segs) => segs.map((s) => new Set([...s.children].map((c) => Math.round(c.getBoundingClientRect().top))).size));
   expect(rows).toEqual([1, 1]);
 });
+
+test('the Settings demo matches the proportions of the driving pads in both modes', async ({ page }) => {
+  for (const suffix of ['', '-buttons']) {
+    await page.goto('/controller/index.html?scenario=playing' + suffix);
+    const ratio = (selector) => page.locator(selector).evaluate((e) => e.offsetWidth / e.offsetHeight);
+    const live = await ratio('#action-btn');
+    await page.goto('/controller/index.html?scenario=settings' + suffix);
+    await expect(page.locator('#settings-card')).toBeVisible();
+    // offsetWidth ignores the animated presses and tilt perspective.
+    const demo = await ratio('.mini-btn--item:visible');
+    expect(Math.abs(demo / live - 1)).toBeLessThan(0.05);
+  }
+});

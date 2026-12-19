@@ -15,7 +15,7 @@
 // sense against each other: the motion popup wins the lobby-entry beat (the two
 // must never stack), motion sits above settings for Escape, and a pause closes
 // both.
-import { motionHelpCopy } from './ui.js';
+import { renderMotionHelp } from './ui.js';
 import { helpSeen, markHelpSeen } from './prefs.js';
 import { renderStarsCard } from '../shared/trackPicker.js';
 
@@ -118,7 +118,7 @@ export function refreshSettingsState() {
 // absent has been put on buttons, and its "Allow motion" would only re-ask.
 export function refreshMotionState() {
   refreshSettingsState();
-  if (motionOpen() && _tilt.motionState === 'unsupported') closeMotionPopup();
+  if (motionOpen() && !renderMotionHelp(_tilt.motionState)) closeMotionPopup();
 }
 
 function openSettings(intro = false) {
@@ -163,30 +163,16 @@ function maybeAutoShowSettings() {
 // ('unsupported') never qualifies: whoever resolved it also put the phone on
 // buttons, and the settings card's Tilt row says why — there is nothing a popup
 // could offer, which is why it has no face for that state. Copy
-// + action live in ui.js (motionHelpCopy) so they can't drift from the gallery.
+// + action live in ui.js (renderMotionHelp) so they can't drift from the gallery.
 let _motionAlertShown = false;
 let _motionReturnFocus = null;
 
 const motionOpen = () => !el('motion-overlay').classList.contains('hidden');
 const motionBlocked = () => _tilt.motionState === 'denied';
 
-// Populate the popup's title/status/Allow/fix from the resolved state.
-function refreshMotionPopup() {
-  const copy = motionHelpCopy(_tilt.motionState);
-  if (!copy.show) return;          // granted — popup shouldn't be up; guard anyway
-  el('motion-title').textContent = copy.title;
-  el('motion-status').textContent = copy.status;
-  const allow = el('motion-allow');
-  allow.classList.toggle('hidden', !copy.allow);
-  allow.disabled = false; allow.textContent = copy.allowText;
-  const fix = el('motion-fix');
-  if (copy.fix) { fix.classList.remove('hidden'); fix.innerHTML = copy.fix; }
-  else fix.classList.add('hidden');
-}
-
 function openMotionPopup() {
+  if (motionOpen() || !renderMotionHelp(_tilt.motionState)) return;
   _motionReturnFocus = document.activeElement;
-  refreshMotionPopup();
   el('motion-overlay').classList.remove('hidden');
   setBackgroundInert(true);
   el('motion-overlay').focus({ preventScroll: true });
@@ -232,7 +218,7 @@ function closeStarsPopup() {
 }
 
 // ---- Leave-cup confirm ----
-// Opened by the host's mid-cup "New game" on the intermission board or the
+// Opened by the host's "End cup" on the intermission board or the
 // pause menu.
 // The screen that asked leaving (the next race starting, the cup ending, the
 // pause lifting) closes it, since what it asks about is gone — see
@@ -245,16 +231,17 @@ export function openLeaveCupPopup() {
   _leaveCupReturnFocus = document.activeElement;
   el('leavecup-overlay').classList.remove('hidden');
   setBackgroundInert(true);
-  el('leavecup-overlay').focus({ preventScroll: true });
+  el('leavecup-cancel').focus({ preventScroll: true });
   _onModalToggle();
 }
 
 export function closeLeaveCupPopup() {
-  if (!leaveCupOpen()) return;
+  if (!leaveCupOpen()) return false;
   el('leavecup-overlay').classList.add('hidden');
   setBackgroundInert(false);
   restoreFocus(_leaveCupReturnFocus); _leaveCupReturnFocus = null;
   _onModalToggle();
+  return true;
 }
 
 // ---- the rules that only make sense against each other ----
@@ -291,8 +278,7 @@ export function closeTopModal() {
   if (motionOpen()) { closeMotionPopup(); return true; }
   if (settingsOpen()) { closeSettings(); return true; }
   if (starsOpen()) { closeStarsPopup(); return true; }
-  if (leaveCupOpen()) { closeLeaveCupPopup(); return true; }
-  return false;
+  return closeLeaveCupPopup();
 }
 
 export function initModals({ screens, tilt, buzz, playerName, getInputMode, setInputMode,
@@ -334,7 +320,7 @@ export function initModals({ screens, tilt, buzz, playerName, getInputMode, setI
       // onMotionState, a moment after this resolves.
       await _tilt.enableMotion();
       refreshSettingsCard();
-      if (motionBlocked()) openMotionPopup();
+      if (motionBlocked() && _getInputMode() === 'tilt' && settingsOpen()) openMotionPopup();
     }
   });
 
@@ -365,38 +351,34 @@ export function initModals({ screens, tilt, buzz, playerName, getInputMode, setI
   el('stars-overlay').addEventListener('keydown', (e) => trapTab(el('stars-overlay'), e));
 
   el('leavecup-cancel').addEventListener('click', () => { _buzz('tap'); closeLeaveCupPopup(); });
-  el('leavecup-confirm').addEventListener('click', () => { _buzz('tap'); closeLeaveCupPopup(); _leaveCup(); });
+  el('leavecup-confirm').addEventListener('click', () => {
+    if (!closeLeaveCupPopup() || !_isHost()) return;
+    _buzz('tap');
+    _leaveCup();
+  });
   el('leavecup-overlay').addEventListener('keydown', (e) => trapTab(el('leavecup-overlay'), e));
 
-  el('motion-done').addEventListener('click', () => { _buzz('tap'); closeMotionPopup(); });
+  el('motion-buttons').addEventListener('click', () => {
+    _buzz('tap');
+    if (!inScenario()) _setInputMode('buttons');
+    refreshSettingsState();
+    closeMotionPopup();
+  });
   el('motion-overlay').addEventListener('keydown', (e) => trapTab(el('motion-overlay'), e));
   // The in-race "tilt is off" chip reopens the recovery popup (its only fix path,
   // since players have no keyboard fallback).
   el('motion-tip').addEventListener('click', () => { _buzz('tap'); openMotionPopup(); });
 
-  // Primary recovery button — what it DOES depends on the resolved state (see
-  // motionHelpCopy's `action`). Once iOS has denied, re-calling requestPermission()
-  // resolves 'denied' silently (no prompt), so 'denied' RELOADS instead: the next
-  // Join re-raises the prompt (name is restored from localStorage). 'unknown'
-  // (gallery / pre-prompt) is the only state where a fresh request can still
-  // prompt — there we (re-)call enableMotion() within this gesture and confirm a
-  // grant in place.
   el('motion-allow').addEventListener('click', async () => {
     _buzz('tap');
-    if (motionHelpCopy(_tilt.motionState).action === 'reload') { location.reload(); return; }
+    if (inScenario()) return;
+    if (motionBlocked()) { location.reload(); return; }
     const btn = el('motion-allow');
     btn.disabled = true; btn.textContent = 'Asking…';
-    // Allowed but silent is caught after this resolves: refreshMotionState
-    // closes the popup when the phone falls back to buttons.
     await _tilt.enableMotion();
-    if (_tilt.motionState === 'granted') {
-      el('motion-title').textContent = 'Motion access on';
-      el('motion-status').textContent = 'Tilt to steer is ready.';
-      btn.classList.add('hidden');
-      el('motion-fix').classList.add('hidden');
-    } else {
-      refreshMotionPopup();   // now 'denied' → button flips to "Reload & ask again"
-    }
+    // A grant or denial already triggered refreshMotionState. A request
+    // without an answer leaves the state unchanged, so re-enable it here.
+    if (motionOpen()) refreshMotionState();
   });
 
   // Escape closes whichever modal is up (motion sits above settings — close it first).
