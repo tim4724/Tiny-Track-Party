@@ -660,6 +660,8 @@ final class GameCoordinator: ObservableObject {
         guard !suspended else { return }
         suspended = true
         lobbyDemo.stop()
+        // A prepare still staging would build off screen. It stays owed (`resume`).
+        if prepared && sceneBuildPending { sceneTask?.cancel() }
         // A scenario never started the net (see `boot`), so it has no room to
         // keep or end, and nothing to dial on the way back.
         if Scenarios.requested == nil { net.suspend() }
@@ -713,9 +715,13 @@ final class GameCoordinator: ObservableObject {
     /// it through `net.onRoomGone` — as does a kept room that died while we
     /// were away.
     func resume() {
+        // No frame was drawn meanwhile, so a held countdown waits from here. Ahead of
+        // the guard: a system overlay stops the loop and never suspends.
+        pendingCountdown?.at = nowMs()
         guard suspended else { return }
         suspended = false
         if Scenarios.requested == nil { net.resume() }
+        if let preparedTrack, sceneBuildPending { stageScene(preparedTrack) }
         refreshLobby()
     }
 
