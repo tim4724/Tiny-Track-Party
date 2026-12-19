@@ -6,10 +6,11 @@ import SwiftUI
 /// unless the slot was taken over by another display, a RECONNECT that
 /// `ttp_net_reconnect_json` answers.
 ///
-/// The button TAKES focus when it appears, and a `defaultFocus` would not do: the
-/// board behind keeps the focus it has (the lobby's park), and a default is only
-/// asked for where there is none. It is the pause band with the same title and button, at the same sizes
-/// (spec-race 4.11 and 4.12): the two are one surface at two moments.
+/// The button TAKES focus when it appears, and a `defaultFocus` would not do: a race
+/// or its board behind keeps the focus it has, and a default is only asked for where
+/// there is none. (The lobby gives its focus up, see `RootView`.) It is the pause band
+/// with the same title and button, at the same sizes (spec-race 4.11 and 4.12): the two
+/// are one surface at two moments.
 struct LinkOverlay: View {
     let link: LinkView
     let onReconnect: () -> Void

@@ -58,7 +58,7 @@ final class DisplayHost {
     private(set) var hasScene = false
 
     /// Whether a BUILT scene has ever reached the panel — the web's `sceneReady`
-    /// (`main.js`), and the clause `refreshBackdrop` needs so the paper diorama
+    /// (`main.js`), and the clause `refreshBackdrop` needs so the lobby's photograph
     /// does not lift off a surface with nothing on it yet.
     ///
     /// `hasScene` is the wrong question and answers a different one: it is true
@@ -70,7 +70,7 @@ final class DisplayHost {
     ///
     /// ONE-SHOT, never cleared, exactly as the web's is. A later track change
     /// rebuilds under cover of a surface that is already painted, so re-arming
-    /// this would put the paper back for a frame every time the host picks.
+    /// this would put the photograph back for a frame every time the host picks.
     private(set) var hasPainted = false
 
     /// The roster the current scene was built from, in SLOT order.

@@ -42,9 +42,8 @@ final class GameState: ObservableObject {
     /// included: a boot with no relay must say so.
     @Published var link: LinkView?
 
-    /// What the 3D surface is doing behind the chrome. The welcome board is
-    /// always over the paper diorama; the lobby crossfades to the live track
-    /// preview once a scene is built.
+    /// What the 3D surface is doing behind the chrome: the lobby's photograph
+    /// crossfades to the live track preview once a scene is built.
     @Published var sceneVisible = false
     /// A cover holds the glass while the next scene builds under it, and how it
     /// will leave (`DisplayHost.CoverLift`); nil from the moment it starts to. The

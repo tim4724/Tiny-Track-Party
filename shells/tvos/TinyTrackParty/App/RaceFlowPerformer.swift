@@ -252,7 +252,7 @@ struct RaceFlowPerformer {
             // The PICK dies with the party; the PREVIEW deliberately survives
             // (`game.trackId` keeps the ended party's circuit), so the next
             // lobby keeps its 3D attract race instead of dipping back to the
-            // paper diorama — the web's own clear-pick rule since the
+            // photograph — the web's own clear-pick rule since the
             // boot-time attract.
             ttp_net_clear_pick(game.net.roomHandle)
 

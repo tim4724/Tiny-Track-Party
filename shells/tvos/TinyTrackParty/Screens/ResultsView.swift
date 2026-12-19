@@ -78,6 +78,7 @@ struct RaceResultsView: View {
 
     private enum Control: Hashable { case primary }
     @FocusState private var focus: Control?
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     private var podium: Bool { cup && view.podium }
 
@@ -101,6 +102,9 @@ struct RaceResultsView: View {
         // One control on the board, and it must be focused the moment the board
         // appears: a TV has no pointer, so an unfocused screen is a dead screen.
         .defaultFocus($focus, .primary)
+        // A default is only looked up when something re-renders, and with Reduce Motion
+        // nothing here moves: without this the button got the remote most of a second late.
+        .onAppear { focus = .primary }
         .task(id: view) { await runPhases() }
     }
 
@@ -146,7 +150,8 @@ struct RaceResultsView: View {
         if view.podium { onSettled(); return }
 
         // The tally waits for the last row to have landed.
-        guard await sleep(ms: (Slap.row(view.listRows.count - 1) + Slap.length) * 1000) else { return }
+        let landing = reduceMotion ? 0 : Slap.row(view.listRows.count - 1) + Slap.length
+        guard await sleep(ms: landing * 1000) else { return }
         placed = true
         if view.listRows.contains(where: { $0.owed > 0 }) {
             // From elapsed time, not from summed sleeps: a sleep is a floor, and a
@@ -351,7 +356,8 @@ private struct WinnerLine: View {
     }
 }
 
-/// `sticker-slap` (`theme.css`) as a view arrives, unseen until its turn comes.
+/// `sticker-slap` (`theme.css`) as a view arrives, unseen until its turn comes. With
+/// Reduce Motion it simply stands there, as on the web.
 private struct Slap: ViewModifier {
     static let length = 0.24
     /// The list's stagger: 40 ms a row, the last ones together.
@@ -359,11 +365,12 @@ private struct Slap: ViewModifier {
 
     var delay: Double = 0
     var anchor: UnitPoint = .center
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var progress: Double = 0
 
     func body(content: Content) -> some View {
         content
-            .modifier(Pose(progress: progress, anchor: anchor))
+            .modifier(Pose(progress: reduceMotion ? 1 : progress, anchor: anchor))
             .onAppear { withAnimation(.linear(duration: Self.length).delay(delay)) { progress = 1 } }
     }
 

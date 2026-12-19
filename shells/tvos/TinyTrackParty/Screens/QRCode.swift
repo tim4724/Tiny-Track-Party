@@ -67,7 +67,7 @@ enum QRCode {
         // NO QUIET ZONE IS ADDED HERE, on purpose and matching the web (whose
         // `renderQR` sizes the canvas to exactly `size * cell`). The margin a
         // scanner needs is supplied by what the code is MOUNTED on: the join
-        // ticket is a white `--surface` sticker card with its own padding, and
+        // ticket is a white rail with its own margins, and
         // the reconnect card the same. Baking a border in would double it there
         // and hide the fact that a caller who drops this on a dark background
         // has a real problem to fix.

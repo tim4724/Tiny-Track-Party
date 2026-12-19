@@ -16,9 +16,7 @@ import Foundation
 /// the two screens must tell the same story, and for the standings board they
 /// literally do (the same board goes on the wire to the phones).
 ///
-/// PROJECT RULE: no em dashes in user-facing copy. The one below, in
-/// `startingIn`, is grandfathered shipped copy transcribed verbatim; it is not
-/// a licence to add another.
+/// PROJECT RULE: no em dashes in user-facing copy.
 enum Copy {
 
     // MARK: - Unknown keys
@@ -151,11 +149,6 @@ enum Copy {
         return nil
     }
 
-    // MARK: - Wordmark
-
-    static let wordmarkLine1 = "TINY TRACK"
-    static let wordmarkLine2 = "PARTY!"
-
     // MARK: - Lobby
 
     /// Hangs under the join ticket for the whole lobby — joining stays possible
@@ -184,13 +177,6 @@ enum Copy {
     static let cups = "Cups"
     static func starCount(_ earned: Int, of total: Int) -> String { "\(earned)/\(total)" }
 
-    /// The corner tab on the cups shelf, carrying the couch's star total. A tab,
-    /// not a sentence: the five rows under it say what they are.
-    /// (`renderCupShelf`'s label, `lobbySeats.js`.)
-    static func cupsShelf(earned: Int, of total: Int) -> String { "Cups ★ \(earned)/\(total)" }
-    static func cupsShelfSpoken(earned: Int, of total: Int) -> String {
-        "Cups, \(earned) of \(total) stars"
-    }
     /// The shelf's star badge, spoken. Transcribed from `starRow`'s own
     /// aria-label (`shared/trackPicker.js`) rather than invented, so the
     /// television and the phones announce the same thing.
@@ -271,12 +257,8 @@ enum Copy {
     /// Follows the winner's name, which is its own text so a long one can be cut
     /// without losing this.
     static let wins = " wins!"
-    /// The intermission footer, assembled as `nextUp + trackName + startingIn +
-    /// secs + ellipsis` — three literals around two values, exactly as the web
-    /// builds it, so the sentence reads the same on both screens.
+    /// The intermission's caption, before the next track's name.
     static let nextUp = "Next up: "
-    static let startingIn = " · starting in "
-    static let ellipsis = "…"
     /// The tag after every AI name on the results list and the podium. Bots
     /// keep it everywhere — beating them is the story of a short-handed cup.
     static let cpu = "CPU"

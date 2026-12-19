@@ -149,9 +149,10 @@ struct RootView: View {
             // goes straight to the lobby.
             //
             // A lobby held over a START is DISABLED, so nothing on it can take
-            // the focus the race's own park is there for.
+            // the focus the race's own park is there for. So is one under the link
+            // overlay, whose button is the only thing to press, when it has one.
             if lobbyComposed {
-                lobby.disabled(state.screen == .race)
+                lobby.disabled(state.screen == .race || state.link != nil)
             }
             if state.screen == .race {
                 raceChrome
@@ -162,7 +163,7 @@ struct RootView: View {
             // boot cover's job is the LOBBY — that is the board this shell
             // starts on, and `ttp_ui_cover` names both — so a cover nested in
             // the race chrome is a cover that is never in the tree when it is
-            // wanted. It cost five seconds of bare paper diorama on every cold
+            // wanted. It cost five seconds of bare lobby on every cold
             // launch.
             CoverView(cover: state.cover)
 

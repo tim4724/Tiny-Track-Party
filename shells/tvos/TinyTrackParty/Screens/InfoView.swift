@@ -36,7 +36,7 @@ struct InfoView: View {
                 Text(Copy.licenses)
             }
             .buttonStyle(PitButtonStyle(kind: .choice, size: 33.4, width: 300.7, height: 97.5))
-            // Both for the reasons `StickerButton` states.
+            // Both for the reasons `PitButton` states.
             .focusEffectDisabled()
             .fixedSize()
             .accessibilityIdentifier("licenses-link")

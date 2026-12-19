@@ -13,45 +13,17 @@ import UIKit
 ///
 /// `--font-display` is Fredoka (headings, numerals, buttons, chips, the
 /// wordmark, the countdown — "everything display-ish"); `--font-body` is
-/// Nunito, which the display uses for its rare running text.
+/// Nunito, which Pit Pass uses for everything.
 ///
 /// TV VIEWING DISTANCE: there is no scale factor in here. The web's sizes are
 /// authored for a monitor at arm's length and would be timid across a room, but
 /// baking a global multiplier would make every call site lie about what it
-/// asked for, and the two boards that need the most correction (the wordmark,
-/// the countdown) already carry their own poster scale. Callers pass a
-/// TV-appropriate size; `Sticker.swift`'s component defaults document where
-/// each of theirs came from.
+/// asked for. Callers pass the web's own size at 1920 wide.
 enum Fonts {
 
     /// Fredoka. Headings, numerals, buttons, chips, pills, the wordmark.
     static func display(_ size: CGFloat, weight: Font.Weight = .bold) -> Font {
         face(fredoka.face(for: cssWeight(weight)), size)
-    }
-
-    /// One line of `display(size, weight)`, as the FONT measures it.
-    ///
-    /// It exists because a hand-picked leading is a guess, and the guess was
-    /// wrong: a `size * 1.15` box clipped every label on the lobby's seat dock,
-    /// because Fredoka's line height at 26 is taller than 29.9. A reserved box
-    /// has to come from the same metrics the text will be laid out with.
-    ///
-    /// UIFont rather than SwiftUI's Font: only the UIKit side exposes
-    /// `lineHeight`, and this shell already loads the faces through it.
-    static func lineHeight(_ size: CGFloat, weight: Font.Weight = .bold) -> CGFloat {
-        uiDisplay(size, weight: weight).lineHeight
-    }
-
-    /// `display(size, weight)` as a UIFont, for the one place type is drawn
-    /// outside SwiftUI: the name tags, rasterized once into a layer image.
-    static func uiDisplay(_ size: CGFloat, weight: Font.Weight = .bold) -> UIFont {
-        let name = fredoka.face(for: cssWeight(weight))
-        return UIFont(name: name, size: size) ?? UIFont.systemFont(ofSize: size)
-    }
-
-    /// Nunito. Running text — the welcome tagline, the info board's prose.
-    static func body(_ size: CGFloat, weight: Font.Weight = .bold) -> Font {
-        face(nunito.face(for: cssWeight(weight)), size)
     }
 
     /// Pit Pass: Nunito at a CSS `font-weight`, snapped to the nearest baked face.

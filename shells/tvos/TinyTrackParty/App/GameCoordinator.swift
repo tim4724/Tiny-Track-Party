@@ -310,10 +310,7 @@ final class GameCoordinator: ObservableObject {
         // therefore cannot lay out or draw anything between `.task` starting and
         // `boot()` returning — so whatever the FIRST layout pass produced is what
         // stands on the television for the whole of staging, the track build and
-        // the relay dial. `PaperStage` places its sky, hills and grass band as
-        // fractions of `geo.size`, so an unsettled first box puts the horizon at
-        // the wrong height and then holds it there, which is what "the initial
-        // background is the wrong shape" is.
+        // the relay dial, and an unsettled first box would be held there with it.
         //
         // A suspension point is all it takes: the main actor drains, layout and
         // the CoreAnimation commit run, and the board on screen is the settled
@@ -578,7 +575,7 @@ final class GameCoordinator: ObservableObject {
         refreshCover()
     }
 
-    /// Paper, or the live 3D behind it.
+    /// The lobby's photograph, or the live 3D behind it.
     ///
     /// The rule is the web's `backdropShow3D()` and it has THREE clauses, in
     /// this order: never before the surface has painted, never over the welcome
@@ -587,10 +584,10 @@ final class GameCoordinator: ObservableObject {
     /// Both of the last two were learned the same way. This shell had
     /// `screen != .welcome` alone, so a fresh lobby — the FIRST thing a viewer
     /// sees — showed the 3D surface with no scene built on it: a black screen
-    /// where the web shows the warm paper diorama. Adding the pick clause fixed
+    /// where the web shows its photograph. Adding the pick clause fixed
     /// the empty lobby and left the BOOT, because a picked track is not a drawn
     /// one. `previewLastCircuit` sets the id, the build runs, and for the frames
-    /// between them the paper was fading off an undrawn Metal layer — the flash
+    /// between them the photograph was fading off an undrawn Metal layer — the flash
     /// on every launch. `hasPainted` is the web's `sceneReady`, which exists for
     /// precisely this and is why its reveal waits two frames into the loop.
     ///
