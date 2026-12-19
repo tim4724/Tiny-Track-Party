@@ -1,6 +1,7 @@
 package games.paperballoon.tinytrack
 
 import android.graphics.Bitmap
+import android.graphics.drawable.ColorDrawable
 import android.os.Handler
 import android.os.Looper
 import android.os.Trace
@@ -422,8 +423,7 @@ class DisplayHost(
     /** Ask for a copy of the surface. False when it is refused. */
     private fun copy(): Boolean {
         takeDown()
-        val bmp = coverBitmap?.takeIf { it.width == surfaceWidth && it.height == surfaceHeight }
-            ?: Bitmap.createBitmap(surfaceWidth, surfaceHeight, Bitmap.Config.ARGB_8888)
+        val bmp = Bitmap.createBitmap(surfaceWidth, surfaceHeight, Bitmap.Config.ARGB_8888)
         coverBitmap = bmp
         try {
             PixelCopy.request(view, bmp, { result ->
@@ -450,8 +450,9 @@ class DisplayHost(
         val v = cover ?: return
         v.animate().cancel()
         if (v.visibility != View.VISIBLE) WindowErase.unbounded(+1)
-        v.setImageBitmap(picture)
-        v.setBackgroundColor(if (picture == null) Tokens.pit.paper.toArgb() else 0)
+        // Paper is an image too: with no background the view fades without a layer.
+        if (picture == null) v.setImageDrawable(ColorDrawable(Tokens.pit.paper.toArgb()))
+        else v.setImageBitmap(picture)
         v.alpha = 1f
         v.visibility = View.VISIBLE
         coverPicture = if (picture == null) "PAPER" else "COPY"
@@ -487,7 +488,7 @@ class DisplayHost(
         // Compose answers that in the NEXT frame, so a cut goes in it too: in this one
         // the lobby's chrome would stand over the grid.
         if (cut) Choreographer.getInstance().postFrameCallback { if (coverState == CoverState.LEAVING) takeDown() }
-        else v.animate().alpha(0f).setDuration(Ttp.ttp_display_still_fade_ms().toLong()).withLayer()
+        else v.animate().alpha(0f).setDuration(Ttp.ttp_display_still_fade_ms().toLong())
             .withEndAction { takeDown() }
     }
 
@@ -497,6 +498,10 @@ class DisplayHost(
         if (v.visibility == View.VISIBLE) WindowErase.unbounded(-1)
         v.visibility = View.GONE
         v.setImageDrawable(null)
+        // A screenful of pixels, and as much again in the window's texture cache: freed
+        // here rather than held for the party, unless the copy is still being written.
+        if (coverState != CoverState.COPYING) coverBitmap?.recycle()
+        coverBitmap = null
         coverState = CoverState.NONE
     }
 
@@ -624,7 +629,6 @@ class DisplayHost(
         // down the swap chain, and a frame in flight while that happens is a
         // native crash rather than a dropped frame.
         stop()
-        coverBitmap = null
         // Whatever build it held is redone by the next surface's ready.
         dropCover()
         onSurfaceShowing?.invoke(false)

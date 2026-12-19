@@ -38,16 +38,30 @@ int main() {
     check(!lifted, "the scene the still was taken of never lifts it");
   }
   {
-    // A new build presents, stalls, then runs: lifts on the RUN-th in a row.
+    // A new build presents, stalls, then runs: lifts on the RUN-th present after the stall.
     StillGate g;
     g.hold(0, 1);
     check(!g.lift(true, false, 2, 100), "unsettled frame does not count");
     check(!g.lift(true, true, 2, 116), "first settled present");
-    check(!g.lift(false, true, 2, 133), "a stall resets the run");
-    check(!g.lift(true, true, 2, 150), "run 1");
-    check(!g.lift(true, true, 2, 166), "run 2");
-    check(g.lift(true, true, 2, 183), "run 3 lifts");
-    check(!g.lift(true, true, 2, 200), "lifts once");
+    for (int i = 0; i < 4; i++) check(!g.lift(false, true, 2, 133 + i * 16), "a stall");
+    check(!g.lift(true, true, 2, 200), "the stall reset the run: run 1");
+    check(!g.lift(true, true, 2, 216), "run 2");
+    check(g.lift(true, true, 2, 233), "run 3 lifts");
+    check(!g.lift(true, true, 2, 250), "lifts once");
+  }
+  {
+    // A GPU too slow for the panel declines every third tick for good, and behind
+    // the still nothing makes that scene any cheaper.
+    StillGate g;
+    g.hold(0, 1);
+    int ticks = 0;
+    while (ticks < 30 && !g.lift(ticks % 3 != 2, true, 2, ticks * 16.0)) ticks++;
+    check(ticks == 3, "a scene that misses ticks lifts on its third present");
+    // And one that presents every third tick only.
+    g.hold(1000, 2);
+    ticks = 0;
+    while (ticks < 30 && !g.lift(ticks % 3 == 0, true, 3, 1000 + ticks * 16.0)) ticks++;
+    check(ticks == 6, "at a third of the panel's rate too");
   }
   {
     // A re-hold before the build lands moves the generation on.
