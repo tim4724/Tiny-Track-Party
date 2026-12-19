@@ -107,6 +107,11 @@ object Scenarios {
     /** True while a scenario owns this launch, which is what gates the relay. */
     val active: Boolean get() = requested != null
 
+    /** Whether a scene change goes under a cover and a cup's next circuit is built
+     *  ahead. A card photographs the scene itself, so only a party and the two
+     *  scenarios that play one do. */
+    val coversScenes: Boolean get() = requested in setOf(null, "chain", "session")
+
     private val main = Handler(Looper.getMainLooper())
 
     // The fake party, identical to `public/display/TestHarness.js`'s FAKE_NAMES.
@@ -639,6 +644,8 @@ object Scenarios {
                 finishEveryHuman(game)
                 waitFor("the cup board", 20_000L, { game.state.results != null }) { _ ->
                     game.advanceSeriesRace()
+                    // A second press, into the launch, must change nothing.
+                    after(200L) { game.advanceSeriesRace() }
                     // Far enough into the new countdown that the banner is up and the
                     // next circuit has been staged behind it, and not so far that the
                     // beats have run out.
@@ -675,7 +682,6 @@ object Scenarios {
         game.state.carIndexes = (0 until bench.length()).map { bench.getJSONObject(it) }
             .associate { EngineId.from(it.opt("peerIndex"))!!.json to it.optInt("carIndex") }
         view?.next?.let {
-            game.state.intermissionSecs = 5
             // No timer is armed on it, so the board stands however long it is up.
             game.state.intermissionDeadline = SystemClock.elapsedRealtime() + it.secs * 1_000.0
         }

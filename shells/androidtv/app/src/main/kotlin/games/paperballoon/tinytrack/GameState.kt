@@ -45,11 +45,22 @@ class GameState {
     var sceneVisible by mutableStateOf(false)
 
     /**
-     * A still of the last picture is holding the glass while the next scene
-     * builds ([DisplayHost.buildUnderStill]). The race HUD waits it out: placed
-     * for the new scene's cells, it would sit over the old one's picture.
+     * A cover holds the glass while the next scene builds under it, and how it will
+     * leave ([DisplayHost.coverLift]); null from the moment it starts to. The race HUD
+     * and the countdown wait it out: placed for the new scene's cells, they would sit
+     * over the old one's picture.
      */
-    var stillUp by mutableStateOf(false)
+    var coverLift by mutableStateOf<DisplayHost.CoverLift?>(null)
+    val stillUp: Boolean get() = coverLift != null
+
+    /**
+     * Whether the lobby's chrome stands. Over a race too while a START waits under its
+     * cover, the only one that leaves with a cut: the lobby and the copy of its own
+     * picture go in one frame, and the painted grid is under both. DERIVED, so whatever
+     * takes that cover down takes the lobby with it.
+     */
+    val lobbyComposed: Boolean
+        get() = screen != Screen.RACE || coverLift == DisplayHost.CoverLift.CUT
 
     /**
      * `ttp_ui_cover`'s answer — "none" | "boot". A full-bleed board over whichever
@@ -497,6 +508,10 @@ class GameState {
      */
     var results by mutableStateOf<ResultsView?>(null)
 
+    /** The results board is up. Over the race only: a return to the lobby emits no
+     *  `hide-results`, so the board alone would stand on over the lobby. */
+    val boardUp: Boolean get() = screen == Screen.RACE && results != null
+
     /**
      * Which car model each racer on the board drives, by [ResultsView.Row.id]. The
      * board itself does not say; a row with no entry gets no picture.
@@ -535,10 +550,8 @@ class GameState {
         data class Sub(val key: String, val cupName: String, val race: Int, val of: Int?)
 
         /**
-         * `secs` is what the model emits, and it is a SNAPSHOT taken when the board
-         * was composed. The live number comes from `ttp_ui_intermission_secs` on the
-         * coordinator's 500 ms ticker, so a stalled frame or a suspended app cannot
-         * drift it away from the deadline the phones were told.
+         * `secs` is a SNAPSHOT taken when the board was composed. What the board draws
+         * off is [intermissionDeadline].
          *
          * [trackId] is the series', not the board's: whoever decodes the board hands it in.
          */
@@ -645,12 +658,6 @@ class GameState {
             }
         }
     }
-
-    /**
-     * Seconds left on the intermission, re-read from `ttp_ui_intermission_secs`
-     * every 500 ms rather than counted down locally.
-     */
-    var intermissionSecs by mutableStateOf<Int?>(null)
 
     /**
      * When the next race starts by itself, in ms of `SystemClock.elapsedRealtime`;

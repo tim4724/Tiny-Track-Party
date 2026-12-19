@@ -57,7 +57,13 @@ class RaceFlowPerformer(private val game: GameCoordinator) {
             // ---- screens ----------------------------------------------------
             "show-screen" -> when (e.optString("screen")) {
                 "welcome" -> game.show(GameState.Screen.WELCOME)
-                "lobby" -> game.show(GameState.Screen.LOBBY)
+                "lobby" -> {
+                    // Paper in the lobby's window from its first frame until the attract
+                    // race has painted: a copy of the race could not be up in time.
+                    if (game.state.screen == GameState.Screen.RACE && Scenarios.coversScenes)
+                        game.display.raiseCover()
+                    game.show(GameState.Screen.LOBBY)
+                }
                 "race" -> game.show(GameState.Screen.RACE)
             }
 
@@ -176,6 +182,8 @@ class RaceFlowPerformer(private val game: GameCoordinator) {
 
             "arm-intermission" ->
                 game.armIntermission(e.optDouble("ms", 0.0), e.optDouble("deadline", 0.0))
+            // The settle wait is the board's own coroutine and goes with it, and the
+            // prepared circuit is not this op's: [GameCoordinator.endPrepare].
             "clear-intermission" -> game.clearIntermission()
 
             // ---- the cup chain ------------------------------------------------

@@ -1,9 +1,7 @@
 package games.paperballoon.tinytrack
 
-import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.ExitTransition
+import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.tween
-import androidx.compose.animation.fadeIn
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.focusGroup
@@ -13,10 +11,13 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.focusProperties
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
 
@@ -61,27 +62,25 @@ fun RootScreen(game: GameCoordinator) {
         // `focusGroup` itself already sets: it deactivates the GROUP and leaves
         // its children reachable, which is the opposite of what is wanted here.
         // Refusing entry leaves the search with nowhere to go, so focus stays
-        // where the viewer can see it.
+        // where the viewer can see it. Nor may a press land on the lobby that a
+        // start holds up until its grid has painted.
         Box(
             Modifier
                 .fillMaxSize()
                 .focusProperties {
-                    onEnter = { if (state.infoPath.isNotEmpty()) cancelFocusChange() }
+                    onEnter = {
+                        if (state.infoPath.isNotEmpty() || state.screen == GameState.Screen.RACE) cancelFocusChange()
+                    }
                 }
                 .focusGroup()
         ) {
-            when (state.screen) {
-                // Unreachable on this platform, and kept only because the screen
-                // enum mirrors the model's rather than this shell's. Rendering the
-                // lobby here too keeps the switch total without inventing a board.
-                GameState.Screen.WELCOME, GameState.Screen.LOBBY -> {
-                    UnboundedContent()
-                    LobbyScreen(state)
-                }
-                GameState.Screen.RACE -> if (!PerfDebug.hudHidden && !state.stillUp) {
-                    RacePanel(state)
-                    RaceHud(state)
-                }
+            // WELCOME is unreachable on this platform, and the lobby stands in for it.
+            if (state.lobbyComposed) {
+                UnboundedContent()
+                LobbyScreen(state)
+            } else if (!PerfDebug.hudHidden && !state.stillUp) {
+                RacePanel(state)
+                RaceHud(state)
             }
         }
 
@@ -92,8 +91,12 @@ fun RootScreen(game: GameCoordinator) {
         // whatever they were reading, the room has moved on. (tvOS gets this for
         // free — its NavigationStack lives INSIDE the lobby, which the switch
         // replaces.)
+        val focus = LocalFocusManager.current
         LaunchedEffect(state.screen) {
-            if (state.screen == GameState.Screen.RACE) state.infoPath = emptyList()
+            if (state.screen == GameState.Screen.RACE) {
+                state.infoPath = emptyList()
+                focus.clearFocus()
+            }
         }
 
         // THE INFO BRANCH, over the board that pushed it. The lobby's ⓘ is the
@@ -114,29 +117,21 @@ fun RootScreen(game: GameCoordinator) {
         // The overlays, in paint order. Each is a conditional insertion, and
         // each is UnboundedContent: the window under a race erases only the
         // HUD's retained groups and the name tags (GameWindow.kt).
-        // Not over a still: it is the picture of the scene before this race.
+        // Not over a cover: it stands for the scene before this race.
         if (!state.stillUp) CountdownOverlay(state, game.proto.countdownSeconds)
 
         // THE BOARD FADES UP, because it no longer arrives at the flag: the race's
         // end holds the frozen finish frame for the flourish (race_flow.h
         // FINISH_FLOURISH_MS) while everyone reads the place cards, and cutting to
-        // the board throws away the beat that hold exists to buy. ENTER ONLY —
-        // ResultsScreen returns early on a null board, so an exit fade would need
-        // the countdown's held-value dance to have anything to draw, and the board
-        // leaves under a launch's own scene change anyway.
-        //
-        // SCOPED TO THE RACE SCREEN, as tvOS nests it in `raceChrome` and the web
-        // keeps `#results` inside the race section. `state.results` is nulled by
-        // `hide-results`, which only a LAUNCH emits — a return to the lobby does
-        // not — so gated on the board alone this stood opaque over the lobby
-        // after the podium's New game, with its own button now a no-op and BACK
-        // meaning leave the app. Seen on the emulator; a launch still clears it.
-        AnimatedVisibility(
-            visible = state.screen == GameState.Screen.RACE && state.results != null,
-            enter = fadeIn(tween(320)), exit = ExitTransition.None,
-        ) {
+        // the board throws away the beat that hold exists to buy. It goes in ONE frame,
+        // under the cover that went up with it (DisplayHost.raiseCover): the build that
+        // follows blocks this thread a frame later, so an `AnimatedVisibility`, which
+        // takes a frame more to leave, would stand frozen on the glass for all of it.
+        if (state.boardUp) {
             UnboundedContent()
-            ResultsScreen(state, game)
+            val shown = remember { Animatable(0f) }
+            LaunchedEffect(Unit) { shown.animateTo(1f, tween(320)) }
+            Box(Modifier.graphicsLayer { alpha = shown.value }) { ResultsScreen(state, game) }
         }
 
         if (state.screen == GameState.Screen.RACE && state.paused && state.results == null) {

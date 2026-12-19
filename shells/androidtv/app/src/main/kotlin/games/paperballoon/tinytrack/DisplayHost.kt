@@ -58,7 +58,7 @@ class DisplayHost(
 ) : SurfaceHolder.Callback {
 
     companion object {
-        private const val TAG = "DisplayHost"
+        const val TAG = "DisplayHost"
 
         /** `Stage.js`'s HUD_TICK_MS. See [onSlowTick]. */
         const val HUD_TICK_NANOS = 160_000_000L
@@ -68,17 +68,18 @@ class DisplayHost(
          *  black where the paper used to be, so it waits for a few. */
         private const val SHOWING_PRESENTS = 3
 
-        /** How long a covered scene keeps drawing ([covered]): past the board's
-         *  fade-in, and long enough for a held field's chase rig to close on the
-         *  parked car, whose settled frame is what shows through the frost. */
+        /** How long a scene keeps drawing under a board ([covered], [boardUp]): past
+         *  the board's fade-in, and long enough for a held field's chase rig to close
+         *  on the parked car, whose settled frame is what shows through the pause. */
         private const val COVER_SETTLE_NANOS = 500_000_000L
 
         /** Presents of the CURRENT scene and buffer before a covered scene may
-         *  stop drawing, or the frost would show the old one, or nothing. */
+         *  stop drawing, or the board would stand over the old one, or nothing. */
         private const val FRESH_FRAMES_TO_IDLE = 2
 
-        /** A copy, or the frame that draws it, that never came back ([unstickStill]). */
-        private const val STILL_STUCK_NANOS = 3_000_000_000L
+        /** A cover that never got as far as its build ([buildBare]). From the build on
+         *  the wait is the gate's (`ttp/still_gate.h`). */
+        private const val COVER_STUCK_NANOS = 3_000_000_000L
 
         /**
          * The CEILING, in buffer lines — what a panel is worth rendering at all.
@@ -263,16 +264,16 @@ class DisplayHost(
     var onSlowTick: (() -> Unit)? = null
 
     /**
-     * Whether a full-screen board hides the 3D right now: a frost (pause, the
-     * display's link) or an opaque info page. Not the results board: the field
-     * coasts behind it.
+     * Whether a board the scene shows through, or a page over the lobby, is up right
+     * now: pause, the display's link, the info branch. Not the results board, which
+     * has its own rule ([boardUp]).
      * Read at every tick rather than told on a change, so the tick after a board
      * comes down already draws.
      *
      * **A SCENE UNDER A BOARD DOES NOT DRAW**, the web's and tvOS's hidden-scene
-     * idle (`Stage._hiddenIdle`, tvOS `DisplayHost.setCovered`). Through the
-     * 0.94 wash ([Sticker.frost]) the ambient motion is not readable, and a frame
-     * costs the GPU the same either way. The loop keeps ticking UNDRAWN
+     * idle (`Stage._hiddenIdle`, tvOS `DisplayHost.setCovered`). The field is held
+     * and the ambient motion behind the wash is not readable, and a frame costs the
+     * GPU the same either way. The loop keeps ticking UNDRAWN
      * (`ttp_display_advance`), so the first frame drawn when the board lifts is
      * the one drawing throughout would have shown. Nothing is presented
      * meanwhile and nothing has to be: SurfaceFlinger keeps the layer's last
@@ -280,14 +281,23 @@ class DisplayHost(
      */
     var covered: () -> Boolean = { false }
 
-    /** When [covered] last went true, in frame-time nanos; 0 while it is false. */
+    /** Whether an OPAQUE board is up: the results. Read at every tick, as [covered] is. */
+    var boardUp: () -> Boolean = { false }
+
+    /**
+     * Whether the cup's next circuit stands built under that board
+     * ([GameCoordinator.settleStandings]). Nothing is bound to it, so it is not drawn.
+     */
+    var prepared: () -> Boolean = { false }
+
+    /** When a board last went up, in frame-time nanos; 0 while none is. */
     private var coveredSince = 0L
 
     /** Presents since the last build or buffer resize (see [FRESH_FRAMES_TO_IDLE]). */
     private var freshFrames = 0
 
     /**
-     * Whether the last tick stepped undrawn. [Scenarios] reads it as a shot's
+     * Whether the last tick left the scene undrawn under a board. [Scenarios] reads it as a shot's
      * readiness alongside [framesPresented], which stops counting under a
      * board; the first drawn tick after it drops the perf window.
      */
@@ -310,147 +320,200 @@ class DisplayHost(
         TtpSurface.nativePrepare(vulkan, programCacheDir)
     }
 
-    // -- the still over a scene change ----------------------------------------
+    // -- the cover over a scene change ----------------------------------------
+    //
+    // A BUILD BLOCKS THIS THREAD, a big one for most of a second on the reference box,
+    // and the new scene's first frames then wait behind the GPU. So a build that changes
+    // the picture runs under a cover: a COPY of the last picture, or flat PAPER. When
+    // the new scene is fit to be seen is `ttp_display_still_lift`'s.
 
-    /**
-     * The picture a scene change leaves up while it builds, then fades off the
-     * new scene ([buildUnderStill]). A plain View over the surface and the name
-     * tags, added by [MainActivity]. Null in a window without one: builds bare.
-     */
-    var still: ImageView? = null
+    /** Where covers are drawn: a plain View over the surface and the name tags
+     *  ([MainActivity] adds it). Null in a window without one: every build is bare. */
+    var cover: ImageView? = null
 
-    /** True while a still holds the glass, false once it starts to fade (or never shows). */
-    var onStill: ((Boolean) -> Unit)? = null
+    /** How a cover leaves: FADE off the new scene, or CUT in the one frame in which
+     *  Compose takes down what stood on it. */
+    enum class CoverLift { FADE, CUT }
 
-    private enum class Still { NONE, COPYING, BUILDING, WAITING, FADING }
-    private var stillState = Still.NONE
-    private var stillBuild: (() -> Unit)? = null
-    private var stillBitmap: Bitmap? = null
-    private var stillSince = 0L
+    private enum class CoverState {
+        NONE,
+        /** The surface is frozen and its copy is on the way. */
+        COPYING,
+        /** The picture is up and nobody has asked for a build yet. */
+        RAISED,
+        /** The build waits for one drawn frame, so that the picture is on the glass
+         *  before the thread blocks. */
+        BUILDING,
+        /** The gate is held: the new scene draws under the picture until it is fit. */
+        WAITING,
+        LEAVING,
+    }
+
+    private var coverState = CoverState.NONE
+    /** When [coverState] last moved. */
+    private var coverSince = 0L
+    private var coverBuild: (() -> Unit)? = null
+    private var coverBitmap: Bitmap? = null
+    /** What the cover shows, for the log. */
+    private var coverPicture = ""
     private val main = Handler(Looper.getMainLooper())
 
+    /** How the cover that holds the glass will leave; null with none, and from the
+     *  moment it starts to. */
+    var coverLift: CoverLift? = null
+        private set(value) {
+            if (field == value) return
+            field = value
+            onCover?.invoke(value)
+        }
+    var onCover: ((CoverLift?) -> Unit)? = null
+
     /**
-     * Run [build] under a still of the last picture, and fade the still off the
-     * new scene once that has reached the glass. False when there is no picture
-     * worth keeping (no painted scene, a board over it, no surface): the caller
-     * builds bare.
-     *
-     * A BUILD BLOCKS THIS THREAD, and a big one is most of a second on the
-     * reference box. Bare, the picture stops dead and then cuts to the new scene;
-     * under the still it is a crossfade from the old picture to the new one.
-     * Nothing is drawn from the moment the copy is asked for until the build is
-     * done, so the copy is the last frame of the OLD scene (whatever the caller
-     * binds meanwhile never presents) and the still covers the frames between.
-     *
-     * A second call before the build runs replaces the build, so a burst of
-     * picks builds once.
+     * Put flat paper over the surface, in this turn, ahead of the build that will
+     * replace the scene under it. A cover already up keeps its picture.
      */
-    fun buildUnderStill(build: () -> Unit): Boolean {
-        if (stillState == Still.COPYING || stillState == Still.BUILDING) {
-            stillBuild = build
-            return true
+    fun raiseCover() {
+        if (cover == null || !hasSurface) return
+        if (coverLift == null) {
+            lay(null, CoverLift.FADE)
+            enter(CoverState.RAISED)
         }
-        val v = still ?: return false
-        if (!hasSurface || !hasScene || !hasPainted || covered() || surfaceWidth <= 0) return false
-        // A still still up keeps its picture: the scene under it is not the one
-        // anybody is looking at.
-        if (stillState == Still.WAITING) {
-            stillBuild = build
-            stillState = Still.BUILDING
-            runStillBuildAfterDraw()
-            return true
+        coverLift = CoverLift.FADE
+    }
+
+    /**
+     * Run [build] under the cover that is up, or under a copy of the last picture.
+     * Where there is none to copy, a CUT gets paper instead and a FADE answers false:
+     * the caller builds bare.
+     *
+     * Nothing is drawn from here until the build has run, so a copy is the last frame of
+     * the OLD scene whatever the caller binds meanwhile. A second call before that
+     * replaces the build, so a burst of picks builds once.
+     */
+    fun buildUnderCover(lift: CoverLift, build: () -> Unit): Boolean {
+        if (cover == null || !hasSurface) return false
+        when (coverState) {
+            CoverState.COPYING, CoverState.BUILDING -> Unit
+            CoverState.RAISED, CoverState.WAITING -> buildAfterDraw()
+            CoverState.NONE, CoverState.LEAVING ->
+                if (!(hasScene && hasPainted && !covered() && copy())) {
+                    if (lift == CoverLift.FADE) return false
+                    lay(null, lift)
+                    buildAfterDraw()
+                }
         }
-        if (stillState == Still.FADING) {
-            v.animate().cancel()
-            hideStill()
-        }
-        val bmp = stillBitmap?.takeIf { it.width == surfaceWidth && it.height == surfaceHeight }
-            ?: Bitmap.createBitmap(surfaceWidth, surfaceHeight, Bitmap.Config.ARGB_8888)
-        stillBitmap = bmp
-        stillBuild = build
-        stillState = Still.COPYING
-        stillSince = System.nanoTime()
-        onStill?.invoke(true)
-        try { PixelCopy.request(view, bmp, { result ->
-            if (stillState != Still.COPYING) return@request
-            if (result == PixelCopy.SUCCESS) {
-                v.setImageBitmap(bmp)
-                v.alpha = 1f
-                v.visibility = View.VISIBLE
-                WindowErase.unbounded(+1)
-                stillState = Still.BUILDING
-                runStillBuildAfterDraw()
-            } else {
-                Log.w(TAG, "still copy failed ($result): building bare")
-                stillState = Still.NONE
-                onStill?.invoke(false)
-                stillBuild?.also { stillBuild = null }?.invoke()
-            }
-        }, main) } catch (e: IllegalArgumentException) {
-            // The surface went invalid between the checks and the request.
-            Log.w(TAG, "still copy refused (${e.message}): building bare")
-            stillState = Still.NONE
-            onStill?.invoke(false)
-            stillBuild = null
-            return false
-        }
+        coverBuild = build
+        coverLift = lift
         return true
     }
 
-    /** A build that is waiting on the still, which every other build has to queue behind. */
-    val stillBuildPending: Boolean get() = frozen
+    /** A build that is waiting on the cover, which every other build has to queue behind. */
+    val coverBuildPending: Boolean get() = frozen
 
-    /** A copy or a draw that never came back: drop the still and build bare. */
-    private fun unstickStill() {
-        Log.w(TAG, "still stuck in $stillState: building bare")
-        val build = stillBuild
-        stillBuild = null
-        hideStill()
-        build?.invoke()
+    /** Nothing is drawn until the cover's build has run: see [buildUnderCover]. */
+    private val frozen get() = coverState == CoverState.COPYING || coverState == CoverState.RAISED
+            || coverState == CoverState.BUILDING
+
+    private fun enter(state: CoverState) {
+        coverState = state
+        coverSince = System.nanoTime()
     }
 
-    /** After the traversal that draws the still, so it is on the glass before the new scene is. */
-    private fun runStillBuildAfterDraw() {
-        Choreographer.getInstance().postFrameCallback {
-            main.post {
-                if (stillState != Still.BUILDING) return@post
-                stillState = Still.WAITING
-                Ttp.ttp_display_still_hold(System.nanoTime() / 1e6)
-                stillBuild?.also { stillBuild = null }?.invoke()
-            }
+    /** Ask for a copy of the surface. False when it is refused. */
+    private fun copy(): Boolean {
+        takeDown()
+        val bmp = coverBitmap?.takeIf { it.width == surfaceWidth && it.height == surfaceHeight }
+            ?: Bitmap.createBitmap(surfaceWidth, surfaceHeight, Bitmap.Config.ARGB_8888)
+        coverBitmap = bmp
+        try {
+            PixelCopy.request(view, bmp, { result ->
+                if (coverState != CoverState.COPYING) return@request
+                val lift = coverLift
+                if (result == PixelCopy.SUCCESS || lift == CoverLift.CUT) {
+                    lay(bmp.takeIf { result == PixelCopy.SUCCESS }, lift)
+                    buildAfterDraw()
+                } else {
+                    buildBare("copy failed ($result)")
+                }
+            }, main)
+        } catch (e: IllegalArgumentException) {
+            // The surface went invalid between the checks and the request.
+            Log.w(TAG, "cover copy refused (${e.message})")
+            return false
+        }
+        enter(CoverState.COPYING)
+        return true
+    }
+
+    /** Show the cover: [picture], or paper without one. */
+    private fun lay(picture: Bitmap?, lift: CoverLift?) {
+        val v = cover ?: return
+        v.animate().cancel()
+        if (v.visibility != View.VISIBLE) WindowErase.unbounded(+1)
+        v.setImageBitmap(picture)
+        v.setBackgroundColor(if (picture == null) Tokens.pit.paper.toArgb() else 0)
+        v.alpha = 1f
+        v.visibility = View.VISIBLE
+        coverPicture = if (picture == null) "PAPER" else "COPY"
+        Log.i(TAG, "cover up $coverPicture $lift")
+    }
+
+    private fun buildAfterDraw() {
+        enter(CoverState.BUILDING)
+        afterDraw {
+            if (coverState != CoverState.BUILDING) return@afterDraw
+            enter(CoverState.WAITING)
+            // THE ONE HOLD. Anywhere else it could arm the gate with no build behind it,
+            // and only the timeout would lift the cover.
+            Ttp.ttp_display_still_hold(System.nanoTime() / 1e6)
+            coverBuild?.also { coverBuild = null }?.invoke()
         }
     }
 
-    /** Called on every presented frame while a still waits for its scene. */
-    private fun liftStill(presented: Boolean) {
-        if (stillState != Still.WAITING) return
+    /** Run [then] after the traversal that draws what this turn changed. */
+    fun afterDraw(then: () -> Unit) = Choreographer.getInstance().postFrameCallback { main.post(then) }
+
+    /** Called on every drawn tick while a cover waits for its scene. */
+    private fun liftCover(presented: Boolean) {
+        if (coverState != CoverState.WAITING) return
         if (Ttp.ttp_display_still_lift(if (presented) 1 else 0, System.nanoTime() / 1e6) == 0) return
-        val v = still ?: return
-        stillState = Still.FADING
-        onStill?.invoke(false)
-        v.animate().alpha(0f).setDuration(Ttp.ttp_display_still_fade_ms().toLong()).withLayer().withEndAction { hideStill() }
+        val v = cover ?: return
+        val fit = presented && Ttp.ttp_display_settled() != 0
+        Log.i(TAG, "cover lift $coverPicture ${if (fit) "gate" else "timeout"} after " +
+            "${(System.nanoTime() - coverSince) / 1_000_000} ms")
+        val cut = coverLift == CoverLift.CUT
+        enter(CoverState.LEAVING)
+        coverLift = null
+        // Compose answers that in the NEXT frame, so a cut goes in it too: in this one
+        // the lobby's chrome would stand over the grid.
+        if (cut) Choreographer.getInstance().postFrameCallback { if (coverState == CoverState.LEAVING) takeDown() }
+        else v.animate().alpha(0f).setDuration(Ttp.ttp_display_still_fade_ms().toLong()).withLayer()
+            .withEndAction { takeDown() }
     }
 
-    private fun hideStill() {
-        val v = still ?: return
+    private fun takeDown() {
+        val v = cover ?: return
+        v.animate().cancel()
         if (v.visibility == View.VISIBLE) WindowErase.unbounded(-1)
         v.visibility = View.GONE
         v.setImageDrawable(null)
-        if (stillState != Still.FADING) onStill?.invoke(false)
-        stillState = Still.NONE
+        coverState = CoverState.NONE
     }
 
-    /** The surface is gone: whatever build the still held is redone by the next surface's ready. */
-    private fun dropStill() {
-        stillBitmap = null
-        if (stillState == Still.NONE) return
-        still?.animate()?.cancel()
-        stillBuild = null
-        hideStill()
+    /** The cover goes with no new scene under it, and its build with it. */
+    private fun dropCover() {
+        coverBuild = null
+        takeDown()
+        coverLift = null
     }
 
-    /** Nothing is drawn between the copy and the build: see [buildUnderStill]. */
-    private val frozen get() = stillState == Still.COPYING || stillState == Still.BUILDING
+    /** A cover that cannot stand: it goes, and the build it held runs without one. */
+    private fun buildBare(why: String) {
+        Log.w(TAG, "cover dropped in $coverState: $why")
+        val build = coverBuild
+        dropCover()
+        build?.invoke()
+    }
 
     // -- SurfaceHolder.Callback ---------------------------------------------
 
@@ -561,7 +624,9 @@ class DisplayHost(
         // down the swap chain, and a frame in flight while that happens is a
         // native crash rather than a dropped frame.
         stop()
-        dropStill()
+        coverBitmap = null
+        // Whatever build it held is redone by the next surface's ready.
+        dropCover()
         onSurfaceShowing?.invoke(false)
         surfacePresents = 0
         pendingW = 0; pendingH = 0; pendingSent = false
@@ -697,20 +762,25 @@ class DisplayHost(
                 // labels this row `ttp_update`, and the cadence arithmetic above is
                 // not that. It lands in `other`, which is where it belongs.
                 val simNs = System.nanoTime() - tSim
-                // Under a board ([covered]): the frame's CPU half and no draw,
-                // and nothing a drawn frame feeds — no present, no tags, no perf
-                // sample and no scale poll, so the rule never reads the gap as
-                // frames. The slow tick below still runs.
-                val idle = undrawn(frameTimeNanos)
-                if (idle) {
-                    idling = true
+                if (frozen && System.nanoTime() - coverSince > COVER_STUCK_NANOS) buildBare("stuck")
+                val tick = tick(frameTimeNanos)
+                if (tick == Tick.DRAW) {
+                    if (idling) {
+                        // Back in view: the window holds the frames from before the board.
+                        idling = false
+                        PerfMonitor.reset()
+                    }
+                    vsyncCount++
+                    pendingDt += dt
+                } else {
+                    // Undrawn, and nothing a drawn frame feeds — no present, no tags, no
+                    // perf sample and no scale poll, so the rule never reads the gap as
+                    // frames. The slow tick below still runs. The cosmetic clock waits
+                    // with the picture.
                     pendingDt = 0.0
-                    Ttp.ttp_display_advance(dt)
-                    writeReadyBlobs()
-                } else if (idling) {
-                    // Back in view: the window holds the frames from before the board.
-                    idling = false
-                    PerfMonitor.reset()
+                    idling = !frozen
+                    if (tick == Tick.ADVANCE) Ttp.ttp_display_advance(dt)
+                    if (idling) writeReadyBlobs()
                 }
                 // A CHOREOGRAPHER CALLBACK IS NOT A PRESENT, and everything that
                 // measures this platform hangs off that distinction. Filament's
@@ -725,16 +795,9 @@ class DisplayHost(
                 // sees a perfect cadence and never rescues anything. The web is not
                 // exposed to this (rAF is throttled by presentation) and neither is
                 // tvOS (the display link is), so this is Android's alone.
-                if (!idle) {
-                    vsyncCount++
-                    // Frozen, the cosmetic clock waits with the picture: the
-                    // new scene starts from its own first frame.
-                    pendingDt = if (frozen) 0.0 else pendingDt + dt
-                }
                 var presented = false
-                // Frozen, a resize waits too: it must go out with a render.
-                if (frozen && System.nanoTime() - stillSince > STILL_STUCK_NANOS) unstickStill()
-                if (pendingW != 0 && !frozen) {
+                // Undrawn, a resize waits too: it must go out with a render.
+                if (pendingW != 0 && tick == Tick.DRAW) {
                     // A resize is armed. PERFORM IT AT THE TOP OF THIS CALLBACK
                     // and render in the same one — the latch below clears here so
                     // the frame goes out with it.
@@ -774,7 +837,7 @@ class DisplayHost(
                         pendingW = 0; pendingH = 0; pendingSent = false
                     }
                 }
-                if (!idle && !frozen && pendingW == 0 && vsyncCount % vsyncInterval == 0L) {
+                if (tick == Tick.DRAW && pendingW == 0 && vsyncCount % vsyncInterval == 0L) {
                     Trace.beginSection("ttp:render")
                     presented = Ttp.ttp_display_frame(pendingDt) != 0
                     Trace.endSection()
@@ -826,7 +889,7 @@ class DisplayHost(
                     // carried the two-half latch since its own boot flash; this
                     // one had only `framesPresented`, which counts the empty
                     // ones too.
-                    liftStill(presented)
+                    liftCover(presented)
                     if (presented && hasScene && !hasPainted
                             && Ttp.ttp_display_settled() != 0) {
                         hasPainted = true
@@ -852,8 +915,9 @@ class DisplayHost(
                 // ONE WINDOW, TWO READERS: the readout draws it and the scale
                 // rule steers off it. The fold answers both series, so the tick
                 // cadence below is all this callback owes either of them.
-                // Frozen under a still: no present is due, so none is late.
-                if (idle || frozen) return
+                // Undrawn, no present is due, so none is late; and frames of a prepared
+                // circuit are no measurement of a race.
+                if (tick != Tick.DRAW || prepared()) return
                 if (tickMs > 0) {
                     // `callback` stops HERE, so the monitor's own fold and
                     // `adaptScale` are outside it — an instrument must not be in
@@ -875,20 +939,35 @@ class DisplayHost(
         frameCallback = null
     }
 
-    /**
-     * Whether this tick may skip the draw ([covered]). The holds that keep the
-     * frozen picture honest: the board has settled ([COVER_SETTLE_NANOS]), the
-     * first paint has happened (it lifts the boot cover), the current scene's
-     * frames are through the GPU (`ttp_display_settled`, or the last one queued
-     * may sit behind a pipeline compile), the glass holds fresh frames of the
-     * current scene and buffer, and no resize is armed — that one pairs with a
-     * render, because `setBuffersGeometry` frees the buffer on the glass.
-     */
-    private fun undrawn(nowNanos: Long): Boolean {
-        if (!covered()) { coveredSince = 0L; return false }
+    /** What a tick does with the scene. ADVANCE is the frame's CPU half and no draw. */
+    private enum class Tick { DRAW, ADVANCE, NONE }
+
+    /** Each case outranks the ones under it. */
+    private fun tick(nowNanos: Long): Tick {
+        // 1. A cover whose build has not run: a frame now is the OLD scene with whatever
+        //    the caller rebound for the new one.
+        if (frozen) return Tick.NONE
+        // 2. The next circuit, standing under the board. A surface made since the board
+        //    went up (Home and back) draws until it is showing and its scene painted.
+        //    Nobody sees those frames, and without one the Vulkan canary never clears.
+        if (prepared()) return if (hasPainted && surfacePresents >= SHOWING_PRESENTS) Tick.NONE else Tick.DRAW
+        // 3. A held gate needs frames, whatever else is up.
+        val board = boardUp()
+        if (coverState == CoverState.WAITING || !board && !covered()) { coveredSince = 0L; return Tick.DRAW }
         if (coveredSince == 0L) coveredSince = nowNanos
-        return hasScene && hasPainted && pendingW == 0 && freshFrames >= FRESH_FRAMES_TO_IDLE
+        // The holds that keep the frozen picture honest: the board has settled, the
+        // first paint has happened (it lifts the boot cover), the current scene's
+        // frames are through the GPU (`ttp_display_settled`, or the last one queued
+        // may sit behind a pipeline compile), the glass holds fresh frames of the
+        // current scene and buffer, and no resize is armed — that one pairs with a
+        // render, because `setBuffersGeometry` frees the buffer on the glass.
+        val settled = hasScene && hasPainted && pendingW == 0 && freshFrames >= FRESH_FRAMES_TO_IDLE
                 && nowNanos - coveredSince >= COVER_SETTLE_NANOS && Ttp.ttp_display_settled() != 0
+        if (!settled) return Tick.DRAW
+        // 4. The results board: opaque, and every way out of it builds a scene, so
+        //    there is no next drawn frame to keep the CPU half up for.
+        // 5. Any other: see [covered].
+        return if (board) Tick.NONE else Tick.ADVANCE
     }
 
     /**
@@ -1325,6 +1404,8 @@ class DisplayHost(
     fun release() {
         Ttp.ttp_display_release()
         hasScene = false
+        // No scene is coming to lift it.
+        if (coverLift != null) dropCover()
         // No scene means no frame will present to clear them.
         nameTags?.show(0)
     }

@@ -99,9 +99,8 @@ private fun FlexRow(
  */
 @Composable
 fun LobbyScreen(state: GameState) {
-    DisposableEffect(Unit) {
-        onDispose { PitArt.release(PitArt.Kind.MINIATURE, PitArt.Kind.PILL, PitArt.Kind.WORDMARK) }
-    }
+    // Its small pictures are never released (under 2 MB in all): the way back here builds a
+    // scene right after the first frame, and a decode could not land until that returned.
     Box(Modifier.fillMaxSize()) {
         FocusPark(state)
         if (!state.sceneVisible) WindowPhoto()
