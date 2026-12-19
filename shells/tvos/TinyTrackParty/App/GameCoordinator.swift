@@ -47,9 +47,15 @@ final class GameCoordinator: ObservableObject {
     /// Which reconnect cards actually attached, so the diff has a previous.
     var shownReconnectIds: Set<EngineIdentity> = []
     /// The cars in the scene, roster order. Every write re-dresses the name tags,
-    /// which is what keeps a rename or a re-pick on them without a frame-path read.
+    /// which is what keeps a rename or a re-pick on them without a frame-path read,
+    /// and republishes the boards' car pictures.
     var sceneCars: [SceneCar] = [] {
-        didSet { display.nameTags.setField(sceneCars) }
+        didSet {
+            display.nameTags.setField(sceneCars)
+            let cars = Dictionary(sceneCars.compactMap { car in car.carIndex.map { (car.id.json, $0) } },
+                                  uniquingKeysWith: { first, _ in first })
+            if cars != state.carIndexes { state.carIndexes = cars }
+        }
     }
     /// The claim URL each reconnecting seat's card shows. Composed in C++
     /// (`ttp_net_claim_url`); only the QR bitmap is per-platform.
@@ -63,9 +69,13 @@ final class GameCoordinator: ObservableObject {
     /// A new request or a release cancels the previous build or car change.
     var sceneTask: Task<Void, Never>?
     /// What the last scene build was asked for, track and screen: a build for
-    /// another one changes the picture and crossfades (`rebuildScene`).
-    var stillTrack = ""
-    var stillScreen: GameState.Screen?
+    /// another one changes the picture and goes under a cover (`rebuildScene`).
+    var builtTrack = ""
+    var builtScreen: GameState.Screen?
+    /// The cup's next circuit, from the moment it is staged under the results board
+    /// (`prepareNext`) until that board is left; nil otherwise.
+    var preparedTrack: String?
+    var prepared: Bool { preparedTrack != nil }
     /// The launch effects a scene build stands between (`ttp_race.h`'s countdown
     /// gate): the held-back `start-countdown` plus the moment the walk ran, which
     /// is what the rule's backstop is measured from. Nil when nothing waits.
@@ -106,7 +116,14 @@ final class GameCoordinator: ObservableObject {
     /// The circuit the next race builds and the current scene shows. Held here
     /// rather than read back from the display, because the pick exists before a
     /// scene does (the lobby names a track, then stages it).
-    var trackId: String = ""
+    var trackId: String = "" {
+        didSet {
+            let track = tracks[trackId]
+            if track != state.raceTrack { state.raceTrack = track }
+        }
+    }
+    /// The catalogue's circuits by id, read once at boot: names do not change.
+    var tracks: [String: GameState.Track] = [:]
     /// The circuit the LOBBY PICTURE is showing. The race still launches
     /// `trackId` — race 1 of the pick. Empty falls back to `trackId`, which
     /// is how a harness that assigns `trackId` directly keeps its scene.
@@ -123,8 +140,6 @@ final class GameCoordinator: ObservableObject {
     /// The finish flourish: the hold between the flag and the results board.
     var resultsTask: Task<Void, Never>?
     var intermissionTask: Task<Void, Never>?
-    var intermissionTicker: Task<Void, Never>?
-    var intermissionDeadline: Double = 0
 
     // MARK: - Boot
 
@@ -217,10 +232,13 @@ final class GameCoordinator: ObservableObject {
         // record above. A fresh couch is five zero-star rows and a locked
         // Playroom, which is a shelf worth drawing — it states the goal.
         refreshCupShelf(catalogue)
-        // The mini-map field tints, off the same rows. Still authored values, but
-        // the catalogue is where they are authoritative — see `Schematic.cupColor`,
-        // which used to keep a hand-copied second spelling of the five.
-        Schematic.installCupColors(catalogue["cups"] as? [[String: Any]] ?? [])
+        let cups = catalogue["cups"] as? [[String: Any]] ?? []
+        for row in catalogue["catalog"] as? [[String: Any]] ?? [] {
+            guard let id = row["id"] as? String else { continue }
+            let cup = cups.first { $0["id"] as? String == row["cup"] as? String }
+            tracks[id] = GameState.Track(id: id, name: row["name"] as? String ?? "",
+                                         cupName: cup?["name"] as? String)
+        }
 
         // No `personas` key: absent asks for libttp-sim's own table (the single
         // source), so boot hands over nothing it read back.
@@ -741,14 +759,23 @@ final class GameCoordinator: ObservableObject {
     /// step in between. ONE walk: verdict, the series advanced, the pick
     /// re-aimed at the cup's next circuit (the net set-track tail merges into
     /// the answer) and the launch — nothing sequenced here.
+    ///
+    /// THE WALK IS ASKED FIRST, and nothing is touched on "none": a second press,
+    /// the timer behind a press and a late phone all land here after the launch.
+    /// A prepared circuit still staging counts as a scene, because the timer asks
+    /// once and the launch restarts that staging itself.
     func advanceSeriesRace() {
         let d = TTP.obj(ttp_race_advance_live_json(
-            net.roomHandle, display.hasScene ? 1 : 0,
+            net.roomHandle, display.hasScene || prepared ? 1 : 0,
             Double(UInt32.random(in: .min ... .max)),
             Double(proto.countdownSeconds), nil, nil))
         switch d["action"] as? String {
         case "return-to-lobby": returnToLobby()   // everyone left mid-intermission
-        case "advance": run(d); armCountdown(d)
+        case "advance":
+            endPrepare("advance")
+            if Scenarios.coversScenes { display.raiseCover(.fade) }
+            run(d)
+            armCountdown(d)
         default: break                            // "none"
         }
     }
@@ -775,8 +802,9 @@ final class GameCoordinator: ObservableObject {
         // `ttp_perf_sample` on every tick of the display link, with no
         // automation or pinned-scale path that turns it off (the web has both).
         // The race's pause is read off the handle inside: a paused launch
-        // stays held, though this loop keeps framing under the board.
-        guard ttp_race_countdown_ready(sessionHandle, sceneBuildPending ? 0 : 1, 1,
+        // stays held, though this loop keeps framing under the board. And a cover
+        // counts as an unfinished build: no beat may start under one.
+        guard ttp_race_countdown_ready(sessionHandle, sceneBuildPending || state.stillUp ? 0 : 1, 1,
                                        nowMs() - waiting.at) != 0 else { return false }
         pendingCountdown = nil
         // WHAT THE GATE ACTUALLY DID, and in RELEASE — the same reason

@@ -145,6 +145,11 @@ final class DisplayHost {
         return v
     }()
 
+    /// The map panel's dots, for `RacePanel` to place over its map.
+    let mapDots = MapDotsView()
+    /// One HUD tick of them: 4 floats a dot, at most one per player.
+    private lazy var mapStep = [Float](repeating: 0, count: maxPlayers * 4)
+
     // MARK: - The adaptive render scale
 
     // THE BUFFER IS NOT THE PANEL. `ttp/render_scale.h` decides how big it
@@ -276,16 +281,24 @@ final class DisplayHost {
     /// clock is cosmetic and would otherwise run at a fraction of real speed.
     private var pendingDt: Double = 0
 
-    /// When a full-screen frost went up over the scene (see `setCovered`), or
-    /// nil while none is.
+    /// When a board the scene shows through went up over it (see `setCovered`),
+    /// or nil while none is.
     private var coveredSince: CFTimeInterval?
-    /// How long a covered scene keeps drawing: past the frost's fade-in, and
+    /// Whether an OPAQUE board is up: the results. Read on every tick and never
+    /// latched, so every road that raises or drops one is covered, the screenshot
+    /// harness's included.
+    var boardUp: () -> Bool = { false }
+    private var boardSince: CFTimeInterval?
+    /// Whether the cup's next circuit stands built under the board
+    /// (`GameCoordinator.prepareNext`). Nothing is bound to it, so it is not drawn.
+    var prepared: () -> Bool = { false }
+    /// How long a covered scene keeps drawing: past the board's fade-in, and
     /// long enough for a held field's chase rig to close on the parked car,
-    /// whose settled frame is what the frost then shows.
+    /// whose settled frame is what the pause band then shows.
     private static let coverSettleSeconds = 0.5
     /// Frames presented since the last build or resize. A covered scene stops
     /// drawing only once the layer holds `freshFramesToIdle` of the CURRENT
-    /// scene, or the frost would blur the old one, or a cleared buffer.
+    /// scene, or a band would stand over the old one, or a cleared buffer.
     private var freshFrames = 0
     private static let freshFramesToIdle = 2
     /// Whether the last tick stepped undrawn, so the first drawn one after it
@@ -344,6 +357,11 @@ final class DisplayHost {
         // rather than cornered; the lobby left it for the same reason.
         ttp_display_safe_insets(Float(Tokens.number("safe-frac-x")),
                                 Float(Tokens.number("safe-frac-y")))
+        // The lobby's window, top right under its chrome, and the ground of the
+        // three-player map panel. The renderer keeps both for the life of the display.
+        let window = Float(Tokens.pit.number("preview-scale"))
+        ttp_display_stage(1 - window, 0, window, window)
+        ttp_display_spare_fill(Self.rgb(Tokens.pit.uiRole("paper")))
         flushPendingAssets()
         // Re-push every latched value that arrived before the surface existed.
         // The ABI is a safe no-op with no display (ttp_abi.h), which cuts both
@@ -372,6 +390,13 @@ final class DisplayHost {
         // `-ttpDetail` asks. Before the first build, which meshes it.
         print("[ttp] detail tier \(TTP.strOrEmpty(ttp_display_detail(PartyNet.pbPlatform, Self.detailAsk)))")
         applyFeaturePin()
+    }
+
+    /// 0xRRGGBB, as the ABI takes a colour.
+    private static func rgb(_ color: UIColor) -> UInt32 {
+        var r: CGFloat = 0, g: CGFloat = 0, b: CGFloat = 0
+        color.getRed(&r, green: &g, blue: &b, alpha: nil)
+        return [r, g, b].reduce(0) { $0 << 8 | UInt32(($1 * 255).rounded()) }
     }
 
     /// The ablation mask, where a scene can be sure to exist. See `featurePin`.
@@ -492,129 +517,211 @@ final class DisplayHost {
         if !paused { lastTimestamp = 0 }
     }
 
-    /// A full-screen frost is over the scene (pause, the display's link). Not
-    /// the results board: the field coasts behind it.
+    /// The pause band, the display's link or a page of the info board is over the
+    /// scene. Not the results board, which is opaque and has its own rule
+    /// (`boardUp`).
     ///
-    /// **A SCENE UNDER THE FROST DOES NOT DRAW**, the web's hidden-scene idle
+    /// **A COVERED SCENE DOES NOT DRAW**, the web's hidden-scene idle
     /// (`Stage._hiddenIdle`) for the boards this shell draws over a live
-    /// picture. Behind a blur and a 0.88 wash the ambient motion is not
+    /// picture. The field is held and the ambient motion behind the wash is not
     /// readable, and a frame costs the GPU the same either way. The loop keeps
     /// ticking UNDRAWN (`ttp_display_advance`), so the first frame drawn when
-    /// the frost lifts is the one drawing throughout would have shown. The frost
-    /// blurs whatever the layer last presented, which stays up while nothing
-    /// new is. The link keeps ticking: pausing it is `setPaused`'s, for an app
-    /// off screen.
+    /// the cover goes is the one drawing throughout would have shown. Meanwhile
+    /// the layer keeps what it last presented. The link keeps ticking: pausing it
+    /// is `setPaused`'s, for an app off screen.
     func setCovered(_ on: Bool) {
         coveredSince = on ? CACurrentMediaTime() : nil
     }
 
-    // MARK: - The still over a scene change
+    // MARK: - The cover over a scene change
 
-    /// The picture a scene change leaves up while it builds (`holdStill`).
-    private var still: UIView?
-    /// Where a still is. COPYING: the surface is frozen and the copy waits for
-    /// the glass to catch up. BUILDING: the copy is up and the build has not
-    /// landed, so nothing is drawn. SHOWING: the new scene draws under the copy
-    /// until `ttp_display_still_lift` says it is fit to be seen. FADING: the
-    /// copy is fading off it.
-    private enum StillState { case none, copying, building, showing, fading }
-    private var stillState = StillState.none
-    private var stillTicks = 0
+    // A BUILD BLOCKS THE MAIN THREAD, and the new scene's first frames skip while
+    // the GPU catches up. So a build that changes the picture runs under a cover:
+    // a COPY of the last picture, or flat PAPER. `ttp_display_still_lift` says
+    // when the new scene is fit to be seen.
+
+    /// How a cover leaves. FADE: off the new picture, by Core Animation, so a busy
+    /// main thread cannot stall it. CUT: in one turn, as a start does.
+    enum CoverLift: String { case fade = "FADE", cut = "CUT" }
+
+    private enum CoverState {
+        case none
+        /// The surface is frozen and the copy waits for the glass to catch up.
+        case copying
+        /// The picture is up and no build has been asked for yet.
+        case raised
+        /// The build waits for one drawn frame, so the picture is on the glass
+        /// before the main thread blocks.
+        case building
+        /// The gate is held: the new scene draws under the picture until it is fit.
+        case waiting
+        case fading
+    }
+    private var coverState = CoverState.none
+    private var cover: UIView?
+    private var coverIsCopy: Bool { cover is UIImageView }
+    /// Ticks since `coverState` last moved, and when the cover was asked for.
+    private var coverTicks = 0
+    private var coverSince: CFTimeInterval = 0
+    /// The builds waiting for the cover to be on the glass (`awaitCover`).
+    private var coverAwaiters: [CheckedContinuation<Void, Never>] = []
+
     /// Display ticks the frozen surface stands before it is copied: the render
     /// server is a frame or two behind the layer, so a copy taken at once is a
     /// picture from just before the last one shown, and the scene jumped back
-    /// as the still went up.
-    private static let stillSettleTicks = 3
-    /// The builds waiting for the copy to be up (`awaitStill`).
-    private var stillAwaiters: [CheckedContinuation<Void, Never>] = []
-    /// True while a still holds the glass, false once it starts to fade.
-    var onStill: ((Bool) -> Void)?
+    /// as the copy went up.
+    private static let copySettleTicks = 3
+    /// How long a raised cover waits for a build to be asked for at all. From the
+    /// build on the wait is the gate's (`ttp/still_gate.h`).
+    private static let raisedSeconds = 3.0
 
-    /// Lay a still of the last picture over the surface, to fade off the next
-    /// scene once that is on the glass.
-    ///
-    /// A BUILD BLOCKS THE MAIN THREAD: the picture stops while it runs, then cuts
-    /// to the new scene, and its first frames skip while the GPU catches up.
-    /// Under the still that is a crossfade from the old picture to the new one.
-    /// The fade is Core Animation's, so a busy main thread cannot stall it.
-    func holdStill() {
-        switch stillState {
-        case .copying:
-            return  // the copy about to be taken is the picture anybody saw
-        case .building, .showing:
-            // Already up: it waits for the build asked for now instead.
-            stillState = .building
-            ttp_display_still_hold(CACurrentMediaTime() * 1000)
-            return
-        case .fading:
-            still?.layer.removeAllAnimations()
-            still?.removeFromSuperview()
-            still = nil
-            stillState = .none
-        case .none:
-            break
+    /// How the cover that holds the glass will leave, nil with none and from the
+    /// moment it starts to.
+    private(set) var coverLift: CoverLift? {
+        didSet { if coverLift != oldValue { onStill?(coverLift) } }
+    }
+    var onStill: ((CoverLift?) -> Void)?
+
+    /// Put flat paper over the surface, in this turn, ahead of the build that will
+    /// replace the scene under it. A cover already up keeps its picture and takes
+    /// the new lift.
+    func raiseCover(_ lift: CoverLift) {
+        if coverState == .none || coverState == .fading {
+            let paper = UIView()
+            paper.backgroundColor = Tokens.pit.uiRole("paper")
+            coverSince = CACurrentMediaTime()
+            lay(paper, lift)
+            enterCover(.raised)
         }
-        guard hasScene, hasPainted, coveredSince == nil else { return }
-        stillState = .copying
-        stillTicks = 0
-        onStill?(true)
+        coverLift = lift
     }
 
-    /// Lay the copy of the frozen picture over the surface, and let the build go.
-    private func copyStill() {
-        // A COPY OF THE PIXELS, never `snapshotView`: that one stands on the
-        // Metal layer's own drawable, which the new scene draws into again two
-        // or three frames later, so the still showed a frame of the new scene
-        // before its fade. 20-45 ms on the A10X, at the screen's point size:
-        // the still is up for a fraction of a second.
-        let format = UIGraphicsImageRendererFormat.default()
-        format.scale = 1
-        format.opaque = true
-        let image = UIGraphicsImageRenderer(bounds: surface.bounds, format: format).image { _ in
-            _ = surface.drawHierarchy(in: surface.bounds, afterScreenUpdates: false)
+    /// Cover the build the caller is about to stage, which waits in `awaitCover`.
+    /// With no cover up it copies the picture. Where there is none to copy a start
+    /// gets paper instead, and any other change builds bare.
+    func buildUnderCover(_ lift: CoverLift) {
+        switch coverState {
+        case .copying, .building:
+            break  // the build that was waiting is the one being replaced
+        case .raised, .waiting:
+            enterCover(.building)
+        case .none, .fading:
+            if hasScene, hasPainted, coveredSince == nil {
+                removeCover()
+                coverSince = CACurrentMediaTime()
+                enterCover(.copying)
+            } else if lift == .cut {
+                raiseCover(lift)
+                enterCover(.building)
+            } else {
+                return
+            }
         }
-        let snap = UIImageView(image: image)
-        snap.frame = surface.bounds
-        snap.isUserInteractionEnabled = false
-        surface.addSubview(snap)
-        still = snap
-        stillState = .building
-        ttp_display_still_hold(CACurrentMediaTime() * 1000)
-        let waiting = stillAwaiters
-        stillAwaiters.removeAll()
+        coverLift = lift
+    }
+
+    /// Return once the cover is on the glass; at once without one. Until then the
+    /// frozen surface IS the picture, and a build would draw over it.
+    func awaitCover() async {
+        guard coverState == .copying || coverState == .building else { return }
+        await withCheckedContinuation { coverAwaiters.append($0) }
+    }
+
+    /// Take the cover away with nothing new under it to wait for.
+    func dropCover() {
+        guard coverState != .none else { return }
+        print("[ttp] cover drop")
+        removeCover()
+        coverLift = nil
+        releaseBuilds()
+    }
+
+    private func enterCover(_ next: CoverState) {
+        coverState = next
+        coverTicks = 0
+    }
+
+    private func lay(_ picture: UIView, _ lift: CoverLift) {
+        removeCover()
+        picture.frame = surface.bounds
+        picture.isUserInteractionEnabled = false
+        surface.addSubview(picture)
+        cover = picture
+        print("[ttp] cover up \(coverIsCopy ? "COPY" : "PAPER") \(lift.rawValue)")
+    }
+
+    private func removeCover() {
+        cover?.layer.removeAllAnimations()
+        cover?.removeFromSuperview()
+        cover = nil
+        coverState = .none
+    }
+
+    private func releaseBuilds() {
+        let waiting = coverAwaiters
+        coverAwaiters.removeAll()
         waiting.forEach { $0.resume() }
     }
 
-    /// The build under a still starts once the copy is up: until then the
-    /// frozen surface IS the picture, and a build would draw over it.
-    func awaitStill() async {
-        guard stillState == .copying else { return }
-        await withCheckedContinuation { stillAwaiters.append($0) }
+    /// Every tick: the cover's own clockwork, up to the moment its build may run.
+    private func stepCover() {
+        switch coverState {
+        case .copying where coverTicks >= Self.copySettleTicks:
+            // A COPY OF THE PIXELS, never `snapshotView`: that one stands on the
+            // Metal layer's own drawable, which the new scene draws into again two
+            // or three frames later, so the copy showed a frame of the new scene
+            // before its fade. 20-45 ms on the A10X, at the screen's point size:
+            // the copy is up for a fraction of a second.
+            let format = UIGraphicsImageRendererFormat.default()
+            format.scale = 1
+            format.opaque = true
+            let image = UIGraphicsImageRenderer(bounds: surface.bounds, format: format).image { _ in
+                _ = surface.drawHierarchy(in: surface.bounds, afterScreenUpdates: false)
+            }
+            lay(UIImageView(image: image), coverLift ?? .fade)
+            enterCover(.building)
+        case .building where coverTicks > 0:
+            // THE ONE HOLD. Taken anywhere else it could arm the gate with no build
+            // behind it, and only the timeout would lift the cover.
+            ttp_display_still_hold(CACurrentMediaTime() * 1000)
+            enterCover(.waiting)
+            releaseBuilds()
+        case .raised where CACurrentMediaTime() - coverSince > Self.raisedSeconds:
+            dropCover()
+        default:
+            break
+        }
     }
 
-    /// Every tick while a still waits: lift it once the new scene is fit to
-    /// be seen (or the wait has timed out: `ttp/still_gate.h`).
-    private func liftStill(presented: Bool) {
-        guard stillState == .building || stillState == .showing, let s = still,
+    /// Every tick while the gate is held: lift the cover once the new scene is fit
+    /// to be seen, or the wait has timed out.
+    private func liftCover(presented: Bool) {
+        guard coverState == .waiting, let c = cover,
               ttp_display_still_lift(presented ? 1 : 0, CACurrentMediaTime() * 1000) != 0 else { return }
-        stillState = .fading
-        onStill?(false)
+        let fit = presented && ttp_display_settled() != 0
+        print(String(format: "[ttp] cover lift %@ %@ after %.0f ms", coverIsCopy ? "COPY" : "PAPER",
+                     fit ? "gate" : "timeout", (CACurrentMediaTime() - coverSince) * 1000))
+        if coverLift == .cut {
+            removeCover()
+            coverLift = nil
+            return
+        }
+        enterCover(.fading)
+        coverLift = nil
         UIView.animate(withDuration: ttp_display_still_fade_ms() / 1000, delay: 0, options: [.curveEaseInOut],
-                       animations: { s.alpha = 0 },
+                       animations: { c.alpha = 0 },
                        completion: { [weak self] _ in
-                           s.removeFromSuperview()
-                           guard let self, self.still === s else { return }
-                           self.still = nil
-                           self.stillState = .none
+                           guard let self, self.cover === c else { return }
+                           self.removeCover()
                        })
     }
 
-    /// Whether this tick may skip the draw. Three holds keep the frozen picture
-    /// honest: the cover has settled (`coverSettleSeconds`), the first paint
-    /// has happened (it lifts the boot cover), and the layer holds fresh frames
-    /// of the current scene.
-    private func undrawn(_ now: CFTimeInterval) -> Bool {
-        guard let since = coveredSince, hasScene, hasPainted else { return false }
+    /// Whether what went up at `since` hides a picture that may stop. Three holds
+    /// keep it honest: the cover has settled (`coverSettleSeconds`), the first
+    /// paint has happened (it lifts the boot cover), and the layer holds fresh
+    /// frames of the current scene.
+    private func idles(under since: CFTimeInterval?, _ now: CFTimeInterval) -> Bool {
+        guard let since, hasPainted else { return false }
         return freshFrames >= Self.freshFramesToIdle && now - since >= Self.coverSettleSeconds
     }
 
@@ -647,6 +754,9 @@ final class DisplayHost {
         lastTimestamp = link.timestamp
         let dt = min(max(elapsed, 0), maxFrameSeconds)
         declarePacing(link)
+        // Before anything this tick runs can move the cover: a tick that raised
+        // one is not a tick it stood for.
+        coverTicks += 1
 
         onFrame?(dt)
 
@@ -659,11 +769,8 @@ final class DisplayHost {
             onSlowTick?()
         }
 
-        // A frozen surface is copied once the glass has caught up with it.
-        if stillState == .copying {
-            stillTicks += 1
-            if stillTicks >= Self.stillSettleTicks { copyStill() }
-        }
+        stepCover()
+        boardSince = boardUp() ? boardSince ?? link.timestamp : nil
 
         // During asynchronous staging the old roster may no longer match the
         // live session. Keep the last picture and its tags together until the
@@ -671,35 +778,44 @@ final class DisplayHost {
         guard hasScene else {
             pendingDt = 0
             writeReadyBlobs()
-            // A build that failed never brings its scene: the still's timeout.
-            liftStill(presented: false)
+            // A build that failed never brings its scene: the gate's timeout.
+            liftCover(presented: false)
             return
         }
 
-        // Under a still whose build has not landed, nothing is drawn: the
-        // frozen surface is the picture until the copy is laid over it, and a
-        // frame drawn now is the OLD scene with whatever the caller rebound for
-        // the new one (the next demo's cars on the old track).
-        if stillState == .copying || stillState == .building {
+        // WHAT MAY SKIP THE DRAW, in this order. None of it feeds what a drawn
+        // frame feeds (no present, no tags, no perf sample, no scale poll), so the
+        // rule never reads the gap as frames.
+        //
+        // 1. A cover whose build has not started. A frame drawn now is the OLD
+        //    scene with whatever the caller rebound for the new one (the next
+        //    demo's cars on the old track).
+        if coverState == .copying || coverState == .raised || coverState == .building {
             pendingDt = 0
             writeReadyBlobs()
-            liftStill(presented: false)
             return
         }
-
-        // Under the frost (see `setCovered`): the frame's CPU half and no draw,
-        // and nothing a drawn frame feeds — no present, no tags, no perf sample
-        // and no scale poll, so the rule never reads the gap as frames.
-        if undrawn(link.timestamp) {
-            idling = true
-            pendingDt = 0
-            _ = ttp_display_advance(dt)
-            writeReadyBlobs()
-            liftStill(presented: false)
-            return
+        // 2. The next circuit, standing under the board. The board itself hides a
+        //    surface that has drawn; one that has been resized since draws until
+        //    it holds frames again.
+        let prepared = self.prepared()
+        // 3. A held gate needs frames whatever else is up, so it falls through.
+        // 4. A settled opaque board: every way out of it rebuilds the scene, so
+        //    the frame's CPU half has nobody to prepare for either.
+        // 5. A settled see-through one: the CPU half alone (see `setCovered`).
+        if coverState != .waiting {
+            let covered = idles(under: coveredSince, link.timestamp)
+            if covered || idles(under: boardSince, link.timestamp)
+                || (prepared && freshFrames >= Self.freshFramesToIdle) {
+                idling = true
+                pendingDt = 0
+                if covered && boardSince == nil { _ = ttp_display_advance(dt) }
+                writeReadyBlobs()
+                return
+            }
         }
         if idling {
-            // Back in view: the window holds the frames from before the frost.
+            // Back in view: the window holds the frames from before the cover.
             idling = false
             perf.reset()
         }
@@ -741,11 +857,14 @@ final class DisplayHost {
         // pipeline compiles, and a cover lifted on submission uncovered seconds
         // of an empty dark surface under the lobby on a cold install.
         // `ttp_display_settled` says when the GPU is actually through.
-        liftStill(presented: presented)
+        liftCover(presented: presented)
         if presented && hasScene && !hasPainted && ttp_display_settled() != 0 {
             hasPainted = true
             onFirstPaint?()
         }
+
+        // Nobody sees the prepared circuit, and it is no measurement of a race.
+        if prepared { return }
 
         // RIGHT AFTER THE FRAME THEY DESCRIBE, and only a presented one: a
         // declined frame left the last picture up, and the last tags with it.
@@ -757,7 +876,7 @@ final class DisplayHost {
             // share of that box covered. Lands next frame.
             tags.reportSizes { slot, w, h, lift in ttp_display_name_tag_size(Int32(slot), w, h, lift) }
             let n = Self.tagsOff ? 0 : tags.tags.withUnsafeMutableBufferPointer {
-                Int(ttp_display_name_tags($0.baseAddress, Int32(tags.maxTags)))
+                Int(ttp_display_name_tags_placed($0.baseAddress, Int32(tags.maxTags)))
             }
             tags.show(n)
         }
@@ -921,8 +1040,9 @@ final class DisplayHost {
     /// nowhere else.
     func sceneBuilt(rosterIds: [EngineIdentity], biome: String) {
         hasScene = true
-        if stillState == .building { stillState = .showing }
-        freshFrames = 0
+        // The board over a prepared circuit hides the frames the layer holds, and
+        // the race it launches is built again.
+        if !prepared() { freshFrames = 0 }
         roster = rosterIds
         // The tags name cars by SLOT, and a build is the one thing that can
         // change what a slot is (a re-roster refuses id changes).
@@ -1097,6 +1217,23 @@ final class DisplayHost {
                           safe: CGRect(x: sx, y: sy, width: sw2, height: sh2)))
         }
         return rects
+    }
+
+    /// The free tile of a three-player grid in POINTS, `cellRects`' units, or nil
+    /// when the grid has none.
+    func spareRect() -> CGRect? {
+        var r = [Float](repeating: 0, count: 4)
+        guard ttp_display_spare_rect(&r, 1) == 1 else { return nil }
+        let vw = surface.bounds.width, vh = surface.bounds.height
+        return CGRect(x: CGFloat(r[0]) * vw, y: CGFloat(r[1]) * vh,
+                      width: CGFloat(r[2]) * vw, height: CGFloat(r[3]) * vh)
+    }
+
+    /// Move the map panel's dots by one HUD tick. NOT A READ: the engine keeps
+    /// where each dot was, so this runs once a tick and nowhere else.
+    func stepMap() {
+        let n = Int(ttp_display_map_step(&mapStep, Int32(maxPlayers)))
+        mapDots.show(mapStep, n)
     }
 
     /// What the HUD says, per roster slot: the six values the shell used to pull

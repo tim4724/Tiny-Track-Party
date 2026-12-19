@@ -207,6 +207,13 @@ extension GameCoordinator {
         // tour stay undrawn; the pure slot stays the gallery's.
         let next = GameState.CupSlot(TTP.obj(ttp_ui_cup_slot_room_json(net.roomHandle)))
         if next != state.cupSlot { state.cupSlot = next }
+        // The shelf's mark names the circuit on camera, so it moves with the
+        // preview as well as with the pick.
+        let mark = TTP.obj(ttp_ui_shelf_mark_room_json(
+            net.roomHandle, previewTrackId.isEmpty ? trackId : previewTrackId))
+        let shelf = GameState.ShelfMark(current: mark["current"] as? String,
+                                        subtitle: mark["subtitle"] as? String)
+        if shelf != state.shelfMark { state.shelfMark = shelf }
     }
 
     /// The attract grid, as the scene's roster. `cell: false` throughout: the
@@ -293,8 +300,8 @@ extension GameCoordinator {
     /// Stand a race up with no lobby, no countdown and no party, for the
     /// screenshot scenarios. It is the same session the real race uses — a
     /// harness that faked the field would photograph a screen the game cannot
-    /// produce.
-    func startDemoRace(humans: Int, seed: UInt32? = nil) {
+    /// produce. `pick` is the host's, nil for `trackId` alone.
+    func startDemoRace(humans: Int, seed: UInt32? = nil, pick: [String: Any]? = nil) {
         let catalogue = TTP.obj(ttp_ui_catalogue_json())
         if trackId.isEmpty {
             // No literal fallback: a hardcoded track id that the catalogue does
@@ -331,7 +338,7 @@ extension GameCoordinator {
         // player becomes host, so a pick applied after the seats is refused
         // and the launch below dies with `no-track` — which is exactly how
         // every "racing" photograph silently became a picture of the attract.
-        net.applyPick(["mode": "track", "trackId": trackId])
+        net.applyPick(pick ?? ["mode": "track", "trackId": trackId])
         // PRESENCE IS FABRICATED WHERE IT LIVES: the live twins read the ROOM
         // (who is seated, who is disconnected), so the scripted party is
         // SEATED rather than special-cased at every read — the demoRace branch
