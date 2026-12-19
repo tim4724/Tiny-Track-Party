@@ -825,7 +825,10 @@ html.chrome-idle #corner-btns { opacity: 0; pointer-events: none; }
   padding:.42rem .42rem .42rem .75rem; border-radius:1.15rem; background:white;
   border:var(--pp-border); text-align:left; font-size:clamp(.8rem, 4.05vw, 1.06rem);
 }
-#device-share-host { overflow-wrap:anywhere; }
+/* geometricPrecision keeps Linux Chromium from rounding glyph widths up.
+   The smaller size leaves room at the 34rem landscape breakpoint.
+   Longer preview addresses can still wrap. */
+#device-share-host { font-size:.95em; text-rendering:geometricPrecision; overflow-wrap:anywhere; }
 .landing__action, .landing__continue {
   display:flex; align-items:center; justify-content:center; gap:.45em; min-height:2.85rem;
 }

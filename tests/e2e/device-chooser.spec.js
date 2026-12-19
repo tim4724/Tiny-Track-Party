@@ -43,7 +43,7 @@ test('the whole chooser fits in portrait and landscape, including with browser c
   // Check with the full public address. The local host is much shorter.
   const address = page.locator('#device-share-host');
   await address.evaluate((host) => { host.textContent = 'tinytrack.paperballoon.games'; });
-  const sizes = [[390, 844], [844, 390], [320, 568], [568, 320], [375, 547], [280, 533], [653, 232]];
+  const sizes = [[390, 844], [844, 390], [320, 568], [568, 320], [544, 320], [375, 547], [280, 533], [653, 232]];
   for (const [width, height] of sizes) {
     await page.setViewportSize({ width, height });
     await expect(page.locator('#device-share')).toBeInViewport({ ratio: 1 });
