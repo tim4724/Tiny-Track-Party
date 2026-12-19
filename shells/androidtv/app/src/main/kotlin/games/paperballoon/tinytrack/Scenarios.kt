@@ -671,9 +671,10 @@ object Scenarios {
         // board over this one a minute and a half later.
         Ttp.ttp_pause(game.sessionHandle)
         val board = previewBoard(kind)
+        val series = TtpJson.obj(board).optJSONObject("series")
         val view = GameState.ResultsView.from(
             TtpJson.obj(Ttp.ttp_ui_results_view_json(board, Ttp.ttp_race_intermission_ms())),
-            TtpJson.obj(board).optJSONObject("series")?.let { TtpJson.optStr(it, "nextTrackId") })
+            series?.let { TtpJson.optStr(it, "nextTrackId") }, series?.let { TtpJson.optStr(it, "cupId") })
         game.state.results = view
         // The preview numbers its drivers by the BENCH field, from 0; the room's seats,
         // and so the cars on the track, count from 1.

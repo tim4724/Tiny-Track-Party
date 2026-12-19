@@ -546,6 +546,9 @@ class GameState {
         val listRows: List<Row>,
         val next: Next?,
         val newGameKey: String,     // -> Copy.newGame
+        /** The cup the series is about. The series' too, as [Next.trackId] is; a mixed one
+         *  has an id of its own, which no cup in [cups] has. */
+        val cupId: String?,
     ) {
         data class Sub(val key: String, val cupName: String, val race: Int, val of: Int?)
 
@@ -597,7 +600,7 @@ class GameState {
         )
 
         companion object {
-            fun from(d: JSONObject, nextTrackId: String? = null): ResultsView? {
+            fun from(d: JSONObject, nextTrackId: String?, cupId: String?): ResultsView? {
                 if (d.length() == 0) return null
                 val sub = d.optJSONObject("sub")?.let {
                     Sub(
@@ -626,6 +629,7 @@ class GameState {
                     listRows = rows(d.optJSONArray("listRows")),
                     next = next,
                     newGameKey = d.optString("newGameKey"),
+                    cupId = cupId,
                 )
             }
 

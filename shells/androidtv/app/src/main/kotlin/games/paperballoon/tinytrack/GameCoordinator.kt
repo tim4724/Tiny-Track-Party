@@ -1925,9 +1925,10 @@ class GameCoordinator(
      * live form answers null instead of an empty board.
      */
     fun showResults() {
-        val next = TtpJson.optStr(TtpJson.obj(Ttp.ttp_race_series_state_json(net.roomHandle)), "nextTrack")
-        state.results = GameState.ResultsView.from(TtpJson.obj(
-            Ttp.ttp_ui_results_view_live_json(net.roomHandle, Ttp.ttp_race_intermission_ms())), next)
+        val series = TtpJson.obj(Ttp.ttp_race_series_state_json(net.roomHandle))
+        state.results = GameState.ResultsView.from(
+            TtpJson.obj(Ttp.ttp_ui_results_view_live_json(net.roomHandle, Ttp.ttp_race_intermission_ms())),
+            TtpJson.optStr(series, "nextTrack"), series.optJSONObject("cup")?.let { TtpJson.optStr(it, "id") })
     }
 
     /**

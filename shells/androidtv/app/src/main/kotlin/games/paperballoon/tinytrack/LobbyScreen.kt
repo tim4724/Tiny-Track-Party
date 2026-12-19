@@ -232,7 +232,9 @@ private fun CupShelf(state: GameState) {
         if (marked) {
             Box(Modifier.at(26.9f, y).size(407.dp, 66.3.dp).background(pit.sky, RoundedCornerShape(16.5.dp)))
         }
-        PitPicture(PitArt.cup(cup.id), Modifier.at(34.6f, y + 1.3f).size(82.4.dp, 63.7.dp))
+        // Until the cup has a star its trophy is a shadow of itself.
+        PitPicture(PitArt.trophyShelf(cup.id), Modifier.at(34.6f, y + 1.3f).size(82.4.dp, 63.7.dp),
+            tint = if (cup.stars == 0) Color.Black.copy(alpha = 0.16f) else null)
         PitText(
             Copy.shortCup(cup.name), 27.5f, 930,
             Modifier.at(132f, y + if (subtitle != null) 6.2f else 18.1f),

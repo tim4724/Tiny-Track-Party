@@ -27,8 +27,10 @@ import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.CompositingStrategy
+import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.util.lerp
@@ -106,17 +108,22 @@ fun ResultsScreen(state: GameState, game: GameCoordinator) {
     val fill = remember(results) { mutableIntStateOf(0) }
 
     DisposableEffect(Unit) {
-        onDispose { PitArt.release(PitArt.Kind.FEATURE, PitArt.Kind.CAR_RIGHT, PitArt.Kind.CAR_ROW) }
+        onDispose { PitArt.release(PitArt.Kind.FEATURE, PitArt.Kind.CAR_RIGHT, PitArt.Kind.CAR_ROW, PitArt.Kind.TROPHY) }
     }
     // The field as it finished: a player who leaves under the board keeps their car on it.
     val drove = remember(results) { state.carIndexes }
     fun car(row: GameState.ResultsView.Row) = drove[row.id]?.let { state.carModels.getOrNull(it) }
+    // What the champion takes home. Only a human does.
+    val trophy = results.cupId
+        ?.takeIf { id -> state.cups.any { it.id == id } && results.listRows.any { it.medal == 1 && !it.ai } }
+        ?.let { PitArt.trophy(it) }
 
     LaunchedEffect(results) {
         if (!results.twoPhase) return@LaunchedEffect
         // Asked for now, so the second beat's pictures are decoded when it cuts in.
         results.next?.trackId?.let { PitArt.bitmap(PitArt.trackFeature(it)) }
         for (row in results.listRows) if (row.medal != null) car(row)?.let { PitArt.bitmap(stepCar(row, it)) }
+        trophy?.let { PitArt.bitmap(it) }
         if (state.boardHold) return@LaunchedEffect
 
         delay(results.racePhaseMs.toLong())
@@ -147,7 +154,7 @@ fun ResultsScreen(state: GameState, game: GameCoordinator) {
     val podium = cup && results.podium
     Box(Modifier.fillMaxSize().background(Tokens.pit.paper)) {
         if (podium) {
-            Podium(results, ::car)
+            Podium(results, trophy, ::car)
         } else {
             Story(state, results, cup, ::car)
             if (cup) Standings(results, { tally.value }, ::car)
@@ -338,7 +345,7 @@ private fun BoardRow(
     y: () -> Float, modifier: Modifier = Modifier,
     trail: @Composable (ink: Color, cell: (Float, Float) -> Modifier) -> Unit,
 ) {
-    val ink = if (row.joining) Tokens.pit.ink2 else Color.Black
+    val ink = if (row.joining) Tokens.pit.ink2 else Tokens.pit.ink
     val fill = if (row.ai) Color.White else Tokens.pit.tint("rowTint", row.colorIndex)
     // A browser's lengths are rounded down to 1/64 px, which settles a row that lands on half a px.
     val cell = { x: Float, size: Float -> Modifier.at(x) { y() + (height - pitLine(size)) / 2 - 0.01f } }
@@ -376,7 +383,7 @@ private fun BoardRow(
  * A step, on whole px as a browser stands what it animates in: its box (all stand on
  * [STEP_FOOT]), its car's, its type sizes, its lines.
  */
-private class Step(
+private data class Step(
     val x: Float, val y: Float, val w: Float,
     val carX: Float, val carY: Float, val carW: Float, val carH: Float,
     val rank: Float, val name: Float, val points: Float,
@@ -391,12 +398,21 @@ private val STEPS = listOf(
     Step(1259f, 604f, 488f, 1303.5f, 374f, 399.4f, 253.5f, 109.44f, 47.62f, 31.68f, 636f, 640f, 701f),
 )
 
+/** The same where a trophy stands beside the first car (`#results-list:has(#cup-award)`). */
+private val AWARD_STEPS = listOf(
+    STEPS[0].copy(x = 621f, w = 677f, carX = 609.3f),
+    STEPS[1].copy(w = 441f, carX = 193.5f),
+    STEPS[2].copy(x = 1306f, w = 441f, carX = 1327.1f),
+)
+
 /** The second step's car drives in from the left: a render of its own, so its number reads right. */
 private fun stepCar(row: GameState.ResultsView.Row, model: String) =
     if (row.medal == 2) PitArt.carRight(model) else PitArt.car(model)
 
 @Composable
-private fun Podium(results: GameState.ResultsView, car: (GameState.ResultsView.Row) -> String?) {
+private fun Podium(
+    results: GameState.ResultsView, trophy: PitArt.Art?, car: (GameState.ResultsView.Row) -> String?,
+) {
     Confetti()
     PitText(Copy.title(results.titleKey, results.cupName).uppercase(), 25.54f, 1000,
         Modifier.at(960f, 65.9f, 0.5f), color = Tokens.pit.ink2, tracking = 2.55f)
@@ -405,7 +421,9 @@ private fun Podium(results: GameState.ResultsView, car: (GameState.ResultsView.R
         WinnerLine(it.name.uppercase(), 102.14f, -5.11f, 960f, 100f, maxWidth = 1451.8f, skew = 8f,
             wins = Copy.wins.trim().uppercase())
     }
-    for (row in medals) PodiumStep(STEPS[row.medal!! - 1], row, car(row))
+    val steps = if (trophy == null) STEPS else AWARD_STEPS
+    for (row in medals) PodiumStep(steps[row.medal!! - 1], row, car(row))
+    trophy?.let { Award(it) }
 
     // Past six, the cards shrink together.
     val em = if (rest.size > 6) 0.8f else 1f
@@ -429,11 +447,33 @@ private fun PodiumStep(step: Step, row: GameState.ResultsView.Row, car: String?)
     val room = step.w - 2 * 26.9f - rankWidth - 25f
     val lines = min(room, max(pitWidth(row.name, step.name, 960, tracking), scoreWidth(row, step.points)))
     val x = step.x + (step.w - rankWidth - 25f - lines) / 2
-    PitText(rank, step.rank, 1000, Modifier.at(x, step.rankY), color = Color.Black, skew = 8f)
+    PitText(rank, step.rank, 1000, Modifier.at(x, step.rankY), color = Tokens.pit.ink, skew = 8f)
     val linesX = x + rankWidth + 25f
-    PitText(row.name, step.name, 960, Modifier.at(linesX, step.nameY), color = Color.Black,
+    PitText(row.name, step.name, 960, Modifier.at(linesX, step.nameY), color = Tokens.pit.ink,
         tracking = tracking, line = 1.1f, maxWidth = room)
     Score(row, linesX, step.pointsY, step.points)
+}
+
+/**
+ * `#cup-award`: the cup's trophy on a soft ground in front of the champion's car, under three
+ * stars. It stands still, and the web's blurred shadows under the cars are left out.
+ */
+@Composable
+private fun Award(trophy: PitArt.Art) {
+    val ink = Tokens.pit.ink
+    Box(Modifier.at(1043.8f, 531.3f).size(186.8.dp, 25.9.dp).drawBehind {
+        val r = size.width / 2
+        scale(1f, size.height / size.width) {
+            drawCircle(Brush.radialGradient(listOf(ink.copy(alpha = 0.314f), ink.copy(alpha = 0f)), center, r), r)
+        }
+    })
+    val box = Modifier.size(245.75.dp)
+    // Its hard shadow falls 2 px right and 3 down, as the browser rounds it.
+    PitPicture(trophy, Modifier.at(1016f, 314f).then(box), tint = ink.copy(alpha = 0.28f))
+    PitPicture(trophy, Modifier.at(1014f, 311f).then(box))
+    PitStar(45.4.dp, Modifier.at(1056.1f, 287.8f).tilt(-14f), edge = 1.2f)
+    PitStar(60.dp, Modifier.at(1107.2f, 264f), edge = 1.2f)
+    PitStar(45.4.dp, Modifier.at(1172.9f, 287.8f).tilt(14f), edge = 1.2f)
 }
 
 /** One of the others, in the row along the foot; a late joiner's has no ground. */
@@ -441,7 +481,7 @@ private fun PodiumStep(step: Step, row: GameState.ResultsView.Row, car: String?)
 private fun PodiumCard(row: GameState.ResultsView.Row, rank: Int, x: Float, w: Float, em: Float) {
     val h = 100.8f * em
     val y = if (em < 1f) 815f else 795f
-    val ink = if (row.joining) Tokens.pit.ink2 else Color.Black
+    val ink = if (row.joining) Tokens.pit.ink2 else Tokens.pit.ink
     if (!row.joining) {
         Box(Modifier.at(x, y).size(w.dp, h.dp).background(
             if (row.ai) Color.White else Tokens.pit.tint("rowTint", row.colorIndex),
@@ -471,7 +511,7 @@ private fun scoreWidth(row: GameState.ResultsView.Row, size: Float) =
     pitWidth(score(row), size, 960) + if (row.ai) TAG_GAP * size + tagWidth(TAG_TYPE * size) else 0f
 
 @Composable
-private fun Score(row: GameState.ResultsView.Row, x: Float, y: Float, size: Float, ink: Color = Color.Black) {
+private fun Score(row: GameState.ResultsView.Row, x: Float, y: Float, size: Float, ink: Color = Tokens.pit.ink) {
     PitText(score(row), size, 960, Modifier.at(x, y), color = ink, line = PIT_LINE_NORMAL)
     if (!row.ai) return
     val type = TAG_TYPE * size
