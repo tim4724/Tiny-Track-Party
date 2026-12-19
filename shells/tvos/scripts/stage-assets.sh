@@ -11,7 +11,6 @@
 # WHAT SHIPS (a few MB; the copy below is the list, and it prints its own count
 # at the end rather than stating one here that the next asset would falsify):
 #   toycar/     the renderer's whole model kit, GLBs (LZFSE-packed) + the shared palette PNGs
-#   toycar/thumbs/ the lobby's 2D car stills + the banana icon (no strips)
 #   pit-pass/   car stills, cup and track miniatures, the lobby photo, tv/ twins
 #   brand/      the cover's picture and the wordmark
 #   items/      the shared item-icon SVGs, byte-for-byte
@@ -90,19 +89,6 @@ for glb in "$ROOT/public/assets/toycar"/*.glb; do
   }
 done
 cp "$ROOT/public/assets/toycar/Textures"/*.png "$OUT/toycar/Textures/"
-
-# The 2D thumbnails: each car's front-3/4 HERO STILL. They are what makes a
-# lobby seat show the car the player actually picked rather than a shape
-# standing in for one.
-#
-# THE TURNTABLE STRIPS ARE DELIBERATELY LEFT BEHIND (they are `.strip.webp`,
-# so the *.png below skips them). Each is a 24-frame sprite sheet, several
-# times the stills, to make the seats rotate in lockstep. That is a lovely
-# thing on the web, where it costs one lazy request; in an .ipa it is bundle
-# for motion behind a board nobody is looking at yet. If it is ever wanted, the
-# assets exist and `carThumbs.js` documents the frame count and rate.
-mkdir -p "$OUT/toycar/thumbs"
-cp "$ROOT/public/assets/toycar/thumbs"/*.png "$OUT/toycar/thumbs/"
 
 # The Pit Pass pictures: car stills, cup and track miniatures, the lobby photo and
 # the PNG twins of the vector art (npm run bake:pit-pass-tv). Copied as authored;
