@@ -281,15 +281,9 @@ html.app-offer-up body { background: var(--surface); }
 #race-key .race-key__total {
   width:auto; padding-inline:1.4vw; font:950 clamp(13px,2vw,24px)/1 var(--font-display);
 }
-.lobby-me__name, .hud-name, .result-driver {
-  position:relative; min-width:0; border:var(--pp-border);
-  background:white; color:var(--ink); text-align:left; font:1000 clamp(14px,2.42vw,30px)/1.7 var(--font-display);
-  border-radius:.52em; padding:0 .7em 0 1.78em; transform:skewX(-7deg); white-space:nowrap;
-  overflow:hidden; text-overflow:ellipsis; display:block;
-}
-.lobby-me__name::before, .hud-name::before, .result-driver::before {
-  content:''; position:absolute; left:.55em; top:50%; transform:translateY(-50%) skewX(7deg);
-  width:.86em; height:.86em; border-radius:50%; background:var(--car);
+.driver-badge {
+  border:var(--pp-border); padding-block:0;
+  font-size:clamp(14px,2.42vw,30px); line-height:1.7;
 }
 /* Use the whole left column for the name, leaving room for the host crown
    and a gap before the centered track maps or result title. */

@@ -260,3 +260,33 @@ test('three-player dots move with the field and the standings slide on an overta
   await expect(page.locator('.standings > div').first()).toHaveCSS('transition-duration', '0s');
   await expect(dots.first()).toHaveCSS('transition-duration', '0s');
 });
+
+test('floating badges match their HUD colours and keep pointers centred in a pack', async ({ page }) => {
+  await page.goto('/?scenario=racing&track=powder&players=3');
+  await expect(page.locator('.cell-label__name:visible')).toHaveCount(3);
+  const check = await page.evaluate(() => {
+    const scene = window.__scene;
+    const ids = scene._order;
+    const slots = scene.display.slotIds();
+    const [first, second] = ids.slice(1).map(id => slots.indexOf(id));
+    // Give the two rivals nearby roof anchors inside the first camera.
+    scene.display.nameTags = () => [0, first, .27, .29, 1, 1, 0, second, .315, .29, 1, 1];
+    scene._paintNameTags(ids);
+    const tags = [...document.querySelectorAll('.name-tag')].filter(el =>
+      getComputedStyle(el).visibility === 'visible' && el.offsetWidth);
+    const [a, b] = tags.map(tag => tag.firstElementChild.getBoundingClientRect());
+    const same = tags.map((tag, i) => {
+      const field = scene.cars.get(ids[i + 1]).label.querySelector('.cell-label__name');
+      const badge = tag.firstElementChild;
+      const dot = el => getComputedStyle(el, '::before').backgroundColor;
+      const box = tag.getBoundingClientRect();
+      return badge.textContent === field.textContent &&
+        getComputedStyle(badge).backgroundColor === getComputedStyle(field).backgroundColor &&
+        dot(field) === dot(badge) && dot(badge) !== 'rgba(0, 0, 0, 0)' &&
+        Math.abs((box.left + box.right) / 2 - [.27, .315][i] * innerWidth) < 1;
+    });
+    return { same, gap: b.left - a.right };
+  });
+  expect(check.same).toEqual([true, true]);
+  expect(check.gap).toBeGreaterThan(0);
+});

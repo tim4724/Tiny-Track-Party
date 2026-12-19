@@ -90,8 +90,47 @@ function cssFraction(name) {
 // projected (the tail hangs in the gap). The paint's transform and the size
 // reported to C++ (_measureNameTags) both read it, so the two cannot drift.
 const TAG_LIFT_EM = 0.4;
+const TAG_SHIFT_LIMIT = 0.28; // fraction of the badge width either side of the pointer
 // The same fallback on the car and in its driver's HUD.
 const tagName = c => c.name || 'Racer';
+
+// Project the wrapper and skew only its badge. The pointer stays on the
+// car, and the hidden sizing probe measures the same markup as a live tag.
+function makeNameTag() {
+  const tag = document.createElement('div');
+  tag.className = 'name-tag';
+  const badge = document.createElement('span');
+  badge.className = 'driver-badge';
+  tag.appendChild(badge);
+  return { tag, badge };
+}
+
+// Two cars abreast can put one badge over the other's colour dot. Share
+// the overlap between them, keeping each pointer fixed above its own car.
+// The projected sizes are cached, so this takes no layout reads.
+function spaceNameTags(tags, count) {
+  for (let i = 0; i < count; i++) {
+    const a = tags[i];
+    for (let j = i + 1; j < count; j++) {
+      const b = tags[j];
+      if (a.cell !== b.cell) break; // the renderer groups tags by camera
+      const dy = Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top);
+      if (dy <= 0) continue;
+      const dx = b.x - a.x;
+      const overlap = (a.width + b.width) / 2 + (a.bottom - a.top) * .2 - Math.abs(dx);
+      if (overlap <= 0) continue;
+      const push = Math.sign(dx) * Math.min(overlap / 2, dy, Math.abs(dx) / 2);
+      a.shift -= push;
+      b.shift += push;
+    }
+    // Keep the tail underneath the badge, even in a three-car pack.
+    const shift = Math.round(Math.max(a.minShift, Math.min(a.maxShift, a.shift)) / a.scale);
+    if (shift !== a.lastShift) {
+      a.badge.style.translate = shift ? shift + 'px' : '';
+      a.lastShift = shift;
+    }
+  }
+}
 
 export const MAX_BUFFER_H = 2160;
 // How many drawn frames of the CURRENT scene the canvas must hold before a
@@ -716,7 +755,7 @@ export class Stage {
     if (cell) {
       const label = document.createElement('div');
       label.className = 'cell-label';
-      label.innerHTML = `<div class="cell-label__row"><span class="cell-label__name"></span><div class="cell-label__item is-empty"></div></div>`;
+      label.innerHTML = `<div class="cell-label__row"><span class="cell-label__name driver-badge"></span><div class="cell-label__item is-empty"></div></div>`;
       label.querySelector('.cell-label__name').textContent = tagName(c);
       label.style.setProperty('--c', colHex);
       // The monster chip's cab wears the CAR's own body tone, not the player's
@@ -1071,31 +1110,47 @@ export class Stage {
         // Cell bounds and text metrics are cached, never read per tag.
         const cell = this._hudCells[packed[i]];
         const size = this._tagSized[slot];
-        if (cell && size) {
-          const x = packed[i + 2] * cw - size.width * packed[i + 4] / 2;
-          const y = packed[i + 3] * ch - size.height * packed[i + 4];
-          if (y < cell.safe.y + cw * .04 ||
-              (x < cell.safe.x + cw * .083 && y < cell.safe.y + cw * .118)) continue;
+        if (!cell || !size) continue;
+        const x = packed[i + 2] * cw, bottom = packed[i + 3] * ch, scale = packed[i + 4];
+        const width = size.width * scale, top = bottom - size.height * scale;
+        if (top < cell.safe.y + cw * .04 ||
+            (x - width / 2 < cell.safe.x + cw * .083 && top < cell.safe.y + cw * .118)) continue;
+        // Keep the skewed badge inside its camera. Fade it away before
+        // the pointer would have to detach from the name.
+        const half = width / 2 + (bottom - top) * .12;
+        const minShift = cell.x + half - x, maxShift = cell.x + cell.w - half - x;
+        const limit = width * TAG_SHIFT_LIMIT;
+        const room = limit + Math.min(-minShift, maxShift);
+        if (room <= 0) continue;
+        let item = this._tags[n];
+        if (!item) {
+          item = makeNameTag();
+          this._tagLayer.appendChild(item.tag);
+          this._tags.push(item);
         }
-        let el = this._tags[n];
-        if (!el) {
-          el = document.createElement('div');
-          el.className = 'name-tag';
-          this._tagLayer.appendChild(el);
-          this._tags.push(el);
-        }
+        const el = item.tag;
         const name = tagName(c);
-        if (el._name !== name) { el._name = name; el.textContent = name; }
+        if (item.name !== name) { item.name = name; item.badge.textContent = name; }
         const col = this.colors[c.colorIndex % this.colors.length] || '#fff';
-        if (el._col !== col) { el._col = col; el.style.setProperty('--c', col); }
-        el.style.transform = `translate3d(${packed[i + 2] * cw}px, ${packed[i + 3] * ch}px, 0) `
-            + `scale(${packed[i + 4]}) translate(-50%, -100%) translateY(-${TAG_LIFT_EM}em)`;
-        el.style.opacity = packed[i + 5];
+        if (item.color !== col) { item.color = col; el.style.setProperty('--c', col); }
+        item.cell = cell;
+        item.minShift = Math.max(-limit, minShift);
+        item.maxShift = Math.min(limit, maxShift);
+        item.x = x;
+        item.bottom = bottom;
+        item.scale = scale;
+        item.width = width;
+        item.top = top;
+        item.shift = 0;
+        el.style.transform = `translate3d(${x}px, ${bottom}px, 0) `
+            + `scale(${scale}) translate(-50%, -100%) translateY(-${TAG_LIFT_EM}em)`;
+        el.style.opacity = packed[i + 5] * Math.min(1, room / (bottom - top));
         if (n >= this._tagsShown) el.style.display = 'block';
         n++;
       }
     }
-    for (let j = n; j < this._tagsShown; j++) this._tags[j].style.display = 'none';
+    spaceNameTags(this._tags, n);
+    for (let j = n; j < this._tagsShown; j++) this._tags[j].tag.style.display = 'none';
     this._tagsShown = n;
   }
 
@@ -1113,13 +1168,12 @@ export class Stage {
       const size = this._tagSized[slot];
       if (size && size.name === name && size.cw === cw && size.ch === ch) continue;
       if (!this._tagProbe) {
-        this._tagProbe = document.createElement('div');
-        this._tagProbe.className = 'name-tag';
-        this._tagProbe.style.cssText = 'display:block;visibility:hidden;';
-        this._tagLayer.appendChild(this._tagProbe);
+        this._tagProbe = makeNameTag();
+        this._tagProbe.tag.style.cssText = 'display:block;visibility:hidden;';
+        this._tagLayer.appendChild(this._tagProbe.tag);
       }
-      const el = this._tagProbe;
-      el.textContent = name;
+      const el = this._tagProbe.tag;
+      this._tagProbe.badge.textContent = name;
       const lift = TAG_LIFT_EM * parseFloat(getComputedStyle(el).fontSize);
       this.display.nameTagSize(slot, el.offsetWidth / cw, el.offsetHeight / ch, lift / ch);
       this._tagSized[slot] = { name, cw, ch, width: el.offsetWidth, height: el.offsetHeight + lift };

@@ -598,6 +598,17 @@ body {
   --photo: url('../assets/pit-pass/riptide.webp');
   font-weight: 750;
 }
+/* Driver identity on the phone, in the HUD, and above other players' cars. */
+.driver-badge {
+  display:block; position:relative; min-width:0; overflow:hidden; text-overflow:ellipsis;
+  white-space:nowrap; text-align:left; color:var(--ink); background:white;
+  font:1000 1em/1 var(--font-display); border-radius:.44em;
+  padding:.42em .68em .42em 1.77em; transform:skewX(-8deg);
+}
+.driver-badge::before {
+  content:''; position:absolute; left:.55em; top:50%; transform:translateY(-50%) skewX(8deg);
+  width:.86em; height:.86em; border-radius:50%; background:var(--c,var(--car));
+}
 .pit-pass .btn, .pit-pass .icon-btn {
   font-weight: 1000;
   color: var(--ink);
