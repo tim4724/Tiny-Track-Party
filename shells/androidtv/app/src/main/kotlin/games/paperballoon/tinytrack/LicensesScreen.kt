@@ -1,8 +1,6 @@
 package games.paperballoon.tinytrack
 
-import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.focusable
 import androidx.compose.foundation.gestures.animateScrollBy
@@ -11,12 +9,11 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
@@ -34,15 +31,10 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
-import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.Path
-import androidx.compose.ui.graphics.StrokeCap
-import androidx.compose.ui.graphics.StrokeJoin
-import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.key
@@ -69,194 +61,112 @@ import kotlinx.coroutines.launch
  * this file's.
  *
  * The rows are grouped exactly as the web page groups them (`SECTION_ORDER`),
- * and the ORDER inside a section is the shared data's own.
+ * and the ORDER inside a section is the shared data's own. One column of white
+ * strips, each section under its name: the results board's rows and sub line
+ * (spec-results 4.1 and 5.1).
  */
 @Composable
 fun LicensesScreen(state: GameState) {
-    LegalBoard {
-        // Every row is focusable, including the ones with no text to drill into.
-        // That is not decoration: `Modifier.focusable` brings itself into view, so
-        // an unfocusable row is a row the REMOTE CANNOT REACH — and the music
-        // (which needs no text) leads the list, so display-only rows would strand
-        // everything below them.
-        //
-        // TAKE FOCUS on arrival, so the list is live without a press. Requested on
-        // a ROW rather than on the LazyColumn: the column itself is not a focus
-        // target, and a d-pad press into an unfocused list is a press that does
-        // nothing.
-        //
-        // ON THE TOP VISIBLE ROW, which is row 0 on the way in and wherever the
-        // viewer left off on the way back out of a license text (the scroll
-        // position outlives this composable — see `GameState.licensesList`).
-        // Asking for a row that is not on screen would ask a FocusRequester no
-        // node is attached to yet, which throws; the top visible one is composed
-        // by the first layout pass by definition. Item 0 is the title, so row k is
-        // item k + 1.
-        val seat = remember { (state.licensesList.firstVisibleItemIndex - 1).coerceAtLeast(0) }
-        val first = remember { FocusRequester() }
-        LaunchedEffect(Unit) {
-            if (Legal.entries.isNotEmpty()) runCatching { first.requestFocus() }
-        }
-        // Which row holds focus, because the rules either side of it hide: the
-        // focused row's wash is its own shape, and a hairline running into it
-        // reads as a seam.
-        var focusedRow by remember { mutableStateOf(-1) }
-        val entries = Legal.entries
-        // The sections in order of first appearance, for the label colour cycle.
-        val sections = remember { entries.map { it.section }.distinct() }
-
-        // ONE PAPER CARD PER SECTION, and still one lazy item per ROW: a row has
-        // to stay its own item so the list brings the FOCUSED ROW into view (a
-        // card-sized item would scroll whole sections at a time). So each row
-        // paints its slice of its section's card — the top slice carries the
-        // label and the top corners, the bottom slice the bottom corners — and
-        // the gap between two cards is the first slice's own top margin.
-        //
-        // THE TITLE IS THE FIRST ITEM, so it scrolls away with the page and the
-        // cards run on to both edges of the screen rather than being cut off in a
-        // hard line one inset in. The inset is the list's content padding, so
-        // the first and last lines can still be brought clear of it.
-        LazyColumn(
-            Modifier.fillMaxSize(),
-            state = state.licensesList,
-            contentPadding = PaddingValues(top = Tokens.legalInsetY, bottom = Tokens.legalInsetY),
-        ) {
-            item(key = "title") { LegalTitle(Copy.licenses, Modifier.padding(bottom = TITLE_GAP)) }
-            itemsIndexed(entries, key = { _, e -> e.section + "/" + e.title }) { i, entry ->
-                val top = i == 0 || entries[i - 1].section != entry.section
-                val bottom = i == entries.size - 1 || entries[i + 1].section != entry.section
-                val r = Sticker.radiusLarge
-                Column(
-                    Modifier
-                        .padding(top = if (top && i > 0) CARD_GAP else 0.dp)
-                        .background(Tokens.surface, RoundedCornerShape(
-                            topStart = if (top) r else 0.dp, topEnd = if (top) r else 0.dp,
-                            bottomStart = if (bottom) r else 0.dp, bottomEnd = if (bottom) r else 0.dp,
-                        ))
-                        .padding(horizontal = CARD_PAD_X)
-                        .padding(top = if (top) CARD_PAD_Y else 0.dp,
-                            bottom = if (bottom) CARD_PAD_Y else 0.dp),
-                ) {
-                    if (top) {
-                        // The section's LABEL in its colour, cycling red, blue,
-                        // purple, green by section, as `.sec:nth-child(4n+k)` does
-                        // on /licenses.html.
-                        LabelPill(
-                            entry.section, size = 16.5.dp, tracking = 0.08f,
-                            tint = sectionColor(sections.indexOf(entry.section)),
-                            modifier = Modifier.padding(start = 9.dp, top = 6.dp, bottom = 12.dp),
-                        )
-                    }
-                    LicenseRow(
-                        entry,
-                        ruled = !top && focusedRow != i && focusedRow != i - 1,
-                        modifier = (if (i == seat) Modifier.focusRequester(first) else Modifier)
-                            .onFocusChanged {
-                                if (it.isFocused) focusedRow = i
-                                else if (focusedRow == i) focusedRow = -1
-                            },
-                    ) { state.infoPath = state.infoPath + GameState.InfoRoute.License(i) }
+    // TAKE FOCUS on arrival, so the list is live without a press. Requested on
+    // a ROW rather than on the LazyColumn: the column itself is not a focus
+    // target, and a d-pad press into an unfocused list is a press that does
+    // nothing.
+    //
+    // ON THE TOP VISIBLE ROW, which is row 0 on the way in and wherever the
+    // viewer left off on the way back out of a license text (the scroll
+    // position outlives this composable, see `GameState.licensesList`).
+    // Asking for a row that is not on screen would ask a FocusRequester no
+    // node is attached to yet, which throws; the top visible one is composed
+    // by the first layout pass by definition. Item 0 is the title, so row k is
+    // item k + 1.
+    val seat = remember { (state.licensesList.firstVisibleItemIndex - 1).coerceAtLeast(0) }
+    val first = remember { FocusRequester() }
+    LaunchedEffect(Unit) {
+        if (Legal.entries.isNotEmpty()) runCatching { first.requestFocus() }
+    }
+    // THE TITLE IS THE FIRST ITEM, so it scrolls away with the page and the rows
+    // run on to both edges of the screen rather than being cut off in a hard line
+    // one inset in. The inset is the list's content padding, so the first and last
+    // lines can still be brought clear of it.
+    LazyColumn(
+        Modifier.fillMaxSize().background(Tokens.pit.paper),
+        state = state.licensesList,
+        contentPadding = PaddingValues(horizontal = LEGAL_INSET_X, vertical = Tokens.legalInsetY),
+        verticalArrangement = Arrangement.spacedBy(ROW_GAP),
+    ) {
+        item(key = "title") { LegalHeader(Copy.licenses) }
+        itemsIndexed(Legal.entries, key = { _, e -> e.section + "/" + e.title }) { i, entry ->
+            Column {
+                if (i == 0 || Legal.entries[i - 1].section != entry.section) {
+                    PitText(entry.section.uppercase(), 26.3f, 950,
+                        Modifier.padding(top = 28.dp, bottom = 6.dp + ROW_GAP),
+                        color = Tokens.pit.ink2, tracking = 2.37f, line = NUNITO_LINE)
+                }
+                LicenseRow(entry, if (i == seat) Modifier.focusRequester(first) else Modifier) {
+                    state.infoPath = state.infoPath + GameState.InfoRoute.License(i)
                 }
             }
         }
     }
 }
 
-/** The section labels' colour cycle (`.sec:nth-child(4n+k)` in licenses.css). */
-private fun sectionColor(index: Int) = when (index % 4) {
-    0 -> Tokens.red
-    1 -> Tokens.blue
-    2 -> Tokens.purple
-    else -> Tokens.green
-}
+/** The sides of tvOS's system safe area, which its twins of these boards stand on. */
+internal val LEGAL_INSET_X = 80.dp
 
-/** A section card's padding and the air between two cards. */
-private val CARD_PAD_X = 21.dp
-private val CARD_PAD_Y = 18.dp
-private val CARD_GAP = 24.dp
+private val ROW_GAP = 7.1.dp
 
 /**
- * One credit, on ONE LINE of its section's card: what it is and who made it on
- * the left, what it is licensed under on the right — the web page's `.entry` row.
- * Rows are parted by a hairline over each ([ruled]), not drawn as cards.
+ * One credit on ONE line: what it is, then who made it, then what it is licensed
+ * under against the right edge, in the cup shelf's two types (spec-lobby 5.4) and
+ * the "CPU" tag's look (spec-results 7.3).
  *
- * **FOCUS WASHES IT `--pick` AND RINGS IT BLUE**, the picked look, and the ring is
- * drawn INSIDE the row rather than outside it as the kit's [focusRing]: a row is
- * as wide as the list, and a lazy list clips at its bounds. Blue is what "you are
- * here" looks like across this whole info branch.
+ * The focus ring is the inset one: a row is as wide as the list and the next one is
+ * [ROW_GAP] away, so an outer ring would lie on its neighbours.
  */
-@OptIn(ExperimentalLayoutApi::class) // FlowRow
 @Composable
-private fun LicenseRow(
-    entry: Legal.Entry,
-    ruled: Boolean,
-    modifier: Modifier = Modifier,
-    onOpen: () -> Unit,
-) {
+private fun LicenseRow(entry: Legal.Entry, modifier: Modifier, onOpen: () -> Unit) {
     var focused by remember { mutableStateOf(false) }
-    val shape = RoundedCornerShape(FOCUS_RADIUS)
-    val hairline = Tokens.hairline
-
+    val pit = Tokens.pit
+    val shape = RoundedCornerShape(ROW_RADIUS)
     Row(
         modifier
             .fillMaxWidth()
-            .then(if (ruled) Modifier.drawBehind {
-                drawRect(hairline, size = Size(size.width, 2.dp.toPx()))
-            } else Modifier)
-            .then(
-                if (focused) Modifier
-                    .background(Tokens.pick, shape)
-                    .border(Sticker.focusRingWidth, Tokens.blue, shape)
-                else Modifier
-            )
+            .height(66.dp)
+            .pitFocusRing(focused, ROW_RADIUS, inset = true)
+            .background(if (focused) pit.sky else Color.White, shape)
             .onFocusChanged { focused = it.isFocused }
             // `clickable` IS focusable, so the row must not ALSO be
-            // `focusable()` — that is two focus targets in one row, and the
+            // `focusable()`: that is two focus targets in one row, and the
             // d-pad stops on each of them.
             .clickable(
                 interactionSource = remember { MutableInteractionSource() },
                 indication = null,
                 onClick = onOpen,
             )
-            .padding(horizontal = 21.dp, vertical = 18.dp),
+            .padding(horizontal = 21.7.dp),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(15.dp),
+        horizontalArrangement = Arrangement.spacedBy(14.8.dp),
     ) {
-        // Author beside the title while both fit, else whole on a line under it
-        // (FlowRow moves it as one item). The title alone still ellipsises at
-        // the row's width. No author (a bundle of works, credits.js) leaves
-        // the title.
-        FlowRow(Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(15.dp)) {
-            StickerText(entry.title, size = 24.dp, weight = Fonts.semibold, color = Tokens.ink,
-                modifier = Modifier.alignByBaseline().weight(1f, fill = false))
-            // ink-2, not ink-3: the author is half of what the attribution
-            // actually says, and the quiet grey nearly vanishes on the pick wash.
+        Row(Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(14.8.dp)) {
+            PitText(entry.title, 27.5f, 930, Modifier.alignByBaseline().weight(1f, fill = false),
+                color = if (focused) pit.turnInk else pit.ink, tracking = -0.69f, line = NUNITO_LINE)
+            // None for a bundle of works (credits.js).
             if (entry.author.isNotEmpty()) {
-                StickerText(entry.author, size = 19.5.dp, weight = Fonts.bold, color = Tokens.ink2,
-                    body = true, modifier = Modifier.alignByBaseline())
+                PitText(entry.author, 21.4f, 830, Modifier.alignByBaseline(),
+                    color = pit.ink2, tracking = -0.69f, line = NUNITO_LINE)
             }
         }
-
-        // A GREY LABEL on both faces. It is the one token on the row that means
-        // something specific (the licence), and a label that recoloured with the
-        // focus would read as part of the highlight.
-        LabelPill(entry.license, size = 15.dp, tracking = 0.08f)
-
-        // The only mark on the row that says a press opens it. Drawn, so its
-        // weight matches the type.
-        val ink3 = Tokens.ink3
-        Canvas(Modifier.size(width = 13.5.dp, height = 21.dp)) {
-            val u = size.width / 9f
-            val p = Path().apply {
-                moveTo(2f * u, 2f * u); lineTo(7f * u, 7f * u); lineTo(2f * u, 12f * u)
-            }
-            drawPath(p, ink3, style = Stroke(2.4f * u, cap = StrokeCap.Round, join = StrokeJoin.Round))
-        }
+        PitText(entry.license, 19f, 950,
+            Modifier.background(pit.surface2, RoundedCornerShape(5.7.dp))
+                .padding(horizontal = 6.5.dp, vertical = 1.5.dp),
+            color = pit.ink2, line = NUNITO_LINE)
+        // The only mark on the row that says a press opens it.
+        PitPicture(PitArt.glyph("next"), Modifier.size(26.dp), if (focused) pit.turnInk else pit.ink3)
     }
 }
 
-/** The focused row's wash, a step inside the card's own `--r-lg` corner. */
-private val FOCUS_RADIUS = 21.dp
+/** A results row's corner. */
+private val ROW_RADIUS = 13.8.dp
 
 /**
  * One license text, full screen and scrolling on its own.
@@ -268,23 +178,25 @@ private val FOCUS_RADIUS = 21.dp
 @Composable
 fun LicenseTextScreen(index: Int) {
     val entry = Legal.entries.getOrNull(index) ?: return
-    LegalBoard {
-        // The title stays put here: the text scrolls by itself under it, and a
-        // reader paging through a licence keeps the name of what they are reading.
-        Column(
-            Modifier.padding(top = Tokens.legalInsetY),
-            verticalArrangement = Arrangement.spacedBy(TITLE_GAP),
-        ) {
-            LegalTitle(entry.title)
-            val text = remember(index) { Legal.text(entry) }
-            if (text == null) {
-                // The staged file is missing, which is a build fault (the generator
-                // names only files it copied). Say so on the screen rather than
-                // showing an empty board that reads as "no licence".
-                StickerText(entry.licenseUrl, size = 24.dp, weight = Fonts.semibold, color = Tokens.ink3)
-            } else {
-                LicenseText(text)
-            }
+    // The title stays put here: the text scrolls by itself under it, and a
+    // reader paging through a licence keeps the name of what they are reading.
+    Column(
+        Modifier.fillMaxSize().background(Tokens.pit.paper)
+            .padding(start = LEGAL_INSET_X, top = Tokens.legalInsetY, end = LEGAL_INSET_X),
+        verticalArrangement = Arrangement.spacedBy(30.dp),
+    ) {
+        // A work's name, not a word: the web's licenses page's title size, and
+        // smaller still for one too long for the board.
+        val room = AUTHORED_WIDTH - 2 * LEGAL_INSET_X.value
+        LegalTitle(entry.title, 54f * minOf(1f, room / titleWidth(entry.title, 54f)))
+        val text = remember(index) { Legal.text(entry) }
+        if (text == null) {
+            // The staged file is missing, which is a build fault (the generator
+            // names only files it copied). Say so on the screen rather than
+            // showing an empty board that reads as "no licence".
+            PitText(entry.licenseUrl, 27.5f, 830, color = Tokens.pit.ink2)
+        } else {
+            LicenseText(text)
         }
     }
 }
@@ -342,14 +254,14 @@ private fun LicenseText(text: String) {
                     true
                 }
         ) { Column(Modifier.fillMaxSize().verticalScroll(scroll).padding(bottom = Tokens.legalInsetY)) {
-            // MONOSPACE AT 26, not the sticker face: display faces are unreadable
+            // MONOSPACE AT 26, not Nunito: display faces are unreadable
             // at license length, and these texts are hard-wrapped for a fixed
             // pitch — a proportional face makes their ragged right edge look like
-            // damage. This is the one string in the app that is not [StickerText].
+            // damage. This is the one string in the app that is not [PitText].
             BasicText(
                 text = text,
                 style = TextStyle(
-                    color = Tokens.ink,
+                    color = Tokens.pit.ink,
                     fontSize = 26.sp,
                     fontFamily = FontFamily.Monospace,
                     platformStyle = PlatformTextStyle(includeFontPadding = false),
@@ -360,33 +272,27 @@ private fun LicenseText(text: String) {
 }
 
 /**
- * The paper both legal boards stand on, with tvOS's system safe area
- * (`Tokens.legalInsetX`) at the sides and nothing more. SwiftUI gives the tvOS
- * twin that area for free; Compose has no such floor, so without it the list
- * would sit in the overscan band and the two columns of the screens gallery
- * would disagree about where a board starts.
- *
- * NOT AT THE TOP OR THE FOOT: a body runs on to the screen's edges and scrolls
- * out under them, as a page does, rather than being cut off in a hard line one
- * inset in. Each body takes the vertical inset itself.
- *
- * Paper rather than floating over the live 3D, because these are full-screen
- * BOARDS in the project's own sense: chrome floats bare over the scene, boards
- * stand on paper.
+ * The head of the info board and the list: the board title (spec-results 4) and the
+ * wordmark across from it, as on the web's `/licenses.html`.
  */
 @Composable
-private fun LegalBoard(content: @Composable () -> Unit) {
-    Box(Modifier.fillMaxSize()) {
-        PaperStage()
-        Box(Modifier.fillMaxSize().padding(horizontal = Tokens.legalInsetX)) { content() }
+fun LegalHeader(title: String) {
+    Row(
+        Modifier.fillMaxWidth().height(123.9.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.SpaceBetween,
+    ) {
+        LegalTitle(title, 84.3f)
+        // Its box is the mark before the tilt; the file's margins end at the inset.
+        PitWordmark(261.1.dp, Modifier.padding(end = 4.6.dp))
     }
 }
 
-/** A legal board's heading: plain ink, top-left (`/licenses.html`'s `h1`). */
 @Composable
-private fun LegalTitle(title: String, modifier: Modifier = Modifier) {
-    StickerText(title, size = 60.dp, modifier = modifier.lineBox(60.dp))
-}
+private fun LegalTitle(title: String, size: Float) =
+    PitText(title.uppercase(), size, 1000, tracking = TITLE_TRACKING * size, skew = 8f)
 
-/** Between a legal board's title and its body. */
-private val TITLE_GAP = 30.dp
+private fun titleWidth(title: String, size: Float) =
+    pitWidth(title.uppercase(), size, 1000, TITLE_TRACKING * size)
+
+private const val TITLE_TRACKING = -0.055f
