@@ -3,6 +3,20 @@
 // track and final flag. The standalone board cards still use previewBoard.
 import { loadNativeRuntime, nativeError } from './nativeRuntime.js';
 
+// The canned podium uses Beach. Keep its scores and swap in the cup and
+// sample field selected for review, both here and in the comparison grid.
+export function stagePodium(board, cup, place) {
+  if (cup) Object.assign(board.series, { cupId: cup.id, cupName: cup.name });
+  if (![1, 2, 3, 4].includes(place)) return;
+  const humans = board.order.filter(row => !row.ai);
+  const drivers = board.order.filter(row => row.ai);
+  drivers.splice(place - 1, 0, ...humans);
+  board.order = board.order.map((score, i) => {
+    const { name, playerId, ai, colorIndex } = drivers[i];
+    return { ...score, name, playerId, ai, colorIndex };
+  });
+}
+
 export async function previewCup(cup, field, firstLeg) {
   const wasm = await loadNativeRuntime();
   const create = wasm.cwrap('ttp_gp_create', 'number', ['string', 'number']);

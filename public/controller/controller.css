@@ -247,19 +247,11 @@ html.app-offer-up body { background: var(--surface); }
 #lobby, #results, .fb, #settings-overlay, #stars-overlay, #pause-overlay {
   background:var(--paper);
 }
-.lobby-go, .lobby-me { display:flex; align-items:center; }
 .lobby-top {
   grid-area:top; display:grid; align-items:center; grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);
 }
 .lobby-keys { grid-column:3; justify-self:end; }
-.lobby-me { grid-column:1; position:relative; min-width:0; justify-self:start; }
-.host-crown { display:none; }
-.is-host .host-crown {
-  display:block; position:absolute; pointer-events:none; width:clamp(20px,3.3vw,34px); aspect-ratio:32/26;
-  top:0; right:0; translate:34% -4px; rotate:14deg;
-  background:var(--ink-2); -webkit-mask:url('../assets/pit-pass/crown.svg') center / contain no-repeat;
-  mask:url('../assets/pit-pass/crown.svg') center / contain no-repeat;
-}
+.lobby-me__name { grid-column:1; justify-self:start; }
 .join-heading, .settings-title, .results-title, #pause-overlay h2 {
   font:1000 min(3.55vw,8dvh)/1 var(--font-display);
   text-transform:uppercase; letter-spacing:-.045em; transform:skewX(-8deg);
@@ -285,9 +277,8 @@ html.app-offer-up body { background: var(--surface); }
   border:var(--pp-border); border-color:transparent; padding-block:0;
   font-size:clamp(14px,2.42vw,30px); line-height:1.7;
 }
-/* Use the whole left column for the name, leaving room for the host crown
-   and a gap before the centered track maps or result title. */
-.lobby-me, .result-driver { max-width:calc(100% - max(14px,1.8vw)); }
+/* Leave a gap before the centered track maps or result title. */
+.lobby-me__name, .result-driver { max-width:calc(100% - max(14px,1.8vw)); }
 .lobby-me__name:enabled, .hud-name:enabled { cursor:pointer; }
 .lobby-me__name:active, .hud-name:active { scale:.96; }
 .lobby-car,.lobby-race,.trackpick,.trackpick__strip { display:contents; }
@@ -298,6 +289,7 @@ html.app-offer-up body { background: var(--surface); }
 }
 .racelist { grid-template-columns:repeat(15,minmax(0,1fr)); grid-template-rows:1.86fr 1fr; }
 .lobby-go {
+  display:flex; align-items:center;
   grid-area:go; position:relative; justify-content:space-between; gap:1vw;
   min-height:clamp(36px,11.8dvh,66px); color:var(--ink-2);
   font-size:clamp(12px,min(1.91vw,4.51dvh),23px); font-weight:820;

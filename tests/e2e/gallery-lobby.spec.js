@@ -91,6 +91,9 @@ test('gallery lobby: the cup shelf carries the couch stars', async ({ page }) =>
   await expectAttractLobby(page);
   // The shelf: one row per cup, the locked Playroom trailing its progress.
   await expect(page.locator('.cup-shelf__row')).toHaveCount(5);
+  await expect(page.locator('.cup-shelf__row .trophy:not(.unearned)')).toHaveCount(2);
+  await expect(page.locator('.cup-shelf__row .trophy.unearned')).toHaveCount(3);
+  await expect(page.locator('.cup-shelf__row--locked .trophy')).toHaveAttribute('src', /trophies\/rooftop\.svg$/);
   await expect(page.locator('.cup-shelf__row', { hasText: 'Beach' })
     .locator('.star:not(.star--off)')).toHaveCount(3);
   await expect(page.locator('.cup-shelf__row--locked .starcount')).toHaveText('5/6');
@@ -130,6 +133,7 @@ test('short lobbies show the chosen cup and restore the list on resize', async (
   await expect(rows).toHaveAttribute('aria-current', 'true');
   await expect(rows).toContainText('Snow');
   await expect(rows).toContainText('Powder');
+  await expect(rows.locator('.trophy')).toHaveAttribute('src', /trophies\/snow\.svg$/);
   await expect(page.locator('#lobby-mode .cup-sticker')).toHaveText('Snow Cup');
   await expect(rows).toBeInViewport({ ratio: 1 });
   await expect(page.locator('#qr')).toBeInViewport({ ratio: 1 });

@@ -215,6 +215,7 @@ test('every pitPass tint is the sRGB mix its rule asks for', () => {
     rowTint: [DISPLAY, '#results-list li', 'background'],
     finishedFace: [DISPLAY, '.cell-finish__badge', 'background'],
     finishedInk: [DISPLAY, '.cell-finish__badge', 'color'],
+    rowTintBot: [DISPLAY, '.is-podium #results-list li[class*="is-medal-"]:has(.res-cpu)', 'background'],
   };
   const tinted = (kind) => {
     const [value] = declared(...mixes[kind]);
@@ -222,12 +223,14 @@ test('every pitPass tint is the sRGB mix its rule asks for', () => {
     const to = hex(other === 'white' ? '#fff' : other);
     return (from) => [0, 1, 2].map((i) => Math.round((from[i] * pct + to[i] * (100 - pct)) / 100)).concat(1);
   };
-  assert.deepEqual(Object.keys(PIT.tints).sort(), [...Object.keys(mixes), 'rowTintBot'].sort());
+  assert.deepEqual(Object.keys(PIT.tints).sort(), Object.keys(mixes).sort());
   for (const kind of Object.keys(mixes)) {
-    assert.deepEqual(PIT.tints[kind], cars.map((c) => tinted(kind)(c.rgba)), kind);
+    // A bot has no livery: its step is one mix, of the role beside the tints.
+    const want = kind === 'rowTintBot'
+      ? tinted(kind)(PIT.roles.find((r) => r.name === 'bot-step').rgba)
+      : cars.map((c) => tinted(kind)(c.rgba));
+    assert.deepEqual(PIT.tints[kind], want, kind);
   }
-  assert.deepEqual(PIT.tints.rowTintBot,
-    tinted('rowTint')(PIT.roles.find((r) => r.name === 'bot-step').rgba), 'rowTintBot');
 });
 
 test('the pitPass numbers are the ones the CSS states', () => {

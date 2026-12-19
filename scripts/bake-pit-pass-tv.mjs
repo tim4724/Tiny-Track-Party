@@ -2,8 +2,10 @@
 // The Pit Pass vector art as the TV shells can draw it. Android has no SVG
 // decoder for these files and both shells show one picture, so each SVG the TV
 // screens use gets a PNG twin: the glyphs as white masks a shell tints, the
-// mode illustrations in their own colours. The confetti becomes data, because
-// the Apple TV animates its pieces and Android draws the strokes once.
+// mode illustrations and the cup trophies in their own colours (the shelf's
+// unearned one is the same picture, tinted black by the shell). The confetti
+// becomes data, because the Apple TV animates its pieces and Android draws the
+// strokes once.
 //
 // manifest.json records the hash of every source; tests/pit-pass-tv.test.js
 // fails when an SVG changed after its twin was baked.
@@ -18,6 +20,9 @@ const GLYPHS = ['check', 'clock', 'crown', 'cube', 'next'];
 const GLYPH_PX = 192;
 const ILLUSTRATIONS = ['world-tour', 'random', 'endless'];
 const ILLUSTRATION_SCALE = 4;
+const TROPHIES = ['beach', 'snow', 'backyard', 'canyon', 'rooftop'];
+// The podium's award (`#cup-award`, 12.8em of 19.2 px), at 2x for a 4K panel.
+const TROPHY_PX = 492;
 
 const manifest = {};
 
@@ -47,8 +52,8 @@ await mkdir(OUT, { recursive: true });
 const b = await launchBrowser({ realUser: false });
 try {
   const page = await b.page();
-  const rasterize = async (name, sizeOf, recolour = (svg) => svg) => {
-    const svg = recolour(await source(`${name}.png`, `${name}.svg`));
+  const rasterize = async (name, sizeOf, recolour = (svg) => svg, from = `${name}.svg`) => {
+    const svg = recolour(await source(`${name}.png`, from));
     const [w, h] = /viewBox="0 0 (\d+) (\d+)"/.exec(svg).slice(1).map(Number);
     const [width, height] = sizeOf(w, h);
     const png = await page.evaluate(async ({ svg, width, height }) => {
@@ -69,6 +74,9 @@ try {
   }
   for (const name of ILLUSTRATIONS) {
     await rasterize(name, (w, h) => [w * ILLUSTRATION_SCALE, h * ILLUSTRATION_SCALE]);
+  }
+  for (const cup of TROPHIES) {
+    await rasterize(`trophy-${cup}`, () => [TROPHY_PX, TROPHY_PX], undefined, `trophies/${cup}.svg`);
   }
 } finally {
   await b.close();

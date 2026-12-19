@@ -211,4 +211,17 @@ const finishHumans = (displayPage) => displayPage.evaluate(() => {
 const inResults = (displayPage, timeout = 30000) =>
   displayPage.waitForFunction(() => window.__net.roomState === 'results', null, { timeout });
 
-module.exports = { test, expect: base.expect, openDisplay, joinController, startRace, waitForRacing, visible, recordSnapshots, midRaceSeated, finishHumans, inResults };
+// Resolve the expected tint in the same browser and with the same inherited
+// player colour as the element, without depending on colour serialization.
+function expectedTint(locator, color, percent) {
+  return locator.evaluate((el, fill) => {
+    const swatch = document.createElement('span');
+    swatch.style.backgroundColor = fill;
+    el.append(swatch);
+    const value = getComputedStyle(swatch).backgroundColor;
+    swatch.remove();
+    return value;
+  }, `color-mix(in srgb, ${color} ${percent}%, white)`);
+}
+
+module.exports = { test, expect: base.expect, openDisplay, joinController, startRace, waitForRacing, visible, recordSnapshots, midRaceSeated, finishHumans, inResults, expectedTint };
