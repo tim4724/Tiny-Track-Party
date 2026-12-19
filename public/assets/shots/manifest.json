@@ -19,12 +19,12 @@
       "file": "tvos/banana-aim.webp",
       "w": 1280,
       "h": 720,
-      "bytes": 37998,
-      "capturedAt": "2026-12-11T15:01:17.274Z",
-      "gitSha": "a50fbf0d",
-      "deviceName": "TTP Shots Apple TV 4K",
-      "deviceKind": "simulator",
-      "deviceId": "A3B5B13E-6FAE-4BBA-B7DA-19FD840065E6"
+      "bytes": 41094,
+      "capturedAt": "2026-12-19T22:31:06.069Z",
+      "gitSha": "3fc402aa",
+      "deviceName": "Spielzimmer",
+      "deviceKind": "device",
+      "deviceId": "63279d5dda4654a947d3833529c86c98b05a483e"
     },
     {
       "scenario": "banana-aim",
@@ -35,6 +35,19 @@
       "bytes": 39442,
       "capturedAt": "2026-12-19T19:31:56.354Z",
       "gitSha": "97b286ee"
+    },
+    {
+      "scenario": "boot-cover",
+      "platform": "tvos",
+      "file": "tvos/boot-cover.webp",
+      "w": 1280,
+      "h": 720,
+      "bytes": 11738,
+      "capturedAt": "2026-12-19T22:31:09.345Z",
+      "gitSha": "3fc402aa",
+      "deviceName": "Spielzimmer",
+      "deviceKind": "device",
+      "deviceId": "63279d5dda4654a947d3833529c86c98b05a483e"
     },
     {
       "scenario": "boot-cover",
@@ -83,6 +96,19 @@
     },
     {
       "scenario": "countdown-1p",
+      "platform": "tvos",
+      "file": "tvos/countdown-1p.webp",
+      "w": 1280,
+      "h": 720,
+      "bytes": 49892,
+      "capturedAt": "2026-12-19T22:33:55.448Z",
+      "gitSha": "efb0729a",
+      "deviceName": "Spielzimmer",
+      "deviceKind": "device",
+      "deviceId": "63279d5dda4654a947d3833529c86c98b05a483e"
+    },
+    {
+      "scenario": "countdown-1p",
       "platform": "web",
       "file": "web/countdown-1p.webp",
       "w": 1280,
@@ -90,6 +116,19 @@
       "bytes": 47610,
       "capturedAt": "2026-12-19T17:42:35.345Z",
       "gitSha": "ba8249b4"
+    },
+    {
+      "scenario": "countdown-2p",
+      "platform": "tvos",
+      "file": "tvos/countdown-2p.webp",
+      "w": 1280,
+      "h": 720,
+      "bytes": 53642,
+      "capturedAt": "2026-12-19T22:33:55.593Z",
+      "gitSha": "efb0729a",
+      "deviceName": "Spielzimmer",
+      "deviceKind": "device",
+      "deviceId": "63279d5dda4654a947d3833529c86c98b05a483e"
     },
     {
       "scenario": "countdown-2p",
@@ -103,6 +142,19 @@
     },
     {
       "scenario": "countdown-3p",
+      "platform": "tvos",
+      "file": "tvos/countdown-3p.webp",
+      "w": 1280,
+      "h": 720,
+      "bytes": 75968,
+      "capturedAt": "2026-12-19T22:33:55.745Z",
+      "gitSha": "efb0729a",
+      "deviceName": "Spielzimmer",
+      "deviceKind": "device",
+      "deviceId": "63279d5dda4654a947d3833529c86c98b05a483e"
+    },
+    {
+      "scenario": "countdown-3p",
       "platform": "web",
       "file": "web/countdown-3p.webp",
       "w": 1280,
@@ -110,6 +162,19 @@
       "bytes": 73412,
       "capturedAt": "2026-12-19T17:42:39.255Z",
       "gitSha": "ba8249b4"
+    },
+    {
+      "scenario": "countdown-4p",
+      "platform": "tvos",
+      "file": "tvos/countdown-4p.webp",
+      "w": 1280,
+      "h": 720,
+      "bytes": 96470,
+      "capturedAt": "2026-12-19T22:33:55.907Z",
+      "gitSha": "efb0729a",
+      "deviceName": "Spielzimmer",
+      "deviceKind": "device",
+      "deviceId": "63279d5dda4654a947d3833529c86c98b05a483e"
     },
     {
       "scenario": "countdown-4p",
@@ -123,6 +188,19 @@
     },
     {
       "scenario": "countdown-final",
+      "platform": "tvos",
+      "file": "tvos/countdown-final.webp",
+      "w": 1280,
+      "h": 720,
+      "bytes": 80560,
+      "capturedAt": "2026-12-19T22:33:56.064Z",
+      "gitSha": "efb0729a",
+      "deviceName": "Spielzimmer",
+      "deviceKind": "device",
+      "deviceId": "63279d5dda4654a947d3833529c86c98b05a483e"
+    },
+    {
+      "scenario": "countdown-final",
       "platform": "web",
       "file": "web/countdown-final.webp",
       "w": 1280,
@@ -130,6 +208,19 @@
       "bytes": 77640,
       "capturedAt": "2026-12-19T17:42:43.288Z",
       "gitSha": "ba8249b4"
+    },
+    {
+      "scenario": "countdown-go",
+      "platform": "tvos",
+      "file": "tvos/countdown-go.webp",
+      "w": 1280,
+      "h": 720,
+      "bytes": 88548,
+      "capturedAt": "2026-12-19T22:33:56.221Z",
+      "gitSha": "efb0729a",
+      "deviceName": "Spielzimmer",
+      "deviceKind": "device",
+      "deviceId": "63279d5dda4654a947d3833529c86c98b05a483e"
     },
     {
       "scenario": "countdown-go",
@@ -159,12 +250,12 @@
       "file": "tvos/disconnected.webp",
       "w": 1280,
       "h": 720,
-      "bytes": 7016,
-      "capturedAt": "2026-12-11T15:01:17.738Z",
-      "gitSha": "a50fbf0d",
-      "deviceName": "TTP Shots Apple TV 4K",
-      "deviceKind": "simulator",
-      "deviceId": "A3B5B13E-6FAE-4BBA-B7DA-19FD840065E6"
+      "bytes": 36404,
+      "capturedAt": "2026-12-19T22:31:06.751Z",
+      "gitSha": "3fc402aa",
+      "deviceName": "Spielzimmer",
+      "deviceKind": "device",
+      "deviceId": "63279d5dda4654a947d3833529c86c98b05a483e"
     },
     {
       "scenario": "disconnected",
@@ -175,6 +266,19 @@
       "bytes": 30604,
       "capturedAt": "2026-12-19T21:17:28.780Z",
       "gitSha": "987ac5df"
+    },
+    {
+      "scenario": "final-times",
+      "platform": "tvos",
+      "file": "tvos/final-times.webp",
+      "w": 1280,
+      "h": 720,
+      "bytes": 34564,
+      "capturedAt": "2026-12-19T22:31:08.757Z",
+      "gitSha": "3fc402aa",
+      "deviceName": "Spielzimmer",
+      "deviceKind": "device",
+      "deviceId": "63279d5dda4654a947d3833529c86c98b05a483e"
     },
     {
       "scenario": "final-times",
@@ -204,12 +308,12 @@
       "file": "tvos/finished.webp",
       "w": 1280,
       "h": 720,
-      "bytes": 53108,
-      "capturedAt": "2026-12-11T15:01:18.315Z",
-      "gitSha": "a50fbf0d",
-      "deviceName": "TTP Shots Apple TV 4K",
-      "deviceKind": "simulator",
-      "deviceId": "A3B5B13E-6FAE-4BBA-B7DA-19FD840065E6"
+      "bytes": 59638,
+      "capturedAt": "2026-12-19T22:31:07.522Z",
+      "gitSha": "3fc402aa",
+      "deviceName": "Spielzimmer",
+      "deviceKind": "device",
+      "deviceId": "63279d5dda4654a947d3833529c86c98b05a483e"
     },
     {
       "scenario": "finished",
@@ -223,6 +327,19 @@
     },
     {
       "scenario": "finished-1p",
+      "platform": "tvos",
+      "file": "tvos/finished-1p.webp",
+      "w": 1280,
+      "h": 720,
+      "bytes": 34520,
+      "capturedAt": "2026-12-19T22:31:07.664Z",
+      "gitSha": "3fc402aa",
+      "deviceName": "Spielzimmer",
+      "deviceKind": "device",
+      "deviceId": "63279d5dda4654a947d3833529c86c98b05a483e"
+    },
+    {
+      "scenario": "finished-1p",
       "platform": "web",
       "file": "web/finished-1p.webp",
       "w": 1280,
@@ -230,6 +347,19 @@
       "bytes": 33196,
       "capturedAt": "2026-12-19T17:50:42.794Z",
       "gitSha": "ba8249b4"
+    },
+    {
+      "scenario": "finished-3p",
+      "platform": "tvos",
+      "file": "tvos/finished-3p.webp",
+      "w": 1280,
+      "h": 720,
+      "bytes": 55946,
+      "capturedAt": "2026-12-19T22:31:07.813Z",
+      "gitSha": "3fc402aa",
+      "deviceName": "Spielzimmer",
+      "deviceKind": "device",
+      "deviceId": "63279d5dda4654a947d3833529c86c98b05a483e"
     },
     {
       "scenario": "finished-3p",
@@ -243,6 +373,19 @@
     },
     {
       "scenario": "hud-monster",
+      "platform": "tvos",
+      "file": "tvos/hud-monster.webp",
+      "w": 1280,
+      "h": 720,
+      "bytes": 59354,
+      "capturedAt": "2026-12-19T22:31:05.920Z",
+      "gitSha": "3fc402aa",
+      "deviceName": "Spielzimmer",
+      "deviceKind": "device",
+      "deviceId": "63279d5dda4654a947d3833529c86c98b05a483e"
+    },
+    {
+      "scenario": "hud-monster",
       "platform": "web",
       "file": "web/hud-monster.webp",
       "w": 1280,
@@ -250,6 +393,19 @@
       "bytes": 56316,
       "capturedAt": "2026-12-19T17:48:51.268Z",
       "gitSha": "ba8249b4"
+    },
+    {
+      "scenario": "hud-rocket",
+      "platform": "tvos",
+      "file": "tvos/hud-rocket.webp",
+      "w": 1280,
+      "h": 720,
+      "bytes": 69430,
+      "capturedAt": "2026-12-19T22:31:05.760Z",
+      "gitSha": "3fc402aa",
+      "deviceName": "Spielzimmer",
+      "deviceKind": "device",
+      "deviceId": "63279d5dda4654a947d3833529c86c98b05a483e"
     },
     {
       "scenario": "hud-rocket",
@@ -279,12 +435,12 @@
       "file": "tvos/info.webp",
       "w": 1280,
       "h": 720,
-      "bytes": 23974,
-      "capturedAt": "2026-12-11T15:01:18.802Z",
-      "gitSha": "a50fbf0d",
-      "deviceName": "TTP Shots Apple TV 4K",
-      "deviceKind": "simulator",
-      "deviceId": "A3B5B13E-6FAE-4BBA-B7DA-19FD840065E6"
+      "bytes": 23734,
+      "capturedAt": "2026-12-19T22:31:09.445Z",
+      "gitSha": "3fc402aa",
+      "deviceName": "Spielzimmer",
+      "deviceKind": "device",
+      "deviceId": "63279d5dda4654a947d3833529c86c98b05a483e"
     },
     {
       "scenario": "intermission",
@@ -304,12 +460,12 @@
       "file": "tvos/intermission.webp",
       "w": 1280,
       "h": 720,
-      "bytes": 15722,
-      "capturedAt": "2026-12-11T15:01:18.558Z",
-      "gitSha": "a50fbf0d",
-      "deviceName": "TTP Shots Apple TV 4K",
-      "deviceKind": "simulator",
-      "deviceId": "A3B5B13E-6FAE-4BBA-B7DA-19FD840065E6"
+      "bytes": 36914,
+      "capturedAt": "2026-12-19T22:31:08.049Z",
+      "gitSha": "3fc402aa",
+      "deviceName": "Spielzimmer",
+      "deviceKind": "device",
+      "deviceId": "63279d5dda4654a947d3833529c86c98b05a483e"
     },
     {
       "scenario": "intermission",
@@ -323,6 +479,19 @@
     },
     {
       "scenario": "intermission-1p",
+      "platform": "tvos",
+      "file": "tvos/intermission-1p.webp",
+      "w": 1280,
+      "h": 720,
+      "bytes": 35780,
+      "capturedAt": "2026-12-19T22:31:08.402Z",
+      "gitSha": "3fc402aa",
+      "deviceName": "Spielzimmer",
+      "deviceKind": "device",
+      "deviceId": "63279d5dda4654a947d3833529c86c98b05a483e"
+    },
+    {
+      "scenario": "intermission-1p",
       "platform": "web",
       "file": "web/intermission-1p.webp",
       "w": 1280,
@@ -330,6 +499,19 @@
       "bytes": 34266,
       "capturedAt": "2026-12-19T21:17:51.445Z",
       "gitSha": "987ac5df"
+    },
+    {
+      "scenario": "intermission-endless",
+      "platform": "tvos",
+      "file": "tvos/intermission-endless.webp",
+      "w": 1280,
+      "h": 720,
+      "bytes": 36534,
+      "capturedAt": "2026-12-19T22:31:09.120Z",
+      "gitSha": "3fc402aa",
+      "deviceName": "Spielzimmer",
+      "deviceKind": "device",
+      "deviceId": "63279d5dda4654a947d3833529c86c98b05a483e"
     },
     {
       "scenario": "intermission-endless",
@@ -343,6 +525,19 @@
     },
     {
       "scenario": "intermission-joiner",
+      "platform": "tvos",
+      "file": "tvos/intermission-joiner.webp",
+      "w": 1280,
+      "h": 720,
+      "bytes": 39476,
+      "capturedAt": "2026-12-19T22:31:08.999Z",
+      "gitSha": "3fc402aa",
+      "deviceName": "Spielzimmer",
+      "deviceKind": "device",
+      "deviceId": "63279d5dda4654a947d3833529c86c98b05a483e"
+    },
+    {
+      "scenario": "intermission-joiner",
       "platform": "web",
       "file": "web/intermission-joiner.webp",
       "w": 1280,
@@ -353,6 +548,19 @@
     },
     {
       "scenario": "intermission-times",
+      "platform": "tvos",
+      "file": "tvos/intermission-times.webp",
+      "w": 1280,
+      "h": 720,
+      "bytes": 30436,
+      "capturedAt": "2026-12-19T22:31:08.638Z",
+      "gitSha": "3fc402aa",
+      "deviceName": "Spielzimmer",
+      "deviceKind": "device",
+      "deviceId": "63279d5dda4654a947d3833529c86c98b05a483e"
+    },
+    {
+      "scenario": "intermission-times",
       "platform": "web",
       "file": "web/intermission-times.webp",
       "w": 1280,
@@ -360,6 +568,19 @@
       "bytes": 29574,
       "capturedAt": "2026-12-19T21:17:59.350Z",
       "gitSha": "987ac5df"
+    },
+    {
+      "scenario": "license-text",
+      "platform": "tvos",
+      "file": "tvos/license-text.webp",
+      "w": 1280,
+      "h": 720,
+      "bytes": 91734,
+      "capturedAt": "2026-12-19T22:31:09.673Z",
+      "gitSha": "3fc402aa",
+      "deviceName": "Spielzimmer",
+      "deviceKind": "device",
+      "deviceId": "63279d5dda4654a947d3833529c86c98b05a483e"
     },
     {
       "scenario": "licenses",
@@ -379,12 +600,12 @@
       "file": "tvos/licenses.webp",
       "w": 1280,
       "h": 720,
-      "bytes": 25602,
-      "capturedAt": "2026-12-11T15:01:18.946Z",
-      "gitSha": "a50fbf0d",
-      "deviceName": "TTP Shots Apple TV 4K",
-      "deviceKind": "simulator",
-      "deviceId": "A3B5B13E-6FAE-4BBA-B7DA-19FD840065E6"
+      "bytes": 33396,
+      "capturedAt": "2026-12-19T22:31:09.554Z",
+      "gitSha": "3fc402aa",
+      "deviceName": "Spielzimmer",
+      "deviceKind": "device",
+      "deviceId": "63279d5dda4654a947d3833529c86c98b05a483e"
     },
     {
       "scenario": "licenses",
@@ -414,12 +635,12 @@
       "file": "tvos/lobby-cup.webp",
       "w": 1280,
       "h": 720,
-      "bytes": 44804,
-      "capturedAt": "2026-12-11T15:01:13.999Z",
-      "gitSha": "a50fbf0d",
-      "deviceName": "TTP Shots Apple TV 4K",
-      "deviceKind": "simulator",
-      "deviceId": "A3B5B13E-6FAE-4BBA-B7DA-19FD840065E6"
+      "bytes": 60434,
+      "capturedAt": "2026-12-19T22:31:02.904Z",
+      "gitSha": "3fc402aa",
+      "deviceName": "Spielzimmer",
+      "deviceKind": "device",
+      "deviceId": "63279d5dda4654a947d3833529c86c98b05a483e"
     },
     {
       "scenario": "lobby-cup",
@@ -430,6 +651,19 @@
       "bytes": 54668,
       "capturedAt": "2026-12-19T19:27:09.196Z",
       "gitSha": "97b286ee"
+    },
+    {
+      "scenario": "lobby-duo",
+      "platform": "tvos",
+      "file": "tvos/lobby-duo.webp",
+      "w": 1280,
+      "h": 720,
+      "bytes": 59004,
+      "capturedAt": "2026-12-19T22:31:03.488Z",
+      "gitSha": "3fc402aa",
+      "deviceName": "Spielzimmer",
+      "deviceKind": "device",
+      "deviceId": "63279d5dda4654a947d3833529c86c98b05a483e"
     },
     {
       "scenario": "lobby-duo",
@@ -459,12 +693,12 @@
       "file": "tvos/lobby-empty.webp",
       "w": 1280,
       "h": 720,
-      "bytes": 36658,
-      "capturedAt": "2026-12-11T15:01:13.837Z",
-      "gitSha": "a50fbf0d",
-      "deviceName": "TTP Shots Apple TV 4K",
-      "deviceKind": "simulator",
-      "deviceId": "A3B5B13E-6FAE-4BBA-B7DA-19FD840065E6"
+      "bytes": 49160,
+      "capturedAt": "2026-12-19T22:31:02.759Z",
+      "gitSha": "3fc402aa",
+      "deviceName": "Spielzimmer",
+      "deviceKind": "device",
+      "deviceId": "63279d5dda4654a947d3833529c86c98b05a483e"
     },
     {
       "scenario": "lobby-empty",
@@ -478,6 +712,19 @@
     },
     {
       "scenario": "lobby-endless",
+      "platform": "tvos",
+      "file": "tvos/lobby-endless.webp",
+      "w": 1280,
+      "h": 720,
+      "bytes": 60740,
+      "capturedAt": "2026-12-19T22:31:03.772Z",
+      "gitSha": "3fc402aa",
+      "deviceName": "Spielzimmer",
+      "deviceKind": "device",
+      "deviceId": "63279d5dda4654a947d3833529c86c98b05a483e"
+    },
+    {
+      "scenario": "lobby-endless",
       "platform": "web",
       "file": "web/lobby-endless.webp",
       "w": 1280,
@@ -485,6 +732,19 @@
       "bytes": 52962,
       "capturedAt": "2026-12-19T17:42:28.073Z",
       "gitSha": "ba8249b4"
+    },
+    {
+      "scenario": "lobby-joined",
+      "platform": "tvos",
+      "file": "tvos/lobby-joined.webp",
+      "w": 1280,
+      "h": 720,
+      "bytes": 56270,
+      "capturedAt": "2026-12-19T22:31:03.336Z",
+      "gitSha": "3fc402aa",
+      "deviceName": "Spielzimmer",
+      "deviceKind": "device",
+      "deviceId": "63279d5dda4654a947d3833529c86c98b05a483e"
     },
     {
       "scenario": "lobby-joined",
@@ -514,12 +774,12 @@
       "file": "tvos/lobby-loading.webp",
       "w": 1280,
       "h": 720,
-      "bytes": 11526,
-      "capturedAt": "2026-12-11T15:01:13.684Z",
-      "gitSha": "a50fbf0d",
-      "deviceName": "TTP Shots Apple TV 4K",
-      "deviceKind": "simulator",
-      "deviceId": "A3B5B13E-6FAE-4BBA-B7DA-19FD840065E6"
+      "bytes": 38268,
+      "capturedAt": "2026-12-19T22:31:02.624Z",
+      "gitSha": "3fc402aa",
+      "deviceName": "Spielzimmer",
+      "deviceKind": "device",
+      "deviceId": "63279d5dda4654a947d3833529c86c98b05a483e"
     },
     {
       "scenario": "lobby-loading",
@@ -549,12 +809,12 @@
       "file": "tvos/lobby-random.webp",
       "w": 1280,
       "h": 720,
-      "bytes": 46604,
-      "capturedAt": "2026-12-11T15:01:14.646Z",
-      "gitSha": "a50fbf0d",
-      "deviceName": "TTP Shots Apple TV 4K",
-      "deviceKind": "simulator",
-      "deviceId": "A3B5B13E-6FAE-4BBA-B7DA-19FD840065E6"
+      "bytes": 61336,
+      "capturedAt": "2026-12-19T22:31:03.197Z",
+      "gitSha": "3fc402aa",
+      "deviceName": "Spielzimmer",
+      "deviceKind": "device",
+      "deviceId": "63279d5dda4654a947d3833529c86c98b05a483e"
     },
     {
       "scenario": "lobby-random",
@@ -565,6 +825,19 @@
       "bytes": 52270,
       "capturedAt": "2026-12-19T17:42:13.789Z",
       "gitSha": "ba8249b4"
+    },
+    {
+      "scenario": "lobby-seats",
+      "platform": "tvos",
+      "file": "tvos/lobby-seats.webp",
+      "w": 1280,
+      "h": 720,
+      "bytes": 63004,
+      "capturedAt": "2026-12-19T22:31:03.915Z",
+      "gitSha": "3fc402aa",
+      "deviceName": "Spielzimmer",
+      "deviceKind": "device",
+      "deviceId": "63279d5dda4654a947d3833529c86c98b05a483e"
     },
     {
       "scenario": "lobby-seats",
@@ -594,12 +867,12 @@
       "file": "tvos/lobby-tour.webp",
       "w": 1280,
       "h": 720,
-      "bytes": 46464,
-      "capturedAt": "2026-12-11T15:01:14.215Z",
-      "gitSha": "a50fbf0d",
-      "deviceName": "TTP Shots Apple TV 4K",
-      "deviceKind": "simulator",
-      "deviceId": "A3B5B13E-6FAE-4BBA-B7DA-19FD840065E6"
+      "bytes": 61366,
+      "capturedAt": "2026-12-19T22:31:03.046Z",
+      "gitSha": "3fc402aa",
+      "deviceName": "Spielzimmer",
+      "deviceKind": "device",
+      "deviceId": "63279d5dda4654a947d3833529c86c98b05a483e"
     },
     {
       "scenario": "lobby-tour",
@@ -610,6 +883,19 @@
       "bytes": 53764,
       "capturedAt": "2026-12-19T17:42:10.207Z",
       "gitSha": "ba8249b4"
+    },
+    {
+      "scenario": "lobby-track",
+      "platform": "tvos",
+      "file": "tvos/lobby-track.webp",
+      "w": 1280,
+      "h": 720,
+      "bytes": 60058,
+      "capturedAt": "2026-12-19T22:31:03.631Z",
+      "gitSha": "3fc402aa",
+      "deviceName": "Spielzimmer",
+      "deviceKind": "device",
+      "deviceId": "63279d5dda4654a947d3833529c86c98b05a483e"
     },
     {
       "scenario": "lobby-track",
@@ -674,12 +960,12 @@
       "file": "tvos/paused.webp",
       "w": 1280,
       "h": 720,
-      "bytes": 7144,
-      "capturedAt": "2026-12-11T15:01:17.421Z",
-      "gitSha": "a50fbf0d",
-      "deviceName": "TTP Shots Apple TV 4K",
-      "deviceKind": "simulator",
-      "deviceId": "A3B5B13E-6FAE-4BBA-B7DA-19FD840065E6"
+      "bytes": 36480,
+      "capturedAt": "2026-12-19T22:31:06.207Z",
+      "gitSha": "3fc402aa",
+      "deviceName": "Spielzimmer",
+      "deviceKind": "device",
+      "deviceId": "63279d5dda4654a947d3833529c86c98b05a483e"
     },
     {
       "scenario": "paused",
@@ -693,6 +979,19 @@
     },
     {
       "scenario": "paused-1p",
+      "platform": "tvos",
+      "file": "tvos/paused-1p.webp",
+      "w": 1280,
+      "h": 720,
+      "bytes": 32014,
+      "capturedAt": "2026-12-19T22:31:06.348Z",
+      "gitSha": "3fc402aa",
+      "deviceName": "Spielzimmer",
+      "deviceKind": "device",
+      "deviceId": "63279d5dda4654a947d3833529c86c98b05a483e"
+    },
+    {
+      "scenario": "paused-1p",
       "platform": "web",
       "file": "web/paused-1p.webp",
       "w": 1280,
@@ -700,6 +999,19 @@
       "bytes": 30640,
       "capturedAt": "2026-12-19T21:17:25.515Z",
       "gitSha": "987ac5df"
+    },
+    {
+      "scenario": "paused-3p",
+      "platform": "tvos",
+      "file": "tvos/paused-3p.webp",
+      "w": 1280,
+      "h": 720,
+      "bytes": 40032,
+      "capturedAt": "2026-12-19T22:31:06.494Z",
+      "gitSha": "3fc402aa",
+      "deviceName": "Spielzimmer",
+      "deviceKind": "device",
+      "deviceId": "63279d5dda4654a947d3833529c86c98b05a483e"
     },
     {
       "scenario": "paused-3p",
@@ -729,12 +1041,12 @@
       "file": "tvos/podium.webp",
       "w": 1280,
       "h": 720,
-      "bytes": 14348,
-      "capturedAt": "2026-12-11T15:01:18.682Z",
-      "gitSha": "a50fbf0d",
-      "deviceName": "TTP Shots Apple TV 4K",
-      "deviceKind": "simulator",
-      "deviceId": "A3B5B13E-6FAE-4BBA-B7DA-19FD840065E6"
+      "bytes": 39772,
+      "capturedAt": "2026-12-19T22:31:08.171Z",
+      "gitSha": "3fc402aa",
+      "deviceName": "Spielzimmer",
+      "deviceKind": "device",
+      "deviceId": "63279d5dda4654a947d3833529c86c98b05a483e"
     },
     {
       "scenario": "podium",
@@ -748,6 +1060,19 @@
     },
     {
       "scenario": "podium-1p",
+      "platform": "tvos",
+      "file": "tvos/podium-1p.webp",
+      "w": 1280,
+      "h": 720,
+      "bytes": 36506,
+      "capturedAt": "2026-12-19T22:31:08.522Z",
+      "gitSha": "3fc402aa",
+      "deviceName": "Spielzimmer",
+      "deviceKind": "device",
+      "deviceId": "63279d5dda4654a947d3833529c86c98b05a483e"
+    },
+    {
+      "scenario": "podium-1p",
       "platform": "web",
       "file": "web/podium-1p.webp",
       "w": 1280,
@@ -755,6 +1080,19 @@
       "bytes": 35054,
       "capturedAt": "2026-12-19T21:17:57.552Z",
       "gitSha": "987ac5df"
+    },
+    {
+      "scenario": "podium-crowded",
+      "platform": "tvos",
+      "file": "tvos/podium-crowded.webp",
+      "w": 1280,
+      "h": 720,
+      "bytes": 49900,
+      "capturedAt": "2026-12-19T22:31:09.245Z",
+      "gitSha": "3fc402aa",
+      "deviceName": "Spielzimmer",
+      "deviceKind": "device",
+      "deviceId": "63279d5dda4654a947d3833529c86c98b05a483e"
     },
     {
       "scenario": "podium-crowded",
@@ -768,6 +1106,19 @@
     },
     {
       "scenario": "race-1p",
+      "platform": "tvos",
+      "file": "tvos/race-1p.webp",
+      "w": 1280,
+      "h": 720,
+      "bytes": 30512,
+      "capturedAt": "2026-12-19T22:31:05.142Z",
+      "gitSha": "3fc402aa",
+      "deviceName": "Spielzimmer",
+      "deviceKind": "device",
+      "deviceId": "63279d5dda4654a947d3833529c86c98b05a483e"
+    },
+    {
+      "scenario": "race-1p",
       "platform": "web",
       "file": "web/race-1p.webp",
       "w": 1280,
@@ -778,6 +1129,19 @@
     },
     {
       "scenario": "race-2p",
+      "platform": "tvos",
+      "file": "tvos/race-2p.webp",
+      "w": 1280,
+      "h": 720,
+      "bytes": 40756,
+      "capturedAt": "2026-12-19T22:31:05.283Z",
+      "gitSha": "3fc402aa",
+      "deviceName": "Spielzimmer",
+      "deviceKind": "device",
+      "deviceId": "63279d5dda4654a947d3833529c86c98b05a483e"
+    },
+    {
+      "scenario": "race-2p",
       "platform": "web",
       "file": "web/race-2p.webp",
       "w": 1280,
@@ -785,6 +1149,19 @@
       "bytes": 38792,
       "capturedAt": "2026-12-19T19:27:42.804Z",
       "gitSha": "97b286ee"
+    },
+    {
+      "scenario": "race-3p",
+      "platform": "tvos",
+      "file": "tvos/race-3p.webp",
+      "w": 1280,
+      "h": 720,
+      "bytes": 63940,
+      "capturedAt": "2026-12-19T22:31:05.444Z",
+      "gitSha": "3fc402aa",
+      "deviceName": "Spielzimmer",
+      "deviceKind": "device",
+      "deviceId": "63279d5dda4654a947d3833529c86c98b05a483e"
     },
     {
       "scenario": "race-3p",
@@ -989,12 +1366,12 @@
       "file": "tvos/racing.webp",
       "w": 1280,
       "h": 720,
-      "bytes": 57004,
-      "capturedAt": "2026-12-11T15:01:15.483Z",
-      "gitSha": "a50fbf0d",
-      "deviceName": "TTP Shots Apple TV 4K",
-      "deviceKind": "simulator",
-      "deviceId": "A3B5B13E-6FAE-4BBA-B7DA-19FD840065E6"
+      "bytes": 65994,
+      "capturedAt": "2026-12-19T22:31:05.003Z",
+      "gitSha": "3fc402aa",
+      "deviceName": "Spielzimmer",
+      "deviceKind": "device",
+      "deviceId": "63279d5dda4654a947d3833529c86c98b05a483e"
     },
     {
       "scenario": "racing",
@@ -1024,12 +1401,12 @@
       "file": "tvos/racing-sidewinder.webp",
       "w": 1280,
       "h": 720,
-      "bytes": 57004,
-      "capturedAt": "2026-12-11T15:01:15.743Z",
-      "gitSha": "a50fbf0d",
-      "deviceName": "TTP Shots Apple TV 4K",
-      "deviceKind": "simulator",
-      "deviceId": "A3B5B13E-6FAE-4BBA-B7DA-19FD840065E6"
+      "bytes": 63984,
+      "capturedAt": "2026-12-19T22:31:05.606Z",
+      "gitSha": "3fc402aa",
+      "deviceName": "Spielzimmer",
+      "deviceKind": "device",
+      "deviceId": "63279d5dda4654a947d3833529c86c98b05a483e"
     },
     {
       "scenario": "racing-sidewinder",
@@ -1059,12 +1436,12 @@
       "file": "tvos/reconnect.webp",
       "w": 1280,
       "h": 720,
-      "bytes": 67528,
-      "capturedAt": "2026-12-11T15:01:17.970Z",
-      "gitSha": "a50fbf0d",
-      "deviceName": "TTP Shots Apple TV 4K",
-      "deviceKind": "simulator",
-      "deviceId": "A3B5B13E-6FAE-4BBA-B7DA-19FD840065E6"
+      "bytes": 80192,
+      "capturedAt": "2026-12-19T22:31:06.914Z",
+      "gitSha": "3fc402aa",
+      "deviceName": "Spielzimmer",
+      "deviceKind": "device",
+      "deviceId": "63279d5dda4654a947d3833529c86c98b05a483e"
     },
     {
       "scenario": "reconnect",
@@ -1078,6 +1455,19 @@
     },
     {
       "scenario": "reconnect-2p",
+      "platform": "tvos",
+      "file": "tvos/reconnect-2p.webp",
+      "w": 1280,
+      "h": 720,
+      "bytes": 53994,
+      "capturedAt": "2026-12-19T22:31:07.215Z",
+      "gitSha": "3fc402aa",
+      "deviceName": "Spielzimmer",
+      "deviceKind": "device",
+      "deviceId": "63279d5dda4654a947d3833529c86c98b05a483e"
+    },
+    {
+      "scenario": "reconnect-2p",
       "platform": "web",
       "file": "web/reconnect-2p.webp",
       "w": 1280,
@@ -1085,6 +1475,19 @@
       "bytes": 49482,
       "capturedAt": "2026-12-19T17:50:36.176Z",
       "gitSha": "ba8249b4"
+    },
+    {
+      "scenario": "reconnect-3p",
+      "platform": "tvos",
+      "file": "tvos/reconnect-3p.webp",
+      "w": 1280,
+      "h": 720,
+      "bytes": 68378,
+      "capturedAt": "2026-12-19T22:31:07.367Z",
+      "gitSha": "3fc402aa",
+      "deviceName": "Spielzimmer",
+      "deviceKind": "device",
+      "deviceId": "63279d5dda4654a947d3833529c86c98b05a483e"
     },
     {
       "scenario": "reconnect-3p",
@@ -1114,12 +1517,12 @@
       "file": "tvos/reconnect-solo.webp",
       "w": 1280,
       "h": 720,
-      "bytes": 40598,
-      "capturedAt": "2026-12-11T15:01:18.149Z",
-      "gitSha": "a50fbf0d",
-      "deviceName": "TTP Shots Apple TV 4K",
-      "deviceKind": "simulator",
-      "deviceId": "A3B5B13E-6FAE-4BBA-B7DA-19FD840065E6"
+      "bytes": 49842,
+      "capturedAt": "2026-12-19T22:31:07.064Z",
+      "gitSha": "3fc402aa",
+      "deviceName": "Spielzimmer",
+      "deviceKind": "device",
+      "deviceId": "63279d5dda4654a947d3833529c86c98b05a483e"
     },
     {
       "scenario": "reconnect-solo",
@@ -1149,12 +1552,12 @@
       "file": "tvos/reconnecting.webp",
       "w": 1280,
       "h": 720,
-      "bytes": 6840,
-      "capturedAt": "2026-12-11T15:01:17.593Z",
-      "gitSha": "a50fbf0d",
-      "deviceName": "TTP Shots Apple TV 4K",
-      "deviceKind": "simulator",
-      "deviceId": "A3B5B13E-6FAE-4BBA-B7DA-19FD840065E6"
+      "bytes": 36070,
+      "capturedAt": "2026-12-19T22:31:06.623Z",
+      "gitSha": "3fc402aa",
+      "deviceName": "Spielzimmer",
+      "deviceKind": "device",
+      "deviceId": "63279d5dda4654a947d3833529c86c98b05a483e"
     },
     {
       "scenario": "reconnecting",
@@ -1184,12 +1587,12 @@
       "file": "tvos/results.webp",
       "w": 1280,
       "h": 720,
-      "bytes": 12870,
-      "capturedAt": "2026-12-11T15:01:18.429Z",
-      "gitSha": "a50fbf0d",
-      "deviceName": "TTP Shots Apple TV 4K",
-      "deviceKind": "simulator",
-      "deviceId": "A3B5B13E-6FAE-4BBA-B7DA-19FD840065E6"
+      "bytes": 29780,
+      "capturedAt": "2026-12-19T22:31:07.929Z",
+      "gitSha": "3fc402aa",
+      "deviceName": "Spielzimmer",
+      "deviceKind": "device",
+      "deviceId": "63279d5dda4654a947d3833529c86c98b05a483e"
     },
     {
       "scenario": "results",
@@ -1203,6 +1606,19 @@
     },
     {
       "scenario": "results-1p",
+      "platform": "tvos",
+      "file": "tvos/results-1p.webp",
+      "w": 1280,
+      "h": 720,
+      "bytes": 28358,
+      "capturedAt": "2026-12-19T22:31:08.283Z",
+      "gitSha": "3fc402aa",
+      "deviceName": "Spielzimmer",
+      "deviceKind": "device",
+      "deviceId": "63279d5dda4654a947d3833529c86c98b05a483e"
+    },
+    {
+      "scenario": "results-1p",
       "platform": "web",
       "file": "web/results-1p.webp",
       "w": 1280,
@@ -1210,6 +1626,19 @@
       "bytes": 27538,
       "capturedAt": "2026-12-19T21:17:45.354Z",
       "gitSha": "987ac5df"
+    },
+    {
+      "scenario": "results-dnf",
+      "platform": "tvos",
+      "file": "tvos/results-dnf.webp",
+      "w": 1280,
+      "h": 720,
+      "bytes": 29476,
+      "capturedAt": "2026-12-19T22:31:08.875Z",
+      "gitSha": "3fc402aa",
+      "deviceName": "Spielzimmer",
+      "deviceKind": "device",
+      "deviceId": "63279d5dda4654a947d3833529c86c98b05a483e"
     },
     {
       "scenario": "results-dnf",
@@ -1255,6 +1684,19 @@
       "bytes": 275296,
       "capturedAt": "2026-12-19T19:29:48.275Z",
       "gitSha": "97b286ee"
+    },
+    {
+      "scenario": "type-proof",
+      "platform": "tvos",
+      "file": "tvos/type-proof.webp",
+      "w": 1280,
+      "h": 720,
+      "bytes": 19890,
+      "capturedAt": "2026-12-19T22:31:09.771Z",
+      "gitSha": "3fc402aa",
+      "deviceName": "Spielzimmer",
+      "deviceKind": "device",
+      "deviceId": "63279d5dda4654a947d3833529c86c98b05a483e"
     },
     {
       "scenario": "type-proof",

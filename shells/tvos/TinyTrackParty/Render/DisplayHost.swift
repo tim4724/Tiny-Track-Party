@@ -555,8 +555,8 @@ final class DisplayHost {
         case copying
         /// The picture is up and no build has been asked for yet.
         case raised
-        /// The build waits for one drawn frame, so the picture is on the glass
-        /// before the main thread blocks.
+        /// The build waits for the picture to be on the glass: a frame drawn under
+        /// the cover overtakes the turn that raised it, and the main thread blocks.
         case building
         /// The gate is held: the new scene draws under the picture until it is fit.
         case waiting
@@ -571,11 +571,11 @@ final class DisplayHost {
     /// The builds waiting for the cover to be on the glass (`awaitCover`).
     private var coverAwaiters: [CheckedContinuation<Void, Never>] = []
 
-    /// Display ticks the frozen surface stands before it is copied: the render
-    /// server is a frame or two behind the layer, so a copy taken at once is a
-    /// picture from just before the last one shown, and the scene jumped back
-    /// as the copy went up.
-    private static let copySettleTicks = 3
+    /// Display ticks for the glass to catch up: the render server is a frame or two
+    /// behind. A copy taken at once is a picture from just before the last one shown,
+    /// and the scene jumped back as the copy went up. And a frame drawn at once under
+    /// a new cover is shown before it: the lobby's picture stood under the race's HUD.
+    private static let glassTicks = 3
     /// How long a raised cover waits for a build to be asked for at all. From the
     /// build on the wait is the gate's (`ttp/still_gate.h`).
     private static let raisedSeconds = 3.0
@@ -671,7 +671,7 @@ final class DisplayHost {
     /// Every tick: the cover's own clockwork, up to the moment its build may run.
     private func stepCover() {
         switch coverState {
-        case .copying where coverTicks >= Self.copySettleTicks:
+        case .copying where coverTicks >= Self.glassTicks:
             // A COPY OF THE PIXELS, never `snapshotView`: that one stands on the
             // Metal layer's own drawable, which the new scene draws into again two
             // or three frames later, so the copy showed a frame of the new scene
@@ -685,7 +685,7 @@ final class DisplayHost {
             }
             lay(UIImageView(image: image), coverLift ?? .fade)
             enterCover(.building)
-        case .building where coverTicks > 0:
+        case .building where coverTicks >= Self.glassTicks:
             // THE ONE HOLD (`setPaused` only renews it). Taken anywhere else it could arm
             // the gate with no build behind it, and only the timeout would lift the cover.
             ttp_display_still_hold(CACurrentMediaTime() * 1000)
