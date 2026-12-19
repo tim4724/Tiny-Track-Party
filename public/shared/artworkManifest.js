@@ -178,7 +178,7 @@ export const ARTWORK = [
     from: 'split', drawnAt: 360, bake: 'npm run bake:shelf', note: 'The usual 2x-3x phone.' },
   { id: 'landing-1280', family: 'landing', file: 'brand/web/landing-1280.webp', w: 1280, h: 720,
     from: 'split', drawnAt: 360, bake: 'npm run bake:shelf',
-    note: 'The landing column at its widest (30rem) on a 3x phone.' }
+    note: 'The widest trailer preview on screens denser than 3x.' }
 ];
 
 // THE CAROUSEL'S SIZE, declared once. tvOS lays the Top Shelf carousel out in

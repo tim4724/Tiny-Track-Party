@@ -1,5 +1,6 @@
 import { pointsLabel } from '../shared/format.js';
-import { carImage, cupImage, trackImage } from '../shared/pitPass.js';
+import { carImage, cupImage, trackImage, trophyImage } from '../shared/pitPass.js';
+import { starRow } from '../shared/trackPicker.js';
 
 // The two full-screen overlays the race screen floats over the live 3D: the
 // countdown banner and the results board. Both PAINT A MODEL ANSWER and decide
@@ -130,7 +131,7 @@ let settledCb = null;
 
 // Capture the field at the flag. The settled callback prepares the next
 // circuit mid-cup or tells the phones the winner has been revealed.
-export function renderResults(view, colors, onSettled, { cars, track, nextTrackId, remainingMs } = {}) {
+export function renderResults(view, colors, onSettled, { cars, track, cup, nextTrackId, remainingMs } = {}) {
   const models = new Map();
   if (cars) for (const [id, car] of cars) models.set(String(id), car.carIndex);
   // Start loading during the finishing order so the miniature is ready
@@ -138,7 +139,7 @@ export function renderResults(view, colors, onSettled, { cars, track, nextTrackI
   const nextArt = view.intermission ? trackImage(nextTrackId) : null;
   // Standalone gallery cards have no advancing race or external clock.
   const end = performance.now() + (view.next?.secs || 0) * 1000;
-  const v = { ...view, models, track, nextArt, remainingMs: remainingMs ?? (() => end - performance.now()) };
+  const v = { ...view, models, track, cup, nextArt, remainingMs: remainingMs ?? (() => end - performance.now()) };
   cancelPhases();
   settledCb = onSettled || null;
   const root = el('results');
@@ -239,6 +240,12 @@ function buildRow(row, colors, i, v) {
   nm.textContent = row.name;
   if (row.medal) li.classList.add(`is-medal-${row.medal}`);
   if (row.medal || (!row.joining && !row.ai)) appendCar(li, v, row);
+  if (row.medal === 1 && !row.ai && v.cup) {
+    const award = document.createElement('div');
+    award.id = 'cup-award';
+    award.append(trophyImage(v.cup.id), starRow(3));
+    li.append(award);
+  }
   li.append(nm);
   // A bot says so in a small grey tag after its name rather than in the name.
   if (row.ai) {

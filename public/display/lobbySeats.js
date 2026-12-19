@@ -1,7 +1,7 @@
 // Shared by the room and the gallery. Seat order, connectivity, host and
 // model selection all come from the UI model.
 import { assetUrl } from '../shared/assetUrl.js';
-import { carImage, cupImage, trackImage } from '../shared/pitPass.js';
+import { carImage, cupImage, trackImage, trophyImage } from '../shared/pitPass.js';
 import { starRow, starCount, lockGlyph, schematicSvg } from '../shared/trackPicker.js';
 import { trackSchematic } from './NativeSchematic.js';
 import { seatGrid } from './NativeUiModel.js';
@@ -58,8 +58,10 @@ export function renderCupShelf(shelf, cups, stars) {
     const row = document.createElement('div');
     row.className = 'cup-shelf__row';
     row.dataset.cup = cup.id;
-    const model = cupImage(cup.id);
-    if (model) row.append(model);
+    const trophy = trophyImage(cup.id);
+    trophy.classList.add('cup-model');
+    trophy.classList.toggle('unearned', !cup.stars);
+    row.append(trophy);
     const name = label('cup-shelf__name', cup.name.replace(/ Cup$/, ''));
     name.append(label('cup-shelf__track', ''));
     row.append(name);

@@ -105,6 +105,7 @@ body:has(#lobby:not(.hidden)) :is(#scene,#lobby-diorama) {
 }
 .cup-shelf__row[aria-current] { background:var(--sky); border-radius:.6em; color:var(--turn-ink); }
 .cup-shelf__row .cup-model { width:100%; height:96%; min-height:0; }
+.cup-shelf__row .trophy.unearned { filter:brightness(0); opacity:.16; }
 .cup-shelf__track { display:block; font-size:.78em; font-weight:830; color:var(--ink-2); }
 .cup-shelf__row .starcount { font-size:.95em; gap:.28em; }
 .cup-shelf__row--locked { color:var(--ink-2); }
@@ -518,8 +519,8 @@ html.cam-free #scene { touch-action: none; }
 /* Keep the player's colour across the entire row, including its rank.
    CPUs use white in the table and blue-grey on the podium steps. */
 #results-list li {
-  display:flex; align-items:center; min-width:0; font-weight:960; color:black;
-  background:color-mix(in srgb,var(--c,white) 26%,white);
+  display:flex; align-items:center; min-width:0; font-weight:960; color:var(--ink);
+  background:color-mix(in srgb,var(--c,white) 40%,white);
   padding-right:1.15em; border-radius:.72em; gap:.77em;
 }
 #results-list li:not(.is-joining) { counter-increment:racer; }
@@ -530,7 +531,7 @@ html.cam-free #scene { touch-action: none; }
 #results-list li.is-joining { background:transparent; color:var(--ink-2); }
 #results-list li.is-joining::before { content:'+'; }
 .res-cpu { order:-1; text-align:center; font-size:1.1em; color:var(--ink-2); }
-#results-list :is(.res-cpu,img) { width:calc(6 * var(--u)); max-height:93%; flex:none; }
+#results-list :is(.res-cpu,.car-model) { width:calc(6 * var(--u)); max-height:93%; flex:none; }
 .res-name { font-size:1.97em; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; letter-spacing:-.03em; }
 .res-trail { display:flex; align-items:center; gap:.68em; font-size:1.91em; margin-left:auto; white-space:nowrap; font-variant-numeric:tabular-nums; }
 .res-trail > :empty { display:none; }
@@ -592,7 +593,9 @@ html.cam-free #scene { touch-action: none; }
   position:absolute; bottom:6.58em; width:31%; height:8.6em;
   padding:.55em 1.4em 0; border-radius:1.55em 1.55em .52em .52em;
   column-gap:1.3em; right:0;
-  --c:#8499b4;
+}
+.is-podium #results-list li[class*="is-medal-"]:has(.res-cpu) {
+  background:color-mix(in srgb,#8499b4 26%,white);
 }
 .is-podium #results-list li.is-medal-2 { left:0; height:9.55em; }
 .is-podium #results-list li.is-medal-1 { left:31.5%; width:37%; height:13.33em; }
@@ -602,11 +605,54 @@ html.cam-free #scene { touch-action: none; }
 .is-podium [class*="is-medal-"] .res-trail { font-size:1.65em; }
 .is-podium .is-medal-1 .res-name { font-size:3.18em; }
 .is-podium .is-medal-1 .res-trail { font-size:1.94em; }
-.is-podium #results-list li[class*="is-medal-"] img {
+.is-podium #results-list li[class*="is-medal-"] > .car-model {
   position:absolute; bottom:calc(100% - 1.24em); left:50%; translate:-50% 0;
   width:20.8em; max-height:none;
 }
-.is-podium #results-list li.is-medal-1 img { width:26.3em; }
+.is-podium #results-list li.is-medal-1 > .car-model { width:26.3em; }
+
+/* Keep the car and cup together. The cup stands slightly forward of
+   the rear wheel so its handle can overlap without hiding the driver. */
+.is-podium #results-list:has(#cup-award) li:is(.is-medal-2,.is-medal-3) { width:28%; }
+.is-podium #results-list:has(#cup-award) li > .car-model { filter:drop-shadow(0 .32em .16em #102a4926); }
+.is-podium #results-list li.is-medal-1:has(#cup-award) {
+  left:28.5%; width:43%; isolation:isolate;
+}
+.is-podium #results-list li.is-medal-1:has(#cup-award) > .car-model {
+  left:35.5%;
+}
+#cup-award {
+  position:absolute; width:12.8em; aspect-ratio:1;
+  bottom:calc(100% - 2.25em); right:2em; z-index:1;
+}
+#cup-award::before {
+  content:''; position:absolute; bottom:.02em; left:12%; width:76%; height:1.35em;
+  background:radial-gradient(ellipse,#12254850,transparent 71%);
+}
+#cup-award .trophy {
+  width:100%; display:block;
+  filter:drop-shadow(.12em .2em 0 #12254847);
+}
+/* Three solid stars crown a human champion's cup. The lower two
+   follow the handles, clear of the tallest rim (Playroom). */
+#cup-award .starrow {
+  position:absolute; bottom:91%; left:17%; width:66%;
+  justify-content:space-between; align-items:end; gap:0;
+}
+#cup-award .star { width:28%; height:auto; aspect-ratio:1; }
+#cup-award .star:first-child { rotate:-14deg; }
+#cup-award .star:nth-child(2) { width:37%; translate:0 -17%; }
+#cup-award .star:last-child { rotate:14deg; }
+#cup-award .starrow .star path { stroke:currentColor; stroke-width:1.2; }
+@media (prefers-reduced-motion:no-preference) {
+  #cup-award .star { animation:champion-star .32s .32s ease-out backwards; }
+  #cup-award .star:nth-child(2) { animation-delay:.58s; }
+  #cup-award .star:last-child { animation-delay:.45s; }
+  @keyframes champion-star {
+    from { transform:scale(0); }
+    55% { transform:scale(1.18); }
+  }
+}
 #results-confetti { display:none; }
 .is-podium #results-confetti {
   display:block; position:absolute; inset:0; z-index:-1; overflow:hidden; pointer-events:none;
@@ -717,111 +763,130 @@ html.chrome-idle #corner-btns { opacity: 0; pointer-events: none; }
 .link-status:empty { display: none; }
 .link-card .btn { min-width: 9em; }   /* the pause pair's size */
 
-/* ---- Device chooser / phone landing ---- the display URL opened on a
-   phone-sized screen (see #device-choice in index.html). Hidden by default; the
-   media query below surfaces it on cramped viewports until a choice is made.
-   Size-only triggers (no pointer/hover filters): the "run the big screen here
-   OR send it to one" fork applies to any small window, and continuing is one
-   tap away. main.js adds html.device-choice-dismissed on "continue" AND at boot
-   on big screens / dev surfaces, so a mid-session window resize can never
-   resurface the chooser over a live lobby or race.
-   A full-screen board, so it sits on paper; it scrolls, because a landscape
-   phone is under 400px tall and the pitch is not. */
+/* ---- Device chooser / phone landing ----
+   A small window gets the same choice as a phone. After boot, resizing
+   can never bring the chooser back over the live game (deviceChoice.js). */
 #device-choice {
-  display: none; position: fixed; inset: 0; z-index: 30;
-  justify-content: center;
-  overflow-x: hidden; overflow-y: auto; overscroll-behavior: contain;
-  background: var(--paper);
+  display:none; position:fixed; inset:0; z-index:30;
+  justify-content:center; align-items:flex-start;
+  overflow:auto; overscroll-behavior:contain;
+  background:var(--paper);
+  -webkit-text-size-adjust:100%;
+  -webkit-tap-highlight-color:transparent;
 }
 .landing {
-  display: flex; flex-direction: column; align-items: center; text-align: center;
-  gap: 1.1rem; width: 100%; max-width: 30rem; min-height: 100%;
-  padding: 2rem 1.2rem 0;
-  margin: auto 0;   /* centred when it fits, top-aligned scroll when it does not */
+  width:min(92%, 24rem); min-height:100%; text-align:center;
+  display:grid; grid-template-columns:100%; grid-template-rows:1fr auto;
+  padding:2.5vh 0 max(3.5vh, env(safe-area-inset-bottom));
+  gap:1rem; color:var(--ink-2);
 }
-/* No blue tap flash on the phone page: every control here shows its own press
-   (the controller page does the same). */
-#device-choice * { -webkit-tap-highlight-color: transparent; }
+.landing__main, .landing__intro, .landing__options {
+  display:grid; grid-template-columns:100%; justify-items:center; align-content:center;
+}
+.landing__main { gap:7.5vh; }
+.landing__intro { width:100%; gap:2.3vh; }
+.landing__wordmark { margin:0 0 2.6vh; width:min(72%, 34vh); }
 
-.landing__ground {
-  position: relative; z-index: 0;
-  width: 100vw; margin-top: auto;
-  display: flex; flex-direction: column; align-items: center; gap: 1.1rem;
-  padding: 1.2rem;
+/* The race fills the opening in the TV. The two tilt controllers and
+   the TV frame share one drawing, so they scale with the picture. */
+.landing__demo {
+  position:relative; width:min(100%, 46vh); aspect-ratio:360/222;
+  border:0; padding:0; background:none; cursor:pointer;
 }
-.landing__wordmark { width:68%; flex:none; margin:0; }
-.landing__tag { text-wrap: balance; margin: 0; color: var(--ink-2); font-weight: 700; font-size: 1.05rem; max-width: 22rem; }
-
-/* The picture is the trailer's play button: a die-cut sticker with a hard
-   shadow and a slight tilt the other way from the wordmark. */
-.landing__hero {
-  position: relative; display: block; width: 100%;
-  padding: 0; border: 0; border-radius: var(--r-lg);
-  overflow: hidden; background: var(--ink);
-  box-shadow: var(--shadow-card);
-  cursor: pointer;
+.landing__demo picture { position:absolute; width:80%; top:3.15%; left:10%; background:var(--ink); }
+.landing__demo img { display:block; width:100%; height:auto; }
+.landing__demo::before {
+  content:''; position:absolute; inset:0; z-index:1;
+  background:url('../assets/pit-pass/race-setup.svg') center / contain no-repeat;
 }
-.landing__hero picture, .landing__hero img { display: block; width: 100%; height: auto; }
-/* A narrow screen gives the picture most of its width back: it bleeds into
-   the side padding. */
-@media (max-width: 30rem) { .landing__hero { width: calc(100% + 1.2rem); } }
-/* The disc is the picture's push-button, an ACTION: squashed and darkened
-   while the picture is pressed (theme.css .btn has the press timing's
-   reasoning). */
 .landing__play {
-  position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%);
-  display: grid; place-items: center;
-  width: 3.6rem; height: 3.6rem;
-  border-radius: var(--r-pill);
-  background: var(--red);
-  transition: transform var(--press-up) ease, filter var(--press-up) ease;
+  position:absolute; top:39.6%; left:50%; translate:-50% -50%;
+  display:grid; place-items:center; width:14%; aspect-ratio:1;
+  border-radius:50%; background:white; transition:transform var(--press-up) ease;
 }
-.landing__hero:active .landing__play {
-  transform: translate(-50%, -50%) scale(0.94); filter: brightness(0.9);
-  transition: none;
+.landing__play::before, .landing__facts span + span::before {
+  content:''; flex:none; width:1.28em; aspect-ratio:1;
+  background:currentColor;
+  -webkit-mask:var(--icon) center / contain no-repeat;
+  mask:var(--icon) center / contain no-repeat;
 }
-.landing__hero:focus-visible { outline: var(--focus-ring); outline-offset: 4px; }
-.landing__play svg { width: 1.9rem; height: 1.9rem; fill: #fff; }
+.landing__play::before { width:48%; color:var(--red); --icon:url('../assets/pit-pass/play.svg'); }
+.landing__demo:active .landing__play { transform:scale(.92); transition:none; }
+.landing__demo:focus-visible, .landing__continue:focus-visible { outline:var(--focus-ring); outline-offset:3px; }
 
-/* The three steps: white sticker rows (.card), each led by a numbered disc in
-   the next chrome colour. */
-.landing__steps {
-  display: flex; flex-direction: column; gap: 0.65rem;
-  width: 100%; margin: 0.3rem 0 0; padding: 0; list-style: none; text-align: left;
+.landing__facts, .landing__facts span {
+  display:flex; align-items:center; justify-content:center; gap:.4em; margin:0;
 }
-.landing__step {
-  display: flex; align-items: center; gap: 0.75rem;
-  padding: 0.6rem 0.9rem 0.6rem 0.6rem;
-  box-shadow: var(--shadow-pop);
-}
-.landing__step > span:last-child { display: flex; flex-direction: column; }
-.landing__step strong { font-family: var(--font-display); font-weight: 700; font-size: 1.05rem; color: var(--ink); }
-.landing__step strong + span { font-weight: 700; font-size: 0.85rem; color: var(--ink-2); }
-.landing__num {
-  flex: none; display: grid; place-items: center;
-  width: 2.4rem; height: 2.4rem;
-  border-radius: var(--r-pill);
-  background: var(--num); color: #fff;
-  font-family: var(--font-display); font-weight: 700; font-size: 1.2rem;
-}
-.landing__step:nth-child(1) { --num: var(--red); }
-.landing__step:nth-child(2) { --num: var(--green); }
-.landing__step:nth-child(3) { --num: var(--blue); }
+.landing__facts { font-size:clamp(.8rem, 3.9vw, 1rem); font-weight:900; letter-spacing:-.025em; gap:.9em; }
+.landing__facts svg { width:1.35em; }
+.landing__facts span + span { padding-left:.9em; border-left:1px solid #afc1d8; }
+.landing__facts span + span::before { --icon:url('../assets/pit-pass/phone.svg'); }
 
-.landing__share { display: flex; flex-direction: column; gap: 0.15rem; width: 100%; margin-top: 0.4rem; text-transform: none; }
-.landing__host { font-size: 1.2rem; overflow-wrap: anywhere; }
-.landing__share-sub { font-size: 0.85rem; opacity: 0.9; }
+.landing__options { width:100%; gap:1vh; }
+.landing .landing__share {
+  width:100%; display:flex; justify-content:space-between; align-items:center; gap:.35rem;
+  padding:.42rem .42rem .42rem .75rem; border-radius:1.15rem; background:white;
+  border:var(--pp-border); text-align:left; font-size:clamp(.8rem, 4.05vw, 1.06rem);
+}
+#device-share-host { overflow-wrap:anywhere; }
+.landing__action, .landing__continue {
+  display:flex; align-items:center; justify-content:center; gap:.45em; min-height:2.85rem;
+}
+.landing__action {
+  flex:none; width:5.7em; background:var(--green); color:#0c3034;
+  text-align:center; border-radius:.8rem;
+}
+.landing__action svg { flex:none; width:1.08em; }
+.landing__action.has-feedback svg { display:none; }
 .landing__continue {
-  background: none; border: 0; padding: 0.3rem;
-  font: inherit; font-weight: 700; color: var(--ink);
-  text-decoration: underline; text-underline-offset: 3px; text-decoration-thickness: 2px;
-  cursor: pointer;
+  background:none; border:0; padding:0 .6rem; color:var(--ink); cursor:pointer;
+  font:1000 1.08rem/1.1 var(--font-display); letter-spacing:-.025em;
 }
-.landing__contact { margin: .4rem 0 0; }
-.landing__foot { margin-top: 0.2rem; }
+.landing__continue svg { width:1.2em; color:var(--red); }
+.landing__continue:active { color:var(--blue); }
+.landing__links {
+  display:flex; flex-wrap:wrap; justify-content:center; align-items:center;
+  gap:0 1em; font-size:clamp(.73rem, 3.2vw, .82rem);
+}
+.landing__links .site-foot { display:contents; font-size:inherit; }
+.landing__links a { padding-block:.35rem; text-decoration:none; white-space:nowrap; }
+
+@media (max-height: 39rem) {
+  .landing { gap:.5rem; }
+}
+
+@media (max-width: 22rem) {
+  .landing__facts { font-size:4vw; gap:.65em; }
+  .landing__facts span + span { padding-left:.65em; }
+  .landing .landing__share { font-size:3.98vw; padding-left:.55rem; }
+  .landing__links { max-width:13rem; justify-self:center; }
+}
+
+/* The trailer spans the left column. Keep the title, player details
+   and both actions together on the right, with the footer below both. */
+@media (min-width: 34rem) and (orientation: landscape) {
+  .landing { width:min(93%, 52rem); gap:2vh; padding-block:4vh max(2vh, env(safe-area-inset-bottom)); }
+  .landing__main { grid-template-columns:48% 48%; justify-content:space-between; gap:0; align-items:center; }
+  .landing__intro { display:contents; }
+  .landing__demo { grid-area:1 / 1 / 4; width:min(100%, 120vh); }
+  .landing__wordmark { grid-area:1 / 2; width:min(54%, 60vh); margin-bottom:5vh; }
+  .landing__facts { grid-area:2 / 2; margin-bottom:8vh; font-size:clamp(.69rem, 1.75vw, .94rem); }
+  .landing__options { grid-area:3 / 2; gap:2.5vh; }
+  .landing .landing__share { font-size:clamp(.68rem, 1.9vw, 1.06rem); padding-left:.55rem; }
+  .landing__links { gap:1.6em; font-size:clamp(.73rem, 1.7vw, .82rem); }
+}
+
+/* Leave the tap targets at full size when browser bars shorten the screen. */
+@media (min-width: 34rem) and (max-height: 20rem) {
+  .landing__wordmark { width:min(54%, 46vh); margin-bottom:3vh; }
+  .landing__facts { margin-bottom:4vh; }
+  .landing__options { gap:1vh; }
+}
 
 @media (max-width: 700px), (max-height: 500px) {
   html:not(.device-choice-dismissed) #device-choice { display: flex; }
+  /* Keep the underlying New Game and Trailer buttons out of the tab order. */
+  html:not(.device-choice-dismissed) #welcome { visibility:hidden; }
 }
 
 /* ---- Motion: sticker slap-ins (sticker-slap keyframes in theme.css) ----
@@ -930,8 +995,3 @@ html.chrome-idle #corner-btns { opacity: 0; pointer-events: none; }
 }
 #pause-track, .link-status { font-size:1.88em; margin:0 0 .76em; color:var(--ink-2); font-weight:830; }
 .pause-card .btn, .link-card .btn { font-size:1.74em; }
-
-.landing .landing__hero { border-radius:1.3rem; box-shadow:none; transform:none; }
-.landing .landing__step { background:none; padding-block:0; }
-.landing .landing__play { background:white; }
-.landing .landing__play svg { fill:var(--ink); }

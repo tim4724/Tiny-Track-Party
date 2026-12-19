@@ -1,7 +1,7 @@
 import { assetUrl } from './shared/assetUrl.js';
 import { CAROUSEL_SIZE, SHELF_FRAMES } from './shared/artworkManifest.js';
 import { CUPS, TRACK_LIST } from './shared/tracks.js';
-import { trackImage } from './shared/pitPass.js';
+import { trackImage, trophyImage } from './shared/pitPass.js';
 import { zipStored } from './gallery-zip.js';
 
 const artUrl = (file) => assetUrl(`/assets/artwork/${file}`);
@@ -326,18 +326,84 @@ function renderTracks() {
   });
 }
 
+function trophyLink(id, name) {
+  const link = element('a');
+  const image = trophyImage(id);
+  link.href = image.src;
+  link.target = '_blank';
+  link.rel = 'noopener';
+  link.setAttribute('aria-label', `Open ${name} trophy SVG`);
+  link.append(image);
+  return link;
+}
+
+function renderTrophies() {
+  const dialog = $('trophy-preview');
+  const screen = $('trophy-screen');
+  const track = $('trophy-track');
+  const players = $('trophy-players');
+  const place = $('trophy-place');
+  const frame = element('iframe');
+  function preview() {
+    // Drop the previous browsing context so changing tracks doesn't add
+    // history entries between artwork tabs.
+    frame.remove();
+    place.hidden = screen.value !== 'podium';
+    const params = new URLSearchParams({ scenario: screen.value, track: track.value, players: players.value });
+    if (screen.value === 'countdown') {
+      params.set('countdown', '0');
+      params.set('hud', '0');
+    } else if (screen.value === 'podium') params.set('place', place.value);
+    else params.set('picked', 'cup');
+    frame.title = screen.selectedOptions[0].textContent;
+    frame.src = '/?' + params;
+    dialog.append(frame);
+  }
+  function open(view, id) {
+    screen.value = view;
+    track.value = id;
+    dialog.showModal();
+    preview();
+  }
+  dialog.addEventListener('change', preview);
+  dialog.addEventListener('close', () => frame.remove());
+  $('trophy-lobby').addEventListener('click', () => open('lobby', track.value));
+  for (const cup of CUPS) {
+    const group = element('optgroup');
+    group.label = cup.name;
+    for (const { id, name } of TRACK_LIST.filter(t => t.cup === cup.id)) {
+      group.append(new Option(name, id));
+    }
+    track.append(group);
+    const card = element('section');
+    const link = trophyLink(cup.id, cup.name);
+    card.append(element('h3', cup.name), link,
+      button('View podium', () => open('podium', cup.tracks[0]), `View podium for ${cup.name}`),
+      button('View finish line', () => open('countdown', cup.tracks[0]), `View finish line for ${cup.name}`));
+    $('trophy-cups').append(card);
+  }
+  $('trophy-shared').prepend(trophyLink('tour', 'World Tour and Random'));
+}
+
 // Keep the editor mounted when switching views so unsaved picks survive.
 let gameplayLoaded = false;
 function showArtwork() {
-  const tracks = location.hash === '#tracks';
-  $('track-artwork').hidden = !tracks;
-  $('gameplay-artwork').hidden = tracks;
+  const view = ['#tracks', '#trophies', '#podiums'].includes(location.hash) ? location.hash : '#gameplay';
+  $('podium-artwork').hidden = view !== '#podiums';
+  if (view === '#podiums') {
+    import('./gallery-podium.js').catch(error => status('podium-status', error.message, true));
+  } else $('podium-detail').close();
+  $('track-artwork').hidden = view !== '#tracks';
+  $('trophy-artwork').hidden = view !== '#trophies';
+  $('gameplay-artwork').hidden = view !== '#gameplay';
+  if (view !== '#trophies') $('trophy-preview').close();
   for (const link of document.querySelectorAll('.artwork-nav a')) {
-    if (link.pathname === location.pathname && (link.hash === '#tracks') === tracks) link.setAttribute('aria-current', 'page');
+    if (link.hash === view) link.setAttribute('aria-current', 'page');
     else link.removeAttribute('aria-current');
   }
-  if (tracks && !$('track-cups').childElementCount) renderTracks();
-  if (!tracks && !gameplayLoaded) {
+  if (view === '#tracks' && !$('track-cups').childElementCount) renderTracks();
+  if (view === '#trophies' && !$('trophy-cups').childElementCount) renderTrophies();
+  if (view === '#gameplay' && !gameplayLoaded) {
     gameplayLoaded = true;
     loadGameplay();
   }

@@ -506,7 +506,6 @@ function applyLivery() {
 function renderLobby() {
   maybeAutoSelectMode();    // host: leave the display's plain diorama for the 3D preview right away
   el('me-name').textContent = myName || 'Racer';
-  el('lobby').classList.toggle('is-host', amHost);
   renderLobbyPage();
   buildCarPicker({ gridEl: el('carpick'), selected: myCarIndex, onPick: chooseCar, canPick: !amReady, cars: carCatalog });
   renderModePicker();
