@@ -302,6 +302,9 @@ Two consequences:
   second value here**: if a rect needs the surface size to mean something, the
   bug is one recomposition away.
 
+The full-screen boards (lobby, results) are authored for a 16:9 window only; the
+race HUD follows the window's aspect.
+
 ## The HUD
 
 Everything `ttp_display.h` and `RaceHUDView.swift` say, and they say the same
