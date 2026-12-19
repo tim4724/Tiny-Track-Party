@@ -58,6 +58,14 @@
 // test; until then the numbers are pinned to the web's, which is the one a
 // designer tunes.
 //
+// Three numbers, each beside the board in ResultsScreen.kt and ResultsView.swift:
+// the tally's share (`TALLY_OF_PHASE` / `tallyOfPhase`), the cut's share
+// (`FADE_OF_PHASE` / `fadeOfPhase`), and the pause between the settled totals
+// and the settled callback (`SETTLE_DELAY_MS` / `settleDelayMs`), which the web
+// spells as the delay of `setTimeout(notifySettled, …)`. The Toy Box shells have
+// no settle pause, so that one is checked only where a shell declares it until
+// the Pit Pass boards land on both.
+//
 // ---------------------------------------------------------------------------
 // 4. A SNAPSHOT FIELD ONE SHELL DOES NOT PUBLISH.
 //
@@ -192,25 +200,34 @@ test('every TV shell acts on every controller verdict the web acts on', () => {
   }
 });
 
-test('every shell paces the points tally by the same number', () => {
-  // Read off the web, never typed here, so retuning the tally needs no test edit.
+test('every shell paces the cup board by the same numbers', () => {
+  // Read off the web, never typed here, so retuning the board needs no test edit.
   const WEB = 'public/display/raceOverlays.js';
-  const m = /const TALLY_OF_PHASE = ([\d.]+);/.exec(shell(WEB));
-  assert.ok(m, `${WEB} no longer states the tally's share of phase 1 — has the board been rewritten?`);
-  const want = Number(m[1]);
-
-  for (const [file, re] of [
-    ['shells/tvos/TinyTrackParty/Screens/ResultsView.swift', /tallyOfPhase = ([\d.]+)/],
-    ['shells/androidtv/app/src/main/kotlin/games/paperballoon/tinytrack/ResultsScreen.kt', /TALLY_OF_PHASE = ([\d.]+)/],
+  const TVOS = 'shells/tvos/TinyTrackParty/Screens/ResultsView.swift';
+  const ANDROID = 'shells/androidtv/app/src/main/kotlin/games/paperballoon/tinytrack/ResultsScreen.kt';
+  for (const { what, web, tvos, android, sinceToyBox } of [
+    { what: 'tally share', sinceToyBox: true, web: /const TALLY_OF_PHASE = ([\d.]+);/,
+      tvos: /tallyOfPhase = ([\d.]+)/, android: /TALLY_OF_PHASE = ([\d.]+)/ },
+    { what: 'cut share', sinceToyBox: true, web: /const FADE_OF_PHASE = ([\d.]+);/,
+      tvos: /fadeOfPhase = ([\d.]+)/, android: /FADE_OF_PHASE = ([\d.]+)/ },
+    { what: 'settle pause', sinceToyBox: false, web: /setTimeout\(notifySettled, (\d+)\)/,
+      tvos: /settleDelayMs(?::\s*\w+)? = (\d+)/, android: /SETTLE_DELAY_MS(?::\s*\w+)? = (\d+)/ },
   ]) {
-    const src = shell(file);
-    if (!src) continue;
-    const got = re.exec(src);
-    assert.ok(got, `${file}: could not read its tally share — the anchor has moved`);
-    assert.equal(Number(got[1]), want,
-      `${file}'s tally share is ${got[1]} but ${WEB} says ${want} — `
-      + 'the tally is one rule, and a shell that has drifted counts a cup out '
-      + 'at a speed nobody chose');
+    const m = web.exec(shell(WEB));
+    assert.ok(m, `${WEB} no longer states the board's ${what}: has the board been rewritten?`);
+    const want = Number(m[1]);
+
+    for (const [file, re] of [[TVOS, tvos], [ANDROID, android]]) {
+      const src = shell(file);
+      if (!src) continue;
+      const got = re.exec(src);
+      if (!got && !sinceToyBox) continue;
+      assert.ok(got, `${file}: could not read its ${what}: the anchor has moved`);
+      assert.equal(Number(got[1]), want,
+        `${file}'s ${what} is ${got[1]} but ${WEB} says ${want}. `
+        + 'The board is one rule, and a shell that has drifted plays a cup out '
+        + 'at a speed nobody chose');
+    }
   }
 });
 
