@@ -211,7 +211,7 @@ struct RaceResultsView: View {
     }
 
     /// `GameCoordinator.armResults` decodes the winner's car at it.
-    static let featureWidth: CGFloat = 614.4
+    nonisolated static let featureWidth: CGFloat = 614.4
 
     /// The winner's car, then the course to come.
     private var feature: Image? {
@@ -531,8 +531,6 @@ private struct Podium: View {
     }
     /// How far a car's picture reaches down over its step.
     private static let sink: CGFloat = 23.8
-    /// Room at a step's sides for what hangs over them: flattening cuts at the frame.
-    private static let overhang: CGFloat = 24
     private static let award: CGFloat = 245.8
     /// The trophy's corner, from the first step's and its car's top.
     private static let awardAt = CGSize(width: 392.8, height: 94.2)
@@ -564,21 +562,20 @@ private struct Podium: View {
 
             ForEach(rows, id: \.element.id) { i, row in
                 if let medal = row.medal, let step = steps[medal] {
+                    // NOT flattened, as a row of the list is: these are the boards' largest
+                    // pieces, and nothing races behind them for the copies to save.
                     self.step(row, medal, step)
-                        .padding(.horizontal, Self.overhang)
-                        .drawingGroup()
-                        // Outside it, or every frame of the pop would flatten the step anew.
                         .overlay(alignment: .topLeading) {
                             if medal == 1, trophy != nil {
                                 ChampionStars()
                                     .frame(width: Self.award, height: Self.award)
-                                    .offset(x: Self.overhang + Self.awardAt.width, y: Self.awardAt.height)
+                                    .offset(x: Self.awardAt.width, y: Self.awardAt.height)
                             }
                         }
                         // About the step's own middle, as the car hangs off it.
                         .modifier(Slap(delay: Slap.row(i), anchor:
                             UnitPoint(x: 0.5, y: 1 - step.height / 2 / Self.tall(step))))
-                        .offset(x: step.x - Self.overhang, y: Self.stepsFoot - Self.tall(step))
+                        .offset(x: step.x, y: Self.stepsFoot - Self.tall(step))
                 }
             }
 
@@ -591,7 +588,6 @@ private struct Podium: View {
                            height: height)
                     .background(RoundedRectangle(cornerRadius: crowded ? 11 : 13.8, style: .circular)
                         .fill(row.tint ?? (row.joining ? .clear : .white)))
-                    .drawingGroup()
                     .modifier(Slap(delay: Slap.row(i)))
                     .offset(x: x, y: Self.cardsFoot - height)
             }
