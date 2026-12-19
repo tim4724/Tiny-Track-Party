@@ -100,6 +100,10 @@ Open `/?scenario=chain&players=3` for the automatic welcome, lobby, four races a
 
 ## Artwork
 
+Open `/gallery-artwork.html#trophies` to compare the cup drawings on light and dark backgrounds. Select a trophy to open its SVG. **View lobby** shows a partially filled collection. **View podium** lets you change the best human finish. **View finish line** shows the banner from the starting grid. All three previews support one to four players and leave saved progress alone.
+
+Open `/gallery-artwork.html#podiums` to compare the same cup podium with the best human in first through fourth place. Only a human champion receives the cup trophy and three stars. The lobby shows saved progress for every cup.
+
 The finish gates and controller use the same cup drawings in `public/assets/pit-pass/trophies/`. After editing a trophy, run `node scripts/gen-cup-trophies.mjs` to rebuild the gate meshes, then `native/scripts/build-runtime-web.sh` to include them in the browser engine. Use a 200 × 200 viewBox with solid fills and simple strokes. The `data-rim` color sets the edge of the finish plate.
 
 Open `/gallery-artwork.html` to browse the selected gameplay screenshots by biome. On localhost, **Next 10 random screenshots** and **Find new shots** swap in batches prepared in the background. **Find new shots** prioritizes uncaptured combinations of track, split-screen layout and camera angle, using both the saved gallery and local captures. Add the candidates you want and click **Save gallery**.

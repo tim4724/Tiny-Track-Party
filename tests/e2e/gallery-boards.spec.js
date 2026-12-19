@@ -17,7 +17,7 @@
 // than only inspecting where it lands, because the phases share every element —
 // a board stuck on phase 1, or one that skipped straight to phase 2, differs
 // from a correct one only in TIME.
-const { test, expect } = require('./helpers');
+const { test, expect, expectedTint } = require('./helpers');
 
 // The overlay is painted synchronously once the wasm is up, so waiting for the
 // title to be non-empty is enough — no scene boot involved.
@@ -103,8 +103,9 @@ test('gallery results board: plain finishes plus the joining row, beside the win
   const racers = page.locator('#results-list li:not(.is-joining):not(:has(.res-cpu))');
   const fills = await racers.evaluateAll(rows => rows.map(row => getComputedStyle(row).backgroundColor));
   expect(new Set(fills).size).toBe(3);
+  expect(fills[0]).toBe(await expectedTint(racers.first(), 'var(--c)', 40));
   await expect(racers.first().locator('.res-name')).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
-  await expect(racers.first().locator('.res-time')).toHaveCSS('color', 'rgb(0, 0, 0)');
+  await expect(racers.first().locator('.res-time')).toHaveCSS('color', 'rgb(18, 37, 72)');
   await expect(page.locator('#results-list li.is-joining')).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
   const positions = await page.locator('#results-list li').evaluateAll(rows =>
     rows.map(row => row.getBoundingClientRect().toJSON()));
@@ -122,6 +123,7 @@ test('gallery results board: plain finishes plus the joining row, beside the win
   await expect(page.locator('#results-list li .res-pts')).toHaveCount(8);
   await expect(page.locator('#results-list li .res-pts')).toHaveText(new Array(8).fill(''));
   await expect(page.locator('#results-sub')).toBeHidden();
+  await expect(page.locator('#cup-award')).toBeHidden();
 });
 
 test('gallery cup intermission: the race board becomes the cup table', async ({ page }) => {
@@ -151,6 +153,7 @@ test('gallery cup intermission: the race board becomes the cup table', async ({ 
 
   // PHASE 2 — the cup table. "Standings" is only reachable with a series.
   await settled(page, 'Standings');
+  await expect(page.locator('#cup-award')).toBeHidden();
   await expect(page.locator('#results-feature .track-model')).toHaveAttribute('src', /tracks\/driftwood\.webp$/);
   await expect(page.locator('#results-list li .res-pts').first()).toHaveText(/\d+ pts/);
   // NEITHER RACE NUMBER SURVIVES ONTO THE CUP TABLE, and they leave by different
@@ -206,10 +209,20 @@ test('gallery cup intermission: the race board becomes the cup table', async ({ 
   expect(listBox).toBe(p1.listBox);
 });
 
+test('CPU podium steps keep their neutral blue-grey fill', async ({ page }) => {
+  await page.goto('/?scenario=podium&players=1&track=tidepool&seed=1');
+  await expect(page.locator('#results')).toHaveClass(/is-podium/, { timeout: 30000 });
+  const steps = page.locator('#results-list li[class*="is-medal-"]:has(.res-cpu)');
+  await expect(steps).toHaveCount(2);
+  const neutral = await expectedTint(steps.first(), '#8499b4', 26);
+  await expect(steps.first()).toHaveCSS('background-color', neutral);
+  await expect(steps.last()).toHaveCSS('background-color', neutral);
+});
+
 test('gallery cup podium: the last race goes straight to the winner with final scores', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'no-preference' });
   await recordFirstPaint(page);
-  await page.goto('/?scenario=podium&players=4');
+  await page.goto('/?scenario=podium&players=4&track=powder&place=2');
   // A podium opens on its race like any other cup board; only phase 2 celebrates.
   const p1 = await firstBoard(page);
   expect(p1.title).toBe('Race times');
@@ -222,6 +235,9 @@ test('gallery cup podium: the last race goes straight to the winner with final s
     () => /CHAMPS!$/.test(document.getElementById('results-title')?.textContent || ''),
     null, { timeout: 30000 });
   await expect(page.locator('#results')).toHaveClass(/is-podium/);
+  await expect(page.locator('#results-title')).toHaveText('Snow Cup CHAMPS!');
+  await expect(page.locator('.is-medal-1 .res-cpu')).toHaveCount(1);
+  await expect(page.locator('#results .trophy, #results .starrow')).toHaveCount(0);
   expect(await page.evaluate(() => window.__boardTitles)).toEqual(['Race times', expect.stringMatching(/CHAMPS!$/)]);
   await expect(page.locator('#results-list .res-pts')).toHaveText(Array(8).fill(/^\d+ pts?$/));
   await expect(page.locator('#results-list .res-gain')).toHaveCount(0);
@@ -248,21 +264,23 @@ test('gallery cup podium: the last race goes straight to the winner with final s
   await expect(page.locator('#results-list li').first()).toHaveClass(/is-medal-1/);
   await expect(page.locator('#results-list li.is-medal-2')).toHaveCount(1);
   await expect(page.locator('#results-list li.is-medal-3')).toHaveCount(1);
-  // The step inherits the player's colour, while rank, name and score stay black.
+  // The step inherits the player's colour, while rank, name and score stay navy.
   const palette = await page.locator('#results-list').evaluate(list => {
     const winner = list.querySelector('.is-medal-1');
     const runnerUp = list.querySelector('.is-medal-2');
-    const original = winner.style.getPropertyValue('--c');
-    const before = getComputedStyle(winner).backgroundColor;
-    winner.style.setProperty('--c', runnerUp.style.getPropertyValue('--c'));
-    const after = getComputedStyle(winner).backgroundColor;
-    winner.style.setProperty('--c', original);
-    return { before, after, second: getComputedStyle(runnerUp).backgroundColor,
+    // The CPU champion stays neutral. Compare the two human steps.
+    const third = list.querySelector('.is-medal-3');
+    const original = runnerUp.style.getPropertyValue('--c');
+    const before = getComputedStyle(runnerUp).backgroundColor;
+    runnerUp.style.setProperty('--c', third.style.getPropertyValue('--c'));
+    const after = getComputedStyle(runnerUp).backgroundColor;
+    runnerUp.style.setProperty('--c', original);
+    return { before, after, comparison: getComputedStyle(third).backgroundColor,
       rank: getComputedStyle(winner, '::before').color };
   });
-  expect(palette.after).toEqual(palette.second);
+  expect(palette.after).toEqual(palette.comparison);
   expect(palette.after).not.toEqual(palette.before);
-  expect(palette.rank).toBe('rgb(0, 0, 0)');
+  expect(palette.rank).toBe('rgb(18, 37, 72)');
   await expect(page.locator('.is-medal-1 .res-name')).toHaveCSS('color', palette.rank);
   await expect(page.locator('.is-medal-1 .res-pts')).toHaveCSS('color', palette.rank);
   // A finished cup queues nothing.

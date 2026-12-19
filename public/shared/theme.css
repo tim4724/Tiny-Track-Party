@@ -601,7 +601,7 @@ body {
 /* The phone gets its player colour from --car, the display from --c.
    The floating tag needs the same fill on its pointer and its badge. */
 .driver-badge, .driver-chip, .name-tag {
-  --driver-fill:color-mix(in srgb,var(--c,var(--car,white)) 75%,white);
+  --driver-fill:color-mix(in srgb,var(--c,var(--car,white)) 82%,white);
 }
 .driver-badge, .driver-chip {
   display:block; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;

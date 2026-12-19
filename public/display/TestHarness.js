@@ -27,7 +27,7 @@ import { renderSeats, renderLobbyPick, renderCupShelf } from './lobbySeats.js';
 import { renderResults, hideResults, showCountdownBanner, showPauseTrack } from './raceOverlays.js';
 import { dissolveInto, prepareUnderResults } from './backdrop.js';
 import { holdRaceChrome, revealRaceChrome } from './chrome.js';
-import { previewCup } from './PreviewCup.js';
+import { previewCup, stagePodium } from './PreviewCup.js';
 import { resultsView, previewBoard, previewProgress, progressLoad, catalogue, cupSlot } from './NativeUiModel.js';
 import { benchField, previewCupRace, intermissionMs, flourishMs } from './NativeRaceFlow.js';
 import { LobbyDemo } from './LobbyDemo.js';
@@ -319,7 +319,8 @@ export function runDisplayScenario(opts, ctx) {
   // renderer, starting on the race result before any standings or podium.
   const showBoard = (board, track = ctx.track, settled = null, remainingMs = null) => renderResults(
     resultsView(board, { intermissionMs: intermissionMs() }), COLORS, settled,
-    { track, cars: ctx.scene.cars, nextTrackId: board.series?.nextTrackId, remainingMs });
+    { track, cup: CUPS.find(c => c.id === board.series?.cupId), cars: ctx.scene.cars,
+      nextTrackId: board.series?.nextTrackId, remainingMs });
 
   // The gallery uses the same cup list and room model as the live display.
   progressLoad(previewProgress(), false);
@@ -3421,7 +3422,11 @@ export function runDisplayScenario(opts, ctx) {
       // with a late joiner, and the cup's mid-way break or its podium — are
       // ttp_ui_preview_board_json's, over the bench race launched here.
       // ?board= names one of its variants (ttp/preview.h), wearing this kind's dressing.
-      showBoard(previewBoard(fieldParams.get('board') || kind, track.trackId, players, seedOpt.seed ?? 1));
+      const board = previewBoard(fieldParams.get('board') || kind, track.trackId, players, seedOpt.seed ?? 1);
+      if (kind === 'podium') {
+        stagePodium(board, CUPS.find(c => c.id === track.cup), Number(fieldParams.get('place')));
+      }
+      showBoard(board);
     }
     // The bench races the same loop everything else does — that is the point of
     // measuring it — and then runs on under the readout instead of holding a

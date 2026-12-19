@@ -104,7 +104,7 @@ let newGameClick = () => {
 el('newgame-btn').addEventListener('click', () => newGameClick());
 
 // TRAILER plays the committed cut over the title board (index.html #trailer). It
-// is not a screen — it opens from welcome and closes back onto it — but it holds
+// is not a screen — it returns to the chooser or welcome — but it holds
 // one history entry while open, so browser back closes it instead of leaving the
 // page. Like NEW GAME it answers from the first paint.
 const trailer = el('trailer'), trailerVideo = el('trailer-video');
@@ -122,7 +122,8 @@ function closeTrailer(popped = false) {
   if (trailer.classList.contains('hidden')) return false;
   trailerVideo.pause();
   trailer.classList.add('hidden');
-  el('trailer-btn').focus();
+  const chooserVisible = el('device-choice').getClientRects().length > 0;
+  el(chooserVisible ? 'device-trailer' : 'trailer-btn').focus();
   if (!popped && trailerHistory()) { suppressPopstate = true; history.back(); }
   return true;
 }
@@ -147,7 +148,14 @@ const item = displayParams.get('item');
 const forceItem = ITEM_IDS.includes(item) ? item : null;
 const soloBotCap = solo && params.has('bots') ? Math.max(0, parseInt(params.get('bots'), 10) || 0) : null;
 
+// The trailer can open while boot is deferred indefinitely on a phone.
+// Handle its history entry now and delegate game navigation once ready.
+let onScreenBack;
 if (isPreview || solo) dismissDeviceChoice();
+else window.addEventListener('popstate', (event) => {
+  if (suppressPopstate) { suppressPopstate = false; return; }
+  if (!closeTrailer(true)) onScreenBack?.(event);
+});
 await whenDeviceChosen();
 const renderAssets = preloadAssets();
 // ---- the native engine ------------------------------------------------------
@@ -1306,11 +1314,14 @@ function showResults() {
   // Phones already have the race result. The model accepts the settled
   // stamp only on the last race, when the display reveals the cup winner.
   // Republish then so every phone switches to the cup at the same time.
-  const nextTrackId = view.intermission ? flow.seriesState(net.flow.handle)?.nextTrack : null;
+  const series = view.twoPhase ? flow.seriesState(net.flow.handle) : null;
+  const nextTrackId = series?.nextTrack;
+  // Mixed series have no cup trophy, even if the last track belongs to a cup.
+  const cup = view.podium && ui.catalogue().cups.find(c => c.id === series?.cup.id);
   renderResults(view, CAR_COLORS, () => {
     if (ui.settleStandings(net.flow.handle)) net.syncState();
     if (view.intermission) prepareUnderResults(scene, built.get(nextTrackId));
-  }, { cars: scene.cars, track, nextTrackId, remainingMs: () => seriesDeadline - Date.now() });
+  }, { cars: scene.cars, track, cup, nextTrackId, remainingMs: () => seriesDeadline - Date.now() });
 }
 
 function returnToLobby() {
@@ -1543,9 +1554,7 @@ if (isPreview) {
     'pause-race': stay(pauseRace),
     'resume-race': stay(resumeRace),
   };
-  window.addEventListener('popstate', (e) => {
-    if (suppressPopstate) { suppressPopstate = false; return; }
-    if (closeTrailer(true)) return;   // the trailer's own entry: back closes it, nothing more
+  onScreenBack = (e) => {
     const act = BACK_ACTION[ui.backEffect(currentScreen, paused, raceEnded)];
     if (!act) {
       // Forward-nav (or a stale reloaded entry) landed ahead of the UI — the
@@ -1556,7 +1565,7 @@ if (isPreview) {
     popstateNavigating = true;
     act();
     popstateNavigating = false;
-  });
+  };
 }
 // ---- The window.__* automation surface (E2E + console debugging) ----
 // The ONE sanctioned reach into this module's internals: the E2E suite drives the

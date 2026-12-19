@@ -92,7 +92,6 @@ export function runControllerScenario(opts) {
   // The back chip is NOT set here: renderReadyFoot owns it, exactly as on the
   // live page, so a scenario can't show a corner the real phone wouldn't.
   function setLobbyPage(tab, isHost) {
-    el('lobby').classList.toggle('is-host', isHost);
     el('lobby').classList.toggle('lobby--race', isHost && tab === 'race');
   }
   // The chip has to actually step back, or the gallery is showing a dead

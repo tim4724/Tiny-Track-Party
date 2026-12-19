@@ -23,6 +23,15 @@ export function trophyUrl(id) {
   return art + (cupIds.has(id) ? 'trophies/' + id : 'trophy') + '.svg';
 }
 
+export function trophyImage(id) {
+  const image = new Image();
+  image.src = trophyUrl(id);
+  image.alt = '';
+  image.draggable = false;
+  image.className = 'trophy';
+  return image;
+}
+
 // Only request the upcoming track, and only from this game's artwork directory.
 export function trackImage(id) {
   if (typeof id !== 'string' || !/^[a-z0-9-]+$/.test(id)) return null;
