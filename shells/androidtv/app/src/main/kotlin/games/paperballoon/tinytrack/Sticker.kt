@@ -536,10 +536,12 @@ fun PitText(
     skew: Float = 0f,
     maxWidth: Float = Float.POSITIVE_INFINITY,
 ) {
+    val face = Fonts.pit(size, weight)
+    val spacing = tracking + (weight - face.fontWeight!!.weight) * ADVANCE_PER_WEIGHT * size
     if (skew != 0f) {
         val k = LocalDensity.current.density
-        val sprite = remember(text, size, weight, color, tracking, skew, maxWidth, k) {
-            PitRaster.text(text, size, weight, color, k, tracking, skew, maxWidth)
+        val sprite = remember(text, size, weight, color, spacing, skew, maxWidth, k) {
+            PitRaster.text(text, size, weight, color, k, spacing, skew, maxWidth)
         }
         Box(modifier.height((size * line).dp), contentAlignment = Alignment.Center) {
             PitSpriteImage(sprite)
@@ -548,10 +550,10 @@ fun PitText(
     }
     BasicText(
         text = text,
-        modifier = modifier.widthIn(max = maxWidth.dp).cssLine(size, size * line, tracking),
-        style = Fonts.pit(size, weight).copy(
+        modifier = modifier.widthIn(max = maxWidth.dp).cssLine(size, size * line, spacing),
+        style = face.copy(
             color = color,
-            letterSpacing = tracking.sp,
+            letterSpacing = spacing.sp,
             platformStyle = PlatformTextStyle(includeFontPadding = false),
             // Linear advances, as the browser's and [PitRaster.type]'s.
             textMotion = TextMotion.Animated,
@@ -562,24 +564,34 @@ fun PitText(
 }
 
 /**
+ * What one unit of `font-weight` adds to a Nunito glyph's advance, in em. A weight
+ * between two baked ones is drawn in the nearer one, and spaced by this it still
+ * fills the box the browser gives it.
+ */
+private const val ADVANCE_PER_WEIGHT = 0.00014f
+
+/**
  * Where a browser puts one line of type: a box [height] tall with the glyphs
- * centred in it by the face's metrics and overhanging it, the baseline on a whole
- * px rounded up the screen, and all of the letter-spacing after the glyphs
- * ([PitRaster.spacesLineEnds]).
+ * centred in it by the face's metrics and overhanging it, and all of the
+ * letter-spacing after the glyphs ([PitRaster.spacesLineEnds]). The metrics are
+ * whole px and so is the half-leading, rounded up the screen, as Blink's are.
  */
 private fun Modifier.cssLine(size: Float, height: Float, tracking: Float): Modifier =
     layout { measurable, constraints ->
         val text = measurable.measure(constraints.copy(minHeight = 0, maxHeight = Constraints.Infinity))
         val t = tracking.dp.toPx()
         val ends = PitRaster.spacesLineEnds
-        val baseline = floor((height / 2 + NUNITO_BASELINE * size).dp.toPx()).toInt()
+        val ascent = (NUNITO_ASCENT * size).dp.toPx().roundToInt()
+        val descent = (NUNITO_DESCENT * size).dp.toPx().roundToInt()
+        val baseline = ascent + floor((height.dp.toPx() - ascent - descent) / 2).toInt()
         layout(maxOf(0, text.width + if (ends) 0 else t.roundToInt()), height.dp.roundToPx()) {
             text.place(if (ends) (-t / 2).roundToInt() else 0, baseline - text[FirstBaseline])
         }
     }
 
-/** Nunito's baseline below the middle of its line, in em: (1.011 - 0.353) / 2. */
-private const val NUNITO_BASELINE = 0.329f
+/** Nunito's own line, in em. */
+private const val NUNITO_ASCENT = 1.011f
+private const val NUNITO_DESCENT = 0.353f
 
 /**
  * FOCUS, one look on both TVs: a 4 px red ring 4 px outside the control,

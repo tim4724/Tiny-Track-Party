@@ -74,6 +74,7 @@ object Scenarios {
     const val EXTRA_HOLD = "ttpHold"
     const val EXTRA_SEED = "ttpSeed"
     const val EXTRA_BENCH = "ttpBench"
+    const val EXTRA_ERROR = "ttpError"
 
     /** The scenario this launch was asked for. Null in every normal launch. */
     var requested: String? = null
@@ -99,6 +100,9 @@ object Scenarios {
 
     /** `--ez ttpBench true`: any scenario logs the perf line, as `bench` does. */
     private var bench = false
+
+    /** `--es ttpError <text>`: the error box over any scenario. */
+    private var error: String? = null
 
     /** True while a scenario owns this launch, which is what gates the relay. */
     val active: Boolean get() = requested != null
@@ -141,6 +145,9 @@ object Scenarios {
     /** How long the frozen previews let the field spread before freezing it. */
     private const val SPIN_MS = 3_000L
     private const val SPIN_LONG_MS = 5_000L
+
+    /** A board held on its first beat: the fade up, and nothing after it. */
+    private const val BOARD_HOLD_MS = 900L
 
     /** How long `session` sits in the lobby before its cup starts. */
     private const val SESSION_LOBBY_MS = 45_000L
@@ -189,6 +196,7 @@ object Scenarios {
         hold = intent?.getStringExtra(EXTRA_HOLD)?.ifEmpty { null }
         seed = intent?.getIntExtra(EXTRA_SEED, 0)?.takeIf { it > 0 }?.toUInt()
         bench = intent?.getBooleanExtra(EXTRA_BENCH, false) == true
+        error = intent?.getStringExtra(EXTRA_ERROR)?.ifEmpty { null }
         players = (intent?.getIntExtra(EXTRA_PLAYERS, DEFAULT_PLAYERS) ?: DEFAULT_PLAYERS)
             .coerceIn(1, NAMES.size)
     }
@@ -230,6 +238,7 @@ object Scenarios {
             game.state.fail("scenario $id: ${e.message}")
             return
         }
+        error?.let { game.state.fail(it) }
         if (plan == null) {
             // A screen this PLATFORM does not have. The runner SKIPS it rather than
             // failing: a gallery card with one column is the honest record of a
@@ -239,10 +248,9 @@ object Scenarios {
             return
         }
         // A board on paper never presents, so its boot must not count against
-        // the Vulkan driver (`VulkanPolicy.withdrawAttempt`). Three cards are
-        // such boards — the loading lobby and the two behind the ⓘ — and the
-        // latter two close the table back to back, which is two strikes in a
-        // row and put the box on GL for every capture after them.
+        // the Vulkan driver (`VulkanPolicy.withdrawAttempt`). The cards that close
+        // the table are such boards, and two strikes in a row put the box on GL for
+        // every capture after them.
         if (!plan.needsScene) game.display.noVerdict()
         after(RELEASE_BEAT_MS) {
             waitFor("a scene", SCENE_TIMEOUT_MS, { !plan.needsScene || game.display.hasScene }) { ok ->
@@ -302,10 +310,15 @@ object Scenarios {
     private fun apply(id: String, game: GameCoordinator): Plan? {
         val state = game.state
 
-        fun resetEmptyLobby() {
-            // The dock needs every placeholder from the first frame to anchor the join ticket.
-            state.seats = List(game.proto.maxPlayers) { GameState.Seat.open(it) }
-            state.cupSlot = null
+        // The open room nobody has picked in. The card's circuit (`--es ttpTrack`)
+        // is put on the camera as boot puts the remembered one there: a preview, so
+        // neither the pick pill nor the shelf has anything to show.
+        fun openLobby() {
+            previewProgress(game)
+            game.show(GameState.Screen.LOBBY)
+            trackOverride?.let { game.setTrack(it) }
+            game.refreshLobby()
+            game.net.fakeRoom(ROOM_CODE)
         }
 
         when (id) {
@@ -317,19 +330,33 @@ object Scenarios {
             // is the correct record of that.
             "welcome" -> return null
 
-            // THE FIRST THING A VIEWER EVER SEES, and the only board on which the
-            // PAPER DIORAMA is visible — every other lobby card previews a circuit,
-            // so the 3D surface covers it. A defect in the paper is invisible to
-            // every other card in the gallery.
+            // THE FIRST THING A VIEWER EVER SEES, and the only lobby card without a
+            // 3D picture in its window, so the only one that shows what stands there
+            // before the first scene.
             //
             // The state is boot's, before anything has arrived: no circuit previewed
-            // (which is what `refreshBackdrop` reads to keep the paper up), no room,
-            // no seats, no pick.
+            // (which is what `refreshBackdrop` reads), no room, no seats, no pick.
             "lobby-loading" -> {
                 previewProgress(game)
                 game.show(GameState.Screen.LOBBY)
                 game.releaseScene()
-                resetEmptyLobby()
+                state.seats = List(game.proto.maxPlayers) { GameState.Seat.open(it) }
+                return Plan(needsScene = false)
+            }
+
+            // The cover `ttp_ui_cover` asks for at every boot, which a scenario is
+            // otherwise exempt from (`GameCoordinator.refreshCover`).
+            "boot-cover" -> {
+                game.show(GameState.Screen.LOBBY)
+                game.releaseScene()
+                state.cover = "boot"
+                return Plan(needsScene = false)
+            }
+
+            // [TypeProof], which `RootScreen` stands over everything.
+            "type-proof" -> {
+                game.show(GameState.Screen.LOBBY)
+                game.releaseScene()
                 return Plan(needsScene = false)
             }
 
@@ -339,23 +366,25 @@ object Scenarios {
             // (`RootScreen`) and opaque paper, so nothing of the lobby under them
             // is dressed: no circuit (the surface is released, as `lobby-loading`
             // does), no room, no seats. The path is written the way the ⓘ writes
-            // it: one page for the board, two for the list behind it.
-            "info", "licenses" -> {
+            // it: one page for the board, two for the list behind it, three for the
+            // text of that list's first row.
+            "info", "licenses", "license-text" -> {
                 game.show(GameState.Screen.LOBBY)
                 game.releaseScene()
-                state.infoPath = if (id == "info") listOf(GameState.InfoRoute.Info)
-                    else listOf(GameState.InfoRoute.Info, GameState.InfoRoute.Licenses)
+                val pages = listOf(GameState.InfoRoute.Info, GameState.InfoRoute.Licenses,
+                    GameState.InfoRoute.License(0))
+                state.infoPath = pages.take(listOf("info", "licenses", "license-text").indexOf(id) + 1)
                 return Plan(needsScene = false)
             }
 
-            "lobby-empty" -> {
-                previewProgress(game)
-                game.show(GameState.Screen.LOBBY)
-                // The card's circuit (`--es ttpTrack`), or the saved pick of whatever
-                // launched before it.
-                trackOverride?.let { game.net.setTrack(it) }
-                resetEmptyLobby()
-                game.net.fakeRoom(ROOM_CODE)
+            "lobby-empty" -> openLobby()
+
+            // The scripted seats go on LAST, here and below: a refresh after this write
+            // would read the empty, relay-less room and photograph four Open
+            // placeholders instead of the party the scenario names.
+            "lobby-joined" -> {
+                openLobby()
+                seat(state, scriptedSeats())
             }
 
             // The display's OWN link over the empty lobby: the two states of
@@ -363,11 +392,7 @@ object Scenarios {
             // would have set. The spent budget shows the button, which takes focus as
             // it does live — the card that shows the focus ring.
             "reconnecting", "disconnected" -> {
-                previewProgress(game)
-                game.show(GameState.Screen.LOBBY)
-                trackOverride?.let { game.net.setTrack(it) }
-                resetEmptyLobby()
-                game.net.fakeRoom(ROOM_CODE)
+                openLobby()
                 val gaveUp = id == "disconnected"
                 state.link = GameState.LinkView(
                     if (gaveUp) "disconnected" else "reconnecting", if (gaveUp) 0 else 3, 5, gaveUp)
@@ -383,34 +408,35 @@ object Scenarios {
             // Assigning `state.cupSlot` directly instead would photograph a cup card
             // floating on PAPER, and would hide the defect that costs most: a picked
             // lobby with no 3D preview behind it.
-            "lobby-cup", "lobby-tour", "lobby-random" -> {
+            "lobby-cup", "lobby-duo", "lobby-seats", "lobby-track",
+            "lobby-tour", "lobby-random", "lobby-endless" -> {
                 previewProgress(game)
                 game.show(GameState.Screen.LOBBY)
                 game.net.fakeRoom(ROOM_CODE)
                 // WHICH circuit each card names is the SHARED TABLE's
-                // (`galleryScenarios.js` carries `params.track` for both), arriving
-                // as `--es ttpTrack`. Restating the ids here would be a second copy
-                // of the gallery's own data, and the web column would drift off this
-                // one the first time either changed.
-                game.net.applyPick(
-                    when (id) {
-                        "lobby-cup" -> JSONObject().put("mode", "cup").put("cupId", firstCupId()
-                            ?: throw IllegalStateException("the shipped catalogue has no cups"))
-                        "lobby-tour" -> JSONObject().put("mode", "tour")
-                        else -> JSONObject().put("mode", "random").put("randomRaces", 4)
-                    }
-                )
+                // (`galleryScenarios.js` carries `params.track`), arriving as
+                // `--es ttpTrack`. Restating the ids here would be a second copy of the
+                // gallery's own data, and the web column would drift off this one the
+                // first time either changed.
+                val drawn = when (id) {
+                    "lobby-tour" -> JSONObject().put("mode", "tour")
+                    "lobby-random" -> JSONObject().put("mode", "random").put("randomRaces", 4)
+                    "lobby-endless" -> JSONObject().put("mode", "random").put("randomRaces", 0)
+                    else -> null
+                }
+                game.net.applyPick(drawn ?: if (id == "lobby-track") trackPick() else cupPick())
                 // The random pick's draw belongs to the ROOM BAG (entropy-seeded), so
                 // the photographed circuit is pinned AFTER the pick, through the same
                 // set-track walk a cup advance takes: the MODE stays what was picked,
                 // only the preview is made deterministic. A cup previews its own
                 // first race.
-                if (id != "lobby-cup") game.net.setTrack(trackOverride ?: "powder")
-                // The scripted seats go on LAST. The pick's track-change refreshes
-                // the lobby off the (empty, relay-less) room, and a refresh after
-                // this write would photograph four Open placeholders instead of the
-                // party the scenario names.
-                seat(state)
+                if (drawn != null) game.net.setTrack(trackOverride ?: "powder")
+                seat(state, when (id) {
+                    "lobby-seats" -> mixedSeats()
+                    // A guest hosts.
+                    "lobby-duo" -> scriptedSeats(host = 1)
+                    else -> scriptedSeats()
+                })
             }
 
             // The race family. The pick carries the circuit, so `racing-sidewinder`
@@ -426,9 +452,14 @@ object Scenarios {
             // switch is reached with the id. A case list that names only the keys
             // answers `unsupported` for every card that shares one — which is silent,
             // because unsupported is a legitimate answer.
-            "countdown", "racing", "racing-sidewinder",
+            "countdown", "countdown-1p", "countdown-2p", "countdown-3p", "countdown-4p",
+            "countdown-final", "countdown-go",
+            "racing", "racing-sidewinder", "race-1p", "race-2p", "race-3p",
             "race-beach", "race-snow", "race-backyard", "race-canyon", "race-playroom",
-            "rocket", "monster", "banana-aim", "paused", "reconnect", "reconnect-solo", "finished" -> {
+            "rocket", "monster", "hud-rocket", "hud-monster", "banana-aim",
+            "paused", "paused-1p", "paused-3p",
+            "reconnect", "reconnect-solo", "reconnect-2p", "reconnect-3p",
+            "finished", "finished-1p", "finished-3p" -> {
                 // UNLOCKED FIRST: the pick walk silently refuses a track in a
                 // locked cup, and a fresh install has the Playroom locked, so its
                 // card would photograph the attract race. `unlockAll` is the
@@ -463,7 +494,12 @@ object Scenarios {
             // seated cars. Fabricated here, all three boards photographed four rows
             // while the HUD frozen behind the glass showed places up to 8th, and the
             // two-column split and the late-joiner row were never drawn at all.
-            "results", "intermission", "podium" -> {
+            "results", "results-1p", "results-dnf",
+            "intermission", "intermission-1p", "intermission-times",
+            "intermission-joiner", "intermission-endless",
+            "podium", "podium-1p", "podium-crowded", "final-times" -> {
+                // A card named after its first beat stays in it.
+                state.boardHold = id == "intermission-times" || id == "final-times"
                 game.show(GameState.Screen.RACE)
                 game.startDemoRace(trackPick(), forceItem = null, humans = players, seed = seed)
             }
@@ -551,8 +587,9 @@ object Scenarios {
             // race emits no further countdown effects, so nothing can take the
             // banner down again. Every countdown photograph the tvOS shell took
             // before it learned this was of no countdown at all.
-            "countdown" -> after(1_200L) {
-                game.state.countdown = "3"
+            "countdown", "countdown-1p", "countdown-2p", "countdown-3p", "countdown-4p",
+            "countdown-final", "countdown-go" -> after(1_200L) {
+                game.state.countdown = if (id == "countdown-go") Copy.go else "3"
                 // The cup line a live cup puts up on this track: its place in its cup.
                 game.state.countdownCupRace = GameState.CupRaceLine.of(TtpJson.obj(
                     Ttp.ttp_race_preview_cup_race_json(TtpJson.arg(raceTrack()))))
@@ -562,7 +599,7 @@ object Scenarios {
             // Spin the field forward so it reads mid-race rather than as a start
             // grid, then FREEZE it: a held field spins no wheels and lays no rubber,
             // which is what makes a still photograph of a race look still.
-            "paused" -> after(SPIN_MS) {
+            "paused", "paused-1p", "paused-3p" -> after(SPIN_MS) {
                 // Through the real walk. `state.paused = true` would paint the
                 // overlay over a race that is still running, and the pause the model
                 // arbitrates (auto-pause, who may resume) would never have happened.
@@ -573,7 +610,7 @@ object Scenarios {
             // `reconnect-solo` is the same card with one seat (`--ei ttpPlayers 1`
             // from the table's `players` param): the QR is sized off the CELL,
             // and the two arms of that rule are two pictures.
-            "reconnect", "reconnect-solo" -> after(SPIN_MS) {
+            "reconnect", "reconnect-solo", "reconnect-2p", "reconnect-3p" -> after(SPIN_MS) {
                 dropOneSeat(game)
                 done()
             }
@@ -582,35 +619,15 @@ object Scenarios {
             // the FINISHED card lives in a split-screen cell and the CPU fill has
             // none, so this asks the HUD which of the celled cars is leading rather
             // than assuming the roster's first.
-            "finished" -> after(SPIN_LONG_MS) {
+            "finished", "finished-1p", "finished-3p" -> after(SPIN_LONG_MS) {
                 finishLeader(game)
-                done()
-            }
-
-            // The board goes up over a race that has spread out.
-            //
-            // A PODIUM WAITS FOR ITS OWN REVEAL. `ResultsScreen` holds phase 1 for
-            // `racePhaseMs` and then accounts the points out one at a time, and the
-            // title, the medals and the footer all wait for the last one — so a shot
-            // taken before that is a photograph of a board mid-sentence. The plain
-            // single-race board has no phases and needs none of this.
-            "results", "intermission", "podium" -> {
-                val view = GameState.ResultsView.from(
-                    TtpJson.obj(
-                        Ttp.ttp_ui_results_view_json(
-                            previewBoard(id),
-                            Ttp.ttp_race_intermission_ms()
-                        )
-                    )
-                )
-                game.state.results = view
-                if (id == "intermission") game.state.intermissionSecs = 5
-                // phase 1 + the tally + a beat. The tally is bounded at the winner's
-                // gain times a tick that is itself a fraction of phase 1, so twice
-                // the phase plus a second clears it however slow the board.
-                val settleMs = if (view?.twoPhase == true)
-                    (view.racePhaseMs * 2 + 1_000).toLong() else 0L
-                after(settleMs, done)
+                waitFor("the finish card", POLL_MS * 100, { game.state.cells.any { it.finished } }) { _ ->
+                    // With one player home everybody is, and the race's end would put
+                    // its board over the card: stop asking, and drop the end it armed.
+                    game.display.onSlowTick = null
+                    game.clearIntermission()
+                    done()
+                }
             }
 
             // Race one of the cup, resolved: every human finished (their times are
@@ -629,8 +646,52 @@ object Scenarios {
                 }
             }
 
-            else -> done()
+            else -> boardKind(id)?.let { showBoard(it, game, done) } ?: done()
         }
+    }
+
+    /**
+     * Put a finished board up over the race.
+     *
+     * A PODIUM WAITS FOR ITS OWN REVEAL. `ResultsScreen` holds phase 1 for
+     * `racePhaseMs` and then accounts the points out one at a time, and the title, the
+     * medals and the footer all wait for the last one — so a shot taken before that is
+     * a photograph of a board mid-sentence. The plain single-race board has no phases
+     * and needs none of this.
+     */
+    private fun showBoard(kind: String, game: GameCoordinator, done: () -> Unit) {
+        // The race stops with the board up: run on, its own end would put the live
+        // board over this one a minute and a half later.
+        Ttp.ttp_pause(game.sessionHandle)
+        val board = previewBoard(kind)
+        val view = GameState.ResultsView.from(
+            TtpJson.obj(Ttp.ttp_ui_results_view_json(board, Ttp.ttp_race_intermission_ms())),
+            TtpJson.obj(board).optJSONObject("series")?.let { TtpJson.optStr(it, "nextTrackId") })
+        game.state.results = view
+        view?.next?.let {
+            game.state.intermissionSecs = 5
+            // No timer is armed on it, so the board stands however long it is up.
+            game.state.intermissionDeadline = SystemClock.elapsedRealtime() + it.secs * 1_000.0
+        }
+        // phase 1 + the tally + a beat. The tally is bounded at the winner's gain times
+        // a tick that is itself a fraction of phase 1, so twice the phase plus a second
+        // clears it however slow the board.
+        val settleMs = when {
+            view?.twoPhase != true -> 0L
+            game.state.boardHold -> BOARD_HOLD_MS
+            else -> (view.racePhaseMs * 2 + 1_000).toLong()
+        }
+        after(settleMs, done)
+    }
+
+    /** The preview board a card shows (`ttp_ui_preview_board_json`'s kinds), or null
+     *  for a card that is no board. */
+    private fun boardKind(id: String): String? = when (id) {
+        "results", "results-1p" -> "results"
+        "intermission", "intermission-1p", "intermission-times" -> "intermission"
+        "podium", "podium-1p", "final-times" -> "podium"
+        "results-dnf", "intermission-joiner", "intermission-endless", "podium-crowded" -> id
+        else -> null
     }
 
     // -- the fabricated inputs -------------------------------------------------
@@ -653,6 +714,15 @@ object Scenarios {
         // fails INSIDE the pick walk, a long way from the line that guessed it.
             ?: throw IllegalStateException("the shipped catalogue is empty — was ttp_ui_configure called?")
         return JSONObject().put("mode", "track").put("trackId", id)
+    }
+
+    /** The cup the card's circuit is in, else the catalogue's first. */
+    private fun cupPick(): JSONObject {
+        val catalog = TtpJson.obj(Ttp.ttp_ui_catalogue_json()).optJSONArray("catalog") ?: JSONArray()
+        val cupId = (0 until catalog.length()).mapNotNull { catalog.optJSONObject(it) }
+            .firstOrNull { it.optString("id") == trackOverride }?.let { TtpJson.optStr(it, "cup") }
+            ?: firstCupId() ?: throw IllegalStateException("the shipped catalogue has no cups")
+        return JSONObject().put("mode", "cup").put("cupId", cupId)
     }
 
     private fun firstTrackId(): String? {
@@ -688,7 +758,8 @@ object Scenarios {
      * outline, shadow and icon.
      */
     private fun forceItem(id: String): String? = when (id) {
-        "reconnect", "reconnect-solo", "finished" -> "boost"
+        "reconnect", "reconnect-solo", "reconnect-2p", "reconnect-3p",
+        "finished", "finished-1p", "finished-3p" -> "boost"
         else -> null
     }
 
@@ -697,7 +768,7 @@ object Scenarios {
 
     /** One scripted player per seat, each on its own livery and car model, so a
      *  photographed field shows different cars rather than several of the same. */
-    private fun scriptedSeats(): List<GameState.Seat> = (0 until players).map { i ->
+    private fun scriptedSeats(host: Int = 0): List<GameState.Seat> = (0 until players).map { i ->
         GameState.Seat(
             index = i, open = false, name = nameFor(i),
             colorIndex = i, carIndex = i, modelIndex = i,
@@ -707,8 +778,18 @@ object Scenarios {
             // while seat 0 carried both eligibilities — so the dock photographed
             // three different card dressings and the ready check went unexercised on
             // the seat that should have had it.
-            off = false, host = i == 0, ready = i != 0,
+            off = false, host = i == host, ready = i != host,
         )
+    }
+
+    /** Every state a seat can be in: a host, a ready driver, one still choosing, and
+     *  a dropped seat under the longest name a phone can send. */
+    private fun mixedSeats(): List<GameState.Seat> = scriptedSeats().map {
+        when (it.index) {
+            2 -> it.copy(ready = false)
+            3 -> it.copy(name = "Maximiliane-Rose", off = true)
+            else -> it
+        }
     }
 
     /**
@@ -718,9 +799,9 @@ object Scenarios {
      * pad differently, so this round-trips through it rather than topping the list
      * up here — the photographed grid is then the grid the live lobby draws.
      */
-    private fun seat(state: GameState) {
+    private fun seat(state: GameState, seats: List<GameState.Seat>) {
         val wire = JSONArray()
-        for (s in scriptedSeats()) wire.put(s.wire())
+        for (s in seats) wire.put(s.wire())
         val grid = TtpJson.arr(Ttp.ttp_ui_seat_grid_json(TtpJson.arg(wire.toString())))
         state.updateSeats(grid)
     }

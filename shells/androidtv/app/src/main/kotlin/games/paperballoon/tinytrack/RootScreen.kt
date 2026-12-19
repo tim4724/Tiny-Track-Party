@@ -191,6 +191,8 @@ fun RootScreen(game: GameCoordinator) {
         // so instead of sitting on the launch picture.
         state.link?.let { LinkOverlay(it, game) }
 
+        if (Scenarios.requested == "type-proof") TypeProof()
+
         // The perf readout is NOT here: it is a plain View beside this whole
         // ComposeView ([PerfOverlayView] has the argument and the measured
         // numbers — its Compose form cost ~9× the frame-thread time per
