@@ -52,12 +52,11 @@ async function recordFirstPaint(page) {
       const title = document.getElementById('results-title').textContent;
       if (window.__boardTitles.at(-1) !== title) window.__boardTitles.push(title);
       if (title === 'Standings' && !window.__heldLayout) {
-        window.__nextDuringTally = ['results-next', 'results-next-secs'].map(id =>
-          getComputedStyle(document.getElementById(id)).visibility);
+        window.__nextDuringTally = getComputedStyle(document.getElementById('results-next')).visibility;
+        window.__fillDuringTally = !!r.querySelector('.next-race-fill');
         window.__heldLayout = window.__boardLayout();
       }
       if (window.__firstBoard) return;
-      window.__countdownNode = document.getElementById('results-next-secs');
       window.__firstBoard = {
         title,
         layout: window.__boardLayout(),
@@ -159,29 +158,36 @@ test('gallery cup intermission: the race board becomes the cup table', async ({ 
   await expect(page.locator('#results-list li .res-time')).toHaveCount(8);
   await expect(page.locator('#results-list li .res-time')).toHaveText(['', '', '', '', '', '', '', '']);
   await expect(page.locator('#results-list li .res-gain.is-spent')).toHaveCount(8);
-  // The caption arrives with the miniature. Seconds appear in the same
-  // button only once the rows have landed.
-  expect(await page.evaluate(() => window.__nextDuringTally)).toEqual(['visible', 'hidden']);
+  // The caption arrives with the miniature. Only the button fill waits
+  // for the points, and the label stays centered throughout.
+  expect(await page.evaluate(() => window.__nextDuringTally)).toBe('visible');
+  expect(await page.evaluate(() => window.__fillDuringTally)).toBe(false);
   await expect(page.locator('#results-next')).toHaveText('Next up: Driftwood');
   await expect(page.locator('#results-next')).toBeVisible();
-  await expect(page.locator('#results-newgame #results-next-secs')).toBeVisible();
-  // Neither reset the live timer nor shift the left column on reveal.
-  expect(await page.evaluate(() => window.__countdownNode === document.getElementById('results-next-secs'))).toBe(true);
   expect(await page.evaluate(() => window.__heldLayout)).toEqual(p1.layout);
   expect(await page.evaluate(() => window.__boardLayout())).toEqual(p1.layout);
-  await expect(page.locator('#results-newgame')).toHaveText(/^Next race\s*\d+s$/);
-  // Measure the words themselves, excluding the countdown and trailing space.
-  const alignment = await page.locator('#results-newgame').evaluate(button => {
+  const button = page.locator('#results-newgame');
+  await expect(button).toHaveText('Next race');
+  await expect(button).toHaveAccessibleName('Next race');
+  const fill = button.locator('.next-race-fill');
+  await expect(fill).toBeVisible();
+  const placement = await button.evaluate(el => {
     const range = document.createRange();
-    range.setStart(button.firstChild, 0);
-    range.setEnd(button.firstChild, 'Next race'.length);
+    range.selectNodeContents(el.firstChild);
     const text = range.getBoundingClientRect();
-    const box = button.getBoundingClientRect();
-    const timer = button.querySelector('#results-next-secs').getBoundingClientRect();
-    return { offset: (text.left + text.right - box.left - box.right) / 2, gap: timer.left - text.right };
+    const box = el.getBoundingClientRect();
+    const fill = el.querySelector('.next-race-fill');
+    const bar = fill.getBoundingClientRect();
+    return { offset: (text.left + text.right - box.left - box.right) / 2,
+      left: bar.left - box.left, origin: getComputedStyle(fill).transformOrigin,
+      height: bar.height / box.height };
   });
-  expect(Math.abs(alignment.offset)).toBeLessThan(1);
-  expect(alignment.gap).toBeGreaterThan(0);
+  expect(Math.abs(placement.offset)).toBeLessThan(1);
+  expect(Math.abs(placement.left)).toBeLessThan(1);
+  expect(placement.height).toBeCloseTo(1, 2);
+  // The chain test checks growth on a controlled clock. This standalone
+  // board may already have reached its final frame on a slow machine.
+  expect(placement.origin).toMatch(/^0px /);
   // Every racer is still on the board — the phases re-order the SAME rows.
   await expect(page.locator('#results-list li')).toHaveCount(8);
   // AND THE BOARD NEVER RESIZED. The two phases lay out the same cells at the
@@ -247,4 +253,5 @@ test('gallery cup podium: the last race goes straight to the winner with final s
   await expectLongWinnerFits(page);
   await expect(page.locator('#results-next')).toBeHidden();
   await expect(page.locator('#results-newgame')).toHaveText('New Game');
+  await expect(page.locator('.next-race-fill')).toHaveCount(0);
 });

@@ -120,17 +120,20 @@ const FADE_OF_PHASE = 0.055;  // the cut: the race table dips out before the cup
 
 let phaseTimer = null;
 let countTimer = null;
+let cancelFill = null;
 let settledCb = null;
 
 // Capture the field at the flag. The settled callback prepares the next
 // circuit mid-cup or tells the phones the winner has been revealed.
-export function renderResults(view, colors, onSettled, { cars, track, nextTrackId } = {}) {
+export function renderResults(view, colors, onSettled, { cars, track, nextTrackId, remainingMs } = {}) {
   const models = new Map();
   if (cars) for (const [id, car] of cars) models.set(String(id), car.carIndex);
   // Start loading during the finishing order so the miniature is ready
   // when the standings replace it. A final has no next track.
   const nextArt = view.intermission ? trackImage(nextTrackId) : null;
-  const v = { ...view, models, track, nextArt };
+  // Standalone gallery cards have no advancing race or external clock.
+  const end = performance.now() + (view.next?.secs || 0) * 1000;
+  const v = { ...view, models, track, nextArt, remainingMs: remainingMs ?? (() => end - performance.now()) };
   cancelPhases();
   settledCb = onSettled || null;
   const root = el('results');
@@ -152,6 +155,8 @@ export function hideResults() {
 function cancelPhases() {
   clearTimeout(phaseTimer); phaseTimer = null;
   clearInterval(countTimer); countTimer = null;
+  cancelFill?.();
+  cancelFill = null;
   settledCb = null;
   // A fast advance can cancel the dip between the two boards.
   const list = el('results-list');
@@ -291,7 +296,7 @@ function fillTrail(trail, row, podium) {
 function paintNext(v) {
   const button = el('results-newgame');
   button.textContent = NEWGAME_COPY[v.newGameKey];
-  button.classList.remove('is-counting');
+  button.classList.toggle('is-next', !!v.next);
   const next = el('results-next');
   next.classList.toggle('hidden', !v.intermission);
   next.replaceChildren();
@@ -299,16 +304,34 @@ function paintNext(v) {
   const name = document.createElement('b');
   name.textContent = v.next.trackName;
   next.append('Next up: ', name);
-  const secs = document.createElement('span');
-  secs.id = 'results-next-secs';
-  secs.textContent = v.next.secs + 's';
-  button.append(' ', secs);
 }
 
-export function updateNextRace(seconds) {
-  const secs = el('results-next-secs');
-  const text = seconds + 's';
-  if (secs && secs.textContent !== text) secs.textContent = text;
+// The fill shares the deadline with auto-advance. The chain uses simulation
+// time, so pausing or stepping a recording also pauses or steps the fill.
+function startNextRaceFill(remainingMs) {
+  const button = el('results-newgame');
+  const fill = document.createElement('span');
+  fill.className = 'next-race-fill';
+  fill.setAttribute('aria-hidden', 'true');
+  button.append(fill);
+  const duration = Math.max(1, remainingMs());
+  const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  let frame, previous = -1;
+  function paint() {
+    if (!fill.isConnected) return;
+    const progress = Math.max(0, Math.min(1, 1 - remainingMs() / duration));
+    const fraction = reduced ? Math.floor(progress * 6) / 6 : progress;
+    if (fraction !== previous) {
+      fill.style.transform = `scaleX(${fraction})`;
+      previous = fraction;
+    }
+    if (progress < 1) frame = requestAnimationFrame(paint);
+  }
+  cancelFill = () => {
+    cancelAnimationFrame(frame);
+    fill.remove();
+  };
+  paint();
 }
 
 // The second board replaces the race order in a short fade. Only the
@@ -378,7 +401,7 @@ function tally(v) {
 
   const runMs = v.racePhaseMs * TALLY_OF_PHASE;
   glide(live, runMs);
-  if (!live.some((r) => r.owed)) return settle(live);   // nothing owed: B is already C
+  if (!live.some((r) => r.owed)) return settle(live, v.remainingMs);   // nothing owed: B is already C
 
   // Driven by ELAPSED TIME, not by counting firings: the scenario page blocks the
   // main thread for seconds during boot, and a starved page then skips ahead and
@@ -397,7 +420,7 @@ function tally(v) {
       r.li.querySelector('.res-gain').textContent = `+${r.owed - done}`;
       r.li.querySelector('.res-pts').textContent = `${r.row.pointsBefore + done} pts`;
     }
-    if (k >= 1) { clearInterval(countTimer); countTimer = null; settle(live); }
+    if (k >= 1) { clearInterval(countTimer); countTimer = null; settle(live, v.remainingMs); }
   }, 16);
 }
 
@@ -441,16 +464,16 @@ function glide(live, ms) {
   }
 }
 
-// Keep the width of spent gains and the reserved countdown slot unchanged.
-function settle(live) {
+// Keep the width of spent gains as the countdown starts.
+function settle(live, remainingMs) {
   for (const { li } of live) {
     li.style.position = '';
     li.style.zIndex = '';
     li.style.transition = '';
     li.querySelector('.res-gain')?.classList.add('is-spent');
   }
-  el('results-newgame').classList.add('is-counting');
-  // Give the final totals and button time to paint before any synchronous
+  startNextRaceFill(remainingMs);
+  // Give the final totals and fill time to paint before any synchronous
   // renderer work. An early advance cancels this with the other phase timers.
   phaseTimer = setTimeout(notifySettled, 250);
 }

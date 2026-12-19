@@ -105,7 +105,7 @@ test('a cup chains through all 4 races to the podium (host advancing early)', as
     }
     if (race === 1) {
       await expect(page.locator('#results-feature img')).toHaveAttribute('src', art, { timeout: 15000 });
-      await expect(page.locator('#results-newgame #results-next-secs')).toBeVisible({ timeout: 15000 });
+      await expect(page.locator('#results-newgame .next-race-fill')).toBeVisible({ timeout: 15000 });
       await page.waitForFunction(id => window.__scene.track.id === id && window.__scene.sceneBuilt(), BEACH[race]);
       expect(await page.evaluate(() => window.__net.trackId)).toBe(BEACH[race - 1]);
       await expect(page.locator('#results')).toBeVisible();

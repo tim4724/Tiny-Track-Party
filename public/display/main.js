@@ -19,7 +19,7 @@ import { RaceAudio } from './Audio.js';
 import { bootEngine, trackEntry, progressChooser } from './boot.js';
 // The two race-screen overlays, painting model answers; the gallery previews
 // drive these same functions so a preview cannot drift from live play.
-import { showCountdownBanner, renderResults, hideResults, updateNextRace } from './raceOverlays.js';
+import { showCountdownBanner, renderResults, hideResults } from './raceOverlays.js';
 // The lobby's 3D backdrop: reveal + the track→track crossfade state machine.
 import { setBackdrop3D, crossfadeBackdrop, dissolveInto, prepareUnderResults } from './backdrop.js';
 // TV-surface furniture with no stake in the race: the auto-hiding chrome, the
@@ -871,8 +871,7 @@ let resultsTimer = null;        // the finish flourish: the timer that ends it
 // re-arming the end and leaving stale timers that then freeze the NEXT race.
 let flourishing = false;
 let seriesTimer = null;         // auto-advance timeout (armed per intermission)
-let seriesDeadline = 0;         // when it fires — the countdown label reads this
-let intermissionTicker = null;  // ½ s Next race button refresh
+let seriesDeadline = 0;         // shared with the Next race fill
 
 // Seat grid + headline live in lobbySeats.js (shared with the gallery preview).
 //
@@ -1015,7 +1014,6 @@ const RACE_PERFORMERS = {
   'arm-intermission': (e) => {
     seriesDeadline = e.deadline;
     seriesTimer = setTimeout(advanceSeriesRace, e.ms);
-    intermissionTicker = setInterval(renderIntermissionCountdown, 500);
   },
   'clear-intermission': () => clearSeriesTimers(),
   // endParty's teardown — closeRoom bails every phone terminally while the
@@ -1239,7 +1237,6 @@ function clearSeriesTimers() {
   clearTimeout(seriesTimer); seriesTimer = null;
   clearTimeout(resultsTimer); resultsTimer = null;
   flourishing = false;
-  clearInterval(intermissionTicker); intermissionTicker = null;
 }
 
 // Reuse the track prepared under the standings, or start it now if the
@@ -1292,12 +1289,6 @@ function intermissionMs() { return window.__intermissionMs || flow.intermissionM
 // above — banking the points BEFORE the board goes out, and arming the
 // intermission only mid-cup, are the layer's order.
 
-// Tick the Next race button against the auto-advance deadline
-// (a fresh ceil each beat instead of a decrementing counter, so it can't drift).
-function renderIntermissionCountdown() {
-  updateNextRace(ui.intermissionSecs(seriesDeadline, Date.now()));
-}
-
 // The results overlay, painted by raceOverlays.js. WHICH dressing (single race,
 // cup intermission, podium) and every row's content are the ui model's, read off
 // the ROOM-RETAINED board the walk composed a step earlier. The one crossing
@@ -1317,7 +1308,7 @@ function showResults() {
   renderResults(view, CAR_COLORS, () => {
     if (ui.settleStandings(net.flow.handle)) net.syncState();
     if (view.intermission) prepareUnderResults(scene, built.get(nextTrackId));
-  }, { cars: scene.cars, track, nextTrackId });
+  }, { cars: scene.cars, track, nextTrackId, remainingMs: () => seriesDeadline - Date.now() });
 }
 
 function returnToLobby() {

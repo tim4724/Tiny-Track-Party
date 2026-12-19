@@ -553,15 +553,11 @@ html.cam-free #scene { touch-action: none; }
 .results-next { grid-area:next; align-self:start; font-size:1.65em; font-weight:820; color:var(--ink-2); text-align:center; }
 .results-next b { color:var(--ink); font-size:1.24em; font-weight:1000; }
 .results-next.is-held { visibility:hidden; }
-/* The timer sits inside the right margin, outside the label's centering. */
-#results-next-secs {
-  position:absolute; right:.45em; top:50%; transform:translateY(-50%);
-  width:2.55em; line-height:2em; font-size:.8em; font-variant-numeric:tabular-nums;
-  border-radius:.52em; background:#ffffff75; visibility:hidden;
-}
-#results-newgame.is-counting #results-next-secs { visibility:visible; }
-@media (prefers-reduced-motion:no-preference) {
-  #results-newgame.is-counting #results-next-secs { animation:results-fade .2s ease-out both; }
+/* The label stays centered above the fill, including on an early tap. */
+#results-newgame.is-next { background:#a6f3d4; isolation:isolate; overflow:hidden; }
+.next-race-fill {
+  position:absolute; inset:0; z-index:-1; pointer-events:none;
+  background:var(--brand); transform-origin:left center;
 }
 
 /* Final cup scores. The medal field skips late arrivals, who stay in the rail. */

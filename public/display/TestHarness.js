@@ -24,11 +24,11 @@ import { renderSeats, renderLobbyPick, renderCupShelf } from './lobbySeats.js';
 // these previews from drifting — this file used to carry a second implementation
 // of both in template literals, and the lobby's twin had already drifted to a
 // screen that no longer existed by the time anyone noticed.
-import { renderResults, hideResults, showCountdownBanner, updateNextRace } from './raceOverlays.js';
+import { renderResults, hideResults, showCountdownBanner } from './raceOverlays.js';
 import { dissolveInto, prepareUnderResults } from './backdrop.js';
 import { holdRaceChrome, revealRaceChrome } from './chrome.js';
 import { previewCup } from './PreviewCup.js';
-import { resultsView, intermissionSecs, previewBoard, previewProgress, progressLoad, catalogue, cupSlot } from './NativeUiModel.js';
+import { resultsView, previewBoard, previewProgress, progressLoad, catalogue, cupSlot } from './NativeUiModel.js';
 import { benchField, previewCupRace, intermissionMs, flourishMs } from './NativeRaceFlow.js';
 import { LobbyDemo } from './LobbyDemo.js';
 import { CUPS, TRACKS, TRACK_LIST } from '../shared/tracks.js';
@@ -308,9 +308,9 @@ export function runDisplayScenario(opts, ctx) {
 
   // Both the staged boards and the scored chain use the live model and
   // renderer, starting on the race result before any standings or podium.
-  const showBoard = (board, track = ctx.track, settled = null) => renderResults(
+  const showBoard = (board, track = ctx.track, settled = null, remainingMs = null) => renderResults(
     resultsView(board, { intermissionMs: intermissionMs() }), COLORS, settled,
-    { track, cars: ctx.scene.cars, nextTrackId: board.series?.nextTrackId });
+    { track, cars: ctx.scene.cars, nextTrackId: board.series?.nextTrackId, remainingMs });
 
   // The gallery uses the same cup list and room model as the live display.
   progressLoad(previewProgress(), false);
@@ -3084,7 +3084,8 @@ export function runDisplayScenario(opts, ctx) {
         holdRaceChrome();
         const scored = series.finish(results, intermissionMs());
         const next = entry(scored.series.nextTrackId);
-        showBoard(scored, entry(cup.tracks[leg]), () => prepareUnderResults(scene, next));
+        showBoard(scored, entry(cup.tracks[leg]), () => prepareUnderResults(scene, next),
+                  () => intermissionMs() - phaseMs);
         phase = scored.series.final ? 'podium' : 'board';
         phaseMs = 0;
       }
@@ -3173,12 +3174,8 @@ export function runDisplayScenario(opts, ctx) {
           return;
         }
         if (phase === 'board') {
-          // The board sits for the layer's own budget, which is also the number
-          // displayed in the Next race button after the points land.
           phaseMs += ms;
-          const remain = intermissionMs() - phaseMs;
-          updateNextRace(intermissionSecs(remain, 0));
-          if (remain <= 0) { advance(); return; }
+          if (phaseMs >= intermissionMs()) { advance(); return; }
           engine.coast(ms);                                   // the curtain call
           return;
         }

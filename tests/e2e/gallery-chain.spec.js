@@ -52,7 +52,15 @@ test('chain plays welcome, lobby and four scored races before restarting from th
       await expect(page.locator('#results-next b')).toHaveText(new RegExp(tracks[i + 1], 'i'));
       // The next circuit has already been built behind the visible board.
       expect(await page.evaluate(() => window.__scene.track.id)).toBe(tracks[i + 1]);
-      expect(await step(page, 150)).toBe('race');
+      const progress = () => page.locator('.next-race-fill').evaluate(el =>
+        el.getBoundingClientRect().width / el.parentElement.getBoundingClientRect().width);
+      const halfway = await progress();
+      expect(halfway).toBeGreaterThan(0);
+      expect(halfway).toBeLessThan(1);
+      expect(await step(page, 120)).toBe('board');
+      expect(await progress()).toBeGreaterThan(halfway);
+      expect(await step(page, 30)).toBe('race');
+      await expect(page.locator('.next-race-fill')).toHaveCount(0);
     }
   }
   await expect(page.locator('#results-title')).toHaveText('Beach Cup CHAMPS!');
