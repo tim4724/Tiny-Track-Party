@@ -100,7 +100,8 @@ for good: one esbuild bundle per app, the scripts and stylesheets their pages
 name, and the engine's folder (`build-site.mjs`'s header has the layout). Dev
 serves the sources as they are; the E2E suite runs against `site/`
 (`SERVE_SITE=1`), where `tests/e2e/code-loading.spec.js` fails on code an app
-loads around the build and boots both apps from the sources. The galleries load the sources on every host.
+loads around the build and boots both apps from the sources. The galleries load
+the sources on main, previews and local dev. Tagged releases omit the galleries.
 
 ## Architecture
 

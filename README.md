@@ -4,7 +4,7 @@ Multiplayer toy-car racing where phones become tilt controllers and a shared scr
 
 ![4-player split-screen](public/assets/brand/tv/shelf/split.jpg)
 
-**▶ Play it live: [tinytrack.paperballoon.games](https://tinytrack.paperballoon.games/)** · **[UI gallery](https://tinytrack.paperballoon.games/gallery.html)**
+**▶ Play it live: [tinytrack.paperballoon.games](https://tinytrack.paperballoon.games/)** · **[UI gallery](https://tinytrack-main.paperballoon.games/gallery.html)**
 
 ## Overview
 
@@ -94,7 +94,7 @@ The original JavaScript engine supplied the scenarios and expected answers used 
 
 Playwright drives the real display and controller pages against a local relay stub. Install the browsers once with `npx playwright install chromium webkit`.
 
-`/gallery.html` is a manual preview surface for UI checks.
+Use `/gallery.html` for manual UI checks on main, branch previews and local development. Tagged builds (`RELEASE` set) omit the galleries and their screenshots.
 
 Open `/?scenario=chain&players=3` for the automatic welcome, lobby, four races and cup podium. Each preview race finishes after eight seconds of driving, in running order. The engine scores the full field. The preview restarts after the podium. Add `&track=powder` to watch Snow Cup, or `&intro=0` to start at the grid. A track later in a cup starts the preview on that race with a fresh score.
 
