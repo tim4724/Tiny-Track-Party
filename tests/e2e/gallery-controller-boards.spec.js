@@ -147,7 +147,8 @@ test('phone race page: the grid carries stars and the lock, and the ribbon the k
   // Cups in ladder order plus the three random runs — 8 tiles for a 5-cup
   // catalogue, and nothing else on the page: this page IS the grid.
   await expect(page.locator('.racelist .mode-opt')).toHaveCount(8);
-  await expect(page.locator('.host-crown')).toBeVisible();
+  await expect(page.locator('.host-crown')).toHaveCount(0);
+  await expect(page.locator('#ready-btn')).toHaveText('Start race');
   for (const key of ['beach', 'snow', 'backyard', 'canyon', 'rooftop', 'tour']) {
     const badge = page.locator(`[data-mode=${key}] .mode-opt__tab`);
     await expect(badge).toBeVisible();

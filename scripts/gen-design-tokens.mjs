@@ -244,7 +244,7 @@ function declared(file, selector, property) {
   return squash(found[0][1]);
 }
 
-const MEDAL_STEP = '.is-podium #results-list li[class*="is-medal-"]';
+const BOT_STEP = '.is-podium #results-list li[class*="is-medal-"]:has(.res-cpu)';
 const ROLES = [
   ['dock', DISPLAY_REL, '.lobby-foot', 'background'],
   ['dock-rule', DISPLAY_REL, '.seat + .seat::before', 'background'],
@@ -270,7 +270,7 @@ const ROLES = [
   ['confetti-3', DISPLAY_REL, '#results-confetti i:nth-child(3n+1)', 'background'],
   ['confetti-4', DISPLAY_REL, '#results-confetti i:nth-child(5n)', 'background'],
   // What a bot's podium step is mixed FROM; the step itself is tints.rowTintBot.
-  ['bot-step', DISPLAY_REL, MEDAL_STEP, '--c'],
+  ['bot-step', DISPLAY_REL, BOT_STEP, 'background'],
   ['cpu-face', DISPLAY_REL, '.is-podium .res-cpu + .res-trail::after', 'background'],
   ['tag-shadow', DISPLAY_REL, '.name-tag .driver-badge', 'box-shadow'],
   ['pill-shadow', DISPLAY_REL, '#lobby-mode:not(:empty)', 'box-shadow'],
@@ -289,13 +289,15 @@ const roles = ROLES.map(([name, file, selector, property]) => {
 // each car colour in turn. A table, because neither shell evaluates a mix.
 const liveries = tokens.filter((t) => t.name.startsWith('car-')).map((t) => t.resolved);
 const LIVERY_MIX = /^color-mix\(in srgb,\s*var\(--c,.+\)\s+([\d.]+%),\s*(.+)\)$/;
+const mix = (c, pct, base) => mixRgba(`color-mix(in srgb, ${c} ${pct}, ${base === 'white' ? '#fff' : base})`);
 function livery(file, selector, property) {
   const value = declared(file, selector, property);
   const m = LIVERY_MIX.exec(value);
   if (!m) throw new Error(`${file}: '${selector}' ${property} is not a livery mix: ${value}`);
-  return (c) => mixRgba(`color-mix(in srgb, ${c} ${m[1]}, ${m[2] === 'white' ? '#fff' : m[2]})`);
+  return (c) => mix(c, m[1], m[2]);
 }
-const rowTint = livery(DISPLAY_REL, '#results-list li', 'background');
+// A bot's podium step is a mix of its own: one colour, at its own share.
+const [, botStep, botPct, botBase] = MIX.exec(declared(DISPLAY_REL, BOT_STEP, 'background'));
 
 const border = /^max\(1px, ([\d.]+)vw\)/.exec(pitByName.get('pp-border').value);
 if (!border) throw new Error(`${SRC_REL}: --pp-border is not max(1px, Nvw)`);
@@ -306,8 +308,8 @@ const pitPass = {
   roles,
   tints: {
     driverFill: liveries.map(livery(SRC_REL, '.driver-badge, .driver-chip, .name-tag', '--driver-fill')),
-    rowTint: liveries.map(rowTint),
-    rowTintBot: rowTint(declared(DISPLAY_REL, MEDAL_STEP, '--c')),
+    rowTint: liveries.map(livery(DISPLAY_REL, '#results-list li', 'background')),
+    rowTintBot: mix(botStep, `${botPct}%`, botBase),
     finishedFace: liveries.map(livery(DISPLAY_REL, '.cell-finish__badge', 'background')),
     finishedInk: liveries.map(livery(DISPLAY_REL, '.cell-finish__badge', 'color')),
   },
