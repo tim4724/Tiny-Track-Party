@@ -411,8 +411,8 @@ struct RootView: View {
         switch TTP.strOrEmpty(ttp_ui_back_effect(state.screen.rawValue,
                                                  state.paused ? 1 : 0,
                                                  game.raceEnded ? 1 : 0)) {
-        // A live race freezes rather than navigating: the overlay's own New
-        // game is the way out, so no single press throws a race away. Through
+        // A live race freezes rather than navigating: the overlay's own second
+        // button is the way out, so no single press throws a race away. Through
         // setPaused, so Menu takes the same road as the Play/Pause button.
         case "pause-race": return { setPaused(true) }
         case "resume-race": return { setPaused(false) }

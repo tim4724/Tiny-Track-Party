@@ -18,7 +18,7 @@ const COPY = [
 
 const STRINGS = {
   'public/display/index.html': [
-    'Scan with your phone', 'Loading…', 'Paused', 'Continue', 'New game', 'New Game',
+    'Scan with your phone', 'Loading…', 'Paused', 'Continue', 'New game',
     'Reconnect', 'Licenses', 'Privacy', 'Imprint'
   ],
   'public/display/lobbySeats.js': [

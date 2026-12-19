@@ -94,6 +94,9 @@ extension GameCoordinator {
                                               raceEnded ? 1 : 0)))
     }
 
+    /// A cup, or any other run of races, is under way.
+    var inSeries: Bool { !TTP.obj(ttp_race_series_state_json(net.roomHandle)).isEmpty }
+
     /// The ONE writer of the sim's clock. Every pause road — the remote's
     /// Play/Pause, Menu on a live race, a phone's PAUSE_GAME — ends here, and
     /// none of them decides:

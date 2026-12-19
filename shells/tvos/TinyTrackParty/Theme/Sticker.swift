@@ -69,12 +69,14 @@ struct FocusRing: View {
 /// `.pit-pass .btn`.
 struct PitButton: View {
     enum Kind {
-        /// The one solid green button on a screen.
+        /// The one solid navy button on a screen.
         case action
         /// Everything else to press: white, the hairline, ink type.
         case choice
         /// `Next race`: pale green, with `PitFill` growing under the label.
         case held
+        /// What throws something away.
+        case danger
     }
 
     private let title: String
@@ -127,17 +129,17 @@ struct PitButtonStyle: ButtonStyle {
             configuration.label
                 .font(Fonts.pit(style.size, 1000))
                 .tracking(style.size * -0.025)
-                .foregroundStyle(!choice ? Tokens.pit.role("action-ink")
-                                 : isFocused ? Tokens.pit.turnInk : Tokens.pit.ink)
+                .foregroundStyle(ink)
                 .frame(width: style.width, height: style.height)
                 .background {
                     switch style.kind {
-                    case .action: shape.fill(Tokens.pit.green)
+                    case .action: shape.fill(Tokens.pit.ink)
                     case .choice: shape.fill(isFocused ? Tokens.pit.sky : .white)
                     case .held:
                         Tokens.pit.role("held-action")
                             .overlay { PitFill(deadline: style.deadline) }
                             .clipShape(shape)
+                    case .danger: shape.fill(Tokens.pit.role("danger"))
                     }
                 }
                 .overlay { if choice { shape.strokeBorder(Tokens.pit.hairline, lineWidth: 2) } }
@@ -147,6 +149,15 @@ struct PitButtonStyle: ButtonStyle {
                 .scaleEffect(pressed ? 0.96 : 1)
                 // Down at once, back over 50 ms.
                 .animation(pressed ? nil : .easeOut(duration: 0.05), value: pressed)
+        }
+
+        private var ink: Color {
+            switch style.kind {
+            case .action: .white
+            case .choice: isFocused ? Tokens.pit.turnInk : Tokens.pit.ink
+            case .held: Tokens.pit.role("action-ink")
+            case .danger: Tokens.pit.role("brake-ink")
+            }
         }
     }
 }

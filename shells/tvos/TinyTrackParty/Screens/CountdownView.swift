@@ -155,12 +155,14 @@ private struct Slap: ViewModifier {
 
 // MARK: - The pause overlay
 
-/// The band over the frozen race: where the race is, and the two choices.
+/// The band over the frozen race: where the race is, and the two choices. A series is
+/// not thrown away by one press: "End cup" puts a question on the same band, in place
+/// of the card.
 ///
 /// **The freeze itself is not here.** `ttp_ui_freeze_transition` is the ONE
 /// writer of `ttp_pause`/`ttp_resume`, the display hold and the music pause, and
 /// the coordinator performs its answer (`syncSessionFrozen`). This view is the
-/// two buttons and the band.
+/// buttons and the band.
 struct PauseOverlay: View {
 
     /// Resume. The caller owns the gate (`ttp_ui_can_resume`) and the three
@@ -169,44 +171,40 @@ struct PauseOverlay: View {
     /// Quit to the lobby. A mid-race quit, and it cancels a cup too — which is
     /// `ttp_race_return_json`'s answer to make, not this view's.
     let onNewGame: () -> Void
+    /// The same, once the question has been answered.
+    let onEndCup: () -> Void
 
     /// "Beach Cup · Tidepool".
     let track: String
+    let inSeries: Bool
+    /// The display's link is down, and its overlay is over this one.
+    let linkDown: Bool
 
     init(state: GameState, game: GameCoordinator) {
         track = state.raceTrack.map { Copy.pauseTrack(cupName: $0.cupName, trackName: $0.name) } ?? ""
+        inSeries = game.inSeries
+        linkDown = state.link != nil
         onContinue = { game.resumeRace() }
-        onNewGame = { game.returnToLobby() }
+        onNewGame = { if state.paused { game.returnToLobby() } }
+        onEndCup = { if state.paused, game.inSeries { game.returnToLobby() } }
     }
 
-    private enum Control: Hashable { case resume, quit }
+    /// The question is up. It goes with the overlay, so a phone that resumes or ends
+    /// the race takes it down too.
+    @State private var asking = false
+
+    private enum Control: Hashable { case resume, quit, keep, end }
     @FocusState private var focus: Control?
+
+    /// The button a surface opens on, always the harmless one.
+    private var first: Control { asking ? .keep : .resume }
 
     var body: some View {
         PitBand {
-            // The tile is part of the heading, so the two lean about one centre.
-            VStack(spacing: 27.5) {
-                PitPauseBars().fill(Tokens.pit.role("pause-glyph"))
-                    .frame(width: 41.5, height: 60)
-                    .offset(x: 1.8, y: -1.5)   // where the web's typed glyph sits
-                    .frame(width: 139.3, height: 139.3)
-                    .background(RoundedRectangle(cornerRadius: 31, style: .circular)
-                        .fill(Tokens.pit.role("pause-tile")))
-                    .accessibilityHidden(true)
-                PitText(Copy.paused.uppercased(), size: 86, weight: 1000, tracking: -4.3)
-                    .accessibilityLabel(Copy.paused)   // what `RaceRemoteTests` finds
-            }
-            .skewX(-8)
-            PitText(track, size: 36.1, weight: 830, line: nil, color: Tokens.pit.ink2)
-                .offset(y: -0.4)
-                .padding(.bottom, 26.8)
-            HStack(spacing: 16) {
-                PitButton(Copy.continueLabel, .action, size: 33.4, width: 300.7, height: 97.5,
-                          action: onContinue)
-                    .focused($focus, equals: .resume)
-                PitButton(Copy.newGameLabel, .choice, size: 33.4, width: 300.7, height: 97.5,
-                          action: onNewGame)
-                    .focused($focus, equals: .quit)
+            if asking {
+                question
+            } else {
+                card
             }
         }
         // Continue is the default: the overlay exists because someone wants to
@@ -214,7 +212,7 @@ struct PauseOverlay: View {
         // option. `defaultFocus` rather than an `onAppear` write, because it
         // runs when the focus system ESTABLISHES focus here and again after
         // every reset, so it cannot lose the race the manual version can.
-        .defaultFocus($focus, .resume)
+        .defaultFocus($focus, first)
         // …but only once the focus system looks again. The race's focus park
         // leaves as this fades in, and nothing above re-renders while a race is
         // frozen, so without a request focus stays NOWHERE and the next Menu
@@ -222,7 +220,65 @@ struct PauseOverlay: View {
         // asks for Continue itself.
         .task {
             try? await Task.sleep(for: .milliseconds(300))
-            if focus == nil { focus = .resume }
+            if focus == nil { focus = first }
         }
+        .onChange(of: asking) { focus = first }
+        .onChange(of: linkDown) { if linkDown { asking = false } }
+    }
+
+    @ViewBuilder
+    private var card: some View {
+        heading(Copy.paused, size: 86)
+        PitText(track, size: 36.1, weight: 830, line: nil, color: Tokens.pit.ink2)
+            .offset(y: -0.4)
+            .padding(.bottom, 26.8)
+        HStack(spacing: 16) {
+            PitButton(Copy.continueLabel, .action, size: 33.4, width: 300.7, height: 97.5,
+                      action: onContinue)
+                .focused($focus, equals: .resume)
+            PitButton(inSeries ? Copy.endCup : Copy.newGameLabel, .choice,
+                      size: 33.4, width: 300.7, height: 97.5) {
+                if inSeries { asking = true } else { onNewGame() }
+            }
+            .focused($focus, equals: .quit)
+        }
+    }
+
+    @ViewBuilder
+    private var question: some View {
+        heading(Copy.endCupTitle, size: 73.9)
+        Text(Copy.endCupText)
+            .font(Fonts.pit(36.1, 830))
+            .foregroundStyle(Tokens.pit.ink2)
+            .multilineTextAlignment(.center)
+            .fixedSize(horizontal: false, vertical: true)
+            .frame(width: 560, height: 93.8)   // narrow enough to break where the web balances it
+            .padding(.bottom, 27.4)
+        HStack(spacing: 16) {
+            PitButton(Copy.keepRacing, .choice, size: 33.4, width: 300.7, height: 97.5) { asking = false }
+                .focused($focus, equals: .keep)
+            PitButton(Copy.endCup, .danger, size: 33.4, width: 300.7, height: 97.5, action: onEndCup)
+                .focused($focus, equals: .end)
+        }
+        // Menu answers the question, where on the card it resumes (`RootView.backAction`).
+        .onExitCommand { asking = false }
+    }
+
+    /// The pause tile over the title, sized by it. One heading, so the two lean about one
+    /// centre.
+    private func heading(_ title: String, size: CGFloat) -> some View {
+        let k = size / 86
+        return VStack(spacing: 27.5 * k) {
+            PitPauseBars().fill(Tokens.pit.role("pause-glyph"))
+                .frame(width: 41.5 * k, height: 60 * k)
+                .offset(x: 1.8 * k, y: -1.5 * k)   // where the web's typed glyph sits
+                .frame(width: 139.3 * k, height: 139.3 * k)
+                .background(RoundedRectangle(cornerRadius: 31 * k, style: .circular)
+                    .fill(Tokens.pit.role("pause-tile")))
+                .accessibilityHidden(true)
+            PitText(title.uppercased(), size: size, weight: 1000, tracking: size * -0.05)
+                .accessibilityLabel(title)   // what `RaceRemoteTests` finds
+        }
+        .skewX(-8)
     }
 }

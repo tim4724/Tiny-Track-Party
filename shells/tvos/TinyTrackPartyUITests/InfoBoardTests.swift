@@ -186,6 +186,62 @@ final class InfoBoardTests: XCTestCase {
         }
     }
 
+    /// "End cup" on the pause card asks first. Keep racing, Menu and a lost link all lead
+    /// back to the card with Continue focused, and only the question's own End cup leaves.
+    func testEndingACupAsksFirst() {
+        let remote = XCUIRemote.shared
+        let app = XCUIApplication()
+        app.launchArguments = ["-ttpScenario", "paused", "-tinytrack_sound_muted_v1", "YES"]
+        app.launch()
+        XCTAssertTrue(app.otherElements["ttp-ready"].waitForExistence(timeout: 120),
+                      "the app never signalled ready")
+        let (title, card) = (app.staticTexts["End this cup?"], app.staticTexts["Paused"])
+        let (resume, end, keep) = (app.buttons["Continue"], app.buttons["End cup"], app.buttons["Keep racing"])
+
+        func ask() {
+            remote.press(.right)
+            remote.press(.select)
+            XCTAssertTrue(title.waitForExistence(timeout: 10), "End cup did not ask")
+            XCTAssertFalse(card.exists || resume.exists, "the card is still there under the question")
+            XCTAssertTrue(keep.hasFocus, "the question did not open on Keep racing")
+        }
+        func expectCard(_ after: String) {
+            XCTAssertTrue(card.waitForExistence(timeout: 10), "\(after): no pause card")
+            XCTAssertFalse(title.exists, "\(after): the question stayed")
+            XCTAssertTrue(resume.hasFocus, "\(after): Continue is not focused")
+            XCTAssertEqual(app.state, .runningForeground, "\(after): the app was left")
+        }
+
+        XCTAssertTrue(resume.hasFocus, "premise: the card opens on Continue")
+        shoot("ttp-endcup-card")
+        ask()
+        shoot("ttp-endcup-question")
+        remote.press(.select)
+        expectCard("Keep racing")
+
+        ask()
+        remote.press(.menu)
+        expectCard("Menu")
+
+        ask()
+        notify_post("ttp.link")
+        let overlay = app.staticTexts["Reconnecting…"]
+        XCTAssertTrue(overlay.waitForExistence(timeout: 10), "no link overlay")
+        XCTAssertFalse(title.exists, "the question outlived the link")
+        for press in [XCUIRemote.Button.select, .right, .select] { remote.press(press) }
+        notify_post("ttp.link")
+        XCTAssertTrue(overlay.waitForNonExistence(timeout: 10), "the overlay stayed")
+        expectCard("the link")
+
+        ask()
+        remote.press(.right)
+        XCTAssertTrue(end.hasFocus, "End cup is out of reach")
+        shoot("ttp-endcup-danger")
+        remote.press(.select)
+        XCTAssertTrue(app.buttons["info-button"].waitForExistence(timeout: 20), "End cup did not reach the lobby")
+        XCTAssertFalse(card.exists || title.exists, "the pause came along")
+    }
+
     private func shoot(_ name: String) {
         let shot = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
         shot.name = name

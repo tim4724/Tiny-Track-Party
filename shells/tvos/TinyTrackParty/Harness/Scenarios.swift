@@ -328,7 +328,9 @@ enum Scenarios {
             _ = ttp_ui_progress_load(nil, 1)
             pinTrack(game)
             game.show(.race)
-            game.startDemoRace(humans: playerCount, seed: seed)
+            // The pause cards are a cup's, as the web's are: "End cup", not "New game".
+            game.startDemoRace(humans: playerCount, seed: seed,
+                               pick: id.hasPrefix("paused") ? cupPick() : nil)
             if let hold, ttp_shot_hold(game.sessionHandle, hold) == 0 {
                 state.lastError = "the engine refused hold \(hold)"
             }

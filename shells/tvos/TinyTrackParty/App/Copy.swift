@@ -94,7 +94,7 @@ enum Copy {
     static func newGame(_ key: String) -> String {
         switch key {
         case "next_race": return "Next race"
-        case "new_game": return "New Game"
+        case "new_game": return "New game"
         default: return unknown(key)
         }
     }
@@ -229,12 +229,14 @@ enum Copy {
     static func pauseTrack(cupName: String?, trackName: String) -> String {
         [cupName, trackName].compactMap { $0 }.joined(separator: " · ")
     }
-    /// Lower-case "game" here and title-case in `newGame("new_game")`: that
-    /// difference is in the shipping web copy (a pause-overlay button vs a
-    /// results-board button) and is transcribed rather than harmonised, because
-    /// harmonising it here would put this shell's screens out of step with the
-    /// web's for no gain.
+    /// The way out of a single race, and of a series (`showPauseTrack`).
     static let newGameLabel = "New game"
+    static let endCup = "End cup"
+
+    /// The question before a series is thrown away (`#leavecup-overlay`).
+    static let endCupTitle = "End this cup?"
+    static let endCupText = "Everyone returns to the lobby and loses this cup’s points."
+    static let keepRacing = "Keep racing"
 
     // MARK: - Connection overlay (the display's own link)
 
