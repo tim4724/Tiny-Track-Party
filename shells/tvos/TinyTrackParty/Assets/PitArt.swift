@@ -1,0 +1,45 @@
+import SwiftUI
+
+/// The Pit Pass pictures, each decoded at twice the largest box it is drawn in
+/// (points; the panel is 2x at 4K). The one reader of `pit-pass/`, so no screen
+/// decodes a file at the size the web ships it.
+///
+/// Every answer is resizable and nil when the file is not staged, which a screen
+/// draws as an empty slot.
+enum PitArt {
+
+    /// A car still by its staged path, `pit-pass/<model>.webp`, or
+    /// `pit-pass/<model>-right.webp`: a render of its own, so the race number
+    /// still reads. The path is the caller's because
+    /// `tests/tvos-lobby-chrome.test.js` looks for it beside the model list.
+    static func car(_ path: String) -> Image? { image(path, 1228) }
+
+    /// A cup's miniature, by cup id.
+    static func cup(_ id: String) -> Image? { image("pit-pass/\(id).webp", 256) }
+
+    /// A track's miniature in the pick pill, by track id.
+    static func trackPill(_ id: String) -> Image? { image("pit-pass/tracks/\(id).webp", 128) }
+
+    /// The same miniature as the board's feature picture.
+    static func trackFeature(_ id: String) -> Image? { image("pit-pass/tracks/\(id).webp", 1042) }
+
+    /// `world-tour`, `random` or `endless`.
+    static func mode(_ name: String) -> Image? { image("pit-pass/tv/\(name).png", 320) }
+
+    /// `check`, `clock`, `crown`, `cube` or `next`, as a mask that takes the
+    /// foreground style.
+    static func glyph(_ name: String) -> Image? {
+        image("pit-pass/tv/\(name).png", 192)?.renderingMode(.template)
+    }
+
+    /// The lockup with its tilt and margins baked in: a mark the spec gives as
+    /// W wide before its rotation is this picture on the same centre, W / 0.966 wide.
+    static var wordmark: Image? { image("brand/wordmark.png", 1024) }
+
+    /// The photo in the lobby's window until the scene has drawn.
+    static var photo: Image? { image("pit-pass/riptide.webp", 1920) }
+
+    private static func image(_ path: String, _ maxPixels: CGFloat) -> Image? {
+        StagedImage.image(path, maxPixels: maxPixels)?.resizable().interpolation(.high)
+    }
+}
