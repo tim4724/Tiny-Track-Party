@@ -42,10 +42,14 @@ object PitArt {
      */
     enum class Kind(val sample: Int, val config: Bitmap.Config = Bitmap.Config.ARGB_8888,
                     val halvings: Int = 0) {
+        /** A car as a board's main picture. */
         CAR(2),
+        /** In the lobby's dock, 225 px wide. */
+        CAR_SEAT(4),
         /** A podium's second step: a render of its own, so the number reads right. */
         CAR_RIGHT(2),
-        /** A car in a results row, 115 px wide: small for [PILL]'s reason. */
+        /** In a results row or the three-player panel, 115 px wide: small for [PILL]'s
+         *  reason, and so kept, as the lobby's pictures are. */
         CAR_ROW(8),
         /** Cup and track platforms in the pick pill, 61 px wide: a window draw of a
          *  larger decode skips the texels between. */
@@ -58,7 +62,8 @@ object PitArt {
         FEATURE(2),
         /** The lobby window before its first scene. */
         PHOTO(2, Bitmap.Config.RGB_565),
-        WORDMARK(4),
+        /** To 360 px, for the 270 it is drawn at. */
+        WORDMARK(2, halvings = 2),
         /** `tv/`: white masks to tint, and the pick pill's mode pictures. */
         GLYPH(1),
     }
@@ -66,6 +71,7 @@ object PitArt {
     data class Art(val kind: Kind, val path: String)
 
     fun car(model: String) = Art(Kind.CAR, "$model.webp")
+    fun carSeat(model: String) = Art(Kind.CAR_SEAT, "$model.webp")
     fun carRight(model: String) = Art(Kind.CAR_RIGHT, "$model-right.webp")
     fun carRow(model: String) = Art(Kind.CAR_ROW, "$model.webp")
     fun cupPill(id: String) = Art(Kind.PILL, "$id.webp")

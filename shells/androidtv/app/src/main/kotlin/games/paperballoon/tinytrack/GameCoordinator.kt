@@ -397,13 +397,12 @@ class GameCoordinator(
     }
 
     /**
-     * Put the paper diorama back: no circuit previewed, no scene on the surface.
+     * Back to no scene on the surface and no circuit previewed.
      *
      * The boot state before [previewLastCircuit] runs, which no other road returns
-     * to — and it is the only condition under which `PaperStage` is visible, so it is
-     * the only way to photograph it. `release()` stops the renderer drawing the scene a
-     * previous boot left, so the backdrop is what decides that picture rather than an
-     * empty 3D view happening to be the same colour.
+     * to — and it is the only condition under which the lobby's window shows its
+     * photograph, so it is the only way to photograph that. `release()` stops the
+     * renderer drawing the scene a previous boot left.
      */
     fun releaseScene() {
         trackId = ""
@@ -1775,6 +1774,10 @@ class GameCoordinator(
      * scene say nothing about this race.
      */
     private fun buildScene(track: String, roster: List<RosterSlot>, screen: GameState.Screen) {
+        // Decoded while the build runs, so the three-player panel cuts in with its cars.
+        for (car in sceneCars) if (car.cell) {
+            proto.carModels.getOrNull(car.carIndex ?: 0)?.let { PitArt.bitmap(PitArt.carRow(it)) }
+        }
         sceneBuildOk = display.build(track, roster, assets)
         if (!sceneBuildOk) return
         builtScreen = screen

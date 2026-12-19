@@ -26,6 +26,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.geometry.Offset
@@ -99,8 +100,8 @@ private fun FlexRow(
  */
 @Composable
 fun LobbyScreen(state: GameState) {
-    // Its small pictures are never released (under 2 MB in all): the way back here builds a
-    // scene right after the first frame, and a decode could not land until that returned.
+    // Its small pictures are never released: the way back here builds a scene right after
+    // the first frame, and a decode could not land until that returned.
     Box(Modifier.fillMaxSize()) {
         FocusPark(state)
         if (!state.sceneVisible) WindowPhoto()
@@ -110,6 +111,8 @@ fun LobbyScreen(state: GameState) {
         InfoKey(
             Modifier.align(Alignment.TopEnd)
                 .padding(end = Tokens.safeMarginX, top = Tokens.safeMarginY)
+                // Nothing under the link overlay may answer a press.
+                .focusProperties { canFocus = state.link == null }
         ) { state.infoPath = listOf(GameState.InfoRoute.Info) }
     }
 }
@@ -377,7 +380,7 @@ private fun OpenSeat(middle: Float) {
  */
 @Composable
 private fun TakenSeat(seat: GameState.Seat, model: String?, middle: Float) {
-    model?.let { PitPicture(PitArt.car(it), Modifier.at(middle, 822.8f, 0.5f).size(238.1.dp, 143.dp)) }
+    model?.let { PitPicture(PitArt.carSeat(it), Modifier.at(middle, 822.8f, 0.5f).size(238.1.dp, 143.dp)) }
     val k = LocalDensity.current.density
     val chip = remember(seat.name, seat.colorIndex, k) {
         PitRaster.driverChip(seat.name, seat.colorIndex, 40.3f, padX = 18.5f, padY = 2.8f,

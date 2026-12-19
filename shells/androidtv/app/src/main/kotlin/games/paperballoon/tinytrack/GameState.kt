@@ -80,7 +80,7 @@ class GameState {
 
     /**
      * The Filament backend the display came up on, "Vulkan" or "OpenGL", for the
-     * lobby's corner label; empty until the first surface. [GameCoordinator.displayReady]
+     * info board's version line; empty until the first surface. [GameCoordinator.displayReady]
      * writes it from [DisplayHost.usingVulkan], which is the decision after any GL
      * retry — this shell picks the backend ([VulkanPolicy]), so the engine has
      * nothing to add.

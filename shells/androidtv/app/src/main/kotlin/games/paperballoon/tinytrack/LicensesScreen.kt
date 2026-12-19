@@ -91,7 +91,7 @@ fun LicensesScreen(state: GameState) {
     LazyColumn(
         Modifier.fillMaxSize().background(Tokens.pit.paper),
         state = state.licensesList,
-        contentPadding = PaddingValues(horizontal = LEGAL_INSET_X, vertical = Tokens.legalInsetY),
+        contentPadding = PaddingValues(horizontal = Tokens.legalInsetX, vertical = Tokens.legalInsetY),
         verticalArrangement = Arrangement.spacedBy(ROW_GAP),
     ) {
         item(key = "title") { LegalHeader(Copy.licenses) }
@@ -109,9 +109,6 @@ fun LicensesScreen(state: GameState) {
         }
     }
 }
-
-/** The sides of tvOS's system safe area, which its twins of these boards stand on. */
-internal val LEGAL_INSET_X = 80.dp
 
 private val ROW_GAP = 7.1.dp
 
@@ -182,12 +179,12 @@ fun LicenseTextScreen(index: Int) {
     // reader paging through a licence keeps the name of what they are reading.
     Column(
         Modifier.fillMaxSize().background(Tokens.pit.paper)
-            .padding(start = LEGAL_INSET_X, top = Tokens.legalInsetY, end = LEGAL_INSET_X),
+            .padding(start = Tokens.legalInsetX, top = Tokens.legalInsetY, end = Tokens.legalInsetX),
         verticalArrangement = Arrangement.spacedBy(30.dp),
     ) {
         // A work's name, not a word: the web's licenses page's title size, and
         // smaller still for one too long for the board.
-        val room = AUTHORED_WIDTH - 2 * LEGAL_INSET_X.value
+        val room = AUTHORED_WIDTH - 2 * Tokens.legalInsetX.value
         LegalTitle(entry.title, 54f * minOf(1f, room / titleWidth(entry.title, 54f)))
         val text = remember(index) { Legal.text(entry) }
         if (text == null) {

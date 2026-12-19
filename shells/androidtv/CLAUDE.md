@@ -998,12 +998,13 @@ or an item is read in their draw lambdas only.
 **THIS SHELL IS DELIBERATELY SIMPLER THAN THE OTHER TWO** (the user's call, for
 the box above): no blur, no shadow, no per-frame animation added for a look. The
 lite set, where the web moves and this does not: pictures of the cars for its
-turntables, nothing slaps in, the confetti stands still, the panel's rows snap to
-their rank and its dots step with the HUD poll, the countdown's numeral cuts, the
-item slot lands without a pop, and "Next race" fills in six steps.
+turntables, nothing slaps in, the confetti and the champion's stars stand still, the
+panel's rows snap to their rank and its dots step with the HUD poll, the countdown's
+numeral cuts, the item slot lands without a pop, and "Next race" fills in six steps.
 
 **Pictures come through `PitArt`**, which is the only thing that decodes them: at
-file size they do not fit this process.
+file size they do not fit this process. A picture is decoded near the size it is drawn
+at, a board's large ones go with the board, and the lobby's small ones stay.
 
 `Tokens.kt` reads the staged `design-tokens.json` — the same file the web's CSS is
 baked to, and Pit Pass is its `pitPass` key, read through `Tokens.pit`. The top-level
@@ -1083,11 +1084,11 @@ answer.
 
 **The boards are laid out from tvOS's safe area, not the token's.** Every
 other full-screen board takes `Tokens.safeMarginX/Y`; these three take
-`LEGAL_INSET_X` and `Tokens.legalInsetY`, the system safe area the tvOS twins stand
-on. The screens gallery reads the two shells' boards side by side, and at the token's
-2.5% this shell's list and version line sat visibly nearer the bezel than the Apple
-TV's for no reason a viewer could name. They are typed by hand because their source
-is Apple's platform.
+`Tokens.legalInsetX/Y`, the system safe area the tvOS twins stand on. The screens
+gallery reads the two shells' boards side by side, and at the token's 2.5% this
+shell's list and version line sat visibly nearer the bezel than the Apple TV's for no
+reason a viewer could name. They are typed by hand because their source is Apple's
+platform.
 
 **The ⓘ is in the top right corner, as on tvOS**, where the web keeps its own corner
 keys. The perf readout and the error box are at the bottom right, out of its way.

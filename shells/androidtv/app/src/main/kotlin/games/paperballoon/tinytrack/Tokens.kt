@@ -203,7 +203,7 @@ object Tokens {
     /**
      * The inset the LEGAL BOARDS (the ⓘ's info board, the licenses list and a
      * license's text) are laid out from: what tvOS gets for free on every
-     * pushed page, its system safe area of 90 x 60 pt on an always-1920x1080
+     * pushed page, its system safe area of 80 x 60 pt on an always-1920x1080
      * layout. Both shells' boards start at that edge so they land on the same
      * pixels, which is what makes their columns in the screens gallery
      * comparable.
@@ -215,7 +215,7 @@ object Tokens {
      * than a token because its source is Apple's platform, not `theme.css`
      * (`shells/androidtv/CLAUDE.md`, "The info board").
      */
-    val legalInsetX: Dp = 90.dp
+    val legalInsetX: Dp = 80.dp
     val legalInsetY: Dp = 60.dp
 
     /**

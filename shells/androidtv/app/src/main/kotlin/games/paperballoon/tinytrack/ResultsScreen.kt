@@ -108,7 +108,7 @@ fun ResultsScreen(state: GameState, game: GameCoordinator) {
     val fill = remember(results) { mutableIntStateOf(0) }
 
     DisposableEffect(Unit) {
-        onDispose { PitArt.release(PitArt.Kind.FEATURE, PitArt.Kind.CAR_RIGHT, PitArt.Kind.CAR_ROW, PitArt.Kind.TROPHY) }
+        onDispose { PitArt.release(PitArt.Kind.FEATURE, PitArt.Kind.CAR, PitArt.Kind.CAR_RIGHT, PitArt.Kind.TROPHY) }
     }
     // The field as it finished: a player who leaves under the board keeps their car on it.
     val drove = remember(results) { state.carIndexes }
