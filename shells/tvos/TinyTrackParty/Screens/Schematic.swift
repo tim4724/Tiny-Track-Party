@@ -130,11 +130,6 @@ extension Schematic {
     }
 }
 
-extension Schematic {
-    /// The corner the results board's rows still share.
-    static let tileRadius: CGFloat = 14
-}
-
 // MARK: - The outline
 
 /// One circuit as the pick pill draws it: its outline in ink, with a red dot in a

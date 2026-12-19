@@ -4,13 +4,15 @@
 #
 #   test.sh [device|simulator] [-R <TestClass>[/<method>]] [--all]
 #
-# THE DEFAULT IS THE FAST SUBSET, not everything the target contains — two
+# THE DEFAULT IS THE FAST SUBSET, not everything the target contains — three
 # suites don't belong in a routine check:
 #
 #   - RealRaceShotTests photographs an idle lobby for ~6 minutes UNLESS
 #     something joins from a phone and starts a race, which nothing here does;
 #     it is a passive prop for scripts/tvos-party-check.mjs's harness, not a
 #     self-contained test.
+#   - TransitionShotTests films the cup chain for about a minute and asserts
+#     nothing: it is for looking at.
 #   - LifecycleTests' own header says it must be run against an app ALREADY
 #     launched by hand (`devicectl device process launch`) — a test-launched
 #     process provably does not reproduce the bug it guards. It only "passes"
@@ -19,7 +21,7 @@
 #
 # Pass --all to run everything anyway (e.g. before a release), or -R to target
 # one class/method explicitly — which always runs what you named, including
-# either of the two above.
+# any of the three above.
 set -euo pipefail
 
 HERE="$(cd "$(dirname "$0")" && pwd)"
@@ -61,6 +63,7 @@ if [ -n "$FILTER" ]; then
 elif [ "$ALL" -eq 0 ]; then
   TEST_ARGS=(
     "-skip-testing:TinyTrackPartyShots/RealRaceShotTests"
+    "-skip-testing:TinyTrackPartyShots/TransitionShotTests"
     "-skip-testing:TinyTrackPartyShots/LifecycleTests"
   )
 fi

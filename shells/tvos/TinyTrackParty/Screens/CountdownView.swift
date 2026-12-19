@@ -180,10 +180,6 @@ struct PauseOverlay: View {
     private enum Control: Hashable { case resume, quit }
     @FocusState private var focus: Control?
 
-    /// `LinkOverlay`'s, until it moves to the band too.
-    static let titleSize: CGFloat = 74
-    static let buttonSize: CGFloat = 30
-
     var body: some View {
         PitBand {
             // The tile is part of the heading, so the two lean about one centre.

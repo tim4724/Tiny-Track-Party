@@ -3,6 +3,7 @@ import UIKit
 
 /// The podium's confetti, `celebrate()` in `raceOverlays.js` and `confetti-fall` in
 /// `display.css`: 36 pieces falling down the two outer bands, never over the steps.
+/// With Reduce Motion they are the web's still picture instead, `confetti.svg`.
 ///
 /// Core Animation's once it is up: the podium stands until the host leaves, and
 /// nothing on the main thread pays for that.
@@ -20,10 +21,38 @@ struct Confetti: UIViewRepresentable {
         init() {
             super.init(frame: .zero)
             isUserInteractionEnabled = false
-            for i in 0..<36 { layer.addSublayer(Self.piece(i)) }
+            let pieces = UIAccessibility.isReduceMotionEnabled
+                ? Self.still() : (0..<36).map(Self.piece)
+            pieces.forEach(layer.addSublayer)
         }
 
         required init?(coder: NSCoder) { fatalError("not from a nib") }
+
+        /// `confetti.svg` as the bake took it apart: a stroke a piece, in its own
+        /// viewBox, 1280 wide.
+        private static func still() -> [CALayer] {
+            struct Stroke: Decodable {
+                let x1, y1, x2, y2, width: CGFloat
+                let rgb: [CGFloat]
+            }
+            guard let url = Bundle.main.url(forResource: "confetti", withExtension: "json",
+                                            subdirectory: "assets/pit-pass/tv"),
+                  let data = try? Data(contentsOf: url),
+                  let strokes = try? JSONDecoder().decode([Stroke].self, from: data) else { return [] }
+            let k = screen.width / 1280
+            return strokes.map { s in
+                let line = CGMutablePath()
+                line.move(to: CGPoint(x: s.x1 * k, y: s.y1 * k))
+                line.addLine(to: CGPoint(x: s.x2 * k, y: s.y2 * k))
+                let piece = CAShapeLayer()
+                piece.path = line
+                piece.lineWidth = s.width * k
+                piece.lineCap = .round
+                piece.strokeColor = UIColor(red: s.rgb[0] / 255, green: s.rgb[1] / 255,
+                                            blue: s.rgb[2] / 255, alpha: 1).cgColor
+                return piece
+            }
+        }
 
         private static func piece(_ i: Int) -> CALayer {
             // The CSS counts its children from 1, and its later rules win.

@@ -120,6 +120,31 @@ final class InfoBoardTests: XCTestCase {
         XCTAssertEqual(app.state, .runningForeground, "Menu quit the app instead of popping")
     }
 
+    /// The link overlay is a modal: the lobby under it may take neither the focus nor
+    /// a press, while there is nothing to press on it and once there is.
+    func testTheLobbyIsOutOfReachUnderTheLinkOverlay() {
+        for id in ["reconnecting", "disconnected"] {
+            let app = XCUIApplication()
+            app.launchArguments = ["-ttpScenario", id, "-tinytrack_sound_muted_v1", "YES"]
+            app.launch()
+            XCTAssertTrue(app.otherElements["ttp-ready"].waitForExistence(timeout: 90),
+                          "\(id): the app never signalled ready")
+
+            let info = app.buttons["info-button"]
+            for button in [XCUIRemote.Button.up, .right, .up] { XCUIRemote.shared.press(button) }
+            XCTAssertFalse(info.exists && info.hasFocus, "\(id): the remote reached the ⓘ")
+            shoot("ttp-link-\(id)")
+            if id == "disconnected" {
+                XCTAssertTrue(app.buttons["Reconnect"].hasFocus, "the only button lost the focus")
+            } else {
+                XCUIRemote.shared.press(.select)
+                XCTAssertFalse(app.buttons["licenses-link"].waitForExistence(timeout: 3),
+                               "a press went through the overlay")
+            }
+            app.terminate()
+        }
+    }
+
     private func shoot(_ name: String) {
         let shot = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
         shot.name = name

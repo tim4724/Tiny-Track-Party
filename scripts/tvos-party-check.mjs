@@ -16,7 +16,8 @@
 //
 // USAGE
 //   node scripts/tvos-party-check.mjs                 # device (auto-detected)
-//   node scripts/tvos-party-check.mjs --sim           # tvOS simulator
+//   node scripts/tvos-party-check.mjs --sim           # the booted tvOS simulator
+//   ... --device <udid>                               # that one, where several are
 //   node scripts/tvos-party-check.mjs --keep          # leave the app running
 //   node scripts/tvos-party-check.mjs --full          # + race it to the flag
 //
@@ -30,10 +31,11 @@ import { join } from 'node:path';
 import { tmpdir } from 'node:os';
 
 import { Phone, loadProtocol } from './lib/phone.mjs';
-import { resolveDevicectlId, assertAwake } from './lib/tvos-device.mjs';
-import { BUNDLE_ID, sleep, launchApp, waitForRoom, backgroundApp, foregroundApp } from './lib/tvos-app.mjs';
+import { assertAwake } from './lib/tvos-device.mjs';
+import { BUNDLE_ID, sleep, targetId, launchApp, waitForRoom, backgroundApp, foregroundApp } from './lib/tvos-app.mjs';
 const args = process.argv.slice(2);
 const SIM = args.includes('--sim');
+const TARGET = { sim: SIM, device: args.includes('--device') ? args[args.indexOf('--device') + 1] : undefined };
 const KEEP = args.includes('--keep');
 const FULL = args.includes('--full');
 
@@ -56,7 +58,7 @@ async function main() {
   // tvos-a10x-race-launch-hang in project memory). `assertAwake` already knew
   // how to catch this via `devicectl device info displays`; it just wasn't
   // wired up here.
-  if (!SIM) assertAwake(resolveDevicectlId());
+  if (!SIM) assertAwake(targetId(TARGET));
 
   const proto = await loadProtocol();
   const logPath = join(tmpdir(), `ttp-party-check-${SIM ? 'sim' : 'device'}.log`);
@@ -70,7 +72,7 @@ async function main() {
   // on somebody else's party, with a host that is not us. Backgrounding first
   // ends that (by now phoneless) party properly and drops the blob, so the
   // launch below is cold.
-  backgroundApp({ sim: SIM });
+  backgroundApp(TARGET);
   await sleep(2500);
   // SIM ONLY: plant a crash-recovery blob naming a room the relay never had, so
   // this boot takes the join-refused -> fresh-create fallback. That path once
@@ -81,13 +83,13 @@ async function main() {
   // time a phone scanned it. Booting the WHOLE suite through the fallback keeps
   // that path load-bearing; the stability re-read below is the direct assert.
   if (SIM) {
-    const dir = sh('xcrun', ['simctl', 'get_app_container', 'booted', BUNDLE_ID, 'data']).trim();
+    const dir = sh('xcrun', ['simctl', 'get_app_container', targetId(TARGET), BUNDLE_ID, 'data']).trim();
     const { writeFileSync, mkdirSync } = await import('node:fs');
     mkdirSync(join(dir, 'Library/Caches'), { recursive: true });
     writeFileSync(join(dir, 'Library/Caches/tinytrack_display_room.json'),
       JSON.stringify({ room: 'zzZZzz', instance: null, clientId: 'display-party-check-dead-room' }));
   }
-  launchApp(logPath, { sim: SIM });
+  launchApp(logPath, TARGET);
   const { room, url } = await waitForRoom(logPath);
   console.log(`   room ${room} — ${url}\n`);
   if (SIM) {
@@ -355,14 +357,14 @@ async function main() {
   // slot 0, seat and all. A close frame that does not leave before tvOS
   // suspends us is the relay's idle reap instead, hence the long wait.
   console.log('\n== the viewer leaves the app ==');
-  backgroundApp({ sim: SIM });
+  backgroundApp(TARGET);
   let away = true;
   try {
     await alice.waitFor(() => alice.displayAway, 'the display to leave the room', 30000);
   } catch { away = false; }
   check('leaving the app leaves the room without ending it', away && alice.closed == null,
     alice.closed ? `close code ${alice.closed.code}` : away ? '' : 'no peer_left(0)');
-  foregroundApp({ sim: SIM });
+  foregroundApp(TARGET);
   let rejoined = true;
   try {
     await alice.waitFor(() => !alice.displayAway, 'the display to rejoin', 45000);
@@ -383,9 +385,9 @@ async function main() {
   alice.close();
   await sleep(3000);   // the relay's peer_left reaches the display; nothing here can observe it
   console.log('\n== the viewer leaves an empty lobby, and comes back ==');
-  backgroundApp({ sim: SIM });
+  backgroundApp(TARGET);
   await sleep(3000);
-  foregroundApp({ sim: SIM });
+  foregroundApp(TARGET);
   let fresh = null;
   try {
     fresh = await waitForRoom(logPath, 45000, room);
@@ -414,7 +416,7 @@ async function main() {
     carol.close();
   }
 
-  if (!KEEP) backgroundApp({ sim: SIM });
+  if (!KEEP) backgroundApp(TARGET);
 
   const failed = results.filter((r) => !r.ok);
   console.log(`\n${results.length - failed.length}/${results.length} checks passed`);

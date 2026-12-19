@@ -26,9 +26,8 @@ import SwiftUI
 /// and the place ordinal, the plate, the item slot, the FINISHED card and the
 /// rejoin QR are here.
 ///
-/// Chrome over the live race view floats BARE — no `PaperStage`, no panel. Paper
-/// backgrounds are for full-screen boards only (`theme.css`, and `Sticker.swift`
-/// says it from the other side).
+/// Chrome over the live race view floats BARE. Paper backgrounds are for
+/// full-screen boards only (`theme.css`).
 ///
 /// Nothing in here is focusable. A TV's focus engine drives the whole UI, and a
 /// HUD element that could take focus would steal it from the pause overlay and
