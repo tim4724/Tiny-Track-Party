@@ -6,11 +6,13 @@ import android.graphics.Paint
 import android.graphics.PorterDuff
 import android.graphics.PorterDuffColorFilter
 import android.graphics.RectF
+import androidx.activity.compose.BackHandler
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
@@ -505,22 +507,62 @@ private fun cupStrip(text: String, go: Boolean, u: Float, k: Float): PitSprite {
 /**
  * The pause screen: [PitBand] over the frozen race, with where the race is and the two
  * ways on. It cuts in and out, as the web's does.
+ *
+ * Out of a series the way out asks first, in the card's place. The question is this
+ * overlay's own state, so whatever takes the overlay away (another phone resumes or ends
+ * the race) closes it; a dropped link, which only covers the overlay, closes it here.
  */
 @Composable
 fun PauseOverlay(game: GameCoordinator) {
+    val state = game.state
+    val inSeries = remember { game.inSeries() }
+    var asking by remember { mutableStateOf(false) }
+    LaunchedEffect(state.link == null) { if (state.link != null) asking = false }
+    BackHandler(asking) { asking = false }
     PitBand {
-        Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(27.5.dp)) {
-            // The web leans the two as ONE block, about the middle of both.
-            PitPauseTile(Modifier.offset(x = 7.dp))
-            PitText(Copy.paused.uppercase(), 86f, 1000, Modifier.offset(x = (-12.5).dp), tracking = -4.3f, skew = 8f)
-        }
-        game.state.track?.let {
-            PitText(Copy.pauseTrack(it.cupName, it.name), 36.1f, 830, Modifier.padding(bottom = 27.4.dp).offset(y = (-1).dp),
-                color = Tokens.pit.ink2, line = NUNITO_LINE)
-        }
-        Row(Modifier.offset(x = (-1).dp), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-            PitButton(Copy.continueLabel, Modifier.focusRequester(firstFocus(game.state)).size(300.7.dp, 97.dp)) { game.resumeRace() }
-            PitButton(Copy.newGameLabel, Modifier.size(300.dp, 97.dp), choice = true) { game.returnToLobby() }
+        if (asking) {
+            PauseHeading(Copy.endCupTitle, 73.9f)
+            Column(Modifier.padding(bottom = 27.4.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                // Two lines, broken where `text-wrap: balance` breaks them.
+                val cut = Copy.endCupText.lastIndexOf(' ', Copy.endCupText.length / 2)
+                for (line in listOf(Copy.endCupText.take(cut), Copy.endCupText.drop(cut + 1))) {
+                    PitText(line, 36.1f, 830, color = Tokens.pit.ink2, line = 1.3f)
+                }
+            }
+            PauseButtons {
+                PitButton(Copy.keepRacingLabel, Modifier.focusRequester(firstFocus(state)).size(300.7.dp, 97.dp),
+                    tone = PitTone.CHOICE) { asking = false }
+                PitButton(Copy.endCupLabel, Modifier.size(300.dp, 97.dp), tone = PitTone.DANGER) {
+                    asking = false
+                    if (state.paused && game.inSeries()) game.returnToLobby()
+                }
+            }
+        } else {
+            PauseHeading(Copy.paused, 86f)
+            state.track?.let {
+                PitText(Copy.pauseTrack(it.cupName, it.name), 36.1f, 830, Modifier.padding(bottom = 27.4.dp).offset(y = (-1).dp),
+                    color = Tokens.pit.ink2, line = NUNITO_LINE)
+            }
+            PauseButtons {
+                PitButton(Copy.continueLabel, Modifier.focusRequester(firstFocus(state)).size(300.7.dp, 97.dp)) { game.resumeRace() }
+                PitButton(if (inSeries) Copy.endCupLabel else Copy.newGameLabel, Modifier.size(300.dp, 97.dp),
+                    tone = PitTone.CHOICE) {
+                    if (inSeries) asking = true else if (state.paused) game.returnToLobby()
+                }
+            }
         }
     }
 }
+
+/** The tile and the title under it. The web leans the two as ONE block, about the middle of both. */
+@Composable
+private fun PauseHeading(title: String, em: Float) {
+    Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy((0.32f * em).dp)) {
+        PitPauseTile(em, Modifier.offset(x = (0.081f * em).dp))
+        PitText(title.uppercase(), em, 1000, Modifier.offset(x = (-0.145f * em).dp), tracking = -0.05f * em, skew = 8f)
+    }
+}
+
+@Composable
+private fun PauseButtons(content: @Composable RowScope.() -> Unit) =
+    Row(Modifier.offset(x = (-1).dp), horizontalArrangement = Arrangement.spacedBy(16.dp), content = content)

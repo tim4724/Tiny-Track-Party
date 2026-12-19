@@ -471,7 +471,9 @@ object Scenarios {
                 // engine's own dev override (the web's `?unlockAll=1`).
                 Ttp.ttp_ui_progress_load(null, 1)
                 game.show(GameState.Screen.RACE)
-                game.startDemoRace(trackPick(), forceItem(id), players, seed)
+                // The web's paused card is a cup's: its way out reads "End cup".
+                val pick = if (id.startsWith("paused")) cupPick() else trackPick()
+                game.startDemoRace(pick, forceItem(id), players, seed)
                 hold?.let {
                     if (Ttp.ttp_shot_hold(game.sessionHandle, TtpJson.arg(it)) == 0) {
                         Log.e(TAG, "the engine refused hold $it")

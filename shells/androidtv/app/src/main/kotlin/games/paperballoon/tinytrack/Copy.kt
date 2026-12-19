@@ -99,7 +99,7 @@ object Copy {
      */
     fun newGame(key: String): String = when (key) {
         "next_race" -> "Next race"
-        "new_game" -> "New Game"
+        "new_game" -> newGameLabel
         else -> unknown(key)
     }
 
@@ -275,14 +275,13 @@ object Copy {
     fun pauseTrack(cupName: String?, trackName: String): String =
         listOfNotNull(cupName, trackName).joinToString(" · ")
 
-    /**
-     * Lower-case "game" here and title-case in `newGame("new_game")`: that
-     * difference is in the shipping web copy (a pause-overlay button vs a
-     * results-board button) and is transcribed rather than harmonised, because
-     * harmonising it would put this shell's screens out of step with the web's
-     * for no gain.
-     */
+    /** The way out of a race: of a single one, and of one in a series. */
     const val newGameLabel = "New game"
+    const val endCupLabel = "End cup"
+
+    const val endCupTitle = "End this cup?"
+    const val endCupText = "Everyone returns to the lobby and loses this cup’s points."
+    const val keepRacingLabel = "Keep racing"
 
     // -- results ------------------------------------------------------------
 

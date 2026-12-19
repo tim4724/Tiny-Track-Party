@@ -56,7 +56,7 @@ fun InfoScreen(state: GameState) {
         PitButton(
             Copy.licenses,
             Modifier.at(960f, 798.9f, 0.5f).size(300.dp, 97.dp).focusRequester(firstFocus(state)),
-            choice = true,
+            tone = PitTone.CHOICE,
         ) { state.infoPath = state.infoPath + GameState.InfoRoute.Licenses }
 
         // What a player reads back when something is wrong: the version, with the
