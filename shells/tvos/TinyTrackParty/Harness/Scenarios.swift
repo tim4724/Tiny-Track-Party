@@ -339,7 +339,9 @@ enum Scenarios {
             // The board is the engine's fabrication over the same bench race
             // (`ttp_ui_preview_board_json`), run through the real results view.
             let board = previewBoard(boardKind(id), game: game)
-            state.nextTrackId = (board["series"] as? [String: Any])?["nextTrackId"] as? String
+            let series = board["series"] as? [String: Any]
+            state.nextTrackId = series?["nextTrackId"] as? String
+            state.seriesCupId = series?["cupId"] as? String
             // The bench seats its players from 0 and this room from 1, so the live
             // join (`sceneCars`) would give every row its neighbour's car.
             state.carIndexes = benchCars(track: game.trackId)

@@ -328,10 +328,15 @@ private struct CupShelf: View {
                     .frame(width: 407, height: 66)
                     .offset(x: 26.9, y: Self.y(i))
             }
-            ZStack { PitArt.cup(cup.id)?.scaledToFit() }
-                .frame(width: 82.4, height: 63.7)
-                .offset(x: 34.6, y: Self.y(i, 1.3))
-                .accessibilityHidden(true)
+            // Until the cup has a star its trophy is a shadow of itself.
+            ZStack {
+                PitArt.trophyShelf(cup.id)?.renderingMode(cup.stars == 0 ? .template : .original)
+                    .scaledToFit()
+            }
+            .foregroundStyle(.black.opacity(0.16))
+            .frame(width: 82.4, height: 63.7)
+            .offset(x: 34.6, y: Self.y(i, 1.3))
+            .accessibilityHidden(true)
             PitText(Self.shortName(cup.name), size: 27.5, weight: 930, tracking: -0.69, line: nil,
                     color: selected ? Tokens.pit.turnInk : cup.locked ? Tokens.pit.ink2 : Tokens.pit.ink)
                 .offset(x: 132, y: Self.y(i, selected ? 2.3 : 14.2))

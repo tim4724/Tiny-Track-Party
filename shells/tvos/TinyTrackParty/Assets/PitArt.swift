@@ -17,6 +17,12 @@ enum PitArt {
     /// A cup's miniature, by cup id.
     static func cup(_ id: String) -> Image? { image("pit-pass/\(id).webp", 256) }
 
+    /// A cup's trophy on the lobby's shelf, by cup id.
+    static func trophyShelf(_ id: String) -> Image? { image("pit-pass/tv/trophy-\(id).png", 128) }
+
+    /// The same trophy beside the champion.
+    static func trophyAward(_ id: String) -> Image? { image("pit-pass/tv/trophy-\(id).png", 492) }
+
     /// A track's miniature in the pick pill, by track id.
     static func trackPill(_ id: String) -> Image? { image("pit-pass/tracks/\(id).webp", 128) }
 
