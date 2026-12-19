@@ -5,6 +5,8 @@
 //   npm run shots:androidtv                 # the paired TV box
 //   npm run shots:androidtv-emu             # the Television_4K_Android_TV AVD
 //   node scripts/capture-shots-androidtv.mjs --serial emulator-5554 --only lobby-cup
+//   ... --out <dir>     # lossless proof shots there, no tracked file touched
+//   ... --store         # the store cards too, which are the live listing
 //
 // How the app side works — the intent extras, the TtpShot readiness protocol,
 // and why `am start -S` is safe here and nowhere else — is
@@ -26,7 +28,7 @@ import { CAPTURED_SCENARIOS } from '../public/shared/galleryScenarios.js';
 // from) has one script-side home: lib/androidtv-bench.mjs. A rename touches
 // Scenarios.kt and that module, nothing here.
 import { ACTIVITY, EXTRA_HOLD, EXTRA_PLAYERS, EXTRA_SCENARIO, EXTRA_SEED, EXTRA_TRACK, PACKAGE } from './lib/androidtv-bench.mjs';
-import { gitSha, mergeShots, writeShot } from './lib/shots.mjs';
+import { gitSha, mergeShots, proofDir, tvScenarios, writeProof, writeShot } from './lib/shots.mjs';
 
 const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 
@@ -52,19 +54,8 @@ const RETAKES = 2;
 const ADB = process.env.ADB
   || path.join(os.homedir(), 'Library/Android/sdk/platform-tools/adb');
 
-const only = typeof args.only === 'string' ? new Set(args.only.split(',')) : null;
-// A typo used to capture NOTHING and say so only by writing no files. Caught here,
-// where the message can name the flag rather than leaving adb to launch a scenario
-// the app will call unsupported.
-if (only) {
-  const known = new Set(CAPTURED_SCENARIOS.map((s) => s.id));
-  const unknown = [...only].filter((id) => !known.has(id));
-  if (unknown.length) {
-    throw new Error(
-      `--only names no such scenario: ${unknown.join(', ')}\n  known: ${[...known].join(', ')}`);
-  }
-}
-const scenarios = CAPTURED_SCENARIOS.filter((s) => !only || only.has(s.id));
+const scenarios = tvScenarios(CAPTURED_SCENARIOS, args);
+const proof = proofDir(args);
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
@@ -250,6 +241,7 @@ async function main() {
         if (gaveUp) break;
         moves = now;
       }
+      if (proof) { writeProof(proof, scenario, tmp); continue; }
       const shot = writeShot(ROOT, PLATFORM, scenario, tmp, OUT_W);
       entries.push({
         scenario: scenario.id,
@@ -268,6 +260,7 @@ async function main() {
   }
 
   fs.rmSync(tmp, { force: true });
+  if (proof) return;
   mergeShots(ROOT, PLATFORM, entries);
   console.log(`==> ${entries.length} ${PLATFORM} shots -> public/assets/shots/${PLATFORM}/`);
 }

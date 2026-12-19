@@ -4,7 +4,9 @@
 //
 //   npm run shots:tvos          # the paired device, "Spielzimmer"
 //   npm run shots:tvos-sim      # the Apple TV 4K simulator
-//   node scripts/capture-shots-tvos.mjs --device <udid> --only lobby,podium
+//   node scripts/capture-shots-tvos.mjs --device <udid> --only lobby-cup,podium
+//   ... --out <dir>     # lossless proof shots there, no tracked file touched
+//   ... --store         # the store cards too, which are the live listing
 //
 // WHY XCUITEST AND NOT SOMETHING SIMPLER. There is no screenshot verb for a real
 // Apple TV. `xcrun devicectl device` offers copy/info/install/notification/
@@ -38,7 +40,7 @@ import os from 'node:os';
 import { fileURLToPath } from 'node:url';
 
 import { CAPTURED_SCENARIOS } from '../public/shared/galleryScenarios.js';
-import { gitSha, mergeShots, writeShot } from './lib/shots.mjs';
+import { gitSha, mergeShots, proofDir, tvScenarios, writeProof, writeShot } from './lib/shots.mjs';
 import { shotTestMethod } from '../shells/tvos/scripts/gen-scenarios.mjs';
 import { sh, resolveDestination, resolveDevicectlId, signingArgs, assertAwake } from './lib/tvos-device.mjs';
 
@@ -55,23 +57,8 @@ const SIM = !!args.sim;
 const PLATFORM = 'tvos';
 const OUT_W = parseInt(args.outWidth, 10) || 1280;
 
-const only = typeof args.only === 'string' ? new Set(args.only.split(',')) : null;
-// A typo used to capture NOTHING and say so only by writing no files. Now it
-// would reach xcodebuild as a selector for a test that does not exist, whose
-// error names Xcode rather than the flag you got wrong — so it is caught here.
-if (only) {
-  const known = new Set(CAPTURED_SCENARIOS.map((s) => s.id));
-  const unknown = [...only].filter((id) => !known.has(id));
-  if (unknown.length) {
-    throw new Error(
-      `--only names no such scenario: ${unknown.join(', ')}\n` +
-      `  known: ${[...known].join(', ')}`);
-  }
-}
-const scenarios = CAPTURED_SCENARIOS.filter((s) => !only || only.has(s.id));
-
-
-
+const scenarios = tvScenarios(CAPTURED_SCENARIOS, args);
+const proof = proofDir(args);
 
 // `gitSha` and `writeShot` are in `lib/shots.mjs` — every leg that photographs a
 // real device arrives holding a PNG and needs the same two.
@@ -133,9 +120,7 @@ async function main() {
     '-destination', destination,
     '-resultBundlePath', bundle,
     '-derivedDataPath', path.join(os.tmpdir(), `ttp-dd-${leg}`),
-    ...(only
-      ? scenarios.map((s) => `-only-testing:TinyTrackPartyShots/ShotTests/${shotTestMethod(s.id)}`)
-      : ['-only-testing:TinyTrackPartyShots/ShotTests']),
+    ...scenarios.map((s) => `-only-testing:TinyTrackPartyShots/ShotTests/${shotTestMethod(s.id)}`),
     '-allowProvisioningUpdates',
     ...signing
   ], { stdio: ['ignore', args.verbose ? 'inherit' : 'ignore', 'inherit'], cwd: TVOS });
@@ -162,7 +147,9 @@ async function main() {
     // not a failure; a scenario the app genuinely failed to reach shows up as
     // an XCTFail in the test output above.
     if (!att) { console.warn(`  ${scenario.id}: no attachment (unsupported here, or see test failures above)`); continue; }
-    const shot = writeShot(ROOT, PLATFORM, scenario, path.join(exported, att.exportedFileName), OUT_W);
+    const png = path.join(exported, att.exportedFileName);
+    if (proof) { writeProof(proof, scenario, png); continue; }
+    const shot = writeShot(ROOT, PLATFORM, scenario, png, OUT_W);
     entries.push({
       scenario: scenario.id,
       platform: PLATFORM,
@@ -176,6 +163,7 @@ async function main() {
     console.log(`  ${scenario.id.padEnd(14)} ${String(shot.bytes).padStart(7)} B  ${att.deviceName || ''}`);
   }
 
+  if (proof) return;
   mergeShots(ROOT, PLATFORM, entries);
   console.log(`==> ${entries.length} ${PLATFORM} shots -> public/assets/shots/${PLATFORM}/`);
 }
