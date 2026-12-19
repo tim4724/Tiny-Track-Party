@@ -399,7 +399,9 @@ extension GameCoordinator {
     /// than a blank one, which is the whole reason the live form answers null
     /// instead of an empty board.
     func showResults() {
-        state.nextTrackId = TTP.obj(ttp_race_series_state_json(net.roomHandle))["nextTrack"] as? String
+        let series = TTP.obj(ttp_race_series_state_json(net.roomHandle))
+        state.nextTrackId = series["nextTrack"] as? String
+        state.seriesCupId = (series["cup"] as? [String: Any])?["id"] as? String
         state.results = GameState.ResultsView(TTP.obj(ttp_ui_results_view_live_json(
             net.roomHandle, ttp_race_intermission_ms())))
     }

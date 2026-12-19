@@ -376,6 +376,10 @@ final class GameState: ObservableObject {
     /// The circuit a cup board's "next race" picture shows, nil with none to come.
     @Published var nextTrackId: String?
 
+    /// The cup a cup board is about. A mixed series carries an id of its own, which
+    /// no cup in `cups` has.
+    @Published var seriesCupId: String?
+
     /// When the next race starts by itself, in `GameCoordinator.nowMs()`'s clock:
     /// the deadline the phones were told. Nil outside an intermission.
     @Published var intermissionDeadline: Double?
