@@ -3162,7 +3162,6 @@ export function runDisplayScenario(opts, ctx) {
       scene.onFrame = (dt, nowMs) => {
         const ms = dt * 1000;
         log.frameMs = nowMs;
-        log.steps++;
         if (phase === 'welcome' || phase === 'lobby') {
           phaseMs += ms;
           demo.step(dt);
@@ -3202,15 +3201,18 @@ export function runDisplayScenario(opts, ctx) {
           phaseMs += ms;
           if (phaseMs >= flourishMs()) { endFlourish(); return; }
         }
-        // A slow track build must not eat the next countdown.
+        // The trailer seeks by simulation step. A framed player can draw
+        // while the grid loads, before the first captured frame would run.
         if (phase === 'grid') {
           if (!scene.sceneBuilt()) return;
+          log.dealAtMs = nowMs - ms;
           engine.startCountdown(window.__countdownSeconds || window.COUNTDOWN_SECONDS);
           phase = 'race';
         }
         // Countdown and race are ONE path here exactly as they are in main.js:
         // the session is updated from the first countdown frame on (cars drawn
         // and steerable, physics held), and IT decides when they are racing.
+        log.steps++;
         engine.update(ms);
         const now = nowMs;
         sfx(window.__audioDecide.frame(now));   // one frame of the mix

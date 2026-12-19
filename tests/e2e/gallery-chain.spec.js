@@ -63,7 +63,15 @@ test('chain plays welcome, lobby and four scored races before restarting from th
 
 test('trailer launches skip the intro and a late start uses the selected cup', async ({ page }) => {
   await openChain(page, '&track=avalanche&countdown=0');
+  // A paint while the grid is still loading must not consume a trailer step.
+  await page.evaluate(() => {
+    const scene = window.__scene;
+    scene.sceneBuilt = () => false;
+    try { window.__pump(1000 / 30); } finally { delete scene.sceneBuilt; }
+  });
+  expect(await page.evaluate(() => window.__preview.steps())).toBe(0);
   expect(await step(page, 1)).toBe('race');
+  expect(await page.evaluate(() => window.__preview.steps())).toBe(1);
   expect(await step(page, 430)).toBe('podium');
   await step(page, 150);
   await expect(page.locator('#results-title')).toHaveText('Snow Cup CHAMPS!');
