@@ -27,7 +27,7 @@ import java.io.StringReader
  * evaluates — so this shell does what the ledger says a shell without CSS does:
  * SUBSTITUTE the token, then draw.
  *
- *   `--icon-accent`  the boost chevrons' stroke: the BIOME's boost accent
+ *   `--icon-accent`  the boost chevrons' fill: the BIOME's boost accent
  *                    (`ttp_theme_boost_icon`), picked for contrast with this
  *                    track's deck. The fallback baked into the file is the
  *                    pre-theme teal.
@@ -38,9 +38,8 @@ import java.io.StringReader
  *
  * ## Why there is a parser here rather than a library
  *
- * Android has no SVG rasterizer. Across all four files the vocabulary is nine
- * `<path>`, five `<circle>`, two `<polyline>` and two `<g transform>`, and the
- * path data is handled by `androidx.core.graphics.PathParser`, which ships in a
+ * The icons use filled paths and circles with optional group transforms.
+ * The path data is handled by `androidx.core.graphics.PathParser`, which ships in a
  * dependency this app already has. A general SVG library would be a megabyte to
  * read four files whose whole grammar is listed in [Node].
  *
@@ -259,12 +258,8 @@ object ItemIcon {
                     XmlPullParser.START_TAG -> {
                         val inherited = current()
                         val attrs = Attrs(
-                            // THREE states, not two. `?: inherited` would treat an
-                            // explicit `none` as absent and inherit the root's paint
-                            // — rocket.svg's porthole (fill #2d9cdb, stroke="none")
-                            // would take the root's 2.2-wide red outline and draw as
-                            // a red blob, and monster.svg's two wheel hubs the same.
-                            // SVG says `none` OVERRIDES the inherited value.
+                            // Missing paint inherits from the parent. Explicit
+                            // `none` clears the paint, so `?: inherited` loses it.
                             fill = resolve(parser.getAttributeValue(null, "fill"), inherited.fill),
                             stroke = resolve(parser.getAttributeValue(null, "stroke"), inherited.stroke),
                             strokeWidth = parser.getAttributeValue(null, "stroke-width")
@@ -317,9 +312,7 @@ object ItemIcon {
                                     p.moveTo(pts[0], pts[1])
                                     var i = 2
                                     while (i + 1 < pts.size) { p.lineTo(pts[i], pts[i + 1]); i += 2 }
-                                    // A polyline is NOT closed and is never filled
-                                    // by these files; passing the inherited fill
-                                    // would paint the chevrons solid.
+                                    // This parser supports stroke-only polylines.
                                     node(p, Attrs(null, attrs.stroke, attrs.strokeWidth,
                                         attrs.cap, attrs.join), transforms)?.let(nodes::add)
                                 }
@@ -364,7 +357,7 @@ object ItemIcon {
         androidx.core.graphics.PathParser.createPathFromPathData(d)
 
     /**
-     * `translate(x y)` and `rotate(a cx cy)` — the two these files use. Anything
+     * Supports `translate(x y)` and `rotate(a cx cy)`. Anything
      * else returns null and the element draws untransformed, which is visibly
      * wrong rather than subtly wrong, and so gets noticed.
      */

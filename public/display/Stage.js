@@ -30,7 +30,7 @@ import { loadItemIcons, CAR_BODY_COLORS } from '../shared/itemIcons.js';
 const ITEM_LABELS = Object.fromEntries(ITEM_IDS.map((id) => [id, id.toUpperCase()]));
 // The item chips' artwork — one shared SVG file per item id
 // (/assets/items/<id>.svg, see shared/itemIcons.js), fetched once and INLINED
-// so two CSS custom properties reach inside: the boost chevrons stroke
+// so two CSS custom properties reach inside: the boost chevrons use
 // --icon-accent (the biome's boost accent, set on the overlay in setTrack) and
 // the monster cab fills --icon-car (the body tone of the car model this cell
 // drives, set in addCar — the 2D echo of the in-race graft, which stands the
