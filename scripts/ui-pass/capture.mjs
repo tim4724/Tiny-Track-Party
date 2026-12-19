@@ -6,6 +6,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { ROOT, launchBrowser, serveApp, encode, waitForScene, hideChrome, HOLD_SETTLE_MS, holdTimeoutMs } from '../lib/capture.mjs';
 import { CAPTURED_SCENARIOS, scenarioQuery } from '../../public/shared/galleryScenarios.js';
+import catalog from './catalog.js';
 
 const out = path.join(ROOT, 'scratch/ui-pass/captures');
 fs.mkdirSync(out, { recursive: true });
@@ -115,7 +116,9 @@ async function display(page) {
     await page.waitForTimeout(2000);
     await save(page,'view-'+track);
   }
-  for (const s of [...states, ...CAPTURED_SCENARIOS, ...extra]) {
+  // The catalog is a chosen comparison; the gallery has cards it leaves out.
+  const compared = new Set(catalog.screens.map(s => s.key));
+  for (const s of [...states, ...CAPTURED_SCENARIOS.filter(s => compared.has('tv-' + s.id)), ...extra]) {
     const file = 'tv-' + s.id;
     if (!wanted(file)) continue;
     if (s.tvOnly) {
