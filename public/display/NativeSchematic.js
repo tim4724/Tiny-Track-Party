@@ -23,3 +23,11 @@ export function trackSchematic(trackId) {
   const json = fn.schematic(trackId);
   return json ? JSON.parse(json) : null;
 }
+
+// The schematic bake stores the transform from world X/Z to SVG units.
+export function projectPosition(proj, pos) {
+  return {
+    x: proj.offX + (pos.x - proj.minX) * proj.scale,
+    y: proj.offZ + (pos.z - proj.minZ) * proj.scale
+  };
+}

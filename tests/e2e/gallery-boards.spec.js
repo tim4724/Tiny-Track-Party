@@ -13,7 +13,7 @@
 // right board can produce.
 //
 // A CUP BOARD IS TWO PHASES (see raceOverlays): the race that just ended, then
-// the cup table it rewrote. The cases below step through the transition rather
+// the cup table or, on the last race, the podium. Step through the transition rather
 // than only inspecting where it lands, because the phases share every element —
 // a board stuck on phase 1, or one that skipped straight to phase 2, differs
 // from a correct one only in TIME.
@@ -42,11 +42,24 @@ const settled = (page, title) => page.waitForFunction(
 async function recordFirstPaint(page) {
   await page.addInitScript(() => {
     window.__firstBoard = null;
+    window.__boardTitles = [];
+    window.__boardLayout = () => [
+      '#results-sub', '#results-title', '#results-feature img', '#results-next', '#results-newgame'
+    ].map(selector => document.querySelector(selector).offsetTop);
     const grab = () => {
       const r = document.getElementById('results');
-      if (window.__firstBoard || !r || r.classList.contains('hidden')) return;
+      if (!r || r.classList.contains('hidden')) return;
+      const title = document.getElementById('results-title').textContent;
+      if (window.__boardTitles.at(-1) !== title) window.__boardTitles.push(title);
+      if (title === 'Standings' && !window.__heldLayout) {
+        window.__nextDuringTally = getComputedStyle(document.getElementById('results-next')).visibility;
+        window.__fillDuringTally = !!r.querySelector('.next-race-fill');
+        window.__heldLayout = window.__boardLayout();
+      }
+      if (window.__firstBoard) return;
       window.__firstBoard = {
-        title: document.getElementById('results-title').textContent,
+        title,
+        layout: window.__boardLayout(),
         subHidden: document.getElementById('results-sub').classList.contains('hidden'),
         nextHidden: document.getElementById('results-next').classList.contains('hidden'),
         nextHeld: document.getElementById('results-next').classList.contains('is-held'),
@@ -64,9 +77,22 @@ const firstBoard = async (page) => {
   return page.evaluate(() => window.__firstBoard);
 };
 
-test('gallery results board: plain finishes plus the joining row, in two columns', async ({ page }) => {
-  await page.goto('/?scenario=results&players=3');
-  expect(await boardText(page, 'results-title')).toBe('Results');
+async function expectLongWinnerFits(page) {
+  const name = page.locator('#results-feature .winner-name');
+  await expect(name).toBeVisible();
+  const fit = await name.evaluate(async driver => {
+    await document.fonts.ready;
+    const title = driver.parentElement;
+    driver.textContent = 'W'.repeat(16);
+    return { text: title.textContent, overflow: title.scrollWidth - title.clientWidth };
+  });
+  expect(fit.text).toMatch(/ wins!$/);
+  expect(fit.overflow).toBeLessThanOrEqual(1);
+}
+
+test('gallery results board: plain finishes plus the joining row, beside the winner', async ({ page }) => {
+  await page.goto('/?scenario=results&players=3&track=powder');
+  expect(await boardText(page, 'results-title')).toBe('Powder');
   // 3 humans + the CPU fill to the live 8-car field, plus the late joiner
   // riding along underneath.
   expect(await page.locator('#results-list li').count()).toBe(9);
@@ -74,9 +100,19 @@ test('gallery results board: plain finishes plus the joining row, in two columns
   // time, the "Next race" cell instead.
   await expect(page.locator('#results-list li.is-joining')).toHaveCount(1);
   await expect(page.locator('#results-list li.is-joining .res-time')).toHaveText('Next race');
-  // Nine rows do not fit a 720p TV in one column — the title and the button used
-  // to be pushed off the screen edges.
-  await expect(page.locator('#results-list')).toHaveClass(/is-two-col/);
+  const racers = page.locator('#results-list li:not(.is-joining):not(:has(.res-cpu))');
+  const fills = await racers.evaluateAll(rows => rows.map(row => getComputedStyle(row).backgroundColor));
+  expect(new Set(fills).size).toBe(3);
+  await expect(racers.first().locator('.res-name')).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
+  await expect(racers.first().locator('.res-time')).toHaveCSS('color', 'rgb(0, 0, 0)');
+  await expect(page.locator('#results-list li.is-joining')).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
+  const positions = await page.locator('#results-list li').evaluateAll(rows =>
+    rows.map(row => row.getBoundingClientRect().toJSON()));
+  expect(new Set(positions.map(r => r.left)).size).toBe(1);
+  expect(positions.at(-1).bottom).toBeLessThanOrEqual(page.viewportSize().height);
+  await expect(page.locator('#results-feature .car-model')).toBeVisible();
+  expect(await page.locator('#results-feature').evaluate(e => getComputedStyle(e, '::before').content)).toBe('none');
+  await expectLongWinnerFits(page);
   // A single race has ONE phase: it is already what it will be. It STATES only
   // the lap time — there are no cup points anywhere in it — but it still builds
   // the two cells that would carry them, EMPTY, so a race board, a cup table and
@@ -92,11 +128,9 @@ test('gallery cup intermission: the race board becomes the cup table', async ({ 
   await recordFirstPaint(page);
   await page.goto('/?scenario=intermission&players=4');
 
-  // PHASE 1 — the race that just ended. "Results" over a cup board is only
-  // reachable from raceTitleKey, and the rows carry the lap time, the score for
-  // the place, and the cup total this row held COMING IN.
+  // Both phases use the same cup line and heading slot.
   const p1 = await firstBoard(page);
-  expect(p1.title).toBe('Results');
+  expect(p1.title).toBe('Race times');
   expect(p1.subHidden).toBe(false);
   expect(p1.rows.length).toBe(8);
   // THE RACE PHASE IS THE RACE: a lap time, and no cup number anywhere on the
@@ -106,7 +140,7 @@ test('gallery cup intermission: the race board becomes the cup table', async ({ 
   // are BUILT and EMPTY, which is what the width assertion below is about.)
   expect(p1.rows.every((r) => /\d\.\ds/.test(r)), 'every row shows a lap time').toBe(true);
   expect(p1.rows.some((r) => /\+\d/.test(r)), 'no row states a score yet').toBe(false);
-  expect(p1.rows.some((r) => / pts$/.test(r)), 'no row states a cup total yet').toBe(false);
+  expect(p1.rows.some((r) => / pts?$/.test(r)), 'no row states a cup total yet').toBe(false);
   // The next-up footer belongs to the standings; announcing the next circuit
   // over the finishing order would step on the result being read. But it is
   // HELD, not removed — its box stays reserved so its arrival in phase 2 cannot
@@ -117,6 +151,7 @@ test('gallery cup intermission: the race board becomes the cup table', async ({ 
 
   // PHASE 2 — the cup table. "Standings" is only reachable with a series.
   await settled(page, 'Standings');
+  await expect(page.locator('#results-feature .track-model')).toHaveAttribute('src', /tracks\/driftwood\.webp$/);
   await expect(page.locator('#results-list li .res-pts').first()).toHaveText(/\d+ pts/);
   // NEITHER RACE NUMBER SURVIVES ONTO THE CUP TABLE, and they leave by different
   // routes. The lap time went at the CUT — the standings phase never states one,
@@ -129,11 +164,36 @@ test('gallery cup intermission: the race board becomes the cup table', async ({ 
   await expect(page.locator('#results-list li .res-time')).toHaveCount(8);
   await expect(page.locator('#results-list li .res-time')).toHaveText(['', '', '', '', '', '', '', '']);
   await expect(page.locator('#results-list li .res-gain.is-spent')).toHaveCount(8);
-  // The footer names the next circuit and counts down to the auto-advance. The
-  // seconds come from the engine's own intermission budget, so pin the shape
-  // rather than the number.
-  expect(await boardText(page, 'results-next')).toMatch(/Next up:.+starting in \d+…/);
-  await expect(page.locator('#results-newgame')).toHaveText('Next race ▸');
+  // The caption arrives with the miniature. Only the button fill waits
+  // for the points, and the label stays centered throughout.
+  expect(await page.evaluate(() => window.__nextDuringTally)).toBe('visible');
+  expect(await page.evaluate(() => window.__fillDuringTally)).toBe(false);
+  await expect(page.locator('#results-next')).toHaveText('Next up: Driftwood');
+  await expect(page.locator('#results-next')).toBeVisible();
+  expect(await page.evaluate(() => window.__heldLayout)).toEqual(p1.layout);
+  expect(await page.evaluate(() => window.__boardLayout())).toEqual(p1.layout);
+  const button = page.locator('#results-newgame');
+  await expect(button).toHaveText('Next race');
+  await expect(button).toHaveAccessibleName('Next race');
+  const fill = button.locator('.next-race-fill');
+  await expect(fill).toBeVisible();
+  const placement = await button.evaluate(el => {
+    const range = document.createRange();
+    range.selectNodeContents(el.firstChild);
+    const text = range.getBoundingClientRect();
+    const box = el.getBoundingClientRect();
+    const fill = el.querySelector('.next-race-fill');
+    const bar = fill.getBoundingClientRect();
+    return { offset: (text.left + text.right - box.left - box.right) / 2,
+      left: bar.left - box.left, origin: getComputedStyle(fill).transformOrigin,
+      height: bar.height / box.height };
+  });
+  expect(Math.abs(placement.offset)).toBeLessThan(1);
+  expect(Math.abs(placement.left)).toBeLessThan(1);
+  expect(placement.height).toBeCloseTo(1, 2);
+  // The chain test checks growth on a controlled clock. This standalone
+  // board may already have reached its final frame on a slow machine.
+  expect(placement.origin).toMatch(/^0px /);
   // Every racer is still on the board — the phases re-order the SAME rows.
   await expect(page.locator('#results-list li')).toHaveCount(8);
   // AND THE BOARD NEVER RESIZED. The two phases lay out the same cells at the
@@ -146,19 +206,39 @@ test('gallery cup intermission: the race board becomes the cup table', async ({ 
   expect(listBox).toBe(p1.listBox);
 });
 
-test('gallery cup podium: the champs header lands on the full standings', async ({ page }) => {
+test('gallery cup podium: the last race goes straight to the winner with final scores', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
   await recordFirstPaint(page);
   await page.goto('/?scenario=podium&players=4');
   // A podium opens on its race like any other cup board; only phase 2 celebrates.
   const p1 = await firstBoard(page);
-  expect(p1.title).toBe('Results');
+  expect(p1.title).toBe('Race times');
+  expect(p1.subHidden).toBe(false);
   expect(p1.podium).toBe(false);
+  expect(p1.rows.every(row => /\+\d+ pts?/.test(row))).toBe(true);
 
   // The CHAMPS header needs series.final — the flag the harness has to spell right.
   await page.waitForFunction(
     () => /CHAMPS!$/.test(document.getElementById('results-title')?.textContent || ''),
     null, { timeout: 30000 });
   await expect(page.locator('#results')).toHaveClass(/is-podium/);
+  expect(await page.evaluate(() => window.__boardTitles)).toEqual(['Race times', expect.stringMatching(/CHAMPS!$/)]);
+  await expect(page.locator('#results-list .res-pts')).toHaveText(Array(8).fill(/^\d+ pts?$/));
+  await expect(page.locator('#results-list .res-gain')).toHaveCount(0);
+  const piece = page.locator('#results-confetti i').first();
+  await expect(piece).toHaveCSS('animation-iteration-count', 'infinite');
+  const start = await piece.evaluate(e => getComputedStyle(e).transform);
+  await expect.poll(() => piece.evaluate(e => getComputedStyle(e).transform)).not.toBe(start);
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await expect(piece).toHaveCSS('animation-name', 'none');
+  const centre = await page.locator('#results-feature').evaluate(el => {
+    const box = el.getBoundingClientRect();
+    return { offset: Math.abs(box.left + box.right - innerWidth), trophy: getComputedStyle(el, '::before').content };
+  });
+  expect(centre.offset).toBeLessThan(1);
+  expect(centre.trophy).toBe('none');
+  expect(await page.locator('#results-list [class*="is-medal-"]').evaluateAll(steps =>
+    steps.map(step => getComputedStyle(step, '::after').content))).toEqual(['none', 'none', 'none']);
   // The WHOLE field stands on the podium board. The old shape lifted the top
   // three onto steps and started the list at index 3 of the raw order, which
   // dropped a racer off both whenever a joining row sat in the first three.
@@ -168,7 +248,33 @@ test('gallery cup podium: the champs header lands on the full standings', async 
   await expect(page.locator('#results-list li').first()).toHaveClass(/is-medal-1/);
   await expect(page.locator('#results-list li.is-medal-2')).toHaveCount(1);
   await expect(page.locator('#results-list li.is-medal-3')).toHaveCount(1);
+  // The step inherits the player's colour, while rank, name and score stay black.
+  const palette = await page.locator('#results-list').evaluate(list => {
+    const winner = list.querySelector('.is-medal-1');
+    const runnerUp = list.querySelector('.is-medal-2');
+    const original = winner.style.getPropertyValue('--c');
+    const before = getComputedStyle(winner).backgroundColor;
+    winner.style.setProperty('--c', runnerUp.style.getPropertyValue('--c'));
+    const after = getComputedStyle(winner).backgroundColor;
+    winner.style.setProperty('--c', original);
+    return { before, after, second: getComputedStyle(runnerUp).backgroundColor,
+      rank: getComputedStyle(winner, '::before').color };
+  });
+  expect(palette.after).toEqual(palette.second);
+  expect(palette.after).not.toEqual(palette.before);
+  expect(palette.rank).toBe('rgb(0, 0, 0)');
+  await expect(page.locator('.is-medal-1 .res-name')).toHaveCSS('color', palette.rank);
+  await expect(page.locator('.is-medal-1 .res-pts')).toHaveCSS('color', palette.rank);
   // A finished cup queues nothing.
+  const [first, second, third] = await page.evaluate(() => [1, 2, 3].map(n =>
+    document.querySelector('.is-medal-' + n).getBoundingClientRect().toJSON()));
+  expect(second.right).toBeLessThanOrEqual(first.left);
+  expect(first.right).toBeLessThanOrEqual(third.left);
+  expect(first.top).toBeLessThan(second.top);
+  expect(second.top).toBeLessThan(third.top);
+  await expect(page.locator('#results-list [class*="is-medal-"] img')).toHaveCount(3);
+  await expectLongWinnerFits(page);
   await expect(page.locator('#results-next')).toBeHidden();
   await expect(page.locator('#results-newgame')).toHaveText('New Game');
+  await expect(page.locator('.next-race-fill')).toHaveCount(0);
 });

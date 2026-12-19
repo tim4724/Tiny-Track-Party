@@ -13,15 +13,10 @@
 // C++ (display.cellRects): this file used to score the split-screen grid a
 // second time, and the two copies had already drifted once.
 //
-// The steer bar and the cell dividers used to be here too, and are not any
-// more: both are cell-anchored and textless, so they need no part of the UI
-// toolkit this file exists for, and the renderer draws them (voverlay.mat). The
-// bar was also the ONLY per-frame element in the HUD — everything left here is
-// written from a ~6 Hz poll, which is a far cleaner contract for three shells
-// than each writing its own 60 Hz animation over a GL surface. What crosses for
-// them now is two setters and no stream: cellCards and dividers, latched in
-// _loop and pushed only when they change. No size and no unit — both elements
-// size themselves off the cell, which is already a C++ answer.
+// The renderer draws the steer bars and the dividers between cameras.
+// When the map fills the fourth cell, its DOM layer draws both dividers
+// over the whole grid so the opaque map cannot cover half of either one.
+import { paintSpare, tagName } from './racePanels.js';
 import { ordinal } from '../shared/format.js';
 import { cssHex, loadBiomes } from '../shared/biomes.js';
 import { CAM, Display, RECT_STRIDE, TAG_STRIDE, assetCache } from './render/Display.js';
@@ -95,8 +90,45 @@ function cssFraction(name) {
 // projected (the tail hangs in the gap). The paint's transform and the size
 // reported to C++ (_measureNameTags) both read it, so the two cannot drift.
 const TAG_LIFT_EM = 0.4;
-// What a tag says: the car's name, or its seat for a car with none.
-const tagName = (c, id) => c.name || ('P' + id);
+const TAG_SHIFT_LIMIT = 0.28; // fraction of the badge width either side of the pointer
+
+// Project the wrapper and skew only its badge. The pointer stays on the
+// car, and the hidden sizing probe measures the same markup as a live tag.
+function makeNameTag() {
+  const tag = document.createElement('div');
+  tag.className = 'name-tag';
+  const badge = document.createElement('span');
+  badge.className = 'driver-badge';
+  tag.appendChild(badge);
+  return { tag, badge };
+}
+
+// Two cars abreast can leave their name badges overlapping. Share
+// the overlap between them, keeping each pointer fixed above its own car.
+// The projected sizes are cached, so this takes no layout reads.
+function spaceNameTags(tags, count) {
+  for (let i = 0; i < count; i++) {
+    const a = tags[i];
+    for (let j = i + 1; j < count; j++) {
+      const b = tags[j];
+      if (a.cell !== b.cell) break; // the renderer groups tags by camera
+      const dy = Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top);
+      if (dy <= 0) continue;
+      const dx = b.x - a.x;
+      const overlap = (a.width + b.width) / 2 + (a.bottom - a.top) * .2 - Math.abs(dx);
+      if (overlap <= 0) continue;
+      const push = Math.sign(dx) * Math.min(overlap / 2, dy, Math.abs(dx) / 2);
+      a.shift -= push;
+      b.shift += push;
+    }
+    // Keep the tail underneath the badge, even in a three-car pack.
+    const shift = Math.round(Math.max(a.minShift, Math.min(a.maxShift, a.shift)) / a.scale);
+    if (shift !== a.lastShift) {
+      a.badge.style.translate = shift ? shift + 'px' : '';
+      a.lastShift = shift;
+    }
+  }
+}
 
 export const MAX_BUFFER_H = 2160;
 // How many drawn frames of the CURRENT scene the canvas must hold before a
@@ -208,7 +240,7 @@ export class Stage {
     // The trailer's overview (?cam=follow): no cells either, and the one camera
     // follows the lead battle from outside the circuit (CAM.FOLLOW — the rig is C++'s).
     this.followCam = false;
-    this.showDividers = true;   // ?dividers=0; pushed to the renderer by _loop
+    this.showDividers = true;   // ?dividers=0
     // ?hud=0, the trailer's clean chase shot (scripts/trailer/clip.mjs lists what
     // goes): the cells draw no HUD, the renderer's steer bars included — pushed
     // like the dividers.
@@ -332,7 +364,7 @@ export class Stage {
     this._hudDirty = true;   // cell ownership, surface or card changed
     this._camMode = null;
     this._cardMask = null;   // last pushed "a card owns this cell" bitmask
-    this._divPushed = null;  // last pushed divider toggle
+    this._divPushed = null;  // last divider owner
     this._hudPushed = null;  // last pushed steer-bar toggle
     window.addEventListener('resize', () => this._onWindowResize());
   }
@@ -481,8 +513,14 @@ export class Stage {
     o.style.cssText = 'position:fixed;inset:0;pointer-events:none;';
     this.container.appendChild(o);
     this.overlay = o;
-    // Name tags sit UNDER every cell's chrome: the first child, so the chips and
-    // the centred cards appended after it paint over a tag that drifts beneath.
+    this._spare = document.createElement('div');
+    this._spare.className = 'race-spare';
+    this._spare.style.setProperty('--map-tick', HUD_TICK_MS + 'ms');
+    this._updateSpare = null;
+    this._spareDirty = false;
+    this._spare.hidden = true;
+    o.appendChild(this._spare);
+    // Chips and centred cards paint above the moving tags.
     this._tagLayer = document.createElement('div');
     o.appendChild(this._tagLayer);
     this._tags = [];         // pooled .name-tag elements, reused in paint order
@@ -491,7 +529,7 @@ export class Stage {
     // its size only when the name or the surface changes. The font may still be
     // loading at the first measure, so a loaded font re-measures everything.
     this._tagSized = [];
-    document.fonts?.ready.then(() => { this._tagSized = []; });
+    document.fonts?.ready.then(() => { this._tagSized = []; this._hudDirty = true; });
   }
 
   // ---- track ----------------------------------------------------------------
@@ -501,6 +539,7 @@ export class Stage {
   // slot, so callers that hold a still over the swap (the lobby crossfade) await
   // this.
   async setTrack(track) {
+    this._prepared = null;
     this._track = track;
     // Which biome this track wears. The RULES are C++ (a track resolves through
     // its cup, an unmapped cup falls back to grass); the only thing decided here
@@ -616,7 +655,10 @@ export class Stage {
             // of the same scene — same meshes, same cost — so it inherits its own
             // scale legitimately and must not re-arm the scene's grace.
             this.builtMs = typeof performance !== 'undefined' ? performance.now() : 0;
-            this.display.scaleScene(this.builtMs);
+            // An intermission can outlast the entire grace period. Start
+            // it when the prepared track is handed to the next grid.
+            if (this._prepared) this._prepared.deferScale = true;
+            else this.display.scaleScene(this.builtMs);
             // …and the window describes the scene that just went away, exactly as
             // it does after a resize. Left in place, the first decision about the
             // NEW scene is made from the old one's frames.
@@ -647,21 +689,18 @@ export class Stage {
     return !this._rebuilding && !!(this.display && this.display.built);
   }
 
-  // Mesh a track AHEAD of the race that will run on it, and promise the next
-  // rebuild() that what comes out is already at its opening state — so the
-  // launch does not rebuild its field a second time under the countdown. See
-  // prepareNextTrack() in main.js for why a cup's chained start wants that.
-  //
-  // A ONE-SHOT TOKEN, not a "is the scene clean" flag, because that question
-  // cannot be answered from this class: the finished race's session is still
-  // bound all through the intermission, and the next one binds before the
-  // prepared build has even landed. The promise is instead consumed by the very
-  // next rebuild() and dropped the moment anything else takes the scene
-  // (bindSession — a lobby demo, a harness scenario) so it can never be spent
-  // on a scene that has since been driven on.
-  prepare(track) {
-    this._prepared = true;
-    return this.setTrack(track);
+  // Once the standings are static, save the outgoing frame for the dissolve
+  // and detach the old session. Its cars must never run on the next track.
+  // An early tap can still start a build at launch. A tap during a build
+  // shares the same promise and the normal countdown gate waits for it.
+  prepare(track, { underResults = false } = {}) {
+    if (this._prepared?.track === track) return this._prepared.ready;
+    if (this.track === track) return Promise.resolve(); // a repeat still needs a fresh field
+    const still = underResults ? this.snapshot() : null;
+    if (underResults) this.bindSession(0);
+    const ready = this.setTrack(track);
+    this._prepared = { track, still, ready };
+    return ready;
   }
 
   // Force a rebuild even when the roster comes out identical — a new race on
@@ -672,7 +711,11 @@ export class Stage {
   // same track the engine keeps the static scene and rebuilds only the field.
   rebuild() {
     const prepared = this._prepared;
-    this._prepared = false;
+    this._prepared = null;
+    if (prepared?.deferScale) {
+      this.display.scaleScene(performance.now());
+      this.perf.reset();
+    }
     if (!prepared) this._sceneSig = this._rosterSig = null;
     return this._rebuild();
   }
@@ -681,7 +724,7 @@ export class Stage {
   // Someone else taking the scene (the lobby demo, a harness scenario) drops any
   // unspent prepare() promise — those cars lay rubber and kick cones on it.
   bindSession(handle) {
-    if (handle) this._prepared = false;
+    if (handle) this._prepared = null;
     if (this.display) this.display.bind(handle || 0);
   }
 
@@ -715,8 +758,8 @@ export class Stage {
     if (cell) {
       const label = document.createElement('div');
       label.className = 'cell-label';
-      label.innerHTML = `<div class="cell-label__row"><span class="cell-label__name"></span><div class="cell-label__item is-empty"></div></div>`;
-      label.querySelector('.cell-label__name').textContent = name || ('P' + id);
+      label.innerHTML = `<div class="cell-label__row"><span class="cell-label__name driver-badge"></span><div class="cell-label__item is-empty"></div></div>`;
+      label.querySelector('.cell-label__name').textContent = tagName(c);
       label.style.setProperty('--c', colHex);
       // The monster chip's cab wears the CAR's own body tone, not the player's
       // livery — the in-race transform grafts the player's body onto the
@@ -799,7 +842,10 @@ export class Stage {
     this.cars.delete(oldId);
     this.cars.set(newId, c);
     this._order = this._order.map((id) => id === oldId ? newId : id);
-    this.rebuild(); // the renderer keys its slots by id too
+    // A rejoin updates the renderer's slots, but only a launch consumes
+    // the prepared circuit and its saved transition frame.
+    if (this._prepared) this._rebuild();
+    else this.rebuild();
     return true;
   }
 
@@ -818,9 +864,13 @@ export class Stage {
       // the monster chip's cab follows the MODEL, so a re-pick retints it
       if (c.label) c.label.style.setProperty('--icon-car', CAR_BODY_COLORS[carIndex % CAR_BODY_COLORS.length]);
     }
+    if (c.label) {
+      this._hudDirty = true;
+      c.label.style.setProperty('--c', this.colors[c.colorIndex % this.colors.length]);
+    }
     if (name != null) {
       c.name = name;
-      if (c.label) c.label.querySelector('.cell-label__name').textContent = name || ('P' + id);
+      if (c.label) c.label.querySelector('.cell-label__name').textContent = tagName(c);
     }
     this._rebuild();
     return true;
@@ -884,6 +934,10 @@ export class Stage {
       const place = ordinal(info.position);
       const lap = `Lap ${info.lap}/${info.totalLaps}`;
       if (place !== c._placeText) { c._placeText = place; c.placeTextEl.textContent = place; }
+      if (this._order.length === 3) {
+        c.position = info.position;
+        this._spareDirty = true;
+      }
       if (lap !== c._lapText) { c._lapText = lap; c.lapTextEl.textContent = lap; }
     }
     // Held-item slot — a fixed reserved square. On a fresh pickup it SLOT-MACHINES
@@ -1006,16 +1060,7 @@ export class Stage {
     return out;
   }
 
-  // Push what the renderer's own cell overlay needs, on change only. Two latched
-  // values, neither of them per-frame state: which cells have a centred card
-  // over them (so the steer bar under it goes), and the divider toggle. That is
-  // the whole of it — no size and no unit, since both elements measure
-  // themselves against the cell rects C++ already owns.
-  //
-  // The rules themselves are NOT computed here any more. They used to be built
-  // from the CSS-pixel rects — one per distinct cell edge — and the renderer now
-  // derives the same set from the same grid, so the seam is exactly where the
-  // viewport edge is rather than a rounded-back copy of it.
+  // Push changes to the steer bars before drawing a frame.
   _syncOverlay(ids) {
     let mask = 0;
     for (let i = 0; i < ids.length; i++) {
@@ -1023,10 +1068,6 @@ export class Stage {
       if (c && cellDropsSteerBar(c)) mask |= 1 << i;
     }
     if (mask !== this._cardMask) { this._cardMask = mask; this.display.cellCards(mask); }
-    if (this.showDividers !== this._divPushed) {
-      this._divPushed = this.showDividers;
-      this.display.dividers(this.showDividers);
-    }
     if (this.showHud !== this._hudPushed) {
       this._hudPushed = this.showHud;
       this.display.steerBars(this.showHud);
@@ -1040,6 +1081,8 @@ export class Stage {
     this._paintNameTags(NO_CELLS);
     if (this._hudHidden) return;
     this._hudHidden = true;
+    this._spare.hidden = true;
+    this._updateSpare = null;
     this._hudDirty = true; // the labels are display:none now — re-place on return
     for (const c of this.cars.values()) {
       for (const el of [c.label, c.finishEl, c.placeEl, c.reconnectEl]) {
@@ -1065,28 +1108,55 @@ export class Stage {
       this._measureNameTags(ids, slots, cw, ch);
       const packed = this.display.nameTags(maxTags);
       for (let i = 0; i + TAG_STRIDE - 1 < packed.length; i += TAG_STRIDE) {
-        const id = slots[packed[i + 1]];
+        const slot = packed[i + 1];
+        const id = slots[slot];
         const c = this.cars.get(id);
         if (!c) continue;
-        let el = this._tags[n];
-        if (!el) {
-          el = document.createElement('div');
-          el.className = 'name-tag';
-          this._tagLayer.appendChild(el);
-          this._tags.push(el);
+        // Avoid drawing moving labels under the corner instruments.
+        // Cell bounds and text metrics are cached, never read per tag.
+        const cell = this._hudCells[packed[i]];
+        const size = this._tagSized[slot];
+        if (!cell || !size) continue;
+        const x = packed[i + 2] * cw, bottom = packed[i + 3] * ch, scale = packed[i + 4];
+        const width = size.width * scale, top = bottom - size.height * scale;
+        if (top < cell.safe.y + cw * .04 ||
+            (x - width / 2 < cell.safe.x + cw * .083 && top < cell.safe.y + cw * .118)) continue;
+        // Keep the skewed badge inside its camera. Fade it away before
+        // the pointer would have to detach from the name.
+        const half = width / 2 + (bottom - top) * .12;
+        const minShift = cell.x + half - x, maxShift = cell.x + cell.w - half - x;
+        const limit = width * TAG_SHIFT_LIMIT;
+        const room = limit + Math.min(-minShift, maxShift);
+        if (room <= 0) continue;
+        let item = this._tags[n];
+        if (!item) {
+          item = makeNameTag();
+          this._tagLayer.appendChild(item.tag);
+          this._tags.push(item);
         }
-        const name = tagName(c, id);
-        if (el._name !== name) { el._name = name; el.textContent = name; }
+        const el = item.tag;
+        const name = tagName(c);
+        if (item.name !== name) { item.name = name; item.badge.textContent = name; }
         const col = this.colors[c.colorIndex % this.colors.length] || '#fff';
-        if (el._col !== col) { el._col = col; el.style.setProperty('--c', col); }
-        el.style.transform = `translate3d(${packed[i + 2] * cw}px, ${packed[i + 3] * ch}px, 0) `
-            + `scale(${packed[i + 4]}) translate(-50%, -100%) translateY(-${TAG_LIFT_EM}em)`;
-        el.style.opacity = packed[i + 5];
+        if (item.color !== col) { item.color = col; el.style.setProperty('--c', col); }
+        item.cell = cell;
+        item.minShift = Math.max(-limit, minShift);
+        item.maxShift = Math.min(limit, maxShift);
+        item.x = x;
+        item.bottom = bottom;
+        item.scale = scale;
+        item.width = width;
+        item.top = top;
+        item.shift = 0;
+        el.style.transform = `translate3d(${x}px, ${bottom}px, 0) `
+            + `scale(${scale}) translate(-50%, -100%) translateY(-${TAG_LIFT_EM}em)`;
+        el.style.opacity = packed[i + 5] * Math.min(1, room / (bottom - top));
         if (n >= this._tagsShown) el.style.display = 'block';
         n++;
       }
     }
-    for (let j = n; j < this._tagsShown; j++) this._tags[j].style.display = 'none';
+    spaceNameTags(this._tags, n);
+    for (let j = n; j < this._tagsShown; j++) this._tags[j].tag.style.display = 'none';
     this._tagsShown = n;
   }
 
@@ -1100,20 +1170,19 @@ export class Stage {
       const slot = slots.indexOf(id);
       const c = this.cars.get(id);
       if (slot < 0 || !c) continue;
-      const name = tagName(c, id);
+      const name = tagName(c);
       const size = this._tagSized[slot];
       if (size && size.name === name && size.cw === cw && size.ch === ch) continue;
       if (!this._tagProbe) {
-        this._tagProbe = document.createElement('div');
-        this._tagProbe.className = 'name-tag';
-        this._tagProbe.style.cssText = 'display:block;visibility:hidden;';
-        this._tagLayer.appendChild(this._tagProbe);
+        this._tagProbe = makeNameTag();
+        this._tagProbe.tag.style.cssText = 'display:block;visibility:hidden;';
+        this._tagLayer.appendChild(this._tagProbe.tag);
       }
-      const el = this._tagProbe;
-      el.textContent = name;
+      const el = this._tagProbe.tag;
+      this._tagProbe.badge.textContent = name;
       const lift = TAG_LIFT_EM * parseFloat(getComputedStyle(el).fontSize);
       this.display.nameTagSize(slot, el.offsetWidth / cw, el.offsetHeight / ch, lift / ch);
-      this._tagSized[slot] = { name, cw, ch };
+      this._tagSized[slot] = { name, cw, ch, width: el.offsetWidth, height: el.offsetHeight + lift };
     }
   }
 
@@ -1132,7 +1201,17 @@ export class Stage {
   // THIS task, because a WebGL drawing buffer is cleared the moment the browser
   // composites and a readback of an idle canvas comes back black.
   snapshot() {
-    if (!this.display || !this.display.repaint()) return null;
+    if (this._prepared) return this._prepared.still;
+    if (!this.display) return null;
+    // A crossfade copies only the canvas, without the map layer. Let the
+    // renderer include its own dividers in that one frozen frame.
+    const panel = this._divPushed === 'panel';
+    if (panel) this.display.dividers(true);
+    try {
+      if (!this.display.repaint()) return null;
+    } finally {
+      if (panel) this.display.dividers(false);
+    }
     const src = this._canvas;
     if (!src.width || !src.height) return null;
     const c = document.createElement('canvas');
@@ -1516,6 +1595,9 @@ export class Stage {
     // bake the hidden scene's last drawn frame landed is written while nobody is
     // watching, not under the fade that reveals it.
     this.display.writeReadyBlobs();
+    // The results board is opaque. Keep the simulation and its timers
+    // running above, but leave the prepared scene untouched until launch.
+    if (this._prepared) { this._scheduleNext(); return; }
     if (this._undrawn || hiddenIdle) {
       // Everything a frame does before the GPU — the sim above, the bookkeeping, the
       // renderer's own state — and no draw. See setUndrawn.
@@ -1551,19 +1633,34 @@ export class Stage {
       return;
     }
 
+    // Place the map before drawing so the right layer owns the seams on
+    // the very first frame, including after a resize or a change of seats.
+    if (this.showHud && this._hudDirty) {
+      this._hudCells = this._cellRects(ids.length);
+      this._updateSpare = paintSpare(this._spare, ids, this.cars, this._hudCells, this.track, this.display);
+    }
+    const hasPanel = this.showHud && this._updateSpare;
+    const dividers = !this.showDividers ? 'off' : hasPanel ? 'panel' : 'renderer';
+    if (dividers !== this._divPushed) {
+      this._divPushed = dividers;
+      this.display.dividers(dividers === 'renderer');
+      this._spare.classList.toggle('has-dividers', dividers === 'panel');
+    }
     this._renderFrame(frameDt, ids.length);
     if (!this.showHud) {
       this._hideCellHud();
       this._scheduleNext();
       return;
     }
-    this._paintNameTags(ids);
-
-    // The grid depends on the seats and the surface. Read it only when the
-    // chrome needs placing, keeping layout reads out of the moving tag pass.
-    if (!this._hudDirty) { this._scheduleNext(); return; }
+    // Paint all three positions together after the HUD poll, so a pass
+    // moves both rows in a single transition. No per-frame layout reads.
+    if (this._spareDirty || this._hudDirty) {
+      this._updateSpare?.();
+      this._spareDirty = false;
+    }
+    if (!this._hudDirty) { this._paintNameTags(ids); this._scheduleNext(); return; }
     this._hudDirty = false;
-    const cells = this._cellRects(ids.length);
+    const cells = this._hudCells;
     ids.forEach((id, i) => {
       const c = this.cars.get(id);
       const r = cells[i];
@@ -1572,17 +1669,19 @@ export class Stage {
       // the corner it hangs in may be under a television's bezel, and a name
       // nobody can read is the same as no name. The centred cards below keep
       // the picture rect.
+      for (const node of [c.label, c.placeEl]) {
+        if (!node) continue;
+        node.style.setProperty('--cell-h', r.h + 'px');
+        node.style.setProperty('--cell-w', r.w + 'px');
+      }
       if (c.label) {
+        c.label.classList.toggle('is-finished', c.finished);
         c.label.style.display = 'block';
         c.label.style.left = r.safe.x + 'px';
         c.label.style.top = r.safe.y + 'px';
       }
-      // place/lap is hidden only under the FINISHED card — the race is over for
-      // them. The reconnect card leaves them up (the steer bar is
-      // _syncOverlay's, one layer down, and hides under both — cellDropsSteerBar
-      // above).
       if (c.placeEl) {
-        c.placeEl.style.display = c.finished ? 'none' : 'block';
+        c.placeEl.style.display = c.finished ? 'none' : 'flex';
         c.placeEl.style.left = (r.safe.x + r.safe.w - 12) + 'px';
         c.placeEl.style.top = (r.safe.y + 11) + 'px';
       }
@@ -1595,13 +1694,12 @@ export class Stage {
       }
       // Reconnect QR: centred exactly like FINISHED, while their car keeps its
       // place on track. FINISHED wins the cell if both.
-      // The card also learns its cell's size: the QR is sized off the cell (half
-      // its height, see .cell-reconnect in display.css), so one player's card
-      // fills the screen while a split cell's stays inside its own quarter.
+      // Size the card to its camera.
       if (c.reconnectEl) {
         const showRc = c.reconnecting && !c.finished;
         c.reconnectEl.style.display = showRc ? 'flex' : 'none';
         if (showRc) {
+          c.reconnectEl.classList.toggle('is-solo', ids.length === 1);
           c.reconnectEl.style.left = (r.x + r.w / 2) + 'px';
           c.reconnectEl.style.top = (r.y + r.h / 2) + 'px';
           c.reconnectEl.style.setProperty('--cell-w', r.w + 'px');
@@ -1609,6 +1707,7 @@ export class Stage {
         }
       }
     });
+    this._paintNameTags(ids);
     this._scheduleNext();
   }
 
@@ -1711,6 +1810,13 @@ export class Stage {
     if (painted) {
       this._freshFrames++;
       this.onPaint?.();
+    }
+    // A late join can still be rebuilding the field on a ready track.
+    // Never lift the cover for a frame from the previous roster.
+    if (this.onGridPaint && !this._rebuilding && (painted || !this.display.built)) {
+      const reveal = this.onGridPaint;
+      this.onGridPaint = null;
+      reveal();
     }
     // ONLY WITH A READER. The CPU term feeds the panel and the benched log and
     // nothing else — the scale rule does not use one — so an unwatched frame

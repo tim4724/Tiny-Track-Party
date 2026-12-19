@@ -26,3 +26,33 @@
 .artwork-shot strong { display: block; color: #f2f1fe; font-size: .93rem; font-weight: 650; }
 .artwork-shot small { color: #b6b9d4; font-size: .76rem; }
 .artwork-shot .shot-actions { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 7px; }
+
+header nav { max-width: 100%; overflow-x: auto; grid-column: 1 / -1; }
+.artwork-nav {
+  display: flex; gap: clamp(14px, 3vw, 36px); max-width: 1660px; margin: auto;
+  padding-inline: 20px; border-bottom: 1px solid #25263c;
+}
+.artwork-nav a {
+  font-size: clamp(.76rem, 2.9vw, .93rem); font-weight: 600; text-decoration: none;
+  padding-block: 14px; color: #b6b8d2; border-bottom: 3px solid transparent;
+}
+.artwork-nav a:hover, .artwork-nav a[aria-current] { color: white; border-color: #909aff; }
+#track-cups { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 16px; }
+#track-cups h3 { margin-bottom: 10px; font-size: 1rem; }
+#track-cups section > div { display: grid; gap: 12px; }
+#track-cups a {
+  display: grid; text-decoration: none; background: #f4f8ff; color: #11254a;
+  border-radius: 10px; text-align: center; padding: 6px 6px 12px;
+  font-weight: 750; font-size: .94rem;
+}
+#track-cups a:hover, #track-cups a:focus-visible { outline: 3px solid #909aff; }
+#track-cups img { width: 100%; height: auto; aspect-ratio: 800 / 708; object-fit: contain; }
+@media (max-width: 960px) {
+  #track-cups { grid-template-columns: 1fr; gap: 24px; }
+  #track-cups section > div { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+}
+@media (max-width: 640px) {
+  .artwork-page, .artwork-nav { padding-inline: 12px; }
+  #track-cups section > div { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .artwork-save { margin-left: 0; }
+}

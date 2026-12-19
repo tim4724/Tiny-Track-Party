@@ -11,6 +11,22 @@ const { test, expect, openDisplay, joinController, startRace, waitForRacing, vis
 
 const BEACH = ['tidepool', 'cove', 'driftwood', 'riptide']; // CUPS order (race 1..4)
 
+// Hold the next build at the renderer boundary so the test can advance
+// or leave while the assets are still arriving, even on a warm cache.
+async function delayBuild(page, track) {
+  await page.evaluate(track => {
+    const display = window.__scene.display;
+    const build = display.setTrack.bind(display);
+    display.setTrack = async (id, ...args) => {
+      if (id === track) {
+        display.setTrack = build;
+        await new Promise(resolve => { window.__resumeBuild = resolve; });
+      }
+      return build(id, ...args);
+    };
+  }, track);
+}
+
 test('the display lap override applies to every race in an unlocked Playroom Cup', async ({ page, browser }) => {
   await page.addInitScript(() => { window.__intermissionMs = 60000; });
   const roomCode = await openDisplay(page, 'unlockAll=1&laps=1');
@@ -40,6 +56,11 @@ test('a cup chains through all 4 races to the podium (host advancing early)', as
   const alice = await joinController(browser, roomCode, 'Alice'); // first in → host
   const bob = await joinController(browser, roomCode, 'Bob');
 
+  // The host chooses a different model from their livery default.
+  await alice.locator('.car-opt').nth(3).click();
+  await expect(page.locator('.seat', { hasText: 'Alice' }).locator('.car-model'))
+    .toHaveAttribute('src', /vehicle-jeep\.webp$/);
+
   // Fresh host storage → the Beach Cup is auto-picked (cup mode, race 1 resolved).
   await page.waitForFunction(() => window.__net.mode === 'cup' && window.__net.trackId != null, null, { timeout: 10000 });
   expect(await page.evaluate(() => ({ cup: window.__net.cupId, track: window.__net.trackId })))
@@ -56,21 +77,49 @@ test('a cup chains through all 4 races to the podium (host advancing early)', as
   // Baseline for the in-loop guard below: the cell HUD is up in race 1.
   await expect(page.locator('.cell-label').first()).toBeVisible();
 
+  // Record scene builds after the first launch, including the ones hidden
+  // behind the intermission. Reusing an unchanged roster costs no second build.
+  await page.evaluate(() => {
+    const display = window.__scene.display;
+    const build = display.setTrack.bind(display);
+    window.__trackBuilds = [];
+    display.setTrack = (id, ...args) => {
+      window.__trackBuilds.push(id);
+      return build(id, ...args);
+    };
+  });
+
   // Races 1-3: finish → intermission board on both screens → host taps "Next race".
   for (let race = 1; race <= 3; race++) {
+    if (race === 2) await delayBuild(page, BEACH[race]);
     await finishHumans(page);
     await inResults(page);
     await expect(page.locator('#results-sub')).toContainText(`Race ${race} of 4`);
     await expect(page.locator('#results-next')).toContainText(BEACH[race].charAt(0).toUpperCase() + BEACH[race].slice(1));
     await expect(alice.locator('#newgame-btn')).toHaveText('Next race ▸');
     await expect(bob.locator('#result-wait')).toContainText('starting soon');
-    // The board stands over the race just run, still driving its victory laps
-    // (ttp_coast), not over a preview of the next circuit: that one is meshed
-    // at the chained start, under a still (main.js prepareNextTrack).
-    expect(await page.evaluate(() => window.__scene._track.id)).toBe(BEACH[race - 1]);
+    // Cover a completed build, a slow build and a tap before preparation.
+    const art = new RegExp('/pit-pass/tracks/' + BEACH[race] + '\\.webp$');
+    for (const phone of [alice, bob]) {
+      await expect(phone.locator('#result-next img')).toHaveAttribute('src', art);
+    }
+    if (race === 1) {
+      await expect(page.locator('#results-feature img')).toHaveAttribute('src', art, { timeout: 15000 });
+      await expect(page.locator('#results-newgame .next-race-fill')).toBeVisible({ timeout: 15000 });
+      await page.waitForFunction(id => window.__scene.track.id === id && window.__scene.sceneBuilt(), BEACH[race]);
+      expect(await page.evaluate(() => window.__net.trackId)).toBe(BEACH[race - 1]);
+      await expect(page.locator('#results')).toBeVisible();
+    } else if (race === 2) {
+      await page.waitForFunction(() => !!window.__resumeBuild);
+    }
     await alice.click('#newgame-btn');
+    if (race === 2) {
+      await page.waitForFunction(id => window.__net.trackId === id, BEACH[race]);
+      await page.evaluate(() => window.__resumeBuild());
+    }
     await waitForRacing(page);
     expect(await page.evaluate(() => window.__net.trackId)).toBe(BEACH[race]);
+    expect(await page.evaluate(() => window.__trackBuilds)).toEqual(BEACH.slice(1, race + 1));
     expect(await page.evaluate(() => window.__scene._track.id)).toBe(BEACH[race]);
     await expect(cupLine).toHaveText(race === 3 ? 'Final race' : `Race ${race + 1} of 4`);
     // The cell HUD (name/item/place/lap) must come back in EVERY chained race.
@@ -83,11 +132,8 @@ test('a cup chains through all 4 races to the podium (host advancing early)', as
     await expect(page.locator('.cell-rank').first()).toBeVisible();
   }
 
-  // Race 4: finish → podium. The TV board opens on the RACE like every cup board,
-  // then accounts the points one at a time, and only crowns the champion once the
-  // last one has landed — some seconds after `inResults` goes true. The generous
-  // timeout is that animation plus the scene teardown that can block the page
-  // through it, not slack for a hang.
+  // Race 4: hold the finishing order, then reveal the cup winner on the TV
+  // and phones together. No separate standings tally on the last race.
   await finishHumans(page);
   // The flag's board reaches the phones BEFORE the TV's (the finish flourish),
   // and on the last race its cup chip does not yet know the cup is over. The
@@ -99,6 +145,7 @@ test('a cup chains through all 4 races to the podium (host advancing early)', as
   await expect(page.locator('#results-title')).toHaveText('Beach Cup CHAMPS!', { timeout: 20000 });
   await expect(page.locator('#results-list li.is-medal-1')).toHaveCount(1);
   await expect(alice.locator('#results-title')).toContainText('Beach Cup · Final');
+  await expect(alice.locator('#result-next')).toBeHidden();
   await expect(alice.locator('#newgame-btn')).toHaveText('New game');
   // …and only NOW do the phones report the cup: the display pushes the standings
   // a second time once its reveal has landed (showResults' settled callback), so
@@ -106,6 +153,10 @@ test('a cup chains through all 4 races to the podium (host advancing early)', as
   // is still showing the race — which is the whole point of sending it twice.
   await expect(alice.locator('#results-title')).toContainText('Beach Cup · Final');
   await expect(alice.locator('#result-time')).toContainText('pts');
+
+  await expect(page.locator('#results-list li', { hasText: 'Alice' }).locator('.car-model'))
+    .toHaveAttribute('src', /vehicle-jeep(-right)?\.webp$/);
+  await expect(alice.locator('#result-me .car-model')).toHaveAttribute('src', /vehicle-jeep\.webp$/);
 
   // The finished GP BANKED: the persist-progression effect wrote the engine's
   // record to localStorage. Both humans out-finish the fast-forwarded AI in
@@ -243,6 +294,32 @@ test('abandoning a cup mid-race cancels the series and a restart begins at race 
     .toEqual({ race: 0, track: BEACH[0] });
 });
 
+test('leaving during race times keeps the lobby driving on the selected track', async ({ page, browser }) => {
+  await page.addInitScript(() => { window.__intermissionMs = 60000; });
+  const code = await openDisplay(page);
+  const host = await joinController(browser, code, 'Alice');
+  await startRace(host, []);
+  await waitForRacing(page);
+  await finishHumans(page);
+  await expect(page.locator('#results-title')).toHaveText('Race times');
+  await host.click('#leavecup-btn');
+  await host.click('#leavecup-confirm');
+  await expect(page.locator(visible('#lobby'))).toBeVisible();
+
+  // Sample after the abandoned board would have finished its tally. A stale
+  // callback used to prepare race 2 and suspend the lobby renderer indefinitely.
+  await page.waitForTimeout(5000);
+  await expect(page.locator('.next-race-fill')).toHaveCount(0);
+  expect(await page.evaluate(() => window.__scene.track.id)).toBe(BEACH[0]);
+  await page.evaluate(() => {
+    const display = window.__scene.display;
+    const frame = display.frame.bind(display);
+    window.__drawn = 0;
+    display.frame = dt => { window.__drawn++; return frame(dt); };
+  });
+  await page.waitForFunction(() => window.__drawn >= 3, null, { timeout: 5000 });
+});
+
 test('the host leaves a cup from the intermission, after confirming', async ({ page, browser }) => {
   await page.addInitScript(() => { window.__intermissionMs = 60000; });
   const roomCode = await openDisplay(page);
@@ -252,6 +329,7 @@ test('the host leaves a cup from the intermission, after confirming', async ({ p
   await startRace(alice, [bob]);
   await waitForRacing(page);
 
+  await delayBuild(page, BEACH[1]);
   await finishHumans(page);
   await inResults(page);
   // Only the host is offered the way out.
@@ -264,9 +342,12 @@ test('the host leaves a cup from the intermission, after confirming', async ({ p
   await expect(alice.locator('#leavecup-overlay')).toBeHidden();
   expect(await page.evaluate(() => window.__series() && window.__series().raceIndex)).toBe(0);
 
+  await page.waitForFunction(() => !!window.__resumeBuild);
   await alice.click('#leavecup-btn');
   await alice.click('#leavecup-confirm');
   await page.waitForFunction(() => window.__net.roomState === 'lobby', null, { timeout: 10000 });
+  await page.evaluate(() => window.__resumeBuild());
+  await page.waitForFunction(id => window.__scene.track.id === id && window.__scene.sceneBuilt(), BEACH[0]);
   expect(await page.evaluate(() => window.__series())).toBe(null);
   await expect(alice.locator(visible('#lobby'))).toBeVisible();
   await expect(bob.locator(visible('#lobby'))).toBeVisible();
@@ -285,6 +366,7 @@ test('Random runs an endless series of drawn tracks until the host ends it', asy
   const first = await page.evaluate(() => window.__net.trackId);
   // An endless card has one undrawn chip (∞). The picture cycles the bag;
   // the card does not name the draws, and it does not grow a strip.
+  await expect(page.locator('#lobby-mode .cup-sticker')).toHaveText('Endless Run');
   await expect(page.locator('.cup-maps .track-map')).toHaveCount(0);
   await expect(page.locator('.cup-maps .cup-maps__tile--q')).toHaveCount(1);
 
@@ -294,8 +376,7 @@ test('Random runs an endless series of drawn tracks until the host ends it', asy
   await inResults(page);
   // Endless intermission: numbered but not "of N", always a next draw on deck.
   await expect(page.locator('#results-sub')).toHaveText('Random · Race 1');
-  // The footer is held until the points finish counting. Give the reveal
-  // the same budget as the final podium under software rendering.
+  // The track caption arrives with the miniature.
   await expect(page.locator('#results-next')).toBeVisible({ timeout: 20000 });
   await expect(alice.locator('#newgame-btn')).toHaveText('Next race ▸');
 
@@ -330,10 +411,12 @@ test('every random tap deals a fresh draw, and the card shows that order', async
   const trackNow = () => page.evaluate(() => window.__net.trackId);
   await page.waitForFunction(() => window.__net.mode === 'cup', null, { timeout: 10000 });
   await alice.click('#ready-btn');  // "Select race" — the corner steps to the picker page
-  await alice.locator('.mode-opt', { hasText: 'Races' }).click();
+  await alice.getByRole('button', { name: 'Random', exact: true }).click();
   await page.waitForFunction(() => window.__net.mode === 'random' && window.__net.randomRaces === 4, null, { timeout: 10000 });
   const drawn = await trackNow();
   expect(drawn).not.toBe(null);
+  await expect(page.locator('#lobby-mode .cup-sticker')).toHaveText('Random');
+  await expect(page.locator('#cup-shelf .cup-shelf__label')).toBeVisible();
   await expect(page.locator('.cup-races')).toHaveText('4 races');
   // The card stays four grey "?" chips. The picture cycles the draws;
   // race 1 is still what Start launches.
@@ -346,13 +429,13 @@ test('every random tap deals a fresh draw, and the card shows that order', async
   const endlessDraw = await trackNow();
   expect(endlessDraw).not.toBe(drawn);
 
-  await alice.locator('.mode-opt', { hasText: 'Races' }).click();
+  await alice.getByRole('button', { name: 'Random', exact: true }).click();
   await page.waitForFunction(() => window.__net.randomRaces === 4, null, { timeout: 10000 });
   const back4 = await trackNow();
 
   // Re-tapping the SAME tile deals again too — nothing on the pick changes
   // except the draw itself.
-  await alice.locator('.mode-opt', { hasText: 'Races' }).click();
+  await alice.getByRole('button', { name: 'Random', exact: true }).click();
   await page.waitForFunction((prev) => window.__net.trackId !== prev, back4, { timeout: 10000 });
   const rerolled = await trackNow();
 
@@ -375,17 +458,16 @@ test('World Tour draws one track per cup and races them in cup order', async ({ 
   const alice = await joinController(browser, roomCode, 'Alice');
   await page.waitForFunction(() => window.__net.mode === 'cup', null, { timeout: 10000 });
   await alice.click('#ready-btn');  // "Select race" — the corner steps to the picker page
-  // A cup and a random run are tiles of the SAME grid and the same shape, so
-  // moving between them moves nothing on the phone.
+  // The host can switch to a different format without moving any target.
   await alice.waitForSelector('.racelist .mode-opt');
-  const cupTileH = await alice.evaluate(() =>
-    document.querySelector('.mode-opt').getBoundingClientRect().height);
+  const gridBoxes = () => alice.locator('.racelist .mode-opt').evaluateAll(tiles =>
+    tiles.map(t => t.getBoundingClientRect().toJSON()));
+  const before = await gridBoxes();
+  expect(before).toHaveLength(8);
   await alice.locator('.mode-opt', { hasText: 'World Tour' }).click();
   await page.waitForFunction(() => window.__net.mode === 'tour' && window.__net.trackId != null, null, { timeout: 10000 });
-  const tourTileH = await alice.evaluate(() =>
-    [...document.querySelectorAll('.mode-opt')].find((n) => n.textContent.includes('World Tour'))
-      .getBoundingClientRect().height);
-  expect(Math.abs(tourTileH - cupTileH)).toBeLessThanOrEqual(1);
+  await expect.poll(gridBoxes).toEqual(before);
+  await expect(alice.locator('#pick-summary')).toHaveText('One race per unlocked cup');
   const first = await page.evaluate(() => window.__net.trackId);
   expect(BEACH).toContain(first); // race 1 is drawn from the FIRST cup
 
@@ -433,8 +515,18 @@ test('a mid-cup joiner is seated into the next series race and scores from there
   // the whole countdown and only lands on the wheel at GO).
   const seated = await recordSnapshots(page);
 
+  // The track was prepared for Alice. Carol changes the field at launch.
+  // Even with a ready track, keep the still opaque until that grid is drawn.
+  await page.waitForFunction(id => window.__scene.track.id === id && window.__scene.sceneBuilt(), BEACH[1]);
+  await delayBuild(page, BEACH[1]);
   await alice.click('#newgame-btn');
+  await page.waitForFunction(() => !!window.__resumeBuild);
+  const still = page.locator('#scene-snap');
+  await expect(still).toHaveCSS('opacity', '1');
+  await expect(still).not.toHaveClass(/is-fading/);
+  await page.evaluate(() => window.__resumeBuild());
   await waitForRacing(page);
+  await expect(still).toHaveCount(0);
   expect(await page.evaluate(() =>
     window.__session().carIds().filter((k) => !String(k).startsWith('ai-')).length)).toBe(2);
   await expect(carol.locator(visible('#game'))).toBeVisible();

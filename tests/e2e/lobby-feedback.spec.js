@@ -177,6 +177,9 @@ test('one cup tap moves the mark and rebuilds nothing', async ({ page, browser }
   await alice.locator('#ready-btn').click();
   await expect(alice.locator('#ready-btn')).toHaveText('Start race');
   await alice.waitForTimeout(400);
+  const selected = page.locator('#cup-shelf [aria-current="true"]');
+  await expect(selected).toContainText('Beach');
+  const codeBox = await page.locator('#qr').boundingBox();
 
   await alice.evaluate(() => {
     window.__adds = 0;
@@ -187,12 +190,48 @@ test('one cup tap moves the mark and rebuilds nothing', async ({ page, browser }
   });
   await alice.locator('.mode-opt', { hasText: 'Snow Cup' }).click();
   await expect(alice.locator('.mode-opt[aria-current="true"]')).toContainText('Snow');
+  await expect(selected).toContainText('Snow');
+  await expect(selected.locator('.cup-shelf__track')).toHaveText(/.+/);
+  expect(await page.locator('#qr').boundingBox()).toEqual(codeBox);
   await alice.waitForTimeout(600);        // long enough for the display's echo
   expect(await alice.evaluate(() => window.__adds),
     'a render may only DRESS the tiles, never replace them').toBe(0);
   expect(await alice.evaluate(() =>
     window.__tile === [...document.querySelectorAll('.mode-opt')].find((n) => n.textContent.includes('Snow'))),
   'the pressed tile must be the same element afterwards').toBe(true);
+});
+
+test('the selected car turns through 24 complete frames and returns to its still angle', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  const start = Date.now();
+  await page.clock.install({ time: start });
+  await page.clock.pauseAt(start + 60000);
+  await page.goto('/controller/index.html?scenario=lobby-host&color=0');
+  const spin = page.locator('.car-opt--mine .carthumb__spin');
+  await expect(spin).toHaveCount(1);
+  await expect(spin).toHaveCSS('background-image', /\.strip\.webp/);
+  const sheet = await spin.evaluate(async el => {
+    const img = new Image();
+    img.src = getComputedStyle(el).backgroundImage.slice(5, -2);
+    await img.decode();
+    return [img.naturalWidth, img.naturalHeight, el.style.backgroundSize];
+  });
+  expect(sheet).toEqual([6 * 625, 4 * 485, '600% 400%']);
+  await page.clock.runFor(10);
+  for (let frame = 0; frame <= 24; frame++) {
+    const [x, y] = await spin.evaluate(el => el.style.backgroundPosition.split(' ').map(parseFloat));
+    expect(x).toBeCloseTo((frame % 6) * 100 / 5, 2);
+    expect(y).toBeCloseTo(Math.floor(frame % 24 / 6) * 100 / 3, 2);
+    await page.clock.runFor(125);
+  }
+
+  // A new selection starts its own turn, even mid-frame on the old clock.
+  await page.clock.runFor(50);
+  await page.locator('.car-opt').nth(1).evaluate(el => el.click());
+  await expect(spin).toHaveCSS('background-image', /\.strip\.webp/);
+  await expect(spin).toHaveCSS('background-position', '0% 0%');
+  await page.clock.runFor(125);
+  await expect(spin).toHaveCSS('background-position', '20% 0%');
 });
 
 test('picking a car re-dresses its tile, and only the render it replaces fades', async ({ page }) => {

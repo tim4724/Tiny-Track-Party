@@ -85,8 +85,7 @@ function span(entry) {
 // separates them; `adaptive` is the Android pair under a launcher's mask.
 function card(entry) {
   const c = el('div', 'card art-card');
-  c.dataset.span = `span ${span(entry)}`;
-  c.style.gridColumn = c.dataset.span;
+  c.style.setProperty('--span', span(entry));
 
   const head = el('div', 'card-title');
   const title = el('span', null, entry.title || entry.id);

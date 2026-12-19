@@ -25,7 +25,7 @@ import * as session from './NativeSessionModel.js';
 import { pinUrl } from './NativePartyConnection.js';
 import { buildQRMatrix } from '../shared/qr.js';
 
-const { PartyConnection, RELAY_URL, CAR_COLORS, LIVENESS } = window;
+const { PartyConnection, RELAY_URL, LIVENESS } = window;
 
 // Presence windows. The manifest numbers this shell still SPENDS itself: the
 // abandoned-race grace feeds RoomFlow at construction, and the tick rate arms
@@ -660,31 +660,18 @@ export function renderQR(canvas, qr, px = 480, bg = '#ffffff') {
   canvas.classList.add('is-in'); // see renderJoinUrl — inert everywhere but the ticket
 }
 
-// Build a dropped-player reconnect card — "Disconnected" + the rejoin QR — to
-// be centred in that player's split-screen cell by the renderer (see
-// Stage.setCarReconnect / _loop). Reuses the .cell-finish chrome (frosted
-// card, livery top-border, centred placement) so it matches the FINISHED card.
-// No name on it: the cell's corner label stays up around the card and already
-// says whose cell this is. `seat` is {colorIndex, url} (the live caller hands
-// the whole seat record, which carries more). Shared by the live display
-// (main.js) and the gallery harness so the markup stays in one place.
+// The player's name stays in the corner of their cell. Keep the claim
+// code and its single instruction together in the centre of that view.
 export function buildReconnectCard(seat) {
   const card = document.createElement('div');
-  card.className = 'cell-finish cell-reconnect'; // .cell-finish = positioning + card chrome
-  card.style.setProperty('--c', (CAR_COLORS && CAR_COLORS[seat.colorIndex]) || '#888');
-
-  const title = document.createElement('div');
-  title.className = 'rc-card__title'; title.textContent = 'Disconnected';
-
+  card.className = 'cell-finish cell-reconnect';
   const qr = document.createElement('canvas');
   qr.className = 'rc-card__qr';
+  const title = document.createElement('div');
+  title.className = 'rc-card__title';
+  title.textContent = 'Scan to rejoin';
+  card.append(qr, title);
 
-  card.append(title, qr);
-
-  // Transparent QR background → black modules sit straight on the frosted card.
-  // Rendered big: CSS scales it to half the cell's height, which on a 4K
-  // display with one player is over 1000px, and a pixelated upscale of a
-  // small canvas gives uneven modules.
   renderQR(qr, buildQRMatrix(seat.url), 1080, null);
 
   return card;

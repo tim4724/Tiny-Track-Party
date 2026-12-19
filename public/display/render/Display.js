@@ -139,6 +139,8 @@ export class Display {
     this._tagPtr = 0;        // nameTags' heap scratch, likewise
     this._tagBytes = 0;
     this._pollPtr = 0;       // step()'s two-double out array; allocated on first use
+    this._positionPtr = 0;   // Three doubles shared by the minimap markers.
+    this._session = 0;
     this._showcase = false;  // the asset gallery's showroom; see showcase()
     // No slot→car-id list here anymore: the HUD block is indexed by slot and
     // hud() maps entries back to cars via ttp_display_slot_ids_json — the
@@ -170,6 +172,7 @@ export class Display {
       scatterLayout: mod.cwrap('ttp_display_scatter_layout', 'string', []),
       release: mod.cwrap('ttp_display_release', null, []),
       bind: mod.cwrap('ttp_display_bind', null, ['number']),
+      worldPosition: mod.cwrap('ttp_car_world_pos', 'number', ['number', 'string', 'number']),
       cells: mod.cwrap('ttp_display_cells', null, ['string']),
       cellRects: mod.cwrap('ttp_display_cell_rects', 'number', ['number', 'number']),
       cellCards: mod.cwrap('ttp_display_cell_cards', null, ['number']),
@@ -659,7 +662,20 @@ export class Display {
 
   // The session whose cars get drawn (0 = an empty track, which is what the
   // lobby's preview is before the attract race starts).
-  bind(session) { this._fn.bind(session | 0); }
+  bind(session) {
+    this._session = session | 0;
+    this._fn.bind(this._session);
+  }
+
+  // Only for the three-player map, at HUD cadence. Read coordinates from
+  // the bound session without serializing an entire race snapshot.
+  carWorldPosition(id) {
+    if (!this._session) return null;
+    if (!this._positionPtr) this._positionPtr = this.m._malloc(3 * Float64Array.BYTES_PER_ELEMENT);
+    if (!this._fn.worldPosition(this._session, JSON.stringify(id), this._positionPtr)) return null;
+    const at = this._positionPtr >> 3;
+    return { x: this.m.HEAPF64[at], z: this.m.HEAPF64[at + 2] };
+  }
 
   // The cars that own a split-screen cell, in cell order. Empty = one overview
   // camera over the whole surface.

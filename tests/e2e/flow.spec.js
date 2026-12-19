@@ -23,11 +23,44 @@ const BAR = {
   scale: barNum(/BAR_SCALE = ([0-9.]+)f/, 'BAR_SCALE'),
   w: barNum(/barW = ([0-9.]+) \* unit/, "the bar's width"),
   h: barNum(/barW = [0-9.]+ \* unit, barH = ([0-9.]+) \* unit/, "the bar's height"),
+  pad: barNum(/pad = ([0-9.]+) \* unit/, 'the fill inset'),
   clear: barNum(/\bclear = ([0-9.]+) \* unit/, "the bar's clearance")
 };
 
+test('phone steering matches the display geometry and centers over the pads', async ({ page }) => {
+  for (const [width, height] of [[915, 412], [915, 340], [653, 232]]) {
+    await page.setViewportSize({ width, height });
+    await page.goto('/controller/index.html?scenario=playing&color=2');
+    await page.waitForSelector('#steer-fill');
+    const sizes = await page.evaluate(async () => {
+      await document.fonts.ready;
+      const box = selector => document.querySelector(selector).getBoundingClientRect();
+      const bar = box('.steer__track'), fill = box('#steer-fill');
+      return {
+        bar: bar.width / bar.height, fill: fill.width / bar.width, height: fill.height / bar.height,
+        center: bar.x + bar.width / 2, above: bar.top, below: box('#action-btn').top - box('.hud-under').bottom
+      };
+    });
+    expect(sizes.bar).toBeCloseTo(BAR.w / BAR.h, 1);
+    expect(sizes.fill).toBeCloseTo((BAR.w - 2 * BAR.pad) / (2 * BAR.w), 2);
+    expect(sizes.height).toBeCloseTo((BAR.h - 2 * BAR.pad) / BAR.h, 2);
+    expect(sizes.center).toBeCloseTo(width / 2, 0);
+    expect(Math.abs(sizes.above - sizes.below)).toBeLessThan(5);
+  }
+});
+
 test('lobby → race → pause → new game returns everyone to the lobby', async ({ page, browser }) => {
   const roomCode = await openDisplay(page);
+  // The race adds Pause, but the control group and its keys keep the lobby styling.
+  const controlStyle = () => page.locator('#corner-btns').evaluate(group => {
+    const row = getComputedStyle(group);
+    const key = getComputedStyle(group.querySelector('#mute-btn'));
+    return {
+      group: [row.backgroundColor, row.borderRadius, row.padding, row.gap],
+      button: [key.width, key.height, key.borderRadius, key.backgroundColor]
+    };
+  });
+  const lobbyStyle = await controlStyle();
 
   const alice = await joinController(browser, roomCode, 'Alice'); // first in → host
   const bob = await joinController(browser, roomCode, 'Bob');
@@ -59,6 +92,7 @@ test('lobby → race → pause → new game returns everyone to the lobby', asyn
   await alice.waitForSelector(visible('#game'));
   await bob.waitForSelector(visible('#game'));
   await waitForRacing(page);
+  expect(await controlStyle()).toEqual(lobbyStyle);
 
   // The COUNTDOWN snapshot must ALREADY list every seated player inRace. The bug:
   // the display flipped to COUNTDOWN before the race session existed, so inRace
@@ -108,6 +142,11 @@ test('lobby → race → pause → new game returns everyone to the lobby', asyn
       labels: [...document.querySelectorAll('.cell-label')].map((el) => [px(el, 'left'), px(el, 'top')]),
       ranks: [...document.querySelectorAll('.cell-rank')].map((el) => [px(el, 'left'), px(el, 'top')])
     };
+  });
+  // The lobby scales the canvas visually. Its layout dimensions alone won't
+  // catch a race that is still being drawn inside the preview rectangle.
+  expect(await page.locator('#scene canvas').boundingBox()).toEqual({
+    x: 0, y: 0, width: layout.view.w, height: layout.view.h
   });
   // Two racers, two cells, same size, tiling a grid that starts at the TOP of
   // the drawing buffer and is centred across it. Not `x: 0`: a stacked pair is

@@ -108,12 +108,13 @@ for (const vp of LOBBY) {
 
     const seen = await page.evaluate(() => {
       const note = document.getElementById('ready-note').getBoundingClientRect();
-      const btn = document.querySelector('.lobby-go .btn:not(.hidden)').getBoundingClientRect();
+      const back = document.querySelector('#lobby-back').getBoundingClientRect();
+      const btn = document.querySelector('#ready-btn').getBoundingClientRect();
       let deepest = 0;
       for (const t of document.querySelectorAll('.racelist .mode-opt')) {
         deepest = Math.max(deepest, t.getBoundingClientRect().bottom);
       }
-      return { overTiles: note.top - deepest, pastButtons: btn.left - note.right, bottom: note.bottom };
+      return { overTiles: note.top - deepest, pastButtons: Math.min(btn.left - note.right, note.left - back.right), bottom: note.bottom };
     });
     expect(seen.overTiles, 'the note must not land on the tiles').toBeGreaterThanOrEqual(0);
     expect(seen.pastButtons, 'the note must not reach the buttons').toBeGreaterThanOrEqual(0);
@@ -197,9 +198,7 @@ for (const vp of [{ width: 1024, height: 500 }, { width: 1180, height: 620 }]) {
   });
 }
 
-// Narrow enough to stack (controller.css @media max-width: 620px). The page
-// scrolls here, so the only thing holding the blocks in a sensible order is the
-// grid-template-areas list.
+// Narrow phones use two rows of horizontal tiles, keeping the action visible.
 test('narrow viewport: the stack reads ribbon, then choices, then the way on', async ({ page }) => {
   await page.setViewportSize({ width: 568, height: 320 });
   await page.goto('/controller/index.html?scenario=lobby-host&color=0');
@@ -224,6 +223,18 @@ test('narrow viewport: the stack reads ribbon, then choices, then the way on', a
   expect(boxes).toHaveLength(4);
   expect(new Set(boxes.map((b) => b.top)).size, 'two rows').toBe(2);
   expect(new Set(boxes.map((b) => b.left)).size, 'two columns').toBe(2);
+  for (const height of [320, 270, 232]) {
+    await page.setViewportSize({ width: 568, height });
+    await expect(page.locator('#ready-btn')).toBeInViewport({ ratio: 1 });
+    const fits = await page.locator('#carpick .car-opt').evaluateAll(tiles => tiles.every(tile => {
+      const bounds = tile.getBoundingClientRect();
+      return [...tile.querySelectorAll('.car-opt__name,.carthumb,.car-opt__stats')].every(el => {
+        const r = el.getBoundingClientRect();
+        return !r.width || (r.top >= bounds.top && r.bottom <= bounds.bottom);
+      });
+    }));
+    expect(fits).toBe(true);
+  }
 });
 
 // The RACE page does not stack with it: it stays pinned, four across and two
@@ -266,12 +277,18 @@ for (const vp of LOBBY) {
         const N = document.querySelector(n), B = document.querySelector(b);
         const nb = N.getBoundingClientRect(), bb = B.getBoundingClientRect();
         return { font: getComputedStyle(N).fontSize, nameH: Math.round(nb.height),
+          nameTop: Math.round(nb.top), nameLeft: Math.round(nb.left),
           btnW: Math.round(bb.width), btnH: Math.round(bb.height) };
       }, [nameSel, btnSel]);
     };
     const lobby = await read('lobby-host', '.lobby-me__name', '.settings-btn');
     const race = await read('playing', '.hud-name', '.hud-btns .icon-btn');
     expect(race).toEqual(lobby);
+    expect(lobby.nameLeft).toBeLessThan(vp.width * .05);
+    expect(lobby.nameTop).toBeLessThan(24);
+    for (const screen of ['finished', 'results', 'intermission', 'cup-podium-settled']) {
+      expect(await read(screen, '.result-driver', '#close-btn'), screen).toEqual(lobby);
+    }
     // …and the buttons still clear the fingertip floor the lobby gear documents.
     expect(lobby.btnW).toBeGreaterThanOrEqual(44);
   });
@@ -305,3 +322,42 @@ for (const vp of [...LOBBY, { width: 844, height: 390 }]) {
     });
   }
 }
+
+test('the lobby action aligns with the grid and latency stays below the controls', async ({ page }) => {
+  for (const vp of [FLOOR, { width: 844, height: 390 }]) {
+    await page.setViewportSize(vp);
+    for (const scenario of ['lobby-host', 'lobby-race', 'playing', 'playing-buttons']) {
+      await page.goto('/controller/index.html?scenario=' + scenario);
+      const lobby = scenario.startsWith('lobby');
+      await page.waitForSelector(lobby ? '#ready-btn' : '#latency');
+      const bounds = await page.evaluate(lobby => {
+        const box = sel => document.querySelector(sel).getBoundingClientRect();
+        // A camera cutout and home indicator inset the controls only.
+        document.documentElement.style.setProperty('--inset-right', '34px');
+        document.documentElement.style.setProperty('--safe-bottom', '18px');
+        const latency = document.querySelector('#latency');
+        latency.classList.remove('hidden');
+        const button = lobby ? '#ready-btn' : '#action-btn';
+        const grid = document.querySelector('.lobby--race') ? '.racelist' : '#carpick';
+        // Both host actions are centered, text-only buttons.
+        const label = document.createRange();
+        label.selectNodeContents(document.querySelector(button));
+        const words = label.getBoundingClientRect();
+        return {
+          offset: lobby ? box(grid).right - box(button).right : 0,
+          textOffset: lobby ? (words.left + words.right - box(button).left - box(button).right) / 2 : 0,
+          after: lobby && getComputedStyle(document.querySelector(button), '::after').content,
+          gap: box('#latency').top - box(button).bottom,
+          bottom: innerHeight - box('#latency').bottom,
+          right: innerWidth - box('#latency').right
+        };
+      }, lobby);
+      expect(Math.abs(bounds.offset)).toBeLessThan(1);
+      expect(Math.abs(bounds.textOffset)).toBeLessThan(1);
+      if (lobby) expect(bounds.after).toBe('none');
+      expect(bounds.gap).toBeGreaterThanOrEqual(0);
+      expect(bounds.bottom).toBeLessThan(10);
+      expect(bounds.right).toBeLessThan(12);
+    }
+  }
+});

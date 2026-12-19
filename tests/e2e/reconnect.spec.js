@@ -51,6 +51,11 @@ test('a mid-race drop holds the seat, the car and its cell — the lobby return 
     expect(after.has).toBe(true);        // seat kept for the whole race
     expect(after.cars).toContain(2);     // car still racing — the split cell stays
     await expect(page.locator('.cell-reconnect')).toBeVisible();
+    await expect(page.locator('.cell-reconnect')).toHaveText('Scan to rejoin');
+    const qr = await page.locator('.rc-card__qr').boundingBox();
+    const title = await page.locator('.rc-card__title').boundingBox();
+    expect(title.y).toBeGreaterThan(qr.y + qr.height);
+    expect(title.x + title.width / 2).toBeCloseTo(qr.x + qr.width / 2, 0);
 
     // Quit to the lobby from a controller (robust vs the display's auto-hiding
     // race chrome): the reserved seat is reclaimed there, its card gone with it.

@@ -7,3 +7,7 @@ export function ordinal(n) {
   const suffix = (t >= 11 && t <= 13) ? 'th' : (u === 1 ? 'st' : u === 2 ? 'nd' : u === 3 ? 'rd' : 'th');
   return `${n}${suffix}`;
 }
+
+export function pointsLabel(points) {
+  return `${points} ${points === 1 ? 'pt' : 'pts'}`;
+}

@@ -11,7 +11,7 @@ import { buildQRMatrix } from '../shared/qr.js';
 import { Stage, HUD_TICK_MS } from './Stage.js';
 import { preloadAssets } from './render/Display.js';
 import { LobbyDemo } from './LobbyDemo.js';
-import { renderSeats, renderLobbyPick, renderCupCard, renderCupShelf } from './lobbySeats.js';
+import { renderSeats, renderLobbyPick, renderCupShelf } from './lobbySeats.js';
 import { createWakeLock } from '../shared/wakeLock.js';
 import { RaceAudio } from './Audio.js';
 // The native stack, stood up once in a fixed order (configure before read, world
@@ -19,9 +19,9 @@ import { RaceAudio } from './Audio.js';
 import { bootEngine, trackEntry, progressChooser } from './boot.js';
 // The two race-screen overlays, painting model answers; the gallery previews
 // drive these same functions so a preview cannot drift from live play.
-import { showCountdownBanner, renderResults, hideResults } from './raceOverlays.js';
+import { showCountdownBanner, renderResults, hideResults, showPauseTrack } from './raceOverlays.js';
 // The lobby's 3D backdrop: reveal + the track→track crossfade state machine.
-import { setBackdrop3D, crossfadeBackdrop, dissolveInto } from './backdrop.js';
+import { setBackdrop3D, crossfadeBackdrop, dissolveInto, prepareUnderResults } from './backdrop.js';
 // TV-surface furniture with no stake in the race: the auto-hiding chrome, the
 // fullscreen toggle, the copy toast. Importing this module installs them.
 import { revealRaceChrome, holdRaceChrome, enterFullscreen, showToast, copyText } from './chrome.js';
@@ -166,8 +166,7 @@ const {
 // Temporary playtest opt-in, including on the real party display.
 if (params.get('driftboost') === '1') _nativeSim.enableDriftBoost();
 // The livery hex palette (colorIndex → colour) rides the retained room snapshot
-// beside the two chooser payloads, so a phone's livery dots always match the car
-// the display paints.
+// beside the two chooser payloads, so the phone and display use the same driver colours.
 const colorPalette = CAR_COLORS.slice();
 if (requestedTrack && !built.has(requestedTrack)) {
   const { DEV_TRACKS } = await import('../shared/devTracks.js');
@@ -446,7 +445,7 @@ function rotatePreview(dt) {
   if (step && Number.isFinite(step.index)) previewIndex = step.index;
   if (!step || !step.trackId) return;
   if (net.pick && net.pick.trackId) showPreview(step.trackId, previewIndex);
-  else selectTrack(step.trackId);
+  else { selectTrack(step.trackId); renderPick(); }
 }
 
 // ---- audio ----
@@ -550,7 +549,7 @@ const pushHeldItems = () => {
 // never hang on a build that will not arrive.
 let pendingCountdown = null;
 let fastForwarding = false; // hold the picture and suppress live effects through the final batch
-let raceEnded = false;      // race over → the field coasts behind the (translucent) results overlay until the next race
+let raceEnded = false;      // race over → the session coasts until the next race
 let debugSolo = null;       // DEBUG ?solo=1 keyboard player (null in normal play); see DebugSolo.js
 
 scene.onFrame = (dt) => {
@@ -871,8 +870,7 @@ let resultsTimer = null;        // the finish flourish: the timer that ends it
 // re-arming the end and leaving stale timers that then freeze the NEXT race.
 let flourishing = false;
 let seriesTimer = null;         // auto-advance timeout (armed per intermission)
-let seriesDeadline = 0;         // when it fires — the countdown label reads this
-let intermissionTicker = null;  // ½ s "starting in N…" refresh
+let seriesDeadline = 0;         // shared with the Next race fill
 
 // Seat grid + headline live in lobbySeats.js (shared with the gallery preview).
 //
@@ -887,7 +885,7 @@ function renderRoster(rosterSize, hostPeerIndex) {
   sfx(audioDecide.roster(rosterSize, net.roomState === ROOM_STATE.LOBBY));
   if (!isPreview && net.keepAwake) wakeLock.enable(); else wakeLock.disable();
   renderSeats(el('players'), ui.rosterSeatsFromRoom(net.flow.handle, hostPeerIndex));
-  renderPick();   // the pre-pick cup slot names the host — track joins/renames
+  renderPick();
   // Reflect joins/leaves/car-picks in the attract demo at once. No debounce:
   // on a full grid a roster change is an in-place re-dress (swapCar), so there
   // is nothing to coalesce, and a wait here is the lag between the tap and the
@@ -895,24 +893,19 @@ function renderRoster(rosterSize, hostPeerIndex) {
   refreshLobbyDemo();
 }
 
-// Lobby right-rail cup slot, driven by the same state as the phones' track-pick
-// UI (the room's stored pick). Pre-pick the slot is empty; post-pick it shows
-// the race card. The markup and the copy live in lobbySeats.js, shared with the
-// gallery preview so the two cannot drift. The scan hint under the ticket stays
-// up for the whole lobby — joining is possible until the race starts.
+// The host's pick selects the row. Only the subtitle follows the demo
+// as it moves between the tracks in a cup.
 function renderPick() {
-  // The live card is the stored pick. A cup names its circuits; random and
-  // the tour stay "?" — the picture is what cycles those. The gallery uses
-  // the same slot off a pick with no room (renderLobbyPick).
-  const handle = net.flow && net.flow.handle;
-  if (handle) renderCupCard(el('cup-slot'), ui.cupSlotRoom(handle), trackCatalog);
-  else renderLobbyPick(el('cup-slot'), net.pick, trackCatalog);
+  const handle = net.flow?.handle;
+  const slot = handle ? ui.cupSlotRoom(handle) : ui.cupSlot(net.pick || {});
+  renderLobbyPick(el('cup-shelf'), el('lobby-mode'), slot, built.get(previewTrackId));
 }
 
-// The race rail's "Cups" shelf, from the wasm-stamped catalogue. Refreshed
-// only when the record can have moved: boot (below) and the persist performer.
 function refreshCupShelf() {
-  if (!isPreview) { const cat = ui.catalogue(); renderCupShelf(el('cup-shelf'), cat.cups, cat.stars); }
+  if (isPreview) return;
+  const { cups, stars } = ui.catalogue();
+  renderCupShelf(el('cup-shelf'), cups, stars);
+  renderPick();
 }
 refreshCupShelf();
 
@@ -1020,7 +1013,6 @@ const RACE_PERFORMERS = {
   'arm-intermission': (e) => {
     seriesDeadline = e.deadline;
     seriesTimer = setTimeout(advanceSeriesRace, e.ms);
-    intermissionTicker = setInterval(renderIntermissionCountdown, 500);
   },
   'clear-intermission': () => clearSeriesTimers(),
   // endParty's teardown — closeRoom bails every phone terminally while the
@@ -1241,30 +1233,16 @@ function endFlourish() {
 // of them: a race still being held open when the host jumps to the next race (or
 // back to the lobby) would end itself over a countdown.
 function clearSeriesTimers() {
+  // Returning to the lobby skips the next launch's hide-results effect.
+  // Stop the reveal now so it cannot prepare a track over the lobby demo.
+  hideResults();
   clearTimeout(seriesTimer); seriesTimer = null;
   clearTimeout(resultsTimer); resultsTimer = null;
   flourishing = false;
-  clearInterval(intermissionTicker); intermissionTicker = null;
 }
 
-// Mesh the cup's next circuit at the chained start, under cover. The board
-// stays on the race that was just run (it coasts behind the glass) rather than
-// on a turntable of the next one, so the swap waits for the advance: the
-// finished race freezes into a still blurred like the board, the board goes,
-// the launch's countdown is held on the scene settling (armCountdown), and the
-// still dissolves into the new grid once the build lands.
-//
-// It is also the only place the chained start's circuit reaches the scene: the
-// advance's track-change re-aims `track` outside the lobby, where selectTrack
-// does not build, and the launch's reset-scene-cars rebuilds whatever circuit
-// the scene holds. The field is the same one the launch will build (the AI fill
-// is a function of the connected humans, not of the race seed), so that rebuild
-// re-adds the same roster onto the prepared scene and falls out as a no-op. If
-// a player joins or leaves in the meantime the roster moves, the launch
-// rebuilds, and we are back to the old behaviour rather than a wrong scene.
-//
-// WHICH circuit is next is the series', never guessed here, and it has to be
-// read BEFORE the advance walk, which moves the series on.
+// Reuse the track prepared under the standings, or start it now if the
+// host advanced early. The next launch still reconciles roster changes.
 function prepareNextTrack(next) {
   if (!(next && built.has(next))) return;
   dissolveInto(scene, () => scene.prepare(built.get(next)));
@@ -1313,13 +1291,6 @@ function intermissionMs() { return window.__intermissionMs || flow.intermissionM
 // above — banking the points BEFORE the board goes out, and arming the
 // intermission only mid-cup, are the layer's order.
 
-// Tick the intermission's "starting in N…" against the auto-advance deadline
-// (a fresh ceil each beat instead of a decrementing counter, so it can't drift).
-function renderIntermissionCountdown() {
-  const secs = el('results-next-secs');
-  if (secs) secs.textContent = String(ui.intermissionSecs(seriesDeadline, Date.now()));
-}
-
 // The results overlay, painted by raceOverlays.js. WHICH dressing (single race,
 // cup intermission, podium) and every row's content are the ui model's, read off
 // the ROOM-RETAINED board the walk composed a step earlier. The one crossing
@@ -1332,16 +1303,14 @@ function renderIntermissionCountdown() {
 function showResults() {
   const view = ui.resultsViewLive(net.flow.handle, { intermissionMs: intermissionMs() });
   if (!view) return hideResults();
-  // The phones were handed this board the moment the race ended, which is the
-  // moment this one STARTS revealing what the cup did with it. So once the
-  // reveal has landed the board is STAMPED `settled` and pushed again — the
-  // phones' cue to stop reporting the race and report the cup. Ahead of it they
-  // would be crowning the champion on four screens while the TV was still
-  // counting points towards it. WHICH boards settle is the rule's, not this
-  // file's — only a cup's last — so the callback is armed on every board and
-  // the answer decides whether anything moved and needs republishing.
-  renderResults(view, CAR_COLORS,
-                () => { if (ui.settleStandings(net.flow.handle)) net.syncState(); });
+  // Phones already have the race result. The model accepts the settled
+  // stamp only on the last race, when the display reveals the cup winner.
+  // Republish then so every phone switches to the cup at the same time.
+  const nextTrackId = view.intermission ? flow.seriesState(net.flow.handle)?.nextTrack : null;
+  renderResults(view, CAR_COLORS, () => {
+    if (ui.settleStandings(net.flow.handle)) net.syncState();
+    if (view.intermission) prepareUnderResults(scene, built.get(nextTrackId));
+  }, { cars: scene.cars, track, nextTrackId, remainingMs: () => seriesDeadline - Date.now() });
 }
 
 function returnToLobby() {
@@ -1413,6 +1382,7 @@ function freezeCars(held = true) {
 }
 
 function setPauseOverlay(on) {
+  if (on) showPauseTrack(track);
   el('pause-overlay').classList.toggle('hidden', !on);
   scene.setCovered('pause', on);
 }
@@ -1496,7 +1466,7 @@ if (isPreview) {
       players: _int(params.get('players'), 4),
       cells: _int(params.get('cells'), null),
       host: params.get('host') === null ? null : _int(params.get('host'), 0),
-      picked: params.get('picked') || false,  // lobby scenario: post-pick chrome ('cup'|'track'|'random'; legacy '1' = cup)
+      picked: params.get('picked') || false,  // lobby scenario: post-pick chrome (cup, track, tour, random, endless)
       // ?seed=: the race's item/wander seed. Harness races are otherwise pinned to
       // ONE seed (NativeRaceSession's default), so every take of a preview is the
       // same take — fine for a gallery card, useless for a capture that wants a

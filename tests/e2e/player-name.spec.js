@@ -5,6 +5,30 @@
 // name sheet instead — paperballoon-shell.spec.js covers that half.
 const { test, expect, openDisplay, joinController, startRace, waitForRacing, visible } = require('./helpers');
 
+test('a generated player name fits both pickers without crowding the maps', async ({ page, browser }) => {
+  const phone = await joinController(browser, await openDisplay(page), 'Plucky Toaster');
+  const name = phone.locator('#me-name');
+  await expect(name).toHaveText('Plucky Toaster');
+  await expect(phone.locator('.host-crown')).toBeVisible();
+  await phone.evaluate(() => document.fonts.ready);
+  const checkFit = async () => {
+    for (const [width, height] of [[863, 360], [568, 270]]) {
+      await phone.setViewportSize({ width, height });
+      expect(await name.evaluate(el => el.scrollWidth <= el.clientWidth)).toBe(true);
+      const gap = await phone.evaluate(() => {
+        const crown = document.querySelector('.host-crown').getBoundingClientRect();
+        const next = document.querySelector('#pick-summary').getBoundingClientRect();
+        return (next.width ? next : document.querySelector('.lobby-keys').getBoundingClientRect()).left - crown.right;
+      });
+      expect(gap).toBeGreaterThan(0);
+    }
+  };
+  await checkFit();
+  await phone.click('#ready-btn');
+  await expect(phone.locator('#pick-summary .track-map')).toHaveCount(4);
+  await checkFit();
+});
+
 test('in a browser the name stickers are labels, not a way to rename', async ({ page, browser }) => {
   const roomCode = await openDisplay(page);
   const zoe = await joinController(browser, roomCode, 'Zoe');

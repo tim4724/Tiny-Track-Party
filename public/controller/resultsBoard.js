@@ -14,8 +14,9 @@
 // because printing the new position on four phones the moment the board arrives
 // gives away the reveal the TV is still building. What stays is the half the TV
 // cannot personalise, plus the controls only this phone has.
+import { carImage, trackImage, trophyUrl } from '../shared/pitPass.js';
 import { renderWaitNote } from './ui.js';
-import { ordinal } from '../shared/format.js';
+import { ordinal, pointsLabel } from '../shared/format.js';
 const { ROOM_STATE } = window; // protocol.js is a classic script: the page's globals
 
 const el = (id) => document.getElementById(id);
@@ -30,14 +31,17 @@ const el = (id) => document.getElementById(id);
 // screen is about the race; after it, about the cup — and the title has to move
 // with the card, or a phone reading "Beach Cup · Final" over a RACE place tells
 // whoever won the last race that they won the cup.
-export function renderResultsBoard(data, { meId, hostPeerIndex, amHost, liveryOf, roomState }) {
+export function renderResultsBoard(data, { model, meId, hostPeerIndex, amHost, liveryOf, roomState }) {
   const s = data.series;
   const cupDone = !!(s && s.final && data.settled);
-  el('results-title').textContent = !s ? 'Results'
+  const title = el('results-title');
+  title.hidden = !s;
+  title.textContent = !s ? ''
     : cupDone ? `${s.cupName} · Final`
       : s.endless ? `Race ${s.raceIndex + 1}`                  // endless random: no "of N"
         : `Race ${s.raceIndex + 1} of ${s.raceCount}`;
-  renderMe(data, meId, cupDone);
+  el('results').classList.toggle('cup-final', cupDone);
+  renderMe(data, meId, cupDone, model);
   renderFoot(data, { hostPeerIndex, amHost, liveryOf, roomState });
 }
 
@@ -48,7 +52,7 @@ export function renderResultsBoard(data, { meId, hostPeerIndex, amHost, liveryOf
 // moment the board arrived would spoil that for everyone holding one. The race place
 // is the half the TV cannot personalise, it is true the instant you cross the
 // line, and being the only number here it can never be read as the other one.
-function renderMe(data, meId, cupDone) {
+function renderMe(data, meId, cupDone, model) {
   const card = el('result-me');
   const order = data.order || [];
   const idx = order.findIndex((o) => o.playerId === meId);
@@ -56,10 +60,19 @@ function renderMe(data, meId, cupDone) {
   // A phone with no car this race (spectating, or the display's own host seat)
   // has no placement to report; the TV is showing the board either way.
   card.classList.toggle('hidden', !me);
+  const driver = el('results').querySelector('.result-driver');
+  driver.textContent = me?.name || '';
+  driver.classList.toggle('hidden', !me);
   if (!me) return;
+  const art = card.querySelector('.result-art');
+  if (art.dataset.car !== String(model)) {
+    art.dataset.car = String(model);
+    art.replaceChildren(...(model == null ? [] : [carImage(model)]));
+  }
 
   const place = el('result-place');
   const time = el('result-time');
+  time.classList.toggle('is-time', !!me.finished && !cupDone && !me.joining);
   if (me.joining) {
     card.classList.remove('result-me--won');
     place.textContent = '–';
@@ -70,8 +83,9 @@ function renderMe(data, meId, cupDone) {
   // cup order, so the position in it is the cup finish.
   if (cupDone) {
     card.classList.toggle('result-me--won', idx === 0);
+    if (idx === 0) card.style.setProperty('--cup-trophy', `url("${trophyUrl(data.series.cupId)}")`);
     place.textContent = ordinal(idx + 1);
-    time.textContent = `${me.points || 0} pts`;
+    time.textContent = pointsLabel(me.points || 0);
     return;
   }
   // `racePlace` survives the cup re-sort, so this stays the FINISHING place even
@@ -80,6 +94,20 @@ function renderMe(data, meId, cupDone) {
   place.textContent = me.finished ? ordinal(me.racePlace) : (data.over ? '–' : '…');
   time.textContent = me.finished ? `${me.time.toFixed(1)}s`
     : data.over ? 'DNF' : 'Still racing';
+}
+
+// The room can send several snapshots of one intermission. Reuse its image.
+function renderNextTrack(series) {
+  const panel = el('result-next');
+  const id = series?.nextTrackId;
+  panel.classList.toggle('hidden', !id);
+  if (!id) return;
+  panel.querySelector('strong').textContent = series.nextTrackName || '';
+  if (panel.dataset.track === id) return;
+  panel.dataset.track = id;
+  panel.querySelector('img')?.remove();
+  const model = trackImage(id);
+  if (model) panel.append(model);
 }
 
 // Footer: while cars are still out, a waiting note for everyone. Once the race is
@@ -102,6 +130,7 @@ function renderFoot(data, { hostPeerIndex, amHost, liveryOf, roomState }) {
   const s = data.series;
   const landed = !!(data.over && roomState === ROOM_STATE.RESULTS);
   const intermission = !!(s && !s.final && landed);
+  renderNextTrack(intermission ? s : null);
   el('leavecup-btn').classList.toggle('hidden', !(amHost && intermission));
   if (!landed) {
     btn.classList.add('hidden');
@@ -115,7 +144,7 @@ function renderFoot(data, { hostPeerIndex, amHost, liveryOf, roomState }) {
     btn.classList.add('hidden');
     wait.classList.remove('hidden');
     if (intermission) {
-      wait.textContent = `Next race starting soon: ${s.nextTrackName || '…'}`;
+      wait.textContent = s.nextTrackId ? 'Next race starting soon…' : `Next race starting soon: ${s.nextTrackName || '…'}`;
     } else {
       const host = (data.order || []).find((o) => o.playerId === hostPeerIndex);
       renderWaitNote(wait, { name: host && host.name, color: host && liveryOf(host.colorIndex) }, ' to start a new game…');

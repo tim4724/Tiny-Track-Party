@@ -16,7 +16,7 @@ import { Haptics } from './Haptics.js';
 import { buildCarPicker } from '../shared/carPicker.js';
 import { buildModePicker } from '../shared/trackPicker.js';
 import { unpackSchematic } from '../shared/schematicCodec.js';
-import { applyLatencyChip, renderReadyFoot, NEXT_RACE_NOTE } from './ui.js';
+import { setDriverArt, applyLatencyChip, renderReadyFoot, NEXT_RACE_NOTE } from './ui.js';
 import { createWakeLock } from '../shared/wakeLock.js';
 // Sanitize a display name to the wire limit (trim + ≤16 chars). The cap is
 // shared with the display's own re-clamp of an incoming HELLO, so it lives in
@@ -405,8 +405,8 @@ function syncRoom(data) {
   // engine's placeholder "Player N" with our HELLO still in flight — adopting it
   // would flash the placeholder on Join and revert an optimistic rename.
   amReady = !!me.ready;
-  applyLivery();
   if (!amReady) maybeRestoreCar(); // ready = car locked; don't fight the display's record
+  applyLivery();
 
   const rs = data.roomState;
   const cupOver = rs === ROOM_STATE.LOBBY && roomState != null && roomState !== ROOM_STATE.LOBBY;
@@ -472,9 +472,14 @@ function carOf(peerIndex) {
   return car ? car.name : null;
 }
 
+// A controller can be paired with a display that orders its models differently.
+function myCarModel() {
+  return carCatalog[myCarIndex]?.id ?? myCarIndex;
+}
+
 function renderResults(data, roomState, trackId) {
   const meId = net.peerIndex;
-  renderResultsBoard(data, { meId, hostPeerIndex, amHost, liveryOf, roomState });
+  renderResultsBoard(data, { model: myCarModel(), meId, hostPeerIndex, amHost, liveryOf, roomState });
   if (data.over && roomState === ROOM_STATE.RESULTS) noteRace(data, { meId, trackId, carOf });
   syncFeedbackAsk(data, roomState, meId, feedbackCup());
 }
@@ -493,22 +498,15 @@ function feedbackCup() {
 
 function applyLivery() {
   document.documentElement.style.setProperty('--car', liveryOf(myColorIndex));
+  setDriverArt(myCarModel());
 }
 
-// Car picker — the controller's lobby is just "pick your car" (the shared display
-// owns the player roster). A big HERO shows the selected car (spinning pre-baked
-// render — a plain <img>, no WebGL on the phone — its name, and handling stat
-// bars) above a compact strip of every model as a small still. Tapping a strip
-// tile picks it; the hero (preview + stats) updates to match. Car and colour are
-// independent and duplicates are fine, so no tile is ever claimed; the livery
-// shows as the selection ring. A tap is optimistic — the next LOBBY_UPDATE echoes back the
-// display's record. While READY the picker is locked (ready survives race →
-// lobby, so the pick behind a standing ready flag must not shift) — toggling
-// "I'm ready" off unlocks it. Layout lives in shared/carPicker.js (shared with
-// the gallery).
+// The display supplies the model catalogue. Only the selected car turns,
+// and ready locks the pick until the player opts back into choosing.
 function renderLobby() {
   maybeAutoSelectMode();    // host: leave the display's plain diorama for the 3D preview right away
-  el('me-name').textContent = myName || 'Racer'; // who you are, up top (livery dot is var(--car))
+  el('me-name').textContent = myName || 'Racer';
+  el('lobby').classList.toggle('is-host', amHost);
   renderLobbyPage();
   buildCarPicker({ gridEl: el('carpick'), selected: myCarIndex, onPick: chooseCar, canPick: !amReady, cars: carCatalog });
   renderModePicker();
@@ -672,7 +670,7 @@ function chooseCar(i) {
 let lockedHintTimer = 0;
 el('carpick').addEventListener('click', () => {
   if (!amReady) return;
-  el('ready-note').textContent = 'Tap “Ready ✓” to change your car';
+  el('ready-note').textContent = 'Tap “Ready” to change your car';
   const btn = el('ready-btn');
   btn.classList.remove('btn--nudge');
   void btn.offsetWidth; // restart the wiggle when it's already run

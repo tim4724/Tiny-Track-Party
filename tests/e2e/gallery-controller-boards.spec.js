@@ -22,20 +22,15 @@ const { test, expect } = require('./helpers');
 
 const CONTROLLER = '/controller/index.html?scenario=';
 
-// Pure DOM, no relay and no scene — the board is painted as soon as the module
-// graph lands, so a non-empty title is enough to know the scenario ran.
+// The driver's result appears on every board. Only a series has a title.
 async function boardReady(page) {
-  await page.waitForFunction(() => {
-    const t = document.getElementById('results-title');
-    return t && t.textContent && t.textContent.length > 0;
-  }, null, { timeout: 30000 });
+  await expect(page.locator('#result-me')).toBeVisible({ timeout: 30000 });
 }
 
 test('phone results board: my finishing place and time, host gets New game', async ({ page }) => {
   await page.goto(`${CONTROLLER}results&color=1`);
   await boardReady(page);
-  // A single race has no series, which is the only way to reach this title.
-  await expect(page.locator('#results-title')).toHaveText('Results');
+  await expect(page.locator('#results-title')).toBeHidden();
   // The card is MINE, not row 1's: in this board I came 2nd. Reading the wrong
   // player (or the array head) is the failure this pins.
   await expect(page.locator('#result-place')).toHaveText('2nd');
@@ -48,7 +43,7 @@ test('phone results board: my finishing place and time, host gets New game', asy
 test('phone results board mid-race: my time, the field still out', async ({ page }) => {
   await page.goto(`${CONTROLLER}finished&color=1`);
   await boardReady(page);
-  await expect(page.locator('#results-title')).toHaveText('Results');
+  await expect(page.locator('#results-title')).toBeHidden();
   // The point of this screen: I am home, the others are not. `over:false` plus
   // per-row `finished` is what separates them.
   await expect(page.locator('#result-place')).toHaveText('1st');
@@ -64,6 +59,8 @@ test('phone cup intermission: my RACE place only, race counter, advance or leave
   await boardReady(page);
   // Derived from series.raceIndex/raceCount — the harness used to hardcode this.
   await expect(page.locator('#results-title')).toHaveText('Race 2 of 4');
+  await expect(page.locator('#result-next')).toContainText('Driftwood');
+  await expect(page.locator('#result-next img')).toHaveAttribute('src', /tracks\/driftwood\.webp$/);
   // The card shows the RACE place. This board is in cup order and I am 2nd in
   // it, so a card reading its row position instead of `racePlace` would say
   // "2nd" here — and look entirely plausible doing it.
@@ -86,6 +83,11 @@ test('phone cup intermission: New game asks first', async ({ page }) => {
   await expect(page.locator('#leavecup-title')).toHaveText('Start a new game?');
   await expect(page.locator('#leavecup-overlay button:visible')).toHaveText(['New game', 'Keep racing']);
   await expect(page.locator('#leavecup-confirm')).toHaveClass(/btn--danger/);
+  const [reset, keep] = await page.locator('#leavecup-overlay button:visible').evaluateAll(buttons =>
+    buttons.map(button => button.getBoundingClientRect().toJSON()));
+  expect(reset.width).toBeCloseTo(keep.width, 0);
+  expect(reset.height).toBeCloseTo(keep.height, 0);
+  expect(reset.y).toBeCloseTo(keep.y, 0);
 });
 
 // The last board of a cup has TWO states and the phone must not confuse them.
@@ -113,7 +115,27 @@ test('phone cup final: reports the CUP once the TV has revealed it', async ({ pa
   await expect(page.locator('#results-title')).toHaveText(/ · Final$/);
   await expect(page.locator('#result-place')).toHaveText('1st');
   await expect(page.locator('#result-time')).toHaveText('52 pts');
+  await expect(page.locator('#result-me')).toHaveCSS('background-image', /trophies\/beach\.svg/, { pseudo: 'before' });
   await expect(page.locator('#newgame-btn')).toHaveText('New game');
+});
+
+test('the selected race border paints above the Free and Free now ribbons', async ({ page }) => {
+  await page.goto(`${CONTROLLER}lobby-race&color=1`);
+  for (const mode of ['beach', 'backyard', 'tour']) {
+    const tile = page.locator(`[data-mode="${mode}"]`);
+    await tile.locator('.mode-opt__tab').click();
+    await expect(tile).toHaveAttribute('aria-current', 'true');
+    const frame = await tile.evaluate(el => {
+      const edge = getComputedStyle(el, '::after');
+      const tab = getComputedStyle(el.querySelector('.mode-opt__tab'));
+      return {
+        above: Number(edge.zIndex) > (parseInt(tab.zIndex, 10) || 0),
+        sameColor: edge.boxShadow.includes(getComputedStyle(el).borderTopColor),
+        pointerEvents: edge.pointerEvents
+      };
+    });
+    expect(frame).toEqual({ above: true, sameColor: true, pointerEvents: 'none' });
+  }
 });
 
 // The RACE page's progression dressings — same contract as the boards above:
@@ -125,6 +147,18 @@ test('phone race page: the grid carries stars and the lock, and the ribbon the k
   // Cups in ladder order plus the three random runs — 8 tiles for a 5-cup
   // catalogue, and nothing else on the page: this page IS the grid.
   await expect(page.locator('.racelist .mode-opt')).toHaveCount(8);
+  await expect(page.locator('.host-crown')).toBeVisible();
+  for (const key of ['beach', 'snow', 'backyard', 'canyon', 'rooftop', 'tour']) {
+    const badge = page.locator(`[data-mode=${key}] .mode-opt__tab`);
+    await expect(badge).toBeVisible();
+    await expect(badge).toHaveText(['beach', 'snow'].includes(key) ? 'Free' : 'Free now');
+  }
+  await expect(page.locator('.mode-opt__tab')).toHaveCount(6);
+  await expect(page.locator('#pick-summary .track-map')).toHaveCount(4);
+  await expect(page.locator('#pick-summary')).toHaveText('');
+  await expect(page.getByRole('button', { name: 'Random', exact: true })).toBeVisible();
+  await expect(page.locator('.mode-opt__icon')).toHaveCount(3);
+  await page.locator('.mode-opt__icon').evaluateAll(images => Promise.all(images.map(img => img.decode())));
   await expect(page.locator('.mode-opt', { hasText: 'World Tour' })).toHaveCount(1);
   await expect(page.locator('.mode-opt', { hasText: 'Endless Run' })).toHaveCount(1);
   // Stars only the payload can produce: Beach earned 3, Canyon none.
@@ -139,19 +173,11 @@ test('phone race page: the grid carries stars and the lock, and the ribbon the k
   await expect(page.locator('#stars-unlock')).toHaveText('Collect 6 stars to unlock the Playroom Cup.');
   await page.click('#stars-done');
   await expect(page.locator('.mode-opt--locked')).not.toHaveClass(/mode-opt--mine/);
-  // The World Tour wears one BAND PER UNLOCKED CUP, in the ladder's own order —
-  // the same thing the TV's card says with one tinted chip per cup
-  // (native ui_model.cc PickMode::TOUR). The preview has five cups with the
-  // Playroom locked, and a locked cup is not toured (ttp_net.cc chooserCups), so
-  // FOUR bands is the count that matches the races that would actually run.
-  // Its two neighbours stay the flat "belongs to no cup" grey.
-  const bg = (name) => page.locator('.mode-opt', { hasText: name })
-    .evaluate((e) => getComputedStyle(e.querySelector('.mode-opt__band')).backgroundImage);
-  const tour = await bg('World Tour');
-  expect(tour).toContain('linear-gradient');
-  expect(new Set(tour.match(/(?:rgba?|color)\([^)]*\)/g)).size,
-    'one band per unlocked cup').toBe(4);
-  expect(await bg('Endless Run'), 'the other random runs stay flat').toBe('none');
+  const tour = page.locator('[data-mode=tour] .mode-opt__band');
+  await expect(tour).toHaveCSS('background-image', 'none');
+  await expect(tour.locator('.mode-opt__icon')).toBeVisible();
+  expect(await tour.evaluate(band => band.querySelector('.mode-opt__art').clientHeight))
+    .toBe(await tour.evaluate(band => band.clientHeight));
 
   // The star count lives in the page's top ribbon, and ONLY on this page (the
   // car page's ribbon has no stars to count). It is the ribbon's only star copy:
@@ -169,6 +195,8 @@ test('phone race page: the grid carries stars and the lock, and the ribbon the k
   await page.goto(`${CONTROLLER}lobby-host&color=1`);
   await page.waitForSelector('#carpick .car-opt');
   await expect(page.locator('#race-key')).toBeHidden();
+  await expect(page.locator('#pick-summary')).toBeHidden();
+  await expect(page.locator('#car-summary, .lobby-heading, .lobby-launch')).toHaveCount(0);
 });
 
 test('phone stars popup card: the count, the three tiers and the unlock', async ({ page }) => {
@@ -189,6 +217,7 @@ test('phone race page: waiting on the grid gates Start, and the note clears the 
   await expect(page.locator('#ready-btn')).toHaveText('Start race');
   await expect(page.locator('#ready-btn')).toBeDisabled();
   await expect(page.locator('#ready-note')).toHaveText(/Waiting for all players/);
+  await expect(page.locator('#pick-summary .track-map:visible')).toHaveCount(4);
 
   // The note shares the action row with the buttons rather than hanging over
   // them, so it has to clear the grid on its own — and the buttons must not move

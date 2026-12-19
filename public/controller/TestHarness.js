@@ -9,7 +9,7 @@ import { buildModePicker, renderStarsCard } from '../shared/trackPicker.js';
 import { TRACK_LIST } from '../shared/tracks.js';
 import { TRACK_SCHEMATICS } from '../shared/trackSchematics.js';
 import { packSchematic, unpackSchematic } from '../shared/schematicCodec.js';
-import { applyLatencyChip, renderReadyFoot, motionHelpCopy, NEXT_RACE_NOTE } from './ui.js';
+import { setDriverArt, applyLatencyChip, renderReadyFoot, motionHelpCopy, NEXT_RACE_NOTE } from './ui.js';
 import { renderResultsBoard } from './resultsBoard.js';
 import { syncFeedbackAsk, askOnLeaving, openPane, markSent } from './feedback.js';
 import { noteFastlane, noteRtt, noteRace } from './raceStats.js';
@@ -61,12 +61,10 @@ export function runControllerScenario(opts) {
   // the car-picker tiles).
   const myColor = COLORS[color % COLORS.length];
   document.documentElement.style.setProperty('--car', myColor);
+  setDriverArt(color);
 
-  // Car picker — the real shared layout (hero preview + stats + tap strip). Taps
-  // re-render so the gallery shows the selection updating the big preview live.
-  // The selection is remembered so the ready toggle (below) can re-render the
-  // strip locked/unlocked without losing the picked car.
-  let carSel = color;
+  // Remember the model independently of the seat when toggling ready.
+  let carSel = color % window.CAR_MODELS.length;
   function renderCarPicker(selected = carSel, canPick = true) {
     carSel = selected;
     buildCarPicker({
@@ -94,6 +92,7 @@ export function runControllerScenario(opts) {
   // The back chip is NOT set here: renderReadyFoot owns it, exactly as on the
   // live page, so a scenario can't show a corner the real phone wouldn't.
   function setLobbyPage(tab, isHost) {
+    el('lobby').classList.toggle('is-host', isHost);
     el('lobby').classList.toggle('lobby--race', isHost && tab === 'race');
   }
   // The chip has to actually step back, or the gallery is showing a dead
@@ -127,7 +126,7 @@ export function runControllerScenario(opts) {
 
   // Lobby footer — the SAME renderer as main.js (renderReadyFoot), fed fake
   // roster data. For a non-host, tapping toggles the ready state so the gallery
-  // shows the held-down "Ready ✓" + waiting note live — and re-renders the car
+  // shows the held-down "Ready" + waiting note live — and re-renders the car
   // picker locked while ready (mirrors main.js renderLobby); the host's "Start
   // race" button just renders (no race to start here).
   function renderReadyPreview(amHost, amReady, host, others, tab = 'car') {
@@ -175,7 +174,7 @@ export function runControllerScenario(opts) {
     renderResultsBoard(board,
       // The room state the board rides in on: an `over` board here is the TV's
       // landed one, so the footer's controls show (resultsBoard.js renderFoot).
-      { meId: ME, hostPeerIndex: ME, amHost: true, liveryOf: (i) => COLORS[i] || '#888', roomState }
+      { model: carSel, meId: ME, hostPeerIndex: ME, amHost: true, liveryOf: (i) => COLORS[i] || '#888', roomState }
     );
     // The cup's one question rides the same board, as it does live (main.js).
     syncFeedbackAsk(board, roomState, ME, { car: 'Carve', cupId: 'beach', cupName: series && series.cupName, region: 'fra' });
@@ -486,7 +485,8 @@ export function runControllerScenario(opts) {
           // cup order is sorted by TOTAL — the tail must not out-point row 4's 14
           points: [13, 9, 5, 3][i - 4]
         }))
-      ], { over: true, series: { final: false, raceIndex: 1, raceCount: 4, cupName: PREVIEW_TRACKS[0].cupName } });
+      ], { over: true, series: { final: false, raceIndex: 1, raceCount: 4, cupName: PREVIEW_TRACKS[0].cupName,
+        nextTrackId: PREVIEW_TRACKS[2].id, nextTrackName: PREVIEW_TRACKS[2].name } });
       if (scenario === 'leave-cup') {
         el('leavecup-overlay').classList.remove('hidden');
         el('leavecup-overlay').focus({ preventScroll: true });
@@ -520,7 +520,7 @@ export function runControllerScenario(opts) {
         }))
       ], {
         over: true, settled: scenario !== 'cup-podium',
-        series: { final: true, raceIndex: 3, raceCount: 4, cupName: PREVIEW_TRACKS[0].cupName }
+        series: { final: true, raceIndex: 3, raceCount: 4, cupId: PREVIEW_TRACKS[0].cup, cupName: PREVIEW_TRACKS[0].cupName }
       });
       // The feedback layer over that settled board, one pane per scenario, entered
       // the way a player enters it: by a face on the board. Nothing here sends.

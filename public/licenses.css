@@ -1,13 +1,7 @@
-/* Licenses page — a reading page in the Toy Box roles (theme.css's header):
-   the backdrop is the welcome board's, each type of work is one PAPER card under
-   a LABEL in its section's colour, and every work is a row with a grey licence
-   label. The TV shells' licence boards are the same cards in one column. Unlike
-   the TV boards this page SCROLLS and is read at arm's length on a phone as often
-   as across a room, so type is body-sized and the rows column down to one on a
-   narrow screen.
-   Colour/type/surface come from /shared/theme.css; this file owns layout only. */
-
-.scene { position: fixed; }        /* the stage must not scroll away with the sheet */
+/* Keep every attribution and notice readable on a phone and a TV. */
+body { margin:0; }
+.sheet .wordmark { position:absolute; right:4vw; top:2rem; width:clamp(6rem,14vw,12rem); }
+@media (max-width:480px) { .sheet .wordmark { position:static; } }
 
 /* Wide, so the rows can column into two or three (see .entries). */
 .sheet {
@@ -20,7 +14,8 @@
 
 .sheet__title {
   margin: 0;
-  font-family: var(--font-display); font-weight: 700; line-height: 1;
+  font-family: var(--font-display); font-weight: 1000; line-height: 1;
+  text-transform: uppercase; letter-spacing: -.05em; transform: skewX(-7deg);
   font-size: clamp(34px, 7vw, 54px);
 }
 
@@ -34,7 +29,7 @@
 .sec:nth-child(4n+2) { --sec: var(--blue); }
 .sec:nth-child(4n+3) { --sec: var(--purple); }
 .sec:nth-child(4n)   { --sec: var(--green); }
-.sec__badge { --c: var(--sec); margin: 0 0 0.6rem; }
+.sec__badge.pill { background:var(--sky); color:var(--ink); font-weight:940; margin: 0 0 0.6rem; }
 
 /* Both <noscript> only — so nothing else styles their links. */
 .sec__must a, .sec__nojs a { color: var(--ink); text-underline-offset: 3px; }
@@ -90,7 +85,7 @@
    a wrap put half the author's name beside the title and half below. */
 .entry__what { display: flex; flex-wrap: wrap; align-items: baseline; column-gap: 0.5rem; }
 .entry__title {
-  font-family: var(--font-display); font-weight: 600; color: var(--ink); text-decoration: none;
+  font-family: var(--font-display); font-weight: 860; color: var(--ink); text-decoration: none;
   border-bottom: 2px solid transparent;
   min-width: 0;
 }

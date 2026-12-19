@@ -7,6 +7,7 @@
 <title>Brand Assets — Tiny Track Party</title>
 <link rel="icon" href="data:,">
 <link rel="stylesheet" href="/gallery.css?v=__APP_V__">
+<link rel="stylesheet" href="/gallery-artwork.css?v=__APP_V__">
 <style>
   /* The other galleries frame a LIVE page and the frame is the point. Here the
      picture is the point, and the thing worth being careful about is how big it
@@ -14,8 +15,15 @@
      its draw width from the manifest — the size the PLATFORM draws it at — and
      there is deliberately no zoom control, because every other size is a way of
      looking at the asset that nobody will ever see it at. */
-  .art-grid { display: grid; gap: 14px; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); padding: 0 20px 8px; }
-  .art-card { display: flex; flex-direction: column; gap: 8px; }
+  #families { container-type: inline-size; }
+  .art-grid {
+    display: grid; gap: 14px; padding-bottom: 8px;
+    grid-template-columns: repeat(auto-fill, minmax(min(260px, 100%), 1fr));
+  }
+  .art-card { display: flex; flex-direction: column; gap: 8px; grid-column: span var(--span); }
+  /* A span wider than the grid would add narrow implicit columns on phones. */
+  @container (width < 808px) { .art-card { grid-column: span min(2, var(--span)); } }
+  @container (width < 534px) { .art-card { grid-column: 1; } }
 
   /* The MAT. Baked artwork is warm paper, often with transparency, and both are
      unjudgeable on the gallery's own near-black. A neutral cool mat separates
@@ -63,7 +71,7 @@
   .art-note { font-size: 11.5px; color: #8b88a0; line-height: 1.55; }
 
   .fam-blurb { font-size: 12px; color: #888; max-width: 78ch; line-height: 1.6;
-               margin: 2px 20px 12px; }
+               margin: 2px 0 12px; }
   .fam-blurb .bake { font: 500 11px ui-monospace, monospace; color: #8899ff; }
 
   /* Dark mat, for judging a transparent asset against the ground a TV launcher
@@ -93,17 +101,8 @@
 </head>
 <body>
 <header>
-  <h1>TINY TRACK · BRAND ASSETS</h1>
+  <h1>TINY TRACK · ARTWORK</h1>
 
-  <div class="group">
-    <label class="checkbox-label"><input type="checkbox" id="mat-dark"> Dark mat</label>
-  </div>
-  <div class="group">
-    <label class="checkbox-label"><input type="checkbox" id="tv-chrome"> tvOS carousel chrome</label>
-  </div>
-  <div class="group">
-    <label class="checkbox-label">Android mask <select id="android-mask"></select></label>
-  </div>
   <nav>
     <a href="/gallery.html">Display</a>
     <a href="/gallery-controller.html">Phone</a>
@@ -111,9 +110,8 @@
     <a href="/gallery-assets.html">Assets</a>
     <a href="/gallery-landmarks.html">Landmarks</a>
     <a href="/gallery-dust.html">Dust</a>
-    <a href="/gallery-artwork.html">Artwork</a>
+    <a href="/gallery-artwork.html" class="active">Artwork</a>
     <a href="/gallery-trailer.html">Trailer</a>
-    <a href="/gallery-brand.html" class="active">Brand assets</a>
     <a href="/gallery-sounds.html">Sounds</a>
     <a href="/gallery-music.html">Music</a>
     <a href="/gallery-shots.html">Screens</a>
@@ -121,7 +119,26 @@
   </nav>
 </header>
 
-<main id="families"></main>
+<nav class="artwork-nav" aria-label="Artwork">
+  <a href="/gallery-artwork.html">Gameplay</a>
+  <a href="/gallery-artwork.html#tracks">Track artwork</a>
+  <a href="/gallery-brand.html" aria-current="page">Brand assets</a>
+</nav>
+<main class="artwork-page">
+  <div class="artwork-heading">
+    <h2>Brand assets</h2>
+    <div class="group">
+      <label class="checkbox-label"><input type="checkbox" id="mat-dark"> Dark mat</label>
+    </div>
+    <div class="group">
+      <label class="checkbox-label"><input type="checkbox" id="tv-chrome"> tvOS carousel chrome</label>
+    </div>
+    <div class="group">
+      <label class="checkbox-label">Android mask <select id="android-mask"></select></label>
+    </div>
+  </div>
+  <div id="families"></div>
+</main>
 
 <script type="module" src="/gallery-brand.js?v=__APP_V__"></script>
 </body>

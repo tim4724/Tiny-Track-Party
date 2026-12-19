@@ -1,6 +1,8 @@
 import { assetUrl } from './shared/assetUrl.js';
 import { CAROUSEL_SIZE, SHELF_FRAMES } from './shared/artworkManifest.js';
 import { CUPS, TRACK_LIST } from './shared/tracks.js';
+import { trackImage } from './shared/pitPass.js';
+import { zipStored } from './gallery-zip.js';
 
 const artUrl = (file) => assetUrl(`/assets/artwork/${file}`);
 const previewUrl = (id) => `/api/artwork-preview/${id}.jpg`;
@@ -264,7 +266,7 @@ async function setupEditor() {
   });
 }
 
-async function main() {
+async function loadGameplay() {
   try {
     useGallery(await json(artUrl('gallery.json')));
     render();
@@ -280,4 +282,66 @@ async function main() {
   }
 }
 
-main();
+function renderTracks() {
+  const files = [];
+  for (const cup of CUPS) {
+    const section = element('section');
+    section.append(element('h3', cup.name));
+    const grid = element('div');
+    for (const { id, name } of TRACK_LIST.filter(track => track.cup === cup.id)) {
+      const image = trackImage(id);
+      image.loading = 'lazy';
+      const link = element('a');
+      link.href = image.src;
+      link.target = '_blank';
+      link.rel = 'noopener';
+      link.append(image, element('span', name));
+      grid.append(link);
+      files.push({ name: cup.id + '/' + id + '.webp', url: image.src });
+    }
+    section.append(grid);
+    $('track-cups').append(section);
+  }
+  const download = $('download-tracks');
+  download.addEventListener('click', async () => {
+    download.disabled = true;
+    status('download-status', 'Preparing artwork…');
+    try {
+      const entries = await Promise.all(files.map(async ({ name, url }) => {
+        const response = await fetch(url);
+        if (!response.ok) throw new Error('Could not download ' + name);
+        return { name, data: new Uint8Array(await response.arrayBuffer()) };
+      }));
+      const link = element('a');
+      link.href = URL.createObjectURL(zipStored(entries));
+      link.download = 'tiny-track-artwork.zip';
+      link.click();
+      setTimeout(() => URL.revokeObjectURL(link.href), 10000);
+      status('download-status', '');
+    } catch (error) {
+      status('download-status', error.message, true);
+    } finally {
+      download.disabled = false;
+    }
+  });
+}
+
+// Keep the editor mounted when switching views so unsaved picks survive.
+let gameplayLoaded = false;
+function showArtwork() {
+  const tracks = location.hash === '#tracks';
+  $('track-artwork').hidden = !tracks;
+  $('gameplay-artwork').hidden = tracks;
+  for (const link of document.querySelectorAll('.artwork-nav a')) {
+    if (link.pathname === location.pathname && (link.hash === '#tracks') === tracks) link.setAttribute('aria-current', 'page');
+    else link.removeAttribute('aria-current');
+  }
+  if (tracks && !$('track-cups').childElementCount) renderTracks();
+  if (!tracks && !gameplayLoaded) {
+    gameplayLoaded = true;
+    loadGameplay();
+  }
+}
+
+window.addEventListener('hashchange', showArtwork);
+showArtwork();

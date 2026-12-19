@@ -15,12 +15,12 @@
 // its cup + a top-down SVG path; see native/libttp-track/ttp/schematic.h). Only the HOST
 // picks, so `canPick` gates the taps — read-only rendering is for the gallery.
 
+import { cupImage } from './pitPass.js';
+import { assetUrl } from './assetUrl.js';
+
 const SVGNS = 'http://www.w3.org/2000/svg';
 
-// Each cup owns a COLOUR, worn on its tile's band (BAND_TINT below). The pick is
-// marked the way the car page marks it, by washing the whole tile, here in the
-// cup's own colour (.mode-opt--mine), so the two pages speak one language.
-//
+// The native cup catalogue uses these colours for its track maps.
 // These are authored, not derived. They started life pulled from each biome's first
 // horizon-hill colour — the same source the 3D world themes from — on the theory that
 // the two surfaces then couldn't drift. That theory broke on two of five cups: those
@@ -53,10 +53,15 @@ export const CUP_COLOR = {
   // the one surface that does show them in sequence (the display's cup slot).
   rooftop:  '#F5842B'
 };
-// The cups that stay free for good. During launch no cup costs anything, and
-// each open one NOT in this list wears a "Free now" tab, so the later one-time
-// unlock is no surprise. The tab goes when the unlock ships.
-const FREE_CUPS = ['beach'];
+// Beach and Snow are the free pair. The other cups and World Tour
+// advertise current availability. Progress locks apply independently.
+const FREE_CUPS = ['beach', 'snow'];
+const FREE_NOW = ['backyard', 'canyon', 'rooftop', 'tour'];
+
+function priceBadge(key) {
+  if (FREE_CUPS.includes(key)) return 'Free';
+  return FREE_NOW.includes(key) ? 'Free now' : null;
+}
 
 // Cup-less catalogue: the old default green. Exported for the same reason.
 export const CUP_COLOR_FALLBACK = CUP_COLOR.backyard;
@@ -104,37 +109,16 @@ const randomManifest = () => {
 // sets it. The card was once a bare `4` here while the pick read
 // RANDOM_RACES.DEFAULT — the two ends of one value in ONE file, disagreeing the
 // moment the manifest moved.
-// No 🎲 in any of it, though these three were one "🎲 Random" row before. The
-// tile's trail is the row a cup fills with STARS, and an emoji glyph is taller
-// than a star row on every platform that has one — so a dice here lifted the
-// name above its neighbours' and the grid read as ragged
-// (tests/e2e/lobby-tile-grid.spec.js measures exactly that). It is not needed:
-// the grey the other two wear IS "belongs to no cup", single-sourced with the
-// display's own unknown-cup chips (NEUTRAL_COLOR), and they sit together.
-// The TOUR is the exception and takes no grey: it belongs to every cup rather
-// than to none, and wears one band of each instead (tourBands).
 const TOUR_LABEL = 'World Tour';
 const randomRuns = () => {
   const m = randomManifest();
   return [
-    { key: 'tour', label: TOUR_LABEL, sub: 'One per cup', icon: 'globe', pick: { mode: 'tour' } },
-    { key: 'card', label: `${m.DEFAULT} Races`, sub: 'Random draw', icon: 'shuffle', pick: { mode: 'random', randomRaces: m.DEFAULT } },
-    { key: 'endless', label: 'Endless Run', sub: 'Random draw', icon: 'loop', pick: { mode: 'random', randomRaces: 0 } }
+    { key: 'tour', label: TOUR_LABEL, sub: 'One per cup', icon: 'world-tour', pick: { mode: 'tour' } },
+    { key: 'card', label: 'Random', sub: `${m.DEFAULT} tracks`, icon: 'random', pick: { mode: 'random', randomRaces: m.DEFAULT } },
+    { key: 'endless', label: 'Endless Run', sub: 'Keep racing', icon: 'endless', pick: { mode: 'random', randomRaces: 0 } }
   ];
 };
 
-// How much colour a tile's BAND wears; `pct` is how much survives a mix with
-// white. One strength for every tile, picked or not: the pick is the tile's
-// own wash in your livery (controller.css .mode-opt--mine), so the cup's colour only has
-// to name the cup, and a cup is the same colour wherever it appears.
-const BAND_TINT = 60;
-// The PICKED tile is washed whole in the same colour, a step paler than its
-// band so the band still reads on it: the pick is the cup's own colour turned
-// up, and the other tiles stay white. A finger on a tile washes it paler
-// still in that colour, so the press shows what the pick will be; the pick's
-// ring is the colour itself (controller.css, the shared tile rule).
-const PICK_TINT = 34;
-const PRESS_TINT = 16;
 // The schematic's field. Exported, and the one tint here that leaves JS: the
 // display's cup slot paints the same minis, and the C++ ui model serves it as
 // cupFieldTintPct() — tests/ui-model.test.js pins the two equal.
@@ -155,53 +139,10 @@ export function neutralTint(pct) {
   return towardWhite(NEUTRAL_COLOR, pct);
 }
 
-// The World Tour's fill: one BAND PER CUP, in the ladder's own order, raked a
-// few degrees off vertical and blended into each other so it reads as one run
-// through the ladder rather than as a progress bar. It is the one random run that is not "any biome" — it races one
-// draw from every cup — and wearing all five colours is the shortest way to say
-// so, next to four tiles each wearing one of them.
-//
-// Not a new idea: the DISPLAY already renders a tour pick as one "?" chip per
-// cup tinted with that cup's colour (native ui_model.cc, PickMode::TOUR), so
-// this is the phone saying what the TV says, out of the same CUP_COLOR table.
-//
-// UNLOCKED cups only, which is what the tour actually races: the authority's cup
-// list for it skips a locked cup outright (ttp_net.cc chooserCups — "the tour's
-// cup count, and so its race count, falls straight out of this list"), and the
-// TV's card filters the same way before drawing its chips (ttp_ui.cc). So the
-// band count IS the race count, and opening a cup visibly adds a band. Counting
-// the locked one would have the tile promise a race that never runs.
-//
-// Below two cups there is nothing to band and it falls back to the neutral grey,
-// which is also what a phone with a one-cup catalogue should show.
-const RAKE = '96deg';
-// How much of a band is spent BLENDING into its neighbour rather than holding
-// its own colour. Hard stops read as a chart — five cups filed side by side —
-// where the tour is one continuous run through all of them, and a soft edge
-// says that. It is deliberately small: this is a seam between two colours, not
-// a wash over them. Most of every band stays flat, which is what keeps the tile
-// countable at arm's length and keeps each cup's colour the one on its own tile
-// in the row above; at half a band and up it stops reading as bands at all.
-// The one place the theme's flat colour is deliberately not flat.
-const BLEND = 0.28;
-function tourBands(cupIds, pct) {
-  if (cupIds.length < 2) return towardWhite(NEUTRAL_COLOR, pct);
-  const step = 100 / cupIds.length;
-  const half = (step * BLEND) / 2;   // each boundary blends `half` into both sides
-  const stops = cupIds.map((id, i) => {
-    // The outer edges do NOT blend — there is nothing beyond them to blend into,
-    // and a band that fades at the tile's own border reads as a print error.
-    const from = i === 0 ? 0 : i * step + half;
-    const to = i === cupIds.length - 1 ? 100 : (i + 1) * step - half;
-    return `${cupTint(id, pct)} ${from.toFixed(2)}% ${to.toFixed(2)}%`;
-  });
-  return `linear-gradient(${RAKE}, ${stops.join(', ')})`;
-}
-
 // Build one schematic <svg>: a wide casing path under a narrower road path (the
 // toy "track ribbon" look) plus a dot at the start/finish line. `fieldTint` (a CSS
 // colour) paints the field behind the ribbon; omit to keep the CSS default.
-// Exported: the display's lobby cup slot renders the same minis (renderCupSlot).
+// The display uses the same schematics for three-player standings.
 export function schematicSvg(svg, fieldTint) {
   const el = document.createElementNS(SVGNS, 'svg');
   el.setAttribute('viewBox', svg.viewBox || '0 0 256 256');
@@ -281,37 +222,25 @@ export function lockGlyph() {
   return s;
 }
 
-// The BAND's picture: white line drawings on the cup's colour. A cup draws its
-// own four circuits (their casings alone, so they read as icons rather than as
-// maps); a random run draws its shape; a locked cup its padlock. A band with
-// nothing on it read as a loading placeholder.
-const ICONS = {
-  globe: ['M12 3.5a8.5 8.5 0 1 0 0 17a8.5 8.5 0 1 0 0-17z', 'M3.5 12h17', 'M12 3.5c3.5 3 3.5 14 0 17', 'M12 3.5c-3.5 3-3.5 14 0 17'],
-  shuffle: ['M3 7h4l10 10h4', 'M3 17h4L17 7h4', 'M18.5 4.5L21 7l-2.5 2.5', 'M18.5 14.5L21 17l-2.5 2.5'],
-  loop: ['M12 12c-3-4.5-9-4.5-9 0s6 4.5 9 0s9-4.5 9 0s-6 4.5-9 0z'],
-  lock: ['M7 11V8a5 5 0 0 1 10 0v3', 'M5.5 11h13v9.5h-13z']
-};
-function bandIcon(name) {
-  const s = document.createElementNS(SVGNS, 'svg');
-  s.setAttribute('viewBox', '0 0 24 24');
-  s.setAttribute('class', 'mode-opt__icon');
-  s.setAttribute('aria-hidden', 'true');
-  for (const d of ICONS[name]) {
-    const p = document.createElementNS(SVGNS, 'path');
-    p.setAttribute('d', d);
-    s.appendChild(p);
-  }
-  return s;
-}
-// The art sits in a wrapper of its own because the band is a size container
-// (controller.css): only a DESCENDANT can be laid out by the band's shape.
-function buildBand({ maps, icon }) {
+// The three alternate formats use flat illustrations. An unfamiliar
+// cup from another display can still show its circuit schematics.
+function buildBand({ key, maps, icon }) {
   const band = document.createElement('span');
   band.className = 'mode-opt__band';
   const art = document.createElement('span');
   art.className = 'mode-opt__art';
-  if (maps) for (const svg of maps) art.appendChild(schematicSvg(svg));
-  else art.appendChild(bandIcon(icon));
+  if (icon) {
+    const image = document.createElement('img');
+    image.className = 'mode-opt__icon';
+    image.alt = '';
+    image.draggable = false;
+    image.src = assetUrl('/assets/pit-pass/' + icon + '.svg');
+    art.append(image);
+  } else {
+    const model = cupImage(key);
+    if (model) art.append(model);
+    else for (const svg of maps) art.appendChild(schematicSvg(svg));
+  }
   band.appendChild(art);
   return band;
 }
@@ -326,12 +255,14 @@ function buildBand({ maps, icon }) {
 // are built once per catalogue and re-dressed in place, exactly as the car
 // strip does it (shared/carPicker.js), so the element you press outlives the
 // press.
-function buildTile({ key, label, locked, maps, icon, freeNow }) {
+function buildTile({ key, label, locked, maps, icon, badge }) {
   const btn = document.createElement('button');
   btn.type = 'button';
   btn.className = 'mode-opt';
   btn.setAttribute('aria-label', label);
-  btn.appendChild(buildBand(locked ? { icon: 'lock' } : { maps, icon }));
+  btn.dataset.mode = key;
+  btn.classList.toggle('mode-opt--run', !!icon);
+  btn.appendChild(buildBand({ key, maps, icon }));
   if (locked) {
     btn.appendChild(lockGlyph());
     btn.setAttribute('aria-haspopup', 'dialog');   // it opens the stars popup
@@ -343,11 +274,11 @@ function buildTile({ key, label, locked, maps, icon, freeNow }) {
   lab.className = 'mode-opt__name';
   lab.textContent = label;
   btn.appendChild(lab);
-  if (freeNow) {
+  if (badge) {
     const tab = document.createElement('span');
-    tab.className = 'pill mode-opt__tab';
-    tab.id = `free-now-${key}`;
-    tab.textContent = 'Free now';
+    tab.className = 'mode-opt__tab';
+    tab.id = `free-${key}`;
+    tab.textContent = badge;
     btn.appendChild(tab);
     // The aria-label names the cup alone, so the tab is read as its description.
     btn.setAttribute('aria-describedby', tab.id);
@@ -358,17 +289,9 @@ function buildTile({ key, label, locked, maps, icon, freeNow }) {
 // Everything that changes without changing the tile's SHAPE: which mark it
 // wears, what its trail says, and what a tap does. `mine` marks the current pick
 // with its own colour.
-function dressTile(btn, { trail, locked, mine, tint, wash, press, color, canPick, onTap }) {
+function dressTile(btn, { trail, locked, mine, canPick, onTap }) {
   btn.classList.toggle('mode-opt--mine', !!mine);
   btn.classList.toggle('mode-opt--locked', !!locked);
-  // EVERY tile's band wears its cup's colour, so the grid reads as the ladder
-  // it is. A locked cup takes no colour at all: it is not a choice.
-  btn.querySelector('.mode-opt__band').style.background = locked ? '' : tint || '';
-  // Carried on every tile: the press wears --tile-press, the pick the wash and
-  // a ring of --tile-c (controller.css, the shared tile rule).
-  btn.style.setProperty('--tile-wash', wash || '');
-  btn.style.setProperty('--tile-press', press || '');
-  btn.style.setProperty('--tile-c', color || '');
   if (mine) btn.setAttribute('aria-current', 'true');
   else btn.removeAttribute('aria-current');
   btn.disabled = !canPick;
@@ -419,6 +342,8 @@ export function renderStarsCard({ countEl, rulesEl, unlockEl, progress, catalog 
   }
   const locked = ((progress && progress.cups) || []).find((c) => c.locked);
   unlockEl.classList.toggle('hidden', !locked);
+  const art = document.getElementById('stars-art');
+  if (art) art.replaceChildren(cupImage(locked?.id || progress?.cups?.[0]?.id || 'beach') || '');
   if (!locked) return;
   const entry = (catalog || []).find((t) => t.cup === locked.id);
   const name = (entry && entry.cupName) || locked.id;
@@ -503,11 +428,7 @@ export function buildModePicker({ gridEl, keyEl, catalog, progress, selection,
       trail: () => (locked ? lockTrail((p && p.unlockDone) || 0, (p && p.unlockNeed) || 0)
         : starRow(starsOf(g.id))),
       mine: !locked && sel.mode === 'cup' && sel.cupId === g.id,
-      freeNow: !locked && !FREE_CUPS.includes(g.id),
-      tint: cupTint(g.id, BAND_TINT),
-      wash: cupTint(g.id, PICK_TINT),
-      press: cupTint(g.id, PRESS_TINT),
-      color: cupTint(g.id, 100),
+      badge: priceBadge(g.id),
       // A locked cup is not a choice, but it is the tile a curious player taps:
       // it opens the stars popup, which says what unlocks it. It never picks.
       onTap: locked ? onStarsInfo : () => pick({ mode: 'cup', cupId: g.id })
@@ -517,11 +438,7 @@ export function buildModePicker({ gridEl, keyEl, catalog, progress, selection,
   // read in difficulty order, so anything in front of them cut that order in
   // half. Last, they read as what they are — what you reach for once the named
   // cups aren't what you want.
-  // The tour's own colour is every OPEN cup's, so it needs the ladder the cup
-  // tiles above were just built from.
-  const openCups = groups.filter((g) => !lockedOf(g.id)).map((g) => g.id);
   for (const r of randomRuns()) {
-    const tour = r.key === 'tour';
     tiles.push({
       key: r.key, label: r.label, locked: false, icon: r.icon,
       trail: () => subSpan(r.sub),
@@ -531,13 +448,7 @@ export function buildModePicker({ gridEl, keyEl, catalog, progress, selection,
       // and an unmarked grid is worse than a tile whose label rounds.
       mine: r.key === 'tour' ? sel.mode === 'tour'
         : sel.mode === 'random' && (r.key === 'endless' ? randomRaces === 0 : randomRaces !== 0),
-      // Belonging to no cup, they have no colour of their own: a neutral grey
-      // stands in. The tour belongs to all of them instead, and wears one band
-      // of each.
-      tint: tour ? tourBands(openCups, BAND_TINT) : towardWhite(NEUTRAL_COLOR, 22),
-      wash: tour ? tourBands(openCups, PICK_TINT) : towardWhite(NEUTRAL_COLOR, PICK_TINT),
-      press: tour ? tourBands(openCups, PRESS_TINT) : towardWhite(NEUTRAL_COLOR, PRESS_TINT),
-      color: NEUTRAL_COLOR,
+      badge: priceBadge(r.key),
       // Not filtered on the same pick: every random-family tap deals fresh
       // track(s) on the display, which is the whole gesture.
       onTap: () => pick({ ...r.pick })
@@ -559,12 +470,21 @@ export function buildModePicker({ gridEl, keyEl, catalog, progress, selection,
   }
   tiles.forEach((t, i) => dressTile(grid.children[i], { ...t, trail: t.trail(), canPick }));
 
-  // ---- the star count ---------------------------------------------------------
-  // The couch's "X/Y" in the page's top ribbon, and the ONLY star copy on the
-  // page: tapping it opens the popup that explains the tiers and the unlock.
-  // (A finish / top 3 / win key used to sit beside it, and the count read as
-  // part of the key.) Built once and re-dressed, like the tiles, so a snapshot
-  // landing under the finger never cancels its press.
+  // The maps already show the size of the cup. Announce their names as a group.
+  const summary = document.getElementById('pick-summary');
+  if (summary) {
+    const group = sel.mode === 'cup' && byCup.get(sel.cupId);
+    summary.replaceChildren();
+    summary.removeAttribute('aria-label');
+    if (group) {
+      for (const track of group.items) {
+        if (track.svg) summary.appendChild(schematicSvg(track.svg));
+      }
+      summary.setAttribute('aria-label', group.items.map(t => t.name).join(', '));
+    } else if (sel.mode === 'tour') summary.textContent = 'One race per unlocked cup';
+    else if (sel.mode === 'random') summary.textContent = randomRaces ? randomRaces + ' random tracks' : 'Race until you stop';
+  }
+  // Keep the star button mounted so a snapshot cannot interrupt a tap.
   if (!keyEl) return;
   const total = progress && progress.stars;
   let chip = keyEl.querySelector('.race-key__total');

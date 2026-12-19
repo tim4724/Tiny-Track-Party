@@ -1,3 +1,13 @@
+import { carImage } from '../shared/pitPass.js';
+
+export function setDriverArt(model) {
+  const box = document.getElementById('paused-car');
+  if (box.dataset.car !== String(model)) {
+    box.dataset.car = String(model);
+    box.replaceChildren(carImage(model));
+  }
+}
+
 // Small controller-UI helpers shared by the live phone (main.js) and the gallery
 // preview (TestHarness.js) so the two can't drift. No globals, no relay — pure DOM.
 
@@ -28,7 +38,7 @@ export function renderWaitNote(waitEl, { name, color } = {}, suffix) {
   const nameEl = document.createElement('span');
   nameEl.className = 'host-name';
   nameEl.textContent = name || 'the host';
-  if (color) nameEl.style.color = color;
+  if (color) nameEl.style.setProperty('--host-color', color);
   waitEl.textContent = 'Waiting for ';
   waitEl.append(nameEl, suffix);
 }
@@ -108,11 +118,9 @@ export function renderReadyFoot(btnEl, noteEl, { amHost, amReady, tab, canStart,
   // than in its own renderer, which is what let the old tab strip drift out of
   // step with the bar below it.
   if (backEl) backEl.classList.toggle('hidden', !(amHost && tab === 'race'));
-  // The note is a floating chip OUT OF FLOW above the button (controller.css),
-  // hidden by :empty — so it's cleared, never display:none'd, and toggling
-  // ready never moves the button.
   const allReady = others.every((p) => p.ready);
   if (amHost) {
+    btnEl.removeAttribute('aria-pressed');
     // The host's button is a STEPPER between the two lobby pages: on CAR it
     // advances ("Select race", always enabled — picking needs no permission),
     // on RACE it launches. Blue for the step, brand green stays "go". There is
@@ -132,7 +140,8 @@ export function renderReadyFoot(btnEl, noteEl, { amHost, amReady, tab, canStart,
     noteEl.textContent = (!onCar && !allReady) ? 'Waiting for all players to get ready…' : '';
   } else {
     btnEl.disabled = false;
-    btnEl.textContent = amReady ? 'Ready ✓' : 'I’m ready';
+    btnEl.setAttribute('aria-pressed', String(amReady));
+    btnEl.textContent = amReady ? 'Ready' : 'I’m ready';
     btnEl.classList.toggle('is-pressed', amReady); // stays visually held down while ready
     if (!amReady) noteEl.textContent = '';
     else if (allReady) renderWaitNote(noteEl, host || {}, ' to start…');

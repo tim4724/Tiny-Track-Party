@@ -1,35 +1,19 @@
-// Lobby seat grid — ONE renderer shared by the live lobby (main.js) and the
-// gallery preview (TestHarness) so the seat markup can't drift between them.
-// (display/index.html seeds the same open-seat markup statically for the pre-JS
-// first paint — keep its `seat--open` placeholders in sync with the open branch
-// here; this module is the source of truth.)
-import { carThumbNode } from '../shared/carThumbs.js';
-import { schematicSvg, cupTint, neutralTint, FIELD_TINT, starRow, starCount, lockGlyph } from '../shared/trackPicker.js';
-import { seatGrid, cupSlot } from './NativeUiModel.js';
+// Shared by the room and the gallery. Seat order, connectivity, host and
+// model selection all come from the UI model.
+import { assetUrl } from '../shared/assetUrl.js';
+import { carImage, cupImage, trackImage } from '../shared/pitPass.js';
+import { starRow, starCount, lockGlyph, schematicSvg } from '../shared/trackPicker.js';
+import { trackSchematic } from './NativeSchematic.js';
+import { seatGrid } from './NativeUiModel.js';
 
-const { CAR_COLORS, CAR_MODELS } = window;
+function label(className, text) {
+  const node = document.createElement('span');
+  node.className = className;
+  node.textContent = text;
+  return node;
+}
 
-// Render the roster into `listEl`: one card per player, padded with open-seat
-// placeholders to at least MAX_PLAYERS so the lobby card keeps a fixed size as
-// players trickle in (locked to the race field size so the lobby grid and the
-// grid that actually races never diverge). Each seat card shows the car that
-// player picked (a real render) over their name in their livery colour:
-//   { name, colorIndex, carIndex?, connected?, host?, ready? }
-// carIndex falls back to colorIndex (the slot default before they pick);
-// connected === false dims the seat; host appends the ★; ready lights the pill.
-//
-// WHICH seats and WHAT each one holds is the native UI model's seatGrid (the
-// padding rule, the car-pick fallback, the model wrap) — this function is
-// markup only. MAX_PLAYERS and the car-roster size are not passed: they were
-// handed to the model once at boot (NativeUiModel.configure), so this file no
-// longer holds a second copy of either.
 export function renderSeats(listEl, seats) {
-  // Runs on EVERY roster push (any player's car pick, ready toggle, join…), so
-  // each seat carries a value signature and only the seats that actually changed
-  // rebuild — recreating an unchanged seat re-runs its thumb's still→spin
-  // handoff, a visible flicker across the whole grid. Mirrors the sig guard
-  // on the lobby demo (main.js refreshLobbyDemo). The index.html placeholders
-  // carry no signature, so the first render replaces them as before.
   const grid = seatGrid(seats);
   grid.forEach((p, i) => {
     const sig = JSON.stringify(p);
@@ -44,193 +28,105 @@ export function renderSeats(listEl, seats) {
 
 function buildSeat(p) {
   const seat = document.createElement('div');
-  if (!p.open) {
-    seat.className = 'seat' + (p.off ? ' seat--off' : '') + (p.ready ? ' seat--ready' : '');
-    seat.style.setProperty('--c', CAR_COLORS[p.colorIndex] || '#888');
-    // the name itself carries the livery colour (via the seat's --c) — no dot
-    const row = document.createElement('div');
-    row.className = 'seat__name';
-    const nm = document.createElement('span'); nm.className = 'seat__label';
-    nm.textContent = p.name;
-    row.appendChild(nm);
-    // host marker — a black star pinned to the seat's top-right corner (the
-    // same slot as the ready check; the host never readies, so they can't
-    // collide). Out of the name so a long name can't push it off-screen.
-    if (p.host) {
-      const hs = document.createElement('span');
-      hs.className = 'seat__host';
-      hs.setAttribute('aria-label', 'Host');
-      hs.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5l2.9 5.9 6.5.95-4.7 4.58 1.1 6.47L12 17.9l-5.8 3.05 1.1-6.47-4.7-4.58 6.5-.95z"/></svg>';
-      seat.appendChild(hs);
-    }
-    // each joined car rotates in spin mode, in lockstep via the shared clock
-    seat.appendChild(carThumbNode(CAR_MODELS[p.modelIndex], { spin: true }));
-    seat.appendChild(row);
-    // readiness check — a circle checkmark pinned to the seat's top-right
-    // corner (visibility-toggled in CSS, so it never shifts the seat layout).
-    const rd = document.createElement('span');
-    rd.className = 'seat__ready';
-    rd.setAttribute('aria-label', 'Ready');
-    rd.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.4 4.4L19 7" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/></svg>';
-    seat.appendChild(rd);
+  seat.className = 'seat';
+  const identity = label('seat__name', p.open ? 'Open' : p.name);
+  if (p.open) {
+    seat.classList.add('seat--open');
+    seat.append(label('seat__open', ''), identity);
   } else {
-    seat.className = 'seat seat--open';
-    const ph = document.createElement('div'); ph.className = 'seat__open';
-    const lab = document.createElement('div'); lab.className = 'seat__name';
-    const nm = document.createElement('span'); nm.className = 'seat__label'; nm.textContent = 'Open';
-    lab.appendChild(nm);
-    seat.appendChild(ph); seat.appendChild(lab);
+    identity.classList.add('driver-chip');
+    seat.classList.toggle('seat--ready', !!p.ready);
+    seat.style.setProperty('--c', window.CAR_COLORS[p.colorIndex]);
+    const status = p.host ? label('seat__host', 'Host') :
+      p.ready ? label('seat__ready', 'Ready') : label('seat__picking', 'Choosing car');
+    seat.append(carImage(p.modelIndex), identity, status);
   }
   return seat;
 }
 
-// Right-rail cup slot (markup in display/index.html #cup-slot) — shared by the
-// live lobby (renderCupCard) and the gallery preview (renderLobbyPick). Two states:
-//   pre-pick : null / no `name`         → the slot is simply EMPTY
-//   picked   : { name, races?, maps?, cupId? }
-//              → the race card: red cup sticker over the picked circuits as mini
-//              schematics (maps = [{ svg?, n?, q?, glyph?, cup?, locked? }] — 4
-//              numbered minis for a cup, 1 for an exact track, the tour's five
-//              per-cup chips, a random run's boxes; `n` badges a chip with its
-//              running order; cupId biome-tints their fields exactly like the
-//              phone picker, a chip's own `cup` outranks it; a q chip shows
-//              `glyph` or "?"; a locked chip is the tour's teaser for a locked
-//              cup — padlock on sunken paper, counted by no races pill). The
-//              random and the tour leave them undrawn. And the races pill.
-export function renderCupSlot(slotEl, state) {
-  const picked = !!(state && state.name);
-  slotEl.querySelector('.cup-slot__pick').classList.toggle('hidden', !picked);
-  if (!picked) return;
-  const sticker = slotEl.querySelector('.cup-sticker');
-  sticker.textContent = state.name;
-  // The name wears its cup's colour, the one the phone's picker gave it; a run
-  // that belongs to no cup wears the picker's neutral grey.
-  sticker.style.setProperty('--c', state.cupId ? cupTint(state.cupId, 100) : neutralTint(100));
-  const mapsEl = slotEl.querySelector('.cup-maps');
-  // A known chip whose schematic is missing (dev mid-rebuild) just costs its
-  // picture.
-  const maps = (state.maps || []).filter((m) => m && (m.q || m.svg || m.locked));
-  mapsEl.textContent = '';
-  mapsEl.classList.toggle('hidden', !maps.length);
-  mapsEl.classList.toggle('cup-maps--one', maps.length === 1);
-  mapsEl.classList.toggle('cup-maps--five', maps.length === 5);
-  mapsEl.classList.toggle('cup-maps--many', maps.length >= 6);
-  const tint = state.cupId ? cupTint(state.cupId, FIELD_TINT) : undefined;
-  for (const m of maps) {
-    const tile = document.createElement('div');
-    tile.className = 'cup-maps__tile';
-    if (m.locked) {
-      // The tour's teaser for a locked cup: padlock on sunken paper. It shows
-      // the ladder's locked rung without selling it as a race — the races pill
-      // never counts it.
-      tile.classList.add('cup-maps__tile--locked');
-      tile.appendChild(lockGlyph());
-    } else if (m.q) {
-      // An undrawn race: its own cup's wash when the chip names one (the
-      // tour), the picker's neutral grey when the cup is unknown too (a
-      // random run's later races). Never the card-level tint — an unknown
-      // must not borrow the drawn race's colour. The glyph is "?" unless the
-      // chip says otherwise (endless carries ∞).
-      tile.classList.add('cup-maps__tile--q');
-      tile.style.background = m.cup ? cupTint(m.cup, FIELD_TINT) : neutralTint(FIELD_TINT);
-      const q = document.createElement('span');
-      q.className = 'cup-maps__glyph';
-      q.textContent = m.glyph || '?';
-      tile.appendChild(q);
-    } else {
-      tile.appendChild(schematicSvg(m.svg, m.cup ? cupTint(m.cup, FIELD_TINT) : tint));
-    }
-    if (m.n != null) {
-      const n = document.createElement('span');
-      n.className = 'cup-maps__n';
-      n.textContent = m.n;
-      tile.appendChild(n);
-    }
-    mapsEl.appendChild(tile);
-  }
-  const races = slotEl.querySelector('.cup-races');
-  races.textContent = state.races || '';
-  races.classList.toggle('hidden', !state.races);
-}
+// A single list stays below the join code throughout the lobby. Rebuild
+// the artwork and stars only when the progress record changes.
+export function renderCupShelf(shelf, cups, stars) {
+  shelf.replaceChildren();
+  shelf.classList.toggle('hidden', !cups?.length);
+  if (!cups?.length) return;
 
-// The lobby right-rail cup slot, straight from a PICK ({ mode, cupId, trackId,
-// randomRaces } — the room's stored pick, or the shape a preview wants to show).
-// Pre-pick the slot is empty; post-pick it shows the race card (cup / exact
-// track / random / tour).
-//
-// The card's CONTENT is uiModel.cupSlot's — which name, how many races, which
-// circuits to draw as minis and how they're numbered (an undrawn race is a
-// trackId-less chip). It hands back keys plus data (never composed copy), so
-// the few English strings and the schematic lookup are all that live here.
-// `trackCatalog` supplies the baked mini-maps by id.
-const RACES_COPY = { one: () => '1 race', endless: () => 'endless', count: (n) => `${n} races` };
-const NAME_COPY = { random: 'Random', tour: 'World Tour' };
-
-function paintCupCard(slotEl, m, trackCatalog) {
-  const svgOf = (id) => { const t = trackCatalog.find((e) => e.id === id); return t && t.svg; };
-  renderCupSlot(slotEl, m && {
-    name: NAME_COPY[m.nameKey] || m.name || '?',
-    races: RACES_COPY[m.racesKey](m.raceCount),
-    // An undrawn chip is a "?" box; endless random's lone undrawn one carries ∞.
-    maps: m.maps.map((x) => ({
-      svg: x.trackId ? svgOf(x.trackId) : null,
-      q: !x.trackId && !x.locked,
-      glyph: m.racesKey === 'endless' ? '∞' : undefined,
-      n: x.n, cup: x.cup, locked: x.locked, trackId: x.trackId
-    })),
-    cupId: m.cupId   // biome-tints the mini fields, like the phone picker
-  });
-}
-// The live lobby's card, already resolved (`cupSlotRoom`).
-export function renderCupCard(slotEl, slot, trackCatalog) {
-  if (!slotEl) return;
-  paintCupCard(slotEl, slot, trackCatalog);
-}
-// The gallery's card. Random and the tour stay undrawn here too. The card
-// carries no stars: the Cups shelf shows every cup's.
-export function renderLobbyPick(slotEl, pick, trackCatalog) {
-  if (!slotEl) return;
-  paintCupCard(slotEl, cupSlot(pick), trackCatalog);
-}
-
-// The "Cups" shelf at the bottom of the lobby's race rail — one row per cup
-// with the couch's stars, the locked cup trailing its unlock progress (in
-// stars) instead. `cups` is the wasm-stamped catalogue's cups list (or a
-// preview's synthesis): [{id, name, stars, locked, unlockDone?, unlockNeed?}];
-// `stars` is its {earned, total}, worn on the label tab. It shares the rail
-// with the "Up next" card so the stars read beside the pick they dress.
-export function renderCupShelf(shelfEl, cups, stars) {
-  if (!shelfEl) return;
-  shelfEl.textContent = '';
-  if (!cups || !cups.length) { shelfEl.classList.add('hidden'); return; }
-  shelfEl.classList.remove('hidden');
-  const label = document.createElement('span');
-  label.className = 'pill cup-shelf__label';
-  label.textContent = stars ? `Cups ★ ${stars.earned}/${stars.total}` : 'Cups';
-  if (stars) label.setAttribute('aria-label', `Cups, ${stars.earned} of ${stars.total} stars`);
-  shelfEl.appendChild(label);
-  for (const c of cups) {
+  const heading = label('cup-shelf__label', 'Cups');
+  if (stars) heading.append(' ', label('cup-shelf__total', `★ ${stars.earned}/${stars.total}`));
+  shelf.append(heading);
+  for (const cup of cups) {
     const row = document.createElement('div');
-    row.className = 'cup-shelf__row' + (c.locked ? ' cup-shelf__row--locked' : '');
-    if (c.locked) {
-      row.appendChild(lockGlyph());
+    row.className = 'cup-shelf__row';
+    row.dataset.cup = cup.id;
+    const model = cupImage(cup.id);
+    if (model) row.append(model);
+    const name = label('cup-shelf__name', cup.name.replace(/ Cup$/, ''));
+    name.append(label('cup-shelf__track', ''));
+    row.append(name);
+    if (cup.locked) {
+      row.classList.add('cup-shelf__row--locked');
+      const count = starCount(cup.unlockDone || 0, cup.unlockNeed || 0);
+      count.prepend(lockGlyph());
+      row.append(count);
     } else {
-      const dot = document.createElement('i');
-      dot.className = 'dot';
-      dot.style.background = cupTint(c.id, 100);
-      row.appendChild(dot);
+      row.append(starRow(cup.stars || 0));
     }
-    const nm = document.createElement('span');
-    nm.className = 'cup-shelf__name';
-    // Short names: every cup is one on this shelf, so " Cup" says nothing and
-    // the rail is too narrow to spend width on it.
-    nm.textContent = (c.name || '').replace(/ Cup$/, '');
-    row.appendChild(nm);
-    if (c.locked) {
-      row.appendChild(starCount(c.unlockDone || 0, c.unlockNeed || 0));
+    shelf.append(row);
+  }
+}
+
+// Keep the host's pick in the picture as the camera moves. Fixed races
+// show their actual layouts. Surprise draws stay hidden until the start.
+function showPick(chip, slot, surprise) {
+  const sig = JSON.stringify(slot);
+  if (chip.dataset.sig === sig) return;
+  chip.dataset.sig = sig;
+  chip.toggleAttribute('data-surprise', surprise);
+  chip.replaceChildren();
+  if (!slot) return;
+
+  const endless = slot.racesKey === 'endless';
+  if (surprise) {
+    const tour = slot.nameKey === 'tour';
+    const mode = endless ? 'endless' : tour ? 'world-tour' : 'random';
+    const icon = document.createElement('img');
+    icon.src = assetUrl('/assets/pit-pass/' + mode + '.svg');
+    icon.alt = '';
+    chip.append(icon, label('cup-sticker', endless ? 'Endless Run' : tour ? 'World Tour' : 'Random'));
+    if (!endless) chip.append(label('cup-races', slot.raceCount === 1 ? '1 race' : `${slot.raceCount} races`));
+  } else {
+    const icon = slot.nameKey === 'track' ? trackImage(slot.maps[0]?.trackId) : cupImage(slot.cupId);
+    if (icon) chip.append(icon);
+    chip.append(label('cup-sticker', slot.name));
+  }
+  const maps = label('cup-maps', '');
+  for (const map of slot.maps) {
+    if (!surprise && map.trackId) {
+      const course = trackSchematic(map.trackId);
+      if (course) maps.append(schematicSvg(course));
+    } else if (map.locked) {
+      const locked = label('cup-maps__tile--locked', '');
+      locked.append(lockGlyph());
+      maps.append(locked);
     } else {
-      row.appendChild(starRow(c.stars || 0));
+      maps.append(label('cup-maps__tile--q', endless ? '∞' : '?'));
     }
-    shelfEl.appendChild(row);
+  }
+  chip.append(maps);
+}
+
+export function renderLobbyPick(shelf, chip, slot, preview) {
+  const series = slot?.nameKey === 'random' || slot?.nameKey === 'tour';
+  showPick(chip, slot, series);
+
+  const track = slot?.nameKey === 'track' ? slot.name : preview?.name;
+  for (const row of shelf.querySelectorAll('.cup-shelf__row')) {
+    const current = !series && row.dataset.cup === slot?.cupId;
+    if (current) row.setAttribute('aria-current', 'true');
+    else row.removeAttribute('aria-current');
+    const onCamera = !slot && row.dataset.cup === preview?.cup;
+    row.toggleAttribute('data-preview', onCamera);
+    const subtitle = row.querySelector('.cup-shelf__track');
+    subtitle.textContent = current || onCamera ? track || '' : '';
   }
 }
