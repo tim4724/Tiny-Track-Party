@@ -101,6 +101,8 @@ struct RootView: View {
     /// on a readiness flag that is never coming.
     @State private var unsupportedScenario = false
 
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
     /// Whether the lobby's chrome stands. Over a race too while a START waits under
     /// its cover, the only one that leaves with a cut: the lobby and the copy of its
     /// own picture go in one frame, and the painted grid is under both. DERIVED, so
@@ -348,8 +350,10 @@ struct RootView: View {
             }
         }
         // The board fades IN and cuts out: the way out is a cover raised in the same
-        // turn, and a half-faded board would stand frozen for the build under it.
-        .animation(state.results == nil ? nil : .easeOut(duration: 0.32), value: state.results == nil)
+        // turn, and a half-faded board would stand frozen for the build under it. With
+        // Reduce Motion it cuts in too, as on the web.
+        .animation(state.results == nil || reduceMotion ? nil : .easeOut(duration: 0.32),
+                   value: state.results == nil)
     }
 
     /// A focus stop that draws nothing, so the countdown and a live race have
