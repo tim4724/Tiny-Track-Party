@@ -518,8 +518,8 @@ html.cam-free #scene { touch-action: none; }
 /* Keep the player's colour across the entire row, including its rank.
    CPUs use white in the table and blue-grey on the podium steps. */
 #results-list li {
-  display:flex; align-items:center; min-width:0; font-weight:960; color:black;
-  background:color-mix(in srgb,var(--c,white) 26%,white);
+  display:flex; align-items:center; min-width:0; font-weight:960; color:var(--ink);
+  background:color-mix(in srgb,var(--c,white) 40%,white);
   padding-right:1.15em; border-radius:.72em; gap:.77em;
 }
 #results-list li:not(.is-joining) { counter-increment:racer; }
@@ -592,7 +592,9 @@ html.cam-free #scene { touch-action: none; }
   position:absolute; bottom:6.58em; width:31%; height:8.6em;
   padding:.55em 1.4em 0; border-radius:1.55em 1.55em .52em .52em;
   column-gap:1.3em; right:0;
-  --c:#8499b4;
+}
+.is-podium #results-list li[class*="is-medal-"]:has(.res-cpu) {
+  background:color-mix(in srgb,#8499b4 26%,white);
 }
 .is-podium #results-list li.is-medal-2 { left:0; height:9.55em; }
 .is-podium #results-list li.is-medal-1 { left:31.5%; width:37%; height:13.33em; }
