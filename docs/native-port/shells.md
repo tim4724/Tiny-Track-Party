@@ -634,6 +634,8 @@ as work.
 - **The safe zone.** Chrome over the 3D and the lobby's corner key keep the web's own
   overscan margin (`--safe-frac-x/y`). The legal boards stand on the Apple TV's system
   safe area on both TVs, which is further in.
+- **The standings list keeps its full height.** The web shortens it only to clear its
+  corner controls, and neither TV has any on that board.
 - **The legal boards' own layout.** They are one column a remote can walk, every row
   opens a text, and privacy and imprint are QR codes (item 16): a television follows
   no link.

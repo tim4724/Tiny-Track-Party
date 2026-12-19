@@ -102,8 +102,7 @@ test('the pause card\'s second button is WHITE, not an ink slab', () => {
   const pause = shell('shells/tvos/TinyTrackParty/Screens/CountdownView.swift');
   const j = pause.indexOf('struct PauseOverlay');
   assert.match(pause.slice(j, pause.indexOf('\n}', j)), /\.choice\b/,
-    'New game is drawn as a primary again — the darkest value in the palette '
-    + 'beside the green Continue reads as the LOUDER of the two');
+    'the way out is drawn as a primary again, beside the navy Continue');
 });
 
 // ---- the perf readout -----------------------------------------------------
