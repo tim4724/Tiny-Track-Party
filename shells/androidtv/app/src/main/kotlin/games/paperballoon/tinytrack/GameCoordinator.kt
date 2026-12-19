@@ -249,6 +249,8 @@ class GameCoordinator(
             boot()
         } else {
             rebuildScene()
+            // No frame was drawn meanwhile, so a held countdown waits from here.
+            pendingCountdown = pendingCountdown?.let { it.first to nowMs() }
             rearmTimers()
         }
     }
