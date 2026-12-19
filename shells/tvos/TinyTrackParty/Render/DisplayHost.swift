@@ -514,13 +514,24 @@ final class DisplayHost {
     /// time the app spent away.
     func setPaused(_ paused: Bool) {
         link?.isPaused = paused
-        guard !paused else { return }
+        if paused {
+            // `.inactive` and `.background` both land here: away since the first.
+            if pausedAt == nil { pausedAt = CACurrentMediaTime() }
+            return
+        }
         lastTimestamp = 0
-        // The gate's timeout ran on while nothing could stage, so a build still owed
-        // gets the whole wait again. Never one that stands: the gate would wait for
-        // another.
-        if coverState == .waiting && !hasScene { ttp_display_still_hold(CACurrentMediaTime() * 1000) }
+        if let since = pausedAt {
+            awaySeconds += CACurrentMediaTime() - since
+            pausedAt = nil
+        }
     }
+
+    /// The still gate's clock, which stands while the link does: nothing draws then,
+    /// and a wait that ran on would lift the cover on the first tick back, off a scene
+    /// with no frame of its own yet.
+    private var pausedAt: CFTimeInterval?
+    private var awaySeconds: CFTimeInterval = 0
+    private var gateMs: Double { (CACurrentMediaTime() - awaySeconds) * 1000 }
 
     /// The pause band, the display's link or a page of the info board is over the
     /// scene. Not the results board, which is opaque and has its own rule
@@ -686,9 +697,9 @@ final class DisplayHost {
             lay(UIImageView(image: image), coverLift ?? .fade)
             enterCover(.building)
         case .building where coverTicks >= Self.glassTicks:
-            // THE ONE HOLD (`setPaused` only renews it). Taken anywhere else it could arm
-            // the gate with no build behind it, and only the timeout would lift the cover.
-            ttp_display_still_hold(CACurrentMediaTime() * 1000)
+            // THE ONE HOLD. Taken anywhere else it could arm the gate with no build
+            // behind it, and only the timeout would lift the cover.
+            ttp_display_still_hold(gateMs)
             enterCover(.waiting)
             releaseBuilds()
         case .raised where CACurrentMediaTime() - coverSince > Self.raisedSeconds:
@@ -702,7 +713,7 @@ final class DisplayHost {
     /// to be seen, or the wait has timed out.
     private func liftCover(presented: Bool) {
         guard coverState == .waiting, let c = cover,
-              ttp_display_still_lift(presented ? 1 : 0, CACurrentMediaTime() * 1000) != 0 else { return }
+              ttp_display_still_lift(presented ? 1 : 0, gateMs) != 0 else { return }
         let fit = presented && ttp_display_settled() != 0
         print(String(format: "[ttp] cover lift %@ %@ after %.0f ms", coverIsCopy ? "COPY" : "PAPER",
                      fit ? "gate" : "timeout", (CACurrentMediaTime() - coverSince) * 1000))
