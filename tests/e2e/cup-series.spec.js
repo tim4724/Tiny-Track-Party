@@ -489,8 +489,18 @@ test('a mid-cup joiner is seated into the next series race and scores from there
   // the whole countdown and only lands on the wheel at GO).
   const seated = await recordSnapshots(page);
 
+  // The track was prepared for Alice. Carol changes the field at launch.
+  // Even with a ready track, keep the still opaque until that grid is drawn.
+  await page.waitForFunction(id => window.__scene.track.id === id && window.__scene.sceneBuilt(), BEACH[1]);
+  await delayBuild(page, BEACH[1]);
   await alice.click('#newgame-btn');
+  await page.waitForFunction(() => !!window.__resumeBuild);
+  const still = page.locator('#scene-snap');
+  await expect(still).toHaveCSS('opacity', '1');
+  await expect(still).not.toHaveClass(/is-fading/);
+  await page.evaluate(() => window.__resumeBuild());
   await waitForRacing(page);
+  await expect(still).toHaveCount(0);
   expect(await page.evaluate(() =>
     window.__session().carIds().filter((k) => !String(k).startsWith('ai-')).length)).toBe(2);
   await expect(carol.locator(visible('#game'))).toBeVisible();

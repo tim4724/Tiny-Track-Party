@@ -657,7 +657,10 @@ export class Stage {
             // of the same scene — same meshes, same cost — so it inherits its own
             // scale legitimately and must not re-arm the scene's grace.
             this.builtMs = typeof performance !== 'undefined' ? performance.now() : 0;
-            this.display.scaleScene(this.builtMs);
+            // An intermission can outlast the entire grace period. Start
+            // it when the prepared track is handed to the next grid.
+            if (this._prepared) this._prepared.deferScale = true;
+            else this.display.scaleScene(this.builtMs);
             // …and the window describes the scene that just went away, exactly as
             // it does after a resize. Left in place, the first decision about the
             // NEW scene is made from the old one's frames.
@@ -711,6 +714,10 @@ export class Stage {
   rebuild() {
     const prepared = this._prepared;
     this._prepared = null;
+    if (prepared?.deferScale) {
+      this.display.scaleScene(performance.now());
+      this.perf.reset();
+    }
     if (!prepared) this._sceneSig = this._rosterSig = null;
     return this._rebuild();
   }
@@ -837,7 +844,10 @@ export class Stage {
     this.cars.delete(oldId);
     this.cars.set(newId, c);
     this._order = this._order.map((id) => id === oldId ? newId : id);
-    this.rebuild(); // the renderer keys its slots by id too
+    // A rejoin updates the renderer's slots, but only a launch consumes
+    // the prepared circuit and its saved transition frame.
+    if (this._prepared) this._rebuild();
+    else this.rebuild();
     return true;
   }
 
@@ -1802,6 +1812,13 @@ export class Stage {
     if (painted) {
       this._freshFrames++;
       this.onPaint?.();
+    }
+    // A late join can still be rebuilding the field on a ready track.
+    // Never lift the cover for a frame from the previous roster.
+    if (this.onGridPaint && !this._rebuilding && (painted || !this.display.built)) {
+      const reveal = this.onGridPaint;
+      this.onGridPaint = null;
+      reveal();
     }
     // ONLY WITH A READER. The CPU term feeds the panel and the benched log and
     // nothing else — the scale rule does not use one — so an unwatched frame

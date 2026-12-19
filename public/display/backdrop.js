@@ -114,7 +114,7 @@ export function prepareUnderResults(stage, next) {
 }
 
 // The still can already be saved and the next track built. An early advance
-// takes the snapshot now. Either way, fade it when the build finishes.
+// takes the snapshot now. Fade it once the new grid has actually painted.
 export function dissolveInto(stage, swap) {
   const sc = el('scene');
   const old = el('scene-snap'); if (old) old.remove();
@@ -122,13 +122,15 @@ export function dissolveInto(stage, swap) {
   if (still) { still.id = 'scene-snap'; still.classList.add('is-soft'); sc.appendChild(still); }
   const done = Promise.resolve(swap());
   if (still) {
+    // Reading the duration commits the opaque start even when the track
+    // is ready and the promise resolves in the same task.
+    const fadeMs = parseFloat(getComputedStyle(still).transitionDuration) * 1000;
     const fade = () => {
+      if (!still.isConnected) return;
       still.classList.add('is-fading');
-      // Gone once its fade has run, and the fade's length is the CSS's own
-      // (#scene-snap.is-soft), read off the element rather than re-typed.
-      setTimeout(() => still.remove(), parseFloat(getComputedStyle(still).transitionDuration) * 1000);
+      setTimeout(() => still.remove(), fadeMs);
     };
-    done.then(fade, fade);
+    done.then(() => { if (still.isConnected) stage.onGridPaint = fade; }, fade);
   }
   return done;
 }
