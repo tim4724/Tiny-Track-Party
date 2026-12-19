@@ -43,7 +43,7 @@ test('one shared SVG per item id, and the two recolour seams are in the bytes', 
   // The seams live in the FILES, where every shell inherits them — a colour
   // moved into shell code would recolour one platform and strand the others.
   assert.match(read('public/assets/items/boost.svg'), /var\(--icon-accent/,
-    'the boost chevrons no longer stroke the biome accent seam');
+    'the boost chevrons no longer use the biome accent');
   assert.match(read('public/assets/items/monster.svg'), /var\(--icon-car/,
     'the monster cab no longer fills the car-body seam');
 });

@@ -11,7 +11,7 @@ import SwiftDraw
 /// rasterizer evaluates — so this shell does what the ledger says a shell
 /// without CSS does: SUBSTITUTE the token, then rasterize.
 ///
-///   --icon-accent   the boost chevrons' stroke: the BIOME's boost accent
+///   --icon-accent   the boost chevrons' fill: the BIOME's boost accent
 ///                   (`ttp_theme_boost_icon`), picked for contrast with this
 ///                   track's deck. The fallback baked into the file is the
 ///                   pre-theme teal.

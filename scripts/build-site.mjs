@@ -7,7 +7,8 @@
 // answers from elsewhere (server/site.js): the partyplug kit under /partyplug/
 // and the JSON routes as api/<name>.json. GIT_SHA is the commit the pages
 // name in their version label and the screens gallery checks its shots against;
-// RELEASE is the version tag, which a release's label shows instead.
+// RELEASE is the version tag. Tagged builds show it as the label and omit
+// the review galleries and their screenshots.
 //
 // The code the two apps load is named by its content here, and public/.htaccess
 // caches those names for good:
@@ -44,6 +45,7 @@ import { TRACK_LIST } from '../public/shared/tracks.js';
 import { PROP_MODELS } from '../public/display/render/Display.js';
 
 const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
+const PUBLIC = path.join(ROOT, 'public');
 const OUT = path.join(ROOT, 'site');
 const APPS = ['display', 'controller'];
 const sha = String(process.env.GIT_SHA || '').trim();
@@ -59,9 +61,10 @@ const hashOf = (...parts) => {
 };
 
 fs.rmSync(OUT, { recursive: true, force: true });
-fs.cpSync(path.join(ROOT, 'public'), OUT, {
+fs.cpSync(PUBLIC, OUT, {
   recursive: true,
   filter: (src) => path.basename(src) !== '.DS_Store'
+    && site.includeInSite(path.relative(PUBLIC, src).replaceAll(path.sep, '/'), release)
 });
 
 fs.mkdirSync(path.join(OUT, 'partyplug'));
@@ -232,9 +235,11 @@ for (const dir of fs.readdirSync(brRoot)) {
   }
 }
 
-fs.mkdirSync(path.join(OUT, 'api'));
 for (const [route, payload] of Object.entries(site.JSON_ROUTES)) {
-  fs.writeFileSync(path.join(OUT, route.slice(1) + '.json'), JSON.stringify(payload()));
+  const rel = route.slice(1) + '.json';
+  if (!site.includeInSite(rel, release)) continue;
+  fs.mkdirSync(path.join(OUT, 'api'), { recursive: true });
+  fs.writeFileSync(path.join(OUT, rel), JSON.stringify(payload()));
 }
 
 console.log(`build-site: site/ (${sha ? sha.slice(0, 7) : 'no GIT_SHA'}), reused ${reused}/${compressed.size} Brotli outputs`);

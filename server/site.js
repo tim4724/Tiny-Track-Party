@@ -12,6 +12,18 @@ const path = require('path');
 
 const APP_VERSION = require('../package.json').version;
 
+// Paths relative to site/. Match gallery pages and scripts only at the root:
+// the Avalanche track uses models named set-avalanche-gallery-*.glb.
+function includeInSite(rel, release) {
+  if (!release) return true;
+  return !/^gallery[.-]/.test(rel)
+    && !/^assets\/(artwork|shots)(\/|$)/.test(rel)
+    && rel !== 'shared/galleryScenarios.js'
+    && rel !== 'shared/artworkManifest.js'
+    && rel !== 'shared/landmarkRead.js'
+    && rel !== 'api/assets.json';
+}
+
 // sha: the commit being served, '' when unknown. release: the version tag being
 // served, which is then the whole label. relayUrl: the dev/E2E relay override
 // (see public/shared/protocol.js), '' on every deploy.
@@ -57,4 +69,4 @@ function isRoomCode(urlPath) {
   return !!m && !RESERVED_SEGMENTS.includes(m[1].toLowerCase());
 }
 
-module.exports = { renderHtml, JSON_ROUTES, PARTYPLUG_FILES, RESERVED_SEGMENTS, ROOM_CODE, isRoomCode };
+module.exports = { includeInSite, renderHtml, JSON_ROUTES, PARTYPLUG_FILES, RESERVED_SEGMENTS, ROOM_CODE, isRoomCode };
