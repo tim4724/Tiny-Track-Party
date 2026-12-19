@@ -32,9 +32,10 @@ private const val ROW_PITCH = 126.14f
  * rules around it, but with antialiasing off the renderer draws them inside each camera's
  * own pass, which never reaches this tile: their inner halves are drawn here.
  *
- * The two blocks are pictures in a [HudLayer]. A dot moves and a row changes rank in a draw
- * lambda, and both STEP: a tween here would redraw the window's layer on every vsync
- * of a race.
+ * The two blocks are opaque pictures on the tile's own paper, so the window neither erases
+ * nor blends them ([HudLayer]): standing there is what they cost, not the dots' steps. A
+ * dot moves and a row changes rank in a draw lambda, and both STEP: a tween here would
+ * redraw the window on every vsync of a race.
  */
 @Composable
 fun RacePanel(state: GameState) {
@@ -47,12 +48,12 @@ fun RacePanel(state: GameState) {
     // 7 px at 1080 lines, centred on the seam (`TtpRendererFrame.cpp`).
     val rule = ceil(3.5f * k).toInt()
     val (x, y) = (left * k).roundToInt() to (tile.top * k).roundToInt()
-    HudLayer(x, y, (tile.width * k).roundToInt(), rule) { drawRect(Color.Black) }
-    HudLayer(x, y, rule, (tile.height * k).roundToInt()) { drawRect(Color.Black) }
+    HudLayer(x, y, (tile.width * k).roundToInt(), rule, opaque = true) { drawRect(Color.Black) }
+    HudLayer(x, y, rule, (tile.height * k).roundToInt(), opaque = true) { drawRect(Color.Black) }
 
     val course = remember(track, k) { course(track, k) }
     HudLayer(course.leftAt((left + MAP_X) * k), course.topAt((top + MAP_Y) * k),
-        course.bitmap.width, course.bitmap.height) {
+        course.bitmap.width, course.bitmap.height, opaque = true) {
         blit(course, 0, 0)
         // Read first: the array itself is not a state ([GameState.mapDots]).
         if (state.mapTick < 0) return@HudLayer
@@ -69,13 +70,13 @@ fun RacePanel(state: GameState) {
         }
     }
 
-    val heading = remember(k) { PitRaster.text(Copy.players, 28.03f, 900, Tokens.pit.ink, k) }
+    val heading = remember(k) { PitRaster.text(Copy.players, 28.03f, 900, Tokens.pit.ink, k, ground = Tokens.pit.paper) }
     val rows = state.cells.map { cell ->
         val car = state.carModels.getOrNull(cell.carIndex)?.let { PitArt.bitmap(PitArt.carRow(it)) }
         remember(cell.name, cell.colorIndex, car, k) { row(cell.name, cell.colorIndex, car, k) }
     }
     HudLayer(((left + ROWS_X) * k).roundToInt() - 2, ((top + ROWS_Y) * k).roundToInt() - 2,
-        (ROW_W * k).roundToInt() + 4, ((ROW_TOP + 2 * ROW_PITCH + ROW_H) * k).roundToInt() + 4) {
+        (ROW_W * k).roundToInt() + 4, ((ROW_TOP + 2 * ROW_PITCH + ROW_H) * k).roundToInt() + 4, opaque = true) {
         blit(heading, 2 - heading.insetX, 2 + (19f * k - heading.h * k / 2).roundToInt() - heading.insetY)
         // `live.place` is 0 until the first HUD tick: those rows keep seat order, last.
         val ranked = state.cells.indices.sortedBy { state.cells[it].live.place.let { p -> if (p > 0) p else Int.MAX_VALUE } }
@@ -93,7 +94,7 @@ fun RacePanel(state: GameState) {
 private const val DOT_SHOWN = 1
 
 /** The left column: the track, its cup, and the circuit in one ink line with its start. */
-private fun course(track: GameState.Track, k: Float): PitSprite = PitRaster.sprite(MAP_W, MAP_H, k) {
+private fun course(track: GameState.Track, k: Float): PitSprite = PitRaster.sprite(MAP_W, MAP_H, k, ground = Tokens.pit.paper) {
     val ink = Tokens.pit.ink
     centred(track.name, MAP_W / 2, 35f, PitRaster.type(49.9f, 1000, ink, tracking = -2f), skew = 8f)
     track.cupName?.let { centred(it, MAP_W / 2, 87f, PitRaster.type(28.03f, 750, ink)) }
@@ -121,7 +122,7 @@ private fun row(name: String, colorIndex: Int, car: Bitmap?, k: Float): PitSprit
     val text = PitRaster.fit(full, type, 201f - 2 * CHIP_PAD)
     // A name cut short fills the column, as CSS's ellipsis does.
     val chipW = if (text == full) PitRaster.advance(text, type) + 2 * CHIP_PAD else 201f
-    return PitRaster.sprite(ROW_W, ROW_H, k) {
+    return PitRaster.sprite(ROW_W, ROW_H, k, ground = Tokens.pit.paper) {
         drawRoundRect(0f, 0f, ROW_W, ROW_H, 11.2f, 11.2f, PitRaster.fill(Color.White))
         // On whole px, as a browser snaps it: 41.8 tall in a row 112.1 tall.
         val mid = 56f

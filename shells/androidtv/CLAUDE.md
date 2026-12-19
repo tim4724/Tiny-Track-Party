@@ -338,6 +338,11 @@ thing:
   earlier frames, so `WindowErase` (GameWindow.kt) clears only the rects it
   tracks — the name tags and the HUD's retained groups (`erasedBounds`). Any
   other content, while composed, puts the whole clear back.
+- **A large piece of HUD is paid for by standing there**, not by changing: every
+  window frame erases its box and blends its layer back over the race. One on a
+  flat ground carries that ground in its pixels and is `opaque` (`HudLayer`,
+  `PitRaster.sprite`'s `ground`), which takes both away. The three-player panel is
+  that; its dots' steps measured as nothing.
 
 ## Changing the scene
 

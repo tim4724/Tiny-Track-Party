@@ -41,9 +41,10 @@ object PitRaster {
     /**
      * Draw [block] in a [w] x [h] box leaning [skew] degrees about its centre (CSS
      * `skewX(-skew)`: the top goes right). [pad] is room for what hangs outside it.
+     * On a [ground] the picture is opaque, and the GPU does not blend it.
      */
     fun sprite(w: Float, h: Float, k: Float, skew: Float = 0f, pad: Float = 0f,
-               block: Canvas.() -> Unit): PitSprite {
+               ground: Color? = null, block: Canvas.() -> Unit): PitSprite {
         val lean = tan(Math.toRadians(skew.toDouble())).toFloat()
         // One more px on each side for the antialiased edge.
         val insetX = ceil((lean * (h / 2 + pad) + pad) * k).toInt() + 1
@@ -51,22 +52,24 @@ object PitRaster {
         val bitmap = Bitmap.createBitmap(ceil(w * k).toInt() + 2 * insetX,
             ceil(h * k).toInt() + 2 * insetY, Bitmap.Config.ARGB_8888)
         Canvas(bitmap).apply {
+            ground?.let { drawColor(it.toArgb()) }
             translate(insetX.toFloat(), insetY.toFloat())
             scale(k, k)
             translate(lean * h / 2, 0f)
             skew(-lean, 0f)
             block()
         }
+        if (ground != null) bitmap.setHasAlpha(false)
         return PitSprite(bitmap, w, h, insetX, insetY)
     }
 
     /** One line of type on its CSS `line-height: 1` box, cut with an ellipsis at [maxWidth]. */
     fun text(text: String, size: Float, weight: Int, color: Color, k: Float,
              tracking: Float = 0f, skew: Float = 0f,
-             maxWidth: Float = Float.POSITIVE_INFINITY): PitSprite {
+             maxWidth: Float = Float.POSITIVE_INFINITY, ground: Color? = null): PitSprite {
         val type = type(size, weight, color, tracking)
         val line = fit(text, type, maxWidth)
-        return sprite(advance(line, type), size, k, skew, pad = size * 0.2f) {
+        return sprite(advance(line, type), size, k, skew, pad = size * 0.2f, ground) {
             line(line, 0f, size / 2, type)
         }
     }

@@ -6,6 +6,7 @@
 // end.
 #include <cstdio>
 
+#include "ttp/race_flow.h"
 #include "ttp/still_gate.h"
 
 using ttp::rt::StillGate;
@@ -78,6 +79,29 @@ int main() {
     g.hold(1000, 3);
     check(!g.lift(false, false, 3, 1000 + StillGate::TIMEOUT_MS - 1), "before the timeout");
     check(g.lift(false, false, 3, 1000 + StillGate::TIMEOUT_MS), "the timeout lifts");
+  }
+  {
+    // Built but not painted: the timeout would uncover a black surface, so it waits for
+    // the paint, and past the timeout the first painted tick is enough.
+    StillGate g;
+    g.hold(1000, 3);
+    check(!g.lift(true, false, 4, 1000 + StillGate::TIMEOUT_MS), "an unpainted scene outlasts the timeout");
+    check(g.lift(false, true, 4, 1000 + StillGate::TIMEOUT_MS + 16), "its paint lifts at once");
+  }
+  {
+    // Painted, but too rough to run: no later than before.
+    StillGate g;
+    g.hold(1000, 3);
+    check(!g.lift(false, true, 4, 1000 + StillGate::TIMEOUT_MS - 1), "a rough scene before the timeout");
+    check(g.lift(false, true, 4, 1000 + StillGate::TIMEOUT_MS), "the timeout lifts a painted scene");
+  }
+  {
+    // One that never paints cannot hold the still for good, nor into the countdown.
+    StillGate g;
+    g.hold(1000, 3);
+    check(!g.lift(true, false, 4, 1000 + StillGate::LAST_MS - 1), "before the last fallback");
+    check(g.lift(true, false, 4, 1000 + StillGate::LAST_MS), "the last fallback lifts");
+    check(StillGate::LAST_MS < ttp::rt::race::kSceneWarmCapMs, "and before a countdown starts under it");
   }
   std::printf("still_gate: %d cases, %d failed\n", cases, failed);
   return failed ? 1 : 0;
