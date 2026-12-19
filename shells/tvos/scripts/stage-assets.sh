@@ -12,6 +12,8 @@
 # at the end rather than stating one here that the next asset would falsify):
 #   toycar/     the renderer's whole model kit, GLBs (LZFSE-packed) + the shared palette PNGs
 #   toycar/thumbs/ the lobby's 2D car stills + the banana icon (no strips)
+#   pit-pass/   car stills, cup and track miniatures, the lobby photo, tv/ twins
+#   brand/      the cover's picture and the wordmark
 #   items/      the shared item-icon SVGs, byte-for-byte
 #   audio/cues/ the pre-baked WAVs + manifest — the shell only plays them
 #   audio/      the engine loop, transcoded (below)
@@ -101,6 +103,19 @@ cp "$ROOT/public/assets/toycar/Textures"/*.png "$OUT/toycar/Textures/"
 # assets exist and `carThumbs.js` documents the frame count and rate.
 mkdir -p "$OUT/toycar/thumbs"
 cp "$ROOT/public/assets/toycar/thumbs"/*.png "$OUT/toycar/thumbs/"
+
+# The Pit Pass pictures: car stills, cup and track miniatures, the lobby photo and
+# the PNG twins of the vector art (npm run bake:pit-pass-tv). Copied as authored;
+# PitArt decodes them downsampled. The turntable sheets (.strip.webp) stay
+# behind: one is about 28 MiB decoded.
+mkdir -p "$OUT/pit-pass/tracks" "$OUT/pit-pass/tv"
+for still in "$ROOT/public/assets/pit-pass"/vehicle-*.webp; do
+  case "$still" in *.strip.webp) continue;; esac
+  cp "$still" "$OUT/pit-pass/"
+done
+cp "$ROOT/public/assets/pit-pass"/{beach,snow,backyard,canyon,rooftop,riptide}.webp "$OUT/pit-pass/"
+cp "$ROOT/public/assets/pit-pass/tracks"/*.webp "$OUT/pit-pass/tracks/"
+cp "$ROOT/public/assets/pit-pass/tv"/* "$OUT/pit-pass/tv/"
 
 # The item icons: the SHARED SVGs, byte-for-byte (ledger item 10). ItemIcon
 # substitutes the two CSS custom properties (--icon-accent, --icon-car) and
@@ -194,6 +209,8 @@ node "$HERE/gen-legal.mjs"
 # picture shown by two mechanisms rather than two pictures that nearly match.
 mkdir -p "$OUT/brand"
 cp "$ROOT/public/assets/brand/launch-tv.png" "$OUT/brand/"
+# The lobby ticket and the info board draw the mark on its own, tilt included.
+cp "$ROOT/public/assets/brand/wordmark.png" "$OUT/brand/"
 
 CAT="$TVOS/Generated/Assets.xcassets/LaunchImage.launchimage"
 mkdir -p "$CAT"

@@ -1,0 +1,38 @@
+{
+  "check.png": {
+    "source": "check.svg",
+    "sha256": "984523339fe0461059604ff17c4e768c5b9851465eb12ef23e2ccb6859cde8c0"
+  },
+  "clock.png": {
+    "source": "clock.svg",
+    "sha256": "bffa6facbbbbef372ca1bab98d98c9a8bf014dccfa440ea542e3117bd9048836"
+  },
+  "crown.png": {
+    "source": "crown.svg",
+    "sha256": "8a7bea953c1b9bf1aabd2444f686e7c64ae4f7f3690312de2daacec35a65ef2d"
+  },
+  "cube.png": {
+    "source": "cube.svg",
+    "sha256": "51ac0acb8349fda29a2094eea5173fea7d4a4d1294f691ff83f2e42c0702a741"
+  },
+  "next.png": {
+    "source": "next.svg",
+    "sha256": "b0fe8574ca7ed7b82564086edb734275c70672cbc4eb48af8ea8910cf68726a1"
+  },
+  "world-tour.png": {
+    "source": "world-tour.svg",
+    "sha256": "5b0ae9a8c101c486f93c8f4d7b9ec8fdf96065291464b8412bdbd35dcfdcf7c9"
+  },
+  "random.png": {
+    "source": "random.svg",
+    "sha256": "673ac88c2df898292cd1cc720c295afb05af087cd3b629bed1b22c41910652f2"
+  },
+  "endless.png": {
+    "source": "endless.svg",
+    "sha256": "2ce7c1d67dd561ee4611b1ca4fa48a255311e222d404f0d2c0aee288ab12d099"
+  },
+  "confetti.json": {
+    "source": "confetti.svg",
+    "sha256": "ea97c90321416da88a05968006b2a3ab9a3ed6f987f9c2d305205b22c6ca2101"
+  }
+}

@@ -12,6 +12,7 @@
 # the end rather than stating one here that the next asset would falsify):
 #   toycar/     GLB + PNG — the renderer's whole model kit
 #   toycar/thumbs/  the lobby's 2D car stills
+#   pit-pass/   car stills, cup and track miniatures, the lobby photo, tv/ twins
 #   audio/cues/ WAV + manifest — pre-baked; the shell only plays them
 #   audio/engine_loop.ogg — the one passthrough voice with live DSP
 #   audio/music/ the race-music catalogue, ~62 MB (see below)
@@ -97,6 +98,19 @@ cp "$ROOT/public/assets/toycar/Textures"/*.png "$OUT/toycar/Textures/"
 # the reason the tvOS script gives: bundle bytes to make seats rotate behind a
 # board nobody is looking at yet.
 cp "$ROOT/public/assets/toycar/thumbs"/*.png "$OUT/toycar/thumbs/"
+
+# The Pit Pass pictures: car stills, cup and track miniatures, the lobby photo and
+# the PNG twins of the vector art (npm run bake:pit-pass-tv). Copied as authored;
+# PitArt decodes them downsampled. The turntable sheets (.strip.webp) stay
+# behind: one is about 28 MiB decoded.
+mkdir -p "$OUT/pit-pass/tracks" "$OUT/pit-pass/tv"
+for still in "$ROOT/public/assets/pit-pass"/vehicle-*.webp; do
+  case "$still" in *.strip.webp) continue;; esac
+  cp "$still" "$OUT/pit-pass/"
+done
+cp "$ROOT/public/assets/pit-pass"/{beach,snow,backyard,canyon,rooftop,riptide}.webp "$OUT/pit-pass/"
+cp "$ROOT/public/assets/pit-pass/tracks"/*.webp "$OUT/pit-pass/tracks/"
+cp "$ROOT/public/assets/pit-pass/tv"/* "$OUT/pit-pass/tv/"
 
 # The item icons, as the SHARED SVGs byte for byte (ledger item 11). The two CSS
 # custom properties they are recoloured through (--icon-accent from

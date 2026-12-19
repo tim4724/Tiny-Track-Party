@@ -9,6 +9,7 @@
     "bake:cues": "node scripts/bake-cues.mjs",
     "bake:icon": "node scripts/bake-launcher.mjs && npm run bake:wordmark",
     "bake:lite": "node scripts/bake-lite.mjs",
+    "bake:pit-pass-tv": "node scripts/bake-pit-pass-tv.mjs",
     "bake:shelf": "node scripts/bake-shelf.mjs",
     "build:androidtv": "shells/androidtv/scripts/build.sh",
     "build:site": "node scripts/build-site.mjs",
