@@ -1150,6 +1150,7 @@ Theme resolve_theme(const char* biomeName, const char* trackId) {
   // the shell fetches them in (ttp_theme_set_models).
   const bool lite = detail_in_force() == Detail::Lite;
   if (const TrackDef* def = trackId ? find_track_def(trackId) : nullptr) {
+    t.gantry.cup = def->cup;
     // A piece or a form authored `lite: false` is not in the lite tier's list
     // at all; a landform anchored on a piece (SET_GROUND) follows it to its
     // new index, and the generator refuses `lite: false` on such a piece.

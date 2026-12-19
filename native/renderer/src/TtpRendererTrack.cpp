@@ -11,6 +11,7 @@
 
 #include "TtpRendererImpl.h"
 #include "TtpRendererKit.h"
+#include "CupTrophies.h"
 
 
 namespace {
@@ -3485,7 +3486,7 @@ void TtpRenderer::prepareCloudSky(const TrackBin& tb) {
 // Procedural start/finish gantry — FinishGate.js's numbers, vertex-coloured
 // (the chequer is per-check geometry instead of a canvas texture): two chunky
 // pylons on flag-stand feet carrying a 2-row chequered banner across s=0.
-void TtpRenderer::buildGantry(const TrackBin& tb) {
+void TtpRenderer::buildGantry(const TrackBin& tb, const char* cup) {
     const TrackBin::Sample f = tb.frameAt(0);
     const float3 tanv = f.tangent();
     const float mid = f.asphaltMid();   // centred on the asphalt, as its pylons collide (resolveFurniture)
@@ -3629,6 +3630,11 @@ void TtpRenderer::buildGantry(const TrackBin& tb) {
     // A trophy on a chamfered enamel plate. Keep the underside of the
     // banner clear and stay below the two domes (track-gen gantryHeadroom).
     // Both faces share the rim and are part of the one baked gate mesh.
+    const trophies::Mark* mark = nullptr;
+    for (const auto& candidate : trophies::marks) {
+        if (cup && std::strcmp(cup, candidate.cup) == 0) { mark = &candidate; break; }
+    }
+    const float3 rim = mark ? srgbToLinear(mark->rim) * grade : gold;
     const float cy = CLEARH + 0.52f;
     const auto corner = [&](int i, float r, float z) {
         const float a = (i + 0.5f) * (float) M_PI / 4;
@@ -3644,7 +3650,7 @@ void TtpRenderer::buildGantry(const TrackBin& tb) {
             const int j = side < 0 ? i : 7 - i;
             const int k = side < 0 ? i + 1 : 8 - i;
             quadW(corner(j, 0.56f, side * 0.10f), corner(k, 0.56f, side * 0.10f),
-                    corner(j, 0.48f, z), corner(k, 0.48f, z), gold);
+                    corner(j, 0.48f, z), corner(k, 0.48f, z), rim);
         }
         // Three strips tile the octagon. Paint the cup just proud of the face.
         const auto bar = [&](float y0, float y1, float w0, float w1, float depth, float3 col) {
@@ -3656,6 +3662,22 @@ void TtpRenderer::buildGantry(const TrackBin& tb) {
         bar(-b, -a, a, b, 0, INKC);
         bar(-a, a, b, b, 0, INKC);
         bar(a, b, b, a, 0, INKC);
+        if (mark) {
+            // Mirror each face in local X so the drawing reads the same way
+            // from either direction. Separate the SVG layers along the normal.
+            const uint32_t base = (uint32_t) mGantry.verts.size();
+            constexpr float unit = 0.0042f;
+            for (unsigned i = 0; i < mark->count; ++i) {
+                const auto& v = mark->vertices[i];
+                const float3 p = toWorld(side * (100 - v.x) * unit, cy + (100 - v.y) * unit,
+                                         z + side * (0.008f + v.layer * 0.0015f));
+                const uint32_t color = packAlbedo(srgbToLinear(v.color) * grade, 1.0f);
+                mGantry.verts.push_back({ p.x, p.y, p.z, color });
+            }
+            for (unsigned i = 0; i < mark->size; ++i) mGantry.idx.push_back(base + mark->indices[i]);
+            continue;
+        }
+        // Unlisted development tracks retain the plain gold cup.
         bar(-0.31f, -0.23f, 0.17f, 0.14f, 0.016f, gold);
         bar(-0.23f, -0.10f, 0.05f, 0.05f, 0.016f, gold);
         bar(-0.10f, 0.01f, 0.07f, 0.18f, 0.016f, gold);
@@ -5161,7 +5183,7 @@ bool TtpRenderer::buildStatic(const std::string& key, const ttp::RaceTrack& geo,
     mBoostDiskLin = srgbToLinear(ttp::rt::boost_shades(tb.boostCol).disk);
 
     phases.mark("world+ground");
-    buildGantry(tb);
+    buildGantry(tb, theme.gantry.cup);
     // Sun shadows: who casts, who catches. AFTER the gantry — it's a caster.
     //
     // This used to be a CPU bake that ray-traced the sun per road vertex and
