@@ -47,6 +47,8 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.FirstBaseline
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.PlatformTextStyle
 import androidx.compose.ui.text.style.TextMotion
 import androidx.compose.ui.text.style.TextOverflow
@@ -176,7 +178,8 @@ fun PitText(
         val sprite = remember(text, size, weight, color, spacing, skew, maxWidth, k) {
             PitRaster.text(text, size, weight, color, k, spacing, skew, maxWidth)
         }
-        Box(modifier.height((size * line).dp), contentAlignment = Alignment.Center) {
+        // A picture says nothing to a screen reader.
+        Box(modifier.height((size * line).dp).semantics { contentDescription = text }, contentAlignment = Alignment.Center) {
             PitSpriteImage(sprite)
         }
         return
