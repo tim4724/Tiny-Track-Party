@@ -1,6 +1,7 @@
 // Generates public/shared/design-tokens.json — the Toy Box design tokens as
 // machine-readable DATA, extracted from the ONE place they are authored:
-// public/shared/theme.css's `:root` block.
+// public/shared/theme.css's `:root` block. Pit Pass, the look the display and the
+// phone wear on top of it, is baked beside it under `pitPass` (section 4).
 //
 // WHY THIS DIRECTION. architecture.md's mitigation for three implementations of
 // the look is "ship the design tokens as DATA so all three consume the
@@ -43,16 +44,18 @@ const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 const SRC = path.join(ROOT, 'public/shared/theme.css');
 const OUT = path.join(ROOT, 'public/shared/design-tokens.json');
 const SRC_REL = 'public/shared/theme.css';
+const DISPLAY_REL = 'public/display/display.css';
 
-// ---- 1. carve out the :root block -------------------------------------------
-// It is the only `:root {` in the file and contains no nested braces, so the
+// ---- 1. carve out a custom-property block -----------------------------------
+// `:root {` and `.pit-pass {` each occur once and contain no nested braces, so a
 // block is everything up to the first line that is just `}`.
-function rootBlock(css) {
-  const open = css.indexOf(':root {');
-  if (open < 0) throw new Error(`${SRC_REL}: no ':root {' block`);
-  const body = css.slice(open + ':root {'.length);
+function block(css, selector) {
+  const head = `\n${selector} {`;
+  const open = css.indexOf(head);
+  if (open < 0) throw new Error(`${SRC_REL}: no '${selector} {' block`);
+  const body = css.slice(open + head.length);
   const close = body.indexOf('\n}');
-  if (close < 0) throw new Error(`${SRC_REL}: ':root {' is never closed`);
+  if (close < 0) throw new Error(`${SRC_REL}: '${selector} {' is never closed`);
   return body.slice(0, close);
 }
 
@@ -194,9 +197,8 @@ function classify(t, byName) {
   t.type = 'raw';
 }
 
-// ---- 4. emit -----------------------------------------------------------------
 const css = fs.readFileSync(SRC, 'utf8');
-const { groups, tokens } = parse(rootBlock(css));
+const { groups, tokens } = parse(block(css, ':root'));
 const byName = new Map(tokens.map((t) => [t.name, t]));
 for (const t of tokens) classify(t, byName);
 
@@ -218,6 +220,106 @@ const ordered = (t) => ({
   note: t.note,            // the trailing comment on it
 });
 
+// ---- 4. Pit Pass --------------------------------------------------------------
+// A key of its own rather than more entries in `tokens`: that list IS `:root`.
+// The scope's own tokens resolve through the scope first, as the cascade does.
+// The colours its rules spell inline have no token name, so ROLES names them and
+// says where each one is written; a selector that stops matching throws.
+const pitTokens = parse(block(css, '.pit-pass')).tokens;
+const pitByName = new Map([...byName, ...pitTokens.map((t) => [t.name, t])]);
+for (const t of pitTokens) classify(t, pitByName);
+
+const sheets = { [SRC_REL]: css, [DISPLAY_REL]: fs.readFileSync(path.join(ROOT, DISPLAY_REL), 'utf8') };
+const rules = Object.fromEntries(Object.entries(sheets).map(([file, text]) => [file,
+  [...text.replace(/\/\*[\s\S]*?\*\//g, '').matchAll(/([^{};]+)\{([^{}]*)\}/g)]
+    .map((m) => ({ selector: squash(m[1]), body: m[2] }))]));
+
+function declared(file, selector, property) {
+  const decl = new RegExp(`(?:^|;)\\s*${property}\\s*:\\s*([^;]+)`);
+  const found = rules[file].filter((r) => r.selector === selector)
+    .map((r) => decl.exec(r.body)).filter(Boolean);
+  if (found.length !== 1) {
+    throw new Error(`${file}: expected one '${selector}' rule with ${property}, found ${found.length}`);
+  }
+  return squash(found[0][1]);
+}
+
+const MEDAL_STEP = '.is-podium #results-list li[class*="is-medal-"]';
+const ROLES = [
+  ['dock', DISPLAY_REL, '.lobby-foot', 'background'],
+  ['dock-rule', DISPLAY_REL, '.seat + .seat::before', 'background'],
+  ['open-ring', DISPLAY_REL, '.seat__open::before', 'border'],
+  ['open-plus', DISPLAY_REL, '.seat__open::before', 'color'],
+  ['ready-disc', DISPLAY_REL, '.seat .seat__ready::before', 'background'],
+  ['ready-ink', DISPLAY_REL, '.seat > .seat__ready:last-child', 'color'],
+  ['star-off', SRC_REL, '.pit-pass .star--off', 'color'],
+  ['action-ink', SRC_REL, '.pit-pass .btn--brand', 'color'],
+  ['held-action', DISPLAY_REL, '#results-newgame.is-next', 'background'],
+  ['badge-ink', SRC_REL, '.driver-badge, .driver-chip', 'color'],
+  ['lap-well', DISPLAY_REL, '.cell-rank', 'background'],
+  ['lamp-off', DISPLAY_REL, '.cd-step', 'background'],
+  ['slot-edge', DISPLAY_REL, '.cell-label__item', 'border'],
+  ['slot-empty', DISPLAY_REL, '.cell-label__item.is-empty', 'background'],
+  ['pause-tile', DISPLAY_REL, '.pause-card h2::before', 'background'],
+  ['pause-glyph', DISPLAY_REL, '.pause-card h2::before', 'color'],
+  ['edge-pale', DISPLAY_REL, '.pause-card::before, .link-card::before', 'border-right'],
+  ['wash', DISPLAY_REL, '#pause-overlay, #link-overlay', 'background'],
+  ['checks-ink', SRC_REL, '.pit-pass', '--checks'],
+  ['confetti-1', DISPLAY_REL, '#results-confetti i', 'background'],
+  ['confetti-2', DISPLAY_REL, '#results-confetti i:nth-child(3n)', 'background'],
+  ['confetti-3', DISPLAY_REL, '#results-confetti i:nth-child(3n+1)', 'background'],
+  ['confetti-4', DISPLAY_REL, '#results-confetti i:nth-child(5n)', 'background'],
+  // What a bot's podium step is mixed FROM; the step itself is tints.rowTintBot.
+  ['bot-step', DISPLAY_REL, MEDAL_STEP, '--c'],
+  ['cpu-face', DISPLAY_REL, '.is-podium .res-cpu + .res-trail::after', 'background'],
+  ['tag-shadow', DISPLAY_REL, '.name-tag .driver-badge', 'box-shadow'],
+  ['pill-shadow', DISPLAY_REL, '#lobby-mode:not(:empty)', 'box-shadow'],
+];
+const roles = ROLES.map(([name, file, selector, property]) => {
+  // Both shells look a token and a role up in one table.
+  if (pitTokens.some((t) => t.name === name)) throw new Error(`role '${name}' is also a .pit-pass token`);
+  const value = declared(file, selector, property);
+  const colours = value.match(/#[0-9a-fA-F]{3,8}\b|var\(--[a-zA-Z0-9-]+\)/g) || [];
+  const rgba = colours.length === 1 && rgbaOf(resolve(colours[0], pitByName, name));
+  if (!rgba) throw new Error(`${file}: '${selector}' ${property} is not one colour: ${value}`);
+  return { name, file, selector, property, value, rgba };
+});
+
+// The livery washes: `color-mix(in srgb, var(--c, ...) p%, B)`, with `--c` set to
+// each car colour in turn. A table, because neither shell evaluates a mix.
+const liveries = tokens.filter((t) => t.name.startsWith('car-')).map((t) => t.resolved);
+const LIVERY_MIX = /^color-mix\(in srgb,\s*var\(--c,.+\)\s+([\d.]+%),\s*(.+)\)$/;
+function livery(file, selector, property) {
+  const value = declared(file, selector, property);
+  const m = LIVERY_MIX.exec(value);
+  if (!m) throw new Error(`${file}: '${selector}' ${property} is not a livery mix: ${value}`);
+  return (c) => mixRgba(`color-mix(in srgb, ${c} ${m[1]}, ${m[2] === 'white' ? '#fff' : m[2]})`);
+}
+const rowTint = livery(DISPLAY_REL, '#results-list li', 'background');
+
+const border = /^max\(1px, ([\d.]+)vw\)/.exec(pitByName.get('pp-border').value);
+if (!border) throw new Error(`${SRC_REL}: --pp-border is not max(1px, Nvw)`);
+
+const pitPass = {
+  source: `${SRC_REL} .pit-pass, ${DISPLAY_REL}`,
+  tokens: pitTokens.map((t) => ({ ...ordered(t), group: undefined })),
+  roles,
+  tints: {
+    driverFill: liveries.map(livery(SRC_REL, '.driver-badge, .driver-chip, .name-tag', '--driver-fill')),
+    rowTint: liveries.map(rowTint),
+    rowTintBot: rowTint(declared(DISPLAY_REL, MEDAL_STEP, '--c')),
+    finishedFace: liveries.map(livery(DISPLAY_REL, '.cell-finish__badge', 'background')),
+    finishedInk: liveries.map(livery(DISPLAY_REL, '.cell-finish__badge', 'color')),
+  },
+  numbers: {
+    'preview-scale': Number(declared(DISPLAY_REL, 'body', '--preview-scale')),
+    'base-weight': Number(declared(SRC_REL, '.pit-pass', 'font-weight')),
+    // On the 1920 px canvas both TV shells author against.
+    'border-px': Number((Number(border[1]) * 19.2).toFixed(4)),
+  },
+};
+
+// ---- 5. emit -----------------------------------------------------------------
 const doc = {
   // Named first so anyone opening the file learns where to edit instead.
   generated: `derived from ${SRC_REL} by scripts/gen-design-tokens.mjs — edit the CSS, not this`,
@@ -225,6 +327,7 @@ const doc = {
   count: tokens.length,
   groups: groups.map((g) => ({ label: g.label, note: g.note || undefined, tokens: g.tokens })),
   tokens: tokens.map(ordered),
+  pitPass,
 };
 
 const text = JSON.stringify(doc, null, 2) + '\n';

@@ -863,5 +863,905 @@
       "resolved": "4",
       "note": "its white ring"
     }
-  ]
+  ],
+  "pitPass": {
+    "source": "public/shared/theme.css .pit-pass, public/display/display.css",
+    "tokens": [
+      {
+        "name": "paper",
+        "var": "--paper",
+        "type": "color",
+        "value": "#f4f8ff",
+        "resolved": "#f4f8ff",
+        "rgba": [
+          244,
+          248,
+          255,
+          1
+        ]
+      },
+      {
+        "name": "ink",
+        "var": "--ink",
+        "type": "color",
+        "value": "#122548",
+        "resolved": "#122548",
+        "rgba": [
+          18,
+          37,
+          72,
+          1
+        ]
+      },
+      {
+        "name": "ink-2",
+        "var": "--ink-2",
+        "type": "color",
+        "value": "#435b7a",
+        "resolved": "#435b7a",
+        "rgba": [
+          67,
+          91,
+          122,
+          1
+        ]
+      },
+      {
+        "name": "ink-3",
+        "var": "--ink-3",
+        "type": "color",
+        "value": "#566d86",
+        "resolved": "#566d86",
+        "rgba": [
+          86,
+          109,
+          134,
+          1
+        ]
+      },
+      {
+        "name": "red",
+        "var": "--red",
+        "type": "color",
+        "value": "#ff432e",
+        "resolved": "#ff432e",
+        "rgba": [
+          255,
+          67,
+          46,
+          1
+        ]
+      },
+      {
+        "name": "blue",
+        "var": "--blue",
+        "type": "color",
+        "value": "#145acb",
+        "resolved": "#145acb",
+        "rgba": [
+          20,
+          90,
+          203,
+          1
+        ]
+      },
+      {
+        "name": "green",
+        "var": "--green",
+        "type": "color",
+        "value": "#19e392",
+        "resolved": "#19e392",
+        "rgba": [
+          25,
+          227,
+          146,
+          1
+        ]
+      },
+      {
+        "name": "brand",
+        "var": "--brand",
+        "type": "color",
+        "value": "var(--green)",
+        "resolved": "#19e392",
+        "alias": "green",
+        "rgba": [
+          25,
+          227,
+          146,
+          1
+        ]
+      },
+      {
+        "name": "accent",
+        "var": "--accent",
+        "type": "color",
+        "value": "var(--red)",
+        "resolved": "#ff432e",
+        "alias": "red",
+        "rgba": [
+          255,
+          67,
+          46,
+          1
+        ]
+      },
+      {
+        "name": "danger",
+        "var": "--danger",
+        "type": "color",
+        "value": "#ff6956",
+        "resolved": "#ff6956",
+        "rgba": [
+          255,
+          105,
+          86,
+          1
+        ]
+      },
+      {
+        "name": "hairline",
+        "var": "--hairline",
+        "type": "color",
+        "value": "#d2dfef",
+        "resolved": "#d2dfef",
+        "rgba": [
+          210,
+          223,
+          239,
+          1
+        ]
+      },
+      {
+        "name": "surface-2",
+        "var": "--surface-2",
+        "type": "color",
+        "value": "#eaf1fa",
+        "resolved": "#eaf1fa",
+        "rgba": [
+          234,
+          241,
+          250,
+          1
+        ]
+      },
+      {
+        "name": "sky",
+        "var": "--sky",
+        "type": "color",
+        "value": "#dcedff",
+        "resolved": "#dcedff",
+        "rgba": [
+          220,
+          237,
+          255,
+          1
+        ]
+      },
+      {
+        "name": "turn",
+        "var": "--turn",
+        "type": "color",
+        "value": "#9ad5ff",
+        "resolved": "#9ad5ff",
+        "rgba": [
+          154,
+          213,
+          255,
+          1
+        ]
+      },
+      {
+        "name": "turn-ink",
+        "var": "--turn-ink",
+        "type": "color",
+        "value": "#143b77",
+        "resolved": "#143b77",
+        "rgba": [
+          20,
+          59,
+          119,
+          1
+        ]
+      },
+      {
+        "name": "pickup",
+        "var": "--pickup",
+        "type": "color",
+        "value": "#bcabff",
+        "resolved": "#bcabff",
+        "rgba": [
+          188,
+          171,
+          255,
+          1
+        ]
+      },
+      {
+        "name": "pickup-ink",
+        "var": "--pickup-ink",
+        "type": "color",
+        "value": "#382271",
+        "resolved": "#382271",
+        "rgba": [
+          56,
+          34,
+          113,
+          1
+        ]
+      },
+      {
+        "name": "brake",
+        "var": "--brake",
+        "type": "color",
+        "value": "#ff8974",
+        "resolved": "#ff8974",
+        "rgba": [
+          255,
+          137,
+          116,
+          1
+        ]
+      },
+      {
+        "name": "brake-ink",
+        "var": "--brake-ink",
+        "type": "color",
+        "value": "#631c22",
+        "resolved": "#631c22",
+        "rgba": [
+          99,
+          28,
+          34,
+          1
+        ]
+      },
+      {
+        "name": "mint",
+        "var": "--mint",
+        "type": "color",
+        "value": "#e0faed",
+        "resolved": "#e0faed",
+        "rgba": [
+          224,
+          250,
+          237,
+          1
+        ]
+      },
+      {
+        "name": "mint-ink",
+        "var": "--mint-ink",
+        "type": "color",
+        "value": "#066844",
+        "resolved": "#066844",
+        "rgba": [
+          6,
+          104,
+          68,
+          1
+        ]
+      },
+      {
+        "name": "frost",
+        "var": "--frost",
+        "type": "color",
+        "value": "var(--paper)",
+        "resolved": "#f4f8ff",
+        "alias": "paper",
+        "rgba": [
+          244,
+          248,
+          255,
+          1
+        ]
+      },
+      {
+        "name": "frost-blur",
+        "var": "--frost-blur",
+        "type": "raw",
+        "value": "none",
+        "resolved": "none"
+      },
+      {
+        "name": "font-display",
+        "var": "--font-display",
+        "type": "font-stack",
+        "value": "'Nunito', system-ui, sans-serif",
+        "resolved": "'Nunito', system-ui, sans-serif",
+        "stack": [
+          "Nunito",
+          "system-ui",
+          "sans-serif"
+        ]
+      },
+      {
+        "name": "pp-border",
+        "var": "--pp-border",
+        "type": "raw",
+        "value": "max(1px, .12vw) solid var(--hairline)",
+        "resolved": "max(1px, .12vw) solid #d2dfef"
+      },
+      {
+        "name": "checks",
+        "var": "--checks",
+        "type": "raw",
+        "value": "repeating-conic-gradient(#152d4d0d 0 25%, transparent 0 50%) 0 0 / 3.2vw 3.2vw",
+        "resolved": "repeating-conic-gradient(#152d4d0d 0 25%, transparent 0 50%) 0 0 / 3.2vw 3.2vw"
+      },
+      {
+        "name": "photo",
+        "var": "--photo",
+        "type": "raw",
+        "value": "url('../assets/pit-pass/riptide.webp')",
+        "resolved": "url('../assets/pit-pass/riptide.webp')"
+      }
+    ],
+    "roles": [
+      {
+        "name": "dock",
+        "file": "public/display/display.css",
+        "selector": ".lobby-foot",
+        "property": "background",
+        "value": "#e9f4ff",
+        "rgba": [
+          233,
+          244,
+          255,
+          1
+        ]
+      },
+      {
+        "name": "dock-rule",
+        "file": "public/display/display.css",
+        "selector": ".seat + .seat::before",
+        "property": "background",
+        "value": "#cbdff3",
+        "rgba": [
+          203,
+          223,
+          243,
+          1
+        ]
+      },
+      {
+        "name": "open-ring",
+        "file": "public/display/display.css",
+        "selector": ".seat__open::before",
+        "property": "border",
+        "value": ".068em dashed #86a7ca",
+        "rgba": [
+          134,
+          167,
+          202,
+          1
+        ]
+      },
+      {
+        "name": "open-plus",
+        "file": "public/display/display.css",
+        "selector": ".seat__open::before",
+        "property": "color",
+        "value": "#6384aa",
+        "rgba": [
+          99,
+          132,
+          170,
+          1
+        ]
+      },
+      {
+        "name": "ready-disc",
+        "file": "public/display/display.css",
+        "selector": ".seat .seat__ready::before",
+        "property": "background",
+        "value": "#008759 url('../assets/pit-pass/check.svg') center/80% no-repeat",
+        "rgba": [
+          0,
+          135,
+          89,
+          1
+        ]
+      },
+      {
+        "name": "ready-ink",
+        "file": "public/display/display.css",
+        "selector": ".seat > .seat__ready:last-child",
+        "property": "color",
+        "value": "#00794d",
+        "rgba": [
+          0,
+          121,
+          77,
+          1
+        ]
+      },
+      {
+        "name": "star-off",
+        "file": "public/shared/theme.css",
+        "selector": ".pit-pass .star--off",
+        "property": "color",
+        "value": "#c3d0de",
+        "rgba": [
+          195,
+          208,
+          222,
+          1
+        ]
+      },
+      {
+        "name": "action-ink",
+        "file": "public/shared/theme.css",
+        "selector": ".pit-pass .btn--brand",
+        "property": "color",
+        "value": "#0c3034",
+        "rgba": [
+          12,
+          48,
+          52,
+          1
+        ]
+      },
+      {
+        "name": "held-action",
+        "file": "public/display/display.css",
+        "selector": "#results-newgame.is-next",
+        "property": "background",
+        "value": "#a6f3d4",
+        "rgba": [
+          166,
+          243,
+          212,
+          1
+        ]
+      },
+      {
+        "name": "badge-ink",
+        "file": "public/shared/theme.css",
+        "selector": ".driver-badge, .driver-chip",
+        "property": "color",
+        "value": "#102342",
+        "rgba": [
+          16,
+          35,
+          66,
+          1
+        ]
+      },
+      {
+        "name": "lap-well",
+        "file": "public/display/display.css",
+        "selector": ".cell-rank",
+        "property": "background",
+        "value": "#edf4fc",
+        "rgba": [
+          237,
+          244,
+          252,
+          1
+        ]
+      },
+      {
+        "name": "lamp-off",
+        "file": "public/display/display.css",
+        "selector": ".cd-step",
+        "property": "background",
+        "value": "#d9e3ed",
+        "rgba": [
+          217,
+          227,
+          237,
+          1
+        ]
+      },
+      {
+        "name": "slot-edge",
+        "file": "public/display/display.css",
+        "selector": ".cell-label__item",
+        "property": "border",
+        "value": ".12em solid #ded5fa",
+        "rgba": [
+          222,
+          213,
+          250,
+          1
+        ]
+      },
+      {
+        "name": "slot-empty",
+        "file": "public/display/display.css",
+        "selector": ".cell-label__item.is-empty",
+        "property": "background",
+        "value": "#ffffffa8",
+        "rgba": [
+          255,
+          255,
+          255,
+          0.6588
+        ]
+      },
+      {
+        "name": "pause-tile",
+        "file": "public/display/display.css",
+        "selector": ".pause-card h2::before",
+        "property": "background",
+        "value": "#ffe5dd",
+        "rgba": [
+          255,
+          229,
+          221,
+          1
+        ]
+      },
+      {
+        "name": "pause-glyph",
+        "file": "public/display/display.css",
+        "selector": ".pause-card h2::before",
+        "property": "color",
+        "value": "#d43822",
+        "rgba": [
+          212,
+          56,
+          34,
+          1
+        ]
+      },
+      {
+        "name": "edge-pale",
+        "file": "public/display/display.css",
+        "selector": ".pause-card::before, .link-card::before",
+        "property": "border-right",
+        "value": ".63em solid #ffbdad",
+        "rgba": [
+          255,
+          189,
+          173,
+          1
+        ]
+      },
+      {
+        "name": "wash",
+        "file": "public/display/display.css",
+        "selector": "#pause-overlay, #link-overlay",
+        "property": "background",
+        "value": "#f4f9ff69",
+        "rgba": [
+          244,
+          249,
+          255,
+          0.4118
+        ]
+      },
+      {
+        "name": "checks-ink",
+        "file": "public/shared/theme.css",
+        "selector": ".pit-pass",
+        "property": "--checks",
+        "value": "repeating-conic-gradient(#152d4d0d 0 25%, transparent 0 50%) 0 0 / 3.2vw 3.2vw",
+        "rgba": [
+          21,
+          45,
+          77,
+          0.051
+        ]
+      },
+      {
+        "name": "confetti-1",
+        "file": "public/display/display.css",
+        "selector": "#results-confetti i",
+        "property": "background",
+        "value": "#ff432e",
+        "rgba": [
+          255,
+          67,
+          46,
+          1
+        ]
+      },
+      {
+        "name": "confetti-2",
+        "file": "public/display/display.css",
+        "selector": "#results-confetti i:nth-child(3n)",
+        "property": "background",
+        "value": "#267cee",
+        "rgba": [
+          38,
+          124,
+          238,
+          1
+        ]
+      },
+      {
+        "name": "confetti-3",
+        "file": "public/display/display.css",
+        "selector": "#results-confetti i:nth-child(3n+1)",
+        "property": "background",
+        "value": "#08b787",
+        "rgba": [
+          8,
+          183,
+          135,
+          1
+        ]
+      },
+      {
+        "name": "confetti-4",
+        "file": "public/display/display.css",
+        "selector": "#results-confetti i:nth-child(5n)",
+        "property": "background",
+        "value": "#9362ef",
+        "rgba": [
+          147,
+          98,
+          239,
+          1
+        ]
+      },
+      {
+        "name": "bot-step",
+        "file": "public/display/display.css",
+        "selector": ".is-podium #results-list li[class*=\"is-medal-\"]",
+        "property": "--c",
+        "value": "#8499b4",
+        "rgba": [
+          132,
+          153,
+          180,
+          1
+        ]
+      },
+      {
+        "name": "cpu-face",
+        "file": "public/display/display.css",
+        "selector": ".is-podium .res-cpu + .res-trail::after",
+        "property": "background",
+        "value": "var(--surface-2)",
+        "rgba": [
+          234,
+          241,
+          250,
+          1
+        ]
+      },
+      {
+        "name": "tag-shadow",
+        "file": "public/display/display.css",
+        "selector": ".name-tag .driver-badge",
+        "property": "box-shadow",
+        "value": "0 .1em .25em #12254838",
+        "rgba": [
+          18,
+          37,
+          72,
+          0.2196
+        ]
+      },
+      {
+        "name": "pill-shadow",
+        "file": "public/display/display.css",
+        "selector": "#lobby-mode:not(:empty)",
+        "property": "box-shadow",
+        "value": "0 .25em .9em #12264924",
+        "rgba": [
+          18,
+          38,
+          73,
+          0.1412
+        ]
+      }
+    ],
+    "tints": {
+      "driverFill": [
+        [
+          236,
+          119,
+          98,
+          1
+        ],
+        [
+          245,
+          197,
+          103,
+          1
+        ],
+        [
+          96,
+          200,
+          150,
+          1
+        ],
+        [
+          98,
+          181,
+          228,
+          1
+        ],
+        [
+          180,
+          125,
+          232,
+          1
+        ],
+        [
+          240,
+          134,
+          181,
+          1
+        ],
+        [
+          245,
+          154,
+          120,
+          1
+        ],
+        [
+          128,
+          217,
+          245,
+          1
+        ]
+      ],
+      "rowTint": [
+        [
+          249,
+          208,
+          200,
+          1
+        ],
+        [
+          252,
+          235,
+          202,
+          1
+        ],
+        [
+          200,
+          236,
+          219,
+          1
+        ],
+        [
+          200,
+          229,
+          246,
+          1
+        ],
+        [
+          229,
+          210,
+          247,
+          1
+        ],
+        [
+          250,
+          213,
+          229,
+          1
+        ],
+        [
+          252,
+          220,
+          208,
+          1
+        ],
+        [
+          211,
+          242,
+          252,
+          1
+        ]
+      ],
+      "rowTintBot": [
+        223,
+        228,
+        236,
+        1
+      ],
+      "finishedFace": [
+        [
+          250,
+          219,
+          213,
+          1
+        ],
+        [
+          252,
+          239,
+          214,
+          1
+        ],
+        [
+          213,
+          240,
+          227,
+          1
+        ],
+        [
+          213,
+          235,
+          248,
+          1
+        ],
+        [
+          235,
+          220,
+          249,
+          1
+        ],
+        [
+          251,
+          223,
+          235,
+          1
+        ],
+        [
+          252,
+          228,
+          219,
+          1
+        ],
+        [
+          221,
+          245,
+          252,
+          1
+        ]
+      ],
+      "finishedInk": [
+        [
+          185,
+          62,
+          46,
+          1
+        ],
+        [
+          195,
+          143,
+          51,
+          1
+        ],
+        [
+          39,
+          147,
+          100,
+          1
+        ],
+        [
+          41,
+          127,
+          181,
+          1
+        ],
+        [
+          127,
+          68,
+          185,
+          1
+        ],
+        [
+          189,
+          79,
+          132,
+          1
+        ],
+        [
+          195,
+          99,
+          69,
+          1
+        ],
+        [
+          73,
+          164,
+          199,
+          1
+        ]
+      ]
+    },
+    "numbers": {
+      "preview-scale": 0.76,
+      "base-weight": 750,
+      "border-px": 2.304
+    }
+  }
 }

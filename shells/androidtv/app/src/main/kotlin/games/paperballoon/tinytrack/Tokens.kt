@@ -114,6 +114,7 @@ object Tokens {
         }
 
         assertWhole(if (root.has("count")) root.getInt("count") else null, entries.length())
+        pit.load(root.optJSONObject("pitPass"))
     }
 
     /**
@@ -267,6 +268,104 @@ object Tokens {
     private fun hexRGB(c: Color): String = String.format(
         "#%02x%02x%02x",
         Math.round(c.red * 255f), Math.round(c.green * 255f), Math.round(c.blue * 255f),
+    )
+
+    // -- Pit Pass -----------------------------------------------------------
+
+    /** What every Pit Pass screen draws from; see [Pit]. */
+    val pit = Pit()
+
+    /**
+     * The `.pit-pass` scope of `theme.css` (the file's `pitPass` key), which
+     * overrides the `:root` palette above on the display and the phone.
+     *
+     * **Inside Pit Pass never read `pick`, `press`, `focus-ring`, `frost` or
+     * `glass` off [Tokens]**: those are Toy Box surfaces the scope does not
+     * restyle, so they resolve and are simply the wrong colour.
+     */
+    class Pit internal constructor() {
+        /** The scope's tokens and the named inline colours; the bake keeps the two disjoint. */
+        private val colors = HashMap<String, Color>()
+        private val numbers = HashMap<String, Float>()
+        private val tints = HashMap<String, List<Color>>()
+
+        internal fun load(pitPass: JSONObject?) {
+            for (key in listOf("tokens", "roles")) {
+                val entries = pitPass?.optJSONArray(key) ?: continue
+                for (i in 0 until entries.length()) {
+                    val e = entries.optJSONObject(i) ?: continue
+                    rgba(e.opt("rgba"))?.let { colors[e.optString("name", "")] = it }
+                }
+            }
+            pitPass?.optJSONObject("numbers")?.let { n ->
+                for (key in n.keys()) numbers[key] = n.getDouble(key).toFloat()
+            }
+            pitPass?.optJSONObject("tints")?.let { t ->
+                for (key in t.keys()) {
+                    val row = t.getJSONArray(key)
+                    val one = rgba(row)
+                    if (one != null) colors[key] = one
+                    else tints[key] = (0 until row.length()).mapNotNull { rgba(row.opt(it)) }
+                }
+            }
+
+            for (n in PIT_REQUIRED) {
+                tokenRequire(colors[n] != null) { "design-tokens.json pitPass is missing $n" }
+            }
+            for (n in listOf("driverFill", "rowTint", "finishedFace", "finishedInk")) {
+                tokenRequire(tints[n]?.size == 8) { "design-tokens.json pitPass has no 8 $n tints" }
+            }
+            for (n in listOf("preview-scale", "base-weight", "border-px")) {
+                tokenRequire(numbers[n] != null) { "design-tokens.json pitPass is missing the number $n" }
+            }
+        }
+
+        /** A colour the web spells inline in one rule, by the name `gen-design-tokens.mjs` gives it. */
+        fun role(name: String): Color = colors[name] ?: missing.also {
+            tokenRequire(false) { "no Pit Pass colour $name" }
+        }
+
+        /** A seat's livery mixed as [kind] asks, by `colorIndex`; wraps like [car]. */
+        fun tint(kind: String, colorIndex: Int): Color {
+            val row = tints[kind]
+            tokenRequire(!row.isNullOrEmpty()) { "no Pit Pass tint $kind" }
+            if (row.isNullOrEmpty()) return missing
+            return row[Math.floorMod(colorIndex, row.size)]
+        }
+
+        fun number(name: String): Float = numbers[name] ?: 0f.also {
+            tokenRequire(false) { "no Pit Pass number $name" }
+        }
+
+        val paper get() = role("paper")
+        val ink get() = role("ink")
+        val ink2 get() = role("ink-2")
+        val ink3 get() = role("ink-3")
+        val red get() = role("red")
+        val blue get() = role("blue")
+        val green get() = role("green")
+        val brand get() = role("brand")
+        val accent get() = role("accent")
+        val danger get() = role("danger")
+        val hairline get() = role("hairline")
+        val surface2 get() = role("surface-2")
+        val sky get() = role("sky")
+        val turnInk get() = role("turn-ink")
+        val brakeInk get() = role("brake-ink")
+        val mint get() = role("mint")
+        val mintInk get() = role("mint-ink")
+        /** A bot's podium step. `role("bot-step")` is the colour it is mixed from. */
+        val rowTintBot get() = role("rowTintBot")
+    }
+
+    private val PIT_REQUIRED = listOf(
+        "paper", "ink", "ink-2", "ink-3", "red", "blue", "green", "brand", "accent",
+        "danger", "hairline", "surface-2", "sky", "turn-ink", "brake-ink", "mint",
+        "mint-ink", "dock", "dock-rule", "open-ring", "open-plus", "ready-disc",
+        "ready-ink", "star-off", "action-ink", "held-action", "badge-ink", "lap-well",
+        "lamp-off", "slot-edge", "slot-empty", "pause-tile", "pause-glyph", "edge-pale",
+        "wash", "checks-ink", "confetti-1", "confetti-2", "confetti-3", "confetti-4",
+        "bot-step", "cpu-face", "tag-shadow", "pill-shadow",
     )
 
     // -- named accessors ----------------------------------------------------

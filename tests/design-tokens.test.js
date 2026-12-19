@@ -146,3 +146,95 @@ test('a color-mix token bakes to the sRGB mix of its two colours', () => {
     assert.deepEqual(t.rgba.slice(0, 3), want, `--${name} = blue ${pct}% toward white`);
   }
 });
+
+// ---- pitPass -----------------------------------------------------------------
+// The same two-implementations trick for the `.pit-pass` scope and the colours
+// its rules spell inline.
+const PIT = DATA.pitPass;
+const SHEETS = Object.fromEntries(['public/shared/theme.css', 'public/display/display.css']
+  .map((f) => [f, fs.readFileSync(path.join(ROOT, f), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '')]));
+const squash = (s) => s.replace(/\s+/g, ' ').trim();
+
+function hex(s) {
+  let h = s.slice(1);
+  if (h.length < 6) h = [...h].map((c) => c + c).join('');
+  const n = h.match(/../g).map((b) => parseInt(b, 16));
+  return [n[0], n[1], n[2], n.length > 3 ? Number((n[3] / 255).toFixed(4)) : 1];
+}
+const pitColor = (v) => {
+  const alias = /^var\(--([\w-]+)\)$/.exec(v);
+  if (!alias) return hex(v);
+  const t = PIT.tokens.find((x) => x.name === alias[1]) || byName.get(alias[1]);
+  return pitColor(t.value);
+};
+
+// Every value a rule with exactly this selector gives the property.
+function declared(file, selector, property) {
+  const found = [];
+  for (let at = SHEETS[file].indexOf('{'); at >= 0; at = SHEETS[file].indexOf('{', at + 1)) {
+    const css = SHEETS[file];
+    const head = css.slice(Math.max(css.lastIndexOf('}', at), css.lastIndexOf('{', at - 1), css.lastIndexOf(';', at)) + 1, at);
+    if (squash(head) !== selector) continue;
+    for (const decl of css.slice(at + 1, css.indexOf('}', at)).split(';')) {
+      const colon = decl.indexOf(':');
+      if (decl.slice(0, colon).trim() === property) found.push(squash(decl.slice(colon + 1)));
+    }
+  }
+  return found;
+}
+
+test('pitPass.tokens is every .pit-pass declaration, in order, resolved', () => {
+  const css = SHEETS['public/shared/theme.css'];
+  const body = css.slice(css.indexOf('\n.pit-pass {') + '\n.pit-pass {'.length);
+  const scraped = [...body.slice(0, body.indexOf('\n}')).matchAll(/(--[\w-]+)\s*:\s*([^;]+);/g)]
+    .map((m) => ({ name: m[1].slice(2), value: squash(m[2]) }));
+  assert.ok(scraped.length > 0, 'the dumb scrape found declarations at all');
+  assert.deepEqual(PIT.tokens.map((t) => ({ name: t.name, value: t.value })), scraped);
+  for (const t of PIT.tokens) {
+    assert.ok(!/var\(/.test(t.resolved), `--${t.name} still contains a var(): ${t.resolved}`);
+    if (t.type === 'color') assert.deepEqual(t.rgba, pitColor(t.value), `--${t.name}`);
+  }
+});
+
+test('every pitPass role is the one colour its rule spells', () => {
+  assert.equal(new Set([...PIT.roles, ...PIT.tokens].map((r) => r.name)).size,
+    PIT.roles.length + PIT.tokens.length, 'a role and a token share a name, and the shells key on it');
+  for (const r of PIT.roles) {
+    assert.deepEqual(declared(r.file, r.selector, r.property), [r.value], `${r.name}: ${r.selector}`);
+    const colours = r.value.match(/#[0-9a-f]+\b|var\(--[\w-]+\)/gi);
+    assert.equal(colours.length, 1, `${r.name} is not one colour: ${r.value}`);
+    assert.deepEqual(r.rgba, pitColor(colours[0]), r.name);
+  }
+});
+
+test('every pitPass tint is the sRGB mix its rule asks for', () => {
+  const DISPLAY = 'public/display/display.css';
+  const cars = DATA.tokens.filter((t) => t.name.startsWith('car-'));
+  const mixes = {
+    driverFill: ['public/shared/theme.css', '.driver-badge, .driver-chip, .name-tag', '--driver-fill'],
+    rowTint: [DISPLAY, '#results-list li', 'background'],
+    finishedFace: [DISPLAY, '.cell-finish__badge', 'background'],
+    finishedInk: [DISPLAY, '.cell-finish__badge', 'color'],
+  };
+  const tinted = (kind) => {
+    const [value] = declared(...mixes[kind]);
+    const [, pct, other] = /\s([\d.]+)%,\s*(#\w+|white)\)$/.exec(value);
+    const to = hex(other === 'white' ? '#fff' : other);
+    return (from) => [0, 1, 2].map((i) => Math.round((from[i] * pct + to[i] * (100 - pct)) / 100)).concat(1);
+  };
+  assert.deepEqual(Object.keys(PIT.tints).sort(), [...Object.keys(mixes), 'rowTintBot'].sort());
+  for (const kind of Object.keys(mixes)) {
+    assert.deepEqual(PIT.tints[kind], cars.map((c) => tinted(kind)(c.rgba)), kind);
+  }
+  assert.deepEqual(PIT.tints.rowTintBot,
+    tinted('rowTint')(PIT.roles.find((r) => r.name === 'bot-step').rgba), 'rowTintBot');
+});
+
+test('the pitPass numbers are the ones the CSS states', () => {
+  const only = (...at) => { const v = declared(...at); assert.equal(v.length, 1, at.join(' ')); return v[0]; };
+  assert.deepEqual(PIT.numbers, {
+    'preview-scale': Number(only('public/display/display.css', 'body', '--preview-scale')),
+    'base-weight': Number(only('public/shared/theme.css', '.pit-pass', 'font-weight')),
+    'border-px': Number((parseFloat(/(\.\d+)vw/.exec(PIT.tokens.find((t) => t.name === 'pp-border').value)[1]) * 19.2).toFixed(4)),
+  });
+});

@@ -41,7 +41,7 @@ enum Tokens {
     /// is in neither the chrome palette nor the livery palette, so a token that
     /// failed to load is unmistakable in a screenshot instead of quietly
     /// blending into the paper. Same reasoning as `Copy`'s `[key?]`.
-    private static let missing = UIColor(red: 1, green: 0, blue: 1, alpha: 1)
+    fileprivate static let missing = UIColor(red: 1, green: 0, blue: 1, alpha: 1)
 
     // MARK: - Loading
 
@@ -110,6 +110,7 @@ enum Tokens {
         }
 
         assertLoadedFileIsWhole(declaredCount: root["count"] as? Int, parsed: entries.count)
+        pit.load(root["pitPass"] as? [String: Any] ?? [:])
     }
 
     /// Staged by `stage-assets.sh` into `Generated/assets/`, which `project.yml`
@@ -149,7 +150,7 @@ enum Tokens {
         }
     }
 
-    private static func uiColor(fromRGBA any: Any?) -> UIColor? {
+    fileprivate static func uiColor(fromRGBA any: Any?) -> UIColor? {
         guard let parts = any as? [Double], parts.count == 4 else { return nil }
         // The bake writes r/g/b in 0...255 and alpha in 0...1, and UIColor's
         // component initialiser is sRGB — the same space a CSS hex is in.
@@ -215,6 +216,112 @@ enum Tokens {
     // copy of a colour. (The one engine-answered colour a screen consumes,
     // `ttp_theme_boost_icon`, stays packed: `ItemIcon` substitutes its hex into
     // the shared SVG rather than ever becoming a `Color`.)
+
+    // MARK: - Pit Pass
+
+    /// What every Pit Pass screen draws from; see `Pit`.
+    static let pit = Pit()
+
+    /// The `.pit-pass` scope of `theme.css` (the file's `pitPass` key), which
+    /// overrides the `:root` palette above on the display and the phone.
+    ///
+    /// **Inside Pit Pass never read `pick`, `press`, `focus-ring`, `frost` or
+    /// `glass` off `Tokens`**: those are Toy Box surfaces the scope does not
+    /// restyle, so they resolve and are simply the wrong colour.
+    final class Pit {
+        /// The scope's tokens and the named inline colours; the bake keeps the
+        /// two disjoint.
+        private var colors: [String: UIColor] = [:]
+        private var numbers: [String: CGFloat] = [:]
+        private var tints: [String: [UIColor]] = [:]
+
+        fileprivate func load(_ pitPass: [String: Any]) {
+            for key in ["tokens", "roles"] {
+                for entry in pitPass[key] as? [[String: Any]] ?? [] {
+                    guard let name = entry["name"] as? String else { continue }
+                    colors[name] = Tokens.uiColor(fromRGBA: entry["rgba"])
+                }
+            }
+            for (name, value) in pitPass["numbers"] as? [String: Double] ?? [:] {
+                numbers[name] = CGFloat(value)
+            }
+            for (name, row) in pitPass["tints"] as? [String: Any] ?? [:] {
+                if let one = Tokens.uiColor(fromRGBA: row) {
+                    colors[name] = one
+                } else {
+                    tints[name] = (row as? [Any] ?? []).compactMap(Tokens.uiColor(fromRGBA:))
+                }
+            }
+
+            for name in Tokens.PIT_REQUIRED where colors[name] == nil {
+                assertionFailure("design-tokens.json pitPass is missing \(name)")
+            }
+            for name in ["driverFill", "rowTint", "finishedFace", "finishedInk"]
+            where tints[name]?.count != 8 {
+                assertionFailure("design-tokens.json pitPass has no 8 \(name) tints")
+            }
+            for name in ["preview-scale", "base-weight", "border-px"] where numbers[name] == nil {
+                assertionFailure("design-tokens.json pitPass is missing the number \(name)")
+            }
+        }
+
+        /// A colour the web spells inline in one rule, by the name
+        /// `gen-design-tokens.mjs` gives it.
+        func role(_ name: String) -> Color { Color(uiColor: uiRole(name)) }
+
+        func uiRole(_ name: String) -> UIColor {
+            if let c = colors[name] { return c }
+            assertionFailure("no Pit Pass colour \(name)")
+            return Tokens.missing
+        }
+
+        /// A seat's livery mixed as `kind` asks, by `colorIndex`; wraps like `car`.
+        func tint(_ kind: String, _ colorIndex: Int) -> Color { Color(uiColor: uiTint(kind, colorIndex)) }
+
+        func uiTint(_ kind: String, _ colorIndex: Int) -> UIColor {
+            guard let row = tints[kind], !row.isEmpty else {
+                assertionFailure("no Pit Pass tint \(kind)")
+                return Tokens.missing
+            }
+            return row[((colorIndex % row.count) + row.count) % row.count]
+        }
+
+        func number(_ name: String) -> CGFloat {
+            if let v = numbers[name] { return v }
+            assertionFailure("no Pit Pass number \(name)")
+            return 0
+        }
+
+        var paper: Color { role("paper") }
+        var ink: Color { role("ink") }
+        var ink2: Color { role("ink-2") }
+        var ink3: Color { role("ink-3") }
+        var red: Color { role("red") }
+        var blue: Color { role("blue") }
+        var green: Color { role("green") }
+        var brand: Color { role("brand") }
+        var accent: Color { role("accent") }
+        var danger: Color { role("danger") }
+        var hairline: Color { role("hairline") }
+        var surface2: Color { role("surface-2") }
+        var sky: Color { role("sky") }
+        var turnInk: Color { role("turn-ink") }
+        var brakeInk: Color { role("brake-ink") }
+        var mint: Color { role("mint") }
+        var mintInk: Color { role("mint-ink") }
+        /// A bot's podium step. `role("bot-step")` is the colour it is mixed from.
+        var rowTintBot: Color { role("rowTintBot") }
+    }
+
+    fileprivate static let PIT_REQUIRED = [
+        "paper", "ink", "ink-2", "ink-3", "red", "blue", "green", "brand", "accent",
+        "danger", "hairline", "surface-2", "sky", "turn-ink", "brake-ink", "mint",
+        "mint-ink", "dock", "dock-rule", "open-ring", "open-plus", "ready-disc",
+        "ready-ink", "star-off", "action-ink", "held-action", "badge-ink", "lap-well",
+        "lamp-off", "slot-edge", "slot-empty", "pause-tile", "pause-glyph", "edge-pale",
+        "wash", "checks-ink", "confetti-1", "confetti-2", "confetti-3", "confetti-4",
+        "bot-step", "cpu-face", "tag-shadow", "pill-shadow"
+    ]
 
     // MARK: - Named accessors
 
