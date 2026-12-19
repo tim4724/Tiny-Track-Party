@@ -1,4 +1,5 @@
 import XCTest
+import notify
 
 /// Drives the remote through the lobby's ⓘ and the boards behind it.
 ///
@@ -141,6 +142,46 @@ final class InfoBoardTests: XCTestCase {
                 XCTAssertFalse(app.buttons["licenses-link"].waitForExistence(timeout: 3),
                                "a press went through the overlay")
             }
+            app.terminate()
+        }
+    }
+
+    /// The link is lost while a board has the remote. Nothing on that board may take a
+    /// press, Menu must not hand the app to tvOS, and the board gets the remote back.
+    func testNoBoardTakesAPressUnderTheLinkOverlay() {
+        let remote = XCUIRemote.shared
+        for (id, control) in [("info", "licenses-link"), ("paused", "Continue"), ("intermission", "Next race")] {
+            let app = XCUIApplication()
+            app.launchArguments = ["-ttpScenario", id, "-tinytrack_sound_muted_v1", "YES"]
+            app.launch()
+            XCTAssertTrue(app.otherElements["ttp-ready"].waitForExistence(timeout: 120),
+                          "\(id): the app never signalled ready")
+            let button = app.buttons[control]
+            XCTAssertTrue(button.hasFocus, "\(id): premise, the board has the remote")
+
+            notify_post("ttp.link")
+            let overlay = app.staticTexts["Reconnecting…"]
+            XCTAssertTrue(overlay.waitForExistence(timeout: 10), "\(id): no link overlay")
+            for press in [XCUIRemote.Button.select, .right, .select, .up, .select] { remote.press(press) }
+            XCTAssertFalse(button.exists && button.hasFocus, "\(id): the board kept the remote")
+            shoot("ttp-link-over-\(id)")
+
+            if id == "info" {
+                remote.press(.menu)
+                XCTAssertTrue(app.buttons["info-button"].waitForExistence(timeout: 10),
+                              "Menu did not pop the info page")
+            }
+            XCTAssertEqual(app.state, .runningForeground, "\(id): the app was left")
+            notify_post("ttp.link")
+            XCTAssertTrue(overlay.waitForNonExistence(timeout: 10), "\(id): the overlay stayed")
+            if id == "info" {
+                remote.press(.up)
+                XCTAssertTrue(app.buttons["info-button"].hasFocus, "the lobby did not get the remote back")
+            } else {
+                XCTAssertTrue(button.waitForExistence(timeout: 10), "\(id): a press went through the overlay")
+                XCTAssertTrue(button.hasFocus, "\(id): the board did not get the remote back")
+            }
+            shoot("ttp-link-after-\(id)")
             app.terminate()
         }
     }

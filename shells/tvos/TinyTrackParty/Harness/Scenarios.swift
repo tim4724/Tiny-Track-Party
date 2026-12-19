@@ -1,4 +1,5 @@
 import Foundation
+import notify
 import UIKit
 
 /// Stands each screen up from fake data, so it can be photographed without a
@@ -98,6 +99,19 @@ enum Scenarios {
     static var ready = false
 
     static let readyIdentifier = "ttp-ready"
+
+    /// The link overlay over whatever the scenario stood up, on and off at each post of
+    /// `ttp.link`: a scenario has no relay to lose, and `InfoBoardTests` needs the loss
+    /// to come while a board has the remote.
+    static func armLink(_ state: GameState) {
+        var token: Int32 = 0
+        notify_register_dispatch("ttp.link", &token, .main) { _ in
+            MainActor.assumeIsolated {
+                state.link = state.link == nil
+                    ? LinkView(["state": "reconnecting", "attempt": 1, "max": 5, "button": false]) : nil
+            }
+        }
+    }
 
     /// What the root reports when `apply` refuses a scenario. A screen this
     /// platform does not have is not a failure; it is a gap the gallery shows.

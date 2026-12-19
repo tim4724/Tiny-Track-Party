@@ -18,6 +18,7 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -27,6 +28,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
@@ -254,6 +256,18 @@ fun Modifier.pitFocusRing(on: Boolean, radius: Dp, inset: Boolean = false): Modi
         )
         if (!inset) drawContent()
     }
+
+/**
+ * The control a board hands the remote to. A TV has no pointer, so an unfocused board is
+ * a DEAD one: the viewer's natural first press, OK and not a direction, would go nowhere.
+ * Asked for as the board arrives, and again when the [LinkOverlay] that took it goes.
+ */
+@Composable
+fun firstFocus(state: GameState): FocusRequester {
+    val focus = remember { FocusRequester() }
+    LaunchedEffect(state.link == null) { if (state.link == null) focus.requestFocus() }
+    return focus
+}
 
 /**
  * A Pit Pass button: the green ACTION, or with [choice] a white CHOICE with the

@@ -111,7 +111,7 @@ fun RootScreen(game: GameCoordinator) {
             null -> Unit
             GameState.InfoRoute.Info -> InfoScreen(state)
             GameState.InfoRoute.Licenses -> LicensesScreen(state)
-            is GameState.InfoRoute.License -> LicenseTextScreen(page.index)
+            is GameState.InfoRoute.License -> LicenseTextScreen(state, page.index)
         }
 
         // The overlays, in paint order. Each is a conditional insertion, and

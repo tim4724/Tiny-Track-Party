@@ -26,7 +26,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
-import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.geometry.Offset
@@ -43,7 +42,6 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.dp
-import kotlin.math.roundToInt
 
 // Every number below is the web's box at 1920x1080 (`#lobby` in display.css, whose
 // sizes are multiples of `--u`). RAIL and DOCK_Y are the edges of the window the
@@ -111,8 +109,6 @@ fun LobbyScreen(state: GameState) {
         InfoKey(
             Modifier.align(Alignment.TopEnd)
                 .padding(end = Tokens.safeMarginX, top = Tokens.safeMarginY)
-                // Nothing under the link overlay may answer a press.
-                .focusProperties { canFocus = state.link == null }
         ) { state.infoPath = listOf(GameState.InfoRoute.Info) }
     }
 }

@@ -149,14 +149,18 @@ struct RootView: View {
             // goes straight to the lobby.
             //
             // A lobby held over a START is DISABLED, so nothing on it can take
-            // the focus the race's own park is there for. So is one under the link
-            // overlay, whose button is the only thing to press, when it has one.
-            if lobbyComposed {
-                lobby.disabled(state.screen == .race || state.link != nil)
+            // the focus the race's own park is there for. So is EVERY board under
+            // the link overlay, pushed pages included: that overlay holds the
+            // remote (`LinkOverlay`), and a board gets it back when it goes.
+            Group {
+                if lobbyComposed {
+                    lobby.disabled(state.screen == .race)
+                }
+                if state.screen == .race {
+                    raceChrome
+                }
             }
-            if state.screen == .race {
-                raceChrome
-            }
+            .disabled(state.link != nil)
 
             // OVER THE SCREEN SWITCH AND NOT INSIDE A BOARD, which is the whole
             // reason it is here rather than in `raceChrome` where it began. The
@@ -273,6 +277,7 @@ struct RootView: View {
         // Last, on a settled screen: see `Scenarios.settle` for the one thing
         // that cannot be written any earlier.
         await Scenarios.settle(id, to: game)
+        Scenarios.armLink(state)
         Scenarios.ready = true
         shotReady = true
         // For a `simctl launch --console-pty` loop, which cannot see the identifier.
@@ -391,7 +396,13 @@ struct RootView: View {
     /// the same way: a seated party is kept for the return, an empty one ends.
     /// tvOS has no quit gesture to tell the two apart, and a returning TV is
     /// what both most often are.
+    ///
+    /// The stack pops a pushed page itself (`lobby`), but only for a press that
+    /// reaches it, and under the link overlay the focus is outside it.
     private var backAction: (() -> Void)? {
+        if state.link != nil, !state.infoPath.isEmpty {
+            return { state.infoPath.removeLast() }
+        }
         switch TTP.strOrEmpty(ttp_ui_back_effect(state.screen.rawValue,
                                                  state.paused ? 1 : 0,
                                                  game.raceEnded ? 1 : 0)) {
