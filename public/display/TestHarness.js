@@ -140,6 +140,15 @@ function startBenchReadout(scene, track) {
   }, 1000);
 }
 
+// ?seats=mixed: every state a seat can be in. A driver, a ready one, one still
+// choosing, and a dropped seat under the longest name a phone can send.
+const MIXED_SEATS = [
+  { name: 'Mia', host: true, connected: true, ready: false },
+  { name: 'Theo', host: false, connected: true, ready: true },
+  { name: 'Ava', host: false, connected: true, ready: false },
+  { name: 'Maximiliane-Rose', host: false, connected: false, ready: true }
+].map((s, i) => ({ ...s, colorIndex: i, carIndex: i }));
+
 const el = (id) => document.getElementById(id);
 
 // Handling stats for a preview car (undefined when the stats table isn't on the
@@ -346,7 +355,7 @@ export function runDisplayScenario(opts, ctx) {
   // scene has drawn a frame (backdropShow3D's sceneReady gate), so it sits on
   // the diorama on purpose. Default-3D otherwise: a scenario added later
   // previews the production look unless it explicitly opts back on here.
-  const DIORAMA_ONLY = ['welcome', 'device-choice', 'lobby-loading'];
+  const DIORAMA_ONLY = ['welcome', 'device-choice', 'lobby-loading', 'cover'];
   if (!DIORAMA_ONLY.includes(scenario)) {
     // #scene ships .is-dim (opacity 0) — drop BOTH .hidden and .is-dim, else the
     // canvas renders into a fully transparent container (looks like a blank page).
@@ -511,6 +520,12 @@ export function runDisplayScenario(opts, ctx) {
     return;
   }
 
+  if (scenario === 'cover') {
+    show('lobby');   // the board it stands over live
+    el('cover').classList.remove('hidden');
+    return;
+  }
+
   if (scenario === 'lobby-loading') {
     // The mid-boot lobby (a NEW GAME click the engine boot caught): the ticket
     // shows its blank white square + "Loading…", the scan hint is held back —
@@ -561,7 +576,8 @@ export function runDisplayScenario(opts, ctx) {
     const slots = buildSlots(players);
     const hostIdx = hostSlot(slots);
     show('lobby');
-    renderRoster(slots, hostIdx);
+    if (fieldParams.get('seats') === 'mixed') renderSeats(el('players'), MIXED_SEATS);
+    else renderRoster(slots, hostIdx);
     fakeJoin('TEST');
     startAttractDemo(slots);
     showPick(opts.picked ? previewPick(opts.picked) : null);
@@ -3355,8 +3371,11 @@ export function runDisplayScenario(opts, ctx) {
       for (const c of engine.getSnapshot().cars) scene.setCarHud(c.id, c);
       // The cup line a live cup puts up on this track: its place in its cup.
       const cupRace = previewCupRace(track.trackId);
-      showCountdownBanner(cupRace ? { ...COUNTDOWN_STILL, cupRace } : COUNTDOWN_STILL,
-                          scene.cellBoxes());
+      const go = fieldParams.get('beat') === 'go';
+      const still = go ? countdownBeat(0) : COUNTDOWN_STILL;
+      // GO fades from the moment it lands. The card is the moment it lands.
+      if (go) el('countdown').style.animation = 'none';
+      showCountdownBanner(cupRace ? { ...still, cupRace } : still, scene.cellBoxes());
     } else if (kind === 'paused') {
       // Spin the field forward a few seconds so it reads mid-race, freeze it
       // (speed 0 → no wheel dust), then show the pause button + overlay over it.
@@ -3401,7 +3420,8 @@ export function runDisplayScenario(opts, ctx) {
       // Freeze the grid behind the board. Both kinds of board — a single race
       // with a late joiner, and the cup's mid-way break or its podium — are
       // ttp_ui_preview_board_json's, over the bench race launched here.
-      showBoard(previewBoard(kind, track.trackId, players, seedOpt.seed ?? 1));
+      // ?board= names one of its variants (ttp/preview.h), wearing this kind's dressing.
+      showBoard(previewBoard(fieldParams.get('board') || kind, track.trackId, players, seedOpt.seed ?? 1));
     }
     // The bench races the same loop everything else does — that is the point of
     // measuring it — and then runs on under the readout instead of holding a

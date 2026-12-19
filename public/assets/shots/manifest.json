@@ -37,6 +37,16 @@
       "gitSha": "1bc2eb4d"
     },
     {
+      "scenario": "boot-cover",
+      "platform": "web",
+      "file": "web/boot-cover.webp",
+      "w": 1280,
+      "h": 720,
+      "bytes": 10188,
+      "capturedAt": "2026-12-19T13:02:25.680Z",
+      "gitSha": "3789eb25"
+    },
+    {
       "scenario": "countdown",
       "platform": "androidtv",
       "file": "androidtv/countdown.jpg",
@@ -70,6 +80,66 @@
       "bytes": 368482,
       "capturedAt": "2026-12-19T10:45:31.300Z",
       "gitSha": "1bc2eb4d"
+    },
+    {
+      "scenario": "countdown-1p",
+      "platform": "web",
+      "file": "web/countdown-1p.webp",
+      "w": 1280,
+      "h": 720,
+      "bytes": 47706,
+      "capturedAt": "2026-12-19T12:59:32.337Z",
+      "gitSha": "3789eb25"
+    },
+    {
+      "scenario": "countdown-2p",
+      "platform": "web",
+      "file": "web/countdown-2p.webp",
+      "w": 1280,
+      "h": 720,
+      "bytes": 52470,
+      "capturedAt": "2026-12-19T12:59:34.049Z",
+      "gitSha": "3789eb25"
+    },
+    {
+      "scenario": "countdown-3p",
+      "platform": "web",
+      "file": "web/countdown-3p.webp",
+      "w": 1280,
+      "h": 720,
+      "bytes": 73178,
+      "capturedAt": "2026-12-19T12:59:35.805Z",
+      "gitSha": "3789eb25"
+    },
+    {
+      "scenario": "countdown-4p",
+      "platform": "web",
+      "file": "web/countdown-4p.webp",
+      "w": 1280,
+      "h": 720,
+      "bytes": 91348,
+      "capturedAt": "2026-12-19T12:59:37.648Z",
+      "gitSha": "3789eb25"
+    },
+    {
+      "scenario": "countdown-final",
+      "platform": "web",
+      "file": "web/countdown-final.webp",
+      "w": 1280,
+      "h": 720,
+      "bytes": 77494,
+      "capturedAt": "2026-12-19T12:59:39.487Z",
+      "gitSha": "3789eb25"
+    },
+    {
+      "scenario": "countdown-go",
+      "platform": "web",
+      "file": "web/countdown-go.webp",
+      "w": 1280,
+      "h": 720,
+      "bytes": 85296,
+      "capturedAt": "2026-12-19T12:59:41.283Z",
+      "gitSha": "3789eb25"
     },
     {
       "scenario": "disconnected",
@@ -107,6 +177,16 @@
       "gitSha": "1bc2eb4d"
     },
     {
+      "scenario": "final-times",
+      "platform": "web",
+      "file": "web/final-times.webp",
+      "w": 1280,
+      "h": 720,
+      "bytes": 32370,
+      "capturedAt": "2026-12-19T13:02:03.675Z",
+      "gitSha": "3789eb25"
+    },
+    {
       "scenario": "finished",
       "platform": "androidtv",
       "file": "androidtv/finished.webp",
@@ -140,6 +220,46 @@
       "bytes": 55548,
       "capturedAt": "2026-12-19T10:51:22.466Z",
       "gitSha": "1bc2eb4d"
+    },
+    {
+      "scenario": "finished-1p",
+      "platform": "web",
+      "file": "web/finished-1p.webp",
+      "w": 1280,
+      "h": 720,
+      "bytes": 33304,
+      "capturedAt": "2026-12-19T13:01:43.698Z",
+      "gitSha": "3789eb25"
+    },
+    {
+      "scenario": "finished-3p",
+      "platform": "web",
+      "file": "web/finished-3p.webp",
+      "w": 1280,
+      "h": 720,
+      "bytes": 52130,
+      "capturedAt": "2026-12-19T13:01:45.468Z",
+      "gitSha": "3789eb25"
+    },
+    {
+      "scenario": "hud-monster",
+      "platform": "web",
+      "file": "web/hud-monster.webp",
+      "w": 1280,
+      "h": 720,
+      "bytes": 56264,
+      "capturedAt": "2026-12-19T13:01:34.784Z",
+      "gitSha": "3789eb25"
+    },
+    {
+      "scenario": "hud-rocket",
+      "platform": "web",
+      "file": "web/hud-rocket.webp",
+      "w": 1280,
+      "h": 720,
+      "bytes": 64468,
+      "capturedAt": "2026-12-19T13:01:21.362Z",
+      "gitSha": "3789eb25"
     },
     {
       "scenario": "info",
@@ -200,6 +320,46 @@
       "bytes": 31924,
       "capturedAt": "2026-12-19T10:51:30.655Z",
       "gitSha": "1bc2eb4d"
+    },
+    {
+      "scenario": "intermission-1p",
+      "platform": "web",
+      "file": "web/intermission-1p.webp",
+      "w": 1280,
+      "h": 720,
+      "bytes": 30370,
+      "capturedAt": "2026-12-19T13:01:53.700Z",
+      "gitSha": "3789eb25"
+    },
+    {
+      "scenario": "intermission-endless",
+      "platform": "web",
+      "file": "web/intermission-endless.webp",
+      "w": 1280,
+      "h": 720,
+      "bytes": 31600,
+      "capturedAt": "2026-12-19T13:02:18.258Z",
+      "gitSha": "3789eb25"
+    },
+    {
+      "scenario": "intermission-joiner",
+      "platform": "web",
+      "file": "web/intermission-joiner.webp",
+      "w": 1280,
+      "h": 720,
+      "bytes": 34396,
+      "capturedAt": "2026-12-19T13:02:12.069Z",
+      "gitSha": "3789eb25"
+    },
+    {
+      "scenario": "intermission-times",
+      "platform": "web",
+      "file": "web/intermission-times.webp",
+      "w": 1280,
+      "h": 720,
+      "bytes": 28506,
+      "capturedAt": "2026-12-19T13:02:01.771Z",
+      "gitSha": "3789eb25"
     },
     {
       "scenario": "licenses",
@@ -272,6 +432,16 @@
       "gitSha": "1bc2eb4d"
     },
     {
+      "scenario": "lobby-duo",
+      "platform": "web",
+      "file": "web/lobby-duo.webp",
+      "w": 1280,
+      "h": 720,
+      "bytes": 51992,
+      "capturedAt": "2026-12-19T12:59:20.145Z",
+      "gitSha": "3789eb25"
+    },
+    {
       "scenario": "lobby-empty",
       "platform": "androidtv",
       "file": "androidtv/lobby-empty.webp",
@@ -305,6 +475,26 @@
       "bytes": 45772,
       "capturedAt": "2026-12-19T10:45:19.077Z",
       "gitSha": "1bc2eb4d"
+    },
+    {
+      "scenario": "lobby-endless",
+      "platform": "web",
+      "file": "web/lobby-endless.webp",
+      "w": 1280,
+      "h": 720,
+      "bytes": 54954,
+      "capturedAt": "2026-12-19T12:59:27.100Z",
+      "gitSha": "3789eb25"
+    },
+    {
+      "scenario": "lobby-joined",
+      "platform": "web",
+      "file": "web/lobby-joined.webp",
+      "w": 1280,
+      "h": 720,
+      "bytes": 52936,
+      "capturedAt": "2026-12-19T12:59:16.611Z",
+      "gitSha": "3789eb25"
     },
     {
       "scenario": "lobby-loading",
@@ -377,6 +567,16 @@
       "gitSha": "1bc2eb4d"
     },
     {
+      "scenario": "lobby-seats",
+      "platform": "web",
+      "file": "web/lobby-seats.webp",
+      "w": 1280,
+      "h": 720,
+      "bytes": 57998,
+      "capturedAt": "2026-12-19T12:59:30.566Z",
+      "gitSha": "3789eb25"
+    },
+    {
       "scenario": "lobby-tour",
       "platform": "androidtv",
       "file": "androidtv/lobby-tour.webp",
@@ -410,6 +610,16 @@
       "bytes": 55556,
       "capturedAt": "2026-12-19T10:45:25.997Z",
       "gitSha": "1bc2eb4d"
+    },
+    {
+      "scenario": "lobby-track",
+      "platform": "web",
+      "file": "web/lobby-track.webp",
+      "w": 1280,
+      "h": 720,
+      "bytes": 56128,
+      "capturedAt": "2026-12-19T12:59:23.619Z",
+      "gitSha": "3789eb25"
     },
     {
       "scenario": "monster",
@@ -482,6 +692,26 @@
       "gitSha": "1bc2eb4d"
     },
     {
+      "scenario": "paused-1p",
+      "platform": "web",
+      "file": "web/paused-1p.webp",
+      "w": 1280,
+      "h": 720,
+      "bytes": 30802,
+      "capturedAt": "2026-12-19T13:01:36.576Z",
+      "gitSha": "3789eb25"
+    },
+    {
+      "scenario": "paused-3p",
+      "platform": "web",
+      "file": "web/paused-3p.webp",
+      "w": 1280,
+      "h": 720,
+      "bytes": 37414,
+      "capturedAt": "2026-12-19T13:01:38.400Z",
+      "gitSha": "3789eb25"
+    },
+    {
       "scenario": "podium",
       "platform": "androidtv",
       "file": "androidtv/podium.webp",
@@ -515,6 +745,56 @@
       "bytes": 34216,
       "capturedAt": "2026-12-19T10:51:36.759Z",
       "gitSha": "1bc2eb4d"
+    },
+    {
+      "scenario": "podium-1p",
+      "platform": "web",
+      "file": "web/podium-1p.webp",
+      "w": 1280,
+      "h": 720,
+      "bytes": 34320,
+      "capturedAt": "2026-12-19T13:01:59.854Z",
+      "gitSha": "3789eb25"
+    },
+    {
+      "scenario": "podium-crowded",
+      "platform": "web",
+      "file": "web/podium-crowded.webp",
+      "w": 1280,
+      "h": 720,
+      "bytes": 43414,
+      "capturedAt": "2026-12-19T13:02:24.470Z",
+      "gitSha": "3789eb25"
+    },
+    {
+      "scenario": "race-1p",
+      "platform": "web",
+      "file": "web/race-1p.webp",
+      "w": 1280,
+      "h": 720,
+      "bytes": 29622,
+      "capturedAt": "2026-12-19T13:00:04.020Z",
+      "gitSha": "3789eb25"
+    },
+    {
+      "scenario": "race-2p",
+      "platform": "web",
+      "file": "web/race-2p.webp",
+      "w": 1280,
+      "h": 720,
+      "bytes": 38938,
+      "capturedAt": "2026-12-19T13:00:27.210Z",
+      "gitSha": "3789eb25"
+    },
+    {
+      "scenario": "race-3p",
+      "platform": "web",
+      "file": "web/race-3p.webp",
+      "w": 1280,
+      "h": 720,
+      "bytes": 59986,
+      "capturedAt": "2026-12-19T13:00:43.532Z",
+      "gitSha": "3789eb25"
     },
     {
       "scenario": "race-backyard",
@@ -797,6 +1077,26 @@
       "gitSha": "1bc2eb4d"
     },
     {
+      "scenario": "reconnect-2p",
+      "platform": "web",
+      "file": "web/reconnect-2p.webp",
+      "w": 1280,
+      "h": 720,
+      "bytes": 49536,
+      "capturedAt": "2026-12-19T13:01:40.193Z",
+      "gitSha": "3789eb25"
+    },
+    {
+      "scenario": "reconnect-3p",
+      "platform": "web",
+      "file": "web/reconnect-3p.webp",
+      "w": 1280,
+      "h": 720,
+      "bytes": 63418,
+      "capturedAt": "2026-12-19T13:01:41.966Z",
+      "gitSha": "3789eb25"
+    },
+    {
       "scenario": "reconnect-solo",
       "platform": "androidtv",
       "file": "androidtv/reconnect-solo.webp",
@@ -902,6 +1202,26 @@
       "gitSha": "1bc2eb4d"
     },
     {
+      "scenario": "results-1p",
+      "platform": "web",
+      "file": "web/results-1p.webp",
+      "w": 1280,
+      "h": 720,
+      "bytes": 26368,
+      "capturedAt": "2026-12-19T13:01:47.579Z",
+      "gitSha": "3789eb25"
+    },
+    {
+      "scenario": "results-dnf",
+      "platform": "web",
+      "file": "web/results-dnf.webp",
+      "w": 1280,
+      "h": 720,
+      "bytes": 27878,
+      "capturedAt": "2026-12-19T13:02:05.864Z",
+      "gitSha": "3789eb25"
+    },
+    {
       "scenario": "rocket",
       "platform": "androidtv",
       "file": "androidtv/rocket.jpg",
@@ -935,6 +1255,16 @@
       "bytes": 276089,
       "capturedAt": "2026-12-19T10:49:28.919Z",
       "gitSha": "1bc2eb4d"
+    },
+    {
+      "scenario": "type-proof",
+      "platform": "web",
+      "file": "web/type-proof.webp",
+      "w": 1280,
+      "h": 720,
+      "bytes": 19742,
+      "capturedAt": "2026-12-19T13:02:26.721Z",
+      "gitSha": "3789eb25"
     },
     {
       "scenario": "welcome",
