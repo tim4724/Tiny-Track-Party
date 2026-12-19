@@ -11,6 +11,22 @@ const { test, expect, openDisplay, joinController, startRace, waitForRacing, vis
 
 const BEACH = ['tidepool', 'cove', 'driftwood', 'riptide']; // CUPS order (race 1..4)
 
+// Hold the next build at the renderer boundary so the test can advance
+// or leave while the assets are still arriving, even on a warm cache.
+async function delayBuild(page, track) {
+  await page.evaluate(track => {
+    const display = window.__scene.display;
+    const build = display.setTrack.bind(display);
+    display.setTrack = async (id, ...args) => {
+      if (id === track) {
+        display.setTrack = build;
+        await new Promise(resolve => { window.__resumeBuild = resolve; });
+      }
+      return build(id, ...args);
+    };
+  }, track);
+}
+
 test('the display lap override applies to every race in an unlocked Playroom Cup', async ({ page, browser }) => {
   await page.addInitScript(() => { window.__intermissionMs = 60000; });
   const roomCode = await openDisplay(page, 'unlockAll=1&laps=1');
@@ -61,30 +77,49 @@ test('a cup chains through all 4 races to the podium (host advancing early)', as
   // Baseline for the in-loop guard below: the cell HUD is up in race 1.
   await expect(page.locator('.cell-label').first()).toBeVisible();
 
+  // Record scene builds after the first launch, including the ones hidden
+  // behind the intermission. Reusing an unchanged roster costs no second build.
+  await page.evaluate(() => {
+    const display = window.__scene.display;
+    const build = display.setTrack.bind(display);
+    window.__trackBuilds = [];
+    display.setTrack = (id, ...args) => {
+      window.__trackBuilds.push(id);
+      return build(id, ...args);
+    };
+  });
+
   // Races 1-3: finish → intermission board on both screens → host taps "Next race".
   for (let race = 1; race <= 3; race++) {
+    if (race === 2) await delayBuild(page, BEACH[race]);
     await finishHumans(page);
     await inResults(page);
     await expect(page.locator('#results-sub')).toContainText(`Race ${race} of 4`);
     await expect(page.locator('#results-next')).toContainText(BEACH[race].charAt(0).toUpperCase() + BEACH[race].slice(1));
     await expect(alice.locator('#newgame-btn')).toHaveText('Next race ▸');
     await expect(bob.locator('#result-wait')).toContainText('starting soon');
-    // Both phones preview the actual next circuit while the TV is
-    // still showing the race order. Let the first tally land on the TV.
+    // Cover a completed build, a slow build and a tap before preparation.
     const art = new RegExp('/pit-pass/tracks/' + BEACH[race] + '\\.webp$');
     for (const phone of [alice, bob]) {
       await expect(phone.locator('#result-next img')).toHaveAttribute('src', art);
     }
     if (race === 1) {
       await expect(page.locator('#results-feature img')).toHaveAttribute('src', art, { timeout: 15000 });
+      await expect(page.locator('#results-newgame #results-next-secs')).toBeVisible({ timeout: 15000 });
+      await page.waitForFunction(id => window.__scene.track.id === id && window.__scene.sceneBuilt(), BEACH[race]);
+      expect(await page.evaluate(() => window.__net.trackId)).toBe(BEACH[race - 1]);
+      await expect(page.locator('#results')).toBeVisible();
+    } else if (race === 2) {
+      await page.waitForFunction(() => !!window.__resumeBuild);
     }
-    // The board stands over the race just run, still driving its victory laps
-    // (ttp_coast), not over a preview of the next circuit: that one is meshed
-    // at the chained start, under a still (main.js prepareNextTrack).
-    expect(await page.evaluate(() => window.__scene._track.id)).toBe(BEACH[race - 1]);
     await alice.click('#newgame-btn');
+    if (race === 2) {
+      await page.waitForFunction(id => window.__net.trackId === id, BEACH[race]);
+      await page.evaluate(() => window.__resumeBuild());
+    }
     await waitForRacing(page);
     expect(await page.evaluate(() => window.__net.trackId)).toBe(BEACH[race]);
+    expect(await page.evaluate(() => window.__trackBuilds)).toEqual(BEACH.slice(1, race + 1));
     expect(await page.evaluate(() => window.__scene._track.id)).toBe(BEACH[race]);
     await expect(cupLine).toHaveText(race === 3 ? 'Final race' : `Race ${race + 1} of 4`);
     // The cell HUD (name/item/place/lap) must come back in EVERY chained race.
@@ -268,6 +303,7 @@ test('the host leaves a cup from the intermission, after confirming', async ({ p
   await startRace(alice, [bob]);
   await waitForRacing(page);
 
+  await delayBuild(page, BEACH[1]);
   await finishHumans(page);
   await inResults(page);
   // Only the host is offered the way out.
@@ -280,9 +316,12 @@ test('the host leaves a cup from the intermission, after confirming', async ({ p
   await expect(alice.locator('#leavecup-overlay')).toBeHidden();
   expect(await page.evaluate(() => window.__series() && window.__series().raceIndex)).toBe(0);
 
+  await page.waitForFunction(() => !!window.__resumeBuild);
   await alice.click('#leavecup-btn');
   await alice.click('#leavecup-confirm');
   await page.waitForFunction(() => window.__net.roomState === 'lobby', null, { timeout: 10000 });
+  await page.evaluate(() => window.__resumeBuild());
+  await page.waitForFunction(id => window.__scene.track.id === id && window.__scene.sceneBuilt(), BEACH[0]);
   expect(await page.evaluate(() => window.__series())).toBe(null);
   await expect(alice.locator(visible('#lobby'))).toBeVisible();
   await expect(bob.locator(visible('#lobby'))).toBeVisible();
@@ -311,8 +350,7 @@ test('Random runs an endless series of drawn tracks until the host ends it', asy
   await inResults(page);
   // Endless intermission: numbered but not "of N", always a next draw on deck.
   await expect(page.locator('#results-sub')).toHaveText('Random · Race 1');
-  // The footer is held until the points finish counting. Give the reveal
-  // the same budget as the final podium under software rendering.
+  // The track caption arrives with the miniature.
   await expect(page.locator('#results-next')).toBeVisible({ timeout: 20000 });
   await expect(alice.locator('#newgame-btn')).toHaveText('Next race ▸');
 

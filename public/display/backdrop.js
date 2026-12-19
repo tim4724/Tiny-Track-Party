@@ -106,11 +106,15 @@ export function crossfadeBackdrop(stage, mid, { show3D, stillValid }) {
   }));
 }
 
-// Into a cup's next race: freeze the finished race as a still, blurred the way
-// the standings board's frost washed it, start `swap` underneath it NOW, and
-// dissolve the still once the swap lands. Unlike the lobby's crossfade above
-// the swap is never deferred or dropped (the chained start needs the next
-// circuit built whatever happens), so the still is a cover, never a gate.
+// The miniature loads with the board. The 3D scene waits until the tally
+// and button animation are done. Leave same-track restarts to rebuild().
+export function prepareUnderResults(stage, next) {
+  if (!next || stage.track === next || !stage.sceneBuilt()) return;
+  stage.prepare(next, { underResults: true }).catch(error => console.warn('[stage] next track preparation failed', error));
+}
+
+// The still can already be saved and the next track built. An early advance
+// takes the snapshot now. Either way, fade it when the build finishes.
 export function dissolveInto(stage, swap) {
   const sc = el('scene');
   const old = el('scene-snap'); if (old) old.remove();

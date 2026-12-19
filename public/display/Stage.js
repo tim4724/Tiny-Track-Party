@@ -541,6 +541,7 @@ export class Stage {
   // slot, so callers that hold a still over the swap (the lobby crossfade) await
   // this.
   async setTrack(track) {
+    this._prepared = null;
     this._track = track;
     // Which biome this track wears. The RULES are C++ (a track resolves through
     // its cup, an unmapped cup falls back to grass); the only thing decided here
@@ -687,21 +688,18 @@ export class Stage {
     return !this._rebuilding && !!(this.display && this.display.built);
   }
 
-  // Mesh a track AHEAD of the race that will run on it, and promise the next
-  // rebuild() that what comes out is already at its opening state — so the
-  // launch does not rebuild its field a second time under the countdown. See
-  // prepareNextTrack() in main.js for why a cup's chained start wants that.
-  //
-  // A ONE-SHOT TOKEN, not a "is the scene clean" flag, because that question
-  // cannot be answered from this class: the finished race's session is still
-  // bound all through the intermission, and the next one binds before the
-  // prepared build has even landed. The promise is instead consumed by the very
-  // next rebuild() and dropped the moment anything else takes the scene
-  // (bindSession — a lobby demo, a harness scenario) so it can never be spent
-  // on a scene that has since been driven on.
-  prepare(track) {
-    this._prepared = true;
-    return this.setTrack(track);
+  // Once the standings are static, save the outgoing frame for the dissolve
+  // and detach the old session. Its cars must never run on the next track.
+  // An early tap can still start a build at launch. A tap during a build
+  // shares the same promise and the normal countdown gate waits for it.
+  prepare(track, { underResults = false } = {}) {
+    if (this._prepared?.track === track) return this._prepared.ready;
+    if (this.track === track) return Promise.resolve(); // a repeat still needs a fresh field
+    const still = underResults ? this.snapshot() : null;
+    if (underResults) this.bindSession(0);
+    const ready = this.setTrack(track);
+    this._prepared = { track, still, ready };
+    return ready;
   }
 
   // Force a rebuild even when the roster comes out identical — a new race on
@@ -712,7 +710,7 @@ export class Stage {
   // same track the engine keeps the static scene and rebuilds only the field.
   rebuild() {
     const prepared = this._prepared;
-    this._prepared = false;
+    this._prepared = null;
     if (!prepared) this._sceneSig = this._rosterSig = null;
     return this._rebuild();
   }
@@ -721,7 +719,7 @@ export class Stage {
   // Someone else taking the scene (the lobby demo, a harness scenario) drops any
   // unspent prepare() promise — those cars lay rubber and kick cones on it.
   bindSession(handle) {
-    if (handle) this._prepared = false;
+    if (handle) this._prepared = null;
     if (this.display) this.display.bind(handle || 0);
   }
 
@@ -1195,6 +1193,7 @@ export class Stage {
   // THIS task, because a WebGL drawing buffer is cleared the moment the browser
   // composites and a readback of an idle canvas comes back black.
   snapshot() {
+    if (this._prepared) return this._prepared.still;
     if (!this.display) return null;
     // A crossfade copies only the canvas, without the map layer. Let the
     // renderer include its own dividers in that one frozen frame.
@@ -1588,6 +1587,9 @@ export class Stage {
     // bake the hidden scene's last drawn frame landed is written while nobody is
     // watching, not under the fade that reveals it.
     this.display.writeReadyBlobs();
+    // The results board is opaque. Keep the simulation and its timers
+    // running above, but leave the prepared scene untouched until launch.
+    if (this._prepared) { this._scheduleNext(); return; }
     if (this._undrawn || hiddenIdle) {
       // Everything a frame does before the GPU — the sim above, the bookkeeping, the
       // renderer's own state — and no draw. See setUndrawn.

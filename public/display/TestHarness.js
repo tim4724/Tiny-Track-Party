@@ -24,8 +24,8 @@ import { renderSeats, renderLobbyPick, renderCupShelf } from './lobbySeats.js';
 // these previews from drifting — this file used to carry a second implementation
 // of both in template literals, and the lobby's twin had already drifted to a
 // screen that no longer existed by the time anyone noticed.
-import { renderResults, hideResults, showCountdownBanner } from './raceOverlays.js';
-import { dissolveInto } from './backdrop.js';
+import { renderResults, hideResults, showCountdownBanner, updateNextRace } from './raceOverlays.js';
+import { dissolveInto, prepareUnderResults } from './backdrop.js';
 import { holdRaceChrome, revealRaceChrome } from './chrome.js';
 import { previewCup } from './PreviewCup.js';
 import { resultsView, intermissionSecs, previewBoard, previewProgress, progressLoad, catalogue, cupSlot } from './NativeUiModel.js';
@@ -308,7 +308,8 @@ export function runDisplayScenario(opts, ctx) {
 
   // Both the staged boards and the scored chain use the live model and
   // renderer, starting on the race result before any standings or podium.
-  const showBoard = (board, track = ctx.track) => renderResults(resultsView(board, { intermissionMs: intermissionMs() }), COLORS, null,
+  const showBoard = (board, track = ctx.track, settled = null) => renderResults(
+    resultsView(board, { intermissionMs: intermissionMs() }), COLORS, settled,
     { track, cars: ctx.scene.cars, nextTrackId: board.series?.nextTrackId });
 
   // The gallery uses the same cup list and room model as the live display.
@@ -3082,7 +3083,8 @@ export function runDisplayScenario(opts, ctx) {
         el('race').removeAttribute('data-auto-hide');
         holdRaceChrome();
         const scored = series.finish(results, intermissionMs());
-        showBoard(scored, entry(cup.tracks[leg]));
+        const next = entry(scored.series.nextTrackId);
+        showBoard(scored, entry(cup.tracks[leg]), () => prepareUnderResults(scene, next));
         phase = scored.series.final ? 'podium' : 'board';
         phaseMs = 0;
       }
@@ -3092,20 +3094,6 @@ export function runDisplayScenario(opts, ctx) {
         leg++;
         dissolveInto(scene, () => scene.prepare(entry(cup.tracks[leg])));
         launch();
-      }
-
-      // The board's "starting in N…", ticked exactly as the live shell ticks it
-      // (main.js renderIntermissionCountdown): a fresh ceil off the ui model
-      // every beat rather than a counter this side decrements, so it cannot
-      // drift and it cannot disagree with the live footer.
-      //
-      // Off the FRAME clock, not main.js's setInterval, for the reason every
-      // other clock in this preview is: a gallery card's pause has to freeze the
-      // footer along with the picture, and an interval would march on behind a
-      // still. Keep ticking the same span while the race results hide it.
-      function tickNextSecs(remainMs) {
-        const secs = el('results-next-secs');
-        if (secs) secs.textContent = String(intermissionSecs(remainMs, 0));
       }
 
       const log = raceLog();
@@ -3186,10 +3174,10 @@ export function runDisplayScenario(opts, ctx) {
         }
         if (phase === 'board') {
           // The board sits for the layer's own budget, which is also the number
-          // it is at that moment printing in its "starting in N…" footer.
+          // displayed in the Next race button after the points land.
           phaseMs += ms;
           const remain = intermissionMs() - phaseMs;
-          tickNextSecs(remain);
+          updateNextRace(intermissionSecs(remain, 0));
           if (remain <= 0) { advance(); return; }
           engine.coast(ms);                                   // the curtain call
           return;

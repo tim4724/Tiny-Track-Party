@@ -50,6 +50,8 @@ test('chain plays welcome, lobby and four scored races before restarting from th
     if (i < 3) {
       await expect(page.locator('#results-title')).toHaveText('Standings');
       await expect(page.locator('#results-next b')).toHaveText(new RegExp(tracks[i + 1], 'i'));
+      // The next circuit has already been built behind the visible board.
+      expect(await page.evaluate(() => window.__scene.track.id)).toBe(tracks[i + 1]);
       expect(await step(page, 150)).toBe('race');
     }
   }

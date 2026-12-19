@@ -105,7 +105,7 @@ const SUB_COPY = {
   cup_race: (v) => `${v.cupName} · Race ${v.race}`,          // endless: no "of N"
   cup_race_of: (v) => `${v.cupName} · Race ${v.race} of ${v.of}`
 };
-const NEWGAME_COPY = { next_race: 'Next race ▸', new_game: 'New Game' };
+const NEWGAME_COPY = { next_race: 'Next race', new_game: 'New Game' };
 
 // The phase-2 timings, as fractions of the model's phase-1 hold. Proportional
 // rather than fixed because racePhaseMs is itself scaled off the intermission
@@ -123,9 +123,8 @@ let phaseTimer = null;
 let countTimer = null;
 let settledCb = null;
 
-// Notify the phones only once the cup board has replaced the race results.
-// Capture models at the flag. By the time the standings are revealed the
-// renderer may already be preparing the following circuit.
+// Capture the field at the flag. The settled callback prepares the next
+// circuit mid-cup or tells the phones the winner has been revealed.
 export function renderResults(view, colors, onSettled, { cars, track, nextTrackId } = {}) {
   const models = new Map();
   if (cars) for (const [id, car] of cars) models.set(String(id), car.carIndex);
@@ -140,7 +139,6 @@ export function renderResults(view, colors, onSettled, { cars, track, nextTrackI
   paintNext(v);
   paintPhase(v, colors, v.twoPhase ? v.raceRows : v.listRows,
              v.twoPhase ? v.raceTitleKey : v.titleKey);
-  el('results-newgame').textContent = NEWGAME_COPY[v.newGameKey];
   root.classList.remove('hidden');
   if (v.twoPhase) phaseTimer = setTimeout(() => showCup(v, colors), v.racePhaseMs);
 }
@@ -175,6 +173,7 @@ function paintPhase(v, colors, rows, titleKey) {
   list.style.setProperty('--result-rows', Math.max(1, rows.length));
   rows.forEach((row, i) => list.appendChild(buildRow(row, colors, i, v)));
   feature(v, rows, titleKey);
+  el('results-next').classList.toggle('is-held', v.intermission && titleKey !== 'standings');
 }
 
 // The entrance stagger is set here rather than by :nth-child in the CSS — see
@@ -268,8 +267,11 @@ function fillTrail(trail, row, podium) {
   const lap = row.finished ? `${row.time.toFixed(1)}s` : 'DNF';
   const cup = row.kind === 'points';
   const time = cell('res-time', cup ? '' : lap);
+  // The final skips the separate tally. Show what the last race earned
+  // next to its time, leaving the full cup totals for the podium.
+  const finalGain = podium && row.gained ? `+${row.gained} pts` : '';
   const gain = cell('res-gain' + (cup && !row.gained ? ' is-zero' : ''),
-                    cup ? `+${row.gained || 0}` : '');
+                    cup ? `+${row.gained || 0}` : finalGain);
   // The total is on screen from the standings phase's FIRST frame, holding the
   // value the row came in with, because a number that appears in the same beat
   // that changes it has no before state to read. tally() writes this cell and
@@ -285,23 +287,29 @@ function fillTrail(trail, row, podium) {
   trail.append(...(cup ? [time, gain, pts] : [gain, pts, time]));
 }
 
-// Build this once so the live countdown keeps ticking through the phase
-// change. Reserve its space until the standings finish moving.
+// Keep the full button and track caption in the layout for both beats.
+// The caption appears with the miniature. Only the timer waits for the tally.
 function paintNext(v) {
+  const button = el('results-newgame');
+  button.textContent = NEWGAME_COPY[v.newGameKey];
+  button.classList.remove('is-counting');
   const next = el('results-next');
   next.classList.toggle('hidden', !v.intermission);
-  next.classList.toggle('is-held', v.intermission);
-  if (!v.next) {
-    next.replaceChildren();
-    return;
-  }
-  next.textContent = 'Next up: ';
-  const b = document.createElement('b');
-  b.textContent = v.next.trackName;
+  next.replaceChildren();
+  if (!v.next) return;
+  const name = document.createElement('b');
+  name.textContent = v.next.trackName;
+  next.append('Next up: ', name);
   const secs = document.createElement('span');
   secs.id = 'results-next-secs';
-  secs.textContent = String(v.next.secs);
-  next.append(b, ' · starting in ', secs, '…');
+  secs.textContent = v.next.secs + 's';
+  button.append(' ', secs);
+}
+
+export function updateNextRace(seconds) {
+  const secs = el('results-next-secs');
+  const text = seconds + 's';
+  if (secs && secs.textContent !== text) secs.textContent = text;
 }
 
 // The second board replaces the race order in a short fade. Only the
@@ -442,8 +450,10 @@ function settle(live) {
     li.style.transition = '';
     li.querySelector('.res-gain')?.classList.add('is-spent');
   }
-  el('results-next').classList.remove('is-held');
-  notifySettled();
+  el('results-newgame').classList.add('is-counting');
+  // Give the final totals and button time to paint before any synchronous
+  // renderer work. An early advance cancels this with the other phase timers.
+  phaseTimer = setTimeout(notifySettled, 250);
 }
 
 // Stagger both sides of the podium. CSS owns motion and stops it when

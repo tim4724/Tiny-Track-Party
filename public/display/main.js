@@ -19,9 +19,9 @@ import { RaceAudio } from './Audio.js';
 import { bootEngine, trackEntry, progressChooser } from './boot.js';
 // The two race-screen overlays, painting model answers; the gallery previews
 // drive these same functions so a preview cannot drift from live play.
-import { showCountdownBanner, renderResults, hideResults } from './raceOverlays.js';
+import { showCountdownBanner, renderResults, hideResults, updateNextRace } from './raceOverlays.js';
 // The lobby's 3D backdrop: reveal + the track→track crossfade state machine.
-import { setBackdrop3D, crossfadeBackdrop, dissolveInto } from './backdrop.js';
+import { setBackdrop3D, crossfadeBackdrop, dissolveInto, prepareUnderResults } from './backdrop.js';
 // TV-surface furniture with no stake in the race: the auto-hiding chrome, the
 // fullscreen toggle, the copy toast. Importing this module installs them.
 import { revealRaceChrome, holdRaceChrome, enterFullscreen, showToast, copyText } from './chrome.js';
@@ -550,7 +550,7 @@ const pushHeldItems = () => {
 // never hang on a build that will not arrive.
 let pendingCountdown = null;
 let fastForwarding = false; // hold the picture and suppress live effects through the final batch
-let raceEnded = false;      // race over → the field coasts behind the (translucent) results overlay until the next race
+let raceEnded = false;      // race over → the session coasts until the next race
 let debugSolo = null;       // DEBUG ?solo=1 keyboard player (null in normal play); see DebugSolo.js
 
 scene.onFrame = (dt) => {
@@ -872,7 +872,7 @@ let resultsTimer = null;        // the finish flourish: the timer that ends it
 let flourishing = false;
 let seriesTimer = null;         // auto-advance timeout (armed per intermission)
 let seriesDeadline = 0;         // when it fires — the countdown label reads this
-let intermissionTicker = null;  // ½ s "starting in N…" refresh
+let intermissionTicker = null;  // ½ s Next race button refresh
 
 // Seat grid + headline live in lobbySeats.js (shared with the gallery preview).
 //
@@ -1242,24 +1242,8 @@ function clearSeriesTimers() {
   clearInterval(intermissionTicker); intermissionTicker = null;
 }
 
-// Mesh the cup's next circuit at the chained start, under cover. The board
-// stays on the race that was just run (it coasts behind the glass) rather than
-// on a turntable of the next one, so the swap waits for the advance: the
-// finished race freezes into a still blurred like the board, the board goes,
-// the launch's countdown is held on the scene settling (armCountdown), and the
-// still dissolves into the new grid once the build lands.
-//
-// It is also the only place the chained start's circuit reaches the scene: the
-// advance's track-change re-aims `track` outside the lobby, where selectTrack
-// does not build, and the launch's reset-scene-cars rebuilds whatever circuit
-// the scene holds. The field is the same one the launch will build (the AI fill
-// is a function of the connected humans, not of the race seed), so that rebuild
-// re-adds the same roster onto the prepared scene and falls out as a no-op. If
-// a player joins or leaves in the meantime the roster moves, the launch
-// rebuilds, and we are back to the old behaviour rather than a wrong scene.
-//
-// WHICH circuit is next is the series', never guessed here, and it has to be
-// read BEFORE the advance walk, which moves the series on.
+// Reuse the track prepared under the standings, or start it now if the
+// host advanced early. The next launch still reconciles roster changes.
 function prepareNextTrack(next) {
   if (!(next && built.has(next))) return;
   dissolveInto(scene, () => scene.prepare(built.get(next)));
@@ -1308,11 +1292,10 @@ function intermissionMs() { return window.__intermissionMs || flow.intermissionM
 // above — banking the points BEFORE the board goes out, and arming the
 // intermission only mid-cup, are the layer's order.
 
-// Tick the intermission's "starting in N…" against the auto-advance deadline
+// Tick the Next race button against the auto-advance deadline
 // (a fresh ceil each beat instead of a decrementing counter, so it can't drift).
 function renderIntermissionCountdown() {
-  const secs = el('results-next-secs');
-  if (secs) secs.textContent = String(ui.intermissionSecs(seriesDeadline, Date.now()));
+  updateNextRace(ui.intermissionSecs(seriesDeadline, Date.now()));
 }
 
 // The results overlay, painted by raceOverlays.js. WHICH dressing (single race,
@@ -1331,8 +1314,10 @@ function showResults() {
   // stamp only on the last race, when the display reveals the cup winner.
   // Republish then so every phone switches to the cup at the same time.
   const nextTrackId = view.intermission ? flow.seriesState(net.flow.handle)?.nextTrack : null;
-  renderResults(view, CAR_COLORS,
-                () => { if (ui.settleStandings(net.flow.handle)) net.syncState(); }, { cars: scene.cars, track, nextTrackId });
+  renderResults(view, CAR_COLORS, () => {
+    if (ui.settleStandings(net.flow.handle)) net.syncState();
+    if (view.intermission) prepareUnderResults(scene, built.get(nextTrackId));
+  }, { cars: scene.cars, track, nextTrackId });
 }
 
 function returnToLobby() {

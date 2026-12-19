@@ -49,6 +49,8 @@ async function recordFirstPaint(page) {
       const title = document.getElementById('results-title').textContent;
       if (window.__boardTitles.at(-1) !== title) window.__boardTitles.push(title);
       if (title === 'Standings' && !window.__heldLayout) {
+        window.__nextDuringTally = ['results-next', 'results-next-secs'].map(id =>
+          getComputedStyle(document.getElementById(id)).visibility);
         window.__heldLayout = ['results-title', 'results-feature', 'results-next', 'results-newgame']
           .map(id => document.getElementById(id).offsetTop);
       }
@@ -154,16 +156,17 @@ test('gallery cup intermission: the race board becomes the cup table', async ({ 
   await expect(page.locator('#results-list li .res-time')).toHaveCount(8);
   await expect(page.locator('#results-list li .res-time')).toHaveText(['', '', '', '', '', '', '', '']);
   await expect(page.locator('#results-list li .res-gain.is-spent')).toHaveCount(8);
-  // The footer names the next circuit and counts down to the auto-advance. The
-  // seconds come from the engine's own intermission budget, so pin the shape
-  // rather than the number.
-  expect(await boardText(page, 'results-next')).toMatch(/Next up:.+starting in \d+…/);
+  // The caption arrives with the miniature. Seconds appear in the same
+  // button only once the rows have landed.
+  expect(await page.evaluate(() => window.__nextDuringTally)).toEqual(['visible', 'hidden']);
+  await expect(page.locator('#results-next')).toHaveText('Next up: Driftwood');
   await expect(page.locator('#results-next')).toBeVisible();
+  await expect(page.locator('#results-newgame #results-next-secs')).toBeVisible();
   // Neither reset the live timer nor shift the left column on reveal.
   expect(await page.evaluate(() => window.__countdownNode === document.getElementById('results-next-secs'))).toBe(true);
   expect(await page.evaluate(() => ['results-title', 'results-feature', 'results-next', 'results-newgame']
     .map(id => document.getElementById(id).offsetTop))).toEqual(await page.evaluate(() => window.__heldLayout));
-  await expect(page.locator('#results-newgame')).toHaveText('Next race ▸');
+  await expect(page.locator('#results-newgame')).toHaveText(/^Next race\s*\d+s$/);
   // Every racer is still on the board — the phases re-order the SAME rows.
   await expect(page.locator('#results-list li')).toHaveCount(8);
   // AND THE BOARD NEVER RESIZED. The two phases lay out the same cells at the
@@ -185,6 +188,7 @@ test('gallery cup podium: the last race goes straight to the winner with final s
   expect(p1.title).toBe('');
   expect(p1.subHidden).toBe(false);
   expect(p1.podium).toBe(false);
+  expect(p1.rows.every(row => /\+\d+ pts/.test(row))).toBe(true);
 
   // The CHAMPS header needs series.final — the flag the harness has to spell right.
   await page.waitForFunction(
@@ -206,6 +210,8 @@ test('gallery cup podium: the last race goes straight to the winner with final s
   });
   expect(centre.offset).toBeLessThan(1);
   expect(centre.trophy).toBe('none');
+  expect(await page.locator('#results-list [class*="is-medal-"]').evaluateAll(steps =>
+    steps.map(step => getComputedStyle(step, '::after').content))).toEqual(['none', 'none', 'none']);
   // The WHOLE field stands on the podium board. The old shape lifted the top
   // three onto steps and started the list at index 3 of the raw order, which
   // dropped a racer off both whenever a joining row sat in the first three.
