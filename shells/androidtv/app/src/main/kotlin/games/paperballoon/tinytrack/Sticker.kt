@@ -272,10 +272,13 @@ fun firstFocus(state: GameState): FocusRequester {
     return focus
 }
 
+/** The web's `btn--navy`, `btn--brand`, `btn--ghost` and `btn--danger`. */
+enum class PitTone { NAVY, GREEN, CHOICE, DANGER }
+
 /**
- * A Pit Pass button: the green ACTION, or with [choice] a white CHOICE with the
- * hairline edge. With [fill] it is HELD, the pale ground of "Next race" under a
- * [pitFill]; hand it a progress of 0 until the board has settled.
+ * A Pit Pass button: the navy ACTION, the green "Next race", a white CHOICE with the
+ * hairline edge, or the red one that ends something. A green one with [fill] is HELD,
+ * pale under a [pitFill]; hand it a progress of 0 until the board has settled.
  *
  * The caller sizes it. Focus is [pitFocusRing], and a focused choice also takes
  * the `sky` wash, which is its pressed look as well: a remote only presses what
@@ -286,7 +289,7 @@ fun PitButton(
     title: String,
     modifier: Modifier = Modifier,
     size: Float = 33.4f,
-    choice: Boolean = false,
+    tone: PitTone = PitTone.NAVY,
     fill: (() -> Float)? = null,
     onClick: () -> Unit,
 ) {
@@ -297,16 +300,17 @@ fun PitButton(
     val shape = RoundedCornerShape(PIT_BUTTON_RADIUS)
     // `filter: brightness(0.9)` on a pressed action.
     fun shade(c: Color) = if (pressed) c.mix(0.9f, Color.Black) else c
-    val face = when {
-        choice -> if (hasFocus) Tokens.pit.sky else Color.White
-        fill != null -> shade(Tokens.pit.role("held-action"))
-        else -> shade(Tokens.pit.brand)
+    val face = when (tone) {
+        PitTone.NAVY -> shade(Tokens.pit.ink)
+        PitTone.GREEN -> shade(if (fill != null) Tokens.pit.role("held-action") else Tokens.pit.brand)
+        PitTone.CHOICE -> if (hasFocus) Tokens.pit.sky else Color.White
+        PitTone.DANGER -> shade(Tokens.pit.danger)
     }
     Box(
         modifier
             .pitFocusRing(hasFocus, PIT_BUTTON_RADIUS)
             .background(face, shape)
-            .then(if (choice) Modifier.border(pitEdge, Tokens.pit.hairline, shape) else Modifier)
+            .then(if (tone == PitTone.CHOICE) Modifier.border(pitEdge, Tokens.pit.hairline, shape) else Modifier)
             .then(if (fill != null) Modifier.pitFill(shade(Tokens.pit.brand), fill) else Modifier)
             .onFocusChanged { hasFocus = it.isFocused }
             .clickable(interactionSource = interaction, indication = null, onClick = onClick),
@@ -314,10 +318,11 @@ fun PitButton(
     ) {
         PitText(
             title, size, 1000, tracking = size * -0.025f, line = 1.1f,
-            color = when {
-                !choice -> Tokens.pit.role("action-ink")
-                hasFocus -> Tokens.pit.turnInk
-                else -> Tokens.pit.ink
+            color = when (tone) {
+                PitTone.NAVY -> Color.White
+                PitTone.GREEN -> Tokens.pit.role("action-ink")
+                PitTone.CHOICE -> if (hasFocus) Tokens.pit.turnInk else Tokens.pit.ink
+                PitTone.DANGER -> Tokens.pit.brakeInk
             },
         )
     }
@@ -397,19 +402,19 @@ fun PitBand(content: @Composable ColumnScope.() -> Unit) {
 }
 
 /**
- * The tile over "PAUSED". The web sets U+2161 in it, which the baked faces lack,
- * so the two bars are drawn at the size and place the glyph lands on.
+ * The tile over a pause heading set at [em]. The web sets U+2161 in it, which the baked
+ * faces lack, so the two bars are drawn at the size and place the glyph lands on.
  */
 @Composable
-fun PitPauseTile(modifier: Modifier = Modifier) {
+fun PitPauseTile(em: Float, modifier: Modifier = Modifier) {
     val k = LocalDensity.current.density
-    PitSpriteImage(remember(k) {
-        val side = 139.3f
+    PitSpriteImage(remember(em, k) {
+        val side = 1.62f * em
         PitRaster.sprite(side, side, k, skew = 8f) {
-            drawRoundRect(0f, 0f, side, side, 31f, 31f, PitRaster.fill(Tokens.pit.role("pause-tile")))
+            drawRoundRect(0f, 0f, side, side, 0.36f * em, 0.36f * em, PitRaster.fill(Tokens.pit.role("pause-tile")))
             val bar = PitRaster.fill(Tokens.pit.role("pause-glyph"))
-            drawRect(51f, 37.4f, 68.9f, 98.2f, bar)
-            drawRect(75f, 37.4f, 92.9f, 98.2f, bar)
+            drawRect(0.593f * em, 0.435f * em, 0.801f * em, 1.142f * em, bar)
+            drawRect(0.872f * em, 0.435f * em, 1.08f * em, 1.142f * em, bar)
         }
     }, modifier)
 }

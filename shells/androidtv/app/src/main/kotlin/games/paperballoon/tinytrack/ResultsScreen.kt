@@ -168,6 +168,7 @@ fun ResultsScreen(state: GameState, game: GameCoordinator) {
                 if (podium) 927f else if (results.sub != null) 882.3f else 884.9f,
             ).size(359.4.dp, 87.1.dp).focusRequester(firstFocus(state)),
             size = 34.56f,
+            tone = if (results.newGameKey == "next_race") PitTone.GREEN else PitTone.NAVY,
             fill = if (results.next != null) ({ fill.intValue / 6f }) else null,
         ) {
             // WHICH of the two it does is the model's answer, carried in the key.

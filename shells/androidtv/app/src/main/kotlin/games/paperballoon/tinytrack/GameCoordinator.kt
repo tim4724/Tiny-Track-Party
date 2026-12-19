@@ -922,6 +922,10 @@ class GameCoordinator(
         return true
     }
 
+    /** Whether the race is one of a series, whose points leaving it throws away. */
+    fun inSeries(): Boolean =
+        TtpJson.obj(Ttp.ttp_race_series_state_json(net.roomHandle)).length() > 0
+
     /**
      * Back to the lobby from anywhere. The executor cancels a running cup and
      * re-rolls a random pick's next preview from the room's bag.

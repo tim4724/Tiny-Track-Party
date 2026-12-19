@@ -172,9 +172,9 @@
       "file": "web/disconnected.webp",
       "w": 1280,
       "h": 720,
-      "bytes": 30592,
-      "capturedAt": "2026-12-19T17:50:30.419Z",
-      "gitSha": "ba8249b4"
+      "bytes": 30604,
+      "capturedAt": "2026-12-19T21:17:28.780Z",
+      "gitSha": "987ac5df"
     },
     {
       "scenario": "final-times",
@@ -182,9 +182,9 @@
       "file": "web/final-times.webp",
       "w": 1280,
       "h": 720,
-      "bytes": 33014,
-      "capturedAt": "2026-12-19T17:51:19.203Z",
-      "gitSha": "ba8249b4"
+      "bytes": 33292,
+      "capturedAt": "2026-12-19T21:18:01.194Z",
+      "gitSha": "987ac5df"
     },
     {
       "scenario": "finished",
@@ -317,9 +317,9 @@
       "file": "web/intermission.webp",
       "w": 1280,
       "h": 720,
-      "bytes": 35090,
-      "capturedAt": "2026-12-19T19:32:02.464Z",
-      "gitSha": "97b286ee"
+      "bytes": 35182,
+      "capturedAt": "2026-12-19T21:17:37.136Z",
+      "gitSha": "987ac5df"
     },
     {
       "scenario": "intermission-1p",
@@ -327,9 +327,9 @@
       "file": "web/intermission-1p.webp",
       "w": 1280,
       "h": 720,
-      "bytes": 34156,
-      "capturedAt": "2026-12-19T19:32:08.543Z",
-      "gitSha": "97b286ee"
+      "bytes": 34266,
+      "capturedAt": "2026-12-19T21:17:51.445Z",
+      "gitSha": "987ac5df"
     },
     {
       "scenario": "intermission-endless",
@@ -337,9 +337,9 @@
       "file": "web/intermission-endless.webp",
       "w": 1280,
       "h": 720,
-      "bytes": 34724,
-      "capturedAt": "2026-12-19T19:32:20.763Z",
-      "gitSha": "97b286ee"
+      "bytes": 34904,
+      "capturedAt": "2026-12-19T21:18:15.484Z",
+      "gitSha": "987ac5df"
     },
     {
       "scenario": "intermission-joiner",
@@ -347,9 +347,9 @@
       "file": "web/intermission-joiner.webp",
       "w": 1280,
       "h": 720,
-      "bytes": 37664,
-      "capturedAt": "2026-12-19T19:32:14.662Z",
-      "gitSha": "97b286ee"
+      "bytes": 37710,
+      "capturedAt": "2026-12-19T21:18:09.368Z",
+      "gitSha": "987ac5df"
     },
     {
       "scenario": "intermission-times",
@@ -357,9 +357,9 @@
       "file": "web/intermission-times.webp",
       "w": 1280,
       "h": 720,
-      "bytes": 29002,
-      "capturedAt": "2026-12-19T17:51:17.341Z",
-      "gitSha": "ba8249b4"
+      "bytes": 29574,
+      "capturedAt": "2026-12-19T21:17:59.350Z",
+      "gitSha": "987ac5df"
     },
     {
       "scenario": "licenses",
@@ -687,9 +687,9 @@
       "file": "web/paused.webp",
       "w": 1280,
       "h": 720,
-      "bytes": 34598,
-      "capturedAt": "2026-12-19T17:50:23.482Z",
-      "gitSha": "ba8249b4"
+      "bytes": 34488,
+      "capturedAt": "2026-12-19T21:17:23.775Z",
+      "gitSha": "987ac5df"
     },
     {
       "scenario": "paused-1p",
@@ -697,9 +697,9 @@
       "file": "web/paused-1p.webp",
       "w": 1280,
       "h": 720,
-      "bytes": 30822,
-      "capturedAt": "2026-12-19T17:50:25.266Z",
-      "gitSha": "ba8249b4"
+      "bytes": 30640,
+      "capturedAt": "2026-12-19T21:17:25.515Z",
+      "gitSha": "987ac5df"
     },
     {
       "scenario": "paused-3p",
@@ -707,9 +707,9 @@
       "file": "web/paused-3p.webp",
       "w": 1280,
       "h": 720,
-      "bytes": 37396,
-      "capturedAt": "2026-12-19T17:50:27.111Z",
-      "gitSha": "ba8249b4"
+      "bytes": 37340,
+      "capturedAt": "2026-12-19T21:17:27.364Z",
+      "gitSha": "987ac5df"
     },
     {
       "scenario": "podium",
@@ -742,9 +742,9 @@
       "file": "web/podium.webp",
       "w": 1280,
       "h": 720,
-      "bytes": 38076,
-      "capturedAt": "2026-12-19T17:51:00.486Z",
-      "gitSha": "ba8249b4"
+      "bytes": 37854,
+      "capturedAt": "2026-12-19T21:17:43.269Z",
+      "gitSha": "987ac5df"
     },
     {
       "scenario": "podium-1p",
@@ -752,9 +752,9 @@
       "file": "web/podium-1p.webp",
       "w": 1280,
       "h": 720,
-      "bytes": 35202,
-      "capturedAt": "2026-12-19T17:51:15.522Z",
-      "gitSha": "ba8249b4"
+      "bytes": 35054,
+      "capturedAt": "2026-12-19T21:17:57.552Z",
+      "gitSha": "987ac5df"
     },
     {
       "scenario": "podium-crowded",
@@ -762,9 +762,9 @@
       "file": "web/podium-crowded.webp",
       "w": 1280,
       "h": 720,
-      "bytes": 47294,
-      "capturedAt": "2026-12-19T17:51:39.973Z",
-      "gitSha": "ba8249b4"
+      "bytes": 47832,
+      "capturedAt": "2026-12-19T21:18:21.617Z",
+      "gitSha": "987ac5df"
     },
     {
       "scenario": "race-1p",
@@ -1197,9 +1197,9 @@
       "file": "web/results.webp",
       "w": 1280,
       "h": 720,
-      "bytes": 28508,
-      "capturedAt": "2026-12-19T17:50:47.501Z",
-      "gitSha": "ba8249b4"
+      "bytes": 28742,
+      "capturedAt": "2026-12-19T21:17:31.039Z",
+      "gitSha": "987ac5df"
     },
     {
       "scenario": "results-1p",
@@ -1207,9 +1207,9 @@
       "file": "web/results-1p.webp",
       "w": 1280,
       "h": 720,
-      "bytes": 27324,
-      "capturedAt": "2026-12-19T17:51:02.668Z",
-      "gitSha": "ba8249b4"
+      "bytes": 27538,
+      "capturedAt": "2026-12-19T21:17:45.354Z",
+      "gitSha": "987ac5df"
     },
     {
       "scenario": "results-dnf",
@@ -1217,9 +1217,9 @@
       "file": "web/results-dnf.webp",
       "w": 1280,
       "h": 720,
-      "bytes": 28226,
-      "capturedAt": "2026-12-19T17:51:21.356Z",
-      "gitSha": "ba8249b4"
+      "bytes": 28486,
+      "capturedAt": "2026-12-19T21:18:03.289Z",
+      "gitSha": "987ac5df"
     },
     {
       "scenario": "rocket",
