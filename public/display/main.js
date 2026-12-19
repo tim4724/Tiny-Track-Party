@@ -1314,11 +1314,14 @@ function showResults() {
   // Phones already have the race result. The model accepts the settled
   // stamp only on the last race, when the display reveals the cup winner.
   // Republish then so every phone switches to the cup at the same time.
-  const nextTrackId = view.intermission ? flow.seriesState(net.flow.handle)?.nextTrack : null;
+  const series = view.twoPhase ? flow.seriesState(net.flow.handle) : null;
+  const nextTrackId = series?.nextTrack;
+  // Mixed series have no cup trophy, even if the last track belongs to a cup.
+  const cup = view.podium && ui.catalogue().cups.find(c => c.id === series?.cup.id);
   renderResults(view, CAR_COLORS, () => {
     if (ui.settleStandings(net.flow.handle)) net.syncState();
     if (view.intermission) prepareUnderResults(scene, built.get(nextTrackId));
-  }, { cars: scene.cars, track, nextTrackId, remainingMs: () => seriesDeadline - Date.now() });
+  }, { cars: scene.cars, track, cup, nextTrackId, remainingMs: () => seriesDeadline - Date.now() });
 }
 
 function returnToLobby() {

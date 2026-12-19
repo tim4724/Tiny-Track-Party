@@ -105,6 +105,7 @@ body:has(#lobby:not(.hidden)) :is(#scene,#lobby-diorama) {
 }
 .cup-shelf__row[aria-current] { background:var(--sky); border-radius:.6em; color:var(--turn-ink); }
 .cup-shelf__row .cup-model { width:100%; height:96%; min-height:0; }
+.cup-shelf__row .trophy.unearned { filter:brightness(0); opacity:.16; }
 .cup-shelf__track { display:block; font-size:.78em; font-weight:830; color:var(--ink-2); }
 .cup-shelf__row .starcount { font-size:.95em; gap:.28em; }
 .cup-shelf__row--locked { color:var(--ink-2); }
@@ -530,7 +531,7 @@ html.cam-free #scene { touch-action: none; }
 #results-list li.is-joining { background:transparent; color:var(--ink-2); }
 #results-list li.is-joining::before { content:'+'; }
 .res-cpu { order:-1; text-align:center; font-size:1.1em; color:var(--ink-2); }
-#results-list :is(.res-cpu,img) { width:calc(6 * var(--u)); max-height:93%; flex:none; }
+#results-list :is(.res-cpu,.car-model) { width:calc(6 * var(--u)); max-height:93%; flex:none; }
 .res-name { font-size:1.97em; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; letter-spacing:-.03em; }
 .res-trail { display:flex; align-items:center; gap:.68em; font-size:1.91em; margin-left:auto; white-space:nowrap; font-variant-numeric:tabular-nums; }
 .res-trail > :empty { display:none; }
@@ -604,11 +605,54 @@ html.cam-free #scene { touch-action: none; }
 .is-podium [class*="is-medal-"] .res-trail { font-size:1.65em; }
 .is-podium .is-medal-1 .res-name { font-size:3.18em; }
 .is-podium .is-medal-1 .res-trail { font-size:1.94em; }
-.is-podium #results-list li[class*="is-medal-"] img {
+.is-podium #results-list li[class*="is-medal-"] > .car-model {
   position:absolute; bottom:calc(100% - 1.24em); left:50%; translate:-50% 0;
   width:20.8em; max-height:none;
 }
-.is-podium #results-list li.is-medal-1 img { width:26.3em; }
+.is-podium #results-list li.is-medal-1 > .car-model { width:26.3em; }
+
+/* Keep the car and cup together. The cup stands slightly forward of
+   the rear wheel so its handle can overlap without hiding the driver. */
+.is-podium #results-list:has(#cup-award) li:is(.is-medal-2,.is-medal-3) { width:28%; }
+.is-podium #results-list:has(#cup-award) li > .car-model { filter:drop-shadow(0 .32em .16em #102a4926); }
+.is-podium #results-list li.is-medal-1:has(#cup-award) {
+  left:28.5%; width:43%; isolation:isolate;
+}
+.is-podium #results-list li.is-medal-1:has(#cup-award) > .car-model {
+  left:35.5%;
+}
+#cup-award {
+  position:absolute; width:12.8em; aspect-ratio:1;
+  bottom:calc(100% - 2.25em); right:2em; z-index:1;
+}
+#cup-award::before {
+  content:''; position:absolute; bottom:.02em; left:12%; width:76%; height:1.35em;
+  background:radial-gradient(ellipse,#12254850,transparent 71%);
+}
+#cup-award .trophy {
+  width:100%; display:block;
+  filter:drop-shadow(.12em .2em 0 #12254847);
+}
+/* Three solid stars crown a human champion's cup. The lower two
+   follow the handles, clear of the tallest rim (Playroom). */
+#cup-award .starrow {
+  position:absolute; bottom:91%; left:17%; width:66%;
+  justify-content:space-between; align-items:end; gap:0;
+}
+#cup-award .star { width:28%; height:auto; aspect-ratio:1; }
+#cup-award .star:first-child { rotate:-14deg; }
+#cup-award .star:nth-child(2) { width:37%; translate:0 -17%; }
+#cup-award .star:last-child { rotate:14deg; }
+#cup-award .starrow .star path { stroke:currentColor; stroke-width:1.2; }
+@media (prefers-reduced-motion:no-preference) {
+  #cup-award .star { animation:champion-star .32s .32s ease-out backwards; }
+  #cup-award .star:nth-child(2) { animation-delay:.58s; }
+  #cup-award .star:last-child { animation-delay:.45s; }
+  @keyframes champion-star {
+    from { transform:scale(0); }
+    55% { transform:scale(1.18); }
+  }
+}
 #results-confetti { display:none; }
 .is-podium #results-confetti {
   display:block; position:absolute; inset:0; z-index:-1; overflow:hidden; pointer-events:none;

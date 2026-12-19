@@ -1,0 +1,6 @@
+/* Use the display's still confetti in the four gallery thumbnails. */
+#results.is-podium #results-confetti {
+  background:url('/assets/pit-pass/confetti.svg') center top / 100% auto no-repeat;
+}
+#results-confetti i { display:none; }
+#results #results-newgame { pointer-events:none; }

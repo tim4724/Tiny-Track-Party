@@ -30,9 +30,65 @@
 <nav class="artwork-nav" aria-label="Artwork">
   <a href="#gameplay" aria-current="page">Gameplay</a>
   <a href="/gallery-artwork.html#tracks">Track artwork</a>
+  <a href="#trophies">Trophies</a>
+  <a href="#podiums">Podiums</a>
   <a href="/gallery-brand.html">Brand assets</a>
 </nav>
 <main class="artwork-page">
+  <section id="podium-artwork" aria-labelledby="podium-heading" hidden>
+    <div class="artwork-heading">
+      <h2 id="podium-heading">Podiums</h2>
+      <select aria-label="Cup" id="podium-cup"></select>
+      <label>Players <select id="podium-players"></select></label>
+      <output id="podium-status">Preparing podiums…</output>
+    </div>
+    <div id="podium-grid"></div>
+    <div id="podium-source" hidden></div>
+    <dialog id="podium-detail" aria-labelledby="podium-title">
+      <form method="dialog">
+        <h3 id="podium-title"></h3>
+        <button class="ctrl">Close</button>
+      </form>
+    </dialog>
+  </section>
+  <section id="trophy-artwork" aria-labelledby="trophy-heading" hidden>
+    <div class="artwork-heading">
+      <h2 id="trophy-heading">Trophies</h2>
+      <a class="compare-podiums" href="#podiums">Compare podiums →</a>
+      <button type="button" class="ctrl" id="trophy-lobby">View lobby</button>
+      <label class="checkbox-label"><input type="checkbox" id="trophy-dark"> Dark background</label>
+    </div>
+    <div id="trophy-cups"></div>
+    <div id="trophy-shared">
+      <div>
+        <h3>World Tour &amp; Random</h3>
+        <p>These modes share a winner’s trophy on the phone. Each track keeps its own cup’s finish banner.</p>
+      </div>
+    </div>
+    <dialog id="trophy-preview" aria-label="Trophy preview">
+      <form method="dialog">
+        <select id="trophy-screen" aria-label="Screen">
+          <option value="lobby">Lobby</option>
+          <option value="countdown">Finish line</option>
+          <option value="podium">Podium</option>
+        </select>
+        <select id="trophy-track" aria-label="Track"></select>
+        <select id="trophy-players" aria-label="Players">
+          <option value="1">1 player</option>
+          <option value="2">2 players</option>
+          <option value="3">3 players</option>
+          <option value="4">4 players</option>
+        </select>
+        <select id="trophy-place" aria-label="Best human finish">
+          <option value="1">1st</option>
+          <option value="2">2nd</option>
+          <option value="3">3rd</option>
+          <option value="4">4th</option>
+        </select>
+        <button class="ctrl">Close</button>
+      </form>
+    </dialog>
+  </section>
   <section id="track-artwork" aria-labelledby="track-heading" hidden>
     <div class="artwork-heading">
       <h2 id="track-heading">Track artwork</h2>
@@ -68,6 +124,7 @@
     </section>
   </div>
 </main>
+<script src="/shared/protocol.js?v=__APP_V__"></script>
 <script type="module" src="/gallery-artwork.js?v=__APP_V__"></script>
 </body>
 </html>

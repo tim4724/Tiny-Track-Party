@@ -29,7 +29,7 @@
 
 header nav { max-width: 100%; overflow-x: auto; grid-column: 1 / -1; }
 .artwork-nav {
-  display: flex; gap: clamp(14px, 3vw, 36px); max-width: 1660px; margin: auto;
+  display: flex; flex-wrap: wrap; gap: 0 clamp(10px, 3vw, 36px); max-width: 1660px; margin: auto;
   padding-inline: 20px; border-bottom: 1px solid #25263c;
 }
 .artwork-nav a {
@@ -37,22 +37,59 @@ header nav { max-width: 100%; overflow-x: auto; grid-column: 1 / -1; }
   padding-block: 14px; color: #b6b8d2; border-bottom: 3px solid transparent;
 }
 .artwork-nav a:hover, .artwork-nav a[aria-current] { color: white; border-color: #909aff; }
-#track-cups { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 16px; }
-#track-cups h3 { margin-bottom: 10px; font-size: 1rem; }
+#track-cups, #trophy-cups { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 16px; }
+#track-cups h3, #trophy-artwork h3 { font-size: 1rem; }
+#track-cups h3 { margin-bottom: 10px; }
 #track-cups section > div { display: grid; gap: 12px; }
 #track-cups a {
   display: grid; text-decoration: none; background: #f4f8ff; color: #11254a;
   border-radius: 10px; text-align: center; padding: 6px 6px 12px;
   font-weight: 750; font-size: .94rem;
 }
-#track-cups a:hover, #track-cups a:focus-visible { outline: 3px solid #909aff; }
+#track-cups a:is(:hover, :focus-visible), #trophy-artwork a:has(img):is(:hover, :focus-visible) { outline: 3px solid #909aff; }
 #track-cups img { width: 100%; height: auto; aspect-ratio: 800 / 708; object-fit: contain; }
+#trophy-artwork { --mat: #f4f8ff; }
+#trophy-artwork:has(#trophy-dark:checked) { --mat: #2a2735; }
+#trophy-artwork label { margin-left: auto; }
+#trophy-cups section { display: grid; gap: 10px; }
+#trophy-artwork a:has(img) { display: grid; place-items: center; aspect-ratio: 1; background: var(--mat); border-radius: 10px; }
+#trophy-artwork img { width: 90%; }
+#trophy-shared {
+  display: flex; align-items: center; gap: 16px; margin-top: 24px;
+  padding-top: 20px; border-top: 1px solid #25263c;
+}
+#trophy-shared a { flex: 0 0 88px; }
+#trophy-shared p { margin-top: 4px; color: #b6b9d4; font-size: .86rem; }
+:is(#trophy-preview, #podium-detail) {
+  margin: auto; width: min(94vw, 150dvh); padding: 10px;
+  background: #101122; border: 1px solid #343670; border-radius: 10px;
+}
+:is(#trophy-preview, #podium-detail)::backdrop { background: #000b; }
+:is(#trophy-preview, #podium-detail) form { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 10px; }
+#trophy-track { min-width: 0; }
+#trophy-preview button { margin-left: auto; }
+:is(#trophy-preview, #podium-detail) iframe { display: block; width: 100%; aspect-ratio: 16 / 9; border: 0; background: #06060f; }
 @media (max-width: 960px) {
+  #trophy-cups { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   #track-cups { grid-template-columns: 1fr; gap: 24px; }
   #track-cups section > div { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 }
 @media (max-width: 640px) {
+  #trophy-cups { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .artwork-page, .artwork-nav { padding-inline: 12px; }
   #track-cups section > div { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .artwork-save { margin-left: 0; }
+}
+
+.compare-podiums { color: #b6bfff; font-size: .9rem; font-weight: 650; }
+#podium-artwork label { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; font-size: .85rem; color: #cfcfe8; }
+#podium-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; }
+#podium-grid .caption { display: flex; gap: 10px; align-items: center; margin-bottom: 6px; }
+#podium-grid h3, #podium-title { color: #e0e0ff; font-size: .98rem; margin-right: auto; }
+#podium-grid iframe { display: block; width: 100%; aspect-ratio: 16 / 9; border: 0; border-radius: 8px; pointer-events: none; }
+#podium-grid .shot { cursor: zoom-in; border-radius: 8px; background: #141529; }
+#podium-grid .shot:hover { outline: 3px solid #909aff; }
+@media (max-width: 800px) {
+  #podium-grid { grid-template-columns: 1fr; }
+  #podium-grid h3, #podium-title { font-size: .86rem; }
 }
