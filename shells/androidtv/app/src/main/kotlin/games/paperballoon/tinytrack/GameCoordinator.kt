@@ -7,6 +7,7 @@ import android.os.Handler
 import android.os.Looper
 import android.os.SystemClock
 import android.util.Log
+import androidx.compose.ui.geometry.Rect
 import org.json.JSONArray
 import org.json.JSONObject
 import kotlin.random.Random
@@ -90,6 +91,7 @@ class GameCoordinator(
         set(value) {
             field = value
             display.nameTags?.setField(value)
+            state.carIndexes = value.associate { it.id.json to (it.carIndex ?: 0) }
         }
 
     /** The claim URL each reconnecting seat's card shows. Composed in C++. */
@@ -153,6 +155,9 @@ class GameCoordinator(
     /** How long the lobby has shown the preview circuit ([rotatePreview]). */
     private var previewShownMs = 0.0
 
+    /** The catalogue by track id, as [GameState.track] spells one. Read once, at boot. */
+    private var tracks: Map<String, GameState.Track> = emptyMap()
+
     /** Laps per race — the manifest's TOTAL_LAPS, assigned at boot. */
     private var laps = 3
 
@@ -160,7 +165,6 @@ class GameCoordinator(
     private var resultsTask: Runnable? = null
     private var intermissionTask: Runnable? = null
     private var intermissionTicker: Runnable? = null
-    private var intermissionDeadline = 0.0
     private var resultsDue = 0.0
 
     init {
@@ -177,6 +181,7 @@ class GameCoordinator(
         audio = AudioDevice(context.assets, baseUrl)
         ItemIcon.attach(context.assets)
         CarThumb.attach(context.assets)
+        PitArt.attach(context.resources)
         // THE COVER, BEFORE THE FIRST COMPOSITION. Compose draws before `boot()`
         // runs — boot() needs a surface, which is a posted turn and then seconds
         // of engine away — so a cover raised by boot()'s own `show(LOBBY)` would
@@ -282,6 +287,12 @@ class GameCoordinator(
         // The seat card's thumbnail lookup table. From the manifest, held once.
         state.carModels = proto.carModels
         refreshCupShelf()
+        val cupNames = state.cups.associate { it.id to it.name }
+        val catalog = catalogue.optJSONArray("catalog") ?: JSONArray()
+        tracks = (0 until catalog.length()).mapNotNull { catalog.optJSONObject(it) }.associate {
+            val id = it.getString("id")
+            id to GameState.Track(id, it.getString("name"), cupNames[TtpJson.optStr(it, "cup")])
+        }
 
         // No `personas` key: absent asks for libttp-sim's own table (the single
         // source), so boot hands over nothing it read back.
@@ -398,6 +409,7 @@ class GameCoordinator(
         previewIndex = 0
         previewShownMs = 0.0
         display.release()
+        refreshTrack()
         refreshBackdrop()
     }
 
@@ -562,6 +574,7 @@ class GameCoordinator(
     fun show(screen: GameState.Screen) {
         if (state.screen == screen) return
         state.screen = screen
+        refreshTrack()
         refreshBackdrop()
         refreshCover()
     }
@@ -1195,6 +1208,11 @@ class GameCoordinator(
             // bar shows for one frame under the card.
             if (finished || reconnecting) cardMask = cardMask or (1 shl i)
 
+            val live = state.cells.getOrNull(i)?.live ?: GameState.CellLive()
+            live.place = slot?.place ?: 0
+            live.lap = slot?.lap ?: 0
+            live.totalLaps = slot?.totalLaps ?: 0
+            live.item = slot?.let { itemKey(it.item) }
             cells.add(GameState.CellHUD(
                 index = i,
                 car = car.id,
@@ -1202,10 +1220,7 @@ class GameCoordinator(
                 name = car.name,
                 colorIndex = car.colorIndex,
                 carIndex = car.carIndex ?: 0,
-                place = slot?.place ?: 0,
-                lap = slot?.lap ?: 0,
-                totalLaps = slot?.totalLaps ?: 0,
-                item = slot?.let { itemKey(it.item) },
+                live = live,
                 finished = finished,
                 finishTime = slot?.finishTime,
                 reconnecting = reconnecting && !finished,
@@ -1228,6 +1243,11 @@ class GameCoordinator(
                 if (state.cells[i] != cells[i]) state.cells[i] = cells[i]
             }
         }
+        val spare = display.spareRect()
+        state.spare = spare?.let {
+            Rect(it.left * AUTHORED_WIDTH, it.top * authoredH, it.right * AUTHORED_WIDTH, it.bottom * authoredH)
+        }
+        if (spare != null && display.stepMap(state.mapDots)) state.mapTick++
     }
 
     /**
@@ -1306,6 +1326,7 @@ class GameCoordinator(
         previewTrackId = id
         previewIndex = index
         previewShownMs = 0.0
+        refreshTrack()
         lobbyDemo.refresh(force = true)
         refreshCupSlot()
     }
@@ -1497,6 +1518,10 @@ class GameCoordinator(
         // The pure slot stays the gallery's.
         state.cupSlot = GameState.CupSlot.from(
             TtpJson.obj(Ttp.ttp_ui_cup_slot_room_json(net.roomHandle)))
+        val mark = TtpJson.obj(Ttp.ttp_ui_shelf_mark_room_json(
+            net.roomHandle, TtpJson.arg(previewTrackId.ifEmpty { trackId })))
+        state.shelfMark = GameState.ShelfMark(
+            TtpJson.optStr(mark, "current"), TtpJson.optStr(mark, "subtitle"))
     }
 
     private fun setDemoSceneCars(field: JSONArray) {
@@ -1693,6 +1718,9 @@ class GameCoordinator(
         if (state.screen == GameState.Screen.LOBBY && previewTrackId.isNotEmpty()) previewTrackId
         else trackId
 
+    /** Every write of what [sceneTrackId] reads ends here. */
+    private fun refreshTrack() { state.track = tracks[sceneTrackId()] }
+
     /** The screen the last build was for: a build for another one (a launch, a
      *  return) changes the picture even on the same track. */
     private var builtScreen: GameState.Screen? = null
@@ -1760,6 +1788,7 @@ class GameCoordinator(
         previewTrackId = id
         previewIndex = 0
         previewShownMs = 0.0
+        refreshTrack()
         if (!moved && !previewMoved) return
         // The pick is what lifts the paper off the lobby (see refreshBackdrop):
         // before it there is no scene to show, after it there is.
@@ -1775,6 +1804,8 @@ class GameCoordinator(
         previewTrackId = trackId
         previewIndex = 0
         previewShownMs = 0.0
+        refreshTrack()
+        refreshCupSlot()   // the shelf's subtitle follows the picture back to race 1
         sceneCars = emptyList()
         if (!lobbyDemo.willRebuild(trackId)) { if (shouldPlace) rebuildScene() else display.release() }
         lobbyDemo.refresh()
@@ -1837,8 +1868,9 @@ class GameCoordinator(
      * live form answers null instead of an empty board.
      */
     fun showResults() {
+        val next = TtpJson.optStr(TtpJson.obj(Ttp.ttp_race_series_state_json(net.roomHandle)), "nextTrack")
         state.results = GameState.ResultsView.from(TtpJson.obj(
-            Ttp.ttp_ui_results_view_live_json(net.roomHandle, Ttp.ttp_race_intermission_ms())))
+            Ttp.ttp_ui_results_view_live_json(net.roomHandle, Ttp.ttp_race_intermission_ms())), next)
     }
 
     /**
@@ -1879,7 +1911,7 @@ class GameCoordinator(
 
     fun armIntermission(ms: Double, deadline: Double) {
         clearIntermission()
-        intermissionDeadline = deadline
+        state.intermissionDeadline = deadline
         val advance = Runnable { advanceSeriesRace() }
         intermissionTask = advance
         main.postDelayed(advance, ms.toLong())
@@ -1889,7 +1921,7 @@ class GameCoordinator(
         val ticker = object : Runnable {
             override fun run() {
                 state.intermissionSecs =
-                    Ttp.ttp_ui_intermission_secs(intermissionDeadline, nowMs()).toInt()
+                    Ttp.ttp_ui_intermission_secs(deadline, nowMs()).toInt()
                 main.postDelayed(this, 500)
             }
         }
@@ -1912,7 +1944,7 @@ class GameCoordinator(
         holdTimers()
         val now = nowMs()
         resultsTask?.let { main.postDelayed(it, maxOf(0.0, resultsDue - now).toLong()) }
-        intermissionTask?.let { main.postDelayed(it, maxOf(0.0, intermissionDeadline - now).toLong()) }
+        intermissionTask?.let { main.postDelayed(it, maxOf(0.0, (state.intermissionDeadline ?: now) - now).toLong()) }
         intermissionTicker?.let { main.post(it) }
     }
 
@@ -1930,5 +1962,6 @@ class GameCoordinator(
         intermissionTask = null
         intermissionTicker = null
         state.intermissionSecs = null
+        state.intermissionDeadline = null
     }
 }

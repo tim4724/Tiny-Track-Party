@@ -4,10 +4,12 @@ import android.graphics.Bitmap
 import android.util.Log
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.geometry.Rect
 import org.json.JSONArray
 import org.json.JSONObject
 
@@ -128,6 +130,17 @@ class GameState {
      * `join_url`); only the bitmap is per-platform.
      */
     var joinQr by mutableStateOf<Bitmap?>(null)
+
+    // -- the circuit ---------------------------------------------------------
+
+    /**
+     * The circuit on screen, by name: the one the lobby camera is on, and from the
+     * launch to the end of its results board the one being raced. Null before any.
+     */
+    var track by mutableStateOf<Track?>(null)
+
+    /** A catalogue track; [cupName] is null for one in no cup. */
+    data class Track(val id: String, val name: String, val cupName: String?)
 
     // -- lobby ---------------------------------------------------------------
 
@@ -253,6 +266,14 @@ class GameState {
         }
     }
 
+    /**
+     * `ttp_ui_shelf_mark_room_json`: the shelf row the pick stands on and the track
+     * name under it. Both null when no row is marked.
+     */
+    var shelfMark by mutableStateOf(ShelfMark(null, null))
+
+    data class ShelfMark(val cupId: String?, val subtitle: String?)
+
     /** `ttp_ui_cup_slot_json`. Null before the host has picked anything, and the whole card is hidden then.
      *  The live lobby fills it from `ttp_ui_cup_slot_room_json`. */
     var cupSlot by mutableStateOf<CupSlot?>(null)
@@ -349,6 +370,19 @@ class GameState {
      */
     val cells = mutableStateListOf<CellHUD>()
 
+    /**
+     * What a HUD tick can move in a cell. Its own object, kept across ticks, so a
+     * place, a lap or an item invalidates only what READS it: read in a draw lambda,
+     * it redraws one layer and recomposes nothing.
+     */
+    class CellLive {
+        var place by mutableIntStateOf(0)
+        var lap by mutableIntStateOf(0)
+        var totalLaps by mutableIntStateOf(0)
+        /** `TTP_ITEM_*` as a key, or null for an empty slot. Never shown while finished. */
+        var item by mutableStateOf<String?>(null)
+    }
+
     data class CellHUD(
         val index: Int,
         /**
@@ -367,11 +401,7 @@ class GameState {
          * only ever paints the name chip.
          */
         val carIndex: Int,
-        val place: Int,
-        val lap: Int,
-        val totalLaps: Int,
-        /** `TTP_ITEM_*` as a key, or null for an empty slot. Never shown while finished. */
-        val item: String?,
+        val live: CellLive,
         val finished: Boolean,
         /**
          * Null unless the row is TIMED. A forfeit resolved at the flag is
@@ -382,7 +412,26 @@ class GameState {
         val reconnecting: Boolean,
         /** The claim URL this seat's phone should scan to come back. Only set while reconnecting. */
         val reconnectUrl: String?,
-    )
+    ) {
+        val place get() = live.place
+        val lap get() = live.lap
+        val totalLaps get() = live.totalLaps
+        val item get() = live.item
+    }
+
+    /**
+     * The three-player grid's free tile in AUTHORED pixels (`ttp_display_spare_rect`),
+     * null at any other split. The renderer fills it with paper; [RacePanel] draws on it.
+     */
+    var spare by mutableStateOf<Rect?>(null)
+
+    /**
+     * The map's dots, `ttp_display_map_step`'s answer: slot, x, y, flags per cell in
+     * [cells]' order, x and y in the schematic's 256-unit box. Written in place, so a
+     * draw lambda reads [mapTick] first, which moves when the array has.
+     */
+    val mapDots = FloatArray(DisplayHost.MAP_DOTS * DisplayHost.MAP_DOT_STRIDE)
+    var mapTick by mutableIntStateOf(0)
 
     /** "3" / "2" / "1" / "GO!" / null. */
     var countdown by mutableStateOf<String?>(null)
@@ -448,6 +497,18 @@ class GameState {
      */
     var results by mutableStateOf<ResultsView?>(null)
 
+    /**
+     * Which car model each racer on the board drives, by [ResultsView.Row.id]. The
+     * board itself does not say; a row with no entry gets no picture.
+     */
+    var carIndexes by mutableStateOf<Map<String, Int>>(emptyMap())
+
+    /**
+     * HARNESS ONLY: the board stays on its race rows instead of moving on to the
+     * standings, so a card can photograph the first beat.
+     */
+    var boardHold by mutableStateOf(false)
+
     data class ResultsView(
         val podium: Boolean,
         val intermission: Boolean,
@@ -478,8 +539,10 @@ class GameState {
          * was composed. The live number comes from `ttp_ui_intermission_secs` on the
          * coordinator's 500 ms ticker, so a stalled frame or a suspended app cannot
          * drift it away from the deadline the phones were told.
+         *
+         * [trackId] is the series', not the board's: whoever decodes the board hands it in.
          */
-        data class Next(val trackName: String, val secs: Int)
+        data class Next(val trackName: String, val secs: Int, val trackId: String?)
 
         /**
          * One board row, exactly as `rowValue` emits it.
@@ -521,7 +584,7 @@ class GameState {
         )
 
         companion object {
-            fun from(d: JSONObject): ResultsView? {
+            fun from(d: JSONObject, nextTrackId: String? = null): ResultsView? {
                 if (d.length() == 0) return null
                 val sub = d.optJSONObject("sub")?.let {
                     Sub(
@@ -530,7 +593,7 @@ class GameState {
                     )
                 }
                 val next = d.optJSONObject("next")?.let {
-                    Next(it.optString("trackName"), it.optInt("secs"))
+                    Next(it.optString("trackName"), it.optInt("secs"), nextTrackId)
                 }
                 return ResultsView(
                     podium = d.optBoolean("podium"),
@@ -588,6 +651,12 @@ class GameState {
      * every 500 ms rather than counted down locally.
      */
     var intermissionSecs by mutableStateOf<Int?>(null)
+
+    /**
+     * When the next race starts by itself, in ms of `SystemClock.elapsedRealtime`;
+     * null outside an intermission. What the "Next race" button fills towards.
+     */
+    var intermissionDeadline by mutableStateOf<Double?>(null)
 
     // -- diagnostics ---------------------------------------------------------
 

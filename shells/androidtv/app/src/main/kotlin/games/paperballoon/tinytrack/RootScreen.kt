@@ -78,7 +78,10 @@ fun RootScreen(game: GameCoordinator) {
                     UnboundedContent()
                     LobbyScreen(state)
                 }
-                GameState.Screen.RACE -> if (!PerfDebug.hudHidden && !state.stillUp) RaceHud(state)
+                GameState.Screen.RACE -> if (!PerfDebug.hudHidden && !state.stillUp) {
+                    RacePanel(state)
+                    RaceHud(state)
+                }
             }
         }
 
@@ -169,7 +172,7 @@ fun RootScreen(game: GameCoordinator) {
             // cover lifts), because here the reason is an ANR rather than a stray
             // tap and the whole window is what has to stop answering.
             UnboundedContent()
-            Box(Modifier.fillMaxSize().background(Tokens.paper)) {
+            Box(Modifier.fillMaxSize().background(Tokens.pit.paper)) {
                 // THE LAUNCH IMAGE ITSELF, not a live re-render of the wordmark:
                 // the same bake tvOS's CoverView draws and its launch image is
                 // cut from, so the three shells open on ONE picture. Opaque
@@ -206,10 +209,12 @@ fun RootScreen(game: GameCoordinator) {
                     // can read because the set cropped it is the same as no error.
                     .padding(end = Tokens.safeMarginX + 24.dp,
                              bottom = Tokens.safeMarginY + 24.dp)
-                    .background(Tokens.danger, RoundedCornerShape(Sticker.radiusSmall))
+                    .background(Tokens.pit.danger, RoundedCornerShape(12.dp))
                     .padding(horizontal = 14.dp, vertical = 8.dp)
             ) {
-                StickerText(why, size = 16.dp, color = Tokens.paper, maxLines = 2)
+                PitText(why, 16f, 750, color = Tokens.pit.brakeInk,
+                    // The rest of a 1920-wide board.
+                    maxWidth = AUTHORED_WIDTH - 2 * (Tokens.safeMarginX.value + 24 + 14))
             }
         }
     }

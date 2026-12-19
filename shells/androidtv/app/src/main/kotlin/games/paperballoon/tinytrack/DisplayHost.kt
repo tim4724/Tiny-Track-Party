@@ -14,6 +14,8 @@ import android.widget.ImageView
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.graphics.toArgb
 import org.json.JSONArray
 import java.nio.ByteOrder
 
@@ -103,6 +105,11 @@ class DisplayHost(
         const val HUD_SLOT_LIVE = 1
         const val HUD_SLOT_FINISHED = 2
         const val HUD_SLOT_TIMED = 4
+
+        /** The minimap is the three-player panel's, one dot a cell ([stepMap]). */
+        const val MAP_DOTS = 3
+        /** Floats per dot in `ttp_display_map_step`'s answer (`ttp_display.h`). */
+        const val MAP_DOT_STRIDE = 4
     }
 
     /** Set once the engine owns a live surface. Nothing may draw before it. */
@@ -515,6 +522,12 @@ class DisplayHost(
             val safeX = Tokens.number("safe-frac-x")
             val safeY = Tokens.number("safe-frac-y")
             if (safeX != null && safeY != null) Ttp.ttp_display_safe_insets(safeX, safeY)
+            // The lobby's window, top right above the seat dock, and the ground of
+            // the three-player panel. The renderer holds both, so every create says
+            // them again; a race's cells ignore the first.
+            val window = Tokens.pit.number("preview-scale")
+            Ttp.ttp_display_stage(1 - window, 0f, window, window)
+            Ttp.ttp_display_spare_fill(Tokens.pit.paper.toArgb() and 0xFFFFFF)
             flushPendingAssets()
             Ttp.ttp_display_bind(boundSession)
             Ttp.ttp_display_hold(if (held) 1 else 0)
@@ -775,7 +788,7 @@ class DisplayHost(
                         // tag by the share of that box covered. Lands next frame.
                         it.reportSizes { slot, w, h, lift -> Ttp.ttp_display_name_tag_size(slot, w, h, lift) }
                         it.show(if (PerfDebug.tagsHidden) 0
-                                else Ttp.ttp_display_name_tags(it.tags, it.maxTags))
+                                else Ttp.ttp_display_name_tags_placed(it.tags, it.maxTags))
                     }
                     // Consumed either way: the cosmetic clock advances before
                     // beginFrame can decline, so re-feeding it would double-run
@@ -987,6 +1000,29 @@ class DisplayHost(
                 cellScratch[o + 4], cellScratch[o + 5], cellScratch[o + 6], cellScratch[o + 7],
             )
         }
+    }
+
+    private val spareScratch = FloatArray(4)
+
+    /** The three-player grid's free tile as fractions of the surface; null at any other split. */
+    fun spareRect(): Rect? {
+        if (Ttp.ttp_display_spare_rect(spareScratch, 1) == 0) return null
+        val (x, y, w, h) = spareScratch
+        return Rect(x, y, x + w, y + h)
+    }
+
+    private val mapScratch = FloatArray(MAP_DOTS * MAP_DOT_STRIDE)
+
+    /**
+     * One HUD tick of the minimap into [dots]; true when that moved anything. NOT A
+     * READ: it advances where the dots are, so exactly once a tick (`ttp_display.h`).
+     */
+    fun stepMap(dots: FloatArray): Boolean {
+        val n = Ttp.ttp_display_map_step(mapScratch, MAP_DOTS)
+        mapScratch.fill(0f, n * MAP_DOT_STRIDE)
+        if (mapScratch.contentEquals(dots)) return false
+        mapScratch.copyInto(dots)
+        return true
     }
 
     // -- the adaptive render scale -------------------------------------------

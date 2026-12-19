@@ -23,7 +23,7 @@ import kotlin.math.ceil
  * this thread with the renderer: a recomposition that reaches layout costs tens
  * of ms on the box (`shells/androidtv/CLAUDE.md`). This is a plain View for the
  * reason [PerfOverlayView] is one. WHERE each tag goes is C++'s
- * (`ttp_display_name_tags`, read by [DisplayHost] right after the frame it
+ * (`ttp_display_name_tags_placed`, read by [DisplayHost] right after the frame it
  * describes); this decides nothing.
  *
  * **A TAG IS DRAWN ONCE, NOT PER FRAME.** Each car's tag (a livery pill with its
@@ -243,7 +243,7 @@ class NameTagView(context: Context, maxPlayers: Int) : View(context) {
         const val TAIL_B = 8f / 3f
         /** The box's bottom edge above the anchor, in em (`translateY(-0.4em)`). */
         const val GAP_EM = 0.4f
-        /** Floats per tag in `ttp_display_name_tags`' answer (`ttp_display.h`). */
-        const val TAG_STRIDE = 6
+        /** Floats per tag in `ttp_display_name_tags_placed`'s answer (`ttp_display.h`). */
+        const val TAG_STRIDE = 7
     }
 }
