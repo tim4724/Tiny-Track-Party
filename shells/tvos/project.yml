@@ -176,8 +176,6 @@ targets:
         # (scripts/gen-fonts.py). CoreText cannot read woff2, and a named face
         # beats building a variation descriptor at every call site.
         UIAppFonts:
-          - Fredoka-SemiBold.ttf
-          - Fredoka-Bold.ttf
           - Nunito-Bold.ttf
           - Nunito-W750.ttf
           - Nunito-ExtraBold.ttf

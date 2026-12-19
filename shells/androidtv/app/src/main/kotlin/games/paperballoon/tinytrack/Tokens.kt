@@ -8,8 +8,7 @@ import androidx.compose.ui.unit.dp
 import org.json.JSONObject
 
 /**
- * The "Toy Box" palette, read at boot from the SAME file the web's CSS is baked
- * to.
+ * The palette, read at boot from the SAME file the web's CSS is baked to.
  *
  * `public/shared/theme.css` is the authored source of the look;
  * `scripts/gen-design-tokens.mjs` bakes its `:root` block to
@@ -18,24 +17,14 @@ import org.json.JSONObject
  * rather than transcribing hex is not tidiness: it is the mitigation
  * `docs/native-port/architecture.md` accepted when it allowed three
  * implementations of the look. A hex literal in Kotlin is a fourth
- * source that nothing in the tree watches, and `--accent` has already moved once
- * (amber → red).
+ * source that nothing in the tree watches, and the tokens do move.
  *
- * So: **no colour or length that exists in `design-tokens.json` may be spelled
- * again in Kotlin.**
- *
- * ## Lengths are AUTHORED PIXELS, and that is why they are returned as `Dp`
- *
- * The app installs a [LocalDensity] override at its root
- * (`density = windowWidthPx / 1920f`), under which one `dp` is one authored
- * pixel — the same number `theme.css` writes and the same number the tvOS Swift
- * writes as a point. So a token's px value becomes a `Dp` with no arithmetic,
- * exactly as it does on tvOS. See `shells/androidtv/CLAUDE.md`.
+ * So: **no colour that exists in `design-tokens.json` may be spelled again in
+ * Kotlin.** Screens draw from [pit]; of the `:root` half this shell reads only the
+ * car liveries and the unitless numbers.
  */
 object Tokens {
 
-    private val colors = HashMap<String, Color>()
-    private val lengths = HashMap<String, Dp>()
     private val numbers = HashMap<String, Float>()
 
     /**
@@ -82,35 +71,16 @@ object Tokens {
         for (i in 0 until entries.length()) {
             val e = entries.optJSONObject(i) ?: continue
             val name = e.optString("name", "")
-            when (e.optString("type", "")) {
-                // The bake resolves aliases AND pre-splits every colour into
-                // `rgba`, so there is no hex parser here and no `color-mix` to
-                // evaluate. That pre-splitting is the whole point of the typed
-                // bake — three shells parsing CSS colour syntax three ways is
-                // exactly the drift it removes.
-                "color" -> rgba(e.opt("rgba"))?.let { colors[name] = it }
-                "length" -> if (e.has("px")) lengths[name] = e.getDouble("px").toFloat().dp
-                // A bare number, which the bake cannot type as anything better:
-                // the safe-zone insets are FRACTIONS of a surface, and a fraction
-                // has no unit for `length` to have parsed. Anything raw that is
-                // not a number (a font stack, a keyword, the shadows' `none`)
-                // simply does not land here, which is why this is a filter and
-                // not a cast.
-                "raw" -> e.optString("resolved", "").trim().toFloatOrNull()
-                    ?.let { numbers[name] = it }
-                // "font-stack" is deliberately ignored. The stack names the CSS
-                // families the browser resolves through @font-face; the faces
-                // THIS app can ask for are the static TTFs gen-fonts.py renamed,
-                // which the stack does not spell. Type lives in Fonts.kt.
+            // A bare number: a fraction of the surface, or a width in the schematic's own
+            // viewBox. Anything raw that is not one (a font stack, a keyword) does not
+            // land here, which is why this is a filter and not a cast.
+            if (e.optString("type", "") == "raw") {
+                e.optString("resolved", "").trim().toFloatOrNull()?.let { numbers[name] = it }
             }
-        }
-
-        // Order-preserving, and taken by PREFIX rather than by the group's label
-        // so a reworded CSS comment cannot silently reshuffle the liveries.
-        // (`--car`, the semantic role, does not match "car-".)
-        for (i in 0 until entries.length()) {
-            val name = entries.optJSONObject(i)?.optString("name", "") ?: continue
-            if (name.startsWith("car-")) colors[name]?.let { liveries.add(it) }
+            // In file order, and by PREFIX rather than by the group's label, so a
+            // reworded CSS comment cannot silently reshuffle the liveries. (`--car`,
+            // the semantic role, does not match "car-".)
+            if (name.startsWith("car-")) rgba(e.opt("rgba"))?.let { liveries.add(it) }
         }
 
         assertWhole(if (root.has("count")) root.getInt("count") else null, entries.length())
@@ -128,15 +98,7 @@ object Tokens {
         tokenRequire(declared == null || declared == parsed) {
             "design-tokens.json declares $declared tokens but $parsed parsed — stale copy?"
         }
-        for (n in listOf("paper", "ink", "ink-2", "ink-3", "red", "green", "blue", "purple",
-            "brand", "accent", "danger", "item", "surface", "surface-2", "hairline",
-            "grass", "edge", "pick", "press", "glass", "frost", "frost-flat")) {
-            tokenRequire(colors[n] != null) { "design-tokens.json is missing --$n" }
-        }
         tokenRequire(liveries.size == 8) { "expected 8 car liveries, got ${liveries.size}" }
-        for (n in listOf("r-sm", "r", "r-lg", "r-pill")) {
-            tokenRequire(lengths[n] != null) { "design-tokens.json is missing the length --$n" }
-        }
         for (n in listOf("safe-frac-x", "safe-frac-y",
             "track-map-casing", "track-map-road",
             "track-map-start-r", "track-map-start-ring")) {
@@ -159,23 +121,10 @@ object Tokens {
 
     // -- lookup -------------------------------------------------------------
 
-    /** By raw token name, kebab-case exactly as the CSS spells it minus the `--`. */
-    fun color(name: String): Color = colors[name] ?: missing.also {
-        tokenRequire(false) { "no design token --$name" }
-    }
-
-    /** Any length token, in AUTHORED pixels — which under the root density override is `dp`. */
-    fun length(name: String): Dp = lengths[name] ?: 0.dp.also {
-        tokenRequire(false) { "no length token --$name" }
-    }
-
-    fun radius(name: String): Dp = length(name)
-
     /**
      * A unitless token as a number, or null when the bake does not carry it.
      *
-     * NULL RATHER THAN A DEFAULT, unlike [color] and [length], because the one
-     * caller has a better fallback than this file could invent: the safe insets
+     * NULL RATHER THAN A DEFAULT, because one caller has a better fallback than this file could invent: the safe insets
      * default to 2.5% in C++, and a zero pushed from here would replace that with
      * no safe zone at all. The caller skips the push instead.
      */
@@ -195,7 +144,7 @@ object Tokens {
      * that really do run to the bezel.
      *
      * Zero if the bake is missing them, which is [assertWhole]'s complaint to
-     * make and not this accessor's — same as [length].
+     * make and not this accessor's.
      */
     val safeMarginX: Dp get() = ((number("safe-frac-x") ?: 0f) * AUTHORED_WIDTH).dp
     val safeMarginY: Dp get() = ((number("safe-frac-y") ?: 0f) * AUTHORED_HEIGHT).dp
@@ -277,11 +226,7 @@ object Tokens {
 
     /**
      * The `.pit-pass` scope of `theme.css` (the file's `pitPass` key), which
-     * overrides the `:root` palette above on the display and the phone.
-     *
-     * **Inside Pit Pass never read `pick`, `press`, `focus-ring`, `frost` or
-     * `glass` off [Tokens]**: those are Toy Box surfaces the scope does not
-     * restyle, so they resolve and are simply the wrong colour.
+     * overrides the `:root` palette on the display and the phone.
      */
     class Pit internal constructor() {
         /** The scope's tokens and the named inline colours; the bake keeps the two disjoint. */
@@ -367,29 +312,6 @@ object Tokens {
         "wash", "checks-ink", "confetti-1", "confetti-2", "confetti-3", "confetti-4",
         "bot-step", "cpu-face", "tag-shadow", "pill-shadow",
     )
-
-    // -- named accessors ----------------------------------------------------
-
-    val paper get() = color("paper")
-    val ink get() = color("ink")
-    val ink2 get() = color("ink-2")
-    val ink3 get() = color("ink-3")
-    val red get() = color("red")
-    val green get() = color("green")
-    val blue get() = color("blue")
-    val purple get() = color("purple")
-    val brand get() = color("brand")
-    val accent get() = color("accent")
-    val danger get() = color("danger")
-    val surface get() = color("surface")
-    val surface2 get() = color("surface-2")
-    val hairline get() = color("hairline")
-    val grass get() = color("grass")
-    val edge get() = color("edge")
-    val pick get() = color("pick")
-    val press get() = color("press")
-    val glass get() = color("glass")
-    val frostFlat get() = color("frost-flat")
 }
 
 /**

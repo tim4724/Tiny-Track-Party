@@ -18,7 +18,7 @@ import androidx.compose.ui.unit.dp
  * Rather than convert at four hundred call sites — and forget one — this
  * provider redefines the unit. Under it `density = windowWidthPx / 1920f`, so
  * **one `dp` is one authored pixel**: the same number `theme.css` writes, the
- * same number the tvOS Swift writes as a point. Every size in [Sticker],
+ * same number the tvOS Swift writes as a point. Every size in the kit (`Sticker.kt`),
  * [Tokens] and every screen is then the web's own number, and porting a
  * SwiftUI view is transcription rather than arithmetic.
  *

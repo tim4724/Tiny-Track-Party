@@ -74,8 +74,8 @@ final class GameState: ObservableObject {
         let colorIndex: Int
         let carIndex: Int
         let modelIndex: Int
-        /// A held seat whose phone dropped. Dimmed, deliberately NOT removed —
-        /// the seat is still theirs to come back to.
+        /// A held seat whose phone dropped. It is drawn like any other, as on the
+        /// web: still theirs to come back to.
         let off: Bool
         let host: Bool
         let ready: Bool
@@ -157,10 +157,6 @@ final class GameState: ObservableObject {
         /// `CupShelf`, which owns that because it is a presentation choice about
         /// a narrow rail, not a fact about the cup.
         let name: String
-        /// Packed 0xRRGGBB, the catalogue's own. Read from the ABI rather than
-        /// from `Schematic.cupColor` so the shelf cannot drift from the shipped
-        /// table (that copy predates the field and is the same five values).
-        let color: UInt32
         /// 0...3.
         let stars: Int
         let locked: Bool
@@ -269,11 +265,9 @@ final class GameState: ObservableObject {
 
     /// "3" / "2" / "1" / "GO!" / nil.
     @Published var countdown: String?
-    /// The cup line under the start lights, nil outside a cup. `final` is a
-    /// cup's last race, which wears red.
+    /// The cup line under the start lights, nil outside a cup.
     struct CupRaceLine: Equatable {
         let text: String
-        let final: Bool
 
         /// `cupRace` as a show-countdown beat carries it, and as
         /// `ttp_race_preview_cup_race_json` answers it for the gallery; nil
@@ -282,7 +276,6 @@ final class GameState: ObservableObject {
             guard let c, let key = c["key"] as? String else { return nil }
             text = Copy.cupRace(key, race: Int(c["race"] as? Double ?? 0),
                                 of: (c["of"] as? Double).map { Int($0) })
-            final = key == "final_race"
         }
     }
     @Published var countdownCupRace: CupRaceLine?
@@ -500,7 +493,6 @@ extension GameState.CupProgress {
     init(_ d: [String: Any]) {
         self.init(id: d["id"] as? String ?? "",
                   name: d["name"] as? String ?? "",
-                  color: UInt32(d["color"] as? Double ?? 0),
                   stars: Int(d["stars"] as? Double ?? 0),
                   locked: d["locked"] as? Bool ?? false,
                   unlockDone: Int(d["unlockDone"] as? Double ?? 0),

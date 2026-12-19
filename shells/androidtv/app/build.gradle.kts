@@ -280,11 +280,10 @@ dependencies {
     implementation("androidx.compose.ui:ui")
     implementation("androidx.compose.ui:ui-graphics")
     implementation("androidx.compose.foundation:foundation")
-    // NOT androidx.tv:tv-material. Sticker Bash is flat colour on warm paper
-    // with thick warm-ink outlines and hard zero-blur offset shadows; every
-    // visual is custom drawing from design-tokens.json, so a Material component
-    // library would be fought at every step. What a TV needs from Compose is the
-    // FOCUS system, and that is in foundation.
+    // NOT androidx.tv:tv-material. Every visual is custom drawing from
+    // design-tokens.json, so a Material component library would be fought at every
+    // step. What a TV needs from Compose is the FOCUS system, and that is in
+    // foundation.
 
     // The relay socket.
     implementation("com.squareup.okhttp3:okhttp:5.5.1")

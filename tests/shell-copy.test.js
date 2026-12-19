@@ -32,7 +32,7 @@ const STRINGS = {
   'public/display/Net.js': ['Scan to rejoin'],
   'public/display/main.js': ['Reconnecting…', 'Disconnected', 'Attempt {} of {}'],
   'public/display/raceOverlays.js': [
-    'GO', 'Race {} of {}', 'Final race', 'Race {}', ' · ',
+    'Race {} of {}', 'Final race', 'Race {}', ' · ',
     '{} CHAMPS!', 'Standings', 'Race times', '{} · Race {}', '{} · Race {} of {}',
     'Next race', ' wins!', 'Next up: ', '+{}', 'DNF', 'CPU'
   ],
@@ -66,18 +66,10 @@ test('every display string is the same on the web, Android TV and Apple TV', () 
   }
 });
 
-// What the Toy Box screens said.
 test('the strings Pit Pass replaced are gone', () => {
   for (const shell of COPY) {
-    for (const text of ['Scan the code with your phone!', 'Next race ▸', 'Results']) {
-      assert.ok(!has(shell, text), `${shell} still says "${text}"`);
-    }
-  }
-});
-
-test('the strings only an unported screen draws are gone', { skip: 'switched on by the port\'s closing slice' }, () => {
-  for (const shell of COPY) {
-    for (const text of [' · starting in ', 'Cups ★ {}/{}']) {
+    for (const text of ['Scan the code with your phone!', 'Next race ▸', 'Results',
+      ' · starting in ', 'Cups ★ {}/{}']) {
       assert.ok(!has(shell, text), `${shell} still says "${text}"`);
     }
   }

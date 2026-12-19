@@ -18,7 +18,7 @@ import org.json.JSONObject
  * `tests/androidtv-legal.test.js` for what holds it honest.
  *
  * **The board is an obligation, not a courtesy.** The race music is CC-BY (the
- * credit IS the licence condition), the two fonts are OFL, and Filament,
+ * credit IS the licence condition), the font is OFL, and Filament,
  * openlibm, double-conversion, OkHttp, ZXing, AndroidX and the Kotlin standard
  * library all demand their notice travel with the build. A shell that ships
  * those and shows nobody is in breach, which is why this exists on a TV at all.
