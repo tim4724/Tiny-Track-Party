@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 222" fill="#122548">
+  <!-- The split-screen picture fills the 288 × 162 opening. -->
+  <path d="M138 172l-10 14M222 172l10 14" stroke="#122548" stroke-width="6" stroke-linecap="round"/>
+  <rect x="33" y="4" width="294" height="168" rx="11" fill="none" stroke="#122548" stroke-width="7"/>
+  <rect x="174" y="171" width="12" height="2" rx="1" fill="#bbcee4"/>
+  <defs>
+    <!-- Tilt controls, with the item and brake under the two thumbs. -->
+    <g id="phone">
+      <rect x="-2" y="-2" width="108" height="59" rx="13" fill="#f4f8ff"/>
+      <rect width="104" height="55" rx="11"/>
+      <rect x="4" y="4" width="96" height="47" rx="7" fill="#fff"/>
+      <rect x="10" y="8" width="19" height="7" rx="2" fill="currentColor"/>
+      <rect x="36" y="10" width="32" height="3" rx="1.5" fill="#d2dfef"/>
+      <path d="M52 11.5h11" stroke="currentColor" stroke-width="3" stroke-linecap="round"/>
+      <circle cx="92" cy="11.5" r="3" fill="#435b7a"/>
+      <rect x="9" y="18" width="41" height="29" rx="5" fill="#bcabff"/>
+      <rect x="54" y="18" width="41" height="29" rx="5" fill="#ff8974"/>
+      <path d="M31 22l-9 12h6l-1 9 10-13h-7z" fill="#382271"/>
+      <g fill="none" stroke="#631c22" stroke-width="2" stroke-linecap="round">
+        <circle cx="74.5" cy="32.5" r="6"/>
+        <path d="M74.5 30v2.5m0 2.5v.1M67 27q-4 5.5 0 11m15-11q4 5.5 0 11"/>
+      </g>
+    </g>
+  </defs>
+  <use href="#phone" color="#19c987" transform="translate(4 153) rotate(-12 52 27.5)"/>
+  <use href="#phone" color="#339cf2" transform="translate(252 153) rotate(12 52 27.5)"/>
+</svg>

@@ -20,14 +20,29 @@ function initLanding(choice) {
   // The big button sends this page to a big screen: the phone's share sheet
   // where there is one, otherwise the link onto the clipboard. It names the
   // address it was opened at, so a preview shares the preview.
-  el('device-share-host').textContent = location.host;
+  // Give longer preview addresses a natural break before the domain.
+  const host = el('device-share-host');
+  const dot = location.host.indexOf('.') + 1;
+  host.replaceChildren(location.host.slice(0, dot), document.createElement('wbr'), location.host.slice(dot));
+  const label = el('device-share-label');
+  const action = label.parentElement;
+  const shareText = label.textContent;
+  let feedbackTimer;
   el('device-share').addEventListener('click', async () => {
     const payload = { title: 'Tiny Track Party', text: 'Race your friends! Everyone steers with their phone.', url: location.origin };
     if (navigator.share && (!navigator.canShare || navigator.canShare(payload))) {
       // A refusal other than the person cancelling falls through to the clipboard.
       try { await navigator.share(payload); return; } catch (e) { if (e.name === 'AbortError') return; }
     }
-    if (await copyText(location.origin)) el('device-share-sub').textContent = 'Link copied. Open it on your big screen';
+    const copied = await copyText(location.origin);
+    // Replace the icon as well so feedback never pushes the address onto a second line.
+    action.classList.add('has-feedback');
+    label.textContent = copied ? 'Copied!' : 'Copy failed';
+    clearTimeout(feedbackTimer);
+    feedbackTimer = setTimeout(() => {
+      action.classList.remove('has-feedback');
+      label.textContent = shareText;
+    }, 2500);
   });
   // iOS Safari applies :active on a tap only where something listens for
   // touches, so without this the presses (the play disc, the share button)
