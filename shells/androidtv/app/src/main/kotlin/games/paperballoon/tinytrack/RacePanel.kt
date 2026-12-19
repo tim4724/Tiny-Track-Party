@@ -70,7 +70,6 @@ fun RacePanel(state: GameState) {
     }
 
     val heading = remember(k) { PitRaster.text(Copy.players, 28.03f, 900, Tokens.pit.ink, k) }
-    val places = remember(k) { HashMap<Int, PitSprite>() }
     val rows = state.cells.map { cell ->
         val car = state.carModels.getOrNull(cell.carIndex)?.let { PitArt.bitmap(PitArt.carRow(it)) }
         remember(cell.name, cell.colorIndex, car, k) { row(cell.name, cell.colorIndex, car, k) }
@@ -84,10 +83,7 @@ fun RacePanel(state: GameState) {
             val y = 2f + (ROW_TOP + rank * ROW_PITCH) * k
             val row = rows.getOrNull(i) ?: return@forEachIndexed
             blit(row, row.leftAt(2f), row.topAt(y))
-            val n = state.cells[i].live.place
-            val place = places.getOrPut(n) {
-                PitRaster.text(if (n > 0) Copy.ordinal(n) else Copy.noPlace, 36.44f, 1000, Tokens.pit.ink, k)
-            }
+            val place = LapPlaceArt.panelPlace(state.cells[i].live.place, k)
             blit(place, place.leftAt(2f + 25.8f * k), place.topAt(y + (ROW_H - place.h) / 2 * k))
         }
     }

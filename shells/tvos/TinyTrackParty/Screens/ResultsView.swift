@@ -37,7 +37,9 @@ struct RaceResultsView: View {
 
     /// The car models by index, and each row's index by its id.
     private let models: [String]
-    private let cars: [String: Int]
+    /// The field as it finished: a player who leaves or changes phones under the board
+    /// keeps their car on it.
+    @State private var cars: [String: Int]
 
     /// Mid-cup: chain into the next race with no lobby step.
     private let onNextRace: () -> Void
@@ -59,7 +61,7 @@ struct RaceResultsView: View {
         deadline = state.intermissionDeadline
         hold = state.boardHold
         models = game.proto.carModels
-        cars = state.carIndexes
+        _cars = State(initialValue: state.carIndexes)
         onNextRace = { game.advanceSeriesRace() }
         onNewGame = { game.returnToLobby() }
         onSettled = { game.settleStandings() }

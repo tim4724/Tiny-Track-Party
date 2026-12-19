@@ -208,17 +208,26 @@ private fun LapPlace(cell: GameState.CellHUD, k: Float) {
     }
 }
 
-/** The chip's pictures, one per lap and place, each drawn once in the process's life. */
+/** The chip's pictures, one per lap and place, and the three-player panel's place
+ *  numbers, each drawn once in the process's life. */
 internal object LapPlaceArt {
     private val chips = HashMap<List<Any>, PitSprite>()
+    private val places = HashMap<Pair<Int, Float>, PitSprite>()
 
-    /** Every chip a race can show, so that no change of place draws one mid-race. */
+    /** Every one a race can show, so that no change of place draws one mid-race. */
     fun prewarm() {
         if (chips.isNotEmpty()) return
         val k = android.content.res.Resources.getSystem().displayMetrics.widthPixels / AUTHORED_WIDTH
         val manifest = TtpJson.obj(Ttp.ttp_protocol_manifest_json())
         val laps = manifest.optInt("TOTAL_LAPS")
-        for (lap in 1..laps) for (place in 1..manifest.optInt("FIELD_SIZE")) chip(lap, laps, place, k)
+        val field = manifest.optInt("FIELD_SIZE")
+        for (lap in 1..laps) for (place in 1..field) chip(lap, laps, place, k)
+        for (place in 0..field) panelPlace(place, k)
+    }
+
+    /** [RacePanel]'s, 0 being no place yet. */
+    fun panelPlace(place: Int, k: Float): PitSprite = places.getOrPut(place to k) {
+        PitRaster.text(if (place > 0) Copy.ordinal(place) else Copy.noPlace, 36.44f, 1000, Tokens.pit.ink, k)
     }
 
     fun chip(lap: Int, laps: Int, place: Int, k: Float): PitSprite =

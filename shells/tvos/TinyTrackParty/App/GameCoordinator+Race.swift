@@ -50,6 +50,9 @@ extension GameCoordinator {
         // …and with it any countdown still waiting on that race's scene: an
         // abort mid-gate would otherwise start one over the lobby a beat later.
         pendingCountdown = nil
+        // Nor does a race quit mid-count ever send the beat that takes its card down.
+        if state.countdown != nil { state.countdown = nil }
+        if state.countdownCupRace != nil { state.countdownCupRace = nil }
         guard sessionHandle != 0 else { return }
         // Unbind BOTH consumers before disposing: a disposed handle takes its
         // queued audio beats with it, and the display would otherwise read a
@@ -190,9 +193,10 @@ extension GameCoordinator {
 
     /// Build the cup's next circuit, if one is owed, under the settled results
     /// board: the launch then rebuilds the field alone. Nothing is bound to it and
-    /// it is not drawn (`DisplayHost.prepared`); the board is the cover.
+    /// it is not drawn (`DisplayHost.prepared`); the board is the cover. Not for an app
+    /// off screen, which may not drive Metal: the launch then builds the whole circuit.
     private func prepareNext() {
-        guard Scenarios.coversScenes, display.coverLift == nil else { return }
+        guard !suspended, Scenarios.coversScenes, display.coverLift == nil else { return }
         let next = TTP.obj(ttp_race_prepare_next_live_json(
             net.roomHandle, builtTrack, display.hasScene && !sceneBuildPending ? 1 : 0))
         guard let id = next["trackId"] as? String else { return }
@@ -213,7 +217,7 @@ extension GameCoordinator {
         sceneTask?.cancel()
     }
 
-    private func stageScene(_ building: String, redress: Bool = false) {
+    func stageScene(_ building: String, redress: Bool = false) {
         sceneTask?.cancel()
         let roster = sceneRoster()
         let asked = CACurrentMediaTime()

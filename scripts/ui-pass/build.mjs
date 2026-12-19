@@ -4,7 +4,6 @@ import path from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {execFileSync} from 'node:child_process';
 import {build} from 'esbuild';
-import {CAPTURED_SCENARIOS} from '../../public/shared/galleryScenarios.js';
 import {TRACK_LIST} from '../../public/shared/tracks.js';
 import {TRACK_SCHEMATICS} from '../../public/shared/trackSchematics.js';
 import {packSchematic, unpackSchematic} from '../../public/shared/schematicCodec.js';
@@ -36,8 +35,8 @@ function asset(file) {
 const { screens } = catalog;
 const ids = new Set(screens.map(s=>s.key));
 if (ids.size !== screens.length) throw Error('Duplicate screen');
-for (const key of [...CAPTURED_SCENARIOS.map(s=>'tv-'+s.id), ...readData('controller').map(k=>'phone-'+k)]) {
-  if (!ids.has(key)) throw Error('Missing '+key);
+for (const key of readData('controller')) {
+  if (!ids.has('phone-'+key)) throw Error('Missing phone-'+key);
 }
 const races = {};
 for (const screen of screens) {

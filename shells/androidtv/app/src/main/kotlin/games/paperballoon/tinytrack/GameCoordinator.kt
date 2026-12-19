@@ -249,6 +249,8 @@ class GameCoordinator(
             boot()
         } else {
             rebuildScene()
+            // No frame was drawn meanwhile, so a held countdown waits from here.
+            pendingCountdown = pendingCountdown?.let { it.first to nowMs() }
             rearmTimers()
         }
     }
@@ -1655,6 +1657,9 @@ class GameCoordinator(
         // …and with it any countdown still waiting on that race's scene: an abort
         // mid-gate would otherwise start one over the lobby a beat later.
         pendingCountdown = null
+        // Nor does a race quit mid-count ever send the beat that takes its card down.
+        state.countdown = null
+        state.countdownCupRace = null
         if (sessionHandle == 0) return
         // Unbind BOTH consumers before disposing: a disposed handle takes its queued
         // audio beats with it, and the display would otherwise read a dead Game for

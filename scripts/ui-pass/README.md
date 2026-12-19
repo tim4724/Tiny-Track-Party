@@ -112,7 +112,7 @@ The check takes a screenshot of each of the two latest proposals under `scratch/
 
 ## Scope of the comparison
 
-The build checks the display's captured scenarios and the controller gallery, then adds phone orientation, permission, recovery and guest examples, three-player racing, points before the cup tally and the license text. Development instruments are outside the player journey. Current uses local browser captures plus the repository's tvOS info image. The credit list uses the web catalogue. The Android and Apple TV packages still maintain their own notices.
+The catalog picks the display scenarios to compare. The build checks that it covers the controller gallery, then adds phone orientation, permission, recovery and guest examples, three-player racing, points before the cup tally and the license text. Development instruments are outside the player journey. Current uses local browser captures plus the repository's tvOS info image. The credit list uses the web catalogue. The Android and Apple TV packages still maintain their own notices.
 
 Pit Pass uses HUD-free race screenshots from the checked-in engine. `welcome.mjs` fixes the simulation frame and uses the game's artwork camera for each photograph. The lobby shots come from the game's own demo camera. `scenery.mjs` frames landmarks in Cove, Powder, Ribbon, Gulch and Skysnake. `art.py` renders both sides of each car for the podium so decals read correctly. `illustrations.mjs` supplies the flat trophy and the earlier illustrated cars and cups.
 

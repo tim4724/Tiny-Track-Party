@@ -660,6 +660,8 @@ final class GameCoordinator: ObservableObject {
         guard !suspended else { return }
         suspended = true
         lobbyDemo.stop()
+        // A prepare still staging would build off screen. It stays owed (`resume`).
+        if prepared && sceneBuildPending { sceneTask?.cancel() }
         // A scenario never started the net (see `boot`), so it has no room to
         // keep or end, and nothing to dial on the way back.
         if Scenarios.requested == nil { net.suspend() }
@@ -713,9 +715,13 @@ final class GameCoordinator: ObservableObject {
     /// it through `net.onRoomGone` — as does a kept room that died while we
     /// were away.
     func resume() {
+        // No frame was drawn meanwhile, so a held countdown waits from here. Ahead of
+        // the guard: a system overlay stops the loop and never suspends.
+        pendingCountdown?.at = nowMs()
         guard suspended else { return }
         suspended = false
         if Scenarios.requested == nil { net.resume() }
+        if let preparedTrack, sceneBuildPending { stageScene(preparedTrack) }
         refreshLobby()
     }
 
@@ -731,14 +737,15 @@ final class GameCoordinator: ObservableObject {
     /// The host pressed START. ONE walk: the go/no-go (room phase, scene, pick,
     /// connected players — all read off the room handle in C++), the bag draws a
     /// random pick needs, the cup series stood up behind the room, and the
-    /// launch effects.
+    /// launch effects. A scene still staging counts as one: the launch restarts that
+    /// staging itself, and `sceneBuildPending` holds the countdown.
     func startRace(countdownSeconds: Int? = nil,
                    forceItem: String? = nil,
                    sceneReady: Bool? = nil,
                    seed: UInt32? = nil) {
         let d = TTP.obj(ttp_race_start_live_json(
             net.roomHandle,
-            (sceneReady ?? display.hasScene) ? 1 : 0,
+            (sceneReady ?? (display.hasScene || sceneBuildPending)) ? 1 : 0,
             Double(seed ?? UInt32.random(in: .min ... .max)),
             Double(countdownSeconds ?? proto.countdownSeconds),
             forceItem, nil))
@@ -759,11 +766,11 @@ final class GameCoordinator: ObservableObject {
     ///
     /// THE WALK IS ASKED FIRST, and nothing is touched on "none": a second press,
     /// the timer behind a press and a late phone all land here after the launch.
-    /// A prepared circuit still staging counts as a scene, because the timer asks
-    /// once and the launch restarts that staging itself.
+    /// A scene still staging counts as one, as in `startRace`, and so does a prepared
+    /// circuit whatever became of its build: the timer asks once.
     func advanceSeriesRace() {
         let d = TTP.obj(ttp_race_advance_live_json(
-            net.roomHandle, display.hasScene || prepared ? 1 : 0,
+            net.roomHandle, display.hasScene || sceneBuildPending || prepared ? 1 : 0,
             Double(UInt32.random(in: .min ... .max)),
             Double(proto.countdownSeconds), nil, nil))
         switch d["action"] as? String {

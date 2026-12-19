@@ -514,7 +514,12 @@ final class DisplayHost {
     /// time the app spent away.
     func setPaused(_ paused: Bool) {
         link?.isPaused = paused
-        if !paused { lastTimestamp = 0 }
+        guard !paused else { return }
+        lastTimestamp = 0
+        // The gate's timeout ran on while nothing could stage, so a build still owed
+        // gets the whole wait again. Never one that stands: the gate would wait for
+        // another.
+        if coverState == .waiting && !hasScene { ttp_display_still_hold(CACurrentMediaTime() * 1000) }
     }
 
     /// The pause band, the display's link or a page of the info board is over the
@@ -681,8 +686,8 @@ final class DisplayHost {
             lay(UIImageView(image: image), coverLift ?? .fade)
             enterCover(.building)
         case .building where coverTicks > 0:
-            // THE ONE HOLD. Taken anywhere else it could arm the gate with no build
-            // behind it, and only the timeout would lift the cover.
+            // THE ONE HOLD (`setPaused` only renews it). Taken anywhere else it could arm
+            // the gate with no build behind it, and only the timeout would lift the cover.
             ttp_display_still_hold(CACurrentMediaTime() * 1000)
             enterCover(.waiting)
             releaseBuilds()

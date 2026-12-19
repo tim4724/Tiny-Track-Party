@@ -98,8 +98,9 @@ object ItemIcon {
     /**
      * What a race would otherwise draw or read on the frame's own thread the first
      * time it shows: every icon (an asset read and an XML walk; colour is applied at
-     * draw time), every lap and place chip, and the empty slot's cube. At scene build,
-     * and all but nothing after the first. tvOS's `ItemIcon.prewarm` is the twin.
+     * draw time), every lap and place chip, the panel's place numbers, and the empty
+     * slot's cube. At scene build, and all but nothing after the first. tvOS's
+     * `ItemIcon.prewarm` is the twin.
      */
     fun prewarm() {
         for (key in ItemVocabulary.keys) source(key)
