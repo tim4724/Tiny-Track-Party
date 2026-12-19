@@ -50,6 +50,9 @@ extension GameCoordinator {
         // …and with it any countdown still waiting on that race's scene: an
         // abort mid-gate would otherwise start one over the lobby a beat later.
         pendingCountdown = nil
+        // Nor does a race quit mid-count ever send the beat that takes its card down.
+        if state.countdown != nil { state.countdown = nil }
+        if state.countdownCupRace != nil { state.countdownCupRace = nil }
         guard sessionHandle != 0 else { return }
         // Unbind BOTH consumers before disposing: a disposed handle takes its
         // queued audio beats with it, and the display would otherwise read a
