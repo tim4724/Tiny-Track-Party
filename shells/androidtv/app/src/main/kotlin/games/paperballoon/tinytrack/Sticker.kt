@@ -1,5 +1,6 @@
 package games.paperballoon.tinytrack
 
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -8,12 +9,16 @@ import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -22,26 +27,40 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.drawWithCache
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.geometry.RoundRect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.PathEffect
+import androidx.compose.ui.graphics.PathOperation
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.asComposePath
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.layout.FirstBaseline
+import androidx.compose.ui.layout.layout
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.PlatformTextStyle
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.LineHeightStyle
+import androidx.compose.ui.text.style.TextMotion
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import kotlin.math.floor
+import kotlin.math.roundToInt
+import kotlin.math.tan
 
 /**
  * The "Toy Box" component kit — `theme.css`'s `.card .btn .pill` and the
@@ -353,15 +372,17 @@ fun StarRow(filled: Int, modifier: Modifier = Modifier, size: Dp = 21.dp, max: I
     }
 }
 
+/** `starRow`'s own path, in its 0 0 24 24 box. */
+private const val STAR =
+    "M12 2.6l2.8 5.9 6.3.8-4.6 4.4 1.2 6.3L12 17l-5.7 3 1.2-6.3L2.9 9.3l6.3-.8z"
+
 @Composable
 private fun Star(size: Dp, on: Boolean) {
     val red = Tokens.red
     androidx.compose.foundation.Canvas(Modifier.size(size)) {
-        // `starRow`'s own path, in its 0 0 24 24 box.
         val px = this.size.minDimension
         val s = px / 24f
-        val p = pathAt("M12 2.6l2.8 5.9 6.3.8-4.6 4.4 1.2 6.3L12 17l-5.7 3 1.2-6.3L2.9 9.3l6.3-.8z",
-            24f, px)
+        val p = pathAt(STAR, 24f, px)
         if (on) {
             drawPath(p, red)
             drawPath(p, red, style = Stroke(width = 3.2f * s, join = StrokeJoin.Round))
@@ -480,5 +501,296 @@ fun Wordmark(modifier: Modifier = Modifier, size: Dp = 130.dp) {
         // `.wordmark .l2 { font-size: 1.24em }` — PARTY! is the louder half.
         StickerText(Copy.wordmarkLine2, size = size * 1.24f, color = Tokens.red,
             tracking = 0.01f, lineHeight = 0.98f, modifier = Modifier.tilt(-3f))
+    }
+}
+
+// == Pit Pass ===================================================================
+//
+// The kit the Pit Pass screens are built from, beside the Toy Box one above until
+// the last screen has moved. Colour comes from [Tokens.pit]; the boxes are typed
+// by the screen that lays them out, from the measured web. Lengths are authored
+// px. Nothing here scales, casts a shadow or animates.
+
+/** `.pit-pass .btn`'s radius, at its cap on a 1920-wide display. */
+val PIT_BUTTON_RADIUS: Dp = 22.dp
+
+/** `--pp-border` as a browser draws it: a border is whole px, rounded down. */
+val pitEdge: Dp get() = floor(Tokens.pit.number("border-px")).dp
+
+/**
+ * One line of Nunito at CSS [size], [weight] and [tracking] (`letter-spacing`, in
+ * px), on a box [line] times its size tall and as wide as the browser's. Longer
+ * than [maxWidth], it ends in an ellipsis. With [skew] degrees of lean it is a
+ * [PitRaster] picture. Nunito's figures share one width, so counting numbers
+ * need no tabular setting.
+ */
+@Composable
+fun PitText(
+    text: String,
+    size: Float,
+    weight: Int,
+    modifier: Modifier = Modifier,
+    color: Color = Tokens.pit.ink,
+    tracking: Float = 0f,
+    line: Float = 1f,
+    skew: Float = 0f,
+    maxWidth: Float = Float.POSITIVE_INFINITY,
+) {
+    if (skew != 0f) {
+        val k = LocalDensity.current.density
+        val sprite = remember(text, size, weight, color, tracking, skew, maxWidth, k) {
+            PitRaster.text(text, size, weight, color, k, tracking, skew, maxWidth)
+        }
+        Box(modifier.height((size * line).dp), contentAlignment = Alignment.Center) {
+            PitSpriteImage(sprite)
+        }
+        return
+    }
+    BasicText(
+        text = text,
+        modifier = modifier.widthIn(max = maxWidth.dp).cssLine(size, size * line, tracking),
+        style = Fonts.pit(size, weight).copy(
+            color = color,
+            letterSpacing = tracking.sp,
+            platformStyle = PlatformTextStyle(includeFontPadding = false),
+            // Linear advances, as the browser's and [PitRaster.type]'s.
+            textMotion = TextMotion.Animated,
+        ),
+        maxLines = 1,
+        overflow = TextOverflow.Ellipsis,
+    )
+}
+
+/**
+ * Where a browser puts one line of type: a box [height] tall with the glyphs
+ * centred in it by the face's metrics and overhanging it, the baseline on a whole
+ * px rounded up the screen, and all of the letter-spacing after the glyphs
+ * ([PitRaster.spacesLineEnds]).
+ */
+private fun Modifier.cssLine(size: Float, height: Float, tracking: Float): Modifier =
+    layout { measurable, constraints ->
+        val text = measurable.measure(constraints.copy(minHeight = 0, maxHeight = Constraints.Infinity))
+        val t = tracking.dp.toPx()
+        val ends = PitRaster.spacesLineEnds
+        val baseline = floor((height / 2 + NUNITO_BASELINE * size).dp.toPx()).toInt()
+        layout(maxOf(0, text.width + if (ends) 0 else t.roundToInt()), height.dp.roundToPx()) {
+            text.place(if (ends) (-t / 2).roundToInt() else 0, baseline - text[FirstBaseline])
+        }
+    }
+
+/** Nunito's baseline below the middle of its line, in em: (1.011 - 0.353) / 2. */
+private const val NUNITO_BASELINE = 0.329f
+
+/**
+ * FOCUS, one look on both TVs: a 4 px red ring 4 px outside the control,
+ * following its radius. [inset] is for a row inside a scroll clip, which would
+ * cut that ring off: a 3 px edge within the row. Goes before the face's
+ * `background` in the chain.
+ */
+fun Modifier.pitFocusRing(on: Boolean, radius: Dp, inset: Boolean = false): Modifier =
+    if (!on) this else drawWithContent {
+        val w = (if (inset) 3.dp else 4.dp).toPx()
+        // From the box's edge to the stroke's centre line, outward positive.
+        val out = if (inset) -w / 2 else 4.dp.toPx() + w / 2
+        if (inset) drawContent()
+        drawRoundRect(
+            Tokens.pit.red,
+            topLeft = Offset(-out, -out),
+            size = Size(size.width + 2 * out, size.height + 2 * out),
+            cornerRadius = CornerRadius(radius.toPx() + out),
+            style = Stroke(w),
+        )
+        if (!inset) drawContent()
+    }
+
+/**
+ * A Pit Pass button: the green ACTION, or with [choice] a white CHOICE with the
+ * hairline edge. With [fill] it is HELD, the pale ground of "Next race" under a
+ * [pitFill]; hand it a progress of 0 until the board has settled.
+ *
+ * The caller sizes it. Focus is [pitFocusRing], and a focused choice also takes
+ * the `sky` wash, which is its pressed look as well: a remote only presses what
+ * has focus.
+ */
+@Composable
+fun PitButton(
+    title: String,
+    modifier: Modifier = Modifier,
+    size: Float = 33.4f,
+    choice: Boolean = false,
+    fill: (() -> Float)? = null,
+    onClick: () -> Unit,
+) {
+    val interaction = remember { MutableInteractionSource() }
+    val pressed by interaction.collectIsPressedAsState()
+    var hasFocus by remember { mutableStateOf(false) }
+
+    val shape = RoundedCornerShape(PIT_BUTTON_RADIUS)
+    // `filter: brightness(0.9)` on a pressed action.
+    fun shade(c: Color) = if (pressed) c.mix(0.9f, Color.Black) else c
+    val face = when {
+        choice -> if (hasFocus) Tokens.pit.sky else Color.White
+        fill != null -> shade(Tokens.pit.role("held-action"))
+        else -> shade(Tokens.pit.brand)
+    }
+    Box(
+        modifier
+            .pitFocusRing(hasFocus, PIT_BUTTON_RADIUS)
+            .background(face, shape)
+            .then(if (choice) Modifier.border(pitEdge, Tokens.pit.hairline, shape) else Modifier)
+            .then(if (fill != null) Modifier.pitFill(shade(Tokens.pit.brand), fill) else Modifier)
+            .onFocusChanged { hasFocus = it.isFocused }
+            .clickable(interactionSource = interaction, indication = null, onClick = onClick),
+        contentAlignment = Alignment.Center,
+    ) {
+        PitText(
+            title, size, 1000, tracking = size * -0.025f,
+            color = when {
+                !choice -> Tokens.pit.role("action-ink")
+                hasFocus -> Tokens.pit.turnInk
+                else -> Tokens.pit.ink
+            },
+        )
+    }
+}
+
+/**
+ * `.next-race-fill`: [color] over the button from the left, in SIX STEPS, so a
+ * countdown costs six window frames and not sixty a second. [progress] is read in
+ * the draw lambda; whatever it reads must change only when a step does.
+ */
+fun Modifier.pitFill(color: Color, progress: () -> Float): Modifier = drawBehind {
+    val step = floor(progress().coerceIn(0f, 1f) * 6f) / 6f
+    if (step == 0f) return@drawBehind
+    val button = Path().apply {
+        addRoundRect(RoundRect(Rect(Offset.Zero, size), CornerRadius(PIT_BUTTON_RADIUS.toPx())))
+    }
+    val filled = Path().apply { addRect(Rect(Offset.Zero, Size(size.width * step, size.height))) }
+    // The shape itself, not a clip: API 25 clips to a path without antialiasing.
+    drawPath(Path.combine(PathOperation.Intersect, button, filled), color)
+}
+
+/**
+ * The pause and link band: a pale wash over the whole picture and one opaque
+ * paper band leaning 8 degrees across it, red on its left edge, pale on its
+ * right, a faint checker along its top. [content] is the column down its middle.
+ */
+@Composable
+fun PitBand(content: @Composable ColumnScope.() -> Unit) {
+    UnboundedContent()
+    Box(
+        Modifier.fillMaxSize().drawWithCache {
+            val u = 1.dp.toPx()
+            val lean = tan(Math.toRadians(8.0)).toFloat()
+            // The box before the lean is [499.2, 0  921.6 x the window's height],
+            // `.63em` of it an edge on each side.
+            val left = size.width / 2 - 460.8f * u
+            val right = size.width / 2 + 460.8f * u
+            val edge = 12.1f * u
+            fun Path.quad(x0: Float, x1: Float, y0: Float, y1: Float) {
+                fun x(x: Float, y: Float) = x - lean * (y - size.height / 2)
+                moveTo(x(x0, y0), y0)
+                lineTo(x(x1, y0), y0)
+                lineTo(x(x1, y1), y1)
+                lineTo(x(x0, y1), y1)
+                close()
+            }
+            val paper = Path().apply { quad(left, right, 0f, size.height) }
+            val red = Path().apply { quad(left, left + edge, 0f, size.height) }
+            val pale = Path().apply { quad(right - edge, right, 0f, size.height) }
+            val square = 30.72f * u
+            val checks = Path().apply {
+                for (row in 0..1) {
+                    // The conic tile's inked quarters: upper right, lower left.
+                    var x = left + edge + if (row == 0) square else 0f
+                    while (x < right - edge) {
+                        quad(x, minOf(x + square, right - edge), row * square, (row + 1) * square)
+                        x += 2 * square
+                    }
+                }
+            }
+            onDrawBehind {
+                drawRect(Tokens.pit.role("wash"))
+                drawPath(paper, Tokens.pit.paper)
+                drawPath(checks, Tokens.pit.role("checks-ink"))
+                drawPath(red, Tokens.pit.red)
+                drawPath(pale, Tokens.pit.role("edge-pale"))
+            }
+        },
+        contentAlignment = Alignment.Center,
+    ) {
+        Column(
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(29.8.dp),
+            content = content,
+        )
+    }
+}
+
+/**
+ * The tile over "PAUSED". The web sets U+2161 in it, which the baked faces lack,
+ * so the two bars are drawn at the size and place the glyph lands on.
+ */
+@Composable
+fun PitPauseTile(modifier: Modifier = Modifier) {
+    val k = LocalDensity.current.density
+    PitSpriteImage(remember(k) {
+        val side = 139.3f
+        PitRaster.sprite(side, side, k, skew = 8f) {
+            drawRoundRect(0f, 0f, side, side, 31f, 31f, PitRaster.fill(Tokens.pit.role("pause-tile")))
+            val bar = PitRaster.fill(Tokens.pit.role("pause-glyph"))
+            drawRect(51f, 37.4f, 68.9f, 98.2f, bar)
+            drawRect(75f, 37.4f, 92.9f, 98.2f, bar)
+        }
+    }, modifier)
+}
+
+/** One flat star: earned in red, or the pale unearned one. */
+@Composable
+fun PitStar(size: Dp, modifier: Modifier = Modifier, on: Boolean = true) {
+    val color = if (on) Tokens.pit.red else Tokens.pit.role("star-off")
+    Canvas(modifier.size(size)) { drawPath(pathAt(STAR, 24f, this.size.minDimension), color) }
+}
+
+@Composable
+fun PitStars(filled: Int, size: Dp, modifier: Modifier = Modifier, max: Int = 3) {
+    Row(modifier, horizontalArrangement = Arrangement.spacedBy(size * 0.14f)) {
+        for (i in 0 until max) PitStar(size, on = i < filled)
+    }
+}
+
+/** The endless chip's sign, which the baked faces lack; [size] is its type size. */
+@Composable
+fun PitInfinity(size: Dp, modifier: Modifier = Modifier, color: Color = Tokens.pit.ink) {
+    Canvas(modifier.size(size)) {
+        val px = this.size.minDimension
+        drawPath(
+            pathAt("M12 13.8C14.2 11.2 15.6 10.5 17.25 10.5a3.3 3.3 0 0 1 0 6.6C15.6 17.1 14.2 16.4 12 13.8" +
+                "C9.8 11.2 8.4 10.5 6.75 10.5a3.3 3.3 0 0 0 0 6.6C8.4 17.1 9.8 16.4 12 13.8z", 24f, px),
+            color, style = Stroke(4.1f * px / 24f, join = StrokeJoin.Round),
+        )
+    }
+}
+
+/** An open seat: `.seat__open`'s dashed ring around a plus. */
+@Composable
+fun PitOpenSeat(modifier: Modifier = Modifier) {
+    Canvas(modifier.size(99.1.dp)) {
+        val u = 1.dp.toPx()
+        val ring = 3 * u
+        val r = (size.minDimension - ring) / 2
+        drawCircle(
+            Tokens.pit.role("open-ring"), r,
+            style = Stroke(ring, pathEffect = PathEffect.dashPathEffect(
+                PitRaster.dashes((2 * Math.PI * r).toFloat(), ring))),
+        )
+        // The plus sits where the 57.6 px glyph's does, 2 px below the centre.
+        val plus = Tokens.pit.role("open-plus")
+        fun bar(w: Float, h: Float) = drawRoundRect(
+            plus, Offset(center.x - w / 2 * u, center.y + (2 - h / 2) * u), Size(w * u, h * u),
+            CornerRadius(3 * u),
+        )
+        bar(29.6f, 7.2f)
+        bar(7.6f, 29.2f)
     }
 }
