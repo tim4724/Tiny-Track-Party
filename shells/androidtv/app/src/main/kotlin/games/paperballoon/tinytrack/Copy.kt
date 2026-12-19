@@ -57,11 +57,14 @@ object Copy {
         else -> unknown(key)
     }
 
-    /** `resultsView.titleKey` → the results overlay's header. */
-    fun title(key: String, cupName: String?): String = when (key) {
+    /**
+     * `resultsView.titleKey` → the results overlay's header. A race outside a cup
+     * (a board with no `sub`) is titled by its track: pass [singleTrack] there.
+     */
+    fun title(key: String, cupName: String?, singleTrack: String? = null): String = when (key) {
         "cup_champs" -> "${cupName ?: unknownValue} CHAMPS!"
         "standings" -> "Standings"
-        "results" -> "Results"
+        "results" -> singleTrack ?: "Race times"
         else -> unknown(key)
     }
 
@@ -95,7 +98,7 @@ object Copy {
      * advances the series; at the end it ends the party.
      */
     fun newGame(key: String): String = when (key) {
-        "next_race" -> "Next race ▸"
+        "next_race" -> "Next race"
         "new_game" -> "New Game"
         else -> unknown(key)
     }
@@ -135,8 +138,8 @@ object Copy {
      */
     fun seconds(t: Double): String = String.format(Locale.ROOT, "%.1fs", t)
 
-    /** A cup row's running total. */
-    fun points(n: Int): String = "$n pts"
+    /** A cup row's running total (`shared/format.js`'s `pointsLabel`). */
+    fun points(n: Int): String = "$n ${if (n == 1) "pt" else "pts"}"
 
     /**
      * What this race added to it. Zero is still printed ("+0") and styled quiet,
@@ -144,6 +147,9 @@ object Copy {
      */
     fun gained(n: Int): String = "+$n"
 
+    /** The same figure beside the lap time on a cup's last race board, where no
+     *  total follows it to say what it counts. */
+    fun gainedPoints(n: Int): String = "+${points(n)}"
 
     /**
      * The countdown banner. `n > 0` is the digit, `0` is GO, anything below is
@@ -166,7 +172,7 @@ object Copy {
      * Hangs under the join ticket for the whole lobby — joining stays possible
      * until the race starts.
      */
-    const val scanPrompt = "Scan the code with your phone!"
+    const val scanPrompt = "Scan with your phone"
 
     /**
      * What the ticket's URL line reads while the room is still warming
@@ -174,6 +180,11 @@ object Copy {
      * card holds rather than a gap that later fills.
      */
     const val loading = "Loading…"
+
+    /** The shelf's heading, and the couch's star count after its drawn star. A
+     *  locked cup's `done/need` is the same string beside a drawn padlock. */
+    const val cups = "Cups"
+    fun starCount(earned: Int, total: Int) = "$earned/$total"
 
     /** The cups shelf's tab (`.cup-shelf__label`), riding its top-left corner with the couch's star total. */
     fun cupsShelf(earned: Int, total: Int) = "Cups ★ $earned/$total"
@@ -192,6 +203,12 @@ object Copy {
      */
     const val openSeat = "Open"
 
+    /** The line under a taken seat's name: one of the three, and the host never
+     *  readies. */
+    const val host = "Host"
+    const val ready = "Ready"
+    const val choosingCar = "Choosing car"
+
     /** The cup sticker when the host picked Random rather than a cup or a track. */
     const val random = "Random"
 
@@ -200,6 +217,9 @@ object Copy {
      * cups' difficulty order.
      */
     const val worldTour = "World Tour"
+
+    /** The same pick with no last race (`racesKey` "endless"). */
+    const val endlessRun = "Endless Run"
 
     // -- info board ---------------------------------------------------------
 
@@ -221,6 +241,13 @@ object Copy {
 
     // -- race ---------------------------------------------------------------
 
+    /** The driver plate and name tag of a car whose player has no name. */
+    const val racer = "Racer"
+
+    /** The 3-player panel's heading, and the place of a car that has none yet. */
+    const val players = "Players"
+    const val noPlace = "–"
+
     /**
      * The centred card in a player's cell the instant they cross the line. It is
      * written ONCE and then left alone for the rest of the race.
@@ -239,6 +266,9 @@ object Copy {
      */
     const val disconnected = "Disconnected"
 
+    /** The line under the QR on a dropped player's card. */
+    const val scanToRejoin = "Scan to rejoin"
+
     // -- connection overlay (the display's own link) -------------------------
 
     const val reconnecting = "Reconnecting…"
@@ -250,6 +280,10 @@ object Copy {
 
     const val paused = "Paused"
     const val continueLabel = "Continue"
+
+    /** The line under the heading: where the race is. */
+    fun pauseTrack(cupName: String?, trackName: String): String =
+        listOfNotNull(cupName, trackName).joinToString(" · ")
 
     /**
      * Lower-case "game" here and title-case in `newGame("new_game")`: that
@@ -270,6 +304,13 @@ object Copy {
      * races in the next one. It has no time and no points to show.
      */
     const val nextRace = "Next race"
+
+    /** What stands in a joiner's rank column. */
+    const val joinerRank = "+"
+
+    /** Follows the winner's name, which is its own text so a long one can be cut
+     *  without losing this. */
+    const val wins = " wins!"
 
     // THE PADLOCK IS DRAWN, NOT TYPED — see `Sticker.kt`'s `LockGlyph`. A 🔒 on
     // Android is a full-colour bitmap with a gold body, which is both an unvetted
