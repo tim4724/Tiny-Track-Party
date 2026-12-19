@@ -12,6 +12,10 @@ import { execFileSync } from 'node:child_process';
 
 import { STORE_SHOT } from '../../public/shared/galleryScenarios.js';
 
+// For everything the capture scripts spawn: under a decimal-comma locale a tool
+// writes `0,5`, which `sleep` and ffmpeg refuse.
+process.env.LC_ALL = 'C';
+
 export const MANIFEST_REL = 'public/assets/shots/manifest.json';
 
 export function shotDir(root, platform) {
@@ -62,6 +66,61 @@ export function mergeShots(root, platform, entries) {
   }
   const keep = manifest.shots.filter((s) => !replaced.includes(s));
   writeManifest(root, { ...manifest, shots: [...keep, ...entries] });
+}
+
+/**
+ * The cards a TV capture shoots.
+ *
+ * A typo in `--only` used to capture NOTHING and say so only by writing no
+ * files, so it is caught here, where the message can name the flag. And a store
+ * card's shot IS the live store listing, so it is only re-taken when asked for
+ * with `--store`.
+ */
+export function tvScenarios(captured, args) {
+  const only = typeof args.only === 'string' ? args.only.split(',') : null;
+  const unknown = (only || []).filter((id) => !captured.some((s) => s.id === id));
+  if (unknown.length) {
+    throw new Error(`--only names no such scenario: ${unknown.join(', ')}\n`
+      + `  known: ${captured.map((s) => s.id).join(', ')}`);
+  }
+  const picked = captured.filter((s) => !only || only.includes(s.id));
+  const store = args.store ? [] : picked.filter((s) => s.store);
+  if (store.length) {
+    const what = `store cards (${store.map((s) => s.id).join(', ')}): their shots are the store listing, `
+      + 'pass --store to re-take them';
+    if (only) throw new Error(`refusing ${what}`);
+    console.log(`==> skipping ${what}`);
+  }
+  return picked.filter((s) => !store.includes(s));
+}
+
+/**
+ * `--out <dir>`: proof shots. A lossless 1920x1080 `<id>.png` per card in that
+ * directory, and no tracked file touched. Null without the flag.
+ */
+export function proofDir(args) {
+  if (args.out === undefined) return null;
+  if (typeof args.out !== 'string') throw new Error('--out needs a directory');
+  const dir = path.resolve(args.out);
+  fs.mkdirSync(dir, { recursive: true });
+  return dir;
+}
+
+/** One device PNG into a proof directory; a 4K one is box-filtered by 2. */
+export function writeProof(dir, scenario, src) {
+  const dest = path.join(dir, `${scenario.id}.png`);
+  const png = fs.readFileSync(src);
+  const size = `${png.readUInt32BE(16)}x${png.readUInt32BE(20)}`;   // the IHDR chunk
+  if (size === '1920x1080') {
+    fs.writeFileSync(dest, png);
+  } else if (size === '3840x2160') {
+    execFileSync('python3', ['-c',
+      'import sys;from PIL import Image;'
+      + 'Image.open(sys.argv[1]).convert("RGB").reduce(2).save(sys.argv[2])', src, dest]);
+  } else {
+    throw new Error(`${scenario.id}: a proof shot is 1920x1080 or 3840x2160, this one is ${size}`);
+  }
+  console.log(`  ${scenario.id.padEnd(18)} -> ${dest}`);
 }
 
 /** The shot's filename: a store card is STORE_SHOT's format, everything else WebP. */
