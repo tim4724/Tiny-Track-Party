@@ -102,6 +102,15 @@ void fillScenery(DisplayCore& d) {
     d.sceneryPending = false;
 }
 
+// The `n` first slots' stickers: as the shell measured them, else the estimate.
+std::vector<ttp::rt::NameTagSize> stickerSizes(const DisplayCore& d, size_t n) {
+    std::vector<ttp::rt::NameTagSize> sizes(n,
+            ttp::rt::nameTagSizeFallback((float) d.width, (float) d.height));
+    for (size_t i = 0; i < n && i < d.tagSizes.size(); i++)
+        if (d.tagSizes[i].w > 0) sizes[i] = d.tagSizes[i];
+    return sizes;
+}
+
 }  // namespace
 
 extern "C" {
@@ -325,6 +334,7 @@ int ttp_display_build(const char* trackId, const char* rosterJson) {
     ttp::rt::newField(*g_disp);
     g_disp->nameTags.clear();
     g_disp->tagCover.clear();
+    g_disp->mapDots = ttp::rt::MapDots(trackId);
     // What this build made that is worth keeping between runs. HERE and not in
     // the shell: whether a blob is worth staging is entirely engine knowledge
     // (does the store hold it, did these bytes come from the store, did the
@@ -564,6 +574,7 @@ void ttp_display_bind(int session) {
     if (g_disp->renderer) g_disp->renderer->clearRocketTrail();
     g_disp->hold = false;
     g_disp->held.clear();
+    g_disp->mapDots.forget();
     g_disp->session = session;
 }
 
@@ -644,6 +655,57 @@ int ttp_display_cell_rects(float* out, int maxCells) {
     return (int) want;
 }
 
+void ttp_display_stage(float x, float y, float w, float h) {
+    if (g_disp) g_disp->renderer->setStage(x, y, w, h);
+}
+
+void ttp_display_spare_fill(uint32_t rgb) {
+    if (g_disp) g_disp->renderer->setSpareFill(rgb);
+}
+
+int ttp_display_spare_rect(float* out, int maxRects) {
+    TtpCellRect r;
+    if (!g_disp || !out || maxRects <= 0
+            || !g_disp->renderer->spareRectTopLeft((uint32_t) g_disp->cells.size(), r)) return 0;
+    out[0] = (float) ((double) r.x / g_disp->width);
+    out[1] = (float) ((double) r.y / g_disp->height);
+    out[2] = (float) ((double) r.w / g_disp->width);
+    out[3] = (float) ((double) r.h / g_disp->height);
+    return 1;
+}
+
+int ttp_display_map_step(float* out, int maxDots) {
+    if (!g_disp || !g_disp->built || !out || maxDots <= 0) return 0;
+    const Game* eng = g_disp->session ? ttp_session_engine(g_disp->session) : nullptr;
+    if (!eng) return 0;
+    std::vector<ttp::rt::MapCar> cars;
+    for (const ScalarId& id : g_disp->cells) {
+        const auto slot = std::find(g_disp->roster.begin(), g_disp->roster.end(), id);
+        if (slot == g_disp->roster.end()) continue;   // a cell this scene has no car for yet
+        ttp::rt::MapCar m;
+        m.slot = (int) (slot - g_disp->roster.begin());
+        for (const auto& c : eng->cars()) {
+            if (!(c->id == id)) continue;
+            m.live = true;
+            m.x = c->pose.pos.x;
+            m.z = c->pose.pos.z;
+            m.place = c->rank;
+            break;
+        }
+        cars.push_back(m);
+    }
+    const std::vector<ttp::rt::MapDot> dots = g_disp->mapDots.step(cars);
+    const int want = (int) dots.size() < maxDots ? (int) dots.size() : maxDots;
+    for (int i = 0; i < want; i++) {
+        const ttp::rt::MapDot& t = dots[(size_t) i];
+        out[i * 4 + 0] = (float) t.slot;
+        out[i * 4 + 1] = (float) t.x;
+        out[i * 4 + 2] = (float) t.y;
+        out[i * 4 + 3] = (float) ((t.shown ? TTP_MAP_DOT_SHOWN : 0) | (t.cut ? TTP_MAP_DOT_CUT : 0));
+    }
+    return want;
+}
+
 void ttp_display_cell_cards(uint32_t mask) {
     if (g_disp) g_disp->cardMask = mask;
 }
@@ -664,6 +726,29 @@ int ttp_display_name_tags(float* out, int maxTags) {
         out[i * 6 + 3] = t.y;
         out[i * 6 + 4] = t.scale;
         out[i * 6 + 5] = t.alpha;
+    }
+    return want;
+}
+
+int ttp_display_name_tags_placed(float* out, int maxTags) {
+    if (!g_disp || !g_disp->built || !out || maxTags <= 0 || g_disp->nameTags.empty()) return 0;
+    const int n = (int) g_disp->cells.size();
+    if (g_disp->nameTags.back().cell >= n) return 0;   // the split changed since that frame
+    std::vector<float> cells(8 * (size_t) n);
+    ttp_display_cell_rects(cells.data(), n);
+    const std::vector<ttp::rt::PlacedNameTag> tags = ttp::rt::placeNameTagBadges(
+            g_disp->nameTags, cells.data(), stickerSizes(*g_disp, g_disp->roster.size()),
+            (float) g_disp->height / (float) g_disp->width);
+    const int want = (int) tags.size() < maxTags ? (int) tags.size() : maxTags;
+    for (int i = 0; i < want; i++) {
+        const ttp::rt::PlacedNameTag& t = tags[(size_t) i];
+        out[i * 7 + 0] = (float) t.cell;
+        out[i * 7 + 1] = (float) t.target;
+        out[i * 7 + 2] = t.x;
+        out[i * 7 + 3] = t.y;
+        out[i * 7 + 4] = t.scale;
+        out[i * 7 + 5] = t.alpha;
+        out[i * 7 + 6] = t.shift;
     }
     return want;
 }
@@ -813,10 +898,7 @@ void placeNameTags(DisplayCore& d, const TtpFrameInput& f) {
     const TtpCarInput* cars = ttp_frame_cars(&f);
     std::vector<ttp::rt::NameTagShape> shapes(f.carCount);
     for (uint32_t i = 0; i < f.carCount; i++) shapes[i] = d.renderer->carShape(i, cars[i].monster > 0.5f);
-    const ttp::rt::NameTagSize fallback = ttp::rt::nameTagSizeFallback((float) sw, (float) sh);
-    std::vector<ttp::rt::NameTagSize> sizes(f.carCount, fallback);
-    for (uint32_t i = 0; i < f.carCount && i < d.tagSizes.size(); i++)
-        if (d.tagSizes[i].w > 0) sizes[i] = d.tagSizes[i];
+    const std::vector<ttp::rt::NameTagSize> sizes = stickerSizes(d, f.carCount);
     d.nameTags = ttp::rt::nameTags(f, pictures.data(), shapes.data(), sizes.data(), d.tagDeck, d.tagCover);
 }
 }  // namespace

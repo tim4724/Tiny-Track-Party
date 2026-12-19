@@ -83,11 +83,11 @@ int main() {
   check(pv::parseKind("podium", &k) && k == pv::Kind::Podium, "podium parses");
   check(!pv::parseKind("lobby", &k), "anything else is refused");
 
-  const pv::Racer joiner = racer(4, "Zoe", 4, false);
+  const std::vector<pv::Racer> joiners = {racer(4, "Zoe", 4, false), racer(5, "Max", 5, false)};
 
   // ---- a single race ----
   {
-    const Value b = pv::board(pv::Kind::Results, gridField(), joiner, cup(), 5000);
+    const Value b = pv::board(pv::Kind::Results, gridField(), joiners, cup(), 5000);
     const Value* order = b.find("order");
     check(order && order->arr.size() == 9, "eight finishers and the joiner");
     check(!b.find("series"), "a single race carries no series");
@@ -104,7 +104,7 @@ int main() {
   // ---- the cup boards ----
   for (const pv::Kind kind : {pv::Kind::Intermission, pv::Kind::Podium}) {
     const bool podium = kind == pv::Kind::Podium;
-    const Value b = pv::board(kind, gridField(), joiner, cup(), 5000);
+    const Value b = pv::board(kind, gridField(), joiners, cup(), 5000);
     const Value* order = b.find("order");
     const Value* series = b.find("series");
     check(order && order->arr.size() == 8, "a cup board has no joiner");
@@ -126,10 +126,69 @@ int main() {
   }
 
   {
-    const Value b = pv::board(pv::Kind::Intermission, gridField(), joiner, cup(), 5000, 2);
+    const Value b = pv::board(pv::Kind::Intermission, gridField(), joiners, cup(), 5000, 2);
     check(num(b.find("series")->find("raceIndex")) == 2, "a walked cup names its own race");
-    const Value c = pv::board(pv::Kind::Intermission, gridField(), joiner, cup(), 5000, 9);
+    const Value c = pv::board(pv::Kind::Intermission, gridField(), joiners, cup(), 5000, 9);
     check(num(c.find("series")->find("raceIndex")) == 3, "a race index past the cup clamps to its last");
+  }
+
+  // ---- the states a race that went well never shows ----
+  check(pv::parseKind("results-dnf", &k) && k == pv::Kind::ResultsDnf, "results-dnf parses");
+  check(pv::parseKind("intermission-joiner", &k) && k == pv::Kind::IntermissionJoiner,
+        "intermission-joiner parses");
+  check(pv::parseKind("intermission-endless", &k) && k == pv::Kind::IntermissionEndless,
+        "intermission-endless parses");
+  check(pv::parseKind("podium-crowded", &k) && k == pv::Kind::PodiumCrowded, "podium-crowded parses");
+
+  const auto countDnf = [](const Value& order) {
+    int n = 0;
+    for (const Value& r : order.arr)
+      if (!r.find("joining") && !r.find("finished")->b && r.find("time")->type == Value::NUL) n++;
+    return n;
+  };
+  const auto countJoining = [](const Value& order) {
+    int n = 0;
+    for (const Value& r : order.arr) if (r.find("joining")) n++;
+    return n;
+  };
+  {
+    const Value b = pv::board(pv::Kind::ResultsDnf, gridField(), joiners, cup(), 5000);
+    const Value& order = *b.find("order");
+    check(!b.find("series"), "results-dnf is a single race");
+    check(order.arr.size() == 9 && countDnf(order) == 2, "two cars never made it, the joiner still rides under them");
+    check(!order.arr[7].find("finished")->b && order.arr[5].find("finished")->b, "...the last two");
+  }
+  {
+    const Value b = pv::board(pv::Kind::IntermissionJoiner, gridField(), joiners, cup(), 5000);
+    const Value& order = *b.find("order");
+    check(b.find("series") && !b.find("series")->find("final")->b, "intermission-joiner is a cup's break");
+    check(order.arr.size() == 9 && countJoining(order) == 1 && order.arr[8].find("joining"),
+          "one joiner, under the table");
+    check(countDnf(order) == 2, "two cars did not finish");
+    bool longName = false, dnfScoredNothing = true;
+    for (const Value& r : order.arr) {
+      if (r.find("name")->str.size() == 16) longName = true;
+      if (!r.find("joining") && !r.find("finished")->b && num(r.find("gained")) != 0) dnfScoredNothing = false;
+    }
+    check(longName, "one name is as long as they come");
+    check(dnfScoredNothing, "a DNF earns nothing");
+  }
+  {
+    const Value b = pv::board(pv::Kind::IntermissionEndless, gridField(), joiners, cup(), 5000);
+    const Value& series = *b.find("series");
+    check(series.find("endless")->b && series.find("raceCount")->type == Value::NUL, "an endless run has no count");
+    check(!series.find("final")->b && series.find("nextTrackId")->type == Value::STR, "...and always a next race");
+    check(countJoining(*b.find("order")) == 0, "...and no joiner");
+  }
+  {
+    const Value b = pv::board(pv::Kind::PodiumCrowded, gridField(), joiners, cup(), 5000);
+    const Value& order = *b.find("order");
+    check(b.find("series")->find("final")->b, "podium-crowded is the end of the cup");
+    check(order.arr.size() == 10 && countJoining(order) == 2 && countDnf(order) == 0, "eight racers and two joiners");
+    bool allLong = true;
+    for (const Value& r : order.arr)
+      if ((r.find("joining") || !r.find("ai")->b) && r.find("name")->str.size() != 16) allLong = false;
+    check(allLong, "every player and joiner has a long name");
   }
 
   std::printf("preview: %d/%d passed\n", cases - failed, cases);

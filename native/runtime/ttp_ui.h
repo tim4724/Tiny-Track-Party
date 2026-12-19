@@ -184,7 +184,9 @@ TTP_ABI const char* ttp_ui_progress_json(void);
  * shelf and the cup card derive their stars and lock like any couch's.
  *
  * ttp_ui_preview_board_json: a finished board for `kind` ("results" |
- * "intermission" | "podium") over the race `ttp_race_bench_field_json` composes
+ * "intermission" | "podium", or one of the states those three never show,
+ * "results-dnf" | "intermission-joiner" | "intermission-endless" |
+ * "podium-crowded") over the race `ttp_race_bench_field_json` composes
  * for the same track, players and seed — the race a harness launches behind it —
  * against the first shipped cup. `raceIndex` >= 0 picks the cup race a cup
  * dressing stands after (a preview walking the cup); -1 is the card's own. It is
@@ -335,6 +337,13 @@ TTP_ABI const char* ttp_ui_cup_slot_json(const char* pickJson);
  * filled from the preview order — the picture cycles that, the card keeps its
  * "?" chips. A pick with no track leaves the slot empty. */
 TTP_ABI const char* ttp_ui_cup_slot_room_json(int roomHandle);
+
+/* Which row of the cup shelf the LIVE room's pick stands on, and the track name
+ * under it:
+ *   {"current": cupId|null, "subtitle": str|null}
+ * previewTrackId is the track the lobby camera is on, null for none. Both null
+ * with no pick, and for random and the tour, which belong to no cup. */
+TTP_ABI const char* ttp_ui_shelf_mark_room_json(int roomHandle, const char* previewTrackId);
 
 /* ---- dropped-seat reconnect cards ---------------------------------------- */
 

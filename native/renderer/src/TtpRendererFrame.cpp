@@ -138,6 +138,13 @@ TtpCellRect TtpRenderer::cellRectTopLeft(uint32_t n, uint32_t i) const {
                         r.w, r.h };
 }
 
+bool TtpRenderer::spareRectTopLeft(uint32_t n, TtpCellRect& out) const {
+    if (n != 3 || gridDims(n).cols != 2) return false;
+    const TtpCellRect right = cellRectTopLeft(n, 1), bottom = cellRectTopLeft(n, 2);
+    out = { right.x, bottom.y, right.w, bottom.h };
+    return true;
+}
+
 // The fog colour to hand Filament, pre-graded.
 //
 // FOG IS NOT A POST PASS HERE — surface_main.fs composites it inside every
@@ -430,11 +437,14 @@ bool TtpRenderer::ensureCellTargets(const std::vector<CellRect>& rects) {
 
 std::vector<TtpRenderer::CellRect> TtpRenderer::frameRects(const TtpFrameInput& input) const {
     if (input.viewCount == 0) return { CellRect{ 0, 0, mWidth, mHeight } };
-    std::vector<CellRect> rects(input.viewCount);
-    for (uint32_t i = 0; i < input.viewCount; i++) {
-        rects[i] = (input.flags & TTP_FRAME_OVERVIEW)
-                ? CellRect{ 0, 0, mWidth, mHeight } : cellRect(input.viewCount, i);
+    if (input.flags & TTP_FRAME_OVERVIEW) {
+        const TtpCellRect s = ttp_stage_rect_px(mWidth, mHeight, mStage.x, mStage.y, mStage.z, mStage.w);
+        // Bottom-left origin, as cellRect.
+        return std::vector<CellRect>(input.viewCount,
+                CellRect{ (int32_t) s.x, (int32_t) (mHeight - s.y - s.h), s.w, s.h });
     }
+    std::vector<CellRect> rects(input.viewCount);
+    for (uint32_t i = 0; i < input.viewCount; i++) rects[i] = cellRect(input.viewCount, i);
     return rects;
 }
 
@@ -3761,6 +3771,16 @@ void TtpRenderer::renderCells(const TtpFrameInput& input, double& tMark) {
     // The far forms (LodRange) are every race cell's trade past that cell's
     // own gate; only the overviews draw every near range.
     const bool lods = input.viewCount > 0 && (input.flags & TTP_FRAME_OVERVIEW) == 0;
+    // No view covers a three-player grid's free tile, so what it shows is the
+    // clear: this is the whole of ttp_display_spare_fill. Raw sRGB, like every
+    // colour the cells write (hudRgb), and stated every frame because the bakes
+    // save and restore whatever is set.
+    TtpCellRect spare;
+    Renderer::ClearOptions clear{};
+    clear.clear = true;
+    clear.clearColor = float4{ lods && mSpareFill && spareRectTopLeft(input.viewCount, spare)
+            ? hudRgb(mSpareFill) : float3{ 0.0f }, 1.0f };
+    mRenderer->setClearOptions(clear);
     if (!lods) {
         chooseLods(float3{ 0 }, 0.0f, 0.0f, 0.0f);
         chooseCuts(float3{ 0 }, 0.0f);
@@ -3787,10 +3807,10 @@ void TtpRenderer::renderCells(const TtpFrameInput& input, double& tMark) {
         // ttp_display_antialias for the measurement that made it a switch.
         const bool post = mAntialias;
         // A CELL gets its tile of the fitted grid; an OVERVIEW gets the
-        // surface entire. The frame says which (TTP_FRAME_OVERVIEW) rather
-        // than this guessing from viewCount, which is 1 for both. The targets
-        // were built for these same rects before beginFrame
-        // (prepareAntialiasTargets).
+        // surface entire, or the stage's window of it. The frame says which
+        // (TTP_FRAME_OVERVIEW) rather than this guessing from viewCount, which
+        // is 1 for both. The targets were built for these same rects before
+        // beginFrame (prepareAntialiasTargets).
         const std::vector<CellRect> rects = frameRects(input);
         const bool msaaCells = post && mMsaaCells && !mCellTargets.empty();
         ensureCells(input.viewCount);

@@ -477,5 +477,50 @@ std::vector<NameTag> nameTags(const TtpFrameInput& f, const float* pictures, con
     return out;
 }
 
+std::vector<PlacedNameTag> placeNameTagBadges(const std::vector<NameTag>& tags, const float* cells,
+                                              const std::vector<NameTagSize>& sizes, float aspect) {
+    std::vector<PlacedNameTag> out;
+    // Both axes in units of the surface's width, so the instruments' shares and
+    // the skew (an x out of a y) read straight off.
+    struct Box {
+        float l, r, t, b, lo, hi;  // the sticker and its lift; the slide's bounds
+    };
+    std::vector<Box> boxes;
+    for (const NameTag& tag : tags) {
+        const float* c = cells + 8 * tag.cell;
+        const NameTagSize& z = sizes[(size_t) tag.target];
+        const float w = z.w * tag.scale, h = (z.h + z.lift) * aspect * tag.scale;
+        const float b = tag.y * aspect, t = b - h, l = tag.x - w / 2;
+        const float safeX = c[4], safeY = c[5] * aspect;
+        if (t < safeY + NAME_TAG_KEEP_TOP) continue;
+        if (l < safeX + NAME_TAG_KEEP_SLOT_W && t < safeY + NAME_TAG_KEEP_SLOT_H) continue;
+        const float half = w / 2 + h * NAME_TAG_SKEW_SIDE, limit = w * NAME_TAG_SHIFT_LIMIT;
+        const float lo = c[0] + half - tag.x, hi = c[0] + c[2] - half - tag.x;
+        const float room = limit + std::min(-lo, hi);
+        if (room <= 0) continue;
+        PlacedNameTag p;
+        static_cast<NameTag&>(p) = tag;
+        p.alpha *= std::min(1.0f, room / h);
+        p.shift = 0;
+        out.push_back(p);
+        boxes.push_back({ l, l + w, t, b, std::max(-limit, lo), std::min(limit, hi) });
+    }
+    for (size_t i = 0; i < out.size(); i++)
+        for (size_t j = i + 1; j < out.size() && out[j].cell == out[i].cell; j++) {
+            const Box &a = boxes[i], &b = boxes[j];
+            const float dy = std::min(a.b, b.b) - std::max(a.t, b.t);
+            if (dy <= 0) continue;
+            const float dx = out[j].x - out[i].x;
+            const float overlap = (a.r - a.l + b.r - b.l) / 2 + (a.b - a.t) * NAME_TAG_SKEW_PAIR - std::fabs(dx);
+            if (overlap <= 0 || dx == 0) continue;
+            const float push = std::copysign(std::min({ overlap / 2, dy, std::fabs(dx) / 2 }), dx);
+            out[i].shift -= push;
+            out[j].shift += push;
+        }
+    for (size_t i = 0; i < out.size(); i++)
+        out[i].shift = std::max(boxes[i].lo, std::min(boxes[i].hi, out[i].shift));
+    return out;
+}
+
 }  // namespace rt
 }  // namespace ttp

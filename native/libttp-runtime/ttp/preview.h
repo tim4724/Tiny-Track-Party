@@ -27,9 +27,20 @@ namespace preview {
 // sits short of its unlock, which is the dressing the lobby cards exist to show.
 progression::Record progressRecord(const std::vector<std::string>& cupIds);
 
-enum class Kind { Results, Intermission, Podium };
+// The three boards, and the states of them a race that went well never shows:
+//   ResultsDnf          Results, the last two finishers still out on the road
+//   IntermissionJoiner  Intermission with those two, a joiner under the table, and
+//                       the longest name a phone can send
+//   IntermissionEndless Intermission of a run with no end, so no "of N"
+//   PodiumCrowded       Podium over two joiners, players and joiners under names
+//                       that long
+enum class Kind {
+  Results, Intermission, Podium,
+  ResultsDnf, IntermissionJoiner, IntermissionEndless, PodiumCrowded
+};
 
-// "results" | "intermission" | "podium"; false otherwise.
+// "results" | "intermission" | "podium" | "results-dnf" | "intermission-joiner" |
+// "intermission-endless" | "podium-crowded"; false otherwise.
 bool parseKind(const std::string& s, Kind* out);
 
 struct Racer {
@@ -54,12 +65,13 @@ inline constexpr double FINISH_TIMES[8] = {28.4, 30.7, 33.1, 35.8, 38.2, 41.0, 4
 //
 // `field` is the race standing behind the board, in any order: players finish
 // first, then the CPU fill, each keeping its own name, livery and `ai` flag (the
-// model draws a CPU's suffix from it). A single race carries `joiner`, the late
-// joiner riding under the field; a cup dressing is race 2 of `cup` (intermission)
+// model draws a CPU's suffix from it). `joiners` are the seats that could come in
+// late, of which a single race carries the first, riding under the field, and a
+// crowded podium two; a cup dressing is race 2 of `cup` (intermission)
 // or its last race (podium) — or race `raceIndex` when it is >= 0, for a preview
 // that walks a cup — with banked points that make the cup table differ from this
 // race's finishing order part-way through the count.
-Value board(Kind kind, const std::vector<Racer>& field, const Racer& joiner, const CupRef& cup,
+Value board(Kind kind, const std::vector<Racer>& field, const std::vector<Racer>& joiners, const CupRef& cup,
             double autoAdvanceMs, int raceIndex = -1);
 
 }  // namespace preview

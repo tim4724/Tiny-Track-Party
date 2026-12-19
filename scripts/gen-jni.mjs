@@ -91,6 +91,9 @@ const OVERRIDES = {
   ttp_display_cell_rects: { kind: 'floatOut', stride: 8 },
   // Same shape, one tag at a time (ttp_display.h).
   ttp_display_name_tags: { kind: 'floatOut', stride: 6 },
+  ttp_display_name_tags_placed: { kind: 'floatOut', stride: 7 },
+  ttp_display_spare_rect: { kind: 'floatOut', stride: 4 },
+  ttp_display_map_step: { kind: 'floatOut', stride: 4 },
   // Self-describing packed blocks: version + count + STRIDE, designed so a
   // reader can decode without having compiled the struct (ttp_hud.h). A direct
   // ByteBuffer is therefore the intended read and costs no copy. Scratch
