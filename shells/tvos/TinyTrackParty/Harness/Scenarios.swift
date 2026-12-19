@@ -17,8 +17,9 @@ import Foundation
 /// nothing dispatches to just falls to `default` and reports the screen as one
 /// this platform does not have.
 ///
-/// `bench` is the one id that is deliberately NOT in that table: it photographs
-/// nothing, it is a live race with the frame-cost readout logging.
+/// `bench` and `session` are the two ids that are deliberately NOT in that table:
+/// they photograph nothing, they are live races with the frame-cost readout
+/// logging.
 ///
 /// DEV-ONLY, reached by nothing on the shipping path: `GameCoordinator.boot()`
 /// never calls this, and it runs only when the launch arguments carry
@@ -117,14 +118,36 @@ enum Scenarios {
 
     /// The same roster as lobby SEATS. One car model each, so a photographed
     /// dock shows different cars rather than four of the same.
-    private static func players(_ n: Int, track: String) -> [GameState.Seat] {
+    private static func players(_ n: Int, track: String, host: Int = 0) -> [GameState.Seat] {
         benchRoster(n, track: track).enumerated().map { i, row in
             GameState.Seat(index: i, open: false, name: row["name"] as? String ?? "",
                            colorIndex: int(row["colorIndex"]) ?? i,
                            carIndex: int(row["carIndex"]) ?? i,
                            modelIndex: i,
-                           off: false, host: i == 0, ready: i != 1)
+                           off: false, host: i == host, ready: i != host)
         }
+    }
+
+    /// Every state a seat can be in: a host, a ready driver, one still choosing,
+    /// and a dropped seat under the longest name a phone can send (the web's
+    /// `?seats=mixed`).
+    private static func mixedSeats(track: String) -> [GameState.Seat] {
+        players(4, track: track).map { s in
+            GameState.Seat(index: s.index, open: false,
+                           name: s.index == 3 ? "Maximiliane-Rose" : s.name,
+                           colorIndex: s.colorIndex, carIndex: s.carIndex, modelIndex: s.modelIndex,
+                           off: s.index == 3, host: s.host, ready: s.index == 1 || s.index == 3)
+        }
+    }
+
+    /// The cup the card's circuit is in, else the first.
+    private static func cupPick() -> [String: Any] {
+        let catalogue = TTP.obj(ttp_ui_catalogue_json())
+        let row = (catalogue["catalog"] as? [[String: Any]] ?? []).first { $0["id"] as? String == track }
+        guard let cup = row?["cup"] ?? (catalogue["cups"] as? [[String: Any]])?.first?["id"] else {
+            preconditionFailure("the shipped catalogue has no cups")
+        }
+        return ["mode": "cup", "cupId": cup]
     }
 
     /// A count out of a `ttp_*` JSON answer. `JSONSerialization` hands numbers
@@ -177,55 +200,56 @@ enum Scenarios {
             game.trackId = ""
             game.releaseScene()
             game.refreshBackdrop()
-            state.seats = []
+            state.seats = (0..<game.proto.maxPlayers).map(GameState.Seat.open(at:))
             state.cupSlot = nil
 
-        case "info", "licenses":
+        case "boot-cover":
+            // `refreshCover` exempts a scenario, so this is the card's own write.
+            game.show(.lobby)
+            game.trackId = ""
+            game.releaseScene()
+            state.cover = "boot"
+
+        case "type-proof":
+            game.trackId = ""
+            game.releaseScene()
+            TypeProof.show()
+
+        case "info", "licenses", "license-text":
             // THE INFO BRANCH, which the web does not have as a screen (its
             // legal links are the welcome board's footer, its licenses a page):
             // the gallery reads these two TV against TV. They are pushed
             // destinations over the lobby and opaque paper, so nothing of the
             // lobby under them is dressed: no circuit (the surface is released,
             // as `lobby-loading` does), no room, no seats. The path is written
-            // the way the ⓘ writes it, one page for the board and two for the
-            // list behind it.
+            // the way the ⓘ writes it: one page for the board, two for the list
+            // behind it, three for the text of that list's first row.
             game.show(.lobby)
             game.trackId = ""
             game.releaseScene()
-            state.infoPath = id == "info" ? [.info] : [.info, .licenses]
+            state.infoPath = id == "info" ? [.info]
+                : id == "licenses" ? [.info, .licenses] : [.info, .licenses, .license(0)]
 
         case "lobby-empty":
-            previewProgress(game)
-            game.show(.lobby)
-            // `maxPlayers`, which is what the seat grid PADS TO, and not how
-            // many this launch seats: a two-player couch still shows a full
-            // dock, so `-ttpPlayers 2` here would photograph a two-placeholder
-            // lobby the game never draws.
-            if let track { game.net.setTrack(track) }
-            state.seats = (0..<game.proto.maxPlayers).map(GameState.Seat.open(at:))
-            state.cupSlot = nil
-            fakeJoin(state, code: "TEST")
+            openLobby(game)
+
+        case "lobby-joined":
+            openLobby(game)
+            state.seats = padded(players(playerCount, track: game.trackId))
 
         case "reconnecting", "disconnected":
             // The display's OWN link over the empty lobby: the two states of
             // `LinkOverlay` (the `set-link` effect), fabricated as the view the
             // effect would have set. The spent budget shows the button, which
             // takes focus as it does live — the card that shows the focus ring.
-            previewProgress(game)
-            game.show(.lobby)
-            if let track { game.net.setTrack(track) }
-            state.seats = (0..<game.proto.maxPlayers).map(GameState.Seat.open(at:))
-            state.cupSlot = nil
-            fakeJoin(state, code: "TEST")
+            openLobby(game)
             let gaveUp = id == "disconnected"
             state.link = LinkView(["state": gaveUp ? "disconnected" : "reconnecting",
                                    "attempt": gaveUp ? 0 : 3, "max": 5, "button": gaveUp])
 
-        case "lobby-cup", "lobby-tour", "lobby-random":
+        case "lobby-cup", "lobby-duo", "lobby-seats", "lobby-track",
+             "lobby-tour", "lobby-random", "lobby-endless":
             previewProgress(game)
-            guard let firstCupId = state.cups.first?.id else {
-                preconditionFailure("the shipped catalogue has no cups")
-            }
             game.show(.lobby)
             fakeJoin(state, code: "TEST")
             // THROUGH THE PICK WALK, not around it. A harness may fabricate its
@@ -240,12 +264,18 @@ enum Scenarios {
             // PAPER — and the live board's actual defect (no 3D preview, because
             // nothing ever called the cup slot either) was invisible to the one
             // surface that exists to catch it.
-            game.net.applyPick(
-                id == "lobby-tour"
-                    ? ["mode": "tour"]
-                    : id == "lobby-cup"
-                    ? ["mode": "cup", "cupId": firstCupId]
-                    : ["mode": "random", "randomRaces": 4])
+            let drawn: [String: Any]? = switch id {
+            case "lobby-tour":
+                ["mode": "tour"]
+            case "lobby-random":
+                ["mode": "random", "randomRaces": 4]
+            case "lobby-endless":
+                ["mode": "random", "randomRaces": 0]
+            default:
+                nil
+            }
+            game.net.applyPick(drawn ?? (id == "lobby-track"
+                                         ? ["mode": "track", "trackId": track ?? game.trackId] : cupPick()))
             // The RANDOM FAMILY's draw is the ROOM BAG's now (entropy-seeded),
             // and the World Tour is in it — so the harness pins the photographed
             // circuit AFTER the pick, through the same set-track walk a cup
@@ -253,16 +283,23 @@ enum Scenarios {
             // made deterministic, which is what stops the gallery churning a
             // different card every capture.
             // A cup previews its own first race.
-            if id != "lobby-cup" { game.net.setTrack(track ?? "powder") }
+            if drawn != nil { game.net.setTrack(track ?? "powder") }
             // The scripted seats go on LAST: the pick's track-change refreshes
             // the lobby off the (empty, relay-less) room, and a refresh after
             // this write would photograph four Open placeholders instead of the
             // party the scenario names.
-            state.seats = padded(players(playerCount, track: game.trackId))
+            state.seats = padded(id == "lobby-seats" ? mixedSeats(track: game.trackId)
+                                 // A guest hosts.
+                                 : players(playerCount, track: game.trackId, host: id == "lobby-duo" ? 1 : 0))
 
-        case "countdown", "racing", "racing-sidewinder",
+        case "countdown", "countdown-1p", "countdown-2p", "countdown-3p", "countdown-4p",
+             "countdown-final", "countdown-go",
+             "racing", "racing-sidewinder", "race-1p", "race-2p", "race-3p",
              "race-beach", "race-snow", "race-backyard", "race-canyon", "race-playroom",
-             "rocket", "monster", "banana-aim", "paused", "reconnect", "reconnect-solo", "finished":
+             "rocket", "monster", "hud-rocket", "hud-monster", "banana-aim",
+             "paused", "paused-1p", "paused-3p",
+             "reconnect", "reconnect-solo", "reconnect-2p", "reconnect-3p",
+             "finished", "finished-1p", "finished-3p":
             // `racing-sidewinder` (the deck-decal card) and the store's cup
             // races are all this race on another circuit. The gallery table pins
             // it with a `track` param, which the runner passes as `-ttpTrack`.
@@ -281,18 +318,56 @@ enum Scenarios {
             }
             state.paused = false
 
-        case "results", "intermission", "podium":
+        case "results", "results-1p", "results-dnf",
+             "intermission", "intermission-1p", "intermission-times",
+             "intermission-joiner", "intermission-endless",
+             "podium", "podium-1p", "podium-crowded", "final-times":
             pinTrack(game)
             game.show(.race)
             game.startDemoRace(humans: playerCount, seed: seed)
+            // The field stays on its grid, as behind the web's card: run on, its own
+            // end would put the live board over this one a minute and a half later.
+            ttp_pause(game.sessionHandle)
+            // A card named after its first beat stays in it.
+            state.boardHold = id == "intermission-times" || id == "final-times"
             // The board is the engine's fabrication over the same bench race
-            // (`ttp_ui_preview_board_json`), run through the real results view. Only
-            // the intermission dressing carries a deadline.
-            let board = previewBoard(id, game: game)
-            let intermissionMs: Double = id == "intermission" ? ttp_race_intermission_ms() : 0
+            // (`ttp_ui_preview_board_json`), run through the real results view.
+            let board = previewBoard(boardKind(id), game: game)
+            state.nextTrackId = (board["series"] as? [String: Any])?["nextTrackId"] as? String
+            // The bench seats its players from 0 and this room from 1, so the live
+            // join (`sceneCars`) would give every row its neighbour's car.
+            state.carIndexes = benchCars(track: game.trackId)
             state.results = GameState.ResultsView(
-                TTP.obj(ttp_ui_results_view_json(TTP.json(board), intermissionMs)))
-            if id == "intermission" { state.intermissionSecs = 5 }
+                TTP.obj(ttp_ui_results_view_json(TTP.json(board), ttp_race_intermission_ms())))
+            if let next = state.results?.next {
+                state.intermissionSecs = 5
+                // No timer is armed on it, so the board stands however long it is up.
+                state.intermissionDeadline = game.nowMs() + Double(next.secs) * 1000
+            }
+
+        case "chain":
+            // THE ONE CARD THAT IS A BEHAVIOUR: a cup race finished early and then
+            // left to the live road, so what it shows (the board's beats, the next
+            // circuit, its countdown) is what a party sees. For films.
+            _ = ttp_ui_progress_load(nil, 1)
+            game.show(.race)
+            game.startDemoRace(humans: playerCount, seed: seed, pick: cupPick())
+
+        case "session":
+            // NOT A GALLERY CARD: a whole cup in one process, as a party plays it,
+            // with the readout logging. `bench` relaunches for every race, so it
+            // cannot show what one race leaves the next. Android's twin.
+            _ = ttp_ui_progress_load(nil, 1)
+            game.display.perf.bench(track: "")
+            game.show(.lobby)
+            fakeJoin(state, code: "TEST")
+            let pick = cupPick()
+            game.net.applyPick(pick)
+            Task { @MainActor in
+                try? await Task.sleep(for: .seconds(45))
+                game.show(.race)
+                game.startDemoRace(humans: playerCount, seed: seed, pick: pick)
+            }
 
         case "bench":
             // NOT A GALLERY CARD, and deliberately not in `galleryScenarios.js`:
@@ -362,9 +437,10 @@ enum Scenarios {
     /// slow the board; the Android twin waits exactly this.
     static func settle(_ id: String, to game: GameCoordinator) async {
         switch id {
-        case "countdown":
+        case "countdown", "countdown-1p", "countdown-2p", "countdown-3p", "countdown-4p",
+             "countdown-final", "countdown-go":
             try? await Task.sleep(nanoseconds: 1_200_000_000)
-            game.state.countdown = "3"
+            game.state.countdown = id == "countdown-go" ? Copy.go : "3"
             // The cup line a live cup puts up on this track: its place in its cup.
             game.state.countdownCupRace =
                 GameState.CupRaceLine(TTP.obj(ttp_race_preview_cup_race_json(game.trackId)))
@@ -376,7 +452,7 @@ enum Scenarios {
             game.rekey(car.id, .number(10))
             game.rekey(.number(10), .number(11))
             game.renamePlayer(.number(11), "Rejoined")
-        case "paused":
+        case "paused", "paused-1p", "paused-3p":
             // The pause goes up AFTER the hold: raised at stand-up it stopped the
             // race before the card's moment, so the hold was never reached.
             //
@@ -391,7 +467,7 @@ enum Scenarios {
                 try? await Task.sleep(nanoseconds: 50_000_000)
             }
             game.pauseRace()
-        case "finished":
+        case "finished", "finished-1p", "finished-3p":
             // One PLAYER home while the field races on: the best-placed car that
             // owns a cell, with the boards' winning time — the web preview's and
             // `Scenarios.kt`'s twin. This column had no finish at all, so the
@@ -404,7 +480,13 @@ enum Scenarios {
             let order = previewBoard("results", game: game)["order"] as? [[String: Any]]
             let time = (order?.first?["time"] as? NSNumber)?.doubleValue ?? 0
             ttp_force_finish(game.sessionHandle, lead.element.id.json, time)
-        case "reconnect", "reconnect-solo":
+            await until { game.state.cells.contains(where: \.finished) }
+            // A lone finisher is the whole race, whose board would follow.
+            if playerCount == 1 {
+                game.flourishing = true
+                game.resultsTask?.cancel()
+            }
+        case "reconnect", "reconnect-solo", "reconnect-2p", "reconnect-3p":
             // Float a reconnect QR over one racer's cell — the last one, so the
             // leader's card is not the one obscured. AFTER the field has spread
             // out, so it reads mid-race. THROUGH THE PERFORMER, not around it:
@@ -422,7 +504,21 @@ enum Scenarios {
             ])
             // One HUD poll, so the card is painted before the shutter.
             try? await Task.sleep(nanoseconds: 400_000_000)
-        case "results", "intermission", "podium":
+        case "chain":
+            await until { ttp_racing(game.sessionHandle) != 0 }
+            try? await Task.sleep(for: .seconds(3))
+            let times = (previewBoard("results", game: game)["order"] as? [[String: Any]] ?? [])
+                .compactMap { ($0["time"] as? NSNumber)?.doubleValue }
+            for (i, car) in game.sceneCars.filter(\.cell).enumerated() {
+                ttp_force_finish(game.sessionHandle, car.id.json, times[safe: i] ?? 0)
+            }
+            await until { game.state.results != nil }
+            // The intermission's own timer ends it.
+            await until { game.state.results == nil }
+            try? await Task.sleep(for: .seconds(1.2))
+        case "results", "results-1p", "results-dnf",
+             "intermission", "intermission-1p", "intermission-joiner", "intermission-endless",
+             "podium", "podium-1p", "podium-crowded":
             // `twoPhase` is the model's own word for it; `racePhaseMs > 0` is
             // this shell re-deriving the same answer from a number that only
             // happens to agree (ResultsView and the Android twin both read the
@@ -435,6 +531,13 @@ enum Scenarios {
         }
     }
 
+    /// Poll `condition`, giving up after 30 s: a wrong picture says more than a hang.
+    private static func until(_ condition: () -> Bool) async {
+        for _ in 0..<600 where !condition() {
+            try? await Task.sleep(for: .milliseconds(50))
+        }
+    }
+
     private static func padded(_ seats: [GameState.Seat]) -> [GameState.Seat] {
         // The PADDING is the model's job (ttp_ui_seat_grid_json), so that three
         // shells cannot pad differently. Round-tripping through it here keeps the
@@ -443,10 +546,20 @@ enum Scenarios {
         return grid.enumerated().compactMap { GameState.Seat($0.element, index: $0.offset) }
     }
 
+    /// The lobby with a room and nobody in it. The circuit is PREVIEWED, never
+    /// picked, as at boot: no card and no marked cup.
+    private static func openLobby(_ game: GameCoordinator) {
+        previewProgress(game)
+        game.show(.lobby)
+        if let track { game.setTrack(track) }
+        game.refreshLobby()
+        fakeJoin(game.state, code: "TEST")
+    }
+
     private static func fakeJoin(_ state: GameState, code: String) {
         state.roomCode = code
-        state.joinURL = "tinytrack.party/\(code)"
-        state.joinQR = QRCode.image(for: "https://tinytrack.party/\(code)")
+        state.joinURL = "https://tinytrack.paperballoon.games/\(code)"
+        state.joinQR = QRCode.image(for: state.joinURL)
     }
 
     /// An optional `-ttpTrack <id>`, the tvOS twin of the web scenarios' `track`
@@ -464,6 +577,24 @@ enum Scenarios {
     private static func previewProgress(_ game: GameCoordinator) {
         _ = ttp_ui_progress_load(ttp_ui_preview_progress_json(), 0)
         game.persistProgression(nil)
+    }
+
+    /// The preview board a card shows (`ttp_ui_preview_board_json`'s kinds).
+    private static func boardKind(_ id: String) -> String {
+        switch id {
+        case "results-1p": return "results"
+        case "intermission-1p", "intermission-times": return "intermission"
+        case "podium-1p", "final-times": return "podium"
+        default: return id
+        }
+    }
+
+    /// Each bench car's index by the identity a preview board's row carries.
+    private static func benchCars(track: String) -> [String: Int] {
+        let bench = TTP.obj(TTP.strOrEmpty(ttp_race_bench_field_json(track, Int32(playerCount), Double(seed ?? 1))))
+        return (bench["field"] as? [[String: Any]] ?? []).reduce(into: [:]) { cars, row in
+            if let id = EngineIdentity.from(row["peerIndex"]) { cars[id.json] = int(row["carIndex"]) }
+        }
     }
 
     /// A finished board over the bench race this card launched — the engine's

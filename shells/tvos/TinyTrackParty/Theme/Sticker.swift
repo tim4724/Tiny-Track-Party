@@ -454,21 +454,22 @@ private struct GrassBand: View {
 // Colours are `Tokens.pit`; sizes are the web's px at 1920 wide, which are points
 // here. Corners are `.circular`: CSS arcs, not Apple's continuous curve.
 
-/// One line of Pit Pass type in a CSS line box `size * line` high, the glyphs
-/// centred in it as the browser centres them. Ellipsis when the width runs out.
+/// One line of Pit Pass type in a CSS line box `size * line` high, the baseline
+/// where the browser puts it. Ellipsis when the width runs out.
 /// Figures need nothing extra: Nunito's are all one width.
 struct PitText: View {
     private let text: String
     private let size: CGFloat
     private let weight: Int
     private let tracking: CGFloat
-    private let line: CGFloat
+    private let line: CGFloat?
     private let color: Color
 
     /// - Parameter weight: the CSS `font-weight`, snapped by `Fonts.pit`.
     /// - Parameter tracking: in points, not em.
+    /// - Parameter line: the CSS `line-height`; nil is `normal`.
     init(_ text: String, size: CGFloat, weight: Int, tracking: CGFloat = 0,
-         line: CGFloat = 1, color: Color = Tokens.pit.ink) {
+         line: CGFloat? = 1, color: Color = Tokens.pit.ink) {
         self.text = text
         self.size = size
         self.weight = weight
@@ -484,8 +485,15 @@ struct PitText: View {
             .foregroundStyle(color)
             .lineLimit(1)
             .fixedSize(horizontal: false, vertical: true)
-            .frame(height: size * line)
+            .offset(y: halfLeading)
+            .frame(height: box, alignment: .top)
     }
+
+    /// Nunito's ascent and descent, which Chrome rounds before it uses them.
+    private var glyphs: CGFloat { (1.011 * size).rounded() + (0.353 * size).rounded() }
+    private var box: CGFloat { line.map { size * $0 } ?? glyphs }
+    /// And it floors what is left over, so a centred line sits up to a pixel lower.
+    private var halfLeading: CGFloat { ((box - glyphs) / 2).rounded(.down) }
 }
 
 /// What the remote points at: red, 4 wide, 4 clear of the control and following

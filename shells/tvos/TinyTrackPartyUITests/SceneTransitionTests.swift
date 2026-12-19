@@ -12,7 +12,7 @@ final class SceneTransitionTests: XCTestCase {
         // The name comes from Swift, but the lap requires a live native slot
         // for the new ID. With one camera neither can belong to another car.
         XCTAssertTrue(app.staticTexts["Rejoined"].waitForExistence(timeout: 30))
-        let lap = app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH 'LAP '")).firstMatch
+        let lap = app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH[c] 'Lap '")).firstMatch
         XCTAssertTrue(lap.waitForExistence(timeout: 5))
     }
 }
