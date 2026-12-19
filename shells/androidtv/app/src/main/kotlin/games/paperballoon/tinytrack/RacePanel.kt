@@ -72,7 +72,7 @@ fun RacePanel(state: GameState) {
     val heading = remember(k) { PitRaster.text(Copy.players, 28.03f, 900, Tokens.pit.ink, k) }
     val places = remember(k) { HashMap<Int, PitSprite>() }
     val rows = state.cells.map { cell ->
-        val car = state.carModels.getOrNull(cell.carIndex)?.let { PitArt.bitmap(PitArt.car(it)) }
+        val car = state.carModels.getOrNull(cell.carIndex)?.let { PitArt.bitmap(PitArt.carRow(it)) }
         remember(cell.name, cell.colorIndex, car, k) { row(cell.name, cell.colorIndex, car, k) }
     }
     HudLayer(((left + ROWS_X) * k).roundToInt() - 2, ((top + ROWS_Y) * k).roundToInt() - 2,

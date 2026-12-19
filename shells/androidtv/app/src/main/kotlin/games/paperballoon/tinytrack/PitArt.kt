@@ -35,23 +35,35 @@ import java.util.concurrent.Executors
  */
 object PitArt {
 
-    /** A picture's decode: every [sample]th px, and 16 bits where there is no alpha. */
-    enum class Kind(val sample: Int, val config: Bitmap.Config = Bitmap.Config.ARGB_8888) {
+    /**
+     * A picture's decode: every [sample]th px, and 16 bits where there is no alpha.
+     * A WebP is scaled to that, but a PNG's px in between are SKIPPED, which leaves
+     * its edges jagged: [halvings] average it down instead.
+     */
+    enum class Kind(val sample: Int, val config: Bitmap.Config = Bitmap.Config.ARGB_8888,
+                    val halvings: Int = 0) {
+        /** A car as a board's main picture. */
         CAR(2),
+        /** In the lobby's dock, 225 px wide. */
+        CAR_SEAT(4),
         /** A podium's second step: a render of its own, so the number reads right. */
         CAR_RIGHT(2),
-        /** A car in a results row, 115 px wide: small for [PILL]'s reason. */
+        /** In a results row or the three-player panel, 115 px wide: small for [PILL]'s
+         *  reason, and so kept, as the lobby's pictures are. */
         CAR_ROW(8),
-        /** Cup platforms at shelf size. */
-        MINIATURE(4),
-        /** Cup and track platforms in the pick pill, 61 px wide: the shelf's decode
-         *  is three times that, and a window draw skips the texels between. */
+        /** Cup and track platforms in the pick pill, 61 px wide: a window draw of a
+         *  larger decode skips the texels between. */
         PILL(8),
-        /** The same files as a board's main picture. */
+        /** A cup's trophy on the lobby's shelf. */
+        TROPHY_SHELF(1, halvings = 2),
+        /** The same file beside the champion. */
+        TROPHY(1),
+        /** A track platform as a board's main picture. */
         FEATURE(2),
         /** The lobby window before its first scene. */
         PHOTO(2, Bitmap.Config.RGB_565),
-        WORDMARK(4),
+        /** To 360 px, for the 270 it is drawn at. */
+        WORDMARK(2, halvings = 2),
         /** `tv/`: white masks to tint, and the pick pill's mode pictures. */
         GLYPH(1),
     }
@@ -59,13 +71,14 @@ object PitArt {
     data class Art(val kind: Kind, val path: String)
 
     fun car(model: String) = Art(Kind.CAR, "$model.webp")
+    fun carSeat(model: String) = Art(Kind.CAR_SEAT, "$model.webp")
     fun carRight(model: String) = Art(Kind.CAR_RIGHT, "$model-right.webp")
     fun carRow(model: String) = Art(Kind.CAR_ROW, "$model.webp")
-    fun cup(id: String) = Art(Kind.MINIATURE, "$id.webp")
     fun cupPill(id: String) = Art(Kind.PILL, "$id.webp")
     fun trackPill(id: String) = Art(Kind.PILL, "tracks/$id.webp")
-    fun cupFeature(id: String) = Art(Kind.FEATURE, "$id.webp")
     fun trackFeature(id: String) = Art(Kind.FEATURE, "tracks/$id.webp")
+    fun trophyShelf(cup: String) = Art(Kind.TROPHY_SHELF, "tv/trophy-$cup.png")
+    fun trophy(cup: String) = Art(Kind.TROPHY, "tv/trophy-$cup.png")
     fun glyph(name: String) = Art(Kind.GLYPH, "tv/$name.png")
     val photo = Art(Kind.PHOTO, "riptide.webp")
     /** The one picture in `res/`, where the launch theme's siblings live. */
@@ -111,7 +124,7 @@ object PitArt {
             inPreferredConfig = art.kind.config
             inScaled = false
         }
-        val bitmap = try {
+        var bitmap = try {
             if (art.kind == Kind.WORDMARK) BitmapFactory.decodeResource(resources, R.drawable.wordmark, options)
             else resources.assets.open("pit-pass/${art.path}")
                 .use { BitmapFactory.decodeStream(it, null, options) }
@@ -119,6 +132,9 @@ object PitArt {
             null
         }
         if (bitmap == null) Log.w("PitArt", "no picture for $art")
+        repeat(art.kind.halvings) {
+            bitmap = bitmap?.let { Bitmap.createScaledBitmap(it, it.width / 2, it.height / 2, true) }
+        }
         // Drawn at a third of the decode and less, where a plain bilinear skips texels.
         bitmap?.setHasMipMap(true)
         return bitmap
@@ -127,7 +143,7 @@ object PitArt {
 
 /**
  * [art] whole and centred in the box (`object-fit: contain`), the photo filling
- * it; nothing until it is decoded. [tint] is for the white masks.
+ * it; nothing until it is decoded. [tint] is for a mask, or a picture's silhouette.
  */
 @Composable
 fun PitPicture(art: PitArt.Art, modifier: Modifier = Modifier, tint: Color? = null) {

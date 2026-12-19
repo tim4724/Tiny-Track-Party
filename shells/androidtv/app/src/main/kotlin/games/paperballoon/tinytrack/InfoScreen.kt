@@ -48,7 +48,7 @@ import androidx.compose.ui.unit.dp
 fun InfoScreen(state: GameState) {
     // Opaque, as every full-screen board is: the attract race under it is not seen.
     Box(Modifier.fillMaxSize().background(Tokens.pit.paper)) {
-        Box(Modifier.padding(horizontal = LEGAL_INSET_X, vertical = Tokens.legalInsetY)) {
+        Box(Modifier.padding(horizontal = Tokens.legalInsetX, vertical = Tokens.legalInsetY)) {
             LegalHeader(Copy.info)
         }
         LegalCode(Copy.privacy, Legal.privacyUrl, 678f)
@@ -69,7 +69,7 @@ fun InfoScreen(state: GameState) {
         // The web's welcome badge (spec-lobby 2) at a size a sofa can read.
         Box(
             Modifier.align(Alignment.BottomEnd)
-                .padding(end = LEGAL_INSET_X, bottom = Tokens.legalInsetY)
+                .padding(end = Tokens.legalInsetX, bottom = Tokens.legalInsetY)
                 .background(Color.White, CircleShape)
                 .border(pitEdge, Tokens.pit.hairline, CircleShape)
                 .padding(horizontal = 15.dp, vertical = 6.dp)

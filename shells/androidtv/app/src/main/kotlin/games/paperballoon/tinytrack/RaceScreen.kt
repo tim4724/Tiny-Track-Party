@@ -520,21 +520,3 @@ fun PauseOverlay(game: GameCoordinator) {
         }
     }
 }
-
-/**
- * `.btn`'s own scale, `font-size: 1.15rem`.
- *
- * [ActionButton]'s default is the WELCOME board's CTA (34 dp), and its padding is
- * em-relative — so taking the default on an ordinary button carries the whole box
- * with the type and the control ends up outweighing whatever it is under.
- */
-internal val BUTTON_SIZE = 18.dp
-
-/** The full-screen overlays' title, `.pause-card h2` / `.link-card h2` at 4.6rem. */
-internal val OVERLAY_TITLE_SIZE = 74.dp
-
-/** The overlays' buttons "step up to TV size": `clamp(1.25rem, 2.3vw, 1.9rem)`. */
-internal val OVERLAY_BUTTON_SIZE = 30.dp
-
-/** `.pause-card__btns .btn { min-width: 9em }`, so the pair reads as a matched set. */
-internal val OVERLAY_BUTTON_MIN_WIDTH = OVERLAY_BUTTON_SIZE * 9

@@ -1,7 +1,7 @@
 """Offline key art for the proposals, using the actual toy kit. No runtime changes.
    blender -b --factory-startup -t 6 -P scripts/ui-pass/art.py -- [--draft] [names ...]
 """
-from math import acos, cos, sin, radians, pi
+from math import cos, sin, radians, pi
 from pathlib import Path
 import sys
 import bpy
@@ -389,9 +389,8 @@ def island(index):
     camera((0,-6,2.44), (0,0,.62), ortho=2.36)
     render('cup'+str(index),680,552)
 
-# Round five. Use the same GLBs as the circuits. The stand and the short
-# strip of road are sized for the menu, not a reconstruction of a whole lap.
-def cup_bend(index):
+# The miniatures share a toy circuit around the landmarks from the race.
+def miniature_road(index):
     asphalt, kerb, alternate, line = [
         ('505b75','ef4631','fffdfa','ffffff'),
         ('52627f','f03932','447df5','ffffff'),
@@ -399,102 +398,282 @@ def cup_bend(index):
         ('54495f','c34121','fed699','ffda55'),
         ('ff731a','2368d5','2368d5','ffffff'),
     ][index]
-    # Intersect two circles to end each band exactly at the platform rim.
-    offset = 1.08
-    def band(inner, outer, z, colour, count=1, fraction=1, other=None, across=1):
-        vertices, faces = [], []
-        def point(r, t):
-            limit = acos((offset**2 + r*r - .974**2) / (2*offset*r))
-            a = (2*t-1) * limit
-            return (r*sin(a),offset-r*cos(a),z)
-        for i in range(count):
-            start = (i+(1-fraction)*.5)/count
-            for j in range(9):
-                t = start+j*fraction/(count*8)
-                for step in range(across+1):
-                    vertices.append(point(inner+(outer-inner)*step/across,t))
-                    if j and step:
-                        k=len(vertices)-1
-                        prev=k-across-1
-                        faces.append((prev-1,prev,k,k-1))
-        mesh = bpy.data.meshes.new('Bend')
+    # One angular grid keeps the kerb joins radial and the centre dashes
+    # evenly spaced. Each dash and gap spans a pair of kerb blocks.
+    inner, outer, kerb_width = .65, .958, .043
+    mid = (inner + outer) / 2
+    blocks, steps = 40, 8
+    segments = blocks * steps
+
+    def ring(name, low, high, z, colours, pattern):
+        vertices, faces, materials = [], [], []
+        for i in range(segments):
+            angle = 2*pi*i/segments
+            for r in (low, high):
+                vertices.append((r*sin(angle), -r*cos(angle), z))
+            material = pattern(i)
+            if material is None:
+                continue
+            j, k = 2*i, 2*((i+1)%segments)
+            faces.append((j,j+1,k+1,k))
+            materials.append(material)
+        mesh = bpy.data.meshes.new(name)
         mesh.from_pydata(vertices,[],faces)
         mesh.update()
-        obj = bpy.data.objects.new('Bend',mesh)
+        obj = bpy.data.objects.new(name,mesh)
         scene.collection.objects.link(obj)
-        apply(obj,paint(colour,.85))
-        if other:
-            mesh.materials.append(paint(other,.85))
-            for face in mesh.polygons:
-                face.material_index = (face.index//(8*across))%2
-        if z>.01:
-            obj.modifiers.new('Kerb','SOLIDIFY').thickness = z
-    # Subdivide across the tarmac so the two ends follow the circular cut.
-    band(1.52,1.92,.003,asphalt,6,across=16)
-    band(1.704,1.736,.005,line,7,.54)
-    for r in (1.52,1.875):
-        band(r,r+.045,.035,kerb,13,other=alternate)
+        for colour in colours:
+            mesh.materials.append(paint(colour,.85))
+        for face, material in zip(mesh.polygons,materials):
+            face.material_index = material
+        return obj
 
-def platform(index, track=None):
-    reset('f4f9ff',.85)
-    light((-3,-4,6),(0,0,.4),4.6,350,'fffafa')
-    light((4,2,5),(0,0,.4),5,240,'e4f2ff')
-    floor, edge = [('ffda86','29cfce'),('effbff','58a7ff'),('8ed446','31ac64'),
-                   ('ffab66','cd5826'),('ffdb84','3478ec')][index]
-    drum((0,0,-.106),1,.135,paint(edge,.85),.028)
+    def block(i):
+        return ((i + steps//2) // steps) % 2
+
+    ring('Road',inner,outer,.003,[asphalt],lambda i: 0)
+    ring('Centre line',mid-.016,mid+.016,.005,[line],lambda i: None if block(i) else 0)
+    for r in (inner,outer-kerb_width):
+        kerb_obj = ring('Kerb',r,r+kerb_width,.016,[kerb,alternate],block)
+        kerb_obj.modifiers.new('Kerb','SOLIDIFY').thickness = .016
+
+    # Two rows of chequers in the gap at the front left.
+    finish = 7*segments//8
+    tile = (outer-inner-2*kerb_width)/5
+    for row in range(5):
+        r = inner + kerb_width + row*tile
+        ring('Finish',r,r+tile,.005,['fffdfa','20263c'],
+             lambda i: (row + (i < finish)) % 2 if finish-3 <= i < finish+3 else None)
+
+# Extra pieces for the infield, in the same units as the kit placements.
+def pin(pos, r, h, color):
+    return drum(pos, r, h, color, min(r*.22, .006), sides=16)
+
+def orb(x, y, z, r, color):
+    ball((x,y,z), (r,r,r), paint(color,.26), 3)
+
+def water(x, y, rx, ry, yaw=0, color='39bce6'):
+    obj = drum((x,y,.001), rx, .012, paint(color,.45), .004, sides=80)
+    obj.scale.y = ry/rx
+    obj.rotation_euler.z = radians(yaw)
+
+def sandbar(x, y, rx, ry):
+    drum((x,y,.002), rx, .024, paint('ffda83',.75), .009, sides=48).scale.y = ry/rx
+
+def lighthouse(x, y, h):
+    for k in range(5):
+        a,b = k*.141,(k+1)*.141
+        drum((x,y,(a+b)*.5*h), (.126-a*.073)*h, (b-a)*h,
+             'f3422b' if k%2 else 'fff9ed', .002, (.126-b*.073)*h, 24)
+    navy = '243457'
+    for z,r,d,c in [(.04,.144,.08,'46526c'), (.715,.14,.044,navy),
+                    (.785,.087,.113,'ffdb56'), (.846,.125,.024,navy)]:
+        drum((x,y,z*h), r*h, d*h, paint(c,.35,.55 if c=='ffdb56' else 0), .005, sides=20)
+    for k in range(8):
+        a = pi*.25*k
+        pin((x+.094*h*cos(a),y+.094*h*sin(a),.787*h), .008*h, .111*h, navy)
+    drum((x,y,.896*h), .139*h, .089*h, 'f3422b', .004, .021*h, 12)
+    orb(x,y,.959*h,.026*h,navy)
+    box((x,y-.122*h,.147*h), (.076*h,.021,.159*h), navy, .006)
+    for z,side in [(.33,-1),(.561,1)]:
+        box((x+side*.025*h,y-(.119-z*.072)*h,z*h), (.039*h,.016,.06*h), navy, .005)
+
+def cottage(x, y, w, wall, roof, yaw):
+    a = radians(yaw)
+    def part(dx, dy, z, size, color, tilt=0):
+        pos = (x+w*(dx*cos(a)-dy*sin(a)), y+w*(dx*sin(a)+dy*cos(a)), z*w)
+        box(pos, Vector(size)*w, color, .008, yaw).rotation_euler.y = tilt
+    part(0,0,.313,(.91,.73,.63),wall)
+    part(0,0,.65,(.54,.71,.26),wall)
+    for side in (-1,1):
+        part(side*.264,0,.747,(.66,.88,.103),roof,side*.59)
+        part(side*.292,-.372,.34,(.161,.041,.19),'243457')
+    part(.27,.12,.817,(.115,.148,.351),wall)
+    part(0,-.372,.19,(.202,.042,.38),'984831')
+
+def beach_details(name):
+    if name in ('beach','cove'):
+        water(0,0,.628,.628,color='30c7d4')
+        for x,y,w in [(-.30,-.424,.108),(.24,-.48,.085),(.34,-.42,.09),
+                      (-.39,-.327,.14),(.018,-.53,.125),(.49,.245,.11)]:
+            box((x,y,.012), (w,.014,.006), 'ecffff', .003, 4)
+    if name == 'beach':
+        sandbar(.082,.256,.454,.212)
+        sandbar(-.319,.219,.205,.157)
+        lighthouse(-.327,.205,1.027)
+    elif name == 'cove':
+        sandbar(-.307,.174,.273,.242)
+        orb(.339,-.319,.032,.048,'f24924')
+        pin((.339,-.319,.054),.046,.014,'fff9ed')
+        pin((.339,-.319,.09),.014,.042,'f3422b')
+    elif name == 'riptide':
+        water(-.138,-.433,.198,.117,-3,'29bdd6')
+        for x,y,w in [(-.153,-.468,.125),(-.069,-.407,.125)]:
+            box((x,y,.012), (w,.014,.006), 'ecffff', .003)
+    elif name == 'driftwood':
+        lighthouse(-.115,.039,1.19)
+        cottage(.258,.07,.389,'fff0cd','f3422b',-19)
+
+    if name in ('tidepool','driftwood'):
+        x,y = (.377,-.182) if name=='tidepool' else (.379,-.231)
+        bpy.ops.mesh.primitive_torus_add(major_radius=.098, minor_radius=.098*.27,
+            major_segments=40, minor_segments=8, location=(x,y,.156), rotation=(pi/2,0,0))
+        ring = apply(bpy.context.object,'f3422b')
+        ring.data.materials.append(paint('fff9ed'))
+        for face in ring.data.polygons:
+            face.material_index = int((face.index//8+2)%10<4)
+        for side in (-1,1):
+            pin((x+.067*side,y+.025,.112),.012,.224,'243457')
+    if name in ('tidepool','driftwood','riptide'):
+        x,y = {'tidepool':(.227,-.32),'driftwood':(.008,-.36),'riptide':(-.379,-.245)}[name]
+        star((x,y,.004),.068,.022,'fa6843').rotation_euler = (0,0,.31)
+        ball((x+.08,y-.04,.012),(.026,.019,.016),'fff1ca')
+
+def snow_details(name):
+    peaks = {'snow':(.035,.35,.902,.179), 'flurry':(-.077,.353,.924,.173),
+             'avalanche':(-.024,.34,1.083,.174)}
+    if name in peaks:
+        x,y,h,r = peaks[name]
+        for dx,dy,k in [(-.205,-.014,.66),(.205,0,.74),(0,.018,1)]:
+            for a,b,base,tip,color in [(0,.71,1,.34,'65799a'),(.645,1,.42,.055,'f1faff')]:
+                peak = drum((x+dx,y+dy,(a+b)*h*k/2),base*r*k,(b-a)*h*k,color,.006,tip*r*k,7)
+                peak.scale.y = .74
+    if name == 'powder':
+        for x,h,color in [(-.351,.558,'f3422b'),(.338,.558,'2683ee')]:
+            for dx in (-.088,.088):
+                pin((x+dx,-.226,h/2),.012,h,color)
+                pin((x+dx,-.226,h-.018),.013,.028,'fff9ed')
+            box((x,-.226,h-.136),(.186,.021,.154),color,.008)
+            for k in (-1,1):
+                a = Vector((x+.028*k,-.24,h-.168))
+                b = Vector((x-.013*k,-.24,h-.109))
+                ski = box((a+b)*.5,(.012,.012,(b-a).length),'fff9ed',.00204)
+                ski.rotation_euler = (b-a).to_track_quat('Z','Y').to_euler()
+    elif name == 'flurry':
+        for side,color in [(-1,'f3422b'),(1,'2683ee')]:
+            ski = box((.363+.026*side,-.329,.202),(.047,.031,.424),color,.011)
+            ski.rotation_euler.y = side*.279
+            box((.363+.022*side,-.349,.163),(.045,.018,.062),'243457',.006)
+    x,y = {'snow':(.234,-.351),'powder':(-.04,-.414),'flurry':(-.334,-.421),
+           'glacier':(-.232,-.439),'avalanche':(-.167,-.43)}[name]
+    for dx,dy,r,lift in [(0,0,.059,0),(.093,.005,.044,0),(.028,.07,.051,0),(.05,.024,.044,.075)]:
+        ball((x+dx,y+dy,r*.8+lift),(r,r,r),'faffff',3)
+
+def garden_details(name):
+    if name == 'backyard':
+        cottage(-.064,-.22,.243,'ffe19b','ed4a37',17)
+        cottage(.231,-.217,.211,'fff6eb','346bd3',-12)
+    elif name == 'tangle':
+        water(.094,-.302,.393,.197,15)
+        x,y,w = .086,-.33,.139
+        ball((x,y,.04),(w*.56,w*.325,w*.30),'fff9ed',2)
+        ball((x-.35*w,y,.04+.305*w),(.245*w,)*3,'fff9ed',2)
+        box((x-.585*w,y,.04+.24*w),(.265*w,.19*w,.102*w),'ff9e16',.003)
+        orb(x-.408*w,y-.224*w,.04+.364*w,.043*w,'151920')
+    elif name == 'cloverleaf':
+        for k in range(7):
+            a = pi*k*2/7
+            ball((.414+.07*.735*cos(a),-.322+.057*.735*sin(a),.035*.735),
+                 (.052*.735,.048*.735,.057*.735),'498936')
+    flowers = {'backyard':(-.302,-.281),'ribbon':(-.419,-.313),'cloverleaf':(.372,-.355)}
+    if name in flowers:
+        x,y = flowers[name]
+        for dx,dy,c in [(0,0,'fff6e3'),(.075,.026,'ffa431'),(.025,.069,'ff7197')]:
+            drum((x+dx,y+dy,.035),.007,.07,'21904a',0,sides=6)
+            for k in range(5):
+                ball((x+dx+.021*cos(k*1.257),y+dy+.021*sin(k*1.257),.075),(.019,.019,.014),c,1)
+            ball((x+dx,y+dy,.085),(.018,.018,.012),'ffb523',1)
+    daisies = {'ribbon':(.115,-.492,3),'pretzel':(-.323,-.396,3),
+               'tangle':(-.185,-.502,3),'cloverleaf':(-.241,-.438,5)}
+    if name in daisies:
+        x,y,count = daisies[name]
+        for i in range(count):
+            px,py = x+i*.067,y+.031*sin(i*2)
+            color = ['fff9ed','ffa519','ff7395','fff9ed'][i%4]
+            pin((px,py,.035),.005,.074,'318740')
+            for k in range(5):
+                ball((px+.023*cos(k*1.257),py+.023*sin(k*1.257),.072),(.017,.017,.013),color,1)
+            orb(px,py,.081,.013,'ffcc25')
+
+def canyon_details(name):
+    if name == 'wash':
+        for k in range(5):
+            a = 2*pi*k/5
+            ball((-.374+.031*cos(a),-.105+.031*sin(a),.983*1.004),(.025,.025,.02),'ff4a53')
+            leaf = drum((-.121+.024*cos(a),-.345+.024*sin(a),.046),.024,.119,'49ac78',.002,.002,5)
+            leaf.rotation_euler = (.58*sin(a),-.58*cos(a),0)
+        orb(-.374,-.105,.983*1.004+.012,.023,'ffca32')
+    elif name == 'gulch':
+        # A mine cart and two rails angled across the front of the portal.
+        a = radians(7)
+        for j in range(8):
+            k = (j-3.5)*.068
+            box((-.022+k*cos(a),-.35+k*sin(a),.016),(.042,.185,.029),'8c492d',.004,7)
+        def cart(x,y,z,size,color):
+            box((-.034+x*cos(a)-y*sin(a),-.354+x*sin(a)+y*cos(a),z),size,color,.006,7)
+        cart(0,0,.123,(.211,.148,.085),'8e5342')
+        for s in (-1,1):
+            box((-.022-s*.059*sin(a),-.35+s*.059*cos(a),.038),(.544,.017,.024),'463f51',.004,7)
+            cart(0,s*.076,.164,(.236,.015,.037),'bd8060')
+            for f in (-1,1):
+                cart(.071*f,s*.068,.079,(.06,.025,.06),'3a3042')
+                ball((-.034+.055*f,-.354+.025*s,.181),(.043,.047,.046),'ffbe22',1)
+        ball((-.034,-.354,.203),(.05,.037,.039),'ffdd48',1)
+    elif name == 'sidewinder':
+        for x,y in [(.192,-.191),(.381,-.163)]:
+            pin((x,y,.137),.102,.268,'f7e6cc')
+            pin((x,y,.145),.103,.054,'ec4c24')
+            drum((x,y,.289),.105,.043,'dddcdd',.006,.03,18)
+            pin((x,y,.324),.017,.041,'243457')
+    stones = {'wash':(.052,-.323),'gulch':(.241,-.315),'crag':(-.122,-.424),'sidewinder':(.094,-.34)}
+    if name in stones:
+        x,y = stones[name]
+        for dx,dy,r in [(0,0,.065),(.083,.012,.043),(.057,-.04,.031)]:
+            ball((x+dx,y+dy,r*.63),(r,r,r),'d9824c',1)
+
+def playroom_details(name):
+    blocks = {'rooftop':(.263,-.282),'gauntlet':(-.14,-.38)}
+    if name in blocks:
+        x,y = blocks[name]
+        for j,c in enumerate(('fa5141','3498fb','ffcb42')):
+            box((x+.10*(j%2),y,.048+.096*(j//2)),(.095,.095,.096),c,.008,[-9,8,2][j])
+
+def platform(index, cup, track=None):
+    reset('deeaff',.29)
+    light((-3.3,-3,5),(0,0,.23),1.85,365,'fff1dd')
+    light((2,2,3.8),(0,0,.4),2.7,218,'ddeeff')
+    light((3,-3,1.4),(0,0,.3),3.6,62,'e9f2ff')
+    floor,edge,highlight,details = [
+        ('ffda86','06b6c0','84f9ed',beach_details),
+        ('effbff','287be5','bce9ff',snow_details),
+        ('8ed446','17a363','98ed77',garden_details),
+        ('ffab66','b94423','ffba64',canyon_details),
+        ('ffdb84','2356dd','83bcff',playroom_details),
+    ][index]
     drum((0,0,-.041),.987,.082,paint(floor,.85),.012)
-    cup_bend(index)
+    miniature_road(index)
+    drum((0,0,-.147),.96,.071,paint(edge,.35),.023,sides=160)
+    drum((0,0,-.105),1,.115,paint(edge,.28),.03,sides=160)
+    drum((0,0,-.097),1.001,.014,paint(highlight,.3,.03),.005,sides=160)
+    drum((0,0,-.058),.994,.037,paint('fff9ed',.32),.012,sides=160)
 
-    def prop(name,x,y,h,yaw=0,keep=None,z=0):
-        group=toy(name,x,y,z,1,yaw,keep,height=h)
+    name = track or cup
+    for model,x,y,width,stretch,yaw,z in track_scenes.LANDMARKS[name]:
+        group = toy(model,x,y,z,width,yaw,lambda obj:track_scenes.include(model,obj))
+        group.scale.z *= stretch
+        if model == 'set-windmill':
+            # The sails pivot around local X. Preserve the shaft length and
+            # shorten their sweep to clear the trees and the village roofs.
+            sails = next(o for o in group.children_recursive if o.name.startswith('anim_spin:'))
+            sails.scale.y = .86
+            sails.scale.z = .76
         for obj in group.children_recursive:
             for slot in obj.material_slots:
-                shader=slot.material.node_tree.nodes.get('Principled BSDF')
-                shader.inputs['Roughness'].default_value=.86
-                shader.inputs['Specular IOR Level'].default_value=.06
-        return group
-
-    if track:
-        for model,x,y,h,yaw,width in track_scenes.TRACKS[track][1]:
-            name = model if (kit / (model+'.glb')).exists() else 'set-'+model
-            group = prop(name,x,y,h,yaw,lambda obj:track_scenes.include(model,obj))
-            bpy.context.view_layer.update()
-            corners = [o.matrix_world @ Vector(v) for o in group.children_recursive if o.type=='MESH' for v in o.bound_box]
-            span = max(max(p[i] for p in corners)-min(p[i] for p in corners) for i in [0,1])
-            group.scale *= min(1, width / span)
-            if model == 'avalanche-peaks-east':
-                # Compress the mountain into the back of the disc so its
-                # snowfield stops behind the depot and its peak clears the roof.
-                group.scale.y *= .5
-                group.scale.z *= 1.86
-    elif index==0:
-        # Driftwood's light station without the full road tunnel.
-        prop('set-lighthouse-dune',.13,.14,1.2,-79,
-             lambda name:name=='light' or 'lamp' in name or 'pennant' in name,z=-.032)
-        prop('set-palm-stand',-.54,-.055,1.04,-85,lambda name:name.endswith('#b'))
-        prop('palm-tall',.73,-.125,.61,-14)
-        prop('rock-sand',-.28,-.24,.105,18)
-    elif index==1:
-        prop('set-snowman-field',-.11,-.10,1.13,-77,lambda name:name.endswith('snowman1'),z=-.023)
-        prop('set-cocoa-hut',.42,.26,.85,-74,lambda name:name=='drape_kiosk')
-        prop('tree-snow-b',-.61,.24,.98)
-        prop('tree-snow-a',-.72,-.15,.49)
-        prop('tree-snow-b',.70,-.16,.60)
-    elif index==2:
-        prop('set-windmill',.03,.22,1.22,-77)
-        prop('set-tree-oak',-.57,-.03,.85,27)
-        prop('set-tree-cherry',.61,-.02,.68,-40)
-        prop('set-farm-fence',-.02,-.26,.096,90)
-    elif index==3:
-        prop('set-wash-butte',-.19,.275,.96,9,lambda name:name.startswith('rock'))
-        prop('set-rimrock-spires',.37,.27,.71,-8,lambda name:name.startswith('rock'))
-        prop('set-cactus-saguaro',.64,-.14,.86,24)
-        prop('set-cactus-saguaro',-.71,-.11,.57,-8)
-    else:
-        prop('set-board-teddy',.05,.14,1.19,7,z=-.023)
-        prop('set-stacking-rings',-.57,-.075,.8,11)
-        prop('set-dice-tower',.64,-.09,.82,-17)
-    camera((0,-6,2.81),(0,0,.365),ortho=2.15)
+                shader = slot.material.node_tree.nodes.get('Principled BSDF')
+                shader.inputs['Roughness'].default_value = .86
+                shader.inputs['Specular IOR Level'].default_value = .06
+    details(name)
+    camera((0,-6,3.32),(0,0,.32),ortho=2.15)
     render('track-'+track if track else 'platform'+str(index),800,708)
 
 def star(pos, radius, depth, color):
@@ -564,17 +743,17 @@ for n in range(4):
     jobs['spin'+str(n)] = lambda i=n: grid_car(i,spin=True)
     jobs['grid-car'+str(n)] = lambda i=n: grid_car(i)
     jobs['grid-car'+str(n)+'-right'] = lambda i=n: grid_car(i,True)
-for n in range(5):
+for n, (cup, tracks) in enumerate(track_scenes.CUPS.items()):
     jobs['cup'+str(n)] = lambda i=n: island(i)
-    jobs['platform'+str(n)] = lambda i=n: platform(i)
-for track, (index, _) in track_scenes.TRACKS.items():
-    jobs['track-'+track] = lambda i=index,t=track: platform(i,t)
+    jobs['platform'+str(n)] = lambda i=n,c=cup: platform(i,c)
+    for track in tracks:
+        jobs['track-'+track] = lambda i=n,c=cup,t=track: platform(i,c,t)
 if 'cars' in names:
     names.remove('cars')
     for i in range(len(cars)):
         names.extend([f'grid-car{i}', f'grid-car{i}-right', f'spin{i}'])
 if 'tracks' in names:
     names.remove('tracks')
-    names.extend('track-'+t for t in track_scenes.TRACKS)
+    names.extend('track-'+t for tracks in track_scenes.CUPS.values() for t in tracks)
 for name in names or jobs.keys():
     jobs[name]()

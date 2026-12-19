@@ -786,11 +786,17 @@ fun PitPauseTile(modifier: Modifier = Modifier) {
     }, modifier)
 }
 
-/** One flat star: earned in red, or the pale unearned one. */
+/** One flat star: earned in red, or the pale unearned one. [edge] is a stroke in its own
+ *  colour, in units of the star's 24. */
 @Composable
-fun PitStar(size: Dp, modifier: Modifier = Modifier, on: Boolean = true) {
+fun PitStar(size: Dp, modifier: Modifier = Modifier, on: Boolean = true, edge: Float = 0f) {
     val color = if (on) Tokens.pit.red else Tokens.pit.role("star-off")
-    Canvas(modifier.size(size)) { drawPath(pathAt(STAR, 24f, this.size.minDimension), color) }
+    Canvas(modifier.size(size)) {
+        val px = this.size.minDimension
+        val star = pathAt(STAR, 24f, px)
+        drawPath(star, color)
+        if (edge > 0f) drawPath(star, color, style = Stroke(edge * px / 24f, join = StrokeJoin.Round))
+    }
 }
 
 @Composable

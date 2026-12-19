@@ -14,15 +14,16 @@ test('every cup has matching phone and finish-line trophy artwork', async () => 
   }
 });
 
-test('every racing track has its own intermission miniature', async () => {
-  const { TRACK_LIST } = await import('../public/shared/tracks.js');
+test('every track and cup has its own miniature', async () => {
+  const { CUPS, TRACK_LIST } = await import('../public/shared/tracks.js');
   const images = new Map();
-  for (const { id } of TRACK_LIST) {
-    const bytes = fs.readFileSync(path.join(__dirname, '../public/assets/pit-pass/tracks', id + '.webp'));
-    assert.equal(bytes.toString('ascii', 8, 12), 'WEBP', id);
+  const files = [...CUPS.map(c => c.id), ...TRACK_LIST.map(t => 'tracks/' + t.id)];
+  for (const file of files) {
+    const bytes = fs.readFileSync(path.join(__dirname, '../public/assets/pit-pass', file + '.webp'));
+    assert.equal(bytes.toString('ascii', 8, 12), 'WEBP', file);
     const hash = createHash('sha256').update(bytes).digest('hex');
-    assert.ok(!images.has(hash), id + ' reuses the art for ' + images.get(hash));
-    images.set(hash, id);
+    assert.ok(!images.has(hash), file + ' reuses the art for ' + images.get(hash));
+    images.set(hash, file);
   }
 });
 
@@ -38,7 +39,6 @@ test('Pit Pass covers the car and cup catalogues', async () => {
     for (const suffix of ['', '-right', '.strip']) checkWebp(path.join(art, id + suffix + '.webp'));
   }
   for (const { id } of CUPS) {
-    checkWebp(path.join(art, id + '.webp'));
     // The phone avoids loading the full track catalogue. Check its compact
     // list through the same lookup that selects the cup platform.
     assert.ok(trophyUrl(id).endsWith('/trophies/' + id + '.svg'), id);

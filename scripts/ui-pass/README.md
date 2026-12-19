@@ -19,13 +19,15 @@ blender -b --factory-startup -t 6 --python-exit-code 1 -P scripts/ui-pass/art.py
 node scripts/ui-pass/export.mjs --cars
 ```
 
-## Intermission art
+## Track and cup miniatures
 
-The display and controller load the miniature for the upcoming track by its ID. Each composition in `track_scenes.py` combines track landmarks from the toy kit with the road and platform from `art.py`. To render all track scenes, run the following from the repository root. Replace `tracks` with a job name such as `track-driftwood` to rerender one. The export step also expects the existing car, cup, and title bakes.
+The display and controller load the upcoming track by ID. The five cup scenes and the 20 tracks share the Studio lights, circular road and platform. `track_scenes.py` records the selected landmarks and their poses. `art.py` builds the road and smaller details such as the lighthouse, ski gates and mine cart. The export produces transparent 800 × 708 WebPs.
+
+Run these commands from the repository root to refresh just the miniatures. After the first bake you can rerender a single job such as `track-driftwood` or `platform0` and repeat the export. Platform numbers follow the cup order in `public/shared/tracks.js`.
 
 ```sh
-blender -b --factory-startup -t 6 --python-exit-code 1 -P scripts/ui-pass/art.py -- tracks
-node scripts/ui-pass/export.mjs
+blender -b --factory-startup -t 6 --python-exit-code 1 -P scripts/ui-pass/art.py -- tracks platform0 platform1 platform2 platform3 platform4
+node scripts/ui-pass/export.mjs --miniatures
 ```
 
 ## Offline comparison
@@ -63,15 +65,15 @@ The join and reclaim codes are demo labels. The info board links to the real pri
 
 ## Rebuild
 
-The round platforms use the meshes and materials in `public/assets/toycar`. Each scene centres on a landmark from that cup. The stand and short road bend are custom geometry. The game meshes are scaled and arranged for legibility on a phone. The results are transparent 800 × 708 WebP images, shared by the cup selector, lobby, unlock guide and standings.
+The cup selector, lobby, unlock guide and standings share these platforms. The scenes combine meshes from `public/assets/toycar` with details modelled for the miniatures.
 
-| Cup | Landmark | Source model |
+| Cup | Scene | Landmarks |
 | --- | --- | --- |
-| Beach | Driftwood light station | `set-lighthouse-dune` |
-| Snow | Powder snowman and Flurry cocoa hut | `set-snowman-field`, `set-cocoa-hut` |
-| Backyard | Ribbon windmill | `set-windmill` |
-| Canyon | Wash sandstone and Crag spires | `set-wash-butte`, `set-rimrock-spires` |
-| Playroom | Skysnake teddy and dice | `set-board-teddy`, `set-dice-tower` |
+| Beach | Beach tour | Trawler, pirate ship, lighthouse and lifeguard tower |
+| Snow | Snow tour | Snowman, cocoa hut, penguin and avalanche sign |
+| Backyard | Windmill village | Windmill, church and cottages |
+| Canyon | Desert butte | Sandstone butte, spires and cacti |
+| Playroom | Toy town | Wind-up robot, dice and block towers |
 
 With the earlier captures in place, rebuild only these images and the two galleries from the repository root.
 
