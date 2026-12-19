@@ -518,6 +518,26 @@ val PIT_BUTTON_RADIUS: Dp = 22.dp
 val pitEdge: Dp get() = floor(Tokens.pit.number("border-px")).dp
 
 /**
+ * Stand this at ([x], [y]) of the SCREEN, [align] of its width to the left of [x] (0.5
+ * centres it there). Placed once from the full coordinate: an offset inside an offset
+ * rounds twice, and half of the lobby came out a px off.
+ */
+fun Modifier.at(x: Float, y: Float, align: Float = 0f): Modifier = at(x, align) { y }
+
+/** The same for a [y] that moves: it is read in placement, so nothing recomposes. */
+fun Modifier.at(x: Float, align: Float = 0f, y: () -> Float): Modifier = layout { measurable, _ ->
+    val it = measurable.measure(Constraints())
+    layout(0, 0) { it.place((x.dp.toPx() - it.width * align).roundToInt(), y().dp.roundToPx()) }
+}
+
+/** `line-height: normal` for [PitText]: room for the face's own line ([pitLine]) at every size. */
+const val PIT_LINE_NORMAL = 1.4f
+
+/** The height of that line, in px as a browser rounds it. */
+fun pitLine(size: Float): Float =
+    ((NUNITO_ASCENT * size).roundToInt() + (NUNITO_DESCENT * size).roundToInt()).toFloat()
+
+/**
  * One line of Nunito at CSS [size], [weight] and [tracking] (`letter-spacing`, in
  * px), on a box [line] times its size tall and as wide as the browser's. Longer
  * than [maxWidth], it ends in an ellipsis. With [skew] degrees of lean it is a
@@ -537,7 +557,7 @@ fun PitText(
     maxWidth: Float = Float.POSITIVE_INFINITY,
 ) {
     val face = Fonts.pit(size, weight)
-    val spacing = tracking + (weight - face.fontWeight!!.weight) * ADVANCE_PER_WEIGHT * size
+    val spacing = pitSpacing(size, weight, tracking)
     if (skew != 0f) {
         val k = LocalDensity.current.density
         val sprite = remember(text, size, weight, color, spacing, skew, maxWidth, k) {
@@ -548,9 +568,7 @@ fun PitText(
         }
         return
     }
-    val width = remember(text, size, weight, spacing) {
-        PitRaster.advance(text, PitRaster.type(size, weight, color, spacing))
-    }
+    val width = remember(text, size, weight, tracking) { pitWidth(text, size, weight, tracking) }
     BasicText(
         text = text,
         modifier = modifier.widthIn(max = maxWidth.dp).cssLine(width, size, size * line, spacing),
@@ -572,6 +590,13 @@ fun PitText(
  * fills the box the browser gives it.
  */
 private const val ADVANCE_PER_WEIGHT = 0.00014f
+
+private fun pitSpacing(size: Float, weight: Int, tracking: Float) =
+    tracking + (weight - Fonts.pit(size, weight).fontWeight!!.weight) * ADVANCE_PER_WEIGHT * size
+
+/** How wide the browser's box for a line of [PitText] is, for a screen that centres or ends one. */
+fun pitWidth(text: String, size: Float, weight: Int, tracking: Float = 0f): Float =
+    PitRaster.advance(text, PitRaster.type(size, weight, Color.Black, pitSpacing(size, weight, tracking)))
 
 /**
  * Where a browser puts one line of type: a box [width] wide (what Compose measures
@@ -660,7 +685,7 @@ fun PitButton(
         contentAlignment = Alignment.Center,
     ) {
         PitText(
-            title, size, 1000, tracking = size * -0.025f,
+            title, size, 1000, tracking = size * -0.025f, line = 1.1f,
             color = when {
                 !choice -> Tokens.pit.role("action-ink")
                 hasFocus -> Tokens.pit.turnInk

@@ -40,6 +40,8 @@ object PitArt {
         CAR(2),
         /** A podium's second step: a render of its own, so the number reads right. */
         CAR_RIGHT(2),
+        /** A car in a results row, 115 px wide: small for [PILL]'s reason. */
+        CAR_ROW(8),
         /** Cup platforms at shelf size. */
         MINIATURE(4),
         /** Cup and track platforms in the pick pill, 61 px wide: the shelf's decode
@@ -58,6 +60,7 @@ object PitArt {
 
     fun car(model: String) = Art(Kind.CAR, "$model.webp")
     fun carRight(model: String) = Art(Kind.CAR_RIGHT, "$model-right.webp")
+    fun carRow(model: String) = Art(Kind.CAR_ROW, "$model.webp")
     fun cup(id: String) = Art(Kind.MINIATURE, "$id.webp")
     fun cupPill(id: String) = Art(Kind.PILL, "$id.webp")
     fun trackPill(id: String) = Art(Kind.PILL, "tracks/$id.webp")

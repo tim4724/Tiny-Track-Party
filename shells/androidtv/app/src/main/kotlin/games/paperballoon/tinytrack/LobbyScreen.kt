@@ -36,7 +36,6 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.Layout
-import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.layoutId
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.contentDescription
@@ -51,19 +50,6 @@ import kotlin.math.roundToInt
 private const val RAIL = 460.8f
 private const val DOCK_Y = 820.8f
 private const val SEAT = 360f
-
-/** `line-height: normal`, with room for the face's own line at every size here. */
-private const val NORMAL = 1.4f
-
-/**
- * Stand this at ([x], [y]) of the SCREEN, [align] of its width to the left of [x] (0.5
- * centres it there). Placed once from the full coordinate: an offset inside an offset
- * rounds twice, and half of this board came out a px off.
- */
-private fun Modifier.at(x: Float, y: Float, align: Float = 0f): Modifier = layout { measurable, _ ->
-    val it = measurable.measure(Constraints())
-    layout(0, 0) { it.place((x.dp.toPx() - it.width * align).roundToInt(), y.dp.roundToPx()) }
-}
 
 /** An item's exact CSS box in a [FlexRow], and a gap before it that is not the row's. */
 private class Flex(val w: Float, val h: Float, val gap: Float? = null)
@@ -234,11 +220,11 @@ private fun joinHost(joinUrl: String, roomCode: String): String {
 private fun CupShelf(state: GameState) {
     val pit = Tokens.pit
     Box(Modifier.at(41.6f, 658.8f).size(377.7.dp, pitEdge).background(pit.hairline))
-    PitText(Copy.cups, 32.6f, 1000, Modifier.at(41.6f, 668.6f), tracking = -1.31f, line = NORMAL)
+    PitText(Copy.cups, 32.6f, 1000, Modifier.at(41.6f, 668.6f), tracking = -1.31f, line = PIT_LINE_NORMAL)
     Row(Modifier.at(419.2f, 672.1f, 1f)) {
         // Where the star the web types lands, and as large.
         PitStar(33.6.dp, Modifier.offset(x = (-8).dp, y = 1.dp))
-        PitText(Copy.starCount(state.starsEarned, state.starsTotal), 28.1f, 1000, line = NORMAL)
+        PitText(Copy.starCount(state.starsEarned, state.starsTotal), 28.1f, 1000, line = PIT_LINE_NORMAL)
     }
     state.cups.forEachIndexed { i, cup ->
         val y = 721.5f + 66.32f * i
@@ -298,7 +284,7 @@ private fun PickPill(slot: GameState.CupSlot) {
         PitText(name ?: Copy.unknownValue, 38.4f, 1000, Modifier.offset(y = (-1).dp), tracking = -1.54f)
         if (surprise && !endless) {
             PitText(Copy.races(slot.racesKey, slot.raceCount), 27.8f, 820, Modifier.offset(y = 1.dp),
-                color = Tokens.pit.ink2, line = NORMAL)
+                color = Tokens.pit.ink2, line = PIT_LINE_NORMAL)
         }
         slot.maps.forEachIndexed { i, map ->
             val gap = if (i == 0) null else 4.8f

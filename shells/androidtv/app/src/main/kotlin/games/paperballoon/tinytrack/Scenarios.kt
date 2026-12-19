@@ -668,6 +668,12 @@ object Scenarios {
             TtpJson.obj(Ttp.ttp_ui_results_view_json(board, Ttp.ttp_race_intermission_ms())),
             TtpJson.obj(board).optJSONObject("series")?.let { TtpJson.optStr(it, "nextTrackId") })
         game.state.results = view
+        // The preview numbers its drivers by the BENCH field, from 0; the room's seats,
+        // and so the cars on the track, count from 1.
+        val bench = TtpJson.obj(Ttp.ttp_race_bench_field_json(TtpJson.arg(raceTrack()), players, (seed ?: 1u).toDouble()))
+            .optJSONArray("field") ?: JSONArray()
+        game.state.carIndexes = (0 until bench.length()).map { bench.getJSONObject(it) }
+            .associate { EngineId.from(it.opt("peerIndex"))!!.json to it.optInt("carIndex") }
         view?.next?.let {
             game.state.intermissionSecs = 5
             // No timer is armed on it, so the board stands however long it is up.
