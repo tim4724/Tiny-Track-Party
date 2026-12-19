@@ -1,877 +1,417 @@
 package games.paperballoon.tinytrack
 
-import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.snap
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxWithConstraints
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.aspectRatio
-import androidx.compose.foundation.layout.fillMaxHeight
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.offset
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.wrapContentWidth
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.focusable
 import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
-import androidx.compose.ui.Alignment
-import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.FilterQuality
-import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
-import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.asImageBitmap
-import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.layout.Layout
+import androidx.compose.ui.layout.layout
+import androidx.compose.ui.layout.layoutId
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.dp
+import kotlin.math.roundToInt
+
+// Every number below is the web's box at 1920x1080 (`#lobby` in display.css, whose
+// sizes are multiples of `--u`). RAIL and DOCK_Y are the edges of the window the
+// engine draws the attract race in (`ttp_display_stage`, set by DisplayHost).
+private const val RAIL = 460.8f
+private const val DOCK_Y = 820.8f
+private const val SEAT = 360f
+
+/** `line-height: normal`, with room for the face's own line at every size here. */
+private const val NORMAL = 1.4f
 
 /**
- * How long the lobby's paper takes to get out of the way, in ms — except under
- * the boot cover, where it SNAPS: a fade nobody can see would only hold the cover
- * up for its length, and a cover lifted on a fade half-run reads as three steps
- * (title, wallpaper, circuit) where it should be two. tvOS spells it
- * `LobbyView.backdropFade`.
+ * Stand this at ([x], [y]) of the SCREEN, [align] of its width to the left of [x] (0.5
+ * centres it there). Placed once from the full coordinate: an offset inside an offset
+ * rounds twice, and half of this board came out a px off.
  */
-const val BACKDROP_FADE_MS = 450
+private fun Modifier.at(x: Float, y: Float, align: Float = 0f): Modifier = layout { measurable, _ ->
+    val it = measurable.measure(Constraints())
+    layout(0, 0) { it.place((x.dp.toPx() - it.width * align).roundToInt(), y.dp.roundToPx()) }
+}
+
+/** An item's exact CSS box in a [FlexRow], and a gap before it that is not the row's. */
+private class Flex(val w: Float, val h: Float, val gap: Float? = null)
 
 /**
- * The lobby board: the join ticket on the left, the race card on the right, and
- * the seat dock hanging from the bottom of the middle. What is left of that
- * middle is where the track preview is meant to be seen, and it is the reason
- * the two side cards are rails rather than a centred stack.
- *
- * **THERE IS NO START BUTTON ON THIS BOARD, and its absence is the design.** The
- * host already has the affordance: the phone they picked the cup on has a START
- * button (`MSG.START_GAME`), which this display obeys — it is not a control the TV
- * was missing, it is a control the TV would be DUPLICATING. And the duplicate is
- * not equivalent, it is weaker: it skips the "who". Whoever holds the remote
- * starts the race, which on a sofa with four phones is whoever is nearest the
- * coffee table. What it cost the tvOS shell was a second road into `startRace()`
- * that the web has no twin for, and therefore no shared test.
+ * A row [height] tall and centred on [middle] of the SCREEN, each item at the px its own
+ * coordinate rounds to: a Row rounds every width and gap, and the last chip of the
+ * pick pill stood two px off. What is not a whole px wide says so by a [Flex] layoutId.
+ * A [ground] is drawn behind it all, [start] and [end] past the items.
  */
 @Composable
-fun LobbyScreen(state: GameState) {
-    Box(Modifier.fillMaxSize()) {
-        // A FOCUS STOP THAT DRAWS NOTHING, holding the remote at the foot of the
-        // board while the lobby is just standing there.
-        //
-        // **THE ⓘ MUST NOT BE FOCUSED WHEN THE LOBBY APPEARS**, and it takes a
-        // second focusable to keep it that way: Compose grants focus to the first
-        // focusable in the tree the moment the WINDOW takes focus (which here is
-        // the moment the boot cover lifts and MainActivity drops
-        // FLAG_NOT_FOCUSABLE), so a board with exactly one control opens with that
-        // control lit up — a blue badge burning in the corner of a screen the room
-        // is looking at to read a join code. Measured on the box, not assumed: the
-        // first build of this board came up with the ⓘ already blue.
-        //
-        // IT ASKS FOR FOCUS RATHER THAN RELYING ON BEING FIRST, and that is the
-        // half that was measured wrong once: declaring it first in the Box is NOT
-        // enough — the badge still came up blue — so the park requests focus
-        // itself, when the cover lifts and the window is about to take focus.
-        //
-        // It sits along the BOTTOM EDGE so the geometry is honest: Up from here is
-        // the badge, and there is nothing else to reach. Select on it does nothing,
-        // deliberately — the board has no default action. tvOS needs the identical
-        // trick for the identical reason (`LobbyView.focusPark`).
-        //
-        // AND AGAIN WHEN THE INFO BOARD CLOSES, for the same reason: the button
-        // that had focus went with the board, so without this the next d-pad
-        // press seats focus wherever Compose finds it — which is the ⓘ lighting
-        // up on a board the room is reading a join code off.
-        val park = remember { FocusRequester() }
-        val boardOnTop = state.infoPath.isNotEmpty()
-        // ...and again when the connection overlay leaves: its RECONNECT held
-        // focus, and Compose hands a vanished focus target's place to the next
-        // focusable in traversal order, which is the ⓘ — seen lit blue on the
-        // emulator the moment a reconnect landed.
-        LaunchedEffect(state.cover, boardOnTop, state.link == null) {
-            if (state.cover != "boot" && !boardOnTop && state.link == null) park.requestFocus()
+private fun FlexRow(
+    middle: Float, y: Float, height: Float, gap: Float, start: Float = 0f, end: Float = 0f,
+    ground: Modifier = Modifier, items: @Composable () -> Unit,
+) {
+    Layout({ Box(ground); items() }) { measurables, _ ->
+        val row = measurables.drop(1).map { it.measure(Constraints()) }
+        val boxes = row.mapIndexed { i, it ->
+            measurables[i + 1].layoutId as? Flex ?: Flex(it.width.toDp().value, it.height.toDp().value)
         }
-        Box(
-            Modifier
-                .align(Alignment.BottomCenter)
-                .fillMaxWidth()
-                .height(40.dp)
-                .focusRequester(park)
-                .focusable()
-        )
-
-        // Paper before a track is picked, the live 3D preview after.
-        //
-        // The crossfade is a fade of the PAPER, not of the scene: the surface is a
-        // sibling BENEATH this whole composition and keeps drawing underneath, so
-        // this has nothing to switch off — it gets out of the way. `sceneVisible`
-        // is set by the coordinator, never derived here.
-        //
-        // The fade is read in the LAYER and composition sees only whether the
-        // paper is there at all, so the lobby recomposes when it comes or goes and
-        // not on every frame between.
-        val paper = animateFloatAsState(
-            if (state.sceneVisible) 0f else 1f,
-            if (state.cover == "boot") snap() else tween(BACKDROP_FADE_MS), label = "backdrop",
-        )
-        val paperShown by remember { derivedStateOf { paper.value > 0f } }
-        if (paperShown) PaperStage(Modifier.graphicsLayer { alpha = paper.value })
-
-        // ONE BAND, and the dock is BESIDE the rails rather than under them —
-        // the web's `grid-template-areas: "ticket dock race"`. It used to be the
-        // second row of a Column, which made the board's height the tallest rail
-        // plus the dock and, on the web where the viewport is not fixed at 1080p,
-        // pushed the cars off the bottom edge. The box never overflowed (a TV
-        // board is one known size) but the composition is the same one on three
-        // platforms, so it follows the same way: the middle is the space the
-        // rails leave, and the dock hangs from the bottom of it.
-        Row(
-            Modifier
-                .fillMaxSize()
-                // A TV's own overscan margin, from the token the web's CSS is
-                // authored in. The HUD deliberately takes none HERE — its rects
-                // arrive already inset from C++, which is the only side that
-                // knows which cell edges are screen edges — but a full-screen
-                // board runs to the bezel and has to keep clear of it itself.
-                .padding(horizontal = Tokens.safeMarginX, vertical = Tokens.safeMarginY),
-            horizontalArrangement = Arrangement.spacedBy(36.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Box(Modifier.width(TICKET_WIDTH)) { JoinTicket(state) }
-            Box(
-                Modifier.weight(1f).fillMaxHeight(),
-                contentAlignment = Alignment.BottomCenter,
-            ) { SeatDock(state) }
-            // THE RACE RAIL IS A COLUMN: the pick floats in the middle of its free
-            // space and the shelf keeps the floor, which is `.cup-slot { margin:
-            // auto 0 }`. The spacer BELOW the pick is the load-bearing half — the
-            // pick is absent until the host chooses, and a `space-between` rail
-            // would park the lone shelf at the top pre-pick and then drop it when
-            // the pick arrived, which is the one movement the arrangement exists
-            // to stop. Two spacers over nothing still leave the shelf on the floor.
-            Column(
-                Modifier
-                    .width(RACE_RAIL_WIDTH)
-                    .fillMaxHeight()
-                    // CLEAR THE ⓘ, which is fixed over this board's top-right
-                    // corner and would otherwise sit on the pick card. Both
-                    // siblings measure from the same safe edge, so the rail
-                    // owes only the badge's size plus its air — the overscan
-                    // margin is already in the Row's padding above and must not
-                    // be counted twice. The web says the same thing as
-                    // `.race-rail { padding-top: ... }` and tvOS as
-                    // `.padding(.top, InfoGlyph.diameter + 10)`.
-                    .padding(top = RACE_RAIL_TOP_CLEAR),
-                horizontalAlignment = Alignment.CenterHorizontally,
-            ) {
-                Spacer(Modifier.weight(1f))
-                // HIDDEN ENTIRELY pre-pick — not an empty card, not a
-                // placeholder. The model answers null until the host has picked,
-                // and an empty card would promise a pick with nothing to say.
-                state.cupSlot?.let { CupCard(it) }
-                Spacer(Modifier.weight(1f))
-                if (state.cups.isNotEmpty()) CupShelf(state.cups, state.starsEarned, state.starsTotal)
+        val gaps = boxes.mapIndexed { i, it -> if (i == 0) 0f else it.gap ?: gap }
+        val width = start + boxes.sumOf { it.w.toDouble() }.toFloat() + gaps.sum() + end
+        var x = middle - width / 2
+        val back = measurables[0].measure(Constraints.fixed(width.dp.roundToPx(), height.dp.roundToPx()))
+        layout(0, 0) {
+            back.place(x.dp.roundToPx(), y.dp.roundToPx())
+            x += start
+            row.forEachIndexed { i, it ->
+                x += gaps[i]
+                it.place(x.dp.roundToPx(), (y + (height - boxes[i].h) / 2).dp.roundToPx())
+                x += boxes[i].w
             }
-        }
-
-        // THE INFO CORNER, and the only control on this board.
-        //
-        // It opens the legal branch (privacy, imprint, licenses), which is the one
-        // thing a TV app owes its viewer that no phone in the room can show them.
-        // Everything else here is still driven from the phones — see the note above
-        // about the START button that is deliberately absent.
-        //
-        // TOP-RIGHT, the same corner tvOS puts it in (`LobbyView`). It sat
-        // top-LEFT until the perf readout moved: that overlay held this corner
-        // over every board, and a black diagnostic block over the only control on
-        // the board is worst exactly when a developer is reading the lobby. The
-        // readout is bottom-right now, which is where tvOS always kept it, so the
-        // one deliberate difference between the two shells is gone.
-        //
-        // UNLIT UNTIL ASKED FOR, which is the park above's whole job: Compose
-        // seats focus somewhere the moment the window takes it, so without a
-        // second stop to absorb that this badge is what opens lit. It brightens
-        // when a viewer actually presses Up, and the room reads the join code off
-        // an unlit board until then.
-        // ON the overscan margin, with no offset of its own: this badge is a
-        // sibling of the padded Row above, not a child of it, so it takes the
-        // same margin itself and its edges line up with the cards it floats over.
-        // It carried an extra 16dp until the web's corner row lost the matching
-        // `--corner-inset` — an inset there put the buttons OUTSIDE the content,
-        // and one here put the badge inside it.
-        //
-        // THE BACKEND'S NAME SITS BESIDE IT, in the lobby's quiet grey: the
-        // one fact about this box a player can read off the sofa that decides
-        // which perf ledger applies (the two drivers share none). It stays inside
-        // the band the race rail already clears for the badge.
-        Row(
-            Modifier
-                .align(Alignment.TopEnd)
-                .padding(end = Tokens.safeMarginX, top = Tokens.safeMarginY),
-            horizontalArrangement = Arrangement.spacedBy(14.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            if (state.backend.isNotEmpty()) {
-                StickerText(state.backend, size = 20.dp, weight = Fonts.semibold, color = Tokens.ink2)
-            }
-            InfoBadge { state.infoPath = listOf(GameState.InfoRoute.Info) }
         }
     }
 }
 
 /**
- * The ⓘ: a CHOICE, the web's `.icon-btn` — a round white key with the faint edge
- * and a drawn "i" in it.
+ * The lobby: the join ticket over the cup shelf down the left, the seats along the
+ * foot, and between them a window onto the attract race. The rail and the dock are
+ * OPAQUE and stay out of the window, so nothing here is blended over the live
+ * picture but the pick pill and the info key. Nothing animates: it recomposes on a
+ * roster, pick, progress or preview change, and those are cuts on the web too.
  *
- * DRAWN, not typed: the glyph is a dot over a stem, which is two primitives and
- * no dependency on a font having a legible dotted lowercase i at badge size — the
- * same call `StarRow` and `LockGlyph` make beside it.
- *
- * Focused it is washed in `--pick` and ringed, the same "you are here" every
- * control in this branch wears.
+ * **THERE IS NO START BUTTON ON THIS BOARD, and its absence is the design.** The
+ * host's phone has one (`MSG.START_GAME`), which this display obeys. A second one
+ * here would skip the "who": whoever holds the remote would start the race.
  */
 @Composable
-private fun InfoBadge(modifier: Modifier = Modifier, onClick: () -> Unit) {
+fun LobbyScreen(state: GameState) {
+    DisposableEffect(Unit) {
+        onDispose { PitArt.release(PitArt.Kind.MINIATURE, PitArt.Kind.PILL, PitArt.Kind.WORDMARK) }
+    }
+    Box(Modifier.fillMaxSize()) {
+        FocusPark(state)
+        if (!state.sceneVisible) WindowPhoto()
+        TicketRail(state)
+        SeatDock(state)
+        state.cupSlot?.let { PickPill(it) }
+        InfoKey(
+            Modifier.align(Alignment.TopEnd)
+                .padding(end = Tokens.safeMarginX, top = Tokens.safeMarginY)
+        ) { state.infoPath = listOf(GameState.InfoRoute.Info) }
+    }
+}
+
+/**
+ * A FOCUS STOP THAT DRAWS NOTHING, holding the remote at the foot of the board
+ * while the lobby is just standing there. Compose gives focus to the first
+ * focusable the moment the window takes it, so with the info key alone the lobby
+ * would open with that key lit up.
+ *
+ * IT ASKS FOR FOCUS rather than relying on being first, which was measured not to
+ * be enough: when the cover lifts, and again when an info page or the link overlay
+ * closes and takes its own focused control with it.
+ *
+ * Along the BOTTOM EDGE, so Up from here is the key. Select on it does nothing,
+ * deliberately: the board has no default action.
+ */
+@Composable
+private fun FocusPark(state: GameState) {
+    val park = remember { FocusRequester() }
+    val pageOnTop = state.infoPath.isNotEmpty()
+    LaunchedEffect(state.cover, pageOnTop, state.link == null) {
+        if (state.cover != "boot" && !pageOnTop && state.link == null) park.requestFocus()
+    }
+    Box(
+        Modifier.offset(y = 1040.dp).fillMaxWidth().height(40.dp)
+            .focusRequester(park).focusable()
+    )
+}
+
+/** The photograph that stands in the window until the first scene does. */
+@Composable
+private fun WindowPhoto() {
+    DisposableEffect(Unit) {
+        onDispose { PitArt.release(PitArt.Kind.PHOTO) }
+    }
+    PitPicture(PitArt.photo,
+        Modifier.at(RAIL, 0f).size((1920 - RAIL).dp, DOCK_Y.dp).background(Tokens.pit.paper))
+}
+
+// -- the rail ------------------------------------------------------------------
+
+@Composable
+private fun TicketRail(state: GameState) {
+    Box(Modifier.size(RAIL.dp, 1080.dp).background(Color.White))
+    PitWordmark(261.1.dp, Modifier.at(102.7f, 22.8f))
+    JoinCode(state)
+    if (state.cups.isNotEmpty()) CupShelf(state)
+}
+
+/** The QR in its corner brackets and the address under it. Until the room opens the
+ *  same boxes hold an empty square and "Loading…", so nothing moves when it does. */
+@Composable
+private fun JoinCode(state: GameState) {
+    val red = Tokens.pit.red
+    Canvas(Modifier.at(59.7f, 151.7f).size(341.4.dp)) {
+        val arm = 33.6.dp.toPx()
+        val w = 5.4.dp.toPx()
+        for (x in listOf(0f, 1f)) for (y in listOf(0f, 1f)) {
+            fun bar(bw: Float, bh: Float) = drawRect(red,
+                Offset(x * (size.width - bw), y * (size.height - bh)), Size(bw, bh))
+            bar(arm, w)
+            bar(w, arm)
+        }
+    }
+    val box = Modifier.at(73.9f, 165.9f).size(313.dp)
+    val qr = state.joinQr
+    if (qr == null) Box(box.background(Tokens.pit.surface2))
+    else Image(
+        bitmap = remember(qr) { qr.asImageBitmap() },
+        contentDescription = null,
+        modifier = box,
+        // FILTERED, deliberately: this is a heavy DOWNSCALE, and point-sampling one
+        // thins or merges modules, which no decoder gets back. A softened edge costs
+        // nothing.
+        filterQuality = FilterQuality.High,
+        contentScale = ContentScale.Fit,
+    )
+    val middle = RAIL / 2
+    if (state.joinUrl.isEmpty()) {
+        PitText(Copy.loading, 23.8f, 820, Modifier.at(middle, 581.4f, 0.5f),
+            color = Tokens.pit.ink2, tracking = -0.83f, line = 1.1f)
+        return
+    }
+    PitText(Copy.scanPrompt, 30.7f, 960, Modifier.at(middle, 510.6f, 0.5f), tracking = -1.23f, line = 1.15f)
+    PitText(joinHost(state.joinUrl, state.roomCode), 23.8f, 820, Modifier.at(middle, 553.2f, 0.5f),
+        color = Tokens.pit.ink2, tracking = -0.83f, line = 1.1f, maxWidth = 423.9f)
+    PitText(state.roomCode, 47.6f, 1000, Modifier.at(middle, 583.6f, 0.5f), tracking = 3.81f, line = 1.1f)
+}
+
+/**
+ * The ticket's host line: what a person would TYPE, which is not what the QR
+ * carries. No scheme, no `?pbp=androidtv` from the launcher contract, and no room
+ * code, which has a line of its own under this one.
+ */
+private fun joinHost(joinUrl: String, roomCode: String): String {
+    val uri = android.net.Uri.parse(joinUrl)
+    return ((uri.host ?: joinUrl) + (uri.path ?: "")).removeSuffix(roomCode)
+}
+
+/**
+ * `.cup-shelf`: the couch's record, on the couch's screen. Five fixed rows that
+ * never move or reorder; the stars, the lock and its count are derived in C++, and
+ * so is the row that is marked ([GameState.shelfMark]).
+ */
+@Composable
+private fun CupShelf(state: GameState) {
+    val pit = Tokens.pit
+    Box(Modifier.at(41.6f, 658.8f).size(377.7.dp, pitEdge).background(pit.hairline))
+    PitText(Copy.cups, 32.6f, 1000, Modifier.at(41.6f, 668.6f), tracking = -1.31f, line = NORMAL)
+    Row(Modifier.at(419.2f, 672.1f, 1f)) {
+        // Where the star the web types lands, and as large.
+        PitStar(33.6.dp, Modifier.offset(x = (-8).dp, y = 1.dp))
+        PitText(Copy.starCount(state.starsEarned, state.starsTotal), 28.1f, 1000, line = NORMAL)
+    }
+    state.cups.forEachIndexed { i, cup ->
+        val y = 721.5f + 66.32f * i
+        val marked = cup.id == state.shelfMark.cupId
+        val subtitle = if (marked) state.shelfMark.subtitle else null
+        if (marked) {
+            Box(Modifier.at(26.9f, y).size(407.dp, 66.3.dp).background(pit.sky, RoundedCornerShape(16.5.dp)))
+        }
+        PitPicture(PitArt.cup(cup.id), Modifier.at(34.6f, y + 1.3f).size(82.4.dp, 63.7.dp))
+        PitText(
+            Copy.shortCup(cup.name), 27.5f, 930,
+            Modifier.at(132f, y + if (subtitle != null) 6.2f else 18.1f),
+            color = if (marked) pit.turnInk else if (cup.locked) pit.ink2 else pit.ink,
+            tracking = -0.69f, line = 1.1f,
+        )
+        if (subtitle != null) {
+            PitText(subtitle, 21.4f, 830, Modifier.at(132f, y + 36.4f), color = pit.ink2,
+                tracking = -0.69f, line = 1.1f)
+        }
+        if (cup.locked) {
+            LockGlyph(Modifier.at(313.6f, y + 20.1f), 26.1.dp, pit.ink)
+            PitStar(26.1.dp, Modifier.at(346.9f, y + 20.1f))
+            PitText(Copy.starCount(cup.unlockDone, cup.unlockNeed), 26.1f, 930,
+                Modifier.at(418.1f, y + 18.8f, 1f), color = pit.ink2, tracking = -0.69f, line = 1.1f)
+        } else {
+            for (k in 0..2) PitStar(27.5.dp, Modifier.at(328.8f + 31.3f * k, y + 19.4f), on = k < cup.stars)
+        }
+    }
+}
+
+// -- the window ----------------------------------------------------------------
+
+/**
+ * What the host picked, over the foot of the picture: a cup or a circuit with its
+ * outlines, or a surprise run with an unknown chip per race. No shadow under it
+ * here, as anywhere in this shell.
+ */
+@Composable
+private fun PickPill(slot: GameState.CupSlot) {
+    val endless = slot.racesKey == "endless"
+    val (picture, name) = when (slot.nameKey) {
+        "tour" -> PitArt.glyph("world-tour") to Copy.worldTour
+        "random" -> if (endless) PitArt.glyph("endless") to Copy.endlessRun
+            else PitArt.glyph("random") to Copy.random
+        "track" -> slot.maps.firstOrNull()?.trackId?.let { PitArt.trackPill(it) } to slot.name
+        else -> slot.cupId?.let { PitArt.cupPill(it) } to slot.name
+    }
+    val surprise = slot.nameKey == "tour" || slot.nameKey == "random"
+    FlexRow(
+        (RAIL + 1920) / 2, y = 713.3f, height = 78.7f, gap = 14.4f, start = 14.4f, end = 21.1f,
+        ground = Modifier.background(Color.White, RoundedCornerShape(26.9.dp)),
+    ) {
+        picture?.let {
+            PitPicture(it, Modifier.layoutId(Flex(61.4f, 57.6f))
+                .offset(y = if (surprise) (-1).dp else 0.dp).size(61.4.dp, 57.6.dp))
+        }
+        PitText(name ?: Copy.unknownValue, 38.4f, 1000, Modifier.offset(y = (-1).dp), tracking = -1.54f)
+        if (surprise && !endless) {
+            PitText(Copy.races(slot.racesKey, slot.raceCount), 27.8f, 820, Modifier.offset(y = 1.dp),
+                color = Tokens.pit.ink2, line = NORMAL)
+        }
+        slot.maps.forEachIndexed { i, map ->
+            val gap = if (i == 0) null else 4.8f
+            if (!surprise && map.trackId != null) {
+                TrackMapCanvas(map.trackId, Modifier.layoutId(Flex(54.2f, 54.2f, gap)).size(54.2.dp))
+            } else {
+                UnknownChip(Modifier.layoutId(Flex(32.9f, 32.9f, gap)), locked = map.locked, endless)
+            }
+        }
+    }
+}
+
+/** A race nobody has seen yet, a cup still locked, or a run with no end. */
+@Composable
+private fun UnknownChip(modifier: Modifier, locked: Boolean, endless: Boolean) {
+    Box(modifier.size(32.9.dp).background(Tokens.pit.surface2, CircleShape), Alignment.Center) {
+        when {
+            locked -> LockGlyph(size = 25.3.dp, color = Tokens.pit.ink)
+            endless -> PitInfinity(25.3.dp)
+            // Its line is taller than the chip, so CSS hangs it from the chip's top.
+            else -> PitText(Copy.unknownValue, 25.3f, 950, Modifier.offset((-1).dp, 1.dp))
+        }
+    }
+}
+
+/**
+ * The info key, and the only control on this board: the legal branch (privacy,
+ * imprint, licenses), which is the one thing a TV app owes its viewer that no phone
+ * in the room can show them. It stands where the web keeps its corner keys, which
+ * is the overscan margin's corner.
+ */
+@Composable
+private fun InfoKey(modifier: Modifier = Modifier, onClick: () -> Unit) {
     var focused by remember { mutableStateOf(false) }
-    val diameter = INFO_BADGE_DIAMETER
     Box(
         modifier
-            .size(diameter)
-            .focusRing(focused, diameter / 2, gap = 3.dp)
-            .background(if (focused) Tokens.pick else Tokens.surface, CircleShape)
-            .border(Sticker.edgeWidth, Tokens.edge, CircleShape)
+            .size(77.6.dp, 77.5.dp)
+            .pitFocusRing(focused, 21.1.dp)
+            .background(Color.White, RoundedCornerShape(21.1.dp))
             .onFocusChanged { focused = it.isFocused }
-            // The badge is icon-only, so this is the whole announcement.
+            // The key is icon-only, so this is the whole announcement.
             .semantics { contentDescription = Copy.info }
             .clickable(
                 interactionSource = remember { MutableInteractionSource() },
                 indication = null,
                 onClick = onClick,
-            ),
+            )
+            .padding(5.8.dp)
+            .then(if (focused) Modifier.background(Tokens.pit.sky, RoundedCornerShape(16.3.dp)) else Modifier),
         contentAlignment = Alignment.Center,
     ) {
-        val ink = Tokens.ink
-        Canvas(Modifier.size(diameter)) {
-            // A DrawScope is in PHYSICAL pixels — the density override buys the
-            // layout tree its authored dp and buys a Canvas body nothing.
-            // The same two shapes at the same fractions of the key as tvOS's
-            // InfoGlyph: the dot's centre at 0.29, the bar 0.44-0.74 including
-            // its round caps (which a line's endpoints do not count).
-            val d = size.width
-            val cx = d / 2f
-            val bar = d * 0.155f
-            drawCircle(ink, radius = d * 0.085f, center = Offset(cx, d * 0.29f))
-            drawLine(
-                ink,
-                Offset(cx, d * 0.44f + bar / 2f),
-                Offset(cx, d * 0.74f - bar / 2f),
-                strokeWidth = bar,
-                cap = StrokeCap.Round,
-            )
+        val ink = if (focused) Tokens.pit.turnInk else Tokens.pit.ink
+        // Drawn, not typed: a dot over a stem.
+        Canvas(Modifier.size(9.dp, 30.dp)) {
+            val w = size.width
+            drawCircle(ink, radius = w * 0.54f, center = Offset(w / 2, w * 0.54f))
+            drawLine(ink, Offset(w / 2, w * 1.9f), Offset(w / 2, size.height - w / 2), w, StrokeCap.Round)
         }
     }
 }
 
-// -- (a) the join ticket ----------------------------------------------------
-
-@Composable
-private fun JoinTicket(state: GameState) {
-    val open = state.joinUrl.isNotEmpty()
-    Column(
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(14.dp),
-    ) {
-        TicketCard(state, open)
-        ScanHint(open)
-    }
-}
-
-@Composable
-private fun TicketCard(state: GameState, open: Boolean) {
-    // `.ticket`'s `padding: 0.85rem 0.85rem 1rem` — a thin paper margin, so the QR
-    // fills the card.
-    PaperCard(padding = TICKET_PAD) {
-        Column(
-            Modifier.fillMaxWidth().padding(bottom = 2.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
-            Wordmark(size = 38.dp)
-
-            // A BARE SQUARE, not a framed panel. `#qr` is a canvas with a 6px radius
-            // and NO border — while the room warms it is simply white paper, which
-            // is the "warming up" face. An outlined empty box reads as an element
-            // that failed to load.
-            //
-            // `width: 100%; aspect-ratio: 1/1`, so the QR is the ticket's main
-            // element rather than a small square marooned in a field of white.
-            Box(
-                Modifier.fillMaxWidth().aspectRatio(1f),
-                contentAlignment = Alignment.Center,
-            ) {
-                state.joinQr?.let { qr ->
-                    Image(
-                        bitmap = qr.asImageBitmap(),
-                        contentDescription = null,
-                        modifier = Modifier.fillMaxSize(),
-                        // FILTERED, deliberately: this bitmap is ~800 px and the
-                        // panel is smaller, so what happens to it is a heavy
-                        // DOWNSCALE, and point-sampling a downscale throws away most
-                        // of the source rather than preserving it. A thinned or
-                        // merged module is unrecoverable by a decoder; a softened
-                        // edge is not.
-                        filterQuality = FilterQuality.High,
-                        contentScale = ContentScale.Fit,
-                    )
-                }
-            }
-
-            // THE URL BOX RESERVES ITS FINAL FOOTPRINT (`min-height: 3.4em`) before
-            // the room opens, so the card does not grow — and re-centre in its rail —
-            // at the moment the code arrives. Until then it reads "Loading…".
-            //
-            // The HOST LINE is not decoration: it is the type-it-in fallback for
-            // anyone who cannot scan, which on a television is the whole second half
-            // of the join story. It was missing entirely, while `state.joinUrl` sat
-            // populated and unread.
-            Box(
-                Modifier.fillMaxWidth().heightIn(min = URL_SIZE * 3.4f),
-                contentAlignment = Alignment.Center,
-            ) {
-                if (!open) {
-                    StickerText(Copy.loading, size = URL_SIZE, color = Tokens.ink2)
-                } else {
-                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                        StickerText(
-                            joinHost(state.joinUrl, state.roomCode),
-                            size = URL_SIZE, weight = Fonts.semibold,
-                            color = Tokens.ink, maxLines = 2, center = true,
-                        )
-                        if (state.roomCode.isNotEmpty()) {
-                            // `.ticket__cd` — in BLUE, and the only part of the
-                            // ticket that changes per party. In ink it read as a
-                            // heading detached from any address.
-                            StickerText(
-                                state.roomCode, size = URL_SIZE * 1.45f,
-                                color = Tokens.blue, tracking = 0.08f,
-                            )
-                        }
-                    }
-                }
-            }
-        }
-    }
-}
-
-/**
- * The scan hint: a GLASS readout hanging under the ticket, as on tvOS
- * (`LobbyView.scanHint`) and the web (`.tagline`) — white type on the dark
- * tint, over the live preview it floats on.
- *
- * NO BLUR: the picture behind
- * is the SurfaceView, which nothing in the view tree can sample, and the tint
- * alone reads the same at this size.
- *
- * HELD BACK UNTIL THERE IS SOMETHING TO SCAN (`.ticket-rail:has(#qr.is-in)
- * .tagline`): a board that says "scan the code" over a blank white square is
- * instructing the room to scan nothing. Hidden through a `graphicsLayer` alpha,
- * which keeps its box, so the ticket does not re-centre when it appears.
- */
-@Composable
-private fun ScanHint(open: Boolean) {
-    Box(
-        Modifier
-            // One line, overhanging the ticket rather than wrapping (tvOS's
-            // `fixedSize()`).
-            .wrapContentWidth(unbounded = true)
-            .graphicsLayer { alpha = if (open) 1f else 0f }
-            .background(Tokens.glass, RoundedCornerShape(Sticker.radius))
-            // `padding: 0.6em 1.1em` at the hint's 22.
-            .padding(vertical = 13.dp, horizontal = 24.dp),
-    ) {
-        StickerText(Copy.scanPrompt, size = 22.dp, weight = Fonts.semibold, color = Color.White)
-    }
-}
-
-/**
- * The ticket's host line: what a person would TYPE, which is not what the QR
- * carries.
- *
- * `main.js` composes it as `new URL(joinUrl).host + pathname` and then splits the
- * room code off the tail so the accent line below can carry it. Printing
- * `state.joinUrl` verbatim instead puts the scheme, the `?pbp=androidtv` the
- * launcher contract adds, AND a second copy of the room code on a card whose whole
- * job is to be read from a sofa — the one line that is supposed to be the simple
- * fallback becomes the longest thing on the ticket.
- */
-private fun joinHost(joinUrl: String, roomCode: String): String {
-    val uri = android.net.Uri.parse(joinUrl)
-    val shown = (uri.host ?: joinUrl) + (uri.path ?: "")
-    return if (roomCode.isNotEmpty() && shown.endsWith(roomCode)) {
-        shown.dropLast(roomCode.length)
-    } else {
-        shown
-    }
-}
-
-// -- (b) the race card ------------------------------------------------------
-
-@Composable
-private fun CupCard(slot: GameState.CupSlot) {
-    // No stars on the card: the Cups shelf right under it shows every cup's.
-    // `.cup-slot__pick`'s `padding: 0.9rem 0.8rem 1rem` and `gap: 0.65rem`.
-    PaperCard(Modifier.fillMaxWidth(), padding = 15.dp, horizontalPadding = 13.dp) {
-        Column(
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(10.dp),
-        ) {
-            CupNameLabel(cupName(slot), slot.cupId)
-
-            if (slot.maps.isNotEmpty()) {
-                // A GRID, not a row. `.cup-maps` is `repeat(2, 1fr)`, widening to 3
-                // at five tiles (the tour's ladder) and 4 at six or more (a long
-                // random run); a single tile takes 72% of the card, centred. Laid in
-                // one row the tour card came out landscape and each tile was a third
-                // of its intended area.
-                //
-                // EVERY rung: ttp_ui.cc emits one chip per cup in the ladder, and
-                // World Tour's is five — `take(4)` silently dropped its last one.
-                val cols = when {
-                    slot.maps.size == 1 -> 1
-                    slot.maps.size >= 6 -> 4
-                    slot.maps.size == 5 -> 3
-                    else -> 2
-                }
-                MapGrid(slot, cols)
-            }
-
-            // THE CARD'S FOOTER, under the tiles — `.cup-races` is the last thing in
-            // the pick's markup. A quiet LABEL the CSS spells by hand: ink-2 on the
-            // sunken surface rather than the tint recipe.
-            LabelPill(Copy.races(slot.racesKey, slot.raceCount), size = 15.dp,
-                face = Tokens.surface2, ink = Tokens.ink2)
-        }
-    }
-}
-
-/**
- * `.cup-sticker` — the cup's name as a LABEL in the cup's OWN colour, because
- * nothing here is pressed: the colour mixed 34% into white, the words in ink (the
- * label recipe's darkened type turns muddy on a pale cup colour, Beach's sand). A
- * run that belongs to no cup takes the neutral wash, exactly as its tiles do.
- */
-@Composable
-private fun CupNameLabel(name: String, cupId: String?) {
-    val size = 27.dp   // `clamp(1.2rem, 1.8vw, 1.7rem)` at 1920
-    Box(
-        Modifier
-            .background(cupTint(cupId, 34.0), RoundedCornerShape(percent = 50))
-            .padding(top = size * 0.35f, bottom = size * 0.4f,
-                start = size * 0.85f, end = size * 0.85f),
-    ) {
-        StickerText(name, size = size, color = Tokens.ink, lineHeight = 1.05f)
-    }
-}
-
-/** `.cup-maps` — the picked circuits, [cols] to a row. */
-@Composable
-private fun MapGrid(slot: GameState.CupSlot, cols: Int) {
-    val tint = slot.cupId?.let { cupTint(it) }
-    Column(
-        Modifier.fillMaxWidth(if (cols == 1) 0.72f else 1f),
-        verticalArrangement = Arrangement.spacedBy(MAP_GAP),
-    ) {
-        for (row in slot.maps.chunked(cols)) {
-            Row(horizontalArrangement = Arrangement.spacedBy(MAP_GAP)) {
-                for (m in row) Box(Modifier.weight(1f)) {
-                    MapTile(m, tint)
-                }
-                // Pad the last row so a ragged tail keeps the grid's column width
-                // rather than stretching its tiles across it.
-                repeat(cols - row.size) { Spacer(Modifier.weight(1f)) }
-            }
-        }
-    }
-}
-
-/**
- * The tile field's wash: this cup's colour mixed toward white by the shared
- * percentage, so the phone's picker and every TV lobby wash the same map to the
- * same shade. The mix is `ttp_ui_cup_tint_rgb`'s.
- *
- * TWO EXPORTS, because there are two kinds of absence. A chip that names no cup
- * takes the NEUTRAL wash — a warm grey — and NOT `cup_tint_rgb(null)`, which
- * answers the fallback and is itself a cup colour: Random's four tiles came out
- * in the Backyard cup's lawn green, dressed as a cup they have nothing to do
- * with. `trackPicker.js` has kept the pair apart as `cupTint`/`neutralTint` all
- * along; this shell is what made the second one exist over here.
- *
- * [pct] is how much of the colour survives: the field's shared share by default,
- * 100 for a shelf dot, 34 for the name label (`.cup-sticker`).
- */
-private fun cupTint(cupId: String?, pct: Double = Ttp.ttp_ui_cup_field_tint_pct().toDouble()): Color {
-    val rgb = if (cupId.isNullOrEmpty()) Ttp.ttp_ui_neutral_tint_rgb(pct)
-        else Ttp.ttp_ui_cup_tint_rgb(TtpJson.arg(cupId), pct)
-    return Color(rgb or 0xFF000000.toInt())
-}
-
-/** `Copy` owns the two English strings; the model answers keys plus data. */
-private fun cupName(slot: GameState.CupSlot): String = when (slot.nameKey) {
-    "random" -> Copy.random
-    "tour" -> Copy.worldTour
-    else -> slot.name ?: Copy.unknownValue
-}
-
-/**
- * One circuit chip. [cardTint] is the CARD's cup wash, which a chip naming its own
- * cup outranks.
- */
-@Composable
-private fun MapTile(map: GameState.CupSlot.Map, cardTint: Color?) {
-    // `border-radius: 14px`, a literal in the CSS too: a tile is a flat field with
-    // no outline, its corner a step softer than `--r-sm`.
-    val shape = RoundedCornerShape(14.dp)
-    // THREE cases, not two. A LOCKED rung is the tour's teaser: sunken PAPER under a
-    // padlock, which shows the ladder without selling it as a race (the races pill
-    // never counts it) — `--surface-2`, the out-of-reach grey. An UNDRAWN race takes
-    // its OWN cup's colour when the chip names one and the picker's cup-less
-    // fallback when it does not — never the card's tint, because an unknown must not
-    // borrow the drawn race's colour.
-    val field = when {
-        map.locked -> Tokens.surface2
-        map.trackId == null -> cupTint(map.cup)
-        else -> map.cup?.let { cupTint(it) } ?: cardTint ?: cupTint(null)
-    }
-    Box(Modifier.fillMaxWidth()) {
-        Box(
-            Modifier
-                .fillMaxWidth()
-                .aspectRatio(1f)
-                .background(field, shape),
-            contentAlignment = Alignment.Center,
-        ) {
-            BoxWithConstraints {
-                // `34cqw` — the glyph tracks its own BOX, so it is a third of the tile
-                // whether that tile is the endless card's lone big square or one of a
-                // long run's eight small ones.
-                val glyph = maxWidth * 0.34f
-                when {
-                    map.locked -> LockGlyph(size = maxWidth * 0.34f)
-                    map.trackId == null ->
-                        // FULL INK. At ink-3 the "?" was low-contrast against its own
-                        // fill, which made an undrawn race look like a disabled one.
-                        StickerText(map.glyph, size = glyph, color = Tokens.ink, lineHeight = 1f)
-                    else -> TrackMapCanvas(map.trackId, Modifier.fillMaxSize())
-                }
-            }
-        }
-        // `.cup-maps__n` — a badge hung OFF the tile's top-left corner, white on
-        // solid ink. Printed in the tile's CENTRE it was standing where the map
-        // belongs, which is how a card came to show a "1" instead of a circuit.
-        // A 20 dp digit in a 30 dp ink disc: the same geometry on every platform.
-        if (map.n > 0) {
-            Box(
-                Modifier
-                    .align(Alignment.TopStart)
-                    .offset(x = (-8).dp, y = (-8).dp)
-                    .size(30.dp)
-                    .background(Tokens.ink, RoundedCornerShape(percent = 50)),
-                contentAlignment = Alignment.Center,
-            ) {
-                StickerText(map.n.toString(), size = 20.dp, weight = Fonts.semibold,
-                    color = Color.White, lineHeight = 1f)
-            }
-        }
-    }
-}
-
-// -- (b2) the cups shelf ----------------------------------------------------
-
-/**
- * `.cup-shelf` — **the couch's record, on the couch's screen.**
- *
- * A shell can bank stars, persist them and publish them to four phones and still
- * never show the room a single one; the reward arc then exists only on the
- * handsets, which is where nobody is looking. `docs/native-port/shells.md` names
- * this as a FOURTH obligation that the persist/derive/publish three do not imply,
- * and this shell had all three and not this.
- *
- * Every value is the model's: the stars, the lock and the unlock counts are derived
- * in C++ off the stamped catalogue, and a shell that re-implemented a threshold has
- * copied a rule that will drift.
- */
-@Composable
-private fun CupShelf(cups: List<GameState.CupRow>, starsEarned: Int, starsTotal: Int) {
-    Box(Modifier.fillMaxWidth()) {
-        // `.cup-shelf`'s `padding: 0.55rem 0.9rem 0.45rem`.
-        PaperCard(Modifier.fillMaxWidth(), padding = 8.dp, horizontalPadding = 14.dp) {
-            Column(Modifier.fillMaxWidth()) {
-                for ((i, cup) in cups.withIndex()) {
-                    Row(
-                        Modifier
-                            .fillMaxWidth()
-                            .padding(vertical = 6.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(9.dp),
-                    ) {
-                        // A LOCKED row swaps its dot for the padlock and recedes:
-                        // it is on the ladder, but it is not a cup you have raced.
-                        if (cup.locked) {
-                            LockGlyph(size = 15.dp, color = Tokens.ink2)
-                        } else {
-                            // `.dot` at `0.65rem`: the cup's colour at FULL
-                            // strength, not the tiles' washed field.
-                            Box(
-                                Modifier
-                                    .size(11.dp)
-                                    .background(cupTint(cup.id, 100.0), CircleShape)
-                            )
-                        }
-                        StickerText(
-                            Copy.shortCup(cup.name), size = 21.dp,
-                            color = if (cup.locked) Tokens.ink2 else Tokens.ink,
-                            modifier = Modifier.weight(1f),
-                        )
-                        if (cup.locked) {
-                            // The unlock bar, counted in stars: "★ 4/6".
-                            StarRow(1, size = 16.dp, max = 1)
-                            StickerText(
-                                "${cup.unlockDone}/${cup.unlockNeed}",
-                                size = 18.dp, color = Tokens.ink2,
-                            )
-                        } else {
-                            StarRow(cup.stars, size = 16.dp)
-                        }
-                    }
-                    // `border-bottom: 2px solid var(--hairline)`, last child none.
-                    if (i < cups.size - 1) {
-                        Box(
-                            Modifier
-                                .fillMaxWidth()
-                                .height(2.dp)
-                                .background(Tokens.hairline)
-                        )
-                    }
-                }
-            }
-        }
-        // The `.pill` tab riding the card's top-left corner, drawn OVER it.
-        Box(Modifier.align(Alignment.TopStart).offset(x = 11.dp, y = (-12).dp)) {
-            LabelPill(Copy.cupsShelf(starsEarned, starsTotal), size = 14.dp)
-        }
-    }
-}
-
-
-// -- (c) the seat dock ------------------------------------------------------
+// -- the dock ------------------------------------------------------------------
 
 @Composable
 private fun SeatDock(state: GameState) {
-    Row(
-        Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.spacedBy(18.dp, Alignment.CenterHorizontally),
-        verticalAlignment = Alignment.Bottom,
-    ) {
-        for (seat in state.seats) {
-            SeatCard(seat, state.carModels.getOrNull(seat.modelIndex))
+    Box(Modifier.at(RAIL, DOCK_Y).size((1920 - RAIL).dp, (1080 - DOCK_Y).dp)
+        .background(Tokens.pit.role("dock")))
+    state.seats.forEachIndexed { i, seat ->
+        val left = RAIL + SEAT * i
+        if (i > 0) {
+            Box(Modifier.at(left, 875.2f).size(2.7.dp, 150.4.dp).background(Tokens.pit.role("dock-rule")))
         }
+        if (seat.open) OpenSeat(left + SEAT / 2)
+        else TakenSeat(seat, state.carModels.getOrNull(seat.modelIndex), left + SEAT / 2)
     }
 }
 
+@Composable
+private fun OpenSeat(middle: Float) {
+    PitOpenSeat(Modifier.at(middle, 845.3f, 0.5f))
+    PitText(Copy.openSeat, 40.3f, 1000, Modifier.at(middle, 973.2f, 0.5f), color = Tokens.pit.ink2,
+        tracking = -1.61f, line = 1.16f)
+}
+
 /**
- * One seat: the car that player picked, over their name in their livery.
- *
- * **THE CARD IS THE SAME HEIGHT WHATEVER IT HOLDS.** `.seat__name` reserves two
- * lines up front and the host/ready marks are absolutely positioned, so the dock is
- * a level row from four empty seats through to a two-line name. When the marks were
- * pills inside the Column instead, the one player who was neither host nor ready
- * rendered a card 23 px shorter, and a bottom-aligned dock hung it visibly low —
- * which reads as a broken card rather than as a missing badge.
+ * The car that player picked, their name on their livery and where they are: hosting,
+ * ready, or still choosing. The host never readies. A dropped seat looks like any
+ * other, as on the web: it is still theirs to come back to.
  */
 @Composable
-private fun SeatCard(seat: GameState.Seat, model: String?) {
-    val shape = RoundedCornerShape(Sticker.radius)
-    Box(
-        Modifier
-            .width(SEAT_WIDTH)
-            // A HELD seat whose phone dropped is DIMMED, deliberately not removed —
-            // the seat is still theirs to come back to. A layer alpha, not
-            // `Modifier.alpha`, which clips the corner mark hanging off the card.
-            .graphicsLayer { alpha = if (seat.off) 0.5f else 1f },
-    ) {
-        Box(
-            Modifier
-                .fillMaxWidth()
-                // AN OPEN SEAT KEEPS THE FULL FOOTPRINT and changes only its skin:
-                // a GLASS placeholder (`.seat--open`, OPEN_SEAT_GLASS) so the
-                // scene shows through. As white paper,
-                // four empty seats read as four cards with nobody on them.
-                //
-                // NO BLUR behind it: what is behind is the
-                // SurfaceView, out of reach of anything in this window, and the
-                // tint alone holds the shape.
-                .background(if (seat.open) OPEN_SEAT_GLASS else Tokens.surface, shape)
-                // `.seat`'s `padding: 0.45rem 0.5rem 0.55rem`.
-                .padding(start = 8.dp, end = 8.dp, top = 7.dp, bottom = 9.dp),
-        ) {
-            Column(
-                Modifier.fillMaxWidth(),
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(2.dp),
-            ) {
-                // The car, or the empty square that stands in for one. Both are the
-                // baked frames' own 5:4 box, so an open seat is exactly the size of
-                // a taken one.
-                Box(Modifier.fillMaxWidth().aspectRatio(CarThumb.ASPECT)) {
-                    if (!seat.open && model != null) {
-                        CarThumbImage(model, Modifier.fillMaxSize())
-                    }
-                }
-                // THE NAME CARRIES THE LIVERY (`.seat__name`, the livery 80% into
-                // ink so a pale one still reads on paper), and its box reserves two
-                // lines however short the name is, so the
-                // card's height never depends on what is in it. maxLines = 2 because
-                // `.seat__label` clamps at two and breaks at the space — a long name
-                // stacks rather than ellipsising.
-                Box(
-                    Modifier.fillMaxWidth().height(SEAT_NAME_SIZE * 1.15f * 2),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    StickerText(
-                        if (seat.open) Copy.openSeat else seat.name,
-                        size = SEAT_NAME_SIZE,
-                        color = if (seat.open) Color.White.copy(alpha = 0.85f)
-                            else liveryInk(seat.colorIndex),
-                        maxLines = 2,
-                    )
-                }
-            }
+private fun TakenSeat(seat: GameState.Seat, model: String?, middle: Float) {
+    model?.let { PitPicture(PitArt.car(it), Modifier.at(middle, 822.8f, 0.5f).size(238.1.dp, 143.dp)) }
+    val k = LocalDensity.current.density
+    val chip = remember(seat.name, seat.colorIndex, k) {
+        PitRaster.driverChip(seat.name, seat.colorIndex, 40.3f, padX = 18.5f, padY = 2.8f,
+            radius = 12.9f, k, line = 1.22f, tracking = -1.61f, maxWidth = 338.4f)
+    }
+    PitSpriteImage(chip, Modifier.at(middle - chip.w / 2, 972f))
+    val (word, ink) = when {
+        seat.host -> Copy.host to Tokens.pit.ink2
+        seat.ready -> Copy.ready to Tokens.pit.role("ready-ink")
+        else -> Copy.choosingCar to Tokens.pit.blue
+    }
+    FlexRow(middle, y = 1032.9f, height = 31.3f, gap = 8.4f) {
+        when {
+            seat.host -> PitPicture(PitArt.glyph("crown"), Modifier.layoutId(Flex(27.9f, 27.9f)).size(27.9.dp), ink)
+            seat.ready -> Box(
+                Modifier.layoutId(Flex(27.9f, 27.9f)).size(27.9.dp)
+                    .background(Tokens.pit.role("ready-disc"), CircleShape),
+                Alignment.Center,
+            ) { PitPicture(PitArt.glyph("check"), Modifier.size(22.3.dp), Color.White) }
+            else -> PitPicture(PitArt.glyph("clock"), Modifier.layoutId(Flex(28.7f, 28.7f)).size(28.7.dp), ink)
         }
-        // THE CORNER MARKS, over the card and OUT OF ITS LAYOUT — mutually exclusive,
-        // because the host never readies, so they share one slot and can never
-        // collide. No text: the web draws a check and a star, and a purple "HOST"
-        // pill put a chrome colour into a dock that has none.
-        if (!seat.open) {
-            val corner = Modifier.align(Alignment.TopEnd).offset(x = 12.dp, y = (-13).dp)
-            when {
-                seat.host -> SeatMark(Tokens.ink, corner) { HostStar() }
-                seat.ready -> SeatMark(Tokens.green, corner) { ReadyTick() }
-            }
-        }
+        PitText(word, 26.1f, 930, color = ink, tracking = -0.52f, line = 1.2f)
     }
 }
-
-/**
- * The seat's corner disc (`.seat__ready`, `.seat__host`): a 1.6rem disc in
- * [fill] with a white glyph, set off the card by a 3px white ring
- * (`box-shadow: 0 0 0 3px #fff`) — drawn as a larger white disc behind it, the
- * ring being outside the 26 px the CSS sizes.
- */
-@Composable
-private fun SeatMark(fill: Color, modifier: Modifier, glyph: @Composable () -> Unit) {
-    Box(
-        modifier.size(32.dp).background(Color.White, CircleShape).padding(3.dp)
-            .background(fill, CircleShape),
-        contentAlignment = Alignment.Center,
-    ) { glyph() }
-}
-
-/** The ready mark's tick, at 70% of the disc. */
-@Composable
-private fun ReadyTick() {
-    Canvas(Modifier.size(18.dp)) {
-        val p = Path().apply {
-            moveTo(size.width * 0.2f, size.height * 0.52f)
-            lineTo(size.width * 0.42f, size.height * 0.74f)
-            lineTo(size.width * 0.82f, size.height * 0.28f)
-        }
-        drawPath(p, Color.White, style = Stroke(
-            width = size.minDimension * 0.19f,
-            cap = StrokeCap.Round, join = StrokeJoin.Round))
-    }
-}
-
-/** The host mark's white star, at 62% of the disc. No gold: the Toy Box draws the
- *  host on ink, which keeps the dock's one mark out of the vetoed palette. */
-@Composable
-private fun HostStar() {
-    Canvas(Modifier.size(16.dp)) {
-        drawPath(pathAt(
-            "M12 2.5l2.9 5.9 6.5.95-4.7 4.58 1.1 6.47L12 17.9l-5.8 3.05 1.1-6.47-4.7-4.58 6.5-.95z",
-            24f, size.minDimension), Color.White)
-    }
-}
-
-// -- the board's grid -------------------------------------------------------
-//
-// `#lobby` is a three-column grid: two rails, and a middle column that carries
-// nothing but the seat dock along its floor. The gap above that dock is where
-// the live track preview is seen, and it is why the two cards are rails rather
-// than a centred stack. The two rail widths below are the CSS's, resolved at
-// 1920x1080: `min(clamp(240px, 26vw, 440px), 38vh)` and
-// `min(clamp(220px, 24vw, 460px), 32vh)`.
-//
-// Both rails' cards are `width: 100%` of their column, which is what makes the QR
-// the lobby's main element rather than a small square inside a shrink-wrapped card.
-
-private val TICKET_WIDTH = 410.dp
-private val RACE_RAIL_WIDTH = 346.dp
-
-/**
- * The ⓘ's size, hoisted because the RACE RAIL has to clear it: the badge is a
- * sibling of the board's column and floats over the rail's top card, so the rail
- * derives its own headroom from this rather than from a number that would drift
- * the first time the badge is resized. tvOS spells the same clearance the same
- * way (`InfoGlyph.diameter`), and the web as `--corner-btn`.
- */
-private val INFO_BADGE_DIAMETER = 54.dp
-
-/**
- * What the rail keeps clear at the top so the ⓘ never lands on the pick card.
- * The badge sits on the safe edge and so does the rail, so this is the badge
- * plus a gap and nothing else.
- */
-private val RACE_RAIL_TOP_CLEAR = INFO_BADGE_DIAMETER + 10.dp
-
-/** `.ticket`'s `padding: 0.85rem` — a thin paper margin, so the QR fills the card. */
-private val TICKET_PAD = 14.dp
-
-/** The open seat's glass, lighter than `--glass`: a literal, as `.seat--open`'s
- *  is in the CSS, where it is 0.4 over a blur; this shell has no blur. */
-private val OPEN_SEAT_GLASS = Color(24, 28, 44).copy(alpha = 0.28f)
-
-/** `.ticket__urlbox`'s type scale; the room code is 1.45em of it. */
-private val URL_SIZE = 17.dp
-
-/** `.seat`'s `clamp(100px, 9.5vw, 134px)`, and `.seat__name`'s type scale. */
-private val SEAT_WIDTH = 134.dp
-private val SEAT_NAME_SIZE = 21.dp
-
-/** `.cup-maps`' `gap: 7px`. */
-private val MAP_GAP = 7.dp

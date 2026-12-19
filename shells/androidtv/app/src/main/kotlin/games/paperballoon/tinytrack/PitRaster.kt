@@ -80,7 +80,8 @@ object PitRaster {
                    maxWidth: Float = Float.POSITIVE_INFINITY): PitSprite {
         val type = type(size, 1000, Tokens.pit.role("badge-ink"), tracking)
         val fitted = fit(name, type, maxWidth - 2 * padX)
-        val w = advance(fitted, type) + 2 * padX
+        // A name cut short fills the chip, as CSS's ellipsis does.
+        val w = if (fitted == name) advance(fitted, type) + 2 * padX else maxWidth
         val h = size * line + 2 * padY
         return sprite(w, h, k, skew = 7f) {
             drawRoundRect(0f, 0f, w, h, radius, radius,

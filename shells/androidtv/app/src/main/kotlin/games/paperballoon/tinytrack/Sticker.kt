@@ -548,9 +548,12 @@ fun PitText(
         }
         return
     }
+    val width = remember(text, size, weight, spacing) {
+        PitRaster.advance(text, PitRaster.type(size, weight, color, spacing))
+    }
     BasicText(
         text = text,
-        modifier = modifier.widthIn(max = maxWidth.dp).cssLine(size, size * line, spacing),
+        modifier = modifier.widthIn(max = maxWidth.dp).cssLine(width, size, size * line, spacing),
         style = face.copy(
             color = color,
             letterSpacing = spacing.sp,
@@ -571,12 +574,13 @@ fun PitText(
 private const val ADVANCE_PER_WEIGHT = 0.00014f
 
 /**
- * Where a browser puts one line of type: a box [height] tall with the glyphs
+ * Where a browser puts one line of type: a box [width] wide (what Compose measures
+ * is whole px rounded up, which moves a centred line) and [height] tall with the glyphs
  * centred in it by the face's metrics and overhanging it, and all of the
  * letter-spacing after the glyphs ([PitRaster.spacesLineEnds]). The metrics are
  * whole px and so is the half-leading, rounded up the screen, as Blink's are.
  */
-private fun Modifier.cssLine(size: Float, height: Float, tracking: Float): Modifier =
+private fun Modifier.cssLine(width: Float, size: Float, height: Float, tracking: Float): Modifier =
     layout { measurable, constraints ->
         val text = measurable.measure(constraints.copy(minHeight = 0, maxHeight = Constraints.Infinity))
         val t = tracking.dp.toPx()
@@ -584,7 +588,7 @@ private fun Modifier.cssLine(size: Float, height: Float, tracking: Float): Modif
         val ascent = (NUNITO_ASCENT * size).dp.toPx().roundToInt()
         val descent = (NUNITO_DESCENT * size).dp.toPx().roundToInt()
         val baseline = ascent + floor((height.dp.toPx() - ascent - descent) / 2).toInt()
-        layout(maxOf(0, text.width + if (ends) 0 else t.roundToInt()), height.dp.roundToPx()) {
+        layout(minOf(width.dp.roundToPx(), constraints.maxWidth), height.dp.roundToPx()) {
             text.place(if (ends) (-t / 2).roundToInt() else 0, baseline - text[FirstBaseline])
         }
     }

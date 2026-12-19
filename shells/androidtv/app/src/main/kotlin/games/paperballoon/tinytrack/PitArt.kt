@@ -40,8 +40,11 @@ object PitArt {
         CAR(2),
         /** A podium's second step: a render of its own, so the number reads right. */
         CAR_RIGHT(2),
-        /** Cup and track platforms at shelf and pill size. */
+        /** Cup platforms at shelf size. */
         MINIATURE(4),
+        /** Cup and track platforms in the pick pill, 61 px wide: the shelf's decode
+         *  is three times that, and a window draw skips the texels between. */
+        PILL(8),
         /** The same files as a board's main picture. */
         FEATURE(2),
         /** The lobby window before its first scene. */
@@ -56,7 +59,8 @@ object PitArt {
     fun car(model: String) = Art(Kind.CAR, "$model.webp")
     fun carRight(model: String) = Art(Kind.CAR_RIGHT, "$model-right.webp")
     fun cup(id: String) = Art(Kind.MINIATURE, "$id.webp")
-    fun track(id: String) = Art(Kind.MINIATURE, "tracks/$id.webp")
+    fun cupPill(id: String) = Art(Kind.PILL, "$id.webp")
+    fun trackPill(id: String) = Art(Kind.PILL, "tracks/$id.webp")
     fun cupFeature(id: String) = Art(Kind.FEATURE, "$id.webp")
     fun trackFeature(id: String) = Art(Kind.FEATURE, "tracks/$id.webp")
     fun glyph(name: String) = Art(Kind.GLYPH, "tv/$name.png")

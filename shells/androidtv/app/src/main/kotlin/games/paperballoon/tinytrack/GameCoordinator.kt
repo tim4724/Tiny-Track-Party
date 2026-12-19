@@ -180,7 +180,6 @@ class GameCoordinator(
         advertiser = RoomAdvertiser(context)
         audio = AudioDevice(context.assets, baseUrl)
         ItemIcon.attach(context.assets)
-        CarThumb.attach(context.assets)
         PitArt.attach(context.resources)
         // THE COVER, BEFORE THE FIRST COMPOSITION. Compose draws before `boot()`
         // runs — boot() needs a surface, which is a posted turn and then seconds
