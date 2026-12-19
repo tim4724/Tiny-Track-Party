@@ -223,7 +223,7 @@ export const GALLERY_SCENARIOS = [
     params: { track: 'tidepool', seed: 1 } },
   // LIVE ONLY: a SEQUENCE (finish, the board, the next launch), and any one frame
   // of it is a picture of whichever beat the shutter caught.
-  { id: 'chain', key: 'chain', title: 'Cup: finish → results → next race', animated: true, liveOnly: true },
+  { id: 'chain', key: 'chain', title: 'Full cup · welcome to podium', animated: true, liveOnly: true },
   { id: 'podium', key: 'podium', title: 'Cup podium', settleMs: 5200, params: { track: 'tidepool', seed: 1 } },
   // THE INFO BRANCH: the two boards behind the lobby's ⓘ on both TVs. Neither
   // is a screen the WEB DISPLAY has. Its legal links sit in the welcome board's

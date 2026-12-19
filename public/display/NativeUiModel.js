@@ -61,8 +61,7 @@ export async function init() {
     resultsAction: c('ttp_ui_results_action_json', 'string', ['number']),
     settleStandings: c('ttp_ui_settle_standings', 'number', ['number']),
     resultsViewLive: c('ttp_ui_results_view_live_json', 'string', ['number', 'number']),
-    resultsView: c('ttp_ui_results_view_json', 'string', ['string', 'number']),
-    intermissionSecs: c('ttp_ui_intermission_secs', 'number', ['number', 'number'])
+    resultsView: c('ttp_ui_results_view_json', 'string', ['string', 'number'])
   };
 }
 
@@ -264,8 +263,4 @@ export function resultsViewLive(roomHandle, { intermissionMs }) {
 // path; live play calls resultsViewLive above.
 export function resultsView(board, { intermissionMs }) {
   return JSON.parse(fn.resultsView(J(board), intermissionMs));
-}
-
-export function intermissionSecs(deadlineMs, nowMs) {
-  return fn.intermissionSecs(deadlineMs, nowMs);
 }

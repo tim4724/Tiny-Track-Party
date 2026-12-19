@@ -25,9 +25,10 @@ import { renderSeats, renderLobbyPick, renderCupShelf } from './lobbySeats.js';
 // of both in template literals, and the lobby's twin had already drifted to a
 // screen that no longer existed by the time anyone noticed.
 import { renderResults, hideResults, showCountdownBanner, showPauseTrack } from './raceOverlays.js';
-import { dissolveInto } from './backdrop.js';
-import { revealRaceChrome } from './chrome.js';
-import { resultsView, intermissionSecs, previewBoard, previewProgress, progressLoad, catalogue, cupSlot } from './NativeUiModel.js';
+import { dissolveInto, prepareUnderResults } from './backdrop.js';
+import { holdRaceChrome, revealRaceChrome } from './chrome.js';
+import { previewCup } from './PreviewCup.js';
+import { resultsView, previewBoard, previewProgress, progressLoad, catalogue, cupSlot } from './NativeUiModel.js';
 import { benchField, previewCupRace, intermissionMs, flourishMs } from './NativeRaceFlow.js';
 import { LobbyDemo } from './LobbyDemo.js';
 import { CUPS, TRACKS, TRACK_LIST } from '../shared/tracks.js';
@@ -305,19 +306,11 @@ export function runDisplayScenario(opts, ctx) {
     el('mute-btn').classList.toggle('hidden', name === 'welcome');  // same rule as main.js show()
   };
 
-  // Paint the results overlay from a SYNTHESIZED board — the same shape
-  // ttp_ui_standings_live_json hands live play — through the real ui model and
-  // the real renderer. The preview's whole job is choosing what board to show; every
-  // decision after that (dressing, row kinds, podium split, footer) is the
-  // model's, exactly as in a real race.
-  //
-  // PAINTED ON ARRIVAL, NEVER SETTLED DIRECTLY, and that is what makes the board
-  // cards honest: the model turns phase 1 (the race that just ended, with its lap
-  // times and +N gains) into phase 2 (the cup table) on its own clock, and only
-  // phase 1 carries that dressing. `settleMs` in shared/galleryScenarios.js is
-  // how a capture waits for the phase it wants.
-  const showBoard = (board) => renderResults(resultsView(board, { intermissionMs: intermissionMs() }), COLORS, null,
-    { track: ctx.track, cars: ctx.scene.cars, nextTrackId: board.series?.nextTrackId });
+  // Both the staged boards and the scored chain use the live model and
+  // renderer, starting on the race result before any standings or podium.
+  const showBoard = (board, track = ctx.track, settled = null, remainingMs = null) => renderResults(
+    resultsView(board, { intermissionMs: intermissionMs() }), COLORS, settled,
+    { track, cars: ctx.scene.cars, nextTrackId: board.series?.nextTrackId, remainingMs });
 
   // The gallery uses the same cup list and room model as the live display.
   progressLoad(previewProgress(), false);
@@ -489,11 +482,15 @@ export function runDisplayScenario(opts, ctx) {
   // fresh-display boot fallback). The field mirrors the previewed roster (each
   // seat's car in its seat colour), topped up with CPU racers to a full grid —
   // the shape flow.demoLive answers off a live room.
-  function startAttractDemo(slots) {
-    const field = demoGrid(slots).map((g) => ({
+  function demoField(slots) {
+    return demoGrid(slots).map((g) => ({
       id: g.slot, colorIndex: g.slot, carIndex: g.carIndex, name: g.name, stats: statsFor(g.carIndex),
       persona: g.persona, player: g.human
     }));
+  }
+
+  function startAttractDemo(slots) {
+    const field = demoField(slots);
     const demo = new LobbyDemo(ctx.scene);
     // The SAME automation hook live play publishes (main.js), so one E2E
     // predicate covers both: gallery-lobby.spec asserts the attract race runs.
@@ -2981,63 +2978,29 @@ export function runDisplayScenario(opts, ctx) {
     return;
   }
 
-  // ---- the cup's chained start (scenario=chain) ----
-  // THE WHOLE END-OF-RACE BEAT, on a loop: the flag, the frozen finish frame
-  // wearing its place cards, the board fading up over it a flourish later, and
-  // then the next circuit's countdown with no lobby step in between. Every one
-  // of those is a MOMENT rather than a picture — no still shows a board arriving
-  // late, and no assertion reads the join between them as well as an eye does.
-  //
-  // The board stands over the race that was just run, still driving its victory
-  // laps (ttp_coast), and the chained start swaps the circuit under a blurred
-  // still of it (main.js prepareNextTrack → backdrop dissolveInto), dissolving
-  // into the next grid once the build lands. This loops the lot around a cup's
-  // four tracks.
-  //
-  // NOTHING HERE KEEPS ITS OWN COPY OF THE SEQUENCE. showBoard is the real
-  // results renderer, showCountdownBanner the real banner, the scene work is
-  // Stage.prepare / rebuild IN THE ORDER THE WALKS EMIT IT
-  // (hide-results, reset-scene-cars, create-session, bind-session,
-  // start-countdown), the flag freezes and paints in endRace's order, the two
-  // waits are the layer's own flourishMs and intermissionMs, and
-  // the countdown is a REAL countdown-mode session: it ticks at the sim's 1 Hz
-  // and flips `racing` inside the n=0 beat, so the field leaves on GO because
-  // the game says so and not because this file agreed to. A hand-rolled beat
-  // clock here had the cars pulling away a beat LATE, which is the whole reason
-  // the rule is "drive the live code, don't re-time it".
-  //
-  // The one authored number left is how long a leg races: a real race is three
-  // laps and a preview cannot wait for that.
-  //
-  // Clocks run off the frame's dt, so the gallery card's pause freezes the demo
-  // mid-transition instead of letting it march on behind a still.
-  const CHAIN_RACE_MS = 8000; // time to get off the grid before the next board
+  // A full preview uses the actual title, lobby, countdown and boards.
+  // Trailer shots need frame zero on the grid, with their countdown hidden.
+  const CHAIN_RACE_MS = 8000;
   if (scenario === 'chain') {
-    show('race');
+    const intro = fieldParams.get('intro') !== '0' && fieldParams.get('countdown') !== '0';
+    show(intro ? 'welcome' : 'race');
     hideResults();
     ready().then(() => setupChain()).catch((e) => console.warn('[TestHarness] chain preview failed to start', e));
 
-    function setupChain() {
+    async function setupChain() {
       const { scene, built } = ctx;
-      // START WHERE ?track= ASKED. This is the only scenario that runs a real countdown,
-      // so it is also the only way to preview a launch on a chosen circuit — filming the
-      // start of a race is a fair thing to want on a track other than the first cup's
-      // first one. The chain then carries on through THAT track's cup, so the preview
-      // still shows what it is for: one cup, raced in order.
+      // An explicit track previews the cup from that leg through the final.
       const cup = CUPS.find((c) => c.tracks.includes(ctx.track.trackId)) || CUPS[0];
       const { field, bots } = raceField();
       const entry = (id) => built.get(id);
 
       const firstLeg = Math.max(0, cup.tracks.indexOf(ctx.track.trackId));
-      let leg = firstLeg;          // which of the cup's tracks is racing
-      let engine = null;
-      // race → flourish (the frozen finish frame) → board → race. `phaseMs` is
-      // the clock of whichever of the last two is up; the race keeps its own.
-      let phase = 'race';
-      let phaseMs = 0, raceMs = 0, lastHud = -Infinity;   // -Infinity: the first frame paints
-      // The seats the sim treats as PEOPLE — the ones whose crossing is the flag,
-      // and the only ones with a split-screen cell to carry a place card.
-      const humanIds = new Set(field.filter((f) => !f.ai).map((f) => f.peerIndex));
+      const series = await previewCup(cup, field, firstLeg);
+      const demo = new LobbyDemo(scene);
+      const slots = buildSlots(players);
+      let leg, engine, results;
+      let phase, phaseMs, raceMs, lastHud;
+      let joined = 0;
 
       // SOUND, and this is the one preview that carries MUSIC. Standalone only,
       // the same rule the race previews follow: a grid of gallery iframes all
@@ -3058,6 +3021,9 @@ export function runDisplayScenario(opts, ctx) {
       // come out as no-ops when the board above already prepared this circuit,
       // which is the whole point of the preview.
       function launch() {
+        show('race');
+        el('race').setAttribute('data-auto-hide', '');
+        revealRaceChrome();
         const t = entry(cup.tracks[leg]);
         hideResults();                // hide-results
         for (const id of [...scene.cars.keys()]) scene.removeCar(id);
@@ -3065,58 +3031,41 @@ export function runDisplayScenario(opts, ctx) {
         field.forEach((f) => scene.addCar(f.peerIndex, f.colorIndex, f.name,
                                          { carIndex: f.carIndex, cell: celled.has(f.peerIndex) }));
         scene.rebuild();                                      // reset-scene-cars
-        if (engine) engine.dispose();                         // dispose-session
+        if (engine) engine.dispose();
+        results = null;
+        lastHud = -Infinity;
+        const cupRace = previewCupRace(t.trackId);
         // A COUNTDOWN-MODE session, not a bare one: the beats, their cadence and
         // the moment the field is allowed to move are all its own, drained to
         // the banner through the callback the live shell uses.
         logDeal(log);
         engine = new NativeRaceSession(field, t, {            // create-session
-          bots,
-          onCountdownTick: (n) => showCountdownBanner(countdownBeat(n), scene.cellBoxes()),
+          bots, ...seedOpt,
+          onRaceEnd: (end) => { results = end.results; },
+          onCountdownTick: (n) => showCountdownBanner({ ...countdownBeat(n), cupRace }, scene.cellBoxes()),
           onRaceEvent: raceEventPerformer(scene, log),
         });
         window.__engine = engine;
         scene.bindSession(engine.h);                          // bind-session
         if (audible) sfx(window.__audioDecide.bind(engine.h));
-        // The manifest's own count, and the same E2E override the live launch
-        // reads — not a 3 retyped here.
-        engine.startCountdown(window.__countdownSeconds || window.COUNTDOWN_SECONDS);
+        // Arm the first beat when the freshly built grid can show it.
+        phase = 'grid'; raceMs = 0;
         for (const c of engine.getSnapshot().cars) scene.setCarHud(c.id, c);
-        phase = 'race'; raceMs = 0;
       }
 
-      // THE FLAG, in main.js's order: freeze the picture BEFORE running the sim
-      // on, or the just-finished car's chase camera whips off after a pose the
-      // screen no longer shows. Then one HUD paint — the same one endRace emits
-      // — and that paint is the whole point of this leg: it is what puts the
-      // "nth place" card in every human's cell.
-      //
-      // Live the flag IS every human home; a preview leg is cut on the clock
-      // instead, so bring them in in the order they are running and let the
-      // fast-forward resolve the CPU fill exactly as the live one does.
-      //
-      // NO BOARD HERE. That is the beat this preview exists to show.
+      // End the short demo in running order for the full field. Finishing
+      // just the humans here would leave every CPU three laps to run before
+      // the DNF deadline. Keep the session alive for the finish cards.
       function flag() {
-        // Live the flag IS every human home; a preview leg is cut on the clock
-        // instead, so bring them in in the order they are running.
-        const home = engine.getSnapshot().cars
-          .filter((c) => humanIds.has(c.id) && !c.finished)
+        const home = engine.getSnapshot().cars.filter(c => !c.finished)
           .sort((a, b) => a.position - b.position);
         home.forEach((c, i) => engine.forceFinish(c.id, raceMs / 1000 + i * 0.4));
-        // AND NOTHING STOPS. Hold the sim's own end open so the race runs on
-        // through the flourish — the cars that are home drive themselves, the
-        // ones that are not race on, the song keeps playing and the voices keep
-        // sounding. Without the hold the session would end on the very next
-        // update, because these humans were the last cars still running.
         engine.holdEnd(true);
         for (const c of engine.getSnapshot().cars) scene.setCarHud(c.id, c);   // paint-hud
         phase = 'flourish'; phaseMs = 0;                      // arm-results
       }
 
-      // The flourish's far end, in main.js's order: drop the hold, freeze the
-      // picture, THEN resolve whatever is still running — the burst draws no
-      // frames, so every remaining car teleports to the line and the freeze is
-      // what keeps that off screen. Then the board, and the field coasts on.
+      // Drain the session's finish event before applying its ranked results.
       function endFlourish() {
         engine.holdEnd(false);
         scene.hold(true);
@@ -3131,39 +3080,70 @@ export function runDisplayScenario(opts, ctx) {
       // keeps driving behind it.
       function board() {
         sfx(window.__audioDecide.stopMusic());                // …with the board
-        showBoard(previewBoard('intermission', ctx.track.trackId, players, seedOpt.seed ?? 1, leg));   // show-results
-        leg = (leg + 1) % cup.tracks.length;
-        phase = 'board'; phaseMs = 0;                         // arm-intermission
+        el('race').removeAttribute('data-auto-hide');
+        holdRaceChrome();
+        const scored = series.finish(results, intermissionMs());
+        const next = entry(scored.series.nextTrackId);
+        showBoard(scored, entry(cup.tracks[leg]), () => prepareUnderResults(scene, next),
+                  () => intermissionMs() - phaseMs);
+        phase = scored.series.final ? 'podium' : 'board';
+        phaseMs = 0;
       }
 
-      // The chained start: the next circuit meshed under a still of this one
-      // (main.js advanceSeriesRace → prepareNextTrack), then the launch.
       function advance() {
+        series.advance();
+        leg++;
         dissolveInto(scene, () => scene.prepare(entry(cup.tracks[leg])));
         launch();
       }
 
-      // The board's "starting in N…", ticked exactly as the live shell ticks it
-      // (main.js renderIntermissionCountdown): a fresh ceil off the ui model
-      // every beat rather than a counter this side decrements, so it cannot
-      // drift and it cannot disagree with the live footer.
-      //
-      // Off the FRAME clock, not main.js's setInterval, for the reason every
-      // other clock in this preview is: a gallery card's pause has to freeze the
-      // footer along with the picture, and an interval would march on behind a
-      // still. Keep ticking the same span while the race results hide it.
-      function tickNextSecs(remainMs) {
-        const secs = el('results-next-secs');
-        if (secs) secs.textContent = String(intermissionSecs(remainMs, 0));
+      const log = raceLog();
+      function lobby() {
+        el('cover').classList.add('hidden');
+        show('lobby');
+        renderRoster([], null);
+        fakeJoin('TEST');
+        showPick({ mode: 'cup', cupId: cup.id });
+        phase = 'lobby';
+        phaseMs = 0;
+        joined = 0;
       }
 
-      const log = raceLog();
-      // FROM THE TOP, in place: the same launch on the same first leg, for the trailer
-      // editor's backward seek. A simulation only runs forward, so a rewind is this
-      // plus a wind — and this is what makes it a wind rather than a page boot. The
-      // setTrack is the one scene step no walk emits: the first leg has no board
-      // before it to prepare its circuit.
-      const restart = () => { leg = firstLeg; scene.setTrack(entry(cup.tracks[leg])); launch(); };
+      function restart() {
+        demo.stop();
+        for (const id of [...scene.cars.keys()]) scene.removeCar(id);
+        if (engine) {
+          scene.bindSession(0);
+          sfx(window.__audioDecide.bind(0));
+          sfx(window.__audioDecide.stopVoices());
+          sfx(window.__audioDecide.stopMusic());
+          engine.dispose();
+          engine = window.__engine = null;
+        }
+        hideResults();
+        el('countdown').classList.add('hidden');
+        el('race').removeAttribute('data-auto-hide');
+        holdRaceChrome();
+        leg = firstLeg;
+        series.reset();
+        scene.setTrack(entry(cup.tracks[leg]));
+        if (!intro) { launch(); return; }
+        show('welcome');
+        phase = 'welcome';
+        phaseMs = 0;
+        demo.prepare(entry(cup.tracks[leg]), demoField(slots), 'chain');
+      }
+
+      // These two buttons normally call the live room, absent in a preview.
+      el('newgame-btn').addEventListener('click', e => {
+        e.stopImmediatePropagation();
+        if (phase === 'welcome') lobby();
+      }, true);
+      el('results-newgame').addEventListener('click', e => {
+        e.stopImmediatePropagation();
+        if (phase === 'board') advance();
+        else if (phase === 'podium') restart();
+      }, true);
       restart();
       // The mix is decided on Stage's frame clock, like the footer above and for the
       // same reason: the decision layer spaces its screeches and lap chimes by it, and
@@ -3171,14 +3151,31 @@ export function runDisplayScenario(opts, ctx) {
       scene.onFrame = (dt, nowMs) => {
         const ms = dt * 1000;
         log.frameMs = nowMs;
-        log.steps++;
-        if (phase === 'board') {
-          // The board sits for the layer's own budget, which is also the number
-          // it is at that moment printing in its "starting in N…" footer.
+        if (phase === 'welcome' || phase === 'lobby') {
           phaseMs += ms;
-          const remain = intermissionMs() - phaseMs;
-          tickNextSecs(remain);
-          if (remain <= 0) { advance(); return; }
+          demo.step(dt);
+          if (phase === 'welcome') {
+            if (phaseMs >= 2400) lobby();
+          } else {
+            if (joined < slots.length && phaseMs >= (joined + 1) * 950) {
+              renderRoster(slots.slice(0, ++joined), hostSlot(slots));
+            }
+            if (phaseMs >= 950 * slots.length + 2400) {
+              demo.stop();
+              launch();
+            }
+          }
+          return;
+        }
+        if (phase === 'podium') {
+          engine.coast(ms);
+          phaseMs += ms;
+          if (phaseMs >= intermissionMs()) restart();
+          return;
+        }
+        if (phase === 'board') {
+          phaseMs += ms;
+          if (phaseMs >= intermissionMs()) { advance(); return; }
           engine.coast(ms);                                   // the curtain call
           return;
         }
@@ -3189,9 +3186,18 @@ export function runDisplayScenario(opts, ctx) {
           phaseMs += ms;
           if (phaseMs >= flourishMs()) { endFlourish(); return; }
         }
+        // The trailer seeks by simulation step. A framed player can draw
+        // while the grid loads, before the first captured frame would run.
+        if (phase === 'grid') {
+          if (!scene.sceneBuilt()) return;
+          log.dealAtMs = nowMs - ms;
+          engine.startCountdown(window.__countdownSeconds || window.COUNTDOWN_SECONDS);
+          phase = 'race';
+        }
         // Countdown and race are ONE path here exactly as they are in main.js:
         // the session is updated from the first countdown frame on (cars drawn
         // and steerable, physics held), and IT decides when they are racing.
+        log.steps++;
         engine.update(ms);
         const now = nowMs;
         sfx(window.__audioDecide.frame(now));   // one frame of the mix
@@ -3208,7 +3214,7 @@ export function runDisplayScenario(opts, ctx) {
         raceMs += ms;
         if (raceMs >= CHAIN_RACE_MS || raceOver(engine.getSnapshot())) flag();
       };
-      holdFrame(true, previewControl(restart, log));   // gallery: the card's ▶ runs the loop; a standalone tab just runs
+      holdFrame(true, { ...previewControl(restart, log), phase: () => phase, leg: () => leg });
     }
     return;
   }
