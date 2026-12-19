@@ -90,6 +90,14 @@ const DERIVED = [
     gen: 'scripts/gen-fastlane-corpus.mjs',
     then: 'ctest --test-dir native/build -R fastlane   # then match native/libttp-party/ttp/fastlane.cc',
   },
+  // The three-player minimap's dot pass, which the web runs in JS and the TV
+  // shells read out of C++ (ttp_display_map_step).
+  {
+    what: 'tests/fixtures/map-dots-corpus.jsonl',
+    from: 'public/display/racePanels.js and the baked track maps',
+    gen: 'scripts/gen-map-dots-corpus.mjs',
+    then: 'ctest --test-dir native/build -R map_dots   # then match native/libttp-runtime/ttp/map_dots.cc',
+  },
   // Not a C++ input (yet): the design tokens as data, for the tvOS/Android TV
   // shells architecture.md accepts three implementations of the look
   // for. Same failure mode though — theme.css is the authored source, the JSON
@@ -98,7 +106,7 @@ const DERIVED = [
   // FAITHFUL, this proves it is CURRENT.
   {
     what: 'public/shared/design-tokens.json',
-    from: 'public/shared/theme.css',
+    from: 'public/shared/theme.css and public/display/display.css',
     gen: 'scripts/gen-design-tokens.mjs',
     then: 'node --test tests/design-tokens.test.js',
   },

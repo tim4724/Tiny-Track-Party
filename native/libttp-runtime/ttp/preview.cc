@@ -25,12 +25,15 @@ constexpr int BANKED_BY_RACE[4][8] = {
   {40, 41, 48, 33, 20, 21, 9, 4},
 };
 
+// As long as a phone can send (protocol.h NAME_MAX_UNITS).
+constexpr const char* LONG_NAMES[6] = {"Maximiliane-Rose", "Wilhelmina Weber", "Bartholomew Finn",
+                                       "Alessandro Conti", "Persephone Wolff", "Montgomery-James"};
+
 Value rowBase(const Racer& r) {
   Value v = Value::Obj();
   v.set("playerId", r.id.toValue());
   v.set("name", Value::Str(r.name));
   v.set("colorIndex", Value::Num(r.colorIndex));
-  v.set("ai", Value::Bool(r.ai));
   return v;
 }
 
@@ -47,32 +50,51 @@ bool parseKind(const std::string& s, Kind* out) {
   if (s == "results") *out = Kind::Results;
   else if (s == "intermission") *out = Kind::Intermission;
   else if (s == "podium") *out = Kind::Podium;
+  else if (s == "results-dnf") *out = Kind::ResultsDnf;
+  else if (s == "intermission-joiner") *out = Kind::IntermissionJoiner;
+  else if (s == "intermission-endless") *out = Kind::IntermissionEndless;
+  else if (s == "podium-crowded") *out = Kind::PodiumCrowded;
   else return false;
   return true;
 }
 
-Value board(Kind kind, const std::vector<Racer>& field, const Racer& joiner, const CupRef& cup,
+Value board(Kind kind, const std::vector<Racer>& field, const std::vector<Racer>& joiners, const CupRef& cup,
             double autoAdvanceMs, int raceIndex) {
+  const bool podium = kind == Kind::Podium || kind == Kind::PodiumCrowded;
+  const bool isCup = kind != Kind::Results && kind != Kind::ResultsDnf;
+  const bool endless = kind == Kind::IntermissionEndless;
+  const size_t dnf = kind == Kind::ResultsDnf || kind == Kind::IntermissionJoiner ? 2 : 0;
+  const size_t late = kind == Kind::PodiumCrowded ? 2 : !isCup || kind == Kind::IntermissionJoiner;
+
   // Players finish first, then the CPU fill; each keeps its grid order within.
-  std::vector<const Racer*> roster;
-  for (const Racer& r : field) if (!r.ai) roster.push_back(&r);
-  for (const Racer& r : field) if (r.ai) roster.push_back(&r);
+  std::vector<Racer> roster;
+  for (const Racer& r : field) if (!r.ai) roster.push_back(r);
+  const size_t players = roster.size();
+  for (const Racer& r : field) if (r.ai) roster.push_back(r);
+  std::vector<Racer> under(joiners.begin(), joiners.begin() + std::min(late, joiners.size()));
+  if (kind == Kind::IntermissionJoiner && players) roster[0].name = LONG_NAMES[0];
+  if (kind == Kind::PodiumCrowded) {
+    size_t n = 0;
+    for (size_t i = 0; i < players; i++) roster[i].name = LONG_NAMES[n++ % 6];
+    for (Racer& r : under) r.name = LONG_NAMES[n++ % 6];
+  }
 
   struct Row { Value v; int points = 0; };
   std::vector<Row> rows;
-  const bool isCup = kind != Kind::Results;
   const int raceCount = (int) cup.tracks.size();
   const int raceIdx = raceIndex >= 0 ? std::min(raceIndex, std::max(0, raceCount - 1))
-                     : kind == Kind::Podium ? std::max(0, raceCount - 1) : 1;
+                     : podium ? std::max(0, raceCount - 1) : 1;
   const int banked = std::min(raceIdx, 3);
   for (size_t i = 0; i < roster.size(); i++) {
-    Row row{rowBase(*roster[i])};
-    row.v.set("finished", Value::Bool(true));
-    row.v.set("time", Value::Num(FINISH_TIMES[i % 8]));
+    const bool finished = i + dnf < roster.size();
+    Row row{rowBase(roster[i])};
+    row.v.set("ai", Value::Bool(roster[i].ai));
+    row.v.set("finished", Value::Bool(finished));
+    row.v.set("time", finished ? Value::Num(FINISH_TIMES[i % 8]) : Value::Null());
     // What carries the FINISHING order through the cup re-sort below.
     row.v.set("racePlace", Value::Num((double) i + 1));
     if (isCup) {
-      const int gained = i < (size_t) POINTS_RANKS ? POINTS_BY_RANK[i] : 0;
+      const int gained = finished && i < (size_t) POINTS_RANKS ? POINTS_BY_RANK[i] : 0;
       row.points = BANKED_BY_RACE[banked][i % 8] + gained;
       row.v.set("gained", Value::Num(gained));
       row.v.set("points", Value::Num(row.points));
@@ -86,11 +108,8 @@ Value board(Kind kind, const std::vector<Racer>& field, const Racer& joiner, con
 
   Value order = Value::Arr();
   for (Row& r : rows) order.push(std::move(r.v));
-  if (!isCup) {
-    Value j = Value::Obj();
-    j.set("playerId", joiner.id.toValue());
-    j.set("name", Value::Str(joiner.name));
-    j.set("colorIndex", Value::Num(joiner.colorIndex));
+  for (const Racer& r : under) {
+    Value j = rowBase(r);
     j.set("joining", Value::Bool(true));
     order.push(std::move(j));
   }
@@ -102,16 +121,17 @@ Value board(Kind kind, const std::vector<Racer>& field, const Racer& joiner, con
   out.set("order", std::move(order));
   if (isCup) {
     Value s = Value::Obj();
-    s.set("cupId", Value::Str(cup.id));
-    s.set("cupName", Value::Str(cup.name));
-    s.set("endless", Value::Bool(false));
+    // An endless run wears the random series' own name (race_flow.cc).
+    s.set("cupId", Value::Str(endless ? "random" : cup.id));
+    s.set("cupName", Value::Str(endless ? "Random" : cup.name));
+    s.set("endless", Value::Bool(endless));
     s.set("raceIndex", Value::Num(raceIdx));
-    s.set("raceCount", Value::Num(raceCount));
+    s.set("raceCount", endless ? Value::Null() : Value::Num(raceCount));
     const bool hasNext = raceIdx + 1 < raceCount;
     s.set("nextTrackId", hasNext ? Value::Str(cup.tracks[raceIdx + 1]) : Value::Null());
     const bool hasName = hasNext && (size_t) raceIdx + 1 < cup.trackNames.size();
     s.set("nextTrackName", hasName ? Value::Str(cup.trackNames[raceIdx + 1]) : Value::Null());
-    s.set("final", Value::Bool(kind == Kind::Podium));
+    s.set("final", Value::Bool(podium));
     s.set("autoAdvanceMs", Value::Num(autoAdvanceMs));
     out.set("series", std::move(s));
   }

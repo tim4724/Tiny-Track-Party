@@ -219,8 +219,9 @@ typedef struct TtpCellHudInput {
 #define TTP_FRAME_DIVIDERS 1u /* draw the ink rules on the split-screen seams */
 /* The single view is a whole-SURFACE overview — the lobby's perimeter orbit, the
  * gallery turntable, a track preview, the free inspector cam — and not a
- * split-screen cell. It renders into the surface ENTIRE, never into the grid
- * fitted to TtpRenderer's 16:9..21:9 band.
+ * split-screen cell. It renders into the surface ENTIRE (or the window of it a
+ * shell named, in the same shape: ttp_stage_rect_px), never into the grid fitted
+ * to TtpRenderer's 16:9..21:9 band.
  *
  * The band is a statement about a CELL: 16:9 is the authored chase composition,
  * a narrower tile would HIDE world, so a short tile is letterboxed up to it. An
@@ -417,6 +418,26 @@ static inline TtpCellRect ttp_grid_cell(uint32_t i, uint32_t n, uint32_t w, uint
     r.h = h / rows;
     r.x = (i % cols) * r.w;
     r.y = (i / cols) * r.h;
+    return r;
+}
+
+/* The part of a surfaceW x surfaceH surface an OVERVIEW frame is drawn in
+ * (ttp_display_stage), in whole pixels: the fractions rounded OUTWARD, so a
+ * shell's chrome around the window never uncovers a strip of clear colour.
+ * Top-left origin. The whole surface unless w == h and the window lies inside
+ * it: the projection keeps the surface's aspect, so a window of another shape
+ * would stretch the picture. The slack keeps a fraction that lands on a pixel
+ * boundary there when its float does not. */
+static inline TtpCellRect ttp_stage_rect_px(uint32_t surfaceW, uint32_t surfaceH,
+                                            float x, float y, float w, float h) {
+    const float eps = 1e-3f;
+    TtpCellRect r = { 0u, 0u, surfaceW, surfaceH };
+    if (!(w == h && w > 0 && x >= 0 && y >= 0 && x + w <= 1 + eps && y + h <= 1 + eps)) return r;
+    const float W = (float) surfaceW, H = (float) surfaceH;
+    r.x = (uint32_t) floorf(x * W + eps);
+    r.y = (uint32_t) floorf(y * H + eps);
+    r.w = (uint32_t) fminf(W, ceilf((x + w) * W - eps)) - r.x;
+    r.h = (uint32_t) fminf(H, ceilf((y + h) * H - eps)) - r.y;
     return r;
 }
 

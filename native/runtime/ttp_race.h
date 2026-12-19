@@ -279,6 +279,15 @@ TTP_ABI const char* ttp_race_end_party_json(void);
  * debug panel) reads here; no shell holds a series handle. */
 TTP_ABI const char* ttp_race_series_state_json(int roomHandle);
 
+/* The circuit to build under a settled results board, so the cup's next race
+ * starts on a scene that is already standing: {"trackId":"..."}, or null when
+ * nothing is owed (no cup intermission pending, no next race, its scene already
+ * up, or no scene built at all). sceneTrackId is the circuit whose scene the
+ * shell holds, sceneBuilt its "the build has returned" latch. Asked once the
+ * board has settled, BEFORE the advance, which moves the series on. */
+TTP_ABI const char* ttp_race_prepare_next_live_json(int roomHandle, const char* sceneTrackId,
+                                                    int sceneBuilt);
+
 /* The manual overlay pause / resume, as walks. hasSession and roomState come
  * off the handles; the three flags are the shell's own latches (the model
  * threads them back through the set-race-flags effect, so the shell is their

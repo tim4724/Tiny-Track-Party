@@ -68,7 +68,7 @@ std::map<int, double> g_fieldSeed;
 std::string g_bufPersonas, g_bufOps, g_bufDemo, g_bufDemoNext, g_bufStart, g_bufLaunch,
     g_bufEvents, g_bufFlag, g_bufAdvance, g_bufReturn, g_bufEndParty,
     g_bufPause, g_bufResume,
-    g_bufForfeit, g_bufRekey, g_bufAutoPause, g_bufBench, g_bufPreviewCupRace;
+    g_bufForfeit, g_bufRekey, g_bufAutoPause, g_bufBench, g_bufPreviewCupRace, g_bufPrepare;
 
 const char* put(std::string& buf, const Value& v) {
   canonical_stringify_into(v, buf);
@@ -1029,6 +1029,23 @@ const char* ttp_race_series_state_json(int roomHandle) {
   const int gp = ttp_room_series(roomHandle);
   // ttp_gp_state_json's own scratch backs the answer; "null" without a series.
   return gp ? ttp_gp_state_json(gp) : "null";
+}
+
+const char* ttp_race_prepare_next_live_json(int roomHandle, const char* sceneTrackId,
+                                            int sceneBuilt) {
+  race::PrepareInput in;
+  in.roomState = rtui::roomStateOf(ttp_room_state_name(roomHandle));
+  if (const ttp::CupSeries* s = ttp_gp_series(ttp_room_series(roomHandle))) {
+    in.seriesFinished = s->finished();
+    in.nextTrackId = s->nextTrackId();
+  }
+  in.sceneTrackId = sceneTrackId ? sceneTrackId : "";
+  in.sceneBuilt = sceneBuilt != 0;
+  const race::OptStr next = race::prepareNext(in);
+  if (!next.has) return put(g_bufPrepare, Value::Null());
+  Value v = Value::Obj();
+  v.set("trackId", Value::Str(next.v));
+  return put(g_bufPrepare, v);
 }
 
 // ---- pause / resume ----------------------------------------------------------

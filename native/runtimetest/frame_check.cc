@@ -3056,6 +3056,92 @@ void testNameTagCover() {
   check(!rival(ttp::rt::nameTags(*f, pictures, shapes.data(), sizes.data(), deck, cover)), "the bridge deck hides a rival under it");
 }
 
+// The sticker laid out inside its cell: a 2x2 split of a 16:9 surface with the
+// TV safe margin, one sticker a tenth of the surface wide.
+void testNameTagPlacement() {
+  const float aspect = 9.0f / 16.0f, inset = 0.025f;
+  float cells[4 * 8];
+  for (int i = 0; i < 4; i++) {
+    float* c = cells + 8 * i;
+    c[0] = (i % 2) * 0.5f;
+    c[1] = (i / 2) * 0.5f;
+    c[2] = c[3] = 0.5f;
+    c[4] = c[0] + inset;
+    c[5] = c[1] + inset;
+    c[6] = c[7] = 0.5f - 2 * inset;
+  }
+  const float w = 0.1f;
+  const std::vector<rt::NameTagSize> sizes(2, { w, 0.04f, 0.01f });
+  const float hang = 0.05f * aspect * rt::NAME_TAG_SKEW_SIDE;  // a side's skew, of the width
+  const auto tag = [](int cell, int target, float x, float y) {
+    return rt::NameTag{ cell, target, x, y, 1, 1 };
+  };
+  const auto place = [&](const std::vector<rt::NameTag>& tags) {
+    return rt::placeNameTagBadges(tags, cells, sizes, aspect);
+  };
+  const auto near = [](float got, float want, const std::string& what) {
+    check(std::fabs(got - want) < 1e-5f, what + ": got " + std::to_string(got) + ", want " + std::to_string(want));
+  };
+
+  auto one = place({ tag(0, 0, 0.3f, 0.35f) });
+  check(one.size() == 1 && one[0].shift == 0 && one[0].alpha == 1, "a tag in the open stays as it was");
+
+  // Under the instruments: the strip along the safe top, and the slot's corner.
+  check(place({ tag(0, 0, 0.3f, inset + 0.06f) }).empty(), "a tag under the top strip is left out");
+  check(place({ tag(0, 0, 0.12f, 0.2f) }).empty(), "a tag under the item slot is left out");
+  check(place({ tag(0, 0, 0.2f, 0.2f) }).size() == 1, "...and stays beside the slot");
+  check(place({ tag(1, 0, 0.62f, 0.2f) }).empty(), "every cell keeps its own corner clear");
+
+  // Against the right edge the sticker slides in, up to its limit, and the tag
+  // is fading by then; past it the tag is gone before its pointer is.
+  const float reach = w / 2 + hang, limit = w * rt::NAME_TAG_SHIFT_LIMIT;
+  one = place({ tag(0, 0, 0.5f - reach + 0.01f, 0.35f) });
+  check(one.size() == 1, "a tag near the edge is drawn");
+  if (one.size() == 1) near(one[0].shift, -0.01f, "...slid in by what hung over");
+  one = place({ tag(0, 0, 0.5f - reach + limit - 0.005f, 0.35f) });
+  check(one.size() == 1, "a tag at the end of its slide is drawn");
+  if (one.size() == 1) {
+    near(one[0].shift, 0.005f - limit, "...slid almost as far as it may");
+    near(one[0].alpha, 0.005f / (0.05f * aspect), "...and fading");
+  }
+  check(place({ tag(0, 0, 0.5f - reach + limit + 0.001f, 0.35f) }).empty(), "past the slide the tag is gone");
+
+  // Two abreast in one cell share the overlap; in two cells they never meet.
+  auto pair = place({ tag(0, 0, 0.28f, 0.35f), tag(0, 1, 0.34f, 0.35f) });
+  check(pair.size() == 2, "both tags of a pair are drawn");
+  if (pair.size() == 2) {
+    const float over = w + 0.05f * aspect * rt::NAME_TAG_SKEW_PAIR - 0.06f;
+    near(pair[0].shift, -over / 2, "the left one gives way to the left");
+    near(pair[1].shift, over / 2, "...and the right one to the right");
+  }
+  pair = place({ tag(0, 0, 0.44f, 0.35f), tag(1, 1, 0.56f, 0.35f) });
+  check(pair.size() == 2 && pair[0].shift == 0 && pair[1].shift == 0, "tags of two cells do not push");
+}
+
+// The lobby's window (ttp_stage_rect_px).
+void testStageRect() {
+  const auto is = [](TtpCellRect r, uint32_t x, uint32_t y, uint32_t w, uint32_t h, const std::string& what) {
+    check(r.x == x && r.y == y && r.w == w && r.h == h,
+          what + ": got " + std::to_string(r.x) + "," + std::to_string(r.y) + " "
+              + std::to_string(r.w) + "x" + std::to_string(r.h));
+  };
+  is(ttp_stage_rect_px(1920, 1080, 0, 0, 1, 1), 0, 0, 1920, 1080, "the default stage is the surface");
+  is(ttp_stage_rect_px(1920, 1080, 0.24f, 0, 0.76f, 0.76f), 460, 0, 1460, 821, "the window rounds outward");
+  is(ttp_stage_rect_px(1000, 500, 0.1f, 0.2f, 0.5f, 0.5f), 100, 100, 500, 250, "whole pixels stay put");
+  is(ttp_stage_rect_px(1920, 1080, 0.1f, 0, 0.5f, 0.6f), 0, 0, 1920, 1080, "w != h is ignored");
+  is(ttp_stage_rect_px(1920, 1080, 0.5f, 0, 0.76f, 0.76f), 0, 0, 1920, 1080, "a window off the surface is ignored");
+  is(ttp_stage_rect_px(1920, 1080, 0, 0, 0, 0), 0, 0, 1920, 1080, "an empty window is ignored");
+  is(ttp_stage_rect_px(1920, 1080, NAN, 0, NAN, NAN), 0, 0, 1920, 1080, "a NaN window is ignored");
+  // Every buffer size the render scale hands over keeps the surface's shape to
+  // the pixel the rounding costs, and stays on the surface.
+  for (uint32_t h = 360; h <= 2160; h += 36) {
+    const uint32_t w = h * 16 / 9;
+    const TtpCellRect r = ttp_stage_rect_px(w, h, 0.24f, 0, 0.76f, 0.76f);
+    check(r.x + r.w == w && r.y == 0 && r.y + r.h <= h, "the window's outer edges sit on the surface's at " + std::to_string(h));
+    check(std::fabs((float) r.h * w / h - (float) r.w) <= 2.0f, "the window keeps the surface's shape at " + std::to_string(h));
+  }
+}
+
 // The drift's hop: one parabola off the deck that peaks halfway and is back
 // down after DRIFT_HOP_TIME.
 void testDriftHop() {
@@ -3105,6 +3191,8 @@ int main() {
   testShowcaseExhibits(bt.game);
   testNameTags();
   testNameTagCover();
+  testNameTagPlacement();
+  testStageRect();
 
   std::printf("frame builder check: %d assertions, %d failures\n", checks, failures);
   return failures == 0 ? 0 : 1;
