@@ -40,8 +40,6 @@
   --edge-left:   calc(max(var(--safe-left),   10px) + 4px);
   --edge-right:  calc(max(var(--safe-right),  10px) + 4px);
 
-  /* The phone's CHOICES wash in YOUR colour (theme.css's CHOICE): a key
-     under a finger, the picked half of a settings row, the "Car" chip. */
   --pick:  color-mix(in srgb, var(--car, var(--blue)) 30%, #fff);
   --press: color-mix(in srgb, var(--car, var(--blue)) 18%, #fff);
 }
@@ -297,7 +295,15 @@ html.app-offer-up body { background: var(--surface); }
 .host-name { font-weight:950; color:color-mix(in srgb,var(--host-color,var(--ink)) 50%,var(--ink)); }
 .lobby-go .btn { flex:none; margin:0; width:auto; height:100%; min-height:inherit; font-size:1.28em; padding:0 .95em; }
 #ready-btn { margin-left:auto; min-width:10em; }
-#leavecup-btn:not(.hidden) + #newgame-btn::after { display:none; }
+/* Navy for actions, green once the guest has confirmed readiness. */
+#ready-btn:enabled:not([aria-pressed=true]) {
+  background:var(--ink); color:white;
+}
+#ready-btn[data-face=car]::after, #leavecup-btn:not(.hidden) + #newgame-btn::after {
+  content:''; width:.45em; height:.45em; transform:rotate(45deg);
+  background:none; -webkit-mask:none; mask:none;
+  border-top:.14em solid; border-right:.14em solid;
+}
 #lobby-back { order:-1; display:inline-flex; align-items:center; gap:.45em; min-width:5.7em; justify-content:center; }
 .back-glyph { width:.55em; height:.9em; fill:none; stroke:currentColor; stroke-width:2.6; }
 #ready-note { flex:1; min-width:0; text-align:center; text-wrap:balance; }
@@ -326,14 +332,28 @@ html.app-offer-up body { background: var(--surface); }
 }
 :is(.car-opt,.mode-opt):is(:active,.held):enabled { transform:scale(.97); transition:none; }
 :is(.car-opt,.mode-opt):focus-visible { outline:var(--focus-ring); outline-offset:-4px; }
-.car-opt[aria-current] { outline:max(2px,.32vw) solid var(--red); outline-offset:min(-2px,-.32vw); }
-/* Paint the inside edge last, above both promotional ribbons. The tile's
-   own border keeps the rounded outside edge red without moving its content. */
-.mode-opt[aria-current] { border-color:var(--red); }
-.mode-opt[aria-current]::after {
-  content:''; position:absolute; inset:0; z-index:1; pointer-events:none;
-  border-radius:calc(2vw - max(1px,.12vw)); box-shadow:inset 0 0 0 max(1px,.2vw) var(--red);
+/* Keep the edge above price labels and the check distinct from the artwork.
+   Darken the player colour against white, especially on the amber seat. */
+:is(.car-opt,.mode-opt)[aria-current] {
+  --selection:color-mix(in srgb,var(--car) 80%,var(--ink));
+  border-color:var(--selection);
 }
+:is(.car-opt,.mode-opt)[aria-current]::after {
+  content:''; position:absolute; inset:0; z-index:1; pointer-events:none;
+  border-radius:calc(2vw - max(1px,.12vw)); box-shadow:inset 0 0 0 max(2px,.34vw) var(--selection);
+}
+.pick-check { display:none; }
+[aria-current] .pick-check {
+  display:grid; place-items:center; position:absolute; top:.82vw; right:.82vw; z-index:2;
+  width:min(3.3vw,7.6dvh); aspect-ratio:1; border-radius:50%; pointer-events:none;
+  background:var(--driver-fill); box-shadow:0 0 0 max(1.5px,.23vw) white;
+}
+.pick-check::before {
+  content:''; width:76%; aspect-ratio:1; background:var(--ink);
+  -webkit-mask:url('../assets/pit-pass/check.svg') center / contain no-repeat;
+  mask:url('../assets/pit-pass/check.svg') center / contain no-repeat;
+}
+.mode-opt .pick-check { width:min(2.64vw,6.35dvh); top:.62vw; right:.62vw; }
 .car-opt:disabled { pointer-events:none; }
 .car-opt:disabled:not([aria-current]) { opacity:.64; }
 .car-opt { justify-content:center; container-type:inline-size; gap:1dvh; padding:1.55dvh 1.25vw; }
@@ -362,7 +382,7 @@ html.app-offer-up body { background: var(--surface); }
 .stat__pips { display:flex; gap:.28vw; }
 .stat__pips i { flex:1; height:min(1vw,2dvh); background:#d6e0e9; border-radius:.2vw; transform:skewX(-10deg); transition:background .16s; }
 .stat__pips .is-on { background:#526e8c; }
-.car-opt--mine .is-on { background:#da3e29; }
+.car-opt--mine .is-on { background:var(--selection); }
 .mode-opt {
   grid-column:span 3; gap:.7dvh; padding:.9dvh .2vw 1.6dvh;
   font:900 min(1.8vw,4.2dvh)/1.1 var(--font-display);
@@ -377,13 +397,12 @@ html.app-offer-up body { background: var(--surface); }
 .mode-opt__art { display:flex; width:100%; height:100%; align-items:center; justify-content:center; }
 .mode-opt .cup-model { height:calc(100% - .72em); align-self:flex-end; max-width:95%; }
 .mode-opt__name { line-height:1.32; font-size:1.24em; font-weight:1000; letter-spacing:-.04em; white-space:nowrap; max-width:100%; overflow:hidden; text-overflow:ellipsis; }
-.mode-opt--mine .mode-opt__name { color:#b82e1c; }
 .mode-opt--locked { background:var(--surface-2); color:var(--ink-2); }
 .mode-opt--locked .cup-model { opacity:.94; }
 .mode-opt__tab {
-  position:absolute; left:0; top:0; padding:.22em .85em .12em 1.1em;
-  font:1000 italic .82em/1.1 var(--font-display); letter-spacing:.04em; text-transform:uppercase;
-  background:#16ed9d; color:#073f35; clip-path:polygon(0 0,100% 0,87% 100%,0 100%);
+  position:absolute; left:.67vw; top:.66vw; padding:.18em .55em;
+  font:960 .86em/1.1 var(--font-display); letter-spacing:0;
+  background:#ffffffec; color:#294569; border-radius:.48em; box-shadow:0 0 0 1px #16305215;
 }
 .mode-opt .lock-glyph { width:1em; height:1em; margin-right:.25em; }
 .mode-opt :is(.mode-opt__sub,.starrow) { display:flex; align-items:center; justify-content:center; height:1.34em; line-height:1.34; }
@@ -400,7 +419,7 @@ html.app-offer-up body { background: var(--surface); }
   grid-row:1/3; width:min(7.7vw,17dvh); aspect-ratio:1; border-radius:1.55vw; overflow:hidden;
 }
 .mode-opt--run .mode-opt__art { background:var(--wash); }
-.mode-opt--run .mode-opt__tab { font-size:.76em; }
+.mode-opt--run .mode-opt__tab { left:.51vw; top:.42vw; font-size:.77em; }
 .mode-opt--run[data-mode=tour] .mode-opt__icon { translate:0 7%; }
 .mode-opt--run .mode-opt__sub { color:var(--run-ink); justify-content:start; }
 .mode-opt__icon { width:85%; height:86%; object-fit:contain; pointer-events:none; }
@@ -588,7 +607,7 @@ html.app-offer-up body { background: var(--surface); }
    just reads as excess bottom padding.) */
 :root { --overlay-bottom: max(var(--safe-bottom), 24px); }
 
-/* Pause overlay — frosted glass, the same Continue / New game choices the big
+/* Pause overlay — frosted glass, the same Continue / End cup choices the big
    screen shows (the pause BUTTON itself lives in the HUD's top row). Landscape:
    a shallow title over the two choices. */
 #pause-overlay {
@@ -669,10 +688,10 @@ html.app-offer-up body { background: var(--surface); }
 .result-art img { position:absolute; inset:0; width:100%; height:100%; }
 .cup-final .result-me--won { grid-template-rows:auto auto auto; }
 .cup-final .result-me--won .result-art { grid-row:1/4; }
-.cup-final .result-me--won::before {
-  content:''; grid-area:1/2; align-self:end; width:min(8.6vw,16dvh); aspect-ratio:1;
-  background:var(--cup-trophy) center / contain no-repeat;
+#cup-award {
+  position:relative; grid-area:1/2; align-self:end; width:min(8.6vw,16dvh); aspect-ratio:1;
 }
+#cup-award:has(.starrow) { margin-top:min(2.5vw,5dvh); }
 .cup-final .result-me--won .result-me__place { align-self:center; font-size:min(7.5vw,16dvh); }
 .result-me__place { align-self:end; font:1000 min(9.4vw,23dvh)/1 var(--font-display); letter-spacing:-.08em; transform:skewX(-8deg); }
 .result-me--won .result-me__place { color:#d33120; }
@@ -698,8 +717,7 @@ html.app-offer-up body { background: var(--surface); }
 .result-ask__done .fb__mark { width: 2.8rem; height: 2.8rem; }
 .result-ask__done .fb__mark svg { width: 1.5rem; height: 1.5rem; }
 
-/* Five faces, each a choice: white with the faint edge, washed and ringed in
-   the livery once picked. */
+/* Five faces, shared between the results prompt and the feedback form. */
 .fb-faces { display: flex; gap: 0.4rem; }
 .fb-faces.hidden { display: none; }
 .fb-face {
@@ -737,50 +755,56 @@ html.app-offer-up body { background: var(--surface); }
   font-family: var(--font-display); font-weight: 700; font-size: 1.5rem; color: var(--ink);
   white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
 }
-/* The ratings take the wider half and never less than their own width (the
-   left track's floor is its content); the two text fields share the height the
-   three ratings stand at. */
-.fb__body { flex: 1; min-height: 0; display: grid; grid-template-columns: 1.25fr minmax(0, 1fr); align-content: start; gap: 1rem; padding-top: 0.6rem; }
-.fb__ratings, .fb__texts { display: grid; gap: 0.6rem; }
-.fb__texts { grid-auto-rows: 1fr; }
-.fb-rate { display: flex; align-items: center; gap: 0.6rem; }
-.fb-rate__name { flex: none; width: 4.9rem; font-family: var(--font-display); font-weight: 600; font-size: 1.1rem; color: var(--ink); }
-/* One width for all three: each fills the row, the faces spread end to end. */
-.fb-rate > .seg, .fb-rate > .fb-faces { flex: 1; }
-.fb-rate > .fb-faces { justify-content: space-between; }
-.seg.seg--3 { grid-template-columns: repeat(3, 1fr); padding: 3px; }
-.seg--3 .seg__opt { min-height: 2.9rem; padding: 0.2rem 0.5rem; font-size: 1.05rem; }
-.seg--3 .seg__opt[aria-checked='true'] { box-shadow: inset 0 0 0 2.5px var(--car); }
+/* Keep the three rating scales and the two optional comments alongside
+   each other. Typing and the stats disclosure have their own panes. */
+.fb:has(#fb-form:not(.hidden)) { padding-block:max(var(--safe-top),4.7dvh) max(var(--safe-bottom),3.5dvh); }
+#fb-form { padding-inline:.8vw; justify-content:space-between; }
+#fb-form .fb__head { min-height:0; }
+#fb-form .fb__title { font-size:min(3.2vw,7.6dvh); line-height:1.28; }
+.fb__body { display:grid; grid-template-columns:minmax(0,1.43fr) minmax(0,1fr); gap:2.5vw; }
+.fb__ratings { display:grid; gap:2.5dvh; grid-template-rows:repeat(3,min(14.2dvh,6.8vw)); }
+.fb-rate { display:flex; align-items:center; gap:.6vw; }
+.fb-rate__name { flex:none; width:10vw; font:900 min(2.15vw,5dvh)/1.1 var(--font-display); }
+.fb-rate .fb-faces { flex:1; justify-content:space-between; gap:.4vw; }
+.fb-rate .fb-face { width:min(7vw,14.2dvh); height:min(7vw,14.2dvh); }
+.fb-rate .fb-face svg { width:65%; height:65%; }
+.fb-rate .seg--3 {
+  flex:1; grid-template-columns:repeat(3,minmax(0,1fr)); height:100%;
+  border-radius:1.35vw; background:#e2ebf8; box-shadow:none; gap:.25vw; padding:.42vw;
+}
+.fb-rate .seg__opt { min-height:0; font-size:min(1.96vw,4.65dvh); font-weight:900; padding:0 .2vw; border-radius:1vw; }
+#fb-form [role=radio][aria-checked=true] { box-shadow:inset 0 0 0 max(1.6px,.22vw) var(--turn-ink); }
+.fb__texts { display:grid; gap:2.2dvh; grid-template-rows:repeat(2,minmax(0,1fr)) auto; grid-template-columns:minmax(0,1fr); }
+.fb__texts small { color:var(--ink-2); font-weight:800; font-size:min(1.63vw,3.8dvh); line-height:1.1; }
 .fb-field {
-  width: 100%; display: grid; gap: 0.1rem; align-content: start; text-align: left;
-  padding: 0.6rem 0.85rem; border: 0; border-radius: var(--r-sm);
-  background: var(--surface); box-shadow: inset 0 0 0 2px var(--edge); cursor: pointer;
+  position:relative; display:grid; grid-template-columns:minmax(0,1fr); align-content:center; gap:.85dvh;
+  min-height:0; text-align:left; padding:1dvh 4.1vw 1dvh 1.65vw; cursor:pointer;
+  border:var(--pp-border); background:white; border-radius:1.2vw;
 }
-.fb-field:active, .fb-field.held { background: var(--press); }
-.fb-field__label { font-family: var(--font-display); font-weight: 600; font-size: 1.1rem; color: var(--ink); }
+.fb-field:active, .fb-field.held { background:var(--press); }
+.fb-field__label { font:900 min(2.1vw,5dvh)/1.1 var(--font-display); color:var(--ink); }
 .fb-field__value {
-  font-family: var(--font-body); font-weight: 700; font-size: 0.95rem; line-height: 1.25; color: var(--ink-2);
-  display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
+  font:700 min(1.8vw,4.2dvh)/1.15 var(--font-body); color:var(--ink-2);
+  overflow:hidden; text-overflow:ellipsis; white-space:nowrap;
 }
-.fb-field__value.is-empty { color: var(--ink-3); }
-.fb__foot { display: flex; align-items: center; gap: 0.75rem; padding-top: 0.6rem; }
-.fb__foot .btn { width: auto; margin: 0; padding: 0.7em 1.8em; }
-.fb__error { flex: 1; min-width: 0; text-align: right; font-weight: 800; font-size: 0.95rem; color: color-mix(in srgb, var(--red) 78%, #1B1830); }
-.fb-check {
-  display: inline-flex; align-items: center; gap: 0.55rem; height: 2.9rem; padding: 0 1rem 0 0.7rem;
-  font-family: var(--font-body); font-weight: 800; font-size: 1rem; color: var(--ink);
-  background: var(--surface); border: 0; border-radius: var(--r-pill);
-  box-shadow: inset 0 0 0 2px var(--edge); cursor: pointer;
+.fb-field__value.is-empty { color:var(--ink-3); }
+.fb-field svg {
+  position:absolute; width:2.2vw; top:50%; right:1.3vw; transform:translateY(-50%);
+  fill:none; stroke:var(--ink-2); stroke-width:2;
 }
-.fb-check:active, .fb-check.held { background: var(--press); }
-.fb-check__box { width: 1.45rem; height: 1.45rem; border-radius: 6px; display: grid; place-items: center; color: transparent; box-shadow: inset 0 0 0 2px var(--edge); }
-.fb-check[aria-checked='true'] .fb-check__box { background: var(--car); color: #fff; box-shadow: none; }
-.fb-check__box svg { width: 1.05rem; height: 1.05rem; stroke-width: 4; }
-.fb-link {
-  padding: 0.3rem 0.1rem; background: none; border: 0; cursor: pointer;
-  font-family: var(--font-body); font-weight: 800; font-size: 1rem; color: var(--ink-2);
-  text-decoration: underline; text-underline-offset: 3px;
+.fb__foot { display:flex; align-items:center; gap:1.4vw; border-top:var(--pp-border); padding-top:2.6dvh; }
+#fb-form .btn { width:auto; margin:0; font-size:min(2.25vw,5.25dvh); padding:.66em .5em; min-width:13vw; }
+#fb-form #fb-send { min-width:19vw; }
+.fb__error { flex:1; min-width:0; text-align:right; font-weight:800; font-size:min(1.55vw,4dvh); color:color-mix(in srgb,var(--red) 78%,#1B1830); }
+.fb-check,.fb-link {
+  font:800 min(1.95vw,4.7dvh)/1.2 var(--font-body); background:none; border:0; cursor:pointer;
 }
+.fb-check { display:inline-flex; align-items:center; gap:1.05vw; align-self:stretch; padding:0; color:var(--ink); }
+.fb-check:active, .fb-check.held { background:var(--press); }
+.fb-check__box { width:2.8vw; height:2.8vw; border-radius:.6vw; display:grid; place-items:center; color:transparent; box-shadow:inset 0 0 0 2px var(--edge); }
+.fb-check[aria-checked=true] .fb-check__box { background:var(--turn); color:var(--turn-ink); box-shadow:none; }
+.fb-check__box svg { width:70%; height:70%; stroke-width:4; }
+.fb-link { padding:.3rem .1rem; color:var(--ink-2); text-decoration:underline; text-underline-offset:3px; }
 
 /* typing: the field is everything above the keyboard */
 .fb__count { flex: none; font-weight: 800; font-size: 0.8rem; color: var(--ink-3); font-variant-numeric: tabular-nums; }
@@ -812,20 +836,6 @@ html.app-offer-up body { background: var(--surface); }
 
 @media (max-height: 300px) {
   .fb-stat { padding: 0.18rem 0; }
-}
-/* The form's tightest sizes, for the shortest viewports: it still has to fit
-   the page's floor. */
-@media (max-height: 260px) {
-  .fb__head .icon-btn { width: 2.5rem; height: 2.5rem; }
-  .fb__body { padding-top: 0.35rem; gap: 0.75rem; }
-  .fb__ratings, .fb__texts { gap: 0.35rem; }
-  .fb-face { width: 2.4rem; height: 2.4rem; }
-  .fb-face svg { width: 1.55rem; height: 1.55rem; }
-  .seg--3 .seg__opt { min-height: 2.15rem; }
-  .fb-field { padding: 0.35rem 0.65rem; }
-  .fb__foot { padding-top: 0.35rem; }
-  .fb__foot .btn { padding: 0.62em 1.4em; }
-  .fb-check { height: 2.3rem; }
 }
 
 /* ---- Settings ----
@@ -948,17 +958,14 @@ html.app-offer-up body { background: var(--surface); }
 }
 .seg__opt[aria-checked='true'] { background: var(--pick); transform: none; }
 .seg__opt:focus-visible { outline: var(--focus-ring); outline-offset: 2px; }
-/* Out of reach: one choice (Tilt with no sensor) greys its words; a locked
-   group (a player's TV row) greys the whole pill, flat, as a locked cup is. */
+/* Disabled choices include unavailable Tilt and a guest's read-only TV settings. */
 .seg__opt:disabled, .seg__opt:disabled small { color: var(--ink-3); cursor: default; }
 .is-locked .set-row__name { color: var(--ink-3); }
 .is-locked .seg { background: var(--surface-2); box-shadow: none; }
-.is-locked .seg__opt[aria-checked='true'] { background: #DCE0E8; color: var(--ink-2); }
 
 /* Whose controls these are, as a LABEL beside the TV caption: on the host's
    phone "You're the host" in the info blue (a fact, not praise); everywhere
-   else it greys, takes a lock and reads "Host only", and the choices under it
-   go flat. */
+   else it greys, takes a lock and reads "Host only". */
 .host-chip {
   --c: var(--blue);
   flex: none;
@@ -1080,43 +1087,22 @@ html.app-offer-up body { background: var(--surface); }
   55%, 76%  { opacity: 1; transform: rotate(-8deg) scale(1); }
   78%, 100% { opacity: 0; transform: rotate(-8deg) scale(0.6); }
 }
-/* The phone is a small CSS 3D slab: the visible frame sits in front, a plate
-   sits 12px behind it (visible along the bottom edge under the slight
-   rotateX tip). */
+/* Mirror the driving grid inside the bezel. Bound its aspect ratio so the
+   tilt animation clears the legend and the controls still fit on wide phones. */
 .phone-frame {
-  position: relative; transform-style: preserve-3d; transform: translateZ(6px);
-  width: 176px; height: 88px;
-  border: 1.5px solid #1b2430; border-radius: 15px;
-  background: linear-gradient(155deg, #44515f 0%, var(--ink) 62%);
-  padding: 3px;
+  position:relative; transform-style:preserve-3d; transform:translateZ(6px);
+  width:176px; padding:3px; border-radius:15px; background:#6e8aa4;
+  /* Explicit height keeps WebKit from counting the bezel in the screen's
+     percentage grid. The 170px screen has 3px of bezel on either side. */
+  height:85px;
+  height:clamp(66px,calc(6px + 170px * (100dvh / 100vw)),91px);
 }
-.phone-frame::before {
-  content: ''; position: absolute; pointer-events: none;
-  inset: -1.5px; box-sizing: border-box;
-  background: linear-gradient(155deg, #36424f 0%, #141c25 68%);
-  border: 1.5px solid #1b2430; border-radius: 16px;
-  transform: translateZ(-12px);
-}
-/* The "screen", laid out like the real landscape HUD per mode (see the grids
-   below): the name up top, the steer strip centred, the mode's controls in
-   their live positions. The horizontal padding is the demo's own SAFE AREA:
-   it keeps the strip and buttons clear of the island on the left — and stays
-   symmetric on the right, as the real page levels its side insets (except on
-   small phones). */
 .phone-inner {
-  position: relative;
-  width: 100%; height: 100%; border-radius: 12px; overflow: hidden;
-  display: grid; gap: 4px;
-  padding: 14px 16px 5px;
-  background: var(--paper);
-  transform: translateZ(1px);
+  position:relative; width:100%; height:100%; border-radius:12px; overflow:hidden;
+  display:grid; gap:2.2px; padding:3px 5px; background:white;
+  grid-template-rows:minmax(0,1fr) 68%; transform:translateZ(1px);
 }
-/* Both mini layouts mirror the REAL HUD: the strip centred in the stretchy top
-   band, the mode's controls in a bottom row taking over half the screen, as
-   the real pads do. tilt: ITEM | BRAKE share the width; buttons: ‹ | ITEM | ›
-   in three equal columns. */
-.phone-inner { grid-template-rows: 1fr 30px; }
-.mini-steer { grid-column: 1 / -1; grid-row: 1; align-self: center; justify-self: center; width: 66%; }
+.mini-steer { grid-column:1 / -1; grid-row:1; place-self:center; width:40%; }
 .steer-demo--tilt .phone-inner { grid-template-columns: 1fr 1fr; }
 .steer-demo--tilt .mini-btn--item  { grid-column: 1; grid-row: 2; }
 .steer-demo--tilt .mini-btn--brake { grid-column: 2; grid-row: 2; }
@@ -1124,28 +1110,11 @@ html.app-offer-up body { background: var(--surface); }
 .steer-demo--buttons .mini-btn--steerl { grid-column: 1; grid-row: 2; }
 .steer-demo--buttons .mini-btn--item   { grid-column: 2; grid-row: 2; }
 .steer-demo--buttons .mini-btn--steerr { grid-column: 3; grid-row: 2; }
-/* Glassy screen sheen — a soft diagonal highlight (top-left) for a 3D, glossy feel.
-   Fades out before the buttons so it never washes their colour. */
-.phone-inner::after {
-  content: ''; position: absolute; inset: 0; pointer-events: none;
-  background: linear-gradient(138deg, rgba(255, 255, 255, 0.38) 0%, rgba(255, 255, 255, 0) 44%);
-}
-/* Island — the camera pill, on the LEFT edge in landscape. Pure iconography:
-   it's what makes the illustration read instantly as "a phone". */
-.phone-island {
-  position: absolute; z-index: 2; left: 5px; top: 50%; transform: translateY(-50%);
-  width: 7px; height: 34%; border-radius: var(--r-pill);
-  background: #0E1218;
-}
-/* The player's own name, top-LEFT exactly like the real HUD's sticker —
-   livery-tinted (var(--car)) plain text with no chip. Out of the flow so the
-   grid below owns the strip + buttons. */
 .phone-name {
-  position: absolute; z-index: 1; top: 3px; left: 16px; right: 16px;
-  text-align: left;
-  font-family: var(--font-display); font-weight: 700; font-size: 10px; line-height: 1;
-  color: var(--car, var(--ink));
-  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  position:absolute; top:6px; left:6px; max-width:23%; padding:0 3px; border-radius:2px;
+  font:1000 8px/1.32 var(--font-display); color:var(--ink);
+  background:var(--driver-fill); transform:skewX(-7deg);
+  overflow:hidden; text-overflow:ellipsis; white-space:nowrap;
 }
 .mini-steer__fill {
   animation: steer-slide 4.2s ease-in-out infinite;
@@ -1162,16 +1131,16 @@ html.app-offer-up body { background: var(--surface); }
    without creating another tappable-looking row in the modal itself. */
 .mini-controls { display: contents; }
 .mini-btn {
-  display: flex; align-items: center; justify-content: center;
-  color: #fff; font-family: var(--font-display); font-weight: 700;
-  font-size: 8px; letter-spacing: 0.04em;
-  border-radius: 6px;
-  background: var(--mini);
+  display:flex; flex-direction:column; align-items:center; justify-content:center;
+  position:relative; overflow:hidden; border-radius:6px;
+  font:italic 1000 9px/1 var(--font-display); letter-spacing:-.03em;
 }
-.mini-btn--item  { --mini: var(--item); }
-.mini-btn--brake { --mini: var(--danger); }
-.mini-btn--steer { --mini: var(--blue); }
-.mini-btn .steer-glyph { font-size: 10px; border-radius: 1px; }
+.mini-btn .steer-glyph { font-size:13px; border-color:currentColor; border-radius:1px; }
+.mini-btn--steer::after, .steer-demo--tilt .mini-btn::after {
+  content:''; position:absolute; inset:-9px auto -9px 3px;
+  width:7px; transform:skewX(-14deg); border-inline:1.6px solid #ffffff62;
+}
+.mini-btn--steerr::after, .steer-demo--tilt .mini-btn--brake::after { left:auto; right:3px; }
 /* ‹ › minis press on the same 4.2s clock as the strip, each change one
    visible snap: ‹ held, then ›, then › with a TAP of ‹ (the drift: the strip
    stays on the first side), then nothing, then ‹ again. A tap is about an
@@ -1213,11 +1182,9 @@ html.app-offer-up body { background: var(--surface); }
 }
 /* Buttons mode: the phone HOLDS STILL, so it doesn't earn the 3D tip — a
    static rotateX just rasterizes the phone's edge into a permanently fuzzy
-   edge. Render it flat: no transform anywhere in the slab, and the back
-   plate (which only ever showed under the tip) off. */
+   edge. Render it flat. */
 .steer-demo--buttons .phone-lean { animation: none; transform: none; }
 .steer-demo--buttons .phone-frame, .steer-demo--buttons .phone-inner { transform: none; }
-.steer-demo--buttons .phone-frame::before { display: none; }
 @keyframes steer-slide {
   0%, 10%   { transform: translateX(-50%); }
   30%, 72%  { transform: translateX(50%); }
@@ -1245,8 +1212,7 @@ html.app-offer-up body { background: var(--surface); }
 
 /* ---- Motion-blocked, stars, leave cup ----
    SEPARATE overlays from the settings (z 18 — above #settings-overlay 17, below
-   #conn 30). The same frost, the content straight on it; .help-copy and
-   .help-motion-fix carry the body. */
+   #conn 30). The same frost, the content straight on it. */
 #motion-overlay, #stars-overlay, #leavecup-overlay {
   position: fixed; inset: 0; z-index: 18;
   display: flex; align-items: center; justify-content: center;
@@ -1270,14 +1236,7 @@ html.app-offer-up body { background: var(--surface); }
   font-size: 1.45rem; margin: 0; color: var(--ink);
 }
 .motion-card .btn { width: min(100%, 20rem); margin-top: 0; }
-/* Shared body copy + the (reused) Settings-fix callout. */
 .help-copy { margin: 0; color: var(--ink-2); font-weight: 700; font-size: 0.9rem; line-height: 1.35; }
-.help-motion-fix {
-  padding: 0.6rem 0.8rem; text-align: left;
-  background: var(--surface); border-radius: var(--r-sm);
-  font-size: 0.82rem; line-height: 1.35;
-}
-.help-motion-fix em { color: var(--ink); font-style: normal; font-weight: 800; }
 
 /* The corner keys share a pill on the right (theme.css .key-pill) — the
    lobby's gear + X (behind the race page's star count) and the race's gear +
@@ -1334,21 +1293,29 @@ body:has(#settings-overlay:not(.hidden), #motion-overlay:not(.hidden),
   }
 }
 .rotate__card { display: flex; flex-direction: column; align-items: center; gap: 0.9rem; max-width: 22rem; }
-.rotate__phone {
-  width: 44px; height: 80px;
-  background: var(--surface); border: 4px solid var(--ink); border-radius: 10px;
-  box-shadow: var(--shadow-pop);
-  animation: rotate-phone 2.4s ease-in-out infinite;
+.rotate__card .wordmark { width:min(54vw,16rem); margin-bottom:6dvh; }
+.rotate__phone { position:relative; width:clamp(54px,19vw,84px); aspect-ratio:1/2; margin-block:2rem; }
+.rotate__phone svg {
+  position:absolute; display:block; width:min(78vw,38dvh,290px); max-width:none;
+  top:50%; left:50%; transform:translate(-50%,-50%);
 }
-@keyframes rotate-phone {
-  0%, 18%  { transform: rotate(0deg); }
-  55%, 100% { transform: rotate(-90deg); }
+.turn-device { transform-origin:140px 125px; animation:turn-device 2.4s ease-in-out infinite; }
+.turn-cue { animation:turn-cue 2.4s ease-in-out infinite; }
+/* Fade between loops so the phone never appears to turn back upright. */
+@keyframes turn-device {
+  0%,18% { transform:rotate(90deg); }
+  55%,100% { transform:rotate(0deg); }
+  0%,100% { opacity:0; }
+  6%,92% { opacity:1; }
+}
+@keyframes turn-cue {
+  0%,58%,100% { opacity:0; }
+  11%,39% { opacity:1; }
 }
 .rotate__title {
   font-family: var(--font-display); font-weight: 700; font-size: 1.6rem;
   margin: 0; color: var(--ink);
 }
-.rotate__msg { margin: 0; color: var(--ink-2); font-weight: 700; line-height: 1.4; }
 
 /* Reduced motion: the demos must still TEACH, so freeze them in a clear pose
    (a calm, static illustration of the gesture) rather than animating or
@@ -1364,7 +1331,7 @@ body:has(#settings-overlay:not(.hidden), #motion-overlay:not(.hidden),
     transform: scale(0.9); filter: brightness(0.8);
   }
   .steer-demo--tilt .mini-btn--brake, .demo-drift { animation: none; }
-  .rotate__phone { animation: none; transform: rotate(-90deg); }
+  .turn-device, .turn-cue { animation:none; }
 }
 
 /* Short landscape screens (small phones with the browser bar up): tighten the
@@ -1400,9 +1367,6 @@ body:has(#settings-overlay:not(.hidden), #motion-overlay:not(.hidden),
    what its overflow-y has always been for. */
 @media (max-height: 330px) {
   .settings-card { gap: 0.3rem 0.9rem; padding: 0.45rem 0.9rem 0.55rem; }
-  /* The popups keep their own air (see .settings-card.motion-card), except the
-     motion alert: the only one measured too tall for this tier without it. */
-  #motion-overlay .settings-card.motion-card { gap: 0.65rem; padding-block: 0.9rem 1rem; }
   .settings-done { padding-block: 0.5em; margin-top: 0; }
   .settings-col { gap: 0.6rem; }
 }
@@ -1475,14 +1439,14 @@ body:has(#settings-overlay:not(.hidden), #motion-overlay:not(.hidden),
 #game #brake-btn, .mini-btn--brake { background:var(--brake); color:var(--brake-ink); }
 #game .steerbtn, .mini-btn--steer { background:var(--turn); color:var(--turn-ink); }
 #game #action-btn:disabled { background:#e8e8f2; color:#607189; filter:none; opacity:1; }
-#game :is(#brake-btn,#action-btn)::before {
+#game :is(#brake-btn,#action-btn)::before, :is(.mini-btn--item,.mini-btn--brake)::before {
   content:''; display:block; width:1.65em; height:1.65em; margin:0 auto .2em;
   -webkit-mask:var(--glyph) center / contain no-repeat;
   mask:var(--glyph) center / contain no-repeat; background:currentColor;
 }
-#action-btn { --glyph:url('../assets/pit-pass/bolt.svg'); }
+#action-btn, .mini-btn--item { --glyph:url('../assets/pit-pass/bolt.svg'); }
 #action-btn:disabled { --glyph:url('../assets/pit-pass/cube.svg'); }
-#brake-btn { --glyph:url('../assets/pit-pass/brake.svg'); }
+#brake-btn, .mini-btn--brake { --glyph:url('../assets/pit-pass/brake.svg'); }
 .drive-controls button::after {
   content:''; position:absolute; inset:-4vw auto -4vw 1.8vw; transform:skewX(-14deg);
   width:3.6vw; border-inline:.8vw solid #ffffff62; pointer-events:none;
@@ -1525,10 +1489,17 @@ body:has(#settings-overlay:not(.hidden), #motion-overlay:not(.hidden),
 }
 .settings-options .seg__opt small { font-size:.72em; }
 .settings-options #input-tilt:enabled small { display:none; }
-.pit-pass .seg__opt[aria-checked=true]:enabled, .pit-pass .fb-face[aria-checked=true] {
+.fb-rate .seg__opt[aria-checked=true], .pit-pass .fb-face[aria-checked=true] {
   background:var(--turn); color:var(--turn-ink); box-shadow:none;
 }
-.settings-options .seg__opt[aria-checked=true]:disabled { background:white; }
+.settings-options .seg__opt[aria-checked=true]:enabled {
+  background:var(--driver-fill); color:var(--ink);
+}
+.settings-options .seg__opt[aria-checked=true] small { color:inherit; }
+/* Only the host can edit TV settings. Show that same colour, softened, on guests. */
+#tv-seg.is-locked .seg__opt[aria-checked=true] {
+  background:color-mix(in srgb,var(--host-color, var(--ink-3)) 35%,white); color:var(--ink);
+}
 #settings-card .settings-done { width:100%; min-width:0; padding:.48em; margin:0; min-height:12.3dvh; font-size:min(2.6vw,5.8dvh); }
 #settings-card .demo-stage {
   --demo-zoom:1;
@@ -1537,9 +1508,6 @@ body:has(#settings-overlay:not(.hidden), #motion-overlay:not(.hidden),
 }
 #settings-card .demo-title { order:1; text-transform:none; font-size:min(2.38vw,5dvh); font-weight:960; letter-spacing:-.025em; color:var(--ink); }
 #settings-card .settings-legend { order:2; gap:1.1dvh; }
-#settings-card .phone-frame { background:#6e8aa4; border:none; padding:3px; }
-#settings-card .phone-frame::before, #settings-card .phone-island { display:none; }
-#settings-card .phone-inner { background:white; }
 #settings-card .help-chip { height:1.7em; width:5.25em; font-weight:940; font-size:min(1.55vw,3.7dvh); letter-spacing:0; }
 #settings-card .help-ctrl__cap { font-size:min(1.67vw,3.94dvh); font-weight:830; }
 #settings-card .help-ctrl { gap:1.1vw; }
@@ -1558,59 +1526,50 @@ body:has(#settings-overlay:not(.hidden), #motion-overlay:not(.hidden),
 #stars-overlay h2 { font:1000 min(4vw,8.5dvh)/1 var(--font-display); text-transform:uppercase; transform:skewX(-8deg); }
 #stars-overlay .help-copy { font-size:.9em; margin:0; text-align:left; }
 #stars-overlay .stars-rules { margin:0; font-size:1em; }
-#stars-done { width:auto; margin:0; font-size:1em; background:var(--green); }
+#stars-done { width:auto; margin:0; font-size:1em; }
 #stars-overlay .motion-card:has(#stars-art:empty) { padding-left:1vw; align-items:center; }
 
 /* Compact, text-first prompts. Keep the two actions side by side. */
-.conn__card, :is(#motion-overlay,#leavecup-overlay) .motion-card {
+.conn__card, #leavecup-overlay .motion-card {
   position:relative; width:min(84vw,48rem); max-width:100%; align-content:center; text-align:center;
   display:flex; flex-flow:row wrap; justify-content:center; align-items:center;
   gap:min(1.6vw,3.6dvh); padding:2dvh 1vw;
 }
-.conn__title, :is(#motion-overlay,#leavecup-overlay) h2, .fb__title {
+.conn__title, #leavecup-overlay h2, #motion-title, .fb__title {
   margin:0; font:1000 min(4vw,9dvh)/1.07 var(--font-display);
   letter-spacing:-.04em; transform:skewX(-7deg); text-transform:uppercase;
 }
-.conn__card .btn, :is(#motion-overlay,#leavecup-overlay) .btn {
+.conn__card .btn, #leavecup-overlay .btn {
   width:auto; padding:.7em 1.35em; margin:0; font-size:min(2.35vw,5.3dvh);
 }
+/* Keep the 3px focus ring and its 4px offset inside the scrolling card. */
+#leavecup-overlay .motion-card { padding-block:max(8px,2dvh); }
 #leavecup-overlay .btn {
   min-width:min(10em,46%); align-self:stretch; font-size:min(2.35vw,5.3dvh,2rem);
 }
-:is(#motion-overlay,#leavecup-overlay) .help-copy, .conn__msg {
+#leavecup-overlay .help-copy, .conn__msg {
   flex-basis:100%; margin:0; font-size:min(2.26vw,5.15dvh); line-height:1.3; text-wrap:balance;
 }
-.conn__title, :is(#motion-overlay,#leavecup-overlay) h2 { flex-basis:100%; }
-#motion-fix { order:-1; text-align:center; font-size:min(1.9vw,4.35dvh); max-width:65vw; }
-#motion-title, #motion-status { order:-2; }
-#motion-overlay .settings-card.motion-card { padding-block:1.5dvh; }
+.conn__title, #leavecup-overlay h2 { flex-basis:100%; }
 
-.rotate__card .wordmark { width:min(54vw,16rem); margin-bottom:6dvh; }
-.rotate__phone {
-  position:relative;
-  width:clamp(54px,19vw,84px); height:auto; aspect-ratio:1/2; margin-block:2rem;
-  background:linear-gradient(var(--pickup) 0 48%, white 48% 52%, var(--brake) 52%) center right / 67% 95% no-repeat white;
-  border-color:#6e8aa4;
+#motion-overlay .motion-card {
+  width:100%; max-width:none; padding:1.5dvh 1vw; gap:2.8dvh;
 }
-.rotate__phone::after {
-  content:''; position:absolute; inset:24% auto 24% 11%; width:10%;
-  background:linear-gradient(to bottom,var(--red) 50%,var(--surface-2) 50%); border-radius:1em;
+#motion-overlay h2 { font-size:min(4.5vw,10dvh); }
+#motion-status { max-width:69vw; font-size:min(2.55vw,5.55dvh); font-weight:780; line-height:1.32; text-wrap:balance; }
+.motion-options { display:grid; grid-template-columns:1fr 1fr; width:min(100%,87vw,208dvh); gap:1.6vw; }
+.motion-options > div {
+  display:flex; flex-direction:column; text-align:left; background:white;
+  border-radius:2.1vw; padding:3.8dvh 2.4vw; gap:2.5dvh;
 }
+.motion-options h3 { margin:0; font:1000 min(2.72vw,6.3dvh)/1.1 var(--font-display); }
+.motion-options p { flex:1; margin:0; font-size:min(2.1vw,4.85dvh); font-weight:780; line-height:1.25; color:var(--ink-2); }
+#motion-overlay .btn { width:100%; min-height:40px; padding:.62em .7em; margin:0; font-size:min(2.35vw,5.3dvh); font-weight:970; }
+#motion-overlay .btn--ghost { background:var(--surface-2); }
+
 .rotate__title { font-weight:1000; letter-spacing:-.04em; }
 .latency .latency__bolt { color:var(--mint-ink); }
 .pit-pass .fb__title { font-size:min(3.12vw,7.3dvh); padding-inline:.2em; }
-.pit-pass .fb__body { align-content:center; }
-.pit-pass .fb-rate__name, .pit-pass .fb-field__label, .fb-rate .seg__opt { font-weight:900; }
-.fb-rate .seg--3 { background:none; box-shadow:none; padding:0; gap:.68vw; }
-.fb-rate .seg--3 .seg__opt, .fb-field { border:var(--pp-border); background:white; border-radius:1.2vw; box-shadow:none; }
-.pit-pass .fb-check { background:none; box-shadow:none; }
-.fb-check[aria-checked=true] .fb-check__box { background:var(--turn); color:var(--turn-ink); }
-.fb-field__value { overflow-wrap:anywhere; }
-@media (min-height:360px) {
-  .fb__ratings { gap:3dvh; }
-  .fb__texts { gap:2.4dvh; }
-  .fb-field { align-content:center; }
-}
 .res-time.is-time::before {
   content:''; display:inline-block; width:1em; aspect-ratio:1; vertical-align:-.08em;
   -webkit-mask:url('../assets/pit-pass/clock.svg') center / contain no-repeat;

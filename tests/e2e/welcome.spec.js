@@ -191,10 +191,34 @@ test('back from a live race FREEZES it; the overlay is the only way out, and the
   await page.goBack();
   await page.waitForSelector(visible('#pause-overlay'));
 
-  // Leaving is the overlay's own "New game": the full race teardown, display
-  // back on the lobby, phone back in ITS lobby (GAME_END), seats intact — it
-  // quits the race, not the party.
+  // Cancel, Escape and browser back all preserve the paused cup. Browser
+  // back must also preserve the race history entry while closing the dialog.
+  const exit = page.locator('#pause-newgame');
+  await expect(exit).toHaveText('End cup');
+  for (const cancel of [
+    () => page.click('#leavecup-cancel'),
+    () => page.keyboard.press('Escape'),
+    () => page.goBack()
+  ]) {
+    await exit.click();
+    await expect(page.locator('#leavecup-cancel')).toBeFocused();
+    await cancel();
+    await expect(page.locator('#leavecup-overlay')).toBeHidden();
+    await expect(exit).toBeVisible();
+    expect(await page.evaluate(() => window.__series().raceIndex)).toBe(0);
+  }
+
+  // Resuming on a phone must also dismiss any outstanding TV confirmation.
+  await exit.click();
+  await alice.click('#pause-continue');
+  await expect(page.locator('#pause-overlay')).toBeHidden();
+  await expect(page.locator('#leavecup-overlay')).toBeHidden();
+  await page.goBack();
+  await expect(exit).toBeVisible();
+
+  // Only confirming returns everyone to the lobby, seats intact.
   await page.click('#pause-newgame');
+  await page.click('#leavecup-confirm');
   await page.waitForSelector(visible('#lobby'));
   await expect(page.locator('#welcome')).toBeHidden();
   await alice.waitForSelector(visible('#lobby'));

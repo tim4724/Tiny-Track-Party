@@ -302,7 +302,7 @@ export class ControllerNet extends GameNet {
 
   // The OS says the network is back. A link that is down but still ours to
   // rebuild (a backoff timer pending, or the budget spent: 'lost') dials now,
-  // exactly as the Try again button does, rather than waiting out the timer or
+  // exactly as the Reconnect button does, rather than waiting out the timer or
   // a tap. A dial already in flight is replaced: it began on the old network.
   // True when it dialled, so the caller can show the overlay.
   redialIfDown() {

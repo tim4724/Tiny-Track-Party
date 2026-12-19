@@ -90,6 +90,29 @@ async function expectLongWinnerFits(page) {
   expect(fit.overflow).toBeLessThanOrEqual(1);
 }
 
+// A short screen used to put the first time or points under the sound and
+// fullscreen controls. Keep the lower edge of the original centered 45em table.
+async function expectResultsClearOfControls(page) {
+  for (const [width, height] of [[568, 240], [667, 300], [844, 390], [1280, 720], [1920, 1080]]) {
+    await page.setViewportSize({ width, height });
+    const layout = await page.evaluate(() => {
+      const box = selector => document.querySelector(selector).getBoundingClientRect();
+      const list = box('#results-list');
+      const controls = box('#corner-btns');
+      const unit = parseFloat(getComputedStyle(document.getElementById('results')).fontSize);
+      return {
+        gap: list.top - controls.bottom,
+        bottomShift: list.bottom - (innerHeight + 45 * unit) / 2,
+        controlsHeight: controls.height
+      };
+    });
+    const size = `${width}×${height}`;
+    expect(layout.controlsHeight, size).toBeGreaterThan(0);
+    expect(layout.gap, size).toBeGreaterThanOrEqual(3.9);
+    expect(Math.abs(layout.bottomShift), size).toBeLessThan(1);
+  }
+}
+
 test('gallery results board: plain finishes plus the joining row, beside the winner', async ({ page }) => {
   await page.goto('/?scenario=results&players=3&track=powder');
   expect(await boardText(page, 'results-title')).toBe('Powder');
@@ -124,6 +147,7 @@ test('gallery results board: plain finishes plus the joining row, beside the win
   await expect(page.locator('#results-list li .res-pts')).toHaveText(new Array(8).fill(''));
   await expect(page.locator('#results-sub')).toBeHidden();
   await expect(page.locator('#cup-award')).toBeHidden();
+  await expectResultsClearOfControls(page);
 });
 
 test('gallery cup intermission: the race board becomes the cup table', async ({ page }) => {
@@ -207,6 +231,7 @@ test('gallery cup intermission: the race board becomes the cup table', async ({ 
   const listBox = await page.evaluate(
     () => JSON.stringify(document.getElementById('results-list').getBoundingClientRect()));
   expect(listBox).toBe(p1.listBox);
+  await expectResultsClearOfControls(page);
 });
 
 test('CPU podium steps keep their neutral blue-grey fill', async ({ page }) => {
@@ -293,6 +318,6 @@ test('gallery cup podium: the last race goes straight to the winner with final s
   await expect(page.locator('#results-list [class*="is-medal-"] img')).toHaveCount(3);
   await expectLongWinnerFits(page);
   await expect(page.locator('#results-next')).toBeHidden();
-  await expect(page.locator('#results-newgame')).toHaveText('New Game');
+  await expect(page.locator('#results-newgame')).toHaveText('New game');
   await expect(page.locator('.next-race-fill')).toHaveCount(0);
 });

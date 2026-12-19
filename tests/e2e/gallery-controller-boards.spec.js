@@ -69,25 +69,37 @@ test('phone cup intermission: my RACE place only, race counter, advance or leave
   // NO cup standing, and no points: that is the TV's reveal to make.
   await expect(page.locator('#result-me')).not.toContainText('pts');
   await expect(page.locator('#result-me')).not.toContainText('+');
-  // Mid-series ⇒ advance, with "New game" beside it (its confirm is modals.js's).
+  // Mid-series ⇒ advance, with "End cup" beside it (its confirm is modals.js's).
   // Order matters: the ghost sits LEFT of the primary, as in the lobby corner.
-  await expect(page.locator('#result-foot button:visible')).toHaveText(['New game', 'Next race ▸']);
+  await expect(page.locator('#result-foot button:visible')).toHaveText(['End cup', 'Next race']);
 });
 
 // The leave-cup confirm over that board: the destructive choice is the RED one
 // and named for what it does, and keeping the cup is the way back out.
-test('phone cup intermission: New game asks first', async ({ page }) => {
+test('phone cup intermission: End cup asks first', async ({ page }) => {
+  await page.setViewportSize({ width: 568, height: 232 });
   await page.goto(`${CONTROLLER}leave-cup&color=1`);
   await boardReady(page);
   await expect(page.locator('#leavecup-overlay')).toBeVisible();
-  await expect(page.locator('#leavecup-title')).toHaveText('Start a new game?');
-  await expect(page.locator('#leavecup-overlay button:visible')).toHaveText(['New game', 'Keep racing']);
+  await expect(page.locator('#leavecup-title')).toHaveText('End this cup?');
+  await expect(page.locator('#leavecup-overlay button:visible')).toHaveText(['Keep racing', 'End cup']);
   await expect(page.locator('#leavecup-confirm')).toHaveClass(/btn--danger/);
-  const [reset, keep] = await page.locator('#leavecup-overlay button:visible').evaluateAll(buttons =>
+  await expect(page.locator('#leavecup-cancel')).toBeFocused();
+  const [keep, reset] = await page.locator('#leavecup-overlay button:visible').evaluateAll(buttons =>
     buttons.map(button => button.getBoundingClientRect().toJSON()));
   expect(reset.width).toBeCloseTo(keep.width, 0);
   expect(reset.height).toBeCloseTo(keep.height, 0);
   expect(reset.y).toBeCloseTo(keep.y, 0);
+  const ringClearance = await page.locator('#leavecup-cancel').evaluate(button => {
+    const style = getComputedStyle(button);
+    const ring = parseFloat(style.outlineOffset) + parseFloat(style.outlineWidth);
+    return button.closest('.motion-card').getBoundingClientRect().bottom
+      - button.getBoundingClientRect().bottom - ring;
+  });
+  expect(ringClearance).toBeGreaterThanOrEqual(0);
+  await page.keyboard.press('Enter');
+  await expect(page.locator('#leavecup-overlay')).toBeHidden();
+  await expect(page.locator('#leavecup-btn')).toBeVisible();
 });
 
 // The last board of a cup has TWO states and the phone must not confuse them.
@@ -102,6 +114,7 @@ test('phone cup last race: still the RACE, while the TV is revealing', async ({ 
   // whoever won the last race that they had won the cup.
   await expect(page.locator('#results-title')).toHaveText('Race 4 of 4');
   await expect(page.locator('#result-place')).toHaveText('3rd');
+  await expect(page.locator('#cup-award')).toHaveCount(0);
   await expect(page.locator('#result-me')).not.toContainText('pts');
   // The cup is done: back to the lobby, and there is no cup left to leave.
   await expect(page.locator('#result-foot button:visible')).toHaveText(['New game']);
@@ -115,11 +128,12 @@ test('phone cup final: reports the CUP once the TV has revealed it', async ({ pa
   await expect(page.locator('#results-title')).toHaveText(/ · Final$/);
   await expect(page.locator('#result-place')).toHaveText('1st');
   await expect(page.locator('#result-time')).toHaveText('52 pts');
-  await expect(page.locator('#result-me')).toHaveCSS('background-image', /trophies\/beach\.svg/, { pseudo: 'before' });
+  await expect(page.locator('#cup-award img')).toHaveAttribute('src', /trophies\/beach\.svg$/);
+  await expect(page.locator('#cup-award .star:not(.star--off)')).toHaveCount(3);
   await expect(page.locator('#newgame-btn')).toHaveText('New game');
 });
 
-test('the selected race border paints above the Free and Free now ribbons', async ({ page }) => {
+test('the selected race border paints above the Free and Free now labels', async ({ page }) => {
   await page.goto(`${CONTROLLER}lobby-race&color=1`);
   for (const mode of ['beach', 'backyard', 'tour']) {
     const tile = page.locator(`[data-mode="${mode}"]`);
@@ -171,7 +185,7 @@ test('phone race page: the grid carries stars and the lock, and the ribbon the k
   // tap opens the stars popup (what unlocks it) and leaves the pick where it was.
   await expect(page.locator('.mode-opt--locked .starcount')).toHaveText('5/6');
   await page.click('.mode-opt--locked');
-  await expect(page.locator('#stars-unlock')).toHaveText('Collect 6 stars to unlock the Playroom Cup.');
+  await expect(page.locator('#stars-unlock')).toHaveText('1 more star to unlock the Playroom Cup.');
   await page.click('#stars-done');
   await expect(page.locator('.mode-opt--locked')).not.toHaveClass(/mode-opt--mine/);
   const tour = page.locator('[data-mode=tour] .mode-opt__band');
@@ -188,9 +202,9 @@ test('phone race page: the grid carries stars and the lock, and the ribbon the k
   await page.click('#race-key .race-key__total');
   await expect(page.locator('#stars-overlay')).toBeVisible();
   await expect(page.locator('#stars-count')).toHaveText('5 of 15 collected');
-  await expect(page.locator('#stars-rules li')).toHaveCount(3);
-  await expect(page.locator('#stars-rules li').last()).toContainText('Win');
-  await expect(page.locator('#stars-unlock')).toHaveText('Collect 6 stars to unlock the Playroom Cup.');
+  await expect(page.locator('#stars-rules li')).toHaveText(['Finish the cup', 'Place in the top 3', 'Win the cup']);
+  await expect(page.locator('#stars-done')).toHaveText('Done');
+  await expect(page.locator('#stars-unlock')).toHaveText('1 more star to unlock the Playroom Cup.');
   await page.click('#stars-done');
   await expect(page.locator('#stars-overlay')).toBeHidden();
   await page.goto(`${CONTROLLER}lobby-host&color=1`);
@@ -205,7 +219,40 @@ test('phone stars popup card: the count, the three tiers and the unlock', async 
   await expect(page.locator('#stars-overlay')).toBeVisible();
   await expect(page.locator('#stars-count')).toHaveText('5 of 15 collected');
   await expect(page.locator('#stars-rules li')).toHaveCount(3);
-  await expect(page.locator('#stars-unlock')).toHaveText('Collect 6 stars to unlock the Playroom Cup.');
+  await expect(page.locator('#stars-unlock')).toHaveText('1 more star to unlock the Playroom Cup.');
+});
+
+test('controller actions share a navy fill, only the navigation step has a chevron in the lobby', async ({ page }) => {
+  await page.goto(`${CONTROLLER}settings-buttons&color=2`);
+  const done = page.locator('#settings-done');
+  await expect(done).toBeVisible();
+  const ink = await page.locator('#settings-card').evaluate(el => getComputedStyle(el).color);
+  await expect(done).toHaveCSS('background-color', ink);
+  for (const [scenario, id] of [
+    ['feedback-form', 'fb-send'], ['feedback-typing', 'fb-done'], ['motion-blocked', 'motion-buttons'],
+    ['stars', 'stars-done'], ['paused', 'pause-continue'], ['conn-lost', 'conn-retry'],
+    ['cup-podium-settled', 'newgame-btn'], ['intermission', 'newgame-btn']
+  ]) {
+    await page.goto(`${CONTROLLER}${scenario}&color=2`);
+    const action = page.locator('#' + id);
+    await expect(action).toBeVisible();
+    await expect(action).toHaveCSS('background-color', ink);
+    await expect(action).toHaveCSS('color', 'rgb(255, 255, 255)');
+    if (id === 'conn-retry') await expect(action).toHaveText('Reconnect');
+  }
+  await page.goto(`${CONTROLLER}feedback-leaving&color=2`);
+  await expect(page.locator('#fb-send')).toBeDisabled();
+  await expect(page.locator('#fb-send')).not.toHaveCSS('background-color', ink);
+  for (const scenario of ['lobby-host', 'lobby-race']) {
+    await page.goto(`${CONTROLLER}${scenario}&color=2`);
+    const action = page.locator('#ready-btn');
+    await expect(action).toBeVisible();
+    await expect(action).toHaveCSS('background-color', ink);
+    await expect(action).toHaveCSS('color', 'rgb(255, 255, 255)');
+    expect(await action.evaluate(el => getComputedStyle(el, '::before').content)).toBe('none');
+    expect(await action.evaluate(el => getComputedStyle(el, '::after').content))
+      .toBe(scenario === 'lobby-host' ? '""' : 'none');
+  }
 });
 
 test('phone race page: waiting on the grid gates Start, and the note clears the tiles', async ({ page }) => {
@@ -217,6 +264,7 @@ test('phone race page: waiting on the grid gates Start, and the note clears the 
   await page.waitForSelector('.racelist .mode-opt');
   await expect(page.locator('#ready-btn')).toHaveText('Start race');
   await expect(page.locator('#ready-btn')).toBeDisabled();
+  expect(await page.locator('#ready-btn').evaluate(el => getComputedStyle(el, '::before').content)).toBe('none');
   await expect(page.locator('#ready-note')).toHaveText(/Waiting for all players/);
   await expect(page.locator('#pick-summary .track-map:visible')).toHaveCount(4);
 
@@ -243,4 +291,52 @@ test('phone race page: waiting on the grid gates Start, and the note clears the 
   expect(await box('.racelist')).toEqual(waiting.grid);
   expect(await box('#ready-btn')).toEqual(waiting.btn);
   expect(await box('#lobby-back')).toEqual(waiting.back);
+});
+
+test('both pickers follow the player colour and move a single check with the pick', async ({ page }) => {
+  for (const [scenario, tile] of [['lobby-host', '.car-opt'], ['lobby-race', '.mode-opt']]) {
+    const borders = [];
+    for (const color of [1, 2]) {
+      await page.goto(`${CONTROLLER}${scenario}&color=${color}`);
+      const first = page.locator(tile).first();
+      await first.click();
+      await expect(first.locator('.pick-check')).toBeVisible();
+      await expect(page.locator('.pick-check:visible')).toHaveCount(1);
+      borders.push(await first.evaluate(el => getComputedStyle(el).borderTopColor));
+    }
+    expect(borders[0]).not.toBe(borders[1]);
+  }
+});
+
+test('all editable settings match the host badge on the host phone', async ({ page }) => {
+  const background = selector => page.locator(selector).evaluate(el => getComputedStyle(el).backgroundColor);
+  const fills = new Set();
+  for (const color of [0, 1, 2, 3]) {
+    for (const scenario of ['settings', 'settings-buttons']) {
+      await page.goto(`${CONTROLLER}${scenario}&color=${color}`);
+      await expect(page.locator('#settings-card')).toBeVisible();
+      const badge = await background('#me-name');
+      fills.add(badge);
+      const selected = scenario === 'settings' ? '#input-tilt' : '#input-buttons';
+      await expect(page.locator(selected)).toHaveCSS('background-color', badge);
+      await expect(page.locator('#sound-on')).toHaveCSS('background-color', badge);
+      if (scenario === 'settings-buttons') await expect(page.locator('#rate-full')).toHaveCSS('background-color', badge);
+    }
+  }
+  expect(fills.size).toBe(4);
+});
+
+test('the portrait prompt keeps the sideways phone and arrow visible with reduced motion', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.setViewportSize({ width: 320, height: 568 });
+  await page.goto(`${CONTROLLER}playing`);
+  await expect(page.locator('#rotate')).toHaveText('Turn your phone sideways');
+  for (const part of ['.turn-device', '.turn-cue']) {
+    await expect(page.locator(part)).toBeInViewport({ ratio: 1 });
+    await expect(page.locator(part)).toHaveCSS('animation-name', 'none');
+  }
+  const phone = await page.locator('.turn-device').boundingBox();
+  expect(phone.width).toBeGreaterThan(phone.height);
+  await page.setViewportSize({ width: 568, height: 320 });
+  await expect(page.locator('#rotate')).toBeHidden();
 });

@@ -202,12 +202,12 @@
       </div>
     </div>
     <!-- Pause overlay — frosted glass. Continue and Leave game are everyone's;
-         the middle one is the host's only: "New game", behind a confirm
+         the middle one is the host's only: "End cup", behind a confirm
          while a series runs (pauseMenu.js). Leave game is THIS phone's exit,
          so the TV's own menu has no twin of it. -->
     <div id="pause-overlay" class="hidden">
       <div id="paused-car"></div><h2>Paused</h2>
-      <button id="pause-continue" class="btn btn--brand">Continue</button>
+      <button id="pause-continue" class="btn btn--navy">Continue</button>
       <button id="pause-newgame" class="btn btn--ghost">New game</button>
       <button id="pause-leave" class="btn btn--ghost">Leave game</button>
     </div>
@@ -238,8 +238,8 @@
       <strong></strong>
     </div>
     <div id="result-foot">
-      <button id="leavecup-btn" class="btn btn--ghost hidden" type="button" aria-haspopup="dialog">New game</button>
-      <button id="newgame-btn" class="btn btn--brand hidden">New game</button>
+      <button id="leavecup-btn" class="btn btn--ghost hidden" type="button" aria-haspopup="dialog">End cup</button>
+      <button id="newgame-btn" class="btn btn--navy hidden">New game</button>
       <div id="result-wait" class="result-wait hidden"></div>
     </div>
     <!-- The one question a cup ends on, alone on the board's white right half
@@ -287,11 +287,14 @@
           <button type="button" class="fb-field" data-field="liked">
             <span class="fb-field__label">What did you like?</span>
             <span id="fb-liked" class="fb-field__value"></span>
+            <svg aria-hidden="true" viewBox="0 0 24 24"><path d="m4 16 13-13 4 4-13 13-5 1z M14 6l4 4"/></svg>
           </button>
           <button type="button" class="fb-field" data-field="disliked">
             <span class="fb-field__label">What bugged you?</span>
             <span id="fb-disliked" class="fb-field__value"></span>
+            <svg aria-hidden="true" viewBox="0 0 24 24"><path d="m4 16 13-13 4 4-13 13-5 1z M14 6l4 4"/></svg>
           </button>
+          <small>Please leave out personal details.</small>
         </div>
       </div>
       <div class="fb__foot">
@@ -304,7 +307,7 @@
         <!-- Not now, worded for where it goes (feedback.js render): Back to the
              cup's board, answers kept, or Skip on the way out, which leaves. -->
         <button id="fb-dismiss" type="button" class="btn btn--ghost">Back</button>
-        <button id="fb-send" type="button" class="btn btn--brand" disabled>Send</button>
+        <button id="fb-send" type="button" class="btn btn--navy" disabled>Send</button>
       </div>
     </div>
 
@@ -312,7 +315,7 @@
       <div class="fb__head">
         <label id="fb-input-label" class="fb__title" for="fb-input">What did you like?</label>
         <span id="fb-count" class="fb__count">0 / 300</span>
-        <button id="fb-done" type="button" class="btn btn--brand fb__done">Done</button>
+        <button id="fb-done" type="button" class="btn btn--navy fb__done">Done</button>
       </div>
       <textarea id="fb-input" class="fb__input" maxlength="300" rows="2" enterkeyhint="done" autocapitalize="sentences"></textarea>
     </div>
@@ -342,7 +345,7 @@
     <div class="conn__card">
       <div id="conn-title" class="conn__title">Reconnecting…</div>
       <div id="conn-msg" class="conn__msg"></div>
-      <button id="conn-retry" type="button" class="btn btn--brand hidden">Try again</button>
+      <button id="conn-retry" type="button" class="btn btn--navy hidden">Reconnect</button>
       <!-- Escape hatch for terminal states (display gone for good, seat taken
            over, retries exhausted) — without it the overlay is a dead end and
            only the back gesture gets you out. -->
@@ -391,7 +394,7 @@
                the host may change them (the display's C++ verdict re-checks). Every
                phone sees them, so a player can tell why the TV is quiet; on a
                non-host phone the group is LOCKED (refreshSettingsCard: .is-locked,
-               choices disabled, flat grey like a locked cup) and the label reads
+               choices disabled, muted host colour) and the label reads
                "Host only" with a lock; on the host's own it reads "You're the
                host". Sound sends SET_SOUND and renders the snapshot's soundOn, so
                the TV's own mute button and this row stay in step. -->
@@ -421,7 +424,7 @@
             </div>
           </fieldset>
         </div>
-        <button id="settings-done" class="btn btn--brand settings-done" type="button">Done</button>
+        <button id="settings-done" class="btn btn--navy settings-done" type="button">Done</button>
       </div>
 
       <!-- The stage — the picked mode's animated demo phone under a headline
@@ -436,7 +439,6 @@
           <div class="phone-lean">
             <div class="phone-frame">
               <div class="phone-inner">
-                <span class="phone-island"></span>
                 <span class="phone-name"></span>
                 <div class="mini-steer"><div class="mini-steer__fill"></div></div>
                 <div class="mini-controls">
@@ -452,7 +454,6 @@
           <div class="phone-lean">
             <div class="phone-frame">
               <div class="phone-inner">
-                <span class="phone-island"></span>
                 <span class="phone-name"></span>
                 <div class="mini-steer"><div class="mini-steer__fill"></div></div>
                 <div class="mini-controls">
@@ -487,21 +488,23 @@
     </div>
   </div>
 
-  <!-- Motion-blocked popup — a SEPARATE alert (not part of the instructions): shown
-       when the tilt sensor is blocked (iOS denied), with the live recovery path. A
-       device with no sensor at all never sees it — it is put on button steering (main.js onMotionState)
-       and the settings card's Tilt option is disabled with a note saying why. Sits above
-       #settings-overlay (z 18) but below #conn. Title, copy + the primary button's
-       action come from tilt.motionState (see refreshMotionPopup / motionHelpCopy).
-       Once iOS has denied, that button RELOADS (the only way to re-raise the
-       prompt) rather than uselessly re-requesting. -->
+  <!-- Permission recovery. A missing sensor automatically switches to buttons. -->
   <div id="motion-overlay" class="hidden" tabindex="-1" role="alertdialog" aria-modal="true" aria-labelledby="motion-title" aria-describedby="motion-status">
     <div class="settings-card motion-card">
-      <h2 id="motion-title">Motion sensor is blocked</h2>
+      <h2 id="motion-title">Tilt steering is off</h2>
       <p id="motion-status" class="help-copy"></p>
-      <button id="motion-allow" class="btn btn--brand" type="button">Reload &amp; ask again</button>
-      <p id="motion-fix" class="help-copy help-motion-fix hidden"></p>
-      <button id="motion-done" class="btn btn--ghost" type="button">Got it</button>
+      <div class="motion-options">
+        <div>
+          <h3>Play with buttons</h3>
+          <p>Steer with the arrows and hold both to brake. Stay in the game.</p>
+          <button id="motion-buttons" class="btn btn--navy" type="button">Use buttons</button>
+        </div>
+        <div>
+          <h3>Try tilt again</h3>
+          <p id="motion-fix"></p>
+          <button id="motion-allow" class="btn btn--ghost" type="button"></button>
+        </div>
+      </div>
     </div>
   </div>
 
@@ -517,20 +520,20 @@
       <p id="stars-count" class="help-copy"></p>
       <ul id="stars-rules" class="stars-rules"></ul>
       <p id="stars-unlock" class="help-copy"></p>
-      <button id="stars-done" class="btn btn--ghost" type="button">Got it</button>
+      <button id="stars-done" class="btn btn--navy" type="button">Done</button>
     </div>
   </div>
 
-  <!-- Leave-cup confirm — opened only by the host's mid-cup "New game" on the
-       intermission board, so it never stacks with the lobby popups. Same shape
+  <!-- Leave-cup confirm — opened by the host from pause or intermission.
+       It never stacks with the lobby popups. Same shape
        and layer as #stars-overlay. Leaving throws away the cup's points for the
        whole couch, which is why this one asks first. -->
   <div id="leavecup-overlay" class="hidden" tabindex="-1" role="alertdialog" aria-modal="true" aria-labelledby="leavecup-title" aria-describedby="leavecup-copy">
     <div class="settings-card motion-card">
-      <h2 id="leavecup-title">Start a new game?</h2>
-      <p id="leavecup-copy" class="help-copy">Everyone goes back to the lobby and this cup's points are lost.</p>
-      <button id="leavecup-confirm" class="btn btn--danger" type="button">New game</button>
+      <h2 id="leavecup-title">End this cup?</h2>
+      <p id="leavecup-copy" class="help-copy">Everyone returns to the lobby and loses this cup’s points.</p>
       <button id="leavecup-cancel" class="btn btn--ghost" type="button">Keep racing</button>
+      <button id="leavecup-confirm" class="btn btn--danger" type="button">End cup</button>
     </div>
   </div>
 
@@ -540,12 +543,28 @@
        (§10) so this never shows; in a plain browser it is the fallback for
        platforms where fullscreen + orientation lock (orientation.js) can't be
        had, iOS Safari first among them. -->
-  <div id="rotate" class="rotate" role="alertdialog" aria-live="assertive" aria-labelledby="rotate-title" aria-describedby="rotate-msg">
+  <div id="rotate" class="rotate" role="alertdialog" aria-live="assertive" aria-labelledby="rotate-title">
     <div class="rotate__card">
       <div class="wordmark" aria-label="Tiny Track Party"></div>
-      <div class="rotate__phone" aria-hidden="true"></div>
+      <div class="rotate__phone" aria-hidden="true">
+        <svg aria-hidden="true" viewBox="0 0 280 250" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <g class="turn-cue" stroke="#1364bf" stroke-linecap="round" stroke-linejoin="round" stroke-width="7">
+            <path d="M73 19 Q31 41 18 88 M8 67 L18 89 37 74"/>
+          </g>
+          <g class="turn-device">
+            <rect x="44" y="79" width="192" height="92" rx="18" fill="#16294a"/>
+            <path stroke="#16294a" stroke-width="4" stroke-linecap="round" d="M82 79h18m8 0h13M92 171h26"/>
+            <rect x="49" y="84" width="182" height="82" rx="13" fill="white"/>
+            <g>
+              <path d="M62 84h105l-44 82H62a13 13 0 0 1-13-13V97a13 13 0 0 1 13-13" fill="#d6e8fe"/>
+              <path d="M177 84h14l-44 82h-14Z" fill="#e1efff"/>
+              <path d="M225 109v32" stroke="#7695b8" stroke-width="3" stroke-linecap="round"/>
+            </g>
+            <rect x="53" y="114" width="5.5" height="22" rx="2.75" fill="#16294a"/>
+          </g>
+        </svg>
+      </div>
       <h2 id="rotate-title" class="rotate__title">Turn your phone sideways</h2>
-      <p id="rotate-msg" class="rotate__msg">This controller plays in landscape. Once you're sideways, lock rotation so tilting doesn't flip the screen.</p>
     </div>
   </div>
 

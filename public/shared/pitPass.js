@@ -19,8 +19,10 @@ export function cupImage(id) {
 }
 
 // World Tour and Random span several cups.
+export const hasCupTrophy = (id) => cupIds.has(id);
+
 export function trophyUrl(id) {
-  return art + (cupIds.has(id) ? 'trophies/' + id : 'trophy') + '.svg';
+  return art + (hasCupTrophy(id) ? 'trophies/' + id : 'trophy') + '.svg';
 }
 
 export function trophyImage(id) {

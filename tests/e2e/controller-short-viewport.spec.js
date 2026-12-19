@@ -339,22 +339,25 @@ test('the lobby action aligns with the grid and latency stays below the controls
         latency.classList.remove('hidden');
         const button = lobby ? '#ready-btn' : '#action-btn';
         const grid = document.querySelector('.lobby--race') ? '.racelist' : '#carpick';
-        // Both host actions are centered, text-only buttons.
+        // Center the whole label, including the chevron on Select race.
+        const action = document.querySelector(button);
         const label = document.createRange();
-        label.selectNodeContents(document.querySelector(button));
+        label.selectNodeContents(action);
         const words = label.getBoundingClientRect();
+        const chevron = getComputedStyle(action, '::after');
+        const extra = lobby && chevron.content !== 'none'
+          ? parseFloat(chevron.width) + parseFloat(getComputedStyle(action).columnGap) : 0;
+        const center = (box(button).left + box(button).right) / 2;
         return {
           offset: lobby ? box(grid).right - box(button).right : 0,
-          textOffset: lobby ? (words.left + words.right - box(button).left - box(button).right) / 2 : 0,
-          after: lobby && getComputedStyle(document.querySelector(button), '::after').content,
+          labelOffset: lobby ? (words.left + words.right + extra) / 2 - center : 0,
           gap: box('#latency').top - box(button).bottom,
           bottom: innerHeight - box('#latency').bottom,
           right: innerWidth - box('#latency').right
         };
       }, lobby);
       expect(Math.abs(bounds.offset)).toBeLessThan(1);
-      expect(Math.abs(bounds.textOffset)).toBeLessThan(1);
-      if (lobby) expect(bounds.after).toBe('none');
+      expect(Math.abs(bounds.labelOffset)).toBeLessThan(1);
       expect(bounds.gap).toBeGreaterThanOrEqual(0);
       expect(bounds.bottom).toBeLessThan(10);
       expect(bounds.right).toBeLessThan(12);

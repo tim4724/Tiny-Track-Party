@@ -3384,7 +3384,7 @@ export function runDisplayScenario(opts, ctx) {
       for (const c of engine.getSnapshot().cars) scene.setCarHud(c.id, c);
       scene.hold(true); // the renderer holds the field at rest — no wheel spin, no dust
       el('pause-btn').classList.remove('hidden');
-      showPauseTrack(ctx.track);
+      showPauseTrack(ctx.track, true);
       el('pause-overlay').classList.remove('hidden');
     } else if (kind === 'reconnect') {
       // Spin the field forward so it reads mid-race, then freeze it and float a

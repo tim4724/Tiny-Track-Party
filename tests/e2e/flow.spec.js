@@ -1,6 +1,6 @@
 // @ts-check
 // Core session flow: lobby → ready/start → countdown → racing → pause →
-// "New game" → back to the lobby, asserted across the display and both phones.
+// "End cup" → back to the lobby, asserted across the display and both phones.
 const { test, expect, openDisplay, joinController, startRace, waitForRacing, visible,
   recordSnapshots, midRaceSeated, finishHumans, inResults } = require('./helpers');
 const fs = require('node:fs');
@@ -49,7 +49,7 @@ test('phone steering matches the display geometry and centers over the pads', as
   }
 });
 
-test('lobby → race → pause → new game returns everyone to the lobby', async ({ page, browser }) => {
+test('lobby → race → pause → end cup returns everyone to the lobby', async ({ page, browser }) => {
   const roomCode = await openDisplay(page);
   // The race adds Pause, but the control group and its keys keep the lobby styling.
   const controlStyle = () => page.locator('#corner-btns').evaluate(group => {
@@ -69,15 +69,24 @@ test('lobby → race → pause → new game returns everyone to the lobby', asyn
 
   // Bob readies up: his car pick locks (strip tiles disabled) until he
   // un-readies — the ready button is a toggle.
+  const ready = bob.locator('#ready-btn');
+  const navy = await alice.locator('#ready-btn').evaluate(el => getComputedStyle(el).backgroundColor);
+  await expect(ready).toHaveText('I’m ready');
+  await expect(ready).toHaveCSS('background-color', navy);
   await bob.click('#ready-btn');
+  await expect(ready).toHaveText('Ready');
+  await expect(ready).toHaveCSS('background-color', 'rgb(25, 227, 146)');
   await expect(bob.locator('#ready-btn')).toHaveClass(/is-pressed/);
   await expect(bob.locator('.car-opt').first()).toBeDisabled();
   // A tap on the locked strip answers with the unlock hint (locked tiles have
   // pointer-events off, so the tap lands on the container — see main.js).
   await bob.click('#carpick');
   await expect(bob.locator('#ready-note')).toContainText('change your car');
+  await expect(page.locator('.seat--ready', { hasText: 'Bob' })).toBeVisible();
   await bob.click('#ready-btn');
   await expect(bob.locator('#ready-btn')).not.toHaveClass(/is-pressed/);
+  await expect(bob.locator('#ready-note')).toBeEmpty();
+  await expect(ready).toHaveCSS('background-color', navy);
   await expect(bob.locator('.car-opt').first()).toBeEnabled();
 
   // Record every retained-state snapshot the display publishes from here on, in

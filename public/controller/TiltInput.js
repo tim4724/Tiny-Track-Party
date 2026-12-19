@@ -442,6 +442,12 @@ export class TiltInput {
       // a/d/s/e/space and the Enter that submits the form.
       if (e.target.closest?.('input, textarea')) return;
       const k = e.key.toLowerCase();
+      // Enter and Space activate focused menu buttons while paused or
+      // between races. Still release any driving key held across a pause.
+      if (!this._timer && (k === 'enter' || k === ' ') && e.target.closest?.('button')) {
+        const held = k === 'enter' ? this._actKeyDown : this._brakeKey;
+        if (down || !held) return;
+      }
       if (k === 'arrowleft' || k === 'a') { this._keyL = down; e.preventDefault(); }
       else if (k === 'arrowright' || k === 'd') { this._keyR = down; e.preventDefault(); }
       else if (k === 'arrowdown' || k === ' ' || k === 's') { this._brakeKey = down ? BRAKE_LEVEL : 0; e.preventDefault(); }

@@ -55,12 +55,8 @@ async function controller(page) {
         showConn(linkCopy(...args[key]).conn);
       }
       if (key === 'motion-request') {
-        const {motionHelpCopy} = await import('/controller/ui.js');
-        const copy = motionHelpCopy('unknown');
-        el('motion-title').textContent = copy.title;
-        el('motion-status').textContent = copy.status;
-        el('motion-allow').textContent = copy.allowText;
-        el('motion-fix').classList.add('hidden');
+        const { renderMotionHelp } = await import('/controller/ui.js');
+        renderMotionHelp('unknown');
       }
       if (key === 'settings-unsupported') {
         el('input-tilt').disabled = true;

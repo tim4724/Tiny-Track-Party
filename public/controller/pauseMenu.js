@@ -10,7 +10,7 @@
 //
 // Continue and Leave game are everyone's (Leave only where there is a way
 // out: a launcher without leave() gets none, as with the close button). The
-// middle button, New game, is the host's only (the display refuses it from
+// middle button is the host's only (the display refuses it from
 // anyone else, ttp_net_controller_action), and while a series runs it asks
 // first through the intermission's own confirm, because abandoning a series
 // loses its points.
@@ -52,9 +52,17 @@ export function initPauseMenu(ctx) {
 
 export function isPauseShown() { return _shown; }
 
+export function renderPauseExit(isHost, inSeries) {
+  const exit = el('pause-newgame');
+  exit.classList.toggle('hidden', !isHost);
+  exit.textContent = inSeries ? 'End cup' : 'New game';
+  if (inSeries) exit.setAttribute('aria-haspopup', 'dialog');
+  else exit.removeAttribute('aria-haspopup');
+}
+
 export function setPauseOverlay(on) {
   // the host can change while paused
-  if (on) el('pause-newgame').classList.toggle('hidden', !_ctx.isHost());
+  if (on) renderPauseExit(_ctx.isHost(), _ctx.inSeries());
   if (on === _shown) return;
   _shown = on;
   const overlay = el('pause-overlay');

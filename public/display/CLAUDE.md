@@ -113,9 +113,9 @@ republishing. A board torn down mid-reveal never settled.
 Boot lands on the welcome board with the room warming eagerly behind it; NEW GAME
 reveals the lobby while carrying the user-gesture unlocks (fullscreen +
 AudioContext). Back walks `SCREEN_ORDER` (race → lobby → welcome), except where
-the table says it does not navigate at all: a LIVE race freezes behind the pause
-overlay instead (whose "New game" is the way out) and the overlay thaws again, so
-no single gesture throws a race away; only a FINISHED race retreats. Back from
+the table keeps a live race in place. Back pauses the race and a second Back
+resumes it. During a cup, “End cup” asks for confirmation and Back dismisses
+that question first. Only a finished race retreats to the lobby. Back from
 the lobby ends the party and warms a fresh room. Test, gallery and solo surfaces
 bypass the welcome and push no history.
 

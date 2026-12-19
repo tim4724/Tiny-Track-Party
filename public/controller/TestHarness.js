@@ -9,12 +9,14 @@ import { buildModePicker, renderStarsCard } from '../shared/trackPicker.js';
 import { TRACK_LIST } from '../shared/tracks.js';
 import { TRACK_SCHEMATICS } from '../shared/trackSchematics.js';
 import { packSchematic, unpackSchematic } from '../shared/schematicCodec.js';
-import { setDriverArt, applyLatencyChip, renderReadyFoot, motionHelpCopy, NEXT_RACE_NOTE } from './ui.js';
+import { setDriverArt, applyLatencyChip, renderReadyFoot, renderMotionHelp, NEXT_RACE_NOTE } from './ui.js';
 import { renderResultsBoard } from './resultsBoard.js';
 import { syncFeedbackAsk, askOnLeaving, openPane, markSent } from './feedback.js';
 import { noteFastlane, noteRtt, noteRace } from './raceStats.js';
 import { linkCopy, showConn } from './linkStatus.js';
 import { setInputMode } from './driveSurface.js';
+import { renderPauseExit } from './pauseMenu.js';
+import { openLeaveCupPopup } from './modals.js';
 import { syncCloseButton } from './closeButton.js';
 import { showAppOffer } from './appOffer.js';
 const { ROOM_STATE } = window;
@@ -144,7 +146,7 @@ export function runControllerScenario(opts) {
   // A preview renders through the live renderer, never a copy of it.
   //
   // Every board is viewed as the HOST, so the host-only footer (the "New game" /
-  // "Next race ▸" button) is what the gallery shows.
+  // "Next race" button) is what the gallery shows.
   // A row is FINISHED unless the scenario says otherwise: an unfinished row of
   // your own reads "Still racing" on the card, which a completed board must not
   // show. Only the "you crossed the line first" scenario opts rows out.
@@ -326,6 +328,8 @@ export function runControllerScenario(opts) {
       // Sound is on; only the player's card locks the TV group (mirrors
       // refreshSettingsCard).
       const locked = scenario === 'settings-player';
+      // Use the same neighbouring host as the waiting lobby preview.
+      el('tv-seg').style.setProperty('--host-color', locked ? COLORS[(color + 1) % COLORS.length] : myColor);
       el('tv-seg').classList.toggle('is-locked', locked);
       for (const id of ['sound-off', 'sound-on', 'rate-full', 'rate-half']) el(id).disabled = locked;
       el('sound-on').setAttribute('aria-checked', 'true');
@@ -343,10 +347,6 @@ export function runControllerScenario(opts) {
     }
 
     case 'motion-blocked': {
-      // The separate motion-blocked alert over the lobby. Preview the richest
-      // 'denied' branch (title + status + Allow button + Settings fix), pulling the
-      // SAME copy main.js renders (motionHelpCopy in ui.js) so the gallery can't
-      // drift from the live text.
       show('lobby');
       el('me-name').textContent = FAKE_NAMES[color];
       setLobbyPage('car', true);
@@ -355,13 +355,7 @@ export function runControllerScenario(opts) {
       renderReadyPreview(true, false, null, [
         { name: FAKE_NAMES[(color + 1) % FAKE_NAMES.length], color: COLORS[(color + 1) % COLORS.length], ready: true }
       ], 'car');
-      const copy = motionHelpCopy('denied');
-      el('motion-title').textContent = copy.title;
-      el('motion-status').textContent = copy.status;
-      el('motion-allow').classList.toggle('hidden', !copy.allow);
-      const fix = el('motion-fix');
-      fix.classList.toggle('hidden', !copy.fix);
-      if (copy.fix) fix.innerHTML = copy.fix;
+      renderMotionHelp('denied');
       el('motion-overlay').classList.remove('hidden');
       el('motion-overlay').focus({ preventScroll: true });
       break;
@@ -431,7 +425,7 @@ export function runControllerScenario(opts) {
       setUse(true);            // USE lit
       setLatency(18, true);
       el('pause-btn').disabled = true;     // shown by showDriveHud; overlay covers it while paused
-      el('pause-newgame').classList.toggle('hidden', scenario === 'paused-guest');   // New game is the host's
+      renderPauseExit(scenario !== 'paused-guest', true);
       el('pause-overlay').classList.remove('hidden');
       break;
 
@@ -470,7 +464,7 @@ export function runControllerScenario(opts) {
     case 'leave-cup':
       // Mid-cup standings between two series races, viewed as the host: points
       // board in cup order (the +12 row leads on total despite this race's +15)
-      // and the host's "Next race ▸" beside "New game". 'leave-cup' is the
+      // and the host's "Next race" beside "End cup". 'leave-cup' is the
       // same board with that button's confirm open (modals.js owns the live one).
       setLatency(20, true);
       showBoard([
@@ -486,10 +480,7 @@ export function runControllerScenario(opts) {
         }))
       ], { over: true, series: { final: false, raceIndex: 1, raceCount: 4, cupName: PREVIEW_TRACKS[0].cupName,
         nextTrackId: PREVIEW_TRACKS[2].id, nextTrackName: PREVIEW_TRACKS[2].name } });
-      if (scenario === 'leave-cup') {
-        el('leavecup-overlay').classList.remove('hidden');
-        el('leavecup-overlay').focus({ preventScroll: true });
-      }
+      if (scenario === 'leave-cup') openLeaveCupPopup();
       break;
 
     case 'cup-podium':

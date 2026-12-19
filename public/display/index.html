@@ -232,10 +232,18 @@
       <div class="pause-card">
         <h2>Paused</h2><p id="pause-track"></p>
         <div class="pause-card__btns">
-          <button id="pause-continue" class="btn btn--brand">Continue</button>
+          <button id="pause-continue" class="btn btn--navy">Continue</button>
           <button id="pause-newgame" class="btn btn--ghost">New game</button>
         </div>
       </div>
+      <dialog id="leavecup-overlay" class="pause-card" aria-labelledby="leavecup-title" aria-describedby="leavecup-copy">
+        <h2 id="leavecup-title">End this cup?</h2>
+        <p id="leavecup-copy">Everyone returns to the lobby and loses this cup’s points.</p>
+        <div class="pause-card__btns">
+          <button id="leavecup-cancel" class="btn btn--ghost" autofocus>Keep racing</button>
+          <button id="leavecup-confirm" class="btn btn--danger">End cup</button>
+        </div>
+      </dialog>
     </div>
     <!-- Results / cup intermission / cup podium — one overlay, three dressings
          (showResults picks by series state). Sub = "Cup · Race M of N"; podium =
@@ -247,7 +255,7 @@
       <div id="results-sub" class="results-sub hidden"></div>
       <ol id="results-list"></ol>
       <div id="results-next" class="results-next hidden"></div>
-      <button id="results-newgame" class="btn btn--brand">New Game</button>
+      <button id="results-newgame" class="btn btn--navy">New game</button>
     </div>
   </section>
 
@@ -260,7 +268,7 @@
     <div class="link-card">
       <h2 id="link-heading">Reconnecting…</h2>
       <div id="link-status" class="link-status"></div>
-      <button id="link-reconnect" class="btn btn--brand hidden">Reconnect</button>
+      <button id="link-reconnect" class="btn btn--navy hidden">Reconnect</button>
     </div>
   </div>
 

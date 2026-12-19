@@ -43,3 +43,37 @@ test('a remembered Quality choice is offered to the host, and Performance puts i
   await expect(bob.locator('#rate-row')).toBeHidden();
   expect(await page.evaluate(() => localStorage.getItem('tinytrack_half_rate'))).toBe('0');
 });
+
+test('open TV settings follow the host colour through handover, steering stays personal', async ({ page, browser }) => {
+  await page.addInitScript(() => localStorage.setItem('tinytrack_half_rate', '1'));
+  const roomCode = await openDisplay(page);
+  const alice = await joinController(browser, roomCode, 'Alice');
+  const bob = await joinController(browser, roomCode, 'Bob');
+  const carol = await joinController(browser, roomCode, 'Carol');
+  const badge = phone => phone.locator('#me-name').evaluate(el => getComputedStyle(el).backgroundColor);
+  const bobFill = await badge(bob);
+  const carolFill = await badge(carol);
+  await bob.click('#settings-btn');
+  await carol.click('#settings-btn');
+
+  const expectGuest = async host => {
+    const hostColor = await host.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue('--car'));
+    await expect(carol.locator('#tv-seg')).toHaveCSS('--host-color', hostColor);
+    await expect(carol.locator('.host-chip__lock')).toBeVisible();
+    await expect(carol.locator('#input-tilt')).toHaveCSS('background-color', carolFill);
+    const sound = carol.locator('#sound-on');
+    await expect(sound).toBeDisabled();
+    await expect(carol.locator('#rate-half')).toBeDisabled();
+    const tint = await sound.evaluate(el => getComputedStyle(el).backgroundColor);
+    expect(tint).not.toBe(await badge(host));
+    await expect(carol.locator('#rate-half')).toHaveCSS('background-color', tint);
+    return tint;
+  };
+
+  const original = await expectGuest(alice);
+  await alice.click('#lobby-close');
+  await expect(bob.locator('#sound-on')).toBeEnabled();
+  await expect(bob.locator('#sound-on')).toHaveCSS('background-color', bobFill);
+  await expect(bob.locator('#rate-half')).toHaveCSS('background-color', bobFill);
+  expect(await expectGuest(bob)).not.toBe(original);
+});

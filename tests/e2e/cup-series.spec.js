@@ -96,7 +96,7 @@ test('a cup chains through all 4 races to the podium (host advancing early)', as
     await inResults(page);
     await expect(page.locator('#results-sub')).toContainText(`Race ${race} of 4`);
     await expect(page.locator('#results-next')).toContainText(BEACH[race].charAt(0).toUpperCase() + BEACH[race].slice(1));
-    await expect(alice.locator('#newgame-btn')).toHaveText('Next race ▸');
+    await expect(alice.locator('#newgame-btn')).toHaveText('Next race');
     await expect(bob.locator('#result-wait')).toContainText('starting soon');
     // Cover a completed build, a slow build and a tap before preparation.
     const art = new RegExp('/pit-pass/tracks/' + BEACH[race] + '\\.webp$');
@@ -138,7 +138,7 @@ test('a cup chains through all 4 races to the podium (host advancing early)', as
   // The flag's board reaches the phones BEFORE the TV's (the finish flourish),
   // and on the last race its cup chip does not yet know the cup is over. The
   // phone offers nothing in that window: not a "Next race" the display would
-  // refuse, and not a mid-cup "New game" over a cup that is finished.
+  // refuse, and not a mid-cup "End cup" over a cup that is finished.
   await expect(alice.locator('#result-wait')).toHaveText('Results coming up…');
   await expect(alice.locator('#result-foot button:visible')).toHaveCount(0);
   await inResults(page);
@@ -155,6 +155,10 @@ test('a cup chains through all 4 races to the podium (host advancing early)', as
   // is still showing the race — which is the whole point of sending it twice.
   await expect(alice.locator('#results-title')).toContainText('Beach Cup · Final');
   await expect(alice.locator('#result-time')).toContainText('pts');
+  const winner = await page.locator('.is-medal-1 .res-name').textContent();
+  for (const [phone, name] of [[alice, 'Alice'], [bob, 'Bob']]) {
+    await expect(phone.locator('#cup-award .star')).toHaveCount(winner === name ? 3 : 0);
+  }
 
   await expect(page.locator('#results-list li', { hasText: 'Alice' }).locator('.car-model'))
     .toHaveAttribute('src', /vehicle-jeep(-right)?\.webp$/);
@@ -184,12 +188,14 @@ test('a cup chains through all 4 races to the podium (host advancing early)', as
     .locator('.star:not(.star--off)')).toHaveCount(3);
   await expect(page.locator('.cup-shelf__row--locked .starcount')).toHaveText('3/6');
   await expect(page.locator('.cup-shelf__label')).toHaveText('Cups ★ 3/15');
-  // The corner button IS the stepper — there is no tab strip; on the car page
-  // its forward face reads "Select race".
-  await alice.click('#ready-btn');
+  // The host returns to the race picker. Pressing Start here would launch
+  // another race before we can open the progress card.
+  await expect(alice.locator('#ready-btn')).toHaveText('Start race');
   await expect(alice.locator('.mode-opt', { hasText: 'Beach Cup' })
     .locator('.star:not(.star--off)')).toHaveCount(3);
   await expect(alice.locator('#race-key .race-key__total')).toHaveText('3/15');
+  await alice.click('.mode-opt--locked');
+  await expect(alice.locator('#stars-unlock')).toHaveText('3 more stars to unlock the Playroom Cup.');
 });
 
 test('an untouched intermission auto-advances into the next race', async ({ page, browser }) => {
@@ -267,13 +273,14 @@ test('abandoning a cup mid-race cancels the series and a restart begins at race 
   await finishHumans(page);
   await inResults(page);
   // The pause overlay is the exit from INSIDE a race (the intermission's own
-  // "New game" is the next test), so advance to race 2 and pause out of it.
+  // "End cup" is the next test), so advance to race 2 and pause out of it.
   await alice.click('#newgame-btn');
   await waitForRacing(page);
   await alice.click('#pause-btn');
-  // Mid-cup the host's pause button is still "New game", behind the same confirm.
-  await expect(alice.locator('#pause-newgame')).toHaveText('New game');
+  // Mid-cup the host's pause button is "End cup", behind the same confirm.
+  await expect(alice.locator('#pause-newgame')).toHaveText('End cup');
   await alice.click('#pause-newgame');
+  await expect(alice.locator('#leavecup-cancel')).toBeFocused();
   await alice.click('#leavecup-cancel');
   await expect(alice.locator(visible('#pause-overlay'))).toBeVisible();
   expect(await page.evaluate(() => window.__series().raceIndex)).toBe(1);
@@ -303,6 +310,7 @@ test('leaving during race times keeps the lobby driving on the selected track', 
   await startRace(host, []);
   await waitForRacing(page);
   await finishHumans(page);
+  await inResults(page);
   await expect(page.locator('#results-title')).toHaveText('Race times');
   await host.click('#leavecup-btn');
   await host.click('#leavecup-confirm');
@@ -380,7 +388,7 @@ test('Random runs an endless series of drawn tracks until the host ends it', asy
   await expect(page.locator('#results-sub')).toHaveText('Random · Race 1');
   // The track caption arrives with the miniature.
   await expect(page.locator('#results-next')).toBeVisible({ timeout: 20000 });
-  await expect(alice.locator('#newgame-btn')).toHaveText('Next race ▸');
+  await expect(alice.locator('#newgame-btn')).toHaveText('Next race');
 
   await alice.click('#newgame-btn');
   await waitForRacing(page);

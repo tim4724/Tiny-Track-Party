@@ -14,7 +14,8 @@
 // because printing the new position on four phones the moment the board arrives
 // gives away the reveal the TV is still building. What stays is the half the TV
 // cannot personalise, plus the controls only this phone has.
-import { carImage, trackImage, trophyUrl } from '../shared/pitPass.js';
+import { carImage, trackImage } from '../shared/pitPass.js';
+import { cupAward } from '../shared/trackPicker.js';
 import { renderWaitNote } from './ui.js';
 import { ordinal, pointsLabel } from '../shared/format.js';
 const { ROOM_STATE } = window; // protocol.js is a classic script: the page's globals
@@ -57,6 +58,15 @@ function renderMe(data, meId, cupDone, model) {
   const order = data.order || [];
   const idx = order.findIndex((o) => o.playerId === meId);
   const me = idx < 0 ? null : order[idx];
+  // Snapshots can repeat while the board is up. Keep the same trophy until
+  // this player or the revealed cup changes, and clear it before the next race.
+  const won = cupDone && idx === 0 && !me.joining && !me.ai;
+  const cupId = won ? (data.series.cupId ?? '') : null;
+  const award = el('cup-award');
+  if ((award?.dataset.cup ?? null) !== cupId) {
+    award?.remove();
+    if (won) card.append(cupAward(cupId));
+  }
   // A phone with no car this race (spectating, or the display's own host seat)
   // has no placement to report; the TV is showing the board either way.
   card.classList.toggle('hidden', !me);
@@ -82,8 +92,7 @@ function renderMe(data, meId, cupDone, model) {
   // The cup is decided and the TV has said so: report THAT. The board arrives in
   // cup order, so the position in it is the cup finish.
   if (cupDone) {
-    card.classList.toggle('result-me--won', idx === 0);
-    if (idx === 0) card.style.setProperty('--cup-trophy', `url("${trophyUrl(data.series.cupId)}")`);
+    card.classList.toggle('result-me--won', won);
     place.textContent = ordinal(idx + 1);
     time.textContent = pointsLabel(me.points || 0);
     return;
@@ -113,7 +122,7 @@ function renderNextTrack(series) {
 // Footer: while cars are still out, a waiting note for everyone. Once the race is
 // over, the host gets "Next race" during a cup intermission and "New game"
 // otherwise; everyone else gets a note. On an intermission the host also gets
-// a ghost "New game" (#leavecup-btn), which abandons the cup and so sits behind
+// a ghost "End cup" (#leavecup-btn), which abandons the cup and so sits behind
 // a confirm (modals.js) so the board can't be tapped out of a cup by mistake. A playtest showed that leaving only through the next race's
 // pause menu reads as "there is no way out". Intermissions auto-advance, so
 // non-hosts see "starting soon" rather than a who-to-wait-on name.
@@ -137,7 +146,7 @@ function renderFoot(data, { hostPeerIndex, amHost, liveryOf, roomState }) {
     wait.classList.remove('hidden');
     wait.textContent = data.over ? 'Results coming up…' : 'Waiting for the other racers to finish…';
   } else if (amHost) {
-    btn.textContent = intermission ? 'Next race ▸' : 'New game';
+    btn.textContent = intermission ? 'Next race' : 'New game';
     btn.classList.remove('hidden');
     wait.classList.add('hidden');
   } else {
