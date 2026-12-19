@@ -96,6 +96,8 @@ Playwright drives the real display and controller pages against a local relay st
 
 `/gallery.html` is a manual preview surface for UI checks.
 
+Open `/?scenario=chain&players=3` for the automatic welcome, lobby, four races and cup podium. Each preview race finishes after eight seconds of driving, in running order. The engine scores the full field. The preview restarts after the podium. Add `&track=powder` to watch Snow Cup, or `&intro=0` to start at the grid. A track later in a cup starts the preview on that race with a fresh score.
+
 ## Artwork
 
 The finish gates and controller use the same cup drawings in `public/assets/pit-pass/trophies/`. After editing a trophy, run `node scripts/gen-cup-trophies.mjs` to rebuild the gate meshes, then `native/scripts/build-runtime-web.sh` to include them in the browser engine. Use a 200 × 200 viewBox with solid fills and simple strokes. The `data-rim` color sets the edge of the finish plate.
