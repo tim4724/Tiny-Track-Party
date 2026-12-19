@@ -11,8 +11,8 @@ import UIKit
 /// (`ttp_display_name_tags_placed`, read by `DisplayHost` right after the frame it
 /// describes); this decides nothing.
 ///
-/// **A STICKER IS DRAWN ONCE, NOT PER FRAME.** Each car's tag is rasterized into
-/// an image when its name or livery changes, and a frame only moves, scales and
+/// **A BADGE IS DRAWN ONCE, NOT PER FRAME.** Each car's badge and its pointer are
+/// rasterized when its name or livery changes, and a frame only moves, scales and
 /// fades pooled layers: Core Animation properties, no layout, no text shaping.
 ///
 /// A SUBVIEW OF THE METAL SURFACE, which puts it under the SwiftUI cell chips:
@@ -27,25 +27,30 @@ final class NameTagView: UIView {
     /// other player. From the protocol manifest's MAX_PLAYERS.
     let maxTags: Int
 
-    /// `.name-tag`'s `clamp(1.2rem, 1.56vw, 1.8rem)` against a 1920-wide
-    /// display: 1.56vw is 30, so the clamp lands on its 1.8rem ceiling — the
-    /// same reading `NameChip` takes of its own clamp (2.2rem there, 35 pt).
-    /// Like the CSS, the CLOSEST size (C++'s scale 1), 4/3 of the usual tag, so
-    /// the image is only ever scaled down.
-    private static let fontSize: CGFloat = 28.8
+    /// `.name-tag`'s 1.41vw. Like the CSS, the CLOSEST size (C++'s scale 1), so the
+    /// image is only ever scaled down.
+    private static let fontSize: CGFloat = 27.07
+    /// How far the badge's bottom edge stands above the projected point. The pointer
+    /// hangs in the gap.
+    private static let lift: CGFloat = 0.4 * fontSize
+    private static let pointer = CGSize(width: 14, height: 7)
+    /// Room around the badge for its shadow and the corners it leans out of its box.
+    private static let margin: CGFloat = 12
 
     private struct TagImage {
         let name: String
         let colorIndex: Int
-        let image: CGImage
-        let size: CGSize
-        /// The projected point, in the layer's unit coordinates: below the tail's
-        /// tip, which is why it is past 1.
-        let anchor: CGPoint
-        /// The sticker's box (the tail aside), and how far its bottom edge stands
-        /// above the projected point: what C++ measures a tag's cover against.
+        let badge: CGImage
+        let pointer: CGImage
+        /// The badge's upright box: what C++ measures a tag's cover against.
         let box: CGSize
-        let lift: CGFloat
+    }
+
+    /// One shown tag: two sprites, because a badge slides sideways to stay inside its
+    /// cell while its pointer stays on the car.
+    private struct TagLayers {
+        let badge = CALayer()
+        let pointer = CALayer()
     }
 
     /// C++ writes into this directly (`DisplayHost`); `show` says how much of it is live.
@@ -54,7 +59,7 @@ final class NameTagView: UIView {
     /// Slot i's car id, latched per scene build by `DisplayHost`.
     private var slots: [EngineIdentity] = []
     private var stickers: [EngineIdentity: TagImage] = [:]
-    private var pool: [CALayer] = []
+    private var pool: [TagLayers] = []
     /// Which car each pooled layer's image is, so a frame swaps images only on a change.
     private var shown: [EngineIdentity?] = []
     private var visible = 0
@@ -108,7 +113,7 @@ final class NameTagView: UIView {
         sizesDirty = false
         for (slot, id) in slots.enumerated() {
             guard let s = stickers[id] else { continue }
-            report(slot, Float(s.box.width / w), Float(s.box.height / h), Float(s.lift / h))
+            report(slot, Float(s.box.width / w), Float(s.box.height / h), Float(Self.lift / h))
         }
     }
 
@@ -123,89 +128,106 @@ final class NameTagView: UIView {
             let o = i * Self.stride
             let slot = Int(tags[o + 1])
             guard slot >= 0, slot < slots.count, let s = stickers[slots[slot]] else { continue }
-            let layer = placed < pool.count ? pool[placed] : grow()
+            let tag = placed < pool.count ? pool[placed] : grow()
             if shown[placed] != slots[slot] {
-                layer.contents = s.image
-                layer.bounds = CGRect(origin: .zero, size: s.size)
-                layer.anchorPoint = s.anchor
+                // Both hang off the projected point, so it is each one's anchor.
+                Self.dress(tag.badge, s.badge, CGSize(width: s.box.width + 2 * Self.margin,
+                                                      height: s.box.height + 2 * Self.margin),
+                           bottom: Self.lift - Self.margin)
+                Self.dress(tag.pointer, s.pointer, Self.pointer, bottom: Self.lift - Self.pointer.height)
                 shown[placed] = slots[slot]
             }
-            layer.position = CGPoint(x: CGFloat(tags[o + 2] + tags[o + 6]) * w, y: CGFloat(tags[o + 3]) * h)
+            let x = CGFloat(tags[o + 2]) * w, y = CGFloat(tags[o + 3]) * h
             let k = CGFloat(tags[o + 4])
-            layer.setAffineTransform(CGAffineTransform(scaleX: k, y: k))
-            layer.opacity = tags[o + 5]
-            if placed >= visible { layer.isHidden = false }
+            // The slide in whole points of the unscaled tag, as the web rounds it.
+            let slide = (CGFloat(tags[o + 6]) * w / k).rounded() * k
+            tag.badge.position = CGPoint(x: x + slide, y: y)
+            tag.pointer.position = CGPoint(x: x, y: y)
+            for layer in [tag.badge, tag.pointer] {
+                layer.setAffineTransform(CGAffineTransform(scaleX: k, y: k))
+                layer.opacity = tags[o + 5]
+                if placed >= visible { layer.isHidden = false }
+            }
             placed += 1
         }
-        for j in placed..<max(placed, visible) { pool[j].isHidden = true }
+        for j in placed..<max(placed, visible) {
+            pool[j].badge.isHidden = true
+            pool[j].pointer.isHidden = true
+        }
         visible = placed
         CATransaction.commit()
     }
 
-    private func grow() -> CALayer {
-        let l = CALayer()
-        l.contentsScale = window?.screen.scale ?? UIScreen.main.scale
-        l.isHidden = true
-        // In paint order: C++ lists a cell's tags far to near, so a later layer
-        // is a nearer car and belongs on top.
-        layer.addSublayer(l)
-        pool.append(l)
+    private func grow() -> TagLayers {
+        let tag = TagLayers()
+        // In paint order: C++ lists a cell's tags far to near, so a later pair is a
+        // nearer car and belongs on top.
+        for l in [tag.badge, tag.pointer] {
+            l.contentsScale = window?.screen.scale ?? UIScreen.main.scale
+            l.isHidden = true
+            layer.addSublayer(l)
+        }
+        pool.append(tag)
         shown.append(nil)
-        return l
+        return tag
     }
 
-    /// `.name-tag` and its tail, drawn once: a livery PILL with white semibold
-    /// type, no outline, no shadow, no tilt — the Toy Box keeps the tags solid on
-    /// purpose (whose car is whose) and flat like everything else. The box is the
-    /// CSS box, `padding: 0.14em 0.55em 0.18em` round a line-height-1 line. The
-    /// tail is one livery triangle, `0.6em + 2b` wide and `0.3em + b` tall
-    /// (`b` the old outline, 2px at the closest size), tucked a point under the
-    /// pill so no seam shows, its tip flattened like every corner here.
+    /// `bottom`: how far the image's lower edge stands above the projected point.
+    private static func dress(_ layer: CALayer, _ image: CGImage, _ size: CGSize, bottom: CGFloat) {
+        layer.contents = image
+        layer.bounds = CGRect(origin: .zero, size: size)
+        layer.anchorPoint = CGPoint(x: 0.5, y: 1 + bottom / size.height)
+    }
+
+    /// `.name-tag`: the HUD plate's badge at the tag's size (`.driver-badge`, padding
+    /// .28em .53em), with the one shadow on this screen, and the pointer under it.
     private static func draw(name: String, colorIndex: Int) -> TagImage {
         let em = fontSize
-        let b: CGFloat = 2 * 4 / 3
-        let font = Fonts.uiDisplay(em, weight: .semibold)
-        let attrs: [NSAttributedString.Key: Any] = [.font: font, .foregroundColor: UIColor.white]
-        let text = name as NSString
-        let textW = ceil(text.size(withAttributes: attrs).width)
+        let font = Fonts.uiPit(em, 1000)
+        let cut = NSMutableParagraphStyle()
+        cut.lineBreakMode = .byTruncatingTail
+        let attrs: [NSAttributedString.Key: Any] = [
+            .font: font, .foregroundColor: Tokens.pit.uiRole("badge-ink"), .paragraphStyle: cut
+        ]
+        let text = (name.isEmpty ? Copy.racer : name) as NSString
+        let pad = CGSize(width: 0.53 * em, height: 0.28 * em)
+        let textW = min(text.size(withAttributes: attrs).width, 11 * em - 2 * pad.width)
+        let box = CGSize(width: textW + 2 * pad.width, height: em + 2 * pad.height)
+        let fill = Tokens.pit.uiTint("driverFill", colorIndex)
 
-        let boxW = textW + 1.1 * em
-        let boxH = em * 1.32
-        let tailTop = boxH - 1
-        let tailH = 0.3 * em + b
-        let tailW = 0.6 * em + 2 * b
-        let canvas = CGSize(width: boxW, height: tailTop + tailH)
-
-        let livery = Tokens.uiCar(colorIndex)
         let format = UIGraphicsImageRendererFormat()
         format.scale = UIScreen.main.scale
         format.opaque = false
-        let image = UIGraphicsImageRenderer(size: canvas, format: format).image { _ in
-            livery.setFill()
-            UIBezierPath(roundedRect: CGRect(x: 0, y: 0, width: boxW, height: boxH),
-                         cornerRadius: boxH / 2).fill()
-
-            // `clip-path: polygon(0 0, 100% 0, 54% 92%, 46% 92%)`.
-            let x0 = (boxW - tailW) / 2
-            let p = UIBezierPath()
-            p.move(to: CGPoint(x: x0, y: tailTop))
-            p.addLine(to: CGPoint(x: x0 + tailW, y: tailTop))
-            p.addLine(to: CGPoint(x: x0 + 0.54 * tailW, y: tailTop + 0.92 * tailH))
-            p.addLine(to: CGPoint(x: x0 + 0.46 * tailW, y: tailTop + 0.92 * tailH))
-            p.close()
-            p.fill()
-
-            // Centred on the line box the CSS lays out: one em tall, the glyphs'
-            // ascender-to-descender span centred inside it.
-            let lineTop = 0.14 * em
-            let glyphH = font.ascender - font.descender
-            text.draw(at: CGPoint(x: 0.55 * em, y: lineTop + (em - glyphH) / 2), withAttributes: attrs)
+        let canvas = CGSize(width: box.width + 2 * margin, height: box.height + 2 * margin)
+        let badge = UIGraphicsImageRenderer(size: canvas, format: format).image { ctx in
+            let cg = ctx.cgContext
+            cg.translateBy(x: canvas.width / 2, y: canvas.height / 2)
+            cg.concatenate(CGAffineTransform(a: 1, b: 0, c: tan(-7 * .pi / 180), d: 1, tx: 0, ty: 0))
+            cg.translateBy(x: -box.width / 2, y: -box.height / 2)
+            cg.saveGState()
+            cg.setShadow(offset: CGSize(width: 0, height: 0.1 * em), blur: 0.25 * em,
+                         color: Tokens.pit.uiRole("tag-shadow").cgColor)
+            fill.setFill()
+            UIBezierPath(roundedRect: CGRect(origin: .zero, size: box), cornerRadius: 0.44 * em).fill()
+            cg.restoreGState()
+            // The baseline where `PitText` puts it.
+            let ascent = (1.011 * em).rounded(), descent = (0.353 * em).rounded()
+            let baseline = pad.height + ((em - ascent - descent) / 2).rounded(.down) + ascent
+            text.draw(with: CGRect(x: pad.width, y: baseline - font.ascender,
+                                   width: ceil(textW), height: font.lineHeight + 1),
+                      options: [.usesLineFragmentOrigin, .truncatesLastVisibleLine],
+                      attributes: attrs, context: nil)
         }
-        // Stage._paintNameTags: the box's bottom sits 0.4em above the projected
-        // point, which leaves the tail's tip just clear of the car.
-        let anchorY = (boxH + 0.4 * em) / canvas.height
-        return TagImage(name: name, colorIndex: colorIndex, image: image.cgImage!, size: canvas,
-                        anchor: CGPoint(x: 0.5, y: anchorY), box: CGSize(width: boxW, height: boxH),
-                        lift: 0.4 * em)
+        let tip = UIGraphicsImageRenderer(size: pointer, format: format).image { _ in
+            let p = UIBezierPath()
+            p.move(to: .zero)
+            p.addLine(to: CGPoint(x: pointer.width, y: 0))
+            p.addLine(to: CGPoint(x: pointer.width / 2, y: pointer.height))
+            p.close()
+            fill.setFill()
+            p.fill()
+        }
+        return TagImage(name: name, colorIndex: colorIndex, badge: badge.cgImage!, pointer: tip.cgImage!,
+                        box: box)
     }
 }

@@ -101,10 +101,10 @@ struct ItemIcon: View {
 
     /// The square every variant is rasterized to, and it is a SIZE rather than a
     /// resolution: tvOS lays out in 1920x1080 POINTS whatever the box outputs,
-    /// so the panel does not change what the icon needs. The slot is 152 points
-    /// with a 15% inset — about 106, or 212 pixels at `nativeScale` 2 on a 4K
-    /// box — and the landing pop scales it 1.8x, so the largest the bitmap is
-    /// ever asked to fill is ~380. 512 covers that with room to spare.
+    /// so the panel does not change what the icon needs. It is drawn at 112 points,
+    /// 224 pixels at `nativeScale` 2 on a 4K box, and the landing pop scales it
+    /// 1.8x, so the largest the bitmap is ever asked to fill is ~400. 512 covers
+    /// that with room to spare.
     ///
     /// It is also the ceiling worth paying: each of these is a megabyte of
     /// RGBA, and the warm below holds one per variant for the life of the
