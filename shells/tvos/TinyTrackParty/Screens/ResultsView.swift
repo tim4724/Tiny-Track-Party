@@ -68,6 +68,15 @@ struct RaceResultsView: View {
     /// `onSettled`.
     let onSettled: () -> Void
 
+    /// `view` apart from `state`, whose own is already nil while this one fades out.
+    init(view: GameState.ResultsView, state: GameState, game: GameCoordinator) {
+        self.view = view
+        intermissionSecs = state.intermissionSecs
+        onNextRace = { game.advanceSeriesRace() }
+        onNewGame = { game.returnToLobby() }
+        onSettled = { game.settleStandings() }
+    }
+
     /// Phase 2 is up. A single-race board has one phase and opens already there.
     @State private var standings = false
     /// How much of each row's "+N" has moved into its total, 0...1.

@@ -42,6 +42,13 @@ struct CountdownView: View {
     /// screen.
     let cells: [(rect: CGRect, safe: CGRect)]
 
+    init(state: GameState, game: GameCoordinator) {
+        text = state.countdown
+        steps = game.proto.countdownSeconds
+        cupRace = state.countdownCupRace
+        cells = state.cells.map { ($0.rect, $0.safeRect) }
+    }
+
     /// `display.css`'s `--light`: one light's diameter as a fraction of the
     /// cell's height. Everything else on the strip is a multiple of it: GO's
     /// width, the gap, the padding, the type, and the lit beat's size up.
@@ -162,6 +169,11 @@ struct PauseOverlay: View {
     /// Quit to the lobby. A mid-race quit, and it cancels a cup too — which is
     /// `ttp_race_return_json`'s answer to make, not this view's.
     let onNewGame: () -> Void
+
+    init(state: GameState, game: GameCoordinator) {
+        onContinue = { game.resumeRace() }
+        onNewGame = { game.returnToLobby() }
+    }
 
     private enum Control: Hashable { case resume, quit }
     @FocusState private var focus: Control?

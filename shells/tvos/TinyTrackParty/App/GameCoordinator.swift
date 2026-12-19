@@ -47,9 +47,15 @@ final class GameCoordinator: ObservableObject {
     /// Which reconnect cards actually attached, so the diff has a previous.
     var shownReconnectIds: Set<EngineIdentity> = []
     /// The cars in the scene, roster order. Every write re-dresses the name tags,
-    /// which is what keeps a rename or a re-pick on them without a frame-path read.
+    /// which is what keeps a rename or a re-pick on them without a frame-path read,
+    /// and republishes the boards' car pictures.
     var sceneCars: [SceneCar] = [] {
-        didSet { display.nameTags.setField(sceneCars) }
+        didSet {
+            display.nameTags.setField(sceneCars)
+            let cars = Dictionary(sceneCars.compactMap { car in car.carIndex.map { (car.id.json, $0) } },
+                                  uniquingKeysWith: { first, _ in first })
+            if cars != state.carIndexes { state.carIndexes = cars }
+        }
     }
     /// The claim URL each reconnecting seat's card shows. Composed in C++
     /// (`ttp_net_claim_url`); only the QR bitmap is per-platform.
@@ -106,7 +112,14 @@ final class GameCoordinator: ObservableObject {
     /// The circuit the next race builds and the current scene shows. Held here
     /// rather than read back from the display, because the pick exists before a
     /// scene does (the lobby names a track, then stages it).
-    var trackId: String = ""
+    var trackId: String = "" {
+        didSet {
+            let track = tracks[trackId]
+            if track != state.raceTrack { state.raceTrack = track }
+        }
+    }
+    /// The catalogue's circuits by id, read once at boot: names do not change.
+    var tracks: [String: GameState.Track] = [:]
     /// The circuit the LOBBY PICTURE is showing. The race still launches
     /// `trackId` — race 1 of the pick. Empty falls back to `trackId`, which
     /// is how a harness that assigns `trackId` directly keeps its scene.
@@ -124,7 +137,6 @@ final class GameCoordinator: ObservableObject {
     var resultsTask: Task<Void, Never>?
     var intermissionTask: Task<Void, Never>?
     var intermissionTicker: Task<Void, Never>?
-    var intermissionDeadline: Double = 0
 
     // MARK: - Boot
 
@@ -220,7 +232,14 @@ final class GameCoordinator: ObservableObject {
         // The mini-map field tints, off the same rows. Still authored values, but
         // the catalogue is where they are authoritative — see `Schematic.cupColor`,
         // which used to keep a hand-copied second spelling of the five.
-        Schematic.installCupColors(catalogue["cups"] as? [[String: Any]] ?? [])
+        let cups = catalogue["cups"] as? [[String: Any]] ?? []
+        Schematic.installCupColors(cups)
+        for row in catalogue["catalog"] as? [[String: Any]] ?? [] {
+            guard let id = row["id"] as? String else { continue }
+            let cup = cups.first { $0["id"] as? String == row["cup"] as? String }
+            tracks[id] = GameState.Track(id: id, name: row["name"] as? String ?? "",
+                                         cupName: cup?["name"] as? String)
+        }
 
         // No `personas` key: absent asks for libttp-sim's own table (the single
         // source), so boot hands over nothing it read back.

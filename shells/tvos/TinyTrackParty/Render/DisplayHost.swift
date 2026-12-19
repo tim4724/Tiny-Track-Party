@@ -145,6 +145,11 @@ final class DisplayHost {
         return v
     }()
 
+    /// The map panel's dots, for `RacePanel` to place over its map.
+    let mapDots = MapDotsView()
+    /// One HUD tick of them: 4 floats a dot, at most one per player.
+    private lazy var mapStep = [Float](repeating: 0, count: maxPlayers * 4)
+
     // MARK: - The adaptive render scale
 
     // THE BUFFER IS NOT THE PANEL. `ttp/render_scale.h` decides how big it
@@ -344,6 +349,11 @@ final class DisplayHost {
         // rather than cornered; the lobby left it for the same reason.
         ttp_display_safe_insets(Float(Tokens.number("safe-frac-x")),
                                 Float(Tokens.number("safe-frac-y")))
+        // The lobby's window, top right under its chrome, and the ground of the
+        // three-player map panel. The renderer keeps both for the life of the display.
+        let window = Float(Tokens.pit.number("preview-scale"))
+        ttp_display_stage(1 - window, 0, window, window)
+        ttp_display_spare_fill(Self.rgb(Tokens.pit.uiRole("paper")))
         flushPendingAssets()
         // Re-push every latched value that arrived before the surface existed.
         // The ABI is a safe no-op with no display (ttp_abi.h), which cuts both
@@ -372,6 +382,13 @@ final class DisplayHost {
         // `-ttpDetail` asks. Before the first build, which meshes it.
         print("[ttp] detail tier \(TTP.strOrEmpty(ttp_display_detail(PartyNet.pbPlatform, Self.detailAsk)))")
         applyFeaturePin()
+    }
+
+    /// 0xRRGGBB, as the ABI takes a colour.
+    private static func rgb(_ color: UIColor) -> UInt32 {
+        var r: CGFloat = 0, g: CGFloat = 0, b: CGFloat = 0
+        color.getRed(&r, green: &g, blue: &b, alpha: nil)
+        return [r, g, b].reduce(0) { $0 << 8 | UInt32(($1 * 255).rounded()) }
     }
 
     /// The ablation mask, where a scene can be sure to exist. See `featurePin`.
@@ -757,7 +774,7 @@ final class DisplayHost {
             // share of that box covered. Lands next frame.
             tags.reportSizes { slot, w, h, lift in ttp_display_name_tag_size(Int32(slot), w, h, lift) }
             let n = Self.tagsOff ? 0 : tags.tags.withUnsafeMutableBufferPointer {
-                Int(ttp_display_name_tags($0.baseAddress, Int32(tags.maxTags)))
+                Int(ttp_display_name_tags_placed($0.baseAddress, Int32(tags.maxTags)))
             }
             tags.show(n)
         }
@@ -1097,6 +1114,23 @@ final class DisplayHost {
                           safe: CGRect(x: sx, y: sy, width: sw2, height: sh2)))
         }
         return rects
+    }
+
+    /// The free tile of a three-player grid in POINTS, `cellRects`' units, or nil
+    /// when the grid has none.
+    func spareRect() -> CGRect? {
+        var r = [Float](repeating: 0, count: 4)
+        guard ttp_display_spare_rect(&r, 1) == 1 else { return nil }
+        let vw = surface.bounds.width, vh = surface.bounds.height
+        return CGRect(x: CGFloat(r[0]) * vw, y: CGFloat(r[1]) * vh,
+                      width: CGFloat(r[2]) * vw, height: CGFloat(r[3]) * vh)
+    }
+
+    /// Move the map panel's dots by one HUD tick. NOT A READ: the engine keeps
+    /// where each dot was, so this runs once a tick and nowhere else.
+    func stepMap() {
+        let n = Int(ttp_display_map_step(&mapStep, Int32(maxPlayers)))
+        mapDots.show(mapStep, n)
     }
 
     /// What the HUD says, per roster slot: the six values the shell used to pull

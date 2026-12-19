@@ -271,6 +271,7 @@ extension GameCoordinator {
         previewTrackId = trackId
         previewIndex = 0
         previewShownMs = 0
+        refreshCupSlot()
         sceneCars = []
         // Nor is the race released under a demo that builds: its build takes the
         // still off the race's last picture, and a released scene has none to give.
@@ -354,6 +355,7 @@ extension GameCoordinator {
     /// than a blank one, which is the whole reason the live form answers null
     /// instead of an empty board.
     func showResults() {
+        state.nextTrackId = TTP.obj(ttp_race_series_state_json(net.roomHandle))["nextTrack"] as? String
         state.results = GameState.ResultsView(TTP.obj(ttp_ui_results_view_live_json(
             net.roomHandle, ttp_race_intermission_ms())))
     }
@@ -389,7 +391,7 @@ extension GameCoordinator {
 
     func armIntermission(ms: Double, deadline: Double) {
         clearIntermission()
-        intermissionDeadline = deadline
+        state.intermissionDeadline = deadline
         intermissionTask = Task { @MainActor in
             try? await Task.sleep(nanoseconds: UInt64(ms * 1_000_000))
             guard !Task.isCancelled else { return }
@@ -401,7 +403,7 @@ extension GameCoordinator {
         intermissionTicker = Task { @MainActor in
             while !Task.isCancelled {
                 // Written only on a change: every write re-evaluates the board.
-                let secs = Int(ttp_ui_intermission_secs(self.intermissionDeadline, self.nowMs()))
+                let secs = Int(ttp_ui_intermission_secs(deadline, self.nowMs()))
                 if secs != self.state.intermissionSecs { self.state.intermissionSecs = secs }
                 try? await Task.sleep(nanoseconds: 500_000_000)
             }
@@ -421,6 +423,7 @@ extension GameCoordinator {
         intermissionTask = nil
         intermissionTicker = nil
         if state.intermissionSecs != nil { state.intermissionSecs = nil }
+        if state.intermissionDeadline != nil { state.intermissionDeadline = nil }
     }
 }
 

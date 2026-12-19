@@ -62,6 +62,13 @@ struct RaceHUDView: View {
     /// `GameState.itemReadyTick`, threaded the same way for the same reason.
     let itemReadyTick: [EngineIdentity: Int]
 
+    init(state: GameState, game: GameCoordinator) {
+        cells = state.cells
+        boostAccent = state.boostAccent
+        itemPickupTick = state.itemPickupTick
+        itemReadyTick = state.itemReadyTick
+    }
+
     var body: some View {
         ZStack(alignment: .topLeading) {
             ForEach(cells) {

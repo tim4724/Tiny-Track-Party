@@ -352,6 +352,9 @@ extension GameCoordinator {
         // Nearly every tick repaints what is already up (a place or a lap moves
         // a few times a lap), so only a change is published.
         if cells != state.cells { state.cells = cells }
+        let spare = display.spareRect()
+        if spare != state.spareRect { state.spareRect = spare }
+        if spare != nil { display.stepMap() }
     }
 
     /// Relight a (re)joining phone's held item, once.

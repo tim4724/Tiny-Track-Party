@@ -299,6 +299,8 @@ struct RootView: View {
         await Scenarios.settle(id, to: game)
         Scenarios.ready = true
         shotReady = true
+        // For a `simctl launch --console-pty` loop, which cannot see the identifier.
+        print("[ttp] scenario ready \(id)")
     }
 
     // MARK: - The lobby, and the only thing the remote can push
@@ -343,13 +345,9 @@ struct RootView: View {
             // the new scene's cells, it would sit over the old one's picture.
             // An opacity rather than an insertion, since none of it takes focus.
             Group {
-                RaceHUDView(cells: state.cells, boostAccent: state.boostAccent,
-                            itemPickupTick: state.itemPickupTick,
-                            itemReadyTick: state.itemReadyTick)
-
-                CountdownView(text: state.countdown, steps: game.proto.countdownSeconds,
-                              cupRace: state.countdownCupRace,
-                              cells: state.cells.map { ($0.rect, $0.safeRect) })
+                RacePanel(state: state, game: game)
+                RaceHUDView(state: state, game: game)
+                CountdownView(state: state, game: game)
             }
             // And it goes under the results board, whose frost has no blur to
             // dissolve it in.
@@ -357,17 +355,12 @@ struct RootView: View {
             .animation(.easeOut(duration: 0.25), value: state.stillUp)
 
             if let results = state.results {
-                RaceResultsView(view: results,
-                                intermissionSecs: state.intermissionSecs,
-                                onNextRace: { game.advanceSeriesRace() },
-                                onNewGame: { game.returnToLobby() },
-                                onSettled: { game.settleStandings() })
+                RaceResultsView(view: results, state: state, game: game)
                     .transition(.opacity)
             }
 
             if state.paused {
-                PauseOverlay(onContinue: { setPaused(false) },
-                             onNewGame: { game.returnToLobby() })
+                PauseOverlay(state: state, game: game)
                     .transition(.opacity)
             } else if state.results == nil {
                 raceFocusPark

@@ -93,6 +93,14 @@ final class GameState: ObservableObject {
     /// tour stay undrawn.
     @Published var cupSlot: CupSlot?
 
+    /// `ttp_ui_shelf_mark_room_json`: the cup shelf's marked row and the track
+    /// name under it. Both nil with no pick, for random and for the tour.
+    struct ShelfMark: Equatable {
+        var current: String?
+        var subtitle: String?
+    }
+    @Published var shelfMark = ShelfMark()
+
     struct CupSlot: Equatable {
         let nameKey: String     // "random" | "cup" | "track" | "tour"
         let name: String?
@@ -244,6 +252,20 @@ final class GameState: ObservableObject {
         var id: Int { index }
     }
 
+    /// The free tile of a three-player grid in points, where the map panel goes;
+    /// nil at any other count. The panel's dots never pass through here: they
+    /// move every HUD tick, so `DisplayHost.stepMap` moves their layers.
+    @Published var spareRect: CGRect?
+
+    /// The circuit of the race (`GameCoordinator.trackId`), as the pause band, the
+    /// map panel and a single race's board name it.
+    struct Track: Equatable {
+        let id: String
+        let name: String
+        let cupName: String?
+    }
+    @Published var raceTrack: Track?
+
     /// "3" / "2" / "1" / "GO!" / nil.
     @Published var countdown: String?
     /// The cup line under the start lights, nil outside a cup. `final` is a
@@ -347,6 +369,21 @@ final class GameState: ObservableObject {
             let kind: String?
         }
     }
+
+    /// Which car each board row drove, by `ResultsView.Row.id`: the board carries
+    /// no car, so this is the scene's own roster. No entry, no picture.
+    @Published var carIndexes: [String: Int] = [:]
+
+    /// The circuit a cup board's "next race" picture shows, nil with none to come.
+    @Published var nextTrackId: String?
+
+    /// When the next race starts by itself, in `GameCoordinator.nowMs()`'s clock:
+    /// the deadline the phones were told. Nil outside an intermission.
+    @Published var intermissionDeadline: Double?
+
+    /// Screenshot harness only: a cup board stays on its first beat, the race's
+    /// own rows.
+    @Published var boardHold = false
 
     /// Seconds left on the intermission, re-read from `ttp_ui_intermission_secs`
     /// every 500 ms rather than counted down locally.

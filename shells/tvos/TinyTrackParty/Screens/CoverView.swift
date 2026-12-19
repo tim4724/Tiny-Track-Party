@@ -31,11 +31,11 @@ struct CoverView: View {
     var body: some View {
         if cover == "boot" {
             ZStack {
-                // Opaque, and the app's own paper rather than a clear layer: the
+                // Opaque, and Pit Pass's own paper rather than a clear layer: the
                 // whole job is to not depend on whatever is behind it having
                 // drawn yet. It is also the launch image's own background, so a
                 // missing file degrades to the right colour rather than to black.
-                Tokens.paper.ignoresSafeArea()
+                Tokens.pit.paper.ignoresSafeArea()
                 // THE LAUNCH IMAGE ITSELF, not a live re-render of the wordmark.
                 //
                 // tvOS dismisses its launch image the instant the window is

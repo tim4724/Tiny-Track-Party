@@ -8,7 +8,7 @@ import UIKit
 /// **THE ONE PER-FRAME CHROME, and it is not SwiftUI.** A tag rides a moving car,
 /// so it moves on every presented frame; re-laying a SwiftUI tree at 60 Hz is the
 /// churn `DisplayHost` exists to avoid. WHERE each tag goes is C++'s
-/// (`ttp_display_name_tags`, read by `DisplayHost` right after the frame it
+/// (`ttp_display_name_tags_placed`, read by `DisplayHost` right after the frame it
 /// describes); this decides nothing.
 ///
 /// **A STICKER IS DRAWN ONCE, NOT PER FRAME.** Each car's tag is rasterized into
@@ -21,8 +21,8 @@ import UIKit
 /// frame it was read off (user decision: simple, and never blocking the loop).
 final class NameTagView: UIView {
 
-    /// Floats per tag in `ttp_display_name_tags`' answer (`ttp_display.h`).
-    static let stride = 6
+    /// Floats per tag in `ttp_display_name_tags_placed`' answer (`ttp_display.h`).
+    static let stride = 7
     /// The most tags a frame can hold: one cell per player, each naming every
     /// other player. From the protocol manifest's MAX_PLAYERS.
     let maxTags: Int
@@ -130,7 +130,7 @@ final class NameTagView: UIView {
                 layer.anchorPoint = s.anchor
                 shown[placed] = slots[slot]
             }
-            layer.position = CGPoint(x: CGFloat(tags[o + 2]) * w, y: CGFloat(tags[o + 3]) * h)
+            layer.position = CGPoint(x: CGFloat(tags[o + 2] + tags[o + 6]) * w, y: CGFloat(tags[o + 3]) * h)
             let k = CGFloat(tags[o + 4])
             layer.setAffineTransform(CGAffineTransform(scaleX: k, y: k))
             layer.opacity = tags[o + 5]
