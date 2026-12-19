@@ -1,12 +1,13 @@
 # scripts/ — the bakes
 
-Everything here that makes a picture obeys one principle: **render the real thing
-offline and commit the pixels.** Nothing draws a picture *of* the game. The
-wordmark renders through the shipping `theme.css`; the cues render through the
-shipping AudioWorklet; the shelf art is a screenshot of the actual renderer; the
-schematics are projected by the actual wasm. That is why the outputs can be
-trusted, and it is not negotiable — a hand-traced twin of any of them is a second
-source that moves when the first one does not.
+Render gameplay captures with the shipping renderer and commit the pixels.
+Use the shipping AudioWorklet for cues and project schematics with the game wasm.
+
+Pit Pass uses illustrated art for the launcher, banners and menus. The brand
+bake combines Blender car portraits with a painted snow course. The menu
+bake stages the toy kit on miniature platforms and exports the shared
+wordmark. See [the artwork workflow](ui-pass/README.md) for the sources and
+commands. The offline design studies stay separate from the live game.
 
 ## Driving a browser: use `lib/capture.mjs`
 

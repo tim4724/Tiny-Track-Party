@@ -206,6 +206,37 @@ def grid_car(i, right=False, spin=False):
                     '-background','none','-quality','92',
                     str(out/(cars[i]+'.strip.webp'))],check=True)
 
+def launcher():
+    # Keep these low-angle portraits outside public/. Only the composed
+    # launcher images ship. The normal icon bake needs no Blender install.
+    import subprocess
+    target = root / 'scripts/ui-pass/launcher'
+    if not draft:
+        target.mkdir(exist_ok=True)
+    samples = scene.cycles.samples
+    scene.cycles.samples = min(12, samples)
+    scene.render.image_settings.file_format = 'PNG'
+    for i, yaw, distance, elevation, lens, aim in [
+            (1, 144, 2.68, .78, 35, .3), (2, 149, 2.6, 1.03, 34, .38)]:
+        reset('f4f9ff', .76)
+        light((-3,-4,6), (0,0,.4), 4, 410, 'fffbef')
+        light((4,2,5), (0,0,.4), 4, 370, 'dcefff')
+        light((-1,3,2), (0,0,.25), 3, 140, 'fff9ee')
+        body = toy(cars[i], 0, 0, 0, 1.8, yaw, menu_car=True)
+        for obj in body.children_recursive:
+            for slot in obj.material_slots:
+                bsdf = slot.material.node_tree.nodes.get('Principled BSDF')
+                bsdf.inputs['Roughness'].default_value = .68
+                bsdf.inputs['Specular IOR Level'].default_value = .14
+        camera((0,-distance,elevation), (0,0,aim), lens=lens)
+        name = 'launcher-' + cars[i]
+        render(name, 1280, 1280)
+        if not draft:
+            subprocess.run(['magick', str(out / (name+'.png')), '-trim', '+repage',
+                            '-define', 'webp:lossless=true', str(target / (cars[i]+'.webp'))], check=True)
+    scene.cycles.samples = samples
+    scene.render.image_settings.file_format = 'WEBP'
+
 # A swept toy track with paired kerbs, edge lights and old tyre marks.
 def road(night):
     def curve(y):
@@ -527,6 +558,7 @@ def rostrum():
     render('rostrum',2560,1032)
 
 jobs = {'day': lambda:poster(False), 'night':lambda:poster(True), 'boulevard':lambda:poster(True,True), 'trophy':trophy, 'rostrum':rostrum}
+jobs['launcher'] = launcher
 for n in range(4):
     jobs['car'+str(n)] = lambda i=n: car(i)
     jobs['spin'+str(n)] = lambda i=n: grid_car(i,spin=True)

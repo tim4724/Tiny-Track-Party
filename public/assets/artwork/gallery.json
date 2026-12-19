@@ -26,7 +26,13 @@
     "helix-race-lobby-b9e8a3e7",
     "tangle-monster-trackside-c3a4fdf1",
     "gulch-split-chase-4p-f0ed72f3",
-    "flurry-split-chase-4p-9c4f0e14"
+    "flurry-split-chase-4p-9c4f0e14",
+    "cove-sprint",
+    "flurry-curve",
+    "tangle-dash",
+    "crag-descent",
+    "skysnake-grid",
+    "riptide-four-way"
   ],
   "screenshots": [
     {
@@ -282,6 +288,36 @@
         "camera": "chase"
       },
       "generatorVersion": 4
+    },
+    {
+      "id": "cove-sprint",
+      "title": "Bolt on the coast",
+      "subtitle": "Cove"
+    },
+    {
+      "id": "flurry-curve",
+      "title": "Through the snow",
+      "subtitle": "Flurry"
+    },
+    {
+      "id": "tangle-dash",
+      "title": "Dash takes the lead",
+      "subtitle": "Tangle"
+    },
+    {
+      "id": "crag-descent",
+      "title": "Down the canyon",
+      "subtitle": "Crag"
+    },
+    {
+      "id": "skysnake-grid",
+      "title": "Off the starting grid",
+      "subtitle": "Skysnake"
+    },
+    {
+      "id": "riptide-four-way",
+      "title": "Four phones, one screen",
+      "subtitle": "Riptide · Four-way split screen"
     }
   ]
 }

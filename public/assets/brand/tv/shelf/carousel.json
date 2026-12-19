@@ -2,37 +2,37 @@
   "items": [
     {
       "id": "cup-beach",
-      "source": "driftwood-driftwood-forts-rear-2fea13e8",
+      "source": "cove-sprint",
       "context": "Grand Prix",
       "title": "Beach Cup"
     },
     {
       "id": "cup-snow",
-      "source": "avalanche-avalanche-debris-lobe-trackside-6ba218bf",
+      "source": "flurry-curve",
       "context": "Grand Prix",
       "title": "Snow Cup"
     },
     {
       "id": "cup-backyard",
-      "source": "tangle-monster-trackside-c3a4fdf1",
+      "source": "tangle-dash",
       "context": "Grand Prix",
       "title": "Backyard Cup"
     },
     {
       "id": "cup-canyon",
-      "source": "crag-loading-chute-head-on-d1583e8d",
+      "source": "crag-descent",
       "context": "Grand Prix",
       "title": "Canyon Cup"
     },
     {
       "id": "cup-playroom",
-      "source": "skysnake-snake-jaws-rear-e9805887",
+      "source": "skysnake-grid",
       "context": "Grand Prix",
       "title": "Playroom Cup"
     },
     {
       "id": "split",
-      "source": "four-way",
+      "source": "riptide-four-way",
       "context": "Up to four players",
       "title": "Four phones, one screen"
     },

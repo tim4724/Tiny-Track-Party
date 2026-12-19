@@ -1,6 +1,7 @@
 // Generate the tvOS Top Shelf and web landing assets from saved gallery JPEGs.
 // npm run bake:shelf -- --only cup-canyon,split
 import path from 'node:path';
+import { captureBrandScenes } from './lib/brand-scenes.mjs';
 import fs from 'node:fs';
 import { ROOT, args as parseArgs, launchBrowser, encode } from './lib/capture.mjs';
 import {
@@ -25,6 +26,7 @@ async function main() {
   const only = typeof args.only === 'string' ? new Set(args.only.split(',')) : null;
   const frames = SHELF_FRAMES.filter(({ id }) => !only || only.has(id));
   if (only && frames.length !== only.size) throw new Error('Unknown Top Shelf slot in --only');
+  if (args.capture) await captureBrandScenes(galleryDir, frames.map(frame => frame.source));
 
   const { selected } = JSON.parse(fs.readFileSync(path.join(galleryDir, 'gallery.json'), 'utf8'));
   const selection = new Set(selected);
