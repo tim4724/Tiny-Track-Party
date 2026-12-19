@@ -434,6 +434,11 @@ extension GameCoordinator {
     /// endFlourish() drops the hold, freezes the picture and resolves whatever
     /// is left, and the sim's own _raceEnd lands the board.
     func armResults(ms: Double) {
+        // The board opens on the winner's car: decode it while the flourish runs.
+        if let lead = display.hud().first(where: { $0.place == 1 }),
+           let car = sceneCars[safe: lead.slot]?.carIndex, let model = proto.carModels[safe: car % proto.carModels.count] {
+            Task.detached { _ = PitArt.car("pit-pass/\(model).webp", width: RaceResultsView.featureWidth) }
+        }
         resultsTask?.cancel()
         resultsTask = Task { @MainActor in
             try? await Task.sleep(nanoseconds: UInt64(ms * 1_000_000))

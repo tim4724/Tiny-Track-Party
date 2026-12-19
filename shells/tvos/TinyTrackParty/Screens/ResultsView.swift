@@ -88,7 +88,7 @@ struct RaceResultsView: View {
         ZStack(alignment: .topLeading) {
             Tokens.pit.paper
             if podium {
-                Podium(view: view, still: still, trophy: trophy)
+                Podium(view: view, still: { still($0, width: $1) }, trophy: trophy)
             } else {
                 heading.frame(width: 734.8).offset(x: 105.6)
                 list.offset(x: 943, y: 108)
@@ -108,6 +108,7 @@ struct RaceResultsView: View {
         // nothing here moves: without this the button got the remote most of a second late.
         .onAppear { focus = .primary }
         .task(id: view) { await runPhases() }
+        .onDisappear { PitArt.releaseBoards() }
     }
 
     // MARK: - The beats
@@ -136,13 +137,15 @@ struct RaceResultsView: View {
         guard view.twoPhase, !hold else { return }
 
         guard await sleep(ms: view.racePhaseMs) else { return }
-        // Decoded while nothing moves, not in the cut's one frame.
-        if view.podium {
-            view.listRows.forEach { _ = still($0) }
-            _ = trophy
-        } else {
-            _ = nextTrackId.flatMap(PitArt.trackFeature)
-        }
+        // Ahead of the cut's one frame.
+        await Task.detached(priority: .userInitiated) {
+            if view.podium {
+                view.listRows.forEach { row in row.medal.map { _ = still(row, width: Podium.carWidth($0)) } }
+                _ = trophy
+            } else {
+                _ = nextTrackId.flatMap(PitArt.trackFeature)
+            }
+        }.value
 
         let fadeMs = view.racePhaseMs * Self.fadeOfPhase
         withAnimation(.easeIn(duration: fadeMs / 1000)) { listOpacity = 0 }
@@ -203,7 +206,7 @@ struct RaceResultsView: View {
                 .modifier(Slap())
                 .offset(y: view.sub == nil ? 186.3 : 178.3)
             feature?.scaledToFit()
-                .frame(width: 614.4, height: 460.8)
+                .frame(width: Self.featureWidth, height: 460.8)
                 .offset(y: 294 + drop)
             caption.offset(y: 783.6 + drop)
         }
@@ -214,9 +217,12 @@ struct RaceResultsView: View {
                    singleTrack: view.sub == nil ? trackName : nil)
     }
 
+    /// `GameCoordinator.armResults` decodes the winner's car at it.
+    nonisolated static let featureWidth: CGFloat = 614.4
+
     /// The winner's car, then the course to come.
     private var feature: Image? {
-        cup ? nextTrackId.flatMap(PitArt.trackFeature) : winner.flatMap(still)
+        cup ? nextTrackId.flatMap(PitArt.trackFeature) : winner.flatMap { still($0, width: Self.featureWidth) }
     }
 
     private var winner: GameState.ResultsView.Row? {
@@ -240,13 +246,13 @@ struct RaceResultsView: View {
     }
 
     /// A row's car, or nil for one nobody can name: the second step's faces right.
-    private func still(_ row: GameState.ResultsView.Row) -> Image? {
+    nonisolated private func still(_ row: GameState.ResultsView.Row, width: CGFloat = PitArt.seatWidth) -> Image? {
         guard let index = cars[row.id], let model = models[safe: index % models.count] else { return nil }
-        return PitArt.car("pit-pass/\(model)\(row.medal == 2 ? "-right" : "").webp")
+        return PitArt.car("pit-pass/\(model)\(row.medal == 2 ? "-right" : "").webp", width: width)
     }
 
     /// What the champion takes home. Only a human does.
-    private var trophy: Image? {
+    nonisolated private var trophy: Image? {
         guard view.listRows.contains(where: { $0.medal == 1 && !$0.ai }) else { return nil }
         return cupId.flatMap(PitArt.trophyAward)
     }
@@ -492,7 +498,7 @@ private struct BoardRow: View {
 /// and a card for everybody else.
 private struct Podium: View {
     let view: GameState.ResultsView
-    let still: (GameState.ResultsView.Row) -> Image?
+    let still: (GameState.ResultsView.Row, CGFloat) -> Image?
     /// The champion's (`#cup-award`), nil when there is none to take home.
     let trophy: Image?
 
@@ -514,26 +520,26 @@ private struct Podium: View {
         let gap: CGFloat
     }
 
+    nonisolated static func carWidth(_ medal: Int) -> CGFloat { medal == 1 ? 505 : 399.4 }
+
     /// By medal, the edges on whole points as the browser paints them. The first is
     /// wider where a trophy stands beside its car.
     private var steps: [Int: Step] {
         let award = trophy != nil
         return [
             1: Step(x: award ? 621 : 669, width: award ? 677 : 582, height: 256,
-                    car: CGSize(width: 505, height: 320.5), carAt: award ? 0.355 : 0.5,
+                    car: CGSize(width: Self.carWidth(1), height: 320.5), carAt: award ? 0.355 : 0.5,
                     numeral: 143, name: 61.1, points: 37.2, gap: 15.2),
             2: Step(x: 173, width: award ? 441 : 488, height: 184,
-                    car: CGSize(width: 399.4, height: 253.5),
+                    car: CGSize(width: Self.carWidth(2), height: 253.5),
                     numeral: 109.4, name: 47.6, points: 31.7, gap: 9.1),
             3: Step(x: award ? 1306 : 1259, width: award ? 441 : 488, height: 166,
-                    car: CGSize(width: 399.4, height: 253.5),
+                    car: CGSize(width: Self.carWidth(2), height: 253.5),
                     numeral: 109.4, name: 47.6, points: 31.7, gap: 9.1),
         ]
     }
     /// How far a car's picture reaches down over its step.
     private static let sink: CGFloat = 23.8
-    /// Room at a step's sides for what hangs over them: flattening cuts at the frame.
-    private static let overhang: CGFloat = 24
     private static let award: CGFloat = 245.8
     /// The trophy's corner, from the first step's and its car's top.
     private static let awardAt = CGSize(width: 392.8, height: 94.2)
@@ -565,21 +571,20 @@ private struct Podium: View {
 
             ForEach(rows, id: \.element.id) { i, row in
                 if let medal = row.medal, let step = steps[medal] {
+                    // NOT flattened, as a row of the list is: these are the boards' largest
+                    // pieces, and nothing races behind them for the copies to save.
                     self.step(row, medal, step)
-                        .padding(.horizontal, Self.overhang)
-                        .drawingGroup()
-                        // Outside it, or every frame of the pop would flatten the step anew.
                         .overlay(alignment: .topLeading) {
                             if medal == 1, trophy != nil {
                                 ChampionStars()
                                     .frame(width: Self.award, height: Self.award)
-                                    .offset(x: Self.overhang + Self.awardAt.width, y: Self.awardAt.height)
+                                    .offset(x: Self.awardAt.width, y: Self.awardAt.height)
                             }
                         }
                         // About the step's own middle, as the car hangs off it.
                         .modifier(Slap(delay: Slap.row(i), anchor:
                             UnitPoint(x: 0.5, y: 1 - step.height / 2 / Self.tall(step))))
-                        .offset(x: step.x - Self.overhang, y: Self.stepsFoot - Self.tall(step))
+                        .offset(x: step.x, y: Self.stepsFoot - Self.tall(step))
                 }
             }
 
@@ -592,7 +597,6 @@ private struct Podium: View {
                            height: height)
                     .background(RoundedRectangle(cornerRadius: crowded ? 11 : 13.8, style: .circular)
                         .fill(row.tint ?? (row.joining ? .clear : .white)))
-                    .drawingGroup()
                     .modifier(Slap(delay: Slap.row(i)))
                     .offset(x: x, y: Self.cardsFoot - height)
             }
@@ -629,7 +633,7 @@ private struct Podium: View {
             .fill(row.tint ?? Tokens.pit.rowTintBot))
         .frame(height: Self.tall(step), alignment: .bottom)
         .overlay(alignment: .topLeading) {
-            still(row)?.scaledToFit().frame(width: step.car.width, height: step.car.height)
+            still(row, step.car.width)?.scaledToFit().frame(width: step.car.width, height: step.car.height)
                 .shadow(color: Tokens.pit.ink.opacity(trophy == nil ? 0 : 0.15), radius: 3.1, y: 6.1)
                 .offset(x: step.width * step.carAt - step.car.width / 2)
         }

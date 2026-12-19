@@ -68,21 +68,23 @@ struct LobbyView: View {
 
     // MARK: - The window before the 3D
 
-    /// The photograph that stands in the window until a scene has drawn. Not built
-    /// under the boot cover, which hides it: the decode would be boot's.
-    @ViewBuilder
+    /// The photograph that stands in the window until a scene has drawn. Built only
+    /// where it can be seen, not under the boot cover or behind a scene: its decode
+    /// is the longest of them all.
     private var photo: some View {
-        if state.cover != "boot" {
-            PitArt.photo?
-                .aspectRatio(contentMode: .fill)
-                .frame(width: Self.screen.width - Self.railWidth, height: Self.dockTop)
-                .clipped()
-                .offset(x: Self.railWidth)
-                .opacity(state.sceneVisible ? 0 : 1)
-                .animation(.easeInOut(duration: 0.45), value: state.sceneVisible)
-                .allowsHitTesting(false)
-                .accessibilityHidden(true)
+        ZStack {
+            if state.cover != "boot" && !state.sceneVisible {
+                PitArt.photo?
+                    .aspectRatio(contentMode: .fill)
+                    .frame(width: Self.screen.width - Self.railWidth, height: Self.dockTop)
+                    .clipped()
+                    .offset(x: Self.railWidth)
+                    .transition(.opacity)
+            }
         }
+        .animation(.easeInOut(duration: 0.45), value: state.sceneVisible)
+        .allowsHitTesting(false)
+        .accessibilityHidden(true)
     }
 
     // MARK: - The info corner
