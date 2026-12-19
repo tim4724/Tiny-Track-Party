@@ -774,6 +774,44 @@ Value runStep(Shell& s, const std::string& op, const Value& in) {
   std::exit(1);
 }
 
+// What a settled board owes the next race. Assertions: the rule is newer than
+// the fixture, which has no such step.
+void checkPrepareNext() {
+  race::PrepareInput owed;
+  owed.roomState = race::RoomState::RESULTS;
+  owed.nextTrackId = "helix";
+  owed.sceneTrackId = "tidepool";
+  owed.sceneBuilt = true;
+  const auto is = [](const char* what, const race::PrepareInput& in, const char* want) {
+    const race::OptStr got = race::prepareNext(in);
+    report(std::string("prepareNext ") + what,
+           corpus::diff_val(want ? Value::Str(want) : Value::Null(),
+                            got.has ? Value::Str(got.v) : Value::Null(), "trackId"));
+  };
+  is("mid-cup", owed, "helix");
+  race::PrepareInput in = owed;
+  in.sceneTrackId = "";
+  is("over an unknown scene", in, "helix");
+  for (const race::RoomState s : {race::RoomState::LOBBY, race::RoomState::COUNTDOWN,
+                                  race::RoomState::PLAYING, race::RoomState::OTHER}) {
+    in = owed;
+    in.roomState = s;
+    is("outside the results", in, nullptr);
+  }
+  in = owed;
+  in.seriesFinished = true;
+  is("after the last race", in, nullptr);
+  in = owed;
+  in.nextTrackId = "";
+  is("with no next race", in, nullptr);
+  in = owed;
+  in.sceneTrackId = "helix";
+  is("with its scene already up", in, nullptr);
+  in = owed;
+  in.sceneBuilt = false;
+  is("with no scene", in, nullptr);
+}
+
 }  // namespace
 
 int main(int argc, char** argv) {
@@ -785,6 +823,7 @@ int main(int argc, char** argv) {
   bool header = true;
   int scenarios = 0, steps = 0;
   Shell shell;
+  checkPrepareNext();
 
   while (std::getline(f, line)) {
     if (line.empty()) continue;

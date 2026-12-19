@@ -25,6 +25,7 @@
 #include "ttp_error.h"
 #include "ttp_ui.h"
 
+#include <algorithm>
 #include <string>
 #include <vector>
 
@@ -89,7 +90,7 @@ std::string g_bufSeats, g_bufGrid, g_bufConnected, g_bufSlot, g_bufDiff,
     g_bufPushes, g_bufWelcome, g_bufFlow, g_bufAutoPause, g_bufSeries,
     g_bufView, g_bufCatalogue, g_bufFlowLive, g_bufAutoLive,
     g_bufSeriesGp, g_bufBoardLive, g_bufViewLive, g_bufFreeze, g_bufResultsAction,
-    g_bufProgress, g_bufPreviewProgress, g_bufPreviewBoard, g_bufChooser;
+    g_bufProgress, g_bufPreviewProgress, g_bufPreviewBoard, g_bufChooser, g_bufShelfMark;
 
 const char* put(std::string& buf, const Value& v) {
   canonical_stringify_into(v, buf);
@@ -430,8 +431,8 @@ const char* ttp_ui_preview_board_json(const char* kind, const char* trackId, int
   if (!kind || !preview::parseKind(kind, &k)) return nullptr;
 
   // The race behind the board is the bench field the harness launched, so the
-  // board names the cars the HUD under it is drawing. The late joiner is the next
-  // seat that roster would hand out.
+  // board names the cars the HUD under it is drawing. The late joiners are the next
+  // seats that roster would hand out.
   auto racers = [](const char* json) {
     bool ok = false;
     const Value v = json::parse(json ? json : "", &ok);
@@ -451,9 +452,12 @@ const char* ttp_ui_preview_board_json(const char* kind, const char* trackId, int
     return out;
   };
   const std::vector<preview::Racer> field = racers(ttp_race_bench_field_json(trackId, players, seed));
-  preview::Racer joiner;
-  for (const preview::Racer& r : racers(ttp_race_bench_field_json(trackId, players + 1, seed))) {
-    if (!r.ai) joiner = r;
+  std::vector<preview::Racer> joiners;
+  for (const preview::Racer& r : racers(ttp_race_bench_field_json(trackId, players + 2, seed))) {
+    if (r.ai) continue;
+    const bool seated = std::any_of(field.begin(), field.end(),
+                                    [&](const preview::Racer& f) { return f.id == r.id; });
+    if (!seated) joiners.push_back(r);
   }
 
   preview::CupRef cup;
@@ -470,7 +474,7 @@ const char* ttp_ui_preview_board_json(const char* kind, const char* trackId, int
     }
   }
   return put(g_bufPreviewBoard,
-             preview::board(k, field, joiner, cup, ttp_race_intermission_ms(), raceIndex));
+             preview::board(k, field, joiners, cup, ttp_race_intermission_ms(), raceIndex));
 }
 
 // ---- the ttp_progress.h seam (the store's other readers live in sibling shims)
@@ -563,9 +567,8 @@ const char* ttp_ui_seat_grid_json(const char* seatsJson) {
   return put(g_bufGrid, a);
 }
 
-const char* ttp_ui_cup_slot_json(const char* pickJson) {
-  const Value in = json::parse_or(pickJson, Value::Obj());
-  const ui::PickMode mode = ui::pickModeOf(strOf(in.find("mode")));
+// A pick's race card; false = no pick.
+static bool slotOfPick(const Value& in, ui::PickMode mode, ui::CupSlot& slot) {
   // The TOUR spans the UNLOCKED ladder — it counts and races one chip per open
   // cup — but its CARD still shows the whole ladder: a locked cup rides as a
   // LOCKED teaser chip (below), never as a race. Composed HERE like the net
@@ -579,12 +582,15 @@ const char* ttp_ui_cup_slot_json(const char* pickJson) {
       if (ttp_progress_cup_unlocked(c.id)) open.push_back(c);
     cups = std::move(open);
   }
+  return ui::cupSlot(mode, strOf(in.find("cupId")), strOf(in.find("trackId")),
+                     numOf(in.find("randomRaces")), cups, g_catalog, slot);
+}
+
+const char* ttp_ui_cup_slot_json(const char* pickJson) {
+  const Value in = json::parse_or(pickJson, Value::Obj());
+  const ui::PickMode mode = ui::pickModeOf(strOf(in.find("mode")));
   ui::CupSlot slot;
-  const bool any = ui::cupSlot(mode,
-                               strOf(in.find("cupId")), strOf(in.find("trackId")),
-                               numOf(in.find("randomRaces")),
-                               cups, g_catalog, slot);
-  if (!any) return put(g_bufSlot, Value::Null());
+  if (!slotOfPick(in, mode, slot)) return put(g_bufSlot, Value::Null());
   Value o = Value::Obj();
   o.set("nameKey", Value::Str(ui::key(slot.nameKey)));
   o.set("name", valOf(slot.name));
@@ -629,6 +635,20 @@ const char* ttp_ui_cup_slot_room_json(int roomHandle) {
   // name it. A cup's chips already carry their authored circuits.
   const std::string json = canonical_stringify(ttp_room_pick_value(roomHandle));
   return ttp_ui_cup_slot_json(json.c_str());
+}
+
+const char* ttp_ui_shelf_mark_room_json(int roomHandle, const char* previewTrackId) {
+  const Value pick = ttp_room_pick_value(roomHandle);
+  ui::CupSlot slot;
+  const bool any = slotOfPick(pick, ui::pickModeOf(strOf(pick.find("mode"))), slot);
+  ui::OptStr preview;
+  for (const ui::CatalogEntry& t : g_catalog)
+    if (previewTrackId && t.id == previewTrackId) preview = ui::OptStr::Of(t.name);
+  const ui::ShelfMark m = ui::shelfMark(any ? &slot : nullptr, preview);
+  Value o = Value::Obj();
+  o.set("current", valOf(m.current));
+  o.set("subtitle", valOf(m.subtitle));
+  return put(g_bufShelfMark, o);
 }
 
 // ---- dropped-seat reconnect cards --------------------------------------------

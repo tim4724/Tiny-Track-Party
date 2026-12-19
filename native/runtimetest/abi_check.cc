@@ -5125,6 +5125,27 @@ void raceLiveWalks() {
           check(json::str_field(e, "trackId") == next, "…which is what the launch races on");
       return got;
     };
+    // prepare_next: the circuit that advance is about to need. The handle form
+    // only gathers, so it is the rule over the same state, spelled out.
+    const auto samePrepare = [&](const char* sceneTrack, int sceneBuilt, const char* where) {
+      const Value st = parseOrNull(ttp_race_series_state_json(room), "series state");
+      race::PrepareInput in;
+      in.roomState = ui::roomStateOf(ttp_room_state(room));
+      in.seriesFinished = json::truthy(st.find("finished"));
+      in.nextTrackId = json::str_field(st, "nextTrack");
+      in.sceneTrackId = sceneTrack ? sceneTrack : "";
+      in.sceneBuilt = sceneBuilt != 0;
+      const race::OptStr want = race::prepareNext(in);
+      const std::string spelled = want.has ? "{\"trackId\":\"" + want.v + "\"}" : "null";
+      const std::string got = ttp_race_prepare_next_live_json(room, sceneTrack, sceneBuilt);
+      check(got == spelled, std::string("prepare_next == race::prepareNext (") + where + "): " + got);
+      return got;
+    };
+    check(samePrepare("tidepool", 1, "mid-cup") == "{\"trackId\":\"helix\"}",
+          "a settled intermission owes the cup's next circuit");
+    samePrepare("helix", 1, "its scene is up");
+    samePrepare("tidepool", 0, "no scene");
+    samePrepare(nullptr, 1, "no track named");
     sameAdvance(0, "the scene is not built");
     // The advance carries its own seed (11), yet the cup keeps the field its
     // start dealt: each CPU seat keeps its name and car for the whole series.
@@ -5143,11 +5164,13 @@ void raceLiveWalks() {
                       "[{\"peerIndex\":1,\"name\":\"Ada\",\"colorIndex\":0,\"ai\":false}]", nullptr);
     check(json::truthy(parseOrNull(ttp_race_series_state_json(room), "state").find("finished")),
           "premise: the stored cup is finished");
+    check(samePrepare("helix", 1, "the cup is over") == "null", "a finished cup owes no scene");
     sameAdvance(1, "the cup is over");
     // No series at all: the same walk, one input short.
     ttp_room_store_series(room, 0);
     check(std::string(ttp_race_series_state_json(room)) == "null",
           "premise: the room holds no series");
+    check(samePrepare("helix", 1, "no series at all") == "null", "a single race owes no scene");
     sameAdvance(1, "no series at all");
 
     // ---- the chained grid: the previous race's finish order ------------------
@@ -6030,6 +6053,51 @@ void raceLiveWalks() {
     const std::string roomSlot = ttp_ui_cup_slot_room_json(troom);
     check(canonical_stringify(ttp_room_bag_value(troom)) == tourBag,
           "tour: peeking the preview order leaves the bag byte-identical");
+    // The shelf's mark off the same stored pick: the rule over the pick's own
+    // card, per mode, and nothing marked once the pick is cleared.
+    {
+      const std::vector<ui::Cup> cups = {{"beach", "Beach", {"tidepool", "helix"}},
+                                         {"alpine", "Alpine", {"summit"}}};
+      const auto entry = [](const char* id, const char* name, const char* cup) {
+        ui::CatalogEntry e;
+        e.id = id;
+        e.name = name;
+        e.cup = ui::OptStr::Of(cup);
+        return e;
+      };
+      const std::vector<ui::CatalogEntry> catalog = {
+          entry("tidepool", "Tidepool", "beach"), entry("helix", "Helix", "beach"),
+          entry("summit", "Summit", "alpine")};
+      const Value tourPick = ttp_room_pick_value(troom);
+      const auto markOf = [&](const char* pickJson, const char* preview, const char* previewName) {
+        ttp_room_store_pick(troom, parseOrNull(pickJson, "shelf pick"));
+        const Value p = ttp_room_pick_value(troom);
+        ui::CupSlot s;
+        const bool any = ui::cupSlot(ui::pickModeOf(json::opt_str<ui::OptStr>(p.find("mode"))),
+                                     json::opt_str<ui::OptStr>(p.find("cupId")),
+                                     json::opt_str<ui::OptStr>(p.find("trackId")),
+                                     json::opt_num<ui::OptNum>(p.find("randomRaces")), cups, catalog, s);
+        const ui::ShelfMark m = ui::shelfMark(
+            any ? &s : nullptr, previewName ? ui::OptStr::Of(previewName) : ui::OptStr::None());
+        Value want = Value::Obj();
+        want.set("current", m.current.has ? Value::Str(m.current.v) : Value::Null());
+        want.set("subtitle", m.subtitle.has ? Value::Str(m.subtitle.v) : Value::Null());
+        const std::string got = ttp_ui_shelf_mark_room_json(troom, preview);
+        check(got == canonical_stringify(want),
+              std::string("shelf_mark == ui::shelfMark for ") + pickJson + "\n  got  " + got);
+        return got;
+      };
+      check(markOf("{\"mode\":\"cup\",\"cupId\":\"beach\",\"trackId\":\"tidepool\"}", "helix", "Helix") ==
+                "{\"current\":\"beach\",\"subtitle\":\"Helix\"}",
+            "a cup pick marks its row and names the circuit on camera");
+      markOf("{\"mode\":\"track\",\"trackId\":\"summit\"}", "helix", "Helix");
+      markOf("{\"mode\":\"cup\",\"cupId\":\"beach\",\"trackId\":\"tidepool\"}", nullptr, nullptr);
+      markOf("{\"mode\":\"random\",\"trackId\":\"helix\",\"randomRaces\":0}", "helix", "Helix");
+      markOf("{\"mode\":\"tour\",\"trackId\":\"helix\",\"randomRaces\":2}", "helix", "Helix");
+      check(markOf("{}", "helix", "Helix") == "{\"current\":null,\"subtitle\":null}",
+            "no pick marks nothing");
+      ttp_room_store_pick(troom, tourPick);
+    }
     const Value live = parseOrNull(roomSlot.c_str(), "tour room slot");
     const Value liveMaps = at(live, "maps");
     check(order.size() == 2 && order[0] == race1 && order[1] == "summit",

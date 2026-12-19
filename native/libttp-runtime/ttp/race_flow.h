@@ -637,6 +637,18 @@ struct AdvanceResult {
 // nothing else can skip an intermission. The shell runs launchRace() next.
 AdvanceResult advanceSeriesRace(const AdvanceInput& in);
 
+// Which circuit to mesh under a settled board, so the advance finds it standing;
+// none when nothing is owed. A read and not an effect: one fact orders nothing,
+// and only the shell knows when its board has settled.
+struct PrepareInput {
+  RoomState roomState = RoomState::LOBBY;
+  bool seriesFinished = false;
+  std::string nextTrackId;    // "" = no series, or no next race queued
+  std::string sceneTrackId;   // the circuit whose scene is standing
+  bool sceneBuilt = false;
+};
+OptStr prepareNext(const PrepareInput& in);
+
 // ---- the way out -------------------------------------------------------------
 
 enum class ReturnAction { NONE, RETURN };

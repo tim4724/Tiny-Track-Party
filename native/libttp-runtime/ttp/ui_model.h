@@ -316,6 +316,18 @@ bool cupSlot(PickMode mode, const OptStr& cupId, const OptStr& trackId,
              const std::vector<Cup>& cups, const std::vector<CatalogEntry>& catalog,
              CupSlot& out);
 
+// The cup shelf's mark: the row the pick stands on and the track name under it.
+// A surprise (random, the tour) belongs to no row. With no pick (slot null) both
+// are null: the web also marks the cup its camera is on, but draws that mark on
+// a phone-sized window only.
+struct ShelfMark {
+  OptStr current;    // cup id
+  OptStr subtitle;
+};
+// `previewTrackName` is the track the lobby camera is on, which a CUP pick names
+// as it moves through the cup's races.
+ShelfMark shelfMark(const CupSlot* slot, const OptStr& previewTrackName);
+
 // ---- dropped-seat reconnect cards -------------------------------------------
 // Which cards to take down and which to put up, given what is already showing.
 // The CALLER keeps the shown set, because putting a card up can FAIL (the car

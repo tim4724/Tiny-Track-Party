@@ -12,6 +12,7 @@
 #pragma once
 
 #include "ttp/frame_builder.h"
+#include "ttp/map_dots.h"
 #include "ttp/name_tags.h"
 #include "ttp/still_gate.h"
 #include "ttp/trackbuilder.h"
@@ -49,6 +50,10 @@ struct DisplayCore : DisplayState {
     // Kept across builds: the shell re-measures whenever a slot's name changes,
     // and w <= 0 is a slot never measured, which falls back to the estimate.
     std::vector<NameTagSize> tagSizes;
+
+    // The three-player minimap's dots (ttp_display_map_step): the built track's
+    // route and where each dot last was on it.
+    MapDots mapDots;
 
     // A blob walk's state between its crossings (ttp_display.h), in two halves
     // with two different lifetimes — which is the whole lesson of the version

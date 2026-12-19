@@ -418,6 +418,15 @@ public:
     // drawOverlay.
     TtpCellRect cellRectTopLeft(uint32_t n, uint32_t i) const;
 
+    // The FREE tile of a three-cell grid, top-left like the rect above. False
+    // for any other count, and for the surfaces that lay three cells out in one
+    // row or one column.
+    bool spareRectTopLeft(uint32_t n, TtpCellRect& out) const;
+
+    // ttp_display_stage and ttp_display_spare_fill.
+    void setStage(float x, float y, float w, float h) { mStage = { x, y, w, h }; }
+    void setSpareFill(uint32_t rgb) { mSpareFill = rgb; }
+
     // The ONE number a cell's projection needs, for an n-cell layout on this
     // surface: the cell's ASPECT. It is handed to the projection, where it
     // decides how much is revealed beside the authored vertical view.
@@ -1009,8 +1018,9 @@ private:
     void destroyCellTargets();
     // The one present pass: every cell's resolved buffer copied into place.
     void presentCellTargets();
-    // The rects this frame's views draw into: the fitted grid, the whole
-    // canvas for an overview (TTP_FRAME_OVERVIEW, or no views at all).
+    // The rects this frame's views draw into: the fitted grid, or for an
+    // overview (TTP_FRAME_OVERVIEW) the stage, which is the whole canvas unless a
+    // shell named a window. No views at all is the canvas.
     std::vector<CellRect> frameRects(const TtpFrameInput& input) const;
     // BEFORE beginFrame: the antialias pass's targets for this frame. A
     // surface material instance is committed once a frame, in beginFrame
@@ -2637,6 +2647,8 @@ private:
     bool mMsaaCells = false;
     uint32_t mWidth = 0;
     uint32_t mHeight = 0;
+    filament::math::float4 mStage{ 0.0f, 0.0f, 1.0f, 1.0f };
+    uint32_t mSpareFill = 0;
     filament::math::float3 mFogColor = { 0, 0, 0 }; // linear; set at scene build
 
     std::unordered_map<std::string, std::vector<uint8_t>> mAssets;

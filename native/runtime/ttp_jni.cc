@@ -399,6 +399,16 @@ void n_ttp_display_look_fov(JNIEnv* env, jclass, jdouble a0) {
     ttp_display_look_fov((double) a0);
 }
 
+jint n_ttp_display_map_step(JNIEnv* env, jclass, jfloatArray outArr, jint max) {
+    if (!outArr) return 0;
+    const jint cap = env->GetArrayLength(outArr) / 4;
+    const jint want = max < cap ? max : cap;
+    std::vector<float> tmp((size_t) (want > 0 ? want : 0) * 4, 0.0f);
+    const jint n = (jint) ttp_display_map_step(tmp.data(), (int) want);
+    if (n > 0) env->SetFloatArrayRegion(outArr, 0, n * 4, tmp.data());
+    return n;
+}
+
 void n_ttp_display_name_tag_size(JNIEnv* env, jclass, jint a0, jfloat a1, jfloat a2, jfloat a3) {
     (void) env;
     ttp_display_name_tag_size((int) a0, (float) a1, (float) a2, (float) a3);
@@ -411,6 +421,16 @@ jint n_ttp_display_name_tags(JNIEnv* env, jclass, jfloatArray outArr, jint max) 
     std::vector<float> tmp((size_t) (want > 0 ? want : 0) * 6, 0.0f);
     const jint n = (jint) ttp_display_name_tags(tmp.data(), (int) want);
     if (n > 0) env->SetFloatArrayRegion(outArr, 0, n * 6, tmp.data());
+    return n;
+}
+
+jint n_ttp_display_name_tags_placed(JNIEnv* env, jclass, jfloatArray outArr, jint max) {
+    if (!outArr) return 0;
+    const jint cap = env->GetArrayLength(outArr) / 7;
+    const jint want = max < cap ? max : cap;
+    std::vector<float> tmp((size_t) (want > 0 ? want : 0) * 7, 0.0f);
+    const jint n = (jint) ttp_display_name_tags_placed(tmp.data(), (int) want);
+    if (n > 0) env->SetFloatArrayRegion(outArr, 0, n * 7, tmp.data());
     return n;
 }
 
@@ -507,9 +527,29 @@ jbyteArray n_ttp_display_slot_ids_json(JNIEnv* env, jclass) {
     return toBytes(env, ttp_display_slot_ids_json());
 }
 
+void n_ttp_display_spare_fill(JNIEnv* env, jclass, jint a0) {
+    (void) env;
+    ttp_display_spare_fill((uint32_t) a0);
+}
+
+jint n_ttp_display_spare_rect(JNIEnv* env, jclass, jfloatArray outArr, jint max) {
+    if (!outArr) return 0;
+    const jint cap = env->GetArrayLength(outArr) / 4;
+    const jint want = max < cap ? max : cap;
+    std::vector<float> tmp((size_t) (want > 0 ? want : 0) * 4, 0.0f);
+    const jint n = (jint) ttp_display_spare_rect(tmp.data(), (int) want);
+    if (n > 0) env->SetFloatArrayRegion(outArr, 0, n * 4, tmp.data());
+    return n;
+}
+
 jbyteArray n_ttp_display_spot_issue(JNIEnv* env, jclass, jdouble a0, jdouble a1, jdouble a2, jdouble a3, jint a4) {
     (void) env;
     return toBytes(env, ttp_display_spot_issue((double) a0, (double) a1, (double) a2, (double) a3, (int) a4));
+}
+
+void n_ttp_display_stage(JNIEnv* env, jclass, jfloat a0, jfloat a1, jfloat a2, jfloat a3) {
+    (void) env;
+    ttp_display_stage((float) a0, (float) a1, (float) a2, (float) a3);
 }
 
 void n_ttp_display_steer_bars(JNIEnv* env, jclass, jint a0) {
@@ -1017,6 +1057,11 @@ jbyteArray n_ttp_race_personas_json(JNIEnv* env, jclass) {
     return toBytes(env, ttp_race_personas_json());
 }
 
+jbyteArray n_ttp_race_prepare_next_live_json(JNIEnv* env, jclass, jint a0, jbyteArray a1, jint a2) {
+    CStr s1(env, a1);
+    return toBytes(env, ttp_race_prepare_next_live_json((int) a0, s1.get(), (int) a2));
+}
+
 jbyteArray n_ttp_race_preview_cup_race_json(JNIEnv* env, jclass, jbyteArray a0) {
     CStr s0(env, a0);
     return toBytes(env, ttp_race_preview_cup_race_json(s0.get()));
@@ -1418,6 +1463,11 @@ jint n_ttp_ui_settle_standings(JNIEnv* env, jclass, jint a0) {
     return (jint) ttp_ui_settle_standings((int) a0);
 }
 
+jbyteArray n_ttp_ui_shelf_mark_room_json(JNIEnv* env, jclass, jint a0, jbyteArray a1) {
+    CStr s1(env, a1);
+    return toBytes(env, ttp_ui_shelf_mark_room_json((int) a0, s1.get()));
+}
+
 jbyteArray n_ttp_ui_standings_live_json(JNIEnv* env, jclass, jint a0, jint a1, jint a2, jbyteArray a3, jdouble a4) {
     CStr s3(env, a3);
     return toBytes(env, ttp_ui_standings_live_json((int) a0, (int) a1, (int) a2, s3.get(), (double) a4));
@@ -1496,8 +1546,10 @@ const JNINativeMethod kMethods[] = {
     { "ttp_display_hud", "()Ljava/nio/ByteBuffer;", (void*) n_ttp_display_hud },
     { "ttp_display_look", "(DDDDDD)V", (void*) n_ttp_display_look },
     { "ttp_display_look_fov", "(D)V", (void*) n_ttp_display_look_fov },
+    { "ttp_display_map_step", "([FI)I", (void*) n_ttp_display_map_step },
     { "ttp_display_name_tag_size", "(IFFF)V", (void*) n_ttp_display_name_tag_size },
     { "ttp_display_name_tags", "([FI)I", (void*) n_ttp_display_name_tags },
+    { "ttp_display_name_tags_placed", "([FI)I", (void*) n_ttp_display_name_tags_placed },
     { "ttp_display_profile", "()Ljava/nio/ByteBuffer;", (void*) n_ttp_display_profile },
     { "ttp_display_profile_names", "()[B", (void*) n_ttp_display_profile_names },
     { "ttp_display_release", "()V", (void*) n_ttp_display_release },
@@ -1516,7 +1568,10 @@ const JNINativeMethod kMethods[] = {
     { "ttp_display_shadows", "(I)V", (void*) n_ttp_display_shadows },
     { "ttp_display_showcase", "(I)V", (void*) n_ttp_display_showcase },
     { "ttp_display_slot_ids_json", "()[B", (void*) n_ttp_display_slot_ids_json },
+    { "ttp_display_spare_fill", "(I)V", (void*) n_ttp_display_spare_fill },
+    { "ttp_display_spare_rect", "([FI)I", (void*) n_ttp_display_spare_rect },
     { "ttp_display_spot_issue", "(DDDDI)[B", (void*) n_ttp_display_spot_issue },
+    { "ttp_display_stage", "(FFFF)V", (void*) n_ttp_display_stage },
     { "ttp_display_steer_bars", "(I)V", (void*) n_ttp_display_steer_bars },
     { "ttp_display_still_fade_ms", "()D", (void*) n_ttp_display_still_fade_ms },
     { "ttp_display_still_hold", "(D)V", (void*) n_ttp_display_still_hold },
@@ -1613,6 +1668,7 @@ const JNINativeMethod kMethods[] = {
     { "ttp_race_intermission_ms", "()D", (void*) n_ttp_race_intermission_ms },
     { "ttp_race_pause_live_json", "(IIIII)[B", (void*) n_ttp_race_pause_live_json },
     { "ttp_race_personas_json", "()[B", (void*) n_ttp_race_personas_json },
+    { "ttp_race_prepare_next_live_json", "(I[BI)[B", (void*) n_ttp_race_prepare_next_live_json },
     { "ttp_race_preview_cup_race_json", "([B)[B", (void*) n_ttp_race_preview_cup_race_json },
     { "ttp_race_preview_wait_ms", "(DDD)D", (void*) n_ttp_race_preview_wait_ms },
     { "ttp_race_rekey_live_json", "(II[B[B)[B", (void*) n_ttp_race_rekey_live_json },
@@ -1690,6 +1746,7 @@ const JNINativeMethod kMethods[] = {
     { "ttp_ui_seat_grid_json", "([B)[B", (void*) n_ttp_ui_seat_grid_json },
     { "ttp_ui_series_info_live_json", "(ID)[B", (void*) n_ttp_ui_series_info_live_json },
     { "ttp_ui_settle_standings", "(I)I", (void*) n_ttp_ui_settle_standings },
+    { "ttp_ui_shelf_mark_room_json", "(I[B)[B", (void*) n_ttp_ui_shelf_mark_room_json },
     { "ttp_ui_standings_live_json", "(III[BD)[B", (void*) n_ttp_ui_standings_live_json },
     { "ttp_ui_welcome_item_live_json", "(I[B)[B", (void*) n_ttp_ui_welcome_item_live_json },
     { "ttp_update", "(ID)V", (void*) n_ttp_update },
