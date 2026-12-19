@@ -1209,6 +1209,41 @@ handling, a four-player Driftwood smoke test on the Streamer averaged
   improvement over 52 simulated tilt reversals. The controller and
   Android receiver are unchanged.
 
+## The three-player panel and the covers on the Fire TV Stick, 2026-12-19
+
+Stick, GL, lite, tidepool, 3P pinned at 540, 45 s races, interleaved installs;
+mean fps per run. Old is `6618b8dd`, the last build before Pit Pass.
+
+| arm | mean fps |
+|---|---|
+| old UI | 56.9-57.8 (seven runs) |
+| Pit Pass, the panel in retained layers | 55.4-56.7 (nine runs) |
+| ... no dot step and no redraw | 55.6, 56.6 |
+| ... dots stepped, never redrawn | 56.2, 56.8 |
+| ... dots every second tick | 56.2, 56.7 |
+| ... no panel at all | 57.0, 57.3 |
+| ... opaque but still a layer, not erased | 55.9-56.4 |
+| opaque pictures, no layer, not erased (shipped) | 56.5, 57.0, 57.0 |
+
+The panel's price is that it STANDS there: about 0.34 MP erased and blended back
+in every window frame. The dots' steps cost 0.4 ms of a HUD tick (p95 `slow`
+1.4 to 1.8) and no frames. 4P is unmoved (49.9 old, 50.2 new).
+
+**Covers, 4P, from the press to the picture** (the heaviest build of each cup by
+the scene-build log, plus tidepool):
+
+| | old UI | Pit Pass |
+|---|---|---|
+| START, the lobby on another circuit | 3.2-3.3 s | 2.6-3.3 s |
+| Next race the moment the board is up | 2.5-3.2 s | 2.2-3.2 s |
+| Next race by the timer, circuit prepared | not run | 1.0-1.9 s after the hold |
+
+Nearly all of it is the GPU reaching the first picture of a new track: painted
+1.8-3.1 s after the hold, then 0.1 s for the gate's run. So the 3 s timeout used to
+fall on the paint itself, and uncovered a scene not yet painted on 2 of 15 early
+presses (1 of 9 in the old UI); since `still_gate.h` waits for the paint, 0 of 24,
+the latest at 3.10 s.
+
 ## Earlier intermediate resolution tests
 
 **An intermediate rung for one and three players** (the user's call: the

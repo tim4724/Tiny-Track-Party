@@ -120,10 +120,15 @@ private fun CellChrome(cell: GameState.CellHUD, state: GameState, slot: SlotArt,
  * only when [draw], or a state it reads, changes. The box says what a covered window
  * erases under it each frame (GameWindow.kt), so nothing may be drawn outside it and
  * the layer may carry no transform.
+ *
+ * [opaque]: every pixel [draw] touches ends up opaque, and the same pixels every time.
+ * Then nothing is erased under it and it needs no texture of its own, which on a large
+ * piece is most of its price: a retained layer is blended over the race in every
+ * window frame.
  */
 @Composable
 internal fun HudLayer(x: Int, y: Int, w: Int, h: Int, alpha: () -> Float = { 1f },
-                      draw: DrawScope.() -> Unit) {
+                      opaque: Boolean = false, draw: DrawScope.() -> Unit) {
     Spacer(
         Modifier
             .layout { measurable, _ ->
@@ -131,10 +136,10 @@ internal fun HudLayer(x: Int, y: Int, w: Int, h: Int, alpha: () -> Float = { 1f 
                 layout(0, 0) { box.place(x, y) }
             }
             .graphicsLayer {
-                compositingStrategy = CompositingStrategy.Offscreen
+                if (!opaque) compositingStrategy = CompositingStrategy.Offscreen
                 this.alpha = alpha()
             }
-            .erasedBounds()
+            .erasedBounds(opaque)
             .drawBehind(draw)
     )
 }
