@@ -69,9 +69,13 @@ final class GameCoordinator: ObservableObject {
     /// A new request or a release cancels the previous build or car change.
     var sceneTask: Task<Void, Never>?
     /// What the last scene build was asked for, track and screen: a build for
-    /// another one changes the picture and crossfades (`rebuildScene`).
-    var stillTrack = ""
-    var stillScreen: GameState.Screen?
+    /// another one changes the picture and goes under a cover (`rebuildScene`).
+    var builtTrack = ""
+    var builtScreen: GameState.Screen?
+    /// The cup's next circuit, from the moment it is staged under the results board
+    /// (`prepareNext`) until that board is left; nil otherwise.
+    var preparedTrack: String?
+    var prepared: Bool { preparedTrack != nil }
     /// The launch effects a scene build stands between (`ttp_race.h`'s countdown
     /// gate): the held-back `start-countdown` plus the moment the walk ran, which
     /// is what the rule's backstop is measured from. Nil when nothing waits.
@@ -136,7 +140,6 @@ final class GameCoordinator: ObservableObject {
     /// The finish flourish: the hold between the flag and the results board.
     var resultsTask: Task<Void, Never>?
     var intermissionTask: Task<Void, Never>?
-    var intermissionTicker: Task<Void, Never>?
 
     // MARK: - Boot
 
@@ -756,14 +759,23 @@ final class GameCoordinator: ObservableObject {
     /// step in between. ONE walk: verdict, the series advanced, the pick
     /// re-aimed at the cup's next circuit (the net set-track tail merges into
     /// the answer) and the launch — nothing sequenced here.
+    ///
+    /// THE WALK IS ASKED FIRST, and nothing is touched on "none": a second press,
+    /// the timer behind a press and a late phone all land here after the launch.
+    /// A prepared circuit still staging counts as a scene, because the timer asks
+    /// once and the launch restarts that staging itself.
     func advanceSeriesRace() {
         let d = TTP.obj(ttp_race_advance_live_json(
-            net.roomHandle, display.hasScene ? 1 : 0,
+            net.roomHandle, display.hasScene || prepared ? 1 : 0,
             Double(UInt32.random(in: .min ... .max)),
             Double(proto.countdownSeconds), nil, nil))
         switch d["action"] as? String {
         case "return-to-lobby": returnToLobby()   // everyone left mid-intermission
-        case "advance": run(d); armCountdown(d)
+        case "advance":
+            endPrepare("advance")
+            if Scenarios.coversScenes { display.raiseCover(.fade) }
+            run(d)
+            armCountdown(d)
         default: break                            // "none"
         }
     }
@@ -790,8 +802,9 @@ final class GameCoordinator: ObservableObject {
         // `ttp_perf_sample` on every tick of the display link, with no
         // automation or pinned-scale path that turns it off (the web has both).
         // The race's pause is read off the handle inside: a paused launch
-        // stays held, though this loop keeps framing under the board.
-        guard ttp_race_countdown_ready(sessionHandle, sceneBuildPending ? 0 : 1, 1,
+        // stays held, though this loop keeps framing under the board. And a cover
+        // counts as an unfinished build: no beat may start under one.
+        guard ttp_race_countdown_ready(sessionHandle, sceneBuildPending || state.stillUp ? 0 : 1, 1,
                                        nowMs() - waiting.at) != 0 else { return false }
         pendingCountdown = nil
         // WHAT THE GATE ACTUALLY DID, and in RELEASE — the same reason

@@ -46,9 +46,11 @@ final class GameState: ObservableObject {
     /// always over the paper diorama; the lobby crossfades to the live track
     /// preview once a scene is built.
     @Published var sceneVisible = false
-    /// A still of the last picture holds the glass while the next scene builds
-    /// (`DisplayHost.holdStill`); the race HUD waits it out.
-    @Published var stillUp = false
+    /// A cover holds the glass while the next scene builds under it, and how it
+    /// will leave (`DisplayHost.CoverLift`); nil from the moment it starts to. The
+    /// race HUD and the countdown wait it out.
+    @Published var coverLift: DisplayHost.CoverLift?
+    var stillUp: Bool { coverLift != nil }
 
     // MARK: - Room (the join ticket)
 
@@ -328,11 +330,8 @@ final class GameState: ObservableObject {
         let newGameKey: String      // -> Copy.newGame
 
         struct Sub: Equatable { let key: String; let cupName: String; let race: Int; let of: Int? }
-        /// `secs` is what the model emits, and it is a SNAPSHOT taken when the
-        /// board was composed. The live number comes from
-        /// `ttp_ui_intermission_secs` on the coordinator's 500 ms ticker, so a
-        /// stalled frame or a suspended app cannot drift it away from the
-        /// deadline the phones were told.
+        /// `secs` is a SNAPSHOT taken when the board was composed. What the board
+        /// draws off is `intermissionDeadline`.
         struct Next: Equatable { let trackName: String; let secs: Int }
 
         /// One board row, exactly as `rowValue` emits it.
@@ -384,10 +383,6 @@ final class GameState: ObservableObject {
     /// Screenshot harness only: a cup board stays on its first beat, the race's
     /// own rows.
     @Published var boardHold = false
-
-    /// Seconds left on the intermission, re-read from `ttp_ui_intermission_secs`
-    /// every 500 ms rather than counted down locally.
-    @Published var intermissionSecs: Int?
 
     // MARK: - Diagnostics
 

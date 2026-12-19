@@ -101,19 +101,19 @@ struct RootView: View {
     /// on a readiness flag that is never coming.
     @State private var unsupportedScenario = false
 
-    /// Whether the lobby may stay in the tree over a race: true whenever the
-    /// screen is not `.race` (re-armed on leaving it), so it is already set on
-    /// the frame the race first shows — a flag raised on the change would
-    /// arrive one frame late. Cleared once the fade-out has run.
-    @State private var lobbyHeld = true
+    /// Whether the lobby's chrome stands. Over a race too while a START waits under
+    /// its cover, the only one that leaves with a cut: the lobby and the copy of its
+    /// own picture go in one frame, and the painted grid is under both. DERIVED, so
+    /// whatever takes that cover down takes the lobby with it.
+    private var lobbyComposed: Bool {
+        state.screen != .race || state.coverLift == .cut
+    }
 
-    private static let screenFade = 0.35
-
-    /// A full-screen frost hides the 3D (`DisplayHost.setCovered`): the
-    /// display's link anywhere, the pause overlay over the race, or an info or
-    /// licence page pushed over the lobby (its paper is opaque). The results
-    /// board is deliberately NOT one: the field coasts its victory lap behind
-    /// it, as on the web.
+    /// What hides the 3D without being a results board (`DisplayHost.setCovered`):
+    /// the display's link anywhere, the pause overlay over the race, or an info or
+    /// licence page pushed over the lobby. Fed by `onChange` because two of the
+    /// three are written where no performer is: SwiftUI's own `infoPath`, and the
+    /// link's net callback.
     private var sceneCovered: Bool {
         state.link != nil || !state.infoPath.isEmpty || (state.screen == .race && state.paused)
     }
@@ -135,11 +135,9 @@ struct RootView: View {
             MetalHostView(host: game.display)
                 .ignoresSafeArea()
 
-            // The race chrome crossfades by conditional INSERTION, not an opacity
-            // ramp over a view that stays in the tree: on a TV a view at
-            // `.opacity(0)` is still focusable, so an invisible START button
-            // would keep eating remote presses. The lobby is the one exception,
-            // below.
+            // The screens CUT, as the web's do: what softens a change is the
+            // cover over the scene (`DisplayHost.buildUnderCover`), and a chrome
+            // fading over it would show both pictures.
             //
             // The lobby also stands for `.welcome`, which is UNREACHABLE ON THIS
             // PLATFORM and kept only because the screen enum mirrors the model's
@@ -150,23 +148,13 @@ struct RootView: View {
             // a press between the viewer and the room code for nothing. `boot()`
             // goes straight to the lobby.
             //
-            // THE LOBBY'S FADE-OUT is the one exception to insertion, because a
-            // removal transition cannot give it one: SwiftUI does not animate
-            // removing a subtree that hosts a `NavigationStack`, so the lobby
-            // left in one frame while the race chrome faded in over the cut. It
-            // stays in the tree for the screen fade, ramps a plain opacity, and
-            // is DISABLED for it, so nothing on it can take focus while it goes.
-            // ONE `lobby` call site, so the same view identity carries `.welcome`,
-            // `.lobby` and the held-over lobby; a second call site under the race
-            // branch would be a new view with no opacity to ramp from.
-            if state.screen != .race || lobbyHeld {
-                lobby
-                    .opacity(state.screen == .race ? 0 : 1)
-                    .disabled(state.screen == .race)
+            // A lobby held over a START is DISABLED, so nothing on it can take
+            // the focus the race's own park is there for.
+            if lobbyComposed {
+                lobby.disabled(state.screen == .race)
             }
             if state.screen == .race {
                 raceChrome
-                    .transition(.opacity)
             }
 
             // OVER THE SCREEN SWITCH AND NOT INSIDE A BOARD, which is the whole
@@ -183,7 +171,6 @@ struct RootView: View {
             // perf readout, which measures this boot like any other.
             if let link = state.link {
                 LinkOverlay(link: link, onReconnect: { game.reconnectLink() })
-                    .transition(.opacity)
             }
 
             // Inert while hidden — it instruments nothing and draws nothing
@@ -193,18 +180,6 @@ struct RootView: View {
             PerfOverlay(monitor: game.display.perf)
                 .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomTrailing)
         }
-        .animation(.easeInOut(duration: Self.screenFade), value: state.screen)
-        // The lobby leaves the tree once its fade-out has run (see `lobbyHeld`).
-        // `task(id:)` cancels the wait if the screen moves again inside it. A
-        // beat PAST the fade, not on its end: the fade starts a frame or two
-        // after the state change, and tearing the lobby down can stall a frame —
-        // removed on time, that stall froze the lobby at a visible ghost.
-        .task(id: state.screen) {
-            guard state.screen == .race else { lobbyHeld = true; return }
-            guard (try? await Task.sleep(for: .seconds(Self.screenFade + 0.15))) != nil else { return }
-            lobbyHeld = false
-        }
-        .animation(.easeOut(duration: 0.2), value: state.link == nil)
         .onChange(of: sceneCovered) { _, covered in game.display.setCovered(covered) }
         // The rivals' names go under the results board with the rest of the HUD.
         .onChange(of: state.results != nil) { _, up in game.display.nameTags.isHidden = up }
@@ -331,7 +306,6 @@ struct RootView: View {
                     }
                 }
         }
-        .transition(.opacity)
     }
 
     // MARK: - The race screen
@@ -341,18 +315,20 @@ struct RootView: View {
     /// over everything (it is a modal, and the only one).
     private var raceChrome: some View {
         ZStack {
-            // The HUD waits out a still (`DisplayHost.holdStill`): placed for
-            // the new scene's cells, it would sit over the old one's picture.
-            // An opacity rather than an insertion, since none of it takes focus.
-            Group {
-                RacePanel(state: state, game: game)
-                RaceHUDView(state: state, game: game)
-                CountdownView(state: state, game: game)
+            // The HUD waits out a cover: placed for the new scene's cells, it would
+            // sit over the old one's picture. Under an advance that is an opacity,
+            // and it comes up with the paper's fade; under a start it is not there
+            // at all, so it appears in the frame the lobby leaves in.
+            if !lobbyComposed {
+                Group {
+                    RacePanel(state: state, game: game)
+                    RaceHUDView(state: state, game: game)
+                    CountdownView(state: state, game: game)
+                }
+                // And it goes under the results board, which fades in over it.
+                .opacity(state.stillUp || state.results != nil ? 0 : 1)
+                .animation(.easeOut(duration: 0.25), value: state.stillUp)
             }
-            // And it goes under the results board, whose frost has no blur to
-            // dissolve it in.
-            .opacity(state.stillUp || state.results != nil ? 0 : 1)
-            .animation(.easeOut(duration: 0.25), value: state.stillUp)
 
             if let results = state.results {
                 RaceResultsView(view: results, state: state, game: game)
@@ -361,16 +337,13 @@ struct RootView: View {
 
             if state.paused {
                 PauseOverlay(state: state, game: game)
-                    .transition(.opacity)
             } else if state.results == nil {
                 raceFocusPark
             }
         }
-        // Each overlay fades on its OWN value. The results trigger is whether
-        // there is a board at all — which is exactly when the transition runs,
-        // rather than on every row or phase change of a standing board.
-        .animation(.easeOut(duration: 0.25), value: state.results == nil)
-        .animation(.easeOut(duration: 0.2), value: state.paused)
+        // The board fades IN and cuts out: the way out is a cover raised in the same
+        // turn, and a half-faded board would stand frozen for the build under it.
+        .animation(state.results == nil ? nil : .easeOut(duration: 0.32), value: state.results == nil)
     }
 
     /// A focus stop that draws nothing, so the countdown and a live race have

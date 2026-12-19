@@ -68,6 +68,11 @@ struct RaceFlowPerformer {
         // ---- screens ----------------------------------------------------
         case "show-screen":
             if let name = e["screen"] as? String, let s = GameState.Screen(rawValue: name) {
+                // Paper in the lobby's window from its first frame until the attract
+                // race has painted: a copy of the race could not be up in time.
+                if s == .lobby, game.state.screen == .race, Scenarios.coversScenes {
+                    game.display.raiseCover(.fade)
+                }
                 game.show(s)
             }
 

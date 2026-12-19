@@ -1,4 +1,5 @@
 import Foundation
+import UIKit
 
 /// Stands each screen up from fake data, so it can be photographed without a
 /// relay, a phone, or a party.
@@ -38,6 +39,11 @@ enum Scenarios {
     static var requested: String? {
         UserDefaults.standard.string(forKey: "ttpScenario")
     }
+
+    /// Whether a scene change goes under a cover and a cup's next circuit is built
+    /// ahead. A card photographs the scene itself, so only a party and the two
+    /// scenarios that play one do.
+    static var coversScenes: Bool { [nil, "chain", "session"].contains(requested) }
 
     /// A card's race moment, from an optional `-ttpHold <json>` — the table's
     /// `hold` (`galleryScenarios.js`), which `ttp_shot_hold` arms on the race.
@@ -337,12 +343,18 @@ enum Scenarios {
             // The bench seats its players from 0 and this room from 1, so the live
             // join (`sceneCars`) would give every row its neighbour's car.
             state.carIndexes = benchCars(track: game.trackId)
-            state.results = GameState.ResultsView(
-                TTP.obj(ttp_ui_results_view_json(TTP.json(board), ttp_race_intermission_ms())))
-            if let next = state.results?.next {
-                state.intermissionSecs = 5
-                // No timer is armed on it, so the board stands however long it is up.
-                state.intermissionDeadline = game.nowMs() + Double(next.secs) * 1000
+            Task { @MainActor in
+                // Over a race that holds the focus, as live: a board's button comes in
+                // clear, and only a focus already on the screen is handed to it.
+                await until {
+                    UIFocusSystem.focusSystem(for: game.display.surface)?.focusedItem != nil
+                }
+                state.results = GameState.ResultsView(
+                    TTP.obj(ttp_ui_results_view_json(TTP.json(board), ttp_race_intermission_ms())))
+                if let next = state.results?.next {
+                    // No timer is armed on it, so the board stands however long it is up.
+                    state.intermissionDeadline = game.nowMs() + Double(next.secs) * 1000
+                }
             }
 
         case "chain":
@@ -513,6 +525,18 @@ enum Scenarios {
                 ttp_force_finish(game.sessionHandle, car.id.json, times[safe: i] ?? 0)
             }
             await until { game.state.results != nil }
+            if UserDefaults.standard.bool(forKey: "ttpTestAdvance") {
+                // The press a host is likeliest to make: right after the totals, into
+                // the staging of the next circuit. And once more, into the launch.
+                while game.state.results != nil, !(game.prepared && game.sceneBuildPending) {
+                    try? await Task.sleep(for: .milliseconds(2))
+                }
+                print("[ttp] test advance")
+                game.advanceSeriesRace()
+                try? await Task.sleep(for: .milliseconds(200))
+                print("[ttp] test advance again")
+                game.advanceSeriesRace()
+            }
             // The intermission's own timer ends it.
             await until { game.state.results == nil }
             try? await Task.sleep(for: .seconds(1.2))
@@ -523,6 +547,7 @@ enum Scenarios {
             // this shell re-deriving the same answer from a number that only
             // happens to agree (ResultsView and the Android twin both read the
             // flag).
+            await until { game.state.results != nil }
             guard let board = game.state.results, board.twoPhase else { return }
             try? await Task.sleep(
                 nanoseconds: UInt64((board.racePhaseMs * 2 + 1_000) * 1_000_000))
