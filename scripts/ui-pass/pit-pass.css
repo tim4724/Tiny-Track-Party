@@ -1,0 +1,252 @@
+/* Pit Pass, second round. The first design and Night Rally can still run
+   side by side, including on the same recorded race. */
+.refined .title-screen .race-photo img{object-position:46% 50%}
+.refined .join .race-photo img{object-position:49% 50%}
+.refined .landing .race-photo img{object-position:50% 50%}
+
+/* Title, choice group and primary action stay in the same three positions
+   regardless of whether the TV has the graphics switch. */
+.settings-stack{display:contents}
+.refined .prefs{grid-template-rows:minmax(0,1fr);padding-block:4.65cqh}
+.refined .prefs .settings-main{height:100%;display:grid;grid-template-columns:100%;grid-template-rows:auto minmax(0,1fr) auto;align-content:space-between;gap:0;padding:1.55cqh 3.28cqw 1.55cqh .56cqw}
+.refined .settings-main .headline{margin:0 0 0 .11cqw;line-height:1.1}
+.refined .prefs .settings-stack{display:flex;flex-direction:column;justify-content:center;align-items:stretch;gap:1.91cqh;align-self:stretch}
+.refined .settings-main .setting-cap{margin:.47cqh 0 0;padding-top:1.9cqh}
+.refined .settings-main .action{margin:0;width:100%}
+.refined .prefs.intro .settings-main{padding:1.55cqh 3.28cqw 1.55cqh .56cqw}
+.refined .prefs.intro .switches button{min-height:17cqh}
+.refined .prefs .option{font-size:min(2.15cqw,5.25cqh)}
+.refined .settings-main .switches button{min-height:max(11cqh,4.9cqw)}
+.refined .settings-main .switches button:disabled[aria-pressed=true]{opacity:.85}
+.refined .settings-demo{padding-block:1.15cqw}
+@container (min-aspect-ratio: 5/2) {
+  .refined .settings-main .switches button{min-height:11.54cqh}
+  .refined .prefs .settings-stack{gap:1.3cqh}
+}
+
+/* Five collectible cups on one shelf, three alternate race formats below. */
+.refined .mode-grid{grid-template-columns:repeat(15,minmax(0,1fr));grid-template-rows:1.86fr 1fr;gap:2.08cqh 1cqw}
+.refined .mode-tile{grid-column:span 3;padding:1cqh .2cqw 1.56cqh;gap:.45cqh}
+.refined .mode-tile .mode-art{height:64%;min-height:0}
+.refined .mode-tile .mode-art img{height:107%;max-width:95%}
+.refined .mode-art:before{inset:0 0 36%;clip-path:polygon(0 0,100% 0,100% 80%,0 99%)}
+.refined .mode-tile .mode-info{gap:.75cqh;z-index:1}
+.refined .mode-tile .mode-info strong{font-size:min(2.25cqw,5.45cqh);letter-spacing:-.043em}
+.refined .mode-tile .mode-info>span{font-size:min(1.71cqw,4.31cqh)}
+.refined .mode-tile .stars{font-size:min(1.9cqw,4.32cqh)}
+.refined .mode-tile.locked .mode-art img{filter:saturate(.6);opacity:.83}
+.refined .mode-tile.special{grid-column:span 5;flex-direction:row;align-items:center;justify-content:flex-start;gap:1.64cqw;padding:0 1cqw 0 1.8cqw}
+.refined .mode-tile.special .mode-art{background:var(--wash);width:6.16cqw;height:6.16cqw;max-height:14.2cqh;max-width:14.2cqh;border-radius:1.56cqw}
+.refined .mode-tile.special .mode-art:before{content:none}
+.refined .mode-tile.special .ico:not(.ico-check){font-size:min(4.24cqw,9.82cqh)}
+.refined .mode-tile.special .mode-info{align-items:flex-start}
+.refined .mode-tile.special .mode-info strong{font-size:min(2.49cqw,5.92cqh)}
+.refined .mode-tile.special .picked{top:50%;transform:translateY(-50%);right:1.28cqw}
+.refined .mode-tile .picked{width:3.26cqw;height:3.26cqw;font-size:1.84cqw;right:.7cqw;top:.7cqw}
+.refined .special.biome-5 .mode-art{color:#4b51c8}
+.refined .special.biome-7 .mode-art{color:#7144c1}
+.refined .mode-tile[aria-pressed=true]{background:#fffaf6}
+.refined .mode-tile[aria-pressed=true] .mode-info strong{color:#b82e1c}
+
+/* Keep the HUD's player plate intact. The item has its own space directly
+   underneath, leaving the central racing line and lap marker uncovered. */
+.refined .cell .instruments{flex-direction:column;align-items:flex-start;gap:.41em}
+.pit.refined .cell:not(.dual) .pickup{width:4.42em;height:4.42em;border-radius:.73em;transform:skewX(-5deg);margin-left:.06em}
+.refined .cell .pickup.loaded{background:#fff;border:.14em solid #ffffff;box-shadow:0 0 0 .085em #14244550}
+.refined .cell .pickup.loaded svg{width:88%;height:88%;transform:skewX(5deg)}
+.refined .cell .pickup.empty-slot{background:#12233e42;border:.1em dashed #ffffffab;color:#fff}
+.refined .cell .pickup.empty-slot .ico{width:42%;height:42%;opacity:.82}
+.refined .cell.dual .personal{gap:1.2em}
+.refined .dual .personal .pickup{width:5.82em;height:5.82em;border-radius:1em}
+.refined .dual .personal .pickup.empty-slot{background:#e5e9ec;border-color:#96a1b3;color:#52637c}
+.refined .dual .stats{gap:.38em}
+.refined .dual .stats .toy{width:80%}
+.refined .dual .stats .timing{gap:.42em}
+.refined .dual .driver{margin:0}
+.refined .solo .pickup{font-size:1.06em}
+
+/* Lobby. Use the same slash as the title to integrate the join ticket
+   into one edge of the screen. Everything else floats on the track. */
+.refined .lobby{isolation:isolate;--rail:26cqw}
+.refined .lobby>.photo,.refined .lobby>.scene{left:auto;width:calc(100% - var(--rail) + 1.5cqw);object-position:center}
+.refined .lobby>.scene img{object-position:center 55%}
+.refined .lobby .lobby-tint{background:linear-gradient(to bottom,#0a1937ef 0%,#0a1a39da 12%,#0a193754 23%,transparent 35%,transparent 55%,#0c193b87 67%,#0b1937ee 88%,#0a1735 100%)}
+.refined .lobby .join-rail{position:absolute;inset:0 auto 0 0;width:var(--rail);display:flex;align-items:center;justify-content:center;flex-direction:column;isolation:isolate}
+.join-rail:before{content:"";position:absolute;inset:0 -1.42cqw 0 -12cqw;background:var(--paper);border-right:.56cqw solid #172947;transform:skewX(-4.65deg);z-index:-1}
+.join-rail:after{content:"";position:absolute;inset:0 -2.63cqw 0 auto;width:.72cqw;background:var(--red);border-right:.49cqw solid var(--paper);transform:skewX(-4.65deg);z-index:-1}
+.refined .lobby .lobby-mark{position:relative;inset:auto;width:17.65cqw;background:none;padding:0;transform:rotate(-4deg);margin:0 0 2.85cqw .69cqw}
+.refined .lobby .ticket{inset:auto;position:relative;background:none;display:flex;gap:0;align-items:center;justify-content:center;padding:.48cqw 0;width:20.55cqw;border-radius:.9cqw}
+.refined .lobby .ticket .scan{margin-bottom:1.04cqw;font-size:2.23cqw}
+.refined .ticket .qr{width:20.4cqw;border-radius:1.23cqw;margin:0}
+.refined .ticket .qr.collecting{width:20.4cqw!important;margin:0!important}
+.refined .ticket .stub{margin:1cqw 0 0;padding:0;font-size:1.23cqw}
+.refined .ticket .stub strong{font-size:2.94cqw;margin-top:.24cqw}
+.refined .ticket .hint{border:none;background:none;gap:.44em;padding:1.82cqw 0 0;color:var(--soft);font-size:1.32cqw}
+.refined .ticket .hint .ico{width:1.45em;height:1.45em}
+.refined .lobby .room-controls{position:absolute;top:3.74cqw;right:2.79cqw;display:flex;align-items:center;gap:.72cqw;z-index:2}
+.refined .lobby .top-tools{position:static;display:flex;align-items:center;gap:.44cqw}
+.refined .top-tools .circle,.refined .progress-total{background:none;color:#fff;min-height:3.4cqw}
+.refined .top-tools .circle{width:2.9cqw;font-size:1.76cqw}
+.refined .progress-total{letter-spacing:-.03em;gap:.4em;font-size:1.38cqw;min-width:5.56cqw}
+.refined .progress-total:after{content:"";position:absolute;right:-.43cqw;height:1.45cqw;width:.09cqw;background:#ffffff54}
+.refined .progress-total svg{color:#ff644e}
+.refined .progress-total[aria-expanded=true] svg{color:white}
+.refined .progress-total:hover,.refined .top-tools button:hover,.refined .progress-total[aria-expanded=true]{background:#ffffff24;border-radius:.74cqw}
+.refined .race-plan{position:absolute;left:32cqw;top:2.3cqw;width:46.5cqw;height:6.14cqw;display:flex;align-items:center;color:#fff}
+.refined .lobby .series{position:static;inset:auto;display:flex;flex-direction:row;align-items:center;justify-content:start;gap:1.12cqw;background:none;border-radius:0;padding:0;width:100%}
+.refined .lobby .series-top{margin:0;gap:.91cqw;flex:none}
+.refined .series .series-top>:first-child{width:7.13cqw;height:6.02cqw}
+.refined .series .series-top>.ico{color:white;width:5.5cqw}
+.refined .series .series-top h2{font-size:2.15cqw;letter-spacing:-.042em;line-height:1.08;white-space:nowrap}
+.refined .series .series-top span{color:#e5eefe;font-size:1.27cqw;margin-top:.27cqw}
+.refined .lobby .minis{display:flex;align-items:center;justify-content:space-evenly;flex:1;gap:.48cqw;margin-left:.36cqw;border-left:.1cqw solid #ffffff50;padding-left:1cqw}
+.refined .lobby .mini{padding:0;gap:.13cqw;flex:1;background:none;color:white;height:auto;min-width:0}
+.refined .lobby .mini svg,.refined .lobby .mini img{height:3.72cqw;width:3.94cqw;aspect-ratio:auto}
+.refined .lobby .mini span{font-size:1cqw;letter-spacing:-.015em;white-space:nowrap}
+.refined .lobby .mini b{color:white;font-size:2.98cqw}
+.refined .lobby .tour .mini span{font-size:.92cqw}
+.refined .lobby .mini.late .ico{height:2.35cqw}
+.refined .lobby .waiting{display:flex;gap:.6em;align-items:center;font-size:2.36cqw;font-weight:970;letter-spacing:-.035em}
+.refined .roster{inset:auto 2.95cqw 2.21cqw 29cqw;width:auto;gap:0}
+.refined .lobby .seat{width:25%;background:none;color:white;border:0;border-radius:0;justify-content:end;align-items:center;padding:0;gap:.1cqw;min-width:0;height:auto}
+.refined .seat-label{gap:.47cqw;justify-content:center}
+.refined .seat .toy{width:14.3cqw;max-height:9.66cqw;margin:0}
+.refined .seat-label b{font-size:2.02cqw;overflow:hidden;text-overflow:ellipsis;max-width:11.5cqw;letter-spacing:-.044em}
+.refined .seat-label span:last-child{font-size:1.3cqw;color:#64f5b2;font-weight:880}
+.refined .seat.host .seat-label span:last-child{color:#f4f6ff}
+.refined .seat-label .ico-check{stroke-width:3}
+.refined .seat-no{background:var(--color);color:#091628;border-radius:.34em;height:1.93em;width:2.44em;font-size:1.12cqw;aspect-ratio:auto;transform:skewX(-7deg);letter-spacing:-.016em}
+.refined .lobby .vacant{background:none;align-items:center;justify-content:center;color:#e3eaf7}
+.refined .seat.vacant .seat-no{background:#ffffff25;color:#eff4ff}
+.refined .lineup .seat.vacant>.ico{height:3.2cqw;width:3.2cqw;margin:auto 0 2.3cqw;stroke-width:1.95}
+.refined .lineup .seat.vacant b{font-size:1.66cqw}
+.refined .lobby .shelf{background:none;padding:0;border:0;position:relative;inset:auto}
+.refined .empty>.shelf,.refined .paddock .race-plan>.shelf{position:absolute;inset:auto 2.93cqw 2.5cqw 31.23cqw;width:auto;flex-direction:row;align-items:center;gap:0;color:white}
+.refined .empty .shelf-name,.refined .paddock .race-plan .shelf-name{border:none;display:flex;flex-direction:column;align-items:center;margin:0 1.5cqw 0 0;gap:.59cqw;padding:0 1.6cqw 0 0;border-right:.11cqw solid #fff6}
+.refined .shelf .shelf-name h3{font-size:1.78cqw}
+.refined .empty .shelf-name span,.refined .paddock .shelf-name span{font-size:1.52cqw}
+.refined .empty .tally,.refined .paddock .race-plan .tally{flex:1;flex-direction:column;justify-content:center;gap:.53cqw;font-size:1.4cqw;line-height:1;height:auto}
+.refined .empty .tally>span:first-child,.refined .paddock .race-plan .tally>span:first-child{flex-direction:column;gap:.4cqw}
+.refined .empty .tally img,.refined .paddock .race-plan .tally img{height:5.1cqw;width:6.42cqw}
+.refined .empty .tally .locked,.refined .paddock .race-plan .tally .locked{color:#fff}
+.refined .empty .tally .missing,.refined .paddock .race-plan .tally .missing{color:#ffffff63}
+.refined .stars-open .join-rail .tally{height:4.55cqw;font-size:1.55cqw}
+.refined .stars-open .join-rail .tally .island{width:4cqw;height:3.85cqw}
+.refined .stars-open .join-rail .shelf{width:20.2cqw}
+.refined .stars-open .join-rail .shelf-name{margin:0 0 .45cqw;padding-bottom:1.03cqw}
+.refined .stars-open .join-rail .shelf-name h3{font-size:2.1cqw}
+
+/* Paddock keeps the roster under the join code. The scene then only needs
+   one line for the chosen cup. */
+.refined .paddock{--rail:29.55cqw}
+.refined .paddock .join-rail{padding:1.75cqw 2.32cqw 1.53cqw 2.66cqw;justify-content:space-evenly}
+.paddock .join-rail:before{right:-.02cqw;transform:none;border-right:0}
+.refined .paddock .join-rail:after{display:none}
+.refined .paddock .room-controls{top:2.5cqw}
+.refined .paddock .ticket{width:100%;margin-top:0}
+.refined .paddock .ticket .qr,.refined .paddock .ticket .qr.collecting{width:17.65cqw!important}
+.refined .paddock .ticket .scan{margin-bottom:.8cqw}
+.refined .paddock .ticket .stub{flex-direction:row;align-items:center;justify-content:center;gap:.22cqw;font-size:1.21cqw;letter-spacing:-.03em;margin-top:.62cqw}
+.refined .paddock .ticket .stub strong{font-size:1.68cqw;letter-spacing:.03em;padding:0;margin:0}
+.refined .paddock .ticket .hint{display:none}
+.refined .paddock .roster{position:static;width:100%;flex-direction:column;justify-content:center;margin-top:1.22cqw;min-height:0}
+.refined .paddock .seat{width:100%;height:6.25cqw;flex-direction:row;justify-content:start;align-items:center;gap:.94cqw;color:var(--ink);border-top:var(--outline);padding:0 0 0 .11cqw}
+.refined .paddock .seat .toy{width:8.25cqw;flex:none;margin:0 -.48cqw}
+.refined .paddock .seat-no{position:static;flex:none}
+.refined .paddock .seat-label{min-width:0;gap:.17cqw;align-items:start}
+.refined .paddock .seat-label b{font-size:1.84cqw;max-width:100%}
+.refined .paddock .seat-label span{font-size:1.26cqw;color:#08774f}
+.refined .paddock .seat.host .seat-label span,.refined .paddock .vacant{color:var(--soft)}
+.refined .paddock .vacant .seat-no{color:var(--soft);background:#dfe4ec}
+.refined .paddock .vacant>.ico{padding:0 1.78cqw;width:7.28cqw;stroke-width:1.95}
+.refined .paddock .vacant b{font-size:1.51cqw}
+.refined .paddock .race-plan{inset:auto 4cqw 3.16cqw 33cqw;width:auto;height:8cqw}
+.refined .paddock .race-plan .series-top h2{font-size:2.65cqw}
+.refined .paddock .race-plan .series-top>:first-child{width:9.06cqw;height:7.52cqw}
+.refined .paddock .mini svg,.refined .paddock .mini img{height:5.63cqw;width:6.3cqw}
+.refined .paddock .mini span{font-size:1.26cqw}
+.refined .paddock .tour .mini span{font-size:1.16cqw}
+.refined .paddock .race-plan>.shelf{inset:0}
+.refined .paddock.empty .lobby-mark{display:block;width:21cqw;margin:0 0 2cqw}
+.refined .paddock.empty .ticket .hint{display:flex}
+.refined .paddock.empty .ticket .qr{width:21cqw!important}
+.refined .paddock.empty .ticket .stub{flex-direction:column;gap:.33cqw;font-size:1.36cqw}
+.refined .paddock.empty .ticket .stub strong{font-size:2.94cqw}
+.refined .paddock.empty .race-plan{inset:2.52cqw auto auto 33cqw;height:3.3cqw}
+.refined .paddock.empty>.shelf{left:33cqw}
+.refined .paddock .lobby-tint{background:linear-gradient(to bottom,#091635de 0%,#0a1a39a3 10%,transparent 26%,transparent 56%,#0a1a39db 86%,#0a1735f2 100%)}
+
+/* The name and its P number are one label, aligned across the whole row. */
+.refined .lobby .scan,.refined .lobby .stub strong{line-height:1.23}
+.refined .lobby.paddock .seat.vacant{height:6.25cqw}
+.refined .paddock:not(.empty) .lobby-mark{display:block;position:absolute;top:3cqw;left:32.55cqw;width:12.4cqw;margin:0}
+.refined .paddock:not(.empty) .lobby-mark .mark .logo-ink{fill:#fff;stroke:#fff}
+.refined .paddock:not(.empty) .lobby-mark .mark .logo-red{fill:#ff5037;stroke:#ff5037}
+.refined .lineup .seat-no{inset:auto;position:static;font-size:1.03cqw;letter-spacing:-.02em}
+.refined .lineup .seat-label{display:grid;grid-template-columns:auto auto;justify-content:center;align-items:center;gap:.38cqw .65cqw}
+.refined .lineup .seat-label .seat-no{color:#0c1e39;display:grid;place-items:center}
+.refined .lineup .seat-label span:last-child{grid-column:span 2;justify-content:center}
+.refined .lineup .seat.vacant .seat-no{color:white;width:2.43em;font-size:1.03cqw}
+.refined .lineup .seat.vacant .seat-label{margin-bottom:2.07cqw}
+.refined .lineup .seat .toy{margin:0 0 .11cqw}
+.refined .lineup .mini span{font-size:1.13cqw}
+.refined .lineup .minis{gap:.15cqw}
+
+/* The championship presentation uses a single image of the toy podium and
+   the actual cars. The standings remain selectable text, with the numbers
+   aligned on the fronts of the three steps. */
+.ceremony{display:flex;flex-direction:column;justify-content:center;align-items:center;isolation:isolate;overflow:hidden;background:radial-gradient(ellipse at 50% 53%,#fff 0%,#faf9f2 78%)}
+.ceremony .victory-lines{position:absolute;inset:0;pointer-events:none;z-index:-3;overflow:hidden}
+.victory-lines:before,.victory-lines:after{content:"";position:absolute;top:0;bottom:0;left:-9%;width:18%;transform:skewX(-11deg);background:repeating-conic-gradient(#1829480d 0 25%,transparent 0 50%) 0 0 / 6cqw 6cqw;mask-image:linear-gradient(to right,#000 22%,transparent)}
+.victory-lines:after{left:auto;right:-9%;transform:rotate(180deg) skewX(-11deg)}
+.ceremony .confetti{mask-image:radial-gradient(ellipse 42% 102% at 50% 35%,transparent 0% 64%,#000 85%),linear-gradient(to bottom,#000 0% 40%,transparent 78%);mask-composite:intersect}
+.ceremony .victory-head{display:flex;align-items:center;justify-content:center;gap:.38cqw;height:9.55cqw}
+.ceremony .prize-cup{height:9.12cqw;transform:rotate(-5deg)}
+.ceremony .victory-head p{display:flex;align-items:center;justify-content:center;gap:.88cqw;letter-spacing:.11em;text-transform:uppercase;font-weight:1000;font-size:1.28cqw;color:#354663}
+.ceremony .victory-head .flag{height:1.35cqw;aspect-ratio:1.35;transform:skew(-10deg);color:#e03827}
+.ceremony .headline{font-size:5.52cqw;letter-spacing:-.056em;line-height:1.08;max-width:70cqw;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.platform{position:relative;width:76.15cqw;isolation:isolate;margin:.11cqw 0 -.31cqw}
+.presentation{display:block;width:100%;height:auto;position:relative}
+.platform:before{content:"";position:absolute;bottom:4%;left:-1%;width:102%;height:7%;background:radial-gradient(ellipse closest-side,#0c225280 15%,#16234732 76%,transparent)}
+.place-label{position:absolute;left:50%;top:70.3%;display:flex;align-items:center;justify-content:center;gap:1.04cqw;width:21.5cqw;color:white;transform:translate(-50%,-50%);white-space:nowrap}
+.place-label.finish-2{left:17.81%;top:78.29%}
+.place-label.finish-3{left:82.19%;top:81.03%}
+.place-label>b{font:1000 5.84cqw/.92 Nunito;transform:skew(-9deg);letter-spacing:-.07em}
+.place-label div{display:flex;flex-direction:column;align-items:flex-start;gap:.24cqw;min-width:0}
+.place-label strong{font:1000 2.46cqw/.99 Nunito;letter-spacing:-.044em;text-overflow:ellipsis;overflow:hidden;max-width:100%}
+.place-label span{font-size:1.41cqw;font-weight:850;font-variant-numeric:tabular-nums}
+.place-label.finish-1 b{font-size:7.45cqw}
+.place-label.finish-1 strong{font-size:3.18cqw}
+.place-label.finish-1 span{font-size:1.83cqw}
+.ceremony .remaining{display:flex;align-items:stretch;justify-content:center;margin:.18cqw auto 1.77cqw;list-style:none;padding:0;width:78cqw}
+.ceremony .remaining li{position:relative;display:flex;justify-content:center;align-items:center;gap:.94cqw;flex:1}
+.ceremony .remaining li+li{border-left:.12cqw solid #ccd5dc}
+.ceremony .remaining b{font-size:2.48cqw;color:var(--soft);font-weight:970;transform:skewX(-9deg)}
+.ceremony .remaining div{display:flex;flex-direction:column;gap:.13cqw}
+.ceremony .remaining strong{font-size:1.68cqw;letter-spacing:-.032em;line-height:1.04;font-weight:960}
+.ceremony .remaining small{font-size:.87cqw;letter-spacing:.01em;color:var(--soft);margin-left:.5cqw;vertical-align:middle}
+.ceremony .remaining span{font-size:1.28cqw;color:var(--soft);font-weight:820}
+.ceremony .action{min-width:18cqw}
+.refined .rival.toward-left:after{top:calc(50% - .28em);left:auto;right:100%;border-color:transparent;border-right:.34em solid white}
+
+.refined .progress-total[aria-expanded=true]{font-size:1.24cqw;padding:0 .42cqw}
+.refined .personal-result.cup-final{background:radial-gradient(ellipse at 29% 56%,#fff,var(--paper) 65%)}
+.cup-final .outcome{gap:3.72cqh}
+.cup-final .result-actions .action{min-width:27.5cqw}
+.medal{display:flex;align-items:center;justify-content:center;position:relative;gap:.92cqw;height:45cqh}
+.medal-art{width:28.2cqw;position:relative;isolation:isolate;height:100%}
+.medal-art .personal-trophy{position:absolute;height:86%;width:67%;object-fit:contain;top:-3%;right:-2%}
+.medal-art .toy{position:absolute;inset:auto 0 0;width:100%;height:100%}
+.champion .medal-art .toy{inset:auto auto 0 -7%;height:73%;width:90%}
+.personal-place{display:flex;flex-direction:column;align-items:center;gap:1.59cqh}
+.personal-place .type{font-size:min(10.82cqw,26cqh);line-height:.98;color:var(--ink)}
+.personal-place b{font:1000 min(2.83cqw,6.52cqh)/1.02 Nunito;letter-spacing:-.037em;color:var(--soft)}
+.champion .personal-place .type{color:#d82b17}
+@media (prefers-reduced-motion:no-preference) {
+  #boards .ceremony .confetti i{animation:land 1.15s cubic-bezier(.42,0,.68,.67) both}
+  #boards .ceremony .confetti i:nth-child(3n){animation-duration:1.54s}
+  #boards .ceremony .confetti i:nth-child(4n){animation-duration:1.89s}
+  #boards .ceremony .victory-head{animation:arrive .31s cubic-bezier(.18,.77,.26,1)}
+  #boards .ceremony .remaining{animation:arrive .33s .13s both}
+}
+@keyframes land{from{translate:-2cqw -43cqw;rotate:135deg}to{translate:none;rotate:0deg}}
