@@ -1,9 +1,6 @@
 package games.paperballoon.tinytrack
 
 import android.content.res.AssetManager
-import androidx.compose.foundation.Canvas
-import androidx.compose.runtime.Composable
-import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
@@ -88,37 +85,27 @@ object ItemIcon {
     fun attach(assetManager: AssetManager) { assets = assetManager }
 
     /**
-     * Draw item [key] into the given box.
-     *
-     * [key] is read at DRAW time, so the slot's roulette changes the icon without
-     * recomposing or remeasuring anything (CLAUDE.md, "Compose is on the frame's
-     * thread").
+     * Draw item [key] over the whole of this scope, from whatever draw lambda holds
+     * the slot: the roulette then changes the icon without recomposing anything.
      *
      * No placeholder for a missing icon. An unstaged file leaves the slot's card
-     * empty, which is honest — the slot itself still says an item is held, and a
+     * empty, which is honest: the slot itself still says an item is held, and a
      * question mark would read as a fifth item.
      */
-    @Composable
-    fun Draw(
-        key: () -> String,
-        modifier: Modifier = Modifier,
-        accent: Int = DEFAULT_ACCENT,
-        carIndex: Int = 0,
-    ) {
-        val car = CAR_BODY_COLORS[
-            ((carIndex % CAR_BODY_COLORS.size) + CAR_BODY_COLORS.size) % CAR_BODY_COLORS.size
-        ]
-        Canvas(modifier) { source(key())?.draw(this, accent, car) }
+    fun DrawScope.draw(key: String, accent: Int, carIndex: Int) {
+        source(key)?.draw(this, accent, CAR_BODY_COLORS[Math.floorMod(carIndex, CAR_BODY_COLORS.size)])
     }
 
     /**
-     * Parse every icon at scene build rather than on the first item box's frames:
-     * a parse is an asset read and an XML walk on the frame's own thread. Colour
-     * is applied at draw time, so one parse per key is the whole warm-up. tvOS's
-     * `ItemIcon.prewarm` is the twin.
+     * What a race would otherwise draw or read on the frame's own thread the first
+     * time it shows: every icon (an asset read and an XML walk; colour is applied at
+     * draw time), every lap and place chip, and the empty slot's cube. At scene build,
+     * and all but nothing after the first. tvOS's `ItemIcon.prewarm` is the twin.
      */
     fun prewarm() {
         for (key in ItemVocabulary.keys) source(key)
+        PitArt.bitmap(PitArt.glyph("cube"))
+        LapPlaceArt.prewarm()
     }
 
     private fun source(key: String): Doc? = sources.getOrPut(key) { Optional(readDoc(key)) }.value

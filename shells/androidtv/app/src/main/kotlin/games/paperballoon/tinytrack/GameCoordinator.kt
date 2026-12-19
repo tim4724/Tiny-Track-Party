@@ -7,6 +7,7 @@ import android.os.Handler
 import android.os.Looper
 import android.os.SystemClock
 import android.util.Log
+import androidx.compose.ui.geometry.Rect
 import org.json.JSONArray
 import org.json.JSONObject
 import kotlin.random.Random
@@ -90,6 +91,7 @@ class GameCoordinator(
         set(value) {
             field = value
             display.nameTags?.setField(value)
+            state.carIndexes = value.associate { it.id.json to (it.carIndex ?: 0) }
         }
 
     /** The claim URL each reconnecting seat's card shows. Composed in C++. */
@@ -103,6 +105,10 @@ class GameCoordinator(
     /** Did the scene build a launch asked for land? The countdown gate's one
      *  shell-side fact — see [rebuildScene], which owns it. */
     private var sceneBuildOk = true
+
+    /** The cup's next circuit, from the moment [prepareNext] claims it under the settled
+     *  results board until that board is left; null otherwise. */
+    private var preparedTrack: String? = null
 
     /** The launch effects a scene build stands between (`ttp_race.h`'s countdown
      *  gate): the held-back `start-countdown` paired with the moment the walk
@@ -153,14 +159,15 @@ class GameCoordinator(
     /** How long the lobby has shown the preview circuit ([rotatePreview]). */
     private var previewShownMs = 0.0
 
+    /** The catalogue by track id, as [GameState.track] spells one. Read once, at boot. */
+    private var tracks: Map<String, GameState.Track> = emptyMap()
+
     /** Laps per race — the manifest's TOTAL_LAPS, assigned at boot. */
     private var laps = 3
 
     /** The finish flourish: the hold between the flag and the results board. */
     private var resultsTask: Runnable? = null
     private var intermissionTask: Runnable? = null
-    private var intermissionTicker: Runnable? = null
-    private var intermissionDeadline = 0.0
     private var resultsDue = 0.0
 
     init {
@@ -176,7 +183,7 @@ class GameCoordinator(
         advertiser = RoomAdvertiser(context)
         audio = AudioDevice(context.assets, baseUrl)
         ItemIcon.attach(context.assets)
-        CarThumb.attach(context.assets)
+        PitArt.attach(context.resources)
         // THE COVER, BEFORE THE FIRST COMPOSITION. Compose draws before `boot()`
         // runs — boot() needs a surface, which is a posted turn and then seconds
         // of engine away — so a cover raised by boot()'s own `show(LOBBY)` would
@@ -282,6 +289,12 @@ class GameCoordinator(
         // The seat card's thumbnail lookup table. From the manifest, held once.
         state.carModels = proto.carModels
         refreshCupShelf()
+        val cupNames = state.cups.associate { it.id to it.name }
+        val catalog = catalogue.optJSONArray("catalog") ?: JSONArray()
+        tracks = (0 until catalog.length()).mapNotNull { catalog.optJSONObject(it) }.associate {
+            val id = it.getString("id")
+            id to GameState.Track(id, it.getString("name"), cupNames[TtpJson.optStr(it, "cup")])
+        }
 
         // No `personas` key: absent asks for libttp-sim's own table (the single
         // source), so boot hands over nothing it read back.
@@ -398,6 +411,7 @@ class GameCoordinator(
         previewIndex = 0
         previewShownMs = 0.0
         display.release()
+        refreshTrack()
         refreshBackdrop()
     }
 
@@ -562,6 +576,7 @@ class GameCoordinator(
     fun show(screen: GameState.Screen) {
         if (state.screen == screen) return
         state.screen = screen
+        refreshTrack()
         refreshBackdrop()
         refreshCover()
     }
@@ -848,6 +863,9 @@ class GameCoordinator(
      * in between. ONE walk: verdict, the series advanced, the pick re-aimed at the
      * cup's next circuit (the net set-track tail merges into the answer) and the
      * launch — nothing sequenced here.
+     *
+     * THE WALK IS ASKED FIRST, and nothing is touched on "none": a second press, the
+     * timer behind a press and a late phone all land here after the launch.
      */
     fun advanceSeriesRace() {
         val started = System.nanoTime()
@@ -857,7 +875,12 @@ class GameCoordinator(
             proto.countdownSeconds.toDouble(), null, null))
         when (d.optString("action")) {
             "return-to-lobby" -> returnToLobby()   // everyone left mid-intermission
-            "advance" -> { run(d); armCountdown(d) }
+            "advance" -> {
+                if (Scenarios.coversScenes) display.raiseCover()
+                endPrepare("advance")
+                run(d)
+                armCountdown(d)
+            }
             else -> Unit                            // "none"
         }
         logSlow("advance", started)
@@ -889,8 +912,9 @@ class GameCoordinator(
         // on every frame, with no automation or pinned-scale path that turns it
         // off (the web has both).
         // The race's pause is read off the handle inside: a paused launch stays
-        // held, though this loop keeps framing under the board.
-        if (Ttp.ttp_race_countdown_ready(sessionHandle, if (sceneBuildOk) 1 else 0, 1,
+        // held, though this loop keeps framing under the board. And a cover counts as
+        // an unfinished build: no beat may start under one.
+        if (Ttp.ttp_race_countdown_ready(sessionHandle, if (sceneBuildOk && !state.stillUp) 1 else 0, 1,
                                          nowMs() - waiting.second) == 0) return false
         pendingCountdown = null
         run(JSONObject().put("effects", waiting.first))
@@ -1019,10 +1043,8 @@ class GameCoordinator(
 
         display.onFrame = { dt -> frame(dt) }
         display.onSlowTick = { slowTick() }
-        // The boards [RootScreen] stands over the whole 3D: the display's link
-        // anywhere, an info page over the lobby, the pause overlay. The results
-        // board is deliberately NOT one: the field coasts its victory lap
-        // behind it, as on the web.
+        // What [RootScreen] stands over the whole 3D besides the results board: the
+        // display's link anywhere, an info page over the lobby, the pause overlay.
         display.covered = {
             state.link != null || state.infoPath.isNotEmpty()
                 || (state.screen == GameState.Screen.RACE && state.paused)
@@ -1034,7 +1056,14 @@ class GameCoordinator(
         // has already SNAPPED away (LobbyScreen's backdrop), so the title hands
         // straight over to the circuit on this frame. tvOS lifts the same way.
         display.onFirstPaint = { refreshCover() }
-        display.onStill = { state.stillUp = it }
+        display.boardUp = { state.boardUp }
+        display.prepared = { preparedTrack != null }
+        display.onCover = { lift ->
+            // The race chrome appears as its cover goes, so it needs its cells now: the
+            // poll may have to wait 160 ms for its next turn.
+            if (lift == null) slowTick()
+            state.coverLift = lift
+        }
     }
 
     /**
@@ -1195,6 +1224,11 @@ class GameCoordinator(
             // bar shows for one frame under the card.
             if (finished || reconnecting) cardMask = cardMask or (1 shl i)
 
+            val live = state.cells.getOrNull(i)?.live ?: GameState.CellLive()
+            live.place = slot?.place ?: 0
+            live.lap = slot?.lap ?: 0
+            live.totalLaps = slot?.totalLaps ?: 0
+            live.item = slot?.let { itemKey(it.item) }
             cells.add(GameState.CellHUD(
                 index = i,
                 car = car.id,
@@ -1202,10 +1236,7 @@ class GameCoordinator(
                 name = car.name,
                 colorIndex = car.colorIndex,
                 carIndex = car.carIndex ?: 0,
-                place = slot?.place ?: 0,
-                lap = slot?.lap ?: 0,
-                totalLaps = slot?.totalLaps ?: 0,
-                item = slot?.let { itemKey(it.item) },
+                live = live,
                 finished = finished,
                 finishTime = slot?.finishTime,
                 reconnecting = reconnecting && !finished,
@@ -1228,6 +1259,11 @@ class GameCoordinator(
                 if (state.cells[i] != cells[i]) state.cells[i] = cells[i]
             }
         }
+        val spare = display.spareRect()
+        state.spare = spare?.let {
+            Rect(it.left * AUTHORED_WIDTH, it.top * authoredH, it.right * AUTHORED_WIDTH, it.bottom * authoredH)
+        }
+        if (spare != null && display.stepMap(state.mapDots)) state.mapTick++
     }
 
     /**
@@ -1306,6 +1342,7 @@ class GameCoordinator(
         previewTrackId = id
         previewIndex = index
         previewShownMs = 0.0
+        refreshTrack()
         lobbyDemo.refresh(force = true)
         refreshCupSlot()
     }
@@ -1497,6 +1534,10 @@ class GameCoordinator(
         // The pure slot stays the gallery's.
         state.cupSlot = GameState.CupSlot.from(
             TtpJson.obj(Ttp.ttp_ui_cup_slot_room_json(net.roomHandle)))
+        val mark = TtpJson.obj(Ttp.ttp_ui_shelf_mark_room_json(
+            net.roomHandle, TtpJson.arg(previewTrackId.ifEmpty { trackId })))
+        state.shelfMark = GameState.ShelfMark(
+            TtpJson.optStr(mark, "current"), TtpJson.optStr(mark, "subtitle"))
     }
 
     private fun setDemoSceneCars(field: JSONArray) {
@@ -1513,8 +1554,8 @@ class GameCoordinator(
      */
     private fun redressDemoSceneCars(field: JSONArray) {
         sceneCars = demoSceneCars(field)
-        // A build waiting on the still would land over the redress with its older roster.
-        if (display.stillBuildPending || !SceneStaging.redress(rosterSlots(), display, assets)) rebuildScene()
+        // A build waiting on the cover would land over the redress with its older roster.
+        if (display.coverBuildPending || !SceneStaging.redress(rosterSlots(), display, assets)) rebuildScene()
     }
 
     private fun demoSceneCars(field: JSONArray): List<SceneCar> =
@@ -1693,52 +1734,92 @@ class GameCoordinator(
         if (state.screen == GameState.Screen.LOBBY && previewTrackId.isNotEmpty()) previewTrackId
         else trackId
 
+    /** Every write of what [sceneTrackId] reads ends here. */
+    private fun refreshTrack() { state.track = tracks[sceneTrackId()] }
+
     /** The screen the last build was for: a build for another one (a launch, a
      *  return) changes the picture even on the same track. */
     private var builtScreen: GameState.Screen? = null
 
     /**
-     * A build that changes the picture — another track, or another screen —
-     * crossfades into it ([DisplayHost.buildUnderStill]): a new track holds this
-     * thread for most of a second on the reference box, and a launch cuts from
-     * the lobby's camera to the grid. Anything else (a join, a rekey) is a field
-     * rebuild in place, and builds bare.
+     * A build that changes the picture — another track, or another screen — goes under
+     * a cover ([DisplayHost.buildUnderCover]), which a start leaves with a cut and
+     * everything else with a fade. Anything else (a join, a rekey) is a field rebuild
+     * in place and builds bare, unless a cover is up already.
      */
     fun rebuildScene() {
         // The cells are the cars that own a split-screen view, in roster order —
         // which IS cell order, and is the only place that mapping exists.
         display.setCells(sceneCars.filter { it.cell }.map { it.id })
-        val building = sceneTrackId()
+        // Prepared only when a new surface asks: that one owes the board's next race.
+        val building = preparedTrack ?: sceneTrackId()
         val roster = rosterSlots()
         val screen = state.screen
-        // THE COUNTDOWN GATE'S HALF OF THE QUESTION: whether the build landed.
-        // A refused build leaves the previous scene up, and warm frames of that
-        // scene say nothing about this race. Under a still the build runs a
-        // frame or two later, so the gate reads false until it has.
-        val build = {
-            sceneBuildOk = display.build(building, roster, assets)
-            if (sceneBuildOk) {
-                builtScreen = screen
-                // The boost icon's chevrons are the BIOME's accent, chosen for contrast
-                // with this track's deck rather than to match the scenery, so it can
-                // only be read once the build has resolved which biome won.
-                state.boostAccent = Ttp.ttp_theme_boost_icon(TtpJson.arg(display.biome))
-
-                ItemIcon.prewarm()
-                // After everything the build holds this thread for: picks that
-                // queued behind it are a burst ([refreshDemo]).
-                sceneBuiltMs = nowMs()
-            }
-        }
-        // A build waiting on the still is replaced by this one whatever it builds:
-        // run bare now, this one would be overwritten by the older one a frame later.
-        if (!Scenarios.active
-                && (display.stillBuildPending || building != display.trackId || screen != builtScreen)
-                && display.buildUnderStill(build)) {
+        val build = { buildScene(building, roster, screen) }
+        val start = screen == GameState.Screen.RACE
+            && (builtScreen != GameState.Screen.RACE || state.lobbyComposed)
+        if (Scenarios.coversScenes
+                && (state.stillUp || building != display.trackId || screen != builtScreen)
+                && display.buildUnderCover(
+                    if (start) DisplayHost.CoverLift.CUT else DisplayHost.CoverLift.FADE, build)) {
+            // The build runs a frame or two later: until it has, the gate reads false.
             sceneBuildOk = false
             return
         }
         build()
+    }
+
+    /**
+     * THE COUNTDOWN GATE'S HALF OF THE QUESTION is [sceneBuildOk]: whether the build
+     * landed. A refused build leaves the previous scene up, and warm frames of that
+     * scene say nothing about this race.
+     */
+    private fun buildScene(track: String, roster: List<RosterSlot>, screen: GameState.Screen) {
+        sceneBuildOk = display.build(track, roster, assets)
+        if (!sceneBuildOk) return
+        builtScreen = screen
+        // The boost icon's chevrons are the BIOME's accent, chosen for contrast
+        // with this track's deck rather than to match the scenery, so it can
+        // only be read once the build has resolved which biome won.
+        state.boostAccent = Ttp.ttp_theme_boost_icon(TtpJson.arg(display.biome))
+
+        ItemIcon.prewarm()
+        // After everything the build holds this thread for: picks that
+        // queued behind it are a burst ([refreshDemo]).
+        sceneBuiltMs = nowMs()
+    }
+
+    /**
+     * Build the cup's next circuit, if one is owed, under the settled results board: the
+     * launch then rebuilds the field alone. Nothing is bound to it and it is not drawn
+     * ([DisplayHost.prepared]); the board is the cover.
+     */
+    private fun prepareNext() {
+        if (!Scenarios.coversScenes || state.stillUp) return
+        val next = TtpJson.optStr(TtpJson.obj(Ttp.ttp_race_prepare_next_live_json(
+            net.roomHandle, TtpJson.arg(display.trackId),
+            if (display.hasScene && sceneBuildOk) 1 else 0)), "trackId") ?: return
+        display.bind(0)
+        preparedTrack = next
+        display.afterDraw {
+            // The board was left meanwhile; or the surface was, and its next one builds this.
+            if (preparedTrack != next || !display.hasScene) return@afterDraw
+            val started = System.nanoTime()
+            buildScene(next, rosterSlots(), state.screen)
+            Log.i(DisplayHost.TAG, "prepare $next (${(System.nanoTime() - started) / 1_000_000} ms)")
+        }
+    }
+
+    /**
+     * The board is being left, so a prepared circuit is the launch's to take over or
+     * nobody's. BEFORE the build that follows, which would mesh it again.
+     */
+    private fun endPrepare(reason: String) {
+        val track = preparedTrack ?: return
+        // A launch takes over a circuit that stands, and nothing else does.
+        if (state.screen == GameState.Screen.LOBBY || display.trackId != track)
+            Log.i(DisplayHost.TAG, "prepare void $reason")
+        preparedTrack = null
     }
 
     /**
@@ -1760,6 +1841,7 @@ class GameCoordinator(
         previewTrackId = id
         previewIndex = 0
         previewShownMs = 0.0
+        refreshTrack()
         if (!moved && !previewMoved) return
         // The pick is what lifts the paper off the lobby (see refreshBackdrop):
         // before it there is no scene to show, after it there is.
@@ -1769,26 +1851,32 @@ class GameCoordinator(
 
     /** The track is placed by the demo when it is about to build anyway (see [setTrack]).
      *  A cup return may not emit a track-change — the launch id never left race 1.
-     *  Nor is the race released under a demo that builds: its build takes the still
-     *  off the race's last picture, and a released scene has none to give. */
+     *  Nor is the race released under a demo that builds: a release says no scene is
+     *  coming, and drops the cover. */
     fun fadeToLobby(shouldPlace: Boolean) {
+        endPrepare("lobby")
         previewTrackId = trackId
         previewIndex = 0
         previewShownMs = 0.0
+        refreshTrack()
+        refreshCupSlot()   // the shelf's subtitle follows the picture back to race 1
         sceneCars = emptyList()
         if (!lobbyDemo.willRebuild(trackId)) { if (shouldPlace) rebuildScene() else display.release() }
         lobbyDemo.refresh()
     }
 
+    // With the next circuit prepared these two move [sceneCars] alone: a build would
+    // mesh that circuit again, and the launch carries the roster.
+
     fun removeSceneCar(id: EngineId) {
         sceneCars = sceneCars.filter { it.id != id }
-        rebuildScene()
+        if (preparedTrack == null) rebuildScene()
     }
 
     fun rekeySceneCar(old: EngineId, new: EngineId) {
         sceneCars = sceneCars.map { if (it.id == old) it.copy(id = new) else it }
         // The camera and HUD resolve the new cell ID against the built roster.
-        rebuildScene()
+        if (preparedTrack == null) rebuildScene()
     }
 
     /**
@@ -1837,8 +1925,9 @@ class GameCoordinator(
      * live form answers null instead of an empty board.
      */
     fun showResults() {
+        val next = TtpJson.optStr(TtpJson.obj(Ttp.ttp_race_series_state_json(net.roomHandle)), "nextTrack")
         state.results = GameState.ResultsView.from(TtpJson.obj(
-            Ttp.ttp_ui_results_view_live_json(net.roomHandle, Ttp.ttp_race_intermission_ms())))
+            Ttp.ttp_ui_results_view_live_json(net.roomHandle, Ttp.ttp_race_intermission_ms())), next)
     }
 
     /**
@@ -1850,9 +1939,13 @@ class GameCoordinator(
      * cue to stop reporting the race and report the cup. WHICH boards settle is the
      * rule's, not this file's (only a cup's LAST), so this is armed on every
      * results screen and the answer decides.
+     *
+     * The same moment is the one a build may block this thread in: the board calls it
+     * once its totals are on the glass.
      */
     fun settleStandings() {
         if (Ttp.ttp_ui_settle_standings(net.roomHandle) != 0) net.publishSnapshot()
+        prepareNext()
     }
 
     // -- timers the effects arm ------------------------------------------------
@@ -1879,22 +1972,10 @@ class GameCoordinator(
 
     fun armIntermission(ms: Double, deadline: Double) {
         clearIntermission()
-        intermissionDeadline = deadline
+        state.intermissionDeadline = deadline
         val advance = Runnable { advanceSeriesRace() }
         intermissionTask = advance
         main.postDelayed(advance, ms.toLong())
-        // "starting in N" is re-READ from the model every 500 ms rather than counted
-        // down locally, so a stalled frame or a suspended app cannot drift the
-        // number away from the deadline the phones were told.
-        val ticker = object : Runnable {
-            override fun run() {
-                state.intermissionSecs =
-                    Ttp.ttp_ui_intermission_secs(intermissionDeadline, nowMs()).toInt()
-                main.postDelayed(this, 500)
-            }
-        }
-        intermissionTicker = ticker
-        main.post(ticker)
     }
 
     /**
@@ -1905,15 +1986,14 @@ class GameCoordinator(
      * answers "none" and would never be asked again.
      */
     private fun holdTimers() {
-        listOfNotNull(resultsTask, intermissionTask, intermissionTicker).forEach { main.removeCallbacks(it) }
+        listOfNotNull(resultsTask, intermissionTask).forEach { main.removeCallbacks(it) }
     }
 
     private fun rearmTimers() {
         holdTimers()
         val now = nowMs()
         resultsTask?.let { main.postDelayed(it, maxOf(0.0, resultsDue - now).toLong()) }
-        intermissionTask?.let { main.postDelayed(it, maxOf(0.0, intermissionDeadline - now).toLong()) }
-        intermissionTicker?.let { main.post(it) }
+        intermissionTask?.let { main.postDelayed(it, maxOf(0.0, (state.intermissionDeadline ?: now) - now).toLong()) }
     }
 
     /**
@@ -1926,9 +2006,7 @@ class GameCoordinator(
         resultsTask?.let { main.removeCallbacks(it) }
         resultsTask = null
         intermissionTask?.let { main.removeCallbacks(it) }
-        intermissionTicker?.let { main.removeCallbacks(it) }
         intermissionTask = null
-        intermissionTicker = null
-        state.intermissionSecs = null
+        state.intermissionDeadline = null
     }
 }
