@@ -229,11 +229,7 @@ final class GameCoordinator: ObservableObject {
         // record above. A fresh couch is five zero-star rows and a locked
         // Playroom, which is a shelf worth drawing — it states the goal.
         refreshCupShelf(catalogue)
-        // The mini-map field tints, off the same rows. Still authored values, but
-        // the catalogue is where they are authoritative — see `Schematic.cupColor`,
-        // which used to keep a hand-copied second spelling of the five.
         let cups = catalogue["cups"] as? [[String: Any]] ?? []
-        Schematic.installCupColors(cups)
         for row in catalogue["catalog"] as? [[String: Any]] ?? [] {
             guard let id = row["id"] as? String else { continue }
             let cup = cups.first { $0["id"] as? String == row["cup"] as? String }

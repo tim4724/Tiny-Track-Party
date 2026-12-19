@@ -1,8 +1,6 @@
 import SwiftUI
 
-/// The lobby's track mini-map: the circuit's centreline, projected top-down and
-/// stroked as the toy "track ribbon" (a wide white casing under a narrow ink
-/// road), on a cup-tinted field.
+/// A track's mini-map: the circuit's centreline, projected top-down.
 ///
 /// **WHERE THE GEOMETRY COMES FROM.** This shell asks
 /// `ttp_track_schematic_json(trackId)`, which answers the track's map out of
@@ -14,9 +12,8 @@ import SwiftUI
 /// line that does not copy it): shipping it alongside would be a second source
 /// for one fact. `Geometry.load` caches the parse: see its note.
 ///
-/// The SVG rendering itself is shell-owned by decision (ledger 3.6, "the
-/// schematic SVG rendering, car thumbnails, cup tint"), which is what this file
-/// is. No rule is decided here — a projection came back, and it gets stroked.
+/// The SVG rendering itself is shell-owned by decision (ledger 3.6), which is
+/// what this file is. No rule is decided here — a projection came back, and it gets stroked.
 struct Schematic: Shape {
 
     let geometry: Geometry
@@ -133,159 +130,55 @@ extension Schematic {
     }
 }
 
-// MARK: - Cup tint
-
 extension Schematic {
-
-    /// The field colour behind a mini-map: the cup's own colour, mostly washed
-    /// out to white.
-    ///
-    /// INSTALLED FROM THE CATALOGUE, not authored here.
-    /// `ttp_ui_catalogue_json` carries `color` on every cup row as packed
-    /// 0xRRGGBB, and says in its own comment that it is there so "every shell
-    /// turns it into its own colour type".
-    ///
-    /// This used to be a hand-copied table of the five values, defended by a note
-    /// saying a shell "will not find [cup tint] in `ttp_ui.h`". That stopped
-    /// being true when the catalogue grew the field. The two lists agreed to the
-    /// byte when they were reconciled, so nothing about the picture changed —
-    /// what changed is that there is one source again, and a sixth cup or a
-    /// retuned colour now arrives here on its own.
-    ///
-    /// They are still AUTHORED rather than derived, and `trackPicker.js` records
-    /// why at length: they began as each biome's first horizon-hill colour on the
-    /// theory that the 3D world and the paper UI then could not drift, and that
-    /// broke on two of five (snow's is white in all but name; playroom's washes
-    /// out to chrome pink, which the theme vetoes). Do not re-derive them from
-    /// `ttp_theme.h` — read the catalogue.
-    @MainActor private static var cupColor: [String: UInt32] = [:]
-
-    /// Boot hands the catalogue's `cups` over once, before any board draws.
-    @MainActor
-    static func installCupColors(_ cups: [[String: Any]]) {
-        cupColor = cups.reduce(into: [:]) { out, c in
-            guard let id = c["id"] as? String, let rgb = c["color"] as? Double else { return }
-            out[id] = UInt32(rgb)
-        }
-        // Not a guard, a tripwire: an empty install paints every field the
-        // fallback green, which reads as a theming choice rather than as boot
-        // having skipped a step.
-        assert(!cupColor.isEmpty, "no cup colours in the catalogue — was ttp_ui_configure called?")
-    }
-
-    /// `.cup-maps__tile`'s corner, which every tile on the cup slot shares —
-    /// the maps, the "?" tiles and the locked rung.
+    /// The corner the results board's rows still share.
     static let tileRadius: CGFloat = 14
-
-    /// A cup-less catalogue keeps the old default green.
-    private static let cupColorFallback: UInt32 = 0x7FBF63
-
-    /// `FIELD_TINT` — how much of the colour survives a mix with white. The
-    /// phone's picker paints its schematics with the same 26%, so the lobby and
-    /// the phone show the same map on the same field.
-    private static let fieldShare: Double = 0.26
-
-    /// `color-mix(in srgb, CUP_COLOR[cupId] 26%, #fff)`. sRGB mixing is a
-    /// straight component lerp on the ENCODED values, which is what
-    /// `color-mix(in srgb, …)` does and what makes this reproduce the browser's
-    /// answer — mixing the same pair in linear light comes out visibly darker.
-    @MainActor
-    static func fieldTint(cupId: String?) -> Color {
-        wash(cupId.flatMap { cupColor[$0] } ?? cupColorFallback, fieldShare)
-    }
-
-    /// `trackPicker.js`'s NEUTRAL_COLOR as the same 26% wash — the unknown-cup
-    /// "?" chips wear it (`neutralTint(FIELD_TINT)`), so "belongs to no cup" is
-    /// one colour on the TV, the web card and the phone's 🎲 tile. NOT the
-    /// `fieldTint(nil)` fallback, which is the cup-less catalogue's old green.
-    static var neutralTint: Color { wash(neutralColor, fieldShare) }
-
-    private static let neutralColor: UInt32 = 0x8C8398
-
-    /// The cup slot's name LABEL (`.cup-sticker`): the pick's cup colour at 34%
-    /// toward white, or the neutral grey for a run that belongs to no cup (the
-    /// random family, the tour). `lobbySeats.js` hands the CSS `cupTint(id, 100)`
-    /// or `neutralTint(100)` and the CSS mixes it, which is this.
-    @MainActor
-    static func labelTint(cupId: String?) -> Color {
-        wash(cupId.map { cupColor[$0] ?? cupColorFallback } ?? neutralColor, 0.34)
-    }
-
-    private static func wash(_ rgb: UInt32, _ share: Double) -> Color {
-        let mix = { (channel: UInt32) -> Double in
-            let c = Double((rgb >> channel) & 0xFF) / 255
-            return c * share + (1 - share)   // the other side of the mix is #fff
-        }
-        return Color(red: mix(16), green: mix(8), blue: mix(0))
-    }
 }
 
-// MARK: - The tile
+// MARK: - The outline
 
-/// One mini-map as the lobby draws it: cup-tinted field, white casing, ink road,
-/// a dot on the start/finish line. No frame: the field's own tint is the edge.
-///
-/// The two strokes are the whole "track ribbon" look and they are ONE path drawn
-/// twice — a wide white one under a narrow dark one. Drawing an outline instead
-/// would need the road's offset curves, which is a different and much harder
-/// picture to get right at 100 points wide.
+/// One circuit as the pick pill draws it: its outline in ink, with a red dot in a
+/// white ring on the start line. No field behind it.
 struct SchematicMap: View {
 
     let trackId: String
-    /// Tints the field. Nil for a track that belongs to no cup.
-    let cupId: String?
 
     /// Resolved off the C ABI in `.task`, never in `body`. A body must be cheap
     /// and may run at any time; a first load parses the full-resolution path.
     @State private var geometry: Schematic.Geometry?
 
-    // viewBox units — `theme.css`'s `--track-map-*`, authored against the 256
-    // square (~2.56x their old 0-100 values). READ, not re-typed: Android draws
-    // the same picture from the same four tokens, so a width that moves in the
-    // CSS moves on all three surfaces.
+    // viewBox units: `theme.css`'s `--track-map-*`, authored against the 256
+    // square and read by all three surfaces.
     //
     // COMPUTED, NOT `let`s, and that is load-bearing: a `static let` initialises
-    // lazily on first touch, which is not ordered against `Tokens.load()` — the
+    // lazily on first touch, which is not ordered against `Tokens.load()`, and the
     // one that lost the race would hold 0 for the life of the process and draw
-    // an invisible map. `assertLoadedFileIsWhole` catches a bake that really is
-    // missing them.
-    private static var casingWidth: CGFloat { Tokens.number("track-map-casing") }
-    private static var roadWidth: CGFloat { Tokens.number("track-map-road") }
+    // an invisible map.
+    private static var lineWidth: CGFloat { Tokens.number("track-map-casing") }
     private static var startRadius: CGFloat { Tokens.number("track-map-start-r") }
-    private static var startStroke: CGFloat { Tokens.number("track-map-start-ring") }
+    private static var startRing: CGFloat { Tokens.number("track-map-start-ring") }
 
     var body: some View {
         GeometryReader { geo in
             let rect = CGRect(origin: .zero, size: geo.size)
-            ZStack {
-                Schematic.fieldTint(cupId: cupId)
-                if let geometry {
-                    let k = geometry.scale(in: rect)
-                    let ribbon = Schematic(geometry: geometry)
-                    ribbon.stroke(Color.white, style: Self.stroke(Self.casingWidth * k))
-                    ribbon.stroke(Tokens.ink2, style: Self.stroke(Self.roadWidth * k))
-                    if let start = geometry.start {
-                        Circle()
-                            .fill(Tokens.danger)
-                            .overlay(Circle().strokeBorder(Color.white, lineWidth: Self.startStroke * k))
-                            .frame(width: Self.startRadius * 2 * k, height: Self.startRadius * 2 * k)
-                            .position(geometry.place(start, in: rect))
-                    }
+            if let geometry {
+                let k = geometry.scale(in: rect)
+                Schematic(geometry: geometry)
+                    .stroke(Tokens.pit.ink, style: StrokeStyle(lineWidth: Self.lineWidth * k,
+                                                               lineCap: .round, lineJoin: .round))
+                if let start = geometry.start {
+                    Circle().fill(Tokens.pit.red)
+                        // On the edge, as an SVG stroke is, so half of it is outside.
+                        .overlay(Circle().stroke(.white, lineWidth: Self.startRing * k))
+                        .frame(width: Self.startRadius * 2 * k, height: Self.startRadius * 2 * k)
+                        .position(geometry.place(start, in: rect))
                 }
             }
         }
-        .aspectRatio(1, contentMode: .fit)
-        .clipShape(RoundedRectangle(cornerRadius: Schematic.tileRadius, style: .continuous))
-        // `.task(id:)` and not `.onAppear`: the cup slot re-uses these tiles as
-        // the host changes their pick, so the load has to re-run when the id
-        // moves under a view that never left the screen.
+        // `.task(id:)` and not `.onAppear`: the pill re-uses these as the host
+        // changes their pick, so the load has to re-run when the id moves under a
+        // view that never left the screen.
         .task(id: trackId) { geometry = Schematic.Geometry.load(trackId: trackId) }
-        .accessibilityHidden(true)   // the cup card names the pick in words
-    }
-
-    private static func stroke(_ width: CGFloat) -> StrokeStyle {
-        // Round joins and caps: a schematic is a closed loop of short segments,
-        // and mitred joins spike outward on the tight ones.
-        StrokeStyle(lineWidth: width, lineCap: .round, lineJoin: .round)
+        .accessibilityHidden(true)   // the pill names the pick in words
     }
 }

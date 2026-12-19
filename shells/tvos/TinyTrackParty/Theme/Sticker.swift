@@ -464,6 +464,7 @@ struct PitText: View {
     private let tracking: CGFloat
     private let line: CGFloat?
     private let color: Color
+    @Environment(\.displayScale) private var displayScale
 
     /// - Parameter weight: the CSS `font-weight`, snapped by `Fonts.pit`.
     /// - Parameter tracking: in points, not em.
@@ -485,6 +486,9 @@ struct PitText: View {
             .foregroundStyle(color)
             .lineLimit(1)
             .fixedSize(horizontal: false, vertical: true)
+            // SwiftUI rounds a text's width up to a whole pixel and CSS does not:
+            // off with the average, or a row of them drifts.
+            .padding(.trailing, -0.5 / displayScale)
             .offset(y: halfLeading)
             .frame(height: box, alignment: .top)
     }

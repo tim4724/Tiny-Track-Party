@@ -57,11 +57,9 @@ enum QRCode {
         // whole of the scaling: an INTEGER multiple, so every module is an exact
         // block of pixels in the bitmap and no module edge lands mid-pixel here.
         //
-        // What the VIEW then does with it is a separate question and has the
-        // opposite answer: both panels are smaller than `targetPixels` and both
-        // sit on a card the sticker kit rotates, so they ask for `.high` rather
-        // than `.none`. See the note at `LobbyView.qrPanel` — point-sampling a
-        // rotated downscale is what makes a QR ragged, not what keeps it crisp.
+        // What the VIEW then does with it has the opposite answer: every panel is
+        // smaller than `targetPixels`, so they ask for `.high` rather than `.none`.
+        // See the note at `JoinTicket.code`.
         let modules = max(coded.extent.width, 1)
         let scale = max(1, (Self.targetPixels / modules).rounded(.down))
         let scaled = coded.transformed(by: CGAffineTransform(scaleX: scale, y: scale))

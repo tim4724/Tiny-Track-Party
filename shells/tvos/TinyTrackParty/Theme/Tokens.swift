@@ -193,6 +193,10 @@ enum Tokens {
         return 0
     }
 
+    /// The overscan margin of a 1920x1080 board, `--safe-frac-x/y`.
+    static var safeMarginX: CGFloat { number("safe-frac-x") * 1920 }
+    static var safeMarginY: CGFloat { number("safe-frac-y") * 1080 }
+
     /// A player's livery, by the `colorIndex` a seat carries. Wrapping, with the
     /// same negative-safe modulo `protocol.h`'s `car_stats` uses, so an index
     /// from anywhere can be handed straight in.
