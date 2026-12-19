@@ -40,6 +40,7 @@ struct TinyTrackPartyApp: App {
         // assertion and takes the app down on launch. Loading it here costs one
         // bundle read on a path that has nothing else to do.
         BootClock.mark("app init")
+        PitArt.prewarm()
         Tokens.load()
     }
 
