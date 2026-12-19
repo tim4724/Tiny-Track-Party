@@ -19,6 +19,7 @@ const COPY = [
 const STRINGS = {
   'public/display/index.html': [
     'Scan with your phone', 'Loading…', 'Paused', 'Continue', 'New game',
+    'End this cup?', 'Everyone returns to the lobby and loses this cup’s points.', 'Keep racing', 'End cup',
     'Reconnect', 'Licenses', 'Privacy', 'Imprint'
   ],
   'public/display/lobbySeats.js': [
