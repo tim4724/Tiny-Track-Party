@@ -73,6 +73,7 @@ object Scenarios {
     const val EXTRA_PLAYERS = "ttpPlayers"
     const val EXTRA_HOLD = "ttpHold"
     const val EXTRA_SEED = "ttpSeed"
+    const val EXTRA_BENCH = "ttpBench"
 
     /** The scenario this launch was asked for. Null in every normal launch. */
     var requested: String? = null
@@ -95,6 +96,9 @@ object Scenarios {
     /** `--ei ttpSeed N`: the race seed a card pins (`params.seed`); null lets the
      *  launch draw its own, as live play does. */
     private var seed: UInt? = null
+
+    /** `--ez ttpBench true`: any scenario logs the perf line, as `bench` does. */
+    private var bench = false
 
     /** True while a scenario owns this launch, which is what gates the relay. */
     val active: Boolean get() = requested != null
@@ -184,6 +188,7 @@ object Scenarios {
         trackOverride = intent?.getStringExtra(EXTRA_TRACK)?.ifEmpty { null }
         hold = intent?.getStringExtra(EXTRA_HOLD)?.ifEmpty { null }
         seed = intent?.getIntExtra(EXTRA_SEED, 0)?.takeIf { it > 0 }?.toUInt()
+        bench = intent?.getBooleanExtra(EXTRA_BENCH, false) == true
         players = (intent?.getIntExtra(EXTRA_PLAYERS, DEFAULT_PLAYERS) ?: DEFAULT_PLAYERS)
             .coerceIn(1, NAMES.size)
     }
@@ -215,6 +220,7 @@ object Scenarios {
         // party must never reach a line that sets it. `MainActivity.onCreate`
         // clears it on every launch.
         Ttp.ttp_race_autopilot_players(1)
+        if (bench) PerfMonitor.bench()
         val plan = try {
             apply(id, game)
         } catch (e: Throwable) {
