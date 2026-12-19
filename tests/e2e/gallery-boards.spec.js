@@ -43,6 +43,9 @@ async function recordFirstPaint(page) {
   await page.addInitScript(() => {
     window.__firstBoard = null;
     window.__boardTitles = [];
+    window.__boardLayout = () => [
+      '#results-sub', '#results-title', '#results-feature img', '#results-next', '#results-newgame'
+    ].map(selector => document.querySelector(selector).offsetTop);
     const grab = () => {
       const r = document.getElementById('results');
       if (!r || r.classList.contains('hidden')) return;
@@ -51,13 +54,13 @@ async function recordFirstPaint(page) {
       if (title === 'Standings' && !window.__heldLayout) {
         window.__nextDuringTally = ['results-next', 'results-next-secs'].map(id =>
           getComputedStyle(document.getElementById(id)).visibility);
-        window.__heldLayout = ['results-title', 'results-feature', 'results-next', 'results-newgame']
-          .map(id => document.getElementById(id).offsetTop);
+        window.__heldLayout = window.__boardLayout();
       }
       if (window.__firstBoard) return;
       window.__countdownNode = document.getElementById('results-next-secs');
       window.__firstBoard = {
         title,
+        layout: window.__boardLayout(),
         subHidden: document.getElementById('results-sub').classList.contains('hidden'),
         nextHidden: document.getElementById('results-next').classList.contains('hidden'),
         nextHeld: document.getElementById('results-next').classList.contains('is-held'),
@@ -120,9 +123,9 @@ test('gallery cup intermission: the race board becomes the cup table', async ({ 
   await recordFirstPaint(page);
   await page.goto('/?scenario=intermission&players=4');
 
-  // The cup and race number identify this phase without another heading.
+  // Both phases use the same cup line and heading slot.
   const p1 = await firstBoard(page);
-  expect(p1.title).toBe('');
+  expect(p1.title).toBe('Race times');
   expect(p1.subHidden).toBe(false);
   expect(p1.rows.length).toBe(8);
   // THE RACE PHASE IS THE RACE: a lap time, and no cup number anywhere on the
@@ -164,9 +167,21 @@ test('gallery cup intermission: the race board becomes the cup table', async ({ 
   await expect(page.locator('#results-newgame #results-next-secs')).toBeVisible();
   // Neither reset the live timer nor shift the left column on reveal.
   expect(await page.evaluate(() => window.__countdownNode === document.getElementById('results-next-secs'))).toBe(true);
-  expect(await page.evaluate(() => ['results-title', 'results-feature', 'results-next', 'results-newgame']
-    .map(id => document.getElementById(id).offsetTop))).toEqual(await page.evaluate(() => window.__heldLayout));
+  expect(await page.evaluate(() => window.__heldLayout)).toEqual(p1.layout);
+  expect(await page.evaluate(() => window.__boardLayout())).toEqual(p1.layout);
   await expect(page.locator('#results-newgame')).toHaveText(/^Next race\s*\d+s$/);
+  // Measure the words themselves, excluding the countdown and trailing space.
+  const alignment = await page.locator('#results-newgame').evaluate(button => {
+    const range = document.createRange();
+    range.setStart(button.firstChild, 0);
+    range.setEnd(button.firstChild, 'Next race'.length);
+    const text = range.getBoundingClientRect();
+    const box = button.getBoundingClientRect();
+    const timer = button.querySelector('#results-next-secs').getBoundingClientRect();
+    return { offset: (text.left + text.right - box.left - box.right) / 2, gap: timer.left - text.right };
+  });
+  expect(Math.abs(alignment.offset)).toBeLessThan(1);
+  expect(alignment.gap).toBeGreaterThan(0);
   // Every racer is still on the board — the phases re-order the SAME rows.
   await expect(page.locator('#results-list li')).toHaveCount(8);
   // AND THE BOARD NEVER RESIZED. The two phases lay out the same cells at the
@@ -185,7 +200,7 @@ test('gallery cup podium: the last race goes straight to the winner with final s
   await page.goto('/?scenario=podium&players=4');
   // A podium opens on its race like any other cup board; only phase 2 celebrates.
   const p1 = await firstBoard(page);
-  expect(p1.title).toBe('');
+  expect(p1.title).toBe('Race times');
   expect(p1.subHidden).toBe(false);
   expect(p1.podium).toBe(false);
   expect(p1.rows.every(row => /\+\d+ pts/.test(row))).toBe(true);
@@ -195,7 +210,7 @@ test('gallery cup podium: the last race goes straight to the winner with final s
     () => /CHAMPS!$/.test(document.getElementById('results-title')?.textContent || ''),
     null, { timeout: 30000 });
   await expect(page.locator('#results')).toHaveClass(/is-podium/);
-  expect(await page.evaluate(() => window.__boardTitles)).toEqual(['', expect.stringMatching(/CHAMPS!$/)]);
+  expect(await page.evaluate(() => window.__boardTitles)).toEqual(['Race times', expect.stringMatching(/CHAMPS!$/)]);
   await expect(page.locator('#results-list .res-pts')).toHaveText(Array(8).fill(/^\d+ pts$/));
   await expect(page.locator('#results-list .res-gain')).toHaveCount(0);
   const piece = page.locator('#results-confetti i').first();

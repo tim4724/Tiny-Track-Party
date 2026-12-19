@@ -98,8 +98,7 @@ function paintSteps(cd, count) {
 const TITLE_COPY = {
   cup_champs: (v) => `${v.cupName} CHAMPS!`,
   standings: () => 'Standings',
-  // Cup races already have the cup and race number in the subtitle.
-  results: (v) => v.sub ? '' : (v.track?.name || '')
+  results: (v) => v.sub ? 'Race times' : (v.track?.name || '')
 };
 const SUB_COPY = {
   cup_race: (v) => `${v.cupName} · Race ${v.race}`,          // endless: no "of N"

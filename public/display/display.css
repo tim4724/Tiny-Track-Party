@@ -494,7 +494,7 @@ html.cam-free #scene { touch-action: none; }
 /* A stable right column lets the points count up and reorder in place. */
 #results {
   position:fixed; inset:0; display:grid; align-items:center; justify-items:center; align-content:center;
-  grid-template:'sub list' auto 'title list' auto 'feature list' auto 'next list' auto 'action list' auto / 43% 51%;
+  grid-template:'sub list' auto 'title list' auto 'feature list' 27em 'next list' 5em 'action list' auto / 43% 51%;
   justify-content:space-between; padding:var(--safe-y) max(5.5vw,var(--safe-x));
   font-size:var(--u); background:var(--paper); isolation:isolate;
 }
@@ -507,17 +507,14 @@ html.cam-free #scene { touch-action: none; }
   display:block; font-size:calc(1.37 * var(--u)); font-weight:950; color:var(--ink-2);
   letter-spacing:.09em; text-transform:uppercase; margin-bottom:1em; grid-area:sub;
 }
-#results-title:empty + .results-sub { font-size:1.75em; margin-bottom:0; }
-#results-feature {
-  grid-area:feature; display:flex; flex-direction:column; justify-content:center;
-  align-items:center; width:100%; min-width:0; position:relative; isolation:isolate; margin:1.75em 0;
-}
-#results-feature img { width:32em; height:21em; max-width:100%; }
-#results-feature img.track-model { height:24em; }
+/* The car and course share the artwork row. Their captions share the row
+   below it, so neither the heading nor the action moves between phases. */
+#results-feature { display:contents; }
+#results-feature img { grid-area:feature; width:32em; height:24em; max-width:100%; }
 #results-feature strong {
-  display:flex; align-items:center;
-  max-width:95%; font-size:2.6em; letter-spacing:-.04em; font-weight:1000;
-  white-space:nowrap; margin-top:.66em;
+  grid-area:next; align-self:start; display:flex; align-items:center;
+  max-width:95%; font-size:2.4em; line-height:1.1; letter-spacing:-.04em; font-weight:1000;
+  white-space:nowrap;
 }
 /* Tight letter spacing leaves the last glyph overhanging its box. Give it
    room inside the ellipsis clip while preserving the .22em gap to “wins!”. */
@@ -552,22 +549,18 @@ html.cam-free #scene { touch-action: none; }
 .res-gain.is-spent { visibility:hidden; }
 .res-pts { min-width:4.2em; text-align:right; }
 .res-gain:not(:empty) ~ .res-time { min-width:3.75em; text-align:right; }
-#results-newgame { grid-area:action; font-size:1.8em; padding:.71em 1.65em; min-width:10em; }
-.results-next { grid-area:next; font-size:1.55em; font-weight:820; color:var(--ink-2); margin:0 0 1.44em; text-align:center; }
+#results-newgame { grid-area:action; position:relative; font-size:1.8em; padding:.71em 1.65em; min-width:10.4em; }
+.results-next { grid-area:next; align-self:start; font-size:1.65em; font-weight:820; color:var(--ink-2); text-align:center; }
 .results-next b { color:var(--ink); font-size:1.24em; font-weight:1000; }
 .results-next.is-held { visibility:hidden; }
-#results-newgame:where(:has(#results-next-secs)) {
-  position:relative; padding-inline:0; width:10.4em;
-}
+/* The timer sits inside the right margin, outside the label's centering. */
 #results-next-secs {
-  position:absolute; right:0; top:50%; transform:translateY(-50%);
-  width:3.3em; font-size:.86em; font-variant-numeric:tabular-nums;
-  border-left:.09em solid #0c303449; visibility:hidden;
+  position:absolute; right:.45em; top:50%; transform:translateY(-50%);
+  width:2.55em; line-height:2em; font-size:.8em; font-variant-numeric:tabular-nums;
+  border-radius:.52em; background:#ffffff75; visibility:hidden;
 }
-#results-newgame.is-counting { padding-right:2.84em; }
 #results-newgame.is-counting #results-next-secs { visibility:visible; }
 @media (prefers-reduced-motion:no-preference) {
-  #results-newgame.is-counting { transition:padding-right .2s ease-out; }
   #results-newgame.is-counting #results-next-secs { animation:results-fade .2s ease-out both; }
 }
 
@@ -582,7 +575,7 @@ html.cam-free #scene { touch-action: none; }
   transform:none;
 }
 #results.is-podium #results-feature {
-  flex-direction:row; width:auto; max-width:77vw; font:1000 5.32em/1.1 var(--font-display);
+  display:flex; align-items:center; max-width:77vw; font:1000 5.32em/1.1 var(--font-display);
   transform:skewX(-8deg); text-transform:uppercase; letter-spacing:-.05em; margin:0;
   white-space:nowrap; padding:.05em .13em;
 }
