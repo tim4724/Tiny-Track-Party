@@ -1,17 +1,16 @@
 #!/usr/bin/env python3
-"""Bake the web's variable woff2 fonts into static TTFs tvOS can register.
+"""Bake the web's variable Nunito into static TTFs tvOS can register.
 
-The web ships ONE file per family and lets the browser interpolate the weight
-axis (`font-weight: 300 700` in shared/theme.css). Neither half of that works
+The web ships ONE woff2 and lets the browser interpolate the weight
+axis (`font-weight: 200 1000` in shared/theme.css). Neither half of that works
 here: CoreText cannot read woff2 at all, and while it does support OpenType
 variations, reaching a weight through SwiftUI means building a UIFontDescriptor
 with an axis dictionary at every call site instead of naming a face. Baking a
-face per weight buys back `Font.custom("Fredoka-SemiBold")`.
+face per weight buys back `Font.custom("Nunito-ExtraBold")`.
 
 WHICH WEIGHTS: the ones a TV shell asks for, which is fewer than the CSS names.
 Both shells stage this directory whole (the Android one through its
-stage-assets.sh). Fredoka's axis stops at 700, so a heavier request clamps there
-(the browser does the same). Pit Pass is Nunito at a dozen weights from 700 to
+stage-assets.sh). Pit Pass is Nunito at a dozen weights from 700 to
 1000; the six baked here are the ones `Fonts.pit` snaps to on both shells, none
 more than 30 units away. Another weight is added here, to `UIAppFonts` in
 project.yml, and to the tables in Fonts.swift and Fonts.kt
@@ -26,8 +25,8 @@ on the rare day the woff2 files are refreshed.
     pip install fonttools brotli
     shells/tvos/scripts/gen-fonts.py
 
-The SIL OFL requires the license to travel with the font, so the two OFL texts
-are copied alongside — same obligation the web tree satisfies in
+The SIL OFL requires the license to travel with the font, so its text is copied
+alongside — same obligation the web tree satisfies in
 public/assets/fonts/.
 """
 
@@ -48,9 +47,6 @@ OUT = ROOT / "shells" / "tvos" / "TinyTrackParty" / "Resources" / "Fonts"
 # (file, family, {weight: style-name}). The style names are what CoreText
 # reports as the face name, so they are what Swift's Font.custom() spells.
 FAMILIES = [
-    ("fredoka-variable.woff2", "Fredoka", {
-        600: "SemiBold", 700: "Bold",
-    }),
     ("nunito-variable.woff2", "Nunito", {
         700: "Bold", 750: "W750", 800: "ExtraBold", 900: "Black", 950: "W950", 1000: "W1000",
     }),
@@ -60,11 +56,7 @@ FAMILIES = [
 def bake(src: pathlib.Path, family: str, weights: dict) -> None:
     for wght, style in sorted(weights.items()):
         font = TTFont(src, fontNumber=0)
-        axis = next(a for a in font["fvar"].axes if a.axisTag == "wght")
-        # Fredoka's axis tops out at 700; a request past it clamps, exactly as the
-        # browser clamps a font-weight past the declared range.
-        value = min(max(wght, axis.minValue), axis.maxValue)
-        instancer.instantiateVariableFont(font, {"wght": value}, inplace=True)
+        instancer.instantiateVariableFont(font, {"wght": wght}, inplace=True)
 
         # Rename so the baked instance is a NAMED FACE rather than a variable
         # font's default. 1/2 are the legacy family/subfamily pair CoreText keys
@@ -84,7 +76,7 @@ def bake(src: pathlib.Path, family: str, weights: dict) -> None:
         font.flavor = None  # woff2 in, plain TTF out
         dest = OUT / f"{post}.ttf"
         font.save(dest)
-        print(f"  {dest.name}  ({dest.stat().st_size // 1024} KB, wght {value:g})")
+        print(f"  {dest.name}  ({dest.stat().st_size // 1024} KB, wght {wght})")
 
 
 def main() -> None:
@@ -95,8 +87,7 @@ def main() -> None:
             sys.exit(f"missing {src}")
         print(f"{family}:")
         bake(src, family, weights)
-    for licence in ("OFL-Fredoka.txt", "OFL-Nunito.txt"):
-        shutil.copy2(SRC / licence, OUT / licence)
+    shutil.copy2(SRC / "OFL-Nunito.txt", OUT / "OFL-Nunito.txt")
     print(f"==> {OUT.relative_to(ROOT)}")
 
 

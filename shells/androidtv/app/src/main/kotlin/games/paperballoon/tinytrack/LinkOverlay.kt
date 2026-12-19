@@ -1,5 +1,9 @@
 package games.paperballoon.tinytrack
 
+import androidx.compose.foundation.focusGroup
+import androidx.compose.foundation.focusable
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
@@ -7,6 +11,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.unit.dp
 
@@ -18,11 +23,27 @@ import androidx.compose.ui.unit.dp
  * `ttp_net_reconnect_json` answers.
  *
  * The same [PitBand] as [PauseOverlay], with the same type on it: the two are one
- * surface at two moments. The button takes focus when it appears: nothing else is
- * focusable in the gave-up state, so without this the D-pad could not reach it.
+ * surface at two moments.
+ *
+ * **IT HOLDS THE FOCUS, AND LETS NONE OUT.** Whatever board stands under it keeps its
+ * controls, so this takes the focus off them and refuses every way back: a d-pad move,
+ * and a board that asks for it as it arrives. The board gets it when this goes
+ * ([firstFocus]). BACK is the activity's and works as ever.
  */
 @Composable
 fun LinkOverlay(link: GameState.LinkView, game: GameCoordinator) {
+    val focus = remember { FocusRequester() }
+    LaunchedEffect(link.button) { focus.requestFocus() }
+    Box(Modifier.fillMaxSize().focusProperties { onExit = { cancelFocusChange() } }.focusGroup()) {
+        // A stop that draws nothing, BESIDE the button and not around it: Compose reads
+        // BACK as a move to a focusable parent, which would take the press and the focus.
+        if (!link.button) Box(Modifier.fillMaxSize().focusRequester(focus).focusable())
+        LinkBand(link, game, Modifier.focusRequester(focus))
+    }
+}
+
+@Composable
+private fun LinkBand(link: GameState.LinkView, game: GameCoordinator, button: Modifier) {
     PitBand {
         val title = if (link.state == "disconnected") Copy.disconnected else Copy.reconnecting
         PitText(title.uppercase(), 86f, 1000, tracking = -4.3f, skew = 8f)
@@ -33,9 +54,7 @@ fun LinkOverlay(link: GameState.LinkView, game: GameCoordinator) {
                 color = Tokens.pit.ink2, line = NUNITO_LINE)
         }
         if (link.button) {
-            val focus = remember { FocusRequester() }
-            LaunchedEffect(Unit) { focus.requestFocus() }
-            PitButton(Copy.reconnectLabel, Modifier.focusRequester(focus).size(300.dp, 93.5.dp)) {
+            PitButton(Copy.reconnectLabel, button.size(300.dp, 93.5.dp)) {
                 game.reconnectLink()
             }
         }

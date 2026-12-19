@@ -131,21 +131,23 @@ struct CountdownView: View {
     }
 }
 
-/// `sticker-slap` (`theme.css`), as a view arrives: 0.24 s in two ease-outs. Put it
-/// on something flattened.
+/// `sticker-slap` (`theme.css`), as a view arrives: 0.24 s in two ease-outs. With
+/// Reduce Motion it simply stands there, as on the web. Put it on something flattened.
 private struct Slap: ViewModifier {
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var pose = 0
 
     func body(content: Content) -> some View {
+        let pose = reduceMotion ? 2 : pose
         content
             .scaleEffect([1.15, 0.96, 1][pose])
             .rotationEffect(.degrees([2, -0.6, 0][pose]))
             .opacity(pose == 0 ? 0 : 1)
             .onAppear {
                 withAnimation(.easeOut(duration: 0.144), completionCriteria: .logicallyComplete) {
-                    pose = 1
+                    self.pose = 1
                 } completion: {
-                    withAnimation(.easeOut(duration: 0.096)) { pose = 2 }
+                    withAnimation(.easeOut(duration: 0.096)) { self.pose = 2 }
                 }
             }
     }

@@ -27,7 +27,6 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
-import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
@@ -519,12 +518,8 @@ fun PauseOverlay(game: GameCoordinator) {
             PitText(Copy.pauseTrack(it.cupName, it.name), 36.1f, 830, Modifier.padding(bottom = 27.4.dp).offset(y = (-1).dp),
                 color = Tokens.pit.ink2, line = NUNITO_LINE)
         }
-        // TAKE FOCUS. A TV has no pointer, so an unfocused screen is a DEAD one: the
-        // viewer's natural first press, OK, would go nowhere.
-        val focus = remember { FocusRequester() }
-        LaunchedEffect(Unit) { focus.requestFocus() }
         Row(Modifier.offset(x = (-1).dp), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-            PitButton(Copy.continueLabel, Modifier.focusRequester(focus).size(300.7.dp, 97.dp)) { game.resumeRace() }
+            PitButton(Copy.continueLabel, Modifier.focusRequester(firstFocus(game.state)).size(300.7.dp, 97.dp)) { game.resumeRace() }
             PitButton(Copy.newGameLabel, Modifier.size(300.dp, 97.dp), choice = true) { game.returnToLobby() }
         }
     }

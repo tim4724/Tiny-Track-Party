@@ -74,15 +74,16 @@ fun LicensesScreen(state: GameState) {
     //
     // ON THE TOP VISIBLE ROW, which is row 0 on the way in and wherever the
     // viewer left off on the way back out of a license text (the scroll
-    // position outlives this composable, see `GameState.licensesList`).
+    // position outlives this composable, see `GameState.licensesList`) or out from
+    // under the link overlay.
     // Asking for a row that is not on screen would ask a FocusRequester no
     // node is attached to yet, which throws; the top visible one is composed
     // by the first layout pass by definition. Item 0 is the title, so row k is
     // item k + 1.
-    val seat = remember { (state.licensesList.firstVisibleItemIndex - 1).coerceAtLeast(0) }
+    val seat = remember(state.link == null) { (state.licensesList.firstVisibleItemIndex - 1).coerceAtLeast(0) }
     val first = remember { FocusRequester() }
-    LaunchedEffect(Unit) {
-        if (Legal.entries.isNotEmpty()) runCatching { first.requestFocus() }
+    LaunchedEffect(state.link == null) {
+        if (state.link == null && Legal.entries.isNotEmpty()) runCatching { first.requestFocus() }
     }
     // THE TITLE IS THE FIRST ITEM, so it scrolls away with the page and the rows
     // run on to both edges of the screen rather than being cut off in a hard line
@@ -173,7 +174,7 @@ private val ROW_RADIUS = 13.8.dp
  * reflows, truncates or paraphrases it.
  */
 @Composable
-fun LicenseTextScreen(index: Int) {
+fun LicenseTextScreen(state: GameState, index: Int) {
     val entry = Legal.entries.getOrNull(index) ?: return
     // The title stays put here: the text scrolls by itself under it, and a
     // reader paging through a licence keeps the name of what they are reading.
@@ -193,7 +194,7 @@ fun LicenseTextScreen(index: Int) {
             // showing an empty board that reads as "no licence".
             PitText(entry.licenseUrl, 27.5f, 830, color = Tokens.pit.ink2)
         } else {
-            LicenseText(text)
+            LicenseText(state, text)
         }
     }
 }
@@ -223,11 +224,9 @@ fun LicenseTextScreen(index: Int) {
  * jump, and animated so it reads as movement rather than as a new screen.
  */
 @Composable
-private fun LicenseText(text: String) {
+private fun LicenseText(state: GameState, text: String) {
     val scroll = rememberScrollState()
     val scope = rememberCoroutineScope()
-    val focus = remember { FocusRequester() }
-    LaunchedEffect(Unit) { focus.requestFocus() }
 
     BoxWithConstraints(Modifier.fillMaxSize()) {
         val page = with(LocalDensity.current) {
@@ -236,7 +235,7 @@ private fun LicenseText(text: String) {
         Box(
             Modifier
                 .fillMaxSize()
-                .focusRequester(focus)
+                .focusRequester(firstFocus(state))
                 .focusable()
                 .onPreviewKeyEvent { e ->
                     // KeyDown only: a press delivers both an up and a down, and

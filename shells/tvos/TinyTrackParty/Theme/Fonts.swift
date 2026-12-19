@@ -1,9 +1,10 @@
 import SwiftUI
 import UIKit
 
-/// The web's two families, as the static faces tvOS can actually register.
+/// Nunito, the one family Pit Pass uses, as the static faces tvOS can actually
+/// register.
 ///
-/// `theme.css` ships ONE variable woff2 per family and lets the browser
+/// `theme.css` ships ONE variable woff2 and lets the browser
 /// interpolate the weight axis. Neither half of that survives the port:
 /// CoreText cannot read woff2 at all, and reaching a weight on a variable font
 /// from SwiftUI means building a `UIFontDescriptor` with an axis dictionary at
@@ -11,20 +12,11 @@ import UIKit
 /// shells ask for into named faces, `project.yml` registers them through
 /// `UIAppFonts`, and this file is the only thing that spells a face name.
 ///
-/// `--font-display` is Fredoka (headings, numerals, buttons, chips, the
-/// wordmark, the countdown — "everything display-ish"); `--font-body` is
-/// Nunito, which Pit Pass uses for everything.
-///
 /// TV VIEWING DISTANCE: there is no scale factor in here. The web's sizes are
 /// authored for a monitor at arm's length and would be timid across a room, but
 /// baking a global multiplier would make every call site lie about what it
 /// asked for. Callers pass the web's own size at 1920 wide.
 enum Fonts {
-
-    /// Fredoka. Headings, numerals, buttons, chips, pills, the wordmark.
-    static func display(_ size: CGFloat, weight: Font.Weight = .bold) -> Font {
-        face(fredoka.face(for: cssWeight(weight)), size)
-    }
 
     /// Pit Pass: Nunito at a CSS `font-weight`, snapped to the nearest baked face.
     static func pit(_ size: CGFloat, _ cssWeight: Int) -> Font {
@@ -44,68 +36,18 @@ enum Fonts {
     ]
 
     private static func pitFace(_ cssWeight: Int) -> String {
-        nunito.face(for: pitSnap.first { cssWeight <= $0.upTo }!.weight)
+        let weight = pitSnap.first { cssWeight <= $0.upTo }!.weight
+        // The PostScript name gen-fonts.py writes into nameID 6.
+        return "Nunito-\(nunito.first { $0.weight == weight }!.style)"
     }
 
-    // MARK: - Families
-
-    private struct Family {
-        let name: String
-        /// (usWeightClass, style name) for each BAKED face, ascending. Pinned to
-        /// `gen-fonts.py`'s FAMILIES table and to `project.yml`'s `UIAppFonts`.
-        /// A new weight is added in all three, and in the Android shell's
-        /// `Fonts.kt`, which loads the same files.
-        let faces: [(weight: Int, style: String)]
-
-        /// Nearest baked weight. Ties go to the HEAVIER face, because at TV
-        /// distance the heavier of two equally-wrong choices reads better.
-        func face(for wanted: Int) -> String {
-            var best = faces[0]
-            for f in faces.dropFirst() {
-                let d = abs(f.weight - wanted), bd = abs(best.weight - wanted)
-                if d < bd || (d == bd && f.weight > best.weight) { best = f }
-            }
-            // The PostScript name gen-fonts.py writes into nameID 6.
-            return "\(name)-\(best.style)"
-        }
-    }
-
-    /// Fredoka's variable axis stops at 700, so `gen-fonts.py` has nothing
-    /// heavier to bake and `.heavy`/`.black` CLAMP to Bold here — exactly as the
-    /// browser clamps a `font-weight: 800` past a declared `300 700` range.
-    /// Do not "fix" this by faking a heavier face with a stroke; the wordmark's
-    /// weight comes from its poster SIZE, not from a fatter axis.
-    private static let fredoka = Family(name: "Fredoka", faces: [
-        (600, "SemiBold"), (700, "Bold"),
-    ])
-
-    private static let nunito = Family(name: "Nunito", faces: [
+    /// (usWeightClass, style name) for each BAKED face. Pinned to `gen-fonts.py`'s
+    /// table and to `project.yml`'s `UIAppFonts`: a new weight is added in all three,
+    /// and in the Android shell's `Fonts.kt`, which loads the same files.
+    private static let nunito: [(weight: Int, style: String)] = [
         (700, "Bold"), (750, "W750"), (800, "ExtraBold"),
         (900, "Black"), (950, "W950"), (1000, "W1000"),
-    ])
-
-    // MARK: - Weight mapping
-
-    /// `Font.Weight` → the CSS numeric weight it stands for, so "nearest face"
-    /// is a comparison on the same scale the design system is authored in.
-    ///
-    /// Only the weights a call site asks for are baked, so anything lighter
-    /// than `.semibold` lands on the family's lightest face: SemiBold for
-    /// Fredoka, Bold for Nunito. Bake the face before asking for a lighter one.
-    private static func cssWeight(_ w: Font.Weight) -> Int {
-        switch w {
-        case .ultraLight: return 100
-        case .thin: return 200
-        case .light: return 300
-        case .regular: return 400
-        case .medium: return 500
-        case .semibold: return 600
-        case .bold: return 700
-        case .heavy: return 800
-        case .black: return 900
-        default: return 400
-        }
-    }
+    ]
 
     // MARK: - Resolution
 

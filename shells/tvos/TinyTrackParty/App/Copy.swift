@@ -214,8 +214,6 @@ enum Copy {
     static let finished = "FINISHED"
     /// GO is the beat the race actually starts on, not a beat before it.
     static let go = "GO!"
-    /// The GO beat's cell on the countdown strip, which is too small for the "!".
-    static let goStep = "GO"
     /// The reconnect card's subtitle, under the dropped player's name and over
     /// their rejoin QR. It takes the same cell slot as the FINISHED card, and
     /// FINISHED wins if a car is somehow both.

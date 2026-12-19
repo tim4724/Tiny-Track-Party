@@ -62,9 +62,7 @@
 // the tally's share (`TALLY_OF_PHASE` / `tallyOfPhase`), the cut's share
 // (`FADE_OF_PHASE` / `fadeOfPhase`), and the pause between the settled totals
 // and the settled callback (`SETTLE_DELAY_MS` / `settleDelayMs`), which the web
-// spells as the delay of `setTimeout(notifySettled, …)`. The Toy Box shells have
-// no settle pause, so that one is checked only where a shell declares it until
-// the Pit Pass boards land on both.
+// spells as the delay of `setTimeout(notifySettled, …)`.
 //
 // ---------------------------------------------------------------------------
 // 4. A SNAPSHOT FIELD ONE SHELL DOES NOT PUBLISH.
@@ -205,12 +203,12 @@ test('every shell paces the cup board by the same numbers', () => {
   const WEB = 'public/display/raceOverlays.js';
   const TVOS = 'shells/tvos/TinyTrackParty/Screens/ResultsView.swift';
   const ANDROID = 'shells/androidtv/app/src/main/kotlin/games/paperballoon/tinytrack/ResultsScreen.kt';
-  for (const { what, web, tvos, android, sinceToyBox } of [
-    { what: 'tally share', sinceToyBox: true, web: /const TALLY_OF_PHASE = ([\d.]+);/,
+  for (const { what, web, tvos, android } of [
+    { what: 'tally share', web: /const TALLY_OF_PHASE = ([\d.]+);/,
       tvos: /tallyOfPhase = ([\d.]+)/, android: /TALLY_OF_PHASE = ([\d.]+)/ },
-    { what: 'cut share', sinceToyBox: true, web: /const FADE_OF_PHASE = ([\d.]+);/,
+    { what: 'cut share', web: /const FADE_OF_PHASE = ([\d.]+);/,
       tvos: /fadeOfPhase = ([\d.]+)/, android: /FADE_OF_PHASE = ([\d.]+)/ },
-    { what: 'settle pause', sinceToyBox: false, web: /setTimeout\(notifySettled, (\d+)\)/,
+    { what: 'settle pause', web: /setTimeout\(notifySettled, (\d+)\)/,
       tvos: /settleDelayMs(?::\s*\w+)? = (\d+)/, android: /SETTLE_DELAY_MS(?::\s*\w+)? = (\d+)/ },
   ]) {
     const m = web.exec(shell(WEB));
@@ -221,7 +219,6 @@ test('every shell paces the cup board by the same numbers', () => {
       const src = shell(file);
       if (!src) continue;
       const got = re.exec(src);
-      if (!got && !sinceToyBox) continue;
       assert.ok(got, `${file}: could not read its ${what}: the anchor has moved`);
       assert.equal(Number(got[1]), want,
         `${file}'s ${what} is ${got[1]} but ${WEB} says ${want}. `

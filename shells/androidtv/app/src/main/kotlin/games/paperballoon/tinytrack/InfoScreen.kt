@@ -10,11 +10,9 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
@@ -54,13 +52,10 @@ fun InfoScreen(state: GameState) {
         LegalCode(Copy.privacy, Legal.privacyUrl, 678f)
         LegalCode(Copy.imprint, Legal.imprintUrl, 1242f)
 
-        // THE ONE FOCUSABLE THING ON THIS BOARD, so it takes focus on arrival and the
-        // viewer's natural first press, OK and not a direction, goes somewhere.
-        val focus = remember { FocusRequester() }
-        LaunchedEffect(Unit) { focus.requestFocus() }
+        // The one focusable thing on this board.
         PitButton(
             Copy.licenses,
-            Modifier.at(960f, 798.9f, 0.5f).size(300.dp, 97.dp).focusRequester(focus),
+            Modifier.at(960f, 798.9f, 0.5f).size(300.dp, 97.dp).focusRequester(firstFocus(state)),
             choice = true,
         ) { state.infoPath = state.infoPath + GameState.InfoRoute.Licenses }
 

@@ -22,7 +22,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
-import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
@@ -161,16 +160,13 @@ fun ResultsScreen(state: GameState, game: GameCoordinator) {
             else RaceRows(results, { raceAlpha.value }, ::car)
         }
 
-        // FOCUSED FROM THE START, and live in every beat: a remote has no pointer, so
-        // an unfocused board is a dead one.
-        val focus = remember { FocusRequester() }
-        LaunchedEffect(Unit) { focus.requestFocus() }
+        // Focused from the start, and live in every beat.
         PitButton(
             Copy.newGame(results.newGameKey),
             Modifier.at(
                 if (podium) 780.3f else 293.3f,
                 if (podium) 927f else if (results.sub != null) 882.3f else 884.9f,
-            ).size(359.4.dp, 87.1.dp).focusRequester(focus),
+            ).size(359.4.dp, 87.1.dp).focusRequester(firstFocus(state)),
             size = 34.56f,
             fill = if (results.next != null) ({ fill.intValue / 6f }) else null,
         ) {

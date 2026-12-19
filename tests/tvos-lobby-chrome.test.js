@@ -14,13 +14,6 @@
 //
 // SOURCE CHECKS, because all four are about what a shell draws and there is no
 // ABI in between to ask.
-//
-// TWO OF THEM ACCEPT TWO SPELLINGS until the Pit Pass port has landed on this
-// shell, the second being the one it moves to:
-//   the car picture   `toycar/thumbs/<model>.png`, then `pit-pass/<model>.webp`
-//                     (the model id is `vehicle-…`), named in CarThumbnail.swift
-//   the ghost button  the kit's `ghost: Bool` passed as `ghost: true`, then a
-//                     `choice` case in the kit passed as `.choice`
 
 const test = require('node:test');
 const assert = require('node:assert/strict');
@@ -50,7 +43,7 @@ test('the web lobby has no start control, and neither does the TV', () => {
 
   const src = shell('shells/tvos/TinyTrackParty/Screens/LobbyView.swift');
   if (src === null) return;
-  assert.doesNotMatch(src, /StickerButton\(/,
+  assert.doesNotMatch(src, /PitButton\(/,
     'the lobby has a button again — the host starts from their phone on every '
     + 'platform, and a lobby with nothing focusable is correct here');
   assert.doesNotMatch(src, /onStart/,
@@ -62,7 +55,7 @@ test('the web lobby has no start control, and neither does the TV', () => {
 test('the seat shows the baked render of the picked car', () => {
   const src = shell('shells/tvos/TinyTrackParty/Screens/CarThumbnail.swift');
   if (src === null) return;
-  assert.match(src, /toycar\/thumbs|pit-pass\/(vehicle-|\\\()/,
+  assert.match(src, /pit-pass\/\\\(/,
     'the thumbnail must load the same pre-baked still the web and the phone '
     + 'picker draw — four hand-authored silhouettes made the TV disagree with '
     + 'the picker in the player\'s own hand');
@@ -73,7 +66,7 @@ test('the seat shows the baked render of the picked car', () => {
 test('the stills are staged and the model list is the manifest\'s', () => {
   const stage = shell('shells/tvos/scripts/stage-assets.sh');
   if (stage === null) return;
-  assert.match(stage, /thumbs|pit-pass"?\/vehicle-/,
+  assert.match(stage, /pit-pass"?\/vehicle-/,
     'nothing stages the stills, so every seat draws its placeholder');
 
   const src = shell('shells/tvos/TinyTrackParty/Screens/CarThumbnail.swift');
@@ -85,20 +78,17 @@ test('the stills are staged and the model list is the manifest\'s', () => {
 test('every shipped car model has a still to draw', () => {
   // The failure this catches is quiet: an unstaged model draws the livery
   // placeholder, which looks like a deliberate empty seat.
-  // In BOTH sets while a shell may draw from either.
   const proto = readFileSync(path.join(ROOT, 'public/shared/protocol.js'), 'utf8');
   const list = proto.slice(proto.indexOf('CAR_MODELS'));
   const models = [...list.slice(0, list.indexOf(']')).matchAll(/'([\w-]+)'/g)].map((m) => m[1]);
   assert.ok(models.length > 0, 'CAR_MODELS has moved');
-  for (const [dir, ext] of [['toycar/thumbs', '.png'], ['pit-pass', '.webp']]) {
-    const have = new Set(readdirSync(path.join(ROOT, 'public/assets', dir)));
-    for (const m of models) assert.ok(have.has(m + ext), `no baked still for ${m} in ${dir}`);
-  }
+  const have = new Set(readdirSync(path.join(ROOT, 'public/assets/pit-pass')));
+  for (const m of models) assert.ok(have.has(`${m}.webp`), `no baked still for ${m}`);
 });
 
 // ---- the ghost button -----------------------------------------------------
 
-test('the pause card\'s second button is a GHOST, not an ink slab', () => {
+test('the pause card\'s second button is WHITE, not an ink slab', () => {
   const css = readFileSync(path.join(ROOT, 'public/shared/theme.css'), 'utf8');
   const i = css.indexOf('.pit-pass .btn--ghost');
   assert.ok(i > 0, '.pit-pass .btn--ghost has moved');
@@ -107,11 +97,11 @@ test('the pause card\'s second button is a GHOST, not an ink slab', () => {
 
   const kit = shell('shells/tvos/TinyTrackParty/Theme/Sticker.swift');
   if (kit === null) return;
-  assert.match(kit, /ghost:\s*Bool|\bcase\b.*\bchoice\b/, 'the kit has no white button');
+  assert.match(kit, /\bcase\b.*\bchoice\b/, 'the kit has no white button');
 
   const pause = shell('shells/tvos/TinyTrackParty/Screens/CountdownView.swift');
   const j = pause.indexOf('struct PauseOverlay');
-  assert.match(pause.slice(j, pause.indexOf('\n}', j)), /ghost:\s*true|\.choice\b/,
+  assert.match(pause.slice(j, pause.indexOf('\n}', j)), /\.choice\b/,
     'New game is drawn as a primary again — the darkest value in the palette '
     + 'beside the green Continue reads as the LOUDER of the two');
 });

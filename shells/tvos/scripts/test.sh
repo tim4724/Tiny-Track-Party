@@ -2,7 +2,9 @@
 # Run the tvOS UITest suite (TinyTrackPartyShots) against a device or the
 # simulator.
 #
-#   test.sh [device|simulator] [-R <TestClass>[/<method>]] [--all]
+#   test.sh [device|simulator] [--device <udid>] [-R <TestClass>[/<method>]] [--all]
+#
+# --device names the box or simulator; without it the first that fits is taken.
 #
 # THE DEFAULT IS THE FAST SUBSET, not everything the target contains — three
 # suites don't belong in a routine check:
@@ -29,21 +31,27 @@ TVOS="$(cd "$HERE/.." && pwd)"
 source "$HERE/lib.sh"
 
 WHICH=device
+UDID=""
 FILTER=""
 ALL=0
 while [ $# -gt 0 ]; do
   case "$1" in
     device|simulator) WHICH="$1" ;;
+    --device) UDID="${2:?test.sh: --device needs a udid}"; shift ;;
     -R) FILTER="${2:?test.sh: -R needs a <TestClass>[/<method>] argument}"; shift ;;
     --all) ALL=1 ;;
-    *) echo "usage: test.sh [device|simulator] [-R <TestClass>[/<method>]] [--all]" >&2; exit 2 ;;
+    *) echo "usage: test.sh [device|simulator] [--device <udid>] [-R <TestClass>[/<method>]] [--all]" >&2; exit 2 ;;
   esac
   shift
 done
 
 "$HERE/prepare.sh" "$WHICH"
 
-DEST="$(resolve_destination "$TVOS/TinyTrackParty.xcodeproj" TinyTrackParty "$WHICH")"
+if [ -n "$UDID" ]; then
+  DEST="id=$UDID"
+else
+  DEST="$(resolve_destination "$TVOS/TinyTrackParty.xcodeproj" TinyTrackParty "$WHICH")"
+fi
 
 SIGNING=()
 if [ "$WHICH" = device ]; then

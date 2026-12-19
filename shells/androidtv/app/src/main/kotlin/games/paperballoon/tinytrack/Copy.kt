@@ -161,11 +161,6 @@ object Copy {
         else -> null
     }
 
-    // -- wordmark -----------------------------------------------------------
-
-    const val wordmarkLine1 = "TINY TRACK"
-    const val wordmarkLine2 = "PARTY!"
-
     // -- lobby --------------------------------------------------------------
 
     /**
@@ -185,9 +180,6 @@ object Copy {
      *  locked cup's `done/need` is the same string beside a drawn padlock. */
     const val cups = "Cups"
     fun starCount(earned: Int, total: Int) = "$earned/$total"
-
-    /** The cups shelf's tab (`.cup-shelf__label`), riding its top-left corner with the couch's star total. */
-    fun cupsShelf(earned: Int, total: Int) = "Cups ★ $earned/$total"
 
     /**
      * A cup's name on the SHELF drops a trailing " Cup" — the tab already says
@@ -256,8 +248,6 @@ object Copy {
 
     /** GO is the beat the race actually starts on, not a beat before it. */
     const val go = "GO!"
-    /** The same beat as a step on the countdown strip (`GO_STEP`). */
-    const val goStep = "GO"
 
     /**
      * The reconnect card's subtitle, under the dropped player's name and over
@@ -318,14 +308,8 @@ object Copy {
     // the rule ("platform lock glyphs are coloured and clash with the sticker ink")
     // and draws its own. There is deliberately no string here to reach for.
 
-    /**
-     * The intermission footer, assembled as `nextUp + trackName + startingIn +
-     * secs + ellipsis` — three literals around two values, exactly as the web
-     * builds it, so the sentence reads the same on both screens.
-     */
+    /** The intermission's caption, before the next track's name. */
     const val nextUp = "Next up: "
-    const val startingIn = " · starting in "
-    const val ellipsis = "…"
 
     // -- shared -------------------------------------------------------------
 

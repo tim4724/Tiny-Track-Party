@@ -26,6 +26,8 @@ struct RacePanel: View {
     /// In seat order, which the rows keep in the tree: they slide to their rank.
     private let drivers: [Driver]
     private let dots: MapDotsView
+    /// With Reduce Motion the rows and the dots step, as on the web.
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     init(state: GameState, game: GameCoordinator) {
         rect = state.spareRect
@@ -85,7 +87,7 @@ struct RacePanel: View {
                     .offset(y: CGFloat(rank - seat) * 126.14)
                     // The row ending higher passes in front.
                     .zIndex(Double(-rank))
-                    .animation(.timingCurve(0.22, 0.72, 0.26, 1, duration: 0.28), value: rank)
+                    .animation(reduceMotion ? nil : .timingCurve(0.22, 0.72, 0.26, 1, duration: 0.28), value: rank)
             }
         }
     }
@@ -182,7 +184,7 @@ final class MapDotsView: UIView {
             let slot = Int(dots[i * 4]), flags = Int32(dots[i * 4 + 3])
             let dot = pool[slot] ?? grow(slot)
             let to = CGPoint(x: CGFloat(dots[i * 4 + 1]), y: CGFloat(dots[i * 4 + 2]))
-            if flags & TTP_MAP_DOT_CUT != 0 {
+            if flags & TTP_MAP_DOT_CUT != 0 || UIAccessibility.isReduceMotionEnabled {
                 dot.removeAnimation(forKey: "glide")
             } else if to != dot.position {
                 // One tick long and linear, so it arrives as the next one starts.

@@ -1,6 +1,7 @@
 package games.paperballoon.tinytrack
 
 import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.EaseOut
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -111,7 +112,7 @@ fun RootScreen(game: GameCoordinator) {
             null -> Unit
             GameState.InfoRoute.Info -> InfoScreen(state)
             GameState.InfoRoute.Licenses -> LicensesScreen(state)
-            is GameState.InfoRoute.License -> LicenseTextScreen(page.index)
+            is GameState.InfoRoute.License -> LicenseTextScreen(state, page.index)
         }
 
         // The overlays, in paint order. Each is a conditional insertion, and
@@ -130,7 +131,7 @@ fun RootScreen(game: GameCoordinator) {
         if (state.boardUp) {
             UnboundedContent()
             val shown = remember { Animatable(0f) }
-            LaunchedEffect(Unit) { shown.animateTo(1f, tween(320)) }
+            LaunchedEffect(Unit) { shown.animateTo(1f, tween(320, easing = EaseOut)) }
             Box(Modifier.graphicsLayer { alpha = shown.value }) { ResultsScreen(state, game) }
         }
 

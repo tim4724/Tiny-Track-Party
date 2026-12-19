@@ -4,7 +4,7 @@ import UIKit
 /// The attribution list, and the license texts it drills into.
 ///
 /// **This board is an obligation, not a courtesy.** The race music is CC-BY (the
-/// credit IS the licence condition), the two fonts are OFL and Filament,
+/// credit IS the licence condition), the font is OFL and Filament,
 /// openlibm, double-conversion, LiveKit's WebRTC and SwiftDraw all demand their
 /// notice travel with the build. A shell that ships those and shows nobody is
 /// in breach, which is why this exists on a TV at all.
