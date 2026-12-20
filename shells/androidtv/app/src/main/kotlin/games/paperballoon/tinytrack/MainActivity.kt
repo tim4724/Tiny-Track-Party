@@ -198,22 +198,23 @@ class MainActivity : ComponentActivity() {
         // The tag view draws the window's clear first thing (GameWindow.kt).
         WindowErase.onChanged = { tagView.invalidate() }
         game.display.onSurfaceShowing = { surfaceView.setShowing(it) }
-        // The still a scene change crossfades from (DisplayHost.buildUnderStill):
+        // The cover a scene change builds under (DisplayHost.buildUnderCover):
         // over the surface AND the tags, because the tag view draws the window's
-        // clear (GameWindow.kt), which would erase anything under it. The copy
+        // clear (GameWindow.kt), which would erase anything under it. A copy
         // carries no tags, so the old scene's leave with it and the new scene's
-        // fade in under it. A plain View for the tags' reason, GONE between changes.
-        val still = ImageView(this).apply {
+        // fade in under it. Under the ComposeView, so a board's chrome stands on it.
+        // A plain View for the tags' reason, GONE between changes.
+        val cover = ImageView(this).apply {
             layoutParams = ViewGroup.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT)
-            // The copy is the BUFFER, at the render scale; the surface stretches
+            // A copy is the BUFFER, at the render scale; the surface stretches
             // it the same way.
             scaleType = ImageView.ScaleType.FIT_XY
             visibility = View.GONE
         }
-        game.display.still = still
+        game.display.cover = cover
         root.addView(tagView)
-        root.addView(still)
+        root.addView(cover)
         root.addView(compose)
         // The perf readout, OVER the ComposeView and outside it — a plain View,
         // for the cost argument in PerfOverlay.kt. Its corner and margins are

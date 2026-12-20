@@ -15,7 +15,7 @@ import java.nio.ByteBuffer
 
 @Suppress("FunctionName", "unused")
 object Ttp {
-    /** Registers all 255 natives via JNI_OnLoad; a mismatch fails here. */
+    /** Registers all 262 natives via JNI_OnLoad; a mismatch fails here. */
     fun load() { System.loadLibrary("ttp_runtime_android") }
 
     external fun ttp_add_bot(h: Int, idJson: ByteArray?, caution: Double, laneBias: Double, aiSeed: Int, statsJsonOrNull: ByteArray?)
@@ -76,8 +76,10 @@ object Ttp {
     external fun ttp_display_hud(): ByteBuffer?
     external fun ttp_display_look(eyeX: Double, eyeY: Double, eyeZ: Double, tgtX: Double, tgtY: Double, tgtZ: Double)
     external fun ttp_display_look_fov(deg: Double)
+    external fun ttp_display_map_step(out: FloatArray, max: Int): Int
     external fun ttp_display_name_tag_size(slot: Int, w: Float, h: Float, lift: Float)
     external fun ttp_display_name_tags(out: FloatArray, max: Int): Int
+    external fun ttp_display_name_tags_placed(out: FloatArray, max: Int): Int
     external fun ttp_display_profile(): ByteBuffer?
     external fun ttp_display_profile_names(): ByteArray?
     external fun ttp_display_release()
@@ -96,7 +98,10 @@ object Ttp {
     external fun ttp_display_shadows(enabled: Int)
     external fun ttp_display_showcase(on: Int)
     external fun ttp_display_slot_ids_json(): ByteArray?
+    external fun ttp_display_spare_fill(rgb: Int)
+    external fun ttp_display_spare_rect(out: FloatArray, max: Int): Int
     external fun ttp_display_spot_issue(x: Double, z: Double, lo: Double, hi: Double, skip: Int): ByteArray?
+    external fun ttp_display_stage(x: Float, y: Float, w: Float, h: Float)
     external fun ttp_display_steer_bars(enabled: Int)
     external fun ttp_display_still_fade_ms(): Double
     external fun ttp_display_still_hold(nowMs: Double)
@@ -193,6 +198,7 @@ object Ttp {
     external fun ttp_race_intermission_ms(): Double
     external fun ttp_race_pause_live_json(sessionHandle: Int, roomHandle: Int, paused: Int, autoPaused: Int, raceEnded: Int): ByteArray?
     external fun ttp_race_personas_json(): ByteArray?
+    external fun ttp_race_prepare_next_live_json(roomHandle: Int, sceneTrackId: ByteArray?, sceneBuilt: Int): ByteArray?
     external fun ttp_race_preview_cup_race_json(trackId: ByteArray?): ByteArray?
     external fun ttp_race_preview_wait_ms(nowMs: Double, lastAskMs: Double, lastBuildMs: Double): Double
     external fun ttp_race_rekey_live_json(sessionHandle: Int, roomHandle: Int, oldIdJson: ByteArray?, newIdJson: ByteArray?): ByteArray?
@@ -270,6 +276,7 @@ object Ttp {
     external fun ttp_ui_seat_grid_json(seatsJson: ByteArray?): ByteArray?
     external fun ttp_ui_series_info_live_json(gpHandle: Int, autoAdvanceMs: Double): ByteArray?
     external fun ttp_ui_settle_standings(roomHandle: Int): Int
+    external fun ttp_ui_shelf_mark_room_json(roomHandle: Int, previewTrackId: ByteArray?): ByteArray?
     external fun ttp_ui_standings_live_json(sessionHandle: Int, roomHandle: Int, over: Int, resultsJsonOrNull: ByteArray?, autoAdvanceMs: Double): ByteArray?
     external fun ttp_ui_welcome_item_live_json(sessionHandle: Int, peerIdJson: ByteArray?): ByteArray?
     external fun ttp_update(h: Int, dtMs: Double)

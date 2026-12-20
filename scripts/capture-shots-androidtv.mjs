@@ -5,6 +5,8 @@
 //   npm run shots:androidtv                 # the paired TV box
 //   npm run shots:androidtv-emu             # the Television_4K_Android_TV AVD
 //   node scripts/capture-shots-androidtv.mjs --serial emulator-5554 --only lobby-cup
+//   ... --out <dir>     # lossless proof shots there, no tracked file touched
+//   ... --store         # the store cards too, which are the live listing
 //
 // How the app side works — the intent extras, the TtpShot readiness protocol,
 // and why `am start -S` is safe here and nowhere else — is
@@ -26,18 +28,14 @@ import { CAPTURED_SCENARIOS } from '../public/shared/galleryScenarios.js';
 // from) has one script-side home: lib/androidtv-bench.mjs. A rename touches
 // Scenarios.kt and that module, nothing here.
 import { ACTIVITY, EXTRA_HOLD, EXTRA_PLAYERS, EXTRA_SCENARIO, EXTRA_SEED, EXTRA_TRACK, PACKAGE } from './lib/androidtv-bench.mjs';
-import { gitSha, mergeShots, writeShot } from './lib/shots.mjs';
+import { ADB } from './lib/androidtv-device.mjs';
+import { gitSha, mergeShots, proofDir, shotArgs, tvScenarios, writeProof, writeShot } from './lib/shots.mjs';
 
 const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 
-const args = Object.fromEntries(
-  process.argv.slice(2).flatMap((a, i, all) =>
-    a.startsWith('--') ? [[a.slice(2), all[i + 1]?.startsWith('--') === false ? all[i + 1] : true]] : []
-  )
-);
-
-const EMU = !!args.emu;
 const PLATFORM = 'androidtv';
+const args = shotArgs(PLATFORM);
+const EMU = !!args.emu;
 const LEG = EMU ? 'androidtv-emu' : 'androidtv-device';
 const OUT_W = parseInt(args.outWidth, 10) || 1280;
 // Generous, and it is the SCENE that needs it: a cold launch compiles shaders and
@@ -49,22 +47,8 @@ const READY_TIMEOUT_MS = parseInt(args.timeout, 10) || 90_000;
 // clear of the move that spoiled the first.
 const RETAKES = 2;
 
-const ADB = process.env.ADB
-  || path.join(os.homedir(), 'Library/Android/sdk/platform-tools/adb');
-
-const only = typeof args.only === 'string' ? new Set(args.only.split(',')) : null;
-// A typo used to capture NOTHING and say so only by writing no files. Caught here,
-// where the message can name the flag rather than leaving adb to launch a scenario
-// the app will call unsupported.
-if (only) {
-  const known = new Set(CAPTURED_SCENARIOS.map((s) => s.id));
-  const unknown = [...only].filter((id) => !known.has(id));
-  if (unknown.length) {
-    throw new Error(
-      `--only names no such scenario: ${unknown.join(', ')}\n  known: ${[...known].join(', ')}`);
-  }
-}
-const scenarios = CAPTURED_SCENARIOS.filter((s) => !only || only.has(s.id));
+const scenarios = tvScenarios(CAPTURED_SCENARIOS, args);
+const proof = proofDir(args);
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
@@ -92,7 +76,8 @@ function resolveSerial() {
   if (!lines.length) throw new Error('no adb device — is the TV on the network, or the AVD booted?');
 
   const matches = lines.filter((serial) => {
-    if (EMU) return serial.startsWith('emulator-');
+    if (serial.startsWith('emulator-')) return EMU;
+    if (EMU) return false;
     const chars = adb(serial, ['shell', 'getprop', 'ro.build.characteristics']).trim();
     return /\btv\b/.test(chars);
   });
@@ -129,8 +114,8 @@ function assertBuildMatchesTree(serial) {
 /** What the gallery prints under the shot, so two boxes are told apart on sight. */
 function deviceName(serial) {
   const prop = (k) => adb(serial, ['shell', 'getprop', k]).trim();
-  if (EMU) return prop('ro.kernel.qemu.avd_name') || prop('ro.boot.qemu.avd_name') || serial;
-  return [prop('ro.product.brand'), prop('ro.product.model')].filter(Boolean).join(' ') || serial;
+  if (EMU) return prop('ro.kernel.qemu.avd_name') || prop('ro.boot.qemu.avd_name') || 'Android TV emulator';
+  return [prop('ro.product.brand'), prop('ro.product.model')].filter(Boolean).join(' ') || 'Android TV';
 }
 
 /**
@@ -214,7 +199,7 @@ async function main() {
   // arm64 SLICE (the JNI bridge, Bionic, the engine), not that driver — so pin
   // GL up front. The BOX lane must never do this: photographing the shipping
   // configuration is the point there.
-  if (EMU) adb(serial, ['shell', 'setprop', 'debug.ttp.vk', '-1']);
+  const vkWas = EMU && adb(serial, ['shell', 'getprop', 'debug.ttp.vk']).trim();
 
   // A STILL IS SHOT AT THE PANEL'S OWN SIZE. The adaptive render scale exists to
   // hold 60 fps, which a photograph does not need, and on a slow box or an
@@ -222,13 +207,13 @@ async function main() {
   // `debug.ttp.scale` pins it (PerfDebug.kt, polled live); whatever the box had
   // before is put back, so a capture never leaves a real TV pinned.
   const scaleWas = adb(serial, ['shell', 'getprop', 'debug.ttp.scale']).trim();
-  adb(serial, ['shell', 'setprop', 'debug.ttp.scale', '1.0']);
-
   const sha = gitSha(ROOT);
-  const tmp = path.join(os.tmpdir(), `ttp-shot-${LEG}.png`);
+  const tmp = path.join(os.tmpdir(), `ttp-shot-${LEG}-${process.pid}.png`);
   const entries = [];
 
   try {
+    if (EMU) adb(serial, ['shell', 'setprop', 'debug.ttp.vk', '-1']);
+    adb(serial, ['shell', 'setprop', 'debug.ttp.scale', '1.0']);
     for (const scenario of scenarios) {
       const verdict = await stand(serial, scenario);
       if (verdict !== 'ready') {
@@ -236,6 +221,7 @@ async function main() {
         // have; a timeout or a failure is worth shouting about but must not cost the
         // fifteen boards that would have worked.
         console.warn(`  ${scenario.id.padEnd(18)} ${verdict}`);
+        if (verdict !== 'unsupported') process.exitCode = 1;
         continue;
       }
       let moves = scaleMoveCount(serial);
@@ -250,6 +236,7 @@ async function main() {
         if (gaveUp) break;
         moves = now;
       }
+      if (proof) { writeProof(proof, scenario, tmp); continue; }
       const shot = writeShot(ROOT, PLATFORM, scenario, tmp, OUT_W);
       entries.push({
         scenario: scenario.id,
@@ -264,10 +251,12 @@ async function main() {
       console.log(`  ${scenario.id.padEnd(18)} ${String(shot.bytes).padStart(7)} B`);
     }
   } finally {
-    adb(serial, ['shell', 'setprop', 'debug.ttp.scale', scaleWas || '0']);
+    fs.rmSync(tmp, { force: true });
+    adb(serial, ['shell', 'setprop', 'debug.ttp.scale', scaleWas || "''"]);
+    if (EMU) adb(serial, ['shell', 'setprop', 'debug.ttp.vk', vkWas || "''"]);
   }
 
-  fs.rmSync(tmp, { force: true });
+  if (proof) return;
   mergeShots(ROOT, PLATFORM, entries);
   console.log(`==> ${entries.length} ${PLATFORM} shots -> public/assets/shots/${PLATFORM}/`);
 }

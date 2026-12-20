@@ -27,6 +27,9 @@ test('landscape: an iPhone is offered the App Store, then joins in the browser',
   await expect(phone.locator('#name-input')).toBeHidden();
   const link = new URL(await phone.locator('#app-offer-link').getAttribute('href') || '');
   expect(link.host).toBe('apps.apple.com');
+  const navy = await page.locator('#newgame-btn').evaluate(el => getComputedStyle(el).backgroundColor);
+  await expect(phone.locator('#app-offer-link')).toHaveCSS('background-color', navy);
+  await expect(phone.locator('#app-offer-link')).toHaveCSS('color', 'rgb(255, 255, 255)');
 
   // Picking the browser leaves the app as one row under Join, on the same link.
   await phone.click('#app-offer-browser');
@@ -36,6 +39,7 @@ test('landscape: an iPhone is offered the App Store, then joins in the browser',
   expect(await phone.locator('.join-heading').evaluate(el => getComputedStyle(el, '::before').content)).toBe('none');
   expect(await phone.locator('#app-nudge').getAttribute('href')).toBe(link.href);
   await phone.fill('#name-input', 'Ann');
+  await expect(phone.locator('#join-btn')).toHaveCSS('background-color', navy);
   await phone.click('#join-btn');
   await phone.waitForSelector(visible('#lobby'));
 });

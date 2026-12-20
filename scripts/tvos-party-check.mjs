@@ -16,7 +16,8 @@
 //
 // USAGE
 //   node scripts/tvos-party-check.mjs                 # device (auto-detected)
-//   node scripts/tvos-party-check.mjs --sim           # tvOS simulator
+//   node scripts/tvos-party-check.mjs --sim           # the booted tvOS simulator
+//   ... --device <udid>                               # that one, where several are
 //   node scripts/tvos-party-check.mjs --keep          # leave the app running
 //   node scripts/tvos-party-check.mjs --full          # + race it to the flag
 //
@@ -29,13 +30,11 @@ import { execFileSync } from 'node:child_process';
 import { join } from 'node:path';
 import { tmpdir } from 'node:os';
 
-import { Phone, loadProtocol } from './lib/phone.mjs';
-import { resolveDevicectlId, assertAwake } from './lib/tvos-device.mjs';
-import { BUNDLE_ID, sleep, launchApp, waitForRoom, backgroundApp, foregroundApp } from './lib/tvos-app.mjs';
-const args = process.argv.slice(2);
-const SIM = args.includes('--sim');
-const KEEP = args.includes('--keep');
-const FULL = args.includes('--full');
+import { Phone, checkRaceStart, loadProtocol } from './lib/phone.mjs';
+import { assertAwake } from './lib/tvos-device.mjs';
+import { BUNDLE_ID, sleep, appTarget, targetId, testKey, launchApp, waitForRoom, backgroundApp, foregroundApp } from './lib/tvos-app.mjs';
+const TARGET = appTarget(process.argv.slice(2));
+const { sim: SIM, keep: KEEP, full: FULL } = TARGET;
 
 const results = [];
 const check = (name, ok, detail = '') => {
@@ -56,10 +55,10 @@ async function main() {
   // tvos-a10x-race-launch-hang in project memory). `assertAwake` already knew
   // how to catch this via `devicectl device info displays`; it just wasn't
   // wired up here.
-  if (!SIM) assertAwake(resolveDevicectlId());
+  if (!SIM) assertAwake(targetId(TARGET));
 
   const proto = await loadProtocol();
-  const logPath = join(tmpdir(), `ttp-party-check-${SIM ? 'sim' : 'device'}.log`);
+  const logPath = join(tmpdir(), `ttp-party-check-${testKey(SIM)}.log`);
 
   console.log(`\n== launching ${SIM ? 'simulator' : 'device'} app ==`);
   // WIND DOWN ANY RUNNING INSTANCE FIRST, gracefully. `launchApp` passes
@@ -70,7 +69,7 @@ async function main() {
   // on somebody else's party, with a host that is not us. Backgrounding first
   // ends that (by now phoneless) party properly and drops the blob, so the
   // launch below is cold.
-  backgroundApp({ sim: SIM });
+  backgroundApp(TARGET);
   await sleep(2500);
   // SIM ONLY: plant a crash-recovery blob naming a room the relay never had, so
   // this boot takes the join-refused -> fresh-create fallback. That path once
@@ -81,13 +80,13 @@ async function main() {
   // time a phone scanned it. Booting the WHOLE suite through the fallback keeps
   // that path load-bearing; the stability re-read below is the direct assert.
   if (SIM) {
-    const dir = sh('xcrun', ['simctl', 'get_app_container', 'booted', BUNDLE_ID, 'data']).trim();
+    const dir = sh('xcrun', ['simctl', 'get_app_container', targetId(TARGET), BUNDLE_ID, 'data']).trim();
     const { writeFileSync, mkdirSync } = await import('node:fs');
     mkdirSync(join(dir, 'Library/Caches'), { recursive: true });
     writeFileSync(join(dir, 'Library/Caches/tinytrack_display_room.json'),
       JSON.stringify({ room: 'zzZZzz', instance: null, clientId: 'display-party-check-dead-room' }));
   }
-  launchApp(logPath, { sim: SIM });
+  launchApp(logPath, TARGET);
   const { room, url } = await waitForRoom(logPath);
   console.log(`   room ${room} — ${url}\n`);
   if (SIM) {
@@ -99,7 +98,7 @@ async function main() {
 
   console.log('== a phone scans the QR ==');
   const alice = new Phone(proto, { name: 'Alice' });
-  await alice.join(room);
+  await alice.join(room, { url });
   check('the relay accepts the join', alice.peerIndex != null,
     alice.relayErrors.join(', ') || `peerIndex ${alice.peerIndex}`);
 
@@ -166,14 +165,13 @@ async function main() {
   check('the display still owns the livery', typeof alice.seat?.colorIndex === 'number',
     `colour ${alice.seat?.colorIndex}`);
 
-  // The HOST is the first seat, and only the host may ready-up in this shell's
-  // rules; the guard is the model's (`ttp_net_set_ready`).
+  // The first seat hosts. Guests ready up and the host starts the race.
   const amHost = s.hostPeerIndex === alice.peerIndex || alice.snapshot.hostPeerIndex === alice.peerIndex;
   check('the first phone is the host', amHost, `host=${alice.snapshot.hostPeerIndex}, me=${alice.peerIndex}`);
 
   console.log('\n== a second phone joins ==');
   const bob = new Phone(proto, { name: 'Bob' });
-  await bob.join(room);
+  await bob.join(room, { url });
   bob.hello();
   await bob.waitFor(() => bob.seat != null, "Bob's seat");
   check('a second phone gets its own seat', bob.seat?.peerIndex !== alice.peerIndex,
@@ -224,25 +222,7 @@ async function main() {
   check('START_GAME starts the race', started, `roomState=${alice.snapshot.roomState}`);
 
   if (started) {
-    check('the racers are marked in-race', (alice.snapshot.players || []).some((p) => p.inRace),
-      JSON.stringify((alice.snapshot.players || []).map((p) => ({ n: p.name, inRace: p.inRace }))));
-    // The countdown is a direct message, not a snapshot field — a phone that
-    // never gets it shows a lobby while the TV counts down.
-    let counted = true;
-    try {
-      await alice.waitFor(() => alice.received(proto.MSG.COUNTDOWN).length > 0,
-        'a COUNTDOWN message', 8000);
-    } catch { counted = false; }
-    check('phones are sent the countdown', counted,
-      JSON.stringify(alice.received(proto.MSG.COUNTDOWN)[0] ?? null));
-
-    // GO. The room reaching `playing` is the sim actually ticking.
-    let racing = true;
-    try {
-      await alice.waitFor(() => alice.snapshot.roomState === 'playing',
-        'the countdown to reach GO', 20000);
-    } catch { racing = false; }
-    check('the countdown reaches GO', racing, `roomState=${alice.snapshot.roomState}`);
+    const racing = await checkRaceStart(alice, bob, check);
 
     // --full: race it to the flag. Off by default because it is minutes rather
     // than seconds — the AI fast-forward burst fires only when every HUMAN is
@@ -355,14 +335,14 @@ async function main() {
   // slot 0, seat and all. A close frame that does not leave before tvOS
   // suspends us is the relay's idle reap instead, hence the long wait.
   console.log('\n== the viewer leaves the app ==');
-  backgroundApp({ sim: SIM });
+  backgroundApp(TARGET);
   let away = true;
   try {
     await alice.waitFor(() => alice.displayAway, 'the display to leave the room', 30000);
   } catch { away = false; }
   check('leaving the app leaves the room without ending it', away && alice.closed == null,
     alice.closed ? `close code ${alice.closed.code}` : away ? '' : 'no peer_left(0)');
-  foregroundApp({ sim: SIM });
+  foregroundApp(TARGET);
   let rejoined = true;
   try {
     await alice.waitFor(() => !alice.displayAway, 'the display to rejoin', 45000);
@@ -383,9 +363,9 @@ async function main() {
   alice.close();
   await sleep(3000);   // the relay's peer_left reaches the display; nothing here can observe it
   console.log('\n== the viewer leaves an empty lobby, and comes back ==');
-  backgroundApp({ sim: SIM });
+  backgroundApp(TARGET);
   await sleep(3000);
-  foregroundApp({ sim: SIM });
+  foregroundApp(TARGET);
   let fresh = null;
   try {
     fresh = await waitForRoom(logPath, 45000, room);
@@ -396,7 +376,7 @@ async function main() {
 
   if (fresh) {
     const carol = new Phone(proto, { name: 'Carol' });
-    await carol.join(fresh.room);
+    await carol.join(fresh.room, { url: fresh.url });
     carol.hello();
     let joined = true;
     try {
@@ -414,7 +394,7 @@ async function main() {
     carol.close();
   }
 
-  if (!KEEP) backgroundApp({ sim: SIM });
+  if (!KEEP) backgroundApp(TARGET);
 
   const failed = results.filter((r) => !r.ok);
   console.log(`\n${results.length - failed.length}/${results.length} checks passed`);

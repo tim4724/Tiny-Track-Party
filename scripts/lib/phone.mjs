@@ -32,6 +32,31 @@ export async function loadProtocol() {
   return JSON.parse(M.cwrap('ttp_protocol_manifest_json', 'string', [])());
 }
 
+// Match ControllerNet.connect. The relay uses the room path and the QR's
+// optional instance pin to route the socket before it sees the join frame.
+export function phoneRelayURL(base, room, url) {
+  const path = base + '/' + encodeURIComponent(room);
+  if (!url) return path;
+  const qr = new URL(url);
+  if (qr.pathname.split('/').find(Boolean) !== room) throw new Error('QR and logged room disagree');
+  let instance = qr.hash.slice(1);
+  if (!instance) return path;
+  try { instance = decodeURIComponent(instance); } catch { /* use the raw pin, like ControllerNet */ }
+  return path + '?instance=' + encodeURIComponent(instance);
+}
+
+// The host has seen the room leave the lobby. Both seats must already be
+// racing, and each phone needs its own direct messages as well as the snapshot.
+export async function checkRaceStart(host, guest, check) {
+  const phones = [host, guest];
+  const roster = host.snapshot.players || [];
+  check('both racers are marked in-race',
+    phones.every(phone => roster.some(p => p.peerIndex === phone.peerIndex && p.inRace)),
+    JSON.stringify(roster.map(p => ({ n: p.name, inRace: p.inRace }))));
+  const racing = await Promise.all(phones.map(phone => phone.checkCountdown(check)));
+  return racing.every(Boolean);
+}
+
 export class Phone {
   constructor(proto, { name = 'Probe', relay = null } = {}) {
     this.proto = proto;
@@ -48,19 +73,20 @@ export class Phone {
     this._waiters = [];
   }
 
-  async join(room, { timeout = 10000 } = {}) {
+  async join(room, { url, timeout = 10000 } = {}) {
     this.room = room;
-    this.ws = new WebSocket(this.relayURL);
+    this.ws = new WebSocket(phoneRelayURL(this.relayURL, room, url));
     await new Promise((res, rej) => {
-      this.ws.onopen = res;
-      this.ws.onerror = () => rej(new Error(`cannot reach ${this.relayURL}`));
-      setTimeout(() => rej(new Error('relay connect timed out')), timeout);
+      const timer = setTimeout(() => rej(new Error('relay connect timed out')), timeout);
+      this.ws.onopen = () => { clearTimeout(timer); res(); };
+      this.ws.onerror = () => { clearTimeout(timer); rej(new Error(`cannot reach ${this.relayURL}`)); };
     });
     this.ws.onclose = (ev) => { this.closed = { code: ev.code }; this._pump(); };
     this.ws.onmessage = (ev) => this._onText(ev.data);
     this._send({ type: 'join', clientId: this.clientId, room });
-    return this.waitFor(() => this.peerIndex != null || this.relayErrors.length,
+    await this.waitFor(() => this.peerIndex != null || this.relayErrors.length,
       'join to be answered', timeout);
+    if (this.peerIndex == null) throw new Error(`${this.name} could not join ${room}: ${this.relayErrors.join(', ')}`);
   }
 
   /// The HELLO handshake. `rejoinToken` is passed through as given (including
@@ -86,6 +112,23 @@ export class Phone {
 
   startGame() {
     this.sendToDisplay({ type: this.proto.MSG.START_GAME });
+  }
+
+  // The room commits to COUNTDOWN before the TV has painted the grid. A cold
+  // driver can take most of the launch to do that. Check the actual messages
+  // by GO, with a single deadline for the whole launch.
+  async checkCountdown(check) {
+    let racing = true;
+    try {
+      await this.waitFor(() => this.snapshot.roomState === 'playing', 'the countdown to reach GO', 28000);
+    } catch { racing = false; }
+    const beats = this.received(this.proto.MSG.COUNTDOWN).map(m => m.n);
+    const seconds = this.proto.COUNTDOWN_SECONDS;
+    // Zero is the phone's GO buzz. It is sent before the playing snapshot.
+    const complete = beats.length === seconds + 1 && beats.every((n, i) => n === seconds - i);
+    check(`${this.name} receives every countdown beat through GO`, complete, JSON.stringify(beats));
+    check(`${this.name} enters the race`, racing, `roomState=${this.snapshot.roomState}`);
+    return racing;
   }
 
   /// One steering sample: `s` steer (-1..1), `b` brake, `u` a rising counter the

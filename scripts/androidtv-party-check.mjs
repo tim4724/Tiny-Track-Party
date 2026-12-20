@@ -25,18 +25,19 @@
 // public relay. `npm test` stays hermetic and fast.
 
 import { execFileSync, spawn } from 'node:child_process';
-import { existsSync, openSync, readFileSync, rmSync } from 'node:fs';
+import { closeSync, existsSync, openSync, readFileSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
 import { tmpdir } from 'node:os';
+import { parseArgs } from 'node:util';
 
 import { ACTIVITY } from './lib/androidtv-bench.mjs';
 import { ADB, findTvDevice } from './lib/androidtv-device.mjs';
-import { Phone, loadProtocol } from './lib/phone.mjs';
+import { Phone, checkRaceStart, loadProtocol } from './lib/phone.mjs';
 
-const args = process.argv.slice(2);
-const KEEP = args.includes('--keep');
-const FULL = args.includes('--full');
-const SERIAL = args.find((a) => a.startsWith('--serial='))?.slice('--serial='.length) ?? null;
+const { values: { keep: KEEP, full: FULL, serial: SERIAL } } = parseArgs({ options: {
+  keep: { type: 'boolean' }, full: { type: 'boolean' }, serial: { type: 'string' }
+} });
+if (SERIAL !== undefined && !SERIAL.trim()) throw new Error('--serial needs a device id');
 
 const results = [];
 const check = (name, ok, detail = '') => {
@@ -61,8 +62,11 @@ function launchApp(logPath) {
   rmSync(logPath, { force: true });
   adb('logcat', '-c');
   const out = openSync(logPath, 'w');
-  spawn(ADB, ['-s', serial, 'logcat', '-v', 'brief'],
-    { stdio: ['ignore', out, 'ignore'], detached: true }).unref();
+  const log = spawn(ADB, ['-s', serial, 'logcat', '-v', 'brief'],
+    { stdio: ['ignore', out, 'ignore'] });
+  closeSync(out);
+  log.unref();
+  process.once('exit', () => log.kill());
   // WAKE FIRST. A sleeping box never creates a surface, so the app boots, logs
   // its version and then sits there — which reads exactly like a hung room.
   adb('shell', 'input', 'keyevent', 'KEYCODE_WAKEUP');
@@ -88,8 +92,8 @@ async function waitForRoom(logPath, timeout = 60000, notThis = null) {
     if (existsSync(logPath)) {
       const all = [...readFileSync(logPath, 'utf8')
         .matchAll(/room ([A-Za-z0-9]+) — (\S+)/g)];
-      const hit = notThis ? all.reverse().find((m) => m[1] !== notThis) : all.at(-1);
-      if (hit) return { room: hit[1], url: hit[2] };
+      const hit = all.at(-1);
+      if (hit && hit[1] !== notThis) return { room: hit[1], url: hit[2] };
     }
     await sleep(500);
   }
@@ -116,7 +120,7 @@ async function main() {
   serial = findTvDevice(SERIAL);
   console.log(`\n== device ${serial} ==`);
   const proto = await loadProtocol();
-  const logPath = join(tmpdir(), 'ttp-android-party-check.log');
+  const logPath = join(tmpdir(), `ttp-android-party-check-${serial.replace(/[^\w.-]/g, '_')}.log`);
 
   // WIND DOWN ANY RUNNING INSTANCE FIRST, gracefully — so the launch below is
   // cold. Force-stopping is a crash as far as the app is concerned, so the
@@ -133,7 +137,7 @@ async function main() {
 
   console.log('== a phone scans the QR ==');
   const alice = new Phone(proto, { name: 'Alice' });
-  await alice.join(room);
+  await alice.join(room, { url });
   check('the relay accepts the join', alice.peerIndex != null,
     alice.relayErrors.join(', ') || `peerIndex ${alice.peerIndex}`);
 
@@ -197,7 +201,7 @@ async function main() {
 
   console.log('\n== a second phone joins ==');
   const bob = new Phone(proto, { name: 'Bob' });
-  await bob.join(room);
+  await bob.join(room, { url });
   bob.hello();
   await bob.waitFor(() => bob.seat != null, "Bob's seat");
   check('a second phone gets its own seat', bob.seat?.peerIndex !== alice.peerIndex,
@@ -244,24 +248,7 @@ async function main() {
   check('START_GAME starts the race', started, `roomState=${alice.snapshot.roomState}`);
 
   if (started) {
-    check('the racers are marked in-race', (alice.snapshot.players || []).some((p) => p.inRace),
-      JSON.stringify((alice.snapshot.players || []).map((p) => ({ n: p.name, inRace: p.inRace }))));
-    // The countdown is a direct message, not a snapshot field — a phone that never
-    // gets it shows a lobby while the TV counts down.
-    let counted = true;
-    try {
-      await alice.waitFor(() => alice.received(proto.MSG.COUNTDOWN).length > 0,
-        'a COUNTDOWN message', 8000);
-    } catch { counted = false; }
-    check('phones are sent the countdown', counted,
-      JSON.stringify(alice.received(proto.MSG.COUNTDOWN)[0] ?? null));
-
-    let racing = true;
-    try {
-      await alice.waitFor(() => alice.snapshot.roomState === 'playing',
-        'the countdown to reach GO', 20000);
-    } catch { racing = false; }
-    check('the countdown reaches GO', racing, `roomState=${alice.snapshot.roomState}`);
+    const racing = await checkRaceStart(alice, bob, check);
 
     if (FULL && racing) {
       console.log('   driving to the flag (a few minutes: a scripted phone cannot finish, so the race runs to its own end)');
@@ -414,7 +401,7 @@ async function main() {
 
   if (fresh) {
     const carol = new Phone(proto, { name: 'Carol' });
-    await carol.join(fresh.room);
+    await carol.join(fresh.room, { url: fresh.url });
     carol.hello();
     let joined = true;
     try {
@@ -433,6 +420,16 @@ async function main() {
   }
 
   if (!KEEP) backgroundApp();
+
+  // The relay can reconnect even when onStart tried to stage the lobby on a
+  // destroyed surface. The successful rebuild a moment later hides that error.
+  const log = readFileSync(logPath, 'utf8');
+  const failure = log.match(/^E\/DisplayHost\b.*scene build failed.*\n(.*)/m);
+  check('no scene build failed during the party or its return from Home', !failure, failure?.[1]);
+  // An early START can replace the lobby while its frames are still queued.
+  const first = log.match(/^I\/DisplayHost\b.*(first painted frame|cover lift)\b.*/m);
+  check('the first picture is ready before the scene cover lifts', first?.[1] === 'first painted frame',
+    first?.[0] ?? 'no first frame');
 
   const failed = results.filter((r) => !r.ok);
   console.log(`\n${results.length - failed.length}/${results.length} checks passed`);

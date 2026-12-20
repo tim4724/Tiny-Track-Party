@@ -200,8 +200,11 @@ test('every tvOS scenario case names a real gallery id', async () => {
       path.join(ROOT, 'public/shared/galleryScenarios.js')).href);
   const ids = new Set(GALLERY_SCENARIOS.map((s) => s.id));
   // `bench` is deliberately not a card: it photographs nothing, it is the live
-  // race the frame-cost readout is logged from.
+  // race the frame-cost readout is logged from. Neither is `session`, a whole
+  // cup played in one process, which Android has and the Pit Pass port brings
+  // here.
   ids.add('bench');
+  ids.add('session');
   const src = shell('shells/tvos/TinyTrackParty/Harness/Scenarios.swift');
   const body = src.slice(src.indexOf('switch id {'), src.indexOf('\n        default:'));
   // The LABELS only — a case body is full of quoted engine keys ("mode",

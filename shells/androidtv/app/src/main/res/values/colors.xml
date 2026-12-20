@@ -2,7 +2,8 @@
 <!-- The ONE colour this shell spells outside design-tokens.json, and it has to
      be here: a windowBackground drawable is resolved by the resource system
      before any code could read the token file. Kept to the single value the
-     splash needs — every other colour in the app comes from Tokens.kt. -->
+     splash needs (Pit Pass paper, pinned by tests/pit-pass-tokens.test.js);
+     every other colour in the app comes from Tokens.kt. -->
 <resources>
-    <color name="paper">#FFF6EB</color>
+    <color name="paper">#F4F8FF</color>
 </resources>

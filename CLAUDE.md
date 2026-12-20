@@ -79,7 +79,12 @@ npm run bake:shelf                    # The Apple TV shelf art: nine carousel fr
 npm run shots:web                     # Freeze the reference column of /gallery-shots.html
 npm run shots:tvos / shots:tvos-sim   # Photograph the Apple TV (device or sim), one shot per scenario
 npm run shots:androidtv[-emu]         # …and the Android TV box, or the AVD. The `store` cards
-                                      # ARE the store listings: that page zips each TV's set
+                                      # ARE the store listings: that page zips each TV's set.
+                                      # Re-shot only with --store; --out <dir> is a proof
+node scripts/diff-chrome.mjs --web <dir> --tv <dir>   # a TV's chrome against the web's, box by
+                                      # box, over two --out folders
+node scripts/film-ui.mjs / film-tv.mjs    # a film of the web display / a TV app, for the
+                                      # order of things, never their cost
 ```
 
 `npm run setup` is the only command a fresh worktree needs, and it prints the
@@ -182,18 +187,18 @@ the stamped hash is over bytes, so comment-only edits count.
 
 The browser display and phone controller use **Pit Pass**. The `.pit-pass`
 rules in `public/shared/theme.css` define the pale blue background, white
-surfaces, navy Nunito lettering, green primary actions and red selection
-borders. The name badge and steering fill use the player's colour. The
+surfaces, navy Nunito lettering, navy actions with white labels and
+red selection borders. Next race fills in lighter navy (`--ink-3`). Green signals status such as
+Ready. The name badge and steering fill use the player's colour. The
 steering, item and brake pads have their own colours. Use the game's
 rendered cars and track miniatures in `public/assets/pit-pass/`. The
 rendering instructions are in `scripts/ui-pass/README.md`.
 
-The native TV shells still use the base Toy Box tokens in
-`design-tokens.json` for their own UI. The base roles are described at the
-top of `theme.css`. Both shells use the shared Pit Pass launch artwork.
-Android TV is deliberately simpler — no blur and no per-frame chrome animation,
-its frost a little more opaque to make up for the missing blur
-(`shells/androidtv/CLAUDE.md`).
+Both TV shells draw the same Pit Pass screens, from the `pitPass` key of
+`design-tokens.json` and the pictures in `public/assets/pit-pass/`; the web is
+their pixel authority. Android TV is deliberately simpler: no blur, no shadow
+and no per-frame chrome animation (`shells/androidtv/CLAUDE.md`). What differs
+on purpose is in `docs/native-port/shells.md` (Decided, not owed).
 
 Design tokens and reusable bits (`.card .btn .chip .pill .field`, the `.wordmark`
 badge, the `.scene` paper stage) live in `public/shared/theme.css`, `<link>`ed by

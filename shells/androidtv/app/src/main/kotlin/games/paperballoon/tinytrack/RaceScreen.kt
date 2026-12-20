@@ -1,335 +1,340 @@
 package games.paperballoon.tinytrack
 
+import android.graphics.Bitmap
+import android.graphics.Canvas
+import android.graphics.Paint
+import android.graphics.PorterDuff
+import android.graphics.PorterDuffColorFilter
+import android.graphics.RectF
+import androidx.activity.compose.BackHandler
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.tween
-import androidx.compose.foundation.Image
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.defaultMinSize
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.CompositingStrategy
-import androidx.compose.ui.graphics.FilterQuality
-import androidx.compose.ui.graphics.GraphicsLayerScope
 import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.drawscope.inset
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.layout.layout
-import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.offset
+import games.paperballoon.tinytrack.PitRaster.line
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.drop
+import kotlin.math.ceil
+import kotlin.math.floor
+import kotlin.math.roundToInt
+import kotlin.math.tan
 
 /**
- * The per-cell race chrome: name chip, item slot, place/lap readout, the FINISHED
- * card and the reconnect card.
+ * The per-cell race chrome: driver plate, item slot, lap and place chip, the
+ * FINISHED card and the rejoin card. The boxes are the web's at 1920x1080
+ * (`.cell-label`, `.cell-rank`, `.cell-finish`, `.cell-reconnect` in display.css).
  *
  * **EVERYTHING IS PLACED FROM `GameState.CellHUD.rect`, and nothing else.** That
- * rect is `ttp_display_cell_rects`' answer — the LETTERBOXED cell, capped at
- * `CELL_MAX_ASPECT` and centred as one piece, which is where the camera actually
- * rendered. A grid computed here, or the view's own bounds divided by the cell
- * count, is a second opinion and it will disagree: two players on a 16:9 screen
- * are STACKED, and their cells are 1260x540 with 330 px bars either side, not
- * 1920x540.
+ * rect is `ttp_display_cell_rects`' answer, where the camera actually rendered. A
+ * grid computed here is a second opinion and it will disagree: two players on a
+ * 16:9 screen are STACKED, with 330 px bars either side. What hangs in a corner is
+ * laid out from the SAFE rect, because a corner is what a television crops; a card
+ * stands in the middle of the PICTURE.
  *
- * **WHAT THIS FILE MAY NOT DRAW.** The steer bar and the cell dividers are the
- * RENDERER's (`materials/voverlay.mat`), from these same rects. Drawing them here
- * would double them, and the second copy would drift. The line is exact:
- * **cell-anchored AND textless goes to the renderer; anything carrying type or
- * chrome stays here.**
+ * **WHAT THIS FILE MAY NOT DRAW.** The steer bar, the cell dividers and the ground
+ * of the three-player panel are the RENDERER's (`materials/voverlay.mat`).
  *
- * Chrome over the live race view floats BARE — no panel behind it. The roles it
- * draws in are the theme's: the name chip is the livery, solid on purpose; the
- * place, the item and the cell cards are PAPER; the lap is GLASS.
+ * **NOTHING HERE RECOMPOSES WHILE THE RACE RUNS.** Every piece is pictures drawn
+ * once ([PitRaster]) in a retained layer ([HudLayer]); a place, a lap, an item or a
+ * beat is read in that layer's draw lambda, so a change redraws one small layer.
  *
- * Nothing in here is focusable. A TV's focus system drives the whole UI, and a HUD
- * element that could take focus would steal it from the pause overlay, which is
+ * Nothing in here is focusable: it would steal focus from the pause band, which is
  * the only thing on this screen a remote is meant to reach.
  */
 @Composable
 fun RaceHud(state: GameState) {
-    // NO SURFACE WIDTH HERE. The rects arrive in AUTHORED units already, converted
-    // where they were read against the width current at that instant
-    // (`GameCoordinator.paintHUD`). Taking the width separately is what let the
-    // two disagree across an adaptive-scale move.
-    Box(Modifier.fillMaxSize()) {
-        for (cell in state.cells) {
-            CellChrome(cell, state)
-        }
-    }
+    val k = LocalDensity.current.density
+    val cube = PitArt.bitmap(PitArt.glyph("cube"))
+    val slot = remember(k, cube) { SlotArt(k, cube) }
+    val solo = state.cells.size == 1
+    for (cell in state.cells) key(cell.index) { CellChrome(cell, state, slot, solo, k) }
 }
-
-/** `.cell-label`'s margin, which the chips hang from the safe edge by and the
- *  countdown's lights line up with. In AUTHORED pixels, which is what the whole
- *  tree is in under the root density override. */
-private val CELL_MARGIN = 11.dp
 
 @Composable
-private fun CellChrome(cell: GameState.CellHUD, state: GameState) {
-    // FINISHED wins the cell if a car is somehow both finished and dropped. The
-    // coordinator already resolves that when it builds the row; this is the rule
-    // stated a second time where the card is actually drawn.
-    //
-    // Only the FINISHED card OWNS its cell: the race is over for them, so the live
-    // chrome has nothing left to say. The reconnect QR does not — their car is
-    // still in the race and the HUD keeps reporting it around the card. (The
-    // steer bar is the one thing that hides under both, one layer down: the
-    // coordinator's cellCards mask, because the bar reports a phone that is gone.)
-    val showsReconnect = cell.reconnecting && !cell.finished
-    val cardInCell = cell.finished
+private fun CellChrome(cell: GameState.CellHUD, state: GameState, slot: SlotArt, solo: Boolean, k: Float) {
+    val r = cell.rect
 
-    // A state map is ONE state object: reading an entry subscribes to every write,
-    // so any car's pickup (bots included) would recompose every cell. The derived
-    // value only notifies when THIS car's counter moves.
-    val tick by remember(state, cell.car) { derivedStateOf { state.itemPickupTick[cell.car] ?: 0 } }
-    val ready by remember(state, cell.car) { derivedStateOf { state.itemReadyTick[cell.car] ?: 0 } }
-
-    // TWO BOXES, on the cell's two rects. The chips hang off a CORNER, and a
-    // corner is what a television that overscans crops, so they are laid out in
-    // the SAFE rect and their authored margins become margins from the safe edge.
-    // The cards are CENTRED on the picture: pulling them into the safe rect would
-    // shift them off the middle of the very thing they cover, in any cell with an
-    // outer edge. `CellRect` carries both because C++ answers both in one read.
-    Box(
-        Modifier
-            .offset(cell.rect.sx.dp, cell.rect.sy.dp)
-            .size(cell.rect.sw.dp, cell.rect.sh.dp)
-    ) {
-        Column(
-            Modifier.padding(CELL_MARGIN).align(Alignment.TopStart),
-            verticalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
-            NameChip(cell.name, cell.colorIndex)
-            ItemSlot(
-                item = cell.item,
-                accent = state.boostAccent,
-                carIndex = cell.carIndex,
-                tick = tick,
-                ready = ready,
-            )
-        }
-
-        if (!cardInCell) {
-            PlaceColumn(
-                cell.place, cell.lap, cell.totalLaps,
-                Modifier.align(Alignment.TopEnd).padding(top = CELL_MARGIN, end = 12.dp),
-            )
-        }
+    val plate = remember(cell.name, cell.colorIndex, r.w, k) {
+        PitRaster.driverChip(cell.name.ifEmpty { Copy.racer }, cell.colorIndex, 33.33f,
+            padX = 23.33f, padY = 14f, radius = 14.67f, k, maxWidth = minOf(433.3f, r.w * 0.4f))
     }
+    HudSprite(plate, r.sx + 11.9f, r.sy + 11.9f)
 
-    Box(
-        Modifier
-            .offset(cell.rect.x.dp, cell.rect.y.dp)
-            .size(cell.rect.w.dp, cell.rect.h.dp)
-    ) {
-        if (cell.finished) {
-            Box(Modifier.align(Alignment.Center)) { FinishedCard(cell) }
-        } else if (showsReconnect) {
-            Box(Modifier.align(Alignment.Center)) { ReconnectCard(cell) }
+    // The card takes the cell over: the race has nothing left to report. A dropped
+    // player's car races on, so the rejoin card leaves the chips up. FINISHED wins.
+    if (cell.finished) {
+        val place = cell.place
+        val card = remember(place, cell.finishTime, cell.colorIndex, k) {
+            finishedCard(place, cell.finishTime, cell.colorIndex, k)
         }
+        HudSprite(card, r.x + (r.w - card.w) / 2, r.y + (r.h - card.h) / 2)
+        return
+    }
+    ItemSlot(cell, state, slot, k)
+    LapPlace(cell, k)
+    if (cell.reconnecting) {
+        val card = remember(cell.reconnectUrl, r.w, r.h, solo, k) {
+            // Down in a split, clear of the chips along the cell's top.
+            rejoinCard(cell.reconnectUrl, minOf(r.h * if (solo) 0.38f else 0.46f, r.w * 0.39f), k)
+        }
+        val down = if (solo) 0f else r.h * 0.07f
+        HudSprite(card, r.x + (r.w - card.w) / 2, r.y + (r.h - card.h) / 2 + down)
     }
 }
+
+// -- the layer every piece stands in --------------------------------------------
 
 /**
- * The place badge over the lap pill. Its own composable, taking only the three
- * numbers it shows, so a cell recomposing for its item or for anyone's pickup
- * skips it and its retained layer is not re-rendered.
+ * A fixed [w] x [h] box of device px at ([x], [y]) of the window, in a RETAINED
+ * offscreen layer: HWUI keeps the texture across window frames and re-renders it
+ * only when [draw], or a state it reads, changes. The box says what a covered window
+ * erases under it each frame (GameWindow.kt), so nothing may be drawn outside it and
+ * the layer may carry no transform.
+ *
+ * [opaque]: every pixel [draw] touches ends up opaque, and the same pixels every time.
+ * Then nothing is erased under it and it needs no texture of its own, which on a large
+ * piece is most of its price: a retained layer is blended over the race in every
+ * window frame.
  */
 @Composable
-private fun PlaceColumn(place: Int, lap: Int, totalLaps: Int, modifier: Modifier) {
-    Column(
-        modifier.retainedLayer(LAYER_PAD),
-        horizontalAlignment = Alignment.End,
-        verticalArrangement = Arrangement.spacedBy(7.dp),
-    ) {
-        // A cell whose car has no live HUD row this tick reports 0 — that
-        // is the readback SKIPPING a slot no live car claims, which is what
-        // stops a Grand Prix swapping tracks under the HUD from painting
-        // "0th, lap 0".
-        if (place > 0) {
-            // `.cell-rank__place` — PAPER: the ordinal on a white card.
-            val size = 46.dp
-            Box(
-                Modifier
-                    .background(Tokens.surface, RoundedCornerShape(Sticker.radius))
-                    .padding(vertical = size * 0.22f, horizontal = size * 0.5f)
-            ) {
-                StickerText(Copy.ordinal(place), size = size, modifier = Modifier.lineBox(size))
+internal fun HudLayer(x: Int, y: Int, w: Int, h: Int, alpha: () -> Float = { 1f },
+                      opaque: Boolean = false, draw: DrawScope.() -> Unit) {
+    Spacer(
+        Modifier
+            .layout { measurable, _ ->
+                val box = measurable.measure(Constraints.fixed(w, h))
+                layout(0, 0) { box.place(x, y) }
+            }
+            .graphicsLayer {
+                if (!opaque) compositingStrategy = CompositingStrategy.Offscreen
+                this.alpha = alpha()
+            }
+            .erasedBounds(opaque)
+            .drawBehind(draw)
+    )
+}
+
+/** One picture that never changes, its layout box at ([x], [y]) authored px. */
+@Composable
+private fun HudSprite(sprite: PitSprite, x: Float, y: Float) {
+    val k = LocalDensity.current.density
+    HudLayer(sprite.leftAt(x * k), sprite.topAt(y * k), sprite.bitmap.width, sprite.bitmap.height) {
+        blit(sprite, 0, 0)
+    }
+}
+
+/** Where the bitmap goes for its layout box to stand at [x] device px, and at [topAt]'s y. */
+internal fun PitSprite.leftAt(x: Float): Int = x.roundToInt() - insetX
+internal fun PitSprite.topAt(y: Float): Int = y.roundToInt() - insetY
+
+internal fun DrawScope.blit(sprite: PitSprite, x: Int, y: Int) =
+    drawImage(sprite.bitmap.asImageBitmap(), Offset(x.toFloat(), y.toFloat()))
+
+/**
+ * One line of type from [x], in a box [height] tall centred on [cy], with the baseline
+ * where a browser rounds it: whole px metrics, and a half-leading rounded up the screen.
+ */
+internal fun Canvas.cssLine(text: String, x: Float, cy: Float, type: Paint, height: Float = type.textSize) {
+    val fm = type.fontMetrics
+    val (up, down) = -fm.ascent.roundToInt() to fm.descent.roundToInt()
+    val baseline = cy - height / 2 + up + floor((height - up - down) / 2)
+    line(text, x, baseline + (fm.ascent + fm.descent) / 2, type)
+}
+
+/** [block] leaning [degrees] about the height [cy], as CSS `skewX` leans a box about its middle. */
+internal inline fun Canvas.leaning(degrees: Float, cy: Float, block: Canvas.() -> Unit) {
+    val lean = tan(Math.toRadians(degrees.toDouble())).toFloat()
+    save()
+    translate(lean * cy, 0f)
+    skew(-lean, 0f)
+    block()
+    restore()
+}
+
+/** [text] centred on ([cx], [cy]), leaning [skew] degrees about that point. */
+internal fun Canvas.centred(text: String, cx: Float, cy: Float, type: Paint, skew: Float = 0f) =
+    leaning(skew, cy) { cssLine(text, cx - PitRaster.advance(text, type) / 2, cy, type) }
+
+// -- lap and place ----------------------------------------------------------------
+
+/** The widest chip ("Lap 3/3", "2nd") with its lean and outline. */
+private const val LAP_PLACE_W = 300f
+
+/**
+ * `.cell-rank`: the lap on the left, the place on the right, hanging from the safe
+ * rect's right edge. The layer is as wide as the widest chip, so a change of place
+ * moves nothing but the picture in it. A cell whose car has no live HUD row reads 0
+ * and draws nothing, which is what keeps "0th" off the screen between two races.
+ */
+@Composable
+private fun LapPlace(cell: GameState.CellHUD, k: Float) {
+    val right = (cell.rect.sx + cell.rect.sw - 12f) * k
+    // Room for the lean and the outline right of the chip's own edge.
+    val end = (right + 12f * k).roundToInt()
+    val w = (LAP_PLACE_W * k).roundToInt()
+    val top = (cell.rect.sy + 11f) * k
+    HudLayer(end - w, (top - 5f * k).roundToInt(), w, ceil(73f * k).toInt()) {
+        val live = cell.live
+        if (live.place <= 0 || live.totalLaps <= 0) return@HudLayer
+        val chip = LapPlaceArt.chip(live.lap, live.totalLaps, live.place, k)
+        blit(chip, chip.leftAt(right - chip.w * k) - (end - w),
+            chip.topAt(top) - (top - 5f * k).roundToInt())
+    }
+}
+
+/** The chip's pictures, one per lap and place, and the three-player panel's place
+ *  numbers, each drawn once in the process's life. */
+internal object LapPlaceArt {
+    private val chips = HashMap<List<Any>, PitSprite>()
+    private val places = HashMap<Pair<Int, Float>, PitSprite>()
+
+    /** Every one a race can show, so that no change of place draws one mid-race. */
+    fun prewarm() {
+        if (chips.isNotEmpty()) return
+        val k = android.content.res.Resources.getSystem().displayMetrics.widthPixels / AUTHORED_WIDTH
+        val manifest = TtpJson.obj(Ttp.ttp_protocol_manifest_json())
+        val laps = manifest.optInt("TOTAL_LAPS")
+        val field = manifest.optInt("FIELD_SIZE")
+        for (lap in 1..laps) for (place in 1..field) chip(lap, laps, place, k)
+        for (place in 0..field) panelPlace(place, k)
+    }
+
+    /** [RacePanel]'s, 0 being no place yet. */
+    fun panelPlace(place: Int, k: Float): PitSprite = places.getOrPut(place to k) {
+        PitRaster.text(if (place > 0) Copy.ordinal(place) else Copy.noPlace, 36.44f, 1000, Tokens.pit.ink, k)
+    }
+
+    fun chip(lap: Int, laps: Int, place: Int, k: Float): PitSprite =
+        chips.getOrPut(listOf(lap, laps, place, k)) {
+            val ink = Tokens.pit.ink
+            val lapType = PitRaster.type(29.76f, 1000, ink)
+            val placeType = PitRaster.type(50f, 1000, ink, tracking = -2.5f)
+            val (lapText, placeText) = Copy.lap(lap, laps) to Copy.ordinal(place)
+            val lapW = PitRaster.advance(lapText, lapType) + 2 * 21.43f
+            val w = lapW + PitRaster.advance(placeText, placeType) + 2 * 17.5f
+            val edge = pitEdge.value
+            PitRaster.sprite(w, 63f, k, skew = 8f, pad = edge) {
+                // `outline`, so it stands outside the box.
+                drawRoundRect(-edge, -edge, w + edge, 63f + edge, 11f + edge, 11f + edge,
+                    PitRaster.fill(Tokens.pit.hairline))
+                drawRoundRect(0f, 0f, w, 63f, 11f, 11f, PitRaster.fill(Tokens.pit.role("lap-well")))
+                drawRoundRect(lapW, 0f, w, 63f, 11f, 11f, PitRaster.fill(Color.White))
+                cssLine(lapText, 21.43f, 31.5f, lapType)
+                cssLine(placeText, lapW + 17.5f, 31f, placeType)
             }
         }
-        if (totalLaps > 0) LapPill(Copy.lap(lap, totalLaps))
+}
+
+// -- the item slot ------------------------------------------------------------------
+
+/** The tile's width and height: a browser snaps 131.5 square at y 85.4 to 132 tall. */
+private const val SLOT = 131.5f
+private const val SLOT_H = 132f
+
+/** The slot's two grounds, the same in every cell. */
+private class SlotArt(k: Float, cube: Bitmap?) {
+    val empty = PitRaster.sprite(SLOT, SLOT_H, k, skew = 5f) {
+        drawRoundRect(0f, 0f, SLOT, SLOT_H, 21.7f, 21.7f, PitRaster.fill(Tokens.pit.role("slot-empty")))
+        val radius = 21.7f - 1.5f
+        drawRoundRect(1.5f, 1.5f, SLOT - 1.5f, SLOT_H - 1.5f, radius, radius, PitRaster.fill(Color.White).apply {
+            style = Paint.Style.STROKE
+            strokeWidth = 3f
+            val around = 2 * (SLOT + SLOT_H - 6f - 4 * radius) + 2 * Math.PI.toFloat() * radius
+            pathEffect = android.graphics.DashPathEffect(PitRaster.dashes(around, 3f), 0f)
+        })
+        // 42% of the box inside the border.
+        val half = (SLOT - 6f) * 0.21f
+        cube?.let {
+            drawBitmap(it, null, RectF(SLOT / 2 - half, SLOT_H / 2 - half, SLOT / 2 + half, SLOT_H / 2 + half),
+                Paint(Paint.FILTER_BITMAP_FLAG).apply {
+                    colorFilter = PorterDuffColorFilter(Tokens.pit.ink2.toArgb(), PorterDuff.Mode.SRC_IN)
+                })
+        }
+    }
+    val filled = PitRaster.sprite(SLOT, SLOT_H, k, skew = 5f) {
+        drawRoundRect(0f, 0f, SLOT, SLOT_H, 21.7f, 21.7f, PitRaster.fill(Tokens.pit.role("slot-edge")))
+        drawRoundRect(3f, 3f, SLOT - 3f, SLOT_H - 3f, 18.7f, 18.7f, PitRaster.fill(Color.White))
     }
 }
 
 /**
- * `.cell-rank__lap` — GLASS: white caps on the dark tint, a readout over the live
- * view and nothing to press. Small, so it is the one translucent layer on the race
- * screen this box pays for; a blur behind it would be out of reach here (the
- * picture is the SurfaceView) and the tint alone reads the same at this size.
+ * `.cell-label__item`: a reserved square, dashed while empty, that SLOT-MACHINES on
+ * every pickup. The trigger is the PICKUP, not the value: a box swap can re-roll
+ * what you already had.
+ *
+ * **THE ROLL IS THE ICONS ALONE HERE.** The web also wobbles the slot and pops it as
+ * it lands; a transformed slot leaves its layer's rect, which puts the window's whole
+ * clear back and redraws it on every vsync (docs/perf/androidtv-frame-map.md,
+ * 2026-10-09). The item is read off a flow and in the draw lambda, never in the
+ * composition, so a pickup recomposes nothing either.
  */
 @Composable
-private fun LapPill(text: String) {
-    val size = 18.dp
-    Box(
-        Modifier
-            .background(Tokens.glass, RoundedCornerShape(percent = 50))
-            .padding(vertical = size * 0.32f, horizontal = size * 0.9f)
-    ) {
-        StickerText(text.uppercase(), size = size, weight = Fonts.semibold,
-            color = Color.White, tracking = 0.12f)
-    }
-}
-
-/**
- * A chrome group rendered into a RETAINED offscreen layer: HWUI keeps the
- * texture across window frames and re-renders it only when this subtree's
- * display list changes (a place, a lap, an item), so a steady frame composites
- * one quad instead of replaying the group's strokes, fills and text.
- *
- * The layer carries NO transform, so it lands 1:1 at an integer position
- * (Compose layout is integer px) rather than being resampled. A layer clips to
- * its node, so it is grown by [pad] on every side to hold the antialiased edge,
- * and the growth is hidden from layout: the parent measures and places the group
- * exactly where it was.
- */
-private fun Modifier.retainedLayer(pad: Dp, block: GraphicsLayerScope.() -> Unit = {}): Modifier =
-    layout { measurable, constraints ->
-        val p = pad.roundToPx()
-        val placeable = measurable.measure(constraints.offset(2 * p, 2 * p))
-        layout(placeable.width - 2 * p, placeable.height - 2 * p) { placeable.place(-p, -p) }
-    }
-        .graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen; block() }
-        // The layer's whole rect, which a covered window erases under it every
-        // frame (GameWindow.kt): redrawn over itself, its AA edges would darken.
-        .erasedBounds()
-        .padding(pad)
-
-/** Room around a retained group for its antialiased edge, and nothing else: the
- *  groups are flat and level, so no drop or rotated corner reaches past them. */
-private val LAYER_PAD = 2.dp
-
-/**
- * `.cell-label__name` — the player's name on a pill FILLED with their livery,
- * white text. One of the two things the Toy Box keeps solid on purpose: across a
- * four-way split the thing you hunt for is your own cell, and a solid block of
- * your colour is found in peripheral vision where coloured GLYPHS are not.
- */
-@Composable
-private fun NameChip(name: String, colorIndex: Int) {
-    val size = 35.dp
-    Box(
-        Modifier
-            .retainedLayer(LAYER_PAD)
-            .background(Tokens.car(colorIndex), RoundedCornerShape(percent = 50))
-            // `padding: 0.28em 0.75em 0.32em`.
-            .padding(top = size * 0.28f, bottom = size * 0.32f,
-                start = size * 0.75f, end = size * 0.75f)
-    ) {
-        StickerText(
-            name, size = size, color = Color.White,
-            // `max-width: 14em`, so a long name truncates rather than running
-            // across the cell into the next player's picture.
-            modifier = Modifier.widthIn(max = size * 14).lineBox(size),
-        )
-    }
-}
-
-/**
- * The held-item slot: a FIXED reserved square (so nothing reflows when it is
- * empty) that SLOT-MACHINES on every pickup.
- *
- * **A fresh pickup re-spins even on the same item id.** A box swap can re-roll
- * what you already had, and a slot that only animated on CHANGE would say nothing
- * at all on that pickup — so the trigger is the pickup, not the value.
- *
- * **THE ROLL IS THE ICONS ALONE HERE, and that is an Android decision.** The web
- * and tvOS also wobble the slot while it rolls and pop it from 1.8x as it lands
- * (`cellItemRoll`, `cellItemPop`). On this box a transformed slot leaves its
- * retained layer's rect, which puts the window's full-surface clear back
- * ([UnboundedContent]) and redraws the slot on every vsync for the ~1.3 s of
- * each pickup. Without the transform the layer stays retained and is re-rendered
- * once per flick. What that bought is in docs/perf/androidtv-frame-map.md
- * (2026-10-09).
- */
-@Composable
-private fun ItemSlot(item: String?, accent: Int, carIndex: Int, tick: Int, ready: Int) {
-    // `clamp(112px, 10vw, 152px)` on a 1920-wide display: 10vw is 192, so the clamp
-    // lands on its 152 ceiling. VIEWPORT width, not cell width — the slot is the
-    // same size in a four-way split as it is full screen.
-    val side = 152.dp
-    // `border-radius: 28px`, a literal in the CSS too.
-    val corner = 28.dp
-    val shape = RoundedCornerShape(corner)
-
-    // Read only inside the icon's draw lambda, never here: a flick then re-runs
-    // the draw alone, not this composable and its layout.
+private fun ItemSlot(cell: GameState.CellHUD, state: GameState, art: SlotArt, k: Float) {
     var rolling by remember { mutableStateOf<String?>(null) }
 
-    // The web's `_rouletteChip` flick: through the item keys, decelerating, then
-    // the real item. Self-driven because it animates far faster than the ~6 Hz HUD
-    // poll that feeds this view.
-    LaunchedEffect(item, tick) {
+    LaunchedEffect(cell.car, cell.live) {
         val keys = ItemVocabulary.keys
-        if (item == null || keys.isEmpty()) { rolling = null; return@LaunchedEffect }
-        // 8 flicks then land, at 35 + 16n ms each: 51, 67 … 163. The deceleration
-        // is what makes it read as a slot machine coming to rest rather than as a
-        // flicker.
-        for (n in 1..8) {
-            rolling = keys[(n - 1) % keys.size]
-            delay((35 + n * 16).toLong())
-            if (rolling == null) return@LaunchedEffect // `ready` already landed it
+        snapshotFlow { cell.live.item to (state.itemPickupTick[cell.car] ?: 0) }.collectLatest { (item, _) ->
+            rolling = null
+            if (item == null || keys.isEmpty()) return@collectLatest
+            // `_rouletteChip`: eight flicks, 51 to 163 ms apart, then the real item.
+            for (n in 1..8) {
+                rolling = keys[(n - 1) % keys.size]
+                delay((35 + n * 16).toLong())
+                if (rolling == null) return@collectLatest // `ready` already landed it
+            }
+            rolling = null
         }
-        rolling = null
     }
     // The sim's reveal gate opened: a spin still going lands NOW, because a press
-    // buffered during it fires on this same tick and the delays only run late.
-    // The value at mount is not a gate opening.
-    val readyAtMount = remember { ready }
-    LaunchedEffect(ready) { if (ready != readyAtMount) rolling = null }
+    // buffered during it fires on this same tick.
+    LaunchedEffect(cell.car) {
+        snapshotFlow { state.itemReadyTick[cell.car] ?: 0 }.drop(1).collect { rolling = null }
+    }
 
-    Box(
-        Modifier
-            // Its own retained layer.
-            .retainedLayer(LAYER_PAD)
-            .size(side)
-            .then(
-                // Holding an item, the slot is PAPER: the icon on a white card.
-                if (item != null) Modifier.background(Tokens.surface, shape)
-                // Empty, it reads as a RESERVED SPACE over the live view: a faint
-                // dark tint and a DASHED white rule (`.cell-label__item.is-empty`,
-                // literals there too).
-                else Modifier
-                    .background(Color(24, 28, 44).copy(alpha = 0.18f), shape)
-                    .dashedOutline(3.dp, corner, Color.White.copy(alpha = 0.75f))
-            ),
-        contentAlignment = Alignment.Center,
-    ) {
+    val x = (cell.rect.sx + 11.9f) * k
+    val y = (cell.rect.sy + 85.4f) * k
+    HudLayer(art.empty.leftAt(x), art.empty.topAt(y), art.empty.bitmap.width, art.empty.bitmap.height) {
+        val item = cell.live.item
+        blit(if (item == null) art.empty else art.filled, 0, 0)
         if (item != null) {
-            ItemIcon.Draw(
-                key = { rolling ?: item },
-                modifier = Modifier.size(side * 0.7f),
-                accent = accent,
-                carIndex = carIndex,
-            )
+            // 89% of the box inside the border, upright on the leaning tile.
+            val edge = (SLOT - 111.7f) / 2 * k
+            inset(art.filled.insetX + edge, art.filled.insetY + edge) {
+                with(ItemIcon) { draw(rolling ?: item, state.boostAccent, cell.carIndex) }
+            }
         }
     }
 }
@@ -355,109 +360,82 @@ internal object ItemVocabulary {
     }
 }
 
+// -- the cards ------------------------------------------------------------------------
+
+/** `line-height: normal` for Nunito. */
+internal const val NUNITO_LINE = 1.364f
+
 /**
- * Centred in the player's own cell the instant they cross the line, while the rest
- * of the field is still racing. Both of its values are fixed at that moment, so
- * this card is written once and then left alone.
+ * `.cell-finish`, written once: both of its values are fixed at the line. A car can
+ * be finished with no recorded time (a forfeit resolved at the flag), and then the
+ * card says nothing rather than "0.0s".
  */
-@Composable
-private fun FinishedCard(cell: GameState.CellHUD) {
-    UnboundedContent()
-    // `.cell-finish`'s padding is ASYMMETRIC — 27.2 vertical by 41.6 horizontal at
-    // 1920 — so the card is noticeably wider than its stack. Uniform, it hugged.
-    PaperCard(padding = 27.dp, horizontalPadding = 42.dp) {
-        Column(
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(11.dp),
-        ) {
-            // `.cell-finish__badge` — a LABEL in the player's livery.
-            LabelPill(Copy.finished, tint = Tokens.car(cell.colorIndex), size = 20.dp,
-                tracking = 0.16f)
-            StickerText(Copy.ordinal(cell.place), size = 54.dp, modifier = Modifier.lineBox(54.dp))
-            // A car can be FINISHED with no recorded time — a forfeit resolved at
-            // the flag — and the card prints nothing rather than "0.0s" for it.
-            cell.finishTime?.let {
-                StickerText(Copy.seconds(it), size = 22.dp, weight = Fonts.extraBold,
-                    color = Tokens.ink2, body = true)
-            }
-        }
+private fun finishedCard(place: Int, time: Double?, colorIndex: Int, k: Float): PitSprite {
+    val label = PitRaster.type(20f, 700, Tokens.pit.tint("finishedInk", colorIndex), tracking = 3.2f)
+    val ordinal = PitRaster.type(54.4f, 1000, Tokens.pit.ink)
+    val clock = PitRaster.type(22.4f, 800, Tokens.pit.ink2)
+    val text = time?.let { Copy.seconds(it) } ?: ""
+    val pillW = PitRaster.advance(Copy.finished, label) + 2 * 14.4f
+    val w = maxOf(pillW, PitRaster.advance(Copy.ordinal(place), ordinal), PitRaster.advance(text, clock)) + 2 * 41.6f
+    val h = 27.2f + 33.4f + 11.2f + 54.4f + 11.2f + (if (time == null) 0f else 30.9f) + 27.2f
+    return PitRaster.sprite(w, h, k) {
+        drawRoundRect(0f, 0f, w, h, 24f, 24f, PitRaster.fill(Color.White))
+        drawRoundRect((w - pillW) / 2, 27.2f, (w + pillW) / 2, 60.6f, 16.7f, 16.7f,
+            PitRaster.fill(Tokens.pit.tint("finishedFace", colorIndex)))
+        centred(Copy.finished, w / 2, 43.9f, label)
+        centred(Copy.ordinal(place), w / 2, 99f, ordinal, skew = 8f)
+        centred(text, w / 2, 152.9f, clock)
     }
 }
 
 /**
- * A dropped player's rejoin QR, centred in their cell exactly like the FINISHED
- * card while their car keeps its place on track.
- *
- * The URL is composed in C++ and carries `?claim=<peerIndex>`, which is what lets
- * a DIFFERENT device take the seat over. Only the bitmap is this platform's.
- *
- * No name on it: the corner chip stays up beside the card and already says whose
- * cell this is.
+ * `.cell-reconnect`: a dropped player's rejoin code, [qr] px across. The URL is
+ * C++'s and carries `?claim=<peerIndex>`, which is what lets a DIFFERENT device take
+ * the seat over. The white around the code is its quiet zone. A seat with no URL yet
+ * still says that its driver is gone.
  */
-@Composable
-private fun ReconnectCard(cell: GameState.CellHUD) {
-    UnboundedContent()
-    // The QR is BIG, and sized off the CELL — `.cell-reconnect`'s `--qr`: half
-    // the screen's height for one player, and most of a split cell, because half
-    // of a half-screen cell was too small to scan from the couch and the cell has
-    // nothing better to show while its driver is gone. The width cap only bites
-    // on a portrait cell. AUTHORED units, like the rect: `50vh` is 540.
-    val qrSide: Dp = minOf(540f, cell.rect.h * 0.6f, cell.rect.w * 0.6f).dp
-    // The title scales with the QR (`clamp(0.9rem, 8% of the QR, 2.6rem)`).
-    val titleSize: Dp = (qrSide.value * 0.08f).coerceIn(14.4f, 41.6f).dp
-    // Rendered once per URL rather than per recomposition. This view is rebuilt by
-    // the ~6 Hz HUD poll, and a QR encode is not something to run six times a
-    // second in a layout pass.
-    val bitmap = remember(cell.reconnectUrl) { cell.reconnectUrl?.let { QRCode.bitmap(it) } }
-    PaperCard(padding = 18.dp) {
-        Column(
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(qrSide * 0.04f),
-        ) {
-            StickerText(Copy.disconnected.uppercase(), size = titleSize, tracking = 0.06f)
-            if (bitmap != null) {
-                Image(
-                    bitmap = bitmap.asImageBitmap(),
-                    contentDescription = null,
-                    modifier = Modifier.size(qrSide),
-                    // FILTERED, for the reason the lobby ticket's QR is: the bitmap
-                    // and the frame are never an integer multiple apart (a split
-                    // cell's QR is a downscale of it, a solo cell's at 4K about
-                    // 1:1), and point-sampling a downscale throws away most of the
-                    // source. A thinned module is unrecoverable by a decoder; a
-                    // softened edge is not.
-                    filterQuality = FilterQuality.High,
-                )
-            }
-            // Never a blank card: a dropped seat with no URL yet still says that
-            // they are gone.
+private fun rejoinCard(url: String?, qr: Float, k: Float): PitSprite {
+    val w = qr * 1.2f
+    val h = qr * 1.4495f
+    val type = PitRaster.type(qr * 0.145f, 1000, Tokens.pit.ink, tracking = qr * 0.145f * -0.04f)
+    return PitRaster.sprite(w, h, k) {
+        drawRoundRect(0f, 0f, w, h, qr * 0.105f, qr * 0.105f, PitRaster.fill(Color.White))
+        url?.let { QRCode.bitmap(it) }?.let {
+            // FILTERED and through mips: the code is a heavy downscale of the bitmap,
+            // and point-sampling one thins modules, which no decoder gets back.
+            it.setHasMipMap(true)
+            drawBitmap(it, null, RectF(qr * 0.1f, qr * 0.1f, qr * 1.1f, qr * 1.1f),
+                Paint(Paint.FILTER_BITMAP_FLAG))
         }
+        centred(Copy.scanToRejoin, w / 2, qr * (1.19f + 0.1595f / 2), type)
     }
 }
 
-// -- the countdown ----------------------------------------------------------
+// -- the countdown ----------------------------------------------------------------------
 
 /**
- * The banner over the race while the countdown runs, fading in and out.
+ * `#countdown`: one white card per cell, at the top of its picture where no car
+ * stands, with the beat as one big numeral over a lamp per beat. A strip with the
+ * cup's race is fused to its foot. The beat is the model's (`show-countdown`) and its
+ * sound the wasm's.
  *
- * Its own composable so a beat recomposes this and not [RootScreen]. The fade is
- * an [Animatable] read only inside `graphicsLayer`, so it redraws a layer per
- * frame and recomposes nothing; `AnimatedVisibility` ran its transition through
- * composition on every frame of both fades, and the exit lands after GO.
- *
- * The LAST text is held, because the exit is triggered BY the countdown going
- * null: drawing `state.countdown` would render nothing for the whole exit and
- * "GO!" would vanish instead of fading.
- *
- * [defaultSteps] is the protocol's count, for a banner no launch has laid out
- * (`window.COUNTDOWN_SECONDS` on the web).
+ * The cards are drawn when the race's cells land, ahead of the first beat, and a beat
+ * only swaps the picture, in the draw lambda. The LAST beat is held, because the exit
+ * is triggered BY the countdown going null: without it "GO!" would vanish instead of
+ * fading. The fade is read only inside the layer.
  */
 @Composable
 fun CountdownOverlay(state: GameState, defaultSteps: Int) {
-    val shown = state.screen == GameState.Screen.RACE && state.countdown != null
-    var lastCount by remember { mutableStateOf("") }
-    var lastCupRace by remember { mutableStateOf<GameState.CupRaceLine?>(null) }
-    state.countdown?.let { lastCount = it; lastCupRace = state.countdownCupRace }
+    val rect = state.cells.firstOrNull()?.rect ?: return
+    val k = LocalDensity.current.density
+    // `--unit`: an eighteenth of the cell, up to 2vw.
+    val unit = minOf(rect.h / 18f, 38.4f)
+    val steps = if (state.countdownSteps > 0) state.countdownSteps else defaultSteps
+    val cards = remember(unit, steps, k) { (0..steps).map { countdownCard(it, steps, unit, k) } }
+
+    val shown by remember(state) {
+        derivedStateOf { state.screen == GameState.Screen.RACE && state.countdown != null }
+    }
     var present by remember { mutableStateOf(false) }
     val fade = remember { Animatable(0f) }
     LaunchedEffect(shown) {
@@ -469,189 +447,127 @@ fun CountdownOverlay(state: GameState, defaultSteps: Int) {
             present = false
         }
     }
-    if (present) {
-        UnboundedContent()
-        val steps = if (state.countdownSteps > 0) state.countdownSteps else defaultSteps
-        Box(Modifier.graphicsLayer { alpha = fade.value }) {
-            CountdownBanner(lastCount, steps, state.cells.map { it.rect }, lastCupRace)
+    if (!present) return
+    var cup by remember { mutableStateOf(state.countdownCupRace) }
+    val held = remember { HeldBeat() }
+    // The same on every beat, and gone with the countdown: held for the fade as the beat is.
+    state.countdownCupRace?.let { cup = it }
+    val strips = remember(cup, unit, k) {
+        cup?.let { c -> listOf(true, false).map { cupStrip(c.text.uppercase(), it, unit, k) } }
+    }
+    for (cell in state.cells) {
+        val r = cell.rect
+        val w = cards[0].w
+        val x = cards[0].leftAt((r.x + (r.w - w) / 2) * k)
+        val y = cards[0].topAt((r.sy + 2.2f * unit) * k)
+        val stripTop = ((r.sy + 7.05f * unit) * k).roundToInt() - ((r.sy + 2.2f * unit) * k).roundToInt()
+        val h = strips?.let { stripTop + it[0].bitmap.height } ?: cards[0].bitmap.height
+        HudLayer(x, y, cards[0].bitmap.width, h, alpha = { fade.value }) {
+            state.countdown?.let { held.beat = if (it == Copy.go) 0 else it.toIntOrNull() ?: held.beat }
+            blit(cards[held.beat.coerceIn(0, steps)], 0, 0)
+            strips?.let { blit(it[if (held.beat == 0) 0 else 1], 0, stripTop) }
         }
     }
 }
 
-/**
- * The countdown banner (`#countdown`): START LIGHTS along the top of every
- * player's view, a GLASS strip of every beat with the current one lit a size up
- * and GO green. The beat is the model's (`show-countdown`), and its SOUND is the
- * wasm's, so there is no cue call here.
- *
- * ONE STRIP PER CELL, at the TOP, in every player count, as the web's
- * `placeViews`: a count in the middle of the picture always lands on a car,
- * since each player's car sits low in the middle of their own view. Each strip
- * is sized off its cell's height (`--light`), so it keeps its share of the 3D
- * picture in a lone view and in a split alike, and hangs from the SAFE edge
- * level with the name chip and the place badge. [cells] are
- * [GameState.CellHUD.rect]; none is the whole screen.
- *
- * Takes the TEXT, not the state: the caller holds the last non-null value so the
- * banner still has something to draw while it fades out.
- */
-@Composable
-fun CountdownBanner(text: String, steps: Int, cells: List<CellRect>, cupRace: GameState.CupRaceLine?) {
-    if (text.isEmpty()) return
-    val go = text == Copy.go
-    val n = if (go) 0 else text.toIntOrNull() ?: return
-    val boxes = cells.ifEmpty {
-        listOf(CellRect(0f, 0f, AUTHORED_WIDTH, AUTHORED_HEIGHT, 0f, 0f, AUTHORED_WIDTH, AUTHORED_HEIGHT))
-    }
-    Box(Modifier.fillMaxSize()) {
-        for (r in boxes) {
-            // `--light`: one light's diameter, 12.8% of the cell's height.
-            val light = r.h * 0.128f
-            Box(Modifier.offset(r.x.dp, r.sy.dp).width(r.w.dp)) {
-                // `.cd-steps`: centred, its top level with `CellChrome`'s chips.
-                Row(
-                    Modifier
-                        .align(Alignment.TopCenter)
-                        .padding(top = CELL_MARGIN)
-                        .background(Tokens.glass, RoundedCornerShape(percent = 50))
-                        .padding((light * 0.156f).dp),
-                    horizontalArrangement = Arrangement.spacedBy((light * 0.125f).dp),
-                ) {
-                    for (k in steps downTo 0) CountdownStep(k, now = k == n, light)
-                }
-                // `.cd-race`: 1.47 lights under the strip's top, clear of the
-                // lit beat's size up.
-                if (cupRace != null) {
-                    CupRacePill(
-                        cupRace, light,
-                        Modifier.align(Alignment.TopCenter).padding(top = CELL_MARGIN + (light * 1.47f).dp),
-                    )
-                }
-            }
+/** The last beat shown, kept where only a draw lambda reads it: 0 is GO. */
+private class HeldBeat { var beat = 0 }
+
+/** `.cd-steps` on beat [n], 0 being GO; every length in units of [u]. */
+private fun countdownCard(n: Int, steps: Int, u: Float, k: Float): PitSprite {
+    val go = n == 0
+    val (w, h) = 6.4f * u to 5.48f * u
+    val pit = Tokens.pit
+    return PitRaster.sprite(w, h, k) {
+        drawRoundRect(0f, 0f, w, h, 0.72f * u, 0.72f * u, PitRaster.fill(if (go) pit.mint else Color.White))
+        centred(if (go) Copy.go else n.toString(), w / 2, (if (go) 1.82f else 1.81f) * u,
+            PitRaster.type((if (go) 2.6f else 3.12f) * u, 1000, if (go) pit.mintInk else pit.ink), skew = 8f)
+        // A browser snaps a lamp's box to whole px of the screen, not of the card.
+        val top = (5.84f * u).roundToInt()
+        val r = ((6.64f * u).roundToInt() - top) / 2f
+        for (i in 0 until steps) {
+            val lit = i <= steps - n
+            val left = (w / 2 + ((i - (steps - 1) / 2f) * 1.1f - 0.4f) * u).roundToInt()
+            drawCircle(left + r, top + r - (2.2f * u).roundToInt(), r,
+                PitRaster.fill(if (go) pit.mintInk else if (lit) pit.red else pit.role("lamp-off")))
         }
     }
 }
 
-/** The cup line under a strip, in the lap pill's GLASS type ([LapPill]) sized
- *  off [light]; a cup's last race in red. */
-@Composable
-private fun CupRacePill(line: GameState.CupRaceLine, light: Float, modifier: Modifier) {
-    val size = (0.27f * light).dp
-    Box(
-        modifier
-            .background(if (line.final) Tokens.red.copy(alpha = 0.8f) else Tokens.glass,
-                RoundedCornerShape(percent = 50))
-            .padding(vertical = size * 0.3f, horizontal = size * 0.95f)
-    ) {
-        StickerText(line.text.uppercase(), size = size, weight = Fonts.semibold,
-            color = Color.White, tracking = 0.12f)
-    }
-}
-
-/** One `.cd-step`: a disc per number and a wider pill for GO, every size a
- *  multiple of [light]. The lit one is white with ink (GO's goes green) and a
- *  size up; the rest are white type at 70% on a 14% white wash, literals in the
- *  CSS too. */
-@Composable
-private fun CountdownStep(k: Int, now: Boolean, light: Float) {
-    val goStep = k == 0
-    Box(
-        Modifier
-            .graphicsLayer { if (now) { scaleX = 1.15f; scaleY = 1.15f } }
-            .size(width = ((if (goStep) 1.4f else 1f) * light).dp, height = light.dp)
-            .background(
-                when {
-                    now && goStep -> Tokens.brand
-                    now -> Color.White
-                    else -> Color.White.copy(alpha = 0.14f)
-                },
-                RoundedCornerShape(percent = 50),
-            ),
-        contentAlignment = Alignment.Center,
-    ) {
-        val size = (0.44f * light).dp
-        StickerText(
-            if (goStep) Copy.goStep else k.toString(),
-            size = size, lineHeight = 1f,
-            color = when {
-                now && goStep -> Color.White
-                now -> Tokens.ink
-                else -> Color.White.copy(alpha = 0.7f)
-            },
-            modifier = Modifier.padding(end = if (k == 1) size * 0.09f else 0.dp),
-        )
+/** `.cd-race`: [text] on the card's own ground, square where the two meet. */
+private fun cupStrip(text: String, go: Boolean, u: Float, k: Float): PitSprite {
+    val em = 0.73f * u
+    val (w, h) = 6.4f * u to 1.8f * em
+    return PitRaster.sprite(w, h, k) {
+        val r = 0.85f * em
+        drawPath(android.graphics.Path().apply {
+            addRoundRect(0f, 0f, w, h, floatArrayOf(0f, 0f, 0f, 0f, r, r, r, r), android.graphics.Path.Direction.CW)
+        }, PitRaster.fill(if (go) Tokens.pit.mint else Color.White))
+        centred(text, w / 2, 0.75f * em, PitRaster.type(em, 1000, Tokens.pit.ink, tracking = 0.045f * em))
     }
 }
 
 // -- the pause overlay ------------------------------------------------------
 
 /**
- * The pause screen: FROST with the content straight on it, never a card on a
- * scrim — the same screen as the phone's pause.
+ * The pause screen: [PitBand] over the frozen race, with where the race is and the two
+ * ways on. It cuts in and out, as the web's does.
  *
- * NO BLUR, which the web's frost has (`backdrop-filter: var(--frost-blur)`): the
- * picture behind is the SurfaceView, composited by SurfaceFlinger in a layer
- * BELOW the app window, so nothing in the view hierarchy can sample it, and every
- * route out of Compose costs more than the difference is worth. [Sticker.frost]
- * lays the wash a touch thicker to make up for it.
+ * Out of a series the way out asks first, in the card's place. The question is this
+ * overlay's own state, so whatever takes the overlay away (another phone resumes or ends
+ * the race) closes it; a dropped link, which only covers the overlay, closes it here.
  */
 @Composable
 fun PauseOverlay(game: GameCoordinator) {
-    UnboundedContent()
-    Box(
-        Modifier.fillMaxSize().background(Sticker.frost),
-        contentAlignment = Alignment.Center,
-    ) {
-        Column(
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(32.dp),
-        ) {
-            StickerText(Copy.paused, size = OVERLAY_TITLE_SIZE)
-            // TAKE FOCUS. A TV has no pointer, so an unfocused screen is a
-            // DEAD screen: nothing is lit, and the viewer's natural first press
-            // — OK, not a direction — goes nowhere. Both tvOS twins use
-            // `.defaultFocus` for this reason; nothing in this shell requested
-            // focus at all, and these two are its only focusable controls.
-            val focus = remember { FocusRequester() }
-            LaunchedEffect(Unit) { focus.requestFocus() }
-            // A ROW. `.pause-card__btns` is two EQUAL columns with a 1rem gap —
-            // the two choices sit side by side, which reads as a choice rather
-            // than as a list.
-            Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-                ActionButton(
-                    Copy.continueLabel,
-                    modifier = Modifier.focusRequester(focus)
-                        .defaultMinSize(minWidth = OVERLAY_BUTTON_MIN_WIDTH),
-                    tint = Tokens.green,
-                    size = OVERLAY_BUTTON_SIZE,
-                ) { game.resumeRace() }
-                // A CHOICE — the quiet second option, white with the edge. An
-                // ink-filled button here reads as the LOUD option beside a green
-                // Continue, which is a different button rather than a quieter one.
-                ActionButton(
-                    Copy.newGameLabel,
-                    modifier = Modifier.defaultMinSize(minWidth = OVERLAY_BUTTON_MIN_WIDTH),
-                    choice = true, size = OVERLAY_BUTTON_SIZE,
-                ) { game.returnToLobby() }
+    val state = game.state
+    val inSeries = remember { game.inSeries() }
+    var asking by remember { mutableStateOf(false) }
+    LaunchedEffect(state.link == null) { if (state.link != null) asking = false }
+    BackHandler(asking) { asking = false }
+    PitBand {
+        if (asking) {
+            PauseHeading(Copy.endCupTitle, 73.9f)
+            Column(Modifier.padding(bottom = 27.4.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                // Two lines, broken where `text-wrap: balance` breaks them.
+                val cut = Copy.endCupText.lastIndexOf(' ', Copy.endCupText.length / 2)
+                for (line in listOf(Copy.endCupText.take(cut), Copy.endCupText.drop(cut + 1))) {
+                    PitText(line, 36.1f, 830, color = Tokens.pit.ink2, line = 1.3f)
+                }
+            }
+            PauseButtons {
+                PitButton(Copy.cancelLabel, Modifier.focusRequester(firstFocus(state)).size(300.7.dp, 97.dp),
+                    tone = PitTone.CHOICE) { asking = false }
+                PitButton(Copy.endCupLabel, Modifier.size(300.dp, 97.dp), tone = PitTone.DANGER) {
+                    asking = false
+                    if (state.paused && game.inSeries()) game.returnToLobby()
+                }
+            }
+        } else {
+            PauseHeading(Copy.paused, 86f)
+            state.track?.let {
+                PitText(Copy.pauseTrack(it.cupName, it.name), 36.1f, 830, Modifier.padding(bottom = 27.4.dp).offset(y = (-1).dp),
+                    color = Tokens.pit.ink2, line = NUNITO_LINE)
+            }
+            PauseButtons {
+                PitButton(Copy.continueLabel, Modifier.focusRequester(firstFocus(state)).size(300.7.dp, 97.dp)) { game.resumeRace() }
+                PitButton(if (inSeries) Copy.endCupLabel else Copy.newGameLabel, Modifier.size(300.dp, 97.dp),
+                    tone = PitTone.CHOICE) {
+                    if (inSeries) asking = true else if (state.paused) game.returnToLobby()
+                }
             }
         }
     }
 }
 
-/**
- * `.btn`'s own scale, `font-size: 1.15rem`.
- *
- * [ActionButton]'s default is the WELCOME board's CTA (34 dp), and its padding is
- * em-relative — so taking the default on an ordinary button carries the whole box
- * with the type and the control ends up outweighing whatever it is under.
- */
-internal val BUTTON_SIZE = 18.dp
+/** The tile and the title under it. The web leans the two as ONE block, about the middle of both. */
+@Composable
+private fun PauseHeading(title: String, em: Float) {
+    Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy((0.32f * em).dp)) {
+        PitPauseTile(em, Modifier.offset(x = (0.081f * em).dp))
+        PitText(title.uppercase(), em, 1000, Modifier.offset(x = (-0.145f * em).dp), tracking = -0.05f * em, skew = 8f)
+    }
+}
 
-/** The full-screen overlays' title, `.pause-card h2` / `.link-card h2` at 4.6rem. */
-internal val OVERLAY_TITLE_SIZE = 74.dp
-
-/** The overlays' buttons "step up to TV size": `clamp(1.25rem, 2.3vw, 1.9rem)`. */
-internal val OVERLAY_BUTTON_SIZE = 30.dp
-
-/** `.pause-card__btns .btn { min-width: 9em }`, so the pair reads as a matched set. */
-internal val OVERLAY_BUTTON_MIN_WIDTH = OVERLAY_BUTTON_SIZE * 9
+@Composable
+private fun PauseButtons(content: @Composable RowScope.() -> Unit) =
+    Row(Modifier.offset(x = (-1).dp), horizontalArrangement = Arrangement.spacedBy(16.dp), content = content)

@@ -50,6 +50,9 @@ extension GameCoordinator {
         // …and with it any countdown still waiting on that race's scene: an
         // abort mid-gate would otherwise start one over the lobby a beat later.
         pendingCountdown = nil
+        // Nor does a race quit mid-count ever send the beat that takes its card down.
+        if state.countdown != nil { state.countdown = nil }
+        if state.countdownCupRace != nil { state.countdownCupRace = nil }
         guard sessionHandle != 0 else { return }
         // Unbind BOTH consumers before disposing: a disposed handle takes its
         // queued audio beats with it, and the display would otherwise read a
@@ -90,6 +93,9 @@ extension GameCoordinator {
                                               state.paused ? 1 : 0, autoPaused ? 1 : 0,
                                               raceEnded ? 1 : 0)))
     }
+
+    /// A cup, or any other run of races, is under way.
+    var inSeries: Bool { !TTP.obj(ttp_race_series_state_json(net.roomHandle)).isEmpty }
 
     /// The ONE writer of the sim's clock. Every pause road — the remote's
     /// Play/Pause, Menu on a live race, a phone's PAUSE_GAME — ends here, and
@@ -155,31 +161,71 @@ extension GameCoordinator {
         sceneTask = nil
         sceneBuildPending = false
         display.release()
+        // No scene is coming to lift it.
+        display.dropCover()
     }
 
     func rebuildScene(tryRedress: Bool = false) {
+        // Under a board with the next circuit built, a rekey or a forfeit moves
+        // `sceneCars` alone: a build would mesh the finished track over that circuit,
+        // and the launch carries the roster.
+        guard !prepared else { return }
         // A new pick can replace a pending redress, but must carry through
         // a track change even if the previous build hasn't started yet.
         let redress = tryRedress && !sceneBuildPending
-        sceneTask?.cancel()
-        let roster = sceneRoster()
         // Captured HERE, not inside the task: a preview swap that lands while
         // this build is in flight belongs to the next call, not this one.
         let building = sceneTrackId()
         // A build that changes the picture — another track, or another screen —
-        // crossfades into it (`DisplayHost.holdStill`): a new track holds the
-        // main thread through its build and skips frames after it, and a launch
-        // cuts from the lobby's camera to the grid. Anything else (a join, a
-        // rekey) is a field rebuild in place.
-        if Scenarios.requested == nil,
-           building != stillTrack || state.screen != stillScreen {
-            display.holdStill()
+        // goes under a cover (`DisplayHost.buildUnderCover`), which a start leaves
+        // with a cut and everything else with a fade. Anything else (a join, a
+        // rekey) is a field rebuild in place, unless a cover is already up. Never a
+        // redress: it builds nothing the cover could wait for.
+        if Scenarios.coversScenes {
+            if building != builtTrack || state.screen != builtScreen {
+                display.buildUnderCover(state.screen == .race && builtScreen != .race ? .cut : .fade)
+            } else if !redress, let lift = display.coverLift {
+                display.buildUnderCover(lift)
+            }
         }
-        stillTrack = building
-        stillScreen = state.screen
         // The cells are the cars that own a split-screen view, in roster order —
         // which IS cell order, and is the only place that mapping exists.
         display.setCells(sceneCars.filter(\.cell).map(\.id))
+        stageScene(building, redress: redress)
+    }
+
+    /// Build the cup's next circuit, if one is owed, under the settled results
+    /// board: the launch then rebuilds the field alone. Nothing is bound to it and
+    /// it is not drawn (`DisplayHost.prepared`); the board is the cover. Not for an app
+    /// off screen, which may not drive Metal: the launch then builds the whole circuit.
+    private func prepareNext() {
+        guard !suspended, Scenarios.coversScenes, display.coverLift == nil else { return }
+        let next = TTP.obj(ttp_race_prepare_next_live_json(
+            net.roomHandle, builtTrack, display.hasScene && !sceneBuildPending ? 1 : 0))
+        guard let id = next["trackId"] as? String else { return }
+        display.bind(session: 0)
+        preparedTrack = id
+        stageScene(id)
+    }
+
+    /// The board is being left, so a prepared circuit is the launch's to take over
+    /// or nobody's. Comes BEFORE the build that follows, which it would refuse.
+    /// Cancelling the staging is what voids one still in flight: every step of it
+    /// checks.
+    func endPrepare(_ reason: String) {
+        guard prepared else { return }
+        // A launch takes over a circuit that stands, and nothing else does.
+        if sceneBuildPending || state.screen == .lobby { print("[ttp] prepare void \(reason)") }
+        preparedTrack = nil
+        sceneTask?.cancel()
+    }
+
+    func stageScene(_ building: String, redress: Bool = false) {
+        sceneTask?.cancel()
+        let roster = sceneRoster()
+        let asked = CACurrentMediaTime()
+        builtTrack = building
+        builtScreen = state.screen
         // Close the countdown gate synchronously. Until the task runs,
         // display.hasScene can still describe the lobby.
         sceneBuildPending = !redress
@@ -199,7 +245,7 @@ extension GameCoordinator {
                     if updated { return }
                     sceneBuildPending = true
                 }
-                await display.awaitStill()
+                await display.awaitCover()
                 try Task.checkCancellation()
                 try await SceneStaging.build(trackId: building,
                                              biome: nil,
@@ -225,6 +271,9 @@ extension GameCoordinator {
                 // After everything the build holds the main actor for: picks
                 // that queued behind it are a burst (`refreshDemo`).
                 sceneBuiltMs = CACurrentMediaTime() * 1000
+                if prepared {
+                    print(String(format: "[ttp] prepare %@ (%.0f ms)", building, sceneBuiltMs - asked * 1000))
+                }
             } catch is CancellationError {
                 return
             } catch {
@@ -268,12 +317,15 @@ extension GameCoordinator {
     /// A cup return may not emit a track-change — the launch id never left
     /// race 1 — so the picture is snapped here too.
     func fadeToLobby(placeTrack shouldPlace: Bool) {
+        // First: the lobby would mesh the next race's circuit.
+        endPrepare("lobby")
         previewTrackId = trackId
         previewIndex = 0
         previewShownMs = 0
+        refreshCupSlot()
         sceneCars = []
-        // Nor is the race released under a demo that builds: its build takes the
-        // still off the race's last picture, and a released scene has none to give.
+        // Nor is the race released under a demo that builds: a release says no scene
+        // is coming, and drops the cover.
         if !lobbyDemo.willRebuild(for: trackId) { if shouldPlace { rebuildScene() } else { releaseScene() } }
         lobbyDemo.refresh()
     }
@@ -354,6 +406,9 @@ extension GameCoordinator {
     /// than a blank one, which is the whole reason the live form answers null
     /// instead of an empty board.
     func showResults() {
+        let series = TTP.obj(ttp_race_series_state_json(net.roomHandle))
+        state.nextTrackId = series["nextTrack"] as? String
+        state.seriesCupId = (series["cup"] as? [String: Any])?["id"] as? String
         state.results = GameState.ResultsView(TTP.obj(ttp_ui_results_view_live_json(
             net.roomHandle, ttp_race_intermission_ms())))
     }
@@ -366,8 +421,12 @@ extension GameCoordinator {
     /// their cue to stop reporting the race and report the cup. WHICH boards
     /// settle is the rule's, not this file's (only a cup's LAST), so this is
     /// armed on every results screen and the answer decides.
+    ///
+    /// The same moment is the one a build may block the main thread in: the totals
+    /// and the first frame of the fill are on the glass (`settleDelayMs`).
     func settleStandings() {
         if ttp_ui_settle_standings(net.roomHandle) != 0 { net.publishSnapshot() }
+        prepareNext()
     }
 
     // MARK: - Timers the effects arm
@@ -378,6 +437,11 @@ extension GameCoordinator {
     /// endFlourish() drops the hold, freezes the picture and resolves whatever
     /// is left, and the sim's own _raceEnd lands the board.
     func armResults(ms: Double) {
+        // The board opens on the winner's car: decode it while the flourish runs.
+        if let lead = display.hud().first(where: { $0.place == 1 }),
+           let car = sceneCars[safe: lead.slot]?.carIndex, let model = proto.carModels[safe: car % proto.carModels.count] {
+            Task.detached { _ = PitArt.car("pit-pass/\(model).webp", width: RaceResultsView.featureWidth) }
+        }
         resultsTask?.cancel()
         resultsTask = Task { @MainActor in
             try? await Task.sleep(nanoseconds: UInt64(ms * 1_000_000))
@@ -389,22 +453,11 @@ extension GameCoordinator {
 
     func armIntermission(ms: Double, deadline: Double) {
         clearIntermission()
-        intermissionDeadline = deadline
+        state.intermissionDeadline = deadline
         intermissionTask = Task { @MainActor in
             try? await Task.sleep(nanoseconds: UInt64(ms * 1_000_000))
             guard !Task.isCancelled else { return }
             self.advanceSeriesRace()
-        }
-        // "starting in N" is re-READ from the model every 500 ms rather than
-        // counted down locally, so a stalled frame or a suspended app cannot
-        // drift the number away from the deadline the phones were told.
-        intermissionTicker = Task { @MainActor in
-            while !Task.isCancelled {
-                // Written only on a change: every write re-evaluates the board.
-                let secs = Int(ttp_ui_intermission_secs(self.intermissionDeadline, self.nowMs()))
-                if secs != self.state.intermissionSecs { self.state.intermissionSecs = secs }
-                try? await Task.sleep(nanoseconds: 500_000_000)
-            }
         }
     }
 
@@ -417,10 +470,8 @@ extension GameCoordinator {
         resultsTask?.cancel()
         resultsTask = nil
         intermissionTask?.cancel()
-        intermissionTicker?.cancel()
         intermissionTask = nil
-        intermissionTicker = nil
-        if state.intermissionSecs != nil { state.intermissionSecs = nil }
+        if state.intermissionDeadline != nil { state.intermissionDeadline = nil }
     }
 }
 

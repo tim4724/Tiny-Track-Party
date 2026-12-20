@@ -46,10 +46,12 @@
 	<string>This app does not use the microphone. A networking library references the API.</string>
 	<key>UIAppFonts</key>
 	<array>
-		<string>Fredoka-SemiBold.ttf</string>
-		<string>Fredoka-Bold.ttf</string>
 		<string>Nunito-Bold.ttf</string>
+		<string>Nunito-W750.ttf</string>
 		<string>Nunito-ExtraBold.ttf</string>
+		<string>Nunito-Black.ttf</string>
+		<string>Nunito-W950.ttf</string>
+		<string>Nunito-W1000.ttf</string>
 	</array>
 </dict>
 </plist>

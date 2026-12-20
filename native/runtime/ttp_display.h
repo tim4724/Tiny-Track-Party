@@ -549,6 +549,40 @@ TTP_ABI void ttp_display_cells(const char* idsJson);
  * and the reconnect QR. */
 TTP_ABI int ttp_display_cell_rects(float* out, int maxCells);
 
+/* WHERE AN OVERVIEW FRAME IS DRAWN (ttp_display_cells empty): a window into
+ * the surface, as fractions of it with a top-left origin. The whole surface by
+ * default. What lies outside is cleared black and costs no shading, which is the
+ * point on a box that is fill-bound: the lobby's chrome covers it. w must equal
+ * h, or the window is ignored: the camera keeps the surface's aspect. Split-screen
+ * cells ignore it, so a shell with a lobby window pushes it ONCE, when it creates
+ * the surface, and nothing resizes at a lobby's or a race's edge. */
+TTP_ABI void ttp_display_stage(float x, float y, float w, float h);
+
+/* Fill a three-player grid's FREE tile with this 0xRRGGBB, as the panel shows
+ * it. 0, the default, is off: the tile stays black. Pushed once by a shell that
+ * draws its own panel over the tile, so the panel's ground costs it no layer.
+ * Any bar around the grid takes the colour too; a 16:9 surface has none. */
+TTP_ABI void ttp_display_spare_fill(uint32_t rgb);
+
+/* ...and where that tile is: one rect of 4 floats, x, y, width, height, in
+ * ttp_display_cell_rects' units. Returns how many it wrote: 1 for three cells
+ * laid out two by two, else 0 (any other count, or a surface so wide or so tall
+ * that three stand in one line). */
+TTP_ABI int ttp_display_spare_rect(float* out, int maxRects);
+
+/* One HUD tick of the three-player minimap (ttp/map_dots.h): where each driver's
+ * dot goes on the built track's map. Writes 4 floats per cell, in cell order: the
+ * roster slot, x and y in the map's 256-unit box (ttp_track_schematic_json), and
+ * flags, 1 shown and 2 cut. A dot is on the road's line and clear of the others.
+ * A shell that tweens between two ticks jumps on a cut.
+ *
+ * NOT A PURE READ: each call advances where the dots were, which is how a dot
+ * keeps its own side of a crossing. Call it once a tick. Returns how many dots it
+ * wrote, 0 without cells, a bound session or a map (a dev track has none). */
+#define TTP_MAP_DOT_SHOWN 1
+#define TTP_MAP_DOT_CUT   2
+TTP_ABI int ttp_display_map_step(float* out, int maxDots);
+
 /* Which cells have a centred card over them — bit i for cell i, in the order
  * ttp_display_cells named. A set bit hides that cell's steer bar, which is
  * exactly what the DOM did when a player FINISHED or dropped and was shown the
@@ -583,6 +617,15 @@ TTP_ABI void ttp_display_steer_bars(int enabled);
  * min(tags, maxTags), 0 with fewer than two cells, no drawn frame or out null.
  * At most cells x (cells - 1) tags exist. */
 TTP_ABI int ttp_display_name_tags(float* out, int maxTags);
+
+/* ttp_display_name_tags with the sticker laid out inside its cell
+ * (placeNameTagBadges): a tag that would sit under the corner instruments, or
+ * whose car is too near the cell's edge, is left out; alpha also carries the fade
+ * toward that edge; and a seventh float, shift, is how far the sticker slides
+ * sideways off its car, as a fraction of the surface's width on screen (so
+ * divide by the scale to apply it inside the scaled tag). Its pointer does not
+ * move. 7 floats a tag, same units, order, count and lifetime otherwise. */
+TTP_ABI int ttp_display_name_tags_placed(float* out, int maxTags);
 
 /* How big the shell draws the sticker for roster SLOT, at scale 1: its box's
  * width as a fraction of the surface's width, its height and how far its bottom

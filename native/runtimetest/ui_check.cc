@@ -742,6 +742,32 @@ void checkRoomStates() {
   }
 }
 
+// The shelf's mark. Assertions: the rule is newer than the corpus.
+void checkShelfMark() {
+  const std::vector<ui::Cup> cups = ui::shippedCups();
+  const std::vector<ui::CatalogEntry> catalog = ui::shippedCatalog();
+  const ui::OptStr none = ui::OptStr::None(), camera = ui::OptStr::Of("Driftwood");
+  const auto is = [&](const char* what, ui::PickMode mode, const char* cupId, const char* trackId,
+                      const ui::OptStr& preview, const char* current, const char* subtitle) {
+    const auto opt = [](const char* s) { return s ? ui::OptStr::Of(s) : ui::OptStr::None(); };
+    ui::CupSlot slot;
+    const bool any = ui::cupSlot(mode, opt(cupId), opt(trackId), ui::OptNum::Of(0), cups, catalog, slot);
+    const ui::ShelfMark m = ui::shelfMark(any ? &slot : nullptr, preview);
+    cases++;
+    if (m.current == opt(current) && m.subtitle == opt(subtitle)) { passed++; return; }
+    if (spew++ < 20)
+      std::fprintf(stderr, "FAIL shelfMark %s: %s / %s\n", what, m.current.has ? m.current.v.c_str() : "null",
+                   m.subtitle.has ? m.subtitle.v.c_str() : "null");
+  };
+  is("cup", ui::PickMode::CUP, "beach", "tidepool", camera, "beach", "Driftwood");
+  is("cup with no camera yet", ui::PickMode::CUP, "beach", "tidepool", none, "beach", nullptr);
+  is("track", ui::PickMode::TRACK, nullptr, "cove", camera, "beach", "Cove");
+  is("track in no cup", ui::PickMode::TRACK, nullptr, "nowhere", camera, nullptr, nullptr);
+  is("random", ui::PickMode::RANDOM, nullptr, "cove", camera, nullptr, nullptr);
+  is("tour", ui::PickMode::TOUR, nullptr, "cove", camera, nullptr, nullptr);
+  is("no pick", ui::PickMode::NONE, nullptr, nullptr, camera, nullptr, nullptr);
+}
+
 // The cup re-sort must be STABLE, and the corpus cannot say so: its widest
 // board is seven rows, and every standard-library sort is stable at that size
 // (libc++ insertion-sorts below 30 elements), so std::sort passes every
@@ -854,6 +880,7 @@ int main(int argc, char** argv) {
 
   checkRoomStates();
   checkStableCupSort();
+  checkShelfMark();
 
   Shell st;
   std::string scenario;

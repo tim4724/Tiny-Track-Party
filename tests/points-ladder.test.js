@@ -19,6 +19,10 @@
 // widened it — which is why this is a gate and not a comment.
 //
 // Same shape as tests/bench-roster.test.js, and for the same reason.
+//
+// THE SHELLS' WIDTH ANCHOR. The Pit Pass boards name the number: `GAIN_WIDTH_EM`
+// in ResultsScreen.kt and `gainWidthEm` in ResultsView.swift, each equal to
+// `.res-gain`'s min-width.
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
@@ -73,19 +77,14 @@ test('the gain column fits the widest gain the ladder pays', () => {
   // point of the assertion is the RELATIONSHIP, not the constant.
   assert.ok(width >= widest.length * 0.9,
     `.res-gain is ${width}em, too narrow for "${widest}"`);
-  // Anchored on the cell's own text, because every column in the row is written
-  // as the same `type * N` and the first match is the wrong one.
-  for (const [rel, anchor, re] of [
+  for (const [rel, named] of [
     ['shells/androidtv/app/src/main/kotlin/games/paperballoon/tinytrack/ResultsScreen.kt',
-      'row.gained?.let { Copy.gained(it) }', /ROW_TYPE \* ([\d.]+)f/],
+      /\bGAIN_WIDTH_EM\s*=\s*([\d.]+)/],
     ['shells/tvos/TinyTrackParty/Screens/ResultsView.swift',
-      'Copy.gained(row.gained ?? 0)', /Self\.type \* ([\d.]+)/]
+      /\bgainWidthEm(?::\s*\w+)?\s*=\s*([\d.]+)/]
   ]) {
-    const src = read(rel);
-    const i = src.indexOf(anchor);
-    assert.ok(i > 0, `${rel}: the gain cell has moved`);
-    const m = re.exec(src.slice(i));
-    assert.ok(m, `${rel}: the gain cell no longer declares a width`);
+    const m = named.exec(read(rel));
+    assert.ok(m, `${rel}: the gain width has moved`);
     assert.equal(Number(m[1]), width, `${rel} gain width disagrees with .res-gain`);
   }
 });

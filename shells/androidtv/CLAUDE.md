@@ -302,6 +302,9 @@ Two consequences:
   second value here**: if a rect needs the surface size to mean something, the
   bug is one recomposition away.
 
+The full-screen boards (lobby, results) are authored for a 16:9 window only; the
+race HUD follows the window's aspect.
+
 ## The HUD
 
 Everything `ttp_display.h` and `RaceHUDView.swift` say, and they say the same
@@ -335,6 +338,44 @@ thing:
   earlier frames, so `WindowErase` (GameWindow.kt) clears only the rects it
   tracks — the name tags and the HUD's retained groups (`erasedBounds`). Any
   other content, while composed, puts the whole clear back.
+- **A large piece of HUD is paid for by standing there**, not by changing: every
+  window frame erases its box and blends its layer back over the race. One on a
+  flat ground carries that ground in its pixels and is `opaque` (`HudLayer`,
+  `PitRaster.sprite`'s `ground`), which takes both away. The three-player panel is
+  that; its dots' steps measured as nothing.
+
+## Changing the scene
+
+A build blocks this thread for most of a second on the reference box, so **no build
+that changes the picture runs bare** (`DisplayHost.buildUnderCover`):
+
+- **A START holds the lobby**, over a copy of its own picture, until the grid has
+  painted. Then the copy, the lobby and the HUD change in one frame.
+- **An advance and the way back to the lobby stand on paper.** A copy is
+  asynchronous, so it could not be up in the frame the board leaves in.
+- **After Home, the lobby shows its photograph and a race shows the launch art.**
+  The new surface starts black. Keep the race on hold until the surface can show a
+  frame (`DisplayHost.liftCover`, `GameCoordinator.frame`). A scene build can finish
+  long before the first frame clears shader compilation.
+- **The cup's next circuit is built under the settled results board**, the one moment
+  nobody can see the thread stop. Nothing is bound to it and it is not drawn. A seat
+  that moves meanwhile changes `sceneCars` alone, and the launch carries the roster.
+
+What makes a cover safe to leave up:
+
+- **The picture is on the glass BEFORE the thread blocks**: one drawn frame, then the
+  build. So whatever the cover replaces must leave in that same frame, which an
+  `AnimatedVisibility` does not (it takes one more, and stands frozen for the build).
+  And what the incoming screen draws must be decoded already.
+- **`ttp_display_still_hold` has ONE call**, in the turn the build runs in. Held
+  anywhere else, a cover whose build never comes lifts only on the gate's timeout.
+- **The advance asks the walk first** and touches nothing on "none". The timer, the
+  button and a phone can all ask for the same race.
+- **Whether a board is up is READ, never latched.** A return to the lobby emits no
+  `hide-results`, and arming an intermission starts by clearing one.
+
+The cover's whole life is in the `DisplayHost` log. An emulator shows the ORDER of
+these steps and nothing of their cost.
 
 ## The frame budget on this GPU
 
@@ -782,7 +823,8 @@ launch runs GL until a reinstall). The decision is made when `DisplayHost` is
 constructed and carried into `nativePrepare` and `nativeCreate` as a parameter
 — the shared `ttp_display_create` ABI cannot grow a platform-private argument —
 and `DisplayHost` retries the create on GL in the same call when the Vulkan
-engine refuses, so a refusing driver still shows a picture.
+engine refuses, so a refusing driver still shows a picture. The renderer checks
+for the shadow bake's `DEPTH24` format before accepting the Vulkan engine.
 
 **THE ENGINE IS STARTED BEFORE THE SURFACE EXISTS.** A Filament engine needs no
 window until its swap chain, and the surface only arrives after Compose's first
@@ -947,22 +989,45 @@ this one either.
 
 ## Look
 
-Compose for layout, animation and focus; **no `androidx.tv:tv-material`**. The
-Toy Box is six flat roles (`theme.css`'s header; `Sticker.kt` is the kit), so
-every visual is custom drawing and a Material component library would be fought
-at every step. What a TV needs from Compose is the focus system, and that is in
-`foundation`. FOCUS is the TV's whole pointer, so where the web shows
-`--focus-ring` on `:focus-visible` only, every focusable here wears it (or, on a
-row a list would clip, the same blue as an inset edge) whenever it holds focus.
+Compose for layout, animation and focus; **no `androidx.tv:tv-material`**. Every
+screen is **Pit Pass**, the web's `.pit-pass` scope: opaque paper, white and
+livery-tinted surfaces, leaning navy Nunito, navy actions, green for Ready, red for
+what is picked. All of it is custom drawing (the `Pit` kit in `Sticker.kt`), and a
+Material component library would be fought at every step. What a TV needs from
+Compose is the focus system, and that is in `foundation`. FOCUS is the TV's whole
+pointer, so every focusable wears `pitFocusRing` whenever it holds focus, the same
+navy ring as tvOS (inset on rows a list would clip), and nothing scales.
+
+**The web is the pixel authority.** A box, a type size or a radius is typed once,
+beside the piece it places, in the web's px at 1920x1080. The proof is
+`scripts/diff-chrome.mjs` over `capture-shots-androidtv.mjs --out`, read by a person.
+
+After changing track miniatures in `public/assets/pit-pass/tracks/`, run
+`node shells/androidtv/scripts/bake-tracks.mjs` with `cwebp` installed. Commit
+`shells/androidtv/tracks/` with its manifest. The 400 px files keep the same
+decode sizes as before, 400 px for results and 100 px in the lobby.
+
+**WHAT LEANS OR SITS OVER THE RACE IS A PICTURE, NOT A TRANSFORM.** `PitRaster`
+draws each skewed piece once, with the lean in its pixels, for two reasons: API 25
+rasterises a path at its local size (above), and a retained HUD layer the window
+erases by its rect may carry none. The HUD's layers are static, and a place, a lap
+or an item is read in their draw lambdas only.
 
 **THIS SHELL IS DELIBERATELY SIMPLER THAN THE OTHER TWO** (the user's call, for
-the box above): no blur anywhere, no per-frame animation added for a look, and
-any translucent layer over the live race kept small. Where the web blurs (its
-frost) this draws the tint alone, a touch thicker to make up for it
-(`Sticker.frost`). The item slot shows a landed item without the web's 1.8x pop.
+the box above): no blur, no shadow, no per-frame animation added for a look. The
+lite set, where the web moves and this does not: pictures of the cars for its
+turntables, nothing slaps in, the confetti and the champion's stars stand still, the
+panel's rows snap to their rank and its dots step with the HUD poll, the countdown's
+numeral cuts, the item slot lands without a pop, and "Next race" fills in six steps.
+
+**Pictures come through `PitArt`**, which is the only thing that decodes them: at
+file size they do not fit this process. A picture is decoded near the size it is drawn
+at, a board's large ones go with the board, and the lobby's small ones stay.
 
 `Tokens.kt` reads the staged `design-tokens.json` — the same file the web's CSS is
-baked to. **No colour or length that exists in that file may be spelled again in
+baked to, and Pit Pass is its `pitPass` key, read through `Tokens.pit`. Of the
+top-level tokens this shell reads only the liveries and the unitless numbers. **No
+colour that exists in that file may be spelled again in
 Kotlin.** What the file does not carry, the ABI usually does: the cup palette is
 `ttp_ui_cup_tint_rgb`, the cup-less wash is `ttp_ui_neutral_tint_rgb`, the
 schematic is `ttp_track_schematic_json`. Look for the export before concluding
@@ -994,15 +1059,10 @@ the browser's:
   content inside it. This is the shape every d-pad-scrolled page wants (see
   `LicensesScreen.LicenseText`), so it will come up again.
 
-**The frost is a FLAT wash, and that is the finished look.** The web's frost
-(pause, link, results) blurs the race behind it; this shell does not, and
-will not. The mechanism is why, and it is permanent: that picture is the
-SurfaceView, composited by SurfaceFlinger in a layer BELOW the app window, so no
-`RenderEffect` or modifier anywhere in the view hierarchy can ever see it —
-unreachable from Compose is not the same as impossible, but every route out of
-Compose costs more than the difference is worth. Unblurred at the token's 0.88
-the race, HUD chips and all, read through as a sharp ghost, which is why
-`Sticker.frost` is `--frost-flat`, the same colour thicker. The scene's edge vignette is
+**The pause and link bands stand on a FLAT wash, as on the web.** Nothing here can
+blur the race: that picture is the SurfaceView, composited by SurfaceFlinger in a
+layer BELOW the app window, so no `RenderEffect` or modifier anywhere in the view
+hierarchy can ever see it. The scene's edge vignette is
 decided the same way and is not Android's alone: see `docs/native-port/shells.md`
 (Decided, not owed).
 
@@ -1042,20 +1102,14 @@ answer.
 
 **The boards are laid out from tvOS's safe area, not the token's.** Every
 other full-screen board takes `Tokens.safeMarginX/Y`; these three take
-`Tokens.legalInsetX/Y`, the 90 x 60 pt system safe area SwiftUI gives every
-pushed page on tvOS, with the same 12 pt version line the tvOS twin uses; the
-licence boards put their title and cards straight on that edge. The screens
+`Tokens.legalInsetX/Y`, the system safe area the tvOS twins stand on. The screens
 gallery reads the two shells' boards side by side, and at the token's 2.5% this
-shell's list and version line sat visibly nearer the bezel than the Apple TV's
-for no reason a viewer could name. It is a hand-typed pair because its source
-is Apple's platform.
+shell's list and version line sat visibly nearer the bezel than the Apple TV's for no
+reason a viewer could name. They are typed by hand because their source is Apple's
+platform.
 
-**The ⓘ is TOP-LEFT here and top-right on tvOS**, because `RootScreen` draws the
-perf readout over the top-right corner of every board, where tvOS keeps its own
-out of the way at the bottom. The readout is off until asked for, so this is not
-a collision a player would ever see — but the person who asks for it is reading
-the lobby, and a badge under a black diagnostic block is not an affordance
-exactly then.
+**The ⓘ is in the top right corner, as on tvOS**, where the web keeps its own corner
+keys. The perf readout and the error box are at the bottom right, out of its way.
 
 **The lobby's focus park ports, and do not delete it as tvOS ceremony.**
 Compose looks like it seats focus on nothing until a d-pad press arrives, and it
@@ -1076,6 +1130,12 @@ ENTRY and the park reclaims focus when the page closes; both sites carry the why
 The trap is reaching for `canFocus = false`, which is what `focusGroup` already
 sets: it deactivates the group and leaves its children reachable.
 
+**THE LINK OVERLAY TRAPS THE FOCUS**, which is what keeps a press off every board under
+it: `LinkOverlay` takes it and cancels each exit, so a board's `requestFocus` is refused
+while it stands. A board therefore takes its focus through `firstFocus`, which asks
+again when the overlay goes; a bare `LaunchedEffect(Unit)` leaves it dead after a
+dropped link.
+
 **The license text scrolls by handling the d-pad itself.** `verticalScroll` is
 driven by drags and by the focus system bringing a child into view, and a page of
 unbroken text on a box with no pointer has neither — so the container is
@@ -1090,6 +1150,11 @@ design to copy.
 photographed with no relay, no phone and no party — the Kotlin twin of
 `shells/tvos/.../Harness/Scenarios.swift` and of `public/display/TestHarness.js`,
 sharing their scenario NAMES through `public/shared/galleryScenarios.js`.
+
+To check recovery from a missing field, launch `--es ttpScenario chain` with
+`--ez ttpTestMissingScene true`. The harness releases the old field under the
+first results board. A working surface must still let Next race build the new
+field. Look for `TtpShot: ready chain` after the second countdown appears.
 
 It is **cheaper here than anywhere else**, and the reason is worth knowing before
 anyone ports the tvOS approach: Android has a screenshot verb. `adb exec-out
@@ -1115,7 +1180,7 @@ Three consequences of that:
   dressing ran a few seconds past the build came back as a perfect HUD over a BLACK
   surface. `DisplayHost.framesPresented` is what the harness waits on, and its
   timeout has to OUTLAST that stall rather than expire inside it. A scene under
-  a full-screen board stops presenting once it has settled (`DisplayHost.covered`),
+  a full-screen board stops presenting once it has settled (`DisplayHost.tick`),
   so `DisplayHost.idling` answers the wait too. This is the
   "frames presented counter" the tvOS harness names in its own comment as the
   honest fix and does not have.

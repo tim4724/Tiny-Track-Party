@@ -13,6 +13,10 @@
 # KEEP THE APKS INSTALLED, or the box loses the app's DATA: AGP's connected
 # tests uninstall the tested app after the run, which takes the cup progression
 # with it (the one thing in there that does not rebuild itself).
+#
+# A REFUSED INSTALL (an app signed with another key, say) is no failure to Gradle,
+# which then deletes the committed profiles and exits 0. So they are set aside first,
+# and come back unless the run wrote both of them anew.
 set -euo pipefail
 
 HERE="$(cd "$(dirname "$0")" && pwd)"
@@ -27,9 +31,18 @@ source "$HERE/android-device.sh"
 
 "$ROOT/native/scripts/build-runtime-android.sh" "${TTP_ABI:-both}"
 
+PROFILES="$SHELL_DIR/app/src/release/generated/baselineProfiles"
+KEPT="$(mktemp -d)/baselineProfiles"
+mv "$PROFILES" "$KEPT"
+trap '[ ! -d "$KEPT" ] || { rm -rf "$PROFILES"; mv "$KEPT" "$PROFILES"; }' EXIT
+
 # ANDROID_SERIAL is what keeps Gradle's connected tests to ONE device: without
 # it they install on every attached one, which here is someone else's box.
 ( cd "$SHELL_DIR" && ANDROID_SERIAL="$SERIAL" ./gradlew :app:generateReleaseBaselineProfile \
     -Pandroid.injected.androidTest.leaveApksInstalledAfterRun=true )
+
+[ -s "$PROFILES/baseline-prof.txt" ] && [ -s "$PROFILES/startup-prof.txt" ] \
+  || { echo "no profile was generated on $SERIAL; the committed ones are kept (was the install refused?)" >&2; exit 1; }
+rm -rf "$KEPT"
 
 git -C "$ROOT" status --short -- "$SHELL_DIR/app/src/release/generated"

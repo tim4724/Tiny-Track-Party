@@ -42,13 +42,14 @@ final class GameState: ObservableObject {
     /// included: a boot with no relay must say so.
     @Published var link: LinkView?
 
-    /// What the 3D surface is doing behind the chrome. The welcome board is
-    /// always over the paper diorama; the lobby crossfades to the live track
-    /// preview once a scene is built.
+    /// What the 3D surface is doing behind the chrome: the lobby's photograph
+    /// crossfades to the live track preview once a scene is built.
     @Published var sceneVisible = false
-    /// A still of the last picture holds the glass while the next scene builds
-    /// (`DisplayHost.holdStill`); the race HUD waits it out.
-    @Published var stillUp = false
+    /// A cover holds the glass while the next scene builds under it, and how it
+    /// will leave (`DisplayHost.CoverLift`); nil from the moment it starts to. The
+    /// race HUD and the countdown wait it out.
+    @Published var coverLift: DisplayHost.CoverLift?
+    var stillUp: Bool { coverLift != nil }
 
     // MARK: - Room (the join ticket)
 
@@ -73,8 +74,8 @@ final class GameState: ObservableObject {
         let colorIndex: Int
         let carIndex: Int
         let modelIndex: Int
-        /// A held seat whose phone dropped. Dimmed, deliberately NOT removed —
-        /// the seat is still theirs to come back to.
+        /// A held seat whose phone dropped. It is drawn like any other, as on the
+        /// web: still theirs to come back to.
         let off: Bool
         let host: Bool
         let ready: Bool
@@ -92,6 +93,14 @@ final class GameState: ObservableObject {
     /// `ttp_ui_cup_slot_room_json`. A cup names its circuits; random and the
     /// tour stay undrawn.
     @Published var cupSlot: CupSlot?
+
+    /// `ttp_ui_shelf_mark_room_json`: the cup shelf's marked row and the track
+    /// name under it. Both nil with no pick, for random and for the tour.
+    struct ShelfMark: Equatable {
+        var current: String?
+        var subtitle: String?
+    }
+    @Published var shelfMark = ShelfMark()
 
     struct CupSlot: Equatable {
         let nameKey: String     // "random" | "cup" | "track" | "tour"
@@ -148,10 +157,6 @@ final class GameState: ObservableObject {
         /// `CupShelf`, which owns that because it is a presentation choice about
         /// a narrow rail, not a fact about the cup.
         let name: String
-        /// Packed 0xRRGGBB, the catalogue's own. Read from the ABI rather than
-        /// from `Schematic.cupColor` so the shelf cannot drift from the shipped
-        /// table (that copy predates the field and is the same five values).
-        let color: UInt32
         /// 0...3.
         let stars: Int
         let locked: Bool
@@ -244,13 +249,25 @@ final class GameState: ObservableObject {
         var id: Int { index }
     }
 
+    /// The free tile of a three-player grid in points, where the map panel goes;
+    /// nil at any other count. The panel's dots never pass through here: they
+    /// move every HUD tick, so `DisplayHost.stepMap` moves their layers.
+    @Published var spareRect: CGRect?
+
+    /// The circuit of the race (`GameCoordinator.trackId`), as the pause band, the
+    /// map panel and a single race's board name it.
+    struct Track: Equatable {
+        let id: String
+        let name: String
+        let cupName: String?
+    }
+    @Published var raceTrack: Track?
+
     /// "3" / "2" / "1" / "GO!" / nil.
     @Published var countdown: String?
-    /// The cup line under the start lights, nil outside a cup. `final` is a
-    /// cup's last race, which wears red.
+    /// The cup line under the start lights, nil outside a cup.
     struct CupRaceLine: Equatable {
         let text: String
-        let final: Bool
 
         /// `cupRace` as a show-countdown beat carries it, and as
         /// `ttp_race_preview_cup_race_json` answers it for the gallery; nil
@@ -259,7 +276,6 @@ final class GameState: ObservableObject {
             guard let c, let key = c["key"] as? String else { return nil }
             text = Copy.cupRace(key, race: Int(c["race"] as? Double ?? 0),
                                 of: (c["of"] as? Double).map { Int($0) })
-            final = key == "final_race"
         }
     }
     @Published var countdownCupRace: CupRaceLine?
@@ -306,11 +322,8 @@ final class GameState: ObservableObject {
         let newGameKey: String      // -> Copy.newGame
 
         struct Sub: Equatable { let key: String; let cupName: String; let race: Int; let of: Int? }
-        /// `secs` is what the model emits, and it is a SNAPSHOT taken when the
-        /// board was composed. The live number comes from
-        /// `ttp_ui_intermission_secs` on the coordinator's 500 ms ticker, so a
-        /// stalled frame or a suspended app cannot drift it away from the
-        /// deadline the phones were told.
+        /// `secs` is a SNAPSHOT taken when the board was composed. What the board
+        /// draws off is `intermissionDeadline`.
         struct Next: Equatable { let trackName: String; let secs: Int }
 
         /// One board row, exactly as `rowValue` emits it.
@@ -348,9 +361,24 @@ final class GameState: ObservableObject {
         }
     }
 
-    /// Seconds left on the intermission, re-read from `ttp_ui_intermission_secs`
-    /// every 500 ms rather than counted down locally.
-    @Published var intermissionSecs: Int?
+    /// Which car each board row drove, by `ResultsView.Row.id`: the board carries
+    /// no car, so this is the scene's own roster. No entry, no picture.
+    @Published var carIndexes: [String: Int] = [:]
+
+    /// The circuit a cup board's "next race" picture shows, nil with none to come.
+    @Published var nextTrackId: String?
+
+    /// The cup a cup board is about. A mixed series carries an id of its own, which
+    /// no cup in `cups` has.
+    @Published var seriesCupId: String?
+
+    /// When the next race starts by itself, in `GameCoordinator.nowMs()`'s clock:
+    /// the deadline the phones were told. Nil outside an intermission.
+    @Published var intermissionDeadline: Double?
+
+    /// Screenshot harness only: a cup board stays on its first beat, the race's
+    /// own rows.
+    @Published var boardHold = false
 
     // MARK: - Diagnostics
 
@@ -465,7 +493,6 @@ extension GameState.CupProgress {
     init(_ d: [String: Any]) {
         self.init(id: d["id"] as? String ?? "",
                   name: d["name"] as? String ?? "",
-                  color: UInt32(d["color"] as? Double ?? 0),
                   stars: Int(d["stars"] as? Double ?? 0),
                   locked: d["locked"] as? Bool ?? false,
                   unlockDone: Int(d["unlockDone"] as? Double ?? 0),

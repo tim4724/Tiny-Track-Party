@@ -698,6 +698,8 @@ add_library(libttp_runtime STATIC
   # Where each cell draws the other players' name tags, projected off the frame
   # the renderer was handed. The shell draws the text, at native resolution.
   libttp-runtime/ttp/name_tags.cc
+  # Where each driver's dot goes on the three-player minimap.
+  libttp-runtime/ttp/map_dots.cc
   # The rest of uiModel.js — the seat grid, the lobby rules, the race card, the
   # ITEM-push gate, the reconnect diff, the flow predicates, the pause
   # arbitration, the standings board and the results overlay, plus the screen
@@ -894,6 +896,16 @@ add_executable(still_gate_check runtimetest/still_gate_check.cc)
 target_link_libraries(still_gate_check PRIVATE libttp_runtime ttp_strict_fp ttp_warnings)
 ttp_emscripten_cli(still_gate_check)
 add_test(NAME still_gate COMMAND still_gate_check)
+
+# ---- Conformance: the three-player minimap's dots ----------------------------
+# Replays tests/fixtures/map-dots-corpus.jsonl, recorded off the web's own pass
+# (scripts/gen-map-dots-corpus.mjs, held current by tests/codegen-freshness).
+add_executable(map_dots_check runtimetest/map_dots_check.cc)
+target_link_libraries(map_dots_check PRIVATE libttp_runtime ttp_testsupport ttp_strict_fp ttp_warnings)
+ttp_emscripten_cli(map_dots_check)
+add_test(NAME map_dots
+  COMMAND map_dots_check ${CMAKE_CURRENT_SOURCE_DIR}/../tests/fixtures/map-dots-corpus.jsonl
+)
 
 # ---- Behaviour: the gallery's fabrications ----------------------------------
 add_executable(preview_check runtimetest/preview_check.cc)
@@ -1184,6 +1196,8 @@ set(TTP_APP_SOURCES
   libttp-runtime/ttp/hud.cc
   # The name tags ttp_display_name_tags answers with, likewise read by the shell.
   libttp-runtime/ttp/name_tags.cc
+  # The minimap's dots, ttp_display_map_step's answer.
+  libttp-runtime/ttp/map_dots.cc
   # The rest of the UI model: every shell's boards are rendered from this.
   libttp-runtime/ttp/ui_model.cc
   # The cup star record's derivations (stars, the lock, the bank).

@@ -11,7 +11,7 @@
 # WHAT SHIPS (the copy below is the list, and the script prints its own total at
 # the end rather than stating one here that the next asset would falsify):
 #   toycar/     GLB + PNG — the renderer's whole model kit
-#   toycar/thumbs/  the lobby's 2D car stills
+#   pit-pass/   car stills, cup and track miniatures, the lobby photo, tv/ twins
 #   audio/cues/ WAV + manifest — pre-baked; the shell only plays them
 #   audio/engine_loop.ogg — the one passthrough voice with live DSP
 #   audio/music/ the race-music catalogue, ~62 MB (see below)
@@ -73,8 +73,7 @@ if [ -z "$(ls "$MATERIALS"/*.filamat 2>/dev/null)" ]; then
 fi
 
 rm -rf "$OUT"
-mkdir -p "$OUT/toycar/Textures" "$OUT/toycar/thumbs" "$OUT/audio/cues" \
-         "$OUT/materials" "$OUT/items"
+mkdir -p "$OUT/toycar/Textures" "$OUT/audio/cues" "$OUT/materials" "$OUT/items"
 
 # The model kit. Textures/ keeps its subdirectory because the name IS the lookup
 # key: gltfio resolves an external texture by the exact URI authored in the GLB
@@ -91,12 +90,18 @@ for glb in "$ROOT/public/assets/toycar"/*.glb; do
 done
 cp "$ROOT/public/assets/toycar/Textures"/*.png "$OUT/toycar/Textures/"
 
-# Each car's front-3/4 HERO STILL — what makes a lobby seat show the car the
-# player actually picked rather than a shape standing in for one. The 24-frame
-# turntable strips (`.strip.webp`, so the *.png skips them) are left behind for
-# the reason the tvOS script gives: bundle bytes to make seats rotate behind a
-# board nobody is looking at yet.
-cp "$ROOT/public/assets/toycar/thumbs"/*.png "$OUT/toycar/thumbs/"
+# The Pit Pass pictures: car stills, cup and track miniatures, the lobby photo and
+# the PNG twins of the vector art (npm run bake:pit-pass-tv). Track pictures are
+# pre-sized by scripts/bake-tracks.mjs. The turntable sheets (.strip.webp) stay
+# behind: one is about 28 MiB decoded.
+mkdir -p "$OUT/pit-pass/tracks" "$OUT/pit-pass/tv"
+for still in "$ROOT/public/assets/pit-pass"/vehicle-*.webp; do
+  case "$still" in *.strip.webp) continue;; esac
+  cp "$still" "$OUT/pit-pass/"
+done
+cp "$ROOT/public/assets/pit-pass"/{beach,snow,backyard,canyon,rooftop,riptide}.webp "$OUT/pit-pass/"
+cp "$SHELL_DIR/tracks"/*.webp "$OUT/pit-pass/tracks/"
+cp "$ROOT/public/assets/pit-pass/tv"/* "$OUT/pit-pass/tv/"
 
 # The item icons, as the SHARED SVGs byte for byte (ledger item 11). The two CSS
 # custom properties they are recoloured through (--icon-accent from
@@ -164,7 +169,7 @@ cp "$ROOT/public/shared/design-tokens.json" "$OUT/"
 mkdir -p "$OUT/fonts"
 cp "$ROOT/shells/tvos/TinyTrackParty/Resources/Fonts"/*.ttf "$OUT/fonts/"
 # The SIL OFL requires the licence to travel with the font.
-cp "$ROOT/public/assets/fonts"/OFL-*.txt "$OUT/fonts/"
+cp "$ROOT/public/assets/fonts/OFL-Nunito.txt" "$OUT/fonts/"
 
 # THE ATTRIBUTION LIST AND THE LICENSE TEXTS IT NAMES.
 #

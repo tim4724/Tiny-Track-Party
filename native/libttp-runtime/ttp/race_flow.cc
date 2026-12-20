@@ -770,6 +770,14 @@ AdvanceResult advanceSeriesRace(const AdvanceInput& in) {
   return r;
 }
 
+OptStr prepareNext(const PrepareInput& in) {
+  if (in.roomState != RoomState::RESULTS || in.seriesFinished || in.nextTrackId.empty() ||
+      in.nextTrackId == in.sceneTrackId || !in.sceneBuilt) {
+    return OptStr();
+  }
+  return OptStr::Of(in.nextTrackId);
+}
+
 // ---- the way out -------------------------------------------------------------
 
 ReturnResult returnToLobby(const ReturnInput& in) {

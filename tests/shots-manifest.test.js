@@ -69,6 +69,33 @@ test('the scenario table has unique ids and says how the web reaches each', asyn
   }
 });
 
+test('all cameras keep proof captures scoped to the requested directory and cards', async () => {
+  const { shotArgs, selectShots, tvScenarios } = await import('../scripts/lib/shots.mjs');
+  const { CAPTURED_SCENARIOS: cards, STORE_SCENARIOS: store } = await ctx();
+  for (const platform of ['web', 'androidtv', 'tvos']) {
+    const args = shotArgs(platform, ['--out=scratch/review', '--only=paused']);
+    assert.equal(args.out, 'scratch/review');
+    assert.deepEqual(selectShots(cards, args).map(s => s.id), ['paused']);
+    assert.throws(() => shotArgs(platform, ['--out', '--only', 'paused']), /out/);
+    assert.throws(() => shotArgs(platform, ['--only']), /only/);
+    assert.throws(() => shotArgs(platform, ['--out=']), /out/);
+    assert.throws(() => selectShots(cards, { only: 'paused,typo' }), /typo/);
+    if (platform === 'web') continue;
+    const one = ['--only', store[0].id];
+    assert.throws(() => tvScenarios(cards, shotArgs(platform, one)), /--store/);
+    assert.deepEqual(tvScenarios(cards, shotArgs(platform, [...one, '--store'])), [store[0]]);
+  }
+});
+
+test('an explicit Android capture target sets both the emulator mode and the gallery label', async () => {
+  const { shotArgs } = await import('../scripts/lib/shots.mjs');
+  const target = (...args) => shotArgs('androidtv', args).emu;
+  assert.equal(target('--serial', 'emulator-5554'), true);
+  assert.equal(target('--emu', '--serial=emulator-5554'), true);
+  assert.equal(target('--serial', 'tv.local:5555'), false);
+  assert.throws(() => target('--emu', '--serial', 'tv.local:5555'), /emulator serial/);
+});
+
 test('the live display gallery reads the shared table rather than its own', () => {
   // There is deliberately no second list to diff against: `gallery-display.js`
   // used to hold a `DISPLAY_CARDS` literal saying the same thing, and the two
@@ -222,6 +249,7 @@ test('a TV shot says which device took it', async () => {
   // is the only record of which one a picture came from.
   for (const shot of manifest.shots.filter((s) => s.platform !== 'web')) {
     assert.ok(shot.deviceName, `${shot.file}: no deviceName`);
+    assert.ok(!('deviceId' in shot), `${shot.file}: public metadata includes a device ID`);
     assert.ok(['device', 'simulator', 'emulator'].includes(shot.deviceKind),
       `${shot.file}: deviceKind ${shot.deviceKind}`);
   }

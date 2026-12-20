@@ -4,7 +4,7 @@ import UIKit
 /// The attribution list, and the license texts it drills into.
 ///
 /// **This board is an obligation, not a courtesy.** The race music is CC-BY (the
-/// credit IS the licence condition), the two fonts are OFL and Filament,
+/// credit IS the licence condition), the font is OFL and Filament,
 /// openlibm, double-conversion, LiveKit's WebRTC and SwiftDraw all demand their
 /// notice travel with the build. A shell that ships those and shows nobody is
 /// in breach, which is why this exists on a TV at all.
@@ -25,29 +25,21 @@ import UIKit
 /// on the next stage with nothing edited.
 ///
 /// The rows are grouped exactly as the web page groups them (`SECTION_ORDER`),
-/// and the ORDER inside a section is the shared data's own: ONE paper card per
-/// section, its name a label at the card's corner, its rows printed on it and
-/// ruled apart — the web page's `.sec` cards, in one column.
+/// and the ORDER inside a section is the shared data's own. One column of white
+/// strips, each section under its name: the results board's rows and sub line
+/// (spec-results 4.1 and 5.1).
 @MainActor
 struct LicensesView: View {
 
     /// Every row is focusable, including the ones with no text to drill into.
     /// That is not decoration: a tvOS `ScrollView` scrolls by revealing the
-    /// FOCUSED view, so an unfocusable row is a row the remote cannot reach —
+    /// FOCUSED view, so an unfocusable row is a row the remote cannot reach,
     /// and the music (which needs no text) leads the list, so a display-only
     /// row would strand everything below it.
     @FocusState private var focusedRow: Legal.Entry.ID?
 
-    /// A section's label colour, by its index: the web's `.sec:nth-child`
-    /// cycle, so Music is red, 3D models blue, Sound effects purple, Fonts
-    /// green, and the cycle starts over.
-    private static let sectionColors = [Tokens.red, Tokens.blue, Tokens.purple, Tokens.green]
-
-    /// The air between two cards.
-    private static let cardGap: CGFloat = 24
-
     /// `Legal.entries` cut into its runs of one section, each row keeping its
-    /// index in the flat list — the index is what the drill-in route carries.
+    /// index in the flat list, which is what the drill-in route carries.
     private struct Section: Identifiable {
         let name: String
         var rows: [(index: Int, entry: Legal.Entry)]
@@ -63,61 +55,43 @@ struct LicensesView: View {
     }
 
     /// The title is the list's FIRST ITEM, not a fixed header, so it scrolls
-    /// away with the page, and the cards run under the screen edges instead of
+    /// away with the page, and the rows run under the screen edges instead of
     /// being cut off one inset in. The first screen is the same picture either
     /// way. (Android's twin does the same; the licence TEXT page keeps its
     /// fixed title on both.)
     var body: some View {
-        PaperStage {
-            // The scroll view's FRAME stays on the safe area, which is what the
-            // focus engine scrolls the focused row into, so a row is never
-            // brought to rest under a bezel that crops. Its DRAWING is not
-            // clipped there: the content runs on to the screen edges. Reaching
-            // past the safe area with `ignoresSafeArea` instead moved the first
-            // screen up by the inset, title and all.
-            ScrollView(showsIndicators: false) {
-                LazyVStack(alignment: .leading, spacing: Self.cardGap) {
-                    LegalTitle(text: Copy.licenses)
-                        .padding(.bottom, LegalTitle.gap - Self.cardGap)
-                    ForEach(Array(Self.sections.enumerated()), id: \.element.id) { i, section in
-                        card(section, color: Self.sectionColors[i % Self.sectionColors.count])
+        // The scroll view's FRAME stays on the safe area, which is what the
+        // focus engine scrolls the focused row into, so a row is never
+        // brought to rest under a bezel that crops. Its DRAWING is not
+        // clipped there: the content runs on to the screen edges. Reaching
+        // past the safe area with `ignoresSafeArea` instead moved the first
+        // screen up by the inset, title and all.
+        ScrollView(showsIndicators: false) {
+            LazyVStack(alignment: .leading, spacing: 7.1) {
+                LegalHeader(title: Copy.licenses)
+                ForEach(Self.sections) { section in
+                    PitText(section.name.uppercased(), size: 26.3, weight: 950, tracking: 2.37,
+                            line: nil, color: Tokens.pit.ink2)
+                        .padding(.top, 28)
+                        .padding(.bottom, 6)
+                    ForEach(section.rows, id: \.entry.id) { row in
+                        link(row.entry, index: row.index)
                     }
                 }
             }
-            .scrollClipDisabled()
-            .accessibilityIdentifier("licenses-list")
         }
+        .scrollClipDisabled()
+        .accessibilityIdentifier("licenses-list")
+        .background(Tokens.pit.paper)
         // Seat the remote on the first row, so the list is live on arrival and
         // the board does not need a press to wake up.
         .onAppear { focusedRow = Legal.entries.first?.id }
     }
 
-    private func card(_ section: Section, color: Color) -> some View {
-        VStack(alignment: .leading, spacing: 0) {
-            StickerPill(section.name, tint: color, size: 16.5)
-                .padding(.top, 6)
-                .padding(.bottom, 12)
-                .padding(.leading, 9)
-            ForEach(Array(section.rows.enumerated()), id: \.element.entry.id) { n, row in
-                // The rule ABOVE each row parts it from the one before: none on
-                // the first, and none either side of the focused one, whose
-                // wash is its own edge.
-                let focused = focusedRow == row.entry.id
-                let ruled = n > 0 && !focused && focusedRow != section.rows[n - 1].entry.id
-                link(row.entry, index: row.index, focused: focused, ruled: ruled)
-            }
-        }
-        .padding(.vertical, 18)
-        .padding(.horizontal, 21)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .background(RoundedRectangle(cornerRadius: Sticker.radiusLarge, style: .continuous)
-            .fill(Tokens.surface))
-    }
-
     /// Every row is a link (the board's header: EVERY ROW OPENS).
-    private func link(_ entry: Legal.Entry, index: Int, focused: Bool, ruled: Bool) -> some View {
+    private func link(_ entry: Legal.Entry, index: Int) -> some View {
         NavigationLink(value: GameState.InfoRoute.license(index)) {
-            LicenseRow(entry: entry, focused: focused, ruled: ruled)
+            LicenseRow(entry: entry, focused: focusedRow == entry.id)
         }
         .buttonStyle(BareRowStyle())
         .focusEffectDisabled()
@@ -140,79 +114,47 @@ private struct BareRowStyle: ButtonStyle {
 }
 
 /// One credit on ONE line: what it is, then who made it, then what it is
-/// licensed under against the right edge — the web page's `.entry` row.
+/// licensed under against the right edge, in the cup shelf's two types
+/// (spec-lobby 5.4) and the "CPU" tag's look (spec-results 7.3).
 ///
-/// The rows are printed on their section's card, not cards of their own, and
-/// **FOCUS IS THE PICK**: the row washed blue with a blue ring inside its own
-/// box. It is the one focus signal available here, because the lift is not: a
-/// row is as wide as the list, so `Sticker.focusScale` pushes it past the
-/// ScrollView's bounds, WHICH CLIP (the focused row came back cropped at both
-/// ends, and the top one lost its first character).
+/// The focus ring is the inset one: a row is as wide as the list and the next one
+/// is 7 away, so an outer ring would lie on its neighbours.
 @MainActor
 private struct LicenseRow: View {
     let entry: Legal.Entry
     let focused: Bool
-    let ruled: Bool
 
     var body: some View {
-        let shape = RoundedRectangle(cornerRadius: 21, style: .continuous)
-        return HStack(spacing: 15) {
-            // Author beside the title while both fit, else whole on a line under
-            // it. The title alone still ellipsises at the row's width.
-            // ViewThatFits judges the first layout by the title's FULL width,
-            // so a long title is what sends the row to the second.
-            ViewThatFits(in: .horizontal) {
-                HStack(alignment: .firstTextBaseline, spacing: 15) {
-                    title
-                    author
-                }
-                VStack(alignment: .leading, spacing: 4) {
-                    title
-                    author
+        HStack(spacing: 14.8) {
+            HStack(alignment: .firstTextBaseline, spacing: 14.8) {
+                PitText(entry.title, size: 27.5, weight: 930, tracking: -0.69, line: nil,
+                        color: focused ? Tokens.pit.turnInk : Tokens.pit.ink)
+                // No author at all (a bundle of works, credits.js) draws nothing
+                // in its place.
+                if !entry.author.isEmpty {
+                    PitText(entry.author, size: 21.4, weight: 830, tracking: -0.69, line: nil,
+                            color: Tokens.pit.ink2)
+                        .fixedSize()
                 }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
 
-            // A grey LABEL: the licence is a fact about the row, not a colour.
-            StickerPill(entry.license, size: 15)
+            PitText(entry.license, size: 19, weight: 950, line: nil, color: Tokens.pit.ink2)
                 .fixedSize()
+                .padding(.vertical, 1.5)
+                .padding(.horizontal, 6.5)
+                .background(RoundedRectangle(cornerRadius: 5.7, style: .circular)
+                    .fill(Tokens.pit.role("cpu-face")))
             // The only mark on the row that says a press opens it.
-            Image(systemName: "chevron.right")
-                .font(.system(size: 18, weight: .bold))
-                .foregroundStyle(Tokens.ink3)
+            PitArt.glyph("next")?.frame(width: 26, height: 26)
+                .foregroundStyle(focused ? Tokens.pit.turnInk : Tokens.pit.ink3)
         }
-        .padding(.vertical, 18)
-        .padding(.horizontal, 21)
-        .background(shape.fill(focused ? Tokens.pick : Color.clear))
-        .overlay {
-            if focused { shape.strokeBorder(Tokens.blue, lineWidth: Sticker.ring) }
-        }
-        .overlay(alignment: .top) {
-            if ruled { Rectangle().fill(Tokens.hairline).frame(height: 2) }
-        }
-        .animation(.easeOut(duration: 0.12), value: focused)
+        .padding(.horizontal, 21.7)
+        .frame(height: 66)
+        .background(RoundedRectangle(cornerRadius: 13.8, style: .circular)
+            .fill(focused ? Tokens.pit.sky : .white))
+        .overlay { if focused { FocusRing(radius: 13.8, inset: true) } }
         .accessibilityElement(children: .combine)
-    }
-
-    private var title: some View {
-        Text(entry.title)
-            .font(Fonts.display(24, weight: .semibold))
-            .foregroundStyle(Tokens.ink)
-            .lineLimit(1)
-            .truncationMode(.tail)
-    }
-
-    // ink-2, not ink-3: the author is half of what the attribution says, and
-    // the quiet grey nearly vanishes on the pick wash. No author at all (a
-    // bundle of works, credits.js) draws nothing in its place.
-    @ViewBuilder private var author: some View {
-        if !entry.author.isEmpty {
-            Text(entry.author)
-                .font(Fonts.body(19.5, weight: .bold))
-                .foregroundStyle(Tokens.ink2)
-                .lineLimit(1)
-                .fixedSize()
-        }
     }
 }
 
@@ -234,9 +176,7 @@ struct LicenseTextView: View {
                 // The staged file is missing, which is a build fault (the
                 // generator names only files it copied). Say so on the screen
                 // rather than showing an empty board that reads as "no licence".
-                Text(entry.licenseURL)
-                    .font(Fonts.display(24, weight: .semibold))
-                    .foregroundStyle(Tokens.ink3)
+                PitText(entry.licenseURL, size: 27.5, weight: 830, line: nil, color: Tokens.pit.ink2)
             }
         }
     }
@@ -292,7 +232,7 @@ private struct LicenseText: View {
                 ForEach(Array(blocks.enumerated()), id: \.offset) { _, chunk in
                     Text(chunk)
                         .font(.custom("Menlo", size: Self.size))
-                        .foregroundStyle(Tokens.ink)
+                        .foregroundStyle(Tokens.pit.ink)
                         .frame(maxWidth: .infinity, alignment: .leading)
                         .focusable()
                         .focusEffectDisabled()
@@ -302,41 +242,53 @@ private struct LicenseText: View {
     }
 }
 
-/// The licence text page's chrome: paper, a fixed plain ink title, and the body
-/// sized by a reader so the text can slice against a real height.
-///
-/// Paper rather than floating over the live 3D, because these are full-screen
-/// BOARDS in the project's own sense: chrome floats bare over the scene, boards
-/// stand on paper.
+/// The licence text page's chrome: paper, a fixed title, and the body sized by a
+/// reader so the text can slice against a real height.
 @MainActor
 private struct LegalBoard<Content: View>: View {
     let title: String
     @ViewBuilder let content: (CGFloat) -> Content
 
     var body: some View {
-        PaperStage {
-            // The content sits on the system safe area (90 x 60 points) and no
-            // further in: that IS the board's margin.
-            VStack(alignment: .leading, spacing: LegalTitle.gap) {
-                LegalTitle(text: title)
-                GeometryReader { geo in content(geo.size.height) }
-            }
-            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+        // The content sits on the system safe area (90 x 60 points) and no
+        // further in: that IS the board's margin.
+        VStack(alignment: .leading, spacing: 30) {
+            // A work's name, not a word: the web's licenses page's title size, and
+            // smaller still for the longest.
+            LegalTitle(text: title, size: 54)
+                .minimumScaleFactor(0.5)
+            GeometryReader { geo in content(geo.size.height) }
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+        .background(Tokens.pit.paper)
+    }
+}
+
+/// The head of the info board and the list: the board title (spec-results 4) and
+/// the wordmark across from it, as on the web's `/licenses.html`.
+struct LegalHeader: View {
+    let title: String
+
+    var body: some View {
+        HStack(spacing: 0) {
+            LegalTitle(text: title, size: 84.3)
+            Spacer()
+            // The tilt and the margins are in the file (`PitArt.wordmark`).
+            PitArt.wordmark?
+                .scaledToFit()
+                .frame(width: 270.3, height: 123.9)
+                .accessibilityHidden(true)
         }
     }
 }
 
-/// Both legal boards' title: plain ink, top-left.
 private struct LegalTitle: View {
     let text: String
-
-    /// Title to body, on both legal boards.
-    static let gap: CGFloat = 30
+    let size: CGFloat
 
     var body: some View {
-        Text(text)
-            .font(Fonts.display(60, weight: .bold))
-            .foregroundStyle(Tokens.ink)
-            .lineLimit(1)
+        PitText(text.uppercased(), size: size, weight: 1000, tracking: size * -0.055)
+            .skewX(-8)
+            .accessibilityLabel(text)
     }
 }

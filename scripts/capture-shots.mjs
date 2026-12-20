@@ -3,7 +3,9 @@
 // tvOS ones against.
 //
 //   npm run shots:web
-//   node scripts/capture-shots.mjs --only lobby,podium --headed
+//   node scripts/capture-shots.mjs --only lobby-cup,podium --headed
+//   ... --out <dir>     # no tracked file touched: per card a lossless <id>.png
+//                       # plus the two files scripts/diff-chrome.mjs reads
 //
 // WHY A FROZEN SHOT AT ALL, when /gallery.html already renders every one of these
 // live in an iframe: because the second column cannot be live. A tvOS screen only
@@ -30,12 +32,12 @@ import path from 'node:path';
 import fs from 'node:fs';
 
 import { CAPTURED_SCENARIOS, STORE_SHOT, scenarioQuery } from '../public/shared/galleryScenarios.js';
-import { gitSha, mergeShots, shotDir, shotFile } from './lib/shots.mjs';
+import { gitSha, mergeShots, proofDir, selectShots, shotArgs, shotDir, shotFile } from './lib/shots.mjs';
 import {
-  ROOT, args as parseArgs, serveApp, launchBrowser, waitForScene, hideChrome, encode, HOLD_SETTLE_MS, holdTimeoutMs
+  ROOT, serveApp, launchBrowser, waitForScene, hideChrome, encode, HOLD_SETTLE_MS, holdTimeoutMs
 } from './lib/capture.mjs';
 
-const args = parseArgs();
+const args = shotArgs('web');
 
 // The capture viewport. 1920x1080 matches what the Apple TV's render server
 // actually composites (devicectl reports TVOut 1920x1080 on the 4K box), so the
@@ -51,11 +53,89 @@ const PLAYERS = parseInt(args.players, 10) || 4;
 // need only their first painted frame.
 const SETTLE_MS = parseInt(args.settle, 10) || 2500;
 
-const only = typeof args.only === 'string' ? new Set(args.only.split(',')) : null;
-const scenarios = CAPTURED_SCENARIOS.filter((s) => !only || only.has(s.id));
+const scenarios = selectShots(CAPTURED_SCENARIOS, args);
+const proof = proofDir(args);
+
+// The visible chrome, as boxes in painting order: every element with a fill or a
+// border (`flat`), a picture (`image`) or text of its own (`text`, the run's own
+// rect). Runs in the page; leaves every element hit-testable behind it.
+function chromeBoxes() {
+  document.head.append(Object.assign(document.createElement('style'),
+    { textContent: '* { pointer-events: auto !important; }' }));
+  const clear = (c) => /^rgba\(.*, 0\)$/.test(c);
+  const opaque = (e) => e.id === 'scene-canvas' || /^rgb\(/.test(getComputedStyle(e).backgroundColor);
+  // Seen at any of nine points: nothing opaque lies over it there but its own children.
+  const seen = (e, r) => [0.1, 0.5, 0.9].some((fx) => [0.1, 0.5, 0.9].some((fy) => {
+    const stack = document.elementsFromPoint(r.x + r.width * fx, r.y + r.height * fy);
+    const at = stack.indexOf(e);
+    return at >= 0 && !stack.slice(0, at).some((o) => opaque(o) && !e.contains(o));
+  }));
+  const pathOf = (e) => {
+    if (e.id) return `#${e.id}`;
+    if (e === document.body) return 'body';
+    const name = e.tagName.toLowerCase() + [...e.classList].map((c) => `.${c}`).join('');
+    return `${pathOf(e.parentElement)} > ${name}:nth-child(${[...e.parentElement.children].indexOf(e) + 1})`;
+  };
+  const boxes = [];
+  const add = (e, r, kind) => {
+    if (r.width < 1 || r.height < 1 || !seen(e, r)) return;
+    boxes.push({ path: pathOf(e), rect: [r.x, r.y, r.width, r.height].map((v) => Math.round(v * 10) / 10), kind });
+  };
+  for (const e of document.body.querySelectorAll('*')) {
+    if (e.id === 'scene-canvas' || e.parentElement.closest('svg')) continue;
+    if (!e.checkVisibility({ opacityProperty: true, visibilityProperty: true })) continue;
+    const s = getComputedStyle(e);
+    if (/^(img|svg|canvas|video)$/i.test(e.tagName) || s.backgroundImage.includes('url(')) {
+      add(e, e.getBoundingClientRect(), 'image');
+    } else if (!clear(s.backgroundColor) || s.backgroundImage !== 'none'
+        || ['Top', 'Right', 'Bottom', 'Left'].some((d) => parseFloat(s[`border${d}Width`]) && !clear(s[`border${d}Color`]))) {
+      add(e, e.getBoundingClientRect(), 'flat');
+    }
+    const runs = [...e.childNodes].filter((n) => n.nodeType === Node.TEXT_NODE && n.data.trim());
+    for (const run of runs) {
+      const range = document.createRange();
+      range.selectNodeContents(run);
+      add(e, range.getBoundingClientRect(), 'text');
+    }
+  }
+  return boxes;
+}
+
+// Where the 3D picture shows through, as a grey PNG: the page shot twice with the
+// scene's canvas painted flat black, then flat white. A pixel equal in both
+// (white here) is chrome alone; a box cannot say that, with its round corners.
+async function chromeMatte(page) {
+  const shots = [];
+  for (const filter of ['brightness(0)', 'brightness(0) invert(1)']) {
+    await page.evaluate((f) => {
+      const c = document.getElementById('scene-canvas');
+      if (c) c.style.filter = f;
+    }, filter);
+    shots.push((await page.screenshot()).toString('base64'));
+  }
+  const b64 = await page.evaluate(async (pngs) => {
+    const [a, b] = await Promise.all(pngs.map(async (data) => {
+      const bmp = await createImageBitmap(new Blob([Uint8Array.from(atob(data), (c) => c.charCodeAt(0))]));
+      const ctx = new OffscreenCanvas(bmp.width, bmp.height).getContext('2d');
+      ctx.drawImage(bmp, 0, 0);
+      return { ctx, img: ctx.getImageData(0, 0, bmp.width, bmp.height) };
+    }));
+    const [p, q] = [a.img.data, b.img.data];
+    for (let i = 0; i < p.length; i += 4) {
+      p[i] = p[i + 1] = p[i + 2] = 255 - Math.max(
+        Math.abs(p[i] - q[i]), Math.abs(p[i + 1] - q[i + 1]), Math.abs(p[i + 2] - q[i + 2]));
+    }
+    a.ctx.putImageData(a.img, 0, 0);
+    const bytes = new Uint8Array(await (await a.ctx.canvas.convertToBlob()).arrayBuffer());
+    let bin = '';
+    for (const v of bytes) bin += String.fromCharCode(v);
+    return btoa(bin);
+  }, shots);
+  return Buffer.from(b64, 'base64');
+}
 
 async function main() {
-  const dir = shotDir(ROOT, 'web');
+  const dir = proof ?? shotDir(ROOT, 'web');
   fs.mkdirSync(dir, { recursive: true });
 
   const server = await serveApp();
@@ -87,7 +167,7 @@ async function main() {
         ? `http://127.0.0.1:${server.port}${scenario.page}`
         : `http://127.0.0.1:${server.port}/?dpr=1&${scenarioQuery(scenario, { players: PLAYERS })}`;
       await page.goto(url, { waitUntil: 'networkidle' });
-      // Waits for the harness's scene signal and the self-hosted Fredoka face:
+      // Waits for the harness's scene signal and the self-hosted fonts:
       // without the latter a shot can catch a system fallback and every label is
       // subtly the wrong shape. A page without a harness passes the first wait
       // straight through and only waits on the fonts.
@@ -118,6 +198,14 @@ async function main() {
       }
 
       const png = await page.screenshot();
+      if (proof) {
+        fs.writeFileSync(path.join(dir, `${scenario.id}.png`), png);
+        fs.writeFileSync(path.join(dir, `${scenario.id}.matte.png`), await chromeMatte(page));
+        const boxes = await page.evaluate(chromeBoxes);
+        fs.writeFileSync(path.join(dir, `${scenario.id}.boxes.json`), JSON.stringify(boxes, null, 1) + '\n');
+        console.log(`  ${scenario.id.padEnd(18)} ${boxes.length} boxes`);
+        continue;
+      }
       // A store card is STORE_SHOT (the size and format the stores take), the
       // rest the gallery's WebP.
       const [w, h, type, quality] = scenario.store
@@ -143,6 +231,7 @@ async function main() {
     server.close();
   }
 
+  if (proof) return;
   // Merge rather than replace: --only must not wipe the platforms and scenarios
   // this run did not touch.
   mergeShots(ROOT, 'web', entries);

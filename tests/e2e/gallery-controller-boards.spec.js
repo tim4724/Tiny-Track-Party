@@ -25,6 +25,7 @@ const CONTROLLER = '/controller/index.html?scenario=';
 // The driver's result appears on every board. Only a series has a title.
 async function boardReady(page) {
   await expect(page.locator('#result-me')).toBeVisible({ timeout: 30000 });
+  await expect(page.locator('#latency')).toBeHidden();
 }
 
 test('phone results board: my finishing place and time, host gets New game', async ({ page }) => {
@@ -82,7 +83,7 @@ test('phone cup intermission: End cup asks first', async ({ page }) => {
   await boardReady(page);
   await expect(page.locator('#leavecup-overlay')).toBeVisible();
   await expect(page.locator('#leavecup-title')).toHaveText('End this cup?');
-  await expect(page.locator('#leavecup-overlay button:visible')).toHaveText(['Keep racing', 'End cup']);
+  await expect(page.locator('#leavecup-overlay button:visible')).toHaveText(['Cancel', 'End cup']);
   await expect(page.locator('#leavecup-confirm')).toHaveClass(/btn--danger/);
   await expect(page.locator('#leavecup-cancel')).toBeFocused();
   const [keep, reset] = await page.locator('#leavecup-overlay button:visible').evaluateAll(buttons =>

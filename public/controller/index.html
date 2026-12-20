@@ -43,7 +43,6 @@
   <script src="/controller/shellOrient.js?v=__APP_V__"></script>
   <link rel="icon" type="image/png" sizes="32x32" href="/assets/icon/favicon-32.png?v=__APP_V__" />
   <link rel="apple-touch-icon" href="/assets/icon/apple-touch-icon.png?v=__APP_V__" />
-  <link rel="preload" as="font" type="font/woff2" href="/assets/fonts/fredoka-variable.woff2" crossorigin />
   <link rel="preload" as="font" type="font/woff2" href="/assets/fonts/nunito-variable.woff2" crossorigin />
   <link rel="stylesheet" href="/shared/theme.css?v=__APP_V__" />
   <link rel="stylesheet" href="/controller/controller.css?v=__APP_V__" />
@@ -76,7 +75,7 @@
     <form id="name-form">
       <div class="join-heading">Your name</div>
       <input id="name-input" type="text" aria-label="Your name" placeholder="Enter your name" maxlength="16" autocomplete="off" />
-      <button id="join-btn" type="submit" class="btn btn--brand">Join race</button>
+      <button id="join-btn" type="submit" class="btn btn--navy">Join race</button>
       <!-- The app offer's second stage (appOffer.js): once the player picked the
            browser, the app stays one quiet row under Join. -->
       <a id="app-nudge" class="app-nudge app-link btn btn--ghost">
@@ -97,7 +96,7 @@
         </div>
       </div>
       <div class="app-offer__actions">
-        <a id="app-offer-link" class="btn btn--brand app-link">Get the app</a>
+        <a id="app-offer-link" class="btn btn--navy app-link">Get the app</a>
         <button id="app-offer-browser" type="button" class="app-offer__browser">Play in the browser</button>
       </div>
     </div>
@@ -156,7 +155,7 @@
     <div class="lobby-go">
       <div id="ready-note"></div>
       <button id="lobby-back" class="btn btn--ghost lobby-back hidden" type="button"><svg class="back-glyph" viewBox="0 0 10 16" aria-hidden="true" focusable="false"><path d="M7.5 2 2.5 8l5 6"/></svg>Car</button>
-      <button id="ready-btn" class="btn btn--brand hidden">I’m ready</button>
+      <button id="ready-btn" class="btn btn--navy hidden">I’m ready</button>
     </div>
   </section>
 
@@ -202,7 +201,7 @@
       </div>
     </div>
     <!-- Pause overlay — frosted glass. Continue and Leave game are everyone's;
-         the middle one is the host's only: "End cup", behind a confirm
+         the middle one is the host's only: "End cup for everyone", behind a confirm
          while a series runs (pauseMenu.js). Leave game is THIS phone's exit,
          so the TV's own menu has no twin of it. -->
     <div id="pause-overlay" class="hidden">
@@ -495,12 +494,10 @@
       <p id="motion-status" class="help-copy"></p>
       <div class="motion-options">
         <div>
-          <h3>Play with buttons</h3>
-          <p>Steer with the arrows and hold both to brake. Stay in the game.</p>
+          <p>Steer with the arrows. Hold both to brake.</p>
           <button id="motion-buttons" class="btn btn--navy" type="button">Use buttons</button>
         </div>
         <div>
-          <h3>Try tilt again</h3>
           <p id="motion-fix"></p>
           <button id="motion-allow" class="btn btn--ghost" type="button"></button>
         </div>
@@ -532,7 +529,7 @@
     <div class="settings-card motion-card">
       <h2 id="leavecup-title">End this cup?</h2>
       <p id="leavecup-copy" class="help-copy">Everyone returns to the lobby and loses this cup’s points.</p>
-      <button id="leavecup-cancel" class="btn btn--ghost" type="button">Keep racing</button>
+      <button id="leavecup-cancel" class="btn btn--ghost" type="button">Cancel</button>
       <button id="leavecup-confirm" class="btn btn--danger" type="button">End cup</button>
     </div>
   </div>
@@ -568,7 +565,7 @@
     </div>
   </div>
 
-  <!-- Latency chip — one-way (RTT/2), pinned bottom-right across all screens.
+  <!-- Latency chip — one-way (RTT/2), hidden during pause and results.
        Hidden until the first reading lands (post-join). The bolt shows only
        while the input/ping path is on the P2P fastlane DataChannel. -->
   <div id="latency" class="latency hidden" role="status" aria-live="off">

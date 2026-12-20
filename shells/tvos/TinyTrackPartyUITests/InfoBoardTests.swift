@@ -1,4 +1,5 @@
 import XCTest
+import notify
 
 /// Drives the remote through the lobby's ⓘ and the boards behind it.
 ///
@@ -118,6 +119,127 @@ final class InfoBoardTests: XCTestCase {
         XCUIRemote.shared.press(.menu)
         XCTAssertTrue(info.waitForExistence(timeout: 10), "Menu did not come back to the lobby")
         XCTAssertEqual(app.state, .runningForeground, "Menu quit the app instead of popping")
+    }
+
+    /// The link overlay is a modal: the lobby under it may take neither the focus nor
+    /// a press, while there is nothing to press on it and once there is.
+    func testTheLobbyIsOutOfReachUnderTheLinkOverlay() {
+        for id in ["reconnecting", "disconnected"] {
+            let app = XCUIApplication()
+            app.launchArguments = ["-ttpScenario", id, "-tinytrack_sound_muted_v1", "YES"]
+            app.launch()
+            XCTAssertTrue(app.otherElements["ttp-ready"].waitForExistence(timeout: 90),
+                          "\(id): the app never signalled ready")
+
+            let info = app.buttons["info-button"]
+            for button in [XCUIRemote.Button.up, .right, .up] { XCUIRemote.shared.press(button) }
+            XCTAssertFalse(info.exists && info.hasFocus, "\(id): the remote reached the ⓘ")
+            shoot("ttp-link-\(id)")
+            if id == "disconnected" {
+                XCTAssertTrue(app.buttons["Reconnect"].hasFocus, "the only button lost the focus")
+            } else {
+                XCUIRemote.shared.press(.select)
+                XCTAssertFalse(app.buttons["licenses-link"].waitForExistence(timeout: 3),
+                               "a press went through the overlay")
+            }
+            app.terminate()
+        }
+    }
+
+    /// The link is lost while a board has the remote. Nothing on that board may take a
+    /// press, Menu must not hand the app to tvOS, and the board gets the remote back.
+    func testNoBoardTakesAPressUnderTheLinkOverlay() {
+        let remote = XCUIRemote.shared
+        for (id, control) in [("info", "licenses-link"), ("paused", "Continue"), ("intermission", "Next race")] {
+            let app = XCUIApplication()
+            app.launchArguments = ["-ttpScenario", id, "-tinytrack_sound_muted_v1", "YES"]
+            app.launch()
+            XCTAssertTrue(app.otherElements["ttp-ready"].waitForExistence(timeout: 120),
+                          "\(id): the app never signalled ready")
+            let button = app.buttons[control]
+            XCTAssertTrue(button.hasFocus, "\(id): premise, the board has the remote")
+
+            notify_post("ttp.link")
+            let overlay = app.staticTexts["Reconnecting…"]
+            XCTAssertTrue(overlay.waitForExistence(timeout: 10), "\(id): no link overlay")
+            for press in [XCUIRemote.Button.select, .right, .select, .up, .select] { remote.press(press) }
+            XCTAssertFalse(button.exists && button.hasFocus, "\(id): the board kept the remote")
+            shoot("ttp-link-over-\(id)")
+
+            if id == "info" {
+                remote.press(.menu)
+                XCTAssertTrue(app.buttons["info-button"].waitForExistence(timeout: 10),
+                              "Menu did not pop the info page")
+            }
+            XCTAssertEqual(app.state, .runningForeground, "\(id): the app was left")
+            notify_post("ttp.link")
+            XCTAssertTrue(overlay.waitForNonExistence(timeout: 10), "\(id): the overlay stayed")
+            if id == "info" {
+                remote.press(.up)
+                XCTAssertTrue(app.buttons["info-button"].hasFocus, "the lobby did not get the remote back")
+            } else {
+                XCTAssertTrue(button.waitForExistence(timeout: 10), "\(id): a press went through the overlay")
+                XCTAssertTrue(button.hasFocus, "\(id): the board did not get the remote back")
+            }
+            shoot("ttp-link-after-\(id)")
+            app.terminate()
+        }
+    }
+
+    /// "End cup" on the pause card asks first. Cancel, Menu and a lost link all lead
+    /// back to the card with Continue focused, and only the question's own End cup leaves.
+    func testEndingACupAsksFirst() {
+        let remote = XCUIRemote.shared
+        let app = XCUIApplication()
+        app.launchArguments = ["-ttpScenario", "paused", "-tinytrack_sound_muted_v1", "YES"]
+        app.launch()
+        XCTAssertTrue(app.otherElements["ttp-ready"].waitForExistence(timeout: 120),
+                      "the app never signalled ready")
+        let (title, card) = (app.staticTexts["End this cup?"], app.staticTexts["Paused"])
+        let (resume, end, cancel) = (app.buttons["Continue"], app.buttons["End cup"], app.buttons["Cancel"])
+
+        func ask() {
+            remote.press(.right)
+            remote.press(.select)
+            XCTAssertTrue(title.waitForExistence(timeout: 10), "End cup did not ask")
+            XCTAssertFalse(card.exists || resume.exists, "the card is still there under the question")
+            XCTAssertTrue(cancel.hasFocus, "the question did not open on Cancel")
+        }
+        func expectCard(_ after: String) {
+            XCTAssertTrue(card.waitForExistence(timeout: 10), "\(after): no pause card")
+            XCTAssertFalse(title.exists, "\(after): the question stayed")
+            XCTAssertTrue(resume.hasFocus, "\(after): Continue is not focused")
+            XCTAssertEqual(app.state, .runningForeground, "\(after): the app was left")
+        }
+
+        XCTAssertTrue(resume.hasFocus, "premise: the card opens on Continue")
+        shoot("ttp-endcup-card")
+        ask()
+        shoot("ttp-endcup-question")
+        remote.press(.select)
+        expectCard("Cancel")
+
+        ask()
+        remote.press(.menu)
+        expectCard("Menu")
+
+        ask()
+        notify_post("ttp.link")
+        let overlay = app.staticTexts["Reconnecting…"]
+        XCTAssertTrue(overlay.waitForExistence(timeout: 10), "no link overlay")
+        XCTAssertFalse(title.exists, "the question outlived the link")
+        for press in [XCUIRemote.Button.select, .right, .select] { remote.press(press) }
+        notify_post("ttp.link")
+        XCTAssertTrue(overlay.waitForNonExistence(timeout: 10), "the overlay stayed")
+        expectCard("the link")
+
+        ask()
+        remote.press(.right)
+        XCTAssertTrue(end.hasFocus, "End cup is out of reach")
+        shoot("ttp-endcup-danger")
+        remote.press(.select)
+        XCTAssertTrue(app.buttons["info-button"].waitForExistence(timeout: 20), "End cup did not reach the lobby")
+        XCTAssertFalse(card.exists || title.exists, "the pause came along")
     }
 
     private func shoot(_ name: String) {

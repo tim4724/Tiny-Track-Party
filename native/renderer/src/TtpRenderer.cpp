@@ -334,6 +334,16 @@ bool TtpRenderer::init(backend::Backend backend, void* nativeWindow,
     // Vulkan or GL by device. The web is a GL backend too, so the GL fallback's
     // decisions below key on this and never on the backend alone.
     mAndroidGl = mEngine->getBackend() == Engine::Backend::OPENGL;
+    // Both shadow passes require DEPTH24. Some Vulkan devices advertise the
+    // right API level but lack this format. Refuse before attaching the window
+    // so DisplayHost can retry on GL on this launch. Waiting for Texture::build
+    // would abort the process in the first lobby scene.
+    if (mEngine->getBackend() == Engine::Backend::VULKAN &&
+            !Texture::isTextureFormatSupported(*mEngine, Texture::InternalFormat::DEPTH24)) {
+        utils::slog.w << "ttp: Vulkan lacks DEPTH24 for the shadow bake" << utils::io::endl;
+        Engine::destroy(&mEngine);
+        return false;
+    }
 #endif
     // Filament merges identical primitives that share a MaterialInstance into
     // one instanced draw. Off on the Android GL fallback: the merged groups

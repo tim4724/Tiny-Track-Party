@@ -621,8 +621,7 @@ body {
   border-radius: clamp(7px, 1.15vw, 22px);
   letter-spacing: -.025em;
 }
-.pit-pass .btn--brand { background: var(--brand); color: #0c3034; }
-.pit-pass .btn--navy:enabled { background:var(--ink); color:white; }
+.pit-pass .btn--navy { background:var(--ink); color:#fff; }
 .pit-pass .btn--ghost, .pit-pass .icon-btn { box-shadow:none; background: white; border: var(--pp-border); }
 .pit-pass .btn--danger { background: var(--danger); color: var(--brake-ink); }
 .pit-pass .btn:disabled { background: var(--surface-2); color: var(--ink-3); opacity: 1; }

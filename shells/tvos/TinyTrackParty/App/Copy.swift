@@ -16,9 +16,7 @@ import Foundation
 /// the two screens must tell the same story, and for the standings board they
 /// literally do (the same board goes on the wire to the phones).
 ///
-/// PROJECT RULE: no em dashes in user-facing copy. The one below, in
-/// `startingIn`, is grandfathered shipped copy transcribed verbatim; it is not
-/// a licence to add another.
+/// PROJECT RULE: no em dashes in user-facing copy.
 enum Copy {
 
     // MARK: - Unknown keys
@@ -53,12 +51,13 @@ enum Copy {
     }
 
     /// `resultsView.titleKey` → the results overlay's header.
-    /// (`TITLE_COPY`, `main.js`.)
-    static func title(_ key: String, cupName: String?) -> String {
+    /// (`TITLE_COPY`, `raceOverlays.js`.) A race outside a cup (a board with no
+    /// `sub`) is titled by its track: pass `singleTrack` there.
+    static func title(_ key: String, cupName: String?, singleTrack: String? = nil) -> String {
         switch key {
         case "cup_champs": return "\(cupName ?? unknownValue) CHAMPS!"
         case "standings": return "Standings"
-        case "results": return "Results"
+        case "results": return singleTrack ?? "Race times"
         default: return unknown(key)
         }
     }
@@ -94,8 +93,8 @@ enum Copy {
     /// it ends the party.
     static func newGame(_ key: String) -> String {
         switch key {
-        case "next_race": return "Next race ▸"
-        case "new_game": return "New Game"
+        case "next_race": return "Next race"
+        case "new_game": return "New game"
         default: return unknown(key)
         }
     }
@@ -130,12 +129,16 @@ enum Copy {
     /// second decimal of a lap clock. `%.1f` is the right tool for a readout.
     static func seconds(_ t: Double) -> String { String(format: "%.1fs", t) }
 
-    /// A cup row's running total. (`main.js`.)
-    static func points(_ n: Int) -> String { "\(n) pts" }
+    /// A cup row's running total. (`pointsLabel`, `shared/format.js`.)
+    static func points(_ n: Int) -> String { "\(n) \(n == 1 ? "pt" : "pts")" }
 
     /// What this race added to it. Zero is still printed ("+0") and styled
     /// quiet, so the column never goes ragged.
     static func gained(_ n: Int) -> String { "+\(n)" }
+
+    /// The same figure beside the lap time on a cup's last race board, where no
+    /// total follows it to say what it counts.
+    static func gainedPoints(_ n: Int) -> String { "+\(points(n))" }
 
     /// The countdown banner. `n > 0` is the digit, `0` is GO, anything below is
     /// the banner going away. (`main.js`, driven by
@@ -146,38 +149,34 @@ enum Copy {
         return nil
     }
 
-    // MARK: - Wordmark
-
-    static let wordmarkLine1 = "TINY TRACK"
-    static let wordmarkLine2 = "PARTY!"
-
     // MARK: - Lobby
 
     /// Hangs under the join ticket for the whole lobby — joining stays possible
     /// until the race starts.
-    static let scanPrompt = "Scan the code with your phone!"
+    static let scanPrompt = "Scan with your phone"
     /// The ticket's URL line until the room opens (`.ticket__wait`).
     static let loading = "Loading…"
     /// An unfilled seat. `ttp_ui_seat_grid_json` pads the grid with these; the
     /// padding is the model's job so three shells cannot pad differently.
     static let openSeat = "Open"
-    /// Accessibility labels for the two corner markers on a seat card. They are
-    /// mutually exclusive: the host never readies.
+    /// The line under a taken seat's name: one of the three, and the host never
+    /// readies.
     static let host = "Host"
     static let ready = "Ready"
+    static let choosingCar = "Choosing car"
     /// The cup sticker when the host picked Random rather than a cup or a track.
     static let random = "Random"
     /// The cup sticker for the World Tour: one random track per cup, raced in
     /// the cups' difficulty order. (`NAME_COPY`, `main.js`.)
     static let worldTour = "World Tour"
+    /// The same pick with no last race (`racesKey` "endless").
+    static let endlessRun = "Endless Run"
 
-    /// The corner tab on the cups shelf, carrying the couch's star total. A tab,
-    /// not a sentence: the five rows under it say what they are.
-    /// (`renderCupShelf`'s label, `lobbySeats.js`.)
-    static func cupsShelf(earned: Int, of total: Int) -> String { "Cups ★ \(earned)/\(total)" }
-    static func cupsShelfSpoken(earned: Int, of total: Int) -> String {
-        "Cups, \(earned) of \(total) stars"
-    }
+    /// The shelf's heading, and the couch's star count after its drawn star. A
+    /// locked cup's `done/need` is the same string beside a drawn padlock.
+    static let cups = "Cups"
+    static func starCount(_ earned: Int, of total: Int) -> String { "\(earned)/\(total)" }
+
     /// The shelf's star badge, spoken. Transcribed from `starRow`'s own
     /// aria-label (`shared/trackPicker.js`) rather than invented, so the
     /// television and the phones announce the same thing.
@@ -205,28 +204,39 @@ enum Copy {
 
     // MARK: - Race
 
+    /// The driver plate and name tag of a car whose player has no name.
+    static let racer = "Racer"
+    /// The 3-player panel's heading, and the place of a car that has none yet.
+    static let players = "Players"
+    static let noPlace = "–"
     /// The centred card in a player's cell the instant they cross the line. It
     /// is written ONCE and then left alone for the rest of the race.
     static let finished = "FINISHED"
     /// GO is the beat the race actually starts on, not a beat before it.
     static let go = "GO!"
-    /// The GO beat's cell on the countdown strip, which is too small for the "!".
-    static let goStep = "GO"
     /// The reconnect card's subtitle, under the dropped player's name and over
     /// their rejoin QR. It takes the same cell slot as the FINISHED card, and
     /// FINISHED wins if a car is somehow both.
     static let disconnected = "Disconnected"
+    /// The line under the QR on a dropped player's card.
+    static let scanToRejoin = "Scan to rejoin"
 
     // MARK: - Pause overlay
 
     static let paused = "Paused"
     static let continueLabel = "Continue"
-    /// Lower-case "game" here and title-case in `newGame("new_game")`: that
-    /// difference is in the shipping web copy (a pause-overlay button vs a
-    /// results-board button) and is transcribed rather than harmonised, because
-    /// harmonising it here would put this shell's screens out of step with the
-    /// web's for no gain.
+    /// The line under the heading: where the race is.
+    static func pauseTrack(cupName: String?, trackName: String) -> String {
+        [cupName, trackName].compactMap { $0 }.joined(separator: " · ")
+    }
+    /// The way out of a single race, and of a series (`showPauseTrack`).
     static let newGameLabel = "New game"
+    static let endCup = "End cup"
+
+    /// The question before a series is thrown away (`#leavecup-overlay`).
+    static let endCupTitle = "End this cup?"
+    static let endCupText = "Everyone returns to the lobby and loses this cup’s points."
+    static let cancel = "Cancel"
 
     // MARK: - Connection overlay (the display's own link)
 
@@ -242,12 +252,13 @@ enum Copy {
     /// The trailing cell of a `joining` row: a seat that arrived mid-race and
     /// races in the next one. It has no time and no points to show.
     static let nextRace = "Next race"
-    /// The intermission footer, assembled as `nextUp + trackName + startingIn +
-    /// secs + ellipsis` — three literals around two values, exactly as the web
-    /// builds it, so the sentence reads the same on both screens.
+    /// What stands in a joiner's rank column.
+    static let joinerRank = "+"
+    /// Follows the winner's name, which is its own text so a long one can be cut
+    /// without losing this.
+    static let wins = " wins!"
+    /// The intermission's caption, before the next track's name.
     static let nextUp = "Next up: "
-    static let startingIn = " · starting in "
-    static let ellipsis = "…"
     /// The tag after every AI name on the results list and the podium. Bots
     /// keep it everywhere — beating them is the story of a short-handed cup.
     static let cpu = "CPU"

@@ -204,6 +204,9 @@ test('gallery cup intermission: the race board becomes the cup table', async ({ 
   await expect(button).toHaveAccessibleName('Next race');
   const fill = button.locator('.next-race-fill');
   await expect(fill).toBeVisible();
+  await expect(button).toHaveCSS('background-color', 'rgb(18, 37, 72)');
+  await expect(button).toHaveCSS('color', 'rgb(255, 255, 255)');
+  await expect(fill).toHaveCSS('background-color', 'rgb(86, 109, 134)');
   const placement = await button.evaluate(el => {
     const range = document.createRange();
     range.selectNodeContents(el.firstChild);
@@ -269,7 +272,9 @@ test('gallery cup podium: the last race goes straight to the winner with final s
   const piece = page.locator('#results-confetti i').first();
   await expect(piece).toHaveCSS('animation-iteration-count', 'infinite');
   const start = await piece.evaluate(e => getComputedStyle(e).transform);
-  await expect.poll(() => piece.evaluate(e => getComputedStyle(e).transform)).not.toBe(start);
+  // Check in the browser. Under software rendering, a single round trip
+  // resolving the locator can take longer than the entire poll budget.
+  await expect(piece).not.toHaveCSS('transform', start, { timeout: 30000 });
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await expect(piece).toHaveCSS('animation-name', 'none');
   const centre = await page.locator('#results-feature').evaluate(el => {

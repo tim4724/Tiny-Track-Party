@@ -80,7 +80,8 @@ Nothing here diffs pixels, on purpose: a pixel gate over a Filament scene under
 software GL is a flake factory that says less than it appears to. The gates are
 **coverage, size and freshness** instead, and every baked family has one —
 `codegen-freshness` for the derived text, `bake-cues` for the cue bytes,
-`shots-manifest` for the screens, `artwork-manifest` for the brand stills.
+`shots-manifest` for the screens, `pit-pass-tv` for the TVs' PNG twins,
+`artwork-manifest` for the brand stills.
 Judging the pictures is what the galleries are for.
 
 Adding a bake means adding it to whichever manifest its family already has. A

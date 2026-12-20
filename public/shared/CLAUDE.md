@@ -69,6 +69,13 @@ need a second implementation of the sticker look.
 and enforces two rules the CSS can only state in prose: the button sink must be
 less than its drop, and chrome roles must resolve to chrome colours only.
 
+**Pit Pass is the file's `pitPass` key**: the `.pit-pass` scope's tokens, the
+colours its rules spell inline (named, each with the selector it was read from),
+the livery washes resolved per car colour, and the few numbers a shell shares.
+`tokens` stays exactly `:root`. Retyping a selector the generator names fails the
+bake loudly: point its `ROLES` table at the new one. A TV screen draws from
+`Tokens.pit` and spells no colour itself (`tests/pit-pass-tokens.test.js`).
+
 The theme itself, and which colours are vetoed, is in the root `CLAUDE.md`.
 
 ## Attribution is data, and it derives

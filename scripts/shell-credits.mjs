@@ -27,11 +27,11 @@ export const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), '..'
 
 // Credits for code the BROWSER runs and no packaged app does: the wasm
 // toolchain and the C library it links in (a shell compiles the same C++
-// natively against the platform's libc) and the in-page QR encoder (every
-// shell has a platform encoder). Matched on the title PREFIX, and a prefix that
-// matches nothing is an error rather than a silent no-op, so renaming a credit
-// cannot quietly re-add it to a TV.
-export const WEB_ONLY = ['Emscripten', 'musl', 'qrcode-generator'];
+// natively against the platform's libc), the in-page QR encoder (every
+// shell has a platform encoder), and Fredoka, which no TV screen draws. Matched on
+// the title PREFIX, and a prefix that matches nothing is an error rather than a
+// silent no-op, so renaming a credit cannot quietly re-add it to a TV.
+export const WEB_ONLY = ['Emscripten', 'musl', 'qrcode-generator', 'Fredoka'];
 
 // The canonical text of a licence that obliges NO notice, one copy per licence
 // id, so that every row on a TV board can be opened and read.
@@ -58,7 +58,6 @@ const LICENSE_TEXTS = {
 // mapping from that name to a source path is here — one entry per notice the
 // shared credits carry, and a notice with no source is an error.
 export const SHARED_NOTICES = {
-  'OFL-Fredoka.txt': 'public/assets/fonts/OFL-Fredoka.txt',
   'OFL-Nunito.txt': 'public/assets/fonts/OFL-Nunito.txt',
   'filament-LICENSE.txt': 'public/assets/licenses/filament-LICENSE.txt',
   'filament-third-party-LICENSES.txt': 'public/assets/licenses/filament-third-party-LICENSES.txt',

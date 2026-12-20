@@ -41,14 +41,21 @@ that is what the race cameras render into. Whatever the band trims is a bar — 
 rendering decision, no part of the layout scoring.
 
 **The band is a cell's rule and only a cell's.** An overview — lobby orbit,
-gallery turntable, track preview, inspector cam — takes the surface ENTIRE and
-says so with `TTP_FRAME_OVERVIEW`. The renderer cannot infer it, since one cell
+gallery turntable, track preview, inspector cam — takes the surface ENTIRE, or the
+window a shell gave it (`ttp_display_stage`, the TV lobbies': the projection keeps
+the surface's aspect, the window is only where it is drawn), and says so with
+`TTP_FRAME_OVERVIEW`. The renderer cannot infer it, since one cell
 and one overview are both `viewCount` 1. Getting it wrong letterboxes the lobby
 *and* aims its projection at a shape it is not drawn into.
 
 **Anything placing chrome wants `cellRectTopLeft`**, so the shell's chips and the
 renderer's steer bar cannot land on different grids. This bites in ordinary play,
 because the 2-player layout is stacked and gets fitted.
+
+**Three cells leave a free tile**, which a shell puts a panel on. The renderer fills it
+(`ttp_display_spare_fill`), and only where the overlay is its own pass does a divider
+reach through it: folded into the cells' passes a rule stops at their edge, so both TV
+shells draw the two missing halves. A fix here has to drop those with it.
 
 The **divider span** is the deliberate exception and stays the whole canvas, since
 a rule stopping at the picture's edge would read as a gap. **Which** edges get one

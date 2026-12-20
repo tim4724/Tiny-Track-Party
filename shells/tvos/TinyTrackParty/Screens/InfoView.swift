@@ -7,7 +7,7 @@ import SwiftUI
 /// game's, and duplicating either here would be a second copy of a legal text
 /// that has to stay correct), and an Apple TV has no browser to open them in.
 /// So the board does what the lobby ticket already does with the join link: it
-/// puts the URL on a card as a QR for the phone the player is holding, and
+/// puts the URL up as a QR for the phone the player is holding, and
 /// prints it underneath for anyone typing it.
 ///
 /// Reached only from the lobby's ⓘ, and only by the remote — no phone can push
@@ -22,110 +22,97 @@ import SwiftUI
 @MainActor
 struct InfoView: View {
 
-    /// Card metrics, as constants for the same reason `LobbyViewMetrics` is:
-    /// tvOS is always 1920x1080 POINTS whatever the box outputs. `fileprivate`
-    /// so the card below can size itself from them.
-    fileprivate static let cardWidth: CGFloat = 380
-    fileprivate static let cardPadding: CGFloat = 20
-
     var body: some View {
-        PaperStage {
-            VStack(spacing: 44) {
-                Wordmark(size: 64)
-
-                HStack(alignment: .top, spacing: 72) {
-                    LegalCard(title: Copy.privacy, url: Legal.privacyURL)
-                    LegalCard(title: Copy.imprint, url: Legal.imprintURL)
-                }
-
-                // The ONE focusable thing on this board, so the focus engine
-                // seats the remote here on arrival with nothing to arbitrate —
-                // which is also why it is drawn as the board's ACTION and not as
-                // a quiet choice: a board with a single control has no louder
-                // sibling for a quiet one to be quieter than, and a white choice
-                // read as decoration beside two white cards. Blue, like the
-                // cards' own labels.
-                NavigationLink(value: GameState.InfoRoute.licenses) {
-                    Text(Copy.licenses)
-                }
-                .buttonStyle(StickerButtonStyle(tint: Tokens.blue, size: 34))
-                // Both for the same reasons `StickerButton` states: the system
-                // focus slab is sized to the layout frame rather than the drawn
-                // face and photographs as a dark rectangle behind the board, and
-                // an unfixed tvOS button takes the whole width it is offered.
-                .focusEffectDisabled()
-                .fixedSize()
-                .accessibilityIdentifier("licenses-link")
+        VStack(spacing: 0) {
+            LegalHeader(title: Copy.info)
+            Spacer()
+            HStack(spacing: 140) {
+                LegalCode(title: Copy.privacy, url: Legal.privacyURL)
+                LegalCode(title: Copy.imprint, url: Legal.imprintURL)
             }
-            .frame(maxWidth: .infinity, maxHeight: .infinity)
-            .overlay(alignment: .bottom) { version }
+            // The ONE focusable thing on this board, so the focus engine seats
+            // the remote here on arrival with nothing to arbitrate.
+            NavigationLink(value: GameState.InfoRoute.licenses) {
+                Text(Copy.licenses)
+            }
+            .buttonStyle(PitButtonStyle(kind: .choice, size: 33.4, width: 300.7, height: 97.5))
+            // Both for the reasons `PitButton` states.
+            .focusEffectDisabled()
+            .fixedSize()
+            .accessibilityIdentifier("licenses-link")
+            .padding(.top, 64)
+            Spacer()
         }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .overlay(alignment: .bottomTrailing) { version }
+        .background(Tokens.pit.paper)
     }
 
-    /// The shipping version, quiet at the foot of the board. It is the number a
-    /// player reads back when something is wrong, and the only string here that
-    /// needs no translation.
+    /// The shipping version, as the web's welcome badge (spec-lobby 2) at a size a
+    /// sofa can read: it is the number a player reads back when something is wrong.
     @ViewBuilder
     private var version: some View {
         if let v = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String {
-            Text(v)
-                .font(Fonts.display(20, weight: .semibold))
-                .foregroundStyle(Tokens.ink3)
-                .padding(.bottom, 12)
+            PitText(v, size: 20, weight: 700, tracking: 0.4, line: nil, color: Tokens.pit.ink3)
+                .padding(.horizontal, 15)
+                .padding(.vertical, 6)
+                .background(Capsule().fill(.white))
+                .overlay { Capsule().strokeBorder(Tokens.pit.hairline, lineWidth: 2) }
         }
     }
 }
 
-/// One legal page as a paper card: its name as a label, the QR that opens it on
-/// a phone, and the URL in full underneath.
+/// One legal page: the QR that opens it on a phone in the lobby ticket's bracket
+/// frame, its name under it in the scan line's type and the URL in the join URL's
+/// (spec-lobby 5.3).
 ///
 /// Display-only, deliberately NOT focusable. There is nothing for the remote to
-/// do to a QR code, and a focusable card would put two more stops between the
+/// do to a QR code, and a focusable one would put two more stops between the
 /// board arriving and the licenses button the remote actually wants.
 @MainActor
-private struct LegalCard: View {
+private struct LegalCode: View {
     let title: String
     let url: String
-    /// Rendered once, not per body: see `qr`.
+    /// Rendered once, not per body.
     @State private var code: CGImage?
 
     var body: some View {
-        StickerCard(padding: InfoView.cardPadding) {
-            VStack(spacing: 14) {
-                StickerPill(title, tint: Tokens.blue, size: 22)
-                qr
-                // The scheme is noise to someone typing a URL off a television,
-                // and the QR carries it regardless — the same trim the lobby
-                // ticket makes on the join link.
-                Text(url.replacingOccurrences(of: "https://", with: ""))
-                    .font(Fonts.display(21, weight: .semibold))
-                    .foregroundStyle(Tokens.ink)
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.5)
-            }
+        VStack(spacing: 0) {
+            qr
+                .frame(width: 313, height: 313)
+                .frame(width: 341, height: 341)
+                .background(.white)
+                .overlay { brackets }
+            PitText(title, size: 30.7, weight: 960, tracking: -1.23, line: 1.15)
+                .padding(.top, 17.6)
+            // The scheme is noise to someone typing a URL off a television, and
+            // the QR carries it regardless, the same trim the lobby ticket makes.
+            PitText(url.replacingOccurrences(of: "https://", with: ""), size: 23.8, weight: 820,
+                    tracking: -0.83, line: 1.1, color: Tokens.pit.ink2)
+                .padding(.top, 7.3)
         }
-        .frame(width: InfoView.cardWidth)
+        .frame(width: 424)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("\(title): \(url)")
         .task(id: url) { code = QRCode.image(for: url) }
     }
 
-    /// Square whether or not Core Image produced anything, so a card that fails
-    /// to encode still holds the layout rather than collapsing around its label.
-    /// Filtered and antialiased for the same reason the lobby ticket's is: this
-    /// is a downscale, where point sampling makes a code ragged rather than
-    /// crisp (see `LobbyView.qrPanel`).
+    /// Filtered for the reason the lobby ticket's is: this is a downscale, where
+    /// point sampling makes a code ragged rather than crisp.
     @ViewBuilder
     private var qr: some View {
-        let side = InfoView.cardWidth - 2 * InfoView.cardPadding
         if let code {
-            Image(decorative: code, scale: 1)
-                .interpolation(.high)
-                .antialiased(true)
-                .resizable()
-                .frame(width: side, height: side)
+            Image(decorative: code, scale: 1).resizable().interpolation(.high)
         } else {
-            Color.clear.frame(width: side, height: side)
+            Color.clear
         }
+    }
+
+    /// The ticket's four corners, 34 long and 5 wide: one dash around each corner
+    /// of the frame, the square caps filling the corner the path starts on.
+    private var brackets: some View {
+        Rectangle().inset(by: 2.5)
+            .stroke(Tokens.pit.red, style: StrokeStyle(lineWidth: 5, lineCap: .square,
+                                                       dash: [58, 278], dashPhase: 29))
     }
 }

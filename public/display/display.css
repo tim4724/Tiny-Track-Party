@@ -553,10 +553,10 @@ html.cam-free #scene { touch-action: none; }
 .results-next b { color:var(--ink); font-size:1.24em; font-weight:1000; }
 .results-next.is-held { visibility:hidden; }
 /* The label stays centered above the fill, including on an early tap. */
-#results-newgame.is-next { background:#a6f3d4; isolation:isolate; overflow:hidden; }
+#results-newgame.is-next { isolation:isolate; overflow:hidden; }
 .next-race-fill {
   position:absolute; inset:0; z-index:-1; pointer-events:none;
-  background:var(--brand); transform-origin:left center;
+  background:var(--ink-3); transform-origin:left center;
 }
 
 /* Final cup scores. The medal field skips late arrivals, who stay in the rail. */
@@ -833,7 +833,7 @@ html.chrome-idle #corner-btns { opacity: 0; pointer-events: none; }
   display:flex; align-items:center; justify-content:center; gap:.45em; min-height:2.85rem;
 }
 .landing__action {
-  flex:none; width:5.7em; background:var(--green); color:#0c3034;
+  flex:none; width:5.7em; background:var(--ink); color:white;
   text-align:center; border-radius:.8rem;
 }
 .landing__action svg { flex:none; width:1.08em; }

@@ -1,0 +1,58 @@
+{
+  "check.png": {
+    "source": "check.svg",
+    "sha256": "984523339fe0461059604ff17c4e768c5b9851465eb12ef23e2ccb6859cde8c0"
+  },
+  "clock.png": {
+    "source": "clock.svg",
+    "sha256": "bffa6facbbbbef372ca1bab98d98c9a8bf014dccfa440ea542e3117bd9048836"
+  },
+  "crown.png": {
+    "source": "crown.svg",
+    "sha256": "8a7bea953c1b9bf1aabd2444f686e7c64ae4f7f3690312de2daacec35a65ef2d"
+  },
+  "cube.png": {
+    "source": "cube.svg",
+    "sha256": "51ac0acb8349fda29a2094eea5173fea7d4a4d1294f691ff83f2e42c0702a741"
+  },
+  "next.png": {
+    "source": "next.svg",
+    "sha256": "b0fe8574ca7ed7b82564086edb734275c70672cbc4eb48af8ea8910cf68726a1"
+  },
+  "world-tour.png": {
+    "source": "world-tour.svg",
+    "sha256": "5b0ae9a8c101c486f93c8f4d7b9ec8fdf96065291464b8412bdbd35dcfdcf7c9"
+  },
+  "random.png": {
+    "source": "random.svg",
+    "sha256": "673ac88c2df898292cd1cc720c295afb05af087cd3b629bed1b22c41910652f2"
+  },
+  "endless.png": {
+    "source": "endless.svg",
+    "sha256": "2ce7c1d67dd561ee4611b1ca4fa48a255311e222d404f0d2c0aee288ab12d099"
+  },
+  "trophy-beach.png": {
+    "source": "trophies/beach.svg",
+    "sha256": "be41e6303ac155f5ab3c1b520977d42249062e98df550e15c0d12687d08729d4"
+  },
+  "trophy-snow.png": {
+    "source": "trophies/snow.svg",
+    "sha256": "39b81beac02f21ffa605fae780dd4dc872bc33f5ab20c833f2c347951613af40"
+  },
+  "trophy-backyard.png": {
+    "source": "trophies/backyard.svg",
+    "sha256": "8e4d8a2804eca61c9cf43cf4e7e88bd8e33d0af3da0b1e693fc19cc5bbb857e5"
+  },
+  "trophy-canyon.png": {
+    "source": "trophies/canyon.svg",
+    "sha256": "a735cb1056b5c1475688e28cb9d451d5ea3bbcefd04982e103e3bc58f9deae3a"
+  },
+  "trophy-rooftop.png": {
+    "source": "trophies/rooftop.svg",
+    "sha256": "ee479124666c39c65db05e6a70b3033ca2fa068ce0945471343d8dc343568e23"
+  },
+  "confetti.json": {
+    "source": "confetti.svg",
+    "sha256": "ea97c90321416da88a05968006b2a3ab9a3ed6f987f9c2d305205b22c6ca2101"
+  }
+}

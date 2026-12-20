@@ -45,6 +45,7 @@ on:
       - 'public/assets/audio/engine_loop.*'
       - 'public/assets/audio/music/**'
       - 'public/assets/brand/**'
+      - 'public/assets/pit-pass/**'
       - 'public/assets/fonts/OFL-*'
       - 'public/shared/design-tokens.json'
       # Baked into Swift by the two generators staging runs: the scenario table
@@ -69,6 +70,7 @@ on:
       - 'public/assets/audio/engine_loop.*'
       - 'public/assets/audio/music/**'
       - 'public/assets/brand/**'
+      - 'public/assets/pit-pass/**'
       - 'public/assets/fonts/OFL-*'
       - 'public/shared/design-tokens.json'
       - 'public/shared/galleryScenarios.js'

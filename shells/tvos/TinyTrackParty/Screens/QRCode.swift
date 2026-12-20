@@ -57,11 +57,9 @@ enum QRCode {
         // whole of the scaling: an INTEGER multiple, so every module is an exact
         // block of pixels in the bitmap and no module edge lands mid-pixel here.
         //
-        // What the VIEW then does with it is a separate question and has the
-        // opposite answer: both panels are smaller than `targetPixels` and both
-        // sit on a card the sticker kit rotates, so they ask for `.high` rather
-        // than `.none`. See the note at `LobbyView.qrPanel` — point-sampling a
-        // rotated downscale is what makes a QR ragged, not what keeps it crisp.
+        // What the VIEW then does with it has the opposite answer: every panel is
+        // smaller than `targetPixels`, so they ask for `.high` rather than `.none`.
+        // See the note at `JoinTicket.code`.
         let modules = max(coded.extent.width, 1)
         let scale = max(1, (Self.targetPixels / modules).rounded(.down))
         let scaled = coded.transformed(by: CGAffineTransform(scaleX: scale, y: scale))
@@ -69,7 +67,7 @@ enum QRCode {
         // NO QUIET ZONE IS ADDED HERE, on purpose and matching the web (whose
         // `renderQR` sizes the canvas to exactly `size * cell`). The margin a
         // scanner needs is supplied by what the code is MOUNTED on: the join
-        // ticket is a white `--surface` sticker card with its own padding, and
+        // ticket is a white rail with its own margins, and
         // the reconnect card the same. Baking a border in would double it there
         // and hide the fact that a caller who drops this on a dark background
         // has a real problem to fix.

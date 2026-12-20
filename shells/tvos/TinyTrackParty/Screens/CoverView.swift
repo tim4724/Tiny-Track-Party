@@ -7,7 +7,7 @@ import SwiftUI
 /// there is the "board first, track a beat later" flash. This holds over them
 /// until it has. WHICH board owes one is `ttp_ui_cover`'s answer, arriving as
 /// `GameState.cover`; nothing here decides it, and welcome is exempt because it
-/// stands on the paper diorama rather than on the 3D.
+/// stands on paper rather than on the 3D.
 ///
 /// **NOTHING HERE MOVES, and that is a hard rule rather than a style choice.**
 /// This is a full-screen overlay over a 4K Metal surface, up at exactly the
@@ -31,11 +31,11 @@ struct CoverView: View {
     var body: some View {
         if cover == "boot" {
             ZStack {
-                // Opaque, and the app's own paper rather than a clear layer: the
+                // Opaque, and Pit Pass's own paper rather than a clear layer: the
                 // whole job is to not depend on whatever is behind it having
                 // drawn yet. It is also the launch image's own background, so a
                 // missing file degrades to the right colour rather than to black.
-                Tokens.paper.ignoresSafeArea()
+                Tokens.pit.paper.ignoresSafeArea()
                 // THE LAUNCH IMAGE ITSELF, not a live re-render of the wordmark.
                 //
                 // tvOS dismisses its launch image the instant the window is

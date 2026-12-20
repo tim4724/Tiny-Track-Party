@@ -37,6 +37,7 @@ on:
       # icon stack, which this shell never reads and `npm run bake:shelf`
       # rewrites wholesale. The seven files staged here sit directly in brand/.
       - 'public/assets/brand/*.png'
+      - 'public/assets/pit-pass/**'
       - 'public/assets/fonts/OFL-*'
       - 'public/shared/design-tokens.json'
       - 'public/display/engine/native/*.filamat'
@@ -66,6 +67,7 @@ on:
       # icon stack, which this shell never reads and `npm run bake:shelf`
       # rewrites wholesale. The seven files staged here sit directly in brand/.
       - 'public/assets/brand/*.png'
+      - 'public/assets/pit-pass/**'
       - 'public/assets/fonts/OFL-*'
       - 'public/shared/design-tokens.json'
       - 'public/display/engine/native/*.filamat'

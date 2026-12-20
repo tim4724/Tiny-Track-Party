@@ -352,10 +352,11 @@ identically (both are commented where they bite, in `TtpRendererBakes.cpp`):
    spot. The close walk takes the kit's own counters (the 4000 flag, the
    attempt, the cap) and answers `set-link`: you owe a full-screen connection
    overlay over EVERYTHING, the boot cover included, whose RECONNECT control
-   calls `ttp_net_reconnect_json` and takes focus when it appears (nothing else
-   on the glass is focusable then). While performing `set-link`, re-ask the
-   auto-pause rule — a link that is down freezes a live race through the same
-   seam a dropped roster does. The three shipped overlays are `#link-overlay`,
+   calls `ttp_net_reconnect_json` and takes focus when it appears. The overlay HOLDS
+   the focus with or without that control, so no board under it takes a press, Back
+   still works, and the board gets the focus back when it goes. While performing
+   `set-link`, re-ask the auto-pause rule — a link that is down freezes a live race
+   through the same seam a dropped roster does. The three shipped overlays are `#link-overlay`,
    `LinkOverlay.swift` and `LinkOverlay.kt`.
 7. **The audio device.** A player over the command stream. The cue palette is
    pre-baked (`public/assets/audio/cues/` — WAVs plus a manifest carrying each
@@ -434,10 +435,13 @@ identically (both are commented where they bite, in `TtpRendererBakes.cpp`):
 13. **WHEN the scene is built.** A build blocks the thread long enough to be
     seen, and a cup's chained start (`advance`) builds the circuit its merged
     `track-change` named at the launch's `reset-scene-cars` — so a shell that
-    meshes only there pays the whole build at the start. Mesh it when the
-    intermission arms instead: the results board is opaque enough to hide the
-    swap, and the field the launch will build is a pure function of the
-    connected humans, so the prepared scene is the one it wants. The web
+    meshes only there pays the whole build at the start. The TV shells mesh
+    the next circuit once the standings have settled. The opaque board hides
+    the swap. The launch still builds the field with the latest roster.
+    For START and Next race, `sceneReady` on TV means that the display can
+    build a field. Requiring a successful previous build would strand the
+    cup after one failure, since the intermission timer fires only once.
+    `ttp_race_prepare_next_live_json` names the circuit, or none. The web
     reference is `prepareNextTrack()` in `public/display/main.js` plus
     `Stage.prepare`/`rebuild`, and `tests/e2e/cup-series.spec.js` pins it.
     In the LOBBY a preview that moves to another track asks
@@ -604,27 +608,42 @@ is a real item, not a simplification. A row leaves it two ways — a shell does
 the work, or the work is decided against and moves to **Decided, not owed**
 below.
 
-- **Meshing the next circuit at the intermission** (item 13) — NEITHER TV shell
-  does it: both build the next circuit at the launch's `reset-scene-cars`, so a
-  cup's chained start pays the whole build after the board comes down, before
-  the gated countdown. The web reference is `prepareNextTrack()` plus
-  `Stage.prepare`; there is no `prepare` call anywhere in either shell. On
-  Android's GPU a build is seconds, which makes it the most visible item here.
+Nothing is on it: both draw the web's Pit Pass screens, and both mesh a cup's
+next circuit under the settled board (item 13).
+
+### Owed by the web
+
+The engine answers these for a TV, and the web still decides them in its own JS,
+which is pinned to the C++ by a test rather than replaced by it: where a name tag's
+badge sits (`ttp_display_name_tags_placed`), the minimap's dots
+(`ttp_display_map_step`), the free tile of a three-player grid
+(`ttp_display_spare_rect`), which circuit to mesh next
+(`ttp_race_prepare_next_live_json`) and the cup shelf's marked row
+(`ttp_ui_shelf_mark_room_json`). Its lobby also renders the whole canvas behind the
+rail and the dock, where a TV renders the window alone (`ttp_display_stage`).
 
 ### Decided, not owed
 
-Two web looks a TV shell will notice it lacks. Neither is coming; do not
-re-open them as work.
+Where a TV differs from the web on purpose. None of it is coming; do not re-open it
+as work.
 
-- **The frost's blur** (Android). Every full-screen layer is the frost colour
-  with NO blur, laid a touch thicker than the token to make up for it, and that
-  IS the look. Compose cannot reach the picture it would blur — the frozen race
-  is a SurfaceView composited by SurfaceFlinger in a layer BELOW the app window —
-  so what is left is a whole-window blur toggled per board (API 31+, and off
-  outright on low-end boxes) or a renderer pass, and neither earns its cost on
-  the box this shell is built for (the user's call: no blur in any form). The
-  mechanism is the durable half and lives in `shells/androidtv/CLAUDE.md`
-  (Look).
+- **What stands still on Android TV.** The web's motion costs a window layer per
+  frame there, so the stars, the confetti and the countdown's numeral stand still,
+  nothing slaps in, "Next race" fills in steps, and no surface has a blur or a
+  shadow. The set and its reasons are in `shells/androidtv/CLAUDE.md` (Look). The
+  Apple TV moves all of it except the cars' turntables, which are pictures on both,
+  and stops what the web stops under Reduce Motion.
+- **The safe zone.** Chrome over the 3D and the lobby's corner key keep the web's own
+  overscan margin (`--safe-frac-x/y`). The legal boards stand on the Apple TV's system
+  safe area on both TVs, which is further in.
+- **The standings list keeps its full height.** The web shortens it only to clear its
+  corner controls, and neither TV has any on that board.
+- **The legal boards' own layout.** They are one column a remote can walk, every row
+  opens a text, and privacy and imprint are QR codes (item 16): a television follows
+  no link.
+- **FOCUS is drawn always.** The remote has no pointer, so the focused control wears a
+  navy ring on both TVs. A gap separates it from navy actions. The web uses
+  `:focus-visible`.
 - **The scene's edge vignette** — WEB-ONLY, permanently, and that is a
   CROSS-SHELL decision: neither TV shell builds one. It is a DOM effect
   (`#scene::after` in `public/display/display.css`, one radial gradient over the

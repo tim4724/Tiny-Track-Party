@@ -1209,6 +1209,90 @@ handling, a four-player Driftwood smoke test on the Streamer averaged
   improvement over 52 simulated tilt reversals. The controller and
   Android receiver are unchanged.
 
+## Pit Pass on the Streamer, 2026-12-19/20
+
+Vulkan, lite, tidepool, pinned, 45 s races, three runs an arm, interleaved
+installs; medians. Old is `6618b8dd`, the last build before Pit Pass, new is
+`f5d6fc5d`.
+
+| | 3P 1080, old | new | 4P 720, old | new |
+|---|---|---|---|---|
+| mean fps | 59.2 | 58.8 | 60.0 | 60.0 |
+| skips/s | 0.76 | 1.18 | 0 | 0 |
+| GPU p50 | 13.17 ms | 13.23 | 9.95 | 10.18 |
+| frame callback p95 | 4.5 ms | 4.8 | 5.1 | 5.2 |
+
+So the UI costs a race next to nothing. The 3P skips overlap between the arms
+(0.53-0.87 against 0.76-1.27), and the 0.3 ms of callback is the panel's HUD tick.
+
+**A covered board costs almost nothing** (`6dbb04e0`, 4P, under settled
+standings and the podium, where the old UI went on drawing the race): main plus
+Filament thread 610-780 ms of CPU a second before, 52-62 after, and no presents.
+The lobby at 1080 went from 14.4 to 10.1 ms of GPU, for its smaller window.
+
+**Memory depends on the road taken** (PSS, one real party of two phones an arm):
+4 to 29 MB under the old UI in the lobby and the races, 26 MB over it under a
+board. A scripted 4P cup (`session`, three runs an arm) instead ends 60 MB over it
+on the podium and 54 MB in the lobby after. Why the two differ is not known.
+
+**Covers, 4P**, how long each stands:
+
+| | Pit Pass |
+|---|---|
+| START | 0.66 s |
+| Next race the moment the board is up, three circuits | 0.69-0.85 s |
+| Next race with the circuit prepared | 0.28-0.35 s |
+
+The old UI had no cover for the next race. Its picture stood frozen for the build
+(0.4 s), and its first beat came 0.84-0.91 s after the press; now 0.89-1.03 s
+early and 0.46-0.54 s prepared.
+
+**What the covers taught** (the rules are in `shells/androidtv/CLAUDE.md`,
+"Changing the scene"):
+
+- A gate that wants presents in a ROW never lifts on this box: four cells at 1080
+  decline a tick now and then, so it waited out its timeout. `still_gate.h`
+  forgives a missed tick, not a stall.
+- Home and back makes a new surface, black until about 0.6 s after its build
+  (1.2-1.6 s after the return). A race built bare there ran its countdown over the
+  black. It now waits under paper (`3541b0ec`): ten returns, Home 0 to 7000 ms after
+  START's cover went up, all uncovered 29-48 ms after the paint.
+
+## The three-player panel and the covers on the Fire TV Stick, 2026-12-19
+
+Stick, GL, lite, tidepool, 3P pinned at 540, 45 s races, interleaved installs;
+mean fps per run. Old is `6618b8dd`, the last build before Pit Pass.
+
+| arm | mean fps |
+|---|---|
+| old UI | 56.9-57.8 (seven runs) |
+| Pit Pass, the panel in retained layers | 55.4-56.7 (nine runs) |
+| ... no dot step and no redraw | 55.6, 56.6 |
+| ... dots stepped, never redrawn | 56.2, 56.8 |
+| ... dots every second tick | 56.2, 56.7 |
+| ... no panel at all | 57.0, 57.3 |
+| ... opaque but still a layer, not erased | 55.9-56.4 |
+| opaque pictures, no layer, not erased (shipped) | 56.5, 57.0, 57.0 |
+
+The panel's price is that it STANDS there: about 0.34 MP erased and blended back
+in every window frame. The dots' steps cost 0.4 ms of a HUD tick (p95 `slow`
+1.4 to 1.8) and no frames. 4P is unmoved (49.9 old, 50.2 new).
+
+**Covers, 4P, from the press to the picture** (the heaviest build of each cup by
+the scene-build log, plus tidepool):
+
+| | old UI | Pit Pass |
+|---|---|---|
+| START, the lobby on another circuit | 3.2-3.3 s | 2.6-3.3 s |
+| Next race the moment the board is up | 2.5-3.2 s | 2.2-3.2 s |
+| Next race by the timer, circuit prepared | not run | 1.0-1.9 s after the hold |
+
+Nearly all of it is the GPU reaching the first picture of a new track: painted
+1.8-3.1 s after the hold, then 0.1 s for the gate's run. So the 3 s timeout used to
+fall on the paint itself, and uncovered a scene not yet painted on 2 of 15 early
+presses (1 of 9 in the old UI); since `still_gate.h` waits for the paint, 0 of 24,
+the latest at 3.10 s.
+
 ## Earlier intermediate resolution tests
 
 **An intermediate rung for one and three players** (the user's call: the

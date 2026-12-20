@@ -158,7 +158,14 @@ extension GameCoordinator {
         // faster than it has to.
         display.onFrame = { [weak self] dt in self?.frame(dt) }
         display.onSlowTick = { [weak self] in self?.slowTick() }
-        display.onStill = { [weak self] up in self?.state.stillUp = up }
+        display.onStill = { [weak self] lift in
+            // The race chrome appears as its cover goes, so it needs its cells now:
+            // the poll may have to wait 160 ms for its next turn.
+            if lift == nil { self?.slowTick() }
+            self?.state.coverLift = lift
+        }
+        display.boardUp = { [weak self] in self?.state.screen == .race && self?.state.results != nil }
+        display.prepared = { [weak self] in self?.prepared ?? false }
         // Fires once, when a built scene first reaches the panel. At boot the
         // preview pick lands long before the pixels do, so without this nothing
         // ever asks the backdrop question again and the paper would stay up for
@@ -192,7 +199,9 @@ extension GameCoordinator {
             // itself. Skipping the update while it waits costs nothing — the
             // countdown holds the cars anyway, so this only extends the pose
             // they were already in.
-            guard releaseCountdown() else { audio.frame(nowMs: nowMs()); return }
+            // A cover has its own deadline. Even a launch past the countdown's
+            // warm-up cap must wait for the viewer to see the grid.
+            guard !state.stillUp, releaseCountdown() else { audio.frame(nowMs: nowMs()); return }
             // THE CURTAIN CALL: a finished race does not freeze behind its
             // board. Every car is home and drives its own victory lap, muted
             // and raising nothing, until the next race or the lobby takes the
@@ -352,6 +361,9 @@ extension GameCoordinator {
         // Nearly every tick repaints what is already up (a place or a lap moves
         // a few times a lap), so only a change is published.
         if cells != state.cells { state.cells = cells }
+        let spare = display.spareRect()
+        if spare != state.spareRect { state.spareRect = spare }
+        if spare != nil { display.stepMap() }
     }
 
     /// Relight a (re)joining phone's held item, once.

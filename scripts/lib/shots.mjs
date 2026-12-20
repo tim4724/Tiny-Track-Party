@@ -9,8 +9,13 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { execFileSync } from 'node:child_process';
+import { parseArgs } from 'node:util';
 
 import { STORE_SHOT } from '../../public/shared/galleryScenarios.js';
+
+// For everything the capture scripts spawn: under a decimal-comma locale a tool
+// writes `0,5`, which `sleep` and ffmpeg refuse.
+process.env.LC_ALL = 'C';
 
 export const MANIFEST_REL = 'public/assets/shots/manifest.json';
 
@@ -62,6 +67,84 @@ export function mergeShots(root, platform, entries) {
   }
   const keep = manifest.shots.filter((s) => !replaced.includes(s));
   writeManifest(root, { ...manifest, shots: [...keep, ...entries] });
+}
+
+// A misspelled or missing --out must never turn a proof run into an update
+// of the tracked gallery. Accept both --out dir and --out=dir on all cameras.
+export function shotArgs(platform, argv = process.argv.slice(2)) {
+  const value = { type: 'string' }, flag = { type: 'boolean' };
+  const camera = {
+    web: { width: value, height: value, players: value, settle: value, headed: flag },
+    androidtv: { emu: flag, serial: value, timeout: value, store: flag },
+    tvos: { sim: flag, device: value, verbose: flag, store: flag }
+  };
+  const { values } = parseArgs({ args: argv, options: {
+    only: value, out: value, outWidth: value, ...camera[platform]
+  } });
+  for (const [key, v] of Object.entries(values)) {
+    if (typeof v === 'string' && !v.trim()) throw new Error(`--${key} needs a value`);
+  }
+  // An explicit AVD needs the same capture settings and gallery label as an
+  // auto-selected one. Never apply the emulator's GL override to a TV box.
+  if (platform === 'androidtv' && values.serial) {
+    const emulator = values.serial.startsWith('emulator-');
+    if (values.emu && !emulator) throw new Error('--emu needs an emulator serial');
+    values.emu = emulator;
+  }
+  return values;
+}
+
+export function selectShots(captured, { only }) {
+  if (only === undefined) return captured;
+  const ids = only.split(',').map(id => id.trim());
+  const unknown = ids.filter(id => !captured.some(s => s.id === id));
+  if (unknown.length) {
+    throw new Error(`--only names no such scenario: ${unknown.join(', ')}\n`
+      + `  known: ${captured.map((s) => s.id).join(', ')}`);
+  }
+  return captured.filter(s => ids.includes(s.id));
+}
+
+// A TV store card is the store listing. Only re-take it with --store.
+export function tvScenarios(captured, args) {
+  const picked = selectShots(captured, args);
+  const store = args.store ? [] : picked.filter((s) => s.store);
+  if (store.length) {
+    const what = `store cards (${store.map((s) => s.id).join(', ')}): their shots are the store listing, `
+      + 'pass --store to re-take them';
+    if (args.only) throw new Error(`refusing ${what}`);
+    console.log(`==> skipping ${what}`);
+  }
+  return picked.filter((s) => !store.includes(s));
+}
+
+/**
+ * `--out <dir>`: proof shots. A lossless 1920x1080 `<id>.png` per card in that
+ * directory, and no tracked file touched. Null without the flag.
+ */
+export function proofDir(args) {
+  if (args.out === undefined) return null;
+  if (typeof args.out !== 'string') throw new Error('--out needs a directory');
+  const dir = path.resolve(args.out);
+  fs.mkdirSync(dir, { recursive: true });
+  return dir;
+}
+
+/** One device PNG into a proof directory; a 4K one is box-filtered by 2. */
+export function writeProof(dir, scenario, src) {
+  const dest = path.join(dir, `${scenario.id}.png`);
+  const png = fs.readFileSync(src);
+  const size = `${png.readUInt32BE(16)}x${png.readUInt32BE(20)}`;   // the IHDR chunk
+  if (size === '1920x1080') {
+    fs.writeFileSync(dest, png);
+  } else if (size === '3840x2160') {
+    execFileSync('python3', ['-c',
+      'import sys;from PIL import Image;'
+      + 'Image.open(sys.argv[1]).convert("RGB").reduce(2).save(sys.argv[2])', src, dest]);
+  } else {
+    throw new Error(`${scenario.id}: a proof shot is 1920x1080 or 3840x2160, this one is ${size}`);
+  }
+  console.log(`  ${scenario.id.padEnd(18)} -> ${dest}`);
 }
 
 /** The shot's filename: a store card is STORE_SHOT's format, everything else WebP. */

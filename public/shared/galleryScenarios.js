@@ -39,6 +39,19 @@ export const GALLERY_SCENARIOS = [
     id: 'lobby-random', key: 'lobby', title: 'Lobby (random picked)',
     hostVariant: true, animated: true, params: { picked: 'random', track: 'powder' }
   },
+  // The lobby's other states. The TVs match on `id` and are handed only track,
+  // players, seed and hold, so a param beyond those is decided per id in each TV
+  // harness too. That holds for every card below.
+  { id: 'lobby-joined', key: 'lobby', title: 'Lobby (nothing picked)', hostVariant: true, animated: true,
+    params: { players: 4, track: 'tidepool' } },
+  { id: 'lobby-duo', key: 'lobby', title: 'Lobby (two players, the second hosts)', animated: true,
+    params: { players: 2, host: 1, picked: 'cup', track: 'powder' } },
+  { id: 'lobby-track', key: 'lobby', title: 'Lobby (track picked)', hostVariant: true, animated: true,
+    params: { picked: 'track', track: 'cove' } },
+  { id: 'lobby-endless', key: 'lobby', title: 'Lobby (endless picked)', hostVariant: true, animated: true,
+    params: { picked: 'endless', track: 'tidepool' } },
+  { id: 'lobby-seats', key: 'lobby', title: 'Lobby (every seat state)', animated: true,
+    params: { players: 4, seats: 'mixed', picked: 'cup', track: 'tidepool' } },
   // MOTION IS THE SIM, and `animated` is the entry that declares it: a live
   // scene that would otherwise render forever, so the live gallery's preview
   // becomes a play/pause surface over window.__preview and idles on one held
@@ -57,8 +70,30 @@ export const GALLERY_SCENARIOS = [
   // on a slow machine; a race that never steps never clears it.
   { id: 'countdown', key: 'countdown', title: 'Countdown', store: 7,
     params: { track: 'powder', seed: 1 }, hold: { simMs: 0 } },
+  // The card per split, and `countdown-4p` is the store card above as a gallery
+  // shot: the TVs' store pictures are not re-shot with the rest.
+  { id: 'countdown-1p', key: 'countdown', title: 'Countdown (one player)',
+    params: { track: 'tidepool', players: 1, seed: 1 }, hold: { simMs: 0 } },
+  { id: 'countdown-2p', key: 'countdown', title: 'Countdown (two players)',
+    params: { track: 'tidepool', players: 2, seed: 1 }, hold: { simMs: 0 } },
+  { id: 'countdown-3p', key: 'countdown', title: 'Countdown (three players)',
+    params: { track: 'tidepool', players: 3, seed: 1 }, hold: { simMs: 0 } },
+  { id: 'countdown-4p', key: 'countdown', title: 'Countdown (four players)',
+    params: { track: 'powder', players: 4, seed: 1 }, hold: { simMs: 0 } },
+  { id: 'countdown-final', key: 'countdown', title: 'Countdown (final race)',
+    params: { track: 'riptide', players: 4, seed: 1 }, hold: { simMs: 0 } },
+  { id: 'countdown-go', key: 'countdown', title: 'Countdown (GO)',
+    params: { track: 'tidepool', players: 4, seed: 1, beat: 'go' }, hold: { simMs: 0 } },
   { id: 'racing', key: 'racing', title: 'Race', animated: true,
     params: { track: 'tidepool', seed: 1 }, hold: { simMs: 5000 } },
+  // The HUD per split. Ribbon crosses itself, so the map panel of a three-player
+  // race has a crossing to draw.
+  { id: 'race-1p', key: 'racing', title: 'Race (one player)', animated: true,
+    params: { track: 'tidepool', players: 1, seed: 1 }, hold: { simMs: 21500 } },
+  { id: 'race-2p', key: 'racing', title: 'Race (two players)', animated: true,
+    params: { track: 'tidepool', players: 2, seed: 1 }, hold: { simMs: 21500 } },
+  { id: 'race-3p', key: 'racing', title: 'Race (three players)', animated: true,
+    params: { track: 'ribbon', players: 3, seed: 1 }, hold: { simMs: 15000 } },
   // Deck-decal check: hairpins force scrub skids and the pads sit on the racing
   // line, so one card shows every road-shader decal (contact shadows, boost
   // aura, rubber) accumulating under driving cars on a bendy road.
@@ -159,6 +194,13 @@ export const GALLERY_SCENARIOS = [
   { id: 'monster', key: 'racing', title: 'Monster truck', animated: true, store: 8,
     params: { track: 'driftwood', players: 4, seed: 1 },
     hold: { simMs: 12000, trailMs: 1500, item: 'monster' } },
+  // The same two moments as gallery shots, for the item slots (as `countdown-4p`).
+  { id: 'hud-rocket', key: 'racing', title: 'Item slots (rocket)', animated: true,
+    params: { track: 'tangle', players: 4, seed: 1 },
+    hold: { simMs: 35850, trailMs: 60, item: 'rocket' } },
+  { id: 'hud-monster', key: 'racing', title: 'Item slots (monster truck)', animated: true,
+    params: { track: 'driftwood', players: 4, seed: 1 },
+    hold: { simMs: 12000, trailMs: 1500, item: 'monster' } },
   // No bot holds the ITEM button, so the held banana is STAGED (ttp/shot_hold.h),
   // twice over. The live card runs the banana showcase: every few seconds the
   // player with the nearest car behind holds one, then drops it. A capture takes
@@ -190,6 +232,10 @@ export const GALLERY_SCENARIOS = [
   // (90 or 160 steps of 33 ms), so its fixed steps reach them.
   { id: 'paused', key: 'paused', title: 'Paused', params: { track: 'tidepool', seed: 1 },
     hold: { simMs: 2900 } },
+  { id: 'paused-1p', key: 'paused', title: 'Paused (one player)',
+    params: { track: 'tidepool', players: 1, seed: 1 }, hold: { simMs: 2900 } },
+  { id: 'paused-3p', key: 'paused', title: 'Paused (three players)',
+    params: { track: 'tidepool', players: 3, seed: 1 }, hold: { simMs: 2900 } },
   // THE DISPLAY'S OWN LINK, over the empty lobby: the two states of the
   // connection overlay (the `set-link` effect). `reconnecting` is the kit's
   // counter mid-backoff; `disconnected` is the spent budget with the one
@@ -205,8 +251,16 @@ export const GALLERY_SCENARIOS = [
     hold: { simMs: 2900 } },
   { id: 'reconnect-solo', key: 'reconnect', title: 'Reconnect (one player)',
     params: { players: 1, track: 'tidepool', seed: 1 }, hold: { simMs: 2900 } },
+  { id: 'reconnect-2p', key: 'reconnect', title: 'Reconnect (two players)',
+    params: { players: 2, track: 'tidepool', seed: 1 }, hold: { simMs: 2900 } },
+  { id: 'reconnect-3p', key: 'reconnect', title: 'Reconnect (three players)',
+    params: { players: 3, track: 'tidepool', seed: 1 }, hold: { simMs: 2900 } },
   { id: 'finished', key: 'finished', title: 'Player finished', params: { track: 'tidepool', seed: 1 },
     hold: { simMs: 5200 } },
+  { id: 'finished-1p', key: 'finished', title: 'Player finished (one player)',
+    params: { track: 'tidepool', players: 1, seed: 1 }, hold: { simMs: 5200 } },
+  { id: 'finished-3p', key: 'finished', title: 'Player finished (three players)',
+    params: { track: 'tidepool', players: 3, seed: 1 }, hold: { simMs: 5200 } },
   // `settleMs` — WHICH MOMENT of a still card is the card. A capture waits this
   // long after the screen stands up before it shoots, and the three board cards
   // are the only ones that want a later one: a cup board is TWO PHASES, and its
@@ -225,6 +279,28 @@ export const GALLERY_SCENARIOS = [
   // of it is a picture of whichever beat the shutter caught.
   { id: 'chain', key: 'chain', title: 'Full cup · welcome to podium', animated: true, liveOnly: true },
   { id: 'podium', key: 'podium', title: 'Cup podium', settleMs: 5200, params: { track: 'tidepool', seed: 1 } },
+  // A board carried by the CPU fill, and the race times a cup board opens on.
+  { id: 'results-1p', key: 'results', title: 'Results (one player)', settleMs: 1200,
+    params: { track: 'tidepool', players: 1, seed: 1 } },
+  { id: 'intermission-1p', key: 'intermission', title: 'Cup intermission (one player)', settleMs: 5200,
+    params: { track: 'tidepool', players: 1, seed: 1 } },
+  { id: 'podium-1p', key: 'podium', title: 'Cup podium (one player)', settleMs: 5200,
+    params: { track: 'tidepool', players: 1, seed: 1 } },
+  { id: 'intermission-times', key: 'intermission', title: 'Cup race times', settleMs: 900,
+    params: { track: 'tidepool', players: 4, seed: 1 } },
+  { id: 'final-times', key: 'podium', title: 'Final race times', settleMs: 900,
+    params: { track: 'tidepool', players: 4, seed: 1 } },
+  // The states a race that went well never shows. `board` is the engine's own
+  // fabrication kind (ttp/preview.h), and each card is named after its kind.
+  { id: 'results-dnf', key: 'results', title: 'Results (two did not finish)', settleMs: 1200,
+    params: { track: 'tidepool', players: 4, seed: 1, board: 'results-dnf' } },
+  { id: 'intermission-joiner', key: 'intermission', title: 'Cup intermission (a late joiner)', settleMs: 5200,
+    params: { track: 'tidepool', players: 4, seed: 1, board: 'intermission-joiner' } },
+  { id: 'intermission-endless', key: 'intermission', title: 'Endless intermission', settleMs: 5200,
+    params: { track: 'tidepool', players: 4, seed: 1, board: 'intermission-endless' } },
+  { id: 'podium-crowded', key: 'podium', title: 'Cup podium (crowded)', settleMs: 5200,
+    params: { track: 'tidepool', players: 4, seed: 1, board: 'podium-crowded' } },
+  { id: 'boot-cover', key: 'cover', title: 'Boot cover' },
   // THE INFO BRANCH: the two boards behind the lobby's ⓘ on both TVs. Neither
   // is a screen the WEB DISPLAY has. Its legal links sit in the welcome board's
   // footer, which the `welcome` card already carries, so `info` is `tvOnly`:
@@ -234,7 +310,11 @@ export const GALLERY_SCENARIOS = [
   // harness key. Neither runs the sim, and neither is a card on the LIVE
   // gallery, which mounts the display page and nothing else.
   { id: 'info', title: 'Info board', tvOnly: true },
-  { id: 'licenses', title: 'Licenses', page: '/licenses.html' }
+  { id: 'licenses', title: 'Licenses', page: '/licenses.html' },
+  { id: 'license-text', title: 'License text', tvOnly: true },
+  // Not a screen: the type every screen is set in, to hold a TV's text metrics
+  // against the browser's.
+  { id: 'type-proof', title: 'Type proof', page: '/gallery-type-proof.html' }
 ];
 
 // The scenarios a CAMERA sees, which is every screen minus the instruments.

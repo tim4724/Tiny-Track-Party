@@ -220,17 +220,18 @@ fun UnboundedContent() {
  * Hands this node's bounds to [WindowErase] while it is attached. Placed right
  * after a retained layer, so the bounds are the whole layer, padding included.
  * Unclipped: the padding hangs outside the parent on purpose.
+ *
+ * [opaque] content covers its own last frame, so nothing is erased under it: only
+ * its coming, moving and going are told.
  */
-fun Modifier.erasedBounds(): Modifier = this then ErasedBoundsElement
+fun Modifier.erasedBounds(opaque: Boolean): Modifier = this then ErasedBoundsElement(opaque)
 
-private object ErasedBoundsElement : ModifierNodeElement<ErasedBoundsNode>() {
-    override fun create() = ErasedBoundsNode()
+private data class ErasedBoundsElement(val opaque: Boolean) : ModifierNodeElement<ErasedBoundsNode>() {
+    override fun create() = ErasedBoundsNode(opaque)
     override fun update(node: ErasedBoundsNode) {}
-    override fun hashCode() = 0
-    override fun equals(other: Any?) = other === this
 }
 
-private class ErasedBoundsNode : Modifier.Node(), GlobalPositionAwareModifierNode {
+private class ErasedBoundsNode(private val opaque: Boolean) : Modifier.Node(), GlobalPositionAwareModifierNode {
     private val rect = Rect()
     private var placed = false
 
@@ -242,13 +243,13 @@ private class ErasedBoundsNode : Modifier.Node(), GlobalPositionAwareModifierNod
         val b = ceil(box.bottom).toInt() + WindowErase.MARGIN
         if (placed && rect.left == l && rect.top == t && rect.right == r && rect.bottom == b) return
         rect.set(l, t, r, b)
-        if (!placed) WindowErase.attach(rect)
+        if (!placed && !opaque) WindowErase.attach(rect)
         placed = true
         WindowErase.changed()
     }
 
     override fun onDetach() {
-        if (placed) WindowErase.detach(rect)
+        if (placed) if (opaque) WindowErase.changed() else WindowErase.detach(rect)
         placed = false
     }
 }

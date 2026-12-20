@@ -167,5 +167,33 @@ std::vector<NameTag> nameTags(const TtpFrameInput& f, const float* pictures, con
                               const NameTagSize* sizes, const NameTagDeck& deck,
                               std::vector<NameTagCover>& cover);
 
+// THE STICKER INSIDE ITS CELL. nameTags answers where a car's roof is; a sticker
+// centred there runs under the cell's corner instruments and off its edge, and
+// two cars abreast cover each other's names. The numbers are the web's
+// (public/display/Stage.js, _paintNameTags and spaceNameTags), which still lays
+// its own out: tests/e2e/tv-seams.spec.js holds the two together.
+//
+// The instruments, as shares of the surface's WIDTH off the cell's safe corner,
+// because that is what the shells size them by: a tag keeps under the top strip
+// all along it, and under the item slot as far in as the slot reaches.
+constexpr float NAME_TAG_KEEP_TOP = 0.04f;
+constexpr float NAME_TAG_KEEP_SLOT_W = 0.083f, NAME_TAG_KEEP_SLOT_H = 0.118f;
+// The sticker is skewed: each side hangs this share of its height past the box,
+// and two of them need the second share between them.
+constexpr float NAME_TAG_SKEW_SIDE = 0.12f, NAME_TAG_SKEW_PAIR = 0.2f;
+// How far the sticker may slide off its pointer, as a share of its own width.
+constexpr float NAME_TAG_SHIFT_LIMIT = 0.28f;
+
+struct PlacedNameTag : NameTag {
+    float shift;  // the sticker's slide, a fraction of the surface's width
+};
+
+// `tags` as nameTags gave them, laid out. `cells` is ttp_display_cell_rects'
+// answer, 8 floats a cell, `sizes` one sticker per car, `aspect` the surface's
+// height over its width. A tag under the instruments or with no room left is
+// dropped; one running out of room fades first.
+std::vector<PlacedNameTag> placeNameTagBadges(const std::vector<NameTag>& tags, const float* cells,
+                                              const std::vector<NameTagSize>& sizes, float aspect);
+
 }  // namespace rt
 }  // namespace ttp

@@ -46,6 +46,53 @@ const boxes = (page, sel) => page.$$eval(sel, (els) => els.map((e) => {
   return { top: r.top, bottom: r.bottom, left: r.left, right: r.right };
 }));
 
+test('pause and cup controls are at least 44px tall and clear of the screen cutout', async ({ page }) => {
+  const cdp = await page.context().newCDPSession(page);
+  for (const [scenario, selector] of [
+    ['paused', '#pause-overlay button'],
+    ['intermission', '#result-foot button'],
+    ['leave-cup', '#leavecup-overlay button']
+  ]) {
+    await page.goto(`/controller/index.html?scenario=${scenario}`);
+    await expect(page.locator(selector).first()).toBeVisible();
+    await page.evaluate(() => document.fonts.ready);
+    for (const [width, height, inset, bottom] of [[653, 232, 0, 24], [568, 270, 0, 0], [852, 310, 59, 21]]) {
+      await page.setViewportSize({ width, height });
+      await cdp.send('Emulation.setSafeAreaInsetsOverride', { insets: { left: inset, right: inset, top: 0, bottom } });
+      const buttons = await boxes(page, selector);
+      expect(buttons).toHaveLength(scenario === 'paused' ? 3 : 2);
+      for (const b of buttons) {
+        expect(b.left, scenario).toBeGreaterThanOrEqual(inset);
+        expect(b.right, scenario).toBeLessThanOrEqual(width - inset);
+        expect(b.top, scenario).toBeGreaterThanOrEqual(0);
+        expect(b.bottom, scenario).toBeLessThanOrEqual(height - bottom);
+        expect(b.bottom - b.top, scenario).toBeGreaterThanOrEqual(44);
+      }
+      if (scenario === 'intermission') {
+        expect(buttons[1].right).toBeLessThan((await boxes(page, '#result-next'))[0].left);
+      }
+    }
+  }
+});
+
+test('tilt recovery keeps both actions aligned and in reach', async ({ page }) => {
+  await page.goto('/controller/index.html?scenario=motion-blocked');
+  await expect(page.locator('#motion-overlay')).toBeVisible();
+  await page.evaluate(() => document.fonts.ready);
+  const buttons = page.locator('.motion-options button');
+  const card = page.locator('#motion-overlay .motion-card');
+  for (const vp of [...LOBBY, { width: 844, height: 390 }]) {
+    await page.setViewportSize(vp);
+    await expect(buttons.nth(0)).toBeInViewport({ ratio: 1 });
+    await expect(buttons.nth(1)).toBeInViewport({ ratio: 1 });
+    const [left, right] = await boxes(page, '.motion-options button');
+    expect(left.top).toBeCloseTo(right.top, 0);
+    expect(left.bottom).toBeCloseTo(right.bottom, 0);
+    expect(left.bottom - left.top).toBeGreaterThanOrEqual(44);
+    expect(await card.evaluate(el => el.scrollHeight - el.clientHeight)).toBeLessThanOrEqual(1);
+  }
+});
+
 for (const vp of LOBBY) {
   const at = `${vp.width}x${vp.height}`;
 

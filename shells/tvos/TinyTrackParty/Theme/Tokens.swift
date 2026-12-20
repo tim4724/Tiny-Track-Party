@@ -1,8 +1,7 @@
 import SwiftUI
 import UIKit
 
-/// The "Toy Box" palette, read at boot from the SAME file the web's CSS is
-/// baked to.
+/// The palette, read at boot from the SAME file the web's CSS is baked to.
 ///
 /// `public/shared/theme.css` is the authored source of the look;
 /// `scripts/gen-design-tokens.mjs` bakes its `:root` block to
@@ -14,10 +13,8 @@ import UIKit
 /// source that nothing in the tree watches, and the tokens do move.
 ///
 /// So: **no colour that exists in `design-tokens.json` may be spelled again in
-/// Swift.** The few hexes that legitimately are hardcoded in this shell live in
-/// `Sticker.swift` (the paper stage's sky and hills, the label ink), and they
-/// are hardcoded because they are not tokens at all — the bake only carries
-/// `:root`, and those are authored inline in the CSS rules that use them.
+/// Swift.** Screens draw from `pit`; of the `:root` half this shell reads only
+/// the car liveries and the unitless numbers.
 ///
 /// Not `@MainActor`: nothing here touches the C ABI or `GameState`, and the
 /// palette has to be reachable from `ButtonStyle` bodies and `#Preview`s.
@@ -27,8 +24,6 @@ enum Tokens {
 
     // MARK: - Storage
 
-    private static var colors: [String: UIColor] = [:]
-    private static var lengths: [String: CGFloat] = [:]
     /// Unitless tokens (`type: "raw"`) — a fraction or a viewBox unit, not a
     /// length, so there is nothing to convert to points.
     private static var numbers: [String: CGFloat] = [:]
@@ -41,7 +36,7 @@ enum Tokens {
     /// is in neither the chrome palette nor the livery palette, so a token that
     /// failed to load is unmistakable in a screenshot instead of quietly
     /// blending into the paper. Same reasoning as `Copy`'s `[key?]`.
-    private static let missing = UIColor(red: 1, green: 0, blue: 1, alpha: 1)
+    fileprivate static let missing = UIColor(red: 1, green: 0, blue: 1, alpha: 1)
 
     // MARK: - Loading
 
@@ -67,38 +62,12 @@ enum Tokens {
             return
         }
 
-        for entry in entries {
+        for entry in entries where entry["type"] as? String == "raw" {
+            // A bare number in the CSS: a fraction of the surface, or a width in
+            // the schematic's own viewBox. `resolved` is the authored text.
             guard let name = entry["name"] as? String,
-                  let type = entry["type"] as? String else { continue }
-            switch type {
-            case "color":
-                // The bake resolves aliases AND pre-splits every colour into
-                // `rgba`, so there is no hex parser here and no `color-mix` to
-                // evaluate. That pre-splitting is the whole point of the typed
-                // bake — three shells parsing CSS colour syntax three ways is
-                // exactly the drift it removes.
-                if let c = uiColor(fromRGBA: entry["rgba"]) { colors[name] = c }
-            case "length":
-                if let px = entry["px"] as? Double { lengths[name] = CGFloat(px) }
-            case "raw":
-                // A bare number in the CSS: a fraction of the surface, or a
-                // width in the schematic's own viewBox. `resolved` is the
-                // authored text, so this is the one arm that parses. (The
-                // shadow tokens are raw too, and all `none`: the Toy Box has no
-                // depth, so nothing here reads them.)
-                if let raw = entry["resolved"] as? String, let v = Double(raw) {
-                    numbers[name] = CGFloat(v)
-                }
-            case "font-stack":
-                // Deliberately ignored. The stack names the CSS families the
-                // browser resolves through @font-face; the faces THIS app can
-                // ask for are the static TTFs `scripts/gen-fonts.py` renamed
-                // ("Fredoka-SemiBold"), which the stack does not spell. Type
-                // lives in Fonts.swift for that reason.
-                break
-            default:
-                break
-            }
+                  let raw = entry["resolved"] as? String, let v = Double(raw) else { continue }
+            numbers[name] = CGFloat(v)
         }
 
         // Order-preserving, and taken by PREFIX rather than by the group's
@@ -106,10 +75,11 @@ enum Tokens {
         // liveries. (`--car`, the semantic role, does not match "car-".)
         liveries = entries.compactMap { entry -> UIColor? in
             guard let name = entry["name"] as? String, name.hasPrefix("car-") else { return nil }
-            return colors[name]
+            return uiColor(fromRGBA: entry["rgba"])
         }
 
         assertLoadedFileIsWhole(declaredCount: root["count"] as? Int, parsed: entries.count)
+        pit.load(root["pitPass"] as? [String: Any] ?? [:])
     }
 
     /// Staged by `stage-assets.sh` into `Generated/assets/`, which `project.yml`
@@ -132,24 +102,14 @@ enum Tokens {
     private static func assertLoadedFileIsWhole(declaredCount: Int?, parsed: Int) {
         assert(declaredCount == nil || declaredCount == parsed,
                "design-tokens.json declares \(declaredCount ?? -1) tokens but \(parsed) parsed — stale copy?")
-        let required = ["paper", "ink", "ink-2", "ink-3", "red", "green", "blue", "purple",
-                        "brand", "accent", "danger", "item", "surface", "surface-2",
-                        "hairline", "grass", "edge", "pick", "press", "glass", "frost",
-                        "frost-flat"]
-        for name in required where colors[name] == nil {
-            assertionFailure("design-tokens.json is missing --\(name)")
-        }
         assert(liveries.count == 8, "expected 8 car liveries, got \(liveries.count)")
-        for name in ["r-sm", "r", "r-lg", "r-pill"] where lengths[name] == nil {
-            assertionFailure("design-tokens.json is missing the length --\(name)")
-        }
-        for name in ["track-map-casing", "track-map-road",
+        for name in ["safe-frac-x", "safe-frac-y", "track-map-casing",
                      "track-map-start-r", "track-map-start-ring"] where numbers[name] == nil {
             assertionFailure("design-tokens.json is missing the number --\(name)")
         }
     }
 
-    private static func uiColor(fromRGBA any: Any?) -> UIColor? {
+    fileprivate static func uiColor(fromRGBA any: Any?) -> UIColor? {
         guard let parts = any as? [Double], parts.count == 4 else { return nil }
         // The bake writes r/g/b in 0...255 and alpha in 0...1, and UIColor's
         // component initialiser is sRGB — the same space a CSS hex is in.
@@ -158,30 +118,6 @@ enum Tokens {
     }
 
     // MARK: - Lookup
-
-    /// By raw token name, kebab-case exactly as the CSS spells it minus the
-    /// `--`: `"ink-2"`, `"car-red"`, `"surface-2"`.
-    static func color(_ name: String) -> Color { Color(uiColor: uiColor(name)) }
-
-    static func uiColor(_ name: String) -> UIColor {
-        if let c = colors[name] { return c }
-        assertionFailure("no design token --\(name)")
-        return missing
-    }
-
-    /// Any length token, in points. tvOS is always 1920x1080 POINTS whatever
-    /// the box's output mode (ledger 2.6), and the web display's chrome is
-    /// authored against a ~1920 CSS px viewport — so a token's px value is a
-    /// point value here with no conversion.
-    static func length(_ name: String) -> CGFloat {
-        if let v = lengths[name] { return v }
-        assertionFailure("no length token --\(name)")
-        return 0
-    }
-
-    /// The four `--r-*` corner radii. Spelled `radius` because that is what
-    /// every caller wants them for; `length` is the general form.
-    static func radius(_ name: String) -> CGFloat { length(name) }
 
     /// A unitless token. Whatever unit the CSS authored it in is the caller's
     /// to know — the safe-zone tokens are fractions of the surface, the
@@ -192,18 +128,19 @@ enum Tokens {
         return 0
     }
 
+    /// The overscan margin of a 1920x1080 board, `--safe-frac-x/y`.
+    static var safeMarginX: CGFloat { number("safe-frac-x") * 1920 }
+    static var safeMarginY: CGFloat { number("safe-frac-y") * 1080 }
+
     /// A player's livery, by the `colorIndex` a seat carries. Wrapping, with the
     /// same negative-safe modulo `protocol.h`'s `car_stats` uses, so an index
     /// from anywhere can be handed straight in.
     ///
     /// **These are LIVERIES, not chrome.** Chrome in this design system is
     /// red / green / blue / purple ONLY — amber, pink, orange and cyan exist in
-    /// this palette and nowhere else in the UI. Do not reach for `car(1)`
+    /// this palette and nowhere else in the UI. Do not reach for `uiCar(1)`
     /// because a button wants to be yellow; that veto is the whole reason the
     /// two palettes are separate groups in `theme.css`.
-    static func car(_ index: Int) -> Color { Color(uiColor: uiCar(index)) }
-
-    /// `car(_:)` as a UIColor, for the name tags' layer images.
     static func uiCar(_ index: Int) -> UIColor {
         guard !liveries.isEmpty else { return missing }
         let n = liveries.count
@@ -216,41 +153,103 @@ enum Tokens {
     // `ttp_theme_boost_icon`, stays packed: `ItemIcon` substitutes its hex into
     // the shared SVG rather than ever becoming a `Color`.)
 
-    // MARK: - Named accessors
+    // MARK: - Pit Pass
 
-    static var paper: Color { color("paper") }
-    static var ink: Color { color("ink") }
-    static var ink2: Color { color("ink-2") }
-    static var ink3: Color { color("ink-3") }
-    static var red: Color { color("red") }
-    static var green: Color { color("green") }
-    static var blue: Color { color("blue") }
-    static var purple: Color { color("purple") }
-    static var brand: Color { color("brand") }
-    static var accent: Color { color("accent") }
-    static var danger: Color { color("danger") }
-    static var item: Color { color("item") }
-    static var surface: Color { color("surface") }
-    static var surface2: Color { color("surface-2") }
+    /// What every Pit Pass screen draws from; see `Pit`.
+    static let pit = Pit()
 
-    static var hairline: Color { color("hairline") }
-    static var grass: Color { color("grass") }
+    /// The `.pit-pass` scope of `theme.css` (the file's `pitPass` key), which
+    /// overrides the `:root` palette on the display and the phone.
+    final class Pit {
+        /// The scope's tokens and the named inline colours; the bake keeps the
+        /// two disjoint.
+        private var colors: [String: UIColor] = [:]
+        private var numbers: [String: CGFloat] = [:]
+        private var tints: [String: [UIColor]] = [:]
 
-    // The six roles' surfaces (`theme.css`'s header). `frost` and `glass` carry
-    // their own alpha from the bake.
-    static var edge: Color { color("edge") }
-    static var pick: Color { color("pick") }
-    static var press: Color { color("press") }
-    static var glass: Color { color("glass") }
-    static var frost: Color { color("frost") }
-    static var frostFlat: Color { color("frost-flat") }
+        fileprivate func load(_ pitPass: [String: Any]) {
+            for key in ["tokens", "roles"] {
+                for entry in pitPass[key] as? [[String: Any]] ?? [] {
+                    guard let name = entry["name"] as? String else { continue }
+                    colors[name] = Tokens.uiColor(fromRGBA: entry["rgba"])
+                }
+            }
+            for (name, value) in pitPass["numbers"] as? [String: Double] ?? [:] {
+                numbers[name] = CGFloat(value)
+            }
+            for (name, row) in pitPass["tints"] as? [String: Any] ?? [:] {
+                if let one = Tokens.uiColor(fromRGBA: row) {
+                    colors[name] = one
+                } else {
+                    tints[name] = (row as? [Any] ?? []).compactMap(Tokens.uiColor(fromRGBA:))
+                }
+            }
 
-    /// The glass's own tint at another strength, for the two placeholders the
-    /// CSS spells as `rgba(24, 28, 44, a)` beside it: an empty item slot (0.18)
-    /// and an open seat (0.28). The alpha is the CSS's; the colour is the token.
-    static func glass(alpha: CGFloat) -> Color {
-        Color(uiColor: uiColor("glass").withAlphaComponent(alpha))
+            for name in Tokens.PIT_REQUIRED where colors[name] == nil {
+                assertionFailure("design-tokens.json pitPass is missing \(name)")
+            }
+            for name in ["driverFill", "rowTint", "finishedFace", "finishedInk"]
+            where tints[name]?.count != 8 {
+                assertionFailure("design-tokens.json pitPass has no 8 \(name) tints")
+            }
+            for name in ["preview-scale", "base-weight", "border-px"] where numbers[name] == nil {
+                assertionFailure("design-tokens.json pitPass is missing the number \(name)")
+            }
+        }
+
+        /// A colour the web spells inline in one rule, by the name
+        /// `gen-design-tokens.mjs` gives it.
+        func role(_ name: String) -> Color { Color(uiColor: uiRole(name)) }
+
+        func uiRole(_ name: String) -> UIColor {
+            if let c = colors[name] { return c }
+            assertionFailure("no Pit Pass colour \(name)")
+            return Tokens.missing
+        }
+
+        /// A seat's livery mixed as `kind` asks, by `colorIndex`; wraps like `car`.
+        func tint(_ kind: String, _ colorIndex: Int) -> Color { Color(uiColor: uiTint(kind, colorIndex)) }
+
+        func uiTint(_ kind: String, _ colorIndex: Int) -> UIColor {
+            guard let row = tints[kind], !row.isEmpty else {
+                assertionFailure("no Pit Pass tint \(kind)")
+                return Tokens.missing
+            }
+            return row[((colorIndex % row.count) + row.count) % row.count]
+        }
+
+        func number(_ name: String) -> CGFloat {
+            if let v = numbers[name] { return v }
+            assertionFailure("no Pit Pass number \(name)")
+            return 0
+        }
+
+        var paper: Color { role("paper") }
+        var ink: Color { role("ink") }
+        var ink2: Color { role("ink-2") }
+        var ink3: Color { role("ink-3") }
+        var red: Color { role("red") }
+        var blue: Color { role("blue") }
+        var green: Color { role("green") }
+        var hairline: Color { role("hairline") }
+        var surface2: Color { role("surface-2") }
+        var sky: Color { role("sky") }
+        var turnInk: Color { role("turn-ink") }
+        var mint: Color { role("mint") }
+        var mintInk: Color { role("mint-ink") }
+        /// A bot's podium step. `role("bot-step")` is the colour it is mixed from.
+        var rowTintBot: Color { role("rowTintBot") }
     }
+
+    fileprivate static let PIT_REQUIRED = [
+        "paper", "ink", "ink-2", "ink-3", "red", "blue", "green", "brand", "accent",
+        "danger", "hairline", "surface-2", "sky", "turn-ink", "brake-ink", "mint",
+        "mint-ink", "dock", "dock-rule", "open-ring", "open-plus", "ready-disc",
+        "ready-ink", "star-off", "action-ink", "next-fill", "badge-ink", "lap-well",
+        "lamp-off", "slot-edge", "slot-empty", "pause-tile", "pause-glyph", "edge-pale",
+        "wash", "checks-ink", "confetti-1", "confetti-2", "confetti-3", "confetti-4",
+        "bot-step", "cpu-face", "tag-shadow", "pill-shadow"
+    ]
 
     // MARK: - Drift gate
 

@@ -201,6 +201,7 @@ test('back from a live race FREEZES it; the overlay is the only way out, and the
     () => page.goBack()
   ]) {
     await exit.click();
+    await expect(page.locator('#leavecup-cancel')).toHaveText('Cancel');
     await expect(page.locator('#leavecup-cancel')).toBeFocused();
     await cancel();
     await expect(page.locator('#leavecup-overlay')).toBeHidden();

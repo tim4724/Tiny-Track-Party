@@ -1,15 +1,14 @@
 // Paper, or the live 3D behind it.
 //
-// The rule has THREE clauses and each one earns its place:
+// The rule has four clauses:
 //
+//   never before first paint       — including a new surface after Home
 //   never over the welcome board   — its copy is unreadable over a live track
 //   in the LOBBY, only once picked — there is no scene built before that
 //   anywhere else, always          — a race is the 3D, by definition
 //
-// A shell that keeps only the first shows a 3D surface with nothing built on it
-// for the whole of a fresh lobby. That is a BLACK SCREEN where the web shows the
-// warm paper diorama, and it is the first thing a viewer sees — before anyone
-// has picked anything, which is exactly the state a party starts in.
+// On Android, Home destroys the surface. Its replacement can take several
+// seconds to paint a frame even though the lobby already has a track picked.
 //
 // It shipped on tvOS as `screen != .welcome`, and it hid behind the screenshot
 // harness twice over: the lobby scenarios never pick a track, so every lobby
@@ -25,16 +24,10 @@
 // coverage in name only, over one shell out of three. So each shell's predicate
 // is EXTRACTED and EVALUATED here, over the state space the rule is about: the
 // web's real JS body is run as written, and the two TV shells' expressions are
-// translated term by term into the same three booleans. A translation that no
+// translated term by term into the same four booleans. A translation that no
 // longer covers the whole expression FAILS rather than quietly evaluating a
 // fragment — that residue check is what keeps this from decaying back into a
 // grep.
-//
-// OUT OF SCOPE, deliberately: the fourth term the web and tvOS carry
-// (`scenePainted` / `hasPainted`), which suppresses the reveal until the surface
-// has drawn a frame. That is a different rule — "do not fade paper off an
-// undrawn canvas" — and it is substituted TRUE here so this file stays about
-// the three clauses above.
 
 const test = require('node:test');
 const assert = require('node:assert/strict');
@@ -74,7 +67,9 @@ const WHY = {
 /** Run a predicate over the whole table and report the first cell it gets wrong. */
 function assertRule(name, predicate) {
   for (const row of TRUTH) {
-    const got = predicate(row);
+    assert.equal(predicate({ ...row, painted: false }), false,
+      `${name}: an unpainted surface must stay behind the backdrop`);
+    const got = predicate({ ...row, painted: true });
     const key = `${row.welcome},${row.hasTrack},${row.racing}`;
     assert.equal(got, row.show,
       `${name}: welcome=${row.welcome} pick=${row.hasTrack} racing=${row.racing} `
@@ -91,11 +86,10 @@ test('the web predicate answers the rule', () => {
   const body = src.slice(src.indexOf('{', i) + 1, src.indexOf('\n}', i));
 
   // The free variables the body closes over, supplied as the state under test.
-  // `scenePainted` is pinned true: see the header on the fourth term.
   const fn = new Function('scenePainted', 'currentScreen', 'selectedTrackId', 'net',
                           'ROOM_STATE', body);
-  assertRule('main.js backdropShow3D', ({ welcome, hasTrack, racing }) => fn(
-    true,
+  assertRule('main.js backdropShow3D', ({ painted, welcome, hasTrack, racing }) => fn(
+    painted,
     welcome ? 'welcome' : 'lobby',
     hasTrack ? 'tidepool' : null,
     { roomState: racing ? 'playing' : LOBBY },
@@ -106,8 +100,7 @@ test('the web predicate answers the rule', () => {
 // ---- the TV shells: the expression, translated term by term ----------------
 
 // Each shell states the rule as one boolean expression. `terms` rewrites every
-// term of it into the three booleans (or into the constant that takes the
-// fourth term out of scope) — both shells already spell the room-state term
+// term of it into the four booleans. Both shells already spell the room-state term
 // `racing`, so it needs no rewrite. `residue` is then whatever the rewrites did
 // not consume, and anything left in it that is not JS boolean punctuation means
 // the shell no longer says what this file thinks it says.
@@ -118,7 +111,6 @@ const SHELLS = [
     decl: 'func refreshBackdrop',
     assign: /state\.sceneVisible\s*=([\s\S]*?)\n\s*\}/,
     terms: [
-      [/display\.hasPainted/g, 'true'],
       [/state\.screen\s*!=\s*\.welcome/g, '!welcome'],
       [/!trackId\.isEmpty/g, 'hasTrack']
     ]
@@ -143,21 +135,21 @@ for (const { name, file, decl, assign, terms } of SHELLS) {
     const m = src.slice(i).match(assign);
     assert.ok(m, `${file}: ${decl} no longer assigns state.sceneVisible`);
 
-    let expr = m[1];
+    let expr = m[1].replace(/display\.hasPainted/g, 'painted');
     for (const [re, js] of terms) expr = expr.replace(re, js);
     // `let racing = …` above the assignment is the roomState clause, named.
     assert.match(src.slice(i, i + m.index + m[0].length), /roomState\s*!=\s*"lobby"/,
       `${file}: the racing term is not "the room is not in the lobby" any more`);
 
-    const residue = expr.replace(/welcome|hasTrack|racing|true|false/g, '')
+    const residue = expr.replace(/painted|welcome|hasTrack|racing|true|false/g, '')
       .replace(/[\s!&|()]/g, '');
     assert.equal(residue, '',
       `${file}: this file cannot read the rule any more — "${residue}" is left over `
       + 'after translating every term it knows. Update the terms above; do NOT let '
       + 'the check evaluate a fragment.');
 
-    const fn = new Function('welcome', 'hasTrack', 'racing', `return (${expr});`);
-    assertRule(name, ({ welcome, hasTrack, racing }) => !!fn(welcome, hasTrack, racing));
+    const fn = new Function('painted', 'welcome', 'hasTrack', 'racing', `return (${expr});`);
+    assertRule(name, ({ painted, welcome, hasTrack, racing }) => !!fn(painted, welcome, hasTrack, racing));
   });
 }
 
@@ -168,6 +160,14 @@ for (const { name, file, decl, assign, terms } of SHELLS) {
 // room state flips under a board that is already on screen. A rule evaluated
 // only on navigation leaves the paper down over a built track.
 const REASK = [
+  {
+    what: 'the first painted frame re-asks',
+    sites: [
+      ['shells/tvos/TinyTrackParty/App/GameCoordinator+Net.swift', 'display.onFirstPaint ='],
+      ['shells/androidtv/app/src/main/kotlin/games/paperballoon/tinytrack/GameCoordinator.kt',
+       'display.onFirstPaint =']
+    ]
+  },
   {
     what: 'a PICK re-asks',
     sites: [

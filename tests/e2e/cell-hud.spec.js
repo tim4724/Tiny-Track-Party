@@ -132,6 +132,7 @@ test('resizing a held countdown keeps each signal above its driver', async ({ pa
 test('two-player HUD stays inside the cameras with the shared controls in one upper-right row', async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 720 });
   await page.goto('/?scenario=racing&track=powder&players=2');
+  await page.waitForFunction(() => window.__scene?.cars.size && window.__scene.sceneBuilt());
   await expect(page.locator('.cell-rank:visible')).toHaveCount(2);
   await expect(page.locator('.cell-rank img, .race-spare .track-map')).toHaveCount(0);
   await expect(page.locator('.cell-rank__lap')).toHaveText([/Lap/, /Lap/]);

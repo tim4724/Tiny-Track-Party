@@ -1,29 +1,26 @@
 package games.paperballoon.tinytrack
 
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
-import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.FilterQuality
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import androidx.compose.runtime.LaunchedEffect
 
 /**
  * The info board: privacy, imprint and the way into the license list.
@@ -33,7 +30,7 @@ import androidx.compose.runtime.LaunchedEffect
  * game's, and duplicating either here would be a second copy of a legal text
  * that has to stay correct), and an Android TV box has no browser to open them
  * in. So the board does what the lobby ticket already does with the join link: it
- * puts the URL on a card as a QR for the phone the player is holding, and prints
+ * puts the URL up as a QR for the phone the player is holding, and prints
  * it underneath for anyone typing it.
  *
  * Reached only from the lobby's ⓘ, and only by the remote — no phone can push
@@ -47,116 +44,77 @@ import androidx.compose.runtime.LaunchedEffect
  */
 @Composable
 fun InfoScreen(state: GameState) {
-    // Card metrics, as constants for the same reason the lobby's are: under the
-    // root's density override one dp is one authored pixel, so these are the
-    // tvOS numbers unchanged.
-    val cardWidth: Dp = 380.dp
-    val cardPadding: Dp = 20.dp
-
-    Box(Modifier.fillMaxSize()) {
-        // OPAQUE PAPER, because this is a full-screen BOARD in the project's own
-        // sense: chrome floats bare over the live 3D, boards stand on paper. The
-        // attract race keeps running underneath and is simply not seen.
-        PaperStage()
-
-        // Laid out from tvOS's system safe area (`Tokens.legalInsetX`), like the
-        // licenses list behind this board, so the two shells' boards share edges.
-        Column(
-            Modifier.fillMaxSize()
-                .padding(horizontal = Tokens.legalInsetX, vertical = Tokens.legalInsetY),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.Center,
-        ) {
-            Wordmark(size = 64.dp)
-            Spacer(Modifier.height(44.dp))
-
-            Row(horizontalArrangement = Arrangement.spacedBy(72.dp)) {
-                LegalCard(Copy.privacy, Legal.privacyUrl, cardWidth, cardPadding)
-                LegalCard(Copy.imprint, Legal.imprintUrl, cardWidth, cardPadding)
-            }
-            Spacer(Modifier.height(44.dp))
-
-            // THE ONE FOCUSABLE THING ON THIS BOARD, so it takes focus on arrival
-            // and the viewer's natural first press — OK, not a direction — goes
-            // somewhere. The board's ACTION, not a white choice: a board with a
-            // single control has no louder sibling for a quiet one to be quieter
-            // than, and a white button reads as decoration beside two white
-            // cards. Blue, like the cards' own labels.
-            val focus = remember { FocusRequester() }
-            LaunchedEffect(Unit) { focus.requestFocus() }
-            ActionButton(
-                Copy.licenses,
-                modifier = Modifier.focusRequester(focus),
-                tint = Tokens.blue,
-                size = 30.dp,
-            ) { state.infoPath = state.infoPath + GameState.InfoRoute.Licenses }
+    // Opaque, as every full-screen board is: the attract race under it is not seen.
+    Box(Modifier.fillMaxSize().background(Tokens.pit.paper)) {
+        Box(Modifier.padding(horizontal = Tokens.legalInsetX, vertical = Tokens.legalInsetY)) {
+            LegalHeader(Copy.info)
         }
+        LegalCode(Copy.privacy, Legal.privacyUrl, 678f)
+        LegalCode(Copy.imprint, Legal.imprintUrl, 1242f)
 
-        // The shipping version, quiet at the foot of the board. It is the number a
-        // player reads back when something is wrong, and the only string here that
-        // needs no translation. It carries the build's short sha (see
-        // app/build.gradle.kts), which is what makes "which build is on the box?"
-        // answerable from the sofa rather than over adb. tvOS's 12 pt sits on
-        // its system safe area; the column above gets that inset from its own
-        // padding and this overlay has to add it.
-        StickerText(
-            BuildConfig.VERSION_NAME,
-            modifier = Modifier.align(Alignment.BottomCenter)
-                .padding(bottom = Tokens.legalInsetY + 12.dp),
-            size = 20.dp,
-            weight = Fonts.semibold,
-            color = Tokens.ink3,
-        )
+        // The one focusable thing on this board.
+        PitButton(
+            Copy.licenses,
+            Modifier.at(960f, 798.9f, 0.5f).size(300.dp, 97.dp).focusRequester(firstFocus(state)),
+            tone = PitTone.CHOICE,
+        ) { state.infoPath = state.infoPath + GameState.InfoRoute.Licenses }
+
+        // What a player reads back when something is wrong: the version, with the
+        // build's short sha (app/build.gradle.kts), and the backend this box came up on.
+        // The web's welcome badge (spec-lobby 2) at a size a sofa can read.
+        Box(
+            Modifier.align(Alignment.BottomEnd)
+                .padding(end = Tokens.legalInsetX, bottom = Tokens.legalInsetY)
+                .background(Color.White, CircleShape)
+                .border(pitEdge, Tokens.pit.hairline, CircleShape)
+                .padding(horizontal = 15.dp, vertical = 6.dp)
+        ) {
+            PitText(listOf(BuildConfig.VERSION_NAME, state.backend).filter { it.isNotEmpty() }.joinToString(" · "),
+                20f, 700, color = Tokens.pit.ink3, tracking = 0.4f, line = NUNITO_LINE)
+        }
     }
 }
 
 /**
- * One legal page as a PAPER card: its name as a label, the QR that opens it on a
- * phone, and the URL in full underneath.
+ * One legal page, centred on [middle]: the QR that opens it on a phone in the lobby
+ * ticket's bracket frame, and its name and URL under it in the scan line's and the
+ * join URL's type (spec-lobby 5.3).
  *
  * Display-only, deliberately NOT focusable. There is nothing for the remote to do
- * to a QR code, and a focusable card would put two more stops between the board
+ * to a QR code, and a focusable one would put two more stops between the board
  * arriving and the licenses button the remote actually wants.
  */
 @Composable
-private fun LegalCard(title: String, url: String, width: Dp, padding: Dp) {
-    PaperCard(Modifier.width(width), padding = padding) {
-        Column(
-            Modifier.fillMaxWidth(),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(14.dp),
-        ) {
-            LabelPill(title, tint = Tokens.blue, size = 22.dp)
-
-            // Square whether or not ZXing produced anything, so a card that fails
-            // to encode still holds the layout rather than collapsing around its
-            // label. Remembered on the URL: this is an 800 px bitmap and the board
-            // recomposes with the focus.
-            val qr = remember(url) { QRCode.bitmap(url) }
-            Box(Modifier.fillMaxWidth().aspectRatio(1f)) {
-                qr?.let {
-                    Image(
-                        bitmap = it.asImageBitmap(),
-                        contentDescription = null,
-                        modifier = Modifier.fillMaxSize(),
-                        // Filtered for the reason the lobby ticket's is: this is a
-                        // heavy downscale, and point-sampling one thins and merges
-                        // modules in a way no decoder can recover.
-                        filterQuality = FilterQuality.High,
-                        contentScale = ContentScale.Fit,
-                    )
-                }
-            }
-
-            // The scheme is noise to someone typing a URL off a television, and
-            // the QR carries it regardless — the same trim the lobby ticket makes
-            // on the join link.
-            StickerText(
-                url.removePrefix("https://"),
-                size = 21.dp,
-                weight = Fonts.semibold,
-                color = Tokens.ink,
-            )
+private fun LegalCode(title: String, url: String, middle: Float) {
+    val red = Tokens.pit.red
+    Canvas(Modifier.at(middle, 307.5f, 0.5f).size(341.4.dp)) {
+        drawRect(Color.White)
+        val arm = 33.6.dp.toPx()
+        val w = 5.4.dp.toPx()
+        for (x in listOf(0f, 1f)) for (y in listOf(0f, 1f)) {
+            fun bar(bw: Float, bh: Float) = drawRect(red,
+                Offset(x * (size.width - bw), y * (size.height - bh)), Size(bw, bh))
+            bar(arm, w)
+            bar(w, arm)
         }
     }
+    // Remembered on the URL: this is an 1100 px bitmap and the board recomposes
+    // with the focus.
+    remember(url) { QRCode.bitmap(url)?.asImageBitmap() }?.let {
+        Image(
+            bitmap = it,
+            contentDescription = null,
+            modifier = Modifier.at(middle, 321.7f, 0.5f).size(313.dp),
+            // Filtered for the reason the lobby ticket's is: this is a heavy
+            // downscale, and point-sampling one thins and merges modules in a way
+            // no decoder can recover.
+            filterQuality = FilterQuality.High,
+            contentScale = ContentScale.Fit,
+        )
+    }
+    PitText(title, 30.7f, 960, Modifier.at(middle, 666.1f, 0.5f), tracking = -1.23f, line = 1.15f)
+    // The scheme is noise to someone typing a URL off a television, and the QR
+    // carries it regardless, the same trim the lobby ticket makes on the join link.
+    PitText(url.removePrefix("https://"), 23.8f, 820, Modifier.at(middle, 708.7f, 0.5f),
+        color = Tokens.pit.ink2, tracking = -0.83f, line = 1.1f)
 }
