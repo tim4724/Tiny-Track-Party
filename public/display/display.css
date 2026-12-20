@@ -556,7 +556,7 @@ html.cam-free #scene { touch-action: none; }
 #results-newgame.is-next { isolation:isolate; overflow:hidden; }
 .next-race-fill {
   position:absolute; inset:0; z-index:-1; pointer-events:none;
-  background:var(--blue); transform-origin:left center;
+  background:var(--ink-3); transform-origin:left center;
 }
 
 /* Final cup scores. The medal field skips late arrivals, who stay in the rail. */

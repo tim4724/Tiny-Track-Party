@@ -206,7 +206,7 @@ test('gallery cup intermission: the race board becomes the cup table', async ({ 
   await expect(fill).toBeVisible();
   await expect(button).toHaveCSS('background-color', 'rgb(18, 37, 72)');
   await expect(button).toHaveCSS('color', 'rgb(255, 255, 255)');
-  await expect(fill).toHaveCSS('background-color', 'rgb(20, 90, 203)');
+  await expect(fill).toHaveCSS('background-color', 'rgb(86, 109, 134)');
   const placement = await button.evaluate(el => {
     const range = document.createRange();
     range.selectNodeContents(el.firstChild);

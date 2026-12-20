@@ -277,7 +277,7 @@ enum class PitTone { NAVY, CHOICE, DANGER }
 
 /**
  * A navy action, a white choice or a red destructive action. For "Next race",
- * [fill] advances in blue over the navy face once the board has settled.
+ * [fill] advances in lighter navy once the board has settled.
  *
  * The caller sizes it. Focus is [pitFocusRing], and a focused choice also takes
  * the `sky` wash, which is its pressed look as well: a remote only presses what

@@ -161,7 +161,7 @@ struct PitButtonStyle: ButtonStyle {
     }
 }
 
-/// The blue that fills `Next race` from the left and is full at `deadline`, in
+/// The lighter navy that fills `Next race` from the left and is full at `deadline`, in
 /// epoch ms as `arm-intermission` hands it; nil is empty. It starts from empty
 /// when the deadline is first given, which is the settle. With Reduce Motion it
 /// goes in six steps, as on the web.

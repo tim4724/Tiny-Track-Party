@@ -188,7 +188,7 @@ the stamped hash is over bytes, so comment-only edits count.
 The browser display and phone controller use **Pit Pass**. The `.pit-pass`
 rules in `public/shared/theme.css` define the pale blue background, white
 surfaces, navy Nunito lettering, navy actions with white labels and
-red selection borders. Next race fills in blue. Green signals status such as
+red selection borders. Next race fills in lighter navy (`--ink-3`). Green signals status such as
 Ready. The name badge and steering fill use the player's colour. The
 steering, item and brake pads have their own colours. Use the game's
 rendered cars and track miniatures in `public/assets/pit-pass/`. The

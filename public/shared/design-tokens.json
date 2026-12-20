@@ -1307,11 +1307,11 @@
         "file": "public/display/display.css",
         "selector": ".next-race-fill",
         "property": "background",
-        "value": "var(--blue)",
+        "value": "var(--ink-3)",
         "rgba": [
-          20,
-          90,
-          203,
+          86,
+          109,
+          134,
           1
         ]
       },
