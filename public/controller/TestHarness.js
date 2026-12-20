@@ -430,6 +430,7 @@ export function runControllerScenario(opts) {
       break;
 
     case 'feedback-leaving':
+    case 'feedback-thanks':
       // Leave game from the pause menu in race 2 of a cup, in the app: the room
       // is dropped under the form (main.js exitRoom), so the race shows through
       // the frost without its pause menu. Asked through the live askOnLeaving,
@@ -440,6 +441,7 @@ export function runControllerScenario(opts) {
       setLatency(18, true);
       notePreviewRace(0, 3);
       askOnLeaving({ car: 'Carve', cupId: PREVIEW_TRACKS[0].cup, cupName: PREVIEW_TRACKS[0].cupName, region: 'fra' });
+      if (scenario === 'feedback-thanks') openPane('thanks');
       break;
 
     case 'results':
@@ -488,7 +490,6 @@ export function runControllerScenario(opts) {
     case 'feedback-form':
     case 'feedback-typing':
     case 'feedback-whats-sent':
-    case 'feedback-thanks':
     case 'feedback-sent': {
       // The cup's last board, in its two states. Before the TV has revealed the
       // cup this screen is still about the RACE; `settled` is the display's cue
@@ -514,7 +515,7 @@ export function runControllerScenario(opts) {
       });
       // The feedback layer over that settled board, one pane per scenario, entered
       // the way a player enters it: by a face on the board. Nothing here sends.
-      const pane = { 'feedback-form': 'form', 'feedback-typing': 'typing', 'feedback-whats-sent': 'sent', 'feedback-thanks': 'thanks' }[scenario];
+      const pane = { 'feedback-form': 'form', 'feedback-typing': 'typing', 'feedback-whats-sent': 'sent' }[scenario];
       // The cup this phone saw, fed to raceStats as the live page feeds it, so
       // "What's sent" shows real values: four races and a few latency readings.
       if (pane) {
@@ -523,7 +524,7 @@ export function runControllerScenario(opts) {
         [2, 1, 4, 3].forEach((mine, raceIndex) => notePreviewRace(raceIndex, mine));
       }
       if (pane) el('result-ask-faces').children[3].click();
-      if (pane === 'thanks' || scenario === 'feedback-sent') markSent();
+      if (scenario === 'feedback-sent') markSent();
       if (pane && pane !== 'form') openPane(pane);
       break;
     }

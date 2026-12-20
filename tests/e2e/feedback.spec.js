@@ -5,6 +5,7 @@
 // shape is pinned here), and whether the form FITS a landscape phone with the
 // browser bar up, which is a measurement, not a screenshot.
 const { test, expect, openDisplay, joinController, startRace, waitForRacing, finishHumans, inResults, visible } = require('./helpers');
+const { pitPass } = require('../../public/shared/design-tokens.json');
 
 const ENDPOINT = 'https://paperballoon.games/api/feedback';
 const SHORT = [{ width: 844, height: 300 }, { width: 568, height: 270 }];
@@ -52,6 +53,45 @@ const fits = (engine) => { for (const vp of SHORT) {
   });
 } };
 fits('chromium');
+
+test('feedback choices follow the player colour while text focus matches the name field', async ({ page }) => {
+  await page.setViewportSize({ width: 844, height: 390 });
+  await page.goto('/controller/index.html?scenario=name');
+  await page.locator('#name-input').focus();
+  const focus = await page.locator('#name-input').evaluate(el => getComputedStyle(el).outlineColor);
+  const tints = new Set();
+  for (const color of [0, 1, 2, 3]) {
+    await page.goto(`/controller/index.html?scenario=feedback-form&color=${color}`);
+    const face = page.locator('#fb-faces [aria-checked=true]');
+    await expect(face).toBeVisible();
+    const tint = await face.evaluate(el => getComputedStyle(el).backgroundColor);
+    const badge = await page.locator('.result-driver').evaluate(el => getComputedStyle(el).backgroundColor);
+    tints.add(tint);
+    expect(tint).not.toBe(badge);
+    await expect(page.locator('.fb-check__box')).toHaveCSS('background-color', badge);
+    for (const answer of ['great', 'just-right']) {
+      const option = page.locator(`[data-value="${answer}"]`);
+      await option.click();
+      await expect(option).toHaveCSS('background-color', tint);
+    }
+    await page.locator('.fb-field[data-field="liked"]').click();
+    await expect(page.locator('#fb-input')).toBeFocused();
+    await expect(page.locator('#fb-input')).toHaveCSS('outline-color', focus);
+  }
+  expect(tints.size).toBe(4);
+});
+
+test('both thank-you marks use the countdown colours and fit a short phone', async ({ page }) => {
+  const rgb = name => `rgb(${pitPass.tokens.find(t => t.name === name).rgba.slice(0, 3).join(', ')})`;
+  await page.setViewportSize({ width: 568, height: 270 });
+  for (const scenario of ['feedback-thanks', 'feedback-sent']) {
+    await page.goto(`/controller/index.html?scenario=${scenario}&color=0`);
+    const mark = page.locator('.fb__mark:visible');
+    await expect(mark).toBeInViewport({ ratio: 1 });
+    await expect(mark).toHaveCSS('background-color', rgb('mint'));
+    await expect(mark.locator('svg')).toHaveCSS('stroke', rgb('mint-ink'));
+  }
+});
 
 for (const vp of SHORT) {
   test(`the way out's form, Skip included, fits ${vp.width}x${vp.height}`, async ({ page }) => {
@@ -114,10 +154,11 @@ test('a finished cup asks once, and Send posts ratings plus this phone\'s race s
   await alice.locator('#fb-done').click();
   await alice.locator('#fb-send').click();
 
-  await expect(alice.locator('#fb-thanks')).toBeVisible();
-  await expect(alice.locator('#result-ask-done')).toBeVisible({ timeout: 5000 });
+  await expect(alice.locator('#result-ask-done')).toBeVisible();
+  // Sample immediately. Waiting for the overlay to close would let a second
+  // full-screen thank-you block New game until its timer expires.
+  expect(await alice.locator('#feedback-overlay').isVisible()).toBe(false);
   await expect(alice.locator('#result-ask .fb-face').first()).toBeHidden();   // asked once
-  await expect(alice.locator('#feedback-overlay')).toBeHidden();
 
   expect(posted.type).toContain('text/plain');   // a simple request: no preflight
   const p = posted.body;
@@ -164,7 +205,8 @@ test('a finished cup asks once, and Send posts ratings plus this phone\'s race s
   await bob.locator('#fb-back').click();
   await bob.locator('#fb-stats').click();
   await bob.locator('#fb-send').click();
-  await expect(bob.locator('#fb-thanks')).toBeVisible();
+  await expect(bob.locator('#result-ask-done')).toBeVisible();
+  expect(await bob.locator('#feedback-overlay').isVisible()).toBe(false);
   expect(posted.body.data.stats).toBeUndefined();
   expect(posted.body.session).toBeUndefined();
   expect(posted.body.fun).toBe(2);

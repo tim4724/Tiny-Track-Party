@@ -315,6 +315,11 @@ async function send() {
   markSent();
   // Skipped or Back while it was on its way: it went out, but the form stays shut.
   if (!feedbackOpen()) return;
+  // The results board already says thanks. Only leaving needs a separate pane.
+  if (!ctx.leaving) {
+    closeFeedback();
+    return;
+  }
   openPane('thanks');
   setTimeout(() => { if (!el('fb-thanks').classList.contains('hidden')) closeFeedback(); }, 1800);
 }
