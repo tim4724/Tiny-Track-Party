@@ -353,6 +353,8 @@ that changes the picture runs bare** (`DisplayHost.buildUnderCover`):
   painted. Then the copy, the lobby and the HUD change in one frame.
 - **An advance and the way back to the lobby stand on paper.** A copy is
   asynchronous, so it could not be up in the frame the board leaves in.
+- **So does a race that comes back from Home**: its new surface is black until the
+  scene paints. No race runs on under a cover (`GameCoordinator.frame`).
 - **The cup's next circuit is built under the settled results board**, the one moment
   nobody can see the thread stop. Nothing is bound to it and it is not drawn. A seat
   that moves meanwhile changes `sceneCars` alone, and the launch carries the roster.
