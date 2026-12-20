@@ -630,7 +630,8 @@ as work.
 - **What stands still on Android TV.** The web's motion costs a window layer per
   frame there, so the stars, the confetti and the countdown's numeral stand still,
   nothing slaps in, "Next race" fills in steps, and no surface has a blur or a
-  shadow. The set and its reasons are in `shells/androidtv/CLAUDE.md` (Look). The
+  shadow. The final race times and podium fade through the paper background
+  as whole screens. The set and its reasons are in `shells/androidtv/CLAUDE.md` (Look). The
   Apple TV moves all of it except the cars' turntables, which are pictures on both,
   and stops what the web stops under Reduce Motion.
 - **The safe zone.** Chrome over the 3D and the lobby's corner key keep the web's own

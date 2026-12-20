@@ -1032,6 +1032,9 @@ lite set, where the web moves and this does not: pictures of the cars for its
 turntables, nothing slaps in, the confetti and the champion's stars stand still, the
 panel's rows snap to their rank and its dots step with the HUD poll, the countdown's
 numeral cuts, the item slot lands without a pop, and "Next race" fills in six steps.
+The final race times fade to paper and the podium fades in as one screen.
+Keep the same focused button across the swap. The between-race standings
+keep their separate points count and row movement.
 
 **Pictures come through `PitArt`**, which is the only thing that decodes them: at
 file size they do not fit this process. A picture is decoded near the size it is drawn

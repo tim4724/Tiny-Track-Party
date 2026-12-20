@@ -3,6 +3,7 @@ package games.paperballoon.tinytrack
 import android.os.SystemClock
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.CubicBezierEasing
+import androidx.compose.animation.core.EaseOut
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
@@ -22,6 +23,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
@@ -68,11 +70,14 @@ private const val TIME_WIDTH = 137.5f
 private const val GAIN = 29.34f
 private const val GAIN_WIDTH_EM = 2.7f
 
+/** Both the results screen and the final podium fade in over this interval. */
+internal const val RESULTS_FADE_MS = 320
+
 // The reveal's timings, as shares of the model's hold on the race rows. The WEB's
 // numbers; `tests/shell-parity.test.js` fails if they drift.
 /** The count, and the glide that rides it. */
 private const val TALLY_OF_PHASE = 0.28
-/** The cut: the race rows fade out before the cup's stand there. */
+/** Fade the race rows before standings, or the whole board before the podium. */
 private const val FADE_OF_PHASE = 0.055
 /** From the settled totals to the settled callback, so both they and the button's
  *  first fill are on the glass before anything blocks the thread. */
@@ -102,7 +107,7 @@ private val EASE_IN_OUT = CubicBezierEasing(0.42f, 0f, 0.58f, 1f)
 fun ResultsScreen(state: GameState, game: GameCoordinator) {
     val results = state.results ?: return
     var cup by remember(results) { mutableStateOf(false) }
-    val raceAlpha = remember(results) { Animatable(1f) }
+    val phaseAlpha = remember(results) { Animatable(1f) }
     val tally = remember(results) { Animatable(0f) }
     val fill = remember(results) { mutableIntStateOf(0) }
 
@@ -126,7 +131,7 @@ fun ResultsScreen(state: GameState, game: GameCoordinator) {
         if (state.boardHold) return@LaunchedEffect
 
         delay(results.racePhaseMs.toLong())
-        raceAlpha.animateTo(0f, tween((results.racePhaseMs * FADE_OF_PHASE).toInt(), easing = EASE_IN))
+        phaseAlpha.animateTo(0f, tween((results.racePhaseMs * FADE_OF_PHASE).toInt(), easing = EASE_IN))
         cup = true
         // THE PHONES TURN WITH THIS BOARD. They were handed it when the race ended, and
         // `settled` is their cue to stop reporting the race and report the cup: sent
@@ -134,6 +139,7 @@ fun ResultsScreen(state: GameState, game: GameCoordinator) {
         // means anything for is the model's answer, so every reveal calls it.
         if (results.podium) {
             game.settleStandings()
+            phaseAlpha.animateTo(1f, tween(RESULTS_FADE_MS, easing = EaseOut))
             return@LaunchedEffect
         }
         delay(ARRIVAL_MS)
@@ -151,13 +157,19 @@ fun ResultsScreen(state: GameState, game: GameCoordinator) {
     }
 
     val podium = cup && results.podium
-    Box(Modifier.fillMaxSize().background(Tokens.pit.paper)) {
+    // Cover the swap, including the moving button, with one paper-coloured
+    // draw. Keep the 3D surface covered and the same focus target alive.
+    val paper = Tokens.pit.paper
+    Box(Modifier.fillMaxSize().background(paper).drawWithContent {
+        drawContent()
+        if (results.podium && phaseAlpha.value < 1f) drawRect(paper, alpha = 1f - phaseAlpha.value)
+    }) {
         if (podium) {
             Podium(results, trophy, ::car)
         } else {
             Story(state, results, cup, ::car)
             if (cup) Standings(results, { tally.value }, ::car)
-            else RaceRows(results, { raceAlpha.value }, ::car)
+            else RaceRows(results, { if (results.podium) 1f else phaseAlpha.value }, ::car)
         }
 
         // Focused from the start, and live in every beat.

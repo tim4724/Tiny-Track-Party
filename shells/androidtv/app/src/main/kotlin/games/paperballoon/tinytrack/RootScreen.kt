@@ -121,17 +121,14 @@ fun RootScreen(game: GameCoordinator) {
         // Not over a cover: it stands for the scene before this race.
         if (!state.stillUp) CountdownOverlay(state, game.proto.countdownSeconds)
 
-        // THE BOARD FADES UP, because it no longer arrives at the flag: the race's
-        // end holds the frozen finish frame for the flourish (race_flow.h
-        // FINISH_FLOURISH_MS) while everyone reads the place cards, and cutting to
-        // the board throws away the beat that hold exists to buy. It goes in ONE frame,
+        // The board fades in over the moving field. It goes in ONE frame,
         // under the cover that went up with it (DisplayHost.raiseCover): the build that
         // follows blocks this thread a frame later, so an `AnimatedVisibility`, which
         // takes a frame more to leave, would stand frozen on the glass for all of it.
         if (state.boardUp) {
             UnboundedContent()
             val shown = remember { Animatable(0f) }
-            LaunchedEffect(Unit) { shown.animateTo(1f, tween(320, easing = EaseOut)) }
+            LaunchedEffect(Unit) { shown.animateTo(1f, tween(RESULTS_FADE_MS, easing = EaseOut)) }
             Box(Modifier.graphicsLayer { alpha = shown.value }) { ResultsScreen(state, game) }
         }
 
