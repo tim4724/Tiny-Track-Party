@@ -1,7 +1,6 @@
 // Shared by the room and the gallery. Seat order, connectivity, host and
 // model selection all come from the UI model.
-import { assetUrl } from '../shared/assetUrl.js';
-import { carImage, cupImage, trackImage, trophyImage } from '../shared/pitPass.js';
+import { carImage, trophyImage } from '../shared/pitPass.js';
 import { starRow, starCount, lockGlyph, schematicSvg } from '../shared/trackPicker.js';
 import { trackSchematic } from './NativeSchematic.js';
 import { seatGrid } from './NativeUiModel.js';
@@ -88,30 +87,25 @@ function showPick(chip, slot, surprise) {
   if (!slot) return;
 
   const endless = slot.racesKey === 'endless';
-  if (surprise) {
-    const tour = slot.nameKey === 'tour';
-    const mode = endless ? 'endless' : tour ? 'world-tour' : 'random';
-    const icon = document.createElement('img');
-    icon.src = assetUrl('/assets/pit-pass/' + mode + '.svg');
-    icon.alt = '';
-    chip.append(icon, label('cup-sticker', endless ? 'Endless Run' : tour ? 'World Tour' : 'Random'));
-    if (!endless) chip.append(label('cup-races', slot.raceCount === 1 ? '1 race' : `${slot.raceCount} races`));
-  } else {
-    const icon = slot.nameKey === 'track' ? trackImage(slot.maps[0]?.trackId) : cupImage(slot.cupId);
-    if (icon) chip.append(icon);
-    chip.append(label('cup-sticker', slot.name));
-  }
+  const name = endless ? 'Endless Run' : slot.nameKey === 'tour' ? 'World Tour' :
+    slot.nameKey === 'random' ? 'Random' : slot.name;
+  chip.append(label('cup-sticker', name));
+
   const maps = label('cup-maps', '');
+  if (endless) {
+    maps.setAttribute('aria-hidden', 'true');
+  } else if (surprise) {
+    // Announce the count once instead of reading each question mark.
+    maps.setAttribute('role', 'img');
+    maps.setAttribute('aria-label', slot.raceCount === 1 ? '1 race' : `${slot.raceCount} races`);
+  }
   for (const map of slot.maps) {
     if (!surprise && map.trackId) {
       const course = trackSchematic(map.trackId);
       if (course) maps.append(schematicSvg(course));
-    } else if (map.locked) {
-      const locked = label('cup-maps__tile--locked', '');
-      locked.append(lockGlyph());
-      maps.append(locked);
     } else {
-      maps.append(label('cup-maps__tile--q', endless ? '∞' : '?'));
+      const symbol = map.locked ? 'lock' : endless ? 'infinity' : 'question';
+      maps.append(label('cup-maps__tile cup-maps__tile--' + symbol, ''));
     }
   }
   chip.append(maps);

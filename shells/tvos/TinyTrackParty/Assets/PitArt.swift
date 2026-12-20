@@ -19,26 +19,16 @@ enum PitArt {
     /// The lobby seat's car, the size every smaller one shares.
     static let seatWidth: CGFloat = 238
 
-    /// A cup's miniature, by cup id.
-    static func cup(_ id: String) -> Image? { image("pit-pass/\(id).webp", 256) }
-
     /// A cup's trophy on the lobby's shelf, by cup id.
     static func trophyShelf(_ id: String) -> Image? { image("pit-pass/tv/trophy-\(id).png", 128) }
 
     /// The same trophy beside the champion.
     static func trophyAward(_ id: String) -> Image? { image("pit-pass/tv/trophy-\(id).png", 492) }
 
-    /// A track's miniature in the pick pill, by track id.
-    static func trackPill(_ id: String) -> Image? { image("pit-pass/tracks/\(id).webp", 128) }
-
-    /// The same miniature as the board's feature picture.
+    /// A track's miniature as the board's feature picture.
     static func trackFeature(_ id: String) -> Image? { image("pit-pass/tracks/\(id).webp", 1042) }
 
-    /// `world-tour`, `random` or `endless`.
-    static func mode(_ name: String) -> Image? { image("pit-pass/tv/\(name).png", 320) }
-
-    /// `check`, `clock`, `crown`, `cube` or `next`, as a mask that takes the
-    /// foreground style.
+    /// A mask that takes the foreground style.
     static func glyph(_ name: String) -> Image? {
         image("pit-pass/tv/\(name).png", 192)?.renderingMode(.template)
     }

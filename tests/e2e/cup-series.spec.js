@@ -363,6 +363,22 @@ test('the host leaves a cup from the intermission, after confirming', async ({ p
   await expect(bob.locator(visible('#lobby'))).toBeVisible();
 });
 
+// Each hidden race gets one drawing in the space where its circuit would go.
+async function expectLobbySymbols(page, mapHeight, expected) {
+  await expect(page.locator('#lobby-mode img')).toHaveCount(0);
+  const tiles = page.locator('#lobby-mode .cup-maps > *');
+  await expect(tiles).toHaveCount(expected.length);
+  const symbols = await tiles.evaluateAll(nodes => nodes.map(node => {
+    const { width, height } = node.getBoundingClientRect();
+    return { width, height, mask: getComputedStyle(node).maskImage };
+  }));
+  for (const [i, symbol] of symbols.entries()) {
+    expect(symbol.mask).toContain('/pit-pass/' + expected[i] + '.svg');
+    expect(symbol.width).toBeGreaterThan(0);
+    expect(symbol.height).toBeCloseTo(mapHeight, 0);
+  }
+}
+
 test('Random runs an endless series of drawn tracks until the host ends it', async ({ page, browser }) => {
   await page.addInitScript(() => { window.__intermissionMs = 60000; });
   const roomCode = await openDisplay(page);
@@ -371,14 +387,14 @@ test('Random runs an endless series of drawn tracks until the host ends it', asy
   // endless run, which is a tile of the same grid — no panel to open.
   await page.waitForFunction(() => window.__net.mode === 'cup', null, { timeout: 10000 });
   await alice.click('#ready-btn');  // "Select race" — the corner steps to the picker page
+  const { height } = await page.locator('#lobby-mode .track-map').first().boundingBox();
   await alice.locator('.mode-opt', { hasText: 'Endless Run' }).click();
   await page.waitForFunction(() => window.__net.mode === 'random' && window.__net.randomRaces === 0, null, { timeout: 10000 });
   const first = await page.evaluate(() => window.__net.trackId);
   // An endless card has one undrawn chip (∞). The picture cycles the bag;
   // the card does not name the draws, and it does not grow a strip.
   await expect(page.locator('#lobby-mode .cup-sticker')).toHaveText('Endless Run');
-  await expect(page.locator('.cup-maps .track-map')).toHaveCount(0);
-  await expect(page.locator('.cup-maps .cup-maps__tile--q')).toHaveCount(1);
+  await expectLobbySymbols(page, height, ['infinity']);
 
   await startRace(alice, []);
   await waitForRacing(page);
@@ -420,6 +436,13 @@ test('every random tap deals a fresh draw, and the card shows that order', async
   const alice = await joinController(browser, roomCode, 'Alice');
   const trackNow = () => page.evaluate(() => window.__net.trackId);
   await page.waitForFunction(() => window.__net.mode === 'cup', null, { timeout: 10000 });
+  const { height } = await page.locator('#lobby-mode .track-map').first().boundingBox();
+  // The protocol also accepts a single random draw, with the same count
+  // key as a multi-race run. Only the screen reader needs the number.
+  await alice.evaluate(() => window.__net.send('select_mode', { mode: 'random', randomRaces: 1 }));
+  await expect(page.locator('.cup-maps')).toHaveAccessibleName('1 race');
+  await expectLobbySymbols(page, height, ['question']);
+  await expect(page.locator('#lobby-mode')).toHaveText('Random');
   await alice.click('#ready-btn');  // "Select race" — the corner steps to the picker page
   await alice.getByRole('button', { name: 'Random', exact: true }).click();
   await page.waitForFunction(() => window.__net.mode === 'random' && window.__net.randomRaces === 4, null, { timeout: 10000 });
@@ -427,11 +450,11 @@ test('every random tap deals a fresh draw, and the card shows that order', async
   expect(drawn).not.toBe(null);
   await expect(page.locator('#lobby-mode .cup-sticker')).toHaveText('Random');
   await expect(page.locator('#cup-shelf .cup-shelf__label')).toBeVisible();
-  await expect(page.locator('.cup-races')).toHaveText('4 races');
-  // The card stays four grey "?" chips. The picture cycles the draws;
+  await expect(page.locator('#lobby-mode')).not.toContainText(/\d+ races?/);
+  await expect(page.locator('.cup-maps')).toHaveAccessibleName('4 races');
+  // The card keeps four question marks. The picture cycles the draws;
   // race 1 is still what Start launches.
-  await expect(page.locator('.cup-maps .track-map')).toHaveCount(0);
-  await expect(page.locator('.cup-maps .cup-maps__tile--q')).toHaveCount(4);
+  await expectLobbySymbols(page, height, ['question', 'question', 'question', 'question']);
 
   // A change of run deals a fresh draw (the bag never repeats back-to-back).
   await alice.locator('.mode-opt', { hasText: 'Endless Run' }).click();
@@ -474,6 +497,7 @@ test('World Tour draws one track per cup and races them in cup order', async ({ 
     tiles.map(t => t.getBoundingClientRect().toJSON()));
   const before = await gridBoxes();
   expect(before).toHaveLength(8);
+  const { height } = await page.locator('#lobby-mode .track-map').first().boundingBox();
   await alice.locator('.mode-opt', { hasText: 'World Tour' }).click();
   await page.waitForFunction(() => window.__net.mode === 'tour' && window.__net.trackId != null, null, { timeout: 10000 });
   await expect.poll(gridBoxes).toEqual(before);
@@ -484,11 +508,10 @@ test('World Tour draws one track per cup and races them in cup order', async ({ 
   // The race card: the WHOLE ladder — four undrawn chips in cup order plus
   // the locked Playroom's padlock. A fresh couch has the Playroom locked, so
   // the teaser counts no race; the progression ctests own the unlock.
-  await expect(page.locator('.cup-maps .track-map')).toHaveCount(0);
-  await expect(page.locator('.cup-maps .cup-maps__tile--q')).toHaveCount(4);
-  await expect(page.locator('.cup-maps .cup-maps__tile--locked')).toHaveCount(1);
-  await expect(page.locator('.cup-races')).toHaveText('4 races');
+  await expectLobbySymbols(page, height, ['question', 'question', 'question', 'question', 'lock']);
   await expect(page.locator('.cup-sticker')).toHaveText('World Tour');
+  await expect(page.locator('#lobby-mode')).not.toContainText(/\d+ races?/);
+  await expect(page.locator('.cup-maps')).toHaveAccessibleName('4 races');
 
   await startRace(alice, []);
   await waitForRacing(page);

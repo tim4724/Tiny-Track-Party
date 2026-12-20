@@ -25,6 +25,16 @@ test('nothing in the TV folder is unlisted', () => {
   assert.deepEqual(found.sort(), [...Object.keys(MANIFEST), 'manifest.json'].sort());
 });
 
+test('TV lobby symbols keep the proportions of the web drawings', () => {
+  for (const name of ['question', 'lock', 'infinity']) {
+    const svg = fs.readFileSync(path.join(SRC, name + '.svg'), 'utf8');
+    const [, width, height] = svg.match(/viewBox="0 0 (\d+) (\d+)"/);
+    const png = fs.readFileSync(path.join(TV, name + '.png'));
+    // The PNG header stores width and height in consecutive big-endian fields.
+    assert.equal(png.readUInt32BE(16), Math.round(png.readUInt32BE(20) * width / height), name);
+  }
+});
+
 test('Android track pictures match the current originals and their baked bytes', () => {
   const dir = path.join(__dirname, '../shells/androidtv/tracks');
   const manifest = JSON.parse(fs.readFileSync(path.join(dir, 'manifest.json'), 'utf8'));

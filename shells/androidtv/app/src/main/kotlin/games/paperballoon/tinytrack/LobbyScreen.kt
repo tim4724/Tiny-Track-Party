@@ -40,6 +40,7 @@ import androidx.compose.ui.layout.layoutId
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.dp
 
@@ -265,47 +266,32 @@ private fun CupShelf(state: GameState) {
 @Composable
 private fun PickPill(slot: GameState.CupSlot) {
     val endless = slot.racesKey == "endless"
-    val (picture, name) = when (slot.nameKey) {
-        "tour" -> PitArt.glyph("world-tour") to Copy.worldTour
-        "random" -> if (endless) PitArt.glyph("endless") to Copy.endlessRun
-            else PitArt.glyph("random") to Copy.random
-        "track" -> slot.maps.firstOrNull()?.trackId?.let { PitArt.trackPill(it) } to slot.name
-        else -> slot.cupId?.let { PitArt.cupPill(it) } to slot.name
+    val name = when (slot.nameKey) {
+        "tour" -> Copy.worldTour
+        "random" -> if (endless) Copy.endlessRun else Copy.random
+        else -> slot.name ?: Copy.unknownValue
     }
     val surprise = slot.nameKey == "tour" || slot.nameKey == "random"
     FlexRow(
-        (RAIL + 1920) / 2, y = 713.3f, height = 78.7f, gap = 14.4f, start = 14.4f, end = 21.1f,
+        (RAIL + 1920) / 2, y = 713.3f, height = 78.7f, gap = 14.4f, start = 21.1f, end = 21.1f,
         ground = Modifier.background(Color.White, RoundedCornerShape(26.9.dp)),
     ) {
-        picture?.let {
-            PitPicture(it, Modifier.layoutId(Flex(61.4f, 57.6f))
-                .offset(y = if (surprise) (-1).dp else 0.dp).size(61.4.dp, 57.6.dp))
-        }
-        PitText(name ?: Copy.unknownValue, 38.4f, 1000, Modifier.offset(y = (-1).dp), tracking = -1.54f)
-        if (surprise && !endless) {
-            PitText(Copy.races(slot.racesKey, slot.raceCount), 27.8f, 820, Modifier.offset(y = 1.dp),
-                color = Tokens.pit.ink2, line = PIT_LINE_NORMAL)
-        }
+        PitText(name, 38.4f, 1000, Modifier.offset(y = (-1).dp).semantics {
+            if (surprise && !endless) stateDescription = Copy.races(slot.racesKey, slot.raceCount)
+        }, tracking = -1.54f)
         slot.maps.forEachIndexed { i, map ->
-            val gap = if (i == 0) null else 4.8f
-            if (!surprise && map.trackId != null) {
+            val gap = if (i == 0) null else 4.9f
+            if (map.trackId != null) {
                 TrackMapCanvas(map.trackId, Modifier.layoutId(Flex(54.2f, 54.2f, gap)).size(54.2.dp))
             } else {
-                UnknownChip(Modifier.layoutId(Flex(32.9f, 32.9f, gap)), locked = map.locked, endless)
+                val (glyph, width) = when {
+                    map.locked -> "lock" to 43.3f
+                    endless -> "infinity" to 63.2f
+                    else -> "question" to 37.9f
+                }
+                PitPicture(PitArt.glyph(glyph), Modifier.layoutId(Flex(width, 54.2f, gap))
+                    .size(width.dp, 54.2.dp), Tokens.pit.ink)
             }
-        }
-    }
-}
-
-/** A race nobody has seen yet, a cup still locked, or a run with no end. */
-@Composable
-private fun UnknownChip(modifier: Modifier, locked: Boolean, endless: Boolean) {
-    Box(modifier.size(32.9.dp).background(Tokens.pit.surface2, CircleShape), Alignment.Center) {
-        when {
-            locked -> LockGlyph(size = 25.3.dp, color = Tokens.pit.ink)
-            endless -> PitInfinity(25.3.dp)
-            // Its line is taller than the chip, so CSS hangs it from the chip's top.
-            else -> PitText(Copy.unknownValue, 25.3f, 950, Modifier.offset((-1).dp, 1.dp))
         }
     }
 }

@@ -390,8 +390,7 @@ private struct CupShelf: View {
 
 // MARK: - Pick pill
 
-/// What the host picked, over the foot of the window: its picture, its name and the
-/// circuits it runs. A surprise pick shows only how many, never which.
+/// The host's pick with circuit outlines or symbols for the surprise modes.
 private struct PickPill: View {
     let slot: GameState.CupSlot
 
@@ -399,34 +398,30 @@ private struct PickPill: View {
 
     var body: some View {
         HStack(spacing: 14.4) {
-            ZStack { picture?.scaledToFit() }.frame(width: 61.4, height: 57.6)
             PitText(name, size: 38.4, weight: 1000, tracking: -1.54).offset(x: 0.5)
-            if surprise && !endless {
-                PitText(Copy.races(slot.racesKey, count: slot.raceCount), size: 27.8, weight: 820,
-                        line: nil, color: Tokens.pit.ink2)
-            }
-            HStack(spacing: 4.8) {
+            HStack(spacing: 4.9) {
                 ForEach(slot.maps) { map in
                     if let trackId = map.trackId {
                         SchematicMap(trackId: trackId).frame(width: 54.2, height: 54.2)
                     } else {
-                        chip(map)
+                        let glyph = map.locked ? "lock" : endless ? "infinity" : "question"
+                        PitArt.glyph(glyph)?.scaledToFit().frame(height: 54.2)
+                            .foregroundStyle(Tokens.pit.ink)
                     }
                 }
             }
+            .accessibilityHidden(true)
         }
         .fixedSize()
-        .padding(.leading, 14.4)
-        .padding(.trailing, 21.1)
+        .padding(.horizontal, 21.1)
         .frame(height: 78.7)
         .background(RoundedRectangle(cornerRadius: 26.9, style: .circular).fill(.white)
             // CSS blurs by 17.3, which is twice a Core Animation radius.
             .shadow(color: Tokens.pit.role("pill-shadow"), radius: 8.65, y: 4.8))
         .accessibilityElement(children: .combine)
+        .accessibilityValue(surprise && !endless ? Copy.races(slot.racesKey, count: slot.raceCount) : "")
     }
 
-    /// The model answers a key plus data, never composed copy; random and the tour
-    /// have no name to resolve.
     private var surprise: Bool { slot.nameKey == "random" || slot.nameKey == "tour" }
 
     private var name: String {
@@ -435,32 +430,6 @@ private struct PickPill: View {
         case "tour": return Copy.worldTour
         default: return slot.name ?? Copy.unknownValue
         }
-    }
-
-    private var picture: Image? {
-        switch slot.nameKey {
-        case "random": return PitArt.mode(endless ? "endless" : "random")
-        case "tour": return PitArt.mode("world-tour")
-        case "track": return slot.maps.first?.trackId.flatMap(PitArt.trackPill)
-        default: return slot.cupId.flatMap(PitArt.cup)
-        }
-    }
-
-    /// A race whose circuit is not known yet, or a tour's rung still locked.
-    private func chip(_ map: GameState.CupSlot.Map) -> some View {
-        ZStack {
-            Circle().fill(Tokens.pit.surface2)
-            if map.locked {
-                PitLock().fill(Tokens.pit.ink).frame(width: 25.3, height: 25.3)
-            } else if endless {
-                // Where Nunito's line box puts the web's, below the chip's middle.
-                PitInfinity().fill(Tokens.pit.ink).frame(width: 25.3, height: 25.3).offset(y: 2)
-            } else {
-                PitText(Copy.unknownValue, size: 25.3, weight: 950, line: nil).offset(y: 1)
-            }
-        }
-        .frame(width: 32.9, height: 32.9)
-        .accessibilityHidden(true)   // the count says it in words
     }
 }
 

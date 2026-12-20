@@ -436,19 +436,6 @@ fun PitStars(filled: Int, size: Dp, modifier: Modifier = Modifier, max: Int = 3)
     }
 }
 
-/** The endless chip's sign, which the baked faces lack; [size] is its type size. */
-@Composable
-fun PitInfinity(size: Dp, modifier: Modifier = Modifier, color: Color = Tokens.pit.ink) {
-    Canvas(modifier.size(size)) {
-        val px = this.size.minDimension
-        drawPath(
-            pathAt("M12 13.8C14.2 11.2 15.6 10.5 17.25 10.5a3.3 3.3 0 0 1 0 6.6C15.6 17.1 14.2 16.4 12 13.8" +
-                "C9.8 11.2 8.4 10.5 6.75 10.5a3.3 3.3 0 0 0 0 6.6C8.4 17.1 9.8 16.4 12 13.8z", 24f, px),
-            color, style = Stroke(4.1f * px / 24f, join = StrokeJoin.Round),
-        )
-    }
-}
-
 /** An open seat: `.seat__open`'s dashed ring around a plus. */
 @Composable
 fun PitOpenSeat(modifier: Modifier = Modifier) {

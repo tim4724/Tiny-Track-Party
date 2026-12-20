@@ -39,13 +39,12 @@ enum Copy {
 
     // MARK: - Keyed tables
 
-    /// `cupSlot.racesKey` → the races pill under the cup sticker.
-    /// (`RACES_COPY`, `main.js`.)
+    /// Spoken count for the lobby's row of question marks.
     static func races(_ key: String, count: Int) -> String {
         switch key {
         case "one": return "1 race"
         case "endless": return "endless"
-        case "count": return "\(count) races"
+        case "count": return count == 1 ? "1 race" : "\(count) races"
         default: return unknown(key)
         }
     }

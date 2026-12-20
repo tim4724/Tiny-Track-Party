@@ -19,17 +19,17 @@
     "source": "next.svg",
     "sha256": "b0fe8574ca7ed7b82564086edb734275c70672cbc4eb48af8ea8910cf68726a1"
   },
-  "world-tour.png": {
-    "source": "world-tour.svg",
-    "sha256": "5b0ae9a8c101c486f93c8f4d7b9ec8fdf96065291464b8412bdbd35dcfdcf7c9"
+  "question.png": {
+    "source": "question.svg",
+    "sha256": "a789e7e790146962daed58d4a6a09c9e728b853cf544127cac9dc477e0baad39"
   },
-  "random.png": {
-    "source": "random.svg",
-    "sha256": "673ac88c2df898292cd1cc720c295afb05af087cd3b629bed1b22c41910652f2"
+  "lock.png": {
+    "source": "lock.svg",
+    "sha256": "fa152ec6b52c4d06d130ccdeb42b6c81df76586a11dc761042fdb0398378096d"
   },
-  "endless.png": {
-    "source": "endless.svg",
-    "sha256": "2ce7c1d67dd561ee4611b1ca4fa48a255311e222d404f0d2c0aee288ab12d099"
+  "infinity.png": {
+    "source": "infinity.svg",
+    "sha256": "2d9a46028fea85538337793ecc1cfd8bad172e8d4de2ee75b48087a65faec72a"
   },
   "trophy-beach.png": {
     "source": "trophies/beach.svg",

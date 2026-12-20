@@ -77,6 +77,7 @@ for (const q of [
     } else if (q.includes('picked=track')) {
       await expect(page.locator('#lobby-mode .cup-sticker')).toHaveText('Driftwood');
       await expect(page.locator('#lobby-mode .track-map')).toHaveCount(1);
+      await expect(page.locator('#lobby-mode img')).toHaveCount(0);
     } else {
       await expect(page.locator('#lobby-mode')).toBeEmpty();
     }
@@ -101,7 +102,7 @@ test('gallery lobby: the cup shelf carries the couch stars', async ({ page }) =>
   await expect(page.locator('.cup-shelf__row[aria-current]')).toContainText('Beach');
   await expect(page.locator('#lobby-mode .cup-sticker')).toHaveText('Beach Cup');
   await expect(page.locator('#lobby-mode .track-map')).toHaveCount(4);
-  await expect(page.locator('#lobby-mode .cup-model')).toBeVisible();
+  await expect(page.locator('#lobby-mode img')).toHaveCount(0);
 });
 
 test('all five cups stay under the code without a progress popup', async ({ page }) => {

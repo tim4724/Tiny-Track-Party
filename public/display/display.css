@@ -112,18 +112,21 @@ body:has(#lobby:not(.hidden)) :is(#scene,#lobby-diorama) {
 #lobby-mode:not(:empty) {
   position:absolute; bottom:calc(var(--strip) + 1.5em); left:calc((100% + var(--strip)) / 2);
   transform:translateX(-50%); display:flex; align-items:center; gap:.75em;
-  padding:.55em 1.1em .55em .75em; border-radius:1.4em; background:white;
+  min-height:4.1em; padding:.55em 1.1em; border-radius:1.4em; background:white;
   box-shadow:0 .25em .9em #12264924; white-space:nowrap; pointer-events:none;
 }
-#lobby-mode img { width:3.2em; height:3em; }
 .cup-sticker { font:1000 2em/1 var(--font-display); letter-spacing:-.04em; }
-.cup-races { font-size:1.45em; color:var(--ink-2); font-weight:820; }
-.cup-maps { display:flex; align-items:center; gap:.19em; font-size:1.32em; font-weight:950; }
-.cup-maps .track-map { width:2.14em; height:2.14em; }
-.cup-maps__tile--q, .cup-maps__tile--locked {
-  display:grid; place-items:center; background:var(--surface-2);
-  width:1.3em; height:1.3em; border-radius:50%;
+.cup-maps { display:flex; align-items:center; gap:.09em; font-size:2.82em; }
+.cup-maps .track-map { width:1em; height:1em; }
+/* The drawings share the track maps' height and keep their own proportions. */
+.cup-maps__tile {
+  height:1em; background:currentColor;
+  -webkit-mask:var(--icon) center / contain no-repeat;
+  mask:var(--icon) center / contain no-repeat;
 }
+.cup-maps__tile--question { aspect-ratio:42/60; --icon:url('../assets/pit-pass/question.svg'); }
+.cup-maps__tile--lock { aspect-ratio:48/60; --icon:url('../assets/pit-pass/lock.svg'); }
+.cup-maps__tile--infinity { aspect-ratio:28/24; --icon:url('../assets/pit-pass/infinity.svg'); }
 
 .cup-shelf__row[data-preview] .cup-shelf__track { display:none; }
 

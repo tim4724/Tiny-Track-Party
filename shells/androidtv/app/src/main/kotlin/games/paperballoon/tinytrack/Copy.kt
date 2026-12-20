@@ -49,11 +49,11 @@ object Copy {
 
     // -- keyed tables -------------------------------------------------------
 
-    /** `cupSlot.racesKey` → the races pill under the cup sticker. */
+    /** Spoken count for the lobby's row of question marks. */
     fun races(key: String, count: Int): String = when (key) {
         "one" -> "1 race"
         "endless" -> "endless"
-        "count" -> "$count races"
+        "count" -> if (count == 1) "1 race" else "$count races"
         else -> unknown(key)
     }
 

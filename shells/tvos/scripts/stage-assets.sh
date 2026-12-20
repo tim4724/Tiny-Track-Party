@@ -11,7 +11,7 @@
 # WHAT SHIPS (a few MB; the copy below is the list, and it prints its own count
 # at the end rather than stating one here that the next asset would falsify):
 #   toycar/     the renderer's whole model kit, GLBs (LZFSE-packed) + the shared palette PNGs
-#   pit-pass/   car stills, cup and track miniatures, the lobby photo, tv/ twins
+#   pit-pass/   car stills, track miniatures, the lobby photo, tv/ twins
 #   brand/      the cover's picture and the wordmark
 #   items/      the shared item-icon SVGs, byte-for-byte
 #   audio/cues/ the pre-baked WAVs + manifest — the shell only plays them
@@ -90,7 +90,7 @@ for glb in "$ROOT/public/assets/toycar"/*.glb; do
 done
 cp "$ROOT/public/assets/toycar/Textures"/*.png "$OUT/toycar/Textures/"
 
-# The Pit Pass pictures: car stills, cup and track miniatures, the lobby photo and
+# The Pit Pass pictures: car stills, track miniatures, the lobby photo and
 # the PNG twins of the vector art (npm run bake:pit-pass-tv). Copied as authored;
 # PitArt decodes them downsampled. The turntable sheets (.strip.webp) stay
 # behind: one is about 28 MiB decoded.
@@ -99,7 +99,7 @@ for still in "$ROOT/public/assets/pit-pass"/vehicle-*.webp; do
   case "$still" in *.strip.webp) continue;; esac
   cp "$still" "$OUT/pit-pass/"
 done
-cp "$ROOT/public/assets/pit-pass"/{beach,snow,backyard,canyon,rooftop,riptide}.webp "$OUT/pit-pass/"
+cp "$ROOT/public/assets/pit-pass/riptide.webp" "$OUT/pit-pass/"
 cp "$ROOT/public/assets/pit-pass/tracks"/*.webp "$OUT/pit-pass/tracks/"
 cp "$ROOT/public/assets/pit-pass/tv"/* "$OUT/pit-pass/tv/"
 

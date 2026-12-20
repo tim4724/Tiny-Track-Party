@@ -1,9 +1,9 @@
 /* global Image, document */
 // The Pit Pass vector art as the TV shells can draw it. Android has no SVG
 // decoder for these files and both shells show one picture, so each SVG the TV
-// screens use gets a PNG twin: the glyphs as white masks a shell tints, the
-// mode illustrations and the cup trophies in their own colours (the shelf's
-// unearned one is the same picture, tinted black by the shell). The confetti
+// screens use gets a PNG twin. The shells tint the white glyph masks and
+// draw the trophies in their own colours (the shelf's unearned one is
+// the same picture tinted black by the shell). The confetti
 // becomes data, because the Apple TV animates its pieces and Android draws the
 // strokes once.
 //
@@ -16,10 +16,12 @@ import { ROOT, launchBrowser } from './lib/capture.mjs';
 
 const SRC = join(ROOT, 'public/assets/pit-pass');
 const OUT = join(SRC, 'tv');
-const GLYPHS = ['check', 'clock', 'crown', 'cube', 'next'];
-const GLYPH_PX = 192;
-const ILLUSTRATIONS = ['world-tour', 'random', 'endless'];
-const ILLUSTRATION_SCALE = 4;
+// Mask heights at 2x. The lobby symbols share a 54 px line with the maps.
+// Android averages the edges cleanly when each pixel covers a 2x2 square.
+const MASKS = [
+  { height: 192, names: ['check', 'clock', 'crown', 'cube', 'next'] },
+  { height: 108, names: ['question', 'lock', 'infinity'] }
+];
 const TROPHIES = ['beach', 'snow', 'backyard', 'canyon', 'rooftop'];
 // The podium's award (`#cup-award`, 12.8em of 19.2 px), at 2x for a 4K panel.
 const TROPHY_PX = 492;
@@ -69,11 +71,11 @@ try {
     await writeFile(join(OUT, `${name}.png`), Buffer.from(png, 'base64'));
     console.log(`${name}.png`, width, height);
   };
-  for (const name of GLYPHS) {
-    await rasterize(name, () => [GLYPH_PX, GLYPH_PX], (svg) => svg.replaceAll('currentColor', 'white'));
-  }
-  for (const name of ILLUSTRATIONS) {
-    await rasterize(name, (w, h) => [w * ILLUSTRATION_SCALE, h * ILLUSTRATION_SCALE]);
+  for (const { height, names } of MASKS) {
+    for (const name of names) {
+      await rasterize(name, (w, h) => [Math.round(w / h * height), height],
+        (svg) => svg.replaceAll('currentColor', 'white'));
+    }
   }
   for (const cup of TROPHIES) {
     await rasterize(`trophy-${cup}`, () => [TROPHY_PX, TROPHY_PX], undefined, `trophies/${cup}.svg`);

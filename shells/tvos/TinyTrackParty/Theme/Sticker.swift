@@ -329,26 +329,6 @@ struct PitPauseBars: Shape {
     }
 }
 
-/// The Endless chip's glyph, in the web's em box.
-struct PitInfinity: Shape {
-    func path(in rect: CGRect) -> Path {
-        var p = Path()
-        p.move(to: CGPoint(x: 12, y: 12))
-        p.addCurve(to: CGPoint(x: 17.1, y: 8.5),
-                   control1: CGPoint(x: 13.9, y: 9.7), control2: CGPoint(x: 15.2, y: 8.5))
-        p.addArc(center: CGPoint(x: 17.1, y: 12), radius: 3.5,
-                 startAngle: .degrees(-90), endAngle: .degrees(90), clockwise: false)
-        p.addCurve(to: CGPoint(x: 6.9, y: 8.5),
-                   control1: CGPoint(x: 13.2, y: 15.5), control2: CGPoint(x: 10.8, y: 8.5))
-        p.addArc(center: CGPoint(x: 6.9, y: 12), radius: 3.5,
-                 startAngle: .degrees(-90), endAngle: .degrees(90), clockwise: true)
-        p.addCurve(to: CGPoint(x: 12, y: 12),
-                   control1: CGPoint(x: 8.8, y: 15.5), control2: CGPoint(x: 10.1, y: 14.3))
-        p.closeSubpath()
-        return rect.viewBox(p.strokedPath(StrokeStyle(lineWidth: 3.8, lineJoin: .round)))
-    }
-}
-
 /// An open seat's plus, filling the rect: the proportions of Nunito's own.
 struct PitPlus: Shape {
     func path(in rect: CGRect) -> Path {
