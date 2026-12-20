@@ -286,8 +286,7 @@ initModals({
     if (displayFrameRate) displayFrameRate = { ...displayFrameRate, half };
     net.send(MSG.SET_FRAME_RATE, { half });
   },
-  // The same request as the pause menu's "End cup": the display ends the
-  // series on the way back to the lobby.
+  // Both ways of ending the cup return everyone to the lobby.
   leaveCup: () => net.send(MSG.RETURN_TO_LOBBY),
   onModalToggle: syncShellBack
 });

@@ -186,7 +186,7 @@ final class InfoBoardTests: XCTestCase {
         }
     }
 
-    /// "End cup" on the pause card asks first. Keep racing, Menu and a lost link all lead
+    /// "End cup" on the pause card asks first. Cancel, Menu and a lost link all lead
     /// back to the card with Continue focused, and only the question's own End cup leaves.
     func testEndingACupAsksFirst() {
         let remote = XCUIRemote.shared
@@ -196,14 +196,14 @@ final class InfoBoardTests: XCTestCase {
         XCTAssertTrue(app.otherElements["ttp-ready"].waitForExistence(timeout: 120),
                       "the app never signalled ready")
         let (title, card) = (app.staticTexts["End this cup?"], app.staticTexts["Paused"])
-        let (resume, end, keep) = (app.buttons["Continue"], app.buttons["End cup"], app.buttons["Keep racing"])
+        let (resume, end, cancel) = (app.buttons["Continue"], app.buttons["End cup"], app.buttons["Cancel"])
 
         func ask() {
             remote.press(.right)
             remote.press(.select)
             XCTAssertTrue(title.waitForExistence(timeout: 10), "End cup did not ask")
             XCTAssertFalse(card.exists || resume.exists, "the card is still there under the question")
-            XCTAssertTrue(keep.hasFocus, "the question did not open on Keep racing")
+            XCTAssertTrue(cancel.hasFocus, "the question did not open on Cancel")
         }
         func expectCard(_ after: String) {
             XCTAssertTrue(card.waitForExistence(timeout: 10), "\(after): no pause card")
@@ -217,7 +217,7 @@ final class InfoBoardTests: XCTestCase {
         ask()
         shoot("ttp-endcup-question")
         remote.press(.select)
-        expectCard("Keep racing")
+        expectCard("Cancel")
 
         ask()
         remote.press(.menu)

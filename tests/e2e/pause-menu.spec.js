@@ -77,6 +77,8 @@ test('pause arms the other phones, End cup is the host\'s, and leaving keeps the
   await Promise.all([expectPause(alice, true), expectPause(bob, false)]);
 
   await expect(alice.locator('#pause-newgame')).toBeVisible();
+  await expect(alice.locator('#latency')).toBeHidden();
+  await expect(bob.locator('#latency')).toBeHidden();
   await expect(bob.locator('#pause-newgame')).toBeHidden();
   await expect(bob.locator('#pause-leave')).toBeVisible();
   await alice.click('#pause-newgame');
@@ -92,6 +94,7 @@ test('pause arms the other phones, End cup is the host\'s, and leaving keeps the
   await bob.click('#pause-continue');
   await expect(page.locator('#pause-overlay')).toBeHidden();
   await expect(alice.locator('#pause-overlay')).toBeHidden();
+  await expect(alice.locator('#latency')).toBeVisible();
 
   // A TV pause (back on the display) arms every phone.
   await expect(bob.locator('#pause-overlay')).toBeHidden();
@@ -103,7 +106,7 @@ test('pause arms the other phones, End cup is the host\'s, and leaving keeps the
   await alice.click('#pause-leave');
   await alice.waitForSelector(visible('#name'));
   await expect(bob.locator('#pause-newgame')).toBeVisible();
-  await expect(bob.locator('#pause-newgame')).toHaveText('End cup');
+  await expect(bob.locator('#pause-newgame')).toHaveText('End cup for everyone');
   expect(await page.evaluate(() => window.__net.roomState)).toBe('playing');
   await expect(page.locator('#pause-overlay')).toBeVisible();
 

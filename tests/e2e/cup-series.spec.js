@@ -277,8 +277,8 @@ test('abandoning a cup mid-race cancels the series and a restart begins at race 
   await alice.click('#newgame-btn');
   await waitForRacing(page);
   await alice.click('#pause-btn');
-  // Mid-cup the host's pause button is "End cup", behind the same confirm.
-  await expect(alice.locator('#pause-newgame')).toHaveText('End cup');
+  // The host's pause menu uses the same confirmation as the intermission.
+  await expect(alice.locator('#pause-newgame')).toHaveText('End cup for everyone');
   await alice.click('#pause-newgame');
   await expect(alice.locator('#leavecup-cancel')).toBeFocused();
   await alice.click('#leavecup-cancel');

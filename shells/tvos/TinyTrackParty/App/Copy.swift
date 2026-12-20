@@ -236,7 +236,7 @@ enum Copy {
     /// The question before a series is thrown away (`#leavecup-overlay`).
     static let endCupTitle = "End this cup?"
     static let endCupText = "Everyone returns to the lobby and loses this cup’s points."
-    static let keepRacing = "Keep racing"
+    static let cancel = "Cancel"
 
     // MARK: - Connection overlay (the display's own link)
 

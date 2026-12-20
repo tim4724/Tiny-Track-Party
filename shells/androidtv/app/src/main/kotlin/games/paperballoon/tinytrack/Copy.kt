@@ -281,7 +281,7 @@ object Copy {
 
     const val endCupTitle = "End this cup?"
     const val endCupText = "Everyone returns to the lobby and loses this cup’s points."
-    const val keepRacingLabel = "Keep racing"
+    const val cancelLabel = "Cancel"
 
     // -- results ------------------------------------------------------------
 

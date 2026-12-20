@@ -535,7 +535,7 @@ fun PauseOverlay(game: GameCoordinator) {
                 }
             }
             PauseButtons {
-                PitButton(Copy.keepRacingLabel, Modifier.focusRequester(firstFocus(state)).size(300.7.dp, 97.dp),
+                PitButton(Copy.cancelLabel, Modifier.focusRequester(firstFocus(state)).size(300.7.dp, 97.dp),
                     tone = PitTone.CHOICE) { asking = false }
                 PitButton(Copy.endCupLabel, Modifier.size(300.dp, 97.dp), tone = PitTone.DANGER) {
                     asking = false

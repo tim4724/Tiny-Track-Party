@@ -193,11 +193,11 @@ struct PauseOverlay: View {
     /// the race takes it down too.
     @State private var asking = false
 
-    private enum Control: Hashable { case resume, quit, keep, end }
+    private enum Control: Hashable { case resume, quit, cancel, end }
     @FocusState private var focus: Control?
 
     /// The button a surface opens on, always the harmless one.
-    private var first: Control { asking ? .keep : .resume }
+    private var first: Control { asking ? .cancel : .resume }
 
     var body: some View {
         PitBand {
@@ -255,8 +255,8 @@ struct PauseOverlay: View {
             .frame(width: 560, height: 93.8)   // narrow enough to break where the web balances it
             .padding(.bottom, 27.4)
         HStack(spacing: 16) {
-            PitButton(Copy.keepRacing, .choice, size: 33.4, width: 300.7, height: 97.5) { asking = false }
-                .focused($focus, equals: .keep)
+            PitButton(Copy.cancel, .choice, size: 33.4, width: 300.7, height: 97.5) { asking = false }
+                .focused($focus, equals: .cancel)
             PitButton(Copy.endCup, .danger, size: 33.4, width: 300.7, height: 97.5, action: onEndCup)
                 .focused($focus, equals: .end)
         }

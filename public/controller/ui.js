@@ -53,8 +53,8 @@ export function renderMotionHelp(state) {
     ? 'This game doesn’t have motion access.'
     : 'Tilt steering needs permission to use your phone’s motion sensors.';
   document.getElementById('motion-fix').textContent = denied
-    ? 'Reload and rejoin. If asked for motion access, tap Allow.'
-    : 'Tap Allow motion, then allow access if prompted.';
+    ? 'To steer by tilting, tap Allow if prompted.'
+    : 'Allow motion access when prompted.';
   const allow = document.getElementById('motion-allow');
   allow.textContent = denied ? 'Reload & rejoin' : 'Allow motion';
   allow.disabled = false;

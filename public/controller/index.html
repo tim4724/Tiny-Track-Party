@@ -202,7 +202,7 @@
       </div>
     </div>
     <!-- Pause overlay — frosted glass. Continue and Leave game are everyone's;
-         the middle one is the host's only: "End cup", behind a confirm
+         the middle one is the host's only: "End cup for everyone", behind a confirm
          while a series runs (pauseMenu.js). Leave game is THIS phone's exit,
          so the TV's own menu has no twin of it. -->
     <div id="pause-overlay" class="hidden">
@@ -495,12 +495,10 @@
       <p id="motion-status" class="help-copy"></p>
       <div class="motion-options">
         <div>
-          <h3>Play with buttons</h3>
-          <p>Steer with the arrows and hold both to brake. Stay in the game.</p>
+          <p>Steer with the arrows. Hold both to brake.</p>
           <button id="motion-buttons" class="btn btn--navy" type="button">Use buttons</button>
         </div>
         <div>
-          <h3>Try tilt again</h3>
           <p id="motion-fix"></p>
           <button id="motion-allow" class="btn btn--ghost" type="button"></button>
         </div>
@@ -532,7 +530,7 @@
     <div class="settings-card motion-card">
       <h2 id="leavecup-title">End this cup?</h2>
       <p id="leavecup-copy" class="help-copy">Everyone returns to the lobby and loses this cup’s points.</p>
-      <button id="leavecup-cancel" class="btn btn--ghost" type="button">Keep racing</button>
+      <button id="leavecup-cancel" class="btn btn--ghost" type="button">Cancel</button>
       <button id="leavecup-confirm" class="btn btn--danger" type="button">End cup</button>
     </div>
   </div>
@@ -568,7 +566,7 @@
     </div>
   </div>
 
-  <!-- Latency chip — one-way (RTT/2), pinned bottom-right across all screens.
+  <!-- Latency chip — one-way (RTT/2), hidden during pause and results.
        Hidden until the first reading lands (post-join). The bolt shows only
        while the input/ping path is on the P2P fastlane DataChannel. -->
   <div id="latency" class="latency hidden" role="status" aria-live="off">

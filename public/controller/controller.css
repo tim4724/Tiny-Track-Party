@@ -581,6 +581,8 @@ html.app-offer-up body { background: var(--surface); }
 #game.mode-buttons .motion-tip { display: none; }
 
 /* ---- latency readout ---- */
+/* Keep receiving readings so the latest one is ready when driving resumes. */
+body:has(#pause-overlay:not(.hidden), #results:not(.hidden)) .latency { display:none; }
 .latency {
   position: fixed;
   right: .45rem;
@@ -1458,7 +1460,7 @@ body:has(#settings-overlay:not(.hidden), #motion-overlay:not(.hidden),
 #paused-car { position:absolute; left:7vw; width:33vw; }
 #paused-car img { width:100%; }
 #pause-overlay h2 { font-size:min(5.6vw,11dvh); font-weight:1000; }
-#pause-overlay .btn { font-size:clamp(14px,min(2.4vw,5.3dvh),26px); width:35vw; padding-block:.72em; }
+#pause-overlay .btn { font-size:clamp(14px,min(2.4vw,5.3dvh),26px); width:35vw; padding:.72em .7em; }
 #pause-overlay { gap:2.6dvh; }
 #pause-leave { color:#b52f1d; }
 
@@ -1547,24 +1549,33 @@ body:has(#settings-overlay:not(.hidden), #motion-overlay:not(.hidden),
 #leavecup-overlay .btn {
   min-width:min(10em,46%); align-self:stretch; font-size:min(2.35vw,5.3dvh,2rem);
 }
+#leavecup-cancel:focus-visible { outline-color:var(--ink); }
 #leavecup-overlay .help-copy, .conn__msg {
   flex-basis:100%; margin:0; font-size:min(2.26vw,5.15dvh); line-height:1.3; text-wrap:balance;
 }
 .conn__title, #leavecup-overlay h2 { flex-basis:100%; }
 
 #motion-overlay .motion-card {
-  width:100%; max-width:none; padding:1.5dvh 1vw; gap:2.8dvh;
+  width:100%; max-width:none; padding:1.5dvh 1vw; gap:2dvh;
 }
 #motion-overlay h2 { font-size:min(4.5vw,10dvh); }
 #motion-status { max-width:69vw; font-size:min(2.55vw,5.55dvh); font-weight:780; line-height:1.32; text-wrap:balance; }
-.motion-options { display:grid; grid-template-columns:1fr 1fr; width:min(100%,87vw,208dvh); gap:1.6vw; }
-.motion-options > div {
-  display:flex; flex-direction:column; text-align:left; background:white;
-  border-radius:2.1vw; padding:3.8dvh 2.4vw; gap:2.5dvh;
+.motion-options {
+  display:grid; grid-template-columns:1fr 1fr; width:min(100%,82vw,200dvh);
+  gap:min(2vw,4dvh); margin-top:3dvh;
 }
-.motion-options h3 { margin:0; font:1000 min(2.72vw,6.3dvh)/1.1 var(--font-display); }
-.motion-options p { flex:1; margin:0; font-size:min(2.1vw,4.85dvh); font-weight:780; line-height:1.25; color:var(--ink-2); }
-#motion-overlay .btn { width:100%; min-height:40px; padding:.62em .7em; margin:0; font-size:min(2.35vw,5.3dvh); font-weight:970; }
+.motion-options > div {
+  display:flex; flex-direction:column; background:white;
+  border-radius:2.1vw; padding:min(2.5vw,5dvh); gap:4dvh;
+}
+.motion-options p {
+  flex:1; align-content:center; margin:0; text-wrap:balance;
+  font-size:min(2.3vw,5dvh); font-weight:780; line-height:1.3; color:var(--ink-2);
+}
+#motion-overlay .btn {
+  width:100%; min-height:max(44px,2.65em); padding:.5em .7em;
+  margin:0; font-size:min(2.35vw,5.3dvh); font-weight:970;
+}
 #motion-overlay .btn--ghost { background:var(--surface-2); }
 
 .rotate__title { font-weight:1000; letter-spacing:-.04em; }
