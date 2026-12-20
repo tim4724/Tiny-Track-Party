@@ -483,7 +483,7 @@ final class GameCoordinator: ObservableObject {
     /// chooser, so the phones' pickers carry the new stars when the party is
     /// back in the lobby (the web's performer, main.js, does the same two).
     func persistProgression(_ progress: Any?) {
-        if let p = progress {
+        if let p = progress, Scenarios.requested == nil {
             UserDefaults.standard.set(TTP.json(p), forKey: Self.progressKey)
         }
         // The web's setChooser: the same configure, recomposed, republished.

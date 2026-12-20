@@ -38,6 +38,7 @@ for (const [shell, { harness, from, to, label }] of Object.entries(SHELLS)) {
     const body = src.slice(start, end).replace(/^\s*\/\/.*\n/gm, '');
     const cased = new Set([...body.matchAll(label)].flatMap((m) => m[1].match(/[^",\s]+/g)));
     assert.ok(cased.size > 10, `${harness}: the case labels are written another way`);
+    assert.ok(cased.has('screen-tour'), `${harness}: missing the Screens video scenario`);
 
     const missing = CAPTURED_SCENARIOS.map((s) => s.id).filter((id) => !cased.has(id)).sort();
     const pending = JSON.parse(read(`shells/${shell}/scenarios-pending.json`));

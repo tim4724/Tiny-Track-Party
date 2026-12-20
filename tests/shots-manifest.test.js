@@ -177,11 +177,50 @@ test('no shot names a scenario that no longer exists', async () => {
   assert.deepEqual(orphans, [], `shots for retired scenarios: ${orphans.join(', ')}`);
 });
 
-test('no image file is unreferenced by the manifest', async () => {
+test('race tour timestamps are in order and fit every recording', async () => {
+  const { manifest: { tourChapters, tours } } = await ctx();
+  assert.deepEqual(tourChapters.map(c => c.label), [
+    'Welcome', 'Lobby', 'Countdown', 'Start', 'Pause', 'Continue',
+    'Race times', 'Standings', 'Finished', 'Results', 'Podium', 'Return'
+  ]);
+  assert.equal(tourChapters[0].at, 0);
+  for (const [i, { at, label }] of tourChapters.entries()) {
+    assert.ok(Number.isFinite(at) && tours.every(t => at < t.duration), label);
+    if (i) assert.ok(at > tourChapters[i - 1].at, label);
+  }
+  const at = label => tourChapters.find(c => c.label === label).at;
+  for (const tour of tours) {
+    assert.ok(tour.finish > at('Standings') && tour.finish <= at('Finished'),
+      `${tour.platform} should start the finish shortcut after the intermediate standings`);
+  }
+});
+
+test('each display has a short, seekable race tour and a poster', async () => {
+  const { SHOT_PLATFORMS, manifest } = await ctx();
+  assert.deepEqual(manifest.tours.map(t => t.platform), SHOT_PLATFORMS);
+  for (const tour of manifest.tours) {
+    assert.equal(tour.file, `${tour.platform}/screen-tour.mp4`);
+    assert.equal(tour.poster, `${tour.platform}/screen-tour.jpg`);
+    assert.ok(statSync(path.join(SHOTS, tour.poster)).size > 0);
+    assert.ok(tour.finish > 0 && tour.finish < tour.duration && tour.duration <= 20);
+    const data = readFileSync(path.join(SHOTS, tour.file));
+    assert.equal(data.length, tour.bytes);
+    const header = data.subarray(0, 65536);
+    assert.ok(header.includes('avc1'), `${tour.file} is H.264`);
+    assert.ok(header.indexOf('moov') > 0 && header.indexOf('moov') < header.indexOf('mdat'),
+      `${tour.file} must be playable before it downloads in full`);
+  }
+});
+
+test('no screen capture is unreferenced by the manifest', async () => {
   const { SHOT_PLATFORMS, manifest, captured } = await ctx();
   // Nothing has been captured yet — the coverage claims below would be vacuous.
   if (!captured) return;
   const referenced = new Set(manifest.shots.map((s) => s.file));
+  for (const { file, poster } of manifest.tours) {
+    referenced.add(file);
+    referenced.add(poster);
+  }
   const onDisk = [];
   for (const entry of readdirSync(SHOTS, { withFileTypes: true })) {
     if (!entry.isDirectory()) continue;
@@ -191,7 +230,7 @@ test('no image file is unreferenced by the manifest', async () => {
     for (const f of readdirSync(path.join(SHOTS, entry.name))) onDisk.push(`${entry.name}/${f}`);
   }
   const orphans = onDisk.filter((f) => !referenced.has(f));
-  assert.deepEqual(orphans, [], `image files nothing references: ${orphans.join(', ')}`);
+  assert.deepEqual(orphans, [], `screen captures nothing references: ${orphans.join(', ')}`);
 });
 
 test('the store listing is a gapless order the stores accept', async () => {

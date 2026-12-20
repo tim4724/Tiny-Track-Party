@@ -297,11 +297,12 @@ extension GameCoordinator {
 
     // MARK: - The harness's demo race
 
-    /// Stand a race up with no lobby, no countdown and no party, for the
-    /// screenshot scenarios. It is the same session the real race uses — a
+    /// Stand a race up with scripted players. Still captures skip the
+    /// countdown. The tour keeps it. This is the session the real race uses — a
     /// harness that faked the field would photograph a screen the game cannot
     /// produce. `pick` is the host's, nil for `trackId` alone.
-    func startDemoRace(humans: Int, seed: UInt32? = nil, pick: [String: Any]? = nil) {
+    func startDemoRace(humans: Int, seed: UInt32? = nil, pick: [String: Any]? = nil,
+                       countdownSeconds: Int = 0) {
         let catalogue = TTP.obj(ttp_ui_catalogue_json())
         if trackId.isEmpty {
             // No literal fallback: a hardcoded track id that the catalogue does
@@ -348,11 +349,12 @@ extension GameCoordinator {
         // Relay-less is what makes seating safe: the liveness timer only ever
         // starts on a created/joined walk, so nothing sweeps seats that never
         // ping.
-        for p in players {
+        for (index, p) in players.enumerated() {
             guard let id = EngineIdentity.from(p["peerIndex"]) else { continue }
+            // Match the guests' Ready badges when the tour returns to the lobby.
             _ = ttp_room_add_player(net.roomHandle, id.json, TTP.json(
                 ["name": p["name"] ?? "", "colorIndex": p["colorIndex"] ?? 0,
-                 "carIndex": p["carIndex"] ?? 0, "ready": false]))
+                 "carIndex": p["carIndex"] ?? 0, "ready": index > 0]))
         }
         // THROUGH THE SAME WALK THE GAME CALLS. This used to build its own
         // launch payload inline, and that one shortcut is why fifteen race
@@ -361,10 +363,10 @@ extension GameCoordinator {
         // photographed a countdown the only real road could not produce.
         //
         // A harness may fabricate its INPUTS — the seated party above, the pick
-        // stored here, a zero-length countdown and a seed —
+        // stored here, a countdown and a seed —
         // but it must not own a second copy of the road: the start below is
         // `ttp_race_start_live_json`, the one the live game runs, so a break in
         // the launch breaks the shots too.
-        startRace(countdownSeconds: 0, seed: seed)
+        startRace(countdownSeconds: countdownSeconds, seed: seed)
     }
 }

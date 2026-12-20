@@ -521,7 +521,7 @@ class GameCoordinator(
      * lobby.
      */
     fun persistProgression(progress: Any?) {
-        if (progress != null && progress !== JSONObject.NULL) {
+        if (progress != null && progress !== JSONObject.NULL && Scenarios.requested == null) {
             prefs.edit().putString(PROGRESS_KEY, progress.toString()).apply()
         }
         setChooser()
@@ -786,11 +786,11 @@ class GameCoordinator(
     }
 
     /**
-     * Stand a race up with no lobby, no countdown and no party, for [Scenarios].
+     * Stand a race up with scripted players for [Scenarios].
      *
      * It is the SAME session the real race uses — a harness that faked the field
      * would photograph a screen the game cannot produce — and what it fabricates is
-     * three inputs: which pick is stored, who is seated, and a countdown of zero.
+     * the pick, the seated players and the countdown. Stills skip the countdown.
      *
      * FAKE HUMANS, NOT AN EMPTY ROSTER. The launch gives a split-screen CELL to
      * human seats and none to the CPUs that top the grid up, so launching with
@@ -816,7 +816,8 @@ class GameCoordinator(
      * the post-GO auto-pause re-check walked straight past it, read an empty room as
      * a race with nobody in it, and returned every shot to the lobby.
      */
-    fun startDemoRace(pick: JSONObject, forceItem: String?, humans: Int, seed: UInt? = null) {
+    fun startDemoRace(pick: JSONObject, forceItem: String?, humans: Int, seed: UInt? = null,
+                      countdownSeconds: Int = 0) {
         net.applyPick(pick)
         // WHO the seats are is the engine's BENCH ROSTER (race_flow.h
         // benchPlayers), as on tvOS and the web preview: a car model carries its
@@ -837,7 +838,7 @@ class GameCoordinator(
                 .put("name", TtpJson.optStr(row, "name") ?: "")
                 .put("colorIndex", row.optInt("colorIndex", seat - 1))
                 .put("carIndex", row.optInt("carIndex", seat - 1))
-                .put("ready", false)
+                .put("ready", seat > 1) // Match the guests' Ready badges in the tour lobby.
                 .toString()))
         }
         // Seated straight onto the room, past every roster walk, so asked here: a
@@ -848,7 +849,7 @@ class GameCoordinator(
         // build whose Start button had never once worked: the harness reached the
         // launch directly, so it photographed a countdown the only real road could
         // not produce.
-        startRace(countdownSeconds = 0, forceItem = forceItem, seed = seed)
+        startRace(countdownSeconds = countdownSeconds, forceItem = forceItem, seed = seed)
     }
 
     /**

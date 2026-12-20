@@ -84,11 +84,13 @@ async function filmAndroid() {
       '--no-audio', '--no-control', '--time-limit', String(SECONDS)]);
     return;
   }
-  // The emulator can be shared by multiple worktrees. Only clean up our take.
+  // The emulator encodes on the same CPUs that run the race. Record tours
+  // at the gallery's delivery size to keep up during the fade.
+  const size = args.scenario === 'screen-tour' ? '1280x720' : '1920x1080';
   const remote = `/sdcard/ttp-film-${randomUUID()}.mp4`;
   try {
     await record(ADB, ['-s', target, 'shell', 'screenrecord', '--time-limit', String(SECONDS),
-      '--size', '1920x1080', '--bit-rate', '12000000', remote]);
+      '--size', size, '--bit-rate', '12000000', remote]);
     await run(ADB, ['-s', target, 'pull', remote, OUT]);
   } finally {
     await run(ADB, ['-s', target, 'shell', 'rm', '-f', remote]);

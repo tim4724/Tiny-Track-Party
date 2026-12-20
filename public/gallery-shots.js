@@ -1,11 +1,6 @@
-// The screens gallery: one card per scenario, the WEB shot next to whichever TV
-// shot of the same screen you asked for.
-//
-// The other galleries render live — an iframe running the real display page. This
-// one cannot, and that is the whole reason it exists: a TV screen only ever exists
-// as a photograph of a television, so the comparison has to be still-against-still.
-// `/gallery.html` keeps its job (is the web display right?); this one answers a
-// different question (has a TV shell drifted from it?).
+// The screens gallery: short recordings of the three displays, followed by
+// one still comparison per scenario. The recordings keep playing when the
+// stills' comparison settings change.
 //
 // EITHER COLUMN IS ANY PLATFORM, and that is not just symmetry for its own sake:
 // the useful comparison is often TV against TV. Two shells reading one `ttp_ui.h`
@@ -84,6 +79,124 @@ function el(tag, className, text) {
   if (className) n.className = className;
   if (text != null) n.textContent = text;
   return n;
+}
+
+function timestamp(seconds) {
+  const ticks = Math.round(seconds * 100);
+  return `${Math.floor(ticks / 6000)}:${((ticks % 6000) / 100).toFixed(2).padStart(5, '0')}`;
+}
+
+function fillTours() {
+  const tours = manifest.tours || [];
+  if (!tours.length) return;
+  const host = document.getElementById('tour-videos');
+  const play = document.getElementById('tour-play');
+  const clocks = [];
+  const videos = tours.map(tour => {
+    const label = PLATFORM_LABEL[tour.platform];
+    const figure = el('figure');
+    const caption = el('figcaption');
+    caption.title = `Recorded ${tour.capturedAt.slice(0, 10)} · ${tour.gitSha}`;
+    const time = el('span', 'tour-time');
+    const clock = el('b', null, timestamp(0));
+    clocks.push(clock);
+    time.append(clock, ` / ${timestamp(tour.duration)}`);
+    caption.append(el('strong', null, label), el('span', null, tour.deviceName), time);
+    const frame = el('div', 'tour-frame');
+    const video = el('video');
+    video.playsInline = video.muted = true;
+    video.preload = 'none';
+    video.setAttribute('aria-label', `${label} race tour`);
+    video.poster = `${SHOTS_BASE}/${tour.poster}`;
+    video.src = `${SHOTS_BASE}/${tour.file}`;
+    // Keep an unloaded poster free of the browser's spinner and 0:00
+    // timeline. Hand off to the native controls on first play.
+    const trigger = el('button');
+    trigger.setAttribute('aria-label', `Play ${label} race tour`);
+    trigger.addEventListener('click', () => video.play().catch(update));
+    video.addEventListener('play', () => {
+      video.controls = true;
+      if (document.activeElement === trigger) video.focus();
+      trigger.remove();
+    }, { once: true });
+    video.addEventListener('error', () => {
+      trigger.remove();
+      const link = el('a', 'tour-download', 'Download MP4');
+      link.href = video.src;
+      link.download = `tinytrack-${tour.platform}.mp4`;
+      caption.append(link);
+      update();
+    }, { once: true });
+    for (const event of ['play', 'pause', 'ended', 'seeked']) video.addEventListener(event, update);
+    frame.append(video, trigger);
+    figure.append(caption, frame);
+    host.append(figure);
+    return video;
+  });
+
+  const speeds = document.querySelectorAll('#tour-speed button');
+  for (const button of speeds) {
+    button.addEventListener('click', () => {
+      for (const option of speeds) option.setAttribute('aria-pressed', String(option === button));
+      for (const video of videos) {
+        // The default also covers a player whose media hasn't loaded yet.
+        video.defaultPlaybackRate = video.playbackRate = Number(button.value);
+      }
+    });
+  }
+
+  const chapters = (manifest.tourChapters || []).map(({ at, label }) => {
+    const button = el('button', 'ctrl', label);
+    button.prepend(el('span', null, timestamp(at)));
+    button.title = `Play from ${label} at ${timestamp(at)}`;
+    button.addEventListener('click', () => start(() => at));
+    document.getElementById('tour-chapters').append(button);
+    return { at, button };
+  });
+
+  const playing = () => videos.some(v => !v.error && !v.paused);
+  // Follow the media clocks, including individual seeks and slow motion.
+  // A single animation loop runs only while a recording is playing.
+  let frame, current;
+  function paint(reference) {
+    const active = videos.find(v => !v.error && !v.paused);
+    videos.forEach((v, i) => {
+      const time = timestamp(v.currentTime);
+      if (clocks[i].textContent !== time) clocks[i].textContent = time;
+    });
+    const position = (active || reference).currentTime;
+    const chapter = chapters.findLast(c => c.at <= position);
+    if (chapter !== current) {
+      current?.button.removeAttribute('aria-current');
+      chapter?.button.setAttribute('aria-current', 'time');
+      current = chapter;
+    }
+    if (active) frame = requestAnimationFrame(() => paint(active));
+  }
+  function update(event) {
+    play.textContent = playing() ? 'Pause all' : 'Play all';
+    cancelAnimationFrame(frame);
+    paint(event?.target || videos[0]);
+  }
+  function start(seekTo) {
+    // Keep comparisons aligned after someone has played or scrubbed just
+    // one recording. Resume from the earliest pause, or replay after the end.
+    const available = videos.filter(v => !v.error);
+    if (!available.length) return;
+    const resume = available.some(v => v.ended) ? 0 : Math.min(...available.map(v => v.currentTime));
+    videos.forEach((v, i) => {
+      if (v.error) return;
+      const at = seekTo ? seekTo(tours[i]) : resume;
+      if (v.currentTime !== at) v.currentTime = at;
+      v.play().catch(update);
+    });
+  }
+  play.addEventListener('click', () => {
+    if (playing()) videos.forEach(v => v.pause());
+    else start();
+  });
+  document.getElementById('tour-finish').addEventListener('click', () => start(tour => tour.finish));
+  document.getElementById('tours').hidden = false;
 }
 
 /** Two git abbreviations of possibly different lengths, same commit? */
@@ -233,7 +346,7 @@ function render() {
   document.getElementById('legend').textContent =
     `${CAPTURED_SCENARIOS.length} screens · ${manifest.shots.length} shots on file` +
     (gaps.length ? ` · ${gaps.join(' · ')}` : '') +
-    ' · frozen captures, not live pages (a TV screen only exists as a photograph)';
+    ' · still comparisons';
 }
 
 function fillPlatformSelects() {
@@ -307,6 +420,7 @@ async function main() {
   // Empty in a production image (no SHA to compare against), which just means no
   // staleness chip rather than a broken page.
   servedSha = document.querySelector('meta[name="ttp-git-sha"]')?.content || null;
+  fillTours();
   fillStoreButtons();
   render();
 }

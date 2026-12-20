@@ -108,6 +108,30 @@ Use `/gallery.html` for manual UI checks on main, branch previews and local deve
 
 Open `/?scenario=chain&players=3` for the automatic welcome, lobby, four races and cup podium. Each preview race finishes after eight seconds of driving, in running order. The engine scores the full field. The preview restarts after the podium. Add `&track=powder` to watch Snow Cup, or `&intro=0` to start at the grid. A track later in a cup starts the preview on that race with a fresh score.
 
+### Race tours
+
+Open `/gallery-shots.html` to compare the web, Apple TV and Android TV recordings. Click **Race times** for race three or **Standings** to see points count up and the leaders trade places. **Watch finishes** jumps to the final race. For a closer look at the transitions, choose **0.25×** or **0.5×** and click **Results** or **Podium**. The clocks above the videos show elapsed time in each recording. Choose **1×** to restore normal speed.
+
+Each recording uses two autopiloted players and staged finishes. The edit skips from the first race to the end of race three, then to the final. The game calculates the scores and animates the standings. Only Web opens with the welcome screen.
+
+To refresh a recording, build and install the matching TV app on the target first. The web recorder starts its own local server and simulates the relay. The TV commands take a named simulator or emulator.
+
+```sh
+node scripts/film-ui.mjs --tour
+node scripts/film-tv.mjs --platform tvos --device "$UDID" --scenario screen-tour --players 2 --track tidepool --seed 12 --seconds 73 --out scratch/films/tvos.mp4
+node scripts/film-tv.mjs --platform androidtv --serial "$SERIAL" --scenario screen-tour --players 2 --track tidepool --seed 12 --seconds 81 --out scratch/films/androidtv.mp4
+```
+
+Check the recording for both the race and the overlays. Trim startup, the early races and idle holds to match the shared `tourChapters` timestamps in `public/assets/shots/manifest.json`. Give `--finish` and `--poster` in seconds from the start of the **edited** video. This example keeps the standings tally and the fades at normal speed.
+
+```sh
+npm run bake:screen-tour -- --platform web --input scratch/films/web.mp4 --device Chromium \
+  --keep 0.267-2.9,4.2-9.433,9.833-10.867,24.3-25.367,26.9-29.333,42.7-46.833,48.3-51.767 \
+  --finish 12.4 --poster 0.54
+```
+
+The bake uses FFmpeg and ffprobe. It replaces that platform's silent H.264 video, JPEG poster and tour entry in `public/assets/shots/manifest.json`. Store ZIPs include only the stills. Tagged releases omit the entire gallery.
+
 ## Artwork
 
 Open `/gallery-artwork.html#trophies` to compare the cup drawings on light and dark backgrounds. Select a trophy to open its SVG. **View lobby** shows a partially filled collection. **View podium** lets you change the best human finish. **View finish line** shows the banner from the starting grid. All three previews support one to four players and leave saved progress alone.

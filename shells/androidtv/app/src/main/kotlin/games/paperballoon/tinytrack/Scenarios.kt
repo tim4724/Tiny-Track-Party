@@ -20,9 +20,8 @@ import org.json.JSONObject
  * and not here shows up as a missing card, which is the failure mode you want
  * (visible) rather than the other one (silently stale).
  *
- * `bench` is the one deliberate exception, and it is not a screen: it is a live
- * race for the frame-cost bench to measure, with no picture anybody wants a
- * photograph of. It has no gallery card for that reason.
+ * The performance runs (`bench` and `session`) and the `screen-tour` recording
+ * have no still cards in that table.
  *
  * DEV-ONLY, reached by nothing on the shipping path: [read] finds no extra in a
  * normal launch, so [requested] stays null and `GameCoordinator.boot` takes the
@@ -111,9 +110,9 @@ object Scenarios {
     val active: Boolean get() = requested != null
 
     /** Whether a scene change goes under a cover and a cup's next circuit is built
-     *  ahead. A card photographs the scene itself, so only a party and the two
+     *  ahead. A card photographs the scene itself, so only a party and the
      *  scenarios that play one do. */
-    val coversScenes: Boolean get() = requested in setOf(null, "chain", "session")
+    val coversScenes: Boolean get() = requested in setOf(null, "chain", "session", "screen-tour")
 
     private val main = Handler(Looper.getMainLooper())
 
@@ -420,7 +419,7 @@ object Scenarios {
             // floating on PAPER, and would hide the defect that costs most: a picked
             // lobby with no 3D preview behind it.
             "lobby-cup", "lobby-duo", "lobby-seats", "lobby-track",
-            "lobby-tour", "lobby-random", "lobby-endless" -> {
+            "lobby-tour", "lobby-random", "lobby-endless", "screen-tour" -> {
                 previewProgress(game)
                 game.show(GameState.Screen.LOBBY)
                 game.net.fakeRoom(ROOM_CODE)
@@ -588,6 +587,13 @@ object Scenarios {
      */
     private fun settle(id: String, game: GameCoordinator, done: () -> Unit) {
         when (id) {
+            "screen-tour" -> waitFor("live lobby", SCENE_TIMEOUT_MS, { game.display.hasPainted }) { painted ->
+                if (!painted) return@waitFor
+                after(3_500L) {
+                    game.startDemoRace(cupPick(), null, players, seed, game.proto.countdownSeconds)
+                    tourRace(game, done)
+                }
+            }
             // THE COUNTDOWN BANNER IS THE ONE PIECE OF CHROME THE RACE FLOW ALSO
             // WRITES, so it cannot be staged at stand-up. `startDemoRace` launches
             // with no countdown, which puts up GO the instant the race starts and
@@ -669,6 +675,54 @@ object Scenarios {
             }
 
             else -> boardKind(id)?.let { showBoard(it, game, done) } ?: done()
+        }
+    }
+
+    // Keep the penultimate race's full points tally and the final podium.
+    private fun tourRace(game: GameCoordinator, done: () -> Unit) {
+        waitFor("GO", SCENE_TIMEOUT_MS, { Ttp.ttp_racing(game.sessionHandle) != 0 }) { racing ->
+            if (!racing) return@waitFor
+            val series = TtpJson.obj(Ttp.ttp_race_series_state_json(game.net.roomHandle))
+            val leg = series.optInt("raceIndex", -1)
+            if (leg < 0) return@waitFor
+            val final = leg + 1 == series.optInt("raceCount")
+            val showStandings = leg + 2 == series.optInt("raceCount")
+            if (leg == 0) {
+                after(1_700L) { game.pauseRace() }
+                after(3_000L) { game.resumeRace() }
+            }
+            val raceMs = when {
+                leg == 0 -> 5_000L
+                showStandings -> 3_000L
+                final -> 4_000L
+                else -> 0L
+            }
+            after(raceMs) {
+                // Leave a CPU out on the road for the real batched finish.
+                val field = game.sceneCars.sortedByDescending { it.cell }.toMutableList()
+                // Mia finishes fourth and Theo takes the cup lead during the count.
+                if (showStandings && field.size >= 4) field.add(3, field.removeAt(0))
+                field.dropLast(if (final) 1 else 0).forEachIndexed { i, car ->
+                    Ttp.ttp_force_finish(game.sessionHandle, TtpJson.arg(car.id.json), finishTime(i))
+                }
+                waitFor("tour results", SCENE_TIMEOUT_MS, { game.state.results != null }) results@{
+                    val board = game.state.results ?: return@results
+                    if (board.podium) {
+                        after(board.racePhaseMs.toLong() + 2_200L) {
+                            game.returnToLobby()
+                            done()
+                        }
+                    } else if (showStandings) {
+                        // Let the intermission advance itself after the rows have landed.
+                        waitFor("final grid", SCENE_TIMEOUT_MS, { !game.state.boardUp }) { advanced ->
+                            if (advanced) tourRace(game, done)
+                        }
+                    } else {
+                        game.advanceSeriesRace()
+                        tourRace(game, done)
+                    }
+                }
+            }
         }
     }
 

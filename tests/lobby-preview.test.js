@@ -205,6 +205,7 @@ test('every tvOS scenario case names a real gallery id', async () => {
   // here.
   ids.add('bench');
   ids.add('session');
+  ids.add('screen-tour'); // The video in Screens runs through multiple cards.
   const src = shell('shells/tvos/TinyTrackParty/Harness/Scenarios.swift');
   const body = src.slice(src.indexOf('switch id {'), src.indexOf('\n        default:'));
   // The LABELS only — a case body is full of quoted engine keys ("mode",

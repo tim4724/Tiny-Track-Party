@@ -2065,5 +2065,90 @@
       "capturedAt": "2026-12-20T08:02:11.847Z",
       "gitSha": "c0355010"
     }
+  ],
+  "tourChapters": [
+    {
+      "at": 0,
+      "label": "Welcome"
+    },
+    {
+      "at": 0.73,
+      "label": "Lobby"
+    },
+    {
+      "at": 2.37,
+      "label": "Countdown"
+    },
+    {
+      "at": 5.6,
+      "label": "Start"
+    },
+    {
+      "at": 7.4,
+      "label": "Pause"
+    },
+    {
+      "at": 8.3,
+      "label": "Continue"
+    },
+    {
+      "at": 9.2,
+      "label": "Race times"
+    },
+    {
+      "at": 10.27,
+      "label": "Standings"
+    },
+    {
+      "at": 12.67,
+      "label": "Finished"
+    },
+    {
+      "at": 15.73,
+      "label": "Results"
+    },
+    {
+      "at": 16.87,
+      "label": "Podium"
+    },
+    {
+      "at": 19.07,
+      "label": "Return"
+    }
+  ],
+  "tours": [
+    {
+      "platform": "web",
+      "file": "web/screen-tour.mp4",
+      "poster": "web/screen-tour.jpg",
+      "deviceName": "Chromium",
+      "duration": 20,
+      "finish": 12.4,
+      "bytes": 3718782,
+      "capturedAt": "2026-12-20T16:08:29.065Z",
+      "gitSha": "1649c9ab"
+    },
+    {
+      "platform": "tvos",
+      "file": "tvos/screen-tour.mp4",
+      "poster": "tvos/screen-tour.jpg",
+      "deviceName": "Simulator",
+      "duration": 20,
+      "finish": 12.4,
+      "bytes": 3722124,
+      "capturedAt": "2026-12-20T16:09:56.215Z",
+      "gitSha": "1649c9ab"
+    },
+    {
+      "platform": "androidtv",
+      "file": "androidtv/screen-tour.mp4",
+      "poster": "androidtv/screen-tour.jpg",
+      "deviceName": "Emulator",
+      "duration": 20,
+      "finish": 12.4,
+      "bytes": 3964162,
+      "capturedAt": "2026-12-20T16:11:40.064Z",
+      "gitSha": "1649c9ab"
+    }
   ]
 }

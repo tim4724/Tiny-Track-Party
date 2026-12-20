@@ -19,9 +19,8 @@ import UIKit
 /// nothing dispatches to just falls to `default` and reports the screen as one
 /// this platform does not have.
 ///
-/// `bench` and `session` are the two ids that are deliberately NOT in that table:
-/// they photograph nothing, they are live races with the frame-cost readout
-/// logging.
+/// The performance runs (`bench` and `session`) and the `screen-tour` recording
+/// have no still cards in that table.
 ///
 /// DEV-ONLY, reached by nothing on the shipping path: `GameCoordinator.boot()`
 /// never calls this, and it runs only when the launch arguments carry
@@ -42,9 +41,9 @@ enum Scenarios {
     }
 
     /// Whether a scene change goes under a cover and a cup's next circuit is built
-    /// ahead. A card photographs the scene itself, so only a party and the two
+    /// ahead. A card photographs the scene itself, so only a party and the
     /// scenarios that play one do.
-    static var coversScenes: Bool { [nil, "chain", "session"].contains(requested) }
+    static var coversScenes: Bool { [nil, "chain", "session", "screen-tour"].contains(requested) }
 
     /// A card's race moment, from an optional `-ttpHold <json>` — the table's
     /// `hold` (`galleryScenarios.js`), which `ttp_shot_hold` arms on the race.
@@ -263,7 +262,7 @@ enum Scenarios {
                                    "attempt": gaveUp ? 0 : 3, "max": 5, "button": gaveUp])
 
         case "lobby-cup", "lobby-duo", "lobby-seats", "lobby-track",
-             "lobby-tour", "lobby-random", "lobby-endless":
+             "lobby-tour", "lobby-random", "lobby-endless", "screen-tour":
             previewProgress(game)
             game.show(.lobby)
             fakeJoin(state, code: "TEST")
@@ -462,6 +461,8 @@ enum Scenarios {
     /// slow the board; the Android twin waits exactly this.
     static func settle(_ id: String, to game: GameCoordinator) async {
         switch id {
+        case "screen-tour":
+            await screenTour(game)
         case "countdown", "countdown-1p", "countdown-2p", "countdown-3p", "countdown-4p",
              "countdown-final", "countdown-go":
             try? await Task.sleep(nanoseconds: 1_200_000_000)
@@ -572,6 +573,56 @@ enum Scenarios {
                 nanoseconds: UInt64((board.racePhaseMs * 2 + 1_000) * 1_000_000))
         default:
             return
+        }
+    }
+
+    // Keep the penultimate race's full points tally and the final podium.
+    private static func screenTour(_ game: GameCoordinator) async {
+        await until { game.display.hasPainted }
+        guard game.display.hasPainted else { return }
+        try? await Task.sleep(for: .seconds(3.5))
+        game.startDemoRace(humans: playerCount, seed: seed, pick: cupPick(),
+                           countdownSeconds: game.proto.countdownSeconds)
+        let times = (previewBoard("results", game: game)["order"] as? [[String: Any]] ?? [])
+            .compactMap { ($0["time"] as? NSNumber)?.doubleValue }
+        while !Task.isCancelled {
+            await until { ttp_racing(game.sessionHandle) != 0 }
+            guard ttp_racing(game.sessionHandle) != 0 else { return }
+            let series = TTP.obj(ttp_race_series_state_json(game.net.roomHandle))
+            guard let leg = int(series["raceIndex"]), let count = int(series["raceCount"]) else { return }
+            if leg == 0 {
+                try? await Task.sleep(for: .seconds(1.7))
+                game.pauseRace()
+                try? await Task.sleep(for: .seconds(1.3))
+                game.resumeRace()
+                try? await Task.sleep(for: .seconds(2))
+            }
+            let final = leg + 1 == count
+            let showStandings = leg + 2 == count
+            if showStandings { try? await Task.sleep(for: .seconds(3)) }
+            if final { try? await Task.sleep(for: .seconds(4)) }
+            // Leave a CPU out on the road for the real batched finish.
+            var field = game.sceneCars.filter(\.cell) + game.sceneCars.filter { !$0.cell }
+            // Mia finishes fourth and Theo takes the cup lead during the count.
+            if showStandings, field.count >= 4 {
+                let leader = field.removeFirst()
+                field.insert(leader, at: 3)
+            }
+            for (i, car) in field.dropLast(final ? 1 : 0).enumerated() {
+                ttp_force_finish(game.sessionHandle, car.id.json, times[safe: i] ?? 0)
+            }
+            await until { game.state.results != nil }
+            guard let board = game.state.results else { return }
+            if board.podium {
+                try? await Task.sleep(for: .milliseconds(board.racePhaseMs + 2200))
+                game.returnToLobby()
+                return
+            }
+            if showStandings {
+                await until { game.state.results == nil }
+            } else {
+                game.advanceSeriesRace()
+            }
         }
     }
 

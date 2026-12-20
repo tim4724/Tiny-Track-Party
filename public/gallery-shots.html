@@ -12,8 +12,6 @@
 <link rel="icon" href="data:,">
 <link rel="stylesheet" href="/gallery.css?v=__APP_V__">
 <style>
-  /* Only the frame's CONTENTS differ from the other galleries — two <img>s where
-     they have one <iframe> — so everything else is reused from gallery.css. */
   .shot-frame { position: relative; width: 100%; aspect-ratio: 16 / 9; background: #14131c; overflow: hidden; }
   .shot-frame img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; display: block; }
   .shot-frame .missing {
@@ -40,6 +38,60 @@
   .shot-pane > .cap {
     font: 600 10px/1.6 system-ui, sans-serif; letter-spacing: .08em;
     text-transform: uppercase; color: #8b88a0; padding-bottom: 3px;
+  }
+
+  header nav { min-width: 0; overflow-x: auto; }
+  #tours { margin: 16px 20px 20px; }
+  .tour-head { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 10px; }
+  .tour-head h2 { font-size: 18px; margin-right: auto; }
+  #tour-speed { display: flex; align-items: center; gap: 3px; margin-right: 8px; }
+  #tour-speed span { margin-right: 5px; font-size: 12px; color: #aaaac3; }
+  #tour-speed button { min-width: 46px; }
+  #tour-speed [aria-pressed="true"], #tour-chapters [aria-current="time"] {
+    background: #2a2a5a; border-color: #6875dc; color: white;
+  }
+  #tour-play { background: #303664; border-color: #5060c0; min-width: 76px; }
+  #tour-play:hover { background: #414983; }
+  #tour-videos { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+  #tour-videos figure { min-width: 0; }
+  #tour-videos figcaption { display: flex; align-items: baseline; gap: 8px; margin-bottom: 6px; font-size: 13px; }
+  #tour-videos span { color: #aaaac3; font-size: 12px; }
+  #tour-videos .tour-time { margin-left: auto; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .tour-time b { color: #eeeefe; font-weight: 600; }
+  #tour-chapters { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 5px; margin-top: 10px; }
+  #tour-chapters button { padding: 6px 2px; font-variant-numeric: tabular-nums; }
+  #tour-chapters span { display: block; color: #aaaac3; font-size: 11px; font-variant-numeric: tabular-nums; }
+  #tour-chapters [aria-current] span { color: #c6ccff; }
+  .tour-download { color: #b7c1ff; }
+  .tour-frame { position: relative; }
+  .tour-frame video { display: block; width: 100%; aspect-ratio: 16 / 9; background: #14131c; border-radius: 8px; }
+  .tour-frame button {
+    position: absolute; inset: 0; border: 0; border-radius: 8px; cursor: pointer;
+    background: transparent; color: white;
+  }
+  .tour-frame button::before {
+    content: ''; display: block; width: 52px; height: 52px; margin: auto;
+    background: rgba(6,6,24,.76); border-radius: 50%; box-shadow: 0 2px 8px #0003;
+  }
+  .tour-frame button::after {
+    content: ''; position: absolute; top: calc(50% - 9px); left: calc(50% - 6px);
+    border-block: 9px solid transparent; border-left: 15px solid;
+  }
+  .tour-frame button:is(:hover, :focus-visible)::before { background: #4352b0; }
+  @media (max-width: 1020px) {
+    #tour-chapters { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+  }
+  @media (max-width: 760px) {
+    #tours { margin: 14px 12px; }
+    #tours:not([hidden]) { display: flex; flex-direction: column; }
+    #tour-videos { order: 1; grid-template-columns: 1fr; gap: 16px; }
+    #tour-chapters { margin: 0 0 12px; }
+  }
+  @media (max-width: 560px) {
+    #tour-speed { order: 1; width: 100%; }
+    #tour-speed button { flex: 1; min-height: 34px; }
+    #tour-chapters { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 3px; }
+    #tour-chapters button { font-size: clamp(10px, 2.9vw, 12px); padding-inline: 0; }
   }
 
   /* swipe: a draggable wipe, driven by --x. */
@@ -113,8 +165,25 @@
   </nav>
 </header>
 
-<p class="legend" id="legend"></p>
-<main id="rails"></main>
+<main>
+  <section id="tours" aria-labelledby="tour-title" hidden>
+    <div class="tour-head">
+      <h2 id="tour-title">Race tours</h2>
+      <div id="tour-speed" role="group" aria-label="Playback speed">
+        <span>Speed</span>
+        <button class="ctrl" value="0.25" aria-pressed="false">0.25×</button>
+        <button class="ctrl" value="0.5" aria-pressed="false">0.5×</button>
+        <button class="ctrl" value="1" aria-pressed="true">1×</button>
+      </div>
+      <button class="ctrl" id="tour-play">Play all</button>
+      <button class="ctrl" id="tour-finish">Watch finishes</button>
+    </div>
+    <div id="tour-videos"></div>
+    <div id="tour-chapters" role="group" aria-label="Play all tours from a timestamp"></div>
+  </section>
+  <p class="legend" id="legend"></p>
+  <div id="rails"></div>
+</main>
 
 <script type="module" src="/gallery-shots.js?v=__APP_V__"></script>
 </body>
