@@ -676,7 +676,7 @@ int ttp_display_spare_rect(float* out, int maxRects) {
 
 int ttp_display_map_step(float* out, int maxDots) {
     if (!g_disp || !g_disp->built || !out || maxDots <= 0) return 0;
-    const Game* eng = g_disp->session ? ttp_session_engine(g_disp->session) : nullptr;
+    const Game* eng = g_disp->session ? ttp_session_picture(g_disp->session) : nullptr;
     if (!eng) return 0;
     std::vector<ttp::rt::MapCar> cars;
     for (const ScalarId& id : g_disp->cells) {
@@ -873,7 +873,7 @@ namespace {
 // being worked out here, since it is a function of the LETTERBOXED grid and a
 // shell deriving it would be a copy that could drift.
 const TtpFrameInput* frameInput(DisplayCore& d, double dtSeconds) {
-    const Game* eng = d.session ? ttp_session_engine(d.session) : nullptr;
+    const Game* eng = d.session ? ttp_session_picture(d.session) : nullptr;
     if (d.sceneryPending && ttp::rt::filmsScenery(d, eng)) fillScenery(d);
     return ttp::rt::buildFrame(d, eng, (float) dtSeconds,
                                d.renderer->cellAspect((uint32_t) d.cells.size()));

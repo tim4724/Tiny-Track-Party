@@ -209,10 +209,11 @@ extension GameCoordinator {
             if raceEnded {
                 ttp_coast(sessionHandle, dt * 1000)
             } else if fastForwarding {
-                guard ttp_fast_forward_batch(sessionHandle) == 0 else { return }
+                let more = ttp_fast_forward_batch(sessionHandle) != 0
+                ttp_coast(sessionHandle, dt * 1000)
+                guard !more else { return }
                 drainRaceEvents()
                 fastForwarding = false
-                display.hold(false)
             } else {
                 ttp_update(sessionHandle, dt * 1000)
                 // Drained IMMEDIATELY after the update: the event queue is
@@ -286,13 +287,12 @@ extension GameCoordinator {
         }
     }
 
-    /// Keep the finish poses on screen while the frame loop resolves the
+    /// Keep the field moving while the frame loop resolves the
     /// remaining bots in batches. Only the final batch drains the board.
     func endFlourish() {
         guard flourishing, sessionHandle != 0, ttp_racing(sessionHandle) != 0 else { return }
         flourishing = false
         ttp_hold_end(sessionHandle, 0)
-        display.hold(true)
         audio.stopVoices()
         fastForwarding = true
     }

@@ -81,7 +81,7 @@ final class GameCoordinator: ObservableObject {
     /// is what the rule's backstop is measured from. Nil when nothing waits.
     var pendingCountdown: (effects: [Any], at: Double)?
 
-    /// Keep the picture and HUD held across finish batches and suppress live
+    /// Keep the HUD stable across finish batches and suppress live
     /// effects until the final event drain has delivered the board.
     var fastForwarding = false
     /// THE FLAG FIRES ONCE. The race runs on through the flourish, so `racing`

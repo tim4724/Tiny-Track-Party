@@ -329,6 +329,11 @@ struct RuntimeSession {
   std::unique_ptr<RaceSession> session;  // countdown-mode owner
   Game* eng = nullptr;
 
+  // Only a finish with cars still racing needs two clocks. The picture
+  // belongs to this session, so leaving early also discards its drivers.
+  std::unique_ptr<Game> finishPicture;
+  std::vector<std::pair<Id, AiController>> finishDrivers;
+
   std::vector<Value> outQueue;
   std::string scratch;
 
@@ -473,11 +478,17 @@ static void buildSession(RuntimeSession* rs) {
 // ttp_session.h — the display's seam onto the live engine. Same lazy
 // build every other query does, so binding a display to a begun-but-not-started
 // handle draws the grid poses rather than nothing.
-ttp::Game* ttp_session_engine(int h) {
-  RuntimeSession* rs = get(h);
+static Game* sessionEngine(RuntimeSession* rs) {
   if (!rs) return nullptr;
   if (!rs->eng) buildSession(rs);
   return rs->eng;
+}
+
+Game* ttp_session_engine(int h) { return sessionEngine(get(h)); }
+
+const Game* ttp_session_picture(int h) {
+  RuntimeSession* rs = get(h);
+  return rs && rs->finishPicture ? rs->finishPicture.get() : sessionEngine(rs);
 }
 
 bool ttp_session_attach_controller(int h, const ScalarId& id, bool resetActions) {
@@ -1337,11 +1348,10 @@ const char* ttp_car_ids_json(int h) {
 }
 
 int ttp_car_world_pos(int h, const char* idJson, double* out3) {
-  RuntimeSession* rs = get(h);
-  if (rs && !rs->eng) buildSession(rs);
-  if (!rs || !rs->eng || !out3) return 0;
-  Id id = parse_scalar_id(idJson);
-  for (const auto& c : rs->eng->cars()) {
+  const Game* picture = ttp_session_picture(h);
+  if (!picture || !out3) return 0;
+  const Id id = parse_scalar_id(idJson);
+  for (const auto& c : picture->cars()) {
     if (c->id == id) {
       out3[0] = c->pose.pos.x;
       out3[1] = c->pose.pos.y;
@@ -1367,15 +1377,30 @@ int ttp_track_point(int h, double s, double lat, double* out3) {
 int ttp_force_remove_car(int h, const char* idJson) {
   RuntimeSession* rs = get(h);
   if (!rs || !rs->eng) return 0;
-  Id id = parse_scalar_id(idJson);
-  if (rs->session) return rs->session->forceRemoveCar(id) ? 1 : 0;
-  return rs->eng->removeCar(id) ? 1 : 0;
+  const Id id = parse_scalar_id(idJson);
+  const bool removed = rs->session ? rs->session->forceRemoveCar(id) : rs->eng->removeCar(id);
+  // Both clocks share the roster. A forfeited car must also leave the
+  // visible simulation, where it could still hit the cars on screen.
+  if (removed && rs->finishPicture) {
+    rs->finishPicture->removeCar(id);
+    auto& drivers = rs->finishDrivers;
+    drivers.erase(std::remove_if(drivers.begin(), drivers.end(),
+                                 [&](const auto& d) { return d.first == id; }), drivers.end());
+  }
+  return removed;
 }
 
 int ttp_rekey_car(int h, const char* oldJson, const char* newJson) {
   RuntimeSession* rs = get(h);
   if (!rs || !rs->eng) return 0;
-  return rs->eng->rekeyCar(parse_scalar_id(oldJson), parse_scalar_id(newJson)) ? 1 : 0;
+  const Id from = parse_scalar_id(oldJson), to = parse_scalar_id(newJson);
+  if (!rs->eng->rekeyCar(from, to)) return 0;
+  if (rs->finishPicture) {
+    rs->finishPicture->rekeyCar(from, to);
+    for (auto& driver : rs->finishDrivers)
+      if (driver.first == from) driver.first = to;
+  }
+  return 1;
 }
 
 void ttp_force_finish(int h, const char* idJson, double time) {
@@ -1391,8 +1416,15 @@ void ttp_hold_end(int h, int on) {
 
 void ttp_coast(int h, double dtMs) {
   RuntimeSession* rs = get(h);
-  if (!rs || !rs->session || !rs->session->ended()) return;
+  if (!rs || !rs->session || rs->session->paused()) return;
+  if (!rs->finishPicture && !rs->session->ended()) return;
   ttp::rt::renderScale().coasted();
+  if (rs->finishPicture) {
+    for (auto& driver : rs->finishDrivers)
+      rs->finishPicture->driveBot(driver.first, driver.second, nullptr);
+    rs->finishPicture->update(dtMs);
+    return;
+  }
   AudioMute silent;
   const size_t queued = rs->outQueue.size();
   rs->driveBots();   // a bot the DNF ladder cut off is still racing
@@ -1400,22 +1432,35 @@ void ttp_coast(int h, double dtMs) {
   rs->outQueue.resize(queued);
 }
 
+// Bound the work on the display thread. The queue stays on this session
+// until the final batch, so the shell publishes the standings only once.
+static bool scoreBatch(RuntimeSession* rs) {
+  AudioMute silent;
+  constexpr int stepsPerFrame = 64;
+  return rs->session->fastForward([rs]() { rs->driveBots(); }, stepsPerFrame);
+}
+
 int ttp_fast_forward_batch(int h) {
   RuntimeSession* rs = get(h);
   if (!rs || !rs->session) return 0;
-  AudioMute silent;
-  // Bound the work on the display thread. The queue stays on this session
-  // until the final batch, so the shell publishes the standings only once.
-  constexpr int stepsPerFrame = 64;
-  return rs->session->fastForward([rs]() { rs->driveBots(); }, stepsPerFrame);
+  // Save the last live tick before the first batch moves the scoring field.
+  // The renderer follows this copy through the fade, including the frame
+  // that publishes results. Never switch cameras to the fast-forwarded cars.
+  if (!rs->finishPicture && rs->session->racing() && !rs->session->paused() && !rs->eng->raceOver()) {
+    rs->finishPicture = rs->eng->forDisplay();
+    for (const auto& b : rs->bots)
+      if (b.ai) rs->finishDrivers.emplace_back(b.id, *b.ai);
+  }
+  return scoreBatch(rs);
 }
 
 void ttp_fast_forward(int h) {
   RuntimeSession* rs = get(h);
   if (!rs || !rs->eng) return;
   if (rs->session) {
+    // A synchronous skip draws no intermediate frames and needs no copy.
     // A paused batch asks to be resumed later. Never spin waiting for it.
-    while (!rs->session->paused() && ttp_fast_forward_batch(h)) {}
+    while (!rs->session->paused() && scoreBatch(rs)) {}
   } else if (rs->racingBare && !rs->pausedBare) {
     AudioMute silent;
     long guard = 0;

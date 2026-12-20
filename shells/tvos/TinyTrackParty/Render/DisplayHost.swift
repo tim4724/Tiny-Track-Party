@@ -1165,11 +1165,7 @@ final class DisplayHost {
         ttp_display_cell_cards(mask)
     }
 
-    /// Hold the field where it is, at rest. Two callers, both cases where the
-    /// engine's live state is not what should be on screen: the pause overlay,
-    /// and the end-of-race fast-forward (which runs the deterministic sim to the
-    /// flag with no rendering, so the just-finished human's chase camera would
-    /// otherwise be seen whipping across the track).
+    /// Hold the field at rest while paused.
     func hold(_ held: Bool) { ttp_display_hold(held ? 1 : 0) }
 
     // MARK: - Readback

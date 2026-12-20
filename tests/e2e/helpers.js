@@ -205,8 +205,8 @@ const finishHumans = (displayPage) => displayPage.evaluate(() => {
   }
 });
 
-// The flag has landed. NOT the results BOARD: the race's end holds the frozen
-// finish frame for the flourish first (race_flow.h FINISH_FLOURISH_MS), so a
+// The race shows the moving field with finish cards for the flourish first
+// (race_flow.h FINISH_FLOURISH_MS), so a
 // test that wants the board waits for the board.
 const inResults = (displayPage, timeout = 30000) =>
   displayPage.waitForFunction(() => window.__net.roomState === 'results', null, { timeout });

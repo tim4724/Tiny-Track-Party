@@ -304,6 +304,10 @@ class Game {
        std::function<void(const Event&)> onEvent = nullptr,
        std::string forceItem = "");
 
+  // Continue the visible race at normal speed while the scoring race runs
+  // ahead. The copy shares the session's centerline and emits no events.
+  std::unique_ptr<Game> forDisplay() const;
+
   void processInput(const Id& id, const Input& msg);
   void resetActionCounters(const Id& id);
   bool removeCar(const Id& id);
@@ -380,6 +384,7 @@ class Game {
   double stripShare(const Car& c) const;
 
  private:
+  Game(const Game& src);
   Car* find(const Id& id) const;
   void emit(const Event& e) { if (onEvent_) onEvent_(e); }
 

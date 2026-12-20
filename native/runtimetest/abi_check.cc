@@ -845,25 +845,104 @@ void boundaryExports() {
       ttp_events_json(r);
       return r;
     };
-    const int whole = start(), split = start();
+    const int whole = start(), split = start(), live = start();
+    ttp_hold_end(live, 1);
+    check(ttp_session_picture(split) == ttp_session_engine(split), "one field before scoring");
+    const auto frame = [&]() {
+      constexpr double dt = 1000.0 / 60;
+      ttp_coast(split, dt);
+      ttp_update(live, dt);
+      const auto* picture = ttp_session_picture(split);
+      const auto* reference = ttp_session_engine(live);
+      check(picture->elapsed() == reference->elapsed(), "finish picture stays on frame time");
+      double marker[3];
+      const auto& pos = reference->cars().front()->pose.pos;
+      check(ttp_car_world_pos(split, "0", marker) && marker[0] == pos.x &&
+            marker[1] == pos.y && marker[2] == pos.z, "web map follows the visible finisher");
+      for (size_t i = 0; i < reference->cars().size(); i++) {
+        const auto& a = *picture->cars()[i];
+        const auto& b = *reference->cars()[i];
+        check(a.pose.pos.distanceTo(b.pose.pos) == 0 && a.v == b.v,
+              "both finishers and bots follow the uninterrupted race");
+      }
+    };
     ttp_fast_forward(whole);
+    check(ttp_session_picture(whole) == ttp_session_engine(whole), "a synchronous skip needs no second field");
     check(ttp_fast_forward_batch(split) == 1 && ttp_racing(split), "first batch yields");
+    frame();
+    check(ttp_session_picture(split) != ttp_session_engine(split), "scoring runs ahead off screen");
     ttp_pause(split);
     const std::string held = ttp_snapshot_json(split);
+    const double heldTime = ttp_session_picture(split)->elapsed();
+    ttp_coast(split, 50);
+    check(ttp_session_picture(split)->elapsed() == heldTime, "pause holds the picture too");
     ttp_fast_forward(split);
     check(held == ttp_snapshot_json(split), "synchronous finish returns immediately while paused");
     check(ttp_fast_forward_batch(split) == 1 && held == ttp_snapshot_json(split), "paused batch waits");
     ttp_resume(split);
     int batches = 1;
-    while (batches < 100 && ttp_fast_forward_batch(split)) batches++;
+    while (batches < 100 && ttp_fast_forward_batch(split)) { frame(); batches++; }
+    frame();  // the board opens on this frame
+    for (int i = 0; i < 30; i++) frame();  // through the fade
     check(!ttp_racing(split) && batches < 100, "batched finish terminates");
     check(ttp_fast_forward_batch(split) == 0, "ended session stays ended");
     check(std::string(ttp_events_json(whole)) == ttp_events_json(split), "identical finish events");
     check(std::string(ttp_results_json(whole)) == ttp_results_json(split), "identical results");
     check(std::string(ttp_snapshot_json(whole)) == ttp_snapshot_json(split), "identical final poses");
     ttp_dispose(whole);
+    ttp_dispose(live);
     ttp_dispose(split);
+    check(!ttp_session_picture(split), "disposing a session releases its finish picture");
     check(ttp_fast_forward_batch(split) == 0, "disposed session cancels the batch");
+  }
+
+  // The display resolves cars by peer ID, even while the two clocks differ.
+  // A phone can reclaim a seat or leave during a batch or the board's fade.
+  {
+    const int room = ttp_room_create("{}");
+    const int race = ttp_session_begin("tidepool", 42, 1, nullptr);
+    ttp_add_human(race, "1", nullptr);
+    ttp_add_human(race, "2", nullptr);
+    ttp_add_bot(race, "7", 1, 0, 12, nullptr);
+    ttp_session_start(race, 0);
+    ttp_force_finish(race, "1", 10);
+    ttp_force_finish(race, "2", 11);
+    check(ttp_fast_forward_batch(race) == 1, "reclaim: a CPU is still racing");
+    const auto* picture = ttp_session_picture(race);
+    check(picture != ttp_session_engine(race), "reclaim: a separate finish picture");
+    ttp_race_rekey_live_json(race, room, "2", "3");
+    ttp_race_forfeit_live_json(race, "1");
+    ttp_coast(race, 16);
+    check(picture->hasCar(Id::Num(3)) && !picture->hasCar(Id::Num(2)),
+          "the camera follows a reclaimed car between batches");
+    check(!picture->hasCar(Id::Num(1)), "the forfeited car leaves the picture between batches");
+    ttp_fast_forward(race);
+    check(!ttp_racing(race), "reclaim: the board is up");
+    ttp_race_rekey_live_json(race, room, "3", "4");
+    ttp_coast(race, 16);
+    check(picture->hasCar(Id::Num(4)) && !picture->hasCar(Id::Num(3)),
+          "the camera follows a reclaimed car during the fade");
+    ttp_race_forfeit_live_json(race, "4");
+    check(picture->carCount() == 1 && picture->hasCar(Id::Num(7)),
+          "a forfeit during the fade leaves only the CPU on screen");
+    ttp_dispose(race);
+    ttp_room_dispose(room);
+  }
+
+  // When the last human was also the last car, the first batch is empty.
+  // The frame that raises the board must still move the victory lap.
+  {
+    const int solo = ttp_session_begin("tidepool", 42, 1, nullptr);
+    ttp_add_human(solo, "0", nullptr);
+    ttp_session_start(solo, 0);
+    ttp_force_finish(solo, "0", 10);
+    check(!ttp_fast_forward_batch(solo), "everyone home: no remaining batches");
+    const auto* picture = ttp_session_picture(solo);
+    check(picture == ttp_session_engine(solo), "everyone home: only one field");
+    const double before = picture->elapsed();
+    ttp_coast(solo, 20);
+    check(picture->elapsed() > before, "the first results frame advances the field");
+    ttp_dispose(solo);
   }
 
   // ---- fast-forward drives the remaining bots to the flag and ends the race.

@@ -1384,8 +1384,8 @@ class DisplayHost(
     /**
      * What [bind] and [hold] last said, because the binding lives in the core
      * `surfaceDestroyed` deletes: a race kept across Home comes back on a fresh
-     * core, and without these it draws no cars (or whips the chase camera behind
-     * the results glass). Re-applied on every create, like the scale.
+     * core, and without these it draws no cars or loses the pause.
+     * Re-applied on every create, like the scale.
      */
     private var boundSession = 0
     private var held = false
@@ -1409,10 +1409,7 @@ class DisplayHost(
     fun cellCards(mask: Int) = Ttp.ttp_display_cell_cards(mask)
 
     /**
-     * Hold the field where it is, with every motion cue zeroed. Two callers: the
-     * pause overlay, and the end-of-race fast-forward (which runs the sim to the
-     * flag with no rendering, so without a hold the just-finished human's chase
-     * camera is seen whipping across the track behind the results glass).
+     * Hold the field at rest while paused, with every motion cue zeroed.
      */
     fun hold(held: Boolean) {
         this.held = held

@@ -703,24 +703,20 @@ Effects endRace(const EndRaceInput& in) {
   Effects out;
   Effect e;
   e = mk(Op::TRANSITION); e.str = "results"; out.push_back(e);
-  // THE FREEZE IS NOT HERE, and cannot be. This walk runs off the _raceEnd
-  // event, and that event is raised BY the burst that resolves the cars still
-  // running — so by the time anything here is performed the teleport has already
-  // happened. Holding the picture has to bracket the burst, which only the shell
-  // can do; see main.js's finish branch.
+  // The scoring field is final. The display keeps its own frame-time view
+  // through the transition, so the batched finish never moves the camera.
   // Bank the cup points FIRST — the board below must already carry this race's
   // gains, and the intermission/podium read them too.
   if (in.hasSeries) out.push_back(mk(Op::APPLY_RACE_POINTS));
   // A finished series banks the couch's star record — AFTER the points, so the
   // standings the executor reads are final.
   if (in.hasSeries && in.seriesFinished) out.push_back(mk(Op::PERSIST_PROGRESSION));
-  // Repaint: the flourish has been running live, so the rows moved after the
-  // flag's paint and the frozen frame must carry the final ones.
+  // The rows moved during the flourish. Paint the final places.
   out.push_back(mk(Op::PAINT_HUD));
   e = mk(Op::SET_RACE_FLAGS);
   e.paused = false; e.autoPaused = false; e.raceEnded = true;
   out.push_back(e);
-  // a frozen frame must not hold wind/squeal voices open
+  // The field coasts silently.
   out.push_back(mk(Op::STOP_VOICES));
   // The song has played the flourish out; the board is where the race stops
   // being the thing on screen, so it is where the race's music stops.
@@ -823,7 +819,7 @@ ReturnResult returnToLobby(const ReturnInput& in) {
   r.effects.push_back(mk(Op::CLEAR_FIELD));
   // controllers return to the lobby off the snapshot (roomState=lobby)
   e = mk(Op::SHOW_SCREEN); e.str = "lobby"; r.effects.push_back(e);
-  // Crossfade from the frozen finish frame back to the attract demo: drop the
+  // Crossfade from the last race frame back to the attract demo: drop the
   // race cars + restart the demo under cover so the reset doesn't pop.
   e = mk(Op::FADE_TO_LOBBY); e.placeTrack = r.trackSwap.has; r.effects.push_back(e);
   return r;

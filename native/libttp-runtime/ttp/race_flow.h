@@ -599,8 +599,7 @@ inline constexpr double FINISH_FLOURISH_MS = 3000;
 // THE FLAG: every human is home. The cards go up and the phones are handed the
 // standings — the people holding them are out of control the moment they cross,
 // so there is nothing left to spoil — and the race is told to keep running.
-// Nothing here freezes anything and nothing here ends anything: `arm-results`
-// is a timer for endRace, which is where both of those happen.
+// The arm-results timer starts scoring while the field keeps moving.
 Effects flagRace();
 
 struct EndRaceInput {
@@ -610,7 +609,7 @@ struct EndRaceInput {
   double nowMs = 0;
 };
 // The flourish is over. NOW the race is decided (the shell resolves the cars
-// still running, then lets the field coast behind the board on ttp_coast), the
+// still running while the field coasts on ttp_coast), the
 // cup banks its points, the board goes up, and, mid-cup, the intermission
 // clock starts, measured from here so a chained race gets its full budget
 // rather than the flourish eating into it.

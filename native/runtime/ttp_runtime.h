@@ -120,9 +120,10 @@ TTP_ABI int ttp_has_car(int h, const char* idJson);       // 1 if the car is liv
 TTP_ABI int ttp_car_finished(int h, const char* idJson);  // 1 finished, 0 racing, -1 unknown
 TTP_ABI const char* ttp_car_ids_json(int h);              // JSON array of live car ids
 
-// Write a car's world position / a track (arclength,lateral) world point into
-// out3 (a persistent 3-double buffer, e.g. HEAPF64). Returns 1 on success, 0 for
-// an unknown car (out3 untouched).
+// Write a car's visible world position / a track (arclength,lateral) world
+// point into out3 (a persistent 3-double buffer, e.g. HEAPF64). The web map
+// follows the same field as the cameras while scoring runs ahead.
+// Returns 1 on success, 0 for an unknown car (out3 untouched).
 TTP_ABI int ttp_car_world_pos(int h, const char* idJson, double* out3);
 TTP_ABI int ttp_track_point(int h, double s, double lat, double* out3);
 
@@ -132,7 +133,8 @@ TTP_ABI int ttp_force_remove_car(int h, const char* idJson);                 // 
 TTP_ABI int ttp_rekey_car(int h, const char* oldJson, const char* newJson);  // rekeyCar
 TTP_ABI void ttp_force_finish(int h, const char* idJson, double time);       // forceFinish (synthetic time)
 TTP_ABI void ttp_fast_forward(int h);  // Synchronous, including bare gallery sessions.
-// Live finish. Call once per frame in place of ttp_update, with cars held.
+// Live finish. Call once per frame in place of ttp_update, then ttp_coast
+// with that frame's dt, including the last batch.
 // 1 = continue next frame (also while paused), 0 = drain the events now.
 TTP_ABI int ttp_fast_forward_batch(int h);
 // THE FINISH FLOURISH: hold the race's END off while the sim keeps stepping, so
@@ -142,9 +144,8 @@ TTP_ABI int ttp_fast_forward_batch(int h);
 // human across is often the last car, raceOver() is true on that frame, and the
 // race is over before a single frame of the flourish can be drawn.
 TTP_ABI void ttp_hold_end(int h, int on);                                    // RaceSession::holdEnd
-// THE CURTAIN CALL: step a race that has ENDED, so the field keeps driving
-// behind the results board rather than freezing. Muted, and it queues nothing:
-// the race is decided, so nothing a victory lap does is an event.
+// Step the visible field during the batched finish and behind the results
+// board. Muted and eventless. A pause suspends both clocks.
 TTP_ABI void ttp_coast(int h, double dtMs);                                  // RaceSession::coast
 
 // ---- pause / state ----------------------------------------------------------

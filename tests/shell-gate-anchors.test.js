@@ -2,7 +2,7 @@
 //
 // Two dozen tests in this directory read a TV shell's source and assert
 // something about it — that the mask is derived and never read off the wire,
-// that the fast-forward burst freezes the field first, that the seat grid sends
+// that the field keeps moving during a batched finish, that the seat grid sends
 // `connected`. Every one of them names its subject as a hard-coded path, and
 // every one of them SKIPS when that path is missing:
 //

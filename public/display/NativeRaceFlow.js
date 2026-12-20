@@ -169,7 +169,7 @@ export function resumeRace(sessionHandle, roomHandle, { paused, autoPaused, race
 
 export function intermissionMs() { return fn.intermissionMs(); }
 
-// The finish flourish: how long the frozen finish frame holds before the board.
+// The finish flourish: how long the place cards stay over the moving race.
 // A live race is TOLD this by the flag's own 'arm-results' effect and never asks;
 // the gallery's chained preview, which has no room to walk, asks.
 export function flourishMs() { return fn.flourishMs(); }

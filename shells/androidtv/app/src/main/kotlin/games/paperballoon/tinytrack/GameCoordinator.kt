@@ -115,7 +115,7 @@ class GameCoordinator(
      *  ran, which is what the rule's backstop is measured from. */
     private var pendingCountdown: Pair<JSONArray, Double>? = null
 
-    // Keep the picture and HUD held across finish batches and suppress live
+    // Keep the HUD stable across finish batches and suppress live
     // effects until the final event drain has delivered the board.
     private var fastForwarding = false
 
@@ -1094,6 +1094,7 @@ class GameCoordinator(
             } else if (fastForwarding) {
                 val started = System.nanoTime()
                 val more = Ttp.ttp_fast_forward_batch(sessionHandle) != 0
+                Ttp.ttp_coast(sessionHandle, dt * 1000)
                 logSlow("finish batch", started)
                 if (more) {
                     audio.drain()
@@ -1101,7 +1102,6 @@ class GameCoordinator(
                 }
                 drainRaceEvents()
                 fastForwarding = false
-                display.hold(false)
             } else {
                 Ttp.ttp_update(sessionHandle, dt * 1000)
                 // Drained IMMEDIATELY after the update: the event queue is
@@ -1168,13 +1168,12 @@ class GameCoordinator(
         }
     }
 
-    // Keep the finish poses on screen while the frame loop resolves the
+    // Keep the field moving while the frame loop resolves the
     // remaining bots in batches. Only the final batch drains the board.
     private fun endFlourish() {
         if (!flourishing || sessionHandle == 0 || Ttp.ttp_racing(sessionHandle) == 0) return
         flourishing = false
         Ttp.ttp_hold_end(sessionHandle, 0)
-        display.hold(true)
         audio.stopVoices()
         fastForwarding = true
     }
@@ -1658,10 +1657,7 @@ class GameCoordinator(
         // Unbind BOTH consumers before disposing: a disposed handle takes its queued
         // audio beats with it, and the display would otherwise read a dead Game for
         // one frame.
-        if (fastForwarding) {
-            fastForwarding = false
-            display.hold(false)
-        }
+        fastForwarding = false
         display.bind(0)
         audio.bind(0)
         Ttp.ttp_dispose(sessionHandle)
@@ -1705,7 +1701,7 @@ class GameCoordinator(
                 "pause-music" -> audio.setMusicPaused(true)
                 "resume-music" -> audio.setMusicPaused(false)
                 "hold-cars" -> display.hold(true)
-                "release-cars" -> if (!fastForwarding) display.hold(false)
+                "release-cars" -> display.hold(false)
                 else -> state.fail("freeze op this build cannot perform: ${ops.optString(i)}")
             }
         }
@@ -1961,8 +1957,8 @@ class GameCoordinator(
      * painted at the flag would land on the same frame the flag does and the
      * finisher would never see the place card their own cell just earned. When
      * this arrives the race is STILL RUNNING; after [ms] (race_flow.h
-     * FINISH_FLOURISH_MS) endFlourish drops the hold, resolves what is left under
-     * a held picture, then lets the field coast, and the sim's own _raceEnd lands the board.
+     * FINISH_FLOURISH_MS) endFlourish starts resolving the rest of the field
+     * while it coasts, and the sim's own _raceEnd lands the board.
      */
     fun armResults(ms: Double) {
         resultsTask?.let { main.removeCallbacks(it) }

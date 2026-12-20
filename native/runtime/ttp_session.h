@@ -24,6 +24,10 @@ namespace rt { namespace ui { class LastItems; } }
 // disposed or not-yet-built handle. Never owns: the session outlives the call.
 ttp::Game* ttp_session_engine(int handle);
 
+// The field on screen, which stays on frame time during a batched finish.
+// Scoring, HUD results and controller queries always use the engine above.
+const ttp::Game* ttp_session_picture(int handle);
+
 // Does this controller have a live car? A new page starts both action
 // counters at zero. Align them before the first CONTROL can reach the car.
 bool ttp_session_attach_controller(int handle, const ttp::ScalarId& id, bool resetActions);

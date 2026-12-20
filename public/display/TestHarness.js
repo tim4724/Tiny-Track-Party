@@ -3083,13 +3083,12 @@ export function runDisplayScenario(opts, ctx) {
       }
 
       // Drain the session's finish event before applying its ranked results.
-      function endFlourish() {
+      function endFlourish(ms) {
         engine.holdEnd(false);
-        scene.hold(true);
         engine.fastForwardToEnd();
+        engine.coast(ms);
         for (const c of engine.getSnapshot().cars) scene.setCarHud(c.id, c);   // paint-hud
         sfx(window.__audioDecide.stopVoices());   // the curtain call is muted
-        scene.hold(false);
         board();
       }
 
@@ -3201,7 +3200,7 @@ export function runDisplayScenario(opts, ctx) {
           // clock is now counting the flourish out; everything else — the sim,
           // the HUD, the mix — carries on exactly as it did a moment ago.
           phaseMs += ms;
-          if (phaseMs >= flourishMs()) { endFlourish(); return; }
+          if (phaseMs >= flourishMs()) { endFlourish(ms); return; }
         }
         // The trailer seeks by simulation step. A framed player can draw
         // while the grid loads, before the first captured frame would run.

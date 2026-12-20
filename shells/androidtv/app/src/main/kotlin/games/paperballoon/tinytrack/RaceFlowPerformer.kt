@@ -175,8 +175,7 @@ class RaceFlowPerformer(private val game: GameCoordinator) {
             // The points banking (constraint 3: BEFORE the final board goes out)
             // happens inside the event drain's executor — no op crosses.
             // THE FINISH FLOURISH: the flag ARMS the board, it does not show it.
-            // The frozen finish frame keeps the screen for the hold the walk
-            // names, and the reveal walk is what answers show-results.
+            // The field keeps moving until the board covers it.
             "arm-results" -> game.armResults(e.optDouble("ms", 0.0))
             "show-results" -> game.showResults()
 

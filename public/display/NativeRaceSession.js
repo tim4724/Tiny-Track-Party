@@ -146,8 +146,7 @@ export class NativeRaceSession {
     fn.input(this.h, idJson(id), mask, s, b, u, h, d);
   }
 
-  // THE CURTAIN CALL: step a race that has ended, its field on victory laps
-  // behind the board. Muted and eventless (ttp_coast).
+  // Advance the visible field during scoring and under the board, silently.
   coast(dtMs) { if (this.h) fn.coast(this.h, dtMs); }
 
   fastForwardBatch() {

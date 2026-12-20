@@ -10,10 +10,8 @@
 // and it is a parity bug rather than a performance one — same race, two answers
 // depending on which screen you were watching.
 //
-// WHY THIS IS HERMETIC AND NOT ON THE DEVICE: the burst fires when every human
-// finishes, and a scripted phone cannot steer a lap of a real circuit. The
-// end-to-end harness can never reach the state, so it asserts what it can (that
-// bots are in the field and racing) and the semantics are pinned here.
+// The native ABI test compares the visible field to an uninterrupted race
+// while the shells run the scoring batches and fade in the board.
 
 const test = require('node:test');
 const assert = require('node:assert/strict');
@@ -120,21 +118,21 @@ test('the burst queues its finishes for the shell to drain', async () => {
 // ---- and that the shells actually run it ----------------------------------
 
 const SHELLS = [
-  { file: 'public/display/main.js', call: /fastForwardBatch\(\)/, hold: /freezeCars\(\)/ },
+  { file: 'public/display/main.js', call: /session\.fastForwardBatch\(\)/, coast: /session\.coast\(dt \* 1000\)/ },
   {
     file: 'shells/tvos/TinyTrackParty/App/GameCoordinator+Net.swift',
     call: /ttp_fast_forward_batch\(sessionHandle\)/,
-    hold: /display\.hold\(true\)/
+    coast: /ttp_coast\(sessionHandle, dt \* 1000\)/
   },
   {
     file: 'shells/androidtv/app/src/main/kotlin/games/paperballoon/tinytrack/GameCoordinator.kt',
     call: /ttp_fast_forward_batch\(sessionHandle\)/,
-    hold: /display\.hold\(true\)/
+    coast: /ttp_coast\(sessionHandle, dt \* 1000\)/
   }
 ];
 
-for (const { file, call, hold } of SHELLS) {
-  test(`${file} bursts when every human is home, and freezes first`, () => {
+for (const { file, call, coast } of SHELLS) {
+  test(`${file} keeps the field moving on every scoring frame`, () => {
     if (!existsSync(path.join(ROOT, file))) {
       assert.ok(file.startsWith('shells/'), `${file} is missing and is not an optional shell`);
       return;
@@ -142,9 +140,10 @@ for (const { file, call, hold } of SHELLS) {
     const code = readFileSync(path.join(ROOT, file), 'utf8')
       .split('\n').filter((l) => !/^\s*(\/\/|\/\/\/|\*|\/\*)/.test(l)).join('\n');
     assert.match(code, call, `${file}: never runs the burst — bots reach the board unfinished`);
-    // The hold is not decoration: the burst advances the world with no frames,
-    // and a just-finished human keeps driving a victory lap, so the chase camera
-    // is seen whipping to a far-away pose through the results glass.
-    assert.match(code, hold, `${file}: bursts without freezing the field first`);
+    const batch = code.slice(code.search(call)).split(/\breturn\b|drainRaceEvents\(/)[0];
+    assert.match(batch, coast, 'coast before yielding or publishing the board');
+    const finish = code.match(/\b(?:function|func|fun) endFlourish\(\) \{([^}]+)\}/);
+    assert.ok(finish);
+    assert.doesNotMatch(finish[1], /\.hold\(true\)|freezeCars\(/, 'only a pause should freeze the picture');
   });
 }

@@ -302,6 +302,24 @@ Car* Game::find(const Id& id) const {
 // Out-of-line so ~unique_ptr<RacingLine> sees the complete type (ai_driver.h).
 Game::~Game() = default;
 
+std::unique_ptr<Game> Game::forDisplay() const {
+  return std::unique_ptr<Game>(new Game(*this));
+}
+
+// Keep the drivers, items and RNG on the same tick. Leave the event sink
+// empty and rebuild scratch pointers from the copy's own cars on update.
+Game::Game(const Game& src)
+    : centerline_(src.centerline_), length_(src.length_), totalLaps_(src.totalLaps_),
+      maxLat_(src.maxLat_), sandSpeed_(src.sandSpeed_), forceItem_(src.forceItem_),
+      elapsed_(src.elapsed_), finishedOrder_(src.finishedOrder_), hazards_(src.hazards_),
+      pads_(src.pads_), boxes_(src.boxes_), poles_(src.poles_), bananas_(src.bananas_),
+      kickers_(src.kickers_), crestK_(src.crestK_), bananaSeq_(src.bananaSeq_),
+      bananaSeqAtStep_(src.bananaSeqAtStep_), rockets_(src.rockets_), rocketSeq_(src.rocketSeq_),
+      detonations_(src.detonations_), rng_(src.rng_) {
+  if (src.racingLine_) racingLine_ = std::make_unique<RacingLine>(*src.racingLine_);
+  for (const auto& car : src.cars_) cars_.push_back(std::make_unique<Car>(*car));
+}
+
 // Built on first bot drive, from THIS Game's centerline, and destroyed with the
 // Game — see the note on the declaration for the address-recycling bug this
 // ownership fixes.

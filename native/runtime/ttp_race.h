@@ -243,7 +243,8 @@ TTP_ABI const char* ttp_race_events_live_json(int sessionHandle, int roomHandle,
 /* THE FLAG: every human is home. Perform this, set ttp_hold_end(session, 1), and
  * keep updating — the race runs on for the flourish with the place cards up. The
  * `arm-results` effect it emits carries how long; when that fires, clear the
- * hold, fast-forward and drain, and the _raceEnd arm above lands the board.
+ * hold and score in batches while ttp_coast advances the picture. Drain the
+ * last batch and the _raceEnd arm above lands the board.
  * `sessionHandle` is the live race the flag's board is composed against;
  * without it ttp_live_store_standings refuses and no board is retained.
  *   -> {"effects":[...]} */
@@ -304,7 +305,7 @@ TTP_ABI const char* ttp_race_resume_live_json(int sessionHandle, int roomHandle,
  * no shell home anymore. */
 TTP_ABI double ttp_race_intermission_ms(void);
 
-/* How long the frozen finish frame keeps the screen before the board fades up
+/* How long the finish cards stay over the race before scoring begins
  * (race_flow.h FINISH_FLOURISH_MS). A live shell never needs this — the flag's
  * own 'arm-results' effect carries it — so the reader is the gallery's chained
  * preview, which stages the beat without a room to walk. */

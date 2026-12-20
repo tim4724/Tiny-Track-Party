@@ -556,7 +556,7 @@ const pushHeldItems = () => {
 // own moment, which is what the rule's backstop is measured from — a party may
 // never hang on a build that will not arrive.
 let pendingCountdown = null;
-let fastForwarding = false; // hold the picture and suppress live effects through the final batch
+let fastForwarding = false; // suppress live effects through the final scoring batch
 let raceEnded = false;      // race over → the session coasts until the next race
 let debugSolo = null;       // DEBUG ?solo=1 keyboard player (null in normal play); see DebugSolo.js
 
@@ -565,16 +565,14 @@ scene.onFrame = (dt) => {
     if (currentScreen === 'lobby') { lobbyDemo.step(dt); rotatePreview(dt); }
     return;
   }
-  // THE CURTAIN CALL: a finished race does not freeze behind its board. Every
-  // car is home and drives its own victory lap (ttp_coast), muted and raising
-  // nothing, until the next race or the lobby takes the scene.
   if (raceEnded) { session.coast(dt * 1000); return; }
   if (paused || autoPaused) return; // frozen: cars hold their last pose
   if (fastForwarding) {
-    if (session.fastForwardBatch()) return;
+    const more = session.fastForwardBatch();
+    session.coast(dt * 1000); // Keep the picture on frame time through the results fade.
+    if (more) return;
     drainRaceEvents();  // Keep the skip flag set through the final board.
     fastForwarding = false;
-    freezeCars(false);
     return;
   }
   // THE COUNTDOWN GATE. A launch answers with two lists and this is where the
@@ -1015,7 +1013,7 @@ const RACE_PERFORMERS = {
   'broadcast-standings': () => net.syncState(),
   // THE FINISH FLOURISH. The race is still running when this arrives: the cards
   // are up, the song is playing and the field is moving. This is the timer that
-  // ENDS it — endFlourish() freezes, resolves and lets the board land.
+  // ENDS it — endFlourish() starts resolving the remaining racers.
   'arm-results': (e) => { resultsTimer = setTimeout(endFlourish, e.ms); },
   'show-results': () => showResults(),
   'arm-intermission': (e) => {
@@ -1040,7 +1038,7 @@ const RACE_PERFORMERS = {
     // …and with it any countdown still waiting on that race's scene: an abort
     // mid-gate would otherwise start one over the lobby a moment later.
     pendingCountdown = null;
-    if (fastForwarding) { fastForwarding = false; freezeCars(false); }
+    fastForwarding = false;
     if (session) { scene.bindSession(0); sfx(audioDecide.bind(0)); session.dispose(); session = null; }
   },
   // ALWAYS place the track, not only on the effect's `placeTrack`. That flag
@@ -1218,21 +1216,17 @@ function advanceSeriesRace() {
   armCountdown(d.countdownEffects);
 }
 
-// THE FLOURISH'S FAR END. The live part is over: stop holding the race open,
-// freeze the picture, and resolve whatever is still running.
-//
-// Keep the finish cards and the last live poses on screen. The frame loop
-// now spends a bounded batch on the remaining bots instead of a normal tick.
+// Keep the finish cards up and the field moving while the frame loop
+// resolves the remaining racers in bounded batches.
 // Only the final drain banks cup points and starts the intermission clock.
 function endFlourish() {
   resultsTimer = null;
   if (!flourishing || !session) return;
   flourishing = false;
   // Forfeiting the last unfinished car can end the race during the flourish.
-  // The results loop is already coasting and would never release a new hold.
+  // The results loop is already coasting in that case.
   if (!session.racing) return;
   session.holdEnd(false);
-  freezeCars();
   sfx(audioDecide.stopVoices());
   fastForwarding = true;
 }
@@ -1376,20 +1370,11 @@ function syncSessionFrozen() {
       case 'stop-voices': sfx(audioDecide.stopVoices()); break;
       case 'pause-music': sfx(audioDecide.pauseMusic()); break;
       case 'resume-music': sfx(audioDecide.resumeMusic()); break;
-      case 'hold-cars': freezeCars(); break;
-      case 'release-cars': if (!fastForwarding) freezeCars(false); break;
+      case 'hold-cars': scene.hold(true); break;
+      case 'release-cars': scene.hold(false); break;
       default: throw new Error(`freeze op this build cannot perform: ${op}`);
     }
   }
-}
-
-// Hold every car where it is, at rest, so nothing keeps spinning its wheels or
-// laying rubber while the field is frozen behind an overlay. Two callers: the
-// pause overlay, and the finish moment before the AI-only fast-forward runs the
-// sim on to the flag (which would otherwise whip the just-finished player's
-// chase camera across the track behind the results glass).
-function freezeCars(held = true) {
-  scene.hold(held);
 }
 
 const leaveCupDialog = el('leavecup-overlay');

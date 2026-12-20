@@ -650,12 +650,8 @@ void testFilmsScenery(const GameTrack& track) {
 }
 
 // ---------------------------------------------------------------------------
-// 4b. THE CHASE RIG FOLLOWS THE HELD PICTURE, NOT THE SIM. The end-of-race hold
-//     is taken at the flag and the sim then runs ON — the AI to the flag, the
-//     just-finished human around a victory lap — so a rig fed the LIVE pose
-//     sails off down the track and leaves the parked body behind it. That was
-//     invisible while the results board covered the frame within a frame or
-//     two; the finish flourish holds it for seconds.
+// 4b. A held field's chase rig stays with its parked car even if the sim
+//     has moved under it.
 // ---------------------------------------------------------------------------
 void testHeldChaseCam(const GameTrack& track) {
   Game game(threePlayers(), track, nullptr);
@@ -2038,8 +2034,8 @@ void testDetonations(const GameTrack& track) {
   check(game.detonations().size() == 4, "premise: a rocket ran out between frames");
   checkU(frame()->burstCount, 1, "what went off between frames starts on the next");
 
-  // The end-of-race fast-forward: a hold taken and released with no frame
-  // between, the sim stepped inside it. Its release replays none.
+  // A hold taken and released with no frame between, the sim stepped inside
+  // it. Its release replays none.
   rt::setHold(d, true);
   stepUntil(whiffAfter(4));
   rt::setHold(d, false);
@@ -2208,7 +2204,7 @@ void testCellHud(const GameTrack& track) {
     checkU(ttp_frame_hud(h)[0].flags, TTP_HUD_STEER_BAR, "steer bars back on draws them again");
   }
 
-  // Held (the pause overlay, the end-of-race fast-forward): the field is at
+  // Held (the pause overlay or a still capture): the field is at
   // rest, so the bars are centred with it. A bar still showing full lock behind
   // the pause glass says the player is steering, which they are not.
   {

@@ -57,10 +57,7 @@ extension GameCoordinator {
         // Unbind BOTH consumers before disposing: a disposed handle takes its
         // queued audio beats with it, and the display would otherwise read a
         // dead Game for one frame.
-        if fastForwarding {
-            fastForwarding = false
-            display.hold(false)
-        }
+        fastForwarding = false
         display.bind(session: 0)
         audio.bind(session: 0)
         ttp_dispose(sessionHandle)
@@ -123,7 +120,7 @@ extension GameCoordinator {
             case "pause-music": audio.setMusicPaused(true)
             case "resume-music": audio.setMusicPaused(false)
             case "hold-cars": display.hold(true)
-            case "release-cars": if !fastForwarding { display.hold(false) }
+            case "release-cars": display.hold(false)
             default:
                 let why = "freeze op this build cannot perform: \(op)"
                 state.lastError = why
@@ -434,7 +431,7 @@ extension GameCoordinator {
     /// THE FINISH FLOURISH. When this arrives the race is STILL RUNNING — the
     /// place cards are up, the song is playing and the field is moving. This is
     /// the timer that ends it: after `ms` (race_flow.h FINISH_FLOURISH_MS),
-    /// endFlourish() drops the hold, freezes the picture and resolves whatever
+    /// endFlourish() drops the hold and starts resolving whatever
     /// is left, and the sim's own _raceEnd lands the board.
     func armResults(ms: Double) {
         // The board opens on the winner's car: decode it while the flourish runs.

@@ -184,7 +184,7 @@ struct RaceFlowPerformer {
         // happens inside the event drain's executor now — no op crosses.
         // THE FINISH FLOURISH: when this arrives the race is STILL RUNNING —
         // the cards are up, the song is playing and the field is moving. This
-        // arms the END of it; `endFlourish` drops the hold, freezes the picture
+        // arms the END of it. `endFlourish` drops the hold
         // and resolves what is left, and the sim's own _raceEnd answers
         // show-results.
         case "arm-results":

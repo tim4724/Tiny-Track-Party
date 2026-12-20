@@ -165,8 +165,7 @@ void resolveCars(const DisplayState& d, const Game* eng, std::vector<const Car*>
 // fired it, a hit riding its victim's slot. A frame with no cursor on the log
 // starts none and only marks what is there as seen: newField forgets the
 // cursor (a build, a bind), and so does a hold (setHold, and every held frame),
-// so its release replays nothing that went off under it — the end-of-race
-// fast-forward runs inside one.
+// so its release replays nothing that went off under it.
 void takeDetonations(DisplayState& d, const Game* eng, const std::vector<const Car*>& cars) {
     d.bursts.clear();
     if (!eng || d.hold) { d.detonationsOf = nullptr; return; }
@@ -423,15 +422,8 @@ TtpFrameInput* buildFrame(DisplayState& d, const Game* eng, float dt,
             const int32_t slot = d.cellSlots[i];
             const Car* c = slot >= 0 ? cars[slot] : nullptr;
             const int32_t subject = c ? slot : -1;
-            // THE RIG FOLLOWS THE PICTURE, NOT THE SIM. While the field is
-            // held, the live pose is not what is on screen: the end-of-race hold
-            // is taken at the flag and the sim then runs ON to the flag for the
-            // AI, with the just-finished human driving a victory lap — so a
-            // camera fed `c->pose` sails away down the track leaving the parked
-            // body behind it. The finish flourish (race_flow.h) holds that frame
-            // for seconds, which is how this became visible; a held car is at
-            // rest, so the rig settles into its parked shot and stays there.
-            // A posed car is the picture too, at rest.
+            // A held or explicitly posed car is at rest. Settle the camera
+            // on that body even when the live pose differs.
             const bool still = fromHeld || (c && posed[(size_t) subject]);
             if (c) {
                 ttp::Pose rig = still ? heldPose(outCars[subject]) : c->pose;
@@ -467,11 +459,8 @@ TtpFrameInput* buildFrame(DisplayState& d, const Game* eng, float dt,
                 }
                 rig.pos.addScaledVector(rig.up, -(1 - CHASE_AIR_FOLLOW) * air - dip);
                 // A CUT, not a chase, when the car is suddenly far from its rig.
-                // That is the end-of-race hold lifting: the field was held while
-                // the sim ran on to the flag, the finished car drove a stretch of
-                // victory lap meanwhile, and springing after it swept the camera
-                // across the track as the board came up. A rig at rest trails its
-                // car by well under this, so no driven frame ever trips it.
+                // A rig at rest trails its car by well under this, so no
+                // driven frame ever trips it.
                 const V3 gap = cam.pos - v3(rig.pos);
                 if (cam.init && dot(gap, gap) > CHASE_CUT_DIST * CHASE_CUT_DIST) cam.init = false;
                 const float swing = still ? 0.0f : DRIFT_CAM_SWING * (float) c->slip;
