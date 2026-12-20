@@ -921,6 +921,19 @@ blob's reads land on the frame beat).
 
 ## Audio
 
+**Fire OS 6 can mute this app even when the host has Sound on and remote
+clicks are audible.** Use the built-in mute for tests. `ttpScenario` launches
+already run silently without touching the saved setting. An explicit
+`PLAY_AUDIO: default` override survived APK updates on the Fire TV Stick 4K.
+In a live race, `dumpsys media.audio_flinger` showed both the mix and the
+music advancing at `-inf` on both channels.
+
+Check with `adb -s "$SERIAL" shell appops get games.paperballoon.tinytrack PLAY_AUDIO`.
+To clear that override on this Stick, use
+`adb -s "$SERIAL" shell appops set games.paperballoon.tinytrack PLAY_AUDIO allow`.
+The check then reports `No operations.` and both streams recover immediately.
+Setting the mode to `default` leaves the override in place.
+
 **Every cue is mixed here, in Kotlin, into one `AudioTrack`, open while the app
 is on screen.** It closes on `onStop` and reopens on `onStart`: an open track,
 silent or not, keeps AudioFlinger's output out of standby and holds an `AudioMix`
