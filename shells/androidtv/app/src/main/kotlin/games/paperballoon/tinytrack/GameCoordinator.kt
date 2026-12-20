@@ -248,6 +248,8 @@ class GameCoordinator(
             booted = true
             boot()
         } else {
+            // A race comes back on paper: its new surface is black until the scene paints.
+            if (state.screen == GameState.Screen.RACE && !state.boardUp && Scenarios.coversScenes) display.raiseCover()
             rebuildScene()
             // No frame was drawn meanwhile, so a held countdown waits from here.
             pendingCountdown = pendingCountdown?.let { it.first to nowMs() }
@@ -1095,8 +1097,8 @@ class GameCoordinator(
             // "3, 2, 1" waits here until the scene has stopped assembling itself.
             // Skipping the update while it waits costs nothing — the countdown
             // holds the cars anyway, so this only extends the pose they were
-            // already in.
-            if (!releaseCountdown()) { audio.frame(nowMs()); return }
+            // already in. Nor does a race run on under a cover (the surface came back).
+            if (state.stillUp || !releaseCountdown()) { audio.frame(nowMs()); return }
             // THE CURTAIN CALL: a finished race does not freeze behind its board.
             // Every car is home and drives its own victory lap, muted and raising
             // nothing, until the next race or the lobby takes the scene.
