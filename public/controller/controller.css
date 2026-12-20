@@ -332,7 +332,7 @@ html.app-offer-up body { background: var(--surface); }
 }
 :is(.car-opt,.mode-opt):is(:active,.held):enabled { transform:scale(.97); transition:none; }
 :is(.car-opt,.mode-opt):focus-visible { outline:var(--focus-ring); outline-offset:-4px; }
-/* Keep the edge above price labels and the check distinct from the artwork.
+/* Keep the edge above price labels and the check above the artwork.
    Darken the player colour against white, especially on the amber seat. */
 :is(.car-opt,.mode-opt)[aria-current] {
   --selection:color-mix(in srgb,var(--car) 80%,var(--ink));
@@ -344,15 +344,16 @@ html.app-offer-up body { background: var(--surface); }
 }
 .pick-check { display:none; }
 [aria-current] .pick-check {
-  display:grid; place-items:center; position:absolute; top:.82vw; right:.82vw; z-index:2;
+  display:block; position:absolute; top:.82vw; right:.82vw; z-index:2;
   width:min(3.3vw,7.6dvh); aspect-ratio:1; border-radius:50%; pointer-events:none;
-  background:var(--driver-fill); box-shadow:0 0 0 max(1.5px,.23vw) white;
+  background:var(--driver-fill); transform:rotate(-45deg);
 }
-.pick-check::before {
-  content:''; width:76%; aspect-ratio:1; background:var(--ink);
-  -webkit-mask:url('../assets/pit-pass/check.svg') center / contain no-repeat;
-  mask:url('../assets/pit-pass/check.svg') center / contain no-repeat;
+/* Two rounded strokes, sized to the circle on both pickers. */
+.pick-check::before, .pick-check::after {
+  content:''; position:absolute; left:22%; bottom:34%; border-radius:var(--r-pill); background:var(--ink);
 }
+.pick-check::before { width:14%; height:38%; }
+.pick-check::after { width:65%; height:14%; }
 .mode-opt .pick-check { width:min(2.64vw,6.35dvh); top:.62vw; right:.62vw; }
 .car-opt:disabled { pointer-events:none; }
 .car-opt:disabled:not([aria-current]) { opacity:.64; }
@@ -696,7 +697,12 @@ body:has(#pause-overlay:not(.hidden), #results:not(.hidden)) .latency { display:
 #cup-award:has(.starrow) { margin-top:min(2.5vw,5dvh); }
 .cup-final .result-me--won .result-me__place { align-self:center; font-size:min(7.5vw,16dvh); }
 .result-me__place { align-self:end; font:1000 min(9.4vw,23dvh)/1 var(--font-display); letter-spacing:-.08em; transform:skewX(-8deg); }
-.result-me--won .result-me__place { color:#d33120; }
+/* Keep the winner's hue and cap lightness for contrast on the pale board.
+   Older WebViews can darken the colour with ink instead. */
+.result-me--won .result-me__place { color:color-mix(in srgb,var(--car) 70%,var(--ink)); }
+@supports (color:oklch(from red min(l,.63) c h)) {
+  .result-me--won .result-me__place { color:oklch(from var(--car) min(l,.63) c h); }
+}
 .res-time { align-self:start; max-width:18vw; text-align:center; font:970 min(2.84vw,6.2dvh)/1.1 var(--font-display); color:var(--ink-2); }
 #result-foot { grid-area:foot; margin-top:3dvh; display:flex; align-items:center; justify-content:center; gap:1.2vw; max-width:93%; }
 #result-foot .btn { flex:none; width:auto; min-width:21vw; min-height:44px; margin:0; padding:.63em 1.2em; font-size:min(2.6vw,5.9dvh); }
@@ -711,7 +717,7 @@ body:has(#pause-overlay:not(.hidden), #results:not(.hidden)) .latency { display:
 #results:not(.results--ask):has(#result-next.hidden) .result-art { height:min(49dvh,26vw); }
 #results:not(.cup-final) .result-me--won .result-me__place::before {
   content:''; display:block; height:.5em; margin:0 auto .12em;
-  background:var(--red); -webkit-mask:url('../assets/pit-pass/flag.svg') center / contain no-repeat;
+  background:currentColor; -webkit-mask:url('../assets/pit-pass/flag.svg') center / contain no-repeat;
   mask:url('../assets/pit-pass/flag.svg') center / contain no-repeat;
 }
 .result-ask { grid-area:ask; display:grid; justify-items:center; gap:5dvh; }
@@ -1467,7 +1473,8 @@ body:has(#settings-overlay:not(.hidden), #motion-overlay:not(.hidden),
 #pause-overlay h2 { font-size:min(5.6vw,11dvh); font-weight:1000; }
 #pause-overlay .btn { font-size:clamp(14px,min(2.4vw,5.3dvh),26px); width:35vw; min-height:44px; padding:.72em .7em; }
 #pause-overlay { gap:2.6dvh; }
-#pause-leave { color:#b52f1d; }
+/* Cup exits and leaving the game share one treatment, including the confirmation. */
+.pit-pass .btn--danger { background:white; border:var(--pp-border); color:#b52f1d; }
 
 /* The heading and exit stay put as the room adds or removes TV options. */
 #settings-overlay { padding:max(4.6dvh,var(--safe-top)) max(4vw,var(--safe-right)) max(4.6dvh,var(--safe-bottom)) max(4vw,var(--safe-left)); }

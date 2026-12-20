@@ -55,6 +55,8 @@ export function isPauseShown() { return _shown; }
 export function renderPauseExit(isHost, inSeries) {
   const exit = el('pause-newgame');
   exit.classList.toggle('hidden', !isHost);
+  exit.classList.toggle('btn--danger', inSeries);
+  exit.classList.toggle('btn--ghost', !inSeries);
   exit.textContent = inSeries ? 'End cup for everyone' : 'New game';
   if (inSeries) exit.setAttribute('aria-haspopup', 'dialog');
   else exit.removeAttribute('aria-haspopup');

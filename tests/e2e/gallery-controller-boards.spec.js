@@ -71,12 +71,46 @@ test('phone cup intermission: my RACE place only, race counter, advance or leave
   await expect(page.locator('#result-me')).not.toContainText('pts');
   await expect(page.locator('#result-me')).not.toContainText('+');
   // Mid-series ⇒ advance, with "End cup" beside it (its confirm is modals.js's).
-  // Order matters: the ghost sits LEFT of the primary, as in the lobby corner.
+  // Order matters: the exit sits LEFT of the primary, as in the lobby corner.
   await expect(page.locator('#result-foot button:visible')).toHaveText(['End cup', 'Next race']);
 });
 
-// The leave-cup confirm over that board: the destructive choice is the RED one
-// and named for what it does, and keeping the cup is the way back out.
+test('the winning place and flag share each player’s colour through intermission', async ({ page }) => {
+  const winningColour = async (scenario, color) => {
+    await page.goto(`${CONTROLLER}${scenario}&color=${color}`);
+    await boardReady(page);
+    const { place, flag } = await page.locator('#result-place').evaluate(el => {
+      const mark = getComputedStyle(el, '::before');
+      return { place: getComputedStyle(el).color, flag: mark.content === 'none' ? null : mark.backgroundColor };
+    });
+    expect(flag).toBe(place);
+    return place;
+  };
+  const winners = new Set();
+  for (const color of [0, 1, 2, 3]) {
+    const finish = await winningColour('finished', color);
+    expect(await winningColour('intermission', color)).toBe(finish);
+    winners.add(finish);
+  }
+  expect(winners.size).toBe(4);
+});
+
+test('End cup and Leave game share dark red text on white, including the confirmation', async ({ page }) => {
+  for (const [scenario, ids] of [
+    ['paused', ['pause-newgame', 'pause-leave']],
+    ['intermission', ['leavecup-btn']],
+    ['leave-cup', ['leavecup-confirm']]
+  ]) {
+    await page.goto(CONTROLLER + scenario);
+    for (const id of ids) {
+      const action = page.locator('#' + id);
+      await expect(action).toBeVisible();
+      await expect(action).toHaveCSS('color', 'rgb(181, 47, 29)');
+      await expect(action).toHaveCSS('background-color', 'rgb(255, 255, 255)');
+    }
+  }
+});
+
 test('phone cup intermission: End cup asks first', async ({ page }) => {
   await page.setViewportSize({ width: 568, height: 232 });
   await page.goto(`${CONTROLLER}leave-cup&color=1`);
@@ -295,13 +329,25 @@ test('phone race page: waiting on the grid gates Start, and the note clears the 
 });
 
 test('both pickers follow the player colour and move a single check with the pick', async ({ page }) => {
+  await page.setViewportSize({ width: 568, height: 232 });
   for (const [scenario, tile] of [['lobby-host', '.car-opt'], ['lobby-race', '.mode-opt']]) {
     const borders = [];
     for (const color of [1, 2]) {
       await page.goto(`${CONTROLLER}${scenario}&color=${color}`);
       const first = page.locator(tile).first();
       await first.click();
-      await expect(first.locator('.pick-check')).toBeVisible();
+      const check = first.locator('.pick-check');
+      await expect(check).toBeVisible();
+      await expect(check).toHaveCSS('box-shadow', 'none');
+      const badge = await page.locator('#me-name').evaluate(el => getComputedStyle(el).backgroundColor);
+      await expect(check).toHaveCSS('background-color', badge);
+      // The circle can survive on its own. Both arms should still read on a small phone.
+      const strokes = await check.evaluate(el => ['::before', '::after'].map(part => {
+        const stroke = getComputedStyle(el, part);
+        if (stroke.content === 'none' || stroke.backgroundColor !== getComputedStyle(el).color) return 0;
+        return Math.min(parseFloat(stroke.width), parseFloat(stroke.height)) / el.clientWidth;
+      }));
+      expect(Math.min(...strokes)).toBeGreaterThan(.1);
       await expect(page.locator('.pick-check:visible')).toHaveCount(1);
       borders.push(await first.evaluate(el => getComputedStyle(el).borderTopColor));
     }
