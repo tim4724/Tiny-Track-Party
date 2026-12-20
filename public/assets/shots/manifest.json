@@ -7,11 +7,11 @@
       "file": "androidtv/banana-aim.webp",
       "w": 1280,
       "h": 720,
-      "bytes": 37746,
-      "capturedAt": "2026-12-11T15:02:34.949Z",
-      "gitSha": "a50fbf0d",
-      "deviceName": "Television_4K_Android_TV",
-      "deviceKind": "emulator"
+      "bytes": 41456,
+      "capturedAt": "2026-12-20T00:05:03.911Z",
+      "gitSha": "f5d6fc5d",
+      "deviceName": "google Google TV Streamer",
+      "deviceKind": "device"
     },
     {
       "scenario": "banana-aim",
@@ -35,6 +35,18 @@
       "bytes": 39442,
       "capturedAt": "2026-12-19T19:31:56.354Z",
       "gitSha": "97b286ee"
+    },
+    {
+      "scenario": "boot-cover",
+      "platform": "androidtv",
+      "file": "androidtv/boot-cover.webp",
+      "w": 1280,
+      "h": 720,
+      "bytes": 11992,
+      "capturedAt": "2026-12-20T00:09:17.046Z",
+      "gitSha": "f5d6fc5d",
+      "deviceName": "google Google TV Streamer",
+      "deviceKind": "device"
     },
     {
       "scenario": "boot-cover",
@@ -96,6 +108,18 @@
     },
     {
       "scenario": "countdown-1p",
+      "platform": "androidtv",
+      "file": "androidtv/countdown-1p.webp",
+      "w": 1280,
+      "h": 720,
+      "bytes": 50024,
+      "capturedAt": "2026-12-20T00:00:00.993Z",
+      "gitSha": "f5d6fc5d",
+      "deviceName": "google Google TV Streamer",
+      "deviceKind": "device"
+    },
+    {
+      "scenario": "countdown-1p",
       "platform": "tvos",
       "file": "tvos/countdown-1p.webp",
       "w": 1280,
@@ -116,6 +140,18 @@
       "bytes": 47610,
       "capturedAt": "2026-12-19T17:42:35.345Z",
       "gitSha": "ba8249b4"
+    },
+    {
+      "scenario": "countdown-2p",
+      "platform": "androidtv",
+      "file": "androidtv/countdown-2p.webp",
+      "w": 1280,
+      "h": 720,
+      "bytes": 54708,
+      "capturedAt": "2026-12-20T00:00:08.519Z",
+      "gitSha": "f5d6fc5d",
+      "deviceName": "google Google TV Streamer",
+      "deviceKind": "device"
     },
     {
       "scenario": "countdown-2p",
@@ -142,6 +178,18 @@
     },
     {
       "scenario": "countdown-3p",
+      "platform": "androidtv",
+      "file": "androidtv/countdown-3p.webp",
+      "w": 1280,
+      "h": 720,
+      "bytes": 75974,
+      "capturedAt": "2026-12-20T00:00:16.110Z",
+      "gitSha": "f5d6fc5d",
+      "deviceName": "google Google TV Streamer",
+      "deviceKind": "device"
+    },
+    {
+      "scenario": "countdown-3p",
       "platform": "tvos",
       "file": "tvos/countdown-3p.webp",
       "w": 1280,
@@ -162,6 +210,18 @@
       "bytes": 73412,
       "capturedAt": "2026-12-19T17:42:39.255Z",
       "gitSha": "ba8249b4"
+    },
+    {
+      "scenario": "countdown-4p",
+      "platform": "androidtv",
+      "file": "androidtv/countdown-4p.webp",
+      "w": 1280,
+      "h": 720,
+      "bytes": 94582,
+      "capturedAt": "2026-12-20T00:00:24.185Z",
+      "gitSha": "f5d6fc5d",
+      "deviceName": "google Google TV Streamer",
+      "deviceKind": "device"
     },
     {
       "scenario": "countdown-4p",
@@ -188,6 +248,18 @@
     },
     {
       "scenario": "countdown-final",
+      "platform": "androidtv",
+      "file": "androidtv/countdown-final.webp",
+      "w": 1280,
+      "h": 720,
+      "bytes": 81630,
+      "capturedAt": "2026-12-20T00:00:32.271Z",
+      "gitSha": "f5d6fc5d",
+      "deviceName": "google Google TV Streamer",
+      "deviceKind": "device"
+    },
+    {
+      "scenario": "countdown-final",
       "platform": "tvos",
       "file": "tvos/countdown-final.webp",
       "w": 1280,
@@ -208,6 +280,18 @@
       "bytes": 77640,
       "capturedAt": "2026-12-19T17:42:43.288Z",
       "gitSha": "ba8249b4"
+    },
+    {
+      "scenario": "countdown-go",
+      "platform": "androidtv",
+      "file": "androidtv/countdown-go.webp",
+      "w": 1280,
+      "h": 720,
+      "bytes": 88790,
+      "capturedAt": "2026-12-20T00:00:42.687Z",
+      "gitSha": "f5d6fc5d",
+      "deviceName": "google Google TV Streamer",
+      "deviceKind": "device"
     },
     {
       "scenario": "countdown-go",
@@ -238,11 +322,11 @@
       "file": "androidtv/disconnected.webp",
       "w": 1280,
       "h": 720,
-      "bytes": 11000,
-      "capturedAt": "2026-12-11T15:03:03.104Z",
-      "gitSha": "a50fbf0d",
-      "deviceName": "Television_4K_Android_TV",
-      "deviceKind": "emulator"
+      "bytes": 35842,
+      "capturedAt": "2026-12-20T00:05:50.149Z",
+      "gitSha": "f5d6fc5d",
+      "deviceName": "google Google TV Streamer",
+      "deviceKind": "device"
     },
     {
       "scenario": "disconnected",
@@ -266,6 +350,18 @@
       "bytes": 30604,
       "capturedAt": "2026-12-19T21:17:28.780Z",
       "gitSha": "987ac5df"
+    },
+    {
+      "scenario": "final-times",
+      "platform": "androidtv",
+      "file": "androidtv/final-times.webp",
+      "w": 1280,
+      "h": 720,
+      "bytes": 33150,
+      "capturedAt": "2026-12-20T00:08:35.991Z",
+      "gitSha": "f5d6fc5d",
+      "deviceName": "google Google TV Streamer",
+      "deviceKind": "device"
     },
     {
       "scenario": "final-times",
@@ -296,11 +392,11 @@
       "file": "androidtv/finished.webp",
       "w": 1280,
       "h": 720,
-      "bytes": 53658,
-      "capturedAt": "2026-12-11T15:04:01.132Z",
-      "gitSha": "a50fbf0d",
-      "deviceName": "Television_4K_Android_TV",
-      "deviceKind": "emulator"
+      "bytes": 60246,
+      "capturedAt": "2026-12-20T00:07:00.687Z",
+      "gitSha": "f5d6fc5d",
+      "deviceName": "google Google TV Streamer",
+      "deviceKind": "device"
     },
     {
       "scenario": "finished",
@@ -327,6 +423,18 @@
     },
     {
       "scenario": "finished-1p",
+      "platform": "androidtv",
+      "file": "androidtv/finished-1p.webp",
+      "w": 1280,
+      "h": 720,
+      "bytes": 34932,
+      "capturedAt": "2026-12-20T00:07:16.819Z",
+      "gitSha": "f5d6fc5d",
+      "deviceName": "google Google TV Streamer",
+      "deviceKind": "device"
+    },
+    {
+      "scenario": "finished-1p",
       "platform": "tvos",
       "file": "tvos/finished-1p.webp",
       "w": 1280,
@@ -347,6 +455,18 @@
       "bytes": 33196,
       "capturedAt": "2026-12-19T17:50:42.794Z",
       "gitSha": "ba8249b4"
+    },
+    {
+      "scenario": "finished-3p",
+      "platform": "androidtv",
+      "file": "androidtv/finished-3p.webp",
+      "w": 1280,
+      "h": 720,
+      "bytes": 55748,
+      "capturedAt": "2026-12-20T00:07:33.028Z",
+      "gitSha": "f5d6fc5d",
+      "deviceName": "google Google TV Streamer",
+      "deviceKind": "device"
     },
     {
       "scenario": "finished-3p",
@@ -373,6 +493,18 @@
     },
     {
       "scenario": "hud-monster",
+      "platform": "androidtv",
+      "file": "androidtv/hud-monster.webp",
+      "w": 1280,
+      "h": 720,
+      "bytes": 59632,
+      "capturedAt": "2026-12-20T00:03:28.798Z",
+      "gitSha": "f5d6fc5d",
+      "deviceName": "google Google TV Streamer",
+      "deviceKind": "device"
+    },
+    {
+      "scenario": "hud-monster",
       "platform": "tvos",
       "file": "tvos/hud-monster.webp",
       "w": 1280,
@@ -393,6 +525,18 @@
       "bytes": 56316,
       "capturedAt": "2026-12-19T17:48:51.268Z",
       "gitSha": "ba8249b4"
+    },
+    {
+      "scenario": "hud-rocket",
+      "platform": "androidtv",
+      "file": "androidtv/hud-rocket.webp",
+      "w": 1280,
+      "h": 720,
+      "bytes": 69136,
+      "capturedAt": "2026-12-20T00:03:10.183Z",
+      "gitSha": "f5d6fc5d",
+      "deviceName": "google Google TV Streamer",
+      "deviceKind": "device"
     },
     {
       "scenario": "hud-rocket",
@@ -423,11 +567,11 @@
       "file": "androidtv/info.webp",
       "w": 1280,
       "h": 720,
-      "bytes": 23714,
-      "capturedAt": "2026-12-11T15:04:38.078Z",
-      "gitSha": "a50fbf0d",
-      "deviceName": "Television_4K_Android_TV",
-      "deviceKind": "emulator"
+      "bytes": 22872,
+      "capturedAt": "2026-12-20T00:09:21.184Z",
+      "gitSha": "f5d6fc5d",
+      "deviceName": "google Google TV Streamer",
+      "deviceKind": "device"
     },
     {
       "scenario": "info",
@@ -448,11 +592,11 @@
       "file": "androidtv/intermission.webp",
       "w": 1280,
       "h": 720,
-      "bytes": 18510,
-      "capturedAt": "2026-12-11T15:04:21.686Z",
-      "gitSha": "a50fbf0d",
-      "deviceName": "Television_4K_Android_TV",
-      "deviceKind": "emulator"
+      "bytes": 34804,
+      "capturedAt": "2026-12-20T00:07:48.293Z",
+      "gitSha": "f5d6fc5d",
+      "deviceName": "google Google TV Streamer",
+      "deviceKind": "device"
     },
     {
       "scenario": "intermission",
@@ -479,6 +623,18 @@
     },
     {
       "scenario": "intermission-1p",
+      "platform": "androidtv",
+      "file": "androidtv/intermission-1p.webp",
+      "w": 1280,
+      "h": 720,
+      "bytes": 33634,
+      "capturedAt": "2026-12-20T00:08:13.915Z",
+      "gitSha": "f5d6fc5d",
+      "deviceName": "google Google TV Streamer",
+      "deviceKind": "device"
+    },
+    {
+      "scenario": "intermission-1p",
       "platform": "tvos",
       "file": "tvos/intermission-1p.webp",
       "w": 1280,
@@ -499,6 +655,18 @@
       "bytes": 34266,
       "capturedAt": "2026-12-19T21:17:51.445Z",
       "gitSha": "987ac5df"
+    },
+    {
+      "scenario": "intermission-endless",
+      "platform": "androidtv",
+      "file": "androidtv/intermission-endless.webp",
+      "w": 1280,
+      "h": 720,
+      "bytes": 34500,
+      "capturedAt": "2026-12-20T00:09:02.184Z",
+      "gitSha": "f5d6fc5d",
+      "deviceName": "google Google TV Streamer",
+      "deviceKind": "device"
     },
     {
       "scenario": "intermission-endless",
@@ -525,6 +693,18 @@
     },
     {
       "scenario": "intermission-joiner",
+      "platform": "androidtv",
+      "file": "androidtv/intermission-joiner.webp",
+      "w": 1280,
+      "h": 720,
+      "bytes": 37054,
+      "capturedAt": "2026-12-20T00:08:51.194Z",
+      "gitSha": "f5d6fc5d",
+      "deviceName": "google Google TV Streamer",
+      "deviceKind": "device"
+    },
+    {
+      "scenario": "intermission-joiner",
       "platform": "tvos",
       "file": "tvos/intermission-joiner.webp",
       "w": 1280,
@@ -545,6 +725,18 @@
       "bytes": 37710,
       "capturedAt": "2026-12-19T21:18:09.368Z",
       "gitSha": "987ac5df"
+    },
+    {
+      "scenario": "intermission-times",
+      "platform": "androidtv",
+      "file": "androidtv/intermission-times.webp",
+      "w": 1280,
+      "h": 720,
+      "bytes": 29136,
+      "capturedAt": "2026-12-20T00:08:30.661Z",
+      "gitSha": "f5d6fc5d",
+      "deviceName": "google Google TV Streamer",
+      "deviceKind": "device"
     },
     {
       "scenario": "intermission-times",
@@ -571,6 +763,18 @@
     },
     {
       "scenario": "license-text",
+      "platform": "androidtv",
+      "file": "androidtv/license-text.webp",
+      "w": 1280,
+      "h": 720,
+      "bytes": 77474,
+      "capturedAt": "2026-12-20T00:09:29.676Z",
+      "gitSha": "f5d6fc5d",
+      "deviceName": "google Google TV Streamer",
+      "deviceKind": "device"
+    },
+    {
+      "scenario": "license-text",
       "platform": "tvos",
       "file": "tvos/license-text.webp",
       "w": 1280,
@@ -588,11 +792,11 @@
       "file": "androidtv/licenses.webp",
       "w": 1280,
       "h": 720,
-      "bytes": 25658,
-      "capturedAt": "2026-12-11T15:04:42.095Z",
-      "gitSha": "a50fbf0d",
-      "deviceName": "Television_4K_Android_TV",
-      "deviceKind": "emulator"
+      "bytes": 32008,
+      "capturedAt": "2026-12-20T00:09:25.705Z",
+      "gitSha": "f5d6fc5d",
+      "deviceName": "google Google TV Streamer",
+      "deviceKind": "device"
     },
     {
       "scenario": "licenses",
@@ -623,11 +827,11 @@
       "file": "androidtv/lobby-cup.webp",
       "w": 1280,
       "h": 720,
-      "bytes": 48468,
-      "capturedAt": "2026-12-11T14:52:35.937Z",
-      "gitSha": "a50fbf0d",
-      "deviceName": "Television_4K_Android_TV",
-      "deviceKind": "emulator"
+      "bytes": 61930,
+      "capturedAt": "2026-12-19T23:59:19.129Z",
+      "gitSha": "f5d6fc5d",
+      "deviceName": "google Google TV Streamer",
+      "deviceKind": "device"
     },
     {
       "scenario": "lobby-cup",
@@ -651,6 +855,18 @@
       "bytes": 54668,
       "capturedAt": "2026-12-19T19:27:09.196Z",
       "gitSha": "97b286ee"
+    },
+    {
+      "scenario": "lobby-duo",
+      "platform": "androidtv",
+      "file": "androidtv/lobby-duo.webp",
+      "w": 1280,
+      "h": 720,
+      "bytes": 58870,
+      "capturedAt": "2026-12-19T23:59:38.434Z",
+      "gitSha": "f5d6fc5d",
+      "deviceName": "google Google TV Streamer",
+      "deviceKind": "device"
     },
     {
       "scenario": "lobby-duo",
@@ -681,11 +897,11 @@
       "file": "androidtv/lobby-empty.webp",
       "w": 1280,
       "h": 720,
-      "bytes": 41072,
-      "capturedAt": "2026-12-11T14:52:20.255Z",
-      "gitSha": "a50fbf0d",
-      "deviceName": "Television_4K_Android_TV",
-      "deviceKind": "emulator"
+      "bytes": 50650,
+      "capturedAt": "2026-12-19T23:59:14.087Z",
+      "gitSha": "f5d6fc5d",
+      "deviceName": "google Google TV Streamer",
+      "deviceKind": "device"
     },
     {
       "scenario": "lobby-empty",
@@ -712,6 +928,18 @@
     },
     {
       "scenario": "lobby-endless",
+      "platform": "androidtv",
+      "file": "androidtv/lobby-endless.webp",
+      "w": 1280,
+      "h": 720,
+      "bytes": 60060,
+      "capturedAt": "2026-12-19T23:59:47.967Z",
+      "gitSha": "f5d6fc5d",
+      "deviceName": "google Google TV Streamer",
+      "deviceKind": "device"
+    },
+    {
+      "scenario": "lobby-endless",
       "platform": "tvos",
       "file": "tvos/lobby-endless.webp",
       "w": 1280,
@@ -732,6 +960,18 @@
       "bytes": 52962,
       "capturedAt": "2026-12-19T17:42:28.073Z",
       "gitSha": "ba8249b4"
+    },
+    {
+      "scenario": "lobby-joined",
+      "platform": "androidtv",
+      "file": "androidtv/lobby-joined.webp",
+      "w": 1280,
+      "h": 720,
+      "bytes": 58098,
+      "capturedAt": "2026-12-19T23:59:33.572Z",
+      "gitSha": "f5d6fc5d",
+      "deviceName": "google Google TV Streamer",
+      "deviceKind": "device"
     },
     {
       "scenario": "lobby-joined",
@@ -762,11 +1002,11 @@
       "file": "androidtv/lobby-loading.webp",
       "w": 1280,
       "h": 720,
-      "bytes": 12786,
-      "capturedAt": "2026-12-11T14:52:04.606Z",
-      "gitSha": "a50fbf0d",
-      "deviceName": "Television_4K_Android_TV",
-      "deviceKind": "emulator"
+      "bytes": 38270,
+      "capturedAt": "2026-12-19T23:59:09.235Z",
+      "gitSha": "f5d6fc5d",
+      "deviceName": "google Google TV Streamer",
+      "deviceKind": "device"
     },
     {
       "scenario": "lobby-loading",
@@ -797,11 +1037,11 @@
       "file": "androidtv/lobby-random.webp",
       "w": 1280,
       "h": 720,
-      "bytes": 50094,
-      "capturedAt": "2026-12-11T14:53:06.724Z",
-      "gitSha": "a50fbf0d",
-      "deviceName": "Television_4K_Android_TV",
-      "deviceKind": "emulator"
+      "bytes": 61866,
+      "capturedAt": "2026-12-19T23:59:28.840Z",
+      "gitSha": "f5d6fc5d",
+      "deviceName": "google Google TV Streamer",
+      "deviceKind": "device"
     },
     {
       "scenario": "lobby-random",
@@ -825,6 +1065,18 @@
       "bytes": 52270,
       "capturedAt": "2026-12-19T17:42:13.789Z",
       "gitSha": "ba8249b4"
+    },
+    {
+      "scenario": "lobby-seats",
+      "platform": "androidtv",
+      "file": "androidtv/lobby-seats.webp",
+      "w": 1280,
+      "h": 720,
+      "bytes": 62074,
+      "capturedAt": "2026-12-19T23:59:53.244Z",
+      "gitSha": "f5d6fc5d",
+      "deviceName": "google Google TV Streamer",
+      "deviceKind": "device"
     },
     {
       "scenario": "lobby-seats",
@@ -855,11 +1107,11 @@
       "file": "androidtv/lobby-tour.webp",
       "w": 1280,
       "h": 720,
-      "bytes": 46936,
-      "capturedAt": "2026-12-11T14:52:49.773Z",
-      "gitSha": "a50fbf0d",
-      "deviceName": "Television_4K_Android_TV",
-      "deviceKind": "emulator"
+      "bytes": 60372,
+      "capturedAt": "2026-12-19T23:59:24.106Z",
+      "gitSha": "f5d6fc5d",
+      "deviceName": "google Google TV Streamer",
+      "deviceKind": "device"
     },
     {
       "scenario": "lobby-tour",
@@ -883,6 +1135,18 @@
       "bytes": 53764,
       "capturedAt": "2026-12-19T17:42:10.207Z",
       "gitSha": "ba8249b4"
+    },
+    {
+      "scenario": "lobby-track",
+      "platform": "androidtv",
+      "file": "androidtv/lobby-track.webp",
+      "w": 1280,
+      "h": 720,
+      "bytes": 61864,
+      "capturedAt": "2026-12-20T00:18:31.905Z",
+      "gitSha": "f5d6fc5d",
+      "deviceName": "google Google TV Streamer",
+      "deviceKind": "device"
     },
     {
       "scenario": "lobby-track",
@@ -948,11 +1212,11 @@
       "file": "androidtv/paused.webp",
       "w": 1280,
       "h": 720,
-      "bytes": 10962,
-      "capturedAt": "2026-12-11T15:02:50.911Z",
-      "gitSha": "a50fbf0d",
-      "deviceName": "Television_4K_Android_TV",
-      "deviceKind": "emulator"
+      "bytes": 35972,
+      "capturedAt": "2026-12-20T00:05:18.499Z",
+      "gitSha": "f5d6fc5d",
+      "deviceName": "google Google TV Streamer",
+      "deviceKind": "device"
     },
     {
       "scenario": "paused",
@@ -979,6 +1243,18 @@
     },
     {
       "scenario": "paused-1p",
+      "platform": "androidtv",
+      "file": "androidtv/paused-1p.webp",
+      "w": 1280,
+      "h": 720,
+      "bytes": 31670,
+      "capturedAt": "2026-12-20T00:05:29.727Z",
+      "gitSha": "f5d6fc5d",
+      "deviceName": "google Google TV Streamer",
+      "deviceKind": "device"
+    },
+    {
+      "scenario": "paused-1p",
       "platform": "tvos",
       "file": "tvos/paused-1p.webp",
       "w": 1280,
@@ -999,6 +1275,18 @@
       "bytes": 30640,
       "capturedAt": "2026-12-19T21:17:25.515Z",
       "gitSha": "987ac5df"
+    },
+    {
+      "scenario": "paused-3p",
+      "platform": "androidtv",
+      "file": "androidtv/paused-3p.webp",
+      "w": 1280,
+      "h": 720,
+      "bytes": 39052,
+      "capturedAt": "2026-12-20T00:05:41.111Z",
+      "gitSha": "f5d6fc5d",
+      "deviceName": "google Google TV Streamer",
+      "deviceKind": "device"
     },
     {
       "scenario": "paused-3p",
@@ -1029,11 +1317,11 @@
       "file": "androidtv/podium.webp",
       "w": 1280,
       "h": 720,
-      "bytes": 17750,
-      "capturedAt": "2026-12-11T15:04:33.934Z",
-      "gitSha": "a50fbf0d",
-      "deviceName": "Television_4K_Android_TV",
-      "deviceKind": "emulator"
+      "bytes": 39056,
+      "capturedAt": "2026-12-20T00:07:58.751Z",
+      "gitSha": "f5d6fc5d",
+      "deviceName": "google Google TV Streamer",
+      "deviceKind": "device"
     },
     {
       "scenario": "podium",
@@ -1060,6 +1348,18 @@
     },
     {
       "scenario": "podium-1p",
+      "platform": "androidtv",
+      "file": "androidtv/podium-1p.webp",
+      "w": 1280,
+      "h": 720,
+      "bytes": 36194,
+      "capturedAt": "2026-12-20T00:08:24.970Z",
+      "gitSha": "f5d6fc5d",
+      "deviceName": "google Google TV Streamer",
+      "deviceKind": "device"
+    },
+    {
+      "scenario": "podium-1p",
       "platform": "tvos",
       "file": "tvos/podium-1p.webp",
       "w": 1280,
@@ -1080,6 +1380,18 @@
       "bytes": 35054,
       "capturedAt": "2026-12-19T21:17:57.552Z",
       "gitSha": "987ac5df"
+    },
+    {
+      "scenario": "podium-crowded",
+      "platform": "androidtv",
+      "file": "androidtv/podium-crowded.webp",
+      "w": 1280,
+      "h": 720,
+      "bytes": 48726,
+      "capturedAt": "2026-12-20T00:09:13.067Z",
+      "gitSha": "f5d6fc5d",
+      "deviceName": "google Google TV Streamer",
+      "deviceKind": "device"
     },
     {
       "scenario": "podium-crowded",
@@ -1106,6 +1418,18 @@
     },
     {
       "scenario": "race-1p",
+      "platform": "androidtv",
+      "file": "androidtv/race-1p.webp",
+      "w": 1280,
+      "h": 720,
+      "bytes": 31174,
+      "capturedAt": "2026-12-20T00:01:24.440Z",
+      "gitSha": "f5d6fc5d",
+      "deviceName": "google Google TV Streamer",
+      "deviceKind": "device"
+    },
+    {
+      "scenario": "race-1p",
       "platform": "tvos",
       "file": "tvos/race-1p.webp",
       "w": 1280,
@@ -1129,6 +1453,18 @@
     },
     {
       "scenario": "race-2p",
+      "platform": "androidtv",
+      "file": "androidtv/race-2p.webp",
+      "w": 1280,
+      "h": 720,
+      "bytes": 40788,
+      "capturedAt": "2026-12-20T00:01:51.317Z",
+      "gitSha": "f5d6fc5d",
+      "deviceName": "google Google TV Streamer",
+      "deviceKind": "device"
+    },
+    {
+      "scenario": "race-2p",
       "platform": "tvos",
       "file": "tvos/race-2p.webp",
       "w": 1280,
@@ -1149,6 +1485,18 @@
       "bytes": 38792,
       "capturedAt": "2026-12-19T19:27:42.804Z",
       "gitSha": "97b286ee"
+    },
+    {
+      "scenario": "race-3p",
+      "platform": "androidtv",
+      "file": "androidtv/race-3p.webp",
+      "w": 1280,
+      "h": 720,
+      "bytes": 64298,
+      "capturedAt": "2026-12-20T00:02:12.661Z",
+      "gitSha": "f5d6fc5d",
+      "deviceName": "google Google TV Streamer",
+      "deviceKind": "device"
     },
     {
       "scenario": "race-3p",
@@ -1354,11 +1702,11 @@
       "file": "androidtv/racing.webp",
       "w": 1280,
       "h": 720,
-      "bytes": 57580,
-      "capturedAt": "2026-12-11T14:53:47.895Z",
-      "gitSha": "a50fbf0d",
-      "deviceName": "Television_4K_Android_TV",
-      "deviceKind": "emulator"
+      "bytes": 66160,
+      "capturedAt": "2026-12-20T00:00:57.257Z",
+      "gitSha": "f5d6fc5d",
+      "deviceName": "google Google TV Streamer",
+      "deviceKind": "device"
     },
     {
       "scenario": "racing",
@@ -1389,11 +1737,11 @@
       "file": "androidtv/racing-sidewinder.webp",
       "w": 1280,
       "h": 720,
-      "bytes": 57008,
-      "capturedAt": "2026-12-11T14:54:11.935Z",
-      "gitSha": "a50fbf0d",
-      "deviceName": "Television_4K_Android_TV",
-      "deviceKind": "emulator"
+      "bytes": 64092,
+      "capturedAt": "2026-12-20T00:02:27.704Z",
+      "gitSha": "f5d6fc5d",
+      "deviceName": "google Google TV Streamer",
+      "deviceKind": "device"
     },
     {
       "scenario": "racing-sidewinder",
@@ -1424,11 +1772,11 @@
       "file": "androidtv/reconnect.webp",
       "w": 1280,
       "h": 720,
-      "bytes": 69326,
-      "capturedAt": "2026-12-11T15:03:20.900Z",
-      "gitSha": "a50fbf0d",
-      "deviceName": "Television_4K_Android_TV",
-      "deviceKind": "emulator"
+      "bytes": 79716,
+      "capturedAt": "2026-12-20T00:06:05.281Z",
+      "gitSha": "f5d6fc5d",
+      "deviceName": "google Google TV Streamer",
+      "deviceKind": "device"
     },
     {
       "scenario": "reconnect",
@@ -1455,6 +1803,18 @@
     },
     {
       "scenario": "reconnect-2p",
+      "platform": "androidtv",
+      "file": "androidtv/reconnect-2p.webp",
+      "w": 1280,
+      "h": 720,
+      "bytes": 53950,
+      "capturedAt": "2026-12-20T00:06:28.908Z",
+      "gitSha": "f5d6fc5d",
+      "deviceName": "google Google TV Streamer",
+      "deviceKind": "device"
+    },
+    {
+      "scenario": "reconnect-2p",
       "platform": "tvos",
       "file": "tvos/reconnect-2p.webp",
       "w": 1280,
@@ -1475,6 +1835,18 @@
       "bytes": 49482,
       "capturedAt": "2026-12-19T17:50:36.176Z",
       "gitSha": "ba8249b4"
+    },
+    {
+      "scenario": "reconnect-3p",
+      "platform": "androidtv",
+      "file": "androidtv/reconnect-3p.webp",
+      "w": 1280,
+      "h": 720,
+      "bytes": 67512,
+      "capturedAt": "2026-12-20T00:06:41.085Z",
+      "gitSha": "f5d6fc5d",
+      "deviceName": "google Google TV Streamer",
+      "deviceKind": "device"
     },
     {
       "scenario": "reconnect-3p",
@@ -1505,11 +1877,11 @@
       "file": "androidtv/reconnect-solo.webp",
       "w": 1280,
       "h": 720,
-      "bytes": 39260,
-      "capturedAt": "2026-12-11T15:03:38.105Z",
-      "gitSha": "a50fbf0d",
-      "deviceName": "Television_4K_Android_TV",
-      "deviceKind": "emulator"
+      "bytes": 49688,
+      "capturedAt": "2026-12-20T00:06:17.048Z",
+      "gitSha": "f5d6fc5d",
+      "deviceName": "google Google TV Streamer",
+      "deviceKind": "device"
     },
     {
       "scenario": "reconnect-solo",
@@ -1540,11 +1912,11 @@
       "file": "androidtv/reconnecting.webp",
       "w": 1280,
       "h": 720,
-      "bytes": 10790,
-      "capturedAt": "2026-12-11T15:02:57.210Z",
-      "gitSha": "a50fbf0d",
-      "deviceName": "Television_4K_Android_TV",
-      "deviceKind": "emulator"
+      "bytes": 35402,
+      "capturedAt": "2026-12-20T00:05:45.585Z",
+      "gitSha": "f5d6fc5d",
+      "deviceName": "google Google TV Streamer",
+      "deviceKind": "device"
     },
     {
       "scenario": "reconnecting",
@@ -1575,11 +1947,11 @@
       "file": "androidtv/results.webp",
       "w": 1280,
       "h": 720,
-      "bytes": 17102,
-      "capturedAt": "2026-12-11T15:04:09.183Z",
-      "gitSha": "a50fbf0d",
-      "deviceName": "Television_4K_Android_TV",
-      "deviceKind": "emulator"
+      "bytes": 28342,
+      "capturedAt": "2026-12-20T00:07:37.683Z",
+      "gitSha": "f5d6fc5d",
+      "deviceName": "google Google TV Streamer",
+      "deviceKind": "device"
     },
     {
       "scenario": "results",
@@ -1606,6 +1978,18 @@
     },
     {
       "scenario": "results-1p",
+      "platform": "androidtv",
+      "file": "androidtv/results-1p.webp",
+      "w": 1280,
+      "h": 720,
+      "bytes": 27172,
+      "capturedAt": "2026-12-20T00:08:03.255Z",
+      "gitSha": "f5d6fc5d",
+      "deviceName": "google Google TV Streamer",
+      "deviceKind": "device"
+    },
+    {
+      "scenario": "results-1p",
       "platform": "tvos",
       "file": "tvos/results-1p.webp",
       "w": 1280,
@@ -1626,6 +2010,18 @@
       "bytes": 27538,
       "capturedAt": "2026-12-19T21:17:45.354Z",
       "gitSha": "987ac5df"
+    },
+    {
+      "scenario": "results-dnf",
+      "platform": "androidtv",
+      "file": "androidtv/results-dnf.webp",
+      "w": 1280,
+      "h": 720,
+      "bytes": 28034,
+      "capturedAt": "2026-12-20T00:08:40.679Z",
+      "gitSha": "f5d6fc5d",
+      "deviceName": "google Google TV Streamer",
+      "deviceKind": "device"
     },
     {
       "scenario": "results-dnf",
@@ -1684,6 +2080,18 @@
       "bytes": 275296,
       "capturedAt": "2026-12-19T19:29:48.275Z",
       "gitSha": "97b286ee"
+    },
+    {
+      "scenario": "type-proof",
+      "platform": "androidtv",
+      "file": "androidtv/type-proof.webp",
+      "w": 1280,
+      "h": 720,
+      "bytes": 19016,
+      "capturedAt": "2026-12-20T00:09:34.154Z",
+      "gitSha": "f5d6fc5d",
+      "deviceName": "google Google TV Streamer",
+      "deviceKind": "device"
     },
     {
       "scenario": "type-proof",
