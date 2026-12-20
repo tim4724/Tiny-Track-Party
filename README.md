@@ -34,6 +34,16 @@ npm start          # serves on http://localhost:4000
 
 `npm run setup` is the only command a fresh checkout needs, and it reports anything still missing. Rebuilding the engine itself is a separate, heavier step (`native/scripts/build-runtime-web.sh`) that needs a Filament fork and emsdk — the built wasm is checked in, so most work never needs it.
 
+### Install an optimized build on Apple TV
+
+On a Mac with the pinned Filament tvOS SDK, pair the Apple TV in Xcode and run
+`npm run build:tvos -- release install`. This builds the app and Top Shelf in Release
+with your Apple Development identity and installs them without launching the game.
+If several Apple TVs are available, append `--device <UDID>` to choose one.
+
+Omit `install` to build only. The existing `npm run build:tvos` and
+`npm run build:tvos -- simulator` commands still build Debug.
+
 ## Controls
 
 | Input | Action |

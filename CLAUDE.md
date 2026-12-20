@@ -73,6 +73,7 @@ BEFORE=<ref> npm run dev          # ...and serve <ref>'s world under /before/: t
 npm run build:site                # site/, the static tree every deployed host serves
 native/scripts/build-runtime-web.sh   # Rebuild the engine wasm → public/display/engine/native/
 npm run build:tvos [device|simulator] # The Apple TV app: engine, bundle and project included
+npm run build:tvos -- release install [--device UDID] # Optimized local build for a paired Apple TV
 npm run build:androidtv -- [release|debug] [install]   # The Android TV app, likewise
 npm run bake:shelf                    # The Apple TV shelf art: nine carousel frames +
                                       # the four catalogue strips, all captured GAMEPLAY
