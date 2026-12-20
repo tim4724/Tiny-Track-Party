@@ -307,7 +307,7 @@ object Tokens {
         "paper", "ink", "ink-2", "ink-3", "red", "blue", "green", "brand", "accent",
         "danger", "hairline", "surface-2", "sky", "turn-ink", "brake-ink", "mint",
         "mint-ink", "dock", "dock-rule", "open-ring", "open-plus", "ready-disc",
-        "ready-ink", "star-off", "action-ink", "held-action", "badge-ink", "lap-well",
+        "ready-ink", "star-off", "action-ink", "next-fill", "badge-ink", "lap-well",
         "lamp-off", "slot-edge", "slot-empty", "pause-tile", "pause-glyph", "edge-pale",
         "wash", "checks-ink", "confetti-1", "confetti-2", "confetti-3", "confetti-4",
         "bot-step", "cpu-face", "tag-shadow", "pill-shadow",

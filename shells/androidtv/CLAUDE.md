@@ -988,16 +988,21 @@ this one either.
 
 Compose for layout, animation and focus; **no `androidx.tv:tv-material`**. Every
 screen is **Pit Pass**, the web's `.pit-pass` scope: opaque paper, white and
-livery-tinted surfaces, leaning navy Nunito, green for the one action, red for
+livery-tinted surfaces, leaning navy Nunito, navy actions, green for Ready, red for
 what is picked. All of it is custom drawing (the `Pit` kit in `Sticker.kt`), and a
 Material component library would be fought at every step. What a TV needs from
 Compose is the focus system, and that is in `foundation`. FOCUS is the TV's whole
 pointer, so every focusable wears `pitFocusRing` whenever it holds focus, the same
-red ring as tvOS (on a row a list would clip, a red inset edge), and nothing scales.
+navy ring as tvOS (inset on rows a list would clip), and nothing scales.
 
 **The web is the pixel authority.** A box, a type size or a radius is typed once,
 beside the piece it places, in the web's px at 1920x1080. The proof is
 `scripts/diff-chrome.mjs` over `capture-shots-androidtv.mjs --out`, read by a person.
+
+After changing track miniatures in `public/assets/pit-pass/tracks/`, run
+`node shells/androidtv/scripts/bake-tracks.mjs` with `cwebp` installed. Commit
+`shells/androidtv/tracks/` with its manifest. The 400 px files keep the same
+decode sizes as before, 400 px for results and 100 px in the lobby.
 
 **WHAT LEANS OR SITS OVER THE RACE IS A PICTURE, NOT A TRANSFORM.** `PitRaster`
 draws each skewed piece once, with the lean in its pixels, for two reasons: API 25

@@ -363,7 +363,8 @@ class GameCoordinator(
         // sound can play. Same key, same meaning, different store. An emulator
         // plays through the developer's Mac, so there it starts muted until
         // someone unmutes (a stored choice outranks this default).
-        audio.muted = prefs.getBoolean(MUTED_KEY, Build.HARDWARE == "ranchu")
+        // Gallery launches have no host phone. Silence them without changing the saved setting.
+        audio.muted = Scenarios.active || prefs.getBoolean(MUTED_KEY, Build.HARDWARE == "ranchu")
         audio.start()
         // The host's Performance/Quality choice, remembered like the mute (the web's
         // key). A scenario starts at full rate, as the web's test surfaces do.

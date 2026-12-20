@@ -323,9 +323,9 @@ struct RaceResultsView: View {
     /// The LABEL and the ACTION come from the same key, so they cannot disagree.
     private var primaryButton: some View {
         let next = view.newGameKey == "next_race"
-        return PitButton(Copy.newGame(view.newGameKey), next ? .held : .action,
+        return PitButton(Copy.newGame(view.newGameKey), .action,
                          size: 34.56, width: 359.4, height: 87.1,
-                         deadline: settled ? deadline : nil) {
+                         deadline: next && settled ? deadline : nil) {
             if next { onNextRace() } else { onNewGame() }
         }
         .focused($focus, equals: .primary)

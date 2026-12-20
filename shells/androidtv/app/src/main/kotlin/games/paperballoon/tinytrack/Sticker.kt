@@ -239,7 +239,7 @@ private const val NUNITO_ASCENT = 1.011f
 private const val NUNITO_DESCENT = 0.353f
 
 /**
- * FOCUS, one look on both TVs: a 4 px red ring 4 px outside the control,
+ * FOCUS, one look on both TVs: a 4 px navy ring 4 px outside the control,
  * following its radius. [inset] is for a row inside a scroll clip, which would
  * cut that ring off: a 3 px edge within the row. Goes before the face's
  * `background` in the chain.
@@ -251,7 +251,7 @@ fun Modifier.pitFocusRing(on: Boolean, radius: Dp, inset: Boolean = false): Modi
         val out = if (inset) -w / 2 else 4.dp.toPx() + w / 2
         if (inset) drawContent()
         drawRoundRect(
-            Tokens.pit.red,
+            Tokens.pit.ink,
             topLeft = Offset(-out, -out),
             size = Size(size.width + 2 * out, size.height + 2 * out),
             cornerRadius = CornerRadius(radius.toPx() + out),
@@ -272,13 +272,12 @@ fun firstFocus(state: GameState): FocusRequester {
     return focus
 }
 
-/** The web's `btn--navy`, `btn--brand`, `btn--ghost` and `btn--danger`. */
-enum class PitTone { NAVY, GREEN, CHOICE, DANGER }
+/** The web's `btn--navy`, `btn--ghost` and `btn--danger`. */
+enum class PitTone { NAVY, CHOICE, DANGER }
 
 /**
- * A Pit Pass button: the navy ACTION, the green "Next race", a white CHOICE with the
- * hairline edge, or the red one that ends something. A green one with [fill] is HELD,
- * pale under a [pitFill]; hand it a progress of 0 until the board has settled.
+ * A navy action, a white choice or a red destructive action. For "Next race",
+ * [fill] advances in blue over the navy face once the board has settled.
  *
  * The caller sizes it. Focus is [pitFocusRing], and a focused choice also takes
  * the `sky` wash, which is its pressed look as well: a remote only presses what
@@ -302,7 +301,6 @@ fun PitButton(
     fun shade(c: Color) = if (pressed) c.mix(0.9f, Color.Black) else c
     val face = when (tone) {
         PitTone.NAVY -> shade(Tokens.pit.ink)
-        PitTone.GREEN -> shade(if (fill != null) Tokens.pit.role("held-action") else Tokens.pit.brand)
         PitTone.CHOICE -> if (hasFocus) Tokens.pit.sky else Color.White
         PitTone.DANGER -> shade(Tokens.pit.danger)
     }
@@ -311,7 +309,7 @@ fun PitButton(
             .pitFocusRing(hasFocus, PIT_BUTTON_RADIUS)
             .background(face, shape)
             .then(if (tone == PitTone.CHOICE) Modifier.border(pitEdge, Tokens.pit.hairline, shape) else Modifier)
-            .then(if (fill != null) Modifier.pitFill(shade(Tokens.pit.brand), fill) else Modifier)
+            .then(if (fill != null) Modifier.pitFill(shade(Tokens.pit.role("next-fill")), fill) else Modifier)
             .onFocusChanged { hasFocus = it.isFocused }
             .clickable(interactionSource = interaction, indication = null, onClick = onClick),
         contentAlignment = Alignment.Center,
@@ -319,8 +317,7 @@ fun PitButton(
         PitText(
             title, size, 1000, tracking = size * -0.025f, line = 1.1f,
             color = when (tone) {
-                PitTone.NAVY -> Color.White
-                PitTone.GREEN -> Tokens.pit.role("action-ink")
+                PitTone.NAVY -> Tokens.pit.role("action-ink")
                 PitTone.CHOICE -> if (hasFocus) Tokens.pit.turnInk else Tokens.pit.ink
                 PitTone.DANGER -> Tokens.pit.brakeInk
             },

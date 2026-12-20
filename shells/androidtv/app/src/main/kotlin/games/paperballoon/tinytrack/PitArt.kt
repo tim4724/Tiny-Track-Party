@@ -51,15 +51,17 @@ object PitArt {
         /** In a results row or the three-player panel, 115 px wide: small for [PILL]'s
          *  reason, and so kept, as the lobby's pictures are. */
         CAR_ROW(8),
-        /** Cup and track platforms in the pick pill, 61 px wide: a window draw of a
+        /** Cup platforms in the pick pill, 61 px wide: a window draw of a
          *  larger decode skips the texels between. */
         PILL(8),
+        /** Track files are baked at half width, so keep the same 100 px decode. */
+        TRACK_PILL(4),
         /** A cup's trophy on the lobby's shelf. */
         TROPHY_SHELF(1, halvings = 2),
         /** The same file beside the champion. */
         TROPHY(1),
         /** A track platform as a board's main picture. */
-        FEATURE(2),
+        FEATURE(1),
         /** The lobby window before its first scene. */
         PHOTO(2, Bitmap.Config.RGB_565),
         /** To 360 px, for the 270 it is drawn at. */
@@ -75,7 +77,7 @@ object PitArt {
     fun carRight(model: String) = Art(Kind.CAR_RIGHT, "$model-right.webp")
     fun carRow(model: String) = Art(Kind.CAR_ROW, "$model.webp")
     fun cupPill(id: String) = Art(Kind.PILL, "$id.webp")
-    fun trackPill(id: String) = Art(Kind.PILL, "tracks/$id.webp")
+    fun trackPill(id: String) = Art(Kind.TRACK_PILL, "tracks/$id.webp")
     fun trackFeature(id: String) = Art(Kind.FEATURE, "tracks/$id.webp")
     fun trophyShelf(cup: String) = Art(Kind.TROPHY_SHELF, "tv/trophy-$cup.png")
     fun trophy(cup: String) = Art(Kind.TROPHY, "tv/trophy-$cup.png")

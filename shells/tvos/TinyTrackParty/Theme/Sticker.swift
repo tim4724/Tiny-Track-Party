@@ -51,7 +51,7 @@ struct PitText: View {
     private var halfLeading: CGFloat { ((box - glyphs) / 2).rounded(.down) }
 }
 
-/// What the remote points at: red, 4 wide, 4 clear of the control and following
+/// What the remote points at: navy, 4 wide, 4 clear of the control and following
 /// its corner. `inset` is the form for a row inside a scroll clip, which would cut
 /// the outer one. Drawn as an overlay; focus never scales anything.
 struct FocusRing: View {
@@ -60,7 +60,7 @@ struct FocusRing: View {
 
     var body: some View {
         RoundedRectangle(cornerRadius: inset ? radius : radius + 8, style: .circular)
-            .strokeBorder(Tokens.pit.red, lineWidth: inset ? 3 : 4)
+            .strokeBorder(Tokens.pit.ink, lineWidth: inset ? 3 : 4)
             .padding(inset ? 0 : -8)
             .allowsHitTesting(false)
     }
@@ -73,8 +73,6 @@ struct PitButton: View {
         case action
         /// Everything else to press: white, the hairline, ink type.
         case choice
-        /// `Next race`: pale green, with `PitFill` growing under the label.
-        case held
         /// What throws something away.
         case danger
     }
@@ -83,7 +81,7 @@ struct PitButton: View {
     private let style: PitButtonStyle
     private let action: () -> Void
 
-    /// - Parameter deadline: `PitFill`'s, for a `.held` button.
+    /// - Parameter deadline: `PitFill`'s, for the Next race action.
     init(_ title: String, _ kind: Kind, size: CGFloat, width: CGFloat, height: CGFloat,
          deadline: Double? = nil, action: @escaping () -> Void) {
         self.title = title
@@ -133,12 +131,14 @@ struct PitButtonStyle: ButtonStyle {
                 .frame(width: style.width, height: style.height)
                 .background {
                     switch style.kind {
-                    case .action: shape.fill(Tokens.pit.ink)
+                    case .action:
+                        shape.fill(Tokens.pit.ink)
+                            .overlay {
+                                if let deadline = style.deadline {
+                                    PitFill(deadline: deadline).clipShape(shape)
+                                }
+                            }
                     case .choice: shape.fill(isFocused ? Tokens.pit.sky : .white)
-                    case .held:
-                        Tokens.pit.role("held-action")
-                            .overlay { PitFill(deadline: style.deadline) }
-                            .clipShape(shape)
                     case .danger: shape.fill(Tokens.pit.role("danger"))
                     }
                 }
@@ -153,16 +153,15 @@ struct PitButtonStyle: ButtonStyle {
 
         private var ink: Color {
             switch style.kind {
-            case .action: .white
+            case .action: Tokens.pit.role("action-ink")
             case .choice: isFocused ? Tokens.pit.turnInk : Tokens.pit.ink
-            case .held: Tokens.pit.role("action-ink")
             case .danger: Tokens.pit.role("brake-ink")
             }
         }
     }
 }
 
-/// The green that fills `Next race` from the left and is full at `deadline`, in
+/// The blue that fills `Next race` from the left and is full at `deadline`, in
 /// epoch ms as `arm-intermission` hands it; nil is empty. It starts from empty
 /// when the deadline is first given, which is the settle. With Reduce Motion it
 /// goes in six steps, as on the web.
@@ -182,7 +181,7 @@ struct PitFill: UIViewRepresentable {
         init() {
             super.init(frame: .zero)
             isUserInteractionEnabled = false
-            fill.backgroundColor = Tokens.pit.uiRole("green").cgColor
+            fill.backgroundColor = Tokens.pit.uiRole("next-fill").cgColor
             fill.anchorPoint = .zero
             fill.setValue(0, forKeyPath: "transform.scale.x")
             layer.addSublayer(fill)

@@ -296,8 +296,8 @@ html.app-offer-up body { background: var(--surface); }
 .lobby-go .btn { flex:none; margin:0; width:auto; height:100%; min-height:inherit; font-size:1.28em; padding:0 .95em; }
 #ready-btn { margin-left:auto; min-width:10em; }
 /* Navy for actions, green once the guest has confirmed readiness. */
-#ready-btn:enabled:not([aria-pressed=true]) {
-  background:var(--ink); color:white;
+#ready-btn:enabled[aria-pressed=true] {
+  background:var(--green); color:#0c3034;
 }
 #ready-btn[data-face=car]::after, #leavecup-btn:not(.hidden) + #newgame-btn::after {
   content:''; width:.45em; height:.45em; transform:rotate(45deg);

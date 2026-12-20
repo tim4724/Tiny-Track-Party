@@ -91,8 +91,8 @@ done
 cp "$ROOT/public/assets/toycar/Textures"/*.png "$OUT/toycar/Textures/"
 
 # The Pit Pass pictures: car stills, cup and track miniatures, the lobby photo and
-# the PNG twins of the vector art (npm run bake:pit-pass-tv). Copied as authored;
-# PitArt decodes them downsampled. The turntable sheets (.strip.webp) stay
+# the PNG twins of the vector art (npm run bake:pit-pass-tv). Track pictures are
+# pre-sized by scripts/bake-tracks.mjs. The turntable sheets (.strip.webp) stay
 # behind: one is about 28 MiB decoded.
 mkdir -p "$OUT/pit-pass/tracks" "$OUT/pit-pass/tv"
 for still in "$ROOT/public/assets/pit-pass"/vehicle-*.webp; do
@@ -100,7 +100,7 @@ for still in "$ROOT/public/assets/pit-pass"/vehicle-*.webp; do
   cp "$still" "$OUT/pit-pass/"
 done
 cp "$ROOT/public/assets/pit-pass"/{beach,snow,backyard,canyon,rooftop,riptide}.webp "$OUT/pit-pass/"
-cp "$ROOT/public/assets/pit-pass/tracks"/*.webp "$OUT/pit-pass/tracks/"
+cp "$SHELL_DIR/tracks"/*.webp "$OUT/pit-pass/tracks/"
 cp "$ROOT/public/assets/pit-pass/tv"/* "$OUT/pit-pass/tv/"
 
 # The item icons, as the SHARED SVGs byte for byte (ledger item 11). The two CSS

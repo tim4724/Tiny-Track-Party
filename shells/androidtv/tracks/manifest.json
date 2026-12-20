@@ -1,0 +1,82 @@
+{
+  "avalanche.webp": {
+    "source": "3dd91d17eff49f9c6e62cdb76495d5cab10f42bd594dd611194009a785c22a30",
+    "baked": "6982d091a97e46b66350719a1c152428d24579fb3682daeabd6fb9c29badb768"
+  },
+  "cloverleaf.webp": {
+    "source": "552fe7b22e413e24f4000e641399174411336940569682e31bb9ec980a396805",
+    "baked": "f0175a4783a37d4e46b495e49c376cdf780304db926c4b4831cd11b62f8cd339"
+  },
+  "cove.webp": {
+    "source": "3615f507fff1dbfc17559ee5521f636f8ca8cc8d53ea249b79a1f04c17af4018",
+    "baked": "996e20102bc9b9e93ba0a09eab07b4d449cb0f01a43ebc3682e4a52a06601b8b"
+  },
+  "crag.webp": {
+    "source": "db706cdf84c9ef9877bbe51f686872964edb127739b5e7abbd41a048c60e2098",
+    "baked": "4b7de1344dd3a6d03f5ae4754b8e8caee8b2f6ffc99323fe2fbee205fe36e9ac"
+  },
+  "driftwood.webp": {
+    "source": "dbb46f10935243b40b8b2732ac6e9361a35018fc00f7c835f90e19e77fe96360",
+    "baked": "d608a5e56f65cc7646a322fcc5dab370dcd0d07cc3d0e546af40376aff93675e"
+  },
+  "flurry.webp": {
+    "source": "d0d8710a7e1cfb343faf1afe193b52f3937541d032248e7c13d981ef8d92ac75",
+    "baked": "6f21dc45c2efdd422b0d24235bd4b369a0633a67bd25b469847372062e78f35d"
+  },
+  "gauntlet.webp": {
+    "source": "46d766d9cf9d81fa08925dc536e106d525b6c9b1e6878b3e4692d12a8d44ec08",
+    "baked": "426c068cc3b138cf0c0800c2d1586980737ae250746c25e48a605709c50c5bed"
+  },
+  "glacier.webp": {
+    "source": "a36a7e51352f8eb6162fd30e897cf9af7ae1246796f509eea49f30e6d0fc5fad",
+    "baked": "b82f2f7d7e8dd5053afd7e7a0ac3b66bc9763f478472e10208cc7df324357fbc"
+  },
+  "gulch.webp": {
+    "source": "956f2119ed9f2dec7f3fc1fe969973797344fc22918027fa459044074f903904",
+    "baked": "4cce94519b348b729a8b8e49af54af520e93c61e358ec694ee8a1b4845fb6834"
+  },
+  "helix.webp": {
+    "source": "bbeb0f744b0a347f9637d5989019eaafffea07b1e06394350e81b8053072d568",
+    "baked": "2075efbc87f40977b541d371710a2158a4a2f50c52ceb3d999fa5a74db6b9126"
+  },
+  "powder.webp": {
+    "source": "0fe9d603a1e6e68f3c38fda30966e58fad3c91ecca89f8ea1cb442cdc04a0920",
+    "baked": "328ae47bfc0bc2ebab1036704d9ee920cdd01def6cb8d33b2064ce73a77d225d"
+  },
+  "pretzel.webp": {
+    "source": "81ddbb5091b20f726717b604abab8e2ec18b629e510220dc4e2ac29792b771b1",
+    "baked": "f75846c23686bd1bc70ab848b195c9ebfd4174ee8574f637ff6d7aec493df615"
+  },
+  "ribbon.webp": {
+    "source": "8b8f7fda372dbd024394d430c646d6df8d98fbce0ebee1f6e80c22f45da8afca",
+    "baked": "6595dc070591f437b54e91a581b75046149152663835e80ed8449ce75bcc271f"
+  },
+  "riptide.webp": {
+    "source": "b91cd028a46f055acd593f0f9a6afe4ff256165688e2686c232cf08958ec8f5f",
+    "baked": "58eda61a0f5d8ab495b54e87d0343224f8420131b4ab06555bff32a928cffee5"
+  },
+  "sidewinder.webp": {
+    "source": "1a23fec86675f2bf7a305f190167fd941250200c6c5cb3ca271628add027a911",
+    "baked": "6e1f2e8c2349a2eb959621754b93eec854af95852180704ffd59a07efcfe48ee"
+  },
+  "skyline.webp": {
+    "source": "dc2143e37c708a4967aba295072cb467b91cf114ca8b02af0361c64c76d81882",
+    "baked": "6e5d1bd3d5c46642cc46eb7975ecd4ad45cae8a78a4cff171ea59dea8ca102d4"
+  },
+  "skysnake.webp": {
+    "source": "24d386454c77bcf0731fdb003f279d21ad9fe2f447e0b8f852763500a2adf2a5",
+    "baked": "ed62e9f330ff587165b3f81a89f473f4d3b194129b45fd3fa5cc07024844b6a7"
+  },
+  "tangle.webp": {
+    "source": "a14baed9daf2cba2a38cc15dd36b7ebf3c57ab87746f5ac9ab3f3ed183a5bf4a",
+    "baked": "33a68f4ba8e8fdd5c7bfafa8aff101b91cad0474ec0120d22b95b11427ee356c"
+  },
+  "tidepool.webp": {
+    "source": "9e833b087257cad1aede0de27bd5a32d4e36984f946dd36e69a52ec0f09bc3a7",
+    "baked": "86d912d8c16e7ab3915f814f012a50c1502712d70aa4c4e11a2ce08adbd1ad9e"
+  },
+  "wash.webp": {
+    "source": "e458306c9e87dc5dc4544cfdfeb2d5f6b8f2fcad94c1f955c53b654896a3600d",
+    "baked": "1fe590f1c23f6a1b46953abbdc443fd5171ca8040c992bd7d4588f8c6c2273b8"
+  }
+}

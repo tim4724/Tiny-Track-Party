@@ -1292,26 +1292,26 @@
       {
         "name": "action-ink",
         "file": "public/shared/theme.css",
-        "selector": ".pit-pass .btn--brand",
+        "selector": ".pit-pass .btn--navy",
         "property": "color",
-        "value": "#0c3034",
+        "value": "#fff",
         "rgba": [
-          12,
-          48,
-          52,
+          255,
+          255,
+          255,
           1
         ]
       },
       {
-        "name": "held-action",
+        "name": "next-fill",
         "file": "public/display/display.css",
-        "selector": "#results-newgame.is-next",
+        "selector": ".next-race-fill",
         "property": "background",
-        "value": "#a6f3d4",
+        "value": "var(--blue)",
         "rgba": [
-          166,
-          243,
-          212,
+          20,
+          90,
+          203,
           1
         ]
       },

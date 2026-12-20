@@ -640,7 +640,8 @@ as work.
   opens a text, and privacy and imprint are QR codes (item 16): a television follows
   no link.
 - **FOCUS is drawn always.** The remote has no pointer, so the focused control wears a
-  red ring at all times, one look on both TVs; the web's is for `:focus-visible`.
+  navy ring on both TVs. A gap separates it from navy actions. The web uses
+  `:focus-visible`.
 - **The scene's edge vignette** — WEB-ONLY, permanently, and that is a
   CROSS-SHELL decision: neither TV shell builds one. It is a DOM effect
   (`#scene::after` in `public/display/display.css`, one radial gradient over the

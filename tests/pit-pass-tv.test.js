@@ -24,3 +24,18 @@ test('nothing in the TV folder is unlisted', () => {
   const found = fs.readdirSync(TV).filter((name) => !name.startsWith('.'));
   assert.deepEqual(found.sort(), [...Object.keys(MANIFEST), 'manifest.json'].sort());
 });
+
+test('Android track pictures match the current originals and their baked bytes', () => {
+  const dir = path.join(__dirname, '../shells/androidtv/tracks');
+  const manifest = JSON.parse(fs.readFileSync(path.join(dir, 'manifest.json'), 'utf8'));
+  const tracks = path.join(SRC, 'tracks');
+  const names = folder => fs.readdirSync(folder).filter(n => n.endsWith('.webp')).sort();
+  const sha = file => crypto.createHash('sha256').update(fs.readFileSync(file)).digest('hex');
+  const hint = 'run node shells/androidtv/scripts/bake-tracks.mjs';
+  assert.deepEqual(names(dir), names(tracks), hint);
+  assert.deepEqual(Object.keys(manifest).sort(), names(tracks), hint);
+  for (const [name, hashes] of Object.entries(manifest)) {
+    assert.equal(sha(path.join(tracks, name)), hashes.source, `${name} changed: ${hint}`);
+    assert.equal(sha(path.join(dir, name)), hashes.baked, `${name} differs from its bake: ${hint}`);
+  }
+});

@@ -305,8 +305,6 @@ function fillTrail(trail, row, podium) {
 function paintNext(v) {
   const button = el('results-newgame');
   button.textContent = NEWGAME_COPY[v.newGameKey];
-  button.classList.toggle('btn--navy', v.newGameKey === 'new_game');
-  button.classList.toggle('btn--brand', v.newGameKey === 'next_race');
   button.classList.toggle('is-next', !!v.next);
   const next = el('results-next');
   next.classList.toggle('hidden', !v.intermission);
