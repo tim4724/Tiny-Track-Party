@@ -20,6 +20,12 @@ test('committed AirConsole entries match a fresh generation', async () => {
     'controller/controller.html is stale — run `npm run gen:airconsole`');
 });
 
+test('the AC entries mark their body for the airconsole rules', () => {
+  for (const rel of ['display/screen.html', 'controller/controller.html']) {
+    assert.match(read(rel), /<body class="(?:[^"]* )?airconsole">/, rel);
+  }
+});
+
 test('the AC entries carry no absolute asset paths', () => {
   // The zip serves from its root with no server — one absolute src/href would
   // 404 only there, the deploy surface nobody tests by hand.

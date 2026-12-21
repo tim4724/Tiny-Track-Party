@@ -36,7 +36,11 @@ export function generateAirconsoleHtml(sdkVersion = SDK_VERSION) {
   const sdkTag = `<script defer src="https://www.airconsole.com/api/airconsole-${sdkVersion}.js"></script>`;
 
   const transform = (html, bootstrap) => {
-    html = html.replace('<body>', '<body class="airconsole">');
+    // Every `body.airconsole` rule and check hangs on this class, so a body
+    // tag it cannot find fails the build rather than shipping without it.
+    const body = /<body(?: class="([^"]*)")?>/;
+    if (!body.test(html)) throw new Error('gen-airconsole: no <body> tag to mark');
+    html = html.replace(body, (_, cls) => `<body class="${cls ? cls + ' ' : ''}airconsole">`);
 
     // Strip what the AC iframe can never surface to the host browser: favicons
     // and home-screen icons belong to the top document, theme-color /
