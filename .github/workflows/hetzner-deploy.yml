@@ -8,9 +8,17 @@ on:
     workflows: [Tests]
     types: [completed]
     branches: [main]
-  push:
-    # Bare version tags, as in release.yml.
-    tags: ['[0-9]+.[0-9]+.[0-9]+']
+  # Release calls this only after Tests passed on a new version tag.
+  workflow_call:
+    secrets:
+      HETZNER_SFTP_HOST:
+        required: true
+      HETZNER_SFTP_USER:
+        required: true
+      HETZNER_SFTP_KEY:
+        required: true
+      HETZNER_SFTP_KNOWN_HOSTS:
+        required: true
   workflow_dispatch:
 
 permissions:
@@ -25,22 +33,14 @@ env:
   SHA: ${{ github.event.workflow_run.head_sha || github.sha }}
 
 jobs:
-  # Branch pushes already run Tests. Tags need their own run on the tagged commit.
-  tests:
-    if: github.event_name == 'push' && !github.event.deleted
-    uses: ./.github/workflows/test.yml
-
   # npm ci runs every dependency's install scripts, so the build stays out of
   # the job that holds the deploy key.
   build:
-    needs: tests
-    # Manual deploys are main-only. A skipped or cancelled tag suite must block.
+    # The called workflow sees the original push. Manual deploys stay main-only.
     if: >-
-      !cancelled() && (
-        (github.ref_type == 'tag' && needs.tests.result == 'success')
-        || (github.ref == 'refs/heads/main'
-            && (github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success'))
-      )
+      (github.ref_type == 'tag' && github.event_name == 'push' && !github.event.deleted)
+      || (github.ref == 'refs/heads/main'
+          && (github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success'))
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -70,7 +70,9 @@ jobs:
         env:
           GIT_SHA: ${{ env.SHA }}
           RELEASE: ${{ github.ref_type == 'tag' && github.ref_name || '' }}
-        run: npm run build:site
+        run: |
+          npm run build:site
+          node scripts/check-site.mjs
 
       # The folder carries the brotli version, which the file hash cannot see.
       - id: brotli
@@ -90,8 +92,6 @@ jobs:
 
   deploy:
     needs: build
-    # The tag-only tests job is skipped on main.
-    if: ${{ !cancelled() && needs.build.result == 'success' }}
     runs-on: ubuntu-latest
     # Holds the SFTP secrets for main and release tags.
     environment: hetzner
@@ -114,7 +114,9 @@ jobs:
           path: site
 
       - name: Install lftp
-        run: sudo apt-get update -qq && sudo apt-get install -y -qq lftp
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq lftp
+          node --test tests/deploy-mtimes.test.js
 
       # Only what changed goes up: scripts/deploy-mtimes.mjs gives every file
       # the time its content was first uploaded, from the manifest the last
@@ -126,10 +128,10 @@ jobs:
       #  1. Everything the pages use, so a visitor never gets a page whose
       #     files aren't on the server yet.
       #  2. The pages, with the .htaccess whose CSP and routes belong to them.
-      #  3. A minute later, delete what the previous upload left; the minute
-      #     lets a page that loaded just before the switch still fetch its
-      #     files. --only-missing keeps this pass a delete. ACME challenges
-      #     belong to Hetzner's cert renewal.
+      #  3. A minute later, delete obsolete files. Protect old content-named
+      #     code and engines for 24 hours for visitors still on the chooser.
+      #     --only-missing keeps this pass a delete. ACME challenges belong
+      #     to Hetzner's cert renewal.
       # Key login with the server's host key pinned; the key's public half is
       # registered under konsoleH > Logindaten > Öffentliche SFTP-Schlüssel.
       - name: Upload
@@ -141,35 +143,37 @@ jobs:
           SFTP_KNOWN_HOSTS: ${{ secrets.HETZNER_SFTP_KNOWN_HOSTS }}
         run: |
           set -euo pipefail
+          : "${SFTP_HOST:?Missing SFTP host}" "${SFTP_USER:?Missing SFTP user}"
+          : "${SFTP_KEY:?Missing SFTP key}" "${SFTP_KNOWN_HOSTS:?Missing SFTP host key}"
           install -m 600 /dev/null "$RUNNER_TEMP/sftp_key"
           printf '%s\n' "$SFTP_KEY" > "$RUNNER_TEMP/sftp_key"
           printf '%s\n' "$SFTP_KNOWN_HOSTS" > "$RUNNER_TEMP/known_hosts"
           CONNECT="set sftp:connect-program 'ssh -a -x -i $RUNNER_TEMP/sftp_key -o IdentitiesOnly=yes -o UserKnownHostsFile=$RUNNER_TEMP/known_hosts -o StrictHostKeyChecking=yes'; set net:max-retries 2"
-          lftp -u "$SFTP_USER," "sftp://$SFTP_HOST" -e "$CONNECT; get $REMOTE/.deploy.json -o $RUNNER_TEMP/deployed.json; bye" || echo "No manifest from an earlier upload: everything goes up."
-          node scripts/deploy-mtimes.mjs site "$RUNNER_TEMP/deployed.json"
+          # An empty host directory is a first upload. A failed listing or
+          # download must stop before cleanup loses the retention list.
+          lftp -u "$SFTP_USER," "sftp://$SFTP_HOST" -e "
+            $CONNECT
+            set cmd:fail-exit yes
+            mirror --no-perms --no-recursion --include-glob .deploy.json $REMOTE $RUNNER_TEMP/previous
+            bye"
+          node scripts/deploy-mtimes.mjs site "$RUNNER_TEMP/previous/.deploy.json" "$RUNNER_TEMP/keep.txt"
           lftp -u "$SFTP_USER," "sftp://$SFTP_HOST" -e "
             $CONNECT
             set cmd:fail-exit yes
             set xfer:use-temp-file yes
-            mirror --reverse --no-perms --parallel=4 --exclude-glob '*.html' --exclude-glob .htaccess site $REMOTE
+            mirror --reverse --no-perms --parallel=4 --exclude-glob '*.html' --exclude-glob .htaccess --exclude-glob .deploy.json site $REMOTE
             mirror --reverse --no-perms --parallel=4 --include-glob '*.html' --include-glob .htaccess site $REMOTE
+            put site/.deploy.json -o $REMOTE/.deploy.json
             sleep 60
-            mirror --reverse --no-perms --only-missing --delete --exclude-glob .well-known/acme-challenge/ site $REMOTE
+            mirror --reverse --no-perms --only-missing --delete --exclude-glob .well-known/acme-challenge/ --exclude-glob-from=$RUNNER_TEMP/keep.txt site $REMOTE
             bye"
 
       # Check the updated host from GitHub's network because Hetzner blocks
       # addresses that send many requests. A bad .htaccess breaks every route.
       - name: Check
         env:
+          GIT_SHA: ${{ env.SHA }}
           RELEASE: ${{ github.ref_type == 'tag' && github.ref_name || '' }}
         run: |
-          set -euo pipefail
-          curl -fsS -o /dev/null "https://$HOST/health"
-          PAGE=$(curl -fsS "https://$HOST/")
-          # A release's label is its tag alone; main's ends in the commit.
-          if [ -n "$RELEASE" ]; then LABEL="content=\"$RELEASE\""; else LABEL="(#${SHA:0:7})"; fi
-          grep -qF "$LABEL" <<< "$PAGE"
-          # The bundle it names is there, under the keep-for-good rule.
-          BUNDLE=$(grep -o '/bundle/display\.[^"]*' <<< "$PAGE")
-          curl -fsSI "https://$HOST$BUNDLE" | grep -qi '^cache-control:.*immutable'
+          node scripts/check-site.mjs "https://$HOST"
           echo "Deployed https://$HOST" >> "$GITHUB_STEP_SUMMARY"

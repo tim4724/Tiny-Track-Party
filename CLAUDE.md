@@ -253,11 +253,11 @@ that way.
 
 | Workflow | Runs on | Gates |
 |---|---|---|
-| `test.yml` | every branch push and, via Hetzner Deploy, every version tag | lint, `npm run test:unit`, the E2E suite across runners |
+| `test.yml` | every branch push and, via Release, every version tag | lint, `npm run test:unit`, the E2E suite across runners |
 | `native.yml` | changes under `native/` or `tests/fixtures/` | the ctest suite on every platform leg, plus the full Android link; on main it also keeps `release.yml`'s Filament Android cache warm |
 | `tvos.yml`, `androidtv.yml` | changes to a shell or to what it stages | that the TV app still builds |
 | `preview.yml` / `hetzner-deploy.yml` | other branches / main and version tags | see [Deploys](#deploys) |
-| `release.yml` | a version tag | the store builds |
+| `release.yml` | a version tag | tests, then the production site and both store builds |
 | `test-the-tests.yml`, `partyplug-upstream.yml` | a schedule | nothing a push watches: read them when surveying CI health |
 
 A workflow is as slow as its slowest job, so **find that job before changing
@@ -274,10 +274,17 @@ and both workflows run on a schedule to keep theirs read.
 
 On each push to `main`, `.github/workflows/hetzner-deploy.yml` waits for Tests
 to pass, then publishes that commit to `https://tinytrack-main.paperballoon.games`.
-Manual deploys target `main` only. Pushing a bare version tag such as `1.2.3` runs Tests
-on the tagged commit and, if green, publishes it to
+Manual deploys target `main` only. Pushing a bare version tag such as `1.2.3`
+starts `release.yml`, which runs Tests once on that commit. A successful suite
+unblocks both store builds and the web deployment to
 `https://tinytrack.paperballoon.games`, the host the TV apps and the Paper
-Balloon launcher use. The same tag starts the store builds in `release.yml`.
+Balloon launcher use. A deleted tag skips all three.
+
+`scripts/check-site.mjs` checks the built tree before upload and the live
+display, join route, bundles, engine and App Clip association afterward.
+The cleanup pass retains retired content-named files for 24 hours so an
+open phone chooser can still start a game. The first deploy after expiry
+removes them. Expiry lives in the host's private `.deploy.json` manifest.
 
 The GitHub `hetzner` environment must allow branch `main` and tag pattern
 `[0-9]*.[0-9]*.[0-9]*`. In konsoleH each subdomain must point to its own

@@ -1,6 +1,6 @@
 // Gives every file of a tree the time its CONTENT first went up, so the upload
 // (hetzner-deploy.yml) sends only what changed:
-//   node scripts/deploy-mtimes.mjs <dir> <previous manifest>
+//   node scripts/deploy-mtimes.mjs <dir> <previous manifest> <lftp exclusions>
 //
 // A fresh checkout stamps every file with now. lftp's mirror then re-sends
 // all of them, and each gets a new Last-Modified, which is what browsers
@@ -20,11 +20,10 @@ import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 
-const [dir, previousFile] = process.argv.slice(2);
+const [dir, previousFile, exclusions] = process.argv.slice(2);
 const MANIFEST = '.deploy.json';
 
-let previous = {};
-try { previous = JSON.parse(fs.readFileSync(previousFile, 'utf8')); } catch { /* first deploy */ }
+const previous = fs.existsSync(previousFile) ? JSON.parse(fs.readFileSync(previousFile, 'utf8')) : {};
 
 const now = Math.floor(Date.now() / 1000);
 const manifest = {};
@@ -42,6 +41,25 @@ for (const entry of fs.readdirSync(dir, { recursive: true, withFileTypes: true }
   fs.utimesSync(file, mtime, mtime);
   manifest[rel] = [hash, mtime];
 }
-fs.writeFileSync(path.join(dir, MANIFEST), JSON.stringify(manifest));
-
 console.log(`deploy-mtimes: ${changed} of ${Object.keys(manifest).length} files are new or changed`);
+
+// A phone may sit on the chooser for hours before importing the engine. Let
+// open pages finish loading the code they named. A retired file gets a third
+// entry, its expiry, ONCE. Subsequent deploys must not restart that clock.
+// The old bytes stay on the host. Only literal build paths from the manifest
+// go into lftp's glob file, never HTML, gallery assets or untrusted patterns.
+const keep = new Set();
+const day = 24 * 60 * 60;
+for (const [rel, entry] of Object.entries(previous)) {
+  if (Object.hasOwn(manifest, rel) || !Array.isArray(entry)) continue;
+  const engine = /^(display\/engine\/[0-9A-F]{8}\/)[\w.-]+$/.exec(rel);
+  if (!engine && !/^(?:bundle|controller|display|shared|partyplug)\/[\w-]+\.[0-9A-Z]{8}\.(?:js|css|bin)(?:\.br|\.map)?$/.test(rel)) continue;
+  const [hash, mtime, expires = now + day] = entry;
+  if (!Number.isInteger(expires) || expires <= now || expires > now + day) continue;
+  manifest[rel] = [hash, mtime, expires];
+  // lftp deletes an absent directory as a whole. Protect the engine folder
+  // itself, including its trailing slash, instead of listing its children.
+  keep.add(engine ? engine[1] : rel);
+}
+fs.writeFileSync(exclusions, [...keep].join('\n'));
+fs.writeFileSync(path.join(dir, MANIFEST), JSON.stringify(manifest));

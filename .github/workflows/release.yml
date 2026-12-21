@@ -2,6 +2,8 @@ name: Release
 
 # What a release needs, in one workflow:
 #
+#   - Tests on the tag, once for the production site and both stores.
+#   - the production web build and deployment, in hetzner-deploy.yml.
 #   - the signed store build (leanback REQUIRED), kept as a workflow artifact
 #     and published to Play's tv:beta, the Android TV open test.
 #   - the Apple TV build, archived, uploaded to App Store Connect and sent to
@@ -61,7 +63,23 @@ permissions:
   contents: read
 
 jobs:
+  # A tag deletion is also a push. No tests or publishing for that event.
+  # Keep Release as the caller, since its run number versions both store builds.
+  tests:
+    if: github.ref_type == 'tag' && !github.event.deleted
+    uses: ./.github/workflows/test.yml
+
+  web:
+    needs: tests
+    uses: ./.github/workflows/hetzner-deploy.yml
+    secrets:
+      HETZNER_SFTP_HOST: ${{ secrets.HETZNER_SFTP_HOST }}
+      HETZNER_SFTP_USER: ${{ secrets.HETZNER_SFTP_USER }}
+      HETZNER_SFTP_KEY: ${{ secrets.HETZNER_SFTP_KEY }}
+      HETZNER_SFTP_KNOWN_HOSTS: ${{ secrets.HETZNER_SFTP_KNOWN_HOSTS }}
+
   androidtv:
+    needs: tests
     runs-on: ubuntu-latest
     environment: release
     # A cache miss means building Filament for two ABIs plus the host tools.
@@ -151,8 +169,8 @@ jobs:
         run: |
           want=$(keytool -exportcert -keystore "$RUNNER_TEMP/upload-keystore.jks" \
               -storepass "$ANDROID_KEYSTORE_PASSWORD" -alias "$ANDROID_KEY_ALIAS" -rfc |
-            keytool -printcert | grep -m1 'SHA256:' | tr -d ' ')
-          got=$(keytool -printcert -jarfile "$AAB" | grep -m1 'SHA256:' | tr -d ' ')
+            keytool -printcert | grep 'SHA256:' | sed -n '1p' | tr -d ' ')
+          got=$(keytool -printcert -jarfile "$AAB" | grep 'SHA256:' | sed -n '1p' | tr -d ' ')
           echo "keystore $want"
           echo "bundle   $got"
           if [ -z "$got" ] || [ "$want" != "$got" ]; then
@@ -228,6 +246,12 @@ jobs:
           status: completed
           changesNotSentForReview: true
 
+      - name: Flag the manual Play review step
+        if: steps.play.outcome == 'failure'
+        run: |
+          echo "::warning::Play accepted the TV bundle but held it. Choose Send for review in Play Console."
+          echo "**Play beta is on hold.** Choose **Send for review** in Play Console to submit the uploaded TV bundle." >> "$GITHUB_STEP_SUMMARY"
+
   # THE APPLE TV STORE BUILD: archive and upload to App Store Connect. The
   # testflight job after it sends the build to the public TestFlight link.
   #
@@ -276,6 +300,7 @@ jobs:
   # during one. The names above are a contract with shells/tvos/project.yml,
   # which selects them by PROVISIONING_PROFILE_SPECIFIER.
   tvos:
+    needs: tests
     runs-on: xcode-27
     environment: release
     # A cache miss means building Filament for two tvOS SDKs plus the partial
