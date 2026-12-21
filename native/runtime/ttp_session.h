@@ -32,6 +32,9 @@ const ttp::Game* ttp_session_picture(int handle);
 // counters at zero. Align them before the first CONTROL can reach the car.
 bool ttp_session_attach_controller(int handle, const ttp::ScalarId& id, bool resetActions);
 
+// Transfer both the scoring car and any coasting copy to a replacement phone.
+bool ttp_session_rekey(int handle, const ttp::ScalarId& from, const ttp::ScalarId& to);
+
 // The live car ids in grid order (humans first, then bots, in add order) — the
 // same source and order ttp_car_ids_json answers from. Empty array for an
 // unknown handle, which readers already treat as "no race".

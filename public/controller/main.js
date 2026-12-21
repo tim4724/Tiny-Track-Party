@@ -416,7 +416,9 @@ function syncRoom(data) {
   // engine's placeholder "Player N" with our HELLO still in flight — adopting it
   // would flash the placeholder on Join and revert an optimistic rename.
   amReady = !!me.ready;
-  if (!amReady) maybeRestoreCar(); // ready = car locked; don't fight the display's record
+  // A rejoin inherits the live car even when this phone last drove another
+  // model. Only the lobby and waiting seats can change it.
+  if (!amReady && (data.roomState === ROOM_STATE.LOBBY || me.inRace === false)) maybeRestoreCar();
   applyLivery();
 
   const rs = data.roomState;

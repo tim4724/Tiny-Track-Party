@@ -1193,9 +1193,7 @@ test('asym: prod answers a send to a vanished slot with an error, and a joined p
 
 test('asym: peer indices grow past maxClients, and both decoders must cope', async () => {
   // Prod counts LIVE clients against maxClients and pushes new joiners to
-  // members.length, so indices grow monotonically past the cap after churn. The
-  // E2E stub caps ALLOCATED slots and never frees one, so it can never mint an
-  // index above 4 — any assumption that peerIndex < MAX_PLAYERS + 1 passes E2E.
+  // members.length, so indices grow monotonically past the cap after churn.
   //
   // WHAT THIS BREAKS AT A REAL PARTY: a lobby that has seen a few players come
   // and go hands the next phone index 5, 6, 7... A display keying colour slots or
@@ -1220,8 +1218,7 @@ test('asym: peer indices grow past maxClients, and both decoders must cope', asy
 });
 
 test('asym: a returning owner can be told the room is full', async () => {
-  // Structurally impossible on the E2E stub, which never frees a slot. On prod a
-  // disconnect frees the cap, so by the time the original owner comes back the
+  // A disconnect frees a place, so by the time the original owner comes back the
   // room may have re-filled — first-come-first-served, no priority for the prior
   // owner.
   //
@@ -1247,14 +1244,13 @@ test('asym: a newcomer the freed cap let in takes over the reserved seat', async
   // The other side of the test above. Prod's cap counts LIVE sockets, while the
   // display counts SEATS and keeps a dropped racer's seat reserved until the
   // lobby — so mid-race a newcomer can be in the room with no seat to give.
-  // Structurally impossible on the E2E stub, whose cap counts slots.
   //
   // WHAT THIS BREAKS AT A REAL PARTY if it regresses: the newcomer's phone sits
   // on "joining" forever, AND holds the freed socket, so the dropped racer's
   // own rejoin is answered "Room is full".
   const rekeys = [];
   const { relay, net, room } = await bringUpRealDisplay({}, {
-    onPlayerRekey: (oldId, newId) => rekeys.push({ oldId, newId }),
+    onPlayerRekey: ({ oldId, newId }) => rekeys.push({ oldId, newId }),
   });
   const phones = [];
   for (const k of ['A', 'B', 'C', 'D']) phones.push(await bringUpPhone(relay, room, { name: k, clientKey: 'to-' + k }));

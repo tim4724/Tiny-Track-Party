@@ -96,9 +96,8 @@ final class PartyNet {
     /// A seat left the roster for good (the drained `playerleave` event): forfeit
     /// its car.
     var onPlayerLeave: ((EngineIdentity) -> Void)?
-    /// The `rekey-player` effect: a dropped player came back on a DIFFERENT
-    /// device. Move their still-racing car onto the new slot.
-    var onPlayerRekey: ((EngineIdentity, EngineIdentity) -> Void)?
+    /// The engine has moved the car. Apply its scene and audio effects.
+    var onPlayerRekey: (([String: Any]) -> Void)?
     /// The set of dropped seats offering a reconnect QR, in the order they
     /// dropped. Each entry is `ttp_net_reconnect_card_json`'s answer.
     var onReconnectSeats: (([[String: Any]]) -> Void)?
@@ -662,9 +661,7 @@ final class PartyNet {
             }
 
         case "rekey-player":
-            if let old = EngineIdentity.from(e["oldId"]), let new = EngineIdentity.from(e["newId"]) {
-                onPlayerRekey?(old, new)
-            }
+            onPlayerRekey?(e)
 
         case "player-renamed":
             if let id = EngineIdentity.from(e["peerIndex"]), let name = e["name"] as? String {

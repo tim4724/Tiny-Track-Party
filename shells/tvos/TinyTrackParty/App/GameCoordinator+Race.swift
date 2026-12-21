@@ -346,16 +346,14 @@ extension GameCoordinator {
     /// (patched, not recomposed, so the re-push differs in the name and nothing
     /// else; the walk's own `announce` republishes it).
     ///
-    /// What is left here is the one copy no handle knows about: the cell chip
-    /// (`sceneCars`, which the HUD poll reads). A no-op for a seat with no car,
-    /// since a late joiner is in neither. The name tags follow on the same
-    /// write, through `sceneCars`' observer.
+    /// Refresh the cell chip, name tags and any board already on screen.
     func renamePlayer(_ id: EngineIdentity, _ name: String) {
         sceneCars = sceneCars.map {
             guard $0.id == id else { return $0 }
             return SceneCar(id: $0.id, colorIndex: $0.colorIndex, name: name,
                             cell: $0.cell, carIndex: $0.carIndex)
         }
+        if state.screen == .race && state.results != nil { showResults() }
     }
 
     /// The effect's own `item` is deliberately not taken: the slot-machine spin

@@ -333,7 +333,6 @@ test('party ABI: the session choreography walks run against the shipped wasm', a
     begin: cw('ttp_session_begin', 'number', ['string', 'number', 'number', 'string']),
     addHuman: cw('ttp_add_human', null, ['number', 'string', 'string']),
     hasCar: cw('ttp_has_car', 'number', ['number', 'string']),
-    rekeyCar: cw('ttp_rekey_car', 'number', ['number', 'string', 'string']),
     dispose: cw('ttp_dispose', null, ['number'])
   };
 
@@ -448,9 +447,8 @@ test('party ABI: the session choreography walks run against the shipped wasm', a
 
   // The cross-device claim: drop seat 1, then a fresh connection carries its
   // index as the rejoin token — an INTEGER, never the string '1', or the walk
-  // reads no token at all and claims nothing (session.h). The car is still keyed
-  // to the OLD seat when the walk decides — rekey-player must precede
-  // welcome-item in the answer.
+  // reads no token at all and claims nothing (session.h). The live car must
+  // already belong to the replacement when roster observers run.
   net.onProtocol(h, 'peer_left', '{"index":1}', 6700);
   drain();
   const claim = walk(net.onPeerMessage(h, s, '7',
@@ -460,8 +458,11 @@ test('party ABI: the session choreography walks run against the shipped wasm', a
   assert.ok(claimOps.indexOf('rekey-player') < claimOps.indexOf('welcome-item'),
     'the car moves before the item relight that needs it');
   assert.deepEqual(claim.effects.find((e) => e.op === 'rekey-player'),
-    { op: 'rekey-player', oldId: 1, newId: 7 });
-  assert.equal(sim.rekeyCar(s, '1', '7'), 1); // what the shell's effect performs
+    { op: 'rekey-player', oldId: 1, newId: 7, effects: [
+      { op: 'rekey-scene-car', oldId: 1, newId: 7 }, { op: 'stop-car-audio', id: 1 }
+    ] });
+  assert.equal(sim.hasCar(s, '7'), 1);
+  assert.equal(sim.hasCar(s, '1'), 0);
   assert.equal(JSON.parse(room.list(h)).some((p) => p.peerIndex === 7), true);
   drain();
 

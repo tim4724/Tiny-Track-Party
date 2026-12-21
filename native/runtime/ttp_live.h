@@ -4,7 +4,7 @@
 // one shim file (ttp_ui.cc and ttp_race.cc), and a second spelling of a
 // gather is exactly the drift the seams exist to stop. Implemented in
 // ttp_ui.cc, which already owns every reader they compose, except the bag
-// (ttp_net.cc) and the lobby preview order (ttp_race.cc).
+// (ttp_net.cc) and the race transfer and lobby preview order (ttp_race.cc).
 #ifndef TTP_LIVE_H
 #define TTP_LIVE_H
 
@@ -14,8 +14,14 @@
 #include "ttp/ui_model.h"
 
 namespace ttp {
+struct ScalarId;
 struct Value;
 }
+
+// Apply a seat transfer to the live race and retained results before the room
+// events can be observed. Returns just the scene and audio effects to perform.
+ttp::Value ttp_live_rekey(int sessionHandle, int roomHandle,
+                          const ttp::ScalarId& from, const ttp::ScalarId& to);
 
 // The auto-pause arbitration, whole: input gathered off the two handles, the
 // consult rule asked, the party layer's answer read through the synced seam

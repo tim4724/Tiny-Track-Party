@@ -128,7 +128,7 @@ const NET_PERFORMERS = {
   'clear-reconnect': (n, e) => {
     if (n._reconnectSeats.delete(e.peerIndex)) n.onReconnectChange([...n._reconnectSeats.values()]);
   },
-  'rekey-player': (n, e) => n.onPlayerRekey(e.oldId, e.newId),
+  'rekey-player': (n, e) => n.onPlayerRekey(e),
   'player-renamed': (n, e) => n.onPlayerRenamed(e.peerIndex, e.name),
   'welcome-item': (n, e) => n.onPlayerWelcomed(e.peerIndex),
   'game-message': (n, e, ctx) => n.onControllerMessage(ctx.from, ctx.data),
@@ -176,9 +176,7 @@ export class DisplayNet extends GameNet {
     // Fired whenever the set of dropped seats awaiting a reconnect changes; the
     // display renders a QR card per seat. Each entry: {peerIndex, name, colorIndex, url}.
     this.onReconnectChange = opts.onReconnectChange || (() => {});
-    // Fired when a dropped player reconnects on a DIFFERENT device (new peerIndex):
-    // (oldId, newId) so the game layer can re-key their still-racing car onto the
-    // new slot. A same-device reconnect keeps its id and never needs this.
+    // The session has already moved the car. Only the scene and audio remain.
     this.onPlayerRekey = opts.onPlayerRekey || (() => {});
     // Fired when a SEATED player changes their name: (peerIndex, name). A rename
     // arrives as a re-HELLO — the launcher's setName, or a back-out and rejoin —

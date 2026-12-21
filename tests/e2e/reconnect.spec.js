@@ -4,7 +4,118 @@
 // OWN room (sessionStorage) and regathers the party instead of orphaning it.
 // (A clean display reload/exit tears the party down instead — pagehide sends
 // close_room; see close-room.spec.js.)
-const { test, expect, openDisplay, joinController, startRace, waitForRacing, visible, inResults } = require('./helpers');
+const { test, expect, openDisplay, joinController, startRace, waitForRacing, visible, inResults, finishHumans } = require('./helpers');
+
+// A new context gives a replacement phone a different relay ID. A phone
+// already waiting for the next race can also follow the same claim link.
+async function replacePhone(page, browser, slot, name, { storedCar = null, waiting } = {}) {
+  await page.waitForFunction(id => window.__net._reconnectSeats.has(id), slot);
+  const link = new URL(await page.evaluate(id => window.__net._reconnectSeats.get(id).url, slot));
+  expect(link.searchParams.get('claim')).toBe(String(slot));
+  const phone = waiting || await (await browser.newContext({ viewport: { width: 844, height: 390 } })).newPage();
+  await phone.addInitScript(car => {
+    if (location.protocol !== 'http:') return;
+    localStorage.setItem('tinytrack_input', 'buttons');
+    localStorage.setItem('tinytrack_seen_help', '1');
+    if (car != null) localStorage.setItem('tinytrack_car', String(car));
+  }, storedCar);
+  await phone.goto(link.pathname + link.search + link.hash);
+  await phone.fill('#name-input', name);
+  await phone.click('#join-btn');
+  await page.waitForFunction(id => !window.__net.flow.has(id), slot);
+  await phone.locator('#name').waitFor({ state: 'hidden' });
+  return phone;
+}
+
+for (const count of [1, 2]) {
+  const who = count === 1 ? 'the only racer' : 'both racers';
+  test(`a fresh phone resumes the same cup after losing ${who}`, async ({ page, browser }) => {
+    const room = await openDisplay(page);
+    const host = await joinController(browser, room, 'Alice');
+    const guests = count === 2 ? [await joinController(browser, room, 'Bob')] : [];
+    await startRace(host, guests);
+    await waitForRacing(page);
+    const handle = await page.evaluate(() => window.__session().h);
+    for (const guest of guests) await guest.context().close();
+    await host.context().close();
+    await page.waitForFunction(() => window.__session()?.paused);
+    const fresh = await replacePhone(page, browser, 1, 'Alice');
+    const id = await fresh.evaluate(() => window.__net.peerIndex);
+    await expect(fresh.locator('#game')).toBeVisible();
+    await expect(page.locator('.cell-reconnect')).toHaveCount(count - 1);
+    expect(await page.evaluate(() => ({
+      race: window.__session()?.h, host: window.__net.flow.host, paused: window.__session()?.paused,
+      cup: window.__series()?.raceIndex
+    }))).toEqual({ race: handle, host: id, paused: false, cup: 0 });
+    const distance = () => page.evaluate(slot =>
+      window.__session().getSnapshot().cars.find(c => c.id === slot).totalS, id);
+    await expect.poll(distance).toBeGreaterThan(await distance());
+  });
+}
+
+test('a full grid transfers the chosen car and points to a new phone without lifting manual pause',
+  async ({ page, browser }) => {
+    await page.addInitScript(() => { window.__intermissionMs = 90000; });
+    const room = await openDisplay(page);
+    const host = await joinController(browser, room, 'Alice');
+    const bob = await joinController(browser, room, 'Bob');
+    const carol = await joinController(browser, room, 'Carol');
+    const dan = await joinController(browser, room, 'Dan');
+    await startRace(host, [bob, carol, dan]);
+    await waitForRacing(page);
+    await host.click('#pause-btn');
+    await expect(bob.locator('#pause-overlay')).toBeVisible();
+    const model = await page.evaluate(() => window.__scene.cars.get(1).carIndex);
+    await host.context().close();
+    const alex = await replacePhone(page, browser, 1, 'Alex', { storedCar: (model + 1) % 4 });
+    await expect(alex.locator('#pause-overlay')).toBeVisible();
+    const expected = await alex.evaluate(m => window.CAR_MODELS[m], model);
+    await expect(alex.locator('#paused-car img')).toHaveAttribute('src', new RegExp(expected + '\\.webp$'));
+    await alex.click('#pause-continue');
+    await expect(page.locator('#pause-overlay')).toBeHidden();
+    await finishHumans(page);
+    await inResults(page);
+    await expect(alex.locator('.result-driver')).toHaveText('Alex');
+    await expect(alex.locator('#result-me img')).toHaveAttribute('src', new RegExp(expected + '\\.webp$'));
+    const place = await bob.locator('#result-place').innerText();
+    await bob.context().close();
+    await expect(page.locator('#results-title')).toHaveText('Standings', { timeout: 15000 });
+    const fresh = await replacePhone(page, browser, 2, 'Ben');
+    await expect(fresh.locator('#result-me')).toBeVisible();
+    await expect(fresh.locator('#result-place')).toHaveText(place);
+    await expect(fresh.locator('.result-driver')).toHaveText('Ben');
+    await expect(page.locator('#results-list .res-name', { hasText: 'Ben' })).toHaveCount(1);
+    await expect(page.locator('#results-title')).toHaveText('Standings');
+    const id = await fresh.evaluate(() => window.__net.peerIndex);
+    const points = await page.evaluate(slot =>
+      window.__series().standings.find(row => row.playerId === slot).points, id);
+    expect(points).toBeGreaterThan(0);
+    await alex.click('#newgame-btn');
+    await waitForRacing(page);
+    expect(await page.evaluate(slot => window.__session().hasCar(slot), id)).toBe(true);
+    expect(await page.evaluate(slot =>
+      window.__series().standings.find(row => row.playerId === slot).points, id)).toBe(points);
+  });
+
+test('a waiting phone claiming a result drops its Next race placeholder', async ({ page, browser }) => {
+  await page.addInitScript(() => { window.__intermissionMs = 60000; });
+  const room = await openDisplay(page);
+  const host = await joinController(browser, room, 'Alice');
+  const bob = await joinController(browser, room, 'Bob');
+  await startRace(host, [bob]);
+  await waitForRacing(page);
+  const waiting = await joinController(browser, room, 'Carol');
+  await finishHumans(page);
+  await inResults(page);
+  await expect(page.locator('#results-list .is-joining')).toContainText('Carol');
+  await bob.context().close();
+  const fresh = await replacePhone(page, browser, 2, 'Ben', { waiting });
+  await expect(fresh.locator('#result-me')).toBeVisible();
+  await expect(page.locator('#results-list li')).toHaveCount(8);
+  await expect(page.locator('#results-list .is-joining')).toHaveCount(0);
+  await expect(page.locator('#results-title')).toHaveText('Standings', { timeout: 15000 });
+  await expect(page.locator('#results-list .res-name', { hasText: 'Ben' })).toHaveCount(1);
+});
 
 test('a reloaded phone rejoins straight into its still-running race', async ({ page, browser }) => {
   const roomCode = await openDisplay(page);

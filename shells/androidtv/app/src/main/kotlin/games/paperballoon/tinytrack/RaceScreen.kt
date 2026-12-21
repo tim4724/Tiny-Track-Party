@@ -456,6 +456,8 @@ fun CountdownOverlay(state: GameState, defaultSteps: Int) {
         cup?.let { c -> listOf(true, false).map { cupStrip(c.text.uppercase(), it, unit, k) } }
     }
     for (cell in state.cells) {
+        // Auto-pause can hold GO indefinitely. Leave the entire QR readable.
+        if (cell.reconnecting) continue
         val r = cell.rect
         val w = cards[0].w
         val x = cards[0].leftAt((r.x + (r.w - w) / 2) * k)

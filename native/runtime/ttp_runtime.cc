@@ -491,6 +491,18 @@ const Game* ttp_session_picture(int h) {
   return rs && rs->finishPicture ? rs->finishPicture.get() : sessionEngine(rs);
 }
 
+bool ttp_session_rekey(int h, const ScalarId& from, const ScalarId& to) {
+  RuntimeSession* rs = get(h);
+  Game* game = sessionEngine(rs);
+  if (!game || !game->rekeyCar(from, to)) return false;
+  if (rs->finishPicture) {
+    rs->finishPicture->rekeyCar(from, to);
+    for (auto& driver : rs->finishDrivers)
+      if (driver.first == from) driver.first = to;
+  }
+  return true;
+}
+
 bool ttp_session_attach_controller(int h, const ScalarId& id, bool resetActions) {
   Game* game = ttp_session_engine(h);
   if (!game || !game->hasCar(id)) return false;
@@ -1391,16 +1403,7 @@ int ttp_force_remove_car(int h, const char* idJson) {
 }
 
 int ttp_rekey_car(int h, const char* oldJson, const char* newJson) {
-  RuntimeSession* rs = get(h);
-  if (!rs || !rs->eng) return 0;
-  const Id from = parse_scalar_id(oldJson), to = parse_scalar_id(newJson);
-  if (!rs->eng->rekeyCar(from, to)) return 0;
-  if (rs->finishPicture) {
-    rs->finishPicture->rekeyCar(from, to);
-    for (auto& driver : rs->finishDrivers)
-      if (driver.first == from) driver.first = to;
-  }
-  return 1;
+  return ttp_session_rekey(h, parse_scalar_id(oldJson), parse_scalar_id(newJson));
 }
 
 void ttp_force_finish(int h, const char* idJson, double time) {

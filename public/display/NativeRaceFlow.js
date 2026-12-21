@@ -63,7 +63,6 @@ export async function init() {
     flourishMs: c('ttp_race_flourish_ms', 'number', []),
     countdownReady: c('ttp_race_countdown_ready', 'number', ['number', 'number', 'number', 'number']),
     forfeit: c('ttp_race_forfeit_live_json', 'string', ['number', 'string']),
-    rekey: c('ttp_race_rekey_live_json', 'string', ['number', 'number', 'string', 'string']),  // (session, room)
     autoPause: c('ttp_race_auto_pause_live_json', 'string', ['number', 'number', 'number'])
   };
 }
@@ -185,9 +184,6 @@ export function countdownReady(sessionHandle, sceneBuilt, measuring, sinceLaunch
 
 export function forfeitCar(sessionHandle, peerIndex) {
   return P(fn.forfeit(sessionHandle, id(peerIndex)));
-}
-export function rekeyCarPlayer(sessionHandle, roomHandle, oldId, newId) {
-  return P(fn.rekey(sessionHandle, roomHandle, id(oldId), id(newId)));
 }
 export function autoPause(sessionHandle, roomHandle, raceEnded) {
   return P(fn.autoPause(sessionHandle, roomHandle, raceEnded ? 1 : 0));

@@ -93,9 +93,11 @@ extension GameCoordinator {
             self.refreshLobby()
         }
 
-        // A dropped player came back on a DIFFERENT device: their car and their
-        // banked cup points move to the new seat.
-        net.onPlayerRekey = { [weak self] old, new in self?.rekey(old, new) }
+        net.onPlayerRekey = { [weak self] effects in
+            guard let self else { return }
+            self.run(effects)
+            if self.state.screen == .race && self.state.results != nil { self.showResults() }
+        }
 
         // A seated player renamed themselves mid-party.
         net.onPlayerRenamed = { [weak self] id, name in self?.renamePlayer(id, name) }

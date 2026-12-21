@@ -839,13 +839,6 @@ final class GameCoordinator: ObservableObject {
         run(TTP.obj(ttp_race_forfeit_live_json(sessionHandle, id.json)))
     }
 
-    /// A dropped player came back on a different device. The session rekey, the
-    /// banked cup points (they follow the PLAYER) and the room-retained field
-    /// row all move inside the walk; what comes back is only the scene op.
-    func rekey(_ old: EngineIdentity, _ new: EngineIdentity) {
-        run(TTP.obj(ttp_race_rekey_live_json(sessionHandle, net.roomHandle, old.json, new.json)))
-    }
-
     func refreshAutoPause() {
         // The input, the consult gate, the synced participants read AND the
         // effects are one walk — one crossing where this shell used to make

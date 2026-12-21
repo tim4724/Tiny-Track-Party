@@ -500,28 +500,25 @@ void addPeerWalk(RoomFlow* flow, const PeerId& id, double nowMs, Value& effects)
   if (plan.stamp) seenWalk(flow, id, nowMs, effects);
 }
 
-// Move a reserved seat onto a fresh connection: the seat record (livery, car
-// pick, name, host slot), and through rekey-player the still-racing car and the
-// cup points. The claim and the takeover both land here.
-void rekeySeatWalk(RoomFlow* flow, const PeerId& oldId, const PeerId& from, Value& effects) {
+// A roster event can immediately publish the room or end an abandoned race.
+// Move the car, field, points and results before any observer can see the new
+// seat, and before the rest of HELLO applies the replacement's name.
+void rekeySeatWalk(int roomHandle, int sessionHandle, RoomFlow* flow,
+                   const PeerId& oldId, const PeerId& from, Value& effects) {
+  if (!flow->rekey(oldId, from)) return;
   pushPeerOp(effects, "close-fastlane", oldId);
   pushPeerOp(effects, "close-fastlane", from);
-  flow->rekey(oldId, from);  // moves the seat record, marks reconnected
-  Value e = effectOp("rekey-player");  // move their still-racing car over
+  Value e = effectOp("rekey-player");
   e.set("oldId", oldId.toValue());
   e.set("newId", from.toValue());
+  e.set("effects", ttp_live_rekey(sessionHandle, roomHandle, oldId, from));
   effects.push(std::move(e));
   pushPeerOp(effects, "clear-reconnect", oldId);
   pushPeerOp(effects, "clear-reconnect", from);
 }
 
-// _claimReconnect: the cross-device rejoin, claiming a dropped seat via the
-// HELLO's rejoinToken — an integer or nothing, see claim_plan/norm_index.
-// Answers the CLAIMED old seat (None when nothing was claimed): the hello walk
-// needs it, because the still-racing car is keyed to that seat until the shell
-// performs rekey-player.
-PeerId claimWalk(RoomFlow* flow, const Value* fromV, const PeerId& from, const Value& msg,
-                 Value& effects) {
+// A rejoinToken names a dropped seat. It must be an integer.
+PeerId claimedSeat(RoomFlow* flow, const Value* fromV, const PeerId& from, const Value& msg) {
   const Value* token = mfind(msg, "rejoinToken");
   // `hasOld`/`oldDisconnected` are asked speculatively, exactly as the shell
   // did: the plan needs them alongside the token it is about to normalize.
@@ -533,9 +530,7 @@ PeerId claimWalk(RoomFlow* flow, const Value* fromV, const PeerId& from, const V
   const ns::ClaimPlan plan =
       ns::claim_plan(fromNum, token, hasGuess && flow->has(oldId),
                      hasGuess && flow->isDisconnected(oldId));
-  if (!plan.claim) return PeerId::None();
-  rekeySeatWalk(flow, oldId, from, effects);
-  return oldId;
+  return plan.claim ? oldId : PeerId::None();
 }
 
 // A newcomer the seat cap refused takes over the OLDEST reserved seat — its car,
@@ -544,8 +539,8 @@ PeerId claimWalk(RoomFlow* flow, const Value* fromV, const PeerId& from, const V
 // one, so a cap-full room with a free socket always has a reserved seat to
 // give. A claim always wins: this runs only for a HELLO that claimed nothing.
 // The original owner returning later finds the room full, which the relay
-// tells them itself. Answers the taken seat, like claimWalk.
-PeerId takeoverWalk(RoomFlow* flow, const PeerId& from, Value& effects) {
+// tells them itself.
+PeerId takeoverSeat(RoomFlow* flow, const PeerId& from) {
   // Only a phone the seat cap refused: the cap is add_peer_plan's to decide.
   const ns::AddPeerPlan plan = ns::add_peer_plan(
       flow->has(from), static_cast<double>(flow->size()), protocol::MAX_PLAYERS, 0);
@@ -553,7 +548,6 @@ PeerId takeoverWalk(RoomFlow* flow, const PeerId& from, Value& effects) {
   for (const Value& p : flow->listValue().arr) {   // joinedAt order: oldest first
     const PeerId id = peerIdOf(p.find("peerIndex"));
     if (!flow->isDisconnected(id)) continue;
-    rekeySeatWalk(flow, id, from, effects);
     return id;
   }
   return PeerId::None();
@@ -1114,9 +1108,15 @@ const char* ttp_net_on_peer_message_json(int roomHandle, int sessionHandle,
       // A cross-device rejoin claims its dropped seat first, so the snapshot
       // published below reflects the restored identity (livery/car/host) — not
       // the throwaway placeholder slot the relay just handed this connection.
-      PeerId claimedOld = claimWalk(flow, &fromV, from, msg, effects);
+      PeerId claimedOld = claimedSeat(flow, &fromV, from, msg);
       // No claim, and the seat cap refused this phone: take a reserved seat.
-      if (claimedOld.isNull()) claimedOld = takeoverWalk(flow, from, effects);
+      if (claimedOld.isNull()) claimedOld = takeoverSeat(flow, from);
+      if (!claimedOld.isNull()) {
+        // A re-HELLO from an existing driver must never merge two live cars.
+        const Game* game = ttp_session_engine(sessionHandle);
+        if (!game || !game->hasCar(from))
+          rekeySeatWalk(roomHandle, sessionHandle, flow, claimedOld, from, effects);
+      }
       // A HELLO from a peer we never seated (the relay knows them, we don't —
       // e.g. this tab reloaded and missed their peer_joined): seat them now.
       // Whether the seat EXISTED is also what tells a rename from a first
@@ -1188,13 +1188,9 @@ const char* ttp_net_on_peer_message_json(int roomHandle, int sessionHandle,
       // (announce republishes it, and the relay replayed it right after
       // `joined`). welcome-item only relights the per-owner ITEM,
       // and only when the live race holds this seat's car — the predicate the
-      // shell used to answer through its inRace callback. On a cross-device
-      // claim the car is still keyed to the CLAIMED seat at this point (the
-      // shell performs rekey-player, already in this list, before
-      // welcome-item), so that spelling of "holds a car" counts too.
+      // shell used to answer through its inRace callback.
       const bool resetActions = strictEquals(orUndef(mfind(msg, "resetActions")), Value::Bool(true));
-      if (ttp_session_attach_controller(sessionHandle, from, resetActions) ||
-          (!claimedOld.isNull() && ttp_session_attach_controller(sessionHandle, claimedOld, resetActions)))
+      if (ttp_session_attach_controller(sessionHandle, from, resetActions))
         pushPeerOp(effects, "welcome-item", from);
       pushOp(effects, "announce");
       break;

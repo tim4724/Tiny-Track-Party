@@ -1107,19 +1107,38 @@ const char* ttp_race_forfeit_live_json(int sessionHandle, const char* peerIdJson
              wrapEffects(race::forfeitCar(removed, parse_scalar_id(peerIdJson))));
 }
 
+Value ttp_live_rekey(int sessionHandle, int roomHandle, const ScalarId& from, const ScalarId& to) {
+  const bool rekeyed = ttp_session_rekey(sessionHandle, from, to);
+  const bool hasSeries = ttp_gp_series(ttp_room_series(roomHandle)) != nullptr;
+  Value fx = Value::Arr();
+  executeAndSpell(roomHandle, race::rekeyCarPlayer(hasSeries, rekeyed, from, to), {}, fx);
+
+  // The published board outlives the car. Patch it in place, including a
+  // waiting player's row, so the reveal and the next-race deadline survive.
+  Value board = ttp_room_board_value(roomHandle);
+  const Value* order = board.find("order");
+  if (order && order->type == Value::ARR && from != to) {
+    Value rows = Value::Arr();
+    for (const Value& row : order->arr) {
+      const auto id = idOf(row.find("playerId"));
+      // The receiver may already have a "Next race" placeholder. Its
+      // waiting seat was removed by RoomFlow::rekey along with that ID.
+      if (id == to && json::truthy(row.find("joining"))) continue;
+      rows.push(row);
+      if (id == from) rows.arr.back().set("playerId", to.toValue());
+    }
+    board.set("order", std::move(rows));
+    if (idOf(board.find("hostPeerIndex")) == from) board.set("hostPeerIndex", to.toValue());
+    ttp_room_store_board(roomHandle, std::move(board));
+  }
+  return fx;
+}
+
 const char* ttp_race_rekey_live_json(int sessionHandle, int roomHandle,
                                      const char* oldIdJson, const char* newIdJson) {
-  const bool rekeyed = ttp_rekey_car(sessionHandle, oldIdJson, newIdJson) != 0;
-  const bool hasSeries = ttp_gp_series(ttp_room_series(roomHandle)) != nullptr;
-  race::Effects es = race::rekeyCarPlayer(hasSeries, rekeyed,
-                                          parse_scalar_id(oldIdJson),
-                                          parse_scalar_id(newIdJson));
-  // Banked points follow the PLAYER and the retained field rows follow the
-  // seat — both executed here (series-rekey / rekey-field never reach a shell).
-  Value fx = Value::Arr();
-  executeAndSpell(roomHandle, es, {}, fx);
   Value v = Value::Obj();
-  v.set("effects", std::move(fx));
+  v.set("effects", ttp_live_rekey(sessionHandle, roomHandle,
+                                  parse_scalar_id(oldIdJson), parse_scalar_id(newIdJson)));
   return put(g_bufRekey, v);
 }
 

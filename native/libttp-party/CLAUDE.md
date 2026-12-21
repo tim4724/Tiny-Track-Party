@@ -76,13 +76,18 @@ LEAVE message (a user decision). In the lobby the seat is freed; anywhere else
 it stays reserved, car and reconnect QR included, until the room is back in the
 lobby — a whole cup included.
 
-**A newcomer to a full room takes over a reserved seat** (`takeoverWalk`, a
+**A newcomer to a full room takes over a reserved seat** (`takeoverSeat`, a
 user decision). Reserved seats count against the four-seat cap, but
 Party-Sockets' cap counts LIVE sockets, so a dropped racer frees a socket the
 relay will hand to anyone. That newcomer's HELLO takes the oldest reserved seat
 — car, cell and cup points, through the same seat move as a `?claim=` — instead
 of sitting seatless with no answer. A claim always wins. The original owner
 coming back later finds the room full, which the relay tells them itself.
+
+The HELLO walk moves the seat, car, field, points and stored standings
+together before roster observers run. Auto-pause can end the race if it
+finds a new roster with the old car IDs. The shell performs only the scene
+and audio effects nested in `rekey-player`.
 
 That is a decision with a known cost, not an oversight. The display used to run a
 3 s silence window budgeted against the phone's 1 Hz ping, and it was given up

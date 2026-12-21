@@ -106,10 +106,12 @@ private val EASE_IN_OUT = CubicBezierEasing(0.42f, 0f, 0.58f, 1f)
 @Composable
 fun ResultsScreen(state: GameState, game: GameCoordinator) {
     val results = state.results ?: return
-    var cup by remember(results) { mutableStateOf(false) }
-    val phaseAlpha = remember(results) { Animatable(1f) }
-    val tally = remember(results) { Animatable(0f) }
-    val fill = remember(results) { mutableIntStateOf(0) }
+    // The overlay lives for one board. A rejoin can update its labels
+    // without restarting the reveal or delaying the next race.
+    var cup by remember { mutableStateOf(false) }
+    val phaseAlpha = remember { Animatable(1f) }
+    val tally = remember { Animatable(0f) }
+    val fill = remember { mutableIntStateOf(0) }
 
     DisposableEffect(Unit) {
         onDispose { PitArt.release(PitArt.Kind.FEATURE, PitArt.Kind.CAR, PitArt.Kind.CAR_RIGHT, PitArt.Kind.TROPHY) }
@@ -122,7 +124,7 @@ fun ResultsScreen(state: GameState, game: GameCoordinator) {
         ?.takeIf { id -> state.cups.any { it.id == id } && results.listRows.any { it.medal == 1 && !it.ai } }
         ?.let { PitArt.trophy(it) }
 
-    LaunchedEffect(results) {
+    LaunchedEffect(Unit) {
         if (!results.twoPhase) return@LaunchedEffect
         // Asked for now, so the second beat's pictures are decoded when it cuts in.
         results.next?.trackId?.let { PitArt.bitmap(PitArt.trackFeature(it)) }

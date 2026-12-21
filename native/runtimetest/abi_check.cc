@@ -1515,6 +1515,19 @@ void seatTakeover() {
   ttp_room_events_json(h);
   check(flow->size() == 4, "premise: four seats, two of them reserved");
 
+  // A phone already driving a car can scan another seat's QR and reuse
+  // its own relay ID. That re-HELLO must leave both cars and seats intact.
+  const int session = ttp_session_begin("tidepool", 7u, 3, nullptr);
+  ttp_add_human(session, "1", nullptr);
+  ttp_add_human(session, "2", nullptr);
+  ttp_session_start(session, -1);
+  const auto collision = parseOrNull(ttp_net_on_peer_message_json(
+      h, session, "1", R"({"type":"hello","rejoinToken":2})", 0, 90), "already driving");
+  check(!rekeyed(collision, 2, 1) && flow->has(PeerId::Num(1)) && flow->has(PeerId::Num(2))
+            && flow->isDisconnected(PeerId::Num(2)) && ttp_has_car(session, "1") && ttp_has_car(session, "2"),
+        "a driver cannot merge another reserved car into their own seat");
+  ttp_dispose(session);
+
   // A newcomer while every seat is taken: no seat on join...
   join(5);
   check(!flow->has(PeerId::Num(5)), "the cap refuses the newcomer a seat of its own");
@@ -1581,7 +1594,13 @@ void reconnectActions() {
     if (claim) ttp_net_on_protocol_json(room, "peer_left", R"({"index":1})", 20);
     ttp_net_on_peer_message_json(room, sess, seat,
         R"({"type":"hello","resetActions":true,"rejoinToken":1})", 0, 30);
-    if (claim) check(ttp_rekey_car(sess, "1", seat), "move the claimed car");
+    if (claim) {
+      check(ttp_has_car(sess, seat) && !ttp_has_car(sess, "1"),
+            "the claimed car has moved before the roster event is drained");
+      const auto decision = ttp_live_auto_pause_decision(sess, room, 0);
+      check(json::str_field(decision, "action") == "set" && !json::truthy(decision.find("autoPaused")),
+            "reclaiming the only car keeps the race and unfreezes it");
+    }
     const int actions = 4 | 16;  // CONTROL u and d
     ttp_process_input(sess, seat, actions, 0, 0, 0, 0, 0);
     check(!car.wantUse && !car.wantDrift, "the zeroed controller generated no press");
@@ -3527,7 +3546,7 @@ struct ShellTwin {
   }
 
   // Net.js _claimReconnect
-  void claim(double from, const Value& hello, double /*now*/) {
+  void claim(double from, const Value& hello, int sessionHandle) {
     const Value* token = hello.find("rejoinToken");
     double guess = 0;
     const bool hasGuess = ns::norm_index(token, &guess);
@@ -3542,6 +3561,17 @@ struct ShellTwin {
     Value e = bareEffect("rekey-player");
     e.set("oldId", Value::Num(oldId));
     e.set("newId", Value::Num(from));
+    Value effects = Value::Arr();
+    if (ttp_has_car(sessionHandle, canonical_stringify(Value::Num(from)).c_str())) {
+      Value scene = bareEffect("rekey-scene-car");
+      scene.set("oldId", Value::Num(oldId));
+      scene.set("newId", Value::Num(from));
+      effects.push(std::move(scene));
+      Value audio = bareEffect("stop-car-audio");
+      audio.set("id", Value::Num(oldId));
+      effects.push(std::move(audio));
+    }
+    e.set("effects", std::move(effects));
     expected.push(std::move(e));
     expected.push(peerEffect("clear-reconnect", oldId));
     expected.push(peerEffect("clear-reconnect", from));
@@ -3551,7 +3581,7 @@ struct ShellTwin {
   // callback exactly as the walk reads it.
   void hello(double from, const Value& msg, int sessionHandle, double now) {
     seen(from, now);
-    claim(from, msg, now);
+    claim(from, msg, sessionHandle);
     const PeerId p = PeerId::Num(from);
     const std::string pj = canonical_stringify(Value::Num(from));
     const bool seated = flow->has(p);
@@ -4290,17 +4320,18 @@ void netWalksMatchMultiCallPath() {
     // The cross-device claim: seat 1 (dropped, car-holding) reclaimed from a
     // fresh connection as peer 7. welcome-item fires — the live race holds the
     // rekeyed car — and the twin's inRace callback agrees through ttp_has_car.
-    // rejoinToken is an INTEGER or it is nothing (session.h). Spelled "1" this
-    // scenario claims no seat, walk and twin agree on that, and the ttp_rekey_car
-    // below then moves a car whose seat never moved — a gate that passes while
-    // exercising none of what it names.
-    const char* claimHello = "{\"type\":\"hello\",\"name\":\"Zephyr\",\"rejoinToken\":1}";
+    const char* claimHello = R"({"type":"hello","name":"Mira","rejoinToken":1})";
+    ttp_room_store_field(walkRoom, parseOrNull(R"([{"peerIndex":1,"name":"Zephyr"}])", "field"));
+    ttp_room_store_board(walkRoom, parseOrNull(
+        R"({"settled":true,"order":[{"playerId":1,"name":"Zephyr","points":15},{"playerId":7,"joining":true}]})", "board"));
     Value cw = walkPeerMsg(7, claimHello, sess, 9200);
-    // The walk rekeys the ROOM seat; the car moves under the shell's
-    // rekey-player effect, so move it here before comparing welcome-item.
-    ttp_rekey_car(sess, "1", "7");
+    check(ttp_has_car(sess, "7") && !ttp_has_car(sess, "1"), "the HELLO transferred the car");
+    check(canonical_stringify(ttp_room_field_value(walkRoom)) == R"([{"name":"Mira","peerIndex":7}])",
+          "the claimed seat's new name reaches the next results");
     twin.reset();
     twin.hello(7, parseOrNull(claimHello, "claim hello"), sess, 9200);
+    ttp_room_store_board(twin.room, parseOrNull(
+        R"({"settled":true,"order":[{"playerId":7,"name":"Mira","points":15}]})", "inherited board"));
     sameEffects(cw, twin, "claim/rekey");
     sameRooms(walkRoom, twin, "claim/rekey");
 

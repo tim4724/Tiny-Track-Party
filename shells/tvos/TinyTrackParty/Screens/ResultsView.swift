@@ -40,6 +40,8 @@ struct RaceResultsView: View {
     /// The field as it finished: a player who leaves or changes phones under the board
     /// keeps their car on it.
     @State private var cars: [String: Int]
+    /// A replacement phone's new row ID can arrive after this board opened.
+    private let currentCars: [String: Int]
 
     /// Mid-cup: chain into the next race with no lobby step.
     private let onNextRace: () -> Void
@@ -62,6 +64,7 @@ struct RaceResultsView: View {
         hold = state.boardHold
         models = game.proto.carModels
         _cars = State(initialValue: state.carIndexes)
+        currentCars = state.carIndexes
         onNextRace = { game.advanceSeriesRace() }
         onNewGame = { game.returnToLobby() }
         onSettled = { game.settleStandings() }
@@ -107,7 +110,9 @@ struct RaceResultsView: View {
         // A default is only looked up when something re-renders, and with Reduce Motion
         // nothing here moves: without this the button got the remote most of a second late.
         .onAppear { focus = .primary }
-        .task(id: view) { await runPhases() }
+        // The overlay lives for one board. Renaming a driver during the
+        // reveal must leave its phase and next-race deadline alone.
+        .task { await runPhases() }
         .onDisappear { PitArt.releaseBoards() }
     }
 
@@ -253,7 +258,8 @@ struct RaceResultsView: View {
 
     /// A row's car, or nil for one nobody can name: the second step's faces right.
     private func stillPath(_ row: GameState.ResultsView.Row) -> String? {
-        guard let index = cars[row.id], let model = models[safe: index % models.count] else { return nil }
+        guard let index = cars[row.id] ?? currentCars[row.id],
+              let model = models[safe: index % models.count] else { return nil }
         return "pit-pass/\(model)\(row.medal == 2 ? "-right" : "").webp"
     }
 

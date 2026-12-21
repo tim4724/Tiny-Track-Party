@@ -19,7 +19,7 @@
 // on purpose. scripts/wire-mutate-js.mjs proves this file still enforces them.
 //
 // It is deliberately NOT tests/e2e/relay-server.js. That stub is a permissive
-// pipe: it accepts anything, never frees a slot, never times out, never errors on
+// pipe: it accepts anything, never times out, never errors on
 // a bad target, and can therefore never mint the frames that break a real party.
 // Everything it cannot do is modelled here:
 //

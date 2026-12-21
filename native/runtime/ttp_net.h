@@ -241,7 +241,8 @@ TTP_ABI const char* ttp_net_controller_action(int roomHandle, int sessionHandle,
  *                                            ({peerIndex,name,colorIndex}; the
  *                                            shell adds the claim URL — D3)
  *   clear-reconnect {peerIndex}              drop that seat's card
- *   rekey-player {oldId,newId}               the onPlayerRekey callback
+ *   rekey-player {oldId,newId,effects}       perform the nested race effects
+ *                                            (the seat and car already moved)
  *   player-renamed {peerIndex,name}          the onPlayerRenamed callback
  *   welcome-item {peerIndex}                 relight the rejoiner's held ITEM
  *                                            (emitted only when the live race

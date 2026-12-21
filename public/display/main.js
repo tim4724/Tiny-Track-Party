@@ -19,7 +19,7 @@ import { RaceAudio } from './Audio.js';
 import { bootEngine, trackEntry, progressChooser } from './boot.js';
 // The two race-screen overlays, painting model answers; the gallery previews
 // drive these same functions so a preview cannot drift from live play.
-import { showCountdownBanner, renderResults, hideResults, showPauseTrack } from './raceOverlays.js';
+import { showCountdownBanner, renderResults, hideResults, updateResultDriver, showPauseTrack } from './raceOverlays.js';
 // The lobby's 3D backdrop: reveal + the track→track crossfade state machine.
 import { setBackdrop3D, crossfadeBackdrop, dissolveInto, prepareUnderResults } from './backdrop.js';
 // TV-surface furniture with no stake in the race: the auto-hiding chrome, the
@@ -729,7 +729,10 @@ const net = new DisplayNet({
   onRosterChange: renderRoster,
   onReconnectChange: renderReconnect,   // dropped seats awaiting a rejoin → QR cards
   onLinkChange: renderLink,             // the display's OWN link → the connection overlay
-  onPlayerRekey: rekeyCarPlayer,        // cross-device rejoin: move their car to the new slot
+  onPlayerRekey: ({ oldId, newId, effects }) => {
+    perform(effects);
+    updateResultDriver(oldId, newId);
+  },
   onPlayerRenamed: renamePlayer,        // live rename: move the copies a race froze
   // The live race itself, as a native handle: the party layer works out its own
   // participant order (cars + dropped seats), each seat's inRace flag AND the
@@ -834,28 +837,16 @@ function refreshAutoPause() {
 }
 net.flow.on('rosterchange', refreshAutoPause);
 
-// A dropped player reconnected on a different device (new peerIndex): move their
-// still-racing car — engine, render entry and results identity — onto the new
-// slot so that phone drives it and the camera keeps following the same car.
-function rekeyCarPlayer(oldId, newId) {
-  // The session rekey happens inside the walk (before the series-rekey effect
-  // it emits — safe: the two are independent wasm handles with no cross-reads,
-  // and the corpus pins the order of the EFFECTS, never the query).
-  perform(flow.rekeyCarPlayer(session ? session.h : 0, net.flow.handle,
-                              oldId, newId).effects);
-}
-
 // A seated player renamed themselves. The lobby needs nothing — its seat grid is
 // re-read off the room handle on the same _announce that delivered this — and a
 // RACE's two frozen copies of the name are both repaired inside the walk now:
 // the room-retained field row every later board composes from, and the ROWS of
 // the board already out (patched, not recomposed, so the re-push differs in the
 // name and nothing else — and the walk's own `announce` is what republishes it).
-// What is left on this side is the one copy no handle knows about: the cell chip
-// Stage wrote when the car was added. A no-op for a seat with no car, since a
-// late joiner is in neither.
+// Refresh the cell chip and any results already on screen.
 function renamePlayer(peerIndex, name) {
   scene.setCarName(peerIndex, name);
+  updateResultDriver(peerIndex, peerIndex, name);
 }
 
 // Every race runs a full grid: seats no human took are filled by AI ("CPU")

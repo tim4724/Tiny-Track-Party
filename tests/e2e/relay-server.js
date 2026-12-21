@@ -20,8 +20,8 @@
 //   relay  → client: error       { message }   // 'Room not found' / 'Room is full'
 //
 // Slot semantics mirror the real relay: indices are keyed by clientId, stable
-// for the room's lifetime and never reassigned; maxClients caps SLOTS (so a
-// dropped player's seat still counts); a second connection with the same
+// for the room's lifetime and never reassigned. maxClients caps live sockets,
+// so a dropped player's seat can be reclaimed from another phone. A second connection with the same
 // clientId takes the slot and the old socket is evicted with close code 4000
 // (PartyConnection surfaces that as "replaced"). close_room mirrors the real
 // relay's room teardown: the room is deleted and every member socket closed
@@ -52,13 +52,13 @@ function newCode() {
 }
 
 // GET /room/:code as the real relay answers the controller's room check: 404
-// for an unknown code, else occupancy, CORS-open. `clients` counts slots, the
+// for an unknown code, else occupancy, CORS-open. `clients` counts sockets, the
 // same cap this stub's join enforces.
 const server = http.createServer((req, res) => {
   const m = /^\/room\/([^/?]+)/.exec(req.url || '');
   const r = m && rooms.get(decodeURIComponent(m[1]));
   res.writeHead(r ? 200 : 404, { 'Content-Type': 'application/json', 'Access-Control-Allow-Origin': '*' });
-  res.end(JSON.stringify(r ? { clients: r.slots.size, maxClients: r.maxClients } : { error: 'Room not found' }));
+  res.end(JSON.stringify(r ? { clients: r.sockets.size, maxClients: r.maxClients } : { error: 'Room not found' }));
 });
 const wss = new WebSocketServer({ server });
 server.listen(PORT, '127.0.0.1', () => {
@@ -98,8 +98,11 @@ wss.on('connection', (ws) => {
       if (!r) { send(ws, { type: 'error', message: 'Room not found' }); return; }
       const clientId = String(msg.clientId);
       let idx = r.slots.get(clientId);
+      if (!r.sockets.has(idx) && r.sockets.size >= r.maxClients) {
+        send(ws, { type: 'error', message: 'Room is full' });
+        return;
+      }
       if (idx == null) {
-        if (r.slots.size >= r.maxClients) { send(ws, { type: 'error', message: 'Room is full' }); return; }
         idx = r.nextIndex++;
         r.slots.set(clientId, idx);
       }

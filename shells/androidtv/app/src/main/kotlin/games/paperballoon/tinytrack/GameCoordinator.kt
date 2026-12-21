@@ -938,14 +938,6 @@ class GameCoordinator(
     fun forfeit(id: EngineId) =
         run(TtpJson.obj(Ttp.ttp_race_forfeit_live_json(sessionHandle, TtpJson.arg(id.json))))
 
-    /**
-     * A dropped player came back on a different device. The session rekey, the
-     * banked cup points (they follow the PLAYER) and the room-retained field row
-     * all move inside the walk; what comes back is only the scene op.
-     */
-    fun rekey(old: EngineId, new: EngineId) = run(TtpJson.obj(Ttp.ttp_race_rekey_live_json(
-        sessionHandle, net.roomHandle, TtpJson.arg(old.json), TtpJson.arg(new.json))))
-
     /** The connection overlay's RECONNECT button. */
     fun reconnectLink() = net.reconnect()
 
@@ -1008,7 +1000,10 @@ class GameCoordinator(
             if (sessionHandle != 0) forfeit(id)
             refreshLobby()
         }
-        net.onPlayerRekey = { old, new -> rekey(old, new) }
+        net.onPlayerRekey = { effects ->
+            run(effects)
+            if (state.boardUp) showResults()
+        }
         net.onPlayerRenamed = { id, name -> renamePlayer(id, name) }
         net.onReconnectSeats = { seats -> applyReconnectCards(seats) }
         net.onTrackChange = { id ->
@@ -1888,13 +1883,14 @@ class GameCoordinator(
      * repaired inside the rename walk now — the room-retained field row every
      * later board composes from, and the ROWS of the board already out (patched,
      * not recomposed, so the re-push differs in the name and nothing else; the
-     * walk's own `announce` republishes it). What is left here is the one copy no
-     * handle knows about: the cell chip.
+     * walk's own `announce` republishes it). Refresh the chip and any board
+     * already on screen from that same result.
      *
      * The name tag over the car follows through [sceneCars]' setter.
      */
     private fun renamePlayer(id: EngineId, name: String) {
         sceneCars = sceneCars.map { if (it.id == id) it.copy(name = name) else it }
+        if (state.boardUp) showResults()
     }
 
     fun itemPickup(id: EngineId) {

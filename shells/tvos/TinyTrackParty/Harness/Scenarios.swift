@@ -477,9 +477,19 @@ enum Scenarios {
             // Rename the final seat so the test can distinguish a fresh HUD
             // from the still-visible pre-reconnect lap and rank.
             guard let car = game.sceneCars.first(where: \.cell) else { return }
-            game.rekey(car.id, .number(10))
-            game.rekey(.number(10), .number(11))
-            game.renamePlayer(.number(11), "Rejoined")
+            // This scenario has no relay. Give the production performer the
+            // same nested race effects the HELLO walk normally supplies.
+            func rekey(_ old: EngineIdentity, _ new: EngineIdentity) {
+                var effect = TTP.obj(ttp_race_rekey_live_json(
+                    game.sessionHandle, game.net.roomHandle, old.json, new.json))
+                effect["op"] = "rekey-player"
+                effect["oldId"] = old.numericOrString
+                effect["newId"] = new.numericOrString
+                game.net.performNetEffect(effect)
+            }
+            rekey(car.id, .number(10))
+            rekey(.number(10), .number(11))
+            game.net.performNetEffect(["op": "player-renamed", "peerIndex": 11, "name": "Rejoined"])
         case "paused", "paused-1p", "paused-3p":
             // The pause goes up AFTER the hold: raised at stand-up it stopped the
             // race before the card's moment, so the hold was never reached.

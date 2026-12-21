@@ -132,6 +132,7 @@ let phaseTimer = null;
 let countTimer = null;
 let cancelFill = null;
 let settledCb = null;
+let presented = null;
 
 // Capture the field at the flag. The settled callback prepares the next
 // circuit mid-cup or tells the phones the winner has been revealed.
@@ -145,6 +146,7 @@ export function renderResults(view, colors, onSettled, { cars, track, cup, nextT
   const end = performance.now() + (view.next?.secs || 0) * 1000;
   const v = { ...view, models, track, cup, nextArt, remainingMs: remainingMs ?? (() => end - performance.now()) };
   cancelPhases();
+  presented = v;
   settledCb = onSettled || null;
   const root = el('results');
   root.classList.remove('is-podium', 'is-crowded');
@@ -159,7 +161,41 @@ export function renderResults(view, colors, onSettled, { cars, track, cup, nextT
 // during phase 1 repaints itself over whatever replaced it.
 export function hideResults() {
   cancelPhases();
+  presented = null;
   el('results').classList.add('hidden');
+}
+
+// Keep the already-painted labels and the pending second phase in step with
+// the engine. Replaying renderResults here would restart the tally and fill.
+export function updateResultDriver(id, nextId, name) {
+  if (!presented) return;
+  const key = String(id);
+  if (nextId !== id) {
+    if (presented.models.has(key)) {
+      presented.models.set(String(nextId), presented.models.get(key));
+      presented.models.delete(key);
+    }
+    // The claimant's former waiting seat is gone. Retire its placeholder
+    // before assigning the same ID to the row that earned the points.
+    for (const phase of ['raceRows', 'listRows']) {
+      if (presented[phase]) presented[phase] = presented[phase].filter(row => row.playerId !== nextId);
+    }
+    const list = el('results-list');
+    for (const li of [...list.children]) if (li.dataset.pid === String(nextId)) li.remove();
+    list.style.setProperty('--result-rows', Math.max(1, list.childElementCount));
+  }
+  for (const rows of [presented.raceRows, presented.listRows]) {
+    for (const row of rows || []) {
+      if (row.playerId !== id) continue;
+      row.playerId = nextId;
+      if (name != null) row.name = name;
+    }
+  }
+  for (const node of el('results').querySelectorAll('[data-pid]')) {
+    if (node.dataset.pid !== key) continue;
+    node.dataset.pid = String(nextId);
+    if (name != null) (node.querySelector('.res-name') || node).textContent = name;
+  }
 }
 
 function cancelPhases() {
@@ -201,10 +237,11 @@ function appendCar(target, v, row) {
 }
 
 // Keep the result readable even when the name needs an ellipsis.
-function showWinner(target, name) {
+function showWinner(target, row) {
   const driver = document.createElement('span');
   driver.className = 'winner-name';
-  driver.textContent = name;
+  driver.dataset.pid = String(row.playerId);
+  driver.textContent = row.name;
   target.replaceChildren(driver, ' wins!');
 }
 
@@ -215,7 +252,7 @@ function feature(v, rows, title) {
   if (!first) return;
   if (title === 'cup_champs') {
     const champion = rows.find(row => row.medal === 1);
-    if (champion) showWinner(box, champion.name);
+    if (champion) showWinner(box, champion);
     return;
   }
   const standings = title === 'standings';
@@ -224,7 +261,7 @@ function feature(v, rows, title) {
   else appendCar(box, v, first);
   if (!standings && first.finished) {
     const winner = document.createElement('strong');
-    showWinner(winner, first.name);
+    showWinner(winner, first);
     box.append(winner);
   }
 }

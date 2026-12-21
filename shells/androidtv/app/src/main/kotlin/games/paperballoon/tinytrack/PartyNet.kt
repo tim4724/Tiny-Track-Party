@@ -149,11 +149,8 @@ class PartyNet(
     /** A seat left the roster for good (the drained `playerleave` event): forfeit its car. */
     var onPlayerLeave: ((EngineId) -> Unit)? = null
 
-    /**
-     * The `rekey-player` effect: a dropped player came back on a DIFFERENT device.
-     * Move their still-racing car onto the new slot.
-     */
-    var onPlayerRekey: ((EngineId, EngineId) -> Unit)? = null
+    /** The engine has moved the car. Apply its scene and audio effects. */
+    var onPlayerRekey: ((JSONObject) -> Unit)? = null
 
     /**
      * The set of dropped seats offering a reconnect QR, in the order they dropped.
@@ -866,11 +863,7 @@ class PartyNet(
                 }
             }
 
-            "rekey-player" -> {
-                val old = EngineId.from(e.opt("oldId"))
-                val new = EngineId.from(e.opt("newId"))
-                if (old != null && new != null) onPlayerRekey?.invoke(old, new)
-            }
+            "rekey-player" -> onPlayerRekey?.invoke(e)
 
             "player-renamed" -> {
                 val id = EngineId.from(e.opt("peerIndex"))
