@@ -357,7 +357,7 @@ class PartyNet(
         // used to spell this eleven lines above the call that asks C++ for it.
         val code = roomCode
         val url = if (code == null) proto.relayUrl else TtpJson.strOrEmpty(
-            Ttp.ttp_framing_pin_url(TtpJson.arg(proto.relayUrl), TtpJson.arg(code),
+            Ttp.ttp_net_dial_url(TtpJson.arg(proto.relayUrl), TtpJson.arg(code),
                 TtpJson.arg(instance ?: ""))
         )
         if (url.isEmpty()) return
@@ -459,7 +459,7 @@ class PartyNet(
         // sees of that is the ticket's "Loading…" and the link overlay.
         if (type == "error") Log.w(TAG, "relay: ${msg.optString("message")}")
         walk(TtpJson.strOrEmpty(Ttp.ttp_net_on_protocol_json(
-            roomHandle, TtpJson.arg(type), TtpJson.arg(msg.toString()), nowMs())))
+            roomHandle, sessionHandle(), TtpJson.arg(type), TtpJson.arg(msg.toString()), nowMs())))
     }
 
     /**
@@ -788,10 +788,11 @@ class PartyNet(
 
             // The advertised room is gone: the join ticket comes down NOW, not when
             // the replacement warms, or its QR stays scannable for as long as the
-            // fresh create takes.
+            // fresh create takes. `keep` moves a live race into the new room with its
+            // seats, so nothing is gone but the code (`set-link` took that down).
             "connect-fresh" -> {
                 connect()
-                onRoomGone?.invoke()
+                if (!e.optBoolean("keep")) onRoomGone?.invoke()
             }
 
             "fail-attempt" -> failAttempt()

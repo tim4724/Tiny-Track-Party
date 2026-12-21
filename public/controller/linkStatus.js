@@ -77,7 +77,13 @@ export function linkCopy(state, info) {
     case 'error': {
       // On a refused REJOIN the name screen is hidden. main.js presents
       // the overlay only to someone already on an in-room screen.
-      if (info === 'Room not found') return linkCopy('room_closed');
+      // The relay lost the room under a player: the race may be waiting in a new one.
+      if (info === 'Room not found') {
+        return {
+          status: linkCopy('room_closed').status,
+          conn: { title: 'Connection lost', msg: 'Scan the QR on the big screen to get back in.', retry: false, leave: true }
+        };
+      }
       const status = friendlyRelayError(info);
       const conn = info === 'Room is full'
         ? { title: 'Room is full', msg: status, retry: true, leave: true } : null;

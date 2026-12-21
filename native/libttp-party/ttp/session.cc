@@ -1,5 +1,6 @@
 #include "ttp/session.h"
 
+#include <algorithm>
 #include <cmath>
 #include <set>
 
@@ -187,6 +188,12 @@ std::string claim_url(const std::string& url, double peerIndex) {
          framing::encode_uri_component(js_number_to_string(peerIndex)) + frag;
 }
 
+std::string dial_url(const std::string& relay, const std::string& room,
+                     const std::string& instance) {
+  if (instance.empty()) return relay + "/" + framing::encode_uri_component(room);
+  return framing::pin_instance_url(relay, room, instance);
+}
+
 bool controller_url_template(const std::string& base, const std::string& platform,
                              std::string* out) {
   size_t end = base.size();
@@ -365,6 +372,12 @@ bool link_overlay(LinkState link, const std::string& screen, std::size_t seats) 
 
 bool keep_room_on_background(bool inRoom, bool anyConnected) {
   return inRoom && anyConnected;
+}
+
+double moved_seat_id(const std::vector<double>& taken) {
+  double id = MOVED_SEAT_BASE;
+  while (std::find(taken.begin(), taken.end(), id) != taken.end()) id++;
+  return id;
 }
 
 bool keep_screen_awake(std::size_t seats) {

@@ -35,6 +35,7 @@ export async function init() {
     configure: c('ttp_net_configure', 'number', ['string']),
     effectOps: c('ttp_net_effect_ops_json', 'string', []),
     lobbyFrame: c('ttp_net_lobby_frame', 'string', ['number', 'number', 'string']),
+    dialUrl: c('ttp_net_dial_url', 'string', ['string', 'string', 'string']),
     joinUrl: c('ttp_net_join_url', 'string', ['string', 'string', 'string', 'string']),
     claimUrl: c('ttp_net_claim_url', 'string', ['string', 'number']),
     controllerUrlTemplate: c('ttp_net_controller_url_template', 'string', ['string', 'string']),
@@ -44,7 +45,7 @@ export async function init() {
     restoreRoom: c('ttp_net_restore_room', null, ['number', 'string', 'string']),
     onOpen: c('ttp_net_on_open_json', 'string', ['number']),
     createTimeout: c('ttp_net_create_timeout_json', 'string', ['number']),
-    onProtocol: c('ttp_net_on_protocol_json', 'string', ['number', 'string', 'string', 'number']),
+    onProtocol: c('ttp_net_on_protocol_json', 'string', ['number', 'number', 'string', 'string', 'number']),
     onClose: c('ttp_net_on_close_json', 'string',
       ['number', 'number', 'number', 'number', 'number']),
     reconnect: c('ttp_net_reconnect_json', 'string', ['number']),
@@ -119,6 +120,9 @@ export const CP_PLATFORM = 'web';
 export function joinUrl(base, room, instance) {
   return fn.joinUrl(base, room, instance == null ? '' : instance, CP_PLATFORM);
 }
+export function dialUrl(relay, room, instance) {
+  return fn.dialUrl(relay, room, instance || '');
+}
 export function claimUrl(url, peerIndex) {
   return fn.claimUrl(url, peerIndex);
 }
@@ -148,8 +152,8 @@ export function restoreRoom(roomHandle, code, instance) {
 }
 export function onOpen(roomHandle) { return fn.onOpen(roomHandle | 0); }
 export function createTimeout(roomHandle) { return fn.createTimeout(roomHandle | 0); }
-export function onProtocol(roomHandle, type, msg, nowMs) {
-  return fn.onProtocol(roomHandle | 0, type || '', J(msg || {}), nowMs);
+export function onProtocol(roomHandle, sessionHandle, type, msg, nowMs) {
+  return fn.onProtocol(roomHandle | 0, sessionHandle | 0, type || '', J(msg || {}), nowMs);
 }
 // The kit's own counters go in verbatim (attempt, max); the walk answers what
 // the viewer sees off them. A missing counter is 0, never NaN — a NaN would

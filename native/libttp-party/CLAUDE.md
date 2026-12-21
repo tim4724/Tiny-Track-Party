@@ -149,6 +149,28 @@ DROPPED late joiner as waiting and list a ghost as a joining row. That unfiltere
 kit semantics is pinned by the frozen corpus — adding a connected filter turns
 `roomflow` red. **Fix the SET, never the C++.**
 
+## A room the relay lost
+
+**A live race outlives its room** (`move_to_fresh_room`, a user decision). A relay
+restart takes the room with no 4001, so the display's rejoin is refused. Mid-game
+the walk keeps the race, the cup and every seat, opens a fresh room and puts up a
+new rejoin QR per seat. A lobby has nothing to move: its seats go and its own QR
+shows the new code.
+
+**A moved seat waits under an id the relay cannot hand out** (`MOVED_SEAT_BASE`).
+Indices start from 1 again in the new room, so a seat left under its old one would
+go to whichever phone joined first.
+
+**A phone is known by the seat it held before**, not only by a claim: its HELLO
+names its last room and index (`lastSeat`), which is what a join off the launcher's
+nearby card or a typed code has to offer. A claim wins over it, and it wins over a
+takeover.
+
+Everyone has to notice and scan at once, so the abandoned-race grace starts
+`MOVED_ROOM_HOLD_MS` late. And the display drops its shard pin once a redial of it
+fails: a machine that is restarting refuses its pin for as long as it is gone,
+while any other answers for the room code.
+
 ## Room teardown
 
 When the room dies — host close, or the relay's hostless grace after the display
@@ -172,11 +194,12 @@ time anything out, and phones wait on "waiting for the big screen" (which is
 also what a joined phone makes of the relay's "Target peer not found" while slot
 0 is vacant). An empty room ends as the web's does, because the relay deletes a
 memberless room the moment our socket goes. A room that died while we were away
-answers the rejoin with an error, and the error walk ends that party like a
-4001: forget, expire every seat, dial fresh. Ending the party on purpose is the
-shell's own road (Android's BACK sends `close_room` before the system takes the
-press). A process killed while away regathers its phones into the lobby through
-the room file; the race lived in memory and is not persisted.
+answers the rejoin with an error, and that party ends like a 4001 rather than
+moving, since nobody was watching the race: forget, expire every seat, dial
+fresh. Ending the party on purpose is the shell's own road (Android's BACK sends
+`close_room` before the system takes the press). A process killed while away
+regathers its phones into the lobby through the room file; the race lived in
+memory and is not persisted.
 
 ## protocol.h
 

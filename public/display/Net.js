@@ -18,9 +18,6 @@ import { GameNet } from '../shared/GameNet.js';
 // recorded from; the walks are gated by abi_check's netWalksMatchMultiCallPath
 // against the fine-grained exports this file used to sequence by hand.
 import * as session from './NativeSessionModel.js';
-// The sharded dial URL, from the same encoder party.pinInstance calls. This file
-// used to build that string by hand eleven lines above asking C++ for it.
-import { pinUrl } from './NativePartyConnection.js';
 import { buildQRMatrix } from '../shared/qr.js';
 
 const { RELAY_URL, LIVENESS } = window;
@@ -90,7 +87,7 @@ const NET_PERFORMERS = {
   },
   'join-room': (n, e) => n.party.join(e.room),
   'create-room': (n, e) => n.party.create(e.maxClients, n._controllerUrlTemplate()),
-  'pin-instance': (n, e) => n.party.pinInstance(RELAY_URL, e.room, e.instance),
+  'pin-instance': (n, e) => { n.party.relayUrl = session.dialUrl(RELAY_URL, e.room, e.instance); },
   'save-room': (n, e) => {
     n.roomCode = e.room;
     n.instance = e.instance;
@@ -109,6 +106,8 @@ const NET_PERFORMERS = {
     if (!n._livenessTimer) n._livenessTimer = setInterval(() => n._livenessTick(), LIVENESS_TICK_MS);
   },
   'reset-reconnect-count': (n) => n.party.resetReconnectCount(),
+  // `keep` is no concern of this shell: a race ends here through the playerleave
+  // of its expired seats, and a kept one's seats never leave.
   'connect-fresh': (n) => n._connect(),
   'fail-attempt': (n) => n.party.failAttempt(),
   'reconnect': (n) => n.party.reconnectNow(),
@@ -369,10 +368,7 @@ export class DisplayNet extends GameNet {
   _connect() {
     if (this.party) this.party.close(); // fresh-room fallback replaces the connection
     if (this.fastlane) this.fastlane.closeAll();
-    // The sharded dial URL, from ttp::framing::pin_instance_url — the same
-    // encoder party.pinInstance calls below, rather than a second hand-built
-    // copy of the string in the same file. No instance = the plain relay URL.
-    const url = this.roomCode ? pinUrl(RELAY_URL, this.roomCode, this.instance) : RELAY_URL;
+    const url = this.roomCode ? session.dialUrl(RELAY_URL, this.roomCode, this.instance) : RELAY_URL;
     // Per-session secret (genDisplayClientId) keyed to slot 0 → reconnect/reload
     // lands back on slot 0, while an outsider with only the room code can't forge it.
     this.party = new this._PartyConnectionImpl(url, { clientId: this.clientId });
@@ -393,7 +389,7 @@ export class DisplayNet extends GameNet {
     this.party.onProtocol = (type, msg) => {
       if (type === 'error') console.warn('[relay]', msg.message);
       this._walk(this.flow.runWalk(() =>
-        session.onProtocol(this.flow.handle, type, msg, Date.now())));
+        session.onProtocol(this.flow.handle, this.sessionHandle(), type, msg, Date.now())));
     };
     this.party.onMessage = (from, data) => this._onMessage(from, data);
     this.party.connect();

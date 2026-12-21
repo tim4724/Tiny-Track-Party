@@ -54,7 +54,10 @@ test('a suspended phone that missed room closure can exit on return', async ({ p
   await page.evaluate(() => window.__net.closeRoom());
   await page.waitForFunction((old) => window.__net.roomCode && window.__net.roomCode !== old, roomCode);
   await alice.evaluate(() => window.__net.resume());
-  await expectRaceOver(alice);
+  // It never heard the 4001, only that the room is gone, which a relay that
+  // restarted under a running race looks like too: so it names no ending.
+  await expect(alice.locator('#conn-title')).toHaveText('Connection lost');
+  await expect(alice.locator('#conn-retry')).toBeHidden();
   expect(await alice.evaluate(() => window.__net.party === null)).toBe(true);
   await alice.click('#conn-leave');
   await expect(alice.locator('#name')).toBeVisible();

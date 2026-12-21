@@ -1136,8 +1136,8 @@ void roomShellSurface() {
   {
     const int q = ttp_room_create("{\"liveness\":{\"graceMs\":10}}");
     ttp_net_restore_room(q, "ROOM", "");
-    ttp_net_on_protocol_json(q, "created", "{\"room\":\"ROOM\",\"instance\":\"m-1\"}", 0);
-    ttp_net_on_protocol_json(q, "peer_joined", "{\"index\":1}", 0);
+    ttp_net_on_protocol_json(q, 0, "created", "{\"room\":\"ROOM\",\"instance\":\"m-1\"}", 0);
+    ttp_net_on_protocol_json(q, 0, "peer_joined", "{\"index\":1}", 0);
     ttp_room_transition_to(q, "countdown");
     ttp_room_transition_to(q, "playing");
     ttp_room_events_json(q);
@@ -1212,21 +1212,21 @@ void lobbyEmptiesDropThePick() {
 
   const int h = ttp_room_create("{}");
   if (h <= 0) { fail("lobby-empty: ttp_room_create returned no handle"); return; }
-  ttp_net_on_protocol_json(h, "created", "{\"room\":\"EMPT\",\"instance\":\"m\"}", 0);
+  ttp_net_on_protocol_json(h, 0, "created", "{\"room\":\"EMPT\",\"instance\":\"m\"}", 0);
   ttp_room_events_json(h);
   ttp_net_init_pick(h, "tidepool", 1, 7);
-  ttp_net_on_protocol_json(h, "peer_joined", "{\"index\":1}", 0);
-  ttp_net_on_protocol_json(h, "peer_joined", "{\"index\":2}", 0);
+  ttp_net_on_protocol_json(h, 0, "peer_joined", "{\"index\":1}", 0);
+  ttp_net_on_protocol_json(h, 0, "peer_joined", "{\"index\":2}", 0);
   ttp_room_events_json(h);
 
   const Value one = parseOrNull(
-      ttp_net_on_protocol_json(h, "peer_left", "{\"index\":2}", 0), "lobby leave one");
+      ttp_net_on_protocol_json(h, 0, "peer_left", "{\"index\":2}", 0), "lobby leave one");
   const std::string oneOps = opsOf(one);
   check(!has(oneOps, "clear-pick"),
         "one controller leaving keeps the pick (" + oneOps + ")");
 
   const Value last = parseOrNull(
-      ttp_net_on_protocol_json(h, "peer_left", "{\"index\":1}", 0), "lobby leave last");
+      ttp_net_on_protocol_json(h, 0, "peer_left", "{\"index\":1}", 0), "lobby leave last");
   const std::string lastOps = opsOf(last);
   check(has(lastOps, "clear-pick") && has(lastOps, "render-lobby-pick") &&
             lastOps.find("clear-pick") < lastOps.find("render-lobby-pick"),
@@ -1240,12 +1240,12 @@ void lobbyEmptiesDropThePick() {
 
   // Mid-race the seat is reserved, so the roster is not empty and the pick stays.
   ttp_net_init_pick(h, "tidepool", 1, 7);
-  ttp_net_on_protocol_json(h, "peer_joined", "{\"index\":1}", 0);
+  ttp_net_on_protocol_json(h, 0, "peer_joined", "{\"index\":1}", 0);
   ttp_room_events_json(h);
   check(ttp_room_transition_to(h, "countdown") == 1 && ttp_room_transition_to(h, "playing") == 1,
         "premise: the room is in a race");
   const Value mid = parseOrNull(
-      ttp_net_on_protocol_json(h, "peer_left", "{\"index\":1}", 0), "mid-race leave");
+      ttp_net_on_protocol_json(h, 0, "peer_left", "{\"index\":1}", 0), "mid-race leave");
   check(!has(opsOf(mid), "clear-pick"),
         "a disconnect mid-race reserves the seat and keeps the pick");
 
@@ -1271,7 +1271,7 @@ void abandonedRacePolicy() {
   if (!flow) { fail("abandoned-race: no machine behind the room handle"); return; }
   // The deadline only runs inside a room, because the walk's heartbeat half
   // gates the sweep on being in one.
-  ttp_net_on_protocol_json(h, "created", "{\"room\":\"ABCD\",\"instance\":\"m-1\"}", 0);
+  ttp_net_on_protocol_json(h, 0, "created", "{\"room\":\"ABCD\",\"instance\":\"m-1\"}", 0);
   ttp_room_events_json(h);
   // A REAL race behind the room. The tick re-syncs the active order off it, so
   // a room with no session would have its participant set wiped on the first
@@ -1299,13 +1299,13 @@ void abandonedRacePolicy() {
   const auto join = [&](int id, double nowMs) {
     char msg[48];
     std::snprintf(msg, sizeof msg, "{\"index\":%d}", id);
-    ttp_net_on_protocol_json(h, "peer_joined", msg, nowMs);
+    ttp_net_on_protocol_json(h, 0, "peer_joined", msg, nowMs);
     ttp_room_events_json(h);
   };
   const auto leave = [&](int id, double nowMs) {
     char msg[48];
     std::snprintf(msg, sizeof msg, "{\"index\":%d}", id);
-    ttp_net_on_protocol_json(h, "peer_left", msg, nowMs);
+    ttp_net_on_protocol_json(h, 0, "peer_left", msg, nowMs);
     ttp_room_events_json(h);
   };
   // The waiting set, off the machine. No export answers it: the only ABI
@@ -1407,13 +1407,13 @@ void abandonedRacePolicy() {
   ttp_add_bot(s, "\"ai-1\"", 1.0, 0.0, 7u, nullptr);
   ttp_session_start(s, 3);
 
-  ttp_net_on_protocol_json(g, "created", "{\"room\":\"WXYZ\",\"instance\":\"m-2\"}", 0);
-  ttp_net_on_protocol_json(g, "peer_joined", "{\"index\":1}", 0);
+  ttp_net_on_protocol_json(g, 0, "created", "{\"room\":\"WXYZ\",\"instance\":\"m-2\"}", 0);
+  ttp_net_on_protocol_json(g, 0, "peer_joined", "{\"index\":1}", 0);
   ttp_room_transition_to(g, "countdown");
   ttp_room_transition_to(g, "playing");
-  ttp_net_on_protocol_json(g, "peer_joined", "{\"index\":2}", 0);
-  ttp_net_on_protocol_json(g, "peer_left", "{\"index\":1}", 0);
-  ttp_net_on_protocol_json(g, "peer_left", "{\"index\":2}", 0);
+  ttp_net_on_protocol_json(g, 0, "peer_joined", "{\"index\":2}", 0);
+  ttp_net_on_protocol_json(g, 0, "peer_left", "{\"index\":1}", 0);
+  ttp_net_on_protocol_json(g, 0, "peer_left", "{\"index\":2}", 0);
   ttp_room_events_json(g);
 
   // RAW — the countdown snapshot, before anything syncs. Read and driven off
@@ -1478,16 +1478,16 @@ void seatTakeover() {
   const int h = ttp_room_create("{\"liveness\":{\"graceMs\":15000}}");
   RoomFlow* flow = ttp_room_flow(h);
   if (h <= 0 || !flow) { fail("takeover: ttp_room_create returned no handle"); return; }
-  ttp_net_on_protocol_json(h, "created", "{\"room\":\"ABCD\",\"instance\":\"m-1\"}", 0);
+  ttp_net_on_protocol_json(h, 0, "created", "{\"room\":\"ABCD\",\"instance\":\"m-1\"}", 0);
   const auto join = [&](int id) {
     char msg[48];
     std::snprintf(msg, sizeof msg, "{\"index\":%d}", id);
-    ttp_net_on_protocol_json(h, "peer_joined", msg, 0);
+    ttp_net_on_protocol_json(h, 0, "peer_joined", msg, 0);
   };
   const auto leave = [&](int id) {
     char msg[48];
     std::snprintf(msg, sizeof msg, "{\"index\":%d}", id);
-    ttp_net_on_protocol_json(h, "peer_left", msg, 0);
+    ttp_net_on_protocol_json(h, 0, "peer_left", msg, 0);
   };
   const auto hello = [&](int from, const char* msgJson) {
     const std::string f = std::to_string(from);
@@ -1557,7 +1557,7 @@ void seatTakeover() {
   // A seat free under the cap is a plain new seat, never a takeover.
   leave(4);
   ttp_room_events_json(h);
-  ttp_net_on_protocol_json(h, "peer_left", "{\"index\":1}", 0);
+  ttp_net_on_protocol_json(h, 0, "peer_left", "{\"index\":1}", 0);
   ttp_room_transition_to(h, "lobby");
   ttp_net_state_change_apply_json(h, "lobby", 200);  // the lobby frees every reserved seat
   ttp_room_events_json(h);
@@ -1569,6 +1569,123 @@ void seatTakeover() {
         "a free seat is a fresh seat, not a takeover");
   ttp_room_dispose(h);
   std::printf("  the seat takeover\n");
+}
+
+// The relay restarted and lost the room mid-race. The race, its cars and its
+// seats go on in a fresh one, where each phone finds its own seat again.
+void movedRoom() {
+  const int h = ttp_room_create("{\"liveness\":{\"graceMs\":15000}}");
+  RoomFlow* flow = ttp_room_flow(h);
+  if (h <= 0 || !flow) { fail("moved room: ttp_room_create returned no handle"); return; }
+  const int race = ttp_session_begin("tidepool", 7u, 3, nullptr);
+  ttp_add_human(race, "1", nullptr);
+  ttp_add_human(race, "2", nullptr);
+  ttp_session_start(race, -1);
+  const auto frame = [&](const char* type, const char* msg, double now) {
+    Value w = parseOrNull(ttp_net_on_protocol_json(h, race, type, msg, now), type);
+    ttp_room_events_json(h);
+    return w;
+  };
+  const auto hello = [&](const char* from, const char* msg) {
+    Value w = parseOrNull(ttp_net_on_peer_message_json(h, race, from, msg, 0, 0), "hello");
+    ttp_room_events_json(h);
+    return w;
+  };
+  const auto find = [](const Value& w, const char* op, double seat = -1) -> Value {
+    for (const Value& e : at(w, "effects").arr) {
+      if (json::str_field(e, "op") != op) continue;
+      if (seat < 0) return e;
+      const Value* s = e.find("seat");
+      if (json::num_field(s ? *s : e, "peerIndex") == seat) return e;
+    }
+    return Value();
+  };
+  const auto has = [&](const Value& w, const char* op, double seat = -1) {
+    return find(w, op, seat).type == Value::OBJ;
+  };
+  const auto held = [&](double id) {
+    return flow->has(PeerId::Num(id)) && flow->isDisconnected(PeerId::Num(id));
+  };
+  const double A = ns::MOVED_SEAT_BASE, B = A + 1;
+
+  frame("created", R"({"room":"OLD1","instance":"m-1"})", 0);
+  frame("peer_joined", R"({"index":1})", 0);
+  frame("peer_joined", R"({"index":2})", 0);
+  ttp_room_transition_to(h, "countdown");
+  ttp_room_transition_to(h, "playing");
+  ttp_room_events_json(h);
+
+  const auto abandoned = [&](double now) {
+    ttp_net_on_peer_message_json(h, race, "0", R"({"type":"_heartbeat"})", 0, now);
+    return has(parseOrNull(ttp_net_liveness_json(h, race, now), "tick"), "race-abandoned");
+  };
+  // Their phones notice the relay going a moment before the display does.
+  frame("peer_left", R"({"index":1})", 500);
+  frame("peer_left", R"({"index":2})", 500);
+  check(!abandoned(500), "moved room: premise, the ordinary grace is running");
+
+  // The first redial goes back to the shard. Once that fails too, by room code.
+  check(!has(parseOrNull(ttp_net_on_close_json(h, 0, 0, 1, 5), "drop"), "pin-instance"),
+        "moved room: the first redial keeps the shard");
+  const Value unpin = parseOrNull(ttp_net_on_close_json(h, 0, 0, 2, 5), "redial failed");
+  const Value pin = find(unpin, "pin-instance");
+  check(json::str_field(pin, "room") == "OLD1" && at(pin, "instance").type == Value::NUL,
+        "moved room: a refused shard is dropped for the room code");
+  check(std::string(ttp_net_dial_url("wss://r", "OLD1", "")) == "wss://r/OLD1" &&
+            std::string(ttp_net_dial_url("wss://r", "OLD1", "m-1")) == "wss://r/OLD1?instance=m-1",
+        "moved room: the dial names the room with or without its shard");
+
+  const Value lost = frame("error", R"({"message":"Room not found"})", 1000);
+  check(json::truthy(find(lost, "connect-fresh").find("keep")), "moved room: the shell is told to keep the race");
+  check(flow->stateName() == "playing" && held(A) && held(B) && flow->size() == 2,
+        "moved room: both seats wait outside the relay's index range");
+  check(ttp_has_car(race, "10000") && ttp_has_car(race, "10001") && !ttp_has_car(race, "1"),
+        "moved room: their cars moved with them");
+  check(!has(lost, "show-reconnect"), "moved room: no card before there is a room to name");
+
+  const Value made = frame("created", R"({"room":"NEW1"})", 2000);
+  check(has(made, "show-reconnect", A) && has(made, "show-reconnect", B),
+        "moved room: a fresh card per seat");
+
+  // Longer than the ordinary grace: every phone has to notice and scan first. The
+  // deadline the drop had already armed does not count against it.
+  const double held0 = 2000 + protocol::LIVENESS_MOVED_ROOM_HOLD_MS;
+  check(!abandoned(3000) && !abandoned(held0 - 1) && !abandoned(held0) && !abandoned(held0 + 14999),
+        "moved room: the race waits past the ordinary grace");
+
+  // Relay index 1 again, but it is the OTHER player who came back first.
+  frame("peer_joined", R"({"index":1})", 3000);
+  check(!flow->has(PeerId::Num(1)) && flow->size() == 2,
+        "moved room: a peer takes no seat of its own before its HELLO");
+  const Value b = hello("1", R"({"type":"hello","name":"Bo","lastSeat":{"room":"OLD1","index":2}})");
+  check(json::num_field(find(b, "rekey-player"), "oldId") == B && held(A) && ttp_has_car(race, "1"),
+        "moved room: a phone without a claim finds the seat it held before");
+  frame("peer_left", R"({"index":1})", 4000);
+  frame("peer_joined", R"({"index":1})", 4000);
+  check(!flow->isDisconnected(PeerId::Num(1)), "moved room: a seat already taken back still reconnects");
+
+  // The relay goes again before the first player is back. Their seat still answers
+  // to the room they left, the second one's to the room it just joined.
+  ttp_net_on_close_json(h, 0, 0, 1, 5);
+  frame("error", R"({"message":"Room not found"})", 5000);
+  frame("created", R"({"room":"NEW2"})", 5000);
+  check(held(A) && held(B), "moved twice: both seats wait again");
+  frame("peer_joined", R"({"index":1})", 6000);
+  hello("1", R"({"type":"hello","lastSeat":{"room":"OLD1","index":1}})");
+  check(!flow->has(PeerId::Num(A)) && held(B), "moved twice: the first room's seat is still found");
+  // A stranger is nobody's old seat, whatever it sends.
+  for (const char* msg : {R"({"type":"hello","lastSeat":{"room":"OLD1","index":2}})",
+                          R"({"type":"hello","lastSeat":"NEW1"})",
+                          R"({"type":"hello","lastSeat":null})"}) {
+    frame("peer_joined", R"({"index":2})", 7000);
+    check(!has(hello("2", msg), "rekey-player"), "moved twice: a stale or malformed seat claims nothing");
+  }
+  hello("2", (R"({"type":"hello","rejoinToken":)" + std::to_string((int)B) + "}").c_str());
+  check(!held(B) && flow->size() == 2, "moved twice: the card's claim still takes its seat");
+
+  ttp_dispose(race);
+  ttp_room_dispose(h);
+  std::printf("  the race that moved rooms\n");
 }
 
 // A reload and a QR claim both return a zeroed controller to a running car.
@@ -1591,7 +1708,7 @@ void reconnectActions() {
     check(car.useSeq == 3 && car.driftSeq == 4, "a rename keeps the controller's counters");
 
     const char* seat = claim ? "7" : "1";
-    if (claim) ttp_net_on_protocol_json(room, "peer_left", R"({"index":1})", 20);
+    if (claim) ttp_net_on_protocol_json(room, 0, "peer_left", R"({"index":1})", 20);
     ttp_net_on_peer_message_json(room, sess, seat,
         R"({"type":"hello","resetActions":true,"rejoinToken":1})", 0, 30);
     if (claim) {
@@ -2573,7 +2690,7 @@ void uiCorpusThroughAbi(const char* path) {
 void regionRidesTheBoard() {
   const int room = ttp_room_create("{}");
   if (room <= 0) { fail("region: ttp_room_create returned no handle"); return; }
-  ttp_net_on_protocol_json(room, "created", "{\"room\":\"ABCD\",\"region\":\"fra\"}", 0);
+  ttp_net_on_protocol_json(room, 0, "created", "{\"room\":\"ABCD\",\"region\":\"fra\"}", 0);
   ttp_room_events_json(room);
   const auto region = [&]() {
     const Value frame = parseOrNull(ttp_net_lobby_frame(room, 0, "{}"), "region frame");
@@ -2743,7 +2860,7 @@ void handlePathsMatchJsonPaths() {
     // until a frame has carried it, and then stops.
     const int q = ttp_room_create("{\"liveness\":{\"graceMs\":1500}}");
     ttp_net_restore_room(q, "ROOM", "");
-    ttp_net_on_protocol_json(q, "created", "{\"room\":\"ROOM\",\"instance\":\"m-1\"}", 0);
+    ttp_net_on_protocol_json(q, 0, "created", "{\"room\":\"ROOM\",\"instance\":\"m-1\"}", 0);
     const auto publishes = [&](double nowMs) {
       const Value w = parseOrNull(ttp_net_liveness_json(q, 0, nowMs), "liveness, rate");
       for (const Value& e : at(w, "effects").arr)
@@ -3704,7 +3821,7 @@ void netWalksMatchMultiCallPath() {
 
   // --- created: adopt + persist + liveness + room-ready ---------------------
   {
-    Value w = walkOf(ttp_net_on_protocol_json(walkRoom, "created",
+    Value w = walkOf(ttp_net_on_protocol_json(walkRoom, 0, "created",
                                               "{\"room\":\"ABCD\",\"instance\":\"m-1\"}", 1000),
                      "created");
     Value want = Value::Arr();
@@ -3732,12 +3849,12 @@ void netWalksMatchMultiCallPath() {
   }
 
   // --- two seats join, say hello, pick and ready ----------------------------
-  ttp_net_on_protocol_json(walkRoom, "peer_joined", "{\"index\":1}", 2000);
+  ttp_net_on_protocol_json(walkRoom, 0, "peer_joined", "{\"index\":1}", 2000);
   twin.reset();
   twin.addPeer(1, 2000);
   sameRooms(walkRoom, twin, "peer_joined 1");
 
-  ttp_net_on_protocol_json(walkRoom, "peer_joined", "{\"index\":2}", 2100);
+  ttp_net_on_protocol_json(walkRoom, 0, "peer_joined", "{\"index\":2}", 2100);
   twin.reset();
   twin.addPeer(2, 2100);
   sameRooms(walkRoom, twin, "peer_joined 2");
@@ -4228,7 +4345,7 @@ void netWalksMatchMultiCallPath() {
     ttp_add_human(sess, "1", nullptr);
 
     // peer_left mid-race: a soft drop, seat and car kept, QR offered.
-    Value pl = walkOf(ttp_net_on_protocol_json(walkRoom, "peer_left", "{\"index\":1}", 5000),
+    Value pl = walkOf(ttp_net_on_protocol_json(walkRoom, 0, "peer_left", "{\"index\":1}", 5000),
                       "peer_left");
     twin.reset();
     twin.expected.push(peerEffect("close-fastlane", 1));
@@ -4303,7 +4420,7 @@ void netWalksMatchMultiCallPath() {
     sameRooms(walkRoom, twin, "liveness/quiet");
 
     // Its socket THEN closes, which is what drops it: seat and car kept, QR up.
-    Value pl2 = walkOf(ttp_net_on_protocol_json(walkRoom, "peer_left", "{\"index\":2}", 9050),
+    Value pl2 = walkOf(ttp_net_on_protocol_json(walkRoom, 0, "peer_left", "{\"index\":2}", 9050),
                        "peer_left 2");
     twin.reset();
     twin.expected.push(peerEffect("close-fastlane", 2));
@@ -4391,7 +4508,7 @@ void netWalksMatchMultiCallPath() {
   {
     // The relay knows peers 2 and 5; seat 7 is stale. resync_plan decides, the
     // walk performs; the twin performs the same plan through the exports.
-    Value w = walkOf(ttp_net_on_protocol_json(walkRoom, "joined",
+    Value w = walkOf(ttp_net_on_protocol_json(walkRoom, 0, "joined",
                                               "{\"room\":\"ABCD\",\"peers\":[0,2,5]}", 10000),
                      "joined");
     twin.reset();
@@ -4440,7 +4557,7 @@ void netWalksMatchMultiCallPath() {
           "netwalk close: no seat survives into the fresh room");
 
     // ...and the next error with no room code counts a failed attempt.
-    Value err = walkOf(ttp_net_on_protocol_json(walkRoom, "error",
+    Value err = walkOf(ttp_net_on_protocol_json(walkRoom, 0, "error",
                                                 "{\"message\":\"Server draining\"}", 11000),
                        "error no-room");
     Value wantErr = Value::Arr();
@@ -4530,37 +4647,37 @@ void netWalksMatchMultiCallPath() {
     ttp_net_on_close_json(ov, 0, 0, 6, 5);
     overlay(ov, "welcome", false, "overlay: not on welcome once the budget is spent either");
     overlay(ov, "lobby", true, "overlay: a spent budget offers RECONNECT in the lobby");
-    ttp_net_on_protocol_json(ov, "created", "{\"room\":\"OVRL\"}", 0);
-    ttp_net_on_protocol_json(ov, "peer_joined", "{\"index\":1}", 0);
+    ttp_net_on_protocol_json(ov, 0, "created", "{\"room\":\"OVRL\"}", 0);
+    ttp_net_on_protocol_json(ov, 0, "peer_joined", "{\"index\":1}", 0);
     overlay(ov, "lobby", false, "overlay: the relay's answer takes it down");
     ttp_net_on_close_json(ov, 0, 0, 1, 5);
     overlay(ov, "lobby", true, "overlay: a seated lobby is told");
-    ttp_net_on_protocol_json(ov, "error", "{\"message\":\"Room not found\"}", 0);
+    ttp_net_on_protocol_json(ov, 0, "error", "{\"message\":\"Room not found\"}", 0);
     overlay(ov, "lobby", false, "overlay: it leaves with the last seat");
 
     // A heartbeat nobody echoed redials, and that dial can be refused or go
     // unanswered like any other: it must not wait forever on a ticket.
-    ttp_net_on_protocol_json(ov, "created", "{\"room\":\"BEAT\"}", 0);
+    ttp_net_on_protocol_json(ov, 0, "created", "{\"room\":\"BEAT\"}", 0);
     ttp_net_liveness_json(ov, 0, 1000);
     walkOf(ttp_net_liveness_json(ov, 0, 1000 + protocol::LIVENESS_HEARTBEAT_DEAD_MS + 1), "redial");
     check(ttp_net_link_down(ov), "heartbeat: an overdue echo takes the link down");
     literalEffects(walkOf(ttp_net_create_timeout_json(ov), "redial unanswered"),
                    ops({bareEffect("fail-attempt")}), "heartbeat/redial-unanswered");
-    literalEffects(walkOf(ttp_net_on_protocol_json(ov, "error",
+    literalEffects(walkOf(ttp_net_on_protocol_json(ov, 0, "error",
                                                    "{\"message\":\"Room not found\"}", 0),
                           "redial refused"),
                    ops({bareEffect("forget-room"), bareEffect("connect-fresh")}),
                    "heartbeat/redial-refused");
     ttp_room_dispose(ov);
 
-    ttp_net_on_protocol_json(bg, "created", "{\"room\":\"BGRM\"}", 0);
+    ttp_net_on_protocol_json(bg, 0, "created", "{\"room\":\"BGRM\"}", 0);
     awake(bg, false, "keep-awake: an empty lobby lets the screen sleep");
     // An empty lobby: the relay deletes a memberless room, so it ends as ever.
     literalEffects(walkOf(ttp_net_on_background_json(bg), "background empty"),
                    ops({bareEffect("shutdown")}), "background/empty-room");
     check(!ttp_net_link_down(bg), "background: an ended party leaves the link alone");
 
-    ttp_net_on_protocol_json(bg, "peer_joined", "{\"index\":1}", 0);
+    ttp_net_on_protocol_json(bg, 0, "peer_joined", "{\"index\":1}", 0);
     ttp_room_events_json(bg);
     awake(bg, true, "keep-awake: a seated phone keeps the screen on");
     literalEffects(walkOf(ttp_net_on_background_json(bg), "background seated"),
@@ -4569,7 +4686,7 @@ void netWalksMatchMultiCallPath() {
     check(ttp_net_link_down(bg), "background: the kept room's link reads down (the race freezes)");
     literalEffects(walkOf(ttp_net_on_open_json(bg), "open after background"),
                    ops({joinBG, watchdog}), "background/return-joins-the-same-room");
-    walkOf(ttp_net_on_protocol_json(bg, "joined", "{\"room\":\"BGRM\",\"peers\":[0,1]}", 0),
+    walkOf(ttp_net_on_protocol_json(bg, 0, "joined", "{\"room\":\"BGRM\",\"peers\":[0,1]}", 0),
            "joined after background");
     check(std::strstr(ttp_room_list_json(bg), "\"peerIndex\":1") != nullptr,
           "background: the seat survives the rejoin");
@@ -4580,7 +4697,7 @@ void netWalksMatchMultiCallPath() {
     walkOf(ttp_net_on_background_json(bg), "background again");
     walkOf(ttp_net_on_open_json(bg), "open again");
     ttp_room_events_json(bg);
-    literalEffects(walkOf(ttp_net_on_protocol_json(bg, "error",
+    literalEffects(walkOf(ttp_net_on_protocol_json(bg, 0, "error",
                                                    "{\"message\":\"Room not found\"}", 0),
                           "error after background"),
                    ops({bareEffect("forget-room"), peerEffect("clear-reconnect", 1),
@@ -4593,16 +4710,16 @@ void netWalksMatchMultiCallPath() {
     // Mid-race, a phone that left while we were away is RESERVED on the
     // rejoin, as its peer_left would have reserved it, not freed.
     const int mid = ttp_room_create("{\"liveness\":{\"graceMs\":1500}}");
-    ttp_net_on_protocol_json(mid, "created", "{\"room\":\"BGR3\"}", 0);
-    ttp_net_on_protocol_json(mid, "peer_joined", "{\"index\":1}", 0);
-    ttp_net_on_protocol_json(mid, "peer_joined", "{\"index\":2}", 0);
+    ttp_net_on_protocol_json(mid, 0, "created", "{\"room\":\"BGR3\"}", 0);
+    ttp_net_on_protocol_json(mid, 0, "peer_joined", "{\"index\":1}", 0);
+    ttp_net_on_protocol_json(mid, 0, "peer_joined", "{\"index\":2}", 0);
     ttp_room_transition_to(mid, "countdown");
     ttp_room_transition_to(mid, "playing");
     ttp_room_events_json(mid);
     walkOf(ttp_net_on_background_json(mid), "background mid-race");
     walkOf(ttp_net_on_open_json(mid), "open mid-race");
     const Value midRace = walkOf(
-        ttp_net_on_protocol_json(mid, "joined", "{\"room\":\"BGR3\",\"peers\":[0,1]}", 0),
+        ttp_net_on_protocol_json(mid, 0, "joined", "{\"room\":\"BGR3\",\"peers\":[0,1]}", 0),
         "joined mid-race");
     bool reserved = false;
     for (const Value& e : at(midRace, "effects").arr)
@@ -4610,14 +4727,14 @@ void netWalksMatchMultiCallPath() {
     check(reserved && ttp_room_flow(mid)->has(PeerId::Num(2)) &&
               ttp_room_flow(mid)->isDisconnected(PeerId::Num(2)),
           "background: a racer who left meanwhile keeps a reserved seat");
-    ttp_net_on_protocol_json(mid, "peer_left", "{\"index\":1}", 0);
+    ttp_net_on_protocol_json(mid, 0, "peer_left", "{\"index\":1}", 0);
     ttp_room_events_json(mid);
     awake(mid, true, "keep-awake: a race whose every racer dropped is still a party");
     ttp_room_dispose(mid);
 
     // A seat that is only RESERVED holds no relay socket, so it keeps nothing.
-    ttp_net_on_protocol_json(bg, "created", "{\"room\":\"BGR2\"}", 0);
-    ttp_net_on_protocol_json(bg, "peer_joined", "{\"index\":3}", 0);
+    ttp_net_on_protocol_json(bg, 0, "created", "{\"room\":\"BGR2\"}", 0);
+    ttp_net_on_protocol_json(bg, 0, "peer_joined", "{\"index\":3}", 0);
     ttp_room_flow(bg)->markDisconnected(PeerId::Num(3));
     ttp_room_events_json(bg);
     awake(bg, true, "keep-awake: a reserved seat is still a party");
@@ -4630,7 +4747,7 @@ void netWalksMatchMultiCallPath() {
     const int cold = ttp_room_create("{\"liveness\":{\"graceMs\":1500}}");
     ttp_net_restore_room(cold, "OLDR", "");
     walkOf(ttp_net_on_open_json(cold), "cold open");
-    literalEffects(walkOf(ttp_net_on_protocol_json(cold, "error",
+    literalEffects(walkOf(ttp_net_on_protocol_json(cold, 0, "error",
                                                    "{\"message\":\"Room not found\"}", 0),
                           "cold error"),
                    ops({bareEffect("forget-room"), bareEffect("connect-fresh")}),
@@ -5731,7 +5848,7 @@ void raceLiveWalks() {
       check(pausedOn, "auto_pause_live freezes the race while the link is down");
       sameAutoPause(sess, 0, "playing, link down");
       const Value back = parseOrNull(
-          ttp_net_on_protocol_json(room, "created", "{\"room\":\"LINK\"}", 0), "created");
+          ttp_net_on_protocol_json(room, 0, "created", "{\"room\":\"LINK\"}", 0), "created");
       bool relinked = false;
       for (const Value& e : back.find("effects")->arr)
         if (json::str_field(e, "op") == "set-link")
@@ -6622,6 +6739,7 @@ int main(int argc, char** argv) {
   abandonedRacePolicy();
   lobbyEmptiesDropThePick();
   seatTakeover();
+  movedRoom();
   reconnectActions();
   framingCorpusThroughAbi(argv[2]);
   fastlaneThroughAbi();

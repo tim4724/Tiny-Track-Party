@@ -263,7 +263,7 @@ final class PartyNet {
         // `Net.js` used to spell this eleven lines above the call that asks C++
         // for it.
         let base = proto.relayURL.absoluteString
-        let text = roomCode.map { TTP.strOrEmpty(ttp_framing_pin_url(base, $0, instance ?? "")) } ?? base
+        let text = roomCode.map { TTP.strOrEmpty(ttp_net_dial_url(base, $0, instance)) } ?? base
         guard let url = URL(string: text) else { return }
         socket.open(url)
     }
@@ -307,7 +307,7 @@ final class PartyNet {
         if type == "error", let why = msg["message"] as? String {
             onRelayError?(why)
         }
-        walk(TTP.strOrEmpty(ttp_net_on_protocol_json(roomHandle, type ?? "", TTP.json(msg), nowMs())))
+        walk(TTP.strOrEmpty(ttp_net_on_protocol_json(roomHandle, sessionHandle(), type ?? "", TTP.json(msg), nowMs())))
     }
 
     /// A relay message. The walk routes slot-0 echoes (the heartbeat closes its
@@ -597,10 +597,11 @@ final class PartyNet {
 
         // The advertised room is gone: the join ticket comes down NOW, not when
         // the replacement warms, or its QR stays scannable for as long as the
-        // fresh create takes.
+        // fresh create takes. `keep` moves a live race into the new room with
+        // its seats, so nothing is gone but the code (`set-link` took that down).
         case "connect-fresh":
             connect()
-            onRoomGone?()
+            if e["keep"] as? Bool != true { onRoomGone?() }
 
         case "fail-attempt":
             failAttempt()

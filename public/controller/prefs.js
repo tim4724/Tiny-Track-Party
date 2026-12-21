@@ -13,6 +13,7 @@ const CAR_KEY = 'tinytrack_car';       // last-picked car model index
 const HELP_SEEN_KEY = 'tinytrack_seen_help';
 const INPUT_KEY = 'tinytrack_input';   // steering input mode: 'tilt' (default) | 'buttons'
 const FEEDBACK_SENT_KEY = 'tinytrack_feedback_sent';
+const SEAT_KEY = 'tinytrack_seat';     // the last seat held, JSON {room, index}
 
 const read = (k) => { try { return localStorage.getItem(k); } catch (_) { return null; } };
 const write = (k, v) => { try { localStorage.setItem(k, v); } catch (_) {} };
@@ -26,6 +27,11 @@ export const storedCarIndex = () => {
   return Number.isInteger(v) ? v : null;
 };
 export const saveCarIndex = (i) => write(CAR_KEY, String(i));
+
+export const storedSeat = () => {
+  try { return JSON.parse(read(SEAT_KEY)); } catch (_) { return null; }
+};
+export const saveSeat = (seat) => write(SEAT_KEY, JSON.stringify(seat));
 
 export const helpSeen = () => read(HELP_SEEN_KEY) === '1';
 export const markHelpSeen = () => write(HELP_SEEN_KEY, '1');

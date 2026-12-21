@@ -699,7 +699,9 @@ final class GameCoordinator: ObservableObject {
     /// BUT THE TICKET MUST BE UP: `net.roomCode` outlives a dropped link, and a
     /// room the relay has not confirmed again is not joinable.
     ///
-    /// A FULL ROOM IS WITHDRAWN, and republished when a slot frees. The launcher
+    /// A FULL ROOM IS WITHDRAWN, and republished when a slot frees. Full is the
+    /// relay's count, live phones: a dropped racer's reserved seat is one they
+    /// come back to through this very card. The launcher
     /// does hide a full room when it resolves the code (it compares `clients`
     /// against `maxClients`), but it only re-resolves when a record APPEARS — so
     /// going quiet is what takes the stale card down promptly.
@@ -708,7 +710,7 @@ final class GameCoordinator: ObservableObject {
     /// nothing is watching it until the rejoin, and a discovered join would land
     /// a player in front of a dead display.
     func syncAdvertisement() {
-        let seated = state.seats.filter { !$0.open }.count
+        let seated = state.seats.filter { !$0.open && !$0.off }.count
         guard !suspended, let room = net.roomCode, !room.isEmpty, !state.joinURL.isEmpty,
               seated < proto.maxPlayers else {
             advertiser.withdraw()

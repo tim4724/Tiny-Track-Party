@@ -818,6 +818,13 @@ jbyteArray n_ttp_net_create_timeout_json(JNIEnv* env, jclass, jint a0) {
     return toBytes(env, ttp_net_create_timeout_json((int) a0));
 }
 
+jbyteArray n_ttp_net_dial_url(JNIEnv* env, jclass, jbyteArray a0, jbyteArray a1, jbyteArray a2) {
+    CStr s0(env, a0);
+    CStr s1(env, a1);
+    CStr s2(env, a2);
+    return toBytes(env, ttp_net_dial_url(s0.get(), s1.get(), s2.get()));
+}
+
 jbyteArray n_ttp_net_effect_ops_json(JNIEnv* env, jclass) {
     (void) env;
     return toBytes(env, ttp_net_effect_ops_json());
@@ -882,10 +889,10 @@ jbyteArray n_ttp_net_on_peer_message_json(JNIEnv* env, jclass, jint a0, jint a1,
     return toBytes(env, ttp_net_on_peer_message_json((int) a0, (int) a1, s2.get(), s3.get(), (int) a4, (double) a5));
 }
 
-jbyteArray n_ttp_net_on_protocol_json(JNIEnv* env, jclass, jint a0, jbyteArray a1, jbyteArray a2, jdouble a3) {
-    CStr s1(env, a1);
+jbyteArray n_ttp_net_on_protocol_json(JNIEnv* env, jclass, jint a0, jint a1, jbyteArray a2, jbyteArray a3, jdouble a4) {
     CStr s2(env, a2);
-    return toBytes(env, ttp_net_on_protocol_json((int) a0, s1.get(), s2.get(), (double) a3));
+    CStr s3(env, a3);
+    return toBytes(env, ttp_net_on_protocol_json((int) a0, (int) a1, s2.get(), s3.get(), (double) a4));
 }
 
 jbyteArray n_ttp_net_on_seen_json(JNIEnv* env, jclass, jint a0, jbyteArray a1, jdouble a2) {
@@ -1627,6 +1634,7 @@ const JNINativeMethod kMethods[] = {
     { "ttp_net_controller_action", "(II[B[B)[B", (void*) n_ttp_net_controller_action },
     { "ttp_net_controller_url_template", "([B[B)[B", (void*) n_ttp_net_controller_url_template },
     { "ttp_net_create_timeout_json", "(I)[B", (void*) n_ttp_net_create_timeout_json },
+    { "ttp_net_dial_url", "([B[B[B)[B", (void*) n_ttp_net_dial_url },
     { "ttp_net_effect_ops_json", "()[B", (void*) n_ttp_net_effect_ops_json },
     { "ttp_net_host_change_apply_json", "(I[B)[B", (void*) n_ttp_net_host_change_apply_json },
     { "ttp_net_init_pick", "(I[BID)V", (void*) n_ttp_net_init_pick },
@@ -1639,7 +1647,7 @@ const JNINativeMethod kMethods[] = {
     { "ttp_net_on_close_json", "(IIIDD)[B", (void*) n_ttp_net_on_close_json },
     { "ttp_net_on_open_json", "(I)[B", (void*) n_ttp_net_on_open_json },
     { "ttp_net_on_peer_message_json", "(II[B[BID)[B", (void*) n_ttp_net_on_peer_message_json },
-    { "ttp_net_on_protocol_json", "(I[B[BD)[B", (void*) n_ttp_net_on_protocol_json },
+    { "ttp_net_on_protocol_json", "(II[B[BD)[B", (void*) n_ttp_net_on_protocol_json },
     { "ttp_net_on_seen_json", "(I[BD)[B", (void*) n_ttp_net_on_seen_json },
     { "ttp_net_pick_json", "(I)[B", (void*) n_ttp_net_pick_json },
     { "ttp_net_reconnect_card_json", "([B[B)[B", (void*) n_ttp_net_reconnect_card_json },

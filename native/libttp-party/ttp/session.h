@@ -148,6 +148,11 @@ std::string join_url(const std::string& base, const std::string& room,
 // claim lands on a relay shard that has never heard of the room.
 std::string claim_url(const std::string& url, double peerIndex);
 
+// Where the display's socket dials to rejoin `room`: the shard that holds it, or
+// by the room code alone when no shard is known, which the relay routes itself.
+std::string dial_url(const std::string& relay, const std::string& room,
+                     const std::string& instance);
+
 // The controller-URL template registered with the relay on room create. The
 // relay fills {room}/{instance} and hands the result to anyone holding only the
 // room code — native TV shells via GET /room/:code, controllers in `joined` — so
@@ -368,6 +373,22 @@ bool link_overlay(LinkState link, const std::string& screen, std::size_t seats);
 // live member the moment our socket goes, so an empty lobby ends exactly as it
 // always did. The web never asks — closing a tab is the party ending.
 bool keep_room_on_background(bool inRoom, bool anyConnected);
+
+// Whether the party outlives a room the relay no longer has (a relay restart, or
+// our own link down past its hostless grace): mid-game the race, the cup and the
+// seats move into a fresh room, where each player scans back in. The lobby has
+// nothing to move, its own join QR covers coming back. `away` is a TV returning
+// from the background: that party ended while nobody was looking.
+inline bool move_to_fresh_room(bool away, RoomState state) {
+  return !away && presence_action(state) == PresenceAction::DROP;
+}
+
+// The id a moved seat waits under. The fresh room hands out relay indices from 1
+// again, so a seat kept under its old one would be taken by whichever phone joined
+// first. The relay never reaches this base (8,192 clients a room). `taken` are the
+// ids already on the roster.
+inline constexpr double MOVED_SEAT_BASE = 10000;
+double moved_seat_id(const std::vector<double>& taken);
 
 // Whether the display holds its screen awake (Android FLAG_KEEP_SCREEN_ON, the
 // tvOS idle timer, the web's Screen Wake Lock): only while a PARTY exists, which

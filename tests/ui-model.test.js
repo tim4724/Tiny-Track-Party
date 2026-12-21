@@ -71,7 +71,7 @@ function ui_() {
       roomEvents: c('ttp_room_events_json', 'string', ['number']),
       roomTransition: c('ttp_room_transition_to', 'number', ['number', 'string']),
       netOnOpen: c('ttp_net_on_open_json', 'string', ['number']),
-      netOnProtocol: c('ttp_net_on_protocol_json', 'string', ['number', 'string', 'string', 'number']),
+      netOnProtocol: c('ttp_net_on_protocol_json', 'string', ['number', 'number', 'string', 'string', 'number']),
       netOnPeerMessage: c('ttp_net_on_peer_message_json', 'string',
         ['number', 'number', 'string', 'string', 'number', 'number']),
       netInitPick: c('ttp_net_init_pick', null, ['number', 'string', 'number', 'number']),
@@ -151,7 +151,7 @@ function ui_() {
       party: ({ names, pick, fieldSize = names.length }) => {
         const room = raw.roomCreate('{}');
         raw.netOnOpen(room);
-        raw.netOnProtocol(room, 'created', '{"room":"ABCD"}', 1000);
+        raw.netOnProtocol(room, 0, 'created', '{"room":"ABCD"}', 1000);
         raw.netInitPick(room, null, 1, 20260731);
         let session = 0;
         let clock = 2000;
@@ -160,7 +160,7 @@ function ui_() {
         // board draws as a joining row.
         const join = (name) => {
           const peer = JSON.parse(raw.roomList(room)).length + 1;
-          raw.netOnProtocol(room, 'peer_joined', J({ index: peer }), (clock += 10));
+          raw.netOnProtocol(room, 0, 'peer_joined', J({ index: peer }), (clock += 10));
           raw.netOnPeerMessage(room, 0, J(peer),
             J({ type: 'hello', name, rejoinToken: null }), 0, (clock += 10));
           raw.netOnPeerMessage(room, 0, J(peer),

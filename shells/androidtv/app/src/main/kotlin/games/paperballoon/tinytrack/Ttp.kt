@@ -15,7 +15,7 @@ import java.nio.ByteBuffer
 
 @Suppress("FunctionName", "unused")
 object Ttp {
-    /** Registers all 263 natives via JNI_OnLoad; a mismatch fails here. */
+    /** Registers all 264 natives via JNI_OnLoad; a mismatch fails here. */
     fun load() { System.loadLibrary("ttp_runtime_android") }
 
     external fun ttp_add_bot(h: Int, idJson: ByteArray?, caution: Double, laneBias: Double, aiSeed: Int, statsJsonOrNull: ByteArray?)
@@ -152,6 +152,7 @@ object Ttp {
     external fun ttp_net_controller_action(roomHandle: Int, sessionHandle: Int, fromJson: ByteArray?, type: ByteArray?): ByteArray?
     external fun ttp_net_controller_url_template(base: ByteArray?, platform: ByteArray?): ByteArray?
     external fun ttp_net_create_timeout_json(roomHandle: Int): ByteArray?
+    external fun ttp_net_dial_url(relay: ByteArray?, room: ByteArray?, instance: ByteArray?): ByteArray?
     external fun ttp_net_effect_ops_json(): ByteArray?
     external fun ttp_net_host_change_apply_json(roomHandle: Int, hostPeerIdJson: ByteArray?): ByteArray?
     external fun ttp_net_init_pick(roomHandle: Int, defaultTrackIdOrNull: ByteArray?, hasBag: Int, bagSeed: Double)
@@ -164,7 +165,7 @@ object Ttp {
     external fun ttp_net_on_close_json(roomHandle: Int, roomClosed: Int, replaced: Int, attempt: Double, maxAttempts: Double): ByteArray?
     external fun ttp_net_on_open_json(roomHandle: Int): ByteArray?
     external fun ttp_net_on_peer_message_json(roomHandle: Int, sessionHandle: Int, fromJson: ByteArray?, msgJson: ByteArray?, isSignal: Int, nowMs: Double): ByteArray?
-    external fun ttp_net_on_protocol_json(roomHandle: Int, type: ByteArray?, msgJson: ByteArray?, nowMs: Double): ByteArray?
+    external fun ttp_net_on_protocol_json(roomHandle: Int, sessionHandle: Int, type: ByteArray?, msgJson: ByteArray?, nowMs: Double): ByteArray?
     external fun ttp_net_on_seen_json(roomHandle: Int, peerIdJson: ByteArray?, nowMs: Double): ByteArray?
     external fun ttp_net_pick_json(roomHandle: Int): ByteArray?
     external fun ttp_net_reconnect_card_json(seatJson: ByteArray?, url: ByteArray?): ByteArray?

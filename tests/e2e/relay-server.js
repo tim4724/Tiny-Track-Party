@@ -55,6 +55,16 @@ function newCode() {
 // for an unknown code, else occupancy, CORS-open. `clients` counts sockets, the
 // same cap this stub's join enforces.
 const server = http.createServer((req, res) => {
+  // Test-only: what a relay restart does to one room. It is gone without a 4001,
+  // and every member's socket just drops.
+  const lost = /^\/lose\/([^/?]+)/.exec(req.url || '');
+  if (lost) {
+    const gone = rooms.get(lost[1]);
+    rooms.delete(lost[1]);
+    if (gone) for (const s of gone.sockets.values()) s.terminate();
+    res.end();
+    return;
+  }
   const m = /^\/room\/([^/?]+)/.exec(req.url || '');
   const r = m && rooms.get(decodeURIComponent(m[1]));
   res.writeHead(r ? 200 : 404, { 'Content-Type': 'application/json', 'Access-Control-Allow-Origin': '*' });

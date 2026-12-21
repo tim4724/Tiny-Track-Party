@@ -87,6 +87,7 @@ inline constexpr double LIVENESS_PONG_TIMEOUT_MS = 3000;
 inline constexpr double LIVENESS_TICK_MS = 1000;
 inline constexpr double LIVENESS_HEARTBEAT_DEAD_MS = 6000;
 inline constexpr double LIVENESS_ABANDONED_RACE_GRACE_MS = 15000;
+inline constexpr double LIVENESS_MOVED_ROOM_HOLD_MS = 45000;
 inline constexpr double LIVENESS_CREATE_TIMEOUT_MS = 8000;
 
 // ---- the random run length (protocol.js RANDOM_RACES) -----------------------

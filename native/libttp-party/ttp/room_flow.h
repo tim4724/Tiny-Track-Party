@@ -104,6 +104,8 @@ class RoomFlow {
   // joiners count for neither. See the .cc for why the results arm is a
   // condition rather than the clock it replaced.
   bool graceTick(double nowMs);
+  // Forget a deadline already running; the next tick arms a full one.
+  void resetGrace() { hasGraceDeadline_ = false; }
 
   // ---- provider setters -----------------------------------------------------
   void setMasterValue(const PeerId& v) { masterValue_ = v; }

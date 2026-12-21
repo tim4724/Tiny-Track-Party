@@ -75,6 +75,7 @@ Value manifest() {
   liveness.set("TICK_MS", Value::Num(LIVENESS_TICK_MS));
   liveness.set("HEARTBEAT_DEAD_MS", Value::Num(LIVENESS_HEARTBEAT_DEAD_MS));
   liveness.set("ABANDONED_RACE_GRACE_MS", Value::Num(LIVENESS_ABANDONED_RACE_GRACE_MS));
+  liveness.set("MOVED_ROOM_HOLD_MS", Value::Num(LIVENESS_MOVED_ROOM_HOLD_MS));
   liveness.set("CREATE_TIMEOUT_MS", Value::Num(LIVENESS_CREATE_TIMEOUT_MS));
   m.set("LIVENESS", std::move(liveness));
 

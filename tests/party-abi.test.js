@@ -206,7 +206,7 @@ test('party ABI: the liveness walk abandons a race nobody is left driving', asyn
   const cw = (n, ret, args) => M.cwrap(n, ret, args);
   const net = {
     onOpen: cw('ttp_net_on_open_json', 'string', ['number']),
-    onProtocol: cw('ttp_net_on_protocol_json', 'string', ['number', 'string', 'string', 'number']),
+    onProtocol: cw('ttp_net_on_protocol_json', 'string', ['number', 'number', 'string', 'string', 'number']),
     onSeen: cw('ttp_net_on_seen_json', 'string', ['number', 'string', 'number']),
     liveness: cw('ttp_net_liveness_json', 'string', ['number', 'number', 'number']),
     stateChangeApply: cw('ttp_net_state_change_apply_json', 'string', ['number', 'string', 'number'])
@@ -233,15 +233,15 @@ test('party ABI: the liveness walk abandons a race nobody is left driving', asyn
   assert.ok(h > 0);
   const ops = (raw) => JSON.parse(raw).effects.map((e) => e.op);
   const tick = (s, t) => ops(net.liveness(h, s, t)).filter((o) => o !== 'send-to');
-  const left = (i, t) => ops(net.onProtocol(h, 'peer_left', JSON.stringify({ index: i }), t));
+  const left = (i, t) => ops(net.onProtocol(h, 0, 'peer_left', JSON.stringify({ index: i }), t));
   const seat = (i) => JSON.parse(room.list(h)).find((p) => p.peerIndex === i);
 
   // A room the walks believe they are IN — the heartbeat's in-room latch is what
   // lets a tick do anything at all, and it is set by the relay's `created`.
   net.onOpen(h);
-  net.onProtocol(h, 'created', '{"room":"ABCD"}', 1000);
-  net.onProtocol(h, 'peer_joined', '{"index":1}', 1000);
-  net.onProtocol(h, 'peer_joined', '{"index":2}', 1000);
+  net.onProtocol(h, 0, 'created', '{"room":"ABCD"}', 1000);
+  net.onProtocol(h, 0, 'peer_joined', '{"index":1}', 1000);
+  net.onProtocol(h, 0, 'peer_joined', '{"index":2}', 1000);
 
   // Seat 1 races; seat 2 is seated but holds no car.
   const s = sim.begin('tidepool', 42, 3, null);
@@ -251,7 +251,7 @@ test('party ABI: the liveness walk abandons a race nobody is left driving', asyn
   room.transitionTo(h, 'playing');
   net.stateChangeApply(h, 'playing', 2000);
   // ...and a third phone scans in mid-race, car-less: the one WAITING.
-  net.onProtocol(h, 'peer_joined', '{"index":3}', 2000);
+  net.onProtocol(h, 0, 'peer_joined', '{"index":3}', 2000);
   room.events(h);
 
   assert.deepEqual(tick(s, 2100), [], 'a healthy race arms no deadline');
@@ -301,7 +301,7 @@ test('party ABI: the session choreography walks run against the shipped wasm', a
     restoreRoom: cw('ttp_net_restore_room', null, ['number', 'string', 'string']),
     onOpen: cw('ttp_net_on_open_json', 'string', ['number']),
     createTimeout: cw('ttp_net_create_timeout_json', 'string', ['number']),
-    onProtocol: cw('ttp_net_on_protocol_json', 'string', ['number', 'string', 'string', 'number']),
+    onProtocol: cw('ttp_net_on_protocol_json', 'string', ['number', 'number', 'string', 'string', 'number']),
     onClose: cw('ttp_net_on_close_json', 'string',
       ['number', 'number', 'number', 'number', 'number']),
     reconnect: cw('ttp_net_reconnect_json', 'string', ['number']),
@@ -355,12 +355,12 @@ test('party ABI: the session choreography walks run against the shipped wasm', a
   net.restoreRoom(h, '', '');
 
   // created → adopt/persist/liveness/ready, and the watchdog goes quiet.
-  assert.deepEqual(ops(net.onProtocol(h, 'created', '{"room":"ABCD"}', 1000)),
+  assert.deepEqual(ops(net.onProtocol(h, 0, 'created', '{"room":"ABCD"}', 1000)),
     ['clear-create-timer', 'reset-reconnect-count', 'save-room', 'start-liveness', 'room-ready']);
   assert.deepEqual(ops(net.createTimeout(h)), []);
 
   // peer_joined → hello → set_car → set_ready, events draining like the shell does.
-  net.onProtocol(h, 'peer_joined', '{"index":1}', 2000);
+  net.onProtocol(h, 0, 'peer_joined', '{"index":1}', 2000);
   assert.equal(drain().some((e) => e.type === 'rosterchange'), true, 'the seat landed');
   // The pick is stored behind the handle now — seeded once, exactly as
   // DisplayNet's constructor does (no default track, a bag wired, one page
@@ -374,7 +374,7 @@ test('party ABI: the session choreography walks run against the shipped wasm', a
   assert.equal(JSON.parse(room.list(h))[0].name, 'Ada');
   assert.deepEqual(ops(net.onPeerMessage(h, 0, '1',
     '{"type":"set_car","carIndex":0}', 0, 2200)), ['announce']);
-  net.onProtocol(h, 'peer_joined', '{"index":2}', 2300);
+  net.onProtocol(h, 0, 'peer_joined', '{"index":2}', 2300);
   drain();
   assert.deepEqual(ops(net.onPeerMessage(h, 0, '2',
     '{"type":"set_ready","ready":true}', 0, 2400)), ['announce']);
@@ -432,7 +432,7 @@ test('party ABI: the session choreography walks run against the shipped wasm', a
   drain();
 
   // Its socket closing is what drops it, mid-game, card up.
-  const expiry = walk(net.onProtocol(h, 'peer_left', '{"index":2}', 6550));
+  const expiry = walk(net.onProtocol(h, 0, 'peer_left', '{"index":2}', 6550));
   assert.deepEqual(ops(JSON.stringify(expiry)),
     ['close-fastlane', 'close-fastlane', 'show-reconnect']);
   assert.deepEqual(expiry.effects.find((e) => e.op === 'show-reconnect').seat.peerIndex, 2);
@@ -449,7 +449,7 @@ test('party ABI: the session choreography walks run against the shipped wasm', a
   // index as the rejoin token — an INTEGER, never the string '1', or the walk
   // reads no token at all and claims nothing (session.h). The live car must
   // already belong to the replacement when roster observers run.
-  net.onProtocol(h, 'peer_left', '{"index":1}', 6700);
+  net.onProtocol(h, 0, 'peer_left', '{"index":1}', 6700);
   drain();
   const claim = walk(net.onPeerMessage(h, s, '7',
     JSON.stringify({ type: 'hello', name: 'Ada', rejoinToken: 1 }), 0, 6800));
@@ -489,15 +489,15 @@ test('party ABI: the session choreography walks run against the shipped wasm', a
   // The TV going to the background: an empty room ends as ever, a seated one is
   // KEPT (detached, link down) and the return joins the same code. A room that
   // died meanwhile refuses the join, and that ends the party like a 4001.
-  net.onProtocol(h, 'created', '{"room":"BGRM"}', 7000);
+  net.onProtocol(h, 0, 'created', '{"room":"BGRM"}', 7000);
   assert.deepEqual(ops(net.onBackground(h)), ['shutdown']);
-  net.onProtocol(h, 'peer_joined', '{"index":3}', 7100);
+  net.onProtocol(h, 0, 'peer_joined', '{"index":3}', 7100);
   drain();
   assert.deepEqual(walk(net.onBackground(h)).effects, [
     { op: 'detach-socket' },
     { op: 'set-link', state: 'reconnecting', attempt: 0, max: 0, button: false }]);
   assert.deepEqual(walk(net.onOpen(h)).effects[0], { op: 'join-room', room: 'BGRM' });
-  assert.deepEqual(ops(net.onProtocol(h, 'error', '{"message":"Room not found"}', 7200)),
+  assert.deepEqual(ops(net.onProtocol(h, 0, 'error', '{"message":"Room not found"}', 7200)),
     ['forget-room', 'clear-reconnect', 'close-fastlane', 'connect-fresh']);
   assert.equal(roster().length, 0, 'a dead room takes its seats with it');
 

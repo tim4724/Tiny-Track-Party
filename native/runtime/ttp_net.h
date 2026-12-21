@@ -118,6 +118,10 @@ TTP_ABI const char* ttp_net_lobby_frame(int roomHandle, int sessionHandle,
 TTP_ABI const char* ttp_net_join_url(const char* base, const char* room, const char* instance,
                                      const char* platform);
 
+/* Where the display's socket dials to rejoin `room` (session.h's dial_url): its
+ * shard, or by the code alone for NULL or "" instance. */
+TTP_ABI const char* ttp_net_dial_url(const char* relay, const char* room, const char* instance);
+
 /* That URL with ?claim=<peerIndex> spliced in BEFORE the fragment, so the shard
  * pin survives — scanning it lands a fresh device on the room with the token
  * that reclaims this exact seat. */
@@ -223,13 +227,17 @@ TTP_ABI const char* ttp_net_controller_action(int roomHandle, int sessionHandle,
  *   join-room {room}                         relay join
  *   create-room {maxClients}                 relay create (+ the shell's own
  *                                            controller-URL template)
- *   pin-instance {room,instance}             pin the relay shard
+ *   pin-instance {room,instance|null}        redial there from now on
+ *                                            (ttp_net_dial_url; null: by code)
  *   save-room {room,instance|null}           adopt + persist the room identity
  *   forget-room                              drop + unpersist it
  *   room-ready {room,instance|null}          the onRoomReady callback
  *   start-liveness                           arm the 1 Hz liveness interval
  *   reset-reconnect-count                    the connection's attempt counter
- *   connect-fresh                            tear down and dial a fresh room
+ *   connect-fresh {keep?}                    tear down and dial a fresh room.
+ *                                            keep: the race moves there with its
+ *                                            seats, so leave it standing. Absent,
+ *                                            the party is over
  *   fail-attempt                             count a failed connect attempt
  *   reconnect                                force an immediate reconnect
  *   send-to {to,data}                        relay unicast, data verbatim
@@ -306,9 +314,11 @@ TTP_ABI const char* ttp_net_create_timeout_json(int roomHandle);
 /* A relay protocol frame: created / joined (the roster reconciled against the
  * relay's peers: a seat it lost while we were away goes as its peer_left would
  * have taken it) / peer_joined / peer_left / error. A join refused while
- * holding a room code ("Room not found", "Room is full") ends the party like a
- * closed room: forget it, expire every seat, dial fresh. */
-TTP_ABI const char* ttp_net_on_protocol_json(int roomHandle, const char* type,
+ * holding a room code ("Room not found", "Room is full") moves a live race into
+ * a fresh room with its seats reserved, or ends the party like a closed room:
+ * forget it, expire every seat, dial fresh (session.h's move_to_fresh_room).
+ * `sessionHandle` is the live race the moved cars are in; 0 between races. */
+TTP_ABI const char* ttp_net_on_protocol_json(int roomHandle, int sessionHandle, const char* type,
                                              const char* msgJson, double nowMs);
 
 /* The socket closed. roomClosed is the close-outcome meta's flag (our own

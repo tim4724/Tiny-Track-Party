@@ -724,7 +724,9 @@ class GameCoordinator(
      * written only by `room-ready` and cleared with the ticket, so it gates; it
      * never supplies the code.
      *
-     * A FULL ROOM IS WITHDRAWN, and republished when a slot frees. The launcher
+     * A FULL ROOM IS WITHDRAWN, and republished when a slot frees. Full is the
+     * relay's count, live phones: a dropped racer's reserved seat is one they come
+     * back to through this very card. The launcher
      * does hide a full room when it resolves the code (it compares `clients`
      * against `maxClients`), but it only re-resolves when a record APPEARS — so
      * going quiet is what takes the stale card down promptly.
@@ -735,7 +737,7 @@ class GameCoordinator(
      */
     private fun syncAdvertisement() {
         val room = net.roomCode
-        val seated = state.seats.count { !it.open }
+        val seated = state.seats.count { !it.open && !it.off }
         if (suspended || Scenarios.active || room.isNullOrEmpty() || state.joinUrl.isEmpty()
             || seated >= proto.maxPlayers) {
             advertiser.withdraw()

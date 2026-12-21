@@ -67,7 +67,7 @@ double g_chooserRev = ns::chooser_rev(g_chooser);
 // tick, and a single buffer would hand the second call's bytes to a caller still
 // holding the first's pointer. ttp_abi.h's "valid until the next call" rule is
 // per handle, and this ABI has none.
-std::string g_bufJoin, g_bufClaimUrl, g_bufTemplate, g_bufCard, g_bufFrame, g_bufOps;
+std::string g_bufJoin, g_bufDialUrl, g_bufClaimUrl, g_bufTemplate, g_bufCard, g_bufFrame, g_bufOps;
 
 // The walks' effect vocabulary — every op an answer below can carry, in the
 // order ttp_net.h documents them. A new pushOp spelling joins this table in
@@ -228,6 +228,10 @@ const char* ttp_net_join_url(const char* base, const char* room, const char* ins
                 ns::join_url(strOr(base), strOr(room), strOr(instance), strOr(platform)));
 }
 
+const char* ttp_net_dial_url(const char* relay, const char* room, const char* instance) {
+  return putStr(g_bufDialUrl, ns::dial_url(strOr(relay), strOr(room), strOr(instance)));
+}
+
 const char* ttp_net_claim_url(const char* url, double peerIndex) {
   return putStr(g_bufClaimUrl, ns::claim_url(strOr(url), peerIndex));
 }
@@ -327,6 +331,10 @@ struct NetState {
   double linkAttempt = 0;
   double linkMax = 0;
   bool linkButton = false;
+  // The background walk detached us; the relay's next answer clears it.
+  bool away = false;
+  // The abandoned-race grace waits for this after a race moved rooms.
+  double rejoinUntil = 0;
 };
 std::map<int, NetState> g_netStates;
 NetState& netStateOf(int roomHandle) { return g_netStates[roomHandle]; }
@@ -424,15 +432,9 @@ void seenWalk(RoomFlow* flow, const PeerId& id, double, Value& effects) {
   }
 }
 
-// _dropSeat: a socket gone outside the lobby (presence is the relay's answer,
-// so nothing else drops a seat): keep the seat AND the car — the camera stays
-// on it and a quick reconnect resumes driving — and offer the per-seat
-// reconnect QR, the seat reserved until the lobby. The card's URL is the
-// shell's (D3: the claim URL needs the platform's base origin), so the effect
-// carries the seat and nothing else.
-void dropSeatWalk(RoomFlow* flow, const PeerId& id, Value& effects) {
-  pushPeerOp(effects, "close-fastlane", id);
-  flow->markDisconnected(id);
+// The per-seat reconnect card. Its URL is the shell's (D3: the claim URL needs
+// the platform's base origin), so the effect carries the seat and nothing else.
+void showReconnect(const RoomFlow* flow, const PeerId& id, Value& effects) {
   const ttp::Player* p = flow->get(id);
   if (!p) return;
   Value seat = Value::Obj();
@@ -442,6 +444,16 @@ void dropSeatWalk(RoomFlow* flow, const PeerId& id, Value& effects) {
   Value e = effectOp("show-reconnect");
   e.set("seat", std::move(seat));
   effects.push(std::move(e));
+}
+
+// _dropSeat: a socket gone outside the lobby (presence is the relay's answer,
+// so nothing else drops a seat): keep the seat AND the car — the camera stays
+// on it and a quick reconnect resumes driving — and offer the per-seat
+// reconnect QR, the seat reserved until the lobby.
+void dropSeatWalk(RoomFlow* flow, const PeerId& id, Value& effects) {
+  pushPeerOp(effects, "close-fastlane", id);
+  flow->markDisconnected(id);
+  showReconnect(flow, id, effects);
 }
 
 // The last controller leaving the lobby drops the pick (session.h's
@@ -515,6 +527,55 @@ void rekeySeatWalk(int roomHandle, int sessionHandle, RoomFlow* flow,
   effects.push(std::move(e));
   pushPeerOp(effects, "clear-reconnect", oldId);
   pushPeerOp(effects, "clear-reconnect", from);
+}
+
+// The relay lost `room` and the race moves into a fresh one (session.h's
+// move_to_fresh_room): every seat waits there as a dropped one, under an id the
+// new room cannot hand out, remembering the seat its phone knew it as. The cards
+// come down here, since their QRs name the dead room, and go up again on the
+// relay's `created`.
+void moveSeatsWalk(int roomHandle, int sessionHandle, RoomFlow* flow, const std::string& room,
+                   Value& effects) {
+  std::vector<double> taken;
+  for (const Value& p : flow->listValue().arr) taken.push_back(p.find("peerIndex")->num);
+  const std::vector<double> seats = taken;
+  for (double index : seats) {
+    const PeerId id = PeerId::Num(index);
+    if (index >= ns::MOVED_SEAT_BASE) {  // still waiting from an earlier move
+      pushPeerOp(effects, "clear-reconnect", id);
+      continue;
+    }
+    Value last = Value::Obj();
+    last.set("room", Value::Str(room));
+    last.set("index", Value::Num(index));
+    flow->setField(id, "lastSeat", std::move(last));
+    const PeerId held = PeerId::Num(ns::moved_seat_id(taken));
+    taken.push_back(held.num);
+    rekeySeatWalk(roomHandle, sessionHandle, flow, id, held, effects);
+    flow->markDisconnected(held);
+  }
+}
+
+bool movedSeatWaits(const RoomFlow* flow) {
+  for (const Value& p : flow->listValue().arr)
+    if (p.find("peerIndex")->num >= ns::MOVED_SEAT_BASE) return true;
+  return false;
+}
+
+// The moved seat this phone drove in the room before, however it found the new
+// one (a launcher's nearby card carries no claim).
+PeerId movedSeat(RoomFlow* flow, const Value& msg) {
+  const Value* last = mfind(msg, "lastSeat");
+  if (!last) return PeerId::None();
+  for (const Value& p : flow->listValue().arr) {
+    const PeerId id = peerIdOf(p.find("peerIndex"));
+    const Value* was = p.find("lastSeat");
+    if (was && flow->isDisconnected(id) &&
+        strictEquals(orUndef(mfind(*last, "room")), *was->find("room")) &&
+        strictEquals(orUndef(mfind(*last, "index")), *was->find("index")))
+      return id;
+  }
+  return PeerId::None();
 }
 
 // A rejoinToken names a dropped seat. It must be an integer.
@@ -886,8 +947,8 @@ const char* ttp_net_create_timeout_json(int roomHandle) {
   return answer(g_bufCreateTimeout, std::move(effects));
 }
 
-const char* ttp_net_on_protocol_json(int roomHandle, const char* type, const char* msgJson,
-                                     double nowMs) {
+const char* ttp_net_on_protocol_json(int roomHandle, int sessionHandle, const char* type,
+                                     const char* msgJson, double nowMs) {
   RoomFlow* flow = ttp_room_flow(roomHandle);
   NetState& st = netStateOf(roomHandle);
   Value effects = Value::Arr();
@@ -903,6 +964,7 @@ const char* ttp_net_on_protocol_json(int roomHandle, const char* type, const cha
   // recovered.
   const auto adoptRoom = [&]() {
     st.inRoom = true;
+    st.away = false;
     Value s = effectOp("save-room");
     s.set("room", Value::Str(st.roomCode));
     s.set("instance", st.instance.empty() ? Value::Null() : Value::Str(st.instance));
@@ -939,6 +1001,13 @@ const char* ttp_net_on_protocol_json(int roomHandle, const char* type, const cha
     // Refused creates count against the budget, and the next outage gets a full one.
     pushOp(effects, "reset-reconnect-count");
     adoptRoom();
+    // Seats already here moved in from a room the relay lost: their cards, now
+    // that there is a room for the QRs to name.
+    for (const Value& p : flow->listValue().arr) {
+      showReconnect(flow, peerIdOf(p.find("peerIndex")), effects);
+      st.rejoinUntil = nowMs + protocol::LIVENESS_MOVED_ROOM_HOLD_MS;
+      flow->resetGrace();
+    }
   } else if (t == "joined") {
     // Display reconnected to an existing room (in-session or after a reload).
     pushOp(effects, "clear-create-timer");
@@ -977,7 +1046,11 @@ const char* ttp_net_on_protocol_json(int roomHandle, const char* type, const cha
     pushOp(effects, "reset-reconnect-count");
     adoptRoom();
   } else if (t == "peer_joined") {
-    addPeerWalk(flow, peerIdOf(mfind(msg, "index")), nowMs, effects);
+    // While moved seats wait, a new peer is most likely the owner of one. Its HELLO
+    // says which, and seats it if none: a placeholder until then would be given a
+    // car of its own if the cup's next race started in between.
+    const PeerId id = peerIdOf(mfind(msg, "index"));
+    if (flow->has(id) || !movedSeatWaits(flow)) addPeerWalk(flow, id, nowMs, effects);
   } else if (t == "peer_left") {
     const PeerId id = peerIdOf(mfind(msg, "index"));
     if (flow->has(id)) {
@@ -997,17 +1070,23 @@ const char* ttp_net_on_protocol_json(int roomHandle, const char* type, const cha
     // A join refused while we hold a room code means the room is gone ("Room
     // not found": the relay expired it while this display was closed, asleep or
     // in the background) or lost to us ("Room is full": a newcomer took the
-    // socket we freed). Either way the party it held is over — the phones got
-    // their 4001 or are in a room we cannot reach — so it ends exactly as a
-    // closed room does: forget, expire every seat, dial fresh. A cold boot's
+    // socket we freed). The phones got their 4001 or are in a room we cannot
+    // reach. Mid-game the party moves (move_to_fresh_room), and `keep` tells a
+    // shell to leave the race standing. Otherwise it ends exactly as a closed
+    // room does: forget, expire every seat, dial fresh. A cold boot's
     // crash-recovery join has no seats yet, so there it is forget-and-dial.
     if (!st.roomCode.empty() && !st.inRoom) {
+      const bool keep =
+          ns::move_to_fresh_room(st.away, ns::room_state_of(flow->stateName()));
+      if (keep) moveSeatsWalk(roomHandle, sessionHandle, flow, st.roomCode, effects);
       pushOp(effects, "forget-room");
       st.roomCode.clear();
       st.instance.clear();
       st.region.clear();
-      expireEverySeatWalk(flow, effects);
-      pushOp(effects, "connect-fresh");
+      if (!keep) expireEverySeatWalk(flow, effects);
+      Value fresh = effectOp("connect-fresh");
+      if (keep) fresh.set("keep", Value::Bool(true));
+      effects.push(std::move(fresh));
     } else if (!st.inRoom) {
       // The CREATE was rejected (bad url template, server error): without a
       // room there is nothing to fall back to, so write the attempt off and
@@ -1032,6 +1111,16 @@ const char* ttp_net_on_close_json(int roomHandle, int roomClosed, int replaced, 
     const ns::LinkPlan plan = ns::link_after_close(replaced != 0, roomClosed != 0, attempt,
                                                    maxAttempts);
     if (plan.change) setLink(st, plan.state, attempt, maxAttempts, plan.button, effects);
+  }
+  // A redial of the shard failed too. A relay that is restarting or replaced
+  // refuses its pin for as long as it is gone, so ask by the room code: any other
+  // machine answers for it, and says at once when the room died with it.
+  if (!roomClosed && !replaced && attempt >= 2 && !st.instance.empty()) {
+    st.instance.clear();
+    Value e = effectOp("pin-instance");
+    e.set("room", Value::Str(st.roomCode));
+    e.set("instance", Value::Null());
+    effects.push(std::move(e));
   }
   // The room itself is gone — our own closeRoom() echoing back, or the relay
   // tore it down. Terminal for the room but not for the display: forget it and
@@ -1066,6 +1155,7 @@ const char* ttp_net_on_background_json(int roomHandle) {
   // is what freezes a live race now — before the first frame back — and what
   // the relay's joined thaws.
   st.inRoom = false;
+  st.away = true;
   pushOp(effects, "detach-socket");
   const ns::LinkPlan plan = ns::link_after_close(false, false, 0, 0);
   if (plan.change) setLink(st, plan.state, 0, 0, plan.button, effects);
@@ -1117,7 +1207,8 @@ const char* ttp_net_on_peer_message_json(int roomHandle, int sessionHandle,
       // published below reflects the restored identity (livery/car/host) — not
       // the throwaway placeholder slot the relay just handed this connection.
       PeerId claimedOld = claimedSeat(flow, &fromV, from, msg);
-      // No claim, and the seat cap refused this phone: take a reserved seat.
+      if (claimedOld.isNull()) claimedOld = movedSeat(flow, msg);
+      // Neither, and the seat cap refused this phone: take a reserved seat.
       if (claimedOld.isNull()) claimedOld = takeoverSeat(flow, from);
       if (!claimedOld.isNull()) {
         // A re-HELLO from an existing driver must never merge two live cars.
@@ -1373,6 +1464,8 @@ const char* ttp_net_liveness_json(int roomHandle, int sessionHandle, double nowM
   // time it expires. The active order is re-synced off the live race first,
   // through the same seam as ever.
   ttp_room_sync_active_order(roomHandle, sessionHandle);
+  if (flow->state() == RoomFlow::State::PLAYING && nowMs < st.rejoinUntil)
+    return answer(g_bufLiveness, std::move(effects));
   if (flow->graceTick(nowMs)) pushOp(effects, "race-abandoned");
   return answer(g_bufLiveness, std::move(effects));
 }
@@ -1441,6 +1534,7 @@ const char* ttp_net_state_change_apply_json(int roomHandle, const char* to, doub
       if (flow->isDisconnected(id)) ids.push_back(id);
     }
     for (const PeerId& id : ids) expireSeatWalk(flow, id, effects);
+    netStateOf(roomHandle).rejoinUntil = 0;
     clearLobbyPickIfEmpty(roomHandle, flow, true, effects);
   }
   // A fresh race and the lobby both start with no results board. EXECUTED here

@@ -7,6 +7,7 @@
 // PartyConnection, PartyFastlane, MSG, RELAY_URL, FASTLANE_TYPES.
 import { GameNet } from '../shared/GameNet.js';
 import { InputGate } from './InputGate.js';
+import { storedSeat, saveSeat } from './prefs.js';
 
 const { PartyConnection, MSG, RELAY_URL, FASTLANE_TYPES, LIVENESS } = window;
 const enc = encodeURIComponent;
@@ -98,6 +99,11 @@ export class ControllerNet extends GameNet {
     const { id, fresh } = loadClientId(this.roomCode);
     this.clientId = id;
     this.rejoinToken = deriveClaim();
+    // The seat this phone held in the room it was in before. A display whose relay
+    // restarted moves its race into a new room, and this is how it knows us there
+    // when we arrive without a claim (the launcher's nearby card, a typed code).
+    const seat = storedSeat();
+    this.lastSeat = seat && seat.room !== this.roomCode ? seat : null;
     // Only a newcomer is warned of a full room: a returning clientId may still
     // swap into its live slot, which the relay allows past the cap.
     this._newcomer = fresh && this.rejoinToken == null;
@@ -375,7 +381,7 @@ export class ControllerNet extends GameNet {
     // The relay can accept a join while the display is away. Repeat the
     // zero baseline until the display answers or an action changes it.
     this.party.sendTo(0, { type: MSG.HELLO, name: this.playerName, rejoinToken: this.rejoinToken,
-                           chooserRev: this.chooserRev, resetActions: this._freshControls });
+                           lastSeat: this.lastSeat, chooserRev: this.chooserRev, resetActions: this._freshControls });
   }
 
   // A snapshot names the chooser revision it was composed against, and one this
@@ -398,6 +404,8 @@ export class ControllerNet extends GameNet {
 
   _onChooser(data) {
     this._freshControls = false;  // the display handled our HELLO
+    // Not on `joined`: a reload before this would have forgotten lastSeat.
+    saveSeat({ room: this.roomCode, index: this.peerIndex });
     this.chooserRev = data.rev;
     this._chooserAsked = false;
     this.onMessage(data);

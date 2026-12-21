@@ -664,6 +664,27 @@ test('wire: a current phone reads an older display that puts the chooser on ever
   host.close();
 });
 
+test('wire: a phone keeps the seat it held before until a display has heard of it', async (t) => {
+  const seat = () => JSON.parse(globalThis.localStorage.getItem('tinytrack_seat'));
+  const old = { room: 'OLD1', index: 2 };
+  globalThis.localStorage.setItem('tinytrack_seat', JSON.stringify(old));
+  t.after(() => globalThis.localStorage.removeItem('tinytrack_seat'));
+
+  // A host that never answers the HELLO: a reload here must still be able to say it.
+  const mute = await bringUpDisplay();
+  const lost = await bringUpPhone(mute.relay, mute.room, { clientKey: 'seat-a' });
+  assert.deepEqual(lost.seen.joined, [1]);
+  const hello = mute.seen.message.find((m) => m.data && m.data.type === 'hello');
+  assert.deepEqual(hello.data.lastSeat, old);
+  assert.deepEqual(seat(), old);
+  lost.net.disconnect();
+
+  const real = await bringUpRealDisplay();
+  const phone = await bringUpPhone(real.relay, real.room, { clientKey: 'seat-b' });
+  assert.deepEqual(seat(), { room: real.room, index: phone.net.peerIndex });
+  phone.net.disconnect();
+});
+
 test('wire: a phone whose HELLO went unanswered asks again on its ping tick', async (t) => {
   // A display that reloads onto its own socket raises no peer_joined, so the
   // HELLO the old one never answered is the only ask the phone made. Without a

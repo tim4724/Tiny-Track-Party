@@ -45,7 +45,8 @@ var STUN_URL = 'stun:stun.paperballoon.games:3478';
 // changes too often for the blob).
 var MSG = {
   // Controller -> Display (intents)
-  HELLO: 'hello',               // {name?, rejoinToken?, chooserRev?, resetActions?} sent right after join — rejoinToken claims a dropped seat (cross-device reconnect, from the QR's ?claim=);
+  HELLO: 'hello',               // {name?, rejoinToken?, lastSeat?, chooserRev?, resetActions?} sent right after join — rejoinToken claims a dropped seat (cross-device reconnect, from the QR's ?claim=);
+                                // lastSeat {room, index}: the seat this phone held in the room it was in before (null: none), which finds it again after the display moved rooms
                                 // resetActions: true when the phone starts u/d at zero on a new page or after leaving the room.
                                 // chooserRev is the CHOOSER rev this phone holds (null: none), answered with a CHOOSER unless it is the display's
   CONTROL: 'control',           // {s: steer[-1,1], b: brake[0,1], u: ACTION use-counter[0-255, wrapping], h: ACTION held[0|1],
@@ -214,6 +215,10 @@ var LIVENESS = {
   // room this long for the dropped party to scan back in, then return to the
   // lobby. A waiting late joiner neither starts nor shortens it.
   ABANDONED_RACE_GRACE_MS: 15000,
+  // DISPLAY. The relay lost our room and the race moved into a new one: every
+  // phone has to notice, leave and scan back in, so mid-race the grace above
+  // only starts this long after the new room opened.
+  MOVED_ROOM_HOLD_MS: 45000,
   // DISPLAY. How long an open socket may sit without a created/joined answer
   // before the attempt is written off (the relay accepted the socket and never
   // replied — no error, no close).
