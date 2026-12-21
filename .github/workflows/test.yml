@@ -157,8 +157,9 @@ jobs:
       - name: Run E2E tests
         env:
           E2E_DURATIONS: ${{ needs.e2e-plan.outputs.durations }}
-        # --grep matches the file name too; e2e-webkit runs that spec.
-        run: node scripts/e2e-shard.mjs ${{ matrix.shard }}/${{ strategy.job-total }} --grep-invert webkit-controller-layout
+        # --grep matches the file name too; e2e-webkit runs that spec, and
+        # e2e-plan names the ones this push cannot affect.
+        run: node scripts/e2e-shard.mjs ${{ matrix.shard }}/${{ strategy.job-total }} --grep-invert "webkit-controller-layout${{ needs.e2e-plan.outputs.skip }}"
       - name: Upload traces on failure
         if: failure()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
@@ -194,6 +195,7 @@ jobs:
     timeout-minutes: 5
     outputs:
       durations: ${{ steps.table.outputs.durations }}
+      skip: ${{ steps.gallery.outputs.skip }}
     steps:
       - name: Restore the duration table
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
@@ -210,6 +212,24 @@ jobs:
           else
             echo "::warning::no E2E duration table cached; every test weighs the same"
             echo "durations={}" >> "$GITHUB_OUTPUT"
+          fi
+      # The landmark gallery's specs are the suite's slowest and mostly test a page no
+      # release ships, so a branch that cannot affect them leaves them out. The
+      # list names what is SAFE: a path nobody thought of runs them, and so does
+      # a failed or cut-off answer (the API stops at 300 files). Main and the
+      # version tags always run everything, which also keeps the table whole.
+      - name: Leave out the landmark gallery's specs if nothing they load changed
+        id: gallery
+        if: github.ref_type == 'branch' && github.ref != 'refs/heads/main'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          safe='^(docs|shells|public/controller)/|\.md$|^tests/[^/]*\.test\.js$'
+          files=$(gh api "repos/$GITHUB_REPOSITORY/compare/main...$GITHUB_SHA" \
+            --jq '.files[] | .filename, (.previous_filename // empty)') || files=
+          if [ -n "$files" ] && [ "$(wc -l <<< "$files")" -lt 300 ] && ! grep -qvE "$safe" <<< "$files"; then
+            echo "skip=|gallery-landmarks|gallery-review" >> "$GITHUB_OUTPUT"
+            echo "::notice::landmark gallery specs left out: nothing they load changed"
           fi
 
   # The next table, from this run's shard reports. Main only, and only from a
