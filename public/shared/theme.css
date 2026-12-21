@@ -269,7 +269,6 @@ body {
   transition: transform 0s, filter 0s, background-color 0s;   /* down NOW */
 }
 .btn:focus-visible { outline: var(--focus-ring); outline-offset: 4px; }
-.btn--brand  { --btn-bg: var(--brand); }
 .btn--accent { --btn-bg: var(--accent); }   /* red now — white text stands */
 .btn--danger { --btn-bg: var(--danger); }
 .btn--item   { --btn-bg: var(--item); }

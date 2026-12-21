@@ -574,9 +574,9 @@ html.app-offer-up body { background: var(--surface); }
 .motion-tip {
   position: relative; z-index: 3;
   margin: 0.1rem 0 0; padding: 0.4rem 0.9rem;
-  background: var(--surface); border: 0; border-radius: var(--r-pill);
-  color: var(--ink-2); font-family: var(--font-body); font-weight: 800; font-size: 0.85rem;
-  box-shadow: inset 0 0 0 2px var(--edge); cursor: pointer;
+  background: var(--surface); border: var(--pp-border); border-radius: var(--r-pill);
+  color: var(--ink); font-family: var(--font-body); font-weight: 800; font-size: 0.85rem;
+  cursor: pointer;
 }
 .motion-tip:active, .motion-tip.held { transform: scale(0.96); background: var(--press); }
 #game.mode-buttons .motion-tip { display: none; }

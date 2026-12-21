@@ -277,7 +277,13 @@
   <!-- Audio-unlock hint: browsers keep a page muted until a real click/key on
        it, so this pill shows while sound is still locked (lobby and race
        alike). Any gesture unlocks; clicking the pill is the obvious one. -->
-  <button id="sound-hint" class="sound-hint hidden">🔇 tap for sound</button>
+  <button id="sound-hint" class="sound-hint hidden">
+    <svg class="snd-glyph" viewBox="0 0 20 20" aria-hidden="true">
+      <path class="snd-body" d="M1.5 7H5.5L10 3.5V16.5L5.5 13H1.5Z" />
+      <path d="M13 7.8L17.6 12.2M17.6 7.8L13 12.2" />
+    </svg>
+    Tap for sound
+  </button>
 
   <script type="module" src="/display/main.js?v=__APP_V__"></script>
 </body>

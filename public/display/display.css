@@ -969,11 +969,13 @@ html.chrome-idle #corner-btns { opacity: 0; pointer-events: none; }
      on the welcome board and in the lobby, where a television that crops would
      eat the flat 1rem it used to sit at. */
   position: fixed; left: var(--safe-x); bottom: var(--safe-y-b); z-index: 10;
+  display: inline-flex; align-items: center; gap: 0.45em;
   font: inherit; font-weight: 800; font-size: 0.95rem; color: var(--ink);
   background: var(--surface);
   border: var(--pp-border); padding: 0.6rem 1.2rem; border-radius: var(--r-pill);
   cursor: pointer;
 }
+.sound-hint .snd-glyph { width: 1.25em; height: 1.25em; }
 
 #lobby:not(.hidden) ~ #sound-hint {
   left:auto; right:var(--safe-x); top:calc(var(--safe-y) + var(--u) * 5.2); bottom:auto;
