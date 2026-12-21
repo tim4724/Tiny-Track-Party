@@ -7,11 +7,11 @@
       "file": "androidtv/banana-aim.webp",
       "w": 1280,
       "h": 720,
-      "bytes": 41456,
-      "capturedAt": "2026-12-20T00:05:03.911Z",
-      "gitSha": "f5d6fc5d",
-      "deviceName": "google Google TV Streamer",
-      "deviceKind": "device"
+      "bytes": 41392,
+      "capturedAt": "2026-12-21T09:59:07.411Z",
+      "gitSha": "f62670fb",
+      "deviceName": "TinyTrack_Gallery_TV",
+      "deviceKind": "emulator"
     },
     {
       "scenario": "banana-aim",
@@ -19,11 +19,11 @@
       "file": "tvos/banana-aim.webp",
       "w": 1280,
       "h": 720,
-      "bytes": 41094,
-      "capturedAt": "2026-12-19T22:31:06.069Z",
-      "gitSha": "3fc402aa",
-      "deviceName": "Spielzimmer",
-      "deviceKind": "device"
+      "bytes": 39662,
+      "capturedAt": "2026-12-21T09:59:03.632Z",
+      "gitSha": "f62670fb",
+      "deviceName": "TTP-PitPass",
+      "deviceKind": "simulator"
     },
     {
       "scenario": "banana-aim",
@@ -31,9 +31,9 @@
       "file": "web/banana-aim.webp",
       "w": 1280,
       "h": 720,
-      "bytes": 39442,
-      "capturedAt": "2026-12-19T19:31:56.354Z",
-      "gitSha": "97b286ee"
+      "bytes": 39368,
+      "capturedAt": "2026-12-21T09:50:43.561Z",
+      "gitSha": "f62670fb"
     },
     {
       "scenario": "boot-cover",
@@ -42,10 +42,10 @@
       "w": 1280,
       "h": 720,
       "bytes": 11992,
-      "capturedAt": "2026-12-20T00:09:17.046Z",
-      "gitSha": "f5d6fc5d",
-      "deviceName": "google Google TV Streamer",
-      "deviceKind": "device"
+      "capturedAt": "2026-12-21T10:03:39.367Z",
+      "gitSha": "f62670fb",
+      "deviceName": "TinyTrack_Gallery_TV",
+      "deviceKind": "emulator"
     },
     {
       "scenario": "boot-cover",
@@ -53,11 +53,11 @@
       "file": "tvos/boot-cover.webp",
       "w": 1280,
       "h": 720,
-      "bytes": 11738,
-      "capturedAt": "2026-12-19T22:31:09.345Z",
-      "gitSha": "3fc402aa",
-      "deviceName": "Spielzimmer",
-      "deviceKind": "device"
+      "bytes": 11992,
+      "capturedAt": "2026-12-21T09:59:05.666Z",
+      "gitSha": "f62670fb",
+      "deviceName": "TTP-PitPass",
+      "deviceKind": "simulator"
     },
     {
       "scenario": "boot-cover",
@@ -66,8 +66,8 @@
       "w": 1280,
       "h": 720,
       "bytes": 10188,
-      "capturedAt": "2026-12-19T13:02:25.680Z",
-      "gitSha": "3789eb25"
+      "capturedAt": "2026-12-21T09:51:58.004Z",
+      "gitSha": "f62670fb"
     },
     {
       "scenario": "countdown",
@@ -75,11 +75,11 @@
       "file": "androidtv/countdown.jpg",
       "w": 1920,
       "h": 1080,
-      "bytes": 580117,
-      "capturedAt": "2026-12-20T08:03:09.440Z",
-      "gitSha": "c0355010",
-      "deviceName": "google Google TV Streamer",
-      "deviceKind": "device"
+      "bytes": 577419,
+      "capturedAt": "2026-12-21T09:49:05.688Z",
+      "gitSha": "f62670fb",
+      "deviceName": "TinyTrack_Gallery_TV",
+      "deviceKind": "emulator"
     },
     {
       "scenario": "countdown",
@@ -87,11 +87,11 @@
       "file": "tvos/countdown.jpg",
       "w": 1920,
       "h": 1080,
-      "bytes": 537582,
-      "capturedAt": "2026-12-20T08:12:01.410Z",
-      "gitSha": "c0355010",
-      "deviceName": "Spielzimmer",
-      "deviceKind": "device"
+      "bytes": 553386,
+      "capturedAt": "2026-12-21T09:59:01.973Z",
+      "gitSha": "f62670fb",
+      "deviceName": "TTP-PitPass",
+      "deviceKind": "simulator"
     },
     {
       "scenario": "countdown",
@@ -99,9 +99,9 @@
       "file": "web/countdown.jpg",
       "w": 1920,
       "h": 1080,
-      "bytes": 368771,
-      "capturedAt": "2026-12-19T17:42:33.508Z",
-      "gitSha": "ba8249b4"
+      "bytes": 368267,
+      "capturedAt": "2026-12-21T09:42:56.258Z",
+      "gitSha": "f62670fb"
     },
     {
       "scenario": "countdown-1p",
@@ -109,11 +109,11 @@
       "file": "androidtv/countdown-1p.webp",
       "w": 1280,
       "h": 720,
-      "bytes": 50024,
-      "capturedAt": "2026-12-20T00:00:00.993Z",
-      "gitSha": "f5d6fc5d",
-      "deviceName": "google Google TV Streamer",
-      "deviceKind": "device"
+      "bytes": 49846,
+      "capturedAt": "2026-12-21T09:49:14.425Z",
+      "gitSha": "f62670fb",
+      "deviceName": "TinyTrack_Gallery_TV",
+      "deviceKind": "emulator"
     },
     {
       "scenario": "countdown-1p",
@@ -121,11 +121,11 @@
       "file": "tvos/countdown-1p.webp",
       "w": 1280,
       "h": 720,
-      "bytes": 49892,
-      "capturedAt": "2026-12-19T22:33:55.448Z",
-      "gitSha": "efb0729a",
-      "deviceName": "Spielzimmer",
-      "deviceKind": "device"
+      "bytes": 47382,
+      "capturedAt": "2026-12-21T09:59:02.058Z",
+      "gitSha": "f62670fb",
+      "deviceName": "TTP-PitPass",
+      "deviceKind": "simulator"
     },
     {
       "scenario": "countdown-1p",
@@ -133,9 +133,9 @@
       "file": "web/countdown-1p.webp",
       "w": 1280,
       "h": 720,
-      "bytes": 47610,
-      "capturedAt": "2026-12-19T17:42:35.345Z",
-      "gitSha": "ba8249b4"
+      "bytes": 47564,
+      "capturedAt": "2026-12-21T09:42:58.076Z",
+      "gitSha": "f62670fb"
     },
     {
       "scenario": "countdown-2p",
@@ -143,11 +143,11 @@
       "file": "androidtv/countdown-2p.webp",
       "w": 1280,
       "h": 720,
-      "bytes": 54708,
-      "capturedAt": "2026-12-20T00:00:08.519Z",
-      "gitSha": "f5d6fc5d",
-      "deviceName": "google Google TV Streamer",
-      "deviceKind": "device"
+      "bytes": 54006,
+      "capturedAt": "2026-12-21T09:49:23.128Z",
+      "gitSha": "f62670fb",
+      "deviceName": "TinyTrack_Gallery_TV",
+      "deviceKind": "emulator"
     },
     {
       "scenario": "countdown-2p",
@@ -155,11 +155,11 @@
       "file": "tvos/countdown-2p.webp",
       "w": 1280,
       "h": 720,
-      "bytes": 53642,
-      "capturedAt": "2026-12-19T22:33:55.593Z",
-      "gitSha": "efb0729a",
-      "deviceName": "Spielzimmer",
-      "deviceKind": "device"
+      "bytes": 51942,
+      "capturedAt": "2026-12-21T09:59:02.143Z",
+      "gitSha": "f62670fb",
+      "deviceName": "TTP-PitPass",
+      "deviceKind": "simulator"
     },
     {
       "scenario": "countdown-2p",
@@ -167,9 +167,9 @@
       "file": "web/countdown-2p.webp",
       "w": 1280,
       "h": 720,
-      "bytes": 52460,
-      "capturedAt": "2026-12-19T17:42:37.165Z",
-      "gitSha": "ba8249b4"
+      "bytes": 51640,
+      "capturedAt": "2026-12-21T09:42:59.831Z",
+      "gitSha": "f62670fb"
     },
     {
       "scenario": "countdown-3p",
@@ -177,11 +177,11 @@
       "file": "androidtv/countdown-3p.webp",
       "w": 1280,
       "h": 720,
-      "bytes": 75974,
-      "capturedAt": "2026-12-20T00:00:16.110Z",
-      "gitSha": "f5d6fc5d",
-      "deviceName": "google Google TV Streamer",
-      "deviceKind": "device"
+      "bytes": 75818,
+      "capturedAt": "2026-12-21T09:49:31.896Z",
+      "gitSha": "f62670fb",
+      "deviceName": "TinyTrack_Gallery_TV",
+      "deviceKind": "emulator"
     },
     {
       "scenario": "countdown-3p",
@@ -189,11 +189,11 @@
       "file": "tvos/countdown-3p.webp",
       "w": 1280,
       "h": 720,
-      "bytes": 75968,
-      "capturedAt": "2026-12-19T22:33:55.745Z",
-      "gitSha": "efb0729a",
-      "deviceName": "Spielzimmer",
-      "deviceKind": "device"
+      "bytes": 73154,
+      "capturedAt": "2026-12-21T09:59:02.235Z",
+      "gitSha": "f62670fb",
+      "deviceName": "TTP-PitPass",
+      "deviceKind": "simulator"
     },
     {
       "scenario": "countdown-3p",
@@ -201,9 +201,9 @@
       "file": "web/countdown-3p.webp",
       "w": 1280,
       "h": 720,
-      "bytes": 73412,
-      "capturedAt": "2026-12-19T17:42:39.255Z",
-      "gitSha": "ba8249b4"
+      "bytes": 73328,
+      "capturedAt": "2026-12-21T09:43:01.718Z",
+      "gitSha": "f62670fb"
     },
     {
       "scenario": "countdown-4p",
@@ -211,11 +211,11 @@
       "file": "androidtv/countdown-4p.webp",
       "w": 1280,
       "h": 720,
-      "bytes": 94582,
-      "capturedAt": "2026-12-20T00:00:24.185Z",
-      "gitSha": "f5d6fc5d",
-      "deviceName": "google Google TV Streamer",
-      "deviceKind": "device"
+      "bytes": 94782,
+      "capturedAt": "2026-12-21T09:49:41.634Z",
+      "gitSha": "f62670fb",
+      "deviceName": "TinyTrack_Gallery_TV",
+      "deviceKind": "emulator"
     },
     {
       "scenario": "countdown-4p",
@@ -223,11 +223,11 @@
       "file": "tvos/countdown-4p.webp",
       "w": 1280,
       "h": 720,
-      "bytes": 96470,
-      "capturedAt": "2026-12-19T22:33:55.907Z",
-      "gitSha": "efb0729a",
-      "deviceName": "Spielzimmer",
-      "deviceKind": "device"
+      "bytes": 92474,
+      "capturedAt": "2026-12-21T09:59:02.334Z",
+      "gitSha": "f62670fb",
+      "deviceName": "TTP-PitPass",
+      "deviceKind": "simulator"
     },
     {
       "scenario": "countdown-4p",
@@ -235,9 +235,9 @@
       "file": "web/countdown-4p.webp",
       "w": 1280,
       "h": 720,
-      "bytes": 91284,
-      "capturedAt": "2026-12-19T17:42:41.283Z",
-      "gitSha": "ba8249b4"
+      "bytes": 91436,
+      "capturedAt": "2026-12-21T09:43:03.595Z",
+      "gitSha": "f62670fb"
     },
     {
       "scenario": "countdown-final",
@@ -245,11 +245,11 @@
       "file": "androidtv/countdown-final.webp",
       "w": 1280,
       "h": 720,
-      "bytes": 81630,
-      "capturedAt": "2026-12-20T00:00:32.271Z",
-      "gitSha": "f5d6fc5d",
-      "deviceName": "google Google TV Streamer",
-      "deviceKind": "device"
+      "bytes": 81390,
+      "capturedAt": "2026-12-21T09:49:49.915Z",
+      "gitSha": "f62670fb",
+      "deviceName": "TinyTrack_Gallery_TV",
+      "deviceKind": "emulator"
     },
     {
       "scenario": "countdown-final",
@@ -257,11 +257,11 @@
       "file": "tvos/countdown-final.webp",
       "w": 1280,
       "h": 720,
-      "bytes": 80560,
-      "capturedAt": "2026-12-19T22:33:56.064Z",
-      "gitSha": "efb0729a",
-      "deviceName": "Spielzimmer",
-      "deviceKind": "device"
+      "bytes": 77598,
+      "capturedAt": "2026-12-21T09:59:02.430Z",
+      "gitSha": "f62670fb",
+      "deviceName": "TTP-PitPass",
+      "deviceKind": "simulator"
     },
     {
       "scenario": "countdown-final",
@@ -269,9 +269,9 @@
       "file": "web/countdown-final.webp",
       "w": 1280,
       "h": 720,
-      "bytes": 77640,
-      "capturedAt": "2026-12-19T17:42:43.288Z",
-      "gitSha": "ba8249b4"
+      "bytes": 77728,
+      "capturedAt": "2026-12-21T09:43:05.484Z",
+      "gitSha": "f62670fb"
     },
     {
       "scenario": "countdown-go",
@@ -279,11 +279,11 @@
       "file": "androidtv/countdown-go.webp",
       "w": 1280,
       "h": 720,
-      "bytes": 88790,
-      "capturedAt": "2026-12-20T00:00:42.687Z",
-      "gitSha": "f5d6fc5d",
-      "deviceName": "google Google TV Streamer",
-      "deviceKind": "device"
+      "bytes": 88666,
+      "capturedAt": "2026-12-21T09:49:58.157Z",
+      "gitSha": "f62670fb",
+      "deviceName": "TinyTrack_Gallery_TV",
+      "deviceKind": "emulator"
     },
     {
       "scenario": "countdown-go",
@@ -291,11 +291,11 @@
       "file": "tvos/countdown-go.webp",
       "w": 1280,
       "h": 720,
-      "bytes": 88548,
-      "capturedAt": "2026-12-19T22:33:56.221Z",
-      "gitSha": "efb0729a",
-      "deviceName": "Spielzimmer",
-      "deviceKind": "device"
+      "bytes": 85352,
+      "capturedAt": "2026-12-21T09:59:02.527Z",
+      "gitSha": "f62670fb",
+      "deviceName": "TTP-PitPass",
+      "deviceKind": "simulator"
     },
     {
       "scenario": "countdown-go",
@@ -303,9 +303,9 @@
       "file": "web/countdown-go.webp",
       "w": 1280,
       "h": 720,
-      "bytes": 85206,
-      "capturedAt": "2026-12-19T17:42:45.124Z",
-      "gitSha": "ba8249b4"
+      "bytes": 85220,
+      "capturedAt": "2026-12-21T09:43:07.315Z",
+      "gitSha": "f62670fb"
     },
     {
       "scenario": "disconnected",
@@ -313,11 +313,11 @@
       "file": "androidtv/disconnected.webp",
       "w": 1280,
       "h": 720,
-      "bytes": 35378,
-      "capturedAt": "2026-12-20T08:08:35.152Z",
-      "gitSha": "c0355010",
-      "deviceName": "google Google TV Streamer",
-      "deviceKind": "device"
+      "bytes": 32706,
+      "capturedAt": "2026-12-21T10:00:00.470Z",
+      "gitSha": "f62670fb",
+      "deviceName": "TinyTrack_Gallery_TV",
+      "deviceKind": "emulator"
     },
     {
       "scenario": "disconnected",
@@ -325,11 +325,11 @@
       "file": "tvos/disconnected.webp",
       "w": 1280,
       "h": 720,
-      "bytes": 36016,
-      "capturedAt": "2026-12-20T08:12:03.137Z",
-      "gitSha": "c0355010",
-      "deviceName": "Spielzimmer",
-      "deviceKind": "device"
+      "bytes": 33978,
+      "capturedAt": "2026-12-21T09:59:04.037Z",
+      "gitSha": "f62670fb",
+      "deviceName": "TTP-PitPass",
+      "deviceKind": "simulator"
     },
     {
       "scenario": "disconnected",
@@ -337,9 +337,9 @@
       "file": "web/disconnected.webp",
       "w": 1280,
       "h": 720,
-      "bytes": 30604,
-      "capturedAt": "2026-12-19T21:17:28.780Z",
-      "gitSha": "987ac5df"
+      "bytes": 30550,
+      "capturedAt": "2026-12-21T09:50:51.472Z",
+      "gitSha": "f62670fb"
     },
     {
       "scenario": "final-times",
@@ -347,11 +347,11 @@
       "file": "androidtv/final-times.webp",
       "w": 1280,
       "h": 720,
-      "bytes": 33038,
-      "capturedAt": "2026-12-20T08:09:37.628Z",
-      "gitSha": "c0355010",
-      "deviceName": "google Google TV Streamer",
-      "deviceKind": "device"
+      "bytes": 33058,
+      "capturedAt": "2026-12-21T10:03:02.659Z",
+      "gitSha": "f62670fb",
+      "deviceName": "TinyTrack_Gallery_TV",
+      "deviceKind": "emulator"
     },
     {
       "scenario": "final-times",
@@ -359,11 +359,11 @@
       "file": "tvos/final-times.webp",
       "w": 1280,
       "h": 720,
-      "bytes": 34478,
-      "capturedAt": "2026-12-20T08:12:04.118Z",
-      "gitSha": "c0355010",
-      "deviceName": "Spielzimmer",
-      "deviceKind": "device"
+      "bytes": 32628,
+      "capturedAt": "2026-12-21T09:59:05.275Z",
+      "gitSha": "f62670fb",
+      "deviceName": "TTP-PitPass",
+      "deviceKind": "simulator"
     },
     {
       "scenario": "final-times",
@@ -372,8 +372,8 @@
       "w": 1280,
       "h": 720,
       "bytes": 33292,
-      "capturedAt": "2026-12-19T21:18:01.194Z",
-      "gitSha": "987ac5df"
+      "capturedAt": "2026-12-21T09:51:36.434Z",
+      "gitSha": "f62670fb"
     },
     {
       "scenario": "finished",
@@ -381,11 +381,11 @@
       "file": "androidtv/finished.webp",
       "w": 1280,
       "h": 720,
-      "bytes": 60246,
-      "capturedAt": "2026-12-20T00:07:00.687Z",
-      "gitSha": "f5d6fc5d",
-      "deviceName": "google Google TV Streamer",
-      "deviceKind": "device"
+      "bytes": 59872,
+      "capturedAt": "2026-12-21T10:01:21.481Z",
+      "gitSha": "f62670fb",
+      "deviceName": "TinyTrack_Gallery_TV",
+      "deviceKind": "emulator"
     },
     {
       "scenario": "finished",
@@ -393,11 +393,11 @@
       "file": "tvos/finished.webp",
       "w": 1280,
       "h": 720,
-      "bytes": 59638,
-      "capturedAt": "2026-12-19T22:31:07.522Z",
-      "gitSha": "3fc402aa",
-      "deviceName": "Spielzimmer",
-      "deviceKind": "device"
+      "bytes": 57516,
+      "capturedAt": "2026-12-21T09:59:04.497Z",
+      "gitSha": "f62670fb",
+      "deviceName": "TTP-PitPass",
+      "deviceKind": "simulator"
     },
     {
       "scenario": "finished",
@@ -405,9 +405,9 @@
       "file": "web/finished.webp",
       "w": 1280,
       "h": 720,
-      "bytes": 55200,
-      "capturedAt": "2026-12-19T17:50:40.401Z",
-      "gitSha": "ba8249b4"
+      "bytes": 55466,
+      "capturedAt": "2026-12-21T09:51:00.420Z",
+      "gitSha": "f62670fb"
     },
     {
       "scenario": "finished-1p",
@@ -415,11 +415,11 @@
       "file": "androidtv/finished-1p.webp",
       "w": 1280,
       "h": 720,
-      "bytes": 34932,
-      "capturedAt": "2026-12-20T00:07:16.819Z",
-      "gitSha": "f5d6fc5d",
-      "deviceName": "google Google TV Streamer",
-      "deviceKind": "device"
+      "bytes": 34946,
+      "capturedAt": "2026-12-21T10:01:38.756Z",
+      "gitSha": "f62670fb",
+      "deviceName": "TinyTrack_Gallery_TV",
+      "deviceKind": "emulator"
     },
     {
       "scenario": "finished-1p",
@@ -427,11 +427,11 @@
       "file": "tvos/finished-1p.webp",
       "w": 1280,
       "h": 720,
-      "bytes": 34520,
-      "capturedAt": "2026-12-19T22:31:07.664Z",
-      "gitSha": "3fc402aa",
-      "deviceName": "Spielzimmer",
-      "deviceKind": "device"
+      "bytes": 33362,
+      "capturedAt": "2026-12-21T09:59:04.579Z",
+      "gitSha": "f62670fb",
+      "deviceName": "TTP-PitPass",
+      "deviceKind": "simulator"
     },
     {
       "scenario": "finished-1p",
@@ -439,9 +439,9 @@
       "file": "web/finished-1p.webp",
       "w": 1280,
       "h": 720,
-      "bytes": 33196,
-      "capturedAt": "2026-12-19T17:50:42.794Z",
-      "gitSha": "ba8249b4"
+      "bytes": 33282,
+      "capturedAt": "2026-12-21T09:51:02.163Z",
+      "gitSha": "f62670fb"
     },
     {
       "scenario": "finished-3p",
@@ -449,11 +449,11 @@
       "file": "androidtv/finished-3p.webp",
       "w": 1280,
       "h": 720,
-      "bytes": 55748,
-      "capturedAt": "2026-12-20T00:07:33.028Z",
-      "gitSha": "f5d6fc5d",
-      "deviceName": "google Google TV Streamer",
-      "deviceKind": "device"
+      "bytes": 56084,
+      "capturedAt": "2026-12-21T10:01:56.184Z",
+      "gitSha": "f62670fb",
+      "deviceName": "TinyTrack_Gallery_TV",
+      "deviceKind": "emulator"
     },
     {
       "scenario": "finished-3p",
@@ -461,11 +461,11 @@
       "file": "tvos/finished-3p.webp",
       "w": 1280,
       "h": 720,
-      "bytes": 55946,
-      "capturedAt": "2026-12-19T22:31:07.813Z",
-      "gitSha": "3fc402aa",
-      "deviceName": "Spielzimmer",
-      "deviceKind": "device"
+      "bytes": 53716,
+      "capturedAt": "2026-12-21T09:59:04.673Z",
+      "gitSha": "f62670fb",
+      "deviceName": "TTP-PitPass",
+      "deviceKind": "simulator"
     },
     {
       "scenario": "finished-3p",
@@ -473,9 +473,9 @@
       "file": "web/finished-3p.webp",
       "w": 1280,
       "h": 720,
-      "bytes": 52090,
-      "capturedAt": "2026-12-19T17:50:45.103Z",
-      "gitSha": "ba8249b4"
+      "bytes": 52294,
+      "capturedAt": "2026-12-21T09:51:03.964Z",
+      "gitSha": "f62670fb"
     },
     {
       "scenario": "hud-monster",
@@ -483,11 +483,11 @@
       "file": "androidtv/hud-monster.webp",
       "w": 1280,
       "h": 720,
-      "bytes": 59632,
-      "capturedAt": "2026-12-20T00:03:28.798Z",
-      "gitSha": "f5d6fc5d",
-      "deviceName": "google Google TV Streamer",
-      "deviceKind": "device"
+      "bytes": 59760,
+      "capturedAt": "2026-12-21T09:57:31.384Z",
+      "gitSha": "f62670fb",
+      "deviceName": "TinyTrack_Gallery_TV",
+      "deviceKind": "emulator"
     },
     {
       "scenario": "hud-monster",
@@ -495,11 +495,11 @@
       "file": "tvos/hud-monster.webp",
       "w": 1280,
       "h": 720,
-      "bytes": 59354,
-      "capturedAt": "2026-12-19T22:31:05.920Z",
-      "gitSha": "3fc402aa",
-      "deviceName": "Spielzimmer",
-      "deviceKind": "device"
+      "bytes": 53322,
+      "capturedAt": "2026-12-21T09:59:03.549Z",
+      "gitSha": "f62670fb",
+      "deviceName": "TTP-PitPass",
+      "deviceKind": "simulator"
     },
     {
       "scenario": "hud-monster",
@@ -507,9 +507,9 @@
       "file": "web/hud-monster.webp",
       "w": 1280,
       "h": 720,
-      "bytes": 56316,
-      "capturedAt": "2026-12-19T17:48:51.268Z",
-      "gitSha": "ba8249b4"
+      "bytes": 56228,
+      "capturedAt": "2026-12-21T09:49:13.242Z",
+      "gitSha": "f62670fb"
     },
     {
       "scenario": "hud-rocket",
@@ -517,11 +517,11 @@
       "file": "androidtv/hud-rocket.webp",
       "w": 1280,
       "h": 720,
-      "bytes": 69136,
-      "capturedAt": "2026-12-20T00:03:10.183Z",
-      "gitSha": "f5d6fc5d",
-      "deviceName": "google Google TV Streamer",
-      "deviceKind": "device"
+      "bytes": 68852,
+      "capturedAt": "2026-12-21T09:57:12.185Z",
+      "gitSha": "f62670fb",
+      "deviceName": "TinyTrack_Gallery_TV",
+      "deviceKind": "emulator"
     },
     {
       "scenario": "hud-rocket",
@@ -529,11 +529,11 @@
       "file": "tvos/hud-rocket.webp",
       "w": 1280,
       "h": 720,
-      "bytes": 69430,
-      "capturedAt": "2026-12-19T22:31:05.760Z",
-      "gitSha": "3fc402aa",
-      "deviceName": "Spielzimmer",
-      "deviceKind": "device"
+      "bytes": 66362,
+      "capturedAt": "2026-12-21T09:59:03.458Z",
+      "gitSha": "f62670fb",
+      "deviceName": "TTP-PitPass",
+      "deviceKind": "simulator"
     },
     {
       "scenario": "hud-rocket",
@@ -541,9 +541,9 @@
       "file": "web/hud-rocket.webp",
       "w": 1280,
       "h": 720,
-      "bytes": 64122,
-      "capturedAt": "2026-12-19T19:30:26.021Z",
-      "gitSha": "97b286ee"
+      "bytes": 64170,
+      "capturedAt": "2026-12-21T09:48:59.834Z",
+      "gitSha": "f62670fb"
     },
     {
       "scenario": "info",
@@ -551,11 +551,11 @@
       "file": "androidtv/info.webp",
       "w": 1280,
       "h": 720,
-      "bytes": 22808,
-      "capturedAt": "2026-12-20T08:10:18.408Z",
-      "gitSha": "c0355010",
-      "deviceName": "google Google TV Streamer",
-      "deviceKind": "device"
+      "bytes": 22856,
+      "capturedAt": "2026-12-21T10:03:41.827Z",
+      "gitSha": "f62670fb",
+      "deviceName": "TinyTrack_Gallery_TV",
+      "deviceKind": "emulator"
     },
     {
       "scenario": "info",
@@ -563,11 +563,11 @@
       "file": "tvos/info.webp",
       "w": 1280,
       "h": 720,
-      "bytes": 23614,
-      "capturedAt": "2026-12-20T08:12:04.721Z",
-      "gitSha": "c0355010",
-      "deviceName": "Spielzimmer",
-      "deviceKind": "device"
+      "bytes": 22980,
+      "capturedAt": "2026-12-21T09:59:05.729Z",
+      "gitSha": "f62670fb",
+      "deviceName": "TTP-PitPass",
+      "deviceKind": "simulator"
     },
     {
       "scenario": "intermission",
@@ -575,11 +575,11 @@
       "file": "androidtv/intermission.webp",
       "w": 1280,
       "h": 720,
-      "bytes": 34012,
-      "capturedAt": "2026-12-20T08:55:12.526Z",
-      "gitSha": "bc3a7b2c",
-      "deviceName": "google Google TV Streamer",
-      "deviceKind": "device"
+      "bytes": 34086,
+      "capturedAt": "2026-12-21T10:02:13.330Z",
+      "gitSha": "f62670fb",
+      "deviceName": "TinyTrack_Gallery_TV",
+      "deviceKind": "emulator"
     },
     {
       "scenario": "intermission",
@@ -587,11 +587,11 @@
       "file": "tvos/intermission.webp",
       "w": 1280,
       "h": 720,
-      "bytes": 36652,
-      "capturedAt": "2026-12-20T08:55:48.610Z",
-      "gitSha": "bc3a7b2c",
-      "deviceName": "Spielzimmer",
-      "deviceKind": "device"
+      "bytes": 34774,
+      "capturedAt": "2026-12-21T09:59:04.819Z",
+      "gitSha": "f62670fb",
+      "deviceName": "TTP-PitPass",
+      "deviceKind": "simulator"
     },
     {
       "scenario": "intermission",
@@ -600,8 +600,8 @@
       "w": 1280,
       "h": 720,
       "bytes": 35286,
-      "capturedAt": "2026-12-20T08:53:15.045Z",
-      "gitSha": "6384ea71"
+      "capturedAt": "2026-12-21T09:51:12.238Z",
+      "gitSha": "f62670fb"
     },
     {
       "scenario": "intermission-1p",
@@ -609,11 +609,11 @@
       "file": "androidtv/intermission-1p.webp",
       "w": 1280,
       "h": 720,
-      "bytes": 32950,
-      "capturedAt": "2026-12-20T08:55:23.176Z",
-      "gitSha": "bc3a7b2c",
-      "deviceName": "google Google TV Streamer",
-      "deviceKind": "device"
+      "bytes": 33006,
+      "capturedAt": "2026-12-21T10:02:38.663Z",
+      "gitSha": "f62670fb",
+      "deviceName": "TinyTrack_Gallery_TV",
+      "deviceKind": "emulator"
     },
     {
       "scenario": "intermission-1p",
@@ -621,11 +621,11 @@
       "file": "tvos/intermission-1p.webp",
       "w": 1280,
       "h": 720,
-      "bytes": 35632,
-      "capturedAt": "2026-12-20T08:55:48.730Z",
-      "gitSha": "bc3a7b2c",
-      "deviceName": "Spielzimmer",
-      "deviceKind": "device"
+      "bytes": 33726,
+      "capturedAt": "2026-12-21T09:59:05.057Z",
+      "gitSha": "f62670fb",
+      "deviceName": "TTP-PitPass",
+      "deviceKind": "simulator"
     },
     {
       "scenario": "intermission-1p",
@@ -633,9 +633,9 @@
       "file": "web/intermission-1p.webp",
       "w": 1280,
       "h": 720,
-      "bytes": 34362,
-      "capturedAt": "2026-12-20T08:53:21.161Z",
-      "gitSha": "6384ea71"
+      "bytes": 34360,
+      "capturedAt": "2026-12-21T09:51:26.724Z",
+      "gitSha": "f62670fb"
     },
     {
       "scenario": "intermission-endless",
@@ -643,11 +643,11 @@
       "file": "androidtv/intermission-endless.webp",
       "w": 1280,
       "h": 720,
-      "bytes": 33720,
-      "capturedAt": "2026-12-20T08:55:44.661Z",
-      "gitSha": "bc3a7b2c",
-      "deviceName": "google Google TV Streamer",
-      "deviceKind": "device"
+      "bytes": 33764,
+      "capturedAt": "2026-12-21T10:03:28.291Z",
+      "gitSha": "f62670fb",
+      "deviceName": "TinyTrack_Gallery_TV",
+      "deviceKind": "emulator"
     },
     {
       "scenario": "intermission-endless",
@@ -655,11 +655,11 @@
       "file": "tvos/intermission-endless.webp",
       "w": 1280,
       "h": 720,
-      "bytes": 36342,
-      "capturedAt": "2026-12-20T08:55:48.971Z",
-      "gitSha": "bc3a7b2c",
-      "deviceName": "Spielzimmer",
-      "deviceKind": "device"
+      "bytes": 33830,
+      "capturedAt": "2026-12-21T09:59:05.494Z",
+      "gitSha": "f62670fb",
+      "deviceName": "TTP-PitPass",
+      "deviceKind": "simulator"
     },
     {
       "scenario": "intermission-endless",
@@ -667,9 +667,9 @@
       "file": "web/intermission-endless.webp",
       "w": 1280,
       "h": 720,
-      "bytes": 35010,
-      "capturedAt": "2026-12-20T08:53:33.457Z",
-      "gitSha": "6384ea71"
+      "bytes": 35004,
+      "capturedAt": "2026-12-21T09:51:50.761Z",
+      "gitSha": "f62670fb"
     },
     {
       "scenario": "intermission-joiner",
@@ -677,11 +677,11 @@
       "file": "androidtv/intermission-joiner.webp",
       "w": 1280,
       "h": 720,
-      "bytes": 36420,
-      "capturedAt": "2026-12-20T08:55:33.838Z",
-      "gitSha": "bc3a7b2c",
-      "deviceName": "google Google TV Streamer",
-      "deviceKind": "device"
+      "bytes": 36366,
+      "capturedAt": "2026-12-21T10:03:19.291Z",
+      "gitSha": "f62670fb",
+      "deviceName": "TinyTrack_Gallery_TV",
+      "deviceKind": "emulator"
     },
     {
       "scenario": "intermission-joiner",
@@ -689,11 +689,11 @@
       "file": "tvos/intermission-joiner.webp",
       "w": 1280,
       "h": 720,
-      "bytes": 39296,
-      "capturedAt": "2026-12-20T08:55:48.851Z",
-      "gitSha": "bc3a7b2c",
-      "deviceName": "Spielzimmer",
-      "deviceKind": "device"
+      "bytes": 36882,
+      "capturedAt": "2026-12-21T09:59:05.422Z",
+      "gitSha": "f62670fb",
+      "deviceName": "TTP-PitPass",
+      "deviceKind": "simulator"
     },
     {
       "scenario": "intermission-joiner",
@@ -701,9 +701,9 @@
       "file": "web/intermission-joiner.webp",
       "w": 1280,
       "h": 720,
-      "bytes": 37868,
-      "capturedAt": "2026-12-20T08:53:27.345Z",
-      "gitSha": "6384ea71"
+      "bytes": 37884,
+      "capturedAt": "2026-12-21T09:51:44.658Z",
+      "gitSha": "f62670fb"
     },
     {
       "scenario": "intermission-times",
@@ -711,11 +711,11 @@
       "file": "androidtv/intermission-times.webp",
       "w": 1280,
       "h": 720,
-      "bytes": 29232,
-      "capturedAt": "2026-12-20T08:09:32.375Z",
-      "gitSha": "c0355010",
-      "deviceName": "google Google TV Streamer",
-      "deviceKind": "device"
+      "bytes": 29230,
+      "capturedAt": "2026-12-21T10:02:54.995Z",
+      "gitSha": "f62670fb",
+      "deviceName": "TinyTrack_Gallery_TV",
+      "deviceKind": "emulator"
     },
     {
       "scenario": "intermission-times",
@@ -723,11 +723,11 @@
       "file": "tvos/intermission-times.webp",
       "w": 1280,
       "h": 720,
-      "bytes": 30540,
-      "capturedAt": "2026-12-20T08:12:03.996Z",
-      "gitSha": "c0355010",
-      "deviceName": "Spielzimmer",
-      "deviceKind": "device"
+      "bytes": 28756,
+      "capturedAt": "2026-12-21T09:59:05.204Z",
+      "gitSha": "f62670fb",
+      "deviceName": "TTP-PitPass",
+      "deviceKind": "simulator"
     },
     {
       "scenario": "intermission-times",
@@ -736,8 +736,8 @@
       "w": 1280,
       "h": 720,
       "bytes": 29176,
-      "capturedAt": "2026-12-20T08:02:25.859Z",
-      "gitSha": "c0355010"
+      "capturedAt": "2026-12-21T09:51:34.626Z",
+      "gitSha": "f62670fb"
     },
     {
       "scenario": "license-text",
@@ -745,11 +745,11 @@
       "file": "androidtv/license-text.webp",
       "w": 1280,
       "h": 720,
-      "bytes": 77474,
-      "capturedAt": "2026-12-20T08:10:26.423Z",
-      "gitSha": "c0355010",
-      "deviceName": "google Google TV Streamer",
-      "deviceKind": "device"
+      "bytes": 77490,
+      "capturedAt": "2026-12-21T10:03:46.776Z",
+      "gitSha": "f62670fb",
+      "deviceName": "TinyTrack_Gallery_TV",
+      "deviceKind": "emulator"
     },
     {
       "scenario": "license-text",
@@ -757,11 +757,11 @@
       "file": "tvos/license-text.webp",
       "w": 1280,
       "h": 720,
-      "bytes": 91734,
-      "capturedAt": "2026-12-20T08:12:04.959Z",
-      "gitSha": "c0355010",
-      "deviceName": "Spielzimmer",
-      "deviceKind": "device"
+      "bytes": 85706,
+      "capturedAt": "2026-12-21T09:59:05.876Z",
+      "gitSha": "f62670fb",
+      "deviceName": "TTP-PitPass",
+      "deviceKind": "simulator"
     },
     {
       "scenario": "licenses",
@@ -769,11 +769,11 @@
       "file": "androidtv/licenses.webp",
       "w": 1280,
       "h": 720,
-      "bytes": 31524,
-      "capturedAt": "2026-12-20T08:10:22.343Z",
-      "gitSha": "c0355010",
-      "deviceName": "google Google TV Streamer",
-      "deviceKind": "device"
+      "bytes": 31834,
+      "capturedAt": "2026-12-21T10:03:44.306Z",
+      "gitSha": "f62670fb",
+      "deviceName": "TinyTrack_Gallery_TV",
+      "deviceKind": "emulator"
     },
     {
       "scenario": "licenses",
@@ -781,11 +781,11 @@
       "file": "tvos/licenses.webp",
       "w": 1280,
       "h": 720,
-      "bytes": 33228,
-      "capturedAt": "2026-12-20T08:12:04.835Z",
-      "gitSha": "c0355010",
-      "deviceName": "Spielzimmer",
-      "deviceKind": "device"
+      "bytes": 31794,
+      "capturedAt": "2026-12-21T09:59:05.797Z",
+      "gitSha": "f62670fb",
+      "deviceName": "TTP-PitPass",
+      "deviceKind": "simulator"
     },
     {
       "scenario": "licenses",
@@ -794,8 +794,8 @@
       "w": 1280,
       "h": 720,
       "bytes": 41440,
-      "capturedAt": "2026-12-19T10:51:37.822Z",
-      "gitSha": "1bc2eb4d"
+      "capturedAt": "2026-12-21T09:51:59.049Z",
+      "gitSha": "f62670fb"
     },
     {
       "scenario": "lobby-cup",
@@ -803,11 +803,11 @@
       "file": "androidtv/lobby-cup.webp",
       "w": 1280,
       "h": 720,
-      "bytes": 58642,
-      "capturedAt": "2026-12-20T08:02:24.438Z",
-      "gitSha": "c0355010",
-      "deviceName": "google Google TV Streamer",
-      "deviceKind": "device"
+      "bytes": 56228,
+      "capturedAt": "2026-12-21T09:47:04.414Z",
+      "gitSha": "f62670fb",
+      "deviceName": "TinyTrack_Gallery_TV",
+      "deviceKind": "emulator"
     },
     {
       "scenario": "lobby-cup",
@@ -815,11 +815,11 @@
       "file": "tvos/lobby-cup.webp",
       "w": 1280,
       "h": 720,
-      "bytes": 60704,
-      "capturedAt": "2026-12-20T08:12:00.187Z",
-      "gitSha": "c0355010",
-      "deviceName": "Spielzimmer",
-      "deviceKind": "device"
+      "bytes": 57030,
+      "capturedAt": "2026-12-21T09:59:01.312Z",
+      "gitSha": "f62670fb",
+      "deviceName": "TTP-PitPass",
+      "deviceKind": "simulator"
     },
     {
       "scenario": "lobby-cup",
@@ -827,9 +827,9 @@
       "file": "web/lobby-cup.webp",
       "w": 1280,
       "h": 720,
-      "bytes": 54668,
-      "capturedAt": "2026-12-19T19:27:09.196Z",
-      "gitSha": "97b286ee"
+      "bytes": 54198,
+      "capturedAt": "2026-12-21T09:42:29.836Z",
+      "gitSha": "f62670fb"
     },
     {
       "scenario": "lobby-duo",
@@ -837,11 +837,11 @@
       "file": "androidtv/lobby-duo.webp",
       "w": 1280,
       "h": 720,
-      "bytes": 57346,
-      "capturedAt": "2026-12-20T08:02:45.858Z",
-      "gitSha": "c0355010",
-      "deviceName": "google Google TV Streamer",
-      "deviceKind": "device"
+      "bytes": 58496,
+      "capturedAt": "2026-12-21T09:48:16.053Z",
+      "gitSha": "f62670fb",
+      "deviceName": "TinyTrack_Gallery_TV",
+      "deviceKind": "emulator"
     },
     {
       "scenario": "lobby-duo",
@@ -849,11 +849,11 @@
       "file": "tvos/lobby-duo.webp",
       "w": 1280,
       "h": 720,
-      "bytes": 58774,
-      "capturedAt": "2026-12-20T08:12:00.805Z",
-      "gitSha": "c0355010",
-      "deviceName": "Spielzimmer",
-      "deviceKind": "device"
+      "bytes": 56106,
+      "capturedAt": "2026-12-21T09:59:01.652Z",
+      "gitSha": "f62670fb",
+      "deviceName": "TTP-PitPass",
+      "deviceKind": "simulator"
     },
     {
       "scenario": "lobby-duo",
@@ -861,9 +861,9 @@
       "file": "web/lobby-duo.webp",
       "w": 1280,
       "h": 720,
-      "bytes": 50148,
-      "capturedAt": "2026-12-19T19:27:12.708Z",
-      "gitSha": "97b286ee"
+      "bytes": 49818,
+      "capturedAt": "2026-12-21T09:42:43.950Z",
+      "gitSha": "f62670fb"
     },
     {
       "scenario": "lobby-empty",
@@ -871,11 +871,11 @@
       "file": "androidtv/lobby-empty.webp",
       "w": 1280,
       "h": 720,
-      "bytes": 49162,
-      "capturedAt": "2026-12-20T08:02:18.722Z",
-      "gitSha": "c0355010",
-      "deviceName": "google Google TV Streamer",
-      "deviceKind": "device"
+      "bytes": 43138,
+      "capturedAt": "2026-12-21T09:46:55.568Z",
+      "gitSha": "f62670fb",
+      "deviceName": "TinyTrack_Gallery_TV",
+      "deviceKind": "emulator"
     },
     {
       "scenario": "lobby-empty",
@@ -883,11 +883,11 @@
       "file": "tvos/lobby-empty.webp",
       "w": 1280,
       "h": 720,
-      "bytes": 49184,
-      "capturedAt": "2026-12-20T08:12:00.038Z",
-      "gitSha": "c0355010",
-      "deviceName": "Spielzimmer",
-      "deviceKind": "device"
+      "bytes": 47134,
+      "capturedAt": "2026-12-21T09:59:01.227Z",
+      "gitSha": "f62670fb",
+      "deviceName": "TTP-PitPass",
+      "deviceKind": "simulator"
     },
     {
       "scenario": "lobby-empty",
@@ -895,9 +895,9 @@
       "file": "web/lobby-empty.webp",
       "w": 1280,
       "h": 720,
-      "bytes": 43980,
-      "capturedAt": "2026-12-19T17:42:03.190Z",
-      "gitSha": "ba8249b4"
+      "bytes": 43738,
+      "capturedAt": "2026-12-21T09:42:26.174Z",
+      "gitSha": "f62670fb"
     },
     {
       "scenario": "lobby-endless",
@@ -905,11 +905,11 @@
       "file": "androidtv/lobby-endless.webp",
       "w": 1280,
       "h": 720,
-      "bytes": 60650,
-      "capturedAt": "2026-12-20T08:02:55.924Z",
-      "gitSha": "c0355010",
-      "deviceName": "google Google TV Streamer",
-      "deviceKind": "device"
+      "bytes": 65396,
+      "capturedAt": "2026-12-21T09:48:41.153Z",
+      "gitSha": "f62670fb",
+      "deviceName": "TinyTrack_Gallery_TV",
+      "deviceKind": "emulator"
     },
     {
       "scenario": "lobby-endless",
@@ -917,11 +917,11 @@
       "file": "tvos/lobby-endless.webp",
       "w": 1280,
       "h": 720,
-      "bytes": 60670,
-      "capturedAt": "2026-12-20T08:12:01.103Z",
-      "gitSha": "c0355010",
-      "deviceName": "Spielzimmer",
-      "deviceKind": "device"
+      "bytes": 57804,
+      "capturedAt": "2026-12-21T09:59:01.822Z",
+      "gitSha": "f62670fb",
+      "deviceName": "TTP-PitPass",
+      "deviceKind": "simulator"
     },
     {
       "scenario": "lobby-endless",
@@ -929,9 +929,9 @@
       "file": "web/lobby-endless.webp",
       "w": 1280,
       "h": 720,
-      "bytes": 52962,
-      "capturedAt": "2026-12-19T17:42:28.073Z",
-      "gitSha": "ba8249b4"
+      "bytes": 52890,
+      "capturedAt": "2026-12-21T09:42:50.948Z",
+      "gitSha": "f62670fb"
     },
     {
       "scenario": "lobby-joined",
@@ -939,11 +939,11 @@
       "file": "androidtv/lobby-joined.webp",
       "w": 1280,
       "h": 720,
-      "bytes": 55158,
-      "capturedAt": "2026-12-20T08:02:40.751Z",
-      "gitSha": "c0355010",
-      "deviceName": "google Google TV Streamer",
-      "deviceKind": "device"
+      "bytes": 48322,
+      "capturedAt": "2026-12-21T09:48:01.987Z",
+      "gitSha": "f62670fb",
+      "deviceName": "TinyTrack_Gallery_TV",
+      "deviceKind": "emulator"
     },
     {
       "scenario": "lobby-joined",
@@ -951,11 +951,11 @@
       "file": "tvos/lobby-joined.webp",
       "w": 1280,
       "h": 720,
-      "bytes": 56510,
-      "capturedAt": "2026-12-20T08:12:00.648Z",
-      "gitSha": "c0355010",
-      "deviceName": "Spielzimmer",
-      "deviceKind": "device"
+      "bytes": 54026,
+      "capturedAt": "2026-12-21T09:59:01.566Z",
+      "gitSha": "f62670fb",
+      "deviceName": "TTP-PitPass",
+      "deviceKind": "simulator"
     },
     {
       "scenario": "lobby-joined",
@@ -963,9 +963,9 @@
       "file": "web/lobby-joined.webp",
       "w": 1280,
       "h": 720,
-      "bytes": 51124,
-      "capturedAt": "2026-12-19T17:42:17.315Z",
-      "gitSha": "ba8249b4"
+      "bytes": 51040,
+      "capturedAt": "2026-12-21T09:42:40.407Z",
+      "gitSha": "f62670fb"
     },
     {
       "scenario": "lobby-loading",
@@ -973,11 +973,11 @@
       "file": "androidtv/lobby-loading.webp",
       "w": 1280,
       "h": 720,
-      "bytes": 38270,
-      "capturedAt": "2026-12-20T08:02:13.793Z",
-      "gitSha": "c0355010",
-      "deviceName": "google Google TV Streamer",
-      "deviceKind": "device"
+      "bytes": 38198,
+      "capturedAt": "2026-12-21T09:46:37.847Z",
+      "gitSha": "f62670fb",
+      "deviceName": "TinyTrack_Gallery_TV",
+      "deviceKind": "emulator"
     },
     {
       "scenario": "lobby-loading",
@@ -985,11 +985,11 @@
       "file": "tvos/lobby-loading.webp",
       "w": 1280,
       "h": 720,
-      "bytes": 38268,
-      "capturedAt": "2026-12-20T08:11:59.896Z",
-      "gitSha": "c0355010",
-      "deviceName": "Spielzimmer",
-      "deviceKind": "device"
+      "bytes": 36834,
+      "capturedAt": "2026-12-21T09:59:01.143Z",
+      "gitSha": "f62670fb",
+      "deviceName": "TTP-PitPass",
+      "deviceKind": "simulator"
     },
     {
       "scenario": "lobby-loading",
@@ -998,8 +998,8 @@
       "w": 1280,
       "h": 720,
       "bytes": 37638,
-      "capturedAt": "2026-12-19T17:41:59.685Z",
-      "gitSha": "ba8249b4"
+      "capturedAt": "2026-12-21T09:42:22.686Z",
+      "gitSha": "f62670fb"
     },
     {
       "scenario": "lobby-random",
@@ -1007,11 +1007,11 @@
       "file": "androidtv/lobby-random.webp",
       "w": 1280,
       "h": 720,
-      "bytes": 58482,
-      "capturedAt": "2026-12-20T08:02:35.231Z",
-      "gitSha": "c0355010",
-      "deviceName": "google Google TV Streamer",
-      "deviceKind": "device"
+      "bytes": 65358,
+      "capturedAt": "2026-12-21T09:47:42.384Z",
+      "gitSha": "f62670fb",
+      "deviceName": "TinyTrack_Gallery_TV",
+      "deviceKind": "emulator"
     },
     {
       "scenario": "lobby-random",
@@ -1019,11 +1019,11 @@
       "file": "tvos/lobby-random.webp",
       "w": 1280,
       "h": 720,
-      "bytes": 61790,
-      "capturedAt": "2026-12-20T08:12:00.490Z",
-      "gitSha": "c0355010",
-      "deviceName": "Spielzimmer",
-      "deviceKind": "device"
+      "bytes": 58140,
+      "capturedAt": "2026-12-21T09:59:01.483Z",
+      "gitSha": "f62670fb",
+      "deviceName": "TTP-PitPass",
+      "deviceKind": "simulator"
     },
     {
       "scenario": "lobby-random",
@@ -1031,9 +1031,9 @@
       "file": "web/lobby-random.webp",
       "w": 1280,
       "h": 720,
-      "bytes": 52270,
-      "capturedAt": "2026-12-19T17:42:13.789Z",
-      "gitSha": "ba8249b4"
+      "bytes": 52004,
+      "capturedAt": "2026-12-21T09:42:36.915Z",
+      "gitSha": "f62670fb"
     },
     {
       "scenario": "lobby-seats",
@@ -1041,11 +1041,11 @@
       "file": "androidtv/lobby-seats.webp",
       "w": 1280,
       "h": 720,
-      "bytes": 61272,
-      "capturedAt": "2026-12-20T08:03:01.355Z",
-      "gitSha": "c0355010",
-      "deviceName": "google Google TV Streamer",
-      "deviceKind": "device"
+      "bytes": 60824,
+      "capturedAt": "2026-12-21T09:48:54.051Z",
+      "gitSha": "f62670fb",
+      "deviceName": "TinyTrack_Gallery_TV",
+      "deviceKind": "emulator"
     },
     {
       "scenario": "lobby-seats",
@@ -1053,11 +1053,11 @@
       "file": "tvos/lobby-seats.webp",
       "w": 1280,
       "h": 720,
-      "bytes": 62306,
-      "capturedAt": "2026-12-20T08:12:01.256Z",
-      "gitSha": "c0355010",
-      "deviceName": "Spielzimmer",
-      "deviceKind": "device"
+      "bytes": 58708,
+      "capturedAt": "2026-12-21T09:59:01.908Z",
+      "gitSha": "f62670fb",
+      "deviceName": "TTP-PitPass",
+      "deviceKind": "simulator"
     },
     {
       "scenario": "lobby-seats",
@@ -1065,9 +1065,9 @@
       "file": "web/lobby-seats.webp",
       "w": 1280,
       "h": 720,
-      "bytes": 56266,
-      "capturedAt": "2026-12-19T19:27:19.647Z",
-      "gitSha": "97b286ee"
+      "bytes": 55756,
+      "capturedAt": "2026-12-21T09:42:54.424Z",
+      "gitSha": "f62670fb"
     },
     {
       "scenario": "lobby-tour",
@@ -1075,11 +1075,11 @@
       "file": "androidtv/lobby-tour.webp",
       "w": 1280,
       "h": 720,
-      "bytes": 60358,
-      "capturedAt": "2026-12-20T08:02:29.549Z",
-      "gitSha": "c0355010",
-      "deviceName": "google Google TV Streamer",
-      "deviceKind": "device"
+      "bytes": 60704,
+      "capturedAt": "2026-12-21T09:47:15.559Z",
+      "gitSha": "f62670fb",
+      "deviceName": "TinyTrack_Gallery_TV",
+      "deviceKind": "emulator"
     },
     {
       "scenario": "lobby-tour",
@@ -1087,11 +1087,11 @@
       "file": "tvos/lobby-tour.webp",
       "w": 1280,
       "h": 720,
-      "bytes": 60652,
-      "capturedAt": "2026-12-20T08:12:00.334Z",
-      "gitSha": "c0355010",
-      "deviceName": "Spielzimmer",
-      "deviceKind": "device"
+      "bytes": 58134,
+      "capturedAt": "2026-12-21T09:59:01.397Z",
+      "gitSha": "f62670fb",
+      "deviceName": "TTP-PitPass",
+      "deviceKind": "simulator"
     },
     {
       "scenario": "lobby-tour",
@@ -1099,9 +1099,9 @@
       "file": "web/lobby-tour.webp",
       "w": 1280,
       "h": 720,
-      "bytes": 53764,
-      "capturedAt": "2026-12-19T17:42:10.207Z",
-      "gitSha": "ba8249b4"
+      "bytes": 53572,
+      "capturedAt": "2026-12-21T09:42:33.333Z",
+      "gitSha": "f62670fb"
     },
     {
       "scenario": "lobby-track",
@@ -1109,11 +1109,11 @@
       "file": "androidtv/lobby-track.webp",
       "w": 1280,
       "h": 720,
-      "bytes": 62334,
-      "capturedAt": "2026-12-20T08:02:51.054Z",
-      "gitSha": "c0355010",
-      "deviceName": "google Google TV Streamer",
-      "deviceKind": "device"
+      "bytes": 60568,
+      "capturedAt": "2026-12-21T09:48:29.314Z",
+      "gitSha": "f62670fb",
+      "deviceName": "TinyTrack_Gallery_TV",
+      "deviceKind": "emulator"
     },
     {
       "scenario": "lobby-track",
@@ -1121,11 +1121,11 @@
       "file": "tvos/lobby-track.webp",
       "w": 1280,
       "h": 720,
-      "bytes": 60162,
-      "capturedAt": "2026-12-20T08:12:00.953Z",
-      "gitSha": "c0355010",
-      "deviceName": "Spielzimmer",
-      "deviceKind": "device"
+      "bytes": 56778,
+      "capturedAt": "2026-12-21T09:59:01.737Z",
+      "gitSha": "f62670fb",
+      "deviceName": "TTP-PitPass",
+      "deviceKind": "simulator"
     },
     {
       "scenario": "lobby-track",
@@ -1133,9 +1133,9 @@
       "file": "web/lobby-track.webp",
       "w": 1280,
       "h": 720,
-      "bytes": 54118,
-      "capturedAt": "2026-12-19T19:27:16.185Z",
-      "gitSha": "97b286ee"
+      "bytes": 53478,
+      "capturedAt": "2026-12-21T09:42:47.461Z",
+      "gitSha": "f62670fb"
     },
     {
       "scenario": "monster",
@@ -1143,11 +1143,11 @@
       "file": "androidtv/monster.jpg",
       "w": 1920,
       "h": 1080,
-      "bytes": 407886,
-      "capturedAt": "2026-12-20T08:07:48.605Z",
-      "gitSha": "c0355010",
-      "deviceName": "google Google TV Streamer",
-      "deviceKind": "device"
+      "bytes": 409171,
+      "capturedAt": "2026-12-21T09:56:27.868Z",
+      "gitSha": "f62670fb",
+      "deviceName": "TinyTrack_Gallery_TV",
+      "deviceKind": "emulator"
     },
     {
       "scenario": "monster",
@@ -1155,11 +1155,11 @@
       "file": "tvos/monster.jpg",
       "w": 1920,
       "h": 1080,
-      "bytes": 375275,
-      "capturedAt": "2026-12-20T08:12:02.435Z",
-      "gitSha": "c0355010",
-      "deviceName": "Spielzimmer",
-      "deviceKind": "device"
+      "bytes": 345434,
+      "capturedAt": "2026-12-21T09:59:03.365Z",
+      "gitSha": "f62670fb",
+      "deviceName": "TTP-PitPass",
+      "deviceKind": "simulator"
     },
     {
       "scenario": "monster",
@@ -1167,9 +1167,9 @@
       "file": "web/monster.jpg",
       "w": 1920,
       "h": 1080,
-      "bytes": 246271,
-      "capturedAt": "2026-12-19T17:47:59.958Z",
-      "gitSha": "ba8249b4"
+      "bytes": 246186,
+      "capturedAt": "2026-12-21T09:48:21.978Z",
+      "gitSha": "f62670fb"
     },
     {
       "scenario": "paused",
@@ -1177,11 +1177,11 @@
       "file": "androidtv/paused.webp",
       "w": 1280,
       "h": 720,
-      "bytes": 35754,
-      "capturedAt": "2026-12-20T08:08:03.506Z",
-      "gitSha": "c0355010",
-      "deviceName": "google Google TV Streamer",
-      "deviceKind": "device"
+      "bytes": 35454,
+      "capturedAt": "2026-12-21T09:59:20.211Z",
+      "gitSha": "f62670fb",
+      "deviceName": "TinyTrack_Gallery_TV",
+      "deviceKind": "emulator"
     },
     {
       "scenario": "paused",
@@ -1189,11 +1189,11 @@
       "file": "tvos/paused.webp",
       "w": 1280,
       "h": 720,
-      "bytes": 36246,
-      "capturedAt": "2026-12-20T08:12:02.579Z",
-      "gitSha": "c0355010",
-      "deviceName": "Spielzimmer",
-      "deviceKind": "device"
+      "bytes": 34564,
+      "capturedAt": "2026-12-21T09:59:03.712Z",
+      "gitSha": "f62670fb",
+      "deviceName": "TTP-PitPass",
+      "deviceKind": "simulator"
     },
     {
       "scenario": "paused",
@@ -1201,9 +1201,9 @@
       "file": "web/paused.webp",
       "w": 1280,
       "h": 720,
-      "bytes": 34488,
-      "capturedAt": "2026-12-19T21:17:23.775Z",
-      "gitSha": "987ac5df"
+      "bytes": 34016,
+      "capturedAt": "2026-12-21T09:50:45.314Z",
+      "gitSha": "f62670fb"
     },
     {
       "scenario": "paused-1p",
@@ -1211,11 +1211,11 @@
       "file": "androidtv/paused-1p.webp",
       "w": 1280,
       "h": 720,
-      "bytes": 31154,
-      "capturedAt": "2026-12-20T08:08:14.869Z",
-      "gitSha": "c0355010",
-      "deviceName": "google Google TV Streamer",
-      "deviceKind": "device"
+      "bytes": 30892,
+      "capturedAt": "2026-12-21T09:59:33.061Z",
+      "gitSha": "f62670fb",
+      "deviceName": "TinyTrack_Gallery_TV",
+      "deviceKind": "emulator"
     },
     {
       "scenario": "paused-1p",
@@ -1223,11 +1223,11 @@
       "file": "tvos/paused-1p.webp",
       "w": 1280,
       "h": 720,
-      "bytes": 31958,
-      "capturedAt": "2026-12-20T08:12:02.723Z",
-      "gitSha": "c0355010",
-      "deviceName": "Spielzimmer",
-      "deviceKind": "device"
+      "bytes": 30266,
+      "capturedAt": "2026-12-21T09:59:03.790Z",
+      "gitSha": "f62670fb",
+      "deviceName": "TTP-PitPass",
+      "deviceKind": "simulator"
     },
     {
       "scenario": "paused-1p",
@@ -1235,9 +1235,9 @@
       "file": "web/paused-1p.webp",
       "w": 1280,
       "h": 720,
-      "bytes": 30640,
-      "capturedAt": "2026-12-19T21:17:25.515Z",
-      "gitSha": "987ac5df"
+      "bytes": 30620,
+      "capturedAt": "2026-12-21T09:50:47.046Z",
+      "gitSha": "f62670fb"
     },
     {
       "scenario": "paused-3p",
@@ -1245,11 +1245,11 @@
       "file": "androidtv/paused-3p.webp",
       "w": 1280,
       "h": 720,
-      "bytes": 38820,
-      "capturedAt": "2026-12-20T08:08:26.165Z",
-      "gitSha": "c0355010",
-      "deviceName": "google Google TV Streamer",
-      "deviceKind": "device"
+      "bytes": 38944,
+      "capturedAt": "2026-12-21T09:59:45.913Z",
+      "gitSha": "f62670fb",
+      "deviceName": "TinyTrack_Gallery_TV",
+      "deviceKind": "emulator"
     },
     {
       "scenario": "paused-3p",
@@ -1257,11 +1257,11 @@
       "file": "tvos/paused-3p.webp",
       "w": 1280,
       "h": 720,
-      "bytes": 39880,
-      "capturedAt": "2026-12-20T08:12:02.869Z",
-      "gitSha": "c0355010",
-      "deviceName": "Spielzimmer",
-      "deviceKind": "device"
+      "bytes": 37790,
+      "capturedAt": "2026-12-21T09:59:03.882Z",
+      "gitSha": "f62670fb",
+      "deviceName": "TTP-PitPass",
+      "deviceKind": "simulator"
     },
     {
       "scenario": "paused-3p",
@@ -1269,9 +1269,9 @@
       "file": "web/paused-3p.webp",
       "w": 1280,
       "h": 720,
-      "bytes": 37340,
-      "capturedAt": "2026-12-19T21:17:27.364Z",
-      "gitSha": "987ac5df"
+      "bytes": 37324,
+      "capturedAt": "2026-12-21T09:50:48.797Z",
+      "gitSha": "f62670fb"
     },
     {
       "scenario": "podium",
@@ -1279,11 +1279,11 @@
       "file": "androidtv/podium.webp",
       "w": 1280,
       "h": 720,
-      "bytes": 38848,
-      "capturedAt": "2026-12-20T08:09:01.469Z",
-      "gitSha": "c0355010",
-      "deviceName": "google Google TV Streamer",
-      "deviceKind": "device"
+      "bytes": 38886,
+      "capturedAt": "2026-12-21T10:02:21.947Z",
+      "gitSha": "f62670fb",
+      "deviceName": "TinyTrack_Gallery_TV",
+      "deviceKind": "emulator"
     },
     {
       "scenario": "podium",
@@ -1291,11 +1291,11 @@
       "file": "tvos/podium.webp",
       "w": 1280,
       "h": 720,
-      "bytes": 39824,
-      "capturedAt": "2026-12-20T08:12:03.509Z",
-      "gitSha": "c0355010",
-      "deviceName": "Spielzimmer",
-      "deviceKind": "device"
+      "bytes": 37424,
+      "capturedAt": "2026-12-21T09:59:04.898Z",
+      "gitSha": "f62670fb",
+      "deviceName": "TTP-PitPass",
+      "deviceKind": "simulator"
     },
     {
       "scenario": "podium",
@@ -1303,9 +1303,9 @@
       "file": "web/podium.webp",
       "w": 1280,
       "h": 720,
-      "bytes": 37854,
-      "capturedAt": "2026-12-19T21:17:43.269Z",
-      "gitSha": "987ac5df"
+      "bytes": 37830,
+      "capturedAt": "2026-12-21T09:51:18.403Z",
+      "gitSha": "f62670fb"
     },
     {
       "scenario": "podium-1p",
@@ -1313,11 +1313,11 @@
       "file": "androidtv/podium-1p.webp",
       "w": 1280,
       "h": 720,
-      "bytes": 36180,
-      "capturedAt": "2026-12-20T08:09:27.322Z",
-      "gitSha": "c0355010",
-      "deviceName": "google Google TV Streamer",
-      "deviceKind": "device"
+      "bytes": 36078,
+      "capturedAt": "2026-12-21T10:02:47.329Z",
+      "gitSha": "f62670fb",
+      "deviceName": "TinyTrack_Gallery_TV",
+      "deviceKind": "emulator"
     },
     {
       "scenario": "podium-1p",
@@ -1325,11 +1325,11 @@
       "file": "tvos/podium-1p.webp",
       "w": 1280,
       "h": 720,
-      "bytes": 36582,
-      "capturedAt": "2026-12-20T08:12:03.875Z",
-      "gitSha": "c0355010",
-      "deviceName": "Spielzimmer",
-      "deviceKind": "device"
+      "bytes": 34590,
+      "capturedAt": "2026-12-21T09:59:05.134Z",
+      "gitSha": "f62670fb",
+      "deviceName": "TTP-PitPass",
+      "deviceKind": "simulator"
     },
     {
       "scenario": "podium-1p",
@@ -1338,8 +1338,8 @@
       "w": 1280,
       "h": 720,
       "bytes": 35054,
-      "capturedAt": "2026-12-19T21:17:57.552Z",
-      "gitSha": "987ac5df"
+      "capturedAt": "2026-12-21T09:51:32.847Z",
+      "gitSha": "f62670fb"
     },
     {
       "scenario": "podium-crowded",
@@ -1347,11 +1347,11 @@
       "file": "androidtv/podium-crowded.webp",
       "w": 1280,
       "h": 720,
-      "bytes": 49042,
-      "capturedAt": "2026-12-20T08:10:14.481Z",
-      "gitSha": "c0355010",
-      "deviceName": "google Google TV Streamer",
-      "deviceKind": "device"
+      "bytes": 48524,
+      "capturedAt": "2026-12-21T10:03:36.917Z",
+      "gitSha": "f62670fb",
+      "deviceName": "TinyTrack_Gallery_TV",
+      "deviceKind": "emulator"
     },
     {
       "scenario": "podium-crowded",
@@ -1359,11 +1359,11 @@
       "file": "tvos/podium-crowded.webp",
       "w": 1280,
       "h": 720,
-      "bytes": 50258,
-      "capturedAt": "2026-12-20T08:12:04.618Z",
-      "gitSha": "c0355010",
-      "deviceName": "Spielzimmer",
-      "deviceKind": "device"
+      "bytes": 47598,
+      "capturedAt": "2026-12-21T09:59:05.571Z",
+      "gitSha": "f62670fb",
+      "deviceName": "TTP-PitPass",
+      "deviceKind": "simulator"
     },
     {
       "scenario": "podium-crowded",
@@ -1372,8 +1372,8 @@
       "w": 1280,
       "h": 720,
       "bytes": 47832,
-      "capturedAt": "2026-12-19T21:18:21.617Z",
-      "gitSha": "987ac5df"
+      "capturedAt": "2026-12-21T09:51:56.893Z",
+      "gitSha": "f62670fb"
     },
     {
       "scenario": "race-1p",
@@ -1381,11 +1381,11 @@
       "file": "androidtv/race-1p.webp",
       "w": 1280,
       "h": 720,
-      "bytes": 31174,
-      "capturedAt": "2026-12-20T00:01:24.440Z",
-      "gitSha": "f5d6fc5d",
-      "deviceName": "google Google TV Streamer",
-      "deviceKind": "device"
+      "bytes": 30690,
+      "capturedAt": "2026-12-21T09:50:39.337Z",
+      "gitSha": "f62670fb",
+      "deviceName": "TinyTrack_Gallery_TV",
+      "deviceKind": "emulator"
     },
     {
       "scenario": "race-1p",
@@ -1393,11 +1393,11 @@
       "file": "tvos/race-1p.webp",
       "w": 1280,
       "h": 720,
-      "bytes": 30512,
-      "capturedAt": "2026-12-19T22:31:05.142Z",
-      "gitSha": "3fc402aa",
-      "deviceName": "Spielzimmer",
-      "deviceKind": "device"
+      "bytes": 29656,
+      "capturedAt": "2026-12-21T09:59:02.705Z",
+      "gitSha": "f62670fb",
+      "deviceName": "TTP-PitPass",
+      "deviceKind": "simulator"
     },
     {
       "scenario": "race-1p",
@@ -1405,9 +1405,9 @@
       "file": "web/race-1p.webp",
       "w": 1280,
       "h": 720,
-      "bytes": 29626,
-      "capturedAt": "2026-12-19T17:43:14.216Z",
-      "gitSha": "ba8249b4"
+      "bytes": 29646,
+      "capturedAt": "2026-12-21T09:43:36.305Z",
+      "gitSha": "f62670fb"
     },
     {
       "scenario": "race-2p",
@@ -1415,11 +1415,11 @@
       "file": "androidtv/race-2p.webp",
       "w": 1280,
       "h": 720,
-      "bytes": 40788,
-      "capturedAt": "2026-12-20T00:01:51.317Z",
-      "gitSha": "f5d6fc5d",
-      "deviceName": "google Google TV Streamer",
-      "deviceKind": "device"
+      "bytes": 40758,
+      "capturedAt": "2026-12-21T09:51:08.550Z",
+      "gitSha": "f62670fb",
+      "deviceName": "TinyTrack_Gallery_TV",
+      "deviceKind": "emulator"
     },
     {
       "scenario": "race-2p",
@@ -1427,11 +1427,11 @@
       "file": "tvos/race-2p.webp",
       "w": 1280,
       "h": 720,
-      "bytes": 40756,
-      "capturedAt": "2026-12-19T22:31:05.283Z",
-      "gitSha": "3fc402aa",
-      "deviceName": "Spielzimmer",
-      "deviceKind": "device"
+      "bytes": 39068,
+      "capturedAt": "2026-12-21T09:59:02.796Z",
+      "gitSha": "f62670fb",
+      "deviceName": "TTP-PitPass",
+      "deviceKind": "simulator"
     },
     {
       "scenario": "race-2p",
@@ -1439,9 +1439,9 @@
       "file": "web/race-2p.webp",
       "w": 1280,
       "h": 720,
-      "bytes": 38792,
-      "capturedAt": "2026-12-19T19:27:42.804Z",
-      "gitSha": "97b286ee"
+      "bytes": 38804,
+      "capturedAt": "2026-12-21T09:43:59.650Z",
+      "gitSha": "f62670fb"
     },
     {
       "scenario": "race-3p",
@@ -1449,11 +1449,11 @@
       "file": "androidtv/race-3p.webp",
       "w": 1280,
       "h": 720,
-      "bytes": 64298,
-      "capturedAt": "2026-12-20T00:02:12.661Z",
-      "gitSha": "f5d6fc5d",
-      "deviceName": "google Google TV Streamer",
-      "deviceKind": "device"
+      "bytes": 63926,
+      "capturedAt": "2026-12-21T09:51:32.280Z",
+      "gitSha": "f62670fb",
+      "deviceName": "TinyTrack_Gallery_TV",
+      "deviceKind": "emulator"
     },
     {
       "scenario": "race-3p",
@@ -1461,11 +1461,11 @@
       "file": "tvos/race-3p.webp",
       "w": 1280,
       "h": 720,
-      "bytes": 63940,
-      "capturedAt": "2026-12-19T22:31:05.444Z",
-      "gitSha": "3fc402aa",
-      "deviceName": "Spielzimmer",
-      "deviceKind": "device"
+      "bytes": 60920,
+      "capturedAt": "2026-12-21T09:59:02.887Z",
+      "gitSha": "f62670fb",
+      "deviceName": "TTP-PitPass",
+      "deviceKind": "simulator"
     },
     {
       "scenario": "race-3p",
@@ -1473,9 +1473,9 @@
       "file": "web/race-3p.webp",
       "w": 1280,
       "h": 720,
-      "bytes": 60082,
-      "capturedAt": "2026-12-19T17:43:53.833Z",
-      "gitSha": "ba8249b4"
+      "bytes": 59978,
+      "capturedAt": "2026-12-21T09:44:16.274Z",
+      "gitSha": "f62670fb"
     },
     {
       "scenario": "race-backyard",
@@ -1483,11 +1483,11 @@
       "file": "androidtv/race-backyard.jpg",
       "w": 1920,
       "h": 1080,
-      "bytes": 456404,
-      "capturedAt": "2026-12-20T08:05:26.578Z",
-      "gitSha": "c0355010",
-      "deviceName": "google Google TV Streamer",
-      "deviceKind": "device"
+      "bytes": 452112,
+      "capturedAt": "2026-12-21T09:54:04.250Z",
+      "gitSha": "f62670fb",
+      "deviceName": "TinyTrack_Gallery_TV",
+      "deviceKind": "emulator"
     },
     {
       "scenario": "race-backyard",
@@ -1495,11 +1495,11 @@
       "file": "tvos/race-backyard.jpg",
       "w": 1920,
       "h": 1080,
-      "bytes": 420512,
-      "capturedAt": "2026-12-20T08:12:01.849Z",
-      "gitSha": "c0355010",
-      "deviceName": "Spielzimmer",
-      "deviceKind": "device"
+      "bytes": 428417,
+      "capturedAt": "2026-12-21T09:59:03.145Z",
+      "gitSha": "f62670fb",
+      "deviceName": "TTP-PitPass",
+      "deviceKind": "simulator"
     },
     {
       "scenario": "race-backyard",
@@ -1507,9 +1507,9 @@
       "file": "web/race-backyard.jpg",
       "w": 1920,
       "h": 1080,
-      "bytes": 274410,
-      "capturedAt": "2026-12-19T19:29:10.525Z",
-      "gitSha": "97b286ee"
+      "bytes": 274601,
+      "capturedAt": "2026-12-21T09:46:21.881Z",
+      "gitSha": "f62670fb"
     },
     {
       "scenario": "race-beach",
@@ -1517,11 +1517,11 @@
       "file": "androidtv/race-beach.jpg",
       "w": 1920,
       "h": 1080,
-      "bytes": 425829,
-      "capturedAt": "2026-12-20T08:03:40.445Z",
-      "gitSha": "c0355010",
-      "deviceName": "google Google TV Streamer",
-      "deviceKind": "device"
+      "bytes": 420990,
+      "capturedAt": "2026-12-21T09:52:13.728Z",
+      "gitSha": "f62670fb",
+      "deviceName": "TinyTrack_Gallery_TV",
+      "deviceKind": "emulator"
     },
     {
       "scenario": "race-beach",
@@ -1529,11 +1529,11 @@
       "file": "tvos/race-beach.jpg",
       "w": 1920,
       "h": 1080,
-      "bytes": 392623,
-      "capturedAt": "2026-12-20T08:12:01.556Z",
-      "gitSha": "c0355010",
-      "deviceName": "Spielzimmer",
-      "deviceKind": "device"
+      "bytes": 360298,
+      "capturedAt": "2026-12-21T09:59:03.037Z",
+      "gitSha": "f62670fb",
+      "deviceName": "TTP-PitPass",
+      "deviceKind": "simulator"
     },
     {
       "scenario": "race-beach",
@@ -1541,9 +1541,9 @@
       "file": "web/race-beach.jpg",
       "w": 1920,
       "h": 1080,
-      "bytes": 256569,
-      "capturedAt": "2026-12-19T19:28:05.762Z",
-      "gitSha": "97b286ee"
+      "bytes": 256605,
+      "capturedAt": "2026-12-21T09:44:45.946Z",
+      "gitSha": "f62670fb"
     },
     {
       "scenario": "race-canyon",
@@ -1551,11 +1551,11 @@
       "file": "androidtv/race-canyon.jpg",
       "w": 1920,
       "h": 1080,
-      "bytes": 215573,
-      "capturedAt": "2026-12-20T08:06:20.619Z",
-      "gitSha": "c0355010",
-      "deviceName": "google Google TV Streamer",
-      "deviceKind": "device"
+      "bytes": 216037,
+      "capturedAt": "2026-12-21T09:54:59.292Z",
+      "gitSha": "f62670fb",
+      "deviceName": "TinyTrack_Gallery_TV",
+      "deviceKind": "emulator"
     },
     {
       "scenario": "race-canyon",
@@ -1563,11 +1563,11 @@
       "file": "tvos/race-canyon.jpg",
       "w": 1920,
       "h": 1080,
-      "bytes": 206236,
-      "capturedAt": "2026-12-20T08:12:01.991Z",
-      "gitSha": "c0355010",
-      "deviceName": "Spielzimmer",
-      "deviceKind": "device"
+      "bytes": 208522,
+      "capturedAt": "2026-12-21T09:59:03.198Z",
+      "gitSha": "f62670fb",
+      "deviceName": "TTP-PitPass",
+      "deviceKind": "simulator"
     },
     {
       "scenario": "race-canyon",
@@ -1575,9 +1575,9 @@
       "file": "web/race-canyon.jpg",
       "w": 1920,
       "h": 1080,
-      "bytes": 125004,
-      "capturedAt": "2026-12-19T17:46:48.994Z",
-      "gitSha": "ba8249b4"
+      "bytes": 125074,
+      "capturedAt": "2026-12-21T09:47:11.366Z",
+      "gitSha": "f62670fb"
     },
     {
       "scenario": "race-playroom",
@@ -1585,11 +1585,11 @@
       "file": "androidtv/race-playroom.jpg",
       "w": 1920,
       "h": 1080,
-      "bytes": 448235,
-      "capturedAt": "2026-12-20T08:06:44.939Z",
-      "gitSha": "c0355010",
-      "deviceName": "google Google TV Streamer",
-      "deviceKind": "device"
+      "bytes": 447195,
+      "capturedAt": "2026-12-21T09:55:24.048Z",
+      "gitSha": "f62670fb",
+      "deviceName": "TinyTrack_Gallery_TV",
+      "deviceKind": "emulator"
     },
     {
       "scenario": "race-playroom",
@@ -1597,11 +1597,11 @@
       "file": "tvos/race-playroom.jpg",
       "w": 1920,
       "h": 1080,
-      "bytes": 412727,
-      "capturedAt": "2026-12-20T08:12:02.132Z",
-      "gitSha": "c0355010",
-      "deviceName": "Spielzimmer",
-      "deviceKind": "device"
+      "bytes": 420984,
+      "capturedAt": "2026-12-21T09:59:03.253Z",
+      "gitSha": "f62670fb",
+      "deviceName": "TTP-PitPass",
+      "deviceKind": "simulator"
     },
     {
       "scenario": "race-playroom",
@@ -1609,9 +1609,9 @@
       "file": "web/race-playroom.jpg",
       "w": 1920,
       "h": 1080,
-      "bytes": 271365,
-      "capturedAt": "2026-12-19T17:47:08.432Z",
-      "gitSha": "ba8249b4"
+      "bytes": 271347,
+      "capturedAt": "2026-12-21T09:47:30.663Z",
+      "gitSha": "f62670fb"
     },
     {
       "scenario": "race-snow",
@@ -1619,11 +1619,11 @@
       "file": "androidtv/race-snow.jpg",
       "w": 1920,
       "h": 1080,
-      "bytes": 318466,
-      "capturedAt": "2026-12-20T08:04:16.514Z",
-      "gitSha": "c0355010",
-      "deviceName": "google Google TV Streamer",
-      "deviceKind": "device"
+      "bytes": 315006,
+      "capturedAt": "2026-12-21T09:52:51.710Z",
+      "gitSha": "f62670fb",
+      "deviceName": "TinyTrack_Gallery_TV",
+      "deviceKind": "emulator"
     },
     {
       "scenario": "race-snow",
@@ -1631,11 +1631,11 @@
       "file": "tvos/race-snow.jpg",
       "w": 1920,
       "h": 1080,
-      "bytes": 292067,
-      "capturedAt": "2026-12-20T08:12:01.700Z",
-      "gitSha": "c0355010",
-      "deviceName": "Spielzimmer",
-      "deviceKind": "device"
+      "bytes": 301455,
+      "capturedAt": "2026-12-21T09:59:03.089Z",
+      "gitSha": "f62670fb",
+      "deviceName": "TTP-PitPass",
+      "deviceKind": "simulator"
     },
     {
       "scenario": "race-snow",
@@ -1643,9 +1643,9 @@
       "file": "web/race-snow.jpg",
       "w": 1920,
       "h": 1080,
-      "bytes": 196716,
-      "capturedAt": "2026-12-19T17:44:54.580Z",
-      "gitSha": "ba8249b4"
+      "bytes": 196552,
+      "capturedAt": "2026-12-21T09:45:16.997Z",
+      "gitSha": "f62670fb"
     },
     {
       "scenario": "racing",
@@ -1653,11 +1653,11 @@
       "file": "androidtv/racing.webp",
       "w": 1280,
       "h": 720,
-      "bytes": 66160,
-      "capturedAt": "2026-12-20T00:00:57.257Z",
-      "gitSha": "f5d6fc5d",
-      "deviceName": "google Google TV Streamer",
-      "deviceKind": "device"
+      "bytes": 65764,
+      "capturedAt": "2026-12-21T09:50:10.731Z",
+      "gitSha": "f62670fb",
+      "deviceName": "TinyTrack_Gallery_TV",
+      "deviceKind": "emulator"
     },
     {
       "scenario": "racing",
@@ -1665,11 +1665,11 @@
       "file": "tvos/racing.webp",
       "w": 1280,
       "h": 720,
-      "bytes": 65994,
-      "capturedAt": "2026-12-19T22:31:05.003Z",
-      "gitSha": "3fc402aa",
-      "deviceName": "Spielzimmer",
-      "deviceKind": "device"
+      "bytes": 63604,
+      "capturedAt": "2026-12-21T09:59:02.623Z",
+      "gitSha": "f62670fb",
+      "deviceName": "TTP-PitPass",
+      "deviceKind": "simulator"
     },
     {
       "scenario": "racing",
@@ -1677,9 +1677,9 @@
       "file": "web/racing.webp",
       "w": 1280,
       "h": 720,
-      "bytes": 62440,
-      "capturedAt": "2026-12-19T17:42:51.409Z",
-      "gitSha": "ba8249b4"
+      "bytes": 62438,
+      "capturedAt": "2026-12-21T09:43:13.625Z",
+      "gitSha": "f62670fb"
     },
     {
       "scenario": "racing-sidewinder",
@@ -1687,11 +1687,11 @@
       "file": "androidtv/racing-sidewinder.webp",
       "w": 1280,
       "h": 720,
-      "bytes": 64092,
-      "capturedAt": "2026-12-20T00:02:27.704Z",
-      "gitSha": "f5d6fc5d",
-      "deviceName": "google Google TV Streamer",
-      "deviceKind": "device"
+      "bytes": 63706,
+      "capturedAt": "2026-12-21T09:51:44.966Z",
+      "gitSha": "f62670fb",
+      "deviceName": "TinyTrack_Gallery_TV",
+      "deviceKind": "emulator"
     },
     {
       "scenario": "racing-sidewinder",
@@ -1699,11 +1699,11 @@
       "file": "tvos/racing-sidewinder.webp",
       "w": 1280,
       "h": 720,
-      "bytes": 63984,
-      "capturedAt": "2026-12-19T22:31:05.606Z",
-      "gitSha": "3fc402aa",
-      "deviceName": "Spielzimmer",
-      "deviceKind": "device"
+      "bytes": 61390,
+      "capturedAt": "2026-12-21T09:59:02.979Z",
+      "gitSha": "f62670fb",
+      "deviceName": "TTP-PitPass",
+      "deviceKind": "simulator"
     },
     {
       "scenario": "racing-sidewinder",
@@ -1711,9 +1711,9 @@
       "file": "web/racing-sidewinder.webp",
       "w": 1280,
       "h": 720,
-      "bytes": 59896,
-      "capturedAt": "2026-12-19T17:44:00.292Z",
-      "gitSha": "ba8249b4"
+      "bytes": 59832,
+      "capturedAt": "2026-12-21T09:44:22.829Z",
+      "gitSha": "f62670fb"
     },
     {
       "scenario": "reconnect",
@@ -1721,11 +1721,11 @@
       "file": "androidtv/reconnect.webp",
       "w": 1280,
       "h": 720,
-      "bytes": 79716,
-      "capturedAt": "2026-12-20T00:06:05.281Z",
-      "gitSha": "f5d6fc5d",
-      "deviceName": "google Google TV Streamer",
-      "deviceKind": "device"
+      "bytes": 79224,
+      "capturedAt": "2026-12-21T10:00:24.358Z",
+      "gitSha": "f62670fb",
+      "deviceName": "TinyTrack_Gallery_TV",
+      "deviceKind": "emulator"
     },
     {
       "scenario": "reconnect",
@@ -1733,11 +1733,11 @@
       "file": "tvos/reconnect.webp",
       "w": 1280,
       "h": 720,
-      "bytes": 80192,
-      "capturedAt": "2026-12-19T22:31:06.914Z",
-      "gitSha": "3fc402aa",
-      "deviceName": "Spielzimmer",
-      "deviceKind": "device"
+      "bytes": 77204,
+      "capturedAt": "2026-12-21T09:59:04.136Z",
+      "gitSha": "f62670fb",
+      "deviceName": "TTP-PitPass",
+      "deviceKind": "simulator"
     },
     {
       "scenario": "reconnect",
@@ -1745,9 +1745,9 @@
       "file": "web/reconnect.webp",
       "w": 1280,
       "h": 720,
-      "bytes": 73422,
-      "capturedAt": "2026-12-19T17:50:32.357Z",
-      "gitSha": "ba8249b4"
+      "bytes": 73352,
+      "capturedAt": "2026-12-21T09:50:53.328Z",
+      "gitSha": "f62670fb"
     },
     {
       "scenario": "reconnect-2p",
@@ -1755,11 +1755,11 @@
       "file": "androidtv/reconnect-2p.webp",
       "w": 1280,
       "h": 720,
-      "bytes": 53950,
-      "capturedAt": "2026-12-20T00:06:28.908Z",
-      "gitSha": "f5d6fc5d",
-      "deviceName": "google Google TV Streamer",
-      "deviceKind": "device"
+      "bytes": 53802,
+      "capturedAt": "2026-12-21T10:00:50.756Z",
+      "gitSha": "f62670fb",
+      "deviceName": "TinyTrack_Gallery_TV",
+      "deviceKind": "emulator"
     },
     {
       "scenario": "reconnect-2p",
@@ -1767,11 +1767,11 @@
       "file": "tvos/reconnect-2p.webp",
       "w": 1280,
       "h": 720,
-      "bytes": 53994,
-      "capturedAt": "2026-12-19T22:31:07.215Z",
-      "gitSha": "3fc402aa",
-      "deviceName": "Spielzimmer",
-      "deviceKind": "device"
+      "bytes": 52282,
+      "capturedAt": "2026-12-21T09:59:04.308Z",
+      "gitSha": "f62670fb",
+      "deviceName": "TTP-PitPass",
+      "deviceKind": "simulator"
     },
     {
       "scenario": "reconnect-2p",
@@ -1779,9 +1779,9 @@
       "file": "web/reconnect-2p.webp",
       "w": 1280,
       "h": 720,
-      "bytes": 49482,
-      "capturedAt": "2026-12-19T17:50:36.176Z",
-      "gitSha": "ba8249b4"
+      "bytes": 49438,
+      "capturedAt": "2026-12-21T09:50:56.873Z",
+      "gitSha": "f62670fb"
     },
     {
       "scenario": "reconnect-3p",
@@ -1789,11 +1789,11 @@
       "file": "androidtv/reconnect-3p.webp",
       "w": 1280,
       "h": 720,
-      "bytes": 67512,
-      "capturedAt": "2026-12-20T00:06:41.085Z",
-      "gitSha": "f5d6fc5d",
-      "deviceName": "google Google TV Streamer",
-      "deviceKind": "device"
+      "bytes": 67258,
+      "capturedAt": "2026-12-21T10:01:03.892Z",
+      "gitSha": "f62670fb",
+      "deviceName": "TinyTrack_Gallery_TV",
+      "deviceKind": "emulator"
     },
     {
       "scenario": "reconnect-3p",
@@ -1801,11 +1801,11 @@
       "file": "tvos/reconnect-3p.webp",
       "w": 1280,
       "h": 720,
-      "bytes": 68378,
-      "capturedAt": "2026-12-19T22:31:07.367Z",
-      "gitSha": "3fc402aa",
-      "deviceName": "Spielzimmer",
-      "deviceKind": "device"
+      "bytes": 64856,
+      "capturedAt": "2026-12-21T09:59:04.403Z",
+      "gitSha": "f62670fb",
+      "deviceName": "TTP-PitPass",
+      "deviceKind": "simulator"
     },
     {
       "scenario": "reconnect-3p",
@@ -1813,9 +1813,9 @@
       "file": "web/reconnect-3p.webp",
       "w": 1280,
       "h": 720,
-      "bytes": 63652,
-      "capturedAt": "2026-12-19T17:50:38.207Z",
-      "gitSha": "ba8249b4"
+      "bytes": 63516,
+      "capturedAt": "2026-12-21T09:50:58.648Z",
+      "gitSha": "f62670fb"
     },
     {
       "scenario": "reconnect-solo",
@@ -1823,11 +1823,11 @@
       "file": "androidtv/reconnect-solo.webp",
       "w": 1280,
       "h": 720,
-      "bytes": 49688,
-      "capturedAt": "2026-12-20T00:06:17.048Z",
-      "gitSha": "f5d6fc5d",
-      "deviceName": "google Google TV Streamer",
-      "deviceKind": "device"
+      "bytes": 49750,
+      "capturedAt": "2026-12-21T10:00:37.533Z",
+      "gitSha": "f62670fb",
+      "deviceName": "TinyTrack_Gallery_TV",
+      "deviceKind": "emulator"
     },
     {
       "scenario": "reconnect-solo",
@@ -1835,11 +1835,11 @@
       "file": "tvos/reconnect-solo.webp",
       "w": 1280,
       "h": 720,
-      "bytes": 49842,
-      "capturedAt": "2026-12-19T22:31:07.064Z",
-      "gitSha": "3fc402aa",
-      "deviceName": "Spielzimmer",
-      "deviceKind": "device"
+      "bytes": 48352,
+      "capturedAt": "2026-12-21T09:59:04.221Z",
+      "gitSha": "f62670fb",
+      "deviceName": "TTP-PitPass",
+      "deviceKind": "simulator"
     },
     {
       "scenario": "reconnect-solo",
@@ -1847,9 +1847,9 @@
       "file": "web/reconnect-solo.webp",
       "w": 1280,
       "h": 720,
-      "bytes": 45804,
-      "capturedAt": "2026-12-19T17:50:34.274Z",
-      "gitSha": "ba8249b4"
+      "bytes": 45922,
+      "capturedAt": "2026-12-21T09:50:55.100Z",
+      "gitSha": "f62670fb"
     },
     {
       "scenario": "reconnecting",
@@ -1857,11 +1857,11 @@
       "file": "androidtv/reconnecting.webp",
       "w": 1280,
       "h": 720,
-      "bytes": 35412,
-      "capturedAt": "2026-12-20T08:08:30.576Z",
-      "gitSha": "c0355010",
-      "deviceName": "google Google TV Streamer",
-      "deviceKind": "device"
+      "bytes": 32664,
+      "capturedAt": "2026-12-21T09:59:53.160Z",
+      "gitSha": "f62670fb",
+      "deviceName": "TinyTrack_Gallery_TV",
+      "deviceKind": "emulator"
     },
     {
       "scenario": "reconnecting",
@@ -1869,11 +1869,11 @@
       "file": "tvos/reconnecting.webp",
       "w": 1280,
       "h": 720,
-      "bytes": 36216,
-      "capturedAt": "2026-12-20T08:12:03.003Z",
-      "gitSha": "c0355010",
-      "deviceName": "Spielzimmer",
-      "deviceKind": "device"
+      "bytes": 34190,
+      "capturedAt": "2026-12-21T09:59:03.961Z",
+      "gitSha": "f62670fb",
+      "deviceName": "TTP-PitPass",
+      "deviceKind": "simulator"
     },
     {
       "scenario": "reconnecting",
@@ -1881,9 +1881,9 @@
       "file": "web/reconnecting.webp",
       "w": 1280,
       "h": 720,
-      "bytes": 30594,
-      "capturedAt": "2026-12-19T17:50:28.573Z",
-      "gitSha": "ba8249b4"
+      "bytes": 30388,
+      "capturedAt": "2026-12-21T09:50:50.140Z",
+      "gitSha": "f62670fb"
     },
     {
       "scenario": "results",
@@ -1891,11 +1891,11 @@
       "file": "androidtv/results.webp",
       "w": 1280,
       "h": 720,
-      "bytes": 28212,
-      "capturedAt": "2026-12-20T08:08:39.782Z",
-      "gitSha": "c0355010",
-      "deviceName": "google Google TV Streamer",
-      "deviceKind": "device"
+      "bytes": 28230,
+      "capturedAt": "2026-12-21T10:02:04.314Z",
+      "gitSha": "f62670fb",
+      "deviceName": "TinyTrack_Gallery_TV",
+      "deviceKind": "emulator"
     },
     {
       "scenario": "results",
@@ -1903,11 +1903,11 @@
       "file": "tvos/results.webp",
       "w": 1280,
       "h": 720,
-      "bytes": 29532,
-      "capturedAt": "2026-12-20T08:12:03.259Z",
-      "gitSha": "c0355010",
-      "deviceName": "Spielzimmer",
-      "deviceKind": "device"
+      "bytes": 28026,
+      "capturedAt": "2026-12-21T09:59:04.743Z",
+      "gitSha": "f62670fb",
+      "deviceName": "TTP-PitPass",
+      "deviceKind": "simulator"
     },
     {
       "scenario": "results",
@@ -1916,8 +1916,8 @@
       "w": 1280,
       "h": 720,
       "bytes": 28742,
-      "capturedAt": "2026-12-19T21:17:31.039Z",
-      "gitSha": "987ac5df"
+      "capturedAt": "2026-12-21T09:51:06.087Z",
+      "gitSha": "f62670fb"
     },
     {
       "scenario": "results-1p",
@@ -1925,11 +1925,11 @@
       "file": "androidtv/results-1p.webp",
       "w": 1280,
       "h": 720,
-      "bytes": 27052,
-      "capturedAt": "2026-12-20T08:09:05.994Z",
-      "gitSha": "c0355010",
-      "deviceName": "google Google TV Streamer",
-      "deviceKind": "device"
+      "bytes": 27076,
+      "capturedAt": "2026-12-21T10:02:30.058Z",
+      "gitSha": "f62670fb",
+      "deviceName": "TinyTrack_Gallery_TV",
+      "deviceKind": "emulator"
     },
     {
       "scenario": "results-1p",
@@ -1937,11 +1937,11 @@
       "file": "tvos/results-1p.webp",
       "w": 1280,
       "h": 720,
-      "bytes": 28266,
-      "capturedAt": "2026-12-20T08:12:03.627Z",
-      "gitSha": "c0355010",
-      "deviceName": "Spielzimmer",
-      "deviceKind": "device"
+      "bytes": 26884,
+      "capturedAt": "2026-12-21T09:59:04.971Z",
+      "gitSha": "f62670fb",
+      "deviceName": "TTP-PitPass",
+      "deviceKind": "simulator"
     },
     {
       "scenario": "results-1p",
@@ -1950,8 +1950,8 @@
       "w": 1280,
       "h": 720,
       "bytes": 27538,
-      "capturedAt": "2026-12-19T21:17:45.354Z",
-      "gitSha": "987ac5df"
+      "capturedAt": "2026-12-21T09:51:20.586Z",
+      "gitSha": "f62670fb"
     },
     {
       "scenario": "results-dnf",
@@ -1959,11 +1959,11 @@
       "file": "androidtv/results-dnf.webp",
       "w": 1280,
       "h": 720,
-      "bytes": 27924,
-      "capturedAt": "2026-12-20T08:09:42.059Z",
-      "gitSha": "c0355010",
-      "deviceName": "google Google TV Streamer",
-      "deviceKind": "device"
+      "bytes": 27936,
+      "capturedAt": "2026-12-21T10:03:10.311Z",
+      "gitSha": "f62670fb",
+      "deviceName": "TinyTrack_Gallery_TV",
+      "deviceKind": "emulator"
     },
     {
       "scenario": "results-dnf",
@@ -1971,11 +1971,11 @@
       "file": "tvos/results-dnf.webp",
       "w": 1280,
       "h": 720,
-      "bytes": 29296,
-      "capturedAt": "2026-12-20T08:12:04.237Z",
-      "gitSha": "c0355010",
-      "deviceName": "Spielzimmer",
-      "deviceKind": "device"
+      "bytes": 27586,
+      "capturedAt": "2026-12-21T09:59:05.347Z",
+      "gitSha": "f62670fb",
+      "deviceName": "TTP-PitPass",
+      "deviceKind": "simulator"
     },
     {
       "scenario": "results-dnf",
@@ -1984,8 +1984,8 @@
       "w": 1280,
       "h": 720,
       "bytes": 28486,
-      "capturedAt": "2026-12-19T21:18:03.289Z",
-      "gitSha": "987ac5df"
+      "capturedAt": "2026-12-21T09:51:38.540Z",
+      "gitSha": "f62670fb"
     },
     {
       "scenario": "rocket",
@@ -1993,11 +1993,11 @@
       "file": "androidtv/rocket.jpg",
       "w": 1920,
       "h": 1080,
-      "bytes": 450151,
-      "capturedAt": "2026-12-20T08:07:26.804Z",
-      "gitSha": "c0355010",
-      "deviceName": "google Google TV Streamer",
-      "deviceKind": "device"
+      "bytes": 447118,
+      "capturedAt": "2026-12-21T09:56:08.160Z",
+      "gitSha": "f62670fb",
+      "deviceName": "TinyTrack_Gallery_TV",
+      "deviceKind": "emulator"
     },
     {
       "scenario": "rocket",
@@ -2005,11 +2005,11 @@
       "file": "tvos/rocket.jpg",
       "w": 1920,
       "h": 1080,
-      "bytes": 414025,
-      "capturedAt": "2026-12-20T08:12:02.279Z",
-      "gitSha": "c0355010",
-      "deviceName": "Spielzimmer",
-      "deviceKind": "device"
+      "bytes": 424915,
+      "capturedAt": "2026-12-21T09:59:03.307Z",
+      "gitSha": "f62670fb",
+      "deviceName": "TTP-PitPass",
+      "deviceKind": "simulator"
     },
     {
       "scenario": "rocket",
@@ -2017,9 +2017,9 @@
       "file": "web/rocket.jpg",
       "w": 1920,
       "h": 1080,
-      "bytes": 275296,
-      "capturedAt": "2026-12-19T19:29:48.275Z",
-      "gitSha": "97b286ee"
+      "bytes": 275377,
+      "capturedAt": "2026-12-21T09:48:08.496Z",
+      "gitSha": "f62670fb"
     },
     {
       "scenario": "type-proof",
@@ -2027,11 +2027,11 @@
       "file": "androidtv/type-proof.webp",
       "w": 1280,
       "h": 720,
-      "bytes": 19016,
-      "capturedAt": "2026-12-20T00:09:34.154Z",
-      "gitSha": "f5d6fc5d",
-      "deviceName": "google Google TV Streamer",
-      "deviceKind": "device"
+      "bytes": 18914,
+      "capturedAt": "2026-12-21T10:03:49.235Z",
+      "gitSha": "f62670fb",
+      "deviceName": "TinyTrack_Gallery_TV",
+      "deviceKind": "emulator"
     },
     {
       "scenario": "type-proof",
@@ -2039,11 +2039,11 @@
       "file": "tvos/type-proof.webp",
       "w": 1280,
       "h": 720,
-      "bytes": 19890,
-      "capturedAt": "2026-12-19T22:31:09.771Z",
-      "gitSha": "3fc402aa",
-      "deviceName": "Spielzimmer",
-      "deviceKind": "device"
+      "bytes": 19128,
+      "capturedAt": "2026-12-21T09:59:05.939Z",
+      "gitSha": "f62670fb",
+      "deviceName": "TTP-PitPass",
+      "deviceKind": "simulator"
     },
     {
       "scenario": "type-proof",
@@ -2052,8 +2052,8 @@
       "w": 1280,
       "h": 720,
       "bytes": 19742,
-      "capturedAt": "2026-12-19T13:02:26.721Z",
-      "gitSha": "3789eb25"
+      "capturedAt": "2026-12-21T09:52:00.067Z",
+      "gitSha": "f62670fb"
     },
     {
       "scenario": "welcome",
@@ -2061,9 +2061,9 @@
       "file": "web/welcome.webp",
       "w": 1280,
       "h": 720,
-      "bytes": 47010,
-      "capturedAt": "2026-12-20T08:02:11.847Z",
-      "gitSha": "c0355010"
+      "bytes": 46998,
+      "capturedAt": "2026-12-21T09:42:21.341Z",
+      "gitSha": "f62670fb"
     }
   ],
   "tourChapters": [
