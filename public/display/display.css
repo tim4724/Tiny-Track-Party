@@ -1074,35 +1074,26 @@ html.chrome-idle #corner-btns { opacity: 0; pointer-events: none; }
 }
 
 /* ---- AirConsole (screen.html) ---- Players pair through the AC app, so the
-   QR + URL line go (a dropped seat's reconnect card never builds its QR there,
-   see buildReconnectCard). Fullscreen is the host page's business inside the
-   AC iframe. */
-body.airconsole #qr,
+   join code, its hint and the URL go (a dropped seat's reconnect card never
+   builds its QR there, see buildReconnectCard). Fullscreen is the host page's
+   business inside the AC iframe. */
+body.airconsole .ticket__code,
+body.airconsole .ticket__scan,
 body.airconsole .ticket__urlbox,
 body.airconsole #pause-newgame,
 body.airconsole #results-newgame,
 body.airconsole #fullscreen-btn { display: none; }
 
-/* Without the QR the ticket would be a near-empty sticker card floating
-   mid-rail, so it sheds the card entirely: just the bare die-cut wordmark
-   pinned top-left. The scan hint goes too — the platform's own UI handles
-   joining. Pointer-events off — there is no join link to copy. */
-body.airconsole .tagline { display: none; }
-/* Wordmark at the top of the rail, legal footer at its foot (see below) — the
-   rail spans the band, so space-between is what pins each to an end. */
-body.airconsole .ticket-rail {
-  flex-direction: column; align-items: stretch; justify-content: space-between;
-}
-body.airconsole .ticket {
-  background: none; border: 0; box-shadow: none; padding: 0;
-  align-items: flex-start; text-align: left;
-  transform: none;                  /* the wordmark carries the kit tilt */
-  pointer-events: none;
-}
-body.airconsole .ticket__wordmark {
-  font-size: clamp(28px, 3vw, 46px);
-  -webkit-text-stroke-width: 7px;   /* die-cut edge back — no white card behind it */
-  filter: drop-shadow(3px 3px 0 var(--shadow-ink));
+/* The rail keeps its paper, now holding the wordmark, the cup shelf and the
+   legal footer from top to bottom. There is no join link to copy. */
+body.airconsole .ticket-rail { grid-template-rows: auto minmax(0,1fr) auto; }
+body.airconsole .ticket { padding-top: 3.2em; pointer-events: none; }
+body.airconsole .ticket__wordmark { margin-bottom: 2.4em; }
+/* A short screen keeps the selected cup level with the seat band, as on the web. */
+@media (max-height:560px) {
+  body.airconsole .ticket-rail { grid-template-rows: minmax(0,1fr) auto var(--strip); }
+  body.airconsole .cup-shelf { grid-row: 3; }
+  body.airconsole .lobby__foot { grid-row: 2; padding-bottom: 1em; }
 }
 
 /* The welcome board never shows in AC — the LOBBY is the boot screen (its
@@ -1117,18 +1108,10 @@ body.airconsole #welcome { display: none; }
 body.airconsole #device-choice { display: none; }
 
 /* …which is why the lobby carries the legal footer, and only there: elsewhere
-   the welcome board is where anybody sits and reads, and the lobby stays clean.
-   It floats bare over the live preview like the wordmark above it, so it wears
-   the same die-cut edge at footer scale rather than a paper strip (chrome never
-   gets a paper background over the 3D view). */
+   the welcome board is where anybody sits and reads, and the lobby stays clean. */
 .lobby__foot { display: none; }
 body.airconsole .lobby__foot {
-  display: flex; justify-content: flex-start;
-  /* One line, sized to its content rather than to the rail: the rail is as
-     narrow as the QR it no longer holds, and four links do not fit across it on
-     a 720p board — the last one wraps alone. What it overhangs into is the
-     empty middle column, which is the track preview and nothing else. */
-  flex-wrap: nowrap; width: max-content;
-  -webkit-text-stroke: 3px #fff;
-  paint-order: stroke fill;
+  display: flex; padding: 1em 1.4em max(1.6em, var(--safe-y-b));
+  gap: .3em 1.1em; font-size: 1.06em; font-weight: 800;
 }
+body.airconsole .lobby__foot a { text-decoration: none; }
