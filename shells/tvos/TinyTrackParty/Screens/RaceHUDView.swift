@@ -98,10 +98,10 @@ private struct CellChrome: View {
     /// safe rect would shift them off the middle of the very thing they are
     /// covering, in any cell with one outer edge.
     ///
-    /// Only the FINISHED card OWNS its cell: the race is over for them, so the live
-    /// chrome has nothing left to say. The rejoin card does not: their car is still
-    /// in the race and the HUD keeps reporting it around the card. FINISHED wins if
-    /// a car is both, which the coordinator has already resolved.
+    /// A finished car's live chrome goes: the race is over for them, so it has nothing
+    /// left to say. A dropped player's car is still in the race and the HUD keeps
+    /// reporting it around the rejoin card. That card wins over FINISHED if a car is
+    /// both: it is the way back in.
     var body: some View {
         ZStack {
             ZStack(alignment: .topLeading) {
@@ -127,14 +127,14 @@ private struct CellChrome: View {
             // exactly on the rect it was given.
             .position(x: cell.safeRect.midX, y: cell.safeRect.midY)
 
-            if cell.finished {
-                FinishedCard(cell: cell)
-                    .position(x: cell.rect.midX, y: cell.rect.midY)
-            } else if cell.reconnecting {
+            if cell.reconnecting {
                 RejoinCard(url: cell.reconnectURL, cell: cell.rect.size)
                     // Lower in a split, clear of the chips along the cell's top.
                     .position(x: cell.rect.midX,
                               y: cell.rect.midY + (solo ? 0 : 0.07 * cell.rect.height))
+            } else if cell.finished {
+                FinishedCard(cell: cell)
+                    .position(x: cell.rect.midX, y: cell.rect.midY)
             }
         }
     }

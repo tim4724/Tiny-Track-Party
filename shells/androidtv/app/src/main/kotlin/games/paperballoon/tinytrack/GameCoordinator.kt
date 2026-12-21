@@ -1222,7 +1222,7 @@ class GameCoordinator(
             val slot = slots.firstOrNull { roster.getOrNull(it.slot) == car.id }
             val reconnecting = shownReconnectIds.contains(car.id)
             val finished = slot?.finished ?: false
-            // FINISHED wins if both, and the mask is what tells the RENDERER to
+            // Either card: the mask is what tells the RENDERER to
             // drop that cell's steer bar — pushed before the frame draws, or the
             // bar shows for one frame under the card.
             if (finished || reconnecting) cardMask = cardMask or (1 shl i)
@@ -1242,7 +1242,7 @@ class GameCoordinator(
                 live = live,
                 finished = finished,
                 finishTime = slot?.finishTime,
-                reconnecting = reconnecting && !finished,
+                reconnecting = reconnecting,
                 reconnectUrl = reconnectUrls[car.id],
             ))
         }

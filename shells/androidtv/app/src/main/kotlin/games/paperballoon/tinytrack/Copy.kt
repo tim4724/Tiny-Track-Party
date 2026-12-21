@@ -252,7 +252,7 @@ object Copy {
     /**
      * The reconnect card's subtitle, under the dropped player's name and over
      * their rejoin QR. It takes the same cell slot as the FINISHED card, and
-     * FINISHED wins if a car is somehow both.
+     * wins it if a car is both.
      */
     const val disconnected = "Disconnected"
 

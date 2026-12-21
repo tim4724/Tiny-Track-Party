@@ -92,18 +92,12 @@ private fun CellChrome(cell: GameState.CellHUD, state: GameState, slot: SlotArt,
     }
     HudSprite(plate, r.sx + 11.9f, r.sy + 11.9f)
 
-    // The card takes the cell over: the race has nothing left to report. A dropped
-    // player's car races on, so the rejoin card leaves the chips up. FINISHED wins.
-    if (cell.finished) {
-        val place = cell.place
-        val card = remember(place, cell.finishTime, cell.colorIndex, k) {
-            finishedCard(place, cell.finishTime, cell.colorIndex, k)
-        }
-        HudSprite(card, r.x + (r.w - card.w) / 2, r.y + (r.h - card.h) / 2)
-        return
+    // A finished car has nothing left to report, so its chips go. A dropped player's
+    // races on under the rejoin card, which wins over FINISHED: it is the way back in.
+    if (!cell.finished) {
+        ItemSlot(cell, state, slot, k)
+        LapPlace(cell, k)
     }
-    ItemSlot(cell, state, slot, k)
-    LapPlace(cell, k)
     if (cell.reconnecting) {
         val card = remember(cell.reconnectUrl, r.w, r.h, solo, k) {
             // Down in a split, clear of the chips along the cell's top.
@@ -111,6 +105,12 @@ private fun CellChrome(cell: GameState.CellHUD, state: GameState, slot: SlotArt,
         }
         val down = if (solo) 0f else r.h * 0.07f
         HudSprite(card, r.x + (r.w - card.w) / 2, r.y + (r.h - card.h) / 2 + down)
+    } else if (cell.finished) {
+        val place = cell.place
+        val card = remember(place, cell.finishTime, cell.colorIndex, k) {
+            finishedCard(place, cell.finishTime, cell.colorIndex, k)
+        }
+        HudSprite(card, r.x + (r.w - card.w) / 2, r.y + (r.h - card.h) / 2)
     }
 }
 

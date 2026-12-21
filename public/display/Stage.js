@@ -46,7 +46,7 @@ const ITEM_KEYS = [...ITEM_IDS];
 // them; the reconnect cell because the bar reports a phone that is gone — it
 // would freeze on the last tilt it heard and read as live input — and because
 // the card sits on top of it in a split cell. The DOM chrome in _loop hides
-// LESS: only the FINISHED card owns its cell (place and lap go), while the
+// LESS: only a FINISHED car's place and lap go, while the
 // reconnect QR leaves the HUD reporting a car that is still in the race.
 const cellDropsSteerBar = (c) => !!(c.finished || c.reconnecting);
 
@@ -1686,19 +1686,19 @@ export class Stage {
         c.placeEl.style.top = (r.safe.y + 11) + 'px';
       }
       if (c.finishEl) {
-        c.finishEl.style.display = c.finished ? 'flex' : 'none';
-        if (c.finished) {
+        const showFinish = c.finished && !c.reconnecting;
+        c.finishEl.style.display = showFinish ? 'flex' : 'none';
+        if (showFinish) {
           c.finishEl.style.left = (r.x + r.w / 2) + 'px';
           c.finishEl.style.top = (r.y + r.h / 2) + 'px';
         }
       }
       // Reconnect QR: centred exactly like FINISHED, while their car keeps its
-      // place on track. FINISHED wins the cell if both.
+      // place on track. It wins the cell from FINISHED: it is the way back in.
       // Size the card to its camera.
       if (c.reconnectEl) {
-        const showRc = c.reconnecting && !c.finished;
-        c.reconnectEl.style.display = showRc ? 'flex' : 'none';
-        if (showRc) {
+        c.reconnectEl.style.display = c.reconnecting ? 'flex' : 'none';
+        if (c.reconnecting) {
           c.reconnectEl.classList.toggle('is-solo', ids.length === 1);
           c.reconnectEl.style.left = (r.x + r.w / 2) + 'px';
           c.reconnectEl.style.top = (r.y + r.h / 2) + 'px';

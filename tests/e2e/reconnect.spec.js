@@ -199,6 +199,26 @@ test('a dropped racer keeps the car and the cell through the flag to the results
     expect(await page.evaluate(() => window.__net.flow.has(2))).toBe(true);
   });
 
+test('a finished racer who drops gets the rejoin QR in place of the FINISHED card',
+  async ({ page, browser }) => {
+    const roomCode = await openDisplay(page);
+    const alice = await joinController(browser, roomCode, 'Alice'); // peerIndex 1
+    const bob = await joinController(browser, roomCode, 'Bob');     // still racing throughout
+    await startRace(alice, [bob]);
+    await waitForRacing(page);
+    const finish = page.locator('.cell-finish:not(.cell-reconnect):visible');
+
+    await page.evaluate(() => window.__session().forceFinish(1, 42.5));
+    await expect(finish).toHaveCount(1);
+    await alice.context().close();
+    await expect(page.locator('.cell-reconnect')).toBeVisible();
+    await expect(finish).toHaveCount(0);
+
+    await replacePhone(page, browser, 1, 'Alice');
+    await expect(page.locator('.cell-reconnect')).toHaveCount(0);
+    await expect(finish).toHaveCount(1);
+  });
+
 test('a lobby peer_left frees the seat outright', async ({ page, browser }) => {
   const roomCode = await openDisplay(page);
   await joinController(browser, roomCode, 'Alice'); // host, peerIndex 1

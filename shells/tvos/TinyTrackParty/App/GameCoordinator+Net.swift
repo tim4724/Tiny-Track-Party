@@ -346,7 +346,7 @@ extension GameCoordinator {
                                       && display.roster[$0.slot] == car.id }
             let reconnecting = shownReconnectIds.contains(car.id)
             let finished = slot?.finished ?? false
-            // FINISHED wins if both, and the mask is what tells the RENDERER to
+            // Either card: the mask is what tells the RENDERER to
             // drop that cell's steer bar — pushed before the frame draws, or the
             // bar shows for one frame under the card.
             if finished || reconnecting { cardMask |= (1 << UInt32(i)) }
@@ -367,7 +367,7 @@ extension GameCoordinator {
                 // Kept optional: a forfeit resolved at the flag is finished with
                 // no time, and the packed block distinguishes the two.
                 finishTime: slot?.finishTime,
-                reconnecting: reconnecting && !finished,
+                reconnecting: reconnecting,
                 reconnectURL: reconnectURLs[car.id]))
         }
         display.cellCards(mask: cardMask)
