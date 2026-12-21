@@ -270,6 +270,7 @@ test('back from a live race FREEZES it; the overlay is the only way out, and the
   // back must also preserve the race history entry while closing the dialog.
   const exit = page.locator('#pause-newgame');
   await expect(exit).toHaveText('End cup');
+  await expect(exit).toHaveClass(/btn--danger/);
   for (const cancel of [
     () => page.click('#leavecup-cancel'),
     () => page.keyboard.press('Escape'),

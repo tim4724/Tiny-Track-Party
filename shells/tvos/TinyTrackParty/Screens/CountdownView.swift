@@ -236,7 +236,7 @@ struct PauseOverlay: View {
             PitButton(Copy.continueLabel, .action, size: 33.4, width: 300.7, height: 97.5,
                       action: onContinue)
                 .focused($focus, equals: .resume)
-            PitButton(inSeries ? Copy.endCup : Copy.newGameLabel, .choice,
+            PitButton(inSeries ? Copy.endCup : Copy.newGameLabel, inSeries ? .danger : .choice,
                       size: 33.4, width: 300.7, height: 97.5) {
                 if inSeries { asking = true } else { onNewGame() }
             }

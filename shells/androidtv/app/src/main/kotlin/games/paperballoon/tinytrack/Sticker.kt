@@ -276,8 +276,9 @@ fun firstFocus(state: GameState): FocusRequester {
 enum class PitTone { NAVY, CHOICE, DANGER }
 
 /**
- * A navy action, a white choice or a red destructive action. For "Next race",
- * [fill] advances in lighter navy once the board has settled.
+ * A navy action, a white choice, or that choice in red type for what throws
+ * something away. For "Next race", [fill] advances in lighter navy once the board
+ * has settled.
  *
  * The caller sizes it. Focus is [pitFocusRing], and a focused choice also takes
  * the `sky` wash, which is its pressed look as well: a remote only presses what
@@ -301,14 +302,13 @@ fun PitButton(
     fun shade(c: Color) = if (pressed) c.mix(0.9f, Color.Black) else c
     val face = when (tone) {
         PitTone.NAVY -> shade(Tokens.pit.ink)
-        PitTone.CHOICE -> if (hasFocus) Tokens.pit.sky else Color.White
-        PitTone.DANGER -> shade(Tokens.pit.danger)
+        PitTone.CHOICE, PitTone.DANGER -> if (hasFocus) Tokens.pit.sky else Color.White
     }
     Box(
         modifier
             .pitFocusRing(hasFocus, PIT_BUTTON_RADIUS)
             .background(face, shape)
-            .then(if (tone == PitTone.CHOICE) Modifier.border(pitEdge, Tokens.pit.hairline, shape) else Modifier)
+            .then(if (tone != PitTone.NAVY) Modifier.border(pitEdge, Tokens.pit.hairline, shape) else Modifier)
             .then(if (fill != null) Modifier.pitFill(shade(Tokens.pit.role("next-fill")), fill) else Modifier)
             .onFocusChanged { hasFocus = it.isFocused }
             .clickable(interactionSource = interaction, indication = null, onClick = onClick),
@@ -319,7 +319,7 @@ fun PitButton(
             color = when (tone) {
                 PitTone.NAVY -> Tokens.pit.role("action-ink")
                 PitTone.CHOICE -> if (hasFocus) Tokens.pit.turnInk else Tokens.pit.ink
-                PitTone.DANGER -> Tokens.pit.brakeInk
+                PitTone.DANGER -> Tokens.pit.dangerInk
             },
         )
     }

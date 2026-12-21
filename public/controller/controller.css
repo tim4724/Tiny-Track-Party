@@ -1478,8 +1478,6 @@ body:has(#settings-overlay:not(.hidden), #motion-overlay:not(.hidden),
 #pause-overlay h2 { font-size:min(5.6vw,11dvh); font-weight:1000; }
 #pause-overlay .btn { font-size:clamp(14px,min(2.4vw,5.3dvh),26px); width:35vw; min-height:44px; padding:.72em .7em; }
 #pause-overlay { gap:2.6dvh; }
-/* Cup exits and leaving the game share one treatment, including the confirmation. */
-.pit-pass .btn--danger { background:white; border:var(--pp-border); color:#b52f1d; }
 
 /* The heading and exit stay put as the room adds or removes TV options. */
 #settings-overlay { padding:max(4.6dvh,var(--safe-top)) max(4vw,var(--safe-right)) max(4.6dvh,var(--safe-bottom)) max(4vw,var(--safe-left)); }

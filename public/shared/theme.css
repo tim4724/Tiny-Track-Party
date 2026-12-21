@@ -578,6 +578,7 @@ body {
   --brand: var(--green);
   --accent: var(--red);
   --danger: #ff6956;
+  --danger-ink: #b52f1d;
   --hairline: #d2dfef;
   --surface-2: #eaf1fa;
   --sky: #dcedff;
@@ -622,7 +623,8 @@ body {
 }
 .pit-pass .btn--navy { background:var(--ink); color:#fff; }
 .pit-pass .btn--ghost, .pit-pass .icon-btn { box-shadow:none; background: white; border: var(--pp-border); }
-.pit-pass .btn--danger { background: var(--danger); color: var(--brake-ink); }
+/* What throws something away: a white choice in red type, on every screen. */
+.pit-pass .btn--danger { box-shadow:none; background: white; border: var(--pp-border); color: var(--danger-ink); }
 .pit-pass .btn:disabled { background: var(--surface-2); color: var(--ink-3); opacity: 1; }
 .pit-pass .key-pill { box-shadow:none; gap:.9vw; background: transparent; padding: 0; border: 0; }
 .pit-pass .wordmark {

@@ -292,6 +292,7 @@ object Tokens {
         val brand get() = role("brand")
         val accent get() = role("accent")
         val danger get() = role("danger")
+        val dangerInk get() = role("danger-ink")
         val hairline get() = role("hairline")
         val surface2 get() = role("surface-2")
         val sky get() = role("sky")
@@ -305,7 +306,7 @@ object Tokens {
 
     private val PIT_REQUIRED = listOf(
         "paper", "ink", "ink-2", "ink-3", "red", "blue", "green", "brand", "accent",
-        "danger", "hairline", "surface-2", "sky", "turn-ink", "brake-ink", "mint",
+        "danger", "danger-ink", "hairline", "surface-2", "sky", "turn-ink", "brake-ink", "mint",
         "mint-ink", "dock", "dock-rule", "open-ring", "open-plus", "ready-disc",
         "ready-ink", "star-off", "action-ink", "next-fill", "badge-ink", "lap-well",
         "lamp-off", "slot-edge", "slot-empty", "pause-tile", "pause-glyph", "edge-pale",

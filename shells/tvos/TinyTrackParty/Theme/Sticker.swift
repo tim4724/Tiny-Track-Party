@@ -73,7 +73,7 @@ struct PitButton: View {
         case action
         /// Everything else to press: white, the hairline, ink type.
         case choice
-        /// What throws something away.
+        /// What throws something away: a choice in red type.
         case danger
     }
 
@@ -122,7 +122,7 @@ struct PitButtonStyle: ButtonStyle {
 
         var body: some View {
             let pressed = configuration.isPressed
-            let choice = style.kind == .choice
+            let choice = style.kind != .action
             let shape = RoundedRectangle(cornerRadius: 22, style: .circular)
             configuration.label
                 .font(Fonts.pit(style.size, 1000))
@@ -138,8 +138,7 @@ struct PitButtonStyle: ButtonStyle {
                                     PitFill(deadline: deadline).clipShape(shape)
                                 }
                             }
-                    case .choice: shape.fill(isFocused ? Tokens.pit.sky : .white)
-                    case .danger: shape.fill(Tokens.pit.role("danger"))
+                    case .choice, .danger: shape.fill(isFocused ? Tokens.pit.sky : .white)
                     }
                 }
                 .overlay { if choice { shape.strokeBorder(Tokens.pit.hairline, lineWidth: 2) } }
@@ -155,7 +154,7 @@ struct PitButtonStyle: ButtonStyle {
             switch style.kind {
             case .action: Tokens.pit.role("action-ink")
             case .choice: isFocused ? Tokens.pit.turnInk : Tokens.pit.ink
-            case .danger: Tokens.pit.role("brake-ink")
+            case .danger: Tokens.pit.role("danger-ink")
             }
         }
     }

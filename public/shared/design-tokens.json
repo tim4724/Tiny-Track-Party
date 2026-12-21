@@ -1000,6 +1000,19 @@
         ]
       },
       {
+        "name": "danger-ink",
+        "var": "--danger-ink",
+        "type": "color",
+        "value": "#b52f1d",
+        "resolved": "#b52f1d",
+        "rgba": [
+          181,
+          47,
+          29,
+          1
+        ]
+      },
+      {
         "name": "hairline",
         "var": "--hairline",
         "type": "color",

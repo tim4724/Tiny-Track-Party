@@ -242,7 +242,7 @@ enum Tokens {
 
     fileprivate static let PIT_REQUIRED = [
         "paper", "ink", "ink-2", "ink-3", "red", "blue", "green", "brand", "accent",
-        "danger", "hairline", "surface-2", "sky", "turn-ink", "brake-ink", "mint",
+        "danger", "danger-ink", "hairline", "surface-2", "sky", "turn-ink", "brake-ink", "mint",
         "mint-ink", "dock", "dock-rule", "open-ring", "open-plus", "ready-disc",
         "ready-ink", "star-off", "action-ink", "next-fill", "badge-ink", "lap-well",
         "lamp-off", "slot-edge", "slot-empty", "pause-tile", "pause-glyph", "edge-pale",

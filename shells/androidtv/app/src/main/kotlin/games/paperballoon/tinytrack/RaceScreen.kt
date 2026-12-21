@@ -553,7 +553,7 @@ fun PauseOverlay(game: GameCoordinator) {
             PauseButtons {
                 PitButton(Copy.continueLabel, Modifier.focusRequester(firstFocus(state)).size(300.7.dp, 97.dp)) { game.resumeRace() }
                 PitButton(if (inSeries) Copy.endCupLabel else Copy.newGameLabel, Modifier.size(300.dp, 97.dp),
-                    tone = PitTone.CHOICE) {
+                    tone = if (inSeries) PitTone.DANGER else PitTone.CHOICE) {
                     if (inSeries) asking = true else if (state.paused) game.returnToLobby()
                 }
             }

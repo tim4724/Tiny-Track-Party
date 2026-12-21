@@ -18,6 +18,8 @@ export function showPauseTrack(track, inSeries) {
   el('pause-track').textContent = [track?.cupName, track?.name].filter(Boolean).join(' · ');
   const exit = el('pause-newgame');
   exit.textContent = inSeries ? 'End cup' : 'New game';
+  exit.classList.toggle('btn--danger', inSeries);
+  exit.classList.toggle('btn--ghost', !inSeries);
   if (inSeries) exit.setAttribute('aria-haspopup', 'dialog');
   else exit.removeAttribute('aria-haspopup');
 }
