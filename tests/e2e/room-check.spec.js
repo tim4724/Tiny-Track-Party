@@ -3,7 +3,7 @@
 // (ControllerNet.checkRoom): a gone or full room says so on the name screen
 // before the player types a name, and a gone one is never dialled. In the
 // launcher the same answer ends the session (§3).
-const { test, expect } = require('./helpers');
+const { test, expect, openDisplay } = require('./helpers');
 
 const GONE = 'That race has ended. Scan a fresh QR code on the big screen.';
 const FULL = 'This race is full. Wait for a free seat, then try again.';
@@ -42,6 +42,35 @@ test('a pin to a gone relay machine reads as a gone room', async ({ browser }) =
   const phone = await openPhone(browser, '/ZZZZ#d8901edb095111', { room: goneMachine });
   await expect(phone.locator('#name-status')).toHaveText(GONE);
 });
+
+for (const failed of ['HTTP lookup', 'socket handshake']) {
+  test(`a failed pinned ${failed} falls back to the room code on the same connection budget`,
+    async ({ page, browser }) => {
+      const code = await openDisplay(page);
+      const ctx = await browser.newContext({ viewport: { width: 844, height: 390 } });
+      if (failed === 'HTTP lookup') await ctx.route(/\/room\//, goneMachine);
+      let failedSockets = 0;
+      await ctx.routeWebSocket(/\?instance=offline$/, ws => {
+        failedSockets++;
+        ws.close({ code: 1011, reason: 'instance unavailable' });
+      });
+      const phone = await ctx.newPage();
+      await phone.addInitScript(() => {
+        if (location.protocol === 'http:') localStorage.setItem('tinytrack_input', 'buttons');
+      });
+      const resolved = phone.waitForResponse(resp => resp.url().endsWith('/room/' + code) && resp.ok());
+      await phone.goto('/' + code + '#offline');
+      if (failed === 'HTTP lookup') await resolved;
+      const id = await phone.evaluate(() => window.__net.clientId);
+      await phone.fill('#name-input', 'Alice');
+      await phone.click('#join-btn');
+      await resolved;
+      await expect(phone.locator('#lobby')).toBeVisible({ timeout: 16000 });
+      expect(await phone.evaluate(() => window.__net.clientId)).toBe(id);
+      expect(await phone.evaluate(() => window.__net.party.relayUrl)).toMatch(new RegExp('/' + code + '$'));
+      expect(failedSockets).toBe(failed === 'HTTP lookup' ? 0 : 1);
+    });
+}
 
 test('a check the relay never answers leaves the verdict to the join', async ({ browser }) => {
   const phone = await openPhone(browser, '/ZZZZ#d8901edb095111', { room: noNetwork });

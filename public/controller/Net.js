@@ -22,6 +22,9 @@ const enc = encodeURIComponent;
 // below only paints this phone's chip.
 const PING_INTERVAL_MS = LIVENESS.PING_INTERVAL_MS;
 const PONG_TIMEOUT_MS = LIVENESS.PONG_TIMEOUT_MS;
+// Allow for the relay's three-second search and the round trip, while
+// keeping a hung fetch inside the socket's existing retry budget.
+const ROOM_LOOKUP_MS = 5000;
 
 // Reopening the fastlane after its channel dies while the relay stays up: 2 s,
 // doubling to 30 s. Where ICE always ends in `failed` (client isolation on a
@@ -49,7 +52,7 @@ function deriveInstance() {
 // Reconnect claim from the display's per-seat QR (…/ROOM?claim=<peerIndex>). When
 // a player rejoins on a DIFFERENT device (the original phone's clientId is gone),
 // this token tells the display which dropped seat to hand this fresh connection —
-// see DisplayNet._claimReconnect. A same-device reconnect keeps its relay slot by
+// see the HELLO walk in ttp_net.cc. A same-device reconnect keeps its relay slot by
 // clientId and never needs it. Null on a normal first-time join.
 //
 // INTEGER OR NOTHING: the display type-checks this token and coerces nothing, so
@@ -99,6 +102,7 @@ export class ControllerNet extends GameNet {
     // swap into its live slot, which the relay allows past the cap.
     this._newcomer = fresh && this.rejoinToken == null;
     this._roomGone = false;   // checkRoom found the room gone: a dial could only bounce
+    this._roomCheck = null;
     this.peerIndex = null;
     this.playerName = '';
     this._pingTimer = null;
@@ -133,29 +137,61 @@ export class ControllerNet extends GameNet {
   // relay's own refusal of a join would, so the name screen and the shell treat
   // it exactly like one.
   //
-  // A pin (#<instance>) to a relay machine that no longer exists gets Fly's bare
-  // 400 without CORS headers, seen here as a network error just like a real
-  // blip, and the socket fails silently too. So a failed check asks once more
-  // without the pin: the relay routes a bare code to whichever machine holds
-  // it and answers a gone room with a readable 404. No answer at all is no
-  // verdict; the join reports for itself.
-  checkRoom() {
+  // A stale machine pin can fail the HTTP lookup, be redirected to the bare
+  // code, or fail only at WebSocket upgrade. In all three cases use a confirmed
+  // room-code route for this client, including automatic and manual retries.
+  async checkRoom(byCode = false) {
+    if (this._roomCheck?.byCode) return;
+    this._cancelRoomCheck();
+    const check = { byCode: byCode || !this.instance };
+    this._roomCheck = check;
     const url = RELAY_URL.replace(/^ws/, 'http') + '/room/' + enc(this.roomCode);
-    const ask = fetch(this.instance ? url + '?instance=' + enc(this.instance) : url);
-    return (this.instance ? ask.catch(() => fetch(url)) : ask)
-      .then((res) => {
-        if (res.status === 404) return 'Room not found';
-        if (!res.ok || !this._newcomer) return null;
-        return res.json().then((info) => (info.clients >= info.maxClients ? 'Room is full' : null), () => null);
-      }, () => null)
-      .then((refusal) => {
-        if (!refusal || this.peerIndex != null) return;   // joined: the room was there
-        if (refusal === 'Room not found') {
-          this._roomGone = true;
-          this._dropLink();   // a dial in flight could only bounce
+    let timeout;
+    const ask = path => {
+      // The unpinned request needs a fresh signal even if the pin timed out.
+      clearTimeout(timeout);
+      const controller = check.controller = new AbortController();
+      timeout = setTimeout(() => controller.abort(), ROOM_LOOKUP_MS);
+      return fetch(path, { signal: controller.signal }).catch(() => null);
+    };
+    try {
+      let res = await ask(check.byCode ? url : url + '?instance=' + enc(this.instance));
+      if (this._roomCheck !== check) return;
+      if (!check.byCode && !res?.ok) {
+        check.byCode = true;
+        res = await ask(url);
+      }
+      if (!res || this._roomCheck !== check) return;
+      if (res.status === 404) {
+        this._roomGone = true;
+        this._dropLink();
+        this.onStatus('error', 'Room not found');
+        return;
+      }
+      if (!res.ok) return; // unavailable is inconclusive, leave backoff to the kit
+      if (this.instance && (check.byCode || res.redirected)) {
+        this.instance = null;
+        if (this.party) this.party.relayUrl = this._socketUrl();
+      }
+      if (!byCode && this._newcomer) {
+        const info = await res.json().catch(() => null);
+        if (this._roomCheck === check && info && info.clients >= info.maxClients) {
+          this.onStatus('error', 'Room is full');
         }
-        this.onStatus('error', refusal);
-      });
+      }
+    } finally {
+      clearTimeout(timeout);
+      if (this._roomCheck === check) this._roomCheck = null;
+    }
+  }
+
+  _cancelRoomCheck() {
+    this._roomCheck?.controller.abort();
+    this._roomCheck = null;
+  }
+
+  _socketUrl() {
+    return RELAY_URL + '/' + enc(this.roomCode) + (this.instance ? '?instance=' + enc(this.instance) : '');
   }
 
   connect(playerName) {
@@ -163,15 +199,20 @@ export class ControllerNet extends GameNet {
     this.playerName = playerName || this.playerName;
     this._suspended = false;
     this._terminal = false;   // a fresh dial: whatever finished the last socket no longer applies
-    if (this.party) this.party.close();
+    if (this.party) {
+      this._cancelRoomCheck();
+      this.party.close();
+    }
     if (this.fastlane) this.fastlane.closeAll();
     this._cancelFastlaneReopen();   // closeAll fired onPeerClosed, which armed one
-    const url = RELAY_URL + '/' + enc(this.roomCode) + (this.instance ? '?instance=' + enc(this.instance) : '');
-    this.party = new PartyConnection(url, { clientId: this.clientId });
+    this.party = new PartyConnection(this._socketUrl(), { clientId: this.clientId });
+    let joined = false;
 
     this.party.onOpen = () => this.party.join(this.roomCode);
     this.party.onProtocol = (type, msg) => {
       if (type === 'joined') {
+        this._cancelRoomCheck();
+        joined = true;
         this.peerIndex = msg.index;
         this.party.resetReconnectCount(); // fresh retry budget — each clean (re)join starts over
         // A phone can join during the display's absence and never see
@@ -242,7 +283,9 @@ export class ControllerNet extends GameNet {
       // attempt > max: PartyConnection has stopped retrying — the link is down for
       // good until the player acts. Surface a distinct 'lost' so the UI can offer a
       // retry (and point at the big screen's reconnect QR).
-      if (attempt > max) { this.onStatus('lost'); return; }
+      if (attempt > max) { this._cancelRoomCheck(); this.onStatus('lost'); return; }
+      if (this.instance && !joined) this.checkRoom(true);
+      joined = false;
       this.onStatus('reconnecting', { attempt, max });
     };
     this.party.connect();
@@ -262,6 +305,7 @@ export class ControllerNet extends GameNet {
   // the fastlane, close the socket, forget the slot. What differs is only
   // whether each expects to come back.
   _dropLink() {
+    this._cancelRoomCheck();
     this._stopPing();
     // Detached first: our own close is no lost channel (onPeerClosed), so it
     // neither arms a reopen nor counts as a drop in the race stats.
