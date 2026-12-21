@@ -5,7 +5,7 @@ name: Apple TV app
 # ObjC++ file, which carries its own -fno-objc-exceptions requirement that
 # nothing else can check.
 #
-# WHY THIS IS NOT native.yml's tvos-sim LEG. That one cross-compiles the ctest
+# WHY THIS IS NOT native.yml's `apple` JOB. That one cross-compiles the ctest
 # suite and runs it on a booted Apple TV 4K, which proves the ENGINE is
 # bit-exact — but it configures without -DFILAMENT_SDK, so `ttp_renderer` does
 # not exist and native/CMakeLists.txt gates both display sources off. The
