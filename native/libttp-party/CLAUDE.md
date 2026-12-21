@@ -118,6 +118,9 @@ blip that outlasted ~13 s parked the display forever with nothing on screen. A
 link that is down also reads as "every participant is gone" to the auto-pause
 rule (through `ttp_net_link_down`), so a live race freezes instead of running
 blind and thaws on the relay's created/joined — never on the raw socket open.
+**Where the overlay stands** is `link_overlay` (`ttp_net_link_overlay`): it
+interrupts a party, so the web's welcome board never shows it and an empty lobby
+says "Loading…" on its join ticket while the kit retries.
 
 **The abandoned-room policy** rides that same tick: ONE grace deadline, firing
 once, on ONE question — **is any racer still connected?** Mid-race, every

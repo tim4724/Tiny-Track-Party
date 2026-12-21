@@ -3713,6 +3713,7 @@ void netWalksMatchMultiCallPath() {
     pin.set("room", Value::Str("ABCD"));
     pin.set("instance", Value::Str("m-1"));
     want.push(std::move(pin));
+    want.push(bareEffect("reset-reconnect-count"));
     Value sv = bareEffect("save-room");
     sv.set("room", Value::Str("ABCD"));
     sv.set("instance", Value::Str("m-1"));
@@ -4515,6 +4516,42 @@ void netWalksMatchMultiCallPath() {
             "keep-awake: the export agrees with the rule");
       check(ttp_net_keep_awake(room) == (want ? 1 : 0), what);
     };
+
+    // The connection overlay: session.h's rule over the live link and roster.
+    const auto overlay = [](int room, const char* screen, bool want, const char* what) {
+      check(ttp_net_link_overlay(room, screen) == (want ? 1 : 0), what);
+    };
+    const int ov = ttp_room_create("{\"liveness\":{\"graceMs\":1500}}");
+    overlay(ov, "lobby", false, "overlay: a link that never dropped shows nothing");
+    ttp_net_on_close_json(ov, 0, 0, 1, 5);
+    overlay(ov, "welcome", false, "overlay: never over the welcome board");
+    overlay(ov, "lobby", false, "overlay: an empty lobby waits on its ticket");
+    overlay(ov, "race", true, "overlay: a race always hears of it");
+    ttp_net_on_close_json(ov, 0, 0, 6, 5);
+    overlay(ov, "welcome", false, "overlay: not on welcome once the budget is spent either");
+    overlay(ov, "lobby", true, "overlay: a spent budget offers RECONNECT in the lobby");
+    ttp_net_on_protocol_json(ov, "created", "{\"room\":\"OVRL\"}", 0);
+    ttp_net_on_protocol_json(ov, "peer_joined", "{\"index\":1}", 0);
+    overlay(ov, "lobby", false, "overlay: the relay's answer takes it down");
+    ttp_net_on_close_json(ov, 0, 0, 1, 5);
+    overlay(ov, "lobby", true, "overlay: a seated lobby is told");
+    ttp_net_on_protocol_json(ov, "error", "{\"message\":\"Room not found\"}", 0);
+    overlay(ov, "lobby", false, "overlay: it leaves with the last seat");
+
+    // A heartbeat nobody echoed redials, and that dial can be refused or go
+    // unanswered like any other: it must not wait forever on a ticket.
+    ttp_net_on_protocol_json(ov, "created", "{\"room\":\"BEAT\"}", 0);
+    ttp_net_liveness_json(ov, 0, 1000);
+    walkOf(ttp_net_liveness_json(ov, 0, 1000 + protocol::LIVENESS_HEARTBEAT_DEAD_MS + 1), "redial");
+    check(ttp_net_link_down(ov), "heartbeat: an overdue echo takes the link down");
+    literalEffects(walkOf(ttp_net_create_timeout_json(ov), "redial unanswered"),
+                   ops({bareEffect("fail-attempt")}), "heartbeat/redial-unanswered");
+    literalEffects(walkOf(ttp_net_on_protocol_json(ov, "error",
+                                                   "{\"message\":\"Room not found\"}", 0),
+                          "redial refused"),
+                   ops({bareEffect("forget-room"), bareEffect("connect-fresh")}),
+                   "heartbeat/redial-refused");
+    ttp_room_dispose(ov);
 
     ttp_net_on_protocol_json(bg, "created", "{\"room\":\"BGRM\"}", 0);
     awake(bg, false, "keep-awake: an empty lobby lets the screen sleep");

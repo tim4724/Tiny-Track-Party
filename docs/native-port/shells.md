@@ -356,7 +356,10 @@ identically (both are commented where they bite, in `TtpRendererBakes.cpp`):
    the focus with or without that control, so no board under it takes a press, Back
    still works, and the board gets the focus back when it goes. While performing
    `set-link`, re-ask the auto-pause rule — a link that is down freezes a live race
-   through the same seam a dropped roster does. The three shipped overlays are `#link-overlay`,
+   through the same seam a dropped roster does — and take the join ticket back to
+   "Loading…". Whether the overlay stands is `ttp_net_link_overlay`, re-asked on
+   every screen change and roster movement: an empty lobby waits on that ticket
+   instead. The three shipped overlays are `#link-overlay`,
    `LinkOverlay.swift` and `LinkOverlay.kt`.
 7. **The audio device.** A player over the command stream. The cue palette is
    pre-baked (`public/assets/audio/cues/` — WAVs plus a manifest carrying each

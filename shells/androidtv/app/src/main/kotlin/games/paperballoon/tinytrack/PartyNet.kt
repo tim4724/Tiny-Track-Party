@@ -186,8 +186,8 @@ class PartyNet(
      */
     var isSoundOn: () -> Boolean = { true }
 
-    /** Whatever the relay refused, verbatim. */
-    var onRelayError: ((String) -> Unit)? = null
+    /** A walk answered an effect this build cannot perform. */
+    var onNetError: ((String) -> Unit)? = null
 
     // -- state --------------------------------------------------------------
 
@@ -451,16 +451,13 @@ class PartyNet(
      * resync and the dead-room fallback all happen inside it.
      */
     private fun handleProtocol(type: String, msg: JSONObject) {
-        // SURFACED, always — the web at least warns and a TV has no console, so an
-        // unhandled relay error left literally no trace anywhere. That cost the
+        // LOGGED, always, or a refusal leaves no trace anywhere. That cost the
         // tvOS shell an hour: a room went missing under a display that was still
         // connected and still advertising its code, and the only evidence anyone
         // could gather was a phone saying "Room not found" at a QR that looked
-        // perfectly fine.
-        if (type == "error") {
-            val why = msg.optString("message")
-            if (why.isNotEmpty()) onRelayError?.invoke(why)
-        }
+        // perfectly fine. Never on screen: the walk retries, and what the viewer
+        // sees of that is the ticket's "Loading…" and the link overlay.
+        if (type == "error") Log.w(TAG, "relay: ${msg.optString("message")}")
         walk(TtpJson.strOrEmpty(Ttp.ttp_net_on_protocol_json(
             roomHandle, TtpJson.arg(type), TtpJson.arg(msg.toString()), nowMs())))
     }
@@ -900,7 +897,7 @@ class PartyNet(
                 // tokenRequire, not kotlin.assert — that one is inert on ART, so
                 // this branch logged and carried on even in a debug build.
                 tokenRequire(false) { "net: unperformable effect $op" }
-                onRelayError?.invoke("net: unperformable effect $op")
+                onNetError?.invoke("net: unperformable effect $op")
             }
         }
     }

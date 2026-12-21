@@ -416,6 +416,8 @@ export class DisplayNet extends GameNet {
   // Whether the screen is held awake: while a party exists (session.h's
   // keep_screen_awake over the roster).
   get keepAwake() { return session.keepAwake(this.flow.handle); }
+  // Whether the connection overlay stands over `screen` (session.h's link_overlay).
+  linkOverlay(screen) { return session.linkOverlay(this.flow.handle, screen); }
   // Field projections of the same read — the E2E surface (window.__net.mode
   // and friends) predates the stored pick and stays stable. Prefer `pick` in
   // game code: one crossing for all four fields.

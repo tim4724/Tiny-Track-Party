@@ -353,6 +353,12 @@ struct LinkPlan {
 };
 LinkPlan link_after_close(bool replaced, bool roomClosed, double attempt, double maxAttempts);
 
+// Whether the overlay stands over `screen` (ui_model.h's keys). It interrupts a
+// party, so it waits until there is one: the welcome board never shows it, and an
+// empty lobby says "Loading…" on its join ticket while the kit retries. A budget
+// that is spent shows in the lobby too, because its RECONNECT is the way out.
+bool link_overlay(LinkState link, const std::string& screen, std::size_t seats);
+
 // What a TV shell going to the BACKGROUND (Home, an app switch) does to the
 // room: keep it, or end it. Kept, the shell detaches its socket WITHOUT
 // close_room and rejoins slot 0 on return — the relay holds a hostless room for

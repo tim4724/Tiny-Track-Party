@@ -936,6 +936,8 @@ const char* ttp_net_on_protocol_json(int roomHandle, const char* type, const cha
       e.set("instance", Value::Str(st.instance));
       effects.push(std::move(e));
     }
+    // Refused creates count against the budget, and the next outage gets a full one.
+    pushOp(effects, "reset-reconnect-count");
     adoptRoom();
   } else if (t == "joined") {
     // Display reconnected to an existing room (in-session or after a reload).
@@ -1068,6 +1070,12 @@ const char* ttp_net_on_background_json(int roomHandle) {
   const ns::LinkPlan plan = ns::link_after_close(false, false, 0, 0);
   if (plan.change) setLink(st, plan.state, 0, 0, plan.button, effects);
   return answer(g_bufBackground, std::move(effects));
+}
+
+int ttp_net_link_overlay(int roomHandle, const char* screen) {
+  const RoomFlow* flow = ttp_room_flow(roomHandle);
+  return ns::link_overlay(netStateOf(roomHandle).link, strOr(screen), flow ? flow->size() : 0) ? 1
+                                                                                               : 0;
 }
 
 int ttp_net_keep_awake(int roomHandle) {
@@ -1340,6 +1348,9 @@ const char* ttp_net_liveness_json(int roomHandle, int sessionHandle, double nowM
     // The relay can no longer reach us: force the reconnect it cannot ask for.
     // An unnumbered retry (attempt 0): the overlay's heading and nothing else
     // until the redial's own outcome numbers it.
+    // Out of the room until it answers, or its refusal and its watchdog would both
+    // read as noise from a healthy one.
+    st.inRoom = false;
     setLink(st, ns::LinkState::RECONNECTING, 0, 0, false, effects);
     pushOp(effects, "reconnect");
   } else if (tick.act == ns::HeartbeatAct::SEND) {

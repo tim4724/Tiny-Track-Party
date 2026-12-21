@@ -102,6 +102,9 @@ extension GameCoordinator {
             print("[ttp] idle timer \(hold ? "held" : "released")")
         }
 
+        // An emptied lobby waits on its ticket, not under the link overlay.
+        refreshLink()
+
         // The LAN record tracks OCCUPANCY too (CONTRACT.md §8): a room that just
         // filled goes off the air, and one a leaver reopened comes back. This is
         // the one place that knows the roster moved, which is why it rides here

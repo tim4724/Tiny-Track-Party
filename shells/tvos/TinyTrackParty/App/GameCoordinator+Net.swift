@@ -62,13 +62,16 @@ extension GameCoordinator {
         // The policy is RoomFlow's; performing it is returning to the lobby.
         net.onRaceAbandoned = { [weak self] in self?.returnToLobby() }
 
-        // The display's OWN link (the `set-link` effect): the overlay, and a
-        // re-ask of the auto-pause rule, which reads the link through its own
-        // seam — a link that is down freezes a live race rather than letting
-        // it run blind, and the relay's created/joined thaws it.
+        // The display's OWN link (the `set-link` effect): the ticket back to
+        // "Loading…" while it is down, the overlay, and a re-ask of the
+        // auto-pause rule, which reads the link through its own seam — a link
+        // that is down freezes a live race rather than letting it run blind,
+        // and the relay's created/joined thaws it.
         net.onLink = { [weak self] link in
             guard let self else { return }
-            self.state.link = link.state == "connected" ? nil : link
+            self.lastLink = link
+            if link.state != "connected" { self.clearJoinTicket() }
+            self.refreshLink()
             self.refreshAutoPause()
         }
 
@@ -185,6 +188,14 @@ extension GameCoordinator {
             withTransaction(snap) { self?.refreshBackdrop() }
             self?.refreshCover()
         }
+    }
+
+    /// The connection overlay, on or off. WHERE it stands is `session.h`'s
+    /// `link_overlay`, over the link, the screen and the roster. A scenario has no
+    /// relay and dresses `state.link` itself.
+    func refreshLink() {
+        guard Scenarios.requested == nil else { return }
+        state.link = ttp_net_link_overlay(net.roomHandle, state.screen.rawValue) != 0 ? lastLink : nil
     }
 
     /// The connection overlay's RECONNECT button.

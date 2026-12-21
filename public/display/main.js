@@ -1445,11 +1445,10 @@ function renderLink(view) {
 
 // The overlay is the kit's attempt counter made visible, and RECONNECT is the one
 // way out of the gave-up state (net.reconnect re-arms the budget before it dials).
-// It interrupts a party, so it waits until there is one: the welcome board never
-// shows it, and an empty lobby says "Loading…" on its ticket while the kit retries.
+// WHERE it stands is session.h's link_overlay, asked on every change of the link,
+// the screen and the roster.
 function updateLinkOverlay() {
-  const on = !!link && link.state !== 'connected' && currentScreen !== 'welcome'
-    && !(currentScreen === 'lobby' && link.state === 'reconnecting' && !net.flow.size);
+  const on = !!link && net.linkOverlay(currentScreen);
   el('link-overlay').classList.toggle('hidden', !on);
   scene.setCovered('link', on);
   if (!on) return;

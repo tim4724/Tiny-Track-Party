@@ -358,6 +358,11 @@ LinkPlan link_after_close(bool replaced, bool roomClosed, double attempt, double
   return p;
 }
 
+bool link_overlay(LinkState link, const std::string& screen, std::size_t seats) {
+  if (link == LinkState::CONNECTED || screen == "welcome") return false;
+  return !(screen == "lobby" && link == LinkState::RECONNECTING && seats == 0);
+}
+
 bool keep_room_on_background(bool inRoom, bool anyConnected) {
   return inRoom && anyConnected;
 }

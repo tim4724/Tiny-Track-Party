@@ -573,7 +573,11 @@ final class GameCoordinator: ObservableObject {
         if screen != .lobby { state.infoPath = [] }
         refreshBackdrop()
         refreshCover()
+        refreshLink()
     }
+
+    /// The last `set-link` view, whether or not its overlay stands (`refreshLink`).
+    var lastLink: LinkView?
 
     /// The lobby's photograph, or the live 3D behind it.
     ///
@@ -692,6 +696,9 @@ final class GameCoordinator: ObservableObject {
     /// air during every gallery capture. `net.roomCode` is only ever set by the
     /// walk that owns a real relay room, so the harness cannot reach it.
     ///
+    /// BUT THE TICKET MUST BE UP: `net.roomCode` outlives a dropped link, and a
+    /// room the relay has not confirmed again is not joinable.
+    ///
     /// A FULL ROOM IS WITHDRAWN, and republished when a slot frees. The launcher
     /// does hide a full room when it resolves the code (it compares `clients`
     /// against `maxClients`), but it only re-resolves when a record APPEARS — so
@@ -702,7 +709,7 @@ final class GameCoordinator: ObservableObject {
     /// a player in front of a dead display.
     func syncAdvertisement() {
         let seated = state.seats.filter { !$0.open }.count
-        guard !suspended, let room = net.roomCode, !room.isEmpty,
+        guard !suspended, let room = net.roomCode, !room.isEmpty, !state.joinURL.isEmpty,
               seated < proto.maxPlayers else {
             advertiser.withdraw()
             return

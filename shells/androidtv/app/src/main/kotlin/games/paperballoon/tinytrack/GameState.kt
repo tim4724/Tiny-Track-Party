@@ -480,8 +480,8 @@ class GameState {
         }
     }
 
-    /** The link while anything but connected, else null. Drawn by [LinkOverlay]
-     *  over everything, the boot cover included: a boot with no relay must say so. */
+    /** The link while its overlay stands ([GameCoordinator]'s `refreshLink`), else null.
+     *  Drawn by [LinkOverlay] over everything, the boot cover included. */
     var link by mutableStateOf<LinkView?>(null)
 
     /**

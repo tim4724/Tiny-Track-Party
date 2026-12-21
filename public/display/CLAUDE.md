@@ -85,8 +85,7 @@ mutation the class's own methods didn't make.
 The display's OWN link is drawn, never decided, here: the `set-link` effect
 carries the whole view (`renderLink` in `main.js` fills `#link-overlay` and
 re-asks the auto-pause rule), and the overlay's RECONNECT is `net.reconnect()`,
-one walk. The overlay interrupts a party, so the welcome board never shows it and
-an empty lobby shows "Loading…" on its ticket while the kit retries; NEW GAME
+one walk. Which screens it stands over is `ttp_net_link_overlay`'s answer; NEW GAME
 dials again if the kit gave up behind the title board. There is no "reconnecting"
 latch on this side — a stale one is exactly the kind of second authority the
 retained room replaced.

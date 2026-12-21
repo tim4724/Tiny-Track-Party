@@ -586,6 +586,20 @@ class GameCoordinator(
         refreshTrack()
         refreshBackdrop()
         refreshCover()
+        refreshLink()
+    }
+
+    /** The last `set-link` view, whether or not its overlay stands. */
+    private var lastLink: GameState.LinkView? = null
+
+    /** The connection overlay, on or off. WHERE it stands is `session.h`'s `link_overlay`,
+     *  over the link, the screen and the roster. A scenario has no relay and dresses
+     *  `state.link` itself. */
+    private fun refreshLink() {
+        if (Scenarios.active) return
+        val on = Ttp.ttp_net_link_overlay(net.roomHandle,
+            TtpJson.arg(state.screen.name.lowercase())) != 0
+        state.link = if (on) lastLink else null
     }
 
     /** The lobby keeps its photograph until the current surface has a picture.
@@ -965,13 +979,9 @@ class GameCoordinator(
             state.roomCode = code
             state.joinUrl = url
             state.joinQr = QRCode.bitmap(url)
-            // A WARM ROOM MEANS WHATEVER WENT WRONG RECOVERED. The commonest
-            // banner by far is "relay: Room not found", which is the crash-recovery
-            // blob dialling a room the relay no longer has — and the walk's answer
-            // to that is the fresh create that just landed here. Leaving a red
-            // error on screen for a condition the app healed by design trains
-            // everyone to ignore the one channel this app has for saying something
-            // is actually wrong.
+            // A WARM ROOM MEANS WHATEVER WENT WRONG RECOVERED. Leaving a red error
+            // on screen for a condition the app healed trains everyone to ignore
+            // the one channel this app has for saying something is actually wrong.
             state.clearError()
             syncAdvertisement()
         }
@@ -986,12 +996,14 @@ class GameCoordinator(
         }
         net.onRosterChanged = { refreshLobby() }
         net.onRaceAbandoned = { returnToLobby() }
-        // The display's OWN link (`set-link`): the overlay, and a re-ask of the
-        // auto-pause rule, which reads the link through its own seam — a link that
-        // is down freezes a live race rather than letting it run blind, and the
-        // relay's created/joined thaws it.
+        // The display's OWN link (`set-link`): the ticket back to "Loading…" while it
+        // is down, the overlay, and a re-ask of the auto-pause rule, which reads the
+        // link through its own seam — a link that is down freezes a live race rather
+        // than letting it run blind, and the relay's created/joined thaws it.
         net.onLink = { link ->
-            state.link = if (link.state == "connected") null else link
+            lastLink = link
+            if (link.state != "connected") clearJoinTicket()
+            refreshLink()
             refreshAutoPause()
         }
         net.onControllerMessage = { from, msg -> handleControllerMessage(from, msg) }
@@ -1025,7 +1037,7 @@ class GameCoordinator(
         // The display's mute, for the snapshot's `soundOn` — so the host phone's
         // Sound row shows the live state rather than guessing at it.
         net.isSoundOn = { !audio.muted }
-        net.onRelayError = { why -> state.fail("relay: $why") }
+        net.onNetError = { why -> state.fail(why) }
 
         lobbyDemo.room = { net.roomHandle }
         lobbyDemo.trackId = { previewTrackId.ifEmpty { trackId } }
@@ -1368,6 +1380,9 @@ class GameCoordinator(
         syncAdvertisement()
 
         syncKeepAwake()
+
+        // An emptied lobby waits on its ticket, not under the link overlay.
+        refreshLink()
 
         // THE SILENT AUTO-PAUSE RIDES THE ROSTER, exactly as on the web. Every
         // roster movement is a candidate: a disconnect, a reconnect, a rekey, a

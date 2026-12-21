@@ -356,7 +356,7 @@ test('party ABI: the session choreography walks run against the shipped wasm', a
 
   // created → adopt/persist/liveness/ready, and the watchdog goes quiet.
   assert.deepEqual(ops(net.onProtocol(h, 'created', '{"room":"ABCD"}', 1000)),
-    ['clear-create-timer', 'save-room', 'start-liveness', 'room-ready']);
+    ['clear-create-timer', 'reset-reconnect-count', 'save-room', 'start-liveness', 'room-ready']);
   assert.deepEqual(ops(net.createTimeout(h)), []);
 
   // peer_joined → hello → set_car → set_ready, events draining like the shell does.

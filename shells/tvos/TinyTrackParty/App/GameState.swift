@@ -37,9 +37,9 @@ final class GameState: ObservableObject {
     /// it has to because SwiftUI draws that body before `boot()` runs.
     @Published var cover: String = "none"
 
-    /// The display's OWN relay link, from the `set-link` effect, or nil while
-    /// connected. Drawn by `LinkOverlay` over everything, the boot cover
-    /// included: a boot with no relay must say so.
+    /// The display's OWN relay link while its overlay stands
+    /// (`GameCoordinator.refreshLink`), else nil. Drawn by `LinkOverlay` over
+    /// everything, the boot cover included.
     @Published var link: LinkView?
 
     /// What the 3D surface is doing behind the chrome: the lobby's photograph

@@ -342,6 +342,11 @@ TTP_ABI const char* ttp_net_on_background_json(int roomHandle);
  * every roster movement and changes its platform state only on a change. */
 TTP_ABI int ttp_net_keep_awake(int roomHandle);
 
+/* 1 while the connection overlay stands over `screen` ("welcome"|"lobby"|"race"):
+ * session.h's link_overlay over this room's link and roster. A shell asks while
+ * performing `set-link` and again on every screen change and roster movement. */
+TTP_ABI int ttp_net_link_overlay(int roomHandle, const char* screen);
+
 /* The overlay's RECONNECT button. Answers effects only from the gave-up state
  * (`set-link` disconnected WITH a button): reset the kit's attempt counter so
  * the full budget runs again, raise the heading-only reconnecting overlay,

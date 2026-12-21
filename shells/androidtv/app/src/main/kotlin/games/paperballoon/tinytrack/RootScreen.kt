@@ -180,8 +180,8 @@ fun RootScreen(game: GameCoordinator) {
             }
         }
 
-        // The display's OWN link, over the cover too: a boot with no relay must say
-        // so instead of sitting on the launch picture.
+        // The display's OWN link, over the cover too: a boot whose relay never
+        // answers must say so instead of sitting on the launch picture.
         state.link?.let { LinkOverlay(it, game) }
 
         if (Scenarios.requested == "type-proof") TypeProof()

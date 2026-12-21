@@ -177,9 +177,9 @@ struct RootView: View {
             // launch.
             CoverView(cover: state.cover)
 
-            // The display's OWN link, over the cover too: a boot with no relay
-            // must say so instead of sitting on the launch picture. Below the
-            // perf readout, which measures this boot like any other.
+            // The display's OWN link, over the cover too: a boot whose relay
+            // never answers must say so instead of sitting on the launch picture.
+            // Below the perf readout, which measures this boot like any other.
             if let link = state.link {
                 LinkOverlay(link: link, onReconnect: { game.reconnectLink() })
             }

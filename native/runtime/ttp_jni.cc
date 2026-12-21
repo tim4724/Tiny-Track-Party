@@ -846,6 +846,11 @@ jint n_ttp_net_keep_awake(JNIEnv* env, jclass, jint a0) {
     return (jint) ttp_net_keep_awake((int) a0);
 }
 
+jint n_ttp_net_link_overlay(JNIEnv* env, jclass, jint a0, jbyteArray a1) {
+    CStr s1(env, a1);
+    return (jint) ttp_net_link_overlay((int) a0, s1.get());
+}
+
 jbyteArray n_ttp_net_liveness_json(JNIEnv* env, jclass, jint a0, jint a1, jdouble a2) {
     (void) env;
     return toBytes(env, ttp_net_liveness_json((int) a0, (int) a1, (double) a2));
@@ -1627,6 +1632,7 @@ const JNINativeMethod kMethods[] = {
     { "ttp_net_init_pick", "(I[BID)V", (void*) n_ttp_net_init_pick },
     { "ttp_net_join_url", "([B[B[B[B)[B", (void*) n_ttp_net_join_url },
     { "ttp_net_keep_awake", "(I)I", (void*) n_ttp_net_keep_awake },
+    { "ttp_net_link_overlay", "(I[B)I", (void*) n_ttp_net_link_overlay },
     { "ttp_net_liveness_json", "(IID)[B", (void*) n_ttp_net_liveness_json },
     { "ttp_net_lobby_frame", "(II[B)[B", (void*) n_ttp_net_lobby_frame },
     { "ttp_net_on_background_json", "(I)[B", (void*) n_ttp_net_on_background_json },
