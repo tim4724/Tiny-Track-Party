@@ -17,13 +17,15 @@ const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 export const OUT = path.join(ROOT, 'shells', 'licenses', 'webrtc-third-party-LICENSES.txt');
 
 // `file` is a path in the WebRTC checkout. The set is every third_party
-// directory with compiled code in the debug symbols the xcframework ships
-// (tvos-arm64/dSYMs), plus what only the AAR has. To re-derive it:
-//   strings <dSYM>/Contents/Resources/DWARF/LiveKitWebRTC | grep third_party/
+// directory with compiled code in the debug symbols the xcframework ships, which
+// tests/webrtc-licenses.test.js reads back where the package is on this machine,
+// plus what only Android links: the AAR has no symbols, so those are from the
+// is_android branches of the BUILD.gn files.
 export const WEBRTC_BUNDLED = [
   { name: 'abseil-cpp', file: 'third_party/abseil-cpp/LICENSE' },
   { name: 'boringssl', file: 'third_party/boringssl/src/LICENSE' },
   { name: 'fiat (in boringssl)', file: 'third_party/boringssl/src/third_party/fiat/LICENSE' },
+  { name: 'cpu_features (Android only)', file: 'third_party/cpu_features/src/LICENSE' },
   { name: 'dav1d', file: 'third_party/dav1d/libdav1d/COPYING' },
   { name: 'g711', file: 'modules/third_party/g711/LICENSE' },
   { name: 'g722', file: 'modules/third_party/g722/LICENSE' },
@@ -40,6 +42,8 @@ export const WEBRTC_BUNDLED = [
   { name: 'pffft', file: 'third_party/pffft/LICENSE' },
   { name: 'rnnoise', file: 'third_party/rnnoise/COPYING' },
   { name: 'spl_sqrt_floor', file: 'common_audio/third_party/spl_sqrt_floor/LICENSE' },
+  // Not a library: the notice of the fork both builds come from.
+  { name: 'changes in the WebRTC fork', file: 'NOTICE' },
 ];
 
 /// The libwebrtc version each shell pins.

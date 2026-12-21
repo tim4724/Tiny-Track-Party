@@ -56,11 +56,13 @@ export const FILAMENT_BUNDLED = [
 // Third-party code Filament keeps in its OWN sources, outside third_party. The
 // built-in materials go into the engine as one blob each, so their shaders ship
 // whether or not a view turns the effect on. Where the licence is a comment in
-// a source file, `from` and `to` are its first and last lines. To re-derive the
-// set: grep filament/src, libs and shaders for "Permission is hereby", "BSD"
-// and "MIT License".
+// a source file, `from` and `to` are its first and last lines.
+// tests/credits.test.js scans the pinned checkout for a copyright line in a
+// file no entry here names.
 export const FILAMENT_EMBEDDED = [
   { name: 'fsr', file: 'filament/src/materials/fsr/license.txt', why: 'AMD FidelityFX FSR1, the upscaling materials' },
+  { name: 'fsr float approximations', file: 'filament/src/materials/fsr/ffx_a.h', why: 'the FSR1 shaders',
+    from: 'MIT LICENSE', to: 'DEALINGS IN THE SOFTWARE.' },
   { name: 'sgsr', file: 'filament/src/materials/sgsr/LICENSE.txt', why: 'Qualcomm Snapdragon GSR, the upscaling material' },
   { name: 'fxaa', file: 'filament/src/materials/antiAliasing/fxaa/fxaa.fs', why: 'the FXAA material',
     from: 'G3D version of FXAA', to: 'DAMAGES.' },
