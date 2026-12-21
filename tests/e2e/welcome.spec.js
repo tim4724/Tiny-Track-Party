@@ -48,6 +48,17 @@ test('welcome prepares the track and grid; NEW GAME starts the attract race', as
   await expect(page.locator('#cover')).toBeHidden();
 });
 
+test('the store badges stay clear of the title board buttons', async ({ page }) => {
+  await page.goto('/');
+  await page.evaluate(() => document.fonts.ready);
+  for (const [width, height] of [[1280, 720], [720, 520], [844, 390], [480, 270], [768, 1024], [320, 568]]) {
+    await page.setViewportSize({ width, height });
+    const actions = await page.locator('.welcome-actions').boundingBox();
+    const bottom = await page.locator('.welcome__bottom').boundingBox();
+    expect(bottom.y, `${width} × ${height}`).toBeGreaterThan(actions.y + actions.height);
+  }
+});
+
 test('the prepared grid follows track picks during the first build', async ({ page }) => {
   const models = Promise.withResolvers();
   await page.route('**/*.glb', async (route) => {

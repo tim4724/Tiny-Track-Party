@@ -145,10 +145,6 @@
         <button id="newgame-btn" class="btn btn--navy welcome__btn">New game</button>
         <button id="trailer-btn" class="btn btn--ghost welcome__btn">Trailer</button>
       </div>
-      <div class="stores welcome__stores">
-        <a href="https://apps.apple.com/app/id6825396364" target="_blank" rel="noopener"><img src="/assets/store/apple-tv.svg" alt="Download on Apple TV" width="113" height="40" /></a>
-        <a href="https://play.google.com/store/apps/details?id=games.paperballoon.tinytrack" target="_blank" rel="noopener"><img src="/assets/store/google-play.png" alt="Get it on Google Play" width="134" height="40" /></a>
-      </div>
     </div>
     <!-- Build badge: the version alone on a release, "x.y.z (#sha)" on every
          other build (server/site.js renderHtml).
@@ -160,12 +156,18 @@
          warm room is cheap to re-open); privacy and imprint are paperballoon.games
          pages and open away so the game survives the trip. Keep the four in
          step with public/licenses.html — tests/credits.test.js pins them. -->
-    <footer class="site-foot welcome__foot">
-      <a href="https://github.com/tim4724/Tiny-Track-Party" target="_blank" rel="noopener">Developed by Tim</a>
-      <a href="/licenses.html">Licenses</a>
-      <a href="https://paperballoon.games/en/privacy" target="_blank" rel="noopener">Privacy</a>
-      <a href="https://paperballoon.games/en/imprint" target="_blank" rel="noopener">Imprint</a>
-    </footer>
+    <div class="welcome__bottom">
+      <div class="stores welcome__stores">
+        <a href="https://apps.apple.com/app/id6825396364" target="_blank" rel="noopener"><img src="/assets/store/apple-tv.svg" alt="Download on Apple TV" width="113" height="40" /></a>
+        <a href="https://play.google.com/store/apps/details?id=games.paperballoon.tinytrack" target="_blank" rel="noopener"><img src="/assets/store/google-play.png" alt="Get it on Google Play" width="134" height="40" /></a>
+      </div>
+      <footer class="site-foot welcome__foot">
+        <a href="https://github.com/tim4724/Tiny-Track-Party" target="_blank" rel="noopener">Developed by Tim</a>
+        <a href="/licenses.html">Licenses</a>
+        <a href="https://paperballoon.games/en/privacy" target="_blank" rel="noopener">Privacy</a>
+        <a href="https://paperballoon.games/en/imprint" target="_blank" rel="noopener">Imprint</a>
+      </footer>
+    </div>
   </section>
 
   <!-- Trailer — opened by the welcome board's TRAILER button (main.js has how it
