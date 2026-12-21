@@ -444,6 +444,21 @@ int main() {
                 "extent fit: the rear WHEELS set the tail's width");
         expect(fit.fillXNose > 0.9f,
                 "extent fit: the flush front keeps its width");
+        // A tail too WIDE to be trimmed must not outvote the wheels either:
+        // the body runs on past them for half of the end's outer sixth.
+        std::vector<float> bxz;
+        std::vector<uint32_t> bidx;
+        addQuad(bxz, bidx, -0.20f, -hz, 0.20f, hz);       // body, full length
+        addQuad(bxz, bidx, 0.15f, 0.10f, hx, 0.33f);      // rear wheels, short of the tail
+        addQuad(bxz, bidx, -hx, 0.10f, -0.15f, 0.33f);
+        const auto bm = car_footprint_mask(bxz.data(), bxz.size() / 2,
+                bidx.data(), bidx.size(), hx, hz, sharp);
+        expect(!bm.empty(), "extent fit: wide-tail fixture rasterizes");
+        const auto bfit = fit_rounded_rect(bm, sharp);
+        expect(bfit.fillXTail > 0.9f,
+                "extent fit: a wide tail past the wheels keeps the wheels' width");
+        expect(bfit.fillXNose < 0.8f,
+                "extent fit: the wheel-less nose keeps the body's width");
         // And a plain slab stays a full RECT: both ends full, nothing trimmed.
         std::vector<float> sxz;
         std::vector<uint32_t> sidx;

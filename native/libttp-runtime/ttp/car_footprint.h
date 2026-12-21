@@ -326,9 +326,11 @@ inline RoundedFit fit_rounded_rect(const std::vector<float>& mask,
         if (!(ew[yN] < 0.55f * wMax)) break;
         do { yN--; } while (yN > yT && ew[yN] < 0.0f);
     }
-    // Widths per end: the MEDIAN extent of each end's outer sixth of the
-    // trimmed span — robust to a stray row, and what keeps a genuine taper a
-    // trapezoid while a boxy car stays a rect.
+    // Widths per end: the UPPER-QUARTILE extent of each end's outer sixth of
+    // the trimmed span — robust to a stray row, and what keeps a genuine taper
+    // a trapezoid while a boxy car stays a rect. Not the median: a body that
+    // runs past the wheels by half a sixth, too wide to be trimmed, outvotes
+    // them there and leaves the tyres outside the shadow.
     const int span = yN - yT + 1;
     const int sixth = std::max(1, span / 6);
     std::vector<float> tailRows, noseRows;
@@ -340,8 +342,8 @@ inline RoundedFit fit_rounded_rect(const std::vector<float>& mask,
     if (tailRows.empty() || noseRows.empty()) return fit;
     std::sort(tailRows.begin(), tailRows.end());
     std::sort(noseRows.begin(), noseRows.end());
-    const float wTail = tailRows[tailRows.size() / 2];
-    const float wNose = noseRows[noseRows.size() / 2];
+    const float wTail = tailRows[tailRows.size() * 3 / 4];
+    const float wNose = noseRows[noseRows.size() * 3 / 4];
     if (!(wTail > 0.0f) || !(wNose > 0.0f)) return fit;
     fit.fillXTail = wTail;
     fit.fillXNose = wNose;
