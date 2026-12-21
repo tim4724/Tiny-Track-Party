@@ -1,0 +1,32 @@
+name: Web release
+
+# The production site alone, for a change that should not wait for the stores.
+# A plain version tag (release.yml) also uploads both TV builds, and any Play
+# upload restarts a Play review in progress.
+#
+# Tag x.y.z-web.n, where x.y.z is the release the site is on. The site serves
+# the phone controller to the installed TV apps, so a change to what a phone and
+# a TV say to each other needs a full release instead.
+
+on:
+  push:
+    tags:
+      - '[0-9]+.[0-9]+.[0-9]+-web.[0-9]+'
+
+permissions:
+  contents: read
+
+jobs:
+  # A tag deletion is also a push.
+  tests:
+    if: github.ref_type == 'tag' && !github.event.deleted
+    uses: ./.github/workflows/test.yml
+
+  web:
+    needs: tests
+    uses: ./.github/workflows/hetzner-deploy.yml
+    secrets:
+      HETZNER_SFTP_HOST: ${{ secrets.HETZNER_SFTP_HOST }}
+      HETZNER_SFTP_USER: ${{ secrets.HETZNER_SFTP_USER }}
+      HETZNER_SFTP_KEY: ${{ secrets.HETZNER_SFTP_KEY }}
+      HETZNER_SFTP_KNOWN_HOSTS: ${{ secrets.HETZNER_SFTP_KNOWN_HOSTS }}

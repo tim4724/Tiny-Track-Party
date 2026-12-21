@@ -1,14 +1,15 @@
 name: Hetzner Deploy
 
 # Upload site/ over SFTP to each host's own public_html/<host> on Hetzner.
-# Main follows Tests. Only a pushed release tag updates the site used by the
-# TV apps and the Paper Balloon launcher. Other branches use preview.yml.
+# Main follows Tests. Only a pushed release tag, full or web-only, updates the
+# site used by the TV apps and the Paper Balloon launcher. Other branches use
+# preview.yml.
 on:
   workflow_run:
     workflows: [Tests]
     types: [completed]
     branches: [main]
-  # Release calls this only after Tests passed on a new version tag.
+  # Release and Web release call this only after Tests passed on a new version tag.
   workflow_call:
     secrets:
       HETZNER_SFTP_HOST:

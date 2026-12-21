@@ -258,6 +258,7 @@ that way.
 | `tvos.yml`, `androidtv.yml` | changes to a shell or to what it stages | that the TV app still builds |
 | `preview.yml` / `hetzner-deploy.yml` | other branches / main and version tags | see [Deploys](#deploys) |
 | `release.yml` | a version tag | tests, then the production site and both store builds |
+| `web-release.yml` | a `x.y.z-web.n` tag | tests, then the production site alone |
 | `test-the-tests.yml`, `partyplug-upstream.yml` | a schedule | nothing a push watches: read them when surveying CI health |
 
 A workflow is as slow as its slowest job, so **find that job before changing
@@ -279,6 +280,10 @@ starts `release.yml`, which runs Tests once on that commit. A successful suite
 unblocks both store builds and the web deployment to
 `https://tinytrack.paperballoon.games`, the host the TV apps and the Paper
 Balloon launcher use. A deleted tag skips all three.
+
+A `1.2.3-web.1` tag deploys the production site alone (`web-release.yml`), so a
+store review in progress is left alone. The installed TV apps use that site's
+phone controller: a change to the wire between them needs a full release.
 
 `scripts/check-site.mjs` checks the built tree before upload and the live
 display, join route, bundles, engine and App Clip association afterward.
