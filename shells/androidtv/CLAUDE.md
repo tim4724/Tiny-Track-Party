@@ -581,7 +581,7 @@ app hot, so a method no journey reached is still compiled), and what
 `app/src/release/generated/` — the libraries' code too, and a STARTUP profile
 that R8's DEX layout puts first. `scripts/gen-baseline-profile.sh` regenerates
 it; re-run it after a change that moves what boot or a race executes. The race
-and the boards are scenarios; the boot and the lobby launch plainly (a scenario
+and the screens around it are scenarios; the boot and the lobby launch plainly (a scenario
 skips the cover and the relay), so they open the relay once per iteration and
 leave a saved room behind. The startup journey ends where the cover lifts,
 deliberately: what runs after that is the lobby journey's, and a startup

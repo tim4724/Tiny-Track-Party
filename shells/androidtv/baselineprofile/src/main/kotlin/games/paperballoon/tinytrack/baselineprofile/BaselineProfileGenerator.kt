@@ -12,8 +12,8 @@ import org.junit.runner.RunWith
  * What a player's box runs, so ART compiles it ahead of the first frame instead
  * of interpreting it on the thread the renderer shares.
  *
- * The race and the boards go through the screenshot harness's intent-extra
- * scenarios (Scenarios.kt): they reach both with no phone and no relay, along
+ * The race and the screens around it go through the screenshot harness's intent-extra
+ * scenarios (Scenarios.kt): they reach them with no phone and no relay, along
  * the walk live play takes. The boot and the lobby are what a scenario cannot
  * stand in for — it skips the cover and the relay — so those two launch plainly,
  * which opens the relay once per iteration and, from the second on, rejoins the
@@ -49,12 +49,13 @@ class BaselineProfileGenerator {
         Thread.sleep(RACE_MS)
     }
 
-    /** The boards between races: results, the cup tally, the podium. */
+    /** What a party sees around the race: the lobby with seats and a picked cup, the
+     *  pause, the boards, and `chain`, a cup's race into its board into the next countdown. */
     @Test
-    fun boards() = rule.collect(PACKAGE, maxIterations = 3) {
-        for (id in listOf("results", "intermission", "podium")) {
+    fun screens() = rule.collect(PACKAGE, maxIterations = 3) {
+        for (id in listOf("lobby-cup", "paused", "results", "intermission", "podium", "chain")) {
             launch(scenario(id), waitFor = "ready $id", tag = "TtpShot")
-            Thread.sleep(BOARD_MS)
+            Thread.sleep(SCREEN_MS)
         }
     }
 
@@ -89,6 +90,6 @@ class BaselineProfileGenerator {
         const val READY_TIMEOUT_MS = 60_000L
         const val LOBBY_MS = 8_000L
         const val RACE_MS = 45_000L
-        const val BOARD_MS = 4_000L
+        const val SCREEN_MS = 4_000L
     }
 }
