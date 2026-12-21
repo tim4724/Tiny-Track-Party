@@ -71,7 +71,9 @@ jobs:
           # whatever was read longest ago: the Filament SDKs (native.yml,
           # tvos.yml), read only when native/ changes and the slowest builds
           # CI has.
-          cache-to: type=gha,mode=min
+          # Renovate's branches never deploy, so their layers would only take up
+          # the repository's cache.
+          cache-to: ${{ !startsWith(github.ref_name, 'renovate/') && 'type=gha,mode=min' || '' }}
           # The preview cluster is amd64.
           platforms: linux/amd64
           # The commit the pages name (see the Dockerfile).
