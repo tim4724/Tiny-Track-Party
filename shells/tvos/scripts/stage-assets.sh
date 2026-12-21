@@ -13,7 +13,7 @@
 #   toycar/     the renderer's whole model kit, GLBs (LZFSE-packed) + the shared palette PNGs
 #   pit-pass/   car stills, track miniatures, the lobby photo, tv/ twins
 #   brand/      the cover's picture and the wordmark
-#   items/      the shared item-icon SVGs, byte-for-byte
+#   item icons  shared SVGs with the track and car colours in Assets.xcassets
 #   audio/cues/ the pre-baked WAVs + manifest — the shell only plays them
 #   audio/      the engine loop, transcoded (below)
 #   audio/music/ the race-music catalogue, ~62 MB (below)
@@ -103,12 +103,8 @@ cp "$ROOT/public/assets/pit-pass/riptide.webp" "$OUT/pit-pass/"
 cp "$ROOT/public/assets/pit-pass/tracks"/*.webp "$OUT/pit-pass/tracks/"
 cp "$ROOT/public/assets/pit-pass/tv"/* "$OUT/pit-pass/tv/"
 
-# The item icons: the SHARED SVGs, byte-for-byte (ledger item 10). ItemIcon
-# substitutes the two CSS custom properties (--icon-accent, --icon-car) and
-# rasterizes at runtime — a pre-baked PNG per (biome x car) combination would
-# be a second source for the artwork, which is what the SVGs replaced.
-mkdir -p "$OUT/items"
-cp "$ROOT/public/assets/items"/*.svg "$OUT/items/"
+# Xcode compiles the HUD icons alongside the launch art.
+node "$HERE/gen-item-icons.mjs"
 
 # The cues, and their manifest — which carries each cue's detune spread. The
 # jitter is the PLAYER's job by design (the bake froze it at 1.0), so the

@@ -1,23 +1,9 @@
-// THE HELD-ITEM ICONS ARE SHARED SVG FILES, drawn by every shell from the same
-// bytes (`public/assets/items/<id>.svg`, ledger item 10). The web INLINES them
-// into the DOM so CSS custom properties reach inside; a shell without CSS
-// SUBSTITUTES the two tokens and rasterizes. What this suite holds together:
-//
-//   THE FILES        one SVG per item id, carrying the two recolour seams
-//   ONE COPY         no shell re-draws the art in its own language
-//   THE TWO SEAMS    --icon-accent (boost chevrons, ttp_theme_boost_icon) and
-//                    --icon-car (monster cab, CAR_BODY_COLORS) — consumed on
-//                    the web as CSS vars, substituted on tvOS before the
-//                    rasterizer sees the file
-//   THE BODY TONES   CAR_BODY_COLORS spelled per shell (JS + Swift + Kotlin)
-//                    on purpose, and pinned here so the spellings cannot drift
-//
-// SOURCE CHECKS, because this is about what shells draw and there is no ABI in
-// between to ask.
-
+// One SVG per held item. The web uses CSS to colour it, Android draws its
+// paths, and tvOS compiles the colour variants into the app's asset catalog.
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { existsSync, readFileSync } = require('node:fs');
+const { existsSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } = require('node:fs');
+const { tmpdir } = require('node:os');
 const path = require('node:path');
 
 const ROOT = path.join(__dirname, '..');
@@ -62,8 +48,7 @@ test('the vocabulary here is the contract\'s', () => {
 
 test('the vector art has exactly one copy, and it is the files', () => {
   // The art must not be re-drawn in any shell's own language: no inline <svg>,
-  // no transcribed path data. (This pin once guarded a 300-line Swift path
-  // parser out of existence; the baked-PNG era that followed is gone too.)
+  // no transcribed path data.
   for (const rel of ['public/display/Stage.js',
                      'shells/tvos/TinyTrackParty/Screens/ItemIcon.swift',
                      'shells/tvos/TinyTrackParty/Screens/RaceHUDView.swift']) {
@@ -91,50 +76,56 @@ test('the web fetches the shared files and inlines them', () => {
 
 // ---- the tvOS half --------------------------------------------------------
 
-test('tvOS stages the same files and substitutes the same two tokens', () => {
-  const stage = shell('shells/tvos/scripts/stage-assets.sh');
-  if (stage !== null) {
-    assert.match(stage, /assets\/items/,
-      'nothing stages the item SVGs, so every slot draws empty');
+test('tvOS compiles just the required colour variants from the shared SVGs', async (t) => {
+  const { stageItemIcons } = await import('../shells/tvos/scripts/gen-item-icons.mjs');
+  const { loadBiomes } = await import('../public/shared/biomes.js');
+  const { CAR_BODY_COLORS } = await import('../public/shared/itemIcons.js');
+  const { CAR_MODELS } = require('../public/shared/protocol.js');
+  const biomes = await loadBiomes();
+  const catalog = mkdtempSync(path.join(tmpdir(), 'ttp-items-'));
+  t.after(() => rmSync(catalog, { recursive: true, force: true }));
+  await stageItemIcons(catalog);
+  const items = path.join(catalog, 'Items');
+  writeFileSync(path.join(items, 'obsolete.svg'), 'stale');
+  await stageItemIcons(catalog);
+
+  const expected = ['Contents.json'];
+  function check(name, source) {
+    expected.push(name + '.imageset');
+    const dir = path.join(items, name + '.imageset');
+    const contents = JSON.parse(readFileSync(path.join(dir, 'Contents.json'), 'utf8'));
+    assert.equal(contents.properties['preserves-vector-representation'], true);
+    assert.deepEqual(contents.images, [{ filename: name + '.svg', idiom: 'universal' }]);
+    const staged = readFileSync(path.join(dir, name + '.svg'), 'utf8');
+    assert.doesNotMatch(staged, /var\(/);
+    assert.equal(staged.replace(' width="112" height="112"', ''), source, name);
   }
 
-  const src = shell('shells/tvos/TinyTrackParty/Screens/ItemIcon.swift');
-  if (src === null) return;
-  assert.match(src, /items\/\\\(key\)\.svg/,
-    'the tvOS icon must load the shared file by item id — anything else is a '
-    + 'platform copy of the artwork');
-  // The ledger's rule for a shell that cannot evaluate CSS: substitute the
-  // token, then rasterize.
-  assert.match(src, /--icon-accent/, 'the boost accent seam is not substituted');
-  assert.match(src, /--icon-car/, 'the car body seam is not substituted');
-  assert.doesNotMatch(src, /renderingMode\(\.template\)/,
-    'template tinting is the PNG era — the colour now rides the substituted '
-    + 'token inside the SVG itself');
+  const svg = (key) => read(`public/assets/items/${key}.svg`).replace(/<!--[\s\S]*?-->/g, '');
+  check('item-banana', svg('banana'));
+  check('item-rocket', svg('rocket'));
+  assert.equal(CAR_BODY_COLORS.length, CAR_MODELS.length);
+  CAR_BODY_COLORS.forEach((color, i) => {
+    check('item-monster-' + i, svg('monster').replace(/var\(--icon-car[^)]*\)/g, color));
+  });
+
+  // Exercise the runtime's initial accent as well as every engine theme.
+  const swift = shell('shells/tvos/TinyTrackParty/Screens/ItemIcon.swift');
+  const fallback = /--icon-accent,\s*#([\da-f]{6})/i.exec(svg('boost'))[1];
+  assert.equal(/defaultAccent: UInt32 = 0x([\da-f]{6})/i.exec(swift)[1].toLowerCase(), fallback);
+  const accents = new Set([fallback, ...biomes.names.map((name) =>
+    biomes.boostIcon(name).toString(16).padStart(6, '0'))]);
+  for (const hex of accents) {
+    check('item-boost-' + hex, svg('boost').replace(/var\(--icon-accent[^)]*\)/g, '#' + hex));
+  }
+  assert.deepEqual(readdirSync(items).sort(), expected.sort());
+  assert.match(read('shells/tvos/scripts/stage-assets.sh'), /node "\$HERE\/gen-item-icons\.mjs"/);
+  assert.doesNotMatch(swift, /\.svg|renderingMode\(\.template\)/);
 });
 
-// ---- the body tones -------------------------------------------------------
-
-test('CAR_BODY_COLORS is spelled the same in JS, Swift and Kotlin', () => {
-  // A sanctioned per-shell spelling (like the cup tints): the values are
-  // authored in shared/itemIcons.js, and each shell's table must match it entry
-  // for entry, in CAR_MODELS order.
-  const js = read('public/shared/itemIcons.js');
-  const jsList = js.slice(js.indexOf('CAR_BODY_COLORS'));
-  const jsColors = [...jsList.slice(0, jsList.indexOf(']')).matchAll(/'#([0-9a-fA-F]{6})'/g)]
-    .map((m) => m[1].toLowerCase());
-  assert.ok(jsColors.length > 0, 'CAR_BODY_COLORS has moved');
-
-  const swift = shell('shells/tvos/TinyTrackParty/Screens/ItemIcon.swift');
-  if (swift !== null) {
-    // Slice from the literal's own `[` (the declaration's `[UInt32]` carries an
-    // earlier `]` that would end the slice before the first entry).
-    const decl = swift.slice(swift.indexOf('carBodyColors'));
-    const open = decl.indexOf('= [');
-    const swiftColors = [...decl.slice(open, decl.indexOf(']', open + 3)).matchAll(/0x([0-9a-fA-F]{6})/g)]
-      .map((m) => m[1].toLowerCase());
-    assert.deepEqual(swiftColors, jsColors,
-      'the Swift body-tone table drifted from shared/itemIcons.js');
-  }
+test('the Android monster cab colours match the shared car models', async () => {
+  const { CAR_BODY_COLORS } = await import('../public/shared/itemIcons.js');
+  const jsColors = CAR_BODY_COLORS.map((hex) => hex.slice(1).toLowerCase());
 
   const kotlin = shell(
     'shells/androidtv/app/src/main/kotlin/games/paperballoon/tinytrack/ItemIcon.kt');

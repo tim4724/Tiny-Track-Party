@@ -9,11 +9,8 @@
 // the privacy/imprint URLs are read out of the display's own legal footer.
 // Nothing here is a second copy of a fact the web tree states.
 //
-// WHAT IS DECIDED HERE, and may not be anywhere else: the .ipa does not ship
-// what the browser ships. The shared module drops the two web-only credits; the
-// two packages that are this bundle's ALONE are below, and that half of the
-// DELTA is the only thing this file adds. `tests/tvos-legal.test.js` fails if
-// either stops matching the tree.
+// The shared module drops the browser-only credits and this file adds the
+// Swift package notices. tests/tvos-legal.test.js checks both against the tree.
 //
 // The output is BUILD OUTPUT (Generated/ is gitignored) and stage-assets.sh
 // reruns it on every staging, so the Swift can never be staler than the last
@@ -34,10 +31,7 @@ const OUT = path.join(HERE, '..', 'Generated', 'Legal.swift');
 // not, and where a shared notice comes from, are both the shared module's.
 export const { WEB_ONLY, SHARED_NOTICES, legalLinks } = shared;
 
-// The .ipa's own third-party code, which no web page credits because the
-// browser provides both: WebRTC (tvOS ships none, and the fastlane needs one)
-// and the SVG rasterizer for the shared item icons. `notice` names a file under
-// TinyTrackParty/Resources/Licenses — see the SOURCES.md there for provenance.
+// The browser provides WebRTC. On Apple TV the app embeds LiveKit's build.
 export const TVOS_ONLY = [
   {
     section: 'Software',
@@ -47,25 +41,13 @@ export const TVOS_ONLY = [
     url: 'https://github.com/livekit/webrtc-xcframework',
     notice: 'LiveKitWebRTC-LICENSE.txt',
   },
-  {
-    section: 'Software',
-    title: 'SwiftDraw (draws the item icons)',
-    author: 'Simon Whitty',
-    license: 'zlib',
-    // zlib is the one license only this bundle uses, so it is the one id the
-    // shared table cannot answer for; anything else has to be added to
-    // credits.js LICENSES where the web can see it too.
-    licenseURL: 'https://zlib.net/zlib_license.html',
-    url: 'https://github.com/swhitty/SwiftDraw',
-    notice: 'SwiftDraw-LICENSE.txt',
-  },
 ];
 
 export const TVOS_NOTICES = Object.fromEntries(
   TVOS_ONLY.filter((e) => e.notice)
     .map((e) => [e.notice, `shells/tvos/TinyTrackParty/Resources/Licenses/${e.notice}`]));
 
-/// Where each of those two texts was copied FROM, inside SwiftPM's checkout of
+/// Where each notice was copied from, inside SwiftPM's checkout of
 /// the pinned version (paths relative to a `SourcePackages` directory). Machine
 /// readable so `tests/tvos-legal.test.js` can diff the committed copy against
 /// the package that is actually resolved, and catch the one drift SOURCES.md can
@@ -75,7 +57,6 @@ export const TVOS_NOTICES = Object.fromEntries(
 /// a machine that has built the app — it skips where it cannot look, which is
 /// why it is a safety net and not the obligation itself.
 export const TVOS_NOTICE_UPSTREAM = {
-  'SwiftDraw-LICENSE.txt': 'checkouts/SwiftDraw/LICENSE.txt',
   'LiveKitWebRTC-LICENSE.txt':
     'artifacts/webrtc-xcframework/LiveKitWebRTC/LiveKitWebRTC.xcframework/LICENSE',
 };

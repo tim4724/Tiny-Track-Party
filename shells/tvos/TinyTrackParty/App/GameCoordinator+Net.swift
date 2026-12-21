@@ -345,7 +345,7 @@ extension GameCoordinator {
                 safeRect: pair.safe,
                 name: car.name,
                 colorIndex: car.colorIndex,
-                carIndex: car.carIndex ?? 0,
+                carIndex: max(0, car.carIndex ?? 0) % proto.carModels.count,
                 place: Int(slot?.place ?? 0),
                 lap: Int(slot?.lap ?? 0),
                 totalLaps: Int(slot?.totalLaps ?? 0),

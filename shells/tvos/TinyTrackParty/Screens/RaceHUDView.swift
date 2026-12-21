@@ -40,11 +40,8 @@ struct RaceHUDView: View {
     /// changes at 60 Hz since the steer bar moved into the renderer.
     let cells: [GameState.CellHUD]
 
-    /// The BOOST icon's chevron accent for the biome this scene resolved to
-    /// (`ttp_theme_boost_icon`, 0xRRGGBB — `ItemIcon` substitutes it into the
-    /// shared SVG). Threaded down rather than read from a token: `Tokens` has
-    /// no biome in it, and the accent is picked for contrast with THIS track's
-    /// deck.
+    /// The boost image for this track uses the biome's chevron colour
+    /// (`ttp_theme_boost_icon`, 0xRRGGBB).
     let boostAccent: UInt32
 
     /// `GameState.itemPickupTick` — bumped by the coordinator's `item-pickup`

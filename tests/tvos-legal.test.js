@@ -4,10 +4,7 @@
 // tests/credits.test.js holds the WEB's attribution honest, and it cannot see
 // this: its coverage walk reads public/assets, native/vendor and the eslint
 // ignore list, and an .ipa's contents appear in none of them. The tvOS bundle
-// ships two packages the browser never loads (LiveKit's WebRTC binary and
-// SwiftDraw) and leaves behind two the browser needs (Emscripten's output, the
-// in-page QR encoder), so its list is the shared credits plus a delta —
-// shells/tvos/scripts/gen-legal.mjs. This is that delta's gate.
+// adds LiveKit WebRTC and leaves out the browser-only credits.
 //
 // The generated Swift is build output (Generated/ is gitignored), so what is
 // checked here is the generator's own data, which is what the bake is made of.
@@ -36,6 +33,8 @@ test('every SPM package the app links is credited', () => {
   assert.ok(block, 'project.yml has no packages: block to read');
   const urls = [...block[1].matchAll(/url:\s*(\S+)/g)].map((m) => m[1]);
   assert.ok(urls.length > 0, 'no package urls parsed out of project.yml');
+  assert.deepEqual(TVOS_ONLY.map((e) => e.url).sort(), [...urls].sort(),
+    'the tvOS credits must match the current Swift packages in both directions');
 
   for (const url of urls) {
     const credit = TVOS_ONLY.find((e) => e.url === url);
@@ -78,9 +77,7 @@ test('the tvOS-only credits ride a known license and are listed once', () => {
     assert.ok(e.title && e.author && e.url, `${e.title}: a credit needs what, who and where`);
     assert.equal(titles.filter((t) => t === e.title).length, 1,
       `${e.title} appears on the board other than exactly once`);
-    // zlib is the one license only this bundle uses; everything else has to be
-    // in the shared table, which is where the web derives obligations from.
-    assert.ok(e.license === 'zlib' || LICENSES[e.license],
+    assert.ok(LICENSES[e.license],
       `'${e.license}' is not in credits.js LICENSES — add it there, not here`);
   }
 });
@@ -109,7 +106,7 @@ test('the QR cards link the same legal pages the web footer does', () => {
   }
 });
 
-// A bumped dependency has to bring its license along, and for these two the
+// A bumped dependency has to bring its license along. For Swift packages the
 // original is not in the tree: SwiftPM owns it, under DerivedData. Where that
 // checkout exists this diffs the committed copy against the version actually
 // resolved — the same duty credits.test.js discharges for the vendored C by

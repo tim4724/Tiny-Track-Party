@@ -313,8 +313,8 @@ jobs:
 
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
         with:
-          # Only the two staging generators need Node, and they import node:
-          # builtins plus this repo's own ESM — there is no npm ci here.
+          # Staging uses Node builtins, the shared modules and the checked-in
+          # web engine for item colours. It needs no npm install.
           node-version-file: .nvmrc
 
       # ffmpeg IS REQUIRED HERE, unlike on the PR leg. stage-assets.sh transcodes

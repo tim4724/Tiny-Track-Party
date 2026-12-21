@@ -258,13 +258,7 @@ extension GameCoordinator {
                 // shell to ask the theme for.
                 let accent = ttp_theme_boost_icon(display.biomeName)
                 if state.boostAccent != accent { state.boostAccent = accent }
-                // And warm the item icons for it, here rather than mid-race:
-                // the first bitmap for a variant costs a parse and a 512px
-                // raster, and without this the bill lands on the frame an item
-                // drops into a slot. This is the moment the accent becomes
-                // known, and the lobby's attract build reaches it long before
-                // any race does.
-                ItemIcon.prewarm(accent: state.boostAccent)
+                ItemIcon.prewarm(accent: accent, carCount: proto.carModels.count)
                 // After everything the build holds the main actor for: picks
                 // that queued behind it are a burst (`refreshDemo`).
                 sceneBuiltMs = CACurrentMediaTime() * 1000

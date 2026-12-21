@@ -108,7 +108,7 @@ export function entries(platformOnly) {
         // that may not be there.
         author: e.author ?? '',
         license: e.license,
-        licenseURL: licenseURL(e.license, platformOnly),
+        licenseURL: licenseInfo(e.license).url,
         url: e.url,
         // WHAT THE ROW OPENS, as a file name in the bundle, and every row has
         // one. The notice where this build ships one — credits.js spells a
@@ -150,16 +150,4 @@ export function texts(list, platformNotices) {
     out[name] = map[name];
   }
   return out;
-}
-
-/// The canonical text of a license, by id.
-///
-/// A license id the shared table does not know is one a shell invented, and an
-/// invented license has no obligation attached to it — so the only ids that
-/// resolve outside `credits.js` LICENSES are the ones a platform entry declares
-/// itself, with `licenseURL` on the entry that uses it.
-function licenseURL(id, platformOnly = []) {
-  const own = platformOnly.find((e) => e.license === id && e.licenseURL);
-  if (own) return own.licenseURL;
-  return licenseInfo(id).url;
 }

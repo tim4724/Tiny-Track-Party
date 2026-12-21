@@ -41,10 +41,6 @@ enum StagedImage {
     /// decode and a texture many times larger than any pixel it will ever fill,
     /// four times over in a dock of four. `PitArt` names a cap per use.
     ///
-    /// (The item icons used to come through here as PNGs too. They are SVGs
-    /// rasterized at runtime now — see `ItemIcon`, which sizes its own bitmap
-    /// for the same reasons and lands on the same number.)
-    ///
     /// It is a THUMBNAIL, not a resize: `preparingThumbnail` decodes straight
     /// to the target through ImageIO, so the full-size bitmap never exists.
     static func uiImage(_ relativePath: String, maxPixels: CGFloat) -> UIImage? {

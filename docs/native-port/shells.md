@@ -429,9 +429,11 @@ identically (both are commented where they bite, in `TtpRendererBakes.cpp`):
     `--icon-accent` (the boost chevrons, `ttp_theme_boost_icon`) and
     `--icon-car` (the monster cab: the body tone of the car MODEL the player
     drives, per `CAR_BODY_COLORS` in `public/shared/itemIcons.js` — not the
-    livery, which never repaints a car body). A shell that cannot
-    evaluate CSS vars substitutes those two tokens and rasterizes; the baked
-    fallback colours are the pre-theme look.
+    livery, which never repaints a car body). Android substitutes these
+    colours while drawing. On tvOS, `shells/tvos/scripts/gen-item-icons.mjs`
+    resolves them during staging and Xcode compiles the SVG variants into
+    the asset catalog. The boost palette comes from the checked-in web
+    engine, including every biome plus the fallback in the SVG.
 13. **WHEN the scene is built.** A build blocks the thread long enough to be
     seen, and a cup's chained start (`advance`) builds the circuit its merged
     `track-change` named at the launch's `reset-scene-cars` — so a shell that

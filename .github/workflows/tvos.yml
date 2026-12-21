@@ -47,8 +47,16 @@ on:
       - 'public/assets/brand/**'
       - 'public/assets/pit-pass/**'
       - 'public/assets/fonts/OFL-*'
+      # gen-item-icons.mjs uses the web engine's biome palette and car colours.
+      - 'public/shared/itemIcons.js'
+      - 'public/shared/biomes.js'
+      - 'public/shared/assetUrl.js'
+      - 'public/display/nativeRuntime.js'
+      - 'public/display/engine/contract.js'
+      - 'public/display/engine/dir.js'
+      - 'public/display/engine/native/ttp_runtime.*'
       - 'public/shared/design-tokens.json'
-      # Baked into Swift by the two generators staging runs: the scenario table
+      # Baked into Swift during staging: the scenario table
       # the screenshot runner compiles in, and the info board's legal data with
       # the credit sources it derives the notice list from.
       - 'public/shared/galleryScenarios.js'
@@ -72,6 +80,13 @@ on:
       - 'public/assets/brand/**'
       - 'public/assets/pit-pass/**'
       - 'public/assets/fonts/OFL-*'
+      - 'public/shared/itemIcons.js'
+      - 'public/shared/biomes.js'
+      - 'public/shared/assetUrl.js'
+      - 'public/display/nativeRuntime.js'
+      - 'public/display/engine/contract.js'
+      - 'public/display/engine/dir.js'
+      - 'public/display/engine/native/ttp_runtime.*'
       - 'public/shared/design-tokens.json'
       - 'public/shared/galleryScenarios.js'
       - 'public/shared/credits.js'
@@ -111,6 +126,9 @@ jobs:
     timeout-minutes: 150
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
+        with:
+          node-version-file: .nvmrc
 
       # The Xcode release.yml ships with, which is what makes the Filament
       # cache this job warms the one a release can restore.

@@ -226,9 +226,7 @@ final class GameState: ObservableObject {
         let safeRect: CGRect
         let name: String
         let colorIndex: Int
-        /// The car MODEL index — what `--icon-car` paints the monster chip's
-        /// cab with (`ItemIcon.carBodyColors`). The MODEL's body tone, not the
-        /// livery: the livery (`colorIndex`) only ever paints the name chip.
+        /// Selects the monster cab's model colour. The name chip uses colorIndex.
         let carIndex: Int
         let place: Int
         let lap: Int
@@ -287,10 +285,7 @@ final class GameState: ObservableObject {
     /// other being the music gallery's swatch. Wanting a third means the look is
     /// being rebuilt in the UI layer instead of by the renderer.
     ///
-    /// Kept as the ABI's own 0xRRGGBB rather than a `Color`: what consumes it
-    /// is `ItemIcon`'s `--icon-accent` SUBSTITUTION into the shared SVG, which
-    /// needs the hex back out. Defaulted to the SVG's own fallback so a slot
-    /// drawn before any scene exists is the pre-theme teal rather than clear.
+    /// ItemIcon uses the packed 0xRRGGBB value to select a catalog image.
     @Published var boostAccent: UInt32 = ItemIcon.defaultAccent
 
     // MARK: - Results

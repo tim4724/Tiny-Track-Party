@@ -149,9 +149,8 @@ enum Tokens {
 
     // There is deliberately no hex parser for authored strings in this file —
     // `design-tokens.json` is the palette, and a hex typed in Swift is a fourth
-    // copy of a colour. (The one engine-answered colour a screen consumes,
-    // `ttp_theme_boost_icon`, stays packed: `ItemIcon` substitutes its hex into
-    // the shared SVG rather than ever becoming a `Color`.)
+    // copy of a colour. ItemIcon uses the packed value from
+    // `ttp_theme_boost_icon` as part of the image name.
 
     // MARK: - Pit Pass
 

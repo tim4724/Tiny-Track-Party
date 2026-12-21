@@ -1,8 +1,8 @@
 // The HUD item chips' artwork: one SVG file per item id under /assets/items/,
 // fetched once and handed back as inline-able text. Files rather than JS
-// strings because every shell draws the same four chips — the web inlines them
-// into the DOM, and a TV shell rasterizes the same bytes (see
-// docs/native-port/shells.md, "Asset bytes"). Two CSS custom properties are
+// strings because every shell draws the same four chips. Android draws the
+// SVGs directly and tvOS compiles variants into its asset catalog during
+// staging (shells/tvos/scripts/gen-item-icons.mjs). Two CSS custom properties are
 // the recolour seams, with baked fallbacks a plain <img> renders as-is:
 // --icon-accent (the boost chevrons — the biome's boost accent) and
 // --icon-car (the monster cab — the body colour of the car model the player

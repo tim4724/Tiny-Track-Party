@@ -76,11 +76,9 @@ final class InfoBoardTests: XCTestCase {
         shoot("ttp-info-licenses-notice-row")
 
         XCUIRemote.shared.press(.select)
-        // The zlib text is SwiftDraw's, and this line is in it. Matching the
-        // text rather than the title proves the staged notice was found and read
-        // out of the bundle, which is the whole obligation.
+        // Check the copyright line inside the bundled WebRTC notice.
         let text = app.staticTexts.containing(NSPredicate(
-            format: "label CONTAINS 'This software is provided'")).firstMatch
+            format: "label CONTAINS '2011, The WebRTC project authors'")).firstMatch
         XCTAssertTrue(text.waitForExistence(timeout: 10),
                       "the license text page did not show its notice")
         shoot("ttp-info-license-text")

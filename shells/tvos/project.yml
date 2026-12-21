@@ -111,21 +111,12 @@ settings:
       CODE_SIGN_STYLE: Manual
       CODE_SIGN_IDENTITY: Apple Distribution
 
-# The item icons ship as the SHARED SVGs (public/assets/items/, staged by
-# stage-assets.sh), and UIKit cannot rasterize an SVG file at runtime —
-# SwiftDraw is that rasterizer (zlib licence, pure Swift + CoreGraphics).
-# Pinned exact: a renderer bump is a visual change and should be a diff here,
-# not a lockfile surprise.
-#
 # LiveKitWebRTC is the fastlane's transport (Net/Fastlane.swift): tvOS ships
 # no system WebRTC and stasel/WebRTC ships no tvOS slices, so LiveKit's
 # distribution is the one that works — the same build HexStacker's TV shell
 # device-proved, at the same pin. Its simulator slice is arm64-only, which
 # this project already requires (the native libs are arm64-only too).
 packages:
-  SwiftDraw:
-    url: https://github.com/swhitty/SwiftDraw
-    exactVersion: "0.31.0"
   LiveKitWebRTC:
     url: https://github.com/livekit/webrtc-xcframework
     exactVersion: "150.7871.10"
@@ -138,7 +129,7 @@ targets:
       - path: TinyTrackParty
         excludes:
           - "**/*.md"
-          # The SOURCE of the two tvOS-only notice texts. They reach the bundle
+          # The sources for tvOS-only notices. They reach the bundle
           # through Generated/assets/licenses like every other notice
           # (gen-legal.mjs stages them), so bundling them from here as well
           # would put the same text in the .ipa twice.
@@ -154,7 +145,7 @@ targets:
       - path: Generated/assets
         type: folder
         buildPhase: resources
-      # The LAUNCH IMAGE, and it has to be an asset catalog: tvOS reads one out
+      # Item icons, brand assets and the launch image. tvOS reads the latter out
       # of a compiled Assets.car before any app code runs, which is exactly why
       # the in-app boot cover cannot reach that window. Staged by
       # stage-assets.sh from the same bake Android's splash uses.
@@ -282,7 +273,6 @@ targets:
       # in the app's Embed App Extensions phase for us, which is the whole of what
       # makes the shelf carousel reach the home screen.
       - target: TopShelf
-      - package: SwiftDraw
       - package: LiveKitWebRTC
       - sdk: Metal.framework
       - sdk: MetalKit.framework

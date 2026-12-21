@@ -16,9 +16,9 @@ import java.io.StringReader
 /**
  * The four held-item icons: the SHARED SVGs every shell draws —
  * `public/assets/items/<key>.svg`, staged verbatim into `assets/items/`. One file
- * per item id is the whole design (shells.md item 11): the web inlines the same
- * bytes into the DOM, tvOS hands them to SwiftDraw, and this shell draws them
- * into a Compose canvas. There is no per-shell artwork to drift.
+ * per item id supplies all three displays. The web inlines the SVG, tvOS
+ * compiles its colour variants into the asset catalog, and this shell draws
+ * the paths into a Compose canvas.
  *
  * **THE TWO RECOLOUR SEAMS ARE CSS CUSTOM PROPERTIES**, which nothing here
  * evaluates — so this shell does what the ledger says a shell without CSS does:
