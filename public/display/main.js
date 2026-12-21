@@ -49,6 +49,7 @@ const screens = { welcome: el('welcome'), lobby: el('lobby'), race: el('race') }
 // the plan's non-goal). Test/gallery/solo surfaces drive screens directly and
 // get no history entries (gallery lives in iframes; solo has no welcome).
 let currentScreen = null;
+let link = null;                // the last set-link view (renderLink)
 let previewShownMs = 0;         // how long the lobby has shown its preview circuit (rotatePreview)
 let previewTrackId = null;      // the lobby PICTURE. Start still launches selectedTrackId.
 let previewIndex = 0;           // which entry of the preview card is on screen
@@ -71,6 +72,7 @@ function show(name) {
     if (sceneReady) scene.start();
   }
   updateCover();   // the cover follows the board: welcome owes none, the other two might
+  updateLinkOverlay();   // so does the connection overlay
   updateSoundHint();
   if (isPreview || solo) return;
   const step = ui.screenStep(prev, name);
@@ -911,6 +913,7 @@ function renderRoster(rosterSize, hostPeerIndex) {
   if (!isPreview && net.keepAwake) wakeLock.enable(); else wakeLock.disable();
   renderSeats(el('players'), ui.rosterSeatsFromRoom(net.flow.handle, hostPeerIndex));
   renderPick();
+  updateLinkOverlay();   // an emptied lobby waits on its ticket instead
   // Reflect joins/leaves/car-picks in the attract demo at once. No debounce:
   // on a full grid a roster change is an in-place re-dress (swapCar), so there
   // is nothing to coalesce, and a wait here is the lag between the tap and the
@@ -1424,26 +1427,40 @@ function setPauseOverlay(on) {
   scene.setCovered('pause', on);
 }
 
-// The display's OWN link, from the set-link effect. The overlay is the kit's
-// attempt counter made visible, and RECONNECT is the one way out of the gave-up
-// state (net.reconnect re-arms the budget before it dials). The auto-pause rule
-// is re-asked here because a link that is down reads as every participant gone
-// (ttp_net.h's seam): a race must not run blind behind this glass.
-function renderLink(link) {
-  const on = link.state !== 'connected';
+// The display's OWN link, from the set-link effect. A link that is down takes the
+// join ticket back to "Loading…" (room-ready fills it again), and the auto-pause
+// rule is re-asked because it reads as every participant gone (ttp_net.h's seam):
+// a race must not run blind behind the overlay's glass.
+function renderLink(view) {
+  link = view;
+  if (link.state !== 'connected') {
+    currentJoinUrl = '';
+    for (const id of ['qr', 'joinurl']) el(id).classList.remove('is-in');
+    const qr = el('qr');
+    qr.getContext('2d').clearRect(0, 0, qr.width, qr.height);
+  }
+  updateLinkOverlay();
+  refreshAutoPause();
+}
+
+// The overlay is the kit's attempt counter made visible, and RECONNECT is the one
+// way out of the gave-up state (net.reconnect re-arms the budget before it dials).
+// It interrupts a party, so it waits until there is one: the welcome board never
+// shows it, and an empty lobby says "Loading…" on its ticket while the kit retries.
+function updateLinkOverlay() {
+  const on = !!link && link.state !== 'connected' && currentScreen !== 'welcome'
+    && !(currentScreen === 'lobby' && link.state === 'reconnecting' && !net.flow.size);
   el('link-overlay').classList.toggle('hidden', !on);
   scene.setCovered('link', on);
-  if (on) {
-    leaveCupDialog.close();
-    el('link-heading').textContent = link.state === 'disconnected' ? 'Disconnected' : 'Reconnecting…';
-    // Attempt 0 is the heartbeat's unnumbered immediate retry: heading only.
-    el('link-status').textContent = (link.state === 'reconnecting' && link.attempt > 0)
-      ? `Attempt ${Math.min(link.attempt, link.max)} of ${link.max}` : '';
-    const btn = el('link-reconnect');
-    btn.classList.toggle('hidden', !link.button);
-    if (link.button) btn.focus();
-  }
-  refreshAutoPause();
+  if (!on) return;
+  leaveCupDialog.close();
+  el('link-heading').textContent = link.state === 'disconnected' ? 'Disconnected' : 'Reconnecting…';
+  // Attempt 0 is the heartbeat's unnumbered immediate retry: heading only.
+  el('link-status').textContent = (link.state === 'reconnecting' && link.attempt > 0)
+    ? `Attempt ${Math.min(link.attempt, link.max)} of ${link.max}` : '';
+  const btn = el('link-reconnect');
+  btn.classList.toggle('hidden', !link.button);
+  if (link.button) btn.focus();
 }
 
 // ---- audio unlock + the sound hint ----
@@ -1557,6 +1574,7 @@ if (isPreview) {
   newGameClick = () => {
     enterFullscreen();
     audio.resume();
+    net.reconnect();   // dials again if the kit gave up behind the welcome board; else nothing
     show('lobby');
   };
   show('welcome');

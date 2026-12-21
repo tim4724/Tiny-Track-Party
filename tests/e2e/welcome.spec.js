@@ -100,6 +100,81 @@ test('boot shows the welcome board with the room pre-warmed; NEW GAME reveals th
   );
 });
 
+// The relay with some of its answers replaced: `answer(type)` gives an error to
+// send back, '' to stay silent, or null to let the frame through.
+function interceptRelay(page, answer) {
+  return page.routeWebSocket(/./, (ws) => {
+    const relay = ws.connectToServer();
+    ws.onMessage((frame) => {
+      const message = answer(JSON.parse(String(frame)).type);
+      if (message == null) relay.send(frame);
+      else if (message) ws.send(JSON.stringify({ type: 'error', message }));
+    });
+  });
+}
+
+test('a relay that refuses rooms stays off the welcome board; NEW GAME waits on Loading', async ({ page }) => {
+  let draining = true;
+  await interceptRelay(page, type => (draining && type === 'create' ? 'Server draining' : null));
+  const overlay = page.locator('#link-overlay');
+  const linkState = (state) => page.waitForFunction(
+    s => window.__linkStates?.at(-1) === s, state, { timeout: 20000 });
+
+  await page.goto('/');
+  await page.waitForFunction(() => window.__net?.party);
+  await page.evaluate(() => {
+    const net = window.__net, draw = net.onLinkChange;
+    window.__linkStates = [];
+    net.onLinkChange = (view) => { draw(view); window.__linkStates.push(view.state); };
+    net.party.maxReconnectAttempts = 1;   // spend the budget quickly
+  });
+  await linkState('disconnected');
+  await expect(page.locator('#welcome')).toBeVisible();
+  await expect(overlay).toBeHidden();
+
+  // NEW GAME dials again by itself, and the ticket carries the wait.
+  await page.click('#newgame-btn');
+  await linkState('reconnecting');
+  await expect(page.locator('#lobby')).toBeVisible();
+  await expect(overlay).toBeHidden();
+  await expect(page.locator('.ticket__wait')).toBeVisible();
+
+  // Still refused once the budget is spent: the lobby must offer a way out.
+  await linkState('disconnected');
+  await expect(page.locator('#link-heading')).toHaveText('Disconnected');
+  draining = false;
+  await page.click('#link-reconnect');
+  await expect(overlay).toBeHidden();
+  await page.waitForFunction(() => window.__net.roomCode);
+  await expect(page.locator('#joinurl')).toContainText(await page.evaluate(() => window.__net.roomCode));
+  await expect(page.locator('.ticket__wait')).toBeHidden();
+
+  // An empty lobby whose link drops goes back to Loading, never to a dead QR.
+  await page.evaluate(() => { window.__net.party.maxReconnectAttempts = 5; window.__net.party.failAttempt(); });
+  await expect(page.locator('.ticket__wait')).toBeVisible();
+  await expect(overlay).toBeHidden();
+  expect(await page.evaluate(() => {
+    const qr = document.getElementById('qr');
+    return qr.getContext('2d').getImageData(0, 0, qr.width, qr.height).data.some(Boolean);
+  })).toBe(false);
+  await expect(page.locator('#joinurl')).toHaveClass(/is-in/, { timeout: 15000 });
+});
+
+test('the overlay leaves with the last seat when the room is gone on return', async ({ page, browser }) => {
+  let gone = false;
+  await interceptRelay(page, type => (!gone ? null
+    : type === 'join' ? 'Room not found' : type === 'create' ? '' : null));
+  await joinController(browser, await openDisplay(page), 'Alice');
+  await expect(page.locator('#players')).toContainText('Alice');
+  gone = true;
+  await page.evaluate(() => window.__net.party.failAttempt());
+  await expect(page.locator('#link-overlay')).toBeVisible();
+  // Nothing answers the fresh create, so only the emptied roster can lift it.
+  await expect(page.locator('#players')).not.toContainText('Alice');
+  await expect(page.locator('#link-overlay')).toBeHidden({ timeout: 1500 });
+  await expect(page.locator('.ticket__wait')).toBeVisible();
+});
+
 test('TRAILER plays over the title board; back, the close button, Esc and the glass each close it, and the stack is intact', async ({ page }) => {
   await page.goto('/');
   await page.waitForSelector(visible('#welcome'));
