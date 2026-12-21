@@ -272,8 +272,8 @@ html.app-offer-up body { background: var(--surface); }
   width:auto; padding-inline:1.4vw; font:950 clamp(13px,2vw,24px)/1 var(--font-display);
 }
 .driver-badge {
-  border:var(--pp-border); border-color:transparent; padding-block:0;
-  font-size:clamp(14px,2.42vw,30px); line-height:1.7;
+  border:0; padding-block:0;
+  font-size:clamp(14px,2.42vw,30px); line-height:var(--corner-btn);   /* as tall as the corner keys */
 }
 /* Leave a gap before the centered track maps or result title. */
 .lobby-me__name, .result-driver { max-width:calc(100% - max(14px,1.8vw)); }

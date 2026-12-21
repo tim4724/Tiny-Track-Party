@@ -313,7 +313,7 @@ for (const scenario of ['lobby-race', 'lobby-race-waiting']) {
 // against the lobby's 1.4rem and the buttons to 2.5rem against a 44px floor,
 // which is a third smaller, on exactly the phones where the two screens are
 // closest together. One rule each now (controller.css), and this is what says so.
-for (const vp of LOBBY) {
+for (const vp of [...LOBBY, { width: 844, height: 390 }]) {
   const at = `${vp.width}x${vp.height}`;
   test(`short viewport ${at}: the name chip and corner buttons are one size across the lobby and the race`, async ({ page }) => {
     await page.setViewportSize(vp);
@@ -336,6 +336,7 @@ for (const vp of LOBBY) {
     for (const screen of ['finished', 'results', 'intermission', 'cup-podium-settled']) {
       expect(await read(screen, '.result-driver', '#close-btn'), screen).toEqual(lobby);
     }
+    expect(lobby.nameH).toBe(lobby.btnH);
     // …and the buttons still clear the fingertip floor the lobby gear documents.
     expect(lobby.btnW).toBeGreaterThanOrEqual(44);
   });
