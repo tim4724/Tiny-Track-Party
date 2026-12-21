@@ -127,8 +127,9 @@ jobs:
         # ubuntu26) is only in the shell environment, not the env context.
         id: image
         run: echo "os=$ImageOS" >> "$GITHUB_OUTPUT"
-      - name: Cache Playwright browsers
-        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
+      - name: Restore Playwright browsers
+        id: pw-cache
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
         with:
           path: ~/.cache/ms-playwright
           # Keyed on the lockfile, so bumping @playwright/test invalidates it
@@ -136,6 +137,8 @@ jobs:
           # prefix restore-key means a miss still starts from the last browser
           # set and only downloads the delta.
           # The browser is in the key because e2e-webkit caches a different set.
+          # Saved from main only (below): a branch's own copy serves no other
+          # branch, and those copies crowd the Filament SDKs out of the cache.
           key: pw-chromium-${{ steps.image.outputs.os }}-${{ hashFiles('package-lock.json') }}
           restore-keys: pw-chromium-${{ steps.image.outputs.os }}-
       - name: Install Playwright browsers
@@ -145,6 +148,12 @@ jobs:
         # did not.
         timeout-minutes: 4
         run: npx playwright install chromium
+      - name: Save Playwright browsers
+        if: github.ref == 'refs/heads/main' && matrix.shard == 1 && steps.pw-cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
+        with:
+          path: ~/.cache/ms-playwright
+          key: ${{ steps.pw-cache.outputs.cache-primary-key }}
       - name: Run E2E tests
         env:
           E2E_DURATIONS: ${{ needs.e2e-plan.outputs.durations }}
@@ -253,8 +262,9 @@ jobs:
         # As in e2e: the image is in the key.
         id: image
         run: echo "os=$ImageOS" >> "$GITHUB_OUTPUT"
-      - name: Cache Playwright browsers
-        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
+      - name: Restore Playwright browsers
+        id: pw-cache
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
         with:
           path: ~/.cache/ms-playwright
           key: pw-webkit-${{ steps.image.outputs.os }}-${{ hashFiles('package-lock.json') }}
@@ -271,6 +281,12 @@ jobs:
           deps() { sudo timeout -k 10 "$1" env "PATH=$PATH" node_modules/.bin/playwright install-deps webkit; }
           deps 100 || { sudo dpkg --configure -a; deps 100; } || { sudo dpkg --configure -a; deps 100; }
           npx playwright install webkit
+      - name: Save Playwright browsers
+        if: github.ref == 'refs/heads/main' && steps.pw-cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
+        with:
+          path: ~/.cache/ms-playwright
+          key: ${{ steps.pw-cache.outputs.cache-primary-key }}
       - name: Run E2E tests
         run: npx playwright test tests/e2e/webkit-controller-layout.spec.js
       - name: Upload traces on failure
