@@ -25,7 +25,7 @@ test('only tagged builds omit the review galleries and their assets', () => {
 test('releases keep the game, shared artwork, trailer and Avalanche gallery models', () => {
   for (const rel of [
     'display/index.html', 'controller/index.html', 'shared/tracks.js', 'assets/brand/web/share.jpg',
-    'assets/trailer/trailer-v4.mp4', 'assets/toycar/set-avalanche-gallery-loop.glb'
+    'assets/trailer/trailer-v5.mp4', 'assets/toycar/set-avalanche-gallery-loop.glb'
   ]) {
     assert.equal(site.includeInSite(rel, '1.2.3'), true, rel);
   }

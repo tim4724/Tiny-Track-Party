@@ -4,7 +4,7 @@
 // and committed under public/assets/trailer/, so the game's own server serves it.
 //
 //   npm run trailer        # render + cut → artwork/trailer/trailer.mp4
-//   npm run trailer:web    # → public/assets/trailer/trailer-v4.mp4, then commit it
+//   npm run trailer:web    # → public/assets/trailer/trailer-v5.mp4, then commit it
 //
 // 1080p H.264 + AAC, the one pairing every browser and TV browser plays. faststart puts
 // the index up front so playback starts before the download ends, and the server
@@ -23,7 +23,7 @@ const path = require('path');
 
 const ROOT = path.join(__dirname, '..', '..');
 const MASTER = path.join(ROOT, 'artwork', 'trailer', 'trailer.mp4');
-const OUT = path.join(ROOT, 'public', 'assets', 'trailer', 'trailer-v4.mp4');
+const OUT = path.join(ROOT, 'public', 'assets', 'trailer', 'trailer-v5.mp4');
 
 if (!fs.existsSync(MASTER)) throw new Error(`no master at ${path.relative(ROOT, MASTER)}: run npm run trailer first`);
 fs.mkdirSync(path.dirname(OUT), { recursive: true });
