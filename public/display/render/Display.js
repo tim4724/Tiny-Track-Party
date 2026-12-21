@@ -67,9 +67,9 @@ export const DEBUG = {
 // `vskid` is GONE with `vdecal`, same story: the rubber layer is a CPU
 // raster + upload now (TtpRenderer::renderSkids), so there is no stamp
 // material to serve.
-const MATERIALS = ['vcolor', 'vblend', 'vlit', 'vroad', 'vglb', 'vglbfade', 'vglbflat',
-                   'vpoint', 'vcloud', 'vground', 'vvis', 'vroadvis', 'vpresent', 'vesm',
-                   'vburst', 'voverlay', 'vsky', 'vcloudsky', 'vshadow'];
+const MATERIALS = ['vblend', 'vburst', 'vcloud', 'vcloudsky', 'vcolor', 'vesm', 'vglb',
+                   'vglbfade', 'vglbflat', 'vground', 'vlit', 'voverlay', 'vpoint', 'vpresent',
+                   'vroad', 'vroadvis', 'vshadow', 'vsky', 'vvis'];
 
 // The GLBs every scene needs whatever the track and the biome are: the track's
 // own furniture, and the truck a monster item turns a car into. Exported because
@@ -232,7 +232,7 @@ export class Display {
     }
     const d = new Display(canvas, mod);
     if (!d._fn.create('#' + canvas.id, canvas.width, canvas.height)) {
-      throw new Error('ttp_display_create failed (no WebGL2 context?)');
+      throw new DOMException('Could not create the WebGL2 renderer', 'NotSupportedError');
     }
     await d._loadMaterials(await materials);
     // The disk tier. AUTOMATION GETS NONE,
@@ -245,16 +245,17 @@ export class Display {
   }
 
   async _loadMaterials(packed) {
-    await Promise.all(MATERIALS.map(async (name) => {
-      const file = `${name}.filamat`;
+    // Both loading paths must hand assets to the renderer in the same order.
+    // Network completion order used to change the measured draw geometry.
+    const files = MATERIALS.map(name => `${name}.filamat`);
+    const bytes = await Promise.all(files.map(async file => {
       const range = packed && MATERIAL_PACK.ranges[file];
-      if (range) {
-        this.provide(file, packed.subarray(...range));
-        return;
-      }
+      if (range) return packed.subarray(...range);
       const res = await fetch(engineUrl(file));
-      if (res.ok) this.provide(file, new Uint8Array(await res.arrayBuffer()));
+      if (!res.ok) throw new Error(`Could not load ${file} (${res.status})`);
+      return new Uint8Array(await res.arrayBuffer());
     }));
+    files.forEach((file, i) => this.provide(file, bytes[i]));
   }
 
   // Hand the renderer an asset's bytes. The name marshals through cwrap; the
@@ -535,11 +536,8 @@ export class Display {
     }
     // The build stamp and kit palette are known before the first GLB lands.
     // Only the remaining texture URIs depend on the engine reading the models.
-    const [gen] = await Promise.all([
-      this.blobs?.generation(),
-      this._fetchTextures([PALETTE_URI], assets),
-      this._fetchPlanned(want, assets)
-    ]);
+    const palette = this._fetchTextures([PALETTE_URI], assets);
+    const [gen] = await Promise.all([this.blobs?.generation(), this._fetchPlanned(want, assets, palette)]);
     const textures = this._json(this._fn.assetTextures()).filter((uri) => uri !== PALETTE_URI);
     if (textures.length) await this._fetchTextures(textures, assets);
 
@@ -605,24 +603,30 @@ export class Display {
 
   async _fetchTextures(uris, assets) {
     const want = uris.map((name) => ({ name, tag: name }));
-    const need = this._json(this._fn.assetPlan(JSON.stringify(want)));
-    await Promise.all(need.map(async (uri) => {
-      const bytes = await assets.raw(assetUrl(`/assets/toycar/${uri}`));
-      if (bytes) this.provide(uri, bytes);
-    }));
+    const need = this._json(this._fn.assetPlan(JSON.stringify(want))).sort();
+    const bytes = await Promise.all(need.map(uri => assets.raw(assetUrl(`/assets/toycar/${uri}`))));
+    need.forEach((uri, i) => { if (bytes[i]) this.provide(uri, bytes[i]); });
   }
 
   // Fetch and hand over exactly what the engine says it still needs, then derive
   // the ghosts out of the models that came with them (a wanted derivative always
   // brings its source — ttp_display.h).
-  async _fetchPlanned(want, assets) {
+  async _fetchPlanned(want, assets, palette) {
     const need = new Set(this._json(this._fn.assetPlan(JSON.stringify(want))));
-    const fetched = new Map();
-    // Concurrently: one await each is a round trip per model, and the asset
-    // cache makes a repeat fetch free anyway.
-    await Promise.all(want.map(async (w) => {
-      if (w.from || !w.tag || !need.has(w.name)) return;
-      const bytes = await assets.glb(w.tag);
+    // Download concurrently. Install the palette first, then the models in
+    // plan order regardless of which pack or individual GLB arrived first.
+    const models = want.filter(w => !w.from && w.tag && need.has(w.name));
+    const [, ...entries] = await Promise.all([palette, ...models.map(async w => [w.name, await assets.glb(w.tag)])]);
+    const fetched = new Map(entries);
+    for (const w of want) {
+      if (!w.tag || !need.has(w.name)) continue;
+      if (w.from) {
+        const src = fetched.get(w.from);
+        const ghost = src && this._ghost(src);
+        if (ghost) this.provide(w.name, ghost);
+        continue;
+      }
+      const bytes = fetched.get(w.name);
       if (!bytes) {
         // A model that could not be fetched EMPTIES its slot. Slots are reused
         // from scene to scene (set3.glb is one track's rock and the next one's
@@ -632,17 +636,9 @@ export class Display {
         // playroom. An empty asset draws nothing, and is asked for again.
         console.error(`[display] no bytes for ${w.tag} (${w.name}); the slot is emptied`);
         this.provide(w.name, new Uint8Array(0));
-        return;
+        continue;
       }
-      fetched.set(w.name, bytes);
       this.provide(w.name, bytes);
-    }));
-    for (const w of want) {
-      if (!w.from || !need.has(w.name)) continue;
-      const src = fetched.get(w.from);
-      if (!src) continue;
-      const ghost = this._ghost(src);
-      if (ghost) this.provide(w.name, ghost);
     }
   }
 

@@ -1,6 +1,44 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 
+test('models and ghosts reach the renderer in plan order even when downloads finish backwards', async () => {
+  const { Display } = await import('../public/display/render/Display.js');
+  const display = Object.create(Display.prototype);
+  const want = [{ name: 'first', tag: 'a' }, { name: 'ghost', tag: 'a', from: 'first' },
+    { name: 'second', tag: 'b' }, { name: 'cached', tag: 'c' }];
+  const log = [];
+  display._fn = { assetPlan: () => JSON.stringify(['first', 'ghost', 'second']) };
+  display.provide = (name, data) => log.push([name, data]);
+  display._ghost = bytes => bytes + '-ghost';
+  const pending = new Map();
+  const assets = { glb: tag => new Promise(resolve => pending.set(tag, resolve)) };
+  const palette = Promise.withResolvers();
+  const built = display._fetchPlanned(want, assets, palette.promise.then(() => log.push('palette')));
+  assert.deepEqual([...pending.keys()], ['a', 'b']);
+  pending.get('b')('B');
+  pending.get('a')('A');
+  palette.resolve();
+  await built;
+  assert.deepEqual(log, ['palette', ['first', 'A'], ['ghost', 'A-ghost'], ['second', 'B']]);
+});
+
+test('separate material downloads install in the same order as the material pack', async t => {
+  const { Display } = await import('../public/display/render/Display.js');
+  const display = Object.create(Display.prototype);
+  const installed = [];
+  display.provide = file => installed.push(file);
+  const requests = [];
+  t.mock.method(globalThis, 'fetch', url => new Promise(resolve => {
+    requests.push({ file: new URL(url).pathname.split('/').pop(), resolve });
+  }));
+  const loaded = display._loadMaterials(null);
+  const order = requests.map(r => r.file);
+  assert.ok(order.length > 1);
+  for (const request of requests.reverse()) request.resolve(new Response('bytes'));
+  await loaded;
+  assert.deepEqual(installed, order);
+});
+
 for (const [failure, respond] of Object.entries({
   'HTTP error': () => new Response(null, { status: 503 }),
   'network error': () => Promise.reject(new TypeError('offline')),

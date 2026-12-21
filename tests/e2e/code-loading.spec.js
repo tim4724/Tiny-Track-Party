@@ -59,6 +59,54 @@ test('from site/, the display and the phone load only content-named code', async
   expect(code.filter((p) => !IMMUTABLE.test(p))).toEqual([]);
 });
 
+test('a stale engine URL offers a reload that can boot the new build', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.route('**/ttp_runtime.mjs', r => r.fulfill({ status: 404 }), { times: 1 });
+  await page.goto('/');
+  await page.click('#device-continue');
+  await page.click('#newgame-btn');
+  await expect(page.getByRole('dialog')).toContainText('reload');
+  await expect(page.locator('#boot-reload')).toBeFocused();
+  await expect(page.locator('#cover')).toBeHidden();
+  await page.click('#boot-reload');
+  await page.click('#device-continue');
+  await page.waitForFunction(() => window.__net?.roomCode, null, { timeout: 20000 });
+  await page.click('#newgame-btn');
+  await expect(page.locator('#cover')).toBeHidden({ timeout: 30000 });
+  await expect(page.locator('#boot-error')).toBeHidden();
+});
+
+test('without WebGL2 the display explains the requirement and closes the room', async ({ page }) => {
+  await page.addInitScript(() => {
+    const context = HTMLCanvasElement.prototype.getContext;
+    HTMLCanvasElement.prototype.getContext = function(type, ...args) {
+      return type === 'webgl2' ? null : context.call(this, type, ...args);
+    };
+  });
+  await page.goto('/');
+  await page.click('#newgame-btn');
+  await expect(page.getByRole('dialog')).toContainText('WebGL2');
+  await expect(page.locator('#boot-reload')).toBeVisible();
+  expect(await page.evaluate(() => !!window.__net.party?.connected)).toBe(false);
+});
+
+test('a late renderer failure retires an already joinable room', async ({ page, request }) => {
+  const release = Promise.withResolvers();
+  await page.route('**/*.filamat', async route => {
+    await release.promise;
+    await route.fulfill({ status: 503 });
+  });
+  await page.goto('/');
+  await page.waitForFunction(() => window.__net?.roomCode);
+  const lookup = await page.evaluate(() =>
+    window.RELAY_URL.replace(/^ws/, 'http') + '/room/' + window.__net.roomCode);
+  expect((await request.get(lookup)).status()).toBe(200);
+  await page.click('#newgame-btn');
+  release.resolve();
+  await expect(page.locator('#boot-error')).toBeVisible();
+  await expect.poll(async () => (await request.get(lookup)).status()).toBe(404);
+});
+
 test('a truncated material pack falls back to the original files', async ({ page }) => {
   const files = [];
   await page.route('**/*.filamat', (route) => {

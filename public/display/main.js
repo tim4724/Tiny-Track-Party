@@ -158,9 +158,27 @@ else window.addEventListener('popstate', (event) => {
 });
 await whenDeviceChosen();
 const renderAssets = preloadAssets();
+
+// Keep the trailer and links available if warming the game fails behind the
+// welcome board. A player already waiting under the cover needs the error now.
+function showBootFailure(error) {
+  console.error('[display] startup failed', error);
+  const dialog = el('boot-error');
+  if (error?.name === 'NotSupportedError') {
+    el('boot-message').textContent =
+      'This screen needs WebGL2. Enable hardware acceleration or try a different browser or screen.';
+  }
+  el('boot-reload').onclick = () => location.reload();
+  dialog.oncancel = event => event.preventDefault();
+  newGameClick = () => {
+    el('cover').classList.add('hidden');
+    if (!dialog.open) dialog.showModal();
+  };
+  if (newGameClicked || currentScreen === 'lobby' || solo || isPreview) newGameClick();
+}
+
 // ---- the native engine ------------------------------------------------------
-// Stood up in boot.js, which owns the ordering; a failure is FATAL rather than a
-// silent downgrade, so nothing here catches. `flow` is the RACE ORCHESTRATION
+// Stood up in boot.js, which owns the ordering. `flow` is the RACE ORCHESTRATION
 // (ttp_race.h): it answers in ORDERED EFFECT LISTS and `perform` below walks
 // them — the order is the contract, so nothing here may reorder or skip.
 const {
@@ -170,6 +188,11 @@ const {
   maxPlayers: MAX_PLAYERS, fieldSize: FIELD_SIZE, carModels: CAR_MODELS, carColors: CAR_COLORS,
   carNames: window.CAR_NAMES || [], carStatsRows: CAR_MODELS.map((_, i) => carStats(i)),
   totalLaps: raceLaps
+}).catch(error => {
+  // A failed module import is cached for the lifetime of this document.
+  // Stop module evaluation here. Reload starts with a fresh entry point.
+  showBootFailure(error);
+  throw error;
 });
 // Temporary playtest opt-in, including on the real party display.
 if (params.get('driftboost') === '1') _nativeSim.enableDriftBoost();
@@ -221,10 +244,7 @@ let track = built.get(selectedTrackId || TRACK_LIST[0].id);
 // Still FATAL on failure — there is no second renderer — it just fails through
 // scenePromise instead of by aborting module evaluation.
 const scene = new Stage(el('scene'), CAR_COLORS, displayParams);
-const sceneBooted = scene.boot(renderAssets).catch((e) => {
-  console.error('[display] renderer boot failed — nothing will draw', e);
-  throw e;
-});
+const sceneBooted = scene.boot(renderAssets);
 const biome = displayParams.get('biome');
 if (_biomes.has(biome)) scene.biomeOverride = biome;
 if (scenario === 'assets') scene.showcase(true);
@@ -256,8 +276,16 @@ const scenePromise = sceneBooted.then(async () => {
     await refreshLobbyDemo();
     await scene.setTrack(initialTrack);
   } while (initialTrack !== track); // a phone may pick a track during the build
+  if (!scene.display.built) throw new Error('The first track could not be built');
   sceneReady = true;
   if (currentScreen !== 'welcome') scene.start();
+});
+scenePromise.catch(error => {
+  scene.setSuspended(true);
+  wakeLock.disable();
+  net.shutdown();
+  el('link-overlay').classList.add('hidden');
+  showBootFailure(error);
 });
 
 if (!isPreview) {
@@ -516,7 +544,7 @@ if (!isPreview) {
 sceneBooted.then(() => {
   scene.display.scaleHalfRate(halfRate);
   if (halfRate) net.syncState();
-}).catch(() => {});   // a failed boot is already reported where sceneBooted is made
+}).catch(() => {});   // scenePromise handles renderer failures
 function setHalfRate(on) {
   if (halfRate === on) return;   // no change — don't republish the snapshot
   halfRate = on;

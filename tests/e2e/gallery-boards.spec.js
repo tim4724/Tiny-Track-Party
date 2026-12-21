@@ -130,8 +130,11 @@ test('gallery results board: plain finishes plus the joining row, beside the win
   await expect(racers.first().locator('.res-name')).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
   await expect(racers.first().locator('.res-time')).toHaveCSS('color', 'rgb(18, 37, 72)');
   await expect(page.locator('#results-list li.is-joining')).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
-  const positions = await page.locator('#results-list li').evaluateAll(rows =>
-    rows.map(row => row.getBoundingClientRect().toJSON()));
+  const positions = await page.locator('#results-list li').evaluateAll(async rows => {
+    // The staggered entrance rotates and scales each row independently.
+    await Promise.all(rows.flatMap(row => row.getAnimations().map(a => a.finished)));
+    return rows.map(row => row.getBoundingClientRect().toJSON());
+  });
   expect(new Set(positions.map(r => r.left)).size).toBe(1);
   expect(positions.at(-1).bottom).toBeLessThanOrEqual(page.viewportSize().height);
   await expect(page.locator('#results-feature .car-model')).toBeVisible();

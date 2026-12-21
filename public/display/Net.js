@@ -309,6 +309,7 @@ export class DisplayNet extends GameNet {
 
   async start() {
     await this._fetchBaseUrl();
+    if (this._shutdown) return; // the renderer may have failed during the lookup
     this._restoreRoom();
     this._connect();
   }
@@ -566,7 +567,9 @@ export class DisplayNet extends GameNet {
   // room outlives us and the sessionStorage rejoin (ROOM_KEY above) turns the
   // next load into a party-regathering crash recovery instead.
   shutdown() {
+    this._shutdown = true;
     this._stopTimers();
+    if (this.fastlane) this.fastlane.closeAll();
     if (!this.party) return; // test/gallery/solo surfaces never opened the relay
     this.party.closeRoom();
     this.party.close();

@@ -86,6 +86,9 @@ test('three-player dividers keep the same thickness across the map', async ({ pa
   await page.goto('/?scenario=racing&track=tidepool&players=3&dpr=0.75');
   const panel = page.locator('.race-spare');
   await expect(panel).toBeVisible({ timeout: 20000 });
+  // The overlay is visible before the scene's entrance fade has finished.
+  // A fast GPU can otherwise capture the black divider composited on white.
+  await expect(page.locator('#scene')).toHaveCSS('opacity', '1');
   for (const [width, height] of [[1280, 720], [1600, 640]]) {
     await page.setViewportSize({ width, height });
     await expect(panel).toHaveCSS('height', height / 2 + 'px');
@@ -118,6 +121,7 @@ test('three-player dividers keep the same thickness across the map', async ({ pa
 
 test('resizing a held countdown keeps each signal above its driver', async ({ page }) => {
   await page.goto('/?scenario=countdown&players=4&track=powder');
+  await page.waitForFunction(() => window.__scene?.cars.size && window.__scene.sceneBuilt());
   const lights = page.locator('.cd-steps');
   await expect(lights).toHaveCount(4);
   await page.setViewportSize({ width: 960, height: 600 });
