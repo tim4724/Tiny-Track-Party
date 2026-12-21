@@ -14,6 +14,7 @@ import { ControllerNet } from './Net.js';
 import { TiltInput } from './TiltInput.js';
 import { Haptics } from './Haptics.js';
 import { buildCarPicker } from '../shared/carPicker.js';
+import { setCarSpinActive } from '../shared/carThumbs.js';
 import { buildModePicker } from '../shared/trackPicker.js';
 import { unpackSchematic } from '../shared/schematicCodec.js';
 import { setDriverArt, applyLatencyChip, renderReadyFoot, NEXT_RACE_NOTE } from './ui.js';
@@ -60,6 +61,7 @@ function show(name) {
   if (name !== prev) closeLeaveCupPopup();
   if (name !== 'results') closeFeedback();
   for (const k of Object.keys(screens)) screens[k].classList.toggle('hidden', k !== name);
+  if (name === 'lobby' || prev === 'lobby') syncCarSpin();
   // Push history only when stepping UP a level (name → lobby). Same-level and
   // back transitions don't push. Back restores this entry when it dismisses a
   // dialog, otherwise it takes the player back to the name screen.
@@ -565,10 +567,16 @@ function renderLobbyFoot() {
 // below). Both steps come through here, so the buzz and the transition live
 // here too rather than at the call sites — the forward step used to buzz and
 // the back chip didn't, which is exactly the drift a shared path prevents.
+function syncCarSpin() {
+  setCarSpinActive(currentScreen === 'lobby' && lobbyTab === 'car' && !document.hidden);
+}
+document.addEventListener('visibilitychange', syncCarSpin);
+
 function setLobbyPage(tab) {
   if (tab === lobbyTab) return;
   lobbyTab = tab;
   renderLobby();
+  syncCarSpin();
   // Without a page change to explain it, the corner's label simply mutates
   // under the thumb that pressed it. The content fades; the button itself
   // deliberately does NOT move, animate or fade — it is the fixed point the

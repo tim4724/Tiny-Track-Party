@@ -339,10 +339,11 @@ display's own link — told to `Stage.setCovered` by whoever performs the effect
 that raises it, never read off the CSS. The frost shows the canvas's last drawn
 frame, which the compositor keeps while nothing is submitted, so that frame has
 to be the settled one: the board keeps drawing while a held field's chase rig
-closes on the parked car, then idles. Cup intermissions are opaque. After
-the tally and button animation finish, the display saves the outgoing frame
-and prepares the next circuit. The finished session keeps coasting, detached
-from the renderer. The next launch consumes that build and checks the roster.
+closes on the parked car, then idles. All results boards are opaque. The
+finished field coasts during the entrance fade, then the stage stops until
+the next launch or return to the lobby. The tally and network still run.
+At intermission the display saves the outgoing frame and prepares the next
+circuit. The next launch consumes that build and checks the roster.
 An early advance can start the build itself or reuse one still in progress.
 
 Captures run headless — a headed run opens a window on the user's screen.

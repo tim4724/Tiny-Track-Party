@@ -27,6 +27,25 @@ async function snapshot(page, { paused = false, host = 1, ready = false, otherNa
   }, { paused, host, ready, otherName });
 }
 
+test('the turntable stops behind the race and resumes on return to the car picker', async ({ page }) => {
+  const start = Date.now();
+  await page.clock.install({ time: start });
+  await page.clock.pauseAt(start + 60000);
+  await phone(page);
+  await snapshot(page);
+  const spin = page.locator('.car-opt--mine .carthumb__spin');
+  await expect(spin).toHaveCSS('background-image', /\.strip\.webp/);
+  const position = () => spin.evaluate(el => el.style.backgroundPosition);
+  await page.clock.runFor(250);
+  const angle = await position();
+  await snapshot(page, { paused: true });
+  await page.clock.runFor(1000);
+  expect(await position()).toBe(angle);
+  await snapshot(page);
+  await page.clock.runFor(125);
+  expect(await position()).not.toBe(angle);
+});
+
 test('connection loss dismisses End cup and Exit to start takes one tap', async ({ page }) => {
   await phone(page);
   await snapshot(page, { paused: true });

@@ -33,9 +33,23 @@ function spinAllowed() {
 // frame is read off the time (rounded, so a timer a hair early or late still
 // names the frame it was set for), so a late tick never slows the turn.
 const _spins = new Set();
+let _active = true;
 let _timer = 0;
 let _start = 0;
 let _frame = 0;
+
+// Hidden lobby tiles stay connected so the same selection can come back
+// after the race. Stop the timer too, including a sheet that decodes late.
+export function setCarSpinActive(active) {
+  if (active === _active) return;
+  _active = active;
+  clearTimeout(_timer);
+  _timer = 0;
+  if (active && _spins.size) {
+    _start = performance.now() - _frame * 1000 / SPIN_FPS;
+    _tick();
+  }
+}
 function _tick() {
   const t = performance.now();
   const n = Math.round(((t - _start) / 1000) * SPIN_FPS);
@@ -53,7 +67,7 @@ function registerSpin(el) {
   // frame away, and the cut from the still has to land on the shared angle.
   el.style.backgroundPosition = positions[_frame];
   _spins.add(el);
-  if (!_timer) _timer = setTimeout(_tick, 1000 / SPIN_FPS);
+  if (_active && !_timer) _timer = setTimeout(_tick, 1000 / SPIN_FPS);
 }
 
 // Take a thumb off the clock — called when a tile's render is retired. A layer

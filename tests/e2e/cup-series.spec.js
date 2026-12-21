@@ -163,6 +163,9 @@ test('a cup chains through all 4 races to the podium (host advancing early)', as
   await expect(page.locator('#results-list li', { hasText: 'Alice' }).locator('.car-model'))
     .toHaveAttribute('src', /vehicle-jeep(-right)?\.webp$/);
   await expect(alice.locator('#result-me .car-model')).toHaveAttribute('src', /vehicle-jeep\.webp$/);
+  // Unlike an intermission there is no next track to prepare. The opaque
+  // podium must still stop drawing the hidden race.
+  await page.waitForFunction(() => !window.__scene.isRunning());
 
   // The finished GP BANKED: the persist-progression effect wrote the engine's
   // record to localStorage. Both humans out-finish the fast-forwarded AI in
@@ -178,6 +181,7 @@ test('a cup chains through all 4 races to the podium (host advancing early)', as
   expect(await page.evaluate(() => ({ series: window.__series(), track: window.__net.trackId, mode: window.__net.mode })))
     .toEqual({ series: null, track: BEACH[0], mode: 'cup' });
   await expect(alice.locator(visible('#lobby'))).toBeVisible();
+  await page.waitForFunction(() => window.__scene.isRunning());
 
   // …and the couch SEES the bank: the shelf's Beach row wears the won cup's
   // three stars, the locked Playroom's unlock count moved to 3 of its 6, the

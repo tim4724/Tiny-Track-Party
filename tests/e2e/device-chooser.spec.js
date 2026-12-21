@@ -8,8 +8,10 @@ test('phone-sized visit gets the chooser and defers the engine boot', async ({ b
   const ctx = await browser.newContext({ viewport: { width: 390, height: 844 } });
   const page = await ctx.newPage();
   const engineFetches = [];
+  const photos = [];
   page.on('request', (request) => {
     const { pathname } = new URL(request.url());
+    if (pathname === '/assets/pit-pass/riptide.webp') photos.push(pathname);
     if (/\/engine\/[^/]+\/.*\.(mjs|wasm|filamat)$/.test(pathname)) engineFetches.push(pathname);
   });
   await page.goto('/');
@@ -26,12 +28,14 @@ test('phone-sized visit gets the chooser and defers the engine boot', async ({ b
   await page.waitForFunction(() => window.__deviceChoicePending === true);
   expect(await page.evaluate(() => typeof window.__net)).toBe('undefined');
   expect(engineFetches).toEqual([]);
+  expect(photos).toHaveLength(0);
 
   // Committing to the big screen creates the room and dismisses the chooser.
   await page.click('#device-continue');
   await page.waitForFunction(() => window.__net && window.__net.roomCode, null, { timeout: 20000 });
   expect(engineFetches.some((url) => url.endsWith('/ttp_runtime.mjs'))).toBe(true);
   await page.waitForSelector('#device-choice', { state: 'hidden' });
+  await expect.poll(() => photos.length).toBe(1);
 });
 
 test('the whole chooser fits in portrait and landscape, including with browser chrome', async ({ page }) => {

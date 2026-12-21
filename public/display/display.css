@@ -902,6 +902,8 @@ html.chrome-idle #corner-btns { opacity: 0; pointer-events: none; }
 
 @media (max-width: 700px), (max-height: 500px) {
   html:not(.device-choice-dismissed) #device-choice { display: flex; }
+  /* Neither the welcome photo nor the lobby backdrop is visible yet. */
+  html:not(.device-choice-dismissed) .pit-pass { --photo: none; }
   /* Keep the underlying New Game and Trailer buttons out of the tab order. */
   html:not(.device-choice-dismissed) #welcome { visibility:hidden; }
 }

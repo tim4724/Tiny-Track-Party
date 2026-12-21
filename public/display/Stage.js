@@ -1360,8 +1360,8 @@ export class Stage {
 
   // ---- loop -------------------------------------------------------------------
 
-  // A prepared stage can build tracks and resize its buffer while the welcome
-  // board is up. Suppress the one-shot repaints those operations usually request.
+  // The welcome and results boards can hide builds and resizes. Suppress
+  // the one-shot repaints those operations usually request until reveal.
   setSuspended(on) {
     this._suspended = on;
     if (on) {

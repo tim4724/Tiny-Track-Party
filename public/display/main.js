@@ -978,7 +978,7 @@ function perform(effects) {
 const RACE_PERFORMERS = {
   'stop-lobby-demo': () => lobbyDemo.stop(),
   'show-screen': (e) => show(e.screen),
-  'hide-results': () => hideResults(),
+  'hide-results': dismissResults,
   'set-race-flags': (e) => {
     paused = e.paused; autoPaused = e.autoPaused; raceEnded = e.raceEnded;
   },
@@ -1256,7 +1256,7 @@ function endFlourish() {
 function clearSeriesTimers() {
   // Returning to the lobby skips the next launch's hide-results effect.
   // Stop the reveal now so it cannot prepare a track over the lobby demo.
-  hideResults();
+  dismissResults();
   clearTimeout(seriesTimer); seriesTimer = null;
   clearTimeout(resultsTimer); resultsTimer = null;
   flourishing = false;
@@ -1321,9 +1321,17 @@ function intermissionMs() { return window.__intermissionMs || flow.intermissionM
 // A null answer is NO board out, and that is no overlay rather than a blank
 // one — which is the whole reason the live form answers null instead of an
 // empty board.
+function dismissResults() {
+  if (!el('results').classList.contains('hidden')) {
+    scene.setSuspended(false);
+    scene.start();
+  }
+  hideResults();
+}
+
 function showResults() {
   const view = ui.resultsViewLive(net.flow.handle, { intermissionMs: intermissionMs() });
-  if (!view) return hideResults();
+  if (!view) return dismissResults();
   // Phones already have the race result. The model accepts the settled
   // stamp only on the last race, when the display reveals the cup winner.
   // Republish then so every phone switches to the cup at the same time.
@@ -1335,6 +1343,17 @@ function showResults() {
     if (ui.settleStandings(net.flow.handle)) net.syncState();
     if (view.intermission) prepareUnderResults(scene, built.get(nextTrackId));
   }, { cars: scene.cars, track, cup, nextTrackId, remainingMs: () => seriesDeadline - Date.now() });
+
+  // Coast through the actual entrance fade. Once the board is opaque there
+  // is no need to tick either the finished field or WebGL. The tally, next
+  // track preparation and network all have their own clocks.
+  const board = el('results');
+  const idle = () => {
+    if (raceEnded && !board.classList.contains('hidden')) scene.setSuspended(true);
+  };
+  const fade = board.getAnimations().find(a => a.animationName === 'results-fade');
+  if (fade) fade.finished.then(idle, idle); // motion settings may cancel a running fade
+  else idle();
 }
 
 function returnToLobby() {
