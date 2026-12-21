@@ -14,14 +14,14 @@
     "avalanche-avalanche-debris-lobe-trackside-6ba218bf",
     "gulch-rocket-trackside-d287f538",
     "flurry-flurry-farm-rear-efd8818e",
-    "cloverleaf-rocket-raised-4d8e84d6",
+    "cloverleaf-rocket",
     "crag-loading-chute-head-on-d1583e8d",
     "flurry-lake-hamlet-head-on-7f647b67",
     "gauntlet-cannon-battery-head-on-6bc62641",
     "gulch-boomtown-north-trackside-e539fbfa",
     "gulch-race-rear-1e3a5fb9",
     "sidewinder-oil-field-head-on-0f3cc420",
-    "gauntlet-start-trackside-8b58d858",
+    "gauntlet-launch",
     "skysnake-snake-jaws-rear-e9805887",
     "helix-race-lobby-b9e8a3e7",
     "tangle-monster-trackside-c3a4fdf1",
@@ -32,7 +32,8 @@
     "tangle-dash",
     "crag-descent",
     "skysnake-grid",
-    "riptide-four-way"
+    "riptide-four-way",
+    "riptide-monster"
   ],
   "screenshots": [
     {
@@ -103,7 +104,7 @@
     {
       "id": "tangle-rocket-chase-18d9b3f6",
       "title": "Rocket launch",
-      "subtitle": "Tangle · Chase"
+      "subtitle": "Tangle · Raised trackside"
     },
     {
       "id": "glacier-race-split-028ee6e8",
@@ -113,7 +114,7 @@
     {
       "id": "village-street-36305c64",
       "title": "Through the toy village",
-      "subtitle": "Ribbon · Landmark camera"
+      "subtitle": "Ribbon · Front three-quarter"
     },
     {
       "id": "crag-race-split-e7e72ab3",
@@ -123,7 +124,7 @@
     {
       "id": "wash-start-follow-13da2e80",
       "title": "Grid launch",
-      "subtitle": "Wash · Follow the leaders"
+      "subtitle": "Wash · Front three-quarter"
     },
     {
       "id": "pretzel-summer-camp-raised-1d25f458",
@@ -182,11 +183,9 @@
       "generatorVersion": 4
     },
     {
-      "id": "cloverleaf-rocket-raised-4d8e84d6",
+      "id": "cloverleaf-rocket",
       "title": "Rocket launch",
-      "subtitle": "Cloverleaf · Raised trackside",
-      "subject": "rocket",
-      "generatorVersion": 4
+      "subtitle": "Cloverleaf"
     },
     {
       "id": "crag-loading-chute-head-on-d1583e8d",
@@ -238,16 +237,14 @@
       "generatorVersion": 4
     },
     {
-      "id": "gauntlet-start-trackside-8b58d858",
-      "title": "Grid launch",
-      "subtitle": "Gauntlet · Low trackside",
-      "subject": "start",
-      "generatorVersion": 4
+      "id": "gauntlet-launch",
+      "title": "Off the starting grid",
+      "subtitle": "Gauntlet"
     },
     {
       "id": "skysnake-snake-jaws-rear-e9805887",
       "title": "Racing past the snake jaws",
-      "subtitle": "Skysnake · Rear three-quarter",
+      "subtitle": "Skysnake",
       "subject": "snake-jaws",
       "generatorVersion": 4
     },
@@ -318,6 +315,11 @@
       "id": "riptide-four-way",
       "title": "Four phones, one screen",
       "subtitle": "Riptide · Four-way split screen"
+    },
+    {
+      "id": "riptide-monster",
+      "title": "Monster truck",
+      "subtitle": "Riptide"
     }
   ]
 }

@@ -38,19 +38,19 @@
     },
     {
       "id": "countdown",
-      "source": "gauntlet-start-trackside-8b58d858",
+      "source": "gauntlet-launch",
       "context": "Race start",
       "title": "Off the starting grid"
     },
     {
       "id": "monster",
-      "source": "monster-grow",
+      "source": "riptide-monster",
       "context": "Items",
       "title": "Monster truck"
     },
     {
       "id": "rocket",
-      "source": "cloverleaf-rocket-raised-4d8e84d6",
+      "source": "cloverleaf-rocket",
       "context": "Items",
       "title": "Rocket launch"
     }

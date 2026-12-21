@@ -16,12 +16,20 @@ const portrait = (id, track, frame, driver, side, wide = false) => ({
   fov: wide ? 39 : 41
 });
 
+const itemShot = (id, track, item, after, camera) => ({
+  id, key: 'racing', params: { track, players: 1, detail: 'full', seed: 1, hud: 0, item },
+  moment: { event: { type: 'item_use', item, after } }, driver: 0, ...camera
+});
+
 const scenes = [
   portrait('cove-sprint', 'cove', 213, 'ai-1', 1, true),
   portrait('flurry-curve', 'flurry', 338, 'ai-1', -1),
   portrait('tangle-dash', 'tangle', 1060, 0, -1),
   portrait('crag-descent', 'crag', 555, 0, -1),
   portrait('skysnake-grid', 'skysnake', 129, 'ai-2', -1),
+  { ...portrait('gauntlet-launch', 'gauntlet', 110, 'ai-0', 1), eye: [1.6, .9, .75], aim: [-.6, .35, .3], fov: 44 },
+  itemShot('riptide-monster', 'riptide', 'monster', 60, { side: -1, eye: [2, 1.4, .35], aim: [-.3, .35, .5], fov: 46 }),
+  itemShot('cloverleaf-rocket', 'cloverleaf', 'rocket', 7, { side: -1, eye: [-.6, 1.9, .7], aim: [.75, -.1, .35], fov: 42 }),
   CANDIDATES.find(s => s.id === APP_CLIP_BANNER.scene)
 ];
 

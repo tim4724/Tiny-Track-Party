@@ -202,9 +202,9 @@ export const SHELF_FRAMES = [
   { id: 'cup-canyon', source: 'crag-descent', context: 'Grand Prix', title: 'Canyon Cup' },
   { id: 'cup-playroom', source: 'skysnake-grid', context: 'Grand Prix', title: 'Playroom Cup' },
   { id: 'split', source: 'riptide-four-way', context: 'Up to four players', title: 'Four phones, one screen' },
-  { id: 'countdown', source: 'gauntlet-start-trackside-8b58d858', context: 'Race start', title: 'Off the starting grid' },
-  { id: 'monster', source: 'monster-grow', context: 'Items', title: 'Monster truck' },
-  { id: 'rocket', source: 'cloverleaf-rocket-raised-4d8e84d6', context: 'Items', title: 'Rocket launch' }
+  { id: 'countdown', source: 'gauntlet-launch', context: 'Race start', title: 'Off the starting grid' },
+  { id: 'monster', source: 'riptide-monster', context: 'Items', title: 'Monster truck' },
+  { id: 'rocket', source: 'cloverleaf-rocket', context: 'Items', title: 'Rocket launch' }
 ];
 
 export const STATIC_SHELF = { from: 'cup-beach', cropCenterY: 0.68 };
