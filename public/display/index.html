@@ -38,17 +38,10 @@
   <link rel="stylesheet" href="/shared/theme.css?v=__APP_V__" />
   <link rel="stylesheet" href="/display/display.css?v=__APP_V__" />
 
-  <!-- Transport + shared contract: classic scripts set window globals BEFORE
-       the deferred module entry runs. `defer` keeps that order (deferred
-       classic and module scripts run in document order once parsing ends)
-       without blocking the parser, so the landing's picture is found and
-       painted without waiting on three script round trips. -->
+  <!-- Load these globals before main.js without blocking the landing image.
+       NativePartyConnection owns the socket. NativePartyFastlane still
+       inherits the WebRTC handshake from the shared kit. -->
   <script defer src="/shared/protocol.js?v=__APP_V__"></script>
-  <!-- PartyConnection + PartyFastlane survive the native port: they own the
-       WebSocket and the WebRTC handshake (which wasm cannot), and the native
-       fastlane SUBCLASSES PartyFastlane to inherit that handshake. RoomFlow.js is
-       gone — the room state machine is C++ now (NativeRoomFlow). -->
-  <script defer src="/partyplug/PartyConnection.js?v=__APP_V__"></script>
   <script defer src="/partyplug/PartyFastlane.js?v=__APP_V__"></script>
 </head>
 <body class="pit-pass">

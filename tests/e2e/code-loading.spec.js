@@ -31,12 +31,17 @@ async function bootBoth(browser, baseURL) {
   };
   const display = await open({});
   await openDisplay(display);
+  // The host uses NativePartyConnection. Only a phone needs the kit's socket.
+  const kitSocket = /^\/partyplug\/PartyConnection\./;
+  expect(code.filter((p) => kitSocket.test(p))).toEqual([]);
+  expectLoaded(code, [/^\/partyplug\/PartyFastlane\./]);
   const roomCode = await display.evaluate(() => window.__net.roomCode);
   const phone = await open({ viewport: { width: 844, height: 390 } });
   await phone.goto(`/${roomCode}`);
   await phone.fill('#name-input', 'Alice');
   await phone.click('#join-btn');
   await phone.waitForSelector('#name.hidden', { state: 'attached', timeout: 15000 });
+  expectLoaded(code, [kitSocket]);
   return code;
 }
 

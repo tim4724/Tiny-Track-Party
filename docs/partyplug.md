@@ -14,9 +14,10 @@ a local edit, an added file and a missing one all fail it.
 
 ## What this game uses of it
 
-Both apps load only `PartyConnection.js` and `PartyFastlane.js`, and those are
-the only kit files `server/site.js` serves. The rest comes along so the folder
-stays identical:
+The phone loads `PartyConnection.js` and `PartyFastlane.js`. The display uses
+`NativePartyConnection` for the relay and loads only `PartyFastlane.js` for the
+WebRTC handshake. These two scripts are the only kit files `server/site.js`
+serves. The rest stays in the folder to keep the upstream copy intact.
 
 - `RoomFlow.*` is upstream's JS room state machine. Ours is C++
   (`native/libttp-party/ttp/room_flow.h`, adapter

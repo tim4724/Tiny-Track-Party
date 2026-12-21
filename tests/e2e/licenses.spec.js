@@ -25,6 +25,10 @@ test('the welcome board footer leads to a licenses page that renders its credits
 
   await foot.locator('a[href="/licenses.html"]').click();
   await page.waitForURL('**/licenses.html');
+  await page.evaluate(() => document.fonts.ready);
+  const fonts = await page.evaluate(() => performance.getEntriesByType('resource')
+    .map((r) => new URL(r.name).pathname).filter((p) => p.endsWith('.woff2')));
+  expect(fonts).toEqual(['/assets/fonts/nunito-variable.woff2']);
 
   // One card per type, in SECTION_ORDER, and the CC-BY line CC-BY itself
   // demands sits in the section holding the music.

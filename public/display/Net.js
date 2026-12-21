@@ -2,10 +2,8 @@
 // controller<->display message protocol. The display is slot 0 and authoritative.
 // Game logic/rendering live elsewhere; this module is transport + lobby only.
 //
-// Reads partyplug + protocol globals set by the classic <script> tags that load
-// before this module (PartyConnection, RELAY_URL, LIVENESS). The room state
-// machine is NOT a global any more: it arrives as opts.RoomFlowImpl. Room state
-// is owned by the RoomFlow machine (see the `roomState` getter).
+// protocol.js supplies RELAY_URL and LIVENESS. bootEngine injects the native
+// room, socket and fastlane adapters after the engine has initialized.
 import { GameNet } from '../shared/GameNet.js';
 // The SESSION CHOREOGRAPHY is C++ (ttp_net.h over libttp-party). Every inbound
 // trigger — a relay protocol frame, a peer message, the socket closing, the
@@ -25,7 +23,7 @@ import * as session from './NativeSessionModel.js';
 import { pinUrl } from './NativePartyConnection.js';
 import { buildQRMatrix } from '../shared/qr.js';
 
-const { PartyConnection, RELAY_URL, LIVENESS } = window;
+const { RELAY_URL, LIVENESS } = window;
 
 // Presence windows. The manifest numbers this shell still SPENDS itself: the
 // abandoned-race grace feeds RoomFlow at construction, and the tick rate arms
@@ -265,18 +263,11 @@ export class DisplayNet extends GameNet {
     // needs one. This constructor only seeds the initial state — a default
     // track preselects mode 'track' — and stamps whether a bag is wired.
 
-    // The room state machine — NativeRoomFlow (C++ decisions, kit surface),
-    // injected so this module stays transport-focused.
-    // Required: the room state machine is native (NativeRoomFlow) and there is no
-    // JS RoomFlow left to fall back to, so a missing impl is a wiring bug, not a
-    // mode. Fail at construction rather than at the first roster change.
+    // Both adapters are required even when WebRTC is unavailable.
     if (!opts.RoomFlowImpl) throw new Error('DisplayNet: opts.RoomFlowImpl is required');
+    if (!opts.PartyConnectionImpl) throw new Error('DisplayNet: opts.PartyConnectionImpl is required');
     this._RoomFlowImpl = opts.RoomFlowImpl;
-    // Same injection for the relay connection and the fastlane netcode: absent,
-    // both are the kit's classes (see GameNet._initFastlane for the latter).
-    // PartyConnection (the JS socket owner) survives, but the native adapter is
-    // what the display uses; keep the kit class as the documented default.
-    this._PartyConnectionImpl = opts.PartyConnectionImpl || PartyConnection;
+    this._PartyConnectionImpl = opts.PartyConnectionImpl;
     if (opts.FastlaneImpl) this.FastlaneImpl = opts.FastlaneImpl;
     // The grace window and nothing else. Leaving RoomFlow's expiry unset leaves
     // it at Infinity, which is how "the relay decides who is connected" is
