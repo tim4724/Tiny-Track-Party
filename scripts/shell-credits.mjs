@@ -66,6 +66,17 @@ export const SHARED_NOTICES = {
   'meshoptimizer-LICENSE.txt': 'public/assets/licenses/meshoptimizer-LICENSE.txt',
 };
 
+// What the prebuilt libwebrtc carries inside it. Here, not in a shell's own list,
+// because every packaged app embeds a build of the same WebRTC version; the
+// library itself is each shell's credit, since the distributions differ.
+const WEBRTC_LIBRARIES = {
+  section: 'Software',
+  title: 'Libraries bundled with WebRTC (BoringSSL, Opus, libvpx and more)',
+  license: 'Mixed permissive',
+  url: 'https://webrtc.googlesource.com/src',
+  notice: 'webrtc-third-party-LICENSES.txt',
+};
+
 /// The privacy and imprint pages, read out of the display's legal footer so a TV
 /// cannot link somewhere the web does not. Both are paperballoon.games pages (legal
 /// is central for every game on the launcher), which is exactly why a TV shows
@@ -83,9 +94,10 @@ export function legalLinks() {
 }
 
 /// The list one shell's board renders: the shared credits minus what only the
-/// browser ships, plus [platformOnly] — this package's own third-party code —
-/// grouped as the web page groups them. Each entry keeps its section's position
-/// in the shared order, and within a section the shared data's own order.
+/// browser ships, plus [WEBRTC_LIBRARIES] and [platformOnly] — this package's
+/// own third-party code — grouped as the web page groups them. Each entry keeps
+/// its section's position in the shared order, and within a section the shared
+/// data's own order.
 export function entries(platformOnly) {
   const groups = creditsFor(TRACK_MUSIC);
   for (const prefix of WEB_ONLY) {
@@ -98,7 +110,7 @@ export function entries(platformOnly) {
     // A credit with no license covers no shipped file (credits.js): a board's
     // row opens a text, and that one has none to open.
     const kept = group.entries.filter((e) => e.license && !WEB_ONLY.some((p) => e.title.startsWith(p)));
-    const mine = platformOnly.filter((e) => e.section === group.section);
+    const mine = [WEBRTC_LIBRARIES, ...platformOnly].filter((e) => e.section === group.section);
     for (const e of [...kept, ...mine]) {
       out.push({
         section: group.section,
@@ -108,7 +120,9 @@ export function entries(platformOnly) {
         // that may not be there.
         author: e.author ?? '',
         license: e.license,
-        licenseURL: licenseInfo(e.license).url,
+        // A bundle's licence id has no text of its own (credits.js), so its
+        // address is the work's.
+        licenseURL: e.license === 'Mixed permissive' ? e.url : licenseInfo(e.license).url,
         url: e.url,
         // WHAT THE ROW OPENS, as a file name in the bundle, and every row has
         // one. The notice where this build ships one — credits.js spells a
@@ -143,7 +157,12 @@ export function texts(list, platformNotices) {
   const wanted = new Set(list.map((e) => e.text));
   const byName = Object.fromEntries(
     Object.values(LICENSE_TEXTS).map((rel) => [path.basename(rel), rel]));
-  const map = { ...SHARED_NOTICES, ...byName, ...platformNotices };
+  const map = {
+    ...SHARED_NOTICES,
+    ...byName,
+    [WEBRTC_LIBRARIES.notice]: `shells/licenses/${WEBRTC_LIBRARIES.notice}`,
+    ...platformNotices,
+  };
   const out = {};
   for (const name of wanted) {
     if (!map[name]) throw new Error(`no source for '${name}' — add it to SHARED_NOTICES`);

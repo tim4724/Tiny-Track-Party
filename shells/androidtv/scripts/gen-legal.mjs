@@ -42,18 +42,18 @@ export const { WEB_ONLY, SHARED_NOTICES, legalLinks } = shared;
 
 // The APK's own third-party code, which no web page credits because the browser
 // provides all of it: a socket, a QR encoder, a widget toolkit and a standard
-// library. Every one of them is Apache-2.0 and every one is REDISTRIBUTED — it
-// is inside the .apk a viewer installs, unlike the Android framework itself,
-// which is the device's.
+// library. Every one of them is REDISTRIBUTED — it is inside the .apk a viewer
+// installs, unlike the Android framework itself, which is the device's.
 //
-// `covers` is the Gradle coordinate PREFIX each credit accounts for, and it is
-// what stops this list going stale: `tests/androidtv-legal.test.js` fails on a
-// declared dependency that no credit covers. Kotlin's standard library is the
-// one entry with no declaration to match — AGP puts it on the classpath itself —
-// which is exactly why it is the one that would otherwise be forgotten.
+// `covers` is the Gradle coordinate PREFIX each credit accounts for, and `files`
+// the assets and native libraries it puts in the APK that this tree does not
+// stage. They are what stops this list going stale:
+// `tests/androidtv-legal.test.js` fails on a declared dependency no credit
+// covers, and check-apk-credits.mjs, which CI runs on the built APK, on a
+// transitive one or on a file.
 //
 // `notice` names a file under shells/androidtv/licenses — see the SOURCES.md
-// there for provenance, and for why three texts cover four credits.
+// there for provenance, and for why there are fewer texts than credits.
 export const ANDROID_ONLY = [
   {
     section: 'Software',
@@ -63,6 +63,29 @@ export const ANDROID_ONLY = [
     url: 'https://square.github.io/okhttp/',
     covers: ['com.squareup.okhttp3:', 'com.squareup.okio:'],
     notice: 'apache-2.0-LICENSE.txt',
+  },
+  {
+    section: 'Software',
+    // OkHttp's AAR carries the list as an asset. MPL-2.0 §3.2 also wants the
+    // reader told where the source is, and a board row shows no url: hence the
+    // address in the title.
+    title: 'Public Suffix List (publicsuffix.org, in OkHttp)',
+    author: 'Mozilla and contributors',
+    license: 'MPL-2.0',
+    url: 'https://publicsuffix.org/list/',
+    covers: ['com.squareup.okhttp3:'],
+    files: ['assets/PublicSuffixDatabase.list'],
+    notice: 'mpl-2.0-LICENSE.txt',
+  },
+  {
+    section: 'Software',
+    // Compiled into OkHttp's classes, so no file in the APK shows it.
+    title: 'Unicode IDNA mapping table (in OkHttp)',
+    author: 'Unicode, Inc.',
+    license: 'Unicode-3.0',
+    url: 'https://www.unicode.org/reports/tr46/',
+    covers: ['com.squareup.okhttp3:'],
+    notice: 'unicode-3.0-LICENSE.txt',
   },
   {
     section: 'Software',
@@ -76,6 +99,7 @@ export const ANDROID_ONLY = [
     license: 'BSD-3-Clause',
     url: 'https://github.com/webrtc-sdk/android',
     covers: ['io.github.webrtc-sdk:'],
+    files: ['libjingle_peerconnection_so.so'],
     notice: 'webrtc-LICENSE.txt',
   },
   {
@@ -94,15 +118,25 @@ export const ANDROID_ONLY = [
     license: 'Apache-2.0',
     url: 'https://developer.android.com/jetpack/androidx',
     covers: ['androidx.'],
+    files: ['libandroidx.graphics.path.so'],
     notice: 'androidx-LICENSE.txt',
   },
   {
     section: 'Software',
-    title: 'Kotlin standard library',
+    title: 'Kotlin standard library, coroutines and serialization',
     author: 'JetBrains s.r.o. and contributors',
     license: 'Apache-2.0',
     url: 'https://github.com/JetBrains/kotlin',
-    covers: ['org.jetbrains.kotlin:'],
+    covers: ['org.jetbrains.kotlin:', 'org.jetbrains.kotlinx:', 'org.jetbrains:annotations'],
+    notice: 'apache-2.0-LICENSE.txt',
+  },
+  {
+    section: 'Software',
+    title: 'Guava ListenableFuture and JSpecify (used by AndroidX)',
+    author: 'The Guava and JSpecify authors',
+    license: 'Apache-2.0',
+    url: 'https://github.com/google/guava',
+    covers: ['com.google.guava:listenablefuture', 'org.jspecify:'],
     notice: 'apache-2.0-LICENSE.txt',
   },
 ];

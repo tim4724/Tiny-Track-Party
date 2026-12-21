@@ -285,6 +285,29 @@ test('the served upstream notices match the pinned checkouts they derive from', 
   }
 });
 
+// FILAMENT_EMBEDDED is a hand-made list, so read back what it is a list of: the
+// files in the sources we build that carry somebody else's copyright line.
+test('every third-party notice inside Filament\'s own sources is in the bundle', (t) => {
+  const filament = upstream.filamentCheckout();
+  if (!filament) { t.skip('the pinned Filament checkout is not on this machine'); return; }
+  // Khronos' API headers are declarations, and no platform here builds WebGPU.
+  const notOurs = /^libs\/blue(vk|gl)\/include\/|\/webgpu\//;
+  const found = new Set();
+  for (const root of ['filament/src', 'filament/include', 'filament/backend', 'libs', 'shaders/src']) {
+    for (const d of fs.readdirSync(path.join(filament.dir, root), { recursive: true, withFileTypes: true })) {
+      const file = path.join(d.parentPath, d.name);
+      const rel = path.relative(filament.dir, file);
+      if (!d.isFile() || notOurs.test(rel)) continue;
+      const lines = fs.readFileSync(file, 'utf8').match(/copyright *(\(c\)|©|\d{4}).*/gi) ?? [];
+      if (lines.some((l) => !/Android Open Source Project|Google/.test(l))) found.add(rel);
+    }
+  }
+  // Under the notice already bundled for the directory's own licence file.
+  for (const twin of ['fsr/ffx_fsr1.h', 'sgsr/sgsr1_shader_mobile.fs']) found.delete(`filament/src/materials/${twin}`);
+  assert.deepEqual([...found].sort(), upstream.FILAMENT_EMBEDDED.map((e) => e.file).sort(),
+    'FILAMENT_EMBEDDED in scripts/gen-upstream-licenses.mjs is not what the pinned sources hold');
+});
+
 // The QR encoder is VENDORED as source, so its license has no standalone
 // original in the tree to diff against — the notice is a comment inside the
 // file. Tie the two by their copyright line instead: re-vendoring a different
@@ -313,7 +336,8 @@ test('every served license text is intact', () => {
     'filament-LICENSE.txt': /Apache License[\s\S]*Version 2\.0, January 2004/,
     // The bundle holds every library the generator lists, in its order.
     'filament-third-party-LICENSES.txt': new RegExp(
-      upstream.FILAMENT_BUNDLED.map((lib) => `^${lib.dir}: `).join('[\\s\\S]*'), 'm'),
+      [...upstream.FILAMENT_BUNDLED.map((lib) => lib.dir), ...upstream.FILAMENT_EMBEDDED.map((e) => e.name)]
+        .map((name) => `^${name}: `).join('[\\s\\S]*'), 'm'),
     'emscripten-LICENSE.txt': /University of Illinois\/NCSA Open Source License/,
     'musl-COPYRIGHT.txt': /musl as a whole is licensed under the following standard MIT license/,
   };
