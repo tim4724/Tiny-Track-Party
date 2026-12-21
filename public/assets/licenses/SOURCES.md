@@ -12,7 +12,7 @@ linked from `/licenses.html` as an entry's `notice` (see `shared/credits.js`).
 | `meshoptimizer-LICENSE.txt` | the far-form simplifier in the renderer | `native/vendor/meshoptimizer/LICENSE` |
 | `qrcode-generator-LICENSE.txt` | the join-code QR encoder vendored at `shared/qrcode-generator.js` | the `LICENSE` of `kazuhikoarase/qrcode-generator` |
 | `filament-LICENSE.txt` | the renderer in the wasm | the `LICENSE` of the fork commit in `native/filament.pin` |
-| `filament-third-party-LICENSES.txt` | the third-party code Filament compiles into the engine: one text per library | `third_party/<lib>/LICENSE` in that same checkout, the set listed in `scripts/gen-upstream-licenses.mjs` |
+| `filament-third-party-LICENSES.txt` | the third-party code Filament compiles into the engine: one text per library | `third_party/<lib>/LICENSE` in that same checkout, plus the notices Filament keeps in its own sources (FSR1, SGSR, FXAA and others), the set listed in `scripts/gen-upstream-licenses.mjs` |
 | `emscripten-LICENSE.txt` | the wasm glue the toolchain emits | the `LICENSE` of the emsdk version pinned in `native/scripts/build-runtime-web.sh` |
 | `musl-COPYRIGHT.txt` | the C library Emscripten links into the wasm | `system/lib/libc/musl/COPYRIGHT` in that same emsdk |
 

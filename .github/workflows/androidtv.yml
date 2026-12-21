@@ -109,3 +109,7 @@ jobs:
       - name: Assemble release (no engine)
         working-directory: shells/androidtv
         run: ./gradlew assembleRelease -PttpNoEngine --console=plain
+      # On the built APK, because a dependency brings packages and files along
+      # that no build file here names.
+      - name: Everything third-party in the APK is credited
+        run: node shells/androidtv/scripts/check-apk-credits.mjs shells/androidtv/app/build/outputs/apk/release/*.apk

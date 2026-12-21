@@ -24,15 +24,16 @@ import { assetUrl } from './assetUrl.js';
 //                 that discharges this; a bare upstream link does not.
 //   courtesy    — CC0 asks for nothing; we credit anyway.
 // `url` is the canonical text of the license itself (not the project).
-// 'Mixed permissive' is the one id with no single text: it is the bundle of
-// MIT, Apache-2.0, BSD and zlib licences Filament compiles into the engine,
-// served as one notice, so its url is the directory those licences live in.
+// 'Mixed permissive' is the one id with no single text: it is a bundle of MIT,
+// Apache-2.0, BSD and zlib licences served as one notice (Filament's here, and
+// WebRTC's on the TVs), so its url is the directory Filament's live in.
 export const LICENSES = {
   'CC-BY 4.0':    { obligation: 'attribution', url: 'https://creativecommons.org/licenses/by/4.0/' },
   'SIL OFL 1.1':  { obligation: 'notice',      url: 'https://openfontlicense.org/open-font-license-official-text/' },
   'Apache-2.0':   { obligation: 'notice',      url: 'https://www.apache.org/licenses/LICENSE-2.0' },
   'MIT':          { obligation: 'notice',      url: 'https://opensource.org/license/mit' },
   'BSD-3-Clause': { obligation: 'notice',      url: 'https://opensource.org/license/bsd-3-clause' },
+  'MPL-2.0':      { obligation: 'notice',      url: 'https://www.mozilla.org/MPL/2.0/' },
   'Mixed permissive': { obligation: 'notice',  url: 'https://github.com/google/filament/tree/main/third_party' },
   'CC0 1.0':      { obligation: 'courtesy',    url: 'https://creativecommons.org/publicdomain/zero/1.0/' },
 };

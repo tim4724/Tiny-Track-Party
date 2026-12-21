@@ -313,7 +313,8 @@ test('every served license text is intact', () => {
     'filament-LICENSE.txt': /Apache License[\s\S]*Version 2\.0, January 2004/,
     // The bundle holds every library the generator lists, in its order.
     'filament-third-party-LICENSES.txt': new RegExp(
-      upstream.FILAMENT_BUNDLED.map((lib) => `^${lib.dir}: `).join('[\\s\\S]*'), 'm'),
+      [...upstream.FILAMENT_BUNDLED.map((lib) => lib.dir), ...upstream.FILAMENT_EMBEDDED.map((e) => e.name)]
+        .map((name) => `^${name}: `).join('[\\s\\S]*'), 'm'),
     'emscripten-LICENSE.txt': /University of Illinois\/NCSA Open Source License/,
     'musl-COPYRIGHT.txt': /musl as a whole is licensed under the following standard MIT license/,
   };

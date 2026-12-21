@@ -112,7 +112,8 @@ musl inside the wasm) has no path here and is undiscoverable by construction,
 so its notices are DERIVED instead: `scripts/gen-upstream-licenses.mjs` reads
 them out of the pinned checkouts, the web build runs it, and the same test
 diffs the served copies wherever the checkouts exist
-(`assets/licenses/SOURCES.md`).
+(`assets/licenses/SOURCES.md`). What only a TV app embeds is credited by its
+`gen-legal.mjs`, and WebRTC's own libraries by `scripts/gen-webrtc-licenses.mjs`.
 
 The page groups by TYPE, and `SECTION_ORDER` is the list of types there are —
 so an entry in a section missing from it would be dropped off the page in
