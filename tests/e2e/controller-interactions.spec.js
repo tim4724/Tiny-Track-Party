@@ -39,9 +39,8 @@ test('connection loss dismisses End cup and Exit to start takes one tap', async 
   await expect(page.locator('#conn')).toBeHidden();
 });
 
-test('an automatic reconnect preserves the feedback editor, draft and rating', async ({ page }) => {
-  await phone(page);
-  const results = () => page.evaluate(() => window.__net.onMessage({
+async function cupResults(page) {
+  await page.evaluate(() => window.__net.onMessage({
     type: window.MSG.LOBBY_UPDATE, roomState: window.ROOM_STATE.RESULTS, hostPeerIndex: 1,
     players: [{ peerIndex: 1, name: 'Ava', colorIndex: 2, carIndex: 0 }],
     standings: {
@@ -50,14 +49,68 @@ test('an automatic reconnect preserves the feedback editor, draft and rating', a
       order: [{ playerId: 1, name: 'Ava', finished: true, racePlace: 1, points: 52 }]
     }
   }));
-  await results();
+}
+
+test('feedback keeps keyboard focus through the editor, stats and dismissal', async ({ page }) => {
+  await phone(page);
+  await cupResults(page);
+  const face = page.locator('#result-ask-faces [data-value="1"]');
+  await face.press('Enter');
+  await expect(page.locator('#fb-faces [aria-checked=true]')).toBeFocused();
+  await page.keyboard.press('Shift+Tab');
+  await expect(page.locator('#feedback-overlay :focus')).toHaveCount(1);
+  await page.locator('[data-field="liked"]').press('Enter');
+  await expect(page.locator('#fb-input')).toBeFocused();
+  await page.keyboard.press('Escape');
+  await expect(page.locator('[data-field="liked"]')).toBeFocused();
+  await page.locator('#fb-whats').press('Enter');
+  await expect(page.locator('#fb-back')).toBeFocused();
+  await page.keyboard.press('Escape');
+  await expect(page.locator('#fb-whats')).toBeFocused();
+  await page.keyboard.press('Escape');
+  await expect(face).toBeFocused();
+});
+
+for (const [status, offline] of [[204, false], [503, false], [204, true]]) {
+  const via = offline ? 'after missing the lobby' : 'after a lobby visit';
+  test(`an old cup's delayed feedback response (${status}) leaves the new form alone ${via}`, async ({ page }) => {
+    await phone(page);
+    await cupResults(page);
+    await page.evaluate(() => {
+      const fetch = window.fetch;
+      window.fetch = (url, ...args) => String(url).endsWith('/api/feedback')
+        ? new Promise(resolve => { window.finishSubmission = status => resolve(new Response(null, { status })); })
+        : fetch(url, ...args);
+    });
+    await page.click('#result-ask-faces [data-value="1"]');
+    await page.click('#fb-send');
+    if (offline) await page.evaluate(() => window.__net.onStatus('reconnecting', { attempt: 1, max: 5 }));
+    else await snapshot(page);
+    await snapshot(page, { paused: true });
+    await cupResults(page);
+    await page.click('#result-ask-faces [data-value="4"]');
+    await page.evaluate(status => window.finishSubmission(status), status);
+    await expect(page.locator('#fb-faces [aria-checked=true]')).toHaveAttribute('data-value', '4');
+    await expect(page.locator('#fb-send')).toBeVisible();
+    await expect(page.locator('#fb-send')).toBeEnabled();
+    await expect(page.locator('#fb-error')).toBeEmpty();
+    expect(await page.evaluate(() => localStorage.getItem('tinytrack_feedback_sent'))).toBeNull();
+  });
+}
+
+test('an automatic reconnect preserves the feedback editor, draft and rating', async ({ page }) => {
+  await phone(page);
+  await cupResults(page);
   await page.click('#result-ask-faces [data-value="4"]');
   await page.click('[data-field="liked"]');
   await page.fill('#fb-input', 'The jumps');
   await page.evaluate(() => window.__net.onStatus('reconnecting', { attempt: 1, max: 5 }));
   await expect(page.locator('#conn')).toBeVisible();
-  await results();
+  await page.keyboard.press('Shift+Tab');
+  await expect(page.locator('#conn')).toBeFocused();
+  await cupResults(page);
   await expect(page.locator('#conn')).toBeHidden();
+  await expect(page.locator('#fb-input')).toBeFocused();
   await expect(page.locator('#fb-input')).toBeVisible();
   await expect(page.locator('#fb-input')).toHaveValue('The jumps');
   await page.click('#fb-done');
@@ -65,7 +118,9 @@ test('an automatic reconnect preserves the feedback editor, draft and rating', a
 
   await page.evaluate(() => window.__net.onStatus('lost'));
   await expect(page.locator('#feedback-overlay')).toBeHidden();
-  await page.click('#conn-leave');
+  await page.keyboard.press('Shift+Tab');
+  await expect(page.locator('#conn-leave')).toBeFocused();
+  await page.keyboard.press('Enter');
   await expect(page.locator('#name')).toBeVisible();
 });
 

@@ -14,7 +14,7 @@
 // anyone else, ttp_net_controller_action), and while a series runs it asks
 // first through the intermission's own confirm, because abandoning a series
 // loses its points.
-import { closeAnyModal, openLeaveCupPopup, closeLeaveCupPopup } from './modals.js';
+import { bindDriveMenu, closeAnyModal, openLeaveCupPopup, closeLeaveCupPopup, trapTab, restoreFocus } from './modals.js';
 import { inShell, canLeave } from './launcher.js';
 
 const { MSG } = window;
@@ -28,11 +28,14 @@ let _ctx = null;
 let _shown = false;
 let _askedAt = -Infinity;
 let _armTimer = 0;
+let _returnFocus = null;
 
 // ctx: { send(type), buzz(kind), leave(), isHost(), inSeries(), onToggle() }
 export function initPauseMenu(ctx) {
   _ctx = ctx;
-  el('pause-btn').addEventListener('click', () => {
+  const overlay = el('pause-overlay');
+  overlay.addEventListener('keydown', e => trapTab(overlay, e));
+  bindDriveMenu(el('pause-btn'), () => {
     _askedAt = performance.now();
     _ctx.buzz('tap');
     _ctx.send(MSG.PAUSE_GAME);
@@ -72,12 +75,19 @@ export function setPauseOverlay(on) {
   _askedAt = -Infinity;
   clearTimeout(_armTimer);
   overlay.classList.toggle('pause--arming', arming);
-  if (arming) _armTimer = setTimeout(() => overlay.classList.remove('pause--arming'), PAUSE_ARM_MS);
+  if (arming) _armTimer = setTimeout(() => {
+    overlay.classList.remove('pause--arming');
+    if (document.activeElement === overlay) restoreFocus(el('pause-continue'));
+  }, PAUSE_ARM_MS);
   // Pause is authoritative and must win the screen: if a popup is open when a
   // pause lands (both sit above the pause overlay), close it so the pause shows.
   // The leave-cup confirm this menu opens goes with the pause.
   if (on) closeAnyModal(); else closeLeaveCupPopup();
+  if (on) _returnFocus = document.activeElement;
   overlay.classList.toggle('hidden', !on);
+  el('drive-hud').toggleAttribute('inert', on);
   el('pause-btn').disabled = on;
+  if (on) restoreFocus(arming ? overlay : el('pause-continue'));
+  else { restoreFocus(_returnFocus); _returnFocus = null; }
   _ctx.onToggle();
 }

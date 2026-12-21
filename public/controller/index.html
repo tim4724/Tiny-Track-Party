@@ -204,8 +204,8 @@
          the middle one is the host's only: "End cup for everyone", behind a confirm
          while a series runs (pauseMenu.js). Leave game is THIS phone's exit,
          so the TV's own menu has no twin of it. -->
-    <div id="pause-overlay" class="hidden">
-      <div id="paused-car"></div><h2>Paused</h2>
+    <div id="pause-overlay" class="hidden" tabindex="-1" role="dialog" aria-modal="true" aria-labelledby="paused-title">
+      <div id="paused-car"></div><h2 id="paused-title">Paused</h2>
       <button id="pause-continue" class="btn btn--navy">Continue</button>
       <button id="pause-newgame" class="btn btn--ghost">New game</button>
       <button id="pause-leave" class="btn btn--danger">Leave game</button>
@@ -246,7 +246,7 @@
     <div id="result-ask" class="result-ask hidden" aria-live="polite">
       <span id="result-ask-label" class="result-ask__label">How much fun was that?</span>
       <div id="result-ask-faces" class="fb-faces" role="radiogroup" aria-labelledby="result-ask-label"></div>
-      <span id="result-ask-done" class="result-ask__done hidden"><span class="fb__mark"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span>Thanks for the feedback!</span>
+      <span id="result-ask-done" class="result-ask__done hidden" tabindex="-1"><span class="fb__mark"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span>Thanks for the feedback!</span>
     </div>
   </section>
 
@@ -322,7 +322,7 @@
     <div id="fb-whatsent" class="fb__pane hidden">
       <div class="fb__head">
         <button id="fb-back" class="icon-btn" type="button" aria-label="Back"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M15 5l-7 7 7 7"/></svg></button>
-        <h2 class="fb__title">Race stats</h2>
+        <h2 id="fb-stats-title" class="fb__title">Race stats</h2>
       </div>
       <dl id="fb-sent-list" class="fb__stats"></dl>
       <p class="fb__note">No names, no room code, nothing that says who you are.
@@ -331,7 +331,7 @@
 
     <div id="fb-thanks" class="fb__pane fb__pane--thanks hidden">
       <span class="fb__mark"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span>
-      <h2 class="fb__title">Sent. Thanks!</h2>
+      <h2 id="fb-thanks-title" class="fb__title">Sent. Thanks!</h2>
       <p class="fb__note">It helps us make the game better.</p>
     </div>
   </div>
@@ -340,7 +340,7 @@
        link drops so the player isn't tapping a dead surface: "Reconnecting…" while
        PartyConnection retries, then "Connection lost" with a retry (and a nudge to
        the big screen's reconnect QR) once it gives up. Hidden on a clean (re)join. -->
-  <div id="conn" class="conn hidden" role="alertdialog" aria-labelledby="conn-title" aria-describedby="conn-msg" aria-live="assertive">
+  <div id="conn" class="conn hidden" role="alertdialog" aria-modal="true" tabindex="-1" aria-labelledby="conn-title" aria-describedby="conn-msg" aria-live="assertive">
     <div class="conn__card">
       <div id="conn-title" class="conn__title">Reconnecting…</div>
       <div id="conn-msg" class="conn__msg"></div>

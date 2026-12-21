@@ -32,6 +32,29 @@ async function expectPause(phone, arming) {
   await expect(phone.locator('#pause-continue')).toBeVisible();
 }
 
+test('after closing a menu with a pointer, Space and Enter drive the car', async ({ page, browser }) => {
+  const room = await openDisplay(page);
+  const phone = await joinController(browser, room, 'Alice');
+  await startRace(phone, []);
+  await waitForRacing(page);
+  await phone.evaluate(() => {
+    const net = window.__net, send = net.sendControl.bind(net);
+    net.sendControl = sample => { window.__lastInput = sample; send(sample); };
+  });
+  for (const [open, close] of [['pause-btn', 'pause-continue'], ['settings-btn-game', 'settings-done']]) {
+    await phone.click('#' + open);
+    await phone.click('#' + close);
+    await expect(phone.locator('#' + close)).toBeHidden();
+    await phone.keyboard.down('Space');
+    await expect.poll(() => phone.evaluate(() => window.__lastInput?.b)).toBeGreaterThan(0);
+    await phone.keyboard.up('Space');
+    await phone.keyboard.down('Enter');
+    await expect.poll(() => phone.evaluate(() => window.__lastInput?.h)).toBe(1);
+    await phone.keyboard.up('Enter');
+    await expect(phone.locator('#pause-overlay, #settings-overlay').filter({ visible: true })).toHaveCount(0);
+  }
+});
+
 test('the scene under the pause frost stops drawing once settled, and Continue draws again', async ({ page, browser }) => {
   // Stage.setCovered: the frost shows the last drawn frame, so past the settle
   // the loop steps undrawn, counted at the renderer's own frame call as
@@ -48,14 +71,25 @@ test('the scene under the pause frost stops drawing once settled, and Continue d
     d.frame = (dt) => { window.__drawn++; return frame(dt); };
   });
 
-  await alice.click('#pause-btn');
+  // Driving shortcuts must leave focused buttons to the browser. The HUD
+  // beneath the menu must stay out of reach, including in reverse tab order.
+  await alice.locator('#settings-btn-game').press('Enter');
+  await alice.locator('#settings-done').press('Space');
+  await expect(alice.locator('#settings-btn-game')).toBeFocused();
+  await alice.locator('#pause-btn').press('Enter');
   await page.waitForSelector(visible('#pause-overlay'));
+  await expect(alice.locator('#pause-continue')).toBeFocused();
+  await alice.keyboard.press('Shift+Tab');
+  await expect(alice.locator('#pause-leave')).toBeFocused();
+  await alice.keyboard.press('Tab');
+  await expect(alice.locator('#pause-continue')).toBeFocused();
   await page.waitForTimeout(1500);
   const settled = await page.evaluate(() => window.__drawn);
   await page.waitForTimeout(1000);
   expect(await page.evaluate(() => window.__drawn), 'a frosted scene must not draw').toBe(settled);
 
-  await alice.click('#pause-continue');
+  await alice.keyboard.press('Enter');
+  await expect(alice.locator('#pause-btn')).toBeFocused();
   await expect(page.locator('#pause-overlay')).toBeHidden();
   await page.waitForFunction((n) => window.__drawn > n + 10, settled, { timeout: 20000 });
 });

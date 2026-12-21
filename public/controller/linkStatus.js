@@ -7,21 +7,35 @@
 // screen has a status line under the form and needs no overlay, while in-room the
 // status line is off-screen and the overlay is the only thing they can see.
 import { inShell, canLeave } from './launcher.js';
+import { restoreFocus, syncModalBackground, trapTab } from './modals.js';
 
 const el = (id) => document.getElementById(id);
+let returnFocus = null;
 
 // `leave` shows the "Exit to start" escape hatch — on for every terminal state,
 // off while a reconnect is still in flight. It leaves the way the close button
 // does (main.js exitRoom), so a launcher without leave() gets neither.
 export function showConn({ title, msg, retry, leave }) {
+  const overlay = el('conn');
+  if (overlay.classList.contains('hidden')) returnFocus = document.activeElement;
   el('conn-title').textContent = title;
   el('conn-msg').textContent = msg || '';
   el('conn-retry').classList.toggle('hidden', !retry);
   el('conn-leave').classList.toggle('hidden', !leave || (inShell && !canLeave));
-  el('conn').classList.remove('hidden');
+  overlay.classList.remove('hidden');
+  syncModalBackground();
+  if (!overlay.contains(document.activeElement) || document.activeElement.classList.contains('hidden')) {
+    restoreFocus(overlay);
+  }
 }
 
-export function hideConn() { el('conn').classList.add('hidden'); }
+export function hideConn() {
+  if (el('conn').classList.contains('hidden')) return;
+  el('conn').classList.add('hidden');
+  syncModalBackground();
+  restoreFocus(returnFocus);
+  returnFocus = null;
+}
 
 // Relay error strings (Party-Server) → copy a party guest can act on.
 function friendlyRelayError(msg) {
@@ -75,6 +89,7 @@ export function linkCopy(state, info) {
 }
 
 export function initLinkStatus({ onRetry, onLeave }) {
+  el('conn').addEventListener('keydown', e => trapTab(el('conn'), e));
   el('conn-retry').addEventListener('click', onRetry);
   el('conn-leave').addEventListener('click', onLeave);
 }

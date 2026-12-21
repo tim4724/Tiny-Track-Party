@@ -155,6 +155,7 @@ test('a finished cup asks once, and Send posts ratings plus this phone\'s race s
   await alice.locator('#fb-send').click();
 
   await expect(alice.locator('#result-ask-done')).toBeVisible();
+  await expect(alice.locator('#result-ask-done')).toBeFocused();
   // Sample immediately. Waiting for the overlay to close would let a second
   // full-screen thank-you block New game until its timer expires.
   expect(await alice.locator('#feedback-overlay').isVisible()).toBe(false);

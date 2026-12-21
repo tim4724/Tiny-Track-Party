@@ -423,11 +423,15 @@ function syncRoom(data) {
 
   const rs = data.roomState;
   const cupOver = rs === ROOM_STATE.LOBBY && roomState != null && roomState !== ROOM_STATE.LOBBY;
-  roomState = rs;
-  if (rs !== ROOM_STATE.RESULTS) resetFeedback();
-  // Out of the lobby means the next cup has begun: the last one is done with.
-  if (rs !== ROOM_STATE.LOBBY && finishedCup) { resetRaceStats(); finishedCup = null; }
   const midRace = rs === ROOM_STATE.COUNTDOWN || rs === ROOM_STATE.PLAYING;
+  // A rejoining phone can miss the whole lobby. A race after the final
+  // board is a new cup too. Ordinary intermissions keep their stats.
+  const afterFinal = roomState === ROOM_STATE.RESULTS && lastStandings?.over &&
+    (!lastStandings.series || lastStandings.series.final);
+  const newCup = (rs !== ROOM_STATE.LOBBY && !!finishedCup) || (midRace && afterFinal);
+  roomState = rs;
+  if (rs !== ROOM_STATE.RESULTS || newCup) resetFeedback(newCup);
+  if (newCup) { resetRaceStats(); finishedCup = null; lastStandings = null; }
   waitingForNextRace = midRace && me.inRace === false;
   const board = data.standings;
   if (board) lastStandings = board;

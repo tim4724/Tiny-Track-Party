@@ -43,17 +43,23 @@ const inScenario = () => !!new URLSearchParams(location.search).get('scenario');
 // virtual cursor (and any stray Tab) can't reach the lobby/HUD underneath —
 // aria-modal + the keyboard trap only cover sighted keyboard users. inert is
 // ignored where unsupported, so this degrades to the trap alone.
-function setBackgroundInert(on) {
-  for (const k of Object.keys(_screens)) _screens[k].toggleAttribute('inert', on);
+export function syncModalBackground() {
+  // Pause is part of the game screen and handles its own HUD. The other
+  // dialogs are siblings of the screens. Closing one can reveal another.
+  const covered = !!document.querySelector('body > [aria-modal="true"]:not(.hidden)');
+  for (const screen of Object.values(_screens)) screen.toggleAttribute('inert', covered);
+  el('close-btn').toggleAttribute('inert', covered);
+  el('feedback-overlay').toggleAttribute('inert', !el('conn').classList.contains('hidden'));
+  el('settings-overlay').toggleAttribute('inert', motionOpen());
 }
 
-// Minimal focus trap: keep Tab/Shift+Tab cycling within the open card's VISIBLE
-// focusables (a hidden button is in the DOM but offsetParent null — exclude it, or
-// Tab lands on something invisible).
-function trapTab(overlay, e) {
+// A pane can briefly have no visible controls (pause arming, feedback thanks).
+// Keep focus on the dialog itself until it has something to tab to.
+export function trapTab(overlay, e) {
   if (e.key !== 'Tab') return;
-  const f = [...overlay.querySelectorAll('button:not([disabled])')].filter((b) => b.offsetParent !== null);
-  if (!f.length) return;
+  const f = [...overlay.querySelectorAll('button:enabled, textarea:enabled, input:enabled, a[href]')]
+    .filter(b => b.getClientRects().length && getComputedStyle(b).visibility === 'visible');
+  if (!f.length) { e.preventDefault(); overlay.focus({ preventScroll: true }); return; }
   const first = f[0], last = f[f.length - 1];
   // Focus on the dialog itself (modals open that way): the first Tab enters the ring.
   if (!f.includes(document.activeElement)) { e.preventDefault(); (e.shiftKey ? last : first).focus(); }
@@ -61,7 +67,23 @@ function trapTab(overlay, e) {
   else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
 }
 
-const restoreFocus = (node) => { if (node && node.focus) node.focus(); };
+export function restoreFocus(node) {
+  node?.focus?.({ preventScroll: true });
+  // The body cannot take explicit focus. Drop the closing button now so
+  // the first driving key cannot land on it before the next layout.
+  const active = document.activeElement;
+  if (active?.closest('.hidden')) active.blur();
+}
+
+// A pointer click focuses a HUD button in some browsers. Leave it out of
+// the return path so the next Space or Enter drives the car. Keyboard and
+// assistive activations (detail 0) keep their place in the tab order.
+export function bindDriveMenu(button, open) {
+  button.addEventListener('click', event => {
+    if (event.detail > 0) button.blur();
+    open();
+  });
+}
 
 // ---- Settings popup ----
 // Auto-shows ONCE per device on first lobby entry, as "How to drive" (.is-intro):
@@ -127,7 +149,7 @@ function openSettings(intro = false) {
   setDemoNames(_playerName());   // both demo phones read as "your phone" (livery via --car)
   refreshSettingsCard();
   el('settings-overlay').classList.remove('hidden');
-  setBackgroundInert(true);
+  syncModalBackground();
   // Focus the DIALOG, not a button in it: announced by its title, the trap
   // takes the first Tab inside, and nothing lights up. A seeded button drew
   // Chromium's focus ring whenever no tap came before the open (the launcher's
@@ -139,7 +161,7 @@ function openSettings(intro = false) {
 
 function closeSettings() {
   el('settings-overlay').classList.add('hidden');
-  if (!motionOpen()) setBackgroundInert(false);   // un-inert BEFORE restoring focus
+  syncModalBackground();   // un-inert BEFORE restoring focus
   restoreFocus(_settingsReturnFocus); _settingsReturnFocus = null;
   _onModalToggle();
 }
@@ -174,14 +196,14 @@ function openMotionPopup() {
   if (motionOpen() || !renderMotionHelp(_tilt.motionState)) return;
   _motionReturnFocus = document.activeElement;
   el('motion-overlay').classList.remove('hidden');
-  setBackgroundInert(true);
+  syncModalBackground();
   el('motion-overlay').focus({ preventScroll: true });
   _onModalToggle();
 }
 
 function closeMotionPopup() {
   el('motion-overlay').classList.add('hidden');
-  if (!settingsOpen()) setBackgroundInert(false);
+  syncModalBackground();
   restoreFocus(_motionReturnFocus); _motionReturnFocus = null;
   _onModalToggle();
 }
@@ -205,14 +227,14 @@ export function openStarsPopup(progress, catalog) {
   renderStarsCard({ countEl: el('stars-count'), rulesEl: el('stars-rules'),
     unlockEl: el('stars-unlock'), progress, catalog });
   el('stars-overlay').classList.remove('hidden');
-  setBackgroundInert(true);
+  syncModalBackground();
   el('stars-overlay').focus({ preventScroll: true });
   _onModalToggle();
 }
 
 function closeStarsPopup() {
   el('stars-overlay').classList.add('hidden');
-  setBackgroundInert(false);
+  syncModalBackground();
   restoreFocus(_starsReturnFocus); _starsReturnFocus = null;
   _onModalToggle();
 }
@@ -230,7 +252,7 @@ const leaveCupOpen = () => !el('leavecup-overlay').classList.contains('hidden');
 export function openLeaveCupPopup() {
   _leaveCupReturnFocus = document.activeElement;
   el('leavecup-overlay').classList.remove('hidden');
-  setBackgroundInert(true);
+  syncModalBackground();
   el('leavecup-cancel').focus({ preventScroll: true });
   _onModalToggle();
 }
@@ -238,7 +260,7 @@ export function openLeaveCupPopup() {
 export function closeLeaveCupPopup() {
   if (!leaveCupOpen()) return false;
   el('leavecup-overlay').classList.add('hidden');
-  setBackgroundInert(false);
+  syncModalBackground();
   restoreFocus(_leaveCupReturnFocus); _leaveCupReturnFocus = null;
   _onModalToggle();
   return true;
@@ -296,7 +318,7 @@ export function initModals({ screens, tilt, buzz, playerName, getInputMode, setI
   if (onModalToggle) _onModalToggle = onModalToggle;
 
   el('settings-btn').addEventListener('click', () => { _buzz('tap'); openSettings(); });
-  el('settings-btn-game').addEventListener('click', () => { _buzz('tap'); openSettings(); });
+  bindDriveMenu(el('settings-btn-game'), () => { _buzz('tap'); openSettings(); });
   el('settings-done').addEventListener('click', () => { _buzz('tap'); closeSettings(); });
   el('settings-overlay').addEventListener('keydown', (e) => trapTab(el('settings-overlay'), e));
 

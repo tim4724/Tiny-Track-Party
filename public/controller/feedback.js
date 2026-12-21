@@ -16,6 +16,7 @@ import { raceStats, sessionId, token, typicalDelay, played, noteFeedbackSent, fe
 import { ordinal } from '../shared/format.js';
 import { inShell } from './launcher.js';
 import { feedbackSent, markFeedbackSent, clearFeedbackSent } from './prefs.js';
+import { restoreFocus, syncModalBackground, trapTab } from './modals.js';
 const { ROOM_STATE } = window; // protocol.js is a classic script: the page's globals
 
 const ENDPOINT = 'https://paperballoon.games/api/feedback';
@@ -49,7 +50,10 @@ let _onToggle = () => {};
 let ctx = null;       // the cup this form is about, set by syncFeedbackAsk or askOnLeaving
 let then = null;      // what closing the form leads on to: the way out, when asked on it
 let sent = false;     // this cup's feedback went out
-let sending = false;  // a Send is in flight
+let sending = null;   // the request that can still update this cup
+let thanksTimer = 0;
+let returnFocus = null;
+let formFocus = null;
 let field = 'liked';  // which text the typing pane edits
 let answers = freshAnswers();
 
@@ -108,6 +112,16 @@ export function initFeedback({ buzz, onToggle }) {
   });
   const onTap = (id, fn) => el(id).addEventListener('click', () => { _buzz('tap'); fn(); });
   const toForm = () => openPane('form');
+  const overlay = el('feedback-overlay');
+  overlay.addEventListener('keydown', (event) => {
+    trapTab(overlay, event);
+    if (event.key !== 'Escape') return;
+    event.preventDefault();
+    event.stopPropagation();
+    if (!el('fb-typing').classList.contains('hidden') || !el('fb-whatsent').classList.contains('hidden')) {
+      toForm();
+    } else closeFeedback();
+  });
   onTap('fb-stats', () => { answers.stats = !answers.stats; render(); });
   onTap('fb-whats', () => openPane('sent'));
   onTap('fb-dismiss', closeFeedback);
@@ -161,8 +175,11 @@ export function syncFeedbackAsk(board, roomState, meId, cup) {
 
 // Any room state but RESULTS: the board the question stood on is gone, so the
 // next cup is asked about afresh.
-export function resetFeedback() {
+export function resetFeedback(newCup) {
   closeFeedback();
+  // The lobby still belongs to the previous cup for the exit prompt.
+  // Let a slow acknowledgement count there, but never in the next cup.
+  if (newCup) sending = null;
   clearFeedbackSent();
   sent = false;
   ctx = null;
@@ -190,8 +207,12 @@ export const feedbackOpen = () => !el('feedback-overlay').classList.contains('hi
 // True when there was something to close (the shell's back button asks).
 export function closeFeedback() {
   if (!feedbackOpen()) return false;
+  clearTimeout(thanksTimer);
   el('fb-input').blur();
   el('feedback-overlay').classList.add('hidden');
+  syncModalBackground();
+  restoreFocus(returnFocus);
+  returnFocus = formFocus = null;
   _onToggle();
   const next = then;
   then = null;
@@ -202,12 +223,21 @@ export function closeFeedback() {
 // Exported for the gallery (TestHarness), which shows each pane by the same
 // call the taps above make.
 export function openPane(name) {
+  const overlay = el('feedback-overlay');
+  const wasOpen = feedbackOpen();
+  if (!wasOpen) {
+    returnFocus = document.activeElement;
+  } else if (name === 'typing' || name === 'sent') {
+    formFocus = document.activeElement;
+  }
   for (const pane of ['form', 'typing', 'sent', 'thanks']) {
     el('fb-' + (pane === 'sent' ? 'whatsent' : pane)).classList.toggle('hidden', pane !== name);
   }
-  const wasOpen = feedbackOpen();
-  el('feedback-overlay').classList.remove('hidden');
-  if (!wasOpen) _onToggle();
+  overlay.classList.remove('hidden');
+  overlay.setAttribute('aria-labelledby', {
+    form: 'fb-title', typing: 'fb-input-label', sent: 'fb-stats-title', thanks: 'fb-thanks-title'
+  }[name]);
+  if (!wasOpen) { syncModalBackground(); _onToggle(); }
   render();
   const input = el('fb-input');
   if (name === 'typing') {
@@ -219,8 +249,14 @@ export function openPane(name) {
     input.focus({ preventScroll: true });
   } else {
     input.blur();
+    if (name === 'sent') {
+      renderWhatsSent();
+      restoreFocus(el('fb-back'));
+    } else if (name === 'form') {
+      restoreFocus(formFocus || el('fb-faces').querySelector('[aria-checked=true]') || overlay);
+      formFocus = null;
+    } else restoreFocus(overlay);
   }
-  if (name === 'sent') renderWhatsSent();
 }
 
 const hasAnswer = () => !!answers.fun;
@@ -252,7 +288,7 @@ function render() {
     out.classList.toggle('is-empty', !text);
   }
   el('fb-stats').setAttribute('aria-checked', String(answers.stats));
-  el('fb-send').disabled = sending || !hasAnswer();
+  el('fb-send').disabled = !!sending || !hasAnswer();
   el('fb-error').textContent = '';
 }
 
@@ -295,7 +331,10 @@ async function send() {
   if (sending || !hasAnswer() || !ctx) return;
   _buzz('tap');
   const btn = el('fb-send');
-  sending = true;
+  const request = {};
+  sending = request;
+  // Disabling a focused button otherwise moves focus out of the dialog.
+  if (document.activeElement === btn) restoreFocus(el('feedback-overlay'));
   btn.disabled = true;
   try {
     // text/plain keeps this a "simple" cross-origin request: no preflight.
@@ -304,24 +343,28 @@ async function send() {
     });
     if (!res.ok) throw new Error(String(res.status));
   } catch (_) {
-    sending = false;
-    btn.disabled = false;
+    if (sending !== request) return;
+    sending = null;
+    btn.disabled = !hasAnswer();
     el('fb-error').textContent = 'Could not send. Please try again.';
     return;
   }
-  sending = false;
-  markFeedbackSent();
+  if (sending !== request) return;
+  sending = null;
   noteFeedbackSent();
+  if (!ctx) return; // the results board has gone back to the lobby
+  markFeedbackSent();
   markSent();
   // Skipped or Back while it was on its way: it went out, but the form stays shut.
   if (!feedbackOpen()) return;
   // The results board already says thanks. Only leaving needs a separate pane.
   if (!ctx.leaving) {
+    returnFocus = el('result-ask-done');
     closeFeedback();
     return;
   }
   openPane('thanks');
-  setTimeout(() => { if (!el('fb-thanks').classList.contains('hidden')) closeFeedback(); }, 1800);
+  thanksTimer = setTimeout(closeFeedback, 1800);
 }
 
 // This cup has had its say: the board's question gives way to a thank-you.
