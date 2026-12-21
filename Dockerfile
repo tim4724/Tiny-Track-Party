@@ -3,7 +3,7 @@
 
 # Build stage: scripts/build-site.mjs, which bundles with esbuild.
 # The Node major is .nvmrc's; a Dockerfile cannot read it.
-FROM node:26-alpine@sha256:86e5f875d14818ce8131f24a3e8936c20694140045b8f03b645e60534852424e AS builder
+FROM node:26-alpine@sha256:5f34ae846dc28d3666d2929d94301a3cf79ca946c36f467525ee869dfb171e33 AS builder
 WORKDIR /app
 COPY package.json package-lock.json ./
 RUN npm ci
@@ -23,7 +23,7 @@ RUN node scripts/build-site.mjs && find site/assets -type f ! -name '*.br' -dele
 
 # Runtime: Apache with public/.htaccess (httpd.conf sets up what Hetzner
 # Webhosting provides around it).
-FROM httpd:2.4-alpine@sha256:32bd0639bcc4917ef1fd9363a1d9dd2dd9c498565118b062a10d51e43a5c3a24
+FROM httpd:2.4-alpine@sha256:5f1037c652aeef1cba075073b478cccb3427c3926acf939f838f3eba33425b34
 COPY httpd.conf /usr/local/apache2/conf/httpd.conf
 # Assets get their OWN layers, below the rest. Folded into one copy, a one-line
 # .js edit changed its digest and every preview deploy re-pulled the soundtrack.
