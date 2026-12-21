@@ -22,18 +22,14 @@ const RELAY_URL = `ws://127.0.0.1:${RELAY_PORT}`;
 module.exports = defineConfig({
   testDir: './tests/e2e',
   // ONE worker on CI, three locally, and the split is measured rather than
-  // reasoned about. The display page rasterizes the full Filament scene through
-  // SwiftShader in headless, so a worker is a CPU-hungry software rasterizer:
-  // on a 2-core CI runner parallel displays genuinely starve each other, and CI
+  // reasoned about. On CI the display page rasterizes the full Filament scene
+  // through SwiftShader, so a worker is a CPU-hungry software rasterizer:
+  // on a 2-core runner parallel displays genuinely starve each other, and CI
   // scales by SHARDING across runners instead (.github/workflows/test.yml).
   //
-  // A dev box is not that machine. The serial suite used 2.4 of 10 cores here,
-  // and the whole 25-test run measures:
-  //     workers 1 -> 213 s      workers 3 -> 79 s      workers 5 -> 103 s
-  // All three passed; 5 is past the knee (same ~475 s of user CPU as 3, so 3
-  // already saturates) and its contention stretched one test to 46 s against
-  // the 120 s timeout — margin worth keeping. Hence 3, not "half the cores":
-  // this scales with the rasterizer's appetite, not with the core count.
+  // A dev box is not that machine. Three was the knee when it was measured, with
+  // Macs still on SwiftShader too: five took longer for the same CPU and
+  // cut into the timeout margin. Not re-measured on the GPU.
   workers: process.env.CI ? 1 : 3,
   // Tests of one file run on different workers. That is what the local run's
   // three workers scale on; on CI (workers: 1) it changes nothing, and the
@@ -46,10 +42,10 @@ module.exports = defineConfig({
   // a brand-new browser with no accumulated SwiftShader GL memory pressure — which
   // is the cleanest antidote to the occasional multi-second render stall that
   // starves the race countdown (see waitForRacing in helpers.js). Cheap insurance
-  // on a single-worker suite where a tail stall is a software-rendering artefact,
+  // where a tail stall is an artefact of software rendering or a loaded machine,
   // not a real failure.
   retries: 1,
-  // The display renders the full 3D scene through software GL in headless; the
+  // On CI the display renders the full 3D scene through software GL; the
   // whole flow (scene load → countdown → race → results) needs more wall clock
   // than a DOM-only app, so give each test ample room before it's called hung.
   timeout: 120000,
@@ -64,12 +60,17 @@ module.exports = defineConfig({
     // check on a button takes a few seconds to settle.
     //
     // 15s was tuned against the Three.js renderer. The native one rasterizes a
-    // heavier scene through the same SwiftShader, and the FIRST test in a CI
+    // heavier scene through the same SwiftShader on CI, and the FIRST test in a CI
     // shard additionally pays a cold fetch + compile of the 2.76 MB engine wasm
     // — contexts don't share a cache, so every shard has one such test. That
     // combination starved the actionability check on a phone's join button.
     // The 120s test timeout is what still catches a genuinely stuck action.
     actionTimeout: 30000,
+    // Headless Chromium draws WebGL on the CPU (SwiftShader) unless told
+    // otherwise; on a Mac, ask for the GPU. CI's Linux runners have none. These
+    // options reach the WebKit spec too: WebKit on macOS ignores the flag, on
+    // Linux an unknown flag stops it launching.
+    launchOptions: { args: process.platform === 'darwin' ? ['--use-angle=metal'] : [] },
     screenshot: 'only-on-failure',
     trace: 'retain-on-failure',
   },
