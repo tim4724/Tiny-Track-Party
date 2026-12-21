@@ -31,6 +31,8 @@ body { margin:0; }
 .sec:nth-child(4n)   { --sec: var(--green); }
 .sec__badge.pill { background:var(--sky); color:var(--ink); font-weight:940; margin: 0 0 0.6rem; }
 
+.sheet__marks { margin:0; font-weight:600; color:var(--ink-2); font-size:.82rem; line-height:1.5; }
+
 /* Both <noscript> only — so nothing else styles their links. */
 .sec__must a, .sec__nojs a { color: var(--ink); text-underline-offset: 3px; }
 .sec__nojs {

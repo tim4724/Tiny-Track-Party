@@ -19,6 +19,9 @@ test('phone-sized visit gets the chooser and defers the engine boot', async ({ b
   await page.waitForSelector('#device-choice', { state: 'visible' });
   const chooser = page.locator('#device-choice');
   await expect(chooser.getByRole('link', { name: 'Contact' })).toHaveAttribute('href', 'https://paperballoon.games/contact');
+  await expect(chooser.getByRole('link', { name: 'Download on Apple TV' })).toHaveAttribute('href', /apps\.apple\.com/);
+  await expect(chooser.getByRole('link', { name: 'Get it on Google Play' })).toHaveAttribute('href', /play\.google\.com/);
+  await expect.poll(() => chooser.locator('.stores img').evaluateAll((imgs) => imgs.map((img) => img.naturalWidth > 0))).toEqual([true, true]);
   await expect(chooser).not.toContainText('@');
   // The boot must take the DEFERRED path: __deviceChoicePending flips true the
   // moment whenDeviceChosen defers (deterministic — the chooser itself is
@@ -47,7 +50,7 @@ test('the whole chooser fits in portrait and landscape, including with browser c
   // Check with the full public address. The local host is much shorter.
   const address = page.locator('#device-share-host');
   await address.evaluate((host) => { host.textContent = 'tinytrack.paperballoon.games'; });
-  const sizes = [[390, 844], [844, 390], [320, 568], [568, 320], [544, 320], [375, 547], [280, 533], [653, 232]];
+  const sizes = [[390, 844], [844, 390], [320, 568], [568, 320], [544, 320], [375, 547], [280, 533], [320, 626], [653, 232], [844, 330]];
   for (const [width, height] of sizes) {
     await page.setViewportSize({ width, height });
     await expect(page.locator('#device-share')).toBeInViewport({ ratio: 1 });
