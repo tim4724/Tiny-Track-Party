@@ -211,7 +211,6 @@ test('every pitPass tint is the sRGB mix its rule asks for', () => {
   const DISPLAY = 'public/display/display.css';
   const cars = DATA.tokens.filter((t) => t.name.startsWith('car-'));
   const mixes = {
-    driverFill: ['public/shared/theme.css', '.pit-pass, .driver-badge, .driver-chip, .name-tag', '--driver-fill'],
     rowTint: [DISPLAY, '#results-list li', 'background'],
     finishedFace: [DISPLAY, '.cell-finish__badge', 'background'],
     finishedInk: [DISPLAY, '.cell-finish__badge', 'color'],
@@ -223,7 +222,11 @@ test('every pitPass tint is the sRGB mix its rule asks for', () => {
     const to = hex(other === 'white' ? '#fff' : other);
     return (from) => [0, 1, 2].map((i) => Math.round((from[i] * pct + to[i] * (100 - pct)) / 100)).concat(1);
   };
-  assert.deepEqual(Object.keys(PIT.tints).sort(), Object.keys(mixes).sort());
+  assert.deepEqual(Object.keys(PIT.tints).sort(), ['driverFill', ...Object.keys(mixes)].sort());
+  // The badge fill is the one tint that is no mix: the livery itself.
+  const [fill] = declared('public/shared/theme.css', '.pit-pass, .driver-badge, .driver-chip, .name-tag', '--driver-fill');
+  assert.equal(fill, 'var(--c,var(--car,white))');
+  assert.deepEqual(PIT.tints.driverFill, cars.map((c) => c.rgba));
   for (const kind of Object.keys(mixes)) {
     // A bot has no livery: its step is one mix, of the role beside the tints.
     const want = kind === 'rowTintBot'

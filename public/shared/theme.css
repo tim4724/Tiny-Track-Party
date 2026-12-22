@@ -595,10 +595,11 @@ body {
   --photo: url('../assets/pit-pass/riptide.webp');
   font-weight: 750;
 }
-/* Phone selections inherit the badge fill from the page's --car.
+/* The livery unmixed, so a badge, the phone's driving screen and the steer bar
+   are one colour. Phone selections inherit it from the page's --car.
    Display badges and pointers recompute it for each driver's --c. */
 .pit-pass, .driver-badge, .driver-chip, .name-tag {
-  --driver-fill:color-mix(in srgb,var(--c,var(--car,white)) 82%,white);
+  --driver-fill:var(--c,var(--car,white));
 }
 .driver-badge, .driver-chip {
   display:block; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;

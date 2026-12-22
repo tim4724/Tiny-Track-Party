@@ -454,8 +454,8 @@ html.app-offer-up body { background: var(--surface); }
 /* (Selection and the callout are shut page-wide, on body.) */
 #game { align-items: stretch; justify-content: flex-start; }
 /* On the page itself, so iOS fills its own bands with it too (main.js show()
-   does the same for a browser's address bar). The livery unmixed: the red of
-   the steer bar on the TV, not the paler --driver-fill of a name badge. */
+   does the same for a browser's address bar). The livery itself, as the TV's
+   name badge and steer bar wear it. */
 html:has(#game:not(.hidden)), body:has(#game:not(.hidden)) { background:var(--car); }
 #game .hud-name, .phone-name { background:#fff; }
 /* Both modes share one vertical rhythm: the stretchy MID row (the steer bar
