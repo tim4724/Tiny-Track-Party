@@ -1128,6 +1128,9 @@ int ttp_session_begin_field(const char* trackId, uint32_t seed, int laps,
 void ttp_session_start(int h, int countdownSeconds) {
   RuntimeSession* rs = get(h);
   if (!rs || rs->started) return;
+  // A race, not the lobby's bare demo: the shells call this on the countdown
+  // gate, so the resolution may be judged from here (kOpeningSec).
+  if (countdownSeconds >= 0) ttp::rt::renderScale().raceStarted();
 
   if (countdownSeconds < 0) {
     // Bare-Game mode (conformance replay): racing from frame 0, no countdown/

@@ -432,6 +432,31 @@ judge a GL arm by fps and skips, the backend thread's CPU per frame
 (`/proc/<pid>/task/*/stat` over a window) and the trace. The FIRST arm after
 an install reads 4 fps low (45 against 49 on the same build); interleave pairs.
 
+## A race's opening (2026-12-22)
+
+A player count's first race starts on the lobby's rung, and the lobby holds
+1080 on the stick because its picture is a window of the screen. Under the
+usual rule the race left 1080 around GO or in the seconds after it. Such a race
+is now judged from its countdown, on one late second (`ttp/render_scale.h`,
+`kOpeningSec`). Both rules in one build, lobby then countdown then race,
+adaptive, arms alternated; Fire TV Stick 4K, five pairs a row (tidepool and
+driftwood twice, gauntlet once):
+
+| players | fps in the first 5 s after GO, usual rule -> opening |
+|---|---|
+| 1 | 57 -> 58 |
+| 2 | 55 -> 59 |
+| 3 | 44 -> 54 |
+| 4 | 36 -> 44 |
+
+The Streamer and an Apple TV at 1080p output kept every rung they kept before
+(three tracks, 1-4 players). Letting the race climb back into a rung lost in the
+opening was tried and dropped: one player on the stick and four on the Streamer
+took 1080 again 17 s in and lost it 3 s later.
+
+Tidepool's opening stays heavy at four players: pinned at 540 it runs at 28-42
+fps, where cove holds 58-60.
+
 ## The Fire TV Stick 4K: a second GL GPU, 2026-10-28/29
 
 Fire TV Stick 4K 2018 (mantis): MT8695, four A53 at 754-1690 MHz under the

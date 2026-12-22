@@ -83,6 +83,17 @@ inline constexpr double kDownLateMs = 250.0;
 // load steps at most once per kDownMinSec of it, not once a second.
 inline constexpr int kDownMinSec = 3;
 
+// A RACE'S OPENING, for a player count this session has not raced yet: such a
+// race starts on the lobby's rung, which the lobby holds with one small view.
+// From the moment the race starts (its scene has settled, race_flow.h's
+// countdownReady) one late second is enough, so the rungs a device cannot hold
+// are gone inside the countdown rather than in the first corner. A rung left
+// here is lost like any other (below): let back in, 1080 was tried and lost
+// again 15 s into the race. Long enough for the countdown and the pack leaving
+// the grid.
+inline constexpr double kOpeningSec = 6.0;
+inline constexpr int kOpeningDownMinSec = 1;
+
 // The window's step-down count at a point due every `dueMs`.
 inline int downLateFrames(double dueMs) {
   return dueMs > 0.0 ? std::max(1, (int) std::lround(kDownLateMs / dueMs)) : 1;
@@ -121,11 +132,13 @@ inline constexpr double kBarSec = 300.0;
 
 // THE DECISION: where the point sits on its list (`at` of `n`), the late
 // presents in the window against the count that steps down, the runs of late
-// and of clean seconds at the point, and whether the rung above is barred.
+// and of clean seconds at the point, whether the rung above is barred, and how
+// many late seconds in a row a step down takes.
 // Answers the index to move to — `at` for "stay".
 inline int renderScaleRung(int at, int n, int late, int downLate, int lateRun,
-                           int cleanRun, bool aboveBarred) {
-  if (late >= downLate && lateRun >= kDownMinSec) return std::max(at - 1, 0);
+                           int cleanRun, bool aboveBarred,
+                           int downMinSec = kDownMinSec) {
+  if (late >= downLate && lateRun >= downMinSec) return std::max(at - 1, 0);
   if (cleanRun >= kUpSec && !aboveBarred && at + 1 < n) return at + 1;
   return at;
 }

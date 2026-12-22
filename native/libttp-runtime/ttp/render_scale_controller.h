@@ -88,6 +88,13 @@ class RenderScaleController {
   // dropping mid-race does not re-place the scene.
   void cells(int n) { cells_ = n; }
 
+  // THE RACE STARTED (ttp_session_start with a countdown): its scene has
+  // settled, so the grace ends here, and a player count not raced yet this
+  // session is judged on the opening's terms (render_scale.h, kOpeningSec). A
+  // count that has raced starts on its rung and keeps the grace. No clock: the
+  // next poll stamps it.
+  void raceStarted() { raceStarted_ = true; }
+
   // THE SURFACE CHANGED SIZE (a browser window resized, or entering or leaving
   // fullscreen). Nothing in the next kScaleResizeGraceSec is judged: that
   // stall is the reallocation's, not the rung's. Nothing else changes — the
@@ -201,6 +208,11 @@ class RenderScaleController {
   int cells_ = -1;
   int sceneCells_ = -1;
   double sceneMs_ = 0;
+  bool raceStarted_ = false;   // raceStarted() since the last poll
+  double openingMs_ = -1;      // the poll that saw it, in this scene (-1: not yet)
+  // The counts that have raced this session. Not rungOf_: a launch left before
+  // its countdown stores a rung nothing was judged on.
+  bool raced_[kMaxCells + 1] = {};
   bool resized_ = false;     // resized() has been called at all
   double resizedMs_ = 0;
   bool coasted_ = false;     // coasted() since the last poll

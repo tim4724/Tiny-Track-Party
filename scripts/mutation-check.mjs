@@ -559,8 +559,17 @@ export const MUTATIONS = [
     // slow while it builds steps down off its own loading.
     name: 'render-scale/grace-judged',
     file: 'native/libttp-runtime/ttp/render_scale_controller.cc',
-    find: 'if (!gaps.empty() && !resizing && !coasting && tMs - sceneMs_ >= kScaleSceneGraceSec * 1000.0) {',
-    replace: 'if (!gaps.empty() && !resizing && !coasting) {',
+    find: '      && (opening || tMs - sceneMs_ >= kScaleSceneGraceSec * 1000.0)) {',
+    replace: '      ) {',
+    expect: 'render_scale',
+  },
+  {
+    // A count that has raced starts on its rung. On the opening's terms every race of a
+    // cup could lose a rung to one stuttering second.
+    name: 'render-scale/opening-for-a-known-count',
+    file: 'native/libttp-runtime/ttp/render_scale_controller.cc',
+    find: '      && sceneCells_ > 0 && !raced_[sceneCells_];',
+    replace: '      && sceneCells_ > 0;',
     expect: 'render_scale',
   },
   {
@@ -616,7 +625,7 @@ export const MUTATIONS = [
     // page down, and a burst that had ended stepped the rung below again.
     name: 'render-scale/down-without-a-late-run',
     file: 'native/libttp-runtime/ttp/render_scale.h',
-    find: 'if (late >= downLate && lateRun >= kDownMinSec) return std::max(at - 1, 0);',
+    find: 'if (late >= downLate && lateRun >= downMinSec) return std::max(at - 1, 0);',
     replace: 'if (late >= downLate) return std::max(at - 1, 0);',
     expect: 'render_scale',
   },

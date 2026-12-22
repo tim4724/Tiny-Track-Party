@@ -8,11 +8,14 @@ namespace rt {
 void RenderScaleController::scene(double tMs) {
   // What the outgoing scene's count left off at, for the next scene with it.
   if (sceneCells_ >= 0) rungOf_[sceneCells_] = point_.scale * baseLines_;
+  if (openingMs_ >= 0.0 && sceneCells_ >= 0) raced_[sceneCells_] = true;
   sceneCells_ = -1;
   cells_ = -1;
   sceneMs_ = tMs;
   enteredMs_ = tMs;
   steppedDown_ = false;
+  raceStarted_ = false;
+  openingMs_ = -1;
   judged_ = 0;
   head_ = 0;
   lateRun_ = 0;
@@ -32,7 +35,11 @@ bool RenderScaleController::poll(double tMs, RenderScaleLimits limits,
   // The first call decides immediately rather than waiting a second: what it
   // does is declare the panel period, and a readout judged against a guessed
   // 60 Hz reads amber on a 50 Hz television for as long as it takes.
-  if (lastPollMs_ > 0 && tMs - lastPollMs_ < kScalePollMs) return false;
+  // …and so does the race's start: the seconds judged from here are the race's
+  // own, with nothing of the scene's assembly in the first.
+  const bool started = raceStarted_;
+  raceStarted_ = false;
+  if (!started && lastPollMs_ > 0 && tMs - lastPollMs_ < kScalePollMs) return false;
   lastPollMs_ = tMs;
 
   // THE CEILING, ONCE — see point_. Before the decision rather than after, so
@@ -78,14 +85,21 @@ bool RenderScaleController::poll(double tMs, RenderScaleLimits limits,
   // point's own period — times its divisor, so the host's deliberate
   // every-other-vsync is on time. A poll that saw no present judges nothing (a
   // hidden tab, a stalled loop: the next present's gap carries the late one).
-  const std::vector<double> gaps = mon.takeGaps();
+  std::vector<double> gaps = mon.takeGaps();
+  if (started) {
+    openingMs_ = tMs;
+    gaps.clear();
+  }
+  const bool opening = openingMs_ >= 0.0 && tMs - openingMs_ <= kOpeningSec * 1000.0
+      && sceneCells_ > 0 && !raced_[sceneCells_];
   const bool resizing = resized_ && tMs - resizedMs_ < kScaleResizeGraceSec * 1000.0;
   const bool coasting = coasted_;
   coasted_ = false;
   // …and the race's clean run ends with it, or a bar running out under the
   // board would climb on it.
   if (coasting) cleanRun_ = 0;
-  if (!gaps.empty() && !resizing && !coasting && tMs - sceneMs_ >= kScaleSceneGraceSec * 1000.0) {
+  if (!gaps.empty() && !resizing && !coasting
+      && (opening || tMs - sceneMs_ >= kScaleSceneGraceSec * 1000.0)) {
     const double due = pointPeriodMs(point_, limits);
     int lateNow = 0, vsyncs = 0;
     for (double g : gaps) {
@@ -135,7 +149,8 @@ bool RenderScaleController::poll(double tMs, RenderScaleLimits limits,
   const int to = list[0].divisor != point_.divisor
       ? anchorPoint(list, n, limits)
       : renderScaleRung(at, n, late, downLateFrames(pointPeriodMs(point_, limits)),
-                        lateRun_, cleanRun_, aboveBarred);
+                        lateRun_, cleanRun_, aboveBarred,
+                        opening ? kOpeningDownMinSec : kDownMinSec);
   RenderScalePoint next = list[to];
   // Snap rather than creep: without this a scale a hair off its rung (a band
   // that moved) re-decides every poll forever.

@@ -29,6 +29,7 @@ using ttp::rt::cleanSecond;
 using ttp::rt::downLateFrames;
 using ttp::rt::kJudgeSec;
 using ttp::rt::kDownMinSec;
+using ttp::rt::kOpeningSec;
 using ttp::rt::kUpSec;
 using ttp::rt::kTrySec;
 using ttp::rt::kBarSec;
@@ -456,6 +457,76 @@ int main() {
       const auto light = [](double) { return 4.0; };
       b.race(kBarSec + kUpSec + 2, kHD, light);
       nearly(b.lines(kHD), 1080.0, "a lighter load climbs once the bar is out, and holds");
+    }
+    {
+      // A RACE'S OPENING IS JUDGED FASTER, on a player count not raced yet. The
+      // scene settles 2 s after its build and the countdown starts there, and
+      // both rungs a weak box cannot hold are gone before GO, 3 s later.
+      const auto lobby = [](double) { return 4.0; };
+      const auto weak = [](double s) { return s > 0.6 ? 30.0 : 8.0; };   // only 540 holds
+      Box b;
+      b.cells = 0;
+      b.ctl.scene(b.t);
+      b.race(10, kHD, lobby);
+      b.ctl.scene(b.t);
+      b.mon.reset();
+      b.cells = 4;
+      check(b.race(2, kHD, weak) == 0, "the scene's assembly moves nothing");
+      b.ctl.raceStarted();
+      b.ticks(1);
+      check(!b.poll(kHD), "…nor does the start itself, which judges none of it");
+      check(b.race(1, kHD, weak) == 1, "one late second of the race steps down");
+      check(b.race(1, kHD, weak) == 1, "…and the next one again");
+      nearly(b.lines(kHD), 540.0, "…to the rung that holds, inside the countdown");
+
+      // A count already raced has a rung to start on, so its next race opens on
+      // the usual terms: here 1080, held a race long, then late from the start.
+      // (A launch left before its countdown is not a race: the one after it
+      // still opens fast.)
+      Box c;
+      c.cells = 4;
+      c.ctl.scene(c.t);
+      c.race(2, kHD, lobby);
+      c.ctl.scene(c.t);
+      c.mon.reset();
+      c.race(2, kHD, lobby);
+      c.ctl.raceStarted();
+      c.ticks(1);
+      c.poll(kHD);
+      check(c.race(1, kHD, weak) == 1, "a launch left before its countdown is not a race");
+      c.race(20 + kBarSec, kHD, lobby);
+      nearly(c.lines(kHD), 1080.0, "…and 1080 comes back once its bar is out");
+      c.ctl.scene(c.t);
+      c.mon.reset();
+      c.race(2, kHD, lobby);
+      c.ctl.raceStarted();
+      c.ticks(1);
+      c.poll(kHD);
+      check(c.race(2, kHD, weak) == 0, "a count already raced keeps its grace");
+    }
+    {
+      // A RUNG LEFT IN THE OPENING IS LOST like any other: a light stretch after
+      // the pack spreads does not try it again mid-race.
+      const auto cheap = [](double) { return 4.0; };
+      Box b;
+      b.cells = 1;
+      b.ctl.scene(b.t);
+      b.race(2, kHD, cheap);
+      b.ctl.raceStarted();
+      b.ticks(1);
+      b.poll(kHD);
+      check(b.race(1, kHD, [](double s) { return s > 0.7 ? 20.0 : 4.0; }) == 1, "a late first second steps down");
+      check(b.race(60, kHD, cheap) == 0, "…and the rung it left is barred");
+    }
+    {
+      // PAST THE OPENING THE USUAL RULE STANDS.
+      Box b;
+      b.cells = 1;
+      b.ctl.scene(b.t);
+      b.ctl.raceStarted();
+      b.race(kOpeningSec + 2, kHD, [](double) { return 4.0; });
+      check(b.race(kDownMinSec - 1, kHD, [](double) { return 20.0; }) == 0,
+            "one late second moves nothing once the opening is over");
     }
     {
       // A SCENE STARTS WHERE ITS PLAYER COUNT LEFT OFF. The lobby (the overview,

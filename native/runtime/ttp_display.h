@@ -127,8 +127,9 @@ TTP_ABI void ttp_display_destroy(void);
  * climb, and places the scene on the rung its cell count last held — a cup is
  * one session, so what four players failed carries over. And nothing missed
  * in the scene's first seconds is judged, because they are its assembly and
- * not its cost (kScaleSceneGraceSec). Drop the readout's window with ttp_perf_reset
- * alongside: the lobby attract and a race are different pictures. */
+ * not its cost (kScaleSceneGraceSec); a race on a player count not seen yet is
+ * judged from ttp_session_start instead (kOpeningSec). Drop the readout's
+ * window with ttp_perf_reset alongside: the lobby attract and a race are different pictures. */
 TTP_ABI void ttp_display_scale_scene(double tMs);
 
 /* THE SURFACE CHANGED SIZE under the shell — a browser window resized, or

@@ -1,5 +1,5 @@
 {
-  "sourceHash": "61c50d1fd9f4cd98b5b949909448ba7e7217fc8215a94c7e6afe7acc3ee77af0",
+  "sourceHash": "191afa93c3285585faf3ebba4707559c253b0691634e90d3b72cb4d6ac233311",
   "filament": "096c3411a81ee0f7c2cd87cedb63865e425da7ad",
   "emcc": "emcc (Emscripten gcc/clang-like replacement + linker emulating GNU ld) 6.0.9 (4e4223852a0835923411059a3929907d7df1232e)",
   "note": "sourceHash covers every file feeding ttp_runtime_web (native/scripts/runtime-source-hash.mjs). Rebuild with native/scripts/build-runtime-web.sh after touching native/."
