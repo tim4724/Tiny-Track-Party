@@ -442,8 +442,9 @@ html.app-offer-up body { background: var(--surface); }
 
 /* ---- game / driving HUD ---- */
 /* No countdown here — the full HUD shows immediately so players can pre-steer
-   while the display counts down 3..2..1..GO. Same paper backdrop as the lobby;
-   the livery lives in the stickers (name, steer fill), not the page.
+   while the display counts down 3..2..1..GO. The ground is the player's colour,
+   so a glance tells whose phone this is; everything on it is white. Only here:
+   the lobby and the boards stay on paper.
 
    Landscape-only. One grid per input mode (#game.mode-tilt / .mode-buttons, set
    by setInputMode): the steer indicator in a stretchy MID row and the mode's
@@ -452,6 +453,11 @@ html.app-offer-up body { background: var(--surface); }
    .hud-top. */
 /* (Selection and the callout are shut page-wide, on body.) */
 #game { align-items: stretch; justify-content: flex-start; }
+/* On the page itself, so iOS fills its own bands with it too (main.js show()
+   does the same for a browser's address bar). The livery itself, as the TV's
+   name badge and steer bar wear it. */
+html:has(#game:not(.hidden)), body:has(#game:not(.hidden)) { background:var(--car); }
+#game .hud-name, .phone-name { background:#fff; }
 /* Both modes share one vertical rhythm: the stretchy MID row (the steer bar
    floats with its space around it vertically), then the controls row at a fixed
    share of the height. Only the columns differ: tilt = ITEM | BRAKE sharing the
@@ -505,7 +511,7 @@ html.app-offer-up body { background: var(--surface); }
   align-items:center; justify-content:center; gap:1.55dvh;
 }
 .steer { width:var(--steer-width); flex:none; }
-.hud-hint { color:var(--ink-2); font-weight:800; font-size:clamp(12px,min(2vw,4.5dvh),24px); line-height:1; }
+.hud-hint { color:var(--ink); font-weight:800; font-size:clamp(12px,min(2vw,4.5dvh),24px); line-height:1; }
 #game.mode-tilt .hud-hint__buttons, #game.mode-buttons .hud-hint__tilt,
 #game.mode-tilt .hud-under:has(.motion-tip:not(.hidden)) .hud-hint { display:none; }
 
@@ -523,19 +529,18 @@ html.app-offer-up body { background: var(--surface); }
 #steer-fill, .mini-steer__fill {
   position:absolute; z-index:1; left:50%; top:var(--pad-y); bottom:var(--pad-y);
   width:calc(50% - var(--pad-x)); margin-left:calc((50% - var(--pad-x)) / -2);
-  background:var(--car); border-radius:var(--r-pill);
+  background:#fff; border-radius:var(--r-pill);
 }
 #steer-fill { transition:transform .05s linear; }
 
 /* The big controls. The grid areas above decide which show and where. Height
    comes from the grid (they stretch to whatever the screen has left), so no
    fixed paddings. */
-/* The pads keep a SOLID colour on purpose, one of the two exceptions to "one
-   action per screen" (theme.css): each is the action under a thumb. --pad
-   names the colour; pressed, a pad squashes and darkens like any action. */
+/* Solid white pads on the player's colour (their inks are at the foot of this
+   file); pressed, a pad squashes and darkens like any action. */
 #brake-btn.brake, #action-btn.action, .steerbtn {
-  font-family: var(--font-display); font-weight: 700; color: #fff;
-  background: var(--pad);
+  font-family: var(--font-display); font-weight: 700;
+  background: #fff;
   border: 0; border-radius: 28px;
   touch-action: none;
   transition: transform var(--press-up), filter var(--press-up), opacity 0.15s;
@@ -547,13 +552,11 @@ html.app-offer-up body { background: var(--surface); }
      (driveSurface.js), so the paint must not trail the steering it reports. */
   transition: transform 0s, filter 0s, opacity 0.15s;
 }
-/* tilt mode: ITEM is the left thumb column, BRAKE the right (PURPLE = items,
-   RED = brake, everywhere in the chrome) */
-#action-btn.action { grid-area: item; --pad: var(--item); font-size: 1.4rem; letter-spacing: 0.06em; }
+/* tilt mode: ITEM is the left thumb column, BRAKE the right */
+#action-btn.action { grid-area: item; font-size: 1.4rem; letter-spacing: 0.06em; }
 #action-btn.action:disabled { opacity: 0.4; filter: grayscale(0.4); }
-#brake-btn.brake { grid-area: brake; --pad: var(--danger); font-size: 1.5rem; letter-spacing: 0.08em; }
+#brake-btn.brake { grid-area: brake; font-size: 1.5rem; letter-spacing: 0.08em; }
 /* buttons mode: ‹ / ITEM / › in three EQUAL columns; BRAKE is the ‹ › chord */
-.steerbtn { --pad: var(--blue); }
 #steer-left { grid-area: left; }
 #steer-right { grid-area: right; }
 #game.mode-tilt .steerbtn { display: none; }
@@ -584,6 +587,7 @@ html.app-offer-up body { background: var(--surface); }
 /* ---- latency readout ---- */
 /* Keep receiving readings so the latest one is ready when driving resumes. */
 body:has(#pause-overlay:not(.hidden), #results:not(.hidden)) .latency { display:none; }
+body:has(#game:not(.hidden)) .latency { text-shadow:none; }
 .latency {
   position: fixed;
   right: .45rem;
@@ -1117,7 +1121,7 @@ body:has(#pause-overlay:not(.hidden), #results:not(.hidden)) .latency { display:
 }
 .phone-inner {
   position:relative; width:100%; height:100%; border-radius:12px; overflow:hidden;
-  display:grid; gap:2.2px; padding:3px 5px; background:white;
+  display:grid; gap:2.2px; padding:3px 5px; background:var(--car);
   grid-template-rows:minmax(0,1fr) 68%; transform:translateZ(1px);
 }
 .mini-steer { grid-column:1 / -1; grid-row:1; place-self:center; width:40%; }
@@ -1131,7 +1135,7 @@ body:has(#pause-overlay:not(.hidden), #results:not(.hidden)) .latency { display:
 .phone-name {
   position:absolute; top:6px; left:6px; max-width:23%; padding:0 3px; border-radius:2px;
   font:1000 8px/1.32 var(--font-display); color:var(--ink);
-  background:var(--driver-fill); transform:skewX(-7deg);
+  transform:skewX(-7deg);
   overflow:hidden; text-overflow:ellipsis; white-space:nowrap;
 }
 .mini-steer__fill {
@@ -1150,13 +1154,13 @@ body:has(#pause-overlay:not(.hidden), #results:not(.hidden)) .latency { display:
 .mini-controls { display: contents; }
 .mini-btn {
   display:flex; flex-direction:column; align-items:center; justify-content:center;
-  position:relative; overflow:hidden; border-radius:6px;
+  position:relative; overflow:hidden; border-radius:6px; background:#fff;
   font:italic 1000 9px/1 var(--font-display); letter-spacing:-.03em;
 }
 .mini-btn .steer-glyph { font-size:13px; border-color:currentColor; border-radius:1px; }
 .mini-btn--steer::after, .steer-demo--tilt .mini-btn::after {
   content:''; position:absolute; inset:-9px auto -9px 3px;
-  width:7px; transform:skewX(-14deg); border-inline:1.6px solid #ffffff62;
+  width:7px; transform:skewX(-14deg); border-inline:1.6px solid var(--pad-stripe);
 }
 .mini-btn--steerr::after, .steer-demo--tilt .mini-btn--brake::after { left:auto; right:3px; }
 /* ‹ › minis press on the same 4.2s clock as the strip, each change one
@@ -1179,8 +1183,8 @@ body:has(#pause-overlay:not(.hidden), #results:not(.hidden)) .latency { display:
 /* BRAKE darkens by colour, not filter: an animated filter inside the tilt
    phone's 3D slab crashes Linux WebKit (the webkit-controller-layout spec). */
 @keyframes mini-press-brake {
-  0%, 41.9%, 45%, 100% { transform: none; background: var(--brake); }
-  42%, 44.9% { transform: scale(0.9); background: color-mix(in srgb, var(--danger) 80%, var(--ink)); }
+  0%, 41.9%, 45%, 100% { transform: none; background: #fff; }
+  42%, 44.9% { transform: scale(0.9); background: #ccc; }
 }
 @keyframes steer-snap {
   0%, 23.9%, 84%, 100% { transform: translateX(-50%); }
@@ -1448,15 +1452,18 @@ body:has(#settings-overlay:not(.hidden), #motion-overlay:not(.hidden),
   .name-wordmark { width:48vw; left:25vw; }
 }
 
-/* Steering and the animated demo share their three pad colours. */
+/* The pads and the animated demo's copies: white on the player's colour, each
+   told apart by its glyph and ink. */
+.pit-pass { --pad-stripe:#1023420d; }
 #game :is(#action-btn,#brake-btn,.steerbtn) {
   position:relative; overflow:hidden; font:1000 italic min(5.3vw,12dvh)/1 var(--font-display);
   letter-spacing:-.04em; border-radius:3.25vw;
 }
-#game #action-btn, .mini-btn--item { background:var(--pickup); color:var(--pickup-ink); }
-#game #brake-btn, .mini-btn--brake { background:var(--brake); color:var(--brake-ink); }
-#game .steerbtn, .mini-btn--steer { background:var(--turn); color:var(--turn-ink); }
-#game #action-btn:disabled { background:#e8e8f2; color:#607189; filter:none; opacity:1; }
+#game #action-btn, .mini-btn--item { color:var(--pickup-ink); }
+#game #brake-btn, .mini-btn--brake { color:var(--brake-ink); }
+#game .steerbtn, .mini-btn--steer { color:var(--turn-ink); }
+/* An empty slot lets the ground through, so a filled one lights up. */
+#game #action-btn:disabled { background:#ffffff59; color:color-mix(in srgb,var(--ink) 70%,transparent); filter:none; opacity:1; }
 #game :is(#brake-btn,#action-btn)::before, :is(.mini-btn--item,.mini-btn--brake)::before {
   content:''; display:block; width:1.65em; height:1.65em; margin:0 auto .2em;
   -webkit-mask:var(--glyph) center / contain no-repeat;
@@ -1467,11 +1474,11 @@ body:has(#settings-overlay:not(.hidden), #motion-overlay:not(.hidden),
 #brake-btn, .mini-btn--brake { --glyph:url('../assets/pit-pass/brake.svg'); }
 .drive-controls button::after {
   content:''; position:absolute; inset:-4vw auto -4vw 1.8vw; transform:skewX(-14deg);
-  width:3.6vw; border-inline:.8vw solid #ffffff62; pointer-events:none;
+  width:3.6vw; border-inline:.8vw solid var(--pad-stripe); pointer-events:none;
 }
 .drive-controls :is(#steer-right,#brake-btn)::after { left:auto; right:1.8vw; }
 #game .steerbtn .steer-glyph { font-size:1.1em; border-color:currentColor; }
-#game.mode-buttons:has(#steer-left.held):has(#steer-right.held) .steerbtn { background:var(--brake); color:var(--brake-ink); }
+#game.mode-buttons:has(#steer-left.held):has(#steer-right.held) .steerbtn { background:var(--brake-ink); color:#fff; }
 #game #pause-overlay { padding-left:max(46vw,var(--safe-left)); }
 #paused-car { position:absolute; left:7vw; width:33vw; }
 #paused-car img { width:100%; }
@@ -1592,6 +1599,7 @@ body:has(#settings-overlay:not(.hidden), #motion-overlay:not(.hidden),
 
 .rotate__title { font-weight:1000; letter-spacing:-.04em; }
 .latency .latency__bolt { color:var(--mint-ink); }
+body:has(#game:not(.hidden)) .latency .latency__bolt { color:inherit; }   /* green is lost on a livery */
 .res-time.is-time::before {
   content:''; display:inline-block; width:1em; aspect-ratio:1; vertical-align:-.08em;
   -webkit-mask:url('../assets/pit-pass/clock.svg') center / contain no-repeat;

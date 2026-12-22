@@ -24,9 +24,9 @@
               counts, the legend. .pill
      GLASS  — dark tinted readouts over the live 3D view (lap, the countdown
               strip, the scan hint). Never something you press.
-   Two things keep a solid colour on purpose: the phone's driving pads (each is
-   the action under a thumb) and the name tags over the race (whose car is
-   whose). Nothing has a ledge or a drop shadow: a press squashes the thing
+   Two things keep a solid colour on purpose: the phone's whole driving screen,
+   under its white pads, and the name tags over the race (each says whose car
+   is whose). Nothing has a ledge or a drop shadow: a press squashes the thing
    pressed and darkens it, or washes a white one.
    Chrome colours are red/green/blue/purple ONLY — yellow/amber and pink are
    liveries, never chrome. Celebration is RED.
@@ -582,11 +582,8 @@ body {
   --hairline: #d2dfef;
   --surface-2: #eaf1fa;
   --sky: #dcedff;
-  --turn: #9ad5ff;
   --turn-ink: #143b77;
-  --pickup: #bcabff;
   --pickup-ink: #382271;
-  --brake: #ff8974;
   --brake-ink: #631c22;
   --mint: #e0faed;
   --mint-ink: #066844;
@@ -598,10 +595,11 @@ body {
   --photo: url('../assets/pit-pass/riptide.webp');
   font-weight: 750;
 }
-/* Phone selections inherit the badge fill from the page's --car.
+/* The livery unmixed, so a badge, the phone's driving screen and the steer bar
+   are one colour. Phone selections inherit it from the page's --car.
    Display badges and pointers recompute it for each driver's --c. */
 .pit-pass, .driver-badge, .driver-chip, .name-tag {
-  --driver-fill:color-mix(in srgb,var(--c,var(--car,white)) 82%,white);
+  --driver-fill:var(--c,var(--car,white));
 }
 .driver-badge, .driver-chip {
   display:block; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;

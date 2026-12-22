@@ -307,7 +307,7 @@ const pitPass = {
   tokens: pitTokens.map((t) => ({ ...ordered(t), group: undefined })),
   roles,
   tints: {
-    driverFill: liveries.map(livery(SRC_REL, '.pit-pass, .driver-badge, .driver-chip, .name-tag', '--driver-fill')),
+    driverFill: liveries.map((c) => rgbaOf(c)),   // --driver-fill: the livery itself
     rowTint: liveries.map(livery(DISPLAY_REL, '#results-list li', 'background')),
     rowTintBot: mix(botStep, `${botPct}%`, botBase),
     finishedFace: liveries.map(livery(DISPLAY_REL, '.cell-finish__badge', 'background')),

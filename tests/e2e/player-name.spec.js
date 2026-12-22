@@ -3,7 +3,7 @@
 // screen and renames by going back to it (the X): in the room the stickers are
 // plain labels. Inside the Paper Balloon launcher a sticker opens the launcher's own
 // name sheet instead — paperballoon-shell.spec.js covers that half.
-const { test, expect, openDisplay, joinController, startRace, waitForRacing, visible, expectedTint } = require('./helpers');
+const { test, expect, openDisplay, joinController, startRace, waitForRacing, visible } = require('./helpers');
 
 test('a generated player name fits both pickers without crowding the maps', async ({ page, browser }) => {
   const phone = await joinController(browser, await openDisplay(page), 'Plucky Toaster');
@@ -11,7 +11,7 @@ test('a generated player name fits both pickers without crowding the maps', asyn
   await expect(name).toHaveText('Plucky Toaster');
   await expect(page.locator('#players .seat__host')).toHaveText('Host');
   await expect(phone.locator('.host-crown')).toHaveCount(0);
-  const fill = await expectedTint(name, 'var(--car)', 82);
+  const fill = 'rgb(230, 73, 45)';   // first seat's livery, --car-red
   await expect(name).toHaveCSS('background-color', fill);
   await expect(page.locator('#players .driver-chip')).toHaveCSS('background-color', fill);
   await phone.evaluate(() => document.fonts.ready);
