@@ -619,12 +619,13 @@ TTP_ABI void ttp_display_steer_bars(int enabled);
 TTP_ABI int ttp_display_name_tags(float* out, int maxTags);
 
 /* ttp_display_name_tags with the sticker laid out inside its cell
- * (placeNameTagBadges): a tag that would sit under the corner instruments, or
- * whose car is too near the cell's edge, is left out; alpha also carries the fade
- * toward that edge; and a seventh float, shift, is how far the sticker slides
- * sideways off its car, as a fraction of the surface's width on screen (so
- * divide by the scale to apply it inside the scaled tag). Its pointer does not
- * move. 7 floats a tag, same units, order, count and lifetime otherwise. */
+ * (placeNameTagBadges): a tag whose car is too near the cell's edge is left
+ * out, but one under the corner instruments is not, so draw those OVER the tags;
+ * alpha also carries the fade toward the edge; and a seventh float, shift, is
+ * how far the sticker slides sideways off its car, as a fraction of the
+ * surface's width on screen (so divide by the scale to apply it inside the
+ * scaled tag). Its pointer does not move. 7 floats a tag, same units, order,
+ * count and lifetime otherwise. */
 TTP_ABI int ttp_display_name_tags_placed(float* out, int maxTags);
 
 /* How big the shell draws the sticker for roster SLOT, at scale 1: its box's

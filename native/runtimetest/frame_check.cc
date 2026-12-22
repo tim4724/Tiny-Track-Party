@@ -2825,7 +2825,7 @@ void testNameTags() {
   // is a seat with no live car: zeroed, exactly as the frame builder leaves it.
   cars[0].pos = { 0, sunk(0), -2 };
   cars[1].pos = { 1, sunk(1), -4 };
-  cars[2].pos = { 0, sunk(2), -22 };
+  cars[2].pos = { 0, sunk(2), -28 };
   cars[3].pos = { -1, sunk(3), -12 };
   for (uint32_t i = 0; i < 4; i++) cars[i].up = { 0, 1, 0 };
   TtpViewInput* views = (TtpViewInput*) (cars + nCars);
@@ -2862,9 +2862,9 @@ void testNameTags() {
   checkU(tags[0].target, 2, "tag 0 names the far car first");
   near(tags[0].x, 0.25f, "tag 0 x centred in cell 0");
   near(tags[0].y, 0.25f, "tag 0 y on the horizon");
-  near(tags[0].alpha, (ttp::rt::NAME_TAG_FAR - 22) / (ttp::rt::NAME_TAG_FAR - ttp::rt::NAME_TAG_FADE),
+  near(tags[0].alpha, (ttp::rt::NAME_TAG_FAR - 28) / (ttp::rt::NAME_TAG_FAR - ttp::rt::NAME_TAG_FADE),
        "tag 0 fades inside the band");
-  near(tags[0].scale, scaleAt(22), "tag 0 scale");
+  near(tags[0].scale, scaleAt(28), "tag 0 scale");
   checkU(tags[1].target, 1, "tag 1 names the near car last, on top");
   near(tags[1].x, 0.3125f, "tag 1 x: a quarter right of centre");
   near(tags[1].alpha, 1, "tag 1 is fully up close");
@@ -2887,6 +2887,35 @@ void testNameTags() {
   cars[1].pos = { 0, sunk(1), -ttp::rt::NAME_TAG_NEAR };
   near(cell0Car1(ttp::rt::nameTags(*f, pictures, shapes.data(), sizes.data(), noDeck, cover)), ttp::rt::NAME_TAG_NEAR_SCALE,
        "a rival at NAME_TAG_NEAR is NEAR_SCALE");
+
+  // A car dropping back past the camera's right side: its middle is out of the
+  // cell, its nose still in it, and the tag stands over the part in view.
+  cars[1].forward = { 0, 0, -1 };
+  cars[1].pos = { 0.6f, sunk(1), -0.55f };
+  auto cell0Tag = [&]() -> ttp::rt::NameTag {
+    for (const auto& t : ttp::rt::nameTags(*f, pictures, shapes.data(), sizes.data(), noDeck, cover))
+      if (t.cell == 0 && t.target == 1) return t;
+    return { -1, -1, 0, 0, 0, 0 };
+  };
+  check(cell0Tag().cell == -1, "arm check: a car with no length loses its tag with its middle");
+  shapes[1].bodyHalfL = 0.4f;
+  const ttp::rt::NameTag nose = cell0Tag();
+  check(nose.cell == 0, "a car half out of the cell keeps its tag");
+  const float room = 0.04f * (0.5f - ttp::rt::NAME_TAG_SHIFT_LIMIT)
+                     + 0.046f * (ttp::rt::NAME_TAG_SKEW_SIDE + ttp::rt::NAME_TAG_EDGE_FADE);
+  near(nose.x, 0.5f - room, "...with just the room its sticker needs beside the edge");
+  // Turned across the view, the end still in the cell is the one behind.
+  cars[1].forward = { 0.96f, 0, -0.28f };
+  check(cell0Tag().cell == 0, "a car leaving sideways keeps its tag on the end in view");
+  // ...and it is the car as drawn that counts, spun about its up.
+  cars[1].forward = { 1, 0, 0 };
+  cars[1].spin = (float) M_PI / 2;
+  near(cell0Tag().x, nose.x, "a spun car's tag follows the nose as drawn");
+  cars[1].spin = 0;
+  cars[1].forward = { 0, 0, -1 };
+  cars[1].pos.z = 0.5f;
+  check(cell0Tag().cell == -1, "a car wholly behind the camera has none");
+  shapes[1].bodyHalfL = 0;
   cars[1].pos = { 1, sunk(1), -4 };
 
   f->flags = TTP_FRAME_OVERVIEW;
@@ -3082,11 +3111,21 @@ void testNameTagPlacement() {
   auto one = place({ tag(0, 0, 0.3f, 0.35f) });
   check(one.size() == 1 && one[0].shift == 0 && one[0].alpha == 1, "a tag in the open stays as it was");
 
-  // Under the instruments: the strip along the safe top, and the slot's corner.
-  check(place({ tag(0, 0, 0.3f, inset + 0.06f) }).empty(), "a tag under the top strip is left out");
-  check(place({ tag(0, 0, 0.12f, 0.2f) }).empty(), "a tag under the item slot is left out");
-  check(place({ tag(0, 0, 0.2f, 0.2f) }).size() == 1, "...and stays beside the slot");
-  check(place({ tag(1, 0, 0.62f, 0.2f) }).empty(), "every cell keeps its own corner clear");
+  // The corner instruments draw over a tag; it never moves or hides for them.
+  one = place({ tag(0, 0, 0.12f, 0.2f) });
+  check(one.size() == 1 && one[0].shift == 0 && one[0].alpha == 1, "a tag under the item slot stays over its car");
+
+  // The bottom edge fades it too.
+  one = place({ tag(0, 0, 0.3f, 0.5f - 0.0125f) });
+  check(one.size() == 1, "a tag near the cell's bottom is drawn");
+  if (one.size() == 1) near(one[0].alpha, 0.0125f / (0.05f * rt::NAME_TAG_EDGE_FADE), "...and fading");
+
+  // At the cell's own top it fades out rather than running into the cell above.
+  const float h = 0.05f * aspect;
+  one = place({ tag(2, 0, 0.25f, 0.5f + 0.05f + 0.0125f) });
+  check(one.size() == 1, "a tag near the cell's top is drawn");
+  if (one.size() == 1) near(one[0].alpha, 2 * 0.0125f * aspect / h, "...and fading");
+  check(place({ tag(2, 0, 0.25f, 0.5f + 0.04f) }).empty(), "past the cell's top it is gone");
 
   // Against the right edge the sticker slides in, up to its limit, and the tag
   // is fading by then; past it the tag is gone before its pointer is.
@@ -3098,7 +3137,7 @@ void testNameTagPlacement() {
   check(one.size() == 1, "a tag at the end of its slide is drawn");
   if (one.size() == 1) {
     near(one[0].shift, 0.005f - limit, "...slid almost as far as it may");
-    near(one[0].alpha, 0.005f / (0.05f * aspect), "...and fading");
+    near(one[0].alpha, 2 * 0.005f / (0.05f * aspect), "...and fading");
   }
   check(place({ tag(0, 0, 0.5f - reach + limit + 0.001f, 0.35f) }).empty(), "past the slide the tag is gone");
 

@@ -48,9 +48,10 @@ for (const players of [4, 2]) {
       };
     }));
     expect(seen.bad).toEqual([]);
-    // The pass did something: tags slid, and some were left out.
+    // The pass did something: tags were drawn, and in a pack of rivals some slid
+    // (one rival a cell has nobody to make room for).
     expect(seen.tags).toBeGreaterThan(0);
-    expect(seen.slid + seen.left).toBeGreaterThan(0);
+    if (players > 2) expect(seen.slid + seen.left).toBeGreaterThan(0);
   });
 }
 

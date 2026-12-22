@@ -1,6 +1,7 @@
 #include "ttp/name_tags.h"
 
 #include <algorithm>
+#include <array>
 #include <cmath>
 
 #include "ttp/vecmath.h"
@@ -383,6 +384,55 @@ float scaleAt(float dist) {
     return NAME_TAG_NEAR_SCALE - (NAME_TAG_NEAR_SCALE - NAME_TAG_FAR_SCALE) * k;
 }
 
+// Where car `c`'s tag is anchored: over the middle of its roof, or as far down
+// toward its nose or tail as it takes to keep the tag in the cell. A car
+// dropping back past the camera fills a corner of the cell long after its middle
+// has left it, and its name stays with the part still in view.
+V3 overRoof(const Cam& cam, const TtpCarInput& c, const NameTagShape& sh, const NameTagSize& z, float nearZ) {
+    const V3 up = norm(v3(c.up)), fw = norm(v3(c.forward));
+    // The nose as DRAWN: a drift or a spin-out yaws the model about its up.
+    const V3 nose = fw * std::cos(c.spin) + cross(up, fw) * std::sin(c.spin);
+    const V3 mid = v3(c.pos) + up * (sh.roof + NAME_TAG_ROOF_GAP);
+    const V3 a = viewOf(cam, mid);
+    // The least room beside the edge that leaves the sticker at full strength
+    // (placeNameTagBadges), as shares of the half cell.
+    const float s = scaleAt(std::sqrt(dot(a, a)));
+    const float aspect = cam.r[2] * cam.ty / (cam.r[3] * cam.tx);  // the surface's height over its width
+    const float w = s * z.w, h = s * (z.h + z.lift);
+    const float roomX = w * (0.5f - NAME_TAG_SHIFT_LIMIT) + h * aspect * (NAME_TAG_SKEW_SIDE + NAME_TAG_EDGE_FADE);
+    const float ex = cam.tx * std::max(0.0f, 1 - 2 * roomX / cam.r[2]);
+    const float ey = cam.ty * std::max(0.0f, 1 - 2 * h * NAME_TAG_EDGE_FADE / cam.r[3]);
+    // How far inside the cell a view-space point is, edge by edge: linear,
+    // because each edge is a plane through the eye. Not the top, where a tag
+    // only climbs off a car that is itself leaving.
+    const auto inside = [&](V3 p, float k) {
+        return std::array<float, 4>{ p.x + ex * p.z, ex * p.z - p.x, p.y + ey * p.z, p.z - 2 * nearZ * k };
+    };
+    const std::array<float, 4> at0 = inside(a, 1);
+    V3 best = mid;
+    float bestOut = -1e30f, bestT = 0;
+    for (const float end : { 1.0f, -1.0f }) {
+        const V3 along = nose * (end * sh.bodyHalfL) - up * (sh.roof * NAME_TAG_END_DROP);
+        const V3 d = { dot(along, cam.right), dot(along, cam.up), -dot(along, cam.back) };
+        const std::array<float, 4> by = inside(d, 0);
+        // mid + along * t: the least t inside every edge, or, where no t is,
+        // as near as this end gets.
+        float lo = 0, hi = 1;
+        for (size_t i = 0; i < by.size(); i++) {
+            if (by[i] > 0) lo = std::min(hi, std::max(lo, -at0[i] / by[i]));
+            else if (by[i] < 0) hi = std::max(lo, std::min(hi, -at0[i] / by[i]));
+        }
+        float out = 0;  // 0 = inside, else how far out
+        for (size_t i = 0; i < by.size(); i++) out = std::min(out, at0[i] + by[i] * lo + 1e-5f);
+        if (out > bestOut || (out == bestOut && lo < bestT)) {
+            best = mid + along * lo;
+            bestOut = out;
+            bestT = lo;
+        }
+    }
+    return best;
+}
+
 }  // namespace
 
 NameTagDeck nameTagDeck(const std::vector<OutSample>& samples, bool closed) {
@@ -440,7 +490,7 @@ std::vector<NameTag> nameTags(const TtpFrameInput& f, const float* pictures, con
             const uint32_t s = (uint32_t) other;
             const TtpCarInput& c = cars[s];
             if (!alive(c)) continue;
-            const V3 anchor = v3(c.pos) + norm(v3(c.up)) * (shapes[s].roof + NAME_TAG_ROOF_GAP);
+            const V3 anchor = overRoof(cam, c, shapes[s], sizes[s], v.nearZ);
             const V3 a = viewOf(cam, anchor);
             if (a.z <= v.nearZ) continue;
             const P2 at = screenOf(cam, a);
@@ -480,8 +530,8 @@ std::vector<NameTag> nameTags(const TtpFrameInput& f, const float* pictures, con
 std::vector<PlacedNameTag> placeNameTagBadges(const std::vector<NameTag>& tags, const float* cells,
                                               const std::vector<NameTagSize>& sizes, float aspect) {
     std::vector<PlacedNameTag> out;
-    // Both axes in units of the surface's width, so the instruments' shares and
-    // the skew (an x out of a y) read straight off.
+    // Both axes in units of the surface's width, so the skew (an x out of a y)
+    // reads straight off.
     struct Box {
         float l, r, t, b, lo, hi;  // the sticker and its lift; the slide's bounds
     };
@@ -490,17 +540,14 @@ std::vector<PlacedNameTag> placeNameTagBadges(const std::vector<NameTag>& tags, 
         const float* c = cells + 8 * tag.cell;
         const NameTagSize& z = sizes[(size_t) tag.target];
         const float w = z.w * tag.scale, h = (z.h + z.lift) * aspect * tag.scale;
-        const float b = tag.y * aspect, t = b - h, l = tag.x - w / 2;
-        const float safeX = c[4], safeY = c[5] * aspect;
-        if (t < safeY + NAME_TAG_KEEP_TOP) continue;
-        if (l < safeX + NAME_TAG_KEEP_SLOT_W && t < safeY + NAME_TAG_KEEP_SLOT_H) continue;
         const float half = w / 2 + h * NAME_TAG_SKEW_SIDE, limit = w * NAME_TAG_SHIFT_LIMIT;
+        const float b = tag.y * aspect, t = b - h, l = tag.x - w / 2;
         const float lo = c[0] + half - tag.x, hi = c[0] + c[2] - half - tag.x;
-        const float room = limit + std::min(-lo, hi);
+        const float room = std::min({ limit + std::min(-lo, hi), t - c[1] * aspect, (c[1] + c[3]) * aspect - b });
         if (room <= 0) continue;
         PlacedNameTag p;
         static_cast<NameTag&>(p) = tag;
-        p.alpha *= std::min(1.0f, room / h);
+        p.alpha *= std::min(1.0f, room / (h * NAME_TAG_EDGE_FADE));
         p.shift = 0;
         out.push_back(p);
         boxes.push_back({ l, l + w, t, b, std::max(-limit, lo), std::min(limit, hi) });

@@ -49,8 +49,12 @@ namespace rt {
 // How far above the car's ROOF, along its up axis, the tag is anchored (world
 // units). The roof is measured per car off the model it is drawing (the
 // caller's `shapes`), so a low car's tag sits as close to it as a tall car's
-// does, and a monster truck's rig lifts it by the rig's own height.
+// does, and a monster truck's rig lifts it by the rig's own height. It stands over
+// the roof's middle, or nearer the end still in view where that middle is not.
 constexpr float NAME_TAG_ROOF_GAP = 0.0f;
+// How far the car's bonnet or tail lies below its roof, as a share of the
+// roof's height: where the tag stands when only that end is in view.
+constexpr float NAME_TAG_END_DROP = 0.3f;
 // A tag hides once this share of its sticker is covered, and shows again only
 // below the second: the gap keeps a truck's edge parked on the line from
 // flickering the tag.
@@ -59,7 +63,7 @@ constexpr float NAME_TAG_HIDE_AT = 0.35f, NAME_TAG_SHOW_AT = 0.2f;
 // triangles to project; a truck is projected whole instead).
 constexpr int NAME_TAG_DECK_GRID = 3;
 // Eye distance at which a tag starts to fade, and past which it is gone.
-constexpr float NAME_TAG_FADE = 18.0f, NAME_TAG_FAR = 26.0f;
+constexpr float NAME_TAG_FADE = 24.0f, NAME_TAG_FAR = 34.0f;
 // Scale 1 is the size the shells draw a sticker at, and it is the CLOSEST size:
 // a rival within NAME_TAG_CLOSE of the camera (beside you, or just behind: the
 // chase camera sits barely a car length back) fills much of the cell, and a tag
@@ -168,21 +172,21 @@ std::vector<NameTag> nameTags(const TtpFrameInput& f, const float* pictures, con
                               std::vector<NameTagCover>& cover);
 
 // THE STICKER INSIDE ITS CELL. nameTags answers where a car's roof is; a sticker
-// centred there runs under the cell's corner instruments and off its edge, and
-// two cars abreast cover each other's names. The numbers are the web's
-// (public/display/Stage.js, _paintNameTags and spaceNameTags), which still lays
+// centred there runs off the cell's edge, and two cars abreast cover each
+// other's names. The numbers are the web's (public/display/Stage.js, _paintNameTags and spaceNameTags), which still lays
 // its own out: tests/e2e/tv-seams.spec.js holds the two together.
 //
-// The instruments, as shares of the surface's WIDTH off the cell's safe corner,
-// because that is what the shells size them by: a tag keeps under the top strip
-// all along it, and under the item slot as far in as the slot reaches.
-constexpr float NAME_TAG_KEEP_TOP = 0.04f;
-constexpr float NAME_TAG_KEEP_SLOT_W = 0.083f, NAME_TAG_KEEP_SLOT_H = 0.118f;
+// The cell's corner instruments are not its business: a tag stays over its car
+// and the shells draw the instruments on top (user decision; sliding, dropping
+// and hiding a tag to clear them all read as a tag come loose from its car).
+//
 // The sticker is skewed: each side hangs this share of its height past the box,
 // and two of them need the second share between them.
 constexpr float NAME_TAG_SKEW_SIDE = 0.12f, NAME_TAG_SKEW_PAIR = 0.2f;
 // How far the sticker may slide off its pointer, as a share of its own width.
 constexpr float NAME_TAG_SHIFT_LIMIT = 0.28f;
+// The room at an edge under which a tag starts to fade, as a share of its height.
+constexpr float NAME_TAG_EDGE_FADE = 0.5f;
 
 struct PlacedNameTag : NameTag {
     float shift;  // the sticker's slide, a fraction of the surface's width
@@ -190,8 +194,8 @@ struct PlacedNameTag : NameTag {
 
 // `tags` as nameTags gave them, laid out. `cells` is ttp_display_cell_rects'
 // answer, 8 floats a cell, `sizes` one sticker per car, `aspect` the surface's
-// height over its width. A tag under the instruments or with no room left is
-// dropped; one running out of room fades first.
+// height over its width. A tag running out of room at an edge of its cell fades
+// first and is then dropped.
 std::vector<PlacedNameTag> placeNameTagBadges(const std::vector<NameTag>& tags, const float* cells,
                                               const std::vector<NameTagSize>& sizes, float aspect);
 

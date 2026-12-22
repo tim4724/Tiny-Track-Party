@@ -1112,21 +1112,19 @@ export class Stage {
         const id = slots[slot];
         const c = this.cars.get(id);
         if (!c) continue;
-        // Avoid drawing moving labels under the corner instruments.
         // Cell bounds and text metrics are cached, never read per tag.
         const cell = this._hudCells[packed[i]];
         const size = this._tagSized[slot];
         if (!cell || !size) continue;
-        const x = packed[i + 2] * cw, bottom = packed[i + 3] * ch, scale = packed[i + 4];
-        const width = size.width * scale, top = bottom - size.height * scale;
-        if (top < cell.safe.y + cw * .04 ||
-            (x - width / 2 < cell.safe.x + cw * .083 && top < cell.safe.y + cw * .118)) continue;
-        // Keep the skewed badge inside its camera. Fade it away before
-        // the pointer would have to detach from the name.
-        const half = width / 2 + (bottom - top) * .12;
+        const x = packed[i + 2] * cw, scale = packed[i + 4];
+        const width = size.width * scale, height = size.height * scale;
+        const bottom = packed[i + 3] * ch, top = bottom - height;
+        // Keep the skewed badge inside its camera. Fade it away before the
+        // pointer would have to detach from the name. The corner instruments
+        // simply draw over it (placeNameTagBadges, ttp/name_tags.h).
+        const half = width / 2 + height * .12, limit = width * TAG_SHIFT_LIMIT;
         const minShift = cell.x + half - x, maxShift = cell.x + cell.w - half - x;
-        const limit = width * TAG_SHIFT_LIMIT;
-        const room = limit + Math.min(-minShift, maxShift);
+        const room = Math.min(limit + Math.min(-minShift, maxShift), top - cell.y, cell.y + cell.h - bottom);
         if (room <= 0) continue;
         let item = this._tags[n];
         if (!item) {
@@ -1150,7 +1148,7 @@ export class Stage {
         item.shift = 0;
         el.style.transform = `translate3d(${x}px, ${bottom}px, 0) `
             + `scale(${scale}) translate(-50%, -100%) translateY(-${TAG_LIFT_EM}em)`;
-        el.style.opacity = packed[i + 5] * Math.min(1, room / (bottom - top));
+        el.style.opacity = packed[i + 5] * Math.min(1, 2 * room / height);
         if (n >= this._tagsShown) el.style.display = 'block';
         n++;
       }
