@@ -1246,8 +1246,9 @@ export const TRACKS = {
       { model: 'set-powder-verge-b', u: 0.20402, lat: -6.199, yaw: -180 },
       { model: 'set-powder-verge-a', u: 0.23124, lat: -6.2, yaw: 180 },
       { model: 'set-powder-verge-b', u: 0.57869, lat: -6.196, yaw: -178.86 },
-      { model: 'set-powder-verge-a', u: 0.668, lat: -6.2, yaw: 180 },
-      { model: 'set-powder-verge-b', u: 0.695, lat: -6.2, yaw: 180 },
+      { model: 'set-powder-verge-a', u: 0.6605, lat: -6.2, yaw: 180 },
+      // (a chord inside the bend, all its poles behind the kerb)
+      { model: 'set-powder-verge-b', u: 0.698, lat: -8.6, yaw: -150 },
       // Park beside the ski school, broadside to the approach into the bend.
       { model: 'set-groomer', u: 0.56803, lat: -5.05, scale: 1.1 },
       // Keep the lift station side open. The opposite bank marks the run home.
