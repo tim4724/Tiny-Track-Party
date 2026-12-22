@@ -34,7 +34,7 @@ const STRINGS = {
   'public/display/main.js': ['Reconnecting…', 'Disconnected', 'Attempt {} of {}'],
   'public/display/raceOverlays.js': [
     'Race {} of {}', 'Final race', 'Race {}', ' · ',
-    '{} CHAMPS!', 'Standings', 'Race times', '{} · Race {}', '{} · Race {} of {}',
+    '{} champion', 'Standings', 'Race times', '{} · Race {}', '{} · Race {} of {}',
     'Next race', ' wins!', 'Next up: ', '+{}', 'DNF', 'CPU'
   ],
   'public/display/display.css': ['GO!', '+']

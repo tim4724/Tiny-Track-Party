@@ -1,5 +1,5 @@
 // The feedback form: one question on a cup's last board ("How much fun was
-// that?"), and behind it a frost layer with two more ratings, two free-text
+// the cup?"), and behind it a frost layer with two more ratings, two free-text
 // fields and the choice to attach this phone's race stats (raceStats.js).
 //
 // It asks AFTER the cup, on the board that is already about to send everyone
@@ -150,15 +150,15 @@ export function initFeedback({ buzz, onToggle }) {
 }
 
 // Called with every results board. The question shows on the board that ends
-// the cup as soon as it lands, and only to a phone that had a car in it
-// (`meId`'s row). It deliberately ignores `settled`: that gate keeps the cup
-// STANDING off the phone, which the question never mentions. `cup` is what the
-// form needs to know about it: { cupId, cupName, car, region }, region being the
-// relay's region code the snapshot carries beside the board (absent when none).
+// the cup once the TV has revealed its winner (`settled`), so nobody looks down
+// for the podium, and only to a phone that had a car in it (`meId`'s row). `cup`
+// is what the form needs to know about it: { cupId, cupName, car, region },
+// region being the relay's region code the snapshot carries beside the board
+// (absent when none).
 export function syncFeedbackAsk(board, roomState, meId, cup) {
   const s = board.series;
   const landed = !!(board.over && roomState === ROOM_STATE.RESULTS);
-  const final = landed && (!s || s.final);
+  const final = landed && (!s || (s.final && !!board.settled));
   const ask = final && (board.order || []).some((o) => o.playerId === meId && !o.joining);
   if (ask) {
     ctx = cup;
@@ -167,6 +167,7 @@ export function syncFeedbackAsk(board, roomState, meId, cup) {
   }
   el('results').classList.toggle('results--ask', ask);
   el('result-ask').classList.toggle('hidden', !ask);
+  el('result-ask-label').textContent = s ? 'How much fun was the cup?' : 'How much fun was that?';
   el('result-ask-label').classList.toggle('hidden', sent);
   el('result-ask-faces').classList.toggle('hidden', sent);
   el('result-ask-done').classList.toggle('hidden', !sent);

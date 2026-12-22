@@ -39,6 +39,8 @@ test('phone results board: my finishing place and time, host gets New game', asy
   // The board is over and viewed as the host.
   await expect(page.locator('#newgame-btn')).toHaveText('New game');
   await expect(page.locator('#result-wait')).toBeHidden();
+  // One race is not a cup, and the question says so.
+  await expect(page.locator('#result-ask-label')).toHaveText('How much fun was that?');
 });
 
 test('phone results board mid-race: my time, the field still out', async ({ page }) => {
@@ -151,8 +153,11 @@ test('phone cup last race: still the RACE, while the TV is revealing', async ({ 
   await expect(page.locator('#result-place')).toHaveText('3rd');
   await expect(page.locator('#cup-award')).toHaveCount(0);
   await expect(page.locator('#result-me')).not.toContainText('pts');
-  // The cup is done: back to the lobby, and there is no cup left to leave.
-  await expect(page.locator('#result-foot button:visible')).toHaveText(['New game']);
+  // Nothing to press or answer until the TV has shown the winner: an early
+  // "New game" would take the podium away from the whole room.
+  await expect(page.locator('#result-foot button:visible')).toHaveCount(0);
+  await expect(page.locator('#result-wait')).toHaveText('Cup result coming up…');
+  await expect(page.locator('#result-ask')).toBeHidden();
 });
 
 test('phone cup final: reports the CUP once the TV has revealed it', async ({ page }) => {
@@ -166,6 +171,7 @@ test('phone cup final: reports the CUP once the TV has revealed it', async ({ pa
   await expect(page.locator('#cup-award img')).toHaveAttribute('src', /trophies\/beach\.svg$/);
   await expect(page.locator('#cup-award .star:not(.star--off)')).toHaveCount(3);
   await expect(page.locator('#newgame-btn')).toHaveText('New game');
+  await expect(page.locator('#result-ask-label')).toHaveText('How much fun was the cup?');
 });
 
 test('the selected race border paints above the Free and Free now labels', async ({ page }) => {

@@ -109,9 +109,11 @@ for (const vp of SHORT) {
   });
 }
 
-test('the last board asks before the TV\'s reveal settles; a board between races never asks', async ({ page }) => {
+test('the last board asks only once the TV has revealed the winner; a board between races never asks', async ({ page }) => {
   await page.goto('/controller/index.html?scenario=cup-podium&color=0');
   await expect(page.locator('#results-title')).toHaveText('Race 4 of 4');
+  await expect(page.locator('#result-ask')).toBeHidden();
+  await page.goto('/controller/index.html?scenario=cup-podium-settled&color=0');
   await expect(page.locator('#result-ask')).toBeVisible();
   await page.goto('/controller/index.html?scenario=intermission&color=0');
   await expect(page.locator('#result-me')).toBeVisible();

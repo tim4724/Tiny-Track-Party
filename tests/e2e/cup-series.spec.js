@@ -142,7 +142,7 @@ test('a cup chains through all 4 races to the podium (host advancing early)', as
   await expect(alice.locator('#result-wait')).toHaveText('Results coming up…');
   await expect(alice.locator('#result-foot button:visible')).toHaveCount(0);
   await inResults(page);
-  await expect(page.locator('#results-title')).toHaveText('Beach Cup CHAMPS!', { timeout: 20000 });
+  await expect(page.locator('#results-title')).toHaveText('Beach Cup champion', { timeout: 20000 });
   await expect(page.locator('.is-medal-1 #cup-award img')).toHaveAttribute('src', /trophies\/beach\.svg$/);
   await expect(page.locator('#cup-award .star:not(.star--off)')).toHaveCount(3);
   await expect(page.locator('#results-list li.is-medal-1')).toHaveCount(1);

@@ -5,7 +5,7 @@ import Foundation
 /// This file exists because of a rule the C side states and this shell obeys:
 /// **the model never emits English** (`ttp_ui.h`). `ttp_ui_results_view_json`
 /// answers `{titleKey: "cup_champs", cupName: "Sunset"}`, never
-/// `"Sunset CHAMPS!"` — so the copy table is the SHELL's, and each of the three
+/// `"Sunset champion"` — so the copy table is the SHELL's, and each of the three
 /// shells owns its own. The web's live next to the elements they fill
 /// (`main.js`'s `TITLE_COPY` / `SUB_COPY` / `NEWGAME_COPY` / `RACES_COPY`, plus
 /// a scattering of inline literals); tvOS collects them here so a localisation
@@ -54,7 +54,7 @@ enum Copy {
     /// `sub`) is titled by its track: pass `singleTrack` there.
     static func title(_ key: String, cupName: String?, singleTrack: String? = nil) -> String {
         switch key {
-        case "cup_champs": return "\(cupName ?? unknownValue) CHAMPS!"
+        case "cup_champs": return "\(cupName ?? unknownValue) champion"
         case "standings": return "Standings"
         case "results": return singleTrack ?? "Race times"
         default: return unknown(key)
@@ -62,7 +62,7 @@ enum Copy {
     }
 
     /// `resultsView.sub.key` → the intermission subtitle. Shown only during a
-    /// cup intermission; the podium's CHAMPS header says it all on its own.
+    /// cup intermission; the podium's champion header says it all on its own.
     /// (`SUB_COPY`, `main.js`.)
     ///
     /// The two keys differ only in whether the series knows its length: an

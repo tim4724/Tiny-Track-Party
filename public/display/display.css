@@ -596,7 +596,7 @@ html.cam-free #scene { touch-action: none; }
 #results-newgame { grid-area:action; position:relative; font-size:1.8em; padding:.71em 1.65em; min-width:10.4em; }
 .results-next { grid-area:next; align-self:start; font-size:1.65em; font-weight:820; color:var(--ink-2); text-align:center; }
 .results-next b { color:var(--ink); font-size:1.24em; font-weight:1000; }
-.results-next.is-held { visibility:hidden; }
+:is(.results-next, #results-newgame).is-held { visibility:hidden; }
 /* The label stays centered above the fill, including on an early tap. */
 #results-newgame.is-next { isolation:isolate; overflow:hidden; }
 .next-race-fill {

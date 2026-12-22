@@ -206,7 +206,7 @@ composed English string in a HUD field.
   slots at build and matches by id per frame.
 - **Strings:** C++ emits semantic values plus stable string keys
   (`{titleKey: 'cup_champs', cupName: 'Sunset', raceIndex: 2}`), never
-  `'SUNSET CHAMPS!'`. The copy table ships as data from the same mechanism as
+  `'Sunset champion'`. The copy table ships as data from the same mechanism as
   the design tokens, so localization and platform dynamic-type stay possible.
   Player names and track names pass through as data, not keys.
 - **QR:** no C++ encoder. `CIQRCodeGenerator` on tvOS, ZXing on Android, a

@@ -133,18 +133,22 @@ function renderNextTrack(series) {
 // before that race's points bank, so on a cup's last race it still reads as an
 // intermission. So every control here is gated on the room state, which rides
 // the same snapshot as the board.
+//
+// A cup's last board also waits for `settled`: "New game" before the TV has
+// revealed the winner would take the podium away from the whole room.
 function renderFoot(data, { hostPeerIndex, amHost, liveryOf, roomState }) {
   const btn = el('newgame-btn');
   const wait = el('result-wait');
   const s = data.series;
   const landed = !!(data.over && roomState === ROOM_STATE.RESULTS);
   const intermission = !!(s && !s.final && landed);
+  const revealing = !!(s && s.final && landed && !data.settled);
   renderNextTrack(intermission ? s : null);
   el('leavecup-btn').classList.toggle('hidden', !(amHost && intermission));
-  if (!landed) {
+  if (!landed || revealing) {
     btn.classList.add('hidden');
     wait.classList.remove('hidden');
-    wait.textContent = data.over ? 'Results coming up…' : 'Waiting for the other racers to finish…';
+    wait.textContent = revealing ? 'Cup result coming up…' : data.over ? 'Results coming up…' : 'Waiting for the other racers to finish…';
   } else if (amHost) {
     btn.textContent = intermission ? 'Next race' : 'New game';
     btn.classList.remove('hidden');

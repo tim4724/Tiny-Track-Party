@@ -108,7 +108,7 @@ function paintSteps(cd, count) {
 // into the current standings. The last race goes straight to the podium with
 // the model's final totals. Phones reveal the cup result on the same turn.
 const TITLE_COPY = {
-  cup_champs: (v) => `${v.cupName} CHAMPS!`,
+  cup_champs: (v) => `${v.cupName} champion`,
   standings: () => 'Standings',
   results: (v) => v.sub ? 'Race times' : (v.track?.name || '')
 };
@@ -226,6 +226,8 @@ function paintPhase(v, colors, rows, titleKey) {
   rows.forEach((row, i) => list.appendChild(buildRow(row, colors, i, v)));
   feature(v, rows, titleKey);
   el('results-next').classList.toggle('is-held', v.intermission && titleKey !== 'standings');
+  // New game waits for the podium, or an early press skips the cup's winner.
+  el('results-newgame').classList.toggle('is-held', v.podium && titleKey !== 'cup_champs');
 }
 
 // The entrance stagger is set here rather than by :nth-child in the CSS — see

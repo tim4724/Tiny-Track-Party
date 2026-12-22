@@ -86,6 +86,8 @@ struct RaceResultsView: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     private var podium: Bool { cup && view.podium }
+    /// New game waits for the podium, or an early press skips the cup's winner.
+    private var held: Bool { view.podium && !cup }
 
     var body: some View {
         ZStack(alignment: .topLeading) {
@@ -98,6 +100,8 @@ struct RaceResultsView: View {
             }
             // One view in every dressing, so the cut to the podium cannot lose its focus.
             primaryButton
+                // Masked rather than removed: with nothing to focus, Menu leaves the app.
+                .mask { if !held { Color.black.padding(-40) } }
                 .modifier(Slap(delay: 0.3))
                 .offset(x: podium ? 780.3 : 293.3,
                         y: podium ? 927 : view.sub == nil ? 884.9 : 882.3)
@@ -341,6 +345,7 @@ struct RaceResultsView: View {
         return PitButton(Copy.newGame(view.newGameKey), .action,
                          size: 34.56, width: 359.4, height: 87.1,
                          deadline: next && settled ? deadline : nil) {
+            if held { return }
             if next { onNextRace() } else { onNewGame() }
         }
         .focused($focus, equals: .primary)

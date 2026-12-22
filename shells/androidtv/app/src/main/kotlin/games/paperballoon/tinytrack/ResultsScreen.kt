@@ -174,17 +174,20 @@ fun ResultsScreen(state: GameState, game: GameCoordinator) {
             else RaceRows(results, { if (results.podium) 1f else phaseAlpha.value }, ::car)
         }
 
-        // Focused from the start, and live in every beat.
+        // Focused from the start. Before the podium New game is neither drawn nor live,
+        // or an early press skips the cup's winner; the focus stays where it will stand.
+        val held = results.podium && !cup
         PitButton(
             Copy.newGame(results.newGameKey),
             Modifier.at(
                 if (podium) 780.3f else 293.3f,
                 if (podium) 927f else if (results.sub != null) 882.3f else 884.9f,
-            ).size(359.4.dp, 87.1.dp).focusRequester(firstFocus(state)),
+            ).size(359.4.dp, 87.1.dp).drawWithContent { if (!held) drawContent() }.focusRequester(firstFocus(state)),
             size = 34.56f,
             fill = if (results.next != null) ({ fill.intValue / 6f }) else null,
         ) {
             // WHICH of the two it does is the model's answer, carried in the key.
+            if (held) return@PitButton
             if (results.newGameKey == "next_race") game.advanceSeriesRace()
             else game.returnToLobby()
         }

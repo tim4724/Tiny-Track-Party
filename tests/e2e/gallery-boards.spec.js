@@ -62,6 +62,7 @@ async function recordFirstPaint(page) {
         layout: window.__boardLayout(),
         subHidden: document.getElementById('results-sub').classList.contains('hidden'),
         nextHidden: document.getElementById('results-next').classList.contains('hidden'),
+        newGameSeen: getComputedStyle(document.getElementById('results-newgame')).visibility === 'visible',
         nextHeld: document.getElementById('results-next').classList.contains('is-held'),
         listBox: JSON.stringify(document.getElementById('results-list').getBoundingClientRect()),
         podium: r.classList.contains('is-podium'),
@@ -259,17 +260,18 @@ test('gallery cup podium: the last race goes straight to the winner with final s
   expect(p1.title).toBe('Race times');
   expect(p1.subHidden).toBe(false);
   expect(p1.podium).toBe(false);
+  expect(p1.newGameSeen).toBe(false);   // not before the winner
   expect(p1.rows.every(row => /\+\d+ pts?/.test(row))).toBe(true);
 
-  // The CHAMPS header needs series.final — the flag the harness has to spell right.
+  // The champion header needs series.final — the flag the harness has to spell right.
   await page.waitForFunction(
-    () => /CHAMPS!$/.test(document.getElementById('results-title')?.textContent || ''),
+    () => /champion$/.test(document.getElementById('results-title')?.textContent || ''),
     null, { timeout: 30000 });
   await expect(page.locator('#results')).toHaveClass(/is-podium/);
-  await expect(page.locator('#results-title')).toHaveText('Snow Cup CHAMPS!');
+  await expect(page.locator('#results-title')).toHaveText('Snow Cup champion');
   await expect(page.locator('.is-medal-1 .res-cpu')).toHaveCount(1);
   await expect(page.locator('#results .trophy, #results .starrow')).toHaveCount(0);
-  expect(await page.evaluate(() => window.__boardTitles)).toEqual(['Race times', expect.stringMatching(/CHAMPS!$/)]);
+  expect(await page.evaluate(() => window.__boardTitles)).toEqual(['Race times', expect.stringMatching(/champion$/)]);
   await expect(page.locator('#results-list .res-pts')).toHaveText(Array(8).fill(/^\d+ pts?$/));
   await expect(page.locator('#results-list .res-gain')).toHaveCount(0);
   const piece = page.locator('#results-confetti i').first();
@@ -326,6 +328,7 @@ test('gallery cup podium: the last race goes straight to the winner with final s
   await expect(page.locator('#results-list [class*="is-medal-"] img')).toHaveCount(3);
   await expectLongWinnerFits(page);
   await expect(page.locator('#results-next')).toBeHidden();
+  await expect(page.locator('#results-newgame')).toBeVisible();
   await expect(page.locator('#results-newgame')).toHaveText('New game');
   await expect(page.locator('.next-race-fill')).toHaveCount(0);
 });

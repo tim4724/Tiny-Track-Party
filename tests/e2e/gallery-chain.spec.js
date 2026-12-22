@@ -63,7 +63,7 @@ test('chain plays welcome, lobby and four scored races before restarting from th
       await expect(page.locator('.next-race-fill')).toHaveCount(0);
     }
   }
-  await expect(page.locator('#results-title')).toHaveText('Beach Cup CHAMPS!');
+  await expect(page.locator('#results-title')).toHaveText('Beach Cup champion');
   await expect(page.locator('#results-next')).toBeHidden();
   await expect(page.locator('.is-medal-1')).toHaveCount(1);
   expect(await step(page, 160)).toBe('welcome');
@@ -84,5 +84,5 @@ test('trailer launches skip the intro and a late start uses the selected cup', a
   expect(await page.evaluate(() => window.__preview.steps())).toBe(1);
   expect(await step(page, 430)).toBe('podium');
   await step(page, 150);
-  await expect(page.locator('#results-title')).toHaveText('Snow Cup CHAMPS!');
+  await expect(page.locator('#results-title')).toHaveText('Snow Cup champion');
 });

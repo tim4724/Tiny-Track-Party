@@ -8,7 +8,7 @@ import java.util.Locale
  * This file exists because of a rule the C side states and this shell obeys:
  * **the model never emits English** (`ttp_ui.h`). `ttp_ui_results_view_json`
  * answers `{titleKey: "cup_champs", cupName: "Sunset"}`, never
- * `"Sunset CHAMPS!"` — so the copy table is the SHELL's, and each of the three
+ * `"Sunset champion"` — so the copy table is the SHELL's, and each of the three
  * shells owns its own. The web's live next to the elements they fill
  * (`main.js`'s `TITLE_COPY` / `SUB_COPY` / `NEWGAME_COPY` / `RACES_COPY`); tvOS
  * and this shell collect them so a localisation pass has one file to read.
@@ -62,7 +62,7 @@ object Copy {
      * (a board with no `sub`) is titled by its track: pass [singleTrack] there.
      */
     fun title(key: String, cupName: String?, singleTrack: String? = null): String = when (key) {
-        "cup_champs" -> "${cupName ?: unknownValue} CHAMPS!"
+        "cup_champs" -> "${cupName ?: unknownValue} champion"
         "standings" -> "Standings"
         "results" -> singleTrack ?: "Race times"
         else -> unknown(key)
@@ -70,7 +70,7 @@ object Copy {
 
     /**
      * `resultsView.sub.key` → the intermission subtitle, shown only during a cup
-     * intermission; the podium's CHAMPS header says it all on its own.
+     * intermission; the podium's champion header says it all on its own.
      *
      * The two keys differ only in whether the series knows its length: an
      * endless cup has no "of N" to print, which is why the model spells them as
