@@ -3267,8 +3267,7 @@ public:
     static constexpr uint32_t kDriftHeatRgb = 0xff8a2a;
     // The boost wind (renderCars), one set of knobs for each kind: a pad or
     // item boost, and the drift kick. Each runs on its LEVEL: a boost's
-    // speed bonus over +60%, the kick left over the kick's peak. Named for
-    // the tuning page (gallery-wind.html, ttp_display_debug_wind).
+    // speed bonus over +60%, the kick left over the kick's peak.
     enum WindKind { kWindBoost, kWindDrift, kWindKinds };
     // Where a streak runs along the car, in its own units off the car's centre
     // (+ ahead): it fades in from kWindFront and out at kWindBack.
@@ -3290,25 +3289,16 @@ public:
                           // fixed to the car and swings with every turn
         kWindSpeed,       // how fast it flows past
         kWindTint,        // 0xRRGGBB as shown; < 0 is the cup's boost shade
-        kWindHold,        // DEBUG: every car's wind held at this level; < 0 is live
         kWindKnobs
     };
-    static constexpr std::array<const char*, kWindKinds> kWindKindNames = { "boost", "drift" };
-    static constexpr std::array<const char*, kWindKnobs> kWindNames = {
-        "opacity", "opacityEnd", "curve", "lenFull", "lenEnd", "width", "out", "jitter",
-        "peak", "lift", "liftSpread", "trail", "speed", "tint", "hold" };
     static constexpr std::array<std::array<float, kWindKnobs>, kWindKinds> kWindAuthored = {{
         // Brightest as it leaves the bottom of the chase camera's picture.
         { 5.0f, 0.5f, 1.0f, 1.0f, 1.0f, 0.07f, 0.45f, 0.4f, -2.3f,
-          0.1f, 0.12f, 0.0f, 1.0f, -1.0f, -1.0f },
+          0.1f, 0.12f, 0.0f, 1.0f, -1.0f },
         { 3.0f, 0.5f, 1.0f, 1.05f, 1.0f, 0.07f, 0.45f, 0.4f, -2.3f,
-          0.1f, 0.12f, 0.0f, 1.0f, (float) kDriftHeatRgb, -1.0f },
+          0.1f, 0.12f, 0.0f, 1.0f, (float) kDriftHeatRgb },
     }};
-    // Sets "<kind>.<knob>" unless `value` is NaN; answers its shipped value in
-    // this scene, or NaN for a name that is not one.
-    float debugWind(const char* knob, float value);
 private:
-    std::array<std::array<float, kWindKnobs>, kWindKinds> mWind = kWindAuthored;
     // A lite split draws each cell's own car's wind only (renderCars).
     bool mWindOwn = false;
     bool mWindHoldAll = false;   // TTP_DEBUG_WIND_HOLD

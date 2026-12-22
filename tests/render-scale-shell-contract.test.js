@@ -138,23 +138,7 @@ test('no shell folds a percentile of its own', () => {
   }
 });
 
-test('the debug supersample ceiling cannot be reached under automation', () => {
-  // `?supersample=` is the one path past all three of the band's real ceilings —
-  // the panel's own resolution, the 2x cap and MAX_BUFFER_H — so it can ask for a
-  // buffer twenty times the fill of a normal frame. The E2E cap (dpr 0.25) exists
-  // to keep the suite fast, and a stray parameter on a URL a spec navigates to
-  // must not be able to hand it that. Gated at the parse, once, so no later
-  // reader has to remember.
-  const src = read('public/display/Stage.js');
-  const line = src.split('\n').find((l) => l.includes("params.get('supersample')"));
-  assert.ok(line, 'Stage.js no longer reads ?supersample=');
-  const guard = src.slice(src.indexOf(line), src.indexOf(line) + 400);
-  assert.match(guard, /!automation/,
-    '?supersample= is no longer gated on !automation — the E2E suite can be handed '
-    + 'a multi-megapixel buffer per cell by a URL parameter');
-  assert.match(guard, /MAX_SUPERSAMPLE/,
-    '?supersample= is no longer clamped — a fat-fingered value takes the tab down');
-});test('the perf sample is fed unconditionally, never behind the overlay', () => {
+test('the perf sample is fed unconditionally, never behind the overlay', () => {
   // THE BUG THAT STARVED BOTH TELEVISIONS. `ttp_perf_sample` is one push into a
   // 120-frame ring; what costs anything is `ttp_perf_readout_json` and the
   // drawing, and both are behind their own rate limits. Gating the SAMPLE on a

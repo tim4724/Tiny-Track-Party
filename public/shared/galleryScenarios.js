@@ -148,28 +148,6 @@ export const GALLERY_SCENARIOS = [
     id: 'racing-adaptive', key: 'racing', screen: 'race', variant: 'Adaptive scale',
     animated: true, liveOnly: true, params: { players: 4, dpr: null }
   },
-  // …AND THE SAME THING PROVOKED, because the card above only demonstrates the
-  // mechanism on a machine that cannot hold four cells at its own resolution,
-  // and a developer's laptop can. `supersample=3` raises the band's CEILING to
-  // three times the layout size — NINE TIMES the fill, past the panel's own
-  // resolution and past MAX_BUFFER_H — so the opening frames genuinely cost more
-  // than any machine can afford and the rule genuinely rescues them.
-  //
-  // NOTHING IS FAKED, and that is the whole reason it is built this way. The
-  // obvious alternatives — a fabricated GPU cost, a declared panel period the
-  // box cannot feed — both demonstrate the rule on invented numbers, and its
-  // entire contract is that a shell hands over measurements and does not invent
-  // them. Here the pixels are real, so the cost, the missed frames and the
-  // resize all are too.
-  //
-  // WHERE IT SETTLES IS THE ANSWER TO A REAL QUESTION: the rung this machine
-  // holds four cells at. Watch it in the console — `[stage] scale …` is printed
-  // on every move — or in the readout's buffer size.
-  {
-    id: 'racing-downscale', key: 'racing', screen: 'race', variant: 'Forced downscale',
-    animated: true, liveOnly: true,
-    params: { players: 4, dpr: null, supersample: 3 }
-  },
   // THE STORE LISTING. `store: n` puts a card at position n of the App Store and
   // Play screenshot set: its shots are captured as STORE_SHOT (JPEG, the size
   // both stores take) instead of the gallery's WebP, and the screens gallery

@@ -238,27 +238,7 @@ section.stage iframe {
      3D view does everywhere, and the rest of the frame is a drag surface. */
   pointer-events: auto;
 }
-.legend__hint { color: var(--muted); margin-bottom: 10px; }
-.legend__group { margin-bottom: 10px; }
-.legend__group h2 {
-  font-size: 10px; letter-spacing: 0.12em; text-transform: uppercase;
-  color: var(--muted); margin-bottom: 3px;
-}
-.legend__group ul { list-style: none; }
-.legend__group li { color: var(--text); }
 .legend__note { color: var(--muted); margin-top: 6px; }
-/* The item-chip group: real rendered chips, not captions. Each chip mimics the
-   HUD's item slot (a white ground) so the icons are judged on the
-   surface they actually ship on, not on this panel's dark glass. */
-.legend__icons { display: flex; flex-wrap: wrap; gap: 6px; margin: 4px 0; }
-.legend__icon {
-  flex: none; width: 46px; height: 46px;
-  display: flex; align-items: center; justify-content: center;
-  background: #fff6eb; border: 2px solid #2a2735; border-radius: 12px;
-}
-.legend__icon svg { width: 72%; height: 72%; display: block; }
-.legend__icon--small { width: 34px; height: 34px; border-radius: 9px; }
-
 /* A list row is a button (the landmark gallery's pieces and review items). */
 .kit-row {
   display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 6px;

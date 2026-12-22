@@ -12,8 +12,7 @@
       // A track's card opens its stage, which has no tab of its own.
       ['Tracks', '/gallery-tracks.html', '/gallery-landmarks.html'],
       ['Models', '/gallery-assets.html'],
-      ['Strip dust', '/gallery-dust.html'],
-      ['Boost wind', '/gallery-wind.html']
+      ['Strip dust', '/gallery-dust.html']
     ],
     // The first three are views of one page, which keeps its unsaved picks while
     // you switch: each needs its hash, or the link would reload it.

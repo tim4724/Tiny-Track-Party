@@ -12,23 +12,6 @@
 // One warm display-space tint for the hot tyres and their release wind.
 static const float3 kDriftHeatTint = srgbUnit(TtpRenderer::kDriftHeatRgb);
 
-float TtpRenderer::debugWind(const char* knob, float value) {
-    const char* dot = knob ? std::strchr(knob, '.') : nullptr;
-    for (int w = 0; dot && w < kWindKinds; ++w) {
-        if (std::strncmp(knob, kWindKindNames[w], dot - knob) != 0
-                || kWindKindNames[w][dot - knob] != 0) continue;
-        for (int k = 0; k < kWindKnobs; ++k) {
-            if (std::strcmp(dot + 1, kWindNames[k]) != 0) continue;
-            if (!std::isnan(value)) mWind[w][k] = value;
-            const float shipped = kWindAuthored[w][k];
-            if (k != kWindTint || shipped >= 0) return shipped;
-            const uint32_t x = mBoostStreakRgb;   // ABGR
-            return (float) (((x & 0xff) << 16) | (x & 0xff00) | ((x >> 16) & 0xff));
-        }
-    }
-    return NAN;
-}
-
 bool TtpRenderer::trackFraming(TtpTrackFraming& out) const {
     if (!mTrack || mTrack->samples.empty()) return false;
     float3 lo = mTrack->samples[0].pos, hi = lo;
@@ -1412,17 +1395,9 @@ void TtpRenderer::renderCars(const TtpFrameInput& input, const TtpCarInput* cars
         // and shortened by its kind's level (TtpRenderer.h, WindKnob). The
         // per-view pass aims the billboards.
         if (mStreaks.size() >= (i + 1) * 4 && mStreakSeed.size() > i) {
-            // A held preview stands in for the car's own boost, a pad or
-            // item first as when live.
-            const auto& B = mWind[kWindBoost];
-            const auto& D = mWind[kWindDrift];
-            const float driftHold = mWindHoldAll ? 1.0f : D[kWindHold];
-            const bool holdBoost = B[kWindHold] >= 0;
-            const bool holdDrift = !holdBoost && driftHold >= 0;
-            const bool itemOrPad = holdBoost || (!holdDrift && c.boostMul > 1.001f);
-            const auto& W = itemOrPad ? B : D;
-            const float level = holdBoost ? std::min(1.0f, B[kWindHold])
-                    : holdDrift ? std::min(1.0f, driftHold)
+            const bool itemOrPad = !mWindHoldAll && c.boostMul > 1.001f;
+            const auto& W = kWindAuthored[itemOrPad ? kWindBoost : kWindDrift];
+            const float level = mWindHoldAll ? 1.0f
                     : itemOrPad ? std::min(1.0f, (c.boostMul - 1.0f) / 0.6f) : c.driftWind;
             // A LITE SPLIT draws each cell's own car's wind only, and none for
             // a car no cell follows (orientCellBillboards parks the rest per

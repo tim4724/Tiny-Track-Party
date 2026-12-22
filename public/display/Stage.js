@@ -139,27 +139,6 @@ const FRESH_FRAMES = 2;
 // the parked car, whose settled frame is what the frost then shows.
 const COVER_SETTLE_MS = 500;
 
-// The most `?supersample=` may ask for. A ceiling on the debug ceiling: this is
-// the one path allowed past MAX_BUFFER_H, and a fat-fingered 30 in a URL is a
-// buffer allocation that takes the tab down rather than a slow frame.
-const MAX_SUPERSAMPLE = 8;
-
-// …and it ARMS this long after boot, rather than applying from the first frame.
-//
-// THE LOAD MUST ARRIVE AFTER THE PANEL PERIOD IS KNOWN, or the demo lands
-// exactly on the one case the fallback cannot see. `presentBaseline` learns the
-// device's own FASTEST present and only ever lowers it, so a page that is
-// heavy from frame one has a median equal to its p95, reads as a perfectly
-// steady cadence however slow it is, and never adapts — render_scale.h says so at the
-// fallback, and names cheap screens (a welcome board, a lobby) as where an
-// honest period gets learned. Measured here before this existed: 4200x2700 at
-// 1.5 fps, floor learned as 642 ms, ratio 1.09, no step, forever.
-//
-// So the scene runs at the ordinary ceiling first — which is the real boot
-// sequence, where a welcome board precedes a race — and the load lands on a
-// rule that knows what this panel can do.
-const SUPERSAMPLE_ARM_MS = 3000;
-
 // NOTHING IS REMEMBERED ACROSS SESSIONS, on purpose. Persisting the learned
 // scale looks like free value — a weak TV would skip the seconds it spends
 // adapting in race one — but one bad session (a thermal blip, a cold shader
@@ -280,36 +259,9 @@ export class Stage {
     const dprCap = parseFloat(params.get('dpr'));
     this._dprRequest = Number.isFinite(dprCap) && dprCap > 0 ? dprCap : null;
     this._autoCap = automation ? 0.25 : 2;
-    // DEBUG: ?supersample=N raises the band's CEILING to N x the layout size,
-    // above the panel's own resolution and past MAX_BUFFER_H.
-    //
-    // It exists because the mechanism is otherwise unwatchable on a good
-    // machine: the rule only steps down when frames genuinely cost too much, and
-    // four cells at a laptop's own resolution do not. Every other way of
-    // provoking it lies to something — a fabricated GPU cost, a fake panel
-    // period — and a rule whose whole contract is "hand over measurements, not
-    // opinions" is not worth demonstrating on invented ones. This makes the
-    // frames ACTUALLY expensive (at 3 it is nine times the fill), so everything
-    // downstream is real: real cost, real missed frames, real resize. Where it
-    // settles is the honest answer to "what rung does this machine hold four
-    // cells at".
-    //
-    // The three terms it overrides are each deliberate — the panel's own
-    // resolution (this never supersamples), the 2x cap, and MAX_BUFFER_H — so
-    // this is the one place allowed past them, and only ever from a URL nobody
-    // reaches by accident.
-    //
-    // NOT UNDER AUTOMATION, whatever the URL says: the E2E cap exists to keep
-    // the suite fast, and a stray parameter must not be able to hand it a
-    // 20-megapixel buffer per cell.
-    const ss = parseFloat(params.get('supersample'));
-    this._superSample = !automation && Number.isFinite(ss) && ss > 0
-        ? Math.min(ss, MAX_SUPERSAMPLE) : 0;
     // ?detail=lite|full: the detail tier this platform does not ship, to film
     // and price it in a browser (ttp_display_detail); null keeps the web's.
     this._detailAsk = params.get('detail');
-    this._superArmed = false;
-    this._superReached = false;
     this._dpr = 1;           // real value comes from the _sizeCanvas below
     this._band = {};         // scratch shared by the resize and frame polls
     // THE OPERATING POINT THIS SIDE PERFORMS — the buffer scale it sized and the
@@ -419,16 +371,8 @@ export class Stage {
     const ch = Math.max(1, this.container.clientHeight);
     const band = this._band;
     band.baseLines = ch;
-    if (this._superArmed) {
-      // Held AT the debug ceiling until the point has been there once
-      // (`_superReached`, latched in _pollScale); released after, so the rescue
-      // this exists to show is not fought by its own floor.
-      band.min = this._superReached ? 0 : this._superSample;
-      band.max = this._superSample;
-    } else {
-      band.min = 0;
-      band.max = Math.min(window.devicePixelRatio || 1, this._autoCap, MAX_BUFFER_H / ch);
-    }
+    band.min = 0;
+    band.max = Math.min(window.devicePixelRatio || 1, this._autoCap, MAX_BUFFER_H / ch);
     return band;
   }
 
@@ -1465,33 +1409,6 @@ export class Stage {
   // problem to be special-cased: a lobby that has climbed then meets a race that
   // has not, notices inside a second and gives the pixels back, because the
   // holds are asymmetric.
-  // DEBUG (?supersample=): arm the raised ceiling, and get there THROUGH THE
-  // BAND rather than by writing the scale.
-  //
-  // THE SHELL MAY NOT MOVE THE OPERATING POINT. It tried, in the first draft of
-  // this, and the bug is the exact one the whole layer exists to prevent: the
-  // shell set `_autoScale` to the new ceiling, the rule went on deciding from
-  // the point IT still held, and the "rescue" that followed was arithmetic on a
-  // scale nobody was drawing at. It happened to land on the floor, which is
-  // what made it look like it had worked.
-  //
-  // So the band does it. `min` means "narrow me no further" — a shell saying
-  // the floor is 3x is using a documented input for its documented meaning, and
-  // the rule moves the point itself and stays the only thing that ever has. The
-  // floor is released the moment the point reaches it (`_superReached` latches,
-  // so a rescue afterwards is not forced back up), and from there the rule steps
-  // down the ladder normally.
-  //
-  // WHY NOT JUST RAISE THE CEILING AND LET IT CLIMB: a climb waits for a streak
-  // of clean seconds, one rung at a time, and the point of this knob is to be
-  // at the top within seconds.
-  _armSuperSample(t) {
-    if (!this._superSample || this._superArmed || t < SUPERSAMPLE_ARM_MS) return;
-    this._superArmed = true;
-    console.info(`[stage] supersample armed: ceiling -> ${this._superSample}x`
-        + ` (${Math.round(this._superSample * this.container.clientHeight)} lines)`);
-  }
-
   _adaptScale(t) {
     if (this._pollScale(t)) this._onResize();
   }
@@ -1507,13 +1424,6 @@ export class Stage {
     // nothing — drop it rather than decide on it, which is the readout's own
     // rule (stale history is worse than none) applied to the same monitor.
     if (typeof document !== 'undefined' && document.hidden) { this.perf.reset(); return false; }
-    this._armSuperSample(t);
-    // …and release its floor once the point has actually reached it. Latched
-    // here rather than inside _scaleBand, which _sizeCanvas also calls and which
-    // has no business having a side effect.
-    if (this._superArmed && this._autoScale >= this._superSample - 1e-9) {
-      this._superReached = true;
-    }
     const band = this._scaleBand();
     // 0 for the panel period: no web API answers it, so the rule learns one.
     const was = this._autoScale;

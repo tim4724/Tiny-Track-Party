@@ -161,7 +161,6 @@ export class Display {
       reroster: mod.cwrap('ttp_display_reroster', 'number', ['string']),
       debugLiveDressing: mod.cwrap('ttp_display_debug_live_dressing', 'string', []),
       debugFeatures: mod.cwrap('ttp_display_debug_features', null, ['number']),
-      debugWind: mod.cwrap('ttp_display_debug_wind', 'number', ['string', 'number']),
       antialias: mod.cwrap('ttp_display_antialias', null, ['number']),
       detail: mod.cwrap('ttp_display_detail', 'string', ['string', 'string']),
       biome: mod.cwrap('ttp_display_biome', null, ['string']),
@@ -843,8 +842,6 @@ export class Display {
   // HUD's timer reads what it was costing to draw. FEATURES names the bits so a
   // sweep script does not re-type them; DEBUG ONLY, nothing on a play path.
   debugFeatures(mask) { this._fn.debugFeatures(mask >>> 0); }
-  // The boost wind by "<kind>.<knob>" (ttp_display.h); NaN only reads. Answers the shipped value.
-  debugWind(knob, value = NaN) { return this._fn.debugWind(knob, value); }
   // The full-screen antialias pass (ttp_display_antialias): on in every shell
   // that can afford it; a pixel count turns it off so edges keep their ids.
   antialias(on) { this._fn.antialias(on ? 1 : 0); }
