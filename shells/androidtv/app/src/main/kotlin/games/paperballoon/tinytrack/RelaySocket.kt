@@ -1,8 +1,8 @@
 package games.paperballoon.tinytrack
 
-import android.os.Handler
 import android.os.Looper
 import android.os.SystemClock
+import androidx.core.os.HandlerCompat
 import okhttp3.OkHttpClient
 import okhttp3.Request
 import okhttp3.Response
@@ -69,7 +69,11 @@ class RelaySocket {
     var isOpen = false
         private set
 
-    private val main = Handler(Looper.getMainLooper())
+    /**
+     * ASYNC, so a pending window redraw cannot hold a packet back: its sync barrier
+     * stops ordinary messages until the traversal, which runs after the next sim step.
+     */
+    private val main = HandlerCompat.createAsync(Looper.getMainLooper())
 
     /**
      * readTimeout 0 because this socket is quiet for minutes at a time and the

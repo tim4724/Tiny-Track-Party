@@ -1169,16 +1169,13 @@ class DisplayHost(
     /**
      * The panel's OWN present period in milliseconds — one vsync, not one frame.
      *
-     * Read live rather than cached: an Android TV box changes HDMI mode under a
-     * running app (the manifest declares `screenSize|density|uiMode` in
-     * configChanges for exactly that), and a 60 Hz period remembered across a
-     * switch into a 120 Hz mode would price every rate decision wrong. Falls
+     * Re-read at the HUD's tick ([declarePacing]), because an Android TV box
+     * changes HDMI mode under a running app (the manifest declares
+     * `screenSize|density|uiMode` in configChanges for exactly that). Not per
+     * frame: on API 25 every read is a round trip to the system server. Falls
      * back to 60 Hz, which is what the rule assumes for a 0 anyway.
      */
-    private fun panelMs(): Double {
-        val hz = view.display?.refreshRate ?: 0f
-        return if (hz > 1f) 1000.0 / hz else 1000.0 / 60.0
-    }
+    private var panelMs = 1000.0 / 60.0
 
     /**
      * Declare the OPERATING POINT to the readout: the panel's own present period
@@ -1190,7 +1187,11 @@ class DisplayHost(
      * the divisor from the rule or from `debug.ttp.hz`, the period from an HDMI
      * mode change ([panelMs]).
      */
-    private fun declarePacing() = Ttp.ttp_perf_pacing(panelMs(), vsyncInterval)
+    private fun declarePacing() {
+        val hz = view.display?.refreshRate ?: 0f
+        panelMs = if (hz > 1f) 1000.0 / hz else 1000.0 / 60.0
+        Ttp.ttp_perf_pacing(panelMs, vsyncInterval)
+    }
 
     /**
      * The panel period AS THE RULE MUST SEE IT — one vsync, times the pin.
@@ -1209,7 +1210,7 @@ class DisplayHost(
      * doubled budget on pixels, which is what pinning a rate is FOR
      * (`perf_stats.h`).
      */
-    private fun rulePanelMs(): Double = panelMs() * (if (ratePin > 0) ratePin else 1)
+    private fun rulePanelMs(): Double = panelMs * (if (ratePin > 0) ratePin else 1)
 
     /** The scale in force. 1.0 is the view's own size — this never supersamples. */
     private var renderScale = 1.0

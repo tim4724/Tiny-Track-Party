@@ -1293,6 +1293,43 @@ fall on the paint itself, and uncovered a scene not yet painted on 2 of 15 early
 presses (1 of 9 in the old UI); since `still_gate.h` waits for the paint, 0 of 24,
 the latest at 3.10 s.
 
+## Steering's way in, and Driftwood on the Fire TV Stick, 2026-12-22
+
+**The Wi-Fi radio sleeps between packets.** A TV with no other traffic picks a
+packet up at the access point's beacon, so a steering message waits for one.
+Ping to the Streamer, 0.5 s apart, one phone joined: 23.5 ms mean, 75 at p90,
+199 worst; under the app's `WifiLock` (low latency from API 29, high
+performance below) 4.2, 6.2 and 12.0. Held while a party is on screen
+(`MainActivity.kt`). The lock costs no frames (four races an arm on each
+box). The delay is not read on the stick, whose test network the Mac cannot
+reach. `cmd wifi force-low-latency-mode` is refused to the shell user, so only
+an app's own lock tests this.
+
+**Driftwood 4P/540 on the stick is bound by its set pieces' geometry.** Races of
+22-40 s, uncapped, one install; base 47.0-49.0 fps over ten races, GPU p50 of
+the heaviest 30% of seconds ~25 ms:
+
+| arm | fps | heavy |
+|---|---|---|
+| dressing off | 59.2 | |
+| every set piece hidden (twice) | 57.8 / 57.8 | 17.0 |
+| the first 20 of the 61 rows | 53.8 | 19.4 |
+| the same 20 in four lots | 47.7-48.9 | 23.6-24.9 |
+| the lighthouse dune alone, the largest piece | 47.7 | 23.6 |
+| sheets off / cars off / road off / terrain off | 48.4 / 51.5 / 50.9 / 49.3 | |
+| far forms everywhere / nowhere | 46.6 / 44.7 | 25.0 / 28.6 |
+| 270 lines instead of 540 | 51.4 | 22.9 |
+
+No one piece is the cost and fewer pixels barely help. Filament's backend
+thread is at 45-65% of a core, so it is not the draws' CPU either. The far forms
+are already in where they pay. On the host, 45% of Driftwood's lite dressing
+vertices belong to triangles no race camera saw in two laps, but a rule that
+is safe without looking (faces turned from every camera) finds 9%; the rest
+takes a visibility bake per track and tier, and a set sampled from two laps lost
+up to 5.6% of single held-out views (Flurry, Gauntlet, Skyline). Not built.
+`dresskeep` used to drop every piece with one placement at any fraction, so the
+older rows read with it overstate what a thinner scatter saves.
+
 ## Earlier intermediate resolution tests
 
 **An intermediate rung for one and three players** (the user's call: the
@@ -1419,6 +1456,7 @@ frame it costs nothing (CPU, driver and platform: the HUD window). Depth is
 never loaded or stored (the `Z Load/Store` counter reads 0).
 | sRGB swap chain instead of a shader encode | a 3.5 ms LOSS on GL (`EGL_KHR_gl_colorspace`), NULL on Vulkan (2026-09-02); moot since display space |
 | swap-chain image count / MAILBOX | latency 48-49 ms in every arm: it is the platform's frame timeline (SurfaceFlinger's +70 ms slot), not the queue (2026-09-02) |
+| starting the frame later than its vsync callback | frame start to panel, 2026-12-22 (Tidepool, `SurfaceFlinger --latency` joined to the app's own frame log): the Streamer sweeps 53 to 36 ms as a sawtooth of about 3.5 min, because its vsync timer runs at 16.668 ms against the panel's 16.66667; the Fire TV Stick holds 32 at 1P and splits between 32 and 49 at 4P. Slept into the callback, 4 ms saved 4 at the Streamer's 4P; 8 and 12 ended a whole refresh later, since one hiccup leaves a picture standing in the queue and nothing drains it; on the stick 6 and 10 ended 6 to 11 ms later. Not built |
 | a third app layer (an overlay SurfaceView for the tags) | the composer takes two app layers; a third drops both to GPU composition, heavy 18.5 ms (2026-10-14) |
 
 **Geometry, culling and draws**

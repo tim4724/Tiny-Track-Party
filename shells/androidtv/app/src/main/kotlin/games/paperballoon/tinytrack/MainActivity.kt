@@ -1,5 +1,7 @@
 package games.paperballoon.tinytrack
 
+import android.content.Context
+import android.net.wifi.WifiManager
 import android.os.Build
 import android.os.Bundle
 import android.util.Log
@@ -40,6 +42,21 @@ class MainActivity : ComponentActivity() {
     }
 
     private lateinit var game: GameCoordinator
+
+    /**
+     * Keeps the box's Wi-Fi radio out of power save while a party exists. Asleep,
+     * it collects packets at the access point's beacons, and a phone goes quiet
+     * whenever its player holds a line, so the first packet of the next turn is
+     * the one that waits: up to 200 ms on the Google TV Streamer. Null on a box
+     * without Wi-Fi, which has no such service.
+     */
+    private val wifiLock by lazy {
+        @Suppress("DEPRECATION")   // HIGH_PERF is the only one before API 29
+        val mode = if (Build.VERSION.SDK_INT >= 29) WifiManager.WIFI_MODE_FULL_LOW_LATENCY
+            else WifiManager.WIFI_MODE_FULL_HIGH_PERF
+        (applicationContext.getSystemService(Context.WIFI_SERVICE) as? WifiManager)
+            ?.createWifiLock(mode, "ttp:party")?.apply { setReferenceCounted(false) }
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         // BEFORE super.onCreate, which is the library's one hard requirement: it
@@ -137,8 +154,13 @@ class MainActivity : ComponentActivity() {
         game = GameCoordinator(this, surfaceView)
         // Only while a party exists: GameCoordinator.syncKeepAwake says why.
         game.onKeepAwake = { on ->
-            if (on) window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
-            else window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+            if (on) {
+                window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+                wifiLock?.acquire()
+            } else {
+                window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+                wifiLock?.release()
+            }
         }
         // NOTHING SWITCHES THE PERF READOUT ON HERE, on purpose: it is off until a
         // developer asks for it, by property or by key. `PerfOverlay.kt` carries
@@ -327,11 +349,16 @@ class MainActivity : ComponentActivity() {
     override fun onStop() {
         super.onStop()
         game.suspend()
+        wifiLock?.release()
     }
 
     override fun onStart() {
         super.onStart()
         game.resume()
+        // A party kept across Home did not change the keep-awake answer.
+        if (window.attributes.flags and WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON != 0) {
+            wifiLock?.acquire()
+        }
     }
 
     override fun onDestroy() {

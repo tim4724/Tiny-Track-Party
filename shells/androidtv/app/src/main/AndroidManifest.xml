@@ -7,6 +7,8 @@
          an optimisation. -->
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+    <!-- The party's Wi-Fi lock (MainActivity.wifiLock); a normal permission. -->
+    <uses-permission android:name="android.permission.WAKE_LOCK" />
 
     <!-- NOTHING IS DECLARED FOR THE LAN, and that is a targetSdk fact rather
          than a permanent one. Two features here touch the local network — the

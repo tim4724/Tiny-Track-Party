@@ -1,10 +1,10 @@
 package games.paperballoon.tinytrack
 
 import android.content.Context
-import android.os.Handler
 import android.os.Looper
 import android.os.SystemClock
 import android.util.Log
+import androidx.core.os.HandlerCompat
 import org.json.JSONObject
 import org.webrtc.DataChannel
 import org.webrtc.IceCandidate
@@ -72,7 +72,11 @@ class Fastlane(
      */
     var onInput: ((Int, JSONObject) -> Unit)? = null
 
-    private val main = Handler(Looper.getMainLooper())
+    /**
+     * ASYNC, so a pending window redraw cannot hold a packet back: its sync barrier
+     * stops ordinary messages until the traversal, which runs after the next sim step.
+     */
+    private val main = HandlerCompat.createAsync(Looper.getMainLooper())
     private val ice = iceServers.map { PeerConnection.IceServer.builder(it).createIceServer() }
     private val peers = HashMap<Int, Peer>()
     private var factory: PeerConnectionFactory? = null
