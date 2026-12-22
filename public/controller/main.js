@@ -82,11 +82,12 @@ function show(name) {
 
 // A browser's address bar follows the page: the player's colour while driving,
 // paper elsewhere. The launcher reads the same tag for its name sheet (§2),
-// which stays on paper.
+// which stays on paper. The AirConsole entry has no tag: the colour belongs
+// to AirConsole's own page around the frame (gen-airconsole-html.mjs).
 const themeColor = document.querySelector('meta[name="theme-color"]');
-const paperColor = themeColor.content;
+const paperColor = themeColor && themeColor.content;
 function syncThemeColor() {
-  if (inShell) return;
+  if (inShell || !themeColor) return;
   themeColor.content = currentScreen === 'game' ? getComputedStyle(document.body).backgroundColor : paperColor;
 }
 
