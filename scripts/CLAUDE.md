@@ -42,6 +42,13 @@ CSS cannot hide the race HUD; `?hud=0` is the switch that can), and `encode` (Ch
 encoders; Node does not, and this repo does not need an image dependency for a
 dev-only tool).
 
+## The two trailers
+
+`trailer/` films the welcome board's trailer, gameplay only. `film/` makes the
+cinema trailer: one race filmed with free cameras, a Blender living room, its own
+sound and grade. [Its README](film/README.md) has the order of the steps, and why
+the race only exists on the engine it was filmed on.
+
 ## Measuring pop-in: `npm run see:pops`
 
 `pop-see.mjs` drives the pixel lap's stepped race and draws each sample twice

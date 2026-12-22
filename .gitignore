@@ -43,6 +43,26 @@ native/build/
 # not a source. Publish the master from a release, don't commit it.
 artwork/trailer/
 artwork/stills/
+# The cinema trailer's frames, plates, mixes, film engine and cuts: gigabytes, all made
+# by the scripts beside them (scripts/film/README.md). Publish the master from a release.
+/scripts/film/out/
+/scripts/film/races.jsonl
+/scripts/film/dusk/native/
+/scripts/film/dusk/build/
+/scripts/film/dusk/engine/
+/scripts/film/plates/*
+!/scripts/film/plates/src/
+/scripts/film/plates/src/race.json
+/scripts/film/room/*/
+/scripts/film/sound/*/
+/scripts/film/sound/*.wav
+/scripts/film/sound/events.json
+/scripts/film/cut/*/
+/scripts/film/cut/*.mp4
+/scripts/film/cut/*.mov
+/scripts/film/cut/*.wav
+/scripts/film/cut/*.jpg
+/scripts/film/cut/*.txt
 # Local launcher comparisons, concept art and device screenshots.
 /artwork/index.html
 /artwork/launcher-concepts/

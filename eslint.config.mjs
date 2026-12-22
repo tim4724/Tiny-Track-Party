@@ -44,6 +44,7 @@ export default [
       'public/shared/qrcode-generator.js', // vendored verbatim; upstream style, not ours
       'artwork/**',
       'scratch/**',                       // gitignored one-off probes; see .gitignore
+      'scripts/film/dusk/{native,build,engine}/**', // the film engine: a patched copy of native/ and its build
       'site/**',                          // scripts/build-site.mjs output, a copy of public/
       'shells/androidtv/**/build/**',     // Gradle output; the profile run writes an HTML test report
     ],
@@ -133,6 +134,7 @@ export default [
       'scripts/lobby-fit-check.mjs', 'scripts/scene-budget.mjs', 'scripts/landmark-score.mjs',
       'scripts/landmark-place.mjs', 'scripts/landmark-see.mjs', 'scripts/pop-see.mjs', 'scripts/bend-see.mjs', 'scripts/film-laps.mjs',
       'scripts/score-verge.mjs', 'scripts/set-float.mjs', 'scripts/trailer/clip.mjs', 'scripts/trailer/studio.mjs',
+      'scripts/film/**/*.mjs',
     ],
     languageOptions: {
       globals: { ...globals.node, ...globals.browser },
