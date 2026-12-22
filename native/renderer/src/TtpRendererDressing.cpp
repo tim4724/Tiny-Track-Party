@@ -2867,7 +2867,9 @@ void TtpRenderer::mergeInstancedSet(const gltfio::FilamentAsset* asset,
     // its halves below (the baked placements, the spinning parts) see the same
     // placements; anything else thins per (instance, mesh) copy, further down.
     const auto dropped = [&](size_t k) {
-        const auto at = [&](size_t j) { return static_cast<size_t>(static_cast<float>(j) * mDressKeep); };
+        // Rounded up, so the first copy always stays: rounded down, a piece
+        // with one placement went at any fraction.
+        const auto at = [&](size_t j) { return static_cast<size_t>(std::ceil(static_cast<float>(j) * mDressKeep)); };
         return mDressKeep < 1.0f && at(k + 1) == at(k);
     };
     std::vector<gltfio::FilamentInstance*> placed;

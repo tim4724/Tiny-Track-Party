@@ -826,7 +826,9 @@ TTP_ABI double ttp_display_still_fade_ms(void);
  * Apple TV (A10X) at native 4K, Avalanche, GPU ms: 4 players 10.1 off, 13.4
  * FXAA, 12.3 MSAA cells; 1 player 5.9 off, 10.3 MSAA cells. The overlay rides
  * inside the cells in this mode, so the frame makes ONE pass onto the drawable
- * (each full-surface pass there is a load and a store of the whole 4K buffer). */
+ * (each full-surface pass there is a load and a store of the whole 4K buffer).
+ * On Metal a frame of ONE view skips the cell and draws into a 4x swap chain
+ * (TtpRenderer.h, mMsaaSwapChain): 7.5 ms at 1 player where the cell is 10.4. */
 TTP_ABI void ttp_display_antialias(int on);
 
 /* THE DETAIL TIER (ttp/detail.h): "full", the world as authored, or "lite",

@@ -218,18 +218,8 @@ void persistGlPrograms(filament::backend::Platform& platform, std::string const&
 // Every engine's recipe: init builds it on the spot, and on Android prepare
 // starts it ahead of the window.
 static Engine::Builder engineBuilder(backend::Backend backend) {
-    // The skid stamp pass only runs on frames that commit a trail segment, so
-    // its FrameGraph depth transient (a deck-sized ~16 MB texture) sits unused
-    // for a frame or two between passes. The texture cache's default max age
-    // of 1 frame evicts it in that gap, and every stamp pass re-allocated it —
-    // measured at ~33 allocations/s in an attract race. Four frames of age
-    // covers the stamp cadence; idle transients still free, just 3 frames
-    // later.
-    Engine::Config engineConfig{};
-    engineConfig.resourceAllocatorCacheMaxAge = 4;
     Engine::Builder builder;
     builder.backend(backend)
-            .config(&engineConfig)
             // The gpu-complete metric costs a glFenceSync EVERY FRAME plus a
             // dedicated thread blocked in fenceWait on it, and nothing reads
             // it — readGpuTimer consumes gpuFrameDuration, which is the TIMER
@@ -387,6 +377,10 @@ bool TtpRenderer::init(backend::Backend backend, void* nativeWindow,
     }
 #endif
     mSwapChain = mEngine->createSwapChain(nativeWindow);
+    if (mEngine->getBackend() == Engine::Backend::METAL
+            && SwapChain::isMSAASwapChainSupported(*mEngine, 4)) {
+        mMsaaSwapChain = mEngine->createSwapChain(nativeWindow, SwapChain::CONFIG_MSAA_4_SAMPLES);
+    }
     mRenderer = mEngine->createRenderer();
     // Clear the colour buffer at the start of a frame. It costs nothing (a load
     // action) and it defines the slivers no cell viewport covers: cell width is
@@ -2549,7 +2543,6 @@ void TtpRenderer::applyRoadDebug() {
                 (mRoadMask & kFeatRoadShadow) ? roadVisLatSpan() : 0.0f);
     };
     for (RoadChunk& ch : mRoadChunks) set(ch.mi);
-    set(mRoadInst);
     // The other static receivers' taps ride the same arm. Their only knob IS
     // the texture — white reads as fully lit.
     if (!(mRoadMask & kFeatRoadShadow)) {
@@ -2613,10 +2606,6 @@ void TtpRenderer::debugFeatureMask(uint32_t mask) {
     // uploadDeckDecals only writes a chunk whose folded list CHANGED, so a
     // channel switched back on would stay off for the rest of the run. Forget
     // what each chunk was last handed and let the next frame rewrite it.
-    //
-    // The whole-lap fallback instance goes through the same restore, because
-    // applyRoadDebug already overrides it alongside the chunks: leaving it out
-    // here would strand ITS channels off for good on the no-chunk path.
     const auto restore = [&](MaterialInstance* mi, int paintN,
             std::vector<DeckDecal>& lastProf) {
         lastProf.clear();
@@ -2631,7 +2620,6 @@ void TtpRenderer::debugFeatureMask(uint32_t mask) {
         mi->setParameter("paintCount", paintN);   // written once per track
     };
     for (RoadChunk& ch : mRoadChunks) restore(ch.mi, ch.paintN, ch.lastProf);
-    restore(mRoadInst, mRoadInstPaintN, mRoadInstLastProf);
     // The other receivers' maps are overridden by the same arm (applyRoadDebug),
     // so a mask switched back on has to restore them here too or they stay lit.
     bindVisMap(mGroundInst, mVisMap);
@@ -2925,10 +2913,8 @@ void TtpRenderer::releaseStatic() {
     for (auto* mi : mSceneMatInstances) mEngine->destroy(mi);
     mSceneMatInstances.clear();
     mStaticInst = nullptr;    // was one of those — never dangle into the next build
-    mRoadInst = nullptr;      // ditto: the deck's own instance is scene-scoped too
-    mRoadChunks.clear();      // and so is every per-chunk instance
+    mRoadChunks.clear();      // ditto: every chunk's instance is scene-scoped too
     mLods.clear();            // every listed renderable died with its mesh
-    mRoadInstLastProf.clear();
     mDeckDecals.clear();
     // NOT the visibility maps: they are mBakedKey's, which an import can set
     // with no scene at all, and bakeShadowMap replaces them when the key moves.
@@ -3114,6 +3100,7 @@ TtpRenderer::~TtpRenderer() {
     mEngine->destroy(mScene);
     mEngine->destroy(mRenderer);
     mEngine->destroy(mSwapChain);
+    if (mMsaaSwapChain) mEngine->destroy(mMsaaSwapChain);
     mEngine->destroyCameraComponent(mCameraEntity);
     utils::EntityManager::get().destroy(mCameraEntity);
     Engine::destroy(&mEngine);

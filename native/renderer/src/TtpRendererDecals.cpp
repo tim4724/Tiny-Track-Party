@@ -143,7 +143,6 @@ void TtpRenderer::buildSpillLayer(const TrackBin& tb) {
         }
         rc.mi->setParameter("spillWin", win);
     }
-    if (mRoadInst) mRoadInst->setParameter("spillWin", math::float4{ 0, 0, 0, 0 });
 }
 
 // Record each change for both Android GL textures. The slot about to draw gets
@@ -190,7 +189,6 @@ void TtpRenderer::stepSkidRings() {
         ly->ringAt = (ly->ringAt + 1) % (uint32_t) ly->ring.size();
         ly->tex = ly->ring[ly->ringAt];
     }
-    if (mRoadInst) bindInkTextures(mRoadInst, true);
     for (RoadChunk& rc : mRoadChunks) {
         if (rc.mi) bindInkTextures(rc.mi, true);
     }
@@ -1118,21 +1116,6 @@ void TtpRenderer::bindInkTextures(MaterialInstance* mi, bool rotating) {
     mi->setParameter("spillLayer", sp, ssmp);
 }
 
-// The deck's own instance, created on first use so the road (built before the
-// bake) can already reference it; bindRoadVisMap fills its map in afterwards.
-MaterialInstance* TtpRenderer::roadInstance() {
-    if (!mRoadMaterial) return nullptr;  // no vroad served: bare vertex colours
-    if (!mRoadInst) {
-        mRoadInst = sceneInstance(mRoadMaterial);
-        mRoadInst->setParameter("profCount", 0);
-        mRoadInst->setParameter("paintCount", 0);
-        mRoadInst->setParameter("invTrackLength", 0.0f);
-        mRoadInst->setParameter("chunkMid", 0.0f);
-        bindSkidLayer(mRoadInst);
-    }
-    return mRoadInst;
-}
-
 // ONE entry, laid out once. Both deck channels and every producer build the
 // same aggregate — the shader reads rect/color/shape identically whichever
 // array it came from — so the layout is written here and nowhere else.
@@ -1395,10 +1378,6 @@ std::vector<TtpRenderer::DeckDecal> TtpRenderer::buildDeckPaint(const TrackBin& 
     for (RoadChunk& ch : mRoadChunks) {
         ch.paintN = writeTo(ch.mi, (ch.sMin + ch.sMax) * 0.5f, (ch.sMax - ch.sMin) * 0.5f);
     }
-    // The whole-lap fallback instance, when the chunk pass produced nothing.
-    if (mRoadChunks.empty() && mRoadInst) {
-        mRoadInstPaintN = writeTo(mRoadInst, 0.0f, L > 0.0f ? L : 1.0e9f);
-    }
     return pads;
 }
 
@@ -1476,16 +1455,8 @@ void TtpRenderer::uploadDeckDecals() {
         }
         mi->setParameter("profCount", np);
     };
-    if (!mRoadChunks.empty()) {
-        for (RoadChunk& ch : mRoadChunks) {
-            uploadTo(ch.mi, (ch.sMin + ch.sMax) * 0.5f, (ch.sMax - ch.sMin) * 0.5f,
-                    ch.lastProf);
-        }
-    } else if (mRoadInst) {
-        // Degenerate: the deck material exists but the chunk pass produced
-        // nothing. One "chunk" spanning the whole lap keeps the decals drawing
-        // (its wrap constants are set at build, like the chunks').
-        uploadTo(mRoadInst, 0.0f, L > 0.0f ? L : 1.0e9f, mRoadInstLastProf);
+    for (RoadChunk& ch : mRoadChunks) {
+        uploadTo(ch.mi, (ch.sMin + ch.sMax) * 0.5f, (ch.sMax - ch.sMin) * 0.5f, ch.lastProf);
     }
     applyRoadDebug();   // no-op unless a caller asked for an ablation
     // The list is this frame's alone: the next one gathers its own. Kept, it

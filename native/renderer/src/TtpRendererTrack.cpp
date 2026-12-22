@@ -2989,7 +2989,10 @@ bool TtpRenderer::buildRoadMesh(TrackBin& tb) {
     // 26 rings 14.2-14.5, 13 rings 14.7 and +0.7 ms of frame thread (every
     // chunk is a renderable and a decal fold). Draws are cheap under Vulkan;
     // the fold is not free.
-    if (!buildMesh(mRoad, true, roadInstance(), 4)) return false;   // by mRoad.tileStarts
+    // By mRoad.tileStarts. Every chunk gets an instance of its own below.
+    if (!buildMesh(mRoad, true, mRoadMaterial ? mRoadMaterial->getDefaultInstance() : nullptr, 4)) {
+        return false;
+    }
     mDeckSLength = L;
     if (mDeckSOn) paintDeckS();
 
@@ -3183,12 +3186,6 @@ bool TtpRenderer::buildRoadMesh(TrackBin& tb) {
             chunk.sMax = sMax;
             mRoadChunks.push_back(std::move(chunk));
         }
-    }
-    // The whole-lap fallback instance carries the same build-time constants
-    // as the chunks, so uploadDeckDecals only ever writes decal sets.
-    if (mRoadInst) {
-        mRoadInst->setParameter("invTrackLength", L > 0.0f ? 1.0f / L : 0.0f);
-        mRoadInst->setParameter("chunkMid", 0.0f);
     }
     return true;
 }
@@ -4786,7 +4783,6 @@ bool TtpRenderer::buildStatic(const std::string& key, const ttp::RaceTrack& geo,
         buildSpillLayer(tb);
         // The road instances bound the null texture while the road was built;
         // now the real one exists, rebind them all.
-        if (mRoadInst) bindSkidLayer(mRoadInst);
         for (RoadChunk& rc : mRoadChunks) {
             if (rc.mi) bindSkidLayer(rc.mi);
         }
@@ -5234,7 +5230,6 @@ bool TtpRenderer::buildStatic(const std::string& key, const ttp::RaceTrack& geo,
     // a reused one or an imported blob alike, which is why the binds sit here
     // and not inside the bake: the deck its track-space map (vroadvis.mat), the
     // ground and the structures their light-space ones (vvis.mat).
-    bindRoadVisMap(mRoadInst);
     for (const RoadChunk& ch : mRoadChunks) bindRoadVisMap(ch.mi);
     bindVisMap(mGroundInst, mVisMap);
     bindVisMap(mStaticInst, mStructVisMap);

@@ -449,9 +449,16 @@ std::vector<TtpRenderer::CellRect> TtpRenderer::frameRects(const TtpFrameInput& 
 }
 
 void TtpRenderer::prepareAntialiasTargets(const TtpFrameInput& input) {
+    mUseMsaaSwapChain = false;
     if (!mAntialias) return;
-    if (mMsaaCells) ensureCellTargets(frameRects(input));
-    else if (input.viewCount) ensureSceneTarget();
+    if (mMsaaCells) {
+        const std::vector<CellRect> rects = frameRects(input);
+        mUseMsaaSwapChain = mMsaaSwapChain && rects.size() == 1;
+        if (mUseMsaaSwapChain) destroyCellTargets();
+        else ensureCellTargets(rects);
+    } else if (input.viewCount) {
+        ensureSceneTarget();
+    }
 }
 
 void TtpRenderer::presentCellTargets() {
@@ -1349,7 +1356,7 @@ void TtpRenderer::renderCars(const TtpFrameInput& input, const TtpCarInput* cars
             // that seed alive now that the car itself does not project.
             if (mDecalProjHint.size() <= i) mDecalProjHint.resize(i + 1, -1);
             mDecalProjHint[i] = mTrack->ringHint(carS);
-            if (mRoadInst && mCarShadowMi) {
+            if (!mRoadChunks.empty() && mCarShadowMi) {
                 // ON THE ROAD'S OWN SURFACE (vshadow.mat): the strip sits on
                 // the deck's own planes, biased toward the eye by a fraction
                 // of its distance, so a tyre in front wins the depth test and
@@ -3643,6 +3650,10 @@ bool TtpRenderer::cullAmbientCells(const TtpFrameInput& input, uint32_t slot) {
         mAmbSubset = true;
         return true;
     }
+    // The Apple TV's GPU draws the unseen sprites for nothing measurable; the
+    // cull was its frame thread's largest item on a snow track with one player.
+    // Not from three cells up, which shelter their flakes here (ambientShare).
+    if (vc < 3 && mEngine->getBackend() == Engine::Backend::METAL) return false;
     if (mAmbCullIbs.empty()) {
         // Every cell keeps at most its own `per` sprites, or one degenerate
         // triangle: vc * per * 3 <= 3 * max(vc, particles).
@@ -3839,7 +3850,7 @@ void TtpRenderer::renderCells(const TtpFrameInput& input, double& tMark) {
                 v->setRenderTarget(mCellTargets[i].rt);
                 v->setViewport({ 0, 0, rect.w, rect.h });
             } else {
-                v->setRenderTarget(post ? mSceneRT : nullptr);
+                v->setRenderTarget(post && !mMsaaCells ? mSceneRT : nullptr);
                 v->setViewport({ rect.x, rect.y, rect.w, rect.h });
             }
             // The folded overlay's cell, in canvas pixels — voverlay.mat.
@@ -4451,7 +4462,7 @@ bool TtpRenderer::frame(const TtpFrameInput& input, bool draw) {
     // returns false, the caller has the choice to either skip the frame ... or
     // proceed as though true was returned" (Renderer.h). Native shells keep the
     // skipper; they have a real display pipeline behind them and no rAF.
-    const bool pace = mRenderer->beginFrame(mSwapChain);
+    const bool pace = mRenderer->beginFrame(mUseMsaaSwapChain ? mMsaaSwapChain : mSwapChain);
     if (mAndroidGl && pace) mEngine->flush();
     mProfile[kProfBeginFrame] = ttpNowMs() - tMark; tMark += mProfile[kProfBeginFrame];
 #if defined(__EMSCRIPTEN__)

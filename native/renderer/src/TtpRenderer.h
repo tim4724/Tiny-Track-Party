@@ -650,6 +650,12 @@ private:
     filament::Engine* collectEngine();
 #endif
     filament::SwapChain* mSwapChain = nullptr;
+    // The same Metal layer with 4 samples a pixel, for a frame of ONE view with
+    // MSAA cells on: it resolves straight into the drawable, with no cell
+    // target and no copy. Never for more: the samples are memoryless, so a
+    // second view's pass would load undefined ones. Null off Metal.
+    filament::SwapChain* mMsaaSwapChain = nullptr;
+    bool mUseMsaaSwapChain = false;   // this frame's, from prepareAntialiasTargets
     filament::Renderer* mRenderer = nullptr;
     filament::View* mView = nullptr; // single default view (no-views fallback)
     filament::Scene* mScene = nullptr;
@@ -692,7 +698,6 @@ private:
     // no render order. Null if the shell served no vroad.filamat, in which
     // case the road draws its bare vertex colours and stamps nothing.
     filament::Material* mRoadMaterial = nullptr;
-    filament::MaterialInstance* mRoadInst = nullptr;
     // THE PER-FRAME GATHER cap, and it is CPU-side only: this list is the whole
     // scene's decals before any chunk sees them, so it costs a memcpy and
     // nothing on the GPU. The two numbers that DO cost are below.
@@ -933,9 +938,6 @@ private:
     std::vector<uint32_t> mDeckSSaved;
     std::vector<filament::math::half4> mDeckSSaved0, mDeckSSaved1;
     void paintDeckS();
-    // Ditto for the whole-lap fallback chunk.
-    std::vector<DeckDecal> mRoadInstLastProf;
-    int mRoadInstPaintN = 0;               // and its RoadChunk::paintN
     // The ink layers' tap bindings (the 1x1 null texture is the
     // engine-lifetime half). The per-track textures + CPU buffers are made in
     // buildStatic and die in releaseScene.
@@ -3138,9 +3140,6 @@ private:
     // map on a track that baked none, and it fills vglb's base-colour sampler
     // for a glTF material that carries no texture at all.
     filament::Texture* whiteTexture();
-    // The deck's instance of mRoadMaterial; null when the road material is
-    // absent.
-    filament::MaterialInstance* roadInstance();
     // Pushes into mDeckDecals unless `out` redirects it (the held-back aura
     // list) — either way this is the ONE place the profile-decal layout is
     // assembled.

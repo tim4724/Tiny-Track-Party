@@ -1389,13 +1389,13 @@ drives toward it.
   chases the small half. **Android TV turns it off**, the Apple TV runs MSAA
   cells (mode 2, below) and the web keeps FXAA. What vpresent's custom shader
   buys is the pass count.
-- **MSAA on a tiler goes through our own per-cell targets, nothing else.** Mode 2
-  (`CellTarget`) gives each cell a 4-sample target over single-sample textures
-  and copies them on in the one present pass. Two Filament routes measured and
-  rejected on the A10X: a 4x MSAA SWAP CHAIN (`CONFIG_MSAA_4_SAMPLES`) is cheap
-  but corrupts split screen, because a memoryless attachment cannot be
+- **MSAA on a tiler: a 4x swap chain for one view, our own per-cell targets for
+  a split.** Mode 2's split (`CellTarget`) gives each cell a 4-sample target over
+  single-sample textures and copies them on in the one present pass. A 4x MSAA
+  SWAP CHAIN (`mMsaaSwapChain`) saves that copy and is a quarter cheaper, but
+  only a frame of ONE pass may take it: a memoryless attachment cannot be
   loaded, so each later pass resolves undefined samples over the partial tiles
-  of the ones before; and View MSAA (`setMultiSampleAntiAliasingOptions`) adds
+  of the ones before. Rejected on the A10X: View MSAA (`setMultiSampleAntiAliasingOptions`) adds
   an intermediate plus a blit onto the swap chain PER VIEW, several times the
   cost of the whole mode-2 path. The mode's own measurements sit beside the switch
   (ttp_display.h).
