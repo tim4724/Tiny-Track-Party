@@ -1052,19 +1052,6 @@
         ]
       },
       {
-        "name": "turn",
-        "var": "--turn",
-        "type": "color",
-        "value": "#9ad5ff",
-        "resolved": "#9ad5ff",
-        "rgba": [
-          154,
-          213,
-          255,
-          1
-        ]
-      },
-      {
         "name": "turn-ink",
         "var": "--turn-ink",
         "type": "color",
@@ -1078,19 +1065,6 @@
         ]
       },
       {
-        "name": "pickup",
-        "var": "--pickup",
-        "type": "color",
-        "value": "#bcabff",
-        "resolved": "#bcabff",
-        "rgba": [
-          188,
-          171,
-          255,
-          1
-        ]
-      },
-      {
         "name": "pickup-ink",
         "var": "--pickup-ink",
         "type": "color",
@@ -1100,19 +1074,6 @@
           56,
           34,
           113,
-          1
-        ]
-      },
-      {
-        "name": "brake",
-        "var": "--brake",
-        "type": "color",
-        "value": "#ff8974",
-        "resolved": "#ff8974",
-        "rgba": [
-          255,
-          137,
-          116,
           1
         ]
       },

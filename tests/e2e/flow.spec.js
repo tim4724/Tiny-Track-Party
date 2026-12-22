@@ -103,6 +103,15 @@ test('lobby → race → pause → end cup returns everyone to the lobby', async
   await waitForRacing(page);
   expect(await controlStyle()).toEqual(lobbyStyle);
 
+  // Driving paints each phone in its player's colour, address bar included.
+  const ground = (phone) => phone.evaluate(() => ({
+    page: getComputedStyle(document.body).backgroundColor,
+    bar: document.querySelector('meta[name="theme-color"]').content
+  }));
+  const [aliceGround, bobGround] = [await ground(alice), await ground(bob)];
+  expect(aliceGround.page).not.toBe(bobGround.page);
+  for (const g of [aliceGround, bobGround]) expect(g.bar).toBe(g.page);
+
   // The COUNTDOWN snapshot must ALREADY list every seated player inRace. The bug:
   // the display flipped to COUNTDOWN before the race session existed, so inRace
   // (read from session.hasCar) came out false for everyone and phones flashed the
@@ -391,6 +400,7 @@ test('lobby → race → pause → end cup returns everyone to the lobby', async
   await page.waitForSelector(visible('#lobby'));
   await alice.waitForSelector(visible('#lobby'));
   await bob.waitForSelector(visible('#lobby'));
+  expect((await ground(bob)).bar).toBe('#F3F5FA');
   // The race was actually torn down, not just visually hidden: the display disposed
   // its session (timers + scene cars), so __session() is null back in the lobby.
   await page.waitForFunction(() => window.__session() === null);

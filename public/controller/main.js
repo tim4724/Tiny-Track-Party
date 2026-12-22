@@ -62,6 +62,7 @@ function show(name) {
   if (name !== 'results') closeFeedback();
   for (const k of Object.keys(screens)) screens[k].classList.toggle('hidden', k !== name);
   if (name === 'lobby' || prev === 'lobby') syncCarSpin();
+  syncThemeColor();
   // Push history only when stepping UP a level (name → lobby). Same-level and
   // back transitions don't push. Back restores this entry when it dismisses a
   // dialog, otherwise it takes the player back to the name screen.
@@ -71,6 +72,16 @@ function show(name) {
   if (!inShell && (SCREEN_ORDER[name] || 0) > (SCREEN_ORDER[prev] || 0)) history.pushState({ screen: name }, '');
   syncShellBack();
   syncCloseButton(name);
+}
+
+// A browser's address bar follows the page: the player's colour while driving,
+// paper elsewhere. The launcher reads the same tag for its name sheet (§2),
+// which stays on paper.
+const themeColor = document.querySelector('meta[name="theme-color"]');
+const paperColor = themeColor.content;
+function syncThemeColor() {
+  if (inShell) return;
+  themeColor.content = currentScreen === 'game' ? getComputedStyle(document.body).backgroundColor : paperColor;
 }
 
 // Shell §9: tell the launcher where a back goes. An open popup or a paused race
@@ -519,6 +530,7 @@ const hostPlayer = () => roster.find((p) => p.peerIndex === hostPeerIndex);
 
 function applyLivery() {
   document.documentElement.style.setProperty('--car', liveryOf(myColorIndex));
+  syncThemeColor();
   // The host can change while a guest has Settings open, including mid-race.
   el('tv-seg').style.setProperty('--host-color', liveryOf(hostPlayer()?.colorIndex));
   setDriverArt(myCarModel());
