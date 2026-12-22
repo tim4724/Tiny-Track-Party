@@ -66,18 +66,18 @@
   .art-stack img:first-child { position: relative; }
 
   .art-dims { font: 500 10px/1.6 ui-monospace, monospace; letter-spacing: .07em;
-              text-transform: uppercase; color: #6f6c86; }
+              text-transform: uppercase; color: var(--muted); }
   .art-dims .bad { color: #ff6e5e; }
-  .art-note { font-size: 11.5px; color: #8b88a0; line-height: 1.55; }
+  .art-note { font-size: 11.5px; color: var(--muted); line-height: 1.55; }
 
-  .fam-blurb { font-size: 12px; color: #888; max-width: 78ch; line-height: 1.6;
+  .fam-blurb { font-size: 12px; color: var(--muted); max-width: 78ch; line-height: 1.6;
                margin: 2px 0 12px; }
-  .fam-blurb .bake { font: 500 11px ui-monospace, monospace; color: #8899ff; }
+  .fam-blurb .bake { font: 500 11px ui-monospace, monospace; color: var(--accent); }
 
   /* Dark mat, for judging a transparent asset against the ground a TV launcher
      actually composites it over. */
   body.dark-mat .art-plate {
-    background-color: #16151c;
+    background-color: var(--panel);
     background-image:
       linear-gradient(45deg, #22212b 25%, transparent 25%, transparent 75%, #22212b 75%),
       linear-gradient(45deg, #22212b 25%, transparent 25%, transparent 75%, #22212b 75%);
@@ -100,32 +100,8 @@
 </style>
 </head>
 <body>
-<header>
-  <h1>TINY TRACK · ARTWORK</h1>
+<script src="/gallery-nav.js?v=__APP_V__"></script>
 
-  <nav>
-    <a href="/gallery.html">Display</a>
-    <a href="/gallery-controller.html">Phone</a>
-    <a href="/gallery-tracks.html">Tracks</a>
-    <a href="/gallery-assets.html">Assets</a>
-    <a href="/gallery-landmarks.html">Landmarks</a>
-    <a href="/gallery-dust.html">Dust</a>
-    <a href="/gallery-artwork.html" class="active">Artwork</a>
-    <a href="/gallery-trailer.html">Trailer</a>
-    <a href="/gallery-sounds.html">Sounds</a>
-    <a href="/gallery-music.html">Music</a>
-    <a href="/gallery-shots.html">Screens</a>
-    <a href="/licenses.html">Licenses</a>
-  </nav>
-</header>
-
-<nav class="artwork-nav" aria-label="Artwork">
-  <a href="/gallery-artwork.html">Gameplay</a>
-  <a href="/gallery-artwork.html#tracks">Track artwork</a>
-  <a href="/gallery-artwork.html#trophies">Trophies</a>
-  <a href="/gallery-artwork.html#podiums">Podiums</a>
-  <a href="/gallery-brand.html" aria-current="page">Brand assets</a>
-</nav>
 <main class="artwork-page">
   <div class="artwork-heading">
     <h2>Brand assets</h2>

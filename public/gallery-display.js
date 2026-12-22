@@ -1,132 +1,97 @@
-// Every display screen in one flat grid, ordered by the player's journey
-// through a real session. Cards-per-row is set by the header control.
+// The display's screens, live: one card per screen, its states on buttons.
 //
 // THE SCENARIO TABLE IS IMPORTED, not restated. `public/shared/galleryScenarios.js`
-// is the same module the capture script (`npm run shots:web`), the screens
+// is the same module the capture script (`npm run shots:web`), the Web vs TVs
 // gallery and tests/shots-manifest.test.js read — a second hand-kept list here
 // is how this page and the capture would drift into showing different games.
 // The entry shape and what `animated` means are documented there.
-//
-// hostVariant cards swap their `host` URL param when the host selector changes
-// (no iframe rebuild) so the ★ host marker can be previewed per slot.
 
 import * as Gallery from './gallery-common.js';
-import { GALLERY_SCENARIOS } from './shared/galleryScenarios.js';
+import { GALLERY_SCENARIOS, GALLERY_SCREENS, entryAt, screenCards } from './shared/galleryScenarios.js';
 
-var state = Gallery.loadState();
+const state = Gallery.loadState();
+const picks = state.displayPicks;
+state.players ||= window.MAX_PLAYERS;
+const SEATS = Array.from({ length: window.MAX_PLAYERS }, (_, i) => i);
+const COUNTS = SEATS.map((i) => i + 1);
 
-// Display uses its own cards-per-row + players keys so switching between the
-// display and controller pages doesn't clobber each other's preference.
-var MAX_PLAYERS = 4;
-var DISPLAY_MAX_COLS = 5;
-var DISPLAY_DEFAULT_COLS = 3;
-var DISPLAY_DEFAULT_PLAYERS = MAX_PLAYERS;
-var stored = parseInt(state.displayCardsPerRow, 10);
-state.displayCardsPerRow = Math.max(1, Math.min(stored || DISPLAY_DEFAULT_COLS, DISPLAY_MAX_COLS));
-state.displayPlayers = Math.max(1, Math.min(parseInt(state.displayPlayers, 10) || DISPLAY_DEFAULT_PLAYERS, MAX_PLAYERS));
-state.players = state.displayPlayers;
+// Only the DISPLAY PAGE's screens: a `tvOnly` entry has nothing to mount, and a
+// `page` entry (the licenses page) is a page the server refuses to frame (CSP
+// frame-ancestors in public/.htaccess). Both are on /gallery-shots.html, where a
+// still can stand for either.
+const screens = screenCards(GALLERY_SCREENS, GALLERY_SCENARIOS.filter((s) => s.key));
 
-function clampViewAs(v) { return Math.max(0, Math.min(v || 0, MAX_PLAYERS - 1)); }
-state.viewAs = clampViewAs(parseInt(state.viewAs, 10) || 0);
+const dims = () => Gallery.DISPLAY_AR_DIMS[state.displayAR];
 
-function dims() { return Gallery.DISPLAY_AR_DIMS[state.displayAR] || Gallery.DISPLAY_AR_DIMS['16x9']; }
+// The player counts a variant can be shown at: all of them, since the count an
+// entry pins is only the one it is PHOTOGRAPHED at. The store set is the listing,
+// so its cards stay as they are shot.
+const countsOf = (variant) => (variant.entries.some((s) => s.seatless || s.store) ? [] : COUNTS);
 
-var allCards = [];
-// Host-variant cards paired with their scenario def, so host changes can
-// retarget each iframe with a new `host` param instead of re-rendering.
-var hostVariantCards = [];
+function screenCard(screen) {
+  const pick = picks[screen.id] ??= {};
+  const set = (key) => (value) => { pick[key] = value; Gallery.saveState(state); sync(); };
+  const views = Gallery.variantRow(screen, set('variant'));
+  const players = screen.variants.some((v) => countsOf(v).length)
+    && Gallery.pickRow('Players', COUNTS.map((n) => [n, n]), set('players'));
+  const hosts = screen.variants.some((v) => v.entries.some((s) => s.hostVariant))
+    && Gallery.pickRow('Host', SEATS.map((i) => [i, 'P' + (i + 1)]), set('host'),
+                       SEATS.map((i) => window.CAR_COLORS[i]));
 
-function cardURL(c) {
-  var extra = null;
-  if (c.params) { extra = {}; for (var k in c.params) extra[k] = c.params[k]; }
-  if (c.hostVariant) { extra = extra || {}; extra.host = state.viewAs; }
-  return extra ? Gallery.displayURL(state, c.key, extra) : Gallery.displayURL(state, c.key);
+  // What the card's buttons and the toolbar make of the table.
+  function resolve() {
+    const variant = screen.variants.find((v) => v.label === pick.variant) || screen.variants[0];
+    const counts = countsOf(variant);
+    const wanted = pick.players || state.players;
+    const entry = entryAt(variant, wanted);
+    const seats = counts.length ? wanted : entry.params?.players || window.MAX_PLAYERS;
+    const host = Math.min(pick.host || 0, seats - 1);
+    const params = { ...entry.params };
+    if (!entry.seatless) params.players = seats;
+    if (entry.hostVariant) params.host = host;
+    return { variant, counts, entry, seats, host, url: Gallery.displayURL(entry.key, params) };
+  }
+  function paint({ variant, counts, entry, seats, host }) {
+    if (views) views.paint(variant.label);
+    if (players) players.paint(counts.length ? seats : null, counts);
+    if (hosts) hosts.paint(entry.hostVariant ? host : null, entry.hostVariant ? SEATS.slice(0, seats) : []);
+  }
+  function sync() {
+    const now = resolve();
+    paint(now);
+    card._setUrl(now.url, !!now.entry.animated);
+  }
+
+  const first = resolve();
+  paint(first);
+  const card = Gallery.makeCard({
+    title: screen.title, frameClass: 'display', logical: dims(),
+    url: first.url, animated: !!first.entry.animated,
+    rows: [views, players, hosts].filter(Boolean)
+  });
+  card._sync = sync;
+  return card;
 }
 
-function cardTag(c) {
-  if (c.hostVariant) return Gallery.PLAYER_COLOR_NAMES[state.viewAs];
-  if (c.animated) return 'live';
-  return '';
-}
-
-var lazyIo = null;
+const grid = Gallery.cardGrid(document.getElementById('display-rows'));
+let cards = [];
 function render() {
-  Gallery.resetQueue();
-  if (lazyIo) { lazyIo.disconnect(); lazyIo = null; }
-  for (var d0 = 0; d0 < allCards.length; d0++) if (allCards[d0]._destroy) allCards[d0]._destroy();
-  var host = document.getElementById('display-rows');
-  host.innerHTML = '';
-
-  var strip = document.createElement('div');
-  strip.className = 'scenario-strip';
-  strip.style.setProperty('--row-cols', state.displayCardsPerRow);
-
-  allCards = [];
-  hostVariantCards = [];
-  var d = dims();
-  for (var i = 0; i < GALLERY_SCENARIOS.length; i++) {
-    var c = GALLERY_SCENARIOS[i];
-    // Only the DISPLAY PAGE's screens: a `tvOnly` card has nothing to mount,
-    // and a `page` card (the licenses page) is a page the server refuses to
-    // frame (CSP frame-ancestors in public/.htaccess). Both are cards on
-    // /gallery-shots.html, where a still can stand for either.
-    if (!c.key) continue;
-    var card = Gallery.makeCard({
-      title: c.title,
-      tag: cardTag(c),
-      frameClass: 'display',
-      logical: d,
-      url: cardURL(c),
-      animated: !!c.animated
-    });
-    strip.appendChild(card);
-    allCards.push(card);
-    if (c.hostVariant) hostVariantCards.push({ card: card, scenario: c });
-  }
-  host.appendChild(strip);
-  lazyIo = Gallery.lazyMount(allCards);
+  cards = [];
+  grid.show(Gallery.screenSections(screens, state.displayEvery, (screen) => {
+    const card = screenCard(screen);
+    cards.push(card);
+    return card;
+  }));
 }
 
-// Host change swaps the `host` param on each host-variant card's iframe in
-// place. Non-host-variant cards are left alone.
-function updateViewAs() {
-  var c = state.viewAs;
-  var tag = Gallery.PLAYER_COLOR_NAMES[c];
-  var viewAsEl = document.getElementById('view-as-player');
-  if (viewAsEl && viewAsEl.value !== String(c)) viewAsEl.value = String(c);
-  for (var i = 0; i < hostVariantCards.length; i++) {
-    var item = hostVariantCards[i];
-    item.card._setUrl(cardURL(item.scenario));
-    item.card._setLabel(item.scenario.title, tag);
-  }
-}
-
-// AR change only affects frame geometry — re-layout existing cards.
-function updateDims() {
-  var d = dims();
-  for (var i = 0; i < allCards.length; i++) {
-    if (allCards[i]._applyDims) allCards[i]._applyDims(d, 0);
-  }
-}
-function updateLayout() {
-  var strips = document.querySelectorAll('.scenario-strip');
-  for (var i = 0; i < strips.length; i++) {
-    strips[i].style.setProperty('--row-cols', state.displayCardsPerRow);
-  }
-}
-
-Gallery.bindSelect(state, 'display-ar', 'displayAR', updateDims);
-Gallery.bindSelect(state, 'player-count', 'displayPlayers', function() {
-  state.players = state.displayPlayers;
-  render();
-}, function(v) { return Math.max(1, Math.min(parseInt(v, 10) || DISPLAY_DEFAULT_PLAYERS, MAX_PLAYERS)); });
-Gallery.bindSelect(state, 'view-as-player', 'viewAs', updateViewAs, function(v) {
-  return clampViewAs(parseInt(v, 10) || 0);
-});
-Gallery.bindSelect(state, 'cards-per-row', 'displayCardsPerRow', updateLayout, function(v) {
-  return Math.max(1, Math.min(parseInt(v, 10) || DISPLAY_DEFAULT_COLS, DISPLAY_MAX_COLS));
-});
-
-Gallery.autoPauseOnHeaderFocus();
-Gallery.initMobileOptionsToggle();
+document.getElementById('toolbar').append(
+  Gallery.bindRow(state, 'players', 'Players', COUNTS.map((n) => [n, n]), () => {
+    for (const pick of Object.values(picks)) delete pick.players;
+    Gallery.saveState(state);
+    cards.forEach((c) => c._sync());
+  }),
+  Gallery.bindSelect(state, 'displayAR', 'Shape',
+    [['16x9', '16:9'], ['21x9', '21:9'], ['4x3', '4:3'], ['1x1', '1:1']], () => grid.relayout(dims())),
+  Gallery.bindToggle(state, 'displayEvery', 'Every variation', render)
+);
 render();

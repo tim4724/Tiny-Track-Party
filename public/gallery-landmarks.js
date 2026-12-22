@@ -1,11 +1,11 @@
-// Landmark gallery: each catalogue track's set pieces, through the live renderer.
+// One track's stage, opened from the track gallery: its race, its cameras and
+// its set pieces, through the live renderer.
 //
 // CHROME ONLY, like the asset gallery: the scene is the real display page
 // (/?scenario=landmarks → display/TestHarness.js) in one full-bleed iframe, and
 // every control reaches into that frame's `window.__landmarks` instead of
 // reloading it. The landmark list, the poses and the split all come from the
 // engine through that hook; nothing here knows where a piece stands.
-import * as Gallery from './gallery-common.js';
 import { MAX_BUFFER_H } from './display/Stage.js';
 import { storedVolume } from './display/audio/bus.js';
 import { glbTriangles } from './display/glbTriangles.js';
@@ -59,11 +59,12 @@ const tier = () => (state.compare && beside() === 'lite' ? 'full' : state.tier);
 let drawn = null;   // the tier the first stage has built, null while it builds another
 
 // A LINK NAMES A PIECE. The hash carries the track, the model, which of its
-// placements and the camera, and follows every step, so the address bar is
+// placements, the players and the camera, and follows every step, so the address bar is
 // always a link to what is on the stage: a review note can point at one piece
 // from one side. A hash on arrival outranks this browser's remembered state.
 const linked = new URLSearchParams(location.hash.slice(1));
 for (const k of ['track', 'view', 'tier']) if (linked.get(k)) state[k] = linked.get(k);
+if (linked.has('players')) state.players = +linked.get('players');
 // Wait for the dev server to confirm the previous build. A link to a
 // revision comparison must never show Full vs Lite while it loads.
 const compareBefore = linked.get('compare') === 'before';
@@ -71,7 +72,7 @@ if (compareBefore) state.compare = false;
 let wantPiece = linked.get('piece'), wantPlace = +linked.get('n') || 0;
 function link() {
   const m = lm && lm.landmarks()[lm.focused()];
-  const q = new URLSearchParams({ track: state.track, view: state.view });
+  const q = new URLSearchParams({ track: state.track, view: state.view, players: state.players });
   if (m) q.set('piece', base(m.model).replace(/^set-/, ''));
   if (m && lm.placed()) q.set('n', String(lm.placed()));
   if (tier() !== 'full') q.set('tier', tier());
@@ -1552,7 +1553,6 @@ function beforeWorker() {
 
 paintButtons();
 paintTabs();
-Gallery.initMobileOptionsToggle();
 load();
 // Whether this server has a before tree; a page told so with Compare on
 // beside it builds that stage now.

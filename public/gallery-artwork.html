@@ -10,51 +10,11 @@
 <link rel="stylesheet" href="/gallery-artwork.css?v=__APP_V__">
 </head>
 <body>
-<header>
-  <h1>TINY TRACK · ARTWORK</h1>
-  <nav>
-    <a href="/gallery.html">Display</a>
-    <a href="/gallery-controller.html">Phone</a>
-    <a href="/gallery-tracks.html">Tracks</a>
-    <a href="/gallery-assets.html">Assets</a>
-    <a href="/gallery-landmarks.html">Landmarks</a>
-    <a href="/gallery-dust.html">Dust</a>
-    <a href="/gallery-artwork.html" class="active" aria-current="page">Artwork</a>
-    <a href="/gallery-trailer.html">Trailer</a>
-    <a href="/gallery-sounds.html">Sounds</a>
-    <a href="/gallery-music.html">Music</a>
-    <a href="/gallery-shots.html">Screens</a>
-    <a href="/licenses.html">Licenses</a>
-  </nav>
-</header>
-<nav class="artwork-nav" aria-label="Artwork">
-  <a href="#gameplay" aria-current="page">Gameplay</a>
-  <a href="/gallery-artwork.html#tracks">Track artwork</a>
-  <a href="#trophies">Trophies</a>
-  <a href="#podiums">Podiums</a>
-  <a href="/gallery-brand.html">Brand assets</a>
-</nav>
+<script src="/gallery-nav.js?v=__APP_V__"></script>
 <main class="artwork-page">
-  <section id="podium-artwork" aria-labelledby="podium-heading" hidden>
-    <div class="artwork-heading">
-      <h2 id="podium-heading">Podiums</h2>
-      <select aria-label="Cup" id="podium-cup"></select>
-      <label>Players <select id="podium-players"></select></label>
-      <output id="podium-status">Preparing podiums…</output>
-    </div>
-    <div id="podium-grid"></div>
-    <div id="podium-source" hidden></div>
-    <dialog id="podium-detail" aria-labelledby="podium-title">
-      <form method="dialog">
-        <h3 id="podium-title"></h3>
-        <button class="ctrl">Close</button>
-      </form>
-    </dialog>
-  </section>
   <section id="trophy-artwork" aria-labelledby="trophy-heading" hidden>
     <div class="artwork-heading">
       <h2 id="trophy-heading">Trophies</h2>
-      <a class="compare-podiums" href="#podiums">Compare podiums →</a>
       <button type="button" class="ctrl" id="trophy-lobby">View lobby</button>
       <label class="checkbox-label"><input type="checkbox" id="trophy-dark"> Dark background</label>
     </div>
@@ -85,6 +45,22 @@
           <option value="3">3rd</option>
           <option value="4">4th</option>
         </select>
+        <button class="ctrl">Close</button>
+      </form>
+    </dialog>
+  </section>
+  <section id="podium-artwork" aria-labelledby="podium-heading" hidden>
+    <div class="artwork-heading">
+      <h2 id="podium-heading">Podiums</h2>
+      <select aria-label="Cup" id="podium-cup"></select>
+      <label>Players <select id="podium-players"></select></label>
+      <output id="podium-status">Preparing podiums…</output>
+    </div>
+    <div id="podium-grid"></div>
+    <div id="podium-source" hidden></div>
+    <dialog id="podium-detail" aria-labelledby="podium-title">
+      <form method="dialog">
+        <h3 id="podium-title"></h3>
         <button class="ctrl">Close</button>
       </form>
     </dialog>

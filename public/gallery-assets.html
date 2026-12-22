@@ -4,39 +4,22 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta name="robots" content="noindex,nofollow">
-<title>Asset Gallery — Tiny Track Party</title>
+<title>Model Gallery — Tiny Track Party</title>
 <link rel="icon" href="data:,">
 <link rel="stylesheet" href="/gallery.css?v=__APP_V__">
 </head>
 <body class="stage-page">
+<script src="/gallery-nav.js?v=__APP_V__"></script>
 <header>
-  <h1>TINY TRACK · ASSETS</h1>
-
-  <div id="asset-filters"></div>
-
-  <!-- In a .group so the mobile header collapses it behind ⚙ with the rest.
-       Home frames the opening pad; the biome buttons are filled from the
-       inventory, one per pad. -->
-  <div class="group" id="asset-places">
-    <button class="ctrl" id="asset-home" aria-pressed="true">Home</button>
+  <div class="group"><span class="group__label">Go to</span>
+    <!-- Home frames the opening pad; the rest are filled from the inventory. -->
+    <div class="seg" id="asset-places">
+      <button class="ctrl" id="asset-home" aria-pressed="true">Home</button>
+    </div>
   </div>
-
-  <button class="ctrl options-toggle" id="options-toggle" aria-expanded="false" aria-label="Options">⚙</button>
-
-  <nav>
-    <a href="/gallery.html">Display</a>
-    <a href="/gallery-controller.html">Phone</a>
-    <a href="/gallery-tracks.html">Tracks</a>
-    <a href="/gallery-assets.html" class="active">Assets</a>
-    <a href="/gallery-landmarks.html">Landmarks</a>
-    <a href="/gallery-dust.html">Dust</a>
-    <a href="/gallery-artwork.html">Artwork</a>
-    <a href="/gallery-trailer.html">Trailer</a>
-    <a href="/gallery-sounds.html">Sounds</a>
-    <a href="/gallery-music.html">Music</a>
-    <a href="/gallery-shots.html">Screens</a>
-    <a href="/licenses.html">Licenses</a>
-  </nav>
+  <div class="group"><span class="group__label">Show</span>
+    <div class="seg" id="asset-filters"></div>
+  </div>
 </header>
 
 <section class="stage">

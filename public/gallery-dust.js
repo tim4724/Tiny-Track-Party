@@ -41,8 +41,9 @@ const cells = document.getElementById('cells');
 const show = document.getElementById('show');
 for (const [biome, label] of BIOMES) {
   const cell = document.createElement('div');
-  cell.className = 'cell';
+  cell.className = 'card cell';
   const title = document.createElement('h2');
+  title.className = 'card-title';
   title.textContent = label;
   const frame = document.createElement('iframe');
   frame.addEventListener('load', () => {
@@ -64,10 +65,11 @@ for (const [biome, label] of BIOMES) {
   });
   // A hidden cup takes no room and loads nothing until it is first shown.
   const toggle = document.createElement('button');
+  toggle.className = 'ctrl';
   toggle.textContent = label;
   const lay = () => {
     const on = !hidden.has(biome);
-    toggle.classList.toggle('on', on);
+    toggle.classList.toggle('is-on', on);
     cell.hidden = !on;
     if (on && !frame.src) frame.src = src(biome);
   };
@@ -88,7 +90,7 @@ for (const [biome, label] of BIOMES) {
 // its painter, which lights the button of the value it is given.
 function choice(attr, get, pick) {
   const buttons = [...document.querySelectorAll(`[data-${attr}]`)];
-  const paint = (now = get()) => buttons.forEach((b) => b.classList.toggle('on', b.dataset[attr] === now));
+  const paint = (now = get()) => buttons.forEach((b) => b.classList.toggle('is-on', b.dataset[attr] === now));
   for (const b of buttons) b.addEventListener('click', () => { pick(b.dataset[attr]); paint(); save(); });
   paint();
   return paint;
@@ -99,10 +101,10 @@ choice('mode', () => mode, (m) => {
   for (const [, frame] of frames) frame.contentWindow.__showcase?.(kind());
 });
 const monsterBtn = document.getElementById('monster');
-monsterBtn.classList.toggle('on', monster);
+monsterBtn.classList.toggle('is-on', monster);
 monsterBtn.addEventListener('click', () => {
   monster = !monster;
-  monsterBtn.classList.toggle('on', monster);
+  monsterBtn.classList.toggle('is-on', monster);
   for (const [, frame] of frames) frame.contentWindow.__showcase?.(kind());
   save();
 });

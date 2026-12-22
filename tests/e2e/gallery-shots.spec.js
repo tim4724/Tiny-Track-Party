@@ -62,7 +62,7 @@ test('the race tours share speed and timestamp controls and show individual play
   expect(await rates()).toEqual([1, 1, 1]);
 });
 
-test('Screens keeps the three tours independent of the still comparison', async ({ page }) => {
+test('Web vs TVs keeps the three tours independent of the still comparison', async ({ page }) => {
   const media = [];
   page.on('request', request => {
     if (request.url().endsWith('/screen-tour.mp4')) media.push(request.url());
@@ -83,7 +83,7 @@ test('Screens keeps the three tours independent of the still comparison', async 
   }
   const web = videos.first();
   await web.evaluate(v => { v.dataset.original = 'yes'; });
-  await page.selectOption('#compare-mode', 'swipe');
+  await page.getByRole('button', { name: 'Swipe' }).click();
   await expect(page.locator('.mode-swipe').first()).toBeVisible();
   await expect(web).toHaveAttribute('data-original', 'yes');
   await page.setViewportSize({ width: 390, height: 844 });

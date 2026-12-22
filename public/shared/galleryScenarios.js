@@ -5,8 +5,8 @@
 // exist" is exactly the shape of thing that rots in one of them: the capture
 // script would quietly stop shooting a screen the live gallery had grown, and
 // the coverage check built on top would still be green. Both surfaces read this
-// module — the live gallery mounts an iframe per entry, the capture script
-// photographs one — so there is no second list to pin.
+// module — the live gallery loads an entry in its screen's card, the capture
+// script photographs it — so there is no second list to pin.
 //
 // DEPENDENCY-FREE ES MODULE, on the same terms as shared/tracks.js and
 // shared/protocol.js — Node imports it directly (scripts/capture-shots.mjs,
@@ -15,43 +15,67 @@
 //
 // `id` is the screenshot's filename stem and must be unique across the table;
 // `key` is the TestHarness scenario the display page actually runs, and several
-// cards deliberately share one (the lobby, four ways). A card without one is
+// entries deliberately share one (the lobby, many ways). An entry without one is
 // either a `page` (a standalone web URL rather than a display-page scenario) or
 // `tvOnly` (a screen the web deliberately does not have — the TV harnesses
 // decide their own gaps by refusing an id, and this flag is the web's refusal).
+//
+// A CARD IS A SCREEN, NOT AN ENTRY. Both galleries draw one card per
+// GALLERY_SCREENS row and put its entries on buttons: `variant` names the
+// button, and entries sharing a variant are the same thing photographed at the
+// player counts their `params.players` pin. The live card runs at any count. A screen's first entry is what its card opens on.
+// `seatless` marks an entry the player count changes nothing about.
+
+export const GALLERY_SCREENS = [
+  { id: 'welcome', title: 'Welcome', section: 'Lobby' },
+  { id: 'lobby', title: 'Lobby', section: 'Lobby' },
+  { id: 'link', title: 'Display connection', section: 'Lobby' },
+  { id: 'countdown', title: 'Countdown', section: 'Race' },
+  { id: 'race', title: 'Race', section: 'Race' },
+  { id: 'paused', title: 'Paused', section: 'Race' },
+  { id: 'reconnect', title: 'Player reconnect', section: 'Race' },
+  { id: 'finished', title: 'Player finished', section: 'Race' },
+  { id: 'store', title: 'Store listing', section: 'Race' },
+  { id: 'results', title: 'Results', section: 'Results' },
+  { id: 'intermission', title: 'Cup intermission', section: 'Results' },
+  { id: 'podium', title: 'Cup podium', section: 'Results' },
+  { id: 'cup', title: 'Full cup, welcome to podium', section: 'Results' },
+  { id: 'info', title: 'Info boards', section: 'Info' },
+  { id: 'type-proof', title: 'Type proof', section: 'Info' }
+];
 
 export const GALLERY_SCENARIOS = [
-  { id: 'welcome', key: 'welcome', title: 'Welcome' },
-  { id: 'lobby-loading', key: 'lobby-loading', title: 'Lobby (loading)' },
+  { id: 'welcome', key: 'welcome', seatless: true, screen: 'welcome', variant: 'Welcome board' },
   // EVERY card that shows a circuit names it (`track`), or each TV shows whatever
   // its previous launch left as the saved pick — a different biome per platform.
-  { id: 'lobby-empty', key: 'lobby-empty', title: 'Lobby (waiting)', animated: true,
-    params: { track: 'tidepool' } },
   {
-    id: 'lobby-cup', key: 'lobby', title: 'Lobby (cup picked)',
+    id: 'lobby-cup', key: 'lobby', screen: 'lobby', variant: 'Cup',
     hostVariant: true, animated: true, params: { picked: 'cup', track: 'tidepool' }
   },
   {
-    id: 'lobby-tour', key: 'lobby', title: 'Lobby (tour picked)',
+    id: 'lobby-tour', key: 'lobby', screen: 'lobby', variant: 'Tour',
     hostVariant: true, animated: true, params: { picked: 'tour', track: 'tidepool' }
   },
   {
-    id: 'lobby-random', key: 'lobby', title: 'Lobby (random picked)',
+    id: 'lobby-random', key: 'lobby', screen: 'lobby', variant: 'Random',
     hostVariant: true, animated: true, params: { picked: 'random', track: 'powder' }
   },
   // The lobby's other states. The TVs match on `id` and are handed only track,
   // players, seed and hold, so a param beyond those is decided per id in each TV
   // harness too. That holds for every card below.
-  { id: 'lobby-joined', key: 'lobby', title: 'Lobby (nothing picked)', hostVariant: true, animated: true,
-    params: { players: 4, track: 'tidepool' } },
-  { id: 'lobby-duo', key: 'lobby', title: 'Lobby (two players, the second hosts)', animated: true,
-    params: { players: 2, host: 1, picked: 'cup', track: 'powder' } },
-  { id: 'lobby-track', key: 'lobby', title: 'Lobby (track picked)', hostVariant: true, animated: true,
+  { id: 'lobby-track', key: 'lobby', screen: 'lobby', variant: 'Track', hostVariant: true, animated: true,
     params: { picked: 'track', track: 'cove' } },
-  { id: 'lobby-endless', key: 'lobby', title: 'Lobby (endless picked)', hostVariant: true, animated: true,
+  { id: 'lobby-endless', key: 'lobby', screen: 'lobby', variant: 'Endless', hostVariant: true, animated: true,
     params: { picked: 'endless', track: 'tidepool' } },
-  { id: 'lobby-seats', key: 'lobby', title: 'Lobby (every seat state)', animated: true,
+  { id: 'lobby-seats', key: 'lobby', screen: 'lobby', variant: 'Every seat state', animated: true,
     params: { players: 4, seats: 'mixed', picked: 'cup', track: 'tidepool' } },
+  { id: 'lobby-duo', key: 'lobby', screen: 'lobby', variant: 'Second player hosts', animated: true,
+    params: { players: 2, host: 1, picked: 'cup', track: 'powder' } },
+  { id: 'lobby-joined', key: 'lobby', screen: 'lobby', variant: 'Nothing picked', hostVariant: true, animated: true,
+    params: { players: 4, track: 'tidepool' } },
+  { id: 'lobby-empty', key: 'lobby-empty', seatless: true, screen: 'lobby', variant: 'Waiting', animated: true,
+    params: { track: 'tidepool' } },
+  { id: 'lobby-loading', key: 'lobby-loading', seatless: true, screen: 'lobby', variant: 'Loading' },
   // MOTION IS THE SIM, and `animated` is the entry that declares it: a live
   // scene that would otherwise render forever, so the live gallery's preview
   // becomes a play/pause surface over window.__preview and idles on one held
@@ -68,37 +92,35 @@ export const GALLERY_SCENARIOS = [
   // Held at race time 0: the grid, frozen, on every platform. A TV launch races
   // from GO, and its own GO clear one race-second later used to erase the banner
   // on a slow machine; a race that never steps never clears it.
-  { id: 'countdown', key: 'countdown', title: 'Countdown', store: 7,
-    params: { track: 'powder', seed: 1 }, hold: { simMs: 0 } },
-  // The card per split, and `countdown-4p` is the store card above as a gallery
-  // shot: the TVs' store pictures are not re-shot with the rest.
-  { id: 'countdown-1p', key: 'countdown', title: 'Countdown (one player)',
+  // `countdown-4p` is the store set's countdown as a gallery shot: the TVs'
+  // store pictures are not re-shot with the rest.
+  { id: 'countdown-1p', key: 'countdown', screen: 'countdown', variant: '3, 2, 1',
     params: { track: 'tidepool', players: 1, seed: 1 }, hold: { simMs: 0 } },
-  { id: 'countdown-2p', key: 'countdown', title: 'Countdown (two players)',
+  { id: 'countdown-2p', key: 'countdown', screen: 'countdown', variant: '3, 2, 1',
     params: { track: 'tidepool', players: 2, seed: 1 }, hold: { simMs: 0 } },
-  { id: 'countdown-3p', key: 'countdown', title: 'Countdown (three players)',
+  { id: 'countdown-3p', key: 'countdown', screen: 'countdown', variant: '3, 2, 1',
     params: { track: 'tidepool', players: 3, seed: 1 }, hold: { simMs: 0 } },
-  { id: 'countdown-4p', key: 'countdown', title: 'Countdown (four players)',
+  { id: 'countdown-4p', key: 'countdown', screen: 'countdown', variant: '3, 2, 1',
     params: { track: 'powder', players: 4, seed: 1 }, hold: { simMs: 0 } },
-  { id: 'countdown-final', key: 'countdown', title: 'Countdown (final race)',
+  { id: 'countdown-final', key: 'countdown', screen: 'countdown', variant: 'Final race',
     params: { track: 'riptide', players: 4, seed: 1 }, hold: { simMs: 0 } },
-  { id: 'countdown-go', key: 'countdown', title: 'Countdown (GO)',
+  { id: 'countdown-go', key: 'countdown', screen: 'countdown', variant: 'GO',
     params: { track: 'tidepool', players: 4, seed: 1, beat: 'go' }, hold: { simMs: 0 } },
-  { id: 'racing', key: 'racing', title: 'Race', animated: true,
+  { id: 'racing', key: 'racing', screen: 'race', variant: 'Race', animated: true,
     params: { track: 'tidepool', seed: 1 }, hold: { simMs: 5000 } },
   // The HUD per split. Ribbon crosses itself, so the map panel of a three-player
   // race has a crossing to draw.
-  { id: 'race-1p', key: 'racing', title: 'Race (one player)', animated: true,
+  { id: 'race-1p', key: 'racing', screen: 'race', variant: 'Race', animated: true,
     params: { track: 'tidepool', players: 1, seed: 1 }, hold: { simMs: 21500 } },
-  { id: 'race-2p', key: 'racing', title: 'Race (two players)', animated: true,
+  { id: 'race-2p', key: 'racing', screen: 'race', variant: 'Race', animated: true,
     params: { track: 'tidepool', players: 2, seed: 1 }, hold: { simMs: 21500 } },
-  { id: 'race-3p', key: 'racing', title: 'Race (three players)', animated: true,
+  { id: 'race-3p', key: 'racing', screen: 'race', variant: 'Race', animated: true,
     params: { track: 'ribbon', players: 3, seed: 1 }, hold: { simMs: 15000 } },
   // Deck-decal check: hairpins force scrub skids and the pads sit on the racing
   // line, so one card shows every road-shader decal (contact shadows, boost
   // aura, rubber) accumulating under driving cars on a bendy road.
   {
-    id: 'racing-sidewinder', key: 'racing', title: 'Deck decals',
+    id: 'racing-sidewinder', key: 'racing', screen: 'race', variant: 'Deck decals',
     animated: true, params: { track: 'sidewinder', seed: 1 }, hold: { simMs: 5000 }
   },
   // THE ADAPTIVE SCALE, WATCHABLE — an instrument rather than a screen.
@@ -116,15 +138,14 @@ export const GALLERY_SCENARIOS = [
   // corner carrying the numbers it was judged on. Short of a weak television in
   // the room it is the only way to watch the mechanism work.
   //
-  // FOUR CELLS WHATEVER THE PLAYER SELECTOR SAYS: the split IS the load — the
-  // scene is drawn once per cell — and a one-cell version of this card
-  // demonstrates nothing.
+  // The split IS the load, the scene being drawn once per cell, so four players
+  // is where it has the most to do.
   //
   // LIVE ONLY, and not a gap in the capture. A shot is a still; this is a thing
   // that HAPPENS over several seconds, and a photograph of it is indistinguishable
   // from the Race card above at whatever rung the shutter happened to catch.
   {
-    id: 'racing-adaptive', key: 'racing', title: 'Race (adaptive scale)',
+    id: 'racing-adaptive', key: 'racing', screen: 'race', variant: 'Adaptive scale',
     animated: true, liveOnly: true, params: { players: 4, dpr: null }
   },
   // …AND THE SAME THING PROVOKED, because the card above only demonstrates the
@@ -145,7 +166,7 @@ export const GALLERY_SCENARIOS = [
   // holds four cells at. Watch it in the console — `[stage] scale …` is printed
   // on every move — or in the readout's buffer size.
   {
-    id: 'racing-downscale', key: 'racing', title: 'Race (forced downscale)',
+    id: 'racing-downscale', key: 'racing', screen: 'race', variant: 'Forced downscale',
     animated: true, liveOnly: true,
     params: { players: 4, dpr: null, supersample: 3 }
   },
@@ -171,15 +192,15 @@ export const GALLERY_SCENARIOS = [
   // `seed` pins the race's item/wander seed on every platform (the TV launches
   // are otherwise random), and a held race steps in fixed increments, so a card
   // is the SAME race everywhere, not merely the same moment of one.
-  { id: 'race-beach', key: 'racing', title: 'Beach Cup race', animated: true, store: 1,
+  { id: 'race-beach', key: 'racing', screen: 'store', variant: 'Beach', animated: true, store: 1,
     params: { track: 'tidepool', players: 4, seed: 1 }, hold: { simMs: 21500 } },
-  { id: 'race-snow', key: 'racing', title: 'Snow Cup race', animated: true, store: 2,
+  { id: 'race-snow', key: 'racing', screen: 'store', variant: 'Snow', animated: true, store: 2,
     params: { track: 'glacier', players: 2, seed: 1 }, hold: { simMs: 29750 } },
-  { id: 'race-backyard', key: 'racing', title: 'Backyard Cup race', animated: true, store: 3,
+  { id: 'race-backyard', key: 'racing', screen: 'store', variant: 'Backyard', animated: true, store: 3,
     params: { track: 'pretzel', players: 4, seed: 1 }, hold: { simMs: 63500 } },
-  { id: 'race-canyon', key: 'racing', title: 'Canyon Cup race', animated: true, store: 4,
+  { id: 'race-canyon', key: 'racing', screen: 'store', variant: 'Canyon', animated: true, store: 4,
     params: { track: 'crag', players: 1, seed: 1 }, hold: { simMs: 48000 } },
-  { id: 'race-playroom', key: 'racing', title: 'Playroom Cup race', animated: true, store: 5,
+  { id: 'race-playroom', key: 'racing', screen: 'store', variant: 'Playroom', animated: true, store: 5,
     params: { track: 'skyline', players: 4, seed: 1 }, hold: { simMs: 17750 } },
   // The item cards STAGE their item (ttp/shot_hold.h): `trailMs` before the
   // stop the engine hands a player `item` and uses it, trying again each step
@@ -188,17 +209,19 @@ export const GALLERY_SCENARIOS = [
   // a few steps from a player with a car far enough ahead to fly at; the truck
   // grows on a player another player's cell can see. The burst of a hit fades
   // while the hold settles, so a strike is shot in flight.
-  { id: 'rocket', key: 'racing', title: 'Rocket strike', animated: true, store: 6,
+  { id: 'rocket', key: 'racing', screen: 'store', variant: 'Rocket strike', animated: true, store: 6,
     params: { track: 'tangle', players: 4, seed: 1 },
     hold: { simMs: 35850, trailMs: 60, item: 'rocket' } },
-  { id: 'monster', key: 'racing', title: 'Monster truck', animated: true, store: 8,
+  { id: 'countdown', key: 'countdown', screen: 'store', variant: 'Countdown', store: 7,
+    params: { track: 'powder', seed: 1 }, hold: { simMs: 0 } },
+  { id: 'monster', key: 'racing', screen: 'store', variant: 'Monster truck', animated: true, store: 8,
     params: { track: 'driftwood', players: 4, seed: 1 },
     hold: { simMs: 12000, trailMs: 1500, item: 'monster' } },
   // The same two moments as gallery shots, for the item slots (as `countdown-4p`).
-  { id: 'hud-rocket', key: 'racing', title: 'Item slots (rocket)', animated: true,
+  { id: 'hud-rocket', key: 'racing', screen: 'race', variant: 'Rocket slots', animated: true,
     params: { track: 'tangle', players: 4, seed: 1 },
     hold: { simMs: 35850, trailMs: 60, item: 'rocket' } },
-  { id: 'hud-monster', key: 'racing', title: 'Item slots (monster truck)', animated: true,
+  { id: 'hud-monster', key: 'racing', screen: 'race', variant: 'Monster truck slots', animated: true,
     params: { track: 'driftwood', players: 4, seed: 1 },
     hold: { simMs: 12000, trailMs: 1500, item: 'monster' } },
   // No bot holds the ITEM button, so the held banana is STAGED (ttp/shot_hold.h),
@@ -209,57 +232,43 @@ export const GALLERY_SCENARIOS = [
   // a car holds station about a length behind that player, which puts the
   // follower in the aim view rather than under its bottom edge. The lead is long
   // enough for the view to finish moving even in a software-rendered capture.
-  { id: 'banana-aim', key: 'racing', title: 'Banana aim', animated: true,
+  { id: 'banana-aim', key: 'racing', screen: 'race', variant: 'Banana aim', animated: true,
     params: { track: 'tidepool', players: 2, seed: 1, showcase: 'banana' },
     hold: { simMs: 89000, trailMs: 3000 } },
-  // THE ROAD STRIP, cup by cup, to compare side by side: one player whose car
-  // leaves the asphalt for the strip every few seconds (the `strip` showcase),
-  // so each card shows that cup's ground, its step, its tyre marks and its
-  // dust in one loop. Live only: no race reaches these moments by itself.
-  { id: 'strip-beach', key: 'racing', title: 'Road strip: Beach (sand)', animated: true, liveOnly: true,
-    params: { track: 'strip', biome: 'beach', players: 1, bots: 0, seed: 1, showcase: 'strip', laps: 999 } },
-  { id: 'strip-snow', key: 'racing', title: 'Road strip: Snow (powder)', animated: true, liveOnly: true,
-    params: { track: 'strip', biome: 'snow', players: 1, bots: 0, seed: 1, showcase: 'strip', laps: 999 } },
-  { id: 'strip-backyard', key: 'racing', title: 'Road strip: Backyard (gravel)', animated: true, liveOnly: true,
-    params: { track: 'strip', biome: 'grass', players: 1, bots: 0, seed: 1, showcase: 'strip', laps: 999 } },
-  { id: 'strip-canyon', key: 'racing', title: 'Road strip: Canyon (dirt)', animated: true, liveOnly: true,
-    params: { track: 'strip', biome: 'canyon', players: 1, bots: 0, seed: 1, showcase: 'strip', laps: 999 } },
-  { id: 'strip-playroom', key: 'racing', title: 'Road strip: Playroom (felt)', animated: true, liveOnly: true,
-    params: { track: 'strip', biome: 'playroom', players: 1, bots: 0, seed: 1, showcase: 'strip', laps: 999 } },
   // The scripted-beat cards (pause, a dropped seat, a finisher) hold too, and the
   // beat runs AFTER the hold: a wall-clock delay put a slow TV's beat at the start
   // line with GO still up. The moments sit just under the web preview's own spin
   // (90 or 160 steps of 33 ms), so its fixed steps reach them.
-  { id: 'paused', key: 'paused', title: 'Paused', params: { track: 'tidepool', seed: 1 },
+  { id: 'paused', key: 'paused', screen: 'paused', variant: 'Paused', params: { track: 'tidepool', seed: 1 },
     hold: { simMs: 2900 } },
-  { id: 'paused-1p', key: 'paused', title: 'Paused (one player)',
+  { id: 'paused-1p', key: 'paused', screen: 'paused', variant: 'Paused',
     params: { track: 'tidepool', players: 1, seed: 1 }, hold: { simMs: 2900 } },
-  { id: 'paused-3p', key: 'paused', title: 'Paused (three players)',
+  { id: 'paused-3p', key: 'paused', screen: 'paused', variant: 'Paused',
     params: { track: 'tidepool', players: 3, seed: 1 }, hold: { simMs: 2900 } },
   // THE DISPLAY'S OWN LINK, over the empty lobby: the two states of the
   // connection overlay (the `set-link` effect). `reconnecting` is the kit's
   // counter mid-backoff; `disconnected` is the spent budget with the one
   // focusable control on the glass, which is the card that shows each
   // platform's focus ring.
-  { id: 'reconnecting', key: 'reconnecting', title: 'Reconnecting', params: { track: 'tidepool' } },
-  { id: 'disconnected', key: 'disconnected', title: 'Disconnected', params: { track: 'tidepool' } },
-  // The reconnect QR is sized off the cell and capped for solo play. Two cards,
-  // because a capture shoots every card at four players unless the table pins
+  { id: 'reconnecting', key: 'reconnecting', seatless: true, screen: 'link', variant: 'Reconnecting', params: { track: 'tidepool' } },
+  { id: 'disconnected', key: 'disconnected', seatless: true, screen: 'link', variant: 'Disconnected', params: { track: 'tidepool' } },
+  // The reconnect QR is sized off the cell and capped for solo play. Two entries,
+  // because a capture shoots every entry at four players unless the table pins
   // a count — the solo case is the other arm of the rule, and a column that
   // photographs only the split arm never shows it.
-  { id: 'reconnect', key: 'reconnect', title: 'Reconnect', params: { track: 'tidepool', seed: 1 },
+  { id: 'reconnect', key: 'reconnect', screen: 'reconnect', variant: 'Reconnect', params: { track: 'tidepool', seed: 1 },
     hold: { simMs: 2900 } },
-  { id: 'reconnect-solo', key: 'reconnect', title: 'Reconnect (one player)',
+  { id: 'reconnect-solo', key: 'reconnect', screen: 'reconnect', variant: 'Reconnect',
     params: { players: 1, track: 'tidepool', seed: 1 }, hold: { simMs: 2900 } },
-  { id: 'reconnect-2p', key: 'reconnect', title: 'Reconnect (two players)',
+  { id: 'reconnect-2p', key: 'reconnect', screen: 'reconnect', variant: 'Reconnect',
     params: { players: 2, track: 'tidepool', seed: 1 }, hold: { simMs: 2900 } },
-  { id: 'reconnect-3p', key: 'reconnect', title: 'Reconnect (three players)',
+  { id: 'reconnect-3p', key: 'reconnect', screen: 'reconnect', variant: 'Reconnect',
     params: { players: 3, track: 'tidepool', seed: 1 }, hold: { simMs: 2900 } },
-  { id: 'finished', key: 'finished', title: 'Player finished', params: { track: 'tidepool', seed: 1 },
+  { id: 'finished', key: 'finished', screen: 'finished', variant: 'Finished', params: { track: 'tidepool', seed: 1 },
     hold: { simMs: 5200 } },
-  { id: 'finished-1p', key: 'finished', title: 'Player finished (one player)',
+  { id: 'finished-1p', key: 'finished', screen: 'finished', variant: 'Finished',
     params: { track: 'tidepool', players: 1, seed: 1 }, hold: { simMs: 5200 } },
-  { id: 'finished-3p', key: 'finished', title: 'Player finished (three players)',
+  { id: 'finished-3p', key: 'finished', screen: 'finished', variant: 'Finished',
     params: { track: 'tidepool', players: 3, seed: 1 }, hold: { simMs: 5200 } },
   // `settleMs` — WHICH MOMENT of a still card is the card. A capture waits this
   // long after the screen stands up before it shoots, and the three board cards
@@ -272,35 +281,35 @@ export const GALLERY_SCENARIOS = [
   //
   // Allow for the opening race result and row entrances. Only intermissions
   // also tally points before the final frame. The podium keeps its confetti.
-  { id: 'results', key: 'results', title: 'Results', settleMs: 1200, params: { track: 'tidepool', seed: 1 } },
-  { id: 'intermission', key: 'intermission', title: 'Cup intermission', settleMs: 5200,
+  { id: 'results', key: 'results', screen: 'results', variant: 'Results', settleMs: 1200, params: { track: 'tidepool', seed: 1 } },
+  { id: 'intermission', key: 'intermission', screen: 'intermission', variant: 'Standings', settleMs: 5200,
     params: { track: 'tidepool', seed: 1 } },
   // LIVE ONLY: a SEQUENCE (finish, the board, the next launch), and any one frame
   // of it is a picture of whichever beat the shutter caught.
-  { id: 'chain', key: 'chain', title: 'Full cup · welcome to podium', animated: true, liveOnly: true },
-  { id: 'podium', key: 'podium', title: 'Cup podium', settleMs: 5200, params: { track: 'tidepool', seed: 1 } },
+  { id: 'chain', key: 'chain', screen: 'cup', variant: 'Full cup', animated: true, liveOnly: true },
+  { id: 'podium', key: 'podium', screen: 'podium', variant: 'Podium', settleMs: 5200, params: { track: 'tidepool', seed: 1 } },
   // A board carried by the CPU fill, and the race times a cup board opens on.
-  { id: 'results-1p', key: 'results', title: 'Results (one player)', settleMs: 1200,
+  { id: 'results-1p', key: 'results', screen: 'results', variant: 'Results', settleMs: 1200,
     params: { track: 'tidepool', players: 1, seed: 1 } },
-  { id: 'intermission-1p', key: 'intermission', title: 'Cup intermission (one player)', settleMs: 5200,
+  { id: 'intermission-1p', key: 'intermission', screen: 'intermission', variant: 'Standings', settleMs: 5200,
     params: { track: 'tidepool', players: 1, seed: 1 } },
-  { id: 'podium-1p', key: 'podium', title: 'Cup podium (one player)', settleMs: 5200,
+  { id: 'podium-1p', key: 'podium', screen: 'podium', variant: 'Podium', settleMs: 5200,
     params: { track: 'tidepool', players: 1, seed: 1 } },
-  { id: 'intermission-times', key: 'intermission', title: 'Cup race times', settleMs: 900,
-    params: { track: 'tidepool', players: 4, seed: 1 } },
-  { id: 'final-times', key: 'podium', title: 'Final race times', settleMs: 900,
-    params: { track: 'tidepool', players: 4, seed: 1 } },
+  { id: 'intermission-times', key: 'intermission', screen: 'intermission', variant: 'Race times', settleMs: 900,
+    params: { track: 'tidepool', players: 4, seed: 1, phase: 'times' } },
+  { id: 'final-times', key: 'podium', screen: 'podium', variant: 'Race times', settleMs: 900,
+    params: { track: 'tidepool', players: 4, seed: 1, phase: 'times' } },
   // The states a race that went well never shows. `board` is the engine's own
   // fabrication kind (ttp/preview.h), and each card is named after its kind.
-  { id: 'results-dnf', key: 'results', title: 'Results (two did not finish)', settleMs: 1200,
+  { id: 'results-dnf', key: 'results', screen: 'results', variant: 'Two did not finish', settleMs: 1200,
     params: { track: 'tidepool', players: 4, seed: 1, board: 'results-dnf' } },
-  { id: 'intermission-joiner', key: 'intermission', title: 'Cup intermission (a late joiner)', settleMs: 5200,
+  { id: 'intermission-joiner', key: 'intermission', screen: 'intermission', variant: 'Late joiner', settleMs: 5200,
     params: { track: 'tidepool', players: 4, seed: 1, board: 'intermission-joiner' } },
-  { id: 'intermission-endless', key: 'intermission', title: 'Endless intermission', settleMs: 5200,
+  { id: 'intermission-endless', key: 'intermission', screen: 'intermission', variant: 'Endless', settleMs: 5200,
     params: { track: 'tidepool', players: 4, seed: 1, board: 'intermission-endless' } },
-  { id: 'podium-crowded', key: 'podium', title: 'Cup podium (crowded)', settleMs: 5200,
+  { id: 'podium-crowded', key: 'podium', screen: 'podium', variant: 'Crowded', settleMs: 5200,
     params: { track: 'tidepool', players: 4, seed: 1, board: 'podium-crowded' } },
-  { id: 'boot-cover', key: 'cover', title: 'Boot cover' },
+  { id: 'boot-cover', key: 'cover', seatless: true, screen: 'welcome', variant: 'Boot cover' },
   // THE INFO BRANCH: the two boards behind the lobby's ⓘ on both TVs. Neither
   // is a screen the WEB DISPLAY has. Its legal links sit in the welcome board's
   // footer, which the `welcome` card already carries, so `info` is `tvOnly`:
@@ -309,13 +318,90 @@ export const GALLERY_SCENARIOS = [
   // a board, so `licenses` names the URL the web camera opens instead of a
   // harness key. Neither runs the sim, and neither is a card on the LIVE
   // gallery, which mounts the display page and nothing else.
-  { id: 'info', title: 'Info board', tvOnly: true },
-  { id: 'licenses', title: 'Licenses', page: '/licenses.html' },
-  { id: 'license-text', title: 'License text', tvOnly: true },
+  { id: 'info', screen: 'info', variant: 'Info board', tvOnly: true },
+  { id: 'licenses', screen: 'info', variant: 'Licenses', page: '/licenses.html' },
+  { id: 'license-text', screen: 'info', variant: 'License text', tvOnly: true },
   // Not a screen: the type every screen is set in, to hold a TV's text metrics
   // against the browser's.
-  { id: 'type-proof', title: 'Type proof', page: '/gallery-type-proof.html' }
+  { id: 'type-proof', screen: 'type-proof', variant: 'Type proof', page: '/gallery-type-proof.html' }
 ];
+
+// THE PHONE'S SCREENS, on the same terms: `key` is the controller TestHarness's
+// scenario, or the display's for `onDisplay` (the device chooser lives on that
+// page but only ever renders phone-sized).
+export const PHONE_SCREENS = [
+  { id: 'landing', title: 'Opened on a phone', section: 'Join' },
+  { id: 'name', title: 'Name', section: 'Join' },
+  { id: 'conn', title: 'Connection problems', section: 'Join' },
+  { id: 'lobby', title: 'Lobby', section: 'Lobby' },
+  { id: 'stars', title: 'Cup stars', section: 'Lobby' },
+  { id: 'settings', title: 'Settings', section: 'Lobby' },
+  { id: 'driving', title: 'Driving', section: 'Race' },
+  { id: 'paused', title: 'Paused', section: 'Race' },
+  { id: 'results', title: 'Results', section: 'Race' },
+  { id: 'feedback', title: 'Feedback', section: 'Race' }
+];
+
+export const PHONE_SCENARIOS = [
+  { key: 'device-choice', screen: 'landing', variant: 'Device chooser', onDisplay: true },
+  { key: 'app-offer', screen: 'landing', variant: 'App offer' },
+  { key: 'name', screen: 'name', variant: 'Name input' },
+  { key: 'app-nudge', screen: 'name', variant: 'App nudge' },
+  { key: 'name-connecting', screen: 'name', variant: 'Connecting' },
+  { key: 'lobby-host', screen: 'lobby', variant: 'Host: car' },
+  { key: 'lobby-race', screen: 'lobby', variant: 'Host: race' },
+  { key: 'lobby-race-waiting', screen: 'lobby', variant: 'Host: waiting to start' },
+  { key: 'lobby-waiting', screen: 'lobby', variant: 'Guest' },
+  { key: 'lobby-joining', screen: 'lobby', variant: 'Late joiner' },
+  { key: 'stars', screen: 'stars', variant: 'Cup stars' },
+  { key: 'settings', screen: 'settings', variant: 'Tilt' },
+  { key: 'settings-buttons', screen: 'settings', variant: 'Buttons' },
+  { key: 'settings-player', screen: 'settings', variant: 'Not host' },
+  { key: 'settings-intro', screen: 'settings', variant: 'First run' },
+  { key: 'motion-blocked', screen: 'settings', variant: 'Motion blocked' },
+  { key: 'playing', screen: 'driving', variant: 'Tilt' },
+  { key: 'playing-buttons', screen: 'driving', variant: 'Buttons' },
+  { key: 'countdown', screen: 'driving', variant: 'Countdown' },
+  { key: 'finished', screen: 'driving', variant: 'Finished' },
+  { key: 'paused', screen: 'paused', variant: 'Host' },
+  { key: 'paused-guest', screen: 'paused', variant: 'Guest' },
+  { key: 'results', screen: 'results', variant: 'Single race' },
+  { key: 'intermission', screen: 'results', variant: 'Cup intermission' },
+  { key: 'leave-cup', screen: 'results', variant: 'End cup?' },
+  { key: 'cup-podium', screen: 'results', variant: 'Cup last race' },
+  { key: 'cup-podium-settled', screen: 'results', variant: 'Cup final' },
+  { key: 'feedback-sent', screen: 'results', variant: 'Cup final, feedback sent' },
+  { key: 'feedback-form', screen: 'feedback', variant: 'Form' },
+  { key: 'feedback-typing', screen: 'feedback', variant: 'Typing' },
+  { key: 'feedback-whats-sent', screen: 'feedback', variant: 'What\'s sent' },
+  { key: 'feedback-leaving', screen: 'feedback', variant: 'Leaving mid-cup' },
+  { key: 'feedback-thanks', screen: 'feedback', variant: 'Sent when leaving' },
+  { key: 'conn-lost', screen: 'conn', variant: 'Connection lost' },
+  { key: 'conn-screen-gone', screen: 'conn', variant: 'Big screen gone' },
+  { key: 'conn-replaced', screen: 'conn', variant: 'Seat replaced' }
+];
+
+/** The cards: each screen with its entries grouped by variant, both in table
+ *  order. A screen none of `scenarios` belongs to is left out. */
+export function screenCards(screens, scenarios) {
+  return screens.map((screen) => {
+    const variants = new Map();
+    for (const s of scenarios) {
+      if (s.screen !== screen.id) continue;
+      if (!variants.has(s.variant)) variants.set(s.variant, { label: s.variant, entries: [] });
+      variants.get(s.variant).entries.push(s);
+    }
+    return { ...screen, variants: [...variants.values()] };
+  }).filter((card) => card.variants.length);
+}
+
+/** A variant's entry at a player count: the one pinned to it, else the one that
+ *  pins none, else the first. */
+export function entryAt(variant, players) {
+  return variant.entries.find((s) => s.params?.players === players)
+    || variant.entries.find((s) => !s.params?.players)
+    || variant.entries[0];
+}
 
 // The scenarios a CAMERA sees, which is every screen minus the instruments.
 //
@@ -348,18 +434,18 @@ export const STORE_SCENARIOS = CAPTURED_SCENARIOS
   .sort((a, b) => a.store - b.store);
 
 // The display page's query string for a scenario — the CAPTURE script's URL
-// builder. The live gallery builds its iframe URLs itself (cardURL in
-// gallery-common.js, which layers preview-only dpr/host handling on top), so
+// builder. The live gallery builds its iframe URLs itself (displayURL
+// in gallery-common.js, which layers preview-only dpr/host handling on top), so
 // this is kept param-compatible with its `qs` rather than shared by it.
 export function scenarioQuery(scenario, { players = 4, host = 0, viewAs = 0 } = {}) {
   const q = new URLSearchParams({ scenario: scenario.key, players: String(players) });
   if (scenario.hostVariant) q.set('host', String(host));
   if (viewAs) q.set('viewAs', String(viewAs));
   // SKIPPED WHEN ABSENT, exactly as gallery-common.js's `qs` does it. A param of
-  // null means "leave it off" — the live cards use `dpr: null` for that — and
+  // null means "leave it off" — the live-only scale card uses `dpr: null` for that — and
   // `String(null)` would put a literal `?dpr=null` on a capture URL instead.
-  // Harmless only by accident today (both such cards are liveOnly, so they never
-  // reach here, and `parseFloat('null')` happens to be NaN), which is the kind of
+  // Harmless only by accident today (that card is liveOnly, so it never
+  // reaches here, and `parseFloat('null')` happens to be NaN), which is the kind of
   // correctness that stops holding the moment a card loses its flag.
   for (const [k, v] of Object.entries(scenario.params || {})) {
     if (v === null || v === undefined || v === '') continue;

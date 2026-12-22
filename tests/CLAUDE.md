@@ -202,7 +202,8 @@ what keeps the second engine cheap, and CI installs the second browser for it.
 Put a phone defect that is ENGINE-shaped there, not a second copy of a behaviour
 the Chromium specs already cover.
 
-`/gallery.html` is a manual no-relay preview surface; `/gallery-assets.html` is one
+`/gallery.html` is a manual no-relay preview surface (what its cards' buttons and
+toolbar load is `gallery-screens.spec.js`'s, against stubbed frames); `/gallery-assets.html` is one
 live scene you fly, and is dev-only.
 `/gallery-landmarks.html` is the same kind of page for each track's set pieces;
 how its camera poses look is judged by eye, so `gallery-landmarks.spec.js` pins

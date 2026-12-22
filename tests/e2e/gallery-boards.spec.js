@@ -154,6 +154,14 @@ test('gallery results board: plain finishes plus the joining row, beside the win
   await expectResultsClearOfControls(page);
 });
 
+test('the Race times cards stay on the race result', async ({ page }) => {
+  await page.clock.install();
+  await page.goto('/?scenario=intermission&players=1&phase=times');
+  expect(await boardText(page, 'results-title')).toBe('Race times');
+  await page.clock.fastForward('01:00');
+  expect(await boardText(page, 'results-title')).toBe('Race times');
+});
+
 test('gallery cup intermission: the race board becomes the cup table', async ({ page }) => {
   await recordFirstPaint(page);
   await page.goto('/?scenario=intermission&players=4');

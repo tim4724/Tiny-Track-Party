@@ -1,8 +1,8 @@
-// The screens gallery: short recordings of the three displays, followed by
-// one still comparison per scenario. The recordings keep playing when the
-// stills' comparison settings change.
+// Web vs TVs: short recordings of the three displays, followed by one still
+// comparison per screen, its states on buttons. The recordings keep playing when
+// the stills' comparison settings change.
 //
-// EITHER COLUMN IS ANY PLATFORM, and that is not just symmetry for its own sake:
+// ANY PLATFORMS CAN BE COMPARED, and that is not just symmetry for its own sake:
 // the useful comparison is often TV against TV. Two shells reading one `ttp_ui.h`
 // should agree with each other as closely as each agrees with the browser, and a
 // difference that shows up on both at once is a model bug rather than a shell bug.
@@ -13,7 +13,7 @@
 // missing a screen somebody added six months ago.
 //
 // THE STORE LISTING IS A SET OF THESE CARDS (`store` in the table), so the
-// header offers each TV's set as a zip in listing order, ready for the App Store
+// page offers each TV's set as a zip in listing order, ready for the App Store
 // and Play consoles. There is no other copy of the store pictures.
 //
 // THE STALENESS CHIP IS NOT DECORATION. A gallery of silently out-of-date
@@ -21,7 +21,10 @@
 // photograph of a build nobody is running. Each card carries the short SHA it was
 // captured at, and says so plainly when that is not the SHA being served.
 
-import { CAPTURED_SCENARIOS, SHOT_PLATFORMS, STORE_SCENARIOS } from '/shared/galleryScenarios.js';
+import * as Gallery from '/gallery-common.js';
+import {
+  CAPTURED_SCENARIOS, GALLERY_SCREENS, SHOT_PLATFORMS, STORE_SCENARIOS, entryAt, screenCards
+} from '/shared/galleryScenarios.js';
 import { zipStored } from '/gallery-zip.js';
 
 const SHOTS_BASE = '/assets/shots';
@@ -45,14 +48,15 @@ const CAPTURE_COMMAND = {
 };
 const captureHint = (p) => CAPTURE_COMMAND[p] || `a capture for ${p}`;
 
-const state = {
-  left: 'web',
-  right: 'tvos',
-  // A third column, or '' for the two-column default. It is always a whole
-  // picture: the compare modes are about the first two.
-  third: '',
-  mode: 'split'
-};
+const state = Gallery.loadState();
+// In SHOT_PLATFORMS' order. The compare modes stack the first two; a third is
+// always a whole picture beside them.
+state.shotPlatforms = SHOT_PLATFORMS.filter((p) => !state.shotPlatforms || state.shotPlatforms.includes(p));
+state.shotMode ||= 'split';
+const picks = state.shotPicks ||= {};
+const screens = screenCards(GALLERY_SCREENS, CAPTURED_SCENARIOS);
+// What a capture seats when the table pins no count (scenarioQuery).
+const seatsOf = (scenario) => scenario.params?.players || 4;
 
 let manifest = { shots: [] };
 let servedSha = null;
@@ -229,28 +233,47 @@ function metaLine(shot) {
   return line;
 }
 
-function makeCard(scenario) {
-  const card = el('article', 'card');
-  const title = el('h2', null, scenario.title);
-  if (scenario.store) title.appendChild(el('span', 'store-chip', `store #${scenario.store}`));
-  card.appendChild(title);
+/** One screen's card: the shots of the state its buttons are on. */
+function shotCard(screen) {
+  const pick = picks[screen.id] ??= {};
+  const set = (key) => (value) => { pick[key] = value; Gallery.saveState(state); draw(); };
+  const views = Gallery.variantRow(screen, set('variant'));
+  const allCounts = [...new Set(screen.variants.flatMap((v) => v.entries.map(seatsOf)))].sort();
+  const players = screen.variants.some((v) => v.entries.length > 1)
+    && Gallery.pickRow('Players', allCounts.map((n) => [n, n]), set('players'));
 
-  // The columns, resolved once: '' for the third means two columns.
-  const columns = [state.left, state.right, state.third].filter(Boolean)
-    .map((platform) => [platform, shotFor(scenario.id, platform)]);
-  const [[, a], [, b], third] = columns;
-  const row = el('div', 'shot-row');
-  if (state.mode === 'split') {
-    row.appendChild(pane(scenario, a, state.left));
-    row.appendChild(pane(scenario, b, state.right));
-  } else {
-    row.appendChild(overlaid(scenario, a, b));
+  const card = el('article', 'card');
+  const title = el('div', 'card-title');
+  const controls = el('div', 'card-controls');
+  controls.append(...[views, players].filter(Boolean));
+  const shots = el('div');
+  card.append(title, controls, shots);
+
+  function draw() {
+    const variant = screen.variants.find((v) => v.label === pick.variant) || screen.variants[0];
+    const scenario = entryAt(variant, pick.players || 4);
+    if (views) views.paint(variant.label);
+    if (players) players.paint(seatsOf(scenario), variant.entries.map(seatsOf));
+    const heading = el('h3', null, screen.title);
+    if (scenario.store) heading.append(el('span', 'store-chip', `store #${scenario.store}`));
+    title.replaceChildren(heading);
+    shots.replaceChildren(...pictures(scenario, `${screen.title}, ${variant.label}`));
   }
-  // The third column rides beside whatever the first two made — two panes or
-  // one overlay — as one more whole picture.
-  if (third) row.appendChild(pane(scenario, third[1], third[0]));
+  draw();
+  return card;
+}
+
+/** The row of pictures, and what is known about each. */
+function pictures(scenario, name) {
+  const columns = state.shotPlatforms.map((platform) => [platform, shotFor(scenario.id, platform)]);
+  const row = el('div', 'shot-row');
+  if (state.shotMode === 'split' || columns.length < 2) {
+    row.append(...columns.map(([platform, shot]) => pane(scenario, shot, platform, name)));
+  } else {
+    row.append(overlaid(scenario, columns[0], columns[1], name));
+    if (columns[2]) row.append(pane(scenario, columns[2][1], columns[2][0], name));
+  }
   row.style.setProperty('--panes', row.childElementCount);
-  card.appendChild(row);
 
   const foot = el('div', 'card-foot');
   for (const [platform, shot] of columns) {
@@ -258,20 +281,18 @@ function makeCard(scenario) {
     line.prepend(el('strong', null, PLATFORM_LABEL[platform] || platform));
     foot.appendChild(line);
   }
-  card.appendChild(foot);
-
-  return card;
+  return [row, foot];
 }
 
 /** One image, whole, in its own frame — or a note saying which one is absent. */
-function pane(scenario, shot, platform) {
+function pane(scenario, shot, platform, name) {
   const box = el('div', 'shot-pane');
   box.appendChild(el('div', 'cap', PLATFORM_LABEL[platform] || platform));
   const frame = el('div', 'shot-frame');
   if (shot) {
     const img = el('img');
     img.src = `${SHOTS_BASE}/${shot.file}`;
-    img.alt = `${scenario.title} (${PLATFORM_LABEL[shot.platform] || shot.platform})`;
+    img.alt = `${name} (${PLATFORM_LABEL[shot.platform] || shot.platform})`;
     img.loading = 'lazy';
     frame.appendChild(img);
   } else {
@@ -283,26 +304,26 @@ function pane(scenario, shot, platform) {
   return box;
 }
 
-/** Swipe / difference / one-only: the two images stacked in ONE frame, which is
- *  what those three modes are for — they answer "has it drifted by a pixel",
+/** Swipe / difference: the two images stacked in ONE frame, which is what those
+ *  modes are for — they answer "has it drifted by a pixel",
  *  and that question needs the images superimposed rather than adjacent. A pane
  *  like the whole-picture ones, captioned with both platforms, so a third
  *  column beside it lines up. */
-function overlaid(scenario, a, b) {
+function overlaid(scenario, [left, a], [right, b], name) {
   const box = el('div', 'shot-pane');
   box.appendChild(el('div', 'cap',
-    `${PLATFORM_LABEL[state.left] || state.left} / ${PLATFORM_LABEL[state.right] || state.right}`));
-  const frame = el('div', `shot-frame mode-${state.mode}`);
+    `${PLATFORM_LABEL[left] || left} / ${PLATFORM_LABEL[right] || right}`));
+  const frame = el('div', `shot-frame mode-${state.shotMode}`);
   box.appendChild(frame);
   for (const [shot, cls] of [[a, 'shot-a'], [b, 'shot-b']]) {
     if (!shot) continue;
     const img = el('img', cls);
     img.src = `${SHOTS_BASE}/${shot.file}`;
-    img.alt = `${scenario.title} (${PLATFORM_LABEL[shot.platform] || shot.platform})`;
+    img.alt = `${name} (${PLATFORM_LABEL[shot.platform] || shot.platform})`;
     img.loading = 'lazy';
     frame.appendChild(img);
   }
-  const missing = [[a, state.left], [b, state.right]].filter(([shot]) => !shot).map(([, p]) => p);
+  const missing = [[a, left], [b, right]].filter(([shot]) => !shot).map(([, p]) => p);
   const gaps = missing.map((p) => absence(scenario, p));
   // Nothing at all: say what fills the frame — for the sides a capture CAN
   // fill. A declared gap has no command that would fill it.
@@ -314,7 +335,7 @@ function overlaid(scenario, a, b) {
 
   // The swipe handle. Pointer-driven rather than a slider control, because the
   // useful gesture is "scrub across the seam and watch the chrome move".
-  if (state.mode === 'swipe') {
+  if (state.shotMode === 'swipe') {
     frame.style.setProperty('--x', '50%');
     frame.addEventListener('pointermove', (e) => {
       const r = frame.getBoundingClientRect();
@@ -325,52 +346,43 @@ function overlaid(scenario, a, b) {
   return box;
 }
 
+const grid = Gallery.cardGrid(document.getElementById('rails'));
+const filter = () => grid.filter(state.shotSection);
+
 function render() {
-  const host = document.getElementById('rails');
-  host.textContent = '';
-  // One card per row. There used to be a cards-per-row select here; it set
-  // `--cols` on this div, and the only rule that reads a column count is
-  // `.scenario-strip { --row-cols }` in gallery.css — a different variable on a
-  // different class. It had never done anything.
-  const strip = el('div', 'rail');
-  for (const scenario of CAPTURED_SCENARIOS) strip.appendChild(makeCard(scenario));
-  host.appendChild(strip);
+  grid.show(Gallery.screenSections(screens, state.shotEvery, shotCard));
+  filter();
 
   // Counted for EVERY column, because any one can be a TV. Said only when
   // there is a gap: a complete row should not carry a sentence about absence.
   const captured = new Set(manifest.shots.map((s) => `${s.scenario}:${s.platform}`));
-  const gaps = [state.left, state.right, state.third].filter(Boolean)
+  const gaps = state.shotPlatforms
     .map((p) => [p, CAPTURED_SCENARIOS.filter((s) => !captured.has(`${s.id}:${p}`)).length])
     .filter(([, n]) => n > 0)
     .map(([p, n]) => `${n} missing on ${PLATFORM_LABEL[p] || p}`);
   document.getElementById('legend').textContent =
-    `${CAPTURED_SCENARIOS.length} screens · ${manifest.shots.length} shots on file` +
-    (gaps.length ? ` · ${gaps.join(' · ')}` : '') +
-    ' · still comparisons';
+    `${screens.length} screens in ${CAPTURED_SCENARIOS.length} states · ${manifest.shots.length} shots on file` +
+    (gaps.length ? ` · ${gaps.join(' · ')}` : '');
 }
 
-function fillPlatformSelects() {
-  // The third select carries one extra option, the two-column default, and
-  // says "Third:" on each platform so the header reads as three columns rather
-  // than three unlabelled lists of the same five names.
-  const columns = [['left-platform', 'left', ''], ['right-platform', 'right', ''],
-                   ['third-platform', 'third', 'Third: ']];
-  for (const [id, key, prefix] of columns) {
-    const sel = document.getElementById(id);
-    const platforms = key === 'third' ? ['', ...SHOT_PLATFORMS] : SHOT_PLATFORMS;
-    for (const p of platforms) {
-      const opt = document.createElement('option');
-      opt.value = p;
-      opt.textContent = p ? prefix + (PLATFORM_LABEL[p] || p) : 'Two columns';
-      if (p === state[key]) opt.selected = true;
-      sel.appendChild(opt);
-    }
-    sel.addEventListener('change', () => { state[key] = sel.value; render(); });
-  }
-  document.getElementById('compare-mode').addEventListener('change', (e) => {
-    state.mode = e.target.value;
+function fillToolbar() {
+  const platforms = Gallery.pickRow('Platforms', SHOT_PLATFORMS.map((p) => [p, PLATFORM_LABEL[p] || p]), (p) => {
+    const on = new Set(state.shotPlatforms);
+    if (!on.delete(p)) on.add(p);
+    if (!on.size) return;
+    state.shotPlatforms = SHOT_PLATFORMS.filter((q) => on.has(q));
+    Gallery.saveState(state);
+    platforms.paint(state.shotPlatforms);
     render();
   });
+  platforms.paint(state.shotPlatforms);
+  document.getElementById('toolbar').append(
+    Gallery.sectionRow(state, 'shotSection', [...new Set(screens.map((s) => s.section))], filter),
+    platforms,
+    Gallery.bindRow(state, 'shotMode', 'Compare',
+      [['split', 'Side by side'], ['swipe', 'Swipe'], ['diff', 'Difference']], render),
+    Gallery.bindToggle(state, 'shotEvery', 'Every variation', render)
+  );
 }
 
 /** The TVs' store sets, one button each: the files zipped in listing order. */
@@ -410,7 +422,7 @@ function fillStoreButtons() {
 }
 
 async function main() {
-  fillPlatformSelects();
+  fillToolbar();
   try {
     const res = await fetch(`${SHOTS_BASE}/manifest.json`);
     if (res.ok) manifest = await res.json();

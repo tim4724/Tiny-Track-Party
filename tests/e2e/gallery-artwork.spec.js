@@ -43,7 +43,6 @@ test('Trophies shows the phone SVGs and opens one display preview on demand', as
 test('every cup finish uses the podium and only a human champion gets the trophy', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.goto('/gallery-artwork.html#trophies');
-  await page.getByText('Compare podiums', { exact: false }).click();
   const frames = page.locator('#podium-grid iframe');
   await expect(frames).toHaveCount(4);
   for (const count of [4, 1]) {

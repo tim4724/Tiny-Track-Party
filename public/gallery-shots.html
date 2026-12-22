@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta name="robots" content="noindex,nofollow">
-<title>Screens Gallery — Tiny Track Party</title>
+<title>Web vs TVs — Tiny Track Party</title>
 <!-- The build being served, for the staleness chip. Substituted by
      server/site.js; empty when the build knows no SHA, and the chip is then
      simply omitted. -->
@@ -12,59 +12,46 @@
 <link rel="icon" href="data:,">
 <link rel="stylesheet" href="/gallery.css?v=__APP_V__">
 <style>
-  .shot-frame { position: relative; width: 100%; aspect-ratio: 16 / 9; background: #14131c; overflow: hidden; }
+  .shot-frame { position: relative; width: 100%; aspect-ratio: 16 / 9; background: var(--bg); border-radius: 6px; overflow: hidden; }
   .shot-frame img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; display: block; }
   .shot-frame .missing {
     position: absolute; inset: 0; display: grid; place-items: center;
-    color: #6b6880; font: 600 13px/1.4 system-ui, sans-serif; text-align: center; padding: 1rem;
+    color: var(--muted); font: 600 13px/1.4 'Nunito', system-ui, sans-serif; text-align: center; padding: 1rem;
   }
 
-  /* SIDE BY SIDE IS TWO WHOLE PICTURES, which is what the name promises and
-     what comparing two platforms' takes on one screen actually needs. It used
-     to clip each image to half of a single frame — the left half of the web
-     shot beside the right half of the TV's — which is a WIPE: useful for
-     checking that a chip lands on the same pixel, useless for "do these two
-     screens agree", because you never see either of them whole. That gesture
-     is still here, as `swipe`, where it belongs.
-
-     Each pane then gets a share of the width instead of the card getting all
-     of it, so a scenario is ~500px tall and three fit on screen rather than
-     one. A THIRD COLUMN is one more whole pane on the same row — the third
-     platform, always whole, whatever the first two are doing (side by side,
-     or stacked in one overlay frame) — because the question it answers is
-     "all three at once", and that only needs pictures. */
+  /* SIDE BY SIDE IS WHOLE PICTURES, which is what comparing platforms' takes on
+     one screen needs. The wipe that clips two to one frame is `swipe`. */
   .shot-row { display: grid; grid-template-columns: repeat(var(--panes, 2), 1fr); gap: 8px; }
   .shot-pane { min-width: 0; }
   .shot-pane > .cap {
-    font: 600 10px/1.6 system-ui, sans-serif; letter-spacing: .08em;
-    text-transform: uppercase; color: #8b88a0; padding-bottom: 3px;
+    font: 600 10px/1.6 'Nunito', system-ui, sans-serif; letter-spacing: .08em;
+    text-transform: uppercase; color: var(--muted); padding-bottom: 3px;
   }
 
-  header nav { min-width: 0; overflow-x: auto; }
   #tours { margin: 16px 20px 20px; }
   .tour-head { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 10px; }
   .tour-head h2 { font-size: 18px; margin-right: auto; }
   #tour-speed { display: flex; align-items: center; gap: 3px; margin-right: 8px; }
-  #tour-speed span { margin-right: 5px; font-size: 12px; color: #aaaac3; }
+  #tour-speed span { margin-right: 5px; font-size: 12px; color: var(--muted); }
   #tour-speed button { min-width: 46px; }
   #tour-speed [aria-pressed="true"], #tour-chapters [aria-current="time"] {
-    background: #2a2a5a; border-color: #6875dc; color: white;
+    background: var(--sel); border-color: var(--sel-line); color: white;
   }
-  #tour-play { background: #303664; border-color: #5060c0; min-width: 76px; }
-  #tour-play:hover { background: #414983; }
+  #tour-play { background: var(--line); border-color: var(--sel-line); min-width: 76px; }
+  #tour-play:hover { background: var(--sel-hover); }
   #tour-videos { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
   #tour-videos figure { min-width: 0; }
   #tour-videos figcaption { display: flex; align-items: baseline; gap: 8px; margin-bottom: 6px; font-size: 13px; }
-  #tour-videos span { color: #aaaac3; font-size: 12px; }
+  #tour-videos span { color: var(--muted); font-size: 12px; }
   #tour-videos .tour-time { margin-left: auto; font-variant-numeric: tabular-nums; white-space: nowrap; }
-  .tour-time b { color: #eeeefe; font-weight: 600; }
+  .tour-time b { color: var(--text); font-weight: 600; }
   #tour-chapters { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 5px; margin-top: 10px; }
   #tour-chapters button { padding: 6px 2px; font-variant-numeric: tabular-nums; }
-  #tour-chapters span { display: block; color: #aaaac3; font-size: 11px; font-variant-numeric: tabular-nums; }
-  #tour-chapters [aria-current] span { color: #c6ccff; }
-  .tour-download { color: #b7c1ff; }
+  #tour-chapters span { display: block; color: var(--muted); font-size: 11px; font-variant-numeric: tabular-nums; }
+  #tour-chapters [aria-current] span { color: var(--text); }
+  .tour-download { color: var(--accent); }
   .tour-frame { position: relative; }
-  .tour-frame video { display: block; width: 100%; aspect-ratio: 16 / 9; background: #14131c; border-radius: 8px; }
+  .tour-frame video { display: block; width: 100%; aspect-ratio: 16 / 9; background: var(--panel); border-radius: 8px; }
   .tour-frame button {
     position: absolute; inset: 0; border: 0; border-radius: 8px; cursor: pointer;
     background: transparent; color: white;
@@ -77,7 +64,7 @@
     content: ''; position: absolute; top: calc(50% - 9px); left: calc(50% - 6px);
     border-block: 9px solid transparent; border-left: 15px solid;
   }
-  .tour-frame button:is(:hover, :focus-visible)::before { background: #4352b0; }
+  .tour-frame button:is(:hover, :focus-visible)::before { background: var(--sel-hover); }
   @media (max-width: 1020px) {
     #tour-chapters { grid-template-columns: repeat(6, minmax(0, 1fr)); }
   }
@@ -106,64 +93,25 @@
   .mode-diff { background: #000; }
   .mode-diff .shot-b { mix-blend-mode: difference; }
 
-  .mode-a .shot-b, .mode-b .shot-a { display: none; }
-
-  .shot-meta { display: flex; gap: .5rem; flex-wrap: wrap; align-items: center; font-size: 11px; color: #8b88a0; }
-  .shot-meta .stale { color: #14131c; background: #ffb703; border-radius: 4px; padding: 1px 6px; font-weight: 700; }
+  .shot-meta { display: flex; gap: .5rem; flex-wrap: wrap; align-items: center; font-size: 11px; color: var(--muted); }
+  .shot-meta .stale { color: var(--panel); background: #ffb703; border-radius: 4px; padding: 1px 6px; font-weight: 700; }
   .shot-meta .fresh { color: #7ee08a; }
   .store-chip {
     margin-left: .5rem; padding: 1px 6px; border-radius: 4px; vertical-align: middle;
-    font: 700 10px/1.6 system-ui, sans-serif; letter-spacing: .06em; text-transform: uppercase;
-    color: #fff; background: #5060c0;
+    font: 700 10px/1.6 'Nunito', system-ui, sans-serif; letter-spacing: .06em; text-transform: uppercase;
+    color: #fff; background: var(--sel-line);
   }
 
-  /* `.legend` is absolutely positioned in gallery.css for the tracks gallery's
-     side panel. Here it is one sentence, and pinned to the top-right it landed
-     underneath the nav. */
-  .legend {
-    position: static; width: auto; max-height: none;
-    margin: 10px 20px 0; padding: 8px 12px;
-  }
+  /* A card is a whole row: its pictures stand beside each other. */
+  .scenario-strip { grid-template-columns: minmax(0, 1fr); }
+  .card-foot { display: flex; flex-wrap: wrap; gap: 4px 24px; margin-top: 8px; }
+  .shots-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px;
+                margin-bottom: 18px; font-size: 13px; color: var(--muted); }
 </style>
 </head>
 <body>
-<header>
-  <h1>TINY TRACK · SCREENS</h1>
-
-  <div class="group">
-    <select id="left-platform"></select>
-  </div>
-  <div class="group">
-    <select id="right-platform"></select>
-  </div>
-  <div class="group">
-    <select id="third-platform"></select>
-  </div>
-  <div class="group" id="store-zips"></div>
-  <div class="group">
-    <select id="compare-mode">
-      <option value="split" selected>Side by side</option>
-      <option value="swipe">Swipe</option>
-      <option value="diff">Difference</option>
-      <option value="a">Left only</option>
-      <option value="b">Right only</option>
-    </select>
-  </div>
-  <nav>
-    <a href="/gallery.html">Display</a>
-    <a href="/gallery-controller.html">Phone</a>
-    <a href="/gallery-tracks.html">Tracks</a>
-    <a href="/gallery-assets.html">Assets</a>
-    <a href="/gallery-landmarks.html">Landmarks</a>
-    <a href="/gallery-dust.html">Dust</a>
-    <a href="/gallery-artwork.html">Artwork</a>
-    <a href="/gallery-trailer.html">Trailer</a>
-    <a href="/gallery-sounds.html">Sounds</a>
-    <a href="/gallery-music.html">Music</a>
-    <a href="/gallery-shots.html" class="active">Screens</a>
-    <a href="/licenses.html">Licenses</a>
-  </nav>
-</header>
+<script src="/gallery-nav.js?v=__APP_V__"></script>
+<header id="toolbar"></header>
 
 <main>
   <section id="tours" aria-labelledby="tour-title" hidden>
@@ -181,8 +129,13 @@
     <div id="tour-videos"></div>
     <div id="tour-chapters" role="group" aria-label="Play all tours from a timestamp"></div>
   </section>
-  <p class="legend" id="legend"></p>
-  <div id="rails"></div>
+  <section class="rail">
+    <div class="shots-head">
+      <p id="legend"></p>
+      <div class="group" id="store-zips"></div>
+    </div>
+    <div id="rails"></div>
+  </section>
 </main>
 
 <script type="module" src="/gallery-shots.js?v=__APP_V__"></script>

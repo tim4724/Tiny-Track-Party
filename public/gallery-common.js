@@ -1,16 +1,16 @@
 
 // =====================================================================
-// Shared gallery helpers — card factory, URL builder, lazy loading,
+// Shared gallery helpers — card factory, button rows, URL builder, lazy loading,
 // state persisted in localStorage so settings survive page nav.
+//
+// ONE RULE FOR THE CONTROLS: the toolbar sets every card, a card's own buttons
+// change that card, and the last of the two to be pressed wins.
 //
 // The gallery is a no-relay preview surface: each card is an iframe that
 // loads the real display (`/?scenario=…`) or controller
 // (`/controller/index.html?scenario=…`) page so the page's TestHarness drives a
 // single screen without ever touching the relay. UI regressions show up here.
 // =====================================================================
-
-// Car livery palette names, indexed to match protocol.js CAR_COLORS.
-export const PLAYER_COLOR_NAMES = ['red', 'amber', 'green', 'blue', 'purple', 'pink', 'orange', 'cyan'];
 
 export const DISPLAY_AR_DIMS = {
   '16x9': { w: 1920, h: 1080 },
@@ -20,8 +20,7 @@ export const DISPLAY_AR_DIMS = {
 };
 
 // Controller preview devices. Dimensions are CSS pixels in the device's
-// native portrait orientation. Orientation + browser-chrome toggles in the
-// UI derive the final iframe dims from these base values.
+// native portrait orientation; controllerDims turns them.
 export const CONTROLLER_DEVICES = [
   { id: 'iphone15pm', label: 'iPhone 15 Pro Max', w: 430, h: 932 },
   { id: 'iphone14',   label: 'iPhone 14',         w: 390, h: 844 },
@@ -30,27 +29,15 @@ export const CONTROLLER_DEVICES = [
   { id: 'galaxys23',  label: 'Galaxy S23',        w: 360, h: 780 },
   { id: 'zfoldcover', label: 'Galaxy Z Fold cover', w: 280, h: 653 }
 ];
-// Approximate visible browser chrome (address bar + system UI) that steals
-// viewport height when the page is not in fullscreen mode.
-export const BROWSER_CHROME = { portrait: 120, landscape: 48 };
-
 function findDevice(id) {
   for (var i = 0; i < CONTROLLER_DEVICES.length; i++) {
     if (CONTROLLER_DEVICES[i].id === id) return CONTROLLER_DEVICES[i];
   }
   return CONTROLLER_DEVICES[1]; // iPhone 14 fallback
 }
-export function computeControllerDims(state) {
+export function controllerDims(state) {
   var dev = findDevice(state.controllerDevice);
-  var w = dev.w, h = dev.h;
-  if (state.controllerOrientation === 'landscape') { var t = w; w = h; h = t; }
-  var chromePx = state.controllerBrowserChrome
-    ? BROWSER_CHROME[state.controllerOrientation === 'landscape' ? 'landscape' : 'portrait']
-    : 0;
-  // iframeH is the page's visible viewport (device minus chrome). chromePx
-  // renders as a gray bar above the iframe; the card's total aspect ratio
-  // stays at the device's physical dims so devices are comparable on-screen.
-  return { iframeW: w, iframeH: h - chromePx, chromePx: chromePx, label: dev.label };
+  return state.controllerOrientation === 'landscape' ? { w: dev.h, h: dev.w } : { w: dev.w, h: dev.h };
 }
 
 const STATE_KEY = 'tinytrack_gallery_state_v1';
@@ -58,9 +45,13 @@ const defaults = {
   displayAR: '16x9',
   controllerDevice: 'iphone14',
   controllerOrientation: 'landscape',   // the controller is landscape-only now
-  controllerBrowserChrome: false,
-  players: 4,
-  viewAs: 0
+  viewAs: 0,
+  detail: 'full',
+  trackView: 'overview',
+  // What each card's own buttons chose, by screen (or track) id.
+  displayPicks: {},
+  phonePicks: {},
+  trackPicks: {}
 };
 export function loadState() {
   try {
@@ -88,15 +79,9 @@ function qs(obj) {
 // lays out at full logical size (1920×1080) and is only shrunk by a parent CSS
 // transform, so without the cap every ~500px thumbnail renders and retains 4K-class
 // framebuffers on a 2× screen. Still ~2× oversampled at typical card scale (~0.26).
-// The card's "open ↗" link strips it (openHref), so a real tab renders full-res.
-export function displayURL(state, scenario, extra) {
-  var p = {
-    scenario: scenario,
-    players: state.players,
-    dpr: 0.5
-  };
-  if (extra) for (var k in extra) p[k] = extra[k];
-  return '/' + qs(p);
+// The card's "Open ↗" link strips it (openHref), so a real tab renders full-res.
+export function displayURL(scenario, params) {
+  return '/' + qs(Object.assign({ scenario: scenario, dpr: 0.5 }, params));
 }
 
 // The same page as a standalone tab: drop the preview-only low-res cap.
@@ -109,13 +94,8 @@ function openHref(url) {
 // code `GALLERY` collides with the reserved `gallery` route, and any other
 // code is just an indirection — `/controller/index.html` serves the same
 // page and the TestHarness drives it from `?scenario=…`.)
-export function controllerURL(scenario, colorIdx, extra) {
-  var p = {
-    scenario: scenario,
-    color: colorIdx
-  };
-  if (extra) for (var k in extra) p[k] = extra[k];
-  return '/controller/index.html' + qs(p);
+export function controllerURL(scenario, colorIdx) {
+  return '/controller/index.html' + qs({ scenario: scenario, color: colorIdx });
 }
 
 // --- Lazy loading queue ---
@@ -131,7 +111,7 @@ let queue = [];
 let paused = false;
 let pauseSafetyTimer = null;
 const PAUSE_SAFETY_MS = 3000;
-export function setLoadingPaused(p) {
+function setLoadingPaused(p) {
   if (paused === p) return;
   paused = p;
   clearTimeout(pauseSafetyTimer);
@@ -178,7 +158,10 @@ function _drain() {
     // generous window before assuming the load event was missed. Cleared in
     // cleanup() so it doesn't sit pending for 12s after a normal load.
     fallback = setTimeout(finish, 12000);
-    iframe.src = task.url; // mutable — _setUrl can retarget a not-yet-started task
+    // task.url is mutable: _setUrl can retarget a not-yet-started task. A loaded
+    // frame is REPLACED, or every variation tried would be a step for Back.
+    if (iframe.src) iframe.contentWindow.location.replace(task.url);
+    else iframe.src = task.url;
   }
 }
 function enqueueLoad(iframe, url, onDone) {
@@ -191,61 +174,124 @@ function enqueueLoad(iframe, url, onDone) {
 // the strip is rebuilt: the old iframes are about to leave the DOM (so their
 // load events would never fire), and their concurrency slots must be released
 // immediately or the new cards stall until the 12s fallback.
-export function resetQueue() {
+function resetQueue() {
   queue = [];
   var pending = inflight.slice();
   inflight = [];
   for (var i = 0; i < pending.length; i++) if (pending[i].cancel) pending[i].cancel();
 }
 
-// Auto-pause loading while a header <select> popup is open. Only selects
-// need this — buttons and number inputs have no popup that an iframe load
-// can clobber.
-export function autoPauseOnHeaderFocus() {
-  var hdr = document.querySelector('header');
-  if (!hdr) return;
-  var selects = hdr.querySelectorAll('select');
-  for (var i = 0; i < selects.length; i++) {
-    var sel = selects[i];
-    sel.addEventListener('pointerdown', function() { setLoadingPaused(true); });
-    sel.addEventListener('focus', function() { setLoadingPaused(true); });
-    sel.addEventListener('change', function() { setLoadingPaused(false); });
-    sel.addEventListener('blur', function() { setLoadingPaused(false); });
-  }
+// Auto-pause loading while a <select> popup is open. Only selects need this —
+// buttons have no popup that an iframe load can clobber.
+function pauseWhileOpen(sel) {
+  sel.addEventListener('pointerdown', function() { setLoadingPaused(true); });
+  sel.addEventListener('focus', function() { setLoadingPaused(true); });
+  sel.addEventListener('change', function() { setLoadingPaused(false); });
+  sel.addEventListener('blur', function() { setLoadingPaused(false); });
+}
+
+// --- Controls ---
+function field(label, control) {
+  var box = document.createElement('div');
+  box.className = 'group';
+  var name = document.createElement('span');
+  name.className = 'group__label';
+  name.textContent = label;
+  box.append(name, control);
+  return box;
+}
+
+// A labelled row of buttons that picks one value. options: [[value, text]];
+// `swatches` paints each button that colour instead of writing its text.
+// `paint(value, allowed)` lights a value (or a list of them) and greys the ones outside `allowed`.
+export function pickRow(label, options, onPick, swatches) {
+  var seg = document.createElement('div');
+  seg.className = 'seg';
+  seg.setAttribute('role', 'group');
+  seg.setAttribute('aria-label', label);
+  var buttons = options.map(function(option, i) {
+    var b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'ctrl';
+    if (swatches) {
+      b.classList.add('swatch');
+      b.style.setProperty('--swatch', swatches[i]);
+      b.title = option[1];
+      b.setAttribute('aria-label', option[1]);
+    } else b.textContent = option[1];
+    b.addEventListener('click', function() { onPick(option[0]); });
+    seg.append(b);
+    return b;
+  });
+  var row = field(label, seg);
+  row.paint = function(value, allowed) {
+    buttons.forEach(function(b, i) {
+      b.setAttribute('aria-pressed', String([].concat(value).includes(options[i][0])));
+      b.disabled = !!allowed && !allowed.includes(options[i][0]);
+    });
+  };
+  return row;
+}
+
+// The toolbar's versions: bound to a key of the saved state.
+export function bindRow(state, key, label, options, onChange, swatches) {
+  var row = pickRow(label, options, function(value) {
+    state[key] = value; saveState(state); row.paint(value); onChange();
+  }, swatches);
+  row.paint(state[key]);
+  return row;
+}
+export function bindSelect(state, key, label, options, onChange) {
+  var sel = document.createElement('select');
+  sel.setAttribute('aria-label', label);
+  options.forEach(function(o) { sel.append(new Option(o[1], o[0])); });
+  sel.value = state[key];
+  sel.addEventListener('change', function() { state[key] = sel.value; saveState(state); onChange(); });
+  pauseWhileOpen(sel);
+  return field(label, sel);
+}
+export function bindToggle(state, key, label, onChange) {
+  var b = document.createElement('button');
+  b.type = 'button';
+  b.className = 'ctrl';
+  b.textContent = label;
+  b.setAttribute('aria-pressed', String(!!state[key]));
+  b.addEventListener('click', function() {
+    state[key] = !state[key];
+    b.setAttribute('aria-pressed', String(state[key]));
+    saveState(state); onChange();
+  });
+  return b;
+}
+
+// Which sections show, for a gallery too long to scroll.
+export function sectionRow(state, key, names, onChange) {
+  if (!names.includes(state[key])) state[key] = '';
+  return bindRow(state, key, 'Show', [['', 'All']].concat(names.map(function(n) { return [n, n]; })), onChange);
 }
 
 // --- Card factory ---
 export function makeCard(opts) {
-  // opts: { title, tag, frameClass, logical, url, animated, chromePx }
+  // opts: { title, frameClass, logical, url, animated, rows, link }
+  // `link` stands where "Open ↗" would, for a card with a page of its own.
+  // `rows` are the card's own controls (pickRow), under its picture.
   var card = document.createElement('div');
   card.className = 'card';
 
   var head = document.createElement('div');
   head.className = 'card-title';
   var title = document.createElement('span');
-  var titleText = document.createTextNode(opts.title);
-  title.appendChild(titleText);
-  // Appended even when opts.tag is falsy — _setLabel writes to this node
-  // unconditionally when viewAs changes, so it has to exist from the start.
-  var tagEl = document.createElement('span');
-  tagEl.className = 'tag';
-  tagEl.textContent = opts.tag ? ' ' + opts.tag : '';
-  title.appendChild(tagEl);
+  title.textContent = opts.title;
   head.appendChild(title);
 
-  var actions = document.createElement('div'); actions.className = 'actions';
   var link = document.createElement('a');
   link.className = 'open-link'; link.target = '_blank'; link.rel = 'noopener';
-  link.textContent = 'open ↗'; link.href = openHref(opts.url);
-  actions.appendChild(link);
-  head.appendChild(actions);
+  link.textContent = 'Open ↗'; link.href = openHref(opts.url);
+  head.appendChild(opts.link || link);
   card.appendChild(head);
 
   var wrap = document.createElement('div');
   wrap.className = 'frame-wrap ' + opts.frameClass + ' pending';
-  var chromeBar = document.createElement('div');
-  chromeBar.className = 'chrome-bar';
-  wrap.appendChild(chromeBar);
   var iframe = document.createElement('iframe');
   iframe.setAttribute('title', opts.title);
   wrap.appendChild(iframe);
@@ -255,55 +301,45 @@ export function makeCard(opts) {
   // so it can't take a click — this overlay lives in the parent doc and turns the whole
   // preview into a play/pause surface. Paused: a dimming scrim + ▶. Playing: it clears;
   // hovering reveals the ❚❚ to pause again. Drives the iframe's window.__preview hook.
-  if (opts.animated) {
-    var playBtn = document.createElement('button');
-    playBtn.type = 'button';
-    playBtn.className = 'frame-play is-paused';
-    var playIcon = document.createElement('span');
-    playIcon.className = 'frame-play__icon';
-    playBtn.appendChild(playIcon);
-    wrap.appendChild(playBtn);
-    var paused = true; // matches the scene's initial auto-idle (holdFrame)
-    var applyPlayUI = function() {
-      playBtn.classList.toggle('is-paused', paused);
-      playIcon.textContent = paused ? '▶' : '❚❚';
-      playBtn.setAttribute('aria-label', paused ? 'Play preview' : 'Pause preview');
-    };
-    applyPlayUI();
-    playBtn.addEventListener('click', function() {
-      var p; try { p = iframe.contentWindow && iframe.contentWindow.__preview; } catch (_) { p = null; }
-      if (!p) return;            // scene not booted yet — ignore (it's still idle)
-      // Re-derive state from the scene, not a blind toggle: an iframe reload or
-      // retarget (_setUrl) resets the scene to its holdFrame idle, and a stale local
-      // flag would then show ❚❚ over a frozen preview and need two clicks to recover.
-      var wasRunning = p.running();
-      if (wasRunning) p.pause(); else p.play();
-      paused = wasRunning;
-      applyPlayUI();
-    });
-  }
+  var playBtn = document.createElement('button');
+  playBtn.type = 'button';
+  playBtn.className = 'frame-play';
+  playBtn.hidden = !opts.animated;
+  var playIcon = document.createElement('span');
+  playIcon.className = 'frame-play__icon';
+  playBtn.appendChild(playIcon);
+  wrap.appendChild(playBtn);
+  var showPaused = function(paused) {
+    playBtn.classList.toggle('is-paused', paused);
+    playIcon.textContent = paused ? '▶' : '❚❚';
+    playBtn.setAttribute('aria-label', paused ? 'Play preview' : 'Pause preview');
+  };
+  showPaused(true); // matches the scene's initial auto-idle (holdFrame)
+  playBtn.addEventListener('click', function() {
+    var p; try { p = iframe.contentWindow && iframe.contentWindow.__preview; } catch (_) { p = null; }
+    if (!p) return;            // scene not booted yet — ignore (it's still idle)
+    // Asked of the scene, never a flag kept here.
+    var running = p.running();
+    if (running) p.pause(); else p.play();
+    showPaused(running);
+  });
   card.appendChild(wrap);
+  if (opts.rows && opts.rows.length) {
+    var controls = document.createElement('div');
+    controls.className = 'card-controls';
+    controls.append(...opts.rows);
+    card.appendChild(controls);
+  }
 
   // Mutable dim state — applyDims lets callers re-layout an existing card
-  // (device swap, orientation flip, chrome toggle) without rebuilding the
-  // iframe, preserving its loaded content.
-  var curW = opts.logical.w, curH = opts.logical.h, curChrome = opts.chromePx || 0;
-
-  function applyDims(logical, chromePx) {
-    curW = logical.w; curH = logical.h; curChrome = chromePx || 0;
-    var totalH = curH + curChrome;
-    wrap.style.aspectRatio = curW + ' / ' + totalH;
-    if (curChrome > 0) {
-      var pct = (curChrome / totalH * 100) + '%';
-      chromeBar.style.display = 'block';
-      chromeBar.style.height = pct;
-      iframe.style.top = pct;
-    } else {
-      chromeBar.style.display = 'none';
-      iframe.style.top = '0';
-    }
-    iframe.style.width = curW + 'px';
-    iframe.style.height = curH + 'px';
+  // (device swap, orientation flip) without rebuilding the iframe, preserving
+  // its loaded content.
+  var curW;
+  function applyDims(logical) {
+    curW = logical.w;
+    wrap.style.aspectRatio = logical.w + ' / ' + logical.h;
+    iframe.style.width = logical.w + 'px';
+    iframe.style.height = logical.h + 'px';
     rescale();
   }
   function rescale() {
@@ -311,7 +347,7 @@ export function makeCard(opts) {
     if (!rect.width) return;
     iframe.style.transform = 'scale(' + (rect.width / curW) + ')';
   }
-  applyDims(opts.logical, opts.chromePx || 0);
+  applyDims(opts.logical);
   var _raf = requestAnimationFrame(rescale);
   var ro = new ResizeObserver(rescale);
   ro.observe(wrap);
@@ -328,6 +364,7 @@ export function makeCard(opts) {
       if (card._task === task) card._task = null;
       if (gen !== _loadGen) return;
       wrap.classList.remove('pending');
+      showPaused(true);
       card._loaded = true;
       var pending = card._pendingUrl;
       card._pendingUrl = null;
@@ -345,15 +382,12 @@ export function makeCard(opts) {
   // Called by the page's render() before it tears down the strip, so stale
   // observers / pending callbacks don't pile up across re-renders.
   card._destroy = function() { ro.disconnect(); cancelAnimationFrame(_raf); };
-  card._setLabel = function(newTitle, newTag) {
-    titleText.nodeValue = newTitle;
-    tagEl.textContent = newTag ? ' ' + newTag : '';
-    iframe.setAttribute('title', newTitle);
-  };
   // Retarget the card to a new URL. For already-mounted cards this swaps
   // the iframe src in place (no DOM rebuild); for cards still awaiting
   // lazy-mount it updates _initialUrl so lazyMount picks the new target.
-  card._setUrl = function(url) {
+  card._setUrl = function(url, animated) {
+    if (url === card._initialUrl) return;
+    playBtn.hidden = !animated;
     card._initialUrl = url;
     link.href = openHref(url);
     if (card._task) {
@@ -377,7 +411,7 @@ export function makeCard(opts) {
 // browser isn't slammed with every WebGL display iframe at once.
 // Returns the IntersectionObserver so the caller can disconnect it on the
 // next render() (it holds references to every card it observes).
-export function lazyMount(cards) {
+function lazyMount(cards) {
   if (!('IntersectionObserver' in window)) {
     for (var i = 0; i < cards.length; i++) cards[i]._loadUrl(cards[i]._initialUrl);
     return null;
@@ -395,35 +429,65 @@ export function lazyMount(cards) {
   return io;
 }
 
-// --- Mobile options toggle ---
-export function initMobileOptionsToggle() {
-  var toggle = document.getElementById('options-toggle');
-  var hdr = document.querySelector('header');
-  if (!toggle || !hdr) return;
-  toggle.addEventListener('click', function() {
-    var open = hdr.classList.toggle('options-open');
-    toggle.setAttribute('aria-expanded', open ? 'true' : 'false');
-    toggle.textContent = open ? '✕' : '⚙';
-    toggle.setAttribute('aria-label', open ? 'Close options' : 'Options');
-  });
+// --- The grid ---
+// Sections of cards under `host`, all at one size: makeCard's, whose frames it
+// loads and lets go of, or a page's own elements. `show` builds it afresh;
+// `filter` hides sections without touching a loaded frame.
+export function cardGrid(host) {
+  var cards = [];
+  var io = null;
+  return {
+    show: function(sections) {
+      resetQueue();
+      if (io) io.disconnect();
+      cards.forEach(function(c) { if (c._destroy) c._destroy(); });
+      host.replaceChildren();
+      cards = [];
+      sections.forEach(function(section) {
+        var box = document.createElement('section');
+        box.dataset.section = section.title;
+        var h = document.createElement('h2');
+        h.className = 'rail-title';
+        h.textContent = section.title;
+        var strip = document.createElement('div');
+        strip.className = 'scenario-strip';
+        strip.append(...section.cards);
+        box.append(h, strip);
+        host.append(box);
+        cards.push(...section.cards);
+      });
+      io = lazyMount(cards.filter(function(c) { return c._loadUrl; }));
+    },
+    filter: function(name) {
+      for (var box of host.children) box.hidden = !!name && box.dataset.section !== name;
+    },
+    relayout: function(logical) {
+      cards.forEach(function(c) { c._applyDims(logical); });
+    },
+    size: function(px) { host.style.setProperty('--card-min', px + 'px'); }
+  };
 }
 
-// --- Shared control binders ---
-export function bindSelect(state, id, key, onChange, parse) {
-  var el = document.getElementById(id);
-  if (!el) return;
-  if (state[key] !== undefined) el.value = String(state[key]);
-  el.addEventListener('change', function(e) {
-    state[key] = parse ? parse(e.target.value) : e.target.value;
-    saveState(state); onChange();
+// --- Screens with variations (the display and phone galleries) ---
+// The cards for `screens` (shared/galleryScenarios.js screenCards), as cardGrid
+// sections. With `every`, each variation is a card of its own instead of a button.
+export function screenSections(screens, every, makeOne) {
+  var sections = new Map();
+  screens.forEach(function(screen) {
+    if (!sections.has(screen.section)) sections.set(screen.section, []);
+    var units = !every ? [screen] : screen.variants.map(function(v) {
+      return Object.assign({}, screen, {
+        id: screen.id + ':' + v.label, variants: [v],
+        title: screen.variants.length > 1 ? screen.title + ' · ' + v.label : screen.title
+      });
+    });
+    sections.get(screen.section).push(...units.map(makeOne));
   });
-}
-export function bindCheckbox(state, id, key, onChange) {
-  var el = document.getElementById(id);
-  if (!el) return;
-  el.checked = !!state[key];
-  el.addEventListener('change', function(e) {
-    state[key] = !!e.target.checked; saveState(state); onChange();
-  });
+  return Array.from(sections, function(s) { return { title: s[0], cards: s[1] }; });
 }
 
+// The row that switches a card's variation, or null where there is only one.
+export function variantRow(screen, onPick) {
+  if (screen.variants.length < 2) return null;
+  return pickRow('View', screen.variants.map(function(v) { return [v.label, v.label]; }), onPick);
+}

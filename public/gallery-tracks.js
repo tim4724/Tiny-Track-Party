@@ -1,86 +1,59 @@
-// Track gallery — one SECTION per cup, each card an iframe loading the real display
-// in track-preview mode (/?scenario=track&track=<id>): the whole layout under a
-// slowly orbiting overview camera with a small AI field driving it (+ the live
-// minimap).
-//
+// Track gallery: one section per cup, each track a live card seen three ways and
+// a link to its stage (gallery-landmarks.html), in the view the card is on. The
+// overview is the display's track preview (/?scenario=track&track=<id>): the
+// whole layout under a slowly orbiting camera with a small AI field driving it.
 import { TRACKS, CUPS } from '/shared/tracks.js';
-
 import * as Gallery from './gallery-common.js';
+
 const state = Gallery.loadState();
+const picks = state.trackPicks;
+// [label, scenario, its params, the stage's]
+const VIEWS = {
+  overview: ['Overview', 'track', {}, { view: 'top', players: 1 }],
+  race1: ['Race 1', 'racing', { players: 1, seed: 1 }, { view: 'race', players: 1 }],
+  race4: ['Race 4', 'racing', { players: 4, seed: 1 }, { view: 'race', players: 4 }]
+};
+if (!VIEWS[state.trackView]) state.trackView = 'overview';
+for (const id of Object.keys(picks)) if (!VIEWS[picks[id]]) delete picks[id];
+const VIEW_OPTIONS = Object.entries(VIEWS).map(([id, [label]]) => [id, label]);
 
-// Tracks use their own columns key so this page doesn't clobber the display /
-// controller galleries' layout preference. Tracks render wide (16:9) → 2 up.
-const TRACK_DEFAULT_COLS = 2;
-const TRACK_MAX_COLS = 4;
-const storedCols = parseInt(state.trackCardsPerRow, 10);
-state.trackCardsPerRow = Math.max(1, Math.min(storedCols || TRACK_DEFAULT_COLS, TRACK_MAX_COLS));
-state.showCenterline = !!state.showCenterline;
-
-function dims() { return Gallery.DISPLAY_AR_DIMS[state.displayAR] || Gallery.DISPLAY_AR_DIMS['16x9']; }
-
-function cardURL(id) {
-  return Gallery.displayURL(state, 'track', {
-    track: id,
-    centerline: state.showCenterline ? 1 : undefined // qs() drops undefined → omitted when off
+function trackCard(id) {
+  const views = Gallery.pickRow('View', VIEW_OPTIONS, (view) => {
+    picks[id] = view;
+    Gallery.saveState(state);
+    sync();
   });
-}
-
-let allCards = [];
-let lazyIo = null;
-
-function render() {
-  Gallery.resetQueue();
-  if (lazyIo) { lazyIo.disconnect(); lazyIo = null; }
-  for (const c of allCards) if (c._destroy) c._destroy();
-  const host = document.getElementById('track-rows');
-  host.innerHTML = '';
-
-  allCards = [];
-  const d = dims();
-  const addCard = (strip, id, name, tag) => {
-    const card = Gallery.makeCard({
-      title: name,
-      tag,
-      frameClass: 'display',
-      logical: d,
-      url: cardURL(id),
-      animated: true // every track preview is a slowly orbiting turntable
-    });
-    strip.appendChild(card);
-    allCards.push(card);
-  };
-
-  for (const cup of CUPS) {
-    const h = document.createElement('h2');
-    h.className = 'rail-title';
-    h.textContent = cup.name;
-    host.appendChild(h);
-
-    const strip = document.createElement('div');
-    strip.className = 'scenario-strip';
-    strip.style.setProperty('--row-cols', state.trackCardsPerRow);
-    for (const id of cup.tracks) if (TRACKS[id]) addCard(strip, id, TRACKS[id].name, '· shipped');
-    host.appendChild(strip);
+  const stage = document.createElement('a');
+  stage.className = 'open-link';
+  stage.textContent = 'Open track →';
+  function url() {
+    const view = picks[id] || state.trackView;
+    views.paint(view);
+    const [, scenario, params, onStage] = VIEWS[view];
+    stage.href = '/gallery-landmarks.html#' + new URLSearchParams({ track: id, ...onStage, tier: state.detail });
+    return Gallery.displayURL(scenario,
+      { track: id, ...params, detail: state.detail === 'lite' ? 'lite' : null });
   }
-  lazyIo = Gallery.lazyMount(allCards);
+  function sync() { card._setUrl(url(), true); }
+  const card = Gallery.makeCard({
+    title: TRACKS[id].name, frameClass: 'display', logical: Gallery.DISPLAY_AR_DIMS['16x9'], url: url(), animated: true,
+    rows: [views], link: stage
+  });
+  card._sync = sync;
+  return card;
 }
 
-// AR change only affects frame geometry — re-layout existing cards in place.
-function updateDims() {
-  const d = dims();
-  for (const c of allCards) if (c._applyDims) c._applyDims(d, 0);
-}
-function updateLayout() {
-  document.querySelectorAll('.scenario-strip')
-    .forEach((s) => s.style.setProperty('--row-cols', state.trackCardsPerRow));
-}
+const sections = CUPS.map((cup) => ({ title: cup.name.replace(/ Cup$/, ''), cards: cup.tracks.map(trackCard) }));
+const cards = sections.flatMap((s) => s.cards);
+const grid = Gallery.cardGrid(document.getElementById('track-rows'));
+const syncAll = () => cards.forEach((c) => c._sync());
 
-Gallery.bindSelect(state, 'display-ar', 'displayAR', updateDims);
-Gallery.bindSelect(state, 'cards-per-row', 'trackCardsPerRow', updateLayout, (v) =>
-  Math.max(1, Math.min(parseInt(v, 10) || TRACK_DEFAULT_COLS, TRACK_MAX_COLS)));
-// Centerline toggle changes the iframe URL (?centerline=…) → rebuild the cards.
-Gallery.bindCheckbox(state, 'show-centerline', 'showCenterline', render);
-
-Gallery.autoPauseOnHeaderFocus();
-Gallery.initMobileOptionsToggle();
-render();
+document.getElementById('toolbar').append(
+  Gallery.bindRow(state, 'trackView', 'View', VIEW_OPTIONS, () => {
+    for (const id of Object.keys(picks)) delete picks[id];
+    Gallery.saveState(state);
+    syncAll();
+  }),
+  Gallery.bindRow(state, 'detail', 'Detail', [['full', 'Full'], ['lite', 'Lite']], syncAll)
+);
+grid.show(sections);

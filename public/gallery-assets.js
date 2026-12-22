@@ -7,7 +7,7 @@
 // the GLBs and a Filament engine again.
 //
 // Category NAMES come from the inventory JSON (ttp_showcase_inventory_json), in
-// bit order, so a chip cannot drift from the C++ list. Bit i is 1<<i.
+// bit order, so a button cannot drift from the C++ list. Bit i is 1<<i.
 import * as Gallery from './gallery-common.js';
 const state = Gallery.loadState();
 
@@ -75,26 +75,20 @@ whenReady((s) => {
   markPlace();
   categories.forEach((name, i) => {
     const bit = 1 << i;
-    const id = `asset-cat-${name}`;
-    const label = document.createElement('label');
-    label.className = 'checkbox-label';
-    label.htmlFor = id;
-    const input = document.createElement('input');
-    input.type = 'checkbox';
-    input.id = id;
-    input.checked = (mask & bit) !== 0;
-    input.addEventListener('change', () => {
-      mask = input.checked ? (mask | bit) : (mask & ~bit);
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'ctrl';
+    btn.textContent = LABELS[name] || name;
+    btn.setAttribute('aria-pressed', String((mask & bit) !== 0));
+    btn.addEventListener('click', () => {
+      mask ^= bit;
+      btn.setAttribute('aria-pressed', String((mask & bit) !== 0));
       state.assetMask = mask;
       Gallery.saveState(state);
       const live = showroom();
       if (live) live.filter(mask);
     });
-    label.append(input, document.createTextNode(` ${LABELS[name] || name}`));
-    const group = document.createElement('div');
-    group.className = 'group';
-    group.append(label);
-    filters.append(group);
+    filters.append(btn);
   });
   // The frame's first build is the full kit. A remembered filter rebuilds.
   if (mask !== 0x7f) s.filter(mask);
@@ -107,5 +101,3 @@ homeBtn.addEventListener('click', () => {
   const s = showroom();
   if (s) s.home();
 });
-
-Gallery.initMobileOptionsToggle();

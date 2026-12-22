@@ -46,6 +46,9 @@ const ctx = async () => (_ctx ??= await (async () => {
   const manifest = sh.readManifest(ROOT);
   return {
     GALLERY_SCENARIOS: g.GALLERY_SCENARIOS,
+    GALLERY_SCREENS: g.GALLERY_SCREENS,
+    PHONE_SCENARIOS: g.PHONE_SCENARIOS,
+    PHONE_SCREENS: g.PHONE_SCREENS,
     CAPTURED_SCENARIOS: g.CAPTURED_SCENARIOS,
     SHOT_PLATFORMS: g.SHOT_PLATFORMS,
     STORE_SCENARIOS: g.STORE_SCENARIOS,
@@ -56,7 +59,8 @@ const ctx = async () => (_ctx ??= await (async () => {
 })());
 
 test('the scenario table has unique ids and says how the web reaches each', async () => {
-  const { GALLERY_SCENARIOS } = await ctx();
+  const { GALLERY_SCENARIOS, GALLERY_SCREENS } = await ctx();
+  const screens = new Set(GALLERY_SCREENS.map((s) => s.id));
   const ids = GALLERY_SCENARIOS.map((s) => s.id);
   assert.equal(new Set(ids).size, ids.length, 'duplicate scenario id');
   for (const s of GALLERY_SCENARIOS) {
@@ -65,8 +69,21 @@ test('the scenario table has unique ids and says how the web reaches each', asyn
     // card whose web picture is ambiguous.
     const ways = [s.key, s.page, s.tvOnly].filter(Boolean).length;
     assert.equal(ways, 1, `${s.id}: needs exactly one of key / page / tvOnly`);
-    assert.ok(s.title, `${s.id}: no title`);
+    // Unknown to GALLERY_SCREENS, an entry is on neither gallery.
+    assert.ok(screens.has(s.screen), `${s.id}: no screen ${s.screen}`);
+    assert.ok(s.variant, `${s.id}: no variant`);
   }
+  // Two entries on one button at one player count: the second can't be reached.
+  const buttons = GALLERY_SCENARIOS.map((s) => [s.screen, s.variant, s.params?.players].join(' / '));
+  assert.deepEqual(buttons.filter((b, i) => buttons.indexOf(b) !== i), []);
+});
+
+test('every phone scenario is on a card of its own button', async () => {
+  const { PHONE_SCENARIOS, PHONE_SCREENS } = await ctx();
+  const screens = new Set(PHONE_SCREENS.map((s) => s.id));
+  assert.deepEqual(PHONE_SCENARIOS.filter((s) => !screens.has(s.screen)), []);
+  const buttons = PHONE_SCENARIOS.map((s) => s.screen + ' / ' + s.variant);
+  assert.equal(new Set(buttons).size, buttons.length);
 });
 
 test('all cameras keep proof captures scoped to the requested directory and cards', async () => {

@@ -15,7 +15,6 @@
 // server/index.js keeps); nothing here changes what the game plays —
 // the game was moved onto the picks by hand, and the page says where the two
 // still differ.
-import * as Gallery from './gallery-common.js';
 import { CUPS, TRACK_LIST } from '/shared/tracks.js';
 import { loadBiomes, cssHex } from '/shared/biomes.js';
 // Straight from the catalogue's own file: this page is a dev surface.
@@ -583,8 +582,6 @@ document.addEventListener('keydown', (e) => {
 // A forgotten song or engine behind a hidden tab is exactly what this page
 // shouldn't do (a hidden frame stops drawing, and its voices would hold).
 document.addEventListener('visibilitychange', () => { if (document.hidden && !paused) togglePause(); });
-
-Gallery.initMobileOptionsToggle();
 paintCams();
 paintSfx();
 const linked = new URLSearchParams(location.hash.slice(1)).get('track');

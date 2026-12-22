@@ -32,7 +32,7 @@ function makeVariantRow(cue, variant) {
   row.className = 'sound-variant';
 
   const play = document.createElement('button');
-  play.className = 'card-btn sound-play';
+  play.className = 'ctrl sound-play';
   play.textContent = '▶ ' + variant.label;
 
   if (cue.continuous) {
@@ -76,7 +76,7 @@ function makeVariantRow(cue, variant) {
   }
 
   const star = document.createElement('button');
-  star.className = 'card-btn sound-star';
+  star.className = 'ctrl sound-star';
   star.title = 'Pick this variant for the race';
   function paintStar() {
     const picked = picks[cue.id] === variant.id;

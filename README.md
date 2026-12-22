@@ -104,7 +104,7 @@ The original JavaScript engine supplied the scenarios and expected answers used 
 
 Playwright drives the real display and controller pages against a local relay stub. Install the browsers once with `npx playwright install chromium webkit`.
 
-Use `/gallery.html` for manual UI checks on main, branch previews and local development. Tagged builds (`RELEASE` set) omit the galleries and their screenshots.
+Use `/gallery.html` for manual UI checks on main, branch previews and local development. Each screen is one card, with its states, player counts and host on the card's own buttons. The toolbar sets every card at once, and **Every variation** lays all the states out side by side. Tagged builds (`RELEASE` set) omit the galleries and their screenshots.
 
 Open `/?scenario=chain&players=3` for the automatic welcome, lobby, four races and cup podium. Each preview race finishes after eight seconds of driving, in running order. The engine scores the full field. The preview restarts after the podium. Add `&track=powder` to watch Snow Cup, or `&intro=0` to start at the grid. A track later in a cup starts the preview on that race with a fresh score.
 
@@ -136,7 +136,7 @@ The bake uses FFmpeg and ffprobe. It replaces that platform's silent H.264 video
 
 Open `/gallery-artwork.html#trophies` to compare the cup drawings on light and dark backgrounds. Select a trophy to open its SVG. **View lobby** shows a partially filled collection. **View podium** lets you change the best human finish. **View finish line** shows the banner from the starting grid. All three previews support one to four players and leave saved progress alone.
 
-Open `/gallery-artwork.html#podiums` to compare the same cup podium with the best human in first through fourth place. Only a human champion receives the cup trophy and three stars. The lobby shows saved progress for every cup.
+Below the trophies, **Podiums** compares the same cup podium with the best human in first through fourth place. Only a human champion receives the cup trophy and three stars. The lobby shows saved progress for every cup.
 
 The finish gates and controller use the same cup drawings in `public/assets/pit-pass/trophies/`. After editing a trophy, run `node scripts/gen-cup-trophies.mjs` to rebuild the gate meshes, then `native/scripts/build-runtime-web.sh` to include them in the browser engine. Use a 200 × 200 viewBox with solid fills and simple strokes. The `data-rim` color sets the edge of the finish plate.
 

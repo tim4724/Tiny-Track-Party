@@ -317,10 +317,14 @@ export function runDisplayScenario(opts, ctx) {
 
   // Both the staged boards and the scored chain use the live model and
   // renderer, starting on the race result before any standings or podium.
-  const showBoard = (board, track = ctx.track, settled = null, remainingMs = null) => renderResults(
-    resultsView(board, { intermissionMs: intermissionMs() }), COLORS, settled,
-    { track, cup: CUPS.find(c => c.id === board.series?.cupId), cars: ctx.scene.cars,
-      nextTrackId: board.series?.nextTrackId, remainingMs });
+  // ?phase=times stays on the race result, as the TVs' `boardHold` does.
+  const showBoard = (board, track = ctx.track, settled = null, remainingMs = null) => {
+    const view = resultsView(board, { intermissionMs: intermissionMs() });
+    if (new URLSearchParams(location.search).get('phase') === 'times') view.racePhaseMs = 2 ** 31 - 1;   // setTimeout's longest
+    renderResults(view, COLORS, settled,
+      { track, cup: CUPS.find(c => c.id === board.series?.cupId), cars: ctx.scene.cars,
+        nextTrackId: board.series?.nextTrackId, remainingMs });
+  };
 
   // The gallery uses the same cup list and room model as the live display.
   progressLoad(previewProgress(), false);
@@ -425,8 +429,7 @@ export function runDisplayScenario(opts, ctx) {
   // real race has. The seed is the SESSION's, so the field and the race it
   // drives are one draw.
   // `?bots=<n>` keeps the first n of the fill: a few cars in one view
-  // (/gallery-dust.html), or none on a card
-  // about the road itself (the strip cards).
+  // (/gallery-dust.html).
   const fieldParams = new URLSearchParams(location.search);
   const botCap = fieldParams.has('bots') ? Math.max(0, parseInt(fieldParams.get('bots'), 10) || 0) : Infinity;
   const raceField = () => {
@@ -577,7 +580,7 @@ export function runDisplayScenario(opts, ctx) {
     const slots = buildSlots(players);
     const hostIdx = hostSlot(slots);
     show('lobby');
-    if (fieldParams.get('seats') === 'mixed') renderSeats(el('players'), MIXED_SEATS);
+    if (fieldParams.get('seats') === 'mixed') renderSeats(el('players'), MIXED_SEATS.slice(0, players));
     else renderRoster(slots, hostIdx);
     fakeJoin('TEST');
     startAttractDemo(slots);

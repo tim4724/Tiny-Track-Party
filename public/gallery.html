@@ -9,68 +9,14 @@
 <link rel="stylesheet" href="/gallery.css?v=__APP_V__">
 </head>
 <body>
-<header>
-  <h1>TINY TRACK · DISPLAY</h1>
-
-  <div class="group">
-    <select id="display-ar">
-      <option value="16x9" selected>AR 16:9</option>
-      <option value="21x9">AR 21:9</option>
-      <option value="4x3">AR 4:3</option>
-      <option value="1x1">AR 1:1</option>
-    </select>
-  </div>
-
-  <div class="group">
-    <select id="player-count">
-      <option value="1">1 Racer</option>
-      <option value="2">2 Racers</option>
-      <option value="3">3 Racers</option>
-      <option value="4" selected>4 Racers</option>
-    </select>
-  </div>
-
-  <div class="group">
-    <select id="view-as-player">
-      <option value="0" selected>Host P1</option>
-      <option value="1">Host P2</option>
-      <option value="2">Host P3</option>
-      <option value="3">Host P4</option>
-    </select>
-  </div>
-
-  <div class="group">
-    <select id="cards-per-row">
-      <option value="1">1 column</option>
-      <option value="2">2 columns</option>
-      <option value="3" selected>3 columns</option>
-      <option value="4">4 columns</option>
-      <option value="5">5 columns</option>
-    </select>
-  </div>
-
-  <button class="ctrl options-toggle" id="options-toggle" aria-expanded="false" aria-label="Options">⚙</button>
-
-  <nav>
-    <a href="/gallery.html" class="active">Display</a>
-    <a href="/gallery-controller.html">Phone</a>
-    <a href="/gallery-tracks.html">Tracks</a>
-    <a href="/gallery-assets.html">Assets</a>
-    <a href="/gallery-landmarks.html">Landmarks</a>
-    <a href="/gallery-dust.html">Dust</a>
-    <a href="/gallery-artwork.html">Artwork</a>
-    <a href="/gallery-trailer.html">Trailer</a>
-    <a href="/gallery-sounds.html">Sounds</a>
-    <a href="/gallery-music.html">Music</a>
-    <a href="/gallery-shots.html">Screens</a>
-    <a href="/licenses.html">Licenses</a>
-  </nav>
-</header>
+<script src="/gallery-nav.js?v=__APP_V__"></script>
+<header id="toolbar"></header>
 
 <section class="rail">
   <div id="display-rows"></div>
 </section>
 
+<script src="/shared/protocol.js?v=__APP_V__"></script>
 <script type="module" src="/gallery-display.js"></script>
 </body>
 </html>

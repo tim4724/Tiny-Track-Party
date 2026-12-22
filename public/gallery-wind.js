@@ -139,7 +139,7 @@ setInterval(() => {
 
 function choice(attr, get, pick) {
   const buttons = [...document.querySelectorAll(`[data-${attr}]`)];
-  const paintChoice = () => buttons.forEach((b) => b.classList.toggle('on', b.dataset[attr] === get()));
+  const paintChoice = () => buttons.forEach((b) => b.classList.toggle('is-on', b.dataset[attr] === get()));
   for (const b of buttons) b.addEventListener('click', () => { pick(b.dataset[attr]); paintChoice(); });
   paintChoice();
 }

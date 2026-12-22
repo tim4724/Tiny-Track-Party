@@ -388,19 +388,16 @@ function renderTrophies() {
 // Keep the editor mounted when switching views so unsaved picks survive.
 let gameplayLoaded = false;
 function showArtwork() {
-  const view = ['#tracks', '#trophies', '#podiums'].includes(location.hash) ? location.hash : '#gameplay';
-  $('podium-artwork').hidden = view !== '#podiums';
-  if (view === '#podiums') {
+  if (location.hash === '#podiums') location.replace('#trophies');   // its old address
+  const view = ['#tracks', '#trophies'].includes(location.hash) ? location.hash : '#gameplay';
+  $('podium-artwork').hidden = view !== '#trophies';
+  if (view === '#trophies') {
     import('./gallery-podium.js').catch(error => status('podium-status', error.message, true));
   } else $('podium-detail').close();
   $('track-artwork').hidden = view !== '#tracks';
   $('trophy-artwork').hidden = view !== '#trophies';
   $('gameplay-artwork').hidden = view !== '#gameplay';
   if (view !== '#trophies') $('trophy-preview').close();
-  for (const link of document.querySelectorAll('.artwork-nav a')) {
-    if (link.hash === view) link.setAttribute('aria-current', 'page');
-    else link.removeAttribute('aria-current');
-  }
   if (view === '#tracks' && !$('track-cups').childElementCount) renderTracks();
   if (view === '#trophies' && !$('trophy-cups').childElementCount) renderTrophies();
   if (view === '#gameplay' && !gameplayLoaded) {

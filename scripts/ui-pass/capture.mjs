@@ -5,7 +5,7 @@ import {readOverlay} from './overlay.js';
 import fs from 'node:fs';
 import path from 'node:path';
 import { ROOT, launchBrowser, serveApp, encode, waitForScene, hideChrome, HOLD_SETTLE_MS, holdTimeoutMs } from '../lib/capture.mjs';
-import { CAPTURED_SCENARIOS, scenarioQuery } from '../../public/shared/galleryScenarios.js';
+import { CAPTURED_SCENARIOS, PHONE_SCENARIOS, scenarioQuery } from '../../public/shared/galleryScenarios.js';
 import catalog from './catalog.js';
 
 const out = path.join(ROOT, 'scratch/ui-pass/captures');
@@ -26,9 +26,7 @@ async function save(page, key, quality = 0.9) {
 }
 
 async function controller(page) {
-  const source = fs.readFileSync(path.join(ROOT, 'public/gallery-controller.js'), 'utf8');
-  const keys = [...source.matchAll(/\{ key: '([\w-]+)',\s*title:/g)].map(m => m[1]);
-  if (!keys.includes('playing')) throw Error('Controller gallery changed');
+  const keys = PHONE_SCENARIOS.map(s => s.key);
   put('controller.json', JSON.stringify(keys));
   const extra = {
     'rotate':'playing', 'portrait-offer':'app-offer', 'guest-pick':'lobby-waiting',
