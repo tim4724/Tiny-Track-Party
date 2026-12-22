@@ -40,8 +40,6 @@
   --edge-left:   calc(max(var(--safe-left),   10px) + 4px);
   --edge-right:  calc(max(var(--safe-right),  10px) + 4px);
 
-  /* --driver-fill's mix, declared up here because the root paints it too. */
-  --player-ground: color-mix(in srgb, var(--car, white) 82%, white);
   --pick:  color-mix(in srgb, var(--car, var(--blue)) 30%, #fff);
   --press: color-mix(in srgb, var(--car, var(--blue)) 18%, #fff);
 }
@@ -456,8 +454,9 @@ html.app-offer-up body { background: var(--surface); }
 /* (Selection and the callout are shut page-wide, on body.) */
 #game { align-items: stretch; justify-content: flex-start; }
 /* On the page itself, so iOS fills its own bands with it too (main.js show()
-   does the same for a browser's address bar). */
-html:has(#game:not(.hidden)), body:has(#game:not(.hidden)) { background:var(--player-ground); }
+   does the same for a browser's address bar). The livery unmixed: the red of
+   the steer bar on the TV, not the paler --driver-fill of a name badge. */
+html:has(#game:not(.hidden)), body:has(#game:not(.hidden)) { background:var(--car); }
 #game .hud-name, .phone-name { background:#fff; }
 /* Both modes share one vertical rhythm: the stretchy MID row (the steer bar
    floats with its space around it vertically), then the controls row at a fixed
@@ -1122,7 +1121,7 @@ body:has(#game:not(.hidden)) .latency { text-shadow:none; }
 }
 .phone-inner {
   position:relative; width:100%; height:100%; border-radius:12px; overflow:hidden;
-  display:grid; gap:2.2px; padding:3px 5px; background:var(--driver-fill);
+  display:grid; gap:2.2px; padding:3px 5px; background:var(--car);
   grid-template-rows:minmax(0,1fr) 68%; transform:translateZ(1px);
 }
 .mini-steer { grid-column:1 / -1; grid-row:1; place-self:center; width:40%; }
