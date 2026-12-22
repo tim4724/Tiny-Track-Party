@@ -197,7 +197,7 @@ struct RootView: View {
         .task {
             await game.boot()
             // The frame loop, started once the engine is configured.
-            // `CADisplayLink` from here on; the surface may or may not have
+            // the display link from here on; the surface may or may not have
             // attached yet (that happens in UIKit layout), and a frame with no
             // display is a safe no-op by ABI contract.
             game.display.start()

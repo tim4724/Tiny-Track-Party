@@ -2,6 +2,7 @@ import Metal        // MTLPixelFormat — CAMetalLayer's `pixelFormat` is one
 import QuartzCore
 import SwiftUI
 import UIKit
+import os
 
 /// The Metal surface Filament renders into, and nothing else.
 ///
@@ -22,9 +23,9 @@ final class MetalSurfaceView: UIView {
     /// The layer IS the surface. `ttp_display_create` takes it straight across
     /// as an opaque `const void*`, and Filament's `MetalSwapChain` asserts that
     /// its native window `isKindOfClass:[CAMetalLayer class]`.
-    override class var layerClass: AnyClass { CAMetalLayer.self }
+    override class var layerClass: AnyClass { LinkedMetalLayer.self }
 
-    var metalLayer: CAMetalLayer { layer as! CAMetalLayer }
+    var metalLayer: LinkedMetalLayer { layer as! LinkedMetalLayer }
 
     /// Weak: the host owns this view, so an owning reference back would be a
     /// cycle that keeps the Filament engine alive past teardown.
@@ -139,8 +140,16 @@ final class MetalSurfaceView: UIView {
     @discardableResult
     func resyncDrawable() -> CGSize {
         let size = surfacePixels(scale: screen.nativeScale)
-        if metalLayer.drawableSize != size { metalLayer.drawableSize = size }
+        setDrawableSize(size)
         return size
+    }
+
+    /// Drained first: Filament sizes a frame's depth by the layer and its colour by
+    /// the frame's own picture, so one still queued at the old size would mix the two.
+    private func setDrawableSize(_ size: CGSize) {
+        guard metalLayer.drawableSize != size else { return }
+        ttp_display_drain()
+        metalLayer.drawableSize = size
     }
 
     private func syncSurface() {
@@ -152,11 +161,37 @@ final class MetalSurfaceView: UIView {
         // far as the backend is concerned and the swap chain is never recreated;
         // the host's half only re-makes the renderer's own targets, and it has
         // to be told about a surface that already has the new size.
-        if metalLayer.drawableSize != size { metalLayer.drawableSize = size }
+        setDrawableSize(size)
         // Idempotent: the first call creates the display, every later one is a
         // resize (plus a UI-scale re-push, which is what an output-mode switch
         // between 1080p and 4K actually needs).
         host?.attach(layer: metalLayer, size: size, scale: scale)
+    }
+}
+
+/// Gives Filament the pictures `CAMetalDisplayLink` vends.
+///
+/// Filament asks its layer for one on its own thread, sometime after the frame
+/// that needs it was submitted and possibly after the next tick, so each drawn
+/// frame's own picture stands in line here. Asking `CAMetalLayer` itself throws
+/// while a link drives it.
+final class LinkedMetalLayer: CAMetalLayer {
+    private let queue = OSAllocatedUnfairLock<[any CAMetalDrawable]>(uncheckedState: [])
+
+    /// The picture for the frame about to be submitted. False when it was made
+    /// before a resize: the frame's targets no longer match it.
+    func hand(_ drawable: any CAMetalDrawable) -> Bool {
+        guard drawable.texture.width == Int(drawableSize.width),
+              drawable.texture.height == Int(drawableSize.height) else { return false }
+        queue.withLockUnchecked { $0.append(drawable) }
+        return true
+    }
+
+    /// The renderer declined that frame, so nothing will ask for its picture.
+    func takeBack() { queue.withLockUnchecked { _ = $0.popLast() } }
+
+    override func nextDrawable() -> (any CAMetalDrawable)? {
+        queue.withLockUnchecked { $0.isEmpty ? nil : $0.removeFirst() }
     }
 }
 

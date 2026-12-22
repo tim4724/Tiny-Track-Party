@@ -3,7 +3,7 @@ import QuartzCore
 import UIKit
 
 /// The browser's `Display.js` + `Stage.js` frame loop, as one object: the
-/// display singleton's lifecycle, the `CADisplayLink` that drives it, and the
+/// display singleton's lifecycle, the `CAMetalDisplayLink` that drives it, and the
 /// handful of latched setters the renderer takes.
 ///
 /// **There is nothing per-frame in here but a `dt`, and that is the point.** The
@@ -165,7 +165,7 @@ final class DisplayHost {
     /// **THE SECOND WINDOW IS GONE, and it was this platform's oldest special
     /// case.** `ttp_perf_sample` takes a TICK interval ("one tick of the frame
     /// loop, drawn or not"). On the web a late present delays the next rAF, so
-    /// ticks and presents are one series; a `CADisplayLink` fires every vsync
+    /// ticks and presents are one series; the link fires every vsync
     /// whatever Filament did with the last frame, so here they are two — which is
     /// precisely why the readout carries `fps` AND `hz`. Steering off the
     /// readout's `frame` block was measured doing nothing at all: a flat 16.7 ms
@@ -256,7 +256,10 @@ final class DisplayHost {
 
     // MARK: - The loop
 
-    private var link: CADisplayLink?
+    private var link: CAMetalDisplayLink?
+    /// Runs only to say the panel's nominal period, which the Metal link does not.
+    private var panelClock: CADisplayLink?
+    fileprivate var panelPeriod: CFTimeInterval = 1.0 / 60
     private var linkProxy: LinkProxy?
     private var lastTimestamp: CFTimeInterval = 0
     private var lastSlowTick: CFTimeInterval = 0
@@ -437,11 +440,8 @@ final class DisplayHost {
         // cascade down the ladder in a solo race, which is the whole of "it hangs
         // and keeps dropping resolution".
         perf.reset()
-        // The resize reallocated (and cleared) the render targets. A running
-        // loop repaints on the next tick; a loop that has not started yet would
-        // hold a blank surface, so repaint once — `dt` 0 re-presents the last
-        // frame unchanged. Same fix, same reason, as `Stage.js`'s `_onResize`.
-        if link == nil { _ = ttp_display_frame(0) }
+        // No repaint here: only a tick has a picture to draw into, and before the
+        // first one the boot cover stands over the surface.
     }
 
     /// Take a new buffer size, and DERIVE the chrome's scale from it.
@@ -478,8 +478,14 @@ final class DisplayHost {
     func start() {
         guard link == nil else { return }
         let proxy = LinkProxy(host: self)
-        let l = CADisplayLink(target: proxy, selector: #selector(LinkProxy.step(_:)))
-        // `preferredFramesPerSecond` is deliberately left at the system default.
+        // THE METAL LINK, not `CADisplayLink` with `nextDrawable`: under that one a
+        // light scene, one player, dropped frames and then showed every picture a
+        // refresh late for seconds at a time. This one vends the picture with the
+        // tick, so none can stand in line.
+        let l = CAMetalDisplayLink(metalLayer: surface.metalLayer)
+        l.delegate = proxy
+        l.isPaused = pausedAt != nil   // the app can go away while it boots
+        // `preferredFrameRateRange` is deliberately left at the system default.
         // DO NOT ASK FOR 60: the spike's device round found this exact box
         // driving the TV at 50 Hz in PAL match mode, and a shell that names a
         // rate the panel cannot present just drops every sixth frame.
@@ -488,6 +494,10 @@ final class DisplayHost {
         // tvOS focus engine is animating.
         l.add(to: .main, forMode: .common)
         link = l
+        let clock = CADisplayLink(target: proxy, selector: #selector(LinkProxy.panelTick(_:)))
+        clock.isPaused = l.isPaused
+        clock.add(to: .main, forMode: .common)
+        panelClock = clock
         linkProxy = proxy
         lastTimestamp = 0
         lastSlowTick = CACurrentMediaTime()
@@ -512,6 +522,7 @@ final class DisplayHost {
     /// time the app spent away.
     func setPaused(_ paused: Bool) {
         link?.isPaused = paused
+        panelClock?.isPaused = paused
         if paused {
             // `.inactive` and `.background` both land here: away since the first.
             if pausedAt == nil { pausedAt = CACurrentMediaTime() }
@@ -739,7 +750,8 @@ final class DisplayHost {
         return freshFrames >= Self.freshFramesToIdle && now - since >= Self.coverSettleSeconds
     }
 
-    fileprivate func step(_ link: CADisplayLink) {
+    fileprivate func step(_ update: CAMetalDisplayLink.Update) {
+        let timestamp = update.targetTimestamp - panelPeriod
         inFrame = true
         defer { inFrame = false }
 
@@ -757,17 +769,16 @@ final class DisplayHost {
             applyResize(size)
         }
 
-        // `targetTimestamp - timestamp` is this display's real cadence (0.02 on
+        // `panelPeriod` is this display's real cadence (0.02 on
         // a 50 Hz TV), and it is the honest answer for the first tick, which
         // nothing precedes. After that the dt is the ELAPSED time between
         // presents, because a dropped vsync must not slow the RACE down: the
-        // cadence would report one interval while two went by, and the sim this
+        // period would report one interval while two went by, and the sim this
         // dt feeds is what the phones are steering.
-        let cadence = link.targetTimestamp - link.timestamp
-        let elapsed = lastTimestamp > 0 ? link.timestamp - lastTimestamp : cadence
-        lastTimestamp = link.timestamp
+        let elapsed = lastTimestamp > 0 ? timestamp - lastTimestamp : panelPeriod
+        lastTimestamp = timestamp
         let dt = min(max(elapsed, 0), maxFrameSeconds)
-        declarePacing(link)
+        declarePacing()
         // Before anything this tick runs can move the cover: a tick that raised
         // one is not a tick it stood for.
         coverTicks += 1
@@ -778,13 +789,13 @@ final class DisplayHost {
         // frame whose elapsed time EXCEEDS the window. "~6 Hz" is a consequence
         // of that, not a target — at 50 Hz it slips to 180 ms, and nothing here
         // depends on the difference.
-        if link.timestamp - lastSlowTick > slowTickSeconds {
-            lastSlowTick = link.timestamp
+        if timestamp - lastSlowTick > slowTickSeconds {
+            lastSlowTick = timestamp
             onSlowTick?()
         }
 
         stepCover()
-        boardSince = boardUp() ? boardSince ?? link.timestamp : nil
+        boardSince = boardUp() ? boardSince ?? timestamp : nil
 
         // During asynchronous staging the old roster may no longer match the
         // live session. Keep the last picture and its tags together until the
@@ -818,8 +829,8 @@ final class DisplayHost {
         //    the frame's CPU half has nobody to prepare for either.
         // 5. A settled see-through one: the CPU half alone (see `setCovered`).
         if coverState != .waiting {
-            let covered = idles(under: coveredSince, link.timestamp)
-            if covered || idles(under: boardSince, link.timestamp)
+            let covered = idles(under: coveredSince, timestamp)
+            if covered || idles(under: boardSince, timestamp)
                 || (prepared && freshFrames >= Self.freshFramesToIdle) {
                 idling = true
                 pendingDt = 0
@@ -852,10 +863,10 @@ final class DisplayHost {
         vsyncCount += 1
         pendingDt += dt
         var presented = false
-        if vsyncCount % presentDivisor == 0 {
+        if vsyncCount % presentDivisor == 0 && surface.metalLayer.hand(update.drawable) {
             presented = ttp_display_frame(pendingDt) != 0
             pendingDt = 0
-            if presented { freshFrames += 1 }
+            if presented { freshFrames += 1 } else { surface.metalLayer.takeBack() }
 
             // Derived bytes this frame landed — normally the frame right after a
             // build. The beat is here rather than at the build's tail because a
@@ -895,10 +906,10 @@ final class DisplayHost {
             tags.show(n)
         }
 
-        perf.record(now: link.timestamp, interval: elapsed, presented: presented,
+        perf.record(now: timestamp, interval: elapsed, presented: presented,
                     cells: cellCount, pixels: surfacePixels, dpr: uiScale)
 
-        adaptScale(link)
+        adaptScale(timestamp)
     }
 
     /// Ask for the operating point, and arm the move.
@@ -912,24 +923,24 @@ final class DisplayHost {
     ///
     /// BOTH HALVES ARE PERFORMED: the divisor moves on the host's Quality
     /// choice, and it arrives as an ordinary point.
-    private func adaptScale(_ link: CADisplayLink) {
+    private func adaptScale(_ timestamp: CFTimeInterval) {
         guard Self.scalePin == 0, isAttached else { return }
         // Use the panel's nominal period, as in declarePacing.
-        let moved = ttp_display_scale_poll(link.timestamp * 1000,
+        let moved = ttp_display_scale_poll(timestamp * 1000,
                                            0, 1, surface.baseLines,
-                                           link.duration * 1000, &scaleResult)
+                                           panelPeriod * 1000, &scaleResult)
         guard moved != 0 else { return }
         // WHAT THE RULE ANSWERED, and in RELEASE: a `racing` scenario logs no
         // readout at all, so without this there is no way to watch the scale
         // through a REAL race — which is exactly the path whose defects the bench
         // never showed. The numbers it was judged on are on the readout line.
         print(String(format: "[ttp] point %.3f/%d -> %.3f/%d | panel %.1f ms",
-                     renderScale, presentDivisor, scaleResult[0], Int(scaleResult[1]), link.duration * 1000))
+                     renderScale, presentDivisor, scaleResult[0], Int(scaleResult[1]), panelPeriod * 1000))
         // The rate half takes effect from the next tick, and the readout is
         // told at once (declarePacing) so no run of frames is priced at a
         // cadence nobody was aiming at.
         presentDivisor = max(1, min(4, Int(scaleResult[1])))
-        declarePacing(link)
+        declarePacing()
         guard scaleResult[0] != renderScale else { return }
         renderScale = scaleResult[0]
         // ARMED HERE, PERFORMED AT THE TOP OF THE NEXT TICK. This runs from
@@ -948,7 +959,7 @@ final class DisplayHost {
     /// divisor is 1 unless the host chose Quality, and a paced tick that does not
     /// draw is a chosen cadence, not a skip.
     ///
-    /// `duration` AND NOT the `cadence` above, which is the wrong number for
+    /// THE CLOCK'S `duration` AND NOT the `elapsed` above, which is the wrong number for
     /// this question: `duration` is the panel's NOMINAL period and holds still
     /// through a stall, where the actual frame duration can come back a multiple
     /// of it — and a budget that grows every time the box struggles hides
@@ -959,8 +970,8 @@ final class DisplayHost {
     /// Declared from the tick because that is the first moment the answer exists
     /// — `duration` is undefined until the link has fired — and re-declared when
     /// it MOVES, which is an output-mode switch.
-    private func declarePacing(_ link: CADisplayLink) {
-        let ms = link.duration * 1000
+    private func declarePacing() {
+        let ms = panelPeriod * 1000
         guard ms > 0, ms != lastPanelMs || presentDivisor != lastDivisor else { return }
         lastPanelMs = ms
         lastDivisor = presentDivisor
@@ -1322,8 +1333,9 @@ final class DisplayHost {
 /// selector without pinning the display alive forever. This holds the host
 /// weakly and is thrown away with the link.
 @MainActor
-private final class LinkProxy: NSObject {
+private final class LinkProxy: NSObject, @MainActor CAMetalDisplayLinkDelegate {
     weak var host: DisplayHost?
     init(host: DisplayHost) { self.host = host }
-    @objc func step(_ link: CADisplayLink) { host?.step(link) }
+    func metalDisplayLink(_ link: CAMetalDisplayLink, needsUpdate update: CAMetalDisplayLink.Update) { host?.step(update) }
+    @objc func panelTick(_ clock: CADisplayLink) { host?.panelPeriod = clock.duration }
 }

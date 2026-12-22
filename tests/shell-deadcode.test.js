@@ -62,6 +62,7 @@ const SHELLS = [
     // says nothing about them.
     framework: ['init', 'deinit', 'body',   // Swift / SwiftUI entry points
                 'urlSession',                // URLSessionWebSocketDelegate
+                'metalDisplayLink',          // CAMetalDisplayLinkDelegate
                 'encode', 'decode', 'hash'], // protocol conformances
     audited: [
       'Net/PartyNet.swift', 'App/GameCoordinator.swift', 'Render/DisplayHost.swift',
