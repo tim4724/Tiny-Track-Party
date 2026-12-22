@@ -51,11 +51,15 @@ test('welcome prepares the track and grid; NEW GAME starts the attract race', as
 test('the store badges stay clear of the title board buttons', async ({ page }) => {
   await page.goto('/');
   await page.evaluate(() => document.fonts.ready);
-  for (const [width, height] of [[1280, 720], [720, 520], [844, 390], [480, 270], [768, 1024], [320, 568]]) {
+  for (const [width, height] of [[1280, 720], [720, 520], [844, 390], [480, 270], [1100, 1000], [768, 1024], [320, 568]]) {
     await page.setViewportSize({ width, height });
     const actions = await page.locator('.welcome-actions').boundingBox();
     const bottom = await page.locator('.welcome__bottom').boundingBox();
     expect(bottom.y, `${width} × ${height}`).toBeGreaterThan(actions.y + actions.height);
+    // Too short a window has no room for them.
+    await expect(page.locator('.welcome__stores')).toBeVisible({ visible: height > 400 });
+    const title = await page.locator('.welcome__wordmark').boundingBox();
+    expect(title.y, `Title at ${width} × ${height}`).toBeGreaterThanOrEqual(0);
   }
 });
 

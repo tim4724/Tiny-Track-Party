@@ -233,20 +233,30 @@ body:has(#lobby:not(.hidden)) :is(#scene,#lobby-diorama) {
   #boot-error .wordmark { display:none; }
   #boot-error { padding:1em; }
 }
-#welcome { position:relative; isolation:isolate; height:100%; overflow:hidden; background:white; font-size:var(--u); display:flex; align-items:center; }
+/* The title board is measured in its own em, so the white panel is always as
+   wide as the title needs and the photo takes the rest. A window taller than
+   16:9 grows the em, and with it the panel, to fill the extra height. */
+#welcome {
+  --pad:max(5em, var(--safe-x)); --stripe:calc(var(--pad) + 44em); --lean:11.52em;
+  position:relative; isolation:isolate; height:100%; overflow:hidden; background:white;
+  font-size:min(1.15vw, 1.77778vh);
+  display:grid; grid-template-rows:minmax(0,1fr) auto; padding-bottom:max(3.2em,var(--safe-y-b));
+}
 #welcome::before {
-  content:""; position:absolute; inset:0 0 0 36%; background:var(--photo) 46% center / cover;
-  clip-path:polygon(18% 0,100% 0,100% 100%,0 100%); z-index:-1;
+  content:""; position:absolute; inset:0 0 0 calc(var(--stripe) + 1.5em - var(--lean)); background:var(--photo) 46% center / cover;
+  clip-path:polygon(var(--lean) 0,100% 0,100% 100%,0 100%); z-index:-1;
 }
 #welcome::after {
   content:''; position:absolute; inset:0; z-index:-1;
   background:linear-gradient(90deg, #ffbdad 0 24%, white 24% 38%, var(--red) 38% 80%, white 80%);
-  width:2vw; left:46vw; transform-origin:top; transform:skewX(atan2(-11.52vw, 100vh));
+  width:2em; left:var(--stripe); transform-origin:top; transform:skewX(atan2(calc(-1 * var(--lean)), 100vh));
 }
-.welcome-copy { display:grid; justify-items:start; padding-left:max(5vw,var(--safe-x)); padding-bottom:2em; }
+/* Centred in what the badges and the footer leave, so the white above the
+   title matches the white below the buttons. */
+.welcome-copy { align-self:center; display:grid; justify-items:start; padding-left:var(--pad); }
 .welcome-players { margin:.94em 0 2.45em .35em; font-size:1.38em; font-weight:940; text-transform:uppercase; letter-spacing:.07em; transform:skewX(-7deg); color:var(--ink-2); }
 .welcome-players::before { content:''; display:inline-block; width:2em; height:1em; margin-right:.6em; background:linear-gradient(90deg,var(--red) 0 45%,transparent 45% 56%,var(--red) 56% 78%,transparent 78% 88%,var(--red) 88%); transform:skewX(-16deg); }
-.welcome__wordmark { width:35em; margin:0 0 1.12em -.35em; }
+.welcome__wordmark { width:39em; margin:0 0 1.12em -.35em; }
 .welcome-actions { display:flex; gap:1.1em; margin-left:.5em; }
 .welcome-actions .btn { font-size:1.89em; height:2.8em; padding:0 1.22em; border-radius:.57em; transform:skewX(-7deg); }
 .welcome-actions .btn:active { scale:.96; }
@@ -257,25 +267,25 @@ body:has(#lobby:not(.hidden)) :is(#scene,#lobby-diorama) {
 .stores a { display:block; }
 .stores img { display:block; height:var(--badge, 40px); width:auto; }
 .stores a:focus-visible { outline:var(--focus-ring); outline-offset:3px; border-radius:.5rem; }
-/* Wraps in a small window, clear of the red stripe. */
-.welcome__stores { flex-wrap:wrap; max-width:27vw; --badge:max(40px, 3.6em); gap:max(8px, .9em); }
-.welcome__bottom { position:absolute; left:5.5vw; bottom:max(3.2em,var(--safe-y-b)); display:grid; gap:1.6em; }
-.welcome__foot { display:flex; justify-content:flex-start; gap:1.38em; font-size:1.06em; font-weight:800; }
+/* Badges and links stop shrinking before they get hard to read or to hit, and
+   wrap clear of the stripe instead. */
+.welcome__bottom { padding-left:calc(var(--pad) + .5em); max-width:calc(var(--pad) + 32em); display:grid; gap:max(8px, 1.6em); }
+.welcome__stores { flex-wrap:wrap; --badge:max(40px, 3.6em); gap:max(8px, .9em); }
+.welcome__foot { display:flex; justify-content:flex-start; gap:.3em 1.3em; font-size:max(11px, 1.06em); font-weight:800; }
 .welcome__foot a { color:var(--ink-2); text-decoration:none; }
 .welcome__foot a:hover { text-decoration:underline; }
-/* The store badges keep their height, so a short window lifts the title clear. */
-@media (max-height:36rem) and (min-height:19.01rem) and (orientation:landscape) {
-  .welcome-copy { padding-bottom:7.5rem; }
-}
-@media (max-height:19rem) and (orientation:landscape) {
+@media (max-height:25rem) {
   .welcome__stores { display:none; }
 }
-@media (orientation:portrait) {
-  #welcome { align-items:flex-end; padding:0 0 max(12vh, 8em + 4rem); font-size:1.8vw; }
-  #welcome::before { inset:0 0 50%; clip-path:polygon(0 0,100% 0,100% 92%,0 100%); }
+/* Portrait and nearly square: the photo fills whatever the title, buttons and
+   links leave above them. The bottom edge clears the version badge. */
+@media (max-aspect-ratio:6/5) {
+  #welcome { font-size:min(2.1vw, 1.2vh); grid-template-rows:minmax(0,1fr) auto auto; padding-bottom:max(3.2em, 3.2rem, var(--safe-y-b)); }
+  #welcome::before { position:relative; inset:auto; clip-path:polygon(0 0,100% 0,100% 92%,0 100%); }
   #welcome::after { display:none; }
-  .welcome__foot { font-size:1.68em; }
-  .welcome__stores { max-width:none; }
+  .welcome-copy { margin:1em 0 4em; }
+  .welcome__bottom { max-width:none; padding-right:2em; }
+  .welcome__foot { font-size:max(12px, 1.5em); }
 }
 
 
