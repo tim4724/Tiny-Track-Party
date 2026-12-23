@@ -1,11 +1,9 @@
-import { carImage } from '../shared/pitPass.js';
+import { carImage, dressStill } from '../shared/carArt.js';
 
-export function setDriverArt(model) {
-  const box = document.getElementById('paused-car');
-  if (box.dataset.car !== String(model)) {
-    box.dataset.car = String(model);
-    box.replaceChildren(carImage(model));
-  }
+// The driver's own car in `box`; `look` is their { colorIndex, skinIndex }.
+export function showCar(box, model, look) {
+  const still = box.querySelector('.car-model');
+  if (still) dressStill(still, model, look); else box.replaceChildren(carImage(model, look));
 }
 
 // Small controller-UI helpers shared by the live phone (main.js) and the gallery

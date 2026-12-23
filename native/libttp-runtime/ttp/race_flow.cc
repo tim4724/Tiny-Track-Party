@@ -194,6 +194,7 @@ BuiltField buildField(const std::vector<Human>& humans, double seed, const Field
     e.name = h.name;
     e.colorIndex = h.colorIndex;
     e.carIndex = h.carIndex;
+    e.skinIndex = h.skinIndex;
     e.stats = carStatsAt(w.carStats, h.carIndex);
     e.ai = false;
     out.field.push_back(std::move(e));
@@ -242,6 +243,7 @@ BuiltField buildField(const std::vector<Human>& humans, double seed, const Field
     e.name = s.persona.name;
     e.colorIndex = s.colorIndex;
     e.carIndex = OptNum::Of(s.carIndex);
+    e.skinIndex = CPU_SKIN;
     e.stats = s.stats;
     e.ai = true;
     out.field.push_back(std::move(e));
@@ -295,6 +297,7 @@ std::vector<DemoEntry> buildDemoField(const std::vector<Human>& humans, const Fi
     e.carIndex = h.carIndex.has ? h.carIndex : OptNum::Of(h.colorIndex);
     e.name = h.name;
     e.colorIndex = h.colorIndex;
+    e.skinIndex = h.skinIndex;
     e.stats = carStatsAt(w.carStats, e.carIndex);
     e.player = true;
     field.push_back(std::move(e));
@@ -303,6 +306,7 @@ std::vector<DemoEntry> buildDemoField(const std::vector<Human>& humans, const Fi
     DemoEntry e;
     e.colorIndex = s.colorIndex;
     e.carIndex = OptNum::Of(s.carIndex);
+    e.skinIndex = CPU_SKIN;
     e.stats = s.stats;
     field.push_back(std::move(e));
   }
@@ -371,6 +375,7 @@ std::string demoSig(const std::vector<DemoEntry>& field, const std::string& trac
     // JS template-interpolates the raw value, so a null carIndex spells "null".
     out += field[i].carIndex.has ? js_number_to_string(field[i].carIndex.v) : "null";
     if (field[i].player) out += ":p";
+    if (field[i].skinIndex > 0) out += ":s" + std::to_string(field[i].skinIndex);
   }
   return out;
 }
@@ -577,6 +582,7 @@ LaunchResult launchRace(const LaunchInput& in) {
     c.name = p.name;
     c.cell = !p.ai;
     c.carIndex = p.carIndex;
+    c.skinIndex = p.skinIndex;
     e.cars.push_back(std::move(c));
   }
   out.effects.push_back(e);

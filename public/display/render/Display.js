@@ -652,7 +652,7 @@ export class Display {
   // between what crosses and what stays).
   _slots(roster) {
     return (roster || []).map((r) => ({
-      id: r.id, carIndex: r.carIndex ?? 0, color: r.color || '', player: r.player
+      id: r.id, carIndex: r.carIndex ?? 0, color: r.color || '', paint: r.paint, skin: r.skin, player: r.player
     }));
   }
 

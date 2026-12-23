@@ -1086,6 +1086,14 @@ target_link_libraries(carfootprint_check PRIVATE libttp_runtime ttp_strict_fp tt
 ttp_emscripten_cli(carfootprint_check)
 add_test(NAME carfootprint COMMAND carfootprint_check)
 
+# A car's paint and skin (ttp/car_paint.h) — header-inline for the same reason,
+# over every paint and skin of the cars that ship.
+add_executable(carpaint_check runtimetest/carpaint_check.cc)
+target_link_libraries(carpaint_check PRIVATE libttp_runtime ttp_strict_fp ttp_warnings)
+ttp_emscripten_cli(carpaint_check)
+add_test(NAME carpaint
+  COMMAND carpaint_check ${CMAKE_CURRENT_SOURCE_DIR}/../public/assets/toycar)
+
 # ---- Behavioural: the asset gallery's world ---------------------------------
 # NOT conformance evidence and no corpus — showcase_theme stages a scene that
 # has never existed in play, so there is no oracle to record against. What this

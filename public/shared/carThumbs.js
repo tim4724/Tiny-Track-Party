@@ -1,22 +1,23 @@
 // Controller picker. Renders baked by scripts/ui-pass/art.py use the same
-// starting angle for the high-resolution still and the 24-frame sheet.
+// starting angle for the high-resolution still and the 24-frame sheet, and both
+// wear the player's paint (carArt.js).
 // Only the selected car needs the sheet. Its first frame is held until
-// decoding completes, and reduced motion keeps the still throughout.
-import { assetUrl } from './assetUrl.js';
-
-const BASE = assetUrl('/assets/pit-pass/');
-
-const carStill = (model) => BASE + model + '.webp';
-const carSheet = (model) => BASE + model + '.strip.webp';
+// the sheet is painted, and reduced motion keeps the still throughout.
+import { carArt, dressStill, newStill } from './carArt.js';
 
 // Pack the turntable in rows to keep both image dimensions under 4096.
 const COLUMNS = 6, ROWS = 4;
 export const SPIN_FRAMES = COLUMNS * ROWS;
 const SPIN_FPS = 8; // 24 frames / 8 fps = 3s per full turn
-const positions = Array.from({ length: SPIN_FRAMES }, (_, i) => {
-  const column = i % COLUMNS, row = Math.floor(i / COLUMNS);
-  return `${column * 100 / (COLUMNS - 1)}% ${row * 100 / (ROWS - 1)}%`;
-});
+const FRAME_W = 625, FRAME_H = 485;
+const sheets = new WeakMap();   // overlay canvas -> its painted sheet
+function drawFrame(el, n) {
+  const g = el.getContext('2d');
+  g.clearRect(0, 0, FRAME_W, FRAME_H);
+  g.drawImage(sheets.get(el), (n % COLUMNS) * FRAME_W, Math.floor(n / COLUMNS) * FRAME_H, FRAME_W, FRAME_H,
+    0, 0, FRAME_W, FRAME_H);
+  el.dataset.frame = n;
+}
 
 function spinAllowed() {
   try {
@@ -26,7 +27,7 @@ function spinAllowed() {
 }
 
 // ---- shared spin clock ----------------------------------------------------
-// Every registered overlay element gets the SAME background-position each tick,
+// Every registered overlay element draws the SAME frame each tick,
 // so all spinning cars are perfectly synchronized regardless of when they were
 // added. Disconnected elements drop out automatically; the clock idles when none
 // remain. Each tick is timed for the next frame's boundary on the clock, and the
@@ -56,7 +57,7 @@ function _tick() {
   _frame = n % SPIN_FRAMES;
   for (const el of _spins) {
     if (!el.isConnected) { _spins.delete(el); continue; }
-    el.style.backgroundPosition = positions[_frame];
+    drawFrame(el, _frame);
   }
   _timer = _spins.size ? setTimeout(_tick, _start + ((n + 1) * 1000) / SPIN_FPS - t) : 0;
 }
@@ -65,7 +66,7 @@ function registerSpin(el) {
   if (!_spins.size) { _start = performance.now(); _frame = 0; }
   // Onto a running clock's angle at once: its next tick can be most of a spin
   // frame away, and the cut from the still has to land on the shared angle.
-  el.style.backgroundPosition = positions[_frame];
+  drawFrame(el, _frame);
   _spins.add(el);
   if (_active && !_timer) _timer = setTimeout(_tick, 1000 / SPIN_FPS);
 }
@@ -85,45 +86,42 @@ export function releaseSpin(box) {
 
 // Build a car thumbnail node showing the still hero, plus (in spin
 // mode) a synchronized turntable overlay that takes over once its sheet is
-// DECODED — so there's never a blank frame and the static hero never ghosts
+// PAINTED, so there's never a blank frame and the static hero never ghosts
 // behind the spin. The takeover is a cut, not a fade: frame 0 is the still, so
 // there is nothing to dissolve between, and holding both up at once composites
-// the car's translucent ground shadow twice and visibly darkens it. Waiting for
-// decode() rather than load is what makes the cut safe — a loaded image is not
-// yet a paintable one, and the fade used to be what covered that gap.
+// the car's translucent ground shadow twice and visibly darkens it.
 // The caller sizes it (the box is width:100% of its container).
-export function carThumbNode(model, { spin = false } = {}) {
+export function carThumbNode(model, look, { spin = false } = {}) {
   const box = document.createElement('div');
   box.className = 'carthumb';
 
-  const still = document.createElement('img');
-  still.className = 'carthumb__still';
-  still.alt = ''; still.draggable = false; still.decoding = 'async';
-  still.src = carStill(model);
-  box.appendChild(still);
-
+  box.appendChild(newStill('carthumb__still'));
   if (spin && spinAllowed()) {
-    const overlay = document.createElement('div');
+    const overlay = document.createElement('canvas');
     overlay.className = 'carthumb__spin';
-    overlay.style.backgroundSize = `${COLUMNS * 100}% ${ROWS * 100}%`;
+    overlay.width = FRAME_W; overlay.height = FRAME_H;
     box.appendChild(overlay);
-    const url = carSheet(model);
-    const pre = new Image();
-    const takeOver = () => {
-      if (!overlay.isConnected || overlay.dataset.spinOff) return;  // tile was replaced before load
-      overlay.style.backgroundImage = `url("${url}")`;
-      still.style.opacity = '0';                   // one flush: the cut has no frame showing both
-      registerSpin(overlay);
-    };
-    // Keep the still if the browser cannot decode the larger sheet.
-    pre.onload = async () => {
-      try { if (pre.decode) await pre.decode(); } catch { return; }
-      takeOver();
-    };
-    // Give the still priority on first paint.
-    const loadSheet = () => { if (!overlay.dataset.spinOff) pre.src = url; };
-    if (still.complete) loadSheet();
-    else { still.addEventListener('load', loadSheet, { once: true }); still.addEventListener('error', loadSheet, { once: true }); }
   }
+  dressCarThumb(box, model, look);
   return box;
+}
+
+// Paint a thumb, or paint it again: a turning car keeps its angle, and what is
+// up stays up until the new picture is ready.
+export function dressCarThumb(box, model, look) {
+  const key = [model, look.colorIndex, look.skinIndex].join('|');
+  if (box.dataset.look === key) return;
+  box.dataset.look = key;
+  dressStill(box.querySelector('.carthumb__still'), model, look);
+  const overlay = box.querySelector('.carthumb__spin');
+  if (!overlay) return;
+  carArt(model, look, '.strip').ready.then((sheet) => {
+    // tile replaced, or painted again, before the sheet was ready
+    if (!overlay.isConnected || overlay.dataset.spinOff || box.dataset.look !== key) return;
+    const turning = sheets.has(overlay);
+    sheets.set(overlay, sheet);
+    if (turning) { drawFrame(overlay, _frame); return; }
+    box.querySelector('.carthumb__still').style.opacity = '0';   // one flush: the cut has no frame showing both
+    registerSpin(overlay);
+  }, () => {});   // no sheet: the still stays
 }

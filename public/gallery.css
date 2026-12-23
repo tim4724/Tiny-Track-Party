@@ -228,6 +228,7 @@ body.stage-page {
   height: 100vh; padding-bottom: 0; overflow: hidden;
 }
 body.stage-page > header { position: static; }
+body.stage-page > .stage-note { margin: 0; padding: 6px 20px; font-size: 13px; opacity: 0.8; }
 section.stage {
   position: relative;
   flex: 1 1 auto;

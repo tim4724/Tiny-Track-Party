@@ -65,7 +65,9 @@ var MSG = {
   RETURN_TO_LOBBY: 'return_to_lobby', // "New game" — host only: abort the race back to the lobby
   PAUSE_GAME: 'pause_game',     // request a pause (any player, mid-countdown/race)
   RESUME_GAME: 'resume_game',   // request resume from the pause overlay
-  SET_CAR: 'set_car',           // {carIndex} — chosen car model in lobby (livery is auto-assigned)
+  SET_CAR: 'set_car',           // {carIndex} — chosen car model in lobby
+  SET_PAINT: 'set_paint',       // {colorIndex?, skinIndex?} — chosen colour and skin, locked as the car is; each is judged alone, and a
+                                //   colour another seat holds is refused (the default one is auto-assigned on join)
   SET_READY: 'set_ready',       // {ready} — non-host readiness toggle; gates the host's "Start race" button (START_GAME)
   SELECT_MODE: 'select_mode',   // {mode:'track'|'cup'|'random'|'tour', trackId?, cupId?, randomRaces?} — host's lobby pick: exact track (single race), a cup (4-race Grand Prix), random (a run of drawn tracks: randomRaces=0 endless, else that many races then a podium, default 4), or tour (the World Tour: one drawn track per cup, raced in cup order). EVERY accepted random/tour message deals a fresh draw, identical to the current pick or not — re-tapping the same tile re-rolls. 'track' remains part of the wire protocol. The phone picker shows cups and random modes.
   SERIES_NEXT: 'series_next',   // host only, during a series intermission — start the next race now (the display also auto-advances)
@@ -75,7 +77,7 @@ var MSG = {
 
   // Display -> all controllers: the retained room snapshot (relay set_state)
   LOBBY_UPDATE: 'lobby_update', // THE room snapshot. { roomState, hostPeerIndex, paused, soundOn, mode, cupId, trackId, randomRaces,
-                                //   players:[{peerIndex,name,colorIndex,carIndex,connected,ready,inRace}],
+                                //   players:[{peerIndex,name,colorIndex,carIndex,skinIndex,connected,ready,inRace}],
                                 //   standings:{over,total,hostPeerIndex,order:[…],series?,settled?}|null (playing/results;
                                 //   composed and RETAINED in C++ behind the room handle, so every shell puts the same board out).
                                 //   `settled` appears ONLY as true, and only on a cup's FINAL board, once the TV's podium reveal
@@ -95,9 +97,10 @@ var MSG = {
                                 //   on change, replayed to each (re)joiner right after `joined`. Car images load by id from the web host.
 
   // Display -> specific controller (transient — not room state)
-  CHOOSER: 'chooser',           // {rev, cars:[{id,name,stats}], colors:['#…'], tracks:[{id,name,cup,cupName,cupDifficulty,svg}]} — the
+  CHOOSER: 'chooser',           // {rev, cars:[{id,name,stats}], colors:['#…'], skins:['…'], tracks:[{id,name,cup,cupName,cupDifficulty,svg}]} — the
                                 //   picker content, static while the display runs, so it goes once per phone (the HELLO answer)
-                                //   instead of in every snapshot. rev is a digest of the three keys; the snapshot's chooserRev names it.
+                                //   instead of in every snapshot. rev is a digest of its keys; the snapshot's chooserRev names it.
+                                //   A display without `skins` takes no SET_PAINT, so the phone offers no paint page.
   ITEM: 'item',                 // {item} — lights the controller's ITEM button; sent on change + once on (re)connect (held-item is per-owner, so it stays OFF the shared room snapshot)
   PONG: 'pong',
 
@@ -278,8 +281,10 @@ var STEER = {
   DRIFT_START: 0
 };
 
-// Car livery palette, indexed by the dense color slot RoomFlow.lowestFreeSlot
-// hands out. Both sides resolve a player's colorIndex to the same hex.
+// Car livery palette, indexed by colorIndex: the slot RoomFlow.lowestFreeSlot
+// hands out on join, or the one the player picked (SET_PAINT). One seat a
+// colour. Both sides resolve a player's colorIndex to the same hex; the car's
+// own ramp in it is PAINTS in scripts/gen-colormap.mjs, in this order.
 var CAR_COLORS = [
   '#e6492d', // red
   '#f2b134', // amber
@@ -293,9 +298,9 @@ var CAR_COLORS = [
 
 // Car models (public/assets/toycar/, built by scripts/toy_cars.py in the Toy
 // Car Kit's construction), indexed by carIndex. The player picks one in
-// the lobby (SET_CAR); the display renders that model and tints it with the
-// player's CAR_COLORS livery. Car choice and colour are independent — two
-// players may drive the same model in different colours. CAR_MODELS / CAR_NAMES
+// the lobby (SET_CAR); the display renders that model painted in the player's
+// CAR_COLORS livery. Car choice and colour are independent — two players may
+// drive the same model in different colours. CAR_MODELS / CAR_NAMES
 // are parallel arrays (one source of truth shared by renderer + picker).
 var CAR_MODELS = [
   'vehicle-gt', 'vehicle-lemans', 'vehicle-stock', 'vehicle-jeep'
@@ -303,6 +308,17 @@ var CAR_MODELS = [
 var CAR_NAMES = [
   'Dash', 'Bolt', 'Carve', 'Rumble'
 ];
+// What a player may print on their paint, indexed by skinIndex; 0 is the car's
+// own livery. The shapes are ttp/car_paint.h's, in this order.
+var CAR_SKINS = [
+  'Original', 'Stripes', 'Two-tone', 'Checkers', 'Flames', 'Zigzag', 'Dots', 'Stars'
+];
+// The one skin printed in a colour rather than white: its ink over each of
+// CAR_COLORS (car_paint.h's flame_ink), for the car's flat pictures.
+var CAR_FLAMES = {
+  skin: 4,
+  inks: ['#ffb938', '#e6492d', '#ffb938', '#ffb938', '#ffb938', '#ffb938', '#e6492d', '#ffb938']
+};
 // Per-model handling stats, parallel to CAR_MODELS. The native engine reads a
 // resolved stats object per car; these are the source of truth the display feeds
 // in. accel/vmax/turn are MULTIPLIERS on the engine's benchmark; `mass` is
@@ -363,7 +379,7 @@ if (typeof module !== 'undefined' && module.exports) {
     MSG, FASTLANE_TYPES, ROOM_STATE,
     RELAY_URL, STUN_URL,
     MAX_PLAYERS, FIELD_SIZE, TOTAL_LAPS, COUNTDOWN_SECONDS, SCHEMATIC_EPS, STEER, LIVENESS, RANDOM_RACES,
-    CAR_COLORS, CAR_MODELS, CAR_NAMES,
+    CAR_COLORS, CAR_MODELS, CAR_NAMES, CAR_SKINS, CAR_FLAMES,
     CAR_STATS, carStats
   };
 }

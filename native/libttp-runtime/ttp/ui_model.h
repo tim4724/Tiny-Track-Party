@@ -157,6 +157,7 @@ struct RosterEntry {
   Id peerIndex;
   std::string name;
   double colorIndex = 0;
+  double skinIndex = 0;
   OptNum carIndex;         // null until the player picks a car
   bool connected = true;
   bool ready = false;
@@ -167,6 +168,7 @@ struct RosterEntry {
 struct Seat {
   std::string name;
   double colorIndex = 0;
+  double skinIndex = 0;
   OptNum carIndex;
   bool connected = true;
   bool host = false;
@@ -182,6 +184,7 @@ struct SeatCell {
   bool open = true;
   std::string name;
   double colorIndex = 0;
+  double skinIndex = 0;
   // The resolved car pick: carIndex falls back to the livery slot before the
   // player picks. modelIndex wraps it into the model roster for the thumbnail
   // and is JS `%`, so a negative pick stays negative — the shell's problem, not

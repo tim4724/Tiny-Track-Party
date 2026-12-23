@@ -250,6 +250,7 @@ extension GameCoordinator {
                             name: p["name"] as? String ?? "",
                             cell: false,
                             carIndex: (p["carIndex"] as? Double).map(Int.init),
+                            skinIndex: Int(p["skinIndex"] as? Double ?? 0),
                             player: p["player"] as? Bool ?? true)
         }
     }
@@ -334,7 +335,8 @@ extension GameCoordinator {
                 ["peerIndex": i + 1,
                  "name": row["name"] ?? "",
                  "colorIndex": row["colorIndex"] ?? i,
-                 "carIndex": row["carIndex"] ?? i]
+                 "carIndex": row["carIndex"] ?? i,
+                 "skinIndex": row["skinIndex"] ?? 0]
             }
         // THE PICK GOES ON FIRST, seats after — the same order the lobby
         // scenarios document. `applyPick` rides the null-sender road, which
@@ -357,7 +359,8 @@ extension GameCoordinator {
             // Match the guests' Ready badges when the tour returns to the lobby.
             _ = ttp_room_add_player(net.roomHandle, id.json, TTP.json(
                 ["name": p["name"] ?? "", "colorIndex": p["colorIndex"] ?? 0,
-                 "carIndex": p["carIndex"] ?? 0, "ready": index > 0]))
+                 "carIndex": p["carIndex"] ?? 0,
+                 "skinIndex": p["skinIndex"] ?? 0, "ready": index > 0]))
         }
         // THROUGH THE SAME WALK THE GAME CALLS. This used to build its own
         // launch payload inline, and that one shortcut is why fifteen race

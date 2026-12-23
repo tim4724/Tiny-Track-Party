@@ -64,6 +64,22 @@ export const SWATCHES = {
   tan:      [112, 96, 0xf2bf99, 0xf2be98, 0xc9825a],
 };
 
+// THE CARS' PAINTS, one per CAR_COLORS entry and in its order: [ramp top, ramp
+// bottom]. They stand in the FLAT halves of the second row's cells, which
+// no model samples (tests/car-paint.test.js holds that), so a car is repainted
+// by moving its paint corners to another column (ttp/car_paint.h).
+export const PAINTS = [
+  [0xff6a44, 0xbf3238], // red
+  [0xffd257, 0xf0962a], // amber
+  [0x55d18b, 0x148760], // green
+  [0x4bb8f5, 0x2263c4], // blue
+  [0xb57df2, 0x6536bd], // purple
+  [0xff8cc2, 0xcb3a8b], // pink
+  [0xffa552, 0xec5c26], // orange
+  [0x8ae6fc, 0x2a9fd6], // cyan
+];
+export const PAINT_ROW = 1; // of the four CELL_H rows
+
 // Imported for the table (gen-kit-atlas.mjs), it writes nothing.
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const rgb = (hex) => [hex >> 16 & 255, hex >> 8 & 255, hex & 255];
@@ -75,6 +91,14 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
       for (let x = 0; x < CELL_W; x++) px.set(x < CELL_W / 2 ? f : ramp, ((y0 + y) * SIZE + x0 + x) * 3);
     }
   }
+
+  PAINTS.forEach(([top, bottom], i) => {
+    const a = rgb(top), b = rgb(bottom);
+    for (let y = 0; y < CELL_H; y++) {
+      const ramp = a.map((c, k) => Math.round(c + (b[k] - c) * y / (CELL_H - 1)));
+      for (let x = 0; x < CELL_W / 2; x++) px.set(ramp, ((PAINT_ROW * CELL_H + y) * SIZE + i * CELL_W + x) * 3);
+    }
+  });
 
   // An 8-bit RGB PNG, every row unfiltered: the file is a few hundred bytes of
   // flat runs either way.

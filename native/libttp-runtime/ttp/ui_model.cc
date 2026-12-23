@@ -115,6 +115,7 @@ std::vector<Seat> rosterSeats(const std::vector<RosterEntry>& roster, const Id& 
     Seat s;
     s.name = p.name;
     s.colorIndex = p.colorIndex;
+    s.skinIndex = p.skinIndex;
     s.carIndex = p.carIndex;
     s.connected = p.connected;
     s.host = p.peerIndex == hostPeerIndex;
@@ -139,6 +140,7 @@ std::vector<SeatCell> seatGrid(const std::vector<Seat>& seats, int maxPlayers, i
     c.open = false;
     c.name = p.name;
     c.colorIndex = p.colorIndex;
+    c.skinIndex = p.skinIndex;
     // The car pick, or the livery slot before the player picks one.
     c.carIndex = p.carIndex.has ? p.carIndex.v : p.colorIndex;
     // JS `%`, which IS fmod: a negative pick stays negative rather than

@@ -1,6 +1,7 @@
 // Shared by the room and the gallery. Seat order, connectivity, host and
 // model selection all come from the UI model.
-import { carImage, trophyImage } from '../shared/pitPass.js';
+import { carImage } from '../shared/carArt.js';
+import { trophyImage } from '../shared/pitPass.js';
 import { starRow, starCount, lockGlyph, schematicSvg } from '../shared/trackPicker.js';
 import { trackSchematic } from './NativeSchematic.js';
 import { seatGrid } from './NativeUiModel.js';
@@ -38,7 +39,7 @@ function buildSeat(p) {
     seat.style.setProperty('--c', window.CAR_COLORS[p.colorIndex]);
     const status = p.host ? label('seat__host', 'Host') :
       p.ready ? label('seat__ready', 'Ready') : label('seat__picking', 'Choosing car');
-    seat.append(carImage(p.modelIndex), identity, status);
+    seat.append(carImage(p.modelIndex, p), identity, status);
   }
   return seat;
 }

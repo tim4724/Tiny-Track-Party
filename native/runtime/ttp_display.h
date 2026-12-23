@@ -358,7 +358,10 @@ TTP_ABI const char* ttp_display_spot_issue(double x, double z, double lo, double
  * the shell knows, since the sim's cars carry no livery and no display name:
  *
  *   [{"id": <scalar>, "name": "…", "carIndex": <n>, "color": "#rrggbb",
- *     "player": <bool, optional, default true>}, …]
+ *     "paint": <n>, "skin": <n>, "player": <bool, optional, default true>}, …]
+ *
+ * `paint` and `skin` are the seat's colorIndex and skinIndex, handed on as the
+ * race walk gave them (ttp/roster.h has what their absence means).
  *
  * The renderer bakes each car's model and livery into its slot here, so this is
  * what lets every later frame put each car back in ITS slot by identity rather

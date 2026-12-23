@@ -95,6 +95,7 @@ Value roster_rows(const Value& roster, const Value& inRace) {
     copyKey(row, p, "name");
     copyKey(row, p, "colorIndex");
     copyKey(row, p, "carIndex");
+    copyKey(row, p, "skinIndex");
     copyKey(row, p, "connected");
     row.set("ready", Value::Bool(truthy(p.find("ready"))));
     const Value* flag = (inRace.type == Value::ARR && i < inRace.arr.size())
@@ -151,7 +152,7 @@ Value lobby_snapshot(const Value& input, const Value& chooser) {
 }
 
 namespace {
-const char* const kChooserKeys[] = {"cars", "colors", "tracks"};
+const char* const kChooserKeys[] = {"cars", "colors", "skins", "tracks"};
 }  // namespace
 
 Value chooser_message(const Value& chooser, double rev) {
@@ -280,6 +281,7 @@ InboundRoute inbound_route(double from, const std::string& type) {
 MessageAction message_action(const std::string& type) {
   if (type == "hello") return MessageAction::HELLO;
   if (type == "set_car") return MessageAction::SET_CAR;
+  if (type == "set_paint") return MessageAction::SET_PAINT;
   if (type == "set_ready") return MessageAction::SET_READY;
   if (type == "select_mode") return MessageAction::SELECT_MODE;
   if (type == "ping") return MessageAction::PING;
@@ -296,6 +298,17 @@ bool set_car_decision(bool ready, RoomState state, bool inRace,
   const double idx = carIndex->num;
   if (!std::isfinite(idx) || std::trunc(idx) != idx) return false;
   return idx >= 0 && idx < carCount;
+}
+
+bool set_color_decision(bool ready, RoomState state, bool inRace, const Value* colorIndex,
+                        double colorCount, const std::vector<double>& taken) {
+  if (!set_car_decision(ready, state, inRace, colorIndex, colorCount)) return false;
+  return std::find(taken.begin(), taken.end(), colorIndex->num) == taken.end();
+}
+
+bool set_skin_decision(bool ready, RoomState state, bool inRace, const Value* skinIndex,
+                       double skinCount) {
+  return set_car_decision(ready, state, inRace, skinIndex, skinCount);
 }
 
 bool set_ready_decision(bool isHost, RoomState state, bool ready, bool current) {
@@ -431,6 +444,7 @@ const char* key(MessageAction a) {
   switch (a) {
     case MessageAction::HELLO: return "hello";
     case MessageAction::SET_CAR: return "set_car";
+    case MessageAction::SET_PAINT: return "set_paint";
     case MessageAction::SET_READY: return "set_ready";
     case MessageAction::SELECT_MODE: return "select_mode";
     case MessageAction::PING: return "ping";

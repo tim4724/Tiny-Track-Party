@@ -333,7 +333,7 @@ private fun ItemSlot(cell: GameState.CellHUD, state: GameState, art: SlotArt, k:
             // 89% of the box inside the border, upright on the leaning tile.
             val edge = (SLOT - 111.7f) / 2 * k
             inset(art.filled.insetX + edge, art.filled.insetY + edge) {
-                with(ItemIcon) { draw(rolling ?: item, state.boostAccent, cell.carIndex) }
+                with(ItemIcon) { draw(rolling ?: item, state.boostAccent, Tokens.car(cell.colorIndex).toArgb() and 0xFFFFFF) }
             }
         }
     }

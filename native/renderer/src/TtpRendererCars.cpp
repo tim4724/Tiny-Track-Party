@@ -3,6 +3,8 @@
 #include "TtpRendererImpl.h"
 #include "../generated/kit_atlas.h"
 
+#include "ttp/car_paint.h"
+
 #include <gltfio/TextureProvider.h>
 #include <utils/Log.h>
 
@@ -288,15 +290,38 @@ static std::string carAssetName(const std::vector<int32_t>& models, uint32_t c, 
     return "car-model" + std::to_string(model) + (ghost ? "-ghost.glb" : ".glb");
 }
 
+// Keyed by what is painted on what, never by the painted bytes, so a body the
+// pool or the mesh cache still holds is found without painting it again. A
+// decoded body with none parked is parsed anew (two seats may wear one paint),
+// and that does need the bytes.
+bool TtpRenderer::paintedCar(uint32_t c, const std::vector<uint8_t>& glb, uint64_t& key,
+        std::vector<uint8_t>& bytes) const {
+    const int paint = mTrack->carPaints.size() > c ? mTrack->carPaints[c] : -1;
+    const int skin = mTrack->carSkins.size() > c ? mTrack->carSkins[c] : 0;
+    if (paint < 0 && skin == 0) return false;
+    const uint64_t wear = (uint64_t) (paint + 2) * 64 + (uint64_t) (skin + 2);   // both start at -1
+    const uint64_t painted = (key ^ (wear * 0x9E3779B97F4A7C15ull)) | 1;          // 0 is "none"
+    const auto parked = mBodyPool.find(painted);
+    if (parked == mBodyPool.end() || parked->second.empty()) {
+        bytes = ttp::rt::paint_car_glb(glb.data(), glb.size(), paint, skin);
+        if (bytes.empty()) return false;   // no kit car (a gallery's own GLB): as it came
+    }
+    key = painted;
+    return true;
+}
+
 bool TtpRenderer::loadCarAsset(uint32_t index, const std::string& name,
-        const std::vector<uint8_t>& glb) {
+        const std::vector<uint8_t>& unpainted) {
     ensureAssetLoader();
     // ALREADY PARSED? The body a previous scene left parked is this model's, is
     // already uploaded, and needs no re-dressing (mBodyPool says why). Putting
     // its entities back in the scene is the whole of the reuse — everything
     // below this point runs identically for a fresh parse and a parked one,
     // because all of it reads the asset rather than the bytes.
-    const uint64_t modelKey = glbKey(name, glb);
+    const uint64_t shapeKey = glbKey(name, unpainted);   // the model's, whatever it wears
+    uint64_t modelKey = shapeKey;
+    std::vector<uint8_t> painted;
+    const std::vector<uint8_t>& glb = paintedCar(index, unpainted, modelKey, painted) ? painted : unpainted;
     const auto* meshes = glbMeshes(modelKey, glb);   // per-model mesh decode, memoised by key
     gltfio::FilamentAsset* asset = takeAsset(modelKey);
     if (!asset) {
@@ -442,13 +467,13 @@ bool TtpRenderer::loadCarAsset(uint32_t index, const std::string& name,
         // about this frame, so it is keyed by the model (eight cars share four)
         // and fitted once. A model whose bake fails is simply absent from the
         // store, stamps the default fit, and is retried on its next load.
-        const uint64_t key = mCarModelKey.size() > index ? mCarModelKey[index] : 0;
+        const uint64_t key = shapeKey;
         if (mCarShadowMaskOfSlot.size() <= index) {
             mCarShadowMaskOfSlot.resize(index + 1, 0);
         }
         mCarShadowMaskOfSlot[index] = key;
         if (key && !mCarShadowFits.count(key)) {
-            bakeCarFootprint(key, glb, asset, bb.min, bb.max);
+            bakeCarFootprint(key, unpainted, asset, bb.min, bb.max);
         }
     }
     // Tyre-contact width for the skid ribbons: min(0.24, max(0.06,
@@ -642,8 +667,7 @@ bool TtpRenderer::reroster(const std::vector<TtpRosterCar>& roster,
     }
     for (uint32_t c : redress) {
         if (c >= roster.size()) return false;
-        // Same model, new livery: only what WEARS it. The GLB body keeps its
-        // own paint — a livery is the box marker's (GLB-less slots) to show.
+        // Same body, new livery: only what WEARS it, a GLB-less slot's marker.
         if ((mCarAssets.size() <= c || !mCarAssets[c]) && !buildCarSlot(c)) return false;
     }
     pumpTextures();
@@ -661,11 +685,13 @@ void TtpRenderer::buildCarGhost(uint32_t c) {
     if (ghost == mAssets.end()) return;
     // Keyed by the GHOST's own bytes, not the body's: it is a different
     // container (the 50%-alpha clone), so it is a different model to the pool.
-    const uint64_t ghostKey = glbKey(ghost->first, ghost->second);
+    uint64_t ghostKey = glbKey(ghost->first, ghost->second);
+    std::vector<uint8_t> painted;
+    const std::vector<uint8_t>& glb = paintedCar(c, ghost->second, ghostKey, painted) ? painted : ghost->second;
     gltfio::FilamentAsset* ga = takeAsset(ghostKey);
     if (!ga) {
         ga = mAssetLoader->createAsset(
-                ghost->second.data(), (uint32_t) ghost->second.size());
+                glb.data(), (uint32_t) glb.size());
         if (!ga) return;
         registerAssetUris(ga);
         if (!mResourceLoader->loadResources(ga)) {

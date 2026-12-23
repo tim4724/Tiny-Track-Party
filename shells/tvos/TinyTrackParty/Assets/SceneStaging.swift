@@ -17,6 +17,8 @@ struct RosterSlot {
     let name: String
     let carIndex: Int
     let color: String
+    let paint: Int
+    let skin: Int
     /// A toy-car kit base name from `protocol.js`'s `CAR_MODELS`
     /// (`vehicle-gt`, `vehicle-lemans`, `vehicle-stock`, `vehicle-jeep`).
     let model: String
@@ -341,7 +343,8 @@ enum SceneStaging {
             // the JSON number 3 must not be re-encoded as the string "3". They
             // are two different players to `ttp::parse_scalar_id`.
             ["id": $0.id.numericOrString, "name": $0.name,
-             "carIndex": $0.carIndex, "color": $0.color, "player": $0.player] as [String: Any]
+             "carIndex": $0.carIndex, "color": $0.color,
+             "paint": $0.paint, "skin": $0.skin, "player": $0.player] as [String: Any]
         })
     }
 

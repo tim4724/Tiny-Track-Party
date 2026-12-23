@@ -35,7 +35,7 @@ await init();
 const { projectPosition } = await import(pathToFileURL(path.join(ROOT, 'public/display/NativeSchematic.js')).href);
 globalThis.__mapDots = { element, projectPosition, trackSchematic: schematic };
 const STUBS = {
-  'pitPass.js': 'export const carImage = () => globalThis.__mapDots.element();',
+  'carArt.js': 'export const carImage = () => globalThis.__mapDots.element();',
   'trackPicker.js': 'export const schematicSvg = () => globalThis.__mapDots.element();',
   'NativeSchematic.js': 'export const { projectPosition, trackSchematic } = globalThis.__mapDots;',
 };

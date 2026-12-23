@@ -70,13 +70,13 @@ test('a full grid transfers the chosen car and points to a new phone without lif
     const alex = await replacePhone(page, browser, 1, 'Alex', { storedCar: (model + 1) % 4 });
     await expect(alex.locator('#pause-overlay')).toBeVisible();
     const expected = await alex.evaluate(m => window.CAR_MODELS[m], model);
-    await expect(alex.locator('#paused-car img')).toHaveAttribute('src', new RegExp(expected + '\\.webp$'));
+    await expect(alex.locator('#paused-car .car-model')).toHaveAttribute('data-car', expected);
     await alex.click('#pause-continue');
     await expect(page.locator('#pause-overlay')).toBeHidden();
     await finishHumans(page);
     await inResults(page);
     await expect(alex.locator('.result-driver')).toHaveText('Alex');
-    await expect(alex.locator('#result-me img')).toHaveAttribute('src', new RegExp(expected + '\\.webp$'));
+    await expect(alex.locator('#result-me .car-model')).toHaveAttribute('data-car', expected);
     const place = await bob.locator('#result-place').innerText();
     await bob.context().close();
     await expect(page.locator('#results-title')).toHaveText('Standings', { timeout: 15000 });

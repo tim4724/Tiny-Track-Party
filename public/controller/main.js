@@ -17,7 +17,7 @@ import { buildCarPicker } from '../shared/carPicker.js';
 import { setCarSpinActive } from '../shared/carThumbs.js';
 import { buildModePicker } from '../shared/trackPicker.js';
 import { unpackSchematic } from '../shared/schematicCodec.js';
-import { setDriverArt, applyLatencyChip, renderReadyFoot, NEXT_RACE_NOTE } from './ui.js';
+import { showCar, applyLatencyChip, renderReadyFoot, NEXT_RACE_NOTE } from './ui.js';
 import { createWakeLock } from '../shared/wakeLock.js';
 // Sanitize a display name to the wire limit (trim + ≤16 chars). The cap is
 // shared with the display's own re-clamp of an incoming HELLO, so it lives in
@@ -26,12 +26,13 @@ import { createWakeLock } from '../shared/wakeLock.js';
 // launcher name keeps '' and falls back to the name screen.
 import { cleanName } from '../shared/names.js';
 import { inShell, shellName, canEditName, editName, leave, endSession, terminalReason, setBackMode, installBackHook, hapticBackend } from './launcher.js';
-import { storedName, saveName, storedMode, saveMode, storedCarIndex, saveCarIndex, storedInputMode, saveInputMode } from './prefs.js';
+import { storedName, saveName, storedMode, saveMode, storedCarIndex, saveCarIndex, storedPaint, savePaint, storedInputMode, saveInputMode } from './prefs.js';
 import { showConn, hideConn, linkCopy, initLinkStatus } from './linkStatus.js';
 import { initModals, onEnterLobby, closeAnyModal, anyModalOpen, closeTopModal, refreshSettingsState, refreshMotionState, openStarsPopup, openLeaveCupPopup, closeLeaveCupPopup } from './modals.js';
 import { initCloseButton, syncCloseButton } from './closeButton.js';
 import { initPauseMenu, setPauseOverlay, isPauseShown } from './pauseMenu.js';
 import { renderResultsBoard } from './resultsBoard.js';
+import { buildPaintPicker } from './paintPicker.js';
 import { initDriveSurface, startDriving, stopDriving, isDriving, setInputMode, setHeldItem, resetHeldItem } from './driveSurface.js';
 import { initRaceStats, resetRaceStats, noteJoined, noteRtt, noteLink, noteFastlane, noteRace } from './raceStats.js';
 import { initFeedback, syncFeedbackAsk, askOnLeaving, resetFeedback, feedbackOpen, closeFeedback } from './feedback.js';
@@ -107,6 +108,8 @@ const haptics = new Haptics(hapticBackend);
 const buzz = (name) => haptics.tick(name);
 
 let myColorIndex = null;
+let mySkinIndex = 0;
+let paintRestored = false;    // this seat has had the last visit's paint asked for
 let myCarIndex = 0;
 let myName = '';           // this player's name, shown at the top of the lobby
 let amHost = false;
@@ -121,6 +124,7 @@ let displayFrameRate = null; // the snapshot's frameRate {half, fullHz, halfHz},
 let trackCatalog = [];     // [{id,name,svg,cup,cupName,cupDifficulty}] — chooser.tracks
 let trackCatalogRaw = '';  // the packed chooser.tracks it was decoded from (skip re-decoding per push)
 let carCatalog = [];       // [{id,name,stats}] — chooser.cars
+let skinNames = null;         // chooser.skins; null from a display that cannot paint cars
 let colorPalette = (window.CAR_COLORS || []).slice(); // chooser.colors (bundled palette = pre-chooser fallback)
 const liveryOf = (i) => colorPalette[i] || '#888';
 let selectedMode = null;   // current pick {mode:'cup'|'random'|'tour', cupId?, randomRaces?} (host-controlled, echoed to all)
@@ -162,7 +166,7 @@ const wakeLock = createWakeLock();
 const latencyEl = el('latency');
 
 const net = new ControllerNet({
-  onJoined: () => { setStatus(''); hideConn(); wakeLock.enable(); noteJoined(); },
+  onJoined: () => { paintRestored = false; setStatus(''); hideConn(); wakeLock.enable(); noteJoined(); },
   onStatus: (state, info) => {
     noteLink(state, info);
     // Any status callback means the clean join→lobby path didn't carry us all the
@@ -382,6 +386,7 @@ function handleMessage(data) {
 function adoptChooser(data) {
   if (data.cars) carCatalog = data.cars;
   if (data.colors) colorPalette = data.colors;
+  if (data.skins) skinNames = data.skins;
   // Each track's svg rides as a packed base64 string (RDP + uint8); decode it
   // back to the { viewBox, d, start } the picker renders. An older display sends
   // the same catalogue on EVERY lobby push, so only re-decode when it changed.
@@ -423,6 +428,7 @@ function syncRoom(data) {
   // for the push that includes us instead of routing off a roster we're not in.
   if (!me) return;
   myColorIndex = me.colorIndex;
+  mySkinIndex = me.skinIndex ?? 0;
   if (me.carIndex != null) myCarIndex = me.carIndex;
   // NOT our name: the phone already holds it (the display only re-clamps it
   // with the same cleanName), and the first snapshot seats us under the
@@ -431,7 +437,7 @@ function syncRoom(data) {
   amReady = !!me.ready;
   // A rejoin inherits the live car even when this phone last drove another
   // model. Only the lobby and waiting seats can change it.
-  if (!amReady && (data.roomState === ROOM_STATE.LOBBY || me.inRace === false)) maybeRestoreCar();
+  if (!amReady && (data.roomState === ROOM_STATE.LOBBY || me.inRace === false)) { maybeRestoreCar(); maybeRestorePaint(); }
   applyLivery();
 
   const rs = data.roomState;
@@ -507,9 +513,13 @@ function myCarModel() {
   return carCatalog[myCarIndex]?.id ?? myCarIndex;
 }
 
+// How this phone's car is painted. A display with no skins to offer draws the
+// cars in their own colours, and so do the pictures here (shared/carArt.js).
+const myLook = () => (skinNames ? { colorIndex: myColorIndex, skinIndex: mySkinIndex } : {});
+
 function renderResults(data, roomState, trackId) {
   const meId = net.peerIndex;
-  renderResultsBoard(data, { model: myCarModel(), meId, hostPeerIndex, amHost, liveryOf, roomState });
+  renderResultsBoard(data, { model: myCarModel(), look: myLook(), meId, hostPeerIndex, amHost, liveryOf, roomState });
   if (data.over && roomState === ROOM_STATE.RESULTS) noteRace(data, { meId, trackId, carOf });
   syncFeedbackAsk(data, roomState, meId, feedbackCup());
 }
@@ -533,7 +543,7 @@ function applyLivery() {
   syncThemeColor();
   // The host can change while a guest has Settings open, including mid-race.
   el('tv-seg').style.setProperty('--host-color', liveryOf(hostPlayer()?.colorIndex));
-  setDriverArt(myCarModel());
+  showCar(el('paused-car'), myCarModel(), myLook());
 }
 
 // The display supplies the model catalogue. Only the selected car turns,
@@ -542,10 +552,25 @@ function renderLobby() {
   maybeAutoSelectMode();    // host: leave the display's plain diorama for the 3D preview right away
   el('me-name').textContent = myName || 'Racer';
   renderLobbyPage();
-  buildCarPicker({ gridEl: el('carpick'), selected: myCarIndex, onPick: chooseCar, canPick: !amReady, cars: carCatalog });
+  buildCarPicker({ gridEl: el('carpick'), selected: myCarIndex, onPick: chooseCar, canPick: !amReady, cars: carCatalog, look: myLook() });
+  renderPaint();
   renderModePicker();
   renderLobbyFoot();
 }
+
+// Beside the ready button on the car page, and gone while ready like the tiles'
+// own picks: the row is the waiting note's then.
+function renderPaint() {
+  const box = el('paintpick');
+  const open = !!skinNames && !amReady;
+  box.classList.toggle('hidden', !open);
+  if (!open) return;
+  buildPaintPicker(box, {
+    colors: colorPalette, skins: skinNames, colorIndex: myColorIndex, skinIndex: mySkinIndex,
+    taken: takenColors(), onColor: chooseColor, onSkin: chooseSkin
+  });
+}
+const takenColors = () => new Set(roster.filter((p) => p.peerIndex !== net.peerIndex).map((p) => p.colorIndex));
 
 function renderLobbyFoot() {
   if (!amReady || amHost || waitingForNextRace) clearLockedHint();
@@ -706,6 +731,25 @@ function chooseCar(i) {
   buzz('tap');
 }
 
+// Optimistic like the car; the display refuses a colour someone else got first.
+function chooseColor(i) {
+  if (amReady || i === myColorIndex) return;
+  myColorIndex = i;
+  sendPaint({ colorIndex: i });
+}
+function chooseSkin(i) {
+  if (amReady || i === mySkinIndex) return;
+  mySkinIndex = i;
+  sendPaint({ skinIndex: i });
+}
+function sendPaint(paint) {
+  savePaint(paint);
+  applyLivery();
+  renderLobby();
+  net.send(MSG.SET_PAINT, paint);
+  buzz('tap');
+}
+
 // A tap on the LOCKED strip — while ready the tiles are disabled with
 // pointer-events off (controller.css), so the tap lands here on the container.
 // Keep the hint through roster updates. Only another tap extends the timer.
@@ -740,6 +784,19 @@ function maybeRestoreCar() {
   if (!count || stored == null || stored < 0 || stored >= count || stored === myCarIndex) return;
   myCarIndex = stored;
   net.send(MSG.SET_CAR, { carIndex: stored });
+}
+
+// The paint too, once a seat: a colour that was taken then is somebody's, and
+// asking again on every push would repaint this player the moment it came free.
+function maybeRestorePaint() {
+  if (paintRestored || !skinNames) return;
+  paintRestored = true;
+  const { colorIndex, skinIndex } = storedPaint();
+  const paint = {};
+  if (Number.isInteger(colorIndex) && colorPalette[colorIndex] && colorIndex !== myColorIndex
+      && !takenColors().has(colorIndex)) paint.colorIndex = myColorIndex = colorIndex;
+  if (Number.isInteger(skinIndex) && skinNames[skinIndex] && skinIndex !== mySkinIndex) paint.skinIndex = mySkinIndex = skinIndex;
+  if (Object.keys(paint).length) net.send(MSG.SET_PAINT, paint);
 }
 
 // --- name screen ---

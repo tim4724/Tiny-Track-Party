@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="robots" content="noindex,nofollow">
+<title>Cars · Tiny Track Party</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="/gallery.css?v=__APP_V__">
+</head>
+<body class="stage-page">
+<script src="/gallery-nav.js?v=__APP_V__"></script>
+<header>
+  <div class="group"><span class="group__label">Show</span><div class="seg" id="sets"></div></div>
+  <div class="group"><span class="group__label">Car</span><select class="ctrl" id="car"></select></div>
+  <div class="group"><span class="group__label">Colour</span><div class="seg" id="colors"></div></div>
+  <div class="group"><span class="group__label">Skin</span><div class="seg" id="skins"></div></div>
+  <div class="group"><span class="group__label">View</span><div class="seg" id="views">
+    <button class="ctrl" data-view="behind">Behind</button>
+    <button class="ctrl" data-view="front">Front</button>
+    <button class="ctrl" data-view="side">Side</button>
+    <button class="ctrl" data-view="race">Race</button>
+  </div></div>
+</header>
+<p id="note" class="stage-note"></p>
+<section class="stage">
+  <iframe id="stage" title="The cars, parked or racing" src="/?scenario=garage&track=riptide&players=4"></iframe>
+</section>
+<script src="/shared/protocol.js?v=__APP_V__"></script>
+<script type="module" src="/gallery-cars.js"></script>
+</body>
+</html>

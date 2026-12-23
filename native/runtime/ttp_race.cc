@@ -118,6 +118,7 @@ std::vector<race::Human> humansOfEntries(const std::vector<rtui::RosterEntry>& e
     h.name = e.name;
     h.colorIndex = static_cast<int>(e.colorIndex);
     h.carIndex = e.carIndex;
+    h.skinIndex = static_cast<int>(e.skinIndex);
     out.push_back(std::move(h));
   }
   return out;
@@ -197,6 +198,7 @@ Value fieldVal(const race::FieldEntry& f) {
   v.set("name", Value::Str(f.name));
   v.set("colorIndex", Value::Num(f.colorIndex));
   v.set("carIndex", valOf(f.carIndex));
+  v.set("skinIndex", Value::Num(f.skinIndex));
   v.set("stats", f.stats);
   v.set("ai", Value::Bool(f.ai));
   return v;
@@ -221,6 +223,7 @@ Value demoVal(const race::DemoEntry& d) {
   v.set("name", Value::Str(d.name));
   v.set("colorIndex", Value::Num(d.colorIndex));
   v.set("carIndex", valOf(d.carIndex));
+  v.set("skinIndex", Value::Num(d.skinIndex));
   v.set("stats", d.stats);
   v.set("persona", personaVal(d.persona));
   v.set("player", Value::Bool(d.player));
@@ -233,6 +236,7 @@ Value carVal(const race::SceneCar& c) {
   v.set("name", Value::Str(c.name));
   v.set("cell", Value::Bool(c.cell));
   v.set("carIndex", valOf(c.carIndex));
+  v.set("skinIndex", Value::Num(c.skinIndex));
   return v;
 }
 template <typename T, typename F>

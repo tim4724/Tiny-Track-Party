@@ -3,6 +3,11 @@ package games.paperballoon.tinytrack
 import android.content.res.Resources
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
+import android.graphics.Canvas
+import android.graphics.Paint
+import android.graphics.PorterDuff
+import android.graphics.PorterDuffColorFilter
+import android.graphics.PorterDuffXfermode
 import android.os.Handler
 import android.os.Looper
 import android.os.Process
@@ -21,9 +26,13 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.FilterQuality
 import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.unit.Dp
 import java.util.concurrent.Executors
+
+/** A car as its driver dressed it: the kit model, `CAR_COLORS` index and `CAR_SKINS` index. */
+data class CarLook(val model: String, val paint: Int, val skin: Int)
 
 /**
  * The Pit Pass pictures, and the ONLY thing that decodes them. At file size they
@@ -65,12 +74,13 @@ object PitArt {
         GLYPH(1),
     }
 
-    data class Art(val kind: Kind, val path: String)
+    /** [look] is a car's alone: [path] then names its view, and its layers are put together. */
+    data class Art(val kind: Kind, val path: String, val look: CarLook? = null)
 
-    fun car(model: String) = Art(Kind.CAR, "$model.webp")
-    fun carSeat(model: String) = Art(Kind.CAR_SEAT, "$model.webp")
-    fun carRight(model: String) = Art(Kind.CAR_RIGHT, "$model-right.webp")
-    fun carRow(model: String) = Art(Kind.CAR_ROW, "$model.webp")
+    fun car(look: CarLook) = Art(Kind.CAR, look.model, look)
+    fun carSeat(look: CarLook) = Art(Kind.CAR_SEAT, look.model, look)
+    fun carRight(look: CarLook) = Art(Kind.CAR_RIGHT, "${look.model}-right", look)
+    fun carRow(look: CarLook) = Art(Kind.CAR_ROW, look.model, look)
     fun trackFeature(id: String) = Art(Kind.FEATURE, "tracks/$id.webp")
     fun trophyShelf(cup: String) = Art(Kind.TROPHY_SHELF, "tv/trophy-$cup.png")
     fun trophy(cup: String) = Art(Kind.TROPHY, "tv/trophy-$cup.png")
@@ -80,6 +90,7 @@ object PitArt {
     val wordmark = Art(Kind.WORDMARK, "")
 
     private lateinit var resources: Resources
+    private lateinit var flames: GameProtocol.Flames
     private val main = Handler(Looper.getMainLooper())
     private val pictures = HashMap<Art, MutableState<Bitmap?>>()
     private val decoder = Executors.newSingleThreadExecutor { work ->
@@ -90,6 +101,7 @@ object PitArt {
     }
 
     fun attach(resources: Resources) { this.resources = resources }
+    fun attach(flames: GameProtocol.Flames) { this.flames = flames }
 
     /**
      * The decoded picture, or null until it is. The first ask starts the decode,
@@ -113,7 +125,41 @@ object PitArt {
         pictures.keys.removeAll { it.kind in kinds }
     }
 
+    /** Forget the seat pictures of cars nobody in the lobby drives any more. */
+    fun keepSeats(looks: Collection<CarLook>) {
+        pictures.keys.removeAll { it.kind == Kind.CAR_SEAT && it.look !in looks }
+    }
+
     private fun decode(art: Art): Bitmap? {
+        val bitmap = if (art.look != null) paintedCar(art, art.look) else file(art, art.path)
+        if (bitmap == null) Log.w("PitArt", "no picture for $art")
+        // Drawn at a third of the decode and less, where a plain bilinear skips texels.
+        bitmap?.setHasMipMap(true)
+        return bitmap
+    }
+
+    /**
+     * `public/shared/carArt.js`'s compose: a car in white paint, times a layer
+     * holding the driver's colour where the skin's mask lets it through and white
+     * elsewhere. The flames' ink lies under the colour, wherever there is paint.
+     */
+    private fun paintedCar(art: Art, look: CarLook): Bitmap? {
+        val body = file(art, "${art.path}.${if (look.skin == 0) "own" else "body"}.webp") ?: return null
+        val tint = Bitmap.createBitmap(body.width, body.height, Bitmap.Config.ARGB_8888)
+        val layer = Canvas(tint)
+        layer.drawColor(android.graphics.Color.WHITE)
+        fun pour(mask: String, color: Int) = file(art, "${art.path}.$mask.webp")?.let {
+            layer.drawBitmap(it, 0f, 0f, Paint().apply { colorFilter = PorterDuffColorFilter(color, PorterDuff.Mode.SRC_IN) })
+        }
+        if (look.skin == flames.skin) pour("bare", flames.inks[look.paint])
+        pour(if (look.skin < 0) "bare" else look.skin.toString(), Tokens.car(look.paint).toArgb())
+        val out = body.copy(Bitmap.Config.ARGB_8888, true)
+        // PorterDuff's MULTIPLY is a plain product, alpha too: the white layer keeps the car's edge.
+        Canvas(out).drawBitmap(tint, 0f, 0f, Paint().apply { xfermode = PorterDuffXfermode(PorterDuff.Mode.MULTIPLY) })
+        return out
+    }
+
+    private fun file(art: Art, path: String): Bitmap? {
         val options = BitmapFactory.Options().apply {
             inSampleSize = art.kind.sample
             inPreferredConfig = art.kind.config
@@ -121,29 +167,29 @@ object PitArt {
         }
         var bitmap = try {
             if (art.kind == Kind.WORDMARK) BitmapFactory.decodeResource(resources, R.drawable.wordmark, options)
-            else resources.assets.open("pit-pass/${art.path}")
+            else resources.assets.open("pit-pass/$path")
                 .use { BitmapFactory.decodeStream(it, null, options) }
         } catch (_: java.io.IOException) {
             null
         }
-        if (bitmap == null) Log.w("PitArt", "no picture for $art")
         repeat(art.kind.halvings) {
             bitmap = bitmap?.let { Bitmap.createScaledBitmap(it, it.width / 2, it.height / 2, true) }
         }
-        // Drawn at a third of the decode and less, where a plain bilinear skips texels.
-        bitmap?.setHasMipMap(true)
         return bitmap
     }
 }
 
 /**
  * [art] whole and centred in the box (`object-fit: contain`), the photo filling
- * it; nothing until it is decoded. [tint] is for a mask, or a picture's silhouette.
+ * it; nothing until it is decoded. A car that is painted again keeps its last
+ * picture until the next is ready. [tint] is for a mask, or a picture's silhouette.
  */
 @Composable
 fun PitPicture(art: PitArt.Art, modifier: Modifier = Modifier, tint: Color? = null) {
     Box(modifier) {
-        val bitmap = PitArt.bitmap(art) ?: return@Box
+        val last = remember { arrayOfNulls<Bitmap>(1) }
+        val bitmap = PitArt.bitmap(art)?.also { last[0] = it }
+            ?: last[0].takeIf { art.look != null } ?: return@Box
         Image(
             bitmap = remember(bitmap) { bitmap.asImageBitmap() },
             contentDescription = null,

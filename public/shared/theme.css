@@ -476,10 +476,7 @@ body {
   object-fit: contain; display: block;
 }
 .carthumb__spin {
-  position: absolute; inset: 0;
-  background-repeat: no-repeat;
-  /* carThumbs.js sets the sheet size and the current frame. */
-  background-position: 0 0;
+  position: absolute; inset: 0; width: 100%; height: 100%;   /* carThumbs.js draws the current frame */
 }
 
 /* 5. Wordmark — ONE lockup (never a row of pills):

@@ -45,8 +45,11 @@ struct Roster {
 
 // Parse ttp_display_build's roster argument:
 //
-//   [{"id": <scalar>, "carIndex": <n>, "color": "#rrggbb", "player": <bool>}, …]
+//   [{"id": <scalar>, "carIndex": <n>, "color": "#rrggbb", "paint": <n>,
+//     "skin": <n>, "player": <bool>}, …]
 //
+// `paint` and `skin` are the body's (ttp/car_paint.h): without a paint the car
+// keeps the colours it was built in, without a skin its own livery.
 // `player` is optional and defaults to true; only the attract field's CPU fill
 // sets it false, because its ids are grid slots and say nothing about who is
 // driving.
@@ -65,10 +68,10 @@ Roster parseRoster(const char* json);
 //   - ok requires the SAME slots in the SAME order: slot identity is baked into
 //     the scene (cameras, HUD readback, held poses all go by slot), so an id
 //     list that changes (a race's join or leave, a reorder) is never a re-dress.
-//   - `remodel` — slots whose MODEL changed (carIndex): the slot's GLB and
-//     ghost are rebuilt, and its shadow re-points at the new model's fit
+//   - `remodel` — slots whose BODY changed (carIndex, paint, skin): the slot's
+//     GLB and ghost are rebuilt, and its shadow re-points at the model's fit
 //     (fitted on that model's first load, then kept by model across scenes).
-//   - `redress` — slots whose livery changed under the same model: only what
+//   - `redress` — slots whose livery changed on the same body: only what
 //     wears it (a GLB-less slot's box marker) is rebuilt.
 //   - `featured` — the lowest PLAYER slot that a car pick re-dressed or a
 //     joiner took over from the fill, or -1: the car the lobby's coverage

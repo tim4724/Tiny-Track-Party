@@ -304,6 +304,34 @@ html.app-offer-up body { background: var(--surface); }
 #lobby-back { order:-1; display:inline-flex; align-items:center; gap:.45em; min-width:5.7em; justify-content:center; }
 .back-glyph { width:.55em; height:.9em; fill:none; stroke:currentColor; stroke-width:2.6; }
 #ready-note { flex:1; min-width:0; text-align:center; text-wrap:balance; }
+/* The colours and the skin, along the car page's action row. */
+.paintpick { display:flex; align-items:center; gap:max(10px,1.8vw); align-self:stretch; min-width:0; }
+.lobby--race .paintpick { display:none; }
+.swatches { display:flex; align-self:stretch; }
+.swatch {
+  position:relative; width:min(4.7vw,11.4dvh,52px); padding:0; border:0; background:none; cursor:pointer;
+}
+/* The target is the row's full height; the disc is what shows. */
+.swatch::before {
+  content:''; position:absolute; inset:0; margin:auto; width:78%; aspect-ratio:1; border-radius:50%;
+  background:var(--c); transition:transform var(--press-up);
+}
+.swatch:is(:active,.held):enabled::before { transform:scale(.86); transition:none; }
+.swatch[aria-current]::before { box-shadow:0 0 0 max(2px,.24vw) var(--paper,#fff),0 0 0 max(4px,.56vw) var(--ink); }
+.swatch:disabled { cursor:default; }
+.swatch:disabled::before { opacity:.22; }
+.skinstep {
+  display:flex; align-items:center; align-self:stretch; background:white; border:var(--pp-border);
+  border-radius:var(--r-pill); color:var(--ink);
+}
+.skinstep__name { width:5.1em; text-align:center; font:900 1em/1 var(--font-display); }
+.skinstep__key { align-self:stretch; width:min(6vw,48px); border:0; background:none; color:inherit; cursor:pointer; }
+.skinstep__key::before {
+  content:''; display:block; width:.5em; height:.5em; margin:auto; transform:translateX(.12em) rotate(-135deg);
+  border-top:.16em solid; border-right:.16em solid;
+}
+.skinstep__key--next::before { transform:translateX(-.12em) rotate(45deg); }
+.skinstep__key:is(:active,.held) { opacity:.5; }
 #pick-summary {
   grid-column:2; display:flex; align-items:center; justify-content:center; gap:1.55vw; text-align:center;
   max-width:33vw; color:var(--ink-2); font:880 min(1.95vw,4.35dvh)/1.38 var(--font-display);
@@ -355,10 +383,7 @@ html.app-offer-up body { background: var(--surface); }
 .car-opt:disabled { pointer-events:none; }
 .car-opt:disabled:not([aria-current]) { opacity:.64; }
 .car-opt { justify-content:center; container-type:inline-size; gap:1dvh; padding:1.55dvh 1.25vw; }
-.car-opt:nth-child(1) { --wash:#d1f6e5; }
-.car-opt:nth-child(2) { --wash:#ffd5c8; }
-.car-opt:nth-child(3) { --wash:#d8e2ff; }
-.car-opt:nth-child(4) { --wash:#efdefb; }
+.car-opt { --wash:color-mix(in srgb,var(--car) 22%,white); }   /* every car here is painted --car */
 .car-opt::before, .mode-opt:not(.mode-opt--run)::before {
   content:''; position:absolute; inset:0 0 40%; z-index:-1;
   background:var(--wash,var(--sky)); clip-path:polygon(0 0,100% 0,100% 78%,0 100%);
@@ -689,7 +714,7 @@ body:has(#game:not(.hidden)) .latency { text-shadow:none; }
   align-items:center; justify-items:center; gap:1dvh 1vw;
 }
 .result-art { position:relative; grid-row:1/3; height:min(46dvh,23vw); width:100%; }
-.result-art img { position:absolute; inset:0; width:100%; height:100%; }
+.result-art .car-model { position:absolute; inset:0; width:100%; height:100%; }
 .cup-final .result-me--won { grid-template-rows:auto auto auto; }
 .cup-final .result-me--won .result-art { grid-row:1/4; }
 #cup-award {
@@ -1477,7 +1502,7 @@ body:has(#settings-overlay:not(.hidden), #motion-overlay:not(.hidden),
 #game.mode-buttons:has(#steer-left.held):has(#steer-right.held) .steerbtn { background:var(--brake-ink); color:#fff; }
 #game #pause-overlay { padding-left:max(46vw,var(--safe-left)); }
 #paused-car { position:absolute; left:7vw; width:33vw; }
-#paused-car img { width:100%; }
+#paused-car .car-model { width:100%; }
 #pause-overlay h2 { font-size:min(5.6vw,11dvh); font-weight:1000; }
 #pause-overlay .btn { font-size:clamp(14px,min(2.4vw,5.3dvh),26px); width:35vw; min-height:44px; padding:.72em .7em; }
 #pause-overlay { gap:2.6dvh; }

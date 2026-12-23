@@ -9,8 +9,9 @@ import { buildModePicker, renderStarsCard } from '../shared/trackPicker.js';
 import { TRACK_LIST } from '../shared/tracks.js';
 import { TRACK_SCHEMATICS } from '../shared/trackSchematics.js';
 import { packSchematic, unpackSchematic } from '../shared/schematicCodec.js';
-import { setDriverArt, applyLatencyChip, renderReadyFoot, renderMotionHelp, NEXT_RACE_NOTE } from './ui.js';
+import { showCar, applyLatencyChip, renderReadyFoot, renderMotionHelp, NEXT_RACE_NOTE } from './ui.js';
 import { renderResultsBoard } from './resultsBoard.js';
+import { buildPaintPicker } from './paintPicker.js';
 import { syncFeedbackAsk, askOnLeaving, openPane, markSent } from './feedback.js';
 import { noteFastlane, noteRtt, noteRace } from './raceStats.js';
 import { linkCopy, showConn } from './linkStatus.js';
@@ -63,7 +64,8 @@ export function runControllerScenario(opts) {
   // the car-picker tiles).
   const myColor = COLORS[color % COLORS.length];
   document.documentElement.style.setProperty('--car', myColor);
-  setDriverArt(color);
+  let look = { colorIndex: color, skinIndex: Math.max(0, parseInt(new URLSearchParams(location.search).get('skin'), 10) || 0) };
+  showCar(el('paused-car'), color, look);
 
   // Remember the model independently of the seat when toggling ready.
   let carSel = color % window.CAR_MODELS.length;
@@ -71,7 +73,17 @@ export function runControllerScenario(opts) {
     carSel = selected;
     buildCarPicker({
       gridEl: el('carpick'),
-      selected: carSel, canPick, onPick: (i) => renderCarPicker(i, canPick)
+      selected: carSel, canPick, look, onPick: (i) => renderCarPicker(i, canPick)
+    });
+    el('paintpick').classList.toggle('hidden', !canPick);
+    const wear = (paint) => {
+      look = { ...look, ...paint };
+      document.documentElement.style.setProperty('--car', COLORS[look.colorIndex]);
+      renderCarPicker(carSel, canPick);
+    };
+    buildPaintPicker(el('paintpick'), {
+      colors: COLORS, skins: window.CAR_SKINS, ...look, taken: new Set([(color + 1) % COLORS.length, (color + 2) % COLORS.length]),
+      onColor: (i) => wear({ colorIndex: i }), onSkin: (i) => wear({ skinIndex: i })
     });
   }
 
@@ -175,7 +187,7 @@ export function runControllerScenario(opts) {
     renderResultsBoard(board,
       // The room state the board rides in on: an `over` board here is the TV's
       // landed one, so the footer's controls show (resultsBoard.js renderFoot).
-      { model: carSel, meId: ME, hostPeerIndex: ME, amHost: true, liveryOf: (i) => COLORS[i] || '#888', roomState }
+      { model: carSel, look, meId: ME, hostPeerIndex: ME, amHost: true, liveryOf: (i) => COLORS[i] || '#888', roomState }
     );
     // The cup's one question rides the same board, as it does live (main.js).
     syncFeedbackAsk(board, roomState, ME, { car: 'Carve', cupId: 'beach', cupName: series && series.cupName, region: 'fra' });

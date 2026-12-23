@@ -123,6 +123,10 @@ struct CpuSeat {
   Value stats = Value::Null();
 };
 
+// The skin a CPU's car wears: none (car_paint.h kSkinBare), so a printed car on
+// the track is a player's. A player who never picked wears the car's own (0).
+inline constexpr int CPU_SKIN = -1;
+
 // One grid entry. `carIndex` keeps JS null distinct from 0 (a player who never
 // picked drives car 0 but is not the same input as one who picked it).
 struct FieldEntry {
@@ -130,6 +134,7 @@ struct FieldEntry {
   std::string name;
   int colorIndex = 0;
   OptNum carIndex;
+  int skinIndex = 0;
   Value stats = Value::Null();
   bool ai = false;
 };
@@ -170,6 +175,7 @@ struct SceneCar {
   std::string name;
   bool cell = false;
   OptNum carIndex;
+  int skinIndex = 0;
 };
 
 // ---- an effect ---------------------------------------------------------------
@@ -256,6 +262,7 @@ struct Human {
   std::string name;
   int colorIndex = 0;
   OptNum carIndex;
+  int skinIndex = 0;
 };
 
 // CPU seats that top a human roster up to fieldSize. Each gets the lowest free
@@ -301,6 +308,7 @@ struct DemoEntry {
   std::string name;
   int colorIndex = 0;
   OptNum carIndex;
+  int skinIndex = 0;
   Value stats = Value::Null();
   Persona persona;
   bool player = false;

@@ -209,29 +209,26 @@ test('the selected car turns through 24 complete frames and returns to its still
   await page.goto('/controller/index.html?scenario=lobby-host&color=0');
   const spin = page.locator('.car-opt--mine .carthumb__spin');
   await expect(spin).toHaveCount(1);
-  await expect(spin).toHaveCSS('background-image', /\.strip\.webp/);
-  const sheet = await spin.evaluate(async el => {
+  await expect(spin).toHaveAttribute('data-frame', '0');
+  const sheet = await page.evaluate(async () => {
     const img = new Image();
-    img.src = getComputedStyle(el).backgroundImage.slice(5, -2);
+    img.src = '/assets/pit-pass/' + window.CAR_MODELS[0] + '.strip.own.webp';
     await img.decode();
-    return [img.naturalWidth, img.naturalHeight, el.style.backgroundSize];
+    return [img.naturalWidth, img.naturalHeight];
   });
-  expect(sheet).toEqual([6 * 625, 4 * 485, '600% 400%']);
+  expect(sheet).toEqual([6 * 625, 4 * 485]);
   await page.clock.runFor(10);
   for (let frame = 0; frame <= 24; frame++) {
-    const [x, y] = await spin.evaluate(el => el.style.backgroundPosition.split(' ').map(parseFloat));
-    expect(x).toBeCloseTo((frame % 6) * 100 / 5, 2);
-    expect(y).toBeCloseTo(Math.floor(frame % 24 / 6) * 100 / 3, 2);
+    expect(await spin.getAttribute('data-frame')).toBe(String(frame % 24));
     await page.clock.runFor(125);
   }
 
   // A new selection starts its own turn, even mid-frame on the old clock.
   await page.clock.runFor(50);
   await page.locator('.car-opt').nth(1).evaluate(el => el.click());
-  await expect(spin).toHaveCSS('background-image', /\.strip\.webp/);
-  await expect(spin).toHaveCSS('background-position', '0% 0%');
+  await expect(spin).toHaveAttribute('data-frame', '0');
   await page.clock.runFor(125);
-  await expect(spin).toHaveCSS('background-position', '20% 0%');
+  await expect(spin).toHaveAttribute('data-frame', '1');
 });
 
 test('picking a car re-dresses its tile, and only the render it replaces fades', async ({ page }) => {
@@ -314,4 +311,25 @@ test('picking a car re-dresses its tile, and only the render it replaces fades',
   await page.waitForTimeout(200);
   await expect(page.locator('#carpick .carthumb')).toHaveCount(4);
   expect(await page.evaluate(() => window.__adds), 'a repick must not touch the grid').toBe(0);
+});
+
+test('a colour and a skin dress every car at once, and a taken colour is not on offer', async ({ page }) => {
+  await page.setViewportSize({ width: 844, height: 390 });
+  await page.goto('/controller/index.html?scenario=lobby-host&color=0');
+  const painted = (paint) => expect(page.locator('#carpick .carthumb__still[data-painted$="' + paint + '"]')).toHaveCount(4);
+  await painted('|0|0');
+  const swatches = page.locator('#paintpick .swatch');
+  await expect(swatches).toHaveCount(8);
+  await expect(swatches.nth(1)).toBeDisabled();   // the next player's
+  await swatches.nth(4).click();
+  await expect(swatches.nth(4)).toHaveAttribute('aria-current', 'true');
+  await painted('|4|0');
+  await page.locator('#paintpick').getByLabel('Next skin').click();
+  await expect(page.locator('#paintpick .skinstep__name')).toHaveText('Stripes');
+  await painted('|4|1');
+  const inside = await page.locator('#paintpick').evaluate((el) => [...el.querySelectorAll('button')].every((b) => {
+    const r = b.getBoundingClientRect();
+    return r.left >= 0 && r.right <= innerWidth && r.bottom <= innerHeight;
+  }));
+  expect(inside, 'the whole row is on the glass').toBe(true);
 });

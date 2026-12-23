@@ -28,7 +28,7 @@ test('every track and cup has its own miniature', async () => {
 });
 
 test('Pit Pass covers the car and cup catalogues', async () => {
-  const { CAR_MODELS } = require('../public/shared/protocol.js');
+  const { CAR_MODELS, CAR_SKINS } = require('../public/shared/protocol.js');
   const { CUPS } = await import('../public/shared/tracks.js');
   const { trophyUrl } = await import('../public/shared/pitPass.js');
   const art = path.join(__dirname, '../public/assets/pit-pass');
@@ -36,7 +36,10 @@ test('Pit Pass covers the car and cup catalogues', async () => {
     assert.equal(fs.readFileSync(file).toString('ascii', 8, 12), 'WEBP', file);
   }
   for (const id of CAR_MODELS) {
-    for (const suffix of ['', '-right', '.strip']) checkWebp(path.join(art, id + suffix + '.webp'));
+    // The layers a car is painted from (shared/carArt.js): two bodies, and a mask a skin.
+    for (const view of ['', '-right', '.strip']) {
+      for (const layer of ['own', 'body', 'bare', ...CAR_SKINS.keys()]) checkWebp(path.join(art, id + view + '.' + layer + '.webp'));
+    }
   }
   for (const { id } of CUPS) {
     // The phone avoids loading the full track catalogue. Check its compact

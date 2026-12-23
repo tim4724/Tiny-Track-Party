@@ -2836,6 +2836,11 @@ private:
     // reroster(). Each reads the roster fields off mTrack and assumes the
     // per-car containers are already sized to the field.
     bool buildCarSlot(uint32_t c);   // GLB via loadCarAsset, else box marker
+    // Slot `c`'s model as it is painted (ttp/car_paint.h): `key` in is the
+    // model's own glbKey, out the painted body's. `bytes` is filled only when
+    // there is a paint and nothing parked or decoded under that key already.
+    bool paintedCar(uint32_t c, const std::vector<uint8_t>& glb, uint64_t& key,
+            std::vector<uint8_t>& bytes) const;
     void buildCarGhost(uint32_t c);                      // 50%-alpha occlusion twin (+ decode pump)
     void destroyCarSlot(uint32_t c);                     // the inverse of the two above
     void dropAsset(filament::gltfio::FilamentAsset*& a);
@@ -2947,9 +2952,8 @@ private:
     // A vector per key, because two slots wearing one model need two ASSETS —
     // each carries its own entities and transforms.
     //
-    // Safe to reuse without re-dressing, and that is reroster's finding rather
-    // than an assumption: a livery change touches no GLB at all ("the GLB body
-    // keeps its own paint"), so a body is a pure function of its model bytes.
+    // Safe to reuse without re-dressing: a body is a pure function of its key,
+    // which is the model's and its paint's (paintedCar).
     std::unordered_map<uint64_t, std::vector<filament::gltfio::FilamentAsset*>> mBodyPool;
 
     // How many parked bodies to hold. Eight slots over four car models plus the

@@ -59,7 +59,7 @@ test('a cup chains through all 4 races to the podium (host advancing early)', as
   // The host chooses a different model from their livery default.
   await alice.locator('.car-opt').nth(3).click();
   await expect(page.locator('.seat', { hasText: 'Alice' }).locator('.car-model'))
-    .toHaveAttribute('src', /vehicle-jeep\.webp$/);
+    .toHaveAttribute('data-car', 'vehicle-jeep');
 
   // Fresh host storage → the Beach Cup is auto-picked (cup mode, race 1 resolved).
   await page.waitForFunction(() => window.__net.mode === 'cup' && window.__net.trackId != null, null, { timeout: 10000 });
@@ -161,8 +161,8 @@ test('a cup chains through all 4 races to the podium (host advancing early)', as
   }
 
   await expect(page.locator('#results-list li', { hasText: 'Alice' }).locator('.car-model'))
-    .toHaveAttribute('src', /vehicle-jeep(-right)?\.webp$/);
-  await expect(alice.locator('#result-me .car-model')).toHaveAttribute('src', /vehicle-jeep\.webp$/);
+    .toHaveAttribute('data-car', 'vehicle-jeep');
+  await expect(alice.locator('#result-me .car-model')).toHaveAttribute('data-car', 'vehicle-jeep');
   // Unlike an intermission there is no next track to prepare. The opaque
   // podium must still stop drawing the hidden race.
   await page.waitForFunction(() => !window.__scene.isRunning());

@@ -495,13 +495,21 @@ void addPeerWalk(RoomFlow* flow, const PeerId& id, double nowMs, Value& effects)
     if (const Value* c = p.find("colorIndex"))
       if (c->type == Value::NUM) used.push_back(c->num);
   const int colorIndex = lowest_free_slot(used, protocol::MAX_PLAYERS);
-  const ns::AddPeerPlan plan = ns::add_peer_plan(
+  ns::AddPeerPlan plan = ns::add_peer_plan(
       flow->has(id), static_cast<double>(flow->size()), protocol::MAX_PLAYERS, colorIndex);
   if (plan.hasSeat) {
+    // The number follows the colour, and a seat that took another colour kept
+    // its name: no second "Player 1".
+    const auto named = [&](const std::string& name) {
+      for (const Value& p : roster.arr) if (json::str_field(p, "name") == name) return true;
+      return false;
+    };
+    while (named(ns::seat_name(plan.seat))) plan.seat.nameArg++;
     std::vector<std::pair<std::string, Value>> fields;
     fields.emplace_back("name", Value::Str(ns::seat_name(plan.seat)));
     fields.emplace_back("colorIndex", Value::Num(plan.seat.colorIndex));
     fields.emplace_back("carIndex", Value::Num(plan.seat.carIndex));
+    fields.emplace_back("skinIndex", Value::Num(0));
     fields.emplace_back("ready", Value::Bool(plan.seat.ready));
     flow->addPlayer(id, fields);  // emits rosterchange -> the shell announces
   }
@@ -1309,6 +1317,25 @@ const char* ttp_net_on_peer_message_json(int roomHandle, int sessionHandle,
         flow->setField(from, "carIndex", *carIndex);
         pushOp(effects, "announce");
       }
+      break;
+    }
+    case ns::MessageAction::SET_PAINT: {
+      const ttp::Player* p = flow->get(from);
+      if (!p) break;
+      Game* g = ttp_session_engine(sessionHandle);
+      const bool ready = json::truthy(fieldOf(p, "ready")), inRace = g && g->hasCar(from);
+      std::vector<double> taken;
+      for (const Value& o : flow->listValue().arr)
+        if (peerIdOf(o.find("peerIndex")) != from) taken.push_back(json::num_field(o, "colorIndex"));
+      const Value* color = mfind(msg, "colorIndex");
+      const Value* skin = mfind(msg, "skinIndex");
+      const bool colorOk = ns::set_color_decision(ready, roomState, inRace, color,
+          static_cast<double>(protocol::CAR_COLORS.size()), taken);
+      const bool skinOk = ns::set_skin_decision(ready, roomState, inRace, skin,
+          static_cast<double>(protocol::CAR_SKINS.size()));
+      if (colorOk) flow->setField(from, "colorIndex", *color);
+      if (skinOk) flow->setField(from, "skinIndex", *skin);
+      if (colorOk || skinOk) pushOp(effects, "announce");
       break;
     }
     case ns::MessageAction::SET_READY: {

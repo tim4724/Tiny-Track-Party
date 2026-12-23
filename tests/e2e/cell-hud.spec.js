@@ -46,7 +46,7 @@ test('solo rejoin keeps the shared buttons above the code', async ({ page }) => 
 
 test('three drivers share positions in the unused quadrant and keep item slots clear', async ({ page }) => {
   await page.goto('/?scenario=racing&track=ribbon&players=3');
-  await expect(page.locator('.race-spare .standings img')).toHaveCount(3);
+  await expect(page.locator('.race-spare .standings .car-model')).toHaveCount(3);
   await expect(page.locator('.race-spare .track-map')).toBeVisible();
   await expect(page.locator('.race-spare strong')).toHaveText('Ribbon');
   const metrics = await page.evaluate(() => {
@@ -75,7 +75,7 @@ test('three drivers share positions in the unused quadrant and keep item slots c
   await expect(spare.locator('.standings > div')).toHaveCount(3);
   expect(await spare.evaluate(panel => {
     const bounds = panel.getBoundingClientRect();
-    return [...panel.querySelectorAll('.standings, .standings img, .track-map')].every(el => {
+    return [...panel.querySelectorAll('.standings, .standings .car-model, .track-map')].every(el => {
       const box = el.getBoundingClientRect();
       return box.top >= bounds.top && box.bottom <= bounds.bottom;
     });
@@ -138,7 +138,7 @@ test('two-player HUD stays inside the cameras with the shared controls in one up
   await page.goto('/?scenario=racing&track=powder&players=2');
   await page.waitForFunction(() => window.__scene?.cars.size && window.__scene.sceneBuilt());
   await expect(page.locator('.cell-rank:visible')).toHaveCount(2);
-  await expect(page.locator('.cell-rank img, .race-spare .track-map')).toHaveCount(0);
+  await expect(page.locator('.cell-rank .car-model, .race-spare .track-map')).toHaveCount(0);
   await expect(page.locator('.cell-rank__lap')).toHaveText([/Lap/, /Lap/]);
   const views = await page.evaluate(() => {
     const scene = window.__scene;

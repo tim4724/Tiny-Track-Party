@@ -90,7 +90,7 @@ Value roster_rows(const Value& roster, const Value& inRace);
 // caller emits everything else with.
 Value lobby_snapshot(const Value& input, const Value& chooser);
 
-// The chooser's static keys — cars, colors, tracks — as the CHOOSER message a
+// The chooser's static keys — cars, colors, skins, tracks — as the CHOOSER message a
 // phone is sent in answer to its HELLO, stamped with `rev`. Absent keys stay
 // absent, as everywhere in the snapshot.
 Value chooser_message(const Value& chooser, double rev);
@@ -188,8 +188,8 @@ bool norm_index(const Value* v, double* out);
 // ---- seats ------------------------------------------------------------------
 
 // What a brand-new seat starts as. The car model defaults to the LIVERY slot so
-// everyone starts on a distinct car; the player can change it in the lobby
-// (SET_CAR), while the colour stays fixed for the room's life. The name is a KEY
+// everyone starts on a distinct car; the player can change both in the lobby
+// (SET_CAR, SET_PAINT). The name is a KEY
 // plus its number — 'Player 3' is copy, and copy belongs in the shell.
 struct SeatDefaults {
   const char* nameKey = "player_n";
@@ -248,11 +248,11 @@ InboundRoute inbound_route(double from, const std::string& type);
 
 // The routing table for a peer's message. Everything this layer does not name is
 // the game layer's (GAME — START_GAME, RETURN_TO_LOBBY, controls...).
-enum class MessageAction { HELLO, SET_CAR, SET_READY, SELECT_MODE, PING, GAME };
+enum class MessageAction { HELLO, SET_CAR, SET_PAINT, SET_READY, SELECT_MODE, PING, GAME };
 MessageAction message_action(const std::string& type);
 
-// SET_CAR — the lobby car-model pick. Car and colour are independent and
-// duplicates are allowed, so there is no uniqueness check; four conjoined rules
+// SET_CAR — the lobby car-model pick. Car and colour are independent and two
+// seats may share a model, so there is no uniqueness check; four conjoined rules
 // instead, and each one earns its place:
 //   * a READY seat is locked, because ready survives race -> lobby and the pick
 //     behind a standing ready flag must not shift (un-ready first);
@@ -265,6 +265,15 @@ MessageAction message_action(const std::string& type);
 //     them.
 bool set_car_decision(bool ready, RoomState state, bool inRace,
                       const Value* carIndex, double carCount);
+
+// SET_PAINT — the colour and the skin, locked exactly as the car is and each
+// judged alone, so a phone restoring a colour somebody took still gets its
+// skin. A COLOUR is one seat's: it names the player on every screen. `taken`
+// are the other seats', a dropped one's included, since it may come back.
+bool set_color_decision(bool ready, RoomState state, bool inRace, const Value* colorIndex,
+                        double colorCount, const std::vector<double>& taken);
+bool set_skin_decision(bool ready, RoomState state, bool inRace, const Value* skinIndex,
+                       double skinCount);
 
 // SET_READY — the non-host readiness toggle. The host starts the race instead of
 // readying up, so their own toggle is refused; readiness is a lobby concept; and

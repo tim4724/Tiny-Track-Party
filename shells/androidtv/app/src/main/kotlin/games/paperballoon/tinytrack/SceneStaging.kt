@@ -23,6 +23,8 @@ data class RosterSlot(
     val name: String,
     val carIndex: Int,
     val color: String,
+    val paint: Int,
+    val skin: Int,
     /** A toy-car kit base name from `protocol.js`'s `CAR_MODELS`. */
     val model: String,
     val player: Boolean,
@@ -334,6 +336,8 @@ object SceneStaging {
                     .put("name", car.name)
                     .put("carIndex", car.carIndex)
                     .put("color", car.color)
+                    .put("paint", car.paint)
+                    .put("skin", car.skin)
                     .put("player", car.player)
             )
         }

@@ -57,7 +57,7 @@ export class LobbyDemo {
     return ensureSim().then(() => {
       if (epoch !== this._epoch) return;
       this.engine = this._buildEngine();
-      for (const p of field) this.scene.addCar(p.id, p.colorIndex, p.name, { cell: false, carIndex: p.carIndex, player: p.player });
+      for (const p of field) this.scene.addCar(p.id, p.colorIndex, p.name, { cell: false, carIndex: p.carIndex, skinIndex: p.skinIndex, player: p.player });
       this.scene.bindSession(this.engine.h); // the renderer draws this session's cars
       this.active = true;
     }).catch((e) => console.warn('[LobbyDemo] native sim unavailable — no attract race', e));
@@ -92,13 +92,13 @@ export class LobbyDemo {
   // until the next restart (a track switch): the native ABI has no re-stat hook,
   // and re-seating the car in a fresh session would pop the whole field back to
   // the grid, which is the visible cost the attract loop is avoiding.
-  swapCar(id, { colorIndex, carIndex, name, stats, player }) {
+  swapCar(id, { colorIndex, carIndex, skinIndex, name, stats, player }) {
     if (!this.engine || !this.engine.hasCar(id)) return;
     const rec = this.field.find((p) => p.id === id); // keep our field record current for that later rebuild
-    if (rec) Object.assign(rec, { colorIndex, carIndex, name, stats, player });
+    if (rec) Object.assign(rec, { colorIndex, carIndex, skinIndex, name, stats, player });
     // In place, NOT removeCar + addCar: re-adding would move the car to the end
     // of the roster, and a reordered roster is a full build (slot identity).
-    this.scene.updateCar(id, { colorIndex, carIndex, name, player });
+    this.scene.updateCar(id, { colorIndex, carIndex, skinIndex, name, player });
   }
 
   // The leader's display lap. 0 while the attract race is down, including the

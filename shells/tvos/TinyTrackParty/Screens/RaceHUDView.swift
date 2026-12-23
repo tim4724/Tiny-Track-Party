@@ -109,7 +109,7 @@ private struct CellChrome: View {
                     .offset(x: 11.9, y: 11.9)
                 if !cell.finished {
                     ItemSlot(item: cell.item, boostAccent: boostAccent,
-                             carIndex: cell.carIndex, tick: itemTick, readyTick: readyTick)
+                             paint: cell.colorIndex, tick: itemTick, readyTick: readyTick)
                         .offset(x: 11.9, y: 85.4)
                     // A cell whose car has no live HUD row this tick reports 0:
                     // `DisplayHost.hud()` skips a slot no live car claims, which
@@ -207,9 +207,9 @@ private struct ItemSlot: View {
     /// The boost chevrons' accent, from `ttp_theme_boost_icon`. The other
     /// three icons ignore it.
     let boostAccent: UInt32
-    /// This cell's car MODEL index — the monster chip's `--icon-car` body
-    /// tone. The other three icons ignore it.
-    let carIndex: Int
+    /// This cell's `CAR_COLORS` index: the monster chip's `--icon-car`. The
+    /// other three icons ignore it.
+    let paint: Int
     /// This car's `itemPickupTick` entry, bumped once per fresh pickup.
     let tick: Int
     /// This car's `itemReadyTick` entry: the sim's reveal gate opened, so a
@@ -300,7 +300,7 @@ private struct ItemSlot: View {
             .overlay(shape.strokeBorder(Tokens.pit.role("slot-edge"), lineWidth: 3))
             .skewX(-5)
             .overlay {
-                ItemIcon(key: key, accent: boostAccent, carIndex: carIndex)
+                ItemIcon(key: key, accent: boostAccent, paint: paint)
                     .frame(width: 111.7, height: 111.7)
             }
     }

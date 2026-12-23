@@ -147,8 +147,8 @@ TTP_ABI const char* ttp_race_effect_ops_json(void);
  * `skill` is the bot skill a real race on this track hands its CPU fill (its
  * cup's tier); the shell gives it to every demo car's bot spec, so the lobby
  * drives like the cup it previews.
- *   -> {"field":[{"id","name","colorIndex","carIndex","stats","persona",
- *                 "player"},...], "sig":"...","skill":n} */
+ *   -> {"field":[{"id","name","colorIndex","carIndex","skinIndex","stats",
+ *                 "persona","player"},...], "sig":"...","skill":n} */
 TTP_ABI const char* ttp_race_demo_live_json(int roomHandle, const char* trackId,
                                             const char* botCapJson);
 

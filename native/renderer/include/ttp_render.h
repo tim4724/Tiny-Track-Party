@@ -44,6 +44,9 @@ typedef struct TtpRosterCar {
      * car-model<carIndex>.glb — and a re-roster (ttp_display_reroster) needs
      * to know whether a slot's MODEL changed. */
     int32_t carIndex;
+    /* What the body wears (ttp/car_paint.h): a paint index, -1 for the colours
+     * the model was built in, and a skin index, -1 for none. */
+    int32_t paint, skin;
 } TtpRosterCar;
 
 /*

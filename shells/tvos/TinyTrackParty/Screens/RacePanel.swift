@@ -12,7 +12,7 @@ struct RacePanel: View {
         let id: EngineIdentity
         let name: String
         let colorIndex: Int
-        let carIndex: Int
+        let look: CarLook
         let place: Int
         /// The car's slot in the built roster, which is how a dot names it.
         let slot: Int?
@@ -34,7 +34,7 @@ struct RacePanel: View {
         track = state.raceTrack
         drivers = state.spareRect == nil ? [] : state.cells.map { cell in
             Driver(id: cell.car, name: cell.name, colorIndex: cell.colorIndex,
-                   carIndex: cell.carIndex, place: cell.place,
+                   look: cell.look, place: cell.place,
                    slot: game.display.roster.firstIndex(of: cell.car))
         }
         dots = game.display.mapDots
@@ -107,7 +107,7 @@ struct RacePanel: View {
                     .fill(Tokens.pit.tint("driverFill", driver.colorIndex)))
                 .skewX(-7)
                 .frame(width: 201, alignment: .leading)
-            CarThumbnail(modelIndex: driver.carIndex).frame(width: 116.4, height: 73.9)
+            CarThumbnail(look: driver.look).frame(width: 116.4, height: 73.9)
         }
         .padding(.leading, 25.2)
         .padding(.trailing, 16.8)

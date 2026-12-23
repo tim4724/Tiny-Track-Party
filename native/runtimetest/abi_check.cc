@@ -195,6 +195,7 @@ std::vector<ui::RosterEntry> rosterEntriesOf(const Value& arr) {
     e.name = json::str_field(p, "name");
     e.colorIndex = json::num_field(p, "colorIndex");
     e.carIndex = json::opt_num<ui::OptNum>(p.find("carIndex"));
+    e.skinIndex = json::num_field(p, "skinIndex");
     e.connected = json::truthy(p.find("connected"));
     e.ready = json::truthy(p.find("ready"));
     out.push_back(std::move(e));
@@ -3630,6 +3631,7 @@ struct ShellTwin {
       fields.emplace_back("name", Value::Str(ns::seat_name(plan.seat)));
       fields.emplace_back("colorIndex", Value::Num(plan.seat.colorIndex));
       fields.emplace_back("carIndex", Value::Num(plan.seat.carIndex));
+      fields.emplace_back("skinIndex", Value::Num(0));
       fields.emplace_back("ready", Value::Bool(plan.seat.ready));
       flow->addPlayer(p, fields);
     }
@@ -3921,6 +3923,24 @@ void netWalksMatchMultiCallPath() {
     sameEffects(w, twin, "set_car/accept");
     sameRooms(walkRoom, twin, "set_car/accept");
 
+    // SET_PAINT: seat 1 holds colour 0. A free colour and a skin land together,
+    // a taken colour is refused while its skin lands, and nonsense is silent.
+    const auto paint = [&](const char* m, const Value* color, const Value* skin, const char* what) {
+      Value got = walkPeerMsg(2, m, 0, 2450);
+      twin.reset();
+      twin.seen(2, 2450);
+      if (color) twin.flow->setField(PeerId::Num(2), "colorIndex", *color);
+      if (skin) twin.flow->setField(PeerId::Num(2), "skinIndex", *skin);
+      if (color || skin) twin.expected.push(bareEffect("announce"));
+      sameEffects(got, twin, what);
+      sameRooms(walkRoom, twin, what);
+    };
+    const Value six = Value::Num(6), two = Value::Num(2), three = Value::Num(3), one = Value::Num(1);
+    paint("{\"type\":\"set_paint\",\"colorIndex\":6,\"skinIndex\":2}", &six, &two, "set_paint/both");
+    paint("{\"type\":\"set_paint\",\"colorIndex\":0,\"skinIndex\":3}", nullptr, &three, "set_paint/taken");
+    paint("{\"type\":\"set_paint\",\"colorIndex\":\"1\",\"skinIndex\":99}", nullptr, nullptr, "set_paint/nonsense");
+    paint("{\"type\":\"set_paint\",\"colorIndex\":1}", &one, nullptr, "set_paint/back");
+
     Value r = walkPeerMsg(2, "{\"type\":\"set_ready\",\"ready\":true}", 0, 2500);
     twin.reset();
     twin.seen(2, 2500);
@@ -3935,6 +3955,12 @@ void netWalksMatchMultiCallPath() {
     twin.seen(2, 2600);
     sameEffects(locked, twin, "set_car/ready-locked");
     sameRooms(walkRoom, twin, "set_car/ready-locked");
+    // ...its paint with it...
+    Value painted = walkPeerMsg(2, "{\"type\":\"set_paint\",\"colorIndex\":5,\"skinIndex\":1}", 0, 2650);
+    twin.reset();
+    twin.seen(2, 2650);
+    sameEffects(painted, twin, "set_paint/ready-locked");
+    sameRooms(walkRoom, twin, "set_paint/ready-locked");
     // ...and a redundant ready toggle is suppressed (no republish).
     Value again = walkPeerMsg(2, "{\"type\":\"set_ready\",\"ready\":true}", 0, 2700);
     twin.reset();

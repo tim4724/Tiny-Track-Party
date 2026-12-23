@@ -1,5 +1,6 @@
 import { pointsLabel } from '../shared/format.js';
-import { carImage, cupImage, trackImage } from '../shared/pitPass.js';
+import { carImage } from '../shared/carArt.js';
+import { cupImage, trackImage } from '../shared/pitPass.js';
 import { cupAward } from '../shared/trackPicker.js';
 
 // The two full-screen overlays the race screen floats over the live 3D: the
@@ -140,7 +141,7 @@ let presented = null;
 // circuit mid-cup or tells the phones the winner has been revealed.
 export function renderResults(view, colors, onSettled, { cars, track, cup, nextTrackId, remainingMs } = {}) {
   const models = new Map();
-  if (cars) for (const [id, car] of cars) models.set(String(id), car.carIndex);
+  if (cars) for (const [id, car] of cars) models.set(String(id), car);
   // Start loading during the finishing order so the miniature is ready
   // when the standings replace it. A final has no next track.
   const nextArt = view.intermission ? trackImage(nextTrackId) : null;
@@ -236,8 +237,8 @@ function paintPhase(v, colors, rows, titleKey) {
 const SLAP_FIRST_MS = 100, SLAP_STEP_MS = 40, SLAP_LAST_MS = 260;
 
 function appendCar(target, v, row) {
-  const model = v.models.get(String(row.playerId));
-  if (model != null) target.appendChild(carImage(model, row.medal === 2));
+  const car = v.models.get(String(row.playerId));
+  if (car) target.appendChild(carImage(car.carIndex, car, row.medal === 2));
 }
 
 // Keep the result readable even when the name needs an ellipsis.

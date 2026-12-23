@@ -395,6 +395,17 @@ void testPlanReroster() {
   check(both.ok && both.remodel == std::vector<uint32_t>{ 0 } && both.redress.empty(),
         "a slot changing model AND livery is listed once, as a remodel");
 
+  // The body wears its paint and its skin, so either one is a remodel too, and
+  // a roster that names neither is a car as it was built.
+  const auto worn = [&](const char* wear) {
+    return rt::planReroster(base, roster((std::string("[{\"id\":1,\"carIndex\":0,\"color\":\"#112233\"") + wear +
+        "},{\"id\":\"ai-0\",\"carIndex\":1,\"color\":\"#445566\"}]").c_str())).remodel;
+  };
+  check(base.cars[0].paint == -1 && base.cars[0].skin == 0, "no paint, no skin: as built");
+  check(worn(",\"paint\":4") == std::vector<uint32_t>{ 0 }, "a new paint is a remodel");
+  check(worn(",\"skin\":2") == std::vector<uint32_t>{ 0 }, "a new skin is a remodel");
+  check(worn(",\"paint\":-1,\"skin\":0").empty(), "the same wear is no change");
+
   // The car a phone just picked or joined in, which the lobby's coverage cuts to.
   check(same.featured == -1, "featured: nothing changed, no car");
   check(model.featured == 0, "featured: the remodelled slot");

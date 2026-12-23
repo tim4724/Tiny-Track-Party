@@ -151,6 +151,7 @@ std::vector<ui::RosterEntry> rosterOf(const Value& arr) {
     e.name = json::str_field(p, "name");
     e.colorIndex = json::num_field(p, "colorIndex");
     e.carIndex = numOf(p.find("carIndex"));
+    e.skinIndex = json::num_field(p, "skinIndex");
     e.connected = json::truthy(p.find("connected"));
     e.ready = json::truthy(p.find("ready"));
     out.push_back(std::move(e));
@@ -519,6 +520,7 @@ static const char* putSeats(const Value& roster, const char* hostIdJson) {
     o.set("name", Value::Str(s.name));
     o.set("colorIndex", Value::Num(s.colorIndex));
     o.set("carIndex", valOf(s.carIndex));
+    if (s.skinIndex != 0) o.set("skinIndex", Value::Num(s.skinIndex));   // the car's own is unsaid
     o.set("connected", Value::Bool(s.connected));
     o.set("host", Value::Bool(s.host));
     o.set("ready", Value::Bool(s.ready));
@@ -540,6 +542,7 @@ const char* ttp_ui_seat_grid_json(const char* seatsJson) {
       s.name = json::str_field(v, "name");
       s.colorIndex = json::num_field(v, "colorIndex");
       s.carIndex = numOf(v.find("carIndex"));
+      s.skinIndex = json::num_field(v, "skinIndex");
       s.connected = json::truthy(v.find("connected"));
       s.host = json::truthy(v.find("host"));
       s.ready = json::truthy(v.find("ready"));
@@ -558,6 +561,7 @@ const char* ttp_ui_seat_grid_json(const char* seatsJson) {
     o.set("name", Value::Str(c.name));
     o.set("colorIndex", Value::Num(c.colorIndex));
     o.set("carIndex", Value::Num(c.carIndex));
+    if (c.skinIndex != 0) o.set("skinIndex", Value::Num(c.skinIndex));   // the car's own is unsaid
     o.set("modelIndex", Value::Num(c.modelIndex));
     o.set("off", Value::Bool(c.off));
     o.set("host", Value::Bool(c.host));

@@ -1,0 +1,82 @@
+// The car gallery: the shipped cars and the concepts (scripts/gen-concept-cars.py)
+// in any colour and skin, parked under a free camera or raced by the bots from
+// behind the first one. The scene is display/garage.js; this page only says
+// which cars it holds. The choice lives in the hash, so a link names a view.
+const el = (id) => document.getElementById(id);
+const { CAR_COLORS, CAR_MODELS, CAR_NAMES, CAR_SKINS } = window;
+const { models: concepts } = await (await fetch('/assets/concepts/index.json')).json();
+const cars = [
+  ...CAR_MODELS.map((model, i) => ({ model, name: CAR_NAMES[i], note: 'In the game today.' })),
+  ...concepts.map((c) => ({ model: c.name, name: c.name.replace(/^tk-/, ''),
+    note: c.note.replace(/^Toy kit construction, front wheels in the open\. /, '') }))
+];
+// A grid holds eight cars, and there are more concepts than that.
+const GRID = 8, N = CAR_MODELS.length;
+const SETS = {
+  shipped: 'In the game', new: 'New cars', more: 'More new cars',
+  one: 'One car', skins: 'All skins', colors: 'All colours'
+};
+const ROWS = { shipped: cars.slice(0, N), new: cars.slice(N, N + GRID), more: cars.slice(N + GRID, N + 2 * GRID) };
+
+const state = { set: 'new', car: cars[N].model, color: 0, skin: 0, view: 'behind' };
+for (const [k, v] of new URLSearchParams(location.hash.slice(1))) {
+  if (k in state) state[k] = typeof state[k] === 'number' ? Number(v) : v;
+}
+if (!SETS[state.set]) state.set = 'new';
+
+function lineup() {
+  const at = (car, paint, skin) => ({ model: car.model, name: car.name, paint, skin });
+  const one = cars.find((c) => c.model === state.car) || cars[0];
+  if (state.set === 'one') return [at(one, state.color, state.skin)];
+  if (state.set === 'skins') return CAR_SKINS.map((_, i) => at(one, state.color, i));
+  if (state.set === 'colors') return CAR_COLORS.map((_, i) => at(one, i, state.skin));
+  return ROWS[state.set].map((c, i) => at(c, (state.color + i) % CAR_COLORS.length, state.skin));
+}
+
+function seg(box, entries, key) {
+  box.replaceChildren(...entries.map(([value, label, color]) => {
+    const b = document.createElement('button');
+    b.className = 'ctrl';
+    b.textContent = label;
+    if (color) { b.style.color = color; b.setAttribute('aria-label', 'Colour ' + (value + 1)); }
+    b.dataset[key] = value;
+    b.addEventListener('click', () => set({ [key]: value }));
+    return b;
+  }));
+}
+seg(el('sets'), Object.entries(SETS), 'set');
+seg(el('colors'), CAR_COLORS.map((c, i) => [i, '●', c]), 'color');
+seg(el('skins'), CAR_SKINS.map((name, i) => [i, name]), 'skin');
+for (const b of el('views').children) b.addEventListener('click', () => set({ view: b.dataset.view }));
+el('car').append(...cars.map((c) => new Option(c.name, c.model)));
+// Picking a car is asking to see that car, unless a set of it is up.
+el('car').addEventListener('change', (e) => set({ car: e.target.value,
+  ...(ROWS[state.set] ? { set: 'one' } : {}) }));
+
+let garage = null, drawn = '';
+async function set(change = {}) {
+  Object.assign(state, change);
+  history.replaceState(null, '', '#' + new URLSearchParams(state));
+  for (const b of document.querySelectorAll('header button.ctrl')) {
+    const [key] = Object.keys(b.dataset);
+    b.setAttribute('aria-pressed', String(String(state[key]) === b.dataset[key]));
+  }
+  el('car').value = state.car;
+  const show = lineup();
+  const one = cars.find((c) => c.model === state.car);
+  el('note').textContent = ROWS[state.set]
+    ? show.map((c) => c.name).join(' · ') : `${one.name}: ${one.note}`;
+  if (!garage) return;
+  const want = JSON.stringify([show, state.view]);
+  if (want === drawn) return;
+  drawn = want;
+  await garage.show(show, state.view);
+}
+set();
+const frame = el('stage');
+const wait = setInterval(() => {
+  garage = frame.contentWindow && frame.contentWindow.__garage;
+  if (!garage) return;
+  clearInterval(wait);
+  set();
+}, 100);

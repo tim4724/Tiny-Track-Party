@@ -33,7 +33,8 @@ inline const std::vector<std::pair<std::string, std::string>> MSG = {
     {"HELLO", "hello"},         {"CONTROL", "control"},
     {"START_GAME", "start_game"}, {"RETURN_TO_LOBBY", "return_to_lobby"},
     {"PAUSE_GAME", "pause_game"}, {"RESUME_GAME", "resume_game"},
-    {"SET_CAR", "set_car"},     {"SET_READY", "set_ready"},
+    {"SET_CAR", "set_car"},     {"SET_PAINT", "set_paint"},
+    {"SET_READY", "set_ready"},
     {"SELECT_MODE", "select_mode"}, {"SERIES_NEXT", "series_next"},
     {"SET_SOUND", "set_sound"}, {"SET_FRAME_RATE", "set_frame_rate"},
     {"PING", "ping"},
@@ -127,6 +128,14 @@ inline const std::vector<std::string> CAR_MODELS = {
     "vehicle-gt", "vehicle-lemans", "vehicle-stock", "vehicle-jeep",
 };
 inline const std::vector<std::string> CAR_NAMES = {"Dash", "Bolt", "Carve", "Rumble"};
+inline const std::vector<std::string> CAR_SKINS = {
+    "Original", "Stripes", "Two-tone", "Checkers", "Flames", "Zigzag", "Dots", "Stars",
+};
+// The one skin printed in a colour rather than white: its ink over each of CAR_COLORS.
+inline constexpr int CAR_FLAMES_SKIN = 4;
+inline const std::vector<std::string> CAR_FLAMES_INKS = {
+    "#ffb938", "#e6492d", "#ffb938", "#ffb938", "#ffb938", "#ffb938", "#e6492d", "#ffb938",
+};
 
 // One balanced car plus three specialists, each with one deep hole; mass is
 // DERIVED from accel (protocol.js carMass) so the weakest launch is the

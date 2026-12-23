@@ -178,8 +178,8 @@ export const CPP_MUTATIONS = [
     name: 'session/chooser-drops-cars',
     file: 'native/libttp-party/ttp/session.cc',
     kind: 'drop a key the phone renders from',
-    find: 'const char* const kChooserKeys[] = {"cars", "colors", "tracks"};',
-    replace: 'const char* const kChooserKeys[] = {"colors", "tracks"};',
+    find: 'const char* const kChooserKeys[] = {"cars", "colors", "skins", "tracks"};',
+    replace: 'const char* const kChooserKeys[] = {"colors", "skins", "tracks"};',
     expect: 'the CHOOSER goes once per phone',
   },
   {

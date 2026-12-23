@@ -28,9 +28,10 @@ if (process.argv.includes('--miniatures')) {
   console.log('Pit Pass miniatures in', fileURLToPath(out));
   process.exit(0);
 }
-for (const [i, id] of protocol.CAR_MODELS.entries()) {
-  for (const suffix of ['', '-right']) copy('art/grid-car' + i + suffix, id + suffix);
-  copy('art/' + id + '.strip', id + '.strip');
+const layers = ['.own', '.body', '.bare', ...protocol.CAR_SKINS.keys()].map((l) => typeof l === 'number' ? '.' + l : l);
+for (const id of protocol.CAR_MODELS) {
+  // The layers `shared/carArt.js` puts a paint and a skin together from.
+  for (const view of ['', '-right', '.strip']) for (const layer of layers) copy('art/' + id + view + layer, id + view + layer);
 }
 if (process.argv.includes('--cars')) {
   console.log('Pit Pass cars in', fileURLToPath(out));

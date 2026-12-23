@@ -17,7 +17,7 @@
 // data of its own), and the gallery falls back to the window globals. Thumbnails
 // load by id from the web host (carThumbs.js), never over the relay.
 
-import { carThumbNode, releaseSpin } from './carThumbs.js';
+import { carThumbNode, dressCarThumb, releaseSpin } from './carThumbs.js';
 
 // Retire a layer by fading it OVER its replacement instead of cutting to it.
 // NOT a fade toward the paper: the replacement is already underneath at full
@@ -145,8 +145,9 @@ function dressStatPips(wrap, stats, dom) {
 // renders it read-only (tiles disabled) — a READY player's car is locked until
 // they un-ready, mirroring the race picker's gate. `cars` is the
 // display-authoritative roster; omit to fall back to the window globals
-// (gallery).
-export function buildCarPicker({ gridEl, selected, onPick, canPick = true, cars }) {
+// (gallery). `look` is the player's { colorIndex, skinIndex }: every car on offer
+// wears it.
+export function buildCarPicker({ gridEl, selected, onPick, canPick = true, cars, look = {} }) {
   if (!gridEl) return;
   const list = (cars && cars.length) ? cars : carsFromWindow();
   const count = list.length || 4;
@@ -215,7 +216,7 @@ export function buildCarPicker({ gridEl, selected, onPick, canPick = true, cars 
     const view = btn.querySelector('.car-opt__view');
     const shown = view.querySelector('.carthumb:not(.carthumb--out)');
     if (!shown || shown.dataset.spin !== String(mine)) {
-      const fresh = carThumbNode(idOf(i), { spin: mine });
+      const fresh = carThumbNode(idOf(i), look, { spin: mine });
       fresh.dataset.spin = String(mine);
       view.insertBefore(fresh, view.firstChild);
       // Only ONE direction has anything to cross-fade. Going to the turntable
@@ -226,6 +227,8 @@ export function buildCarPicker({ gridEl, selected, onPick, canPick = true, cars 
       // turntable is stopped at whatever angle it reached, so that swap is a
       // real change of image and still fades.
       if (shown) { if (mine) shown.remove(); else retireLayer(shown, 'carthumb--out'); }
+    } else {
+      dressCarThumb(shown, idOf(i), look);
     }
   }
 }

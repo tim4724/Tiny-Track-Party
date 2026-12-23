@@ -1,5 +1,6 @@
 package games.paperballoon.tinytrack
 
+import android.graphics.Color
 import org.json.JSONArray
 import org.json.JSONObject
 
@@ -68,6 +69,9 @@ class GameProtocol private constructor(
      */
     val carModels: List<String>,
     val carNames: List<String>,
+    /** What a player may print on their paint, by `skinIndex`; 0 is the car's own livery. */
+    val carSkins: List<String>,
+    val carFlames: Flames,
 
     /** Per-model handling stats, parallel to [carModels]. Handed straight to `ttp_race_configure`. */
     val carStats: JSONArray,
@@ -101,6 +105,9 @@ class GameProtocol private constructor(
         /** DISPLAY. Every racer gone while late joiners wait: hold the room this long, then return. */
         val abandonedRaceGraceMs: Double,
     )
+
+    /** The one skin with an ink of its own, and that ink over each of [carColors]. */
+    class Flames(val skin: Int, val inks: IntArray)
 
     companion object {
         /**
@@ -162,6 +169,11 @@ class GameProtocol private constructor(
                 carColors = strings("CAR_COLORS"),
                 carModels = strings("CAR_MODELS"),
                 carNames = strings("CAR_NAMES"),
+                carSkins = strings("CAR_SKINS"),
+                carFlames = m.getJSONObject("CAR_FLAMES").let { f ->
+                    val inks = f.getJSONArray("inks")
+                    Flames(f.getInt("skin"), IntArray(inks.length()) { Color.parseColor(inks.getString(it)) })
+                },
                 carStats = m.optJSONArray("CAR_STATS")
                     ?: error("ttp_protocol_manifest_json(): CAR_STATS is missing"),
 

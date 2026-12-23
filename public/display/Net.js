@@ -232,6 +232,7 @@ export class DisplayNet extends GameNet {
     this.trackChooser = opts.trackChooser || this.tracks;
     this.carChooser = opts.carChooser || [];
     this.colorPalette = opts.colorPalette || [];
+    this.skinNames = opts.skinNames || [];
     // The couch's progression (boot.progressChooser's shape) — the one chooser
     // key that changes at RUNTIME: the persist-progression performer recomposes
     // it after a cup banks, via setChooser below.
@@ -241,7 +242,7 @@ export class DisplayNet extends GameNet {
     // across the boundary. The snapshot composition treats it as opaque; the
     // MODE PICK walk reads its `tracks` as the catalogue, which is what let
     // the pick rules cross at all.
-    session.configure({ cars: this.carChooser, colors: this.colorPalette,
+    session.configure({ cars: this.carChooser, colors: this.colorPalette, skins: this.skinNames,
                         tracks: this.trackChooser, progress: this.progressChooser });
     assertNetOps();
     // NO STANDINGS MIRROR. The results board lives behind the room handle like
@@ -525,12 +526,13 @@ export class DisplayNet extends GameNet {
   // shell that loads its catalogue late, and the wire-compat fixtures.
   // Republishes, like every other writer; a phone that finds a new chooser
   // revision on it asks for the CHOOSER again.
-  setChooser({ cars, colors, tracks, progress } = {}) {
+  setChooser({ cars, colors, skins, tracks, progress } = {}) {
     if (cars) this.carChooser = cars;
     if (colors) this.colorPalette = colors;
+    if (skins) this.skinNames = skins;
     if (tracks) this.trackChooser = tracks;
     if (progress) this.progressChooser = progress;
-    session.configure({ cars: this.carChooser, colors: this.colorPalette,
+    session.configure({ cars: this.carChooser, colors: this.colorPalette, skins: this.skinNames,
                         tracks: this.trackChooser, progress: this.progressChooser });
     assertNetOps();
     this._publishLobby();

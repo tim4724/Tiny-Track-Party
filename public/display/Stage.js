@@ -24,7 +24,7 @@ import { PerfHud } from './render/PerfHud.js';
 import { FrameClock, PresentPacer } from './presentPacer.js';
 import { ITEM_IDS } from './engine/contract.js';
 import { CP_PLATFORM } from './NativeSessionModel.js';
-import { loadItemIcons, CAR_BODY_COLORS } from '../shared/itemIcons.js';
+import { loadItemIcons } from '../shared/itemIcons.js';
 
 // Labels are the vocabulary, shouted — derived, not re-typed.
 const ITEM_LABELS = Object.fromEntries(ITEM_IDS.map((id) => [id, id.toUpperCase()]));
@@ -32,9 +32,8 @@ const ITEM_LABELS = Object.fromEntries(ITEM_IDS.map((id) => [id, id.toUpperCase(
 // (/assets/items/<id>.svg, see shared/itemIcons.js), fetched once and INLINED
 // so two CSS custom properties reach inside: the boost chevrons use
 // --icon-accent (the biome's boost accent, set on the overlay in setTrack) and
-// the monster cab fills --icon-car (the body tone of the car model this cell
-// drives, set in addCar — the 2D echo of the in-race graft, which stands the
-// player's own body on the kit chassis). Loaded alongside the renderer at boot.
+// the monster cab fills --icon-car (the player's own paint, display.css), as
+// the in-race truck does. Loaded alongside the renderer at boot.
 const ITEM_ICONS = {};
 // The roulette reel cycles the ROLL-TABLE order — deliberately (ITEM_IDS is
 // the one vocabulary, and the reel landing on the real item depends on every
@@ -519,6 +518,9 @@ export class Stage {
   // hold-and-push contract as showcase(): a filter chip changes the bake.
   galleryMask(mask) { this._galleryMask = mask >>> 0; }
 
+  // The car review scene's models, by carIndex, over the shipped four (garage.js).
+  reviewCars(models) { this._conceptCars = models; }
+
   // The roster the renderer bakes models and liveries into, in SLOT order: cars
   // that own a cell first, in cell order, then the rest of the field. Every
   // frame then finds a car's slot by its id, so this order only has to be
@@ -536,11 +538,14 @@ export class Stage {
     return all.map((id) => {
       const c = this.cars.get(id);
       const carIndex = c.carIndex ?? 0;
+      const concept = this._conceptCars[carIndex];
       return {
         id, carIndex,
         color: this.colors[(c.colorIndex ?? 0) % this.colors.length],
-        model: (this._conceptCars[carIndex] && `concept:${this._conceptCars[carIndex]}`)
-          || models[carIndex % (models.length || 1)] || null,
+        paint: (c.colorIndex ?? 0) % this.colors.length,
+        skin: c.skinIndex,
+        model: concept && !models.includes(concept) ? `concept:${concept}`
+          : concept || models[carIndex % (models.length || 1)] || null,
         player: c.player
       };
     });
@@ -693,7 +698,7 @@ export class Stage {
     // costs a comparison instead of a DOM write (see setCarHud).
     // `player` is false only for the attract fill (ttp/roster.h): undefined
     // leaves the roster key out, and the engine reads an absent key as a player.
-    const c = { name, colorIndex, carIndex, player: opts.player, finished: false, reconnecting: false,
+    const c = { name, colorIndex, carIndex, skinIndex: opts.skinIndex ?? 0, player: opts.player, finished: false, reconnecting: false,
                 label: null, placeEl: null, placeTextEl: null, lapTextEl: null,
                 itemEl: null, finPlaceEl: null, finTimeEl: null,
                 _placeText: null, _lapText: null, _finPlaceText: null, _finTimeText: null,
@@ -705,10 +710,6 @@ export class Stage {
       label.innerHTML = `<div class="cell-label__row"><span class="cell-label__name driver-badge"></span><div class="cell-label__item is-empty"></div></div>`;
       label.querySelector('.cell-label__name').textContent = tagName(c);
       label.style.setProperty('--c', colHex);
-      // The monster chip's cab wears the CAR's own body tone, not the player's
-      // livery — the in-race transform grafts the player's body onto the
-      // chassis, and the body keeps its model paint.
-      label.style.setProperty('--icon-car', CAR_BODY_COLORS[carIndex % CAR_BODY_COLORS.length]);
       this.overlay.appendChild(label);
       c.label = label;
       c.itemEl = label.querySelector('.cell-label__item');
@@ -798,16 +799,13 @@ export class Stage {
   // would push its slot to the end of the roster, and a REORDERED roster is a
   // field rebuild by design (planReroster refuses it), where this lands as
   // a re-dress that leaves every car and its camera rig alone.
-  updateCar(id, { colorIndex, carIndex, name, player } = {}) {
+  updateCar(id, { colorIndex, carIndex, skinIndex, name, player } = {}) {
     const c = this.cars.get(id);
     if (!c) return false;
     if (colorIndex != null) c.colorIndex = colorIndex;
     if (player != null) c.player = player;
-    if (carIndex != null) {
-      c.carIndex = carIndex;
-      // the monster chip's cab follows the MODEL, so a re-pick retints it
-      if (c.label) c.label.style.setProperty('--icon-car', CAR_BODY_COLORS[carIndex % CAR_BODY_COLORS.length]);
-    }
+    if (carIndex != null) c.carIndex = carIndex;
+    if (skinIndex != null) c.skinIndex = skinIndex;
     if (c.label) {
       this._hudDirty = true;
       c.label.style.setProperty('--c', this.colors[c.colorIndex % this.colors.length]);

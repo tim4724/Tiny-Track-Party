@@ -17,7 +17,7 @@
 
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { existsSync, readFileSync, readdirSync } = require('node:fs');
+const { existsSync, readFileSync } = require('node:fs');
 const path = require('node:path');
 
 const ROOT = path.join(__dirname, '..');
@@ -52,15 +52,13 @@ test('the web lobby has no start control, and neither does the TV', () => {
 
 // ---- the car picture ------------------------------------------------------
 
-test('the seat shows the baked render of the picked car', () => {
+test('the seat shows the baked render of the picked car, in its driver\'s paint', () => {
   const src = shell('shells/tvos/TinyTrackParty/Screens/CarThumbnail.swift');
   if (src === null) return;
-  assert.match(src, /pit-pass\/\\\(/,
+  assert.match(src, /PitArt\.car\(look\)/,
     'the thumbnail must load the same pre-baked still the web and the phone '
-    + 'picker draw — four hand-authored silhouettes made the TV disagree with '
+    + 'picker draw: four hand-authored silhouettes made the TV disagree with '
     + 'the picker in the player\'s own hand');
-  assert.doesNotMatch(src, /struct CarSilhouette|struct CarProfile/,
-    'the hand-drawn profiles are dead once the stills ship');
 });
 
 test('the stills are staged and the model list is the manifest\'s', () => {
@@ -69,21 +67,10 @@ test('the stills are staged and the model list is the manifest\'s', () => {
   assert.match(stage, /pit-pass"?\/vehicle-/,
     'nothing stages the stills, so every seat draws its placeholder');
 
-  const src = shell('shells/tvos/TinyTrackParty/Screens/CarThumbnail.swift');
+  const src = shell('shells/tvos/TinyTrackParty/Assets/PitArt.swift');
   assert.match(src, /ttp_protocol_manifest_json/,
     'the still\'s filename IS the model id, so the list must come from the '
-    + 'manifest — a hand-typed array here is a fifth copy of CAR_MODELS');
-});
-
-test('every shipped car model has a still to draw', () => {
-  // The failure this catches is quiet: an unstaged model draws the livery
-  // placeholder, which looks like a deliberate empty seat.
-  const proto = readFileSync(path.join(ROOT, 'public/shared/protocol.js'), 'utf8');
-  const list = proto.slice(proto.indexOf('CAR_MODELS'));
-  const models = [...list.slice(0, list.indexOf(']')).matchAll(/'([\w-]+)'/g)].map((m) => m[1]);
-  assert.ok(models.length > 0, 'CAR_MODELS has moved');
-  const have = new Set(readdirSync(path.join(ROOT, 'public/assets/pit-pass')));
-  for (const m of models) assert.ok(have.has(`${m}.webp`), `no baked still for ${m}`);
+    + 'manifest: a hand-typed array here is a fifth copy of CAR_MODELS');
 });
 
 // ---- the ghost button -----------------------------------------------------

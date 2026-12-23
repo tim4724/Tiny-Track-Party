@@ -1,5 +1,5 @@
-// Transparent stills baked from the same GLBs that race. Resolve model names
-// from the roster, independently of the player's colour or starting slot.
+// Transparent stills baked from the game's own models. The cars, which wear
+// their players' paint, are carArt.js.
 import { assetUrl } from './assetUrl.js';
 
 const art = assetUrl('/assets/pit-pass/');
@@ -40,11 +40,4 @@ export function trackImage(id) {
   const image = illustration('tracks/' + id, 'track-model');
   image.addEventListener('error', () => image.classList.add('hidden'), { once: true });
   return image;
-}
-
-export function carImage(model, right = false) {
-  const models = window.CAR_MODELS;
-  const id = typeof model === 'string' && models.includes(model) ? model :
-    models[Number.isInteger(model) && model >= 0 ? model % models.length : 0];
-  return illustration(id + (right ? '-right' : ''), 'car-model');
 }

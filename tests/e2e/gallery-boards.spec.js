@@ -44,7 +44,7 @@ async function recordFirstPaint(page) {
     window.__firstBoard = null;
     window.__boardTitles = [];
     window.__boardLayout = () => [
-      '#results-sub', '#results-title', '#results-feature img', '#results-next', '#results-newgame'
+      '#results-sub', '#results-title', '#results-feature :is(img,.car-model)', '#results-next', '#results-newgame'
     ].map(selector => document.querySelector(selector).offsetTop);
     const grab = () => {
       const r = document.getElementById('results');
@@ -333,7 +333,7 @@ test('gallery cup podium: the last race goes straight to the winner with final s
   expect(first.right).toBeLessThanOrEqual(third.left);
   expect(first.top).toBeLessThan(second.top);
   expect(second.top).toBeLessThan(third.top);
-  await expect(page.locator('#results-list [class*="is-medal-"] img')).toHaveCount(3);
+  await expect(page.locator('#results-list [class*="is-medal-"] .car-model')).toHaveCount(3);
   await expectLongWinnerFits(page);
   await expect(page.locator('#results-next')).toBeHidden();
   await expect(page.locator('#results-newgame')).toBeVisible();
