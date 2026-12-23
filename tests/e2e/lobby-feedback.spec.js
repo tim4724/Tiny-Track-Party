@@ -333,3 +333,17 @@ test('a colour and a skin dress every car at once, and a taken colour is not on 
   }));
   expect(inside, 'the whole row is on the glass').toBe(true);
 });
+
+test('a colour picked on the phone paints the car on the TV and leaves everyone else\'s choice', async ({ page, browser }) => {
+  const room = await openDisplay(page);
+  const alice = await joinController(browser, room, 'Alice');
+  const bob = await joinController(browser, room, 'Bob');
+  await alice.locator('#paintpick .swatch').nth(5).click();
+  await alice.getByLabel('Next skin').click();
+  const seat = page.locator('.seat', { hasText: 'Alice' }).locator('.car-model');
+  await expect(seat).toHaveAttribute('data-art', /\|5\|1$/);
+  await expect.poll(() => page.evaluate(() => [...window.__scene.cars.values()]
+    .some((c) => c.name === 'Alice' && c.colorIndex === 5 && c.skinIndex === 1))).toBe(true);
+  await expect(bob.locator('#paintpick .swatch').nth(5)).toBeDisabled();
+  await expect(bob.locator('#paintpick .swatch').nth(0)).toBeEnabled();   // Alice's old one is free
+});

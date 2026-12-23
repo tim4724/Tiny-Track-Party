@@ -4,7 +4,7 @@
 // the first car's chase camera on it. window.__garage is the page's handle.
 const VIEWS = {   // the camera from the parked cars' middle, in their own frame, by the length of the grid
   behind: { back: 1.05, up: 0.6, side: 0 },
-  front: { back: -1, up: 0.5, side: 0.3 },
+  front: { back: -0.7, up: 0.5, side: 0.55 },
   side: { back: 0, up: 0.3, side: 0.95 }
 };
 

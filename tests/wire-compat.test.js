@@ -601,9 +601,10 @@ test('wire: the CHOOSER goes once per phone, ahead of every snapshot that needs 
 
   const [first] = choosersOf(ada);
   assert.ok(first, 'the HELLO was answered with a CHOOSER');
-  assert.deepEqual(Object.keys(first).sort(), ['cars', 'colors', 'rev', 'tracks', 'type']);
+  assert.deepEqual(Object.keys(first).sort(), ['cars', 'colors', 'rev', 'skins', 'tracks', 'type']);
   assert.deepEqual(first.cars, net.carChooser, 'cars cross verbatim');
   assert.deepEqual(first.colors, net.colorPalette, 'the livery palette crosses verbatim');
+  assert.deepEqual(first.skins, net.skinNames, 'the skins cross verbatim');
   assert.deepEqual(first.tracks, net.trackChooser, 'the track chooser crosses verbatim');
   assert.equal(ada.net.chooserRev, first.rev, 'the phone holds the revision it was sent');
   assert.equal(lastLobby(ada).chooserRev, first.rev, 'and the snapshot names that same revision');
