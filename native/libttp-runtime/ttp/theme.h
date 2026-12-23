@@ -70,8 +70,9 @@ enum LandmarkKind : uint32_t {
 };
 // Near-field ground clutter kinds (procedural — the renderer's clutter builders).
 enum ClutterKindId : uint32_t {
-  CL_FLOWER = 0, CL_SHELL, CL_STARFISH, CL_DRIFTWOOD, CL_DRIFT,
-  CL_SCRUB, CL_PEBBLES, CL_BRICK, CL_MARBLE, CL_DOMINO
+  CL_LUPIN = 0, CL_SHELL, CL_STARFISH, CL_DRIFTWOOD, CL_DRIFT,
+  CL_SCRUB, CL_PEBBLES, CL_BRICK, CL_MARBLE, CL_DOMINO,
+  CL_GRASS, CL_REED, CL_DAISY, CL_POPPY, CL_TULIP
 };
 // Asset-gallery category bits, in inventory order (cars, items, scenery, props,
 // landmarks, clutter, set). A mask of 0 draws the pads and nothing on them.
@@ -154,7 +155,7 @@ struct BushSpec {
   float s0 = 0, s1 = 0, sink = 0;  // sunk to its canopy — the "bush" trick
 };
 struct ClutterSpec {
-  uint32_t kind = CL_FLOWER;
+  uint32_t kind = CL_LUPIN;
   float w = 0;
   std::vector<uint32_t> tints;
 };
@@ -170,7 +171,8 @@ struct ScenerySpec {
   std::vector<uint32_t> rocks;       // boulder tint family (flat-shaded)
   float rockS[2] = { 0.3f, 0.45f };  // boulder radius = rockS[0] + rand() * rockS[1]
   bool rockBlocks = false;           // the boulders are toy building blocks, not stones
-  float clutterDensity = 0;
+  float clutterDensity = 0;          // chance a spot; in a run's middle when they stand in runs
+  bool clutterRuns = false;          // plants: thick for a stretch, then bare
   std::vector<ClutterSpec> clutter;  // drawn from its OWN seeded stream
 };
 

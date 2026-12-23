@@ -250,6 +250,11 @@ deriving them with the vendored `pow` turns the corpus red on the first pick.
 an ABI for the `?biome=` override. `boost_shades` is `inline` in `theme.h` for the
 linkage reason in `native/CLAUDE.md`.
 
+**A track's hour is colour only** (`timeOfDay`, `theme.cc`): sky, fog and light
+colours, on the track's own biome alone. The sun's direction is one for every
+track, because the baked shadow maps need it near overhead
+(`native/renderer/CLAUDE.md`, the sun).
+
 **No colour of it crosses back.** `public/shared/biomes.js` hands out the biome
 name, the scenery list to fetch, and colours for the few 2D widgets the renderer
 does not draw. **Wanting another colour getter means the look is being rebuilt in

@@ -88,10 +88,12 @@ ScenerySpec grassScenery() {
   s.rockS[0] = 0.3f; s.rockS[1] = 0.45f;
   s.density = 0.62f;
   // Near-field pass (own rand stream — the scatter above is untouched):
-  // wildflower patches on the verge. Soft meadow colours: poppy red, daisy
-  // cream, cornflower, warm gold.
-  s.clutter = { { CL_FLOWER, 1, { 0xe4604a, 0xf5f0e2, 0x6f8fd8, 0xe8b84a } } };
-  s.clutterDensity = 0.3f;
+  // a farm meadow down the verge, in runs: poppies and ox-eyes, a few
+  // cornflower-blue spires, long grass. Each track grows its own mix.
+  s.clutter = { { CL_POPPY, 0.32f, { 0xe23a2e, 0xee4b38 } }, { CL_DAISY, 0.26f, { 0xfffaf0 } },
+                { CL_LUPIN, 0.1f, { 0x5b7fe6 } }, { CL_GRASS, 0.32f, { 0x8fc25a, 0xa9cf66 } } };
+  s.clutterDensity = 0.8f;
+  s.clutterRuns = true;
   deriveModels(s);
   return s;
 }
@@ -263,7 +265,12 @@ void shellsAndStarfish(Theme& t) {
 // against a toy car (its barrel is taller than one), so its pieces stand at
 // about half size, and the small ones stand on the verge.
 void pirateCove(Theme& t) {
-  shellsAndStarfish(t);
+  // The jungle's own undergrowth comes down to the road.
+  t.scenery.clutter = { { CL_GRASS, 0.75f, { 0x5fae4a, 0x7cc04f } },
+                        { CL_SHELL, 0.15f, { 0xf5ead8, 0xecc8b4, 0xd9b8c4 } },
+                        { CL_STARFISH, 0.1f, { 0xe4784f, 0xd95f6a } } };
+  t.scenery.clutterDensity = 0.8f;
+  t.scenery.clutterRuns = true;
   t.landmarks.clear();
   t.kites.count = 0;
   t.kites.tints.clear();
@@ -302,8 +309,12 @@ void lowTideReef(Theme& t) {
   s.mixTree = 0; s.mixBush = 0;
   s.density *= 0.55f;
   s.rocks = { 0xac9f8c, 0x887b72, 0x726867 };
-  s.clutter = { { CL_SHELL, 0.45f, { 0xf5ead8, 0xecc8b4, 0xd9b8c4 } },
-                { CL_STARFISH, 0.55f, { 0xe4784f, 0xd95f6a, 0xf2c14e } } };
+  // Marram on the sand in runs, the finds lying in it.
+  s.clutter = { { CL_GRASS, 0.7f, { 0x9fb765, 0xb9c477 } },
+                { CL_SHELL, 0.12f, { 0xf5ead8, 0xecc8b4, 0xd9b8c4 } },
+                { CL_STARFISH, 0.18f, { 0xe4784f, 0xd95f6a, 0xf2c14e } } };
+  s.clutterDensity = 0.8f;
+  s.clutterRuns = true;
   t.props.models = { "prop-crate" };
   t.props.scatter = { { 0, 1.0f, 0.9f, 0.3f } };
   t.props.scatterDensity = 0.1f;
@@ -345,10 +356,12 @@ void stormBeach(Theme& t) {
   // the density falls by the palms' share to leave the boulders as they were.
   s.mixTree = 0; s.mixBush = 0;
   s.density *= 0.55f;
-  s.clutter = { { CL_DRIFTWOOD, 0.55f, { 0xcbb794, 0xb8a686, 0x9a8a70 } },
-                { CL_SHELL, 0.3f, { 0xf5ead8, 0xecc8b4 } },
-                { CL_STARFISH, 0.15f, { 0xe4784f } } };
-  s.clutterDensity = 0.36f;
+  s.clutter = { { CL_GRASS, 0.6f, { 0xa8ad6a, 0xc2ba7c } },
+                { CL_DRIFTWOOD, 0.25f, { 0xcbb794, 0xb8a686, 0x9a8a70 } },
+                { CL_SHELL, 0.1f, { 0xf5ead8, 0xecc8b4 } },
+                { CL_STARFISH, 0.05f, { 0xe4784f } } };
+  s.clutterDensity = 0.8f;
+  s.clutterRuns = true;
   t.props.models = { "prop-crate" };
   t.props.scatter = { { 0, 1.0f, 0.9f, 0.3f } };
   t.props.scatterDensity = 0.22f;
@@ -427,6 +440,9 @@ void flurryLake(Theme& t) {
   t.fog = 0xf6e2e0; t.groundBase = 0xe6e2fc;
   ploughBanks(t);
   t.scenery.density = 0.42f;
+  // Dogwood round the lake: red stems, the winter's one bright plant.
+  t.scenery.clutter = { { CL_REED, 0.4f, { 0x7d3f2c, 0xa8412f } },
+                        { CL_GRASS, 0.6f, { 0xd2452f, 0xb93a34 } } };
   t.props.scatterDensity = 0.28f;
   snowProps(t, { { "snow-pile", 0.35f, 1.0f, 0.6f, false, false }, { "set-snow-boulder", 0.15f, 0.6f, 0.3f, false, false },
                  { "snow-bunker", 0.15f, 1.0f, 0.3f, false, false } });
@@ -435,6 +451,9 @@ void flurryLake(Theme& t) {
 // Glacier is wild ice: no cabin, no village leavings and no trees (open
 // snow, where the penguins read), rock the ice dropped.
 void penguinGlacier(Theme& t) {
+  // Nothing grows here either: the wind's drifts, and no plants.
+  t.scenery.clutter = { { CL_DRIFT, 1, { 0xf3f7fb, 0xe9eff6 } } };
+  t.scenery.clutterDensity = 0.3f; t.scenery.clutterRuns = false;
   // Turquoise sky and blue ice behind the white penguin bibs.
   t.sky[0] = 0x057ba9; t.sky[1] = 0x8ce6ec; t.sky[2] = 0xe8ffff;
   t.fog = 0xb4e4ee; t.groundBase = 0xcbecf8;
@@ -573,11 +592,9 @@ void backyardTrack(Theme& t, const std::string& track) {
     t.skyCurve = 0.48f; t.horizonGlow = 0.27f;
     t.clouds = { 8, 0.89f, 1.65f, 0.36f, 0xfff9e9 };
     t.fog = 0xb5e6f4;
-    // The village: fewer wildflowers (a patch costs more vertices than a
-    // cottage) and a few fewer trees, so the village fits the frame the
-    // washing lines had.
+    // The village: a few fewer trees, so it fits the frame the washing lines
+    // had.
     // The kerbs the maypole's blue, the gantry white like the cottages.
-    t.scenery.clutterDensity = 0.12f;
     t.scenery.density = 0.55f;
     // One tree family: the orchard's round apple trees, no poplar among them.
     lawnTrees(t, { { "set-tree-apple", 1.0f } });
@@ -585,12 +602,10 @@ void backyardTrack(Theme& t, const std::string& track) {
     t.gantry.pylon = 0xf8f8fb; t.gantry.finial = 0x339cf2;
     t.pier.cap = 0x339cf2;
   } else if (track == "pretzel") {
-    t.sky[0] = 0x137fca; t.sky[1] = 0x89dce9; t.sky[2] = 0xffe9a6;
-    t.fog = 0xcce5c5;
     // The children's summer. Timber kerbs and gantry, the treehouse's.
-    // Fewer wildflowers: the road lies on the lawn, so its whole verge is
-    // open to them.
-    t.scenery.clutterDensity = 0.15f;
+    // The verge gone to hay like the hills: ox-eye and corn marigold in straw.
+    t.scenery.clutter = { { CL_DAISY, 0.42f, { 0xfffaf0, 0xffcf3f } }, { CL_LUPIN, 0.1f, { 0xf08ab8 } },
+                          { CL_GRASS, 0.48f, { 0xd8c25c, 0xe6cf74 } } };
     t.road.kerbA = 0xb08a5a;
     t.gantry.pylon = 0xb08a5a; t.gantry.finial = 0x22c46e;
     t.pier.cap = 0x22c46e;
@@ -604,27 +619,25 @@ void backyardTrack(Theme& t, const std::string& track) {
     t.hills = { 0x6ab551, 0x529e52, 0x85c75b };
     t.groundBase = 0x65b355;
   } else if (track == "tangle") {
-    t.sky[0] = 0x2167ac; t.sky[1] = 0x84cfd7; t.sky[2] = 0xe8f8e6;
-    t.fog = 0x99d8d1;
     // The mill's water meadows: open grass mown along the stream, so the
-    // stream reads across it, fewer trees and wildflowers (the hose's lawn
-    // used to keep both off half the map), the hay made. Meadow-green kerbs
-    // and gantry.
-    t.scenery.clutterDensity = 0.1f;
+    // stream reads across it, and fewer trees (the hose's lawn used to keep
+    // them off half the map), the hay made. Meadow-green kerbs and gantry.
+    // Its verge is a wet one: pale reeds, blue and purple spires and ox-eyes in them.
+    t.scenery.clutter = { { CL_LUPIN, 0.32f, { 0x8f63e0, 0x6f86ee } }, { CL_DAISY, 0.16f, { 0xfffaf0 } },
+                          { CL_GRASS, 0.52f, { 0xb6d873, 0xcfe08a } } };
     t.scenery.density = 0.6f;
-    // A wooded valley: tall dark alders and the stream's willows, dark hills beyond.
+    // A wooded valley: tall dark alders and the stream's willows. The meadow
+    // is a light, yellow green, so the dark wood stands out of it.
     lawnTrees(t, { { "set-tree-alder", 0.8f }, { "set-tree-willow", 0.2f } });
-    t.hills = { 0x42995b, 0x338965, 0x61b764 };
-    t.groundBase = 0x439c62;
+    t.hills = { 0x79b84e, 0x4f9a58, 0x9acb62 };
+    t.groundBase = 0x7cba4f;
     t.road.kerbA = 0x2bb673;
     t.gantry.pylon = 0x2bb673; t.gantry.finial = 0xffc044;
     t.pier.cap = 0x2bb673;
   } else if (track == "cloverleaf") {
-    t.sky[0] = 0x497bd1; t.sky[1] = 0xc6deff; t.sky[2] = 0xffe6d3;
-    t.fog = 0xe1d8f3;
-    // The park: the gantry in the climbing frame's blue. Fewer wildflowers,
-    // as on Pretzel: the road lies on the grass, its verge open to them.
-    t.scenery.clutterDensity = 0.15f;
+    // The park: the gantry in the climbing frame's blue. Its verge is
+    // bedded out, no long grass: tulips, one colour to a bed.
+    t.scenery.clutter = { { CL_TULIP, 1, { 0xff5a4f, 0xffd23f, 0xff8fc0, 0xffffff } } };
     // The park's trees are its cherries, in blossom.
     // Thin on the open lawn: a park plants its trees in avenues and groves
     // (the set).
@@ -700,9 +713,12 @@ Theme canyonTheme() {
   // Scrub and red pebbles only: no driftwood, which is the beach's (and dead
   // wood reads as the trees a canyon has none of). The scrub is sagebrush's
   // grey-green, the one green beside the cacti that is not a lawn's.
-  s.clutter = { { CL_SCRUB, 0.62f, { 0x93a37a, 0x86996c, 0xa3ad86 } },
-                { CL_PEBBLES, 0.38f, { 0xc07a55, 0xa8623f, 0xd39a70 } } };
-  s.clutterDensity = 0.25f;
+  // Bleached bunchgrass stands among it, the pale note against the red.
+  s.clutter = { { CL_SCRUB, 0.4f, { 0x93a37a, 0x86996c, 0xa3ad86 } },
+                { CL_GRASS, 0.4f, { 0xf0d58a, 0xe3c06c } },
+                { CL_PEBBLES, 0.2f, { 0xc07a55, 0xa8623f, 0xd39a70 } } };
+  s.clutterDensity = 0.8f;
+  s.clutterRuns = true;
   deriveModels(s);
   // Supply crates and barrels by the road, among sandstone rocks and stone
   // heaps (Survival Kit, Mini Forest — both authored small, so they stand well
@@ -737,12 +753,8 @@ void canyonTrack(Theme& t, const std::string& track) {
   const PropStamp sage = { 6, 0.0f, 1.1f, 0.5f };
   const auto with = [&](PropStamp p, float w) { p.w = w; return p; };
   if (track == "wash") {
-    t.sky[0] = 0xb29db5; t.sky[1] = 0xffdfb8; t.sky[2] = 0xffebb5;
-    t.fog = 0xf8c497;
     t.props.scatter = { { 2, 0.44f, 1.6f, 0.6f }, { 3, 0.36f, 1.4f, 0.5f }, with(sage, 0.2f) };
   } else if (track == "gulch") {
-    t.sky[0] = 0x976f98; t.sky[1] = 0xffca98; t.sky[2] = 0xffdc96;
-    t.fog = 0xffc29a;
     t.structure = 0x8a6a46;  // timber, like the mine's own trestles
     t.pier = { PIER_TIMBER, 0, 0, 0x6e5236, 0, 0 };
     t.props.scatter = { { 0, 0.3f, 0.6f, 0.2f, false, true }, { 1, 0.26f, 0.3f, 0.08f, false, true },
@@ -757,8 +769,6 @@ void canyonTrack(Theme& t, const std::string& track) {
     t.props.scatter = { { 4, 0.26f, 0.6f, 0.25f, false, true }, { 1, 0.14f, 0.3f, 0.08f, false, true },
                         { 2, 0.26f, 1.5f, 0.6f }, { 3, 0.2f, 1.4f, 0.5f }, with(sage, 0.14f) };
   } else if (track == "sidewinder") {
-    t.sky[0] = 0x946b94; t.sky[1] = 0xffba95; t.sky[2] = 0xffca87;
-    t.fog = 0xf3b591;
     t.props.scatter = { { 5, 0.2f, 2.4f, 0.4f, true, true }, { 2, 0.36f, 1.5f, 0.6f },
                         { 3, 0.3f, 1.4f, 0.5f }, with(sage, 0.14f) };
   }
@@ -830,8 +840,13 @@ Theme snowTheme() {
   // rock this biome has now. An empty palette places none (buildScenery).
   s.rocks = {};
   s.density = 0.55f;
-  s.clutter = { { CL_DRIFT, 1, { 0xf3f7fb, 0xe9eff6 } } };  // wind-blown snow heaps
-  s.clutterDensity = 0.3f;
+  // Last summer's bulrushes and dry grass standing out of the snow, in runs:
+  // a heap of white snow on white snow was never seen, and a low bush under
+  // its cap read as a stone.
+  s.clutter = { { CL_REED, 0.5f, { 0x7d3f2c, 0xa8412f } },
+                { CL_GRASS, 0.5f, { 0xc98f4e, 0xb77a45 } } };
+  s.clutterDensity = 0.7f;
+  s.clutterRuns = true;
   deriveModels(s);
   // The snow the crates used to stand in for: a greeter by the road,
   // wind-heaped drifts, all Holiday Kit, and faceted rock (the kit's read
@@ -1048,6 +1063,51 @@ const char* biome_for_track(const char* trackId) {
 
 namespace {
 
+// ONE TIME OF DAY PER TRACK, so four races of a cup are four different hours
+// and not one repeated afternoon: the sky, the fog and the two lights'
+// colours, all of it build-time data and none of it a cost in the frame. The
+// sun stays overhead (the baked shadow maps need it there), so an hour is a
+// colour, never a long shadow. The tracks not named here already have theirs
+// (Ribbon, Powder, Crag and Riptide by the user's eye, Driftwood's storm,
+// Flurry's dusk, Glacier's polar day, Avalanche's night). Post-biome and
+// post-track, so it is the last word on all four.
+struct Hour {
+  const char* track;
+  uint32_t sky[3];
+  float curve, glow;
+  uint32_t fog, hemiSky, hemiGround;
+  float hemi;
+  uint32_t key;
+  float keyI;
+  uint32_t cloud;
+};
+constexpr Hour kHours[] = {
+  // Beach: low tide at first light, and the pirates' island in the last gold.
+  { "tidepool", { 0x5a9fe2, 0xffe2c6, 0xfff0da }, 0.5f, 0.34f, 0xf4e4d3, 0xf2f3ff, 0xcdb58e, 2.25f, 0xffe0b4, 1.6f, 0xfff0e2 },
+  { "cove", { 0x4a9cf0, 0xfff2d0, 0xfff2d4 }, 0.42f, 0.4f, 0xfcecca, 0xfff6e8, 0xcfb07c, 2.25f, 0xffe0ac, 1.65f, 0xfff2de },
+  // Backyard: the downs in the hay's late sun, the mill's valley in morning
+  // mist, the park's cherries at sundown.
+  { "pretzel", { 0x58b0f2, 0xfff8d6, 0xfff8dc }, 0.42f, 0.34f, 0xf4efcf, 0xfffaf0, 0xa6a472, 2.2f, 0xffe6b0, 1.55f, 0xfff8e8 },
+  { "tangle", { 0x5cb0e2, 0xeaf7e4, 0xf6f8e2 }, 0.42f, 0.2f, 0xdff0de, 0xf6fbff, 0xa0b58c, 2.3f, 0xfff2cc, 1.35f, 0xffffff },
+  { "cloverleaf", { 0x6a74d2, 0xffd8d4, 0xffe2cc }, 0.42f, 0.3f, 0xf3d9de, 0xfaf0ff, 0xa79c94, 2.2f, 0xffdcbc, 1.45f, 0xffe8ea },
+  // Canyon: the wash at noon under the desert's blue, the mine at dusk, the
+  // oil field at sunset (and Crag's gold between them).
+  { "wash", { 0x1c86de, 0xcfe9ee, 0xfaf0dc }, 0.45f, 0.15f, 0xecdccb, 0xfff6ea, 0xb98a68, 2.25f, 0xfff0d2, 1.65f, 0xffffff },
+  { "gulch", { 0x7a72c4, 0xe6bcd6, 0xf8ccc8 }, 0.45f, 0.25f, 0xdab2c4, 0xeadcf4, 0x9e726c, 2.1f, 0xffc4a0, 1.45f, 0xf0c8d8 },
+  { "sidewinder", { 0xa684b4, 0xffd2a0, 0xffd8a0 }, 0.45f, 0.45f, 0xfcc498, 0xffe8d4, 0xa8704e, 2.15f, 0xffc282, 1.65f, 0xffe0c0 },
+};
+
+void timeOfDay(Theme& t, const std::string& track) {
+  for (const Hour& h : kHours) {
+    if (track != h.track) continue;
+    for (int k = 0; k < 3; k++) t.sky[k] = h.sky[k];
+    t.skyCurve = h.curve; t.horizonGlow = h.glow; t.fog = h.fog;
+    t.hemi = { h.hemiSky, h.hemiGround, h.hemi };
+    t.key = { h.key, h.keyI };
+    t.clouds.tint = h.cloud;
+  }
+}
+
 // What one track patches over its biome's theme: its weather, its props, its
 // carriers.
 void patchTrack(Theme& t, const BiomeEntry* b, const std::string& track) {
@@ -1085,6 +1145,8 @@ void patchTrack(Theme& t, const BiomeEntry* b, const std::string& track) {
   // Each canyon track's own carriers (canyonTrack): its story's props and
   // structures.
   if (b && std::strcmp(b->name, "canyon") == 0) canyonTrack(t, track);
+
+  if (b && std::strcmp(b->name, biome_for_track(track.c_str())) == 0) timeOfDay(t, track);
 
   // No procedural landmark beside a set piece that contradicts it. Where
   // the track's set has its own houses (Flurry's smoking log cabins, Powder's

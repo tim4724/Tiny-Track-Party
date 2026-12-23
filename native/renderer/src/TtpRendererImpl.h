@@ -447,7 +447,8 @@ struct TtpRenderer::TrackBin {
     std::vector<ttp::rt::Landform> land;   // theme.land: the terrain's shapes
     uint32_t lmSeed = 0;                 // landmark stream (51966-FNV)
     std::vector<uint32_t> lmKinds;       // 0 gnome, 1 doghouse, 2 picnic
-    float clDensity = 0;                 // clutter (only 'flower' ported)
+    float clDensity = 0;                 // clutter
+    bool clRuns = false;                 // ...planted in runs (ScenerySpec)
     struct ClutterKind { uint32_t kind; float w; std::vector<uint32_t> tints; };
     std::vector<ClutterKind> clKinds;
     struct Oil { float s, lat, radius; uint32_t cones; };

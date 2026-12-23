@@ -1314,6 +1314,7 @@ void TtpRenderer::applyTheme(TrackBin& out, const ttp::rt::Theme& th) const {
     out.scRockBlocks = sc.rockBlocks;
     out.scModelCount = (uint32_t) sc.models.size();
     out.clDensity = sc.clutterDensity;
+    out.clRuns = sc.clutterRuns;
     out.clKinds.clear();
     for (const ttp::rt::ClutterSpec& c : sc.clutter) out.clKinds.push_back({ c.kind, c.w, c.tints });
 

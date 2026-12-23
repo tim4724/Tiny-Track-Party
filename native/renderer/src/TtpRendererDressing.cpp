@@ -509,10 +509,9 @@ void TtpRenderer::buildProps(const TrackBin& tb) {
 }
 
 
-// Near-field ground clutter — the flower patches, seeded off the second
-// scatter seed, one stream a spot (spotSeed) like the scenery. Only the
-// 'flower' kind is ported; palettes with other kinds send no clutter config
-// at all.
+// Near-field ground clutter — the verge's own plants, shells and stones,
+// seeded off the second scatter seed, one stream a spot (spotSeed) like the
+// scenery.
 void TtpRenderer::buildClutter(const TrackBin& tb) {
     if (!mGallery && (tb.clKinds.empty() || tb.clDensity <= 0)) return;
     uint32_t seed = tb.scSeed2;
@@ -520,18 +519,15 @@ void TtpRenderer::buildClutter(const TrackBin& tb) {
         seed = seed * 1664525u + 1013904223u;
         return (double) seed / 4294967296.0;
     };
-    const float gy0 = tb.groundY;
     const float CL_MARGIN = 0.7f;
     const auto isClearC = [&](float x, float z) {
         for (const auto& s : tb.samples) {
-            const float h = s.pos.y - gy0;
-            const float half = s.width / 2 + CL_MARGIN + (h > 0.5f ? 0.6f + 0.8f * h : 0.0f);
+            const float half = s.width / 2 + CL_MARGIN;
             const float dx = x - s.pos.x, dz = z - s.pos.z;
             if (dx * dx + dz * dz < half * half) return false;
         }
-        return !inSetFoot(x, z, 0.5f) && !inSea(x, z, 0.5f);
+        return !inBerm(tb, x, z, 0) && !inSetFoot(x, z, 0.5f) && !inSea(x, z, 0.5f);
     };
-    int geoms = 0;
     const auto put = [&](Prim p, const mat4f& m, uint32_t hex, float shade) {
         const uint32_t c = packAlbedo(srgbToLinear(hex), shade);
         const uint32_t base = (uint32_t) mClutter.verts.size();
@@ -540,7 +536,6 @@ void TtpRenderer::buildClutter(const TrackBin& tb) {
             mClutter.verts.push_back({ w.x, w.y, w.z, c });
         }
         for (const uint32_t i : p.i) mClutter.idx.push_back(base + i);
-        geoms++;
     };
     const auto T = [](float x, float y, float z) { return mat4f::translation(float3{ x, y, z }); };
     const auto SC = [](float x, float y, float z) { return mat4f::scaling(float3{ x, y, z }); };
@@ -557,9 +552,74 @@ void TtpRenderer::buildClutter(const TrackBin& tb) {
         const float3 n = normalize(float3{ -hx / (2 * r), 1.0f, -hz / (2 * r) });
         return hx == 0 && hz == 0 ? mat4f() : mat4f::rotation(std::acos(n.y), normalize(float3{ n.z, 0, -n.x }));
     };
+    // In a run (clRuns) most plants wear the run's own tint: a drift of one
+    // flower reads from the road, a mix of all of them as specks.
+    double runTint = -1;
     const auto pick = [&](const TrackBin::ClutterKind* e) {
-        return e->tints.empty() ? 0xffffffu
-                : e->tints[(size_t) std::floor(rnd() * e->tints.size())];
+        double r = rnd();
+        if (runTint >= 0) r = r < 0.8 ? runTint : (r - 0.8) * 5;
+        return e->tints.empty() ? 0xffffffu : e->tints[(size_t) std::floor(r * e->tints.size())];
+    };
+    // FLOWERS: a tuft of blades, the tallest of them each carrying a head.
+    // Sized by the seat: from behind a kerb nothing under half a unit shows,
+    // while a single bloom big enough to see is a giant's, so a plant carries
+    // several. Told apart by their SHAPE (a spire, a star, a bowl, a goblet):
+    // one shape in four colours read as one plant.
+    const auto tuft = [&](float x, float z, float h, int blades, uint32_t leaf, float shade) {
+        const mat4f at = T(x, foot(x, z, 0.3f), z) * RY((float) rnd() * 2.0f * (float) M_PI);
+        put(primTuft(h, blades), at, leaf, shade);
+        return at;
+    };
+    constexpr uint32_t LEAF = 0x5aa348;
+    // a spire: a lupin, and the bulrush over the snow
+    const auto spire = [&](float x, float z, uint32_t leaf, uint32_t bloom) {
+        const float h = 0.75f + (float) rnd() * 0.3f, shade = 0.92f + (float) rnd() * 0.14f;
+        const mat4f at = tuft(x, z, h, 7, leaf, shade);
+        put(primTuftHeads(h, 7, 4, 0.15f, [&](const auto& tri) {
+            headFan(tri, 0.13f * h, -0.28f * h, 3, float3{ 0, 0.12f * h, 0 }, true);
+            headFan(tri, 0.13f * h, -0.28f * h, 3, float3{ 0, -0.45f * h, 0 }, true);
+        }), at, bloom, shade);
+    };
+    // a star of petals round a gold eye: an ox-eye daisy
+    const auto daisy = [&](float x, float z, uint32_t bloom) {
+        const float h = 0.7f + (float) rnd() * 0.25f, shade = 0.95f + (float) rnd() * 0.1f;
+        const mat4f at = tuft(x, z, h, 7, LEAF, shade);
+        put(primTuftHeads(h, 7, 4, 0.5f, [&](const auto& tri) {
+            for (int i = 0; i < 7; i++) {
+                const float3 a = headRing(0.165f, 0.02f, 7, (float) i + 0.08f), b = headRing(0.165f, 0.02f, 7, (float) i + 0.92f);
+                tri(float3{ 0, 0, 0 }, b, a);
+                tri(float3{ 0, 0, 0 }, a, b);
+            }
+        }), at, bloom, shade);
+        put(primTuftHeads(h, 7, 4, 0.5f, [&](const auto& tri) {
+            headFan(tri, 0.065f, 0.02f, 5, float3{ 0, 0.055f, 0 }, true);
+        }), at, 0xf6b52e, shade);
+    };
+    // a wide bowl with a dark eye: a poppy
+    const auto poppy = [&](float x, float z, uint32_t bloom) {
+        const float h = 0.65f + (float) rnd() * 0.3f, shade = 0.95f + (float) rnd() * 0.1f;
+        const mat4f at = tuft(x, z, h, 6, LEAF, shade);
+        put(primTuftHeads(h, 6, 3, 0.35f, [&](const auto& tri) {
+            headFan(tri, 0.15f, 0.06f, 6, float3{ 0, -0.07f, 0 }, true);
+            headFan(tri, 0.15f, 0.06f, 6, float3{ 0, -0.07f, 0 }, false);
+        }), at, bloom, shade);
+        put(primTuftHeads(h, 6, 3, 0.35f, [&](const auto& tri) {
+            headFan(tri, 0.055f, 0.0f, 4, float3{ 0, 0.05f, 0 }, true);
+        }), at, 0x3b2f3c, shade);
+    };
+    // an upright goblet, its petals' points apart at the rim: a tulip
+    const auto tulip = [&](float x, float z, uint32_t bloom) {
+        const float h = 0.6f + (float) rnd() * 0.2f, shade = 0.95f + (float) rnd() * 0.1f;
+        const mat4f at = tuft(x, z, h, 6, LEAF, shade);
+        put(primTuftHeads(h, 6, 4, 0.1f, [&](const auto& tri) {
+            headFan(tri, 0.13f, -0.02f, 5, float3{ 0, -0.14f, 0 }, true);
+            for (int i = 0; i < 5; i++) {
+                const float3 a = headRing(0.13f, -0.02f, 5, (float) i), b = headRing(0.13f, -0.02f, 5, (float) i + 1);
+                const float3 point = headRing(0.12f, 0.2f, 5, (float) i + 0.5f);
+                tri(point, b, a);
+                tri(point, a, b);
+            }
+        }), at, bloom, shade);
     };
     // One kind at one spot. gy is this spot's own foot: hoisting it would
     // plant a verge piece on the wrong contour. The race calls this AFTER the
@@ -674,64 +734,26 @@ void TtpRenderer::buildClutter(const TrackBin& tb) {
                         }
                         break;
                     }
+                    case 10: { // grass — a tuft of long blades, stems standing out of snow
+                        const uint32_t hex = pick(entry);
+                        const float h = 0.6f + (float) rnd() * 0.3f;
+                        put(primTuft(h, 9), T(x, foot(x, z, 0.3f), z) * RY((float) rnd() * 2.0f * (float) M_PI),
+                                hex, 0.9f + (float) rnd() * 0.2f);
+                        break;
+                    }
+                    case 11: { // reed — last summer's bulrushes, dark heads on dry stems over the snow
+                        spire(x, z, 0xc98f4e, pick(entry));
+                        break;
+                    }
+                    case 12: daisy(x, z, pick(entry)); break;
+                    case 13: poppy(x, z, pick(entry)); break;
+                    case 14: tulip(x, z, pick(entry)); break;
                     default: break;
                 }
                 return;
             }
-            // ---- flower patch (CLUTTER_BUILDERS.flower's placement and draws) ----
-            // The parts are LOW-POLY on purpose: the flowers are the biggest share
-            // of the geometry a cell submits where a split looks across a whole
-            // backyard circuit at once, and at race scale 4x3 spheres and 3-sided
-            // stems read the same as the smooth ones at half the triangles.
-            // At the tiny world's scale (a car is a car, 1 u some 4.5 m) a
-            // flower stands about half a metre with a toy's big head; drawn
-            // at the patch's old size a daisy stood as tall as a child and
-            // as wide as a goalmouth. Only the size: the draws are the same.
-            constexpr float K = 0.35f;
-            const int n = 3 + (int) std::floor(rnd() * 3);
-            struct Bloom { float x, z, r; };
-            std::vector<Bloom> spots;
-            for (int i = 0; i < n; i++) {
-                const float s = (0.85f + (float) rnd() * 0.45f) * K;
-                const float headR = 0.28f * s;
-                float fx = 0, fz = 0;
-                bool found = false;
-                for (int t = 0; t < 6 && !found; t++) {
-                    const float a = (float) rnd() * 2.0f * (float) M_PI;
-                    const float rr = (float) rnd() * 0.9f * K;   // the clump shrinks with them (as many fit)
-                    const float px = x + std::cos(a) * rr, pz = z + std::sin(a) * rr;
-                    bool ok = true;
-                    for (const Bloom& sp : spots) {
-                        if (std::hypot(px - sp.x, pz - sp.z) < headR + sp.r + 0.05f) { ok = false; break; }
-                    }
-                    if (ok) { fx = px; fz = pz; found = true; }
-                }
-                if (!found) continue;
-                spots.push_back({ fx, fz, headR });
-                const float h = (0.26f + (float) rnd() * 0.12f) * s;
-                const float by = foot(fx, fz, 0.16f * s);   // its own foot, leaves and all
-                const uint32_t hex = entry->tints.empty() ? 0xffffffu
-                        : entry->tints[(size_t) std::floor(rnd() * entry->tints.size())];
-                const float ph = (float) rnd() * 2.0f * (float) M_PI;
-                put(primCylinder(0.038f * s, 0.05f * s, h, 3), T(fx, by + h / 2, fz),
-                        0x4e8a44, 0.92f + (float) rnd() * 0.14f);
-                for (int k = 0; k < 2; k++) {
-                    const float la = ph + k * 2.4f + 0.7f;
-                    put(primSphere(0.1f * s, 4, 3),
-                            T(fx + std::cos(la) * 0.16f * s, by + 0.03f, fz + std::sin(la) * 0.16f * s)
-                                    * RY(-la) * SC(1.7f, 0.3f, 0.7f),
-                            0x5a9a50, 0.9f + (float) rnd() * 0.12f);
-                }
-                for (int k = 0; k < 5; k++) {
-                    const float pa = ph + ((float) k / 5) * 2.0f * (float) M_PI;
-                    put(primSphere(0.09f * s, 4, 3),
-                            T(fx + std::cos(pa) * 0.13f * s, by + h + 0.02f * s, fz + std::sin(pa) * 0.13f * s)
-                                    * RY(-pa) * RZ(0.4f) * SC(1.5f, 0.4f, 0.85f),
-                            hex, 0.95f + (float) rnd() * 0.1f);
-                }
-                put(primSphere(0.08f * s, 4, 3), T(fx, by + h + 0.03f * s, fz) * SC(1, 0.7f, 1),
-                        0xf2c14e, 1.05f);
-            }
+            // ---- lupins ----
+            spire(x, z, LEAF, pick(entry));
     };
     const auto finish = [&]() {
         if (mClutter.verts.empty()) return;
@@ -758,24 +780,49 @@ void TtpRenderer::buildClutter(const TrackBin& tb) {
         return;
     }
 
-    uint32_t step = 0;
-    for (float d = 0; d < tb.length && geoms < 700; d += 5, step++) {
-        const TrackBin::Sample f = tb.frameAt(d);
-        const float half = f.width / 2;
-        for (const int side : { -1, 1 }) {
-            seed = spotSeed(tb.scSeed2, step, side);  // spotSeed: one stream a spot
-            if (rnd() > tb.clDensity) continue;
-            const float lat = side * (half + 1.3f + (float) rnd() * 3.4f);
-            const float x = f.pos.x + f.lat.x * lat + ((float) rnd() - 0.5f) * 1.6f;
-            const float z = f.pos.z + f.lat.z * lat + ((float) rnd() - 0.5f) * 1.6f;
-            if (!isClearC(x, z)) continue;
-            const double r = rnd(); // weighted kind pick (one draw)
-            double acc = 0;
-            const TrackBin::ClutterKind* entry = &tb.clKinds.back();
-            for (const auto& e : tb.clKinds) { acc += e.w; if (r < acc) { entry = &e; break; } }
-            drawAt(entry, x, z);
+    // PLANTS GROW IN RUNS (clRuns): a stretch of verge planted thickly, then
+    // one left bare, instead of a lone plant every few units. The same count
+    // reads as a hedge bank passing by; spread evenly it read as litter.
+    constexpr float kRun = 18.0f;
+    const auto run = [&](float d, int side) {
+        const uint32_t cells = std::max(1u, (uint32_t) (tb.length / kRun));
+        const float at = d / tb.length * (float) cells;
+        const uint32_t c = (uint32_t) at % cells;
+        const auto level = [&](uint32_t i) {
+            return (float) (spotSeed(tb.scSeed2 ^ 0x51ED27u, i % cells, side) / 4294967296.0);
+        };
+        const float k = at - std::floor(at), e = k * k * (3 - 2 * k);
+        runTint = (double) level(c) * 7919.0;
+        runTint -= std::floor(runTint);
+        return std::clamp(((level(c) * (1 - e) + level(c + 1) * e) - 0.42f) * 5.0f, 0.0f, 1.0f);
+    };
+    const float stride = tb.clRuns ? 1.0f : 5.0f;
+    // One walk of the verge: spots `near` to `near + wide` off its edge.
+    const auto plant = [&](uint32_t stream, float density, float near, float wide) {
+        uint32_t step = 0;
+        for (float d = 0; d < tb.length; d += stride, step++) {
+            const TrackBin::Sample f = tb.frameAt(d);
+            // Off the foot of the berm where the deck is raised, like the props.
+            const float half = std::max(f.width / 2, bermEdge(tb, f.pos.x, f.pos.z));
+            for (const int side : { -1, 1 }) {
+                seed = spotSeed(stream, step, side);  // spotSeed: one stream a spot
+                if (rnd() > density * (tb.clRuns ? run(d, side) : 1.0f)) continue;
+                const float lat = side * (half + near + (float) rnd() * wide);
+                const float x = f.pos.x + f.lat.x * lat + ((float) rnd() - 0.5f) * 1.6f;
+                const float z = f.pos.z + f.lat.z * lat + ((float) rnd() - 0.5f) * 1.6f;
+                if (!isClearC(x, z)) continue;
+                const double r = rnd(); // weighted kind pick (one draw)
+                double acc = 0;
+                const TrackBin::ClutterKind* entry = &tb.clKinds.back();
+                for (const auto& e : tb.clKinds) { acc += e.w; if (r < acc) { entry = &e; break; } }
+                drawAt(entry, x, z);
+            }
         }
-    }
+    };
+    plant(tb.scSeed2, tb.clDensity, 1.3f, tb.clRuns ? 2.6f : 3.4f);
+    // FULL plants its runs deeper: as many again behind them, a stream of its
+    // own, so the first rows are the same plants in both tiers.
+    if (!mLite && tb.clRuns) plant(tb.scSeed2 ^ 0x2F6E2B1u, tb.clDensity, 3.6f, 4.0f);
     finish();
 }
 
@@ -2259,42 +2306,43 @@ void TtpRenderer::buildPonds(const TrackBin& tb) {
             }
             mStructures.idx.insert(mStructures.idx.end(), { q, q + 1, q + 2, q, q + 2, q + 3 });
         };
-        // A MOUTH: where a set piece's bed (its SET_GROUND plain: a brook's
-        // reach) runs through the outline, the coping and its bank stand
-        // open the bed's width, so the brook's own walls carry its water in
-        // at the pond's level instead of ending against a dam of stone. Only
-        // a segment a bed crosses is cut finer than one quad.
-        const auto inBed = [&](const float3& p) {
+        // A MOUTH: where a brook comes in, the round floor its last reach's
+        // SET_GROUND lays at its end, the coping and its bank stand open the
+        // width of the brook's walls, and run into the stones they end in
+        // (set_prototypes.py brook_ends): its water comes in at the pond's
+        // level instead of ending against a dam. Only a segment the mouth
+        // cuts is cut finer than one quad.
+        constexpr float kMouth = 1.35f;
+        const auto inMouth = [&](const float3& p) {
             for (const LandShape& b : mLand) {
-                if (b.kind != 2 || b.piece < 0 || b.len <= 0) continue;   // a reach, not a round floor
-                const float bx2 = p.x - b.x, bz2 = p.z - b.z;
-                const float lx = bx2 * b.ax + bz2 * b.az, lz = bz2 * b.ax - bx2 * b.az;
-                const float c = std::min(0.5f * b.len, std::max(-0.5f * b.len, lz));
-                if (lx * lx + (lz - c) * (lz - c) < 0.49f * b.r * b.r) return true;
+                if (b.kind != 2 || b.piece < 0 || b.len > 0) continue;
+                const float mx = p.x - b.x, mz = p.z - b.z;
+                if (mx * mx + mz * mz < kMouth * kMouth) return true;
             }
             return false;
         };
-        constexpr int CUT = 8;
-        for (int i = 0; i < N; i++) {
+        constexpr int CUT = 32;
+        const auto cope = [&](int i, float t0, float t1) {
             const float3 c0 = at(i, 0.0f, gy), c1 = at(i + 1, 0.0f, gy);
             const float3 out = normalize(float3{ (c0.x + c1.x) * 0.5f - s.x, 0, (c0.z + c1.z) * 0.5f - s.z });
-            bool open[CUT];
-            bool any = false;
-            for (int j = 0; j < CUT; j++) any |= open[j] = inBed(mix(c0, c1, (j + 0.5f) / CUT));
-            const int cuts = any ? CUT : 1;
-            for (int j = 0; j < cuts; j++) {
-                if (any && open[j]) continue;
-                const float t0 = (float) j / cuts, t1 = (float) (j + 1) / cuts;
-                const auto on = [&](float t, float off, float y) { return mix(at(i, off, y), at(i + 1, off, y), t); };
-                quad(on(t0, -0.02f, gy + kWaterY - 0.05f), on(t1, -0.02f, gy + kWaterY - 0.05f),
-                     on(t1, -0.02f, gy + kCopeY), on(t0, -0.02f, gy + kCopeY), face, -out);
-                quad(on(t0, -0.02f, gy + kCopeY), on(t1, -0.02f, gy + kCopeY),
-                     on(t1, kCopeW, gy + kCopeY), on(t0, kCopeW, gy + kCopeY), stone[i % 2], float3{ 0, 1, 0 });
-                const float yb = gy + 0.62f * kCopeY, xb = kCopeW + 0.35f * kBank;
-                quad(on(t0, kCopeW, gy + kCopeY), on(t1, kCopeW, gy + kCopeY),
-                     on(t1, xb, yb), on(t0, xb, yb), 0, out + float3{ 0, 1, 0 });
-                quad(on(t0, xb, yb), on(t1, xb, yb),
-                     on(t1, kCopeW + kBank, gy - 0.04f), on(t0, kCopeW + kBank, gy - 0.04f), 0, out + float3{ 0, 1, 0 });
+            const auto on = [&](float t, float off, float y) { return mix(at(i, off, y), at(i + 1, off, y), t); };
+            quad(on(t0, -0.02f, gy + kWaterY - 0.05f), on(t1, -0.02f, gy + kWaterY - 0.05f),
+                 on(t1, -0.02f, gy + kCopeY), on(t0, -0.02f, gy + kCopeY), face, -out);
+            quad(on(t0, -0.02f, gy + kCopeY), on(t1, -0.02f, gy + kCopeY),
+                 on(t1, kCopeW, gy + kCopeY), on(t0, kCopeW, gy + kCopeY), stone[i % 2], float3{ 0, 1, 0 });
+            const float yb = gy + 0.62f * kCopeY, xb = kCopeW + 0.35f * kBank;
+            quad(on(t0, kCopeW, gy + kCopeY), on(t1, kCopeW, gy + kCopeY),
+                 on(t1, xb, yb), on(t0, xb, yb), 0, out + float3{ 0, 1, 0 });
+            quad(on(t0, xb, yb), on(t1, xb, yb),
+                 on(t1, kCopeW + kBank, gy - 0.04f), on(t0, kCopeW + kBank, gy - 0.04f), 0, out + float3{ 0, 1, 0 });
+        };
+        for (int i = 0; i < N; i++) {
+            const float3 c0 = at(i, 0.0f, gy), c1 = at(i + 1, 0.0f, gy);
+            int from = 0;   // where the stretch of stone being laid began
+            for (int j = 0; j <= CUT; j++) {
+                if (j < CUT && !inMouth(mix(c0, c1, (j + 0.5f) / CUT))) continue;
+                if (j > from) cope(i, (float) from / CUT, (float) j / CUT);
+                from = j + 1;
             }
         }
     }
@@ -2975,7 +3023,8 @@ bool TtpRenderer::bakePlacements(const std::vector<gltfio::FilamentInstance*>& i
         const bool grade = drape && isGradeName(node->name.c_str());
         Part p{ slot, node, &colors.meshes[mesh], {}, drape, drape && node->name.compare(0, 10, "drape_wall") == 0,
                 drape && (node->name.compare(0, 10, "drape_turf") == 0
-                        || node->name.compare(0, 16, "drape_grade_turf") == 0), grade,
+                        || node->name.compare(0, 16, "drape_grade_turf") == 0
+                        || node->name.compare(0, 16, "drape_floor_turf") == 0), grade,
                 drape && isPlaneName(node->name.c_str()) };
         if (!bakeFactors(insts[0]->getEntities()[slot], node->prims, *p.colors, p.factor)) {
             return false;
@@ -3160,8 +3209,10 @@ void TtpRenderer::buildDressingMerge() {
         for (const MergedGroup& g : mMergedDress) {
             if (!g.dynamic) addCut(g.ent, 0.0f, false);
         }
-        // A flower patch or a pebble stands well under half a unit; the box
-        // of a chunk spans the ground it lies on, not that.
+        // Half a unit is a pebble's or a shell's size (a chunk's box spans the
+        // ground it lies on, not that). A plant stands about one, and goes at
+        // twice kCutPx: taken at its own size, a lap's pops barely fell for
+        // several percent more vertices in a 4P cell.
         addCut(mClutter.entity, 0.5f, true);
         for (const utils::Entity e : mClutter.chunks) addCut(e, 0.5f, true);
     }

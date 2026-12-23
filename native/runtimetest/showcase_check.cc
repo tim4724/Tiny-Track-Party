@@ -117,7 +117,7 @@ void testCompleteness() {
     check(spotsOf(show, rt::GAL_CH_LANDMARK, k) > 0,
           "landmark kind " + std::to_string(k) + " has a spot");
   }
-  for (uint32_t k = rt::CL_FLOWER; k <= rt::CL_DOMINO; k++) {
+  for (uint32_t k = rt::CL_LUPIN; k <= rt::CL_TULIP; k++) {
     check(spotsOf(show, rt::GAL_CH_CLUTTER, k) > 0,
           "clutter kind " + std::to_string(k) + " has a spot");
   }

@@ -2299,10 +2299,11 @@ private:
         return name && std::strncmp(name, "floor", 5) == 0;
     }
     // A set piece of the playroom's ROOM (set-room-...: the train round the
-    // walls), not of the lap: it casts no shadow and claims no floor, so
-    // neither the scatter nor the sun bake's box grows to the room's size.
+    // walls) or out by the skyline (set-far-...: a railway's far side), not of
+    // the lap: it casts no shadow and claims no floor, so neither the scatter
+    // nor the sun bake's box grows to the room's size.
     static bool isRoomPiece(const std::string& model) {
-        return model.compare(0, 9, "set-room-") == 0;
+        return model.compare(0, 9, "set-room-") == 0 || model.compare(0, 8, "set-far-") == 0;
     }
     bool appendFloorPart(const filament::gltfio::FilamentAsset* asset, utils::Entity e);
     void buildStructuresReceiver();

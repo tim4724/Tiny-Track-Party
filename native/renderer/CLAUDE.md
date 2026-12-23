@@ -785,7 +785,8 @@ to do both:
   (`mSetBox`), so the verge band does not come down at it and it may run on to
   the kerb's foot; the gallery's clash shape leaves it out the same way
   (`glbTriangles` marks it `print`). Keep what stands (a van, a kiosk) clear
-  of the kerb as before: the footprint is theirs.
+  of the kerb as before: the footprint is theirs. `drape_floor_turf` is one in
+  the ground's own colour (the banks under Powder's piste).
 - **A `floor…` PART IS A PRINT ON THE FLOOR** (a play mat): it joins
   `mStructures`, the static receiver, instead of the dressing merge, so the
   deck's baked shadow falls on it (`appendFloorPart`), and `spotIssue` lets a
@@ -1136,7 +1137,7 @@ So:
   the world fogs all the way out, or a roof 400 u off stands crisp before
   hazed hills. The deck's is a
   ribbon over same-coloured rings; a static unlit mesh opts in with
-  `simplify`; the flowers do not (it strips the petals).
+  `simplify`; the verge plants do not (it strips the grass blades).
   It runs at every cell count (the user's call). **A chunk a car shadow lies on
   stays NEAR in every cell** (`mShadowRings`, from `placeCarShadow`): the
   shadow pass is the fine rings' own planes, and under the far ribbon's
@@ -1218,8 +1219,14 @@ bale on a bank) and standing plumb if tall, dropped, never sunk, where its
 uphill edge would still bury a quarter of its height; a boulder at the
 lowest point under it, dropped where the land climbs more than its own height
 across it (half-sunk in a flank it read as a lump); a tree at the lowest
-point under its trunk; each part of the clutter (a flower, a pebble, a rod
-of driftwood) under itself, not its spot's centre.
+point under its trunk; each part of the clutter (a tuft, a pebble, a rod
+of driftwood) under itself, not its spot's centre. **Clutter is sized by the
+seat**: nothing under about half a unit shows over a kerb, so plants stand over
+it, in runs with bare verge between (`clutterRuns`) rather than one by one,
+and are drawn stem by stem (`tuft`): a low round shrub read as a painted stone.
+Flowers are told apart by SHAPE, several modest heads to a plant (a spire, a
+daisy, a poppy, a tulip), each track its own mix: one shape recoloured read as
+one plant everywhere, and one bloom big enough to see as a giant's.
 **Each scatter SPOT draws from its own seeded stream** (`spotSeed`): with one
 stream for the pass, a spot a piece's foot skipped shifted the draws of every
 spot after it, so moving one set piece re-rolled every tree further round the
@@ -1313,6 +1320,8 @@ its code:
 - **The cup's ambient life** (`theme.life`: petals, motes): blended
   sprites are fill, and none has been priced on the box yet
   (`resolve_theme`).
+- **The verge's second, deeper row of plants** (`buildClutter`): full walks
+  the verge twice, the second time further out, on a stream of its own.
 
 - **Coarser piece tiles** (`buildStatic`): the Android GL fallback's 16 u
   set-piece tiles. Nothing to see; a few draws a cell for a few thousand more

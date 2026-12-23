@@ -584,8 +584,11 @@ mat4f axisTurn(char axis, float a) {
 void TtpRenderer::stepSetMovers(const std::vector<float3>& carPosW) {
     if (mSetMovers.empty()) return;
     auto& tcm = mEngine->getTransformManager();
-    // The point `s` along a closed path (arclength, any value).
-    const auto pathPoint = [](const SetPath& p, float s) {
+    // The point `s` along a closed path (arclength, any value). `glide` rounds
+    // it off as the uniform cubic B-spline of its points, whose heading AND
+    // turn run on without a step: walked straight from point to point, a
+    // flier's lean came and went at every one.
+    const auto pathPoint = [](const SetPath& p, float s, bool glide = false) {
         const float loop = p.at.back();
         s -= std::floor(s / loop) * loop;
         const size_t n = p.pts.size();
@@ -593,6 +596,11 @@ void TtpRenderer::stepSetMovers(const std::vector<float3>& carPosW) {
         i = i ? std::min(i - 1, n - 1) : 0;
         const float seg = p.at[i + 1] - p.at[i];
         const float t = seg > 0 ? (s - p.at[i]) / seg : 0;
+        if (glide) {
+            const float u = 1 - t;
+            return (p.pts[(i + n - 1) % n] * (u * u * u) + p.pts[i] * (3 * t * t * t - 6 * t * t + 4)
+                    + p.pts[(i + 1) % n] * (3 * u * u * u - 6 * u * u + 4) + p.pts[(i + 2) % n] * (t * t * t)) / 6.0f;
+        }
         return p.pts[i] + (p.pts[(i + 1) % n] - p.pts[i]) * t;
     };
     // Where each mover is this frame, for the ones riding it (outer first),
@@ -615,8 +623,9 @@ void TtpRenderer::stepSetMovers(const std::vector<float3>& carPosW) {
             // round instead of flipping it.
             const SetPath& p = mSetPaths[(size_t) mv.path];
             const float s = ttp::rt::set_motion_path_at(m, mTime) * p.at.back();
-            const float3 at = pathPoint(p, s);
-            float3 fwd = pathPoint(p, s + 0.4f) - pathPoint(p, s - 0.4f);
+            const bool flies = m.pathFace == 3;
+            const float3 at = pathPoint(p, s, flies);
+            float3 fwd = pathPoint(p, s + 0.4f, flies) - pathPoint(p, s - 0.4f, flies);
             mat3f rot{ mv.rest[0].xyz / mv.scale, mv.rest[1].xyz / mv.scale,
                        mv.rest[2].xyz / mv.scale };
             if (m.pathFace == 1 || m.pathFace == 3) fwd.y = 0;
@@ -633,7 +642,7 @@ void TtpRenderer::stepSetMovers(const std::vector<float3>& carPosW) {
                     // turn read across a stride either side, wider than the
                     // heading's window so the lean comes and goes smoothly.
                     constexpr float STRIDE = 1.0f;
-                    const float3 back = at - pathPoint(p, s - STRIDE), on = pathPoint(p, s + STRIDE) - at;
+                    const float3 back = at - pathPoint(p, s - STRIDE, true), on = pathPoint(p, s + STRIDE, true) - at;
                     const float turn = std::atan2(back.x * on.z - back.z * on.x, back.x * on.x + back.z * on.z);
                     const float bank = ttp::rt::set_motion_bank(turn, STRIDE, p.at.back() / m.pathPeriod);
                     y = y * std::cos(bank) + cross(x, y) * std::sin(bank);

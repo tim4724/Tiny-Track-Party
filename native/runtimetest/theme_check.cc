@@ -97,6 +97,7 @@ Value sceneryOf(const rt::ScenerySpec& s) {
   o.set("rockS", rockS);
   if (s.rockBlocks) o.set("rockBlocks", Value::Bool(true));  // absent: stones
   o.set("clutterDensity", f(s.clutterDensity));
+  if (s.clutterRuns) o.set("clutterRuns", Value::Bool(true));  // absent: spread evenly
   Value cl = Value::Arr();
   for (const rt::ClutterSpec& c : s.clutter) {
     Value e = Value::Obj();

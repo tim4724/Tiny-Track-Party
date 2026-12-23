@@ -91,6 +91,64 @@ inline Prim primIco(float r) {
     }
     return p;
 }
+// A tuft of `n` blades leaning out of one root, the tallest `h`: three-sided
+// spikes with no base, three triangles a blade.
+inline Prim primTuft(float h, int n) {
+    Prim p;
+    for (int i = 0; i < n; i++) {
+        const float a = (float) i * 2.4f, k = (float) i / (float) n;
+        const float lean = 0.1f + 0.5f * k, tall = h * (1.0f - 0.35f * k), w = 0.07f;
+        const float3 root = { std::cos(a) * 0.12f * k, 0, std::sin(a) * 0.12f * k };
+        const float3 tip = root + float3{ std::cos(a) * lean * h, tall, std::sin(a) * lean * h };
+        for (int s = 0; s < 3; s++) {
+            const float b0 = a + (float) s * 2.0944f, b1 = a + (float) (s + 1) * 2.0944f;
+            for (const float3& v : { tip, root + float3{ std::cos(b1) * w, -0.1f, std::sin(b1) * w },
+                                     root + float3{ std::cos(b0) * w, -0.1f, std::sin(b0) * w } }) {
+                p.i.push_back((uint32_t) p.v.size());
+                p.v.push_back(v);
+            }
+        }
+    }
+    return p;
+}
+// The flowers on the first `n` blades of a primTuft(h, blades): one head each,
+// soup in the head's own frame laid at the blade's tip. `tilt` is how far a
+// head leans out of the vertical with its blade's bearing (0 upright, 1 facing
+// the horizon); `head(tri)` emits its triangles as (out, up, along) points,
+// `up` the way the flower faces.
+template <class Head>
+inline Prim primTuftHeads(float h, int blades, int n, float tilt, Head head) {
+    Prim p;
+    for (int i = 0; i < n; i++) {
+        const float a = (float) i * 2.4f, k = (float) i / (float) blades;
+        const float lean = 0.1f + 0.5f * k, tall = h * (1.0f - 0.35f * k);
+        const float ca = std::cos(a), sa = std::sin(a);
+        const float3 tip = { ca * (0.12f * k + lean * h), tall, sa * (0.12f * k + lean * h) };
+        const float c = std::cos(tilt * 1.5708f), s = std::sin(tilt * 1.5708f);
+        const float3 up = { ca * s, c, sa * s }, out = { ca * c, -s, sa * c }, along = cross(out, up);
+        head([&](float3 u, float3 v, float3 w) {
+            for (const float3& q : { u, v, w }) {
+                p.i.push_back((uint32_t) p.v.size());
+                p.v.push_back(tip + out * q.x + up * q.y + along * q.z);
+            }
+        });
+    }
+    return p;
+}
+// A ring of `n` points of radius `r` at height `y`, point `i` (a half counts).
+inline float3 headRing(float r, float y, int n, float i) {
+    const float b = i * 6.2831853f / (float) n;
+    return { std::cos(b) * r, y, std::sin(b) * r };
+}
+// A cone's worth of triangles between a ring and a point, facing away from it
+// (`out`) or, a bowl's inside, toward it.
+template <class Tri>
+inline void headFan(const Tri& tri, float r, float y, int n, float3 apex, bool outward, float off = 0) {
+    for (int i = 0; i < n; i++) {
+        const float3 a = headRing(r, y, n, (float) i + off), b = headRing(r, y, n, (float) i + 1 + off);
+        if ((apex.y > y) == outward) tri(apex, b, a); else tri(apex, a, b);
+    }
+}
 // One level of THREE.IcosahedronGeometry's subdivision (detail 1): each face
 // split into four, every vertex pushed back onto the sphere.
 inline Prim primIcoDetail(float r, int detail) {
