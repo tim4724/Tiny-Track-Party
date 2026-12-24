@@ -162,6 +162,7 @@ export class RaceAudio {
     for (const c of cmds) {
       if (c.cue !== undefined) {
         if (c.cue === 'countdown') this._countdownBeat(c.part);
+        else if (c.cue === 'results') this._celebrate();
         else this._play(c.cue, c.gain);
       } else if (c.voice !== undefined) {
         if (c.stop) this._stopVoice(c.voice, c.id);
@@ -180,6 +181,13 @@ export class RaceAudio {
         this.resumeMusic();
       }
     }
+  }
+
+  // The results entrance reuses the gallery's join and GO samples.
+  _celebrate() {
+    if (!this.ready || this.offline) return;
+    resolveVariant('join').play(this.ctx, this.master);
+    resolveVariant('countdown').go(this.ctx, this.master, this.ctx.currentTime + 0.2);
   }
 
   // ---- race moments ----

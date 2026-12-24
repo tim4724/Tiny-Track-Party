@@ -192,6 +192,7 @@ struct RaceFlowPerformer {
 
         case "show-results":
             game.showResults()
+            game.audio.celebrate()
 
         case "arm-intermission":
             game.armIntermission(ms: e["ms"] as? Double ?? 0,

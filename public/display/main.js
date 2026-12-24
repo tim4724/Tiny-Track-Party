@@ -13,6 +13,7 @@ import { preloadAssets } from './render/Display.js';
 import { LobbyDemo } from './LobbyDemo.js';
 import { renderSeats, renderLobbyPick, renderCupShelf } from './lobbySeats.js';
 import { createWakeLock } from '../shared/wakeLock.js';
+import { lobbyMusic } from './audio/lobbyMusic.js';
 import { RaceAudio } from './Audio.js';
 // The native stack, stood up once in a fixed order (configure before read, world
 // before any render) — see boot.js.
@@ -60,6 +61,8 @@ let popstateNavigating = false; // this show() IS a popstate retreat — don't p
 function show(name) {
   const prev = currentScreen;
   currentScreen = name;
+  if (name === 'lobby' && prev !== name) lobbyTrack = net.pick?.trackId || selectedTrackId;
+  syncLobbyMusic();
   for (const k of Object.keys(screens)) screens[k].classList.toggle('hidden', k !== name);
   el('mute-btn').classList.toggle('hidden', name === 'welcome');  // title board stays clean
   if (name === 'welcome') {
@@ -509,6 +512,20 @@ if (scene.biomeOverride) audioDecide.biome(scene.biomeOverride);   // ?biome=: t
 // Perform a decision stream. Every audio call in this file goes through here.
 const sfx = (cmds) => audio.apply(cmds);
 
+const lobbyCups = ui.catalogue().cups;
+let lobbyTrack, lobbyPlayer;
+function syncLobbyMusic() {
+  if (isPreview || solo) return;
+  if (currentScreen !== 'lobby' || !audio.ready || document.hidden) {
+    lobbyPlayer?.stop();
+    lobbyPlayer = null;
+    return;
+  }
+  lobbyPlayer ??= lobbyMusic(audio.ctx, audio.master);
+  lobbyPlayer.select(lobbyCups.find(c => c.tracks.includes(lobbyTrack)), lobbyTrack);
+}
+document.addEventListener('visibilitychange', syncLobbyMusic);
+
 // ---- the display mute switch ----
 // One switch, two flippers: the corner button here and the host phone's Sound
 // setting (SET_SOUND through the C++ verdict below). RaceAudio holds and
@@ -743,6 +760,8 @@ const net = new DisplayNet({
     // Remember every confirmed pick's resolved circuit: it is what the NEXT
     // party's lobby attracts on before anyone joins.
     if (id && built.has(id)) { try { localStorage.setItem(LAST_TRACK_KEY, id); } catch (_) {} }
+    lobbyTrack = id;
+    syncLobbyMusic();
     selectTrack(id); renderPick();
   },
   // The last phone left the lobby: the pick is already cleared, so this
@@ -1037,7 +1056,7 @@ const RACE_PERFORMERS = {
   // are up, the song is playing and the field is moving. This is the timer that
   // ENDS it — endFlourish() starts resolving the remaining racers.
   'arm-results': (e) => { resultsTimer = setTimeout(endFlourish, e.ms); },
-  'show-results': () => showResults(),
+  'show-results': () => { showResults(); sfx([{ cue: 'results' }]); },
   'arm-intermission': (e) => {
     seriesDeadline = e.deadline;
     seriesTimer = setTimeout(advanceSeriesRace, e.ms);
@@ -1483,7 +1502,7 @@ if (!isPreview && _audioSupported) {
   // each unlock gesture (idempotent — resume() reuses the one context).
   updateSoundHint = () => {
     el('sound-hint').classList.toggle('hidden', audio.ready || currentScreen === 'welcome');
-    if (audio.ctx) audio.ctx.onstatechange = () => updateSoundHint();
+    if (audio.ctx) audio.ctx.onstatechange = () => { updateSoundHint(); syncLobbyMusic(); };
   };
   updateSoundHint();
 }

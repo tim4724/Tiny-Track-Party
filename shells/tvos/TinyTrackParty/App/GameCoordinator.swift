@@ -400,6 +400,7 @@ final class GameCoordinator: ObservableObject {
         // `setTrack` stages the scene; the lobby render below stands the
         // attract demo up on it, the way a join would.
         setTrack(last.flatMap { ids.contains($0) ? $0 : nil } ?? ids[0])
+        syncLobbyAudio()
         refreshLobby()
     }
 
@@ -560,9 +561,15 @@ final class GameCoordinator: ObservableObject {
 
     // MARK: - Screens
 
+    func syncLobbyAudio() {
+        guard Scenarios.requested == nil else { return }
+        audio.lobby(track: !suspended && state.screen == .lobby ? trackId : nil)
+    }
+
     func show(_ screen: GameState.Screen) {
         guard state.screen != screen else { return }
         state.screen = screen
+        syncLobbyAudio()
         // The info board is pushed on the LOBBY's stack, so leaving the lobby
         // takes it down with the board it stands on. Without this the path
         // outlives the stack that owned it, and the next return to the lobby
@@ -663,6 +670,7 @@ final class GameCoordinator: ObservableObject {
     func suspend() {
         guard !suspended else { return }
         suspended = true
+        syncLobbyAudio()
         lobbyDemo.stop()
         // A prepare still staging would build off screen. It stays owed (`resume`).
         if prepared && sceneBuildPending { sceneTask?.cancel() }
@@ -729,6 +737,7 @@ final class GameCoordinator: ObservableObject {
         pendingCountdown?.at = nowMs()
         guard suspended else { return }
         suspended = false
+        syncLobbyAudio()
         if Scenarios.requested == nil { net.resume() }
         if let preparedTrack, sceneBuildPending { stageScene(preparedTrack) }
         refreshLobby()

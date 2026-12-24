@@ -53,3 +53,42 @@ test('the host\'s Sound row and the TV\'s mute button flip one state', async ({ 
   await expect(alice.locator('#sound-on')).toHaveAttribute('aria-checked', 'true');
   await expect(page.locator('#mute-btn')).toHaveAttribute('aria-pressed', 'false');
 });
+
+test('lobby streams another circuit and releases it at the start', async ({ page, browser }) => {
+  const { startRace, waitForRacing, finishHumans, inResults } = require('./helpers');
+  await page.addInitScript(() => {
+    const connect = AudioContext.prototype.createMediaElementSource;
+    window.lobbyStreams = [];
+    AudioContext.prototype.createMediaElementSource = function (element) {
+      window.lobbyStreams.push(element);
+      return connect.call(this, element);
+    };
+  });
+  const code = await openDisplay(page);
+  await expect.poll(() => page.evaluate(() => window.lobbyStreams.some(el =>
+    !el.paused && /arroz_con_pollo|spy_groove|beachfront_celebration/.test(el.src))), { timeout: 20000 }).toBe(true);
+  const host = await joinController(browser, code, 'Host');
+  await host.evaluate(() => {
+    for (const cupId of ['backyard', 'canyon', 'beach', 'snow']) {
+      window.__net.send('select_mode', { mode: 'cup', cupId });
+    }
+  });
+  await expect.poll(() => page.evaluate(() => window.lobbyStreams.some(el =>
+    !el.paused && /new_friendly|glitter_blast|cloud_dancer/.test(el.src))), { timeout: 20000 }).toBe(true);
+  await startRace(host, []);
+  await waitForRacing(page);
+  await expect.poll(() => page.evaluate(() => window.lobbyStreams.every(el =>
+    el.paused || el.src.includes('digital_lemonade')))).toBe(true);
+  await page.evaluate(() => {
+    const audio = window.__audio;
+    const perform = audio.apply.bind(audio);
+    window.resultsSounds = 0;
+    audio.apply = commands => {
+      if (commands.some(c => c.cue === 'results')) window.resultsSounds++;
+      perform(commands);
+    };
+  });
+  await finishHumans(page);
+  await inResults(page);
+  expect(await page.evaluate(() => window.resultsSounds)).toBe(1);
+});

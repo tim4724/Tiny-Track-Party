@@ -162,18 +162,17 @@ const VOICES = {
     note: 'ONE file. Nothing but the output gain moves with level — the 950 Hz Q3 bandpass and the 11 Hz gate LFO are static — so a single unit-gain loop plus the (divided-out) gain is exact, not an approximation.',
   },
   drift: {
-    variant: 'grain',
-    levels: [1],
-    levelInvariant: true,
-    param: () => ({ bandpassHz: [760, 1520], Q: [4, 7], wobbleLfoHz: 3, flutterLfoHz: 17 }),
-    note: 'ONE file, like brake: both bands, the 3 Hz wobble and the 17 Hz flutter are static, so only the (divided-out) output gain moves with level.',
+    variant: 'tread',
+    levels: [0.02, 0.25, 0.5, 0.75, 1],
+    param: (l) => ({ bandpassHz: round1(680 * (0.8 + l * 0.4)), Q: 1, lfoHz: 14, lfoDepthHz: 220 }),
+    note: 'Tread brightens with drift intensity. The 14 Hz wobble completes whole cycles at each stop.',
   },
   sand: {
     variant: 'grit',
     levels: [1],
     levelInvariant: true,
     param: () => ({ bandpassHz: [340, 3200], Q: [1, 0.8], flutterLfoHz: [23, 37] }),
-    note: 'ONE file, like drift: both bands and both flutters are static, so only the output gain moves with level.',
+    note: 'ONE file, like brake: both bands and both flutters are static, so only the output gain moves with level.',
   },
   // The other cups' strips: the sand's graph with other numbers (theme.cc's road.stripCue says which cup plays which).
   sand_snow: {

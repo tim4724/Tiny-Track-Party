@@ -177,7 +177,10 @@ class RaceFlowPerformer(private val game: GameCoordinator) {
             // THE FINISH FLOURISH: the flag ARMS the board, it does not show it.
             // The field keeps moving until the board covers it.
             "arm-results" -> game.armResults(e.optDouble("ms", 0.0))
-            "show-results" -> game.showResults()
+            "show-results" -> {
+                game.showResults()
+                game.audio.celebrate()
+            }
 
             "arm-intermission" ->
                 game.armIntermission(e.optDouble("ms", 0.0), e.optDouble("deadline", 0.0))

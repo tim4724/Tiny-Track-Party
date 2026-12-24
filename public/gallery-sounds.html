@@ -16,14 +16,28 @@
     <input type="range" id="master-volume" min="0" max="100" value="60">
   </div>
 
+  <button class="ctrl" id="stop-sounds">■ Stop all</button>
   <button class="ctrl" id="copy-picks" title="Copy your starred picks as JSON (paste it to whoever bakes in the defaults)">Copy picks</button>
   <button class="ctrl" id="clear-picks" title="Clear all starred picks">Clear picks</button>
 </header>
 
 <section class="rail">
-  <p class="sound-hint">Candidate “toy foley” palette, all Web Audio synthesis (no asset files).
-  Click ▶ to audition; spam the frequent ones to fatigue-test (each play self-jitters ±1 semitone).
-  Star ☆ the variant you want per cue — picks persist in this browser and are what gets wired into the race.</p>
+  <h1 class="rail-title">Listen in context</h1>
+  <p class="sound-hint"><span class="sound-badge">Active</span> is the game default.
+    <span class="sound-badge sound-legend-local">This browser</span> marks a different effect chosen for your next web race here.
+    Star an effect to change it. Stars on scenes only record your vote.</p>
+  <div id="scenes" class="sound-grid"></div>
+  <p class="sound-hint">Lobby excerpt from “New Friendly” by Kevin MacLeod · <a class="open-link" href="/assets/audio/music/CREDITS.txt">CC BY 4.0 credits</a></p>
+  <p class="sound-hint" id="scene-status" role="status"></p>
+  <h2 class="rail-title">Try switching cups</h2>
+  <div class="card">
+    <p class="sound-desc">Choose a cup and let the music start. Browse quickly, then pause for one second to switch songs. Each cup plays its second track. Press Escape to stop.</p>
+    <div id="cup-buttons" class="group"></div>
+    <div id="cup-status" role="status" class="sound-desc"></div>
+  </div>
+  <h2 class="rail-title">Compare effects</h2>
+  <div id="compare" class="sound-grid"></div>
+  <h2 class="rail-title">All other effects</h2>
   <div id="sound-grid" class="sound-grid"></div>
 </section>
 

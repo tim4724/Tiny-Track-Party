@@ -438,6 +438,7 @@ class GameCoordinator(
         if (ids.isEmpty()) return
         val last = prefs.getString(LAST_TRACK_KEY, null)
         setTrack(if (last != null && ids.contains(last)) last else ids[0])
+        syncLobbyAudio()
         refreshLobby()
     }
 
@@ -580,9 +581,14 @@ class GameCoordinator(
 
     // -- screens -------------------------------------------------------------
 
+    private fun syncLobbyAudio(fadeOut: Boolean = false) {
+        if (!Scenarios.active) audio.lobby(trackId.takeIf { !suspended && state.screen == GameState.Screen.LOBBY }, fadeOut)
+    }
+
     fun show(screen: GameState.Screen) {
         if (state.screen == screen) return
         state.screen = screen
+        syncLobbyAudio(fadeOut = screen == GameState.Screen.RACE)
         refreshTrack()
         refreshBackdrop()
         refreshCover()
@@ -657,6 +663,7 @@ class GameCoordinator(
     fun suspend() {
         if (suspended) return
         suspended = true
+        syncLobbyAudio()
         // THE LAN RECORD COMES DOWN FIRST. Nothing is watching the room until the
         // rejoin, and a record that outlives an ended one costs a player a tap
         // into a room that is already gone.
@@ -768,6 +775,7 @@ class GameCoordinator(
     fun resume() {
         if (!suspended) return
         suspended = false
+        syncLobbyAudio()
         audio.resume()
         // If Home destroyed the surface, displayReady re-arms these instead.
         if (display.hasSurface) rearmTimers()
@@ -1027,6 +1035,7 @@ class GameCoordinator(
             // track is not a party's pick, so the harness leaves it unremembered.
             if (id.isNotEmpty() && !Scenarios.active) prefs.edit().putString(LAST_TRACK_KEY, id).apply()
             setTrack(id)
+            syncLobbyAudio()
             refreshLobby()
         }
         net.onRenderLobbyPick = { refreshCupSlot() }
