@@ -242,7 +242,7 @@ double driftBoostHeat(const Car& c) {
 
 double driftBoostWind(const Car& c) { return c.driftKick / DRIFT_KICK_MAX; }
 
-double brakeApplied(const Car& c) { return c.spinT > 0 || c.boostMul > 1 || c.drifting ? 0 : c.brake; }
+double brakeApplied(const Car& c) { return c.spinT > 0 || c.drifting ? 0 : c.brake; }
 
 double getSteerExpo() { return STEER_EXPO; }
 double steerShape(double s) {

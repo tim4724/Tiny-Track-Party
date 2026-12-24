@@ -126,7 +126,7 @@ typedef struct TtpCarInput {
      * wheels hang and the tyres stop marking the road only above it. */
     float air, airPitch, airborne;
     /* The brake that costs the car speed (ttp::brakeApplied), 0..1: `brake`
-     * less a spin's, a slide's and a boost's, where it slows nothing. The
+     * less a spin's and a slide's, where it slows nothing. The
      * tail lamps light on it (renderBrakeLamps). */
     float brakeLamp;
 } TtpCarInput;

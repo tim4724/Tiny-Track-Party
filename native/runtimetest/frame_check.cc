@@ -165,9 +165,9 @@ void checkCar(const TtpCarInput& o, const Car& c, const std::string& what) {
           what + ".steerYaw is SHAPED — the wheels must not lead the car mid-range");
   }
   checkF(o.brake, (float)c.brake, what + ".brake");
-  // Spelled out, as steerYaw is: a held brake lights nothing in a spin, a
-  // slide or a boost, where it costs no speed (dressCars has a boosting brake).
-  checkF(o.brakeLamp, c.spinT > 0 || c.boostMul > 1 || c.drifting ? 0.0f : (float)c.brake,
+  // Spelled out, as steerYaw is: a held brake lights nothing in a spin or
+  // a slide, where it costs no speed, and lights in a boost (dressCars has one).
+  checkF(o.brakeLamp, c.spinT > 0 || c.drifting ? 0.0f : (float)c.brake,
          what + ".brakeLamp");
   checkF(o.boostMul, (float)c.boostMul, what + ".boostMul");
   checkF(o.monster, c.monsterT > 0 ? 1.0f : 0.0f, what + ".monster");

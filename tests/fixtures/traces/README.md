@@ -132,7 +132,8 @@ On 2026-12-24 the Playroom's pads and loop strips became a short kick (CUPS
 reach one moved, with the Playroom lines of the sweep and of the trackbuilder corpus
 (pads only); skysnake took a new seed to keep a monster spin.
 The same day the pads whose boost ran into a bend moved, on seven tracks: their lines of
-the same two corpora, no trace.
+the same two corpora, no trace. Then the brake was let work during a boost, which bots
+use too: the helix and skysnake traces, their audio frames and the sweep moved.
 Last, each pad outside the Playroom moved sideways to where cars run: those lines of the
 two corpora and the tidepool schedule trace.
 

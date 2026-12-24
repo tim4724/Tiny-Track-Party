@@ -104,6 +104,10 @@ int main() {
       game.update(DT);
       check(c.boostMul > 1 && std::fabs(c.boostT - (bt.game.padHold - DT / 1000)) < 1e-9,
             p.strip ? "a loop strip holds its cup's boost" : "a pad holds its cup's boost");
+      const double v = c.v;
+      c.brake = 1;
+      game.update(DT);
+      check(c.boostMul > 1 && c.v < v, "the brake slows a boosted car");
       (p.strip ? strip : disc) = true;
     }
     check(disc && strip, "skysnake has a pad and a loop strip");

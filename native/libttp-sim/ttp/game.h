@@ -260,9 +260,9 @@ double driftBoostCharge(const Car& car);
 double driftBoostHeat(const Car& car);
 double driftBoostWind(const Car& car);
 
-// The brake that costs speed: none in a spin (its drag alone slows the car),
-// a slide or a boost, where a held brake at most shapes the slide. What Game::update slows the car by, and what
-// lights its brake lamps (frame_builder).
+// The brake that costs speed: none in a spin (its drag alone slows the car) or
+// a slide, where a held brake at most shapes it. It works through a boost. What
+// Game::update slows the car by, and what lights its brake lamps (frame_builder).
 double brakeApplied(const Car& car);
 
 // That exponent APPLIED: sign(s)*|s|^expo, the factor Game::update multiplies
