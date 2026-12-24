@@ -96,7 +96,10 @@ int main(int argc, char** argv) {
         expect((is.prints > 0) == (skin == 0), at + ": the livery stays with the original alone");
         expect((is.tris > was.tris) || skin <= 0, at + ": the skin prints something");
         expect(is.flat, at + ": still flat");
-        for (int k = 0; k < 3; k++) expect(is.hi[k] < was.hi[k] + 0.003f, at + ": inside the model's bounds");
+        // A corner's mitre stands a little further out than the lift itself.
+        for (int k = 0; k < 3; k++) {
+          expect(is.hi[k] < was.hi[k] + 1.5 * carpaint_detail::kLift, at + ": inside the model's bounds");
+        }
         most = std::max(most, is.verts);
       }
     }

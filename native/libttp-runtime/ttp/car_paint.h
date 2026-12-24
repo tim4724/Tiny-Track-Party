@@ -54,7 +54,8 @@ struct P3 { double x, y, z; };
 struct Lifted { P3 at, off; };
 // Keeps a*x + b*y + c*z <= d. The kit's frame: +y up, -z the nose.
 struct Half { double a, b, c, d; };
-enum class Face { TOP, SIDE, TAIL, ANY };
+// FLANK is a side less what TOP already holds and the corners round to the ends.
+enum class Face { TOP, SIDE, TAIL, FLANK, ANY };
 enum class Ink { WHITE, GOLD, RED };
 struct Shape {
     Face face;
@@ -121,19 +122,14 @@ inline std::vector<Shape> skin_shapes(int skin, int color) {
         case 2:   // two-tone: white from the belt line up
             s.push_back({ Face::ANY, w, { { 0, -1, 0, -0.302 } } });
             break;
-        case 3:   // checkers: over the back half and along the sills
-            for (int i = -4; i < 4; i++) {
-                for (int j = 0; j < 9; j++) {
+        case 3:   // checkers: all over, but for the two ends, which stay the player's colour
+            for (int i = -7; i <= 7; i++) {
+                for (int j = -7; j <= 7; j++) {
                     if ((i + j) & 1) continue;
-                    const double a = 0.05;
-                    s.push_back(top(w, rect(i * a, 0.0 + j * a, (i + 1) * a, (j + 1) * a)));
-                }
-            }
-            for (int i = -9; i < 9; i++) {
-                for (int j = 0; j < 2; j++) {
-                    if ((i + j) & 1) continue;
-                    const double a = 0.034;
-                    s.push_back(side(w, rect(i * a, 0.15 + j * a, (i + 1) * a, 0.15 + (j + 1) * a)));
+                    const double a = 0.08;   // one square centred on the car's middle
+                    const Outline square = rect((i - 0.5) * a, (j - 0.5) * a, (i + 0.5) * a, (j + 0.5) * a);
+                    s.push_back(top(w, square));
+                    if (j >= 0) s.push_back({ Face::FLANK, w, prism(square, 2, 1) });
                 }
             }
             break;
@@ -219,6 +215,7 @@ inline bool faces(Face f, P3 n) {
         case Face::TOP: return n.y > 0.3;
         case Face::SIDE: return std::fabs(n.x) > 0.6;
         case Face::TAIL: return n.z > 0.6;
+        case Face::FLANK: return std::fabs(n.x) > 0.8 && std::fabs(n.y) <= 0.3;
         case Face::ANY: return true;
     }
     return false;
