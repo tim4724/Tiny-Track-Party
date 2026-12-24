@@ -564,11 +564,17 @@ export const CUES = [
       {
         id: 'tread', label: 'B · tread',
         start(ctx, dest) {
-          const { out, band, stop } = movingNoise(ctx, dest, 680, 14, 220);
+          // Match Grain's A-weighted level. As the band brightens it needs
+          // extra attenuation, baked into each TV stop before the linear gain.
+          const trim = ctx.createGain();
+          trim.gain.value = 1 / 1.33;
+          trim.connect(dest);
+          const { out, band, stop } = movingNoise(ctx, trim, 680, 14, 220);
           return {
             set(level) {
               const l = Math.max(0, Math.min(1, level)), at = ctx.currentTime;
-              out.gain.setTargetAtTime(0.17 * l, at, 0.05);
+              out.gain.setTargetAtTime(0.0658 * l, at, 0.05);
+              trim.gain.setTargetAtTime(1 / (1 + 0.33 * l), at, 0.08);
               band.frequency.setTargetAtTime(680 * (0.8 + l * 0.4), at, 0.08);
             },
             stop
