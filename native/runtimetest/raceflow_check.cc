@@ -812,6 +812,60 @@ void checkPrepareNext() {
   is("with no scene", in, nullptr);
 }
 
+// The dealt CPU fill (FieldWorld::fieldSeed) over a roster as large as the grid:
+// the only cars alike are the ones players chose alike. Assertions, as above:
+// every recorded field is an undealt one.
+void checkDealtCars() {
+  race::FieldWorld w;
+  w.fieldSize = w.carCount = w.colorCount = 8;
+  for (int same = 0; same <= 1; same++) {
+    for (int players = 0; players <= 4; players++) {
+      std::vector<race::Human> humans;
+      for (int i = 0; i < players; i++) {
+        race::Human h;
+        h.peerIndex = race::Id::Num(i + 1);
+        h.colorIndex = i;
+        h.carIndex = race::OptNum::Of(same ? 5 : (i * 3 + 2) % 8);
+        humans.push_back(h);
+      }
+      int repeats = 0;
+      for (int seed = 1; seed <= 200; seed++) {
+        w.fieldSeed = seed;
+        std::vector<int> seats(8, 0);
+        for (const race::FieldEntry& f : race::buildField(humans, seed, w).field)
+          if (seats[(size_t) f.carIndex.v]++ && f.ai) repeats++;
+      }
+      report("dealt cars, " + std::to_string(players) + (same ? " players in one model" : " players"),
+             corpus::diff_val(Value::Num(0), Value::Num(repeats), "bots in a model already on the grid"));
+    }
+  }
+  // A player joining mid-cup moves only the bot that held their model.
+  for (int players = 1; players <= 3; players++) {
+    std::vector<race::Human> humans;
+    for (int i = 0; i <= players; i++) {
+      race::Human h;
+      h.peerIndex = race::Id::Num(i + 1);
+      h.colorIndex = i;
+      h.carIndex = race::OptNum::Of(i);
+      humans.push_back(h);
+    }
+    const std::vector<race::Human> before(humans.begin(), humans.end() - 1);
+    const auto botCars = [&w](const std::vector<race::Human>& who, int seed) {
+      std::vector<double> cars;
+      for (const race::FieldEntry& f : race::buildField(who, seed, w).field) if (f.ai) cars.push_back(f.carIndex.v);
+      return cars;
+    };
+    int moved = 0;
+    for (int seed = 1; seed <= 200; seed++) {
+      w.fieldSeed = seed;
+      const std::vector<double> was = botCars(before, seed), is = botCars(humans, seed);
+      for (size_t i = 0; i < is.size(); i++) if (is[i] != was[i] && was[i] != players) moved++;
+    }
+    report("dealt cars, a player joins " + std::to_string(players),
+           corpus::diff_val(Value::Num(0), Value::Num(moved), "unrelated bots in another model"));
+  }
+}
+
 }  // namespace
 
 int main(int argc, char** argv) {
@@ -824,6 +878,7 @@ int main(int argc, char** argv) {
   int scenarios = 0, steps = 0;
   Shell shell;
   checkPrepareNext();
+  checkDealtCars();
 
   while (std::getline(f, line)) {
     if (line.empty()) continue;

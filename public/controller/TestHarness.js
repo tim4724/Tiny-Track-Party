@@ -75,13 +75,13 @@ export function runControllerScenario(opts) {
       gridEl: el('carpick'),
       selected: carSel, canPick, look, onPick: (i) => renderCarPicker(i, canPick)
     });
-    el('paintpick').classList.toggle('hidden', !canPick);
+    for (const id of ['paintpick', 'skinpick']) el(id).classList.toggle('hidden', !canPick);
     const wear = (paint) => {
       look = { ...look, ...paint };
       document.documentElement.style.setProperty('--car', COLORS[look.colorIndex]);
       renderCarPicker(carSel, canPick);
     };
-    buildPaintPicker(el('paintpick'), {
+    buildPaintPicker(el('paintpick'), el('skinpick'), {
       colors: COLORS, skins: window.CAR_SKINS, ...look, taken: new Set([(color + 1) % COLORS.length, (color + 2) % COLORS.length]),
       onColor: (i) => wear({ colorIndex: i }), onSkin: (i) => wear({ skinIndex: i })
     });

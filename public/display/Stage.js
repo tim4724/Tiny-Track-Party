@@ -518,7 +518,7 @@ export class Stage {
   // hold-and-push contract as showcase(): a filter chip changes the bake.
   galleryMask(mask) { this._galleryMask = mask >>> 0; }
 
-  // The car review scene's models, by carIndex, over the shipped four (garage.js).
+  // The car review scene's models, by carIndex, over the shipped ones (garage.js).
   reviewCars(models) { this._conceptCars = models; }
 
   // The roster the renderer bakes models and liveries into, in SLOT order: cars

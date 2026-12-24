@@ -207,7 +207,7 @@ test('the selected car turns through 24 complete frames and returns to its still
   await page.clock.install({ time: start });
   await page.clock.pauseAt(start + 60000);
   await page.goto('/controller/index.html?scenario=lobby-host&color=0');
-  const spin = page.locator('.car-opt--mine .carthumb__spin');
+  const spin = page.locator('.car-panel .carthumb:not(.carthumb--out) .carthumb__spin');
   await expect(spin).toHaveCount(1);
   await expect(spin).toHaveAttribute('data-frame', '0');
   const sheet = await page.evaluate(async () => {
@@ -231,7 +231,7 @@ test('the selected car turns through 24 complete frames and returns to its still
   await expect(spin).toHaveAttribute('data-frame', '1');
 });
 
-test('picking a car re-dresses its tile, and only the render it replaces fades', async ({ page }) => {
+test('picking a car re-dresses the tiles and the panel, and only the render it replaces fades', async ({ page }) => {
   // The car page's half of the same rule. Every tile used to be rebuilt whenever
   // the selection moved, so the names, the stat bars and the renders all cut at
   // once — and a fresh thumbnail re-ran its own still→spin handoff, flashing a
@@ -251,14 +251,14 @@ test('picking a car re-dresses its tile, and only the render it replaces fades',
         if (n.nodeType === 1 && n.classList.contains('car-opt')) window.__adds++;
       }
     }).observe(grid, { childList: true });
-    // Which tiles retired a render through the fade. Recorded HERE because the
+    // Where a render retired through the fade. Recorded HERE because the
     // layer lives for the length of its fade: a runner that looks for it after
     // the click is racing it, and loses whenever the machine is busy.
     window.__outs = [];
     new MutationObserver((ms) => {
       for (const m of ms) {
         if (m.target.classList.contains('carthumb--out')) {
-          window.__outs.push(m.target.closest('.car-opt').classList.contains('car-opt--mine') ? 'taken' : 'left');
+          window.__outs.push(m.target.closest('.car-panel') ? 'panel' : 'tile');
         }
       }
     }).observe(grid, { subtree: true, attributeFilter: ['class'] });
@@ -268,8 +268,9 @@ test('picking a car re-dresses its tile, and only the render it replaces fades',
     }, true);
     // held by reference: the pips have to be the SAME nodes afterwards
     window.__tiles = [...grid.querySelectorAll('.car-opt')];
-    window.__pips = [...grid.querySelectorAll('.car-opt .stat__pips > i')];
+    window.__pips = [...grid.querySelectorAll('.stat__pips > i')];
     return {
+      thumbs: grid.querySelectorAll('.carthumb').length,
       mine: grid.querySelector('.car-opt--mine').getAttribute('aria-label'),
       lit: window.__pips.map((i) => i.classList.contains('is-on'))
     };
@@ -286,37 +287,33 @@ test('picking a car re-dresses its tile, and only the render it replaces fades',
       adds: window.__adds,
       outs: window.__outs.join(','),
       sameTiles: window.__tiles.every((t, k) => t === grid.querySelectorAll('.car-opt')[k]),
-      samePips: window.__pips.every((i, k) => i === grid.querySelectorAll('.car-opt .stat__pips > i')[k]),
+      samePips: window.__pips.every((i, k) => i === grid.querySelectorAll('.stat__pips > i')[k]),
       // the pips carry a transition, which is what turns a re-rating into a fade
       moves: getComputedStyle(window.__pips[0]).transitionProperty
     };
   });
   expect(after.adds, 'the tiles are dressed, never rebuilt').toBe(0);
   expect(after.sameTiles, 'the tile you pressed must survive its own tap').toBe(true);
-  // A pick changes the render mode of two tiles, and only ONE of them fades.
-  // The tile you LEFT gives up a turntable stopped at whatever angle it
-  // reached, so that swap is a real change of image and its outgoing render
-  // fades off the incoming still. The tile you TOOK cuts: a turntable opens on
-  // frame 0, which is the very still already under it, and fading identical
-  // layers would only composite the car's translucent ground shadow twice.
-  expect(after.outs, 'one render fades, and it is the one you left').toBe('left');
+  // The tiles keep their stills; the panel's car is the one that is swapped.
+  expect(after.outs, 'one render fades, and it is the panel\'s').toBe('panel');
   expect(after.samePips, 'the pips must survive the pick, or they cannot light').toBe(true);
   expect(after.moves, 'a re-rated pip has to fade rather than cut').toContain('background');
 
   // The retired renders leave on their own, and re-picking the SAME car swaps
   // nothing at all.
   await expect(page.locator('#carpick .carthumb--out')).toHaveCount(0);
-  await expect(page.locator('#carpick .carthumb')).toHaveCount(4);
+  await expect(page.locator('#carpick .carthumb')).toHaveCount(before.thumbs);
   await page.locator('#carpick .car-opt').nth(3).click();
   await page.waitForTimeout(200);
-  await expect(page.locator('#carpick .carthumb')).toHaveCount(4);
+  await expect(page.locator('#carpick .carthumb')).toHaveCount(before.thumbs);
   expect(await page.evaluate(() => window.__adds), 'a repick must not touch the grid').toBe(0);
 });
 
 test('a colour and a skin dress every car at once, and a taken colour is not on offer', async ({ page }) => {
   await page.setViewportSize({ width: 844, height: 390 });
   await page.goto('/controller/index.html?scenario=lobby-host&color=0');
-  const painted = (paint) => expect(page.locator('#carpick .carthumb__still[data-painted$="' + paint + '"]')).toHaveCount(4);
+  const thumbs = await page.locator('#carpick .carthumb').count();
+  const painted = (paint) => expect(page.locator('#carpick .carthumb__still[data-painted$="' + paint + '"]')).toHaveCount(thumbs);
   await painted('|0|0');
   const swatches = page.locator('#paintpick .swatch');
   await expect(swatches).toHaveCount(8);
@@ -324,14 +321,14 @@ test('a colour and a skin dress every car at once, and a taken colour is not on 
   await swatches.nth(4).click();
   await expect(swatches.nth(4)).toHaveAttribute('aria-current', 'true');
   await painted('|4|0');
-  await page.locator('#paintpick').getByLabel('Next skin').click();
-  await expect(page.locator('#paintpick .skinstep__name')).toHaveText('Stripes');
+  await page.getByLabel('Next skin').click();
+  await expect(page.locator('#skinpick .skinstep__name')).toHaveText('Stripes');
   await painted('|4|1');
-  const inside = await page.locator('#paintpick').evaluate((el) => [...el.querySelectorAll('button')].every((b) => {
+  const inside = await page.$$eval('#paintpick button, #skinpick button', (els) => els.every((b) => {
     const r = b.getBoundingClientRect();
     return r.left >= 0 && r.right <= innerWidth && r.bottom <= innerHeight;
   }));
-  expect(inside, 'the whole row is on the glass').toBe(true);
+  expect(inside, 'every control is on the glass').toBe(true);
 });
 
 test('a colour picked on the phone paints the car on the TV and leaves everyone else\'s choice', async ({ page, browser }) => {

@@ -14,10 +14,10 @@ namespace ttp {
 namespace rt {
 namespace {
 
-// The kit cars. The same four strings as public/shared/protocol.js CAR_MODELS
-// and native/libttp-party/ttp/protocol.h. This library does not include the
-// party header; showcase_check pins the spellings.
-const char* kCars[] = { "vehicle-gt", "vehicle-lemans", "vehicle-stock", "vehicle-jeep" };
+// The kit cars: protocol::CAR_MODELS, spelled again because this library does
+// not include the party header. showcase_check holds the two together.
+const char* kCars[] = { "vehicle-gt", "vehicle-lemans", "vehicle-stock", "vehicle-jeep",
+                        "vehicle-streamliner", "vehicle-buggy", "vehicle-hotrod", "vehicle-rally" };
 // Display.js PROP_MODELS: fetched for every scene, not a biome's scatter.
 const char* kNamed[] = { "item-box", "item-banana", "item-cone", "vehicle-monster-truck" };
 

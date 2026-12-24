@@ -444,16 +444,15 @@ export function runDisplayScenario(opts, ctx) {
   // carries that persona's name — exactly what flow.demoLive answers off a live
   // room. There is no walk to call for it: demoLive needs a room handle, and no
   // scenario here has one.
-  const modelCount = () => (window.CAR_MODELS || []).length || 4;
   function demoGrid(slots) {
     const grid = slots.map((s) => ({ slot: s, human: true, name: FAKE_NAMES[s],
-                                     carIndex: s % modelCount() }));
+                                     carIndex: s % window.CAR_MODELS.length }));
     const fieldSize = Math.max(slots.length, Math.min(window.FIELD_SIZE || 8, COLORS.length));
     const used = slots.slice();
     for (let i = 0; grid.length < fieldSize; i++) {
       if (used.includes(i)) continue;   // lowest free livery, cpuSeats' own rule
       used.push(i);
-      grid.push({ slot: i, human: false, carIndex: i % modelCount(), skinIndex: -1 });
+      grid.push({ slot: i, human: false, carIndex: i % window.CAR_MODELS.length, skinIndex: -1 });
     }
     return grid.sort((a, b) => a.slot - b.slot).map((g, n) => {
       const persona = AI_PERSONALITIES[n % AI_PERSONALITIES.length];

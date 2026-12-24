@@ -57,9 +57,9 @@ const constants = {
 // fallbacks, and the non-integer index (JS array access yields undefined, which
 // carStats returns verbatim — the contract, faithfully recorded).
 const CAR_INDICES = [
-  null, 0, 1, 2, 3,
-  4, 5, 6, 7, 8,        // forward wrap
-  -1, -2, -3, -4, -5,   // negative wrap
+  null, ...P.CAR_STATS.keys(),
+  ...P.CAR_STATS.map((_, i) => P.CAR_STATS.length + i),   // forward wrap
+  ...P.CAR_STATS.map((_, i) => -1 - i),                   // negative wrap
   100, 1000000000,      // large wrap
   2.0,                  // integer-valued float
   3.7, -0.5,            // non-integer -> undefined after wrap

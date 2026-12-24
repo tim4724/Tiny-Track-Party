@@ -145,8 +145,10 @@ recording keep their shape.
 **The CPU fill's cars and personas are dealt, once per cup.** `buildField` deals
 them from shuffled bags seeded by `FieldWorld::fieldSeed`, which `ttp_race.cc`
 takes from the race that started the series, so a bot keeps its name and car
-for the whole cup. Unset (0), the fill keeps the fixed colour/table order that
-the lobby demo and the corpora read. The bench field deals from its seed like a
+for the whole cup, unless a player who joins mid-cup drives that model. No model
+is dealt twice, nor one a player drives, while the roster has others; a player's
+own pick may still match another player's. Unset (0), the fill keeps the fixed
+colour/table order that the lobby demo and the corpora read. The bench field deals from its seed like a
 fresh live start, because the TV harnesses launch through the live walk and a
 seeded gallery card must be one race on all three platforms.
 

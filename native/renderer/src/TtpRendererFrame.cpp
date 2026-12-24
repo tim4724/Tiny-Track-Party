@@ -1382,7 +1382,7 @@ void TtpRenderer::renderCars(const TtpFrameInput& input, const TtpCarInput* cars
                 // Gated by the decal ablation arm and its blob sub-arm: a
                 // slot left unplaced draws nothing, so the arm prices the
                 // whole channel. THE CAR'S OWN FIT, not one shape for the
-                // field: the four roster models share a bounding box, so
+                // field: the roster models share a bounding box, so
                 // this is the only place they can be told apart.
                 if ((mRoadMask & kFeatRoadDecals)
                         && !(mDecalDebug & kDebugNoDecalBlob)) {

@@ -22,7 +22,7 @@
 //
 //   probe_cli laptime            per-track lap time, one benchmark car
 //   probe_cli matrix             car x track steady-state lap matrix + summary
-//   probe_cli packed             all four cars together, every grid rotation; also how
+//   probe_cli packed             the whole roster together, every grid rotation; also how
 //                                often an empty-handed car leaves a box row holding an item
 //   probe_cli cost               CPU cost of a sim frame (see runCost)
 //   probe_cli balance            HUMAN driver models (casual/regular/expert) in every
@@ -316,7 +316,7 @@ int runMatrix(const std::string& only, uint32_t seed, bool noBrake) {
 }
 
 // ---- packed ------------------------------------------------------------------
-// All four cars on track together with collisions, items, hazards and traffic.
+// The whole roster on track together with collisions, items, hazards and traffic.
 // Every car rotates through every grid/persona slot once, so slot and lane bias
 // are sampled without making the probe too slow for routine tuning.
 int runPacked(const std::string& only, uint32_t seed, bool noBrake) {
@@ -344,8 +344,9 @@ int runPacked(const std::string& only, uint32_t seed, bool noBrake) {
       Game game(players, bt.game, [](const Event&) {});
       std::vector<std::unique_ptr<AiController>> ais;
       for (size_t slot = 0; slot < N; slot++) {
-        ais.push_back(std::make_unique<AiController>(AI_PERSONALITIES[slot].caution, LOOKAHEAD, STEER_GAIN,
-                                                     AI_PERSONALITIES[slot].laneBias, DEFAULT_AI_SEED, g_skill.value_or(1)));
+        const Persona& p = AI_PERSONALITIES[slot % 7];
+        ais.push_back(std::make_unique<AiController>(p.caution, LOOKAHEAD, STEER_GAIN, p.laneBias, DEFAULT_AI_SEED,
+                                                     g_skill.value_or(1)));
       }
 
       std::vector<double> rowS;
@@ -708,7 +709,9 @@ GpOut runGp(const CupDef& cup, const DriverModel& model, size_t car, uint32_t se
     if (!buildTrack(cup.tracks[r], raceSeed, bt)) return out;
     std::vector<PlayerDesc> players;
     for (int e : grid) {
-      const size_t c = e == HUMAN ? car : (size_t)(e + seed) % nCars;
+      // A bot never drives the human's model (race_flow.cc buildField). Twice the
+      // seed, so a car is not tied to one persona across the runs.
+      const size_t c = e == HUMAN ? car : (car + 1 + ((size_t)e + 2 * seed) % (nCars - 1)) % nCars;
       players.push_back(PlayerDesc{Id::Num(e), true, statsOf(protocol::CAR_STATS[c]), e != HUMAN});
     }
     auto onEvent = [&out](const Event& ev) {

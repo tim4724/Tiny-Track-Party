@@ -248,7 +248,8 @@ struct FieldWorld {
   // ...and how much more often its last seat runs wide (CupDef::botMistakes,
   // spread over the seats by ttp::aiSeatMistakes), resolved the same way.
   double botMistakes = 1.0;
-  // Deals the CPU fill a random car and persona each (buildField). Set by the
+  // Deals the CPU fill a random car and persona each, no model twice and none a
+  // player drives while the roster has others (buildField). Set by the
   // live launch to a seed that holds for a whole cup, so a bot keeps its name
   // and car across the series; 0 keeps the fixed colour/table order the bench,
   // the lobby demo and the corpora read.

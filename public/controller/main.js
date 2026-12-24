@@ -558,14 +558,13 @@ function renderLobby() {
   renderLobbyFoot();
 }
 
-// Beside the ready button on the car page, and gone while ready like the tiles'
-// own picks: the row is the waiting note's then.
+// The colours beside the ready button and the skins in the ribbon, both gone
+// while ready like the tiles' own picks: the row is the waiting note's then.
 function renderPaint() {
-  const box = el('paintpick');
   const open = !!skinNames && !amReady;
-  box.classList.toggle('hidden', !open);
+  for (const id of ['paintpick', 'skinpick']) el(id).classList.toggle('hidden', !open);
   if (!open) return;
-  buildPaintPicker(box, {
+  buildPaintPicker(el('paintpick'), el('skinpick'), {
     colors: colorPalette, skins: skinNames, colorIndex: myColorIndex, skinIndex: mySkinIndex,
     taken: takenColors(), onColor: chooseColor, onSkin: chooseSkin
   });

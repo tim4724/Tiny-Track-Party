@@ -301,8 +301,8 @@ bool TtpRenderer::paintedCar(uint32_t c, const std::vector<uint8_t>& glb, uint64
     if (paint < 0 && skin == 0) return false;
     const uint64_t wear = (uint64_t) (paint + 2) * 64 + (uint64_t) (skin + 2);   // both start at -1
     const uint64_t painted = (key ^ (wear * 0x9E3779B97F4A7C15ull)) | 1;          // 0 is "none"
-    const auto parked = mBodyPool.find(painted);
-    if (parked == mBodyPool.end() || parked->second.empty()) {
+    if (std::none_of(mBodyPool.begin(), mBodyPool.end(),
+            [&](const auto& parked) { return parked.first == painted; })) {
         bytes = ttp::rt::paint_car_glb(glb.data(), glb.size(), paint, skin);
         if (bytes.empty()) return false;   // no kit car (a gallery's own GLB): as it came
     }
@@ -464,8 +464,7 @@ bool TtpRenderer::loadCarAsset(uint32_t index, const std::string& name,
         w.roof = bb.max.y;
         // The ground shadow's fitted shape, off THIS model while it still
         // sits at rest: the outline is a fact about the model rather than
-        // about this frame, so it is keyed by the model (eight cars share four)
-        // and fitted once. A model whose bake fails is simply absent from the
+        // about this frame, so it is keyed by the model and fitted once. A model whose bake fails is simply absent from the
         // store, stamps the default fit, and is retried on its next load.
         const uint64_t key = shapeKey;
         if (mCarShadowMaskOfSlot.size() <= index) {
@@ -552,21 +551,23 @@ void TtpRenderer::restoreRestPose(gltfio::FilamentAsset* a) {
 // what model this was", which is not something to file under any model.
 void TtpRenderer::parkAsset(uint64_t key, gltfio::FilamentAsset*& a) {
     if (!a) return;
-    if (!key || mBodyPoolCount >= kBodyPoolMax) { dropAsset(a); return; }
+    if (!key) { dropAsset(a); return; }
+    if (mBodyPool.size() >= kBodyPoolMax) {
+        dropAsset(mBodyPool.front().second);
+        mBodyPool.erase(mBodyPool.begin());
+    }
     mScene->removeEntities(a->getEntities(), a->getEntityCount());
-    mBodyPool[key].push_back(a);
-    mBodyPoolCount++;
+    mBodyPool.emplace_back(key, a);
     a = nullptr;
 }
 
 gltfio::FilamentAsset* TtpRenderer::takeAsset(uint64_t key) {
     if (!key) return nullptr;
-    const auto it = mBodyPool.find(key);
-    if (it == mBodyPool.end() || it->second.empty()) return nullptr;
-    gltfio::FilamentAsset* a = it->second.back();
-    it->second.pop_back();
-    mBodyPoolCount--;
-    if (it->second.empty()) mBodyPool.erase(it);
+    const auto it = std::find_if(mBodyPool.begin(), mBodyPool.end(),
+            [&](const auto& parked) { return parked.first == key; });
+    if (it == mBodyPool.end()) return nullptr;
+    gltfio::FilamentAsset* a = it->second;
+    mBodyPool.erase(it);
     // Parked is not parsed: the body still wears the last frame's pose, and
     // every caller's next move assumes it does not (mBodyRest). One funnel, so
     // that is answered here rather than at each reuse site.
@@ -575,11 +576,8 @@ gltfio::FilamentAsset* TtpRenderer::takeAsset(uint64_t key) {
 }
 
 void TtpRenderer::drainBodyPool() {
-    for (auto& [key, list] : mBodyPool) {
-        for (gltfio::FilamentAsset* a : list) dropAsset(a);
-    }
+    for (auto& [key, a] : mBodyPool) dropAsset(a);
     mBodyPool.clear();
-    mBodyPoolCount = 0;
 }
 
 // Texture decodes ride the provider's async queue even on the synchronous

@@ -21,7 +21,7 @@ toy_cars.WHEEL_SIDES = 64
 kit = root / 'public/assets/toycar'
 out = root / 'scratch/ui-pass' / ('draft' if draft else 'art')
 out.mkdir(parents=True, exist_ok=True)
-cars = ['vehicle-gt', 'vehicle-lemans', 'vehicle-stock', 'vehicle-jeep']
+cars = list(toy_cars.ROSTER)
 scene = bpy.context.scene
 scene.render.engine = 'CYCLES'
 scene.cycles.samples = 4 if draft else 32
@@ -843,7 +843,7 @@ def rostrum():
 
 jobs = {'day': lambda:poster(False), 'night':lambda:poster(True), 'boulevard':lambda:poster(True,True), 'trophy':trophy, 'rostrum':rostrum}
 jobs['launcher'] = launcher
-for n in range(4):
+for n in range(len(cars)):
     jobs['car'+str(n)] = lambda i=n: car(i)
     jobs['layers'+str(n)] = lambda i=n: car_layers(i)
 for n, (cup, tracks) in enumerate(track_scenes.CUPS.items()):

@@ -126,8 +126,9 @@ inline const std::vector<std::string> CAR_COLORS = {
 };
 inline const std::vector<std::string> CAR_MODELS = {
     "vehicle-gt", "vehicle-lemans", "vehicle-stock", "vehicle-jeep",
+    "vehicle-streamliner", "vehicle-buggy", "vehicle-hotrod", "vehicle-rally",
 };
-inline const std::vector<std::string> CAR_NAMES = {"Dash", "Bolt", "Carve", "Rumble"};
+inline const std::vector<std::string> CAR_NAMES = {"Dash", "Bolt", "Carve", "Rumble", "Jet", "Skip", "Blaze", "Grit"};
 inline const std::vector<std::string> CAR_SKINS = {
     "Original", "Stripes", "Two-tone", "Checkers", "Flames", "Zigzag", "Dots", "Stars",
 };
@@ -137,15 +138,20 @@ inline const std::vector<std::string> CAR_FLAMES_INKS = {
     "#ffb938", "#e6492d", "#ffb938", "#ffb938", "#ffb938", "#ffb938", "#e6492d", "#ffb938",
 };
 
-// One balanced car plus three specialists, each with one deep hole; mass is
-// DERIVED from accel (protocol.js carMass) so the weakest launch is the
-// heaviest car. The pricing rationale and the probe
-// workflow live on the JS source of truth (protocol.js CAR_STATS).
+// Four corners (one balanced car, three specialists with one deep hole each)
+// and four blends, each between two of them; mass is DERIVED from accel
+// (protocol.js carMass) so the weakest launch is the heaviest car. The pricing
+// rationale and the probe workflow live on the JS source of truth
+// (protocol.js CAR_STATS).
 inline const std::vector<CarStat> CAR_STATS = {
     {1.01, 1.01, 1.04, 0.94, 0.44, 0.28},  // Dash    balanced
     {1.03, 1.06, 0.90, 0.82, 0.44, 0.28},  // Bolt    bad turn
     {0.98, 0.97, 1.24, 1.12, 0.44, 0.28},  // Carve   bad vmax
     {0.93, 1.00, 1.08, 1.42, 0.44, 0.28},  // Rumble  bad accel
+    {1.015, 1.033, 0.97, 0.91, 0.44, 0.28},  // Jet    Bolt-Dash
+    {1.00, 0.99, 1.12, 1.00, 0.44, 0.28},    // Skip   Dash-Carve
+    {0.975, 1.03, 0.98, 1.15, 0.44, 0.28},   // Blaze  Bolt-Rumble
+    {0.96, 0.987, 1.13, 1.24, 0.44, 0.28},   // Grit   Carve-Rumble
 };
 
 // ---- pure surface -----------------------------------------------------------

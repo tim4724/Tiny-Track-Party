@@ -1,7 +1,7 @@
 // Controller picker. Renders baked by scripts/ui-pass/art.py use the same
 // starting angle for the high-resolution still and the 24-frame sheet, and both
 // wear the player's paint (carArt.js).
-// Only the selected car needs the sheet. Its first frame is held until
+// Only the picked car, in the panel, needs the sheet. Its first frame is held until
 // the sheet is painted, and reduced motion keeps the still throughout.
 import { carArt, dressStill, newStill } from './carArt.js';
 
@@ -71,7 +71,7 @@ function registerSpin(el) {
   if (_active && !_timer) _timer = setTimeout(_tick, 1000 / SPIN_FPS);
 }
 
-// Take a thumb off the clock — called when a tile's render is retired. A layer
+// Take a thumb off the clock — called when the panel's render is retired. A layer
 // that is fading out still counts as a turning car, and the replacement
 // registering behind it would adopt the outgoing car's angle instead of
 // starting from its own still. `spinOff` also cancels a sheet that is still

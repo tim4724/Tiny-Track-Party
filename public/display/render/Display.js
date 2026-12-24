@@ -517,7 +517,7 @@ export class Display {
     // a stand-in track with none of its own and stages every track's in a row.
     const setModels = this._showcase ? biomes.showcaseSetModels() : biomes.setModels(trackId);
     setModels.forEach((m, i) => want.push({ name: `set${i}.glb`, tag: m }));
-    // The gallery stands the four kit cars as static instances. They are not a
+    // The gallery stands the kit cars as static instances. They are not a
     // roster (there is no race), and Display cannot import the protocol module,
     // so the names are the same window.CAR_MODELS Stage already reads.
     if (this._showcase) {

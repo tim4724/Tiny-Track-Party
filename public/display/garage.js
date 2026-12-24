@@ -18,7 +18,7 @@ export function setupGarage({ scene, track, raceField, bareSession, enableFreeCa
     const mid = (k) => (Math.min(...poses.map((p) => p.pos[k])) + Math.max(...poses.map((p) => p.pos[k]))) / 2;
     const at = { x: mid('x'), y: mid('y'), z: mid('z') };
     const f = poses[0].forward;
-    const reach = Math.max(4, Math.max(...poses.map((p) => Math.hypot(p.pos.x - at.x, p.pos.z - at.z))) * 2);
+    const reach = Math.max(1.7, Math.max(...poses.map((p) => Math.hypot(p.pos.x - at.x, p.pos.z - at.z))) * 2);
     const eye = { x: at.x - f.x * v.back * reach - f.z * v.side * reach, y: at.y + v.up * reach,
                   z: at.z - f.z * v.back * reach + f.x * v.side * reach };
     const dx = at.x - eye.x, dy = at.y - eye.y, dz = at.z - eye.z;

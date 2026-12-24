@@ -288,7 +288,7 @@ TTP_ABI void ttp_display_review_look(const char* name);
  * Off by default. The gallery (/gallery-assets.html) is its only caller. A
  * shell in showcase mode fetches scenery, props and set pieces from
  * ttp_theme_showcase_models / _prop_models / _set_models — one list, whichever
- * biome is named — plus the four kit car GLBs under their own names.
+ * biome is named — plus the kit car GLBs under their own names.
  *
  * ttp_display_gallery_mask chooses which categories are stood on those pads.
  * Bits, in inventory order: cars 1, items 2, scenery 4, props 8, landmarks 16,

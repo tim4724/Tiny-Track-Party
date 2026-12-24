@@ -303,10 +303,12 @@ var CAR_COLORS = [
 // drive the same model in different colours. CAR_MODELS / CAR_NAMES
 // are parallel arrays (one source of truth shared by renderer + picker).
 var CAR_MODELS = [
-  'vehicle-gt', 'vehicle-lemans', 'vehicle-stock', 'vehicle-jeep'
+  'vehicle-gt', 'vehicle-lemans', 'vehicle-stock', 'vehicle-jeep',
+  'vehicle-streamliner', 'vehicle-buggy', 'vehicle-hotrod', 'vehicle-rally'
 ];
 var CAR_NAMES = [
-  'Dash', 'Bolt', 'Carve', 'Rumble'
+  'Dash', 'Bolt', 'Carve', 'Rumble',
+  'Jet', 'Skip', 'Blaze', 'Grit'
 ];
 // What a player may print on their paint, indexed by skinIndex; 0 is the car's
 // own livery. The shapes are ttp/car_paint.h's, in this order.
@@ -324,17 +326,25 @@ var CAR_FLAMES = {
 // in. accel/vmax/turn are MULTIPLIERS on the engine's benchmark; `mass` is
 // relative (only the ratio matters when two cars collide); halfLen/halfWid are
 // the collision footprint half-extents in WORLD units, measured from the
-// meshes (every car 0.875 long, 0.55-0.57 over the wheels).
+// meshes (every car 0.88-0.93 long, 0.55-0.57 over the wheels).
 //
-// The roster is ONE BALANCED CAR plus three specialists, each with ONE deep hole
-// (Bolt turn, Carve vmax, Rumble accel). Weight is not a fourth lever: it is
-// DERIVED from accel (carMass below) — the weakest launch is the heaviest car —
-// so Rumble's contact strength is the flip side of its launch hole, never a
-// separate number to tune. Short of Rumble's hole, the accel ORDER — and so the
-// weight order — follows the bodies: Bolt's Le Mans prototype launches
-// quickest and weighs least, then Dash's GT coupe, Carve's boxier stock car, and
-// Rumble's jeep. The picker shows the Accel and Weight rows, so keep that
-// ladder.
+// The roster is FOUR CORNERS and FOUR BLENDS. The corners are one balanced car
+// (Dash) and three specialists, each with ONE deep hole (Bolt turn, Carve vmax,
+// Rumble accel). Each blend sits between two corners in every stat, so it has no
+// deep hole and is never the roster's extreme in a row: a new car goes inside
+// the corners, never past them.
+//
+// Weight is not a fourth lever: it is DERIVED from accel (carMass below) — the
+// weakest launch is the heaviest car — so Rumble's contact strength is the flip
+// side of its launch hole, never a separate number to tune. The accel ORDER —
+// and so the weight order — follows the bodies, light to heavy: Bolt's
+// prototype, Jet's streamliner, Dash's GT coupe, Skip's buggy, Carve's stock
+// car, Blaze's V8 hot rod, Grit's rally car, Rumble's jeep. The picker shows the
+// Accel and Weight rows, so keep that ladder.
+//
+// The picker's pips are scaled to the roster (carPicker.js statDomain), so a
+// blend too close to a corner's best costs that corner a pip. No two cars may
+// show the same four ratings.
 //
 // Hole depth is priced by how often the stat bills, measured flat-out
 // (probe_cli --nobrake) because humans drive flat-out:
@@ -354,16 +364,24 @@ var CAR_FLAMES = {
 //     mass. Steepen the slope rather than giving one car its own mass.
 //   - the balanced car sits slightly ABOVE baseline: the specialists' packages
 //     all net positive, so an exactly-1.0 car finishes last.
+//   - a blend at the exact midpoint of its corners comes out FASTER than their
+//     average (a deep hole costs more than two shallow ones): price it a touch
+//     under.
 // After ANY edit here — or to the engine's base TURN_RATE / STEER_SCRUB, which
 // set how much of a lap turn bills — re-run `npm run probe:cars` and judge the
 // --nobrake variant of both modes: Bolt should win the flowing tracks solo,
-// Carve the twisty ones, Dash the technical middle and never be worst.
+// Carve the twisty ones, Dash the technical middle and never be worst. A blend
+// should be neither first nor last over the whole catalogue.
 function carMass(accel) { return Math.round((1 + 6 * (1 - accel)) * 100) / 100; }
 var CAR_STATS = [
   { accel: 1.01, vmax: 1.01, turn: 1.04, halfLen: 0.44, halfWid: 0.28 }, // Dash (GT coupe) — the balanced pick: no hole, never punished, never the best
   { accel: 1.03, vmax: 1.06, turn: 0.90, halfLen: 0.44, halfWid: 0.28 }, // Bolt (Le Mans prototype) — the fastest: top-speed king, BAD TURN (washes wide in tight corners) and light enough to shove
   { accel: 0.98, vmax: 0.97, turn: 1.24, halfLen: 0.44, halfWid: 0.28 }, // Carve (stock car) — corner king: rails bends, never washes out, BAD VMAX — tops out early on every straight; its taller body launches a touch soft
-  { accel: 0.93, vmax: 1.00, turn: 1.08, halfLen: 0.44, halfWid: 0.28 }  // Rumble (jeep) — the heavy roller: BAD ACCEL (slow launch, slow recovery), heaviest by far — wins every shove
+  { accel: 0.93, vmax: 1.00, turn: 1.08, halfLen: 0.44, halfWid: 0.28 }, // Rumble (jeep) — the heavy roller: BAD ACCEL (slow launch, slow recovery), heaviest by far — wins every shove
+  { accel: 1.015, vmax: 1.033, turn: 0.97, halfLen: 0.44, halfWid: 0.28 }, // Jet (streamliner) — Bolt with some of Dash's manners: quick on the straights, still wide in a tight bend
+  { accel: 1.00, vmax: 0.99, turn: 1.12, halfLen: 0.44, halfWid: 0.28 }, // Skip (buggy) — Dash leaning to Carve: nimble, light, a little short of top speed
+  { accel: 0.975, vmax: 1.03, turn: 0.98, halfLen: 0.44, halfWid: 0.28 }, // Blaze (hot rod) — Bolt with Rumble's weight: fast once it rolls, soft off the line
+  { accel: 0.96, vmax: 0.987, turn: 1.13, halfLen: 0.44, halfWid: 0.28 }  // Grit (rally car) — Carve with Rumble's weight: holds its line and its ground, slow to launch
 ].map(function (c) { c.mass = carMass(c.accel); return c; });
 
 // Resolve a carIndex to its stats (wraps the array; null/garbage → the Dash

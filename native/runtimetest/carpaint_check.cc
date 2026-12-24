@@ -17,6 +17,7 @@
 
 #include "ttp/car_paint.h"
 #include "ttp/flat_weld.h"
+#include "ttp/protocol.h"
 
 using namespace ttp::rt;
 
@@ -73,19 +74,19 @@ int main(int argc, char** argv) {
     std::ofstream(argv[5], std::ios::binary).write((const char*) out.data(), (std::streamsize) out.size());
     return out.empty() ? 1 : 0;
   }
-  for (const char* model : { "vehicle-gt", "vehicle-lemans", "vehicle-stock", "vehicle-jeep" }) {
+  for (const std::string& model : ttp::protocol::CAR_MODELS) {
     const std::vector<uint8_t> src = readFile(dir + "/" + model + ".glb");
     const auto before = read_glb_meshes(src.data(), src.size());
-    expect(!before.empty(), std::string(model) + ": reads");
+    expect(!before.empty(), model + ": reads");
     if (before.empty()) continue;
     const int kit = carpaint_detail::paint_column(before);
     const Tally was = tally(before, 0, kit);
-    expect(was.prints > 0, std::string(model) + ": carries a livery of its own");
-    expect(paint_car_glb(src.data(), src.size(), -1, 0).empty(), std::string(model) + ": as built is left alone");
+    expect(was.prints > 0, model + ": carries a livery of its own");
+    expect(paint_car_glb(src.data(), src.size(), -1, 0).empty(), model + ": as built is left alone");
     size_t most = 0;
     for (int color = 0; color < kCarPaints; color++) {
       for (int skin = kSkinBare; skin < kCarSkins; skin++) {
-        const std::string at = std::string(model) + " paint " + std::to_string(color) + " skin " + std::to_string(skin);
+        const std::string at = model + " paint " + std::to_string(color) + " skin " + std::to_string(skin);
         const std::vector<uint8_t> out = paint_car_glb(src.data(), src.size(), color, skin);
         const auto after = read_glb_meshes(out.data(), out.size());
         expect(after.size() == before.size(), at + ": reads back whole");
@@ -99,7 +100,7 @@ int main(int argc, char** argv) {
         most = std::max(most, is.verts);
       }
     }
-    std::printf("%s: %zu vertices as built, %zu in its heaviest skin\n", model, was.verts, most);
+    std::printf("%s: %zu vertices as built, %zu in its heaviest skin\n", model.c_str(), was.verts, most);
   }
   std::printf("carpaint: %d checks, %d failed\n", checked, failed);
   return failed ? 1 : 0;

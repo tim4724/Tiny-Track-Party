@@ -96,11 +96,11 @@ test('tilt recovery keeps both actions aligned and in reach', async ({ page }) =
 for (const vp of LOBBY) {
   const at = `${vp.width}x${vp.height}`;
 
-  test(`short viewport ${at}: all four cars are on screen, and the strip does not scroll`, async ({ page }) => {
+  test(`short viewport ${at}: every car is on screen with the picked one's ratings, and the grid does not scroll`, async ({ page }) => {
     await page.setViewportSize(vp);
     await page.goto('/controller/index.html?scenario=lobby-host&color=0');
     await page.waitForSelector('#carpick .car-opt');
-    await expect(page.locator('#carpick .car-opt')).toHaveCount(4);
+    await expect(page.locator('#carpick .car-opt')).toHaveCount(await page.evaluate(() => window.CAR_MODELS.length));
 
     // The strip is a scroll container by design (it has to be when the cup list
     // is long), so "no scrollbar" is the assertion, not "no overflow property".
@@ -111,8 +111,8 @@ for (const vp of LOBBY) {
     expect(strip.scrollH).toBeLessThanOrEqual(strip.clientH + 1);
 
     // …and every tile is inside it, which is what the scroll check means in
-    // the end: the fourth car is reachable without discovering a gesture.
-    for (const t of await boxes(page, '#carpick .car-opt')) {
+    // the end: the last car is reachable without discovering a gesture.
+    for (const t of await boxes(page, '#carpick .car-opt, .car-panel__view .carthumb, .car-panel__stats')) {
       expect(t.bottom).toBeLessThanOrEqual(strip.bottom + 1);
       expect(t.top).toBeGreaterThanOrEqual(strip.top - 1);
     }
@@ -230,13 +230,13 @@ for (const vp of [{ width: 1024, height: 500 }, { width: 1180, height: 620 }]) {
     await page.goto('/controller/index.html?scenario=lobby-host&color=0');
     await page.waitForSelector('#carpick .car-opt .carthumb');
 
-    const air = await page.$$eval('#carpick .car-opt', (els) => els.map((e) => {
+    const air = await page.$$eval('#carpick .car-opt, .car-panel', (els) => els.map((e) => {
       const tile = e.getBoundingClientRect();
       const thumb = e.querySelector('.carthumb').getBoundingClientRect();
-      const stats = e.querySelector('.car-opt__stats').getBoundingClientRect();
-      return { above: thumb.top - tile.top, below: tile.bottom - stats.bottom };
+      const last = e.querySelector('.car-panel__stats, .car-opt__name').getBoundingClientRect();
+      return { above: thumb.top - tile.top, below: tile.bottom - last.bottom };
     }));
-    expect(air).toHaveLength(4);
+    expect(air.length).toBeGreaterThan(1);
     for (const a of air) {
       // The render's box holds nothing but the render, so nothing is hiding
       // between the car and the name either.
@@ -245,7 +245,7 @@ for (const vp of [{ width: 1024, height: 500 }, { width: 1180, height: 620 }]) {
   });
 }
 
-// Narrow phones use two rows of horizontal tiles, keeping the action visible.
+// The narrowest phone keeps the wide one's shape, with the action visible.
 test('narrow viewport: the stack reads ribbon, then choices, then the way on', async ({ page }) => {
   await page.setViewportSize({ width: 568, height: 320 });
   await page.goto('/controller/index.html?scenario=lobby-host&color=0');
@@ -259,23 +259,23 @@ test('narrow viewport: the stack reads ribbon, then choices, then the way on', a
   expect(ribbon).toBeLessThan(grid);
   expect(grid).toBeLessThan(go);
 
-  // A 2x2 here, where the landscape layout runs four across: a quarter of this
-  // tier's width is not a tap target for a tile carrying a render, a name and
-  // four rated rows. What must NOT happen is the shape changing per car — every
-  // tile is one of two columns and one of two rows.
+  // The same shape as on every other phone: two rows of equal tiles, whatever
+  // is written on them.
   const boxes = await page.$$eval('#carpick .car-opt', (els) => els.map((e) => {
     const r = e.getBoundingClientRect();
     return { top: Math.round(r.top), left: Math.round(r.left) };
   }));
-  expect(boxes).toHaveLength(4);
   expect(new Set(boxes.map((b) => b.top)).size, 'two rows').toBe(2);
-  expect(new Set(boxes.map((b) => b.left)).size, 'two columns').toBe(2);
+  expect(new Set(boxes.map((b) => b.left)).size, 'equal columns').toBe(boxes.length / 2);
   for (const height of [320, 270, 232]) {
     await page.setViewportSize({ width: 568, height });
     await expect(page.locator('#ready-btn')).toBeInViewport({ ratio: 1 });
-    const fits = await page.locator('#carpick .car-opt').evaluateAll(tiles => tiles.every(tile => {
+    const thin = await page.$$eval('#carpick button, #paintpick button, #skinpick button, #ready-btn', (els) => els
+      .filter((e) => e.offsetWidth < 40 || e.offsetHeight < 40).map((e) => e.getAttribute('aria-label') || e.id));
+    expect(thin, 'every control is wide and tall enough for a thumb').toEqual([]);
+    const fits = await page.locator('#carpick :is(.car-opt,.car-panel)').evaluateAll(tiles => tiles.every(tile => {
       const bounds = tile.getBoundingClientRect();
-      return [...tile.querySelectorAll('.car-opt__name,.carthumb,.car-opt__stats')].every(el => {
+      return [...tile.querySelectorAll('.car-opt__name,.car-panel__name,.carthumb,.car-panel__stats')].every(el => {
         const r = el.getBoundingClientRect();
         return !r.width || (r.top >= bounds.top && r.bottom <= bounds.bottom);
       });

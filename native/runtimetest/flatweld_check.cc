@@ -36,6 +36,7 @@
 #include "ttp/flat_weld.h"
 #include "ttp/glb_mesh.h"
 #include "ttp/json_parse.h"
+#include "ttp/protocol.h"
 
 using ttp::rt::FlatWeld;
 using ttp::rt::GlbMeshNode;
@@ -246,10 +247,14 @@ int main(int argc, char** argv) {
   if (argc > 1) {
     const std::map<std::string, size_t> weldedAtMost = {
         { "vehicle-gt", 503 }, { "vehicle-jeep", 337 }, { "vehicle-lemans", 417 },
-        { "vehicle-stock", 490 } };
+        { "vehicle-stock", 490 }, { "vehicle-streamliner", 405 }, { "vehicle-buggy", 559 },
+        { "vehicle-hotrod", 702 }, { "vehicle-rally", 465 } };
     int flatBodies = 0;
-    for (const auto& [name, atMost] : weldedAtMost) {
+    for (const std::string& name : ttp::protocol::CAR_MODELS) {
       const char* car = name.c_str();
+      const auto stated = weldedAtMost.find(name);
+      expect(stated != weldedAtMost.end(), name + ": has a stated ceiling");
+      const size_t atMost = stated == weldedAtMost.end() ? 0 : stated->second;
       const std::vector<uint8_t> bytes = readFile(std::string(argv[1]) + "/" + car + ".glb");
       const std::vector<GlbMeshNode> nodes = ttp::rt::read_glb_meshes(bytes.data(), bytes.size());
       expect(!nodes.empty(), std::string(car) + ": decodes");

@@ -40,7 +40,7 @@ node scripts/ui-pass/export.mjs --miniatures
 
 - **Title** has seven photographs from the browser game. The **Photo** selector changes the shot on the title and phone welcome screens. Riptide is the default.
 - **Lobby** frames the race with a light course strip and a single roster. **Lineup** keeps the code on the left, the route at the top and the cars along the bottom. **Paddock** groups the code and roster together and gives the course maps more room. Both use the seat number for player colour. Check cup progress with the star count and press Escape or Close to return.
-- **Cars** shows Dash, Bolt, Carve and Rumble. Their paint and decals follow them into the lobby, race panels and results.
+- **Cars** shows the whole roster. Their paint and decals follow them into the lobby, race panels and results.
 - **Cups** keeps the two rows from Night Rally. **Cup art** switches between **Round platforms**, **Earlier miniatures** and **Track views**, preserving your selected cup. In **TV + phone**, you can change the lobby layout independently.
 - **Settings** anchors the heading and Done at opposite ends of the column. The steering and TV choices occupy the middle.
 - **Items** and **Replay** put the larger item directly beneath the white driver plate, including on the left margin in a two-player race. An empty slot has a translucent fill and a dashed outline. The item appears on solid white. Nearby driver tags move clear of the slot.

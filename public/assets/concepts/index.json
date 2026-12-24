@@ -25,30 +25,10 @@
    "base": "vehicle-gt"
   },
   {
-   "name": "tk-gt-rally",
-   "tris": 1498,
-   "note": "Toy kit construction, front wheels in the open. Rally hatch: square arches, a roof scoop, a big end-plated tailgate wing, a four-lamp pod on the nose, red mud flaps."
-  },
-  {
    "name": "tk-lemans-wedge",
    "tris": 1526,
    "note": "Toy kit construction, front wheels in the open. Eighties wedge: one flat plane from nose to screen, a low cabin, a slatted engine deck, side intakes and a wide flat wing on two fins.",
    "base": "vehicle-lemans"
-  },
-  {
-   "name": "tk-lemans-streamliner",
-   "tris": 1430,
-   "note": "Toy kit construction, front wheels in the open. Record car: a round-nosed tub, a bubble canopy on the centre line, a tall shark fin down the spine and one big jet nozzle."
-  },
-  {
-   "name": "tk-stock-buggy",
-   "tris": 1714,
-   "note": "Toy kit construction, front wheels in the open. Dune buggy: a short tub under a full roll cage with a canvas top, big rear tyres, the engine hanging out of the back between two upswept pipes."
-  },
-  {
-   "name": "tk-stock-hotrod",
-   "tris": 1898,
-   "note": "Toy kit construction, front wheels in the open. Hot rod: a chopped coupe on fat rear tyres, the hood off a chrome V8 with a red-lidded blower, three pipes a side."
   },
   {
    "name": "tk-jeep-engine",

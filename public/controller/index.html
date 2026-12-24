@@ -115,6 +115,7 @@
     <div class="lobby-top">
       <button id="me-name" class="lobby-me__name driver-badge" type="button"></button>
       <div id="pick-summary" role="group"></div>
+      <div id="skinpick" class="skinstep hidden" role="group" aria-label="Choose a skin"></div>
       <div class="key-pill lobby-keys">
         <div id="race-key" class="race-key"></div>
         <button id="settings-btn" class="settings-btn icon-btn" type="button" aria-label="Settings" aria-haspopup="dialog"><svg class="gear-glyph" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#gear"/></svg></button>
@@ -123,9 +124,8 @@
     </div>
 
     <div class="lobby-car">
-      <!-- your car — no section header; the tiles speak for themselves. Each
-           carries its render, its name and its four stat ratings, every rating
-           named in its own row (buildCarPicker). -->
+      <!-- your car — no section header; the tiles speak for themselves, and the
+           panel beside them has the picked car and its ratings (buildCarPicker). -->
       <div id="carpick" class="carpick" role="group" aria-label="Choose a car"></div>
     </div>
 
@@ -153,7 +153,7 @@
          the row its own height again in reserved paper; in the row it takes the
          width nothing else wants and the grid keeps the height. -->
     <div class="lobby-go">
-      <div id="paintpick" class="paintpick hidden"></div>
+      <div id="paintpick" class="swatches hidden" role="group" aria-label="Choose a colour"></div>
       <div id="ready-note"></div>
       <button id="lobby-back" class="btn btn--ghost lobby-back hidden" type="button"><svg class="back-glyph" viewBox="0 0 10 16" aria-hidden="true" focusable="false"><path d="M7.5 2 2.5 8l5 6"/></svg>Car</button>
       <button id="ready-btn" class="btn btn--navy hidden">I’m ready</button>

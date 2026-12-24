@@ -76,14 +76,17 @@ async function controller(page) {
       }
     }, id);
     await page.evaluate(() => Promise.all(Array.from(document.images).filter(i => i.clientWidth > 0).map(i => i.decode())));
+    await save(page, file, 0.96);
     if (id === 'lobby-host') {
-      const stats = await page.locator('.car-opt__stats').evaluateAll(list => list.map(el =>
-        [...el.querySelectorAll('.stat__pips')].map(e => [e.previousElementSibling.textContent, e.querySelectorAll('.is-on').length])
-      ));
+      // The panel rates the picked car, so pick each in turn.
+      const stats = await page.evaluate(() => [...document.querySelectorAll('.car-opt')].map(car => {
+        car.click();
+        return [...document.querySelectorAll('.car-panel__stats .stat__pips')]
+          .map(e => [e.previousElementSibling.textContent, e.querySelectorAll('.is-on').length]);
+      }));
       if (!stats.length) throw Error('Car ratings were not loaded');
       put('ratings.json', JSON.stringify(stats));
     }
-    await save(page, file, 0.96);
   }
 }
 

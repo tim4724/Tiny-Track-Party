@@ -845,7 +845,7 @@ def streamliner(c):
 def buggy(c):
     """Dune buggy: a short tub under a full roll cage with a canvas top, big rear tyres, the engine hanging out of the back between two upswept pipes."""
     c.wheel(True, 0.28, 0.215, 0.13, 0.12)
-    c.wheel(False, -0.24, 0.205, 0.15, 0.17)
+    c.wheel(False, -0.24, 0.195, 0.15, 0.17)
     c.loft('tub', [(0.3, 0.14, 0.13, 0.25), (0.1, 0.16, 0.12, 0.27), (-0.24, 0.16, 0.12, 0.27)])
     c.loft('nose', [(0.43, 0.09, 0.14, 0.19), (0.3, 0.14, 0.13, 0.25)])
     c.box('cockpit', (-0.13, -0.19, 0.262), (0.13, 0.08, 0.275), TYRE, 0)
@@ -875,7 +875,7 @@ def buggy(c):
 def hotrod(c):
     """Hot rod: a chopped coupe on fat rear tyres, the hood off a chrome V8 with a red-lidded blower, three pipes a side."""
     c.wheel(True, 0.29, 0.215, 0.115, 0.11)
-    c.wheel(False, -0.23, 0.205, 0.155, 0.18)
+    c.wheel(False, -0.23, 0.195, 0.155, 0.18)
     c.box('body', (-0.15, -0.4, 0.14), (0.15, 0.08, 0.29))
     c.windows(c.loft('cabin', [(0.08, 0.135, 0.29, 0.3), (0.05, 0.135, 0.29, 0.385), (-0.2, 0.135, 0.29, 0.385),
                                (-0.28, 0.135, 0.29, 0.32)]))
@@ -1038,22 +1038,32 @@ def build_monster():
     return body, children
 
 
-# THE ROSTER: one car per role, its look matching its stats and its paint the
-# role's established colour, so every table keyed on a role's body tone (the
-# item chips, the TV shells' copies) still holds. The user's picks of
-# 2026-10-17/18, out of three review rounds of alternates (git history has
-# them). Rear signatures seen from the chase camera:
-# round lamps, a bolt, six vertical lights and a star on the spare.
-#   Dash   balanced              GT coupe                    green
-#   Bolt   fastest, lightest     Group C prototype           red
-#   Carve  corner king, heavier  fastback stocker, muscle dress  blue
-#   Rumble heaviest, slow launch jeep                        purple
+# THE ROSTER, in CAR_MODELS order (public/shared/protocol.js): four cars, each
+# the extreme of a role, and four that stand between two of them. The paint is
+# the car's established colour, so every table keyed on a body tone (the item
+# chips, the TV shells' copies) still holds; it is always one of CAR_COLORS,
+# and never one the car's own trim wears (ttp/car_paint.h would repaint that too).
+# Rear signatures seen from the chase camera: round lamps, a bolt, six vertical
+# lights, a star on the spare; a jet nozzle under a fin, an engine between two
+# pipes, a parachute pack, a wing over red mud flaps.
+#   Dash   balanced                   GT coupe                          green
+#   Bolt   fastest, lightest          Group C prototype                 red
+#   Carve  corner king, heavier       fastback stocker, muscle dress    blue
+#   Rumble heaviest, slow launch      jeep                              purple
+#   Jet    between Bolt and Dash      record car                        orange
+#   Skip   between Dash and Carve     dune buggy                        green
+#   Blaze  between Bolt and Rumble    hot rod                           purple
+#   Grit   between Carve and Rumble   rally hatch                       blue
 # Exported into public/assets/toycar/ by gen-concept-cars.py --roster.
 ROSTER = {
     'vehicle-gt': (gt, 'green'),
     'vehicle-lemans': (lemans, 'red'),
     'vehicle-stock': (stock, 'blue'),
     'vehicle-jeep': (jeep, 'purple'),
+    'vehicle-streamliner': (streamliner, 'orange'),
+    'vehicle-buggy': (buggy, 'green'),
+    'vehicle-hotrod': (hotrod, 'purple'),
+    'vehicle-rally': (rally, 'blue'),
 }
 
 # The concept cars still in the asset gallery, the basis for whatever comes
@@ -1064,11 +1074,7 @@ CARS = {
     'tk-jeep-b': (jeep_hardtop, 'purple'),
     'tk-muscle-c': (pony, 'orange'),
     'tk-gt-roadster': (roadster, 'green'),
-    'tk-gt-rally': (rally, 'green'),
     'tk-lemans-wedge': (wedge, 'red'),
-    'tk-lemans-streamliner': (streamliner, 'red'),
-    'tk-stock-buggy': (buggy, 'blue'),
-    'tk-stock-hotrod': (hotrod, 'blue'),
     'tk-jeep-engine': (fire_engine, 'purple'),
     'tk-jeep-dumper': (dumper, 'purple'),
 }

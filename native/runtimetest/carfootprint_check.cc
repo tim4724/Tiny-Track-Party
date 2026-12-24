@@ -13,7 +13,7 @@
 //     this is the only axis whose sign can show, and getting it backwards
 //     points every shadow the wrong way down the track.
 //   * SHAPE SURVIVES. Two different outlines in the SAME bounding box come out
-//     as different masks — which is the whole point, because the four roster
+//     as different masks — which is the whole point, because the roster
 //     cars have all but identical AABBs.
 //   * FAILURE IS EMPTY. Nothing to rasterize answers {} so the caller can fall
 //     back, rather than a blank mask that draws as a car with no shadow.
@@ -202,7 +202,7 @@ int main() {
     }
 
     // ── SHAPE SURVIVES THE SAME BOX ─────────────────────────────────────────
-    // The four roster cars have all but identical AABBs, so a footprint is only
+    // The roster cars have all but identical AABBs, so a footprint is only
     // worth baking if two outlines inside ONE box come out different.
     {
         const float hx = 0.275f, hz = 0.438f;

@@ -2048,11 +2048,11 @@ private:
     // from the same GLB bytes the merged draw groups already decode.
     //
     // It is a fact about the KIT, not about this race, so it is keyed by the
-    // model and survives releaseScene: the field is eight cars over four
-    // models, and a re-dress into a model someone else drives costs nothing.
+    // model and survives releaseScene: a re-dress into a model someone else
+    // drives costs nothing.
     //
-    // **THE AABB CANNOT DO THIS JOB.** All four roster cars measure x ±0.26 to
-    // ±0.28 by z ±0.438, so a shape sized off the bounding box is the SAME
+    // **THE AABB CANNOT DO THIS JOB.** All the roster cars are built to one
+    // bounding box, so a shape sized off the bounding box is the SAME
     // shape for every one of them. The outline inside the box is the only
     // thing that differs, and the fit is what carries it.
     std::unordered_map<uint64_t, ttp::rt::RoundedFit> mCarShadowFits;
@@ -2949,23 +2949,25 @@ private:
     // identity everything per-model here uses; keying by slot is the exact bug
     // that once dropped a car's shadow to a generic shape when the next race
     // moved it.
-    // A vector per key, because two slots wearing one model need two ASSETS —
-    // each carries its own entities and transforms.
+    // One key may be parked twice, because two slots wearing one model need two
+    // ASSETS — each carries its own entities and transforms.
     //
     // Safe to reuse without re-dressing: a body is a pure function of its key,
     // which is the model's and its paint's (paintedCar).
-    std::unordered_map<uint64_t, std::vector<filament::gltfio::FilamentAsset*>> mBodyPool;
+    // Oldest first.
+    std::vector<std::pair<uint64_t, filament::gltfio::FilamentAsset*>> mBodyPool;
 
-    // How many parked bodies to hold. Eight slots over four car models plus the
-    // ghosts, so this covers a full grid twice over; a cache with no cap is a
-    // leak (libttp-runtime/ttp/blobstore.h makes the same point about disk), and
-    // GPU memory has no eviction signal to derive one from.
+    // How many parked bodies to hold: a full grid and its ghosts, with room for
+    // half of another; a cache with no cap is a leak (libttp-runtime/ttp/
+    // blobstore.h makes the same point about disk), and GPU memory has no
+    // eviction signal to derive one from. Past it the OLDEST goes: every car,
+    // paint and skin is a key of its own, so a pool that kept what it already
+    // had would fill with fields long gone and re-parse the live one each race.
     static constexpr size_t kBodyPoolMax = 24;
-    size_t mBodyPoolCount = 0;
 
-    // Park a parsed body for reuse instead of destroying it, or destroy it when
-    // the pool is full. Takes the pointer by reference and nulls it, like
-    // dropAsset, so no caller can keep a handle to something it gave away.
+    // Park a parsed body for reuse instead of destroying it. Takes the pointer
+    // by reference and nulls it, like dropAsset, so no caller can keep a handle
+    // to something it gave away.
     void parkAsset(uint64_t key, filament::gltfio::FilamentAsset*& a);
     // …and back, at its parse pose (mBodyRest): null when nothing is parked for
     // this model.

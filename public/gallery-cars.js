@@ -10,15 +10,14 @@ const cars = [
   ...concepts.map((c) => ({ model: c.name, name: c.name.replace(/^tk-/, ''),
     note: c.note.replace(/^Toy kit construction, front wheels in the open\. /, '') }))
 ];
-// A grid holds eight cars, and there are more concepts than that.
-const GRID = 8, N = CAR_MODELS.length;
+const N = CAR_MODELS.length;
 const SETS = {
-  shipped: 'In the game', new: 'New cars', more: 'More new cars',
+  shipped: 'In the game', new: 'Not in the game',
   one: 'One car', skins: 'All skins', colors: 'All colours'
 };
-const ROWS = { shipped: cars.slice(0, N), new: cars.slice(N, N + GRID), more: cars.slice(N + GRID, N + 2 * GRID) };
+const ROWS = { shipped: cars.slice(0, N), new: cars.slice(N) };
 
-const state = { set: 'new', car: cars[N].model, color: 0, skin: 0, view: 'behind' };
+const state = { set: 'shipped', car: cars[0].model, color: 0, skin: 0, view: 'behind' };
 for (const [k, v] of new URLSearchParams(location.hash.slice(1))) {
   if (k in state) state[k] = typeof state[k] === 'number' ? Number(v) : v;
 }

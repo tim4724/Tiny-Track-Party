@@ -505,6 +505,12 @@ void addPeerWalk(RoomFlow* flow, const PeerId& id, double nowMs, Value& effects)
       return false;
     };
     while (named(ns::seat_name(plan.seat))) plan.seat.nameArg++;
+    // The car follows the colour too, unless somebody already drives it.
+    const auto driven = [&](double car) {
+      for (const Value& p : roster.arr) if (json::num_field(p, "carIndex", -1) == car) return true;
+      return false;
+    };
+    while (driven(plan.seat.carIndex)) plan.seat.carIndex++;
     std::vector<std::pair<std::string, Value>> fields;
     fields.emplace_back("name", Value::Str(ns::seat_name(plan.seat)));
     fields.emplace_back("colorIndex", Value::Num(plan.seat.colorIndex));

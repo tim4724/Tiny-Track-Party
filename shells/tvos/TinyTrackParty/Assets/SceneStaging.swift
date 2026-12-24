@@ -20,7 +20,7 @@ struct RosterSlot {
     let paint: Int
     let skin: Int
     /// A toy-car kit base name from `protocol.js`'s `CAR_MODELS`
-    /// (`vehicle-gt`, `vehicle-lemans`, `vehicle-stock`, `vehicle-jeep`).
+    /// (`vehicle-gt`).
     let model: String
     let player: Bool
 }

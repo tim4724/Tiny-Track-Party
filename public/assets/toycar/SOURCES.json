@@ -900,10 +900,14 @@
     "tree-snow-b.glb": { "generated": "scripts/gen-set-prototypes.mjs" },
     "tree-snow-c-lite.glb": { "generated": "scripts/gen-set-prototypes.mjs" },
     "tree-snow-c.glb": { "generated": "scripts/gen-set-prototypes.mjs" },
+    "vehicle-buggy.glb": { "generated": "scripts/gen-concept-cars.py" },
     "vehicle-gt.glb": { "generated": "scripts/gen-concept-cars.py" },
+    "vehicle-hotrod.glb": { "generated": "scripts/gen-concept-cars.py" },
     "vehicle-jeep.glb": { "generated": "scripts/gen-concept-cars.py" },
     "vehicle-lemans.glb": { "generated": "scripts/gen-concept-cars.py" },
     "vehicle-monster-truck.glb": { "generated": "scripts/gen-concept-cars.py" },
-    "vehicle-stock.glb": { "generated": "scripts/gen-concept-cars.py" }
+    "vehicle-rally.glb": { "generated": "scripts/gen-concept-cars.py" },
+    "vehicle-stock.glb": { "generated": "scripts/gen-concept-cars.py" },
+    "vehicle-streamliner.glb": { "generated": "scripts/gen-concept-cars.py" }
   }
 }

@@ -11,8 +11,8 @@
 // a shape the picture depends on should be executed by a ctest on every leg
 // rather than compiled only where the Filament SDK is.
 //
-// **THE FOUR ROSTER CARS HAVE THE SAME BOUNDING BOX** (x ±0.26..0.28,
-// z ±0.438, all four origin-centred), so a footprint sized off the AABB is the
+// **THE ROSTER CARS ALL BUT SHARE ONE BOUNDING BOX** (they are built to it,
+// origin-centred), so a footprint sized off the AABB is the
 // only thing that can tell them apart — the box cannot. What differs is the
 // outline inside it: where the body pinches at the cabin, how far the wheels
 // poke past it, how long the tail runs.

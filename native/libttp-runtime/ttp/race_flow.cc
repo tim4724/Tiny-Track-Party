@@ -214,8 +214,8 @@ BuiltField buildField(const std::vector<Human>& humans, double seed, const Field
   std::vector<CpuSeat> seats = cpuSeats(asHumans, w);
   if (w.fieldSeed != 0) {
     // Cars and personas each come out of a SHUFFLED BAG rather than an
-    // independent draw, so a field stays mixed: seven bots over four cars carry
-    // no model more than twice, and the seven personas never repeat a name.
+    // independent draw, so no bot repeats another's model or name while the
+    // roster and the persona table last.
     Mulberry32 rng(static_cast<uint32_t>(toUint32(w.fieldSeed)));
     auto shuffled = [&rng](int n) {
       std::vector<int> bag(static_cast<size_t>(n));
@@ -226,8 +226,17 @@ BuiltField buildField(const std::vector<Human>& humans, double seed, const Field
       }
       return bag;
     };
-    const std::vector<int> cars = shuffled(w.carCount);
+    std::vector<int> cars = shuffled(w.carCount);
     const std::vector<int> personas = shuffled(static_cast<int>(w.personas.size()));
+    // Nor a player's model: each player in turn swaps theirs to the bag's end,
+    // past the last bot. In PLAYER order, so one who joins mid-cup changes only
+    // the bot that held their model.
+    auto end = cars.end();
+    for (const Human& h : humans) {
+      if (!h.carIndex.has) continue;
+      const auto at = std::find(cars.begin(), end, static_cast<int>(h.carIndex.v));
+      if (at != end) std::iter_swap(at, --end);
+    }
     for (CpuSeat& s : seats) {
       if (!cars.empty()) {
         s.carIndex = cars[static_cast<size_t>(s.n) % cars.size()];
@@ -515,8 +524,8 @@ LaunchResult launchRace(const LaunchInput& in) {
   // AUTOPILOT: every player seat gains a controller, and nothing else about the
   // launch moves. Appended AFTER the grid is ordered so the persona comes off
   // the FINAL grid index, which spreads the personas across the players
-  // (buildDemoField's rule, and for the same reason: a bench whose four cars
-  // all drive the same line measures one car four times).
+  // (buildDemoField's rule, and for the same reason: a bench whose cars all
+  // drive the same line measures one car over and over).
   //
   // THE WANDER SEEDS SIT PAST THE FILL'S, deliberately. The fill seeds off its
   // bot ORDINAL (`base + s.n`, 0-based) and a player off its grid index, and

@@ -34,7 +34,7 @@ const LOBBY = '/controller/index.html?scenario=lobby-host';
 async function tilesReady(page) {
   await page.waitForFunction(() => {
     const t = document.querySelectorAll('#carpick .car-opt .carthumb');
-    return t.length === 4 && [...t].every((e) => e.getBoundingClientRect().width > 0);
+    return t.length === window.CAR_MODELS.length && [...t].every((e) => e.getBoundingClientRect().width > 0);
   }, null, { timeout: 30000 });
 }
 
@@ -49,17 +49,18 @@ test(`webkit ${vp.width}x${vp.height}: every car render sits INSIDE its tile at 
   await page.goto(LOBBY);
   await tilesReady(page);
 
-  const tiles = await page.$$eval('#carpick .car-opt', (els) => els.map((e) => {
+  const tiles = await page.$$eval('#carpick .car-opt, .car-panel', (els) => els.map((e) => {
     const r = (n) => { const b = n.getBoundingClientRect(); return { x: b.x, y: b.y, w: b.width, h: b.height, right: b.right, bottom: b.bottom }; };
     return {
       tile: r(e),
-      view: r(e.querySelector('.car-opt__view')),
+      view: r(e.querySelector('.car-opt__view, .car-panel__view')),
       thumb: r(e.querySelector('.carthumb')),
-      stats: r(e.querySelector('.car-opt__stats')),
-      name: r(e.querySelector('.car-opt__name'))
+      name: r(e.querySelector('.car-opt__name, .car-panel__name')),
+      stats: e.matches('.car-panel') && r(e.querySelector('.car-panel__stats'))
     };
   }));
-  expect(tiles).toHaveLength(4);
+  const panel = tiles.at(-1);
+  expect(panel.stats).toBeTruthy();
 
   for (const t of tiles) {
     // The whole failure in one assertion: the render escaping its own tile
@@ -68,7 +69,7 @@ test(`webkit ${vp.width}x${vp.height}: every car render sits INSIDE its tile at 
     expect(t.thumb.right).toBeLessThanOrEqual(t.tile.right + 1);
     expect(t.thumb.bottom).toBeLessThanOrEqual(t.view.bottom + 1);
     // At the tile's own window ratio — the 5:4 frame less the baked dead space
-    // the tile crops from under the wheels (.car-opt .carthumb) — and it must
+    // the tile crops from under the wheels (.carpick .carthumb) — and it must
     // never merely be CLOSE: a box that has been capped on one axis keeps the
     // other, so the ratio is where the capping shows. A collapsed box shows up as
     // both this and the floor below.
@@ -83,22 +84,23 @@ test(`webkit ${vp.width}x${vp.height}: every car render sits INSIDE its tile at 
     expect(t.thumb.w).toBeLessThanOrEqual(t.view.w + 1);
     expect(t.thumb.h).toBeLessThanOrEqual(t.view.h + 0.5);
     // Not a sliver. The model is what a car tile is FOR, so it gets the height
-    // the name and the bars leave — Safari once gave the render 50px of 410.
+    // the name and the ratings leave — Safari once gave the render 50px of 410.
     expect(t.thumb.h).toBeGreaterThan(t.tile.h * 0.3);
-    // …and the ratings keep their own width, which is the tile's.
-    expect(t.stats.w).toBeGreaterThan(t.tile.w * 0.7);
-    // The tile reads top to bottom: render, name, ratings — and the render sits
+    // The tile reads top to bottom: render, then name — and the render sits
     // on its box's FLOOR, which is what keeps the gap before the name from
     // growing by whatever height the tile happens to have spare.
     expect(t.thumb.bottom).toBeCloseTo(t.view.bottom, 0);
     expect(t.view.bottom).toBeLessThanOrEqual(t.name.y + 1);
-    expect(t.name.bottom).toBeLessThanOrEqual(t.stats.y + 1);
   }
-  // One shape for all four: the grid's tracks are equal, so any tile measuring
+  // The panel's ratings come under its name, at the panel's own width.
+  expect(panel.name.bottom).toBeLessThanOrEqual(panel.stats.y + 1);
+  expect(panel.stats.w).toBeGreaterThan(panel.tile.w * 0.7);
+  // One shape for every tile: the grid's tracks are equal, so any tile measuring
   // itself from its OWN contents (a longer name, a taller render) shows here.
-  const spread = (f) => Math.max(...tiles.map(f)) - Math.min(...tiles.map(f));
+  const opts = tiles.slice(0, -1);
+  const spread = (f) => Math.max(...opts.map(f)) - Math.min(...opts.map(f));
   expect(spread((t) => t.thumb.h)).toBeLessThanOrEqual(1);
-  expect(spread((t) => t.stats.y)).toBeLessThanOrEqual(1);
+  expect(spread((t) => t.thumb.bottom - t.tile.bottom)).toBeLessThanOrEqual(1);
 });
 }
 
@@ -111,9 +113,9 @@ test('webkit: picking a car moves nothing but the render and the lit pips', asyn
   // client rect includes that, so the 40ms sample below would read every tap's
   // own animation as a re-layout. The offset box is what the tile was GIVEN,
   // which is the only thing a pick may not change.
-  const layout = () => page.$$eval('#carpick .car-opt', (els) => els.map((e) => {
+  const layout = () => page.$$eval('#carpick .car-opt, .car-panel', (els) => els.map((e) => {
     const r = (n) => [n.offsetLeft, n.offsetTop, n.offsetWidth, n.offsetHeight];
-    return [r(e), r(e.querySelector('.car-opt__view')), r(e.querySelector('.car-opt__stats'))];
+    return [r(e), ...[...e.querySelectorAll('.car-opt__view, .car-panel__view, .car-panel__stats')].map(r)];
   }));
   const before = await layout();
 
@@ -121,7 +123,7 @@ test('webkit: picking a car moves nothing but the render and the lit pips', asyn
   // own contents re-lays out on each of these — which is what the flicker was:
   // the ratings and the render jumping on every pick, and again when the
   // outgoing render's layer retired.
-  for (const i of [3, 1, 2, 0]) {
+  for (const i of [3, 6, 1, 0]) {
     await page.locator('#carpick .car-opt').nth(i).click();
     // mid-swap (the cross-fade is 140ms) and settled: both have to hold, since
     // the retiring layer was itself a contributor to the old measurement.

@@ -4,7 +4,7 @@
 # children):
 #
 #   blender -b --factory-startup --python scripts/gen-concept-cars.py -- --roster
-#       the four SHIPPED cars (toy_cars.ROSTER) and the monster truck into
+#       the SHIPPED cars (toy_cars.ROSTER) and the monster truck into
 #       public/assets/toycar/.
 #       Then: scripts/dedupe-wheel-meshes.mjs, scripts/quantize-glbs.mjs and
 #       a wasm rebuild, scripts/capture-car-thumbs.js.

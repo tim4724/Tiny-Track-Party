@@ -620,6 +620,8 @@ test('wire: the CHOOSER goes once per phone, ahead of every snapshot that needs 
   await H.flush();
   assert.equal(lastLobby(ada).players.find((p) => p.peerIndex === ada.net.peerIndex).name, 'Ada Two');
   assert.equal(choosersOf(ada).length, 1, 'one CHOOSER for the whole session so far');
+  ada.net.send(MSG.SET_CAR, { carIndex: 1 });   // the dropped link gave the seat, and the pick, back
+  await H.flush();
 
   // A LATE JOINER mid-race: the replayed snapshot arrives before the CHOOSER, so
   // it is held, and the first snapshot the page sees comes with cars to pick.
@@ -630,6 +632,8 @@ test('wire: the CHOOSER goes once per phone, ahead of every snapshot that needs 
   assert.equal(choosersOf(cy).length, 1);
   assert.ok(choosersOf(cy)[0].cars.length, 'the late joiner has cars to pick from');
   assert.equal(lastLobby(cy).roomState, ROOM_STATE.PLAYING);
+  assert.deepEqual(lastLobby(cy).players.map((p) => [p.colorIndex, p.carIndex]), [[0, 1], [1, 2]],
+    'Ada drives the car that goes with Cy\'s colour, so Cy starts in the next one');
 
   // The display's catalogue moves mid-room: the next snapshot names a new
   // revision, each phone asks once, and nothing reaches the page in between.
