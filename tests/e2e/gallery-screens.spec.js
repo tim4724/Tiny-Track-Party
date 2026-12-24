@@ -130,7 +130,13 @@ test('pads and puddles: the loop passes the picked one, and the button already o
   expect(await stage((lm) => lm.race().paused)).toBe(true);
   // Wash crosses itself near this pad: the loop has to pass it on the road it lies on.
   const { TRACKS } = await import('../../public/shared/tracks.js');
-  const u = await stage((lm) => { lm.seek(Math.round(lm.race().loop.atMs * 60 / 1000)); return lm.shot().meta.car.u; });
+  // By time, never by update count: the updates played before the pause are as long as the
+  // machine's own frames.
+  const u = await stage((lm) => {
+    const { loop, seconds } = lm.race();
+    lm.seekBy(loop.atMs / 1000 - seconds);
+    return lm.shot().meta.car.u;
+  });
   expect(Math.abs(u - TRACKS.wash.pads[0].u)).toBeLessThan(0.02);
 });
 
