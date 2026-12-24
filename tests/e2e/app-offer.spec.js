@@ -44,6 +44,23 @@ test('landscape: an iPhone is offered the App Store, then joins in the browser',
   await phone.waitForSelector(visible('#lobby'));
 });
 
+test('landscape: the offer stands exactly in the name form\'s column, whatever the cutout', async ({ page, browser }) => {
+  const roomCode = await openDisplay(page);
+  const phone = await openPhone(browser, `/${roomCode}`, ANDROID_CHROME, LANDSCAPE);
+  const cdp = await phone.context().newCDPSession(phone);
+  await cdp.send('Emulation.setSafeAreaInsetsOverride', { insets: { top: 0, bottom: 0, left: 59, right: 0 } });
+
+  const sides = async (sel) => {
+    const { x, width } = await phone.locator(sel).boundingBox();
+    return { x, width };
+  };
+  await expect(phone.locator('#app-offer')).toBeVisible();
+  const offer = await sides('#app-offer');
+  await phone.click('#app-offer-browser');
+  await expect(phone.locator('#name-form')).toBeVisible();
+  expect(offer).toEqual(await sides('#name-form'));
+});
+
 test('portrait: the sheet stands in for the rotate overlay until the browser is picked', async ({ page, browser }) => {
   const roomCode = await openDisplay(page);
   const phone = await openPhone(browser, `/${roomCode}`, IPHONE, PORTRAIT);

@@ -149,11 +149,10 @@ input[type=text]:disabled { opacity: 0.6; }
 
 /* ---- app offer (appOffer.js) ----
    While <html> has .app-offer-up the name screen keeps only its wordmark, and
-   the Paper Balloon app comes up as a sheet along the bottom edge, edge to edge:
-   PAPER you read, its one action the app. The browser is the underlined line
-   under it, as the display's "Continue on this device", and picking it leaves
-   the app as a quiet row under Join (.app-nudge, below). Landscape lays the
-   sheet out as one row, the app beside its buttons. */
+   the Paper Balloon app stands in for the form: its one action the app, the
+   browser the quieter choice under it. Picking the browser leaves the app as a
+   quiet row under Join (.app-nudge, below). Portrait is a sheet along the
+   bottom edge, edge to edge; landscape takes the form's own column. */
 #app-offer { display: none; }
 .app-offer-up #name-form, .app-offer-up #name-status { display: none; }
 .app-offer-up #name {
@@ -166,8 +165,6 @@ input[type=text]:disabled { opacity: 0.6; }
   grid-row: 2; justify-self: stretch;
   display: grid; grid-template-columns: repeat(2, minmax(0, 1fr));
   align-items: center; gap: 1.2rem 2rem;
-  /* The section's side padding is the screen edge; the sheet runs past it. */
-  margin: 0 calc(-1 * var(--edge-right)) 0 calc(-1 * var(--edge-left));
   --offer-pad: max(1.4rem, calc((100% - 42rem) / 2));
   padding: 1.2rem max(var(--safe-right), var(--offer-pad)) calc(var(--safe-bottom) + 0.9rem) max(var(--safe-left), var(--offer-pad));
   background: var(--surface);
@@ -1445,7 +1442,6 @@ body:has(#settings-overlay:not(.hidden), #motion-overlay:not(.hidden),
     display:grid; grid-template-columns:100%; grid-template-rows:minmax(0,1fr) auto;
     height:100dvh; padding:0;
   }
-  .app-offer-up #app-offer { margin:0; }
   .app-offer-up #name:not(.kb-open)::before { grid-area:1/1; background-position:56% center; }
   .app-offer-up #name:not(.kb-open)::before { width:100%; bottom:0; clip-path:none; }
   .app-offer-up #name:not(.kb-open)::after { display:none; }
