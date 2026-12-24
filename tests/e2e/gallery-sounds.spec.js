@@ -107,3 +107,30 @@ test('returning to the current cup cancels a late stream without restarting the 
   await page.waitForTimeout(1250);
   expect(await page.evaluate(() => window.tracksPlayed)).toHaveLength(1);
 });
+
+test('active badges follow the shipped mix independently of votes and playback', async ({ page }) => {
+  await page.goto('/gallery-sounds.html');
+  const cards = page.locator('.sound-card');
+  await expect(cards.first()).toBeVisible();
+  await expect(page.locator('.sound-active')).toHaveCount(await cards.count());
+  for (const [cue, label] of Object.entries({
+    scene_lobby: 'Cup music', scene_items: 'Bubble & ticks', scene_results: 'Victory flourish',
+    drift: 'tread', join: 'two notes up', monster_inflate: 'turbo spool'
+  })) {
+    await expect(page.locator(`[data-cue="${cue}"] .sound-active`)).toContainText(label);
+  }
+  await page.locator('[data-cue="scene_lobby"] .sound-star').first().click();
+  await expect(page.locator('#scenes .sound-local')).toHaveCount(0);
+  const drift = page.locator('[data-cue="drift"]');
+  await drift.locator('.sound-star').first().click();
+  await page.reload();
+  await drift.locator('.sound-play').last().click();
+  await page.keyboard.press('Escape');
+  await expect(drift.locator('.sound-local .sound-badge')).toHaveText('This browser');
+  await expect(drift.locator('.sound-active .sound-badge')).toHaveText('Active');
+  await page.locator('#clear-picks').click();
+  await expect(drift.locator('.sound-local')).toHaveCount(0);
+  await expect(drift.locator('.sound-active')).toContainText('tread');
+  await page.setViewportSize({ width: 320, height: 720 });
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+});

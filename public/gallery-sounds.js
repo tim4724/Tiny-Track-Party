@@ -30,7 +30,7 @@ function audio() {
 // ---- UI ----
 const picks = storedPicks();
 const grid = document.getElementById('sound-grid');
-const running = new Map(); // cueId -> { handle, btn, slider } for continuous cues
+const running = new Map(); // cueId -> { handle, btn } for continuous cues
 
 // Only the lobby music changes between takes. Both use the same starred join.
 let songBuffer;
@@ -46,9 +46,9 @@ async function lobbyMusic(ctx) {
 
 const scenes = [
   {
-    id: 'scene_lobby', label: 'Lobby → countdown',
-    desc: 'Two joins, then 3–2–1–GO. Both use your chosen join. Music plays 10 dB below race level.',
-    variants: [{ id: 'quiet', label: 'A · No music' }, { id: 'music', label: 'B · New Friendly' }],
+    id: 'scene_lobby', active: 'music', label: 'Lobby → countdown',
+    desc: 'The lobby shuffles songs from the selected cup. B uses “New Friendly” from Snow Cup as an example.',
+    variants: [{ id: 'quiet', label: 'A · No music' }, { id: 'music', label: 'B · Cup music' }],
     play(ctx, dest, t, music) {
       if (music) {
         const src = ctx.createBufferSource();
@@ -70,7 +70,7 @@ const scenes = [
     }
   },
   {
-    id: 'scene_items', label: 'Pickup + roulette',
+    id: 'scene_items', active: 'current', label: 'Pickup + roulette',
     desc: 'Hear both effects together as they fire in a race. Star each effect separately below to mix and match.',
     variants: [{ id: 'current', label: 'A · Bubble & ticks' }, { id: 'proposed', label: 'B · Click & lock' }],
     play(ctx, dest, t, _, variant) {
@@ -80,7 +80,7 @@ const scenes = [
     }
   },
   {
-    id: 'scene_results', label: 'Finish → results',
+    id: 'scene_results', active: 'celebrate', label: 'Finish → results',
     desc: 'The same lap chime at the line. B adds a short celebration as the results appear.',
     variants: [{ id: 'current', label: 'A · Finish only' }, { id: 'celebrate', label: 'B · Victory flourish' }],
     play(ctx, dest, t, _, variant) {
@@ -108,7 +108,7 @@ async function playScene(cue, variant, button) {
     const music = variant.id === 'music' ? await lobbyMusic(ctx) : null;
     if (bus !== output) return;
     const duration = cue.play(ctx, bus, ctx.currentTime + 0.02, music, variant);
-    status.textContent = cue.label + ' · ' + variant.label;
+    status.textContent = cue.label + ' · ' + variant.label + (music ? ' · ' + TRACK_MUSIC.flurry.title : '');
     setTimeout(() => {
       if (bus === output) {
         button.classList.remove('playing');
@@ -129,12 +129,20 @@ function makeVariantRow(cue, variant) {
 
   const play = document.createElement('button');
   play.className = 'ctrl sound-play';
-  play.textContent = '▶ ' + variant.label;
+  const label = document.createElement('span');
+  label.textContent = variant.label;
+  const badge = document.createElement('span');
+  badge.className = 'sound-badge';
+  play.append(label, badge);
+  // A/B order and saved stars are independent of what this build ships.
+  const active = (cue.active ?? resolveVariant(cue.id).id) === variant.id;
+  play.classList.toggle('sound-active', active);
 
   if (cue.continuous) {
     const slider = document.createElement('input');
     slider.type = 'range';
     slider.min = '0'; slider.max = '100'; slider.value = '30';
+    play.classList.add('sound-toggle');
     slider.className = 'sound-speed';
     slider.setAttribute('aria-label', cue.label + ' intensity');
     slider.title = 'Intensity';
@@ -145,15 +153,13 @@ function makeVariantRow(cue, variant) {
       if (cur) {
         cur.handle.stop();
         running.delete(cue.id);
-        cur.btn.textContent = '▶ ' + cur.label;
         cur.btn.classList.remove('playing');
         if (cur.btn === play) return; // toggled itself off
       }
       const { ctx, master } = audio();
       const handle = variant.start(ctx, master);
       handle.set(slider.value / 100);
-      running.set(cue.id, { handle, btn: play, label: variant.label });
-      play.textContent = '■ ' + variant.label;
+      running.set(cue.id, { handle, btn: play });
       play.classList.add('playing');
     });
     slider.addEventListener('input', () => {
@@ -164,6 +170,7 @@ function makeVariantRow(cue, variant) {
     row.appendChild(play);
     row.appendChild(slider);
   } else if (cue.play) {
+    play.classList.add('sound-toggle');
     play.addEventListener('click', () => playScene(cue, variant, play));
     row.appendChild(play);
   } else {
@@ -180,6 +187,10 @@ function makeVariantRow(cue, variant) {
   star.className = 'ctrl sound-star';
   star.title = 'Star ' + cue.label + ' · ' + variant.label;
   function paintStar() {
+    const local = !active && !cue.play && resolveVariant(cue.id, picks)?.id === variant.id;
+    badge.hidden = !active && !local;
+    badge.textContent = active ? 'Active' : local ? 'This browser' : '';
+    play.classList.toggle('sound-local', local);
     const picked = picks[cue.id] === variant.id;
     star.setAttribute('aria-pressed', String(picked));
     star.textContent = picked ? '★' : '☆';
@@ -295,7 +306,6 @@ function stopAll() {
   }
   for (const btn of document.querySelectorAll('.sound-play.playing')) {
     btn.classList.remove('playing');
-    btn.textContent = '▶ ' + btn.textContent.slice(2);
   }
 }
 document.getElementById('stop-sounds').addEventListener('click', stopAll);
