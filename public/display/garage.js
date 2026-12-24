@@ -1,7 +1,8 @@
 // The car review scene (?scenario=garage, /gallery-cars.html): up to a full
 // grid of any cars, each in a paint and a skin, parked on a track under a
-// camera the page places and the viewer flies, or driven by the bots with
-// the first car's chase camera on it. window.__garage is the page's handle.
+// camera the page places and the viewer flies, or seen through the chase camera
+// of whichever car the page follows, parked (driver) or driven by the bots
+// (race). window.__garage is the page's handle.
 const VIEWS = {   // the camera from the parked cars' middle, in their own frame, by the length of the grid
   behind: { back: 1.05, up: 0.6, side: 0 },
   front: { back: -0.7, up: 0.5, side: 0.55 },
@@ -10,7 +11,7 @@ const VIEWS = {   // the camera from the parked cars' middle, in their own frame
 
 export function setupGarage({ scene, track, raceField, bareSession, enableFreeCam }) {
   const { field, bots } = raceField();
-  let engine = null, driving = false;
+  let engine = null, driving = false, chased = false;
 
   function look(name) {
     const v = VIEWS[name] || VIEWS.behind;
@@ -29,9 +30,16 @@ export function setupGarage({ scene, track, raceField, bareSession, enableFreeCa
     cam.fly = 6;   // a grid is a few units long
   }
 
-  // cars: [{ model, paint, skin }], a model named as its GLB is
-  async function show(cars, view = 'behind') {
+  // Sit behind the nth car shown. The race goes on under the change.
+  function follow(n) {
+    if (chased) scene.follow(field[n].peerIndex);
+  }
+
+  // cars: [{ model, paint, skin }], a model named as its GLB is; `n` is the one
+  // the driver and race views sit behind
+  async function show(cars, view = 'behind', n = 0) {
     driving = view === 'race';
+    chased = driving || view === 'driver';
     const seats = field.slice(0, cars.length);
     const ids = new Set(seats.map((f) => f.peerIndex));
     if (engine) engine.dispose();
@@ -40,10 +48,12 @@ export function setupGarage({ scene, track, raceField, bareSession, enableFreeCa
     for (const id of [...scene.cars.keys()]) scene.removeCar(id);
     scene.reviewCars(cars.map((c) => c.model));
     seats.forEach((f, i) => scene.addCar(f.peerIndex, cars[i].paint, cars[i].name || f.name,
-      { cell: driving && i === 0, carIndex: i, skinIndex: cars[i].skin }));
+      { cell: chased, carIndex: i, skinIndex: cars[i].skin }));
+    follow(n);
+    scene.showHud = driving;
     scene.bindSession(engine.h);
     await scene.rebuild();
-    if (driving) scene.disableUserCamera();
+    if (chased) scene.disableUserCamera();
     else look(view);
   }
 
@@ -53,5 +63,5 @@ export function setupGarage({ scene, track, raceField, bareSession, enableFreeCa
     const { cars } = engine.getSnapshot();
     for (const c of cars) scene.setCarHud(c.id, c);
   };
-  window.__garage = { show, look };
+  window.__garage = { show, look, follow };
 }

@@ -763,6 +763,13 @@ export class Stage {
     this._rebuild();
   }
 
+  // Give the whole picture to one registered car's chase camera, the rest of the
+  // field staying as it is (the car review scene, garage.js).
+  follow(id) {
+    this._order = [id];
+    this._hideCellHud();
+  }
+
   removeCar(id) {
     const c = this.cars.get(id);
     if (!c) return;

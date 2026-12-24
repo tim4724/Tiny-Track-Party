@@ -1,6 +1,6 @@
 // The car gallery: the shipped cars and the concepts (scripts/gen-concept-cars.py)
-// in any colour and skin, parked under a free camera or raced by the bots from
-// behind the first one. The scene is display/garage.js; this page only says
+// in any colour and skin, parked under a free camera, or seen from any one's
+// driver camera, parked or raced by the bots. The scene is display/garage.js; this page only says
 // which cars it holds. The choice lives in the hash, so a link names a view.
 const el = (id) => document.getElementById(id);
 const { CAR_COLORS, CAR_MODELS, CAR_NAMES, CAR_SKINS } = window;
@@ -17,7 +17,7 @@ const SETS = {
 };
 const ROWS = { shipped: cars.slice(0, N), new: cars.slice(N) };
 
-const state = { set: 'shipped', car: cars[0].model, color: 0, skin: 0, view: 'behind' };
+const state = { set: 'shipped', car: cars[0].model, color: 0, skin: 0, view: 'behind', on: 0 };
 for (const [k, v] of new URLSearchParams(location.hash.slice(1))) {
   if (k in state) state[k] = typeof state[k] === 'number' ? Number(v) : v;
 }
@@ -52,30 +52,49 @@ el('car').append(...cars.map((c) => new Option(c.name, c.model)));
 el('car').addEventListener('change', (e) => set({ car: e.target.value,
   ...(ROWS[state.set] ? { set: 'one' } : {}) }));
 
+// What tells the cars of a set apart: the car, its skin or its colour.
+const label = (c) => state.set === 'skins' ? CAR_SKINS[c.skin]
+  : state.set === 'colors' ? '●' : c.name;
+
 let garage = null, drawn = '';
 async function set(change = {}) {
   Object.assign(state, change);
+  const show = lineup();
+  if (!show[state.on]) state.on = 0;
+  seg(el('ons'), show.map((c, i) => [i, label(c), state.set === 'colors' && CAR_COLORS[c.paint]]), 'on');
+  el('follow').hidden = !chased();
   history.replaceState(null, '', '#' + new URLSearchParams(state));
   for (const b of document.querySelectorAll('header button.ctrl')) {
     const [key] = Object.keys(b.dataset);
     b.setAttribute('aria-pressed', String(String(state[key]) === b.dataset[key]));
   }
   el('car').value = state.car;
-  const show = lineup();
   const one = cars.find((c) => c.model === state.car);
   el('note').textContent = ROWS[state.set]
     ? show.map((c) => c.name).join(' · ') : `${one.name}: ${one.note}`;
   if (!garage) return;
   const want = JSON.stringify([show, state.view]);
-  if (want === drawn) return;
+  if (want === drawn) { garage.follow(state.on); return; }
   drawn = want;
-  await garage.show(show, state.view);
+  await garage.show(show, state.view, state.on);
 }
+
+// Left and right step to the next car, from the page or from the picture.
+const chased = () => state.view === 'driver' || state.view === 'race';
+function onKey(e) {
+  const step = { ArrowLeft: -1, ArrowRight: 1 }[e.key];
+  if (!step || !chased() || e.target.tagName === 'SELECT' || e.metaKey || e.ctrlKey || e.altKey) return;
+  const n = lineup().length;
+  set({ on: (state.on + step + n) % n });
+  e.preventDefault();
+}
+addEventListener('keydown', onKey);
 set();
 const frame = el('stage');
 const wait = setInterval(() => {
   garage = frame.contentWindow && frame.contentWindow.__garage;
   if (!garage) return;
   clearInterval(wait);
+  frame.contentWindow.addEventListener('keydown', onKey);
   set();
 }, 100);
