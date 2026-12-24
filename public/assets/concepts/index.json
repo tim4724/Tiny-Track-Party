@@ -31,6 +31,17 @@
    "base": "vehicle-lemans"
   },
   {
+   "name": "tk-hotrod-roadster",
+   "tris": 1802,
+   "note": "Toy kit construction, front wheels in the open. Hot rod roadster: an open tub with one leather bench, the blown V8 bare ahead of a low raked screen, flames down a round deck to a strapped-on chrome fuel drum, fat rear tyres, side pipes.",
+   "base": "vehicle-hotrod"
+  },
+  {
+   "name": "tk-hotrod-coupe",
+   "tris": 1800,
+   "note": "Toy kit construction, front wheels in the open. Hot rod: a chopped five-window coupe on fat rear tyres, a big flame on its sloping turtle deck, the hood off a chrome V8 under a wide blower, a fat pipe out past each rear tyre."
+  },
+  {
    "name": "tk-jeep-engine",
    "tris": 1624,
    "note": "Toy kit construction, front wheels in the open. Fire engine: a square cab-over with a blue beacon, a ladder on the roof, hose drums in the open tail and chrome tread plates."

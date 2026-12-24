@@ -49,6 +49,7 @@ WINDOW = (0, 10)     # marine blue, flat part of the reef cell
 LIGHTSLATE = (3, 7)  # chrome
 WHITE = (3, 9)       # hubs, lamps
 LAMP = (0, 8)        # the tail lamps alone: the car shader lights it on the brake (gen-colormap.mjs)
+LEATHER = (3, 15)    # tan seats
 GLASS = (2, 13)      # pale glass, pinned near its top (up-facing glass washes white)
 DIRS = {'y+': (0, 1, 0), 'y-': (0, -1, 0), 'x+': (1, 0, 0), 'x-': (-1, 0, 0)}
 
@@ -452,30 +453,37 @@ def wing_stripes(c, y, z, tilt, bands):
 
 
 def gt(c):
-    """GT coupe: long hood with a scoop (the only one on the grid), a fastback glasshouse with a rear window over a short deck, rear wing, twin exhausts, splitter."""
+    """GT coupe: a long hood with a scoop, a fastback glasshouse running clean down to a flat deck, a wing on two swept body-coloured fins, round lamps in a dark band at both ends, twin exhausts, splitter."""
     c.wheel(True, 0.27, 0.21, 0.13, 0.14)
     c.wheel(False, -0.25, 0.21, 0.13, 0.14)
     c.loft('body', [(-0.4, 0.16, 0.13, 0.27), (0.14, 0.16, 0.13, 0.27),
                     (0.42, 0.15, 0.13, 0.23)])
-    # The rear window is pitched steeper than the deck behind it: windows()
-    # paints a face only within 60 degrees of its direction, and the old
-    # one-piece fastback slope missed that, so the GT had no back window.
-    c.windows(c.loft('glass', [(0.14, 0.14, 0.27, 0.29), (0.02, 0.14, 0.27, 0.4),
-                               (-0.12, 0.14, 0.27, 0.4), (-0.24, 0.14, 0.27, 0.32)]))
-    c.loft('deck', [(-0.24, 0.14, 0.27, 0.32), (-0.34, 0.14, 0.27, 0.3)], bev=0)
-    scoop = c.loft('scoop', [(0.18, 0.05, 0.25, 0.27), (0.34, 0.05, 0.23, 0.31)], SLATE, 0.009)
-    c.paint_faces(scoop, DIRS['y+'], TYRE)
-    c.wing(-0.42, -0.34, 0.36)
+    # Steep enough at the back for windows() to paint it (within 60 degrees of its direction).
+    c.windows(c.loft('glass', [(0.14, 0.14, 0.26, 0.28), (0.02, 0.14, 0.26, 0.4),
+                               (-0.12, 0.14, 0.26, 0.4), (-0.28, 0.14, 0.26, 0.275)]))
+    # The door pillar, painted over the side glass from sill to roof.
+    for s in (-1, 1):
+        pillar = [(s * 0.142, y, z) for y, z in ((-0.12, 0.268), (-0.075, 0.268), (-0.075, 0.391), (-0.12, 0.391))]
+        marking(c, 'pillar', pillar[::s], 'paint')
+    # The scoop grows out of the hood and opens forward.
+    c.paint_faces(c.loft('scoop', [(0.12, 0.07, 0.24, 0.265), (0.33, 0.07, 0.22, 0.315)], bev=0.012),
+                  DIRS['y+'], TYRE)
+    # The wing rides on two fins swept up out of the rear quarters.
+    for s in (-1, 1):
+        fin = slab(c, 'fin', [(-0.4, 0.25), (-0.25, 0.25), (-0.345, 0.37), (-0.415, 0.37)], 0.017)
+        for v in fin.data.vertices:
+            v.co.x += s * 0.125
+    c.plate('wing', (-0.17, -0.42, 0.36), (0.17, -0.34, 0.39))
     c.pair(c.box, 'tip', 0.15, 0.186, (0, -0.429, 0.352), (0, -0.332, 0.4), PAINT['gold'], 0.009)
     with c.prints():
         bands = [(0.031, 0.039, 0, WHITE), (0.082, 0.014, 0, WHITE)]
-        wing_stripes(c, -0.38, 0.375, 0, bands)
+        wing_stripes(c, -0.381, 0.378, 0, bands)
         for x, w, _, color in bands:
-            marking(c, 'roofStripe', [(x, -0.115, 0.402), (x + w, -0.115, 0.402),
-                                      (x + w, 0.017, 0.402), (x, 0.017, 0.402)], color)
+            marking(c, 'roofStripe', [(x, -0.115, 0.405), (x + w, -0.115, 0.405),
+                                      (x + w, 0.017, 0.405), (x, 0.017, 0.405)], color)
         # A single painted flash on the sloping rear glass.
-        points = [(-0.109, -0.221), (-0.064, -0.221), (0.003, -0.135), (-0.042, -0.135)]
-        flash = marking(c, 'flash', [(x, y, 0.403 + (y + 0.12) * 2 / 3) for x, y in points], (0, 5))
+        points = [(-0.109, -0.25), (-0.064, -0.25), (0.012, -0.135), (-0.033, -0.135)]
+        flash = marking(c, 'flash', [(x, y, 0.403 + (y + 0.12) * 0.125 / 0.16) for x, y in points], (0, 5))
         c._set_uv(flash, (0, 5), pin=1)
         # A door roundel and the little seven are flat prints. The wheels
         # keep their full travel, and the number reads from either side.
@@ -485,42 +493,50 @@ def gt(c):
         seven = [(-0.024, 0.222), (0.007, 0.222), (-0.019, 0.173), (0, 0.173),
                  (0.025, 0.224), (0.025, 0.237), (-0.024, 0.237)]
         doors(c, 0.166, seven, TYRE)
-    # Two circular brake buttons in a dark recess and twin little pipes.
+    # Two circular brake buttons, chrome-ringed, in a dark recess and twin little pipes.
     c.box('fascia', (-0.149, -0.409, 0.168), (0.149, -0.381, 0.266), TYRE, 0.012)
     relief(c, 'seven', -0.411, [(x, z + 0.013) for x, z in seven], 0, PAINT['gold'])
     for side in (-1, 1):
-        disc(c, 'tail', side * 0.098, -0.408, 0.218, 0.035, 0.013, LAMP, 10)
+        disc(c, 'ring', side * 0.095, -0.408, 0.217, 0.042, 0.014, LIGHTSLATE, 10)
+        disc(c, 'tail', side * 0.095, -0.424, 0.217, 0.032, 0, LAMP, 10)
         disc(c, 'pipe', side * 0.058, -0.405, 0.146, 0.027, 0.037, LIGHTSLATE, 8)
         disc(c, 'bore', side * 0.058, -0.444, 0.146, 0.017, 0, TYRE, 8)
+        disc(c, 'lamp', side * 0.103, 0.43, 0.183, 0.029, -0.012, WHITE, 8)
     c.splitter(0.42, 0.1)
-    c.grille(0.42, 0.15, 0.21, 0.08)
-    marking(c, 'grilleBar', [(-0.076, 0.437, 0.19), (0.076, 0.437, 0.19),
-                              (0.076, 0.437, 0.173), (-0.076, 0.437, 0.173)], PAINT['gold'])
-    c.lamps(0.41, 0.17, 0.09, 0.14, 0.04)
+    c.box('grille', (-0.142, 0.4, 0.143), (0.142, 0.434, 0.22), TYRE, 0)
+    marking(c, 'grilleBar', [(-0.062, 0.436, 0.193), (0.062, 0.436, 0.193),
+                              (0.062, 0.436, 0.174), (-0.062, 0.436, 0.174)], PAINT['gold'])
     c.bumper(-0.4, 0.114, front=False, hw=0.17, h=0.032, cell=LIGHTSLATE)
 
 
 def jeep(c):
-    """Open 4x4: tall tub, flat hood and upright screen, a roll hoop and a spare on the tail."""
+    """Open 4x4: tall tub, flat hood and upright screen, two leather seats in a dark cockpit, a roll hoop and a star spare on the tail."""
     c.wheel(True, 0.27, 0.21, 0.14, 0.15)
     c.wheel(False, -0.25, 0.21, 0.14, 0.15)
     c.box('tub', (-0.16, -0.4, 0.14), (0.16, 0.12, 0.32))
     c.paint_faces(c.box('hood', (-0.14, 0.12, 0.14), (0.14, 0.42, 0.3)), (0, 1, 0), SLATE)
-    screen = c.box('screen', (-0.14, 0.084, 0.305), (0.14, 0.11, 0.42), SLATE, 0)
-    c.paint_faces(screen, DIRS['y-'], GLASS)
-    marking(c, 'windshield', [(-0.126, 0.112, 0.409), (0.126, 0.112, 0.409),
-                              (0.126, 0.112, 0.325), (-0.126, 0.112, 0.325)], GLASS)
-    c.pair(c.box, 'seat', 0.03, 0.13, (0, -0.1, 0.32), (0, 0.02, 0.4), SLATE, 0)
-    c.pair(c.box, 'hoop', 0.12, 0.16, (0, -0.2, 0.31), (0, -0.16, 0.4), SLATE, 0)
-    c.box('hoopTop', (-0.16, -0.2, 0.4), (0.16, -0.16, 0.44), SLATE, 0)
+    # The screen's frame is body, so it stands apart from the hoop behind it.
+    # Its glass, and the cockpit floor, lie above any skin (car_paint.h's kLift).
+    c.box('screen', (-0.14, 0.082, 0.285), (0.14, 0.114, 0.432), bev=0.008)
+    for y, s in ((0.077, 1), (0.119, -1)):
+        marking(c, 'windshield', [(-0.116 * s, y, 0.33), (0.116 * s, y, 0.33),
+                                  (0.116 * s, y, 0.41), (-0.116 * s, y, 0.41)], GLASS)
+    marking(c, 'cockpit', [(-0.125, -0.2, 0.325), (0.125, -0.2, 0.325),
+                           (0.125, 0.08, 0.325), (-0.125, 0.08, 0.325)], TYRE)
+    for x in (-0.06, 0.06):
+        seat = slab(c, 'seat', [(-0.138, 0.31), (0.01, 0.31), (0.01, 0.35), (-0.075, 0.345),
+                                (-0.1, 0.415), (-0.137, 0.415), (-0.15, 0.397)], 0.037, LEATHER)
+        c._set_uv(seat, LEATHER, pin=0.5)
+        seat.modifiers.clear()
+        for v in seat.data.vertices:
+            v.co.x += x
+    c.pair(c.box, 'hoop', 0.12, 0.16, (0, -0.2, 0.31), (0, -0.16, 0.405), SLATE, 0)
+    c.box('hoopTop', (-0.16, -0.2, 0.405), (0.16, -0.16, 0.44), SLATE, 0)
     c.pair(c.box, 'brace', 0.10, 0.132, (0, -0.36, 0.34), (0, -0.16, 0.374),
            SLATE, 0, tilt=32)
-    # Above any skin laid on the tub (car_paint.h's kLift).
-    marking(c, 'bed', [(-0.1, -0.373, 0.325), (0.1, -0.373, 0.325),
-                       (0.1, -0.205, 0.325), (-0.1, -0.205, 0.325)], TYRE)
     # Seat the spare against the tub.
     c.spare('spare', (0, -0.425, 0.275), 0.109, 0.06, exposed=True)
-    disc(c, 'cover', 0, -0.444, 0.275, 0.079, 0.014, TYRE, 12)
+    disc(c, 'cover', 0, -0.444, 0.275, 0.087, 0.014, TYRE, 16)
     star = []
     for i in range(10):
         a = math.tau * i / 10 + 0.15
@@ -528,9 +544,11 @@ def jeep(c):
         star.append((r * math.sin(a), 0.275 + r * math.cos(a)))
     relief(c, 'star', -0.456, star, 0.009, PAINT['gold'])
     with c.prints():
-        doors(c, 0.162, [(x, z - 0.045) for x, z in reversed(star)], PAINT['gold'])
-    c.pair(c.box, 'step', 0.15, 0.192, (0, -0.111, 0.139), (0, 0.111, 0.168), TYRE, 0)
-    c.pair(c.box, 'strap', 0.085, 0.123, (0, -0.205, 0.397), (0, -0.155, 0.444), WHITE, 0)
+        # The spare's badge again; its dark ground keeps the star on yellow paint.
+        doors(c, 0.162, [(0.066 * math.cos(math.tau * (i + 0.5) / 8), 0.23 + 0.066 * math.sin(math.tau * (i + 0.5) / 8))
+                         for i in range(8)], TYRE)
+        doors(c, 0.164, [(0.8 * x, 0.23 + 0.8 * (z - 0.275)) for x, z in reversed(star)], PAINT['gold'])
+    c.pair(c.box, 'strap', 0.094, 0.138, (0, -0.205, 0.4), (0, -0.155, 0.444), WHITE, 0)
     c.bumper(0.42, 0.12)
     c.bumper(-0.4, 0.12, front=False, d=0.06)
     for x in (-0.093, 0.093):
@@ -538,46 +556,46 @@ def jeep(c):
     for x in (-0.04, 0, 0.04):
         marking(c, 'slot', [(x - 0.011, 0.422, 0.272), (x + 0.011, 0.422, 0.272),
                             (x + 0.011, 0.422, 0.177), (x - 0.011, 0.422, 0.177)], TYRE)
-    c.pair(c.box, 'tail', 0.111, 0.15, (0, -0.424, 0.185), (0, -0.39, 0.26), LAMP, 0)
+    # A dark surround, so the lamps read on red and orange paint.
+    c.pair(c.box, 'bezel', 0.103, 0.156, (0, -0.41, 0.177), (0, -0.39, 0.268), TYRE, 0)
+    c.pair(c.box, 'tail', 0.11, 0.149, (0, -0.417, 0.184), (0, -0.39, 0.261), LAMP, 0)
 
 
 def lemans(c):
-    """Group C prototype: low canopy, snorkel, a pitched wing on raked struts and lightning flashes."""
+    """Group C prototype: a low canopy, an airbox on its roof running back as a narrow spine that splits the rear window, a pitched wing on raked struts, wide lamps in dark wells and lightning flashes."""
     c.wheel(True, 0.27, 0.21, 0.125, 0.13)
     c.wheel(False, -0.25, 0.21, 0.125, 0.13)
     c.loft('body', [(0.4375, 0.12, 0.1, 0.15), (0.3, 0.16, 0.1, 0.22), (-0.42, 0.16, 0.1, 0.25)])
-    can = c.loft('canopy', [(0.16, 0.1, 0.2, 0.26), (0.06, 0.1, 0.2, 0.35), (-0.08, 0.1, 0.2, 0.35),
-                            (-0.16, 0.1, 0.2, 0.28)])
-    c.windows(can, ('y+', 'x+', 'x-'))
-    c.box('snorkel', (-0.04, -0.3, 0.22), (0.04, -0.12, 0.33), SLATE)
+    c.windows(c.loft('canopy', [(0.16, 0.116, 0.2, 0.25), (0.06, 0.116, 0.2, 0.35), (-0.08, 0.116, 0.2, 0.35),
+                                (-0.18, 0.116, 0.2, 0.25)]))
+    # The airbox: a mouth over the screen, its spine sinking into the deck short
+    # of the bolt. Dark, so it joins the rear window (in paint it stood between
+    # two panes like a nose between eyes).
+    c.loft('airbox', [(0.03, 0.03, 0.33, 0.378), (-0.09, 0.03, 0.23, 0.373), (-0.36, 0.026, 0.2, 0.246)], TYRE, 0.012)
     # The wing pitched nose-down like a real one, on struts raked back from
     # the deck ahead of it — they meet the wing at an angle, not as posts.
     c.box('wing', (-0.19, -0.44, 0.355), (0.19, -0.36, 0.385), bev=0.01, tilt=-12)
     c.pair(c.box, 'fin', 0.177, 0.197, (0, -0.448, 0.336), (0, -0.352, 0.404), TYRE, 0, tilt=-12)
-    for sx in (-0.12, 0.12):
+    for sx in (-0.13, 0.13):
         c.strut(f'strut{sx:+.2f}', (sx, -0.28, 0.23), (sx, -0.41, 0.365))
     with c.prints():
-        # Keep the gold and white of the wing moving down the flanks.
-        doors(c, 0.162, [(-0.15, 0.165), (-0.046, 0.165), (-0.082, 0.122), (0.145, 0.18),
-                         (-0.008, 0.18), (0.023, 0.212), (-0.15, 0.212)], PAINT['gold'], mirror=True)
-        doors(c, 0.162, [(-0.15, 0.122), (-0.082, 0.122), (-0.046, 0.165),
-                         (-0.15, 0.165)], WHITE, mirror=True)
-    c.splitter(0.4375, 0.08)
-    c.lamps(0.4, 0.14, 0.04, 0.07, 0.03)
-    c.lamps(0.4, 0.14, 0.08, 0.11, 0.03)
-    for x in (-0.085, 0.085):
-        disc(c, 'exhaust', x, -0.41, 0.14, 0.026, 0.04, LIGHTSLATE, 6)
-        disc(c, 'bore', x, -0.452, 0.14, 0.016, 0, TYRE, 6)
-    with c.prints():
-        wing_stripes(c, -0.4, 0.37, -12, [(-0.069, 0.052, 0.85, WHITE), (-0.017, 0.084, 0.85, PAINT['gold'])])
-    c.box('fascia', (-0.152, -0.428, 0.149), (0.152, -0.407, 0.22), TYRE, 0.009)
-    c.pair(c.box, 'tail', 0.061, 0.132, (0, -0.436, 0.17), (0, -0.425, 0.2), LAMP, 0)
+        wing_stripes(c, -0.4, 0.37, -12, [(-0.04, 0.08, 0.85, WHITE)])
+    c.splitter(0.4325, 0.1, hw=0.155)
+    # Wide lamps laid in the slope of the nose.
+    c.pair(c.box, 'lampwell', 0.045, 0.125, (0, 0.35, 0.158), (0, 0.425, 0.184), TYRE, 0, tilt=-27)
+    c.pair(c.box, 'lamp', 0.054, 0.116, (0, 0.368, 0.155), (0, 0.42, 0.189), WHITE, 0, tilt=-27)
+    for x in (-0.095, 0.095):
+        disc(c, 'exhaust', x, -0.41, 0.128, 0.034, 0.04, LIGHTSLATE, 8)
+        disc(c, 'bore', x, -0.452, 0.128, 0.022, 0, TYRE, 8)
+    c.box('fascia', (-0.152, -0.428, 0.156), (0.152, -0.407, 0.23), TYRE, 0.009)
+    c.pair(c.box, 'tail', 0.055, 0.138, (0, -0.438, 0.174), (0, -0.425, 0.212), LAMP, 0)
     bolt = [(-0.006, 0.244), (0.036, 0.244), (0.005, 0.204), (0.033, 0.204),
             (-0.03, 0.127), (-0.009, 0.182), (-0.04, 0.182)]
     relief(c, 'bolt', -0.418, bolt, 0.017, WHITE)
     with c.prints():
         # Nose slopes from z=.25 at the tail to .22 at y=.3.
-        marking(c, 'bolt', [(-x, 0.425 - z, 0.223 + (z - 0.125) / 24) for x, z in reversed(bolt)], WHITE)
+        marking(c, 'bolt', [(-1.7 * x, 0.425 - z, 0.223 + (z - 0.125) / 24) for x, z in reversed(bolt)], WHITE)
+        doors(c, 0.162, [(0.01 + 1.5 * (z - 0.185), 0.168 - 1.25 * x) for x, z in bolt], WHITE, mirror=True)
 
 
 def jeep_hardtop(c):
@@ -644,15 +662,22 @@ def louvres(c, y0, z0, y1, z1, n=3, hw=0.1):
 
 
 def stock(c):
-    """Fastback stocker in muscle dress: twin white stripes the length of the hood and over the roof, louvres down the sail, quad lamps, chrome bumpers, door numbers, side pipes, no scoop."""
+    """Fastback stocker in muscle dress: twin white stripes over hood, roof and ducktail, a louvred rear window, six upright tail lamps, round quad lamps in a dark grille, chrome bumpers, side pipes, door numbers, no scoop."""
     c.wheel(True, 0.26, 0.21, 0.13, 0.14)
     c.wheel(False, -0.26, 0.21, 0.13, 0.14)
     c.loft('body', [(-0.42, 0.16, 0.13, 0.28), (0.26, 0.16, 0.13, 0.28),
-                    (0.4, 0.15, 0.13, 0.2)])
-    c.windows(c.loft('cabin', [(0.08, 0.14, 0.28, 0.3), (-0.02, 0.14, 0.28, 0.4), (-0.2, 0.14, 0.28, 0.4)]))
-    c.loft('sail', [(-0.2, 0.14, 0.28, 0.4), (-0.42, 0.14, 0.28, 0.3)])
-    louvres(c, -0.2, 0.4, -0.42, 0.3)
-    c.plate('spoiler', (-0.17, -0.44, 0.3), (0.17, -0.4, 0.35))
+                    (0.4, 0.15, 0.13, 0.225)])
+    # Cabin and sail in one piece: the glass ends on a clean line at the pillar.
+    c.windows(c.loft('cabin', [(0.08, 0.14, 0.28, 0.3), (-0.02, 0.14, 0.28, 0.4), (-0.2, 0.14, 0.28, 0.4),
+                               (-0.42, 0.14, 0.28, 0.3)]), y=(-0.2, 0.08))
+    # Louvres stepping down the sail: painted slats, the shade under each one.
+    sail = lambda y: 0.4 + (y + 0.2) * 0.1 / 0.22
+    for y in (-0.212, -0.26, -0.308):
+        slat = c.loft('louvre', [(y, 0.103, sail(y) - 0.03, sail(y) + 0.002),
+                                 (y - 0.048, 0.103, sail(y) - 0.04, sail(y) + 0.004)], bev=0)
+        c.paint_faces(slat, DIRS['y-'], WINDOW)
+    doors(c, 0.145, [(-0.34, 0.302), (-0.24, 0.302), (-0.24, 0.359), (-0.34, 0.314)], WINDOW, mirror=True)
+    c.loft('ducktail', [(-0.36, 0.165, 0.27, 0.306), (-0.445, 0.17, 0.288, 0.35)], bev=0.012)
     with c.prints():
         # Lean both threes into the turn on the number board.
         doors(c, 0.162, [(-0.104, 0.159), (0.084, 0.159), (0.104, 0.26), (-0.084, 0.26)], WHITE)
@@ -660,26 +685,27 @@ def stock(c):
                  (4, 5), (1, 5), (1, 3), (4, 3), (4, 2), (0, 2)]
         for offset in (-0.077, -0.005):
             doors(c, 0.164, [(offset + 0.009 * x + 0.002 * z, 0.174 + 0.009 * z) for x, z in three], TYRE)
-    c.pair(c.bar, 'pipe', 0.15, 0.2, (0, -0.108, 0.13), (0, 0.108, 0.16))
+    c.pair(c.bar, 'pipe', 0.15, 0.2, (0, -0.108, 0.112), (0, 0.108, 0.156), LIGHTSLATE)
     with c.prints():
         # Painted stripes meet at the hood crease and follow the slope down to the grille.
         for x in (-0.06, 0.02):
             for y0, z0, y1, z1 in ((-0.18, 0.402, -0.04, 0.402), (0.08, 0.282, 0.26, 0.282),
-                                   (0.26, 0.282, 0.39, 0.208)):
+                                   (0.26, 0.282, 0.385, 0.233)):
                 marking(c, 'stripe', [(x, y0, z0), (x + 0.04, y0, z0),
                                       (x + 0.04, y1, z1), (x, y1, z1)], WHITE)
-    c.grille(0.4, 0.15, 0.203, 0.14)
-    c.lamps(0.4, 0.16, 0.04, 0.08, 0.04)
-    c.lamps(0.4, 0.16, 0.095, 0.135, 0.04)
-    c.bumper(0.4, 0.12, hw=0.17, cell=LIGHTSLATE)
+            # ... and over the ducktail, down its back.
+            for p, q in (((-0.37, 0.315), (-0.434, 0.347)), ((-0.434, 0.347), (-0.447, 0.338)), ((-0.447, 0.338), (-0.447, 0.3))):
+                marking(c, 'stripe', [(x + 0.04, p[0], p[1]), (x, p[0], p[1]), (x, q[0], q[1]), (x + 0.04, q[0], q[1])], WHITE)
+    c.box('grille', (-0.14, 0.38, 0.152), (0.14, 0.412, 0.213), TYRE, 0)
+    for x in (-0.112, -0.055, 0.055, 0.112):
+        disc(c, 'lamp', x, 0.41, 0.183, 0.025, -0.018, WHITE, 8)
+    c.bumper(0.4, 0.11, hw=0.17, h=0.036, cell=LIGHTSLATE)
     c.bumper(-0.42, 0.12, front=False, hw=0.17, cell=LIGHTSLATE)
     c.box('fascia', (-0.153, -0.428, 0.171), (0.153, -0.403, 0.264), TYRE, 0.011)
-    relief(c, 'badge', -0.43, [(-0.047, 0.235), (0, 0.196), (0.047, 0.235),
-                               (0.018, 0.235), (0, 0.221), (-0.018, 0.235)], 0, LIGHTSLATE)
-    for x in (0.071, 0.101, 0.131):
-        c.pair(c.box, 'tail', x - 0.01, x + 0.01, (0, -0.437, 0.187), (0, -0.425, 0.248), LAMP, 0)
-    with c.prints():
-        c.pair(c.box, 'spoilerStripe', 0.02, 0.06, (0, -0.442, 0.302), (0, -0.403, 0.352), WHITE, 0)
+    relief(c, 'badge', -0.43, [(-0.038, 0.235), (0, 0.196), (0.038, 0.235),
+                               (0.015, 0.235), (0, 0.219), (-0.015, 0.235)], 0, LIGHTSLATE)
+    for x in (0.06, 0.095, 0.13):
+        c.pair(c.box, 'tail', x - 0.011, x + 0.011, (0, -0.431, 0.185), (0, -0.425, 0.25), LAMP, 0)
 
 
 def hatch_muscle(c):
@@ -724,6 +750,34 @@ def slab(c, name, yz, hw, cell='paint'):
     return c._obj(name, bm, cell, 0.008)
 
 
+def turned(c, name, y, z, rings, cells, n, lift=0.0):
+    """A round part on the centre line, turned about Y: rings (y, r) from the body out, one colour
+    per step between them and one for the face that closes the last. `lift` pitches that end up (degrees)."""
+    bm = bmesh.new()
+    m = Matrix.Translation((0, y, z)) @ Matrix.Rotation(math.radians(-lift), 4, 'X')
+    vs = [[bm.verts.new(m @ Vector((r * math.cos(math.tau * (i + 0.5) / n), dy, r * math.sin(math.tau * (i + 0.5) / n))))
+           for i in range(n)] for dy, r in rings]
+    for p, q in zip(vs, vs[1:]):
+        for i in range(n):
+            bm.faces.new((p[i - 1], p[i], q[i], q[i - 1]))
+    bm.faces.new(vs[-1])
+    o = c._obj(name, bm, cells[0], 0)
+    for k, cell in enumerate(cells):
+        c._set_uv(o, cell, range(k * n, k * n + n))
+    return o
+
+
+def blade(c, name, pts, cell='paint'):
+    """A fin on the centre line: the outline (y, z, half width), so it can thin towards its tip."""
+    bm = bmesh.new()
+    a, b = [[bm.verts.new((s * hw, y, z)) for y, z, hw in pts] for s in (-1, 1)]
+    bm.faces.new(a)
+    bm.faces.new(b[::-1])
+    for i in range(len(pts)):
+        bm.faces.new((a[i - 1], a[i], b[i], b[i - 1]))
+    return c._obj(name, bm, cell, 0)
+
+
 def roadster(c):
     """Open two-seater: a long hood, a low raked screen, two seats, a pair of head fairings running back into a short tail, a chrome filler cap."""
     c.wheel(True, 0.27, 0.21, 0.13, 0.14)
@@ -757,35 +811,53 @@ def roadster(c):
 
 
 def rally(c):
-    """Rally hatch: square arches, a roof scoop, a big end-plated tailgate wing, a four-lamp pod on the nose, red mud flaps."""
+    """Rally hatch: a wing on raked struts well clear of the roof, square flares over the rear wheels, split bumpers round one fat exhaust, a start number, a four-lamp pod and a skid plate."""
     c.wheel(True, 0.27, 0.21, 0.135, 0.15)
     c.wheel(False, -0.25, 0.21, 0.135, 0.15)
     c.box('body', (-0.16, -0.41, 0.14), (0.16, 0.18, 0.29))
     c.loft('nose', [(0.42, 0.15, 0.14, 0.235), (0.18, 0.16, 0.14, 0.29)])
-    c.windows(c.loft('cabin', [(0.18, 0.14, 0.29, 0.3), (0.07, 0.14, 0.29, 0.405), (-0.3, 0.14, 0.29, 0.405),
-                               (-0.38, 0.14, 0.29, 0.33)]))
-    scoop = c.loft('scoop', [(-0.1, 0.045, 0.4, 0.408), (0.03, 0.045, 0.4, 0.44)], SLATE, 0.008)
-    c.paint_faces(scoop, DIRS['y+'], TYRE)
-    c.pair(c.box, 'wingPost', 0.11, 0.135, (0, -0.37, 0.33), (0, -0.33, 0.42), SLATE, 0)
-    c.box('wing', (-0.17, -0.44, 0.405), (0.17, -0.34, 0.435), bev=0.01, tilt=-8)
-    c.pair(c.box, 'endplate', 0.165, 0.185, (0, -0.445, 0.36), (0, -0.33, 0.445), SLATE, 0)
-    c.pair(c.box, 'flap', 0.15, 0.27, (0, -0.4, 0.05), (0, -0.385, 0.17), LAMP_RED, 0)
-    for x in (-0.105, -0.035, 0.035, 0.105):
-        disc(c, 'pod', x, 0.43, 0.265, 0.033, -0.03, WHITE, 8)
-    c.box('podBar', (-0.14, 0.4, 0.225), (0.14, 0.43, 0.3), TYRE, 0.01)
-    c.grille(0.42, 0.155, 0.21, 0.1)
-    c.bumper(0.42, 0.115)
-    c.bumper(-0.41, 0.12, front=False)
-    c.box('fascia', (-0.15, -0.42, 0.18), (0.15, -0.4, 0.27), TYRE, 0.01)
-    c.pair(c.box, 'tail', 0.085, 0.14, (0, -0.432, 0.2), (0, -0.415, 0.25), LAMP, 0)
-    c.box('plate', (-0.045, -0.43, 0.2), (0.045, -0.415, 0.245), WHITE, 0)
-    disc(c, 'pipe', 0.09, -0.41, 0.135, 0.026, 0.05, LIGHTSLATE, 8)
+    c.windows(c.loft('cabin', [(0.18, 0.13, 0.29, 0.3), (0.07, 0.13, 0.29, 0.405), (-0.25, 0.13, 0.29, 0.405),
+                               (-0.37, 0.13, 0.29, 0.31)]))
+    # Both flares in one, through the body. They stop short of the tyre's
+    # middle, and high enough that a leaning body does not touch it.
+    flares = c.loft('flares', [(-0.385, 0.205, 0.24, 0.266), (-0.325, 0.205, 0.296, 0.325), (-0.175, 0.205, 0.296, 0.325),
+                               (-0.115, 0.205, 0.24, 0.266)], bev=0.01)
+    c.paint_faces(flares, (0, 0, -1), TYRE)
+    doors(c, 0.165, [(-0.375, 0.225), (-0.125, 0.225), (-0.175, 0.297), (-0.325, 0.297)], TYRE, mirror=True)
+    c.box('wing', (-0.17, -0.45, 0.403), (0.17, -0.37, 0.433), bev=0.01, tilt=-4)
+    c.pair(c.box, 'strut', 0.085, 0.125, (0, -0.421, 0.272), (0, -0.381, 0.415), SLATE, 0, tilt=18)
+    # the tail: square lamps and the start number on a dark panel
+    relief(c, 'fascia', -0.39, [(-0.148, 0.18), (0.148, 0.18), (0.158, 0.19), (0.158, 0.265), (0.148, 0.275),
+                               (-0.148, 0.275), (-0.158, 0.265), (-0.158, 0.19)], 0.03, TYRE)
+    for name, x, hw, h, cell in (('tail', -0.114, 0.029, 0.034, LAMP), ('tail', 0.114, 0.029, 0.034, LAMP),
+                                 ('plate', 0, 0.062, 0.038, WHITE)):
+        relief(c, name, -0.42, [(x - hw, 0.228 - h), (x + hw, 0.228 - h), (x + hw, 0.228 + h), (x - hw, 0.228 + h)],
+               0.012, cell)
+    c.pair(c.box, 'bumperR', 0.03, 0.19, (0, -0.45, 0.115), (0, -0.4, 0.165), SLATE, 0.01)
+    disc(c, 'pipe', 0, -0.405, 0.145, 0.036, 0.055, LIGHTSLATE, 8)
+    disc(c, 'bore', 0, -0.462, 0.145, 0.023, 0, TYRE, 8)
+    # the nose
+    c.box('podBar', (-0.145, 0.385, 0.22), (0.145, 0.425, 0.3), TYRE, 0.01)
+    for x in (-0.108, -0.036, 0.036, 0.108):
+        disc(c, 'pod', x, 0.42, 0.262, 0.034, -0.03, WHITE, 8)
+    c.bumper(0.41, 0.165, h=0.045)
+    c.loft('skid', [(0.445, 0.11, 0.14, 0.17), (0.34, 0.11, 0.09, 0.15)], LIGHTSLATE, 0)
+    # the start number, on the plate and on both doors
+    eight = [(-1.1, -2), (1.1, -2), (2, -1.1), (1.6, 0), (2, 1.1), (1.1, 2), (-1.1, 2), (-2, 1.1), (-1.6, 0), (-2, -1.1)]
+    holes = [[(-0.85, z), (0.85, z), (0.85, z + 0.85), (-0.85, z + 0.85)] for z in (-1.3, 0.45)]
+    for i, (part, ink) in enumerate([(eight, TYRE)] + [(h, WHITE) for h in holes]):
+        lift = 0.002 * min(i, 1)
+        relief(c, 'number', -0.434 - lift, [(0.014 * x, 0.228 + 0.0155 * z) for x, z in part], 0, ink)
+        with c.prints():
+            doors(c, 0.164 + lift, [(0.017 * y + 0.017, 0.216 + 0.021 * z) for y, z in part], ink, mirror=True)
     with c.prints():
-        doors(c, 0.163, [(-0.1, 0.165), (0.1, 0.165), (0.1, 0.275), (-0.1, 0.275)], WHITE)
-        eight = [(-0.03, 0.18), (0.03, 0.18), (0.03, 0.262), (-0.03, 0.262)]
-        doors(c, 0.165, eight, TYRE)
-        for z in (0.194, 0.228):
-            doors(c, 0.167, [(-0.013, z), (0.013, z), (0.013, z + 0.02), (-0.013, z + 0.02)], WHITE)
+        doors(c, 0.162, [(-0.068, 0.16), (0.102, 0.16), (0.102, 0.272), (-0.068, 0.272)], WHITE, mirror=True)
+        # a broad white band edged dark, off centre over the wing and the roof
+        bands = [(-0.118, 0.04, 0, WHITE), (-0.078, 0.036, 0, TYRE)]
+        wing_stripes(c, -0.41, 0.418, -4, bands)
+        for x, w, _, color in bands:
+            marking(c, 'roofBand', [(x, -0.24, 0.409), (x + w, -0.24, 0.409),
+                                    (x + w, 0.06, 0.409), (x, 0.06, 0.409)], color)
 
 
 def wedge(c):
@@ -819,94 +891,320 @@ def wedge(c):
 
 
 def streamliner(c):
-    """Record car: a round-nosed tub, a bubble canopy on the centre line, a tall shark fin down the spine and one big jet nozzle."""
+    """Record car: a round-nosed tub with a jet's intake in its nose, a dark bubble canopy, shoulder intakes, a shark fin
+    dipped in white, a tailplane with a tail lamp in each tip pod, and one big stepped jet nozzle."""
     c.wheel(True, 0.27, 0.21, 0.12, 0.12)
     c.wheel(False, -0.25, 0.21, 0.125, 0.13)
-    c.loft('body', [(0.4375, 0.07, 0.12, 0.19), (0.36, 0.125, 0.1, 0.235), (0.2, 0.16, 0.1, 0.265),
-                    (-0.26, 0.16, 0.1, 0.275), (-0.4, 0.12, 0.12, 0.25)])
-    c.windows(c.loft('canopy', [(0.14, 0.05, 0.25, 0.275), (0.06, 0.085, 0.25, 0.345), (-0.06, 0.085, 0.25, 0.36),
-                                (-0.14, 0.06, 0.25, 0.33)]), ('y+', 'x+', 'x-'))
-    fin = [(-0.08, 0.27), (-0.1, 0.355), (-0.34, 0.445), (-0.42, 0.445), (-0.4, 0.25)]
-    slab(c, 'fin', fin, 0.022)
-    slab(c, 'finTip', [(-0.32, 0.4385), (-0.34, 0.4465), (-0.4225, 0.4465), (-0.42, 0.4165), (-0.3, 0.4165)], 0.026, WHITE)
-    c.pair(c.box, 'tailplane', 0.02, 0.17, (0, -0.42, 0.3), (0, -0.33, 0.322), 'paint', 0.008)
-    disc(c, 'nozzle', 0, -0.385, 0.19, 0.075, 0.05, LIGHTSLATE, 12)
-    disc(c, 'bore', 0, -0.436, 0.19, 0.056, 0, TYRE, 12)
-    disc(c, 'core', 0, -0.4365, 0.19, 0.026, 0.004, AMBER, 8)
-    c.pair(c.box, 'tail', 0.135, 0.17, (0, -0.432, 0.296), (0, -0.415, 0.326), LAMP, 0)
-    c.pair(c.box, 'pod', 0.13, 0.182, (0, -0.1, 0.14), (0, 0.12, 0.22), 'paint', 0.015)
-    c.pair(c.box, 'podMouth', 0.137, 0.175, (0, 0.112, 0.15), (0, 0.126, 0.21), TYRE, 0)
-    disc(c, 'nose', 0, 0.43, 0.155, 0.03, -0.014, WHITE, 10)
-    c.pair(c.box, 'lamp', 0.075, 0.11, (0, 0.36, 0.17), (0, 0.395, 0.205), WHITE, 0)
+    c.loft('body', [(0.42, 0.08, 0.11, 0.2), (0.34, 0.13, 0.1, 0.24), (0.2, 0.16, 0.1, 0.265),
+                    (-0.26, 0.16, 0.1, 0.275), (-0.385, 0.125, 0.115, 0.26)])
+    c.loft('canopy', [(0.16, 0.05, 0.25, 0.275), (0.07, 0.085, 0.25, 0.345), (-0.07, 0.085, 0.25, 0.367),
+                      (-0.18, 0.06, 0.25, 0.315)], WINDOW)
+    # the trailing edge leans back over the nozzle, as a shark's does
+    blade(c, 'fin', [(-0.08, 0.34, 0.02), (-0.245, 0.422, 0.017), (-0.41, 0.422, 0.017), (-0.37, 0.27, 0.03), (-0.18, 0.27, 0.03)])
+    blade(c, 'finTip', [(-0.235, 0.416, 0.02), (-0.34, 0.446, 0.015), (-0.43, 0.446, 0.015), (-0.42, 0.416, 0.02)], WHITE)
+    c.box('tailplane', (-0.175, -0.42, 0.3), (0.175, -0.32, 0.326), 'paint', 0.008)
+    c.pair(c.box, 'tipPod', 0.155, 0.207, (0, -0.42, 0.287), (0, -0.315, 0.339), 'paint', 0.012)
+    c.pair(c.box, 'tailCap', 0.153, 0.209, (0, -0.432, 0.285), (0, -0.415, 0.341), TYRE, 0)
+    c.pair(c.box, 'tail', 0.161, 0.201, (0, -0.445, 0.293), (0, -0.43, 0.333), LAMP, 0)
+    turned(c, 'nozzle', 0, 0.208, [(-0.36, 0.092), (-0.41, 0.092), (-0.41, 0.082), (-0.462, 0.076), (-0.462, 0.06), (-0.42, 0.045)],
+           [LIGHTSLATE, LIGHTSLATE, SLATE, LIGHTSLATE, TYRE, AMBER], 10)
+    for s in (-1, 1):
+        o = c.loft('intake', [(0.02, 0.031, 0.25, 0.318), (-0.12, 0.031, 0.25, 0.318), (-0.26, 0.02, 0.25, 0.28)], bev=0.01)
+        for v in o.data.vertices:
+            v.co.x += s * 0.118
+        marking(c, 'mouth', [(s * 0.118 + x, 0.022, z) for x, z in ((0.021, 0.273), (-0.021, 0.273), (-0.021, 0.308), (0.021, 0.308))], TYRE)
+    turned(c, 'noseRing', 0, 0.155, [(0.4, 0.052), (0.435, 0.046), (0.435, 0.034)], [LIGHTSLATE, LIGHTSLATE, TYRE], 8)
+    for s in (-1, 1):   # round lamps laid into the nose's slanted sides
+        o = disc(c, 'lamp', s * 0.105, 0.37, 0.175, 0.024, -0.02, WHITE, 8)
+        for v in o.data.vertices:
+            v.co.y -= (abs(v.co.x) - 0.105) * 1.6
     with c.prints():
-        doors(c, 0.184, [(-0.09, 0.172), (0.105, 0.172), (0.105, 0.19), (-0.09, 0.19)], PAINT['gold'], mirror=True)
+        # one arrow down the flank, over a gold stripe
+        doors(c, 0.162, [(-0.11, 0.18), (0.08, 0.18), (0.12, 0.2), (0.08, 0.22), (-0.11, 0.22)], WHITE, mirror=True)
+        doors(c, 0.162, [(-0.11, 0.144), (0.09, 0.144), (0.09, 0.166), (-0.11, 0.166)], PAINT['gold'], mirror=True)
+        # and its chevron on the hood, which falls 0.025 from y 0.2 to 0.34
+        marking(c, 'chevron', [(x, y, 0.267 - (y - 0.2) * 0.18) for x, y in
+                               ((0, 0.325), (-0.06, 0.265), (-0.06, 0.215), (0, 0.275), (0.06, 0.215), (0.06, 0.265))], WHITE)
 
 
 def buggy(c):
-    """Dune buggy: a short tub under a full roll cage with a canvas top, big rear tyres, the engine hanging out of the back between two upswept pipes."""
+    """Dune buggy: a short tub under a roll cage in its own paint with a canvas top, light seats, big rear tyres, and hung
+    in the tail frame a flat-four: a head either side of a gold fan, one fat stinger pipe above."""
     c.wheel(True, 0.28, 0.215, 0.13, 0.12)
     c.wheel(False, -0.24, 0.195, 0.15, 0.17)
-    c.loft('tub', [(0.3, 0.14, 0.13, 0.25), (0.1, 0.16, 0.12, 0.27), (-0.24, 0.16, 0.12, 0.27)])
-    c.loft('nose', [(0.43, 0.09, 0.14, 0.19), (0.3, 0.14, 0.13, 0.25)])
-    c.box('cockpit', (-0.13, -0.19, 0.262), (0.13, 0.08, 0.275), TYRE, 0)
-    c.pair(c.box, 'seat', 0.025, 0.115, (0, -0.16, 0.26), (0, -0.1, 0.38), WHITE, 0.012)
+    c.loft('tub', [(0.43, 0.09, 0.14, 0.19), (0.3, 0.14, 0.13, 0.25), (0.1, 0.16, 0.12, 0.27), (-0.24, 0.16, 0.12, 0.27)])
+    marking(c, 'cockpit', [(-0.13, -0.2, 0.274), (0.13, -0.2, 0.274), (0.13, 0.08, 0.274), (-0.13, 0.08, 0.274)], TYRE)
+    c.pair(c.box, 'seat', 0.013, 0.113, (0, -0.16, 0.26), (0, -0.1, 0.392), WHITE, 0.014)
+    c.box('ledge', (-0.125, -0.245, 0.22), (0.125, -0.195, 0.29), 'paint', 0.01)
+    # the dash also closes the slot between the seats, where the hood showed as a loose square
+    c.loft('dash', [(0.055, 0.11, 0.26, 0.325), (0.085, 0.11, 0.26, 0.325), (0.125, 0.11, 0.26, 0.27)], TYRE, 0)
     for s in (-1, 1):
-        x = s * 0.135
-        c.strut(f'cageF{s}', (x, 0.13, 0.26), (s * 0.12, 0.03, 0.42), 0.036)
-        c.strut(f'cageR{s}', (x, -0.22, 0.26), (s * 0.12, -0.17, 0.42), 0.036)
-        c.strut(f'stay{s}', (s * 0.12, -0.17, 0.41), (s * 0.12, -0.38, 0.25), 0.034)
-        c.strut(f'pipe{s}', (s * 0.075, -0.3, 0.2), (s * 0.095, -0.435, 0.31), 0.044, LIGHTSLATE)
+        c.strut(f'cageF{s}', (s * 0.135, 0.13, 0.26), (s * 0.12, 0.03, 0.42), 0.036, 'paint')
+        c.strut(f'cageR{s}', (s * 0.12, -0.17, 0.42), (s * 0.13, -0.41, 0.26), 0.036, 'paint')
+        x = s * 0.083
+        marking(c, 'slot', [(x - 0.028, -0.412, 0.203), (x + 0.028, -0.412, 0.203), (x + 0.028, -0.412, 0.227), (x - 0.028, -0.412, 0.227)], TYRE)
+    turned(c, 'pipe', -0.3, 0.29, [(0.04, 0.032), (-0.12, 0.038), (-0.12, 0.026), (-0.09, 0.022)],
+           [LIGHTSLATE, LIGHTSLATE, TYRE, TYRE], 8, lift=32)
+    c.pair(c.box, 'post', 0.112, 0.156, (0, -0.428, 0.14), (0, -0.39, 0.27), TYRE, 0)
+    c.pair(c.box, 'tail', 0.114, 0.154, (0, -0.442, 0.19), (0, -0.42, 0.25), LAMP, 0)
+    c.pair(c.box, 'head', 0.045, 0.111, (0, -0.41, 0.155), (0, -0.24, 0.26), LIGHTSLATE, 0.01)
     c.box('top', (-0.14, -0.19, 0.415), (0.14, 0.05, 0.44), 'paint', 0.01)
-    c.box('engine', (-0.085, -0.38, 0.16), (0.085, -0.24, 0.27), TYRE, 0.012)
-    c.pair(c.box, 'fins', 0.02, 0.075, (0, -0.37, 0.265), (0, -0.26, 0.295), LIGHTSLATE, 0)
-    c.box('fan', (-0.035, -0.4, 0.19), (0.035, -0.375, 0.26), AMBER, 0.008)
-    c.bar('hang', (-0.15, -0.42, 0.135), (0.15, -0.38, 0.17))
-    c.pair(c.box, 'tail', 0.1, 0.145, (0, -0.432, 0.165), (0, -0.4, 0.205), LAMP, 0)
-    for x in (-0.085, 0.085):
-        disc(c, 'lamp', x, 0.31, 0.285, 0.036, -0.03, WHITE, 8)
-        c.box('lampPost', (x - 0.015, 0.28, 0.22), (x + 0.015, 0.31, 0.29), SLATE, 0)
-    c.bar('bull', (-0.12, 0.42, 0.15), (0.12, 0.45, 0.185))
+    c.box('engine', (-0.06, -0.39, 0.16), (0.06, -0.26, 0.285), TYRE, 0)
+    disc(c, 'fan', 0, -0.38, 0.225, 0.052, 0.045, AMBER, 10)
+    disc(c, 'fanMouth', 0, -0.427, 0.225, 0.038, 0, TYRE, 10)
+    disc(c, 'hub', 0, -0.429, 0.225, 0.018, 0, LIGHTSLATE, 6)
+    c.bar('hang', (-0.16, -0.435, 0.12), (0.16, -0.39, 0.16), LIGHTSLATE)
+    # low on the nose: higher, they show as slivers between the seats and the top
+    for x in (-0.075, 0.075):
+        disc(c, 'lamp', x, 0.385, 0.22, 0.034, -0.03, WHITE, 8)
+        c.box('lampPost', (x - 0.022, 0.35, 0.18), (x + 0.022, 0.387, 0.234), 'paint', 0)
+    c.bar('bull', (-0.12, 0.42, 0.15), (0.12, 0.455, 0.19), LIGHTSLATE)
     with c.prints():
         for y in (-0.115, -0.045, 0.025):
             marking(c, 'canvas', [(-0.13, y - 0.0175, 0.442), (0.13, y - 0.0175, 0.442),
                                   (0.13, y + 0.0175, 0.442), (-0.13, y + 0.0175, 0.442)], WHITE)
+        for y in (-0.07, -0.015, 0.04):
+            doors(c, 0.162, [(y, 0.145), (y + 0.03, 0.145), (y + 0.06, 0.245), (y + 0.03, 0.245)], WHITE, mirror=True)
+
+
+def barrel(c, name, a, b, rings, n=8):
+    """A round thing about the line a to b: rings (share of the way, radius, cell up to the next ring), closed at both ends. Open underneath, where only the bed sees it."""
+    a, d = Vector(a), Vector(b) - Vector(a)
+    rot = Vector((0, 1, 0)).rotation_difference(d.normalized()).to_matrix()
+    bm = bmesh.new()
+    loops = [[bm.verts.new(a + d * t + rot @ Vector((r * math.cos(math.tau * (i + 0.5) / n), 0, r * math.sin(math.tau * (i + 0.5) / n))))
+              for i in range(n)] for t, r, _ in rings]
+    up = [i for i in range(n) if math.sin(math.tau * i / n) > -0.5]
+    for lo, hi in zip(loops, loops[1:]):
+        for i in up:
+            bm.faces.new((lo[i - 1], lo[i], hi[i], hi[i - 1]))
+    bm.faces.new(loops[0])
+    bm.faces.new(loops[-1])
+    o = c._obj(name, bm, rings[0][2], 0)
+    for k, (_, _, cell) in enumerate(rings[:-1]):
+        c._set_uv(o, cell, range(k * len(up), (k + 1) * len(up)))
+    return o
+
+
+def trough(c, name, y0, y1, hw, z0, z1, wall, floor):
+    """An open pickup bed in one piece: its section, a U, run from y0 to y1, dark inside."""
+    sec = [(-hw, z0), (hw, z0), (hw, z1), (hw - wall, z1), (hw - wall, floor), (wall - hw, floor), (wall - hw, z1), (-hw, z1)]
+    bm = bmesh.new()
+    a, b = [[bm.verts.new((x, y, z)) for x, z in sec] for y in (y0, y1)]
+    bm.faces.new(a)
+    bm.faces.new(b[::-1])
+    for i in range(len(sec)):
+        bm.faces.new((a[i - 1], a[i], b[i], b[i - 1]))
+    o = c._obj(name, bm, 'paint', 0.014)
+    c._set_uv(o, TYRE, (6, 7, 8))   # the two inner walls and the floor
+    return o
+
+
+# Blaze's emblem, (across, up): white round amber on a dark backing, so that it shows on every paint.
+FLAME = [(-0.035, 0.0), (0.035, 0.0), (0.072, 0.045), (0.074, 0.1), (0.045, 0.07), (0.043, 0.125), (0.01, 0.19),
+         (0.0, 0.12), (-0.03, 0.15), (-0.044, 0.09), (-0.066, 0.115), (-0.072, 0.045)]
+BACKING = [(-0.042, -0.014), (0.042, -0.014), (0.086, 0.04), (0.087, 0.127), (0.057, 0.112), (0.053, 0.142), (0.007, 0.22),
+           (-0.008, 0.162), (-0.041, 0.178), (-0.052, 0.128), (-0.08, 0.14), (-0.086, 0.04)]
+EMBLEM = [(BACKING, TYRE), (FLAME, WHITE), ([(x * 0.62, z * 0.62 + 0.012) for x, z in FLAME], AMBER)]
 
 
 def hotrod(c):
-    """Hot rod: a chopped coupe on fat rear tyres, the hood off a chrome V8 with a red-lidded blower, three pipes a side."""
+    """Hot rod pickup: a short chopped cab behind an open V8, two nitro bottles lying in the bed, a big flame on the tailgate between round lamps, side pipes, fat rear tyres."""
     c.wheel(True, 0.29, 0.215, 0.115, 0.11)
-    c.wheel(False, -0.23, 0.195, 0.155, 0.18)
-    c.box('body', (-0.15, -0.4, 0.14), (0.15, 0.08, 0.29))
-    c.windows(c.loft('cabin', [(0.08, 0.135, 0.29, 0.3), (0.05, 0.135, 0.29, 0.385), (-0.2, 0.135, 0.29, 0.385),
-                               (-0.28, 0.135, 0.29, 0.32)]))
-    c.loft('boot', [(-0.24, 0.14, 0.27, 0.335), (-0.42, 0.13, 0.2, 0.25)])
-    c.pair(c.box, 'rail', 0.075, 0.115, (0, 0.06, 0.12), (0, 0.4, 0.165), SLATE, 0.01)
-    c.box('block', (-0.07, 0.1, 0.14), (0.07, 0.31, 0.25), LIGHTSLATE, 0.012)
-    c.pair(c.box, 'head', 0.05, 0.1, (0, 0.11, 0.2), (0, 0.3, 0.255), TYRE, 0.01)
-    c.box('blower', (-0.045, 0.14, 0.25), (0.045, 0.27, 0.36), LIGHTSLATE, 0.01)
-    lid = c.loft('hat', [(0.14, 0.055, 0.36, 0.385), (0.27, 0.055, 0.36, 0.43)], LAMP_RED, 0.008)
-    c.paint_faces(lid, DIRS['y+'], TYRE)
-    for i, y in enumerate((0.135, 0.195, 0.255)):
-        for s in (-1, 1):
-            c.strut(f'pipe{i}{s}', (s * 0.09, y, 0.215), (s * 0.145, y - 0.045, 0.165), 0.032, LIGHTSLATE)
+    c.wheel(False, -0.23, 0.2, 0.15, 0.16)
+    # The bed's thick sides swallow the inner faces of the rear tyres, also when the body leans.
+    trough(c, 'bed', -0.4, 0.1, 0.15, 0.13, 0.322, 0.046, 0.215)
+    c.paint_faces(c.box('firewall', (-0.11, -0.055, 0.2), (0.11, 0.088, 0.32), 'paint', 0), DIRS['y-'], TYRE)
+    # Level with the bed's sides, so that a skin's print runs on over both.
+    c.box('gate', (-0.172, -0.435, 0.14), (0.172, -0.397, 0.322), bev=0.014)
+    cab = c.loft('cab', [(0.095, 0.132, 0.31, 0.322), (0.05, 0.132, 0.31, 0.428), (-0.065, 0.132, 0.31, 0.428)])
+    c.windows(cab, ('y+', 'x+', 'x-'))
+    # Above any skin laid on the cab (car_paint.h's kLift).
+    marking(c, 'rearWindow', [(-0.1, -0.0685, 0.33), (0.1, -0.0685, 0.33), (0.09, -0.0685, 0.398), (-0.09, -0.0685, 0.398)], WINDOW)
+    # two nitro bottles, chrome valves to the tail
+    for x in (-0.052, 0.052):
+        barrel(c, 'bottle', (x, -0.385, 0.305), (x, -0.085, 0.308),
+               [(0, 0.034, LIGHTSLATE), (0.1, 0.034, TYRE), (0.1, 0.022, TYRE), (0.25, 0.022, PAINT['blue']), (0.25, 0.036, PAINT['blue']),
+                (0.31, 0.05, PAINT['blue']), (0.42, 0.05, WHITE), (0.75, 0.05, PAINT['blue']), (1, 0.05, None)])
+    # The V8 stays under the roof line, or it stands over the cab like a chimney from the chase camera.
+    c.box('frame', (-0.085, 0.06, 0.12), (0.085, 0.38, 0.165), SLATE, 0)
+    c.box('block', (-0.07, 0.1, 0.14), (0.07, 0.33, 0.25), LIGHTSLATE, 0)
+    c.pair(c.box, 'head', 0.045, 0.1, (0, 0.115, 0.2), (0, 0.315, 0.265), TYRE, 0)
+    c.box('carb', (-0.045, 0.16, 0.24), (0.045, 0.27, 0.31), LIGHTSLATE, 0)
+    disc_top(c, 'filter', 0, 0.215, 0.3, 0.074, 0.035, TYRE, 10)
+    disc_top(c, 'lid', 0, 0.215, 0.332, 0.086, 0.02, LIGHTSLATE, 10)
+    for s in (-1, 1):
+        for y in (0.155, 0.245):
+            barrel(c, 'header', (s * 0.08, y, 0.235), (s * 0.17, y - 0.1, 0.15), [(0, 0.025, LIGHTSLATE), (1, 0.025, None)])
+        barrel(c, 'sidePipe', (s * 0.172, -0.09, 0.15), (s * 0.172, 0.16, 0.15), [(0, 0.028, LIGHTSLATE), (1, 0.028, None)])
+    shell = c.box('shell', (-0.1, 0.36, 0.13), (0.1, 0.42, 0.3))
+    c.paint_faces(shell, DIRS['y+'], LIGHTSLATE)
+    for x in (-0.044, 0, 0.044):
+        marking(c, 'slot', [(x + 0.011, 0.422, 0.165), (x - 0.011, 0.422, 0.165), (x - 0.011, 0.422, 0.275), (x + 0.011, 0.422, 0.275)], TYRE)
+    for x in (-0.135, 0.135):
+        disc(c, 'lamp', x, 0.365, 0.235, 0.036, -0.045, WHITE, 8)
+    c.bumper(0.415, 0.115, hw=0.13, cell=LIGHTSLATE)
+    # the tail
+    for x in (-0.116, 0.116):
+        disc(c, 'recess', x, -0.43, 0.225, 0.043, 0.012, TYRE, 10)
+        disc(c, 'tail', x, -0.44, 0.225, 0.033, 0.014, LAMP, 10)
+    for (outline, cell), y in zip(EMBLEM, (-0.439, -0.441, -0.443)):
+        relief(c, 'flame', y, [(x * 0.7, 0.163 + z * 0.68) for x, z in outline], 0, cell)
+    c.bumper(-0.425, 0.115, front=False, hw=0.17, cell=LIGHTSLATE)
+    with c.prints():
+        # the same flame off the front edge of the doors, licking back
+        for (outline, cell), x in zip(EMBLEM, (0.152, 0.154, 0.156)):
+            doors(c, x, [(0.08 - z * 0.7, 0.243 + a * 0.7) for a, z in outline], cell, mirror=True)
+
+
+def hull(c, name, secs, cell='paint', bev=0.012):
+    """A loft whose top corners are cut by r, for a rounded back: sections (y, half width, z0, z1, r)."""
+    bm = bmesh.new()
+    rings = [[bm.verts.new((x, y, z)) for x, z in ((-hw, z0), (hw, z0), (hw, z1 - r), (hw - r, z1), (r - hw, z1), (-hw, z1 - r))]
+             for y, hw, z0, z1, r in secs]
+    for a, b in zip(rings, rings[1:]):
+        for i in range(6):
+            bm.faces.new((a[i - 1], a[i], b[i], b[i - 1]))
+    bm.faces.new(rings[0])
+    bm.faces.new(rings[-1])
+    return c._obj(name, bm, cell, bev)
+
+
+def drum(c, name, y, z, secs, cell, n):
+    """A barrel lying across the car: sections (x, r) from left to right."""
+    bm = bmesh.new()
+    rings = [[bm.verts.new((x, y + r * math.cos(math.tau * (i + 0.5) / n), z + r * math.sin(math.tau * (i + 0.5) / n)))
+              for i in range(n)] for x, r in secs]
+    for a, b in zip(rings, rings[1:]):
+        for i in range(n):
+            bm.faces.new((a[i - 1], a[i], b[i], b[i - 1]))
+    bm.faces.new(rings[0])
+    bm.faces.new(rings[-1])
+    return c._obj(name, bm, cell, 0)
+
+
+def hotrod_roadster(c):
+    """Hot rod roadster: an open tub with one leather bench, the blown V8 bare ahead of a low raked screen, flames down a round deck to a strapped-on chrome fuel drum, fat rear tyres, side pipes."""
+    c.wheel(True, 0.29, 0.215, 0.115, 0.11)
+    c.wheel(False, -0.23, 0.205, 0.155, 0.155)
+    hull(c, 'body', [(-0.425, 0.12, 0.105, 0.21, 0.02), (-0.408, 0.128, 0.105, 0.265, 0.035), (-0.17, 0.14, 0.11, 0.315, 0.035),
+                     (0.06, 0.15, 0.12, 0.315, 0.03), (0.12, 0.125, 0.12, 0.285, 0.03)])
+    marking(c, 'cockpit', [(-0.115, -0.14, 0.32), (0.115, -0.14, 0.32), (0.115, 0.045, 0.32), (-0.115, 0.045, 0.32)], TYRE)
+    # The bench: four fat rolls, their tops the seat's outline from behind.
+    top = []
+    for i in range(4):
+        x = 0.108 - 0.054 * i
+        top += [(x, 0.354), (x - 0.012, 0.365), (x - 0.042, 0.365), (x - 0.054, 0.354)]
+    relief(c, 'bench', -0.105, top + [(-0.108, 0.305), (0.108, 0.305)], 0.05, LEATHER)
+    screen = c.box('screen', (-0.128, 0.04, 0.3), (0.128, 0.064, 0.352), LIGHTSLATE, 0, tilt=24)
+    c.paint_faces(screen, DIRS['y-'], GLASS)
+    c.paint_faces(screen, DIRS['y+'], WINDOW)
+    # The engine, from the frame up. Its valve covers stand over the cowl, so
+    # from behind the scoop sits on an engine.
+    c.box('frame', (-0.1, 0.1, 0.12), (0.1, 0.4, 0.16), SLATE, 0)
+    c.box('block', (-0.075, 0.1, 0.14), (0.075, 0.32, 0.27), SLATE, 0)
+    c.pair(c.box, 'cover', 0.065, 0.13, (0, 0.13, 0.25), (0, 0.32, 0.335), LIGHTSLATE, 0.014)
+    c.box('blower', (-0.06, 0.14, 0.26), (0.06, 0.3, 0.365), SLATE, 0)
+    hat = c.loft('hat', [(0.135, 0.07, 0.355, 0.39), (0.31, 0.082, 0.355, 0.435)], bev=0.012)
+    c.paint_faces(hat, DIRS['y+'], TYRE)
+    c.box('belt', (-0.024, 0.3, 0.19), (0.024, 0.32, 0.35), TYRE, 0)
+    for s in (-1, 1):
+        for i, y in enumerate((0.15, 0.22, 0.29)):
+            c.strut(f'header{i}{s}', (s * 0.1, y, 0.245), (s * 0.165, y - 0.05, 0.15), 0.034, LIGHTSLATE).modifiers.clear()
+        disc(c, 'sidePipe', s * 0.17, -0.07, 0.14, 0.027, -0.33, LIGHTSLATE, 8)
+    # the grille shell and its lamps
+    shell = c.box('shell', (-0.095, 0.38, 0.12), (0.095, 0.425, 0.3))
+    c.paint_faces(shell, DIRS['y+'], LIGHTSLATE)
+    for x in (-0.054, -0.018, 0.018, 0.054):
+        marking(c, 'slot', [(x - 0.009, 0.427, 0.145), (x - 0.009, 0.427, 0.275), (x + 0.009, 0.427, 0.275), (x + 0.009, 0.427, 0.145)], TYRE)
+    for x in (-0.135, 0.135):
+        disc(c, 'lamp', x, 0.36, 0.24, 0.036, -0.045, WHITE, 8)
+    c.box('axleF', (-0.17, 0.27, 0.095), (0.17, 0.31, 0.13), SLATE, 0)
+    # the tail: the fuel drum in its straps, two round lamps, a nerf bar
+    drum(c, 'tank', -0.395, 0.27, [(-0.105, 0.03), (-0.088, 0.046), (0.088, 0.046), (0.105, 0.03)], LIGHTSLATE, 10)
+    for x in (-0.055, 0.055):
+        drum(c, 'strap', -0.395, 0.27, [(x - 0.013, 0.05), (x + 0.013, 0.05)], TYRE, 10)
+    disc_top(c, 'cap', 0, -0.395, 0.31, 0.022, 0.022, TYRE, 6)
+    for x in (-0.083, 0.083):
+        disc(c, 'tailRim', x, -0.4, 0.178, 0.04, 0.036, TYRE, 10)
+        disc(c, 'tail', x, -0.43, 0.178, 0.03, 0.014, LAMP, 10)
+    c.bumper(-0.42, 0.105, front=False, hw=0.12, h=0.035, d=0.035, cell=LIGHTSLATE)
+    with c.prints():
+        # flames off the engine: along the doors, and out behind the seat down the deck
+        deck = lambda y: 0.317 + (y + 0.17) * (0.05 / 0.238)
+        for cell, k, dz in ((LAMP_RED, 0, 0), (PAINT['gold'], 0.011, 0.002)):
+            half = [(0, -0.172), (0.108 - k, -0.172), (0.1 - k / 2, -0.32 + 4 * k), (0.084, -0.25 + 2 * k), (0.072, -0.218 + k),
+                    (0.064, -0.25 + 2 * k), (0.042, -0.345 + 4 * k), (0.027 + k / 3, -0.255 + 2 * k), (0, -0.208 + k)]
+            for s in (-1, 1):
+                marking(c, 'flame', [(s * x, y, deck(y) + dz) for x, y in half][::-s], cell)
+            doors(c, 0.152 + dz, [(0.055, 0.15 + k), (0.055, 0.283 - k), (0.0, 0.283 - k), (-0.09 + 5 * k, 0.262), (0.012, 0.243 - k),
+                                  (-0.02, 0.234 - k / 2), (-0.12 + 5 * k, 0.212), (0.012, 0.192 - k),
+                                  (-0.08 + 5 * k, 0.163), (0.0, 0.15 + k)], cell, mirror=True)
+
+
+def tube(c, name, a, b, r, cell=LIGHTSLATE, n=8):
+    """An open round pipe from a to its mouth at b, the bore painted on."""
+    a, b = Vector(a), Vector(b)
+    m = Vector((0, 0, 1)).rotation_difference(b - a).to_matrix()
+    ring = lambda at, rr: [at + m @ Vector((rr * math.cos(math.tau * (i + 0.5) / n), rr * math.sin(math.tau * (i + 0.5) / n), 0)) for i in range(n)]
+    bm = bmesh.new()
+    lo, hi = [[bm.verts.new(p) for p in ring(at, r)] for at in (a, b)]
+    bm.faces.new(hi)
+    for i in range(n):
+        bm.faces.new((lo[i - 1], lo[i], hi[i], hi[i - 1]))
+    c._obj(name, bm, cell, 0)
+    marking(c, 'bore', ring(b + (b - a).normalized() * 0.002, r * 0.66), TYRE)
+
+
+def hotrod_coupe(c):
+    """Hot rod: a chopped five-window coupe on fat rear tyres, a big flame on its sloping turtle deck, the hood off a chrome V8 under a wide blower, a fat pipe out past each rear tyre."""
+    c.wheel(True, 0.29, 0.215, 0.115, 0.11)
+    c.wheel(False, -0.23, 0.2, 0.155, 0.165)
+    c.box('body', (-0.155, -0.2, 0.13), (0.155, 0.08, 0.3))
+    # the roof's front edge hides the blower from the chase camera
+    c.loft('cab', [(0.07, 0.138, 0.28, 0.4), (0.03, 0.138, 0.28, 0.415), (-0.13, 0.138, 0.28, 0.415), (-0.215, 0.138, 0.28, 0.31)], bev=0.025)
+    # its glass above any skin laid on the cab (car_paint.h's kLift)
+    back = lambda x, t: (x, -0.13 - 0.085 * t - 0.0031, 0.415 - 0.105 * t + 0.0026)
+    marking(c, 'rearWindow', [back(x, t) for x, t in ((-0.1, 0.72), (-0.085, 0.86), (0.085, 0.86), (0.1, 0.72), (0.085, 0.24), (-0.085, 0.24))], WINDOW)
+    marking(c, 'windshield', [(0.108, 0.074, 0.315), (0.108, 0.074, 0.378), (-0.108, 0.074, 0.378), (-0.108, 0.074, 0.315)], WINDOW)
+    for s in (-1, 1):
+        for yz in ([(-0.045, 0.315), (0.045, 0.315), (0.04, 0.39), (-0.045, 0.39)], [(-0.145, 0.315), (-0.074, 0.315), (-0.074, 0.39), (-0.115, 0.39)]):
+            marking(c, 'window', [(s * 0.142, y, z) for y, z in yz[::s]], WINDOW)
+    hull(c, 'deck', [(-0.17, 0.153, 0.13, 0.349, 0.055), (-0.385, 0.148, 0.13, 0.25, 0.045), (-0.42, 0.138, 0.13, 0.215, 0.03)])
+    c.pair(c.box, 'rail', 0.075, 0.115, (0, 0.06, 0.12), (0, 0.38, 0.165), SLATE, 0)
+    c.box('block', (-0.07, 0.1, 0.14), (0.07, 0.31, 0.25), LIGHTSLATE, 0)
+    c.pair(c.box, 'head', 0.045, 0.105, (0, 0.11, 0.2), (0, 0.3, 0.26), TYRE, 0.01)
+    c.box('blower', (-0.055, 0.12, 0.25), (0.055, 0.28, 0.305), LIGHTSLATE, 0.01)
+    hat = c.loft('hat', [(0.12, 0.07, 0.3, 0.33), (0.26, 0.07, 0.3, 0.36)], LAMP_RED, 0.008)
+    c.paint_faces(hat, DIRS['y+'], TYRE)
+    for s in (-1, 1):
+        for i, y in enumerate((0.135, 0.195, 0.255)):
+            o = c.strut(f'header{i}{s}', (s * 0.095, y, 0.235), (s * 0.172, y - 0.02, 0.165), 0.034, LIGHTSLATE)
+            o.modifiers.clear()
+        tube(c, 'lake', (s * 0.172, -0.1, 0.155), (s * 0.172, 0.23, 0.155), 0.028, n=6)
+        tube(c, 'pipe', (s * 0.14, -0.33, 0.16), (s * 0.178, -0.447, 0.2), 0.036)
     shell = c.box('shell', (-0.095, 0.37, 0.13), (0.095, 0.42, 0.29))
+    c.bar('spreader', (-0.125, 0.4, 0.105), (0.125, 0.445, 0.145), LIGHTSLATE)
     c.paint_faces(shell, DIRS['y+'], LIGHTSLATE)
     for x in (-0.055, -0.018, 0.018, 0.055):
         marking(c, 'slot', [(x + 0.009, 0.422, 0.15), (x + 0.009, 0.422, 0.27), (x - 0.009, 0.422, 0.27), (x - 0.009, 0.422, 0.15)][::-1], TYRE)
     for x in (-0.135, 0.135):
         disc(c, 'lamp', x, 0.365, 0.235, 0.034, -0.04, WHITE, 8)
-    c.box('fascia', (-0.12, -0.425, 0.15), (0.12, -0.4, 0.21), TYRE, 0.01)
-    louvres(c, -0.28, 0.32, -0.42, 0.25, hw=0.08)
-    # the drag racer's parachute pack, strapped on the tail
-    c.box('chute', (-0.05, -0.4375, 0.15), (0.05, -0.39, 0.25), WHITE, 0.014)
-    c.box('strap', (-0.014, -0.4425, 0.15), (0.014, -0.39, 0.254), LAMP_RED, 0)
-    for x in (-0.095, 0.095):
-        disc(c, 'tail', x, -0.42, 0.18, 0.03, 0.016, LAMP, 10)
-    c.bumper(-0.42, 0.105, front=False, hw=0.13, h=0.032, cell=LIGHTSLATE)
+    c.box('fascia', (-0.128, -0.431, 0.136), (0.128, -0.405, 0.228), TYRE, 0.01)
+    for x in (-0.088, 0.088):
+        disc(c, 'tail', x, -0.43, 0.184, 0.036, 0.013, LAMP, 10)
+    # The big flame lying on the deck, square to the chase camera: white round amber on a dark
+    # backing, so that it shows on every paint and under every skin.
+    lie = Matrix.Translation((0, -0.385, 0.25)) @ Matrix.Rotation(math.atan2(0.085, 0.185) - math.pi / 2, 4, 'X')
+    for outline, k, y, depth, cell in ((BACKING, 0.87, 0.01, 0.022, TYRE), (FLAME, 0.87, -0.0145, 0, WHITE), (FLAME, 0.5, -0.017, 0, AMBER)):
+        o = relief(c, 'flame', y, [(x * k, z * k - 0.005 + (0.87 - k) * 0.02) for x, z in outline], depth, cell)
+        o.data.transform(lie)
+        c._set_uv(o, cell)
+    c.bumper(-0.412, 0.1, front=False, hw=0.135, h=0.042, cell=LIGHTSLATE)
     with c.prints():
-        # flame licks off the front edge of the doors
-        doors(c, 0.152, [(0.075, 0.16), (0.075, 0.275), (0.0, 0.262), (0.03, 0.247), (-0.07, 0.235), (0.02, 0.218),
-                         (-0.04, 0.2), (0.035, 0.193), (0.0, 0.172)], PAINT['gold'], mirror=True)
+        # and again off the doors' front edge, licking back
+        for k, x, cell in ((1, 0.157, WHITE), (0.55, 0.159, AMBER)):
+            doors(c, x, [(0.056 - 0.74 * (z * k + (1 - k) * 0.02), 0.216 + 0.74 * k * x0) for x0, z in FLAME], cell, mirror=True)
 
 
 def fire_engine(c):
@@ -1043,16 +1341,17 @@ def build_monster():
 # the car's established colour, so every table keyed on a body tone (the item
 # chips, the TV shells' copies) still holds; it is always one of CAR_COLORS,
 # and never one the car's own trim wears (ttp/car_paint.h would repaint that too).
-# Rear signatures seen from the chase camera: round lamps, a bolt, six vertical
-# lights, a star on the spare; a jet nozzle under a fin, an engine between two
-# pipes, a parachute pack, a wing over red mud flaps.
+# Rear signatures seen from the chase camera: chrome-ringed round lamps and a 7,
+# a bolt, six vertical lights, a star on the spare; a jet nozzle under a fin, a
+# gold fan in a painted cage, two bottles in a bed over a flame, a start number
+# between wide flares.
 #   Dash   balanced                   GT coupe                          green
 #   Bolt   fastest, lightest          Group C prototype                 red
 #   Carve  corner king, heavier       fastback stocker, muscle dress    blue
 #   Rumble heaviest, slow launch      jeep                              purple
 #   Jet    between Bolt and Dash      record car                        orange
 #   Skip   between Dash and Carve     dune buggy                        green
-#   Blaze  between Bolt and Rumble    hot rod                           purple
+#   Blaze  between Bolt and Rumble    hot rod pickup                    purple
 #   Grit   between Carve and Rumble   rally hatch                       blue
 # Exported into public/assets/toycar/ by gen-concept-cars.py --roster.
 ROSTER = {
@@ -1075,6 +1374,8 @@ CARS = {
     'tk-muscle-c': (pony, 'orange'),
     'tk-gt-roadster': (roadster, 'green'),
     'tk-lemans-wedge': (wedge, 'red'),
+    'tk-hotrod-roadster': (hotrod_roadster, 'purple'),
+    'tk-hotrod-coupe': (hotrod_coupe, 'purple'),
     'tk-jeep-engine': (fire_engine, 'purple'),
     'tk-jeep-dumper': (dumper, 'purple'),
 }
