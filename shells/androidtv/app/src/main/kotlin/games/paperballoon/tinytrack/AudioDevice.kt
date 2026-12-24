@@ -86,7 +86,12 @@ class AudioDevice(
         set(on) {
             field = on
             mixer.muted = on
-            musicHandler.post { musicMuted = on; applyMusicVolume() }
+            musicHandler.post {
+                musicMuted = on
+                applyMusicVolume()
+                if (fade == null) volume(lobbyPlayer, playing?.level ?: 0f)
+                if (on) { volume(lobbyPlayer, 0f); volume(outgoing, 0f) }
+            }
         }
 
     private val bank = CueBank(assets)
@@ -141,6 +146,135 @@ class AudioDevice(
         }
     }
 
+    // Read the engine tables on the frame thread. All players and fade steps
+    // below are owned by musicHandler, including the preparation callbacks.
+    private data class LobbySong(val id: String, val cup: String, val file: String, val level: Float)
+    private val lobbySongs by lazy {
+        val rows = TtpJson.obj(Ttp.ttp_ui_catalogue_json()).getJSONArray("catalog")
+        (0 until rows.length()).map { i ->
+            val row = rows.getJSONObject(i)
+            val song = TtpJson.obj(Ttp.ttp_audio_song_json(i))
+            LobbySong(row.getString("id"), row.getString("cup"), song.getString("file"),
+                (song.getDouble("gain") * 0.51 / kotlin.math.sqrt(10.0)).toFloat() * AudioMixer.MASTER)
+        }
+    }
+    private var target: LobbySong? = null
+    private var playing: LobbySong? = null
+    private var lobbyBag = mutableListOf<LobbySong>()
+    private var lobbyPlayer: MediaPlayer? = null
+    private var loading: MediaPlayer? = null
+    private var outgoing: MediaPlayer? = null
+    private var settleAt = 0L
+    private val switchSong = Runnable { advanceLobby() }
+    private var fade: Runnable? = null
+
+    fun lobby(track: String?) {
+        val next = track?.let { id -> lobbySongs.firstOrNull { it.id == id } }
+        musicHandler.post {
+            if (next == null) {
+                stopLobby()
+            } else if (target != next) {
+                if (target?.cup != next.cup) settleAt = android.os.SystemClock.uptimeMillis() + 1000
+                target = next
+                lobbyBag.clear()
+                loading?.release()
+                loading = null
+                scheduleSong()
+            }
+        }
+    }
+
+    private fun scheduleSong() {
+        musicHandler.removeCallbacks(switchSong)
+        if (target != null && outgoing == null && loading == null &&
+            (lobbyPlayer == null || playing?.cup != target?.cup)) {
+            musicHandler.postAtTime(switchSong, settleAt)
+        }
+    }
+
+    private fun advanceLobby() {
+        val pick = target ?: return
+        if (lobbyBag.isEmpty()) {
+            lobbyBag = lobbySongs.filter { it.cup == pick.cup && it.id != pick.id }.shuffled().toMutableList()
+            if (lobbyBag.size > 1 && lobbyBag.last().id == playing?.id) lobbyBag.add(0, lobbyBag.removeAt(lobbyBag.lastIndex))
+        }
+        val song = lobbyBag.removeLastOrNull() ?: return
+        val player = openSong(song.file) ?: return
+        loading = player
+        player.setOnErrorListener { failed, _, _ ->
+            if (loading === failed) loading = null
+            if (lobbyPlayer === failed) lobbyPlayer = null
+            if (outgoing === failed) outgoing = null
+            failed.release()
+            true
+        }
+        player.setOnCompletionListener { done ->
+            if (lobbyPlayer === done) {
+                lobbyPlayer = null
+                done.release()
+                scheduleSong()
+            }
+        }
+        player.setOnPreparedListener {
+            if (loading !== player) return@setOnPreparedListener
+            loading = null
+            player.setVolume(0f, 0f)
+            player.start()
+            outgoing = lobbyPlayer
+            val oldLevel = playing?.level ?: 0f
+            playing = song
+            lobbyPlayer = player
+            val start = android.os.SystemClock.uptimeMillis()
+            val duration = if (outgoing == null) 400.0 else 2000.0
+            val ramp = object : Runnable {
+                override fun run() {
+                    val progress = ((android.os.SystemClock.uptimeMillis() - start) / duration).coerceIn(0.0, 1.0)
+                    val angle = progress * Math.PI / 2
+                    volume(lobbyPlayer, song.level * kotlin.math.sin(angle).toFloat())
+                    volume(outgoing, oldLevel * kotlin.math.cos(angle).toFloat())
+                    if (progress < 1) musicHandler.postDelayed(this, 20)
+                    else {
+                        outgoing?.release()
+                        outgoing = null
+                        fade = null
+                        scheduleSong()
+                    }
+                }
+            }
+            fade = ramp
+            ramp.run()
+        }
+    }
+
+    private fun volume(player: MediaPlayer?, gain: Float) {
+        val level = if (musicMuted) 0f else gain
+        player?.setVolume(level, level)
+    }
+
+    private fun stopLobby() {
+        target = null
+        musicHandler.removeCallbacks(switchSong)
+        fade?.let { musicHandler.removeCallbacks(it) }
+        fade = null
+        loading?.release()
+        loading = null
+        outgoing?.release()
+        outgoing = null
+        lobbyPlayer?.release()
+        lobbyPlayer = null
+    }
+
+    private var cueIds = emptyMap<String, Int>()
+    private val main = Handler(android.os.Looper.getMainLooper())
+    fun celebrate() {
+        fun hit(id: String, variant: Int) {
+            val code = cueIds[id] ?: return
+            mixer.post(AudioMixer.CMD_ONE_SHOT, code, 0, variant, 1.0, 1.0, 1.0, 1.0)
+        }
+        hit("join", 0)
+        main.postDelayed({ hit("countdown", 1) }, 200)
+    }
+
     fun start() {
         mixer.start()
         // The code -> file map is asked of the ENGINE, so it is built HERE, on main
@@ -163,6 +297,7 @@ class AudioDevice(
         // benign race whose worst case is one silent block on the frame the
         // palette lands. The cold-play trap this design retires is in
         // shells/androidtv/CLAUDE.md.
+        cueIds = ids.entries.associate { it.value to it.key }
         Thread({ bank.load(ids) }, "ttp-cues").start()
     }
 
@@ -525,7 +660,8 @@ class AudioDevice(
     }
 
     fun release() {
-        musicHandler.post { stopMusic() }
+        main.removeCallbacksAndMessages(null)
+        musicHandler.post { stopLobby(); stopMusic() }
         musicThread.quitSafely()
         // The mixer owns its own thread and stream; joining it is [AudioMixer.release].
         mixer.release()

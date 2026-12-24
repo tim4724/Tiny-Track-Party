@@ -62,6 +62,9 @@ final class AudioDevice {
             guard muted != oldValue else { return }
             masterMixer.outputVolume = muted ? 0 : Self.masterVolume
             applyMusicVolume()
+            lobbyOld?.stop()
+            lobbyOld = nil
+            lobbyPlayer?.volume = muted ? 0 : (lobbyNow?.level ?? 0)
         }
     }
 
@@ -252,6 +255,7 @@ final class AudioDevice {
     /// the last `ttp_update`. `nowMs` is the only thing the decision layer is
     /// ever told about time.
     func frame(nowMs: Double) {
+        advanceLobby()
         ttp_audio_frame(nowMs)
         drain()
     }
@@ -535,6 +539,89 @@ final class AudioDevice {
             log.error("all \(Self.slotCount) voice slots are busy — a sound was dropped")
         }
         return nil
+    }
+
+    // Lobby songs use the same catalogue indices and loudness trims as the race.
+    // AVAudioPlayer streams the staged file and ramps volume on the audio thread.
+    private struct LobbySong {
+        let id: String
+        let cup: String
+        let url: URL
+        let level: Float
+    }
+    private lazy var lobbySongs: [LobbySong] = {
+        let rows = TTP.obj(ttp_ui_catalogue_json())["catalog"] as? [[String: Any]] ?? []
+        return rows.enumerated().compactMap { index, row -> LobbySong? in
+            let song = TTP.obj(ttp_audio_song_json(Int32(index)))
+            guard let id = row["id"] as? String, let cup = row["cup"] as? String,
+                  let file = song["file"] as? String, let gain = song["gain"] as? Double,
+                  let url = self.bundledURL(String(file.dropFirst("/assets/".count))) else { return nil }
+            return LobbySong(id: id, cup: cup, url: url, level: Float(gain * 0.51 * pow(10.0, -0.5)) * Self.masterVolume)
+        }
+    }()
+    private var lobbyTarget: LobbySong?
+    private var lobbyNow: LobbySong?
+    private var lobbyBag: [LobbySong] = []
+    private var lobbyPlayer: AVAudioPlayer?
+    private var lobbyOld: AVAudioPlayer?
+    private var lobbyReadyAt = 0.0
+    private var fadeEnd = 0.0
+
+    func lobby(track: String?) {
+        guard let track, let target = lobbySongs.first(where: { $0.id == track }) else {
+            lobbyTarget = nil
+            lobbyBag = []
+            lobbyOld?.stop()
+            lobbyOld = nil
+            if let player = lobbyPlayer {
+                player.setVolume(0, fadeDuration: 0.12)
+                Task { @MainActor in
+                    try? await Task.sleep(for: .milliseconds(150))
+                    player.stop()
+                }
+            }
+            lobbyPlayer = nil
+            return
+        }
+        if lobbyTarget?.cup != target.cup { lobbyReadyAt = ProcessInfo.processInfo.systemUptime + 1 }
+        if lobbyTarget?.id != target.id { lobbyBag = [] }
+        lobbyTarget = target
+    }
+
+    private func advanceLobby() {
+        guard let target = lobbyTarget else { return }
+        let now = ProcessInfo.processInfo.systemUptime
+        if let old = lobbyOld {
+            guard now >= fadeEnd else { return }
+            old.stop()
+            lobbyOld = nil
+        }
+        guard !muted, now >= lobbyReadyAt,
+              lobbyNow?.cup != target.cup || lobbyPlayer?.isPlaying != true else { return }
+        if lobbyBag.isEmpty {
+            lobbyBag = lobbySongs.filter { $0.cup == target.cup && $0.id != target.id }.shuffled()
+            if lobbyBag.count > 1, lobbyBag.last?.id == lobbyNow?.id {
+                lobbyBag.swapAt(0, lobbyBag.count - 1)
+            }
+        }
+        lobbyReadyAt = now + 1
+        guard let song = lobbyBag.popLast(), let player = try? AVAudioPlayer(contentsOf: song.url) else { return }
+        player.volume = 0
+        guard player.play() else { return }
+        lobbyOld = lobbyPlayer
+        lobbyOld?.setVolume(0, fadeDuration: 2)
+        fadeEnd = now + 2
+        player.setVolume(song.level, fadeDuration: lobbyOld == nil ? 0.4 : 2)
+        lobbyPlayer = player
+        lobbyNow = song
+    }
+
+    func celebrate() {
+        play(code: Int32(TTP_CUE_JOIN), variant: 0, gain: 1)
+        Task { @MainActor [weak self] in
+            try? await Task.sleep(for: .milliseconds(200))
+            self?.play(code: Int32(TTP_CUE_COUNTDOWN), variant: 1, gain: 1)
+        }
     }
 
     // MARK: - Music

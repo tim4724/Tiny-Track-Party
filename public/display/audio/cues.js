@@ -217,7 +217,7 @@ function pop(ctx, dest, t, { from = 250, to = 540, dur = 0.07, vol = 0.3 }) {
 
 // Committed palette — what plays when no gallery pick overrides it (fresh
 // browser, the TV, preview deploys). Every entry is an audition WINNER (Tim's
-// starred picks, settled 2026-06-11), so each cue carries one variant. Taste
+// starred picks, settled 2026-06-11), with new candidates available for comparison. Taste
 // rules that got here (don't relitigate): big physical moments are
 // non-musical (the boost is state-tracked wind; nine rounds of stings were
 // vetoed as "too musical / too cartoonish"); small UI beats are toy-musical.
@@ -228,7 +228,7 @@ export const DEFAULT_PICKS = {
   boost: 'smooth',
   corner: 'squeal',
   brake: 'rubber',
-  drift: 'grain',           // Tim's pick from the drift sound lineup (2026-10-13)
+  drift: 'tread',           // selected in the sound gallery
   sand: 'grit',
   sand_snow: 'crunch',
   sand_gravel: 'crackle',
@@ -260,6 +260,34 @@ export function resolveVariant(cueId, picks = {}) {
   if (!cue) return null;
   const wanted = picks[cueId] || DEFAULT_PICKS[cueId];
   return cue.variants.find((v) => v.id === wanted) || cue.variants[0];
+}
+
+// Alternate tyre and jet voices. Sweep the noise band without adding a pitched tone.
+function movingNoise(ctx, dest, base, rate, depth) {
+  const src = ctx.createBufferSource();
+  src.buffer = noiseBuf(ctx);
+  src.loop = true;
+  const band = ctx.createBiquadFilter();
+  band.type = 'bandpass';
+  band.frequency.value = base;
+  const wobble = ctx.createOscillator();
+  wobble.frequency.value = rate;
+  const span = ctx.createGain();
+  span.gain.value = depth;
+  wobble.connect(span).connect(band.frequency);
+  const out = ctx.createGain();
+  out.gain.value = 0;
+  src.connect(band).connect(out).connect(dest);
+  src.start();
+  wobble.start();
+  return {
+    band, out,
+    stop() {
+      out.gain.setTargetAtTime(0, ctx.currentTime, 0.04);
+      src.stop(ctx.currentTime + 0.3);
+      wobble.stop(ctx.currentTime + 0.3);
+    }
+  };
 }
 
 // ---- the cue table ----
@@ -303,6 +331,15 @@ export const CUES = [
           return 0.15;
         }
       },
+      {
+        id: 'clip', label: 'B · box click',
+        play(ctx, dest, t = ctx.currentTime) {
+          const j = jitter();
+          knock(ctx, dest, t, 940 * j, 0.18);
+          pop(ctx, dest, t + 0.014, { from: 340 * j, to: 750 * j, vol: 0.24 });
+          return 0.15;
+        }
+      }
     ]
   },
   {
@@ -323,6 +360,19 @@ export const CUES = [
           return 1.1;
         }
       },
+      {
+        id: 'latch', label: 'B · ratchet & lock',
+        play(ctx, dest, t = ctx.currentTime) {
+          const j = jitter(0.5);
+          // Leave space for the simultaneous pickup. Keep the HUD reveal at 880 ms.
+          for (let at = 0.055, dt = 0.055, i = 0; at < 0.8; at += dt, dt *= 1.22, i++) {
+            knock(ctx, dest, t + at, (i % 2 ? 660 : 820) * j, 0.13);
+          }
+          knock(ctx, dest, t + 0.88, 615 * j, 0.24);
+          knock(ctx, dest, t + 0.903, 820 * j, 0.19);
+          return 1;
+        }
+      }
     ]
   },
   {
@@ -511,6 +561,20 @@ export const CUES = [
           };
         }
       },
+      {
+        id: 'tread', label: 'B · tread',
+        start(ctx, dest) {
+          const { out, band, stop } = movingNoise(ctx, dest, 680, 14, 220);
+          return {
+            set(level) {
+              const l = Math.max(0, Math.min(1, level)), at = ctx.currentTime;
+              out.gain.setTargetAtTime(0.17 * l, at, 0.05);
+              band.frequency.setTargetAtTime(680 * (0.8 + l * 0.4), at, 0.08);
+            },
+            stop
+          };
+        }
+      }
     ]
   },
   {
@@ -989,6 +1053,15 @@ export const CUES = [
           tone(ctx, dest, t + 0.68, { f: 120 * j, dur: 0.1, type: 'sine', vol: 0.22, a: 0.005 });
           return 0.9;
         }
+      },
+      {
+        id: 'skid', label: 'B · quick slip',
+        play(ctx, dest, t = ctx.currentTime) {
+          const j = jitter();
+          tremTone(ctx, dest, t, { f: 710 * j, to: 190 * j, dur: 0.35, tremHz: 10, vol: 0.24 });
+          knock(ctx, dest, t + 0.33, 180 * j, 0.21);
+          return 0.43;
+        }
       }
     ]
   },
@@ -1116,6 +1189,16 @@ export const CUES = [
           return 0.5;
         }
       },
+      {
+        id: 'gate', label: 'B · checkpoint',
+        play(ctx, dest, t = ctx.currentTime) {
+          const j = jitter(0.3);
+          knock(ctx, dest, t, 490 * j, 0.2);
+          pluck(ctx, dest, t + 0.035, G5 * j, 0.21);
+          tone(ctx, dest, t + 0.12, { f: C6 * j, dur: 0.44, vol: 0.24 });
+          return 0.58;
+        }
+      }
     ]
   },
   {
@@ -1151,6 +1234,16 @@ export const CUES = [
           return 0.45;
         }
       },
+      {
+        id: 'snap', label: 'B · snap & ping',
+        play(ctx, dest, t = ctx.currentTime) {
+          const j = jitter(0.3);
+          knock(ctx, dest, t, 410 * j, 0.22);
+          knock(ctx, dest, t + 0.038, 860 * j, 0.17);
+          pluck(ctx, dest, t + 0.072, C6 * j, 0.27);
+          return 0.4;
+        }
+      }
     ]
   },
   {
@@ -1196,6 +1289,20 @@ export const CUES = [
             stop() { const at = ctx.currentTime; out.gain.setTargetAtTime(0.0001, at, 0.06); try { src.stop(at + 0.3); } catch (_) { /* stopped */ } }
           };
         }
+      },
+      {
+        id: 'puff', label: 'B · soft jet',
+        start(ctx, dest) {
+          const { out, band, stop } = movingNoise(ctx, dest, 1550, 3, 380);
+          return {
+            set(level) {
+              const l = Math.max(0, Math.min(1, level)), at = ctx.currentTime;
+              out.gain.setTargetAtTime(0.43 * l, at, 0.05);
+              band.frequency.setTargetAtTime(1550 * (0.8 + l * 0.4), at, 0.08);
+            },
+            stop
+          };
+        }
       }
     ]
   },
@@ -1212,6 +1319,16 @@ export const CUES = [
           noise(ctx, dest, t, { dur: 0.06, f: 260, fTo: 120, Q: 0.8, vol: 0.16, a: 0.002, type: 'lowpass' });
           knock(ctx, dest, t + 0.012, 300 * j, 0.06);
           return 0.2;
+        }
+      },
+      {
+        id: 'suspension', label: 'B · suspension',
+        play(ctx, dest, t = ctx.currentTime) {
+          const thud = resolveVariant('land', { land: 'thud' });
+          thud.play(ctx, dest, t);
+          tone(ctx, dest, t + 0.009, { f: 375, to: 138, dur: 0.048, vol: 0.17, a: 0.001 });
+          knock(ctx, dest, t + 0.047, 820 * jitter(), 0.09);
+          return 0.21;
         }
       }
     ]

@@ -127,6 +127,7 @@ extension GameCoordinator {
                 UserDefaults.standard.set(id, forKey: GameCoordinator.lastTrackKey)
             }
             self?.setTrack(id)
+            self?.syncLobbyAudio()
             self?.refreshLobby()
         }
         net.onRenderLobbyPick = { [weak self] in self?.refreshCupSlot() }

@@ -3,22 +3,27 @@
 // variant the way the race would fire it, plus a star per variant to record
 // which candidate wins. Picks live in localStorage; the race wiring reads the
 // approved palette from cues.js once the audition round settles it.
-import { CUES, loadSampleBuffers } from '/display/audio/cues.js';
+import { CUES, resolveVariant, loadSampleBuffers } from '/display/audio/cues.js';
 import { createMasterBus, storedVolume, saveVolumePercent } from '/display/audio/bus.js';
 import { storedPicks, savePicks } from '/display/audio/picks.js';
+import { TRACK_MUSIC, MUSIC_LEVEL } from '/display/audio/musicCatalogue.js';
+import { cupPreview } from './gallery-cup-music.js';
+import { assetUrl } from '/shared/assetUrl.js';
 
 // ---- audio graph (lazy — browsers need a user gesture before audio runs) ----
-let ctx = null, master = null;
+let ctx = null, master = null, output = null;
 function audio() {
   if (ctx) {
     if (ctx.state === 'suspended') ctx.resume();
-    return { ctx, master };
+    return { ctx, master: output };
   }
   const AC = window.AudioContext || window.webkitAudioContext;
   ctx = new AC();
   master = createMasterBus(ctx);   // the shipping bus (display/audio/bus.js)
+  output = ctx.createGain();
+  output.connect(master);
   loadSampleBuffers(ctx); // decode the recorded engine loop so its cue auditions here too
-  return { ctx, master };
+  return { ctx, master: output };
 }
 
 
@@ -26,6 +31,97 @@ function audio() {
 const picks = storedPicks();
 const grid = document.getElementById('sound-grid');
 const running = new Map(); // cueId -> { handle, btn, slider } for continuous cues
+
+// Only the lobby music changes between takes. Both use the same starred join.
+let songBuffer;
+async function lobbyMusic(ctx) {
+  if (!songBuffer) {
+    songBuffer = fetch(assetUrl(TRACK_MUSIC.flurry.file))
+      .then((response) => response.arrayBuffer())
+      .then((bytes) => ctx.decodeAudioData(bytes))
+      .catch((error) => { songBuffer = null; throw error; });
+  }
+  return songBuffer;
+}
+
+const scenes = [
+  {
+    id: 'scene_lobby', label: 'Lobby → countdown',
+    desc: 'Two joins, then 3–2–1–GO. Both use your chosen join. Music plays 10 dB below race level.',
+    variants: [{ id: 'quiet', label: 'A · No music' }, { id: 'music', label: 'B · New Friendly' }],
+    play(ctx, dest, t, music) {
+      if (music) {
+        const src = ctx.createBufferSource();
+        src.buffer = music;
+        const fade = ctx.createGain();
+        const level = MUSIC_LEVEL * TRACK_MUSIC.flurry.gain * 10 ** (-10 / 20);
+        fade.gain.setValueAtTime(0, t);
+        fade.gain.linearRampToValueAtTime(level, t + 0.5);
+        fade.gain.setValueAtTime(level, t + 8);
+        fade.gain.linearRampToValueAtTime(0, t + 9);
+        src.connect(fade).connect(dest);
+        src.start(t, 15, 9);
+      }
+      const join = resolveVariant('join', picks);
+      join.play(ctx, dest, t + 0.5);
+      join.play(ctx, dest, t + 5);
+      resolveVariant('countdown').play(ctx, dest, t + 9.25);
+      return 13;
+    }
+  },
+  {
+    id: 'scene_items', label: 'Pickup + roulette',
+    desc: 'Hear both effects together as they fire in a race. Star each effect separately below to mix and match.',
+    variants: [{ id: 'current', label: 'A · Bubble & ticks' }, { id: 'proposed', label: 'B · Click & lock' }],
+    play(ctx, dest, t, _, variant) {
+      const pair = variant.id === 'proposed' ? { pickup: 'clip', roulette: 'latch' } : {};
+      for (const id of ['pickup', 'roulette']) resolveVariant(id, pair).play(ctx, dest, t);
+      return 1.1;
+    }
+  },
+  {
+    id: 'scene_results', label: 'Finish → results',
+    desc: 'The same lap chime at the line. B adds a short celebration as the results appear.',
+    variants: [{ id: 'current', label: 'A · Finish only' }, { id: 'celebrate', label: 'B · Victory flourish' }],
+    play(ctx, dest, t, _, variant) {
+      resolveVariant('lap', picks).play(ctx, dest, t);
+      if (variant.id === 'celebrate') {
+        resolveVariant('join').play(ctx, dest, t + 0.8);
+        resolveVariant('countdown').go(ctx, dest, t + 1);
+      }
+      return 1.6;
+    }
+  }
+];
+
+const status = document.getElementById('scene-status');
+let sceneButton = null;
+async function playScene(cue, variant, button) {
+  const toggleOff = button === sceneButton;
+  stopAll();
+  if (toggleOff) return;
+  const { ctx, master: bus } = audio();
+  sceneButton = button;
+  button.classList.add('playing');
+  status.textContent = 'Loading…';
+  try {
+    const music = variant.id === 'music' ? await lobbyMusic(ctx) : null;
+    if (bus !== output) return;
+    const duration = cue.play(ctx, bus, ctx.currentTime + 0.02, music, variant);
+    status.textContent = cue.label + ' · ' + variant.label;
+    setTimeout(() => {
+      if (bus === output) {
+        button.classList.remove('playing');
+        sceneButton = null;
+        status.textContent = '';
+      }
+    }, duration * 1000);
+  } catch {
+    if (bus !== output) return;
+    stopAll();
+    status.textContent = 'Could not play this scene. Try again.';
+  }
+}
 
 function makeVariantRow(cue, variant) {
   const row = document.createElement('div');
@@ -40,7 +136,8 @@ function makeVariantRow(cue, variant) {
     slider.type = 'range';
     slider.min = '0'; slider.max = '100'; slider.value = '30';
     slider.className = 'sound-speed';
-    slider.title = 'Pack speed';
+    slider.setAttribute('aria-label', cue.label + ' intensity');
+    slider.title = 'Intensity';
     play.addEventListener('click', () => {
       // One live voice per cue: stop whichever variant is running (resetting
       // ITS button), and only start this one if it wasn't the one playing.
@@ -61,10 +158,14 @@ function makeVariantRow(cue, variant) {
     });
     slider.addEventListener('input', () => {
       const cur = running.get(cue.id);
+      for (const other of row.parentElement.querySelectorAll('.sound-speed')) other.value = slider.value;
       if (cur) cur.handle.set(slider.value / 100);
     });
     row.appendChild(play);
     row.appendChild(slider);
+  } else if (cue.play) {
+    play.addEventListener('click', () => playScene(cue, variant, play));
+    row.appendChild(play);
   } else {
     play.addEventListener('click', () => {
       const { ctx, master } = audio();
@@ -77,9 +178,10 @@ function makeVariantRow(cue, variant) {
 
   const star = document.createElement('button');
   star.className = 'ctrl sound-star';
-  star.title = 'Pick this variant for the race';
+  star.title = 'Star ' + cue.label + ' · ' + variant.label;
   function paintStar() {
     const picked = picks[cue.id] === variant.id;
+    star.setAttribute('aria-pressed', String(picked));
     star.textContent = picked ? '★' : '☆';
     star.classList.toggle('picked', picked);
     row.classList.toggle('picked', picked);
@@ -101,7 +203,18 @@ function paintAll(cueId) {
   for (const row of rowsByCue.get(cueId) || []) row._paint();
 }
 
-for (const cue of CUES) {
+const notes = {
+  join: 'A player connects. Compare two rising notes with a double click and a single ping.',
+  pickup: 'The instant a car hits an item box. Try tapping several times in a row.',
+  roulette: 'The item locks in at 0.88 seconds in both versions.',
+  land: 'A car touches down after a jump. Listen for the chassis settling.',
+  lap: 'Crossing a checkpoint. Compare the rhythm with the lobby join.',
+  banana_slip: 'A banana or oil spill sends the car spinning.',
+  drift: 'Switch between tyre textures at the same drift intensity.',
+  rocket_fire: 'Switch between jet sounds at the same distance.'
+};
+const compare = Object.keys(notes);
+for (const cue of [...scenes, ...compare.map(id => CUES.find(c => c.id === id)), ...CUES.filter(c => !compare.includes(c.id))]) {
   const card = document.createElement('div');
   card.className = 'card sound-card';
 
@@ -114,14 +227,19 @@ for (const cue of CUES) {
 
   const desc = document.createElement('p');
   desc.className = 'sound-desc';
-  desc.textContent = cue.desc;
+  desc.textContent = notes[cue.id] || cue.desc;
   card.appendChild(desc);
 
-  const rows = cue.variants.map((v) => makeVariantRow(cue, v));
+  card.dataset.cue = cue.id;
+  const rows = cue.variants.map((v, i) => {
+    if (!compare.includes(cue.id) || i) return makeVariantRow(cue, v);
+    return makeVariantRow(cue, { ...v, label: 'A · ' + v.label.replace(/^A · /, '') });
+  });
   rowsByCue.set(cue.id, rows);
   for (const row of rows) card.appendChild(row);
 
-  grid.appendChild(card);
+  const target = cue.play ? document.getElementById('scenes') : compare.includes(cue.id) ? document.getElementById('compare') : grid;
+  target.appendChild(card);
 }
 
 // ---- header controls ----
@@ -160,13 +278,26 @@ document.getElementById('clear-picks').addEventListener('click', () => {
   for (const id of rowsByCue.keys()) paintAll(id);
 });
 
-// Stop any continuous cue when the tab hides — a forgotten putt-putt drone is
-// exactly the annoyance this page exists to prevent.
-document.addEventListener('visibilitychange', () => {
-  if (!document.hidden) return;
-  for (const [id, cur] of running) { cur.handle.stop(); running.delete(id); }
+// Disconnect scheduled countdown beats too, including a scene still decoding.
+const stopCups = cupPreview(audio, stopAll);
+function stopAll() {
+  stopCups();
+  sceneButton = null;
+  status.textContent = '';
+  for (const cur of running.values()) cur.handle.stop();
+  running.clear();
+  if (output) {
+    const old = output;
+    old.gain.setTargetAtTime(0, ctx.currentTime, 0.005);
+    setTimeout(() => old.disconnect(), 50);
+    output = ctx.createGain();
+    output.connect(master);
+  }
   for (const btn of document.querySelectorAll('.sound-play.playing')) {
     btn.classList.remove('playing');
     btn.textContent = '▶ ' + btn.textContent.slice(2);
   }
-});
+}
+document.getElementById('stop-sounds').addEventListener('click', stopAll);
+document.addEventListener('keydown', (event) => { if (event.key === 'Escape') stopAll(); });
+document.addEventListener('visibilitychange', () => { if (document.hidden) stopAll(); });

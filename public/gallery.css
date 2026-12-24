@@ -194,7 +194,16 @@ a.open-link:hover { text-decoration: underline; }
 .sound-play.playing { background: var(--sel); border-color: var(--sel-line); }
 .sound-star { min-height: 30px; width: 34px; font-size: 14px; color: var(--muted); }
 .sound-star.picked { color: #ffcf40; border-color: #c8a030; }
-.sound-speed { width: 90px; }
+.sound-speed { width: 80px; min-width: 48px; }
+#cup-buttons { flex-wrap: wrap; }
+#scenes { grid-template-columns: repeat(auto-fit, minmax(min(100%, 290px), 1fr)); }
+#compare, #scenes { gap: 14px; }
+#compare .sound-desc, #scenes .sound-desc { flex: 1; font-size: 13px; }
+#compare .sound-variant button, #scenes .sound-variant button { min-height: 38px; }
+#compare .sound-play, #scenes .sound-play { font-size: 13px; }
+#scene-status { margin-top: 6px; color: var(--accent); }
+#scene-status:empty { display: none; }
+#scenes .sound-card { border-top: 2px solid var(--sel-line); }
 input[type="range"] { accent-color: var(--sel-line); }
 
 /* Asset gallery (gallery-assets.html): ONE live scene, not a grid of frozen
