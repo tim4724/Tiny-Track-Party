@@ -14,6 +14,7 @@ import os from 'os';
 import path from 'path';
 import { execFile } from 'child_process';
 import { bakeSeed, buildTrack, placeFurniture, PROFILES } from './track-gen.mjs';
+import { TRACKS, CUPS } from '../public/shared/tracks.js';
 const ROOT = path.join(path.dirname(new URL(import.meta.url).pathname), '..');
 const SELF = new URL(import.meta.url).pathname;
 
@@ -33,30 +34,36 @@ const SELF = new URL(import.meta.url).pathname;
 // `level` lays the named waypoints flat, no rise and no lean: Driftwood's hump where the
 // road leaves the lighthouse dune's tunnel, which would lift the deck into the tunnel's
 // roof; Glacier's sweeper off the start straight, whose lean hid the road past it.
+// `boxes` pins the item-box rows where the track shipped them, so a change to how pads and
+// oils are placed leaves them alone; `oils` is a track's own count where it has fewer than
+// its profile's. `pads` pins the boost pads: on Avalanche the best pair would stand on the
+// only straight fit for a puddle. `padLat` is how far to the side each of the two lies,
+// where cars leaving the bend before it run: `npm run probe:pads` measures it, and a pad
+// that moves along the road needs it read again.
 const SEEDS = {
   // Beach Cup (Easy)
-  tidepool:   { seed: 88,  profile: 'easy', anchor: 47, jumps: [{ wp: 15, amp: 0.65 }, { wp: 45, amp: 0.4 }] },
-  cove:       { seed: 250, profile: 'easy', anchor: 0, jumps: [{ wp: 9, amp: 1.0 }, { wp: 42, amp: 0.6 }] },
-  driftwood:  { seed: 138, profile: 'easy', anchor: 5, jumps: [{ wp: 5, amp: 0.55 }, { wp: 19, amp: 0.45 }], level: [44, 45, 46] },
-  riptide:    { seed: 330, profile: 'easy', anchor: 2, jumps: [{ wp: 6, amp: 1.1 }, { wp: 36, amp: 0.35 }], trestle: [21, 22, 23, 24, 25] },
+  tidepool:   { seed: 88,  profile: 'easy', anchor: 47, jumps: [{ wp: 15, amp: 0.65 }, { wp: 45, amp: 0.4 }], boxes: [0.132, 0.633], padLat: [-0.2, -0.4] },
+  cove:       { seed: 250, profile: 'easy', anchor: 0, jumps: [{ wp: 9, amp: 1.0 }, { wp: 42, amp: 0.6 }], boxes: [0.898, 0.483], padLat: [0.2, 0.1] },
+  driftwood:  { seed: 138, profile: 'easy', anchor: 5, jumps: [{ wp: 5, amp: 0.55 }, { wp: 19, amp: 0.45 }], level: [44, 45, 46], boxes: [0.662, 0.171], padLat: [0, -1.4] },
+  riptide:    { seed: 330, profile: 'easy', anchor: 2, jumps: [{ wp: 6, amp: 1.1 }, { wp: 36, amp: 0.35 }], trestle: [21, 22, 23, 24, 25], boxes: [0.545, 0.158], padLat: [-0.6, 0.8] },
   // Snow Cup (Medium) — the gentle end of the mid grammar: low brake fraction, no
   // hairpins, roomy min radii, but still crossings, hills and jumps so nothing reads flat.
-  powder:     { seed: 27,  profile: 'mid', anchor: 1, jumps: [{ wp: 4, amp: 0.6 }, { wp: 43, amp: 0.5 }] },
-  flurry:     { seed: 477, profile: 'mid', anchor: 39, jumps: [{ wp: 7, amp: 0.6 }, { wp: 44, amp: 0.48 }] },
-  glacier:    { seed: 290, profile: 'mid', anchor: 63, jumps: [{ wp: 23, amp: 0.4 }, { wp: 43, amp: 0.4 }], level: [5, 6, 7, 8, 9] },
-  avalanche:  { seed: 125, profile: 'mid', anchor: 67, jumps: [{ wp: 11, amp: 0.45 }, { wp: 60, amp: 0.58 }] },
+  powder:     { seed: 27,  profile: 'mid', anchor: 1, jumps: [{ wp: 4, amp: 0.6 }, { wp: 43, amp: 0.5 }], boxes: [0.803, 0.387], padLat: [-0.1, 0.5] },
+  flurry:     { seed: 477, profile: 'mid', anchor: 39, jumps: [{ wp: 7, amp: 0.6 }, { wp: 44, amp: 0.48 }], boxes: [0.154, 0.769], padLat: [0.2, -0.3] },
+  glacier:    { seed: 290, profile: 'mid', anchor: 63, jumps: [{ wp: 23, amp: 0.4 }, { wp: 43, amp: 0.4 }], level: [5, 6, 7, 8, 9], boxes: [0.187, 0.781], padLat: [0.4, 0.2] },
+  avalanche:  { seed: 125, profile: 'mid', anchor: 67, jumps: [{ wp: 11, amp: 0.45 }, { wp: 60, amp: 0.58 }], boxes: [0.82, 0.429], pads: [0.121, 0.892], padLat: [-1.3, 1.1] },
   // Backyard Cup (middle) — pretzel/cloverleaf are original classic seeds re-baked
   // through the decorated mid profile (same plans/crossings — mid shares classic's
   // grammar). The frozen `classic` profile stays in track-gen as provenance.
-  ribbon:     { seed: 128, profile: 'mid', anchor: 33, jumps: [{ wp: 24, amp: 0.5 }, { wp: 75, amp: 0.2 }] },
-  pretzel:    { seed: 13,  profile: 'mid', anchor: 58, jumps: [{ wp: 48, amp: 0.15 }, { wp: 25, amp: 0.56 }] },
-  tangle:     { seed: 372, profile: 'mid', anchor: 71, jumps: [{ wp: 41, amp: 0.37 }], trestle: [71, 72, 73] },
-  cloverleaf: { seed: 121, profile: 'mid', anchor: 71 },
+  ribbon:     { seed: 128, profile: 'mid', anchor: 33, jumps: [{ wp: 24, amp: 0.5 }, { wp: 75, amp: 0.2 }], boxes: [0.503, 0.936], padLat: [0.7, -1.3] },
+  pretzel:    { seed: 13,  profile: 'mid', anchor: 58, jumps: [{ wp: 48, amp: 0.15 }, { wp: 25, amp: 0.56 }], boxes: [0.921, 0.484], padLat: [0.3, -1.4] },
+  tangle:     { seed: 372, profile: 'mid', anchor: 71, jumps: [{ wp: 41, amp: 0.37 }], trestle: [71, 72, 73], boxes: [0.907, 0.306], padLat: [-1, -0.7] },
+  cloverleaf: { seed: 121, profile: 'mid', anchor: 71, boxes: [0.91, 0.49], padLat: [-0.7, 1.3] },
   // Canyon Cup (Hard)
-  wash:       { seed: 193, profile: 'hard', anchor: 57, jumps: [{ wp: 51, amp: 0.55 }], trestle: [36, 37, 38, 39, 40] },
-  gulch:      { seed: 550, profile: 'hard', anchor: 76, jumps: [{ wp: 35, amp: 0.85 }] },
-  crag:       { seed: 276, profile: 'hard', anchor: 75, jumps: [{ wp: 24, amp: 0.34 }, { wp: 72, amp: 0.55 }] },
-  sidewinder: { seed: 62,  profile: 'hard', anchor: 60, jumps: [{ wp: 28, amp: 0.40 }, { wp: 52, amp: 0.45 }] },
+  wash:       { seed: 193, profile: 'hard', anchor: 57, jumps: [{ wp: 51, amp: 0.55 }], trestle: [36, 37, 38, 39, 40], boxes: [0.061, 0.481], oils: 1, padLat: [1.3, -0.3] },
+  gulch:      { seed: 550, profile: 'hard', anchor: 76, jumps: [{ wp: 35, amp: 0.85 }], boxes: [0.08, 0.466], padLat: [0.2, -0.4] },
+  crag:       { seed: 276, profile: 'hard', anchor: 75, jumps: [{ wp: 24, amp: 0.34 }, { wp: 72, amp: 0.55 }], boxes: [0.933, 0.536], oils: 1, padLat: [-1.1, 1.4] },
+  sidewinder: { seed: 62,  profile: 'hard', anchor: 60, jumps: [{ wp: 28, amp: 0.40 }, { wp: 52, amp: 0.45 }], boxes: [0.115, 0.495], padLat: [0.2, -1.1] },
 };
 
 // --stdout prints the bake instead of writing it, which is how
@@ -76,13 +83,14 @@ const report = (line) => { if (toStdout) process.stderr.write(`${line}\n`); else
 // a JSON round trip on its way into the bake. Re-serializing a parsed double is
 // byte-safe in practice, but "safe in practice" is the wrong standard for the
 // one file tests/codegen-freshness.test.js compares byte for byte.
-function bakeOne(id, { seed, profile, anchor, jumps, trestle, level }) {
+function bakeOne(id, { seed, profile, anchor, jumps, trestle, level, boxes, pads, padLat, oils }) {
   const wp = bakeSeed(seed, profile, { anchor, jumps, trestle, level });
   const src = { waypoints: wp };
   const t = buildTrack(src);
   const f = profile === 'classic'
     ? null
-    : placeFurniture(src, { oils: PROFILES[profile].oilCount, jumps: !!PROFILES[profile].clearJumps });
+    // On the road the game builds: the strips move its centre line.
+    : placeFurniture({ ...src, sand: TRACKS[id]?.sand, sandOff: TRACKS[id]?.sandOff }, { oils: oils ?? PROFILES[profile].oilCount, boxes, pads, padLat, jumps: !!PROFILES[profile].clearJumps, hold: CUPS.find((c) => c.tracks.includes(id))?.padHold });
   return {
     id,
     wp: JSON.stringify(wp),

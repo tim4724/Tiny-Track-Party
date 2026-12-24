@@ -100,6 +100,40 @@ test('a track card changes view alone until the toolbar sets them all', async ({
   await expect(page.locator('#lm-stage')).toHaveAttribute('src', /players=1/);
 });
 
+test('pads and puddles: every one is on its map, and each step shows the next', async ({ page }) => {
+  await open(page, '/gallery-pads.html#track=tidepool');
+  const { TRACKS } = await import('../../public/shared/tracks.js');
+  for (const [kind, list] of [['pad', 'pads'], ['oil', 'oils']]) {
+    await expect(page.locator(`.pp-mark--${kind}`))
+      .toHaveCount(Object.values(TRACKS).reduce((sum, t) => sum + t[list].length, 0));
+  }
+  const at = page.locator('.pp-chip.is-at');
+  await expect(at).toHaveText('Boost pad 1');
+  await page.getByRole('button', { name: 'Puddles', exact: true }).click();
+  await page.keyboard.press('ArrowRight');
+  await expect(at).toHaveText('Puddle 1');
+  await expect(page).toHaveURL(/track=tidepool&item=oil-1/);
+  await page.keyboard.press('ArrowRight');
+  await expect(page.locator('#pp-stage')).toHaveAttribute('src', /track=cove/);
+});
+
+test('pads and puddles: the loop passes the picked one, and the button already on changes nothing', async ({ page }) => {
+  test.setTimeout(90_000);
+  await page.goto('/gallery-pads.html#track=wash&item=pad-1');
+  await page.locator('#pp-players [data-value="2"]').click();
+  const what = page.locator('#pp-what');
+  await expect(what).toHaveText('Wash: Boost pad 1', { timeout: 60_000 });
+  const stage = (fn) => page.evaluate(`(${fn})(document.getElementById('pp-stage').contentWindow.__landmarks)`);
+  await page.locator('#pp-players [data-value="2"]').click();
+  await page.locator('#pp-pause').click();
+  await expect(what).toHaveText('Wash: Boost pad 1');
+  expect(await stage((lm) => lm.race().paused)).toBe(true);
+  // Wash crosses itself near this pad: the loop has to pass it on the road it lies on.
+  const { TRACKS } = await import('../../public/shared/tracks.js');
+  const u = await stage((lm) => { lm.seek(Math.round(lm.race().loop.atMs * 60 / 1000)); return lm.shot().meta.car.u; });
+  expect(Math.abs(u - TRACKS.wash.pads[0].u)).toBeLessThan(0.02);
+});
+
 test('Web vs TVs shows the shot of the state its buttons are on', async ({ page }) => {
   await page.goto('/gallery-shots.html');
   const race = page.locator('#rails .card').filter({ has: page.getByRole('heading', { name: 'Race', exact: true }) });

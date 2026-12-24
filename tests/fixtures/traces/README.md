@@ -121,6 +121,21 @@ The replay contract is unchanged: EXACT float equality (same operation order, sa
 vendored math), compared per frame as an FNV-1a of the canonical snapshot plus the
 event list, with periodic full snapshots.
 
+On 2026-12-23 the boost pads moved to the start of straights and the puddles to
+where a racer sees them coming (`placeFurniture`; the Playroom's by hand in
+`tracks.js`). Every trace that reaches one moved, with the sweep, the audio corpus
+and the trackbuilder corpus, where only the pads and hazards differ. Skysnake
+still races to all-finished and spins on all four causes.
+
+On 2026-12-24 the Playroom's pads and loop strips became a short kick (CUPS
+`padHold`), with one floor pad left, on Skysnake. The skysnake and helix traces that
+reach one moved, with the Playroom lines of the sweep and of the trackbuilder corpus
+(pads only); skysnake took a new seed to keep a monster spin.
+The same day the pads whose boost ran into a bend moved, on seven tracks: their lines of
+the same two corpora, no trace.
+Last, each pad outside the Playroom moved sideways to where cars run: those lines of the
+two corpora and the tidepool schedule trace.
+
 ## Status: ARMED (as regression evidence)
 
 Replayed by `native/build/replay_cli <trace>` — the `replay_*` ctest entries — on
@@ -339,7 +354,7 @@ load-bearing.
 - `tidepool-4bots-600f-seed42.jsonl` — short starter slice, 4 bots. No braking
   inputs at all, which is why `abi_check` replays helix too.
 - `helix-3bots-1human-500f-seed7.jsonl` — short slice incl. scripted human
-- `skysnake-5bots-2laps-seed39.jsonl` — full race to all-finished (endgame event
+- `skysnake-5bots-2laps-seed7.jsonl` — full race to all-finished (endgame event
   coverage: finish, item_use, lap, monster_end, pickup, rocket_expire, spin; spin
   causes banana, monster, oil, rocket)
 

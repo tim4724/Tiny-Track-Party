@@ -84,9 +84,11 @@ inline bool build_race_track_by_id(const std::string& trackId, int laps, uint32_
   g.totalLaps = laps;
   g.roadWidth = rt.roadWidth;
   g.sand = rt.sand;
-  // The strip's cost is its cup's; a dev track in no cup keeps the default.
+  // The strip's cost and the pads' hold are the cup's; a dev track in no cup keeps the defaults.
   for (int i = 0; def->cup && i < TTP_CUP_COUNT; i++) {
-    if (std::strcmp(TTP_CUPS[i].id, def->cup) == 0) g.sandSpeed = TTP_CUPS[i].stripSpeed;
+    if (std::strcmp(TTP_CUPS[i].id, def->cup) != 0) continue;
+    g.sandSpeed = TTP_CUPS[i].stripSpeed;
+    g.padHold = TTP_CUPS[i].padHold;
   }
   g.seed = seed;
   for (const Hazard& h : rt.hazards) g.hazards.push_back(Zone{h.s, h.lat, h.radius});

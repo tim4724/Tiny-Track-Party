@@ -180,6 +180,8 @@ struct CupDef {
   // A car's speed ceiling on the cup's road strip, as a share of what it would
   // be on the asphalt (GameTrack::sandSpeed).
   double stripSpeed;
+  // Seconds a boost pad's boost holds before it fades (GameTrack::padHold).
+  double padHold;
   // The spread of the cup's bot field: how many times as often as its front
   // bot the last one runs wide (ttp::aiSeatMistakes).
   double botMistakes;

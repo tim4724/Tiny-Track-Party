@@ -70,11 +70,11 @@ inline constexpr WptDef kW_tidepool[] = {
   { -0x1.4333333333333p+2, 0x1.23d70a3d70a3dp+4, 0x0p+0, 0x0p+0, 0x0p+0, false },
 };
 inline constexpr FurnDef kOils_tidepool[] = {
-  { 0x1.f9db22d0e5604p-3, 0x1.6666666666666p-1, false, 0x0p+0 },
+  { 0x1.9b22d0e560419p-1, 0x1.6666666666666p-1, false, 0x0p+0 },
 };
 inline constexpr FurnDef kPads_tidepool[] = {
-  { 0x1.9374bc6a7ef9ep-2, 0x0p+0, false, 0x0p+0 },
-  { 0x1.978d4fdf3b646p-1, 0x0p+0, false, 0x0p+0 },
+  { 0x1.916872b020c4ap-4, -0x1.999999999999ap-3, false, 0x0p+0 },
+  { 0x1.31a9fbe76c8b4p-1, -0x1.999999999999ap-2, false, 0x0p+0 },
 };
 inline constexpr FurnDef kBoxes_tidepool[] = {
   { 0x1.0e5604189374cp-3, -0x1.428f5c28f5c29p+0, false, 0x0p+0 },
@@ -196,11 +196,11 @@ inline constexpr WptDef kW_cove[] = {
   { 0x1.91eb851eb851fp+0, -0x1.1eb851eb851ecp-3, 0x0p+0, 0x0p+0, 0x0p+0, false },
 };
 inline constexpr FurnDef kOils_cove[] = {
-  { 0x1.34395810624ddp-1, 0x1.6666666666666p-1, false, 0x0p+0 },
+  { 0x1.e0c49ba5e353fp-1, 0x1.6666666666666p-1, false, 0x0p+0 },
 };
 inline constexpr FurnDef kPads_cove[] = {
-  { 0x1.d916872b020c5p-1, 0x0p+0, false, 0x0p+0 },
-  { 0x1.3851eb851eb85p-2, 0x0p+0, false, 0x0p+0 },
+  { 0x1.1db22d0e56042p-2, 0x1.999999999999ap-3, false, 0x0p+0 },
+  { 0x1.2c083126e978dp-1, 0x1.999999999999ap-4, false, 0x0p+0 },
 };
 inline constexpr FurnDef kBoxes_cove[] = {
   { 0x1.cbc6a7ef9db23p-1, -0x1.428f5c28f5c29p+0, false, 0x0p+0 },
@@ -336,11 +336,11 @@ inline constexpr WptDef kW_driftwood[] = {
   { 0x1.623d70a3d70a4p+4, 0x0p+0, 0x0p+0, 0x0p+0, 0x0p+0, false },
 };
 inline constexpr FurnDef kOils_driftwood[] = {
-  { 0x1.8d4fdf3b645a2p-1, 0x1.6666666666666p-1, false, 0x0p+0 },
+  { 0x1.6872b020c49bap-1, 0x1.6666666666666p-1, false, 0x0p+0 },
 };
 inline constexpr FurnDef kPads_driftwood[] = {
-  { 0x1.d916872b020c5p-1, 0x0p+0, false, 0x0p+0 },
-  { 0x1.09ba5e353f7cfp-1, 0x0p+0, false, 0x0p+0 },
+  { 0x1.26e978d4fdf3bp-3, 0x0p+0, false, 0x0p+0 },
+  { 0x1.c9374bc6a7efap-1, -0x1.6666666666666p+0, false, 0x0p+0 },
 };
 inline constexpr FurnDef kBoxes_driftwood[] = {
   { 0x1.52f1a9fbe76c9p-1, -0x1.428f5c28f5c29p+0, false, 0x0p+0 },
@@ -494,11 +494,11 @@ inline constexpr WptDef kW_riptide[] = {
   { 0x1.6ae147ae147aep+3, 0x0p+0, 0x0p+0, 0x0p+0, 0x0p+0, false },
 };
 inline constexpr FurnDef kOils_riptide[] = {
-  { 0x1.63d70a3d70a3dp-1, 0x1.6666666666666p-1, false, 0x0p+0 },
+  { 0x1.b851eb851eb85p-1, 0x1.6666666666666p-1, false, 0x0p+0 },
 };
 inline constexpr FurnDef kPads_riptide[] = {
-  { 0x1.a6e978d4fdf3bp-1, 0x0p+0, false, 0x0p+0 },
-  { 0x1.083126e978d5p-2, 0x0p+0, false, 0x0p+0 },
+  { 0x1.e76c8b439581p-3, -0x1.3333333333333p-1, false, 0x0p+0 },
+  { 0x1.8ed916872b021p-1, 0x1.999999999999ap-1, false, 0x0p+0 },
 };
 inline constexpr FurnDef kBoxes_riptide[] = {
   { 0x1.170a3d70a3d71p-1, -0x1.428f5c28f5c29p+0, false, 0x0p+0 },
@@ -632,11 +632,12 @@ inline constexpr WptDef kW_powder[] = {
   { 0x1.f99999999999ap+2, 0x0p+0, 0x0p+0, 0x0p+0, 0x0p+0, false },
 };
 inline constexpr FurnDef kOils_powder[] = {
-  { 0x1.0624dd2f1a9fcp-1, 0x1.6666666666666p-1, false, 0x0p+0 },
+  { 0x1.b53f7ced91687p-1, 0x1.6666666666666p-1, false, 0x0p+0 },
+  { 0x1.0b4395810624ep-1, -0x1.6666666666666p-1, false, 0x0p+0 },
 };
 inline constexpr FurnDef kPads_powder[] = {
-  { 0x1.a666666666666p-1, 0x0p+0, false, 0x0p+0 },
-  { 0x1.a5e353f7ced91p-3, 0x0p+0, false, 0x0p+0 },
+  { 0x1.72b020c49ba5ep-2, -0x1.999999999999ap-4, false, 0x0p+0 },
+  { 0x1.7ae147ae147aep-1, 0x1p-1, false, 0x0p+0 },
 };
 inline constexpr FurnDef kBoxes_powder[] = {
   { 0x1.9b22d0e560419p-1, -0x1.428f5c28f5c29p+0, false, 0x0p+0 },
@@ -779,12 +780,12 @@ inline constexpr WptDef kW_flurry[] = {
   { 0x1.a851eb851eb85p+2, 0x1.73851eb851eb8p+4, 0x0p+0, 0x0p+0, 0x0p+0, false },
 };
 inline constexpr FurnDef kOils_flurry[] = {
-  { 0x1.3df3b645a1cacp-1, 0x1.6666666666666p-1, false, 0x0p+0 },
-  { 0x1.a8f5c28f5c28fp-2, -0x1.6666666666666p-1, false, 0x0p+0 },
+  { 0x1.6872b020c49bap-2, 0x1.6666666666666p-1, false, 0x0p+0 },
+  { 0x1.b3b645a1cac08p-1, -0x1.6666666666666p-1, false, 0x0p+0 },
 };
 inline constexpr FurnDef kPads_flurry[] = {
-  { 0x1.2e147ae147ae1p-2, 0x0p+0, false, 0x0p+0 },
-  { 0x1.b3b645a1cac08p-1, 0x0p+0, false, 0x0p+0 },
+  { 0x1.e978d4fdf3b64p-3, 0x1.999999999999ap-3, false, 0x0p+0 },
+  { 0x1.e04189374bc6ap-1, -0x1.3333333333333p-2, false, 0x0p+0 },
 };
 inline constexpr FurnDef kBoxes_flurry[] = {
   { 0x1.3b645a1cac083p-3, -0x1.428f5c28f5c29p+0, false, 0x0p+0 },
@@ -939,12 +940,12 @@ inline constexpr WptDef kW_glacier[] = {
   { 0x1.a4ccccccccccdp+3, 0x1.04e147ae147aep+5, 0x0p+0, 0x0p+0, 0x0p+0, false },
 };
 inline constexpr FurnDef kOils_glacier[] = {
-  { 0x1.322d0e5604189p-2, 0x1.6666666666666p-1, false, 0x0p+0 },
-  { 0x1.56872b020c49cp-1, -0x1.6666666666666p-1, false, 0x0p+0 },
+  { 0x1.e04189374bc6ap-1, 0x1.6666666666666p-1, false, 0x0p+0 },
+  { 0x1.c6a7ef9db22d1p-3, -0x1.6666666666666p-1, false, 0x0p+0 },
 };
 inline constexpr FurnDef kPads_glacier[] = {
-  { 0x1.03126e978d4fep-1, 0x0p+0, false, 0x0p+0 },
-  { 0x1.da9fbe76c8b44p-1, 0x0p+0, false, 0x0p+0 },
+  { 0x1.a0c49ba5e353fp-2, 0x1.999999999999ap-2, false, 0x0p+0 },
+  { 0x1.b4395810624ddp-1, 0x1.999999999999ap-3, false, 0x0p+0 },
 };
 inline constexpr FurnDef kBoxes_glacier[] = {
   { 0x1.7ef9db22d0e56p-3, -0x1.428f5c28f5c29p+0, false, 0x0p+0 },
@@ -1106,12 +1107,11 @@ inline constexpr WptDef kW_avalanche[] = {
   { 0x1.06b851eb851ecp+4, 0x1.c59999999999ap+4, 0x0p+0, 0x0p+0, 0x0p+0, false },
 };
 inline constexpr FurnDef kOils_avalanche[] = {
-  { 0x1.3b645a1cac083p-2, 0x1.6666666666666p-1, false, 0x0p+0 },
-  { 0x1.6a7ef9db22d0ep-1, -0x1.6666666666666p-1, false, 0x0p+0 },
+  { 0x1.0624dd2f1a9fcp-1, 0x1.6666666666666p-1, false, 0x0p+0 },
 };
 inline constexpr FurnDef kPads_avalanche[] = {
-  { 0x1.deb851eb851ecp-1, 0x0p+0, false, 0x0p+0 },
-  { 0x1.0189374bc6a7fp-1, 0x0p+0, false, 0x0p+0 },
+  { 0x1.ef9db22d0e56p-4, -0x1.4cccccccccccdp+0, false, 0x0p+0 },
+  { 0x1.c8b4395810625p-1, 0x1.199999999999ap+0, false, 0x0p+0 },
 };
 inline constexpr FurnDef kBoxes_avalanche[] = {
   { 0x1.a3d70a3d70a3dp-1, -0x1.428f5c28f5c29p+0, false, 0x0p+0 },
@@ -1282,12 +1282,12 @@ inline constexpr WptDef kW_ribbon[] = {
   { -0x1.3333333333333p+3, 0x1.510a3d70a3d71p+5, 0x0p+0, 0x0p+0, 0x0p+0, false },
 };
 inline constexpr FurnDef kOils_ribbon[] = {
-  { 0x1.6872b020c49bap-1, 0x1.6666666666666p-1, false, 0x0p+0 },
-  { 0x1.26e978d4fdf3bp-2, -0x1.6666666666666p-1, false, 0x0p+0 },
+  { 0x1.d0e5604189375p-2, 0x1.6666666666666p-1, false, 0x0p+0 },
+  { 0x1.6978d4fdf3b64p-1, -0x1.6666666666666p-1, false, 0x0p+0 },
 };
 inline constexpr FurnDef kPads_ribbon[] = {
-  { 0x1.b126e978d4fdfp-2, 0x0p+0, false, 0x0p+0 },
-  { 0x1.a2d0e56041893p-1, 0x0p+0, false, 0x0p+0 },
+  { 0x1.6b851eb851eb8p-2, 0x1.6666666666666p-1, false, 0x0p+0 },
+  { 0x1.35c28f5c28f5cp-1, -0x1.4cccccccccccdp+0, false, 0x0p+0 },
 };
 inline constexpr FurnDef kBoxes_ribbon[] = {
   { 0x1.0189374bc6a7fp-1, -0x1.428f5c28f5c29p+0, false, 0x0p+0 },
@@ -1418,12 +1418,12 @@ inline constexpr WptDef kW_pretzel[] = {
   { 0x1.aeb851eb851ecp+3, -0x1.f0a3d70a3d70ap+3, 0x0p+0, 0x0p+0, 0x0p+0, false },
 };
 inline constexpr FurnDef kOils_pretzel[] = {
-  { 0x1.71a9fbe76c8b4p-1, 0x1.6666666666666p-1, false, 0x0p+0 },
-  { 0x1.3d70a3d70a3d7p-3, -0x1.6666666666666p-1, false, 0x0p+0 },
+  { 0x1.ce5604189374cp-1, 0x1.6666666666666p-1, false, 0x0p+0 },
+  { 0x1.6e978d4fdf3b6p-3, -0x1.6666666666666p-1, false, 0x0p+0 },
 };
 inline constexpr FurnDef kPads_pretzel[] = {
-  { 0x1.cbc6a7ef9db23p-1, 0x0p+0, false, 0x0p+0 },
-  { 0x1.08b4395810625p-1, 0x0p+0, false, 0x0p+0 },
+  { 0x1.0395810624dd3p-1, 0x1.3333333333333p-2, false, 0x0p+0 },
+  { 0x1.94fdf3b645a1dp-1, -0x1.6666666666666p+0, false, 0x0p+0 },
 };
 inline constexpr FurnDef kBoxes_pretzel[] = {
   { 0x1.d78d4fdf3b646p-1, -0x1.428f5c28f5c29p+0, false, 0x0p+0 },
@@ -1549,12 +1549,11 @@ inline constexpr WptDef kW_tangle[] = {
   { 0x1.0d47ae147ae14p+4, -0x1.6970a3d70a3d7p+4, 0x0p+0, 0x0p+0, 0x0p+0, false },
 };
 inline constexpr FurnDef kOils_tangle[] = {
-  { 0x1.7d70a3d70a3d7p-1, 0x1.6666666666666p-1, false, 0x0p+0 },
-  { 0x1.b53f7ced91687p-2, -0x1.6666666666666p-1, false, 0x0p+0 },
+  { 0x1.c6a7ef9db22d1p-1, 0x1.6666666666666p-1, false, 0x0p+0 },
 };
 inline constexpr FurnDef kPads_tangle[] = {
-  { 0x1.dcac083126e98p-1, 0x0p+0, false, 0x0p+0 },
-  { 0x1.1604189374bc7p-1, 0x0p+0, false, 0x0p+0 },
+  { 0x1.0f5c28f5c28f6p-1, -0x1p+0, false, 0x0p+0 },
+  { 0x1.a147ae147ae14p-1, -0x1.6666666666666p-1, false, 0x0p+0 },
 };
 inline constexpr FurnDef kBoxes_tangle[] = {
   { 0x1.d0624dd2f1aap-1, -0x1.428f5c28f5c29p+0, false, 0x0p+0 },
@@ -1706,12 +1705,12 @@ inline constexpr WptDef kW_cloverleaf[] = {
   { 0x1.3f851eb851eb8p+4, 0x1.207ae147ae148p+4, 0x0p+0, 0x0p+0, 0x0p+0, false },
 };
 inline constexpr FurnDef kOils_cloverleaf[] = {
-  { 0x1.353f7ced91687p-3, 0x1.6666666666666p-1, false, 0x0p+0 },
-  { 0x1.96872b020c49cp-1, -0x1.6666666666666p-1, false, 0x0p+0 },
+  { 0x1.0fdf3b645a1cbp-1, 0x1.6666666666666p-1, false, 0x0p+0 },
+  { 0x1.47ae147ae147bp-3, -0x1.6666666666666p-1, false, 0x0p+0 },
 };
 inline constexpr FurnDef kPads_cloverleaf[] = {
-  { 0x1.e04189374bc6ap-1, 0x0p+0, false, 0x0p+0 },
-  { 0x1.06a7ef9db22d1p-1, 0x0p+0, false, 0x0p+0 },
+  { 0x1.32b020c49ba5ep-1, -0x1.6666666666666p-1, false, 0x0p+0 },
+  { 0x1.b851eb851eb85p-1, 0x1.4cccccccccccdp+0, false, 0x0p+0 },
 };
 inline constexpr FurnDef kBoxes_cloverleaf[] = {
   { 0x1.d1eb851eb851fp-1, -0x1.428f5c28f5c29p+0, false, 0x0p+0 },
@@ -1848,11 +1847,11 @@ inline constexpr WptDef kW_wash[] = {
   { 0x1.aca3d70a3d70ap+4, 0x1.df0a3d70a3d71p+4, 0x0p+0, 0x0p+0, 0x0p+0, false },
 };
 inline constexpr FurnDef kOils_wash[] = {
-  { 0x1.428f5c28f5c29p-1, 0x1.6666666666666p-1, false, 0x0p+0 },
+  { 0x1.8ac083126e979p-1, 0x1.6666666666666p-1, false, 0x0p+0 },
 };
 inline constexpr FurnDef kPads_wash[] = {
-  { 0x1.7be76c8b43958p-1, 0x0p+0, false, 0x0p+0 },
-  { 0x1.2b020c49ba5e3p-3, 0x0p+0, false, 0x0p+0 },
+  { 0x1.d1eb851eb851fp-2, 0x1.4cccccccccccdp+0, false, 0x0p+0 },
+  { 0x1.68f5c28f5c28fp-1, -0x1.3333333333333p-2, false, 0x0p+0 },
 };
 inline constexpr FurnDef kBoxes_wash[] = {
   { 0x1.f3b645a1cac08p-5, -0x1.428f5c28f5c29p+0, false, 0x0p+0 },
@@ -2018,12 +2017,12 @@ inline constexpr WptDef kW_gulch[] = {
   { -0x1.1eb851eb851ecp+4, 0x1.0bd70a3d70a3dp+3, 0x0p+0, 0x0p+0, 0x0p+0, false },
 };
 inline constexpr FurnDef kOils_gulch[] = {
-  { 0x1.28f5c28f5c28fp-2, 0x1.6666666666666p-1, false, 0x0p+0 },
-  { 0x1.8fdf3b645a1cbp-1, -0x1.6666666666666p-1, false, 0x0p+0 },
+  { 0x1.cdd2f1a9fbe77p-1, 0x1.6666666666666p-1, false, 0x0p+0 },
+  { 0x1.2b020c49ba5e3p-2, -0x1.6666666666666p-1, false, 0x0p+0 },
 };
 inline constexpr FurnDef kPads_gulch[] = {
-  { 0x1.b22d0e5604189p-4, 0x0p+0, false, 0x0p+0 },
-  { 0x1.276c8b439581p-1, 0x0p+0, false, 0x0p+0 },
+  { 0x1.a5e353f7ced91p-4, 0x1.999999999999ap-3, false, 0x0p+0 },
+  { 0x1.8624dd2f1a9fcp-1, -0x1.999999999999ap-2, false, 0x0p+0 },
 };
 inline constexpr FurnDef kBoxes_gulch[] = {
   { 0x1.47ae147ae147bp-4, -0x1.428f5c28f5c29p+0, false, 0x0p+0 },
@@ -2189,11 +2188,11 @@ inline constexpr WptDef kW_crag[] = {
   { 0x1.1f33333333333p+4, 0x1.9e8f5c28f5c29p+4, 0x0p+0, 0x0p+0, 0x0p+0, false },
 };
 inline constexpr FurnDef kOils_crag[] = {
-  { 0x1.a5e353f7ced91p-2, 0x1.6666666666666p-1, false, 0x0p+0 },
+  { 0x1.526e978d4fdf4p-1, 0x1.6666666666666p-1, false, 0x0p+0 },
 };
 inline constexpr FurnDef kPads_crag[] = {
-  { 0x1.395810624dd2fp-3, 0x0p+0, false, 0x0p+0 },
-  { 0x1.60c49ba5e353fp-1, 0x0p+0, false, 0x0p+0 },
+  { 0x1.0c49ba5e353f8p-3, -0x1.199999999999ap+0, false, 0x0p+0 },
+  { 0x1.ca3d70a3d70a4p-1, 0x1.6666666666666p+0, false, 0x0p+0 },
 };
 inline constexpr FurnDef kBoxes_crag[] = {
   { 0x1.ddb22d0e56042p-1, -0x1.428f5c28f5c29p+0, false, 0x0p+0 },
@@ -2327,12 +2326,12 @@ inline constexpr WptDef kW_sidewinder[] = {
   { 0x1.5b851eb851eb8p+5, -0x1.db0a3d70a3d71p+4, 0x0p+0, 0x0p+0, 0x0p+0, false },
 };
 inline constexpr FurnDef kOils_sidewinder[] = {
-  { 0x1.a7ef9db22d0e5p-1, 0x1.6666666666666p-1, false, 0x0p+0 },
-  { 0x1.d0e5604189375p-3, -0x1.6666666666666p-1, false, 0x0p+0 },
+  { 0x1.3126e978d4fdfp-3, 0x1.6666666666666p-1, false, 0x0p+0 },
+  { 0x1.a872b020c49bap-1, -0x1.6666666666666p-1, false, 0x0p+0 },
 };
 inline constexpr FurnDef kPads_sidewinder[] = {
-  { 0x1.53f7ced916873p-4, 0x0p+0, false, 0x0p+0 },
-  { 0x1.16872b020c49cp-1, 0x0p+0, false, 0x0p+0 },
+  { 0x1.db22d0e560419p-2, 0x1.999999999999ap-3, false, 0x0p+0 },
+  { 0x1.c8b4395810625p-1, -0x1.199999999999ap+0, false, 0x0p+0 },
 };
 inline constexpr FurnDef kBoxes_sidewinder[] = {
   { 0x1.d70a3d70a3d71p-4, -0x1.428f5c28f5c29p+0, false, 0x0p+0 },
@@ -2480,12 +2479,11 @@ inline constexpr SegDef kS_skysnake[] = {
   { SegKind::Arc, 0x0p+0, 0x1.8p+1, -0x1.68p+6, 0x0p+0, 0x0p+0, 0x0p+0, 0x0p+0, true, 0, 0x0p+0, 0x0p+0, false, false, 0x0p+0, 0x0p+0 },
 };
 inline constexpr FurnDef kOils_skysnake[] = {
-  { 0x1.70a3d70a3d70ap-3, 0x1.2666666666666p+0, false, 0x0p+0 },
-  { 0x1.dc28f5c28f5c3p-1, -0x1.b333333333333p-1, false, 0x0p+0 },
+  { 0x1.a9fbe76c8b439p-4, 0x1.2666666666666p+0, false, 0x0p+0 },
+  { 0x1.a6e978d4fdf3bp-2, 0x1.b333333333333p-1, false, 0x0p+0 },
 };
 inline constexpr FurnDef kPads_skysnake[] = {
-  { 0x1.916872b020c4ap-4, 0x0p+0, false, 0x0p+0 },
-  { 0x1.9eb851eb851ecp-2, 0x0p+0, false, 0x0p+0 },
+  { 0x1.10624dd2f1aap-2, 0x1.e666666666666p-1, false, 0x0p+0 },
 };
 inline constexpr FurnDef kBoxes_skysnake[] = {
   { 0x1.a1cac083126e9p-5, -0x1.428f5c28f5c29p+0, false, 0x0p+0 },
@@ -2575,11 +2573,7 @@ inline constexpr SegDef kS_gauntlet[] = {
 };
 inline constexpr FurnDef kOils_gauntlet[] = {
   { 0x1.47ae147ae147bp-2, 0x1.2666666666666p+0, false, 0x0p+0 },
-  { 0x1.3d70a3d70a3d7p-1, -0x1.6666666666666p-1, false, 0x0p+0 },
-};
-inline constexpr FurnDef kPads_gauntlet[] = {
-  { 0x1.0e5604189374cp-4, 0x0p+0, false, 0x0p+0 },
-  { 0x1.1c28f5c28f5c3p-1, 0x0p+0, false, 0x0p+0 },
+  { 0x1.3df3b645a1cacp-1, 0x1.6666666666666p-1, false, 0x0p+0 },
 };
 inline constexpr FurnDef kBoxes_gauntlet[] = {
   { 0x1.0a3d70a3d70a4p-2, -0x1.428f5c28f5c29p+0, false, 0x0p+0 },
@@ -2659,12 +2653,8 @@ inline constexpr SegDef kS_helix[] = {
   { SegKind::Arc, 0x0p+0, 0x1.0bd70a3d70a3dp+2, -0x1.68p+6, 0x0p+0, 0x0p+0, 0x0p+0, 0x0p+0, true, 0, 0x0p+0, 0x0p+0, false, false, 0x0p+0, 0x0p+0 },
 };
 inline constexpr FurnDef kOils_helix[] = {
-  { 0x1.3333333333333p-3, 0x1.6666666666666p-1, false, 0x0p+0 },
-  { 0x1.e3d70a3d70a3dp-1, -0x1.6666666666666p-1, false, 0x0p+0 },
-};
-inline constexpr FurnDef kPads_helix[] = {
-  { 0x1.f7ced916872bp-3, 0x0p+0, false, 0x0p+0 },
-  { 0x1.29fbe76c8b439p-1, 0x0p+0, false, 0x0p+0 },
+  { 0x1.4189374bc6a7fp-3, 0x1.6666666666666p-1, false, 0x0p+0 },
+  { 0x1.1cac083126e98p-1, -0x1.6666666666666p-1, false, 0x0p+0 },
 };
 inline constexpr FurnDef kBoxes_helix[] = {
   { 0x1.c28f5c28f5c29p-5, -0x1.428f5c28f5c29p+0, false, 0x0p+0 },
@@ -2743,12 +2733,8 @@ inline constexpr SegDef kS_skyline[] = {
   { SegKind::Arc, 0x0p+0, 0x1.8p+1, 0x1.68p+6, 0x0p+0, 0x0p+0, 0x0p+0, 0x0p+0, true, 0, 0x0p+0, 0x0p+0, false, false, 0x0p+0, 0x0p+0 },
 };
 inline constexpr FurnDef kOils_skyline[] = {
-  { 0x1.9ba5e353f7ceep-3, -0x1.199999999999ap+0, false, 0x0p+0 },
-  { 0x1.ab851eb851eb8p-1, 0x1.2666666666666p+0, false, 0x0p+0 },
-};
-inline constexpr FurnDef kPads_skyline[] = {
-  { 0x1.0c49ba5e353f8p-2, 0x0p+0, false, 0x0p+0 },
-  { 0x1.7c6a7ef9db22dp-1, 0x0p+0, false, 0x0p+0 },
+  { 0x1.126e978d4fdf4p-3, 0x1.199999999999ap+0, false, 0x0p+0 },
+  { 0x1.7e76c8b439581p-1, -0x1.2666666666666p+0, false, 0x0p+0 },
 };
 inline constexpr FurnDef kBoxes_skyline[] = {
   { 0x1.0624dd2f1a9fcp-4, -0x1.428f5c28f5c29p+0, false, 0x0p+0 },
@@ -2906,22 +2892,22 @@ inline constexpr TrackDef TTP_TRACKS[] = {
   { "cove", "Cove", "beach", true, nullptr, 0, kW_cove, 49, 0x1.4p+1, 0x1.199999999999ap+0, nullptr, 0, 0x0p+0, kOils_cove, 1, kPads_cove, 2, kBoxes_cove, 8, nullptr, 0, nullptr, 0, nullptr, 0, kSet_cove, 30, kLand_cove, 30 },
   { "driftwood", "Driftwood", "beach", true, nullptr, 0, kW_driftwood, 56, 0x1.4p+1, 0x1.199999999999ap+0, nullptr, 0, 0x0p+0, kOils_driftwood, 1, kPads_driftwood, 2, kBoxes_driftwood, 8, nullptr, 0, nullptr, 0, nullptr, 0, kSet_driftwood, 62, kLand_driftwood, 21 },
   { "riptide", "Riptide", "beach", true, nullptr, 0, kW_riptide, 51, 0x1.4p+1, 0x1.199999999999ap+0, kSandOff_riptide, 1, 0x0p+0, kOils_riptide, 1, kPads_riptide, 2, kBoxes_riptide, 8, nullptr, 0, nullptr, 0, nullptr, 0, kSet_riptide, 31, kLand_riptide, 17 },
-  { "powder", "Powder", "snow", true, nullptr, 0, kW_powder, 63, 0x1.4p+1, 0x1.199999999999ap+0, nullptr, 0, 0x0p+0, kOils_powder, 1, kPads_powder, 2, kBoxes_powder, 8, nullptr, 0, nullptr, 0, nullptr, 0, kSet_powder, 26, kLand_powder, 36 },
+  { "powder", "Powder", "snow", true, nullptr, 0, kW_powder, 63, 0x1.4p+1, 0x1.199999999999ap+0, nullptr, 0, 0x0p+0, kOils_powder, 2, kPads_powder, 2, kBoxes_powder, 8, nullptr, 0, nullptr, 0, nullptr, 0, kSet_powder, 26, kLand_powder, 36 },
   { "flurry", "Flurry", "snow", true, nullptr, 0, kW_flurry, 61, 0x1.4p+1, 0x1.199999999999ap+0, nullptr, 0, 0x0p+0, kOils_flurry, 2, kPads_flurry, 2, kBoxes_flurry, 8, nullptr, 0, nullptr, 0, nullptr, 0, kSet_flurry, 32, kLand_flurry, 30 },
   { "glacier", "Glacier", "snow", true, nullptr, 0, kW_glacier, 73, 0x1.4p+1, 0x1.199999999999ap+0, nullptr, 0, 0x0p+0, kOils_glacier, 2, kPads_glacier, 2, kBoxes_glacier, 8, nullptr, 0, nullptr, 0, nullptr, 0, kSet_glacier, 27, kLand_glacier, 42 },
-  { "avalanche", "Avalanche", "snow", true, nullptr, 0, kW_avalanche, 73, 0x1.4p+1, 0x1.199999999999ap+0, nullptr, 0, 0x0p+0, kOils_avalanche, 2, kPads_avalanche, 2, kBoxes_avalanche, 8, nullptr, 0, nullptr, 0, nullptr, 0, kSet_avalanche, 38, kLand_avalanche, 32 },
+  { "avalanche", "Avalanche", "snow", true, nullptr, 0, kW_avalanche, 73, 0x1.4p+1, 0x1.199999999999ap+0, nullptr, 0, 0x0p+0, kOils_avalanche, 1, kPads_avalanche, 2, kBoxes_avalanche, 8, nullptr, 0, nullptr, 0, nullptr, 0, kSet_avalanche, 38, kLand_avalanche, 32 },
   { "ribbon", "Ribbon", "backyard", true, nullptr, 0, kW_ribbon, 81, 0x1.4p+1, 0x1.199999999999ap+0, nullptr, 0, 0x0p+0, kOils_ribbon, 2, kPads_ribbon, 2, kBoxes_ribbon, 8, nullptr, 0, nullptr, 0, nullptr, 0, kSet_ribbon, 36, kLand_ribbon, 12 },
   { "pretzel", "Pretzel", "backyard", true, nullptr, 0, kW_pretzel, 63, 0x1.4p+1, 0x1.199999999999ap+0, nullptr, 0, 0x0p+0, kOils_pretzel, 2, kPads_pretzel, 2, kBoxes_pretzel, 8, nullptr, 0, nullptr, 0, nullptr, 0, kSet_pretzel, 18, kLand_pretzel, 10 },
-  { "tangle", "Tangle", "backyard", true, nullptr, 0, kW_tangle, 78, 0x1.4p+1, 0x1.199999999999ap+0, nullptr, 0, 0x0p+0, kOils_tangle, 2, kPads_tangle, 2, kBoxes_tangle, 8, nullptr, 0, nullptr, 0, nullptr, 0, kSet_tangle, 35, kLand_tangle, 19 },
+  { "tangle", "Tangle", "backyard", true, nullptr, 0, kW_tangle, 78, 0x1.4p+1, 0x1.199999999999ap+0, nullptr, 0, 0x0p+0, kOils_tangle, 1, kPads_tangle, 2, kBoxes_tangle, 8, nullptr, 0, nullptr, 0, nullptr, 0, kSet_tangle, 35, kLand_tangle, 19 },
   { "cloverleaf", "Cloverleaf", "backyard", true, nullptr, 0, kW_cloverleaf, 78, 0x1.4p+1, 0x1.199999999999ap+0, nullptr, 0, 0x0p+0, kOils_cloverleaf, 2, kPads_cloverleaf, 2, kBoxes_cloverleaf, 8, nullptr, 0, nullptr, 0, nullptr, 0, kSet_cloverleaf, 39, kLand_cloverleaf, 18 },
   { "wash", "Wash", "canyon", true, nullptr, 0, kW_wash, 60, 0x1.4p+1, 0x1.199999999999ap+0, nullptr, 0, 0x0p+0, kOils_wash, 1, kPads_wash, 2, kBoxes_wash, 8, nullptr, 0, nullptr, 0, nullptr, 0, kSet_wash, 35, kLand_wash, 31 },
   { "gulch", "Gulch", "canyon", true, nullptr, 0, kW_gulch, 80, 0x1.4p+1, 0x1.199999999999ap+0, nullptr, 0, 0x0p+0, kOils_gulch, 2, kPads_gulch, 2, kBoxes_gulch, 8, nullptr, 0, nullptr, 0, nullptr, 0, kSet_gulch, 21, kLand_gulch, 44 },
   { "crag", "Crag", "canyon", true, nullptr, 0, kW_crag, 81, 0x1.4p+1, 0x1.199999999999ap+0, nullptr, 0, 0x0p+0, kOils_crag, 1, kPads_crag, 2, kBoxes_crag, 8, nullptr, 0, nullptr, 0, nullptr, 0, kSet_crag, 37, kLand_crag, 9 },
   { "sidewinder", "Sidewinder", "canyon", true, nullptr, 0, kW_sidewinder, 68, 0x1.4p+1, 0x1.199999999999ap+0, nullptr, 0, 0x0p+0, kOils_sidewinder, 2, kPads_sidewinder, 2, kBoxes_sidewinder, 8, nullptr, 0, nullptr, 0, nullptr, 0, kSet_sidewinder, 77, kLand_sidewinder, 24 },
-  { "skysnake", "Skysnake", "rooftop", false, kS_skysnake, 27, nullptr, 0, 0x1.4p+1, 0x1.ae147ae147ae1p-2, nullptr, 0, 0x1.7318fc504816fp-6, kOils_skysnake, 2, kPads_skysnake, 2, kBoxes_skysnake, 8, nullptr, 0, nullptr, 0, nullptr, 0, kSet_skysnake, 30, kLand_skysnake, 1 },
-  { "gauntlet", "Gauntlet", "rooftop", false, kS_gauntlet, 38, nullptr, 0, 0x1.4p+1, 0x1.0a3d70a3d70a4p-1, nullptr, 0, 0x1.396d0917d6b66p-6, kOils_gauntlet, 2, kPads_gauntlet, 2, kBoxes_gauntlet, 8, nullptr, 0, nullptr, 0, nullptr, 0, kSet_gauntlet, 33, nullptr, 0 },
-  { "helix", "Helix", "rooftop", false, kS_helix, 29, nullptr, 0, 0x1.4p+1, 0x1.ae147ae147ae1p-2, nullptr, 0, 0x1.25460aa64c2f8p-6, kOils_helix, 2, kPads_helix, 2, kBoxes_helix, 8, nullptr, 0, nullptr, 0, nullptr, 0, kSet_helix, 29, nullptr, 0 },
-  { "skyline", "Skyline", "rooftop", false, kS_skyline, 32, nullptr, 0, 0x1.4p+1, 0x0p+0, nullptr, 0, 0x1.601797cc39ffdp-6, kOils_skyline, 2, kPads_skyline, 2, kBoxes_skyline, 8, nullptr, 0, nullptr, 0, nullptr, 0, kSet_skyline, 26, nullptr, 0 },
+  { "skysnake", "Skysnake", "rooftop", false, kS_skysnake, 27, nullptr, 0, 0x1.4p+1, 0x1.ae147ae147ae1p-2, nullptr, 0, 0x1.7318fc504816fp-6, kOils_skysnake, 2, kPads_skysnake, 1, kBoxes_skysnake, 8, nullptr, 0, nullptr, 0, nullptr, 0, kSet_skysnake, 30, kLand_skysnake, 1 },
+  { "gauntlet", "Gauntlet", "rooftop", false, kS_gauntlet, 38, nullptr, 0, 0x1.4p+1, 0x1.0a3d70a3d70a4p-1, nullptr, 0, 0x1.396d0917d6b66p-6, kOils_gauntlet, 2, nullptr, 0, kBoxes_gauntlet, 8, nullptr, 0, nullptr, 0, nullptr, 0, kSet_gauntlet, 33, nullptr, 0 },
+  { "helix", "Helix", "rooftop", false, kS_helix, 29, nullptr, 0, 0x1.4p+1, 0x1.ae147ae147ae1p-2, nullptr, 0, 0x1.25460aa64c2f8p-6, kOils_helix, 2, nullptr, 0, kBoxes_helix, 8, nullptr, 0, nullptr, 0, nullptr, 0, kSet_helix, 29, nullptr, 0 },
+  { "skyline", "Skyline", "rooftop", false, kS_skyline, 32, nullptr, 0, 0x1.4p+1, 0x0p+0, nullptr, 0, 0x1.601797cc39ffdp-6, kOils_skyline, 2, nullptr, 0, kBoxes_skyline, 8, nullptr, 0, nullptr, 0, nullptr, 0, kSet_skyline, 26, nullptr, 0 },
   { "gate0", "Gate 0", nullptr, false, kS_gate0, 13, nullptr, 0, 0x1.4p+1, 0x0p+0, nullptr, 0, 0x0p+0, kOils_gate0, 1, kPads_gate0, 1, kBoxes_gate0, 4, kPoles_gate0, 2, kBananas_gate0, 1, nullptr, 0, nullptr, 0, nullptr, 0 },
   { "gym", "Gym", nullptr, true, nullptr, 0, kW_gym, 16, 0x1.4p+1, 0x0p+0, nullptr, 0, 0x0p+0, kOils_gym, 2, kPads_gym, 1, kBoxes_gym, 5, kPoles_gym, 3, kBananas_gym, 3, kKickers_gym, 1, nullptr, 0, nullptr, 0 },
   { "showroom", "Showroom", nullptr, true, nullptr, 0, kW_showroom, 4, 0x1.4p+1, 0x0p+0, nullptr, 0, 0x0p+0, nullptr, 0, nullptr, 0, nullptr, 0, nullptr, 0, nullptr, 0, nullptr, 0, nullptr, 0, nullptr, 0 },
@@ -2947,11 +2933,11 @@ inline constexpr const char* kCupTracks_backyard[] = { "ribbon", "pretzel", "tan
 inline constexpr const char* kCupTracks_canyon[] = { "wash", "gulch", "crag", "sidewinder" };
 inline constexpr const char* kCupTracks_rooftop[] = { "skysnake", "skyline", "helix", "gauntlet" };
 inline constexpr CupDef TTP_CUPS[] = {
-  { "beach", "Beach Cup", kCupTracks_beach, 4, 1, 0xE0C070, 0x1.b333333333333p-1, 0x1.8p+1 },
-  { "snow", "Snow Cup", kCupTracks_snow, 4, 2, 0x7FB2DC, 0x1.4cccccccccccdp-1, 0x1.4p+2 },
-  { "backyard", "Backyard Cup", kCupTracks_backyard, 4, 3, 0x7FBF63, 0x1.999999999999ap-1, 0x1p+3 },
-  { "canyon", "Canyon Cup", kCupTracks_canyon, 4, 4, 0xC4713F, 0x1.6666666666666p-1, 0x1p+3 },
-  { "rooftop", "Playroom Cup", kCupTracks_rooftop, 4, 5, 0xF5842B, 0x1.b333333333333p-1, 0x1p+0 },
+  { "beach", "Beach Cup", kCupTracks_beach, 4, 1, 0xE0C070, 0x1.b333333333333p-1, 0x1.6666666666666p+0, 0x1.8p+1 },
+  { "snow", "Snow Cup", kCupTracks_snow, 4, 2, 0x7FB2DC, 0x1.4cccccccccccdp-1, 0x1.6666666666666p+0, 0x1.4p+2 },
+  { "backyard", "Backyard Cup", kCupTracks_backyard, 4, 3, 0x7FBF63, 0x1.999999999999ap-1, 0x1.6666666666666p+0, 0x1p+3 },
+  { "canyon", "Canyon Cup", kCupTracks_canyon, 4, 4, 0xC4713F, 0x1.6666666666666p-1, 0x1.6666666666666p+0, 0x1p+3 },
+  { "rooftop", "Playroom Cup", kCupTracks_rooftop, 4, 5, 0xF5842B, 0x1.b333333333333p-1, 0x1.999999999999ap-3, 0x1p+0 },
 };
 inline constexpr int TTP_CUP_COUNT = 5;
 

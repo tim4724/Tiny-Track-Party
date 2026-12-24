@@ -184,28 +184,32 @@ export const SKYSNAKE = [
 
 // Oil slicks per track — FIXED hazards. Placed by `u` (fraction of the lap, 0 =
 // start/finish) and `lat` (lateral offset in world units; 0 = centreline). `radius`
-// and `cones` optional. Off-centre so a careful line can thread past; tune by driving.
+// and `cones` optional. Off-centre so a careful line can thread past. Never a surprise:
+// on a straight, well past the bend before it, in sight for about a second and a half or more
+// (`npm run see:pads`), and never just past a pad or a box row.
 //
 // Only the Playroom Cup's segment-DSL tracks are listed in these three tables: every
 // generated cup (Beach/Snow/Backyard/Canyon) carries auto-placed furniture in
 // GEN_FURNITURE instead, resolved via genFurn() in the registry below.
 const OILS = {
-  // Paint on alternate sides, clear of the loop mouths.
-  helix:      [ { u: 0.15, lat: 0.7 }, { u: 0.945, lat: -0.7 } ],
-  skyline:    [ { u: 0.201, lat: -1.1 }, { u: 0.835, lat: 1.15 } ],
-  gauntlet:   [ { u: 0.32, lat: 1.15 }, { u: 0.62, lat: -0.7 } ],
-  skysnake:   [ { u: 0.18, lat: 1.15 }, { u: 0.93, lat: -0.85 } ]
+  // On the outside of the bend before, which the camera turns to first; clear of the loop mouths.
+  helix:      [ { u: 0.157, lat: 0.7 }, { u: 0.556, lat: -0.7 } ],
+  skyline:    [ { u: 0.134, lat: 1.1 }, { u: 0.747, lat: -1.15 } ],
+  gauntlet:   [ { u: 0.32, lat: 1.15 }, { u: 0.621, lat: 0.7 } ],
+  skysnake:   [ { u: 0.104, lat: 1.15 }, { u: 0.413, lat: 0.85 } ]
 };
 
-// Boost pads — drive-over speed strips, position-scaled for catch-up. Place on STRAIGHTS
-// (XZ curvature ≈ 0, where the boost isn't wasted mid-corner), centred (lat 0) on the
-// racing line. `u` = fraction of lap. A pure climb/descent counts as straight.
+// Boost pads — drive-over speed strips, position-scaled for catch-up. Place where a
+// STRAIGHT BEGINS, just out of the bend before it, so the boost is spent on the straight
+// and not in the next corner, on the side cars leave that bend. `u` = fraction of lap.
+// A pure climb/descent counts as straight.
 const PADS = {
-  // Loop mouths have their own automatic launch strips.
-  helix:      [ { u: 0.246, lat: 0 }, { u: 0.582, lat: 0 } ],
-  skyline:    [ { u: 0.262, lat: 0 }, { u: 0.743, lat: 0 } ],
-  gauntlet:   [ { u: 0.066, lat: 0 }, { u: 0.555, lat: 0 } ],
-  skysnake:   [ { u: 0.098, lat: 0 }, { u: 0.405, lat: 0 } ]
+  // Loop mouths have their own automatic launch strips. The other straights are too
+  // short even for this cup's boost (CUPS padHold): it threw cars into the next bend.
+  helix:      [],
+  skyline:    [],
+  gauntlet:   [],
+  skysnake:   [ { u: 0.266, lat: 0.95 } ]
 };
 
 // Item boxes — drive-over pickups in rows ACROSS the lane. `u` = fraction of lap, `lat`
@@ -2950,6 +2954,10 @@ export const TRACKS = {
 // what it would be on the asphalt. It follows how the strip LOOKS (theme.cc),
 // not the ladder: deep powder holds a car back most, flat felt least.
 //
+// `padHold` is how many seconds a boost pad's boost holds before it fades, a loop's
+// launch strip included. The Playroom's straights and loops are shorter than a full boost,
+// so there it is a kick spent before the next bend.
+//
 // `botMistakes` spreads the cup's bot field: how many times as often as the
 // front bot the last one runs wide, the seats between evenly spaced
 // (ttp::aiSeatMistakes). Per cup, not per difficulty: tuned with
@@ -2958,13 +2966,13 @@ export const TRACKS = {
 // the top half of about half the Beach cups. 1 keeps the whole field at the
 // cup's skill.
 export const CUPS = [
-  { id: 'beach',    name: 'Beach Cup',    difficulty: 1, stripSpeed: 0.85, botMistakes: 3, tracks: ['tidepool', 'cove', 'driftwood', 'riptide'] }, // easy: flowing sweepers + hops (beach biome)
-  { id: 'snow',     name: 'Snow Cup',     difficulty: 2, stripSpeed: 0.65, botMistakes: 5, tracks: ['powder', 'flurry', 'glacier', 'avalanche'] }, // medium: gentle-mid crossings, hills and jumps (snow biome)
-  { id: 'backyard', name: 'Backyard Cup', difficulty: 3, stripSpeed: 0.80, botMistakes: 8, tracks: ['ribbon', 'pretzel', 'tangle', 'cloverleaf'] }, // middle: seeded multi-crossing circuits (grass biome)
-  { id: 'canyon',   name: 'Canyon Cup',   difficulty: 4, stripSpeed: 0.70, botMistakes: 8, tracks: ['wash', 'gulch', 'crag', 'sidewinder'] },   // hard: hairpins + stacked crossings (canyon biome)
+  { id: 'beach',    name: 'Beach Cup',    difficulty: 1, stripSpeed: 0.85, padHold: 1.4, botMistakes: 3, tracks: ['tidepool', 'cove', 'driftwood', 'riptide'] }, // easy: flowing sweepers + hops (beach biome)
+  { id: 'snow',     name: 'Snow Cup',     difficulty: 2, stripSpeed: 0.65, padHold: 1.4, botMistakes: 5, tracks: ['powder', 'flurry', 'glacier', 'avalanche'] }, // medium: gentle-mid crossings, hills and jumps (snow biome)
+  { id: 'backyard', name: 'Backyard Cup', difficulty: 3, stripSpeed: 0.80, padHold: 1.4, botMistakes: 8, tracks: ['ribbon', 'pretzel', 'tangle', 'cloverleaf'] }, // middle: seeded multi-crossing circuits (grass biome)
+  { id: 'canyon',   name: 'Canyon Cup',   difficulty: 4, stripSpeed: 0.70, padHold: 1.4, botMistakes: 8, tracks: ['wash', 'gulch', 'crag', 'sidewinder'] },   // hard: hairpins + stacked crossings (canyon biome)
   // crazy: stunts (playroom biome — orange plastic track).
   // id stays 'rooftop' (wired into CUP_BIOME/selections); only the display name moved.
-  { id: 'rooftop',  name: 'Playroom Cup', difficulty: 5, stripSpeed: 0.85, botMistakes: 1, tracks: ['skysnake', 'skyline', 'helix', 'gauntlet'] }
+  { id: 'rooftop',  name: 'Playroom Cup', difficulty: 5, stripSpeed: 0.85, padHold: 0.2, botMistakes: 1, tracks: ['skysnake', 'skyline', 'helix', 'gauntlet'] }
 ];
 
 // id → { cup, cupName, cupDifficulty } so each track knows its cup for the picker. Validate

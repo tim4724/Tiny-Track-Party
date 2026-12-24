@@ -906,13 +906,16 @@ export async function evaluateSeed(seed, profileName = 'classic') {
 
 // ---- furniture auto-placement ----
 // Mechanizes the hand-placement rules the catalogue documents (see OILS/PADS/BOXES in
-// public/shared/tracks.js): boost pads centred on the two cleanest straights ~half a
-// lap apart (a pure climb counts as straight, mid-corner doesn't); item-box rows of 4
-// across the lane on gentle open stretches ~half a lap apart, off high decks; oil
-// slicks off-centre on gentle OPEN ground — never under a deck (cones tangle with
-// pillars) and never up on a bridge/hill (a forced spin mustn't throw you off a drop).
-// With `jumps`, pads and boxes also keep off a jump's run-up and oils off its flight,
-// and an oil with nowhere legal left is left out rather than placed on a deck.
+// public/shared/tracks.js): boost pads where a long straight BEGINS, just out of the bend
+// before it, so the boost is spent on the straight (a pure climb counts as straight), the
+// two ~half a lap apart; item-box rows of 4 across the lane on gentle open stretches
+// ~half a lap apart, off high decks; oil slicks off-centre on OPEN ground with a straight
+// run-in, so the driver has seen one before having to steer round it — never past a pad
+// (a boosted car is on it too soon) or a box row (the boxes stand in front of it), never
+// under a deck (cones tangle with pillars) and never up on a bridge/hill (a forced spin
+// mustn't throw you off a drop). Pads keep off a jump's run-up and oils off its flight;
+// with `jumps`, boxes keep off the run-up too. An oil with nowhere legal left is left out.
+// This sees the road alone: what the world hides is `npm run see:pads`'s to say.
 // Deterministic (pure argmin over centerline stats). Returns {oils, pads, boxes} in the
 // catalogue's u/lat form; the shipped hand-tuned tracks keep their authored data.
 //
@@ -923,11 +926,38 @@ export async function evaluateSeed(seed, profileName = 'classic') {
 // LAUNCH_K is the crest a car leaves at full speed: the sim launches where v^2*k beats
 // its gravity (game.cc), so VMAX^2 * LAUNCH_K ~ GRAVITY. A flight lands within FLIGHT of
 // its crest, and an oil within RUN_IN before it spins a car into the take-off;
-// PAD_RUNUP and BOX_RUNUP are how far a boost from each carries. `jumps`
-// keeps furniture off them; a profile's `clearJumps` asks for it, and the Beach bakes
-// keep the furniture they shipped with.
+// PAD_RUNUP and BOX_RUNUP are how far a boost from each carries. `jumps` keeps the box
+// rows off a run-up too; a profile's `clearJumps` asks for it, and the Beach bakes keep
+// the rows they shipped with.
+// STRAIGHT road runs as far as the heading stays within STRAIGHT_TOL. A pad stands
+// PAD_IN past its start with up to PAD_WANT of it ahead, and PAD_LEAST if it can.
+// A bend within reach of a pad has to be one a boosted car can turn (boostTurn).
+// An oil is IN SIGHT from a car OIL_SIGHT short of it (some 2 s) when it stays near the
+// middle of the chase camera's picture and no crest of the road stands before it; EYE is
+// that camera over the deck (camera.h, CHASE_HEIGHT). It lies on road turning little for
+// OIL_CALM either side: a car already cornering cannot also go round it. A spot scoring
+// OIL_WORST (costOil, degrees) or more is a surprise, and the track goes without.
 const LAUNCH_K = 0.09, FLIGHT = 12, RUN_IN = 8, PAD_RUNUP = 30, BOX_RUNUP = 60;
-export function placeFurniture(source, { oils = 2, jumps = false } = {}) {
+const STRAIGHT_TOL = 12 * Math.PI / 180, PAD_IN = [6, 10], PAD_WANT = 45, PAD_LEAST = 16;
+const OIL_SIGHT = 24, OIL_CALM = 6, OIL_WORST = 60, EYE = 0.69;
+// The sharpest bend after a pad, for the last car's boost (game.cc: 1.6 times top speed
+// for `hold` seconds, then fading), as a share of what a car can turn at that speed on full
+// lock. Over 1 it runs wide. `turnAt(d)` is the road's curvature d units past the pad.
+// It is the average car's: over 1 a hard hit is likely, and close under it a casual driver
+// still scrapes the wall, though the boost gains more time than that costs.
+const VMAX = 11.6, TURN_RATE = 1.16, PAD_MUL = 1.6, PAD_FADE = 0.5;
+export function boostTurn(turnAt, hold) {
+  let worst = 0;
+  for (let d = 0, t = 0, mul = PAD_MUL; mul > 1; t += 0.03) {
+    if (t > hold) mul -= PAD_FADE * 0.03;
+    d += VMAX * mul * 0.03;
+    worst = Math.max(worst, turnAt(d) * VMAX * mul / TURN_RATE);
+  }
+  return worst;
+}
+// `hold` is the cup's padHold (tracks.js CUPS); `padLat`, each pad's own lat.
+// `boxes` and `pads`, two lap fractions each, stand them there instead of picking them.
+export function placeFurniture(source, { oils = 2, jumps = false, boxes = null, pads = null, padLat = [0, 0], hold = 1.4 } = {}) {
   const t = buildTrack(source);
   const cl = t.centerline, L = t.length, STEP = 0.5, N = Math.floor(L / STEP);
   const sList = [];
@@ -971,6 +1001,7 @@ export function placeFurniture(source, { oils = 2, jumps = false } = {}) {
   });
   // Claimed arclength intervals keep picks apart (and everything away from the grid).
   const claims = [[0, 0.05 * L]];
+  if (boxes) for (const at of boxes) claims.push([at * L, 5]);
   const clearOf = (s, r) => claims.every(([cs, cr]) => Math.min(Math.abs(s - cs), L - Math.abs(s - cs)) >= r + cr);
   // argmin cost over stations inside the (wrapped) arclength window that are unclaimed
   // A pick costing `limit` or more is refused rather than placed.
@@ -987,29 +1018,81 @@ export function placeFurniture(source, { oils = 2, jumps = false } = {}) {
     return best;
   };
   const u = (i) => +(st[i].s / L).toFixed(3);
+  const straight = (i, dir) => {
+    let m = 1;
+    while (m * STEP < 100 && Math.abs(wrapPi(st[wrapI(i + dir * m)].h - st[i].h)) <= STRAIGHT_TOL) m++;
+    return (m - 1) * STEP;
+  };
+  const short = (have, want) => Math.max(0, want - have);
   const half = (i, cost, r) => pick(cost, r, [st[i].s + 0.38 * L, st[i].s + 0.62 * L]); // the "~half a lap apart" partner
 
   // Off the run-up to a jump: a pad's boost lasts about as far as PAD_RUNUP, and a
   // bot spends a boost item on the first straight after the box row.
-  const costPad = (i) => winK(i, 8) * 10 + st[i].grade * 2 + (nearLoop(i) ? 100 : 0)
-    + (jumps && toJump(i) < PAD_RUNUP ? 100 : 0);
-  const p0 = pick(costPad, 5), p1 = p0 >= 0 ? half(p0, costPad, 5) : -1;
+  const REFUSED = 1000;
+  const turnOver = (i) => { const c = Math.round(i); return Math.abs(wrapPi(st[wrapI(c + 6)].h - st[wrapI(c - 6)].h)) / (12 * STEP); };
+  const costPad = (i) => {
+    const behind = straight(i, -1), ahead = straight(i, 1);
+    return short(ahead, PAD_WANT) + 6 * short(ahead, PAD_LEAST) + 4 * short(behind, PAD_IN[0]) + 4 * short(PAD_IN[1], behind)
+      + (nearLoop(i) || toJump(i) < PAD_RUNUP || boostTurn((d) => turnOver(i + d / STEP), hold) > 1 ? REFUSED : 0);
+  };
+  // The two are picked as a pair: the best straight's own partner can be a poor one.
+  // A spot is as good as the worst within half a unit: `u` is rounded about that far.
+  const costs = st.map((_, i) => costPad(i));
+  const padCost = st.map((a, i) => (clearOf(a.s, 5) ? Math.max(costs[wrapI(i - 1)], costs[i], costs[wrapI(i + 1)]) : Infinity));
+  let p0 = -1, p1 = -1, bestPair = Infinity;
+  for (let i = 0; i < N; i++) {
+    for (let j = i + 1; j < N; j++) {
+      const apart = Math.abs((j - i) / N - 0.5);
+      const c = padCost[i] + padCost[j] + 1000 * Math.max(0, apart - 0.25);
+      if (c < bestPair) { bestPair = c; p0 = i; p1 = j; }
+    }
+  }
+  if (pads) [p0, p1] = pads.map((at) => Math.round(at * L / STEP));
+  claims.push([st[p0].s, 5], [st[p1].s, 5]);
 
   const costBox = (i) => winK(i, 6) * 10 + st[i].grade * 3
     + (st[i].pos.y - groundY > 2.5 ? 30 : 0) + (nearLoop(i) ? 100 : 0)
     + (jumps && toJump(i) < BOX_RUNUP ? 100 : 0);
-  const b0 = pick(costBox, 5), b1 = b0 >= 0 ? half(b0, costBox, 5) : -1;
+  const rows = boxes ? boxes.map((at) => Math.round(at * L / STEP)) : [pick(costBox, 5)];
+  if (!boxes && rows[0] >= 0) rows.push(half(rows[0], costBox, 5));
+  const boxU = (boxes || rows.filter((i) => i >= 0).map(u));
 
-  // An oil that can only go on a deck, under one or where cars land is left out.
-  const costOil = (i) => winK(i, 4) * 8 + st[i].grade * 4
-    + (overhead(i) ? 1000 : 0) + (st[i].pos.y - groundY > 1.2 ? 1000 : 0)
-    + (jumps && (pastJump(i) < FLIGHT || toJump(i) < RUN_IN) ? 1000 : 0);
+  // An oil that can only go on a deck, under one or where cars land is left out, and
+  // so is one a boosted car or a car leaving a box row would be on before seeing it.
+  const since = (i, j) => ((st[i].s - st[j].s) % L + L) % L;   // arclength from j on to i
+  // How far (degrees) an oil at i strays from straight ahead on the way in; a crest that
+  // hides it counts as being out of the picture.
+  const strays = (i) => {
+    const p = st[i].pos;
+    let worst = 0;
+    for (let d = 4 / STEP; d <= OIL_SIGHT / STEP; d++) {
+      const a = st[wrapI(i - d)], eye = a.pos.y + EYE;
+      worst = Math.max(worst, Math.abs(wrapPi(Math.atan2(p.x - a.pos.x, p.z - a.pos.z) - a.h)) * 180 / Math.PI);
+      for (let e = 1; e < d; e++) if (st[wrapI(i - d + e)].pos.y > eye + (p.y - eye) * e / d) return 90;
+    }
+    return worst;
+  };
+  const turnBy = (i, r) => { let sum = 0; for (let d = -r; d < r; d++) sum += st[wrapI(i + d)].k * STEP; return sum * 180 / Math.PI; };
+  const costOil = (i) => strays(i) + 2 * turnBy(i, OIL_CALM / STEP) + st[i].grade * 20
+    + (overhead(i) || st[i].pos.y - groundY > 1.2 ? 1000 : 0)
+    + (nearLoop(i) || pastJump(i) < FLIGHT || toJump(i) < RUN_IN ? 1000 : 0)
+    + ([p0, p1].some((p) => since(i, p) < 30 || since(p, i) < 12) ? 1000 : 0)
+    + (rows.some((b) => since(i, b) < 15 || since(b, i) < 8) ? 1000 : 0);
   const oilIdx = [];
-  for (let n = 0; n < oils; n++) { const o = pick(costOil, 0.1 * L, null, jumps ? 1000 : Infinity); if (o >= 0) oilIdx.push(o); }
+  for (let n = 0; n < oils; n++) {
+    let best = -1, bc = OIL_WORST;
+    for (let i = 0; i < N; i++) {
+      if (st[i].s < 0.1 * L || L - st[i].s < 0.06 * L) continue;   // off the grid, and out of the pack leaving it
+      if (oilIdx.some((o) => Math.min(since(i, o), since(o, i)) < 0.2 * L)) continue;
+      const c = costOil(i);
+      if (c < bc) { bc = c; best = i; }
+    }
+    if (best >= 0) oilIdx.push(best);
+  }
 
   return {
     oils: oilIdx.map((i, n) => ({ u: u(i), lat: n % 2 === 0 ? 0.7 : -0.7 })),
-    pads: [p0, p1].filter((i) => i >= 0).map((i) => ({ u: u(i), lat: 0.0 })),
-    boxes: [b0, b1].filter((i) => i >= 0).flatMap((i) => BOX_LANES.map((lat) => ({ u: u(i), lat })))
+    pads: [p0, p1].map((i, n) => ({ u: u(i), lat: padLat[n] })),
+    boxes: boxU.flatMap((at) => BOX_LANES.map((lat) => ({ u: at, lat })))
   };
 }

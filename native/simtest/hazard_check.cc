@@ -83,6 +83,32 @@ OilRun driveOverOil(const GameTrack& track, const std::vector<Zone>& slicks, dou
 }  // namespace
 
 int main() {
+  // ---- a pad's hold is its cup's ----------------------------------------------
+  // The Playroom's pads and loop strips kick for less than the default, so the
+  // boost is spent before the next bend.
+  {
+    BuiltRaceTrack bt;
+    std::string err;
+    if (!build_race_track_by_id("skysnake", 3, 42u, bt, err)) {
+      std::fprintf(stderr, "FAIL build skysnake: %s\n", err.c_str());
+      return 2;
+    }
+    check(bt.game.padHold > 0 && bt.game.padHold < GameTrack{}.padHold,
+          "the Playroom's pads hold less than the default");
+    const std::vector<PlayerDesc> players{PlayerDesc{Id::Num(0), false, Stats{}}};
+    bool disc = false, strip = false;
+    for (const PadRt& p : bt.game.pads) {
+      Game game(players, bt.game, [](const Event&) {});
+      Car& c = *game.cars()[0];
+      c.totalS = p.s; c.lat = p.lat; c.v = 6.0; c.vlat = 0.0; c.heading = 0.0;
+      game.update(DT);
+      check(c.boostMul > 1 && std::fabs(c.boostT - (bt.game.padHold - DT / 1000)) < 1e-9,
+            p.strip ? "a loop strip holds its cup's boost" : "a pad holds its cup's boost");
+      (p.strip ? strip : disc) = true;
+    }
+    check(disc && strip, "skysnake has a pad and a loop strip");
+  }
+
   // ---- collidePole -----------------------------------------------------------
   {
     BuiltRaceTrack bt;

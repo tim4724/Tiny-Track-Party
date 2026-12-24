@@ -50,6 +50,7 @@ struct Rig {
       std::fprintf(stderr, "FAIL build tidepool: %s\n", err.c_str());
       std::exit(2);
     }
+    bt.game.pads.clear();   // a boost would hide what the slide holds
     Stats st; st.turn = turn;
     game = std::make_unique<Game>(std::vector<PlayerDesc>{PlayerDesc{Id::Num(0), turn != 1, st, bot}},
                                   bt.game);

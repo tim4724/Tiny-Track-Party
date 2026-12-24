@@ -155,7 +155,6 @@ static const double SPREAD_REF_FRAC = 0.15;
 static const double T_TAU = 0.6;
 static const double PAD_BOOST_MIN = 1.25;
 static const double PAD_BOOST_MAX = 1.60;
-static const double BOOST_DURATION = 1.4;
 static const double BOOST_ITEM_MUL = 1.5;
 static const double BOOST_ITEM_DUR_MIN = 1.6;
 static const double BOOST_ITEM_DUR_MAX = 3.0;
@@ -310,7 +309,7 @@ std::unique_ptr<Game> Game::forDisplay() const {
 // empty and rebuild scratch pointers from the copy's own cars on update.
 Game::Game(const Game& src)
     : centerline_(src.centerline_), length_(src.length_), totalLaps_(src.totalLaps_),
-      maxLat_(src.maxLat_), sandSpeed_(src.sandSpeed_), forceItem_(src.forceItem_),
+      maxLat_(src.maxLat_), sandSpeed_(src.sandSpeed_), padHold_(src.padHold_), forceItem_(src.forceItem_),
       elapsed_(src.elapsed_), finishedOrder_(src.finishedOrder_), hazards_(src.hazards_),
       pads_(src.pads_), boxes_(src.boxes_), poles_(src.poles_), bananas_(src.bananas_),
       kickers_(src.kickers_), crestK_(src.crestK_), bananaSeq_(src.bananaSeq_),
@@ -338,6 +337,7 @@ Game::Game(const std::vector<PlayerDesc>& players, const GameTrack& track,
       rng_(track.seed ? track.seed : 1u) {
   maxLat_ = js_max(0.1, (track.roadWidth ? track.roadWidth : 1) / 2 - LAT_MARGIN);
   sandSpeed_ = track.sandSpeed;
+  padHold_ = track.padHold;
 
   for (const Zone& h : track.hazards)
     hazards_.push_back(Zone{h.s, h.lat, h.radius ? h.radius : OIL_RADIUS});
@@ -716,7 +716,7 @@ void Game::tickProps(double dt) {
 void Game::applyPad(Car& c) {
   double mul = PAD_BOOST_MIN + (PAD_BOOST_MAX - PAD_BOOST_MIN) * c.tRaw;
   c.boostMul = js_max(c.boostMul, mul);
-  c.boostT = js_max(c.boostT, BOOST_DURATION);
+  c.boostT = js_max(c.boostT, padHold_);
 }
 
 void Game::enterBox(Car& c) {

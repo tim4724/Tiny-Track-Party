@@ -31,6 +31,9 @@
 //                                Always every cup: it reads --seed and --runs and
 //                                none of the other options
 //   probe_cli balance --runs=N   Grand Prix per cup x driver x car (default 8)
+//   probe_cli pads               the same Grands Prix, read at the boost pads: how many of
+//                                each driver's laps run over each pad, and the lat more
+//                                would (gen-tracks.mjs padLat). --seed and --runs too
 //   probe_cli <mode> --track=ID  restrict to one track (quick iteration)
 //   probe_cli <mode> --seed=N    item-roll RNG seed (default 1)
 //   probe_cli <mode> --nobrake   force b=0: humans hold flat-out, so this is the
@@ -686,6 +689,7 @@ struct GpOut {
   double gap4[8] = {};    // s behind the car in 4th at the flag (0 when the human is 4th, < 0 ahead)
   bool timed[8] = {};     // both the human and 4th took the flag, so gap4 means something
   int spins[N_CAUSES] = {};
+  std::vector<std::vector<double>> padLat[8];   // race, disc pad: the human's lat at each pass
 };
 GpOut runGp(const CupDef& cup, const DriverModel& model, size_t car, uint32_t seed) {
   GpOut out;
@@ -724,10 +728,18 @@ GpOut runGp(const CupDef& cup, const DriverModel& model, size_t car, uint32_t se
     Car* me = nullptr;
     for (const auto& c : game.cars()) if (c->id == Id::Num(HUMAN)) me = c.get();
     HumanDriver human(model, raceSeed ^ 0x9e3779b9u);
+    std::vector<PadRt> discs;
+    for (const PadRt& p : bt.game.pads) if (!p.strip) discs.push_back(p);
+    out.padLat[r].resize(discs.size());
     while (!session.ended()) {
+      const double from = me->totalS;
       for (int e = 0; e < HUMAN; e++) game.driveBot(Id::Num(e), *bots[(size_t)e], nullptr);
       if (!me->finished) session.processInput(me->id, human.drive(*me, game));
       session.update(DT_MS);
+      if (!me->finished && from > 0)
+        for (size_t i = 0; i < discs.size(); i++)
+          if (std::floor((me->totalS - discs[i].s) / bt.game.length) > std::floor((from - discs[i].s) / bt.game.length))
+            out.padLat[r][i].push_back(me->lat);
     }
     std::vector<GpResult> results;
     const Placing* mine = nullptr;
@@ -914,6 +926,66 @@ int runBalance(uint32_t seed, int runs) {
   return 0;
 }
 
+// Where each driver's laps cross the middle of every disc pad, and the lat most would run
+// over: a coverage estimate, not the sim's own pad hits. A lat is worth its mean share
+// plus its worst driver's, and a near tie goes to the middle.
+int runPads(uint32_t seed, int runs) {
+  const double LAT_MAX = 1.4;   // the disc stays on the asphalt
+  const double TIE = 4;
+  const size_t nCars = protocol::CAR_STATS.size();
+  const size_t perCup = N_DRIVERS * nCars * (size_t)runs;
+  std::vector<GpOut> gps((size_t)TTP_CUP_COUNT * perCup);
+  runAll(gps.size(), [&](size_t i) {
+    const size_t k = i % (size_t)runs, car = i / (size_t)runs % nCars, d = i / (size_t)runs / nCars % N_DRIVERS;
+    gps[i] = runGp(TTP_CUPS[i / perCup], DRIVERS[d], car, seed + (uint32_t)k);
+  });
+  std::printf("# pads: %% of laps over each boost pad, by driver, where it lies and at its best lat\n");
+  std::printf("%-11s %5s %6s", "track", "s", "lat");
+  for (const DriverModel& m : DRIVERS) std::printf(" %8s", m.name);
+  std::printf("   %6s", "best");
+  for (const DriverModel& m : DRIVERS) std::printf(" %8s", m.name);
+  std::printf("\n");
+  for (int ci = 0; ci < TTP_CUP_COUNT; ci++) for (int r = 0; r < TTP_CUPS[ci].nTracks; r++) {
+    BuiltRaceTrack bt;
+    if (!buildTrack(TTP_CUPS[ci].tracks[r], seed, bt)) return 2;
+    size_t i = 0;
+    for (const PadRt& p : bt.game.pads) {
+      if (p.strip) continue;
+      std::vector<double> at[N_DRIVERS];
+      for (size_t j = 0; j < perCup; j++) {
+        const std::vector<double>& v = gps[(size_t)ci * perCup + j].padLat[r][i];
+        std::vector<double>& to = at[j / (size_t)runs / nCars];
+        to.insert(to.end(), v.begin(), v.end());
+      }
+      auto over = [&](size_t d, double lat) {
+        int n = 0;
+        for (double x : at[d]) if (std::fabs(x - lat) < p.radius) n++;
+        return at[d].empty() ? 0.0 : 100.0 * n / (double)at[d].size();
+      };
+      auto worth = [&](double lat) {
+        double sum = 0, low = 100;
+        for (size_t d = 0; d < N_DRIVERS; d++) { const double o = over(d, lat); sum += o; low = std::min(low, o); }
+        return sum / N_DRIVERS + low;
+      };
+      double top = 0, best = 0;
+      const int steps = (int)std::lround(LAT_MAX * 10);
+      for (int q = -steps; q <= steps; q++) top = std::max(top, worth(q / 10.0));
+      for (int q = 0; q <= steps; q++) {
+        const double side = worth(q / 10.0) >= worth(-q / 10.0) ? 1 : -1;
+        if (worth(side * q / 10.0) >= top - TIE) { best = side * q / 10.0; break; }
+      }
+      std::printf("%-11s %5.0f %+6.2f", TTP_CUPS[ci].tracks[r], p.s, p.lat);
+      for (size_t d = 0; d < N_DRIVERS; d++) std::printf(" %7.0f%%", over(d, p.lat));
+      // padLat is authored from the asphalt's centre, where the strips move it off the road's.
+      std::printf("   %+6.1f", best - bt.game.centerline->sampleAt(p.s).asphaltMid());
+      for (size_t d = 0; d < N_DRIVERS; d++) std::printf(" %7.0f%%", over(d, best));
+      std::printf("\n");
+      i++;
+    }
+  }
+  return 0;
+}
+
 }  // namespace
 
 int main(int argc, char** argv) {
@@ -941,9 +1013,10 @@ int main(int argc, char** argv) {
   if (mode == "packed") return runPacked(only, seed, noBrake);
   if (mode == "cost") return runCost(only, seed, cars);
   if (mode == "balance") return runBalance(seed, runs);
+  if (mode == "pads") return runPads(seed, runs);
   std::fprintf(stderr,
-               "usage: probe_cli <laptime|matrix|packed|cost|balance> [--track=ID] [--seed=N] "
+               "usage: probe_cli <laptime|matrix|packed|cost|balance|pads> [--track=ID] [--seed=N] "
                "[--cars=N] [--runs=N] [--skill=X] [--item=ID] [--nobrake] [--json]\n"
-               "       balance always runs every cup and reads only --seed and --runs\n");
+               "       balance and pads always run every cup and read only --seed and --runs\n");
   return 2;
 }

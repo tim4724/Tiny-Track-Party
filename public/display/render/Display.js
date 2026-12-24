@@ -60,6 +60,7 @@ export const DEBUG = {
   NO_LOD: 0x1000000, LOD_HOLD: 0x2000000, NO_CULL: 0x20000000, FOG_WHOLE: 0x40000000,
   // The car-shadow pass, which rides ROAD_DECALS rather than CARS (perf-features).
   NO_DECAL_BLOB: 0x40000,
+  NO_DECAL_STATICS: 0x80000,
   // Every car's drift wind held on: the most boost wind the field can draw.
   WIND_HOLD: 0x400000,
 };

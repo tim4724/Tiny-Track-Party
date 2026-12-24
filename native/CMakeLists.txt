@@ -458,7 +458,7 @@ ttp_emscripten_cli(replay_cli)
 foreach(fx
   helix-3bots-1human-500f-seed7
   helix-session-jitter-3bots-1human-800f-seed7
-  skysnake-5bots-2laps-seed39
+  skysnake-5bots-2laps-seed7
   tidepool-4bots-600f-seed42
   tidepool-ailive-4bots-600f-seed42
   tidepool-schedule-5bots-1human-700f-seed42

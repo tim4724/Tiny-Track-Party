@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="robots" content="noindex,nofollow">
+<title>Pads and puddles · Tiny Track Party</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="/gallery.css?v=__APP_V__">
+</head>
+<body class="stage-page">
+<script src="/gallery-nav.js?v=__APP_V__"></script>
+<header>
+  <div class="group">
+    <button class="ctrl" id="pp-prev" title="The one before it on the lap (Left arrow)">← Prev</button>
+    <button class="ctrl" id="pp-next" title="The next on the lap, then the next track (Right arrow)">Next →</button>
+  </div>
+  <div class="group seg" role="group" aria-label="Show" id="pp-show">
+    <button class="ctrl" data-value="all">All</button>
+    <button class="ctrl" data-value="pad">Boost pads</button>
+    <button class="ctrl" data-value="oil">Puddles</button>
+  </div>
+  <div class="group seg" role="group" aria-label="Players" id="pp-players">
+    <button class="ctrl" data-value="1">1P</button>
+    <button class="ctrl" data-value="2">2P</button>
+    <button class="ctrl" data-value="4">4P</button>
+  </div>
+  <div class="group seg" role="group" aria-label="Detail" id="pp-tier">
+    <button class="ctrl" data-value="full">Full</button>
+    <button class="ctrl" data-value="lite">Lite</button>
+  </div>
+  <div class="group seg" role="group" aria-label="Speed" id="pp-speed">
+    <button class="ctrl" data-value="0.25">Slow</button>
+    <button class="ctrl" data-value="1">1x</button>
+  </div>
+  <div class="group">
+    <button class="ctrl" id="pp-pause" title="Pause or resume (Space)">Pause</button>
+    <a class="open-link" id="pp-stage-link">Open track →</a>
+  </div>
+</header>
+
+<section class="stage pp">
+  <div class="pp-maps" id="pp-maps"></div>
+  <div class="pp-view">
+    <iframe id="pp-stage" title="The race past the selected pad or puddle"></iframe>
+    <div class="pp-bar">
+      <p id="pp-what" role="status">Loading…</p>
+      <input type="text" id="pp-note" aria-label="Note" placeholder="What should change here? Enter saves it with a picture">
+      <button class="ctrl" id="pp-save">Save note</button>
+    </div>
+  </div>
+</section>
+
+<script type="module" src="/gallery-pads.js"></script>
+</body>
+</html>

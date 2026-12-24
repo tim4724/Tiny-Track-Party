@@ -2012,12 +2012,12 @@ export function runDisplayScenario(opts, ctx) {
         return at;
       }
 
-      // Find the update when cell 0's car passes nearest the spot. Cache its
+      // Find the update when cell 0's car passes the lap position s, or nearest the
+      // focused piece (a road that crosses itself is near one spot twice). Cache its
       // path at 60 Hz per scene and search a lap after it is up to speed.
       const PASS_LEAD_S = 6, PASS_TAIL_S = 2.5, PASS_LAUNCH_S = 10;
       function passStep(s, hz) {
         const piece = s == null && layout.pieces[indexFor(0)];
-        const spot = piece || frameAt(s || 0).pos;
         const len = layout.length;
         if (!passAt) {
           const me = field.find((f) => !f.ai).peerIndex;
@@ -2035,18 +2035,25 @@ export function runDisplayScenario(opts, ctx) {
           passAt = path;
         }
         const first = Math.min(Math.round(PASS_LAUNCH_S * hz), passAt.length - 1);
+        if (!piece) {
+          const lap = (i) => Math.floor((passAt[i].d - (s || 0)) / len);
+          let i = first;
+          while (i < passAt.length - 1 && lap(i) === lap(first)) i++;
+          return i + 1;
+        }
         let at = first, best = Infinity;
         for (let i = first; i < passAt.length && passAt[i].d < passAt[first].d + len; i++) {
-          const d = Math.hypot(passAt[i].x - spot.x, passAt[i].z - spot.z);
+          const d = Math.hypot(passAt[i].x - piece.x, passAt[i].z - piece.z);
           if (d < best) { best = d; at = i; }
         }
         return at + 1;   // path[0] is after the first update
       }
 
       // Drive through a saved race step, a lap position s, or the focused
-      // placement. Wind to the loop's start at 60 Hz and end it on the race
-      // clock so it lasts the same amount of race time at any display rate.
-      function drivePast(stop) {
+      // placement, from `lead` seconds before it. Wind to the loop's start at
+      // 60 Hz and end it on the race clock so it lasts the same amount of race
+      // time at any display rate.
+      function drivePast(stop, lead = PASS_LEAD_S) {
         if (stop === false || !layout.length) { race.loop = null; return null; }
         if (!engine) return null;
         const hz = 1000 / SEE_STEP_MS;
@@ -2058,7 +2065,7 @@ export function runDisplayScenario(opts, ctx) {
           race.dts = [];
         }
         Object.assign(race, { paused: false,
-                              loop: { from: Math.max(0, Math.round(at - PASS_LEAD_S * hz)),
+                              loop: { from: Math.max(0, Math.round(at - lead * hz)),
                                       atMs: at * SEE_STEP_MS, toMs: (at + PASS_TAIL_S * hz) * SEE_STEP_MS } });
         scene.frozen = false;
         setRaceCam('chase');
@@ -2602,11 +2609,15 @@ export function runDisplayScenario(opts, ctx) {
       // and the frame's edge hide), and `hid`, per bin what covers the deck
       // the bare frame shows, frontmost first ([bin, piece, terrain, scatter,
       // cars, several], a set piece named in `pieces`, {layout row: pixels}).
+      // `slicks` ([lap s]) counts each puddle there in the race picture:
+      // `slick`, its own pixels in that order. Only the samples within
+      // BEND_SLICK_AHEAD before one are drawn and answered, and no car is: who
+      // drives in front is the race's luck, not the place's.
       // `stills` ([{k, from, to}]) replays the lap and photographs those
       // samples as the racer sees them, with a map of the stretch from..to
       // (lap s): green where the race picture shows it, magenta where only
       // the bare deck does.
-      const BEND_BIN = 1, BEND_BEHIND = 10, BEND_AHEAD = 200;
+      const BEND_BIN = 1, BEND_BEHIND = 10, BEND_AHEAD = 200, BEND_SLICK_AHEAD = 80, BEND_SLICK_R = 3;
       const BEND_RACE = ((FEAT.ALL & ~(FEAT.SKY | FEAT.EFFECTS | FEAT.FOG_VERTEX | FEAT.ROAD_DECALS
                                        | FEAT.ROAD_RUBBER | FEAT.ROAD_PAINT | FEAT.ROAD_SHADOW))
                          | DEBUG.SET_ID | DEBUG.NO_LOD | DEBUG.DECK_S) >>> 0;
@@ -2658,6 +2669,7 @@ export function runDisplayScenario(opts, ctx) {
         };
         const wrap = (v) => ((v % len) + len) % len;
         const inDiag = (s0) => (opts.diag || []).some(([a, b]) => wrap(s0 - a) <= wrap(b - a));
+        const RACE = opts.slicks ? (BEND_RACE & ~FEAT.CARS) >>> 0 : BEND_RACE;
         const stills = new Map((opts.stills || []).map((x) => [x.k, x]));
         const shooting = stills.size > 0;
         const ids = new Map(layout.pieces.map((p, i) => [p.id, i]));
@@ -2692,7 +2704,7 @@ export function runDisplayScenario(opts, ctx) {
           // The stills keep the antialias pass the racer sees (their map
           // loses a pixel of edge to it); the count never has it.
           display.antialias(shooting);
-          display.debugFeatures(BEND_RACE);
+          display.debugFeatures(RACE);
           for (let step = 1, k = 0; ; step++) {
             if (step * SEE_STEP_MS > LAP_MAX_S * 1000) throw new Error(`no two laps of '${track.id}' in ${LAP_MAX_S}s`);
             run.update(SEE_STEP_MS);
@@ -2709,6 +2721,7 @@ export function runDisplayScenario(opts, ctx) {
               if (display.canvas.width !== cw || display.canvas.height !== ch) throw new Error('The stage was resized.');
             }
             k++;
+            if (opts.slicks && !opts.slicks.some((s) => wrap(s - s0) < BEND_SLICK_AHEAD)) { display.advance(dt); continue; }
             if (shooting) {
               const want = stills.get(at.k);
               if (!want) { display.advance(dt); continue; }
@@ -2717,7 +2730,7 @@ export function runDisplayScenario(opts, ctx) {
               const pic = grab(rect);
               const shot = { ...at, drew, jpeg: jpeg(pic) };
               if (want.from != null) {
-                const A = drawn(BEND_RACE), B = drawn(BEND_RACE & ~FEAT.ROAD);
+                const A = drawn(RACE), B = drawn(RACE & ~FEAT.ROAD);
                 const C = drawn(BEND_BARE), C0 = drawn(BEND_NONE);
                 const span = wrap(want.to - want.from);
                 const inside = (s) => s === s && wrap(s - want.from) <= span;
@@ -2731,13 +2744,13 @@ export function runDisplayScenario(opts, ctx) {
                 }
                 shot.map = jpeg(pic);
               }
-              display.debugFeatures(BEND_RACE);
+              display.debugFeatures(RACE);
               shots.push(shot);
               continue;
             }
             display.frame(dt);
             const A = grab(rect).data;
-            const B = drawn(BEND_RACE & ~FEAT.ROAD);
+            const B = drawn(RACE & ~FEAT.ROAD);
             const counts = new Int32Array(NB);
             const elsewhere = new Map();
             const sets = {};
@@ -2761,6 +2774,21 @@ export function runDisplayScenario(opts, ctx) {
             counts.forEach((n, j) => { if (n) deck.push(j, n); });
             const rec = { ...at, deck, other, sets };
             if (other) rec.otherS = [...elsewhere].sort((p, q) => q[1] - p[1])[0][0];
+            if (opts.slicks) {
+              // The picture without and with them differs in their pixels
+              // (and the item discs'); the deck colour says which one's.
+              // Without FIRST: the deck pass above left the decal count at 0,
+              // and it is written again only when a chunk's list changes.
+              const race = FEAT.ALL & ~(FEAT.SKY | FEAT.EFFECTS | FEAT.CARS);
+              const Q = drawn(race | DEBUG.NO_DECAL_STATICS), P = drawn(race);
+              rec.slick = opts.slicks.map(() => 0);
+              for (let i = 0; i < P.length; i += 4) {
+                if (near(P, Q, i)) continue;
+                const s = decode(A[i], A[i + 1], A[i + 2]);
+                const j = opts.slicks.findIndex((x) => wrap(s - x + BEND_SLICK_R) < 2 * BEND_SLICK_R);
+                if (j >= 0) rec.slick[j]++;
+              }
+            }
             if (inDiag(s0)) {
               const C = drawn(BEND_BARE), C0 = drawn(BEND_NONE);
               const bare = new Map(), hid = new Map(), pieces = {};
@@ -2776,8 +2804,8 @@ export function runDisplayScenario(opts, ctx) {
                 if (!near(A, C, i)) hidden.push(i, j);
               }
               if (hidden.length) {
-                const T = drawn(BEND_RACE & ~FEAT.TERRAIN), D = drawn(BEND_RACE & ~FEAT.DRESSING),
-                      K = drawn(BEND_RACE & ~FEAT.CARS);
+                const T = drawn(RACE & ~FEAT.TERRAIN), D = drawn(RACE & ~FEAT.DRESSING),
+                      K = drawn(RACE & ~FEAT.CARS);
                 for (let n = 0; n < hidden.length; n += 2) {
                   const i = hidden[n], j = hidden[n + 1];
                   let e = hid.get(j);
@@ -2794,7 +2822,7 @@ export function runDisplayScenario(opts, ctx) {
               rec.hid = [...hid.values()];
               rec.pieces = pieces;
             }
-            display.debugFeatures(BEND_RACE);
+            display.debugFeatures(RACE);
             frames.push(rec);
           }
         } finally {
@@ -2925,7 +2953,7 @@ export function runDisplayScenario(opts, ctx) {
         },
         seek: (step) => seekFree(step),
         seekBy: (sec) => seekFree(stepAfter(sec)),
-        drivePast: (s) => drivePast(s),
+        drivePast: (s, lead) => drivePast(s, lead),
         // `view` ({eye, yaw, pitch}, as a note saves them) places the free cam.
         raceCam: (c, view) => {
           setRaceCam(c);

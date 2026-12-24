@@ -954,3 +954,45 @@ test('hill berms feather to the lawn at both ends and rise under the road betwee
     assert.ok(peak > 0.5, `berm carries real height (peak ${peak.toFixed(2)} above lawn)`);
   }
 });
+
+test('boost pads begin a straight, and no puddle lies where a pad throws a car at it', async () => {
+  // The road half of "no surprises" (npm run see:pads has the seen half, in pixels):
+  // a pad stands just out of a bend, every bend its boost reaches is one a boosted car
+  // can turn, and a pad's boost is past its hold before the next puddle.
+  const { trackSweep } = await import('../scripts/native-track.mjs');
+  const { boostTurn } = await import('../scripts/track-gen.mjs');
+  const { CUPS } = await import('../public/shared/tracks.js');
+  const STEP = 0.5, TOL = 12 * Math.PI / 180;
+  for (const id of Object.keys(TRACKS)) {
+    const t = buildTrack(TRACKS[id]);
+    const frames = trackSweep(TRACKS[id], STEP);
+    const n = frames.length - 1;
+    const heading = (i) => { const { tangent } = frames[((i % n) + n) % n]; return Math.atan2(tangent.x, tangent.z); };
+    const straight = (s, dir) => {
+      const at = Math.round(s / STEP);
+      let m = 1;
+      for (; m < n; m++) {
+        const d = heading(at + dir * m) - heading(at);
+        if (Math.abs(Math.atan2(Math.sin(d), Math.cos(d))) > TOL) break;
+      }
+      return (m - 1) * STEP;
+    };
+    const turnAt = (s) => {
+      const at = Math.round(s / STEP), d = heading(at + 6) - heading(at - 6);
+      return Math.abs(Math.atan2(Math.sin(d), Math.cos(d))) / (12 * STEP);
+    };
+    const { padHold } = CUPS.find((c) => c.tracks.includes(id));
+    // The loops' own launch strips are the builder's.
+    for (const p of t.pads.filter((q) => q.shape !== 'strip')) {
+      const at = `${id}: pad at s=${p.s.toFixed(0)}`;
+      assert.ok(straight(p.s, 1) >= 8, `${at} has ${straight(p.s, 1)} u of straight ahead`);
+      const turn = boostTurn((d) => turnAt(p.s + d), padHold);
+      assert.ok(turn <= 1, `${at} boosts a car into a bend that takes ${turn.toFixed(2)} of its turning`);
+      assert.ok(straight(p.s, -1) <= 12, `${at} is ${straight(p.s, -1)} u into its straight, not at the start`);
+      for (const h of t.hazards) {
+        const after = ((h.s - p.s) % t.length + t.length) % t.length;
+        assert.ok(after >= 28, `${at} boosts a car into the puddle ${after.toFixed(0)} u on`);
+      }
+    }
+  }
+});

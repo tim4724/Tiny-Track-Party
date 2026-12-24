@@ -52,6 +52,9 @@ npm run see:bends [-- --track id] [--out dir] [--four] [--lite]
                                   # blind bends: how long before turn-in a racer SEES which
                                   # way the road goes on (the deck painted by its own s,
                                   # TTP_DEBUG_DECK_S), and what hides it: crest, frame, piece
+npm run see:pads [-- --track id]  # how long a racer sees each puddle coming, in pixels, and the
+                                  # straight road each boost pad has. Review them in
+                                  # /gallery-pads.html
 npm run check:floating [-- --track id] [--detail lite]
                                   # every set piece's standing parts against the ground DRAWN
                                   # under them where they are placed: what hangs over the land

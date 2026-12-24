@@ -171,6 +171,9 @@ struct GameTrack {
   // has a strip between the asphalt and the curb, as a share of what it would
   // be. The cup's own (CupDef::stripSpeed) on a catalogue track.
   double sandSpeed = 0.75;
+  // Seconds a pad's boost holds before it fades, a loop's launch strip
+  // included. The cup's own (CupDef::padHold) on a catalogue track.
+  double padHold = 1.4;
   uint32_t seed;
   std::vector<Zone> hazards;
   std::vector<PadRt> pads;
@@ -440,6 +443,7 @@ class Game {
   int totalLaps_;
   double maxLat_;
   double sandSpeed_;
+  double padHold_;
   std::function<void(const Event&)> onEvent_;
   std::string forceItem_;
   double elapsed_ = 0;
