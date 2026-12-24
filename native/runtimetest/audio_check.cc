@@ -866,10 +866,7 @@ bool checkRainBed() {
   return ok;
 }
 
-// The strip under the tyres, which no corpus world reaches either (a snapshot
-// carries no strip share): on the cue the track's theme named, a human car's
-// voice follows the share of its wheels on the strip, a CPU car's is faded by
-// its distance to the nearest player, and a car back on the asphalt stops it.
+// The corpus snapshots carry no strip share. Exercise the shared loop here.
 bool checkStripVoice() {
   bool ok = true;
   auto expect = [&](bool cond, const char* what) {
@@ -883,26 +880,32 @@ bool checkStripVoice() {
   au::AiIds ai;
   ai.add(cpu.id);
   const double faded = au::audibility(&cpu.pos, { &human.pos });
-  // What `out` says of one car's strip voice: its level, 0 for none, -1 for a stop.
-  const auto said = [&](const std::vector<au::Command>& out, const au::Car& c) {
-    double level = 0;
-    for (const au::Command& cmd : out) {
-      if (std::strcmp(cmd.name, cue) != 0 || !(cmd.id == c.id)) continue;
-      if (cmd.kind == au::Command::VOICE) level = cmd.level;
-      if (cmd.kind == au::Command::VOICE_STOP) level = -1;
-    }
-    return level;
-  };
   au::Decider dec;
   dec.strip(cue);
-  std::vector<au::Command> out;
-  dec.frame({ human, cpu }, {}, ai, 0, out);
-  expect(said(out, human) == au::SAND_LEVEL * human.strip, "a human car's follows its share of the strip");
-  expect(faded < au::AUD_PEAK && said(out, cpu) == au::SAND_LEVEL * faded, "a CPU car's is faded by its distance");
-  human.strip = cpu.strip = 0;
-  out.clear();
-  dec.frame({ human, cpu }, {}, ai, 0, out);
-  expect(said(out, human) == -1 && said(out, cpu) == -1, "a car back on the asphalt stops it");
+  auto level = [&](const std::vector<au::Car>& cars) {
+    std::vector<au::Command> out;
+    dec.frame(cars, {}, ai, 0, out);
+    double result = 0;
+    for (const au::Command& cmd : out) {
+      if (std::strcmp(cmd.name, cue) != 0) continue;
+      expect(result == 0 && cmd.id.isNull(), "one shared voice regardless of pack size");
+      result = cmd.kind == au::Command::VOICE_STOP ? -1 : cmd.level;
+    }
+    return result;
+  };
+  expect(level({ human, cpu }) == au::SAND_LEVEL * human.strip, "half the wheels on the strip");
+  human.strip = 0;
+  expect(faded < au::AUD_PEAK && level({ human, cpu }) == au::SAND_LEVEL * faded,
+         "a CPU car takes over at its distance-weighted level");
+  human.strip = 1;
+  au::Car other = human;
+  other.id = Id::Num(3);
+  expect(level({ cpu, human, other }) == au::SAND_LEVEL, "full contact from several cars is capped");
+  human.spd = 0.2;
+  expect(level({ human }) == au::SAND_LEVEL * 0.5, "slow contact scales with speed");
+  human.strip = 0;
+  expect(level({ human }) == -1, "the last car leaving stops the loop");
+  expect(level({ human }) == 0, "no repeated stop on asphalt");
   return ok;
 }
 

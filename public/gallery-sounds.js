@@ -139,13 +139,16 @@ function makeVariantRow(cue, variant) {
   play.classList.toggle('sound-active', active);
 
   if (cue.continuous) {
+    // Match SAND_LEVEL in audio.h. Full slider = all wheels on the strip at speed.
+    const strip = cue.id === 'sand' || cue.id.startsWith('sand_');
+    const intensity = () => slider.value / 100 * (strip ? 0.2 : 1);
     const slider = document.createElement('input');
     slider.type = 'range';
-    slider.min = '0'; slider.max = '100'; slider.value = '30';
+    slider.min = '0'; slider.max = '100'; slider.value = strip ? '100' : '30';
     play.classList.add('sound-toggle');
     slider.className = 'sound-speed';
     slider.setAttribute('aria-label', cue.label + ' intensity');
-    slider.title = 'Intensity';
+    slider.title = strip ? 'Strip contact at speed (100% = all four wheels)' : 'Intensity';
     play.addEventListener('click', () => {
       // One live voice per cue: stop whichever variant is running (resetting
       // ITS button), and only start this one if it wasn't the one playing.
@@ -158,14 +161,14 @@ function makeVariantRow(cue, variant) {
       }
       const { ctx, master } = audio();
       const handle = variant.start(ctx, master);
-      handle.set(slider.value / 100);
+      handle.set(intensity());
       running.set(cue.id, { handle, btn: play });
       play.classList.add('playing');
     });
     slider.addEventListener('input', () => {
       const cur = running.get(cue.id);
       for (const other of row.parentElement.querySelectorAll('.sound-speed')) other.value = slider.value;
-      if (cur) cur.handle.set(slider.value / 100);
+      if (cur) cur.handle.set(intensity());
     });
     row.appendChild(play);
     row.appendChild(slider);

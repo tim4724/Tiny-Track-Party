@@ -134,3 +134,26 @@ test('active badges follow the shipped mix independently of votes and playback',
   await page.setViewportSize({ width: 320, height: 720 });
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
 });
+
+test('strip sliders cover zero to full gameplay contact', async ({ page }) => {
+  await page.goto('/gallery-sounds.html');
+  const levels = await page.evaluate(async () => {
+    const { CUES } = await import('/display/audio/cues.js');
+    const result = {};
+    for (const cue of CUES.filter(c => c.id === 'sand' || c.id.startsWith('sand_'))) {
+      const values = [];
+      cue.variants[0].start = () => ({ set: value => values.push(value), stop() {} });
+      const row = document.querySelector(`[data-cue="${cue.id}"]`);
+      row.querySelector('.sound-play').click();
+      const slider = row.querySelector('input');
+      for (const value of ['50', '0']) {
+        slider.value = value;
+        slider.dispatchEvent(new Event('input'));
+      }
+      result[cue.id] = values;
+    }
+    return result;
+  });
+  expect(Object.keys(levels)).toHaveLength(5);
+  for (const values of Object.values(levels)) expect(values).toEqual([0.2, 0.1, 0]);
+});
