@@ -212,6 +212,7 @@ void Decider::frame(const std::vector<Car>& cars, const std::vector<Rocket>& roc
   // cues this is a continuous grind on a single shared throttle, so only
   // in-scene scrubs (>= the FLOOR) compete and the loudest wins the window — a
   // distant AI wall-grind can't claim it.
+  double stripLevel = 0;
   bool haveScrub = false;
   double scrubSpd = 0, scrubG = 0;
   for (const Car& c : cars) {
@@ -219,12 +220,13 @@ void Decider::frame(const std::vector<Car>& cars, const std::vector<Rocket>& roc
       const double g = audibility(c.hasPos ? &c.pos : nullptr, humans_);
       if (g >= AUD_FLOOR && (!haveScrub || g > scrubG)) { haveScrub = true; scrubSpd = c.spd; scrubG = g; }
     }
-    // The strip under the tyres, as much as the share of the wheels on it:
-    // every car's, a CPU car's faded by its distance to the nearest player
-    // like any world cue, since a field running the strip is heard as one.
+    // Everyone runs the same surface loop. Drive one voice from the strongest
+    // contact so a pack cannot stack identical samples or drown out a player.
     const double strip = SAND_LEVEL * c.strip * clamp01(c.spd / 0.4);
-    voice(out, strip_, c.id, aiIds.has(c.id) ? strip * audibility(c.hasPos ? &c.pos : nullptr, humans_) : strip,
-          nullptr);
+    if (strip > stripLevel) {
+      const double weight = aiIds.has(c.id) ? audibility(c.hasPos ? &c.pos : nullptr, humans_) : 1;
+      stripLevel = js_max(stripLevel, strip * weight);
+    }
     // State-driven voices per HUMAN car — each level follows the physics this
     // frame. CPU cars stay silent here: they corner and brake constantly, and a
     // 7-car chorus would be noise.
@@ -247,6 +249,7 @@ void Decider::frame(const std::vector<Car>& cars, const std::vector<Rocket>& roc
     voice(out, "engine_putt", c.id, clamp01(c.spd / 1.2) + (c.airborne ? ENGINE_FLARE : 0),
           c.monster ? &MONSTER_ENGINE_MOD : nullptr);
   }
+  voice(out, strip_, Id::None(), stripLevel, nullptr);
   // the nearest scrub owns the shared throttle
   if (haveScrub) screech(out, scrubSpd, scrubG, nowMs);
 
