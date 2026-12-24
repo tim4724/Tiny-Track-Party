@@ -1085,7 +1085,7 @@
       "loop": true,
       "variant": "grit",
       "playback": {
-        "gainFormula": "0.1133 * l",
+        "gainFormula": "0.1271 * l",
         "smoothTauSec": 0.05,
         "bakeHeadroom": 1,
         "jitter": null,
@@ -1104,7 +1104,7 @@
           "body60Sec": 1,
           "peak": 0.396924,
           "rms": 0.091086,
-          "sha256": "3340618fcca320d7b7af4f51cd651a30e53689013f09f6c62fe50e4541bc51db",
+          "sha256": "2fce9907f854e04ba1e9faf70de3be3cdbd4a55889a3c5bd13955e8d8ec5eb69",
           "bandpassHz": [
             340,
             3200
@@ -1121,14 +1121,14 @@
         }
       ],
       "note": "ONE file, like brake: both bands and both flutters are static, so only the output gain moves with level.",
-      "sourceSha256": "059d82645c41174ed692bf41222c4937b63bb9434866d7a5a34817ef7e07bd6c"
+      "sourceSha256": "6008ee7ea9dc28ce7469d50455d66b799396d69d3b0cfa3fa8d076c6c8da0899"
     },
     "sand_snow": {
       "kind": "sustained",
       "loop": true,
       "variant": "crunch",
       "playback": {
-        "gainFormula": "0.1248 * l",
+        "gainFormula": "0.14 * l",
         "smoothTauSec": 0.05,
         "bakeHeadroom": 1,
         "jitter": null,
@@ -1147,7 +1147,7 @@
           "body60Sec": 1,
           "peak": 0.385784,
           "rms": 0.080826,
-          "sha256": "48701583c82316103730f92b8d04091ff46463494de0c7c79baea244f89b83ab",
+          "sha256": "4ce7bc0e337aec6586defe912b0da4c78b13e6695b65fb108c389ebc36e47dc4",
           "bandpassHz": [
             520,
             5200
@@ -1164,14 +1164,14 @@
         }
       ],
       "note": "ONE file, like sand.",
-      "sourceSha256": "495f22458cd6de8798ead9facf7a775ff6f54538177128d003d9340f6a7c9a63"
+      "sourceSha256": "32adf480d5a1d6c2d6a35989460a62ecc841fec9489811965dbee54f7a6b45c8"
     },
     "sand_gravel": {
       "kind": "sustained",
       "loop": true,
       "variant": "crackle",
       "playback": {
-        "gainFormula": "0.0852 * l",
+        "gainFormula": "0.0956 * l",
         "smoothTauSec": 0.05,
         "bakeHeadroom": 1,
         "jitter": null,
@@ -1190,7 +1190,7 @@
           "body60Sec": 1,
           "peak": 0.626881,
           "rms": 0.122835,
-          "sha256": "a99580d3bf346bd407b9c5259e6b6ab77703049820795fbc5d0875444ac7a4f7",
+          "sha256": "ed7d1ae6a566d5d3910fd9b65dd5fb4c370cf0a450662ff95a6aa96b4b536218",
           "bandpassHz": [
             900,
             4200
@@ -1207,14 +1207,14 @@
         }
       ],
       "note": "ONE file, like sand.",
-      "sourceSha256": "30faccc1c37be3020f6b9c39125dc3d1f14be84fc386c628c5ecd5758ed9f8ac"
+      "sourceSha256": "7b33b160c9b39055610c8d8ceaedee3e7df21c1ddfaba8d03b8370db9276d678"
     },
     "sand_dirt": {
       "kind": "sustained",
       "loop": true,
       "variant": "rush",
       "playback": {
-        "gainFormula": "0.1272 * l",
+        "gainFormula": "0.1426 * l",
         "smoothTauSec": 0.05,
         "bakeHeadroom": 1,
         "jitter": null,
@@ -1233,7 +1233,7 @@
           "body60Sec": 1,
           "peak": 0.342296,
           "rms": 0.078182,
-          "sha256": "e916744b3d5009e83b9bc6f3d3343f070c822d728354137117c3a4ec89ee006b",
+          "sha256": "bffeaac27e5e8f3febd506759451e23d37c8ab82723bbaf9e954d2e9fffb3e96",
           "bandpassHz": [
             260,
             2200
@@ -1250,7 +1250,7 @@
         }
       ],
       "note": "ONE file, like sand.",
-      "sourceSha256": "3f3c465175bb14b83d4c5b130286367c680ad0ee3477a5b4b20524380370a31b"
+      "sourceSha256": "578734c3be899a297785511ea5e94d525324d96867fffe2337639221d6533efa"
     },
     "sand_felt": {
       "kind": "sustained",

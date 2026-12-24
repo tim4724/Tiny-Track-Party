@@ -628,7 +628,7 @@ export const CUES = [
           return {
             set(level) {
               const l = Math.max(0, Math.min(1, level)), at = ctx.currentTime;
-              out.gain.setTargetAtTime(0.1133 * l, at, 0.05);
+              out.gain.setTargetAtTime(0.1271 * l, at, 0.05);
             },
             stop() {
               const at = ctx.currentTime;
@@ -682,7 +682,7 @@ export const CUES = [
           return {
             set(level) {
               const l = Math.max(0, Math.min(1, level)), at = ctx.currentTime;
-              out.gain.setTargetAtTime(0.1248 * l, at, 0.05);
+              out.gain.setTargetAtTime(0.14 * l, at, 0.05);
             },
             stop() {
               const at = ctx.currentTime;
@@ -736,7 +736,7 @@ export const CUES = [
           return {
             set(level) {
               const l = Math.max(0, Math.min(1, level)), at = ctx.currentTime;
-              out.gain.setTargetAtTime(0.0852 * l, at, 0.05);
+              out.gain.setTargetAtTime(0.0956 * l, at, 0.05);
             },
             stop() {
               const at = ctx.currentTime;
@@ -790,7 +790,7 @@ export const CUES = [
           return {
             set(level) {
               const l = Math.max(0, Math.min(1, level)), at = ctx.currentTime;
-              out.gain.setTargetAtTime(0.1272 * l, at, 0.05);
+              out.gain.setTargetAtTime(0.1426 * l, at, 0.05);
             },
             stop() {
               const at = ctx.currentTime;
