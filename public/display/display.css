@@ -482,19 +482,21 @@ html.cam-free #scene { touch-action: none; }
 .standings img { width:100%; max-height:3.5em; }
 
 
-/* roulette spin: a fast scale/tilt flicker while the slot rolls */
+/* roulette spin: a fast scale/tilt flicker while the slot rolls. Here and in the
+   pop, `scale` and `rotate` and never `transform`: that would replace the slot's
+   own skew for as long as the animation runs. */
 .cell-label__item.rolling { animation: cellItemRoll 0.1s linear infinite; }
 @keyframes cellItemRoll {
-  0%   { filter: brightness(1.2); transform: scale(1.12) rotate(-4deg); }
-  50%  { filter: brightness(0.9); transform: scale(0.97) rotate(4deg); }
-  100% { filter: brightness(1.2); transform: scale(1.12) rotate(-4deg); }
+  0%   { filter: brightness(1.2); scale: 1.12; rotate: -4deg; }
+  50%  { filter: brightness(0.9); scale: 0.97; rotate: 4deg; }
+  100% { filter: brightness(1.2); scale: 1.12; rotate: -4deg; }
 }
 /* landing pop: a big springy scale-in */
 .cell-label__item.pop { animation: cellItemPop 0.5s cubic-bezier(0.2, 1.5, 0.35, 1); }
 @keyframes cellItemPop {
-  0%   { transform: scale(1.8); filter: brightness(1.6); }
+  0%   { scale: 1.8; filter: brightness(1.6); }
   60%  { filter: brightness(1.15); }
-  100% { transform: scale(1); filter: none; }
+  100% { scale: 1; filter: none; }
 }
 
 /* per-cell FINISHED overlay — a sticker card centred in a player's split-screen
