@@ -45,6 +45,7 @@ export default [
       'artwork/**',
       'scratch/**',                       // gitignored one-off probes; see .gitignore
       'scripts/film/dusk/{native,build,engine}/**', // the film engine: a patched copy of native/ and its build
+      'scripts/kart-film/**',             // runs from scratch/, verbatim: camera functions with helpers the page puts in scope
       'site/**',                          // scripts/build-site.mjs output, a copy of public/
       'shells/androidtv/**/build/**',     // Gradle output; the profile run writes an HTML test report
     ],

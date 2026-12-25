@@ -1,0 +1,33 @@
+{
+ "id": "where-a",
+ "slot": "where",
+ "name": "The three screens",
+ "what": "In a browser, on Android TV and on Apple TV, each with its name.",
+ "by": "Claude",
+ "seconds": 5.95,
+ "in": 0.55,
+ "want": 4.8,
+ "min": 4.0,
+ "max": 5.4,
+ "hit": 3.55,
+ "gain": 6.5,
+ "titles": [
+  {
+   "png": "web.png",
+   "in": 0.1,
+   "out": 1.5
+  },
+  {
+   "png": "android-tv.png",
+   "in": 1.5,
+   "out": 3.0
+  },
+  {
+   "png": "apple-tv.png",
+   "in": 3.0,
+   "out": 5.4
+  }
+ ],
+ "source": "scratch/studio/crew-room: node plates/src/race.mjs, tv.mjs wa1 --scale 2, phones.mjs, then farm.sh \"wa2 wa3\" (blend.sh hd; \"uhd\" renders the room at 4K), assemble.py lays the plates into the TV and makes the frames between the keys. The two room stills: blend.sh uhd wa2 wa3 --out crew-room/room/out/uhd, the slow move is made in assemble.py. The TVs show the real lobby: crew-screens/lobby.mjs join-d from frame 168, crew-join/plates/src/lobby.mjs join-b from frame 256; chrome.mjs draws the browser. Cuts at 2.05 and 3.55 s. Sound: node scratch/studio/gamesound.mjs --track powder --seed 856 --at 18.4000 --seconds 2.0500 --seats 0; node scratch/studio/gamesound.mjs --seconds 1.5000 --cues join@0.7000 then tvsound.py",
+ "weak": "The TVs show only the start screen, and it is quiet."
+}

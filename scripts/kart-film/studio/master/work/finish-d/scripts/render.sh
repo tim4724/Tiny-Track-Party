@@ -1,0 +1,1 @@
+blender -b --factory-startup --python-exit-code 1 -P scratch/studio/master/work/finish-d/room/uhd.py -- press:3:33 fd:0:84 --minutes 12 2>&1 | grep --line-buffered -E "^\[|Error|line " ; exit ${PIPESTATUS[0]}

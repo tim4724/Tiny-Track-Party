@@ -1,0 +1,178 @@
+{
+ "slots": [
+  {
+   "id": "start",
+   "title": "The start",
+   "goal": "A little race, calm: one kart, then the others",
+   "beats": 12,
+   "level": -4,
+   "sound": -3,
+   "pick": "start-d",
+   "optional": false
+  },
+  {
+   "id": "join",
+   "title": "Scan to play",
+   "goal": "You join by scanning the code on the TV with your phone",
+   "beats": 12,
+   "level": -2,
+   "sound": 0,
+   "pick": "join-a",
+   "optional": false
+  },
+  {
+   "id": "steer",
+   "title": "Steer by tilting",
+   "goal": "Tilt the phone and your kart turns",
+   "beats": 10,
+   "level": -2.5,
+   "sound": 0,
+   "pick": "steer-c",
+   "optional": false,
+   "lift": true
+  },
+  {
+   "id": "trouble",
+   "title": "Trouble",
+   "goal": "You can play tricks on your friends",
+   "beats": 16,
+   "level": -4,
+   "sound": 2,
+   "pick": "trouble-b",
+   "optional": false
+  },
+  {
+   "id": "together",
+   "title": "1 to 4 players",
+   "goal": "Up to four people play on one screen",
+   "beats": 10,
+   "level": -2,
+   "sound": 0,
+   "pick": "together-a",
+   "optional": false
+  },
+  {
+   "id": "tracks",
+   "title": "The tracks",
+   "goal": "The worlds are bright and full of surprises",
+   "beats": 10,
+   "level": -0.5,
+   "sound": 0,
+   "pick": "tracks-c",
+   "optional": false
+  },
+  {
+   "id": "finish",
+   "title": "The finish",
+   "goal": "A friend can steal the win on the last metre",
+   "beats": 16,
+   "level": -2,
+   "sound": 3,
+   "pick": "finish-d",
+   "optional": false
+  },
+  {
+   "id": "where",
+   "title": "Where to play",
+   "goal": "It runs on the web, Android TV and Apple TV",
+   "beats": 10,
+   "level": -3,
+   "sound": -1,
+   "pick": "where-a",
+   "optional": false
+  },
+  {
+   "id": "end",
+   "title": "The end card",
+   "goal": "The name and the address",
+   "beats": 12,
+   "level": -3,
+   "sound": -1,
+   "pick": "end-a",
+   "optional": false,
+   "end": true
+  }
+ ],
+ "cuts": [
+  {
+   "id": "claude",
+   "name": "Claude's cut",
+   "about": "The whole game: more worlds, more tricks, four friends.",
+   "song": "glitter_blast",
+   "order": [
+    "start",
+    "join",
+    "steer",
+    "together",
+    "trouble",
+    "tracks",
+    "finish",
+    "where",
+    "end"
+   ],
+   "picks": {
+    "start": "start-d",
+    "join": "join-a",
+    "steer": "steer-c",
+    "together": "together-a",
+    "trouble": "trouble-b",
+    "tracks": "tracks-c",
+    "finish": "finish-d",
+    "where": "where-a",
+    "end": "end-a"
+   },
+   "off": [],
+   "lengths": {
+    "start": 11.2,
+    "join": 11.2,
+    "steer": 9.8,
+    "together": 11.2,
+    "trouble": 14,
+    "tracks": 11.2,
+    "finish": 14,
+    "where": 11.2,
+    "end": 11.2
+   }
+  },
+  {
+   "id": "astra",
+   "name": "Astra's cut",
+   "about": "Forty seconds, one joke, one close finish.",
+   "song": "beachfront_celebration",
+   "order": [
+    "start",
+    "join",
+    "steer",
+    "together",
+    "trouble",
+    "tracks",
+    "finish",
+    "where",
+    "end"
+   ],
+   "picks": {
+    "start": "start-a",
+    "join": "join-a",
+    "steer": "steer-c",
+    "together": "together-d",
+    "trouble": "trouble-a",
+    "tracks": "tracks-a",
+    "finish": "finish-b",
+    "where": "where-c",
+    "end": "end-c"
+   },
+   "off": [],
+   "lengths": {
+    "start": 10.5,
+    "join": 10.5,
+    "steer": 9.33,
+    "together": 10.5,
+    "trouble": 15.17,
+    "tracks": 10.5,
+    "finish": 12.83,
+    "where": 8.17,
+    "end": 9.33
+   }
+  }
+ ]
+}

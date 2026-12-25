@@ -1,0 +1,736 @@
+[
+ {
+  "id": "glitter-blast",
+  "title": "Glitter Blast",
+  "file": "public/assets/audio/music/glitter_blast.mp3",
+  "bpm": 100,
+  "beat0": 0.165,
+  "beatsPerBar": 4,
+  "gain": -1.1,
+  "character": "toy ukulele, glockenspiel, flutes, small drums",
+  "why": "The best fit: it goes from quiet to the full band by itself.",
+  "lift": 115.365,
+  "calm": 108.165,
+  "calmBars": 3,
+  "calmFrom": 96.165,
+  "splice": false,
+  "calmGain": 0,
+  "step": 5.1,
+  "ending": {
+   "from": 163.365,
+   "final": 171.17,
+   "end": 174.1,
+   "ring": 2.9
+  },
+  "plans": [
+   {
+    "seconds": 41.9,
+    "match": 0.67,
+    "segments": [
+     [
+      115.365,
+      136.965
+     ],
+     [
+      160.965,
+      174.1
+     ]
+    ]
+   },
+   {
+    "seconds": 46.7,
+    "match": 0.74,
+    "segments": [
+     [
+      115.365,
+      141.765
+     ],
+     [
+      160.965,
+      174.1
+     ]
+    ]
+   },
+   {
+    "seconds": 51.5,
+    "match": 0.71,
+    "segments": [
+     [
+      115.365,
+      146.565
+     ],
+     [
+      160.965,
+      174.1
+     ]
+    ]
+   },
+   {
+    "seconds": 56.3,
+    "match": 0.88,
+    "segments": [
+     [
+      115.365,
+      139.365
+     ],
+     [
+      148.965,
+      174.1
+     ]
+    ]
+   },
+   {
+    "seconds": 61.1,
+    "match": 0.86,
+    "segments": [
+     [
+      115.365,
+      158.565
+     ],
+     [
+      163.365,
+      174.1
+     ]
+    ]
+   },
+   {
+    "seconds": 65.9,
+    "match": 1.0,
+    "segments": [
+     [
+      115.365,
+      174.1
+     ]
+    ]
+   }
+  ],
+  "preview": "scratch/studio/music/check/glitter-blast-film.mp3",
+  "weak": "The last chord is light.",
+  "credit": "\"Glitter Blast\" by Kevin MacLeod (incompetech.com), licensed under Creative Commons: By Attribution 4.0, https://creativecommons.org/licenses/by/4.0/. Edited."
+ },
+ {
+  "id": "vivacity",
+  "title": "Vivacity",
+  "file": "public/assets/audio/music/vivacity.mp3",
+  "bpm": 142,
+  "beat0": 0.023,
+  "beatsPerBar": 4,
+  "gain": -3.1,
+  "character": "peppy vibraphone and organ, late 1950s",
+  "why": "The song of the last cut, now with a much softer start of the drums.",
+  "lift": 20.305,
+  "calm": 0.023,
+  "calmBars": 4,
+  "calmFrom": 0.023,
+  "splice": true,
+  "calmGain": -1.8,
+  "step": 4.2,
+  "ending": {
+   "from": 216.361,
+   "final": 223.12,
+   "end": 228.0,
+   "ring": 4.9
+  },
+  "plans": [
+   {
+    "seconds": 42.1,
+    "match": 0.9,
+    "segments": [
+     [
+      20.305,
+      27.065
+     ],
+     [
+      84.53,
+      96.361
+     ],
+     [
+      211.291,
+      228.0
+     ]
+    ]
+   },
+   {
+    "seconds": 45.4,
+    "match": 0.94,
+    "segments": [
+     [
+      20.305,
+      42.277
+     ],
+     [
+      211.291,
+      228.0
+     ]
+    ]
+   },
+   {
+    "seconds": 48.8,
+    "match": 0.88,
+    "segments": [
+     [
+      20.305,
+      30.446
+     ],
+     [
+      81.15,
+      96.361
+     ],
+     [
+      211.291,
+      228.0
+     ]
+    ]
+   },
+   {
+    "seconds": 52.2,
+    "match": 0.91,
+    "segments": [
+     [
+      20.305,
+      42.277
+     ],
+     [
+      211.291,
+      219.741
+     ],
+     [
+      212.981,
+      228.0
+     ]
+    ]
+   },
+   {
+    "seconds": 55.6,
+    "match": 0.84,
+    "segments": [
+     [
+      20.305,
+      28.755
+     ],
+     [
+      106.502,
+      116.643
+     ],
+     [
+      197.769,
+      228.0
+     ]
+    ]
+   },
+   {
+    "seconds": 59.0,
+    "match": 0.81,
+    "segments": [
+     [
+      20.305,
+      35.516
+     ],
+     [
+      150.446,
+      172.417
+     ],
+     [
+      212.981,
+      228.0
+     ]
+    ]
+   },
+   {
+    "seconds": 62.3,
+    "match": 0.91,
+    "segments": [
+     [
+      20.305,
+      27.065
+     ],
+     [
+      111.572,
+      141.995
+     ],
+     [
+      209.6,
+      228.0
+     ]
+    ]
+   },
+   {
+    "seconds": 65.7,
+    "match": 0.8,
+    "segments": [
+     [
+      20.305,
+      27.065
+     ],
+     [
+      175.798,
+      228.0
+     ]
+    ]
+   },
+   {
+    "seconds": 69.1,
+    "match": 0.71,
+    "segments": [
+     [
+      20.305,
+      30.446
+     ],
+     [
+      175.798,
+      228.0
+     ]
+    ]
+   }
+  ],
+  "preview": "scratch/studio/music/check/vivacity-film.mp3",
+  "weak": "The opening is small rather than calm.",
+  "credit": "\"Vivacity\" by Kevin MacLeod (incompetech.com), licensed under Creative Commons: By Attribution 4.0, https://creativecommons.org/licenses/by/4.0/. Edited."
+ },
+ {
+  "id": "new-friendly",
+  "title": "New Friendly",
+  "file": "public/assets/audio/music/new_friendly.mp3",
+  "bpm": 115,
+  "beat0": 0.02,
+  "beatsPerBar": 4,
+  "gain": -0.2,
+  "character": "round warm synths and choir, gently building",
+  "why": "The softest start and the most natural build.",
+  "lift": 16.716,
+  "calm": 10.455,
+  "calmBars": 3,
+  "calmFrom": 0.02,
+  "splice": false,
+  "calmGain": -1.5,
+  "step": 4.5,
+  "ending": {
+   "from": 150.281,
+   "final": 158.63,
+   "end": 165.0,
+   "ring": 5
+  },
+  "plans": [
+   {
+    "seconds": 46.0,
+    "match": null,
+    "segments": [
+     [
+      16.716,
+      41.759
+     ],
+     [
+      150.281,
+      165.0
+     ]
+    ]
+   },
+   {
+    "seconds": 54.4,
+    "match": null,
+    "segments": [
+     [
+      16.716,
+      50.107
+     ],
+     [
+      150.281,
+      165.0
+     ]
+    ]
+   },
+   {
+    "seconds": 62.7,
+    "match": null,
+    "segments": [
+     [
+      16.716,
+      50.107
+     ],
+     [
+      141.933,
+      165.0
+     ]
+    ]
+   }
+  ],
+  "preview": "scratch/studio/music/check/new-friendly-film.mp3",
+  "weak": "No real last chord: it echoes away.",
+  "credit": "\"New Friendly\" by Kevin MacLeod (incompetech.com), licensed under Creative Commons: By Attribution 4.0, https://creativecommons.org/licenses/by/4.0/. Edited."
+ },
+ {
+  "id": "beachfront-celebration",
+  "title": "Beachfront Celebration",
+  "file": "public/assets/audio/music/beachfront_celebration.mp3",
+  "bpm": 120,
+  "beat0": 0.023,
+  "beatsPerBar": 4,
+  "gain": -7.1,
+  "character": "steel drums, brass and piano, beach party",
+  "why": "The sunniest one, close to the beach tracks.",
+  "lift": 40.023,
+  "calm": 32.023,
+  "calmBars": 4,
+  "calmFrom": 32.023,
+  "splice": false,
+  "calmGain": -2.7,
+  "step": 3.3,
+  "ending": {
+   "from": 176.023,
+   "final": 183.41,
+   "end": 184.6,
+   "ring": 0.9
+  },
+  "plans": [
+   {
+    "seconds": 40.3,
+    "match": 0.92,
+    "segments": [
+     [
+      40.023,
+      58.023
+     ],
+     [
+      170.023,
+      184.3
+     ]
+    ]
+   },
+   {
+    "seconds": 44.3,
+    "match": 0.76,
+    "segments": [
+     [
+      40.023,
+      52.023
+     ],
+     [
+      48.023,
+      58.023
+     ],
+     [
+      170.023,
+      184.3
+     ]
+    ]
+   },
+   {
+    "seconds": 48.3,
+    "match": 0.91,
+    "segments": [
+     [
+      40.023,
+      66.023
+     ],
+     [
+      170.023,
+      184.3
+     ]
+    ]
+   },
+   {
+    "seconds": 52.3,
+    "match": 0.63,
+    "segments": [
+     [
+      40.023,
+      58.023
+     ],
+     [
+      158.023,
+      184.3
+     ]
+    ]
+   },
+   {
+    "seconds": 56.3,
+    "match": 0.92,
+    "segments": [
+     [
+      40.023,
+      66.023
+     ],
+     [
+      162.023,
+      184.3
+     ]
+    ]
+   },
+   {
+    "seconds": 60.3,
+    "match": 0.65,
+    "segments": [
+     [
+      40.023,
+      68.023
+     ],
+     [
+      160.023,
+      184.3
+     ]
+    ]
+   },
+   {
+    "seconds": 64.3,
+    "match": 0.96,
+    "segments": [
+     [
+      40.023,
+      60.023
+     ],
+     [
+      148.023,
+      184.3
+     ]
+    ]
+   },
+   {
+    "seconds": 68.3,
+    "match": 0.63,
+    "segments": [
+     [
+      40.023,
+      74.023
+     ],
+     [
+      158.023,
+      184.3
+     ]
+    ]
+   }
+  ],
+  "preview": "scratch/studio/music/check/beachfront-celebration-film.mp3",
+  "weak": "Never really soft, and it ends abruptly.",
+  "credit": "\"Beachfront Celebration\" by Kevin MacLeod (incompetech.com), licensed under Creative Commons: By Attribution 4.0, https://creativecommons.org/licenses/by/4.0/. Edited."
+ },
+ {
+  "id": "surf-shimmy",
+  "title": "Surf Shimmy",
+  "file": "public/assets/audio/music/surf_shimmy.mp3",
+  "bpm": 170,
+  "beat0": 0.022,
+  "beatsPerBar": 4,
+  "gain": -3.8,
+  "character": "fast surf guitar, organ and drums",
+  "why": "The fastest and most like a race, with a clean last chord.",
+  "lift": 12.728,
+  "calm": 86.14,
+  "calmBars": 4,
+  "calmFrom": 69.198,
+  "splice": true,
+  "calmGain": 0,
+  "step": 5.2,
+  "ending": {
+   "from": 108.728,
+   "final": 114.38,
+   "end": 116.6,
+   "ring": 1.4
+  },
+  "plans": [
+   {
+    "seconds": 41.8,
+    "match": 0.67,
+    "segments": [
+     [
+      12.728,
+      39.551
+     ],
+     [
+      107.316,
+      116.6
+     ]
+    ]
+   },
+   {
+    "seconds": 47.4,
+    "match": 0.73,
+    "segments": [
+     [
+      12.728,
+      25.434
+     ],
+     [
+      31.081,
+      45.198
+     ],
+     [
+      101.669,
+      116.6
+     ]
+    ]
+   },
+   {
+    "seconds": 53.0,
+    "match": 0.73,
+    "segments": [
+     [
+      12.728,
+      45.198
+     ],
+     [
+      101.669,
+      116.6
+     ]
+    ]
+   },
+   {
+    "seconds": 55.9,
+    "match": 0.6,
+    "segments": [
+     [
+      12.728,
+      39.551
+     ],
+     [
+      93.198,
+      116.6
+     ]
+    ]
+   },
+   {
+    "seconds": 58.7,
+    "match": 0.63,
+    "segments": [
+     [
+      12.728,
+      49.434
+     ],
+     [
+      100.257,
+      116.6
+     ]
+    ]
+   },
+   {
+    "seconds": 64.3,
+    "match": 0.66,
+    "segments": [
+     [
+      12.728,
+      49.434
+     ],
+     [
+      94.61,
+      116.6
+     ]
+    ]
+   },
+   {
+    "seconds": 67.2,
+    "match": 0.61,
+    "segments": [
+     [
+      12.728,
+      50.846
+     ],
+     [
+      93.198,
+      116.6
+     ]
+    ]
+   },
+   {
+    "seconds": 70.0,
+    "match": 0.83,
+    "segments": [
+     [
+      12.728,
+      25.434
+     ],
+     [
+      64.963,
+      116.6
+     ]
+    ]
+   }
+  ],
+  "preview": "scratch/studio/music/check/surf-shimmy-film.mp3",
+  "weak": "Drums play in the calm part too.",
+  "credit": "\"Surf Shimmy\" by Kevin MacLeod (incompetech.com), licensed under Creative Commons: By Attribution 4.0, https://creativecommons.org/licenses/by/4.0/. Edited."
+ },
+ {
+  "id": "happy-happy-game-show",
+  "title": "Happy Happy Game Show",
+  "file": "public/assets/audio/music/happy_happy_game_show.mp3",
+  "bpm": 115,
+  "beat0": 0.03,
+  "beatsPerBar": 4,
+  "gain": -6.9,
+  "character": "swinging big band blues, organ, then horns",
+  "why": "The happiest and nearest to a kart game, with a big ending.",
+  "lift": 25.073,
+  "calm": 18.813,
+  "calmBars": 3,
+  "calmFrom": 0.03,
+  "splice": false,
+  "calmGain": -4.9,
+  "step": 1.1,
+  "ending": {
+   "from": 141.943,
+   "final": 151.55,
+   "end": 153.2,
+   "ring": 0.8
+  },
+  "plans": [
+   {
+    "seconds": 42.6,
+    "match": null,
+    "segments": [
+     [
+      25.073,
+      50.117
+     ],
+     [
+      141.943,
+      153.2
+     ]
+    ]
+   },
+   {
+    "seconds": 46.7,
+    "match": null,
+    "segments": [
+     [
+      25.073,
+      50.117
+     ],
+     [
+      137.769,
+      153.2
+     ]
+    ]
+   },
+   {
+    "seconds": 50.9,
+    "match": null,
+    "segments": [
+     [
+      25.073,
+      50.117
+     ],
+     [
+      133.595,
+      153.2
+     ]
+    ]
+   },
+   {
+    "seconds": 59.3,
+    "match": null,
+    "segments": [
+     [
+      25.073,
+      50.117
+     ],
+     [
+      125.247,
+      153.2
+     ]
+    ]
+   }
+  ],
+  "preview": "scratch/studio/music/check/happy-happy-game-show-film.mp3",
+  "weak": "No calm opening: it bounces from the first second.",
+  "credit": "\"Happy Happy Game Show\" by Kevin MacLeod (incompetech.com), licensed under Creative Commons: By Attribution 4.0, https://creativecommons.org/licenses/by/4.0/. Edited."
+ }
+]

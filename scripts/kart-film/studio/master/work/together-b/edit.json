@@ -1,0 +1,16 @@
+{"shots":[
+{"id":"press","frames":54,"race":["crag",523,117.74167],"view":[0]},
+{"id":"fa","frames":180,"board":["crag",523]},
+{"id":"fb","frames":180,"board":["ribbon",671]},
+{"id":"fc","frames":180,"board":["glacier",190]},
+{"id":"ta1","frames":102,"race":["ribbon",108,14.75],"view":[0],"nophones":1},
+{"id":"ta5","frames":246,"race":["ribbon",108,16.45]},
+{"id":"tb","frames":290,"race":["helix",301,20.2]},
+{"id":"td","frames":340,"race":["tidepool",3298,44.01667]},
+{"id":"wa1","frames":140,"race":["powder",856,18.4],"view":[0],"nophones":1},
+{"id":"wa4","frames":170,"race":["cove",2262,27.0]},
+{"id":"wb","frames":330,"race":["ribbon",1448,16.0]},
+{"id":"wa2","frames":90,"tv":"native/androidtv","phones":null},
+{"id":"wa3","frames":90,"tv":"native/tvos","phones":null},
+{"id":"eb","frames":380,"tv":"native/cover","phones":"fa"}
+]}

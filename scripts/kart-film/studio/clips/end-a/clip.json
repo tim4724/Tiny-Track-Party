@@ -1,0 +1,28 @@
+{
+ "id": "end-a",
+ "slot": "end",
+ "name": "The box cover",
+ "what": "The four friends race along the pier under the name and the address.",
+ "by": "Astra",
+ "in": 0.1,
+ "want": 5.55,
+ "min": 4.6,
+ "max": 5.6,
+ "hit": 4.72,
+ "gain": 1,
+ "titles": [
+  {
+   "png": "wordmark.png",
+   "in": 1.0,
+   "out": 5.6
+  },
+  {
+   "png": "url.png",
+   "in": 1.3,
+   "out": 5.6
+  }
+ ],
+ "source": "scratch/studio/crew-ends/film.mjs scratch/studio/crew-ends/end-a.mjs --scale 2 (riptide, seed 3113, from 48.5, 345 frames; camera by Astra); sound: gamesound.mjs --track riptide --seed 3113 --at 48.5 --seconds 5.75 --seats 0,1,2,3; titles: python3 scratch/studio/review/last/end-a-titles.py",
+ "weak": "The race goes on behind the address, so it is less calm to read.",
+ "seconds": 5.75
+}

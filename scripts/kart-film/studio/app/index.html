@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Trailer studio</title>
+<meta name="claude:search" content="A studio for choosing the clips, the music and the lengths of a short game trailer. The film plays at the top; below it every part of the film offers several clips to choose from.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="shared/theme.css">
+<link rel="stylesheet" href="style.css">
+</head>
+<body class="pit-pass">
+<header>
+  <span class="wordmark" role="img" aria-label="Tiny Track Party"></span>
+  <h1>Trailer studio</h1>
+  <div class="cuts" id="cuts" role="group" aria-label="Start from"></div>
+  <div class="history">
+    <button class="icon-btn" id="undo" aria-label="Undo" title="Undo"><svg viewBox="0 0 24 24"><path d="M9 5 4 10l5 5M4 10h10a5 5 0 0 1 0 10h-3"/></svg></button>
+    <button class="icon-btn" id="redo" aria-label="Redo" title="Redo"><svg viewBox="0 0 24 24"><path d="m15 5 5 5-5 5M20 10H10a5 5 0 0 0 0 10h3"/></svg></button>
+  </div>
+  <button class="btn btn--ghost" id="share">Copy my choices</button>
+  <button class="btn btn--navy" id="make">Make the video</button>
+</header>
+<main>
+  <section class="film" aria-label="The film">
+    <div class="screen" id="screen"><canvas id="canvas" class="blank" width="1280" height="720"></canvas><button class="big" id="big" aria-label="Play"><svg viewBox="0 0 24 24"><path d="M8 5.5v13l10.5-6.5z"/></svg></button><p id="loading" class="hidden"></p></div>
+    <div class="transport">
+      <button class="icon-btn" id="play" aria-label="Play"></button>
+      <output id="time">0:00 / 0:00</output>
+      <button class="btn btn--ghost small" id="loop" aria-pressed="false" title="Repeat this part with the part before and after it (L)">Repeat this part</button>
+      <button class="icon-btn" id="full" aria-label="Full screen" title="Full screen (F)"><svg viewBox="0 0 24 24"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/></svg></button>
+    </div>
+  </section>
+  <section class="strip" aria-label="The parts of the film"><div class="rail" id="rail"><div class="track" id="track"><i id="head"></i></div><div class="slots" id="slots"></div></div></section>
+  <section class="panel card" id="panel" aria-label="What to choose from"></section>
+  <section class="part" id="part" aria-label="This part"><div class="tools" id="tools"></div><textarea id="slot-note" placeholder="What I would change in this part"></textarea></section>
+  <button class="music" id="songs" aria-label="Choose the music"></button>
+  <section class="sound" aria-label="Sound and notes">
+    <div class="levels">
+      <label>Music <output id="music-db"></output><input type="range" id="music" min="-18" max="6" step="1"></label>
+      <label>Game sound <output id="game-db"></output><input type="range" id="game" min="-18" max="6" step="1"></label>
+    </div>
+    <textarea id="note" aria-label="Note for the whole film" placeholder="About the whole film"></textarea>
+  </section>
+</main>
+<p class="keys"><b id="saved" role="status"></b> <span>Space plays. Number keys choose from the list. Left and right go to another part. L repeats this part. F fills the screen.</span></p>
+<dialog id="sheet"><div id="sheet-body"></div><button class="btn btn--ghost small" id="sheet-close">Close</button></dialog>
+<script type="module" src="main.js"></script>
+</body>
+</html>

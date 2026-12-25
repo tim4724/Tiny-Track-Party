@@ -1,0 +1,12 @@
+<!DOCTYPE html><meta charset="utf-8"><title>Mix</title>
+<script type="module">
+import { makePlan } from './timeline.js';
+import { mixToWav } from './mix.js';
+import { loadBuffers } from './media.js';
+const data = await (await fetch('app-data.json')).json();
+window.mixFilm = async (state) => {
+  const plan = makePlan(data, state), wav = new Uint8Array(await mixToWav(plan, await loadBuffers(data, plan)));
+  let s = ''; for (let i = 0; i < wav.length; i += 32768) s += String.fromCharCode(...wav.subarray(i, i + 32768));
+  return btoa(s);
+};
+</script>

@@ -1,0 +1,141 @@
+{
+ "slots": [
+  {
+   "id": "open",
+   "title": "Quiet start",
+   "goal": "One car, a calm road, then the others.",
+   "beats": 14,
+   "level": -14,
+   "sound": -6,
+   "pick": "open-a",
+   "optional": true
+  },
+  {
+   "id": "scan",
+   "title": "Scan the QR code",
+   "goal": "Your phone becomes the controller by scanning the code on the TV.",
+   "beats": 10,
+   "level": -10,
+   "sound": -8,
+   "pick": "scan-a"
+  },
+  {
+   "id": "go",
+   "title": "The race starts",
+   "goal": "Lights, go, the first corner.",
+   "beats": 8,
+   "level": -4,
+   "sound": -5,
+   "pick": "go-a",
+   "lift": true
+  },
+  {
+   "id": "steer",
+   "title": "Steer by tilting",
+   "goal": "Tilt the phone and the car turns.",
+   "beats": 10,
+   "level": -5,
+   "sound": -5,
+   "pick": "steer-a"
+  },
+  {
+   "id": "players",
+   "title": "1 to 4 players",
+   "goal": "One big picture for one player, four for four.",
+   "beats": 10,
+   "level": -4,
+   "sound": -7,
+   "pick": "players-a"
+  },
+  {
+   "id": "items",
+   "title": "Items",
+   "goal": "Boosts, rockets and oil.",
+   "beats": 8,
+   "level": -4,
+   "sound": -4,
+   "pick": "items-a",
+   "optional": true
+  },
+  {
+   "id": "worlds",
+   "title": "Four worlds",
+   "goal": "Beach, snow, canyon and backyard.",
+   "beats": 12,
+   "level": -3,
+   "sound": -8,
+   "pick": "worlds-a",
+   "optional": true
+  },
+  {
+   "id": "where",
+   "title": "Web, Android TV, Apple TV",
+   "goal": "It runs on the screen you already have.",
+   "beats": 8,
+   "level": -6,
+   "sound": -10,
+   "pick": "where-a"
+  },
+  {
+   "id": "end",
+   "title": "The end card",
+   "goal": "The game’s name and paperballoon.games.",
+   "beats": 10,
+   "level": -4,
+   "sound": -12,
+   "pick": "end-a",
+   "end": true
+  }
+ ],
+ "cuts": [
+  {
+   "id": "claude",
+   "name": "Claude's cut",
+   "about": "Calm start, then the party.",
+   "song": "tick140",
+   "order": [
+    "open",
+    "scan",
+    "go",
+    "steer",
+    "players",
+    "items",
+    "worlds",
+    "where",
+    "end"
+   ],
+   "picks": {},
+   "off": [],
+   "lengths": {}
+  },
+  {
+   "id": "astra",
+   "name": "Astra's cut",
+   "about": "Straight into the race, no worlds.",
+   "song": "tick128",
+   "order": [
+    "go",
+    "open",
+    "scan",
+    "steer",
+    "players",
+    "items",
+    "worlds",
+    "where",
+    "end"
+   ],
+   "picks": {
+    "scan": "scan-b",
+    "steer": "steer-c",
+    "players": "players-b"
+   },
+   "off": [
+    "open",
+    "worlds"
+   ],
+   "lengths": {
+    "go": 10
+   }
+  }
+ ]
+}

@@ -1,0 +1,295 @@
+{
+ "state": {
+  "cut": "claude",
+  "song": "glitter-blast",
+  "order": [
+   "start",
+   "join",
+   "steer",
+   "together",
+   "trouble",
+   "tracks",
+   "finish",
+   "where",
+   "end"
+  ],
+  "picks": {
+   "start": "start-d",
+   "join": "join-a",
+   "steer": "steer-f",
+   "together": "together-b",
+   "trouble": "trouble-b",
+   "tracks": "tracks-c",
+   "finish": "finish-d",
+   "where": "where-a",
+   "end": "end-a"
+  },
+  "off": [],
+  "lengths": {
+   "start": 11.2,
+   "join": 11.2,
+   "steer": 9.8,
+   "together": 11.2,
+   "trouble": 14,
+   "tracks": 11.2,
+   "finish": 14,
+   "where": 11.2,
+   "end": 11.2
+  },
+  "noText": [],
+  "fixed": [],
+  "mix": {
+   "music": 0,
+   "game": 0
+  },
+  "notes": {},
+  "note": "",
+  "saved": 1798131784847
+ },
+ "plan": {
+  "fps": 60,
+  "frames": 2664,
+  "seconds": 44.4,
+  "beat": 0.6,
+  "beats": 74,
+  "lift": 9.6,
+  "bar": 2.4,
+  "segs": [
+   {
+    "slot": "start",
+    "clip": "start-d",
+    "beat0": 0,
+    "beats": 8,
+    "lo": 8,
+    "hi": 10,
+    "fits": true,
+    "f0": 0,
+    "n": 288,
+    "src": 49,
+    "clipFrames": 445,
+    "hitFrame": 180,
+    "level": -4,
+    "sound": -1
+   },
+   {
+    "slot": "join",
+    "clip": "join-a",
+    "beat0": 8,
+    "beats": 8,
+    "lo": 7,
+    "hi": 10,
+    "fits": true,
+    "f0": 288,
+    "n": 288,
+    "src": 16,
+    "clipFrames": 400,
+    "hitFrame": 504,
+    "level": -2,
+    "sound": 11
+   },
+   {
+    "slot": "steer",
+    "clip": "steer-f",
+    "beat0": 16,
+    "beats": 7,
+    "lo": 7,
+    "hi": 7,
+    "fits": true,
+    "f0": 576,
+    "n": 252,
+    "src": 71,
+    "clipFrames": 390,
+    "hitFrame": 756,
+    "level": -2.5,
+    "sound": 3
+   },
+   {
+    "slot": "together",
+    "clip": "together-b",
+    "beat0": 23,
+    "beats": 7,
+    "lo": 6,
+    "hi": 7,
+    "fits": true,
+    "f0": 828,
+    "n": 252,
+    "src": 12,
+    "clipFrames": 290,
+    "hitFrame": 936,
+    "level": -2,
+    "sound": 0
+   },
+   {
+    "slot": "trouble",
+    "clip": "trouble-b",
+    "beat0": 30,
+    "beats": 10,
+    "lo": 10,
+    "hi": 11,
+    "fits": true,
+    "f0": 1080,
+    "n": 360,
+    "src": 27,
+    "clipFrames": 456,
+    "hitFrame": 1188,
+    "level": -4,
+    "sound": 0.5
+   },
+   {
+    "slot": "tracks",
+    "clip": "tracks-c",
+    "beat0": 40,
+    "beats": 8,
+    "lo": 8,
+    "hi": 9,
+    "fits": true,
+    "f0": 1440,
+    "n": 288,
+    "src": 42,
+    "clipFrames": 360,
+    "hitFrame": 1548,
+    "level": -0.5,
+    "sound": 10
+   },
+   {
+    "slot": "finish",
+    "clip": "finish-d",
+    "beat0": 48,
+    "beats": 10,
+    "lo": 9,
+    "hi": 10,
+    "fits": true,
+    "f0": 1728,
+    "n": 360,
+    "src": 28,
+    "clipFrames": 448,
+    "hitFrame": 1908,
+    "level": -2,
+    "sound": 0.5
+   },
+   {
+    "slot": "where",
+    "clip": "where-a",
+    "beat0": 58,
+    "beats": 8,
+    "lo": 7,
+    "hi": 9,
+    "fits": true,
+    "f0": 2088,
+    "n": 288,
+    "src": 33,
+    "clipFrames": 357,
+    "hitFrame": 2268,
+    "level": -3,
+    "sound": 5.5
+   },
+   {
+    "slot": "end",
+    "clip": "end-a",
+    "beat0": 66,
+    "beats": 8,
+    "lo": 8,
+    "hi": 9,
+    "fits": true,
+    "f0": 2376,
+    "n": 288,
+    "src": 31,
+    "clipFrames": 345,
+    "hitFrame": 2628,
+    "level": -3,
+    "sound": 0
+   }
+  ],
+  "titles": [
+   {
+    "clip": "join-a",
+    "png": "clips/join-a/scan-play.png?v=my1j45gs",
+    "f0": 299,
+    "n": 111,
+    "hold": false
+   },
+   {
+    "clip": "steer-f",
+    "png": "clips/steer-f/tilt.png?v=my1r5e4q",
+    "f0": 591,
+    "n": 150,
+    "hold": false
+   },
+   {
+    "clip": "together-b",
+    "png": "clips/together-b/players.png?v=my0rhlng",
+    "f0": 852,
+    "n": 120,
+    "hold": false
+   },
+   {
+    "clip": "tracks-c",
+    "png": "clips/tracks-c/title.png?v=my0v0tly",
+    "f0": 1440,
+    "n": 252,
+    "hold": false
+   },
+   {
+    "clip": "where-a",
+    "png": "clips/where-a/web.png?v=my1blh6a",
+    "f0": 2094,
+    "n": 84,
+    "hold": false
+   },
+   {
+    "clip": "where-a",
+    "png": "clips/where-a/android-tv.png?v=my1blh6b",
+    "f0": 2178,
+    "n": 90,
+    "hold": false
+   },
+   {
+    "clip": "where-a",
+    "png": "clips/where-a/apple-tv.png?v=my1blh6b",
+    "f0": 2268,
+    "n": 108,
+    "hold": false
+   },
+   {
+    "clip": "end-a",
+    "png": "clips/end-a/wordmark.png?v=my0w39e5",
+    "f0": 2411,
+    "n": 253,
+    "hold": true
+   },
+   {
+    "clip": "end-a",
+    "png": "clips/end-a/url.png?v=my0w39eo",
+    "f0": 2429,
+    "n": 235,
+    "hold": true
+   }
+  ],
+  "mix": {
+   "music": 0,
+   "game": 0
+  },
+  "song": {
+   "id": "glitter-blast",
+   "gain": -1.1,
+   "parts": [
+    {
+     "at": 0,
+     "from": 105.76500000000001,
+     "len": 31.199999999999996,
+     "gain": 0,
+     "fadeIn": 0.35,
+     "fadeOut": 0.012
+    },
+    {
+     "at": 31.199999999999996,
+     "from": 160.96499999999997,
+     "len": 13.13500000000002,
+     "gain": 0,
+     "fadeIn": 0.012,
+     "fadeOut": 0.012
+    }
+   ]
+  }
+ }
+}

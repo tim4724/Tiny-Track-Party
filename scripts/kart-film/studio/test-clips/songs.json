@@ -1,0 +1,59 @@
+[
+ {
+  "id": "tick140",
+  "title": "Tick at 140",
+  "file": "scratch/studio/test-clips/tick140.wav",
+  "bpm": 140,
+  "beat0": 0.31,
+  "beatsPerBar": 4,
+  "gain": 0,
+  "character": "Bright and steady",
+  "why": "Only for tests.",
+  "lift": 14.024285714285714,
+  "calm": 0.31,
+  "ending": {
+   "from": 55.167142857142856,
+   "final": 60.31,
+   "end": 63.31
+  },
+  "credit": "made by test-clips/make.mjs"
+ },
+ {
+  "id": "tick128",
+  "title": "Tick at 128",
+  "file": "scratch/studio/test-clips/tick128.wav",
+  "bpm": 128,
+  "beat0": 0.31,
+  "beatsPerBar": 4,
+  "gain": 0,
+  "character": "Relaxed, a little cheeky",
+  "why": "Only for tests.",
+  "lift": 15.31,
+  "calm": 0.31,
+  "ending": {
+   "from": 60.31,
+   "final": 65.935,
+   "end": 68.935
+  },
+  "credit": "made by test-clips/make.mjs"
+ },
+ {
+  "id": "tick152",
+  "title": "Tick at 152",
+  "file": "scratch/studio/test-clips/tick152.wav",
+  "bpm": 152,
+  "beat0": 0.31,
+  "beatsPerBar": 4,
+  "gain": 0,
+  "character": "Fast and silly",
+  "why": "Only for tests.",
+  "lift": 12.941578947368422,
+  "calm": 0.31,
+  "ending": {
+   "from": 50.83631578947369,
+   "final": 55.573157894736845,
+   "end": 58.573157894736845
+  },
+  "credit": "made by test-clips/make.mjs"
+ }
+]

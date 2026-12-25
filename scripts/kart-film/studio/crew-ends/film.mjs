@@ -1,0 +1,83 @@
+// THE FILM CAMERA. Films moments of a real race with free cameras, true slow motion and motion blur.
+//   node scratch/kart/film.mjs <shots.mjs> [--only a,b] [--scale 1|2] [--sub 5] [--sheet] [--every n] [--lanes 3] [--draft: every shot at --sub] [--out dir: drafts go elsewhere than scratch/kart/out]
+// shots.mjs default-exports an array of shots:
+//   { id, track='tidepool', seed=597, at: race seconds the shot opens on, frames: count at 60 fps,
+//     speed: 1 | [[u,rate],...] (u = 0..1 through the shot; rate 1 = real time, .1 = slow motion; stepped at 1/240 s),
+//     cam: (C) => ({ eye:[x,y,z], at:[x,y,z], fov: vertical degrees, roll?: degrees, + turns the PICTURE clockwise; the empty corners are framed out }),   // runs IN THE PAGE, self-contained function
+//     hud: true  -> instead of cam: the game's own picture with its HUD (cells: 1|2|4), screenshotted, no blur
+//     fog: true|false (default true),
+//     fine: steps per 1/240 s inside the shot (default 1; 4 = smooth slow motion and unbroken blur; above 1 every blur sample moves the camera, however slow the race runs), sub: this shot's blur samples (default --sub),
+//     dusk: true -> the golden hour of the last lap (sun low, ahead of the cars on the back straight; Tidepool only),
+//     fx: 'plate' -> two passes: out/<id> WITHOUT the blast ball, its ring and the rocket's flame cone, and out/<id>-m with ball and cone solid
+//          (the difference of the two is their matte, occlusion included): the finish draws the fire,
+//     shutter: open share of the frame (default .5 = 180 degrees; up to 1 = more blur, for speed) }
+// C = { u (0..1), k (frame, fractional within the shutter), t (race seconds), T (seconds since the shot opened, film time),
+//       cars: {0:Mia red Bolt,1:Theo purple Rumble,2:Ava green Dash,3:Leo blue Carve,'ai-0'..'ai-3'}: { pos:[3], fwd:[3], up:[3], right:[3], spd, steer, position, item, monster, spin, totalS, lap },
+//       rel(car,[right,up,fwd]) -> world point in the car's frame, relY(car,[r,u,f]) -> the same with world up (steadier),
+//       mix(a,b,k), ease(k), smooth(id, sec) -> car pose averaged over +-sec (steadicam), groundY(x,z), V: {add,sub,mul,len,norm}, mem: {} per-shot scratch,
+//       rockets: [{ id, pos, fwd, right, up, s, lat }] in flight now (pos = the drawn body, ~.45 long; near cars it is approximate by a few cm),
+//       when(sec) -> { 0:car, ..., 'ai-0':car, rockets } at another race second (recorded from 1.5 s before the shot to 1.5 s after it) }
+// World units: a car is .88 long, .56 wide, ~.45 high; the road is a few units wide; y is up; right-handed.
+// Out: scratch/kart/out/<id>/00000.jpg.. (sRGB) and <id>.json: per frame the race second and each human's steer/brake/item/position, and
+//   px: where things are in the picture at mid shutter: {mia,theo,ava,leo,sun, nozzle,nose (first rocket), blast (dusk or fx only)}: [x, y, unit]
+//   x,y as shares of the frame (0,0 = top left, may lie outside), unit = height of one world unit there as a share of the frame height, 0 = behind the camera; blast has the race seconds since the hit as a 4th (a camera may set C.mem.hitFrom = race second: earlier hits are not reported)
+import fs from 'node:fs'; import path from 'node:path'; import {pathToFileURL} from 'node:url'; import {spawnSync} from 'node:child_process';
+import {serveApp,launchBrowser,displayURL,hideChrome,args} from '../../../scripts/lib/capture.mjs'; import {engine} from '../../kart/dusk/engine.mjs';
+const HZ=240,FPS=60,A=args(process.argv.slice(3)); const OUT=path.resolve(A.out||'scratch/studio/crew-ends/out'); fs.mkdirSync(OUT,{recursive:true});
+const shots=(await import(pathToFileURL(path.resolve(process.argv[2])))).default.filter(s=>!A.only||A.only.split(',').includes(s.id)).flatMap(s=>s.fx==='plate'?[{...s,fx:1},{...s,id:s.id+'-m',fx:2}]:[s]);
+const scale=Number(A.scale||1),SUBS=Number(A.sub||5),every=Number(A.every||1);
+const rate=(s,u)=>{const v=s.speed??1;if(typeof v==='number')return v;if(u<=v[0][0])return v[0][1];for(let i=1;i<v.length;i++)if(u<=v[i][0]){const [a,x]=v[i-1],[b,y]=v[i];return x+(y-x)*(u-a)/((b-a)||1)}return v.at(-1)[1]};
+// the race step each film frame opens on, and the open shutter's steps
+export function plan(s){const f=[],HZ=240*(s.fine||1),SUB=A.draft?SUBS:s.sub||SUBS,sh=Math.min(1,s.shutter||.5);let t=Math.round(s.at*240)*(s.fine||1);for(let i=0;i<s.frames;i++){const r=rate(s,i/Math.max(1,s.frames-1)),d=r*HZ/FPS;const n=s.hud?1:s.fine>1?SUB:Math.max(1,Math.min(SUB,Math.round(d*sh)));f.push(Array.from({length:n},(_,k)=>Math.round(t+k*d*sh/n)));t+=d}return f}
+export async function route(p){await p.route('**/display/NativeRaceFlow.js*',async r=>{const x=await r.fetch();let b=await x.text();
+ b=b.replace('export function benchField(','function __bench(')+`
+export function benchField(t,n,s){const f=__bench(t,n,s);if(n!==4)return f;const CAST=[1,3,0,2],COL=[0,4,2,3],st={};f.field.forEach(e=>st[e.carIndex]=e.stats);const free=[1,5,6,7];f.field.forEach(e=>{if(!e.ai){e.carIndex=CAST[e.peerIndex];e.stats=st[e.carIndex]||e.stats;e.colorIndex=COL[e.peerIndex];e.name=['Mia','Theo','Ava','Leo'][e.peerIndex]}else e.colorIndex=free.shift()??e.colorIndex});return f}`;
+ await r.fulfill({response:x,body:b})})}
+const SETUP=()=>{const scene=window.__scene,V={add:(a,b)=>a.map((x,i)=>x+b[i]),sub:(a,b)=>a.map((x,i)=>x-b[i]),mul:(a,k)=>a.map(x=>x*k),len:a=>Math.hypot(...a),norm:a=>{const l=Math.hypot(...a)||1;return a.map(x=>x/l)}};
+ const cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]],arr=o=>[o.x,o.y,o.z];let step=0;const {W:W0,F}=window.__win,idx=(T,s)=>{const i=s<T.W*F?Math.floor(s/F)-T.from:T.W-T.from+s-T.W*F;return T.r[Math.max(0,Math.min(T.r.length-1,i))]};
+ const read=()=>{const o={};for(const c of window.__engine.getSnapshot().cars){const fwd=arr(c.pose.forward),up=arr(c.pose.up);o[c.id]={pos:arr(c.pose.pos),fwd,up,right:cross(fwd,up),spd:c.spd,steer:c.steerInput,brake:c.brake,position:c.position,item:c.item,monster:c.monster,spin:c.spin,totalS:c.totalS,lap:c.lap}}const S=window.__sweep;if(S)o.rockets=(window.__engine.getSnapshot().rockets||[]).map(r=>{const n=S.length-1,x=((r.s%(n*.25))+n*.25)%(n*.25)/.25,i=Math.floor(x),f=x-i,A=S[i],B=S[Math.min(n,i+1)],m=k=>{const a=arr(A[k]),b=arr(B[k]);return a.map((v,j)=>v+(b[j]-v)*f)};const up=V.norm(m('up')),lat=m('lateral'),fwd=V.norm(m('tangent'));return{id:r.id,s:r.s,lat:r.lat,fwd,up,right:cross(fwd,up),pos:V.add(m('pos'),V.add(V.mul(lat,r.lat),V.mul(up,.34)))}});return o};
+ const go=(und,draw)=>new Promise((done,fail)=>{const t=setTimeout(()=>fail(new Error('no frame')),30000);scene.setUndrawn(und);scene.onAfterFrame=()=>{scene.onAfterFrame=null;clearTimeout(t);draw&&draw();done()};const f=step>=W0*F;scene.setFixedStep(1/240/(f?F:1));scene.start();scene.pauseAfterFrame();window.__pump(1000/240);step+=f?1:F});
+ let gl,acc,prog,res,W,H,src;const cv=document.createElement('canvas');
+ const gpu=()=>{const c=document.getElementById('scene-canvas');if(gl&&W===c.width&&H===c.height)return;W=cv.width=c.width;H=cv.height=c.height;gl=cv.getContext('webgl2',{preserveDrawingBuffer:true,antialias:false});gl.getExtension('EXT_color_buffer_float');gl.getExtension('EXT_float_blend');
+  const sh=f=>{const p=gl.createProgram();for(const [t,s] of [[gl.VERTEX_SHADER,'#version 300 es\nout vec2 v;void main(){v=vec2((gl_VertexID<<1)&2,gl_VertexID&2);gl_Position=vec4(v*2.-1.,0,1);}'],[gl.FRAGMENT_SHADER,'#version 300 es\nprecision highp float;in vec2 v;uniform sampler2D t;uniform float k;out vec4 o;'+f]]){const x=gl.createShader(t);gl.shaderSource(x,s);gl.compileShader(x);gl.attachShader(p,x)}gl.linkProgram(p);return p};
+  prog=sh('uniform vec4 w;void main(){vec2 q=(v-.5)*vec2(w.z,1.);q=vec2(q.x*w.x-q.y*w.y,q.x*w.y+q.y*w.x)*w.w;vec3 c=texture(t,q/vec2(w.z,1.)+.5).rgb;o=vec4(mix(c/12.92,pow((c+.055)/1.055,vec3(2.4)),step(.04045,c)),1);}');res=sh('void main(){vec3 c=texture(t,vec2(v.x,v.y)).rgb*k;o=vec4(mix(c*12.92,1.055*pow(c,vec3(1./2.4))-.055,step(.0031308,c)),1);}');
+  const tex=()=>{const x=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,x);for(const [a,b] of [[gl.TEXTURE_MIN_FILTER,gl.NEAREST],[gl.TEXTURE_MAG_FILTER,gl.NEAREST],[gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE],[gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE]])gl.texParameteri(gl.TEXTURE_2D,a,b);return x};
+  src=tex();for(const f of [gl.TEXTURE_MIN_FILTER,gl.TEXTURE_MAG_FILTER])gl.texParameteri(gl.TEXTURE_2D,f,gl.LINEAR);const at=tex();gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA32F,W,H,0,gl.RGBA,gl.FLOAT,null);acc={t:at,f:gl.createFramebuffer()};gl.bindFramebuffer(gl.FRAMEBUFFER,acc.f);gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.TEXTURE_2D,at,0);gl.bindVertexArray(gl.createVertexArray());gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,true);gl.viewport(0,0,W,H)};
+ let roll=0;const zoom=()=>{const a=Math.abs(roll)*Math.PI/180;return 1/(Math.cos(a)+Math.sin(a)*16/9)};
+ const add=first=>{gpu();gl.bindFramebuffer(gl.FRAMEBUFFER,acc.f);if(first){gl.clearColor(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT)}gl.useProgram(prog);gl.uniform4f(gl.getUniformLocation(prog,'w'),Math.cos(roll*Math.PI/180),Math.sin(roll*Math.PI/180),W/H,zoom());gl.bindTexture(gl.TEXTURE_2D,src);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,document.getElementById('scene-canvas'));gl.enable(gl.BLEND);gl.blendFunc(gl.ONE,gl.ONE);gl.drawArrays(gl.TRIANGLES,0,3);gl.disable(gl.BLEND)};
+ const out=async n=>{gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.useProgram(res);gl.bindTexture(gl.TEXTURE_2D,acc.t);gl.uniform1f(gl.getUniformLocation(res,'k'),1/n);gl.drawArrays(gl.TRIANGLES,0,3);const b=await new Promise(r=>cv.toBlob(r,'image/jpeg',.97));const u=new Uint8Array(await b.arrayBuffer());let s='';for(let i=0;i<u.length;i+=32768)s+=String.fromCharCode.apply(null,u.subarray(i,i+32768));return btoa(s)};
+ const mix=(a,b,k)=>Array.isArray(a)?a.map((x,i)=>x+(b[i]-x)*k):a+(b-a)*k,ease=k=>{k=Math.min(1,Math.max(0,k));return k*k*(3-2*k)},mem={};
+ const at=(c,o,up)=>V.add(c.pos,V.add(V.add(V.mul(c.right,o[0]),V.mul(up,o[1])),V.mul(c.fwd,o[2])));
+ window.__film={mem,step:()=>step,read,
+  track:null,
+  shoot:async(steps,ctx,camSrc,fog)=>{const cam=window.__cam||(window.__cam=(0,eval)('('+camSrc+')'));let i=0;const aim=s=>{ // set the camera from the pose this step will draw: poses are pre-recorded
+    const T=window.__film.track,cars=idx(T,s);const smooth=(id,sec)=>{const n=Math.round(sec*240)*F,o={pos:[0,0,0],fwd:[0,0,0],up:[0,0,0]};let w=0;for(let j=-n;j<=n;j+=4*F){const c=idx(T,s+j)[id],g=1-Math.abs(j)/(n+1);for(const q of ['pos','fwd','up'])o[q]=V.add(o[q],V.mul(c[q],g));w+=g}o.pos=V.mul(o.pos,1/w);o.fwd=V.norm(o.fwd);o.up=V.norm(o.up);o.right=V.norm(cross(o.fwd,o.up));return o};
+    const C={...ctx,k:ctx.k+i*ctx.sh/steps.length,u:Math.min(1,(ctx.k+i*ctx.sh/steps.length)/Math.max(1,ctx.n-1)),t:s/240/F,T:(ctx.k+i*ctx.sh/steps.length)/60,cars,rel:(c,o)=>at(c,o,c.up),relY:(c,o)=>at(c,o,[0,1,0]),mix,ease,smooth,groundY:(x,z)=>scene.display.groundY(x,z),V,mem,rockets:cars.rockets||[],when:t=>idx(T,Math.round(t*240*F))};
+    const q=cam(C);roll=q.roll||0;if(i<=(steps.length>>1)){const look=V.norm(V.sub(q.at,q.eye)),rt=V.norm(cross(look,[0,1,0])),uu=cross(rt,look),f=.5/Math.tan((q.fov||40)*Math.PI/360),ca=Math.cos(roll*Math.PI/180),sa=Math.sin(roll*Math.PI/180),pr=(w,dir)=>{const d=dir?w:V.sub(w,q.eye),z=d[0]*look[0]+d[1]*look[1]+d[2]*look[2];if(z<=.02)return[0,0,0];const x=(d[0]*rt[0]+d[1]*rt[1]+d[2]*rt[2])/z*f,y=(d[0]*uu[0]+d[1]*uu[1]+d[2]*uu[2])/z*f;return[.5+(x*ca+y*sa)*9/16,.5-(y*ca-x*sa),dir?0:f/z].map(n=>+n.toFixed(4))};window.__px=()=>{const o={};for(const [n,c] of [['mia',0],['theo',1],['ava',2],['leo',3]])o[n]=pr(cars[c].pos);o.sun=pr(V.norm([-.9,.47,.43]),1);const k=Object.values(window.__rk||{}).at(-1);if(k&&cars.rockets?.length){o.nozzle=pr(k[0]);o.nose=pr(V.add(k[0],V.mul(k[1],.6)))}const b=window.__blast;if(b&&C.t-b[3]>=(mem.hitFrom||0))o.blast=[...pr(b),+b[3].toFixed(3)];return o}}const fov=roll?Math.atan(Math.tan((q.fov||40)*Math.PI/360)/zoom())*360/Math.PI:q.fov||40,p=a=>({x:a[0],y:a[1],z:a[2]});scene.display.fog(fog!==false);scene.display.cellLook(0,p(q.eye),p(q.at),fov)};
+   // one frame drawn and thrown away first: billboards (the shock ring) face the camera of the frame before
+   if(!window.__warm&&steps[0]>1){window.__warm=1;while(step<steps[0]-2)await go(true);aim(steps[0]-1);window.__px=null;await go(false)}
+   window.__px=null;window.__rk=null;window.__blast=null;for(const s of steps){while(step<s-1)await go(true);aim(s);
+   if(step<s)await go(false,()=>add(i===0));else await new Promise(r=>{scene.display.repaint();add(i===0);r()});i++}
+  window.__pxs=[...(window.__pxs||[]),window.__px?.()];return out(i)},
+  plain:async s=>{while(step<s-1)await go(true);if(step<s)await go(false)}}};
+if(process.argv[1].endsWith('film.mjs')){const app=await serveApp(),b=await launchBrowser({fixedFrames:true});const jobs=[...shots].sort((a,c)=>c.frames-a.frames),t0=Date.now();
+try{await Promise.all(Array.from({length:Math.min(jobs.length,Number(A.lanes||3))},async()=>{for(let s;(s=jobs.shift());){const p=await b.page({viewport:{width:1920,height:1080},deviceScaleFactor:scale});try{const T0=Date.now();
+ await route(p);await engine(p,s);await p.goto(displayURL(app.port,{scenario:'racing',players:4,cells:s.cells||1,track:s.track||'tidepool',seed:s.seed??597,hud:s.hud?null:0,countdown:0,fixedstep:HZ,dpr:scale}));
+ await p.waitForFunction(()=>window.__scene?.sceneBuilt()&&window.__preview&&window.__scene.cars.size>=4,null,{timeout:90000,polling:150});await p.evaluate(()=>document.fonts.ready);await hideChrome(p);
+ const pl=plan(s),F=s.fine||1;const dir=path.join(OUT,s.id);fs.rmSync(dir,{recursive:true,force:true});fs.mkdirSync(dir,{recursive:true});
+ // the shot's window in 1/240 s, +-1.5 s round it; its fine steps start just ahead of the first frame
+ const lo=Math.max(0,Math.floor(pl[0][0]/F)-360),hi=Math.ceil(pl.at(-1).at(-1)/F)+361,W=Math.max(0,Math.floor(pl[0][0]/F)-8);
+ await p.evaluate(w=>{window.__win=w},{W,F});await p.evaluate(SETUP);
+ // the poses, from a twin session stepped apart from the scene
+ const {tel,ev}=await p.evaluate(async({lo,hi,W,F,track,seed,ix})=>{const N=await(await import('/display/nativeRuntime.js')).loadNativeRuntime();window.__sweep=JSON.parse(N.cwrap('ttp_track_sweep_json','string',['string','number'])(track,.25));
+  const S=await import('/display/NativeRaceSession.js'),R=await import('/display/NativeRaceFlow.js');let n=0;const ev=[],f=R.benchField(track,4,seed),e=new S.NativeRaceSession(f.field,{trackId:track},{bots:f.bots,seed,onRaceEvent:x=>ev.push({deal:0,t:n/240/F,...x})});e.startBare();const keep=window.__engine;window.__engine=e;const r=[];
+  while(n<hi*F){const k=n<W*F?F:1;n+=k;e.update(1000/240*k/F);if(n>lo*F)r.push(window.__film.read())}window.__engine=keep;e.dispose();const T=window.__film.track={from:lo+1,W,r};
+  return{ev:ev.filter(e=>e.t>lo/240),tel:ix.map(s=>{const i=s<W*F?Math.floor(s/F)-T.from:W-T.from+s-W*F,c=r[Math.max(0,Math.min(r.length-1,i))];return Object.fromEntries([0,1,2,3].map(k=>[k,{steer:c[k].steer,brake:c[k].brake,item:c[k].item,position:c[k].position}]))})}},{lo,hi,W,F,track:s.track||'tidepool',seed:s.seed??597,ix:pl.map(f=>f[0])});
+ fs.writeFileSync(dir+'.json',JSON.stringify({id:s.id,fps:FPS,frames:pl.map((f,i)=>({t:f[0]/HZ/F,...tel[i]})),events:ev}));
+ if(pl[0][0]>4)await p.evaluate(n=>window.__film.plain(n),pl[0][0]-2); // warm-up draw: sails, clouds and snow catch up with the undrawn race here, not across the first frame's blur
+ for(let i=0;i<pl.length;i+=every){if(s.hud){await p.evaluate(n=>window.__film.plain(n),pl[i][0]);await p.screenshot({path:path.join(dir,String(i).padStart(5,'0')+'.jpg'),quality:95})}
+  else{const d=await p.evaluate(([st,k,n,src,fog,sh])=>window.__film.shoot(st,{k,n,sh},src,fog),[pl[i],i,s.frames,s.cam.toString(),s.fog,Math.min(1,s.shutter||.5)]);fs.writeFileSync(path.join(dir,String(i).padStart(5,'0')+'.jpg'),Buffer.from(d,'base64'))}}
+ const px=await p.evaluate(()=>window.__pxs||[]);if(px.length===pl.length){const j=JSON.parse(fs.readFileSync(dir+'.json'));j.frames.forEach((f,i)=>f.px=px[i]);fs.writeFileSync(dir+'.json',JSON.stringify(j))}
+ console.log(s.id,s.frames+'f',((Date.now()-T0)/1000).toFixed(1)+'s');
+ }catch(e){console.log('FAIL',s.id,e.message.slice(0,500))}await p.context().close()}}))}finally{await b.close();app.close()}console.log('all',(Date.now()-t0)/1000);
+if(A.sheet)for(const s of shots){const d=path.join(OUT,s.id),n=fs.readdirSync(d).length;const k=Math.max(1,Math.floor(n/12));spawnSync('ffmpeg',['-v','error','-y','-pattern_type','glob','-i',d+'/*.jpg','-vf',`select='not(mod(n,${k}))',scale=480:-1,tile=4x3`,'-frames:v','1','-update','1',path.join(OUT,s.id+'-sheet.jpg')])}}

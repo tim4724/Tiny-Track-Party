@@ -1,0 +1,17 @@
+{
+ "id": "trouble-b",
+ "slot": "trouble",
+ "by": "Astra",
+ "seconds": 7.6,
+ "gain": -1.5,
+ "titles": [],
+ "name": "From eighth to second",
+ "what": "Leo is last, becomes a monster truck and ploughs through to second.",
+ "in": 0.5,
+ "want": 6,
+ "min": 5.6,
+ "max": 7,
+ "hit": 2.25,
+ "weak": "A second blue kart is on the road too.",
+ "source": "node scratch/studio/crew-trouble/film.mjs scratch/studio/crew-trouble/shots-b.mjs --only b1,b2,b3,b4 --scale 2 ; riptide seed 2521 from race second 5.5; then node scratch/studio/crew-trouble/build.mjs trouble-b. Sound: node scratch/studio/gamesound.mjs --track riptide --seed 2521 --at 5.5 --seconds 7.6 --seats 3 --out scratch/studio/clips/trouble-b/a.wav"
+}

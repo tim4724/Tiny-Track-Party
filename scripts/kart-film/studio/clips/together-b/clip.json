@@ -1,0 +1,23 @@
+{
+ "id": "together-b",
+ "slot": "together",
+ "name": "Four different decisions",
+ "what": "Four friends, each steering their own kart: Mia and Leo tap BRAKE and slide, Leo uses an item.",
+ "by": "Claude",
+ "seconds": 4.8333,
+ "in": 0.4,
+ "want": 4.3,
+ "min": 3.4,
+ "max": 4.4,
+ "hit": 2.0,
+ "gain": 0,
+ "titles": [
+  {
+   "png": "players.png",
+   "in": 0.2,
+   "out": 2.2
+  }
+ ],
+ "source": "scratch/studio/crew-room: node plates/src/race.mjs, tv.mjs tb --scale 2, phones.mjs, then farm.sh \"tb\" (blend.sh hd; \"uhd\" renders the room at 4K), assemble.py lays the plates into the TV and makes the frames between the keys. Helix 301 from 20.2 s; cut to the full picture at 2.67 s of the clip. Sound: node scratch/studio/gamesound.mjs --track helix --seed 301 --at 20.2000 --seconds 2.6667 --seats 0,1,2,3 then tvsound.py; node scratch/studio/gamesound.mjs --track helix --seed 301 --at 22.8667 --seconds 2.1667 --seats 0,1,2,3",
+ "weak": "Everything is small, so the taps are easy to miss."
+}

@@ -1,0 +1,17 @@
+{
+ "id": "finish-d",
+ "slot": "finish",
+ "name": "One rocket, one winner",
+ "what": "Leo leads; Ava's rocket spins him just before the arch and she wins.",
+ "by": "Astra and Claude",
+ "seconds": 7.4667,
+ "in": 0.7,
+ "want": 6.0,
+ "min": 5.2,
+ "max": 6.4,
+ "hit": 3.467,
+ "gain": -2.5,
+ "titles": [],
+ "source": "Tangle, race 14033, 110.5 to 115.1 s. Race shots: node scratch/kart/film.mjs scratch/studio/crew-fd/film.mjs --scale 2 --out scratch/studio/crew-fd/out/final, laid into parts by crew-fd/parts.sh. Board, TV and phones: crew-fd/plates/src/race.mjs, tv.mjs, phones.mjs. The room: crew-fd/blend.sh hd press fd (uhd = 4K), then crew-fd/assemble.py finish-d-press and finish-d-room. Joined by python3 scratch/studio/crew-fd/stage.py finish-d from scratch/studio/staged/parts (the room) and scratch/studio/parts: finish-d-game 0+108, finish-d-press 3+30, finish-d-game 138+142, finish-d-board 20+36, finish-d-room 0+132 (first frame + number). Sound: node scratch/studio/gamesound.mjs --track tangle --seed 14033 --at 110.5 --seats 2 --seconds 7.4667, through tvsound.py in the room, levels [(0, 8), (2.0, 8), (2.1, 0), (9, 0)] (second, dB), faded out from 4.6 to 5.3 s",
+ "weak": "Both karts are small as they cross the line."
+}

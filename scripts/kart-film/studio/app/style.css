@@ -1,0 +1,203 @@
+/* Layout only: colours, type and buttons come from the game's own theme.css (Pit Pass). */
+html { background: #f4f8ff; }
+body.pit-pass { margin: 0; font: 600 15px/1.35 var(--font-body); color: var(--ink); -webkit-text-size-adjust: 100%; }
+button, textarea, input { font: inherit; color: inherit; }
+h1, h2, h3, p { margin: 0; }
+h1 { white-space: nowrap; font-size: 20px; font-weight: 900; letter-spacing: -.02em; }
+h2 { font-size: 15px; font-weight: 900; }
+svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; display: block; }
+:focus-visible { outline: 3px solid var(--blue); outline-offset: 2px; }
+.pit-pass .btn, .pit-pass .icon-btn { border-radius: 12px; }
+.btn { font-size: 16px; padding: 11px 18px; white-space: nowrap; }
+.btn.small { font-size: 14px; padding: 9px 13px; font-weight: 900; }
+.icon-btn { width: 42px; height: 42px; flex: none; }
+.icon-btn:disabled { opacity: .35; }
+.btn[aria-pressed=true] { background: var(--ink); color: #fff; border-color: var(--ink); }
+
+header { display: flex; align-items: center; gap: 14px; padding: 10px 20px 0; max-width: 1760px; margin: auto; }
+.pit-pass .wordmark { background-image: url('assets/pit-pass/wordmark.svg'); width: 92px; flex: none; rotate: -3deg; }
+.history { display: flex; gap: 6px; margin-left: auto; }
+.cuts { min-width: 0; display: flex; gap: 6px; align-items: center; margin-left: 10px; }
+.cuts span { color: var(--ink-2); white-space: nowrap; }
+.about { margin-left: 6px; overflow: hidden; text-overflow: ellipsis; }
+
+/* On a computer everything fits the window. The list on the right has all the height beside the film. */
+@media (min-width: 1041px) {
+  body { display: flex; flex-direction: column; min-height: 100vh; }
+  header, main, .keys { width: 100%; box-sizing: border-box; }
+  .pit-pass header, .pit-pass .keys { margin: 0 auto; }
+}
+main { display: grid; gap: 10px 16px; padding: 10px 20px 0; max-width: 1760px; margin: 0 auto; flex: 1 1 0; min-height: 520px;
+  --film: min(calc((100vh - 442px) * 16 / 9), 52vw);
+  grid-template: "film panel" auto "part panel" 1fr "strip strip" auto "music sound" auto / var(--film) minmax(0, 1fr); }
+.film { grid-area: film; }
+.screen { position: relative; border-radius: 16px; overflow: hidden; background: var(--sky) center / cover; aspect-ratio: 16 / 9; cursor: pointer; }
+canvas { width: 100%; height: 100%; display: block; }
+canvas.blank { opacity: 0; }              /* until the first picture is drawn, the clip's poster behind it shows */
+.big { position: absolute; inset: 0; margin: auto; width: 84px; height: 84px; border: 0; border-radius: 50%; background: var(--ink); color: #fff; cursor: pointer; }
+.big svg { width: 44px; height: 44px; margin: auto; fill: currentColor; stroke-width: 1.5; }
+.played .big { display: none; }           /* only before the first play: a paused picture stays whole */
+#loading { position: absolute; left: 14px; bottom: 14px; padding: 6px 12px; border-radius: 10px; background: #fff; font-weight: 800; }
+.screen:fullscreen { border-radius: 0; background: #000; display: grid; place-items: center; }
+.screen:fullscreen canvas { object-fit: contain; }
+.transport { display: flex; align-items: center; gap: 10px; margin-top: 8px; }
+.transport output { font-weight: 900; font-variant-numeric: tabular-nums; min-width: 104px; }
+#play svg { fill: currentColor; }
+#full { margin-left: auto; }
+
+.strip { grid-area: strip; overflow-x: auto; scrollbar-width: none; margin-inline: -10px; padding-inline: 10px; }   /* room for the red marker at both ends */
+.rail { position: relative; width: max(100%, var(--parts, 9) * 114px); }
+.track { height: 20px; position: relative; cursor: pointer; touch-action: none; }
+.track::before { content: ''; position: absolute; inset: 7px 0; border-radius: 3px; background: var(--hairline); }
+#head { position: absolute; z-index: 2; top: 0; left: 0; width: 4px; margin-left: -2px; height: 100px; border-radius: 2px; background: var(--red); pointer-events: none; }
+#head::before { content: ''; position: absolute; left: -6px; top: 2px; width: 16px; height: 16px; border-radius: 50%; background: var(--red); }
+.slots { display: flex; gap: 6px; }
+.slot { position: relative; flex: 1 1 0; min-width: 104px; height: 80px; padding: 0; text-align: left; border: 3px solid transparent; border-radius: 12px; overflow: hidden; background: #fff; cursor: pointer; box-shadow: inset 0 0 0 1px var(--hairline); }
+.slot img { display: block; width: 100%; height: 36px; object-fit: cover; }
+.slot b, .slot small { display: block; padding: 0 7px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.slot b { font-weight: 900; font-size: 14px; line-height: 1.25; margin-top: 2px; }
+.slot small { font-size: 12.5px; color: var(--ink-2); line-height: 1.2; }
+.slot[aria-pressed=true] { border-color: var(--red); }
+.slot.out { flex: 0 0 104px; background: var(--surface-2); }
+.slot.out b { margin-top: 15px; color: var(--ink-3); }
+
+.panel { grid-area: panel; padding: 12px; border: 1px solid var(--hairline); border-radius: 16px; display: flex; flex-direction: column; gap: 8px; min-height: 0; }
+.head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 12px; }
+.panel h2 { font-size: 21px; letter-spacing: -.02em; line-height: 1.15; }
+.panel h2 small { font-size: 14px; font-weight: 800; letter-spacing: 0; color: var(--ink-2); margin-left: 4px; }
+.goal { color: var(--ink-2); }
+/* Picture above, text below, nothing cut off. The pictures are as large as they can be with every clip of the part in sight. */
+.list { flex: 1 1 0; min-height: 0; container-type: size; }
+.cards { --rows: 2; max-height: 100%; overflow-y: auto; scrollbar-width: thin; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.clip { padding: 5px; text-align: left; border: 3px solid var(--hairline); border-radius: 14px; background: #fff; cursor: pointer; display: flex; flex-direction: column; min-width: 0; }
+.clip:hover { background: var(--paper); }
+.clip[aria-pressed=true] { border-color: var(--red); }
+.shot { position: relative; aspect-ratio: 16 / 9; width: min(100%, max(130px, calc((100cqh / var(--rows) - var(--words, 146px)) * 16 / 9))); margin: 0 auto 6px; border-radius: 8px; overflow: hidden; background: var(--sky); flex: none; }
+.shot video { width: 100%; height: 100%; object-fit: cover; display: block; }
+.clip i { min-width: 22px; height: 22px; border-radius: 7px; background: #fff; font: 900 14px/22px var(--font-body); text-align: center; }
+.shot i { position: absolute; left: 5px; top: 5px; }
+.text { padding: 0 5px 3px; }
+.clip b { font-weight: 900; font-size: 16px; line-height: 1.2; margin-right: 2px; }
+.clip:not(.song) em { white-space: nowrap; }
+.clip em { font-style: normal; font-weight: 800; font-size: 13px; color: var(--ink-3); }
+.clip p { font-size: 14px; line-height: 1.25; margin-top: 2px; }
+.clip .weak { color: var(--ink-2); }
+.clip .weak b { font-size: inherit; margin: 0; }
+.cards.songs { grid-template-columns: minmax(0, 1fr); }
+.song { flex-direction: row; align-items: center; gap: 8px; padding: 6px 8px; }
+.song i { background: var(--surface-2); flex: none; }
+@container (max-width: 540px) { .cards { --words: 152px; } }
+/* Five clips: three beside each other. */
+@container (min-width: 560px) { .cards:has(> :nth-child(5)):not(.songs) { --words: 200px; grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+/* Seven clips: four beside each other. */
+@container (min-width: 520px) {
+  .cards:has(> :nth-child(7)):not(.songs) { --words: 205px; grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .cards:has(> :nth-child(7)):not(.songs) :is(.clip p, .clip b) { font-size: 13px; line-height: 1.2; }
+  .cards:has(> :nth-child(7)):not(.songs) .clip em { display: none; }
+  .cards:has(> :nth-child(7)):not(.songs) .shot { width: min(100%, max(96px, calc((100cqh / var(--rows) - var(--words)) * 16 / 9))); }
+}
+/* A low, wide list: everything beside each other. */
+@container (max-height: 480px) and (min-width: 600px) {
+  .cards, .cards:has(> :nth-child(5)):not(.songs), .cards:has(> :nth-child(7)):not(.songs) { --rows: 1; grid-template-columns: repeat(var(--n), minmax(0, 1fr)); }
+  .cards.songs { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+.part { grid-area: part; display: flex; flex-direction: column; gap: 8px; min-height: 0; }
+.part.away { visibility: hidden; }
+.tools { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: space-between; }
+.tools .btn { padding: 9px 11px; }
+.tools .len { font-weight: 900; min-width: 50px; text-align: center; font-variant-numeric: tabular-nums; }
+.pair { display: flex; align-items: center; }
+textarea { width: 100%; resize: none; border: 1px solid var(--hairline); border-radius: 12px; background: #fff; padding: 8px 11px; font-size: 16px; line-height: 1.3; }
+textarea::placeholder { color: var(--ink-3); }
+.part textarea { flex: 1 1 40px; min-height: 40px; max-height: 88px; }
+
+.music { grid-area: music; display: flex; align-items: center; gap: 10px; min-width: 0; height: 52px; padding: 0 13px; text-align: left; border: 3px solid var(--hairline); border-radius: 14px; background: #fff; cursor: pointer; }
+.music:hover { background: var(--paper); }
+.music[aria-pressed=true] { border-color: var(--red); }
+.music svg { flex: none; }
+.music b { font-weight: 900; font-size: 16px; white-space: nowrap; }
+.music span { flex: 1 1 0; color: var(--ink-2); font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.music span::first-letter { text-transform: uppercase; }
+.music em { font-style: normal; font-weight: 900; font-size: 14px; white-space: nowrap; }
+.sound { grid-area: sound; display: flex; gap: 16px; }
+.levels { flex: 1 1 0; display: grid; grid-template-columns: 1fr 1fr; gap: 16px; align-items: center; }
+.sound textarea { flex: 1 1 0; height: 52px; }
+.levels label { display: grid; grid-template-columns: 1fr auto; line-height: 1.2; }
+.levels output { font-variant-numeric: tabular-nums; color: var(--ink-2); }
+input[type=range] { grid-column: 1 / -1; width: 100%; height: 26px; margin: 0; appearance: none; background: none; cursor: pointer; }
+input[type=range]::-webkit-slider-runnable-track { height: 8px; border-radius: 4px; background: linear-gradient(90deg, var(--ink) var(--at), var(--hairline) var(--at)); }
+input[type=range]::-moz-range-track { height: 8px; border-radius: 4px; background: linear-gradient(90deg, var(--ink) var(--at), var(--hairline) var(--at)); }
+input[type=range]::-webkit-slider-thumb { appearance: none; width: 22px; height: 22px; margin-top: -7px; border-radius: 50%; background: var(--ink); border: 0; }
+input[type=range]::-moz-range-thumb { width: 22px; height: 22px; border-radius: 50%; background: var(--ink); border: 0; }
+.keys { padding: 8px 20px 12px; color: var(--ink-3); font-size: 13px; max-width: 1760px; margin: auto; }
+.keys b { color: var(--ink-2); font-weight: 800; margin-right: 6px; }
+
+dialog { border: 1px solid var(--hairline); border-radius: 20px; padding: 22px; width: min(760px, calc(100vw - 24px)); color: var(--ink); background: #fff; }
+dialog::backdrop { background: rgb(220 237 255 / .85); }
+dialog h2 { font-size: 22px; margin-bottom: 8px; }
+dialog video { width: 100%; max-height: 60vh; border-radius: 12px; display: block; margin: 12px 0; }
+dialog a.btn { display: inline-block; text-decoration: none; margin-bottom: 10px; }
+dialog textarea { height: 300px; margin: 10px 0; font-size: 14px; }
+dialog p + code, dialog code + p { margin-top: 8px; }
+dialog code { display: block; overflow-wrap: anywhere; font-size: 13px; }
+dialog .row { display: flex; gap: 8px; align-items: center; margin-top: 12px; }
+#sheet-close { margin-top: 12px; }
+#sheet-body:has(.row) + #sheet-close { position: absolute; right: 22px; bottom: 22px; }
+progress { width: 100%; height: 14px; appearance: none; border: 0; border-radius: 7px; overflow: hidden; background: var(--surface-2); margin: 12px 0 4px; }
+progress::-webkit-progress-bar { background: var(--surface-2); }
+progress::-webkit-progress-value { background: var(--ink); }
+progress::-moz-progress-bar { background: var(--ink); }
+
+/* Room for all the names. */
+@media (max-width: 1300px) {
+  .slot { min-width: 116px; }
+  .slot.out { flex-basis: 116px; }
+  .rail { width: max(100%, var(--parts, 9) * 122px); }
+  .slot b { font-size: 13px; letter-spacing: -.02em; }
+  header .btn:not(.small) { font-size: 15px; padding: 11px 13px; }
+  .cuts .about { white-space: normal; font-size: 13px; line-height: 1.2; }
+}
+@media (max-width: 1240px) and (min-width: 1041px) {
+  main { --film: min(calc((100vh - 442px) * 16 / 9), 44vw); }
+}
+@media (max-height: 820px) and (min-width: 1041px) {
+  .clip p { font-size: 14px; }
+  .clip .weak, .clip.song p { -webkit-line-clamp: 1; }
+  .song[aria-pressed=false] .weak { display: none; }
+}
+
+/* Not wide enough for film and clips side by side: one column, the film stays in sight. */
+@media (max-width: 1040px) {
+  header { flex-wrap: wrap; padding: 10px 14px 0; gap: 8px 10px; }
+  .cuts { order: 5; width: 100%; margin: 0; flex-wrap: wrap; }
+  main { grid-template: "film" auto "strip" auto "music" auto "panel" auto "part" auto "sound" auto / minmax(0, 1fr); padding: 0 14px; gap: 10px; height: auto; }
+  .film { position: sticky; top: 0; z-index: 5; background: var(--paper); padding: 8px 0; margin: 0 -14px; padding-inline: 14px; }
+  .strip { margin-inline: -14px; padding-inline: 14px; }
+  .list { flex: none; container-type: normal; }
+  .cards { max-height: none; }
+  .shot { width: 100%; }
+  .part.away { display: none; }
+  .sound { flex-direction: column; }
+  .sound textarea { flex: none; height: 76px; }
+  .about:not(.changed) { display: none; }
+  .about.changed { margin: 0; white-space: normal; }
+  .keys { padding-inline: 14px; }
+  .keys span { display: none; }
+}
+@media (max-width: 600px) {
+  .pit-pass .wordmark { width: 64px; }
+  h1 { display: none; }
+  .btn { font-size: 15px; padding: 11px 13px; min-height: 44px; }
+  .screen { border-radius: 12px; }
+  .big { width: 64px; height: 64px; }
+  .clip p { font-size: 13.5px; }
+  .tools { justify-content: flex-start; }
+  .tools .btn { min-width: 44px; min-height: 44px; }
+}
+/* A phone held sideways: the film stays in sight on the left, everything else scrolls beside it. */
+@media (max-width: 1040px) and (min-aspect-ratio: 1/1) {
+  main { grid-template: "film strip" auto "film music" auto "film panel" auto "film part" auto "film sound" 1fr / 46vw minmax(0, 1fr); }
+  .film { align-self: start; margin-right: 0; padding-right: 0; }
+  .strip { margin-left: -10px; padding-left: 10px; }
+}

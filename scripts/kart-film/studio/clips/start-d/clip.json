@@ -1,0 +1,17 @@
+{
+ "id": "start-d",
+ "slot": "start",
+ "name": "The banana trap",
+ "what": "Mia drops a banana; Ava slips on it, and Theo and Leo drive past.",
+ "by": "Astra",
+ "seconds": 7.4167,
+ "in": 0.8,
+ "want": 4.8,
+ "min": 4.3,
+ "max": 6.2,
+ "hit": 3.817,
+ "gain": 2,
+ "titles": [],
+ "source": "node scratch/studio/crew-ends/film.mjs scratch/studio/astra/fix/start-d.mjs --scale 2 --out scratch/studio/crew-slip/full (ribbon, seed 63018, from 111.65), then node scratch/studio/crew-slip/build.mjs; sound: gamesound.mjs --track ribbon --seed 63018 --at 111.65 --seconds 7.4167 --seats 0,2",
+ "weak": "You do not see where Mia got the banana."
+}

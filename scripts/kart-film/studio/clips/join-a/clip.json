@@ -1,0 +1,23 @@
+{
+ "id": "join-a",
+ "slot": "join",
+ "name": "Mia joins",
+ "what": "Mia scans the code, taps Join race, and her red kart is in the lobby.",
+ "by": "Claude",
+ "seconds": 6.6667,
+ "in": 0.35,
+ "want": 4.7,
+ "min": 4.2,
+ "max": 6.0,
+ "hit": 3.867,
+ "gain": 11,
+ "titles": [
+  {
+   "png": "scan-play.png",
+   "in": 0.1,
+   "out": 1.95
+  }
+ ],
+ "source": "node scratch/studio/crew-join/plates/src/lobby.mjs join-a; node scratch/studio/crew-join/plates/src/phones.mjs join-a; blender ... shots.py -- wall finder; python3 scratch/studio/crew-join/plates/src/viewfinder.py join-a; scratch/studio/lock.sh blender blender -b --factory-startup --python-exit-code 1 -P scratch/studio/crew-join/room/shots.py -- wall uhd join-a + hands uhd join-a; python3 scratch/studio/crew-join/comp.py join-a --size 3840; python3 scratch/studio/crew-join/deliver.py join-a. Lobby on Riptide, attract race second 26. Sound: node scratch/studio/gamesound.mjs --seconds 6.6667 --cues join@3.8667, then python3 scratch/studio/tvsound.py",
+ "weak": "Her thumb hides half of the button."
+}

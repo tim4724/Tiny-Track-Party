@@ -1,0 +1,23 @@
+{
+ "gain": 10,
+ "id": "tracks-c",
+ "slot": "tracks",
+ "name": "A tour of the worlds",
+ "what": "Five worlds behind Mia: hills, canyon, snow, beach and playroom.",
+ "by": "Claude",
+ "in": 0.6,
+ "want": 4.8,
+ "min": 4.4,
+ "max": 5.4,
+ "hit": 2.5,
+ "titles": [
+  {
+   "png": "title.png",
+   "in": 0,
+   "out": 4.3
+  }
+ ],
+ "source": "node scratch/kart/film.mjs scratch/studio/crew-worlds/tc.mjs --scale 2, shots c-hills (Ribbon race 2854, from 22.45 s), c-canyon (Gulch 9.6), c-snow (Avalanche 14.85), c-beach (Riptide 12.217), c-toys (Gauntlet 20.9), the others race 42; cuts at 1.55, 2.50, 3.45 and 4.40 s of the clip. Sound: node scratch/studio/gamesound.mjs --track ribbon --seed 2854 --at 22.45 --seconds 1.55 --seats 0 ; node scratch/studio/gamesound.mjs --track gulch --seed 42 --at 9.6 --seconds 0.95 --seats 0 ; node scratch/studio/gamesound.mjs --track avalanche --seed 42 --at 14.85 --seconds 0.95 --seats 0 ; node scratch/studio/gamesound.mjs --track riptide --seed 42 --at 12.2167 --seconds 0.95 --seats 0 ; node scratch/studio/gamesound.mjs --track gauntlet --seed 42 --at 20.9 --seconds 1.6 --seats 0",
+ "weak": "The quickest cuts, and Mia mostly drives alone.",
+ "seconds": 6
+}

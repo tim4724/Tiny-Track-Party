@@ -1,0 +1,23 @@
+{
+ "id": "steer-f",
+ "slot": "steer",
+ "name": "Through the traffic",
+ "what": "Mia weaves through the traffic, right, left, right, left, and climbs from 4th to 2nd.",
+ "by": "Claude",
+ "seconds": 6.5,
+ "in": 1.225,
+ "want": 4.225,
+ "min": 4.1,
+ "max": 4.5,
+ "hit": 4.183,
+ "gain": 3,
+ "titles": [
+  {
+   "png": "tilt.png",
+   "in": 0.2,
+   "out": 2.7
+  }
+ ],
+ "source": "node scratch/studio/crew-steer-f/plates/src/race.mjs steer-f; node scratch/studio/crew-steer-f/plates/src/phones.mjs steer-f; scratch/studio/lock.sh blender blender -b --factory-startup --python-exit-code 1 -P scratch/studio/crew-steer-f/room/shots.py -- wall final steer-f + hands final steer-f; python3 scratch/studio/crew-steer-f/comp.py steer-f; python3 scratch/studio/crew-steer-f/deliver.py steer-f. Gulch 229, race second 2.0 on, Mia. Sound: node scratch/studio/gamesound.mjs --seconds 6.5000 --track gulch --seed 229 --at 2.0 --seats 0, then python3 scratch/studio/tvsound.py",
+ "weak": "Her right wheels touch the sand twice."
+}

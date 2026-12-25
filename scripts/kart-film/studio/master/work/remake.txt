@@ -1,0 +1,8 @@
+start-d, trouble-b, end-a in 4K, from the repo root:
+  node scratch/studio/crew-ends/film.mjs scratch/studio/astra/fix/start-d.mjs --scale 2 --out scratch/studio/crew-slip/full      (already there)
+  node scratch/studio/crew-trouble/film.mjs scratch/studio/crew-trouble/shots-b.mjs --lanes 2 --scale 2 --out scratch/studio/master/work/trouble-b/frames
+  node scratch/studio/crew-ends/film.mjs scratch/studio/crew-ends/end-a.mjs --scale 2 --out scratch/studio/master/work/end-a/frames
+  python3 scratch/studio/master/work/trouble-b/state.py <b1|b2|b3|b4> scratch/studio/master/work/trouble-b/frames/<shot>
+  node scratch/studio/master/work/build-game.mjs ; python3 scratch/studio/master/work/check-game.py <clip>
+Riptide's flags and bunting load in one of two flutter phases, at random per page load. Everything else is an exact replay.
+state.py: worst block over 8 (b2, b4) or over 14 (b1) means the wrong phase: film that shot again (--only b1). b3 shows no flags.
