@@ -1448,11 +1448,11 @@ def real_rally(c):
 # over it. No tail may read as a face: a pair of round things over a third does.
 
 def gt(c):
-    """GT coupe: long hood with a scoop (the only one on the grid), a fastback glasshouse with a rear window over a short deck, rear wing, twin exhausts, splitter."""
+    """GT coupe, its hood and wing white whatever the paint: long hood with a scoop (the only one on the grid), a fastback glasshouse with a rear window over a short deck, rear wing, twin exhausts, splitter."""
     c.wheel(True, 0.27, 0.21, 0.13, 0.14, 'minilite')
     c.wheel(False, -0.25, 0.21, 0.13, 0.14, 'minilite')
-    c.loft('body', [(-0.4, 0.16, 0.13, 0.27), (0.14, 0.16, 0.13, 0.27),
-                    (0.42, 0.15, 0.13, 0.23)])
+    c.paint_faces(c.loft('body', [(-0.4, 0.16, 0.13, 0.27), (0.14, 0.16, 0.13, 0.27),
+                                  (0.42, 0.15, 0.13, 0.23)]), (0, 0, 1), WHITE, y=(0.15, 0.41))
     # The rear window is pitched steeper than the deck behind it: windows()
     # paints a face only within 60 degrees of its direction, and the old
     # one-piece fastback slope missed that, so the GT had no back window.
@@ -1461,14 +1461,14 @@ def gt(c):
     c.loft('deck', [(-0.24, 0.14, 0.27, 0.32), (-0.34, 0.14, 0.27, 0.3)], bev=0)
     scoop = c.loft('scoop', [(0.18, 0.05, 0.25, 0.27), (0.34, 0.05, 0.23, 0.31)], SLATE, 0.009)
     c.paint_faces(scoop, DIRS['y+'], TYRE)
-    c.wing(-0.42, -0.34, 0.36)
+    c._set_uv(c.wing(-0.42, -0.34, 0.36), WHITE)
     c.pair(c.box, 'tip', 0.15, 0.186, (0, -0.429, 0.352), (0, -0.332, 0.4), PAINT['gold'], 0.009)
+    bands = [(0.031, 0.039), (0.082, 0.014)]
+    wing_stripes(c, -0.38, 0.375, 0, [(x, w, 0, TYRE) for x, w in bands])
     with c.prints():
-        bands = [(0.031, 0.039, 0, WHITE), (0.082, 0.014, 0, WHITE)]
-        wing_stripes(c, -0.38, 0.375, 0, bands)
-        for x, w, _, color in bands:
+        for x, w in bands:
             marking(c, 'roofStripe', [(x, -0.115, 0.402), (x + w, -0.115, 0.402),
-                                      (x + w, 0.017, 0.402), (x, 0.017, 0.402)], color)
+                                      (x + w, 0.017, 0.402), (x, 0.017, 0.402)], WHITE)
         # A single painted flash on the sloping rear glass.
         points = [(-0.109, -0.221), (-0.064, -0.221), (0.003, -0.135), (-0.042, -0.135)]
         flash = marking(c, 'flash', [(x, y, 0.403 + (y + 0.12) * 2 / 3) for x, y in points], (0, 5))
@@ -1497,17 +1497,18 @@ def gt(c):
 
 
 def lemans(c):
-    """Group C prototype: low canopy, snorkel, a pitched wing on raked struts and lightning flashes."""
+    """Group C prototype, its canopy and wing bare carbon: low canopy, snorkel, a pitched wing on raked struts and lightning flashes."""
     c.wheel(True, 0.27, 0.21, 0.125, 0.13, 'moon')
     c.wheel(False, -0.25, 0.21, 0.125, 0.13, 'moon')
     c.loft('body', [(0.4375, 0.12, 0.1, 0.15), (0.3, 0.16, 0.1, 0.22), (-0.42, 0.16, 0.1, 0.25)])
     can = c.loft('canopy', [(0.16, 0.1, 0.2, 0.26), (0.06, 0.1, 0.2, 0.35), (-0.08, 0.1, 0.2, 0.35),
                             (-0.16, 0.1, 0.2, 0.28)])
+    c._set_uv(can, TYRE)
     c.windows(can, ('y+', 'x+', 'x-'))
     c.box('snorkel', (-0.04, -0.3, 0.22), (0.04, -0.12, 0.33), SLATE)
     # The wing pitched nose-down like a real one, on struts raked back from
     # the deck ahead of it — they meet the wing at an angle, not as posts.
-    c.box('wing', (-0.19, -0.44, 0.355), (0.19, -0.36, 0.385), bev=0.01, tilt=-12)
+    c.box('wing', (-0.19, -0.44, 0.355), (0.19, -0.36, 0.385), TYRE, 0.01, tilt=-12)
     c.pair(c.box, 'fin', 0.177, 0.197, (0, -0.448, 0.336), (0, -0.352, 0.404), TYRE, 0, tilt=-12)
     for sx in (-0.12, 0.12):
         c.strut(f'strut{sx:+.2f}', (sx, -0.28, 0.23), (sx, -0.41, 0.365))
@@ -1523,8 +1524,7 @@ def lemans(c):
     for x in (-0.085, 0.085):
         disc(c, 'exhaust', x, -0.41, 0.14, 0.026, 0.04, LIGHTSLATE, 6)
         disc(c, 'bore', x, -0.452, 0.14, 0.016, 0, TYRE, 6)
-    with c.prints():
-        wing_stripes(c, -0.4, 0.37, -12, [(-0.069, 0.052, 0.85, WHITE), (-0.017, 0.084, 0.85, PAINT['gold'])])
+    wing_stripes(c, -0.4, 0.37, -12, [(-0.069, 0.052, 0.85, WHITE), (-0.017, 0.084, 0.85, PAINT['gold'])])
     c.box('fascia', (-0.152, -0.428, 0.149), (0.152, -0.407, 0.22), TYRE, 0.009)
     c.pair(c.box, 'tail', 0.061, 0.132, (0, -0.436, 0.17), (0, -0.425, 0.2), LAMP, 0)
     bolt = [(-0.006, 0.244), (0.036, 0.244), (0.005, 0.204), (0.033, 0.204),
@@ -1536,12 +1536,13 @@ def lemans(c):
 
 
 def stock(c):
-    """Fastback stocker in muscle dress: twin white stripes the length of the hood and over the roof, louvres down the sail, quad lamps, chrome bumpers, door numbers, side pipes, no scoop."""
+    """Fastback stocker in muscle dress: a black hood and roof under twin white stripes, louvres down the sail, quad lamps, chrome bumpers, door numbers, side pipes, no scoop."""
     c.wheel(True, 0.26, 0.21, 0.13, 0.14, 'mag')
     c.wheel(False, -0.26, 0.21, 0.13, 0.14, 'mag')
-    c.loft('body', [(-0.42, 0.16, 0.13, 0.28), (0.26, 0.16, 0.13, 0.28),
-                    (0.4, 0.15, 0.13, 0.2)])
-    c.windows(c.loft('cabin', [(0.08, 0.14, 0.28, 0.3), (-0.02, 0.14, 0.28, 0.4), (-0.2, 0.14, 0.28, 0.4)]))
+    c.paint_faces(c.loft('body', [(-0.42, 0.16, 0.13, 0.28), (0.07, 0.16, 0.13, 0.28), (0.26, 0.16, 0.13, 0.28),
+                                  (0.4, 0.15, 0.13, 0.2)]), (0, 0, 1), TYRE, y=(0.08, 0.41))
+    cabin = c.windows(c.loft('cabin', [(0.08, 0.14, 0.28, 0.3), (-0.02, 0.14, 0.28, 0.4), (-0.2, 0.14, 0.28, 0.4)]))
+    c.paint_faces(cabin, (0, 0, 1), TYRE, z=(0.39, 0.41))
     c.loft('sail', [(-0.2, 0.14, 0.28, 0.4), (-0.42, 0.14, 0.28, 0.3)])
     louvres(c, -0.2, 0.4, -0.42, 0.3)
     c.plate('spoiler', (-0.17, -0.44, 0.3), (0.17, -0.4, 0.35))
@@ -1553,13 +1554,12 @@ def stock(c):
         for offset in (-0.077, -0.005):
             doors(c, 0.164, [(offset + 0.009 * x + 0.002 * z, 0.174 + 0.009 * z) for x, z in three], TYRE)
     c.pair(c.bar, 'pipe', 0.15, 0.2, (0, -0.108, 0.13), (0, 0.108, 0.16))
-    with c.prints():
-        # Painted stripes meet at the hood crease and follow the slope down to the grille.
-        for x in (-0.06, 0.02):
-            for y0, z0, y1, z1 in ((-0.18, 0.402, -0.04, 0.402), (0.08, 0.282, 0.26, 0.282),
-                                   (0.26, 0.282, 0.39, 0.208)):
-                marking(c, 'stripe', [(x, y0, z0), (x + 0.04, y0, z0),
-                                      (x + 0.04, y1, z1), (x, y1, z1)], WHITE)
+    # Stripes on the black meet at the hood crease and follow the slope down to the grille.
+    for x in (-0.06, 0.02):
+        for y0, z0, y1, z1 in ((-0.18, 0.402, -0.04, 0.402), (0.08, 0.282, 0.26, 0.282),
+                               (0.26, 0.282, 0.39, 0.208)):
+            marking(c, 'stripe', [(x, y0, z0), (x + 0.04, y0, z0),
+                                  (x + 0.04, y1, z1), (x, y1, z1)], WHITE)
     c.grille(0.4, 0.15, 0.203, 0.14)
     c.lamps(0.4, 0.16, 0.04, 0.08, 0.04)
     c.lamps(0.4, 0.16, 0.095, 0.135, 0.04)
@@ -1575,11 +1575,12 @@ def stock(c):
 
 
 def jeep(c):
-    """Open 4x4: tall tub, flat hood and upright screen, a roll hoop and a spare on the tail."""
+    """Open 4x4 with a gold star on its slate hood: tall tub, flat hood and upright screen, a roll hoop and a spare on the tail."""
     c.wheel(True, 0.27, 0.21, 0.14, 0.15, 'cross')
     c.wheel(False, -0.25, 0.21, 0.14, 0.15, 'cross')
     c.box('tub', (-0.16, -0.4, 0.14), (0.16, 0.12, 0.32))
-    c.paint_faces(c.box('hood', (-0.14, 0.12, 0.14), (0.14, 0.42, 0.3)), (0, 1, 0), SLATE)
+    hood = c.paint_faces(c.box('hood', (-0.14, 0.12, 0.14), (0.14, 0.42, 0.3)), (0, 1, 0), SLATE)
+    c.paint_faces(hood, (0, 0, 1), SLATE)
     screen = c.box('screen', (-0.14, 0.084, 0.305), (0.14, 0.11, 0.42), SLATE, 0)
     c.paint_faces(screen, DIRS['y-'], GLASS)
     marking(c, 'windshield', [(-0.126, 0.112, 0.409), (0.126, 0.112, 0.409),
@@ -1601,6 +1602,7 @@ def jeep(c):
         r = 0.068 if i % 2 == 0 else 0.033
         star.append((r * math.sin(a), 0.275 + r * math.cos(a)))
     relief(c, 'star', -0.456, star, 0.009, PAINT['gold'])
+    marking(c, 'hoodStar', [(x * 1.25, 0.265 + (z - 0.275) * 1.25, 0.302) for x, z in reversed(star)], PAINT['gold'])
     with c.prints():
         doors(c, 0.162, [(x, z - 0.045) for x, z in reversed(star)], PAINT['gold'])
     c.pair(c.box, 'step', 0.15, 0.192, (0, -0.111, 0.139), (0, 0.111, 0.168), TYRE, 0)
@@ -1723,7 +1725,7 @@ def buggy(c):
 
 
 def hotrod(c):
-    """A hot rod pickup on fat whitewalls, a big flame across the tailgate, the V8 standing in the bed under a gold scoop, and a chrome stack either side of the chopped cab."""
+    """A hot rod pickup with a tan top and wooden rails on its bed, on fat whitewalls, a big flame across the tailgate, the V8 standing in the bed under a gold scoop, and a chrome stack either side of the chopped cab."""
     c.wheel(True, 0.29, 0.215, 0.115, 0.12, 'whitewall')
     c.wheel(False, -0.23, 0.2, 0.152, 0.165, 'whitewall')
     # The bed's thick sides swallow the inner faces of the rear tyres, also when the body leans.
@@ -1732,6 +1734,8 @@ def hotrod(c):
     c.box('gate', (-0.168, -0.435, 0.135), (0.168, -0.397, 0.322), bev=0.014)
     cab = c.loft('cab', [(0.105, 0.132, 0.305, 0.315), (0.055, 0.132, 0.305, 0.418), (-0.06, 0.132, 0.305, 0.418)])
     c.windows(cab, ('y+', 'x+', 'x-'))
+    c.paint_faces(cab, (0, 0, 1), LEATHER, z=(0.4, 0.42))
+    c.pair(c.box, 'plank', 0.108, 0.158, (0, -0.392, 0.312), (0, -0.14, 0.342), LEATHER, 0.006)
     marking(c, 'rearWindow', [(-0.1, -0.0645, 0.325), (0.1, -0.0645, 0.325), (0.09, -0.0645, 0.39), (-0.09, -0.0645, 0.39)], WINDOW)
     # the V8
     c.box('block', (-0.05, -0.33, 0.2), (0.05, -0.12, 0.3), SLATE, 0)
@@ -1761,7 +1765,7 @@ def hotrod(c):
 
 
 def rally(c):
-    """An expedition 4x4, tall and square, a loaded rack on its roof, and on its flat tail a snowy peak with the sun behind."""
+    """An expedition 4x4, tall and square, a loaded rack on its white roof, and on its flat tail a snowy peak with the sun behind."""
     c.wheel(True, 0.27, 0.21, 0.14, 0.14, 'steel')
     c.wheel(False, -0.25, 0.21, 0.14, 0.14, 'steel')
     c.loft('body', [(-0.41, 0.16, 0.14, 0.29), (0.2, 0.16, 0.14, 0.29), (0.41, 0.15, 0.14, 0.265)])
@@ -1772,7 +1776,7 @@ def rally(c):
     for s in (-1, 1):
         for y0, y1, y2 in ((0.05, 0.155, 0.115), (-0.15, 0.02, 0.02), (-0.37, -0.18, -0.18)):
             marking(c, 'window', [(s * 0.1405, y, z) for y, z in ((y0, 0.302), (y1, 0.302), (y2, 0.368), (y0, 0.368))[::s]], WINDOW)
-    c.box('roof', (-0.148, -0.41, 0.378), (0.148, 0.14, 0.4), 'paint', 0.008)
+    c.box('roof', (-0.148, -0.41, 0.378), (0.148, 0.14, 0.4), WHITE, 0.008)
     # the rack
     for s in (-1, 1):
         c.box('rail', (s * 0.112 - 0.01, -0.3, 0.398), (s * 0.112 + 0.01, 0.07, 0.422), SLATE, 0)
@@ -1904,11 +1908,12 @@ def hatchback(c):
 
 
 def vintage(c):
-    """Vintage grand prix car: a cigar on wire wheels, its tail drawn to a point behind a tan headrest, the number large on top of it, a strap over the hood and one long chrome pipe."""
+    """Vintage grand prix car, its hood bare metal: a cigar on wire wheels, its tail drawn to a point behind a tan headrest, the number large on top of it, a strap over the hood and one long chrome pipe."""
     c.wheel(True, 0.285, 0.225, 0.135, 0.09, 'wire')
     c.wheel(False, -0.24, 0.22, 0.145, 0.11, 'wire')
-    hull(c, 'body', [(0.4, 0.085, 0.12, 0.27, 0.035), (0.14, 0.11, 0.1, 0.295, 0.04), (-0.06, 0.125, 0.1, 0.29, 0.04), (-0.2, 0.12, 0.1, 0.29, 0.045),
+    body = hull(c, 'body', [(0.4, 0.085, 0.12, 0.27, 0.035), (0.14, 0.11, 0.1, 0.295, 0.04), (-0.06, 0.125, 0.1, 0.29, 0.04), (-0.2, 0.12, 0.1, 0.29, 0.045),
                      (-0.36, 0.07, 0.13, 0.245, 0.03), (-0.45, 0.02, 0.165, 0.2, 0.01)])
+    c._set_uv(body, LIGHTSLATE, {p.index for p in body.data.polygons if p.center.y > 0.15})
     # the grille, a tall chrome shell
     hull(c, 'shell', [(0.425, 0.08, 0.11, 0.275, 0.035), (0.39, 0.09, 0.11, 0.283, 0.035)], LIGHTSLATE, 0.006)
     marking(c, 'grille', [(0.06, 0.4265, 0.13), (-0.06, 0.4265, 0.13), (-0.06, 0.4265, 0.235), (-0.04, 0.4265, 0.257), (0.04, 0.4265, 0.257), (0.06, 0.4265, 0.235)], TYRE)
@@ -2045,6 +2050,8 @@ def formula(c):
 #   Blaze  between Bolt and Rumble    hot rod pickup                    purple
 #   Grit   between Carve and Rumble   loaded 4x4                        blue
 # Exported into public/assets/toycar/ by gen-concept-cars.py --roster.
+# A player picks the paint, and all eight can stand in one: each car keeps one big
+# part in a neutral colour of its own, which no paint and no skin touches.
 ROSTER = {
     'vehicle-gt': (gt, 'green'),
     'vehicle-lemans': (lemans, 'red'),

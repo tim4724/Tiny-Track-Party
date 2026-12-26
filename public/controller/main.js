@@ -725,20 +725,10 @@ function chooseCar(i) {
   if (amReady || i === myCarIndex) return; // ready = car locked (tiles are disabled; belt-and-braces)
   myCarIndex = i;       // optimistic; LOBBY_UPDATE is the source of truth
   saveCarIndex(i);      // remember it so the next join restores this car
-  const colorIndex = wantedColor();
-  const repaint = skinNames && canWear(colorIndex);
-  if (repaint) { myColorIndex = colorIndex; applyLivery(); }
   renderLobby();        // move the highlight now
   net.send(MSG.SET_CAR, { carIndex: i });
-  if (repaint) net.send(MSG.SET_PAINT, { colorIndex });
   buzz('tap');
 }
-
-// A car brings its own colour (the palette is in roster order) until the player
-// picks one, which then stays theirs whatever they drive. Not saved: only a tap
-// on a swatch is a choice.
-const wantedColor = () => storedPaint().colorIndex ?? myCarIndex;
-const canWear = (i) => Number.isInteger(i) && !!colorPalette[i] && i !== myColorIndex && !takenColors().has(i);
 
 // Optimistic like the car; the display refuses a colour someone else got first.
 function chooseColor(i) {
@@ -800,9 +790,10 @@ function maybeRestoreCar() {
 function maybeRestorePaint() {
   if (paintRestored || !skinNames) return;
   paintRestored = true;
-  const colorIndex = wantedColor(), { skinIndex } = storedPaint();
+  const { colorIndex, skinIndex } = storedPaint();
   const paint = {};
-  if (canWear(colorIndex)) paint.colorIndex = myColorIndex = colorIndex;
+  if (Number.isInteger(colorIndex) && colorPalette[colorIndex] && colorIndex !== myColorIndex
+      && !takenColors().has(colorIndex)) paint.colorIndex = myColorIndex = colorIndex;
   if (Number.isInteger(skinIndex) && skinNames[skinIndex] && skinIndex !== mySkinIndex) paint.skinIndex = mySkinIndex = skinIndex;
   if (Object.keys(paint).length) net.send(MSG.SET_PAINT, paint);
 }

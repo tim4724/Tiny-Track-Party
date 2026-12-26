@@ -38,7 +38,7 @@ function lineup() {
   if (state.set === 'one') return [at(one, state.color, state.skin)];
   if (state.set === 'skins') return CAR_SKINS.map((name, i) => at(one, state.color, i, name));
   if (state.set === 'colors') return CAR_COLORS.map((_, i) => at(one, i, state.skin));
-  return ROWS[state.set].map((c, i) => at(c, (state.color + i) % CAR_COLORS.length, state.skin));
+  return ROWS[state.set].map((c) => at(c, state.color, state.skin));   // one paint, as the phone's picker shows them
 }
 
 function seg(box, entries, key) {

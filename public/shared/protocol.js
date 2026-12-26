@@ -284,8 +284,7 @@ var STEER = {
 // Car livery palette, indexed by colorIndex: the slot RoomFlow.lowestFreeSlot
 // hands out on join, or the one the player picked (SET_PAINT). One seat a
 // colour. Both sides resolve a player's colorIndex to the same hex; the car's
-// own ramp in it is PAINTS in scripts/gen-colormap.mjs, in this order. Colour i is
-// also car i's own, which the phone's picker shows it in.
+// own ramp in it is PAINTS in scripts/gen-colormap.mjs, in this order.
 var CAR_COLORS = [
   '#e6492d', // red
   '#f2b134', // amber

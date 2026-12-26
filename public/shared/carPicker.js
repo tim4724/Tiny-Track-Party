@@ -119,8 +119,8 @@ function dressStatPips(wrap, stats, dom) {
 // false` renders it read-only (tiles disabled) — a READY player's car is locked
 // until they un-ready, mirroring the race picker's gate. `cars` is the
 // display-authoritative roster; omit to fall back to the window globals
-// (gallery). `look` is the player's { colorIndex, skinIndex }, worn by the picked
-// car alone. The others stand in their own colour and livery: in one paint the
+// (gallery). `look` is the player's { colorIndex, skinIndex }: every car on offer
+// wears the colour, but only the picked one the skin, since under one skin the
 // eight read as one car. An older display sends no paint, so `look` is empty and
 // each car keeps its kit colour.
 export function buildCarPicker({ gridEl, selected, onPick, canPick = true, cars, look = {} }) {
@@ -128,7 +128,7 @@ export function buildCarPicker({ gridEl, selected, onPick, canPick = true, cars,
   const list = (cars && cars.length) ? cars : carsFromWindow();
   if (!list.length) return;
   const sel = Math.max(0, Math.min(selected | 0, list.length - 1));
-  const lookOf = (i) => (i === sel || look.colorIndex == null ? look : { colorIndex: i, skinIndex: 0 });
+  const lookOf = (i) => (i === sel || look.colorIndex == null ? look : { ...look, skinIndex: 0 });
 
   // BUILT per roster, DRESSED per pick — the same split the race page's grid
   // uses (shared/trackPicker.js), and here for the same reason: a render is

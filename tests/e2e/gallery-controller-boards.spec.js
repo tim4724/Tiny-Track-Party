@@ -341,7 +341,6 @@ test('both pickers follow the player colour and move a single check with the pic
     for (const color of [1, 2]) {
       await page.goto(`${CONTROLLER}${scenario}&color=${color}`);
       const first = page.locator(tile).first();
-      if (tile === '.car-opt') await page.locator('#paintpick .swatch').nth(color).click();   // or the car brings its own
       await first.click();
       const check = first.locator('.pick-check');
       await expect(check).toBeVisible();
