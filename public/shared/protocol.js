@@ -333,7 +333,7 @@ var CAR_SKINS = [
 // side of its launch hole, never a separate number to tune. The accel ORDER —
 // and so the weight order — follows the bodies, light to heavy: Bolt's
 // prototype, Jet's streamliner, Dash's GT coupe, Skip's buggy, Carve's stock
-// car, Blaze's V8 hot rod, Grit's rally car, Rumble's jeep. The picker shows the
+// car, Blaze's V8 hot rod, Grit's expedition 4x4, Rumble's jeep. The picker shows the
 // Accel and Weight rows, so keep that ladder.
 //
 // The picker's pips are scaled to the roster (carPicker.js statDomain), so a
@@ -375,7 +375,7 @@ var CAR_STATS = [
   { accel: 1.015, vmax: 1.033, turn: 0.97, halfLen: 0.44, halfWid: 0.28 }, // Jet (streamliner) — Bolt with some of Dash's manners: quick on the straights, still wide in a tight bend
   { accel: 1.00, vmax: 0.99, turn: 1.12, halfLen: 0.44, halfWid: 0.28 }, // Skip (buggy) — Dash leaning to Carve: nimble, light, a little short of top speed
   { accel: 0.975, vmax: 1.03, turn: 0.98, halfLen: 0.44, halfWid: 0.28 }, // Blaze (hot rod) — Bolt with Rumble's weight: fast once it rolls, soft off the line
-  { accel: 0.96, vmax: 0.987, turn: 1.13, halfLen: 0.44, halfWid: 0.28 }  // Grit (rally car) — Carve with Rumble's weight: holds its line and its ground, slow to launch
+  { accel: 0.96, vmax: 0.987, turn: 1.13, halfLen: 0.44, halfWid: 0.28 }  // Grit (expedition 4x4) — Carve with Rumble's weight: holds its line and its ground, slow to launch
 ].map(function (c) { c.mass = carMass(c.accel); return c; });
 
 // Resolve a carIndex to its stats (wraps the array; null/garbage → the Dash
