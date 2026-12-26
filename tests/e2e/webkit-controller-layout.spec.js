@@ -73,7 +73,8 @@ test(`webkit ${vp.width}x${vp.height}: every car render sits INSIDE its tile at 
     // never merely be CLOSE: a box that has been capped on one axis keeps the
     // other, so the ratio is where the capping shows. A collapsed box shows up as
     // both this and the floor below.
-    expect(t.thumb.w / t.thumb.h).toBeCloseTo(125 / 97, 2);
+    // The panel shows the still at its own, uncropped.
+    expect(t.thumb.w / t.thumb.h).toBeCloseTo(t.stats ? 1380 / 876 : 125 / 97, 2);
     // …and it fits its box on BOTH axes, which is what "letterboxed" means and
     // what the ratio alone cannot say. The HEIGHT is held to a sub-pixel: the
     // box is capped at exactly the render's own height (.car-opt__view

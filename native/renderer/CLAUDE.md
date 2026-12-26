@@ -361,7 +361,7 @@ only near exact; `vpresent` and `voverlay` sit past all of it and read bytes.
   (`ttp/car_paint.h`) before gltfio reads them: no shader term, no draw and no
   asset per colour. It finds the paint by atlas swatch, so a new car needs only
   the kit's swatches. Its three skins are drawn for it alone (`ttp/car_skins.h`),
-  and a CPU car wears the bare one.
+  and a CPU car races bare, in a neutral paint.
 - **Blends, fog and the deck's compositing happen in gamma space**, as they
   did when the grade was per fragment; the frame map (2026-10-17) has the
   paused-frame comparison that priced the receivers' penumbra mix at the

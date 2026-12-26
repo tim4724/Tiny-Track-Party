@@ -11,6 +11,7 @@
 //     moves those corners to that colour's ramp in the PAINTS row, at the same
 //     height on it. Other columns of that row are trim (a gold tip, a red lid)
 //     and glass, and stay.
+//     The bare car goes to a neutral swatch instead (kCpuPaints).
 //   - a corner off its column's middle (PRINT_U in scripts/toy_cars.py) is the
 //     car's own LIVERY, which any skin but the original drops.
 //
@@ -95,6 +96,12 @@ inline double tri_area(const float* p, const float* q, const float* r) {
 
 constexpr double kPrintU = 0.375;   // toy_cars.py's PRINT_U
 constexpr int kKitPaintRow = 2, kPaintsRow = 1, kGlassColumn = 13;
+// What the bare car, a CPU's, is painted: the kit's own white, silver and cream
+// ramps, so every bright car on the track is a player's. theme.css's --cpu-*
+// tokens are the same three for the flat pictures.
+struct Cell { int column, row; };
+constexpr Cell kCpuPaints[] = { { 9, 3 }, { 7, 3 }, { 1, 2 } };
+constexpr int kCpuPaintCount = 3;
 inline int column(const GlbMeshPrim& p, uint32_t v) { return (int) (p.uv[v * 2] * 16); }
 inline int row(const GlbMeshPrim& p, uint32_t v) { return (int) (p.uv[v * 2 + 1] * 4); }
 inline bool is_print(const GlbMeshPrim& p, uint32_t v) {
@@ -191,8 +198,9 @@ inline bool paint_prim(const GlbMeshPrim& in, int column0, int color, int skin,
                 const uint32_t v = in.idx[t + k];
                 if (moved[v]) continue;
                 moved[v] = 1;
-                out.uv[v * 2] = (color * 2 + 0.5f) / 16;
-                out.uv[v * 2 + 1] -= (kKitPaintRow - kPaintsRow) * 0.25f;
+                const Cell to = skin == kSkinBare ? kCpuPaints[color % kCpuPaintCount] : Cell{ color * 2, kPaintsRow };
+                out.uv[v * 2] = (to.column + 0.5f) / 16;
+                out.uv[v * 2 + 1] += (to.row - kKitPaintRow) * 0.25f;
             }
         }
     }

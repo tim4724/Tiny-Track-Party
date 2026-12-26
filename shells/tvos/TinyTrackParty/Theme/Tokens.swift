@@ -30,6 +30,7 @@ enum Tokens {
     /// The `car-*` group **in file order**. That order is the `colorIndex` a
     /// seat carries, so it may not be sorted or reordered.
     private static var liveries: [UIColor] = []
+    private static var cpuPaints: [UIColor] = []
     private static var loaded = false
 
     /// The colour a missing token resolves to. Screaming magenta on purpose: it
@@ -73,10 +74,14 @@ enum Tokens {
         // Order-preserving, and taken by PREFIX rather than by the group's
         // label so a reworded CSS comment cannot silently reshuffle the
         // liveries. (`--car`, the semantic role, does not match "car-".)
-        liveries = entries.compactMap { entry -> UIColor? in
-            guard let name = entry["name"] as? String, name.hasPrefix("car-") else { return nil }
-            return uiColor(fromRGBA: entry["rgba"])
+        func colors(_ prefix: String) -> [UIColor] {
+            entries.compactMap { entry -> UIColor? in
+                guard let name = entry["name"] as? String, name.hasPrefix(prefix) else { return nil }
+                return uiColor(fromRGBA: entry["rgba"])
+            }
         }
+        liveries = colors("car-")
+        cpuPaints = colors("cpu-")
 
         assertLoadedFileIsWhole(declaredCount: root["count"] as? Int, parsed: entries.count)
         pit.load(root["pitPass"] as? [String: Any] ?? [:])
@@ -145,6 +150,11 @@ enum Tokens {
         guard !liveries.isEmpty else { return missing }
         let n = liveries.count
         return liveries[((index % n) + n) % n]
+    }
+
+    /// The neutral paint a computer's car races in (`car_paint.h`, kCpuPaints).
+    static func uiCpuCar(_ index: Int) -> UIColor {
+        cpuPaints.isEmpty ? missing : cpuPaints[abs(index) % cpuPaints.count]
     }
 
     // There is deliberately no hex parser for authored strings in this file —

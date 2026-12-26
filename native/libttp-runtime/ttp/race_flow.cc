@@ -315,7 +315,6 @@ std::vector<DemoEntry> buildDemoField(const std::vector<Human>& humans, const Fi
     DemoEntry e;
     e.colorIndex = s.colorIndex;
     e.carIndex = OptNum::Of(s.carIndex);
-    e.skinIndex = CPU_SKIN;
     e.stats = s.stats;
     field.push_back(std::move(e));
   }

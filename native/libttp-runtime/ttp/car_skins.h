@@ -24,7 +24,8 @@ namespace ttp {
 namespace rt {
 
 // The skins a car has, its own livery (0) among them: the length of every
-// protocol CAR_SKINS row. kSkinBare prints nothing: what a CPU wears.
+// protocol CAR_SKINS row. kSkinBare prints nothing on a neutral paint: what a CPU
+// races in.
 constexpr int kCarSkins = 4;
 constexpr int kSkinBare = -1;
 

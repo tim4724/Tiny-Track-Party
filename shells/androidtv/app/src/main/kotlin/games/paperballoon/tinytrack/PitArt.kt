@@ -147,7 +147,7 @@ object PitArt {
         val layer = Canvas(tint)
         layer.drawColor(android.graphics.Color.WHITE)
         file(art, "${art.path}.${if (look.skin == 0) "0" else "bare"}.webp")?.let {
-            layer.drawBitmap(it, 0f, 0f, Paint().apply { colorFilter = PorterDuffColorFilter(Tokens.car(look.paint).toArgb(), PorterDuff.Mode.SRC_IN) })
+            layer.drawBitmap(it, 0f, 0f, Paint().apply { colorFilter = PorterDuffColorFilter((if (look.skin < 0) Tokens.cpuCar(look.paint) else Tokens.car(look.paint)).toArgb(), PorterDuff.Mode.SRC_IN) })
         }
         if (look.skin > 0) file(art, "${art.path}.${look.skin}.webp")?.let { layer.drawBitmap(it, 0f, 0f, null) }
         val out = body.copy(Bitmap.Config.ARGB_8888, true)

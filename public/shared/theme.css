@@ -78,6 +78,12 @@
   --car-orange: #f2784b;
   --car-cyan:   #56ccf2;
 
+  /* -- computer cars -------------------------------------------------------
+     The paints a CPU races in, in car_paint.h's kCpuPaints order. */
+  --cpu-white:  #e9e9f1;
+  --cpu-silver: #b3bbdd;
+  --cpu-cream:  #f9d9b2;
+
   /* -- chrome palette (the 4 colours + paper/ink)   ------------------ */
   --paper:  #F3F5FA;             /* the ground: phone screens, full boards     */
   --ink:    #2A2735;             /* text, dark chips — never #000             */

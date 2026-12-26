@@ -37,7 +37,7 @@ std::vector<uint8_t> readFile(const std::string& path) {
 }
 
 struct Tally { double paint = 0, kit = 0, prints = 0; float hi[3] = { 0, 0, 0 }; size_t tris = 0, verts = 0; bool flat = true; };
-Tally tally(const std::vector<GlbMeshNode>& nodes, int color, int kitColumn) {
+Tally tally(const std::vector<GlbMeshNode>& nodes, carpaint_detail::Cell paint, int kitColumn) {
   Tally t;
   for (const GlbMeshNode& n : nodes) {
     if (n.name.rfind("wheel", 0) == 0 || n.name == "spare") continue;
@@ -51,7 +51,7 @@ Tally tally(const std::vector<GlbMeshNode>& nodes, int color, int kitColumn) {
         const double a = carpaint_detail::tri_area(&p.pos[v * 3], &p.pos[p.idx[i + 1] * 3], &p.pos[p.idx[i + 2] * 3]);
         const int r = carpaint_detail::row(p, v), c = carpaint_detail::column(p, v);
         if (carpaint_detail::is_print(p, v)) t.prints += a;
-        else if (r == 1 && c == color * 2) t.paint += a;
+        else if (r == paint.row && c == paint.column) t.paint += a;
         else if (r == 2 && c == kitColumn) t.kit += a;
       }
     }
@@ -82,7 +82,7 @@ int main(int argc, char** argv) {
     expect(!before.empty(), model + ": reads");
     if (before.empty()) continue;
     const int kit = carpaint_detail::paint_column(before);
-    const Tally was = tally(before, 0, kit);
+    const Tally was = tally(before, { 0, 1 }, kit);
     expect(was.prints > 0, model + ": carries a livery of its own");
     expect(paint_car_glb(src.data(), src.size(), -1, 0).empty(), model + ": as built is left alone");
     size_t most = 0;
@@ -93,8 +93,12 @@ int main(int argc, char** argv) {
         const auto after = read_glb_meshes(out.data(), out.size());
         expect(after.size() == before.size(), at + ": reads back whole");
         if (after.size() != before.size()) continue;
-        const Tally is = tally(after, color, kit);
-        expect(std::fabs(is.paint - was.kit) < 1e-4 && is.kit < 1e-6, at + ": every painted face moved");
+        const bool bare = skin == kSkinBare;
+        const carpaint_detail::Cell to = bare ? carpaint_detail::kCpuPaints[color % carpaint_detail::kCpuPaintCount] : carpaint_detail::Cell{ color * 2, 1 };
+        const Tally is = tally(after, to, kit);
+        // A neutral is a kit swatch, which the car's trim may wear already.
+        const double had = bare ? tally(before, to, kit).paint : 0;
+        expect(std::fabs(is.paint - had - was.kit) < 1e-4 && is.kit < 1e-6, at + ": every painted face moved");
         expect((is.prints > 0) == (skin != kSkinBare), at + ": bare has no print, and nothing else goes without");
         expect((is.tris > was.tris) || skin <= 0, at + ": the skin prints something");
         expect(is.flat, at + ": still flat");

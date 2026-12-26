@@ -408,6 +408,10 @@ html.app-offer-up body { background: var(--surface); }
   display:flex; align-items:flex-end; justify-content:center; container-type:size;
 }
 .carpick .carthumb { width:min(100cqw,calc(100cqh * 125 / 97)); height:auto; aspect-ratio:125 / 97; }
+/* The skin is judged here, so the car takes all its height: the still's own ratio. */
+.car-panel__view { max-height:calc(100cqw * 876 / 1380); }
+.car-panel .carthumb { width:min(100cqw,calc(100cqh * 1380 / 876)); aspect-ratio:1380 / 876; }
+.car-panel .carthumb__spin { object-fit:cover; }   /* the turntable's taller frame, on the same car */
 .car-opt__name, .car-panel__name {
   font:1000 min(2.3vw,5.2dvh)/1 var(--font-display); letter-spacing:-.04em; transform:skewX(-8deg); text-transform:uppercase;
 }

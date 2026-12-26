@@ -452,7 +452,7 @@ export function runDisplayScenario(opts, ctx) {
     for (let i = 0; grid.length < fieldSize; i++) {
       if (used.includes(i)) continue;   // lowest free livery, cpuSeats' own rule
       used.push(i);
-      grid.push({ slot: i, human: false, carIndex: i % window.CAR_MODELS.length, skinIndex: -1 });
+      grid.push({ slot: i, human: false, carIndex: i % window.CAR_MODELS.length });
     }
     return grid.sort((a, b) => a.slot - b.slot).map((g, n) => {
       const persona = AI_PERSONALITIES[n % AI_PERSONALITIES.length];
