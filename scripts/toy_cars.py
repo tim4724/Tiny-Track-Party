@@ -1851,10 +1851,10 @@ def real_rally(c):
 # The first four again, as the game had them before the roster was redrawn:
 # narrow tubs between big wheels, every wheel in the driver's view.
 
-def first_gt(c):
+def first_gt(c, rims=None):
     """GT coupe: long hood with a scoop (the only one on the grid), a fastback glasshouse with a rear window over a short deck, rear wing, twin exhausts, splitter."""
-    c.wheel(True, 0.27, 0.21, 0.13, 0.14)
-    c.wheel(False, -0.25, 0.21, 0.13, 0.14)
+    c.wheel(True, 0.27, 0.21, 0.13, 0.14, rims)
+    c.wheel(False, -0.25, 0.21, 0.13, 0.14, rims)
     c.loft('body', [(-0.4, 0.16, 0.13, 0.27), (0.14, 0.16, 0.13, 0.27),
                     (0.42, 0.15, 0.13, 0.23)])
     # The rear window is pitched steeper than the deck behind it: windows()
@@ -1900,10 +1900,10 @@ def first_gt(c):
     c.bumper(-0.4, 0.114, front=False, hw=0.17, h=0.032, cell=LIGHTSLATE)
 
 
-def first_lemans(c):
+def first_lemans(c, rims=None):
     """Group C prototype: low canopy, snorkel, a pitched wing on raked struts and lightning flashes."""
-    c.wheel(True, 0.27, 0.21, 0.125, 0.13)
-    c.wheel(False, -0.25, 0.21, 0.125, 0.13)
+    c.wheel(True, 0.27, 0.21, 0.125, 0.13, rims)
+    c.wheel(False, -0.25, 0.21, 0.125, 0.13, rims)
     c.loft('body', [(0.4375, 0.12, 0.1, 0.15), (0.3, 0.16, 0.1, 0.22), (-0.42, 0.16, 0.1, 0.25)])
     can = c.loft('canopy', [(0.16, 0.1, 0.2, 0.26), (0.06, 0.1, 0.2, 0.35), (-0.08, 0.1, 0.2, 0.35),
                             (-0.16, 0.1, 0.2, 0.28)])
@@ -1939,10 +1939,10 @@ def first_lemans(c):
         marking(c, 'bolt', [(-x, 0.425 - z, 0.223 + (z - 0.125) / 24) for x, z in reversed(bolt)], WHITE)
 
 
-def first_stock(c):
+def first_stock(c, rims=None):
     """Fastback stocker in muscle dress: twin white stripes the length of the hood and over the roof, louvres down the sail, quad lamps, chrome bumpers, door numbers, side pipes, no scoop."""
-    c.wheel(True, 0.26, 0.21, 0.13, 0.14)
-    c.wheel(False, -0.26, 0.21, 0.13, 0.14)
+    c.wheel(True, 0.26, 0.21, 0.13, 0.14, rims)
+    c.wheel(False, -0.26, 0.21, 0.13, 0.14, rims)
     c.loft('body', [(-0.42, 0.16, 0.13, 0.28), (0.26, 0.16, 0.13, 0.28),
                     (0.4, 0.15, 0.13, 0.2)])
     c.windows(c.loft('cabin', [(0.08, 0.14, 0.28, 0.3), (-0.02, 0.14, 0.28, 0.4), (-0.2, 0.14, 0.28, 0.4)]))
@@ -1978,17 +1978,17 @@ def first_stock(c):
         c.pair(c.box, 'spoilerStripe', 0.02, 0.06, (0, -0.442, 0.302), (0, -0.403, 0.352), WHITE, 0)
 
 
-def first_jeep(c):
+def first_jeep(c, rims=None, seats=SLATE):
     """Open 4x4: tall tub, flat hood and upright screen, a roll hoop and a spare on the tail."""
-    c.wheel(True, 0.27, 0.21, 0.14, 0.15)
-    c.wheel(False, -0.25, 0.21, 0.14, 0.15)
+    c.wheel(True, 0.27, 0.21, 0.14, 0.15, rims)
+    c.wheel(False, -0.25, 0.21, 0.14, 0.15, rims)
     c.box('tub', (-0.16, -0.4, 0.14), (0.16, 0.12, 0.32))
     c.paint_faces(c.box('hood', (-0.14, 0.12, 0.14), (0.14, 0.42, 0.3)), (0, 1, 0), SLATE)
     screen = c.box('screen', (-0.14, 0.084, 0.305), (0.14, 0.11, 0.42), SLATE, 0)
     c.paint_faces(screen, DIRS['y-'], GLASS)
     marking(c, 'windshield', [(-0.126, 0.112, 0.409), (0.126, 0.112, 0.409),
                               (0.126, 0.112, 0.325), (-0.126, 0.112, 0.325)], GLASS)
-    c.pair(c.box, 'seat', 0.03, 0.13, (0, -0.1, 0.32), (0, 0.02, 0.4), SLATE, 0)
+    c.pair(c.box, 'seat', 0.03, 0.13, (0, -0.1, 0.32), (0, 0.02, 0.4), seats, 0)
     c.pair(c.box, 'hoop', 0.12, 0.16, (0, -0.2, 0.31), (0, -0.16, 0.4), SLATE, 0)
     c.box('hoopTop', (-0.16, -0.2, 0.4), (0.16, -0.16, 0.44), SLATE, 0)
     c.pair(c.box, 'brace', 0.10, 0.132, (0, -0.36, 0.34), (0, -0.16, 0.374),
@@ -2017,6 +2017,229 @@ def first_jeep(c):
         marking(c, 'slot', [(x - 0.011, 0.422, 0.272), (x + 0.011, 0.422, 0.272),
                             (x + 0.011, 0.422, 0.177), (x - 0.011, 0.422, 0.177)], TYRE)
     c.pair(c.box, 'tail', 0.111, 0.15, (0, -0.424, 0.185), (0, -0.39, 0.26), LAMP, 0)
+
+
+# The next eight: main's four with rims of their own, and four more on the same
+# recipe, judged from the chase camera first. Big wheels at the full width
+# frame a narrow tub, its tail carries one bold sign, and something wide or tall
+# stands over it.
+
+def next_gt(c):
+    """Dash as main has it, on white eight-spoke rims."""
+    first_gt(c, 'minilite')
+
+
+def next_lemans(c):
+    """Bolt as main has it, on polished discs with a gold eye."""
+    first_lemans(c, 'moon')
+
+
+def next_stock(c):
+    """Carve as main has it, on five-spoke mags."""
+    first_stock(c, 'mag')
+
+
+def next_jeep(c):
+    """Rumble as main has it, on gold spokes to match its star, with tan seats."""
+    first_jeep(c, 'cross', LEATHER)
+
+
+def lean(o, s, x, z, k):
+    """Stand a part made on the centre line at x on side s, leaning out by k from height z up."""
+    for v in o.data.vertices:
+        v.co.x += s * (x + (v.co.z - z) * k)
+
+
+def trough(c, name, y0, y1, hw, z0, z1, wall, floor):
+    """An open pickup bed in one piece: its section, a U, run from y0 to y1, dark inside."""
+    sec = [(-hw, z0), (hw, z0), (hw, z1), (hw - wall, z1), (hw - wall, floor), (wall - hw, floor), (wall - hw, z1), (-hw, z1)]
+    bm = bmesh.new()
+    a, b = [[bm.verts.new((x, y, z)) for x, z in sec] for y in (y0, y1)]
+    bm.faces.new(a)
+    bm.faces.new(b[::-1])
+    for i in range(len(sec)):
+        bm.faces.new((a[i - 1], a[i], b[i], b[i - 1]))
+    o = c._obj(name, bm, 'paint', 0.014)
+    c._set_uv(o, TYRE, (6, 7, 8))   # the two inner walls and the floor
+    return o
+
+
+# Blaze's emblem, (across, up): white round amber on a dark backing, so that it shows on every paint.
+FLAME = [(-0.035, 0.0), (0.035, 0.0), (0.072, 0.045), (0.074, 0.1), (0.045, 0.07), (0.043, 0.125), (0.01, 0.19),
+         (0.0, 0.12), (-0.03, 0.15), (-0.044, 0.09), (-0.066, 0.115), (-0.072, 0.045)]
+BACKING = [(-0.042, -0.014), (0.042, -0.014), (0.086, 0.04), (0.087, 0.127), (0.057, 0.112), (0.053, 0.142), (0.007, 0.22),
+           (-0.008, 0.162), (-0.041, 0.178), (-0.052, 0.128), (-0.08, 0.14), (-0.086, 0.04)]
+EMBLEM = [(BACKING, TYRE), (FLAME, WHITE), ([(x * 0.62, z * 0.62 + 0.012) for x, z in FLAME], AMBER)]
+
+
+def next_streamliner(c):
+    """Jet: a round-nosed tub under a dark bubble, two tall fins leaning out over the rear wheels with a tail lamp down the back of each, and between them one big burning nozzle."""
+    c.wheel(True, 0.27, 0.21, 0.125, 0.13, 'turbine')
+    c.wheel(False, -0.25, 0.21, 0.13, 0.14, 'turbine')
+    c.loft('body', [(0.43, 0.07, 0.12, 0.19), (0.34, 0.13, 0.11, 0.235), (0.2, 0.16, 0.11, 0.265),
+                    (-0.26, 0.16, 0.12, 0.28), (-0.4, 0.15, 0.13, 0.27)])
+    c.loft('canopy', [(0.17, 0.05, 0.25, 0.275), (0.07, 0.09, 0.25, 0.355), (-0.07, 0.09, 0.25, 0.375),
+                      (-0.2, 0.055, 0.25, 0.3)], WINDOW)
+    c.loft('spine', [(-0.1, 0.03, 0.26, 0.385), (-0.24, 0.03, 0.26, 0.33), (-0.37, 0.03, 0.26, 0.29)], bev=0.008)
+    for s in (-1, 1):
+        for name, pts, cell in (('fin', [(-0.08, 0.265, 0.011), (-0.27, 0.395, 0.009), (-0.41, 0.395, 0.009), (-0.375, 0.265, 0.012)], 'paint'),
+                                ('finTip', [(-0.255, 0.385, 0.0115), (-0.332, 0.438, 0.0095), (-0.445, 0.438, 0.0095), (-0.425, 0.385, 0.0115)], WHITE),
+                                ('tail', [(-0.37, 0.283, 0.015), (-0.39, 0.372, 0.014), (-0.422, 0.372, 0.014), (-0.4, 0.283, 0.015)], LAMP)):
+            lean(blade(c, name, pts, cell), s, 0.118, 0.265, 0.62)
+        o = c.loft('intake', [(0.04, 0.03, 0.14, 0.235), (-0.1, 0.03, 0.14, 0.235)], SLATE, 0.008)
+        shift(o, s * 0.155)
+        marking(c, 'mouth', [(s * 0.155 + x, 0.043, z) for x, z in ((0.02, 0.155), (-0.02, 0.155), (-0.02, 0.22), (0.02, 0.22))], TYRE)
+    turned(c, 'nozzle', 0, 0.202, [(-0.37, 0.09), (-0.418, 0.09), (-0.418, 0.08), (-0.455, 0.074), (-0.455, 0.062), (-0.415, 0.038)],
+           [LIGHTSLATE, LIGHTSLATE, SLATE, LIGHTSLATE, TYRE, AMBER], 12)
+    turned(c, 'noseRing', 0, 0.155, [(0.4, 0.052), (0.44, 0.046), (0.44, 0.034)], [LIGHTSLATE, LIGHTSLATE, TYRE], 8)
+    for s in (-1, 1):
+        o = disc(c, 'lamp', s * 0.105, 0.37, 0.18, 0.026, -0.02, WHITE, 8)
+        for v in o.data.vertices:
+            v.co.y -= (abs(v.co.x) - 0.105) * 1.6
+    with c.prints():
+        doors(c, 0.162, [(-0.13, 0.244), (0.13, 0.244), (0.17, 0.254), (0.13, 0.264), (-0.13, 0.264)], WHITE, mirror=True)
+        # gold-edged flashes running back over the shoulders to the fins
+        for s in (-1, 1):
+            for x0, x1, cell in ((0.05, 0.082, WHITE), (0.088, 0.1, AMBER)):
+                a, b = sorted((s * x0, s * x1))
+                band(c, a, b, [(-0.2, 0.2805), (-0.26, 0.2825), (-0.385, 0.2735)], cell)
+        marking(c, 'chevron', [(x, y, 0.267 - (y - 0.2) * 0.21) for x, y in
+                               ((0, 0.325), (-0.06, 0.265), (-0.06, 0.215), (0, 0.275), (0.06, 0.215), (0.06, 0.265))], WHITE)
+
+
+def next_buggy(c):
+    """Skip: a dune buggy, a roll cage in its own paint with a white surfboard strapped along the top, a tan bench, and a bare engine in the tail round one gold fan."""
+    c.wheel(True, 0.28, 0.215, 0.13, 0.12, 'beach')
+    c.wheel(False, -0.24, 0.2, 0.15, 0.16, 'beach')
+    c.loft('tub', [(0.43, 0.09, 0.14, 0.19), (0.3, 0.14, 0.13, 0.25), (0.1, 0.16, 0.12, 0.27), (-0.24, 0.16, 0.12, 0.27)])
+    marking(c, 'cockpit', [(-0.13, -0.2, 0.275), (0.13, -0.2, 0.275), (0.13, 0.08, 0.275), (-0.13, 0.08, 0.275)], TYRE)
+    bench = c.box('bench', (-0.118, -0.165, 0.26), (0.118, -0.115, 0.365), LEATHER, 0.012)
+    c._set_uv(bench, LEATHER, pin=0.4)
+    c.box('ledge', (-0.13, -0.245, 0.22), (0.13, -0.195, 0.29), 'paint', 0.01)
+    c.loft('dash', [(0.055, 0.11, 0.26, 0.325), (0.085, 0.11, 0.26, 0.325), (0.125, 0.11, 0.26, 0.27)], TYRE, 0)
+    for s in (-1, 1):
+        c.strut(f'cageF{s}', (s * 0.138, 0.14, 0.26), (s * 0.125, 0.04, 0.405), 0.036, 'paint')
+        c.strut(f'cageR{s}', (s * 0.125, -0.17, 0.405), (s * 0.14, -0.41, 0.26), 0.036, 'paint')
+        c.box('rail', (s * 0.125 - 0.018, -0.18, 0.387), (s * 0.125 + 0.018, 0.05, 0.42), 'paint', 0.006)
+    for y in (-0.185, 0.015):
+        c.box('cross', (-0.125, y, 0.387), (0.125, y + 0.036, 0.42), 'paint', 0.006)
+    # the board, a little across the car
+    turn = Matrix.Translation((0.012, -0.07, 0)) @ Matrix.Rotation(math.radians(9), 4, 'Z')
+    outline = [(0, 0.33), (0.034, 0.27), (0.058, 0.17), (0.066, 0.02), (0.06, -0.15), (0.044, -0.27), (0, -0.245),
+               (-0.044, -0.27), (-0.06, -0.15), (-0.066, 0.02), (-0.058, 0.17), (-0.034, 0.27)]
+    plan(c, 'board', outline, 0.418, 0.44, WHITE).data.transform(turn)
+    for pts, cell in (([(-0.0105, -0.235), (0.0105, -0.235), (0.0105, 0.3), (-0.0105, 0.3)], AMBER),
+                      ([(-0.059, -0.17), (0.059, -0.17), (0.064, -0.09), (-0.064, -0.09)], AMBER)):
+        marking(c, 'stringer', [(x, y, 0.4425) for x, y in pts], cell).data.transform(turn)
+    for y in (-0.105, 0.105):
+        o = c.box('strap', (-0.07, y - 0.011, 0.415), (0.07, y + 0.011, 0.4455), TYRE, 0)
+        o.data.transform(turn)
+    # the engine
+    c.box('engine', (-0.062, -0.39, 0.16), (0.062, -0.26, 0.285), TYRE, 0)
+    c.pair(c.box, 'head', 0.05, 0.112, (0, -0.41, 0.16), (0, -0.24, 0.255), LIGHTSLATE, 0.01)
+    disc(c, 'fan', 0, -0.38, 0.222, 0.074, 0.045, AMBER, 10)
+    disc(c, 'fanMouth', 0, -0.427, 0.222, 0.056, 0, TYRE, 10)
+    for i in range(2):
+        a = math.pi * (i / 2 + 0.25)
+        u, v = (math.cos(a), math.sin(a)), (-math.sin(a), math.cos(a))
+        marking(c, 'vane', [(p * 0.057 * u[0] + q * 0.012 * v[0], -0.4285, 0.222 + p * 0.057 * u[1] + q * 0.012 * v[1])
+                            for p, q in ((-1, -1), (1, -1), (1, 1), (-1, 1))], AMBER)
+    disc(c, 'hub', 0, -0.4295, 0.222, 0.022, 0, LIGHTSLATE, 8)
+    # one pipe, to one side: a pair over the fan makes a face
+    tube(c, 'stinger', (0.06, -0.29, 0.262), (0.088, -0.4, 0.306), 0.026)
+    c.pair(c.box, 'post', 0.112, 0.16, (0, -0.428, 0.14), (0, -0.39, 0.27), 'paint', 0.006)
+    c.pair(c.box, 'tail', 0.118, 0.154, (0, -0.44, 0.185), (0, -0.42, 0.25), LAMP, 0)
+    c.bar('hang', (-0.165, -0.44, 0.115), (0.165, -0.39, 0.155), LIGHTSLATE)
+    for x in (-0.075, 0.075):
+        disc(c, 'lamp', x, 0.385, 0.22, 0.034, -0.03, WHITE, 8)
+        c.box('lampPost', (x - 0.022, 0.35, 0.18), (x + 0.022, 0.387, 0.234), 'paint', 0)
+    c.bar('bull', (-0.12, 0.42, 0.15), (0.12, 0.455, 0.19), LIGHTSLATE)
+    with c.prints():
+        for y in (-0.07, -0.015, 0.04):
+            doors(c, 0.162, [(y, 0.145), (y + 0.03, 0.145), (y + 0.06, 0.245), (y + 0.03, 0.245)], WHITE, mirror=True)
+
+
+def next_hotrod(c):
+    """Blaze: a hot rod pickup on fat whitewalls, a big flame across the tailgate, the V8 standing in the bed under a gold scoop, and a chrome stack either side of the chopped cab."""
+    c.wheel(True, 0.29, 0.215, 0.115, 0.12, 'whitewall')
+    c.wheel(False, -0.23, 0.2, 0.152, 0.165, 'whitewall')
+    # The bed's thick sides swallow the inner faces of the rear tyres, also when the body leans.
+    trough(c, 'bed', -0.4, 0.1, 0.15, 0.13, 0.315, 0.04, 0.215)
+    c.paint_faces(c.box('firewall', (-0.115, -0.055, 0.2), (0.115, 0.088, 0.314), 'paint', 0), DIRS['y-'], TYRE)
+    c.box('gate', (-0.168, -0.435, 0.135), (0.168, -0.397, 0.322), bev=0.014)
+    cab = c.loft('cab', [(0.105, 0.132, 0.305, 0.315), (0.055, 0.132, 0.305, 0.418), (-0.06, 0.132, 0.305, 0.418)])
+    c.windows(cab, ('y+', 'x+', 'x-'))
+    marking(c, 'rearWindow', [(-0.1, -0.0645, 0.325), (0.1, -0.0645, 0.325), (0.09, -0.0645, 0.39), (-0.09, -0.0645, 0.39)], WINDOW)
+    # the V8
+    c.box('block', (-0.05, -0.33, 0.2), (0.05, -0.12, 0.3), SLATE, 0)
+    for s in (-1, 1):
+        o = c.box('cover', (-0.026, -0.335, -0.022), (0.026, -0.115, 0.022), LIGHTSLATE, 0.01)
+        o.data.transform(Matrix.Translation((s * 0.066, 0, 0.297)) @ Matrix.Rotation(s * math.radians(32), 4, 'Y'))
+        tube(c, 'stack', (s * 0.128, -0.095, 0.25), (s * 0.142, -0.125, 0.44), 0.027)
+    c.paint_faces(c.loft('scoop', [(-0.32, 0.042, 0.295, 0.335), (-0.14, 0.05, 0.295, 0.385)], AMBER, 0.012), DIRS['y+'], TYRE)
+    # the nose
+    c.loft('hood', [(0.1, 0.125, 0.14, 0.305), (0.36, 0.095, 0.14, 0.285)])
+    shell = c.box('shell', (-0.1, 0.355, 0.125), (0.1, 0.415, 0.3), LIGHTSLATE, 0.014)
+    c.paint_faces(shell, DIRS['y+'], TYRE)
+    for x in (-0.054, -0.018, 0.018, 0.054):
+        marking(c, 'bar', [(x + 0.007, 0.4175, 0.15), (x - 0.007, 0.4175, 0.15), (x - 0.007, 0.4175, 0.275), (x + 0.007, 0.4175, 0.275)], LIGHTSLATE)
+    for x in (-0.135, 0.135):
+        disc(c, 'lamp', x, 0.365, 0.235, 0.036, -0.045, WHITE, 8)
+    c.box('lampBar', (-0.12, 0.33, 0.22), (0.12, 0.355, 0.245), LIGHTSLATE, 0)
+    c.bumper(0.415, 0.115, hw=0.13, cell=LIGHTSLATE)
+    # the tail
+    c.pair(c.box, 'tail', 0.12, 0.15, (0, -0.448, 0.17), (0, -0.43, 0.285), LAMP, 0)
+    for (outline, cell), y in zip(EMBLEM, (-0.437, -0.439, -0.441)):
+        relief(c, 'flame', y, [(x * 1.12, 0.174 + z * 0.74) for x, z in outline], 0, cell)
+    c.bumper(-0.425, 0.11, front=False, hw=0.17, cell=LIGHTSLATE)
+    with c.prints():
+        for (outline, cell), x in zip(EMBLEM, (0.152, 0.154, 0.156)):
+            doors(c, x, [(0.08 - z * 0.7, 0.235 + a * 0.7) for a, z in outline], cell, mirror=True)
+
+
+def next_rally(c):
+    """Grit: an expedition 4x4, tall and square, a loaded rack on its roof, and on its flat tail a snowy peak with the sun behind."""
+    c.wheel(True, 0.27, 0.21, 0.14, 0.14, 'steel')
+    c.wheel(False, -0.25, 0.21, 0.14, 0.14, 'steel')
+    c.loft('body', [(-0.41, 0.16, 0.14, 0.29), (0.2, 0.16, 0.14, 0.29), (0.41, 0.15, 0.14, 0.265)])
+    cab = c.loft('cabin', [(0.2, 0.138, 0.28, 0.295), (0.13, 0.138, 0.28, 0.385), (-0.38, 0.138, 0.28, 0.385), (-0.405, 0.138, 0.28, 0.295)])
+    c.windows(cab, ('y+',))
+    # broad painted pillars either side: from behind they are most of its colour
+    marking(c, 'rearWindow', [(-0.092, -0.4115, 0.306), (0.092, -0.4115, 0.306), (0.086, -0.3895, 0.368), (-0.086, -0.3895, 0.368)], WINDOW)
+    for s in (-1, 1):
+        for y0, y1, y2 in ((0.05, 0.155, 0.115), (-0.15, 0.02, 0.02), (-0.37, -0.18, -0.18)):
+            marking(c, 'window', [(s * 0.1405, y, z) for y, z in ((y0, 0.302), (y1, 0.302), (y2, 0.368), (y0, 0.368))[::s]], WINDOW)
+    c.box('roof', (-0.148, -0.41, 0.378), (0.148, 0.14, 0.4), 'paint', 0.008)
+    # the rack
+    for s in (-1, 1):
+        c.box('rail', (s * 0.112 - 0.01, -0.3, 0.398), (s * 0.112 + 0.01, 0.07, 0.422), SLATE, 0)
+    for y in (-0.3, 0.05):
+        c.box('railEnd', (-0.11, y, 0.398), (0.11, y + 0.02, 0.422), SLATE, 0)
+    c.box('trunk', (-0.094, -0.27, 0.4), (0.004, -0.06, 0.446), LEATHER, 0.01)
+    c.box('trunkStrap', (-0.096, -0.215, 0.4), (0.006, -0.19, 0.4485), TYRE, 0)
+    c.box('trunkStrap', (-0.096, -0.14, 0.4), (0.006, -0.115, 0.4485), TYRE, 0)
+    for y in (-0.27, -0.165):
+        c.box('can', (0.022, y, 0.4), (0.094, y + 0.09, 0.446), AMBER, 0.012)
+        marking(c, 'canX', [(0.036, y + 0.038, 0.448), (0.08, y + 0.038, 0.448), (0.08, y + 0.052, 0.448), (0.036, y + 0.052, 0.448)], TYRE)
+    c.box('light', (-0.1, 0.1, 0.395), (0.1, 0.135, 0.432), TYRE, 0.006)
+    for x in (-0.066, 0, 0.066):
+        disc(c, 'roofLamp', x, 0.133, 0.414, 0.018, -0.012, WHITE, 8)
+    c.strut('snorkel', (0.156, 0.19, 0.27), (0.156, 0.12, 0.415), 0.026)
+    # the tail
+    c.box('fascia', (-0.152, -0.42, 0.17), (0.152, -0.4, 0.28), TYRE, 0.009)
+    c.pair(c.box, 'tail', 0.108, 0.142, (0, -0.432, 0.185), (0, -0.415, 0.265), LAMP, 0)
+    disc(c, 'sun', -0.043, -0.421, 0.247, 0.021, 0.003, AMBER, 10)
+    relief(c, 'peak', -0.424, [(-0.09, 0.184), (-0.038, 0.236), (-0.018, 0.216), (0.024, 0.27), (0.09, 0.184)], 0.006, WHITE)
+    c.bumper(-0.41, 0.115, front=False, hw=0.18, h=0.045, d=0.045)
+    # the nose
+    c.box('plate', (-0.12, 0.395, 0.16), (0.12, 0.425, 0.235), TYRE, 0.006)
+    for x in (-0.088, 0.088):
+        disc(c, 'lamp', x, 0.415, 0.198, 0.031, -0.02, WHITE, 8)
+    c.bumper(0.41, 0.11, h=0.045)
+    with c.prints():
+        doors(c, 0.162, [(-0.11, 0.2), (0.12, 0.2), (0.15, 0.226), (-0.11, 0.226)], WHITE, mirror=True)
+        doors(c, 0.162, [(-0.11, 0.176), (0.1, 0.176), (0.112, 0.19), (-0.11, 0.19)], AMBER, mirror=True)
+        band(c, -0.08, 0.08, [(0.385, 0.2705), (0.215, 0.291)], TYRE)
 
 
 # THE ROSTER, in CAR_MODELS order (public/shared/protocol.js): four cars, each
@@ -2066,6 +2289,14 @@ CARS = {
     'tk-lemans-first': (first_lemans, 'red'),
     'tk-stock-first': (first_stock, 'blue'),
     'tk-jeep-first': (first_jeep, 'purple'),
+    'tk-gt-next': (next_gt, 'green'),
+    'tk-lemans-next': (next_lemans, 'red'),
+    'tk-stock-next': (next_stock, 'blue'),
+    'tk-jeep-next': (next_jeep, 'purple'),
+    'tk-streamliner-next': (next_streamliner, 'orange'),
+    'tk-buggy-next': (next_buggy, 'green'),
+    'tk-hotrod-next': (next_hotrod, 'purple'),
+    'tk-rally-next': (next_rally, 'blue'),
     'tk-gt-real': (real_gt, 'green'),
     'tk-lemans-real': (real_lemans, 'red'),
     'tk-stock-real': (real_stock, 'blue'),

@@ -85,7 +85,7 @@ def write_index(tris):
         if count is None:
             continue
         m = {'name': name, 'tris': count,
-             'note': ('' if name.endswith('-real') else 'Toy kit construction, front wheels in the open. ') + ' '.join(fn.__doc__.split())}
+             'note': ('' if name.endswith(('-real', '-next')) else 'Toy kit construction, front wheels in the open. ') + ' '.join(fn.__doc__.split())}
         base = 'vehicle-' + name.split('-')[1]
         if base in toy_cars.ROSTER and base not in headed:
             m['base'] = base

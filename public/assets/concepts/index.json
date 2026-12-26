@@ -72,6 +72,49 @@
    "note": "Toy kit construction, front wheels in the open. Open 4x4: tall tub, flat hood and upright screen, a roll hoop and a spare on the tail."
   },
   {
+   "name": "tk-gt-next",
+   "tris": 1567,
+   "note": "Dash as main has it, on white eight-spoke rims."
+  },
+  {
+   "name": "tk-lemans-next",
+   "tris": 1474,
+   "note": "Bolt as main has it, on polished discs with a gold eye."
+  },
+  {
+   "name": "tk-stock-next",
+   "tris": 1564,
+   "note": "Carve as main has it, on five-spoke mags."
+  },
+  {
+   "name": "tk-jeep-next",
+   "tris": 1512,
+   "note": "Rumble as main has it, on gold spokes to match its star, with tan seats."
+  },
+  {
+   "name": "tk-streamliner-next",
+   "tris": 1510,
+   "note": "Jet: a round-nosed tub under a dark bubble, two tall fins leaning out over the rear wheels with a tail lamp down the back of each, and between them one big burning nozzle.",
+   "base": "vehicle-streamliner"
+  },
+  {
+   "name": "tk-buggy-next",
+   "tris": 1880,
+   "note": "Skip: a dune buggy, a roll cage in its own paint with a white surfboard strapped along the top, a tan bench, and a bare engine in the tail round one gold fan.",
+   "base": "vehicle-buggy"
+  },
+  {
+   "name": "tk-hotrod-next",
+   "tris": 1644,
+   "note": "Blaze: a hot rod pickup on fat whitewalls, a big flame across the tailgate, the V8 standing in the bed under a gold scoop, and a chrome stack either side of the chopped cab."
+  },
+  {
+   "name": "tk-rally-next",
+   "tris": 1731,
+   "note": "Grit: an expedition 4x4, tall and square, a loaded rack on its roof, and on its flat tail a snowy peak with the sun behind.",
+   "base": "vehicle-rally"
+  },
+  {
    "name": "tk-gt-real",
    "tris": 2082,
    "note": "Dash as a rally coupe: flared arches, a gold-tipped wing on two posts, round lamps either side of a gold 7."
@@ -94,14 +137,12 @@
   {
    "name": "tk-streamliner-real",
    "tris": 1706,
-   "note": "Jet as a finned speedster: a long round body, one seat behind a low screen, a tall fin behind the head and one burning pipe.",
-   "base": "vehicle-streamliner"
+   "note": "Jet as a finned speedster: a long round body, one seat behind a low screen, a tall fin behind the head and one burning pipe."
   },
   {
    "name": "tk-buggy-real",
    "tris": 1614,
-   "note": "Skip as a beach buggy: a short tub under four round fenders, two hoops, a surfboard along the top and the engine hung out at the back.",
-   "base": "vehicle-buggy"
+   "note": "Skip as a beach buggy: a short tub under four round fenders, two hoops, a surfboard along the top and the engine hung out at the back."
   },
   {
    "name": "tk-hotrod-real",
@@ -111,8 +152,7 @@
   {
    "name": "tk-rally-real",
    "tris": 2140,
-   "note": "Grit as an expedition wagon: a tall square 4x4 with black arches, a loaded rack, a ladder and the spare on its tail door.",
-   "base": "vehicle-rally"
+   "note": "Grit as an expedition wagon: a tall square 4x4 with black arches, a loaded rack, a ladder and the spare on its tail door."
   }
  ]
 }

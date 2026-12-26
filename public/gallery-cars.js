@@ -8,9 +8,10 @@ const { models: concepts } = await (await fetch('/assets/concepts/index.json')).
 const cars = [
   ...CAR_MODELS.map((model, i) => ({ model, name: CAR_NAMES[i], note: 'The roster on this branch.' })),
   ...concepts.map((c) => {
-    // A roster car again: tk-<car>-first as main has it, tk-<car>-real
+    // A roster car again: tk-<car>-first as main has it, tk-<car>-next
+    // main's four and four more to match, tk-<car>-real
     // on a real car's proportions.
-    const [, car, of] = /^tk-(\w+)-(first|real)$/.exec(c.name) ?? [];
+    const [, car, of] = /^tk-(\w+)-(first|next|real)$/.exec(c.name) ?? [];
     const name = CAR_NAMES[CAR_MODELS.indexOf('vehicle-' + car)];
     return { model: c.name, of, name: name ?? c.name.replace(/^tk-/, ''),
       note: c.note.replace(/^Toy kit construction, front wheels in the open\. /, '') };
@@ -18,15 +19,15 @@ const cars = [
 ];
 const N = CAR_MODELS.length;
 const SETS = {
-  first: 'On main', shipped: 'This branch', real: 'Real proportions', new: 'Other ideas', trucks: 'Trucks',
+  next: 'New eight', first: 'On main', shipped: 'This branch', real: 'Real proportions', new: 'Other ideas', trucks: 'Trucks',
   one: 'One car', versions: 'Its versions', skins: 'All skins', colors: 'All colours'
 };
-const VERSION = { first: 'On main', shipped: 'This branch', real: 'Real proportions' };
+const VERSION = { first: 'On main', next: 'New eight', shipped: 'This branch', real: 'Real proportions' };
 for (const c of cars.slice(0, N)) c.of = 'shipped';
 const TRUCKS = /-(engine|dumper)$/;
 // No row is longer than the grid (FIELD_SIZE).
 const ROWS = { shipped: cars.filter((c) => c.of === 'shipped'), first: cars.filter((c) => c.of === 'first'),
-  real: cars.filter((c) => c.of === 'real'), new: cars.filter((c) => !c.of && !TRUCKS.test(c.model)), trucks: cars.filter((c) => TRUCKS.test(c.model)) };
+  next: cars.filter((c) => c.of === 'next'), real: cars.filter((c) => c.of === 'real'), new: cars.filter((c) => !c.of && !TRUCKS.test(c.model)), trucks: cars.filter((c) => TRUCKS.test(c.model)) };
 
 const state = { set: 'shipped', car: cars[0].model, color: 0, skin: 0, view: 'behind', on: 0 };
 for (const [k, v] of new URLSearchParams(location.hash.slice(1))) {
