@@ -327,13 +327,14 @@ var CAR_SKINS = [
 // (Dash) and three specialists, each with ONE deep hole (Bolt turn, Carve vmax,
 // Rumble accel). Each blend sits between two corners in every stat, so it has no
 // deep hole and is never the roster's extreme in a row: a new car goes inside
-// the corners, never past them.
+// the corners, never past them. Skip alone leaves its pair, in accel: an open
+// buggy has to be light, and its vmax and turn pay for the launch.
 //
 // Weight is not a fourth lever: it is DERIVED from accel (carMass below) — the
 // weakest launch is the heaviest car — so Rumble's contact strength is the flip
 // side of its launch hole, never a separate number to tune. The accel ORDER —
 // and so the weight order — follows the bodies, light to heavy: Bolt's
-// prototype, Ace's vintage racer, Dash's GT coupe, Skip's buggy, Carve's stock
+// prototype, Skip's buggy, Ace's vintage racer, Dash's GT coupe, Carve's stock
 // car, Blaze's V8 hot rod, Grit's expedition 4x4, Rumble's jeep. The picker shows the
 // Accel and Weight rows, so keep that ladder.
 //
@@ -374,7 +375,7 @@ var CAR_STATS = [
   { accel: 0.98, vmax: 0.97, turn: 1.24, halfLen: 0.44, halfWid: 0.28 }, // Carve (stock car) — corner king: rails bends, never washes out, BAD VMAX — tops out early on every straight; its taller body launches a touch soft
   { accel: 0.93, vmax: 1.00, turn: 1.08, halfLen: 0.44, halfWid: 0.28 }, // Rumble (jeep) — the heavy roller: BAD ACCEL (slow launch, slow recovery), heaviest by far — wins every shove
   { accel: 1.015, vmax: 1.033, turn: 0.97, halfLen: 0.44, halfWid: 0.28 }, // Ace (vintage grand prix car) — Bolt with some of Dash's manners: quick on the straights, still wide in a tight bend
-  { accel: 1.00, vmax: 0.99, turn: 1.12, halfLen: 0.44, halfWid: 0.28 }, // Skip (buggy) — Dash leaning to Carve: nimble, light, a little short of top speed
+  { accel: 1.018, vmax: 0.985, turn: 1.11, halfLen: 0.44, halfWid: 0.28 }, // Skip (buggy) — Dash leaning to Carve, on an open frame: nimble, light, quick off the line, short of top speed
   { accel: 0.975, vmax: 1.03, turn: 0.98, halfLen: 0.44, halfWid: 0.28 }, // Blaze (hot rod) — Bolt with Rumble's weight: fast once it rolls, soft off the line
   { accel: 0.945, vmax: 0.987, turn: 1.13, halfLen: 0.44, halfWid: 0.28 }  // Grit (expedition 4x4) — Carve with most of Rumble's weight: holds its line, shoves all but Rumble, slow to launch
 ].map(function (c) { c.mass = carMass(c.accel); return c; });

@@ -144,7 +144,7 @@ inline const std::vector<CarStat> CAR_STATS = {
     {0.98, 0.97, 1.24, 1.12, 0.44, 0.28},  // Carve   bad vmax
     {0.93, 1.00, 1.08, 1.42, 0.44, 0.28},  // Rumble  bad accel
     {1.015, 1.033, 0.97, 0.91, 0.44, 0.28},  // Ace    Bolt-Dash
-    {1.00, 0.99, 1.12, 1.00, 0.44, 0.28},    // Skip   Dash-Carve
+    {1.018, 0.985, 1.11, 0.89, 0.44, 0.28},  // Skip   Dash-Carve, lighter
     {0.975, 1.03, 0.98, 1.15, 0.44, 0.28},   // Blaze  Bolt-Rumble
     {0.945, 0.987, 1.13, 1.33, 0.44, 0.28},  // Grit   Carve-Rumble
 };
