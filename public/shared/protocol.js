@@ -376,7 +376,7 @@ var CAR_STATS = [
   { accel: 1.015, vmax: 1.033, turn: 0.97, halfLen: 0.44, halfWid: 0.28 }, // Jet (streamliner) — Bolt with some of Dash's manners: quick on the straights, still wide in a tight bend
   { accel: 1.00, vmax: 0.99, turn: 1.12, halfLen: 0.44, halfWid: 0.28 }, // Skip (buggy) — Dash leaning to Carve: nimble, light, a little short of top speed
   { accel: 0.975, vmax: 1.03, turn: 0.98, halfLen: 0.44, halfWid: 0.28 }, // Blaze (hot rod) — Bolt with Rumble's weight: fast once it rolls, soft off the line
-  { accel: 0.96, vmax: 0.987, turn: 1.13, halfLen: 0.44, halfWid: 0.28 }  // Grit (expedition 4x4) — Carve with Rumble's weight: holds its line and its ground, slow to launch
+  { accel: 0.945, vmax: 0.987, turn: 1.13, halfLen: 0.44, halfWid: 0.28 }  // Grit (expedition 4x4) — Carve with most of Rumble's weight: holds its line, shoves all but Rumble, slow to launch
 ].map(function (c) { c.mass = carMass(c.accel); return c; });
 
 // Resolve a carIndex to its stats (wraps the array; null/garbage → the Dash

@@ -367,8 +367,6 @@ WHEELS = {
     # four broad gold spokes
     'cross': ((((-0.7, 0.0), (-0.7, 0.22), PAINT['gold']), ((-0.7, 0.22), (-0.9, 0.58), ((PAINT['gold'],) * 2 + (TYRE,) * 2) * 4),
                ((-0.9, 0.58), (-1.0, 0.68), PAINT['gold'])) + tyre(0.68), False),
-    # a painted cup sunk in a lugged tyre
-    'digger': ((((-0.35, 0.0), (-0.35, 0.3), LIGHTSLATE), ((-0.35, 0.3), (-1.0, 0.52), 'paint')) + tyre(0.52), True),
     # fan blades
     'turbine': ((((-1.1, 0.0), (-1.1, 0.16), WHITE), ((-1.1, 0.16), (-0.85, 0.6), (LIGHTSLATE, SLATE) * 8),
                  ((-0.85, 0.6), (-1.0, 0.7), LIGHTSLATE)) + tyre(0.7), False),
@@ -1838,24 +1836,102 @@ def rally(c):
         band(c, -0.08, 0.08, [(0.385, 0.2705), (0.215, 0.291)], TYRE)
 
 
+def interceptor(c):
+    """Police interceptor: a low saloon with white doors under one wide light bar, red to the left and blue to the right, a gold shield across the boot and a push bar on the nose."""
+    c.wheel(True, 0.275, 0.21, 0.128, 0.135, 'steel')
+    c.wheel(False, -0.25, 0.21, 0.132, 0.145, 'steel')
+    c.loft('body', [(-0.42, 0.155, 0.12, 0.275), (0.12, 0.16, 0.11, 0.265), (0.3, 0.155, 0.11, 0.25), (0.42, 0.14, 0.11, 0.2)])
+    c.windows(c.loft('cabin', [(0.15, 0.13, 0.26, 0.272), (0.03, 0.125, 0.26, 0.375), (-0.13, 0.125, 0.26, 0.375), (-0.25, 0.13, 0.26, 0.29)]))
+    # the light bar, wider than the roof under it, on two dark feet
+    c.box('tray', (-0.172, -0.106, 0.372), (0.172, -0.014, 0.39), TYRE, 0)
+    for side, x0, x1, cell in (('Red', -0.168, -0.036, LAMP_RED), ('Blue', 0.036, 0.168, PAINT['blue'])):
+        c._set_uv(c.box('bar' + side, (x0, -0.102, 0.388), (x1, -0.018, 0.443), cell, 0.014), cell, pin=0.62)
+    c.box('barMid', (-0.036, -0.094, 0.388), (0.036, -0.026, 0.432), WHITE, 0)
+    c.box('lip', (-0.15, -0.435, 0.27), (0.15, -0.375, 0.3), 'paint', 0.01)
+    # the tail: a dark panel with the shield over it, a lamp down each edge
+    c.box('fascia', (-0.15, -0.43, 0.155), (0.15, -0.4, 0.265), TYRE, 0.01)
+    shield = lambda k, dz=0.0: [(x * k, 0.226 + dz + z * k) for x, z in
+                                ((0, -0.088), (0.05, -0.045), (0.066, 0.015), (0.06, 0.06), (0.022, 0.05), (0, 0.068),
+                                 (-0.022, 0.05), (-0.06, 0.06), (-0.066, 0.015), (-0.05, -0.045))]
+    relief(c, 'backing', -0.43, shield(1.16), 0.012, WHITE)
+    relief(c, 'shield', -0.442, shield(0.94), 0.006, AMBER)
+    relief(c, 'star', -0.4485, [(x * 0.62, 0.226 + z * 0.62) for x, z in star5(0.056, 0)], 0, TYRE)
+    c.pair(c.box, 'tail', 0.092, 0.142, (0, -0.442, 0.178), (0, -0.425, 0.245), LAMP, 0)
+    c.bumper(-0.415, 0.105, front=False, hw=0.17, cell=LIGHTSLATE)
+    c.grille(0.42, 0.13, 0.185, 0.07)
+    c.lamps(0.41, 0.145, 0.085, 0.13, 0.04)
+    # the push bar
+    c.pair(c.bar, 'push', 0.045, 0.07, (0, 0.42, 0.1), (0, 0.452, 0.235))
+    c.bar('pushTop', (-0.1, 0.43, 0.2), (0.1, 0.455, 0.23))
+    c.bumper(0.41, 0.1, hw=0.165, h=0.035)
+    with c.prints():
+        doors(c, 0.163, [(-0.13, 0.135), (0.11, 0.135), (0.11, 0.25), (-0.13, 0.25)], WHITE)
+        star = [(y * 0.72 - 0.01, 0.192 + z * 0.72) for y, z in star5(0.066, 0)]
+        doors(c, 0.1645, star[::-1], AMBER)
+        marking(c, 'roof', [(-0.105, -0.122, 0.3775), (0.105, -0.122, 0.3775), (0.105, 0.022, 0.3775), (-0.105, 0.022, 0.3775)], WHITE)
+        for x in (-0.115, 0.035):
+            marking(c, 'boot', [(x, -0.37, 0.2775), (x + 0.08, -0.37, 0.2775), (x + 0.08, -0.262, 0.277), (x, -0.262, 0.277)], WHITE)
+
+
+def formula(c):
+    """Formula racer: a needle nose between four bare wheels on their wishbones, a tall airbox, a wide two-plane rear wing with white end plates, and one red rain light."""
+    c.wheel(True, 0.27, 0.215, 0.12, 0.125, 'moon')
+    c.wheel(False, -0.25, 0.205, 0.138, 0.165, 'moon')
+    c.loft('nose', [(0.44, 0.035, 0.105, 0.14), (0.24, 0.07, 0.1, 0.225), (0.08, 0.09, 0.1, 0.262), (-0.12, 0.09, 0.1, 0.27)])
+    c.loft('tail', [(-0.1, 0.09, 0.1, 0.28), (-0.4, 0.055, 0.13, 0.225)])
+    c.loft('pods', [(0.13, 0.125, 0.1, 0.19), (0.07, 0.165, 0.1, 0.22), (-0.09, 0.16, 0.1, 0.215), (-0.36, 0.085, 0.11, 0.16)])
+    for s in (-1, 1):
+        a, b = sorted((s * 0.1, s * 0.158))
+        marking(c, 'intake', [(b, 0.132, 0.118), (a, 0.132, 0.118), (a, 0.121, 0.178), (b, 0.121, 0.178)], TYRE)
+        for y0, y1, z0, z1, x in ((0.22, 0.255, 0.18, 0.15, 0.17), (0.3, 0.285, 0.15, 0.13, 0.17), (-0.2, -0.235, 0.2, 0.17, 0.15), (-0.33, -0.27, 0.17, 0.15, 0.15)):
+            c.strut('wishbone', (s * 0.045, y0, z0), (s * x, y1, z1), 0.02, TYRE).modifiers.clear()
+    # cockpit: a dark opening, the headrest and airbox behind it
+    marking(c, 'cockpit', [(-0.058, -0.045, 0.272), (0.058, -0.045, 0.272), (0.05, 0.1, 0.265), (-0.05, 0.1, 0.265)], TYRE)
+    c.loft('screen', [(0.13, 0.05, 0.25, 0.258), (0.085, 0.056, 0.25, 0.3)], WINDOW, 0)
+    air = c.loft('airbox', [(-0.055, 0.045, 0.26, 0.405), (-0.14, 0.042, 0.26, 0.39), (-0.33, 0.014, 0.22, 0.275)], bev=0.01)
+    marking(c, 'mouth', [(0.032, -0.053, 0.345), (-0.032, -0.053, 0.345), (-0.032, -0.053, 0.395), (0.032, -0.053, 0.395)], TYRE)
+    # front wing
+    c.plate('frontWing', (-0.19, 0.395, 0.095), (0.19, 0.45, 0.115))
+    c.pair(c.box, 'frontPlate', 0.185, 0.2, (0, 0.375, 0.085), (0, 0.45, 0.15), WHITE, 0)
+    # rear wing: two planes between tall plates, on one central pylon
+    c.box('wing', (-0.21, -0.45, 0.365), (0.21, -0.32, 0.39), bev=0.008, tilt=9)
+    c.box('lower', (-0.21, -0.425, 0.295), (0.21, -0.375, 0.312), TYRE, 0, tilt=-10)
+    c.pair(c.box, 'plate', 0.206, 0.224, (0, -0.45, 0.285), (0, -0.315, 0.428), WHITE, 0)
+    c.box('pylon', (-0.016, -0.4, 0.2), (0.016, -0.35, 0.37), SLATE, 0)
+    # the tail: a dark diffuser, one rain light, one pipe above it
+    c.box('diffuser', (-0.11, -0.425, 0.1), (0.11, -0.36, 0.15), TYRE, 0)
+    c.box('gearbox', (-0.052, -0.425, 0.145), (0.052, -0.39, 0.235), TYRE, 0.008)
+    c.box('tail', (-0.034, -0.444, 0.155), (0.034, -0.42, 0.222), LAMP, 0.006)
+    with c.prints():
+        # a white board across the wing with the number on it, tipped back to the driver behind
+        on_wing = Matrix.Translation((0, -0.385, 0.3775)) @ Matrix.Rotation(math.radians(9), 4, 'X')
+        for up, pts, cell in ((0.0145, [(-0.075, -0.056), (0.075, -0.056), (0.075, 0.056), (-0.075, 0.056)], WHITE),
+                              (0.0155, [(-0.12, -0.056), (-0.09, -0.056), (-0.09, 0.056), (-0.12, 0.056)], AMBER),
+                              (0.0155, [(0.09, -0.056), (0.12, -0.056), (0.12, 0.056), (0.09, 0.056)], AMBER),
+                              (0.0165, [(-0.032, -0.044), (0.032, -0.044), (0.032, 0.012), (-0.012, 0.012), (-0.012, 0.026), (0.032, 0.026),
+                                        (0.032, 0.044), (-0.032, 0.044), (-0.032, -0.006), (0.012, -0.006), (0.012, -0.026), (-0.032, -0.026)], TYRE)):
+            marking(c, 'wingBoard', [(x, y, up) for x, y in pts], cell).data.transform(on_wing)
+        band(c, -0.02, 0.02, [(0.42, 0.151), (0.24, 0.2285), (0.14, 0.2525)], WHITE)
+        for s in (-1, 1):
+            a, b = sorted((s * 0.105, s * 0.15))
+            band(c, a, b, [(0.05, 0.2215), (-0.08, 0.2175)], WHITE)
+
+
 # THE ROSTER, in CAR_MODELS order (public/shared/protocol.js): four cars, each
 # the extreme of a role, and four that stand between two of them. The paint is
 # the car's established colour, so every table keyed on a body tone (the item
 # chips, the TV shells' copies) still holds; it is always one of CAR_COLORS,
 # and never one the car's own trim wears (ttp/car_paint.h would repaint that too).
 # No two share an outline from the chase camera, which is what still tells them
-# apart when four of them wear one skin: a ducktail over four round lamps, a
-# wing between slicks, a wedge as wide as its wheels, a bucket of rocks, a delta
-# round a burning nozzle, a surfboard, a round trunk between fat tyres, a box
-# with a ladder and a spare. Their wheels differ too (WHEELS).
-#   Dash   balanced                   club coupe                        green
-#   Bolt   fastest, lightest          grand prix needle                 red
-#   Carve  corner king, heavier       wedge                             blue
-#   Rumble heaviest, slow launch      quarry truck                      purple
-#   Jet    between Bolt and Dash      jet                               orange
+# apart when four of them wear one skin. Their wheels differ too (WHEELS).
+#   Dash   balanced                   GT coupe                          green
+#   Bolt   fastest, lightest          Le Mans prototype                 red
+#   Carve  corner king, heavier       striped fastback                  blue
+#   Rumble heaviest, slow launch      open jeep                         purple
+#   Jet    between Bolt and Dash      finned streamliner                orange
 #   Skip   between Dash and Carve     beach buggy                       green
-#   Blaze  between Bolt and Rumble    hot rod                           purple
-#   Grit   between Carve and Rumble   expedition van                    blue
+#   Blaze  between Bolt and Rumble    hot rod pickup                    purple
+#   Grit   between Carve and Rumble   loaded 4x4                        blue
 # Exported into public/assets/toycar/ by gen-concept-cars.py --roster.
 ROSTER = {
     'vehicle-gt': (gt, 'green'),
@@ -1881,6 +1957,8 @@ CARS = {
     'tk-hotrod-coupe': (hotrod_coupe, 'purple'),
     'tk-jeep-engine': (fire_engine, 'purple'),
     'tk-jeep-dumper': (dumper, 'purple'),
+    'tk-police': (interceptor, 'orange'),
+    'tk-formula': (formula, 'orange'),
     'tk-gt-real': (real_gt, 'green'),
     'tk-lemans-real': (real_lemans, 'red'),
     'tk-stock-real': (real_stock, 'blue'),

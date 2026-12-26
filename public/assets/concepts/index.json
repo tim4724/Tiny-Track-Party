@@ -52,6 +52,16 @@
    "note": "Toy kit construction, front wheels in the open. Dump truck: a tall hopper with a rock load and ribbed sides, a half cab under its visor, an amber beacon and a hazard-striped tailgate."
   },
   {
+   "name": "tk-police",
+   "tris": 1606,
+   "note": "Toy kit construction, front wheels in the open. Police interceptor: a low saloon with white doors under one wide light bar, red to the left and blue to the right, a gold shield across the boot and a push bar on the nose."
+  },
+  {
+   "name": "tk-formula",
+   "tris": 1536,
+   "note": "Toy kit construction, front wheels in the open. Formula racer: a needle nose between four bare wheels on their wishbones, a tall airbox, a wide two-plane rear wing with white end plates, and one red rain light."
+  },
+  {
    "name": "tk-gt-real",
    "tris": 2082,
    "note": "Dash as a rally coupe: flared arches, a gold-tipped wing on two posts, round lamps either side of a gold 7."

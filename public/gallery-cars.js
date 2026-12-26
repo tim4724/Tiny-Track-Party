@@ -15,14 +15,15 @@ const cars = [
   })
 ];
 const SETS = {
-  shipped: 'In the game', real: 'Real proportions', new: 'Other ideas', trucks: 'Trucks',
+  shipped: 'In the game', swap: 'Instead of Jet', real: 'Real proportions', new: 'Other ideas', trucks: 'Trucks',
   one: 'One car', skins: 'All skins', colors: 'All colours'
 };
-const TRUCKS = /-(engine|dumper)$/;
+const TRUCKS = /-(engine|dumper)$/, SWAP = /-(police|formula)$/;
 const roster = cars.slice(0, CAR_MODELS.length), ideas = cars.slice(CAR_MODELS.length).filter((c) => !c.real);
 // No row is longer than the grid (FIELD_SIZE).
-const ROWS = { shipped: roster, real: cars.filter((c) => c.real),
-  new: ideas.filter((c) => !TRUCKS.test(c.model)), trucks: ideas.filter((c) => TRUCKS.test(c.model)) };
+// The two cars up for Jet's place, between Jet and the car nearest them.
+const ROWS = { shipped: roster, swap: [roster[4], ...ideas.filter((c) => SWAP.test(c.model)), roster[1]], real: cars.filter((c) => c.real),
+  new: ideas.filter((c) => !TRUCKS.test(c.model) && !SWAP.test(c.model)), trucks: ideas.filter((c) => TRUCKS.test(c.model)) };
 
 const state = { set: 'shipped', car: cars[0].model, color: 0, skin: 0, view: 'behind', on: 0 };
 for (const [k, v] of new URLSearchParams(location.hash.slice(1))) {
