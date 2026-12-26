@@ -50,6 +50,49 @@
    "name": "tk-jeep-dumper",
    "tris": 1654,
    "note": "Toy kit construction, front wheels in the open. Dump truck: a tall hopper with a rock load and ribbed sides, a half cab under its visor, an amber beacon and a hazard-striped tailgate."
+  },
+  {
+   "name": "tk-gt-real",
+   "tris": 2082,
+   "note": "Dash as a rally coupe: flared arches, a gold-tipped wing on two posts, round lamps either side of a gold 7."
+  },
+  {
+   "name": "tk-lemans-real",
+   "tris": 1973,
+   "note": "Bolt as an endurance racer: a flat nose under two tall fenders, a bubble in the middle, lightning down the flanks, a wing on raked posts."
+  },
+  {
+   "name": "tk-stock-real",
+   "tris": 1838,
+   "note": "Carve as a muscle fastback: a long bonnet under twin white stripes, louvres down the back window, three upright lamps a side, 33 on the doors."
+  },
+  {
+   "name": "tk-jeep-real",
+   "tris": 1690,
+   "note": "Rumble as an open 4x4: a narrow bonnet between flat fenders, an upright screen, a roll cage and a gold star on the spare."
+  },
+  {
+   "name": "tk-streamliner-real",
+   "tris": 1706,
+   "note": "Jet as a finned speedster: a long round body, one seat behind a low screen, a tall fin behind the head and one burning pipe.",
+   "base": "vehicle-streamliner"
+  },
+  {
+   "name": "tk-buggy-real",
+   "tris": 1614,
+   "note": "Skip as a beach buggy: a short tub under four round fenders, two hoops, a surfboard along the top and the engine hung out at the back.",
+   "base": "vehicle-buggy"
+  },
+  {
+   "name": "tk-hotrod-real",
+   "tris": 1540,
+   "note": "Blaze as a thirties hot rod: a tall narrow coupe with a chopped roof, wheels out in the open, a chrome V8 behind an upright grille, flames off the cowl."
+  },
+  {
+   "name": "tk-rally-real",
+   "tris": 2140,
+   "note": "Grit as an expedition wagon: a tall square 4x4 with black arches, a loaded rack, a ladder and the spare on its tail door.",
+   "base": "vehicle-rally"
   }
  ]
 }

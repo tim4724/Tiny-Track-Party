@@ -7,15 +7,19 @@ const { CAR_COLORS, CAR_MODELS, CAR_NAMES, CAR_SKINS } = window;
 const { models: concepts } = await (await fetch('/assets/concepts/index.json')).json();
 const cars = [
   ...CAR_MODELS.map((model, i) => ({ model, name: CAR_NAMES[i], note: 'In the game today.' })),
-  ...concepts.map((c) => ({ model: c.name, name: c.name.replace(/^tk-/, ''),
-    note: c.note.replace(/^Toy kit construction, front wheels in the open\. /, '') }))
+  ...concepts.map((c) => {
+    // tk-<car>-real is a roster car again, on a real car's proportions.
+    const real = CAR_MODELS.findIndex((m) => c.name === m.replace('vehicle-', 'tk-') + '-real');
+    return { model: c.name, real: real >= 0, name: CAR_NAMES[real] ?? c.name.replace(/^tk-/, ''),
+      note: c.note.replace(/^Toy kit construction, front wheels in the open\. /, '') };
+  })
 ];
 const N = CAR_MODELS.length;
 const SETS = {
-  shipped: 'In the game', new: 'Not in the game',
+  shipped: 'In the game', real: 'Real proportions', new: 'Other ideas',
   one: 'One car', skins: 'All skins', colors: 'All colours'
 };
-const ROWS = { shipped: cars.slice(0, N), new: cars.slice(N) };
+const ROWS = { shipped: cars.slice(0, N), real: cars.filter((c) => c.real), new: cars.slice(N).filter((c) => !c.real) };
 
 const state = { set: 'shipped', car: cars[0].model, color: 0, skin: 0, view: 'behind', on: 0 };
 for (const [k, v] of new URLSearchParams(location.hash.slice(1))) {
@@ -47,7 +51,7 @@ seg(el('sets'), Object.entries(SETS), 'set');
 seg(el('colors'), CAR_COLORS.map((c, i) => [i, '●', c]), 'color');
 seg(el('skins'), CAR_SKINS.map((name, i) => [i, name]), 'skin');
 for (const b of el('views').children) b.addEventListener('click', () => set({ view: b.dataset.view }));
-el('car').append(...cars.map((c) => new Option(c.name, c.model)));
+el('car').append(...cars.map((c) => new Option(c.real ? c.name + ', real proportions' : c.name, c.model)));
 // Picking a car is asking to see that car, unless a set of it is up.
 el('car').addEventListener('change', (e) => set({ car: e.target.value,
   ...(ROWS[state.set] ? { set: 'one' } : {}) }));
