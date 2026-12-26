@@ -1,0 +1,23 @@
+{
+ "id": "steer-g",
+ "slot": "steer",
+ "name": "Between the rivals",
+ "what": "Left, right, left, right: Mia weaves past two rivals and a puddle, close up. No drift.",
+ "by": "Claude",
+ "seconds": 6.6,
+ "in": 0.7333,
+ "want": 5.0667,
+ "min": 4.95,
+ "max": 5.6,
+ "hit": 4.533,
+ "gain": 2,
+ "titles": [
+  {
+   "png": "tilt.png",
+   "in": 0.1,
+   "out": 2.4
+  }
+ ],
+ "source": "node scratch/studio/crew-steer-g/plates/src/race.mjs steer-g; node scratch/studio/crew-steer-g/plates/src/phones.mjs steer-g; STEP=3 scratch/studio/lock.sh blender blender -b --factory-startup --python-exit-code 1 -P scratch/studio/crew-steer-g/room/shots.py -- wall final steer-g + hands final steer-g; python3 scratch/studio/crew-steer-g/comp.py steer-g; python3 scratch/studio/crew-steer-g/deliver.py. Tidepool 227, race second 74.65 on, Mia. Sound: node scratch/studio/gamesound.mjs --seconds 6.6000 --track tidepool --seed 227 --at 74.65 --seats 0, then python3 scratch/studio/tvsound.py",
+ "weak": "The same beach as \"Out of the TV\". Her place is hidden in the middle."
+}

@@ -1,0 +1,17 @@
+{
+ "gain": -2.0,
+ "id": "trouble-f",
+ "slot": "trouble",
+ "name": "One truck, everybody spins",
+ "what": "Theo becomes a monster truck in the middle of the pack and knocks everybody away.",
+ "by": "Claude",
+ "in": 0.3,
+ "want": 4.2,
+ "min": 3.6,
+ "max": 4.5,
+ "hit": 1.42,
+ "source": "Flurry, race 3668, from 6.7 s: node scratch/studio/crew-race/film.mjs scratch/studio/crew-race/shots.mjs --scale 2 --only xh. Sound: node scratch/studio/gamesound.mjs --track flurry --seed 3668 --at 6.7 --seconds 4.8333 --seats 1",
+ "weak": "Rough. Shorter than the other trouble clips.",
+ "titles": [],
+ "seconds": 4.8333
+}

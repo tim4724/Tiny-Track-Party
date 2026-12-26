@@ -1,6 +1,11 @@
 # The kart racer trailer
 
-44.4 seconds, 60 fps, 3840x2160: a race on the beach, the phone that joins by QR code, steering by tilt, four players, trouble, the worlds, the finish, where to play. Real time, the game's own sound, one song. Beside it, the studio it was cut in: a page with several clips for every part.
+60 fps, 3840x2160: a race on the beach, the phone that joins by QR code, steering by tilt, four players, trouble, the worlds, the finish, where to play. Real time, the game's own sound, one song. Beside it, the studio it was cut in: a page with several clips for every part.
+
+Two cuts, each with its own `cut.txt`:
+
+- **`studio/master2/`, the current one**: 42.25 s to "Vivacity". It takes four clips from the first (join-a, tracks-c, finish-d, where-a).
+- `studio/master/`, the first: 44.4 s to "Glitter Blast".
 
 `../film/` is the older, cinematic one. `../trailer/` films the welcome board's.
 
@@ -15,10 +20,10 @@ mkdir -p scratch && cp -Rn scripts/kart-film/studio scripts/kart-film/kart scrat
 ## What is not in git
 
 - Every frame, clip, sound and film. The scripts make them again; keep the masters somewhere safe.
-- **The nine 720p review clips** (`scratch/studio/clips/<id>/v.mp4`, `a.wav`). `master.mjs` takes the sound and the plan from them, and the checks compare against them. `source` in each `clip.json` says how each was made.
+- **The 720p review clips** of both cuts (`scratch/studio/clips/<id>/v.mp4`, `a.wav`). `master.mjs` takes the sound and the plan from them, and the checks compare against them. `source` in each `clip.json` says how each was made.
 - The songs are the game's own, in `public/assets/audio/music/`.
 
-## The order
+## The first cut
 
 S = `scratch/studio`, M = `S/master`, W = `M/work/<clip>`.
 
@@ -45,6 +50,16 @@ S = `scratch/studio`, M = `S/master`, W = `M/work/<clip>`.
 
 A race replays exactly, except for the flags on Riptide: they load in one of two flutter phases. `remake.txt` says how to tell.
 
+## The current cut
+
+M = `S/master2` from here on; the rest as above. Steps 1 and 2 first, for this cut's nine clips, and join-a, tracks-c, finish-d and where-a in 4K, copied with their titles from `S/master/clips` and `S/master/titles`.
+
+1. Link or copy what two rooms take from their review clips: `S/crew-steer-g/plates` (`phone-mia/`, `src/races/`, the `.json` files) into `M/work/steer-g/plates/`, `S/crew-room/plates` (`phone-*/td`, `src/races/`, the `.json` files) into `M/work/together-d/plates/`. Make `M/work/steer-g/tmp`.
+2. `bash M/work/film-game.sh` films the game and the TV pictures in 4K. Then `node M/work/build-game.mjs` makes start-a, trouble-f and end-e, and `check-game.py` compares them. steer-g films only the frames the film uses; the room wants the few before and after them too, so copy those from the 1080p plates.
+3. The titles: those of steer-g and together-d are steer-f's and together-b's from `S/master/titles`; end-e's come from `type.mjs` of the first cut, its `type/` linked beside `M/work/titles/titles.py`, and that script.
+4. The Blender queue: `M/farm.sh`, with `5-steer-g-room.sh` and `5-together-d-room.sh` from their `M/work/` folders in `M/queue`. Keep its process id in `M/farm.pid`.
+5. `bash M/finish.sh` waits for both rooms, composes them, cuts the film, runs the checks and makes the poster and the small copy. The film check reads the studio's own 720p render of the cut, `M/review-720p.mp4`.
+
 Needs a Mac (Cycles on Metal), Blender 5.3, ffmpeg, emsdk with the pinned Filament SDK, and Python with numpy, scipy, OpenCV, Pillow and librosa.
 
 ## The studio
@@ -53,6 +68,6 @@ Needs a Mac (Cycles on Metal), Blender 5.3, ffmpeg, emsdk with the pinned Filame
 
 ## Wherever the film is shown
 
-This line goes with it (`M/CREDIT.txt`):
+The line in the cut's `CREDIT.txt` goes with it. The current one:
 
-> "Glitter Blast" by Kevin MacLeod (incompetech.com), licensed under Creative Commons: By Attribution 4.0, https://creativecommons.org/licenses/by/4.0/. Edited.
+> "Vivacity" by Kevin MacLeod (incompetech.com), licensed under Creative Commons: By Attribution 4.0, https://creativecommons.org/licenses/by/4.0/. Edited.

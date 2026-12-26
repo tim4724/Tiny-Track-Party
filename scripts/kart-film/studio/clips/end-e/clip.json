@@ -1,0 +1,28 @@
+{
+ "gain": 1,
+ "id": "end-e",
+ "slot": "end",
+ "name": "Good night, snow",
+ "what": "The four race through the snowy night under the name and the address.",
+ "by": "Claude",
+ "in": 0.6,
+ "want": 4.7,
+ "min": 4,
+ "max": 5.8,
+ "hit": null,
+ "titles": [
+  {
+   "png": "title.png",
+   "in": 0.4,
+   "out": 5.8
+  },
+  {
+   "png": "title2.png",
+   "in": 0.7,
+   "out": 5.8
+  }
+ ],
+ "source": "Avalanche, race 2669, from 48 s: node scratch/studio/crew-more/film.mjs scratch/studio/crew-jwe/shots.mjs --out scratch/studio/crew-jwe/out --only ee. Sound: node scratch/studio/gamesound.mjs --track avalanche --seed 2669 --at 48 --seconds 6.6667 --seats 0,1,2,3",
+ "weak": "Rough. Theo is large in front and at times hides the others.",
+ "seconds": 6.6667
+}

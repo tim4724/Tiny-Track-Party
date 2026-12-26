@@ -1,0 +1,23 @@
+{
+ "id": "together-d",
+ "slot": "together",
+ "name": "Out of the TV",
+ "what": "The four-player picture, then back out of the TV to four pairs of hands.",
+ "by": "Claude",
+ "seconds": 5.6667,
+ "in": 0.55,
+ "want": 4.7,
+ "min": 3.8,
+ "max": 5.1,
+ "hit": null,
+ "gain": 8,
+ "titles": [
+  {
+   "png": "players.png",
+   "in": 2.4,
+   "out": 5.1
+  }
+ ],
+ "source": "scratch/studio/crew-room: node plates/src/race.mjs, tv.mjs td --scale 2, phones.mjs, then farm.sh \"td:90:340\" (blend.sh hd; \"uhd\" renders the room at 4K), assemble.py lays the plates into the TV and makes the frames between the keys. Tidepool 3298 from 44.017 s, on one take with the old opening.Sound: node scratch/studio/gamesound.mjs --track tidepool --seed 3298 --at 44.0167 --seconds 5.6667 --seats 0,1,2,3 faded into its tvsound.py from 1.50 to 3.33 s",
+ "weak": "The hands come in only after two seconds."
+}

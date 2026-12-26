@@ -1,0 +1,17 @@
+{
+ "id": "start-a",
+ "slot": "start",
+ "name": "Suddenly third",
+ "what": "Mia drives alone by the sea, then Theo and Ava come past.",
+ "by": "Astra",
+ "in": 0.6,
+ "want": 5.0,
+ "min": 4.3,
+ "max": 5.75,
+ "hit": 3.65,
+ "gain": 8,
+ "titles": [],
+ "source": "scratch/studio/crew-ends/film.mjs scratch/studio/astra/ends/start-ab.mjs --only start-a --scale 2 (tidepool, seed 3298, camera in the shot file); sound: gamesound.mjs --track tidepool --seed 3298 --at 39.6 --seconds 6.5167 --seats 0",
+ "weak": "Theo is small once he is ahead.",
+ "seconds": 6.5167
+}
