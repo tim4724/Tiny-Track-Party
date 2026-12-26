@@ -1,6 +1,6 @@
 // @ts-check
 // The car gallery's driver camera: any car shown can be the one sat behind,
-// parked or racing, and the race runs on under the change.
+// parked or racing, and the race runs on under the change. Parked cars wear their names.
 const { test, expect } = require('./helpers');
 
 const stage = (page) => page.evaluate(() => {
@@ -15,6 +15,8 @@ test('the driver and race views sit behind the car that was picked', async ({ pa
   const { cars, followed } = await stage(page);
   expect(cars).toHaveLength(8);
   await expect(page.locator('#ons [aria-pressed=true]')).toHaveText('Carve');
+  const names = page.frameLocator('#stage').locator('.name-tag', { hasText: 'Carve' });
+  await expect(names).toBeVisible();
 
   await page.click('#ons button:has-text("Blaze")');
   const blaze = (await stage(page)).followed;
@@ -22,6 +24,7 @@ test('the driver and race views sit behind the car that was picked', async ({ pa
 
   await page.click('#views [data-view=race]');
   await expect.poll(async () => (await stage(page))?.followed, { timeout: 30000 }).toBe(blaze);
+  await expect(names).toHaveCount(0);   // the race's own label names the car
   await page.evaluate(() => {
     const w = /** @type {any} */ (document.getElementById('stage')).contentWindow;
     w.__raceBefore = w.__engine;
@@ -37,4 +40,5 @@ test('the driver and race views sit behind the car that was picked', async ({ pa
   await page.click('#views [data-view=behind]');
   await expect(page.locator('#follow')).toBeHidden();
   await expect.poll(async () => (await stage(page))?.cells, { timeout: 30000 }).toBe(0);
+  await expect(names).toBeVisible();
 });

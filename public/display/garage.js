@@ -9,9 +9,57 @@ const VIEWS = {   // the camera from the parked cars' middle, in their own frame
   side: { back: 0, up: 0.3, side: 0.95 }
 };
 
+const FREE_FOV = 50;   // the free camera's lens (OVERVIEW_FOV, ttp/framing.h)
+const TAG_UP = 0.5;    // a name stands this far over the road, clear of the tallest car
+
 export function setupGarage({ scene, track, raceField, bareSession, enableFreeCam }) {
   const { field, bots } = raceField();
-  let engine = null, driving = false, chased = false;
+  let engine = null, driving = false, chased = false, behind = 0, tags = [];
+
+  // The parked cars' names, in the game's own name tag. The game tags only the
+  // other players' cars in a split screen, so the page's row is projected here.
+  // In a race the cell's own label names the car.
+  function tagCars(cars) {
+    for (const t of tags) t.remove();
+    tags = driving ? [] : cars.map((c) => {
+      const tag = document.createElement('div'), badge = document.createElement('span');
+      tag.className = 'name-tag';
+      badge.className = 'driver-badge';
+      badge.textContent = c.name;
+      tag.append(badge);
+      tag.style.setProperty('--c', scene.colors[c.paint]);
+      scene._tagLayer.append(tag);
+      return tag;
+    });
+  }
+
+  function camera(poses) {
+    if (chased) {
+      const { pos, forward } = poses[behind];
+      const rig = scene.display.chaseRig(pos.x, pos.y, pos.z, forward.x, forward.z, 0);
+      const [x, y, z] = rig.eye, [tx, ty, tz] = rig.target;
+      return { eye: { x, y, z }, yaw: Math.atan2(tx - x, tz - z),
+               pitch: Math.atan2(ty - y, Math.hypot(tx - x, tz - z)), fov: rig.fov };
+    }
+    return { ...scene._free, fov: FREE_FOV };
+  }
+
+  function placeTags() {
+    const poses = engine.getSnapshot().cars.slice(0, tags.length).map((c) => c.pose);
+    const { eye, yaw, pitch, fov } = camera(poses);
+    const w = scene.container.clientWidth, h = scene.container.clientHeight;
+    const lens = h / 2 / Math.tan(fov * Math.PI / 360);
+    const sy = Math.sin(yaw), cy = Math.cos(yaw), sp = Math.sin(pitch), cp = Math.cos(pitch);
+    tags.forEach((tag, i) => {
+      const { pos } = poses[i];
+      const dx = pos.x - eye.x, dy = pos.y + TAG_UP - eye.y, dz = pos.z - eye.z;
+      const flat = dx * sy + dz * cy, depth = flat * cp + dy * sp;
+      tag.style.display = depth > 0.1 ? 'block' : 'none';
+      const x = w / 2 + (dz * sy - dx * cy) * lens / depth, y = h / 2 - (dy * cp - flat * sp) * lens / depth;
+      const scale = Math.max(0.6, Math.min(1, 3 / depth));
+      tag.style.transform = `translate3d(${x}px, ${y}px, 0) scale(${scale}) translate(-50%, -100%)`;
+    });
+  }
 
   function look(name) {
     const v = VIEWS[name] || VIEWS.behind;
@@ -32,6 +80,7 @@ export function setupGarage({ scene, track, raceField, bareSession, enableFreeCa
 
   // Sit behind the nth car shown. The race goes on under the change.
   function follow(n) {
+    behind = n;
     if (chased) scene.follow(field[n].peerIndex);
   }
 
@@ -52,13 +101,18 @@ export function setupGarage({ scene, track, raceField, bareSession, enableFreeCa
     follow(n);
     scene.showHud = driving;
     scene.bindSession(engine.h);
+    tagCars(cars);
     await scene.rebuild();
     if (chased) scene.disableUserCamera();
     else look(view);
   }
 
   scene.onFrame = (dt) => {
-    if (!engine || !driving) return;
+    if (!engine) return;
+    if (!driving) {
+      if (scene.sceneBuilt() && (chased || scene._free)) placeTags();
+      return;
+    }
     engine.update(dt * 1000);
     const { cars } = engine.getSnapshot();
     for (const c of cars) scene.setCarHud(c.id, c);

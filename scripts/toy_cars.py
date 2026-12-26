@@ -1848,6 +1848,177 @@ def real_rally(c):
         band(c, -0.12, 0.12, [(0.42, 0.2695), (0.17, 0.2815)], TYRE)
 
 
+# The first four again, as the game had them before the roster was redrawn:
+# narrow tubs between big wheels, every wheel in the driver's view.
+
+def first_gt(c):
+    """GT coupe: long hood with a scoop (the only one on the grid), a fastback glasshouse with a rear window over a short deck, rear wing, twin exhausts, splitter."""
+    c.wheel(True, 0.27, 0.21, 0.13, 0.14)
+    c.wheel(False, -0.25, 0.21, 0.13, 0.14)
+    c.loft('body', [(-0.4, 0.16, 0.13, 0.27), (0.14, 0.16, 0.13, 0.27),
+                    (0.42, 0.15, 0.13, 0.23)])
+    # The rear window is pitched steeper than the deck behind it: windows()
+    # paints a face only within 60 degrees of its direction, and the old
+    # one-piece fastback slope missed that, so the GT had no back window.
+    c.windows(c.loft('glass', [(0.14, 0.14, 0.27, 0.29), (0.02, 0.14, 0.27, 0.4),
+                               (-0.12, 0.14, 0.27, 0.4), (-0.24, 0.14, 0.27, 0.32)]))
+    c.loft('deck', [(-0.24, 0.14, 0.27, 0.32), (-0.34, 0.14, 0.27, 0.3)], bev=0)
+    scoop = c.loft('scoop', [(0.18, 0.05, 0.25, 0.27), (0.34, 0.05, 0.23, 0.31)], SLATE, 0.009)
+    c.paint_faces(scoop, DIRS['y+'], TYRE)
+    c.wing(-0.42, -0.34, 0.36)
+    c.pair(c.box, 'tip', 0.15, 0.186, (0, -0.429, 0.352), (0, -0.332, 0.4), PAINT['gold'], 0.009)
+    with c.prints():
+        bands = [(0.031, 0.039, 0, WHITE), (0.082, 0.014, 0, WHITE)]
+        wing_stripes(c, -0.38, 0.375, 0, bands)
+        for x, w, _, color in bands:
+            marking(c, 'roofStripe', [(x, -0.115, 0.402), (x + w, -0.115, 0.402),
+                                      (x + w, 0.017, 0.402), (x, 0.017, 0.402)], color)
+        # A single painted flash on the sloping rear glass.
+        points = [(-0.109, -0.221), (-0.064, -0.221), (0.003, -0.135), (-0.042, -0.135)]
+        flash = marking(c, 'flash', [(x, y, 0.403 + (y + 0.12) * 2 / 3) for x, y in points], (0, 5))
+        c._set_uv(flash, (0, 5), pin=1)
+        # A door roundel and the little seven are flat prints. The wheels
+        # keep their full travel, and the number reads from either side.
+        doors(c, 0.162, [(-0.14, 0.173), (0.126, 0.173), (0.126, 0.192), (-0.14, 0.192)], PAINT['gold'])
+        doors(c, 0.164, [(0.051 * math.cos(j * math.pi / 5), 0.205 + 0.051 * math.sin(j * math.pi / 5))
+                         for j in range(10)], WHITE)
+        seven = [(-0.024, 0.222), (0.007, 0.222), (-0.019, 0.173), (0, 0.173),
+                 (0.025, 0.224), (0.025, 0.237), (-0.024, 0.237)]
+        doors(c, 0.166, seven, TYRE)
+    # Two circular brake buttons in a dark recess and twin little pipes.
+    c.box('fascia', (-0.149, -0.409, 0.168), (0.149, -0.381, 0.266), TYRE, 0.012)
+    relief(c, 'seven', -0.411, [(x, z + 0.013) for x, z in seven], 0, PAINT['gold'])
+    for side in (-1, 1):
+        disc(c, 'tail', side * 0.098, -0.408, 0.218, 0.035, 0.013, LAMP, 10)
+        disc(c, 'pipe', side * 0.058, -0.405, 0.146, 0.027, 0.037, LIGHTSLATE, 8)
+        disc(c, 'bore', side * 0.058, -0.444, 0.146, 0.017, 0, TYRE, 8)
+    c.splitter(0.42, 0.1)
+    c.grille(0.42, 0.15, 0.21, 0.08)
+    marking(c, 'grilleBar', [(-0.076, 0.437, 0.19), (0.076, 0.437, 0.19),
+                              (0.076, 0.437, 0.173), (-0.076, 0.437, 0.173)], PAINT['gold'])
+    c.lamps(0.41, 0.17, 0.09, 0.14, 0.04)
+    c.bumper(-0.4, 0.114, front=False, hw=0.17, h=0.032, cell=LIGHTSLATE)
+
+
+def first_lemans(c):
+    """Group C prototype: low canopy, snorkel, a pitched wing on raked struts and lightning flashes."""
+    c.wheel(True, 0.27, 0.21, 0.125, 0.13)
+    c.wheel(False, -0.25, 0.21, 0.125, 0.13)
+    c.loft('body', [(0.4375, 0.12, 0.1, 0.15), (0.3, 0.16, 0.1, 0.22), (-0.42, 0.16, 0.1, 0.25)])
+    can = c.loft('canopy', [(0.16, 0.1, 0.2, 0.26), (0.06, 0.1, 0.2, 0.35), (-0.08, 0.1, 0.2, 0.35),
+                            (-0.16, 0.1, 0.2, 0.28)])
+    c.windows(can, ('y+', 'x+', 'x-'))
+    c.box('snorkel', (-0.04, -0.3, 0.22), (0.04, -0.12, 0.33), SLATE)
+    # The wing pitched nose-down like a real one, on struts raked back from
+    # the deck ahead of it — they meet the wing at an angle, not as posts.
+    c.box('wing', (-0.19, -0.44, 0.355), (0.19, -0.36, 0.385), bev=0.01, tilt=-12)
+    c.pair(c.box, 'fin', 0.177, 0.197, (0, -0.448, 0.336), (0, -0.352, 0.404), TYRE, 0, tilt=-12)
+    for sx in (-0.12, 0.12):
+        c.strut(f'strut{sx:+.2f}', (sx, -0.28, 0.23), (sx, -0.41, 0.365))
+    with c.prints():
+        # Keep the gold and white of the wing moving down the flanks.
+        doors(c, 0.162, [(-0.15, 0.165), (-0.046, 0.165), (-0.082, 0.122), (0.145, 0.18),
+                         (-0.008, 0.18), (0.023, 0.212), (-0.15, 0.212)], PAINT['gold'], mirror=True)
+        doors(c, 0.162, [(-0.15, 0.122), (-0.082, 0.122), (-0.046, 0.165),
+                         (-0.15, 0.165)], WHITE, mirror=True)
+    c.splitter(0.4375, 0.08)
+    c.lamps(0.4, 0.14, 0.04, 0.07, 0.03)
+    c.lamps(0.4, 0.14, 0.08, 0.11, 0.03)
+    for x in (-0.085, 0.085):
+        disc(c, 'exhaust', x, -0.41, 0.14, 0.026, 0.04, LIGHTSLATE, 6)
+        disc(c, 'bore', x, -0.452, 0.14, 0.016, 0, TYRE, 6)
+    with c.prints():
+        wing_stripes(c, -0.4, 0.37, -12, [(-0.069, 0.052, 0.85, WHITE), (-0.017, 0.084, 0.85, PAINT['gold'])])
+    c.box('fascia', (-0.152, -0.428, 0.149), (0.152, -0.407, 0.22), TYRE, 0.009)
+    c.pair(c.box, 'tail', 0.061, 0.132, (0, -0.436, 0.17), (0, -0.425, 0.2), LAMP, 0)
+    bolt = [(-0.006, 0.244), (0.036, 0.244), (0.005, 0.204), (0.033, 0.204),
+            (-0.03, 0.127), (-0.009, 0.182), (-0.04, 0.182)]
+    relief(c, 'bolt', -0.418, bolt, 0.017, WHITE)
+    with c.prints():
+        # Nose slopes from z=.25 at the tail to .22 at y=.3.
+        marking(c, 'bolt', [(-x, 0.425 - z, 0.223 + (z - 0.125) / 24) for x, z in reversed(bolt)], WHITE)
+
+
+def first_stock(c):
+    """Fastback stocker in muscle dress: twin white stripes the length of the hood and over the roof, louvres down the sail, quad lamps, chrome bumpers, door numbers, side pipes, no scoop."""
+    c.wheel(True, 0.26, 0.21, 0.13, 0.14)
+    c.wheel(False, -0.26, 0.21, 0.13, 0.14)
+    c.loft('body', [(-0.42, 0.16, 0.13, 0.28), (0.26, 0.16, 0.13, 0.28),
+                    (0.4, 0.15, 0.13, 0.2)])
+    c.windows(c.loft('cabin', [(0.08, 0.14, 0.28, 0.3), (-0.02, 0.14, 0.28, 0.4), (-0.2, 0.14, 0.28, 0.4)]))
+    c.loft('sail', [(-0.2, 0.14, 0.28, 0.4), (-0.42, 0.14, 0.28, 0.3)])
+    louvres(c, -0.2, 0.4, -0.42, 0.3)
+    c.plate('spoiler', (-0.17, -0.44, 0.3), (0.17, -0.4, 0.35))
+    with c.prints():
+        # Lean both threes into the turn on the number board.
+        doors(c, 0.162, [(-0.104, 0.159), (0.084, 0.159), (0.104, 0.26), (-0.084, 0.26)], WHITE)
+        three = [(0, 0), (6, 0), (6, 8), (0, 8), (0, 6), (4, 6),
+                 (4, 5), (1, 5), (1, 3), (4, 3), (4, 2), (0, 2)]
+        for offset in (-0.077, -0.005):
+            doors(c, 0.164, [(offset + 0.009 * x + 0.002 * z, 0.174 + 0.009 * z) for x, z in three], TYRE)
+    c.pair(c.bar, 'pipe', 0.15, 0.2, (0, -0.108, 0.13), (0, 0.108, 0.16))
+    with c.prints():
+        # Painted stripes meet at the hood crease and follow the slope down to the grille.
+        for x in (-0.06, 0.02):
+            for y0, z0, y1, z1 in ((-0.18, 0.402, -0.04, 0.402), (0.08, 0.282, 0.26, 0.282),
+                                   (0.26, 0.282, 0.39, 0.208)):
+                marking(c, 'stripe', [(x, y0, z0), (x + 0.04, y0, z0),
+                                      (x + 0.04, y1, z1), (x, y1, z1)], WHITE)
+    c.grille(0.4, 0.15, 0.203, 0.14)
+    c.lamps(0.4, 0.16, 0.04, 0.08, 0.04)
+    c.lamps(0.4, 0.16, 0.095, 0.135, 0.04)
+    c.bumper(0.4, 0.12, hw=0.17, cell=LIGHTSLATE)
+    c.bumper(-0.42, 0.12, front=False, hw=0.17, cell=LIGHTSLATE)
+    c.box('fascia', (-0.153, -0.428, 0.171), (0.153, -0.403, 0.264), TYRE, 0.011)
+    relief(c, 'badge', -0.43, [(-0.047, 0.235), (0, 0.196), (0.047, 0.235),
+                               (0.018, 0.235), (0, 0.221), (-0.018, 0.235)], 0, LIGHTSLATE)
+    for x in (0.071, 0.101, 0.131):
+        c.pair(c.box, 'tail', x - 0.01, x + 0.01, (0, -0.437, 0.187), (0, -0.425, 0.248), LAMP, 0)
+    with c.prints():
+        c.pair(c.box, 'spoilerStripe', 0.02, 0.06, (0, -0.442, 0.302), (0, -0.403, 0.352), WHITE, 0)
+
+
+def first_jeep(c):
+    """Open 4x4: tall tub, flat hood and upright screen, a roll hoop and a spare on the tail."""
+    c.wheel(True, 0.27, 0.21, 0.14, 0.15)
+    c.wheel(False, -0.25, 0.21, 0.14, 0.15)
+    c.box('tub', (-0.16, -0.4, 0.14), (0.16, 0.12, 0.32))
+    c.paint_faces(c.box('hood', (-0.14, 0.12, 0.14), (0.14, 0.42, 0.3)), (0, 1, 0), SLATE)
+    screen = c.box('screen', (-0.14, 0.084, 0.305), (0.14, 0.11, 0.42), SLATE, 0)
+    c.paint_faces(screen, DIRS['y-'], GLASS)
+    marking(c, 'windshield', [(-0.126, 0.112, 0.409), (0.126, 0.112, 0.409),
+                              (0.126, 0.112, 0.325), (-0.126, 0.112, 0.325)], GLASS)
+    c.pair(c.box, 'seat', 0.03, 0.13, (0, -0.1, 0.32), (0, 0.02, 0.4), SLATE, 0)
+    c.pair(c.box, 'hoop', 0.12, 0.16, (0, -0.2, 0.31), (0, -0.16, 0.4), SLATE, 0)
+    c.box('hoopTop', (-0.16, -0.2, 0.4), (0.16, -0.16, 0.44), SLATE, 0)
+    c.pair(c.box, 'brace', 0.10, 0.132, (0, -0.36, 0.34), (0, -0.16, 0.374),
+           SLATE, 0, tilt=32)
+    # Above any skin laid on the tub (car_paint.h's kLift).
+    marking(c, 'bed', [(-0.1, -0.373, 0.325), (0.1, -0.373, 0.325),
+                       (0.1, -0.205, 0.325), (-0.1, -0.205, 0.325)], TYRE)
+    # Seat the spare against the tub.
+    c.spare('spare', (0, -0.425, 0.275), 0.109, 0.06, exposed=True)
+    disc(c, 'cover', 0, -0.444, 0.275, 0.079, 0.014, TYRE, 12)
+    star = []
+    for i in range(10):
+        a = math.tau * i / 10 + 0.15
+        r = 0.068 if i % 2 == 0 else 0.033
+        star.append((r * math.sin(a), 0.275 + r * math.cos(a)))
+    relief(c, 'star', -0.456, star, 0.009, PAINT['gold'])
+    with c.prints():
+        doors(c, 0.162, [(x, z - 0.045) for x, z in reversed(star)], PAINT['gold'])
+    c.pair(c.box, 'step', 0.15, 0.192, (0, -0.111, 0.139), (0, 0.111, 0.168), TYRE, 0)
+    c.pair(c.box, 'strap', 0.085, 0.123, (0, -0.205, 0.397), (0, -0.155, 0.444), WHITE, 0)
+    c.bumper(0.42, 0.12)
+    c.bumper(-0.4, 0.12, front=False, d=0.06)
+    for x in (-0.093, 0.093):
+        disc(c, 'lamp', x, 0.415, 0.232, 0.033, -0.025, WHITE, 8)
+    for x in (-0.04, 0, 0.04):
+        marking(c, 'slot', [(x - 0.011, 0.422, 0.272), (x + 0.011, 0.422, 0.272),
+                            (x + 0.011, 0.422, 0.177), (x - 0.011, 0.422, 0.177)], TYRE)
+    c.pair(c.box, 'tail', 0.111, 0.15, (0, -0.424, 0.185), (0, -0.39, 0.26), LAMP, 0)
+
+
 # THE ROSTER, in CAR_MODELS order (public/shared/protocol.js): four cars, each
 # the extreme of a role, and four that stand between two of them. The paint is
 # the car's established colour, so every table keyed on a body tone (the item
@@ -1891,6 +2062,10 @@ CARS = {
     'tk-hotrod-coupe': (hotrod_coupe, 'purple'),
     'tk-jeep-engine': (fire_engine, 'purple'),
     'tk-jeep-dumper': (dumper, 'purple'),
+    'tk-gt-first': (first_gt, 'green'),
+    'tk-lemans-first': (first_lemans, 'red'),
+    'tk-stock-first': (first_stock, 'blue'),
+    'tk-jeep-first': (first_jeep, 'purple'),
     'tk-gt-real': (real_gt, 'green'),
     'tk-lemans-real': (real_lemans, 'red'),
     'tk-stock-real': (real_stock, 'blue'),

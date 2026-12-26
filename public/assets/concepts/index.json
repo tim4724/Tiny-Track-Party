@@ -52,6 +52,26 @@
    "note": "Toy kit construction, front wheels in the open. Dump truck: a tall hopper with a rock load and ribbed sides, a half cab under its visor, an amber beacon and a hazard-striped tailgate."
   },
   {
+   "name": "tk-gt-first",
+   "tris": 1503,
+   "note": "Toy kit construction, front wheels in the open. GT coupe: long hood with a scoop (the only one on the grid), a fastback glasshouse with a rear window over a short deck, rear wing, twin exhausts, splitter."
+  },
+  {
+   "name": "tk-lemans-first",
+   "tris": 1410,
+   "note": "Toy kit construction, front wheels in the open. Group C prototype: low canopy, snorkel, a pitched wing on raked struts and lightning flashes."
+  },
+  {
+   "name": "tk-stock-first",
+   "tris": 1500,
+   "note": "Toy kit construction, front wheels in the open. Fastback stocker in muscle dress: twin white stripes the length of the hood and over the roof, louvres down the sail, quad lamps, chrome bumpers, door numbers, side pipes, no scoop."
+  },
+  {
+   "name": "tk-jeep-first",
+   "tris": 1448,
+   "note": "Toy kit construction, front wheels in the open. Open 4x4: tall tub, flat hood and upright screen, a roll hoop and a spare on the tail."
+  },
+  {
    "name": "tk-gt-real",
    "tris": 2082,
    "note": "Dash as a rally coupe: flared arches, a gold-tipped wing on two posts, round lamps either side of a gold 7."
