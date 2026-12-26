@@ -126,9 +126,9 @@ inline const std::vector<std::string> CAR_COLORS = {
 };
 inline const std::vector<std::string> CAR_MODELS = {
     "vehicle-gt", "vehicle-lemans", "vehicle-stock", "vehicle-jeep",
-    "vehicle-streamliner", "vehicle-buggy", "vehicle-hotrod", "vehicle-rally",
+    "vehicle-vintage", "vehicle-buggy", "vehicle-hotrod", "vehicle-rally",
 };
-inline const std::vector<std::string> CAR_NAMES = {"Dash", "Bolt", "Carve", "Rumble", "Jet", "Skip", "Blaze", "Grit"};
+inline const std::vector<std::string> CAR_NAMES = {"Dash", "Bolt", "Carve", "Rumble", "Ace", "Skip", "Blaze", "Grit"};
 inline const std::vector<std::string> CAR_SKINS = {
     "Original", "Stripes", "Tiger", "Checkers", "Flames", "Lightning", "Camo", "Stars",
 };
@@ -143,7 +143,7 @@ inline const std::vector<CarStat> CAR_STATS = {
     {1.03, 1.06, 0.90, 0.82, 0.44, 0.28},  // Bolt    bad turn
     {0.98, 0.97, 1.24, 1.12, 0.44, 0.28},  // Carve   bad vmax
     {0.93, 1.00, 1.08, 1.42, 0.44, 0.28},  // Rumble  bad accel
-    {1.015, 1.033, 0.97, 0.91, 0.44, 0.28},  // Jet    Bolt-Dash
+    {1.015, 1.033, 0.97, 0.91, 0.44, 0.28},  // Ace    Bolt-Dash
     {1.00, 0.99, 1.12, 1.00, 0.44, 0.28},    // Skip   Dash-Carve
     {0.975, 1.03, 0.98, 1.15, 0.44, 0.28},   // Blaze  Bolt-Rumble
     {0.945, 0.987, 1.13, 1.33, 0.44, 0.28},  // Grit   Carve-Rumble

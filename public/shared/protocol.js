@@ -305,11 +305,11 @@ var CAR_COLORS = [
 // are parallel arrays (one source of truth shared by renderer + picker).
 var CAR_MODELS = [
   'vehicle-gt', 'vehicle-lemans', 'vehicle-stock', 'vehicle-jeep',
-  'vehicle-streamliner', 'vehicle-buggy', 'vehicle-hotrod', 'vehicle-rally'
+  'vehicle-vintage', 'vehicle-buggy', 'vehicle-hotrod', 'vehicle-rally'
 ];
 var CAR_NAMES = [
   'Dash', 'Bolt', 'Carve', 'Rumble',
-  'Jet', 'Skip', 'Blaze', 'Grit'
+  'Ace', 'Skip', 'Blaze', 'Grit'
 ];
 // What a player may print on their paint, indexed by skinIndex; 0 is the car's
 // own livery. The shapes are ttp/car_paint.h's, in this order.
@@ -333,7 +333,7 @@ var CAR_SKINS = [
 // weakest launch is the heaviest car — so Rumble's contact strength is the flip
 // side of its launch hole, never a separate number to tune. The accel ORDER —
 // and so the weight order — follows the bodies, light to heavy: Bolt's
-// prototype, Jet's streamliner, Dash's GT coupe, Skip's buggy, Carve's stock
+// prototype, Ace's vintage racer, Dash's GT coupe, Skip's buggy, Carve's stock
 // car, Blaze's V8 hot rod, Grit's expedition 4x4, Rumble's jeep. The picker shows the
 // Accel and Weight rows, so keep that ladder.
 //
@@ -373,7 +373,7 @@ var CAR_STATS = [
   { accel: 1.03, vmax: 1.06, turn: 0.90, halfLen: 0.44, halfWid: 0.28 }, // Bolt (Le Mans prototype) — the fastest: top-speed king, BAD TURN (washes wide in tight corners) and light enough to shove
   { accel: 0.98, vmax: 0.97, turn: 1.24, halfLen: 0.44, halfWid: 0.28 }, // Carve (stock car) — corner king: rails bends, never washes out, BAD VMAX — tops out early on every straight; its taller body launches a touch soft
   { accel: 0.93, vmax: 1.00, turn: 1.08, halfLen: 0.44, halfWid: 0.28 }, // Rumble (jeep) — the heavy roller: BAD ACCEL (slow launch, slow recovery), heaviest by far — wins every shove
-  { accel: 1.015, vmax: 1.033, turn: 0.97, halfLen: 0.44, halfWid: 0.28 }, // Jet (streamliner) — Bolt with some of Dash's manners: quick on the straights, still wide in a tight bend
+  { accel: 1.015, vmax: 1.033, turn: 0.97, halfLen: 0.44, halfWid: 0.28 }, // Ace (vintage grand prix car) — Bolt with some of Dash's manners: quick on the straights, still wide in a tight bend
   { accel: 1.00, vmax: 0.99, turn: 1.12, halfLen: 0.44, halfWid: 0.28 }, // Skip (buggy) — Dash leaning to Carve: nimble, light, a little short of top speed
   { accel: 0.975, vmax: 1.03, turn: 0.98, halfLen: 0.44, halfWid: 0.28 }, // Blaze (hot rod) — Bolt with Rumble's weight: fast once it rolls, soft off the line
   { accel: 0.945, vmax: 0.987, turn: 1.13, halfLen: 0.44, halfWid: 0.28 }  // Grit (expedition 4x4) — Carve with most of Rumble's weight: holds its line, shoves all but Rumble, slow to launch

@@ -247,7 +247,7 @@ int main(int argc, char** argv) {
   if (argc > 1) {
     const std::map<std::string, size_t> weldedAtMost = {
         { "vehicle-gt", 503 }, { "vehicle-jeep", 337 }, { "vehicle-lemans", 417 },
-        { "vehicle-stock", 490 }, { "vehicle-streamliner", 441 }, { "vehicle-buggy", 548 },
+        { "vehicle-stock", 490 }, { "vehicle-vintage", 441 }, { "vehicle-buggy", 548 },
         { "vehicle-hotrod", 593 }, { "vehicle-rally", 574 } };
     int flatBodies = 0;
     for (const std::string& name : ttp::protocol::CAR_MODELS) {

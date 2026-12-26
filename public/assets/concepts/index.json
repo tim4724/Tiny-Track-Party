@@ -62,9 +62,9 @@
    "note": "Toy kit construction, front wheels in the open. Rally hatchback: a short tall box with a huge spoiler off the roof, its number in the rear window between two upright lamps, red mud flaps, four round lamps on the nose."
   },
   {
-   "name": "tk-vintage",
-   "tris": 1502,
-   "note": "Toy kit construction, front wheels in the open. Vintage grand prix car: a cigar on wire wheels, its tail drawn to a point behind a tan headrest, the number large on top of it, a strap over the hood and one long chrome pipe."
+   "name": "tk-streamliner",
+   "tris": 1442,
+   "note": "Toy kit construction, front wheels in the open. A round-nosed tub under a dark bubble, two tall fins leaning out over the rear wheels with a tail lamp down the back of each, and between them one big burning nozzle."
   },
   {
    "name": "tk-kart",
@@ -95,12 +95,6 @@
    "name": "tk-jeep-real",
    "tris": 1690,
    "note": "Rumble as an open 4x4: a narrow bonnet between flat fenders, an upright screen, a roll cage and a gold star on the spare."
-  },
-  {
-   "name": "tk-streamliner-real",
-   "tris": 1706,
-   "note": "Jet as a finned speedster: a long round body, one seat behind a low screen, a tall fin behind the head and one burning pipe.",
-   "base": "vehicle-streamliner"
   },
   {
    "name": "tk-buggy-real",

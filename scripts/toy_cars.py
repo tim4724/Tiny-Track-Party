@@ -1315,40 +1315,6 @@ def real_jeep(c):
         doors(c, 0.167, [(x, 0.222 + z) for x, z in reversed(star5(0.056))], AMBER)
 
 
-def real_streamliner(c):
-    """Jet as a finned speedster: a long round body, one seat behind a low screen, a tall fin behind the head and one burning pipe."""
-    wells = [(0.268, 0.094, 0.106), (-0.262, 0.094, 0.106)]
-    for front, y in ((True, 0.268), (False, -0.262)):
-        c.wheel(front, y, 0.196, 0.094, 0.074, 'turbine')
-    coach(c, [(0.455, 0.085, 0.13, 0.06, 0.152), (0.42, 0.15, 0.145, 0.105, 0.185), (0.34, 0.205, 0.18, 0.13, 0.222), (0.2, 0.226, 0.205, 0.14, 0.245),
-              (0.0, 0.222, 0.2, 0.15, 0.25), (-0.2, 0.23, 0.21, 0.15, 0.262), (-0.36, 0.205, 0.19, 0.12, 0.248), (-0.445, 0.13, 0.15, 0.08, 0.205)], wells, 0.055)
-    under(c, -0.4, 0.38, 0.155, 0.045, 0.18)
-    marking(c, 'cockpit', [(-0.075, -0.09, 0.2555), (0.075, -0.09, 0.2555), (0.075, 0.075, 0.2515), (-0.075, 0.075, 0.2515)], TYRE)
-    c.loft('screen', [(0.12, 0.09, 0.24, 0.25), (0.075, 0.095, 0.24, 0.296), (0.06, 0.095, 0.24, 0.296)], WINDOW, 0)
-    c.box('seat', (-0.05, -0.085, 0.25), (0.05, -0.055, 0.3), LEATHER, 0.008)
-    c.loft('rest', [(-0.08, 0.055, 0.24, 0.318), (-0.2, 0.046, 0.24, 0.31), (-0.41, 0.024, 0.2, 0.252)], SLATE, 0.014)
-    blade(c, 'fin', [(-0.11, 0.3, 0.015), (-0.3, 0.405, 0.012), (-0.44, 0.405, 0.012), (-0.42, 0.22, 0.016), (-0.2, 0.25, 0.016)])
-    turned(c, 'nozzle', -0.42, 0.165, [(0.0, 0.07), (-0.04, 0.066), (-0.045, 0.05), (-0.035, 0.034)], [LIGHTSLATE, LAMP, TYRE, AMBER], 10)
-    c.box('mouth', (-0.075, 0.44, 0.095), (0.075, 0.46, 0.132), TYRE, 0.008)
-    for s in (-1, 1):
-        disc(c, 'lamp', s * 0.14, 0.385, 0.175, 0.028, -0.035, WHITE, 8)
-        c.box('vent', (s * 0.224 - 0.006, 0.09, 0.14), (s * 0.224 + 0.006, 0.13, 0.19), TYRE, 0)
-        c.box('tail', (s * 0.145 - 0.024, -0.436, 0.148), (s * 0.145 + 0.024, -0.395, 0.19), LAMP, 0.004)
-    with c.prints():
-        for s in (-1, 1):   # the fin's top in white over gold
-            for z0, z1, cell in ((0.36, 0.402, WHITE), (0.342, 0.354, AMBER)):
-                y = lambda z: -0.11 - (z - 0.3) / 0.105 * 0.19
-                pts = [(s * 0.0165, -0.437, z0), (s * 0.0165, y(z0) - 0.012, z0), (s * 0.0165, y(z1) - 0.012, z1), (s * 0.0165, -0.437, z1)]
-                marking(c, 'fin', pts[::s], cell)
-        band(c, -0.035, 0.035, [(0.42, 0.1865), (0.34, 0.2235), (0.2, 0.2465), (0.13, 0.2485)], WHITE)
-        for s in (-1, 1):
-            for x, w, cell in ((0.062, 0.032, WHITE), (0.1, 0.012, AMBER)):
-                x0, x1 = sorted((s * x, s * (x + w)))
-                band(c, x0, x1, [(-0.17, 0.2625), (-0.2, 0.264), (-0.355, 0.2505)], cell)
-        roundel(c, 0.2315, 0.0, 0.142, 0.046)
-        doors(c, 0.233, [(-0.008, 0.112), (0.01, 0.112), (0.01, 0.172), (-0.006, 0.172), (-0.02, 0.158), (-0.02, 0.146), (-0.008, 0.152)], TYRE)
-
-
 def real_buggy(c):
     """Skip as a beach buggy: a short tub under four round fenders, two hoops, a surfboard along the top and the engine hung out at the back."""
     c.wheel(True, 0.27, 0.205, 0.096, 0.076, 'beach')
@@ -2074,7 +2040,7 @@ def formula(c):
 #   Bolt   fastest, lightest          Le Mans prototype                 red
 #   Carve  corner king, heavier       striped fastback                  blue
 #   Rumble heaviest, slow launch      open jeep                         purple
-#   Jet    between Bolt and Dash      finned streamliner                orange
+#   Ace    between Bolt and Dash      vintage grand prix car            orange
 #   Skip   between Dash and Carve     beach buggy                       green
 #   Blaze  between Bolt and Rumble    hot rod pickup                    purple
 #   Grit   between Carve and Rumble   loaded 4x4                        blue
@@ -2084,7 +2050,7 @@ ROSTER = {
     'vehicle-lemans': (lemans, 'red'),
     'vehicle-stock': (stock, 'blue'),
     'vehicle-jeep': (jeep, 'purple'),
-    'vehicle-streamliner': (streamliner, 'orange'),
+    'vehicle-vintage': (vintage, 'orange'),
     'vehicle-buggy': (buggy, 'green'),
     'vehicle-hotrod': (hotrod, 'purple'),
     'vehicle-rally': (rally, 'blue'),
@@ -2105,14 +2071,13 @@ CARS = {
     'tk-jeep-dumper': (dumper, 'purple'),
     'tk-supercar': (supercar, 'orange'),
     'tk-hatch': (hatchback, 'orange'),
-    'tk-vintage': (vintage, 'orange'),
+    'tk-streamliner': (streamliner, 'orange'),
     'tk-kart': (kart, 'orange'),
     'tk-formula': (formula, 'orange'),
     'tk-gt-real': (real_gt, 'green'),
     'tk-lemans-real': (real_lemans, 'red'),
     'tk-stock-real': (real_stock, 'blue'),
     'tk-jeep-real': (real_jeep, 'purple'),
-    'tk-streamliner-real': (real_streamliner, 'orange'),
     'tk-buggy-real': (real_buggy, 'green'),
     'tk-hotrod-real': (real_hotrod, 'purple'),
     'tk-rally-real': (real_rally, 'blue'),

@@ -908,6 +908,6 @@
     "vehicle-monster-truck.glb": { "generated": "scripts/gen-concept-cars.py" },
     "vehicle-rally.glb": { "generated": "scripts/gen-concept-cars.py" },
     "vehicle-stock.glb": { "generated": "scripts/gen-concept-cars.py" },
-    "vehicle-streamliner.glb": { "generated": "scripts/gen-concept-cars.py" }
+    "vehicle-vintage.glb": { "generated": "scripts/gen-concept-cars.py" }
   }
 }

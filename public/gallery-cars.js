@@ -15,13 +15,13 @@ const cars = [
   })
 ];
 const SETS = {
-  shipped: 'In the game', swap: 'Instead of Jet', real: 'Real proportions', new: 'Other ideas', trucks: 'Trucks',
+  shipped: 'In the game', swap: 'Instead of Ace', real: 'Real proportions', new: 'Other ideas', trucks: 'Trucks',
   one: 'One car', skins: 'All skins', colors: 'All colours'
 };
-const TRUCKS = /-(engine|dumper)$/, SWAP = /^tk-(supercar|hatch|vintage|kart|formula)$/;
+const TRUCKS = /-(engine|dumper)$/, SWAP = /^tk-(supercar|hatch|kart|formula|streamliner)$/;
 const roster = cars.slice(0, CAR_MODELS.length), ideas = cars.slice(CAR_MODELS.length).filter((c) => !c.real);
 // No row is longer than the grid (FIELD_SIZE).
-// The cars up for Jet's place, after Jet itself.
+// The cars up for Ace's place, after Ace itself.
 const ROWS = { shipped: roster, swap: [roster[4], ...ideas.filter((c) => SWAP.test(c.model))], real: cars.filter((c) => c.real),
   new: ideas.filter((c) => !TRUCKS.test(c.model) && !SWAP.test(c.model)), trucks: ideas.filter((c) => TRUCKS.test(c.model)) };
 

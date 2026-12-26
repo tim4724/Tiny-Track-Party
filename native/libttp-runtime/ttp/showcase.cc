@@ -17,7 +17,7 @@ namespace {
 // The kit cars: protocol::CAR_MODELS, spelled again because this library does
 // not include the party header. showcase_check holds the two together.
 const char* kCars[] = { "vehicle-gt", "vehicle-lemans", "vehicle-stock", "vehicle-jeep",
-                        "vehicle-streamliner", "vehicle-buggy", "vehicle-hotrod", "vehicle-rally" };
+                        "vehicle-vintage", "vehicle-buggy", "vehicle-hotrod", "vehicle-rally" };
 // Display.js PROP_MODELS: fetched for every scene, not a biome's scatter.
 const char* kNamed[] = { "item-box", "item-banana", "item-cone", "vehicle-monster-truck" };
 
