@@ -251,9 +251,9 @@ class Car:
 
     # ---- wheels
     def wheel(self, front, y, x, r, w, style=None):
-        section, lugs = WHEELS[style] if style else (None, False)
+        section = WHEELS[style] if style else None
         for s, side in ((-1, 'l'), (1, 'r')):
-            me = wheel_mesh(s < 0, r, w, section=section, lugs=lugs, paint=self.paint)
+            me = wheel_mesh(s < 0, r, w, section=section, paint=self.paint)
             self.wheels.append((f"wheel-{'f' if front else 'b'}{side}", me, (s * x, y, r)))
 
     def spare(self, name, loc, r, w, exposed=False):
@@ -354,41 +354,41 @@ def tyre(rim, wall=TYRE):
     return ((((-1.0, rim), (-1.0, 0.8), wall),) + WHEEL_SECTION[3:])
 
 
-# THE WHEELS, one design a car: (section, lugs). A cell that is a tuple of 16
+# THE WHEELS, one design a car, each a section. A cell that is a tuple of 16
 # goes round the wheel a flat each, which is how a rim gets spokes for nothing.
 # 'paint' is the car's own.
 WHEELS = {
     # eight white spokes
-    'minilite': ((((-0.75, 0.0), (-0.75, 0.2), WHITE), ((-0.75, 0.2), (-0.85, 0.5), (WHITE, TYRE) * 8),
-                  ((-0.85, 0.5), (-1.0, 0.64), WHITE)) + tyre(0.64), False),
+    'minilite': (((-0.75, 0.0), (-0.75, 0.2), WHITE), ((-0.75, 0.2), (-0.85, 0.5), (WHITE, TYRE) * 8),
+                  ((-0.85, 0.5), (-1.0, 0.64), WHITE)) + tyre(0.64),
     # a polished disc with a gold eye
-    'moon': ((((-1.05, 0.0), (-1.05, 0.2), PAINT['gold']), ((-1.05, 0.2), (-1.0, 0.56), LIGHTSLATE),
-              ((-1.0, 0.56), (-1.0, 0.62), PAINT['gold'])) + tyre(0.62), False),
+    'moon': (((-1.05, 0.0), (-1.05, 0.2), PAINT['gold']), ((-1.05, 0.2), (-1.0, 0.56), LIGHTSLATE),
+              ((-1.0, 0.56), (-1.0, 0.62), PAINT['gold'])) + tyre(0.62),
     # four broad gold spokes
-    'cross': ((((-0.7, 0.0), (-0.7, 0.22), PAINT['gold']), ((-0.7, 0.22), (-0.9, 0.58), ((PAINT['gold'],) * 2 + (TYRE,) * 2) * 4),
-               ((-0.9, 0.58), (-1.0, 0.68), PAINT['gold'])) + tyre(0.68), False),
+    'cross': (((-0.7, 0.0), (-0.7, 0.22), PAINT['gold']), ((-0.7, 0.22), (-0.9, 0.58), ((PAINT['gold'],) * 2 + (TYRE,) * 2) * 4),
+               ((-0.9, 0.58), (-1.0, 0.68), PAINT['gold'])) + tyre(0.68),
     # fan blades
-    'turbine': ((((-1.1, 0.0), (-1.1, 0.16), WHITE), ((-1.1, 0.16), (-0.85, 0.6), (LIGHTSLATE, SLATE) * 8),
-                 ((-0.85, 0.6), (-1.0, 0.7), LIGHTSLATE)) + tyre(0.7), False),
-    'beach': ((((-0.7, 0.0), (-0.7, 0.24), 'paint'), ((-0.7, 0.24), (-1.0, 0.54), WHITE)) + tyre(0.54), True),
+    'turbine': (((-1.1, 0.0), (-1.1, 0.16), WHITE), ((-1.1, 0.16), (-0.85, 0.6), (LIGHTSLATE, SLATE) * 8),
+                 ((-0.85, 0.6), (-1.0, 0.7), LIGHTSLATE)) + tyre(0.7),
+    'beach': (((-0.7, 0.0), (-0.7, 0.24), 'paint'), ((-0.7, 0.24), (-1.0, 0.54), WHITE)) + tyre(0.54),
     # a white band on the tyre round a deep gold dish
-    'whitewall': ((((-0.4, 0.0), (-0.4, 0.2), LIGHTSLATE), ((-0.4, 0.2), (-1.0, 0.46), PAINT['gold']),
-                   ((-1.0, 0.46), (-1.02, 0.66), WHITE)) + tyre(0.66), False),
+    'whitewall': (((-0.4, 0.0), (-0.4, 0.2), LIGHTSLATE), ((-0.4, 0.2), (-1.0, 0.46), PAINT['gold']),
+                   ((-1.0, 0.46), (-1.02, 0.66), WHITE)) + tyre(0.66),
     # five fat spokes near enough, in a deep silver rim
-    'mag': ((((-0.6, 0.0), (-0.6, 0.2), LIGHTSLATE), ((-0.6, 0.2), (-0.8, 0.52), (LIGHTSLATE, LIGHTSLATE, TYRE, LIGHTSLATE) * 4),
-             ((-0.8, 0.52), (-1.0, 0.68), LIGHTSLATE)) + tyre(0.68), False),
+    'mag': (((-0.6, 0.0), (-0.6, 0.2), LIGHTSLATE), ((-0.6, 0.2), (-0.8, 0.52), (LIGHTSLATE, LIGHTSLATE, TYRE, LIGHTSLATE) * 4),
+             ((-0.8, 0.52), (-1.0, 0.68), LIGHTSLATE)) + tyre(0.68),
     # thin wires in a wide chrome rim, a knock-off nut in the middle
-    'wire': ((((-1.1, 0.0), (-1.1, 0.13), PAINT['gold']), ((-1.1, 0.13), (-0.7, 0.66), (LIGHTSLATE, TYRE) * 8),
-              ((-0.7, 0.66), (-1.0, 0.76), LIGHTSLATE)) + tyre(0.76), False),
+    'wire': (((-1.1, 0.0), (-1.1, 0.13), PAINT['gold']), ((-1.1, 0.13), (-0.7, 0.66), (LIGHTSLATE, TYRE) * 8),
+              ((-0.7, 0.66), (-1.0, 0.76), LIGHTSLATE)) + tyre(0.76),
     # pressed steel, four holes
-    'steel': ((((-0.9, 0.0), (-0.9, 0.2), LIGHTSLATE), ((-0.9, 0.2), (-0.7, 0.44), (WHITE, WHITE, WHITE, TYRE) * 4),
-               ((-0.7, 0.44), (-1.0, 0.56), WHITE)) + tyre(0.56), False),
+    'steel': (((-0.9, 0.0), (-0.9, 0.2), LIGHTSLATE), ((-0.9, 0.2), (-0.7, 0.44), (WHITE, WHITE, WHITE, TYRE) * 4),
+               ((-0.7, 0.44), (-1.0, 0.56), WHITE)) + tyre(0.56),
 }
 
 
-def wheel_mesh(left, r, w, spare=None, section=None, lugs=False, paint=None):
+def wheel_mesh(left, r, w, spare=None, section=None, paint=None):
     """The wheel at radius r and width w, about the origin, hub facing out."""
-    key = ('l' if left else 'r', r, w, spare, section, lugs, paint)
+    key = ('l' if left else 'r', r, w, spare, section, paint)
     try:
         return _wheel_src[key].copy()
     except (KeyError, ReferenceError):
@@ -400,8 +400,7 @@ def wheel_mesh(left, r, w, spare=None, section=None, lugs=False, paint=None):
     def ring(x, rr):
         out = []
         for i in range(n):
-            k = rr * r * (0.92 if lugs and rr == 1.0 and i * 16 // n % 4 > 1 else 1)
-            out.append(bm.verts.new((side * x * w / 2, k * math.cos(2 * math.pi * i / n), k * math.sin(2 * math.pi * i / n))))
+            out.append(bm.verts.new((side * x * w / 2, rr * r * math.cos(2 * math.pi * i / n), rr * r * math.sin(2 * math.pi * i / n))))
         return out
     def face(verts, out, cell, smooth):
         f = bm.faces.new(verts)
@@ -1674,11 +1673,12 @@ def buggy(c):
     """A dune buggy, a roll cage in its own paint with a white surfboard strapped along the top, a tan bench, and a bare engine in the tail round one gold fan."""
     c.wheel(True, 0.28, 0.215, 0.13, 0.12, 'beach')
     c.wheel(False, -0.24, 0.2, 0.15, 0.16, 'beach')
-    c.loft('tub', [(0.43, 0.09, 0.14, 0.19), (0.3, 0.14, 0.13, 0.25), (0.1, 0.16, 0.12, 0.27), (-0.24, 0.16, 0.12, 0.27)])
-    marking(c, 'cockpit', [(-0.13, -0.2, 0.275), (0.13, -0.2, 0.275), (0.13, 0.08, 0.275), (-0.13, 0.08, 0.275)], TYRE)
+    c.loft('tub', [(0.43, 0.09, 0.14, 0.19), (0.3, 0.14, 0.13, 0.25), (0.1, 0.16, 0.12, 0.27),
+                   (-0.072, 0.16, 0.12, 0.27), (-0.086, 0.117, 0.12, 0.27), (-0.24, 0.117, 0.12, 0.27)])   # in, clear of the rear tyres
+    marking(c, 'cockpit', [(-0.1, -0.19, 0.275), (0.1, -0.19, 0.275), (0.1, -0.085, 0.275), (0.13, -0.06, 0.275), (0.13, 0.08, 0.275), (-0.13, 0.08, 0.275), (-0.13, -0.06, 0.275), (-0.1, -0.085, 0.275)], TYRE)
     bench = c.box('bench', (-0.118, -0.165, 0.26), (0.118, -0.115, 0.365), LEATHER, 0.012)
     c._set_uv(bench, LEATHER, pin=0.4)
-    c.box('ledge', (-0.13, -0.245, 0.22), (0.13, -0.195, 0.29), 'paint', 0.01)
+    c.box('ledge', (-0.117, -0.245, 0.22), (0.117, -0.195, 0.29), 'paint', 0.01)
     c.loft('dash', [(0.055, 0.11, 0.26, 0.325), (0.085, 0.11, 0.26, 0.325), (0.125, 0.11, 0.26, 0.27)], TYRE, 0)
     for s in (-1, 1):
         c.strut(f'cageF{s}', (s * 0.138, 0.14, 0.26), (s * 0.125, 0.04, 0.405), 0.036, 'paint')
