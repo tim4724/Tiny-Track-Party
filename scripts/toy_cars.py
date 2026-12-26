@@ -377,6 +377,9 @@ WHEELS = {
     # five fat spokes near enough, in a deep silver rim
     'mag': ((((-0.6, 0.0), (-0.6, 0.2), LIGHTSLATE), ((-0.6, 0.2), (-0.8, 0.52), (LIGHTSLATE, LIGHTSLATE, TYRE, LIGHTSLATE) * 4),
              ((-0.8, 0.52), (-1.0, 0.68), LIGHTSLATE)) + tyre(0.68), False),
+    # thin wires in a wide chrome rim, a knock-off nut in the middle
+    'wire': ((((-1.1, 0.0), (-1.1, 0.13), PAINT['gold']), ((-1.1, 0.13), (-0.7, 0.66), (LIGHTSLATE, TYRE) * 8),
+              ((-0.7, 0.66), (-1.0, 0.76), LIGHTSLATE)) + tyre(0.76), False),
     # pressed steel, four holes
     'steel': ((((-0.9, 0.0), (-0.9, 0.2), LIGHTSLATE), ((-0.9, 0.2), (-0.7, 0.44), (WHITE, WHITE, WHITE, TYRE) * 4),
                ((-0.7, 0.44), (-1.0, 0.56), WHITE)) + tyre(0.56), False),
@@ -1836,41 +1839,188 @@ def rally(c):
         band(c, -0.08, 0.08, [(0.385, 0.2705), (0.215, 0.291)], TYRE)
 
 
-def interceptor(c):
-    """Police interceptor: a low saloon with white doors under one wide light bar, red to the left and blue to the right, a gold shield across the boot and a push bar on the nose."""
-    c.wheel(True, 0.275, 0.21, 0.128, 0.135, 'steel')
-    c.wheel(False, -0.25, 0.21, 0.132, 0.145, 'steel')
-    c.loft('body', [(-0.42, 0.155, 0.12, 0.275), (0.12, 0.16, 0.11, 0.265), (0.3, 0.155, 0.11, 0.25), (0.42, 0.14, 0.11, 0.2)])
-    c.windows(c.loft('cabin', [(0.15, 0.13, 0.26, 0.272), (0.03, 0.125, 0.26, 0.375), (-0.13, 0.125, 0.26, 0.375), (-0.25, 0.13, 0.26, 0.29)]))
-    # the light bar, wider than the roof under it, on two dark feet
-    c.box('tray', (-0.172, -0.106, 0.372), (0.172, -0.014, 0.39), TYRE, 0)
-    for side, x0, x1, cell in (('Red', -0.168, -0.036, LAMP_RED), ('Blue', 0.036, 0.168, PAINT['blue'])):
-        c._set_uv(c.box('bar' + side, (x0, -0.102, 0.388), (x1, -0.018, 0.443), cell, 0.014), cell, pin=0.62)
-    c.box('barMid', (-0.036, -0.094, 0.388), (0.036, -0.026, 0.432), WHITE, 0)
-    c.box('lip', (-0.15, -0.435, 0.27), (0.15, -0.375, 0.3), 'paint', 0.01)
-    # the tail: a dark panel with the shield over it, a lamp down each edge
-    c.box('fascia', (-0.15, -0.43, 0.155), (0.15, -0.4, 0.265), TYRE, 0.01)
-    shield = lambda k, dz=0.0: [(x * k, 0.226 + dz + z * k) for x, z in
-                                ((0, -0.088), (0.05, -0.045), (0.066, 0.015), (0.06, 0.06), (0.022, 0.05), (0, 0.068),
-                                 (-0.022, 0.05), (-0.06, 0.06), (-0.066, 0.015), (-0.05, -0.045))]
-    relief(c, 'backing', -0.43, shield(1.16), 0.012, WHITE)
-    relief(c, 'shield', -0.442, shield(0.94), 0.006, AMBER)
-    relief(c, 'star', -0.4485, [(x * 0.62, 0.226 + z * 0.62) for x, z in star5(0.056, 0)], 0, TYRE)
-    c.pair(c.box, 'tail', 0.092, 0.142, (0, -0.442, 0.178), (0, -0.425, 0.245), LAMP, 0)
-    c.bumper(-0.415, 0.105, front=False, hw=0.17, cell=LIGHTSLATE)
-    c.grille(0.42, 0.13, 0.185, 0.07)
-    c.lamps(0.41, 0.145, 0.085, 0.13, 0.04)
-    # the push bar
-    c.pair(c.bar, 'push', 0.045, 0.07, (0, 0.42, 0.1), (0, 0.452, 0.235))
-    c.bar('pushTop', (-0.1, 0.43, 0.2), (0.1, 0.455, 0.23))
-    c.bumper(0.41, 0.1, hw=0.165, h=0.035)
+# The numbers a tail wears, counterclockwise about the middle, 0.088 high.
+FIVE = [(-0.032, -0.044), (0.032, -0.044), (0.032, 0.012), (-0.012, 0.012), (-0.012, 0.026), (0.032, 0.026),
+        (0.032, 0.044), (-0.032, 0.044), (-0.032, -0.006), (0.012, -0.006), (0.012, -0.026), (-0.032, -0.026)]
+TWO = [(-x, z) for x, z in reversed(FIVE)]
+FOUR = [(0.004, -0.044), (0.024, -0.044), (0.024, -0.02), (0.038, -0.02), (0.038, -0.002), (0.024, -0.002), (0.024, 0.02), (0.004, 0.02),
+        (0.004, -0.002), (-0.014, -0.002), (0.004, 0.044), (-0.016, 0.044), (-0.036, -0.002), (-0.036, -0.02), (0.004, -0.02)]
+
+
+def ring_of(r, n=12, x=0.0, z=0.0):
+    return [(x + r * math.cos(math.tau * (i + 0.5) / n), z + r * math.sin(math.tau * (i + 0.5) / n)) for i in range(n)]
+
+
+def put(c, o, m, cell):
+    """Move a finished part by m, shaded for the height it lands at."""
+    o.data.transform(m)
+    c._set_uv(o, c.paint if cell == 'paint' else cell)
+
+
+def sign(c, y, z, pitch, layers, up=0.002):
+    """Flat outlines (across, up) laid over each other on a plane through (y, z) on the centre line: pitch 0 faces the sky, 90 the driver behind."""
+    m = Matrix.Translation((0, y, z)) @ Matrix.Rotation(math.radians(pitch), 4, 'X')
+    for i, (pts, cell) in enumerate(layers):
+        put(c, marking(c, 'sign', [(u, v, up + 0.001 * i) for u, v in pts], cell), m, cell)
+
+
+def supercar(c):
+    """Mid-engined supercar: a low wedge as wide as its wheels allow, a gold engine in an open bay between two flying buttresses, one light strip across the whole tail over a single wide exhaust, no wing."""
+    c.wheel(True, 0.275, 0.21, 0.125, 0.14, 'mag')
+    c.wheel(False, -0.25, 0.205, 0.135, 0.16, 'mag')
+    c.loft('body', [(0.445, 0.125, 0.09, 0.13), (0.3, 0.155, 0.09, 0.2), (0.1, 0.165, 0.09, 0.24), (-0.2, 0.165, 0.1, 0.27), (-0.42, 0.16, 0.13, 0.27)])
+    cabin = c.loft('cabin', [(0.23, 0.115, 0.21, 0.225), (0.05, 0.108, 0.21, 0.348), (-0.07, 0.104, 0.21, 0.352), (-0.095, 0.1, 0.21, 0.33)])
+    c.windows(cabin)
+    # the bay: a dark floor, the engine standing out of it, the buttresses either side
+    marking(c, 'bay', [(-0.092, -0.37, 0.2745), (0.092, -0.37, 0.2745), (0.092, -0.1, 0.2725), (-0.092, -0.1, 0.2725)], TYRE)
+    c.box('plenum', (-0.04, -0.32, 0.262), (0.04, -0.135, 0.326), AMBER, 0.012)
+    c.pair(c.box, 'head', 0.046, 0.076, (0, -0.31, 0.262), (0, -0.145, 0.296), LIGHTSLATE, 0)
+    for y in (-0.265, -0.19):
+        c.box('rib', (-0.08, y - 0.008, 0.27), (0.08, y + 0.008, 0.333), SLATE, 0)
+    for s in (-1, 1):
+        lean(blade(c, 'buttress', [(-0.06, 0.25, 0.017), (-0.06, 0.35, 0.012), (-0.13, 0.345, 0.012), (-0.41, 0.285, 0.017), (-0.41, 0.25, 0.017)]), s, 0.13, 0.25, -0.33)
+    c.plate('lip', (-0.158, -0.445, 0.268), (0.158, -0.385, 0.292))
+    # the tail
+    c.box('fascia', (-0.163, -0.434, 0.13), (0.163, -0.4, 0.266), TYRE, 0.01)
+    c.box('tail', (-0.15, -0.445, 0.216), (0.15, -0.425, 0.249), LAMP, 0)
+    c.box('exhaust', (-0.066, -0.455, 0.148), (0.066, -0.42, 0.2), LIGHTSLATE, 0.01)
+    for x in (-0.03, 0.03):
+        marking(c, 'bore', [(x - 0.024, -0.4565, 0.158), (x + 0.024, -0.4565, 0.158), (x + 0.024, -0.4565, 0.19), (x - 0.024, -0.4565, 0.19)], TYRE)
+    c.box('diffuser', (-0.15, -0.43, 0.095), (0.15, -0.34, 0.145), SLATE, 0)
+    for x in (-0.1, 0.1):
+        c.box('vane', (x - 0.008, -0.45, 0.085), (x + 0.008, -0.36, 0.148), SLATE, 0)
+    # flanks and nose
+    for s in (-1, 1):
+        pts = [(s * 0.1675, y, z) for y, z in ((-0.105, 0.135), (0.03, 0.2), (-0.105, 0.232))]
+        marking(c, 'intake', pts if s > 0 else pts[::-1], TYRE)
+    marking(c, 'intake', [(0.09, 0.4465, 0.1), (-0.09, 0.4465, 0.1), (-0.08, 0.4465, 0.122), (0.08, 0.4465, 0.122)], TYRE)
+    for s in (-1, 1):
+        shift(c.loft('lamp', [(0.405, 0.026, 0.14, 0.158), (0.335, 0.01, 0.17, 0.195)], WHITE, 0), x=s * 0.105)
+    c.splitter(0.445, 0.08, 0.165)
     with c.prints():
-        doors(c, 0.163, [(-0.13, 0.135), (0.11, 0.135), (0.11, 0.25), (-0.13, 0.25)], WHITE)
-        star = [(y * 0.72 - 0.01, 0.192 + z * 0.72) for y, z in star5(0.066, 0)]
-        doors(c, 0.1645, star[::-1], AMBER)
-        marking(c, 'roof', [(-0.105, -0.122, 0.3775), (0.105, -0.122, 0.3775), (0.105, 0.022, 0.3775), (-0.105, 0.022, 0.3775)], WHITE)
-        for x in (-0.115, 0.035):
-            marking(c, 'boot', [(x, -0.37, 0.2775), (x + 0.08, -0.37, 0.2775), (x + 0.08, -0.262, 0.277), (x, -0.262, 0.277)], WHITE)
+        for x0, x1, cell in ((-0.062, -0.012, WHITE), (-0.002, 0.014, AMBER)):
+            band(c, x0, x1, [(0.425, 0.1425), (0.3, 0.203), (0.235, 0.2165)], cell)
+            band(c, x0, x1, [(0.04, 0.3505), (-0.06, 0.3535)], cell)
+        doors(c, 0.167, [(-0.14, 0.108), (0.13, 0.108), (0.13, 0.126), (-0.14, 0.126)], WHITE)
+
+
+def hatchback(c):
+    """Rally hatchback: a short tall box with a huge spoiler off the roof, its number in the rear window between two upright lamps, red mud flaps, four round lamps on the nose."""
+    c.wheel(True, 0.27, 0.21, 0.13, 0.14, 'minilite')
+    c.wheel(False, -0.25, 0.21, 0.13, 0.14, 'minilite')
+    c.loft('body', [(0.41, 0.145, 0.12, 0.215), (0.3, 0.155, 0.12, 0.26), (0.14, 0.16, 0.12, 0.27), (-0.4, 0.16, 0.13, 0.275)])
+    c.windows(c.loft('cabin', [(0.19, 0.14, 0.262, 0.275), (0.07, 0.13, 0.262, 0.392), (-0.3, 0.13, 0.262, 0.392), (-0.385, 0.14, 0.262, 0.28)]))
+    c.pair(c.box, 'pillar', 0.128, 0.143, (0, -0.148, 0.262), (0, -0.112, 0.385), 'paint', 0)
+    # the spoiler: a deep plate off the roof's edge, wider than the roof, closed at the ends
+    c.box('spoiler', (-0.18, -0.405, 0.397), (0.18, -0.275, 0.422), bev=0.01, tilt=8)
+    c.pair(c.box, 'end', 0.172, 0.19, (0, -0.412, 0.35), (0, -0.29, 0.436), TYRE, 0)
+    c.box('scoop', (-0.045, -0.06, 0.385), (0.045, 0.05, 0.422), TYRE, 0.012)
+    # the number stands in the rear window, which leans away from the driver
+    sign(c, -0.3565, 0.3175, 53, [([(x, z * 0.92) for x, z in FOUR], WHITE)], 0.003)
+    # the tail
+    c.box('fascia', (-0.1, -0.415, 0.165), (0.1, -0.39, 0.245), TYRE, 0.008)
+    c.pair(c.box, 'tail', 0.11, 0.152, (0, -0.42, 0.17), (0, -0.39, 0.268), LAMP, 0.006)
+    c.box('plate', (-0.05, -0.421, 0.185), (0.05, -0.41, 0.225), AMBER, 0)
+    c.bumper(-0.4, 0.115, front=False, hw=0.165, h=0.045)
+    tube(c, 'pipe', (0.09, -0.38, 0.125), (0.09, -0.46, 0.125), 0.024)
+    c.pair(c.box, 'flap', 0.16, 0.272, (0, -0.412, 0.045), (0, -0.398, 0.15), LAMP_RED, 0)
+    # the nose: a lamp pod across the grille
+    c.box('pod', (-0.135, 0.4, 0.125), (0.135, 0.425, 0.195), TYRE, 0)
+    for x in (-0.1, -0.036, 0.036, 0.1):
+        disc(c, 'lamp', x, 0.42, 0.172, 0.029, -0.018, WHITE, 8)
+    c.bumper(0.41, 0.095, hw=0.165, h=0.035)
+    with c.prints():
+        for y, cell in ((-0.125, AMBER), (-0.075, WHITE), (-0.025, WHITE)):
+            doors(c, 0.162, [(y, 0.135), (y + 0.036, 0.135), (y + 0.096, 0.262), (y + 0.06, 0.262)], cell, mirror=True)
+        for x0, x1, cell in ((-0.105, -0.03, WHITE), (-0.02, 0.0, AMBER)):
+            band(c, x0, x1, [(0.4, 0.2215), (0.3, 0.2625), (0.2, 0.2685)], cell)
+            sign(c, -0.34, 0.4095, 8, [([(x0, -0.054), (x1, -0.054), (x1, 0.054), (x0, 0.054)], cell)], 0.0145)
+
+
+def vintage(c):
+    """Vintage grand prix car: a cigar on wire wheels, its tail drawn to a point behind a tan headrest, the number large on top of it, a strap over the hood and one long chrome pipe."""
+    c.wheel(True, 0.285, 0.225, 0.135, 0.09, 'wire')
+    c.wheel(False, -0.24, 0.22, 0.145, 0.11, 'wire')
+    hull(c, 'body', [(0.4, 0.085, 0.12, 0.27, 0.035), (0.14, 0.11, 0.1, 0.295, 0.04), (-0.06, 0.125, 0.1, 0.29, 0.04), (-0.2, 0.12, 0.1, 0.29, 0.045),
+                     (-0.36, 0.07, 0.13, 0.245, 0.03), (-0.45, 0.02, 0.165, 0.2, 0.01)])
+    # the grille, a tall chrome shell
+    hull(c, 'shell', [(0.425, 0.08, 0.11, 0.275, 0.035), (0.39, 0.09, 0.11, 0.283, 0.035)], LIGHTSLATE, 0.006)
+    marking(c, 'grille', [(0.06, 0.4265, 0.13), (-0.06, 0.4265, 0.13), (-0.06, 0.4265, 0.235), (-0.04, 0.4265, 0.257), (0.04, 0.4265, 0.257), (0.06, 0.4265, 0.235)], TYRE)
+    for x in (-0.02, 0.02):
+        marking(c, 'slat', [(x + 0.005, 0.4275, 0.13), (x - 0.005, 0.4275, 0.13), (x - 0.005, 0.4275, 0.257), (x + 0.005, 0.4275, 0.257)], LIGHTSLATE)
+    # axles, and a lamp on a stalk either side of the shell
+    for y in (0.285, -0.24):
+        c.box('axle', (-0.2, y - 0.014, 0.13), (0.2, y + 0.014, 0.158), SLATE, 0)
+    for s in (-1, 1):
+        disc(c, 'lamp', s * 0.125, 0.385, 0.245, 0.034, -0.03, WHITE, 8)
+        c.strut('stalk', (s * 0.07, 0.36, 0.2), (s * 0.125, 0.37, 0.235), 0.02, LIGHTSLATE).modifiers.clear()
+    # the cockpit
+    marking(c, 'cockpit', [(-0.075, -0.12, 0.2935), (0.075, -0.12, 0.2935), (0.07, 0.05, 0.2955), (-0.07, 0.05, 0.2955)], TYRE)
+    c.loft('screen', [(0.075, 0.06, 0.28, 0.293), (0.045, 0.064, 0.28, 0.35)], GLASS, 0)
+    c.box('seat', (-0.07, -0.135, 0.27), (0.07, -0.095, 0.36), LEATHER, 0.014)
+    # the headrest fairing carries the number down the tail
+    c.loft('fairing', [(-0.125, 0.078, 0.26, 0.385), (-0.17, 0.078, 0.26, 0.385), (-0.37, 0.05, 0.2, 0.262), (-0.445, 0.014, 0.18, 0.205)], bev=0.012)
+    disc_top(c, 'filler', 0.0, -0.148, 0.383, 0.022, 0.014, LIGHTSLATE, 8)
+    # one bar under the tail: a pair of lamps either side of the point makes a face
+    c.box('tail', (-0.075, -0.415, 0.118), (0.075, -0.385, 0.148), LAMP, 0)
+    c.pair(c.box, 'bracket', 0.03, 0.045, (0, -0.395, 0.13), (0, -0.33, 0.16), SLATE, 0)
+    # the pipe down the left side
+    for y in (0.24, 0.18, 0.12):
+        c.box('stub', (-0.15, y - 0.012, 0.19), (-0.09, y + 0.012, 0.214), LIGHTSLATE, 0)
+    tube(c, 'pipe', (-0.152, 0.26, 0.2), (-0.152, -0.43, 0.215), 0.022)
+    # the strap over the hood
+    for a, b in (((-0.108, 0.2), (-0.108, 0.262)), ((-0.108, 0.262), (-0.066, 0.299)), ((-0.066, 0.299), (0.066, 0.299)),
+                 ((0.066, 0.299), (0.108, 0.262)), ((0.108, 0.262), (0.108, 0.2))):
+        marking(c, 'strap', [(a[0] * 1.03, 0.17, a[1]), (a[0] * 1.03, 0.2, a[1]), (b[0] * 1.03, 0.2, b[1]), (b[0] * 1.03, 0.17, b[1])][::-1], LEATHER)
+    sign(c, -0.262, 0.3284, 31.6, [(ring_of(0.055), WHITE), ([(x * 0.86, z * 0.86) for x, z in TWO], TYRE)], 0.007)   # clear of any skin's kLift (car_paint.h)
+    with c.prints():
+        band(c, -0.028, 0.028, [(0.385, 0.277), (0.21, 0.2915)], WHITE)
+        band(c, -0.028, 0.028, [(0.16, 0.2965), (0.08, 0.2965)], WHITE)
+
+
+def kart(c):
+    """Go-kart: a floor tray on bare tubes, side pods and a nose cone, one tall seat with the number across its back, a chrome engine beside it and a gold air filter."""
+    c.wheel(True, 0.28, 0.215, 0.105, 0.125, 'moon')
+    c.wheel(False, -0.25, 0.2, 0.125, 0.165, 'moon')
+    c.box('tray', (-0.1, -0.33, 0.075), (0.1, 0.36, 0.1), SLATE, 0)
+    for s in (-1, 1):
+        c.strut('rail', (s * 0.11, -0.4, 0.105), (s * 0.11, 0.38, 0.105), 0.028, LIGHTSLATE).modifiers.clear()
+        o = c.loft('pod', [(0.15, 0.028, 0.075, 0.13), (0.1, 0.045, 0.075, 0.185), (-0.07, 0.045, 0.075, 0.195), (-0.11, 0.04, 0.075, 0.17)])
+        shift(o, x=s * 0.155)
+        c.strut('stub', (s * 0.08, 0.28, 0.105), (s * 0.18, 0.28, 0.105), 0.024, SLATE).modifiers.clear()
+    c.box('axle', (-0.18, -0.264, 0.112), (0.18, -0.236, 0.138), SLATE, 0)
+    # nose cone and front bumper
+    c.loft('nose', [(0.44, 0.15, 0.075, 0.125), (0.38, 0.125, 0.075, 0.165), (0.26, 0.075, 0.09, 0.225), (0.2, 0.06, 0.09, 0.235)])
+    c.strut('column', (0, 0.2, 0.17), (0, 0.085, 0.295), 0.022, SLATE).modifiers.clear()
+    o = turned(c, 'steer', 0, 0, [(0.0, 0.058), (-0.016, 0.058)], [TYRE, TYRE], 10)
+    o.data.transform(Matrix.Translation((0, 0.085, 0.3)) @ Matrix.Rotation(math.radians(-42), 4, 'X'))
+    # the seat: a shell in the car's paint, open to the front, its padding tan
+    c.loft('seat', [(-0.185, 0.098, 0.1, 0.2), (-0.12, 0.105, 0.1, 0.2), (0.02, 0.095, 0.1, 0.16)], bev=0.012)
+    upright = Matrix.Translation((0, -0.2, 0.3)) @ Matrix.Rotation(math.radians(86), 4, 'X')
+    shell = [(0.1, -0.13), (0.112, -0.02), (0.1, 0.05), (0.066, 0.092), (0.05, 0.138)]
+    put(c, plan(c, 'back', mirrored(shell), -0.036, 0.0, bev=0.01), upright, 'paint')
+    put(c, marking(c, 'pad', [(x * 0.8, z * 0.82, -0.038) for x, z in mirrored(shell)][::-1], LEATHER), upright, LEATHER)
+    c.box('tank', (-0.105, -0.385, 0.1), (-0.005, -0.275, 0.172), 'paint', 0.012)
+    marking(c, 'cushion', [(-0.075, -0.13, 0.203), (0.075, -0.13, 0.203), (0.07, 0.01, 0.166), (-0.07, 0.01, 0.166)], LEATHER)
+    # the engine, to the right behind the seat, and its filter
+    c.box('block', (0.02, -0.37, 0.12), (0.125, -0.24, 0.2), SLATE, 0)
+    for z in (0.2, 0.222, 0.244):
+        c.box('fin', (0.022, -0.365, z), (0.112, -0.255, z + 0.012), LIGHTSLATE, 0)
+    c.box('head', (0.035, -0.35, 0.2), (0.1, -0.27, 0.262), SLATE, 0)
+    drum(c, 'filter', -0.31, 0.215, [(-0.09, 0.034), (0.01, 0.034)], AMBER, 8)
+    tube(c, 'pipe', (0.12, -0.25, 0.16), (0.135, -0.43, 0.175), 0.022)
+    # the rear bumper, wide, with one lamp in it
+    c.box('bumper', (-0.19, -0.44, 0.09), (0.19, -0.405, 0.15), TYRE, 0.012)
+    c.box('tail', (-0.06, -0.447, 0.105), (0.06, -0.43, 0.137), LAMP, 0)
+    c.pair(c.bar, 'stay', 0.1, 0.125, (0, -0.42, 0.095), (0, -0.33, 0.12), LIGHTSLATE)
+    c.pair(c.box, 'lamp', 0.06, 0.105, (0, 0.425, 0.095), (0, 0.447, 0.125), WHITE, 0)
+    sign(c, -0.2, 0.3, 86, [(ring_of(0.074, z=0.012), WHITE), ([((x - 3) * 0.0115, (z - 4) * 0.0115 + 0.012) for x, z in THREE], TYRE)], 0.002)
+    with c.prints():
+        for x0, x1, cell in ((-0.03, 0.03, WHITE),):
+            band(c, x0, x1, [(0.375, 0.1695), (0.262, 0.2265), (0.205, 0.2365)], cell)
+        for s in (-1, 1):
+            a, b = sorted((s * 0.135, s * 0.175))
+            band(c, a, b, [(0.09, 0.189), (-0.065, 0.1985)], WHITE)
 
 
 def formula(c):
@@ -1904,13 +2054,9 @@ def formula(c):
     c.box('tail', (-0.034, -0.444, 0.155), (0.034, -0.42, 0.222), LAMP, 0.006)
     with c.prints():
         # a white board across the wing with the number on it, tipped back to the driver behind
-        on_wing = Matrix.Translation((0, -0.385, 0.3775)) @ Matrix.Rotation(math.radians(9), 4, 'X')
-        for up, pts, cell in ((0.0145, [(-0.075, -0.056), (0.075, -0.056), (0.075, 0.056), (-0.075, 0.056)], WHITE),
-                              (0.0155, [(-0.12, -0.056), (-0.09, -0.056), (-0.09, 0.056), (-0.12, 0.056)], AMBER),
-                              (0.0155, [(0.09, -0.056), (0.12, -0.056), (0.12, 0.056), (0.09, 0.056)], AMBER),
-                              (0.0165, [(-0.032, -0.044), (0.032, -0.044), (0.032, 0.012), (-0.012, 0.012), (-0.012, 0.026), (0.032, 0.026),
-                                        (0.032, 0.044), (-0.032, 0.044), (-0.032, -0.006), (0.012, -0.006), (0.012, -0.026), (-0.032, -0.026)], TYRE)):
-            marking(c, 'wingBoard', [(x, y, up) for x, y in pts], cell).data.transform(on_wing)
+        sign(c, -0.385, 0.3775, 9, [([(-0.075, -0.056), (0.075, -0.056), (0.075, 0.056), (-0.075, 0.056)], WHITE), (FIVE, TYRE)], 0.0145)
+        for x in (-0.12, 0.09):
+            sign(c, -0.385, 0.3775, 9, [([(x, -0.056), (x + 0.03, -0.056), (x + 0.03, 0.056), (x, 0.056)], AMBER)], 0.0145)
         band(c, -0.02, 0.02, [(0.42, 0.151), (0.24, 0.2285), (0.14, 0.2525)], WHITE)
         for s in (-1, 1):
             a, b = sorted((s * 0.105, s * 0.15))
@@ -1957,7 +2103,10 @@ CARS = {
     'tk-hotrod-coupe': (hotrod_coupe, 'purple'),
     'tk-jeep-engine': (fire_engine, 'purple'),
     'tk-jeep-dumper': (dumper, 'purple'),
-    'tk-police': (interceptor, 'orange'),
+    'tk-supercar': (supercar, 'orange'),
+    'tk-hatch': (hatchback, 'orange'),
+    'tk-vintage': (vintage, 'orange'),
+    'tk-kart': (kart, 'orange'),
     'tk-formula': (formula, 'orange'),
     'tk-gt-real': (real_gt, 'green'),
     'tk-lemans-real': (real_lemans, 'red'),

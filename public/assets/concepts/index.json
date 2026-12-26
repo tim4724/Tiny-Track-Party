@@ -52,9 +52,24 @@
    "note": "Toy kit construction, front wheels in the open. Dump truck: a tall hopper with a rock load and ribbed sides, a half cab under its visor, an amber beacon and a hazard-striped tailgate."
   },
   {
-   "name": "tk-police",
-   "tris": 1606,
-   "note": "Toy kit construction, front wheels in the open. Police interceptor: a low saloon with white doors under one wide light bar, red to the left and blue to the right, a gold shield across the boot and a push bar on the nose."
+   "name": "tk-supercar",
+   "tris": 1450,
+   "note": "Toy kit construction, front wheels in the open. Mid-engined supercar: a low wedge as wide as its wheels allow, a gold engine in an open bay between two flying buttresses, one light strip across the whole tail over a single wide exhaust, no wing."
+  },
+  {
+   "name": "tk-hatch",
+   "tris": 1593,
+   "note": "Toy kit construction, front wheels in the open. Rally hatchback: a short tall box with a huge spoiler off the roof, its number in the rear window between two upright lamps, red mud flaps, four round lamps on the nose."
+  },
+  {
+   "name": "tk-vintage",
+   "tris": 1502,
+   "note": "Toy kit construction, front wheels in the open. Vintage grand prix car: a cigar on wire wheels, its tail drawn to a point behind a tan headrest, the number large on top of it, a strap over the hood and one long chrome pipe."
+  },
+  {
+   "name": "tk-kart",
+   "tris": 1746,
+   "note": "Toy kit construction, front wheels in the open. Go-kart: a floor tray on bare tubes, side pods and a nose cone, one tall seat with the number across its back, a chrome engine beside it and a gold air filter."
   },
   {
    "name": "tk-formula",
