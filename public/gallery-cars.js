@@ -15,7 +15,7 @@ const cars = [
   })
 ];
 const SETS = {
-  shipped: 'In the game', swap: 'Instead of Ace', real: 'Real proportions', new: 'Other ideas', trucks: 'Trucks',
+  shipped: 'In the game', own: 'Own skins', swap: 'Instead of Ace', real: 'Real proportions', new: 'Other ideas', trucks: 'Trucks',
   one: 'One car', skins: 'All skins', colors: 'All colours'
 };
 const TRUCKS = /-(engine|dumper)$/, SWAP = /^tk-(supercar|hatch|kart|formula|streamliner)$/;
@@ -24,6 +24,10 @@ const roster = cars.slice(0, CAR_MODELS.length), ideas = cars.slice(CAR_MODELS.l
 // The cars up for Ace's place, after Ace itself.
 const ROWS = { shipped: roster, swap: [roster[4], ...ideas.filter((c) => SWAP.test(c.model))], real: cars.filter((c) => c.real),
   new: ideas.filter((c) => !TRUCKS.test(c.model) && !SWAP.test(c.model)), trucks: ideas.filter((c) => TRUCKS.test(c.model)) };
+
+// Skins drawn for one car alone, up for review: each car's follow the shared
+// ones (car_paint.h's kOwnSkins), after its original.
+const OWN = { 'vehicle-lemans': ['Shark', 'Voltage', 'Comet'], 'vehicle-buggy': ['Big wave', 'Aloha', 'Sundown'] };
 
 const state = { set: 'shipped', car: cars[0].model, color: 0, skin: 0, view: 'behind', on: 0 };
 for (const [k, v] of new URLSearchParams(location.hash.slice(1))) {
@@ -35,6 +39,10 @@ function lineup() {
   // Named for what tells it from the rest of its row.
   const at = (car, paint, skin, name = car.name) => ({ model: car.model, name, paint, skin });
   const one = cars.find((c) => c.model === state.car) || cars[0];
+  if (state.set === 'own') {
+    return roster.filter((c) => OWN[c.model]).flatMap((c) => [at(c, state.color, 0),
+      ...OWN[c.model].map((name, i) => at(c, state.color, CAR_SKINS.length + i, name))]);
+  }
   if (state.set === 'one') return [at(one, state.color, state.skin)];
   if (state.set === 'skins') return CAR_SKINS.map((name, i) => at(one, state.color, i, name));
   if (state.set === 'colors') return CAR_COLORS.map((_, i) => at(one, i, state.skin));
@@ -59,7 +67,7 @@ for (const b of el('views').children) b.addEventListener('click', () => set({ vi
 el('car').append(...cars.map((c) => new Option(c.real ? c.name + ', real proportions' : c.name, c.model)));
 // Picking a car is asking to see that car, unless a set of it is up.
 el('car').addEventListener('change', (e) => set({ car: e.target.value,
-  ...(ROWS[state.set] ? { set: 'one' } : {}) }));
+  ...(ROWS[state.set] || state.set === 'own' ? { set: 'one' } : {}) }));
 
 const label = (c) => state.set === 'colors' ? '●' : c.name;
 
@@ -77,7 +85,7 @@ async function set(change = {}) {
   }
   el('car').value = state.car;
   const one = cars.find((c) => c.model === state.car);
-  el('note').textContent = ROWS[state.set] ? show.map((c) => c.name).join(' · ')
+  el('note').textContent = ROWS[state.set] || state.set === 'own' ? show.map((c) => c.name).join(' · ')
     : `${one.name}: ${one.note}`;
   if (!garage) return;
   const want = JSON.stringify([show, state.view]);

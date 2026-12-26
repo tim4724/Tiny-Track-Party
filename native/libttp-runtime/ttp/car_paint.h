@@ -49,6 +49,9 @@ constexpr int kCarPaints = 8;
 // The skins a player may pick, one per protocol CAR_SKINS entry and in its
 // order; 0 is the car's own livery. kSkinBare prints nothing: what a CPU wears.
 constexpr int kCarSkins = 8;
+// Up for review in /gallery-cars.html, after those: skins drawn for one car
+// alone (own_shapes). No phone can pick one, and a car without any goes bare.
+constexpr int kOwnSkins = 3;
 constexpr int kSkinBare = -1;
 
 namespace carpaint_detail {
@@ -67,11 +70,12 @@ struct Shape {
     Ink ink;
     std::vector<Half> halves;
     int layer = 0;
+    bool trim = false;   // on what the car wears unpainted (a wing, a surfboard) instead of on the paint
 };
 
 constexpr double kLift = 0.0016;     // over the face; toy_cars.py lays its own prints at 0.002
 constexpr double kLayer = 0.0011;    // and each layer over the last
-constexpr int kLayers = 3;
+constexpr int kLayers = 4;
 constexpr double kMitre = 0.55;      // a box's corner; a knife edge would throw the lift far out
 constexpr double kCarHeight = 0.45;  // toy_cars.CAR_H: what a colour's ramp runs over
 
@@ -326,6 +330,205 @@ inline std::vector<Shape> skin_shapes(int skin, const Fit& f) {
     return s;
 }
 
+// A skin drawn for one car: 0 to kOwnSkins - 1, over whatever parts that car is
+// seen by. From the driver's camera Bolt is its wing and deck, and Skip its
+// board, bench and cage.
+struct Artist : Printer {
+    static Outline disc(double x, double y, double r, int n = 10) {
+        Outline o;
+        for (int i = 0; i < n; i++) o.push_back({ x + r * std::cos(2 * kPi * (i + 0.5) / n), y + r * std::sin(2 * kPi * (i + 0.5) / n) });
+        return o;
+    }
+    // On the unpainted parts of the car inside the box y0 to y1, z0 to z1.
+    void trim(Face face, Ink ink, const Outline& o, int layer, double y0, double y1, double z0, double z1) const {
+        lay(face, ink, o, layer);
+        Shape& s = out.back();
+        s.trim = true;
+        for (const Half& h : { Half{ 0, -1, 0, -y0 }, Half{ 0, 1, 0, y1 }, Half{ 0, 0, -1, -z0 }, Half{ 0, 0, 1, z1 } }) s.halves.push_back(h);
+    }
+};
+
+inline void bolt_shapes(int skin, const Artist& p) {
+    const auto wing = [&](Face face, Ink ink, const Outline& o, int layer) {   // between its two fins
+        p.trim(face, ink, o, layer, 0.35, 0.42, 0.34, 0.46);
+        for (const double m : { -1.0, 1.0 }) p.out.back().halves.push_back({ m, 0, 0, 0.176 });
+    };
+    const auto both = [](const Outline& o, const auto& put) {
+        put(o);
+        Outline m = o;
+        for (auto& q : m) q.first = -q.first;
+        put(m);
+    };
+    if (skin == 0) {   // shark: jaws on the hood and along the wing, gills behind, a white belly
+        p.lay(Face::TOP, Ink::DARK, { { -0.135, -0.35 }, { 0.135, -0.35 }, { 0.15, -0.285 }, { 0.08, -0.262 }, { -0.08, -0.262 }, { -0.15, -0.285 } }, 0);
+        for (int i = 0; i < 6; i++) {
+            const double x = -0.125 + 0.05 * i, back = -0.262 - 0.0035 * std::abs(i - 2.5) * std::abs(i - 2.5);
+            p.lay(Face::TOP, Ink::WHITE, { { x - 0.023, -0.352 }, { x + 0.023, -0.352 }, { x, -0.314 } }, 1);
+            if (i < 5) p.lay(Face::TOP, Ink::WHITE, { { x + 0.003, back }, { x + 0.047, back }, { x + 0.025, back - 0.036 } }, 1);
+        }
+        both({ { 0.05, -0.2 }, { 0.125, -0.245 }, { 0.13, -0.205 }, { 0.1, -0.185 } }, [&](const Outline& o) { p.lay(Face::TOP, Ink::WHITE, o, 1); });
+        both(Artist::disc(0.104, -0.212, 0.014, 8), [&](const Outline& o) { p.lay(Face::TOP, Ink::DARK, o, 2); });
+        // the back: a darker saddle and three gills a side
+        p.lay(Face::TOP, Ink::SHADE, { { -0.075, 0.1 }, { 0.075, 0.1 }, { 0.11, 0.3 }, { 0.075, 0.5 }, { -0.075, 0.5 }, { -0.11, 0.3 } }, 0);
+        for (int i = 0; i < 3; i++) {
+            const double z = 0.2 + 0.062 * i;
+            both({ { 0.075, z }, { 0.2, z - 0.05 }, { 0.2, z - 0.024 }, { 0.08, z + 0.02 } }, [&](const Outline& o) { p.lay(Face::TOP, Ink::DARK, o, 1); });
+            const double g = -0.07 + 0.05 * i;
+            p.lay(Face::SIDE, Ink::DARK, { { g, 0.165 }, { g + 0.014, 0.165 }, { g + 0.036, 0.222 }, { g + 0.022, 0.222 } }, 1);
+        }
+        p.lay(Face::SIDE, Ink::WHITE, { { -0.5, 0.05 }, { 0.5, 0.05 }, { 0.5, 0.125 }, { 0.05, 0.15 }, { -0.5, 0.135 } }, 0);
+        p.lay(Face::TAIL, Ink::WHITE, rect(-0.3, 0, 0.3, 0.135), 0);
+        for (int i = 0; i < 7; i++) {
+            const double x = -0.15 + 0.05 * i;
+            wing(Face::TOP, Ink::WHITE, { { x - 0.024, 0.46 }, { x + 0.024, 0.46 }, { x, 0.378 } }, 0);
+        }
+        wing(Face::TAIL, Ink::WHITE, rect(-0.174, 0.3, 0.174, 0.5), 0);
+    } else if (skin == 1) {   // voltage: the nose and sills dipped in carbon, a live gold edge on them, bolts down the deck and warning tape on the wing
+        const struct { Ink ink; double off, grow; } coats[] = { { Ink::WHITE, 0.022, 0.011 }, { Ink::GOLD, 0.014, 0.004 }, { Ink::DARK, 0, 0 } };
+        for (int c = 0; c < 3; c++) {
+            const double g = coats[c].off;
+            for (int i = 0; i < 6; i++) {
+                const double a = i & 1 ? 0.055 : 0, b = 0.055 - a, x0 = -0.21 + 0.07 * i, z0 = -0.2 + 0.07 * i;
+                p.lay(Face::TOP, coats[c].ink, { { x0, -0.6 }, { x0 + 0.07, -0.6 }, { x0 + 0.07, -0.31 + b + g }, { x0, -0.31 + a + g } }, c);
+                p.lay(Face::SIDE, coats[c].ink, { { z0, 0 }, { z0 + 0.07, 0 }, { z0 + 0.07, 0.14 + b * 0.8 + g }, { z0, 0.14 + a * 0.8 + g } }, c);
+            }
+        }
+        const struct { Ink ink; double grow; } bolt[] = { { Ink::DARK, 0.012 }, { Ink::GOLD, 0.002 }, { Ink::WHITE, -0.008 } };
+        for (int c = 0; c < 3; c++) {
+            const double g = bolt[c].grow;
+            both({ { 0.052 - g, 0.12 }, { 0.1 + g, 0.12 }, { 0.142 + g, 0.29 + g }, { 0.092 - g, 0.29 + g } }, [&](const Outline& o) { p.lay(Face::TOP, bolt[c].ink, o, c); });
+            both({ { 0.058 - g, 0.262 - g }, { 0.106 + g, 0.262 - g }, { 0.134 + g * 0.4, 0.44 + g }, { 0.128 - g * 0.4, 0.44 + g } }, [&](const Outline& o) { p.lay(Face::TOP, bolt[c].ink, o, c); });
+        }
+        for (int i = 0; i < 5; i++) {
+            const double x = -0.2 + 0.08 * i;
+            wing(Face::TOP, Ink::GOLD, { { x, 0.46 }, { x + 0.04, 0.46 }, { x + 0.075, 0.34 }, { x + 0.035, 0.34 } }, 0);
+            wing(Face::TAIL, Ink::GOLD, { { x - 0.012, 0.35 }, { x + 0.028, 0.35 }, { x + 0.046, 0.42 }, { x + 0.006, 0.42 } }, 0);
+        }
+    } else {   // comet: it lands on the hood and trails over the whole car, thinning into stars
+        const struct { double x, w, over, to; Ink ink; int layer; } trails[] = {   // fanned out of the head, round the canopy
+            { 0.0, 0.05, 0.0, 0.1, Ink::WHITE, 2 }, { 0.036, 0.042, 0.105, 0.44, Ink::GOLD, 1 }, { 0.06, 0.02, 0.165, 0.3, Ink::WHITE, 2 } };
+        for (const auto& t : trails) {
+            both({ { t.x - t.w - 0.01, -0.3 }, { t.x + t.w + 0.01, -0.3 }, { t.over + 0.012, t.to + 0.05 }, { t.over - 0.012, t.to + 0.05 } }, [&](const Outline& o) { p.lay(Face::TOP, Ink::SHADE, o, 0); });
+            both({ { t.x - t.w, -0.3 }, { t.x + t.w, -0.3 }, { t.over, t.to } }, [&](const Outline& o) { p.lay(Face::TOP, t.ink, o, t.layer); });
+        }
+        p.lay(Face::TOP, Ink::GOLD, Artist::disc(0, -0.3, 0.082, 12), 1);
+        p.lay(Face::TOP, Ink::WHITE, Artist::disc(0, -0.3, 0.06, 12), 2);
+        const struct { double x, z, r; } stars[] = { { 0, 0.36, 0.045 }, { -0.12, 0.38, 0.026 }, { 0.125, 0.36, 0.022 }, { 0.09, 0.22, 0.02 }, { -0.085, 0.24, 0.018 } };
+        for (const auto& t : stars) p.star(Face::TOP, Ink::WHITE, t.x, t.z, t.r, -kPi / 2, 2);
+        p.lay(Face::SIDE, Ink::GOLD, Artist::disc(-0.09, 0.175, 0.045), 1);
+        p.lay(Face::SIDE, Ink::WHITE, Artist::disc(-0.09, 0.175, 0.031), 2);
+        p.lay(Face::SIDE, Ink::GOLD, { { -0.09, 0.13 }, { -0.09, 0.22 }, { 0.34, 0.2 } }, 1);
+        p.lay(Face::SIDE, Ink::WHITE, { { -0.09, 0.146 }, { -0.09, 0.204 }, { 0.2, 0.19 } }, 2);
+        wing(Face::TOP, Ink::GOLD, { { -0.13, 0.372 }, { -0.13, 0.448 }, { 0.17, 0.415 }, { 0.17, 0.405 } }, 0);
+        wing(Face::TOP, Ink::WHITE, { { -0.13, 0.386 }, { -0.13, 0.434 }, { 0.08, 0.413 }, { 0.08, 0.407 } }, 1);
+        wing(Face::TOP, Ink::GOLD, Artist::disc(-0.13, 0.41, 0.036), 0);
+        wing(Face::TOP, Ink::WHITE, Artist::disc(-0.13, 0.41, 0.024), 1);
+    }
+}
+
+inline void skip_shapes(int skin, const Artist& p) {
+    // The board lies nine degrees across the car: u over it, v from its middle to its tail.
+    const auto board = [&](Ink ink, Outline o, int layer) {
+        const double c = std::cos(kPi / 20), s = std::sin(kPi / 20);
+        for (auto& q : o) q = { 0.012 + q.first * c + q.second * s, 0.07 + q.second * c - q.first * s };
+        p.trim(Face::TOP, ink, o, layer, 0.43, 0.45, -1, 1);
+    };
+    const auto bench = [&](Ink ink, const Outline& o, int layer) { p.trim(Face::TAIL, ink, o, layer, 0.26, 0.37, 0.13, 0.19); };
+    const auto cage = [&](Ink ink, double z0, double z1, int layer) {
+        for (const double m : { -1.0, 1.0 }) p.lay(Face::TOP, ink, { { m * 0.1, z0 }, { m * 0.2, z0 }, { m * 0.2, z1 }, { m * 0.1, z1 } }, layer);
+    };
+    if (skin == 0) {   // big wave: two swells with foam on them, rolling up the hood, the doors, the bench and the board
+        const auto swell = [&](const auto& put, double at, double up, double half, double r, Ink water, int layer) {
+            const int n = (int) std::ceil(half / (r * 1.7));
+            for (int c = 0; c < 2; c++) {
+                const Ink ink = c ? water : Ink::WHITE;
+                const double y = at - up * c * r * 0.5;
+                put(ink, rect(-half, y - up * (c ? 0.6 : r), half, y), layer + c);   // the foam only as deep as it shows
+                for (int i = -n; i <= n; i++) put(ink, Artist::disc(i * r * 1.7 + (layer ? r * 0.85 : 0), y, r, 12), layer + c);
+            }
+        };
+        const auto sea = [&](const auto& put, double first, double second, double up, double half, double r) {
+            swell(put, first, up, half, r, Ink::TINT, 0);
+            swell(put, second, up, half, r, Ink::SHADE, 2);
+        };
+        sea([&](Ink ink, const Outline& o, int layer) {
+            Outline c = o;   // off the bars of the cage behind
+            for (auto& q : c) q.second = std::min(q.second, -0.052);
+            p.lay(Face::TOP, ink, c, layer);
+        }, -0.275, -0.165, -1, 0.2, 0.056);
+        sea([&](Ink ink, const Outline& o, int layer) { p.lay(Face::SIDE, ink, o, layer); }, 0.2, 0.145, 1, 0.22, 0.042);   // from wheel to wheel
+        sea(board, -0.02, 0.13, -1, 0.09, 0.042);
+        sea(bench, 0.322, 0.28, 1, 0.14, 0.034);
+        cage(Ink::WHITE, 0.2, 0.225, 0);
+        cage(Ink::SHADE, 0.225, 0.5, 0);
+    } else if (skin == 1) {   // aloha: hibiscus and leaves, as on the shirt
+        const auto flower = [&](const auto& put, double x, double y, double r, double turn) {
+            for (int i = 0; i < 2; i++) {   // leaves
+                const double a = turn + 0.6 + i * kPi * 0.86, c = std::cos(a), s = std::sin(a);
+                const auto at = [&](double u, double v) { return std::make_pair(x + u * c - v * s, y + u * s + v * c); };
+                put(Ink::SHADE, Outline{ at(r * 0.3, -r * 0.1), at(r * 1.05, -r * 0.36), at(r * 1.7, 0), at(r * 1.05, r * 0.36), at(r * 0.3, r * 0.1) }, 0);
+            }
+            for (int i = 0; i < 5; i++) {
+                const double a = turn + 2 * kPi * i / 5, c = std::cos(a), s = std::sin(a);
+                const auto at = [&](double u, double v) { return std::make_pair(x + r * (u * c - v * s), y + r * (u * s + v * c)); };
+                put(Ink::WHITE, Outline{ at(0, 0), at(0.45, -0.34), at(0.85, -0.36), at(1, 0), at(0.85, 0.36), at(0.45, 0.34) }, 1);
+            }
+            put(Ink::GOLD, Artist::disc(x, y, r * 0.3, 8), 2);
+        };
+        const auto hood = [&](Ink ink, const Outline& o, int layer) { p.lay(Face::TOP, ink, o, layer); };
+        const auto door = [&](Ink ink, const Outline& o, int layer) { p.lay(Face::SIDE, ink, o, layer); };
+        flower(hood, 0.045, -0.225, 0.075, 0.3);
+        flower(hood, -0.085, -0.15, 0.048, 1.1);
+        flower(hood, -0.045, -0.335, 0.04, 0.7);
+        flower(door, -0.015, 0.2, 0.054, 0.5);
+        flower(door, 0.075, 0.165, 0.032, 0.1);
+        board(Ink::SHADE, rect(-0.1, -0.4, 0.1, 0.4), 0);
+        flower(board, 0.012, 0.2, 0.05, 0.4);
+        flower(board, -0.018, 0.005, 0.036, 1.2);
+        flower(board, 0.012, -0.2, 0.036, 0.1);
+        flower(bench, -0.06, 0.318, 0.04, 0.35);
+        flower(bench, 0.066, 0.322, 0.032, 0.9);
+        cage(Ink::WHITE, 0.24, 0.262, 0);
+        cage(Ink::WHITE, 0.3, 0.322, 0);
+    } else {   // sundown: a striped sun going down over the hood, the doors and the bench, and its bands up the board
+        const auto sun = [&](const auto& put, double x, double y, double r, double up) {   // the half towards `up` whole, the other cut to slats
+            const auto cut = [&](double a, double b) {
+                const auto w = [&](double t) { return std::sqrt(std::max(0.0, 1 - t * t)) * r; };
+                put(Ink::GOLD, Outline{ { x - w(a), y + up * a * r }, { x + w(a), y + up * a * r }, { x + w(b), y + up * b * r }, { x - w(b), y + up * b * r } }, 1);
+            };
+            cut(0.1, 0.5); cut(0.5, 0.82); cut(0.82, 0.99);
+            cut(-0.16, 0.0); cut(-0.42, -0.28); cut(-0.66, -0.56); cut(-0.86, -0.8);
+        };
+        const auto hood = [&](Ink ink, const Outline& o, int layer) { p.lay(Face::TOP, ink, o, layer); };
+        const auto door = [&](Ink ink, const Outline& o, int layer) { p.lay(Face::SIDE, ink, o, layer); };
+        for (int i = 0; i < 9; i++) {   // rays
+            const double a = kPi * (0.02 + 0.12 * i), b = a + 0.06 * kPi;
+            hood(Ink::TINT, { { 0, -0.2 }, { 0.6 * std::cos(a), -0.2 - 0.6 * std::sin(a) }, { 0.6 * std::cos(b), -0.2 - 0.6 * std::sin(b) } }, 0);
+        }
+        hood(Ink::SHADE, rect(-0.3, -0.2, 0.3, -0.02), 0);
+        sun(hood, 0, -0.2, 0.1, -1);
+        door(Ink::SHADE, rect(-0.5, 0, 0.5, 0.175), 0);
+        sun(door, -0.02, 0.175, 0.066, 1);
+        const struct { double v0, v1; Ink ink; } bands[] = { { -0.4, -0.13, Ink::GOLD }, { -0.11, -0.07, Ink::GOLD }, { -0.05, -0.025, Ink::GOLD },
+            { 0.06, 0.085, Ink::SHADE }, { 0.105, 0.15, Ink::SHADE }, { 0.17, 0.4, Ink::SHADE } };
+        for (const auto& b : bands) board(b.ink, rect(-0.1, b.v0, 0.1, b.v1), 0);
+        bench(Ink::DARK, rect(-0.2, 0.2, 0.2, 0.4), 0);
+        sun(bench, 0, 0.312, 0.05, 1);
+        cage(Ink::GOLD, 0.19, 0.225, 0);
+        cage(Ink::GOLD, 0.245, 0.265, 0);
+        cage(Ink::GOLD, 0.285, 0.297, 0);
+    }
+}
+
+inline std::vector<Shape> own_shapes(int skin, const Fit& f) {
+    std::vector<Shape> s;
+    const Artist p{ { s } };
+    const std::string model = f.model;
+    if (model == "vehicle-lemans") bolt_shapes(skin, p);
+    if (model == "vehicle-buggy") skip_shapes(skin, p);
+    return s;
+}
+
 inline bool faces(Face f, P3 n) {
     switch (f) {
         case Face::TOP: return n.y > 0.3;
@@ -448,12 +651,13 @@ inline bool paint_prim(const GlbMeshPrim& in, int column0, int color, int skin,
     bool touched = false;
     out = in;
     out.idx.clear();
-    std::vector<uint32_t> paint;   // the paint triangles, by their first index
+    std::vector<uint32_t> paint, trim;   // the paint triangles and the rest, by their first index
     for (size_t t = 0; t + 2 < in.idx.size(); t += 3) {
         const uint32_t v = in.idx[t];
         if (skin != 0 && is_print(in, v)) { touched = true; continue; }
         out.idx.insert(out.idx.end(), &in.idx[t], &in.idx[t] + 3);
-        if (row(in, v) == kKitPaintRow && column(in, v) == column0 && !is_print(in, v)) paint.push_back((uint32_t) t);
+        const bool painted = row(in, v) == kKitPaintRow && column(in, v) == column0;
+        if (!is_print(in, v)) (painted ? paint : trim).push_back((uint32_t) t);
     }
     if (paint.empty() && !touched) return false;
     if (color >= 0) {
@@ -471,7 +675,7 @@ inline bool paint_prim(const GlbMeshPrim& in, int column0, int color, int skin,
     std::vector<Lifted> poly, tmp;
     const std::map<Spot, P3> lifts = shapes.empty() ? std::map<Spot, P3>{} : corner_lifts(in);
     for (const Shape& s : shapes) {
-        for (const uint32_t t : paint) {
+        for (const uint32_t t : s.trim ? trim : paint) {
             const float* nf = &in.normal[in.idx[t] * 3];
             const P3 n{ nf[0], nf[1], nf[2] };
             if (!faces(s.face, n)) continue;
@@ -531,7 +735,7 @@ inline Value* member(Value& o, const char* key) {
 // bytes are not a kit car: the caller then draws the model as it came.
 inline std::vector<uint8_t> paint_car_glb(const uint8_t* bytes, size_t len, int color, int skin) {
     using namespace carpaint_detail;
-    if (color >= kCarPaints || skin >= kCarSkins) return {};
+    if (color >= kCarPaints || skin >= kCarSkins + kOwnSkins) return {};
     if (color < 0 && skin == 0) return {};
     const std::vector<GlbMeshNode> nodes = read_glb_meshes(bytes, len);
     const int col = paint_column(nodes);
@@ -581,7 +785,8 @@ inline std::vector<uint8_t> paint_car_glb(const uint8_t* bytes, size_t len, int 
         return Value::Num((double) accessors->arr.size() - 1);
     };
 
-    const std::vector<Shape> shapes = skin_shapes(skin, fit_of(nodes)), none;
+    const Fit& fit = fit_of(nodes);
+    const std::vector<Shape> shapes = skin < kCarSkins ? skin_shapes(skin, fit) : own_shapes(skin - kCarSkins, fit), none;
     std::vector<char> done(meshes->arr.size(), 0);
     bool any = false;
     for (const GlbMeshNode& n : nodes) {
