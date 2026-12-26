@@ -59,3 +59,12 @@ vec3 ttpMatteLightDisplay(highp vec3 n) {
     float NoL = saturate(dot(n, frameUniforms.lightDirection));
     return ttpDisplayLight(ttpMatteAmbient(n) + ttpMatteSunTerm(NoL));
 }
+// The same with `shade` of the sun taken away (0 = full sun), and a part of the
+// sky with it, since what hides the one hides some of the other: a car's, from
+// where it stands on the deck (TtpRenderer::renderCarShade). The sky's part is what
+// shows: the chase camera looks at the side the sun is not on.
+vec3 ttpMatteLightDisplay(highp vec3 n, float shade) {
+    float NoL = saturate(dot(n, frameUniforms.lightDirection));
+    return ttpDisplayLight(ttpMatteAmbient(n) * (1.0 - 0.22 * shade)
+            + ttpMatteSunTerm(NoL) * (1.0 - shade));
+}

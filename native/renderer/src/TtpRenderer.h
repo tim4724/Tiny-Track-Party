@@ -2163,6 +2163,27 @@ private:
     std::vector<float> mTyreHeat;      // per slot, 0..1
     void renderDriftTyres(const TtpFrameInput& input, const TtpCarInput* cars, uint32_t nCars);
     void renderBrakeLamps(const TtpCarInput* cars, uint32_t nCars);
+
+    // THE CARS TAKE THE SHADE THEY DRIVE THROUGH: the deck's own sun
+    // visibility on the CPU, small, read at the car's track spot, eased and
+    // written into its materials (vglb's and vglbflat's `shade`). It lands
+    // with its bake's readback or its blob's bytes, whichever made the maps.
+    static constexpr uint32_t kRoadShadeW = 1024, kRoadShadeH = 16;
+    struct RoadShade {
+        std::string key;
+        uint32_t w = 0, h = 0;
+        std::vector<uint8_t> vis;   // the rows run from -mRoadVisLatHalf up
+    } mRoadShade;
+    void setRoadShade(const std::string& key, const uint8_t* rows, uint32_t w, uint32_t h);
+    float roadSun(float s, float lat) const;
+    struct CarShade {
+        std::vector<filament::MaterialInstance*> mis;   // all this car draws with
+        float now = -1.0f, set = -1.0f;                 // -1: no shade read yet, not written
+    };
+    std::vector<CarShade> mCarShade;
+    void collectCarShade();   // after every regroup of the cars' draws
+    void renderCarShade(const TtpCarInput* cars, uint32_t nCars, float dt);
+
     // A single interleaved upload. vshadow reads only xyz of CUSTOM1.
     struct ShadowVertex {
         filament::math::float3 pos;
@@ -2724,7 +2745,7 @@ private:
     // Bake the deck's sun visibility into mRoadVisMap (vroadvis.mat), in track
     // space. A no-op without a built road, which leaves the map null and the
     // tap answering fully lit.
-    void bakeRoadVis(const TrackBin& tb, const SunEsm& esm);
+    void bakeRoadVis(const TrackBin& tb, const SunEsm& esm, const std::string& key);
     // The visibility bakes' one shape: draw `draws` with `mi` through `cam` into
     // a fresh w×h R8 target cleared to 1 (fully lit), DEPTH-TESTED when asked.
     // Records and returns without a wait; null if the target cannot be made.
@@ -2849,7 +2870,8 @@ private:
     // copy's materials through rcm.getMaterialInstanceAt.
     // shareMaterials false keeps each instance's own MaterialInstance, so they
     // can be tinted APART — costing the draw-call batching the sharing buys.
-    // Only the box fade pool wants it: two players can grab two boxes a beat
+    // The monster pools want it, for each car's own shade, and the box fade
+    // pool: two players can grab two boxes a beat
     // apart, and on one shared material the second grab would rewrite the
     // first's alpha mid-fade.
     filament::gltfio::FilamentAsset* loadInstancedProp(const char* assetName,

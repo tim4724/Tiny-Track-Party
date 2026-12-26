@@ -46,7 +46,9 @@ material {
         // display-encoded red, so a lit lamp ignores the light it faces. Both
         // zero but on a car's body (rebuildCarMerge, renderBrakeLamps).
         { type : float4, name : lampCell, precision : high },
-        { type : float3, name : brakeLamp }
+        { type : float3, name : brakeLamp },
+        // — ours: how much of the sun this car has lost (renderCarShade) —
+        { type : float, name : shade }
     ]
 }
 
@@ -71,7 +73,7 @@ vertex {
     #include "ttp_fog.inc"
 
     void materialVertex(inout MaterialVertexInputs material) {
-        material.light = vec4(ttpMatteLightDisplay(normalize(material.worldNormal)), 0.0);
+        material.light = vec4(ttpMatteLightDisplay(normalize(material.worldNormal), materialParams.shade), 0.0);
         material.color = vec4(ttpFogFactor(material.worldPosition.xyz), 0.0, 0.0, 0.0);
     }
 }

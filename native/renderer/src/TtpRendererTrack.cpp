@@ -5380,8 +5380,9 @@ bool TtpRenderer::buildField(const std::vector<TtpRosterCar>& roster) {
         // Monster chassis pool (one per car): the kit monster truck with its cab
         // node collapsed — the transformed player's own car body seats the slot
         // per frame (MonsterRig's graft; gunmetal recolour is later polish).
-        mMonsterAsset = loadInstancedProp(kMonsterGlb, carCount, mMonsterInstances);
-        mMonsterGhostAsset = loadInstancedProp(kMonsterGhostGlb, carCount, mMonsterGhostInstances);
+        // Each keeps its own materials: a truck takes its own shade (renderCarShade).
+        mMonsterAsset = loadInstancedProp(kMonsterGlb, carCount, mMonsterInstances, false);
+        mMonsterGhostAsset = loadInstancedProp(kMonsterGhostGlb, carCount, mMonsterGhostInstances, false);
         // Both pools land IN the scene (loadInstancedProp adds them), so seed the
         // membership state to "in" — the first frame takes them straight back out.
         mMonsterIn.assign(carCount, 1);

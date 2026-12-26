@@ -2813,6 +2813,61 @@ void TtpRenderer::renderBrakeLamps(const TtpCarInput* cars, uint32_t nCars) {
     }
 }
 
+// Everything a car draws with: its body, its monster rig, the ghosts of both and the
+// merged copies. None of it is shared between cars (loadInstancedProp's
+// shareMaterials, off for the monster pools).
+void TtpRenderer::collectCarShade() {
+    auto& rcm = mEngine->getRenderableManager();
+    mCarShade.resize(mCarAssets.size());
+    for (uint32_t c = 0; c < mCarShade.size(); c++) {
+        CarShade& cs = mCarShade[c];
+        cs.mis.clear();
+        cs.set = -1.0f;
+        const auto take = [&](const utils::Entity* ents, size_t n) {
+            for (size_t k = 0; k < n; k++) {
+                const auto ri = rcm.getInstance(ents[k]);
+                for (size_t p = 0; ri && p < rcm.getPrimitiveCount(ri); p++) {
+                    MaterialInstance* mi = rcm.getMaterialInstanceAt(ri, p);
+                    if (!mi || !mi->getMaterial()->hasParameter("shade")) continue;
+                    if (std::find(cs.mis.begin(), cs.mis.end(), mi) == cs.mis.end()) cs.mis.push_back(mi);
+                }
+            }
+        };
+        for (gltfio::FilamentAsset* a : { mCarAssets[c], c < mCarGhostAssets.size() ? mCarGhostAssets[c] : nullptr }) {
+            if (a) take(a->getEntities(), a->getEntityCount());
+        }
+        for (const auto* pool : { &mMonsterInstances, &mMonsterGhostInstances }) {
+            if (c < pool->size() && (*pool)[c]) take((*pool)[c]->getEntities(), (*pool)[c]->getEntityCount());
+        }
+        for (const MergedGroup& g : mMergedCars) if (g.car == (int) c) take(&g.ent, 1);
+    }
+}
+
+// The deck's shade on the car over it: the sun's share over its footprint, eased so
+// a post's thin shadow is no blink, written only when it moves a step (the drift
+// glow's rule). Never quite all of the sun, so a livery still reads in a tunnel.
+void TtpRenderer::renderCarShade(const TtpCarInput* cars, uint32_t nCars, float dt) {
+    constexpr float EASE = 0.1f, MOST = 0.85f, STEPS = 32.0f;
+    const bool on = mTrack && mRoadShade.w && mRoadVisLatHalf > 0 && mRoadShade.key == mBakedKey
+            && !mGallery;
+    for (uint32_t c = 0; c < nCars && c < mCarShade.size(); c++) {
+        CarShade& cs = mCarShade[c];
+        if (!on) {
+            cs.now = -1.0f;   // the first shade read is taken whole, not eased into
+        } else {
+            const float s = cars[c].trackS, lat = cars[c].trackLat, l = cars[c].halfLen, w = cars[c].halfWid;
+            const float want = MOST * (1.0f - 0.2f * (roadSun(s, lat) + roadSun(s + l, lat) + roadSun(s - l, lat)
+                    + roadSun(s, lat + w) + roadSun(s, lat - w)));
+            cs.now = cs.now < 0 ? want : cs.now + (want - cs.now) * (1.0f - std::exp(-dt / EASE));
+        }
+        if (mCarMergeDirty) continue;   // its instances may be gone; the regroup writes it
+        const float q = std::round(std::max(0.0f, cs.now) * STEPS) / STEPS;
+        if (q == cs.set) continue;
+        cs.set = q;
+        for (MaterialInstance* mi : cs.mis) mi->setParameter("shade", q);
+    }
+}
+
 void TtpRenderer::renderSkids(const TtpFrameInput& input, const TtpCarInput* cars,
         uint32_t nCars) {
 
@@ -4338,6 +4393,7 @@ bool TtpRenderer::frame(const TtpFrameInput& input, bool draw) {
     renderSandSpray(input, cars, nCars, draw);
     renderDriftTyres(input, cars, nCars);
     renderBrakeLamps(cars, nCars);
+    renderCarShade(cars, nCars, input.dt);
     mProfile[kProfSkids] = ttpNowMs() - tMark; tMark += mProfile[kProfSkids];
     renderAmbient(input);
     if (draw) drawOverlay(input);
@@ -4383,6 +4439,8 @@ bool TtpRenderer::frame(const TtpFrameInput& input, bool draw) {
     if (mCarMergeDirty) {
         mCarMergeDirty = false;
         if (mMergeOff) destroyMergedGroups(mMergedCars); else rebuildCarMerge();
+        collectCarShade();
+        renderCarShade(cars, nCars, 0);
         mGlPrioDirty = true;
     }
     if (mDressMergeDirty) {

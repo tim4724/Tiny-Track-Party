@@ -46,7 +46,9 @@ material {
         { type : float, name : metallicFactor },
         { type : float, name : roughnessFactor },
         { type : float, name : normalScale },
-        { type : float, name : aoStrength }
+        { type : float, name : aoStrength },
+        // — ours: how much of the sun a car has lost (renderCarShade), as vglb —
+        { type : float, name : shade }
     ]
 }
 
@@ -78,6 +80,6 @@ vertex {
     // vertices are split at every edge — and smooth over metres elsewhere.
     void materialVertex(inout MaterialVertexInputs material) {
         material.fog = vec4(ttpFogFactor(material.worldPosition.xyz),
-                ttpMatteLightDisplay(normalize(material.worldNormal)));
+                ttpMatteLightDisplay(normalize(material.worldNormal), materialParams.shade));
     }
 }

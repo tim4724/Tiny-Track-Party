@@ -10,6 +10,9 @@
 
 #include <utils/Log.h>
 
+// The staged read that is the cars' (mRoadShade) and no blob of the store's.
+static constexpr const char* kRoadShadeKey = "cars|";
+
 // ── The frozen sun shadow ───────────────────────────────────────────────────
 // Filament renders a shadow map per VIEW per frame. That is the right default
 // for a scene with a moving sun, and exactly wrong here: nothing that casts
@@ -431,7 +434,7 @@ void TtpRenderer::bakeShadowMap(const TrackBin& tb, const std::string& key) {
             mStructVisMap = bakeVis({ &mStructures }, true);
         }
         bake.mark("vis");
-        bakeRoadVis(tb, esm);
+        bakeRoadVis(tb, esm, key);
         bake.mark("roadVis");
         mEngine->destroy(esm.map);   // the ESM was only ever the bakes' input
     }
@@ -442,6 +445,39 @@ void TtpRenderer::bakeShadowMap(const TrackBin& tb, const std::string& key) {
     utils::EntityManager::get().destroy(camEnt);
     mBakedKey = key;   // the resident maps are now this key's
     bake.print("ttp shadow bake:");
+}
+
+// ── The deck's visibility, for the cars ─────────────────────────────────────
+
+// `rows` in the backend's setImage order: up from -lat on OpenGL, whose first row
+// is the bottom of a render target, down from +lat on the rest.
+void TtpRenderer::setRoadShade(const std::string& key, const uint8_t* rows, uint32_t w, uint32_t h) {
+    RoadShade& r = mRoadShade;
+    r.key = key;
+    r.w = std::min(w, kRoadShadeW);
+    r.h = std::min(h, kRoadShadeH);
+    r.vis.assign((size_t) r.w * r.h, 0);
+    const bool up = mEngine->getBackend() == Engine::Backend::OPENGL;
+    for (uint32_t y = 0; y < r.h; y++) {
+        for (uint32_t x = 0; x < r.w; x++) {
+            const uint32_t x0 = x * w / r.w, x1 = (x + 1) * w / r.w;
+            const uint32_t y0 = y * h / r.h, y1 = (y + 1) * h / r.h;
+            uint32_t sum = 0;
+            for (uint32_t j = y0; j < y1; j++) {
+                for (uint32_t i = x0; i < x1; i++) sum += rows[(size_t) j * w + i];
+            }
+            r.vis[(size_t) (up ? y : r.h - 1 - y) * r.w + x] = (uint8_t) (sum / ((x1 - x0) * (y1 - y0)));
+        }
+    }
+}
+
+float TtpRenderer::roadSun(float s, float lat) const {
+    const RoadShade& r = mRoadShade;
+    const float u = s / mTrack->length;
+    const uint32_t x = std::min(r.w - 1, (uint32_t) ((u - std::floor(u)) * r.w));
+    const float v = 0.5f + 0.5f * lat / mRoadVisLatHalf;
+    const uint32_t y = (uint32_t) std::min((float) (r.h - 1), std::max(0.0f, v * r.h));
+    return r.vis[(size_t) y * r.w + x] / 255.0f;
 }
 
 // ── The visibility bakes' one shape ─────────────────────────────────────────
@@ -526,7 +562,7 @@ Texture* TtpRenderer::bakeR8(MaterialInstance* mi, Camera* cam, uint32_t w, uint
 // NO READBACK inside the build: the ESM stays on the GPU and is sampled by the
 // bake shader, where it used to be pulled to the CPU so the road's vertex light
 // could evaluate the same decode per vertex.
-void TtpRenderer::bakeRoadVis(const TrackBin& tb, const SunEsm& esm) {
+void TtpRenderer::bakeRoadVis(const TrackBin& tb, const SunEsm& esm, const std::string& key) {
     mRoadVisLatHalf = 0;
     if (!mRoadVisMaterial || !mRenderer || !mRoad.ib
             || mRoad.verts.empty() || mRoad.uvs.size() < mRoad.verts.size()
@@ -602,6 +638,16 @@ void TtpRenderer::bakeRoadVis(const TrackBin& tb, const SunEsm& esm) {
     Camera* cam = mEngine->createCamera(camEnt);
     cam->setProjection(Camera::Projection::ORTHO, -1, 1, -1, 1, 0, 1);
     Texture* vis = bakeR8(mi, cam, W, H, { { vb, mRoad.ib, mRoad.idx.size() } }, false);
+    // The same again, small, for the cars (mRoadShade). It lands on a later
+    // frame as a blob read does, and its texture waits for that in the graves.
+    if (Texture* small = bakeR8(mi, cam, kRoadShadeW, kRoadShadeH,
+            { { vb, mRoad.ib, mRoad.idx.size() } }, false)) {
+        auto blob = std::make_unique<StagedBlob>();
+        blob->key = kRoadShadeKey + key;
+        blob->flip = mEngine->getBackend() == Engine::Backend::OPENGL;
+        if (issueRead(*blob, small)) mStaged.push_back(std::move(blob));
+        mTexGraves.push_back(small);
+    }
     mEngine->destroyCameraComponent(camEnt);
     utils::EntityManager::get().destroy(camEnt);
     mEngine->destroy(mi);
@@ -837,6 +883,14 @@ void TtpRenderer::collectStagedBlobs() {
         finishBakeBlob(*s);
         s->finished = true;
         retireStaged(*s);
+        if (s->key.rfind(kRoadShadeKey, 0) == 0) {   // the cars' own (bakeRoadVis)
+            // Unless another scene's maps came in while it was on its way.
+            const std::string key = s->key.substr(std::strlen(kRoadShadeKey));
+            if (key == mBakedKey && s->bytes.size() == 8 + (size_t) kRoadShadeW * kRoadShadeH) {
+                setRoadShade(key, s->bytes.data() + 8, kRoadShadeW, kRoadShadeH);
+            }
+            s->bytes.clear();
+        }
     }
     // A blob that finished with no bytes produced nothing worth keeping (a short
     // read); drop it rather than leave the caller asking about it forever.
@@ -955,6 +1009,7 @@ std::string TtpRenderer::importBlob(const uint8_t* bytes, uint32_t len) {
     mShadowFromWorld = fromWorld;
     mRoadVisLatHalf = latHalf;
     mBakedKey = key;
+    setRoadShade(key, maps[2].src, maps[2].w, maps[2].h);
     return key;
 }
 

@@ -999,6 +999,11 @@ parameterisation, and the reasons are the rule:
   sits directly over the deck it shadows and a loop has two arclengths at one
   `(x, z)`, so no light-space map can hold it.
 
+**A car is not a receiver: it has ONE shade, eased.** The deck's visibility is
+read back at bake time into a small grid (`RoadShade`), sampled under each car,
+and dims its sun and a part of its sky in `vglbflat`/`vglb`. The sky's part is
+what a player sees: the chase camera looks at the car's unlit side.
+
 **A caller must own the sampling rate, IN BOTH AXES.** Light is smooth over metres
 and survives a coarse mesh; a shadow's edge does not. The road's rings are fine
 ALONG the track but its cross-section leaves most of a lane with no vertex, so

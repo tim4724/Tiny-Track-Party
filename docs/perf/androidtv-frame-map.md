@@ -1355,6 +1355,20 @@ up to 5.6% of single held-out views (Flurry, Gauntlet, Skyline). Not built.
 `dresskeep` used to drop every piece with one placement at any fraction, so the
 older rows read with it overstate what a thinner scatter saves.
 
+## The cars' shade, 2026-12-26
+
+A car takes the shade of the deck under it (`renderCarShade`): five reads of a
+small CPU grid per car per frame, and a `shade` uniform rewritten only when it
+moves a step. No GPU or frame-rate cost on either box, about 0.1-0.2 ms of CPU.
+Builds without and with it, installs interleaved, 4P, lite:
+
+| | fps without | fps with | CPU ms without | CPU ms with |
+|---|---|---|---|---|
+| Stick 540p GL, Avalanche | 49.6 | 50.2 | 5.77 | 5.90 |
+| Stick 540p GL, Riptide | 49.6 | 49.7 | 6.38 | 6.47 |
+| Streamer 720p Vulkan, Avalanche | 59.7 | 59.8 | 3.65 | 3.85 |
+| Streamer 720p Vulkan, Riptide (one run without) | 59.7 | 59.6 | 4.25 | 4.24 |
+
 ## Earlier intermediate resolution tests
 
 **An intermediate rung for one and three players** (the user's call: the

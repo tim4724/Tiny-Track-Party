@@ -1928,8 +1928,8 @@ gltfio::FilamentAsset* TtpRenderer::loadInstancedProp(const char* assetName,
     glbMeshes(meshKey, it->second);
     // Point every instance at instance 0's materials. gltfio hands each
     // FilamentInstance its own MaterialInstance so they can be tinted apart —
-    // we tint per MODEL, not per instance (the box fade pool is the one
-    // exception, and opts out via shareMaterials) — and that alone stops Filament's
+    // we tint per MODEL, not per instance (the box fade and monster
+    // pools opt out via shareMaterials) — and that alone stops Filament's
     // automatic instancing from batching them, since it needs identical
     // geometry AND the same MaterialInstance. Fifty trees were fifty draw
     // calls; three merges its scenery into one mesh for the same reason.

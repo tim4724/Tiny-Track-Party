@@ -2653,6 +2653,7 @@ void TtpRenderer::releaseField() {
     // instances, and the park below takes those away.
     destroyMergedGroups(mMergedCars);
     mCarMergeDirty = false;
+    mCarShade.clear();
     for (auto& m : mCars) destroyMesh(m);
     // The count-keyed pools stay for the next field (releaseMonsterPools,
     // releaseStreakPool), but OUT OF THE SCENE: a frame drawn before that

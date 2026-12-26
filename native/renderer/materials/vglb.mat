@@ -111,7 +111,10 @@ material {
         // while they run hot from a drift (renderDriftTyres; the wheel groups
         // own their instances for it, rebuildCarMerge) —
         { type : float3, name : glow },
-        { type : float3, name : tyreDown }
+        { type : float3, name : tyreDown },
+        // — ours: how much of the sun a car has lost (renderCarShade); zero on
+        // everything else —
+        { type : float, name : shade }
     ]
 }
 
@@ -138,7 +141,7 @@ vertex {
     void materialVertex(inout MaterialVertexInputs material) {
         vec3 n = normalize(material.worldNormal);
         material.fog = vec4(ttpFogFactor(material.worldPosition.xyz),
-                ttpMatteLightDisplay(n));
+                ttpMatteLightDisplay(n, materialParams.shade));
         // The hot contact patch: full where the tyre faces the road, gone a
         // third of the way up, so the rest stays black (a whole tinted tyre
         // read as paint, half of one as more heat than a drift makes).
