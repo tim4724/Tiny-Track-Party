@@ -69,11 +69,16 @@ export function runControllerScenario(opts) {
 
   // Remember the model independently of the seat when toggling ready.
   let carSel = color % window.CAR_MODELS.length;
+  let ownColor = false;   // a swatch was tapped, so a car no longer brings its colour (main.js wantedColor)
+  const taken = new Set([(color + 1) % COLORS.length, (color + 2) % COLORS.length]);
   function renderCarPicker(selected = carSel, canPick = true) {
     carSel = selected;
     buildCarPicker({
       gridEl: el('carpick'),
-      selected: carSel, canPick, look, onPick: (i) => renderCarPicker(i, canPick)
+      selected: carSel, canPick, look, onPick: (i) => {
+        carSel = i;
+        wear(ownColor || taken.has(i) ? {} : { colorIndex: i });
+      }
     });
     for (const id of ['paintpick', 'skinpick']) el(id).classList.toggle('hidden', !canPick);
     const wear = (paint) => {
@@ -82,8 +87,8 @@ export function runControllerScenario(opts) {
       renderCarPicker(carSel, canPick);
     };
     buildPaintPicker(el('paintpick'), el('skinpick'), {
-      colors: COLORS, skins: window.CAR_SKINS, ...look, taken: new Set([(color + 1) % COLORS.length, (color + 2) % COLORS.length]),
-      onColor: (i) => wear({ colorIndex: i }), onSkin: (i) => wear({ skinIndex: i })
+      colors: COLORS, skins: window.CAR_SKINS, ...look, taken,
+      onColor: (i) => { ownColor = true; wear({ colorIndex: i }); }, onSkin: (i) => wear({ skinIndex: i })
     });
   }
 

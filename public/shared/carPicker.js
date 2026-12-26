@@ -119,13 +119,16 @@ function dressStatPips(wrap, stats, dom) {
 // false` renders it read-only (tiles disabled) — a READY player's car is locked
 // until they un-ready, mirroring the race picker's gate. `cars` is the
 // display-authoritative roster; omit to fall back to the window globals
-// (gallery). `look` is the player's { colorIndex, skinIndex }: every car on offer
-// wears it.
+// (gallery). `look` is the player's { colorIndex, skinIndex }, worn by the picked
+// car alone. The others stand in their own colour and livery: in one paint the
+// eight read as one car. An older display sends no paint, so `look` is empty and
+// each car keeps its kit colour.
 export function buildCarPicker({ gridEl, selected, onPick, canPick = true, cars, look = {} }) {
   if (!gridEl) return;
   const list = (cars && cars.length) ? cars : carsFromWindow();
   if (!list.length) return;
   const sel = Math.max(0, Math.min(selected | 0, list.length - 1));
+  const lookOf = (i) => (i === sel || look.colorIndex == null ? look : { colorIndex: i, skinIndex: 0 });
 
   // BUILT per roster, DRESSED per pick — the same split the race page's grid
   // uses (shared/trackPicker.js), and here for the same reason: a render is
@@ -138,7 +141,7 @@ export function buildCarPicker({ gridEl, selected, onPick, canPick = true, cars,
   const sig = JSON.stringify([list.map((c) => [c.id, c.name, c.stats]), !!canPick]);
   if (gridEl.dataset.sig !== sig) {
     gridEl.dataset.sig = sig;
-    gridEl.replaceChildren(...list.map((car, i) => buildTile(car, look, canPick, onPick && (() => onPick(i)))), buildPanel());
+    gridEl.replaceChildren(...list.map((car, i) => buildTile(car, lookOf(i), canPick, onPick && (() => onPick(i)))), buildPanel());
     // Two rows whatever the roster: an older display still offers four cars.
     gridEl.style.setProperty('--car-cols', Math.ceil(list.length / 2));
   }
@@ -147,7 +150,7 @@ export function buildCarPicker({ gridEl, selected, onPick, canPick = true, cars,
     btn.classList.toggle('car-opt--mine', i === sel);
     if (i === sel) btn.setAttribute('aria-current', 'true');
     else btn.removeAttribute('aria-current');
-    dressCarThumb(btn.querySelector('.carthumb'), list[i].id, look);
+    dressCarThumb(btn.querySelector('.carthumb'), list[i].id, lookOf(i));
   });
   dressPanel(gridEl.querySelector('.car-panel'), list, sel, look);
 }
