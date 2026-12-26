@@ -297,7 +297,6 @@ class GameCoordinator(
 
         // The seat card's thumbnail lookup table. From the manifest, held once.
         state.carModels = proto.carModels
-        PitArt.attach(proto.carFlames)
         refreshCupShelf()
         val cupNames = state.cups.associate { it.id to it.name }
         val catalog = catalogue.optJSONArray("catalog") ?: JSONArray()

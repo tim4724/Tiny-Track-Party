@@ -371,7 +371,7 @@ for (const vp of [...LOBBY, { width: 844, height: 390 }]) {
   }
 }
 
-test('the lobby action aligns with the grid and latency stays below the controls', async ({ page }) => {
+test('the lobby action aligns with the grid, and only driving gives up a row to the latency', async ({ page }) => {
   for (const vp of [FLOOR, { width: 844, height: 390 }]) {
     await page.setViewportSize(vp);
     for (const scenario of ['lobby-host', 'lobby-race', 'playing', 'playing-buttons']) {
@@ -399,6 +399,8 @@ test('the lobby action aligns with the grid and latency stays below the controls
         return {
           offset: lobby ? box(grid).right - box(button).right : 0,
           labelOffset: lobby ? (words.left + words.right + extra) / 2 - center : 0,
+          under: innerHeight - box(button).bottom,
+          shown: getComputedStyle(latency).display !== 'none',
           gap: box('#latency').top - box(button).bottom,
           bottom: innerHeight - box('#latency').bottom,
           right: innerWidth - box('#latency').right
@@ -406,6 +408,11 @@ test('the lobby action aligns with the grid and latency stays below the controls
       }, lobby);
       expect(Math.abs(bounds.offset)).toBeLessThan(1);
       expect(Math.abs(bounds.labelOffset)).toBeLessThan(1);
+      expect(bounds.shown).toBe(!lobby);
+      if (lobby) {
+        expect(bounds.under).toBeLessThan(24);   // the inset above and the page's own edge
+        continue;
+      }
       expect(bounds.gap).toBeGreaterThanOrEqual(0);
       expect(bounds.bottom).toBeLessThan(10);
       expect(bounds.right).toBeLessThan(12);

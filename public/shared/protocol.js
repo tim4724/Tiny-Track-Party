@@ -313,14 +313,8 @@ var CAR_NAMES = [
 // What a player may print on their paint, indexed by skinIndex; 0 is the car's
 // own livery. The shapes are ttp/car_paint.h's, in this order.
 var CAR_SKINS = [
-  'Original', 'Stripes', 'Two-tone', 'Checkers', 'Flames', 'Zigzag', 'Dots', 'Stars'
+  'Original', 'Stripes', 'Tiger', 'Checkers', 'Flames', 'Lightning', 'Camo', 'Stars'
 ];
-// The one skin printed in a colour rather than white: its ink over each of
-// CAR_COLORS (car_paint.h's flame_ink), for the car's flat pictures.
-var CAR_FLAMES = {
-  skin: 4,
-  inks: ['#ffb938', '#e6492d', '#ffb938', '#ffb938', '#ffb938', '#ffb938', '#e6492d', '#ffb938']
-};
 // Per-model handling stats, parallel to CAR_MODELS. The native engine reads a
 // resolved stats object per car; these are the source of truth the display feeds
 // in. accel/vmax/turn are MULTIPLIERS on the engine's benchmark; `mass` is
@@ -397,7 +391,7 @@ if (typeof module !== 'undefined' && module.exports) {
     MSG, FASTLANE_TYPES, ROOM_STATE,
     RELAY_URL, STUN_URL,
     MAX_PLAYERS, FIELD_SIZE, TOTAL_LAPS, COUNTDOWN_SECONDS, SCHEMATIC_EPS, STEER, LIVENESS, RANDOM_RACES,
-    CAR_COLORS, CAR_MODELS, CAR_NAMES, CAR_SKINS, CAR_FLAMES,
+    CAR_COLORS, CAR_MODELS, CAR_NAMES, CAR_SKINS,
     CAR_STATS, carStats
   };
 }

@@ -1,8 +1,8 @@
 // A car's picture in a player's paint and skin. The bakes (scripts/ui-pass/art.py,
-// car_layers) hold each car once in white paint and, per skin, a mask of where
-// the player's colour goes; this multiplies the colour in, so eight colours
-// times eight skins cost a few small files instead of a render each. The TV
-// shells put the same layers together natively.
+// car_layers) hold each car once in white paint, a mask of where the player's
+// colour goes and, per skin, its inks; this multiplies them in, so eight
+// colours times eight skins cost a few small files instead of a render each.
+// The TV shells put the same layers together natively.
 import { assetUrl } from './assetUrl.js';
 
 const BASE = assetUrl('/assets/pit-pass/');
@@ -43,22 +43,20 @@ async function compose(model, { colorIndex, skinIndex }, view) {
   const paint = colorIndex == null ? KIT_COLOR[model] : colorIndex % colors.length;
   const skin = skinIndex ?? OWN;
   const named = model + view;
-  const flames = window.CAR_FLAMES;
-  const ink = skin === flames.skin ? flames.inks[paint] : null;
-  const [body, mask, bare] = await Promise.all([
+  const [body, mask, inks] = await Promise.all([
     layer(named + (skin === OWN ? '.own' : '.body')),
-    layer(named + '.' + (skin < 0 ? 'bare' : skin)),
-    ink && layer(named + '.bare')
+    layer(named + (skin === OWN ? '.0' : '.bare')),
+    skin > OWN && layer(named + '.' + skin)
   ]);
-  // White where the car keeps its own colours, the player's where the mask lets
-  // it through, and the flames' ink under that wherever there is paint at all.
+  // White where the car keeps its own colours, the player's wherever there is
+  // paint, and the skin's inks over that.
   const canvas = document.createElement('canvas');
   canvas.width = body.naturalWidth; canvas.height = body.naturalHeight;
   const g = canvas.getContext('2d');
   g.fillStyle = '#fff';
   g.fillRect(0, 0, canvas.width, canvas.height);
-  if (ink) g.drawImage(flat(bare, ink), 0, 0);
   g.drawImage(flat(mask, colors[paint]), 0, 0);
+  if (inks) g.drawImage(inks, 0, 0);
   g.globalCompositeOperation = 'multiply';
   g.drawImage(body, 0, 0);
   g.globalCompositeOperation = 'destination-in';   // and back to the car's own outline

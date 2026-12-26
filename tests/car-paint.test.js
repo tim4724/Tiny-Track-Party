@@ -7,7 +7,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 
-const { CAR_COLORS, CAR_SKINS, CAR_FLAMES } = require('../public/shared/protocol.js');
+const { CAR_COLORS, CAR_SKINS } = require('../public/shared/protocol.js');
 const ROOT = path.join(__dirname, '..');
 const header = fs.readFileSync(path.join(ROOT, 'native/libttp-runtime/ttp/car_paint.h'), 'utf8');
 const constant = (name) => Number(header.match(new RegExp('constexpr int ' + name + ' = (-?\\d+);'))[1]);
@@ -28,13 +28,6 @@ test('a paint is its colour: the ramp runs through the one the player picked', a
     const off = Math.abs(hue(a.map((v, k) => (v + b[k]) / 2)) - hue(rgb(parseInt(color.slice(1), 16))));
     assert.ok(Math.min(off, 360 - off) < 15, `paint ${i} is ${Math.round(off)} degrees off ${color}`);
   });
-});
-
-test('the flames are inked in the pictures as on the car', () => {
-  assert.equal(CAR_SKINS[CAR_FLAMES.skin], 'Flames');
-  assert.match(header, new RegExp(`case ${CAR_FLAMES.skin}: \\{\\s*// flames`));
-  const red = [...header.match(/inline Ink flame_ink[\s\S]*?\n\}/)[0].matchAll(/color == (\d)/g)].map((m) => Number(m[1]));
-  assert.deepEqual(CAR_FLAMES.inks.flatMap((ink, i) => (ink === CAR_COLORS[0] ? [i] : [])), red);
 });
 
 test('no model wears a swatch the paints are printed over', async () => {

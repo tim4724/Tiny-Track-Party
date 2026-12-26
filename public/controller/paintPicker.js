@@ -12,7 +12,7 @@ export function buildPaintPicker(colorBox, skinBox, { colors, skins, colorIndex,
       b.type = 'button';
       b.className = 'swatch';
       b.style.setProperty('--c', color);
-      b.setAttribute('aria-label', 'Colour ' + (i + 1));
+      b.innerHTML = '<svg class="swatch__taken" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M5 5l14 14M19 5 5 19"/></svg>';
       b.addEventListener('click', () => colorBox._pick(i));
       return b;
     }));
@@ -34,6 +34,7 @@ export function buildPaintPicker(colorBox, skinBox, { colors, skins, colorIndex,
   colorBox.querySelectorAll('.swatch').forEach((b, i) => {
     const mine = i === colorIndex;
     b.disabled = !mine && taken.has(i);   // one player a colour
+    b.setAttribute('aria-label', 'Colour ' + (i + 1) + (b.disabled ? ', taken' : ''));
     if (mine) b.setAttribute('aria-current', 'true'); else b.removeAttribute('aria-current');
   });
   skinBox.querySelector('.skinstep__name').textContent = skins[skinIndex] ?? skins[0];

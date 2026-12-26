@@ -318,6 +318,8 @@ test('a colour and a skin dress every car at once, and a taken colour is not on 
   const swatches = page.locator('#paintpick .swatch');
   await expect(swatches).toHaveCount(8);
   await expect(swatches.nth(1)).toBeDisabled();   // the next player's
+  await expect(swatches.nth(1).locator('.swatch__taken')).toBeVisible();
+  await expect(swatches.nth(4).locator('.swatch__taken')).toBeHidden();
   await swatches.nth(4).click();
   await expect(swatches.nth(4)).toHaveAttribute('aria-current', 'true');
   await painted('|4|0');

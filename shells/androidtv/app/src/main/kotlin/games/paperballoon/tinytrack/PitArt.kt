@@ -90,7 +90,6 @@ object PitArt {
     val wordmark = Art(Kind.WORDMARK, "")
 
     private lateinit var resources: Resources
-    private lateinit var flames: GameProtocol.Flames
     private val main = Handler(Looper.getMainLooper())
     private val pictures = HashMap<Art, MutableState<Bitmap?>>()
     private val decoder = Executors.newSingleThreadExecutor { work ->
@@ -101,7 +100,6 @@ object PitArt {
     }
 
     fun attach(resources: Resources) { this.resources = resources }
-    fun attach(flames: GameProtocol.Flames) { this.flames = flames }
 
     /**
      * The decoded picture, or null until it is. The first ask starts the decode,
@@ -140,19 +138,18 @@ object PitArt {
 
     /**
      * `public/shared/carArt.js`'s compose: a car in white paint, times a layer
-     * holding the driver's colour where the skin's mask lets it through and white
-     * elsewhere. The flames' ink lies under the colour, wherever there is paint.
+     * holding the driver's colour wherever there is paint, the skin's inks over
+     * that, and white elsewhere.
      */
     private fun paintedCar(art: Art, look: CarLook): Bitmap? {
         val body = file(art, "${art.path}.${if (look.skin == 0) "own" else "body"}.webp") ?: return null
         val tint = Bitmap.createBitmap(body.width, body.height, Bitmap.Config.ARGB_8888)
         val layer = Canvas(tint)
         layer.drawColor(android.graphics.Color.WHITE)
-        fun pour(mask: String, color: Int) = file(art, "${art.path}.$mask.webp")?.let {
-            layer.drawBitmap(it, 0f, 0f, Paint().apply { colorFilter = PorterDuffColorFilter(color, PorterDuff.Mode.SRC_IN) })
+        file(art, "${art.path}.${if (look.skin == 0) "0" else "bare"}.webp")?.let {
+            layer.drawBitmap(it, 0f, 0f, Paint().apply { colorFilter = PorterDuffColorFilter(Tokens.car(look.paint).toArgb(), PorterDuff.Mode.SRC_IN) })
         }
-        if (look.skin == flames.skin) pour("bare", flames.inks[look.paint])
-        pour(if (look.skin < 0) "bare" else look.skin.toString(), Tokens.car(look.paint).toArgb())
+        if (look.skin > 0) file(art, "${art.path}.${look.skin}.webp")?.let { layer.drawBitmap(it, 0f, 0f, null) }
         val out = body.copy(Bitmap.Config.ARGB_8888, true)
         // PorterDuff's MULTIPLY is a plain product, alpha too: the white layer keeps the car's edge.
         Canvas(out).drawBitmap(tint, 0f, 0f, Paint().apply { xfermode = PorterDuffXfermode(PorterDuff.Mode.MULTIPLY) })

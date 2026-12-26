@@ -130,12 +130,7 @@ inline const std::vector<std::string> CAR_MODELS = {
 };
 inline const std::vector<std::string> CAR_NAMES = {"Dash", "Bolt", "Carve", "Rumble", "Jet", "Skip", "Blaze", "Grit"};
 inline const std::vector<std::string> CAR_SKINS = {
-    "Original", "Stripes", "Two-tone", "Checkers", "Flames", "Zigzag", "Dots", "Stars",
-};
-// The one skin printed in a colour rather than white: its ink over each of CAR_COLORS.
-inline constexpr int CAR_FLAMES_SKIN = 4;
-inline const std::vector<std::string> CAR_FLAMES_INKS = {
-    "#ffb938", "#e6492d", "#ffb938", "#ffb938", "#ffb938", "#ffb938", "#e6492d", "#ffb938",
+    "Original", "Stripes", "Tiger", "Checkers", "Flames", "Lightning", "Camo", "Stars",
 };
 
 // Four corners (one balanced car, three specialists with one deep hole each)

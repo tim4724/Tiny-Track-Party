@@ -263,8 +263,10 @@ html.app-offer-up body { background: var(--surface); }
 .pit-pass :is(.lobby-keys,.hud-btns) .icon-btn:is(:hover,:active,.held),
 .pit-pass #close-btn:is(:hover,:active,.held) { background:var(--sky); }
 #game { padding-inline:max(3vw,var(--edge-left)) max(3vw,var(--edge-right)); }
-/* Reserve a line below the controls, even before the first ping arrives. */
-#game, #lobby { padding-bottom:max(var(--edge-bottom),1.18rem); }
+/* Reserve a line below the controls, even before the first ping arrives. Only
+   driving has the readout, so no other screen gives up the row. */
+#game { padding-bottom:max(var(--edge-bottom),1.18rem); }
+#lobby { padding-bottom:max(var(--edge-bottom),.45rem); }
 #race-key .race-key__total {
   width:auto; padding-inline:1.4vw; font:950 clamp(13px,2vw,24px)/1 var(--font-display);
 }
@@ -321,8 +323,14 @@ html.app-offer-up body { background: var(--surface); }
 }
 .swatch:is(:active,.held):enabled::before { transform:scale(.86); transition:none; }
 .swatch[aria-current]::before { box-shadow:0 0 0 max(2px,.24vw) var(--paper,#fff),0 0 0 max(4px,.56vw) var(--ink); }
+/* Somebody else's: still its colour, so the X says taken and not switched off. */
 .swatch:disabled { cursor:default; }
-.swatch:disabled::before { opacity:.22; }
+.swatch:disabled::before { opacity:.38; }
+.swatch__taken {
+  position:absolute; inset:0; margin:auto; width:40%; aspect-ratio:1; display:none;
+  fill:none; stroke:var(--ink); stroke-width:4.4; stroke-linecap:round;
+}
+.swatch:disabled .swatch__taken { display:block; }
 .skinstep {
   grid-column:2; display:flex; align-items:center; align-self:stretch; background:white; border:var(--pp-border);
   border-radius:var(--r-pill); color:var(--ink); font-size:clamp(13px,min(1.91vw,4.51dvh),23px);
@@ -613,9 +621,9 @@ html:has(#game:not(.hidden)), body:has(#game:not(.hidden)) { background:var(--ca
 #game.mode-buttons .motion-tip { display: none; }
 
 /* ---- latency readout ---- */
-/* Keep receiving readings so the latest one is ready when driving resumes. */
+/* While driving only. The readings keep arriving, so the latest is ready then. */
+body:not(:has(#game:not(.hidden))) .latency,
 body:has(#pause-overlay:not(.hidden), #results:not(.hidden)) .latency { display:none; }
-body:has(#game:not(.hidden)) .latency { text-shadow:none; }
 .latency {
   position: fixed;
   right: .45rem;
@@ -626,7 +634,6 @@ body:has(#game:not(.hidden)) .latency { text-shadow:none; }
   font-family: var(--font-body); font-weight: 800; font-size: 0.72rem; line-height: 1;
   font-variant-numeric: tabular-nums;            /* stable width as the ms count ticks */
   color: var(--ink);
-  text-shadow: 0 0 3px var(--paper), 0 0 2px var(--paper), 0 0 1px var(--paper);
   pointer-events: none;
 }
 .latency__bolt { display: none; font-size: 0.9em; }
@@ -1612,8 +1619,6 @@ body:has(#settings-overlay:not(.hidden), #motion-overlay:not(.hidden),
 #motion-overlay .btn--ghost { background:var(--surface-2); }
 
 .rotate__title { font-weight:1000; letter-spacing:-.04em; }
-.latency .latency__bolt { color:var(--mint-ink); }
-body:has(#game:not(.hidden)) .latency .latency__bolt { color:inherit; }   /* green is lost on a livery */
 .res-time.is-time::before {
   content:''; display:inline-block; width:1em; aspect-ratio:1; vertical-align:-.08em;
   -webkit-mask:url('../assets/pit-pass/clock.svg') center / contain no-repeat;

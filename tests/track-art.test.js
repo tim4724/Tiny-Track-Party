@@ -36,7 +36,7 @@ test('Pit Pass covers the car and cup catalogues', async () => {
     assert.equal(fs.readFileSync(file).toString('ascii', 8, 12), 'WEBP', file);
   }
   for (const id of CAR_MODELS) {
-    // The layers a car is painted from (shared/carArt.js): two bodies, and a mask a skin.
+    // The layers a car is painted from (shared/carArt.js): two bodies, where the paint goes on each, and a skin's inks.
     for (const view of ['', '-right', '.strip']) {
       for (const layer of ['own', 'body', 'bare', ...CAR_SKINS.keys()]) checkWebp(path.join(art, id + view + '.' + layer + '.webp'));
     }

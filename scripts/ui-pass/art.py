@@ -230,7 +230,7 @@ def painted_car(name, skin):
             face.material_index = int(int(u * 16) == KEY_PAINT * 2 and int((1 - v) * 4) == 1)
             if face.material_index:
                 for loop in face.loop_indices:
-                    uv[loop].uv = (9.5 / 16, uv[loop].uv[1] - .5)   # the white, at the same height
+                    uv[loop].uv = ((9 + uv[loop].uv[0] * 16 % 1) / 16, uv[loop].uv[1] - .5)   # the white, at the same height
     stand = bpy.data.objects.new(name + '-stand', None)
     scene.collection.objects.link(stand)
     for o in added:
@@ -246,11 +246,57 @@ def painted_car(name, skin):
     stand.scale = [1.8 / max(hi.x-lo.x, hi.y-lo.y)] * 3
     return stand, meshes
 
+# car_paint.h's inks as they lie over white paint: the cell each is drawn from
+# (column, row up), its colour and how much of the paint it hides. The player's
+# own two sit at the ends of KEY_PAINT's cell.
+INKS = {(9, 0): ((1, 1, 1), 1), (5, 1): ((1, .73, .22), 1), (1, 0): ((.17, .17, .2), 1)}
+SHADE, TINT = ((0, 0, 0), .24), ((1, 1, 1), .3)
+
+def ink_faces(meshes):
+    """Leave the skin's prints alone in the picture, each flat in its ink; the
+    rest of the car still hides what is behind it."""
+    def flat(name, ink):
+        m = bpy.data.materials.new(name)
+        m.use_nodes = True
+        nodes, links = m.node_tree.nodes, m.node_tree.links
+        nodes.clear()
+        end, hole = nodes.new('ShaderNodeOutputMaterial'), nodes.new('ShaderNodeHoldout')
+        if not ink:
+            links.new(hole.outputs[0], end.inputs[0])
+            return m
+        glow, mix = nodes.new('ShaderNodeEmission'), nodes.new('ShaderNodeMixShader')
+        glow.inputs['Color'].default_value = (*ink[0], 1)
+        mix.inputs[0].default_value = ink[1]
+        links.new(hole.outputs[0], mix.inputs[1])
+        links.new(glow.outputs[0], mix.inputs[2])
+        links.new(mix.outputs[0], end.inputs[0])
+        return m
+    slots = [None, *INKS.values(), SHADE, TINT]
+    made = [flat('ink' + str(i), ink) for i, ink in enumerate(slots)]
+    for mesh in {o.data for o in meshes}:
+        uv = mesh.uv_layers.active.data
+        which = []
+        for face in mesh.polygons:
+            painted = face.material_index == 1    # painted_car has moved these to the white
+            corners = [uv[loop].uv for loop in face.loop_indices]
+            u, v = corners[0][0] * 16, sum(c[1] for c in corners) / len(corners) * 4
+            if u % 1 > .44:
+                which.append(0)
+            elif painted:
+                which.append(slots.index(SHADE if v % 1 < .5 else TINT))
+            else:
+                which.append(slots.index(INKS[int(u), int(v)]))
+        mesh.materials.clear()
+        for m in made:
+            mesh.materials.append(m)
+        mesh.polygons.foreach_set('material_index', which)
+
 def car_layers(i):
     """One car's pictures as public/shared/carArt.js puts them together: `body`
-    (nothing printed) and `own` (its own livery), both in white paint, and per
-    skin a mask of where the player's colour goes. Each as the still, the still
-    from the other side (-right) and the 24-frame turntable (.strip)."""
+    (nothing printed) and `own` (its own livery), both in white paint, a mask of
+    where the player's colour goes on each (`bare` and `0`), and per other skin
+    its inks. Each as the still, the still from the other side (-right) and the
+    24-frame turntable (.strip)."""
     import subprocess
     name = cars[i]
     samples = scene.cycles.samples
@@ -266,7 +312,10 @@ def car_layers(i):
         camera((0,-5,1.64),(0,0,.41),lens=81)
         passes = [('body' if skin < 0 else 'own', False)] if skin < 1 else []
         for layer, mask in passes + [('bare' if skin < 0 else str(skin), True)]:
-            if mask:
+            inks = skin > 0
+            if inks:
+                ink_faces(meshes)
+            elif mask:
                 for mesh in {o.data for o in meshes}:
                     for slot, value in enumerate((0, 1)):
                         m = bpy.data.materials.new('mask')
@@ -302,9 +351,9 @@ def car_layers(i):
                                 *sheet, png], check=True)
                 # A mask ships as white with the coverage for its alpha.
                 shape = ['-alpha', 'off', '-channel', 'R', '-separate', '+channel', '-level', '1%,99%', '-write', 'mpr:a', '-fill', 'white',
-                         '-colorize', '100', 'mpr:a', '-compose', 'CopyOpacity', '-composite'] if mask else []
+                         '-colorize', '100', 'mpr:a', '-compose', 'CopyOpacity', '-composite'] if mask and not inks else []
                 lossy = ['-define', 'webp:alpha-quality=80'] if mask else []
-                subprocess.run(['magick', png, *shape, '-quality', '92', *lossy, str(out / (target + '.webp'))], check=True)
+                subprocess.run(['magick', png, *shape, '-quality', '75' if inks else '92', *lossy, str(out / (target + '.webp'))], check=True)
     scene.cycles.samples = samples
     scene.cycles.max_bounces = 4
     scene.cycles.use_denoising = True

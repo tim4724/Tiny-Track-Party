@@ -16,17 +16,6 @@ struct CarLook: Hashable, Sendable {
 
     private static let manifest = TTP.obj(ttp_protocol_manifest_json())
     private static let models = manifest["CAR_MODELS"] as? [String] ?? []
-
-    /// The one skin with an ink of its own, and that ink over each paint.
-    static let flames: (skin: Int, inks: [UIColor]) = {
-        let row = manifest["CAR_FLAMES"] as? [String: Any]
-        return ((row?["skin"] as? NSNumber)?.intValue ?? -2,
-                (row?["inks"] as? [String] ?? []).map { hex in
-                    let rgb = Int(hex.dropFirst(), radix: 16) ?? 0
-                    return UIColor(red: CGFloat(rgb >> 16 & 255) / 255, green: CGFloat(rgb >> 8 & 255) / 255,
-                                   blue: CGFloat(rgb & 255) / 255, alpha: 1)
-                })
-    }()
 }
 
 /// The Pit Pass pictures, each decoded at twice the largest box it is drawn in
@@ -56,12 +45,12 @@ enum PitArt {
     }()
 
     /// `public/shared/carArt.js`'s compose: a car in white paint, times a layer
-    /// holding the driver's colour where the skin's mask lets it through and white
-    /// elsewhere. The flames' ink lies under the colour, wherever there is paint.
+    /// holding the driver's colour wherever there is paint, the skin's inks over
+    /// that, and white elsewhere.
     private static func painted(_ look: CarLook, _ still: String, _ pixels: CGFloat) -> UIImage? {
         func layer(_ name: String) -> UIImage? { StagedImage.decode("\(still).\(name).webp", maxPixels: pixels) }
         guard let body = layer(look.skin == 0 ? "own" : "body"),
-              let mask = layer(look.skin < 0 ? "bare" : String(look.skin)) else { return nil }
+              let mask = layer(look.skin == 0 ? "0" : "bare") else { return nil }
         let format = UIGraphicsImageRendererFormat()
         format.scale = body.scale
         format.preferredRange = .standard
@@ -69,10 +58,8 @@ enum PitArt {
         return UIGraphicsImageRenderer(size: body.size, format: format).image { context in
             UIColor.white.setFill()
             context.fill(box)
-            if look.skin == CarLook.flames.skin, let ink = CarLook.flames.inks[safe: look.paint] {
-                layer("bare")?.withTintColor(ink).draw(in: box)
-            }
             mask.withTintColor(Tokens.uiCar(look.paint)).draw(in: box)
+            if look.skin > 0 { layer(String(look.skin))?.draw(in: box) }
             body.draw(in: box, blendMode: .multiply, alpha: 1)
             body.draw(in: box, blendMode: .destinationIn, alpha: 1)
         }

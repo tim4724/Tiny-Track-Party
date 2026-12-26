@@ -93,12 +93,13 @@ int main(int argc, char** argv) {
         if (after.size() != before.size()) continue;
         const Tally is = tally(after, color, kit);
         expect(std::fabs(is.paint - was.kit) < 1e-4 && is.kit < 1e-6, at + ": every painted face moved");
-        expect((is.prints > 0) == (skin == 0), at + ": the livery stays with the original alone");
+        expect((is.prints > 0) == (skin != kSkinBare), at + ": bare has no print, and nothing else goes without");
         expect((is.tris > was.tris) || skin <= 0, at + ": the skin prints something");
         expect(is.flat, at + ": still flat");
-        // A corner's mitre stands a little further out than the lift itself.
+        // The top layer's lift, thrown out by a corner's mitre.
+        const double out_by = (carpaint_detail::kLift + (carpaint_detail::kLayers - 1) * carpaint_detail::kLayer) / carpaint_detail::kMitre;
         for (int k = 0; k < 3; k++) {
-          expect(is.hi[k] < was.hi[k] + 1.5 * carpaint_detail::kLift, at + ": inside the model's bounds");
+          expect(is.hi[k] < was.hi[k] + out_by + 1e-5, at + ": inside the model's bounds");
         }
         most = std::max(most, is.verts);
       }
