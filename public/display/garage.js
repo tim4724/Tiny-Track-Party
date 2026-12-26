@@ -86,7 +86,8 @@ export function setupGarage({ scene, track, raceField, bareSession, enableFreeCa
 
   // cars: [{ model, paint, skin }], a model named as its GLB is; `n` is the one
   // the driver and race views sit behind
-  async function show(cars, view = 'behind', n = 0) {
+  async function show(all, view = 'behind', n = 0) {
+    const cars = all.slice(0, field.length);
     driving = view === 'race';
     chased = driving || view === 'driver';
     const seats = field.slice(0, cars.length);

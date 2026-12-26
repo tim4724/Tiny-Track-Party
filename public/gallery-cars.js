@@ -18,13 +18,15 @@ const cars = [
 ];
 const N = CAR_MODELS.length;
 const SETS = {
-  first: 'On main', shipped: 'This branch', real: 'Real proportions', new: 'Other ideas',
+  first: 'On main', shipped: 'This branch', real: 'Real proportions', new: 'Other ideas', trucks: 'Trucks',
   one: 'One car', versions: 'Its versions', skins: 'All skins', colors: 'All colours'
 };
 const VERSION = { first: 'On main', shipped: 'This branch', real: 'Real proportions' };
 for (const c of cars.slice(0, N)) c.of = 'shipped';
+const TRUCKS = /-(engine|dumper)$/;
+// No row is longer than the grid (FIELD_SIZE).
 const ROWS = { shipped: cars.filter((c) => c.of === 'shipped'), first: cars.filter((c) => c.of === 'first'),
-  real: cars.filter((c) => c.of === 'real'), new: cars.filter((c) => !c.of) };
+  real: cars.filter((c) => c.of === 'real'), new: cars.filter((c) => !c.of && !TRUCKS.test(c.model)), trucks: cars.filter((c) => TRUCKS.test(c.model)) };
 
 const state = { set: 'shipped', car: cars[0].model, color: 0, skin: 0, view: 'behind', on: 0 };
 for (const [k, v] of new URLSearchParams(location.hash.slice(1))) {

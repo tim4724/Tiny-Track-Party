@@ -9,6 +9,19 @@ const stage = (page) => page.evaluate(() => {
   return { cells: w.__scene.cellBoxes().length, followed: w.__scene._order[0], cars: w.__engine.carIds() };
 });
 
+test('every set draws all its cars, each under its name', async ({ page }) => {
+  await page.goto('/gallery-cars.html');
+  const sets = await page.locator('#sets button').all();
+  for (const set of sets) {
+    await set.click();
+    const names = await page.locator('#ons button').count();
+    await expect.poll(() => page.evaluate(() => {
+      const w = /** @type {any} */ (document.getElementById('stage')).contentWindow;
+      return [w.__scene?.sceneBuilt() && w.__scene.cars.size, w.document.querySelectorAll('.name-tag').length];
+    }), { timeout: 30000, message: await set.textContent() }).toEqual([names, names]);
+  }
+});
+
 test('the driver and race views sit behind the car that was picked', async ({ page }) => {
   await page.goto('/gallery-cars.html#view=driver&on=2');
   await expect.poll(async () => (await stage(page))?.cells, { timeout: 30000 }).toBe(1);
