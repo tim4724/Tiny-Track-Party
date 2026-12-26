@@ -55,7 +55,7 @@ test(`webkit ${vp.width}x${vp.height}: every car render sits INSIDE its tile at 
       tile: r(e),
       view: r(e.querySelector('.car-opt__view, .car-panel__view')),
       thumb: r(e.querySelector('.carthumb')),
-      name: r(e.querySelector('.car-opt__name, .car-panel__name')),
+      name: r(e.querySelector('.car-opt__name, .skinstep__name')),
       stats: e.matches('.car-panel') && r(e.querySelector('.car-panel__stats'))
     };
   }));
@@ -93,7 +93,7 @@ test(`webkit ${vp.width}x${vp.height}: every car render sits INSIDE its tile at 
     expect(t.thumb.bottom).toBeCloseTo(t.view.bottom, 0);
     expect(t.view.bottom).toBeLessThanOrEqual(t.name.y + 1);
   }
-  // The panel's ratings come under its name, at the panel's own width.
+  // The panel's ratings come under its skin's name, at the panel's own width.
   expect(panel.name.bottom).toBeLessThanOrEqual(panel.stats.y + 1);
   expect(panel.stats.w).toBeGreaterThan(panel.tile.w * 0.7);
   // One shape for every tile: the grid's tracks are equal, so any tile measuring

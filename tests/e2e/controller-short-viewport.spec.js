@@ -252,7 +252,7 @@ test('narrow viewport: the stack reads ribbon, then choices, then the way on', a
   await page.waitForSelector('#carpick .car-opt');
 
   const top = (sel) => page.locator(sel).evaluate((e) => e.getBoundingClientRect().top);
-  const [ribbon, grid, go] = await Promise.all([top('.lobby-top'), top('#carpick'), top('.lobby-go')]);
+  const [ribbon, grid, go] = await Promise.all([top('.lobby-top'), top('#carpick'), top('#ready-btn')]);
 
   // The same order the wide layout reads, so stepping between the two shapes is
   // not a re-learn.
@@ -275,7 +275,7 @@ test('narrow viewport: the stack reads ribbon, then choices, then the way on', a
     expect(thin, 'every control is wide and tall enough for a thumb').toEqual([]);
     const fits = await page.locator('#carpick :is(.car-opt,.car-panel)').evaluateAll(tiles => tiles.every(tile => {
       const bounds = tile.getBoundingClientRect();
-      return [...tile.querySelectorAll('.car-opt__name,.car-panel__name,.carthumb,.car-panel__stats')].every(el => {
+      return [...tile.querySelectorAll('.car-opt__name,.skinstep__name,.carthumb,.car-panel__stats')].every(el => {
         const r = el.getBoundingClientRect();
         return !r.width || (r.top >= bounds.top && r.bottom <= bounds.bottom);
       });

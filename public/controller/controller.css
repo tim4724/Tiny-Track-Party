@@ -233,10 +233,11 @@ html.app-offer-up body { background: var(--surface); }
 
 /* Pit Pass. Keep the primary action fixed through car → cup → grid. */
 #lobby {
+  --row-gap:clamp(4px,2.1dvh,14px); --go-h:clamp(40px,11.8dvh,66px); --panel-w:33.5%;
   height:100dvh;
   display:grid;
   grid-template:'top' auto 'pick' minmax(0,1fr) 'go' auto / minmax(0,1fr);
-  gap:clamp(4px,2.1dvh,14px);
+  gap:var(--row-gap);
   padding-inline:max(3vw,var(--edge-left)) max(3vw,var(--edge-right));
 }
 #lobby, #results, .fb, #settings-overlay, #stars-overlay, #pause-overlay {
@@ -284,18 +285,28 @@ html.app-offer-up body { background: var(--surface); }
   grid-area:pick; display:grid; gap:min(1vw,2.1dvh); min-width:0; min-height:0;
   overflow-y:auto; grid-auto-rows:minmax(0,1fr);
 }
-/* Two rows of tiles, and the picked car's panel down their right side. */
-.carpick { grid-template-columns:repeat(var(--car-cols,4),minmax(0,1fr)) 33.5%; }
+/* Two rows of tiles down to the foot of the screen, and at their right the
+   picked car's panel with the button under it. */
+.carpick { grid-row:2 / 4; grid-template-columns:repeat(var(--car-cols,4),minmax(0,1fr)) var(--panel-w); }
+#lobby:not(.lobby--race) .lobby-go { display:contents; }
+#lobby:not(.lobby--race) :is(#ready-btn,#ready-btn.hidden + #ready-note) {
+  grid-area:go; justify-self:end; width:var(--panel-w); height:var(--go-h); min-height:0;
+}
+#lobby:not(.lobby--race) #ready-btn.hidden + #ready-note { align-content:center; }
+/* In the ribbon, where the colours were until the player got ready. */
+#lobby:not(.lobby--race) #ready-btn:not(.hidden) + #ready-note {
+  grid-area:top; place-self:center; max-width:46%; pointer-events:none;
+}
 .racelist { grid-template-columns:repeat(15,minmax(0,1fr)); grid-template-rows:1.86fr 1fr; }
 .lobby-go {
   display:flex; align-items:center;
   grid-area:go; position:relative; justify-content:space-between; gap:1vw;
-  min-height:clamp(40px,11.8dvh,66px); color:var(--ink-2);
+  min-height:var(--go-h); color:var(--ink-2);
   font-size:clamp(12px,min(1.91vw,4.51dvh),23px); font-weight:820;
 }
 .host-name { font-weight:950; color:color-mix(in srgb,var(--host-color,var(--ink)) 50%,var(--ink)); }
-.lobby-go .btn { flex:none; margin:0; width:auto; height:100%; min-height:inherit; font-size:1.28em; padding:0 .95em; }
-#ready-btn { margin-left:auto; min-width:10em; }
+.lobby-go .btn { order:1; flex:none; margin:0; width:auto; height:100%; min-height:inherit; font-size:1.28em; padding:0 .95em; }
+#ready-btn { margin-left:auto; width:var(--panel-w); }   /* in one place on both pages */
 /* Navy for actions, green once the guest has confirmed readiness. */
 #ready-btn:enabled[aria-pressed=true] {
   background:var(--green); color:#0c3034;
@@ -308,11 +319,14 @@ html.app-offer-up body { background: var(--surface); }
 #lobby-back { order:-1; display:inline-flex; align-items:center; gap:.45em; min-width:5.7em; justify-content:center; }
 .back-glyph { width:.55em; height:.9em; fill:none; stroke:currentColor; stroke-width:2.6; }
 #ready-note { flex:1; min-width:0; text-align:center; text-wrap:balance; }
-/* The car page's paint: the colours along the action row, the skins in the
-   ribbon, where the race page has its pick. Side by side they left a small
-   phone no swatch wide enough for a thumb. */
-.swatches { display:flex; align-self:stretch; }
-.lobby--race :is(.swatches,.skinstep) { display:none; }
+/* The car page's paint: the colours beside the name they are worn with, the
+   skins round the car they change. */
+#lobby:not(.lobby--race) .lobby-top { grid-template-columns:minmax(0,max-content) auto minmax(max-content,1fr); column-gap:max(6px,1.4vw); }
+#lobby:not(.lobby--race) .lobby-me__name { max-width:100%; }
+/* The narrowest phone's swatches are at a thumb's floor, so the name gives. */
+@media (max-width:600px) { #lobby:not(.lobby--race) .lobby-me__name { font-size:13px; padding-inline:6px; } }
+.swatches { grid-column:2; display:flex; align-self:stretch; }
+.lobby--race .swatches { display:none; }
 .swatch {
   position:relative; width:max(40px,min(5vw,11.8dvh,56px)); padding:0; border:0; background:none; cursor:pointer;
 }
@@ -331,18 +345,17 @@ html.app-offer-up body { background: var(--surface); }
   fill:none; stroke:var(--ink); stroke-width:4.4; stroke-linecap:round;
 }
 .swatch:disabled .swatch__taken { display:block; }
-.skinstep {
-  grid-column:2; display:flex; align-items:center; align-self:stretch; background:white; border:var(--pp-border);
-  border-radius:var(--r-pill); color:var(--ink); font-size:clamp(13px,min(1.91vw,4.51dvh),23px);
-}
-.skinstep__name { width:5.6em; text-align:center; font:900 1em/1 var(--font-display); }
-.skinstep__key { align-self:stretch; width:clamp(42px,6vw,56px); border:0; background:none; color:inherit; cursor:pointer; }
+.skinstep__name { display:block; font:900 clamp(13px,min(1.95vw,4.5dvh),23px)/1.1 var(--font-display); color:var(--ink-2); }
+/* As tall as the car's own half of the panel, an edge each. */
+.skinstep__key { position:absolute; left:0; top:0; z-index:1; width:max(40px,16%); height:60%; border:0; background:none; color:var(--ink); cursor:pointer; }
+.skinstep__key--next { left:auto; right:0; }
 .skinstep__key::before {
-  content:''; display:block; width:.5em; height:.5em; margin:auto; transform:translateX(.12em) rotate(-135deg);
-  border-top:.16em solid; border-right:.16em solid;
+  content:''; display:block; width:min(1.5vw,3.3dvh); aspect-ratio:1; margin:auto; transform:translateX(.12em) rotate(-135deg);
+  border:solid; border-width:max(2.5px,.36vw) max(2.5px,.36vw) 0 0;
 }
 .skinstep__key--next::before { transform:translateX(-.12em) rotate(45deg); }
 .skinstep__key:is(:active,.held) { opacity:.5; }
+.skinstep__key:disabled { display:none; }
 #pick-summary {
   grid-column:2; display:flex; align-items:center; justify-content:center; gap:1.55vw; text-align:center;
   max-width:33vw; color:var(--ink-2); font:880 min(1.95vw,4.35dvh)/1.38 var(--font-display);
@@ -412,7 +425,7 @@ html.app-offer-up body { background: var(--surface); }
 .car-panel__view { max-height:calc(100cqw * 876 / 1380); }
 .car-panel .carthumb { width:min(100cqw,calc(100cqh * 1380 / 876)); aspect-ratio:1380 / 876; }
 .car-panel .carthumb__spin { object-fit:cover; }   /* the turntable's taller frame, on the same car */
-.car-opt__name, .car-panel__name {
+.car-opt__name {
   font:1000 min(2.3vw,5.2dvh)/1 var(--font-display); letter-spacing:-.04em; transform:skewX(-8deg); text-transform:uppercase;
 }
 /* Clear of the rear wings, which reach the other corner. */
@@ -421,12 +434,11 @@ html.app-offer-up body { background: var(--surface); }
   --selection:color-mix(in srgb,var(--car) 80%,var(--ink));
   grid-column:-2; grid-row:1 / 3; position:relative; isolation:isolate; container-type:inline-size;
   display:flex; flex-direction:column; align-items:center; justify-content:center; gap:1dvh;
-  min-width:0; min-height:0; overflow:hidden; padding:1.2dvh 1.4vw;
+  min-width:0; min-height:0; margin-bottom:calc(var(--go-h) + var(--row-gap)); overflow:hidden; padding:1.2dvh 1.4vw;
   background:white; border:var(--pp-border); border-radius:2vw;
 }
-.car-panel__name { font-size:min(3.8vw,8.6dvh); }
-/* The tile still has the name; here the car needs its line. */
-@media (max-height:270px) { .car-panel__name { display:none; } }
+/* Here the car needs the skin's line. */
+@media (max-height:270px) { .skinstep__name { display:none; } }
 @keyframes swap-out { from { opacity:1; } to { opacity:0; } }
 .carthumb--out { position:absolute; left:50%; bottom:0; translate:-50%; pointer-events:none; animation:swap-out .14s ease-out forwards; }
 @media (prefers-reduced-motion:reduce) { .carthumb--out { animation:none; opacity:0; } }

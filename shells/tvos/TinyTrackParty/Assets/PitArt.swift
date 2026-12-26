@@ -58,7 +58,7 @@ enum PitArt {
         return UIGraphicsImageRenderer(size: body.size, format: format).image { context in
             UIColor.white.setFill()
             context.fill(box)
-            mask.withTintColor(look.skin < 0 ? Tokens.uiCpuCar(look.paint) : Tokens.uiCar(look.paint)).draw(in: box)
+            mask.withTintColor(Tokens.uiCar(look.paint)).draw(in: box)
             if look.skin > 0 { layer(String(look.skin))?.draw(in: box) }
             body.draw(in: box, blendMode: .multiply, alpha: 1)
             body.draw(in: box, blendMode: .destinationIn, alpha: 1)

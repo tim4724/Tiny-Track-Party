@@ -560,21 +560,21 @@ function renderLobby() {
   el('me-name').textContent = myName || 'Racer';
   renderLobbyPage();
   buildCarPicker({ gridEl: el('carpick'), selected: myCarIndex, onPick: chooseCar, canPick: !amReady, cars: carCatalog, look: myLook(),
-    skins: carCatalog.map((_, i) => (i === myCarIndex ? mySkinIndex : skinOf(i))) });
+    skins: carCatalog.map((_, i) => (i === myCarIndex ? mySkinIndex : skinOf(i))), skinEl: el('skinpick') });
   renderPaint();
   renderModePicker();
   renderLobbyFoot();
 }
 
-// The colours beside the ready button and the skins in the ribbon, both gone
-// while ready like the tiles' own picks: the row is the waiting note's then.
+// The colours in the ribbon and the skins on the panel. Ready locks both, like
+// the tiles' own picks: the ribbon is the waiting note's then.
 function renderPaint() {
-  const open = !!skinNames && !amReady;
-  for (const id of ['paintpick', 'skinpick']) el(id).classList.toggle('hidden', !open);
-  if (!open) return;
+  el('paintpick').classList.toggle('hidden', !skinNames || amReady);
+  el('skinpick').classList.toggle('hidden', !skinNames);
+  if (!skinNames) return;
   buildPaintPicker(el('paintpick'), el('skinpick'), {
     colors: colorPalette, skins: skinNames[myCarIndex] ?? [], colorIndex: myColorIndex, skinIndex: mySkinIndex,
-    taken: takenColors(), onColor: chooseColor, onSkin: chooseSkin
+    locked: amReady, taken: takenColors(), onColor: chooseColor, onSkin: chooseSkin
   });
 }
 const takenColors = () => new Set(roster.filter((p) => p.peerIndex !== net.peerIndex).map((p) => p.colorIndex));

@@ -110,12 +110,11 @@
        page differ only in what fills the grid, so stepping between them moves
        nothing structural. Layout in controller.css (#lobby). -->
   <section id="lobby" class="hidden">
-    <!-- The host's four track maps fit between the driver and the corner
-         controls, even when the action row needs a waiting message. -->
+    <!-- Beside the driver: the car page's colours, or the host's four track maps. -->
     <div class="lobby-top">
       <button id="me-name" class="lobby-me__name driver-badge" type="button"></button>
       <div id="pick-summary" role="group"></div>
-      <div id="skinpick" class="skinstep hidden" role="group" aria-label="Choose a skin"></div>
+      <div id="paintpick" class="swatches hidden" role="group" aria-label="Choose a colour"></div>
       <div class="key-pill lobby-keys">
         <div id="race-key" class="race-key"></div>
         <button id="settings-btn" class="settings-btn icon-btn" type="button" aria-label="Settings" aria-haspopup="dialog"><svg class="gear-glyph" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#gear"/></svg></button>
@@ -125,8 +124,10 @@
 
     <div class="lobby-car">
       <!-- your car — no section header; the tiles speak for themselves, and the
-           panel beside them has the picked car and its ratings (buildCarPicker). -->
+           panel beside them has the picked car and its ratings (buildCarPicker,
+           which takes the skins' stepper into it). -->
       <div id="carpick" class="carpick" role="group" aria-label="Choose a car"></div>
+      <div id="skinpick" class="skinstep hidden" role="group" aria-label="Choose a skin"></div>
     </div>
 
     <div class="lobby-race">
@@ -143,8 +144,9 @@
       </div>
     </div>
 
-    <!-- The ACTION CORNER — one slim row along the bottom: the note far LEFT,
-         the buttons far RIGHT. Non-hosts ready up here; the host's button is the
+    <!-- The ACTION CORNER — one slim row along the bottom, the note between its
+         buttons; on the car page only the button, under the panel, with the note
+         in the ribbon (controller.css). Non-hosts ready up here; the host's button is the
          stepper, "Select race" on the car page and "Start race" on the race page
          (renderReadyFoot, ui.js), with the ghost chip beside it as the way back.
          There is no tab strip: this pair IS the navigation, which is why the
@@ -153,10 +155,9 @@
          the row its own height again in reserved paper; in the row it takes the
          width nothing else wants and the grid keeps the height. -->
     <div class="lobby-go">
-      <div id="paintpick" class="swatches hidden" role="group" aria-label="Choose a colour"></div>
-      <div id="ready-note"></div>
       <button id="lobby-back" class="btn btn--ghost lobby-back hidden" type="button"><svg class="back-glyph" viewBox="0 0 10 16" aria-hidden="true" focusable="false"><path d="M7.5 2 2.5 8l5 6"/></svg>Car</button>
       <button id="ready-btn" class="btn btn--navy hidden">I’m ready</button>
+      <div id="ready-note"></div>
     </div>
   </section>
 

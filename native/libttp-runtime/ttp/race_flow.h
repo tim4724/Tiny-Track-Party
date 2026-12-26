@@ -123,10 +123,8 @@ struct CpuSeat {
   Value stats = Value::Null();
 };
 
-// The skin a CPU's car races in: none, in a neutral paint (car_skins.h kSkinBare),
-// so a coloured car on the track is a player's. A player who never picked wears
-// the car's own (0), and so does the lobby demo's whole field: that one is a
-// showroom, and an empty room has no player's colour in it.
+// The skin a CPU's car wears: none (car_skins.h kSkinBare), so a printed car on
+// the track is a player's. A player who never picked wears the car's own (0).
 inline constexpr int CPU_SKIN = -1;
 
 // One grid entry. `carIndex` keeps JS null distinct from 0 (a player who never

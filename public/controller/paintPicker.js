@@ -1,9 +1,9 @@
-// The paint half of the car page: a swatch a colour beside the ready button and
-// a stepper through the picked car's `skins` in the ribbon. The cars wear both,
+// The paint half of the car page: a swatch a colour beside the player's name and
+// a stepper through the picked car's `skins` round that car, still while `locked`. The cars wear both,
 // so neither needs a picture of its own. Built once per palette and dressed per
 // push, as the tiles are (shared/carPicker.js): a snapshot must not destroy the
 // swatch under a finger.
-export function buildPaintPicker(colorBox, skinBox, { colors, skins, colorIndex, skinIndex, taken, onColor, onSkin }) {
+export function buildPaintPicker(colorBox, skinBox, { colors, skins, colorIndex, skinIndex, locked, taken, onColor, onSkin }) {
   const sig = JSON.stringify(colors);
   if (colorBox.dataset.sig !== sig) {
     colorBox.dataset.sig = sig;
@@ -18,7 +18,6 @@ export function buildPaintPicker(colorBox, skinBox, { colors, skins, colorIndex,
     }));
     const name = document.createElement('span');
     name.className = 'skinstep__name';
-    name.setAttribute('aria-live', 'polite');
     const step = (by, label) => {
       const b = document.createElement('button');
       b.type = 'button';
@@ -37,5 +36,6 @@ export function buildPaintPicker(colorBox, skinBox, { colors, skins, colorIndex,
     b.setAttribute('aria-label', 'Colour ' + (i + 1) + (b.disabled ? ', taken' : ''));
     if (mine) b.setAttribute('aria-current', 'true'); else b.removeAttribute('aria-current');
   });
+  for (const key of skinBox.querySelectorAll('.skinstep__key')) key.disabled = locked;
   skinBox.querySelector('.skinstep__name').textContent = skins[skinIndex] ?? skins[0] ?? '';
 }

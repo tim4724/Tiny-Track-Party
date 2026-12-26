@@ -1,7 +1,7 @@
 {
   "generated": "derived from public/shared/theme.css by scripts/gen-design-tokens.mjs — edit the CSS, not this",
   "source": "public/shared/theme.css",
-  "count": 60,
+  "count": 57,
   "groups": [
     {
       "label": "car palette (mirrors CAR_COLORS in shared/protocol.js)",
@@ -15,15 +15,6 @@
         "car-pink",
         "car-orange",
         "car-cyan"
-      ]
-    },
-    {
-      "label": "computer cars",
-      "note": "The paints a CPU races in, in car_paint.h's kCpuPaints order.",
-      "tokens": [
-        "cpu-white",
-        "cpu-silver",
-        "cpu-cream"
       ]
     },
     {
@@ -245,48 +236,6 @@
         86,
         204,
         242,
-        1
-      ]
-    },
-    {
-      "name": "cpu-white",
-      "var": "--cpu-white",
-      "group": "computer cars",
-      "type": "color",
-      "value": "#e9e9f1",
-      "resolved": "#e9e9f1",
-      "rgba": [
-        233,
-        233,
-        241,
-        1
-      ]
-    },
-    {
-      "name": "cpu-silver",
-      "var": "--cpu-silver",
-      "group": "computer cars",
-      "type": "color",
-      "value": "#b3bbdd",
-      "resolved": "#b3bbdd",
-      "rgba": [
-        179,
-        187,
-        221,
-        1
-      ]
-    },
-    {
-      "name": "cpu-cream",
-      "var": "--cpu-cream",
-      "group": "computer cars",
-      "type": "color",
-      "value": "#f9d9b2",
-      "resolved": "#f9d9b2",
-      "rgba": [
-        249,
-        217,
-        178,
         1
       ]
     },

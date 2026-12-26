@@ -32,7 +32,6 @@ object Tokens {
      * carries, so it may not be sorted or reordered.
      */
     private val liveries = ArrayList<Color>()
-    private val cpuPaints = ArrayList<Color>()
     private var loaded = false
 
     /**
@@ -82,7 +81,6 @@ object Tokens {
             // reworded CSS comment cannot silently reshuffle the liveries. (`--car`,
             // the semantic role, does not match "car-".)
             if (name.startsWith("car-")) rgba(e.opt("rgba"))?.let { liveries.add(it) }
-            if (name.startsWith("cpu-")) rgba(e.opt("rgba"))?.let { cpuPaints.add(it) }
         }
 
         assertWhole(if (root.has("count")) root.getInt("count") else null, entries.length())
@@ -184,10 +182,6 @@ object Tokens {
         val n = liveries.size
         return liveries[((index % n) + n) % n]
     }
-
-    /** The neutral paint a computer's car races in (`car_paint.h`, kCpuPaints). */
-    fun cpuCar(index: Int): Color =
-        if (cpuPaints.isEmpty()) missing else cpuPaints[Math.floorMod(index, cpuPaints.size)]
 
     /**
      * Assert the livery palette still matches the engine's `CAR_COLORS`.

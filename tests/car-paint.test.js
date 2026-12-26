@@ -29,21 +29,6 @@ test('a paint is its colour: the ramp runs through the one the player picked', a
   });
 });
 
-test('a computer\'s flat picture wears the paint its car races in', async () => {
-  const { SWATCHES, CELL_W, CELL_H } = await import('../scripts/gen-colormap.mjs');
-  const { tokens } = require('../public/shared/design-tokens.json');
-  const cells = [...header.match(/kCpuPaints\[\] = \{(.*)\};/)[1].matchAll(/\{ (\d+), (\d+) \}/g)].map((m) => [+m[1], +m[2]]);
-  const paints = tokens.filter((t) => t.name.startsWith('cpu-'));
-  assert.equal(paints.length, cells.length);
-  cells.forEach(([column, row], i) => {
-    const [, , , top, bottom] = Object.values(SWATCHES).find(([x, y]) => x === (column - 1) / 2 * CELL_W && y === row * CELL_H);
-    [16, 8, 0].forEach((shift, k) => {
-      const channel = paints[i].rgba[k];
-      assert.ok(channel <= (top >> shift & 255) && channel >= (bottom >> shift & 255), paints[i].name);
-    });
-  });
-});
-
 test('no model wears a swatch the paints are printed over', async () => {
   const { PAINTS, PAINT_ROW } = await import('../scripts/gen-colormap.mjs');
   const { readGlb } = await import('../scripts/lib/glb-compose.mjs');

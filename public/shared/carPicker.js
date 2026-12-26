@@ -121,8 +121,9 @@ function dressStatPips(wrap, stats, dom) {
 // display-authoritative roster; omit to fall back to the window globals
 // (gallery). `look` holds the player's colorIndex, worn by every car on offer,
 // each in its own of `skins` (a skinIndex a car). An older display sends no
-// paint, so `look` is empty and each car keeps its kit colour.
-export function buildCarPicker({ gridEl, selected, onPick, canPick = true, cars, look = {}, skins = [] }) {
+// paint, so `look` is empty and each car keeps its kit colour. `skinEl` is the
+// skins' stepper, which stands on the panel, round the car it changes.
+export function buildCarPicker({ gridEl, selected, onPick, canPick = true, cars, look = {}, skins = [], skinEl }) {
   if (!gridEl) return;
   const list = (cars && cars.length) ? cars : carsFromWindow();
   if (!list.length) return;
@@ -140,7 +141,7 @@ export function buildCarPicker({ gridEl, selected, onPick, canPick = true, cars,
   const sig = JSON.stringify([list.map((c) => [c.id, c.name, c.stats]), !!canPick]);
   if (gridEl.dataset.sig !== sig) {
     gridEl.dataset.sig = sig;
-    gridEl.replaceChildren(...list.map((car, i) => buildTile(car, wears(i), canPick, onPick && (() => onPick(i)))), buildPanel());
+    gridEl.replaceChildren(...list.map((car, i) => buildTile(car, wears(i), canPick, onPick && (() => onPick(i)))), buildPanel(skinEl));
     // Two rows whatever the roster: an older display still offers four cars.
     gridEl.style.setProperty('--car-cols', Math.ceil(list.length / 2));
   }
@@ -173,17 +174,15 @@ function buildTile(car, look, canPick, pick) {
   return btn;
 }
 
-// A live region, so a pick is answered with the car's name and its ratings.
-function buildPanel() {
+// The picked car, large. Its name is on its tile; a live region, so a pick is
+// answered with its skin and its ratings.
+function buildPanel(skinEl) {
   const panel = document.createElement('div');
   panel.className = 'car-panel';
   panel.setAttribute('aria-live', 'polite');
-  panel.setAttribute('aria-atomic', 'true');
   const view = document.createElement('div');
   view.className = 'car-panel__view';
-  const name = document.createElement('span');
-  name.className = 'car-panel__name';
-  panel.append(view, name, buildStatPips());
+  panel.append(view, skinEl, buildStatPips());
   return panel;
 }
 
@@ -197,6 +196,5 @@ function dressPanel(panel, list, sel, look) {
   panel.dataset.car = sel;
   view.prepend(carThumbNode(car.id, look, { spin: true }));
   if (shown) retireLayer(shown, 'carthumb--out');
-  panel.querySelector('.car-panel__name').textContent = car.name;
   dressStatPips(panel.querySelector('.car-panel__stats'), car.stats, statDomain(list));
 }

@@ -20,8 +20,7 @@ test('a generated player name fits both pickers without crowding the maps', asyn
       await phone.setViewportSize({ width, height });
       expect(await name.evaluate(el => el.scrollWidth <= el.clientWidth)).toBe(true);
       const gap = await name.evaluate(el => {
-        const next = document.querySelector('#pick-summary').getBoundingClientRect();
-        const neighbour = next.width ? next : document.querySelector('.lobby-keys').getBoundingClientRect();
+        const neighbour = ['#paintpick', '#pick-summary'].map((s) => document.querySelector(s).getBoundingClientRect()).find((r) => r.width);
         return neighbour.left - el.getBoundingClientRect().right;
       });
       expect(gap).toBeGreaterThan(0);

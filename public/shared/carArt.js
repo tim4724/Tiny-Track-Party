@@ -6,8 +6,7 @@
 import { assetUrl } from './assetUrl.js';
 
 const BASE = assetUrl('/assets/pit-pass/');
-const OWN = 0;   // skinIndex 0, the car's own livery; below it, a computer's
-const CPU_PAINTS = ['--cpu-white', '--cpu-silver', '--cpu-cream'];
+const OWN = 0;   // skinIndex 0, the car's own livery
 
 // What a display that cannot paint cars (an older TV app) draws each in.
 const KIT_COLOR = { 'vehicle-gt': 2, 'vehicle-lemans': 0, 'vehicle-stock': 3, 'vehicle-jeep': 4 };
@@ -41,10 +40,8 @@ function flat(mask, color) {
 // Resolves to a canvas of the layers' own size.
 async function compose(model, { colorIndex, skinIndex }, view) {
   const colors = window.CAR_COLORS;
+  const paint = colorIndex == null ? KIT_COLOR[model] : colorIndex % colors.length;
   const skin = skinIndex ?? OWN;
-  const paint = skin < OWN
-    ? getComputedStyle(document.documentElement).getPropertyValue(CPU_PAINTS[colorIndex % CPU_PAINTS.length]).trim()
-    : colors[colorIndex == null ? KIT_COLOR[model] : colorIndex % colors.length];
   const named = model + view;
   const [body, mask, inks] = await Promise.all([
     layer(named + (skin === OWN ? '.own' : '.body')),
@@ -58,7 +55,7 @@ async function compose(model, { colorIndex, skinIndex }, view) {
   const g = canvas.getContext('2d');
   g.fillStyle = '#fff';
   g.fillRect(0, 0, canvas.width, canvas.height);
-  g.drawImage(flat(mask, paint), 0, 0);
+  g.drawImage(flat(mask, colors[paint]), 0, 0);
   if (inks) g.drawImage(inks, 0, 0);
   g.globalCompositeOperation = 'multiply';
   g.drawImage(body, 0, 0);
