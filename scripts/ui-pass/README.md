@@ -14,7 +14,7 @@ The playable lobby keeps the join code and all five cups on the left. The host�
 
 To update only the cars, build from the same Blender source as the race models. The menu bake uses 64 sides per wheel. The gameplay GLBs stay unchanged. Both still angles are 1380×876. For the selected car, ImageMagick packs 24 lossless intermediate frames into one 6×4 WebP sheet. Each frame is 625×485, matching the picker’s 125∶97 window. The first frame uses the same camera as the still.
 
-Every car is baked in layers: `body` in white paint, `own` the same with the car's own livery, a white mask of where the player's colour goes on each (`bare` and `0`), and the inks of every other skin (`1` to `7`, by `CAR_SKINS`). `public/shared/carArt.js` multiplies the colour and the inks in, and each TV app does the same in its `PitArt`. So a new colour needs no bake, and a new skin or a changed car needs this one. The skins come from `native/libttp-runtime/ttp/car_paint.h`, printed by the native build's `carpaint_check`: build that first (`npm run test:native -- -R carpaint`).
+Every car is baked in layers: `body` in white paint, `own` the same with the car's own livery, a white mask of where the player's colour goes on each (`bare` and `0`), and the inks of each of its other skins (`1` to `3`, by its `CAR_SKINS` row). `public/shared/carArt.js` multiplies the colour and the inks in, and each TV app does the same in its `PitArt`. So a new colour needs no bake, and a new skin or a changed car needs this one. The skins come from `native/libttp-runtime/ttp/car_skins.h`, printed by the native build's `carpaint_check`: build that first (`npm run test:native -- -R carpaint`).
 
 ```sh
 blender -b --factory-startup -t 6 --python-exit-code 1 -P scripts/ui-pass/art.py -- cars

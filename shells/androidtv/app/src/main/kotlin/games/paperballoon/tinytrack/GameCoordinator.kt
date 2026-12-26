@@ -473,7 +473,7 @@ class GameCoordinator(
             Ttp.ttp_net_configure(TtpJson.arg(JSONObject()
                 .put("cars", chooserCars())
                 .put("colors", JSONArray(proto.carColors))
-                .put("skins", JSONArray(proto.carSkins))
+                .put("skins", proto.carSkins)
                 // The track list, packed maps and cup fields included, is the
                 // engine's: baked beside the track defs, so nothing is built here.
                 .put("tracks", TtpJson.arr(Ttp.ttp_ui_chooser_tracks_json()))

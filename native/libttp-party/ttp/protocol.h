@@ -129,8 +129,15 @@ inline const std::vector<std::string> CAR_MODELS = {
     "vehicle-vintage", "vehicle-buggy", "vehicle-hotrod", "vehicle-rally",
 };
 inline const std::vector<std::string> CAR_NAMES = {"Dash", "Bolt", "Carve", "Rumble", "Ace", "Skip", "Blaze", "Grit"};
-inline const std::vector<std::string> CAR_SKINS = {
-    "Original", "Stripes", "Tiger", "Checkers", "Flames", "Lightning", "Camo", "Stars",
+inline const std::vector<std::vector<std::string>> CAR_SKINS = {
+    {"Original", "Stripes", "Falcon", "Finish"},
+    {"Original", "Shark", "Voltage", "Comet"},
+    {"Original", "Tiger", "Koi", "Splinter"},
+    {"Original", "Camo", "Zebra", "Dino"},
+    {"Original", "Aviator", "Bumblebee", "Spades"},
+    {"Original", "Big Wave", "Aloha", "Sundown"},
+    {"Original", "Inferno", "Lava", "Eight Ball"},
+    {"Original", "Blizzard", "Compass", "Chevron"},
 };
 
 // Four corners (one balanced car, three specialists with one deep hole each)

@@ -26,7 +26,7 @@ import { createWakeLock } from '../shared/wakeLock.js';
 // launcher name keeps '' and falls back to the name screen.
 import { cleanName } from '../shared/names.js';
 import { inShell, shellName, canEditName, editName, leave, endSession, terminalReason, setBackMode, installBackHook, hapticBackend } from './launcher.js';
-import { storedName, saveName, storedMode, saveMode, storedCarIndex, saveCarIndex, storedPaint, savePaint, storedInputMode, saveInputMode } from './prefs.js';
+import { storedName, saveName, storedMode, saveMode, storedCarIndex, saveCarIndex, storedPaint, savePaint, storedSkins, saveSkins, storedInputMode, saveInputMode } from './prefs.js';
 import { showConn, hideConn, linkCopy, initLinkStatus } from './linkStatus.js';
 import { initModals, onEnterLobby, closeAnyModal, anyModalOpen, closeTopModal, refreshSettingsState, refreshMotionState, openStarsPopup, openLeaveCupPopup, closeLeaveCupPopup } from './modals.js';
 import { initCloseButton, syncCloseButton } from './closeButton.js';
@@ -124,7 +124,8 @@ let displayFrameRate = null; // the snapshot's frameRate {half, fullHz, halfHz},
 let trackCatalog = [];     // [{id,name,svg,cup,cupName,cupDifficulty}] — chooser.tracks
 let trackCatalogRaw = '';  // the packed chooser.tracks it was decoded from (skip re-decoding per push)
 let carCatalog = [];       // [{id,name,stats}] — chooser.cars
-let skinNames = null;         // chooser.skins; null from a display that cannot paint cars
+let skinNames = null;         // chooser.skins, each car's; null from a display that cannot paint cars
+const mySkins = storedSkins();   // the skin this phone last gave each car, by model id
 let colorPalette = (window.CAR_COLORS || []).slice(); // chooser.colors (bundled palette = pre-chooser fallback)
 const liveryOf = (i) => colorPalette[i] || '#888';
 let selectedMode = null;   // current pick {mode:'cup'|'random'|'tour', cupId?, randomRaces?} (host-controlled, echoed to all)
@@ -517,6 +518,12 @@ function myCarModel() {
 // cars in their own colours, and so do the pictures here (shared/carArt.js).
 const myLook = () => (skinNames ? { colorIndex: myColorIndex, skinIndex: mySkinIndex } : {});
 
+// What car `i` is to wear: the skin this phone last gave it, its own livery until then.
+function skinOf(i) {
+  const skin = mySkins[carCatalog[i]?.id];
+  return skinNames?.[i]?.[skin] ? skin : 0;
+}
+
 function renderResults(data, roomState, trackId) {
   const meId = net.peerIndex;
   renderResultsBoard(data, { model: myCarModel(), look: myLook(), meId, hostPeerIndex, amHost, liveryOf, roomState });
@@ -552,7 +559,8 @@ function renderLobby() {
   maybeAutoSelectMode();    // host: leave the display's plain diorama for the 3D preview right away
   el('me-name').textContent = myName || 'Racer';
   renderLobbyPage();
-  buildCarPicker({ gridEl: el('carpick'), selected: myCarIndex, onPick: chooseCar, canPick: !amReady, cars: carCatalog, look: myLook() });
+  buildCarPicker({ gridEl: el('carpick'), selected: myCarIndex, onPick: chooseCar, canPick: !amReady, cars: carCatalog, look: myLook(),
+    skins: carCatalog.map((_, i) => (i === myCarIndex ? mySkinIndex : skinOf(i))) });
   renderPaint();
   renderModePicker();
   renderLobbyFoot();
@@ -565,7 +573,7 @@ function renderPaint() {
   for (const id of ['paintpick', 'skinpick']) el(id).classList.toggle('hidden', !open);
   if (!open) return;
   buildPaintPicker(el('paintpick'), el('skinpick'), {
-    colors: colorPalette, skins: skinNames, colorIndex: myColorIndex, skinIndex: mySkinIndex,
+    colors: colorPalette, skins: skinNames[myCarIndex] ?? [], colorIndex: myColorIndex, skinIndex: mySkinIndex,
     taken: takenColors(), onColor: chooseColor, onSkin: chooseSkin
   });
 }
@@ -723,10 +731,16 @@ function chooseMode(pick) {
 
 function chooseCar(i) {
   if (amReady || i === myCarIndex) return; // ready = car locked (tiles are disabled; belt-and-braces)
-  myCarIndex = i;       // optimistic; LOBBY_UPDATE is the source of truth
   saveCarIndex(i);      // remember it so the next join restores this car
+  takeCar(i);
+}
+// Optimistic; LOBBY_UPDATE is the source of truth.
+function takeCar(i) {
+  myCarIndex = i;
+  mySkinIndex = skinOf(i);
+  net.send(MSG.SET_CAR, { carIndex: i, skinIndex: mySkinIndex });
+  applyLivery();
   renderLobby();        // move the highlight now
-  net.send(MSG.SET_CAR, { carIndex: i });
   buzz('tap');
 }
 
@@ -734,19 +748,18 @@ function chooseCar(i) {
 function chooseColor(i) {
   if (amReady || i === myColorIndex) return;
   myColorIndex = i;
-  sendPaint({ colorIndex: i });
-}
-function chooseSkin(i) {
-  if (amReady || i === mySkinIndex) return;
-  mySkinIndex = i;
-  sendPaint({ skinIndex: i });
-}
-function sendPaint(paint) {
-  savePaint(paint);
+  savePaint({ colorIndex: i });
+  net.send(MSG.SET_PAINT, { colorIndex: i });
   applyLivery();
   renderLobby();
-  net.send(MSG.SET_PAINT, paint);
   buzz('tap');
+}
+// The skin goes with its car, and stays that car's.
+function chooseSkin(i) {
+  if (amReady || i === mySkinIndex) return;
+  mySkins[myCarModel()] = i;
+  saveSkins(mySkins);
+  takeCar(myCarIndex);
 }
 
 // A tap on the LOCKED strip — while ready the tiles are disabled with
@@ -773,29 +786,32 @@ el('carpick').addEventListener('click', () => {
   renderLobbyFoot();
 });
 
-// Restore the car model this phone last used, overriding the display's slot-based
-// default assigned on join. Sent as SET_CAR exactly like a tap; the display
+// Restore the car model this phone last used, in the skin it gave it, overriding
+// the display's slot-based default assigned on join. Sent as SET_CAR exactly like a tap; the display
 // validates + echoes it back in LOBBY_UPDATE. No-op when nothing's saved, the
 // saved index is out of range, or it already matches what the display gave us.
 function maybeRestoreCar() {
   const stored = storedCarIndex();
   const count = carCatalog.length; // display-authoritative roster (from the snapshot)
-  if (!count || stored == null || stored < 0 || stored >= count || stored === myCarIndex) return;
-  myCarIndex = stored;
-  net.send(MSG.SET_CAR, { carIndex: stored });
+  if (!count) return;
+  const car = stored != null && stored >= 0 && stored < count ? stored : myCarIndex;
+  if (car === myCarIndex && skinOf(car) === mySkinIndex) return;
+  myCarIndex = car;
+  mySkinIndex = skinOf(car);
+  net.send(MSG.SET_CAR, { carIndex: car, skinIndex: mySkinIndex });
 }
 
-// The paint too, once a seat: a colour that was taken then is somebody's, and
+// The colour too, once a seat: a colour that was taken then is somebody's, and
 // asking again on every push would repaint this player the moment it came free.
 function maybeRestorePaint() {
   if (paintRestored || !skinNames) return;
   paintRestored = true;
-  const { colorIndex, skinIndex } = storedPaint();
-  const paint = {};
+  const { colorIndex } = storedPaint();
   if (Number.isInteger(colorIndex) && colorPalette[colorIndex] && colorIndex !== myColorIndex
-      && !takenColors().has(colorIndex)) paint.colorIndex = myColorIndex = colorIndex;
-  if (Number.isInteger(skinIndex) && skinNames[skinIndex] && skinIndex !== mySkinIndex) paint.skinIndex = mySkinIndex = skinIndex;
-  if (Object.keys(paint).length) net.send(MSG.SET_PAINT, paint);
+      && !takenColors().has(colorIndex)) {
+    myColorIndex = colorIndex;
+    net.send(MSG.SET_PAINT, { colorIndex });
+  }
 }
 
 // --- name screen ---

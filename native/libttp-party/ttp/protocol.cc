@@ -97,7 +97,11 @@ Value manifest() {
   m.set("CAR_NAMES", std::move(names));
 
   Value skins = Value::Arr();
-  for (const auto& c : CAR_SKINS) skins.push(Value::Str(c));
+  for (const auto& car : CAR_SKINS) {
+    Value row = Value::Arr();
+    for (const auto& c : car) row.push(Value::Str(c));
+    skins.push(std::move(row));
+  }
   m.set("CAR_SKINS", std::move(skins));
 
   Value stats = Value::Arr();

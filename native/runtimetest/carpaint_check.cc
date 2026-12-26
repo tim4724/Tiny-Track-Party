@@ -74,6 +74,8 @@ int main(int argc, char** argv) {
     std::ofstream(argv[5], std::ios::binary).write((const char*) out.data(), (std::streamsize) out.size());
     return out.empty() ? 1 : 0;
   }
+  for (const auto& skins : ttp::protocol::CAR_SKINS) expect(skins.size() == kCarSkins, skins[1] + ": a car has as many skins as car_skins.h draws");
+  expect(ttp::protocol::CAR_SKINS.size() == ttp::protocol::CAR_MODELS.size(), "every car has its skins");
   for (const std::string& model : ttp::protocol::CAR_MODELS) {
     const std::vector<uint8_t> src = readFile(dir + "/" + model + ".glb");
     const auto before = read_glb_meshes(src.data(), src.size());
@@ -85,8 +87,7 @@ int main(int argc, char** argv) {
     expect(paint_car_glb(src.data(), src.size(), -1, 0).empty(), model + ": as built is left alone");
     size_t most = 0;
     for (int color = 0; color < kCarPaints; color++) {
-      for (int skin = kSkinBare; skin < kCarSkins + kOwnSkins; skin++) {
-        if (skin >= kCarSkins && carpaint_detail::own_shapes(skin - kCarSkins, carpaint_detail::fit_of(before)).empty()) continue;
+      for (int skin = kSkinBare; skin < kCarSkins; skin++) {
         const std::string at = model + " paint " + std::to_string(color) + " skin " + std::to_string(skin);
         const std::vector<uint8_t> out = paint_car_glb(src.data(), src.size(), color, skin);
         const auto after = read_glb_meshes(out.data(), out.size());

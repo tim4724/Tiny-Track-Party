@@ -493,20 +493,22 @@ test('wire: the LOBBY_UPDATE the display AUTHORS survives the round trip, field 
   assert.equal(afterReady.players.find((p) => p.peerIndex === 2).ready, true,
     'Bo\'s ready flag reached EVERY phone, not just Bo');
   assert.equal(afterReady.players.find((p) => p.peerIndex === 1).ready, false);
+  const ofAda = () => lastLobby(ada).players.find((p) => p.peerIndex === 1);
+  ada.net.send(MSG.SET_CAR, { carIndex: 1, skinIndex: 3 });
+  await H.flush();
+  assert.deepEqual([ofAda().carIndex, ofAda().skinIndex], [1, 3], 'a car pick and its skin are echoed back through the same fields');
   ada.net.send(MSG.SET_CAR, { carIndex: 1 });
   await H.flush();
-  assert.equal(lastLobby(ada).players.find((p) => p.peerIndex === 1).carIndex, 1,
-    'a car pick is echoed back through the same field');
+  assert.equal(ofAda().skinIndex, 0, 'a car sent without a skin wears its own livery');
 
-  // Paint: each half is judged alone, and a colour somebody wears is refused.
-  const ofAda = () => lastLobby(ada).players.find((p) => p.peerIndex === 1);
+  // Paint: a colour somebody wears is refused.
   const bosColor = lastLobby(ada).players.find((p) => p.peerIndex === 2).colorIndex;
-  ada.net.send(MSG.SET_PAINT, { colorIndex: 5, skinIndex: 3 });
+  ada.net.send(MSG.SET_PAINT, { colorIndex: 5 });
   await H.flush();
-  assert.deepEqual([ofAda().colorIndex, ofAda().skinIndex], [5, 3], 'a paint is echoed back like the car');
-  ada.net.send(MSG.SET_PAINT, { colorIndex: bosColor, skinIndex: 4 });
+  assert.equal(ofAda().colorIndex, 5, 'a colour is echoed back like the car');
+  ada.net.send(MSG.SET_PAINT, { colorIndex: bosColor });
   await H.flush();
-  assert.deepEqual([ofAda().colorIndex, ofAda().skinIndex], [5, 4], 'Bo\'s colour is Bo\'s; the skin beside it still lands');
+  assert.equal(ofAda().colorIndex, 5, 'Bo\'s colour is Bo\'s');
 
   // 3b. THE RANDOM RUN LENGTH, which is the newest field on this message and the
   //     only one whose meaning turns on a NUMBER rather than a string or a flag.

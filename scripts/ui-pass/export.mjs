@@ -28,7 +28,7 @@ if (process.argv.includes('--miniatures')) {
   console.log('Pit Pass miniatures in', fileURLToPath(out));
   process.exit(0);
 }
-const layers = ['.own', '.body', '.bare', ...protocol.CAR_SKINS.keys()].map((l) => typeof l === 'number' ? '.' + l : l);
+const layers = ['.own', '.body', '.bare', ...protocol.CAR_SKINS[0].keys()].map((l) => typeof l === 'number' ? '.' + l : l);
 for (const id of protocol.CAR_MODELS) {
   // The layers `shared/carArt.js` puts a paint and a skin together from.
   for (const view of ['', '-right', '.strip']) for (const layer of layers) copy('art/' + id + view + layer, id + view + layer);

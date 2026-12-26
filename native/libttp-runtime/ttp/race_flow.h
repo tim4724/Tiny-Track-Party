@@ -123,7 +123,7 @@ struct CpuSeat {
   Value stats = Value::Null();
 };
 
-// The skin a CPU's car wears: none (car_paint.h kSkinBare), so a printed car on
+// The skin a CPU's car wears: none (car_skins.h kSkinBare), so a printed car on
 // the track is a player's. A player who never picked wears the car's own (0).
 inline constexpr int CPU_SKIN = -1;
 

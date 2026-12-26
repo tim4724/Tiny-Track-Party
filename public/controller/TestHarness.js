@@ -64,8 +64,9 @@ export function runControllerScenario(opts) {
   // the car-picker tiles).
   const myColor = COLORS[color % COLORS.length];
   document.documentElement.style.setProperty('--car', myColor);
-  let look = { colorIndex: color, skinIndex: Math.max(0, parseInt(new URLSearchParams(location.search).get('skin'), 10) || 0) };
-  showCar(el('paused-car'), color, look);
+  let look = { colorIndex: color };
+  const skins = window.CAR_SKINS.map((s) => Math.min(s.length - 1, Math.max(0, parseInt(new URLSearchParams(location.search).get('skin'), 10) || 0)));
+  showCar(el('paused-car'), color, { ...look, skinIndex: skins[color] });
 
   // Remember the model independently of the seat when toggling ready.
   let carSel = color % window.CAR_MODELS.length;
@@ -73,7 +74,7 @@ export function runControllerScenario(opts) {
     carSel = selected;
     buildCarPicker({
       gridEl: el('carpick'),
-      selected: carSel, canPick, look, onPick: (i) => renderCarPicker(i, canPick)
+      selected: carSel, canPick, look, skins, onPick: (i) => renderCarPicker(i, canPick)
     });
     for (const id of ['paintpick', 'skinpick']) el(id).classList.toggle('hidden', !canPick);
     const wear = (paint) => {
@@ -82,8 +83,8 @@ export function runControllerScenario(opts) {
       renderCarPicker(carSel, canPick);
     };
     buildPaintPicker(el('paintpick'), el('skinpick'), {
-      colors: COLORS, skins: window.CAR_SKINS, ...look, taken: new Set([(color + 1) % COLORS.length, (color + 2) % COLORS.length]),
-      onColor: (i) => wear({ colorIndex: i }), onSkin: (i) => wear({ skinIndex: i })
+      colors: COLORS, skins: window.CAR_SKINS[carSel], ...look, skinIndex: skins[carSel], taken: new Set([(color + 1) % COLORS.length, (color + 2) % COLORS.length]),
+      onColor: (i) => wear({ colorIndex: i }), onSkin: (i) => { skins[carSel] = i; wear(); }
     });
   }
 

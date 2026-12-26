@@ -65,9 +65,9 @@ var MSG = {
   RETURN_TO_LOBBY: 'return_to_lobby', // "New game" — host only: abort the race back to the lobby
   PAUSE_GAME: 'pause_game',     // request a pause (any player, mid-countdown/race)
   RESUME_GAME: 'resume_game',   // request resume from the pause overlay
-  SET_CAR: 'set_car',           // {carIndex} — chosen car model in lobby
-  SET_PAINT: 'set_paint',       // {colorIndex?, skinIndex?} — chosen colour and skin, locked as the car is; each is judged alone, and a
-                                //   colour another seat holds is refused (the default one is auto-assigned on join)
+  SET_CAR: 'set_car',           // {carIndex, skinIndex?} — chosen car model in lobby, and which of that car's skins it wears (0, its own livery, when absent or unknown)
+  SET_PAINT: 'set_paint',       // {colorIndex} — chosen colour, locked as the car is; one another seat holds is refused (the default
+                                //   one is auto-assigned on join)
   SET_READY: 'set_ready',       // {ready} — non-host readiness toggle; gates the host's "Start race" button (START_GAME)
   SELECT_MODE: 'select_mode',   // {mode:'track'|'cup'|'random'|'tour', trackId?, cupId?, randomRaces?} — host's lobby pick: exact track (single race), a cup (4-race Grand Prix), random (a run of drawn tracks: randomRaces=0 endless, else that many races then a podium, default 4), or tour (the World Tour: one drawn track per cup, raced in cup order). EVERY accepted random/tour message deals a fresh draw, identical to the current pick or not — re-tapping the same tile re-rolls. 'track' remains part of the wire protocol. The phone picker shows cups and random modes.
   SERIES_NEXT: 'series_next',   // host only, during a series intermission — start the next race now (the display also auto-advances)
@@ -97,10 +97,10 @@ var MSG = {
                                 //   on change, replayed to each (re)joiner right after `joined`. Car images load by id from the web host.
 
   // Display -> specific controller (transient — not room state)
-  CHOOSER: 'chooser',           // {rev, cars:[{id,name,stats}], colors:['#…'], skins:['…'], tracks:[{id,name,cup,cupName,cupDifficulty,svg}]} — the
+  CHOOSER: 'chooser',           // {rev, cars:[{id,name,stats}], colors:['#…'], skins:[['…']], tracks:[{id,name,cup,cupName,cupDifficulty,svg}]} — the
                                 //   picker content, static while the display runs, so it goes once per phone (the HELLO answer)
                                 //   instead of in every snapshot. rev is a digest of its keys; the snapshot's chooserRev names it.
-                                //   A display without `skins` takes no SET_PAINT, so the phone offers no paint page.
+                                //   `skins` runs parallel to `cars`. A display without it takes no SET_PAINT, so the phone offers no paint.
   ITEM: 'item',                 // {item} — lights the controller's ITEM button; sent on change + once on (re)connect (held-item is per-owner, so it stays OFF the shared room snapshot)
   PONG: 'pong',
 
@@ -310,10 +310,17 @@ var CAR_NAMES = [
   'Dash', 'Bolt', 'Carve', 'Rumble',
   'Ace', 'Skip', 'Blaze', 'Grit'
 ];
-// What a player may print on their paint, indexed by skinIndex; 0 is the car's
-// own livery. The shapes are ttp/car_paint.h's, in this order.
+// Each car's skins, parallel to CAR_MODELS and indexed by skinIndex; 0 is its own
+// livery. The shapes are ttp/car_skins.h's, in this order.
 var CAR_SKINS = [
-  'Original', 'Stripes', 'Tiger', 'Checkers', 'Flames', 'Lightning', 'Camo', 'Stars'
+  ['Original', 'Stripes', 'Falcon', 'Finish'],
+  ['Original', 'Shark', 'Voltage', 'Comet'],
+  ['Original', 'Tiger', 'Koi', 'Splinter'],
+  ['Original', 'Camo', 'Zebra', 'Dino'],
+  ['Original', 'Aviator', 'Bumblebee', 'Spades'],
+  ['Original', 'Big Wave', 'Aloha', 'Sundown'],
+  ['Original', 'Inferno', 'Lava', 'Eight Ball'],
+  ['Original', 'Blizzard', 'Compass', 'Chevron']
 ];
 // Per-model handling stats, parallel to CAR_MODELS. The native engine reads a
 // resolved stats object per car; these are the source of truth the display feeds

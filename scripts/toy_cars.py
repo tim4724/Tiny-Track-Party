@@ -1485,7 +1485,8 @@ def gt(c):
         doors(c, 0.166, seven, TYRE)
     # Two circular brake buttons in a dark recess and twin little pipes.
     c.box('fascia', (-0.149, -0.409, 0.168), (0.149, -0.381, 0.266), TYRE, 0.012)
-    relief(c, 'seven', -0.411, [(x, z + 0.013) for x, z in seven], 0, PAINT['gold'])
+    with c.prints():
+        relief(c, 'seven', -0.411, [(x, z + 0.013) for x, z in seven], 0, PAINT['gold'])
     for side in (-1, 1):
         disc(c, 'tail', side * 0.098, -0.408, 0.218, 0.035, 0.013, LAMP, 10)
         disc(c, 'pipe', side * 0.058, -0.405, 0.146, 0.027, 0.037, LIGHTSLATE, 8)
@@ -1556,11 +1557,11 @@ def stock(c):
         for offset in (-0.077, -0.005):
             doors(c, 0.164, [(offset + 0.009 * x + 0.002 * z, 0.174 + 0.009 * z) for x, z in three], TYRE)
     c.pair(c.bar, 'pipe', 0.15, 0.2, (0, -0.108, 0.13), (0, 0.108, 0.16))
-    # Twin stripes on a black band meet at the hood crease and follow the slope down to the grille,
-    # above any skin laid there (car_paint.h's kLift).
-    for y0, z0, y1, z1 in ((-0.18, 0.406, -0.04, 0.406), (0.08, 0.286, 0.26, 0.286), (0.26, 0.286, 0.39, 0.212)):
-        for x0, x1, up, cell in ((-0.09, 0.09, 0, TYRE), (-0.06, -0.02, 0.002, WHITE), (0.02, 0.06, 0.002, WHITE)):
-            marking(c, 'stripe', [(x0, y0, z0 + up), (x1, y0, z0 + up), (x1, y1, z1 + up), (x0, y1, z1 + up)], cell)
+    # Twin stripes on a black band meet at the hood crease and follow the slope down to the grille.
+    with c.prints():
+        for y0, z0, y1, z1 in ((-0.18, 0.406, -0.04, 0.406), (0.08, 0.286, 0.26, 0.286), (0.26, 0.286, 0.39, 0.212)):
+            for x0, x1, up, cell in ((-0.09, 0.09, 0, TYRE), (-0.06, -0.02, 0.002, WHITE), (0.02, 0.06, 0.002, WHITE)):
+                marking(c, 'stripe', [(x0, y0, z0 + up), (x1, y0, z0 + up), (x1, y1, z1 + up), (x0, y1, z1 + up)], cell)
     c.grille(0.4, 0.15, 0.203, 0.14)
     c.lamps(0.4, 0.16, 0.04, 0.08, 0.04)
     c.lamps(0.4, 0.16, 0.095, 0.135, 0.04)
@@ -1602,9 +1603,9 @@ def jeep(c):
         a = math.tau * i / 10 + 0.15
         r = 0.068 if i % 2 == 0 else 0.033
         star.append((r * math.sin(a), 0.275 + r * math.cos(a)))
-    relief(c, 'star', -0.456, star, 0.009, PAINT['gold'])
-    marking(c, 'hoodStar', [(x * 1.25, 0.265 + (z - 0.275) * 1.25, 0.302) for x, z in reversed(star)], PAINT['gold'])
     with c.prints():
+        relief(c, 'star', -0.456, star, 0.009, PAINT['gold'])
+        marking(c, 'hoodStar', [(x * 1.25, 0.265 + (z - 0.275) * 1.25, 0.302) for x, z in reversed(star)], PAINT['gold'])
         doors(c, 0.162, [(x, z - 0.045) for x, z in reversed(star)], PAINT['gold'])
     c.pair(c.box, 'step', 0.15, 0.192, (0, -0.111, 0.139), (0, 0.111, 0.168), TYRE, 0)
     c.pair(c.box, 'strap', 0.085, 0.123, (0, -0.205, 0.397), (0, -0.155, 0.444), WHITE, 0)
@@ -1758,8 +1759,9 @@ def hotrod(c):
     c.bumper(0.415, 0.115, hw=0.13, cell=LIGHTSLATE)
     # the tail
     c.pair(c.box, 'tail', 0.12, 0.15, (0, -0.448, 0.17), (0, -0.43, 0.285), LAMP, 0)
-    for (outline, cell), y in zip(EMBLEM, (-0.437, -0.439, -0.441)):
-        relief(c, 'flame', y, [(x * 1.12, 0.174 + z * 0.74) for x, z in outline], 0, cell)
+    with c.prints():
+        for (outline, cell), y in zip(EMBLEM, (-0.437, -0.439, -0.441)):
+            relief(c, 'flame', y, [(x * 1.12, 0.174 + z * 0.74) for x, z in outline], 0, cell)
     c.bumper(-0.425, 0.11, front=False, hw=0.17, cell=LIGHTSLATE)
     with c.prints():
         for (outline, cell), x in zip(EMBLEM, (0.152, 0.154, 0.156)):
@@ -1797,8 +1799,9 @@ def rally(c):
     # the tail
     c.box('fascia', (-0.152, -0.42, 0.17), (0.152, -0.4, 0.28), TYRE, 0.009)
     c.pair(c.box, 'tail', 0.108, 0.142, (0, -0.432, 0.185), (0, -0.415, 0.265), LAMP, 0)
-    disc(c, 'sun', -0.043, -0.421, 0.247, 0.021, 0.003, AMBER, 10)
-    relief(c, 'peak', -0.424, [(-0.09, 0.184), (-0.038, 0.236), (-0.018, 0.216), (0.024, 0.27), (0.09, 0.184)], 0.006, WHITE)
+    with c.prints():
+        disc(c, 'sun', -0.043, -0.421, 0.247, 0.021, 0.003, AMBER, 10)
+        relief(c, 'peak', -0.424, [(-0.09, 0.184), (-0.038, 0.236), (-0.018, 0.216), (0.024, 0.27), (0.09, 0.184)], 0.006, WHITE)
     c.bumper(-0.41, 0.115, front=False, hw=0.18, h=0.045, d=0.045)
     # the nose
     c.box('plate', (-0.12, 0.395, 0.16), (0.12, 0.425, 0.235), TYRE, 0.006)
@@ -1945,8 +1948,8 @@ def vintage(c):
     for a, b in (((-0.108, 0.2), (-0.108, 0.262)), ((-0.108, 0.262), (-0.066, 0.299)), ((-0.066, 0.299), (0.066, 0.299)),
                  ((0.066, 0.299), (0.108, 0.262)), ((0.108, 0.262), (0.108, 0.2))):
         marking(c, 'strap', [(a[0] * 1.03, 0.17, a[1]), (a[0] * 1.03, 0.2, a[1]), (b[0] * 1.03, 0.2, b[1]), (b[0] * 1.03, 0.17, b[1])][::-1], LEATHER)
-    sign(c, -0.262, 0.3284, 31.6, [(ring_of(0.055), WHITE), ([(x * 0.86, z * 0.86) for x, z in TWO], TYRE)], 0.007)   # clear of any skin's kLift (car_paint.h)
     with c.prints():
+        sign(c, -0.262, 0.3284, 31.6, [(ring_of(0.055), WHITE), ([(x * 0.86, z * 0.86) for x, z in TWO], TYRE)])
         band(c, -0.028, 0.028, [(0.385, 0.277), (0.21, 0.2915)], WHITE)
         band(c, -0.028, 0.028, [(0.16, 0.2965), (0.08, 0.2965)], WHITE)
 

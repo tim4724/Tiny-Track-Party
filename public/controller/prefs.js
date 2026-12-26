@@ -10,7 +10,8 @@
 const NAME_KEY = 'tinytrack_name';
 const MODE_KEY = 'tinytrack_mode';     // host's last pick, JSON {mode, cupId?, randomRaces?}
 const CAR_KEY = 'tinytrack_car';       // last-picked car model index
-const PAINT_KEY = 'tinytrack_paint';   // last-picked colour and skin, JSON {colorIndex, skinIndex}
+const PAINT_KEY = 'tinytrack_paint';   // last-picked colour, JSON {colorIndex}
+const SKINS_KEY = 'tinytrack_skins';   // the skin each car was last given, JSON {model id: skinIndex}
 const HELP_SEEN_KEY = 'tinytrack_seen_help';
 const INPUT_KEY = 'tinytrack_input';   // steering input mode: 'tilt' (default) | 'buttons'
 const FEEDBACK_SENT_KEY = 'tinytrack_feedback_sent';
@@ -32,7 +33,12 @@ export const saveCarIndex = (i) => write(CAR_KEY, String(i));
 export const storedPaint = () => {
   try { return JSON.parse(read(PAINT_KEY)) || {}; } catch (_) { return {}; }
 };
-export const savePaint = (paint) => write(PAINT_KEY, JSON.stringify({ ...storedPaint(), ...paint }));
+export const savePaint = (paint) => write(PAINT_KEY, JSON.stringify(paint));
+
+export const storedSkins = () => {
+  try { return JSON.parse(read(SKINS_KEY)) || {}; } catch (_) { return {}; }
+};
+export const saveSkins = (skins) => write(SKINS_KEY, JSON.stringify(skins));
 
 export const storedSeat = () => {
   try { return JSON.parse(read(SEAT_KEY)); } catch (_) { return null; }

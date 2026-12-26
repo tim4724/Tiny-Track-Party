@@ -119,14 +119,15 @@ function dressStatPips(wrap, stats, dom) {
 // false` renders it read-only (tiles disabled) — a READY player's car is locked
 // until they un-ready, mirroring the race picker's gate. `cars` is the
 // display-authoritative roster; omit to fall back to the window globals
-// (gallery). `look` is the player's { colorIndex, skinIndex }, worn by every car
-// on offer. An older display sends no paint, so `look` is empty and each car
-// keeps its kit colour.
-export function buildCarPicker({ gridEl, selected, onPick, canPick = true, cars, look = {} }) {
+// (gallery). `look` holds the player's colorIndex, worn by every car on offer,
+// each in its own of `skins` (a skinIndex a car). An older display sends no
+// paint, so `look` is empty and each car keeps its kit colour.
+export function buildCarPicker({ gridEl, selected, onPick, canPick = true, cars, look = {}, skins = [] }) {
   if (!gridEl) return;
   const list = (cars && cars.length) ? cars : carsFromWindow();
   if (!list.length) return;
   const sel = Math.max(0, Math.min(selected | 0, list.length - 1));
+  const wears = (i) => ({ ...look, skinIndex: skins[i] });
 
   // BUILT per roster, DRESSED per pick — the same split the race page's grid
   // uses (shared/trackPicker.js), and here for the same reason: a render is
@@ -139,7 +140,7 @@ export function buildCarPicker({ gridEl, selected, onPick, canPick = true, cars,
   const sig = JSON.stringify([list.map((c) => [c.id, c.name, c.stats]), !!canPick]);
   if (gridEl.dataset.sig !== sig) {
     gridEl.dataset.sig = sig;
-    gridEl.replaceChildren(...list.map((car, i) => buildTile(car, look, canPick, onPick && (() => onPick(i)))), buildPanel());
+    gridEl.replaceChildren(...list.map((car, i) => buildTile(car, wears(i), canPick, onPick && (() => onPick(i)))), buildPanel());
     // Two rows whatever the roster: an older display still offers four cars.
     gridEl.style.setProperty('--car-cols', Math.ceil(list.length / 2));
   }
@@ -148,9 +149,9 @@ export function buildCarPicker({ gridEl, selected, onPick, canPick = true, cars,
     btn.classList.toggle('car-opt--mine', i === sel);
     if (i === sel) btn.setAttribute('aria-current', 'true');
     else btn.removeAttribute('aria-current');
-    dressCarThumb(btn.querySelector('.carthumb'), list[i].id, look);
+    dressCarThumb(btn.querySelector('.carthumb'), list[i].id, wears(i));
   });
-  dressPanel(gridEl.querySelector('.car-panel'), list, sel, look);
+  dressPanel(gridEl.querySelector('.car-panel'), list, sel, wears(sel));
 }
 
 function buildTile(car, look, canPick, pick) {

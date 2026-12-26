@@ -178,7 +178,7 @@ def car(i):
     camera((0,-5,1.84), (0,0,.42), lens=76)
     render('car'+str(i),920,600)
 
-SKINS = 8     # car_paint.h's kCarSkins; its -1 is the car with nothing printed on it
+SKINS = 4     # car_skins.h's kCarSkins; its -1 is the car with nothing printed on it
 KEY_PAINT = 3  # any player's colour: the masks below are read off its cell
 
 def menu_glb(name):

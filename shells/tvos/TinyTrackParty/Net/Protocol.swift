@@ -93,8 +93,8 @@ struct GameProtocol {
     /// is a platform job.
     let carModels: [String]
     let carNames: [String]
-    /// What a player may print on their paint, by `skinIndex`; 0 is the car's own livery.
-    let carSkins: [String]
+    /// Each car's skins, parallel to `carModels`; `skinIndex` 0 is its own livery.
+    let carSkins: [[String]]
     /// Per-model handling stats, parallel to `carModels`. Handed straight back to
     /// `ttp_race_configure`.
     let carStats: [[String: Double]]
@@ -178,7 +178,7 @@ struct GameProtocol {
             carColors: table("CAR_COLORS", [String].self),
             carModels: table("CAR_MODELS", [String].self),
             carNames: table("CAR_NAMES", [String].self),
-            carSkins: table("CAR_SKINS", [String].self),
+            carSkins: table("CAR_SKINS", [[String]].self),
             carStats: table("CAR_STATS", [[String: Double]].self),
 
             maxPlayers: Int(num(m, "MAX_PLAYERS", "manifest")),

@@ -1317,10 +1317,15 @@ const char* ttp_net_on_peer_message_json(int roomHandle, int sessionHandle,
       if (!p) break;
       Game* g = ttp_session_engine(sessionHandle);
       const Value* carIndex = mfind(msg, "carIndex");
-      if (ns::set_car_decision(json::truthy(fieldOf(p, "ready")), roomState,
-                               g && g->hasCar(from), carIndex,
+      const bool ready = json::truthy(fieldOf(p, "ready")), inRace = g && g->hasCar(from);
+      if (ns::set_car_decision(ready, roomState, inRace, carIndex,
                                static_cast<double>(protocol::CAR_MODELS.size()))) {
+        // The skin is one of that car's own, so it is judged with the car.
+        const Value* skin = mfind(msg, "skinIndex");
+        const auto& skins = protocol::CAR_SKINS[static_cast<size_t>(carIndex->num)];
+        const bool known = ns::set_car_decision(ready, roomState, inRace, skin, static_cast<double>(skins.size()));
         flow->setField(from, "carIndex", *carIndex);
+        flow->setField(from, "skinIndex", known ? *skin : Value::Num(0));
         pushOp(effects, "announce");
       }
       break;
@@ -1334,14 +1339,11 @@ const char* ttp_net_on_peer_message_json(int roomHandle, int sessionHandle,
       for (const Value& o : flow->listValue().arr)
         if (peerIdOf(o.find("peerIndex")) != from) taken.push_back(json::num_field(o, "colorIndex"));
       const Value* color = mfind(msg, "colorIndex");
-      const Value* skin = mfind(msg, "skinIndex");
-      const bool colorOk = ns::set_color_decision(ready, roomState, inRace, color,
-          static_cast<double>(protocol::CAR_COLORS.size()), taken);
-      const bool skinOk = ns::set_skin_decision(ready, roomState, inRace, skin,
-          static_cast<double>(protocol::CAR_SKINS.size()));
-      if (colorOk) flow->setField(from, "colorIndex", *color);
-      if (skinOk) flow->setField(from, "skinIndex", *skin);
-      if (colorOk || skinOk) pushOp(effects, "announce");
+      if (ns::set_color_decision(ready, roomState, inRace, color,
+                                 static_cast<double>(protocol::CAR_COLORS.size()), taken)) {
+        flow->setField(from, "colorIndex", *color);
+        pushOp(effects, "announce");
+      }
       break;
     }
     case ns::MessageAction::SET_READY: {

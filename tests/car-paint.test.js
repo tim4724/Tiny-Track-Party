@@ -7,16 +7,15 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 
-const { CAR_COLORS, CAR_SKINS } = require('../public/shared/protocol.js');
+const { CAR_COLORS } = require('../public/shared/protocol.js');
 const ROOT = path.join(__dirname, '..');
 const header = fs.readFileSync(path.join(ROOT, 'native/libttp-runtime/ttp/car_paint.h'), 'utf8');
 const constant = (name) => Number(header.match(new RegExp('constexpr int ' + name + ' = (-?\\d+);'))[1]);
 
-test('every colour has a paint and every skin a print', async () => {
+test('every colour has a paint', async () => {
   const { PAINTS } = await import('../scripts/gen-colormap.mjs');
   assert.equal(PAINTS.length, CAR_COLORS.length);
   assert.equal(constant('kCarPaints'), CAR_COLORS.length);
-  assert.equal(constant('kCarSkins'), CAR_SKINS.length);
 });
 
 test('a paint is its colour: the ramp runs through the one the player picked', async () => {

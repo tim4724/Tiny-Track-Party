@@ -38,7 +38,7 @@ test('Pit Pass covers the car and cup catalogues', async () => {
   for (const id of CAR_MODELS) {
     // The layers a car is painted from (shared/carArt.js): two bodies, where the paint goes on each, and a skin's inks.
     for (const view of ['', '-right', '.strip']) {
-      for (const layer of ['own', 'body', 'bare', ...CAR_SKINS.keys()]) checkWebp(path.join(art, id + view + '.' + layer + '.webp'));
+      for (const layer of ['own', 'body', 'bare', ...CAR_SKINS[0].keys()]) checkWebp(path.join(art, id + view + '.' + layer + '.webp'));
     }
   }
   for (const { id } of CUPS) {

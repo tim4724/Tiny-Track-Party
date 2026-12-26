@@ -1,10 +1,10 @@
 // The paint half of the car page: a swatch a colour beside the ready button and
-// a stepper through the skins in the ribbon. The cars wear both, so neither
-// needs a picture of its own. Built once per palette and dressed per push, as
-// the tiles are (shared/carPicker.js): a snapshot must not destroy the swatch
-// under a finger.
+// a stepper through the picked car's `skins` in the ribbon. The cars wear both,
+// so neither needs a picture of its own. Built once per palette and dressed per
+// push, as the tiles are (shared/carPicker.js): a snapshot must not destroy the
+// swatch under a finger.
 export function buildPaintPicker(colorBox, skinBox, { colors, skins, colorIndex, skinIndex, taken, onColor, onSkin }) {
-  const sig = JSON.stringify([colors, skins]);
+  const sig = JSON.stringify(colors);
   if (colorBox.dataset.sig !== sig) {
     colorBox.dataset.sig = sig;
     colorBox.replaceChildren(...colors.map((color, i) => {
@@ -37,5 +37,5 @@ export function buildPaintPicker(colorBox, skinBox, { colors, skins, colorIndex,
     b.setAttribute('aria-label', 'Colour ' + (i + 1) + (b.disabled ? ', taken' : ''));
     if (mine) b.setAttribute('aria-current', 'true'); else b.removeAttribute('aria-current');
   });
-  skinBox.querySelector('.skinstep__name').textContent = skins[skinIndex] ?? skins[0];
+  skinBox.querySelector('.skinstep__name').textContent = skins[skinIndex] ?? skins[0] ?? '';
 }

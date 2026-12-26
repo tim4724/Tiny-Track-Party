@@ -266,14 +266,10 @@ MessageAction message_action(const std::string& type);
 bool set_car_decision(bool ready, RoomState state, bool inRace,
                       const Value* carIndex, double carCount);
 
-// SET_PAINT — the colour and the skin, locked exactly as the car is and each
-// judged alone, so a phone restoring a colour somebody took still gets its
-// skin. A COLOUR is one seat's: it names the player on every screen. `taken`
+// SET_PAINT — the colour, locked exactly as the car is. A COLOUR is one seat's: it names the player on every screen. `taken`
 // are the other seats', a dropped one's included, since it may come back.
 bool set_color_decision(bool ready, RoomState state, bool inRace, const Value* colorIndex,
                         double colorCount, const std::vector<double>& taken);
-bool set_skin_decision(bool ready, RoomState state, bool inRace, const Value* skinIndex,
-                       double skinCount);
 
 // SET_READY — the non-host readiness toggle. The host starts the race instead of
 // readying up, so their own toggle is refused; readiness is a lobby concept; and

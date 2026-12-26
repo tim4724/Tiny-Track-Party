@@ -309,11 +309,11 @@ test('picking a car re-dresses the tiles and the panel, and only the render it r
   expect(await page.evaluate(() => window.__adds), 'a repick must not touch the grid').toBe(0);
 });
 
-test('a colour and a skin dress every car at once, and a taken colour is not on offer', async ({ page }) => {
+test('a colour dresses every car, a skin its own, and a taken colour is not on offer', async ({ page }) => {
   await page.setViewportSize({ width: 844, height: 390 });
   await page.goto('/controller/index.html?scenario=lobby-host&color=0');
   const thumbs = await page.locator('#carpick .carthumb').count();
-  const painted = (paint) => expect(page.locator('#carpick .carthumb__still[data-painted$="' + paint + '"]')).toHaveCount(thumbs);
+  const painted = (paint, n = thumbs) => expect(page.locator('#carpick .carthumb__still[data-painted$="' + paint + '"]')).toHaveCount(n);
   await painted('|0|0');
   const swatches = page.locator('#paintpick .swatch');
   await expect(swatches).toHaveCount(8);
@@ -324,8 +324,17 @@ test('a colour and a skin dress every car at once, and a taken colour is not on 
   await expect(swatches.nth(4)).toHaveAttribute('aria-current', 'true');
   await painted('|4|0');
   await page.getByLabel('Next skin').click();
-  await expect(page.locator('#skinpick .skinstep__name')).toHaveText('Stripes');
-  await painted('|4|1');
+  const name = page.locator('#skinpick .skinstep__name');
+  await expect(name).toHaveText('Stripes');
+  await painted('|4|1', 2);   // the car's tile and the panel
+  await painted('|4|0', thumbs - 2);
+  await page.locator('#carpick .car-opt').nth(1).click();
+  await expect(name).toHaveText('Original');
+  await page.getByLabel('Next skin').click();
+  await expect(name).toHaveText('Shark');
+  await page.locator('#carpick .car-opt').nth(0).click();
+  await expect(name).toHaveText('Stripes');   // each car keeps the one it was given
+  await painted('|4|1', 3);
   const inside = await page.$$eval('#paintpick button, #skinpick button', (els) => els.every((b) => {
     const r = b.getBoundingClientRect();
     return r.left >= 0 && r.right <= innerWidth && r.bottom <= innerHeight;

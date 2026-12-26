@@ -3917,29 +3917,32 @@ void netWalksMatchMultiCallPath() {
       if (ns::set_car_decision(ready, ns::RoomState::LOBBY, false, &idx,
                                static_cast<double>(protocol::CAR_MODELS.size()))) {
         twin.flow->setField(PeerId::Num(2), "carIndex", Value::Num(1));
+        twin.flow->setField(PeerId::Num(2), "skinIndex", Value::Num(0));
         twin.expected.push(bareEffect("announce"));
       }
     }
     sameEffects(w, twin, "set_car/accept");
     sameRooms(walkRoom, twin, "set_car/accept");
 
-    // SET_PAINT: seat 1 holds colour 0. A free colour and a skin land together,
-    // a taken colour is refused while its skin lands, and nonsense is silent.
-    const auto paint = [&](const char* m, const Value* color, const Value* skin, const char* what) {
+    // The skin comes with its car; one that car has not got is its own livery.
+    // SET_PAINT: seat 1 holds colour 0, and nonsense is silent.
+    const auto dress = [&](const char* m, std::vector<std::pair<const char*, double>> stored, const char* what) {
       Value got = walkPeerMsg(2, m, 0, 2450);
       twin.reset();
       twin.seen(2, 2450);
-      if (color) twin.flow->setField(PeerId::Num(2), "colorIndex", *color);
-      if (skin) twin.flow->setField(PeerId::Num(2), "skinIndex", *skin);
-      if (color || skin) twin.expected.push(bareEffect("announce"));
+      for (const auto& [key, value] : stored) twin.flow->setField(PeerId::Num(2), key, Value::Num(value));
+      if (!stored.empty()) twin.expected.push(bareEffect("announce"));
       sameEffects(got, twin, what);
       sameRooms(walkRoom, twin, what);
     };
-    const Value six = Value::Num(6), two = Value::Num(2), three = Value::Num(3), one = Value::Num(1);
-    paint("{\"type\":\"set_paint\",\"colorIndex\":6,\"skinIndex\":2}", &six, &two, "set_paint/both");
-    paint("{\"type\":\"set_paint\",\"colorIndex\":0,\"skinIndex\":3}", nullptr, &three, "set_paint/taken");
-    paint("{\"type\":\"set_paint\",\"colorIndex\":\"1\",\"skinIndex\":99}", nullptr, nullptr, "set_paint/nonsense");
-    paint("{\"type\":\"set_paint\",\"colorIndex\":1}", &one, nullptr, "set_paint/back");
+    dress("{\"type\":\"set_car\",\"carIndex\":5,\"skinIndex\":3}", {{"carIndex", 5}, {"skinIndex", 3}}, "set_car/skin");
+    dress("{\"type\":\"set_car\",\"carIndex\":5,\"skinIndex\":99}", {{"carIndex", 5}, {"skinIndex", 0}}, "set_car/no such skin");
+    dress("{\"type\":\"set_car\",\"carIndex\":99,\"skinIndex\":1}", {}, "set_car/no such car");
+    dress("{\"type\":\"set_car\",\"carIndex\":1}", {{"carIndex", 1}, {"skinIndex", 0}}, "set_car/back");
+    dress("{\"type\":\"set_paint\",\"colorIndex\":6}", {{"colorIndex", 6}}, "set_paint/free");
+    dress("{\"type\":\"set_paint\",\"colorIndex\":0}", {}, "set_paint/taken");
+    dress("{\"type\":\"set_paint\",\"colorIndex\":\"1\"}", {}, "set_paint/nonsense");
+    dress("{\"type\":\"set_paint\",\"colorIndex\":1}", {{"colorIndex", 1}}, "set_paint/back");
 
     Value r = walkPeerMsg(2, "{\"type\":\"set_ready\",\"ready\":true}", 0, 2500);
     twin.reset();
@@ -3956,7 +3959,7 @@ void netWalksMatchMultiCallPath() {
     sameEffects(locked, twin, "set_car/ready-locked");
     sameRooms(walkRoom, twin, "set_car/ready-locked");
     // ...its paint with it...
-    Value painted = walkPeerMsg(2, "{\"type\":\"set_paint\",\"colorIndex\":5,\"skinIndex\":1}", 0, 2650);
+    Value painted = walkPeerMsg(2, "{\"type\":\"set_paint\",\"colorIndex\":5}", 0, 2650);
     twin.reset();
     twin.seen(2, 2650);
     sameEffects(painted, twin, "set_paint/ready-locked");

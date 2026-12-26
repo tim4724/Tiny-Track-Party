@@ -306,11 +306,6 @@ bool set_color_decision(bool ready, RoomState state, bool inRace, const Value* c
   return std::find(taken.begin(), taken.end(), colorIndex->num) == taken.end();
 }
 
-bool set_skin_decision(bool ready, RoomState state, bool inRace, const Value* skinIndex,
-                       double skinCount) {
-  return set_car_decision(ready, state, inRace, skinIndex, skinCount);
-}
-
 bool set_ready_decision(bool isHost, RoomState state, bool ready, bool current) {
   return !isHost && state == RoomState::LOBBY && ready != current;
 }

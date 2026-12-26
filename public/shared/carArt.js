@@ -1,7 +1,7 @@
 // A car's picture in a player's paint and skin. The bakes (scripts/ui-pass/art.py,
 // car_layers) hold each car once in white paint, a mask of where the player's
 // colour goes and, per skin, its inks; this multiplies them in, so eight
-// colours times eight skins cost a few small files instead of a render each.
+// colours times every skin cost a few small files instead of a render each.
 // The TV shells put the same layers together natively.
 import { assetUrl } from './assetUrl.js';
 
