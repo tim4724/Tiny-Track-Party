@@ -309,11 +309,11 @@ test('picking a car re-dresses the tiles and the panel, and only the render it r
   expect(await page.evaluate(() => window.__adds), 'a repick must not touch the grid').toBe(0);
 });
 
-test('a colour dresses every car and a skin the picked one, and a taken colour is not on offer', async ({ page }) => {
+test('a colour and a skin dress every car at once, and a taken colour is not on offer', async ({ page }) => {
   await page.setViewportSize({ width: 844, height: 390 });
   await page.goto('/controller/index.html?scenario=lobby-host&color=0');
   const thumbs = await page.locator('#carpick .carthumb').count();
-  const painted = (paint, count = thumbs) => expect(page.locator('#carpick .carthumb__still[data-painted$="' + paint + '"]')).toHaveCount(count);
+  const painted = (paint) => expect(page.locator('#carpick .carthumb__still[data-painted$="' + paint + '"]')).toHaveCount(thumbs);
   await painted('|0|0');
   const swatches = page.locator('#paintpick .swatch');
   await expect(swatches).toHaveCount(8);
@@ -325,8 +325,7 @@ test('a colour dresses every car and a skin the picked one, and a taken colour i
   await painted('|4|0');
   await page.getByLabel('Next skin').click();
   await expect(page.locator('#skinpick .skinstep__name')).toHaveText('Stripes');
-  await painted('|4|1', 2);            // its tile and the panel
-  await painted('|4|0', thumbs - 2);
+  await painted('|4|1');
   const inside = await page.$$eval('#paintpick button, #skinpick button', (els) => els.every((b) => {
     const r = b.getBoundingClientRect();
     return r.left >= 0 && r.right <= innerWidth && r.bottom <= innerHeight;
