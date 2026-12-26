@@ -6,9 +6,9 @@ const el = (id) => document.getElementById(id);
 const { CAR_COLORS, CAR_MODELS, CAR_NAMES, CAR_SKINS } = window;
 const { models: concepts } = await (await fetch('/assets/concepts/index.json')).json();
 const cars = [
-  ...CAR_MODELS.map((model, i) => ({ model, name: CAR_NAMES[i], note: 'In the game today.' })),
+  ...CAR_MODELS.map((model, i) => ({ model, name: CAR_NAMES[i], note: 'The roster on this branch.' })),
   ...concepts.map((c) => {
-    // A roster car again: tk-<car>-first as the game began with it, tk-<car>-real
+    // A roster car again: tk-<car>-first as main has it, tk-<car>-real
     // on a real car's proportions.
     const [, car, of] = /^tk-(\w+)-(first|real)$/.exec(c.name) ?? [];
     const name = CAR_NAMES[CAR_MODELS.indexOf('vehicle-' + car)];
@@ -18,10 +18,10 @@ const cars = [
 ];
 const N = CAR_MODELS.length;
 const SETS = {
-  shipped: 'In the game', first: 'First four', real: 'Real proportions', new: 'Other ideas',
+  first: 'On main', shipped: 'This branch', real: 'Real proportions', new: 'Other ideas',
   one: 'One car', versions: 'Its versions', skins: 'All skins', colors: 'All colours'
 };
-const VERSION = { first: 'First', shipped: 'In the game', real: 'Real proportions' };
+const VERSION = { first: 'On main', shipped: 'This branch', real: 'Real proportions' };
 for (const c of cars.slice(0, N)) c.of = 'shipped';
 const ROWS = { shipped: cars.filter((c) => c.of === 'shipped'), first: cars.filter((c) => c.of === 'first'),
   real: cars.filter((c) => c.of === 'real'), new: cars.filter((c) => !c.of) };
@@ -61,7 +61,7 @@ seg(el('sets'), Object.entries(SETS), 'set');
 seg(el('colors'), CAR_COLORS.map((c, i) => [i, '●', c]), 'color');
 seg(el('skins'), CAR_SKINS.map((name, i) => [i, name]), 'skin');
 for (const b of el('views').children) b.addEventListener('click', () => set({ view: b.dataset.view }));
-el('car').append(...cars.map((c) => new Option(c.of && c.of !== 'shipped' ? `${c.name}, ${VERSION[c.of].toLowerCase()}` : c.name, c.model)));
+el('car').append(...cars.map((c) => new Option(c.of && c.of !== 'shipped' ? `${c.name}: ${VERSION[c.of]}` : c.name, c.model)));
 // Picking a car is asking to see that car, unless a set of it is up.
 el('car').addEventListener('change', (e) => set({ car: e.target.value,
   ...(ROWS[state.set] ? { set: 'one' } : {}) }));
