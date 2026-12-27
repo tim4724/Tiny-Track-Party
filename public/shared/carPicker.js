@@ -17,6 +17,7 @@
 // load by id from the web host (carThumbs.js), never over the relay.
 
 import { carThumbNode, dressCarThumb, releaseSpin } from './carThumbs.js';
+import { markFullGame } from './trackPicker.js';
 
 // Retire the car that was picked by fading it OVER its replacement instead of
 // cutting to it. NOT a fade toward the paper: the replacement is already
@@ -147,7 +148,9 @@ export function buildCarPicker({ gridEl, selected, onPick, canPick = true, cars,
   const sig = JSON.stringify([list.map((c) => [c.id, c.name, c.stats]), !!canPick]);
   if (gridEl.dataset.sig !== sig) {
     gridEl.dataset.sig = sig;
-    gridEl.replaceChildren(...list.map((car, i) => buildTile(car, wears(i), canPick, onPick && (() => onPick(i)))), buildPanel(skinEl));
+    const tiles = list.map((car, i) => buildTile(car, wears(i), canPick, onPick && (() => onPick(i))));
+    tiles.slice(FREE_CARS).forEach(markFullGame);
+    gridEl.replaceChildren(...tiles, buildPanel(skinEl));
     // Two rows whatever the roster: an older display still offers four cars.
     gridEl.style.setProperty('--car-cols', Math.ceil(list.length / 2));
   }
@@ -160,6 +163,9 @@ export function buildCarPicker({ gridEl, selected, onPick, canPick = true, cars,
   });
   dressPanel(gridEl.querySelector('.car-panel'), list, sel, wears(sel));
 }
+
+// The top row stays free; the row under it belongs to the full game.
+const FREE_CARS = 4;
 
 function buildTile(car, look, canPick, pick) {
   const btn = document.createElement('button');

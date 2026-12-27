@@ -53,14 +53,17 @@ export const CUP_COLOR = {
   // the one surface that does show them in sequence (the display's cup slot).
   rooftop:  '#F5842B'
 };
-// Beach and Snow are the free pair. The other cups and World Tour
-// advertise current availability. Progress locks apply independently.
-const FREE_CUPS = ['beach', 'snow'];
-const FREE_NOW = ['backyard', 'canyon', 'rooftop', 'tour'];
+// What the full game will hold once it is for sale; Beach and Snow stay free.
+// Progress locks apply independently.
+const FULL_GAME = ['backyard', 'canyon', 'rooftop', 'tour'];
 
-function priceBadge(key) {
-  if (FREE_CUPS.includes(key)) return 'Free';
-  return FREE_NOW.includes(key) ? 'Free now' : null;
+// The mark a tile of the full game wears, on both pages (carPicker.js). What it
+// means is said once, beside it on the page: #free-until (controller/index.html).
+export function markFullGame(btn) {
+  const mark = document.createElement('span');
+  mark.className = 'full-game';
+  btn.appendChild(mark);
+  btn.setAttribute('aria-describedby', 'free-until');
 }
 
 // Cup-less catalogue: the old default green. Exported for the same reason.
@@ -266,7 +269,7 @@ function buildBand({ key, maps, icon }) {
 // are built once per catalogue and re-dressed in place, exactly as the car
 // strip does it (shared/carPicker.js), so the element you press outlives the
 // press.
-function buildTile({ key, label, locked, maps, icon, badge }) {
+function buildTile({ key, label, locked, maps, icon }) {
   const btn = document.createElement('button');
   btn.type = 'button';
   btn.className = 'mode-opt';
@@ -288,15 +291,7 @@ function buildTile({ key, label, locked, maps, icon, badge }) {
   lab.className = 'mode-opt__name';
   lab.textContent = label;
   btn.appendChild(lab);
-  if (badge) {
-    const tab = document.createElement('span');
-    tab.className = 'mode-opt__tab';
-    tab.id = `free-${key}`;
-    tab.textContent = badge;
-    btn.appendChild(tab);
-    // The aria-label names the cup alone, so the tab is read as its description.
-    btn.setAttribute('aria-describedby', tab.id);
-  }
+  if (FULL_GAME.includes(key)) markFullGame(btn);
   return btn;
 }
 
@@ -445,7 +440,6 @@ export function buildModePicker({ gridEl, keyEl, catalog, progress, selection,
       trail: () => (locked ? lockTrail((p && p.unlockDone) || 0, (p && p.unlockNeed) || 0)
         : starRow(starsOf(g.id))),
       mine: !locked && sel.mode === 'cup' && sel.cupId === g.id,
-      badge: priceBadge(g.id),
       // A locked cup is not a choice, but it is the tile a curious player taps:
       // it opens the stars popup, which says what unlocks it. It never picks.
       onTap: locked ? onStarsInfo : () => pick({ mode: 'cup', cupId: g.id })
@@ -465,7 +459,6 @@ export function buildModePicker({ gridEl, keyEl, catalog, progress, selection,
       // and an unmarked grid is worse than a tile whose label rounds.
       mine: r.key === 'tour' ? sel.mode === 'tour'
         : sel.mode === 'random' && (r.key === 'endless' ? randomRaces === 0 : randomRaces !== 0),
-      badge: priceBadge(r.key),
       // Not filtered on the same pick: every random-family tap deals fresh
       // track(s) on the display, which is the whole gesture.
       onTap: () => pick({ ...r.pick })

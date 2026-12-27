@@ -174,23 +174,40 @@ test('phone cup final: reports the CUP once the TV has revealed it', async ({ pa
   await expect(page.locator('#result-ask-label')).toHaveText('How much fun was the cup?');
 });
 
-test('the selected race border paints above the Free and Free now labels', async ({ page }) => {
+test('the selected race border paints above the full game\'s mark', async ({ page }) => {
   await page.goto(`${CONTROLLER}lobby-race&color=1`);
-  for (const mode of ['beach', 'backyard', 'tour']) {
+  for (const mode of ['backyard', 'tour']) {
     const tile = page.locator(`[data-mode="${mode}"]`);
-    await tile.locator('.mode-opt__tab').click();
+    await tile.click();
     await expect(tile).toHaveAttribute('aria-current', 'true');
     const frame = await tile.evaluate(el => {
       const edge = getComputedStyle(el, '::after');
-      const tab = getComputedStyle(el.querySelector('.mode-opt__tab'));
+      const mark = getComputedStyle(el.querySelector('.full-game'));
       return {
-        above: Number(edge.zIndex) > (parseInt(tab.zIndex, 10) || 0),
+        above: Number(edge.zIndex) > (parseInt(mark.zIndex, 10) || 0),
         sameColor: edge.boxShadow.includes(getComputedStyle(el).borderTopColor),
         pointerEvents: edge.pointerEvents
       };
     });
     expect(frame).toEqual({ above: true, sameColor: true, pointerEvents: 'none' });
   }
+});
+
+test('the car page says which cars are only free for now, and an older display\'s four are not', async ({ page }) => {
+  await page.goto(`${CONTROLLER}lobby-host&color=1`);
+  const until = page.locator('#free-until');
+  await expect(until).toHaveText('Free until April');
+  await expect(until).toBeVisible();
+  const marked = page.locator('#carpick .car-opt[aria-describedby="free-until"]:has(.full-game)');
+  expect(await marked.evaluateAll(els => els.map(e => e.getAttribute('aria-label')))).toEqual(['Ace', 'Skip', 'Blaze', 'Grit']);
+  await page.evaluate(async () => {
+    const { buildCarPicker } = await import('/shared/carPicker.js');
+    const gridEl = document.getElementById('carpick');
+    const cars = window.CAR_MODELS.slice(0, 4).map((id, i) => ({ id, name: window.CAR_NAMES[i], stats: window.carStats(i) }));
+    buildCarPicker({ gridEl, selected: 0, cars, skinEl: gridEl.querySelector('.skins') });
+  });
+  await expect(page.locator('#carpick .car-opt')).toHaveCount(4);
+  await expect(until).toBeHidden();
 });
 
 // The RACE page's progression dressings — same contract as the boards above:
@@ -204,12 +221,10 @@ test('phone race page: the grid carries stars and the lock, and the ribbon the k
   await expect(page.locator('.racelist .mode-opt')).toHaveCount(8);
   await expect(page.locator('.host-crown')).toHaveCount(0);
   await expect(page.locator('#ready-btn')).toHaveText('Start race');
-  for (const key of ['beach', 'snow', 'backyard', 'canyon', 'rooftop', 'tour']) {
-    const badge = page.locator(`[data-mode=${key}] .mode-opt__tab`);
-    await expect(badge).toBeVisible();
-    await expect(badge).toHaveText(['beach', 'snow'].includes(key) ? 'Free' : 'Free now');
-  }
-  await expect(page.locator('.mode-opt__tab')).toHaveCount(6);
+  // The full game's mark, and the one line that says what it means.
+  expect(await page.locator('.mode-opt:has(.full-game)').evaluateAll(els => els.map(e => e.dataset.mode)))
+    .toEqual(['backyard', 'canyon', 'rooftop', 'tour']);
+  await expect(page.locator('#free-until')).toBeVisible();
   await expect(page.locator('#pick-summary .track-map')).toHaveCount(4);
   await expect(page.locator('#pick-summary')).toHaveText('');
   await expect(page.getByRole('button', { name: 'Random', exact: true })).toBeVisible();

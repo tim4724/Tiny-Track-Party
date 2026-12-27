@@ -312,7 +312,7 @@ html.app-offer-up body { background: var(--surface); }
 #surprise-btn::before { content:''; width:1.6em; aspect-ratio:80 / 72; background:url('../assets/pit-pass/random.svg') center / contain no-repeat; }
 .lobby--race #surprise-btn { display:none; }   /* the way back's place there */
 .back-glyph { width:.55em; height:.9em; fill:none; stroke:currentColor; stroke-width:2.6; }
-#ready-note { flex:1; min-width:0; text-align:center; text-wrap:balance; }
+#ready-note { flex:1; min-width:0; text-align:center; text-wrap:balance; overflow-wrap:anywhere; }
 /* The car page's paint: the colours beside the name they are worn with, the
    skins under the car they change. */
 #lobby:not(.lobby--race) .lobby-top { grid-template-columns:minmax(0,max-content) minmax(0,auto) minmax(max-content,1fr); column-gap:max(6px,1.4vw); }
@@ -387,7 +387,7 @@ html.app-offer-up body { background: var(--surface); }
 }
 :is(.car-opt,.mode-opt):is(:active,.held):enabled { transform:scale(.97); transition:none; }
 :is(.car-opt,.mode-opt):focus-visible { outline:var(--focus-ring); outline-offset:-4px; }
-/* Keep the edge above price labels and the check above the artwork.
+/* Keep the check above the artwork.
    Darken the player colour against white, especially on the amber seat. */
 :is(.car-opt,.mode-opt)[aria-current] {
   --selection:color-mix(in srgb,var(--car) 80%,var(--ink));
@@ -479,11 +479,16 @@ html.app-offer-up body { background: var(--surface); }
 .mode-opt__name { line-height:1.32; font-size:1.24em; font-weight:1000; letter-spacing:-.04em; white-space:nowrap; max-width:100%; overflow:hidden; text-overflow:ellipsis; }
 .mode-opt--locked { background:var(--surface-2); color:var(--ink-2); }
 .mode-opt--locked .cup-model { opacity:.94; }
-.mode-opt__tab {
-  position:absolute; left:.67vw; top:.66vw; padding:.18em .55em;
-  font:960 .86em/1.1 var(--font-display); letter-spacing:0;
-  background:#ffffffec; color:#294569; border-radius:.48em; box-shadow:0 0 0 1px #16305215;
-}
+/* The full game's mark, and the line that says what it means. */
+.full-game, #free-until::before { background:url('../assets/pit-pass/full-game.svg') center / contain no-repeat; aspect-ratio:1; }
+.full-game { position:absolute; left:.62vw; top:.62vw; width:min(2.64vw,6.35dvh); pointer-events:none; }
+.car-opt .full-game { left:auto; right:.62vw; }   /* the check has the other corner */
+#free-until { flex:none; display:flex; align-items:center; gap:.4em; white-space:nowrap; font-weight:900; color:var(--ink); }
+#free-until::before { content:''; width:1.5em; }
+/* In the middle of the strip, unless a note needs that place. */
+#free-until:has(+ #ready-note:empty) { flex:1; justify-content:center; }
+/* An older display's four cars are all free. */
+#lobby:not(.lobby--race):not(:has(.carpick .full-game)) #free-until { display:none; }
 .mode-opt .lock-glyph { width:1em; height:1em; margin-right:.25em; }
 .mode-opt :is(.mode-opt__sub,.starrow) { display:flex; align-items:center; justify-content:center; height:1.34em; line-height:1.34; }
 .mode-opt--run {
@@ -499,7 +504,6 @@ html.app-offer-up body { background: var(--surface); }
   grid-row:1/3; width:min(7.7vw,17dvh); aspect-ratio:1; border-radius:1.55vw; overflow:hidden;
 }
 .mode-opt--run .mode-opt__art { background:var(--wash); }
-.mode-opt--run .mode-opt__tab { left:.51vw; top:.42vw; font-size:.77em; }
 .mode-opt--run[data-mode=tour] .mode-opt__icon { translate:0 7%; }
 .mode-opt--run .mode-opt__sub { color:var(--run-ink); justify-content:start; }
 .mode-opt__icon { width:85%; height:86%; object-fit:contain; pointer-events:none; }
