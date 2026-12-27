@@ -93,6 +93,21 @@ test('tilt recovery keeps both actions aligned and in reach', async ({ page }) =
   }
 });
 
+test('the picked colour\'s ring is no taller than the keys beside it', async ({ page }) => {
+  await page.goto('/controller/index.html?scenario=lobby-host&color=0');
+  await expect(page.locator('#paintpick .swatch[aria-current]')).toHaveCount(1);
+  for (const [width, height] of [[568, 232], [740, 360], [844, 390], [932, 430], [1180, 820]]) {
+    await page.setViewportSize({ width, height });
+    const [ring, row] = await page.evaluate(() => {
+      const disc = getComputedStyle(document.querySelector('#paintpick .swatch[aria-current]'), '::before');
+      const spread = Math.max(...[...disc.boxShadow.matchAll(/([\d.]+)px(?=,|$)/g)].map((m) => +m[1]));
+      return [parseFloat(disc.width) + 2 * spread, document.querySelector('.lobby-keys').offsetHeight];
+    });
+    expect(ring, `${width}x${height}`).toBeGreaterThan(30);
+    expect(ring, `${width}x${height}`).toBeLessThanOrEqual(row + 0.5);
+  }
+});
+
 test('a narrow page keeps every colour and skin button whole', async ({ page }) => {
   await page.goto('/controller/index.html?scenario=lobby-host&color=0');
   await expect(page.locator('#skinpick .swatch')).toHaveCount(4);

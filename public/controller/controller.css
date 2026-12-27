@@ -325,7 +325,7 @@ html.app-offer-up body { background: var(--surface); }
 .swatches { grid-column:2; display:flex; align-self:stretch; }
 .lobby--race .swatches { display:none; }
 .swatch {
-  position:relative; width:max(40px,min(6vw,12.6dvh,64px)); min-width:0; padding:0; border:0; background:none; cursor:pointer;
+  position:relative; width:max(40px,min(6vw,12.6dvh,var(--corner-btn) * 1.19)); min-width:0; --ring:max(4px,min(.56vw,5.5px)); padding:0; border:0; background:none; cursor:pointer;
 }
 /* The target is the row's full height; the disc is what shows. Only a page
    narrower than any phone held sideways takes the row under a thumb's 40px. */
@@ -334,7 +334,9 @@ html.app-offer-up body { background: var(--surface); }
   background:var(--c); transition:transform var(--press-up);
 }
 .swatch:is(:active,.held):enabled::before { transform:scale(.86); transition:none; }
-.swatch[aria-current]::before { box-shadow:0 0 0 max(2px,.24vw) var(--paper,#fff),0 0 0 max(4px,.56vw) var(--ink); }
+.swatch[aria-current]::before { box-shadow:0 0 0 calc(var(--ring) * .45) var(--paper,#fff),0 0 0 var(--ring) var(--ink); }
+/* The ring ends where the name and the keys beside it do, so the disc gives. */
+.swatches .swatch[aria-current]::before { width:min(84%,var(--corner-btn) - var(--ring) * 2); }
 /* Somebody else's: still its colour, so the X says taken and not switched off. */
 .swatch:disabled { cursor:default; }
 .swatch:disabled::before { opacity:.38; }
