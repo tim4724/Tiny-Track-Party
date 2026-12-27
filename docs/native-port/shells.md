@@ -430,9 +430,7 @@ identically (both are commented where they bite, in `TtpRendererBakes.cpp`):
     icons are shared assets too: one SVG per item id under
     `public/assets/items/`, recolourable through two CSS custom properties —
     `--icon-accent` (the boost chevrons, `ttp_theme_boost_icon`) and
-    `--icon-car` (the monster cab: the body tone of the car MODEL the player
-    drives, per `CAR_BODY_COLORS` in `public/shared/itemIcons.js` — not the
-    livery, which never repaints a car body). Android substitutes these
+    `--icon-car` (the monster cab: the player's `CAR_COLORS` paint). Android substitutes these
     colours while drawing. On tvOS, `shells/tvos/scripts/gen-item-icons.mjs`
     resolves them during staging and Xcode compiles the SVG variants into
     the asset catalog. The boost palette comes from the checked-in web

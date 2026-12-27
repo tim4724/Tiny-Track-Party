@@ -176,6 +176,7 @@ class GameState {
         val colorIndex: Int,
         val carIndex: Int,
         val modelIndex: Int,
+        val skinIndex: Int,
         /**
          * A held seat whose phone dropped. Dimmed, deliberately NOT removed — the
          * seat is still theirs to come back to.
@@ -203,11 +204,12 @@ class GameState {
             // exists to verify the look.
             .put("connected", !off)
             .put("modelIndex", modelIndex)
+            .put("skinIndex", skinIndex)
             .put("host", host)
             .put("ready", ready)
 
         companion object {
-            fun open(index: Int) = Seat(index, true, "", 0, 0, 0, false, false, false)
+            fun open(index: Int) = Seat(index, true, "", 0, 0, 0, 0, false, false, false)
 
             /** Transcription only: no field computed, defaulted to something the model did not say, or renamed. */
             fun from(d: JSONObject, index: Int) = Seat(
@@ -219,6 +221,7 @@ class GameState {
                 colorIndex = d.optInt("colorIndex"),
                 carIndex = d.optInt("carIndex"),
                 modelIndex = d.optInt("modelIndex"),
+                skinIndex = d.optInt("skinIndex"),
                 off = d.optBoolean("off"),
                 host = d.optBoolean("host"),
                 ready = d.optBoolean("ready"),
@@ -233,6 +236,9 @@ class GameState {
      * held here rather than re-read per seat because it never changes after boot.
      */
     var carModels: List<String> = emptyList()
+
+    fun look(carIndex: Int?, colorIndex: Int, skinIndex: Int) =
+        CarLook(carModels.getOrElse(carIndex ?: 0) { carModels[0] }, colorIndex, skinIndex)
 
     /**
      * The couch's RECORD: one row per cup, straight off `ttp_ui_catalogue_json`.
@@ -406,12 +412,7 @@ class GameState {
         val rect: CellRect,
         val name: String,
         val colorIndex: Int,
-        /**
-         * The car MODEL index — what `--icon-car` paints the monster chip's cab
-         * with. The MODEL's body tone, not the livery: the livery (`colorIndex`)
-         * only ever paints the name chip.
-         */
-        val carIndex: Int,
+        val look: CarLook,
         val live: CellLive,
         val finished: Boolean,
         /**
@@ -509,10 +510,10 @@ class GameState {
     val boardUp: Boolean get() = screen == Screen.RACE && results != null
 
     /**
-     * Which car model each racer on the board drives, by [ResultsView.Row.id]. The
+     * The car each racer on the board drives, by [ResultsView.Row.id]. The
      * board itself does not say; a row with no entry gets no picture.
      */
-    var carIndexes by mutableStateOf<Map<String, Int>>(emptyMap())
+    var carLooks by mutableStateOf<Map<String, CarLook>>(emptyMap())
 
     /**
      * HARNESS ONLY: the board stays on its race rows instead of moving on to the

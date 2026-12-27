@@ -33,7 +33,8 @@ inline const std::vector<std::pair<std::string, std::string>> MSG = {
     {"HELLO", "hello"},         {"CONTROL", "control"},
     {"START_GAME", "start_game"}, {"RETURN_TO_LOBBY", "return_to_lobby"},
     {"PAUSE_GAME", "pause_game"}, {"RESUME_GAME", "resume_game"},
-    {"SET_CAR", "set_car"},     {"SET_READY", "set_ready"},
+    {"SET_CAR", "set_car"},     {"SET_PAINT", "set_paint"},
+    {"SET_READY", "set_ready"},
     {"SELECT_MODE", "select_mode"}, {"SERIES_NEXT", "series_next"},
     {"SET_SOUND", "set_sound"}, {"SET_FRAME_RATE", "set_frame_rate"},
     {"PING", "ping"},
@@ -120,23 +121,39 @@ inline constexpr double STEER_SEND_MIN_INTERVAL_MS = 40;
 inline constexpr double STEER_DRIFT_START = 0;
 
 inline const std::vector<std::string> CAR_COLORS = {
-    "#e6492d", "#f2b134", "#2bb673", "#2d9cdb",
-    "#9b51e0", "#eb5e9c", "#f2784b", "#56ccf2",
+    "#ea2a42", "#f4bd1c", "#35c480", "#2d9cdb",
+    "#9b51e0", "#f258b1", "#f7822a", "#c0f050",
 };
 inline const std::vector<std::string> CAR_MODELS = {
-    "vehicle-gt", "vehicle-lemans", "vehicle-stock", "vehicle-jeep",
+    "vehicle-gt", "vehicle-lemans", "vehicle-stock", "vehicle-rally",
+    "vehicle-vintage", "vehicle-buggy", "vehicle-hotrod", "vehicle-jeep",
 };
-inline const std::vector<std::string> CAR_NAMES = {"Dash", "Bolt", "Carve", "Rumble"};
+inline const std::vector<std::string> CAR_NAMES = {"Dash", "Bolt", "Carve", "Rumble", "Ace", "Skip", "Blaze", "Grit"};
+inline const std::vector<std::vector<std::string>> CAR_SKINS = {
+    {"Original", "Stripes", "Falcon", "Finish"},
+    {"Original", "Shark", "Voltage", "Comet"},
+    {"Original", "Tiger", "Koi", "Splinter"},
+    {"Original", "Blizzard", "Compass", "Chevron"},
+    {"Original", "Aviator", "Bumblebee", "Spades"},
+    {"Original", "Big Wave", "Aloha", "Sundown"},
+    {"Original", "Inferno", "Lava", "Eight Ball"},
+    {"Original", "Camo", "Zebra", "Dino"},
+};
 
-// One balanced car plus three specialists, each with one deep hole; mass is
-// DERIVED from accel (protocol.js carMass) so the weakest launch is the
-// heaviest car. The pricing rationale and the probe
-// workflow live on the JS source of truth (protocol.js CAR_STATS).
+// Four corners (one balanced car, three specialists with one deep hole each)
+// and four blends, each between two of them; mass is DERIVED from accel
+// (protocol.js carMass) so the weakest launch is the heaviest car. The pricing
+// rationale and the probe workflow live on the JS source of truth
+// (protocol.js CAR_STATS).
 inline const std::vector<CarStat> CAR_STATS = {
     {1.01, 1.01, 1.04, 0.94, 0.44, 0.28},  // Dash    balanced
     {1.03, 1.06, 0.90, 0.82, 0.44, 0.28},  // Bolt    bad turn
     {0.98, 0.97, 1.24, 1.12, 0.44, 0.28},  // Carve   bad vmax
     {0.93, 1.00, 1.08, 1.42, 0.44, 0.28},  // Rumble  bad accel
+    {1.015, 1.033, 0.97, 0.91, 0.44, 0.28},  // Ace    Bolt-Dash
+    {1.018, 0.985, 1.11, 0.89, 0.44, 0.28},  // Skip   Dash-Carve, lighter
+    {0.955, 1.008, 1.05, 1.27, 0.44, 0.28},  // Blaze  Dash-Rumble
+    {0.952, 0.984, 1.15, 1.29, 0.44, 0.28},  // Grit   Carve-Rumble
 };
 
 // ---- pure surface -----------------------------------------------------------

@@ -35,13 +35,11 @@ struct RaceResultsView: View {
     /// The screenshot harness's: stay on the race's own rows.
     private let hold: Bool
 
-    /// The car models by index, and each row's index by its id.
-    private let models: [String]
-    /// The field as it finished: a player who leaves or changes phones under the board
-    /// keeps their car on it.
-    @State private var cars: [String: Int]
+    /// Each row's car by its id, as the field finished: a player who leaves or changes
+    /// phones under the board keeps their car on it.
+    @State private var cars: [String: CarLook]
     /// A replacement phone's new row ID can arrive after this board opened.
-    private let currentCars: [String: Int]
+    private let currentCars: [String: CarLook]
 
     /// Mid-cup: chain into the next race with no lobby step.
     private let onNextRace: () -> Void
@@ -62,9 +60,8 @@ struct RaceResultsView: View {
         cupId = state.cups.first { $0.id == state.seriesCupId }?.id
         deadline = state.intermissionDeadline
         hold = state.boardHold
-        models = game.proto.carModels
-        _cars = State(initialValue: state.carIndexes)
-        currentCars = state.carIndexes
+        _cars = State(initialValue: state.carLooks)
+        currentCars = state.carLooks
         onNextRace = { game.advanceSeriesRace() }
         onNewGame = { game.returnToLobby() }
         onSettled = { game.settleStandings() }
@@ -149,12 +146,14 @@ struct RaceResultsView: View {
         // Resolve the winning cars from the board's frozen roster on the main
         // actor. Only the image decoding belongs on a background thread.
         if view.podium {
-            let pictures = view.listRows.compactMap { row -> (String, CGFloat)? in
-                guard let medal = row.medal, let path = stillPath(row) else { return nil }
-                return (path, Podium.carWidth(medal))
+            let pictures = view.listRows.compactMap { row -> (CarLook, Int)? in
+                guard let medal = row.medal, let look = look(row) else { return nil }
+                return (look, medal)
             }
             await Task.detached(priority: .userInitiated) { [trophyCup] in
-                for (path, width) in pictures { _ = PitArt.car(path, width: width) }
+                for (look, medal) in pictures {
+                    _ = PitArt.car(look, right: medal == 2, width: Podium.carWidth(medal))
+                }
                 _ = trophyCup.flatMap(PitArt.trophyAward)
             }.value
         } else if let nextTrackId {
@@ -260,15 +259,11 @@ struct RaceResultsView: View {
         }
     }
 
-    /// A row's car, or nil for one nobody can name: the second step's faces right.
-    private func stillPath(_ row: GameState.ResultsView.Row) -> String? {
-        guard let index = cars[row.id] ?? currentCars[row.id],
-              let model = models[safe: index % models.count] else { return nil }
-        return "pit-pass/\(model)\(row.medal == 2 ? "-right" : "").webp"
-    }
+    private func look(_ row: GameState.ResultsView.Row) -> CarLook? { cars[row.id] ?? currentCars[row.id] }
 
+    /// A row's car, or nil for one nobody can name: the second step's faces right.
     private func still(_ row: GameState.ResultsView.Row, width: CGFloat = PitArt.seatWidth) -> Image? {
-        stillPath(row).flatMap { PitArt.car($0, width: width) }
+        look(row).flatMap { PitArt.car($0, right: row.medal == 2, width: width) }
     }
 
     /// What the champion takes home. Only a human does.

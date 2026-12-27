@@ -28,10 +28,8 @@ import java.io.StringReader
  *                    (`ttp_theme_boost_icon`), picked for contrast with this
  *                    track's deck. The fallback baked into the file is the
  *                    pre-theme teal.
- *   `--icon-car`     the monster cab's fill: the body tone of the car MODEL the
- *                    player drives — the 2D echo of the in-race graft, which
- *                    stands the player's own body on the kit chassis. NOT the
- *                    livery, which only ever paints the name chip.
+ *   `--icon-car`     the monster cab's fill: the player's own paint, as the truck
+ *                    wears it in the race.
  *
  * ## Why there is a parser here rather than a library
  *
@@ -55,18 +53,8 @@ object ItemIcon {
      */
     const val DEFAULT_ACCENT = 0x12A99A
 
-    /**
-     * `CAR_BODY_COLORS` (`public/shared/itemIcons.js`): one body tone per car
-     * MODEL, in `CAR_MODELS` order, sampled from the baked thumbs so the chip
-     * matches the car it stands for. A sanctioned second spelling;
-     * `tests/item-icons.test.js` holds it to the JS entry for entry.
-     */
-    val CAR_BODY_COLORS = intArrayOf(
-        0x5CBB80,   // vehicle-gt · Dash
-        0xDD5533,   // vehicle-lemans · Bolt
-        0x6688CC,   // vehicle-stock · Carve
-        0xAA77DD,   // vehicle-jeep · Rumble
-    )
+    /** The monster chip's cab before a player is known: the SVG's own fallback. */
+    private const val DEFAULT_CAR = 0xAA77DD
 
     /**
      * Parsed documents, MISSES INCLUDED. The value is boxed because
@@ -91,8 +79,8 @@ object ItemIcon {
      * empty, which is honest: the slot itself still says an item is held, and a
      * question mark would read as a fifth item.
      */
-    fun DrawScope.draw(key: String, accent: Int, carIndex: Int) {
-        source(key)?.draw(this, accent, CAR_BODY_COLORS[Math.floorMod(carIndex, CAR_BODY_COLORS.size)])
+    fun DrawScope.draw(key: String, accent: Int, car: Int) {
+        source(key)?.draw(this, accent, car)
     }
 
     /**
@@ -382,7 +370,7 @@ object ItemIcon {
         if (t.startsWith("var(")) {
             return when {
                 t.contains("--icon-accent") -> Paintish(DEFAULT_ACCENT, Paintish.TOKEN_ACCENT)
-                t.contains("--icon-car") -> Paintish(CAR_BODY_COLORS[3], Paintish.TOKEN_CAR)
+                t.contains("--icon-car") -> Paintish(DEFAULT_CAR, Paintish.TOKEN_CAR)
                 else -> null
             }
         }

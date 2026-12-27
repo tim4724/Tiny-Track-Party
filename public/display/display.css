@@ -414,7 +414,7 @@ html.cam-free #scene { touch-action: none; }
 .cell-label__name {
   font-size:1.12em; max-width:min(13em,calc(var(--cell-w)*.4));
 }
-.cell-label__item {
+.cell-label__item { --icon-car:var(--c);
   flex:none; width:4.42em; aspect-ratio:1; display:grid; place-items:center; transform:skewX(-5deg);
   border-radius:.73em; background:white; border:.12em solid #ded5fa;
 }
@@ -479,7 +479,7 @@ html.cam-free #scene { touch-action: none; }
   .track-map__driver { transition:offset-distance var(--map-tick) linear; }
 }
 .standings span { font-size:1.3em; font-weight:1000; }
-.standings img { width:100%; max-height:3.5em; }
+.standings .car-model { width:100%; max-height:3.5em; }
 
 
 /* roulette spin: a fast scale/tilt flicker while the slot rolls. Here and in the
@@ -549,7 +549,7 @@ html.cam-free #scene { touch-action: none; }
 /* The car and course share the artwork row. Their captions share the row
    below it, so neither the heading nor the action moves between phases. */
 #results-feature { display:contents; }
-#results-feature img { grid-area:feature; width:32em; height:24em; max-width:100%; }
+#results-feature :is(img,.car-model) { grid-area:feature; width:32em; height:24em; max-width:100%; }
 #results-feature strong {
   grid-area:next; align-self:start; display:flex; align-items:center;
   max-width:95%; font-size:2.4em; line-height:1.1; letter-spacing:-.04em; font-weight:1000;
@@ -639,7 +639,7 @@ html.cam-free #scene { touch-action: none; }
 .is-podium .res-name { grid-area:1/2; font-size:1.64em; line-height:1.1; }
 .is-podium .res-trail { grid-area:2/2; margin:0; gap:.42em; font-size:1.32em; }
 .is-podium .res-pts { min-width:0; }
-.is-podium #results-list :is(.res-cpu,.res-gain), .is-podium #results-list li:not([class*="is-medal-"]) img { display:none; }
+.is-podium #results-list :is(.res-cpu,.res-gain), .is-podium #results-list li:not([class*="is-medal-"]) .car-model { display:none; }
 .is-podium .res-cpu + .res-trail::after {
   content:'CPU'; font-size:.68em; font-weight:950; color:var(--ink-2);
   background:var(--surface-2); padding:.08em .34em; border-radius:.3em;

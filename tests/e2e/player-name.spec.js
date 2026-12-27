@@ -11,7 +11,7 @@ test('a generated player name fits both pickers without crowding the maps', asyn
   await expect(name).toHaveText('Plucky Toaster');
   await expect(page.locator('#players .seat__host')).toHaveText('Host');
   await expect(phone.locator('.host-crown')).toHaveCount(0);
-  const fill = 'rgb(230, 73, 45)';   // first seat's livery, --car-red
+  const fill = 'rgb(234, 42, 66)';   // first seat's livery, --car-red
   await expect(name).toHaveCSS('background-color', fill);
   await expect(page.locator('#players .driver-chip')).toHaveCSS('background-color', fill);
   await phone.evaluate(() => document.fonts.ready);
@@ -20,8 +20,7 @@ test('a generated player name fits both pickers without crowding the maps', asyn
       await phone.setViewportSize({ width, height });
       expect(await name.evaluate(el => el.scrollWidth <= el.clientWidth)).toBe(true);
       const gap = await name.evaluate(el => {
-        const next = document.querySelector('#pick-summary').getBoundingClientRect();
-        const neighbour = next.width ? next : document.querySelector('.lobby-keys').getBoundingClientRect();
+        const neighbour = ['#paintpick', '#pick-summary'].map((s) => document.querySelector(s).getBoundingClientRect()).find((r) => r.width);
         return neighbour.left - el.getBoundingClientRect().right;
       });
       expect(gap).toBeGreaterThan(0);

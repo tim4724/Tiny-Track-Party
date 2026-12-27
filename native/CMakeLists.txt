@@ -1073,18 +1073,26 @@ add_test(NAME glbmesh
 # header-inline for the same reason, and checked on the shipped roster too,
 # since the overlapping decal faces it must keep in order are the kit's own.
 add_executable(flatweld_check runtimetest/flatweld_check.cc)
-target_link_libraries(flatweld_check PRIVATE libttp_runtime ttp_strict_fp ttp_warnings)
+target_link_libraries(flatweld_check PRIVATE libttp_runtime libttp_party ttp_strict_fp ttp_warnings)
 ttp_emscripten_cli(flatweld_check)
 add_test(NAME flatweld
   COMMAND flatweld_check ${CMAKE_CURRENT_SOURCE_DIR}/../public/assets/toycar)
 
 # The car contact shadow's SHAPE (ttp/car_footprint.h) — header-inline for the
-# same reason, and the picture depends on it: the four roster cars share a
+# same reason, and the picture depends on it: the roster cars share a
 # bounding box, so the footprint is the only thing that tells them apart.
 add_executable(carfootprint_check runtimetest/carfootprint_check.cc)
 target_link_libraries(carfootprint_check PRIVATE libttp_runtime ttp_strict_fp ttp_warnings)
 ttp_emscripten_cli(carfootprint_check)
 add_test(NAME carfootprint COMMAND carfootprint_check)
+
+# A car's paint and skin (ttp/car_paint.h) — header-inline for the same reason,
+# over every paint and skin of the cars that ship.
+add_executable(carpaint_check runtimetest/carpaint_check.cc)
+target_link_libraries(carpaint_check PRIVATE libttp_runtime libttp_party ttp_strict_fp ttp_warnings)
+ttp_emscripten_cli(carpaint_check)
+add_test(NAME carpaint
+  COMMAND carpaint_check ${CMAKE_CURRENT_SOURCE_DIR}/../public/assets/toycar)
 
 # ---- Behavioural: the asset gallery's world ---------------------------------
 # NOT conformance evidence and no corpus — showcase_theme stages a scene that
@@ -1095,7 +1103,7 @@ add_test(NAME carfootprint COMMAND carfootprint_check)
 # well-formed. The completeness half is what makes "a new biome joins the
 # gallery automatically" a checked property rather than a hope.
 add_executable(showcase_check runtimetest/showcase_check.cc)
-target_link_libraries(showcase_check PRIVATE libttp_runtime ttp_strict_fp ttp_warnings)
+target_link_libraries(showcase_check PRIVATE libttp_runtime libttp_party ttp_strict_fp ttp_warnings)
 ttp_emscripten_cli(showcase_check)
 add_test(NAME showcase COMMAND showcase_check)
 

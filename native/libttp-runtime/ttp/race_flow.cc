@@ -5,6 +5,7 @@
 #include <utility>
 
 #include "ttp/ai_driver.h"  // aiSeatMistakes — the field's spread
+#include "ttp/car_skins.h"  // kCarSkins — the lobby's random skins
 #include "ttp/jsmath.h"   // js_max — Math.max's ±0 ordering, not std::max's
 #include "ttp/jsonnum.h"  // js_number_to_string — Number::toString, not printf
 #include "ttp/util.h"     // Mulberry32 — the field deal
@@ -194,6 +195,7 @@ BuiltField buildField(const std::vector<Human>& humans, double seed, const Field
     e.name = h.name;
     e.colorIndex = h.colorIndex;
     e.carIndex = h.carIndex;
+    e.skinIndex = h.skinIndex;
     e.stats = carStatsAt(w.carStats, h.carIndex);
     e.ai = false;
     out.field.push_back(std::move(e));
@@ -213,8 +215,8 @@ BuiltField buildField(const std::vector<Human>& humans, double seed, const Field
   std::vector<CpuSeat> seats = cpuSeats(asHumans, w);
   if (w.fieldSeed != 0) {
     // Cars and personas each come out of a SHUFFLED BAG rather than an
-    // independent draw, so a field stays mixed: seven bots over four cars carry
-    // no model more than twice, and the seven personas never repeat a name.
+    // independent draw, so no bot repeats another's model or name while the
+    // roster and the persona table last.
     Mulberry32 rng(static_cast<uint32_t>(toUint32(w.fieldSeed)));
     auto shuffled = [&rng](int n) {
       std::vector<int> bag(static_cast<size_t>(n));
@@ -225,8 +227,17 @@ BuiltField buildField(const std::vector<Human>& humans, double seed, const Field
       }
       return bag;
     };
-    const std::vector<int> cars = shuffled(w.carCount);
+    std::vector<int> cars = shuffled(w.carCount);
     const std::vector<int> personas = shuffled(static_cast<int>(w.personas.size()));
+    // Nor a player's model: each player in turn swaps theirs to the bag's end,
+    // past the last bot. In PLAYER order, so one who joins mid-cup changes only
+    // the bot that held their model.
+    auto end = cars.end();
+    for (const Human& h : humans) {
+      if (!h.carIndex.has) continue;
+      const auto at = std::find(cars.begin(), end, static_cast<int>(h.carIndex.v));
+      if (at != end) std::iter_swap(at, --end);
+    }
     for (CpuSeat& s : seats) {
       if (!cars.empty()) {
         s.carIndex = cars[static_cast<size_t>(s.n) % cars.size()];
@@ -242,6 +253,7 @@ BuiltField buildField(const std::vector<Human>& humans, double seed, const Field
     e.name = s.persona.name;
     e.colorIndex = s.colorIndex;
     e.carIndex = OptNum::Of(s.carIndex);
+    e.skinIndex = CPU_SKIN;
     e.stats = s.stats;
     e.ai = true;
     out.field.push_back(std::move(e));
@@ -288,33 +300,64 @@ std::vector<Human> benchPlayers(int n, const FieldWorld& w) {
 }
 
 std::vector<DemoEntry> buildDemoField(const std::vector<Human>& humans, const FieldWorld& w) {
-  std::vector<DemoEntry> field;
+  const size_t cpus = cpuSeats(humans, w).size();   // the race's own fill rule
+  const size_t slots = std::max(static_cast<size_t>(std::max(w.fieldSize, 0)), humans.size() + cpus);
+  std::vector<const Human*> seated(slots, nullptr);
+  std::vector<int> used;
   for (const Human& h : humans) {
+    // Phones are numbered from 1 (0 is the display). A number past the grid
+    // wraps, and a taken slot passes to the next free one.
+    size_t at = 0;
+    if (h.peerIndex.kind == Id::NUM && h.peerIndex.num >= 1) {
+      at = static_cast<size_t>(std::fmod(h.peerIndex.num - 1, static_cast<double>(slots)));
+    }
+    while (seated[at]) at = (at + 1) % slots;
+    seated[at] = &h;
+    used.push_back(h.colorIndex);
+  }
+  // Every CPU slot whose own livery is free wears it, before any of the others
+  // looks for a spare one.
+  std::vector<int> cpuColor(slots, -1);
+  size_t left = cpus;
+  for (size_t i = 0; i < slots && left; i++) {
+    if (seated[i]) continue;
+    left--;
+    const int own = static_cast<int>(i);
+    const bool free = own < w.colorCount && std::find(used.begin(), used.end(), own) == used.end();
+    cpuColor[i] = free ? own : w.colorCount;   // colorCount: still to be dealt
+    if (free) used.push_back(own);
+  }
+  Mulberry32 rng(static_cast<uint32_t>(toUint32(w.demoSeed)));
+
+  std::vector<DemoEntry> field;
+  for (size_t i = 0; i < slots; i++) {
+    // Drawn for every slot, so who is seated never changes another car's skin.
+    const int skin = 1 + static_cast<int>(std::floor(rng.next() * (kCarSkins - 1)));
     DemoEntry e;
-    // A player who never picked drives the car their LIVERY maps to.
-    e.carIndex = h.carIndex.has ? h.carIndex : OptNum::Of(h.colorIndex);
-    e.name = h.name;
-    e.colorIndex = h.colorIndex;
+    if (const Human* h = seated[i]) {
+      // A player who never picked drives the car their LIVERY maps to.
+      e.carIndex = h->carIndex.has ? h->carIndex : OptNum::Of(h->colorIndex);
+      e.name = h->name;
+      e.colorIndex = h->colorIndex;
+      e.skinIndex = h->skinIndex;
+      e.player = true;
+    } else if (cpuColor[i] >= 0) {
+      e.colorIndex = cpuColor[i];
+      if (e.colorIndex == w.colorCount) {
+        e.colorIndex = lowestFreeSlot(used, w.colorCount);
+        used.push_back(e.colorIndex);
+      }
+      e.carIndex = OptNum::Of(w.carCount > 0 ? static_cast<int>(i) % w.carCount : 0);
+      e.skinIndex = w.demoSeed != 0 ? skin : CPU_SKIN;
+    } else {
+      continue;   // a bot cap left this slot empty
+    }
     e.stats = carStatsAt(w.carStats, e.carIndex);
-    e.player = true;
+    const size_t n = field.size();
+    e.id = "demo-" + std::to_string(n);
+    if (!w.personas.empty()) e.persona = w.personas[n % w.personas.size()];
+    if (!e.player) e.name = e.persona.name;
     field.push_back(std::move(e));
-  }
-  for (const CpuSeat& s : cpuSeats(humans, w)) {
-    DemoEntry e;
-    e.colorIndex = s.colorIndex;
-    e.carIndex = OptNum::Of(s.carIndex);
-    e.stats = s.stats;
-    field.push_back(std::move(e));
-  }
-  // Livery order, so a slot keeps its id, its persona and its place on the
-  // grid whoever is driving it (race_flow.h).
-  std::stable_sort(field.begin(), field.end(), [](const DemoEntry& a, const DemoEntry& b) {
-    return a.colorIndex < b.colorIndex;
-  });
-  for (size_t i = 0; i < field.size(); i++) {
-    field[i].id = "demo-" + std::to_string(i);
-    if (!w.personas.empty()) field[i].persona = w.personas[i % w.personas.size()];
-    if (!field[i].player) field[i].name = field[i].persona.name;
   }
   return field;
 }
@@ -371,6 +414,7 @@ std::string demoSig(const std::vector<DemoEntry>& field, const std::string& trac
     // JS template-interpolates the raw value, so a null carIndex spells "null".
     out += field[i].carIndex.has ? js_number_to_string(field[i].carIndex.v) : "null";
     if (field[i].player) out += ":p";
+    if (field[i].skinIndex > 0) out += ":s" + std::to_string(field[i].skinIndex);
   }
   return out;
 }
@@ -510,8 +554,8 @@ LaunchResult launchRace(const LaunchInput& in) {
   // AUTOPILOT: every player seat gains a controller, and nothing else about the
   // launch moves. Appended AFTER the grid is ordered so the persona comes off
   // the FINAL grid index, which spreads the personas across the players
-  // (buildDemoField's rule, and for the same reason: a bench whose four cars
-  // all drive the same line measures one car four times).
+  // (buildDemoField's rule, and for the same reason: a bench whose cars all
+  // drive the same line measures one car over and over).
   //
   // THE WANDER SEEDS SIT PAST THE FILL'S, deliberately. The fill seeds off its
   // bot ORDINAL (`base + s.n`, 0-based) and a player off its grid index, and
@@ -577,6 +621,7 @@ LaunchResult launchRace(const LaunchInput& in) {
     c.name = p.name;
     c.cell = !p.ai;
     c.carIndex = p.carIndex;
+    c.skinIndex = p.skinIndex;
     e.cars.push_back(std::move(c));
   }
   out.effects.push_back(e);

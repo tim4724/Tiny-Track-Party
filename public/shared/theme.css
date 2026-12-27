@@ -69,14 +69,14 @@
 :root {
   /* -- car palette (mirrors CAR_COLORS in shared/protocol.js) --------------
      Liveries only — amber/pink/orange/cyan exist HERE and nowhere in chrome. */
-  --car-red:    #e6492d;
-  --car-amber:  #f2b134;
-  --car-green:  #2bb673;
+  --car-red:    #ea2a42;
+  --car-amber:  #f4bd1c;
+  --car-green:  #35c480;
   --car-blue:   #2d9cdb;
   --car-purple: #9b51e0;
-  --car-pink:   #eb5e9c;
-  --car-orange: #f2784b;
-  --car-cyan:   #56ccf2;
+  --car-pink:   #f258b1;
+  --car-orange: #f7822a;
+  --car-lime:   #c0f050;
 
   /* -- chrome palette (the 4 colours + paper/ink)   ------------------ */
   --paper:  #F3F5FA;             /* the ground: phone screens, full boards     */
@@ -476,10 +476,7 @@ body {
   object-fit: contain; display: block;
 }
 .carthumb__spin {
-  position: absolute; inset: 0;
-  background-repeat: no-repeat;
-  /* carThumbs.js sets the sheet size and the current frame. */
-  background-position: 0 0;
+  position: absolute; inset: 0; width: 100%; height: 100%;   /* carThumbs.js draws the current frame */
 }
 
 /* 5. Wordmark — ONE lockup (never a row of pills):

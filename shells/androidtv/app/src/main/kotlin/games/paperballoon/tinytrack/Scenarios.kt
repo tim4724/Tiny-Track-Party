@@ -749,8 +749,8 @@ object Scenarios {
         // and so the cars on the track, count from 1.
         val bench = TtpJson.obj(Ttp.ttp_race_bench_field_json(TtpJson.arg(raceTrack()), players, (seed ?: 1u).toDouble()))
             .optJSONArray("field") ?: JSONArray()
-        game.state.carIndexes = (0 until bench.length()).map { bench.getJSONObject(it) }
-            .associate { EngineId.from(it.opt("peerIndex"))!!.json to it.optInt("carIndex") }
+        game.state.carLooks = (0 until bench.length()).map { bench.getJSONObject(it) }
+            .associate { EngineId.from(it.opt("peerIndex"))!!.json to game.state.look(it.optInt("carIndex"), it.optInt("colorIndex"), it.optInt("skinIndex")) }
         view?.next?.let {
             // No timer is armed on it, so the board stands however long it is up.
             game.state.intermissionDeadline = SystemClock.elapsedRealtime() + it.secs * 1_000.0
@@ -853,7 +853,7 @@ object Scenarios {
     private fun scriptedSeats(host: Int = 0): List<GameState.Seat> = (0 until players).map { i ->
         GameState.Seat(
             index = i, open = false, name = nameFor(i),
-            colorIndex = i, carIndex = i, modelIndex = i,
+            colorIndex = i, carIndex = i, modelIndex = i, skinIndex = 0,
             // EVERYONE BUT THE HOST IS READY, which is the web harness's
             // `ready: s !== hostPeerIndex` and the state a real lobby sits in a beat
             // before Start. `ready = i != 1` instead left seat 1 with no mark at all

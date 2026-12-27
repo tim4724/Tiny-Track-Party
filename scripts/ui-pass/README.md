@@ -14,6 +14,8 @@ The playable lobby keeps the join code and all five cups on the left. The host�
 
 To update only the cars, build from the same Blender source as the race models. The menu bake uses 64 sides per wheel. The gameplay GLBs stay unchanged. Both still angles are 1380×876. For the selected car, ImageMagick packs 24 lossless intermediate frames into one 6×4 WebP sheet. Each frame is 625×485, matching the picker’s 125∶97 window. The first frame uses the same camera as the still.
 
+Every car is baked in layers: `body` in white paint, `own` the same with the car's own livery, a white mask of where the player's colour goes on each (`bare` and `0`), and the inks of each of its other skins (`1` to `3`, by its `CAR_SKINS` row). `public/shared/carArt.js` multiplies the colour and the inks in, and each TV app does the same in its `PitArt`. So a new colour needs no bake, and a new skin or a changed car needs this one. The skins come from `native/libttp-runtime/ttp/car_skins.h`, printed by the native build's `carpaint_check`: build that first (`npm run test:native -- -R carpaint`).
+
 ```sh
 blender -b --factory-startup -t 6 --python-exit-code 1 -P scripts/ui-pass/art.py -- cars
 node scripts/ui-pass/export.mjs --cars
@@ -38,7 +40,7 @@ node scripts/ui-pass/export.mjs --miniatures
 
 - **Title** has seven photographs from the browser game. The **Photo** selector changes the shot on the title and phone welcome screens. Riptide is the default.
 - **Lobby** frames the race with a light course strip and a single roster. **Lineup** keeps the code on the left, the route at the top and the cars along the bottom. **Paddock** groups the code and roster together and gives the course maps more room. Both use the seat number for player colour. Check cup progress with the star count and press Escape or Close to return.
-- **Cars** shows Dash, Bolt, Carve and Rumble. Their paint and decals follow them into the lobby, race panels and results.
+- **Cars** shows the whole roster. Their paint and decals follow them into the lobby, race panels and results.
 - **Cups** keeps the two rows from Night Rally. **Cup art** switches between **Round platforms**, **Earlier miniatures** and **Track views**, preserving your selected cup. In **TV + phone**, you can change the lobby layout independently.
 - **Settings** anchors the heading and Done at opposite ends of the column. The steering and TV choices occupy the middle.
 - **Items** and **Replay** put the larger item directly beneath the white driver plate, including on the left margin in a two-player race. An empty slot has a translucent fill and a dashed outline. The item appears on solid white. Nearby driver tags move clear of the slot.

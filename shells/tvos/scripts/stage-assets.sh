@@ -96,7 +96,7 @@ cp "$ROOT/public/assets/toycar/Textures"/*.png "$OUT/toycar/Textures/"
 # behind: one is about 28 MiB decoded.
 mkdir -p "$OUT/pit-pass/tracks" "$OUT/pit-pass/tv"
 for still in "$ROOT/public/assets/pit-pass"/vehicle-*.webp; do
-  case "$still" in *.strip.webp) continue;; esac
+  case "$still" in *.strip.*) continue;; esac
   cp "$still" "$OUT/pit-pass/"
 done
 cp "$ROOT/public/assets/pit-pass/riptide.webp" "$OUT/pit-pass/"

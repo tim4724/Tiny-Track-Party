@@ -142,7 +142,7 @@ enum Scenarios {
             GameState.Seat(index: i, open: false, name: row["name"] as? String ?? "",
                            colorIndex: int(row["colorIndex"]) ?? i,
                            carIndex: int(row["carIndex"]) ?? i,
-                           modelIndex: i,
+                           modelIndex: i, skinIndex: 0,
                            off: false, host: i == host, ready: i != host)
         }
     }
@@ -154,7 +154,7 @@ enum Scenarios {
         players(4, track: track).map { s in
             GameState.Seat(index: s.index, open: false,
                            name: s.index == 3 ? "Maximiliane-Rose" : s.name,
-                           colorIndex: s.colorIndex, carIndex: s.carIndex, modelIndex: s.modelIndex,
+                           colorIndex: s.colorIndex, carIndex: s.carIndex, modelIndex: s.modelIndex, skinIndex: s.skinIndex,
                            off: s.index == 3, host: s.host, ready: s.index == 1 || s.index == 3)
         }
     }
@@ -354,7 +354,7 @@ enum Scenarios {
             state.seriesCupId = series?["cupId"] as? String
             // The bench seats its players from 0 and this room from 1, so the live
             // join (`sceneCars`) would give every row its neighbour's car.
-            state.carIndexes = benchCars(track: game.trackId)
+            state.carLooks = benchCars(track: game.trackId)
             Task { @MainActor in
                 // Over a race that holds the focus, as live: a board's button comes in
                 // clear, and only a focus already on the screen is handed to it.
@@ -694,11 +694,14 @@ enum Scenarios {
         }
     }
 
-    /// Each bench car's index by the identity a preview board's row carries.
-    private static func benchCars(track: String) -> [String: Int] {
+    /// Each bench car by the identity a preview board's row carries.
+    private static func benchCars(track: String) -> [String: CarLook] {
         let bench = TTP.obj(TTP.strOrEmpty(ttp_race_bench_field_json(track, Int32(playerCount), Double(seed ?? 1))))
         return (bench["field"] as? [[String: Any]] ?? []).reduce(into: [:]) { cars, row in
-            if let id = EngineIdentity.from(row["peerIndex"]) { cars[id.json] = int(row["carIndex"]) }
+            if let id = EngineIdentity.from(row["peerIndex"]) {
+                cars[id.json] = CarLook(carIndex: int(row["carIndex"]), paint: int(row["colorIndex"]) ?? 0,
+                                        skin: int(row["skinIndex"]) ?? 0)
+            }
         }
     }
 

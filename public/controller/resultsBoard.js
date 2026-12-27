@@ -14,9 +14,9 @@
 // because printing the new position on four phones the moment the board arrives
 // gives away the reveal the TV is still building. What stays is the half the TV
 // cannot personalise, plus the controls only this phone has.
-import { carImage, trackImage } from '../shared/pitPass.js';
+import { trackImage } from '../shared/pitPass.js';
 import { cupAward } from '../shared/trackPicker.js';
-import { renderWaitNote } from './ui.js';
+import { renderWaitNote, showCar } from './ui.js';
 import { ordinal, pointsLabel } from '../shared/format.js';
 const { ROOM_STATE } = window; // protocol.js is a classic script: the page's globals
 
@@ -32,7 +32,7 @@ const el = (id) => document.getElementById(id);
 // screen is about the race; after it, about the cup — and the title has to move
 // with the card, or a phone reading "Beach Cup · Final" over a RACE place tells
 // whoever won the last race that they won the cup.
-export function renderResultsBoard(data, { model, meId, hostPeerIndex, amHost, liveryOf, roomState }) {
+export function renderResultsBoard(data, { model, look, meId, hostPeerIndex, amHost, liveryOf, roomState }) {
   const s = data.series;
   const cupDone = !!(s && s.final && data.settled);
   const title = el('results-title');
@@ -42,7 +42,7 @@ export function renderResultsBoard(data, { model, meId, hostPeerIndex, amHost, l
       : s.endless ? `Race ${s.raceIndex + 1}`                  // endless random: no "of N"
         : `Race ${s.raceIndex + 1} of ${s.raceCount}`;
   el('results').classList.toggle('cup-final', cupDone);
-  renderMe(data, meId, cupDone, model);
+  renderMe(data, meId, cupDone, model, look);
   renderFoot(data, { hostPeerIndex, amHost, liveryOf, roomState });
 }
 
@@ -53,7 +53,7 @@ export function renderResultsBoard(data, { model, meId, hostPeerIndex, amHost, l
 // moment the board arrived would spoil that for everyone holding one. The race place
 // is the half the TV cannot personalise, it is true the instant you cross the
 // line, and being the only number here it can never be read as the other one.
-function renderMe(data, meId, cupDone, model) {
+function renderMe(data, meId, cupDone, model, look) {
   const card = el('result-me');
   const order = data.order || [];
   const idx = order.findIndex((o) => o.playerId === meId);
@@ -75,10 +75,7 @@ function renderMe(data, meId, cupDone, model) {
   driver.classList.toggle('hidden', !me);
   if (!me) return;
   const art = card.querySelector('.result-art');
-  if (art.dataset.car !== String(model)) {
-    art.dataset.car = String(model);
-    art.replaceChildren(...(model == null ? [] : [carImage(model)]));
-  }
+  if (model == null) art.replaceChildren(); else showCar(art, model, look);
 
   const place = el('result-place');
   const time = el('result-time');

@@ -495,13 +495,27 @@ void addPeerWalk(RoomFlow* flow, const PeerId& id, double nowMs, Value& effects)
     if (const Value* c = p.find("colorIndex"))
       if (c->type == Value::NUM) used.push_back(c->num);
   const int colorIndex = lowest_free_slot(used, protocol::MAX_PLAYERS);
-  const ns::AddPeerPlan plan = ns::add_peer_plan(
+  ns::AddPeerPlan plan = ns::add_peer_plan(
       flow->has(id), static_cast<double>(flow->size()), protocol::MAX_PLAYERS, colorIndex);
   if (plan.hasSeat) {
+    // The number follows the colour, and a seat that took another colour kept
+    // its name: no second "Player 1".
+    const auto named = [&](const std::string& name) {
+      for (const Value& p : roster.arr) if (json::str_field(p, "name") == name) return true;
+      return false;
+    };
+    while (named(ns::seat_name(plan.seat))) plan.seat.nameArg++;
+    // The car follows the colour too, unless somebody already drives it.
+    const auto driven = [&](double car) {
+      for (const Value& p : roster.arr) if (json::num_field(p, "carIndex", -1) == car) return true;
+      return false;
+    };
+    while (driven(plan.seat.carIndex)) plan.seat.carIndex++;
     std::vector<std::pair<std::string, Value>> fields;
     fields.emplace_back("name", Value::Str(ns::seat_name(plan.seat)));
     fields.emplace_back("colorIndex", Value::Num(plan.seat.colorIndex));
     fields.emplace_back("carIndex", Value::Num(plan.seat.carIndex));
+    fields.emplace_back("skinIndex", Value::Num(0));
     fields.emplace_back("ready", Value::Bool(plan.seat.ready));
     flow->addPlayer(id, fields);  // emits rosterchange -> the shell announces
   }
@@ -1303,10 +1317,31 @@ const char* ttp_net_on_peer_message_json(int roomHandle, int sessionHandle,
       if (!p) break;
       Game* g = ttp_session_engine(sessionHandle);
       const Value* carIndex = mfind(msg, "carIndex");
-      if (ns::set_car_decision(json::truthy(fieldOf(p, "ready")), roomState,
-                               g && g->hasCar(from), carIndex,
+      const bool ready = json::truthy(fieldOf(p, "ready")), inRace = g && g->hasCar(from);
+      if (ns::set_car_decision(ready, roomState, inRace, carIndex,
                                static_cast<double>(protocol::CAR_MODELS.size()))) {
+        // The skin is one of that car's own, so it is judged with the car.
+        const Value* skin = mfind(msg, "skinIndex");
+        const auto& skins = protocol::CAR_SKINS[static_cast<size_t>(carIndex->num)];
+        const bool known = ns::set_car_decision(ready, roomState, inRace, skin, static_cast<double>(skins.size()));
         flow->setField(from, "carIndex", *carIndex);
+        flow->setField(from, "skinIndex", known ? *skin : Value::Num(0));
+        pushOp(effects, "announce");
+      }
+      break;
+    }
+    case ns::MessageAction::SET_PAINT: {
+      const ttp::Player* p = flow->get(from);
+      if (!p) break;
+      Game* g = ttp_session_engine(sessionHandle);
+      const bool ready = json::truthy(fieldOf(p, "ready")), inRace = g && g->hasCar(from);
+      std::vector<double> taken;
+      for (const Value& o : flow->listValue().arr)
+        if (peerIdOf(o.find("peerIndex")) != from) taken.push_back(json::num_field(o, "colorIndex"));
+      const Value* color = mfind(msg, "colorIndex");
+      if (ns::set_color_decision(ready, roomState, inRace, color,
+                                 static_cast<double>(protocol::CAR_COLORS.size()), taken)) {
+        flow->setField(from, "colorIndex", *color);
         pushOp(effects, "announce");
       }
       break;

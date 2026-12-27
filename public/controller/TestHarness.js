@@ -4,13 +4,14 @@
 // livery and lay out the requested screen from fake data.
 //
 // Pure DOM: the controller has no 3D scene, so nothing async to await.
-import { buildCarPicker } from '../shared/carPicker.js';
+import { buildCarPicker, surpriseCar } from '../shared/carPicker.js';
 import { buildModePicker, renderStarsCard } from '../shared/trackPicker.js';
 import { TRACK_LIST } from '../shared/tracks.js';
 import { TRACK_SCHEMATICS } from '../shared/trackSchematics.js';
 import { packSchematic, unpackSchematic } from '../shared/schematicCodec.js';
-import { setDriverArt, applyLatencyChip, renderReadyFoot, renderMotionHelp, NEXT_RACE_NOTE } from './ui.js';
+import { showCar, applyLatencyChip, renderReadyFoot, renderMotionHelp, NEXT_RACE_NOTE } from './ui.js';
 import { renderResultsBoard } from './resultsBoard.js';
+import { buildPaintPicker } from './paintPicker.js';
 import { syncFeedbackAsk, askOnLeaving, openPane, markSent } from './feedback.js';
 import { noteFastlane, noteRtt, noteRace } from './raceStats.js';
 import { linkCopy, showConn } from './linkStatus.js';
@@ -49,7 +50,7 @@ const el = (id) => document.getElementById(id);
 
 // runControllerScenario({ scenario, color })
 export function runControllerScenario(opts) {
-  const COLORS = window.CAR_COLORS || ['#2bb673'];
+  const COLORS = window.CAR_COLORS || ['#35c480'];
   const scenario = opts.scenario;
   const color = Math.max(0, Math.min(opts.color || 0, COLORS.length - 1));
 
@@ -63,7 +64,9 @@ export function runControllerScenario(opts) {
   // the car-picker tiles).
   const myColor = COLORS[color % COLORS.length];
   document.documentElement.style.setProperty('--car', myColor);
-  setDriverArt(color);
+  let look = { colorIndex: color };
+  const skins = window.CAR_SKINS.map((s) => Math.min(s.length - 1, Math.max(0, parseInt(new URLSearchParams(location.search).get('skin'), 10) || 0)));
+  showCar(el('paused-car'), color, { ...look, skinIndex: skins[color] });
 
   // Remember the model independently of the seat when toggling ready.
   let carSel = color % window.CAR_MODELS.length;
@@ -71,7 +74,23 @@ export function runControllerScenario(opts) {
     carSel = selected;
     buildCarPicker({
       gridEl: el('carpick'),
-      selected: carSel, canPick, onPick: (i) => renderCarPicker(i, canPick)
+      selected: carSel, canPick, look, skins, skinEl: el('skinpick'), onPick: (i) => renderCarPicker(i, canPick)
+    });
+    el('surprise-btn').classList.toggle('hidden', !canPick);
+    el('surprise-btn').onclick = (e) => {
+      e.stopPropagation();
+      surpriseCar(el('carpick'), (i) => { skins[i] = Math.floor(Math.random() * window.CAR_SKINS[i].length); renderCarPicker(i, canPick); });
+    };
+    el('paintpick').classList.toggle('hidden', !canPick);
+    el('skinpick').classList.remove('hidden');
+    const wear = (paint) => {
+      look = { ...look, ...paint };
+      document.documentElement.style.setProperty('--car', COLORS[look.colorIndex]);
+      renderCarPicker(carSel, canPick);
+    };
+    buildPaintPicker(el('paintpick'), el('skinpick'), {
+      model: window.CAR_MODELS[carSel], colors: COLORS, skins: window.CAR_SKINS[carSel], ...look, skinIndex: skins[carSel], locked: !canPick, taken: new Set([(color + 1) % COLORS.length, (color + 2) % COLORS.length]),
+      onColor: (i) => wear({ colorIndex: i }), onSkin: (i) => { skins[carSel] = i; wear(); }
     });
   }
 
@@ -133,10 +152,13 @@ export function runControllerScenario(opts) {
   function renderReadyPreview(amHost, amReady, host, others, tab = 'car') {
     renderReadyFoot(el('ready-btn'), el('ready-note'),
       { amHost, amReady, tab, canStart: true, host, others, backEl: el('lobby-back') });
-    if (!amHost) {
-      renderCarPicker(carSel, !amReady);
-      el('ready-btn').onclick = () => renderReadyPreview(amHost, !amReady, host, others, tab);
-    }
+    if (!amHost) renderCarPicker(carSel, !amReady);
+    // main.js listens on the row for the live button, and has no room behind it here.
+    el('ready-btn').onclick = (e) => {
+      e.stopPropagation();
+      if (!amHost) renderReadyPreview(amHost, !amReady, host, others, tab);
+      else if (tab === 'car') runControllerScenario({ scenario: 'lobby-race', color });
+    };
   }
 
   // Results board — the LIVE renderer (resultsBoard.js), fed a synthesized
@@ -175,7 +197,7 @@ export function runControllerScenario(opts) {
     renderResultsBoard(board,
       // The room state the board rides in on: an `over` board here is the TV's
       // landed one, so the footer's controls show (resultsBoard.js renderFoot).
-      { model: carSel, meId: ME, hostPeerIndex: ME, amHost: true, liveryOf: (i) => COLORS[i] || '#888', roomState }
+      { model: carSel, look, meId: ME, hostPeerIndex: ME, amHost: true, liveryOf: (i) => COLORS[i] || '#888', roomState }
     );
     // The cup's one question rides the same board, as it does live (main.js).
     syncFeedbackAsk(board, roomState, ME, { car: 'Carve', cupId: 'beach', cupName: series && series.cupName, region: 'fra' });

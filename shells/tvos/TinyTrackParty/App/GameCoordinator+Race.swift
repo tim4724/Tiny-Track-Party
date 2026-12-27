@@ -140,6 +140,8 @@ extension GameCoordinator {
                        name: $0.name,
                        carIndex: $0.carIndex ?? 0,
                        color: proto.carColors[safe: $0.colorIndex] ?? "",
+                       paint: $0.colorIndex,
+                       skin: $0.skinIndex,
                        model: proto.carModels[safe: $0.carIndex ?? 0] ?? proto.carModels[0],
                        player: $0.player)
         }
@@ -258,7 +260,7 @@ extension GameCoordinator {
                 // shell to ask the theme for.
                 let accent = ttp_theme_boost_icon(display.biomeName)
                 if state.boostAccent != accent { state.boostAccent = accent }
-                ItemIcon.prewarm(accent: accent, carCount: proto.carModels.count)
+                ItemIcon.prewarm(accent: accent, paints: Set(sceneCars.map(\.colorIndex)))
                 // After everything the build holds the main actor for: picks
                 // that queued behind it are a burst (`refreshDemo`).
                 sceneBuiltMs = CACurrentMediaTime() * 1000
@@ -330,7 +332,8 @@ extension GameCoordinator {
         sceneCars = sceneCars.map {
             guard $0.id == old else { return $0 }
             return SceneCar(id: new, colorIndex: $0.colorIndex, name: $0.name,
-                            cell: $0.cell, carIndex: $0.carIndex)
+                            cell: $0.cell, carIndex: $0.carIndex, skinIndex: $0.skinIndex,
+                            player: $0.player)
         }
         // The native field and the HUD both index cars by the built roster.
         // Rebuild the field on the resident track so both follow the new ID.
@@ -351,7 +354,8 @@ extension GameCoordinator {
         sceneCars = sceneCars.map {
             guard $0.id == id else { return $0 }
             return SceneCar(id: $0.id, colorIndex: $0.colorIndex, name: name,
-                            cell: $0.cell, carIndex: $0.carIndex)
+                            cell: $0.cell, carIndex: $0.carIndex, skinIndex: $0.skinIndex,
+                            player: $0.player)
         }
         if state.screen == .race && state.results != nil { showResults() }
     }
@@ -428,8 +432,8 @@ extension GameCoordinator {
     func armResults(ms: Double) {
         // The board opens on the winner's car: decode it while the flourish runs.
         if let lead = display.hud().first(where: { $0.place == 1 }),
-           let car = sceneCars[safe: lead.slot]?.carIndex, let model = proto.carModels[safe: car % proto.carModels.count] {
-            Task.detached { _ = PitArt.car("pit-pass/\(model).webp", width: RaceResultsView.featureWidth) }
+           let look = sceneCars[safe: lead.slot]?.look {
+            Task.detached { _ = PitArt.car(look, width: RaceResultsView.featureWidth) }
         }
         resultsTask?.cancel()
         resultsTask = Task { @MainActor in

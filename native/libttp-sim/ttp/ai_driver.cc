@@ -83,7 +83,7 @@ static const double BRAKE_DECEL_REF = 5.8;
 // The first four are the originals and stay first: cpuSeats deals personas in
 // order, so short fields keep the exact roster they always had. New entries
 // stay inside the proven caution band [0.94, 1.05] (the ladder below it was
-// removed on purpose) and avoid the CAR names (Dash/Bolt/Carve/Rumble aside —
+// removed on purpose) and avoid the CAR names (protocol.js CAR_NAMES —
 // Bolt's double duty predates this table).
 const Persona AI_PERSONALITIES[7] = {
     {"Bolt", 1.05, -0.6}, {"Pixel", 1.00, 0.6}, {"Rusty", 0.97, -0.25}, {"Zippy", 0.94, 0.25},

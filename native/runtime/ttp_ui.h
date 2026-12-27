@@ -300,7 +300,8 @@ TTP_ABI const char* ttp_ui_roster_seats_room_json(int roomHandle, const char* ho
  * never shrinks below the field that actually races. Takes the array
  * ttp_ui_roster_seats_room_json returned.
  *   -> [{"open":true} | {"open":false,"name","colorIndex","carIndex",
- *       "modelIndex","off","host","ready"}, ...]
+ *       "skinIndex","modelIndex","off","host","ready"}, ...]
+ * `skinIndex` is absent for the car's own livery (0).
  * `off` is a held, dropped seat — dimmed, not removed. `modelIndex` wraps the
  * car pick into the model roster and is JS `%`, so a negative pick stays
  * negative: the shell's problem, not this layer's to launder. */

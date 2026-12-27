@@ -1,5 +1,5 @@
 // Three-player standings and minimap in the unused quadrant.
-import { carImage } from '../shared/pitPass.js';
+import { carImage } from '../shared/carArt.js';
 import { pathPoints } from '../shared/schematicCodec.js';
 import { schematicSvg } from '../shared/trackPicker.js';
 import { projectPosition, trackSchematic } from './NativeSchematic.js';
@@ -118,7 +118,7 @@ export function paintSpare(panel, ids, cars, cells, track, display) {
     driver.className = 'driver-chip';
     driver.textContent = tagName(car);
     const rank = document.createElement('span');
-    row.append(rank, driver, carImage(car.carIndex));
+    row.append(rank, driver, carImage(car.carIndex, car));
     places.appendChild(row);
     let dot = null;
     if (route) {

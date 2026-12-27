@@ -49,6 +49,10 @@ Roster parseRoster(const char* json) {
     TtpRosterCar car{};
     car.colorABGR = liveryABGR(color && color->type == Value::STR ? color->str : std::string());
     car.carIndex = carIndex && carIndex->type == Value::NUM ? (int32_t) carIndex->num : 0;
+    const Value* paint = e.find("paint");
+    const Value* skin = e.find("skin");
+    car.paint = paint && paint->type == Value::NUM ? (int32_t) paint->num : -1;
+    car.skin = skin && skin->type == Value::NUM ? (int32_t) skin->num : 0;
     out.cars.push_back(car);
     const Value* player = e.find("player");
     out.players.push_back(!player || player->type != Value::BOOL || player->b);
@@ -67,7 +71,7 @@ RerosterPlan planReroster(const Roster& prev, const Roster& next) {
   for (size_t i = 0; i < next.cars.size(); i++) {
     const TtpRosterCar& a = prev.cars[i];
     const TtpRosterCar& b = next.cars[i];
-    const bool remodel = a.carIndex != b.carIndex;
+    const bool remodel = a.carIndex != b.carIndex || a.paint != b.paint || a.skin != b.skin;
     const bool redress = !remodel && a.colorABGR != b.colorABGR;
     if (remodel) plan.remodel.push_back((uint32_t) i);
     if (redress) plan.redress.push_back((uint32_t) i);

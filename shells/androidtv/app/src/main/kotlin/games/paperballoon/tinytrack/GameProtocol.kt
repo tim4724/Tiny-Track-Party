@@ -1,5 +1,6 @@
 package games.paperballoon.tinytrack
 
+import android.graphics.Color
 import org.json.JSONArray
 import org.json.JSONObject
 
@@ -68,6 +69,8 @@ class GameProtocol private constructor(
      */
     val carModels: List<String>,
     val carNames: List<String>,
+    /** Each car's skins, parallel to [carModels]; `skinIndex` 0 is its own livery. Handed straight to the chooser. */
+    val carSkins: JSONArray,
 
     /** Per-model handling stats, parallel to [carModels]. Handed straight to `ttp_race_configure`. */
     val carStats: JSONArray,
@@ -162,6 +165,8 @@ class GameProtocol private constructor(
                 carColors = strings("CAR_COLORS"),
                 carModels = strings("CAR_MODELS"),
                 carNames = strings("CAR_NAMES"),
+                carSkins = m.optJSONArray("CAR_SKINS")
+                    ?: error("ttp_protocol_manifest_json(): CAR_SKINS is missing"),
                 carStats = m.optJSONArray("CAR_STATS")
                     ?: error("ttp_protocol_manifest_json(): CAR_STATS is missing"),
 

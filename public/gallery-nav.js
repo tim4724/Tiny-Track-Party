@@ -12,6 +12,7 @@
       // A track's card opens its stage, which has no tab of its own.
       ['Tracks', '/gallery-tracks.html', '/gallery-landmarks.html'],
       ['Pads and puddles', '/gallery-pads.html'],
+      ['Cars', '/gallery-cars.html'],
       ['Models', '/gallery-assets.html'],
       ['Strip dust', '/gallery-dust.html']
     ],

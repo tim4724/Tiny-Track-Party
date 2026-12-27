@@ -283,7 +283,7 @@ function showCamHint() {
 //   opts: { scenario, players, host }
 //   ctx:  { scene, track, scenePromise }  (live instances built by main.js)
 export function runDisplayScenario(opts, ctx) {
-  const COLORS = window.CAR_COLORS || ['#e6492d'];
+  const COLORS = window.CAR_COLORS || ['#ea2a42'];
   const scenario = opts.scenario || 'racing';
   // != null (not ||) so an explicit players=0 clamps to 1 rather than 4.
   // `players` is the HUMAN count — the roster seats and the split-screen cells —
@@ -439,21 +439,20 @@ export function runDisplayScenario(opts, ctx) {
              bots: f.bots.filter((b) => b.player || kept.has(b.peerIndex)) };
   };
 
-  // The lobby demo's shape (buildDemoField): the roster and the CPU fill in
-  // livery order, EVERY entry driven by the persona at its grid slot — the fill
-  // carries that persona's name — exactly what flow.demoLive answers off a live
-  // room. There is no walk to call for it: demoLive needs a room handle, and no
+  // The lobby demo's shape (buildDemoField): the roster and the CPU fill by grid
+  // slot, EVERY entry driven by the persona at its slot (the fill carries that
+  // persona's name and a printed skin, fixed here so a shot repeats), what
+  // flow.demoLive answers off a live room. There is no walk to call for it: demoLive needs a room handle, and no
   // scenario here has one.
-  const modelCount = () => (window.CAR_MODELS || []).length || 4;
   function demoGrid(slots) {
     const grid = slots.map((s) => ({ slot: s, human: true, name: FAKE_NAMES[s],
-                                     carIndex: s % modelCount() }));
+                                     carIndex: s % window.CAR_MODELS.length }));
     const fieldSize = Math.max(slots.length, Math.min(window.FIELD_SIZE || 8, COLORS.length));
     const used = slots.slice();
     for (let i = 0; grid.length < fieldSize; i++) {
       if (used.includes(i)) continue;   // lowest free livery, cpuSeats' own rule
       used.push(i);
-      grid.push({ slot: i, human: false, carIndex: i % modelCount() });
+      grid.push({ slot: i, human: false, carIndex: i % window.CAR_MODELS.length, skinIndex: 1 + i % 3 });
     }
     return grid.sort((a, b) => a.slot - b.slot).map((g, n) => {
       const persona = AI_PERSONALITIES[n % AI_PERSONALITIES.length];
@@ -497,7 +496,7 @@ export function runDisplayScenario(opts, ctx) {
   // the shape flow.demoLive answers off a live room.
   function demoField(slots) {
     return demoGrid(slots).map((g) => ({
-      id: g.slot, colorIndex: g.slot, carIndex: g.carIndex, name: g.name, stats: statsFor(g.carIndex),
+      id: g.slot, colorIndex: g.slot, carIndex: g.carIndex, skinIndex: g.skinIndex ?? 0, name: g.name, stats: statsFor(g.carIndex),
       persona: g.persona, player: g.human
     }));
   }
@@ -614,7 +613,7 @@ export function runDisplayScenario(opts, ctx) {
       // cell:false on EVERY car — opponents in the shared world with no split-screen
       // viewport, so _order stays empty and the overview camera frames the whole track.
       field.forEach((f) => scene.addCar(f.peerIndex, f.colorIndex, f.name,
-                                       { cell: false, carIndex: f.carIndex }));
+                                       { cell: false, carIndex: f.carIndex, skinIndex: f.skinIndex }));
 
       const minimap = buildMinimap(el('race'), track.id, field, COLORS);
       scene.bindSession(engine.h); // the renderer draws this session's cars
@@ -715,6 +714,17 @@ export function runDisplayScenario(opts, ctx) {
       };
       window.__showroom.home();
     }
+    return;
+  }
+
+  // ---- the car review scene (/gallery-cars.html) ----
+  if (scenario === 'garage') {
+    show('race');
+    hideResults();
+    document.getElementById('corner-btns')?.style.setProperty('display', 'none');
+    Promise.all([ready(), import('./garage.js')])
+      .then(([, { setupGarage }]) => setupGarage({ scene: ctx.scene, track: ctx.track, raceField, bareSession, enableFreeCam }))
+      .catch((e) => console.warn('[TestHarness] the garage failed to start', e));
     return;
   }
 
@@ -920,7 +930,7 @@ export function runDisplayScenario(opts, ctx) {
         ({ field, bots } = benchField(track.trackId, seats, 1));
         for (const id of [...scene.cars.keys()]) scene.removeCar(id);
         field.forEach((f) => scene.addCar(f.peerIndex, f.colorIndex, f.name,
-                                          { carIndex: f.carIndex, cell: !f.ai }));
+                                          { carIndex: f.carIndex, skinIndex: f.skinIndex, cell: !f.ai }));
         await scene.setTrack(track);
         if (fresh) await scene.rebuild();
         newSession();
@@ -3077,7 +3087,7 @@ export function runDisplayScenario(opts, ctx) {
         for (const id of [...scene.cars.keys()]) scene.removeCar(id);
         const celled = withCell(field);
         field.forEach((f) => scene.addCar(f.peerIndex, f.colorIndex, f.name,
-                                         { carIndex: f.carIndex, cell: celled.has(f.peerIndex) }));
+                                         { carIndex: f.carIndex, skinIndex: f.skinIndex, cell: celled.has(f.peerIndex) }));
         scene.rebuild();                                      // reset-scene-cars
         if (engine) engine.dispose();
         results = null;
@@ -3340,7 +3350,7 @@ export function runDisplayScenario(opts, ctx) {
     // C++ rule live launches apply (race_flow's cell = !ai), up to ?cells=.
     const celled = withCell(field);
     field.forEach((f) => scene.addCar(f.peerIndex, f.colorIndex, f.name,
-                                     { carIndex: f.carIndex, cell: celled.has(f.peerIndex) }));
+                                     { carIndex: f.carIndex, skinIndex: f.skinIndex, cell: celled.has(f.peerIndex) }));
     scene.bindSession(engine.h); // the renderer draws this session's cars
     if (audible) window.__audio.apply(window.__audioDecide.bind(engine.h)); // …and the audio hears it
 

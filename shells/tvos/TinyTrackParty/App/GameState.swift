@@ -74,6 +74,7 @@ final class GameState: ObservableObject {
         let colorIndex: Int
         let carIndex: Int
         let modelIndex: Int
+        let skinIndex: Int
         /// A held seat whose phone dropped. It is drawn like any other, as on the
         /// web: still theirs to come back to.
         let off: Bool
@@ -84,7 +85,7 @@ final class GameState: ObservableObject {
 
         static func open(at index: Int) -> Seat {
             Seat(index: index, open: true, name: "", colorIndex: 0, carIndex: 0,
-                 modelIndex: 0, off: false, host: false, ready: false)
+                 modelIndex: 0, skinIndex: 0, off: false, host: false, ready: false)
         }
     }
 
@@ -226,8 +227,7 @@ final class GameState: ObservableObject {
         let safeRect: CGRect
         let name: String
         let colorIndex: Int
-        /// Selects the monster cab's model colour. The name chip uses colorIndex.
-        let carIndex: Int
+        let look: CarLook
         let place: Int
         let lap: Int
         let totalLaps: Int
@@ -356,9 +356,9 @@ final class GameState: ObservableObject {
         }
     }
 
-    /// Which car each board row drove, by `ResultsView.Row.id`: the board carries
+    /// The car each board row drove, by `ResultsView.Row.id`: the board carries
     /// no car, so this is the scene's own roster. No entry, no picture.
-    @Published var carIndexes: [String: Int] = [:]
+    @Published var carLooks: [String: CarLook] = [:]
 
     /// The circuit a cup board's "next race" picture shows, nil with none to come.
     @Published var nextTrackId: String?
@@ -423,6 +423,7 @@ extension GameState.Seat {
                   colorIndex: Int(d["colorIndex"] as? Double ?? 0),
                   carIndex: Int(d["carIndex"] as? Double ?? 0),
                   modelIndex: Int(d["modelIndex"] as? Double ?? 0),
+                  skinIndex: Int(d["skinIndex"] as? Double ?? 0),
                   off: d["off"] as? Bool ?? false,
                   host: d["host"] as? Bool ?? false,
                   ready: d["ready"] as? Bool ?? false)
@@ -435,6 +436,7 @@ extension GameState.Seat {
         open
             ? ["open": true]
             : ["open": false, "name": name, "colorIndex": colorIndex, "carIndex": carIndex,
+               "skinIndex": skinIndex,
                // `connected`, NOT `off`. The grid model TAKES a roster row and
                // DERIVES the dimming from it (ttp_ui.h: roster_seats answers
                // `connected`, seat_grid answers `off`) — so sending `off` sends a

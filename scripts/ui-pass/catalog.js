@@ -32,7 +32,7 @@ phone('Join', [
 ]);
 phone('Get ready', [
   ['settings-intro','How to drive','Switch steering modes to see how braking and drifting change.'],
-  ['lobby-host','Choose a car','Pick a car. All four sets of ratings come from the game’s car picker.'],
+  ['lobby-host','Choose a car','Pick a car, a color and a skin. The ratings come from the game’s car picker.'],
   ['lobby-race','Choose a race','Pick a cup or a random run. Tap the stars to see unlocks.'],
   ['lobby-race-waiting','Host waiting','Name the missing driver next to the disabled start button.'],
   ['guest-pick','Guest choosing','Guests pick their car and signal when they’re ready.'],

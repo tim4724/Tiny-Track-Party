@@ -117,8 +117,8 @@ fun ResultsScreen(state: GameState, game: GameCoordinator) {
         onDispose { PitArt.release(PitArt.Kind.FEATURE, PitArt.Kind.CAR, PitArt.Kind.CAR_RIGHT, PitArt.Kind.TROPHY) }
     }
     // The field as it finished: a player who leaves under the board keeps their car on it.
-    val drove = remember(results) { state.carIndexes }
-    fun car(row: GameState.ResultsView.Row) = drove[row.id]?.let { state.carModels.getOrNull(it) }
+    val drove = remember(results) { state.carLooks }
+    fun car(row: GameState.ResultsView.Row) = drove[row.id]
     // What the champion takes home. Only a human does.
     val trophy = results.cupId
         ?.takeIf { id -> state.cups.any { it.id == id } && results.listRows.any { it.medal == 1 && !it.ai } }
@@ -203,7 +203,7 @@ fun ResultsScreen(state: GameState, game: GameCoordinator) {
 @Composable
 private fun Story(
     state: GameState, results: GameState.ResultsView, cup: Boolean,
-    car: (GameState.ResultsView.Row) -> String?,
+    car: (GameState.ResultsView.Row) -> CarLook?,
 ) {
     val sub = results.sub
     // Without the cup's line over it, the column is a little shorter and stands lower.
@@ -262,7 +262,7 @@ private class Slots(rows: Int) {
 /** Beat one, and all of a single race: the finishing order and its times. */
 @Composable
 private fun RaceRows(
-    results: GameState.ResultsView, alpha: () -> Float, car: (GameState.ResultsView.Row) -> String?,
+    results: GameState.ResultsView, alpha: () -> Float, car: (GameState.ResultsView.Row) -> CarLook?,
 ) {
     val rows = if (results.twoPhase) results.raceRows else results.listRows
     val slots = Slots(rows.size)
@@ -299,7 +299,7 @@ private fun RaceRows(
  */
 @Composable
 private fun Standings(
-    results: GameState.ResultsView, tally: () -> Float, car: (GameState.ResultsView.Row) -> String?,
+    results: GameState.ResultsView, tally: () -> Float, car: (GameState.ResultsView.Row) -> CarLook?,
 ) {
     val rows = results.listRows
     val slots = Slots(rows.size)
@@ -354,7 +354,7 @@ private fun Figures(
  */
 @Composable
 private fun BoardRow(
-    row: GameState.ResultsView.Row, rank: Int, car: String?, height: Float, trailWidth: Float,
+    row: GameState.ResultsView.Row, rank: Int, car: CarLook?, height: Float, trailWidth: Float,
     y: () -> Float, modifier: Modifier = Modifier,
     trail: @Composable (ink: Color, cell: (Float, Float) -> Modifier) -> Unit,
 ) {
@@ -419,12 +419,12 @@ private val AWARD_STEPS = listOf(
 )
 
 /** The second step's car drives in from the left: a render of its own, so its number reads right. */
-private fun stepCar(row: GameState.ResultsView.Row, model: String) =
-    if (row.medal == 2) PitArt.carRight(model) else PitArt.car(model)
+private fun stepCar(row: GameState.ResultsView.Row, look: CarLook) =
+    if (row.medal == 2) PitArt.carRight(look) else PitArt.car(look)
 
 @Composable
 private fun Podium(
-    results: GameState.ResultsView, trophy: PitArt.Art?, car: (GameState.ResultsView.Row) -> String?,
+    results: GameState.ResultsView, trophy: PitArt.Art?, car: (GameState.ResultsView.Row) -> CarLook?,
 ) {
     Confetti()
     PitText(Copy.title(results.titleKey, results.cupName).uppercase(), 25.54f, 1000,
@@ -447,7 +447,7 @@ private fun Podium(
 }
 
 @Composable
-private fun PodiumStep(step: Step, row: GameState.ResultsView.Row, car: String?) {
+private fun PodiumStep(step: Step, row: GameState.ResultsView.Row, car: CarLook?) {
     val fill = if (row.ai) Tokens.pit.rowTintBot else Tokens.pit.tint("rowTint", row.colorIndex)
     Box(Modifier.at(step.x, step.y).size(step.w.dp, (STEP_FOOT - step.y).dp)
         .background(fill, RoundedCornerShape(29.8.dp, 29.8.dp, 10.dp, 10.dp)))

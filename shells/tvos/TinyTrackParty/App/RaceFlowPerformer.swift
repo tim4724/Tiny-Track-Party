@@ -298,6 +298,8 @@ struct RaceFlowPerformer {
 
 /// One grid entry as `reset-scene-cars` describes it.
 struct SceneCar {
+    var look: CarLook { CarLook(carIndex: carIndex, paint: colorIndex, skin: skinIndex) }
+
     let id: EngineIdentity
     let colorIndex: Int
     let name: String
@@ -314,16 +316,19 @@ struct SceneCar {
     /// Kept nullable: a player who never picked drives car 0 but is not the same
     /// input as one who picked it.
     let carIndex: Int?
+    /// `CAR_SKINS`; 0 the car's own livery, -1 (a CPU) nothing printed.
+    let skinIndex: Int
     /// False only for the lobby attract field's CPU fill (`ttp/roster.h`).
     let player: Bool
 
     init(id: EngineIdentity, colorIndex: Int, name: String, cell: Bool, carIndex: Int?,
-         player: Bool = true) {
+         skinIndex: Int = 0, player: Bool = true) {
         self.id = id
         self.colorIndex = colorIndex
         self.name = name
         self.cell = cell
         self.carIndex = carIndex
+        self.skinIndex = skinIndex
         self.player = player
     }
 
@@ -334,6 +339,7 @@ struct SceneCar {
         self.name = d["name"] as? String ?? ""
         self.cell = d["cell"] as? Bool ?? false
         self.carIndex = (d["carIndex"] as? Double).map(Int.init)
+        self.skinIndex = Int(d["skinIndex"] as? Double ?? 0)
         self.player = true
     }
 }

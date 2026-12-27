@@ -234,7 +234,7 @@ test('the page dresses the launcher sheet (§2, §4) and keeps inside the safe a
 
   // §4 + §2: the scheme drives the status-bar icons and the name sheet's text,
   // theme-color its surface, and :root's accent-color its Save button — the
-  // player's livery (first seat → red #e6492d), read when editName() is called.
+  // player's livery (first seat → red #ea2a42), read when editName() is called.
   const look = await zoe.evaluate(() => {
     const meta = (n) => document.querySelector(`meta[name="${n}"]`)?.getAttribute('content');
     return { scheme: meta('color-scheme'), surface: meta('theme-color') };
@@ -242,7 +242,7 @@ test('the page dresses the launcher sheet (§2, §4) and keeps inside the safe a
   expect(look.scheme).toBe('light');
   expect(look.surface).toBe('#F3F5FA');
   await expect.poll(() => zoe.evaluate(() => getComputedStyle(document.documentElement).accentColor))
-    .toBe('rgb(230, 73, 45)');
+    .toBe('rgb(234, 42, 66)');
 
   // §5: env(safe-area-inset-*) is the whole source. CDP sets the insets the
   // platform would report.

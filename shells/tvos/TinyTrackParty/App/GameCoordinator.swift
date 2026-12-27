@@ -52,9 +52,9 @@ final class GameCoordinator: ObservableObject {
     var sceneCars: [SceneCar] = [] {
         didSet {
             display.nameTags.setField(sceneCars)
-            let cars = Dictionary(sceneCars.compactMap { car in car.carIndex.map { (car.id.json, $0) } },
+            let cars = Dictionary(sceneCars.map { ($0.id.json, $0.look) },
                                   uniquingKeysWith: { first, _ in first })
-            if cars != state.carIndexes { state.carIndexes = cars }
+            if cars != state.carLooks { state.carLooks = cars }
         }
     }
     /// The claim URL each reconnecting seat's card shows. Composed in C++
@@ -527,6 +527,7 @@ final class GameCoordinator: ObservableObject {
         requireOK(ttp_net_configure(TTP.json([
             "cars": chooserCars(),
             "colors": proto.carColors,
+            "skins": proto.carSkins,
             // Packed maps and cup fields included, and built by nothing: the
             // engine's list, baked beside the track defs.
             "tracks": TTP.arr(ttp_ui_chooser_tracks_json()),

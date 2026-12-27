@@ -14,7 +14,7 @@
         "car-purple",
         "car-pink",
         "car-orange",
-        "car-cyan"
+        "car-lime"
       ]
     },
     {
@@ -132,12 +132,12 @@
       "var": "--car-red",
       "group": "car palette (mirrors CAR_COLORS in shared/protocol.js)",
       "type": "color",
-      "value": "#e6492d",
-      "resolved": "#e6492d",
+      "value": "#ea2a42",
+      "resolved": "#ea2a42",
       "rgba": [
-        230,
-        73,
-        45,
+        234,
+        42,
+        66,
         1
       ]
     },
@@ -146,12 +146,12 @@
       "var": "--car-amber",
       "group": "car palette (mirrors CAR_COLORS in shared/protocol.js)",
       "type": "color",
-      "value": "#f2b134",
-      "resolved": "#f2b134",
+      "value": "#f4bd1c",
+      "resolved": "#f4bd1c",
       "rgba": [
-        242,
-        177,
-        52,
+        244,
+        189,
+        28,
         1
       ]
     },
@@ -160,12 +160,12 @@
       "var": "--car-green",
       "group": "car palette (mirrors CAR_COLORS in shared/protocol.js)",
       "type": "color",
-      "value": "#2bb673",
-      "resolved": "#2bb673",
+      "value": "#35c480",
+      "resolved": "#35c480",
       "rgba": [
-        43,
-        182,
-        115,
+        53,
+        196,
+        128,
         1
       ]
     },
@@ -202,12 +202,12 @@
       "var": "--car-pink",
       "group": "car palette (mirrors CAR_COLORS in shared/protocol.js)",
       "type": "color",
-      "value": "#eb5e9c",
-      "resolved": "#eb5e9c",
+      "value": "#f258b1",
+      "resolved": "#f258b1",
       "rgba": [
-        235,
-        94,
-        156,
+        242,
+        88,
+        177,
         1
       ]
     },
@@ -216,26 +216,26 @@
       "var": "--car-orange",
       "group": "car palette (mirrors CAR_COLORS in shared/protocol.js)",
       "type": "color",
-      "value": "#f2784b",
-      "resolved": "#f2784b",
+      "value": "#f7822a",
+      "resolved": "#f7822a",
       "rgba": [
-        242,
-        120,
-        75,
+        247,
+        130,
+        42,
         1
       ]
     },
     {
-      "name": "car-cyan",
-      "var": "--car-cyan",
+      "name": "car-lime",
+      "var": "--car-lime",
       "group": "car palette (mirrors CAR_COLORS in shared/protocol.js)",
       "type": "color",
-      "value": "#56ccf2",
-      "resolved": "#56ccf2",
+      "value": "#c0f050",
+      "resolved": "#c0f050",
       "rgba": [
-        86,
-        204,
-        242,
+        192,
+        240,
+        80,
         1
       ]
     },
@@ -1527,21 +1527,21 @@
     "tints": {
       "driverFill": [
         [
-          230,
-          73,
-          45,
+          234,
+          42,
+          66,
           1
         ],
         [
-          242,
-          177,
-          52,
+          244,
+          189,
+          28,
           1
         ],
         [
-          43,
-          182,
-          115,
+          53,
+          196,
+          128,
           1
         ],
         [
@@ -1557,41 +1557,41 @@
           1
         ],
         [
-          235,
-          94,
-          156,
+          242,
+          88,
+          177,
           1
         ],
         [
-          242,
-          120,
-          75,
+          247,
+          130,
+          42,
           1
         ],
         [
-          86,
-          204,
-          242,
+          192,
+          240,
+          80,
           1
         ]
       ],
       "rowTint": [
         [
-          245,
-          182,
-          171,
-          1
-        ],
-        [
-          250,
-          224,
-          174,
-          1
-        ],
-        [
+          247,
           170,
-          226,
-          199,
+          179,
+          1
+        ],
+        [
+          251,
+          229,
+          164,
+          1
+        ],
+        [
+          174,
+          231,
+          204,
           1
         ],
         [
@@ -1607,21 +1607,21 @@
           1
         ],
         [
-          247,
-          191,
-          215,
+          250,
+          188,
+          224,
           1
         ],
         [
-          250,
-          201,
-          183,
+          252,
+          205,
+          170,
           1
         ],
         [
-          187,
-          235,
-          250,
+          230,
+          249,
+          185,
           1
         ]
       ],
@@ -1633,21 +1633,21 @@
       ],
       "finishedFace": [
         [
-          250,
-          219,
-          213,
+          251,
+          212,
+          217,
           1
         ],
         [
-          252,
-          239,
-          214,
+          253,
+          242,
+          210,
           1
         ],
         [
-          213,
-          240,
-          227,
+          215,
+          243,
+          230,
           1
         ],
         [
@@ -1663,41 +1663,41 @@
           1
         ],
         [
-          251,
-          223,
-          235,
+          252,
+          222,
+          239,
           1
         ],
         [
-          252,
-          228,
-          219,
+          253,
+          230,
+          212,
           1
         ],
         [
-          221,
-          245,
+          242,
           252,
+          220,
           1
         ]
       ],
       "finishedInk": [
         [
-          185,
+          188,
+          38,
           62,
-          46,
           1
         ],
         [
-          195,
-          143,
-          51,
+          196,
+          153,
+          32,
           1
         ],
         [
-          39,
-          147,
-          100,
+          47,
+          158,
+          110,
           1
         ],
         [
@@ -1713,21 +1713,21 @@
           1
         ],
         [
-          189,
-          79,
-          132,
-          1
-        ],
-        [
           195,
-          99,
-          69,
+          74,
+          149,
           1
         ],
         [
-          73,
-          164,
           199,
+          107,
+          43,
+          1
+        ],
+        [
+          156,
+          192,
+          73,
           1
         ]
       ]

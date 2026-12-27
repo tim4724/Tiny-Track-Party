@@ -5,22 +5,9 @@
 // staging (shells/tvos/scripts/gen-item-icons.mjs). Two CSS custom properties are
 // the recolour seams, with baked fallbacks a plain <img> renders as-is:
 // --icon-accent (the boost chevrons — the biome's boost accent) and
-// --icon-car (the monster cab — the body colour of the car model the player
-// drives, matching the in-race graft; a livery never repaints a car body).
+// --icon-car (the monster cab: the player's CAR_COLORS paint, as in the race).
 import { ITEM_IDS } from '../display/engine/contract.js';
 import { assetUrl } from './assetUrl.js';
-
-// The four car models' painted body tones, parallel to CAR_MODELS
-// (shared/protocol.js). The paint itself lives in the kit GLBs — these are the
-// dominant body tones sampled from the baked thumbnails, and they exist ONLY
-// to tint the monster chip's cab like the model it grafts. Cosmetic: nothing
-// races on them.
-export const CAR_BODY_COLORS = [
-  '#5cbb80', // vehicle-gt · Dash
-  '#dd5533', // vehicle-lemans · Bolt
-  '#6688cc', // vehicle-stock · Carve
-  '#aa77dd'  // vehicle-jeep · Rumble
-];
 
 let icons = null;
 

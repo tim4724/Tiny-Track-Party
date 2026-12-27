@@ -204,6 +204,7 @@ if (params.get('driftboost') === '1') _nativeSim.enableDriftBoost();
 // The livery hex palette (colorIndex → colour) rides the retained room snapshot
 // beside the two chooser payloads, so the phone and display use the same driver colours.
 const colorPalette = CAR_COLORS.slice();
+const skinNames = window.CAR_SKINS.slice();
 if (requestedTrack && !built.has(requestedTrack)) {
   const { DEV_TRACKS } = await import('../shared/devTracks.js');
   if (Object.hasOwn(DEV_TRACKS, requestedTrack)) {
@@ -460,7 +461,7 @@ function refreshLobbyDemo(force = false) {
   if (!force && lobbyDemo.active && lobbyDemo.track === preview && field.length === lobbyDemo.field.length) {
     for (const [i, p] of field.entries()) {
       const prev = lobbyDemo.field[i];
-      if (prev.carIndex !== p.carIndex || prev.colorIndex !== p.colorIndex
+      if (prev.carIndex !== p.carIndex || prev.colorIndex !== p.colorIndex || prev.skinIndex !== p.skinIndex
           || prev.name !== p.name || prev.player !== p.player) {
         lobbyDemo.swapCar(p.id, p);
       }
@@ -742,7 +743,7 @@ const net = new DisplayNet({
   ...(_nativeParty || {}),
   trackCatalog,
   // Slim, display-authoritative chooser content for the retained room snapshot.
-  carChooser, trackChooser, colorPalette,
+  carChooser, trackChooser, colorPalette, skinNames,
   // The couch's stars/lock for the phones' picker — composed AFTER the
   // progression load above, so a returning couch's first snapshot already
   // carries its record.
@@ -1010,7 +1011,7 @@ const RACE_PERFORMERS = {
   'hold-chrome': () => holdRaceChrome(),
   'reset-scene-cars': (e) => {
     for (const c of [...scene.cars.keys()]) scene.removeCar(c);
-    for (const c of e.cars) scene.addCar(c.id, c.colorIndex, c.name, { cell: c.cell, carIndex: c.carIndex });
+    for (const c of e.cars) scene.addCar(c.id, c.colorIndex, c.name, { cell: c.cell, carIndex: c.carIndex, skinIndex: c.skinIndex });
     scene.rebuild();
     // A card rides its scene car, and the cars above are new. A seat reserved
     // through a cup's chained start is still awaiting its rejoin, so put the

@@ -284,6 +284,8 @@ data class SceneCar(
      * input as one who picked it.
      */
     val carIndex: Int?,
+    /** `CAR_SKINS`; 0 the car's own livery, -1 (a CPU) nothing printed. */
+    val skinIndex: Int = 0,
     /** False only for the lobby attract field's CPU fill (`ttp/roster.h`). */
     val player: Boolean = true,
 ) {
@@ -300,6 +302,7 @@ data class SceneCar(
                     cell = d.optBoolean("cell"),
                     carIndex = if (d.has("carIndex") && !d.isNull("carIndex"))
                         d.optInt("carIndex") else null,
+                    skinIndex = d.optInt("skinIndex"),
                 )
             }
         }

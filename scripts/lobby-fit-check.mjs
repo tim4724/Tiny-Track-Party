@@ -56,6 +56,7 @@ for (const [label, w, h] of VIEWPORTS) {
       for (const e of document.querySelectorAll('#lobby *')) {
         const r = e.getBoundingClientRect();
         if (!r.width && !r.height) continue;
+        if (getComputedStyle(e).clipPath === 'inset(50%)') continue;   // spoken only
         const cls = e.className && e.className.baseVal === undefined ? e.className : '';
         // any element wider than its own box: ellipsised labels AND plain
         // overflow (a stat label that has outgrown its grid column shows up

@@ -396,6 +396,7 @@ struct TtpRenderer::TrackBin {
     static constexpr float kDashW = 0.18f;
     std::vector<uint32_t> carColors;
     std::vector<int32_t> carModels; // per slot: TtpRosterCar::carIndex
+    std::vector<int32_t> carPaints, carSkins; // per slot: TtpRosterCar::paint, ::skin
     float carShadowOpacity = 0.0f;  // resolved peak for the stamp and its remap band
     uint32_t pal[8]; // asphalt line dash kerbA kerbB skirt shoulder sand (sRGB)
     uint32_t sandRut = 0xccb894; // what a tyre track multiplies the sand by (theme.road.rut)

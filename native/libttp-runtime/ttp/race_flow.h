@@ -123,6 +123,10 @@ struct CpuSeat {
   Value stats = Value::Null();
 };
 
+// The skin a CPU's car RACES in: none (car_skins.h kSkinBare), so a printed car
+// on the track is a player's. The lobby's wear random ones (demoSeed). A player who never picked wears the car's own (0).
+inline constexpr int CPU_SKIN = -1;
+
 // One grid entry. `carIndex` keeps JS null distinct from 0 (a player who never
 // picked drives car 0 but is not the same input as one who picked it).
 struct FieldEntry {
@@ -130,6 +134,7 @@ struct FieldEntry {
   std::string name;
   int colorIndex = 0;
   OptNum carIndex;
+  int skinIndex = 0;
   Value stats = Value::Null();
   bool ai = false;
 };
@@ -170,6 +175,7 @@ struct SceneCar {
   std::string name;
   bool cell = false;
   OptNum carIndex;
+  int skinIndex = 0;
 };
 
 // ---- an effect ---------------------------------------------------------------
@@ -242,11 +248,16 @@ struct FieldWorld {
   // ...and how much more often its last seat runs wide (CupDef::botMistakes,
   // spread over the seats by ttp::aiSeatMistakes), resolved the same way.
   double botMistakes = 1.0;
-  // Deals the CPU fill a random car and persona each (buildField). Set by the
+  // Deals the CPU fill a random car and persona each, no model twice and none a
+  // player drives while the roster has others (buildField). Set by the
   // live launch to a seed that holds for a whole cup, so a bot keeps its name
   // and car across the series; 0 keeps the fixed colour/table order the bench,
   // the lobby demo and the corpora read.
   double fieldSeed = 0;
+  // Deals the attract field's CPU cars a printed skin each (buildDemoField);
+  // 0 leaves them bare. Set by the live lobby and never by a race, where a
+  // printed car is a player's.
+  double demoSeed = 0;
   std::string aiPrefix = "ai-";
 };
 
@@ -256,6 +267,7 @@ struct Human {
   std::string name;
   int colorIndex = 0;
   OptNum carIndex;
+  int skinIndex = 0;
 };
 
 // CPU seats that top a human roster up to fieldSize. Each gets the lowest free
@@ -286,21 +298,25 @@ BuiltField buildField(const std::vector<Human>& humans, double seed, const Field
 // path a shell actually ships.
 std::vector<Human> benchPlayers(int n, const FieldWorld& w);
 
-// The attract field. Same CPU fill, in LIVERY order, with ids by grid slot
+// The attract field: a full grid of cars, each in a SLOT of its own, with ids by grid slot
 // ("demo-<slot>") and persona by slot so they spread across the whole field;
 // each CPU takes that persona's name so its HUD name matches how it drives.
 // Humans keep their own name but still drive on a persona — no phones steer
 // here — and `player` is what tells their cars from the fill.
 //
-// The ids are by SLOT so a join or a leave keeps them: a full grid holds every
-// livery once, so a joiner takes over the slot of the CPU wearing their livery
-// and the shell re-dresses that car in the running demo instead of restarting
-// it. A field that does change shape (a bot cap) still changes the id set.
+// A player's slot comes from their SEAT, never from what they picked, so a new
+// colour or model re-dresses the car they are already watching instead of
+// moving them into another one. A CPU slot keeps its model and wears its own
+// livery, or the lowest free one while a player has that. The ids are by slot
+// too, so a join or a leave re-dresses cars in the running demo instead of
+// restarting it. A field that does change shape (a bot cap) still changes the
+// id set.
 struct DemoEntry {
   std::string id;
   std::string name;
   int colorIndex = 0;
   OptNum carIndex;
+  int skinIndex = 0;
   Value stats = Value::Null();
   Persona persona;
   bool player = false;

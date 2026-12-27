@@ -47,8 +47,8 @@ const { installThreeRoutes } = require('./lib/three-routes');
 
 const ROOT = path.join(__dirname, '..');
 
-// Roster (parallels CAR_MODELS in public/shared/protocol.js — Dash/Bolt/Carve/Rumble).
-const ROSTER = ['vehicle-gt', 'vehicle-lemans', 'vehicle-stock', 'vehicle-jeep'];
+// The roster.
+const { CAR_MODELS: ROSTER } = require('../public/shared/protocol.js');
 
 function parseArgs(argv) {
   const out = {};

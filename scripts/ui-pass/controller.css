@@ -70,7 +70,7 @@
 .rotation-pic>span{position:absolute;bottom:-6cqw;right:-2cqw;display:grid;place-items:center;width:16cqw;height:16cqw;background:var(--chip);color:var(--chip-ink);font-size:8cqw;border-radius:50%}
 
 /* Set up. Pit Pass repeats the four rating labels so each tile stands
-   alone. Night Rally shares a single vertical key across all four cars. */
+   alone. Night Rally shares a single vertical key across all the cars. */
 .setup{padding:2.6cqh var(--pad) 3.04cqh;display:grid;grid-template-rows:var(--touch) minmax(0,1fr) var(--touch);gap:2.8cqh}
 .phone-head,.drive-top,.phone-foot,.identity,.phone-keys,.hosting,.player-name,.selection-tip,.picked-summary,.track-key,.latency,.result-meta,.result-actions{display:flex;align-items:center}
 .phone-head,.drive-top,.phone-foot{justify-content:space-between;gap:1cqw}

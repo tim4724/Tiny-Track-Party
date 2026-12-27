@@ -338,13 +338,15 @@ private fun InfoKey(modifier: Modifier = Modifier, onClick: () -> Unit) {
 private fun SeatDock(state: GameState) {
     Box(Modifier.at(RAIL, DOCK_Y).size((1920 - RAIL).dp, (1080 - DOCK_Y).dp)
         .background(Tokens.pit.role("dock")))
+    val looks = state.seats.filter { !it.open }.map { state.look(it.modelIndex, it.colorIndex, it.skinIndex) }
+    LaunchedEffect(looks) { PitArt.keepSeats(looks) }
     state.seats.forEachIndexed { i, seat ->
         val left = RAIL + SEAT * i
         if (i > 0) {
             Box(Modifier.at(left, 875.2f).size(2.7.dp, 150.4.dp).background(Tokens.pit.role("dock-rule")))
         }
         if (seat.open) OpenSeat(left + SEAT / 2)
-        else TakenSeat(seat, state.carModels.getOrNull(seat.modelIndex), left + SEAT / 2)
+        else TakenSeat(seat, state.look(seat.modelIndex, seat.colorIndex, seat.skinIndex), left + SEAT / 2)
     }
 }
 
@@ -361,8 +363,8 @@ private fun OpenSeat(middle: Float) {
  * other, as on the web: it is still theirs to come back to.
  */
 @Composable
-private fun TakenSeat(seat: GameState.Seat, model: String?, middle: Float) {
-    model?.let { PitPicture(PitArt.carSeat(it), Modifier.at(middle, 822.8f, 0.5f).size(238.1.dp, 143.dp)) }
+private fun TakenSeat(seat: GameState.Seat, look: CarLook, middle: Float) {
+    PitPicture(PitArt.carSeat(look), Modifier.at(middle, 822.8f, 0.5f).size(238.1.dp, 143.dp))
     val k = LocalDensity.current.density
     val chip = remember(seat.name, seat.colorIndex, k) {
         PitRaster.driverChip(seat.name, seat.colorIndex, 40.3f, padX = 18.5f, padY = 2.8f,

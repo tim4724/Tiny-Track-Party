@@ -288,7 +288,7 @@ TTP_ABI void ttp_display_review_look(const char* name);
  * Off by default. The gallery (/gallery-assets.html) is its only caller. A
  * shell in showcase mode fetches scenery, props and set pieces from
  * ttp_theme_showcase_models / _prop_models / _set_models — one list, whichever
- * biome is named — plus the four kit car GLBs under their own names.
+ * biome is named — plus the kit car GLBs under their own names.
  *
  * ttp_display_gallery_mask chooses which categories are stood on those pads.
  * Bits, in inventory order: cars 1, items 2, scenery 4, props 8, landmarks 16,
@@ -358,7 +358,10 @@ TTP_ABI const char* ttp_display_spot_issue(double x, double z, double lo, double
  * the shell knows, since the sim's cars carry no livery and no display name:
  *
  *   [{"id": <scalar>, "name": "…", "carIndex": <n>, "color": "#rrggbb",
- *     "player": <bool, optional, default true>}, …]
+ *     "paint": <n>, "skin": <n>, "player": <bool, optional, default true>}, …]
+ *
+ * `paint` and `skin` are the seat's colorIndex and skinIndex, handed on as the
+ * race walk gave them (ttp/roster.h has what their absence means).
  *
  * The renderer bakes each car's model and livery into its slot here, so this is
  * what lets every later frame put each car back in ITS slot by identity rather

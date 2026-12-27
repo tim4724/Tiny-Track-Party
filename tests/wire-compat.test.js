@@ -467,7 +467,7 @@ test('wire: the LOBBY_UPDATE the display AUTHORS survives the round trip, field 
     'seats ride in JOIN order (RoomFlow sorts by joinedAt), oldest first');
   for (const p of snap.players) {
     assert.deepEqual(Object.keys(p).sort(),
-      ['carIndex', 'colorIndex', 'connected', 'inRace', 'name', 'peerIndex', 'ready'],
+      ['carIndex', 'colorIndex', 'connected', 'inRace', 'name', 'peerIndex', 'ready', 'skinIndex'],
       `a roster row carries exactly the fields the phone reads: ${JSON.stringify(p)}`);
     assert.equal(typeof p.peerIndex, 'number', 'peerIndex is a NUMBER — syncRoom matches it with ===');
     assert.equal(typeof p.name, 'string');
@@ -493,10 +493,22 @@ test('wire: the LOBBY_UPDATE the display AUTHORS survives the round trip, field 
   assert.equal(afterReady.players.find((p) => p.peerIndex === 2).ready, true,
     'Bo\'s ready flag reached EVERY phone, not just Bo');
   assert.equal(afterReady.players.find((p) => p.peerIndex === 1).ready, false);
+  const ofAda = () => lastLobby(ada).players.find((p) => p.peerIndex === 1);
+  ada.net.send(MSG.SET_CAR, { carIndex: 1, skinIndex: 3 });
+  await H.flush();
+  assert.deepEqual([ofAda().carIndex, ofAda().skinIndex], [1, 3], 'a car pick and its skin are echoed back through the same fields');
   ada.net.send(MSG.SET_CAR, { carIndex: 1 });
   await H.flush();
-  assert.equal(lastLobby(ada).players.find((p) => p.peerIndex === 1).carIndex, 1,
-    'a car pick is echoed back through the same field');
+  assert.equal(ofAda().skinIndex, 0, 'a car sent without a skin wears its own livery');
+
+  // Paint: a colour somebody wears is refused.
+  const bosColor = lastLobby(ada).players.find((p) => p.peerIndex === 2).colorIndex;
+  ada.net.send(MSG.SET_PAINT, { colorIndex: 5 });
+  await H.flush();
+  assert.equal(ofAda().colorIndex, 5, 'a colour is echoed back like the car');
+  ada.net.send(MSG.SET_PAINT, { colorIndex: bosColor });
+  await H.flush();
+  assert.equal(ofAda().colorIndex, 5, 'Bo\'s colour is Bo\'s');
 
   // 3b. THE RANDOM RUN LENGTH, which is the newest field on this message and the
   //     only one whose meaning turns on a NUMBER rather than a string or a flag.
@@ -591,9 +603,10 @@ test('wire: the CHOOSER goes once per phone, ahead of every snapshot that needs 
 
   const [first] = choosersOf(ada);
   assert.ok(first, 'the HELLO was answered with a CHOOSER');
-  assert.deepEqual(Object.keys(first).sort(), ['cars', 'colors', 'rev', 'tracks', 'type']);
+  assert.deepEqual(Object.keys(first).sort(), ['cars', 'colors', 'rev', 'skins', 'tracks', 'type']);
   assert.deepEqual(first.cars, net.carChooser, 'cars cross verbatim');
   assert.deepEqual(first.colors, net.colorPalette, 'the livery palette crosses verbatim');
+  assert.deepEqual(first.skins, net.skinNames, 'the skins cross verbatim');
   assert.deepEqual(first.tracks, net.trackChooser, 'the track chooser crosses verbatim');
   assert.equal(ada.net.chooserRev, first.rev, 'the phone holds the revision it was sent');
   assert.equal(lastLobby(ada).chooserRev, first.rev, 'and the snapshot names that same revision');
@@ -609,6 +622,8 @@ test('wire: the CHOOSER goes once per phone, ahead of every snapshot that needs 
   await H.flush();
   assert.equal(lastLobby(ada).players.find((p) => p.peerIndex === ada.net.peerIndex).name, 'Ada Two');
   assert.equal(choosersOf(ada).length, 1, 'one CHOOSER for the whole session so far');
+  ada.net.send(MSG.SET_CAR, { carIndex: 1 });   // the dropped link gave the seat, and the pick, back
+  await H.flush();
 
   // A LATE JOINER mid-race: the replayed snapshot arrives before the CHOOSER, so
   // it is held, and the first snapshot the page sees comes with cars to pick.
@@ -619,6 +634,8 @@ test('wire: the CHOOSER goes once per phone, ahead of every snapshot that needs 
   assert.equal(choosersOf(cy).length, 1);
   assert.ok(choosersOf(cy)[0].cars.length, 'the late joiner has cars to pick from');
   assert.equal(lastLobby(cy).roomState, ROOM_STATE.PLAYING);
+  assert.deepEqual(lastLobby(cy).players.map((p) => [p.colorIndex, p.carIndex]), [[0, 1], [1, 2]],
+    'Ada drives the car that goes with Cy\'s colour, so Cy starts in the next one');
 
   // The display's catalogue moves mid-room: the next snapshot names a new
   // revision, each phone asks once, and nothing reaches the page in between.

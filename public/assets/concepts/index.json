@@ -3,20 +3,115 @@
  "models": [
   {
    "name": "tk-stock-hatch-muscle",
-   "tris": 1624,
+   "tris": 1528,
    "note": "Toy kit construction, front wheels in the open. Hot hatch in the pony's dress: stripes over bonnet and roof, quad lamps, chrome bumpers; the roof vent gives way to the stripes.",
    "base": "vehicle-stock"
   },
   {
    "name": "tk-jeep-b",
-   "tris": 1644,
+   "tris": 1662,
    "note": "Toy kit construction, front wheels in the open. Hardtop 4x4: a roofed cab with windows all round, roof rails with lamps, a bull bar, the spare on the tail.",
    "base": "vehicle-jeep"
   },
   {
    "name": "tk-muscle-c",
-   "tris": 1712,
+   "tris": 1520,
    "note": "Toy kit construction, front wheels in the open. Pony fastback: a long hood under twin white stripes, a fastback roof with rear louvres, quad lamps, chrome bumpers."
+  },
+  {
+   "name": "tk-gt-roadster",
+   "tris": 1494,
+   "note": "Toy kit construction, front wheels in the open. Open two-seater: a long hood, a low raked screen, two seats, a pair of head fairings running back into a short tail, a chrome filler cap.",
+   "base": "vehicle-gt"
+  },
+  {
+   "name": "tk-lemans-wedge",
+   "tris": 1526,
+   "note": "Toy kit construction, front wheels in the open. Eighties wedge: one flat plane from nose to screen, a low cabin, a slatted engine deck, side intakes and a wide flat wing on two fins.",
+   "base": "vehicle-lemans"
+  },
+  {
+   "name": "tk-hotrod-roadster",
+   "tris": 1802,
+   "note": "Toy kit construction, front wheels in the open. Hot rod roadster: an open tub with one leather bench, the blown V8 bare ahead of a low raked screen, flames down a round deck to a strapped-on chrome fuel drum, fat rear tyres, side pipes.",
+   "base": "vehicle-hotrod"
+  },
+  {
+   "name": "tk-hotrod-coupe",
+   "tris": 1800,
+   "note": "Toy kit construction, front wheels in the open. Hot rod: a chopped five-window coupe on fat rear tyres, a big flame on its sloping turtle deck, the hood off a chrome V8 under a wide blower, a fat pipe out past each rear tyre."
+  },
+  {
+   "name": "tk-jeep-engine",
+   "tris": 1624,
+   "note": "Toy kit construction, front wheels in the open. Fire engine: a square cab-over with a blue beacon, a ladder on the roof, hose drums in the open tail and chrome tread plates."
+  },
+  {
+   "name": "tk-jeep-dumper",
+   "tris": 1654,
+   "note": "Toy kit construction, front wheels in the open. Dump truck: a tall hopper with a rock load and ribbed sides, a half cab under its visor, an amber beacon and a hazard-striped tailgate."
+  },
+  {
+   "name": "tk-supercar",
+   "tris": 1450,
+   "note": "Toy kit construction, front wheels in the open. Mid-engined supercar: a low wedge as wide as its wheels allow, a gold engine in an open bay between two flying buttresses, one light strip across the whole tail over a single wide exhaust, no wing."
+  },
+  {
+   "name": "tk-hatch",
+   "tris": 1593,
+   "note": "Toy kit construction, front wheels in the open. Rally hatchback: a short tall box with a huge spoiler off the roof, its number in the rear window between two upright lamps, red mud flaps, four round lamps on the nose."
+  },
+  {
+   "name": "tk-streamliner",
+   "tris": 1442,
+   "note": "Toy kit construction, front wheels in the open. A round-nosed tub under a dark bubble, two tall fins leaning out over the rear wheels with a tail lamp down the back of each, and between them one big burning nozzle."
+  },
+  {
+   "name": "tk-kart",
+   "tris": 1746,
+   "note": "Toy kit construction, front wheels in the open. Go-kart: a floor tray on bare tubes, side pods and a nose cone, one tall seat with the number across its back, a chrome engine beside it and a gold air filter."
+  },
+  {
+   "name": "tk-formula",
+   "tris": 1536,
+   "note": "Toy kit construction, front wheels in the open. Formula racer: a needle nose between four bare wheels on their wishbones, a tall airbox, a wide two-plane rear wing with white end plates, and one red rain light."
+  },
+  {
+   "name": "tk-gt-real",
+   "tris": 2082,
+   "note": "Dash as a rally coupe: flared arches, a gold-tipped wing on two posts, round lamps either side of a gold 7."
+  },
+  {
+   "name": "tk-lemans-real",
+   "tris": 1973,
+   "note": "Bolt as an endurance racer: a flat nose under two tall fenders, a bubble in the middle, lightning down the flanks, a wing on raked posts."
+  },
+  {
+   "name": "tk-stock-real",
+   "tris": 1838,
+   "note": "Carve as a muscle fastback: a long bonnet under twin white stripes, louvres down the back window, three upright lamps a side, 33 on the doors."
+  },
+  {
+   "name": "tk-jeep-real",
+   "tris": 1690,
+   "note": "Rumble as an open 4x4: a narrow bonnet between flat fenders, an upright screen, a roll cage and a gold star on the spare."
+  },
+  {
+   "name": "tk-buggy-real",
+   "tris": 1614,
+   "note": "Skip as a beach buggy: a short tub under four round fenders, two hoops, a surfboard along the top and the engine hung out at the back.",
+   "base": "vehicle-buggy"
+  },
+  {
+   "name": "tk-hotrod-real",
+   "tris": 1540,
+   "note": "Blaze as a thirties hot rod: a tall narrow coupe with a chopped roof, wheels out in the open, a chrome V8 behind an upright grille, flames off the cowl."
+  },
+  {
+   "name": "tk-rally-real",
+   "tris": 2140,
+   "note": "Grit as an expedition wagon: a tall square 4x4 with black arches, a loaded rack, a ladder and the spare on its tail door.",
+   "base": "vehicle-rally"
   }
  ]
 }

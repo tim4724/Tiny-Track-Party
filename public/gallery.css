@@ -49,6 +49,7 @@ header {
 }
 
 .group { display: flex; align-items: center; gap: 7px; }
+.group[hidden] { display: none; }
 .group__label { font-size: 12px; font-weight: 700; color: var(--muted); }
 .checkbox-label {
   display: inline-flex; align-items: center; gap: 6px;
@@ -228,6 +229,7 @@ body.stage-page {
   height: 100vh; padding-bottom: 0; overflow: hidden;
 }
 body.stage-page > header { position: static; }
+body.stage-page > .stage-note { margin: 0; padding: 6px 20px; font-size: 13px; opacity: 0.8; }
 section.stage {
   position: relative;
   flex: 1 1 auto;

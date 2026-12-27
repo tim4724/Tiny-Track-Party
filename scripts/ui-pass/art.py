@@ -21,10 +21,17 @@ toy_cars.WHEEL_SIDES = 64
 kit = root / 'public/assets/toycar'
 out = root / 'scratch/ui-pass' / ('draft' if draft else 'art')
 out.mkdir(parents=True, exist_ok=True)
-cars = ['vehicle-gt', 'vehicle-lemans', 'vehicle-stock', 'vehicle-jeep']
+cars = list(toy_cars.ROSTER)
 scene = bpy.context.scene
 scene.render.engine = 'CYCLES'
 scene.cycles.samples = 4 if draft else 32
+if sys.platform == 'darwin':   # Metal, so a bake leaves the CPU to the rest of the machine
+    cycles = bpy.context.preferences.addons['cycles'].preferences
+    cycles.compute_device_type = 'METAL'
+    cycles.get_devices()
+    for device in cycles.devices:
+        device.use = device.type == 'METAL'
+    scene.cycles.device = 'GPU'
 scene.cycles.use_denoising = True
 scene.cycles.max_bounces = 4
 scene.cycles.diffuse_bounces = 2
@@ -171,40 +178,187 @@ def car(i):
     camera((0,-5,1.84), (0,0,.42), lens=76)
     render('car'+str(i),920,600)
 
-def grid_car(i, right=False, spin=False):
-    # Light the game mesh with a large, soft key and very little specular.
-    # The runner-up faces inwards, so photograph the other side of the car.
-    reset('f4f9ff',.92)
-    light((-3,-4,6),(0,0,.4),5,320,'fffafa')
-    light((4,2,5),(0,0,.4),5,260,'e4f2ff')
-    body = toy(cars[i],0,0,0,1.8,231 if right else 129,menu_car=True)
-    for obj in body.children_recursive:
-        for slot in obj.material_slots:
-            bsdf = slot.material.node_tree.nodes.get('Principled BSDF')
-            bsdf.inputs['Roughness'].default_value = .86
-            bsdf.inputs['Specular IOR Level'].default_value = .06
-    camera((0,-5,1.64),(0,0,.41),lens=81)
-    if not spin:
-        render('grid-car'+str(i)+('-right' if right else ''),1380,876)
-        return
-    # Match the controller's 125:97 turntable and its 24-frame shared clock.
+SKINS = 4     # car_skins.h's kCarSkins; its -1 is the car with nothing printed on it
+KEY_PAINT = 3  # any player's colour: the masks below are read off its cell
+
+def menu_glb(name):
+    """The menu car as a kit GLB, for car_paint.h to print on."""
+    work = out / 'painted'
+    work.mkdir(exist_ok=True)
+    source = work / (name + '.glb')
+    body, children = toy_cars.build(name, live=False)
+    bpy.ops.object.select_all(action='DESELECT')
+    for child, mesh, at in children:
+        o = bpy.data.objects.new(child, mesh)
+        o.location = at
+        o.parent = body
+        scene.collection.objects.link(o)
+        o.select_set(True)
+    body.select_set(True)
+    bpy.ops.export_scene.gltf(filepath=str(source), use_selection=True,
+                              export_image_format='NONE')
+    toy_cars.kit_material(str(source))
+    reset()
+
+def painted_car(name, skin):
+    """The menu car as car_paint.h prints it, so a picture and the race agree on
+    every shape. Returns its stand and the meshes, the faces in the player's
+    colour as material 1, over a white swatch the page multiplies a colour into."""
     import subprocess
+    work = out / 'painted'
+    done = work / f'{name}.{skin}.glb'
+    subprocess.run([str(root / 'native/build/carpaint_check'), str(work), name,
+                    str(KEY_PAINT), str(skin), str(done)], check=True)
+    before = set(bpy.data.objects)
+    bpy.ops.import_scene.gltf(filepath=str(done))
+    added = [o for o in bpy.data.objects if o not in before]
+    lit = toy_cars.material().copy()
+    bsdf = next(n for n in lit.node_tree.nodes if n.type == 'BSDF_PRINCIPLED')
+    bsdf.inputs['Roughness'].default_value = .86
+    bsdf.inputs['Specular IOR Level'].default_value = .06
+    seen = set()
+    for o in added:
+        if o.type != 'MESH' or o.data.name in seen:
+            continue
+        seen.add(o.data.name)
+        o.data.materials.clear()
+        o.data.materials.append(lit)
+        o.data.materials.append(lit.copy())
+        uv = o.data.uv_layers.active.data
+        for face in o.data.polygons:
+            u, v = uv[face.loop_start].uv
+            face.material_index = int(int(u * 16) == KEY_PAINT * 2 and int((1 - v) * 4) == 1)
+            if face.material_index:
+                for loop in face.loop_indices:
+                    uv[loop].uv = ((9 + uv[loop].uv[0] * 16 % 1) / 16, uv[loop].uv[1] - .5)   # the white, at the same height
+    stand = bpy.data.objects.new(name + '-stand', None)
+    scene.collection.objects.link(stand)
+    for o in added:
+        if not o.parent:
+            o.parent = stand
+    bpy.context.view_layer.update()
+    meshes = [o for o in added if o.type == 'MESH']
+    corners = [o.matrix_world @ Vector(v) for o in meshes for v in o.bound_box]
+    lo, hi = Vector(map(min, zip(*corners))), Vector(map(max, zip(*corners)))
+    pivot = Vector(((hi.x+lo.x)*.5, (hi.y+lo.y)*.5, lo.z))
+    for o in stand.children:
+        o.location -= pivot
+    stand.scale = [1.8 / max(hi.x-lo.x, hi.y-lo.y)] * 3
+    return stand, meshes
+
+# car_paint.h's inks as they lie over white paint: the cell each is drawn from
+# (column, row up), its colour and how much of the paint it hides. The player's
+# own two sit at the ends of KEY_PAINT's cell.
+INKS = {(9, 0): ((1, 1, 1), 1), (5, 1): ((1, .73, .22), 1), (1, 0): ((.17, .17, .2), 1)}
+SHADE, TINT = ((0, 0, 0), .24), ((1, 1, 1), .3)
+
+def ink_faces(meshes):
+    """Leave the skin's prints alone in the picture, each flat in its ink; the
+    rest of the car still hides what is behind it."""
+    def flat(name, ink):
+        m = bpy.data.materials.new(name)
+        m.use_nodes = True
+        nodes, links = m.node_tree.nodes, m.node_tree.links
+        nodes.clear()
+        end, hole = nodes.new('ShaderNodeOutputMaterial'), nodes.new('ShaderNodeHoldout')
+        if not ink:
+            links.new(hole.outputs[0], end.inputs[0])
+            return m
+        glow, mix = nodes.new('ShaderNodeEmission'), nodes.new('ShaderNodeMixShader')
+        glow.inputs['Color'].default_value = (*ink[0], 1)
+        mix.inputs[0].default_value = ink[1]
+        links.new(hole.outputs[0], mix.inputs[1])
+        links.new(glow.outputs[0], mix.inputs[2])
+        links.new(mix.outputs[0], end.inputs[0])
+        return m
+    slots = [None, *INKS.values(), SHADE, TINT]
+    made = [flat('ink' + str(i), ink) for i, ink in enumerate(slots)]
+    for mesh in {o.data for o in meshes}:
+        uv = mesh.uv_layers.active.data
+        which = []
+        for face in mesh.polygons:
+            painted = face.material_index == 1    # painted_car has moved these to the white
+            corners = [uv[loop].uv for loop in face.loop_indices]
+            u, v = corners[0][0] * 16, sum(c[1] for c in corners) / len(corners) * 4
+            if u % 1 > .44:
+                which.append(0)
+            elif painted:
+                which.append(slots.index(SHADE if v % 1 < .5 else TINT))
+            else:
+                which.append(slots.index(INKS[int(u), int(v)]))
+        mesh.materials.clear()
+        for m in made:
+            mesh.materials.append(m)
+        mesh.polygons.foreach_set('material_index', which)
+
+def car_layers(i):
+    """One car's pictures as public/shared/carArt.js puts them together: `body`
+    (nothing printed) and `own` (its own livery), both in white paint, a mask of
+    where the player's colour goes on each (`bare` and `0`), and per other skin
+    its inks. Each as the still, the still from the other side (-right) and the
+    24-frame turntable (.strip)."""
+    import subprocess
+    name = cars[i]
     samples = scene.cycles.samples
-    scene.cycles.samples = min(16, samples)
-    # Encode only once, after packing. Six columns keep both dimensions
-    # below 4096 pixels at 625 x 485 per frame (see carThumbs.js).
     scene.render.image_settings.file_format = 'PNG'
-    files = []
-    for frame in range(24):
-        body.rotation_euler.z = radians(129+frame*15)
-        name = f'{cars[i]}-{frame:02}'
-        render(name,625,485)
-        files.append(str(out/(name+'.png')))
+    views = [('', 129), ('-right', 231)]
+    menu_glb(name)
+    for skin in range(-1, SKINS):
+        # Light the menu car with a large, soft key and very little specular.
+        reset('f4f9ff',.92)
+        light((-3,-4,6),(0,0,.4),5,320,'fffafa')
+        light((4,2,5),(0,0,.4),5,260,'e4f2ff')
+        stand, meshes = painted_car(name, skin)
+        camera((0,-5,1.64),(0,0,.41),lens=81)
+        passes = [('body' if skin < 0 else 'own', False)] if skin < 1 else []
+        for layer, mask in passes + [('bare' if skin < 0 else str(skin), True)]:
+            inks = skin > 0
+            if inks:
+                ink_faces(meshes)
+            elif mask:
+                for mesh in {o.data for o in meshes}:
+                    for slot, value in enumerate((0, 1)):
+                        m = bpy.data.materials.new('mask')
+                        m.use_nodes = True
+                        shader = m.node_tree.nodes.get('Principled BSDF')
+                        shader.inputs['Base Color'].default_value = (0, 0, 0, 1)
+                        shader.inputs['Specular IOR Level'].default_value = 0
+                        shader.inputs['Emission Color'].default_value = (1, 1, 1, 1)
+                        shader.inputs['Emission Strength'].default_value = value
+                        mesh.materials[slot] = m
+            scene.view_settings.view_transform = 'Raw' if mask else 'Khronos PBR Neutral'
+            scene.cycles.use_denoising = not mask
+            scene.cycles.max_bounces = 0 if mask else 4
+            scene.cycles.samples = 16 if mask else samples
+            files = []
+            for suffix, yaw in views:
+                stand.rotation_euler.z = radians(yaw)
+                files.append(([f'{name}{suffix}.{layer}'], f'{name}{suffix}.{layer}'))
+                render(files[-1][1], 1380, 876)
+            # The picker's 125:97 window. Six columns keep both sheet dimensions
+            # below 4096 pixels at 625 x 485 a frame (carThumbs.js).
+            scene.cycles.samples = min(16, samples)
+            frames = []
+            for frame in range(24):
+                stand.rotation_euler.z = radians(129+frame*15)
+                frames.append(f'{name}-{frame:02}.{layer}')
+                render(frames[-1], 625, 485)
+            files.append((frames, f'{name}.strip.{layer}'))
+            for parts, target in files:
+                sheet = ['-tile', '6x4', '-geometry', '+0+0', '-background', 'none'] if len(parts) > 1 else []
+                png = str(out / (target + '.sheet.png'))
+                subprocess.run(['magick', *(['montage'] if sheet else []), *[str(out/(f+'.png')) for f in parts],
+                                *sheet, png], check=True)
+                # A mask ships as white with the coverage for its alpha.
+                shape = ['-alpha', 'off', '-channel', 'R', '-separate', '+channel', '-level', '1%,99%', '-write', 'mpr:a', '-fill', 'white',
+                         '-colorize', '100', 'mpr:a', '-compose', 'CopyOpacity', '-composite'] if mask and not inks else []
+                lossy = ['-define', 'webp:alpha-quality=80'] if mask else []
+                subprocess.run(['magick', png, *shape, '-quality', '75' if inks else '92', *lossy, str(out / (target + '.webp'))], check=True)
     scene.cycles.samples = samples
+    scene.cycles.max_bounces = 4
+    scene.cycles.use_denoising = True
+    scene.view_settings.view_transform = 'Khronos PBR Neutral'
     scene.render.image_settings.file_format = 'WEBP'
-    subprocess.run(['magick','montage',*files,'-tile','6x4','-geometry','+0+0',
-                    '-background','none','-quality','92',
-                    str(out/(cars[i]+'.strip.webp'))],check=True)
 
 def launcher():
     # Keep these low-angle portraits outside public/. Only the composed
@@ -738,11 +892,9 @@ def rostrum():
 
 jobs = {'day': lambda:poster(False), 'night':lambda:poster(True), 'boulevard':lambda:poster(True,True), 'trophy':trophy, 'rostrum':rostrum}
 jobs['launcher'] = launcher
-for n in range(4):
+for n in range(len(cars)):
     jobs['car'+str(n)] = lambda i=n: car(i)
-    jobs['spin'+str(n)] = lambda i=n: grid_car(i,spin=True)
-    jobs['grid-car'+str(n)] = lambda i=n: grid_car(i)
-    jobs['grid-car'+str(n)+'-right'] = lambda i=n: grid_car(i,True)
+    jobs['layers'+str(n)] = lambda i=n: car_layers(i)
 for n, (cup, tracks) in enumerate(track_scenes.CUPS.items()):
     jobs['cup'+str(n)] = lambda i=n: island(i)
     jobs['platform'+str(n)] = lambda i=n,c=cup: platform(i,c)
@@ -751,7 +903,7 @@ for n, (cup, tracks) in enumerate(track_scenes.CUPS.items()):
 if 'cars' in names:
     names.remove('cars')
     for i in range(len(cars)):
-        names.extend([f'grid-car{i}', f'grid-car{i}-right', f'spin{i}'])
+        names.append(f'layers{i}')
 if 'tracks' in names:
     names.remove('tracks')
     names.extend('track-'+t for tracks in track_scenes.CUPS.values() for t in tracks)

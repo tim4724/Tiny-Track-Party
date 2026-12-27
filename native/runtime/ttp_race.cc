@@ -59,6 +59,10 @@ bool g_autopilotPlayers = false;
 // fill's cars and personas are dealt from it (FieldWorld::fieldSeed), so a
 // cup's later races re-deal the same field rather than renaming the bots.
 std::map<int, double> g_fieldSeed;
+// Per room, what its attract field's skins are dealt from: the shuffle bag's
+// seed as the lobby first found it. Kept, because the bag's moves on with the
+// draws and the cars on screen must not change skins with it.
+std::map<int, double> g_demoSeed;
 
 // ---- scratch buffers ---------------------------------------------------------
 // One per string-returning export rather than one shared: a shell reads the
@@ -118,6 +122,7 @@ std::vector<race::Human> humansOfEntries(const std::vector<rtui::RosterEntry>& e
     h.name = e.name;
     h.colorIndex = static_cast<int>(e.colorIndex);
     h.carIndex = e.carIndex;
+    h.skinIndex = static_cast<int>(e.skinIndex);
     out.push_back(std::move(h));
   }
   return out;
@@ -197,6 +202,7 @@ Value fieldVal(const race::FieldEntry& f) {
   v.set("name", Value::Str(f.name));
   v.set("colorIndex", Value::Num(f.colorIndex));
   v.set("carIndex", valOf(f.carIndex));
+  v.set("skinIndex", Value::Num(f.skinIndex));
   v.set("stats", f.stats);
   v.set("ai", Value::Bool(f.ai));
   return v;
@@ -221,6 +227,7 @@ Value demoVal(const race::DemoEntry& d) {
   v.set("name", Value::Str(d.name));
   v.set("colorIndex", Value::Num(d.colorIndex));
   v.set("carIndex", valOf(d.carIndex));
+  v.set("skinIndex", Value::Num(d.skinIndex));
   v.set("stats", d.stats);
   v.set("persona", personaVal(d.persona));
   v.set("player", Value::Bool(d.player));
@@ -233,6 +240,7 @@ Value carVal(const race::SceneCar& c) {
   v.set("name", Value::Str(c.name));
   v.set("cell", Value::Bool(c.cell));
   v.set("carIndex", valOf(c.carIndex));
+  v.set("skinIndex", Value::Num(c.skinIndex));
   return v;
 }
 template <typename T, typename F>
@@ -702,9 +710,15 @@ const char* ttp_race_effect_ops_json(void) {
 
 const char* ttp_race_demo_live_json(int roomHandle, const char* trackId,
                                     const char* botCapJson) {
-  const std::vector<race::DemoEntry> field =
-      race::buildDemoField(humansOfEntries(ttp_live_roster_players(roomHandle, false)),
-                           worldWithCap(botCapJson));
+  race::FieldWorld world = worldWithCap(botCapJson);
+  if (!g_demoSeed.count(roomHandle)) {
+    const double seed = json::num_field(ttp_room_bag_value(roomHandle), "seed");
+    if (seed != 0) g_demoSeed[roomHandle] = seed;
+  }
+  const auto dealt = g_demoSeed.find(roomHandle);
+  if (dealt != g_demoSeed.end()) world.demoSeed = dealt->second;
+  const std::vector<race::DemoEntry> field = race::buildDemoField(
+      humansOfEntries(ttp_live_roster_players(roomHandle, false)), world);
   Value v = Value::Obj();
   v.set("field", arrOf(field, demoVal));
   v.set("sig", Value::Str(race::demoSig(field, trackId ? trackId : "")));

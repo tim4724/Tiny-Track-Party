@@ -65,7 +65,9 @@ var MSG = {
   RETURN_TO_LOBBY: 'return_to_lobby', // "New game" — host only: abort the race back to the lobby
   PAUSE_GAME: 'pause_game',     // request a pause (any player, mid-countdown/race)
   RESUME_GAME: 'resume_game',   // request resume from the pause overlay
-  SET_CAR: 'set_car',           // {carIndex} — chosen car model in lobby (livery is auto-assigned)
+  SET_CAR: 'set_car',           // {carIndex, skinIndex?} — chosen car model in lobby, and which of that car's skins it wears (0, its own livery, when absent or unknown)
+  SET_PAINT: 'set_paint',       // {colorIndex} — chosen colour, locked as the car is; one another seat holds is refused (the default
+                                //   one is auto-assigned on join)
   SET_READY: 'set_ready',       // {ready} — non-host readiness toggle; gates the host's "Start race" button (START_GAME)
   SELECT_MODE: 'select_mode',   // {mode:'track'|'cup'|'random'|'tour', trackId?, cupId?, randomRaces?} — host's lobby pick: exact track (single race), a cup (4-race Grand Prix), random (a run of drawn tracks: randomRaces=0 endless, else that many races then a podium, default 4), or tour (the World Tour: one drawn track per cup, raced in cup order). EVERY accepted random/tour message deals a fresh draw, identical to the current pick or not — re-tapping the same tile re-rolls. 'track' remains part of the wire protocol. The phone picker shows cups and random modes.
   SERIES_NEXT: 'series_next',   // host only, during a series intermission — start the next race now (the display also auto-advances)
@@ -75,7 +77,7 @@ var MSG = {
 
   // Display -> all controllers: the retained room snapshot (relay set_state)
   LOBBY_UPDATE: 'lobby_update', // THE room snapshot. { roomState, hostPeerIndex, paused, soundOn, mode, cupId, trackId, randomRaces,
-                                //   players:[{peerIndex,name,colorIndex,carIndex,connected,ready,inRace}],
+                                //   players:[{peerIndex,name,colorIndex,carIndex,skinIndex,connected,ready,inRace}],
                                 //   standings:{over,total,hostPeerIndex,order:[…],series?,settled?}|null (playing/results;
                                 //   composed and RETAINED in C++ behind the room handle, so every shell puts the same board out).
                                 //   `settled` appears ONLY as true, and only on a cup's FINAL board, once the TV's podium reveal
@@ -95,9 +97,10 @@ var MSG = {
                                 //   on change, replayed to each (re)joiner right after `joined`. Car images load by id from the web host.
 
   // Display -> specific controller (transient — not room state)
-  CHOOSER: 'chooser',           // {rev, cars:[{id,name,stats}], colors:['#…'], tracks:[{id,name,cup,cupName,cupDifficulty,svg}]} — the
+  CHOOSER: 'chooser',           // {rev, cars:[{id,name,stats}], colors:['#…'], skins:[['…']], tracks:[{id,name,cup,cupName,cupDifficulty,svg}]} — the
                                 //   picker content, static while the display runs, so it goes once per phone (the HELLO answer)
-                                //   instead of in every snapshot. rev is a digest of the three keys; the snapshot's chooserRev names it.
+                                //   instead of in every snapshot. rev is a digest of its keys; the snapshot's chooserRev names it.
+                                //   `skins` runs parallel to `cars`. A display without it takes no SET_PAINT, so the phone offers no paint.
   ITEM: 'item',                 // {item} — lights the controller's ITEM button; sent on change + once on (re)connect (held-item is per-owner, so it stays OFF the shared room snapshot)
   PONG: 'pong',
 
@@ -278,47 +281,73 @@ var STEER = {
   DRIFT_START: 0
 };
 
-// Car livery palette, indexed by the dense color slot RoomFlow.lowestFreeSlot
-// hands out. Both sides resolve a player's colorIndex to the same hex.
+// Car livery palette, indexed by colorIndex: the slot RoomFlow.lowestFreeSlot
+// hands out on join, or the one the player picked (SET_PAINT). One seat a
+// colour. Both sides resolve a player's colorIndex to the same hex; the car's
+// own ramp in it is PAINTS in scripts/gen-colormap.mjs, in this order.
 var CAR_COLORS = [
-  '#e6492d', // red
-  '#f2b134', // amber
-  '#2bb673', // green
+  '#ea2a42', // red
+  '#f4bd1c', // amber
+  '#35c480', // green
   '#2d9cdb', // blue
   '#9b51e0', // purple
-  '#eb5e9c', // pink
-  '#f2784b', // orange
-  '#56ccf2'  // cyan
+  '#f258b1', // pink
+  '#f7822a', // orange
+  '#c0f050'  // lime
 ];
 
 // Car models (public/assets/toycar/, built by scripts/toy_cars.py in the Toy
 // Car Kit's construction), indexed by carIndex. The player picks one in
-// the lobby (SET_CAR); the display renders that model and tints it with the
-// player's CAR_COLORS livery. Car choice and colour are independent — two
-// players may drive the same model in different colours. CAR_MODELS / CAR_NAMES
+// the lobby (SET_CAR); the display renders that model painted in the player's
+// CAR_COLORS livery. Car choice and colour are independent — two players may
+// drive the same model in different colours. CAR_MODELS / CAR_NAMES
 // are parallel arrays (one source of truth shared by renderer + picker).
 var CAR_MODELS = [
-  'vehicle-gt', 'vehicle-lemans', 'vehicle-stock', 'vehicle-jeep'
+  'vehicle-gt', 'vehicle-lemans', 'vehicle-stock', 'vehicle-rally',
+  'vehicle-vintage', 'vehicle-buggy', 'vehicle-hotrod', 'vehicle-jeep'
 ];
 var CAR_NAMES = [
-  'Dash', 'Bolt', 'Carve', 'Rumble'
+  'Dash', 'Bolt', 'Carve', 'Rumble',
+  'Ace', 'Skip', 'Blaze', 'Grit'
+];
+// Each car's skins, parallel to CAR_MODELS and indexed by skinIndex; 0 is its own
+// livery. The shapes are ttp/car_skins.h's, in this order.
+var CAR_SKINS = [
+  ['Original', 'Stripes', 'Falcon', 'Finish'],
+  ['Original', 'Shark', 'Voltage', 'Comet'],
+  ['Original', 'Tiger', 'Koi', 'Splinter'],
+  ['Original', 'Blizzard', 'Compass', 'Chevron'],
+  ['Original', 'Aviator', 'Bumblebee', 'Spades'],
+  ['Original', 'Big Wave', 'Aloha', 'Sundown'],
+  ['Original', 'Inferno', 'Lava', 'Eight Ball'],
+  ['Original', 'Camo', 'Zebra', 'Dino']
 ];
 // Per-model handling stats, parallel to CAR_MODELS. The native engine reads a
 // resolved stats object per car; these are the source of truth the display feeds
 // in. accel/vmax/turn are MULTIPLIERS on the engine's benchmark; `mass` is
 // relative (only the ratio matters when two cars collide); halfLen/halfWid are
 // the collision footprint half-extents in WORLD units, measured from the
-// meshes (every car 0.875 long, 0.55-0.57 over the wheels).
+// meshes (every car 0.88-0.93 long, 0.55-0.57 over the wheels).
 //
-// The roster is ONE BALANCED CAR plus three specialists, each with ONE deep hole
-// (Bolt turn, Carve vmax, Rumble accel). Weight is not a fourth lever: it is
-// DERIVED from accel (carMass below) — the weakest launch is the heaviest car —
-// so Rumble's contact strength is the flip side of its launch hole, never a
-// separate number to tune. Short of Rumble's hole, the accel ORDER — and so the
-// weight order — follows the bodies: Bolt's Le Mans prototype launches
-// quickest and weighs least, then Dash's GT coupe, Carve's boxier stock car, and
-// Rumble's jeep. The picker shows the Accel and Weight rows, so keep that
-// ladder.
+// The roster is FOUR CORNERS and then FOUR BLENDS, a row of the picker each: the
+// corners are the free cars, the blends the extra ones. The corners are one balanced car
+// (Dash) and three specialists, each with ONE deep hole (Bolt turn, Carve vmax,
+// Rumble accel). Each blend sits between two corners in every stat, so it has no
+// deep hole and is never the roster's extreme in a row: a new car goes inside
+// the corners, never past them. Skip alone leaves its pair, in accel: an open
+// buggy has to be light, and its vmax and turn pay for the launch.
+//
+// Weight is not a fourth lever: it is DERIVED from accel (carMass below) — the
+// weakest launch is the heaviest car — so Rumble's contact strength is the flip
+// side of its launch hole, never a separate number to tune. The accel ORDER —
+// and so the weight order — follows the bodies, light to heavy: Bolt's
+// prototype, Skip's buggy, Ace's vintage racer, Dash's GT coupe, Carve's stock
+// car, Blaze's V8 hot rod, Grit's jeep, Rumble's expedition 4x4. The picker shows the
+// Accel and Weight rows, so keep that ladder.
+//
+// The picker's pips are scaled to the roster (carPicker.js statDomain), so a
+// blend too close to a corner's best costs that corner a pip. No two cars may
+// show the same four ratings.
 //
 // Hole depth is priced by how often the stat bills, measured flat-out
 // (probe_cli --nobrake) because humans drive flat-out:
@@ -338,16 +367,24 @@ var CAR_NAMES = [
 //     mass. Steepen the slope rather than giving one car its own mass.
 //   - the balanced car sits slightly ABOVE baseline: the specialists' packages
 //     all net positive, so an exactly-1.0 car finishes last.
+//   - a blend at the exact midpoint of its corners comes out FASTER than their
+//     average (a deep hole costs more than two shallow ones): price it a touch
+//     under.
 // After ANY edit here — or to the engine's base TURN_RATE / STEER_SCRUB, which
 // set how much of a lap turn bills — re-run `npm run probe:cars` and judge the
 // --nobrake variant of both modes: Bolt should win the flowing tracks solo,
-// Carve the twisty ones, Dash the technical middle and never be worst.
+// Carve the twisty ones, Dash the technical middle and never be worst. A blend
+// should be neither first nor last over the whole catalogue.
 function carMass(accel) { return Math.round((1 + 6 * (1 - accel)) * 100) / 100; }
 var CAR_STATS = [
   { accel: 1.01, vmax: 1.01, turn: 1.04, halfLen: 0.44, halfWid: 0.28 }, // Dash (GT coupe) — the balanced pick: no hole, never punished, never the best
   { accel: 1.03, vmax: 1.06, turn: 0.90, halfLen: 0.44, halfWid: 0.28 }, // Bolt (Le Mans prototype) — the fastest: top-speed king, BAD TURN (washes wide in tight corners) and light enough to shove
   { accel: 0.98, vmax: 0.97, turn: 1.24, halfLen: 0.44, halfWid: 0.28 }, // Carve (stock car) — corner king: rails bends, never washes out, BAD VMAX — tops out early on every straight; its taller body launches a touch soft
-  { accel: 0.93, vmax: 1.00, turn: 1.08, halfLen: 0.44, halfWid: 0.28 }  // Rumble (jeep) — the heavy roller: BAD ACCEL (slow launch, slow recovery), heaviest by far — wins every shove
+  { accel: 0.93, vmax: 1.00, turn: 1.08, halfLen: 0.44, halfWid: 0.28 }, // Rumble (expedition 4x4) — the heavy roller: BAD ACCEL (slow launch, slow recovery), heaviest by far — wins every shove
+  { accel: 1.015, vmax: 1.033, turn: 0.97, halfLen: 0.44, halfWid: 0.28 }, // Ace (vintage grand prix car) — Bolt with some of Dash's manners: quick on the straights, still wide in a tight bend
+  { accel: 1.018, vmax: 0.985, turn: 1.11, halfLen: 0.44, halfWid: 0.28 }, // Skip (buggy) — Dash leaning to Carve, on an open frame: nimble, light, quick off the line, short of top speed
+  { accel: 0.955, vmax: 1.008, turn: 1.05, halfLen: 0.44, halfWid: 0.28 }, // Blaze (hot rod) — Dash with Rumble's weight: an all-rounder that is soft off the line and hard to push aside
+  { accel: 0.952, vmax: 0.984, turn: 1.15, halfLen: 0.44, halfWid: 0.28 }  // Grit (jeep) — Carve with most of Rumble's weight: holds its line and its ground, short of top speed
 ].map(function (c) { c.mass = carMass(c.accel); return c; });
 
 // Resolve a carIndex to its stats (wraps the array; null/garbage → the Dash
@@ -363,7 +400,7 @@ if (typeof module !== 'undefined' && module.exports) {
     MSG, FASTLANE_TYPES, ROOM_STATE,
     RELAY_URL, STUN_URL,
     MAX_PLAYERS, FIELD_SIZE, TOTAL_LAPS, COUNTDOWN_SECONDS, SCHEMATIC_EPS, STEER, LIVENESS, RANDOM_RACES,
-    CAR_COLORS, CAR_MODELS, CAR_NAMES,
+    CAR_COLORS, CAR_MODELS, CAR_NAMES, CAR_SKINS,
     CAR_STATS, carStats
   };
 }

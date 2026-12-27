@@ -491,7 +491,7 @@ private struct TakenSeat: View {
 
     var body: some View {
         ZStack(alignment: .top) {
-            CarThumbnail(modelIndex: seat.modelIndex)
+            CarThumbnail(look: CarLook(carIndex: seat.modelIndex, paint: seat.colorIndex, skin: seat.skinIndex))
                 .frame(width: 238.1, height: 143)
                 .offset(y: 1.8)
             PitText(seat.name, size: 40.3, weight: 1000, tracking: -1.61, line: 1.22,

@@ -44,6 +44,7 @@
 
 #include "ttp/ai_driver.h"         // aiSkillForTier — the CPU skill a cup launches with
 #include "ttp/blobstore.h"
+#include "ttp/car_skins.h"
 #include <cmath>
 #include <cstdio>
 #include <cstring>
@@ -195,6 +196,7 @@ std::vector<ui::RosterEntry> rosterEntriesOf(const Value& arr) {
     e.name = json::str_field(p, "name");
     e.colorIndex = json::num_field(p, "colorIndex");
     e.carIndex = json::opt_num<ui::OptNum>(p.find("carIndex"));
+    e.skinIndex = json::num_field(p, "skinIndex");
     e.connected = json::truthy(p.find("connected"));
     e.ready = json::truthy(p.find("ready"));
     out.push_back(std::move(e));
@@ -3630,6 +3632,7 @@ struct ShellTwin {
       fields.emplace_back("name", Value::Str(ns::seat_name(plan.seat)));
       fields.emplace_back("colorIndex", Value::Num(plan.seat.colorIndex));
       fields.emplace_back("carIndex", Value::Num(plan.seat.carIndex));
+      fields.emplace_back("skinIndex", Value::Num(0));
       fields.emplace_back("ready", Value::Bool(plan.seat.ready));
       flow->addPlayer(p, fields);
     }
@@ -3915,11 +3918,32 @@ void netWalksMatchMultiCallPath() {
       if (ns::set_car_decision(ready, ns::RoomState::LOBBY, false, &idx,
                                static_cast<double>(protocol::CAR_MODELS.size()))) {
         twin.flow->setField(PeerId::Num(2), "carIndex", Value::Num(1));
+        twin.flow->setField(PeerId::Num(2), "skinIndex", Value::Num(0));
         twin.expected.push(bareEffect("announce"));
       }
     }
     sameEffects(w, twin, "set_car/accept");
     sameRooms(walkRoom, twin, "set_car/accept");
+
+    // The skin comes with its car; one that car has not got is its own livery.
+    // SET_PAINT: seat 1 holds colour 0, and nonsense is silent.
+    const auto dress = [&](const char* m, std::vector<std::pair<const char*, double>> stored, const char* what) {
+      Value got = walkPeerMsg(2, m, 0, 2450);
+      twin.reset();
+      twin.seen(2, 2450);
+      for (const auto& [key, value] : stored) twin.flow->setField(PeerId::Num(2), key, Value::Num(value));
+      if (!stored.empty()) twin.expected.push(bareEffect("announce"));
+      sameEffects(got, twin, what);
+      sameRooms(walkRoom, twin, what);
+    };
+    dress("{\"type\":\"set_car\",\"carIndex\":5,\"skinIndex\":3}", {{"carIndex", 5}, {"skinIndex", 3}}, "set_car/skin");
+    dress("{\"type\":\"set_car\",\"carIndex\":5,\"skinIndex\":99}", {{"carIndex", 5}, {"skinIndex", 0}}, "set_car/no such skin");
+    dress("{\"type\":\"set_car\",\"carIndex\":99,\"skinIndex\":1}", {}, "set_car/no such car");
+    dress("{\"type\":\"set_car\",\"carIndex\":1}", {{"carIndex", 1}, {"skinIndex", 0}}, "set_car/back");
+    dress("{\"type\":\"set_paint\",\"colorIndex\":6}", {{"colorIndex", 6}}, "set_paint/free");
+    dress("{\"type\":\"set_paint\",\"colorIndex\":0}", {}, "set_paint/taken");
+    dress("{\"type\":\"set_paint\",\"colorIndex\":\"1\"}", {}, "set_paint/nonsense");
+    dress("{\"type\":\"set_paint\",\"colorIndex\":1}", {{"colorIndex", 1}}, "set_paint/back");
 
     Value r = walkPeerMsg(2, "{\"type\":\"set_ready\",\"ready\":true}", 0, 2500);
     twin.reset();
@@ -3935,6 +3959,12 @@ void netWalksMatchMultiCallPath() {
     twin.seen(2, 2600);
     sameEffects(locked, twin, "set_car/ready-locked");
     sameRooms(walkRoom, twin, "set_car/ready-locked");
+    // ...its paint with it...
+    Value painted = walkPeerMsg(2, "{\"type\":\"set_paint\",\"colorIndex\":5}", 0, 2650);
+    twin.reset();
+    twin.seen(2, 2650);
+    sameEffects(painted, twin, "set_paint/ready-locked");
+    sameRooms(walkRoom, twin, "set_paint/ready-locked");
     // ...and a redundant ready toggle is suppressed (no republish).
     Value again = walkPeerMsg(2, "{\"type\":\"set_ready\",\"ready\":true}", 0, 2700);
     twin.reset();
@@ -5712,7 +5742,9 @@ void raceLiveWalks() {
 
   // ---- the lobby attract demo -------------------------------------------------
   {
-    const std::vector<race::DemoEntry> want = race::buildDemoField(humansOf(false), W);
+    race::FieldWorld lobby = W;
+    lobby.demoSeed = json::num_field(ttp_room_bag_value(room), "seed");
+    const std::vector<race::DemoEntry> want = race::buildDemoField(humansOf(false), lobby);
     const Value got = parseOrNull(ttp_race_demo_live_json(room, "tidepool", nullptr), "demo");
     check(at(got, "field").arr.size() == want.size(),
           "demo_live seats the whole attract grid, dropped seats included");
@@ -5725,6 +5757,54 @@ void raceLiveWalks() {
                 want[i].persona.name &&
             json::truthy(at(got, "field").arr[i], "player") == want[i].player;
     check(ids, "…with the demo ids, the by-grid-index personas and the player marks the rule assigns");
+    // A player KEEPS their car: whatever they pick, it is the slot they sit in
+    // that is re-dressed, and beside it at most the CPU cars whose livery came
+    // or went. Every livery is on the grid once throughout.
+    {
+      race::FieldWorld fw = W;
+      fw.demoSeed = 5;
+      const auto grid = [&](int color, int car) {
+        race::Human a, b;
+        a.peerIndex = race::Id::Num(1); a.name = "Ann"; a.colorIndex = color; a.carIndex = race::OptNum::Of(car);
+        b.peerIndex = race::Id::Num(3); b.name = "Bo"; b.colorIndex = 6; b.carIndex = race::OptNum::Of(6);
+        return race::buildDemoField({ a, b }, fw);
+      };
+      bool stays = true, once = true, models = true, prints = true;
+      const auto first = grid(0, 0);
+      for (int color = 0; color < fw.colorCount; color++) {
+        if (color == 6) continue;
+        const auto f = grid(color, 3);
+        std::vector<int> worn;
+        for (size_t i = 0; i < f.size(); i++) {
+          stays = stays && f[i].player == (i == 0 || i == 2);
+          once = once && std::find(worn.begin(), worn.end(), f[i].colorIndex) == worn.end();
+          worn.push_back(f[i].colorIndex);
+          if (f[i].player) continue;
+          models = models && f[i].carIndex.v == first[i].carIndex.v && f[i].skinIndex == first[i].skinIndex;
+          prints = prints && f[i].skinIndex >= 1 && f[i].skinIndex < ttp::rt::kCarSkins;
+        }
+        stays = stays && f[0].name == "Ann" && f[0].colorIndex == color && f[2].name == "Bo";
+      }
+      check(stays, "demo: a new colour keeps the player in the car they had");
+      check(once, "demo: …and no two cars share a livery for it");
+      check(models, "demo: …and no CPU car changes model or skin over it");
+      check(prints, "demo: a seeded lobby's CPU cars all wear a printed skin");
+      fw.demoSeed = 6;
+      bool other = false;
+      const auto f = grid(0, 0);
+      for (size_t i = 0; i < f.size(); i++) other = other || f[i].skinIndex != first[i].skinIndex;
+      check(other, "demo: another seed deals other skins");
+      // Off the live room: the skins hold while the bag they were dealt from
+      // is drawn on.
+      const int r = ttp_room_create("{}");
+      ttp_net_init_pick(r, nullptr, 1, 424242);
+      const std::string sig = json::str_field(parseOrNull(ttp_race_demo_live_json(r, "tidepool", nullptr), "demo skins"), "sig");
+      for (int i = 0; i < 40; i++) ttp_live_bag_draw(r);
+      check(sig.find(":s") != std::string::npos &&
+                json::str_field(parseOrNull(ttp_race_demo_live_json(r, "tidepool", nullptr), "demo skins 2"), "sig") == sig,
+            "demo_live: a room's lobby cars keep their skins as the bag moves on");
+      ttp_room_dispose(r);
+    }
     // tidepool is a Beach Cup track: the demo drives at the skill a race
     // there hands its CPU fill (the launch case asserts the same tier).
     const Value* skill = got.find("skill");

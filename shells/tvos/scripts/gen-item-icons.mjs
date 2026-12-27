@@ -6,7 +6,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 
 import { ITEM_IDS } from '../../../public/display/engine/contract.js';
 import { loadBiomes } from '../../../public/shared/biomes.js';
-import { CAR_BODY_COLORS } from '../../../public/shared/itemIcons.js';
+import protocol from '../../../public/shared/protocol.js';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const ITEMS = path.resolve(HERE, '../../../public/assets/items');
@@ -48,7 +48,7 @@ export async function stageItemIcons(catalog) {
     } else if (key === 'monster') {
       const token = /var\(--icon-car,\s*#[\da-f]{6}\)/gi;
       if (!svg.match(token)) throw new Error('monster.svg needs --icon-car');
-      CAR_BODY_COLORS.forEach((color, i) => image(`item-monster-${i}`, svg.replace(token, color)));
+      protocol.CAR_COLORS.forEach((color, i) => image(`item-monster-${i}`, svg.replace(token, color)));
     } else {
       image(`item-${key}`, svg);
     }

@@ -91,8 +91,10 @@ class GameCoordinator(
         set(value) {
             field = value
             display.nameTags?.setField(value)
-            state.carIndexes = value.associate { it.id.json to (it.carIndex ?: 0) }
+            state.carLooks = value.associate { it.id.json to lookOf(it) }
         }
+
+    private fun lookOf(car: SceneCar) = state.look(car.carIndex, car.colorIndex, car.skinIndex)
 
     /** The claim URL each reconnecting seat's card shows. Composed in C++. */
     private val reconnectUrls = HashMap<EngineId, String>()
@@ -471,6 +473,7 @@ class GameCoordinator(
             Ttp.ttp_net_configure(TtpJson.arg(JSONObject()
                 .put("cars", chooserCars())
                 .put("colors", JSONArray(proto.carColors))
+                .put("skins", proto.carSkins)
                 // The track list, packed maps and cup fields included, is the
                 // engine's: baked beside the track defs, so nothing is built here.
                 .put("tracks", TtpJson.arr(Ttp.ttp_ui_chooser_tracks_json()))
@@ -862,6 +865,7 @@ class GameCoordinator(
                 .put("name", TtpJson.optStr(row, "name") ?: "")
                 .put("colorIndex", row.optInt("colorIndex", seat - 1))
                 .put("carIndex", row.optInt("carIndex", seat - 1))
+                .put("skinIndex", row.optInt("skinIndex"))
                 .put("ready", seat > 1) // Match the guests' Ready badges in the tour lobby.
                 .toString()))
         }
@@ -1247,7 +1251,7 @@ class GameCoordinator(
                 rect = rect,
                 name = car.name,
                 colorIndex = car.colorIndex,
-                carIndex = car.carIndex ?: 0,
+                look = lookOf(car),
                 live = live,
                 finished = finished,
                 finishTime = slot?.finishTime,
@@ -1587,6 +1591,7 @@ class GameCoordinator(
                 cell = false,
                 carIndex = if (p.has("carIndex") && !p.isNull("carIndex"))
                     p.optInt("carIndex") else null,
+                skinIndex = p.optInt("skinIndex"),
                 player = p.optBoolean("player", true),
             )
         }
@@ -1735,6 +1740,8 @@ class GameCoordinator(
             name = it.name,
             carIndex = it.carIndex ?: 0,
             color = proto.carColors.getOrElse(it.colorIndex) { "" },
+            paint = it.colorIndex,
+            skin = it.skinIndex,
             model = proto.carModels.getOrElse(it.carIndex ?: 0) { proto.carModels[0] },
             player = it.player,
         )
@@ -1795,7 +1802,7 @@ class GameCoordinator(
     private fun buildScene(track: String, roster: List<RosterSlot>, screen: GameState.Screen) {
         // Decoded while the build runs, so the three-player panel cuts in with its cars.
         for (car in sceneCars) if (car.cell) {
-            proto.carModels.getOrNull(car.carIndex ?: 0)?.let { PitArt.bitmap(PitArt.carRow(it)) }
+            PitArt.bitmap(PitArt.carRow(lookOf(car)))
         }
         sceneBuildOk = display.build(track, roster, assets)
         if (!sceneBuildOk) return

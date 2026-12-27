@@ -26,7 +26,7 @@ enum StagedImage {
 
     private static let root = Bundle.main.resourceURL?.appendingPathComponent("assets")
 
-    /// `pit-pass/vehicle-racer.webp` and friends. Nil when the file is not in the
+    /// `pit-pass/tracks/tidepool.webp` and friends. Nil when the file is not in the
     /// bundle, which the callers draw as an empty slot rather than as a
     /// broken-image box.
     ///
@@ -46,14 +46,19 @@ enum StagedImage {
     static func uiImage(_ relativePath: String, maxPixels: CGFloat) -> UIImage? {
         let key = "\(relativePath)@\(Int(maxPixels))"
         if let hit = cache.withLock({ $0[key] }) { return hit }
+        guard let ready = decode(relativePath, maxPixels: maxPixels) else { return nil }
+        cache.withLock { $0[key] = ready }
+        return ready
+    }
+
+    /// The same picture, kept by nobody.
+    static func decode(_ relativePath: String, maxPixels: CGFloat) -> UIImage? {
         guard let root else { return nil }
         guard let data = try? Data(contentsOf: root.appendingPathComponent(relativePath),
                                    options: .mappedIfSafe),
               let image = UIImage(data: data) else { return nil }
         // Decoded HERE in both arms, so asking early is how a caller prewarms.
-        let ready = downsampled(image, maxPixels) ?? image.preparingForDisplay() ?? image
-        cache.withLock { $0[key] = ready }
-        return ready
+        return downsampled(image, maxPixels) ?? image.preparingForDisplay() ?? image
     }
 
     /// Scale to fit `maxPixels` on the long edge, preserving aspect and alpha.

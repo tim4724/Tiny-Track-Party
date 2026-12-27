@@ -286,7 +286,7 @@ A fitted k-gon and an outline-mask arm were built and not chosen
 (`CarShadowTuning`'s header says why).
 
 **The AABB cannot do this job, which is the whole reason the footprint exists.**
-All four roster cars are built to nearly the same bounding box and are
+All the roster cars are built to nearly the same bounding box and are
 origin-centred, so a shape sized off the bounding box is the SAME shape for
 every one of them. Only the outline inside the box differs.
 
@@ -357,6 +357,11 @@ only near exact; `vpresent` and `voverlay` sit past all of it and read bytes.
 - **A baked vertex's colour is the atlas's own bytes** (`ttp/kit_colors.h`),
   sampled the way the GPU samples them; the merged bake decodes them to
   multiply the light and encodes the product once.
+- **A player's paint and skin are baked into their car's GLB bytes**
+  (`ttp/car_paint.h`) before gltfio reads them: no shader term, no draw and no
+  asset per colour. It finds the paint by atlas swatch, so a new car needs only
+  the kit's swatches. Its three skins are drawn for it alone (`ttp/car_skins.h`),
+  and a CPU car wears the bare one.
 - **Blends, fog and the deck's compositing happen in gamma space**, as they
   did when the grade was per fragment; the frame map (2026-10-17) has the
   paused-frame comparison that priced the receivers' penumbra mix at the

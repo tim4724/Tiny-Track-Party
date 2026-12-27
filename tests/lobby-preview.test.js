@@ -164,7 +164,7 @@ test('every shell asks C++ whether a preview track move waits, and stamps its bu
   const swift = shell('shells/tvos/TinyTrackParty/App/GameCoordinator+Lobby.swift');
   assert.match(swift, /ttp_race_preview_wait_ms\(now, demoMoveAskedMs, sceneBuiltMs\)/);
   assert.match(shell('shells/tvos/TinyTrackParty/App/GameCoordinator+Race.swift'),
-    /ItemIcon\.prewarm\(accent: accent, carCount: proto\.carModels\.count\)\s*\n(\s*\/\/.*\n)*\s*sceneBuiltMs = CACurrentMediaTime\(\) \* 1000/);
+    /ItemIcon\.prewarm\(accent: accent, paints: Set\(sceneCars\.map\(\\\.colorIndex\)\)\)\s*\n(\s*\/\/.*\n)*\s*sceneBuiltMs = CACurrentMediaTime\(\) \* 1000/);
 });
 
 // ---- the harness must not photograph a screen the game cannot produce -----

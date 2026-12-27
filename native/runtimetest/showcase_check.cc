@@ -9,7 +9,7 @@
 //
 //   1. COMPLETENESS. Seven pads (a neutral kit pad, then one per biome). Every
 //      scenery, prop and set model in the union has a spot, and so does every
-//      landmark kind, every clutter kind, the four cars, the four named items
+//      landmark kind, every clutter kind, every roster car, the four named items
 //      and the one shipping rocket. A biome added to theme.cc joins on the
 //      same commit.
 //   2. SLOT ORDER DOES NOT DEPEND ON THE MASK OR THE NAMED BIOME. The shell
@@ -33,6 +33,7 @@
 #include <vector>
 
 #include "generated/track_defs.h"
+#include "ttp/protocol.h"
 #include "ttp/showcase.h"
 #include "ttp/theme.h"
 
@@ -133,13 +134,13 @@ void testCompleteness() {
     check(spotForModel(show, rt::GAL_CH_SET, show.set.models, m),
           "catalogue set model " + m + " has a spot");
   }
-  const char* cars[] = { "vehicle-gt", "vehicle-lemans", "vehicle-stock", "vehicle-jeep" };
   const char* named[] = { "item-box", "item-banana", "item-cone", "vehicle-monster-truck" };
-  check(show.galleryCars.size() == 4, "four kit cars");
+  check(show.galleryCars == protocol::CAR_MODELS, "the kit cars are the roster");
+  for (size_t i = 0; i < show.galleryCars.size(); i++) {
+    check(spotsOf(show, rt::GAL_CH_CAR, (uint32_t) i) == 1, show.galleryCars[i] + " stands once");
+  }
   check(show.galleryNamed.size() == 4, "four named items");
   for (int i = 0; i < 4; i++) {
-    check(show.galleryCars[(size_t) i] == cars[i], std::string("car ") + cars[i]);
-    check(spotsOf(show, rt::GAL_CH_CAR, (uint32_t) i) == 1, std::string(cars[i]) + " stands once");
     check(show.galleryNamed[(size_t) i] == named[i], std::string("item ") + named[i]);
     check(spotsOf(show, rt::GAL_CH_NAMED, (uint32_t) i) == 1, std::string(named[i]) + " stands once");
   }

@@ -71,7 +71,7 @@ test('the web fetches the shared files and inlines them', () => {
   assert.match(stage, /loadItemIcons/, 'Stage.js no longer uses the shared loader');
   // Inlining is what lets the two CSS custom properties reach inside.
   assert.match(stage, /--icon-accent/, 'the biome accent no longer reaches the chips');
-  assert.match(stage, /--icon-car/, 'the car body tone no longer reaches the monster chip');
+  assert.match(shell('public/display/display.css'), /--icon-car:\s*var\(--c\)/, 'the player\'s colour no longer reaches the monster chip');
 });
 
 // ---- the tvOS half --------------------------------------------------------
@@ -79,8 +79,7 @@ test('the web fetches the shared files and inlines them', () => {
 test('tvOS compiles just the required colour variants from the shared SVGs', async (t) => {
   const { stageItemIcons } = await import('../shells/tvos/scripts/gen-item-icons.mjs');
   const { loadBiomes } = await import('../public/shared/biomes.js');
-  const { CAR_BODY_COLORS } = await import('../public/shared/itemIcons.js');
-  const { CAR_MODELS } = require('../public/shared/protocol.js');
+  const { CAR_COLORS } = require('../public/shared/protocol.js');
   const biomes = await loadBiomes();
   const catalog = mkdtempSync(path.join(tmpdir(), 'ttp-items-'));
   t.after(() => rmSync(catalog, { recursive: true, force: true }));
@@ -104,8 +103,7 @@ test('tvOS compiles just the required colour variants from the shared SVGs', asy
   const svg = (key) => read(`public/assets/items/${key}.svg`).replace(/<!--[\s\S]*?-->/g, '');
   check('item-banana', svg('banana'));
   check('item-rocket', svg('rocket'));
-  assert.equal(CAR_BODY_COLORS.length, CAR_MODELS.length);
-  CAR_BODY_COLORS.forEach((color, i) => {
+  CAR_COLORS.forEach((color, i) => {
     check('item-monster-' + i, svg('monster').replace(/var\(--icon-car[^)]*\)/g, color));
   });
 
@@ -121,22 +119,6 @@ test('tvOS compiles just the required colour variants from the shared SVGs', asy
   assert.deepEqual(readdirSync(items).sort(), expected.sort());
   assert.match(read('shells/tvos/scripts/stage-assets.sh'), /node "\$HERE\/gen-item-icons\.mjs"/);
   assert.doesNotMatch(swift, /\.svg|renderingMode\(\.template\)/);
-});
-
-test('the Android monster cab colours match the shared car models', async () => {
-  const { CAR_BODY_COLORS } = await import('../public/shared/itemIcons.js');
-  const jsColors = CAR_BODY_COLORS.map((hex) => hex.slice(1).toLowerCase());
-
-  const kotlin = shell(
-    'shells/androidtv/app/src/main/kotlin/games/paperballoon/tinytrack/ItemIcon.kt');
-  if (kotlin !== null) {
-    const decl = kotlin.slice(kotlin.indexOf('CAR_BODY_COLORS'));
-    const open = decl.indexOf('intArrayOf(');
-    const kotlinColors = [...decl.slice(open, decl.indexOf(')', open)).matchAll(/0x([0-9a-fA-F]{6})/g)]
-      .map((m) => m[1].toLowerCase());
-    assert.deepEqual(kotlinColors, jsColors,
-      'the Kotlin body-tone table drifted from shared/itemIcons.js');
-  }
 });
 
 // ---- the slot -------------------------------------------------------------

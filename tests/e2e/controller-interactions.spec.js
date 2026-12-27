@@ -33,9 +33,9 @@ test('the turntable stops behind the race and resumes on return to the car picke
   await page.clock.pauseAt(start + 60000);
   await phone(page);
   await snapshot(page);
-  const spin = page.locator('.car-opt--mine .carthumb__spin');
-  await expect(spin).toHaveCSS('background-image', /\.strip\.webp/);
-  const position = () => spin.evaluate(el => el.style.backgroundPosition);
+  const spin = page.locator('.car-panel .carthumb__spin');
+  await expect(spin).toHaveAttribute('data-frame', /\d/);
+  const position = () => spin.evaluate(el => el.dataset.frame);
   await page.clock.runFor(250);
   const angle = await position();
   await snapshot(page, { paused: true });

@@ -1242,9 +1242,13 @@ void TtpRenderer::applyRoster(TrackBin& out, const std::vector<TtpRosterCar>& ro
     const size_t n = roster.size();
     out.carColors.resize(n);
     out.carModels.resize(n);
+    out.carPaints.resize(n);
+    out.carSkins.resize(n);
     for (size_t i = 0; i < n; i++) {
         out.carColors[i] = roster[i].colorABGR;
         out.carModels[i] = roster[i].carIndex;
+        out.carPaints[i] = roster[i].paint;
+        out.carSkins[i] = roster[i].skin;
     }
 }
 
