@@ -584,8 +584,12 @@ class GameCoordinator(
 
     // -- screens -------------------------------------------------------------
 
+    /** The picked cup's music, or with no pick the picture's, so that picking the
+     *  cup already on screen leaves the song alone. */
     private fun syncLobbyAudio(fadeOut: Boolean = false) {
-        if (!Scenarios.active) audio.lobby(trackId.takeIf { !suspended && state.screen == GameState.Screen.LOBBY }, fadeOut)
+        if (Scenarios.active) return
+        val id = if (TtpJson.optStr(net.pick, "trackId") != null) trackId else previewTrackId
+        audio.lobby(id.takeIf { !suspended && state.screen == GameState.Screen.LOBBY }, fadeOut)
     }
 
     fun show(screen: GameState.Screen) {
@@ -1042,7 +1046,7 @@ class GameCoordinator(
             syncLobbyAudio()
             refreshLobby()
         }
-        net.onRenderLobbyPick = { refreshCupSlot() }
+        net.onRenderLobbyPick = { refreshCupSlot(); syncLobbyAudio() }
 
         // What PartyNet needs FROM the game, as closures rather than a back
         // reference, so the transport half stays unable to reach the race half.
@@ -1350,7 +1354,7 @@ class GameCoordinator(
         val id = TtpJson.optStr(next, "trackId")
         if (id == null) return
         if (TtpJson.optStr(net.pick, "trackId") != null) showPreview(id, previewIndex)
-        else { setTrack(id); refreshLobby() }
+        else { setTrack(id); syncLobbyAudio(); refreshLobby() }
     }
 
     /** Move the lobby picture along a picked card. The launch track stays. */

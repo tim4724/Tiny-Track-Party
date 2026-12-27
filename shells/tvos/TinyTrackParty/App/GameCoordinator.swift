@@ -562,9 +562,12 @@ final class GameCoordinator: ObservableObject {
 
     // MARK: - Screens
 
+    /// The picked cup's music, or with no pick the picture's, so that picking
+    /// the cup already on screen leaves the song alone.
     func syncLobbyAudio() {
         guard Scenarios.requested == nil else { return }
-        audio.lobby(track: !suspended && state.screen == .lobby ? trackId : nil)
+        let id = pick["trackId"] is String ? trackId : previewTrackId
+        audio.lobby(track: !suspended && state.screen == .lobby ? id : nil)
     }
 
     func show(_ screen: GameState.Screen) {

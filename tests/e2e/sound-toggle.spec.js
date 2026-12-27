@@ -54,6 +54,57 @@ test('the host\'s Sound row and the TV\'s mute button flip one state', async ({ 
   await expect(page.locator('#mute-btn')).toHaveAttribute('aria-pressed', 'false');
 });
 
+test('with no pick, the lobby\'s music follows the picture to another cup', async ({ page, browser }) => {
+  const { TRACK_MUSIC } = await import('../../public/display/audio/musicCatalogue.js');
+  const { CUPS } = await import('../../public/shared/tracks.js');
+  const cupOf = (id) => CUPS.find(c => c.tracks.includes(id));
+  await page.addInitScript(() => {
+    const connect = AudioContext.prototype.createMediaElementSource;
+    window.songsPlayed = [];
+    AudioContext.prototype.createMediaElementSource = function (el) {
+      el.addEventListener('playing', () => window.songsPlayed.push(el.src));
+      return connect.call(this, el);
+    };
+  });
+  const code = await openDisplay(page);
+  const songCup = async () => {
+    const src = await page.evaluate(() => window.songsPlayed.at(-1) || '');
+    const track = Object.keys(TRACK_MUSIC).find(id =>
+      src.includes(TRACK_MUSIC[id].file.split('/').pop().replace('.mp3', '')));
+    return track && cupOf(track).id;
+  };
+  const pictureLeaves = async (cup) => {
+    await page.waitForFunction((tracks) => !tracks.includes(window.__scene.track.id), cup.tracks);
+    return cupOf(await page.evaluate(() => window.__scene.track.id)).id;
+  };
+  const beach = cupOf('cove');
+
+  await expect.poll(songCup, { timeout: 20000 }).toBe('beach');
+  // The empty lobby's tour counts frame time, and may first stay in the cup.
+  await page.evaluate((tracks) => {
+    for (let i = 0; i < 40000 && tracks.includes(window.__track.id); i++) window.__scene.onFrame(0.05);
+  }, beach.tracks);
+  const toured = await pictureLeaves(beach);
+  await expect.poll(songCup, { timeout: 20000 }).toBe(toured);
+
+  // A World Tour's picture leaves the cup its music is from. When the last
+  // phone goes, the pick goes with it and the music joins the picture.
+  const host = await joinController(browser, code, 'Host');
+  await page.waitForFunction(() => window.__net.pick?.trackId);   // the phone's own first pick
+  await host.evaluate(() => window.__net.send('select_mode', { mode: 'tour' }));
+  await page.waitForFunction(() => window.__net.pick?.mode === 'tour');
+  await expect.poll(songCup, { timeout: 20000 }).toBe('beach');
+  await page.waitForFunction((tracks) => tracks.includes(window.__scene.track.id), beach.tracks);
+  await page.evaluate(() => {   // one lap driven: the picture steps to race 2
+    const demo = window.__lobbyDemo;
+    demo.leaderLap = () => { delete demo.leaderLap; return 2; };
+  });
+  const left = await pictureLeaves(beach);
+  await host.context().close();
+  await page.waitForFunction(() => !window.__net.pick?.trackId);
+  await expect.poll(songCup, { timeout: 20000 }).toBe(left);
+});
+
 test('lobby streams another circuit and releases it at the start', async ({ page, browser }) => {
   const { startRace, waitForRacing, finishHumans, inResults } = require('./helpers');
   await page.addInitScript(() => {

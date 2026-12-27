@@ -61,7 +61,6 @@ let popstateNavigating = false; // this show() IS a popstate retreat — don't p
 function show(name) {
   const prev = currentScreen;
   currentScreen = name;
-  if (name === 'lobby' && prev !== name) lobbyTrack = net.pick?.trackId || selectedTrackId;
   syncLobbyMusic();
   for (const k of Object.keys(screens)) screens[k].classList.toggle('hidden', k !== name);
   el('mute-btn').classList.toggle('hidden', name === 'welcome');  // title board stays clean
@@ -487,7 +486,7 @@ function rotatePreview(dt) {
   if (step && Number.isFinite(step.index)) previewIndex = step.index;
   if (!step || !step.trackId) return;
   if (net.pick && net.pick.trackId) showPreview(step.trackId, previewIndex);
-  else { selectTrack(step.trackId); renderPick(); }
+  else { selectTrack(step.trackId); syncLobbyMusic(); renderPick(); }
 }
 
 // ---- audio ----
@@ -514,7 +513,9 @@ if (scene.biomeOverride) audioDecide.biome(scene.biomeOverride);   // ?biome=: t
 const sfx = (cmds) => audio.apply(cmds);
 
 const lobbyCups = ui.catalogue().cups;
-let lobbyTrack, lobbyPlayer;
+let lobbyPlayer;
+// The picked cup's music, or with no pick the picture's, so that picking the
+// cup already on screen leaves the song alone.
 function syncLobbyMusic() {
   if (isPreview || solo) return;
   if (currentScreen !== 'lobby' || !audio.ready || document.hidden) {
@@ -523,7 +524,8 @@ function syncLobbyMusic() {
     return;
   }
   lobbyPlayer ??= lobbyMusic(audio.ctx, audio.master);
-  lobbyPlayer.select(lobbyCups.find(c => c.tracks.includes(lobbyTrack)), lobbyTrack);
+  const id = net.pick?.trackId || previewTrackId;
+  lobbyPlayer.select(lobbyCups.find(c => c.tracks.includes(id)), id);
 }
 document.addEventListener('visibilitychange', syncLobbyMusic);
 
@@ -761,13 +763,11 @@ const net = new DisplayNet({
     // Remember every confirmed pick's resolved circuit: it is what the NEXT
     // party's lobby attracts on before anyone joins.
     if (id && built.has(id)) { try { localStorage.setItem(LAST_TRACK_KEY, id); } catch (_) {} }
-    lobbyTrack = id;
-    syncLobbyMusic();
-    selectTrack(id); renderPick();
+    selectTrack(id); syncLobbyMusic(); renderPick();
   },
   // The last phone left the lobby: the pick is already cleared, so this
-  // redraw drops the cup card.
-  onRenderLobbyPick: () => renderPick(),
+  // redraw drops the cup card, and the music goes back to the picture's cup.
+  onRenderLobbyPick: () => { renderPick(); syncLobbyMusic(); },
   onRoomReady: ({ roomCode, joinUrl }) => {
     // The room code rides along in the join URL's path; the ticket shows one
     // URL line with the trailing code highlighted in the accent colour.

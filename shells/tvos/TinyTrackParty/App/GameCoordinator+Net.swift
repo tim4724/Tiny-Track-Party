@@ -130,7 +130,10 @@ extension GameCoordinator {
             self?.syncLobbyAudio()
             self?.refreshLobby()
         }
-        net.onRenderLobbyPick = { [weak self] in self?.refreshCupSlot() }
+        net.onRenderLobbyPick = { [weak self] in
+            self?.refreshCupSlot()
+            self?.syncLobbyAudio()
+        }
 
         // What PartyNet needs FROM the game, as closures rather than a back
         // reference, so the transport half stays unable to reach the race half.

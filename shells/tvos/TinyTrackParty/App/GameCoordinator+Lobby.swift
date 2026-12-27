@@ -29,6 +29,7 @@ extension GameCoordinator {
             showPreview(id, index: previewIndex)
         } else {
             setTrack(id)
+            syncLobbyAudio()
             refreshLobby()
         }
     }
