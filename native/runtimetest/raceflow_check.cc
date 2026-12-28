@@ -58,11 +58,13 @@
 #include <cstdio>
 #include <cstdlib>
 #include <fstream>
+#include <set>
 #include <string>
 #include <vector>
 
 #include "corpus_diff.h"
 #include "ttp/canonical.h"
+#include "ttp/car_skins.h"
 #include "ttp/json_read.h"
 #include "ttp/race_flow.h"
 
@@ -866,6 +868,41 @@ void checkDealtCars() {
   }
 }
 
+// The two CPU models each get their own draw, even with the race seed fixed.
+void checkDealtSkins() {
+  race::FieldWorld w;
+  w.fieldSize = w.carCount = w.colorCount = 3;
+  race::Human player;
+  player.peerIndex = race::Id::Num(1);
+  player.carIndex = race::OptNum::Of(0);
+  player.skinIndex = 2;
+  std::set<int> choices, raceSkins, lobbySkins;
+  for (int i = 0; i < rt::kCarSkins; i++) choices.insert(i);
+  bool keptPick = true, varied = false;
+  for (int seed = 0; seed <= 32; seed++) {
+    w.fieldSeed = w.demoSeed = seed;
+    std::set<int> grid;
+    for (const auto& car : race::buildField({player}, 1, w).field) {
+      if (car.ai) {
+        grid.insert(car.skinIndex);
+        if (car.carIndex.v == 1) raceSkins.insert(car.skinIndex);
+      } else if (car.skinIndex != player.skinIndex) keptPick = false;
+    }
+    for (const auto& car : race::buildDemoField({player}, w)) {
+      if (car.player) keptPick = keptPick && car.skinIndex == player.skinIndex;
+      else if (car.carIndex.v == 1) lobbySkins.insert(car.skinIndex);
+    }
+    if (grid.size() > 1) varied = true;
+  }
+  const auto expect = [](bool ok, const char* what) {
+    report("dealt skins", corpus::diff_val(Value::Bool(true), Value::Bool(ok), what));
+  };
+  expect(raceSkins == choices, "a racing CPU can wear every skin including Original");
+  expect(lobbySkins == choices, "a lobby CPU can wear every skin including Original");
+  expect(varied, "CPU seats can draw different skins on the same grid");
+  expect(keptPick, "player keeps their pick");
+}
+
 }  // namespace
 
 int main(int argc, char** argv) {
@@ -879,6 +916,7 @@ int main(int argc, char** argv) {
   Shell shell;
   checkPrepareNext();
   checkDealtCars();
+  checkDealtSkins();
 
   while (std::getline(f, line)) {
     if (line.empty()) continue;

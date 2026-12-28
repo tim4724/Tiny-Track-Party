@@ -448,7 +448,7 @@ export function runDisplayScenario(opts, ctx) {
 
   // The lobby demo's shape (buildDemoField): the roster and the CPU fill by grid
   // slot, EVERY entry driven by the persona at its slot (the fill carries that
-  // persona's name and a printed skin, fixed here so a shot repeats), what
+  // persona's name and a skin, fixed here so a shot repeats), what
   // flow.demoLive answers off a live room. There is no walk to call for it: demoLive needs a room handle, and no
   // scenario here has one.
   function demoGrid(slots) {

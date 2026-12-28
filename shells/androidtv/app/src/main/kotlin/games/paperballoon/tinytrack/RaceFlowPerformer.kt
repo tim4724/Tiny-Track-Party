@@ -284,7 +284,7 @@ data class SceneCar(
      * input as one who picked it.
      */
     val carIndex: Int?,
-    /** `CAR_SKINS`; 0 the car's own livery, -1 (a CPU) nothing printed. */
+    /** `CAR_SKINS` uses 0 for the car's own livery and -1 for bare paint. */
     val skinIndex: Int = 0,
     /** False only for the lobby attract field's CPU fill (`ttp/roster.h`). */
     val player: Boolean = true,

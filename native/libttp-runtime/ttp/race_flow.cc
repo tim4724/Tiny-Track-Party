@@ -5,7 +5,7 @@
 #include <utility>
 
 #include "ttp/ai_driver.h"  // aiSeatMistakes — the field's spread
-#include "ttp/car_skins.h"  // kCarSkins — the lobby's random skins
+#include "ttp/car_skins.h"
 #include "ttp/jsmath.h"   // js_max — Math.max's ±0 ordering, not std::max's
 #include "ttp/jsonnum.h"  // js_number_to_string — Number::toString, not printf
 #include "ttp/util.h"     // Mulberry32 — the field deal
@@ -116,12 +116,17 @@ Effect mk(Op op) {
 
 // JS `x >>> 0` on a double: ToUint32. Spelled out rather than cast, because a
 // plain (uint32_t) cast on a non-finite or out-of-range double is UB in C++ and
-// JS defines the whole domain. The bot seed is the only place it is reached.
+// JS defines the whole domain.
 double toUint32(double x) {
   if (!std::isfinite(x)) return 0;
   double m = std::fmod(std::trunc(x), 4294967296.0);
   if (m < 0) m += 4294967296.0;
   return m;
+}
+
+// Draw uniformly from the same choices as the player, including Original (0).
+int randomSkin(Mulberry32& rng) {
+  return static_cast<int>(std::floor(rng.next() * kCarSkins));
 }
 
 }  // namespace
@@ -213,11 +218,11 @@ BuiltField buildField(const std::vector<Human>& humans, double seed, const Field
     asHumans.push_back(std::move(h));
   }
   std::vector<CpuSeat> seats = cpuSeats(asHumans, w);
+  Mulberry32 rng(static_cast<uint32_t>(toUint32(w.fieldSeed)));
   if (w.fieldSeed != 0) {
     // Cars and personas each come out of a SHUFFLED BAG rather than an
     // independent draw, so no bot repeats another's model or name while the
     // roster and the persona table last.
-    Mulberry32 rng(static_cast<uint32_t>(toUint32(w.fieldSeed)));
     auto shuffled = [&rng](int n) {
       std::vector<int> bag(static_cast<size_t>(n));
       for (int i = 0; i < n; i++) bag[static_cast<size_t>(i)] = i;
@@ -253,7 +258,9 @@ BuiltField buildField(const std::vector<Human>& humans, double seed, const Field
     e.name = s.persona.name;
     e.colorIndex = s.colorIndex;
     e.carIndex = OptNum::Of(s.carIndex);
-    e.skinIndex = CPU_SKIN;
+    // Draw in CPU seat order after both shuffles. The cup keeps these skins
+    // even when a finish reorders the grid or a new player takes a seat.
+    e.skinIndex = randomSkin(rng);
     e.stats = s.stats;
     e.ai = true;
     out.field.push_back(std::move(e));
@@ -347,7 +354,7 @@ std::vector<DemoEntry> buildDemoField(const std::vector<Human>& humans, const Fi
   std::vector<DemoEntry> field;
   for (size_t i = 0; i < slots; i++) {
     // Drawn for every slot, so who is seated never changes another car's skin.
-    const int skin = 1 + static_cast<int>(std::floor(rng.next() * (kCarSkins - 1)));
+    const int skin = randomSkin(rng);
     DemoEntry e;
     if (const Human* h = seated[i]) {
       // A player who never picked drives the car their LIVERY maps to.
@@ -363,7 +370,7 @@ std::vector<DemoEntry> buildDemoField(const std::vector<Human>& humans, const Fi
         used.push_back(e.colorIndex);
       }
       e.carIndex = OptNum::Of(w.carCount > 0 ? static_cast<int>(i) % w.carCount : 0);
-      e.skinIndex = w.demoSeed != 0 ? skin : CPU_SKIN;
+      e.skinIndex = skin;
     } else {
       continue;   // a bot cap left this slot empty
     }

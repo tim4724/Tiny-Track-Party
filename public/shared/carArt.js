@@ -25,7 +25,7 @@ function layer(file) {
 }
 
 // The files a skin is put together from: the body, where its paint goes, its inks.
-// A CPU car wears no skin (below 0), so it has none.
+// A negative skin index means bare paint with no inks.
 const layersOf = (model, skin, view) => (skin === OWN ? ['.own', '.0'] : skin < 0 ? ['.body', '.bare'] : ['.body', '.bare', '.' + skin])
   .map((part) => model + view + part);
 

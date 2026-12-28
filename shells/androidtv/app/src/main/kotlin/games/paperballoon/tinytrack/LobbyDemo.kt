@@ -104,10 +104,8 @@ class LobbyDemo {
         val t = trackId()
         if (t.isEmpty()) { stop(); return }
 
-        // The grid and its signature in ONE crossing, off the live room. The last
-        // argument is a bot CAP as a JSON scalar, not a seed: the attract grid is a
-        // deterministic fill (persona by final grid index), so there is nothing
-        // random to seed. "null" means fill to the field size.
+        // The engine draws CPU skins from the room seed. The last argument
+        // caps the bot count, with "null" filling the whole grid.
         val live = TtpJson.obj(Ttp.ttp_race_demo_live_json(
             room(), TtpJson.arg(t), TtpJson.arg("null")))
         val sig = live.optString("sig")

@@ -123,10 +123,6 @@ struct CpuSeat {
   Value stats = Value::Null();
 };
 
-// The skin a CPU's car RACES in: none (car_skins.h kSkinBare), so a printed car
-// on the track is a player's. The lobby's wear random ones (demoSeed). A player who never picked wears the car's own (0).
-inline constexpr int CPU_SKIN = -1;
-
 // One grid entry. `carIndex` keeps JS null distinct from 0 (a player who never
 // picked drives car 0 but is not the same input as one who picked it).
 struct FieldEntry {
@@ -248,15 +244,12 @@ struct FieldWorld {
   // ...and how much more often its last seat runs wide (CupDef::botMistakes,
   // spread over the seats by ttp::aiSeatMistakes), resolved the same way.
   double botMistakes = 1.0;
-  // Deals the CPU fill a random car and persona each, no model twice and none a
-  // player drives while the roster has others (buildField). Set by the
-  // live launch to a seed that holds for a whole cup, so a bot keeps its name
-  // and car across the series; 0 keeps the fixed colour/table order the bench,
-  // the lobby demo and the corpora read.
+  // Deals each CPU a car, persona and skin for the whole series.
+  // Models are unique and avoid player picks while the roster has others.
+  // Zero keeps the fixed model and persona order and uses the RNG's default
+  // seed for skins.
   double fieldSeed = 0;
-  // Deals the attract field's CPU cars a printed skin each (buildDemoField);
-  // 0 leaves them bare. Set by the live lobby and never by a race, where a
-  // printed car is a player's.
+  // Lobby CPU skins stay with their slots for the life of the room.
   double demoSeed = 0;
   std::string aiPrefix = "ai-";
 };
@@ -324,7 +317,7 @@ struct DemoEntry {
 std::vector<DemoEntry> buildDemoField(const std::vector<Human>& humans, const FieldWorld& w);
 
 // Cheap signature of what the demo renders, so a refresh can skip a no-op
-// rebuild. Track + each car's id/livery/model/player; a rename alone won't
+// rebuild. Track + each car's id/livery/model/skin/player. A rename alone won't
 // re-grid.
 std::string demoSig(const std::vector<DemoEntry>& field, const std::string& trackId);
 

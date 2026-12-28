@@ -50,6 +50,7 @@
 #include <cstring>
 #include <fstream>
 #include <limits>
+#include <map>
 #include <string>
 #include <vector>
 
@@ -4946,15 +4947,26 @@ race::RaceEvent raceEventOf(const Value& e) {
   return ev;
 }
 
-// The CPU fill a live launch dealt, as "name/car " per bot in grid order: read
-// off the create-session field, which is what the session is built from.
-std::string botDeal(const Value& answer) {
-  std::string out;
+// Keep the name/model check independent of skins. A fresh coat of paint
+// alone must not count as a new field.
+struct BotDeal {
+  std::string cars;
+  std::map<std::string, double> skins;
+};
+
+BotDeal botDeal(const Value& answer) {
+  BotDeal out;
   for (const Value& e : at(answer, "effects").arr) {
     if (json::str_field(e, "op") != "create-session") continue;
-    for (const Value& f : at(e, "field").arr)
-      if (json::truthy(f.find("ai")))
-        out += json::str_field(f, "name") + "/" + js_number_to_string(json::num_field(f, "carIndex")) + " ";
+    for (const Value& f : at(e, "field").arr) {
+      if (!json::truthy(f.find("ai"))) continue;
+      const Value skin = at(f, "skinIndex");
+      check(skin.type == Value::NUM && skin.num >= 0 && skin.num < ttp::rt::kCarSkins &&
+                std::trunc(skin.num) == skin.num,
+            "every racing CPU has a selectable skin");
+      out.cars += json::str_field(f, "name") + "/" + js_number_to_string(json::num_field(f, "carIndex")) + " ";
+      out.skins.emplace(json::str_field(f, "peerIndex"), skin.num);
+    }
   }
   return out;
 }
@@ -5156,7 +5168,7 @@ void raceLiveWalks() {
   ttp_room_events_json(room);
 
   // The CPU fill each live start dealt (botDeal), compared across launches below.
-  std::string trackDeal, cupDeal;
+  BotDeal trackDeal, cupDeal;
 
   // ---- start_live: a TRACK pick, one call, one answer ------------------------
   {
@@ -5326,8 +5338,8 @@ void raceLiveWalks() {
     // The CPU fill is DEALT from the start's seed: another seed, another field
     // of cars and personas — and inside one field no persona name repeats.
     cupDeal = botDeal(cupStart);
-    check(!cupDeal.empty() && cupDeal != trackDeal,
-          "a fresh start deals the CPU fill anew\n  seed 42: " + trackDeal + "\n  seed 9:  " + cupDeal);
+    check(!cupDeal.cars.empty() && cupDeal.cars != trackDeal.cars,
+          "a fresh start deals the CPU fill anew\n  seed 42: " + trackDeal.cars + "\n  seed 9:  " + cupDeal.cars);
     {
       std::vector<std::string> names;
       for (const Value& e : at(cupStart, "effects").arr)
@@ -5374,6 +5386,8 @@ void raceLiveWalks() {
     // the launch's own effects follow the advance's in one answer. Its track is
     // predicted from the series' `nextTrack` BEFORE the call, which is the
     // statement that the executor re-aimed the pick at the cup's next circuit.
+    // As a fresh start this seed would give ai-0 a different skin from seed 9.
+    constexpr int advanceSeed = 13;
     const auto sameAdvance = [&](int sceneReady, const char* where) {
       const Value before = parseOrNull(ttp_race_series_state_json(room), "series before");
       const std::string next = json::str_field(before, "nextTrack");
@@ -5383,7 +5397,7 @@ void raceLiveWalks() {
       if (want.action == race::AdvanceAction::ADVANCE) {
         race::LaunchInput li;
         li.players = humansOf(true);
-        li.seed = 11;
+        li.seed = advanceSeed;
         li.trackId = next;
         li.countdownSeconds = 3;
         li.world = W;
@@ -5397,7 +5411,7 @@ void raceLiveWalks() {
         expectedTail = std::move(lrChain.countdownEffects);
       }
       const Value got = parseOrNull(
-          ttp_race_advance_live_json(room, sceneReady, 11, 3, nullptr, nullptr), where);
+          ttp_race_advance_live_json(room, sceneReady, advanceSeed, 3, nullptr, nullptr), where);
       check(json::str_field(got, "action") == race::key(want.action),
             std::string("advance_live's action is the rule's (") + where + "): " +
                 json::str_field(got, "action"));
@@ -5441,17 +5455,16 @@ void raceLiveWalks() {
     samePrepare("tidepool", 0, "no scene");
     samePrepare(nullptr, 1, "no track named");
     sameAdvance(0, "the scene is not built");
-    // The advance carries its own seed (11), yet the cup keeps the field its
-    // start dealt: each CPU seat keeps its name and car for the whole series.
-    // Per SEAT, so a prefix: every reserved seat returns here, which can leave
-    // room for fewer CPUs than the start filled.
-    const std::string midDeal = botDeal(sameAdvance(1, "mid-cup"));
-    const bool samePrefix = midDeal.size() <= cupDeal.size()
-        ? cupDeal.compare(0, midDeal.size(), midDeal) == 0
-        : midDeal.compare(0, cupDeal.size(), cupDeal) == 0;
-    check(!midDeal.empty() && samePrefix,
-          "a cup's next race keeps each CPU seat's dealt name and car\n  start:   " + cupDeal +
-              "\n  advance: " + midDeal);
+    // Returning players can leave fewer CPU seats. The survivors keep
+    // their identity and skin despite the new race seed.
+    const BotDeal midDeal = botDeal(sameAdvance(1, "mid-cup"));
+    check(!midDeal.cars.empty() && cupDeal.cars.compare(0, midDeal.cars.size(), midDeal.cars) == 0,
+          "a cup's next race keeps each CPU seat's dealt name and car\n  start:   " + cupDeal.cars +
+              "\n  advance: " + midDeal.cars);
+    for (const auto& [id, skin] : midDeal.skins) {
+      const auto first = cupDeal.skins.find(id);
+      check(first != cupDeal.skins.end() && first->second == skin, id + " keeps its skin across the cup");
+    }
     // Race 2 of 2 banked: a cup is over once its LAST race is applied, so the
     // chain stops rather than looping.
     ttp_gp_apply_race(ttp_room_series(room), "[{\"playerId\":1,\"rank\":1,\"finished\":true}]",
@@ -5769,8 +5782,14 @@ void raceLiveWalks() {
         b.peerIndex = race::Id::Num(3); b.name = "Bo"; b.colorIndex = 6; b.carIndex = race::OptNum::Of(6);
         return race::buildDemoField({ a, b }, fw);
       };
-      bool stays = true, once = true, models = true, prints = true;
+      bool stays = true, once = true, models = true, skins = true;
       const auto first = grid(0, 0);
+      auto changed = first;
+      changed[1].skinIndex = 0;
+      const auto original = race::demoSig(changed, "tidepool");
+      changed[1].skinIndex = 1;
+      check(race::demoSig(changed, "tidepool") != original,
+            "demo: switching from Original to a custom skin changes the render signature");
       for (int color = 0; color < fw.colorCount; color++) {
         if (color == 6) continue;
         const auto f = grid(color, 3);
@@ -5781,14 +5800,14 @@ void raceLiveWalks() {
           worn.push_back(f[i].colorIndex);
           if (f[i].player) continue;
           models = models && f[i].carIndex.v == first[i].carIndex.v && f[i].skinIndex == first[i].skinIndex;
-          prints = prints && f[i].skinIndex >= 1 && f[i].skinIndex < ttp::rt::kCarSkins;
+          skins = skins && f[i].skinIndex >= 0 && f[i].skinIndex < ttp::rt::kCarSkins;
         }
         stays = stays && f[0].name == "Ann" && f[0].colorIndex == color && f[2].name == "Bo";
       }
       check(stays, "demo: a new colour keeps the player in the car they had");
       check(once, "demo: …and no two cars share a livery for it");
       check(models, "demo: …and no CPU car changes model or skin over it");
-      check(prints, "demo: a seeded lobby's CPU cars all wear a printed skin");
+      check(skins, "demo: every CPU has a selectable skin");
       fw.demoSeed = 6;
       bool other = false;
       const auto f = grid(0, 0);
@@ -5796,14 +5815,16 @@ void raceLiveWalks() {
       check(other, "demo: another seed deals other skins");
       // Off the live room: the skins hold while the bag they were dealt from
       // is drawn on.
-      const int r = ttp_room_create("{}");
-      ttp_net_init_pick(r, nullptr, 1, 424242);
-      const std::string sig = json::str_field(parseOrNull(ttp_race_demo_live_json(r, "tidepool", nullptr), "demo skins"), "sig");
-      for (int i = 0; i < 40; i++) ttp_live_bag_draw(r);
-      check(sig.find(":s") != std::string::npos &&
-                json::str_field(parseOrNull(ttp_race_demo_live_json(r, "tidepool", nullptr), "demo skins 2"), "sig") == sig,
-            "demo_live: a room's lobby cars keep their skins as the bag moves on");
-      ttp_room_dispose(r);
+      for (int seed : {0, 424242}) {
+        const int r = ttp_room_create("{}");
+        ttp_net_init_pick(r, nullptr, 1, seed);
+        const auto demo = [&] { return parseOrNull(ttp_race_demo_live_json(r, "tidepool", nullptr), "demo skins"); };
+        const Value before = demo();
+        for (int i = 0; i < 40; i++) ttp_live_bag_draw(r);
+        check(!at(before, "field").arr.empty() && canonical_stringify(before) == canonical_stringify(demo()),
+              "demo_live: a room's lobby cars keep their skins as the bag moves on");
+        ttp_room_dispose(r);
+      }
     }
     // tidepool is a Beach Cup track: the demo drives at the skill a race
     // there hands its CPU fill (the launch case asserts the same tier).

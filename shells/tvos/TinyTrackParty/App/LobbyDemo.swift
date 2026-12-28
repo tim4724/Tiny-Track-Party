@@ -98,10 +98,8 @@ final class LobbyDemo {
         let track = trackId()
         guard !track.isEmpty else { stop(); return }
 
-        // The grid and its signature in ONE crossing, off the live room. The
-        // last argument is a bot CAP as a JSON scalar, not a seed: the attract
-        // grid is a deterministic fill (persona by final grid index), so there
-        // is nothing random to seed. "null" means fill to the field size.
+        // The engine draws CPU skins from the room seed. The last argument
+        // caps the bot count, with "null" filling the whole grid.
         let live = TTP.obj(ttp_race_demo_live_json(room(), track, "null"))
         let sig = live["sig"] as? String ?? ""
         // Same picture as the one already running: leave it alone.

@@ -76,8 +76,7 @@ export async function prepareArtwork(page, originOrPort, recipe, scale) {
       }
     }
     if (step !== captureAt) throw new Error('Artwork moment was not reached');
-    // Every car wears the skin the bench would seat it in, the CPU cars a race
-    // leaves bare included.
+    // Use the bench's chosen skin for every model, including the CPU cars.
     const { benchField } = await import('/display/NativeRaceFlow.js');
     const skins = new Map(benchField(params.track, window.FIELD_SIZE, 1).field.map((f) => [f.carIndex, f.skinIndex]));
     const star = driver ?? subject;

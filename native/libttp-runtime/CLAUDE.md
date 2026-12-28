@@ -142,13 +142,13 @@ top speed: bots stay flat-out.
 The bot spec carries `skill` only below 1, so full-skill launches and every
 recording keep their shape.
 
-**The CPU fill's cars and personas are dealt, once per cup.** `buildField` deals
-them from shuffled bags seeded by `FieldWorld::fieldSeed`, which `ttp_race.cc`
-takes from the race that started the series, so a bot keeps its name and car
-for the whole cup, unless a player who joins mid-cup drives that model. No model
-is dealt twice, nor one a player drives, while the roster has others; a player's
-own pick may still match another player's. Unset (0), the fill keeps the fixed
-colour/table order that the lobby demo and the corpora read. The bench field deals from its seed like a
+**The CPU fill keeps its cars, personas and skins across a cup.** `buildField`
+shuffles cars and personas using the first race's `FieldWorld::fieldSeed`,
+then draws a skin per CPU seat. The lobby and race both give Original the
+same chance as each custom skin. A player joining mid-cup can displace
+the bot driving their model. No model is dealt twice or shared with a player
+while the roster has others. Players may still match each other. A zero seed
+keeps the fixed model and persona order. The bench field deals from its seed like a
 fresh live start, because the TV harnesses launch through the live walk and a
 seeded gallery card must be one race on all three platforms.
 

@@ -44,10 +44,9 @@ export const GALLERY_SCREENS = [
   { id: 'type-proof', title: 'Type proof', section: 'Info' }
 ];
 
-// A TV's lobby deals its CPU cars a random skin each off the room's seed. This one
-// deals the skins the seats wear (race_flow.cc's kBenchSkins), so the picture
-// matches: all but Grit's, as a lobby's CPU never wears an Original.
-const LOBBY_SEED = 6717;
+// This room seed gives the TV lobby's CPU cars the same skins as the web
+// gallery's fixed roster (race_flow.cc's kBenchSkins), including Grit's Original.
+const LOBBY_SEED = 46209;
 
 export const GALLERY_SCENARIOS = [
   { id: 'welcome', key: 'welcome', seatless: true, screen: 'welcome', variant: 'Welcome board' },

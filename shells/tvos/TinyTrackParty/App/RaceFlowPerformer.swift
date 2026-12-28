@@ -316,7 +316,7 @@ struct SceneCar {
     /// Kept nullable: a player who never picked drives car 0 but is not the same
     /// input as one who picked it.
     let carIndex: Int?
-    /// `CAR_SKINS`; 0 the car's own livery, -1 (a CPU) nothing printed.
+    /// `CAR_SKINS` uses 0 for the car's own livery and -1 for bare paint.
     let skinIndex: Int
     /// False only for the lobby attract field's CPU fill (`ttp/roster.h`).
     let player: Bool

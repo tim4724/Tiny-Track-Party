@@ -56,8 +56,7 @@ std::vector<race::Cup> g_cups;
 // the only path any recorded launch takes.
 bool g_autopilotPlayers = false;
 // Per room, the seed of the race that STARTED the current series. The CPU
-// fill's cars and personas are dealt from it (FieldWorld::fieldSeed), so a
-// cup's later races re-deal the same field rather than renaming the bots.
+// fill keeps its cars, personas and skins across the cup (FieldWorld::fieldSeed).
 std::map<int, double> g_fieldSeed;
 // Per room, what its attract field's skins are dealt from: the shuffle bag's
 // seed as the lobby first found it. Kept, because the bag's moves on with the
@@ -712,8 +711,8 @@ const char* ttp_race_demo_live_json(int roomHandle, const char* trackId,
                                     const char* botCapJson) {
   race::FieldWorld world = worldWithCap(botCapJson);
   if (!g_demoSeed.count(roomHandle)) {
-    const double seed = json::num_field(ttp_room_bag_value(roomHandle), "seed");
-    if (seed != 0) g_demoSeed[roomHandle] = seed;
+    const auto seed = numOf(ttp_room_bag_value(roomHandle).find("seed"));
+    if (seed.has) g_demoSeed[roomHandle] = seed.v;
   }
   const auto dealt = g_demoSeed.find(roomHandle);
   if (dealt != g_demoSeed.end()) world.demoSeed = dealt->second;
