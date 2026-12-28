@@ -321,7 +321,7 @@ class PartyNet(
         // FIXED constant and the refill deals the same permutation of the whole
         // catalogue every time. `UUID.mostSignificantBits` is signed, so that was
         // half of all launches, and it is invisible to anyone who plays one party.
-        Ttp.ttp_net_init_pick(roomHandle, null, 1, Random.nextInt().toUInt().toDouble())
+        Ttp.ttp_net_init_pick(roomHandle, null, 1, (Scenarios.seed ?: Random.nextInt().toUInt()).toDouble())
 
         socket.onOpen = { handleOpen() }
         socket.onText = { text, hopNs -> handleText(text, hopNs) }

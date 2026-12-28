@@ -439,6 +439,13 @@ export function runDisplayScenario(opts, ctx) {
              bots: f.bots.filter((b) => b.player || kept.has(b.peerIndex)) };
   };
 
+  // The skin the bench seats player `s` in, which the TV lobbies show too.
+  let benchSkins = null;
+  const benchSkin = (s) => {
+    benchSkins ??= new Map(benchField(ctx.track.trackId, window.FIELD_SIZE, 1).field.map((f) => [f.peerIndex, f.skinIndex]));
+    return benchSkins.get(s) ?? 0;
+  };
+
   // The lobby demo's shape (buildDemoField): the roster and the CPU fill by grid
   // slot, EVERY entry driven by the persona at its slot (the fill carries that
   // persona's name and a printed skin, fixed here so a shot repeats), what
@@ -446,13 +453,13 @@ export function runDisplayScenario(opts, ctx) {
   // scenario here has one.
   function demoGrid(slots) {
     const grid = slots.map((s) => ({ slot: s, human: true, name: FAKE_NAMES[s],
-                                     carIndex: s % window.CAR_MODELS.length }));
+                                     carIndex: s % window.CAR_MODELS.length, skinIndex: benchSkin(s) }));
     const fieldSize = Math.max(slots.length, Math.min(window.FIELD_SIZE || 8, COLORS.length));
     const used = slots.slice();
     for (let i = 0; grid.length < fieldSize; i++) {
       if (used.includes(i)) continue;   // lowest free livery, cpuSeats' own rule
       used.push(i);
-      grid.push({ slot: i, human: false, carIndex: i % window.CAR_MODELS.length, skinIndex: 1 + i % 3 });
+      grid.push({ slot: i, human: false, carIndex: i % window.CAR_MODELS.length, skinIndex: benchSkin(i) });
     }
     return grid.sort((a, b) => a.slot - b.slot).map((g, n) => {
       const persona = AI_PERSONALITIES[n % AI_PERSONALITIES.length];
@@ -468,7 +475,7 @@ export function runDisplayScenario(opts, ctx) {
   // slot (carIndex = slot) so the lobby shows a mix of models.
   function renderRoster(slots, hostPeerIndex) {
     renderSeats(el('players'), slots.map((s) => ({
-      name: FAKE_NAMES[s], colorIndex: s, carIndex: s, host: s === hostPeerIndex,
+      name: FAKE_NAMES[s], colorIndex: s, carIndex: s, skinIndex: benchSkin(s), host: s === hostPeerIndex,
       // `connected: true`, and it is LOAD-BEARING. The seat grid TAKES a roster
       // row and DERIVES the dimming from it, so an absent `connected` reads as
       // falsy and every previewed seat comes back `off` — the whole dock at 50%
@@ -496,7 +503,7 @@ export function runDisplayScenario(opts, ctx) {
   // the shape flow.demoLive answers off a live room.
   function demoField(slots) {
     return demoGrid(slots).map((g) => ({
-      id: g.slot, colorIndex: g.slot, carIndex: g.carIndex, skinIndex: g.skinIndex ?? 0, name: g.name, stats: statsFor(g.carIndex),
+      id: g.slot, colorIndex: g.slot, carIndex: g.carIndex, skinIndex: g.skinIndex, name: g.name, stats: statsFor(g.carIndex),
       persona: g.persona, player: g.human
     }));
   }
@@ -579,7 +586,7 @@ export function runDisplayScenario(opts, ctx) {
     const slots = buildSlots(players);
     const hostIdx = hostSlot(slots);
     show('lobby');
-    if (fieldParams.get('seats') === 'mixed') renderSeats(el('players'), MIXED_SEATS.slice(0, players));
+    if (fieldParams.get('seats') === 'mixed') renderSeats(el('players'), MIXED_SEATS.slice(0, players).map((s, i) => ({ ...s, skinIndex: benchSkin(i) })));
     else renderRoster(slots, hostIdx);
     fakeJoin('TEST');
     startAttractDemo(slots);

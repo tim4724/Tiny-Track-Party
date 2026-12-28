@@ -118,8 +118,8 @@ To refresh a recording, build and install the matching TV app on the target firs
 
 ```sh
 node scripts/film-ui.mjs --tour
-node scripts/film-tv.mjs --platform tvos --device "$UDID" --scenario screen-tour --players 2 --track tidepool --seed 12 --seconds 73 --out scratch/films/tvos.mp4
-node scripts/film-tv.mjs --platform androidtv --serial "$SERIAL" --scenario screen-tour --players 2 --track tidepool --seed 12 --seconds 81 --out scratch/films/androidtv.mp4
+node scripts/film-tv.mjs --platform tvos --device "$UDID" --scenario screen-tour --players 2 --track tidepool --seed 6717 --seconds 73 --out scratch/films/tvos.mp4
+node scripts/film-tv.mjs --platform androidtv --serial "$SERIAL" --scenario screen-tour --players 2 --track tidepool --seed 6717 --seconds 81 --out scratch/films/androidtv.mp4
 ```
 
 Check the recording for both the race and the overlays. Trim startup, the early races and idle holds to match the shared `tourChapters` timestamps in `public/assets/shots/manifest.json`. Give `--finish` and `--poster` in seconds from the start of the **edited** video. This example keeps the standings tally and the fades at normal speed.

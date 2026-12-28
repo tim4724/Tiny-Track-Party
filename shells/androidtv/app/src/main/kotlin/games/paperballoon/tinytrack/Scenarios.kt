@@ -93,9 +93,10 @@ object Scenarios {
      */
     private var hold: String? = null
 
-    /** `--ei ttpSeed N`: the race seed a card pins (`params.seed`); null lets the
-     *  launch draw its own, as live play does. */
-    private var seed: UInt? = null
+    /** `--ei ttpSeed N`: the seed a card pins (`params.seed`) for its race or its
+     *  lobby's cars; null lets the launch draw its own, as live play does. */
+    var seed: UInt? = null
+        private set
 
     /** `--ez ttpBench true`: any scenario logs the perf line, as `bench` does. */
     private var bench = false
@@ -201,7 +202,7 @@ object Scenarios {
         requested = intent?.getStringExtra(EXTRA_SCENARIO)?.ifEmpty { null }
         trackOverride = intent?.getStringExtra(EXTRA_TRACK)?.ifEmpty { null }
         hold = intent?.getStringExtra(EXTRA_HOLD)?.ifEmpty { null }
-        seed = intent?.getIntExtra(EXTRA_SEED, 0)?.takeIf { it > 0 }?.toUInt()
+        seed = intent?.getIntExtra(EXTRA_SEED, 0)?.takeIf { active && it > 0 }?.toUInt()
         bench = intent?.getBooleanExtra(EXTRA_BENCH, false) == true
         testMissingScene = intent?.getBooleanExtra("ttpTestMissingScene", false) == true
         error = intent?.getStringExtra(EXTRA_ERROR)?.ifEmpty { null }
@@ -747,10 +748,7 @@ object Scenarios {
         game.state.results = view
         // The preview numbers its drivers by the BENCH field, from 0; the room's seats,
         // and so the cars on the track, count from 1.
-        val bench = TtpJson.obj(Ttp.ttp_race_bench_field_json(TtpJson.arg(raceTrack()), players, (seed ?: 1u).toDouble()))
-            .optJSONArray("field") ?: JSONArray()
-        game.state.carLooks = (0 until bench.length()).map { bench.getJSONObject(it) }
-            .associate { EngineId.from(it.opt("peerIndex"))!!.json to game.state.look(it.optInt("carIndex"), it.optInt("colorIndex"), it.optInt("skinIndex")) }
+        game.state.carLooks = benchField().associate { EngineId.from(it.opt("peerIndex"))!!.json to game.state.look(it.optInt("carIndex"), it.optInt("colorIndex"), it.optInt("skinIndex")) }
         view?.next?.let {
             // No timer is armed on it, so the board stands however long it is up.
             game.state.intermissionDeadline = SystemClock.elapsedRealtime() + it.secs * 1_000.0
@@ -845,15 +843,22 @@ object Scenarios {
         else -> null
     }
 
+    /** The race the engine's bench field deals this card (`race_flow.h benchPlayers`). */
+    private fun benchField(): List<JSONObject> {
+        val field = TtpJson.obj(Ttp.ttp_race_bench_field_json(TtpJson.arg(raceTrack()), players, (seed ?: 1u).toDouble()))
+            .optJSONArray("field") ?: JSONArray()
+        return (0 until field.length()).map { field.getJSONObject(it) }
+    }
+
     /** The scripted party's name for lobby seat [i]. */
     fun nameFor(i: Int): String = NAMES[i % NAMES.size]
 
     /** One scripted player per seat, each on its own livery and car model, so a
      *  photographed field shows different cars rather than several of the same. */
-    private fun scriptedSeats(host: Int = 0): List<GameState.Seat> = (0 until players).map { i ->
+    private fun scriptedSeats(host: Int = 0): List<GameState.Seat> = benchField().filter { !it.optBoolean("ai") }.mapIndexed { i, row ->
         GameState.Seat(
             index = i, open = false, name = nameFor(i),
-            colorIndex = i, carIndex = i, modelIndex = i, skinIndex = 0,
+            colorIndex = i, carIndex = i, modelIndex = i, skinIndex = row.optInt("skinIndex"),
             // EVERYONE BUT THE HOST IS READY, which is the web harness's
             // `ready: s !== hostPeerIndex` and the state a real lobby sits in a beat
             // before Start. `ready = i != 1` instead left seat 1 with no mark at all

@@ -7,10 +7,10 @@
       "file": "androidtv/banana-aim.webp",
       "w": 1280,
       "h": 720,
-      "bytes": 41392,
-      "capturedAt": "2026-12-21T09:59:07.411Z",
-      "gitSha": "f62670fb",
-      "deviceName": "TinyTrack_Gallery_TV",
+      "bytes": 41314,
+      "capturedAt": "2026-12-27T23:55:21.782Z",
+      "gitSha": "a22b3569",
+      "deviceName": "TTP_PitPass_TV",
       "deviceKind": "emulator"
     },
     {
@@ -19,9 +19,9 @@
       "file": "tvos/banana-aim.webp",
       "w": 1280,
       "h": 720,
-      "bytes": 39662,
-      "capturedAt": "2026-12-21T09:59:03.632Z",
-      "gitSha": "f62670fb",
+      "bytes": 35100,
+      "capturedAt": "2026-12-28T00:17:09.094Z",
+      "gitSha": "a22b3569",
       "deviceName": "TTP-PitPass",
       "deviceKind": "simulator"
     },
@@ -31,9 +31,9 @@
       "file": "web/banana-aim.webp",
       "w": 1280,
       "h": 720,
-      "bytes": 39368,
-      "capturedAt": "2026-12-21T09:50:43.561Z",
-      "gitSha": "f62670fb"
+      "bytes": 39580,
+      "capturedAt": "2026-12-27T23:50:02.088Z",
+      "gitSha": "a22b3569"
     },
     {
       "scenario": "boot-cover",
@@ -42,9 +42,9 @@
       "w": 1280,
       "h": 720,
       "bytes": 11992,
-      "capturedAt": "2026-12-21T10:03:39.367Z",
-      "gitSha": "f62670fb",
-      "deviceName": "TinyTrack_Gallery_TV",
+      "capturedAt": "2026-12-28T00:06:41.486Z",
+      "gitSha": "a22b3569",
+      "deviceName": "TTP_PitPass_TV",
       "deviceKind": "emulator"
     },
     {
@@ -54,8 +54,8 @@
       "w": 1280,
       "h": 720,
       "bytes": 11992,
-      "capturedAt": "2026-12-21T09:59:05.666Z",
-      "gitSha": "f62670fb",
+      "capturedAt": "2026-12-28T00:17:11.425Z",
+      "gitSha": "a22b3569",
       "deviceName": "TTP-PitPass",
       "deviceKind": "simulator"
     },
@@ -66,8 +66,8 @@
       "w": 1280,
       "h": 720,
       "bytes": 10188,
-      "capturedAt": "2026-12-21T09:51:58.004Z",
-      "gitSha": "f62670fb"
+      "capturedAt": "2026-12-27T23:51:18.074Z",
+      "gitSha": "a22b3569"
     },
     {
       "scenario": "countdown",
@@ -75,10 +75,10 @@
       "file": "androidtv/countdown.jpg",
       "w": 1920,
       "h": 1080,
-      "bytes": 577419,
-      "capturedAt": "2026-12-21T09:49:05.688Z",
-      "gitSha": "f62670fb",
-      "deviceName": "TinyTrack_Gallery_TV",
+      "bytes": 611879,
+      "capturedAt": "2026-12-27T23:52:28.359Z",
+      "gitSha": "a22b3569",
+      "deviceName": "TTP_PitPass_TV",
       "deviceKind": "emulator"
     },
     {
@@ -87,9 +87,9 @@
       "file": "tvos/countdown.jpg",
       "w": 1920,
       "h": 1080,
-      "bytes": 553386,
-      "capturedAt": "2026-12-21T09:59:01.973Z",
-      "gitSha": "f62670fb",
+      "bytes": 479919,
+      "capturedAt": "2026-12-28T00:17:08.696Z",
+      "gitSha": "a22b3569",
       "deviceName": "TTP-PitPass",
       "deviceKind": "simulator"
     },
@@ -99,9 +99,9 @@
       "file": "web/countdown.jpg",
       "w": 1920,
       "h": 1080,
-      "bytes": 368267,
-      "capturedAt": "2026-12-21T09:42:56.258Z",
-      "gitSha": "f62670fb"
+      "bytes": 388087,
+      "capturedAt": "2026-12-27T23:47:48.480Z",
+      "gitSha": "a22b3569"
     },
     {
       "scenario": "countdown-1p",
@@ -109,10 +109,10 @@
       "file": "androidtv/countdown-1p.webp",
       "w": 1280,
       "h": 720,
-      "bytes": 49846,
-      "capturedAt": "2026-12-21T09:49:14.425Z",
-      "gitSha": "f62670fb",
-      "deviceName": "TinyTrack_Gallery_TV",
+      "bytes": 47768,
+      "capturedAt": "2026-12-27T23:45:13.873Z",
+      "gitSha": "a22b3569",
+      "deviceName": "TTP_PitPass_TV",
       "deviceKind": "emulator"
     },
     {
@@ -121,9 +121,9 @@
       "file": "tvos/countdown-1p.webp",
       "w": 1280,
       "h": 720,
-      "bytes": 47382,
-      "capturedAt": "2026-12-21T09:59:02.058Z",
-      "gitSha": "f62670fb",
+      "bytes": 40076,
+      "capturedAt": "2026-12-28T00:17:07.071Z",
+      "gitSha": "a22b3569",
       "deviceName": "TTP-PitPass",
       "deviceKind": "simulator"
     },
@@ -133,9 +133,9 @@
       "file": "web/countdown-1p.webp",
       "w": 1280,
       "h": 720,
-      "bytes": 47564,
-      "capturedAt": "2026-12-21T09:42:58.076Z",
-      "gitSha": "f62670fb"
+      "bytes": 46206,
+      "capturedAt": "2026-12-27T23:43:31.320Z",
+      "gitSha": "a22b3569"
     },
     {
       "scenario": "countdown-2p",
@@ -143,10 +143,10 @@
       "file": "androidtv/countdown-2p.webp",
       "w": 1280,
       "h": 720,
-      "bytes": 54006,
-      "capturedAt": "2026-12-21T09:49:23.128Z",
-      "gitSha": "f62670fb",
-      "deviceName": "TinyTrack_Gallery_TV",
+      "bytes": 55780,
+      "capturedAt": "2026-12-27T23:45:23.886Z",
+      "gitSha": "a22b3569",
+      "deviceName": "TTP_PitPass_TV",
       "deviceKind": "emulator"
     },
     {
@@ -155,9 +155,9 @@
       "file": "tvos/countdown-2p.webp",
       "w": 1280,
       "h": 720,
-      "bytes": 51942,
-      "capturedAt": "2026-12-21T09:59:02.143Z",
-      "gitSha": "f62670fb",
+      "bytes": 47030,
+      "capturedAt": "2026-12-28T00:17:07.183Z",
+      "gitSha": "a22b3569",
       "deviceName": "TTP-PitPass",
       "deviceKind": "simulator"
     },
@@ -167,9 +167,9 @@
       "file": "web/countdown-2p.webp",
       "w": 1280,
       "h": 720,
-      "bytes": 51640,
-      "capturedAt": "2026-12-21T09:42:59.831Z",
-      "gitSha": "f62670fb"
+      "bytes": 53986,
+      "capturedAt": "2026-12-27T23:43:33.174Z",
+      "gitSha": "a22b3569"
     },
     {
       "scenario": "countdown-3p",
@@ -177,10 +177,10 @@
       "file": "androidtv/countdown-3p.webp",
       "w": 1280,
       "h": 720,
-      "bytes": 75818,
-      "capturedAt": "2026-12-21T09:49:31.896Z",
-      "gitSha": "f62670fb",
-      "deviceName": "TinyTrack_Gallery_TV",
+      "bytes": 77222,
+      "capturedAt": "2026-12-27T23:45:33.363Z",
+      "gitSha": "a22b3569",
+      "deviceName": "TTP_PitPass_TV",
       "deviceKind": "emulator"
     },
     {
@@ -189,9 +189,9 @@
       "file": "tvos/countdown-3p.webp",
       "w": 1280,
       "h": 720,
-      "bytes": 73154,
-      "capturedAt": "2026-12-21T09:59:02.235Z",
-      "gitSha": "f62670fb",
+      "bytes": 66060,
+      "capturedAt": "2026-12-28T00:17:07.295Z",
+      "gitSha": "a22b3569",
       "deviceName": "TTP-PitPass",
       "deviceKind": "simulator"
     },
@@ -201,9 +201,9 @@
       "file": "web/countdown-3p.webp",
       "w": 1280,
       "h": 720,
-      "bytes": 73328,
-      "capturedAt": "2026-12-21T09:43:01.718Z",
-      "gitSha": "f62670fb"
+      "bytes": 74674,
+      "capturedAt": "2026-12-27T23:43:35.091Z",
+      "gitSha": "a22b3569"
     },
     {
       "scenario": "countdown-4p",
@@ -211,10 +211,10 @@
       "file": "androidtv/countdown-4p.webp",
       "w": 1280,
       "h": 720,
-      "bytes": 94782,
-      "capturedAt": "2026-12-21T09:49:41.634Z",
-      "gitSha": "f62670fb",
-      "deviceName": "TinyTrack_Gallery_TV",
+      "bytes": 102266,
+      "capturedAt": "2026-12-27T23:45:42.846Z",
+      "gitSha": "a22b3569",
+      "deviceName": "TTP_PitPass_TV",
       "deviceKind": "emulator"
     },
     {
@@ -223,9 +223,9 @@
       "file": "tvos/countdown-4p.webp",
       "w": 1280,
       "h": 720,
-      "bytes": 92474,
-      "capturedAt": "2026-12-21T09:59:02.334Z",
-      "gitSha": "f62670fb",
+      "bytes": 84730,
+      "capturedAt": "2026-12-28T00:17:07.425Z",
+      "gitSha": "a22b3569",
       "deviceName": "TTP-PitPass",
       "deviceKind": "simulator"
     },
@@ -235,9 +235,9 @@
       "file": "web/countdown-4p.webp",
       "w": 1280,
       "h": 720,
-      "bytes": 91436,
-      "capturedAt": "2026-12-21T09:43:03.595Z",
-      "gitSha": "f62670fb"
+      "bytes": 97722,
+      "capturedAt": "2026-12-27T23:43:37.040Z",
+      "gitSha": "a22b3569"
     },
     {
       "scenario": "countdown-final",
@@ -245,10 +245,10 @@
       "file": "androidtv/countdown-final.webp",
       "w": 1280,
       "h": 720,
-      "bytes": 81390,
-      "capturedAt": "2026-12-21T09:49:49.915Z",
-      "gitSha": "f62670fb",
-      "deviceName": "TinyTrack_Gallery_TV",
+      "bytes": 88242,
+      "capturedAt": "2026-12-27T23:45:52.396Z",
+      "gitSha": "a22b3569",
+      "deviceName": "TTP_PitPass_TV",
       "deviceKind": "emulator"
     },
     {
@@ -257,9 +257,9 @@
       "file": "tvos/countdown-final.webp",
       "w": 1280,
       "h": 720,
-      "bytes": 77598,
-      "capturedAt": "2026-12-21T09:59:02.430Z",
-      "gitSha": "f62670fb",
+      "bytes": 74308,
+      "capturedAt": "2026-12-28T00:17:07.545Z",
+      "gitSha": "a22b3569",
       "deviceName": "TTP-PitPass",
       "deviceKind": "simulator"
     },
@@ -269,9 +269,9 @@
       "file": "web/countdown-final.webp",
       "w": 1280,
       "h": 720,
-      "bytes": 77728,
-      "capturedAt": "2026-12-21T09:43:05.484Z",
-      "gitSha": "f62670fb"
+      "bytes": 83822,
+      "capturedAt": "2026-12-27T23:43:38.970Z",
+      "gitSha": "a22b3569"
     },
     {
       "scenario": "countdown-go",
@@ -279,10 +279,10 @@
       "file": "androidtv/countdown-go.webp",
       "w": 1280,
       "h": 720,
-      "bytes": 88666,
-      "capturedAt": "2026-12-21T09:49:58.157Z",
-      "gitSha": "f62670fb",
-      "deviceName": "TinyTrack_Gallery_TV",
+      "bytes": 93196,
+      "capturedAt": "2026-12-27T23:46:01.887Z",
+      "gitSha": "a22b3569",
+      "deviceName": "TTP_PitPass_TV",
       "deviceKind": "emulator"
     },
     {
@@ -291,9 +291,9 @@
       "file": "tvos/countdown-go.webp",
       "w": 1280,
       "h": 720,
-      "bytes": 85352,
-      "capturedAt": "2026-12-21T09:59:02.527Z",
-      "gitSha": "f62670fb",
+      "bytes": 78620,
+      "capturedAt": "2026-12-28T00:17:07.661Z",
+      "gitSha": "a22b3569",
       "deviceName": "TTP-PitPass",
       "deviceKind": "simulator"
     },
@@ -303,9 +303,9 @@
       "file": "web/countdown-go.webp",
       "w": 1280,
       "h": 720,
-      "bytes": 85220,
-      "capturedAt": "2026-12-21T09:43:07.315Z",
-      "gitSha": "f62670fb"
+      "bytes": 89816,
+      "capturedAt": "2026-12-27T23:43:40.863Z",
+      "gitSha": "a22b3569"
     },
     {
       "scenario": "disconnected",
@@ -313,10 +313,10 @@
       "file": "androidtv/disconnected.webp",
       "w": 1280,
       "h": 720,
-      "bytes": 32706,
-      "capturedAt": "2026-12-21T10:00:00.470Z",
-      "gitSha": "f62670fb",
-      "deviceName": "TinyTrack_Gallery_TV",
+      "bytes": 32390,
+      "capturedAt": "2026-12-28T00:24:51.363Z",
+      "gitSha": "7f70fa8c",
+      "deviceName": "TTP_PitPass_TV",
       "deviceKind": "emulator"
     },
     {
@@ -325,9 +325,9 @@
       "file": "tvos/disconnected.webp",
       "w": 1280,
       "h": 720,
-      "bytes": 33978,
-      "capturedAt": "2026-12-21T09:59:04.037Z",
-      "gitSha": "f62670fb",
+      "bytes": 33972,
+      "capturedAt": "2026-12-28T00:29:52.159Z",
+      "gitSha": "7f70fa8c",
       "deviceName": "TTP-PitPass",
       "deviceKind": "simulator"
     },
@@ -337,9 +337,9 @@
       "file": "web/disconnected.webp",
       "w": 1280,
       "h": 720,
-      "bytes": 30550,
-      "capturedAt": "2026-12-21T09:50:51.472Z",
-      "gitSha": "f62670fb"
+      "bytes": 31038,
+      "capturedAt": "2026-12-28T00:32:16.253Z",
+      "gitSha": "7f70fa8c"
     },
     {
       "scenario": "final-times",
@@ -347,10 +347,10 @@
       "file": "androidtv/final-times.webp",
       "w": 1280,
       "h": 720,
-      "bytes": 33058,
-      "capturedAt": "2026-12-21T10:03:02.659Z",
-      "gitSha": "f62670fb",
-      "deviceName": "TinyTrack_Gallery_TV",
+      "bytes": 33468,
+      "capturedAt": "2026-12-28T00:04:51.672Z",
+      "gitSha": "a22b3569",
+      "deviceName": "TTP_PitPass_TV",
       "deviceKind": "emulator"
     },
     {
@@ -359,9 +359,9 @@
       "file": "tvos/final-times.webp",
       "w": 1280,
       "h": 720,
-      "bytes": 32628,
-      "capturedAt": "2026-12-21T09:59:05.275Z",
-      "gitSha": "f62670fb",
+      "bytes": 33642,
+      "capturedAt": "2026-12-28T00:17:11.017Z",
+      "gitSha": "a22b3569",
       "deviceName": "TTP-PitPass",
       "deviceKind": "simulator"
     },
@@ -371,9 +371,9 @@
       "file": "web/final-times.webp",
       "w": 1280,
       "h": 720,
-      "bytes": 33292,
-      "capturedAt": "2026-12-21T09:51:36.434Z",
-      "gitSha": "f62670fb"
+      "bytes": 33872,
+      "capturedAt": "2026-12-27T23:50:55.975Z",
+      "gitSha": "a22b3569"
     },
     {
       "scenario": "finished",
@@ -381,10 +381,10 @@
       "file": "androidtv/finished.webp",
       "w": 1280,
       "h": 720,
-      "bytes": 59872,
-      "capturedAt": "2026-12-21T10:01:21.481Z",
-      "gitSha": "f62670fb",
-      "deviceName": "TinyTrack_Gallery_TV",
+      "bytes": 74776,
+      "capturedAt": "2026-12-27T23:59:52.707Z",
+      "gitSha": "a22b3569",
+      "deviceName": "TTP_PitPass_TV",
       "deviceKind": "emulator"
     },
     {
@@ -393,9 +393,9 @@
       "file": "tvos/finished.webp",
       "w": 1280,
       "h": 720,
-      "bytes": 57516,
-      "capturedAt": "2026-12-21T09:59:04.497Z",
-      "gitSha": "f62670fb",
+      "bytes": 62000,
+      "capturedAt": "2026-12-28T00:17:10.126Z",
+      "gitSha": "a22b3569",
       "deviceName": "TTP-PitPass",
       "deviceKind": "simulator"
     },
@@ -405,9 +405,9 @@
       "file": "web/finished.webp",
       "w": 1280,
       "h": 720,
-      "bytes": 55466,
-      "capturedAt": "2026-12-21T09:51:00.420Z",
-      "gitSha": "f62670fb"
+      "bytes": 67372,
+      "capturedAt": "2026-12-27T23:50:19.268Z",
+      "gitSha": "a22b3569"
     },
     {
       "scenario": "finished-1p",
@@ -415,10 +415,10 @@
       "file": "androidtv/finished-1p.webp",
       "w": 1280,
       "h": 720,
-      "bytes": 34946,
-      "capturedAt": "2026-12-21T10:01:38.756Z",
-      "gitSha": "f62670fb",
-      "deviceName": "TinyTrack_Gallery_TV",
+      "bytes": 33522,
+      "capturedAt": "2026-12-28T00:00:30.726Z",
+      "gitSha": "a22b3569",
+      "deviceName": "TTP_PitPass_TV",
       "deviceKind": "emulator"
     },
     {
@@ -427,9 +427,9 @@
       "file": "tvos/finished-1p.webp",
       "w": 1280,
       "h": 720,
-      "bytes": 33362,
-      "capturedAt": "2026-12-21T09:59:04.579Z",
-      "gitSha": "f62670fb",
+      "bytes": 28648,
+      "capturedAt": "2026-12-28T00:17:10.221Z",
+      "gitSha": "a22b3569",
       "deviceName": "TTP-PitPass",
       "deviceKind": "simulator"
     },
@@ -439,9 +439,9 @@
       "file": "web/finished-1p.webp",
       "w": 1280,
       "h": 720,
-      "bytes": 33282,
-      "capturedAt": "2026-12-21T09:51:02.163Z",
-      "gitSha": "f62670fb"
+      "bytes": 30078,
+      "capturedAt": "2026-12-27T23:50:21.046Z",
+      "gitSha": "a22b3569"
     },
     {
       "scenario": "finished-3p",
@@ -449,10 +449,10 @@
       "file": "androidtv/finished-3p.webp",
       "w": 1280,
       "h": 720,
-      "bytes": 56084,
-      "capturedAt": "2026-12-21T10:01:56.184Z",
-      "gitSha": "f62670fb",
-      "deviceName": "TinyTrack_Gallery_TV",
+      "bytes": 57574,
+      "capturedAt": "2026-12-28T00:01:05.072Z",
+      "gitSha": "a22b3569",
+      "deviceName": "TTP_PitPass_TV",
       "deviceKind": "emulator"
     },
     {
@@ -461,9 +461,9 @@
       "file": "tvos/finished-3p.webp",
       "w": 1280,
       "h": 720,
-      "bytes": 53716,
-      "capturedAt": "2026-12-21T09:59:04.673Z",
-      "gitSha": "f62670fb",
+      "bytes": 51256,
+      "capturedAt": "2026-12-28T00:17:10.336Z",
+      "gitSha": "a22b3569",
       "deviceName": "TTP-PitPass",
       "deviceKind": "simulator"
     },
@@ -473,9 +473,9 @@
       "file": "web/finished-3p.webp",
       "w": 1280,
       "h": 720,
-      "bytes": 52294,
-      "capturedAt": "2026-12-21T09:51:03.964Z",
-      "gitSha": "f62670fb"
+      "bytes": 54136,
+      "capturedAt": "2026-12-27T23:50:22.879Z",
+      "gitSha": "a22b3569"
     },
     {
       "scenario": "hud-monster",
@@ -483,10 +483,10 @@
       "file": "androidtv/hud-monster.webp",
       "w": 1280,
       "h": 720,
-      "bytes": 59760,
-      "capturedAt": "2026-12-21T09:57:31.384Z",
-      "gitSha": "f62670fb",
-      "deviceName": "TinyTrack_Gallery_TV",
+      "bytes": 63572,
+      "capturedAt": "2026-12-27T23:53:40.800Z",
+      "gitSha": "a22b3569",
+      "deviceName": "TTP_PitPass_TV",
       "deviceKind": "emulator"
     },
     {
@@ -495,9 +495,9 @@
       "file": "tvos/hud-monster.webp",
       "w": 1280,
       "h": 720,
-      "bytes": 53322,
-      "capturedAt": "2026-12-21T09:59:03.549Z",
-      "gitSha": "f62670fb",
+      "bytes": 53152,
+      "capturedAt": "2026-12-28T00:17:08.991Z",
+      "gitSha": "a22b3569",
       "deviceName": "TTP-PitPass",
       "deviceKind": "simulator"
     },
@@ -507,9 +507,9 @@
       "file": "web/hud-monster.webp",
       "w": 1280,
       "h": 720,
-      "bytes": 56228,
-      "capturedAt": "2026-12-21T09:49:13.242Z",
-      "gitSha": "f62670fb"
+      "bytes": 59232,
+      "capturedAt": "2026-12-27T23:48:31.729Z",
+      "gitSha": "a22b3569"
     },
     {
       "scenario": "hud-rocket",
@@ -517,10 +517,10 @@
       "file": "androidtv/hud-rocket.webp",
       "w": 1280,
       "h": 720,
-      "bytes": 68852,
-      "capturedAt": "2026-12-21T09:57:12.185Z",
-      "gitSha": "f62670fb",
-      "deviceName": "TinyTrack_Gallery_TV",
+      "bytes": 80966,
+      "capturedAt": "2026-12-27T23:53:18.613Z",
+      "gitSha": "a22b3569",
+      "deviceName": "TTP_PitPass_TV",
       "deviceKind": "emulator"
     },
     {
@@ -529,9 +529,9 @@
       "file": "tvos/hud-rocket.webp",
       "w": 1280,
       "h": 720,
-      "bytes": 66362,
-      "capturedAt": "2026-12-21T09:59:03.458Z",
-      "gitSha": "f62670fb",
+      "bytes": 63820,
+      "capturedAt": "2026-12-28T00:17:08.876Z",
+      "gitSha": "a22b3569",
       "deviceName": "TTP-PitPass",
       "deviceKind": "simulator"
     },
@@ -541,9 +541,9 @@
       "file": "web/hud-rocket.webp",
       "w": 1280,
       "h": 720,
-      "bytes": 64170,
-      "capturedAt": "2026-12-21T09:48:59.834Z",
-      "gitSha": "f62670fb"
+      "bytes": 73908,
+      "capturedAt": "2026-12-27T23:48:18.359Z",
+      "gitSha": "a22b3569"
     },
     {
       "scenario": "info",
@@ -551,10 +551,10 @@
       "file": "androidtv/info.webp",
       "w": 1280,
       "h": 720,
-      "bytes": 22856,
-      "capturedAt": "2026-12-21T10:03:41.827Z",
-      "gitSha": "f62670fb",
-      "deviceName": "TinyTrack_Gallery_TV",
+      "bytes": 23156,
+      "capturedAt": "2026-12-28T00:06:48.312Z",
+      "gitSha": "a22b3569",
+      "deviceName": "TTP_PitPass_TV",
       "deviceKind": "emulator"
     },
     {
@@ -564,8 +564,8 @@
       "w": 1280,
       "h": 720,
       "bytes": 22980,
-      "capturedAt": "2026-12-21T09:59:05.729Z",
-      "gitSha": "f62670fb",
+      "capturedAt": "2026-12-28T00:17:11.502Z",
+      "gitSha": "a22b3569",
       "deviceName": "TTP-PitPass",
       "deviceKind": "simulator"
     },
@@ -575,10 +575,10 @@
       "file": "androidtv/intermission.webp",
       "w": 1280,
       "h": 720,
-      "bytes": 34086,
-      "capturedAt": "2026-12-21T10:02:13.330Z",
-      "gitSha": "f62670fb",
-      "deviceName": "TinyTrack_Gallery_TV",
+      "bytes": 34232,
+      "capturedAt": "2026-12-28T00:01:54.239Z",
+      "gitSha": "a22b3569",
+      "deviceName": "TTP_PitPass_TV",
       "deviceKind": "emulator"
     },
     {
@@ -587,9 +587,9 @@
       "file": "tvos/intermission.webp",
       "w": 1280,
       "h": 720,
-      "bytes": 34774,
-      "capturedAt": "2026-12-21T09:59:04.819Z",
-      "gitSha": "f62670fb",
+      "bytes": 35420,
+      "capturedAt": "2026-12-28T00:17:10.503Z",
+      "gitSha": "a22b3569",
       "deviceName": "TTP-PitPass",
       "deviceKind": "simulator"
     },
@@ -599,9 +599,9 @@
       "file": "web/intermission.webp",
       "w": 1280,
       "h": 720,
-      "bytes": 35286,
-      "capturedAt": "2026-12-21T09:51:12.238Z",
-      "gitSha": "f62670fb"
+      "bytes": 35530,
+      "capturedAt": "2026-12-27T23:50:31.331Z",
+      "gitSha": "a22b3569"
     },
     {
       "scenario": "intermission-1p",
@@ -609,10 +609,10 @@
       "file": "androidtv/intermission-1p.webp",
       "w": 1280,
       "h": 720,
-      "bytes": 33006,
-      "capturedAt": "2026-12-21T10:02:38.663Z",
-      "gitSha": "f62670fb",
-      "deviceName": "TinyTrack_Gallery_TV",
+      "bytes": 32754,
+      "capturedAt": "2026-12-28T00:03:24.301Z",
+      "gitSha": "a22b3569",
+      "deviceName": "TTP_PitPass_TV",
       "deviceKind": "emulator"
     },
     {
@@ -621,9 +621,9 @@
       "file": "tvos/intermission-1p.webp",
       "w": 1280,
       "h": 720,
-      "bytes": 33726,
-      "capturedAt": "2026-12-21T09:59:05.057Z",
-      "gitSha": "f62670fb",
+      "bytes": 33916,
+      "capturedAt": "2026-12-28T00:17:10.750Z",
+      "gitSha": "a22b3569",
       "deviceName": "TTP-PitPass",
       "deviceKind": "simulator"
     },
@@ -633,9 +633,9 @@
       "file": "web/intermission-1p.webp",
       "w": 1280,
       "h": 720,
-      "bytes": 34360,
-      "capturedAt": "2026-12-21T09:51:26.724Z",
-      "gitSha": "f62670fb"
+      "bytes": 33998,
+      "capturedAt": "2026-12-27T23:50:45.859Z",
+      "gitSha": "a22b3569"
     },
     {
       "scenario": "intermission-endless",
@@ -643,10 +643,10 @@
       "file": "androidtv/intermission-endless.webp",
       "w": 1280,
       "h": 720,
-      "bytes": 33764,
-      "capturedAt": "2026-12-21T10:03:28.291Z",
-      "gitSha": "f62670fb",
-      "deviceName": "TinyTrack_Gallery_TV",
+      "bytes": 33794,
+      "capturedAt": "2026-12-28T00:06:09.204Z",
+      "gitSha": "a22b3569",
+      "deviceName": "TTP_PitPass_TV",
       "deviceKind": "emulator"
     },
     {
@@ -655,9 +655,9 @@
       "file": "tvos/intermission-endless.webp",
       "w": 1280,
       "h": 720,
-      "bytes": 33830,
-      "capturedAt": "2026-12-21T09:59:05.494Z",
-      "gitSha": "f62670fb",
+      "bytes": 34892,
+      "capturedAt": "2026-12-28T00:17:11.260Z",
+      "gitSha": "a22b3569",
       "deviceName": "TTP-PitPass",
       "deviceKind": "simulator"
     },
@@ -667,9 +667,9 @@
       "file": "web/intermission-endless.webp",
       "w": 1280,
       "h": 720,
-      "bytes": 35004,
-      "capturedAt": "2026-12-21T09:51:50.761Z",
-      "gitSha": "f62670fb"
+      "bytes": 35188,
+      "capturedAt": "2026-12-27T23:51:10.669Z",
+      "gitSha": "a22b3569"
     },
     {
       "scenario": "intermission-joiner",
@@ -677,10 +677,10 @@
       "file": "androidtv/intermission-joiner.webp",
       "w": 1280,
       "h": 720,
-      "bytes": 36366,
-      "capturedAt": "2026-12-21T10:03:19.291Z",
-      "gitSha": "f62670fb",
-      "deviceName": "TinyTrack_Gallery_TV",
+      "bytes": 36410,
+      "capturedAt": "2026-12-28T00:05:45.399Z",
+      "gitSha": "a22b3569",
+      "deviceName": "TTP_PitPass_TV",
       "deviceKind": "emulator"
     },
     {
@@ -689,9 +689,9 @@
       "file": "tvos/intermission-joiner.webp",
       "w": 1280,
       "h": 720,
-      "bytes": 36882,
-      "capturedAt": "2026-12-21T09:59:05.422Z",
-      "gitSha": "f62670fb",
+      "bytes": 37530,
+      "capturedAt": "2026-12-28T00:17:11.187Z",
+      "gitSha": "a22b3569",
       "deviceName": "TTP-PitPass",
       "deviceKind": "simulator"
     },
@@ -701,9 +701,9 @@
       "file": "web/intermission-joiner.webp",
       "w": 1280,
       "h": 720,
-      "bytes": 37884,
-      "capturedAt": "2026-12-21T09:51:44.658Z",
-      "gitSha": "f62670fb"
+      "bytes": 38114,
+      "capturedAt": "2026-12-27T23:51:04.459Z",
+      "gitSha": "a22b3569"
     },
     {
       "scenario": "intermission-times",
@@ -711,10 +711,10 @@
       "file": "androidtv/intermission-times.webp",
       "w": 1280,
       "h": 720,
-      "bytes": 29230,
-      "capturedAt": "2026-12-21T10:02:54.995Z",
-      "gitSha": "f62670fb",
-      "deviceName": "TinyTrack_Gallery_TV",
+      "bytes": 31052,
+      "capturedAt": "2026-12-28T00:04:26.057Z",
+      "gitSha": "a22b3569",
+      "deviceName": "TTP_PitPass_TV",
       "deviceKind": "emulator"
     },
     {
@@ -723,9 +723,9 @@
       "file": "tvos/intermission-times.webp",
       "w": 1280,
       "h": 720,
-      "bytes": 28756,
-      "capturedAt": "2026-12-21T09:59:05.204Z",
-      "gitSha": "f62670fb",
+      "bytes": 31354,
+      "capturedAt": "2026-12-28T00:17:10.927Z",
+      "gitSha": "a22b3569",
       "deviceName": "TTP-PitPass",
       "deviceKind": "simulator"
     },
@@ -735,9 +735,9 @@
       "file": "web/intermission-times.webp",
       "w": 1280,
       "h": 720,
-      "bytes": 29176,
-      "capturedAt": "2026-12-21T09:51:34.626Z",
-      "gitSha": "f62670fb"
+      "bytes": 30894,
+      "capturedAt": "2026-12-27T23:50:54.004Z",
+      "gitSha": "a22b3569"
     },
     {
       "scenario": "license-text",
@@ -746,9 +746,9 @@
       "w": 1280,
       "h": 720,
       "bytes": 77490,
-      "capturedAt": "2026-12-21T10:03:46.776Z",
-      "gitSha": "f62670fb",
-      "deviceName": "TinyTrack_Gallery_TV",
+      "capturedAt": "2026-12-28T00:07:00.976Z",
+      "gitSha": "a22b3569",
+      "deviceName": "TTP_PitPass_TV",
       "deviceKind": "emulator"
     },
     {
@@ -758,8 +758,8 @@
       "w": 1280,
       "h": 720,
       "bytes": 85706,
-      "capturedAt": "2026-12-21T09:59:05.876Z",
-      "gitSha": "f62670fb",
+      "capturedAt": "2026-12-28T00:17:11.687Z",
+      "gitSha": "a22b3569",
       "deviceName": "TTP-PitPass",
       "deviceKind": "simulator"
     },
@@ -770,9 +770,9 @@
       "w": 1280,
       "h": 720,
       "bytes": 31834,
-      "capturedAt": "2026-12-21T10:03:44.306Z",
-      "gitSha": "f62670fb",
-      "deviceName": "TinyTrack_Gallery_TV",
+      "capturedAt": "2026-12-28T00:06:55.132Z",
+      "gitSha": "a22b3569",
+      "deviceName": "TTP_PitPass_TV",
       "deviceKind": "emulator"
     },
     {
@@ -782,8 +782,8 @@
       "w": 1280,
       "h": 720,
       "bytes": 31794,
-      "capturedAt": "2026-12-21T09:59:05.797Z",
-      "gitSha": "f62670fb",
+      "capturedAt": "2026-12-28T00:17:11.594Z",
+      "gitSha": "a22b3569",
       "deviceName": "TTP-PitPass",
       "deviceKind": "simulator"
     },
@@ -794,8 +794,8 @@
       "w": 1280,
       "h": 720,
       "bytes": 41440,
-      "capturedAt": "2026-12-21T09:51:59.049Z",
-      "gitSha": "f62670fb"
+      "capturedAt": "2026-12-27T23:51:19.142Z",
+      "gitSha": "a22b3569"
     },
     {
       "scenario": "lobby-cup",
@@ -803,10 +803,10 @@
       "file": "androidtv/lobby-cup.webp",
       "w": 1280,
       "h": 720,
-      "bytes": 56228,
-      "capturedAt": "2026-12-21T09:47:04.414Z",
-      "gitSha": "f62670fb",
-      "deviceName": "TinyTrack_Gallery_TV",
+      "bytes": 56514,
+      "capturedAt": "2026-12-28T00:22:32.813Z",
+      "gitSha": "7f70fa8c",
+      "deviceName": "TTP_PitPass_TV",
       "deviceKind": "emulator"
     },
     {
@@ -815,9 +815,9 @@
       "file": "tvos/lobby-cup.webp",
       "w": 1280,
       "h": 720,
-      "bytes": 57030,
-      "capturedAt": "2026-12-21T09:59:01.312Z",
-      "gitSha": "f62670fb",
+      "bytes": 57960,
+      "capturedAt": "2026-12-28T00:29:51.341Z",
+      "gitSha": "7f70fa8c",
       "deviceName": "TTP-PitPass",
       "deviceKind": "simulator"
     },
@@ -827,9 +827,9 @@
       "file": "web/lobby-cup.webp",
       "w": 1280,
       "h": 720,
-      "bytes": 54198,
-      "capturedAt": "2026-12-21T09:42:29.836Z",
-      "gitSha": "f62670fb"
+      "bytes": 55134,
+      "capturedAt": "2026-12-28T00:31:44.867Z",
+      "gitSha": "7f70fa8c"
     },
     {
       "scenario": "lobby-duo",
@@ -837,10 +837,10 @@
       "file": "androidtv/lobby-duo.webp",
       "w": 1280,
       "h": 720,
-      "bytes": 58496,
-      "capturedAt": "2026-12-21T09:48:16.053Z",
-      "gitSha": "f62670fb",
-      "deviceName": "TinyTrack_Gallery_TV",
+      "bytes": 60604,
+      "capturedAt": "2026-12-28T00:23:57.222Z",
+      "gitSha": "7f70fa8c",
+      "deviceName": "TTP_PitPass_TV",
       "deviceKind": "emulator"
     },
     {
@@ -849,9 +849,9 @@
       "file": "tvos/lobby-duo.webp",
       "w": 1280,
       "h": 720,
-      "bytes": 56106,
-      "capturedAt": "2026-12-21T09:59:01.652Z",
-      "gitSha": "f62670fb",
+      "bytes": 53914,
+      "capturedAt": "2026-12-28T00:29:51.846Z",
+      "gitSha": "7f70fa8c",
       "deviceName": "TTP-PitPass",
       "deviceKind": "simulator"
     },
@@ -861,9 +861,9 @@
       "file": "web/lobby-duo.webp",
       "w": 1280,
       "h": 720,
-      "bytes": 49818,
-      "capturedAt": "2026-12-21T09:42:43.950Z",
-      "gitSha": "f62670fb"
+      "bytes": 48824,
+      "capturedAt": "2026-12-28T00:32:06.495Z",
+      "gitSha": "7f70fa8c"
     },
     {
       "scenario": "lobby-empty",
@@ -871,10 +871,10 @@
       "file": "androidtv/lobby-empty.webp",
       "w": 1280,
       "h": 720,
-      "bytes": 43138,
-      "capturedAt": "2026-12-21T09:46:55.568Z",
-      "gitSha": "f62670fb",
-      "deviceName": "TinyTrack_Gallery_TV",
+      "bytes": 41940,
+      "capturedAt": "2026-12-28T00:24:28.180Z",
+      "gitSha": "7f70fa8c",
+      "deviceName": "TTP_PitPass_TV",
       "deviceKind": "emulator"
     },
     {
@@ -883,9 +883,9 @@
       "file": "tvos/lobby-empty.webp",
       "w": 1280,
       "h": 720,
-      "bytes": 47134,
-      "capturedAt": "2026-12-21T09:59:01.227Z",
-      "gitSha": "f62670fb",
+      "bytes": 46958,
+      "capturedAt": "2026-12-28T00:29:52.006Z",
+      "gitSha": "7f70fa8c",
       "deviceName": "TTP-PitPass",
       "deviceKind": "simulator"
     },
@@ -895,9 +895,9 @@
       "file": "web/lobby-empty.webp",
       "w": 1280,
       "h": 720,
-      "bytes": 43738,
-      "capturedAt": "2026-12-21T09:42:26.174Z",
-      "gitSha": "f62670fb"
+      "bytes": 43850,
+      "capturedAt": "2026-12-28T00:32:13.553Z",
+      "gitSha": "7f70fa8c"
     },
     {
       "scenario": "lobby-endless",
@@ -905,10 +905,10 @@
       "file": "androidtv/lobby-endless.webp",
       "w": 1280,
       "h": 720,
-      "bytes": 65396,
-      "capturedAt": "2026-12-21T09:48:41.153Z",
-      "gitSha": "f62670fb",
-      "deviceName": "TinyTrack_Gallery_TV",
+      "bytes": 58154,
+      "capturedAt": "2026-12-28T00:23:39.117Z",
+      "gitSha": "7f70fa8c",
+      "deviceName": "TTP_PitPass_TV",
       "deviceKind": "emulator"
     },
     {
@@ -917,9 +917,9 @@
       "file": "tvos/lobby-endless.webp",
       "w": 1280,
       "h": 720,
-      "bytes": 57804,
-      "capturedAt": "2026-12-21T09:59:01.822Z",
-      "gitSha": "f62670fb",
+      "bytes": 58226,
+      "capturedAt": "2026-12-28T00:29:51.675Z",
+      "gitSha": "7f70fa8c",
       "deviceName": "TTP-PitPass",
       "deviceKind": "simulator"
     },
@@ -929,9 +929,9 @@
       "file": "web/lobby-endless.webp",
       "w": 1280,
       "h": 720,
-      "bytes": 52890,
-      "capturedAt": "2026-12-21T09:42:50.948Z",
-      "gitSha": "f62670fb"
+      "bytes": 53664,
+      "capturedAt": "2026-12-28T00:31:59.325Z",
+      "gitSha": "7f70fa8c"
     },
     {
       "scenario": "lobby-joined",
@@ -939,10 +939,10 @@
       "file": "androidtv/lobby-joined.webp",
       "w": 1280,
       "h": 720,
-      "bytes": 48322,
-      "capturedAt": "2026-12-21T09:48:01.987Z",
-      "gitSha": "f62670fb",
-      "deviceName": "TinyTrack_Gallery_TV",
+      "bytes": 57516,
+      "capturedAt": "2026-12-28T00:24:08.833Z",
+      "gitSha": "7f70fa8c",
+      "deviceName": "TTP_PitPass_TV",
       "deviceKind": "emulator"
     },
     {
@@ -951,9 +951,9 @@
       "file": "tvos/lobby-joined.webp",
       "w": 1280,
       "h": 720,
-      "bytes": 54026,
-      "capturedAt": "2026-12-21T09:59:01.566Z",
-      "gitSha": "f62670fb",
+      "bytes": 55248,
+      "capturedAt": "2026-12-28T00:29:51.928Z",
+      "gitSha": "7f70fa8c",
       "deviceName": "TTP-PitPass",
       "deviceKind": "simulator"
     },
@@ -963,9 +963,9 @@
       "file": "web/lobby-joined.webp",
       "w": 1280,
       "h": 720,
-      "bytes": 51040,
-      "capturedAt": "2026-12-21T09:42:40.407Z",
-      "gitSha": "f62670fb"
+      "bytes": 51914,
+      "capturedAt": "2026-12-28T00:32:10.075Z",
+      "gitSha": "7f70fa8c"
     },
     {
       "scenario": "lobby-loading",
@@ -973,10 +973,10 @@
       "file": "androidtv/lobby-loading.webp",
       "w": 1280,
       "h": 720,
-      "bytes": 38198,
-      "capturedAt": "2026-12-21T09:46:37.847Z",
-      "gitSha": "f62670fb",
-      "deviceName": "TinyTrack_Gallery_TV",
+      "bytes": 40368,
+      "capturedAt": "2026-12-27T23:45:03.292Z",
+      "gitSha": "a22b3569",
+      "deviceName": "TTP_PitPass_TV",
       "deviceKind": "emulator"
     },
     {
@@ -985,9 +985,9 @@
       "file": "tvos/lobby-loading.webp",
       "w": 1280,
       "h": 720,
-      "bytes": 36834,
-      "capturedAt": "2026-12-21T09:59:01.143Z",
-      "gitSha": "f62670fb",
+      "bytes": 39048,
+      "capturedAt": "2026-12-28T00:17:06.957Z",
+      "gitSha": "a22b3569",
       "deviceName": "TTP-PitPass",
       "deviceKind": "simulator"
     },
@@ -997,9 +997,9 @@
       "file": "web/lobby-loading.webp",
       "w": 1280,
       "h": 720,
-      "bytes": 37638,
-      "capturedAt": "2026-12-21T09:42:22.686Z",
-      "gitSha": "f62670fb"
+      "bytes": 39482,
+      "capturedAt": "2026-12-27T23:43:29.530Z",
+      "gitSha": "a22b3569"
     },
     {
       "scenario": "lobby-random",
@@ -1007,10 +1007,10 @@
       "file": "androidtv/lobby-random.webp",
       "w": 1280,
       "h": 720,
-      "bytes": 65358,
-      "capturedAt": "2026-12-21T09:47:42.384Z",
-      "gitSha": "f62670fb",
-      "deviceName": "TinyTrack_Gallery_TV",
+      "bytes": 65984,
+      "capturedAt": "2026-12-28T00:23:05.695Z",
+      "gitSha": "7f70fa8c",
+      "deviceName": "TTP_PitPass_TV",
       "deviceKind": "emulator"
     },
     {
@@ -1019,9 +1019,9 @@
       "file": "tvos/lobby-random.webp",
       "w": 1280,
       "h": 720,
-      "bytes": 58140,
-      "capturedAt": "2026-12-21T09:59:01.483Z",
-      "gitSha": "f62670fb",
+      "bytes": 57266,
+      "capturedAt": "2026-12-28T00:29:51.508Z",
+      "gitSha": "7f70fa8c",
       "deviceName": "TTP-PitPass",
       "deviceKind": "simulator"
     },
@@ -1031,9 +1031,9 @@
       "file": "web/lobby-random.webp",
       "w": 1280,
       "h": 720,
-      "bytes": 52004,
-      "capturedAt": "2026-12-21T09:42:36.915Z",
-      "gitSha": "f62670fb"
+      "bytes": 50926,
+      "capturedAt": "2026-12-28T00:31:52.117Z",
+      "gitSha": "7f70fa8c"
     },
     {
       "scenario": "lobby-seats",
@@ -1041,10 +1041,10 @@
       "file": "androidtv/lobby-seats.webp",
       "w": 1280,
       "h": 720,
-      "bytes": 60824,
-      "capturedAt": "2026-12-21T09:48:54.051Z",
-      "gitSha": "f62670fb",
-      "deviceName": "TinyTrack_Gallery_TV",
+      "bytes": 56090,
+      "capturedAt": "2026-12-28T00:23:48.123Z",
+      "gitSha": "7f70fa8c",
+      "deviceName": "TTP_PitPass_TV",
       "deviceKind": "emulator"
     },
     {
@@ -1053,9 +1053,9 @@
       "file": "tvos/lobby-seats.webp",
       "w": 1280,
       "h": 720,
-      "bytes": 58708,
-      "capturedAt": "2026-12-21T09:59:01.908Z",
-      "gitSha": "f62670fb",
+      "bytes": 59198,
+      "capturedAt": "2026-12-28T00:29:51.763Z",
+      "gitSha": "7f70fa8c",
       "deviceName": "TTP-PitPass",
       "deviceKind": "simulator"
     },
@@ -1065,9 +1065,9 @@
       "file": "web/lobby-seats.webp",
       "w": 1280,
       "h": 720,
-      "bytes": 55756,
-      "capturedAt": "2026-12-21T09:42:54.424Z",
-      "gitSha": "f62670fb"
+      "bytes": 56870,
+      "capturedAt": "2026-12-28T00:32:02.928Z",
+      "gitSha": "7f70fa8c"
     },
     {
       "scenario": "lobby-tour",
@@ -1075,10 +1075,10 @@
       "file": "androidtv/lobby-tour.webp",
       "w": 1280,
       "h": 720,
-      "bytes": 60704,
-      "capturedAt": "2026-12-21T09:47:15.559Z",
-      "gitSha": "f62670fb",
-      "deviceName": "TinyTrack_Gallery_TV",
+      "bytes": 60092,
+      "capturedAt": "2026-12-28T00:22:49.769Z",
+      "gitSha": "7f70fa8c",
+      "deviceName": "TTP_PitPass_TV",
       "deviceKind": "emulator"
     },
     {
@@ -1087,9 +1087,9 @@
       "file": "tvos/lobby-tour.webp",
       "w": 1280,
       "h": 720,
-      "bytes": 58134,
-      "capturedAt": "2026-12-21T09:59:01.397Z",
-      "gitSha": "f62670fb",
+      "bytes": 58766,
+      "capturedAt": "2026-12-28T00:29:51.424Z",
+      "gitSha": "7f70fa8c",
       "deviceName": "TTP-PitPass",
       "deviceKind": "simulator"
     },
@@ -1099,9 +1099,9 @@
       "file": "web/lobby-tour.webp",
       "w": 1280,
       "h": 720,
-      "bytes": 53572,
-      "capturedAt": "2026-12-21T09:42:33.333Z",
-      "gitSha": "f62670fb"
+      "bytes": 54704,
+      "capturedAt": "2026-12-28T00:31:48.475Z",
+      "gitSha": "7f70fa8c"
     },
     {
       "scenario": "lobby-track",
@@ -1109,10 +1109,10 @@
       "file": "androidtv/lobby-track.webp",
       "w": 1280,
       "h": 720,
-      "bytes": 60568,
-      "capturedAt": "2026-12-21T09:48:29.314Z",
-      "gitSha": "f62670fb",
-      "deviceName": "TinyTrack_Gallery_TV",
+      "bytes": 60670,
+      "capturedAt": "2026-12-28T00:23:22.424Z",
+      "gitSha": "7f70fa8c",
+      "deviceName": "TTP_PitPass_TV",
       "deviceKind": "emulator"
     },
     {
@@ -1121,9 +1121,9 @@
       "file": "tvos/lobby-track.webp",
       "w": 1280,
       "h": 720,
-      "bytes": 56778,
-      "capturedAt": "2026-12-21T09:59:01.737Z",
-      "gitSha": "f62670fb",
+      "bytes": 58792,
+      "capturedAt": "2026-12-28T00:29:51.592Z",
+      "gitSha": "7f70fa8c",
       "deviceName": "TTP-PitPass",
       "deviceKind": "simulator"
     },
@@ -1133,9 +1133,9 @@
       "file": "web/lobby-track.webp",
       "w": 1280,
       "h": 720,
-      "bytes": 53478,
-      "capturedAt": "2026-12-21T09:42:47.461Z",
-      "gitSha": "f62670fb"
+      "bytes": 54908,
+      "capturedAt": "2026-12-28T00:31:55.740Z",
+      "gitSha": "7f70fa8c"
     },
     {
       "scenario": "monster",
@@ -1143,10 +1143,10 @@
       "file": "androidtv/monster.jpg",
       "w": 1920,
       "h": 1080,
-      "bytes": 409171,
-      "capturedAt": "2026-12-21T09:56:27.868Z",
-      "gitSha": "f62670fb",
-      "deviceName": "TinyTrack_Gallery_TV",
+      "bytes": 430961,
+      "capturedAt": "2026-12-27T23:52:51.519Z",
+      "gitSha": "a22b3569",
+      "deviceName": "TTP_PitPass_TV",
       "deviceKind": "emulator"
     },
     {
@@ -1155,9 +1155,9 @@
       "file": "tvos/monster.jpg",
       "w": 1920,
       "h": 1080,
-      "bytes": 345434,
-      "capturedAt": "2026-12-21T09:59:03.365Z",
-      "gitSha": "f62670fb",
+      "bytes": 337145,
+      "capturedAt": "2026-12-28T00:17:08.768Z",
+      "gitSha": "a22b3569",
       "deviceName": "TTP-PitPass",
       "deviceKind": "simulator"
     },
@@ -1167,9 +1167,9 @@
       "file": "web/monster.jpg",
       "w": 1920,
       "h": 1080,
-      "bytes": 246186,
-      "capturedAt": "2026-12-21T09:48:21.978Z",
-      "gitSha": "f62670fb"
+      "bytes": 259258,
+      "capturedAt": "2026-12-27T23:48:01.897Z",
+      "gitSha": "a22b3569"
     },
     {
       "scenario": "paused",
@@ -1177,9 +1177,9 @@
       "file": "androidtv/paused.webp",
       "w": 1280,
       "h": 720,
-      "bytes": 35744,
-      "capturedAt": "2026-12-21T22:06:42.445Z",
-      "gitSha": "d2c2731a",
+      "bytes": 38768,
+      "capturedAt": "2026-12-27T23:55:51.194Z",
+      "gitSha": "a22b3569",
       "deviceName": "TTP_PitPass_TV",
       "deviceKind": "emulator"
     },
@@ -1189,9 +1189,9 @@
       "file": "tvos/paused.webp",
       "w": 1280,
       "h": 720,
-      "bytes": 34778,
-      "capturedAt": "2026-12-21T22:04:29.723Z",
-      "gitSha": "d2c2731a",
+      "bytes": 34340,
+      "capturedAt": "2026-12-28T00:17:09.198Z",
+      "gitSha": "a22b3569",
       "deviceName": "TTP-PitPass",
       "deviceKind": "simulator"
     },
@@ -1201,9 +1201,9 @@
       "file": "web/paused.webp",
       "w": 1280,
       "h": 720,
-      "bytes": 34480,
-      "capturedAt": "2026-12-21T22:03:15.513Z",
-      "gitSha": "d2c2731a"
+      "bytes": 37094,
+      "capturedAt": "2026-12-27T23:50:03.891Z",
+      "gitSha": "a22b3569"
     },
     {
       "scenario": "paused-1p",
@@ -1211,9 +1211,9 @@
       "file": "androidtv/paused-1p.webp",
       "w": 1280,
       "h": 720,
-      "bytes": 31104,
-      "capturedAt": "2026-12-21T22:06:56.708Z",
-      "gitSha": "d2c2731a",
+      "bytes": 27168,
+      "capturedAt": "2026-12-27T23:56:19.723Z",
+      "gitSha": "a22b3569",
       "deviceName": "TTP_PitPass_TV",
       "deviceKind": "emulator"
     },
@@ -1223,9 +1223,9 @@
       "file": "tvos/paused-1p.webp",
       "w": 1280,
       "h": 720,
-      "bytes": 30606,
-      "capturedAt": "2026-12-21T22:04:30.155Z",
-      "gitSha": "d2c2731a",
+      "bytes": 26228,
+      "capturedAt": "2026-12-28T00:17:09.281Z",
+      "gitSha": "a22b3569",
       "deviceName": "TTP-PitPass",
       "deviceKind": "simulator"
     },
@@ -1235,9 +1235,9 @@
       "file": "web/paused-1p.webp",
       "w": 1280,
       "h": 720,
-      "bytes": 30540,
-      "capturedAt": "2026-12-21T22:03:17.567Z",
-      "gitSha": "d2c2731a"
+      "bytes": 27258,
+      "capturedAt": "2026-12-27T23:50:05.659Z",
+      "gitSha": "a22b3569"
     },
     {
       "scenario": "paused-3p",
@@ -1245,9 +1245,9 @@
       "file": "androidtv/paused-3p.webp",
       "w": 1280,
       "h": 720,
-      "bytes": 38962,
-      "capturedAt": "2026-12-21T22:07:11.052Z",
-      "gitSha": "d2c2731a",
+      "bytes": 38376,
+      "capturedAt": "2026-12-27T23:56:47.007Z",
+      "gitSha": "a22b3569",
       "deviceName": "TTP_PitPass_TV",
       "deviceKind": "emulator"
     },
@@ -1257,9 +1257,9 @@
       "file": "tvos/paused-3p.webp",
       "w": 1280,
       "h": 720,
-      "bytes": 37938,
-      "capturedAt": "2026-12-21T22:04:30.983Z",
-      "gitSha": "d2c2731a",
+      "bytes": 34678,
+      "capturedAt": "2026-12-28T00:17:09.381Z",
+      "gitSha": "a22b3569",
       "deviceName": "TTP-PitPass",
       "deviceKind": "simulator"
     },
@@ -1269,9 +1269,9 @@
       "file": "web/paused-3p.webp",
       "w": 1280,
       "h": 720,
-      "bytes": 37430,
-      "capturedAt": "2026-12-21T22:03:19.736Z",
-      "gitSha": "d2c2731a"
+      "bytes": 36726,
+      "capturedAt": "2026-12-27T23:50:07.461Z",
+      "gitSha": "a22b3569"
     },
     {
       "scenario": "podium",
@@ -1279,10 +1279,10 @@
       "file": "androidtv/podium.webp",
       "w": 1280,
       "h": 720,
-      "bytes": 38886,
-      "capturedAt": "2026-12-21T10:02:21.947Z",
-      "gitSha": "f62670fb",
-      "deviceName": "TinyTrack_Gallery_TV",
+      "bytes": 40174,
+      "capturedAt": "2026-12-28T00:02:26.263Z",
+      "gitSha": "a22b3569",
+      "deviceName": "TTP_PitPass_TV",
       "deviceKind": "emulator"
     },
     {
@@ -1291,9 +1291,9 @@
       "file": "tvos/podium.webp",
       "w": 1280,
       "h": 720,
-      "bytes": 37424,
-      "capturedAt": "2026-12-21T09:59:04.898Z",
-      "gitSha": "f62670fb",
+      "bytes": 39310,
+      "capturedAt": "2026-12-28T00:17:10.583Z",
+      "gitSha": "a22b3569",
       "deviceName": "TTP-PitPass",
       "deviceKind": "simulator"
     },
@@ -1303,9 +1303,9 @@
       "file": "web/podium.webp",
       "w": 1280,
       "h": 720,
-      "bytes": 37830,
-      "capturedAt": "2026-12-21T09:51:18.403Z",
-      "gitSha": "f62670fb"
+      "bytes": 39148,
+      "capturedAt": "2026-12-27T23:50:37.556Z",
+      "gitSha": "a22b3569"
     },
     {
       "scenario": "podium-1p",
@@ -1313,10 +1313,10 @@
       "file": "androidtv/podium-1p.webp",
       "w": 1280,
       "h": 720,
-      "bytes": 36078,
-      "capturedAt": "2026-12-21T10:02:47.329Z",
-      "gitSha": "f62670fb",
-      "deviceName": "TinyTrack_Gallery_TV",
+      "bytes": 36664,
+      "capturedAt": "2026-12-28T00:03:56.991Z",
+      "gitSha": "a22b3569",
+      "deviceName": "TTP_PitPass_TV",
       "deviceKind": "emulator"
     },
     {
@@ -1325,9 +1325,9 @@
       "file": "tvos/podium-1p.webp",
       "w": 1280,
       "h": 720,
-      "bytes": 34590,
-      "capturedAt": "2026-12-21T09:59:05.134Z",
-      "gitSha": "f62670fb",
+      "bytes": 35812,
+      "capturedAt": "2026-12-28T00:17:10.845Z",
+      "gitSha": "a22b3569",
       "deviceName": "TTP-PitPass",
       "deviceKind": "simulator"
     },
@@ -1337,9 +1337,9 @@
       "file": "web/podium-1p.webp",
       "w": 1280,
       "h": 720,
-      "bytes": 35054,
-      "capturedAt": "2026-12-21T09:51:32.847Z",
-      "gitSha": "f62670fb"
+      "bytes": 35538,
+      "capturedAt": "2026-12-27T23:50:52.041Z",
+      "gitSha": "a22b3569"
     },
     {
       "scenario": "podium-crowded",
@@ -1347,10 +1347,10 @@
       "file": "androidtv/podium-crowded.webp",
       "w": 1280,
       "h": 720,
-      "bytes": 48524,
-      "capturedAt": "2026-12-21T10:03:36.917Z",
-      "gitSha": "f62670fb",
-      "deviceName": "TinyTrack_Gallery_TV",
+      "bytes": 50438,
+      "capturedAt": "2026-12-28T00:06:35.635Z",
+      "gitSha": "a22b3569",
+      "deviceName": "TTP_PitPass_TV",
       "deviceKind": "emulator"
     },
     {
@@ -1359,9 +1359,9 @@
       "file": "tvos/podium-crowded.webp",
       "w": 1280,
       "h": 720,
-      "bytes": 47598,
-      "capturedAt": "2026-12-21T09:59:05.571Z",
-      "gitSha": "f62670fb",
+      "bytes": 49346,
+      "capturedAt": "2026-12-28T00:17:11.356Z",
+      "gitSha": "a22b3569",
       "deviceName": "TTP-PitPass",
       "deviceKind": "simulator"
     },
@@ -1371,9 +1371,9 @@
       "file": "web/podium-crowded.webp",
       "w": 1280,
       "h": 720,
-      "bytes": 47832,
-      "capturedAt": "2026-12-21T09:51:56.893Z",
-      "gitSha": "f62670fb"
+      "bytes": 49236,
+      "capturedAt": "2026-12-27T23:51:16.943Z",
+      "gitSha": "a22b3569"
     },
     {
       "scenario": "race-1p",
@@ -1381,10 +1381,10 @@
       "file": "androidtv/race-1p.webp",
       "w": 1280,
       "h": 720,
-      "bytes": 30690,
-      "capturedAt": "2026-12-21T09:50:39.337Z",
-      "gitSha": "f62670fb",
-      "deviceName": "TinyTrack_Gallery_TV",
+      "bytes": 35804,
+      "capturedAt": "2026-12-27T23:46:46.208Z",
+      "gitSha": "a22b3569",
+      "deviceName": "TTP_PitPass_TV",
       "deviceKind": "emulator"
     },
     {
@@ -1393,9 +1393,9 @@
       "file": "tvos/race-1p.webp",
       "w": 1280,
       "h": 720,
-      "bytes": 29656,
-      "capturedAt": "2026-12-21T09:59:02.705Z",
-      "gitSha": "f62670fb",
+      "bytes": 30880,
+      "capturedAt": "2026-12-28T00:17:07.870Z",
+      "gitSha": "a22b3569",
       "deviceName": "TTP-PitPass",
       "deviceKind": "simulator"
     },
@@ -1405,9 +1405,9 @@
       "file": "web/race-1p.webp",
       "w": 1280,
       "h": 720,
-      "bytes": 29646,
-      "capturedAt": "2026-12-21T09:43:36.305Z",
-      "gitSha": "f62670fb"
+      "bytes": 34146,
+      "capturedAt": "2026-12-27T23:44:10.694Z",
+      "gitSha": "a22b3569"
     },
     {
       "scenario": "race-2p",
@@ -1415,10 +1415,10 @@
       "file": "androidtv/race-2p.webp",
       "w": 1280,
       "h": 720,
-      "bytes": 40758,
-      "capturedAt": "2026-12-21T09:51:08.550Z",
-      "gitSha": "f62670fb",
-      "deviceName": "TinyTrack_Gallery_TV",
+      "bytes": 38134,
+      "capturedAt": "2026-12-27T23:47:16.005Z",
+      "gitSha": "a22b3569",
+      "deviceName": "TTP_PitPass_TV",
       "deviceKind": "emulator"
     },
     {
@@ -1427,9 +1427,9 @@
       "file": "tvos/race-2p.webp",
       "w": 1280,
       "h": 720,
-      "bytes": 39068,
-      "capturedAt": "2026-12-21T09:59:02.796Z",
-      "gitSha": "f62670fb",
+      "bytes": 31652,
+      "capturedAt": "2026-12-28T00:17:07.967Z",
+      "gitSha": "a22b3569",
       "deviceName": "TTP-PitPass",
       "deviceKind": "simulator"
     },
@@ -1439,9 +1439,9 @@
       "file": "web/race-2p.webp",
       "w": 1280,
       "h": 720,
-      "bytes": 38804,
-      "capturedAt": "2026-12-21T09:43:59.650Z",
-      "gitSha": "f62670fb"
+      "bytes": 36394,
+      "capturedAt": "2026-12-27T23:44:33.549Z",
+      "gitSha": "a22b3569"
     },
     {
       "scenario": "race-3p",
@@ -1449,10 +1449,10 @@
       "file": "androidtv/race-3p.webp",
       "w": 1280,
       "h": 720,
-      "bytes": 63926,
-      "capturedAt": "2026-12-21T09:51:32.280Z",
-      "gitSha": "f62670fb",
-      "deviceName": "TinyTrack_Gallery_TV",
+      "bytes": 80556,
+      "capturedAt": "2026-12-27T23:47:39.713Z",
+      "gitSha": "a22b3569",
+      "deviceName": "TTP_PitPass_TV",
       "deviceKind": "emulator"
     },
     {
@@ -1461,9 +1461,9 @@
       "file": "tvos/race-3p.webp",
       "w": 1280,
       "h": 720,
-      "bytes": 60920,
-      "capturedAt": "2026-12-21T09:59:02.887Z",
-      "gitSha": "f62670fb",
+      "bytes": 67946,
+      "capturedAt": "2026-12-28T00:17:08.076Z",
+      "gitSha": "a22b3569",
       "deviceName": "TTP-PitPass",
       "deviceKind": "simulator"
     },
@@ -1473,9 +1473,9 @@
       "file": "web/race-3p.webp",
       "w": 1280,
       "h": 720,
-      "bytes": 59978,
-      "capturedAt": "2026-12-21T09:44:16.274Z",
-      "gitSha": "f62670fb"
+      "bytes": 76704,
+      "capturedAt": "2026-12-27T23:44:50.023Z",
+      "gitSha": "a22b3569"
     },
     {
       "scenario": "race-backyard",
@@ -1483,10 +1483,10 @@
       "file": "androidtv/race-backyard.jpg",
       "w": 1920,
       "h": 1080,
-      "bytes": 452112,
-      "capturedAt": "2026-12-21T09:54:04.250Z",
-      "gitSha": "f62670fb",
-      "deviceName": "TinyTrack_Gallery_TV",
+      "bytes": 490487,
+      "capturedAt": "2026-12-27T23:50:26.589Z",
+      "gitSha": "a22b3569",
+      "deviceName": "TTP_PitPass_TV",
       "deviceKind": "emulator"
     },
     {
@@ -1495,9 +1495,9 @@
       "file": "tvos/race-backyard.jpg",
       "w": 1920,
       "h": 1080,
-      "bytes": 428417,
-      "capturedAt": "2026-12-21T09:59:03.145Z",
-      "gitSha": "f62670fb",
+      "bytes": 387564,
+      "capturedAt": "2026-12-28T00:17:08.403Z",
+      "gitSha": "a22b3569",
       "deviceName": "TTP-PitPass",
       "deviceKind": "simulator"
     },
@@ -1507,9 +1507,9 @@
       "file": "web/race-backyard.jpg",
       "w": 1920,
       "h": 1080,
-      "bytes": 274601,
-      "capturedAt": "2026-12-21T09:46:21.881Z",
-      "gitSha": "f62670fb"
+      "bytes": 301244,
+      "capturedAt": "2026-12-27T23:46:55.828Z",
+      "gitSha": "a22b3569"
     },
     {
       "scenario": "race-beach",
@@ -1517,10 +1517,10 @@
       "file": "androidtv/race-beach.jpg",
       "w": 1920,
       "h": 1080,
-      "bytes": 420990,
-      "capturedAt": "2026-12-21T09:52:13.728Z",
-      "gitSha": "f62670fb",
-      "deviceName": "TinyTrack_Gallery_TV",
+      "bytes": 422495,
+      "capturedAt": "2026-12-27T23:48:35.811Z",
+      "gitSha": "a22b3569",
+      "deviceName": "TTP_PitPass_TV",
       "deviceKind": "emulator"
     },
     {
@@ -1529,9 +1529,9 @@
       "file": "tvos/race-beach.jpg",
       "w": 1920,
       "h": 1080,
-      "bytes": 360298,
-      "capturedAt": "2026-12-21T09:59:03.037Z",
-      "gitSha": "f62670fb",
+      "bytes": 340398,
+      "capturedAt": "2026-12-28T00:17:08.252Z",
+      "gitSha": "a22b3569",
       "deviceName": "TTP-PitPass",
       "deviceKind": "simulator"
     },
@@ -1541,9 +1541,9 @@
       "file": "web/race-beach.jpg",
       "w": 1920,
       "h": 1080,
-      "bytes": 256605,
-      "capturedAt": "2026-12-21T09:44:45.946Z",
-      "gitSha": "f62670fb"
+      "bytes": 259569,
+      "capturedAt": "2026-12-27T23:45:19.880Z",
+      "gitSha": "a22b3569"
     },
     {
       "scenario": "race-canyon",
@@ -1551,10 +1551,10 @@
       "file": "androidtv/race-canyon.jpg",
       "w": 1920,
       "h": 1080,
-      "bytes": 216037,
-      "capturedAt": "2026-12-21T09:54:59.292Z",
-      "gitSha": "f62670fb",
-      "deviceName": "TinyTrack_Gallery_TV",
+      "bytes": 256619,
+      "capturedAt": "2026-12-27T23:50:49.243Z",
+      "gitSha": "a22b3569",
+      "deviceName": "TTP_PitPass_TV",
       "deviceKind": "emulator"
     },
     {
@@ -1563,9 +1563,9 @@
       "file": "tvos/race-canyon.jpg",
       "w": 1920,
       "h": 1080,
-      "bytes": 208522,
-      "capturedAt": "2026-12-21T09:59:03.198Z",
-      "gitSha": "f62670fb",
+      "bytes": 209954,
+      "capturedAt": "2026-12-28T00:17:08.473Z",
+      "gitSha": "a22b3569",
       "deviceName": "TTP-PitPass",
       "deviceKind": "simulator"
     },
@@ -1575,9 +1575,9 @@
       "file": "web/race-canyon.jpg",
       "w": 1920,
       "h": 1080,
-      "bytes": 125074,
-      "capturedAt": "2026-12-21T09:47:11.366Z",
-      "gitSha": "f62670fb"
+      "bytes": 154396,
+      "capturedAt": "2026-12-27T23:47:11.148Z",
+      "gitSha": "a22b3569"
     },
     {
       "scenario": "race-playroom",
@@ -1585,10 +1585,10 @@
       "file": "androidtv/race-playroom.jpg",
       "w": 1920,
       "h": 1080,
-      "bytes": 447195,
-      "capturedAt": "2026-12-21T09:55:24.048Z",
-      "gitSha": "f62670fb",
-      "deviceName": "TinyTrack_Gallery_TV",
+      "bytes": 464434,
+      "capturedAt": "2026-12-27T23:51:17.398Z",
+      "gitSha": "a22b3569",
+      "deviceName": "TTP_PitPass_TV",
       "deviceKind": "emulator"
     },
     {
@@ -1597,9 +1597,9 @@
       "file": "tvos/race-playroom.jpg",
       "w": 1920,
       "h": 1080,
-      "bytes": 420984,
-      "capturedAt": "2026-12-21T09:59:03.253Z",
-      "gitSha": "f62670fb",
+      "bytes": 363590,
+      "capturedAt": "2026-12-28T00:17:08.548Z",
+      "gitSha": "a22b3569",
       "deviceName": "TTP-PitPass",
       "deviceKind": "simulator"
     },
@@ -1609,9 +1609,9 @@
       "file": "web/race-playroom.jpg",
       "w": 1920,
       "h": 1080,
-      "bytes": 271347,
-      "capturedAt": "2026-12-21T09:47:30.663Z",
-      "gitSha": "f62670fb"
+      "bytes": 282435,
+      "capturedAt": "2026-12-27T23:47:30.243Z",
+      "gitSha": "a22b3569"
     },
     {
       "scenario": "race-snow",
@@ -1619,10 +1619,10 @@
       "file": "androidtv/race-snow.jpg",
       "w": 1920,
       "h": 1080,
-      "bytes": 315006,
-      "capturedAt": "2026-12-21T09:52:51.710Z",
-      "gitSha": "f62670fb",
-      "deviceName": "TinyTrack_Gallery_TV",
+      "bytes": 298811,
+      "capturedAt": "2026-12-27T23:49:14.265Z",
+      "gitSha": "a22b3569",
+      "deviceName": "TTP_PitPass_TV",
       "deviceKind": "emulator"
     },
     {
@@ -1631,9 +1631,9 @@
       "file": "tvos/race-snow.jpg",
       "w": 1920,
       "h": 1080,
-      "bytes": 301455,
-      "capturedAt": "2026-12-21T09:59:03.089Z",
-      "gitSha": "f62670fb",
+      "bytes": 236571,
+      "capturedAt": "2026-12-28T00:17:08.330Z",
+      "gitSha": "a22b3569",
       "deviceName": "TTP-PitPass",
       "deviceKind": "simulator"
     },
@@ -1643,9 +1643,9 @@
       "file": "web/race-snow.jpg",
       "w": 1920,
       "h": 1080,
-      "bytes": 196552,
-      "capturedAt": "2026-12-21T09:45:16.997Z",
-      "gitSha": "f62670fb"
+      "bytes": 185116,
+      "capturedAt": "2026-12-27T23:45:50.995Z",
+      "gitSha": "a22b3569"
     },
     {
       "scenario": "racing",
@@ -1653,10 +1653,10 @@
       "file": "androidtv/racing.webp",
       "w": 1280,
       "h": 720,
-      "bytes": 65764,
-      "capturedAt": "2026-12-21T09:50:10.731Z",
-      "gitSha": "f62670fb",
-      "deviceName": "TinyTrack_Gallery_TV",
+      "bytes": 71344,
+      "capturedAt": "2026-12-27T23:46:15.666Z",
+      "gitSha": "a22b3569",
+      "deviceName": "TTP_PitPass_TV",
       "deviceKind": "emulator"
     },
     {
@@ -1665,9 +1665,9 @@
       "file": "tvos/racing.webp",
       "w": 1280,
       "h": 720,
-      "bytes": 63604,
-      "capturedAt": "2026-12-21T09:59:02.623Z",
-      "gitSha": "f62670fb",
+      "bytes": 59784,
+      "capturedAt": "2026-12-28T00:17:07.770Z",
+      "gitSha": "a22b3569",
       "deviceName": "TTP-PitPass",
       "deviceKind": "simulator"
     },
@@ -1677,9 +1677,9 @@
       "file": "web/racing.webp",
       "w": 1280,
       "h": 720,
-      "bytes": 62438,
-      "capturedAt": "2026-12-21T09:43:13.625Z",
-      "gitSha": "f62670fb"
+      "bytes": 67424,
+      "capturedAt": "2026-12-27T23:43:47.801Z",
+      "gitSha": "a22b3569"
     },
     {
       "scenario": "racing-sidewinder",
@@ -1687,10 +1687,10 @@
       "file": "androidtv/racing-sidewinder.webp",
       "w": 1280,
       "h": 720,
-      "bytes": 63706,
-      "capturedAt": "2026-12-21T09:51:44.966Z",
-      "gitSha": "f62670fb",
-      "deviceName": "TinyTrack_Gallery_TV",
+      "bytes": 65080,
+      "capturedAt": "2026-12-27T23:48:04.827Z",
+      "gitSha": "a22b3569",
+      "deviceName": "TTP_PitPass_TV",
       "deviceKind": "emulator"
     },
     {
@@ -1699,9 +1699,9 @@
       "file": "tvos/racing-sidewinder.webp",
       "w": 1280,
       "h": 720,
-      "bytes": 61390,
-      "capturedAt": "2026-12-21T09:59:02.979Z",
-      "gitSha": "f62670fb",
+      "bytes": 53934,
+      "capturedAt": "2026-12-28T00:17:08.171Z",
+      "gitSha": "a22b3569",
       "deviceName": "TTP-PitPass",
       "deviceKind": "simulator"
     },
@@ -1711,9 +1711,9 @@
       "file": "web/racing-sidewinder.webp",
       "w": 1280,
       "h": 720,
-      "bytes": 59832,
-      "capturedAt": "2026-12-21T09:44:22.829Z",
-      "gitSha": "f62670fb"
+      "bytes": 61146,
+      "capturedAt": "2026-12-27T23:44:56.447Z",
+      "gitSha": "a22b3569"
     },
     {
       "scenario": "reconnect",
@@ -1721,10 +1721,10 @@
       "file": "androidtv/reconnect.webp",
       "w": 1280,
       "h": 720,
-      "bytes": 79224,
-      "capturedAt": "2026-12-21T10:00:24.358Z",
-      "gitSha": "f62670fb",
-      "deviceName": "TinyTrack_Gallery_TV",
+      "bytes": 86030,
+      "capturedAt": "2026-12-27T23:58:00.456Z",
+      "gitSha": "a22b3569",
+      "deviceName": "TTP_PitPass_TV",
       "deviceKind": "emulator"
     },
     {
@@ -1733,9 +1733,9 @@
       "file": "tvos/reconnect.webp",
       "w": 1280,
       "h": 720,
-      "bytes": 77204,
-      "capturedAt": "2026-12-21T09:59:04.136Z",
-      "gitSha": "f62670fb",
+      "bytes": 72298,
+      "capturedAt": "2026-12-28T00:17:09.686Z",
+      "gitSha": "a22b3569",
       "deviceName": "TTP-PitPass",
       "deviceKind": "simulator"
     },
@@ -1745,9 +1745,9 @@
       "file": "web/reconnect.webp",
       "w": 1280,
       "h": 720,
-      "bytes": 73352,
-      "capturedAt": "2026-12-21T09:50:53.328Z",
-      "gitSha": "f62670fb"
+      "bytes": 80716,
+      "capturedAt": "2026-12-27T23:50:12.010Z",
+      "gitSha": "a22b3569"
     },
     {
       "scenario": "reconnect-2p",
@@ -1755,10 +1755,10 @@
       "file": "androidtv/reconnect-2p.webp",
       "w": 1280,
       "h": 720,
-      "bytes": 53802,
-      "capturedAt": "2026-12-21T10:00:50.756Z",
-      "gitSha": "f62670fb",
-      "deviceName": "TinyTrack_Gallery_TV",
+      "bytes": 49542,
+      "capturedAt": "2026-12-27T23:58:49.090Z",
+      "gitSha": "a22b3569",
+      "deviceName": "TTP_PitPass_TV",
       "deviceKind": "emulator"
     },
     {
@@ -1767,9 +1767,9 @@
       "file": "tvos/reconnect-2p.webp",
       "w": 1280,
       "h": 720,
-      "bytes": 52282,
-      "capturedAt": "2026-12-21T09:59:04.308Z",
-      "gitSha": "f62670fb",
+      "bytes": 42926,
+      "capturedAt": "2026-12-28T00:17:09.904Z",
+      "gitSha": "a22b3569",
       "deviceName": "TTP-PitPass",
       "deviceKind": "simulator"
     },
@@ -1779,9 +1779,9 @@
       "file": "web/reconnect-2p.webp",
       "w": 1280,
       "h": 720,
-      "bytes": 49438,
-      "capturedAt": "2026-12-21T09:50:56.873Z",
-      "gitSha": "f62670fb"
+      "bytes": 45130,
+      "capturedAt": "2026-12-27T23:50:15.586Z",
+      "gitSha": "a22b3569"
     },
     {
       "scenario": "reconnect-3p",
@@ -1789,10 +1789,10 @@
       "file": "androidtv/reconnect-3p.webp",
       "w": 1280,
       "h": 720,
-      "bytes": 67258,
-      "capturedAt": "2026-12-21T10:01:03.892Z",
-      "gitSha": "f62670fb",
-      "deviceName": "TinyTrack_Gallery_TV",
+      "bytes": 67326,
+      "capturedAt": "2026-12-27T23:59:17.896Z",
+      "gitSha": "a22b3569",
+      "deviceName": "TTP_PitPass_TV",
       "deviceKind": "emulator"
     },
     {
@@ -1801,9 +1801,9 @@
       "file": "tvos/reconnect-3p.webp",
       "w": 1280,
       "h": 720,
-      "bytes": 64856,
-      "capturedAt": "2026-12-21T09:59:04.403Z",
-      "gitSha": "f62670fb",
+      "bytes": 59914,
+      "capturedAt": "2026-12-28T00:17:10.010Z",
+      "gitSha": "a22b3569",
       "deviceName": "TTP-PitPass",
       "deviceKind": "simulator"
     },
@@ -1813,9 +1813,9 @@
       "file": "web/reconnect-3p.webp",
       "w": 1280,
       "h": 720,
-      "bytes": 63516,
-      "capturedAt": "2026-12-21T09:50:58.648Z",
-      "gitSha": "f62670fb"
+      "bytes": 63092,
+      "capturedAt": "2026-12-27T23:50:17.423Z",
+      "gitSha": "a22b3569"
     },
     {
       "scenario": "reconnect-solo",
@@ -1823,10 +1823,10 @@
       "file": "androidtv/reconnect-solo.webp",
       "w": 1280,
       "h": 720,
-      "bytes": 49750,
-      "capturedAt": "2026-12-21T10:00:37.533Z",
-      "gitSha": "f62670fb",
-      "deviceName": "TinyTrack_Gallery_TV",
+      "bytes": 48072,
+      "capturedAt": "2026-12-27T23:58:24.716Z",
+      "gitSha": "a22b3569",
+      "deviceName": "TTP_PitPass_TV",
       "deviceKind": "emulator"
     },
     {
@@ -1835,9 +1835,9 @@
       "file": "tvos/reconnect-solo.webp",
       "w": 1280,
       "h": 720,
-      "bytes": 48352,
-      "capturedAt": "2026-12-21T09:59:04.221Z",
-      "gitSha": "f62670fb",
+      "bytes": 41760,
+      "capturedAt": "2026-12-28T00:17:09.797Z",
+      "gitSha": "a22b3569",
       "deviceName": "TTP-PitPass",
       "deviceKind": "simulator"
     },
@@ -1847,9 +1847,9 @@
       "file": "web/reconnect-solo.webp",
       "w": 1280,
       "h": 720,
-      "bytes": 45922,
-      "capturedAt": "2026-12-21T09:50:55.100Z",
-      "gitSha": "f62670fb"
+      "bytes": 42602,
+      "capturedAt": "2026-12-27T23:50:13.796Z",
+      "gitSha": "a22b3569"
     },
     {
       "scenario": "reconnecting",
@@ -1857,10 +1857,10 @@
       "file": "androidtv/reconnecting.webp",
       "w": 1280,
       "h": 720,
-      "bytes": 32664,
-      "capturedAt": "2026-12-21T09:59:53.160Z",
-      "gitSha": "f62670fb",
-      "deviceName": "TinyTrack_Gallery_TV",
+      "bytes": 35414,
+      "capturedAt": "2026-12-28T00:24:42.462Z",
+      "gitSha": "7f70fa8c",
+      "deviceName": "TTP_PitPass_TV",
       "deviceKind": "emulator"
     },
     {
@@ -1869,9 +1869,9 @@
       "file": "tvos/reconnecting.webp",
       "w": 1280,
       "h": 720,
-      "bytes": 34190,
-      "capturedAt": "2026-12-21T09:59:03.961Z",
-      "gitSha": "f62670fb",
+      "bytes": 34136,
+      "capturedAt": "2026-12-28T00:29:52.083Z",
+      "gitSha": "7f70fa8c",
       "deviceName": "TTP-PitPass",
       "deviceKind": "simulator"
     },
@@ -1881,9 +1881,9 @@
       "file": "web/reconnecting.webp",
       "w": 1280,
       "h": 720,
-      "bytes": 30388,
-      "capturedAt": "2026-12-21T09:50:50.140Z",
-      "gitSha": "f62670fb"
+      "bytes": 30912,
+      "capturedAt": "2026-12-28T00:32:14.902Z",
+      "gitSha": "7f70fa8c"
     },
     {
       "scenario": "results",
@@ -1891,10 +1891,10 @@
       "file": "androidtv/results.webp",
       "w": 1280,
       "h": 720,
-      "bytes": 28230,
-      "capturedAt": "2026-12-21T10:02:04.314Z",
-      "gitSha": "f62670fb",
-      "deviceName": "TinyTrack_Gallery_TV",
+      "bytes": 30100,
+      "capturedAt": "2026-12-28T00:01:29.845Z",
+      "gitSha": "a22b3569",
+      "deviceName": "TTP_PitPass_TV",
       "deviceKind": "emulator"
     },
     {
@@ -1903,9 +1903,9 @@
       "file": "tvos/results.webp",
       "w": 1280,
       "h": 720,
-      "bytes": 28026,
-      "capturedAt": "2026-12-21T09:59:04.743Z",
-      "gitSha": "f62670fb",
+      "bytes": 30472,
+      "capturedAt": "2026-12-28T00:17:10.420Z",
+      "gitSha": "a22b3569",
       "deviceName": "TTP-PitPass",
       "deviceKind": "simulator"
     },
@@ -1915,9 +1915,9 @@
       "file": "web/results.webp",
       "w": 1280,
       "h": 720,
-      "bytes": 28742,
-      "capturedAt": "2026-12-21T09:51:06.087Z",
-      "gitSha": "f62670fb"
+      "bytes": 30582,
+      "capturedAt": "2026-12-27T23:50:25.102Z",
+      "gitSha": "a22b3569"
     },
     {
       "scenario": "results-1p",
@@ -1925,10 +1925,10 @@
       "file": "androidtv/results-1p.webp",
       "w": 1280,
       "h": 720,
-      "bytes": 27076,
-      "capturedAt": "2026-12-21T10:02:30.058Z",
-      "gitSha": "f62670fb",
-      "deviceName": "TinyTrack_Gallery_TV",
+      "bytes": 28768,
+      "capturedAt": "2026-12-28T00:02:55.613Z",
+      "gitSha": "a22b3569",
+      "deviceName": "TTP_PitPass_TV",
       "deviceKind": "emulator"
     },
     {
@@ -1937,9 +1937,9 @@
       "file": "tvos/results-1p.webp",
       "w": 1280,
       "h": 720,
-      "bytes": 26884,
-      "capturedAt": "2026-12-21T09:59:04.971Z",
-      "gitSha": "f62670fb",
+      "bytes": 28982,
+      "capturedAt": "2026-12-28T00:17:10.666Z",
+      "gitSha": "a22b3569",
       "deviceName": "TTP-PitPass",
       "deviceKind": "simulator"
     },
@@ -1949,9 +1949,9 @@
       "file": "web/results-1p.webp",
       "w": 1280,
       "h": 720,
-      "bytes": 27538,
-      "capturedAt": "2026-12-21T09:51:20.586Z",
-      "gitSha": "f62670fb"
+      "bytes": 29422,
+      "capturedAt": "2026-12-27T23:50:39.696Z",
+      "gitSha": "a22b3569"
     },
     {
       "scenario": "results-dnf",
@@ -1959,10 +1959,10 @@
       "file": "androidtv/results-dnf.webp",
       "w": 1280,
       "h": 720,
-      "bytes": 27936,
-      "capturedAt": "2026-12-21T10:03:10.311Z",
-      "gitSha": "f62670fb",
-      "deviceName": "TinyTrack_Gallery_TV",
+      "bytes": 29860,
+      "capturedAt": "2026-12-28T00:05:17.415Z",
+      "gitSha": "a22b3569",
+      "deviceName": "TTP_PitPass_TV",
       "deviceKind": "emulator"
     },
     {
@@ -1971,9 +1971,9 @@
       "file": "tvos/results-dnf.webp",
       "w": 1280,
       "h": 720,
-      "bytes": 27586,
-      "capturedAt": "2026-12-21T09:59:05.347Z",
-      "gitSha": "f62670fb",
+      "bytes": 30164,
+      "capturedAt": "2026-12-28T00:17:11.113Z",
+      "gitSha": "a22b3569",
       "deviceName": "TTP-PitPass",
       "deviceKind": "simulator"
     },
@@ -1983,9 +1983,9 @@
       "file": "web/results-dnf.webp",
       "w": 1280,
       "h": 720,
-      "bytes": 28486,
-      "capturedAt": "2026-12-21T09:51:38.540Z",
-      "gitSha": "f62670fb"
+      "bytes": 30336,
+      "capturedAt": "2026-12-27T23:50:58.194Z",
+      "gitSha": "a22b3569"
     },
     {
       "scenario": "rocket",
@@ -1993,10 +1993,10 @@
       "file": "androidtv/rocket.jpg",
       "w": 1920,
       "h": 1080,
-      "bytes": 447118,
-      "capturedAt": "2026-12-21T09:56:08.160Z",
-      "gitSha": "f62670fb",
-      "deviceName": "TinyTrack_Gallery_TV",
+      "bytes": 514885,
+      "capturedAt": "2026-12-27T23:51:58.860Z",
+      "gitSha": "a22b3569",
+      "deviceName": "TTP_PitPass_TV",
       "deviceKind": "emulator"
     },
     {
@@ -2005,9 +2005,9 @@
       "file": "tvos/rocket.jpg",
       "w": 1920,
       "h": 1080,
-      "bytes": 424915,
-      "capturedAt": "2026-12-21T09:59:03.307Z",
-      "gitSha": "f62670fb",
+      "bytes": 393206,
+      "capturedAt": "2026-12-28T00:17:08.631Z",
+      "gitSha": "a22b3569",
       "deviceName": "TTP-PitPass",
       "deviceKind": "simulator"
     },
@@ -2017,9 +2017,9 @@
       "file": "web/rocket.jpg",
       "w": 1920,
       "h": 1080,
-      "bytes": 275377,
-      "capturedAt": "2026-12-21T09:48:08.496Z",
-      "gitSha": "f62670fb"
+      "bytes": 312119,
+      "capturedAt": "2026-12-27T23:47:46.644Z",
+      "gitSha": "a22b3569"
     },
     {
       "scenario": "type-proof",
@@ -2028,9 +2028,9 @@
       "w": 1280,
       "h": 720,
       "bytes": 18914,
-      "capturedAt": "2026-12-21T10:03:49.235Z",
-      "gitSha": "f62670fb",
-      "deviceName": "TinyTrack_Gallery_TV",
+      "capturedAt": "2026-12-28T00:07:07.351Z",
+      "gitSha": "a22b3569",
+      "deviceName": "TTP_PitPass_TV",
       "deviceKind": "emulator"
     },
     {
@@ -2040,8 +2040,8 @@
       "w": 1280,
       "h": 720,
       "bytes": 19128,
-      "capturedAt": "2026-12-21T09:59:05.939Z",
-      "gitSha": "f62670fb",
+      "capturedAt": "2026-12-28T00:17:11.769Z",
+      "gitSha": "a22b3569",
       "deviceName": "TTP-PitPass",
       "deviceKind": "simulator"
     },
@@ -2052,8 +2052,8 @@
       "w": 1280,
       "h": 720,
       "bytes": 19742,
-      "capturedAt": "2026-12-21T09:52:00.067Z",
-      "gitSha": "f62670fb"
+      "capturedAt": "2026-12-27T23:51:20.207Z",
+      "gitSha": "a22b3569"
     },
     {
       "scenario": "welcome",
@@ -2061,9 +2061,9 @@
       "file": "web/welcome.webp",
       "w": 1280,
       "h": 720,
-      "bytes": 46998,
-      "capturedAt": "2026-12-21T09:42:21.341Z",
-      "gitSha": "f62670fb"
+      "bytes": 52394,
+      "capturedAt": "2026-12-27T23:42:55.892Z",
+      "gitSha": "a22b3569"
     }
   ],
   "tourChapters": [
@@ -2124,9 +2124,9 @@
       "deviceName": "Chromium",
       "duration": 20,
       "finish": 12.4,
-      "bytes": 3729925,
-      "capturedAt": "2026-12-21T22:04:45.744Z",
-      "gitSha": "d2c2731a"
+      "bytes": 3822890,
+      "capturedAt": "2026-12-28T00:33:22.978Z",
+      "gitSha": "7f70fa8c"
     },
     {
       "platform": "tvos",
@@ -2135,9 +2135,9 @@
       "deviceName": "Simulator",
       "duration": 20,
       "finish": 12.4,
-      "bytes": 3712882,
-      "capturedAt": "2026-12-21T22:06:22.144Z",
-      "gitSha": "d2c2731a"
+      "bytes": 3508625,
+      "capturedAt": "2026-12-28T00:31:36.735Z",
+      "gitSha": "7f70fa8c"
     },
     {
       "platform": "androidtv",
@@ -2146,9 +2146,9 @@
       "deviceName": "Emulator",
       "duration": 20,
       "finish": 12.4,
-      "bytes": 4107922,
-      "capturedAt": "2026-12-21T22:08:17.938Z",
-      "gitSha": "d2c2731a"
+      "bytes": 3650260,
+      "capturedAt": "2026-12-28T00:26:22.203Z",
+      "gitSha": "7f70fa8c"
     }
   ]
 }

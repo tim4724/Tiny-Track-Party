@@ -37,9 +37,9 @@ export async function prepareTour(page, port, fps) {
       if (net.roomState === 'lobby') {
         if (started) return at(2) ? 'done' : 'return';
         if (at(1)) click('newgame-btn');
-        humans.forEach(({ name, colorIndex, carIndex }, i) => {
+        humans.forEach(({ name, colorIndex, carIndex, skinIndex }, i) => {
           if (!at(1.35 + i * 0.4)) return;
-          net.flow.addPlayer(i + 1, { name, colorIndex, carIndex, ready: i !== 0 });
+          net.flow.addPlayer(i + 1, { name, colorIndex, carIndex, skinIndex, ready: i !== 0 });
           if (!i) net.party.onMessage(1, { type: window.MSG.SELECT_MODE, mode: 'cup', cupId: cup.id });
         });
         if (at(2.8)) {

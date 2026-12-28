@@ -223,7 +223,7 @@ final class PartyNet {
         // for the pick machinery. The bag itself (deck, cursor, the
         // walk-the-whole-catalogue rule) lives behind the room handle and only
         // walks draw from it.
-        ttp_net_init_pick(roomHandle, nil, 1, Double(UInt32.random(in: .min ... .max)))
+        ttp_net_init_pick(roomHandle, nil, 1, Double(Scenarios.seed ?? UInt32.random(in: .min ... .max)))
 
         socket.onOpen = { [weak self] in self?.handleOpen() }
         socket.onText = { [weak self] text in self?.handleText(text) }

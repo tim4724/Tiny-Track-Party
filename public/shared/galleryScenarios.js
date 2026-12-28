@@ -44,37 +44,42 @@ export const GALLERY_SCREENS = [
   { id: 'type-proof', title: 'Type proof', section: 'Info' }
 ];
 
+// A TV's lobby deals its CPU cars a random skin each off the room's seed. This one
+// deals the skins the seats wear (race_flow.cc's kBenchSkins), so the picture
+// matches: all but Grit's, as a lobby's CPU never wears an Original.
+const LOBBY_SEED = 6717;
+
 export const GALLERY_SCENARIOS = [
   { id: 'welcome', key: 'welcome', seatless: true, screen: 'welcome', variant: 'Welcome board' },
   // EVERY card that shows a circuit names it (`track`), or each TV shows whatever
   // its previous launch left as the saved pick — a different biome per platform.
   {
     id: 'lobby-cup', key: 'lobby', screen: 'lobby', variant: 'Cup',
-    hostVariant: true, animated: true, params: { picked: 'cup', track: 'tidepool' }
+    hostVariant: true, animated: true, params: { picked: 'cup', track: 'tidepool', seed: LOBBY_SEED }
   },
   {
     id: 'lobby-tour', key: 'lobby', screen: 'lobby', variant: 'Tour',
-    hostVariant: true, animated: true, params: { picked: 'tour', track: 'tidepool' }
+    hostVariant: true, animated: true, params: { picked: 'tour', track: 'tidepool', seed: LOBBY_SEED }
   },
   {
     id: 'lobby-random', key: 'lobby', screen: 'lobby', variant: 'Random',
-    hostVariant: true, animated: true, params: { picked: 'random', track: 'powder' }
+    hostVariant: true, animated: true, params: { picked: 'random', track: 'powder', seed: LOBBY_SEED }
   },
   // The lobby's other states. The TVs match on `id` and are handed only track,
   // players, seed and hold, so a param beyond those is decided per id in each TV
   // harness too. That holds for every card below.
   { id: 'lobby-track', key: 'lobby', screen: 'lobby', variant: 'Track', hostVariant: true, animated: true,
-    params: { picked: 'track', track: 'cove' } },
+    params: { picked: 'track', track: 'cove', seed: LOBBY_SEED } },
   { id: 'lobby-endless', key: 'lobby', screen: 'lobby', variant: 'Endless', hostVariant: true, animated: true,
-    params: { picked: 'endless', track: 'tidepool' } },
+    params: { picked: 'endless', track: 'tidepool', seed: LOBBY_SEED } },
   { id: 'lobby-seats', key: 'lobby', screen: 'lobby', variant: 'Every seat state', animated: true,
-    params: { players: 4, seats: 'mixed', picked: 'cup', track: 'tidepool' } },
+    params: { players: 4, seats: 'mixed', picked: 'cup', track: 'tidepool', seed: LOBBY_SEED } },
   { id: 'lobby-duo', key: 'lobby', screen: 'lobby', variant: 'Second player hosts', animated: true,
-    params: { players: 2, host: 1, picked: 'cup', track: 'powder' } },
+    params: { players: 2, host: 1, picked: 'cup', track: 'powder', seed: LOBBY_SEED } },
   { id: 'lobby-joined', key: 'lobby', screen: 'lobby', variant: 'Nothing picked', hostVariant: true, animated: true,
-    params: { players: 4, track: 'tidepool' } },
+    params: { players: 4, track: 'tidepool', seed: LOBBY_SEED } },
   { id: 'lobby-empty', key: 'lobby-empty', seatless: true, screen: 'lobby', variant: 'Waiting', animated: true,
-    params: { track: 'tidepool' } },
+    params: { track: 'tidepool', seed: LOBBY_SEED } },
   { id: 'lobby-loading', key: 'lobby-loading', seatless: true, screen: 'lobby', variant: 'Loading' },
   // MOTION IS THE SIM, and `animated` is the entry that declares it: a live
   // scene that would otherwise render forever, so the live gallery's preview
@@ -177,7 +182,7 @@ export const GALLERY_SCENARIOS = [
   { id: 'race-backyard', key: 'racing', screen: 'store', variant: 'Backyard', animated: true, store: 3,
     params: { track: 'pretzel', players: 4, seed: 1 }, hold: { simMs: 63500 } },
   { id: 'race-canyon', key: 'racing', screen: 'store', variant: 'Canyon', animated: true, store: 4,
-    params: { track: 'crag', players: 1, seed: 1 }, hold: { simMs: 48000 } },
+    params: { track: 'crag', players: 1, seed: 1 }, hold: { simMs: 14000 } },
   { id: 'race-playroom', key: 'racing', screen: 'store', variant: 'Playroom', animated: true, store: 5,
     params: { track: 'skyline', players: 4, seed: 1 }, hold: { simMs: 17750 } },
   // The item cards STAGE their item (ttp/shot_hold.h): `trailMs` before the
@@ -189,7 +194,7 @@ export const GALLERY_SCENARIOS = [
   // while the hold settles, so a strike is shot in flight.
   { id: 'rocket', key: 'racing', screen: 'store', variant: 'Rocket strike', animated: true, store: 6,
     params: { track: 'tangle', players: 4, seed: 1 },
-    hold: { simMs: 35850, trailMs: 60, item: 'rocket' } },
+    hold: { simMs: 15000, trailMs: 60, item: 'rocket' } },
   { id: 'countdown', key: 'countdown', screen: 'store', variant: 'Countdown', store: 7,
     params: { track: 'powder', seed: 1 }, hold: { simMs: 0 } },
   { id: 'monster', key: 'racing', screen: 'store', variant: 'Monster truck', animated: true, store: 8,
@@ -198,7 +203,7 @@ export const GALLERY_SCENARIOS = [
   // The same two moments as gallery shots, for the item slots (as `countdown-4p`).
   { id: 'hud-rocket', key: 'racing', screen: 'race', variant: 'Rocket slots', animated: true,
     params: { track: 'tangle', players: 4, seed: 1 },
-    hold: { simMs: 35850, trailMs: 60, item: 'rocket' } },
+    hold: { simMs: 15000, trailMs: 60, item: 'rocket' } },
   { id: 'hud-monster', key: 'racing', screen: 'race', variant: 'Monster truck slots', animated: true,
     params: { track: 'driftwood', players: 4, seed: 1 },
     hold: { simMs: 12000, trailMs: 1500, item: 'monster' } },
@@ -228,8 +233,8 @@ export const GALLERY_SCENARIOS = [
   // counter mid-backoff; `disconnected` is the spent budget with the one
   // focusable control on the glass, which is the card that shows each
   // platform's focus ring.
-  { id: 'reconnecting', key: 'reconnecting', seatless: true, screen: 'link', variant: 'Reconnecting', params: { track: 'tidepool' } },
-  { id: 'disconnected', key: 'disconnected', seatless: true, screen: 'link', variant: 'Disconnected', params: { track: 'tidepool' } },
+  { id: 'reconnecting', key: 'reconnecting', seatless: true, screen: 'link', variant: 'Reconnecting', params: { track: 'tidepool', seed: LOBBY_SEED } },
+  { id: 'disconnected', key: 'disconnected', seatless: true, screen: 'link', variant: 'Disconnected', params: { track: 'tidepool', seed: LOBBY_SEED } },
   // The reconnect QR is sized off the cell and capped for solo play. Two entries,
   // because a capture shoots every entry at four players unless the table pins
   // a count — the solo case is the other arm of the rule, and a column that

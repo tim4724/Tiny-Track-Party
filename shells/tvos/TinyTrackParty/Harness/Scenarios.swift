@@ -64,11 +64,11 @@ enum Scenarios {
         UserDefaults.standard.string(forKey: "ttpTrack").flatMap { $0.isEmpty ? nil : $0 }
     }
 
-    /// The race seed a card pins (`params.seed`), from an optional `-ttpSeed N`;
-    /// nil lets the launch draw its own, as live play does.
+    /// The seed a card pins (`params.seed`) for its race or its lobby's cars, from an
+    /// optional `-ttpSeed N`; nil lets the launch draw its own, as live play does.
     static var seed: UInt32? {
         let n = UserDefaults.standard.integer(forKey: "ttpSeed")
-        return n > 0 ? UInt32(n) : nil
+        return requested != nil && n > 0 ? UInt32(n) : nil
     }
 
     /// How many PLAYER seats a scenario stands up, from an optional
@@ -142,7 +142,7 @@ enum Scenarios {
             GameState.Seat(index: i, open: false, name: row["name"] as? String ?? "",
                            colorIndex: int(row["colorIndex"]) ?? i,
                            carIndex: int(row["carIndex"]) ?? i,
-                           modelIndex: i, skinIndex: 0,
+                           modelIndex: i, skinIndex: int(row["skinIndex"]) ?? 0,
                            off: false, host: i == host, ready: i != host)
         }
     }
