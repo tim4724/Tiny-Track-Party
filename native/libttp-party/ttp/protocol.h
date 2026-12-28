@@ -76,14 +76,11 @@ inline constexpr int COUNTDOWN_SECONDS = 3;
 inline constexpr double SCHEMATIC_EPS = 0.35;
 
 // ---- the presence contract (protocol.js LIVENESS) ---------------------------
-// The phone's ping cadence and the display's grace / canary windows. Mirrored
-// here for the same reason STEER is: these are the numbers two implementations
-// must agree on. PRESENCE ITSELF IS NOT AMONG THEM — a seat is connected from
-// peer_joined until peer_left, so no window here drops one; see protocol.js for
-// what that decision cost. ttp::session (session.h) spends
-// LIVENESS_HEARTBEAT_DEAD_MS directly; the rest are the shell's to feed into
-// RoomFlow's liveness config and its timers.
+// Only peer_left can start the direct-channel grace. A silent relay member
+// keeps its seat, even when it sends no game traffic.
 inline constexpr double LIVENESS_PING_INTERVAL_MS = 1000;
+inline constexpr double LIVENESS_DIRECT_GRACE_MS = 15000;
+inline constexpr double LIVENESS_DIRECT_SILENCE_MS = 1500;
 inline constexpr double LIVENESS_PONG_TIMEOUT_MS = 3000;
 inline constexpr double LIVENESS_TICK_MS = 1000;
 inline constexpr double LIVENESS_HEARTBEAT_DEAD_MS = 6000;

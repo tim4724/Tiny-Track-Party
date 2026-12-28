@@ -163,6 +163,13 @@ test('the resend cadence follows RTT — never resend before an ack could arrive
   assert.equal(gate.decide(sample(0.5), 320, 200), 'resend');
 });
 
+test('switching paths respects the send floor without waiting for the old RTT', () => {
+  const gate = new InputGate();
+  gate.markSent(sample(1), 0);
+  assert.equal(gate.decide(sample(1), gate.sendMinIntervalMs - 1, 200, true), null);
+  assert.equal(gate.decide(sample(1), gate.sendMinIntervalMs, 200, true), 'resend');
+});
+
 test('reset() drops confirmed state so the next sample re-establishes ground truth', () => {
   const gate = new InputGate();
   feed(gate, [sample(0.5), sample(0.5)]);

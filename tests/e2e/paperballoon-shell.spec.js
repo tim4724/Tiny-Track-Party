@@ -240,6 +240,21 @@ test('a missing room after joining reports room_lost only to launchers that unde
     await expect.poll(() => older.evaluate(() => window.__cpEnded), { timeout: 15000 }).toBe('room_not_found');
   });
 
+test('a relay closing a live race sends both generations of launcher back to scan',
+  async ({ page, browser }) => {
+    const room = await openDisplay(page);
+    const phone = await openShell(browser, room, 'Ann');
+    await phone.waitForSelector(visible('#lobby'));
+    const older = await openShell(browser, room, 'Ben', { supportsRoomLost: false });
+    await older.waitForSelector(visible('#lobby'));
+    await startRace(phone, [older]);
+    await waitForRacing(page);
+    await page.evaluate(() => window.__net.party.closeRoom());
+    await expect(page.locator('.cell-reconnect')).toHaveCount(2);
+    await expect.poll(() => phone.evaluate(() => window.__cpEnded)).toBe('room_lost');
+    await expect.poll(() => older.evaluate(() => window.__cpEnded)).toBe('room_not_found');
+  });
+
 test('the page dresses the launcher sheet (§2, §4) and keeps inside the safe area (§5)', async ({ page, browser }) => {
   const roomCode = await openDisplay(page);
 

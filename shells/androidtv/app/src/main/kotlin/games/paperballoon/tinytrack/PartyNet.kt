@@ -27,7 +27,7 @@ import kotlin.random.Random
  * twice over. The walks are gated by `abi_check`'s netWalksMatchMultiCallPath.
  *
  * What is left here is the part the ABI deliberately leaves with a shell: the
- * socket, three timers, one small file, and the reconnect backoff bookkeeping
+ * socket, timers, one small file, and the reconnect backoff bookkeeping
  * (`ttp_framing_close_outcome` is the kit half `PartyConnection` keeps on the
  * web).
  *
@@ -40,8 +40,8 @@ import kotlin.random.Random
  * phone with no WebRTC, or a symmetric NAT with no TURN to escape it, plays
  * exactly as before (`tests/wire-no-webrtc.test.js` pins that this is allowed).
  *
- * THREE TIMERS, all here: the 1 Hz liveness tick, the create watchdog, the
- * reconnect backoff. The cup intermission is the RACE layer's.
+ * The liveness tick, direct grace check, create watchdog and reconnect
+ * backoff live here. The race layer handles the cup intermission.
  */
 class PartyNet(
     private val proto: GameProtocol,
@@ -92,7 +92,7 @@ class PartyNet(
             "send-to", "publish", "announce", "close-fastlane", "show-reconnect",
             "clear-reconnect", "rekey-player", "player-renamed", "welcome-item",
             "game-message", "race-abandoned", "track-change", "clear-pick",
-            "render-lobby-pick", "set-link", "detach-socket", "shutdown",
+            "render-lobby-pick", "set-link", "detach-socket", "shutdown", "check-direct",
         )
 
     }
@@ -253,12 +253,10 @@ class PartyNet(
      * Constructed here rather than injected because the only thing it needs from
      * outside is the STUN server, which is the manifest's.
      */
-    private val fastlane = Fastlane(
-        context,
-        listOf(proto.stunUrl),
-    ) { idx, data -> sendTo(EngineId.number(idx), data.toString()) }
+    private val fastlane: Fastlane
 
     private var livenessTick: Runnable? = null
+    private var directCheck: Runnable? = null
     private var createWatchdog: Runnable? = null
     private var reconnectRunnable: Runnable? = null
 
@@ -330,6 +328,9 @@ class PartyNet(
         // Fastlane input joins the SAME funnel a relay game-message takes, so the
         // dedup, the CONTROL short-circuit and the button verdict stay
         // single-sourced in the coordinator.
+        fastlane = Fastlane(context, roomHandle, listOf(proto.stunUrl)) { idx, data ->
+            sendTo(EngineId.number(idx), data.toString())
+        }
         fastlane.onInput = { idx, ev -> onControllerMessage?.invoke(EngineId.number(idx), ev) }
     }
 
@@ -517,14 +518,10 @@ class PartyNet(
         val replaced = meta?.optBoolean("replaced") == true
 
         if (shuttingDown) return
-        // The ROOM half is the walk's: on roomClosed it forgets the room, expires
-        // every seat (close_room sends no peer_lefts, so the old roster would haunt
-        // the fresh lobby) and answers connect-fresh — that order is load-bearing
-        // and lives in C++ now. The kit's own counters go in verbatim: what the
-        // viewer sees (`set-link`) is answered off them, never re-derived here.
+        // The walk can move a live race when the relay loses its room.
         walk(TtpJson.strOrEmpty(Ttp.ttp_net_on_close_json(
             roomHandle, if (roomClosed) 1 else 0, if (replaced) 1 else 0,
-            reconnectAttempt, maxAttempts)))
+            reconnectAttempt, maxAttempts, sessionHandle())))
         if (o.optBoolean("willReconnect")) scheduleReconnect()
     }
 
@@ -604,7 +601,7 @@ class PartyNet(
             roomKept = false
             connect()
         } else {
-            walk(TtpJson.strOrEmpty(Ttp.ttp_net_on_close_json(roomHandle, 1, 0, 0.0, 0.0)))
+            walk(TtpJson.strOrEmpty(Ttp.ttp_net_on_close_json(roomHandle, 1, 0, 0.0, 0.0, 0)))
         }
     }
 
@@ -671,6 +668,7 @@ class PartyNet(
         shuttingDown = true
         shouldReconnect = false
         cancel(livenessTick); livenessTick = null
+        cancel(directCheck); directCheck = null
         cancel(createWatchdog); createWatchdog = null
         cancel(reconnectRunnable); reconnectRunnable = null
         fastlane.closeAll()
@@ -772,6 +770,8 @@ class PartyNet(
             }
 
             "forget-room" -> {
+                cancel(directCheck); directCheck = null
+                fastlane.closeAll()
                 forgetRoomFile()
                 roomCode = null
                 instance = null
@@ -828,6 +828,15 @@ class PartyNet(
             // A seat left, was rekeyed or expired: its link dies with it. Closing
             // transport AND Link together is the point — a netcode-only close
             // would strand a connection still in offer/ICE.
+            "check-direct" -> {
+                cancel(directCheck)
+                val r = Runnable {
+                    walk(TtpJson.strOrEmpty(Ttp.ttp_net_check_direct_json(roomHandle, nowMs())))
+                }
+                directCheck = r
+                main.postDelayed(r, e.getLong("delayMs"))
+            }
+
             "close-fastlane" -> {
                 val idx = (e.opt("peerIndex") as? Number)?.toInt()
                 if (idx != null) fastlane.close(idx)

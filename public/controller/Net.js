@@ -1,15 +1,17 @@
 // ControllerNet — phone-side relay connection. Derives room/instance/clientId
 // from the URL, joins the room, and exchanges messages with the display (slot 0).
 // CONTROL messages ride the WebRTC fastlane (PartyFastlane) when the DataChannel
-// is open; all other traffic and fallback go over the WebSocket relay.
+// is answering; all other traffic and fallback go over the WebSocket relay.
 //
-// Reads globals from classic scripts loaded first:
-// PartyConnection, PartyFastlane, MSG, RELAY_URL, FASTLANE_TYPES.
+// Transport adapters use the classic PartyConnection and PartyFastlane
+// scripts loaded by the controller page.
 import { GameNet } from '../shared/GameNet.js';
+import { ControllerConnection, ControllerFastlane } from './ControllerConnection.js';
 import { InputGate } from './InputGate.js';
-import { storedSeat, saveSeat } from './prefs.js';
+import { RelayControls } from './RelayControls.js';
+import { claimPage, storedSeat, saveSeat } from './prefs.js';
 
-const { PartyConnection, MSG, RELAY_URL, FASTLANE_TYPES, LIVENESS } = window;
+const { MSG, RELAY_URL, FASTLANE_TYPES, LIVENESS } = window;
 const enc = encodeURIComponent;
 
 // Ping cadence and the overdue-PONG threshold after which we surface a "no
@@ -23,6 +25,7 @@ const enc = encodeURIComponent;
 // below only paints this phone's chip.
 const PING_INTERVAL_MS = LIVENESS.PING_INTERVAL_MS;
 const PONG_TIMEOUT_MS = LIVENESS.PONG_TIMEOUT_MS;
+const PROBE_DELAY_MS = PING_INTERVAL_MS / 4;
 // Allow for the relay's three-second search and the round trip, while
 // keeping a hung fetch inside the socket's existing retry budget.
 const ROOM_LOOKUP_MS = 5000;
@@ -87,9 +90,11 @@ function loadClientId(roomCode) {
 export class ControllerNet extends GameNet {
   constructor(opts = {}) {
     super();
+    this.FastlaneImpl = ControllerFastlane;
     this.onMessage = opts.onMessage || (() => {});
     this.onJoined = opts.onJoined || (() => {});
     this.joinLook = opts.joinLook;
+    this.isDriving = opts.isDriving || (() => false);
     this.onStatus = opts.onStatus || (() => {}); // (state, info)
     this.onRtt = opts.onRtt || (() => {});       // (halfMs, viaFastlane); halfMs < 0 = no signal
     // The direct link's life, for raceStats.js: ('none') no WebRTC here, ('open'),
@@ -99,6 +104,14 @@ export class ControllerNet extends GameNet {
     this.instance = deriveInstance();
     const { id, fresh } = loadClientId(this.roomCode);
     this.clientId = id;
+    // Per-page continuity only. The relay's bearer secret never goes to the
+    // display. Without a random page id we use the normal fresh handshake.
+    this._driveId = globalThis.crypto?.getRandomValues?.(new Uint32Array(4)).join('-');
+    this._hasReplacement = null;
+    this._rtcGrace = false;
+    this._grace = null;
+    this._lastDirect = -Infinity;
+    this._inRace = false;
     this.rejoinToken = deriveClaim();
     // The seat this phone held in the room it was in before. A display whose relay
     // restarted moves its race into a new room, and this is how it knows us there
@@ -111,16 +124,23 @@ export class ControllerNet extends GameNet {
     this._roomGone = false;   // checkRoom found the room gone: a dial could only bounce
     this._roomCheck = null;
     this.peerIndex = null;
+    this._joined = false;
     this.playerName = '';
     this._pingTimer = null;
     this._lastPong = 0;
+    this._relayProbeTimer = null;
+    this._relayProbeAt = null;
+    this._quickRetry = true;
     // Gates the sensor-rate CONTROL stream down to what the display doesn't
     // already hold (see InputGate).
     this.gate = new InputGate();
+    this.relayControls = new RelayControls();
     // TiltInput starts at zero on a new page and after leaving the room.
     // A socket reconnect or suspension keeps the same running controller.
     this._freshControls = true;
     this._srtt = 0;
+    this._controlDeadline = null;
+    this._directAfter = 0;
     this._fastlaneAnswerTimer = null;
     this._fastlaneRetryTimer = null;
     this._fastlaneRetryMs = 0;
@@ -206,25 +226,38 @@ export class ControllerNet extends GameNet {
     this.playerName = playerName || this.playerName;
     this._suspended = false;
     this._terminal = false;   // a fresh dial: whatever finished the last socket no longer applies
+    this._clearGrace();
     if (this.party) {
       this._cancelRoomCheck();
+      this._stopPing();
       this.party.close();
     }
     if (this.fastlane) this.fastlane.closeAll();
     this._cancelFastlaneReopen();   // closeAll fired onPeerClosed, which armed one
-    this.party = new PartyConnection(this._socketUrl(), { clientId: this.clientId });
-    let joined = false;
+    const party = new ControllerConnection(this._socketUrl(), { clientId: this.clientId });
+    this.party = party;
+    this._joined = false;
+    let extraAttempt = false;
 
-    this.party.onOpen = () => this.party.join(this.roomCode);
+    this.party.onOpen = () => {
+      if (!this.stopIfReplaced()) party.join(this.roomCode);
+    };
     this.party.onProtocol = (type, msg) => {
       if (type === 'joined') {
+        party.clearDeadline();
+        extraAttempt = false;
         this._cancelRoomCheck();
-        joined = true;
+        const present = !Array.isArray(msg.peers) || msg.peers.includes(0);
+        const keep = this._grace && this.peerIndex === msg.index && msg.room === this.roomCode &&
+          present && this._directLive() && Date.now() < this._grace.until;
+        this._clearGrace();
+        this._joined = true;
         this.peerIndex = msg.index;
+        this._hasReplacement = claimPage(this.roomCode, this.peerIndex, this._driveId);
         this.party.resetReconnectCount(); // fresh retry budget — each clean (re)join starts over
         // A phone can join during the display's absence and never see
         // peer_left(0). Wait for its return before making the first offer.
-        this._openFastlane(!Array.isArray(msg.peers) || msg.peers.includes(0));
+        if (!keep) this._openFastlane(present);
         // rejoinToken claims a dropped seat when this is a cross-device rejoin
         // (harmless otherwise — the display ignores a token that matches our own
         // fresh slot or names a seat that's no longer waiting).
@@ -248,6 +281,8 @@ export class ControllerNet extends GameNet {
           this.onStatus('error', msg.message);
         }
       } else if (type === 'peer_left' && msg.index === 0) {
+        this._rtcGrace = false;
+        this.relayControls.reset();
         // Retire the channel and cancel any retry its close armed. Offers
         // to an empty slot would keep the retry loop running for no reason.
         if (this.fastlane) this.fastlane.close(0);
@@ -259,11 +294,16 @@ export class ControllerNet extends GameNet {
         // seat's name, and re-open the fastlane right away instead of waiting
         // for the retry tick. The snapshot it republishes clears any
         // "waiting for the big screen" overlay.
+        this.relayControls.reset();
         this._hello();
         this._openFastlane();  // discard any unanswered offer to the old display
       }
     };
     this.party.onMessage = (from, data) => {
+      if (from === this.peerIndex && data?.type === MSG.PING && data.t === this._relayProbeAt) {
+        this._relayProbeAt = null;
+        return;
+      }
       if (from !== 0 || !data) return;
       if (this._isSignal(from, data)) return;
       if (data.type === MSG.PONG) { this._handlePong(data); return; }
@@ -277,25 +317,95 @@ export class ControllerNet extends GameNet {
     // so it funnels into the one handler.
     this.party.onState = (data) => { if (data && data.type) this._onSnapshot(data); };
     this.party.onClose = (attempt, max, meta) => {
+      party.clearDeadline();
+      const wasJoined = this._joined;
+      const failedExtra = extraAttempt;
+      extraAttempt = false;
+      this._joined = false;
       this._stopPing();
-      this.gate.reset(); // link down: what the display holds is no longer knowable
       // The DataChannel can outlive the socket. Retire it immediately so a
       // replaced tab cannot send its old counters to the reclaimed car.
       if (meta && (meta.replaced || meta.roomClosed)) {
-        this._terminal = true;
-        this._dropLink();
-        this.onStatus(meta.replaced ? 'replaced' : 'room_closed');
+        this._endSession(meta.replaced);
         return;
       }
-      // attempt > max: PartyConnection has stopped retrying — the link is down for
-      // good until the player acts. Surface a distinct 'lost' so the UI can offer a
-      // retry (and point at the big screen's reconnect QR).
-      if (attempt > max) { this._cancelRoomCheck(); this.onStatus('lost'); return; }
-      if (this.instance && !joined) this.checkRoom(true);
-      joined = false;
-      this.onStatus('reconnecting', { attempt, max });
+      if (wasJoined && this._rtcGrace && this._directLive()) {
+        this._grace = { until: Date.now() + LIVENESS.DIRECT_GRACE_MS, attempt, max };
+        this._checkGrace();
+      }
+      if (!this._grace) {
+        this._resetControlPath();
+        this.fastlane?.closeAll();
+        this._cancelFastlaneReopen();
+      }
+      if (attempt > max) this._cancelRoomCheck();
+      else if (this.instance && !wasJoined) this.checkRoom(true);
+      // The kit schedules AFTER onClose. Make the bonus dial on the next
+      // microtask, preserving the entire retry ladder if that dial fails.
+      if (wasJoined && this.isDriving() && this._quickRetry) {
+        this._quickRetry = false;
+        extraAttempt = true;
+        queueMicrotask(() => {
+          if (this.party !== party || !extraAttempt) return;
+          party.resetReconnectCount();
+          party.reconnectNow();
+        });
+      }
+      if (failedExtra) return; // still on attempt one, already counted
+      if (this._grace) {
+        Object.assign(this._grace, { attempt, max });
+        if (wasJoined) this.onStatus('reconnecting', { attempt, max, driving: true });
+      } else {
+        this._reportDown(attempt, max);
+      }
     };
     this.party.connect();
+  }
+
+  _reportDown(attempt, max, alreadyCounted = false) {
+    if (attempt > max) this.onStatus('lost');
+    else this.onStatus('reconnecting', { attempt, max, ...(alreadyCounted && { alreadyCounted }) });
+  }
+
+  _endSession(replaced) {
+    const interrupted = this._inRace;
+    this._terminal = true;
+    this._suspended = false;
+    this._dropLink();
+    this.onStatus(replaced ? 'replaced' : 'room_closed', interrupted ? { interrupted } : undefined);
+  }
+
+  // Two tabs share a relay clientId. Once a new tab has joined this seat,
+  // an automatic retry from the old one would otherwise kick it back out.
+  stopIfReplaced() {
+    if (!this._hasReplacement?.()) return false;
+    this._endSession(true);
+    return true;
+  }
+
+  _directLive() {
+    return this.isDriving() && this._fastlaneUp() &&
+      Date.now() - this._lastDirect < LIVENESS.DIRECT_SILENCE_MS;
+  }
+
+  _clearGrace() {
+    if (this._grace) clearTimeout(this._grace.timer);
+    this._grace = null;
+  }
+
+  // No overlay over working steering. If either deadline expires, stop the
+  // channel and show the actual retry state, including an exhausted budget.
+  _checkGrace() {
+    const g = this._grace;
+    if (!g) return;
+    const left = Math.min(g.until, this._lastDirect + LIVENESS.DIRECT_SILENCE_MS) - Date.now();
+    if (left > 0 && this._directLive()) {
+      g.timer = setTimeout(() => this._checkGrace(), left);
+      return;
+    }
+    this._clearGrace();
+    this.fastlane?.close(0);
+    this._reportDown(g.attempt, g.max, true);
   }
 
   // Tear down the connection for good (no reconnect). Used when the player backs
@@ -311,7 +421,13 @@ export class ControllerNet extends GameNet {
   // Everything the two INTENTIONAL endings have in common: stop the ping, drop
   // the fastlane, close the socket, forget the slot. What differs is only
   // whether each expects to come back.
-  _dropLink() {
+  _dropLink(suspending = false) {
+    if (!suspending) this._hasReplacement = null;
+    this._clearGrace();
+    this._rtcGrace = false;
+    this._inRace = false;
+    this._joined = false;
+    this._resetControlPath();
     this._cancelRoomCheck();
     this._stopPing();
     // Detached first: our own close is no lost channel (onPeerClosed), so it
@@ -337,8 +453,7 @@ export class ControllerNet extends GameNet {
   // over a page nobody is looking at.
   suspend() {
     if (!this.party || this._terminal) return;
-    this.gate.reset();   // link down: what the display holds is no longer knowable
-    this._dropLink();
+    this._dropLink(true);
     this._suspended = true;
   }
 
@@ -348,7 +463,7 @@ export class ControllerNet extends GameNet {
   // exactly the path the reconnect button takes. No-op unless suspend() ran, so a
   // tab merely being hidden and shown again costs nothing.
   resume() {
-    if (this._suspended) this.connect();   // connect() clears _suspended
+    if (this._suspended && !this.stopIfReplaced()) this.connect();
   }
 
   // The OS says the network is back. A link that is down but still ours to
@@ -358,8 +473,10 @@ export class ControllerNet extends GameNet {
   // True when it dialled, so the caller can show the overlay.
   redialIfDown() {
     if (!this.party || this._terminal || this.party.connected) return false;
-    this.connect();
-    return true;
+    // Keep the connection's guard against a previous JOIN still draining.
+    this.party.resetReconnectCount();
+    this.party.reconnectNow();
+    return !this._grace; // no overlay while still driving
   }
 
   // Live rename: adopt the new name and re-introduce ourselves to the display so
@@ -369,7 +486,7 @@ export class ControllerNet extends GameNet {
   // still rides the next HELLO. Used by the launcher's name sheet (main.js renameTo).
   rename(name) {
     this.playerName = name || this.playerName;
-    if (this.party && this.peerIndex != null) {
+    if (this._joined) {
       this._hello();
     }
   }
@@ -383,7 +500,7 @@ export class ControllerNet extends GameNet {
     // zero baseline until the display answers or an action changes it.
     this.party.sendTo(0, { type: MSG.HELLO, name: this.playerName, rejoinToken: this.rejoinToken,
                            lastSeat: this.lastSeat, chooserRev: this.chooserRev, resetActions: this._freshControls,
-                           look: this.joinLook?.() });
+                           look: this.joinLook?.(), driveId: this._driveId });
   }
 
   // A snapshot names the chooser revision it was composed against, and one this
@@ -394,6 +511,9 @@ export class ControllerNet extends GameNet {
   // no revision and carries the content in every snapshot, so it passes straight
   // through.
   _onSnapshot(data) {
+    this._rtcGrace = !!this._driveId && data.rtcGrace === true;
+    this._inRace = data.roomState !== window.ROOM_STATE.LOBBY &&
+      !!data.players?.some(p => p.peerIndex === this.peerIndex && p.inRace);
     // The relay can replay a provisional seat before the display hears us.
     // Wait for the confirmed look. A held snapshot also retries HELLO on
     // the ping tick if the display reloaded with the same chooser revision.
@@ -426,7 +546,7 @@ export class ControllerNet extends GameNet {
   // Send to the display. FASTLANE_TYPES messages ride the WebRTC DataChannel
   // when it's open; everything else (and fallback) goes over the WS relay.
   send(type, payload) {
-    if (!this.party) return;
+    if (!this._joined) return;
     const msg = payload || {};
     msg.type = type;
     if (FASTLANE_TYPES[type] && this.fastlane && this.fastlane.enqueue(0, msg) === 'p2p') return;
@@ -441,27 +561,52 @@ export class ControllerNet extends GameNet {
     // is required. Never reset a live counter on a subsequent HELLO.
     if (sample.u || sample.d) this._freshControls = false;
     if (!this.party) return false;
-    const why = this.gate.decide(sample, nowMs, this._srtt);
-    if (!why) return false;
+    // An open DataChannel can swallow every packet until the kit's 3 s
+    // watchdog fires. Retire a stalled channel before handing the current
+    // sample to the relay. The normal close path stops resends and retries ICE.
+    const relayReady = this._joined && this.party.connected;
+    const stalled = relayReady && this._controlDeadline != null && nowMs >= this._controlDeadline;
+    if (!this.gate.decide(sample, nowMs, this._srtt, stalled)) return false;
+    if (stalled) this.fastlane.close(0);
     const msg = { s: sample.s, b: sample.b, u: sample.u, h: sample.h, d: sample.d, type: MSG.CONTROL };
     // Routed through FASTLANE_TYPES exactly like send() does, so protocol.js
     // stays the one place that decides what rides P2P — this path must not
     // quietly keep using the fastlane if CONTROL is ever taken off it.
-    const viaP2p = !!(FASTLANE_TYPES[MSG.CONTROL] && this.fastlane
-      && this.fastlane.enqueue(0, msg) === 'p2p');
-    if (!viaP2p) this.party.sendTo(0, msg);
-    this.gate.markSent(sample, nowMs);
-    // The relay path carries no acks — WS is reliable and ordered, so handing
-    // the message over IS the confirmation. Only the fastlane (unreliable,
-    // unordered) has to wait for a real one via onAcked.
-    if (!viaP2p) this.gate.markAcked(sample);
+    const direct = FASTLANE_TYPES[MSG.CONTROL] && this._fastlaneUp();
+    // Tell the TV which queued relay turns this channel supersedes. Repeat
+    // only until a direct input carrying the number has been acknowledged.
+    if (direct && this._rtcGrace && this.relayControls.sent > this._directAfter)
+      msg.afterRelay = this.relayControls.sent;
+    const viaP2p = direct && this.fastlane.enqueue(0, msg) === 'p2p';
+    if (viaP2p) {
+      // Allow four resend intervals for short bursts of loss, or three
+      // round trips on slower links, capped at the idle refresh interval.
+      // Only a reply can restart the window, never a new steering sample.
+      this._controlDeadline ??= nowMs + Math.min(this.gate.idleMs,
+        Math.max(4 * window.PartyFastlane.TICK_MS, 3 * this._srtt));
+      this.gate.markSent(sample, nowMs);
+    } else {
+      // The kit silently discards writes to a closed socket. They must
+      // never count as confirmed inputs while we're rejoining.
+      if (!relayReady || !this.relayControls.prepare(msg, nowMs, this.party.ws.bufferedAmount)) return false;
+      this.party.sendTo(0, msg);
+      this.gate.markRelayed(sample, nowMs);
+    }
     return true;
+  }
+
+  _resetControlPath() {
+    this.gate.reset();
+    this._controlDeadline = null;
+    this._directAfter = 0;
+    this._lastDirect = -Infinity;
+    this._srtt = 0;
   }
 
   _openFastlane(displayPresent = true) {
     // Fresh (re)join: the display may be a brand new one with no memory of us,
     // so nothing previously confirmed still counts.
-    this.gate.reset();
+    this._resetControlPath();
     this._initFastlane(this.peerIndex, {
       onPeerReady: (peerIdx) => { if (peerIdx === 0) this._noteFastlaneOpen(); },
       emitIdleHeartbeat: true,
@@ -478,21 +623,33 @@ export class ControllerNet extends GameNet {
       // ~continuously while the P2P channel is up — smoothed half-RTT (srtt/2),
       // lower than the WS path. viaFastlane=true so the UI lights the bolt.
       onRtt: (peerIdx, halfMs) => {
-        if (peerIdx !== 0) return;
+        if (peerIdx !== 0 || !this._fastlaneUp()) return;
+        // A reply to a superseded sample still proves the path works.
+        // With maxRing: 1 and RTT above the send interval, onAcked alone
+        // can stay silent through a whole turn on a healthy link.
+        this._controlDeadline = null;
+        this._lastDirect = Date.now();
         this._srtt = halfMs * 2; // halfMs is srtt/2; the gate's resend cadence wants the round trip
         this.onRtt(Math.round(halfMs), true);
       },
       // The display confirmed applying this payload — the only truth about what
       // it actually holds, and what the gate compares against.
-      onAcked: (peerIdx, ev) => { if (peerIdx === 0) this.gate.markAcked(ev); },
+      onAcked: (peerIdx, ev) => {
+        if (peerIdx !== 0 || !this._fastlaneUp()) return;
+        this._controlDeadline = null;
+        this._lastDirect = Date.now();
+        if (ev?.afterRelay) this._directAfter = ev.afterRelay;
+        this.gate.markAcked(ev);
+      },
       onPeerClosed: () => {
         if (!this.fastlane) return;   // our own teardown (_dropLink)
         // Channel gone (watchdog, ICE failed, display reconnect); retry with
         // backoff. Its state is now unknowable, so drop the gate's confirmed
         // value: the next sample re-establishes ground truth instead of being
         // filtered against a belief formed before the channel died.
-        this.gate.reset();
-        this._scheduleFastlaneReopen();
+        this._resetControlPath();
+        if (this._joined) this._scheduleFastlaneReopen();
+        else this._checkGrace();
         this.onFastlane('closed');
       },
     });
@@ -557,6 +714,8 @@ export class ControllerNet extends GameNet {
   // The channel opened: stop any pending retry, but hold the backoff until the
   // channel has proved itself.
   _noteFastlaneOpen() {
+    this.gate.reset({ keepSendTime: true });
+    this.relayControls.reset();
     this.onFastlane('open');
     this._reportFastlanePath();
     this._clearFastlaneTimers();
@@ -591,7 +750,17 @@ export class ControllerNet extends GameNet {
     this._lastPong = Date.now();
     this._pingTimer = setInterval(() => {
       if (!this.party) return;
-      this.send(MSG.PING, { t: Date.now() });
+      const now = Date.now();
+      if (this._watchRelay()) {
+        if (!this._fastlaneUp()) this.relayControls.ping(now, PROBE_DELAY_MS);
+        // Give the echo at least half a tick even if its timer ran late.
+        if (this._relayProbeAt != null && now - this._relayProbeAt >= PING_INTERVAL_MS / 2) {
+          this.party.failAttempt();
+          return;
+        }
+        if (this._relayProbeAt == null && this._relayProbeTimer == null) this._armRelayProbe();
+      } else this._clearRelayProbe();
+      this.send(MSG.PING, { t: now });
       // A snapshot still held at a tick: its ask may have gone to a display
       // that never answered it (one reloading onto its own socket, which
       // raises no peer_joined to re-HELLO on), so ask again.
@@ -602,12 +771,44 @@ export class ControllerNet extends GameNet {
     }, PING_INTERVAL_MS);
   }
 
+  _watchRelay() {
+    // On a supporting display, repair a silent socket while we can still
+    // steer. An older display would close that working channel on peer_left.
+    return this.isDriving() && this._joined && this.party.connected &&
+      (this._rtcGrace || !this._fastlaneUp());
+  }
+
+  // The display could be busy. If its PONG is late, ask the relay to echo
+  // directly to this phone. Only silence from BOTH can trigger a redial.
+  // Start a quarter of the way to the next tick, so a healthy link normally
+  // sends nothing extra and a broken one can retry on that very next tick.
+  _armRelayProbe() {
+    this._relayProbeTimer = setTimeout(() => {
+      this._relayProbeTimer = null;
+      if (!this._watchRelay()) return;
+      const now = Date.now();
+      this._relayProbeAt = now;
+      this.party.sendTo(this.peerIndex, { type: MSG.PING, t: now });
+    }, PROBE_DELAY_MS);
+  }
+
+  _clearRelayProbe() {
+    clearTimeout(this._relayProbeTimer);
+    this._relayProbeTimer = null;
+    this._relayProbeAt = null;
+  }
+
   _stopPing() {
     if (this._pingTimer) { clearInterval(this._pingTimer); this._pingTimer = null; }
+    this.relayControls.reset();
+    this._clearRelayProbe();
   }
 
   _handlePong(data) {
+    this.relayControls.pong(data.ack);
     this._lastPong = Date.now();
+    this._clearRelayProbe();
+    this._quickRetry = true;
     // Only drive the chip from the WS reading when the fastlane isn't already
     // feeding higher-fidelity P2P samples — otherwise the 1 Hz relay RTT would
     // stomp the live bolt reading once a second.

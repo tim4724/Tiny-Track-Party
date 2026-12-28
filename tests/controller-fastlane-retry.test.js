@@ -24,6 +24,7 @@ async function joinedPhone() {
   const { ControllerNet } = await H.controllerModules();
   const net = H.trackPhone(new ControllerNet());
   net.peerIndex = 1;
+  net._joined = true;
   net.party = { sendTo() {}, close() {}, connected: true };
   return net;
 }
@@ -155,5 +156,26 @@ test('fastlane: a fresh join cancels the retry the old fastlane armed', async ()
     iceFails(net);
     clock.advance(60000);
     assert.equal(opens[0], 60000 + 2000);
+  });
+});
+
+test('fastlane: a late close from a stalled channel cannot tear down its replacement', async () => {
+  const net = await joinedPhone();
+  H.withFakeClock(clock => {
+    net._openFastlane();
+    const lane = net.fastlane;
+    const first = lane.peers.get(0);
+    first.channel.open();
+    lane.close(0);
+    clock.advance(2000);
+    const next = lane.peers.get(0);
+    assert.ok(next && next !== first);
+    next.channel.open();
+    // The browser can report the close after the retry has already dialled.
+    first.pc.onconnectionstatechange?.();
+    first.channel.onclose?.();
+    assert.equal(lane.peers.get(0), next);
+    assert.ok(lane.isOpen(0));
+    net.disconnect();
   });
 });

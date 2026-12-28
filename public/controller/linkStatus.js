@@ -60,6 +60,7 @@ export function linkCopy(state, info) {
     // came back) — no retry button: reconnecting would only bounce off "Room not
     // found". Exiting to the start screen is the only move left.
     case 'room_closed':
+      if (info?.interrupted) return linkCopy('error', 'Room not found');
       return {
         status: 'That race has ended. Scan a fresh QR code on the big screen.',
         conn: { title: 'Race over', msg: 'The party on the big screen has ended. Scan a fresh QR code to join the next one!', retry: false, leave: true }

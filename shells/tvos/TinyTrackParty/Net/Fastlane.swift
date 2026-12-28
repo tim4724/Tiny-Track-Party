@@ -20,11 +20,8 @@ import LiveKitWebRTC
 ///               SENDER's; a receiver emits nothing but the acks the Link
 ///               hands back.
 ///
-/// LIVENESS IS NOT STAMPED HERE, deliberately: the phone pings at its manifest
-/// cadence over the relay socket whenever that socket is alive, and a relay
-/// socket that died is a `peer_left` — which outranks liveness on every
-/// platform. (The web's `_seen` on fastlane input is an extra stamp over the
-/// same two facts.)
+/// The room-bound C++ Link records fresh direct controls. A separate timer
+/// in PartyNet checks the grace period when a driver's relay socket drops.
 @MainActor
 final class Fastlane {
 
@@ -61,13 +58,15 @@ final class Fastlane {
     }
 
     private var peers: [Int: Peer] = [:]
+    private let roomHandle: Int32
     private let factory: LKRTCPeerConnectionFactory
     private let config: LKRTCConfiguration
 
     /// libwebrtc must initialize SSL exactly once per process.
     private static let sslOnce: Void = { LKRTCInitializeSSL() }()
 
-    init(iceServers: [String], sendSignal: @escaping (Int, [String: Any]) -> Void) {
+    init(roomHandle: Int32, iceServers: [String], sendSignal: @escaping (Int, [String: Any]) -> Void) {
+        self.roomHandle = roomHandle
         _ = Fastlane.sslOnce
         self.sendSignal = sendSignal
         self.factory = LKRTCPeerConnectionFactory()
@@ -118,7 +117,8 @@ final class Fastlane {
         guard let pc = factory.peerConnection(with: config, constraints: constraints,
                                               delegate: observer) else { return }
         let peer = Peer(pc: pc, observer: observer)
-        peer.link = ttp_link_create()
+        guard let slot = Int32(exactly: from) else { pc.close(); return }
+        peer.link = ttp_link_create_for_peer(roomHandle, slot)
         peers[from] = peer
 
         Task { @MainActor [weak self, weak peer] in

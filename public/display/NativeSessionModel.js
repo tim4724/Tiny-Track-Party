@@ -47,7 +47,8 @@ export async function init() {
     createTimeout: c('ttp_net_create_timeout_json', 'string', ['number']),
     onProtocol: c('ttp_net_on_protocol_json', 'string', ['number', 'number', 'string', 'string', 'number']),
     onClose: c('ttp_net_on_close_json', 'string',
-      ['number', 'number', 'number', 'number', 'number']),
+      ['number', 'number', 'number', 'number', 'number', 'number']),
+    checkDirect: c('ttp_net_check_direct_json', 'string', ['number', 'number']),
     reconnect: c('ttp_net_reconnect_json', 'string', ['number']),
     onPeerMessage: c('ttp_net_on_peer_message_json', 'string',
       ['number', 'number', 'string', 'string', 'number', 'number']),
@@ -159,10 +160,11 @@ export function onProtocol(roomHandle, sessionHandle, type, msg, nowMs) {
 // The kit's own counters go in verbatim (attempt, max); the walk answers what
 // the viewer sees off them. A missing counter is 0, never NaN — a NaN would
 // come back out as invalid JSON.
-export function onClose(roomHandle, roomClosed, replaced, attempt, max) {
+export function onClose(roomHandle, roomClosed, replaced, attempt, max, sessionHandle) {
   return fn.onClose(roomHandle | 0, roomClosed ? 1 : 0, replaced ? 1 : 0,
-    Number(attempt) || 0, Number(max) || 0);
+    Number(attempt) || 0, Number(max) || 0, sessionHandle | 0);
 }
+export function checkDirect(roomHandle, nowMs) { return fn.checkDirect(roomHandle | 0, nowMs); }
 // The connection overlay's RECONNECT: answers effects only from the gave-up state.
 export function reconnect(roomHandle) { return fn.reconnect(roomHandle | 0); }
 export function onPeerMessage(roomHandle, sessionHandle, from, msg, isSignal, nowMs) {

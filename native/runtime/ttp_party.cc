@@ -8,6 +8,7 @@
 #include "ttp_party.h"
 #include "ttp_runtime.h"
 
+#include <algorithm>
 #include <cstring>
 #include <map>
 #include <memory>
@@ -17,6 +18,7 @@
 
 #include "ttp/contract.h"
 #include "ttp/canonical.h"
+#include "ttp/controller_links.h"
 #include "ttp/fastlane.h"
 #include "ttp/json_parse.h"
 #include "ttp/json_read.h"
@@ -41,6 +43,7 @@ namespace {
 
 struct RoomHandle {
   std::unique_ptr<RoomFlow> flow;
+  ControllerLinks links;
   std::vector<std::pair<std::string, Value>> events;  // emission-ordered queue
   std::string scratch;                                // backs const char* returns
   // The lobby pick the net walks decide ({mode,cupId,randomRaces,trackId,
@@ -122,6 +125,11 @@ int ttp_room_create(const char* configJson) {
   const int h = g_nextHandle++;
   g_rooms[h] = std::move(rh);
   return h;
+}
+
+ControllerLinks* ttp_room_links(int roomHandle) {
+  auto* rh = room(roomHandle);
+  return rh ? &rh->links : nullptr;
 }
 
 void ttp_room_dispose(int h) {
@@ -475,6 +483,13 @@ namespace {
 struct LinkHandle {
   fastlane::Link link;
   std::string scratch;
+  int roomHandle = 0;
+  int peerIndex = 0;
+
+  ControllerLink* owner() const {
+    auto* peers = ttp_room_links(roomHandle);
+    return peers ? peers->find(PeerId::Num(peerIndex)) : nullptr;
+  }
 };
 std::map<int, std::unique_ptr<LinkHandle>> g_links;
 int g_nextLink = 1;
@@ -505,7 +520,23 @@ int ttp_link_create(void) {
   return h;
 }
 
-void ttp_link_dispose(int h) { g_links.erase(h); }
+int ttp_link_create_for_peer(int roomHandle, int peerIndex) {
+  auto* rh = room(roomHandle);
+  if (!rh || peerIndex <= 0 || !rh->flow->has(PeerId::Num(peerIndex))) return 0;
+  const int h = ttp_link_create();
+  auto* lh = linkOf(h);
+  lh->roomHandle = roomHandle;
+  lh->peerIndex = peerIndex;
+  rh->links.slots[peerIndex].bind(h);
+  return h;
+}
+
+void ttp_link_dispose(int h) {
+  if (auto* lh = linkOf(h)) {
+    if (auto* peer = lh->owner(); peer && peer->channel == h) peer->bind(0);
+  }
+  g_links.erase(h);
+}
 
 void ttp_link_set_channel_open(int h, int open) {
   LinkHandle* lh = linkOf(h);
@@ -533,11 +564,27 @@ const char* ttp_link_idle(int h, double nowMs) {
 const char* ttp_link_inbound(int h, const char* packetText, double nowMs) {
   LinkHandle* lh = linkOf(h);
   if (!lh) return EMPTY_OUTCOME;
+  auto* owner = lh->owner();
+  // The slot's new socket may belong to a different page. Withhold the
+  // old stream until HELLO resolves that ambiguity, including duration checks.
+  if (lh->roomHandle && (!owner || owner->channel != h || owner->awaitingHello || owner->expired(nowMs)))
+    return EMPTY_OUTCOME;
   bool ok = false;
   Value pkt = packetText && *packetText && !oversized(packetText)
                   ? json::parse(packetText, &ok) : Value::Null();
   if (!ok) pkt = Value::Null();  // non-object: Link ignores it (and counts nothing)
-  return outcomeJson(lh, lh->link.handleInbound(pkt, nowMs));
+  auto outcome = lh->link.handleInbound(pkt, nowMs);
+  if (owner) {
+    auto& inputs = outcome.applied;
+    inputs.erase(std::remove_if(inputs.begin(), inputs.end(), [&](const Value& ev) {
+      if (json::str_field(ev, "type") != protocol::msg("CONTROL")) return false;
+      if (!owner->receiveDirect(ev.find("afterRelay"))) return true;
+      const auto* steer = ev.find("s");
+      if (steer && steer->type == Value::NUM && lh->link.channelOpen()) owner->lastDirect = nowMs;
+      return false;
+    }), inputs.end());
+  }
+  return outcomeJson(lh, outcome);
 }
 
 const char* ttp_link_stats_json(int h) {

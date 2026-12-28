@@ -145,6 +145,86 @@ test('fastlane: a release supersedes an unacknowledged turn at the send floor', 
   });
 });
 
+test('fastlane: an open but silent channel gives the relay the current controls within a quarter second', async () => {
+  for (const moving of [false, true]) {
+    const ctx = await bringUpLink();
+    const { net, host } = ctx;
+    H.withFakeClock((clock) => {
+      const { phoneCh } = pairAndOpen(ctx);
+      const relayed = [];
+      host.onMessage = (from, ev) => {
+        if (ev.type === 'control') relayed.push({ from, ev, at: clock.now });
+      };
+      net.sendControl({ s: 1, b: 0, u: 0, h: 0, d: 0 });
+      clock.flush();
+      assert.equal(net.gate._acked.s, 1);
+      // The radio stopped delivering data, but send() succeeds. Neither
+      // changing direction nor the kit's resends may restart the deadline.
+      phoneCh.medium = () => 'drop';
+      clock.advance(40);
+      const lostAt = clock.now;
+      let sample;
+      for (let i = 0; i < 7 && !relayed.length; i++) {
+        sample = { s: moving ? -1 + i * 0.25 : -1, b: 1, u: 1, h: 1, d: 1 };
+        net.sendControl(sample);
+        clock.advance(40);
+      }
+      assert.equal(relayed.length, 1, 'switched without waiting for the 3 s peer watchdog');
+      assert.ok(relayed[0].at - lostAt <= 250);
+      assert.equal(relayed[0].from, net.peerIndex);
+      assert.deepEqual(relayed[0].ev, { ...sample, type: 'control', seq: 1 });
+      assert.equal(phoneCh.readyState, 'closed', 'no competing resend loop on the retired path');
+      assert.ok(net._fastlaneRetryTimer, 'direct link will be retried');
+      assert.equal(net.sendControl(sample), false, 'this sample is already queued on the relay');
+      assert.equal(net.sendControl({ ...sample, s: 0, b: 0, h: 0 }), true);
+      assert.deepEqual(relayed.map(({ ev }) => ev.s), [sample.s, 0]);
+      assert.deepEqual(ctx.applied.map(({ ev }) => ev.s), [1]);
+    });
+    net.disconnect();
+    host.close();
+  }
+});
+
+test('fastlane: a short burst of lost packets recovers directly, even after an idle spell', async () => {
+  const ctx = await bringUpLink();
+  H.withFakeClock((clock) => {
+    const { phoneCh } = pairAndOpen(ctx);
+    // The timer is about unanswered input, not elapsed time since an ack.
+    clock.advance(IDLE_MS - 1);
+    phoneCh.medium = () => 'drop';
+    for (let i = 0; i < 4; i++) {
+      ctx.net.sendControl({ s: i % 2 ? 1 : -1 });
+      clock.advance(40);
+    }
+    phoneCh.medium = () => 'deliver';
+    ctx.net.sendControl({ s: 0 });
+    clock.advance(250);
+    assert.deepEqual(ctx.applied.map(({ ev }) => ev.s), [0]);
+    assert.equal(ctx.net.gate._acked.s, 0);
+    assert.equal(phoneCh.readyState, 'open');
+  });
+});
+
+test('fastlane: a busy link with replies behind the latest sample stays direct', async () => {
+  const ctx = await bringUpLink();
+  H.withFakeClock((clock) => {
+    const { displayCh, phoneCh } = pairAndOpen(ctx);
+    // At 100 ms RTT the ack is for a packet the one-entry send ring has
+    // already discarded. onAcked cannot name it, but the path is healthy.
+    const push = displayCh._push.bind(displayCh);
+    displayCh._push = text => setTimeout(() => push(text), 100);
+    for (let i = 0; i < 35; i++) {
+      ctx.net.sendControl({ s: i % 2 ? 1 : -1 });
+      clock.advance(40);
+    }
+    assert.ok(ctx.phoneRtt.length > 20);
+    assert.equal(ctx.net.gate._pending, true);
+    assert.equal(phoneCh.readyState, 'open');
+    assert.equal(ctx.applied.length, 35);
+    assert.ok(!ctx.relay.log.some(e => e.dir === 'c2s' && e.text.includes('"control"')));
+  });
+});
+
 test('fastlane: the first packet of a replacement offer starts a new sequence', async () => {
   const ctx = await bringUpLink();
   const { connectPair } = require('./wire-compat/rtc.js');

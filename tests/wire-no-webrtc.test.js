@@ -67,12 +67,15 @@ test('wire: with WebRTC absent, both ends come up fastlane-less and CONTROL ride
   assert.deepEqual(phone.joined, [1], 'the phone joined');
   assert.equal(pnet.fastlane, null, 'fastlane-less by design, not by luck');
 
-  // CONTROL falls back to the relay — and being reliable/ordered, the handover
-  // itself is the ack (gate confirmed without a fastlane in sight).
+  // Relay receipt comes back on the ordinary pong.
   assert.equal(pnet.sendControl({ s: 0.5, b: 0, u: 0 }, 1000), true);
+  assert.equal(pnet.relayControls.ack, null);
+  pnet.send('ping', { t: Date.now() });
   await H.flush();
   const control = display.controller.find(({ d }) => d && d.type === 'control');
   assert.ok(control, 'the display received CONTROL over the relay');
   assert.equal(control.i, 1);
   assert.equal(control.d.s, 0.5);
+  assert.equal(control.d.seq, 1);
+  assert.equal(pnet.relayControls.ack, 1);
 });

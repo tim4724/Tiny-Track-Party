@@ -312,6 +312,245 @@ test('a phone whose link gave up redials the moment the network comes back', asy
   await expect(page.locator('#players')).toContainText('Alice');
 });
 
+// Check the car on the display. The phone's local steering bar still
+// moves when every outgoing packet is lost.
+const waitForSteer = (page, id, value) => page.waitForFunction(([id, value]) =>
+  window.__session().getSnapshot().cars.find(c => c.id === id)?.steerInput === value, [id, value]);
+
+// Refuse this phone's redials until the test brings the relay back. The
+// original WebSocket is real, so closing it sends peer_left to the display.
+async function breakRelay(page, phone, id) {
+  await phone.waitForFunction(() => window.__net._rtcGrace && window.__net.fastlane?.isOpen(0));
+  await phone.keyboard.down('ArrowLeft');
+  await waitForSteer(page, id, -1);
+  await phone.waitForFunction(() => window.__net.gate._acked?.s === -1);
+  let up = false;
+  await phone.routeWebSocket(() => true, ws => { if (up) ws.connectToServer(); else ws.close(); });
+  await phone.evaluate(() => {
+    window.__oldChannel = window.__net.fastlane.peers.get(0).channel;
+    window.__net.party.ws.close();
+  });
+  await page.waitForFunction(() => window.__net._directTimer != null, null, { timeout: 8000 });
+  await phone.waitForFunction(() => !!window.__net._grace, null, { timeout: 8000 });
+  return async () => {
+    up = true;
+    await phone.evaluate(() => window.dispatchEvent(new Event('online')));
+  };
+}
+
+test('a solo driver keeps steering on the same channel while the relay reconnects', async ({ page, browser }) => {
+  const room = await openDisplay(page);
+  const phone = await joinController(browser, room, 'Ada');
+  await startRace(phone, []);
+  await waitForRacing(page);
+  const restore = await breakRelay(page, phone, 1);
+  await phone.keyboard.up('ArrowLeft');
+  await waitForSteer(page, 1, 0);
+  await phone.keyboard.down('ArrowRight');
+  await waitForSteer(page, 1, 1);
+  // Past the short silence deadline. A held turn keeps arriving at idle rate.
+  await page.waitForTimeout(1800);
+  expect(await page.evaluate(() => window.__session().paused || window.__net.flow.isDisconnected(1))).toBe(false);
+  await expect(page.locator('.cell-reconnect')).toHaveCount(0);
+  await expect(phone.locator('#conn')).toBeHidden();
+  await restore();
+  await phone.waitForFunction(() => window.__net._joined && !window.__net._grace);
+  await phone.keyboard.up('ArrowRight');
+  await waitForSteer(page, 1, 0);
+  expect(await phone.evaluate(() => window.__net.fastlane.peers.get(0).channel === window.__oldChannel)).toBe(true);
+});
+
+test('a silent relay is repaired in the background while direct steering works', async ({ page, browser }) => {
+  const room = await openDisplay(page);
+  const phone = await joinController(browser, room, 'Ada');
+  await startRace(phone, []);
+  await waitForRacing(page);
+  await phone.waitForFunction(() => window.__net.fastlane?.isOpen(0));
+  await phone.keyboard.down('ArrowLeft');
+  await waitForSteer(page, 1, -1);
+  await phone.waitForFunction(() => window.__net.gate._acked?.s === -1);
+  await phone.evaluate(() => {
+    const n = window.__net;
+    window.__oldChannel = n.fastlane.peers.get(0).channel;
+    window.__silentSocket = n.party.ws;
+    window.__silentSocket.send = () => {};
+  });
+  await phone.keyboard.up('ArrowLeft');
+  await waitForSteer(page, 1, 0);
+  await phone.waitForFunction(() => window.__net.party.ws !== window.__silentSocket &&
+    window.__net._joined, null, { timeout: 8000 });
+  await phone.keyboard.down('ArrowRight');
+  await waitForSteer(page, 1, 1);
+  expect(await phone.evaluate(() => window.__net.fastlane.peers.get(0).channel === window.__oldChannel)).toBe(true);
+  await expect(phone.locator('#conn')).toBeHidden();
+  await expect(page.locator('.cell-reconnect')).toHaveCount(0);
+});
+
+test('a driver losing both paths gets the rejoin QR without waiting out the long grace', async ({ page, browser }) => {
+  const room = await openDisplay(page);
+  const host = await joinController(browser, room, 'Ada');
+  const phone = await joinController(browser, room, 'Bo');
+  await startRace(host, [phone]);
+  await waitForRacing(page);
+  const restore = await breakRelay(page, phone, 2);
+  await phone.evaluate(() => { window.__oldChannel.send = () => {}; });
+  await expect(page.locator('.cell-reconnect')).toHaveCount(1, { timeout: 5000 });
+  await expect(phone.locator('#conn')).toBeVisible();
+  expect(await page.evaluate(() => window.__session().paused)).toBe(false);
+  await restore();
+  await expect(phone.locator('#conn')).toBeHidden();
+  await phone.keyboard.up('ArrowLeft');
+  await waitForSteer(page, 2, 0);
+  await expect(page.locator('.cell-reconnect')).toHaveCount(0);
+});
+
+test('a different page reclaiming the same seat retires the direct driver', async ({ page, browser }) => {
+  const room = await openDisplay(page);
+  const original = await joinController(browser, room, 'Ada');
+  await startRace(original, []);
+  await waitForRacing(page);
+  const restore = await breakRelay(page, original, 1);
+  const next = await original.context().newPage();
+  await next.goto('/' + room);
+  await next.fill('#name-input', 'Dana');
+  await next.click('#join-btn');
+  await expect(next.locator('#game')).toBeVisible();
+  await original.waitForFunction(() => window.__oldChannel.readyState === 'closed');
+  expect(await next.evaluate(() => window.__net.peerIndex)).toBe(1);
+  await next.keyboard.down('ArrowRight');
+  await waitForSteer(page, 1, 1);
+  await restore();
+  await expect(original.locator('#conn-title')).toHaveText('Opened on another tab');
+  await page.waitForTimeout(1700); // the old direct check has fired by now
+  await expect(next.locator('#conn')).toBeHidden();
+  await next.keyboard.up('ArrowRight');
+  await waitForSteer(page, 1, 0);
+  await expect(page.locator('.cell-reconnect')).toHaveCount(0);
+  expect(await page.evaluate(() => window.__session().paused)).toBe(false);
+});
+
+test('a full room still hands off a relay slot while the former driver has direct steering',
+  async ({ page, browser }) => {
+    const room = await openDisplay(page);
+    const host = await joinController(browser, room, 'Ada');
+    const guests = [];
+    for (const name of ['Bo', 'Cora', 'Dan']) guests.push(await joinController(browser, room, name));
+    await startRace(host, guests);
+    await waitForRacing(page);
+    const old = guests[0];
+    await breakRelay(page, old, 2);
+    const next = await joinController(browser, room, 'Eve');
+    await expect(next.locator('#game')).toBeVisible();
+    await old.waitForFunction(() => window.__oldChannel.readyState === 'closed');
+    const seat = await next.evaluate(() => window.__net.peerIndex);
+    expect(seat).not.toBe(2);
+    await next.keyboard.down('ArrowRight');
+    await waitForSteer(page, seat, 1);
+    expect(await page.evaluate(() => window.__session().hasCar(2))).toBe(false);
+    await expect(page.locator('.cell-reconnect')).toHaveCount(0);
+  });
+
+test('a changed room closes even a graced channel and requires fresh QR claims', async ({ page, browser }) => {
+  const room = await openDisplay(page);
+  const host = await joinController(browser, room, 'Ada');
+  const phone = await joinController(browser, room, 'Bo');
+  await startRace(host, [phone]);
+  await waitForRacing(page);
+  const race = await page.evaluate(() => window.__session().h);
+  const restore = await breakRelay(page, phone, 2);
+  // Simulate the relay sending a terminal 4001 while the display is still
+  // racing. End party would first have taken the game back to the lobby.
+  await page.evaluate(() => window.__net.party.closeRoom());
+  await page.waitForFunction(old => window.__net.roomCode && window.__net.roomCode !== old, room);
+  await expect(page.locator('.cell-reconnect')).toHaveCount(2);
+  const moved = await page.evaluate(() => ({
+    race: window.__session().h, paused: window.__session().paused,
+    channels: window.__net.fastlane.peers.size, room: window.__net.roomCode,
+    urls: [...window.__net._reconnectSeats.values()].map(s => s.url),
+  }));
+  expect(moved).toMatchObject({ race, paused: true, channels: 0 });
+  for (const url of moved.urls) expect(new URL(url).pathname).toBe('/' + moved.room);
+  await phone.waitForFunction(() => window.__oldChannel.readyState === 'closed');
+  await restore();
+  for (const p of [host, phone]) {
+    await expect(p.locator('#conn-msg')).toHaveText('Scan your QR code on the big screen to rejoin.');
+    await p.waitForFunction(() => window.__net.party === null && window.__net.fastlane === null);
+  }
+  const link = new URL(moved.urls[1]);
+  const fresh = await joinController(browser, moved.room + link.search, 'New driver');
+  await expect(fresh.locator('#game')).toBeVisible();
+  await expect(page.locator('.cell-reconnect')).toHaveCount(1);
+  await fresh.keyboard.down('ArrowRight');
+  await waitForSteer(page, 1, 1);
+  await phone.keyboard.up('ArrowLeft');
+  expect(await page.evaluate(() => window.__session().h)).toBe(race);
+});
+
+test('one racer can keep steering through a silent WebRTC failure and back onto a fresh channel',
+  async ({ page, browser }) => {
+    const room = await openDisplay(page);
+    const alice = await joinController(browser, room, 'Alice');
+    const bob = await joinController(browser, room, 'Bob');
+    await startRace(alice, [bob]);
+    await waitForRacing(page);
+    await bob.waitForFunction(() => window.__net.fastlane?.isOpen(0));
+    await bob.keyboard.down('ArrowLeft');
+    await waitForSteer(page, 2, -1);
+    await bob.waitForFunction(() => window.__net.fastlane.isOpen(0) && window.__net.gate._acked?.s === -1);
+    // Drop Bob's outgoing packets without giving the browser a close event.
+    await bob.evaluate(() => {
+      const net = window.__net;
+      window.__socket = net.party.ws;
+      window.__failedChannel = net.fastlane.peers.get(0).channel;
+      window.__failedChannel.send = () => {};
+      const send = net.party.sendTo.bind(net.party);
+      net.party.sendTo = (to, msg) => {
+        if (msg.type === window.MSG.CONTROL) window.__relaySteer = msg.s;
+        send(to, msg);
+      };
+    });
+    await bob.keyboard.up('ArrowLeft');
+    await bob.keyboard.down('ArrowRight');
+    await bob.waitForFunction(() => window.__relaySteer === 1, null, { timeout: 2000 });
+    await waitForSteer(page, 2, 1);
+    await alice.keyboard.down('ArrowLeft');
+    await waitForSteer(page, 1, -1);
+    await expect(page.locator('.cell-reconnect')).toHaveCount(0);
+    await expect(bob.locator('#conn')).toBeHidden();
+    await bob.waitForFunction(() => window.__net.fastlane?.isOpen(0) &&
+      window.__net.fastlane.peers.get(0).channel !== window.__failedChannel);
+    await bob.keyboard.up('ArrowRight');
+    await waitForSteer(page, 2, 0);
+    await bob.waitForFunction(() => window.__net.gate._acked?.s === 0);
+    expect(await bob.evaluate(() => window.__socket === window.__net.party.ws && window.__relaySteer === 1)).toBe(true);
+  });
+
+test('a relay-only racer recovers a silent socket without a tap or a new car', async ({ page, browser }) => {
+  const room = await openDisplay(page);
+  const alice = await joinController(browser, room, 'Alice');
+  // Withhold the WebRTC answer so Bob has to drive over the relay.
+  await page.evaluate(() => { window.__net.fastlane.sendSignal = () => {}; });
+  const bob = await joinController(browser, room, 'Bob');
+  await startRace(alice, [bob]);
+  await waitForRacing(page);
+  const race = await page.evaluate(() => window.__session().h);
+  await bob.keyboard.down('ArrowLeft');
+  await waitForSteer(page, 2, -1);
+  await bob.waitForFunction(() => window.__net.relayControls.ack > 0);
+  await bob.evaluate(() => {
+    window.__silentSocket = window.__net.party.ws;
+    window.__silentSocket.send = () => {};
+  });
+  await bob.keyboard.up('ArrowLeft');
+  await bob.keyboard.down('ArrowRight');
+  await bob.waitForFunction(() => window.__net.party.ws !== window.__silentSocket, null, { timeout: 8000 });
+  await waitForSteer(page, 2, 1);
+  await bob.waitForFunction(() => window.__net.relayControls.ack > window.__net.relayControls.baseline);
+  await expect(bob.locator('#conn')).toBeHidden();
+  await expect(page.locator('.cell-reconnect')).toHaveCount(0);
+  expect(await page.evaluate(() => window.__session().h)).toBe(race);
+});
+
 test('a replacement tab can steer immediately on the same live relay seat', async ({ page, browser }) => {
   const roomCode = await openDisplay(page);
   const first = await joinController(browser, roomCode, 'Alice');

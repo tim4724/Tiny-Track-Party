@@ -245,6 +245,8 @@ TTP_ABI const char* ttp_net_controller_action(int roomHandle, int sessionHandle,
  *   announce                                 publish + the roster-changed
  *                                            callback (count + host)
  *   close-fastlane {peerIndex}               close that peer's RTC link
+ *   check-direct {delayMs}                   replace the room's one-shot
+ *                                            ttp_net_check_direct_json timer
  *   show-reconnect {seat}                    raise the seat's reconnect card
  *                                            ({peerIndex,name,colorIndex}; the
  *                                            shell adds the claim URL — D3)
@@ -323,16 +325,20 @@ TTP_ABI const char* ttp_net_on_protocol_json(int roomHandle, int sessionHandle, 
 
 /* The socket closed. roomClosed is the close-outcome meta's flag (our own
  * close_room echoing back, or the relay tearing the room down): terminal for
- * the ROOM but not the display — forget it, expire every seat (close_room
- * sends no peer_lefts, so the old roster would haunt the fresh lobby), and
- * only then dial fresh. That order is load-bearing. The reconnect BACKOFF is
+ * the ROOM but not the display. An unexpected closure with a live session
+ * moves the race to a fresh room. An intentional party end has torn down
+ * the race and passes zero. The reconnect BACKOFF is
  * not here: it lives in the connection kit (PartyConnection), which stays
  * platform code by design — which is why the kit's OWN counters come in as
  * arguments: `replaced` is the meta's 4000 flag, `attempt`/`maxAttempts` the
  * close outcome's closeAttempt/closeMax. From those the walk answers what the
  * viewer sees (`set-link`, the rule is session.h's link_after_close). */
 TTP_ABI const char* ttp_net_on_close_json(int roomHandle, int roomClosed, int replaced,
-                                          double attempt, double maxAttempts);
+                                          double attempt, double maxAttempts, int sessionHandle);
+
+/* A direct driver's grace timer fired. Expire any seat whose direct channel
+ * stopped delivering controls, or whose relay retry period ran out. */
+TTP_ABI const char* ttp_net_check_direct_json(int roomHandle, double nowMs);
 
 /* A TV shell left the screen (Home, an app switch — tvOS `.background`,
  * Android `onStop`). Whether the room is KEPT is session.h's

@@ -14,7 +14,7 @@ import Foundation
 /// `abi_check`'s netWalksMatchMultiCallPath against those same exports.
 ///
 /// What is left here is the part the ABI deliberately leaves with a shell: the
-/// socket, three timers, one small file, the reconnect backoff bookkeeping
+/// socket, timers, one small file, the reconnect backoff bookkeeping
 /// (`ttp_framing_close_outcome` is the kit half `PartyConnection` keeps on the
 /// web), and the shuffle-bag draw a random pick asks for (`needDraw`).
 ///
@@ -31,8 +31,8 @@ import Foundation
 /// Link's ack, which the web display already exercises and the fastlane
 /// mutations already anchor.
 ///
-/// THE TIMERS THIS FILE OWNS are the 1 Hz liveness tick, the create watchdog and
-/// the reconnect backoff, and no others: the cup intermission and its display
+/// This file owns the liveness tick, direct grace check, create watchdog and
+/// reconnect backoff. The cup intermission and its display
 /// ticker are the RACE layer's and live in
 /// `GameCoordinator+Race.swift`, and the fastlane's receive-side WATCHDOG is
 /// `Fastlane.swift`'s (the kit's send/idle timers are the sender's and exist on
@@ -190,6 +190,7 @@ final class PartyNet {
     private var reconnectSeats: [(id: EngineIdentity, card: [String: Any])] = []
 
     private var livenessTimer: Timer?
+    private var directTimer: Timer?
     private var createTimer: Timer?
     private var reconnectTimer: Timer?
 
@@ -232,7 +233,7 @@ final class PartyNet {
         // The fastlane: signalling out over this socket, input in through the
         // SAME funnel a relay game-message takes (the CONTROL short-circuit
         // and the button verdict stay single-sourced in the coordinator).
-        fastlane = Fastlane(iceServers: [proto.stunURL],
+        fastlane = Fastlane(roomHandle: roomHandle, iceServers: [proto.stunURL],
                             sendSignal: { [weak self] idx, data in
                                 self?.sendTo(EngineIdentity.number(idx), TTP.json(data))
                             })
@@ -354,15 +355,10 @@ final class PartyNet {
         let replaced = meta?["replaced"] as? Bool == true
 
         guard !shuttingDown else { return }
-        // The ROOM half is the walk's: on roomClosed it forgets the room,
-        // expires every seat (close_room sends no peer_lefts, so the old roster
-        // would haunt the fresh lobby) and answers connect-fresh — that order is
-        // load-bearing and lives in C++ now. The kit's own counters go in
-        // verbatim: what the viewer sees (`set-link`) is answered off them,
-        // never re-derived here.
+        // The walk can move a live race when the relay loses its room.
         walk(TTP.strOrEmpty(ttp_net_on_close_json(roomHandle, roomClosed ? 1 : 0,
                                                   replaced ? 1 : 0, reconnectAttempt,
-                                                  maxReconnectAttempts)))
+                                                  maxReconnectAttempts, sessionHandle())))
         if o["willReconnect"] as? Bool == true { scheduleReconnect() }
     }
 
@@ -433,7 +429,7 @@ final class PartyNet {
             roomKept = false
             connect()
         } else {
-            walk(TTP.strOrEmpty(ttp_net_on_close_json(roomHandle, 1, 0, 0, 0)))
+            walk(TTP.strOrEmpty(ttp_net_on_close_json(roomHandle, 1, 0, 0, 0, 0)))
         }
     }
 
@@ -499,6 +495,7 @@ final class PartyNet {
         shuttingDown = true
         shouldReconnect = false
         livenessTimer?.invalidate(); livenessTimer = nil
+        directTimer?.invalidate(); directTimer = nil
         createTimer?.invalidate(); createTimer = nil
         reconnectTimer?.invalidate(); reconnectTimer = nil
         fastlane.closeAll()
@@ -579,6 +576,8 @@ final class PartyNet {
             saveRoomFile()
 
         case "forget-room":
+            directTimer?.invalidate(); directTimer = nil
+            fastlane.closeAll()
             forgetRoomFile()
             roomCode = nil
             instance = nil
@@ -637,6 +636,18 @@ final class PartyNet {
 
         // A seat left, was rekeyed or expired: its RTC link and its C++ Link
         // go together (the Link's applied-seq memory is per-connection).
+        case "check-direct":
+            directTimer?.invalidate()
+            let delay = (e["delayMs"] as? NSNumber)?.doubleValue ?? 0
+            let t = Timer(timeInterval: delay / 1000, repeats: false) { [weak self] _ in
+                Task { @MainActor in
+                    guard let self, !self.shuttingDown else { return }
+                    self.walk(TTP.strOrEmpty(ttp_net_check_direct_json(self.roomHandle, self.nowMs())))
+                }
+            }
+            RunLoop.main.add(t, forMode: .common)
+            directTimer = t
+
         case "close-fastlane":
             if let idx = (e["peerIndex"] as? NSNumber)?.intValue { fastlane.close(idx) }
 
@@ -718,7 +729,7 @@ final class PartyNet {
         "send-to", "publish", "announce", "close-fastlane", "show-reconnect",
         "clear-reconnect", "rekey-player", "player-renamed", "welcome-item",
         "game-message", "race-abandoned", "track-change", "clear-pick",
-        "render-lobby-pick", "set-link", "detach-socket", "shutdown",
+        "render-lobby-pick", "set-link", "detach-socket", "shutdown", "check-direct",
     ]
 
     private func announceRoomReady() {

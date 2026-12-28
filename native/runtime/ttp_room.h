@@ -27,6 +27,7 @@
 
 namespace ttp {
 struct Value;
+struct ControllerLinks;
 class RoomFlow;
 namespace rt::race { struct DemoGrid; }
 }
@@ -136,5 +137,8 @@ void ttp_room_store_board(int roomHandle, ttp::Value board);
 // ttp_room_events_json after a walk observes the same rosterchange/hostchange/
 // playerleave cadence it always has. Never owns: the room outlives the call.
 ttp::RoomFlow* ttp_room_flow(int roomHandle);
+
+// Per-seat transport state shared by the relay walks and direct Link handles.
+ttp::ControllerLinks* ttp_room_links(int roomHandle);
 
 #endif  // TTP_ROOM_H

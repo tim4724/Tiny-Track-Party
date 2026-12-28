@@ -80,7 +80,7 @@ test('the watchdog window is fastlane.h\'s', () => {
 test('the netcode stays in C++ — Kotlin drives the Link and parses no packet', () => {
   const src = shell(FASTLANE);
   if (src === null) return;
-  assert.match(src, /ttp_link_create/, 'no Link per peer');
+  assert.match(src, /ttp_link_create_for_peer\(roomHandle, from\)/, 'direct input must belong to this room');
   assert.match(src, /ttp_link_inbound/, 'inbound bytes must reach the Link');
   assert.match(src, /ttp_link_dispose/, 'a torn-down peer must free its Link');
   // The REAL readyState is pushed before the op — the Link's belief about the
@@ -105,6 +105,8 @@ test('the close-fastlane performer actually closes something', () => {
   assert.ok(i > 0, 'the performer is gone');
   assert.match(net.slice(i, i + 300), /fastlane\.close\(/,
     'close-fastlane is a no-op again — a left seat\'s link must die with it');
+  assert.match(net, /"forget-room" ->[^]*?fastlane\.closeAll\(\)[^]*?forgetRoomFile\(\)/);
+  assert.match(net, /"check-direct" ->[^]*?ttp_net_check_direct_json\(roomHandle, nowMs\(\)\)/);
 });
 
 test('the STUN server comes from the manifest, not a Kotlin literal', () => {

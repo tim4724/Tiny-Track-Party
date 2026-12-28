@@ -45,13 +45,16 @@ var STUN_URL = 'stun:stun.paperballoon.games:3478';
 // changes too often for the blob).
 var MSG = {
   // Controller -> Display (intents)
-  HELLO: 'hello',               // {name?, rejoinToken?, lastSeat?, chooserRev?, resetActions?, look?} sent right after join — rejoinToken claims a dropped seat (cross-device reconnect, from the QR's ?claim=);
+  HELLO: 'hello',               // {name?, rejoinToken?, lastSeat?, chooserRev?, resetActions?, look?, driveId?} sent right after join — rejoinToken claims a dropped seat (cross-device reconnect, from the QR's ?claim=);
+                                // driveId is a random page identifier, distinct from the private relay clientId. Only the same page can keep its existing direct channel.
                                 // look {carIndex?, skinIndex?, colorIndex?} offers this phone's picks for a new lobby seat only.
                                 // lastSeat {room, index}: the seat this phone held in the room it was in before (null: none), which finds it again after the display moved rooms
                                 // resetActions: true when the phone starts u/d at zero on a new page or after leaving the room.
                                 // chooserRev is the CHOOSER rev this phone holds (null: none), answered with a CHOOSER unless it is the display's
   CONTROL: 'control',           // {s: steer[-1,1], b: brake[0,1], u: ACTION use-counter[0-255, wrapping], h: ACTION held[0|1],
-                                //  d: DRIFT tap-counter[0-255, wrapping]} — hot path, sensor-rate gated, fastlane.
+                                //  d: DRIFT tap-counter[0-255, wrapping], seq?: positive integer, afterRelay?: positive integer} — hot path, sensor-rate gated.
+                                // Only relay controls carry seq. It counts sends by this page and has no effect on the input mask or either action counter.
+                                // After a switch, direct controls name the last relay seq they supersede until the first such input is acknowledged.
                                 // `h` is level state: a banana used while it is 1 trails the car and drops when it goes 0.
                                 // `d` changes once per TAP of the brake button made while leaning; the PHONE tells a tap from
                                 // a held brake (TiltInput.js), and a hold rides `b`. The sim slides the car on a change.
@@ -78,6 +81,7 @@ var MSG = {
 
   // Display -> all controllers: the retained room snapshot (relay set_state)
   LOBBY_UPDATE: 'lobby_update', // THE room snapshot. { roomState, hostPeerIndex, paused, soundOn, mode, cupId, trackId, randomRaces,
+                                //   rtcGrace?: true when the display can keep a live direct driver through a brief relay outage,
                                 //   players:[{peerIndex,name,colorIndex,carIndex,skinIndex,connected,ready,inRace,awaitingHello?}],
                                 //   awaitingHello: true only for the temporary seat before a new lobby phone sends its name and look
                                 //   standings:{over,total,hostPeerIndex,order:[…],series?,settled?}|null (playing/results;
@@ -104,7 +108,7 @@ var MSG = {
                                 //   instead of in every snapshot. rev is a digest of its keys; the snapshot's chooserRev names it.
                                 //   `skins` runs parallel to `cars`. A display without it takes no SET_PAINT, so the phone offers no paint.
   ITEM: 'item',                 // {item} — lights the controller's ITEM button; sent on change + once on (re)connect (held-item is per-owner, so it stays OFF the shared room snapshot)
-  PONG: 'pong',
+  PONG: 'pong',                 // {t?, ack?} echoes PING.t. ack is this phone's latest received relay CONTROL.seq, omitted on legacy links and before the first numbered control.
 
   // Display -> all controllers (transient broadcast)
   COUNTDOWN: 'countdown',       // {n} 3..2..1..GO — the haptic tick (the snapshot's roomState owns the actual screen)
@@ -172,20 +176,10 @@ var RANDOM_RACES = {
   MAX: 8
 };
 
-// ---- The presence contract (the relay decides who is connected) ----
-// Six numbers that, like STEER above, only mean anything TOGETHER and are read
-// by two files in two roles: the phone's ping cadence and chip threshold
-// (controller/Net.js), and the display's grace/canary windows (display/Net.js,
-// fed straight into the native RoomFlow's liveness config).
-//
-// PRESENCE IS THE RELAY'S ANSWER, and only the relay's: a seat is connected
-// from peer_joined until peer_left, and the display runs no silence detector of
-// its own. It used to run one, a 3 s drop window budgeted against the ping
-// cadence below, which is why these numbers still read as a set. What that
-// second opinion cost was that the display and Party-Sockets could disagree,
-// and the relay is the half that owns the room: its cap counts LIVE SOCKETS, so
-// a seat the display had dropped on silence still filled a slot, and the
-// reconnect QR offered for that seat was answered "Room is full".
+// ---- Presence and transport recovery ----
+// Only the relay can declare a phone gone. A peer_left can leave a working
+// direct channel behind. In a live race that driver keeps control briefly
+// while rejoining the SAME room. Silence alone never evicts a relay member.
 //
 // It is not free: a locked phone whose socket outlives it reads as PRESENT.
 // native/libttp-party/CLAUDE.md carries that cost in full, measured against the
@@ -201,6 +195,11 @@ var LIVENESS = {
   // signal: it keeps the relay's own idle timeout from closing an
   // application-quiet socket, and it is the WS-path latency sample.
   PING_INTERVAL_MS: 1000,
+  // Both ends. A direct driver can ride through a relay reconnect for up to
+  // this long, while fresh controls continue to arrive.
+  DIRECT_GRACE_MS: 15000,
+  // Both ends. Three idle control refreshes without progress end that grace.
+  DIRECT_SILENCE_MS: 1500,
   // PHONE. No PONG back inside this window and the latency chip reads "no
   // signal". A phone-side display threshold only — nothing is dropped by it,
   // here or on the big screen. Three missed pings, so one lost packet cannot

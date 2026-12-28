@@ -36,9 +36,8 @@ import java.nio.ByteBuffer
  *   TIMERS      the WATCHDOG only. The kit's send/idle timers are the SENDER's;
  *               a receiver emits nothing but the acks the Link hands back.
  *
- * LIVENESS IS NOT STAMPED HERE, deliberately: the phone pings at its manifest
- * cadence over the relay socket whenever that socket is alive, and a relay
- * socket that died is a `peer_left` — which outranks liveness on every platform.
+ * The room-bound C++ Link records fresh direct controls. A separate timer
+ * in PartyNet checks the grace period when a driver's relay socket drops.
  *
  * **EVERYTHING HERE IS ON MAIN** — every peer, every Link, every timer —
  * because `ttp_link_*` is a `ttp_*` call and the shell's one-thread rule binds
@@ -59,6 +58,7 @@ import java.nio.ByteBuffer
  */
 class Fastlane(
     context: Context,
+    private val roomHandle: Int,
     /** The manifest's STUN server. No TURN anywhere — a symmetric NAT falls back to the relay. */
     iceServers: List<String>,
     /** Ship an `__rtc` envelope to a controller over the relay. */
@@ -167,7 +167,7 @@ class Fastlane(
         val observer = PeerObserver(from)
         val pc = f.createPeerConnection(cfg, observer) ?: return
         val peer = Peer(pc, observer)
-        peer.link = Ttp.ttp_link_create()
+        peer.link = Ttp.ttp_link_create_for_peer(roomHandle, from)
         peers[from] = peer
         Log.i(TAG, "peer $from: offer received")
 

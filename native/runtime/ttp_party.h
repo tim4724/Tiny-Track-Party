@@ -134,6 +134,9 @@ TTP_ABI const char* ttp_framing_pin_url(const char* base, const char* room, cons
 //    "dropped":bool}         // enqueue only: true == JS 'dropped'
 
 TTP_ABI int ttp_link_create(void);
+// Display receiver. Bind a channel to one room and relay seat so the room
+// can observe fresh direct input and revoke a replaced link synchronously.
+TTP_ABI int ttp_link_create_for_peer(int roomHandle, int peerIndex);
 TTP_ABI void ttp_link_dispose(int h);
 // Mirror the channel's readyState: a closed channel makes writes no-ops that do
 // NOT count toward stats.out (matching JS's swallowed send() throw).

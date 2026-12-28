@@ -741,6 +741,11 @@ jint n_ttp_link_create(JNIEnv* env, jclass) {
     return (jint) ttp_link_create();
 }
 
+jint n_ttp_link_create_for_peer(JNIEnv* env, jclass, jint a0, jint a1) {
+    (void) env;
+    return (jint) ttp_link_create_for_peer((int) a0, (int) a1);
+}
+
 void n_ttp_link_dispose(JNIEnv* env, jclass, jint a0) {
     (void) env;
     ttp_link_dispose((int) a0);
@@ -774,6 +779,11 @@ void n_ttp_link_set_channel_open(JNIEnv* env, jclass, jint a0, jint a1) {
 jbyteArray n_ttp_link_stats_json(JNIEnv* env, jclass, jint a0) {
     (void) env;
     return toBytes(env, ttp_link_stats_json((int) a0));
+}
+
+jbyteArray n_ttp_net_check_direct_json(JNIEnv* env, jclass, jint a0, jdouble a1) {
+    (void) env;
+    return toBytes(env, ttp_net_check_direct_json((int) a0, (double) a1));
 }
 
 jbyteArray n_ttp_net_claim_url(JNIEnv* env, jclass, jbyteArray a0, jdouble a1) {
@@ -868,9 +878,9 @@ jbyteArray n_ttp_net_on_background_json(JNIEnv* env, jclass, jint a0) {
     return toBytes(env, ttp_net_on_background_json((int) a0));
 }
 
-jbyteArray n_ttp_net_on_close_json(JNIEnv* env, jclass, jint a0, jint a1, jint a2, jdouble a3, jdouble a4) {
+jbyteArray n_ttp_net_on_close_json(JNIEnv* env, jclass, jint a0, jint a1, jint a2, jdouble a3, jdouble a4, jint a5) {
     (void) env;
-    return toBytes(env, ttp_net_on_close_json((int) a0, (int) a1, (int) a2, (double) a3, (double) a4));
+    return toBytes(env, ttp_net_on_close_json((int) a0, (int) a1, (int) a2, (double) a3, (double) a4, (int) a5));
 }
 
 jbyteArray n_ttp_net_on_open_json(JNIEnv* env, jclass, jint a0) {
@@ -1614,6 +1624,7 @@ const JNINativeMethod kMethods[] = {
     { "ttp_item_showcase", "(I[B)I", (void*) n_ttp_item_showcase },
     { "ttp_last_error", "()[B", (void*) n_ttp_last_error },
     { "ttp_link_create", "()I", (void*) n_ttp_link_create },
+    { "ttp_link_create_for_peer", "(II)I", (void*) n_ttp_link_create_for_peer },
     { "ttp_link_dispose", "(I)V", (void*) n_ttp_link_dispose },
     { "ttp_link_enqueue", "(I[BD)[B", (void*) n_ttp_link_enqueue },
     { "ttp_link_idle", "(ID)[B", (void*) n_ttp_link_idle },
@@ -1621,6 +1632,7 @@ const JNINativeMethod kMethods[] = {
     { "ttp_link_send_tick", "(ID)[B", (void*) n_ttp_link_send_tick },
     { "ttp_link_set_channel_open", "(II)V", (void*) n_ttp_link_set_channel_open },
     { "ttp_link_stats_json", "(I)[B", (void*) n_ttp_link_stats_json },
+    { "ttp_net_check_direct_json", "(ID)[B", (void*) n_ttp_net_check_direct_json },
     { "ttp_net_claim_url", "([BD)[B", (void*) n_ttp_net_claim_url },
     { "ttp_net_clean_name", "([B)[B", (void*) n_ttp_net_clean_name },
     { "ttp_net_clear_pick", "(I)V", (void*) n_ttp_net_clear_pick },
@@ -1638,7 +1650,7 @@ const JNINativeMethod kMethods[] = {
     { "ttp_net_liveness_json", "(IID)[B", (void*) n_ttp_net_liveness_json },
     { "ttp_net_lobby_frame", "(II[B)[B", (void*) n_ttp_net_lobby_frame },
     { "ttp_net_on_background_json", "(I)[B", (void*) n_ttp_net_on_background_json },
-    { "ttp_net_on_close_json", "(IIIDD)[B", (void*) n_ttp_net_on_close_json },
+    { "ttp_net_on_close_json", "(IIIDDI)[B", (void*) n_ttp_net_on_close_json },
     { "ttp_net_on_open_json", "(I)[B", (void*) n_ttp_net_on_open_json },
     { "ttp_net_on_peer_message_json", "(II[B[BID)[B", (void*) n_ttp_net_on_peer_message_json },
     { "ttp_net_on_protocol_json", "(II[B[BD)[B", (void*) n_ttp_net_on_protocol_json },

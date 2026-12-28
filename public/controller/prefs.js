@@ -16,6 +16,7 @@ const HELP_SEEN_KEY = 'tinytrack_seen_help';
 const INPUT_KEY = 'tinytrack_input';   // steering input mode: 'tilt' (default) | 'buttons'
 const FEEDBACK_SENT_KEY = 'tinytrack_feedback_sent';
 const SEAT_KEY = 'tinytrack_seat';     // the last seat held, JSON {room, index}
+const PAGE_KEY = 'tinytrack_active_page';  // latest successful join in this browser
 
 const read = (k) => { try { return localStorage.getItem(k); } catch (_) { return null; } };
 const write = (k, v) => { try { localStorage.setItem(k, v); } catch (_) {} };
@@ -44,6 +45,23 @@ export const storedSeat = () => {
   try { return JSON.parse(read(SEAT_KEY)); } catch (_) { return null; }
 };
 export const saveSeat = (seat) => write(SEAT_KEY, JSON.stringify(seat));
+
+// A disconnected tab misses the relay's "replaced" close. Remember one
+// successful join so it can also check after being frozen by the browser.
+// The relay clientId stays private, and this never changes the QR claim.
+export function claimPage(room, index, page) {
+  if (!page) return null;
+  const claim = JSON.stringify({ room, index, page });
+  write(PAGE_KEY, claim);
+  if (read(PAGE_KEY) !== claim) return null;  // storage unavailable or full
+  return () => {
+    try {
+      const owner = JSON.parse(read(PAGE_KEY));
+      return owner?.room === room && owner.index === index &&
+        typeof owner.page === 'string' && owner.page !== page;
+    } catch (_) { return false; }
+  };
+}
 
 export const helpSeen = () => read(HELP_SEEN_KEY) === '1';
 export const markHelpSeen = () => write(HELP_SEEN_KEY, '1');

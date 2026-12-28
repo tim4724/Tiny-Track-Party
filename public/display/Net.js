@@ -10,7 +10,7 @@ import { GameNet } from '../shared/GameNet.js';
 // liveness tick, a drained hostchange/statechange event — routes to ONE walk
 // entry point that performs the room mutations inside the wasm and answers an
 // ORDERED effect list of platform ops. This file performs those ops against
-// the socket, the three timers, sessionStorage, the fastlane and the game
+// the socket, timers, sessionStorage, the fastlane and the game
 // layer's callbacks, and decides nothing: _performNetEffect below is the whole
 // remaining shape of what used to be the protocol switch, the peer switch, the
 // seat lifecycle, the reconnect claim and the mode pick. The JS twin
@@ -24,9 +24,8 @@ const { RELAY_URL, LIVENESS } = window;
 
 // Presence windows. The manifest numbers this shell still SPENDS itself: the
 // abandoned-race grace feeds RoomFlow at construction, and the tick rate arms
-// the one interval the start-liveness effect asks for. There is no drop window
-// to read — a seat is connected from peer_joined until peer_left, and this
-// shell detects nothing about anyone else's socket. The create watchdog's delay
+// the one interval the start-liveness effect asks for. The engine schedules
+// any grace checks after peer_left. The create watchdog's delay
 // is not read here either; it rides the arm-create-watchdog effect, from the
 // same manifest entry via protocol.h. __abandonGraceMs is the E2E hook that
 // shortens the wait, and it is the one platform-flavoured part — an override
@@ -94,6 +93,8 @@ const NET_PERFORMERS = {
     n._saveRoom();
   },
   'forget-room': (n) => {
+    clearTimeout(n._directTimer);
+    n.fastlane?.closeAll();
     n._forgetRoom();
     n.roomCode = null;
     n.instance = null;
@@ -117,6 +118,12 @@ const NET_PERFORMERS = {
   'publish': (n) => n._publishLobby(),
   'announce': (n) => n._announce(),
   'close-fastlane': (n, e) => { if (n.fastlane) n.fastlane.close(e.peerIndex); },
+  'check-direct': (n, e) => {
+    clearTimeout(n._directTimer);
+    n._directTimer = setTimeout(() => {
+      n._walk(n.flow.runWalk(() => session.checkDirect(n.flow.handle, Date.now())));
+    }, e.delayMs);
+  },
   // The claim URL needs this shell's base origin (D3), so it is spliced
   // here; the card payload and the DIFF over the set stay C++'s.
   'show-reconnect': (n, e) => {
@@ -219,6 +226,7 @@ export class DisplayNet extends GameNet {
     this._reconnectSeats = new Map();
 
     this._livenessTimer = null; // armed by the start-liveness effect, 1 Hz
+    this._directTimer = null;
 
     // Track selector state. `tracks` is the catalog the display computed (id +
     // name + feature chips + schematic SVG); the PICK rules live in the wasm
@@ -282,10 +290,10 @@ export class DisplayNet extends GameNet {
     this.baseUrlOverride = null;
     this._createTimer = null; // created/joined-answer watchdog (armed/cleared by effects)
 
-    // Fastlane input lifts a dropped seat: a phone whose relay socket blipped
-    // can still be driving over the open P2P channel — its car must not keep a
-    // reconnect QR mid-corner.
+    // The native receiver records fresh controls on this room. It can revoke
+    // a replaced channel before an old packet reaches the game callback.
     this._initFastlane(0, { onInput: (peerIdx, ev) => { this._seen(peerIdx); this.onControllerMessage(peerIdx, ev); } });
+    if (this.fastlane) this.fastlane.roomHandle = this.flow.handle;
 
     // Re-broadcast roster to controllers + notify our own UI whenever it shifts.
     this.flow.on('rosterchange', () => this._announce());
@@ -385,7 +393,7 @@ export class DisplayNet extends GameNet {
       // viewer sees (set-link) off them, and never re-derives the budget.
       this._walk(this.flow.runWalk(() =>
         session.onClose(this.flow.handle, !!(meta && meta.roomClosed),
-          !!(meta && meta.replaced), attempt, max)));
+          !!(meta && meta.replaced), attempt, max, this.sessionHandle())));
     };
     this.party.onProtocol = (type, msg) => {
       if (type === 'error') console.warn('[relay]', msg.message);
@@ -576,6 +584,7 @@ export class DisplayNet extends GameNet {
   }
 
   _stopTimers() {
+    clearTimeout(this._directTimer);
     if (this._livenessTimer) { clearInterval(this._livenessTimer); this._livenessTimer = null; }
     clearTimeout(this._createTimer);
   }

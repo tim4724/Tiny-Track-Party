@@ -81,7 +81,7 @@ async function bringUpDisplay(relayOpts = {}, opts = {}) {
 }
 
 // Bring up a REAL phone (public/controller/Net.js) against the same relay.
-async function bringUpPhone(relay, room, { name = 'Ada', claim = null, clientKey = 'phone-1', joinLook } = {}) {
+async function bringUpPhone(relay, room, { name = 'Ada', claim = null, clientKey = 'phone-1', joinLook, isDriving } = {}) {
   const { ControllerNet } = await H.controllerModules();
   globalThis.location.pathname = '/' + room;
   globalThis.location.search = claim == null ? '' : '?claim=' + claim;
@@ -91,6 +91,7 @@ async function bringUpPhone(relay, room, { name = 'Ada', claim = null, clientKey
   const seen = { joined: [], status: [], message: [], rtt: [] };
   const net = new ControllerNet({
     joinLook,
+    isDriving,
     onJoined: (idx) => seen.joined.push(idx),
     onStatus: (s, info) => seen.status.push({ s, info }),
     onMessage: (d) => seen.message.push(d),
@@ -451,9 +452,10 @@ test('wire: the LOBBY_UPDATE the display AUTHORS survives the round trip, field 
   // 1. THE TOP-LEVEL SCHEMA. Every key syncRoom reads, and nothing it does not.
   assert.deepEqual(Object.keys(snap).sort(), [
     'chooserRev', 'cupId', 'hostPeerIndex', 'mode', 'paused', 'players',
-    'progress', 'randomRaces', 'roomState', 'soundOn', 'standings', 'trackId', 'type',
+    'progress', 'randomRaces', 'roomState', 'rtcGrace', 'soundOn', 'standings', 'trackId', 'type',
   ], 'the snapshot schema is the contract; renaming or dropping a key is silent');
   assert.equal(snap.type, MSG.LOBBY_UPDATE, 'routed by the shared type tag');
+  assert.equal(snap.rtcGrace, true);
   assert.equal(typeof snap.soundOn, 'boolean',
     'soundOn is a BOOLEAN — the host phone\'s Sound switch renders it directly');
   // The progression chooser crosses OPAQUELY (like tracks): the phone draws
@@ -822,6 +824,364 @@ test('wire: the C++-composed PONG closes the phone\'s RTT loop', async () => {
   await H.flush();
   assert.equal(phone.seen.rtt.length, count, 'a t-less PONG raises no reading');
   phone.net.disconnect();
+});
+
+test('wire: each pong acknowledges only its own driver’s numbered relay controls', async () => {
+  const { relay, room, seen } = await bringUpRealDisplay();
+  const a = await bringUpPhone(relay, room);
+  const b = await bringUpPhone(relay, room, { clientKey: 'phone-2' });
+  const pong = phone => {
+    const t = Date.now() - 20;
+    phone.net.send('ping', { t });
+    const packets = relay.log.filter(e => e.dir === 's2c').map(e => JSON.parse(e.text));
+    const reply = packets.at(-1).data;
+    assert.equal(reply.t, t);
+    return reply;
+  };
+  assert.ok(!('ack' in pong(a)), 'no numbered steering yet');
+  const before = relay.log.length;
+  a.net.sendControl({ s: -1 }, 0);
+  a.net.sendControl({ s: 1 }, 40);
+  b.net.sendControl({ s: 0.3 }, 40);
+  assert.equal(relay.log.length - before, 6, 'each send crossed the relay once without a new reply');
+  assert.deepEqual(seen.controller.map(({ i, d }) => [i, d.seq]), [[1, 1], [1, 2], [2, 1]]);
+  assert.equal(a.net.relayControls.ack, null, 'queuing a send is not a receipt');
+  assert.equal(pong(a).ack, 2);
+  assert.equal(a.net.relayControls.ack, 2);
+  assert.equal(b.net.relayControls.ack, null);
+  assert.equal(pong(b).ack, 1);
+  const beforeReplay = seen.controller.length;
+  for (const seq of [1, 2]) a.net.party.sendTo(0, { type: 'control', s: 0.5, seq });
+  assert.equal(seen.controller.length, beforeReplay, 'old turns cannot steer twice');
+  for (const seq of [0, -1, 1, 3.5, '20', null, [], {}, Number.MAX_SAFE_INTEGER + 1]) {
+    a.net.party.sendTo(0, { type: 'control', s: 0.5, seq });
+  }
+  assert.equal(pong(a).ack, 2, 'invalid or earlier sequences cannot advance or roll back the ack');
+  a.net.rename('Bea');
+  assert.equal(pong(a).ack, 2, 'a rename keeps the same counter');
+  // The relay will not emit peer_left on a live tab replacement.
+  const next = await bringUpPhone(relay, room);
+  assert.equal(next.net.peerIndex, 1);
+  assert.ok(!('ack' in pong(next)), 'no old receipt on a new page');
+  next.net.party.sendTo(0, { type: 'control', s: 0 });
+  assert.ok(!('ack' in pong(next)), 'legacy controls need no receipt');
+  assert.ok(!JSON.stringify(lastLobby(next)).includes(next.net._driveId));
+  next.net.disconnect();
+  b.net.disconnect();
+});
+
+test('wire: a frozen tab that missed its replacement cannot kick it out on resume', async () => {
+  const { relay, room, host } = await bringUpDisplay();
+  const first = await bringUpPhone(relay, room);
+  const guest = await bringUpPhone(relay, room, { clientKey: 'phone-2' });
+  assert.equal(first.net.stopIfReplaced(), false, 'a different seat is independent');
+  first.net.suspend();
+  const next = await bringUpPhone(relay, room);
+  assert.equal(next.net.peerIndex, 1);
+  first.net.resume();
+  await H.flush();
+  assert.equal(first.seen.status.at(-1)?.s, 'replaced');
+  assert.equal(first.net.party, null);
+  assert.equal(first.net.redialIfDown(), false);
+  assert.equal(next.net.party.connected, true);
+  assert.equal(guest.net.stopIfReplaced(), false);
+  next.net.disconnect();
+  guest.net.disconnect();
+  host.close();
+});
+
+test('wire: WebRTC takes over a held turn at the send floor even if the relay is stuck', async () => {
+  const { connectPair } = require('./wire-compat/rtc.js');
+  const { relay, room, net: tv, seen } = await bringUpRealDisplay();
+  const { net } = await bringUpPhone(relay, room);
+  H.withFakeClock(clock => {
+    const ws = net.party.ws, send = ws.send.bind(ws);
+    const delayed = [];
+    ws.send = data => delayed.push(data);
+    const sample = { s: -1, b: 1, u: 1, h: 1, d: 1 };
+    assert.ok(net.sendControl(sample));
+    ws.send = send;
+    connectPair(net.fastlane, 0, tv.fastlane, 1);
+    clock.advance(39);
+    assert.equal(net.sendControl(sample), false);
+    clock.advance(1);
+    assert.ok(net.sendControl(sample), 'resend the current state on the newly opened channel');
+    clock.flush();
+    assert.deepEqual(seen.controller.map(c => c.d), [{ type: 'control', ...sample, afterRelay: 1 }]);
+    delayed.forEach(send);
+    clock.advance(40);
+    assert.equal(net.sendControl(sample), false, 'the direct confirmation is now enough');
+    assert.equal(seen.controller.length, 1);
+  });
+  net.disconnect();
+});
+
+test('wire: late steering cannot undo a newer turn on the other transport', async () => {
+  const { connectPair } = require('./wire-compat/rtc.js');
+  const { relay, room, net: tv, seen } = await bringUpRealDisplay();
+  const { net } = await bringUpPhone(relay, room);
+  const steer = () => seen.controller.map(({ d }) => d.s);
+  H.withFakeClock(clock => {
+    // The last relay turn before the channel opened is still in transit.
+    const ws = net.party.ws, send = ws.send.bind(ws);
+    const delayed = [];
+    ws.send = data => delayed.push(data);
+    assert.ok(net.sendControl({ s: -1 }));
+    ws.send = send;
+    const { chA } = connectPair(net.fastlane, 0, tv.fastlane, 1);
+    chA.medium = () => 'drop';
+    clock.advance(40);
+    assert.ok(net.sendControl({ s: 0.5 }));
+    chA.medium = () => 'deliver';
+    clock.advance(40);
+    assert.ok(net.sendControl({ s: 1 }));
+    clock.flush();
+    assert.deepEqual(steer(), [1]);
+    delayed.forEach(send);
+    const afterOpen = steer();
+    // Now the direct channel stalls. A packet already in transit can
+    // still reach the TV after the phone has switched back to the relay.
+    chA.medium = () => 'hold';
+    clock.advance(40);
+    assert.ok(net.sendControl({ s: -1 }));
+    assert.deepEqual(chA.sent.map(text => JSON.parse(text).h[0].afterRelay), [1, 1, undefined],
+      'repeat the handoff through packet loss, then stop once confirmed');
+    clock.advance(240);
+    assert.ok(net.sendControl({ s: 0 }));
+    assert.equal(chA.readyState, 'closed');
+    chA.releaseHeld();
+    clock.flush();
+    assert.deepEqual([afterOpen, steer()], [[1], [1, 0]]);
+    net.send('ping', { t: Date.now() });
+    assert.equal(net.relayControls.ack, 2, 'only the two relay controls spent sequence numbers');
+  });
+  net.disconnect();
+});
+
+test('wire: relay congestion coalesces turns, preserves button changes and recovers on progress', async t => {
+  const { relay, room, host, seen } = await bringUpDisplay();
+  const { PING_INTERVAL_MS: period } = H.kit().protocol.LIVENESS;
+  t.mock.timers.enable({ apis: ['Date', 'setInterval', 'setTimeout'] });
+  const { net } = await bringUpPhone(relay, room, { isDriving: () => true });
+  const controls = () => seen.message.filter(m => m.data.type === 'control').map(m => m.data);
+  const send = (s, held = 0) => net.sendControl({ s, b: 0, u: 1, h: held, d: 1 });
+  const reply = ack => host.sendTo(net.peerIndex, { type: 'pong', t: Date.now(), ack });
+  const clock = t.mock.timers;
+  send(1);
+  for (const ack of [-1, 2, null, '1', 0.5]) reply(ack);
+  assert.equal(net.relayControls.ack, null);
+  reply(1);
+  clock.tick(40);
+  send(-1);
+  clock.tick(period - 40); // the regular ping follows control 2
+  send(1);
+  clock.tick(period / 4);
+  reply(1); // old progress, the display has not caught up to that ping
+  assert.ok(send(-1));
+  clock.tick(40);
+  assert.equal(send(1), false, 'thin steering while a known receipt is overdue');
+  assert.ok(send(1, 1), 'hold still goes');
+  clock.tick(40);
+  assert.ok(send(1), 'release still goes');
+  clock.tick(40);
+  assert.ok(send(0), 'centering still goes');
+  reply(2);
+  clock.tick(40);
+  assert.ok(send(1), 'caught up to the ping, newer controls can still be in flight');
+  assert.equal(net.relayControls.ack, 2);
+  net.party.ws.bufferedAmount = 100;
+  clock.tick(40);
+  assert.equal(send(-1), false);
+  clock.tick(40);
+  assert.equal(send(0), false);
+  net.party.ws.bufferedAmount = 0;
+  assert.ok(send(0));
+  assert.deepEqual(controls().map(c => [c.seq, c.s, c.h]), [
+    [1, 1, 0], [2, -1, 0], [3, 1, 0], [4, -1, 0], [5, 1, 1],
+    [6, 1, 0], [7, 0, 0], [8, 1, 0], [9, 0, 0],
+  ]);
+  net.disconnect();
+  host.close();
+});
+
+test('wire: legacy timestamp-only pongs never slow steering or add pings', async t => {
+  const { relay, room, host, seen } = await bringUpDisplay();
+  t.mock.timers.enable({ apis: ['Date', 'setInterval', 'setTimeout'] });
+  const { net } = await bringUpPhone(relay, room, { isDriving: () => true });
+  const receive = host.onMessage;
+  host.onMessage = (from, data) => {
+    receive(from, data);
+    if (data.type === 'ping') host.sendTo(from, { type: 'pong', t: data.t });
+  };
+  for (let i = 0; i < 75; i++) {
+    assert.ok(net.sendControl({ s: i % 2 ? -1 : 1 }));
+    t.mock.timers.tick(40);
+  }
+  assert.equal(net.relayControls.ack, null);
+  assert.equal(seen.message.filter(m => m.data.type === 'control').length, 75);
+  assert.equal(seen.message.filter(m => m.data.type === 'ping').length, 3);
+  net.disconnect();
+  host.close();
+});
+
+test('wire: a racing phone retries a dropped socket immediately once, then respects backoff', async t => {
+  const { relay, room, seen } = await bringUpDisplay();
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  const phone = await bringUpPhone(relay, room, { isDriving: () => true });
+  const { net } = phone;
+  const first = net.party.ws;
+  net.sendControl({ s: -1, u: 1 });
+  relay._serverClose(first, 1006);
+  assert.equal(net.sendControl({ s: 1, u: 1 }), false, 'a dropped write cannot be confirmed');
+  await H.flush();
+  assert.deepEqual(phone.seen.joined, [1, 1], 'same seat with no backoff wait');
+  assert.equal(net.sendControl({ s: 1, u: 1 }), true);
+  assert.deepEqual(seen.message.filter(m => m.data.type === 'control').map(m => m.data.s), [-1, 1]);
+  assert.equal(seen.message.filter(m => m.data.type === 'hello').at(-1).data.resetActions, false);
+
+  // An immediate second drop before the first PONG must not spin.
+  relay._serverClose(net.party.ws, 1006);
+  await H.flush();
+  assert.deepEqual(phone.seen.joined, [1, 1]);
+  t.mock.timers.tick(1000);
+  await H.flush();
+  assert.deepEqual(phone.seen.joined, [1, 1, 1]);
+  net.disconnect();
+});
+
+for (const stage of ['connect', 'join']) {
+  test(`wire: a stalled ${stage} during the bonus retry still gets the first scheduled attempt`, async t => {
+    const { relay, room, host } = await bringUpDisplay();
+    t.mock.timers.enable({ apis: ['Date', 'setInterval', 'setTimeout'] });
+    const { net, seen } = await bringUpPhone(relay, room, { isDriving: () => true });
+    const Socket = relay.webSocketClass();
+    const stalled = stage === 'connect' ? class {
+      readyState = 0;
+      close() { this.readyState = 3; }
+    } : class extends Socket {
+      send(text) { if (JSON.parse(text).type !== 'join') super.send(text); }
+    };
+    let dials = 0;
+    t.mock.method(relay, 'webSocketClass', () => ++dials === 1 ? stalled : Socket);
+    relay._serverClose(net.party.ws, 1006);
+    await H.flush();
+    assert.equal(dials, 1, 'immediate retry');
+    const stuck = net.party.ws;
+    assert.equal(stuck.readyState, stage === 'connect' ? 0 : 1);
+    const timeout = stage === 'connect' ? 5000 : 3000;
+    t.mock.timers.tick(timeout);
+    assert.equal(stuck.readyState, 3);
+    t.mock.timers.tick(999);
+    assert.equal(dials, 1);
+    t.mock.timers.tick(1);
+    await H.flush();
+    assert.deepEqual(seen.joined, [1, 1]);
+    assert.deepEqual(seen.status, [{ s: 'reconnecting', info: { attempt: 1, max: 5 } }]);
+    t.mock.timers.tick(5000);
+    assert.equal(dials, 2, 'no late deadline can kill the new socket');
+    net.disconnect();
+    host.close();
+  });
+}
+
+async function delayedJoin(t, drains, online = false) {
+  const { relay, room, host } = await bringUpDisplay();
+  t.mock.timers.enable({ apis: ['Date', 'setInterval', 'setTimeout'] });
+  const { net, seen } = await bringUpPhone(relay, room, { isDriving: () => true });
+  const Socket = relay.webSocketClass();
+  let delayed;
+  class SlowJoin extends Socket {
+    send(text) { this.request = text; }
+    // Closing a browser WebSocket lets its earlier writes drain first.
+    close() { this.readyState = 2; }
+    addEventListener(name, fn) { if (name === 'close') this.release = fn; }
+    removeEventListener(name, fn) { if (name === 'close' && this.release === fn) this.release = null; }
+    flushAndClose() {
+      this.readyState = 1;
+      super.send(this.request);
+      super.close();
+      this.release?.();
+    }
+  }
+  t.mock.method(relay, 'webSocketClass', () => delayed ? Socket : SlowJoin);
+  relay._serverClose(net.party.ws, 1006);
+  await H.flush();
+  delayed = net.party.ws;
+  t.mock.timers.tick(3000);
+  if (online) assert.ok(net.redialIfDown());
+  else t.mock.timers.tick(1000);
+  await H.flush();
+  assert.notEqual(net.party.ws, delayed);
+  assert.deepEqual(seen.joined, [1], 'new socket waits for the previous closing JOIN');
+  if (drains) delayed.flushAndClose();
+  else t.mock.timers.tick(3000);
+  await H.flush();
+  assert.equal(delayed.release, null, 'the abandoned socket no longer owns a callback');
+  assert.deepEqual(seen.joined, [1, 1]);
+  assert.equal(net.party.connected, true);
+  assert.equal(relay.rooms.get(room).members[1].ws, net.party.ws);
+  assert.equal(seen.status.some(s => s.s === 'replaced'), false);
+  net.disconnect();
+  host.close();
+}
+
+test('wire: a delayed JOIN cannot displace the retry that got our seat back', t => delayedJoin(t, true));
+test('wire: coming online during backoff still waits for the delayed JOIN', t => delayedJoin(t, true, true));
+test('wire: a previous JOIN stuck closing cannot block a new JOIN forever', t => delayedJoin(t, false));
+
+test('wire: only a missing relay echo forces a racing phone off a half-open socket', async t => {
+  const { relay, room, host } = await bringUpDisplay();
+  const { PING_INTERVAL_MS } = H.kit().protocol.LIVENESS;
+  t.mock.timers.enable({ apis: ['Date', 'setInterval', 'setTimeout'] });
+  const phone = await bringUpPhone(relay, room, { isDriving: () => true });
+  const { net } = phone;
+  const socket = net.party.ws;
+  // This host never answers a game PING. The relay can still echo to
+  // the phone itself, so a busy or missing display cannot cost a seat.
+  const tick = () => {
+    for (let q = 0; q < 4; q++) t.mock.timers.tick(PING_INTERVAL_MS / 4);
+  };
+  for (let i = 0; i < 5; i++) tick();
+  await H.flush();
+  assert.equal(net.party.ws, socket);
+  assert.deepEqual(phone.seen.status, []);
+  assert.ok(!phone.seen.message.some(data => data.type === 'ping'));
+  assert.ok(relay.log.some(e => e.dir === 'c2s' && JSON.parse(e.text).to === net.peerIndex));
+  // Only this phone's writes now vanish. TCP still reports OPEN.
+  socket.send = () => {};
+  tick();
+  await H.flush();
+  assert.notEqual(net.party.ws, socket);
+  assert.deepEqual(phone.seen.joined, [1, 1]);
+  assert.equal(net.sendControl({ s: 1 }), true);
+  net.disconnect();
+  host.close();
+});
+
+test('wire: healthy steering, paused play and a suspended phone need no relay probe', async t => {
+  const { relay, room, host } = await bringUpDisplay();
+  const { PING_INTERVAL_MS } = H.kit().protocol.LIVENESS;
+  t.mock.timers.enable({ apis: ['Date', 'setInterval', 'setTimeout'] });
+  let driving = true;
+  const { net } = await bringUpPhone(relay, room, { isDriving: () => driving });
+  const seat = net.peerIndex;
+  const ping = () => t.mock.timers.tick(PING_INTERVAL_MS);
+  ping();
+  host.sendTo(net.peerIndex, { type: 'pong', t: Date.now() });
+  t.mock.timers.tick(PING_INTERVAL_MS / 2);
+  driving = false;
+  ping();
+  ping();
+  driving = true;
+  t.mock.timers.tick(PING_INTERVAL_MS / 2); // the next unanswered ping arms a probe
+  net.suspend();
+  ping();
+  const pings = relay.log.filter(e => e.dir === 'c2s').map(e => JSON.parse(e.text))
+    .filter(msg => msg.data?.type === 'ping');
+  assert.ok(pings.length > 0);
+  assert.ok(!pings.some(msg => msg.to === seat));
+  assert.equal(net.party, null);
+  host.close();
 });
 
 test('wire: the self-heartbeat the display composes echoes home through slot 0', async () => {

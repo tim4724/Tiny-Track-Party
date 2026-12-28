@@ -1634,9 +1634,9 @@ void movedRoom() {
   check(!abandoned(500), "moved room: premise, the ordinary grace is running");
 
   // The first redial goes back to the shard. Once that fails too, by room code.
-  check(!has(parseOrNull(ttp_net_on_close_json(h, 0, 0, 1, 5), "drop"), "pin-instance"),
+  check(!has(parseOrNull(ttp_net_on_close_json(h, 0, 0, 1, 5, 0), "drop"), "pin-instance"),
         "moved room: the first redial keeps the shard");
-  const Value unpin = parseOrNull(ttp_net_on_close_json(h, 0, 0, 2, 5), "redial failed");
+  const Value unpin = parseOrNull(ttp_net_on_close_json(h, 0, 0, 2, 5, 0), "redial failed");
   const Value pin = find(unpin, "pin-instance");
   check(json::str_field(pin, "room") == "OLD1" && at(pin, "instance").type == Value::NUL,
         "moved room: a refused shard is dropped for the room code");
@@ -1675,7 +1675,7 @@ void movedRoom() {
 
   // The relay goes again before the first player is back. Their seat still answers
   // to the room they left, the second one's to the room it just joined.
-  ttp_net_on_close_json(h, 0, 0, 1, 5);
+  ttp_net_on_close_json(h, 0, 0, 1, 5, 0);
   frame("error", R"({"message":"Room not found"})", 5000);
   frame("created", R"({"room":"NEW2"})", 5000);
   check(held(A) && held(B), "moved twice: both seats wait again");
@@ -2710,7 +2710,7 @@ void regionRidesTheBoard() {
   check(region() == "absent", "region: no board out, no region on the snapshot");
   ttp_room_store_board(room, parseOrNull("{\"over\":true,\"order\":[]}", "region board"));
   check(region() == "\"fra\"", "region: a board out carries the relay's region");
-  ttp_net_on_close_json(room, 1, 0, 0, 0);
+  ttp_net_on_close_json(room, 1, 0, 0, 0, 0);
   ttp_room_events_json(room);
   check(region() == "absent", "region: a closed room forgets its region");
   ttp_room_dispose(room);
@@ -2778,6 +2778,7 @@ void handlePathsMatchJsonPaths() {
     input.set("hostPeerIndex", parseOrNull(ttp_room_host_json(r), "room host"));
     input.set("roomState", Value::Str(ttp_room_state(r)));
     input.set("chooserRev", Value::Num(ns::chooser_rev(chooser)));
+    input.set("rtcGrace", Value::Bool(true));
     const std::string snapshot = canonical_stringify(ns::lobby_snapshot(input, chooser));
     return std::string(ttp_framing_encode_set_state(snapshot.c_str()));
   };
@@ -3778,6 +3779,132 @@ void literalEffects(const Value& walk, const Value& want, const char* where) {
                           "\n  got  " + got);
 }
 
+// A direct Link and relay events arrive independently. Drive both through
+// the same room handles used by all three displays, with an explicit clock.
+void directDriverRecovery() {
+  const int room = ttp_room_create("{}");
+  const int race = ttp_session_begin("tidepool", 7u, 3, nullptr);
+  RoomFlow* flow = ttp_room_flow(room);
+  const auto frame = [&](const char* type, const char* text, double t) {
+    return walkOf(ttp_net_on_protocol_json(room, race, type, text, t), type);
+  };
+  const auto hello = [&](const char* text, double t) {
+    return walkOf(ttp_net_on_peer_message_json(room, race, "1", text, 0, t), "hello");
+  };
+  const auto has = [](const Value& w, const char* op) {
+    for (const auto& e : at(w, "effects").arr)
+      if (json::str_field(e, "op") == op) return true;
+    return false;
+  };
+  const auto turn = [](int h, int ps, double now) {
+    const std::string pkt = "{\"ps\":" + std::to_string(ps) +
+        ",\"t\":10,\"h\":[{\"type\":\"control\",\"s\":1}]}";
+    return at(parseOrNull(ttp_link_inbound(h, pkt.c_str(), now), "direct"), "applied").arr.size();
+  };
+  const auto tick = [&](double t) {
+    return walkOf(ttp_net_check_direct_json(room, t), "direct timeout");
+  };
+  const auto driver = PeerId::Num(1);
+  constexpr double silence = protocol::LIVENESS_DIRECT_SILENCE_MS;
+  constexpr double grace = protocol::LIVENESS_DIRECT_GRACE_MS;
+  const char* page = R"({"type":"hello","name":"Ada","driveId":"a"})";
+  frame("created", R"({"room":"HOME"})", 0);
+  frame("peer_joined", R"({"index":1})", 1);
+  ttp_add_human(race, "1", nullptr);
+  ttp_session_start(race, -1);
+  ttp_room_transition_to(room, "countdown");
+  ttp_room_transition_to(room, "playing");
+  check(!ttp_link_create_for_peer(room, 7), "direct: an unseated peer owns no Link");
+  int link = ttp_link_create_for_peer(room, 1);
+  check(turn(link, 1, 10) == 1, "direct: a legacy driver can steer");
+  check(has(frame("peer_left", R"({"index":1})", 20), "show-reconnect"),
+        "direct: a legacy controller keeps immediate peer_left semantics");
+  check(!turn(link, 2, 30), "direct: a stale callback cannot revive a dropped driver");
+  ttp_link_dispose(link);
+
+  frame("peer_joined", R"({"index":1})", 40);
+  hello(page, 41);
+  link = ttp_link_create_for_peer(room, 1);
+  check(turn(link, 1, 50) == 1, "direct: live input");
+  const auto left = frame("peer_left", R"({"index":1})", 60);
+  check(has(left, "check-direct") && !has(left, "close-fastlane") &&
+            !has(left, "show-reconnect") && !flow->isDisconnected(driver),
+        "direct: keep the driver and channel during a relay outage");
+  check(turn(link, 2, 50 + silence - 1) == 1 && has(tick(50 + silence), "check-direct"),
+        "direct: current steering renews the short window");
+  frame("peer_joined", R"({"index":1})", 60 + silence);
+  check(!turn(link, 3, 61 + silence), "direct: a slot number alone cannot confirm the returning page");
+  check(!has(hello(page, 70 + silence), "close-fastlane") &&
+            !has(tick(80 + silence), "check-direct") && turn(link, 3, 90 + silence) == 1,
+        "direct: same page keeps its sequence and cancels the grace");
+  check(has(hello(R"({"type":"hello","driveId":"b"})", 100 + silence), "close-fastlane")
+            && !turn(link, 4, 110 + silence), "direct: a replacement page revokes the old Link");
+  const int replacement = ttp_link_create_for_peer(room, 1);
+  ttp_link_dispose(link);
+  link = replacement;
+  double start = 2 * silence;
+  check(turn(link, 1, start) == 1, "direct: late dispose left the new link intact");
+  frame("peer_left", R"({"index":1})", start);
+  ttp_link_inbound(link, R"({"ps":1,"t":42,"h":[]})", start + silence - 1);
+  check(!turn(link, 2, start + silence) && has(tick(start + silence), "show-reconnect") &&
+            flow->isDisconnected(driver), "direct: heartbeats and a late turn cannot extend silence");
+  ttp_link_dispose(link);
+
+  start += 2 * silence;
+  frame("peer_joined", R"({"index":1})", start);
+  hello(page, start);
+  link = ttp_link_create_for_peer(room, 1);
+  turn(link, 1, start);
+  frame("peer_left", R"({"index":1})", start);
+  int ps = 1;
+  for (double t = start + silence / 2; t < start + grace; t += silence / 2)
+    check(turn(link, ++ps, t) == 1 && has(tick(t), "check-direct"), "direct: still driving");
+  check(has(tick(start + grace), "show-reconnect") && !turn(link, ++ps, start + grace),
+        "direct: the hard cap expires even a busy channel");
+  ttp_link_dispose(link);
+
+  // Both sockets can be in backoff at the same time. The display's new
+  // roster must account for departures and returns it could not observe.
+  start += grace + 1;
+  frame("peer_joined", R"({"index":1})", start);
+  hello(page, start);
+  link = ttp_link_create_for_peer(room, 1);
+  turn(link, 1, start);
+  frame("peer_left", R"({"index":1})", start);
+  const auto rejoin = [&](const char* roster, double t) {
+    ttp_net_on_close_json(room, 0, 0, 1, 5, race);
+    ttp_net_on_open_json(room);
+    return frame("joined", roster, t);
+  };
+  check(!has(rejoin(R"({"room":"HOME","peers":[]})", start + 10), "close-fastlane") &&
+            turn(link, 2, start + 20) == 1 && has(tick(start + 30), "check-direct"),
+        "direct: a display reconnect preserves an existing grace in the same room");
+  rejoin(R"({"room":"HOME","peers":[1]})", start + 40);
+  check(!turn(link, 3, start + 50), "direct: wait for HELLO after missing a peer_joined");
+  const Value occupied = tick(start + 20 + silence);
+  check(has(occupied, "close-fastlane") && !has(occupied, "show-reconnect") &&
+            !flow->isDisconnected(driver),
+        "direct: a delayed HELLO cannot cost a returned relay member its seat");
+  ttp_link_dispose(link);
+
+  start += silence + 100;
+  frame("peer_joined", R"({"index":1})", start);
+  hello(page, start);
+  link = ttp_link_create_for_peer(room, 1);
+  turn(link, 1, start);
+  frame("peer_left", R"({"index":1})", start);
+  const Value lost = walkOf(ttp_net_on_close_json(room, 1, 0, 0, 0, race), "4001 during grace");
+  check(has(lost, "forget-room") && has(lost, "close-fastlane") && has(lost, "connect-fresh") &&
+            !turn(link, 2, start + 1) && !has(tick(start + 2), "check-direct"),
+        "direct: room closure revokes even a working channel and all timers");
+  check(has(frame("created", R"({"room":"NEXT"})", start + 3), "show-reconnect") &&
+            flow->isDisconnected(PeerId::Num(ns::MOVED_SEAT_BASE)),
+        "direct: a moved race requires a new seat claim");
+  ttp_link_dispose(link);
+  ttp_dispose(race);
+  ttp_room_dispose(room);
+}
+
 void netWalksMatchMultiCallPath() {
   // The same chooser both the pick walk and the twin's expectations read.
   const char* kChooser =
@@ -4581,7 +4708,7 @@ void netWalksMatchMultiCallPath() {
 
   // --- close with the room gone: forget, expire EVERY seat, then re-dial ----
   {
-    Value w = walkOf(ttp_net_on_close_json(walkRoom, 1, 0, 0, 0), "close roomClosed");
+    Value w = walkOf(ttp_net_on_close_json(walkRoom, 1, 0, 0, 0, 0), "close roomClosed");
     twin.reset();
     twin.expected.push(bareEffect("clear-create-timer"));
     twin.expected.push(bareEffect("forget-room"));
@@ -4620,7 +4747,7 @@ void netWalksMatchMultiCallPath() {
     Value want = Value::Arr();
     want.push(bareEffect("clear-create-timer"));
     want.push(linkEffect("reconnecting", 1, 5, false));
-    literalEffects(walkOf(ttp_net_on_close_json(walkRoom, 0, 0, 1, 5), "close attempt 1"),
+    literalEffects(walkOf(ttp_net_on_close_json(walkRoom, 0, 0, 1, 5, 0), "close attempt 1"),
                    want, "close/attempt-1");
     // The button does nothing while the kit is still retrying.
     literalEffects(walkOf(ttp_net_reconnect_json(walkRoom), "reconnect while retrying"),
@@ -4629,7 +4756,7 @@ void netWalksMatchMultiCallPath() {
     want = Value::Arr();
     want.push(bareEffect("clear-create-timer"));
     want.push(linkEffect("disconnected", 6, 5, true));
-    literalEffects(walkOf(ttp_net_on_close_json(walkRoom, 0, 0, 6, 5), "close attempt 6"),
+    literalEffects(walkOf(ttp_net_on_close_json(walkRoom, 0, 0, 6, 5, 0), "close attempt 6"),
                    want, "close/budget-spent");
     // The press: re-arm the budget, heading-only overlay, dial — in that order.
     want = Value::Arr();
@@ -4642,7 +4769,7 @@ void netWalksMatchMultiCallPath() {
     want = Value::Arr();
     want.push(bareEffect("clear-create-timer"));
     want.push(linkEffect("disconnected", 0, 0, false));
-    literalEffects(walkOf(ttp_net_on_close_json(walkRoom, 0, 1, 0, 0), "close replaced"),
+    literalEffects(walkOf(ttp_net_on_close_json(walkRoom, 0, 1, 0, 0, 0), "close replaced"),
                    want, "close/replaced");
     literalEffects(walkOf(ttp_net_reconnect_json(walkRoom), "reconnect after eviction"),
                    Value::Arr(), "reconnect/after-eviction");
@@ -4681,17 +4808,17 @@ void netWalksMatchMultiCallPath() {
     };
     const int ov = ttp_room_create("{\"liveness\":{\"graceMs\":1500}}");
     overlay(ov, "lobby", false, "overlay: a link that never dropped shows nothing");
-    ttp_net_on_close_json(ov, 0, 0, 1, 5);
+    ttp_net_on_close_json(ov, 0, 0, 1, 5, 0);
     overlay(ov, "welcome", false, "overlay: never over the welcome board");
     overlay(ov, "lobby", false, "overlay: an empty lobby waits on its ticket");
     overlay(ov, "race", true, "overlay: a race always hears of it");
-    ttp_net_on_close_json(ov, 0, 0, 6, 5);
+    ttp_net_on_close_json(ov, 0, 0, 6, 5, 0);
     overlay(ov, "welcome", false, "overlay: not on welcome once the budget is spent either");
     overlay(ov, "lobby", true, "overlay: a spent budget offers RECONNECT in the lobby");
     ttp_net_on_protocol_json(ov, 0, "created", "{\"room\":\"OVRL\"}", 0);
     ttp_net_on_protocol_json(ov, 0, "peer_joined", "{\"index\":1}", 0);
     overlay(ov, "lobby", false, "overlay: the relay's answer takes it down");
-    ttp_net_on_close_json(ov, 0, 0, 1, 5);
+    ttp_net_on_close_json(ov, 0, 0, 1, 5, 0);
     overlay(ov, "lobby", true, "overlay: a seated lobby is told");
     ttp_net_on_protocol_json(ov, 0, "error", "{\"message\":\"Room not found\"}", 0);
     overlay(ov, "lobby", false, "overlay: it leaves with the last seat");
@@ -5877,7 +6004,7 @@ void raceLiveWalks() {
         check(!json::truthy(finalCar, "player") && json::num_field(finalCar, "carIndex") == 2 &&
                   json::num_field(finalCar, "skinIndex", -1) == 0 && json::num_field(finalCar, "colorIndex") == 3,
               "demo_live: the last race pick survives even when the preview never drew it");
-        ttp_net_on_close_json(r, 1, 0, 0, 0);
+        ttp_net_on_close_json(r, 1, 0, 0, 0, 0);
         check(canonical_stringify(preview("tidepool")) == canonical_stringify(before),
               "demo_live: ending the party clears its picks on a reused room handle");
         ttp_room_dispose(r);
@@ -5994,7 +6121,7 @@ void raceLiveWalks() {
     // rather than running blind, and thaws on the relay's answer.
     {
       check(!ttp_net_link_down(room), "premise: the link is up");
-      const Value plain = parseOrNull(ttp_net_on_close_json(room, 0, 0, 1, 5), "plain close");
+      const Value plain = parseOrNull(ttp_net_on_close_json(room, 0, 0, 1, 5, 0), "plain close");
       check(json::str_field(plain.find("effects")->arr[1], "op") == "set-link",
             "a plain close raises set-link");
       check(ttp_net_link_down(room), "a plain close marks the link down");
@@ -6914,6 +7041,7 @@ int main(int argc, char** argv) {
   uiLiveTwinsMatchJsonPaths();
   beginFieldMatchesManualPath();
   autopilotedPlayerSeats();
+  directDriverRecovery();
   netWalksMatchMultiCallPath();
   raceLiveWalks();
 

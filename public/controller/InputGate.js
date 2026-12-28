@@ -2,7 +2,9 @@
 //
 // CONTROL is absolute state ({s,b,u}) resampled on every sensor event and input
 // edge (25 Hz interval as the idle fallback), not a stream of discrete events.
-// The display applies inputs on arrival straight into the sim's
+// Relay controls use the latest queued state as their pacing baseline.
+// RelayControls handles receipts and congestion separately. On either path
+// the display applies inputs on arrival straight into the sim's
 // car fields and only steps physics from rAF, so it HOLDS the last value it was
 // given until a new one replaces it. That means a sample identical (or near
 // identical) to what the display already holds is a no-op on the wire: sending it
@@ -181,11 +183,15 @@ export class InputGate {
   // ('change' | 'resend' | 'idle') or null when it is filtered. Pure — call
   // markSent() when the send actually happens, so a dropped or failed transmit
   // doesn't get recorded as confirmed-in-flight.
-  decide(sample, nowMs, srttMs) {
+  decide(sample, nowMs, srttMs, switchingPath = false) {
+    // A replacement path needs the current state at the first opportunity.
+    // Keep the rate cap, but don't wait out the failed path's RTT.
+    if (switchingPath) return nowMs - this._sentAt >= this.sendMinIntervalMs ? 'resend' : null;
     // The display already holds an equivalent value: only the staleness bound
     // can justify spending a packet.
-    const matchesAck = !differs(sample, this._acked, this.steerThreshold);
-    if (!this._pending && matchesAck) {
+    const baseline = this._acked ?? (this._pending ? null : this._sent);
+    const matches = !differs(sample, baseline, this.steerThreshold);
+    if (!this._pending && matches) {
       return nowMs - this._sentAt >= this.idleMs ? 'idle' : null;
     }
     // It needs this value. If an equivalent one is already in flight, hold off
@@ -196,7 +202,7 @@ export class InputGate {
     }
     // Fresh news: how soon it may go depends on how big it is. Strong changes
     // wait only the hard floor; sub-strong drift rides the baseline cadence.
-    const wait = matchesAck || this._isStrong(sample) ? this.sendMinIntervalMs : this.sendIntervalMs;
+    const wait = matches || this._isStrong(sample, baseline) ? this.sendMinIntervalMs : this.sendIntervalMs;
     return nowMs - this._sentAt >= wait ? 'change' : null;
   }
 
@@ -204,8 +210,8 @@ export class InputGate {
   // "does the display need telling", just held to the coarser strong threshold
   // — so it IS differs(), at the other dead-band. One function carries the
   // u/b/rail rules for both.
-  _isStrong(sample) {
-    return differs(sample, this._acked, this.strongThreshold)
+  _isStrong(sample, baseline) {
+    return differs(sample, baseline, this.strongThreshold)
       || (this._pending && differs(sample, this._sent, this.strongThreshold));
   }
 
@@ -216,22 +222,27 @@ export class InputGate {
     this._pending = true;
   }
 
-  // The display confirmed applying `sample` (fastlane ack). On the relay path
-  // there are no acks — WS is reliable and ordered, so a send IS a confirmation
-  // and callers pass the sample straight here.
+  // The direct channel confirmed applying this sample.
   markAcked(sample) {
     if (!sample) return;
     this._acked = { s: num(sample.s), b: num(sample.b), u: num(sample.u), h: num(sample.h), d: num(sample.d) };
     this._pending = false;
   }
 
-  // Transport went away (fastlane closed, relay reconnect). The display's state
-  // is no longer knowable, so drop the confirmed value: the next sample is
-  // unconditionally a 'change' and re-establishes ground truth.
-  reset() {
+  // Compare subsequent samples against the last one queued on the ordered
+  // socket. RelayControls tracks actual receipt separately, at ping cadence.
+  markRelayed(sample, nowMs) {
+    this.markSent(sample, nowMs);
+    this._acked = null;
+    this._pending = false;
+  }
+
+  // A new path needs a fresh sample even if the driver is holding still.
+  // When upgrading a working socket, keep the cross-path send rate cap.
+  reset({ keepSendTime = false } = {}) {
     this._acked = null;
     this._sent = null;
     this._pending = false;
-    this._sentAt = -Infinity;
+    if (!keepSendTime) this._sentAt = -Infinity;
   }
 }

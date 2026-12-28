@@ -20,6 +20,7 @@
 // still runs the JS netcode. Putting wasm on the controller is a separate call.
 
 import { loadNativeRuntime } from './nativeRuntime.js';
+import { detachFastlanePeer } from '../shared/GameNet.js';
 
 let M = null;
 let fn = null;
@@ -32,6 +33,7 @@ export async function init() {
   const c = (name, ret, args) => M.cwrap(name, ret, args);
   fn = {
     create: c('ttp_link_create', 'number', []),
+    createForPeer: c('ttp_link_create_for_peer', 'number', ['number', 'number']),
     dispose: c('ttp_link_dispose', null, ['number']),
     setOpen: c('ttp_link_set_channel_open', null, ['number', 'number']),
     enqueue: c('ttp_link_enqueue', 'string', ['number', 'string', 'number']),
@@ -63,7 +65,7 @@ export function makeNativePartyFastlane(Base) {
     _ensurePeer(peerIdx) {
       const existed = this.peers.get(peerIdx);
       const peer = super._ensurePeer(peerIdx);
-      if (!existed) peer._link = fn.create();
+      if (!existed) peer._link = this.roomHandle ? fn.createForPeer(this.roomHandle, peerIdx) : fn.create();
       return peer;
     }
 
@@ -71,13 +73,8 @@ export function makeNativePartyFastlane(Base) {
       const peer = this.peers.get(peerIdx);
       const link = peer && peer._link;
       if (peer) {
-        // A late close on the retired connection must never tear down the
-        // replacement by index. Detach before the kit closes both objects.
         peer._link = 0;
-        peer.pc.onicecandidate = peer.pc.ondatachannel = peer.pc.onconnectionstatechange = null;
-        if (peer.channel) {
-          peer.channel.onopen = peer.channel.onmessage = peer.channel.onclose = peer.channel.onerror = null;
-        }
+        detachFastlanePeer(peer);
       }
       super._teardownPeer(peerIdx);   // fires onPeerClosed, closes pc/channel
       if (link) fn.dispose(link);

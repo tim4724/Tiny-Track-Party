@@ -342,12 +342,18 @@ identically (both are commented where they bite, in `TtpRendererBakes.cpp`):
    every inbound trigger (protocol frame, peer message, close, the liveness
    tick, a drained room event) is one call into
    `ttp_net.h`'s walk entry points, which mutate the room in C++ and answer an
-   ordered effect list. What you write is the socket, three timers, a small
+   ordered effect list. What you write is the socket, timers, a small
    storage read/write, and the effect switch that performs the ops — never the
    walk itself (`public/display/Net.js` `_performNetEffect` is the reference
    performer, and hand-writing the walk is where all six of the first shell's
    launch bugs lived). Drain the room's event queue before performing a walk's
-   effects. When your shell gains a SEND path, add a case to
+   effects. Create each receiver with `ttp_link_create_for_peer` so accepted
+   direct controls reach the correct room and driver. The `check-direct`
+   effect replaces a single one-shot timer for the room. When it fires, run
+   `ttp_net_check_direct_json` with the same clock as `ttp_link_inbound`.
+   Forgetting a room retires all its channels and the timer. The close walk
+   takes the live session handle to move an interrupted race to a fresh room.
+   When your shell gains a SEND path, add a case to
    `scripts/wire-mutations.mjs` — that was the suite's one historical blind
    spot. The close walk takes the kit's own counters (the 4000 flag, the
    attempt, the cap) and answers `set-link`: you owe a full-screen connection

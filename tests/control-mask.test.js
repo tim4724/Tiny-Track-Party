@@ -8,7 +8,7 @@
 // and the car simply never answers the phone.
 //
 // THE MASK IS NEVER ON THE WIRE. `public/controller/Net.js` sends
-// `{s, b, u, h, d, type}` and nothing else; the mask is DERIVED by the receiving
+// `{s, b, u, h, d, type}` plus optional seq or afterRelay. The mask is DERIVED by the receiving
 // shell from which fields the message actually carries. The first TV shell read
 // a `mask` key off the message instead, got nil on every sample, and steered no
 // car at all — with every packet arriving and nothing erroring.

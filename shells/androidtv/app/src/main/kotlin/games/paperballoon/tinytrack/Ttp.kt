@@ -15,7 +15,7 @@ import java.nio.ByteBuffer
 
 @Suppress("FunctionName", "unused")
 object Ttp {
-    /** Registers all 263 natives via JNI_OnLoad; a mismatch fails here. */
+    /** Registers all 265 natives via JNI_OnLoad; a mismatch fails here. */
     fun load() { System.loadLibrary("ttp_runtime_android") }
 
     external fun ttp_add_bot(h: Int, idJson: ByteArray?, caution: Double, laneBias: Double, aiSeed: Int, statsJsonOrNull: ByteArray?)
@@ -137,6 +137,7 @@ object Ttp {
     external fun ttp_item_showcase(h: Int, kind: ByteArray?): Int
     external fun ttp_last_error(): ByteArray?
     external fun ttp_link_create(): Int
+    external fun ttp_link_create_for_peer(roomHandle: Int, peerIndex: Int): Int
     external fun ttp_link_dispose(h: Int)
     external fun ttp_link_enqueue(h: Int, evJson: ByteArray?, nowMs: Double): ByteArray?
     external fun ttp_link_idle(h: Int, nowMs: Double): ByteArray?
@@ -144,6 +145,7 @@ object Ttp {
     external fun ttp_link_send_tick(h: Int, nowMs: Double): ByteArray?
     external fun ttp_link_set_channel_open(h: Int, open: Int)
     external fun ttp_link_stats_json(h: Int): ByteArray?
+    external fun ttp_net_check_direct_json(roomHandle: Int, nowMs: Double): ByteArray?
     external fun ttp_net_claim_url(url: ByteArray?, peerIndex: Double): ByteArray?
     external fun ttp_net_clean_name(valueJson: ByteArray?): ByteArray?
     external fun ttp_net_clear_pick(roomHandle: Int)
@@ -161,7 +163,7 @@ object Ttp {
     external fun ttp_net_liveness_json(roomHandle: Int, sessionHandle: Int, nowMs: Double): ByteArray?
     external fun ttp_net_lobby_frame(roomHandle: Int, sessionHandle: Int, fieldsJson: ByteArray?): ByteArray?
     external fun ttp_net_on_background_json(roomHandle: Int): ByteArray?
-    external fun ttp_net_on_close_json(roomHandle: Int, roomClosed: Int, replaced: Int, attempt: Double, maxAttempts: Double): ByteArray?
+    external fun ttp_net_on_close_json(roomHandle: Int, roomClosed: Int, replaced: Int, attempt: Double, maxAttempts: Double, sessionHandle: Int): ByteArray?
     external fun ttp_net_on_open_json(roomHandle: Int): ByteArray?
     external fun ttp_net_on_peer_message_json(roomHandle: Int, sessionHandle: Int, fromJson: ByteArray?, msgJson: ByteArray?, isSignal: Int, nowMs: Double): ByteArray?
     external fun ttp_net_on_protocol_json(roomHandle: Int, sessionHandle: Int, type: ByteArray?, msgJson: ByteArray?, nowMs: Double): ByteArray?

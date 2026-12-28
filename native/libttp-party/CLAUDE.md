@@ -64,11 +64,18 @@ the current answers.
 
 ## Liveness and disconnects
 
-**Presence is the relay's answer, and only the relay's.** A seat is connected from
-`peer_joined` until `peer_left`; the display runs no silence detector over other
-people's sockets, and RoomFlow carries none (the kit's detector was deleted).
-`seenWalk` survives as the disconnect LIFT alone: traffic from a seat the
-display had dropped means it is back.
+**Only the relay declares a socket gone.** A silent relay member keeps its
+seat. After `peer_left`, a compatible controller that is still driving over
+WebRTC gets a bounded chance to rejoin the same room on the same page. See
+`controller_links.h` and the `DIRECT_*` entries in the protocol manifest.
+
+Each display creates its receiver with `ttp_link_create_for_peer`. Only new
+direct controls refresh the grace period's silence deadline. A room has one
+timer for all its pending departures. A replacement page, a seat transfer
+or a room change revokes the old channel before it can steer the new owner.
+The transient page id and relay acknowledgement stay private to the room
+handle, outside the roster and its retained snapshot. Older phones omit
+`driveId` and take the ordinary immediate drop path.
 
 **`peer_left` is also the only way a phone LEAVES.** The relay cannot tell a
 back-out from a lost connection, and the game no longer tries to: there is no
@@ -101,9 +108,9 @@ closing its own link on background (`controller/Net.js` `suspend()`) is what tur
 a pocketed phone into a free seat; one killed without that `pagehide` holds its
 seat until the relay's idle timeout closes the socket.
 
-The self-heartbeat is the one detector left, and it watches exactly one socket:
-ours. It uses an **in-flight flag, never an echo age**, so a throttled
-background tab cannot misread its own starvation as a dead link. The shell owns
+The display's self-heartbeat watches its own socket. It uses an in-flight
+flag so a throttled background tab cannot misread its own starvation as a
+dead link. The shell owns
 only the interval and the calls the tick asks for.
 
 **What the viewer sees of our own link is a rule here too** (`link_after_close`,
@@ -152,7 +159,7 @@ kit semantics is pinned by the frozen corpus — adding a connected filter turns
 ## A room the relay lost
 
 **A live race outlives its room** (`move_to_fresh_room`, a user decision). A relay
-restart takes the room with no 4001, so the display's rejoin is refused. Mid-game
+restart can refuse a rejoin or explicitly close the room with 4001. Mid-game
 the walk keeps the race, the cup and every seat, opens a fresh room and puts up a
 new rejoin QR per seat. A lobby has nothing to move: its seats go and its own QR
 shows the new code.
@@ -173,9 +180,9 @@ while any other answers for the room code.
 
 ## Room teardown
 
-When the room dies — host close, or the relay's hostless grace after the display
-vanishes — every member socket closes with 4001, which is **TERMINAL**: no
-auto-reconnect, and controllers bail to a party-over overlay.
+Close code 4001 is terminal for that room. Phones discard both transports.
+During a race the browser points the driver to the display's fresh QR.
+An intentional party end returns to the lobby before closing the room.
 
 **On the web, the display tab exiting IS the party ending.** `pagehide` shuts the
 room down, including on a reload, which therefore boots into a fresh room. The

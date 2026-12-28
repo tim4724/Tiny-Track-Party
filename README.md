@@ -16,7 +16,11 @@ A couch party game for 1–4 players on one shared screen — a TV, monitor, or 
 
 Each shell draws its menus and HUD, plays audio, and handles network I/O. The phone controller runs in the browser.
 
-The display broadcasts game state to every phone through a [Party-Sockets](https://github.com/tim4724/Party-Sockets) WebSocket relay. Steering input rides a lower-latency WebRTC DataChannel (`partyplug/PartyFastlane.js`) when one is open, and falls back to the relay otherwise.
+The display broadcasts game state to every phone through a [Party-Sockets](https://github.com/tim4724/Party-Sockets) WebSocket relay. Steering normally uses a lower-latency WebRTC DataChannel (`partyplug/PartyFastlane.js`). If the channel closes or stops acknowledging inputs, the phone sends the current controls over the relay while it retries the direct connection.
+
+During a race, a phone whose relay socket drops makes an extra immediate attempt to reclaim its seat before the normal retry schedule. If the direct channel is still carrying steering, a compatible display keeps the driver in control for up to 15 seconds. A gap of 1.5 seconds in direct input ends this grace period. A replacement page or a new room also retires the channel. If the relay loses the room, the display keeps the race and shows fresh per-seat QR codes.
+
+The usual once-per-second ping measures latency. On updated displays its pong also reports the last numbered relay input received from that phone. When steering switches paths, the display uses those numbers to ignore late turns from the previous path. A phone that falls behind skips intermediate turns while keeping button changes and releases responsive. The phone checks its own route through the relay before treating a missed pong as a broken socket. Older displays can keep sending timestamp-only pongs and use their existing reconnect behavior.
 
 ## Quick Start
 

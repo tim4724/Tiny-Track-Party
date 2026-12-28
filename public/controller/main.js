@@ -180,10 +180,12 @@ function resetLobbyRequests() {
 
 const net = new ControllerNet({
   joinLook,
+  isDriving: () => !document.hidden && isDriving(),
   onJoined: () => { resetLobbyRequests(); setStatus(''); hideConn(); wakeLock.enable(); noteJoined(); },
   onStatus: (state, info) => {
     if (state === 'display_gone') resetLobbyRequests();
-    noteLink(state, info);
+    if (!info?.alreadyCounted) noteLink(state, info);
+    if (state === 'reconnecting' && info.driving) return; // direct controls still work
     // Any status callback means the clean join→lobby path didn't carry us all the
     // way through, so re-enable the join form. It's a no-op once we've moved off
     // the name screen (the button is hidden), but it prevents a player getting
@@ -259,6 +261,7 @@ initLinkStatus({
 window.addEventListener('online', () => {
   if (net.redialIfDown() && currentScreen && currentScreen !== 'name') showRedialing();
 });
+window.addEventListener('storage', () => net.stopIfReplaced());
 initCloseButton(exitRoom);
 
 const tilt = new TiltInput({

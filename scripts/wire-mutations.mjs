@@ -278,6 +278,14 @@ export const CPP_MUTATIONS = [
     expect: "the C++-composed PONG closes the phone's RTT loop",
   },
   {
+    name: 'net/pong-drops-ack',
+    kind: 'lose the per-controller relay receipt',
+    file: 'native/runtime/ttp_net.cc',
+    find: 'data.set("ack", Value::Num(link->relaySeq));',
+    replace: '(void)link;',
+    expect: 'each pong acknowledges only its own driver',
+  },
+  {
     // The self-heartbeat is the walk layer's other new SEND. A respelled type
     // never routes back as 'self-heartbeat', the in-flight flag never clears,
     // and the display force-reconnects a healthy socket once the dead window
@@ -294,6 +302,7 @@ export const CPP_MUTATIONS = [
 // ---------------------------------------------------------------------------
 // JS — the producers the suite watches that need no build at all:
 //
+//   * public/controller/Net.js — steering failover and the phone's relay probe.
 //   * public/display/Net.js   — the SHELL's half of the retained snapshot. It no
 //                               longer composes the object (C++ does), so what is
 //                               mutable here is the plumbing a tvOS/Android shell
@@ -318,12 +327,44 @@ export const CPP_MUTATIONS = [
 // ---------------------------------------------------------------------------
 export const JS_MUTATIONS = [
   {
+    name: 'controller/no-handoff',
+    kind: 'let a delayed relay control overwrite newer direct steering',
+    file: 'public/controller/Net.js',
+    find: 'msg.afterRelay = this.relayControls.sent;',
+    replace: 'msg.afterRelay = undefined;',
+    expect: 'late steering cannot undo a newer turn',
+  },
+  {
+    name: 'controller/no-relay-sequence',
+    kind: 'omit the input sequence while still sending the rest of the control',
+    file: 'public/controller/RelayControls.js',
+    find: 'msg.seq = ++this.sent;',
+    replace: '++this.sent;',
+    expect: 'each pong acknowledges only its own driver',
+  },
+  {
     name: 'controller/hello-loses-look',
     kind: 'omit the saved car from the first greeting',
     file: 'public/controller/Net.js',
     find: 'look: this.joinLook?.()',
     replace: 'look: undefined',
     expect: 'a saved look applies to the first confirmed seat',
+  },
+  {
+    name: 'controller/relay-probe-to-display',
+    kind: 'ask the stalled display to prove the relay socket works',
+    file: 'public/controller/Net.js',
+    find: 'this.party.sendTo(this.peerIndex, { type: MSG.PING, t: now });',
+    replace: 'this.party.sendTo(0, { type: MSG.PING, t: now });',
+    expect: 'only a missing relay echo forces a racing phone off a half-open socket',
+  },
+  {
+    name: 'controller/reset-control-deadline',
+    kind: 'let every new sample postpone fallback on a silent channel',
+    file: 'public/controller/Net.js',
+    find: 'this._controlDeadline ??= nowMs',
+    replace: 'this._controlDeadline = nowMs',
+    expect: 'an open but silent channel gives the relay the current controls',
   },
   {
     // The chooser catalogue is the shell's to plug in, and it is handed over ONCE

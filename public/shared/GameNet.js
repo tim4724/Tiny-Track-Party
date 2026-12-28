@@ -7,6 +7,14 @@
 // Relies on classic scripts having loaded PartyFastlane and protocol.js before
 // any ES module runs (guaranteed by the HTML <head> load order).
 
+// The kit tears down by index. The old peer's close can arrive after a
+// replacement has taken that same index. Detach both objects before close().
+export function detachFastlanePeer(peer) {
+  peer.pc.onicecandidate = peer.pc.ondatachannel = peer.pc.onconnectionstatechange = null;
+  const ch = peer.channel;
+  if (ch) ch.onopen = ch.onmessage = ch.onclose = ch.onerror = null;
+}
+
 export class GameNet {
   constructor() {
     this.party = null;

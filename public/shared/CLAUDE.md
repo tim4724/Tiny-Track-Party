@@ -26,10 +26,9 @@ numbers used to live in two files with a prose comment between them. The display
 own heartbeat message was a bare literal inside its net module, so a TV shell
 reimplementing that canary had nothing to copy.
 
-The LIVENESS block also carries a decision, not just numbers: presence is the
-relay's answer, from `peer_joined` to `peer_left`, and no window there drops a
-seat. Read its header before adding one back — `native/libttp-party/CLAUDE.md` has
-the why and the measured cost.
+The LIVENESS block also describes how long a direct driver can keep racing
+after `peer_left`. A timeout must never drop a seat while the relay still
+counts it as a live socket. See `native/libttp-party/CLAUDE.md`.
 
 **Nothing may re-declare a manifest number silently, and a new shared number is
 added HERE first.**
@@ -51,10 +50,12 @@ forgotten everywhere else.**
 
 ## Transport wiring
 
-Game events flow over the WebSocket relay; controller input rides the WebRTC
-fastlane when its DataChannel is open and falls back to the relay otherwise. The
-wiring lives in `GameNet.js`, with the display opening it as the input sink and the
-controller enqueuing over it.
+Game events flow over the WebSocket relay. Input uses an answering WebRTC
+DataChannel and falls back to the relay if that path stalls. Numbered relay
+controls get a cumulative receipt on the existing pong. Keep every extension
+optional so a new phone still works with a store-installed TV app. Only
+displays advertising `rtcGrace` can keep a direct channel through a lost
+relay socket.
 
 **The lobby roster is not a fanout.** The display publishes it as the relay's
 retained host snapshot, pushed live to controllers and replayed to each (re)joiner

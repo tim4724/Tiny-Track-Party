@@ -144,6 +144,7 @@ Value lobby_snapshot(const Value& input, const Value& chooser) {
 
   // The chooser CONTENT rides chooser_message; the snapshot names its revision.
   copyKey(out, input, "chooserRev");
+  copyKey(out, input, "rtcGrace");
   // The couch's progression (per-cup stars/locked), composed by the display
   // off the ui catalogue. Lobby-gated like `tracks` — it dresses
   // the picker — but simply absent elsewhere: phones cache it, and there is no
