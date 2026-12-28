@@ -479,6 +479,13 @@ export class ControllerNet extends GameNet {
     return !this._grace; // no overlay while still driving
   }
 
+  // Reconnect reuses the link so a late JOIN cannot take the seat back.
+  // A full room refused the join and left no link to reuse.
+  retry() {
+    if (this.party) this.redialIfDown();
+    else this.connect();
+  }
+
   // Live rename: adopt the new name and re-introduce ourselves to the display so
   // it updates our seat and re-broadcasts the roster (LOBBY_UPDATE) to everyone —
   // the same HELLO path used on join and on display-return, so a fresh display

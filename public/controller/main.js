@@ -191,26 +191,21 @@ const net = new ControllerNet({
     // the name screen (the button is hidden), but it prevents a player getting
     // stuck on a disabled button — display gone, kicked, or reconnect exhausted.
     setJoining(false);
-    // The display confirms our seat before we leave the name screen.
-    // That screen state survives a socket reconnect.
-    const inRoom = currentScreen && currentScreen !== 'name';
-    // Shell: a TERMINAL link state ends the session — hand it to the launcher (§3)
-    // and stop; it tears down the WebView. If the host interface is somehow
-    // absent, endSession returns false and we fall through to the normal in-game
-    // handling below.
+    // The launcher closes the WebView on a terminal error (§3). Only a
+    // snapshot confirming our seat puts us in a room, even on an auto-join.
     if (inShell) {
+      const inRoom = currentScreen != null && currentScreen !== 'name';
       const reason = terminalReason(state, info, inRoom);
       if (reason && endSession(reason)) return;
     }
-    // In-room (lobby/game/results) the name-screen status line is off-screen, so a
-    // dropped link needs the full-screen #conn overlay; on the name screen the
-    // status text under the form is enough.
     const { status, conn } = linkCopy(state, info);
     if (status != null) setStatus(status);
     // A refused join (checkRoom's answer included) or a closed room: drop the
     // offer, so the name screen's status line says why.
     if (state === 'error' || state === 'room_closed') dropAppOffer();
-    if (inRoom && conn) showConnectionOverlay(conn);
+    // Only the name form has its own status and Join button. A launcher
+    // that skips it needs the overlay even before the first snapshot.
+    if (conn && currentScreen !== 'name') showConnectionOverlay(conn);
   },
   onMessage: handleMessage,
   onRtt: (halfMs, viaFastlane) => { applyLatencyChip(latencyEl, halfMs, viaFastlane); noteRtt(halfMs, viaFastlane); },
@@ -251,7 +246,7 @@ initLinkStatus({
   onRetry: () => {
     buzz('tap');
     showRedialing();
-    net.connect(myName);
+    net.retry();
   },
   onLeave: exitRoom
 });
@@ -259,7 +254,7 @@ initLinkStatus({
 // The network came back (Wi-Fi rejoined, airplane mode off): redial a dropped
 // link now instead of waiting out the backoff, or for a tap once it gave up.
 window.addEventListener('online', () => {
-  if (net.redialIfDown() && currentScreen && currentScreen !== 'name') showRedialing();
+  if (net.redialIfDown() && currentScreen !== 'name') showRedialing();
 });
 window.addEventListener('storage', () => net.stopIfReplaced());
 initCloseButton(exitRoom);

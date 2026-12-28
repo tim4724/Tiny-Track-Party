@@ -1620,12 +1620,12 @@ body:has(#settings-overlay:not(.hidden), #motion-overlay:not(.hidden),
   letter-spacing:-.04em; transform:skewX(-7deg); text-transform:uppercase;
 }
 .conn__card .btn, #leavecup-overlay .btn {
-  width:auto; padding:.7em 1.35em; margin:0; font-size:min(2.35vw,5.3dvh);
+  width:auto; min-height:44px; align-self:stretch; padding:.7em 1.35em; margin:0; font-size:min(2.35vw,5.3dvh);
 }
 /* Keep the 3px focus ring and its 4px offset inside the scrolling card. */
 #leavecup-overlay .motion-card { padding-block:max(8px,2dvh); }
 #leavecup-overlay .btn {
-  min-width:min(10em,46%); min-height:44px; align-self:stretch; font-size:min(2.35vw,5.3dvh,2rem);
+  min-width:min(10em,46%); font-size:min(2.35vw,5.3dvh,2rem);
 }
 #leavecup-cancel:focus-visible { outline-color:var(--ink); }
 #leavecup-overlay .help-copy, .conn__msg {

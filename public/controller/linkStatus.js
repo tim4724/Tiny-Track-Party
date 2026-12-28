@@ -54,7 +54,7 @@ export function linkCopy(state, info) {
     case 'lost':
       return {
         status: 'Connection lost.',
-        conn: { title: 'Connection lost', msg: 'Scan the QR on the big screen to take your seat back, or try again here.', retry: true, leave: true }
+        conn: { title: 'Connection lost', msg: 'Check your connection and try again.', retry: true, leave: true }
       };
     // The room is gone for good (host ended the party, or the big screen never
     // came back) — no retry button: reconnecting would only bounce off "Room not

@@ -95,3 +95,22 @@ test('in the launcher, a pin to a gone relay machine ends the session as room_no
   await phone.waitForFunction(() => window.__cpEnded !== null, null, { timeout: 5000 });
   expect(await phone.evaluate(() => window.__cpEnded)).toBe('room_not_found');
 });
+
+test('a failed first join in the launcher offers Reconnect even before the lobby', async ({ browser }) => {
+  const phone = await openPhone(browser, '/ZZZZ', { room: noNetwork, shell: true });
+  // The launcher skipped the name form, so its status line and Join button
+  // cannot help when the last connection attempt fails.
+  await phone.waitForFunction(() => window.__net.party?.connected);
+  await phone.evaluate(() => {
+    const party = window.__net.party;
+    party.reconnectAttempt = party.maxReconnectAttempts;
+    party.failAttempt();
+  });
+  expect(await phone.evaluate(() => window.__cpEnded)).toBeNull();
+  await expect(phone.locator('#name')).toBeHidden();
+  await expect(phone.locator('#conn-retry')).toBeVisible();
+  await phone.click('#conn-retry');
+  await expect(phone.locator('#conn-title')).toHaveText('Reconnecting…');
+  await expect(phone.locator('#conn-retry')).toBeHidden();
+  await phone.waitForFunction(() => window.__net.party.connected);
+});

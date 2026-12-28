@@ -1084,10 +1084,14 @@ for (const stage of ['connect', 'join']) {
   });
 }
 
-async function delayedJoin(t, drains, online = false) {
+async function delayedJoin(t, { drains = true, retry = 'scheduled' } = {}) {
   const { relay, room, host } = await bringUpDisplay();
   t.mock.timers.enable({ apis: ['Date', 'setInterval', 'setTimeout'] });
-  const { net, seen } = await bringUpPhone(relay, room, { isDriving: () => true });
+  // In the manual case, exhaust the last scheduled attempt in the lobby.
+  // A driver gets an extra immediate attempt before the backoff starts.
+  const manual = retry === 'manual';
+  const { net, seen } = await bringUpPhone(relay, room, { isDriving: () => !manual });
+  if (manual) net.party.maxReconnectAttempts = 1;
   const Socket = relay.webSocketClass();
   let delayed;
   class SlowJoin extends Socket {
@@ -1105,10 +1109,14 @@ async function delayedJoin(t, drains, online = false) {
   }
   t.mock.method(relay, 'webSocketClass', () => delayed ? Socket : SlowJoin);
   relay._serverClose(net.party.ws, 1006);
+  if (manual) t.mock.timers.tick(1000);
   await H.flush();
   delayed = net.party.ws;
   t.mock.timers.tick(3000);
-  if (online) assert.ok(net.redialIfDown());
+  if (manual) {
+    assert.equal(seen.status.at(-1).s, 'lost');
+    net.retry();
+  } else if (retry === 'online') assert.ok(net.redialIfDown());
   else t.mock.timers.tick(1000);
   await H.flush();
   assert.notEqual(net.party.ws, delayed);
@@ -1125,9 +1133,10 @@ async function delayedJoin(t, drains, online = false) {
   host.close();
 }
 
-test('wire: a delayed JOIN cannot displace the retry that got our seat back', t => delayedJoin(t, true));
-test('wire: coming online during backoff still waits for the delayed JOIN', t => delayedJoin(t, true, true));
-test('wire: a previous JOIN stuck closing cannot block a new JOIN forever', t => delayedJoin(t, false));
+test('wire: a delayed JOIN cannot displace the retry that got our seat back', t => delayedJoin(t));
+test('wire: coming online during backoff still waits for the delayed JOIN', t => delayedJoin(t, { retry: 'online' }));
+test('wire: Reconnect after exhaustion waits for the delayed JOIN', t => delayedJoin(t, { retry: 'manual' }));
+test('wire: a previous JOIN stuck closing cannot block a new JOIN forever', t => delayedJoin(t, { drains: false }));
 
 test('wire: only a missing relay echo forces a racing phone off a half-open socket', async t => {
   const { relay, room, host } = await bringUpDisplay();
@@ -1660,6 +1669,12 @@ test('asym: a returning owner can be told the room is full', async () => {
   const back = await bringUpPhone(relay, room, { name: 'A', clientKey: 'own-A' });
   assert.deepEqual(back.seen.joined, [], 'the returning owner never got joined');
   assert.equal(back.seen.status.find((s) => s.s === 'error').info, 'Room is full');
+
+  b.net.disconnect();
+  await H.flush();
+  back.net.retry();
+  await H.flush();
+  assert.deepEqual(back.seen.joined, [1], 'Reconnect after a refusal can reclaim the freed seat');
 });
 
 test('asym: a newcomer the freed cap let in takes over the reserved seat', async () => {

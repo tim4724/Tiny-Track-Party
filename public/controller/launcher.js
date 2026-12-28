@@ -67,8 +67,8 @@ export function terminalReason(state, info, inRoom) {
     return info === 'Room is full' ? 'game_full' : 'game_ended';
   }
   if (state === 'replaced') return 'replaced';
-  if (state === 'room_closed' && inRoom && info?.interrupted) return 'room_lost';
-  if (state === 'lost' || state === 'room_closed') return 'game_ended';
+  if (state === 'room_closed') return inRoom && info?.interrupted ? 'room_lost' : 'game_ended';
+  // Even after retries run out ('lost'), the room may still be live.
   return null;
 }
 

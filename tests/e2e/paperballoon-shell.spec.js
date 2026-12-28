@@ -367,3 +367,45 @@ test('backgrounding the app drops the seat at once; returning takes it back (§7
   await expect(page.locator('#players')).toContainText('Zoe');
   await zoe.waitForSelector(visible('#lobby'));
 });
+
+test('after automatic retries run out the app can reconnect to the same race', async ({ page, browser }) => {
+  const room = await openDisplay(page);
+  // Keep the driver on the relay. A working direct channel lets them keep steering.
+  await page.evaluate(() => { window.__net.fastlane.sendSignal = () => {}; });
+  const phone = await openShell(browser, room, 'Zoe');
+  await expect(phone.locator('#lobby')).toBeVisible();
+  await startRace(phone, []);
+  await waitForRacing(page);
+  const seat = await phone.evaluate(() => window.__net.peerIndex);
+
+  // Only this phone loses the relay. The display still holds the room and car.
+  let reachable = false;
+  await phone.routeWebSocket(() => true, ws => {
+    if (reachable) ws.connectToServer(); else ws.close();
+  });
+  await phone.evaluate(() => {
+    window.__net.party.maxReconnectAttempts = 1;
+    window.__net.party.ws.close();
+  });
+  await expect(page.locator('.cell-reconnect')).toBeVisible();
+  await expect(phone.locator('#conn-title')).toHaveText('Connection lost');
+  expect(await phone.evaluate(() => window.__cpEnded)).toBeNull();
+  expect(await phone.evaluate(() => window.__cpLeft)).toBe(false);
+  await expect(phone.locator('#conn-msg')).toHaveText('Check your connection and try again.');
+  await expect(phone.locator('#conn-leave')).toBeVisible();
+
+  reachable = true;
+  await phone.getByRole('button', { name: 'Reconnect' }).click();
+  await expect(phone.locator('#conn')).toBeHidden();
+  await expect(page.locator('.cell-reconnect')).toHaveCount(0);
+  expect(await phone.evaluate(() => window.__net.peerIndex)).toBe(seat);
+  await phone.click('#pause-btn');
+  await expect(page.locator('#pause-overlay')).toBeVisible();
+
+  // End the cup first. A room closing mid-race can mean the race moved.
+  await phone.click('#pause-newgame');
+  await phone.click('#leavecup-confirm');
+  await expect(phone.locator('#lobby')).toBeVisible();
+  await page.evaluate(() => window.__net.closeRoom());
+  await expect.poll(() => phone.evaluate(() => window.__cpEnded)).toBe('game_ended');
+});

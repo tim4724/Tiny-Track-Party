@@ -46,10 +46,11 @@ const boxes = (page, sel) => page.$$eval(sel, (els) => els.map((e) => {
   return { top: r.top, bottom: r.bottom, left: r.left, right: r.right };
 }));
 
-test('pause and cup controls are at least 44px tall and clear of the screen cutout', async ({ page }) => {
+test('pause, reconnect and cup controls are at least 44px tall and clear of the screen cutout', async ({ page }) => {
   const cdp = await page.context().newCDPSession(page);
   for (const [scenario, selector] of [
     ['paused', '#pause-overlay button'],
+    ['conn-lost', '#conn button'],
     ['intermission', '#result-foot button'],
     ['leave-cup', '#leavecup-overlay button']
   ]) {
