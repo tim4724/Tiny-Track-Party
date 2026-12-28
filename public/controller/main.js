@@ -109,7 +109,10 @@ const buzz = (name) => haptics.tick(name);
 
 let myColorIndex = null;
 let mySkinIndex = 0;
-let paintRestored = false;    // this seat has had the last visit's paint asked for
+let restoreLook = null;
+const pendingCars = [];
+let pendingColors = [];
+let modeRequested = false;
 let myCarIndex = 0;
 let myName = '';           // this player's name, shown at the top of the lobby
 let amHost = false;
@@ -166,9 +169,20 @@ const wakeLock = createWakeLock();
 // never flashes on the pre-join name screen. See applyLatencyChip in ui.js.
 const latencyEl = el('latency');
 
+function resetLobbyRequests() {
+  restoreLook = joinLook() ?? {};
+  // A cold greeting can only guess the model order. Resolve its skin by
+  // the display's model id once the chooser arrives. A live seat knows it.
+  if (myColorIndex == null) delete restoreLook.skinIndex;
+  pendingCars.length = pendingColors.length = 0;
+  modeRequested = false;
+}
+
 const net = new ControllerNet({
-  onJoined: () => { paintRestored = false; setStatus(''); hideConn(); wakeLock.enable(); noteJoined(); },
+  joinLook,
+  onJoined: () => { resetLobbyRequests(); setStatus(''); hideConn(); wakeLock.enable(); noteJoined(); },
   onStatus: (state, info) => {
+    if (state === 'display_gone') resetLobbyRequests();
     noteLink(state, info);
     // Any status callback means the clean join→lobby path didn't carry us all the
     // way through, so re-enable the join form. It's a no-op once we've moved off
@@ -423,6 +437,7 @@ function syncRoom(data) {
   refreshSettingsState();
   displayMode = modeFrom(data);
   if (displayMode) selectedMode = displayMode;
+  if (displayMode || !amHost) modeRequested = false;
 
   const me = roster.find((p) => p.peerIndex === net.peerIndex);
   // The first replay after `joined` can arrive before our HELLO is seated — wait
@@ -431,14 +446,17 @@ function syncRoom(data) {
   myColorIndex = me.colorIndex;
   mySkinIndex = me.skinIndex ?? 0;
   if (me.carIndex != null) myCarIndex = me.carIndex;
-  // NOT our name: the phone already holds it (the display only re-clamps it
-  // with the same cleanName), and the first snapshot seats us under the
-  // engine's placeholder "Player N" with our HELLO still in flight — adopting it
-  // would flash the placeholder on Join and revert an optimistic rename.
+  // Keep the phone's name through older displays' placeholder seats and
+  // snapshots still in flight when the player renames themselves.
   amReady = !!me.ready;
-  // A rejoin inherits the live car even when this phone last drove another
-  // model. Only the lobby and waiting seats can change it.
-  if (!amReady && (data.roomState === ROOM_STATE.LOBBY || me.inRace === false)) { maybeRestoreCar(); maybeRestorePaint(); }
+  // A reconnect to a locked or racing seat inherits that car, including
+  // when the driver returns to the lobby on a replacement phone.
+  if (!amReady && (data.roomState === ROOM_STATE.LOBBY || me.inRace === false)) {
+    syncLobbyLook();
+  } else {
+    restoreLook = null;
+    pendingCars.length = pendingColors.length = 0;
+  }
   applyLivery();
 
   const rs = data.roomState;
@@ -578,7 +596,8 @@ function renderPaint() {
     locked: amReady, taken: takenColors(), onColor: chooseColor, onSkin: chooseSkin
   });
 }
-const takenColors = () => new Set(roster.filter((p) => p.peerIndex !== net.peerIndex).map((p) => p.colorIndex));
+const takenColors = () => new Set(roster.filter(p => p.peerIndex !== net.peerIndex && !p.awaitingHello)
+  .map(p => p.colorIndex));
 
 function renderLobbyFoot() {
   if (!amReady || amHost || waitingForNextRace) clearLockedHint();
@@ -685,16 +704,12 @@ function modeInCatalog(m) {
   return false;
 }
 
-// Host auto-picks the moment they reach the lobby, so the display leaves its
-// plain diorama for the live 3D preview without waiting for a tap. The pick is
-// this phone's last-used mode (saved on tap; a pre-mode phone's bare track id
-// upgrades to an exact pick), falling back to the FIRST CUP — a fresh party's
-// Start launches the easy Grand Prix. Sent as SELECT_MODE exactly like a manual
-// choice — the display echoes it back to everyone via LOBBY_UPDATE. No-op for
-// non-hosts or before the catalog arrives.
+// The host supplies a missing pick on join or after the display reloads.
+// Several roster snapshots can arrive before the first answer. Asking again
+// on each of them would deal another random track every time.
 function maybeAutoSelectMode() {
-  if (!amHost || !trackCatalog.length) return;
-  if (!selectedMode) {
+  if (!amHost || !trackCatalog.length || displayMode || modeRequested) return;
+  if (!modeInCatalog(selectedMode)) {
     const stored = storedMode();
     // The first UNLOCKED cup — auto-picking a locked one would send a pick the
     // display silently refuses, stranding the Start gate.
@@ -702,17 +717,9 @@ function maybeAutoSelectMode() {
     const firstCup = trackCatalog.find((t) => t.cup && !locked.has(t.cup));
     if (!modeInCatalog(stored) && !firstCup) return;   // nothing pickable to assert
     selectedMode = modeInCatalog(stored) ? stored : { mode: 'cup', cupId: firstCup.cup };
-    net.send(MSG.SELECT_MODE, selectedMode); // optimistic; LOBBY_UPDATE is the source of truth
-    return;
   }
-  // Repair a desync: we hold a pick but the display reports none (it reloaded /
-  // reconnected and lost its selection while our phone kept ours). Without this
-  // the "Start race" button is enabled here (canStart = !!selectedMode) yet the
-  // display's startRace() bails on its own null track, so the tap silently no-ops —
-  // and re-picking only helps if you choose something DIFFERENT. Re-asserting our
-  // pick restores both the display's 3D preview and the start gate. (For 'random'
-  // the reloaded display re-rolls — its old draw died with it.)
-  if (displayMode == null) net.send(MSG.SELECT_MODE, selectedMode);
+  modeRequested = true;
+  net.send(MSG.SELECT_MODE, selectedMode);
 }
 
 function chooseMode(pick) {
@@ -732,14 +739,12 @@ function chooseMode(pick) {
 
 function chooseCar(i) {
   if (amReady || i === myCarIndex) return; // ready = car locked (tiles are disabled; belt-and-braces)
-  saveCarIndex(i);      // remember it so the next join restores this car
   takeCar(i);
 }
 // Optimistic; LOBBY_UPDATE is the source of truth.
 function takeCar(i) {
-  myCarIndex = i;
-  mySkinIndex = skinOf(i);
-  net.send(MSG.SET_CAR, { carIndex: i, skinIndex: mySkinIndex });
+  saveCarIndex(i);      // a skin pick also chooses the car wearing it
+  requestCar(i);
   applyLivery();
   renderLobby();        // move the highlight now
   buzz('tap');
@@ -748,9 +753,8 @@ function takeCar(i) {
 // Optimistic like the car; the display refuses a colour someone else got first.
 function chooseColor(i) {
   if (amReady || i === myColorIndex) return;
-  myColorIndex = i;
   savePaint({ colorIndex: i });
-  net.send(MSG.SET_PAINT, { colorIndex: i });
+  requestColor(i);
   applyLivery();
   renderLobby();
   buzz('tap');
@@ -799,31 +803,67 @@ el('carpick').addEventListener('click', () => {
   renderLobbyFoot();
 });
 
-// Restore the car model this phone last used, in the skin it gave it, overriding
-// the display's slot-based default assigned on join. Sent as SET_CAR exactly like a tap; the display
-// validates + echoes it back in LOBBY_UPDATE. No-op when nothing's saved, the
-// saved index is out of range, or it already matches what the display gave us.
-function maybeRestoreCar() {
-  const stored = storedCarIndex();
-  const count = carCatalog.length; // display-authoritative roster (from the snapshot)
-  if (!count) return;
-  const car = stored != null && stored >= 0 && stored < count ? stored : myCarIndex;
-  if (car === myCarIndex && skinOf(car) === mySkinIndex) return;
-  myCarIndex = car;
-  mySkinIndex = skinOf(car);
-  net.send(MSG.SET_CAR, { carIndex: car, skinIndex: mySkinIndex });
+// Offer the saved pick with the name, so the first preview already wears it.
+// The display checks every index. Once its catalogue arrives, syncLobbyLook
+// also covers an older display that ignored the offer.
+function joinLook() {
+  // On this page we know the actual car, even if the player accepted a
+  // default or the browser blocked storage. Defaults stay local to the room.
+  if (myColorIndex != null) {
+    return { carIndex: myCarIndex, skinIndex: mySkinIndex, colorIndex: myColorIndex };
+  }
+  const carIndex = storedCarIndex();
+  const { colorIndex } = storedPaint();
+  const look = {};
+  if (Number.isInteger(colorIndex)) look.colorIndex = colorIndex;
+  if (carIndex != null && carIndex >= 0) {
+    look.carIndex = carIndex;
+    const model = carCatalog[carIndex]?.id ?? window.CAR_MODELS?.[carIndex];
+    if (Number.isInteger(mySkins[model])) look.skinIndex = mySkins[model];
+  }
+  return Object.keys(look).length ? look : undefined;
 }
 
-// The colour too, once a seat: a colour that was taken then is somebody's, and
-// asking again on every push would repaint this player the moment it came free.
-function maybeRestorePaint() {
-  if (paintRestored || !skinNames) return;
-  paintRestored = true;
-  const { colorIndex } = storedPaint();
-  if (Number.isInteger(colorIndex) && colorPalette[colorIndex] && colorIndex !== myColorIndex
-      && !takenColors().has(colorIndex)) {
-    myColorIndex = colorIndex;
-    net.send(MSG.SET_PAINT, { colorIndex });
+function requestCar(i, skin = skinOf(i)) {
+  myCarIndex = i;
+  mySkinIndex = skin;
+  const pick = { carIndex: i, skinIndex: skin };
+  pendingCars.push(pick);
+  net.send(MSG.SET_CAR, pick);
+}
+
+function requestColor(i) {
+  myColorIndex = i;
+  pendingColors.push(i);
+  net.send(MSG.SET_PAINT, { colorIndex: i });
+}
+
+// Restore once per seat. Match the ordered replies from the front and show
+// the newest tap. With A → B → A the first A still has two replies to come.
+function syncLobbyLook() {
+  if (restoreLook && carCatalog.length) {
+    const { carIndex, skinIndex, colorIndex } = restoreLook;
+    restoreLook = null;
+    const car = carCatalog[carIndex] ? carIndex : myCarIndex;
+    const skin = skinNames?.[carIndex]?.[skinIndex] ? skinIndex : skinOf(car);
+    if (car !== myCarIndex || skin !== mySkinIndex) requestCar(car, skin);
+    if (skinNames && Number.isInteger(colorIndex) && colorPalette[colorIndex] &&
+        colorIndex !== myColorIndex && !takenColors().has(colorIndex)) requestColor(colorIndex);
+    return;
+  }
+  const next = pendingCars[0];
+  if (next && next.carIndex === myCarIndex && next.skinIndex === mySkinIndex) pendingCars.shift();
+  const latest = pendingCars[pendingCars.length - 1];
+  if (latest) {
+    myCarIndex = latest.carIndex;
+    mySkinIndex = latest.skinIndex;
+  }
+  if (pendingColors.length) {
+    // A competing player may have won the colour. No reply follows a refusal.
+    const taken = takenColors();
+    pendingColors = pendingColors.filter(i => !taken.has(i));
+    if (pendingColors[0] === myColorIndex) pendingColors.shift();
+    if (pendingColors.length) myColorIndex = pendingColors[pendingColors.length - 1];
   }
 }
 

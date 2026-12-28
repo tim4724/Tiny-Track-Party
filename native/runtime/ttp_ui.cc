@@ -142,10 +142,11 @@ Value idArray(const std::vector<ui::Id>& ids) {
 }
 
 // ---- roster <-> Value ---------------------------------------------------------
-std::vector<ui::RosterEntry> rosterOf(const Value& arr) {
+std::vector<ui::RosterEntry> rosterOf(const Value& arr, bool visibleOnly = false) {
   std::vector<ui::RosterEntry> out;
   if (arr.type != Value::ARR) return out;
   for (const Value& p : arr.arr) {
+    if (visibleOnly && p.has("helloDue")) continue;
     ui::RosterEntry e;
     e.peerIndex = idOf(p.find("peerIndex"));
     e.name = json::str_field(p, "name");
@@ -509,10 +510,12 @@ const char* ttp_ui_cover(const char* screen, int scenePainted) {
 
 // ---- the lobby ---------------------------------------------------------------
 
-// Shared by both spellings below, so the room-backed one cannot drift into a
-// second seat encoder.
-static const char* putSeats(const Value& roster, const char* hostIdJson) {
-  const std::vector<ui::Seat> seats = ui::rosterSeats(rosterOf(roster),
+std::vector<ui::RosterEntry> ttp_live_lobby_players(int roomHandle) {
+  return rosterOf(ttp_room_roster_value(roomHandle), /*visibleOnly=*/true);
+}
+
+const char* ttp_ui_roster_seats_room_json(int roomHandle, const char* hostIdJson) {
+  const std::vector<ui::Seat> seats = ui::rosterSeats(ttp_live_lobby_players(roomHandle),
                                                       parse_scalar_id(hostIdJson));
   Value a = Value::Arr();
   for (const ui::Seat& s : seats) {
@@ -527,10 +530,6 @@ static const char* putSeats(const Value& roster, const char* hostIdJson) {
     a.push(o);
   }
   return put(g_bufSeats, a);
-}
-
-const char* ttp_ui_roster_seats_room_json(int roomHandle, const char* hostIdJson) {
-  return putSeats(ttp_room_roster_value(roomHandle), hostIdJson);
 }
 
 const char* ttp_ui_seat_grid_json(const char* seatsJson) {

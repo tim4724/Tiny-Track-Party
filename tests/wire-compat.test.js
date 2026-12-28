@@ -81,7 +81,7 @@ async function bringUpDisplay(relayOpts = {}, opts = {}) {
 }
 
 // Bring up a REAL phone (public/controller/Net.js) against the same relay.
-async function bringUpPhone(relay, room, { name = 'Ada', claim = null, clientKey = 'phone-1' } = {}) {
+async function bringUpPhone(relay, room, { name = 'Ada', claim = null, clientKey = 'phone-1', joinLook } = {}) {
   const { ControllerNet } = await H.controllerModules();
   globalThis.location.pathname = '/' + room;
   globalThis.location.search = claim == null ? '' : '?claim=' + claim;
@@ -90,6 +90,7 @@ async function bringUpPhone(relay, room, { name = 'Ada', claim = null, clientKey
   globalThis.localStorage.setItem('clientId_' + room, clientKey);
   const seen = { joined: [], status: [], message: [], rtt: [] };
   const net = new ControllerNet({
+    joinLook,
     onJoined: (idx) => seen.joined.push(idx),
     onStatus: (s, info) => seen.status.push({ s, info }),
     onMessage: (d) => seen.message.push(d),
@@ -679,6 +680,29 @@ test('wire: a current phone reads an older display that puts the chooser on ever
 
   ada.net.disconnect();
   host.close();
+});
+
+test('wire: a saved look applies to the first confirmed seat and never to a rename', async () => {
+  const { MSG } = H.kit().protocol;
+  const { relay, room } = await bringUpRealDisplay();
+  const look = ({ carIndex, skinIndex, colorIndex }) => ({ carIndex, skinIndex, colorIndex });
+  const saved = { carIndex: 1, skinIndex: 2, colorIndex: 3 };
+  const ada = await bringUpPhone(relay, room, { joinLook: () => saved });
+  const mine = phone => lastLobby(phone).players.find(p => p.peerIndex === phone.net.peerIndex);
+  const first = ada.seen.message.flatMap(m => m.players || []).find(p => p.peerIndex === ada.net.peerIndex);
+  assert.equal(first.name, 'Ada');
+  assert.deepEqual(look(first), saved);
+  const bo = await bringUpPhone(relay, room, {
+    name: 'Bo', clientKey: 'phone-2', joinLook: () => ({ colorIndex: 3, carIndex: '1', skinIndex: 1 })
+  });
+  assert.deepEqual(look(mine(bo)), { colorIndex: 0, carIndex: 0, skinIndex: 0 },
+    'a taken colour and a non-numeric model both leave the seat defaults alone');
+  ada.net.send(MSG.SET_CAR, { carIndex: 0, skinIndex: 1 });
+  ada.net.send(MSG.SET_PAINT, { colorIndex: 2 });
+  ada.net.rename('Ann');
+  await H.flush();
+  assert.equal(mine(ada).name, 'Ann');
+  assert.deepEqual(look(mine(ada)), { colorIndex: 2, carIndex: 0, skinIndex: 1 });
 });
 
 test('wire: a phone keeps the seat it held before until a display has heard of it', async (t) => {

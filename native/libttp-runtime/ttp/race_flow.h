@@ -62,6 +62,7 @@
 // transcendental appears here, and one showing up would mean something is wrong.
 #pragma once
 
+#include <cstddef>
 #include <string>
 #include <vector>
 
@@ -297,13 +298,10 @@ std::vector<Human> benchPlayers(int n, const FieldWorld& w);
 // Humans keep their own name but still drive on a persona — no phones steer
 // here — and `player` is what tells their cars from the fill.
 //
-// A player's slot comes from their SEAT, never from what they picked, so a new
-// colour or model re-dresses the car they are already watching instead of
-// moving them into another one. A CPU slot keeps its model and wears its own
-// livery, or the lowest free one while a player has that. The ids are by slot
-// too, so a join or a leave re-dresses cars in the running demo instead of
-// restarting it. A field that does change shape (a bot cap) still changes the
-// id set.
+// A new player takes the slot already wearing their colour when possible.
+// Later picks change the car they are already watching in place. A CPU
+// taking over keeps the last model, skin and colour. Players get first
+// choice of colours. Only the roster gives a car a player's name and marker.
 struct DemoEntry {
   std::string id;
   std::string name;
@@ -313,8 +311,17 @@ struct DemoEntry {
   Value stats = Value::Null();
   Persona persona;
   bool player = false;
+  // Internal to the preview. The public demo ids close up gaps under a bot
+  // cap, so keep the original grid slot for the next refresh.
+  std::size_t slot = 0;
+  Id peerIndex;
 };
-std::vector<DemoEntry> buildDemoField(const std::vector<Human>& humans, const FieldWorld& w);
+struct DemoGrid {
+  OptNum seed;  // A zero seed is a valid deal.
+  std::vector<DemoEntry> field;
+};
+std::vector<DemoEntry> buildDemoField(const std::vector<Human>& humans, const FieldWorld& w,
+                                      const std::vector<DemoEntry>& previous = {});
 
 // Cheap signature of what the demo renders, so a refresh can skip a no-op
 // rebuild. Track + each car's id/livery/model/skin/player. A rename alone won't

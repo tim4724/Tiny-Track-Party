@@ -1222,6 +1222,12 @@ void lobbyEmptiesDropThePick() {
   ttp_net_on_protocol_json(h, 0, "peer_joined", "{\"index\":2}", 0);
   ttp_room_events_json(h);
 
+  check(ttp_live_lobby_players(h).empty() && ttp_live_roster_players(h, false).size() == 2,
+        "lobby: new seats count immediately but the preview waits for their names and cars");
+  ttp_net_liveness_json(h, 0, protocol::LIVENESS_PING_INTERVAL_MS);
+  check(ttp_live_lobby_players(h).size() == 2,
+        "lobby: a seat that never greets still becomes visible");
+
   const Value one = parseOrNull(
       ttp_net_on_protocol_json(h, 0, "peer_left", "{\"index\":2}", 0), "lobby leave one");
   const std::string oneOps = opsOf(one);
@@ -3635,6 +3641,8 @@ struct ShellTwin {
       fields.emplace_back("carIndex", Value::Num(plan.seat.carIndex));
       fields.emplace_back("skinIndex", Value::Num(0));
       fields.emplace_back("ready", Value::Bool(plan.seat.ready));
+      if (flow->state() == RoomFlow::State::LOBBY)
+        fields.emplace_back("helloDue", Value::Num(now + protocol::LIVENESS_PING_INTERVAL_MS));
       flow->addPlayer(p, fields);
     }
     if (plan.stamp) seen(id, now);
@@ -3708,6 +3716,7 @@ struct ShellTwin {
     const bool seated = flow->has(p);
     if (!seated) addPeer(from, now);
     const ttp::Player* rec = flow->get(p);
+    if (rec) flow->setField(p, "helloDue", Value());
     const Value* nameV = msg.find("name");
     if (rec && json::truthy(nameV)) {
       const std::string name = ttp_net_clean_name(canonical_stringify(*nameV).c_str());
@@ -3920,6 +3929,7 @@ void netWalksMatchMultiCallPath() {
                                static_cast<double>(protocol::CAR_MODELS.size()))) {
         twin.flow->setField(PeerId::Num(2), "carIndex", Value::Num(1));
         twin.flow->setField(PeerId::Num(2), "skinIndex", Value::Num(0));
+        twin.flow->setField(PeerId::Num(2), "helloDue", Value());
         twin.expected.push(bareEffect("announce"));
       }
     }
@@ -5818,11 +5828,58 @@ void raceLiveWalks() {
       for (int seed : {0, 424242}) {
         const int r = ttp_room_create("{}");
         ttp_net_init_pick(r, nullptr, 1, seed);
-        const auto demo = [&] { return parseOrNull(ttp_race_demo_live_json(r, "tidepool", nullptr), "demo skins"); };
-        const Value before = demo();
+        const auto preview = [&](const char* track) {
+          return parseOrNull(ttp_race_demo_live_json(r, track, nullptr), "demo cars");
+        };
+        const Value before = preview("tidepool");
         for (int i = 0; i < 40; i++) ttp_live_bag_draw(r);
-        check(!at(before, "field").arr.empty() && canonical_stringify(before) == canonical_stringify(demo()),
+        check(!at(before, "field").arr.empty() && canonical_stringify(before) == canonical_stringify(preview("tidepool")),
               "demo_live: a room's lobby cars keep their skins as the bag moves on");
+
+        // On this four-car grid peers 1 and 5 want the same slot. When 1
+        // leaves, 5 must stay put and the CPU must drive 1's last pick.
+        ttp_room_add_player(r, "1", R"({"name":"Ann","colorIndex":0,"carIndex":6,"skinIndex":2})");
+        ttp_room_add_player(r, "5", R"({"name":"Bo","colorIndex":1,"carIndex":4,"skinIndex":1})");
+        preview("tidepool");
+        ttp_room_set_field(r, "1", "colorIndex", "3");
+        ttp_room_set_field(r, "5", "colorIndex", "0");
+        const Value joined = preview("tidepool");
+        ttp_net_on_protocol_json(r, 0, "peer_left", R"({"index":1})", 0);
+        Value expected = at(joined, "field");
+        Value& car = expected.arr.at(0);
+        car.set("name", at(at(car, "persona"), "name"));
+        car.set("player", Value::Bool(false));
+        for (const char* track : {"tidepool", "helix"}) {
+          const Value left = preview(track);
+          check(canonical_stringify(at(left, "field")) == canonical_stringify(expected),
+                "demo_live: only the driver changes, even across a track change");
+          check(json::str_field(left, "sig") != json::str_field(joined, "sig"),
+                "demo_live: the shell sees the player marker disappear");
+        }
+        ttp_room_set_field(r, "5", "colorIndex", "3");
+        const Value painted = preview("helix");
+        const auto& cars = at(painted, "field").arr;
+        check(json::num_field(cars.at(1), "colorIndex") == 3 &&
+                  json::num_field(cars.at(0), "colorIndex") != 3 &&
+                  json::num_field(cars.at(0), "carIndex") == 6 &&
+                  json::num_field(cars.at(0), "skinIndex") == 2,
+              "demo_live: a player can take the freed colour without replacing the CPU's car");
+
+        // Start before a pending preview refresh, then leave mid-race.
+        // The final pick (including the original skin) wins over the older frame.
+        ttp_net_on_peer_message_json(r, 0, "5", R"({"type":"set_car","carIndex":2,"skinIndex":0})", 0, 0);
+        ttp_room_transition_to(r, "countdown");
+        ttp_room_transition_to(r, "playing");
+        ttp_net_on_protocol_json(r, 0, "peer_left", R"({"index":5})", 0);
+        ttp_room_transition_to(r, "lobby");
+        ttp_net_state_change_apply_json(r, "lobby", 0);
+        const Value finalCar = at(preview("tidepool"), "field").arr.at(1);
+        check(!json::truthy(finalCar, "player") && json::num_field(finalCar, "carIndex") == 2 &&
+                  json::num_field(finalCar, "skinIndex", -1) == 0 && json::num_field(finalCar, "colorIndex") == 3,
+              "demo_live: the last race pick survives even when the preview never drew it");
+        ttp_net_on_close_json(r, 1, 0, 0, 0);
+        check(canonical_stringify(preview("tidepool")) == canonical_stringify(before),
+              "demo_live: ending the party clears its picks on a reused room handle");
         ttp_room_dispose(r);
       }
     }

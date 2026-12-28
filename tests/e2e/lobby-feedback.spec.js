@@ -388,6 +388,94 @@ test('a colour picked on the phone paints the car on the TV and leaves everyone 
   await expect(bob.locator('#paintpick .swatch').nth(0)).toBeEnabled();   // Alice's old one is free
 });
 
+test('a guest who kept the default car can come back first without changing cars', async ({ page, browser }) => {
+  const room = await openDisplay(page);
+  const alice = await joinController(browser, room, 'Alice');
+  const bob = await joinController(browser, room, 'Bob');
+  const car = () => page.evaluate(() => {
+    const p = window.__lobbyDemo.field.find(c => c.player && c.name === 'Bob');
+    return p && [p.id, p.carIndex, p.skinIndex, p.colorIndex];
+  });
+  await expect.poll(car).toBeTruthy();
+  const before = await car();
+  await bob.click('#lobby-close');
+  await alice.click('#lobby-close');
+  await page.waitForFunction(() => window.__net.flow.size === 0);
+  await bob.click('#join-btn');
+  await expect.poll(car).toEqual(before);
+});
+
+test('leaving the lobby frees the seat and keeps the last car in the preview', async ({ page, browser }) => {
+  const room = await openDisplay(page);
+  const alice = await joinController(browser, room, 'Alice');
+  await alice.locator('#carpick .car-opt').nth(4).click();
+  await alice.locator('#paintpick .swatch').nth(5).click();
+  await alice.locator('#skinpick .swatch').nth(2).click();
+
+  const preview = () => page.evaluate(() => {
+    const car = window.__scene.cars.get('demo-0');
+    if (!car) return null;
+    const { carIndex, colorIndex, skinIndex, player, name } = car;
+    return { carIndex, colorIndex, skinIndex, player, name };
+  });
+  const pick = { carIndex: 4, colorIndex: 5, skinIndex: 2 };
+  await expect.poll(preview).toEqual({ ...pick, player: true, name: 'Alice' });
+  await alice.click('#lobby-close');
+  await expect(page.locator('#players .seat', { hasText: 'Alice' })).toHaveCount(0);
+  await expect.poll(preview).toEqual({ ...pick, player: false, name: expect.not.stringMatching(/Alice/) });
+});
+
+test('join and rejoin show the saved car in one step and deal Random only once', async ({ page, browser }) => {
+  const room = await openDisplay(page);
+  await page.waitForFunction(() => window.__lobbyDemo.active);
+  const slot = await page.evaluate(() => {
+    // Record intermediate swaps too. A check of the final car alone misses
+    // a default model flashing on screen and a second car being repainted.
+    const demo = window.__lobbyDemo;
+    window.__swaps = [];
+    const swap = demo.swapCar.bind(demo);
+    demo.swapCar = (id, car) => {
+      const { player, carIndex, colorIndex, skinIndex } = car;
+      window.__swaps.push({ id, player, carIndex, colorIndex, skinIndex });
+      swap(id, car);
+    };
+    return demo.field.find(p => p.colorIndex === 5).id;
+  });
+  const phone = await browser.newPage({ viewport: { width: 844, height: 390 } });
+  const requests = [];
+  phone.on('websocket', ws => ws.on('framesent', ({ payload }) => {
+    const type = JSON.parse(String(payload)).data?.type;
+    if (['set_car', 'set_paint', 'select_mode'].includes(type)) requests.push(type);
+  }));
+  await phone.addInitScript(() => {
+    localStorage.setItem('tinytrack_seen_help', '1');
+    localStorage.setItem('tinytrack_input', 'buttons');
+    localStorage.setItem('tinytrack_car', '4');
+    localStorage.setItem('tinytrack_skins', JSON.stringify({ 'vehicle-vintage': 2 }));
+    localStorage.setItem('tinytrack_paint', JSON.stringify({ colorIndex: 5 }));
+    localStorage.setItem('tinytrack_mode', JSON.stringify({ mode: 'random', randomRaces: 4 }));
+  });
+  await phone.goto(`/${room}`);
+  await phone.fill('#name-input', 'Alice');
+  const pick = { id: slot, carIndex: 4, colorIndex: 5, skinIndex: 2 };
+  for (let visit = 0; visit < 2; visit++) {
+    await phone.click('#join-btn');
+    await expect(phone.locator('#lobby')).toBeVisible();
+    // Let the newly dealt circuit finish loading before testing the
+    // in-place handoff. A track change itself installs a whole new field.
+    await page.waitForFunction(() => window.__net.mode === 'random' && window.__lobbyDemo.active &&
+      window.__lobbyDemo.track.id === window.__net.trackId && window.__scene.sceneBuilt());
+    await expect(page.locator('.seat', { hasText: 'Alice' }).locator('.car-model')).toHaveAttribute('data-art', /\|5\|2$/);
+    await phone.click('#lobby-close');
+    await expect(phone.locator('#name')).toBeVisible();
+    await page.waitForFunction(() => !window.__net.mode && !window.__net.flow.size);
+    expect(requests.splice(0)).toEqual(['select_mode']);
+    expect(await page.evaluate(() => window.__swaps.splice(0))).toEqual([
+      { ...pick, player: true }, { ...pick, player: false }
+    ]);
+  }
+});
+
 test('a saved skin the phone cannot read is its own livery, not asked for on every push', async ({ page, browser }) => {
   const room = await openDisplay(page);
   const context = await browser.newContext({ viewport: { width: 844, height: 390 } });

@@ -137,13 +137,14 @@ TTP_ABI const char* ttp_race_effect_ops_json(void);
 /* ---- the lobby attract demo ---------------------------------------------- */
 
 /* The lobby attract grid, off the live room: the seated players plus CPU
- * racers topping the field up, each player in the slot their SEAT gives them
- * whatever they pick, with ids by grid slot ("demo-<slot>") and persona by slot
- * so they spread across the whole field. The CPU cars wear a random skin each,
- * dealt once per room off its bag seed (the default seed in a bagless room);
- * `player` marking the seated players' cars — plus the cheap signature of what
- * that grid renders (track + each car's id/livery/model/skin/player), so a refresh
- * can compare and skip a no-op rebuild. A rename alone will not re-grid. The
+ * racers topping the field up. A player takes over their colour's car where
+ * possible and stays in that slot, with ids ("demo-<slot>") and persona by slot
+ * so they spread across the whole field. A CPU starts in a random skin
+ * dealt off the room's bag seed (the default seed in a bagless room). When a player
+ * leaves, the CPU keeps that slot's last model, skin and available colour.
+ * `player` marks the seated players' cars. The signature covers the track and
+ * each car's id/livery/model/skin/player so a refresh can skip a no-op rebuild.
+ * A rename alone will not re-grid. The
  * ids survive a join or a leave on a full grid, so the shell re-dresses the
  * running demo (`player` rides its roster) rather than restarting it.
  * `skill` is the bot skill a real race on this track hands its CPU fill (its

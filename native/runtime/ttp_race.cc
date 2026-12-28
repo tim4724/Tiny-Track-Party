@@ -58,10 +58,6 @@ bool g_autopilotPlayers = false;
 // Per room, the seed of the race that STARTED the current series. The CPU
 // fill keeps its cars, personas and skins across the cup (FieldWorld::fieldSeed).
 std::map<int, double> g_fieldSeed;
-// Per room, what its attract field's skins are dealt from: the shuffle bag's
-// seed as the lobby first found it. Kept, because the bag's moves on with the
-// draws and the cars on screen must not change skins with it.
-std::map<int, double> g_demoSeed;
 
 // ---- scratch buffers ---------------------------------------------------------
 // One per string-returning export rather than one shared: a shell reads the
@@ -707,17 +703,25 @@ const char* ttp_race_effect_ops_json(void) {
 
 // ---- the lobby attract demo --------------------------------------------------
 
+static void refreshDemoCars(int roomHandle, race::DemoGrid& demo, const char* botCapJson) {
+  race::FieldWorld world = worldWithCap(botCapJson);
+  // Hold the original deal even as the shuffle bag moves on.
+  if (!demo.seed.has) demo.seed = numOf(ttp_room_bag_value(roomHandle).find("seed"));
+  if (demo.seed.has) world.demoSeed = demo.seed.v;
+  demo.field = race::buildDemoField(humansOfEntries(ttp_live_lobby_players(roomHandle)), world, demo.field);
+}
+
+void ttp_live_remember_demo_cars(int roomHandle) {
+  if (auto* demo = ttp_room_demo(roomHandle)) refreshDemoCars(roomHandle, *demo, nullptr);
+}
+
 const char* ttp_race_demo_live_json(int roomHandle, const char* trackId,
                                     const char* botCapJson) {
-  race::FieldWorld world = worldWithCap(botCapJson);
-  if (!g_demoSeed.count(roomHandle)) {
-    const auto seed = numOf(ttp_room_bag_value(roomHandle).find("seed"));
-    if (seed.has) g_demoSeed[roomHandle] = seed.v;
-  }
-  const auto dealt = g_demoSeed.find(roomHandle);
-  if (dealt != g_demoSeed.end()) world.demoSeed = dealt->second;
-  const std::vector<race::DemoEntry> field = race::buildDemoField(
-      humansOfEntries(ttp_live_roster_players(roomHandle, false)), world);
+  race::DemoGrid scratch;
+  auto* demo = ttp_room_demo(roomHandle);
+  if (!demo) demo = &scratch;
+  refreshDemoCars(roomHandle, *demo, botCapJson);
+  const auto& field = demo->field;
   Value v = Value::Obj();
   v.set("field", arrOf(field, demoVal));
   v.set("sig", Value::Str(race::demoSig(field, trackId ? trackId : "")));
@@ -1121,6 +1125,18 @@ const char* ttp_race_forfeit_live_json(int sessionHandle, const char* peerIdJson
 }
 
 Value ttp_live_rekey(int sessionHandle, int roomHandle, const ScalarId& from, const ScalarId& to) {
+  // Follow the seat through both halves of a room move. The new relay
+  // can give the same numbers to different drivers before the next lobby.
+  if (auto* demo = ttp_room_demo(roomHandle); demo && from != to) {
+    for (auto& car : demo->field) {
+      if (!car.player) continue;
+      if (car.peerIndex == from) car.peerIndex = to;
+      else if (car.peerIndex == to) {
+        car.peerIndex = ScalarId::None();
+        car.player = false;
+      }
+    }
+  }
   const bool rekeyed = ttp_session_rekey(sessionHandle, from, to);
   const bool hasSeries = ttp_gp_series(ttp_room_series(roomHandle)) != nullptr;
   Value fx = Value::Arr();

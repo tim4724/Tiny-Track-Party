@@ -27,6 +27,59 @@ async function snapshot(page, { paused = false, host = 1, ready = false, otherNa
   }, { paused, host, ready, otherName });
 }
 
+test('older lobby replies never replay taps or replace the latest car and paint', async ({ page }) => {
+  await phone(page);
+  const result = await page.evaluate(() => {
+    const net = window.__net;
+    const sent = [];
+    net.send = (type, data) => sent.push([type, data.carIndex ?? data.colorIndex ?? data.mode]);
+    localStorage.setItem('tinytrack_mode', JSON.stringify({ mode: 'random', randomRaces: 4 }));
+    net.onJoined(1);
+    net.onMessage({
+      type: window.MSG.CHOOSER, colors: window.CAR_COLORS, skins: window.CAR_SKINS,
+      cars: window.CAR_MODELS.map((id, i) => ({ id, name: window.CAR_NAMES[i], stats: window.CAR_STATS[i] })),
+      tracks: [{ id: 'tidepool', cup: 'beach' }]
+    });
+    const reply = (carIndex, colorIndex) => net.onMessage({
+      type: window.MSG.LOBBY_UPDATE, roomState: 'lobby', hostPeerIndex: 1,
+      players: [{ peerIndex: 1, carIndex, colorIndex, skinIndex: 0 }]
+    });
+    reply(0, 0);
+    const cars = document.querySelectorAll('#carpick .car-opt');
+    cars[3].click();
+    cars[2].click();
+    cars[3].click();
+    for (const i of [4, 5, 4]) document.querySelectorAll('#paintpick .swatch')[i].click();
+    const selected = () => ['#carpick .car-opt', '#paintpick .swatch'].map(selector =>
+      [...document.querySelectorAll(selector)].findIndex(el => el.getAttribute('aria-current') === 'true'));
+    const seen = [[3, 0], [2, 0], [3, 0], [3, 4], [3, 5], [3, 4]].map(([car, color]) => {
+      reply(car, color);
+      return selected();
+    });
+    return { sent, seen };
+  });
+  expect(result.sent).toEqual([['select_mode', 'random'],
+    ['set_car', 3], ['set_car', 2], ['set_car', 3], ['set_paint', 4], ['set_paint', 5], ['set_paint', 4]]);
+  for (const selected of result.seen) expect(selected).toEqual([3, 4]);
+});
+
+test('a cold join resolves saved skins by the model in the display catalogue', async ({ page }) => {
+  await page.addInitScript(() => {
+    localStorage.setItem('tinytrack_car', '0');
+    localStorage.setItem('tinytrack_skins', JSON.stringify({ 'vehicle-gt': 2, 'vehicle-lemans': 1 }));
+  });
+  await phone(page);
+  await page.evaluate(() => {
+    window.__net.onJoined(1);
+    window.__net.onMessage({
+      type: window.MSG.CHOOSER, colors: window.CAR_COLORS, skins: [window.CAR_SKINS[1]],
+      cars: [{ id: 'vehicle-lemans', name: 'Bolt', stats: window.CAR_STATS[1] }]
+    });
+  });
+  await snapshot(page);
+  await expect(page.locator('#skinpick .swatch[aria-current]')).toHaveAttribute('aria-label', 'Slash skin');
+});
+
 test('the turntable stops behind the race and resumes on return to the car picker', async ({ page }) => {
   const start = Date.now();
   await page.clock.install({ time: start });

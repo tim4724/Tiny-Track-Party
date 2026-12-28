@@ -20,6 +20,15 @@ test('host can still start after the display crash-recovers (lobby track desync 
   await expect(page.locator('#players')).toContainText('Alice');
   await expect(page.locator('#players')).toContainText('Bob');
 
+  // Swap the two default colours. On recovery each phone's preferred
+  // colour will be temporarily assigned to the other phone's placeholder.
+  const colours = () => page.evaluate(() => window.__net.flow.list()
+    .map(p => [p.name, p.colorIndex]).sort());
+  await alice.locator('#paintpick .swatch').nth(2).click();
+  await bob.locator('#paintpick .swatch').nth(0).click();
+  await alice.locator('#paintpick .swatch').nth(1).click();
+  await expect.poll(colours).toEqual([['Alice', 1], ['Bob', 0]]);
+
   // Host auto-picks a track; the display adopts it for the 3D preview.
   await page.waitForFunction(hasTrack, null, { timeout: 10000 });
 
@@ -32,6 +41,7 @@ test('host can still start after the display crash-recovers (lobby track desync 
   await page.evaluate(() => window.__sceneReady); // GLBs back in (startRace gates on sceneReady)
   await expect(page.locator('#players')).toContainText('Alice'); // roster re-synced
   await expect(page.locator('#players')).toContainText('Bob');
+  await expect.poll(colours).toEqual([['Alice', 1], ['Bob', 0]]);
 
   // The reloaded display starts with no track; the host must re-assert its pick —
   // the full MODE (cup/random/track), not just a track id, so the repair restores

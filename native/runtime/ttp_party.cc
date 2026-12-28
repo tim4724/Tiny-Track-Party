@@ -30,6 +30,7 @@
 // each seat's inRace flag are decisions over it. Read through the internal seam,
 // never through a serialized snapshot.
 #include "ttp/game.h"
+#include "ttp/race_flow.h"
 #include "ttp_room.h"
 #include "ttp_session.h"
 
@@ -52,6 +53,7 @@ struct RoomHandle {
   // the whole catalogue before any repeat" lives here now, so no shell owns a
   // draw protocol. Empty object until seeded.
   Value bag = Value::Obj();
+  rt::race::DemoGrid demo;
   // The live cup series: a ttp_gp_create handle the RACE walks own (create on
   // launch, advance/apply/rekey mid-cup, dispose on the way out). 0 = single
   // race. Shells read ttp_race_series_state_json; no shell holds the handle.
@@ -274,6 +276,15 @@ Value ttp_room_bag_value(int roomHandle) {
 void ttp_room_store_bag(int roomHandle, Value bag) {
   RoomHandle* rh = room(roomHandle);
   if (rh) rh->bag = std::move(bag);
+}
+
+rt::race::DemoGrid* ttp_room_demo(int roomHandle) {
+  RoomHandle* rh = room(roomHandle);
+  return rh ? &rh->demo : nullptr;
+}
+
+void ttp_room_clear_demo(int roomHandle) {
+  if (auto* demo = ttp_room_demo(roomHandle)) demo->field.clear();
 }
 
 int ttp_room_series(int roomHandle) {

@@ -11,6 +11,10 @@ test('a race outlives its room, and every phone finds its own car in the next on
     const oldRoom = await openDisplay(page);
     const alice = await joinController(browser, oldRoom, 'Alice');
     const bob = await joinController(browser, oldRoom, 'Bob');
+    await page.waitForFunction(() => window.__lobbyDemo.field.filter(p => p.player).length === 2);
+    const preview = () => page.evaluate(() => window.__lobbyDemo.active &&
+      window.__lobbyDemo.field.map(p => [p.id, p.carIndex, p.skinIndex, p.colorIndex, p.player]));
+    const grid = await preview();
     await startRace(alice, [bob]);
     await waitForRacing(page);
     const seats = () => page.evaluate(() => window.__net.flow.list()
@@ -56,6 +60,13 @@ test('a race outlives its room, and every phone finds its own car in the next on
     await fresh.waitForSelector(visible('#game'), { timeout: 15000 });
     await expect(page.locator('.cell-reconnect')).toHaveCount(0);
     expect(await seats()).toEqual([a, { ...b, name: 'Bobby' }]);
+
+    // Both relay indices changed hands, but neither preview car should.
+    const host = await page.evaluate(() => window.__net.flow.host);
+    const controller = host === await bob.evaluate(() => window.__net.peerIndex) ? bob : fresh;
+    await controller.evaluate(() => window.__net.send(window.MSG.RETURN_TO_LOBBY));
+    await page.waitForFunction(() => window.__net.roomState === 'lobby');
+    await expect.poll(preview).toEqual(grid);
   });
 
 test('a cup whose room is lost between two races goes on in the next one',

@@ -89,6 +89,7 @@ export class ControllerNet extends GameNet {
     super();
     this.onMessage = opts.onMessage || (() => {});
     this.onJoined = opts.onJoined || (() => {});
+    this.joinLook = opts.joinLook;
     this.onStatus = opts.onStatus || (() => {}); // (state, info)
     this.onRtt = opts.onRtt || (() => {});       // (halfMs, viaFastlane); halfMs < 0 = no signal
     // The direct link's life, for raceStats.js: ('none') no WebRTC here, ('open'),
@@ -381,7 +382,8 @@ export class ControllerNet extends GameNet {
     // The relay can accept a join while the display is away. Repeat the
     // zero baseline until the display answers or an action changes it.
     this.party.sendTo(0, { type: MSG.HELLO, name: this.playerName, rejoinToken: this.rejoinToken,
-                           lastSeat: this.lastSeat, chooserRev: this.chooserRev, resetActions: this._freshControls });
+                           lastSeat: this.lastSeat, chooserRev: this.chooserRev, resetActions: this._freshControls,
+                           look: this.joinLook?.() });
   }
 
   // A snapshot names the chooser revision it was composed against, and one this
@@ -392,6 +394,13 @@ export class ControllerNet extends GameNet {
   // no revision and carries the content in every snapshot, so it passes straight
   // through.
   _onSnapshot(data) {
+    // The relay can replay a provisional seat before the display hears us.
+    // Wait for the confirmed look. A held snapshot also retries HELLO on
+    // the ping tick if the display reloaded with the same chooser revision.
+    if (data.players?.some(p => p.peerIndex === this.peerIndex && p.awaitingHello)) {
+      this._heldSnapshot = data;
+      return;
+    }
     if (!('chooserRev' in data) || data.chooserRev === this.chooserRev) {
       this._chooserAsked = false;
       this._heldSnapshot = null;

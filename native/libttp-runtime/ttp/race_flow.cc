@@ -321,31 +321,47 @@ std::vector<Human> benchPlayers(int n, const FieldWorld& w) {
   return out;
 }
 
-std::vector<DemoEntry> buildDemoField(const std::vector<Human>& humans, const FieldWorld& w) {
+std::vector<DemoEntry> buildDemoField(const std::vector<Human>& humans, const FieldWorld& w,
+                                      const std::vector<DemoEntry>& previous) {
   const size_t cpus = cpuSeats(humans, w).size();   // the race's own fill rule
   const size_t slots = std::max(static_cast<size_t>(std::max(w.fieldSize, 0)), humans.size() + cpus);
   std::vector<const Human*> seated(slots, nullptr);
+  std::vector<const DemoEntry*> last(slots, nullptr);
+  for (const DemoEntry& car : previous) {
+    if (car.slot >= slots) continue;
+    last[car.slot] = &car;
+    // Wrapped seat numbers can collide. A departure must not move the
+    // remaining driver back into the departing driver's car.
+    if (car.player) {
+      for (const Human& h : humans) if (h.peerIndex == car.peerIndex) seated[car.slot] = &h;
+    }
+  }
   std::vector<int> used;
   for (const Human& h : humans) {
-    // Phones are numbered from 1 (0 is the display). A number past the grid
-    // wraps, and a taken slot passes to the next free one.
-    size_t at = 0;
-    if (h.peerIndex.kind == Id::NUM && h.peerIndex.num >= 1) {
-      at = static_cast<size_t>(std::fmod(h.peerIndex.num - 1, static_cast<double>(slots)));
-    }
-    while (seated[at]) at = (at + 1) % slots;
-    seated[at] = &h;
     used.push_back(h.colorIndex);
+    if (std::find(seated.begin(), seated.end(), &h) != seated.end()) continue;
+    // On entry take over the car already wearing this colour. Choosing
+    // another slot would also repaint a bystander. After entry the seat
+    // above stays put, even when its driver picks a different colour.
+    size_t at = 0;
+    while (at < slots && (seated[at] || !last[at] || last[at]->colorIndex != h.colorIndex)) ++at;
+    if (at == slots) {
+      // No previous car in that colour (first build or capped grid).
+      at = h.peerIndex.kind == Id::NUM && h.peerIndex.num >= 1
+          ? static_cast<size_t>(std::fmod(h.peerIndex.num - 1, static_cast<double>(slots))) : 0;
+      while (seated[at]) at = (at + 1) % slots;
+    }
+    seated[at] = &h;
   }
-  // Every CPU slot whose own livery is free wears it, before any of the others
-  // looks for a spare one.
+  // Keep each CPU's last colour wherever possible before dealing spares.
+  // That includes a player's colour the instant they leave.
   std::vector<int> cpuColor(slots, -1);
   size_t left = cpus;
   for (size_t i = 0; i < slots && left; i++) {
     if (seated[i]) continue;
     left--;
-    const int own = static_cast<int>(i);
-    const bool free = own < w.colorCount && std::find(used.begin(), used.end(), own) == used.end();
+    const int own = last[i] ? last[i]->colorIndex : static_cast<int>(i);
+    const bool free = own >= 0 && own < w.colorCount && std::find(used.begin(), used.end(), own) == used.end();
     cpuColor[i] = free ? own : w.colorCount;   // colorCount: still to be dealt
     if (free) used.push_back(own);
   }
@@ -356,6 +372,7 @@ std::vector<DemoEntry> buildDemoField(const std::vector<Human>& humans, const Fi
     // Drawn for every slot, so who is seated never changes another car's skin.
     const int skin = randomSkin(rng);
     DemoEntry e;
+    e.slot = i;
     if (const Human* h = seated[i]) {
       // A player who never picked drives the car their LIVERY maps to.
       e.carIndex = h->carIndex.has ? h->carIndex : OptNum::Of(h->colorIndex);
@@ -363,14 +380,20 @@ std::vector<DemoEntry> buildDemoField(const std::vector<Human>& humans, const Fi
       e.colorIndex = h->colorIndex;
       e.skinIndex = h->skinIndex;
       e.player = true;
+      e.peerIndex = h->peerIndex;
     } else if (cpuColor[i] >= 0) {
       e.colorIndex = cpuColor[i];
       if (e.colorIndex == w.colorCount) {
         e.colorIndex = lowestFreeSlot(used, w.colorCount);
         used.push_back(e.colorIndex);
       }
-      e.carIndex = OptNum::Of(w.carCount > 0 ? static_cast<int>(i) % w.carCount : 0);
-      e.skinIndex = skin;
+      if (last[i]) {
+        e.carIndex = last[i]->carIndex;
+        e.skinIndex = last[i]->skinIndex;
+      } else {
+        e.carIndex = OptNum::Of(w.carCount > 0 ? static_cast<int>(i) % w.carCount : 0);
+        e.skinIndex = skin;
+      }
     } else {
       continue;   // a bot cap left this slot empty
     }

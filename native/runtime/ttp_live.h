@@ -38,6 +38,10 @@ bool ttp_live_humans_all_done(int sessionHandle, int roomHandle);
 std::vector<ttp::rt::ui::RosterEntry> ttp_live_roster_players(int roomHandle,
                                                               bool connectedOnly);
 
+// The seat cards and preview show the same drivers. A new seat awaiting
+// its greeting still counts for capacity and the start gate above.
+std::vector<ttp::rt::ui::RosterEntry> ttp_live_lobby_players(int roomHandle);
+
 // COMPOSE the standings board off the live handles and RETAIN it behind the
 // room (ttp_room_store_board) — the only write path onto that slot other than
 // the in-place patches. `resultsRowsOrNull` is the end-of-race walk's own
@@ -83,5 +87,9 @@ std::vector<std::string> ttp_live_peek_walk(int roomHandle);
 // random or a tour is race 1 plus the peeks Start would draw (capped the
 // same way); endless is race 1 plus one peek_walk. Does not draw.
 std::vector<std::string> ttp_live_preview_order(int roomHandle);
+
+// Capture the final picks before freeing seats. A track change can delay
+// the preview, and a player can join a cup between races without seeing it.
+void ttp_live_remember_demo_cars(int roomHandle);
 
 #endif  // TTP_LIVE_H

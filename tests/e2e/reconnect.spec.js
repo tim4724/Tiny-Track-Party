@@ -148,6 +148,12 @@ test('a mid-race drop holds the seat, the car and its cell — the lobby return 
     const roomCode = await openDisplay(page);
     const alice = await joinController(browser, roomCode, 'Alice'); // host, peerIndex 1
     const bob = await joinController(browser, roomCode, 'Bob');     // peerIndex 2
+    await bob.locator('#carpick .car-opt').nth(6).click();
+    const preview = () => page.evaluate(() => {
+      const car = window.__scene.cars.get('demo-1');
+      return car && { carIndex: car.carIndex, player: car.player };
+    });
+    await expect.poll(preview).toEqual({ carIndex: 6, player: true });
     await startRace(alice, [bob]);
     await waitForRacing(page);
 
@@ -174,6 +180,7 @@ test('a mid-race drop holds the seat, the car and its cell — the lobby return 
     await page.waitForFunction(() => window.__net.roomState === 'lobby', null, { timeout: 15000 });
     expect(await page.evaluate(() => window.__net.flow.has(2))).toBe(false);
     await expect(page.locator('.cell-reconnect')).toHaveCount(0);
+    await expect.poll(preview).toEqual({ carIndex: 6, player: false });
   });
 
 test('a dropped racer keeps the car and the cell through the flag to the results board',

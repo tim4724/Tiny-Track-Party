@@ -236,8 +236,10 @@ export const CPP_MUTATIONS = [
     kind: 'store a roster change without publishing it',
     file: 'native/runtime/ttp_net.cc',
     find: '        flow->setField(from, "ready", Value::Bool(want));\n'
+      + '        flow->setField(from, "helloDue", Value());\n'
       + '        pushOp(effects, "announce");',
-    replace: '        flow->setField(from, "ready", Value::Bool(want));',
+    replace: '        flow->setField(from, "ready", Value::Bool(want));\n'
+      + '        flow->setField(from, "helloDue", Value());',
     expect: 'the LOBBY_UPDATE the display AUTHORS survives the round trip',
   },
   {
@@ -315,6 +317,14 @@ export const CPP_MUTATIONS = [
 // has to go red when it lands. Red here means the claim is true.
 // ---------------------------------------------------------------------------
 export const JS_MUTATIONS = [
+  {
+    name: 'controller/hello-loses-look',
+    kind: 'omit the saved car from the first greeting',
+    file: 'public/controller/Net.js',
+    find: 'look: this.joinLook?.()',
+    replace: 'look: undefined',
+    expect: 'a saved look applies to the first confirmed seat',
+  },
   {
     // The chooser catalogue is the shell's to plug in, and it is handed over ONCE
     // at construction. Never plugging it in leaves every phone's car picker empty

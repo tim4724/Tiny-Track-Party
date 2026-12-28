@@ -478,7 +478,10 @@ void expireSeatWalk(RoomFlow* flow, const PeerId& id, Value& effects) {
 
 // The room is gone, so every seat goes with it: nobody carries a seat into the
 // fresh room, and the playerleave each one emits forfeits its car.
-void expireEverySeatWalk(RoomFlow* flow, Value& effects) {
+void expireEverySeatWalk(int roomHandle, RoomFlow* flow, Value& effects) {
+  // A fresh relay room can reuse this handle. Only a party ending clears
+  // the preview cars, so the last phone can leave without resetting them.
+  ttp_room_clear_demo(roomHandle);
   std::vector<PeerId> ids;
   for (const Value& p : flow->listValue().arr) ids.push_back(peerIdOf(p.find("peerIndex")));
   for (const PeerId& id : ids) expireSeatWalk(flow, id, effects);
@@ -517,13 +520,58 @@ void addPeerWalk(RoomFlow* flow, const PeerId& id, double nowMs, Value& effects)
     fields.emplace_back("carIndex", Value::Num(plan.seat.carIndex));
     fields.emplace_back("skinIndex", Value::Num(0));
     fields.emplace_back("ready", Value::Bool(plan.seat.ready));
+    // Reserve capacity and block Start immediately. The name and car arrive
+    // together in HELLO, so the preview need never show the placeholder.
+    if (flow->state() == RoomFlow::State::LOBBY)
+      fields.emplace_back("helloDue", Value::Num(nowMs + protocol::LIVENESS_PING_INTERVAL_MS));
     flow->addPlayer(id, fields);  // emits rosterchange -> the shell announces
   }
-  // The clock is threaded, not spent — seenWalk lifts and stamps nothing. It
-  // stays because dropping it here makes ttp_net_on_protocol_json's own nowMs
-  // unused (these two calls are its only readers), which trades one ignored
-  // parameter for three unnamed ABI ones. Not worth the churn; see seenWalk.
   if (plan.stamp) seenWalk(flow, id, nowMs, effects);
+}
+
+// A new lobby seat can offer both parts of its saved look in its first
+// HELLO. Use the same guards as a tap, including the other players' colours.
+bool pickCar(RoomFlow* flow, const PeerId& id, const Value& msg, bool inRace) {
+  const Player* p = flow->get(id);
+  if (!p) return false;
+  const bool ready = json::truthy(fieldOf(p, "ready"));
+  const auto state = ns::room_state_of(flow->stateName());
+  const Value* car = mfind(msg, "carIndex");
+  if (!ns::set_car_decision(ready, state, inRace, car, protocol::CAR_MODELS.size())) return false;
+  const Value* skin = mfind(msg, "skinIndex");
+  const auto& skins = protocol::CAR_SKINS[static_cast<size_t>(car->num)];
+  const bool known = ns::set_car_decision(ready, state, inRace, skin, skins.size());
+  flow->setField(id, "carIndex", *car);
+  flow->setField(id, "skinIndex", known ? *skin : Value::Num(0));
+  return true;
+}
+
+bool pickColor(RoomFlow* flow, const PeerId& id, const Value& msg, bool inRace) {
+  const Player* p = flow->get(id);
+  if (!p) return false;
+  const Value* color = mfind(msg, "colorIndex");
+  if (!color) return false;
+  const bool ready = json::truthy(fieldOf(p, "ready"));
+  const auto state = ns::room_state_of(flow->stateName());
+  const Value* previous = fieldOf(p, "colorIndex");
+  PeerId placeholder;
+  std::vector<double> taken;
+  for (const Value& o : flow->listValue().arr) {
+    const PeerId owner = peerIdOf(o.find("peerIndex"));
+    if (owner == id) continue;
+    // On a display reload every phone gets a temporary colour before
+    // greeting us. Let the confirmed pick win even if two colours crossed.
+    if (state == ns::RoomState::LOBBY && o.has("helloDue") && previous &&
+        strictEquals(*color, orUndef(o.find("colorIndex")))) {
+      placeholder = owner;
+    } else {
+      taken.push_back(json::num_field(o, "colorIndex"));
+    }
+  }
+  if (!ns::set_color_decision(ready, state, inRace, color, protocol::CAR_COLORS.size(), taken)) return false;
+  if (!placeholder.isNull()) flow->setField(placeholder, "colorIndex", *previous);
+  flow->setField(id, "colorIndex", *color);
+  return true;
 }
 
 // A roster event can immediately publish the room or end an abandoned race.
@@ -1047,6 +1095,7 @@ const char* ttp_net_on_protocol_json(int roomHandle, int sessionHandle, const ch
     const ns::ResyncPlan plan = ns::resync_plan(rosterIds, relayPeers);
     const bool free = ns::presence_action(ns::room_state_of(flow->stateName())) ==
                       ns::PresenceAction::FREE;
+    if (free && !plan.expire.empty()) ttp_live_remember_demo_cars(roomHandle);
     for (double id : plan.expire) {
       if (free) expireSeatWalk(flow, PeerId::Num(id), effects);
       else dropSeatWalk(flow, PeerId::Num(id), effects);
@@ -1074,6 +1123,7 @@ const char* ttp_net_on_protocol_json(int roomHandle, int sessionHandle, const ch
       // car running, and offer a reconnect QR for that exact seat.
       if (ns::presence_action(ns::room_state_of(flow->stateName())) ==
           ns::PresenceAction::FREE) {
+        ttp_live_remember_demo_cars(roomHandle);
         flow->removePlayer(id);
         clearLobbyPickIfEmpty(roomHandle, flow, true, effects);
       } else {
@@ -1097,7 +1147,7 @@ const char* ttp_net_on_protocol_json(int roomHandle, int sessionHandle, const ch
       st.roomCode.clear();
       st.instance.clear();
       st.region.clear();
-      if (!keep) expireEverySeatWalk(flow, effects);
+      if (!keep) expireEverySeatWalk(roomHandle, flow, effects);
       Value fresh = effectOp("connect-fresh");
       if (keep) fresh.set("keep", Value::Bool(true));
       effects.push(std::move(fresh));
@@ -1148,7 +1198,7 @@ const char* ttp_net_on_close_json(int roomHandle, int roomClosed, int replaced, 
     // fresh room (close_room sends no peer_lefts, so without this the old
     // roster would haunt the new lobby). Cleared here, not on 'created', so a
     // plain reconnect's regathered roster stays intact.
-    expireEverySeatWalk(flow, effects);
+    expireEverySeatWalk(roomHandle, flow, effects);
     pushOp(effects, "connect-fresh");
   }
   return answer(g_bufClose, std::move(effects));
@@ -1215,7 +1265,8 @@ const char* ttp_net_on_peer_message_json(int roomHandle, int sessionHandle,
   if (isSignal) return answer(g_bufPeerMsg, std::move(effects));
 
   const ns::RoomState roomState = ns::room_state_of(flow->stateName());
-  switch (ns::message_action(type)) {
+  const auto action = ns::message_action(type);
+  switch (action) {
     case ns::MessageAction::HELLO: {
       // A cross-device rejoin claims its dropped seat first, so the snapshot
       // published below reflects the restored identity (livery/car/host) — not
@@ -1238,6 +1289,14 @@ const char* ttp_net_on_peer_message_json(int roomHandle, int sessionHandle,
       const bool seated = flow->has(from);
       if (!seated) addPeerWalk(flow, from, nowMs, effects);
       const ttp::Player* p = flow->get(from);
+      if (p && json::truthy(fieldOf(p, "helloDue"))) {
+        flow->setField(from, "helloDue", Value());
+        const Value* look = mfind(msg, "look");
+        if (look && roomState == ns::RoomState::LOBBY && claimedOld.isNull()) {
+          pickCar(flow, from, *look, false);
+          pickColor(flow, from, *look, false);
+        }
+      }
       const Value* nameV = mfind(msg, "name");
       if (p && json::truthy(nameV)) {
         const std::string name = ns::clean_name_json(canonical_stringify(*nameV));
@@ -1308,40 +1367,13 @@ const char* ttp_net_on_peer_message_json(int roomHandle, int sessionHandle,
       pushOp(effects, "announce");
       break;
     }
-    case ns::MessageAction::SET_CAR: {
-      // Lobby car-model pick. Whether it is allowed — a ready seat's pick is
-      // locked, a racer's is locked until the lobby, a late joiner may pick
-      // mid-race, and the index must be an integer in range — is
-      // set_car_decision's, off untrusted phone input.
-      const ttp::Player* p = flow->get(from);
-      if (!p) break;
-      Game* g = ttp_session_engine(sessionHandle);
-      const Value* carIndex = mfind(msg, "carIndex");
-      const bool ready = json::truthy(fieldOf(p, "ready")), inRace = g && g->hasCar(from);
-      if (ns::set_car_decision(ready, roomState, inRace, carIndex,
-                               static_cast<double>(protocol::CAR_MODELS.size()))) {
-        // The skin is one of that car's own, so it is judged with the car.
-        const Value* skin = mfind(msg, "skinIndex");
-        const auto& skins = protocol::CAR_SKINS[static_cast<size_t>(carIndex->num)];
-        const bool known = ns::set_car_decision(ready, roomState, inRace, skin, static_cast<double>(skins.size()));
-        flow->setField(from, "carIndex", *carIndex);
-        flow->setField(from, "skinIndex", known ? *skin : Value::Num(0));
-        pushOp(effects, "announce");
-      }
-      break;
-    }
+    case ns::MessageAction::SET_CAR:
     case ns::MessageAction::SET_PAINT: {
-      const ttp::Player* p = flow->get(from);
-      if (!p) break;
-      Game* g = ttp_session_engine(sessionHandle);
-      const bool ready = json::truthy(fieldOf(p, "ready")), inRace = g && g->hasCar(from);
-      std::vector<double> taken;
-      for (const Value& o : flow->listValue().arr)
-        if (peerIdOf(o.find("peerIndex")) != from) taken.push_back(json::num_field(o, "colorIndex"));
-      const Value* color = mfind(msg, "colorIndex");
-      if (ns::set_color_decision(ready, roomState, inRace, color,
-                                 static_cast<double>(protocol::CAR_COLORS.size()), taken)) {
-        flow->setField(from, "colorIndex", *color);
+      const Game* game = ttp_session_engine(sessionHandle);
+      const bool inRace = game && game->hasCar(from);
+      if (action == ns::MessageAction::SET_CAR ? pickCar(flow, from, msg, inRace)
+                                                : pickColor(flow, from, msg, inRace)) {
+        flow->setField(from, "helloDue", Value());
         pushOp(effects, "announce");
       }
       break;
@@ -1356,6 +1388,7 @@ const char* ttp_net_on_peer_message_json(int roomHandle, int sessionHandle,
       if (ns::set_ready_decision(from == flow->host(), roomState, want,
                                  json::truthy(fieldOf(p, "ready")))) {
         flow->setField(from, "ready", Value::Bool(want));
+        flow->setField(from, "helloDue", Value());
         pushOp(effects, "announce");
       }
       break;
@@ -1491,6 +1524,18 @@ const char* ttp_net_liveness_json(int roomHandle, int sessionHandle, double nowM
     pushOp(effects, "publish");
   }
   if (!tick.sweep) return answer(g_bufLiveness, std::move(effects));
+  // A phone can miss the greeting when the display reconnects. A seat
+  // that blocks Start must still become visible if no HELLO follows.
+  if (flow->state() == RoomFlow::State::LOBBY) {
+    bool revealed = false;
+    for (const Value& p : flow->listValue().arr) {
+      const Value* due = p.find("helloDue");
+      if (!due || nowMs < due->num) continue;
+      flow->setField(peerIdOf(p.find("peerIndex")), "helloDue", Value());
+      revealed = true;
+    }
+    if (revealed) pushOp(effects, "announce");
+  }
   // NO per-controller silence check: presence is the relay's answer, so a seat
   // is dropped by peer_left and by nothing else (see protocol.js LIVENESS for
   // why the display's own 3 s window was given up, and what it cost).
@@ -1568,6 +1613,7 @@ const char* ttp_net_state_change_apply_json(int roomHandle, const char* to, doub
       const PeerId id = peerIdOf(p.find("peerIndex"));
       if (flow->isDisconnected(id)) ids.push_back(id);
     }
+    if (!ids.empty()) ttp_live_remember_demo_cars(roomHandle);
     for (const PeerId& id : ids) expireSeatWalk(flow, id, effects);
     netStateOf(roomHandle).rejoinUntil = 0;
     clearLobbyPickIfEmpty(roomHandle, flow, true, effects);

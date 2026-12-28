@@ -96,6 +96,7 @@ Value roster_rows(const Value& roster, const Value& inRace) {
     copyKey(row, p, "colorIndex");
     copyKey(row, p, "carIndex");
     copyKey(row, p, "skinIndex");
+    if (p.has("helloDue")) row.set("awaitingHello", Value::Bool(true));
     copyKey(row, p, "connected");
     row.set("ready", Value::Bool(truthy(p.find("ready"))));
     const Value* flag = (inRace.type == Value::ARR && i < inRace.arr.size())

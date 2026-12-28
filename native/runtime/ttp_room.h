@@ -28,6 +28,7 @@
 namespace ttp {
 struct Value;
 class RoomFlow;
+namespace rt::race { struct DemoGrid; }
 }
 
 // syncActiveOrder against the LIVE RACE: every seat holding a car, plus every
@@ -101,6 +102,10 @@ void ttp_room_store_pick(int roomHandle, ttp::Value pick);
 // of it. See RoomHandle in ttp_party.cc.
 ttp::Value ttp_room_bag_value(int roomHandle);
 void ttp_room_store_bag(int roomHandle, ttp::Value bag);
+// The preview grid survives a race and an empty lobby. It is separate from
+// the race field and never contributes a seat to the room.
+ttp::rt::race::DemoGrid* ttp_room_demo(int roomHandle);
+void ttp_room_clear_demo(int roomHandle);
 int ttp_room_series(int roomHandle);
 void ttp_room_store_series(int roomHandle, int gpHandle);
 ttp::Value ttp_room_field_value(int roomHandle);

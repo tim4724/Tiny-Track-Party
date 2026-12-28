@@ -45,7 +45,8 @@ var STUN_URL = 'stun:stun.paperballoon.games:3478';
 // changes too often for the blob).
 var MSG = {
   // Controller -> Display (intents)
-  HELLO: 'hello',               // {name?, rejoinToken?, lastSeat?, chooserRev?, resetActions?} sent right after join — rejoinToken claims a dropped seat (cross-device reconnect, from the QR's ?claim=);
+  HELLO: 'hello',               // {name?, rejoinToken?, lastSeat?, chooserRev?, resetActions?, look?} sent right after join — rejoinToken claims a dropped seat (cross-device reconnect, from the QR's ?claim=);
+                                // look {carIndex?, skinIndex?, colorIndex?} offers this phone's picks for a new lobby seat only.
                                 // lastSeat {room, index}: the seat this phone held in the room it was in before (null: none), which finds it again after the display moved rooms
                                 // resetActions: true when the phone starts u/d at zero on a new page or after leaving the room.
                                 // chooserRev is the CHOOSER rev this phone holds (null: none), answered with a CHOOSER unless it is the display's
@@ -77,7 +78,8 @@ var MSG = {
 
   // Display -> all controllers: the retained room snapshot (relay set_state)
   LOBBY_UPDATE: 'lobby_update', // THE room snapshot. { roomState, hostPeerIndex, paused, soundOn, mode, cupId, trackId, randomRaces,
-                                //   players:[{peerIndex,name,colorIndex,carIndex,skinIndex,connected,ready,inRace}],
+                                //   players:[{peerIndex,name,colorIndex,carIndex,skinIndex,connected,ready,inRace,awaitingHello?}],
+                                //   awaitingHello: true only for the temporary seat before a new lobby phone sends its name and look
                                 //   standings:{over,total,hostPeerIndex,order:[…],series?,settled?}|null (playing/results;
                                 //   composed and RETAINED in C++ behind the room handle, so every shell puts the same board out).
                                 //   `settled` appears ONLY as true, and only on a cup's FINAL board, once the TV's podium reveal
