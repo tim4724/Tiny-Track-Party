@@ -431,7 +431,9 @@ html.app-offer-up body { background: var(--surface); }
    bake's frame less the air round every car (1254 x 767 of its 1380 x 876). */
 .car-panel__view { max-height:calc(100cqw * 767 / 1254); }
 .car-panel .carthumb { width:min(100cqw,calc(100cqh * 1254 / 767)); aspect-ratio:1254 / 767; }
-.car-panel .carthumb > canvas { inset:auto auto -2.3% -5%; width:110%; height:auto; aspect-ratio:1380 / 876; }
+.car-panel .carthumb > canvas { inset:auto auto -2.3% -5%; width:110%; height:auto; }
+/* Keep the canvas box stable when its backing pixels are rounded on resize. */
+.car-panel .carthumb > canvas, #paused-car .car-model { aspect-ratio:1380 / 876; }
 .car-panel .carthumb__spin { object-fit:cover; }   /* the turntable's taller frame, on the same car */
 .car-opt__name {
   font:1000 min(2.3vw,5.2dvh)/1 var(--font-display); letter-spacing:-.04em; transform:skewX(-8deg); text-transform:uppercase;

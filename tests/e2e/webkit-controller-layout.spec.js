@@ -134,6 +134,21 @@ test('webkit: picking a car moves nothing but the render and the lit pips', asyn
   }
 });
 
+test('webkit: resizing the paused car repaints it without a resize loop', async ({ page }) => {
+  const errors = [];
+  page.on('pageerror', (e) => errors.push(e.message));
+  await page.goto('/controller/index.html?scenario=paused');
+  const car = page.locator('#paused-car canvas[data-painted]');
+  await expect(car).toBeVisible();
+
+  // The canvas rounds its backing dimensions to whole pixels. If they also
+  // set its layout height, the repaint triggers its own ResizeObserver.
+  const width = await car.evaluate((el) => el.width);
+  await page.setViewportSize({ width: 932, height: 430 });
+  await expect.poll(() => car.evaluate((el) => el.width)).toBeGreaterThan(width);
+  expect(errors).toEqual([]);
+});
+
 test('webkit: a finger down paints the button pressed, and lifting it unpaints', async ({ page }) => {
   await page.goto(LOBBY);
   await tilesReady(page);
