@@ -112,6 +112,7 @@ export class ControllerNet extends GameNet {
     this._grace = null;
     this._lastDirect = -Infinity;
     this._inRace = false;
+    this._countingDown = false;
     this.rejoinToken = deriveClaim();
     // The seat this phone held in the room it was in before. A display whose relay
     // restarted moves its race into a new room, and this is how it knows us there
@@ -308,6 +309,8 @@ export class ControllerNet extends GameNet {
       if (this._isSignal(from, data)) return;
       if (data.type === MSG.PONG) { this._handlePong(data); return; }
       if (data.type === MSG.CHOOSER) { this._onChooser(data); return; }
+      // GO can arrive before the display publishes the playing snapshot.
+      if (data.type === MSG.COUNTDOWN && data.n === 0) this._countingDown = false;
       this.onMessage(data);
     };
     // Retained host snapshot (the display's set_state): the lobby roster, pushed
@@ -426,6 +429,7 @@ export class ControllerNet extends GameNet {
     this._clearGrace();
     this._rtcGrace = false;
     this._inRace = false;
+    this._countingDown = false;
     this._joined = false;
     this._resetControlPath();
     this._cancelRoomCheck();
@@ -519,6 +523,7 @@ export class ControllerNet extends GameNet {
   // through.
   _onSnapshot(data) {
     this._rtcGrace = !!this._driveId && data.rtcGrace === true;
+    this._countingDown = data.roomState === window.ROOM_STATE.COUNTDOWN;
     this._inRace = data.roomState !== window.ROOM_STATE.LOBBY &&
       !!data.players?.some(p => p.peerIndex === this.peerIndex && p.inRace);
     // The relay can replay a provisional seat before the display hears us.
@@ -572,7 +577,11 @@ export class ControllerNet extends GameNet {
     // watchdog fires. Retire a stalled channel before handing the current
     // sample to the relay. The normal close path stops resends and retries ICE.
     const relayReady = this._joined && this.party.connected;
-    const stalled = relayReady && this._controlDeadline != null && nowMs >= this._controlDeadline;
+    // The grid snapshot precedes the display's first expensive scene build.
+    // Keep sending during countdown, but let the display catch up before
+    // retiring the channel. The original deadline still applies at GO.
+    const stalled = relayReady && !this._countingDown &&
+      this._controlDeadline != null && nowMs >= this._controlDeadline;
     if (!this.gate.decide(sample, nowMs, this._srtt, stalled)) return false;
     if (stalled) this.fastlane.close(0);
     const msg = { s: sample.s, b: sample.b, u: sample.u, h: sample.h, d: sample.d, type: MSG.CONTROL };

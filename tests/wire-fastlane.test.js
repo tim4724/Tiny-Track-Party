@@ -145,6 +145,47 @@ test('fastlane: a release supersedes an unacknowledged turn at the send floor', 
   });
 });
 
+test('fastlane: a busy countdown keeps the channel, but a silent one falls back at GO', async () => {
+  const { MSG, ROOM_STATE } = H.kit().protocol;
+  for (const scenario of ['recovered', 'playing snapshot only', 'GO cue only']) {
+    const recovers = scenario === 'recovered';
+    const ctx = await bringUpLink();
+    const { net, host } = ctx;
+    H.withFakeClock(clock => {
+      const { phoneCh } = pairAndOpen(ctx);
+      const phase = roomState => host.setState({ type: MSG.LOBBY_UPDATE, roomState,
+        players: [{ peerIndex: net.peerIndex, inRace: true }] });
+      const relayed = [];
+      host.onMessage = (from, ev) => { if (ev.type === MSG.CONTROL) relayed.push(ev.s); };
+      phase(ROOM_STATE.COUNTDOWN);
+      // The display published the grid before its first slow scene build.
+      // Keep offering real controls while its event loop cannot answer.
+      phoneCh.medium = () => 'hold';
+      for (let i = 0; i < 17; i++) {
+        net.sendControl({ s: 1 });
+        clock.advance(40);
+      }
+      assert.equal(phoneCh.readyState, 'open');
+      assert.deepEqual(relayed, []);
+      if (recovers) {
+        phoneCh.medium = () => 'deliver';
+        phoneCh.releaseHeld();
+        clock.flush();
+        assert.equal(net.gate._acked.s, 1);
+      }
+      if (scenario === 'GO cue only') host.sendTo(net.peerIndex, { type: MSG.COUNTDOWN, n: 0 });
+      else phase(ROOM_STATE.PLAYING);
+      net.sendControl({ s: -1 });
+      clock.flush();
+      assert.deepEqual(relayed, recovers ? [] : [-1], scenario);
+      assert.equal(phoneCh.readyState, recovers ? 'open' : 'closed');
+      if (recovers) assert.equal(net.gate._acked.s, -1);
+    });
+    net.disconnect();
+    host.close();
+  }
+});
+
 test('fastlane: an open but silent channel gives the relay the current controls within a quarter second', async () => {
   for (const moving of [false, true]) {
     const ctx = await bringUpLink();
