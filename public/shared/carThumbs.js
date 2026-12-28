@@ -3,7 +3,7 @@
 // wear the player's paint (carArt.js).
 // Only the picked car, in the panel, needs the sheet. Its first frame is held until
 // the sheet is painted, and reduced motion keeps the still throughout.
-import { dressStill, loadSkin, newStill, paintCar, paintColor } from './carArt.js';
+import { dressStill, loadSkin, modelId, newStill, paintCar, paintColor } from './carArt.js';
 
 // Pack the turntable in rows to keep both image dimensions under 4096.
 const COLUMNS = 6, ROWS = 4;
@@ -150,6 +150,7 @@ function wipeOff(overlay) {
 // Paint a thumb, or paint it again: a turning car keeps its angle, and what is
 // up stays up until the new picture is ready.
 export function dressCarThumb(box, model, look) {
+  model = modelId(model);
   const key = [model, look.colorIndex, look.skinIndex].join('|');
   if (box.dataset.look === key) return;
   const reskinned = box.dataset.look && box.dataset.look.split('|')[2] !== String(look.skinIndex);

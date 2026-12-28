@@ -309,9 +309,31 @@ test('picking a car re-dresses the tiles and the panel, and only the render it r
   expect(await page.evaluate(() => window.__adds), 'a repick must not touch the grid').toBe(0);
 });
 
+test('a four-car TV with the original model ids gets four distinct working thumbnails', async ({ page, browser }) => {
+  const room = await openDisplay(page);
+  await page.evaluate(() => {
+    const n = window.__net;
+    n.skinNames = null;
+    n.setChooser({
+      cars: ['vehicle-racer-low', 'vehicle-speedster', 'vehicle-racer', 'vehicle-vintage-racer']
+        .map((id, i) => ({ ...n.carChooser[i], id })),
+    });
+  });
+  const phone = await joinController(browser, room, 'Ada');
+  const tiles = phone.locator('#carpick .car-opt');
+  await expect(tiles.locator('canvas[data-painted]')).toHaveCount(4);
+  expect(await tiles.locator('canvas[data-car]').evaluateAll(els => els.map(el => el.dataset.car)))
+    .toEqual(['vehicle-gt', 'vehicle-lemans', 'vehicle-stock', 'vehicle-jeep']);
+  await tiles.nth(3).click();
+  await phone.waitForFunction(() => document.querySelector(
+    '.car-panel[data-car="3"] .carthumb:not(.carthumb--out) .carthumb__spin[data-frame]'));
+  await page.waitForFunction(() => window.__net.flow.list().find(p => p.peerIndex === 1)?.carIndex === 3);
+});
+
 test('a colour dresses every car, a skin its own, and a taken colour is not on offer', async ({ page }) => {
   await page.setViewportSize({ width: 844, height: 390 });
   await page.goto('/controller/index.html?scenario=lobby-host&color=0');
+  await expect(page.locator('#carpick .car-panel .carthumb')).toHaveCount(1);
   const thumbs = await page.locator('#carpick .carthumb').count();
   const painted = (paint, n = thumbs) => expect(page.locator('#carpick .carthumb__still[data-painted$="' + paint + '"]')).toHaveCount(n);
   await painted('|0|0');

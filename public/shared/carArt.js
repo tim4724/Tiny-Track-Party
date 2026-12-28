@@ -10,6 +10,15 @@ const OWN = 0;   // skinIndex 0, the car's own livery
 // What a display that cannot paint cars (an older TV app) draws each in.
 const KIT_COLOR = { 'vehicle-gt': 2, 'vehicle-lemans': 0, 'vehicle-stock': 3, 'vehicle-jeep': 4 };
 
+// The first TV releases used different model ids for Dash, Bolt, Carve and
+// Rumble. Map only the artwork, preserving their chooser order and wire ids.
+const LEGACY_ART = new Map([
+  ['vehicle-racer-low', 'vehicle-gt'],
+  ['vehicle-speedster', 'vehicle-lemans'],
+  ['vehicle-racer', 'vehicle-stock'],
+  ['vehicle-vintage-racer', 'vehicle-jeep'],
+]);
+
 const files = new Map();
 function layer(file) {
   if (!files.has(file)) {
@@ -64,6 +73,7 @@ export function paintColor(model, colorIndex) {
 
 export function modelId(model) {
   const models = window.CAR_MODELS;
+  if (LEGACY_ART.has(model)) return LEGACY_ART.get(model);
   return typeof model === 'string' && models.includes(model) ? model :
     models[Number.isInteger(model) && model >= 0 ? model % models.length : 0];
 }
