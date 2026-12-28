@@ -288,7 +288,7 @@ struct BuiltField {
 BuiltField buildField(const std::vector<Human>& humans, double seed, const FieldWorld& w);
 
 // The BENCH ROSTER: `n` player seats for a field nobody joined — a perf run, a
-// screenshot, an attract race. Names, liveries and cars are decided HERE, once,
+// screenshot, an attract race. Names, liveries, cars and skins are decided HERE, once,
 // because three shells photographing the same screen side by side must differ
 // in the UI under inspection and in nothing else (the tvOS harness picked its
 // own names and every comparison since carried that as noise).

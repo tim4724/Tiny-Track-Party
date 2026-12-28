@@ -98,12 +98,9 @@ def drum(pos, r, h, color, bevel=.01, top=None, sides=64):
     bpy.ops.mesh.primitive_cone_add(vertices=sides, radius1=r, radius2=top if top is not None else r, depth=h, location=pos)
     return apply(bpy.context.object, color, bevel)
 
-def toy(name, x, y, z, width, yaw=0, keep=None, height=None, menu_car=False):
+def toy(name, x, y, z, width, yaw=0, keep=None, height=None, glb=None):
     prev = set(bpy.data.objects)
-    if menu_car:
-        toy_cars.build(name, live=True)
-    else:
-        bpy.ops.import_scene.gltf(filepath=str(kit / (name+'.glb')))
+    bpy.ops.import_scene.gltf(filepath=str(glb or kit / (name+'.glb')))
     added = set(bpy.data.objects) - prev
     for o in list(added):
         if o.name.startswith(('path_', 'portal_', 'anim_smoke', 'anim_drape+smoke')) or (keep and not keep(o.name)):
@@ -200,15 +197,20 @@ def menu_glb(name):
     toy_cars.kit_material(str(source))
     reset()
 
-def painted_car(name, skin):
-    """The menu car as car_paint.h prints it, so a picture and the race agree on
-    every shape. Returns its stand and the meshes, the faces in the player's
-    colour as material 1, over a white swatch the page multiplies a colour into."""
+def print_glb(name, color, skin):
+    """menu_glb's car as car_paint.h prints it, so a picture and the race agree on
+    every shape."""
     import subprocess
     work = out / 'painted'
-    done = work / f'{name}.{skin}.glb'
+    done = work / f'{name}.{color}.{skin}.glb'
     subprocess.run([str(root / 'native/build/carpaint_check'), str(work), name,
-                    str(KEY_PAINT), str(skin), str(done)], check=True)
+                    str(color), str(skin), str(done)], check=True)
+    return done
+
+def painted_car(name, skin):
+    """The printed menu car's stand and meshes, the faces in the player's colour
+    as material 1, over a white swatch the page multiplies a colour into."""
+    done = print_glb(name, KEY_PAINT, skin)
     before = set(bpy.data.objects)
     bpy.ops.import_scene.gltf(filepath=str(done))
     added = [o for o in bpy.data.objects if o not in before]
@@ -370,18 +372,24 @@ def launcher():
     samples = scene.cycles.samples
     scene.cycles.samples = min(12, samples)
     scene.render.image_settings.file_format = 'PNG'
-    for i, yaw, distance, elevation, lens, aim in [
-            (1, 144, 2.68, .78, 35, .3), (2, 149, 2.6, 1.03, 34, .38)]:
+    # Dash in red with its Stripes, as on the title photo, and Carve in blue as a
+    # Splinter behind it.
+    for i, color, skin, yaw, distance, elevation, lens, aim in [
+            (0, 0, 1, 144, 2.8, .85, 35, .32), (2, 3, 3, 149, 2.6, 1.03, 34, .38)]:
+        menu_glb(cars[i])
+        printed = print_glb(cars[i], color, skin)
         reset('f4f9ff', .76)
         light((-3,-4,6), (0,0,.4), 4, 410, 'fffbef')
         light((4,2,5), (0,0,.4), 4, 370, 'dcefff')
         light((-1,3,2), (0,0,.25), 3, 140, 'fff9ee')
-        body = toy(cars[i], 0, 0, 0, 1.8, yaw, menu_car=True)
+        body = toy(cars[i], 0, 0, 0, 1.8, yaw, glb=printed)
+        lit = toy_cars.material().copy()
+        bsdf = next(n for n in lit.node_tree.nodes if n.type == 'BSDF_PRINCIPLED')
+        bsdf.inputs['Roughness'].default_value = .68
+        bsdf.inputs['Specular IOR Level'].default_value = .14
         for obj in body.children_recursive:
             for slot in obj.material_slots:
-                bsdf = slot.material.node_tree.nodes.get('Principled BSDF')
-                bsdf.inputs['Roughness'].default_value = .68
-                bsdf.inputs['Specular IOR Level'].default_value = .14
+                slot.material = lit
         camera((0,-distance,elevation), (0,0,aim), lens=lens)
         name = 'launcher-' + cars[i]
         render(name, 1280, 1280)

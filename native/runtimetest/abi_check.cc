@@ -6663,6 +6663,7 @@ void autopilotedPlayerSeats() {
         seat.set("name", Value::Str(json::str_field(f, "name")));
         seat.set("colorIndex", Value::Num(json::num_field(f, "colorIndex")));
         seat.set("carIndex", Value::Num(json::num_field(f, "carIndex")));
+        seat.set("skinIndex", Value::Num(json::num_field(f, "skinIndex")));
         seat.set("ready", Value::Bool(false));
         ttp_room_add_player(room, canonical_stringify(at(f, "peerIndex")).c_str(),
                             canonical_stringify(seat).c_str());

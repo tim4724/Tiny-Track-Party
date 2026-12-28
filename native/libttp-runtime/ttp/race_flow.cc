@@ -282,6 +282,20 @@ static const char* const kBenchNames[] = {
   "Mia", "Theo", "Ava", "Leo", "Zoe", "Max", "Ivy", "Sam",
 };
 
+// The skin each car wears on the bench, by carIndex (CAR_SKINS' rows): the store
+// pictures and the artwork are bench races, so these are the ones on show. One big
+// shape each: checks, tiger stripes and scales read as noise at that size.
+static const int kBenchSkins[] = {
+  1,  // Dash: Stripes
+  2,  // Bolt: Voltage
+  3,  // Carve: Splinter
+  2,  // Rumble: Compass
+  1,  // Ace: Aviator
+  3,  // Skip: Sundown
+  1,  // Blaze: Inferno
+  0,  // Grit: Original, the star
+};
+
 std::vector<Human> benchPlayers(int n, const FieldWorld& w) {
   const int names = static_cast<int>(sizeof(kBenchNames) / sizeof(kBenchNames[0]));
   std::vector<Human> out;
@@ -294,6 +308,7 @@ std::vector<Human> benchPlayers(int n, const FieldWorld& w) {
     // (buildDemoField's rule) — so a bench shows the spread of handling a real
     // field has rather than eight of car 0.
     h.carIndex = w.carCount > 0 ? OptNum::Of(i % w.carCount) : OptNum();
+    h.skinIndex = h.carIndex.has ? kBenchSkins[static_cast<size_t>(h.carIndex.v) % std::size(kBenchSkins)] : 0;
     out.push_back(std::move(h));
   }
   return out;

@@ -27,7 +27,7 @@ export const CANDIDATES = [
   scenery('canyon-descent', 'Down into the gulch', 'gulch', 'set-canyon-bend-gulch', 0, [-10, -9, 8], [6, 1, 1]),
   scenery('castle-gate', 'Storming the castle gate', 'gauntlet', 'set-castle-gate', -5, [-11, -3, 4.7], [1, 0, 4.2]),
   scenery('marble-loop', 'Past the marble run', 'helix', 'set-marble-run-loop', 0, [12, 10, 9], [0, 0, 2.5]),
-  action('rocket-in-flight', 'Rocket in flight', 'tangle', 'item_use', 'rocket', 10, { item: 'rocket' }),
+  action('rocket-in-flight', 'Rocket in flight', 'tangle', 'item_use', 'rocket', 10, { item: 'rocket', seed: 3 }),
   action('rocket-impact', 'Rocket impact', 'tangle', 'spin', 'rocket', 28, { item: 'rocket' }),
   action('monster-grow', 'Monster truck transformation', 'driftwood', 'item_use', 'monster', 23, { item: 'monster' }),
   race('pack-launch', 'The field breaks from the grid', 'Action', 'riptide', { frame: 126 }, null, { cam: 'follow' }),

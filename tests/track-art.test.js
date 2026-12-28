@@ -46,7 +46,7 @@ test('Pit Pass covers the car and cup catalogues', async () => {
     // list through the same lookup that selects the cup platform.
     assert.ok(trophyUrl(id).endsWith('/trophies/' + id + '.svg'), id);
   }
-  for (const model of ['vehicle-lemans', 'vehicle-stock']) {
+  for (const model of ['vehicle-gt', 'vehicle-stock']) {
     checkWebp(path.join(__dirname, '../scripts/ui-pass/launcher', model + '.webp'));
   }
 });

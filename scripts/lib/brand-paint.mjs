@@ -1,5 +1,5 @@
 /* global window, document, Image, Path2D, getComputedStyle */
-// The same wordmark and Bolt model as the Pit Pass UI. Paint each output
+// The same wordmark and Dash model as the Pit Pass UI. Paint each output
 // at its native resolution, with separate compositing layers for TV launchers.
 import { mkdir, writeFile } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
@@ -18,7 +18,7 @@ export async function bakeBrand(outputs) {
     b = await launchBrowser({ realUser: false });
     const page = await b.page();
     // Only the finished icons ship. Serve the Blender portraits for this bake.
-    for (const car of ['vehicle-lemans', 'vehicle-stock']) {
+    for (const car of ['vehicle-gt', 'vehicle-stock']) {
       await page.route(`**/launcher/${car}.webp`, route =>
         route.fulfill({ path: join(portraits, car + '.webp') }));
     }
@@ -40,7 +40,7 @@ export async function bakeBrand(outputs) {
         paper: style.getPropertyValue('--paper').trim()
       };
       if (kinds.some(kind => ['icon', 'adaptive', 'tv', 'favicon', 'banner'].includes(kind))) {
-        window.art.bolt = await load('/launcher/vehicle-lemans.webp');
+        window.art.dash = await load('/launcher/vehicle-gt.webp');
       }
       if (kinds.includes('tv') || kinds.includes('banner')) window.art.stock = await load('/launcher/vehicle-stock.webp');
       if (kinds.includes('cover')) window.art.coast = await load('/assets/artwork/cove-sprint.jpg');
@@ -61,7 +61,7 @@ export async function bakeBrand(outputs) {
 }
 
 function draw({ width, height, kind, layer, jpeg }) {
-  const { logo, bolt, stock, coast } = window.art;
+  const { logo, dash, stock, coast } = window.art;
   const canvas = document.createElement('canvas');
   canvas.width = width;
   canvas.height = height;
@@ -212,7 +212,7 @@ function draw({ width, height, kind, layer, jpeg }) {
         ellipse('#69abe0', 488, 812, 325, 69, -.19);
       }
     }
-    if (front) car(bolt, wide ? 865 : 500, 586, adaptive ? 790 : 846, -13);
+    if (front) car(dash, wide ? 865 : 500, 586, adaptive ? 790 : 846, -13);
     if (middle) {
       const snow = wide ? [
         [1350, 645, 43], [1313, 574, 19], [1356, 554, 10], [1391, 613, 18], [1414, 649, 34],

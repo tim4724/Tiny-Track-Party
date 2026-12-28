@@ -41,7 +41,7 @@ export const ARTWORK_FAMILIES = [
   {
     id: 'icon',
     title: 'App icon and favicon',
-    blurb: 'Snow Drift pairs a low-angle render of Bolt with an illustrated snow course.',
+    blurb: 'Snow Drift pairs a low-angle render of Dash with an illustrated snow course.',
     bake: 'npm run bake:icon'
   },
   {
@@ -150,7 +150,7 @@ export const ARTWORK = [
   // ---- the tvOS layered icon ----------------------------------------------
   { id: 'tvicon-400', family: 'tvicon', file: 'brand/tv/icon-front.png', w: 400, h: 240,
     drawnAt: 400, bake: 'npm run bake:icon', layers: 'tv/icon',
-    note: 'The course, chasing car and Bolt move independently as the icon comes into focus.' },
+    note: 'The course, chasing car and Dash move independently as the icon comes into focus.' },
   { id: 'tvicon-store', family: 'tvicon', file: 'brand/tv/icon-store-front.png', w: 1280, h: 768,
     drawnAt: 420, bake: 'npm run bake:icon', layers: 'tv/icon-store',
     note: 'The App Store stack, 1x only.' },

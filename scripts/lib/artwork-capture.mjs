@@ -20,7 +20,7 @@ export async function prepareArtwork(page, originOrPort, recipe, scale) {
   await page.evaluate(() => document.fonts.ready);
   await hideChrome(page);
 
-  return page.evaluate(({ params, moment, camera, fps, maxFrames }) => {
+  return page.evaluate(async ({ params, moment, camera, driver, wear, fps, maxFrames }) => {
     const scene = window.__scene;
     const preview = window.__preview;
     const deal = preview?.deal();
@@ -76,6 +76,26 @@ export async function prepareArtwork(page, originOrPort, recipe, scale) {
       }
     }
     if (step !== captureAt) throw new Error('Artwork moment was not reached');
+    // Every car wears the skin the bench would seat it in, the CPU cars a race
+    // leaves bare included.
+    const { benchField } = await import('/display/NativeRaceFlow.js');
+    const skins = new Map(benchField(params.track, window.FIELD_SIZE, 1).field.map((f) => [f.carIndex, f.skinIndex]));
+    const star = driver ?? subject;
+    if (wear) {
+      // `wear` is a look for that one car. Whoever drove the model or had the
+      // colour takes the old one, so the field still has one of each.
+      for (const key of ['carIndex', 'colorIndex']) {
+        const old = scene.cars.get(star)[key];
+        const [other] = [...scene.cars].find(([, c]) => c[key] === wear[key]);
+        scene.updateCar(other, { [key]: old });
+        scene.updateCar(star, { [key]: wear[key] });
+      }
+    }
+    for (const [id, car] of [...scene.cars]) {
+      scene.updateCar(id, { skinIndex: skins.get(car.carIndex) });
+    }
+    if (wear) scene.updateCar(star, { skinIndex: wear.skinIndex });
+    await scene._rebuild();
     if (camera?.split) {
       const cars = window.__engine.getSnapshot().cars;
       for (const [index, id] of scene._order.entries()) {
@@ -122,5 +142,5 @@ export async function prepareArtwork(page, originOrPort, recipe, scale) {
     if (!scene.display.repaint()) throw new Error('Artwork frame did not render');
     if (camera?.split && scene.showHud) scene._paintNameTags(scene._order);
     return step;
-  }, { params, moment, camera, fps: FPS, maxFrames: MAX_FRAMES });
+  }, { params, moment, camera, driver: recipe.driver, wear: recipe.wear, fps: FPS, maxFrames: MAX_FRAMES });
 }

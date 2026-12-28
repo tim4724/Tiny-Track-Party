@@ -8,6 +8,9 @@ import { prepareArtwork } from './artwork-capture.mjs';
 import { encode, launchBrowser, serveApp } from './capture.mjs';
 import { APP_CLIP_BANNER, CAROUSEL_SIZE } from '../../public/shared/artworkManifest.js';
 
+// What the car in the picture wears: a protocol.js car, skin and colour.
+const wear = (carIndex, skinIndex, colorIndex) => ({ wear: { carIndex, skinIndex, colorIndex } });
+
 const portrait = (id, track, frame, driver, side, wide = false) => ({
   id, key: 'racing', params: { track, players: 1, detail: 'full', seed: 1, hud: 0 },
   moment: { frame }, driver, side,
@@ -22,14 +25,15 @@ const itemShot = (id, track, item, after, camera) => ({
 });
 
 const scenes = [
-  portrait('cove-sprint', 'cove', 213, 'ai-1', 1, true),
-  portrait('flurry-curve', 'flurry', 338, 'ai-1', -1),
-  portrait('tangle-dash', 'tangle', 1060, 0, -1),
-  portrait('crag-descent', 'crag', 555, 0, -1),
-  portrait('skysnake-grid', 'skysnake', 129, 'ai-2', -1),
+  { ...portrait('cove-sprint', 'cove', 213, 'ai-1', 1, true), ...wear(0, 1, 0) },   // Dash, Stripes, red: the link preview, so the icon's car
+  { ...portrait('flurry-curve', 'flurry', 338, 'ai-1', -1), ...wear(3, 1, 3) },   // Rumble, Blizzard, blue
+  { ...portrait('tangle-dash', 'tangle', 1060, 0, -1), ...wear(5, 3, 5) },         // Skip, Sundown, pink
+  { ...portrait('crag-descent', 'crag', 538, 0, -1), ...wear(7, 0, 7) },           // Grit, its star, lime
+  portrait('skysnake-grid', 'skysnake', 150, 'ai-2', -1),
   { ...portrait('gauntlet-launch', 'gauntlet', 110, 'ai-0', 1), eye: [1.6, .9, .75], aim: [-.6, .35, .3], fov: 44 },
   itemShot('riptide-monster', 'riptide', 'monster', 60, { side: -1, eye: [2, 1.4, .35], aim: [-.3, .35, .5], fov: 46 }),
-  itemShot('cloverleaf-rocket', 'cloverleaf', 'rocket', 7, { side: -1, eye: [-.6, 1.9, .7], aim: [.75, -.1, .35], fov: 42 }),
+  { ...itemShot('cloverleaf-rocket', 'cloverleaf', 'rocket', 7, { side: -1, eye: [-.6, 1.9, .7], aim: [.75, -.1, .35], fov: 42 }),
+    ...wear(4, 1, 4) },   // Ace, Aviator, purple
   CANDIDATES.find(s => s.id === APP_CLIP_BANNER.scene)
 ];
 
