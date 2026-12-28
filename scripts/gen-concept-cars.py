@@ -7,7 +7,7 @@
 #       the SHIPPED cars (toy_cars.ROSTER) and the monster truck into
 #       public/assets/toycar/.
 #       Then: scripts/dedupe-wheel-meshes.mjs, scripts/quantize-glbs.mjs and
-#       a wasm rebuild, scripts/capture-car-thumbs.js.
+#       a wasm rebuild.
 #       Refresh the Pit Pass picker, lobby, podium and launcher artwork:
 #       blender -b --factory-startup --python-exit-code 1 -P scripts/ui-pass/art.py -- cars launcher
 #       node scripts/ui-pass/export.mjs --cars

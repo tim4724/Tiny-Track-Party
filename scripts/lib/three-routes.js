@@ -1,18 +1,14 @@
 'use strict';
 // Serve three.js to a Playwright page from node_modules, under the /vendor/three/
-// paths the artwork capture scripts import.
+// paths its tool imports.
 //
 // The GAME has no three.js — it renders with Filament in wasm — but one offline
-// tool still wants a throwaway 3D scene in a browser: capture-car-thumbs.js,
-// whose outputs are checked in. three is a devDependency for exactly that, so
-// rather than shipping it on the server we intercept the two paths and answer
-// them from node_modules.
+// tool uses its SVG loader and triangulator in a browser: gen-cup-trophies.mjs,
+// whose output is checked in. three is a devDependency for exactly that.
 //
-// The pages these tools drive are same-origin on the dev server, whose CSP is
-// script-src 'self' — a routed /vendor/… URL is 'self', so it loads, where an
-// injected inline script or a CDN would not. Addon modules import three by BARE
-// specifier ('three'), which needs an importmap the page no longer has, so the
-// specifier is rewritten to the routed URL on the way through.
+// Addon modules import three by BARE specifier ('three'), which a page without
+// an importmap cannot resolve, so the specifier is rewritten to the routed URL
+// on the way through.
 const fs = require('fs');
 const path = require('path');
 
@@ -29,7 +25,7 @@ function fileFor(urlPath) {
 async function installThreeRoutes(page) {
   if (!fs.existsSync(THREE_DIR)) {
     throw new Error('three is not installed — run `npm install` (it is a devDependency, '
-      + 'used only by capture-car-thumbs.js through these routes)');
+      + 'used only by gen-cup-trophies.mjs through these routes)');
   }
   await page.route('**/vendor/three/**', async (route) => {
     const file = fileFor(new URL(route.request().url()).pathname);
