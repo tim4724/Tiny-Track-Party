@@ -189,18 +189,20 @@ const net = new ControllerNet({
     // the name screen (the button is hidden), but it prevents a player getting
     // stuck on a disabled button — display gone, kicked, or reconnect exhausted.
     setJoining(false);
+    // The display confirms our seat before we leave the name screen.
+    // That screen state survives a socket reconnect.
+    const inRoom = currentScreen && currentScreen !== 'name';
     // Shell: a TERMINAL link state ends the session — hand it to the launcher (§3)
     // and stop; it tears down the WebView. If the host interface is somehow
     // absent, endSession returns false and we fall through to the normal in-game
     // handling below.
     if (inShell) {
-      const reason = terminalReason(state, info);
+      const reason = terminalReason(state, info, inRoom);
       if (reason && endSession(reason)) return;
     }
     // In-room (lobby/game/results) the name-screen status line is off-screen, so a
     // dropped link needs the full-screen #conn overlay; on the name screen the
     // status text under the form is enough.
-    const inRoom = currentScreen && currentScreen !== 'name';
     const { status, conn } = linkCopy(state, info);
     if (status != null) setStatus(status);
     // A refused join (checkRoom's answer included) or a closed room: drop the

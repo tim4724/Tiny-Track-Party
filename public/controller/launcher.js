@@ -53,17 +53,18 @@ export function endSession(reason) {
   if (!(host && host.gameEnded)) return false;
   if (_sessionEnded) return true;  // fire-once on our side too; extra calls are ignored anyway
   _sessionEnded = true;
-  host.gameEnded(reason);
+  // Unknown reasons read as "The party ended" in older launchers.
+  host.gameEnded(reason === 'room_lost' && !host.supportsRoomLost?.() ? 'room_not_found' : reason);
   return true;
 }
 
 // Which §3 reason a link state amounts to, or null when the state is recoverable
 // (reconnecting, a display that may come back) and stays in-game as our own
 // overlay. Pure — the caller decides whether to act on it.
-export function terminalReason(state, info) {
+export function terminalReason(state, info, inRoom) {
   if (state === 'error') {
-    return info === 'Room not found' ? 'room_not_found'
-      : info === 'Room is full' ? 'game_full' : 'game_ended';
+    if (info === 'Room not found') return inRoom ? 'room_lost' : 'room_not_found';
+    return info === 'Room is full' ? 'game_full' : 'game_ended';
   }
   if (state === 'replaced') return 'replaced';
   if (state === 'lost' || state === 'room_closed') return 'game_ended';

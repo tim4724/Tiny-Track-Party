@@ -40,7 +40,7 @@ test('a race outlives its room, and every phone finds its own car in the next on
 
     // The old phones say what to do rather than calling the race over.
     await expect(bob.locator('#conn-title')).toHaveText('Connection lost', { timeout: 20000 });
-    await expect(bob.locator('#conn-msg')).toHaveText('Scan the QR on the big screen to get back in.');
+    await expect(bob.locator('#conn-msg')).toHaveText('Scan your QR code on the big screen to rejoin.');
 
     // Bob first, so the relay hands him the index Alice had. No claim, new name.
     await bob.goto('/' + room);

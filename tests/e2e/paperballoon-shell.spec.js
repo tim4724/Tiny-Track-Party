@@ -16,11 +16,11 @@ const { test, expect, openDisplay, startRace, waitForRacing, visible } = require
 // = dismissed). `leave: false` models a launcher without §3's leave();
 // `nameProp: false` the old-WebView fallback, which has neither `name` nor
 // editName(). Returns the controller page.
-async function openShell(browser, room, name, { leave = true, nameProp = true } = {}) {
+async function openShell(browser, room, name, { leave = true, nameProp = true, supportsRoomLost = true } = {}) {
   // Landscape: the launcher pins the device to landscape (§10) and the page is
   // landscape-only, so the shell context matches what the WebView really shows.
   const context = await browser.newContext({ viewport: { width: 844, height: 390 } });
-  await context.addInitScript(({ name, leave, nameProp }) => {
+  await context.addInitScript(({ name, leave, nameProp, supportsRoomLost }) => {
     try { localStorage.setItem('tinytrack_seen_help', '1'); } catch (_) {}
     window.__cpEnded = null;
     window.__cpLeft = false;
@@ -44,8 +44,9 @@ async function openShell(browser, room, name, { leave = true, nameProp = true } 
       };
     }
     if (leave) host.leave = () => { window.__cpLeft = true; };
+    if (supportsRoomLost) host.supportsRoomLost = () => true;
     window.PaperBalloonHost = host;
-  }, { name, leave, nameProp });
+  }, { name, leave, nameProp, supportsRoomLost });
   const page = await context.newPage();
   await page.goto(`/${room}`);
   return page;
@@ -225,6 +226,19 @@ test('a rejected join reports gameEnded(room_not_found) to the launcher', async 
   expect(await lost.evaluate(() => window.__cpEnded)).toBe('room_not_found');
   await expect(lost.locator('#lobby')).toHaveClass(/hidden/);
 });
+
+test('a missing room after joining reports room_lost only to launchers that understand it',
+  async ({ page, browser, request }) => {
+    const room = await openDisplay(page);
+    const phone = await openShell(browser, room, 'Ann');
+    const older = await openShell(browser, room, 'Ben', { supportsRoomLost: false });
+    await phone.waitForSelector(visible('#lobby'));
+    await older.waitForSelector(visible('#lobby'));
+    const relay = await page.evaluate(() => window.RELAY_URL.replace(/^ws/, 'http'));
+    await request.get(`${relay}/lose/${room}`);
+    await expect.poll(() => phone.evaluate(() => window.__cpEnded), { timeout: 15000 }).toBe('room_lost');
+    await expect.poll(() => older.evaluate(() => window.__cpEnded), { timeout: 15000 }).toBe('room_not_found');
+  });
 
 test('the page dresses the launcher sheet (§2, §4) and keeps inside the safe area (§5)', async ({ page, browser }) => {
   const roomCode = await openDisplay(page);

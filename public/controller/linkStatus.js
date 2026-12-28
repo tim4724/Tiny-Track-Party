@@ -81,7 +81,7 @@ export function linkCopy(state, info) {
       if (info === 'Room not found') {
         return {
           status: linkCopy('room_closed').status,
-          conn: { title: 'Connection lost', msg: 'Scan the QR on the big screen to get back in.', retry: false, leave: true }
+          conn: { title: 'Connection lost', msg: 'Scan your QR code on the big screen to rejoin.', retry: false, leave: true }
         };
       }
       const status = friendlyRelayError(info);
