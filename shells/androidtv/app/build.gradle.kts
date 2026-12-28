@@ -306,5 +306,5 @@ dependencies {
 
     // The join QR. Policy is copied from public/shared/qr.js — EC level L, a
     // one-module quiet zone — not the library.
-    implementation("com.google.zxing:core:3.5.4")
+    implementation("com.google.zxing:core:3.6.0")
 }
