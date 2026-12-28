@@ -28,7 +28,7 @@ const ICONS = {
   ],
   'vehicle-lemans': [
     path('M24 4 9 23h9l-3 13 16-20h-9z', GOLD, OUTLINE),
-    path('M0 13h40v14H0z', INK) + path('M1 13l4.5 8 4.5-8 5 8 5-8 5 8 5-8 4.5 8 4.5-8zM5.5 27l4.5-7 5 7zM15 27l5-7 5 7zM25 27l5-7 4.5 7z', WHITE),
+    path('M4 0h17l15 40H19z', WHITE) + path('M-3 0h4l15 40h-4z', GOLD),
     path('M0 22l8-8 6 9 7-12 7 13 5-8 7 6v18H0z', INK) + line('M-1 23l9-9 6 9 7-12 7 13 5-8 8 7', GOLD, 2.6, 'stroke-linejoin="round"'),
     line('M19 14 6 24M22 20 7 34M28 23 19 35', WHITE, 3.2, 'stroke-linecap="round"') + star(27, 13.5, 10.5, GOLD, 5, .5, OUTLINE)
   ],

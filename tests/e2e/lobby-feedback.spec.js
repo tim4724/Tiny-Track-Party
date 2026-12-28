@@ -330,8 +330,8 @@ test('a colour dresses every car, a skin its own, and a taken colour is not on o
   await painted('|4|0', thumbs - 2);
   await page.locator('#carpick .car-opt').nth(1).click();
   await expect(worn).toHaveAttribute('aria-label', 'Original skin');
-  await page.getByLabel('Shark skin').click();
-  await expect(worn).toHaveAttribute('aria-label', 'Shark skin');
+  await page.getByLabel('Slash skin').click();
+  await expect(worn).toHaveAttribute('aria-label', 'Slash skin');
   // The turning car is painted again where it stands: the same element, still turning.
   const spin = page.locator('.car-panel .carthumb__spin').first();   // the old skin is swept off over it
   await expect(spin).toHaveAttribute('data-frame', /[1-9]/);
@@ -339,7 +339,7 @@ test('a colour dresses every car, a skin its own, and a taken colour is not on o
   await page.getByLabel('Voltage skin').click();
   await expect(page.locator('.car-panel .carthumb--out')).toHaveCount(0);
   expect(await spin.evaluate((e) => e === window.__spin && (e.dataset.frame - window.__at + 24) % 24 < 12), 'a skin leaves the turn alone').toBe(true);
-  await page.getByLabel('Shark skin').click();
+  await page.getByLabel('Slash skin').click();
   await page.locator('#carpick .car-opt').nth(0).click();
   await expect(worn).toHaveAttribute('aria-label', 'Stripes skin');   // each car keeps the one it was given
   await painted('|4|1', 3);

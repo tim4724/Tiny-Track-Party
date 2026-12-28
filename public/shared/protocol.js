@@ -314,7 +314,7 @@ var CAR_NAMES = [
 // livery. The shapes are ttp/car_skins.h's, in this order.
 var CAR_SKINS = [
   ['Original', 'Stripes', 'Falcon', 'Finish'],
-  ['Original', 'Shark', 'Voltage', 'Comet'],
+  ['Original', 'Slash', 'Voltage', 'Comet'],
   ['Original', 'Tiger', 'Koi', 'Splinter'],
   ['Original', 'Blizzard', 'Compass', 'Chevron'],
   ['Original', 'Aviator', 'Bumblebee', 'Spades'],

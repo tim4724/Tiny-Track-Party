@@ -131,7 +131,7 @@ inline const std::vector<std::string> CAR_MODELS = {
 inline const std::vector<std::string> CAR_NAMES = {"Dash", "Bolt", "Carve", "Rumble", "Ace", "Skip", "Blaze", "Grit"};
 inline const std::vector<std::vector<std::string>> CAR_SKINS = {
     {"Original", "Stripes", "Falcon", "Finish"},
-    {"Original", "Shark", "Voltage", "Comet"},
+    {"Original", "Slash", "Voltage", "Comet"},
     {"Original", "Tiger", "Koi", "Splinter"},
     {"Original", "Blizzard", "Compass", "Chevron"},
     {"Original", "Aviator", "Bumblebee", "Spades"},

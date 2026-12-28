@@ -232,30 +232,27 @@ inline void bolt_skins(int skin, const Printer& p) {
         for (const double m : { -1.0, 1.0 }) p.out.back().halves.push_back({ m, 0, 0, 0.176 });
     };
     const auto top = [&](Ink ink, const Outline& o, int layer) { p.top(ink, o, layer); };
-    if (skin == 1) {   // shark: jaws on the hood and along the wing, gills behind, a white belly
-        p.top(Ink::DARK, { { -0.135, -0.35 }, { 0.135, -0.35 }, { 0.15, -0.285 }, { 0.08, -0.262 }, { -0.08, -0.262 }, { -0.15, -0.285 } }, 0);
-        for (int i = 0; i < 6; i++) {
-            const double x = -0.125 + 0.05 * i, back = -0.262 - 0.0035 * std::abs(i - 2.5) * std::abs(i - 2.5);
-            p.top(Ink::WHITE, { { x - 0.023, -0.352 }, { x + 0.023, -0.352 }, { x, -0.314 } }, 1);
-            if (i < 5) p.top(Ink::WHITE, { { x + 0.003, back }, { x + 0.047, back }, { x + 0.025, back - 0.036 } }, 1);
-        }
-        both(top, Ink::WHITE, { { 0.05, -0.2 }, { 0.125, -0.245 }, { 0.13, -0.205 }, { 0.1, -0.185 } }, 1);
-        both(top, Ink::DARK, disc(0.104, -0.212, 0.014, 8), 2);
-        // the back: a darker saddle and three gills a side
-        p.top(Ink::SHADE, { { -0.075, 0.1 }, { 0.075, 0.1 }, { 0.11, 0.3 }, { 0.075, 0.5 }, { -0.075, 0.5 }, { -0.11, 0.3 } }, 0);
-        for (int i = 0; i < 3; i++) {
-            const double z = 0.2 + 0.062 * i;
-            both(top, Ink::DARK, { { 0.075, z }, { 0.2, z - 0.05 }, { 0.2, z - 0.024 }, { 0.08, z + 0.02 } }, 1);
-            const double g = -0.07 + 0.05 * i;
-            p.side(Ink::DARK, { { g, 0.165 }, { g + 0.014, 0.165 }, { g + 0.036, 0.222 }, { g + 0.022, 0.222 } }, 1);
-        }
-        p.side(Ink::WHITE, { { -0.5, 0.05 }, { 0.5, 0.05 }, { 0.5, 0.125 }, { 0.05, 0.15 }, { -0.5, 0.135 } }, 0);
-        p.tail(Ink::WHITE, rect(-0.3, 0, 0.3, 0.135), 0);
-        for (int i = 0; i < 7; i++) {
-            const double x = -0.15 + 0.05 * i;
-            wing(Face::TOP, Ink::WHITE, { { x - 0.024, 0.46 }, { x + 0.024, 0.46 }, { x, 0.378 } }, 0);
-        }
-        wing(Face::TAIL, Ink::WHITE, rect(-0.174, 0.3, 0.174, 0.5), 0);
+    if (skin == 1) {   // slash: one band from corner to corner, over the canopy, the snorkel and half the wing, a fine gold line along it
+        const auto roof = [&](Ink ink, const Outline& o, int layer) { p.trim(Face::TOP, ink, o, layer, 0.27, 0.37, -0.06, 0.31); };
+        const auto blade = [&](Ink ink, const Outline& o, int layer) { wing(Face::TOP, ink, o, layer); };
+        const auto run = [&](const auto& put, double from, double to) {
+            const auto mid = [](double z) { return -0.085 + (z + 0.42) * 0.2; };
+            const auto strip = [&](Ink ink, double l, double r) {
+                put(ink, Outline{ { mid(from) + l, from }, { mid(from) + r, from }, { mid(to) + r, to }, { mid(to) + l, to } }, 0);
+            };
+            strip(Ink::WHITE, -0.05, 0.05);
+            strip(Ink::GOLD, -0.078, -0.062);
+        };
+        run(top, -0.6, 0.6);
+        run(roof, -0.06, 0.31);
+        p.tail(Ink::WHITE, { { 0.033, 0.3 }, { 0.133, 0.3 }, { 0.165, 0 }, { 0.065, 0 } }, 0);
+        p.tail(Ink::GOLD, { { 0.005, 0.3 }, { 0.021, 0.3 }, { 0.053, 0 }, { 0.037, 0 } }, 0);
+        blade(Ink::WHITE, { { 0.014, 0.36 }, { 0.2, 0.36 }, { 0.2, 0.46 }, { 0.034, 0.46 } }, 0);
+        blade(Ink::GOLD, { { -0.018, 0.36 }, { 0.002, 0.36 }, { 0.022, 0.46 }, { 0.002, 0.46 } }, 0);
+        wing(Face::TAIL, Ink::WHITE, rect(0.032, 0.363, 0.2, 0.5), 0);   // above the struts
+        wing(Face::TAIL, Ink::GOLD, rect(0.0, 0.363, 0.02, 0.5), 0);
+        p.side(Ink::WHITE, { { -0.06, 0.25 }, { 0.05, 0.25 }, { -0.03, 0.05 }, { -0.14, 0.05 } }, 0);
+        p.side(Ink::GOLD, { { 0.064, 0.25 }, { 0.082, 0.25 }, { 0.002, 0.05 }, { -0.016, 0.05 } }, 0);
     } else if (skin == 2) {   // voltage: the nose and sills dipped in carbon, a live gold edge on them, bolts down the deck and warning tape on the wing
         const struct { Ink ink; double off, grow; } coats[] = { { Ink::WHITE, 0.022, 0.011 }, { Ink::GOLD, 0.014, 0.004 }, { Ink::DARK, 0, 0 } };
         for (int c = 0; c < 3; c++) {
