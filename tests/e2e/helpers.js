@@ -10,6 +10,9 @@
 // CONTROL streams) can't starve the single worker across tests.
 
 const base = require('@playwright/test');
+const crypto = require('node:crypto');
+const fs = require('node:fs');
+const path = require('node:path');
 
 const test = base.test.extend({
   // Auto fixture: after each test, reap every context the spec opened
@@ -19,6 +22,15 @@ const test = base.test.extend({
     for (const ctx of browser.contexts()) await ctx.close();
   }, { auto: true }],
 });
+
+// Derive the exact URL from the original bytes. Two pictures can even have
+// the same filename, e.g. the Riptide lobby photo and its track miniature.
+function builtImage(file) {
+  const bytes = fs.readFileSync(path.join(__dirname, '../../public/assets', file));
+  const hash = crypto.hash('sha256', bytes).slice(0, 8).toUpperCase();
+  const { name, ext } = path.parse(file);
+  return new URL(`/bundle/${name}.${hash}${ext}`, test.info().project.use.baseURL).href;
+}
 
 // Open the display, wait for its room + the 3D scene (startRace gates on
 // sceneReady, so tests must not press Start before the GLBs are in).
@@ -224,4 +236,4 @@ function expectedTint(locator, color, percent) {
   }, `color-mix(in srgb, ${color} ${percent}%, white)`);
 }
 
-module.exports = { test, expect: base.expect, openDisplay, joinController, startRace, waitForRacing, visible, recordSnapshots, midRaceSeated, finishHumans, inResults, expectedTint };
+module.exports = { test, expect: base.expect, builtImage, openDisplay, joinController, startRace, waitForRacing, visible, recordSnapshots, midRaceSeated, finishHumans, inResults, expectedTint };

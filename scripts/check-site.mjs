@@ -35,25 +35,34 @@ async function immutable(rel, type) {
   assert.match(res.headers.get('content-type') || '', type, rel);
 }
 
+const jsType = /^(application|text)\/javascript\b/;
+let imageList;
 for (const [app, route] of [['display', '/'], ['controller', '/aBc123?pbp=tvos']]) {
   const html = read(app + '/index.html');
   assert.ok(html.includes(`<meta name="app-version" content="${label}"`), app + ' version');
   assert.ok(html.includes('<meta name="relay-url" content=""'), app + ' relay override');
   const code = [...html.matchAll(/(?:src|href)="\/([^"]+\.(?:css|js))"/g)].map(m => m[1]);
   const bundle = code.find(file => file.startsWith('bundle/' + app + '.'));
+  imageList ??= code.find(file => file.startsWith('shared/images.'));
   assert.ok(bundle, app + ' bundle');
+  assert.ok(imageList && code.includes(imageList), app + ' shared image list');
   for (const file of code) {
     assert.match(file, /\.[0-9A-Z]{8}\.(css|js)$/);
     assert.ok(fs.statSync('site/' + file).size > 0, file);
   }
   if (origin) {
     const page = await (await request(route)).text();
+    assert.ok(page.includes(`src="/${imageList}"`), route + ' image list is stale');
     assert.ok(page.includes(`content="${label}"`) && page.includes(`src="/${bundle}"`), route + ' is stale');
-    await immutable(bundle, /^(application|text)\/javascript\b/);
+    await immutable(bundle, jsType);
   }
 }
+const car = fs.readdirSync('site/bundle').find(file => /^vehicle-.*\.own\.[0-9A-F]{8}\.webp$/.test(file));
+assert.ok(car, 'versioned car artwork');
 if (origin) {
   assert.equal((await (await request('/health')).json()).status, 'ok');
+  await immutable(imageList, jsType);
+  await immutable('bundle/' + car, /^image\/webp\b/);
   await immutable(wasm, /^application\/wasm\b/);
   const res = await request('/' + association);
   assert.match(res.headers.get('content-type') || '', /^application\/json\b/);

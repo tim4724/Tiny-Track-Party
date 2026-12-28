@@ -18,7 +18,7 @@
 // row's position, which on a cup board is the cup ranking), and never leaks the
 // cup standing — the TV reveals that by counting the points across, and a phone
 // printing it on arrival hands four people the answer early.
-const { test, expect } = require('./helpers');
+const { test, expect, builtImage } = require('./helpers');
 
 const CONTROLLER = '/controller/index.html?scenario=';
 
@@ -63,7 +63,7 @@ test('phone cup intermission: my RACE place only, race counter, advance or leave
   // Derived from series.raceIndex/raceCount — the harness used to hardcode this.
   await expect(page.locator('#results-title')).toHaveText('Race 2 of 4');
   await expect(page.locator('#result-next')).toContainText('Driftwood');
-  await expect(page.locator('#result-next img')).toHaveAttribute('src', /tracks\/driftwood\.webp$/);
+  await expect(page.locator('#result-next img')).toHaveAttribute('src', builtImage('pit-pass/tracks/driftwood.webp'));
   // The card shows the RACE place. This board is in cup order and I am 2nd in
   // it, so a card reading its row position instead of `racePlace` would say
   // "2nd" here — and look entirely plausible doing it.
@@ -168,7 +168,7 @@ test('phone cup final: reports the CUP once the TV has revealed it', async ({ pa
   await expect(page.locator('#results-title')).toHaveText(/ · Final$/);
   await expect(page.locator('#result-place')).toHaveText('1st');
   await expect(page.locator('#result-time')).toHaveText('52 pts');
-  await expect(page.locator('#cup-award img')).toHaveAttribute('src', /trophies\/beach\.svg$/);
+  await expect(page.locator('#cup-award img')).toHaveAttribute('src', builtImage('pit-pass/trophies/beach.svg'));
   await expect(page.locator('#cup-award .star:not(.star--off)')).toHaveCount(3);
   await expect(page.locator('#newgame-btn')).toHaveText('New game');
   await expect(page.locator('#result-ask-label')).toHaveText('How much fun was the cup?');

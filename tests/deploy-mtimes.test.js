@@ -12,10 +12,16 @@ const engine = 'display/engine/0123ABCD/';
 const old = [
   'bundle/chunk.ABCD2345.js', 'bundle/chunk.ABCD2345.js.br', 'bundle/models.FEDCBA98.bin',
   'controller/controller.1234ABCD.css', 'shared/theme.1234ABCD.css.br',
+  'bundle/vehicle-gt.strip.1.ABCDEF01.webp', 'bundle/boost.11223344.svg',
+  'bundle/icon.11223344.png', 'bundle/split.11223344.jpg',
+  'assets/pit-pass/vehicle-gt.webp', 'assets/pit-pass/vehicle-jeep.strip.webp',
+  'assets/pit-pass/vehicle-stock-right.webp',
   engine + 'ttp_runtime.mjs', engine + 'ttp_runtime.wasm.br'
 ];
-const obsolete = ['gallery.html', 'assets/shots/photo.png', 'display/obsolete.js', 'bundle/no.js'];
+const obsolete = ['gallery.html', 'assets/shots/photo.png', 'display/obsolete.js', 'bundle/no.js',
+  'assets/pit-pass/track.webp', 'assets/pit-pass/vehicle-gt.js', 'bundle/vehicle-gt.webp'];
 const current = ['bundle/display.EFGH2345.js', 'display/engine/DEAD1234/ttp_runtime.mjs',
+  'bundle/vehicle-gt.strip.1.23456789.webp', 'assets/pit-pass/riptide.webp',
   'display/index.html', 'controller/index.html', 'shared/theme.BBCC1122.css'];
 
 function fixture(t) {
@@ -37,13 +43,14 @@ function fixture(t) {
   return { dir, file, write, prepare, retired };
 }
 
-test('deploys retain only retired content names, with one fixed expiry across retries', t => {
+test('retired code, images and pre-hash car art have one fixed expiry across deploys', t => {
   const { file, prepare, retired } = fixture(t);
   const initial = prepare();
   assert.equal(fs.readFileSync(file('keep'), 'utf8'), '');
   const stable = current[0];
   initial[stable][1] = 100;
-  const next = prepare({ ...initial, ...retired, 'bundle/*.js': [], 'bundle/a.12345678.js\n*': [] });
+  const next = prepare({ ...initial, ...retired, 'bundle/*.js': [], 'bundle/a.12345678.js\n*': [],
+    'bundle/*.12345678.webp': [], 'assets/pit-pass/vehicle-*.webp': [] });
   assert.equal(next[stable][1], 100);
   assert.deepEqual(fs.readFileSync(file('keep'), 'utf8').trim().split('\n'), [...old.slice(0, -2), engine]);
   assert.ok(old.every(rel => next[rel][2] > Date.now() / 1000 + 23 * 3600));

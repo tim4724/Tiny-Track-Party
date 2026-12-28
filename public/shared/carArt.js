@@ -5,7 +5,6 @@
 // The TV shells put the same layers together natively.
 import { assetUrl } from './assetUrl.js';
 
-const BASE = assetUrl('/assets/pit-pass/');
 const OWN = 0;   // skinIndex 0, the car's own livery
 
 // What a display that cannot paint cars (an older TV app) draws each in.
@@ -18,7 +17,7 @@ function layer(file) {
       const img = new Image();
       img.onload = () => resolve(img);
       img.onerror = () => { files.delete(file); reject(new Error('no ' + file)); };
-      img.src = BASE + file + '.webp';
+      img.src = assetUrl('/assets/pit-pass/' + file + '.webp');
     }));
   }
   return files.get(file);

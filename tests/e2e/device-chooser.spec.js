@@ -2,22 +2,26 @@
 // Device chooser: the display URL on a phone-sized viewport offers the
 // choice of sharing or hosting and defers the engine boot (and with it the room)
 // until a choice is made; big screens never see it.
-const { test, expect, openDisplay } = require('./helpers');
+const { test, expect, builtImage, openDisplay } = require('./helpers');
 
 test('phone-sized visit gets the chooser and defers the engine boot', async ({ browser }) => {
   const ctx = await browser.newContext({ viewport: { width: 390, height: 844 } });
   const page = await ctx.newPage();
   const engineFetches = [];
   const photos = [];
+  const photo = builtImage('pit-pass/riptide.webp');
   page.on('request', (request) => {
     const { pathname } = new URL(request.url());
-    if (pathname === '/assets/pit-pass/riptide.webp') photos.push(pathname);
+    if (request.url() === photo) photos.push(pathname);
     if (/\/engine\/[^/]+\/.*\.(mjs|wasm|filamat)$/.test(pathname)) engineFetches.push(pathname);
   });
   await page.goto('/');
 
   await page.waitForSelector('#device-choice', { state: 'visible' });
   const chooser = page.locator('#device-choice');
+  const poster = await chooser.locator('source').getAttribute('srcset');
+  expect(poster).toMatch(/^\/bundle\/landing-\d+\.[0-9A-F]{8}\.webp /);
+  await expect(page.locator('link[as=image]')).toHaveAttribute('imagesrcset', poster);
   await expect(chooser.getByRole('link', { name: 'Contact' })).toHaveAttribute('href', 'https://paperballoon.games/contact');
   await expect(chooser.getByRole('link', { name: 'Download on Apple TV' })).toHaveAttribute('href', /apps\.apple\.com/);
   await expect(chooser.getByRole('link', { name: 'Get it on Google Play' })).toHaveAttribute('href', /play\.google\.com/);

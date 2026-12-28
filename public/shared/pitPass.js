@@ -2,12 +2,12 @@
 // their players' paint, are carArt.js.
 import { assetUrl } from './assetUrl.js';
 
-const art = assetUrl('/assets/pit-pass/');
+const art = (file) => assetUrl('/assets/pit-pass/' + file);
 const cupIds = new Set(['beach', 'snow', 'backyard', 'canyon', 'rooftop']);
 
 function illustration(file, className) {
   const img = document.createElement('img');
-  img.src = art + file + '.webp';
+  img.src = art(file + '.webp');
   img.alt = '';
   img.draggable = false;
   img.className = className;
@@ -22,7 +22,7 @@ export function cupImage(id) {
 export const hasCupTrophy = (id) => cupIds.has(id);
 
 export function trophyUrl(id) {
-  return art + (hasCupTrophy(id) ? 'trophies/' + id : 'trophy') + '.svg';
+  return art((hasCupTrophy(id) ? 'trophies/' + id : 'trophy') + '.svg');
 }
 
 export function trophyImage(id) {

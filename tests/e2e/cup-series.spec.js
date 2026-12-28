@@ -6,7 +6,7 @@
 // ended by force-finishing every human car (the same recipe as the display
 // TestHarness 'finished' scenario): humansAllDone then fast-forwards the AI to
 // the flag and endRace fires on the next frame.
-const { test, expect, openDisplay, joinController, startRace, waitForRacing, visible,
+const { test, expect, builtImage, openDisplay, joinController, startRace, waitForRacing, visible,
   recordSnapshots, midRaceSeated, finishHumans, inResults } = require('./helpers');
 
 const BEACH = ['tidepool', 'cove', 'driftwood', 'riptide']; // CUPS order (race 1..4)
@@ -99,7 +99,7 @@ test('a cup chains through all 4 races to the podium (host advancing early)', as
     await expect(alice.locator('#newgame-btn')).toHaveText('Next race');
     await expect(bob.locator('#result-wait')).toContainText('starting soon');
     // Cover a completed build, a slow build and a tap before preparation.
-    const art = new RegExp('/pit-pass/tracks/' + BEACH[race] + '\\.webp$');
+    const art = builtImage('pit-pass/tracks/' + BEACH[race] + '.webp');
     for (const phone of [alice, bob]) {
       await expect(phone.locator('#result-next img')).toHaveAttribute('src', art);
     }
@@ -143,7 +143,7 @@ test('a cup chains through all 4 races to the podium (host advancing early)', as
   await expect(alice.locator('#result-foot button:visible')).toHaveCount(0);
   await inResults(page);
   await expect(page.locator('#results-title')).toHaveText('Beach Cup champion', { timeout: 20000 });
-  await expect(page.locator('.is-medal-1 #cup-award img')).toHaveAttribute('src', /trophies\/beach\.svg$/);
+  await expect(page.locator('.is-medal-1 #cup-award img')).toHaveAttribute('src', builtImage('pit-pass/trophies/beach.svg'));
   await expect(page.locator('#cup-award .star:not(.star--off)')).toHaveCount(3);
   await expect(page.locator('#results-list li.is-medal-1')).toHaveCount(1);
   await expect(alice.locator('#results-title')).toContainText('Beach Cup · Final');
@@ -377,7 +377,7 @@ async function expectLobbySymbols(page, mapHeight, expected) {
     return { width, height, mask: getComputedStyle(node).maskImage };
   }));
   for (const [i, symbol] of symbols.entries()) {
-    expect(symbol.mask).toContain('/pit-pass/' + expected[i] + '.svg');
+    expect(symbol.mask).toContain(builtImage('pit-pass/' + expected[i] + '.svg'));
     expect(symbol.width).toBeGreaterThan(0);
     expect(symbol.height).toBeCloseTo(mapHeight, 0);
   }

@@ -17,7 +17,7 @@
 // than only inspecting where it lands, because the phases share every element —
 // a board stuck on phase 1, or one that skipped straight to phase 2, differs
 // from a correct one only in TIME.
-const { test, expect, expectedTint } = require('./helpers');
+const { test, expect, builtImage, expectedTint } = require('./helpers');
 
 // The overlay is painted synchronously once the wasm is up, so waiting for the
 // title to be non-empty is enough — no scene boot involved.
@@ -190,7 +190,7 @@ test('gallery cup intermission: the race board becomes the cup table', async ({ 
   // PHASE 2 — the cup table. "Standings" is only reachable with a series.
   await settled(page, 'Standings');
   await expect(page.locator('#cup-award')).toBeHidden();
-  await expect(page.locator('#results-feature .track-model')).toHaveAttribute('src', /tracks\/driftwood\.webp$/);
+  await expect(page.locator('#results-feature .track-model')).toHaveAttribute('src', builtImage('pit-pass/tracks/driftwood.webp'));
   await expect(page.locator('#results-list li .res-pts').first()).toHaveText(/\d+ pts/);
   // NEITHER RACE NUMBER SURVIVES ONTO THE CUP TABLE, and they leave by different
   // routes. The lap time went at the CUT — the standings phase never states one,

@@ -70,7 +70,9 @@ Set the relay URL in `public/shared/protocol.js` (and the CSP `connect-src` in `
 | `BASE_URL` | Auto-detected LAN IP | Base URL for join links / QR codes |
 | `RELAY_URL` | — | Points every page at another relay (the E2E stub) |
 
-Local development serves ES modules directly. For production, `npm run build:site` uses esbuild to bundle and minify the display and controller, splitting shared and dynamically imported code into chunks. It writes content-hashed code and Brotli copies of code and models to `site/`, which Apache serves with `public/.htaccess`. Repeat builds reuse compressed bytes from `.cache/brotli/`. You can delete this directory to reclaim space.
+Local development serves ES modules directly. For production, `npm run build:site` uses esbuild to bundle and minify the display and controller, splitting shared and dynamically imported code into chunks. The build names code and game images by content and creates Brotli copies of code and models. Apache serves the resulting `site/` tree with `public/.htaccess`. Repeat builds reuse compressed bytes from `.cache/brotli/`. You can delete this directory to reclaim space.
+
+The display and controller share a small list of image URLs for artwork chosen at runtime. Changing a skin updates its URL and the list while other images and the app bundles stay cached. Hetzner keeps retired files for open pages until the first deployment after 24 hours. Galleries and direct links still use the original image paths.
 
 The site build packs the renderer's materials together and groups models used by the same set of tracks. This lets a browser reuse scenery across races without downloading other tracks' landmarks. The display requests the material pack and model index alongside the engine after device selection. If a pack is unavailable or incomplete, the display falls back to the original files.
 

@@ -7,7 +7,7 @@
 // the same observables by construction — #scene revealed by opacity, and the
 // attract demo on the window.__lobbyDemo hook — so if the live lobby's look
 // changes again, the gallery legs of this spec are what goes red.
-const { test, expect, openDisplay, joinController, visible } = require('./helpers');
+const { test, expect, builtImage, openDisplay, joinController, visible } = require('./helpers');
 
 // Attract race up: 3D backdrop revealed (not the 2D diorama) and the demo's
 // sim built its field. The demo builds after the scene + wasm are ready, so
@@ -94,7 +94,7 @@ test('gallery lobby: the cup shelf carries the couch stars', async ({ page }) =>
   await expect(page.locator('.cup-shelf__row')).toHaveCount(5);
   await expect(page.locator('.cup-shelf__row .trophy:not(.unearned)')).toHaveCount(2);
   await expect(page.locator('.cup-shelf__row .trophy.unearned')).toHaveCount(3);
-  await expect(page.locator('.cup-shelf__row--locked .trophy')).toHaveAttribute('src', /trophies\/rooftop\.svg$/);
+  await expect(page.locator('.cup-shelf__row--locked .trophy')).toHaveAttribute('src', builtImage('pit-pass/trophies/rooftop.svg'));
   await expect(page.locator('.cup-shelf__row', { hasText: 'Beach' })
     .locator('.star:not(.star--off)')).toHaveCount(3);
   await expect(page.locator('.cup-shelf__row--locked .starcount')).toHaveText('5/6');
@@ -134,7 +134,7 @@ test('short lobbies show the chosen cup and restore the list on resize', async (
   await expect(rows).toHaveAttribute('aria-current', 'true');
   await expect(rows).toContainText('Snow');
   await expect(rows).toContainText('Powder');
-  await expect(rows.locator('.trophy')).toHaveAttribute('src', /trophies\/snow\.svg$/);
+  await expect(rows.locator('.trophy')).toHaveAttribute('src', builtImage('pit-pass/trophies/snow.svg'));
   await expect(page.locator('#lobby-mode .cup-sticker')).toHaveText('Snow Cup');
   await expect(rows).toBeInViewport({ ratio: 1 });
   await expect(page.locator('#qr')).toBeInViewport({ ratio: 1 });

@@ -43,8 +43,8 @@ for (const entry of fs.readdirSync(dir, { recursive: true, withFileTypes: true }
 }
 console.log(`deploy-mtimes: ${changed} of ${Object.keys(manifest).length} files are new or changed`);
 
-// A phone may sit on the chooser for hours before importing the engine. Let
-// open pages finish loading the code they named. A retired file gets a third
+// An open page may load the engine or a picked car's pictures hours later.
+// Keep those paths through the same grace period. A retired file gets a third
 // entry, its expiry, ONCE. Subsequent deploys must not restart that clock.
 // The old bytes stay on the host. Only literal build paths from the manifest
 // go into lftp's glob file, never HTML, gallery assets or untrusted patterns.
@@ -53,7 +53,11 @@ const day = 24 * 60 * 60;
 for (const [rel, entry] of Object.entries(previous)) {
   if (Object.hasOwn(manifest, rel) || !Array.isArray(entry)) continue;
   const engine = /^(display\/engine\/[0-9A-F]{8}\/)[\w.-]+$/.exec(rel);
-  if (!engine && !/^(?:bundle|controller|display|shared|partyplug)\/[\w-]+\.[0-9A-Z]{8}\.(?:js|css|bin)(?:\.br|\.map)?$/.test(rel)) continue;
+  const code = /^(?:bundle|controller|display|shared|partyplug)\/[\w-]+\.[0-9A-Z]{8}\.(?:js|css|bin)(?:\.br|\.map)?$/.test(rel);
+  const image = /^bundle\/[\w.-]+\.[0-9A-F]{8}\.(?:webp|svg|png|jpe?g)$/.test(rel);
+  // Controllers open before the switch to hashed images still ask for these.
+  const oldCar = /^assets\/pit-pass\/vehicle-[\w-]+(?:\.strip)?\.webp$/.test(rel);
+  if (!engine && !code && !image && !oldCar) continue;
   const [hash, mtime, expires = now + day] = entry;
   if (!Number.isInteger(expires) || expires <= now || expires > now + day) continue;
   manifest[rel] = [hash, mtime, expires];

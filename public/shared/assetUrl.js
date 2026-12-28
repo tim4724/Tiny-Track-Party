@@ -14,5 +14,7 @@
 // Dependency-free and import.meta-based, so Node imports (the cue table, the
 // music catalogue) resolve to file:// URLs and keep working.
 export function assetUrl(path) {
-  return new URL('..' + path, import.meta.url).href;
+  // The built apps load the current image names before their modules run.
+  // Dev, galleries and Node use the original paths.
+  return new URL('..' + (globalThis.TTP_IMAGES?.[path] ?? path), import.meta.url).href;
 }

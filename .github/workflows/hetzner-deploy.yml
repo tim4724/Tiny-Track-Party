@@ -129,8 +129,8 @@ jobs:
       #  1. Everything the pages use, so a visitor never gets a page whose
       #     files aren't on the server yet.
       #  2. The pages, with the .htaccess whose CSP and routes belong to them.
-      #  3. A minute later, delete obsolete files. Protect old content-named
-      #     code and engines for 24 hours for visitors still on the chooser.
+      #  3. A minute later, delete obsolete files. Keep retired code, engines
+      #     and game images for 24 hours for visitors with an open page.
       #     --only-missing keeps this pass a delete. ACME challenges belong
       #     to Hetzner's cert renewal.
       # Key login with the server's host key pinned; the key's public half is

@@ -1,7 +1,7 @@
 // @ts-check
 // What the two apps load, from each tree a server hands out.
 //
-// From site/ it is only code under names the hosts cache for good: the rule is
+// From site/ the code and images use names the hosts cache for good. The rule is
 // public/.htaccess's immutable <If>, the names are scripts/build-site.mjs's. A
 // script tag or a fetch that goes around the build is refetched on every load
 // and can pair with an older bundle, which is what the names exist to rule out.
@@ -11,13 +11,13 @@
 // place that would notice `npm run dev` breaking.
 const fs = require('fs');
 const path = require('path');
-const { test, expect, openDisplay } = require('./helpers');
+const { test, expect, builtImage, openDisplay } = require('./helpers');
 
 const HTACCESS = fs.readFileSync(path.join(__dirname, '..', '..', 'public', '.htaccess'), 'utf8');
 const IMMUTABLE = new RegExp(/^<If "%\{REQUEST_URI\} =~ m#(.+)#">\n +Header set Cache-Control "[^"]*immutable"$/m.exec(HTACCESS)[1]);
 
 // Opens the display on `baseURL` and joins a phone. Resolves to the path of
-// every code file the two asked for, from their first request on (which is why
+// every code file and image they asked for, from their first request on (which is why
 // this is not joinController).
 async function bootBoth(browser, baseURL) {
   const code = [];
@@ -25,7 +25,7 @@ async function bootBoth(browser, baseURL) {
     const page = await (await browser.newContext({ baseURL, ...options })).newPage();
     page.on('request', (r) => {
       const { pathname } = new URL(r.url());
-      if (/\.(js|mjs|css|wasm|filamat|bin)$/.test(pathname)) code.push(pathname);
+      if (/\.(js|mjs|css|wasm|filamat|bin|webp|svg|png|jpe?g)$/.test(pathname)) code.push(pathname);
     });
     return page;
   };
@@ -41,6 +41,7 @@ async function bootBoth(browser, baseURL) {
   await phone.fill('#name-input', 'Alice');
   await phone.click('#join-btn');
   await phone.waitForSelector('#name.hidden', { state: 'attached', timeout: 15000 });
+  await phone.waitForSelector('#carpick .carthumb__still[data-painted]');
   expectLoaded(code, [kitSocket]);
   return code;
 }
@@ -49,13 +50,18 @@ function expectLoaded(code, parts) {
   for (const part of parts) expect(code.some((p) => part.test(p)), String(part)).toBe(true);
 }
 
-test('from site/, the display and the phone load only content-named code', async ({ browser, baseURL }) => {
+test('from site/, the display and the phone load only content-named code and images', async ({ browser, baseURL }) => {
   const code = await bootBoth(browser, baseURL);
   expect(code.filter((p) => p.endsWith('.filamat'))).toHaveLength(1);
   const packs = code.filter((p) => p.endsWith('.bin'));
   expect(packs.length).toBeGreaterThan(0);
   expect(new Set(packs).size).toBe(packs.length);
   expectLoaded(code, [/^\/bundle\/display\./, /^\/bundle\/controller\./, /\/ttp_runtime\.mjs$/, /\.wasm$/, /\.filamat$/]);
+  const imageLists = code.filter(p => p.startsWith('/shared/images.'));
+  expect(imageLists).toHaveLength(2);
+  expect(imageLists[0]).toBe(imageLists[1]);
+  // A CSS background and a car layer selected at runtime.
+  expectLoaded(code, [/^\/bundle\/riptide\./, /^\/bundle\/vehicle-gt\.own\./]);
   expect(code.filter((p) => !IMMUTABLE.test(p))).toEqual([]);
 });
 
@@ -122,6 +128,7 @@ test('a truncated material pack falls back to the original files', async ({ page
 
 test('from the sources, the display and the phone still boot', async ({ browser }, testInfo) => {
   const code = await bootBoth(browser, testInfo.config.metadata.sourceURL);
+  expectLoaded(code, [/\/assets\/pit-pass\/vehicle-gt\.own\.webp$/]);
   expectLoaded(code, [/^\/display\/main\.js$/, /^\/controller\/main\.js$/, /^\/display\/engine\/native\/ttp_runtime\.mjs$/]);
   expect(code.filter((p) => p.startsWith('/bundle/'))).toEqual([]);
 });
@@ -183,7 +190,7 @@ test('every packed model recovers the original GLB bytes', async ({ page }) => {
 });
 
 test('a missing item icon allows racing and retries on the next track build', async ({ page }) => {
-  const url = '**/assets/items/rocket.svg';
+  const url = builtImage('items/rocket.svg');
   let failures = 0;
   await page.route(url, (route) => {
     failures++;

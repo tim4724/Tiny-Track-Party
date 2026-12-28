@@ -10,7 +10,7 @@
 // RELEASE is the version tag. Tagged builds show it as the label and omit
 // the review galleries and their screenshots.
 //
-// The code the two apps load is named by its content here, and public/.htaccess
+// The apps' code and images are named by content here, and public/.htaccess
 // caches those names for good:
 //   - the engine's folder, display/engine/<hash>/ (display/engine/dir.js is
 //     rewritten to name it, for the galleries' unbundled modules too);
@@ -19,8 +19,9 @@
 //     in bundle/ because shared/assetUrl.js resolves against its own location,
 //     which has to stay one level below the root;
 //   - the classic scripts and stylesheets their pages name, each minified
-//     beside its source so a relative url() still holds.
-// Each of those files, and each of the kit's models, gets <name>.br beside it,
+//     beside its source so a relative url() still holds;
+//   - game images under bundle/, shared by JS, HTML and CSS.
+// The code, packs and individual models get <name>.br beside them,
 // brotli at quality 11, which both hosts send in its place to a browser that
 // takes br (public/.htaccess, server/index.js). Apache's own on-the-fly brotli
 // runs at quality 5.
@@ -127,6 +128,31 @@ for (const names of groups.values()) {
 fs.writeFileSync(path.join(OUT, 'display/render/modelPacks.js'),
     `export const MODEL_PACKS = ${JSON.stringify(modelPacks)};\n`);
 
+// One URL per image version. Keep the originals for galleries and direct links.
+// The apps also choose images by name at runtime, e.g. a car's skin.
+const images = {};
+function imageUrl(url) {
+  if (!images[url]) {
+    const bytes = fs.readFileSync(path.join(OUT, url));
+    const { name, ext } = path.parse(url);
+    images[url] = `/bundle/${name}.${hashOf(bytes)}${ext}`;
+    fs.writeFileSync(path.join(OUT, images[url]), bytes);
+  }
+  return images[url];
+}
+for (const rel of fs.globSync('assets/{pit-pass,items,toycar/Textures}/**/*.{svg,webp,png,jpg,jpeg}',
+  { cwd: OUT, exclude: ['assets/pit-pass/tv/**'] }).sort()) {
+  imageUrl('/' + rel.replaceAll(path.sep, '/'));
+}
+// Use a separate, content-named script so changing one picture leaves the
+// hashes of the app bundles and their shared chunks alone.
+fs.writeFileSync(path.join(OUT, 'shared/images.js'), `globalThis.TTP_IMAGES = ${JSON.stringify(images)};\n`);
+
+// Local HTML references (including srcset) and the stylesheets' relative
+// url(../assets/...) references. Leave absolute social preview URLs alone.
+const IMAGE_REF = /(?<=["'\s(])(\.\.)?(\/(?:assets|controller)\/[\w./-]+\.(?:webp|svg|png|jpe?g))(?:\?v=[\w.-]+)?(?=["'\s,)])/g;
+const nameImages = (text) => text.replace(IMAGE_REF, (_, prefix = '', url) => prefix + imageUrl(url));
+
 // Each app's main.js and everything it imports. es2022 is what the sources
 // are written in, so minifying adds no newer syntax; keepNames because the
 // E2E suite tells the adapters apart by class name.
@@ -158,7 +184,8 @@ for (const [out, { entryPoint }] of Object.entries(metafile.outputs)) {
 function hashedUrl(url) {
   if (!hashed.has(url)) {
     const css = url.endsWith('.css');
-    const { code } = esbuild.transformSync(fs.readFileSync(path.join(OUT, url), 'utf8'), css
+    const source = fs.readFileSync(path.join(OUT, url), 'utf8');
+    const { code } = esbuild.transformSync(css ? nameImages(source) : source, css
       ? { loader: 'css', minify: true }
       : { minifyWhitespace: true, minifySyntax: true });
     const to = url.replace(/\.(js|css)$/, `.${hashOf(code)}.$1`);
@@ -174,7 +201,9 @@ for (const rel of fs.readdirSync(OUT, { recursive: true })) {
   const file = path.join(OUT, rel);
   let html = site.renderHtml(fs.readFileSync(file, 'utf8'), { sha, release, relayUrl });
   if (APPS.some((app) => rel === path.join(app, 'index.html'))) {
-    html = html.replace(CODE_REF, (_, pre, url, post) => pre + hashedUrl(url) + post);
+    html = nameImages(html)
+      .replace('</head>', '  <script defer src="/shared/images.js"></script>\n</head>')
+      .replace(CODE_REF, (_, pre, url, post) => pre + hashedUrl(url) + post);
   }
   fs.writeFileSync(file, html);
 }

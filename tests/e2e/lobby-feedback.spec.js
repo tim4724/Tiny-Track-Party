@@ -17,7 +17,7 @@
 //
 // Neither is reachable from the gallery — a scenario steps on wiring of
 // its own — so this is the only place either can be caught.
-const { test, expect, openDisplay, joinController } = require('./helpers');
+const { test, expect, builtImage, openDisplay, joinController } = require('./helpers');
 
 // joinController's context has no touch, and TOUCH is what these need: a mouse
 // fires click in the same task as mouseup, so :active is already released and a
@@ -210,12 +210,12 @@ test('the selected car turns through 24 complete frames and returns to its still
   const spin = page.locator('.car-panel .carthumb:not(.carthumb--out) .carthumb__spin');
   await expect(spin).toHaveCount(1);
   await expect(spin).toHaveAttribute('data-frame', '0');
-  const sheet = await page.evaluate(async () => {
+  const sheet = await page.evaluate(async (url) => {
     const img = new Image();
-    img.src = '/assets/pit-pass/' + window.CAR_MODELS[0] + '.strip.own.webp';
+    img.src = url;
     await img.decode();
     return [img.naturalWidth, img.naturalHeight];
-  });
+  }, builtImage('pit-pass/vehicle-gt.strip.own.webp'));
   expect(sheet).toEqual([6 * 625, 4 * 485]);
   await page.clock.runFor(10);
   for (let frame = 0; frame <= 24; frame++) {
@@ -351,7 +351,7 @@ test('a colour dresses every car, a skin its own, and a taken colour is not on o
 });
 
 test('a skin whose turning picture will not load stands still in it, not turning in the last one', async ({ page }) => {
-  await page.route('**/vehicle-gt.strip.1.webp', (route) => route.abort());
+  await page.route(builtImage('pit-pass/vehicle-gt.strip.1.webp'), (route) => route.abort());
   await page.goto('/controller/index.html?scenario=lobby-host&color=0');
   await page.locator('#carpick .car-opt').first().click();
   const panel = page.locator('.car-panel .carthumb:not(.carthumb--out)');
