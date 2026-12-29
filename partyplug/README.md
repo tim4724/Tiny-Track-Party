@@ -96,24 +96,23 @@ The kit deliberately does **not** define the snapshot's shape, because the shape
 is entirely game-specific. What it gives you is the transport guarantee and the
 `RoomFlow` half of the content (room state, roster, host, presence).
 
-The worked example is HexStacker's `server/RoomCore.js`: it *composes*
-`RoomFlow`, adds the game-flavoured layer (naming, colour slots, per-player
-game facts), and projects the whole thing into one snapshot. Notes worth
-copying if you write your own:
+The worked example is HexStacker's room core (`native/room/hex/room_core.h`, over a
+C++ twin of `RoomFlow`): it *composes* the flow, adds the game-flavoured layer
+(naming, colour slots, per-player game facts), and projects the whole thing into
+one snapshot. Notes worth copying if you write your own:
 
 - **Compose, do not fork.** `RoomFlow.addPlayer(peerIndex, fields)` takes opaque
   game data, so your fields ride along on the same record.
 - **Keep it pure.** No clock, no timers, no IO. Take `nowMs` as a parameter and
-  inject randomness. That is what lets the same module run in a browser, in
-  Node tests, and inside JavaScriptCore / QuickJS on a TV, which is how three
-  HexStacker displays came to share one implementation instead of three.
+  inject randomness. That is what lets one implementation run on every platform
+  and be replayed against a recording, which is how HexStacker's browser and TV
+  displays came to share one instead of keeping three.
 - **Return effects, do not fire callbacks.** Have each mutator return what
   happened (including whether the caller should publish now, publish throttled,
-  or not at all) rather than emitting. Across a native JS bridge, callbacks are
+  or not at all) rather than emitting. Across a language boundary callbacks are
   awkward and ordering-sensitive; a returned value is not.
 - **Throttle publishes for finger-speed controls,** leading + trailing so the
-  first change still feels instant, and keep the *timer* in the shell where a
-  real clock lives.
+  first change still feels instant.
 - **Make application idempotent on the receiving end.** Diff against what is
   already rendered; a snapshot arrives for reasons unrelated to you.
 
@@ -380,9 +379,6 @@ extracted **against a second game** than guessed at from one:
   manifest) so a game declares its inputs and rendering without touching the
   protocol.
 - **A native-ESM build**, to remove vendor-and-drift for bundler-based games.
-  Partially there: the reference game's `scripts/build.js` already esbuild-bundles
-  `RoomFlow` with its engine into an iife `HexCore` artifact that
-  JavaScriptCore/QuickJS load on native, but it consumes the UMD form.
 
 ---
 

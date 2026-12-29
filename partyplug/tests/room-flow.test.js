@@ -675,7 +675,3 @@ describe('RoomFlow — liveness: clearDisconnected re-stamps last-seen', () => {
     assert.equal(f.isExpired(1, 5000), true, 'stamp unchanged when nowMs omitted');
   });
 });
-
-// RoomFlow's clock-free purity is enforced by the central portable-purity gate
-// (tests/portable-purity.test.js), which scans RoomFlow.js alongside the engine
-// modules native loads into JSC/QuickJS.

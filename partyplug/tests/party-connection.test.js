@@ -58,6 +58,16 @@ describe('PartyConnection', () => {
     MockWebSocket._instances = [];
   });
 
+  test('close() inside onClose stops the retry of a failed attempt', () => {
+    const conn = new PartyConnection('ws://test', { clientId: 'c1' });
+    conn.onClose = () => conn.close();
+    conn.connect();
+    conn.failAttempt();
+    const retries = conn._reconnectTimer !== null;   // printing a timer in a failed assert takes gigabytes
+    conn.close();
+    assert.equal(retries, false);
+  });
+
   test('connect creates a WebSocket', () => {
     const pc = new PartyConnection('wss://test.example.com', { clientId: 'abc' });
     pc.connect();
@@ -103,9 +113,7 @@ describe('PartyConnection', () => {
     // to a non-object is still not a relay frame: `null` used to throw a
     // TypeError straight out of onmessage (killing the handler), and `7` / `"x"`
     // / `[1,2]` reached onProtocol with an undefined type — a scalar treated as
-    // protocol traffic. The native ports already dropped all of these
-    // implicitly (RelayClient.kt's `.jsonObject` inside runCatching,
-    // RelayClient.swift's `as? [String: Any]` guard), so this closes the gap.
+    // protocol traffic.
     const pc = new PartyConnection('wss://test.example.com');
     const protocols = [], messages = [], states = [];
     pc.onProtocol = (type, msg) => protocols.push([type, msg]);
@@ -353,7 +361,7 @@ describe('PartyConnection - reconnect with exponential backoff', () => {
   });
 
   test('relayUrl mutation is picked up by subsequent reconnect', () => {
-    // DisplayConnection rewrites party.relayUrl after `created` so the
+    // A display rewrites party.relayUrl after `created` so the
     // PartyConnection auto-reconnect path lands back on the same instance
     // shard. Lock that contract in.
     const pc = new PartyConnection('wss://test.example.com');
@@ -439,4 +447,25 @@ describe('PartyConnection - reconnect with exponential backoff', () => {
       room: 'ABCD'
     });
   });
+});
+
+test('admission deadline covers opening and is cancelled by admission or close', t => {
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  const pc = new PartyConnection('wss://example.test', { attemptTimeoutMs: 2000 });
+  pc.connect();
+  const first = pc.ws;
+  t.mock.timers.tick(2000);
+  assert.equal(first._closed, true);
+  assert.equal(pc.reconnectAttempt, 1);
+  t.mock.timers.tick(1000);
+  const retry = pc.ws;
+  retry._simulateOpen();
+  pc.resetReconnectCount();
+  t.mock.timers.tick(3000);
+  assert.equal(retry._closed, false);
+  pc.reconnectNow();
+  pc.close();
+  t.mock.timers.tick(5000);
+  assert.equal(pc.ws, null);
+  assert.equal(pc.reconnectAttempt, 0);
 });

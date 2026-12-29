@@ -5,7 +5,7 @@ Nothing in it is edited here: a change to the kit is made upstream, landed
 there, and copied back whole.
 
 - **Upstream:** `partyplug/` in [tim4724/HexStacker-Party](https://github.com/tim4724/HexStacker-Party) (public; `main`)
-- **Synced to:** `04f01c85`, tree `220a1e53e404db13d4669948d93a83e9c4d73c23`
+- **Synced to:** `1a829f1d`, tree `c265940fa063bd6b136aac77d26e01dd4895a2e3`
 
 The tree is upstream's own git tree id for the folder at that commit
 (`git rev-parse <commit>:partyplug`). `tests/partyplug-copy.test.js` computes

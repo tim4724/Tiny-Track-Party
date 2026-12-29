@@ -43,7 +43,7 @@ describe('AirConsoleAdapter PartyConnection interface', () => {
   });
 
   // Drift guard: the adapter documents itself as PartyConnection-shaped, and
-  // call sites (DisplayConnection / ControllerConnection) are written against
+  // call sites (the display / ControllerConnection) are written against
   // that surface with no transport branching. A method added to PartyConnection
   // and not mirrored here is a TypeError waiting on the AirConsole build.
   it('covers the whole public PartyConnection method surface', () => {

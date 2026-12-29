@@ -50,9 +50,9 @@ class AirConsoleAdapter {
 
     // Deliberately one-way for the screen: a controller gets peer_left(0) but never
     // a matching peer_joined(0) (onConnect returns early for SCREEN below). On the
-    // relay, peer_joined(0) re-arms the display-gone bail and reopens the fastlane;
-    // in AirConsole there is no fastlane, and a screen that leaves has ended the
-    // session, so the controller's bail timer running out IS the correct outcome.
+    // relay, peer_joined(0) resends the HELLO and reopens the fastlane; in
+    // AirConsole a screen that leaves has ended the session, so the controller's
+    // display-gone timer running out IS the end of it.
     ac.onDisconnect = function(device_id) {
       if (device_id === AirConsole.SCREEN) {
         if (self.role === 'controller') {
@@ -151,7 +151,7 @@ class AirConsoleAdapter {
   // --- PartyConnection-compatible interface ---
 
   /**
-   * connect() is called by DisplayConnection / ControllerConnection after
+   * connect() is called by the display / ControllerConnection after
    * setting up all the callbacks. This triggers the onReady synthesis.
    */
   connect() {
@@ -171,7 +171,7 @@ class AirConsoleAdapter {
       // Peer 0 is the screen, so this is a controller talking to the display.
       // A display addressing itself has no meaning on this transport, and the one
       // caller that did it on the relay (the display's own link check) does not
-      // run in AC mode, so there is nothing to route (DisplayLiveness.selfLinkDead).
+      // run in AC mode, so there is nothing to route.
       if (this.role === 'display') return;
       this.airconsole.message(AirConsole.SCREEN, data);
     } else {

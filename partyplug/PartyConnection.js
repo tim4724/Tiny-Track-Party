@@ -32,6 +32,8 @@ class PartyConnection {
     this.relayUrl = relayUrl;
     // The relay requires a clientId; generate a session-stable one if omitted.
     this.clientId = (options && options.clientId) || PartyConnection._genClientId();
+    this._attemptTimeoutMs = options && options.attemptTimeoutMs;
+    this._attemptTimer = null;
     this.ws = null;
     this._reconnectTimer = null;
     this._shouldReconnect = true;
@@ -47,16 +49,11 @@ class PartyConnection {
     this.onState = null;       // (data: any) => void, retained host snapshot
   }
 
-  // Random, opaque clientId. crypto.randomUUID where available (browsers,
-  // Node 16+); a Math.random/time fallback otherwise. Not security-grade, just
-  // unique enough to key a relay slot.
+  // Whoever knows the clientId owns the slot, so it must not be guessable. Not
+  // randomUUID(), which a page on plain http lacks.
   static _genClientId() {
-    try {
-      if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
-        return 'pc-' + crypto.randomUUID();
-      }
-    } catch (e) { /* fall through */ }
-    return 'pc-' + Math.random().toString(36).slice(2) + '-' + Date.now().toString(36);
+    return 'pc-' + Array.from(crypto.getRandomValues(new Uint8Array(16)),
+      (b) => b.toString(16).padStart(2, '0')).join('');
   }
 
   connect() {
@@ -65,6 +62,13 @@ class PartyConnection {
     this._shouldReconnect = true;
     var ws = new WebSocket(this.relayUrl);
     this.ws = ws;
+    // The caller confirms admission with resetReconnectCount(). An open
+    // socket alone says nothing about whether the room accepted the join.
+    if (this._attemptTimeoutMs) {
+      this._attemptTimer = setTimeout(() => {
+        if (this.ws === ws) this.failAttempt();
+      }, this._attemptTimeoutMs);
+    }
 
     ws.onopen = () => {
       if (this.ws !== ws) return; // stale
@@ -79,11 +83,7 @@ class PartyConnection {
       // catch above only covers malformed JSON, so before this guard `null` threw
       // a TypeError straight out of onmessage, and `7` / `"x"` / `[1,2]` fell
       // through to onProtocol with an undefined type — a scalar treated as
-      // protocol traffic. Drop them — which is what the native ports already did
-      // implicitly, leaving the web the only transport that could route a scalar:
-      // Kotlin's `parseToJsonElement(text).jsonObject` throws inside runCatching
-      // (RelayClient.kt), and Swift's `as? [String: Any]` fails its guard
-      // (RelayClient.swift).
+      // protocol traffic. Drop them.
       if (!msg || typeof msg !== 'object' || Array.isArray(msg)) return;
 
       if (msg.type === 'message') {
@@ -102,6 +102,7 @@ class PartyConnection {
 
     ws.onclose = (event) => {
       if (this.ws !== ws) return; // stale — already replaced by reconnectNow
+      clearTimeout(this._attemptTimer);
       if (event && event.code === 4000) {
         // Relay evicted us because another client joined with the same clientId
         this._shouldReconnect = false;
@@ -130,6 +131,7 @@ class PartyConnection {
   }
 
   _discardOldWs() {
+    clearTimeout(this._attemptTimer);
     if (this.ws) {
       var old = this.ws;
       this.ws = null;
@@ -223,12 +225,13 @@ class PartyConnection {
     this._discardOldWs();
     this.reconnectAttempt++;
     if (this.onClose) this.onClose(this.reconnectAttempt, this.maxReconnectAttempts);
-    if (this.reconnectAttempt <= this.maxReconnectAttempts) {
+    if (this._shouldReconnect && this.reconnectAttempt <= this.maxReconnectAttempts) {
       this._scheduleReconnect();
     }
   }
 
   resetReconnectCount() {
+    clearTimeout(this._attemptTimer);
     this.reconnectAttempt = 0;
   }
 
