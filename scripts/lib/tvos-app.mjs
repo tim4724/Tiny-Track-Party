@@ -2,11 +2,11 @@
 // room it warms, and send it away and back the way a viewer does. Shared by
 // `tvos-party-check.mjs` and `check-tvos-race-remote.mjs`.
 
-import { execFileSync, spawn } from 'node:child_process';
+import { execFile, execFileSync, spawn } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { closeSync, existsSync, openSync, readFileSync, rmSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
-import { parseArgs } from 'node:util';
+import { parseArgs, promisify } from 'node:util';
 
 import { resolveDevicectlId } from './tvos-device.mjs';
 
@@ -14,6 +14,9 @@ export const BUNDLE_ID = 'games.paperballoon.tinytrack';
 
 export const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const sh = (cmd, argv) => execFileSync(cmd, argv, { encoding: 'utf8' });
+// For whatever runs while a scripted phone is connected: a slow blocking call
+// starves its socket, and the relay drops it.
+const shAsync = promisify(execFile);
 
 // Keep Xcode products, screenshots and room logs local to this worktree.
 const project = fileURLToPath(new URL('../../shells/tvos', import.meta.url));
@@ -86,10 +89,10 @@ export async function waitForRoom(logPath, timeout = 60000, notThis = null) {
 /// and would report the graceful teardown as broken no matter how well it works.
 /// It is also how a check starts COLD: `launchApp`'s `--terminate-existing` is a
 /// SIGKILL, so without this first the launch rejoins the previous party's room.
-export function backgroundApp(target = {}) {
-  if (target.sim) { sh('xcrun', ['simctl', 'launch', targetId(target), 'com.apple.TVSettings']); return; }
-  sh('xcrun', ['devicectl', 'device', 'process', 'launch',
-               '--device', targetId(target), '--terminate-existing', 'com.apple.TVSettings']);
+export async function backgroundApp(target = {}) {
+  if (target.sim) { await shAsync('xcrun', ['simctl', 'launch', targetId(target), 'com.apple.TVSettings']); return; }
+  await shAsync('xcrun', ['devicectl', 'device', 'process', 'launch',
+                          '--device', targetId(target), '--terminate-existing', 'com.apple.TVSettings']);
 }
 
 /// Bring the game back to the front WITHOUT `--terminate-existing`, so this is a
@@ -97,7 +100,7 @@ export function backgroundApp(target = {}) {
 /// distinction is the whole point: a cold launch would exercise
 /// `restoreRoom()`, and what needs proving is what coming back from a
 /// backgrounded party does: rejoin a kept room, or warm a fresh one.
-export function foregroundApp(target = {}) {
-  if (target.sim) { sh('xcrun', ['simctl', 'launch', targetId(target), BUNDLE_ID]); return; }
-  sh('xcrun', ['devicectl', 'device', 'process', 'launch', '--device', targetId(target), BUNDLE_ID]);
+export async function foregroundApp(target = {}) {
+  if (target.sim) { await shAsync('xcrun', ['simctl', 'launch', targetId(target), BUNDLE_ID]); return; }
+  await shAsync('xcrun', ['devicectl', 'device', 'process', 'launch', '--device', targetId(target), BUNDLE_ID]);
 }

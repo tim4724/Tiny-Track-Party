@@ -30,7 +30,7 @@ import { execFileSync } from 'node:child_process';
 import { join } from 'node:path';
 import { tmpdir } from 'node:os';
 
-import { Phone, checkRaceStart, loadProtocol } from './lib/phone.mjs';
+import { Phone, checkEmptyLobby, checkLeavingMidRace, checkRaceStart, loadProtocol } from './lib/phone.mjs';
 import { assertAwake } from './lib/tvos-device.mjs';
 import { BUNDLE_ID, sleep, appTarget, targetId, testKey, launchApp, waitForRoom, backgroundApp, foregroundApp } from './lib/tvos-app.mjs';
 const TARGET = appTarget(process.argv.slice(2));
@@ -68,7 +68,7 @@ async function main() {
   // right product behaviour and the wrong starting state for a check: it opens
   // on somebody else's party, with a host that is not us. Backgrounding first
   // lets go of the room, so the launch below finds it dead or without phones.
-  backgroundApp(TARGET);
+  await backgroundApp(TARGET);
   await sleep(2500);
   // SIM ONLY: plant a crash-recovery blob naming a room the relay never had, so
   // this boot takes the join-refused -> fresh-create fallback. That path once
@@ -221,7 +221,8 @@ async function main() {
   check('START_GAME starts the race', started, `roomState=${alice.snapshot.roomState}`);
 
   if (started) {
-    const racing = await checkRaceStart(alice, bob, check);
+    const racing = await checkRaceStart(alice, bob, check)
+      && await checkLeavingMidRace(alice, check, () => backgroundApp(TARGET), () => foregroundApp(TARGET));
 
     // --full: race it to the flag. Off by default because it is minutes rather
     // than seconds — the AI fast-forward burst fires only when every HUMAN is
@@ -334,14 +335,14 @@ async function main() {
   // slot 0, seat and all. A close frame that does not leave before tvOS
   // suspends us is the relay's idle reap instead, hence the long wait.
   console.log('\n== the viewer leaves the app ==');
-  backgroundApp(TARGET);
+  await backgroundApp(TARGET);
   let away = true;
   try {
     await alice.waitFor(() => alice.displayAway, 'the display to leave the room', 30000);
   } catch { away = false; }
   check('leaving the app leaves the room without ending it', away && alice.closed == null,
     alice.closed ? `close code ${alice.closed.code}` : away ? '' : 'no peer_left(0)');
-  foregroundApp(TARGET);
+  await foregroundApp(TARGET);
   let rejoined = true;
   try {
     await alice.waitFor(() => !alice.displayAway, 'the display to rejoin', 45000);
@@ -352,35 +353,10 @@ async function main() {
   check('the seat survived the absence', rejoined && alice.seat != null,
     `${(alice.snapshot?.players || []).length} seat(s)`);
 
-  // ---- SO DOES AN EMPTY LOBBY ---------------------------------------------
-  //
-  // Somebody may have scanned the code and not joined yet. The relay holds the
-  // empty room for a while, and a phone that joins it holds it for longer.
   alice.close();
-  await sleep(3000);   // the relay's peer_left reaches the display; nothing here can observe it
-  console.log('\n== the viewer leaves an empty lobby, a phone joins it, and they come back ==');
-  backgroundApp(TARGET);
-  await sleep(3000);
-  const carol = new Phone(proto, { name: 'Carol' });
-  await carol.join(room, { url });
-  foregroundApp(TARGET);
-  let joined = true;
-  try {
-    await carol.waitFor(() => carol.seat != null, 'the returning display to seat a phone', 45000);
-    carol.hello();
-    await carol.waitFor(() => carol.seat?.name === 'Carol', 'the phone to be greeted', 15000);
-  } catch { joined = false; }
-  check('a phone that joined meanwhile is in the lobby', joined,
-    carol.relayErrors.join(', ') || `seat ${JSON.stringify(carol.seat)}`);
-  check('the lobby is clean (no stale results board)',
-    joined && carol.snapshot?.roomState === 'lobby' && carol.snapshot?.standings == null,
-    `roomState=${carol.snapshot?.roomState}, standings=${carol.snapshot?.standings ? 'STALE' : 'null'}`);
-  check('the lobby has no ghosts of the old roster',
-    joined && (carol.snapshot?.players || []).length === 1,
-    `${(carol.snapshot?.players || []).length} seat(s)`);
-  carol.close();
+  await checkEmptyLobby(proto, { room, url }, check, () => backgroundApp(TARGET), () => foregroundApp(TARGET));
 
-  if (!KEEP) backgroundApp(TARGET);
+  if (!KEEP) await backgroundApp(TARGET);
 
   const failed = results.filter((r) => !r.ok);
   console.log(`\n${results.length - failed.length}/${results.length} checks passed`);

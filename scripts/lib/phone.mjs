@@ -190,6 +190,7 @@ export class Phone {
       case 'joined':
         this.peerIndex = m.index;
         this.url = m.url;
+        this.displayAway = !m.peers.includes(0);
         break;
       case 'state':
         // The retained host snapshot: replayed right after `joined` and pushed
@@ -225,4 +226,61 @@ export class Phone {
       w.res();
     }
   }
+}
+
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+
+/// Home during a race: `leave` and `comeBack` drive the TV. The phone's socket
+/// stays open throughout, so a display it hears return is in the same room.
+export async function checkLeavingMidRace(phone, check, leave, comeBack) {
+  console.log('\n== the viewer leaves mid-race, and comes back ==');
+  let back = true;
+  try {
+    await leave();
+    await phone.waitFor(() => phone.displayAway, 'the display to leave the room', 30000);
+    await sleep(5000);
+  } catch { back = false; }
+  const before = phone.snapshot;
+  await comeBack();
+  try {
+    await phone.waitFor(() => !phone.displayAway && phone.snapshot !== before,
+      'the display to rejoin and publish', 45000);
+  } catch { back = false; }
+  check('the display comes back to the same room', back && phone.closed == null);
+  const racing = back && phone.snapshot.roomState === 'playing' && phone.seat?.inRace === true;
+  check('the same race is still on', racing,
+    `roomState=${phone.snapshot.roomState}, inRace=${phone.seat?.inRace}`);
+  return racing;
+}
+
+/// Home in an empty lobby. Somebody may have scanned the code and not joined
+/// yet: the relay holds the empty room for a while, and a phone that joins it
+/// holds it for longer.
+export async function checkEmptyLobby(proto, { room, url }, check, leave, comeBack) {
+  await sleep(3000);   // the last peer_left reaches the display; nothing here can observe it
+  console.log('\n== the viewer leaves an empty lobby, a phone joins it, and they come back ==');
+  await leave();
+  await sleep(10000);   // long enough to be gone, short of the relay giving the room up
+  const dora = new Phone(proto, { name: 'Dora' });
+  let joined = true;
+  try {
+    await dora.join(room, { url });
+  } catch { joined = false; }
+  check('a phone can join while the display is away', joined && dora.displayAway,
+    dora.relayErrors.join(', '));
+  await comeBack();
+  try {
+    await dora.waitFor(() => !dora.displayAway && dora.seat != null, 'the returning display to seat a phone', 45000);
+    dora.hello();
+    await dora.waitFor(() => dora.seat?.name === 'Dora', 'the phone to be greeted', 15000);
+  } catch { joined = false; }
+  check('a phone that joined meanwhile is in the lobby', joined,
+    dora.relayErrors.join(', ') || `seat ${JSON.stringify(dora.seat)}`);
+  check('the lobby is clean (no stale results board)',
+    joined && dora.snapshot?.roomState === 'lobby' && dora.snapshot?.standings == null,
+    `roomState=${dora.snapshot?.roomState}, standings=${dora.snapshot?.standings ? 'STALE' : 'null'}`);
+  check('the lobby has no ghosts of the old roster',
+    joined && (dora.snapshot?.players || []).length === 1,
+    `${(dora.snapshot?.players || []).length} seat(s)`);
+  dora.close();
 }

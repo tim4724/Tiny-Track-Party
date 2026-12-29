@@ -24,15 +24,15 @@
 // IT IS NOT AN `npm test` ENTRY, and cannot be: it needs an Android TV box and the
 // public relay. `npm test` stays hermetic and fast.
 
-import { execFileSync, spawn } from 'node:child_process';
+import { execFile, execFileSync, spawn } from 'node:child_process';
 import { closeSync, existsSync, openSync, readFileSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
 import { tmpdir } from 'node:os';
-import { parseArgs } from 'node:util';
+import { parseArgs, promisify } from 'node:util';
 
 import { ACTIVITY } from './lib/androidtv-bench.mjs';
 import { ADB, findTvDevice } from './lib/androidtv-device.mjs';
-import { Phone, checkRaceStart, loadProtocol } from './lib/phone.mjs';
+import { Phone, checkEmptyLobby, checkLeavingMidRace, checkRaceStart, loadProtocol } from './lib/phone.mjs';
 
 const { values: { keep: KEEP, full: FULL, serial: SERIAL } } = parseArgs({ options: {
   keep: { type: 'boolean' }, full: { type: 'boolean' }, serial: { type: 'string' }
@@ -49,6 +49,9 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 let serial = null;
 const adb = (...argv) => execFileSync(ADB, ['-s', serial, ...argv], { encoding: 'utf8' });
+// For whatever runs while a scripted phone is connected: a slow blocking call
+// starves its socket, and the relay drops it.
+const adbAsync = (...argv) => promisify(execFile)(ADB, ['-s', serial, ...argv]);
 
 // ---- the app under test -----------------------------------------------------
 
@@ -106,12 +109,12 @@ async function waitForRoom(logPath, timeout = 60000, notThis = null) {
  * SIGKILL would skip it — which is the very behaviour this check exists to
  * assert.
  */
-function backgroundApp() {
-  adb('shell', 'input', 'keyevent', 'KEYCODE_HOME');
+async function backgroundApp() {
+  await adbAsync('shell', 'input', 'keyevent', 'KEYCODE_HOME');
 }
 
-function foregroundApp() {
-  adb('shell', 'am', 'start', '-n', ACTIVITY);
+async function foregroundApp() {
+  await adbAsync('shell', 'am', 'start', '-n', ACTIVITY);
 }
 
 // ---- the run ----------------------------------------------------------------
@@ -127,7 +130,7 @@ async function main() {
   // crash-recovery blob survives and the new launch correctly REJOINS the old
   // room, stale seats and all. Right product behaviour, wrong starting state.
   console.log('\n== launching the app ==');
-  backgroundApp();
+  await backgroundApp();
   await sleep(2500);
   launchApp(logPath);
   const { room, url } = await waitForRoom(logPath);
@@ -248,7 +251,8 @@ async function main() {
   check('START_GAME starts the race', started, `roomState=${alice.snapshot.roomState}`);
 
   if (started) {
-    const racing = await checkRaceStart(alice, bob, check);
+    const racing = await checkRaceStart(alice, bob, check)
+      && await checkLeavingMidRace(alice, check, backgroundApp, foregroundApp);
 
     if (FULL && racing) {
       console.log('   driving to the flag (a few minutes: a scripted phone cannot finish, so the race runs to its own end)');
@@ -353,14 +357,14 @@ async function main() {
   // waits on "waiting for the big screen". Coming back rejoins the SAME room as
   // slot 0, seat and all — the surface is rebuilt and the race rebound.
   console.log('\n== the viewer presses Home ==');
-  backgroundApp();
+  await backgroundApp();
   let away = true;
   try {
     await alice.waitFor(() => alice.displayAway, 'the display to leave the room', 20000);
   } catch { away = false; }
   check('Home leaves the room without ending it', away && alice.closed == null,
     alice.closed ? `close code ${alice.closed.code}` : away ? '' : 'no peer_left(0)');
-  foregroundApp();
+  await foregroundApp();
   let rejoined = true;
   try {
     await alice.waitFor(() => !alice.displayAway, 'the display to rejoin', 45000);
@@ -390,7 +394,7 @@ async function main() {
 
   // ---- AND COMING BACK IS A NEW PARTY -------------------------------------
   console.log('\n== the viewer comes back ==');
-  foregroundApp();
+  await foregroundApp();
   let fresh = null;
   try {
     fresh = await waitForRoom(logPath, 45000, room);
@@ -417,9 +421,11 @@ async function main() {
       joined && (carol.snapshot?.players || []).length === 1,
       `${(carol.snapshot?.players || []).length} seat(s)`);
     carol.close();
+
+    await checkEmptyLobby(proto, fresh, check, backgroundApp, foregroundApp);
   }
 
-  if (!KEEP) backgroundApp();
+  if (!KEEP) await backgroundApp();
 
   // The relay can reconnect even when onStart tried to stage the lobby on a
   // destroyed surface. The successful rebuild a moment later hides that error.

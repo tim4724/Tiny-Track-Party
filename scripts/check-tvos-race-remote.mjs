@@ -33,7 +33,7 @@ async function main() {
   if (!target.sim) assertAwake(targetId(target));
   const proto = await loadProtocol();
 
-  backgroundApp(target);
+  await backgroundApp(target);
   await sleep(2500);
   const logPath = path.join(tmpdir(), `ttp-race-remote-${testKey(target.sim)}.log`);
   launchApp(logPath, target);
