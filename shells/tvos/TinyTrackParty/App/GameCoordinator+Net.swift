@@ -40,7 +40,7 @@ extension GameCoordinator {
         }
 
         // The room itself died under us (the relay's hostless grace, a refused
-        // rejoin, or the fresh room `resume()` dials after an ended party).
+        // rejoin, or a `resume()` with no room to rejoin).
         // Terminal for the ROOM, not for us: PartyNet is already dialling a
         // fresh one, so the display's job is a fresh party's lobby. A race the
         // dead room stranded is wound down first — the session is disposed and

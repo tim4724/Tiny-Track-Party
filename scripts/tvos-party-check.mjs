@@ -67,8 +67,7 @@ async function main() {
   // launch correctly REJOINS the old room, stale seats and all. That is the
   // right product behaviour and the wrong starting state for a check: it opens
   // on somebody else's party, with a host that is not us. Backgrounding first
-  // ends that (by now phoneless) party properly and drops the blob, so the
-  // launch below is cold.
+  // lets go of the room, so the launch below finds it dead or without phones.
   backgroundApp(TARGET);
   await sleep(2500);
   // SIM ONLY: plant a crash-recovery blob naming a room the relay never had, so
@@ -353,46 +352,33 @@ async function main() {
   check('the seat survived the absence', rejoined && alice.seat != null,
     `${(alice.snapshot?.players || []).length} seat(s)`);
 
-  // ---- AN EMPTY PARTY ENDS WITH THE APP -----------------------------------
+  // ---- SO DOES AN EMPTY LOBBY ---------------------------------------------
   //
-  // With nobody seated there is nothing to keep — the relay deletes a memberless
-  // room the moment our socket goes — so coming back has to warm a FRESH room:
-  // dialling the dead one would spend a round trip being refused and put a dead
-  // code on the screen meanwhile, so somebody scanning the QR they can SEE would
-  // get "that race has ended".
+  // Somebody may have scanned the code and not joined yet. The relay holds the
+  // empty room for a while, and a phone that joins it holds it for longer.
   alice.close();
   await sleep(3000);   // the relay's peer_left reaches the display; nothing here can observe it
-  console.log('\n== the viewer leaves an empty lobby, and comes back ==');
+  console.log('\n== the viewer leaves an empty lobby, a phone joins it, and they come back ==');
   backgroundApp(TARGET);
   await sleep(3000);
+  const carol = new Phone(proto, { name: 'Carol' });
+  await carol.join(room, { url });
   foregroundApp(TARGET);
-  let fresh = null;
+  let joined = true;
   try {
-    fresh = await waitForRoom(logPath, 45000, room);
-  } catch { /* reported below */ }
-  check('coming back warms a room', fresh != null, fresh?.room ?? 'none');
-  check('and it is a NEW room, not the closed one', fresh != null && fresh.room !== room,
-    `was ${room}, now ${fresh?.room}`);
-
-  if (fresh) {
-    const carol = new Phone(proto, { name: 'Carol' });
-    await carol.join(fresh.room, { url: fresh.url });
+    await carol.waitFor(() => carol.seat != null, 'the returning display to seat a phone', 45000);
     carol.hello();
-    let joined = true;
-    try {
-      await carol.waitFor(() => carol.snapshot != null && carol.seat != null,
-        'the new room to seat a phone', 15000);
-    } catch { joined = false; }
-    check('a phone can join the new room', joined,
-      carol.relayErrors.join(', ') || `seat ${JSON.stringify(carol.seat)}`);
-    check('the new room is a clean lobby (no stale results board)',
-      joined && carol.snapshot?.roomState === 'lobby' && carol.snapshot?.standings == null,
-      `roomState=${carol.snapshot?.roomState}, standings=${carol.snapshot?.standings ? 'STALE' : 'null'}`);
-    check('the new room has no ghosts of the old roster',
-      joined && (carol.snapshot?.players || []).length === 1,
-      `${(carol.snapshot?.players || []).length} seat(s)`);
-    carol.close();
-  }
+    await carol.waitFor(() => carol.seat?.name === 'Carol', 'the phone to be greeted', 15000);
+  } catch { joined = false; }
+  check('a phone that joined meanwhile is in the lobby', joined,
+    carol.relayErrors.join(', ') || `seat ${JSON.stringify(carol.seat)}`);
+  check('the lobby is clean (no stale results board)',
+    joined && carol.snapshot?.roomState === 'lobby' && carol.snapshot?.standings == null,
+    `roomState=${carol.snapshot?.roomState}, standings=${carol.snapshot?.standings ? 'STALE' : 'null'}`);
+  check('the lobby has no ghosts of the old roster',
+    joined && (carol.snapshot?.players || []).length === 1,
+    `${(carol.snapshot?.players || []).length} seat(s)`);
+  carol.close();
 
   if (!KEEP) backgroundApp(TARGET);
 

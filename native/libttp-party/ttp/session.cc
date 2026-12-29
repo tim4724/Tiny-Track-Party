@@ -380,10 +380,6 @@ bool link_overlay(LinkState link, const std::string& screen, std::size_t seats) 
   return !(screen == "lobby" && link == LinkState::RECONNECTING && seats == 0);
 }
 
-bool keep_room_on_background(bool inRoom, bool anyConnected) {
-  return inRoom && anyConnected;
-}
-
 double moved_seat_id(const std::vector<double>& taken) {
   double id = MOVED_SEAT_BASE;
   while (std::find(taken.begin(), taken.end(), id) != taken.end()) id++;

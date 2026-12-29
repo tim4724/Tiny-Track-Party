@@ -486,11 +486,9 @@ test('party ABI: the session choreography walks run against the shipped wasm', a
     'seats are expired BEFORE the fresh dial');
   assert.equal(roster().length, 0, 'no seat haunts the fresh lobby');
 
-  // The TV going to the background: an empty room ends as ever, a seated one is
-  // KEPT (detached, link down) and the return joins the same code. A room that
-  // died meanwhile refuses the join, and that ends the party like a 4001.
+  // The TV going to the background: the room is KEPT (detached, link down) and
+  // the return joins the same code. A room that died meanwhile refuses the join, and that ends the party like a 4001.
   net.onProtocol(h, 0, 'created', '{"room":"BGRM"}', 7000);
-  assert.deepEqual(ops(net.onBackground(h)), ['shutdown']);
   net.onProtocol(h, 0, 'peer_joined', '{"index":3}', 7100);
   drain();
   assert.deepEqual(walk(net.onBackground(h)).effects, [

@@ -298,7 +298,7 @@ class MainActivity : ComponentActivity() {
                     // the synchronous re-dispatch: on API 31+ a root launcher
                     // activity is moved to back, not finished, so this callback
                     // must survive for the relaunch — and that move is an onStop
-                    // like Home's, which KEEPS a seated party, so the party BACK
+                    // like Home's, which KEEPS the party, so the party BACK
                     // ends is ended here first.
                     "swallow", "end-party" -> {
                         if (effect == "end-party") game.endParty()
@@ -339,12 +339,12 @@ class MainActivity : ComponentActivity() {
     }
 
     /**
-     * The app left the screen: [GameCoordinator.suspend] keeps a seated party
-     * (detached, rejoined on [onStart]) and ends an empty one.
+     * The app left the screen: [GameCoordinator.suspend] keeps the party
+     * (detached, rejoined on [onStart]).
      *
      * ONSTOP, NOT ONDESTROY. Android may kill a stopped process without ever
      * calling onDestroy, so a destroy hook alone would miss the ordinary case (the
-     * viewer presses Home). See [PartyNet.shutdown] for why this must be wired.
+     * viewer presses Home).
      */
     override fun onStop() {
         super.onStop()

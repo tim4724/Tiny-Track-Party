@@ -271,11 +271,11 @@ identically (both are commented where they bite, in `TtpRendererBakes.cpp`):
    already gone. The party's own lifetime stays separate, because the transient
    phase is also what a system dialog produces.
 
-   **Leaving the screen keeps a seated party.** On the LATER phase a shell runs
+   **Leaving the screen keeps the room.** On the LATER phase a shell runs
    `ttp_net_on_background_json` and performs it: `detach-socket` closes the
-   socket without `close_room` and keeps the room file, `shutdown` is the old
-   party end for an empty room. On return it redials a kept room through its
-   ordinary connect, or runs the room-closed walk for an ended one; the walks do
+   socket without `close_room` and keeps the room file. On return it redials
+   through its ordinary connect, or runs the room-closed walk when it holds no
+   room any more; the walks do
    the rest, including ending the party when the kept room died meanwhile. What a
    kept room owes beyond that is platform-shaped: a surface the background
    destroyed must come back BOUND to the live session (Android's display core

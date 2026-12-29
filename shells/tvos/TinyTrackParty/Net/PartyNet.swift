@@ -66,8 +66,8 @@ final class PartyNet {
     var onRoomReady: ((String, String) -> Void)?
     /// The room this display was advertising is gone and a fresh one is
     /// dialling (the `connect-fresh` effect, which always follows `forget-room`):
-    /// the relay closed it, a rejoin was refused, or `resume()` is replacing a
-    /// room `shutdown()` ended. The join ticket must come DOWN now, not when the
+    /// the relay closed it, a rejoin was refused, or `resume()` found none to
+    /// rejoin. The join ticket must come DOWN now, not when the
     /// next room warms, or a phone scans a dead code while the replacement
     /// dials — and whatever the dead room was running goes with it.
     var onRoomGone: (() -> Void)?
@@ -194,12 +194,8 @@ final class PartyNet {
     private var createTimer: Timer?
     private var reconnectTimer: Timer?
 
-    /// The socket was closed on purpose (`shutdown`, `detach`); nothing may
-    /// reconnect.
+    /// The socket was closed on purpose (`detach`); nothing may reconnect.
     private var shuttingDown = false
-    /// The background walk detached the socket and KEPT the room: `resume()`
-    /// rejoins it.
-    private(set) var roomKept = false
     /// Re-entrancy guard on the event drain (see `drainRoomEvents`).
     private var draining = false
 
@@ -391,8 +387,8 @@ final class PartyNet {
     /// End the party while the app stays up: tell the relay to close the room
     /// (every phone bails terminally to its party-over screen) and let our own
     /// 4001 self-heal into a fresh room. The web's `closeRoom()`, performed by
-    /// the race flow's `close-room` effect; unlike `shutdown()` nothing here
-    /// stops timers or suppresses the reconnect — the self-heal IS the point.
+    /// the race flow's `close-room` effect. Nothing here stops timers or
+    /// suppresses the reconnect — the self-heal IS the point.
     func closeRoom() {
         guard socket.isOpen else { return }
         socket.send(TTP.strOrEmpty(ttp_framing_encode_close_room())) { [weak self] flushed in
@@ -401,22 +397,19 @@ final class PartyNet {
     }
 
     /// The app went to the background (Home, an app switch, Menu at the lobby
-    /// root). Whether the party survives is the background walk's: a room with
-    /// a connected seat answers `detach-socket`, anything else `shutdown`.
+    /// root). The room is kept: the walk answers `detach-socket`.
     func suspend() {
         walk(TTP.strOrEmpty(ttp_net_on_background_json(roomHandle)))
     }
 
-    /// Back on screen. A KEPT room is redialled through the ordinary
+    /// Back on screen. The room is redialled through the ordinary
     /// `connect()`: the open walk joins it as slot 0, and `joined` resyncs the
     /// roster and thaws the race — or, if the room died meanwhile, the refused
     /// join ends the party and dials fresh.
     ///
-    /// A room `shutdown()` ended comes back as a FRESH one, through the
-    /// room-closed walk (forget, expire the old roster, dial fresh) — the road
-    /// the relay's own 4001 takes, minus the kit's close bookkeeping, because no
-    /// socket closed here. Dialling the old code would only be told "Room not
-    /// found", with a dead code on a 1080p screen meanwhile.
+    /// With no room to rejoin (none was made yet, or another display took ours)
+    /// the room-closed walk dials a FRESH one: forget, expire the old roster,
+    /// create.
     ///
     /// The crash-recovery blob is a different road and is untouched here: a
     /// crash runs neither, so the next LAUNCH goes through
@@ -425,8 +418,7 @@ final class PartyNet {
         shuttingDown = false
         shouldReconnect = true
         reconnectAttempt = 0
-        if roomKept {
-            roomKept = false
+        if roomCode != nil {
             connect()
         } else {
             walk(TTP.strOrEmpty(ttp_net_on_close_json(roomHandle, 1, 0, 0, 0, 0)))
@@ -440,41 +432,7 @@ final class PartyNet {
         walk(TTP.strOrEmpty(ttp_net_reconnect_json(roomHandle)))
     }
 
-    /// The party ending for good: a background with nobody seated (the
-    /// background walk's `shutdown` — the relay deletes a memberless room the
-    /// moment our socket goes, so there is nothing to keep).
-    ///
-    /// Same teardown as `closeRoom()`, plus: stop every timer and suppress
-    /// reconnection, so a close arriving on the way out cannot warm a room
-    /// nobody will ever see.
-    ///
-    /// The saved blob is dropped ONLY once the `close_room` has flushed. That
-    /// asymmetry is the whole crash-recovery story: a room the relay was told
-    /// about is dead, and a blob pointing at it would make the next launch dial a
-    /// corpse (self-healing, but at the cost of a round trip and a briefly wrong
-    /// room code on a 1080p screen). A `close_room` that never made it out leaves
-    /// the room ALIVE, and then the blob is exactly what turns the next launch
-    /// into a party-regathering recovery. The web cannot make this distinction —
-    /// `pagehide` gives it no completion — and keeps the blob either way.
-    func shutdown() {
-        goQuiet()
-        guard socket.isOpen else { socket.close(); return }
-        socket.send(TTP.strOrEmpty(ttp_framing_encode_close_room())) { [weak self] flushed in
-            guard let self else { return }
-            if flushed { self.forgetRoomFile() }
-            // STILL SHUTTING DOWN, or this close belongs to somebody else. The
-            // flush completion is deferred — a backgrounded app's URLSession
-            // tasks are suspended, so it can land AFTER the wake — and by then
-            // `resume()` has dialled a NEW socket through the same
-            // `RelaySocket`. Closing here would then detach the live connection
-            // silently: `close()` reports nothing, so no reconnect is scheduled
-            // and the room never warms again.
-            guard self.shuttingDown else { return }
-            self.socket.close()
-        }
-    }
-
-    /// The `detach-socket` effect: `shutdown()` without telling the relay. No
+    /// The `detach-socket` effect: leave without telling the relay. No
     /// `close_room` and the room file stays, so `resume()` rejoins slot 0 with
     /// the same secret. Closed synchronously and DETACHED — the generation moves
     /// on, so a late close from this socket is never reported — and the close
@@ -483,7 +441,6 @@ final class PartyNet {
     /// socket anyway.
     private func detach() {
         goQuiet()
-        roomKept = true
         socket.close()
     }
 
@@ -618,9 +575,6 @@ final class PartyNet {
         case "detach-socket":
             detach()
 
-        case "shutdown":
-            shutdown()
-
         // The frame data arrives composed (PONG, the self-heartbeat) — this
         // side puts it on the socket and adds nothing.
         case "send-to":
@@ -729,7 +683,7 @@ final class PartyNet {
         "send-to", "publish", "announce", "close-fastlane", "show-reconnect",
         "clear-reconnect", "rekey-player", "player-renamed", "welcome-item",
         "game-message", "race-abandoned", "track-change", "clear-pick",
-        "render-lobby-pick", "set-link", "detach-socket", "shutdown", "check-direct",
+        "render-lobby-pick", "set-link", "detach-socket", "check-direct",
     ]
 
     private func announceRoomReady() {
@@ -877,10 +831,11 @@ final class PartyNet {
     /// passed here would be dead — the frame reads the room's retained board.
     func publishSnapshot() {
         guard socket.isOpen else { return }
-        socket.send(TTP.strOrEmpty(ttp_net_lobby_frame(roomHandle, sessionHandle(), TTP.json([
+        let frame = TTP.strOrEmpty(ttp_net_lobby_frame(roomHandle, sessionHandle(), TTP.json([
             "paused": isPaused(),
             "soundOn": isSoundOn()
-        ]))))
+        ])))
+        if !frame.isEmpty { socket.send(frame) }
     }
 
     /// Broadcast to every controller. The only broadcast in the game is

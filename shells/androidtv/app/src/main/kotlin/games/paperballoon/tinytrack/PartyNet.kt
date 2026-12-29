@@ -92,7 +92,7 @@ class PartyNet(
             "send-to", "publish", "announce", "close-fastlane", "show-reconnect",
             "clear-reconnect", "rekey-player", "player-renamed", "welcome-item",
             "game-message", "race-abandoned", "track-change", "clear-pick",
-            "render-lobby-pick", "set-link", "detach-socket", "shutdown", "check-direct",
+            "render-lobby-pick", "set-link", "detach-socket", "check-direct",
         )
 
     }
@@ -262,10 +262,6 @@ class PartyNet(
 
     /** The socket was closed on purpose ([shutdown], [detach]); nothing may reconnect. */
     private var shuttingDown = false
-
-    /** The background walk detached the socket and KEPT the room: [resume] rejoins it. */
-    var roomKept = false
-        private set
 
     /** Re-entrancy guard on the event drain (see [drainRoomEvents]). */
     private var draining = false
@@ -568,9 +564,8 @@ class PartyNet(
     }
 
     /**
-     * The app left the screen (Home, an app switch). Whether the party survives is
-     * the background walk's: a room with a connected seat answers `detach-socket`
-     * ([detach]), anything else `shutdown`. A party BACK already ended has nothing
+     * The app left the screen (Home, an app switch). The room is kept: the walk
+     * answers `detach-socket` ([detach]). A party BACK already ended has nothing
      * left to background.
      */
     fun suspend() {
@@ -579,7 +574,7 @@ class PartyNet(
     }
 
     /**
-     * Back on screen. A KEPT room is redialled through the ordinary [connect]: the
+     * Back on screen. The room is redialled through the ordinary [connect]: the
      * open walk joins it as slot 0, and `joined` resyncs the roster and thaws the
      * race — or, if the room died meanwhile, the refused join ends the party and
      * dials fresh.
@@ -597,8 +592,7 @@ class PartyNet(
         shuttingDown = false
         shouldReconnect = true
         reconnectAttempt = 0.0
-        if (roomKept) {
-            roomKept = false
+        if (roomCode != null) {
             connect()
         } else {
             walk(TtpJson.strOrEmpty(Ttp.ttp_net_on_close_json(roomHandle, 1, 0, 0.0, 0.0, 0)))
@@ -615,9 +609,7 @@ class PartyNet(
     }
 
     /**
-     * The party ending for good: BACK out of the lobby, or a background with
-     * nobody seated (the background walk's `shutdown` — the relay deletes a
-     * memberless room the moment our socket goes, so there is nothing to keep).
+     * The party ending for good: BACK out of the lobby.
      *
      * Same teardown as [closeRoom], plus: stop every timer and suppress
      * reconnection, so a close arriving on the way out cannot warm a room nobody
@@ -628,15 +620,11 @@ class PartyNet(
      * is dead, and a blob pointing at it would make the next launch dial a corpse.
      * A `close_room` that never made it out leaves the room ALIVE, and then the
      * blob is exactly what turns the next launch into a party-regathering recovery.
-     *
-     * **THIS MUST HAVE A CALLER.** The tvOS twin shipped complete, documented as
-     * running "on termination", and called by nothing — so every exit leaked a
-     * room until the relay's ~2 min hostless grace killed it, and a phone still
-     * holding that code got a terminal 4001 while a freshly warmed QR sat on the
-     * television. A method nothing invokes reads as implemented.
      */
     fun shutdown() {
         goQuiet()
+        roomCode = null
+        instance = null
         if (!socket.isOpen) { socket.close(); return }
         socket.send(TtpJson.strOrEmpty(Ttp.ttp_framing_encode_close_room())) { sent ->
             if (sent) forgetRoomFile()
@@ -655,7 +643,6 @@ class PartyNet(
      */
     private fun detach() {
         goQuiet()
-        roomKept = true
         socket.closeGracefully()
     }
 
@@ -808,8 +795,6 @@ class PartyNet(
             }
 
             "detach-socket" -> detach()
-
-            "shutdown" -> shutdown()
 
             // The frame data arrives composed (PONG, the self-heartbeat) — this
             // side puts it on the socket and adds nothing.
@@ -1093,8 +1078,9 @@ class PartyNet(
         val extra = JSONObject()
             .put("paused", isPaused())
             .put("soundOn", isSoundOn())
-        socket.send(TtpJson.strOrEmpty(Ttp.ttp_net_lobby_frame(
-            roomHandle, sessionHandle(), TtpJson.arg(extra.toString()))))
+        val frame = TtpJson.strOrEmpty(Ttp.ttp_net_lobby_frame(
+            roomHandle, sessionHandle(), TtpJson.arg(extra.toString())))
+        if (frame.isNotEmpty()) socket.send(frame)
     }
 
     /** Broadcast to every controller. The only broadcast in the game is `MSG.COUNTDOWN`. */

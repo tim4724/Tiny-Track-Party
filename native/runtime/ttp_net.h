@@ -101,7 +101,9 @@ TTP_ABI int ttp_net_configure(const char* chooserJson);
  * through ttp_room.h.
  *
  * The frame is canonical, exactly as ttp_framing_encode_set_state's is — the
- * snapshot's model key order never survived framing and never has. */
+ * snapshot's model key order never survived framing and never has.
+ *
+ * EMPTY while the link is down: send nothing. */
 TTP_ABI const char* ttp_net_lobby_frame(int roomHandle, int sessionHandle,
                                         const char* fieldsJson);
 
@@ -287,8 +289,6 @@ TTP_ABI const char* ttp_net_controller_action(int roomHandle, int sessionHandle,
  *                                            WITHOUT close_room, keeping the
  *                                            room file: the return dials the
  *                                            same room and joins slot 0
- *   shutdown                                 the shell's party-ending teardown
- *                                            (close_room, then the socket)
  *
  * NO clear-standings. The results board is room-retained (ttp_room.h), so the
  * statechange walk drops it with a store and lets its own `publish` carry the
@@ -341,11 +341,10 @@ TTP_ABI const char* ttp_net_on_close_json(int roomHandle, int roomClosed, int re
 TTP_ABI const char* ttp_net_check_direct_json(int roomHandle, double nowMs);
 
 /* A TV shell left the screen (Home, an app switch — tvOS `.background`,
- * Android `onStop`). Whether the room is KEPT is session.h's
- * keep_room_on_background: with a connected seat the answer is detach-socket
- * and the `set-link` a plain close shows (the link-down auto-pause freezes a
- * live race before the first frame back); with none it is `shutdown`, the
- * party ending as it always did. Coming back
+ * Android `onStop`). The room is KEPT, an empty lobby's too: somebody may have
+ * scanned its code and not joined yet. The answer is detach-socket and the
+ * `set-link` a plain close shows (the link-down auto-pause freezes a live race
+ * before the first frame back). Coming back
  * needs no walk of its own: a kept room is redialled through the ordinary
  * connect, whose open walk joins it and whose joined walk resyncs and thaws —
  * and a room that died meanwhile answers the join with an error, which ends
@@ -419,7 +418,8 @@ TTP_ABI const char* ttp_net_pick_json(int roomHandle);
  * survive into the fresh connection), then the active-order re-sync and the
  * abandoned-race deadline, in that order on the one clock reading. It also
  * answers `publish` when the frame-rate offer (ttp_net_lobby_frame) has moved
- * since the last frame, since nothing else in the room moves with it.
+ * since the last frame, since nothing else in the room moves with it, and
+ * when a "Server busy" may have cost the phones the last one.
  *
  * IT DROPS NO SEAT. Presence is the relay's answer — peer_joined to peer_left
  * — so this tick watches exactly one socket, our own. The detector it used to

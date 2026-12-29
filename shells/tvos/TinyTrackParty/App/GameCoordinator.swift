@@ -656,13 +656,10 @@ final class GameCoordinator: ObservableObject {
     // MARK: - App lifecycle
 
     /// The app left the screen (Home, an app switch, Menu at the lobby root).
-    /// A room with a connected seat is KEPT: the socket detaches without
+    /// The room is KEPT: the socket detaches without
     /// `close_room`, the link reads down, and a live race stays frozen by the
     /// auto-pause until `resume()` rejoins — the frame loop only paused, so the
-    /// scene is still there. An empty room ends (`PartyNet.shutdown()`), which
-    /// it has to be wired to: that method once shipped called by nothing, and
-    /// every exit leaked a room for the relay's ~2 min hostless grace. The
-    /// background walk decides which.
+    /// scene is still there.
     ///
     /// BACKGROUND, NOT TERMINATE, is the hook. tvOS suspends a backgrounded app
     /// and may kill it later without ever delivering `willTerminate`, so a
@@ -679,9 +676,8 @@ final class GameCoordinator: ObservableObject {
         // A prepare still staging would build off screen. It stays owed (`resume`).
         if prepared && sceneBuildPending { sceneTask?.cancel() }
         // A scenario never started the net (see `boot`), so it has no room to
-        // keep or end, and nothing to dial on the way back.
+        // keep, and nothing to dial on the way back.
         if Scenarios.requested == nil { net.suspend() }
-        if !net.roomKept { clearJoinTicket() }
     }
 
     /// The ticket comes down the moment its room is dead, not when the next one

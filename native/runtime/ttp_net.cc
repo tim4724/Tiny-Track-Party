@@ -82,7 +82,7 @@ const char* const NET_EFFECT_OPS[] = {
     "send-to", "publish", "announce", "close-fastlane", "show-reconnect",
     "clear-reconnect", "rekey-player", "player-renamed", "welcome-item",
     "game-message", "race-abandoned", "track-change", "clear-pick",
-    "render-lobby-pick", "set-link", "detach-socket", "shutdown", "check-direct"};
+    "render-lobby-pick", "set-link", "detach-socket", "check-direct"};
 
 const char* put(std::string& buf, const Value& v) {
   canonical_stringify_into(v, buf);
@@ -176,6 +176,7 @@ int ttp_net_configure(const char* chooserJson) {
 namespace {
 // The relay's region for this room (NetState, below), "" when it named none.
 const std::string& relayRegion(int roomHandle);
+bool inRoom(int roomHandle);
 }  // namespace
 
 // Whether the last frame carried `frameRate`. The offer turns on mid-session,
@@ -184,6 +185,8 @@ const std::string& relayRegion(int roomHandle);
 static bool g_frameRateSent = false;
 
 const char* ttp_net_lobby_frame(int roomHandle, int sessionHandle, const char* fieldsJson) {
+  // Not our room until the relay says so: the code can have gone to another party.
+  if (!inRoom(roomHandle)) return putStr(g_bufFrame, "");
   // The game-owned half — now only what the walks cannot know: the pause latch
   // and the mute latch. The PICK and the STANDINGS BOARD are both stored
   // (ttp_room.h) — the walks are their writers, so the frame reads them where
@@ -339,10 +342,17 @@ struct NetState {
   bool away = false;
   // The abandoned-race grace waits for this after a race moved rooms.
   double rejoinUntil = 0;
+  // "Server busy" may have cost the phones a snapshot. The liveness tick publishes
+  // the latest one at republishAt (0: none owed), doubling busyMs while it lasts.
+  double republishAt = 0;
+  double busyMs = 0;
 };
+constexpr double BUSY_RETRY_MS = 1000;
+constexpr double BUSY_RETRY_MAX_MS = 8000;
 std::map<int, NetState> g_netStates;
 NetState& netStateOf(int roomHandle) { return g_netStates[roomHandle]; }
 const std::string& relayRegion(int roomHandle) { return netStateOf(roomHandle).region; }
+bool inRoom(int roomHandle) { return netStateOf(roomHandle).inRoom; }
 
 // One scratch buffer per walk, the file's own rule (see the block above).
 std::string g_bufOpen, g_bufCreateTimeout, g_bufProtocol, g_bufClose, g_bufPeerMsg,
@@ -674,6 +684,7 @@ void freshRoomWalk(int roomHandle, int sessionHandle, RoomFlow* flow, NetState& 
   st.roomCode.clear();
   st.instance.clear();
   st.region.clear();
+  st.republishAt = 0;
   if (!keep) expireEverySeatWalk(roomHandle, flow, effects);
   Value fresh = effectOp("connect-fresh");
   if (keep) fresh.set("keep", Value::Bool(true));
@@ -1141,6 +1152,14 @@ const char* ttp_net_on_protocol_json(int roomHandle, int sessionHandle, const ch
   } else if (t == "joined") {
     // Display reconnected to an existing room (in-session or after a reload).
     pushOp(effects, "clear-create-timer");
+    // Only slot 0 hosts. Any other means our room is gone and its code belongs to
+    // another party, which must hear nothing from us.
+    const Value* index = mfind(msg, "index");
+    if (!index || index->type != Value::NUM || index->num != 0) {
+      freshRoomWalk(roomHandle, sessionHandle, flow, st,
+                    ns::move_to_fresh_room(st.away, ns::room_state_of(flow->stateName())), effects);
+      return answer(g_bufProtocol, std::move(effects));
+    }
     const Value* room = mfind(msg, "room");
     st.roomCode = (room && room->type == Value::STR) ? room->str : "";
     // Reconciliation after a reload, a reconnect or a background: peers it
@@ -1220,7 +1239,7 @@ const char* ttp_net_on_protocol_json(int roomHandle, int sessionHandle, const ch
       }
     }
   } else if (t == "error") {
-    // A join refused while we hold a room code means the room is gone ("Room
+    // A join refused by name while we hold a room code means the room is gone ("Room
     // not found": the relay expired it while this display was closed, asleep or
     // in the background) or lost to us ("Room is full": a newcomer took the
     // socket we freed). The phones got their 4001 or are in a room we cannot
@@ -1228,14 +1247,23 @@ const char* ttp_net_on_protocol_json(int roomHandle, int sessionHandle, const ch
     // shell to leave the race standing. Otherwise it ends exactly as a closed
     // room does: forget, expire every seat, dial fresh. A cold boot's
     // crash-recovery join has no seats yet, so there it is forget-and-dial.
-    if (!st.roomCode.empty() && !st.inRoom) {
+    const std::string message = json::str_field(msg, "message");
+    const bool gone = message == "Room not found" || message == "Room is full";
+    if (st.inRoom) {
+      // The relay may have dropped our heartbeat, but it did answer.
+      if (message == "Server busy") st.hbPending = false;
+      if (message == "Server busy" && st.republishAt == 0) {
+        st.busyMs = std::clamp(st.busyMs * 2, BUSY_RETRY_MS, BUSY_RETRY_MAX_MS);
+        st.republishAt = nowMs + st.busyMs;
+      }
+    } else if (gone && !st.roomCode.empty()) {
       const bool keep =
           ns::move_to_fresh_room(st.away, ns::room_state_of(flow->stateName()));
       freshRoomWalk(roomHandle, sessionHandle, flow, st, keep, effects);
-    } else if (!st.inRoom) {
-      // The CREATE was rejected (bad url template, server error): without a
-      // room there is nothing to fall back to, so write the attempt off and
-      // let the normal backoff retry it.
+    } else {
+      // Refused for now ("Server full"), or the CREATE was rejected (bad url
+      // template, server error): write the attempt off and let the normal
+      // backoff retry it.
       pushOp(effects, "fail-attempt");
     }
   }
@@ -1246,9 +1274,16 @@ const char* ttp_net_on_close_json(int roomHandle, int roomClosed, int replaced, 
                                   double maxAttempts, int sessionHandle) {
   RoomFlow* flow = ttp_room_flow(roomHandle);
   NetState& st = netStateOf(roomHandle);
+  const bool wasInRoom = st.inRoom;
   st.inRoom = false;
   Value effects = Value::Arr();
   pushOp(effects, "clear-create-timer");
+  if (replaced) {
+    // Another display has the room now. A reload must not take it back.
+    st.roomCode.clear();
+    st.instance.clear();
+    pushOp(effects, "forget-room");
+  }
   // What this close means for the viewer — the rule is session.h's. The
   // attempt and the cap are the kit's own counters, handed through untouched
   // so the overlay's "Attempt N of M" is the budget that is actually running.
@@ -1257,10 +1292,10 @@ const char* ttp_net_on_close_json(int roomHandle, int roomClosed, int replaced, 
                                                    maxAttempts);
     if (plan.change) setLink(st, plan.state, attempt, maxAttempts, plan.button, effects);
   }
-  // A redial of the shard failed too. A relay that is restarting or replaced
+  // A dial of the shard failed, not just the link we had. A relay that is restarting or replaced
   // refuses its pin for as long as it is gone, so ask by the room code: any other
   // machine answers for it, and says at once when the room died with it.
-  if (!roomClosed && !replaced && attempt >= 2 && !st.instance.empty()) {
+  if (!roomClosed && !replaced && !wasInRoom && !st.instance.empty()) {
     st.instance.clear();
     Value e = effectOp("pin-instance");
     e.set("room", Value::Str(st.roomCode));
@@ -1284,16 +1319,9 @@ const char* ttp_net_check_direct_json(int roomHandle, double nowMs) {
 }
 
 const char* ttp_net_on_background_json(int roomHandle) {
-  RoomFlow* flow = ttp_room_flow(roomHandle);
   NetState& st = netStateOf(roomHandle);
   Value effects = Value::Arr();
-  // IN the room, not merely holding a code: a scenario's seats are connected
-  // with no relay behind them, and a room still dialling has nothing to keep.
-  if (!ns::keep_room_on_background(st.inRoom, flow && flow->connectedCount() > 0)) {
-    pushOp(effects, "shutdown");
-    return answer(g_bufBackground, std::move(effects));
-  }
-  // Kept: the room code stays, so the return's open walk JOINS it and the
+  // The room code stays, so the return's open walk JOINS it and the
   // joined walk resyncs. The link reads exactly as a plain close's does, which
   // is what freezes a live race now — before the first frame back — and what
   // the relay's joined thaws.
@@ -1611,8 +1639,12 @@ const char* ttp_net_liveness_json(int roomHandle, int sessionHandle, double nowM
     e.set("data", std::move(data));
     effects.push(std::move(e));
   }
-  if (st.inRoom && ttp::rt::renderScale().offersHalfRate() != g_frameRateSent) {
+  const bool owed = st.republishAt != 0 && nowMs >= st.republishAt;
+  if (st.inRoom && (owed || ttp::rt::renderScale().offersHalfRate() != g_frameRateSent)) {
+    st.republishAt = 0;
     pushOp(effects, "publish");
+  } else if (st.republishAt == 0 && tick.act == ns::HeartbeatAct::SEND) {
+    st.busyMs = 0;   // a beat went by since the last try without another refusal
   }
   if (!tick.sweep) return answer(g_bufLiveness, std::move(effects));
   // A phone can miss the greeting when the display reconnects. A seat

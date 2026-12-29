@@ -401,7 +401,7 @@ struct RootView: View {
     /// shell dropped that board (see the switch above), so there is nothing
     /// behind the lobby to go back to and Menu belongs to tvOS. Leaving is then
     /// the same `.background` as Home, and `GameCoordinator.suspend()` treats it
-    /// the same way: a seated party is kept for the return, an empty one ends.
+    /// the same way: the room is kept for the return.
     /// tvOS has no quit gesture to tell the two apart, and a returning TV is
     /// what both most often are.
     ///

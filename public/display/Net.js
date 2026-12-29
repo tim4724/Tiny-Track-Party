@@ -157,8 +157,7 @@ const NET_PERFORMERS = {
     if (n.fastlane) n.fastlane.closeAll();
     n._stopTimers();
     if (n.party) n.party.close();
-  },
-  'shutdown': (n) => n.shutdown()
+  }
   // NO clear-standings. The results board is room-retained (ttp_room.h), so the
   // statechange walk drops it with a store and its own `publish` carries the
   // change — this shell holds no board to null out.

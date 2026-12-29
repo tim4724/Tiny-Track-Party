@@ -369,16 +369,6 @@ LinkPlan link_after_close(bool replaced, bool roomClosed, double attempt, double
 // that is spent shows in the lobby too, because its RECONNECT is the way out.
 bool link_overlay(LinkState link, const std::string& screen, std::size_t seats);
 
-// What a TV shell going to the BACKGROUND (Home, an app switch) does to the
-// room: keep it, or end it. Kept, the shell detaches its socket WITHOUT
-// close_room and rejoins slot 0 on return — the relay holds a hostless room for
-// its grace, the phones wait on "waiting for the big screen", and a live race
-// stays frozen by the link-down auto-pause until the rejoin thaws it. Only a
-// room with a CONNECTED seat is worth keeping: the relay deletes a room with no
-// live member the moment our socket goes, so an empty lobby ends exactly as it
-// always did. The web never asks — closing a tab is the party ending.
-bool keep_room_on_background(bool inRoom, bool anyConnected);
-
 // Whether the party outlives a room the relay no longer has (a relay restart, or
 // our own link down past its hostless grace): mid-game the race, the cup and the
 // seats move into a fresh room, where each player scans back in. The lobby has

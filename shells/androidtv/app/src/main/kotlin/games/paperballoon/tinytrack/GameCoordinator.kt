@@ -661,11 +661,10 @@ class GameCoordinator(
     // -- app lifecycle -------------------------------------------------------
 
     /**
-     * The app left the screen ([MainActivity.onStop]: Home, an app switch). A room
-     * with a connected seat is KEPT — the socket detaches without `close_room`,
-     * the link reads down, and a live race stays frozen by the auto-pause until
-     * [resume] rejoins. An empty one ends ([PartyNet.shutdown]). The background
-     * walk decides which; BACK ends the party on its own road ([endParty]).
+     * The app left the screen ([MainActivity.onStop]: Home, an app switch). The
+     * room is KEPT: the socket detaches without `close_room`, the link reads down,
+     * and a live race stays frozen by the auto-pause until [resume] rejoins. BACK
+     * ends the party on its own road ([endParty]).
      */
     fun suspend() {
         if (suspended) return
@@ -678,9 +677,8 @@ class GameCoordinator(
         lobbyDemo.stop()
         holdTimers()
         // A scenario never started the net (see [boot]), so it has no
-        // room to keep or end, and nothing to dial on the way back.
+        // room to keep, and nothing to dial on the way back.
         if (!Scenarios.active) net.suspend()
-        if (!net.roomKept) clearJoinTicket()
         // The mix goes with the frame loop: nothing will update a voice's level once
         // the Choreographer callback is gone, so a held one sounds forever. AFTER
         // the background walk, whose link-down freeze queues the music's pause:
@@ -693,11 +691,14 @@ class GameCoordinator(
      * the root moves the task to the back without finishing it, so the `onStop`
      * that follows cannot tell it from Home — and Home keeps the party.
      */
-    fun endParty() = net.shutdown()
+    fun endParty() {
+        net.shutdown()
+        clearJoinTicket()
+    }
 
     /**
      * The process is going away for good — [MainActivity.onDestroy]. [suspend]
-     * runs on every trip to the home screen and at most ends a PARTY; this
+     * runs on every trip to the home screen and keeps the party; this
      * releases what outlives one.
      */
     fun release() {
