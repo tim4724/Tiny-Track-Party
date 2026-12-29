@@ -110,6 +110,24 @@ test('a sensor that answers late takes the open card back to Tilt', async ({ pag
   await expect(phone.locator('#settings-card')).not.toHaveClass(/is-buttons/);
 });
 
+test('the join does not wait for the motion prompt, the first popup does', async ({ page, browser }) => {
+  const roomCode = await openDisplay(page);
+  const context = await browser.newContext({ viewport: { width: 844, height: 390 } });
+  await context.addInitScript(() => {
+    Object.defineProperty(DeviceOrientationEvent, 'requestPermission',
+      { value: () => new Promise(resolve => { window.__answerMotion = resolve; }) });
+  });
+  const phone = await context.newPage();
+  await phone.goto(`/${roomCode}`);
+  await phone.fill('#name-input', 'Slow');
+  await phone.click('#join-btn');
+  await expect(phone.locator('#lobby')).toBeVisible();
+  await expect(phone.locator('#settings-overlay')).toBeHidden();
+  await phone.evaluate(() => window.__answerMotion('denied'));
+  await expect(phone.locator('#motion-overlay')).toBeVisible();
+  await expect(phone.locator('#settings-overlay')).toBeHidden();
+});
+
 test('denied tilt offers a working steering choice on join and from Settings', async ({ page, browser }) => {
   const roomCode = await openDisplay(page);
   const context = await browser.newContext({ viewport: { width: 653, height: 232 } });

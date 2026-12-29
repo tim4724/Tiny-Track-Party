@@ -662,3 +662,41 @@ test('a crashed display rejoins its own room and regathers the party', async ({ 
   await expect(page.locator('#players')).toContainText('Alice', { timeout: 15000 });
   await alice.waitForSelector(visible('#lobby'));
 });
+
+test('a Ready and a car pick the relay was too busy to pass on are asked again', async ({ page, browser }) => {
+  const room = await openDisplay(page);
+  await joinController(browser, room, 'Ada');
+  const phone = await joinController(browser, room, 'Bo');
+  // Lose what is sent, and say so as the relay does.
+  await phone.evaluate(() => {
+    const { party } = window.__net, sendTo = party.sendTo.bind(party);
+    const lost = [window.MSG.SET_CAR, window.MSG.SET_READY];
+    party.sendTo = (to, msg) => {
+      const i = lost.indexOf(msg.type);
+      if (i < 0) return sendTo(to, msg);
+      lost.splice(i, 1);
+      party.onProtocol('error', { message: 'Server busy' });
+    };
+  });
+  const seat = () => page.evaluate(() => window.__net.flow.list().find(p => p.name === 'Bo'));
+  const car = (await seat()).carIndex;
+  await phone.locator('#carpick .car-opt:not([aria-current])').first().click();
+  await expect.poll(async () => (await seat()).carIndex).not.toBe(car);
+  await phone.click('#ready-btn');
+  await expect.poll(async () => (await seat()).ready).toBe(true);
+});
+
+test('a display another tab took over does not take the room back on reload', async ({ page }) => {
+  const room = await openDisplay(page);
+  // A tab opened from this one copies its sessionStorage, the saved room included.
+  const popup = page.waitForEvent('popup');
+  await page.evaluate(() => { window.open(location.href, '_blank'); });
+  const owner = await popup;
+  const hosting = (tab) => tab.evaluate(() => window.__net?.party?.connected ? window.__net.roomCode : null);
+  await expect.poll(() => hosting(owner)).toBe(room);
+  await expect.poll(() => hosting(page)).toBeNull();
+  await page.reload();
+  await expect.poll(() => hosting(page)).toBeTruthy();
+  expect(await hosting(page)).not.toBe(room);
+  expect(await hosting(owner)).toBe(room);
+});

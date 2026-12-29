@@ -43,7 +43,7 @@ export const EFFECTS = {
   item:  { primitive: 'click', scale: 1,   ms: 20 },       // eyes-free "you picked something up"
   drift: { primitive: 'click', scale: 1,   ms: 20 },       // a BRAKE tap taken as a drift (not a rumble: a slide runs on with nothing held)
   count: { primitive: 'click', scale: 1,   ms: 20 },       // 3..2..1
-  go:    { primitive: 'thud',  scale: 1,   ms: [0, 90] },  // GO — a low knock that rings out
+  go:    { primitive: 'thud',  scale: 1,   ms: 40 },       // GO — a low knock that rings out
 };
 
 // Brake rumble: a LIGHT ABS-like ticking for as long as BRAKE is held — the

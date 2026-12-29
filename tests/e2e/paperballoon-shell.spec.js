@@ -201,18 +201,17 @@ test('the way out leaves through the launcher, racing included (§3)', async ({ 
   expect(zoe.url()).toBe(url);
 });
 
-test('a launcher without leave() gets no way out to call it from', async ({ page, browser }) => {
+test('a launcher without leave() gets the browser way out', async ({ page, browser }) => {
   const roomCode = await openDisplay(page);
   const zoe = await openShell(browser, roomCode, 'Zoe', { leave: false });
   await zoe.waitForSelector(visible('#lobby'));
-  await expect(zoe.locator('#lobby-close')).toBeHidden();
-
-  // Nor the pause menu's Leave game, which would call the missing leave().
   await startRace(zoe, []);
   await waitForRacing(page);
   await zoe.click('#pause-btn');
-  await expect(zoe.locator('#pause-continue')).toBeVisible();
-  await expect(zoe.locator('#pause-leave')).toBeHidden();
+  await zoe.click('#pause-leave');
+  await zoe.waitForSelector(visible('#name'));
+  await expect(zoe.locator('#name-input')).toHaveValue('Zoe');
+  expect(await zoe.evaluate(() => window.__net.party)).toBeNull();
 });
 
 test('a rejected join reports gameEnded(room_not_found) to the launcher', async ({ page, browser }) => {
@@ -240,20 +239,62 @@ test('a missing room after joining reports room_lost only to launchers that unde
     await expect.poll(() => older.evaluate(() => window.__cpEnded), { timeout: 15000 }).toBe('room_not_found');
   });
 
-test('a relay closing a live race sends both generations of launcher back to scan',
-  async ({ page, browser }) => {
-    const room = await openDisplay(page);
-    const phone = await openShell(browser, room, 'Ann');
-    await phone.waitForSelector(visible('#lobby'));
-    const older = await openShell(browser, room, 'Ben', { supportsRoomLost: false });
-    await older.waitForSelector(visible('#lobby'));
-    await startRace(phone, [older]);
-    await waitForRacing(page);
-    await page.evaluate(() => window.__net.party.closeRoom());
-    await expect(page.locator('.cell-reconnect')).toHaveCount(2);
-    await expect.poll(() => phone.evaluate(() => window.__cpEnded)).toBe('room_lost');
-    await expect.poll(() => older.evaluate(() => window.__cpEnded)).toBe('room_not_found');
+test('a relay closing a live race is a game that ended', async ({ page, browser }) => {
+  const room = await openDisplay(page);
+  const phone = await openShell(browser, room, 'Ann');
+  await phone.waitForSelector(visible('#lobby'));
+  await startRace(phone, []);
+  await waitForRacing(page);
+  await page.evaluate(() => window.__net.party.closeRoom());
+  await expect.poll(() => phone.evaluate(() => window.__cpEnded)).toBe('game_ended');
+});
+
+test('a join the relay refuses for now offers another try and a way out (§3)', async ({ page, browser }) => {
+  const room = await openDisplay(page);
+  const phone = await openShell(browser, room, 'Ann');
+  await phone.waitForSelector(visible('#lobby'));
+  await phone.evaluate(() => {
+    window.__net.connect();
+    window.__net.party.onProtocol('error', { message: 'Server full' });
   });
+  await expect(phone.locator('#conn-title')).toHaveText('Couldn’t join');
+  await expect(phone.locator('#conn-leave')).toBeVisible();
+  expect(await phone.evaluate(() => window.__cpEnded)).toBeNull();
+  await phone.click('#conn-retry');
+  await expect(phone.locator('#conn')).toBeHidden();
+  await phone.waitForSelector(visible('#lobby'));
+});
+
+test('reconnecting and turning the phone both keep a way out, racing included (§3, §9)', async ({ page, browser }) => {
+  const room = await openDisplay(page);
+  const phone = await openShell(browser, room, 'Zoe');
+  await phone.waitForSelector(visible('#lobby'));
+  await startRace(phone, []);
+  await waitForRacing(page);
+  const back = () => phone.evaluate(() => window.__cpBackCalls.at(-1));
+  await phone.click('#pause-btn');
+  await expect(phone.locator('#pause-overlay')).toBeVisible();
+  await expect.poll(back).toBe('page');
+
+  // Turned upright: the overlay covers the pause menu, and Back is the X's.
+  await phone.setViewportSize({ width: 390, height: 844 });
+  await expect(phone.locator('#rotate-close')).toBeVisible();
+  await expect.poll(back).toBe('leave');
+  expect(await phone.evaluate(() => window.PaperBalloon.back())).toBe(false);
+  await expect(phone.locator('#pause-overlay')).toBeVisible();
+  await phone.setViewportSize({ width: 844, height: 390 });
+  await expect.poll(back).toBe('page');
+
+  await phone.evaluate(() => window.__net.onStatus('reconnecting', { attempt: 1, max: 5 }));
+  await expect(phone.locator('#conn-title')).toHaveText('Reconnecting…');
+  await expect(phone.locator('#conn-leave')).toBeVisible();
+  await expect.poll(back).toBe('leave');
+
+  // Upright there is no room to ask how it was: the X just leaves.
+  await phone.setViewportSize({ width: 390, height: 844 });
+  await phone.click('#rotate-close');
+  expect(await phone.evaluate(() => window.__cpLeft)).toBe(true);
+});
 
 test('the page dresses the launcher sheet (§2, §4) and keeps inside the safe area (§5)', async ({ page, browser }) => {
   const roomCode = await openDisplay(page);
@@ -366,6 +407,20 @@ test('backgrounding the app drops the seat at once; returning takes it back (§7
   await zoe.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
   await expect(page.locator('#players')).toContainText('Zoe');
   await zoe.waitForSelector(visible('#lobby'));
+});
+
+test('a motion prompt left open does not hold up the join (§7)', async ({ page, browser }) => {
+  const room = await openDisplay(page);
+  const context = await browser.newContext({ viewport: { width: 844, height: 390 } });
+  await context.addInitScript(() => {
+    localStorage.setItem('tinytrack_seen_help', '1');
+    localStorage.setItem('tinytrack_input', 'tilt');
+    window.PaperBalloonHost = /** @type {any} */ ({ name: 'Zoe', leave() {}, gameEnded() {} });
+    /** @type {any} */ (DeviceOrientationEvent).requestPermission = () => new Promise(() => {});
+  });
+  const phone = await context.newPage();
+  await phone.goto(`/${room}`);
+  await expect(page.locator('#players')).toContainText('Zoe');
 });
 
 test('after automatic retries run out the app can reconnect to the same race', async ({ page, browser }) => {

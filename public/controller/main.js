@@ -25,12 +25,12 @@ import { createWakeLock } from '../shared/wakeLock.js';
 // tests/wire-compat.test.js. Returns '' for blank input; a shell without a
 // launcher name keeps '' and falls back to the name screen.
 import { cleanName } from '../shared/names.js';
-import { inShell, shellName, canEditName, editName, leave, endSession, terminalReason, setBackMode, installBackHook, hapticBackend } from './launcher.js';
+import { inShell, shellName, canEditName, editName, leave, endSession, terminalReason, setBackMode, installBackHook, hapticBackend, canLeave } from './launcher.js';
 import { storedName, saveName, storedMode, saveMode, storedCarIndex, saveCarIndex, storedPaint, savePaint, storedSkins, saveSkins, storedInputMode, saveInputMode } from './prefs.js';
-import { showConn, hideConn, linkCopy, initLinkStatus } from './linkStatus.js';
+import { showConn, hideConn, connShown, linkCopy, initLinkStatus } from './linkStatus.js';
 import { initModals, onEnterLobby, closeAnyModal, anyModalOpen, closeTopModal, refreshSettingsState, refreshMotionState, openStarsPopup, openLeaveCupPopup, closeLeaveCupPopup } from './modals.js';
 import { initCloseButton, syncCloseButton } from './closeButton.js';
-import { initPauseMenu, setPauseOverlay, isPauseShown } from './pauseMenu.js';
+import { initPauseMenu, setPauseOverlay, isPauseShown, continueRace } from './pauseMenu.js';
 import { renderResultsBoard } from './resultsBoard.js';
 import { buildPaintPicker } from './paintPicker.js';
 import { initDriveSurface, startDriving, stopDriving, isDriving, setInputMode, setHeldItem, resetHeldItem } from './driveSurface.js';
@@ -89,11 +89,15 @@ function syncThemeColor() {
 // is 'page' (back closes the popup or continues, see the back hook at the
 // bottom; on iOS they close by their own buttons). The lobby and results screens
 // are 'leave', the launcher's own exit. 'off' only while actually DRIVING, where
-// the screen edges must stay steering input. Re-derived on every screen change,
-// popup toggle and pause flip; setBackMode dedupes the transitions.
+// the screen edges must stay steering input. The link and turn-your-phone
+// overlays cover all of that with their own way out. Re-derived on every screen
+// change, popup toggle and pause flip; setBackMode dedupes the transitions.
+const portrait = window.matchMedia('(orientation: portrait)');
+const covered = () => connShown() || portrait.matches;
+portrait.addEventListener('change', syncShellBack);
 function syncShellBack() {
   if (!inShell) return;
-  setBackMode(anyModalOpen() || feedbackOpen() || isPauseShown() ? 'page'
+  setBackMode(covered() ? 'leave' : anyModalOpen() || feedbackOpen() || isPauseShown() ? 'page'
     : currentScreen === 'game' ? 'off' : 'leave');
 }
 
@@ -112,6 +116,7 @@ let mySkinIndex = 0;
 let restoreLook = null;
 const pendingCars = [];
 let pendingColors = [];
+let pendingReady = null;   // the Ready we asked for and no snapshot has shown yet
 let modeRequested = false;
 let myCarIndex = 0;
 let myName = '';           // this player's name, shown at the top of the lobby
@@ -175,7 +180,22 @@ function resetLobbyRequests() {
   // the display's model id once the chooser arrives. A live seat knows it.
   if (myColorIndex == null) delete restoreLook.skinIndex;
   pendingCars.length = pendingColors.length = 0;
+  pendingReady = null;
   modeRequested = false;
+}
+
+// The relay was too busy to pass on something we sent (Net.js). Ask again for
+// what the display has not confirmed. Never for Start or a pause: those are
+// moments, and the player presses again.
+function resendUnconfirmed() {
+  if (currentScreen !== 'lobby') return;
+  const car = pendingCars.pop();
+  const color = pendingColors.pop();
+  pendingCars.length = pendingColors.length = 0;
+  if (car) requestCar(car.carIndex, car.skinIndex);
+  if (color != null) requestColor(color);
+  if (pendingReady != null) net.send(MSG.SET_READY, { ready: pendingReady });
+  if (modeRequested) net.send(MSG.SELECT_MODE, selectedMode);
 }
 
 const net = new ControllerNet({
@@ -194,8 +214,7 @@ const net = new ControllerNet({
     // The launcher closes the WebView on a terminal error (§3). Only a
     // snapshot confirming our seat puts us in a room, even on an auto-join.
     if (inShell) {
-      const inRoom = currentScreen != null && currentScreen !== 'name';
-      const reason = terminalReason(state, info, inRoom);
+      const reason = terminalReason(state, info, net.wasSeated);
       if (reason && endSession(reason)) return;
     }
     const { status, conn } = linkCopy(state, info);
@@ -203,13 +222,16 @@ const net = new ControllerNet({
     // A refused join (checkRoom's answer included) or a closed room: drop the
     // offer, so the name screen's status line says why.
     if (state === 'error' || state === 'room_closed') dropAppOffer();
+    // Automatic retries leave a feedback draft open underneath.
+    if (state !== 'reconnecting') closeFeedback();
     // Only the name form has its own status and Join button. A launcher
     // that skips it needs the overlay even before the first snapshot.
     if (conn && currentScreen !== 'name') showConnectionOverlay(conn);
   },
   onMessage: handleMessage,
   onRtt: (halfMs, viaFastlane) => { applyLatencyChip(latencyEl, halfMs, viaFastlane); noteRtt(halfMs, viaFastlane); },
-  onFastlane: noteFastlane
+  onFastlane: noteFastlane,
+  onResend: resendUnconfirmed
 });
 
 // The way out — the close button, and the link overlay's "Exit to start". In
@@ -221,26 +243,27 @@ const net = new ControllerNet({
 // screen's own X is the way out of it. Either way a player walking
 // out of a cup may be asked how it was (feedback.js askOnLeaving): in the app
 // that happens HERE, the room dropped under the form and leave() once it
-// closes, because nothing of the page runs after leave().
+// closes, because nothing of the page runs after leave(). Not under the
+// turn-your-phone overlay, which would cover the question.
 function exitRoom() {
   buzz('tap');
-  if (inShell) {
-    if (askOnLeaving(feedbackCup(), leave)) dropRoom(); else leave();
+  closeFeedback();
+  if (canLeave) {
+    if (!portrait.matches && askOnLeaving(feedbackCup(), leave)) dropRoom(); else leave();
     return;
   }
-  if (currentScreen !== 'name') history.back();
+  if (inShell) leaveToName();   // no history entry to pop
+  else if (currentScreen !== 'name') history.back();
   else if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
 }
 
-// Dismiss room controls that may be stale on reconnect. Keep a feedback
-// draft open during automatic retries, but never let it consume Exit to start.
+// Dismiss room controls that may be stale on reconnect.
 function showConnectionOverlay(conn) {
   closeAnyModal();
-  if (conn.leave) closeFeedback();
   showConn(conn);
 }
 
-const showRedialing = () => showConnectionOverlay({ title: 'Reconnecting…', msg: '', retry: false, leave: false });
+const showRedialing = () => showConnectionOverlay({ title: 'Reconnecting…', msg: '', retry: false });
 
 initLinkStatus({
   onRetry: () => {
@@ -248,7 +271,8 @@ initLinkStatus({
     showRedialing();
     net.retry();
   },
-  onLeave: exitRoom
+  onLeave: exitRoom,
+  onToggle: syncShellBack
 });
 
 // The network came back (Wi-Fi rejoined, airplane mode off): redial a dropped
@@ -449,6 +473,7 @@ function syncRoom(data) {
   // Keep the phone's name through older displays' placeholder seats and
   // snapshots still in flight when the player renames themselves.
   amReady = !!me.ready;
+  if (amReady === pendingReady || data.roomState !== ROOM_STATE.LOBBY) pendingReady = null;
   // A reconnect to a locked or racing seat inherits that car, including
   // when the driver returns to the lobby on a replacement phone.
   if (!amReady && (data.roomState === ROOM_STATE.LOBBY || me.inRace === false)) {
@@ -505,7 +530,11 @@ function syncRoom(data) {
     setPauseOverlay(false);
     renderLobby();
     show('lobby');
-    if (entering) onEnterLobby(); // teach controls / surface blocked motion once, on entry
+    // Teach controls / surface blocked motion once, on entry, but not before the
+    // player has answered the motion prompt: a denial picks the popup.
+    if (entering) motionAsked.then(() => {
+      if (currentScreen === 'lobby' && !connShown() && !anyModalOpen()) onEnterLobby();
+    });
   }
 }
 
@@ -906,7 +935,7 @@ document.addEventListener('touchmove', (e) => {
 function leaveToName() {
   const cup = feedbackCup();   // before dropRoom forgets the room
   dropRoom();
-  el('name-input').value = storedName();
+  el('name-input').value = shellName || storedName();
   setJoining(false);
   setStatus('');
   show('name');
@@ -936,7 +965,7 @@ window.addEventListener('popstate', () => {
   if (inShell) return;   // the launcher owns leaving (§3) — we never pushed, and don't self-leave
   if (!currentScreen || currentScreen === 'name') return;
   // Match the launcher's dialog order. Keep the room entry for the next Back.
-  if (closeTopModal() || closeFeedback()) {
+  if (!covered() && (closeTopModal() || closeFeedback())) {
     history.pushState({ screen: currentScreen }, '');
     return;
   }
@@ -954,13 +983,15 @@ window.addEventListener('popstate', () => {
 // inShell: the handling is equally right in a plain browser, and net.suspend()
 // no-ops when we never joined (the name screen has no link to drop).
 window.addEventListener('pagehide', () => net.suspend());
-document.addEventListener('visibilitychange', () => { if (!document.hidden) net.resume(); });
+const syncAwake = () => { if (document.hidden) net.hide(); else net.resume(); };
+document.addEventListener('visibilitychange', syncAwake);
+syncAwake();   // a page can be loaded in the background
 // pageshow is the second half of a belt-and-braces pair, and it earns its place
 // because the pagehide above closes the socket in a PLAIN BROWSER too: a bfcache
 // restore that didn't also flip visibility would strand a live-looking lobby on a
 // link we deliberately dropped. It is the guaranteed counterpart of the event the
-// teardown hangs on, and resume() no-ops unless suspend() actually ran.
-window.addEventListener('pageshow', () => net.resume());
+// teardown hangs on, and resume() no-ops unless there is a link to rebuild.
+window.addEventListener('pageshow', syncAwake);
 
 // A rename from the launcher's sheet: the labels that carry the name, then a
 // re-HELLO so the display renames the seat (Net.rename).
@@ -991,21 +1022,20 @@ for (const sticker of [el('me-name'), el('hud-name')]) {
 }
 
 // Join the room under `name`, already cleaned by the caller.
-async function joinRace(n) {
+let motionAsked = Promise.resolve();
+function joinRace(n) {
   myName = n;
   setStatus('');           // the disabled button signals the in-flight join
   setJoining(true);
   // Request motion permission within this user gesture (iOS requirement) — but
   // only when TILT is the steering mode; a buttons phone never needs the sensor
-  // (switching to Tilt later re-requests inside that tap, see modals.js). AWAIT
-  // the answer so a denial is known before the lobby picks its first popup
-  // (onEnterLobby) — the request itself is fired synchronously inside this
-  // gesture, so awaiting it doesn't break the gesture rule. On iOS this waits out
-  // the system prompt; elsewhere it resolves on the next microtask. Delivery is
-  // NOT awaited: the phone joins on tilt and onMotionState falls back if no
-  // sample ever comes. A request the platform refused to even put (a launcher
-  // join, no gesture behind it) leaves 'unknown' and re-asks on the next tap.
-  if (inputMode === 'tilt') await tilt.enableMotion();
+  // (switching to Tilt later re-requests inside that tap, see modals.js). The
+  // join does not wait for the answer, only the lobby's first popup does.
+  // Delivery is not awaited either: the phone joins on tilt and onMotionState
+  // falls back if no sample ever comes. A request the platform refused to even
+  // put (a launcher join, no gesture behind it) leaves 'unknown' and re-asks on
+  // the next tap.
+  if (inputMode === 'tilt') motionAsked = tilt.enableMotion();
   net.connect(n);
 }
 // The name screen's Join: the name is this device's default for next time.
@@ -1065,6 +1095,7 @@ el('ready-btn').closest('.lobby-go').addEventListener('click', (e) => {
     net.send(MSG.START_GAME);
   } else {
     amReady = !amReady;   // optimistic; LOBBY_UPDATE is the source of truth
+    pendingReady = amReady;
     renderLobby();        // flip the button (and note) now
     net.send(MSG.SET_READY, { ready: amReady });
   }
@@ -1076,6 +1107,7 @@ initPauseMenu({
   send: (type) => net.send(type),
   buzz,
   leave: exitRoom,
+  inRace: () => currentScreen === 'game',
   isHost: () => amHost,
   // The mode, not the board: a race's live standings carry no series chip.
   inSeries: () => !!displayMode && displayMode.mode !== 'track',
@@ -1101,8 +1133,9 @@ el('leavecup-btn').addEventListener('click', () => {
 // settings); a paused race continues. Those are the only states syncShellBack
 // maps to 'page', so the false is a backstop: it hands the exit to the launcher.
 installBackHook(() => {
+  if (covered()) return false;
   if (closeTopModal() || closeFeedback()) return true;
-  if (isPauseShown()) { net.send(MSG.RESUME_GAME); return true; }
+  if (isPauseShown()) { continueRace(); return true; }
   return false;
 });
 

@@ -179,7 +179,7 @@ test('an automatic reconnect preserves the feedback editor, draft and rating', a
   await page.evaluate(() => window.__net.onStatus('reconnecting', { attempt: 1, max: 5 }));
   await expect(page.locator('#conn')).toBeVisible();
   await page.keyboard.press('Shift+Tab');
-  await expect(page.locator('#conn')).toBeFocused();
+  await expect(page.locator('#conn-leave')).toBeFocused();
   await cupResults(page);
   await expect(page.locator('#conn')).toBeHidden();
   await expect(page.locator('#fb-input')).toBeFocused();

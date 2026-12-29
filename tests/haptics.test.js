@@ -128,9 +128,9 @@ test('THE FIX: a transient during the brake rumble restores it, not silences it'
 test('the restore gap is bounded by the transient, so a long pattern is not truncated', () => {
   const { h, calls, advance } = harness();
   h.startLoop();
-  h.tick('go');                         // the GO countdown pulse: 90 ms of motor
-  assert.deepEqual(EFFECTS.go.ms, [0, 90]);
-  advance(89);
+  h.tick('go');                         // the GO countdown pulse: 40 ms of motor
+  assert.deepEqual(EFFECTS.go.ms, 40);
+  advance(39);
   assert.equal(calls.length, 2, 'must not re-arm while the transient is still playing');
   advance(1 + REARM_GAP_MS);
   assert.equal(calls.length, 3);

@@ -258,11 +258,11 @@ html.app-offer-up body { background: var(--surface); }
   background:white; border-radius:clamp(10px,1.8vw,20px); gap:.2vw;
 }
 .pit-pass :is(.lobby-keys,.hud-btns) .icon-btn,
-.pit-pass #close-btn {
+.pit-pass :is(#close-btn,#rotate-close) {
   border:none; background:white; border-radius:clamp(10px,1.8vw,20px);
 }
 .pit-pass :is(.lobby-keys,.hud-btns) .icon-btn:is(:hover,:active,.held),
-.pit-pass #close-btn:is(:hover,:active,.held) { background:var(--sky); }
+.pit-pass :is(#close-btn,#rotate-close):is(:hover,:active,.held) { background:var(--sky); }
 #game { padding-inline:max(3vw,var(--edge-left)) max(3vw,var(--edge-right)); }
 /* Reserve a line below the controls, even before the first ping arrives. Only
    driving has the readout, so no other screen gives up the row. */
@@ -1354,7 +1354,7 @@ body:has(#pause-overlay:not(.hidden), #results:not(.hidden)) .latency { display:
 }
 
 /* Keep the standalone close button in the same corner as the lobby exit. */
-#close-btn {
+#close-btn, #rotate-close {
   position: fixed; z-index: 14;   /* over the screens (z 1), under every popup (15+) */
   top: var(--edge-top); right: max(3vw,var(--edge-right));
 }
@@ -1366,7 +1366,7 @@ body:has(#pause-overlay:not(.hidden), #results:not(.hidden)) .latency { display:
 body:has(#settings-overlay:not(.hidden), #motion-overlay:not(.hidden),
          #stars-overlay:not(.hidden), #leavecup-overlay:not(.hidden),
          #pause-overlay:not(.hidden), #feedback-overlay:not(.hidden),
-         #conn:not(.hidden)) .close-btn { visibility: hidden; }
+         #conn:not(.hidden)) .close-btn:not(#rotate-close) { visibility: hidden; }
 .close-glyph {
   width: 1em; height: 1em;
   fill: none; stroke: currentColor; stroke-width: 2.8;

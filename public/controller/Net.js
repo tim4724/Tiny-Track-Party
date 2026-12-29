@@ -68,23 +68,25 @@ function deriveClaim() {
   const n = Number(raw);
   return Number.isInteger(n) && n >= 0 ? n : null;
 }
-// { id, fresh }: fresh when this device holds no id for the room yet.
-function loadClientId(roomCode) {
-  const key = 'clientId_' + roomCode;
+// What the relay knows of this phone in one room (CONTRACT.md §6): the private
+// clientId that owns our slot, the slot and URL its first `joined` answered with,
+// and whether the display has seated us since. A room that answers otherwise only
+// reuses the code. Kept until that room is known to be gone, whatever other
+// rooms the phone tries meanwhile.
+const recordKey = (roomCode) => 'clientId_' + roomCode;
+function newRecord() {
+  // randomUUID() is missing on plain http, a phone on a LAN dev server.
+  const clientId = crypto.randomUUID?.() ??
+    Array.from(crypto.getRandomValues(new Uint8Array(16)), b => b.toString(16).padStart(2, '0')).join('');
+  return { clientId, wasSeated: false };
+}
+function loadRecord(roomCode) {
   try {
-    // A player is only in one room at a time — clean up other rooms' ids.
-    for (let i = localStorage.length - 1; i >= 0; i--) {
-      const k = localStorage.key(i);
-      if (k && k.startsWith('clientId_') && k !== key) localStorage.removeItem(k);
-    }
-    const stored = localStorage.getItem(key);
-    if (stored) return { id: stored, fresh: false };
-    const id = 'tc-' + Math.random().toString(36).slice(2) + Date.now().toString(36);
-    localStorage.setItem(key, id);
-    return { id, fresh: true };
-  } catch (_) {
-    return { id: 'tc-' + Math.random().toString(36).slice(2), fresh: true };
-  }
+    const stored = localStorage.getItem(recordKey(roomCode));
+    // A bare id is what earlier versions stored.
+    if (stored) return stored[0] === '{' ? JSON.parse(stored) : { clientId: stored, wasSeated: false };
+  } catch (_) { /* no storage: the record lasts as long as the page */ }
+  return null;
 }
 
 export class ControllerNet extends GameNet {
@@ -102,8 +104,9 @@ export class ControllerNet extends GameNet {
     this.onFastlane = opts.onFastlane || (() => {});
     this.roomCode = deriveRoomCode();
     this.instance = deriveInstance();
-    const { id, fresh } = loadClientId(this.roomCode);
-    this.clientId = id;
+    const record = loadRecord(this.roomCode);
+    this.record = record || newRecord();
+    this._saveRecord();
     // Per-page continuity only. The relay's bearer secret never goes to the
     // display. Without a random page id we use the normal fresh handshake.
     this._driveId = globalThis.crypto?.getRandomValues?.(new Uint32Array(4)).join('-');
@@ -121,7 +124,7 @@ export class ControllerNet extends GameNet {
     this.lastSeat = seat && seat.room !== this.roomCode ? seat : null;
     // Only a newcomer is warned of a full room: a returning clientId may still
     // swap into its live slot, which the relay allows past the cap.
-    this._newcomer = fresh && this.rejoinToken == null;
+    this._newcomer = !record && this.rejoinToken == null;
     this._roomGone = false;   // checkRoom found the room gone: a dial could only bounce
     this._roomCheck = null;
     this.peerIndex = null;
@@ -146,18 +149,39 @@ export class ControllerNet extends GameNet {
     this._fastlaneRetryTimer = null;
     this._fastlaneRetryMs = 0;
     this._fastlaneStableTimer = null;
-    // §7 lifecycle state. _suspended: the link was dropped by suspend() and is
-    // ours to rebuild on return. _terminal: the relay finished this session for
-    // good (4000/4001) — redialling would only bounce, so suspend/resume stay out
-    // of it. Set where onClose already classifies those two, so the rule isn't
-    // written down twice.
-    this._suspended = false;
-    this._terminal = false;
+    // §7: nothing dials while the page is hidden or suspended. _wanted: a link
+    // is ours to build on return, whether suspend() dropped it or a dial came
+    // too late (the motion prompt answered after the player had left).
+    this._asleep = false;
+    this._wanted = false;
+    this._resend = false;     // the relay dropped a message of ours, see _startPing
+    this.onResend = opts.onResend || (() => {});
     // The CHOOSER revision this phone holds (null: none yet), whether a HELLO
     // asking for one is out, and the snapshot waiting on it (_onSnapshot).
     this.chooserRev = null;
     this._chooserAsked = false;
     this._heldSnapshot = null;
+  }
+
+  get clientId() { return this.record.clientId; }
+  get wasSeated() { return this.record.wasSeated; }
+
+  _saveRecord() {
+    try { localStorage.setItem(recordKey(this.roomCode), JSON.stringify(this.record)); } catch (_) {}
+  }
+
+  // The room is gone for good, and its record with it. lastSeat and the stored
+  // seat stay: they are how a race that moved on knows this phone again.
+  _forgetRoom() {
+    try { localStorage.removeItem(recordKey(this.roomCode)); } catch (_) {}
+    this.record = newRecord();
+  }
+
+  _roomMissing() {
+    this._roomGone = true;
+    this._dropLink();
+    this.onStatus('error', 'Room not found');
+    this._forgetRoom();
   }
 
   // Ask the relay whether the room is there (GET /room/:code), so a gone or full
@@ -190,17 +214,9 @@ export class ControllerNet extends GameNet {
         res = await ask(url);
       }
       if (!res || this._roomCheck !== check) return;
-      if (res.status === 404) {
-        this._roomGone = true;
-        this._dropLink();
-        this.onStatus('error', 'Room not found');
-        return;
-      }
+      if (res.status === 404) { this._roomMissing(); return; }
       if (!res.ok) return; // unavailable is inconclusive, leave backoff to the kit
-      if (this.instance && (check.byCode || res.redirected)) {
-        this.instance = null;
-        if (this.party) this.party.relayUrl = this._socketUrl();
-      }
+      if (this.instance && (check.byCode || res.redirected)) this._unpin();
       if (!byCode && this._newcomer) {
         const info = await res.json().catch(() => null);
         if (this._roomCheck === check && info && info.clients >= info.maxClients) {
@@ -211,6 +227,11 @@ export class ControllerNet extends GameNet {
       clearTimeout(timeout);
       if (this._roomCheck === check) this._roomCheck = null;
     }
+  }
+
+  _unpin() {
+    this.instance = null;
+    if (this.party) this.party.relayUrl = this._socketUrl();
   }
 
   _cancelRoomCheck() {
@@ -225,8 +246,8 @@ export class ControllerNet extends GameNet {
   connect(playerName) {
     if (this._roomGone) { this.onStatus('error', 'Room not found'); return; }
     this.playerName = playerName || this.playerName;
-    this._suspended = false;
-    this._terminal = false;   // a fresh dial: whatever finished the last socket no longer applies
+    this._wanted = this._asleep;
+    if (this._asleep) return;   // resume() dials
     this._clearGrace();
     if (this.party) {
       this._cancelRoomCheck();
@@ -245,6 +266,16 @@ export class ControllerNet extends GameNet {
     };
     this.party.onProtocol = (type, msg) => {
       if (type === 'joined') {
+        // Codes are reused, and only the room we know keeps both our slot and
+        // its URL. Check before it hears our name or our seat.
+        const { record } = this, url = msg.url || null;
+        if (record.index == null) {
+          Object.assign(record, { index: msg.index, url });
+          this._saveRecord();
+        } else if (msg.index !== record.index || url !== record.url) {
+          this._roomMissing();
+          return;
+        }
         party.clearDeadline();
         extraAttempt = false;
         this._cancelRoomCheck();
@@ -269,18 +300,23 @@ export class ControllerNet extends GameNet {
         // Once joined, a send to a vacant slot 0 means the big screen is away (a
         // TV on Home, a Wi-Fi blip): prod answers every 1 Hz ping with this until
         // the display rejoins or the relay's hostless grace closes the room
-        // (4001). That is display-gone, not a refused join — inside the Paper Balloon
-        // shell any other error ends the session.
-        if (this.peerIndex != null && msg.message === 'Target peer not found') this.onStatus('display_gone');
-        else {
+        // (4001). That is display-gone, not a refused join.
+        if (this._joined && msg.message === 'Target peer not found') this.onStatus('display_gone');
+        else if (msg.message === 'Room not found') {
+          // Only the room code can say so for certain (onClose unpins). Ask the
+          // socket: the lookup may have dropped the instance since it dialled.
+          if (!this._joined && party.ws?.url.includes('instance=')) party.failAttempt();
+          else this._roomMissing();
+        } else if (!this._joined) {
           // A refused join leaves the socket open without a seat. Stop it
-          // before offering an exit (or another try for a full room).
-          if (msg.message === 'Room not found' || msg.message === 'Room is full') {
-            this._roomGone = msg.message === 'Room not found';
-            this._dropLink();
-          }
+          // before offering an exit or another try.
+          this._dropLink();
           this.onStatus('error', msg.message);
+        } else if (msg.message === 'Server busy') {
+          this._clearRelayProbe();   // it may have dropped our probe, but it did answer
+          this._resend = true;
         }
+        // Any other error is about one message, never about the session.
       } else if (type === 'peer_left' && msg.index === 0) {
         this._rtcGrace = false;
         this.relayControls.reset();
@@ -332,6 +368,8 @@ export class ControllerNet extends GameNet {
         this._endSession(meta.replaced);
         return;
       }
+      // The kit schedules a retry after this callback. Take it back.
+      if (this._asleep) queueMicrotask(() => { if (this.party === party) this.suspend(); });
       if (wasJoined && this._rtcGrace && this._directLive()) {
         this._grace = { until: Date.now() + LIVENESS.DIRECT_GRACE_MS, attempt, max };
         this._checkGrace();
@@ -342,7 +380,10 @@ export class ControllerNet extends GameNet {
         this._cancelFastlaneReopen();
       }
       if (attempt > max) this._cancelRoomCheck();
-      else if (this.instance && !wasJoined) this.checkRoom(true);
+      else if (this.instance && !wasJoined) {
+        this._unpin();   // whatever the lookup says, or if it never answers
+        this.checkRoom(true);
+      }
       // The kit schedules AFTER onClose. Make the bonus dial on the next
       // microtask, preserving the entire retry ladder if that dial fails.
       if (wasJoined && this.isDriving() && this._quickRetry) {
@@ -372,9 +413,9 @@ export class ControllerNet extends GameNet {
 
   _endSession(replaced) {
     const interrupted = this._inRace;
-    this._terminal = true;
-    this._suspended = false;
+    this._wanted = false;
     this._dropLink();
+    if (!replaced) this._forgetRoom();
     this.onStatus(replaced ? 'replaced' : 'room_closed', interrupted ? { interrupted } : undefined);
   }
 
@@ -416,7 +457,7 @@ export class ControllerNet extends GameNet {
   // peer_left, exactly as it hears a lost connection: the lobby frees the seat,
   // anywhere else it stays reserved (with a reconnect QR) until the lobby.
   disconnect() {
-    this._suspended = false;   // an intentional back-out is never resumed
+    this._wanted = false;   // an intentional back-out is never resumed
     this._freshControls = true;
     this._dropLink();
   }
@@ -431,6 +472,7 @@ export class ControllerNet extends GameNet {
     this._inRace = false;
     this._countingDown = false;
     this._joined = false;
+    this._resend = false;
     this._resetControlPath();
     this._cancelRoomCheck();
     this._stopPing();
@@ -456,18 +498,28 @@ export class ControllerNet extends GameNet {
   // so our own close can't come back through onClose and flash 'Reconnecting…'
   // over a page nobody is looking at.
   suspend() {
-    if (!this.party || this._terminal) return;
+    this._asleep = true;
+    this._cancelRoomCheck();   // its late answer would end a session nobody is watching
+    if (!this.party) return;
     this._dropLink(true);
-    this._suspended = true;
+    this._wanted = true;
+  }
+
+  // Hidden, but still running (another tab, a notification shade). A working
+  // link may stay, a dial in progress may not.
+  hide() {
+    if (this.party && !this._joined) this.suspend();
+    this._asleep = true;
   }
 
   // Back in the foreground. §7 has no synthetic counterpart to pagehide — the
   // engine fires the standard visibilitychange, and we redial there. Same
   // clientId, so the relay returns the same slot and our HELLO restores the seat:
-  // exactly the path the reconnect button takes. No-op unless suspend() ran, so a
-  // tab merely being hidden and shown again costs nothing.
+  // exactly the path the reconnect button takes. A tab merely being hidden and
+  // shown again kept its link and costs nothing.
   resume() {
-    if (this._suspended && !this.stopIfReplaced()) this.connect();
+    this._asleep = false;
+    if (this._wanted && !this.stopIfReplaced()) this.connect();
   }
 
   // The OS says the network is back. A link that is down but still ours to
@@ -476,7 +528,7 @@ export class ControllerNet extends GameNet {
   // a tap. A dial already in flight is replaced: it began on the old network.
   // True when it dialled, so the caller can show the overlay.
   redialIfDown() {
-    if (!this.party || this._terminal || this.party.connected) return false;
+    if (!this.party || this._asleep || this.party.connected) return false;
     // Keep the connection's guard against a previous JOIN still draining.
     this.party.resetReconnectCount();
     this.party.reconnectNow();
@@ -532,6 +584,10 @@ export class ControllerNet extends GameNet {
     if (data.players?.some(p => p.peerIndex === this.peerIndex && p.awaitingHello)) {
       this._heldSnapshot = data;
       return;
+    }
+    if (!this.record.wasSeated && data.players?.some(p => p.peerIndex === this.peerIndex)) {
+      this.record.wasSeated = true;
+      this._saveRecord();
     }
     if (!('chooserRev' in data) || data.chooserRev === this.chooserRev) {
       this._chooserAsked = false;
@@ -777,10 +833,13 @@ export class ControllerNet extends GameNet {
         if (this._relayProbeAt == null && this._relayProbeTimer == null) this._armRelayProbe();
       } else this._clearRelayProbe();
       this.send(MSG.PING, { t: now });
-      // A snapshot still held at a tick: its ask may have gone to a display
-      // that never answered it (one reloading onto its own socket, which
-      // raises no peer_joined to re-HELLO on), so ask again.
-      if (this._heldSnapshot) this._hello();
+      // No answer to our HELLO by a tick: it may have gone to a display that
+      // never got it (one reloading onto its own socket, which raises no
+      // peer_joined to re-HELLO on), so ask again. Likewise when the relay was
+      // too busy to pass a message on: it does not say which, so the name goes
+      // again with whatever else the display has not confirmed.
+      if (this._heldSnapshot || this._chooserAsked || this._resend) this._hello();
+      if (this._resend) { this._resend = false; this.onResend(); }
       if (Date.now() - this._lastPong > PONG_TIMEOUT_MS && !this._fastlaneUp()) {
         this.onRtt(-1, false);
       }

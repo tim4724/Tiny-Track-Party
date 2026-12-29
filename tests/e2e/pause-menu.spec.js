@@ -55,6 +55,25 @@ test('after closing a menu with a pointer, Space and Enter drive the car', async
   }
 });
 
+test('the pause menu opens for a display that does not answer, and Continue closes it', async ({ page, browser }) => {
+  const room = await openDisplay(page);
+  const phone = await joinController(browser, room, 'Alice');
+  await startRace(phone, []);
+  await waitForRacing(page);
+  await phone.evaluate(() => {
+    const net = window.__net, send = net.send.bind(net);
+    net.send = (type, payload) => { if (type !== window.MSG.PAUSE_GAME) send(type, payload); };
+  });
+  await phone.click('#pause-btn');
+  await expect(phone.locator('#pause-leave')).toBeVisible();
+  await expect(page.locator('#pause-overlay')).toBeHidden();
+  await phone.click('#pause-continue');
+  await expect(phone.locator('#pause-overlay')).toBeHidden();
+  await phone.click('#pause-btn');
+  await phone.click('#pause-leave');
+  await expect(phone.locator('#feedback-overlay')).toBeVisible();
+});
+
 test('the scene under the pause frost stops drawing once settled, and Continue draws again', async ({ page, browser }) => {
   // Stage.setCovered: the frost shows the last drawn frame, so past the settle
   // the loop steps undrawn, counted at the renderer's own frame call as

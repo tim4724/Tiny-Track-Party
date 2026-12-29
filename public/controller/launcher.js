@@ -34,8 +34,8 @@ export async function editName() {
 }
 
 // §3: the player's own exit. The launcher closes the web view, which ends the
-// relay socket with it, so the caller neither cleans up nor navigates. canLeave
-// gates every way out the shell shows (the close button, "Exit to start").
+// relay socket with it, so the caller neither cleans up nor navigates. A launcher
+// without the call gets the browser's way out (main.js exitRoom).
 export const canLeave = !!(host && typeof host.leave === 'function');
 export function leave() {
   host.leave();
@@ -59,15 +59,15 @@ export function endSession(reason) {
 }
 
 // Which §3 reason a link state amounts to, or null when the state is recoverable
-// (reconnecting, a display that may come back) and stays in-game as our own
-// overlay. Pure — the caller decides whether to act on it.
-export function terminalReason(state, info, inRoom) {
+// (reconnecting, a join the relay refused for now, a display that may come back)
+// and stays in-game as our own overlay. Pure — the caller decides whether to act.
+export function terminalReason(state, info, wasSeated) {
   if (state === 'error') {
-    if (info === 'Room not found') return inRoom ? 'room_lost' : 'room_not_found';
-    return info === 'Room is full' ? 'game_full' : 'game_ended';
+    if (info === 'Room not found') return wasSeated ? 'room_lost' : 'room_not_found';
+    return info === 'Room is full' ? 'game_full' : null;
   }
   if (state === 'replaced') return 'replaced';
-  if (state === 'room_closed') return inRoom && info?.interrupted ? 'room_lost' : 'game_ended';
+  if (state === 'room_closed') return 'game_ended';
   // Even after retries run out ('lost'), the room may still be live.
   return null;
 }

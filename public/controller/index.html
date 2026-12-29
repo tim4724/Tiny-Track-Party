@@ -349,9 +349,7 @@
       <div id="conn-title" class="conn__title">Reconnecting…</div>
       <div id="conn-msg" class="conn__msg"></div>
       <button id="conn-retry" type="button" class="btn btn--navy hidden">Reconnect</button>
-      <!-- Give the player a way out when automatic retries stop or the
-           display is unavailable. -->
-      <button id="conn-leave" type="button" class="btn btn--ghost hidden">Exit to start</button>
+      <button id="conn-leave" type="button" class="btn btn--ghost">Exit to start</button>
     </div>
   </div>
 
@@ -544,6 +542,7 @@
        platforms where fullscreen + orientation lock (orientation.js) can't be
        had, iOS Safari first among them. -->
   <div id="rotate" class="rotate" role="alertdialog" aria-live="assertive" aria-labelledby="rotate-title">
+    <button id="rotate-close" class="icon-btn close-btn hidden" type="button" aria-label="Close"><svg class="close-glyph" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
     <div class="rotate__card">
       <div class="wordmark" aria-label="Tiny Track Party"></div>
       <div class="rotate__phone" aria-hidden="true">

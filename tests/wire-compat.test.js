@@ -1457,9 +1457,7 @@ test('wire: only slot 0 may publish the room snapshot, and a phone that tries is
   // stopped enforcing it would make every "the display owns the snapshot" test
   // vacuous, because any peer could have written it.
   //
-  // WHAT THIS BREAKS AT A REAL PARTY: a phone (or a shell reusing the kit for a
-  // second screen) that calls setState gets an error string outside the two the
-  // Paper Balloon launcher survives, so the WebView is torn down.
+  // The refusal is about that one message, so it must not reach the player.
   const { relay, net, room } = await bringUpRealDisplay();
   const phone = await bringUpPhone(relay, room, { name: 'Ada', clientKey: 'host-only' });
   const retained = relay.rooms.get(room).state;
@@ -1467,8 +1465,8 @@ test('wire: only slot 0 may publish the room snapshot, and a phone that tries is
 
   phone.net.party.setState({ type: 'lobby_update', players: [], hijacked: true });
   await H.flush();
-  assert.equal(phone.seen.status.at(-1).s, 'error');
-  assert.equal(phone.seen.status.at(-1).info, 'Only the host can set state');
+  assert.ok(relay.log.some((e) => e.dir === 's2c' && e.text.includes('Only the host can set state')));
+  assert.deepEqual(phone.seen.status, []);
   assert.equal(relay.rooms.get(room).state, retained, 'the retained snapshot is untouched');
   assert.equal(net.roomState, 'lobby');
 
@@ -2101,24 +2099,4 @@ test('wire: a real phone\'s CONTROL reaches the sim through the real marshalling
   // actually crosses a language boundary.
 
   session.dispose();
-});
-
-test('phone: joining a room drops the clientIds of other rooms and keeps its own', async () => {
-  const { ControllerNet } = await H.controllerModules();
-  globalThis.localStorage.clear();
-  globalThis.localStorage.setItem('clientId_OLD1', 'old-1');
-  globalThis.localStorage.setItem('clientId_OLD2', 'old-2');
-  globalThis.localStorage.setItem('clientId_ROOM', 'phone-1');
-  globalThis.localStorage.setItem('tinytrack_other', 'kept');
-  globalThis.location.pathname = '/ROOM';
-  globalThis.location.search = '';
-  globalThis.location.hash = '';
-
-  const net = new ControllerNet({});
-
-  assert.equal(net.clientId, 'phone-1', 'a reload in the same room keeps the seat');
-  assert.deepEqual(
-    [...globalThis.localStorage._store.keys()].sort(),
-    ['clientId_ROOM', 'tinytrack_other'],
-  );
 });
