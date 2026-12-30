@@ -893,7 +893,7 @@ html.chrome-idle #corner-btns { opacity: 0; pointer-events: none; }
 .landing__continue:active { color:var(--blue); }
 /* Just above the footer, out of the way of the page's own actions. */
 .landing__main { position:relative; padding-bottom:calc(40px + 1vh); }
-.landing__stores { position:absolute; bottom:0; justify-content:center; }
+.landing__stores { position:absolute; inset:auto 0 0; justify-content:center; }
 .landing__links {
   display:flex; flex-wrap:wrap; justify-content:center; align-items:center;
   gap:0 1em; font-size:clamp(.73rem, 3.2vw, .82rem);
