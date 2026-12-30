@@ -3,7 +3,7 @@
 // wear the player's paint (carArt.js).
 // Only the picked car, in the panel, needs the sheet. Its first frame is held until
 // the sheet is painted, and reduced motion keeps the still throughout.
-import { dressStill, loadSkin, modelId, newStill, paintCar, paintColor } from './carArt.js';
+import { dressStill, dropLayer, loadSkin, modelId, newStill, paintCar, paintColor } from './carArt.js';
 
 // Pack the turntable in rows to keep both image dimensions under 4096.
 const COLUMNS = 6, ROWS = 4;
@@ -38,6 +38,7 @@ function dropUnused() {
   for (const [file, bitmap] of unpacked) {
     if (used.has(file)) continue;
     unpacked.delete(file);
+    dropLayer(file);
     bitmap.then((b) => b.close(), () => {});
   }
 }
@@ -143,8 +144,10 @@ function wipeOff(overlay) {
   sheets.set(old, sheets.get(overlay));
   overlay.after(old);
   registerSpin(old);
-  const gone = () => { old.remove(); _spins.delete(old); dropUnused(); };
-  old.animate([{ clipPath: 'inset(0)' }, { clipPath: 'inset(0 0 0 100%)' }], { duration: 280, easing: 'ease-in-out' }).finished.then(gone, gone);
+  const wipe = old.animate([{ clipPath: 'inset(0)' }, { clipPath: 'inset(0 0 0 100%)' }], { duration: 280, easing: 'ease-in-out' });
+  // Cancelled at its end, or Safari keeps the animation and the canvas under it.
+  const gone = () => { old.remove(); wipe.cancel(); _spins.delete(old); dropUnused(); };
+  wipe.finished.then(gone, gone);
 }
 
 // Paint a thumb, or paint it again: a turning car keeps its angle, and what is
@@ -158,11 +161,13 @@ export function dressCarThumb(box, model, look) {
   dressStill(box.querySelector('.carthumb__still'), model, look);
   const overlay = box.querySelector('.carthumb__spin');
   if (!overlay) return;
-  loadSkin(model, look.skinIndex ?? 0, '.strip').then(async (files) => {
+  const load = () => loadSkin(model, look.skinIndex ?? 0, '.strip');
+  load().then(async (files) => {
+    while (files.some((file) => !file.src)) files = await load();   // dropped while the rest was loading
     if (box.dataset.look !== key) return;
     const layers = await unpack(files);
     // tile replaced, or painted again, before the sheet was ready
-    if (!overlay.isConnected || overlay.dataset.spinOff || box.dataset.look !== key) return;
+    if (!overlay.isConnected || overlay.dataset.spinOff || box.dataset.look !== key) { dropUnused(); return; }
     const turning = sheets.has(overlay);
     if (turning && reskinned) wipeOff(overlay);
     sheets.set(overlay, { files, layers, color: paintColor(model, look.colorIndex) });

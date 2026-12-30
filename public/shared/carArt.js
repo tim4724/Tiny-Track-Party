@@ -24,12 +24,19 @@ function layer(file) {
   if (!files.has(file)) {
     files.set(file, new Promise((resolve, reject) => {
       const img = new Image();
+      img.dataset.file = file;
       img.onload = () => resolve(img);
       img.onerror = () => { files.delete(file); reject(new Error('no ' + file)); };
       img.src = assetUrl('/assets/pit-pass/' + file + '.webp');
     }));
   }
   return files.get(file);
+}
+// Let go of a layer nobody draws any more. Safari keeps an <img>'s unpacked
+// pixels until its source goes. Asked for again, the file comes from the cache.
+export function dropLayer(img) {
+  files.delete(img.dataset.file);
+  img.removeAttribute('src');
 }
 
 // The files a skin is put together from: the body, where its paint goes, its inks.
@@ -84,7 +91,11 @@ export function modelId(model) {
 // half skips texels (a roof stripe breaks into dashes). An observer hears of the
 // size between layout and paint, so nothing flashes.
 const FULL = 1380, RATIO = 876 / 1380;
-const sized = new ResizeObserver((entries) => entries.forEach((e) => draw(e.target)));
+// Firefox keeps whatever is observed alive, so one off the page is let go: a
+// still has to go on it as it is made.
+const sized = new ResizeObserver((entries) => entries.forEach(({ target }) => {
+  if (target.isConnected) draw(target); else sized.unobserve(target);
+}));
 const canvasOf = (wide) => Object.assign(document.createElement('canvas'), { width: wide, height: Math.round(wide * RATIO) });
 const halves = new WeakMap();   // layer -> it, at half the size
 function halved(layer) {
