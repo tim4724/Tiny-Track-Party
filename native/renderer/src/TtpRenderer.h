@@ -1813,8 +1813,11 @@ private:
         std::vector<filament::math::float3> normals;
         std::vector<filament::math::quatf> quats;
         std::vector<filament::math::float2> uvs;
-        std::vector<filament::math::half4> custom0;
+        std::vector<filament::math::half4> custom0, custom1;
         std::vector<Mesh::Bone> bones;
+        // A merged group's (MergedPrim), which has no Mesh of its own.
+        std::vector<filament::math::float3> pos;
+        std::vector<uint32_t> colors;
         // Frames still to survive. Counted DOWN on presented frames only: a
         // scene released while nothing is drawing (the lobby's fade, a
         // surface gone) must not have its buffers freed by a clock that keeps
@@ -2903,8 +2906,8 @@ private:
     struct MergedPrim {
         filament::VertexBuffer* vb = nullptr;
         filament::IndexBuffer* ib = nullptr;
-        // CPU copies stay alive for the group's life — BufferDescriptors carry
-        // no release callback (the Mesh rule).
+        // CPU copies stay alive for the group's life and are buried with it
+        // (MeshGrave) — BufferDescriptors carry no release callback.
         std::vector<filament::math::float3> pos;
         std::vector<filament::math::quatf> quats;
         std::vector<filament::math::float2> uvs;

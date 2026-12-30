@@ -1193,7 +1193,8 @@ void TtpRenderer::buryMeshBuffers(Mesh& m) {
     // built for this scene, and a grave per never-used slot would age a hundred
     // empty vectors every frame.
     if (m.verts.empty() && m.idx.empty() && m.normals.empty()
-            && m.quats.empty() && m.uvs.empty() && m.custom0.empty() && m.bones.empty()) {
+            && m.quats.empty() && m.uvs.empty() && m.custom0.empty() && m.custom1.empty()
+            && m.bones.empty()) {
         return;
     }
     MeshGrave g;
@@ -1203,13 +1204,14 @@ void TtpRenderer::buryMeshBuffers(Mesh& m) {
     g.quats = std::move(m.quats);
     g.uvs = std::move(m.uvs);
     g.custom0 = std::move(m.custom0);
+    g.custom1 = std::move(m.custom1);
     g.bones = std::move(m.bones);
     g.grace = kGraveGraceFrames;
     mGraves.push_back(std::move(g));
     // A moved-from vector is valid but unspecified; these are re-used by the
     // next build, so they are put back to a known empty rather than trusted.
     m.verts = {}; m.idx = {}; m.normals = {};
-    m.quats = {}; m.uvs = {}; m.custom0 = {}; m.tileStarts = {};
+    m.quats = {}; m.uvs = {}; m.custom0 = {}; m.custom1 = {}; m.tileStarts = {};
     m.bones = {}; m.boneCount = 0;
 }
 
@@ -2315,6 +2317,16 @@ void TtpRenderer::destroyMergedGroups(std::vector<MergedGroup>& groups) {
         for (MergedPrim& p : g.prims) {
             if (p.vb) mEngine->destroy(p.vb);
             if (p.ib) mEngine->destroy(p.ib);
+            // Buried, not freed: a group replaced soon after it was built can
+            // still be waiting for its upload.
+            MeshGrave grave;
+            grave.pos = std::move(p.pos);
+            grave.quats = std::move(p.quats);
+            grave.uvs = std::move(p.uvs);
+            grave.colors = std::move(p.colors);
+            grave.idx = std::move(p.idx);
+            grave.grace = kGraveGraceFrames;
+            mGraves.push_back(std::move(grave));
         }
         // After the renderable — the buffer must outlive it, and so must the
         // instances a wheel group owns.
