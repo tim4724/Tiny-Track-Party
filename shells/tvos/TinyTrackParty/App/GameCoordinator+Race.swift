@@ -430,10 +430,13 @@ extension GameCoordinator {
     /// endFlourish() drops the hold and starts resolving whatever
     /// is left, and the sim's own _raceEnd lands the board.
     func armResults(ms: Double) {
-        // The board opens on the winner's car: decode it while the flourish runs.
-        if let lead = display.hud().first(where: { $0.place == 1 }),
-           let look = sceneCars[safe: lead.slot]?.look {
-            Task.detached { _ = PitArt.car(look, width: RaceResultsView.featureWidth) }
+        // The board opens on the winner's car over the players' own: decode them
+        // while the flourish runs.
+        let lead = display.hud().first(where: { $0.place == 1 }).flatMap { sceneCars[safe: $0.slot]?.look }
+        let players = sceneCars.filter(\.cell).map(\.look)
+        Task.detached {
+            _ = lead.flatMap { PitArt.car($0, width: RaceResultsView.featureWidth) }
+            for look in players { _ = PitArt.car(look) }
         }
         resultsTask?.cancel()
         resultsTask = Task { @MainActor in

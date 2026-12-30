@@ -123,9 +123,9 @@ object PitArt {
         pictures.keys.removeAll { it.kind in kinds }
     }
 
-    /** Forget the seat pictures of cars nobody in the lobby drives any more. */
+    /** Forget the small pictures of cars nobody in the lobby drives any more. */
     fun keepSeats(looks: Collection<CarLook>) {
-        pictures.keys.removeAll { it.kind == Kind.CAR_SEAT && it.look !in looks }
+        pictures.keys.removeAll { (it.kind == Kind.CAR_SEAT || it.kind == Kind.CAR_ROW) && it.look !in looks }
     }
 
     private fun decode(art: Art): Bitmap? {
