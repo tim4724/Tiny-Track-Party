@@ -2994,6 +2994,7 @@ private:
     // by reference and nulls it, like dropAsset, so no caller can keep a handle
     // to something it gave away.
     void parkAsset(uint64_t key, filament::gltfio::FilamentAsset*& a);
+    void dropMeshes(uint64_t key);
     // …and back, at its parse pose (mBodyRest): null when nothing is parked for
     // this model.
     filament::gltfio::FilamentAsset* takeAsset(uint64_t key);
@@ -3019,13 +3020,14 @@ private:
     std::unordered_map<const filament::gltfio::FilamentAsset*, RestPose> mBodyRest;
     void snapshotRestPose(filament::gltfio::FilamentAsset* a);
     void restoreRestPose(filament::gltfio::FilamentAsset* a);
-    // Parsed kit geometry, keyed by glbKey. Engine-lifetime — the kit's
-    // bytes never change, so a cup's four scenes parse each model once.
+    // Parsed kit geometry, keyed by glbKey, so a cup's four scenes parse each
+    // model once. The scenery's stays for the engine's life; a car's goes with
+    // the last body the pool holds of it (dropMeshes), every paint and skin
+    // being a key of its own.
     std::unordered_map<uint64_t, std::vector<ttp::rt::GlbMeshNode>> mGlbMeshCache;
     // The welded form of each flat prim drawn with vglbflat, keyed by the
-    // prim's address in mGlbMeshCache (whose entries are never erased, so the
-    // address is the prim's identity). The weld is quadratic in triangles, so
-    // it is paid once per model, not per roster rebuild.
+    // prim's address in mGlbMeshCache, which dropMeshes keeps true. Paid once
+    // per look, not per roster rebuild.
     std::unordered_map<const ttp::rt::GlbMeshPrim*, ttp::rt::FlatWeld> mFlatWelds;
     // ...and its front range as an opaque merged draw reorders it
     // (buildMergedGroup), once per weld rather than once per group.

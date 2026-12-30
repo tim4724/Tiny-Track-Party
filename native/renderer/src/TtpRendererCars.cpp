@@ -553,12 +553,35 @@ void TtpRenderer::parkAsset(uint64_t key, gltfio::FilamentAsset*& a) {
     if (!a) return;
     if (!key) { dropAsset(a); return; }
     if (mBodyPool.size() >= kBodyPoolMax) {
+        const uint64_t oldest = mBodyPool.front().first;
         dropAsset(mBodyPool.front().second);
         mBodyPool.erase(mBodyPool.begin());
+        const bool worn = oldest == key
+                || std::count(mCarModelKey.begin(), mCarModelKey.end(), oldest)
+                || std::any_of(mBodyPool.begin(), mBodyPool.end(),
+                        [&](const auto& parked) { return parked.first == oldest; });
+        if (!worn) dropMeshes(oldest);
     }
     mScene->removeEntities(a->getEntities(), a->getEntityCount());
     mBodyPool.emplace_back(key, a);
     a = nullptr;
+}
+
+// Forget a car body's decode with the last body that wears it. What is filed
+// under its prims' addresses goes first.
+void TtpRenderer::dropMeshes(uint64_t key) {
+    const auto it = mGlbMeshCache.find(key);
+    if (it == mGlbMeshCache.end()) return;
+    for (const auto& node : it->second) {
+        for (const auto& prim : node.prims) {
+            mPrimTwins.erase(&prim);
+            const auto weld = mFlatWelds.find(&prim);
+            if (weld == mFlatWelds.end()) continue;
+            mWeldOrder.erase(&weld->second);
+            mFlatWelds.erase(weld);
+        }
+    }
+    mGlbMeshCache.erase(it);
 }
 
 gltfio::FilamentAsset* TtpRenderer::takeAsset(uint64_t key) {

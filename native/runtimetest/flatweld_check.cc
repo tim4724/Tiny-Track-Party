@@ -246,9 +246,9 @@ int main(int argc, char** argv) {
   // or the model changes.
   if (argc > 1) {
     const std::map<std::string, size_t> weldedAtMost = {
-        { "vehicle-gt", 509 }, { "vehicle-jeep", 350 }, { "vehicle-lemans", 417 },
-        { "vehicle-stock", 500 }, { "vehicle-vintage", 441 }, { "vehicle-buggy", 580 },
-        { "vehicle-hotrod", 652 }, { "vehicle-rally", 574 } };
+        { "vehicle-gt", 517 }, { "vehicle-jeep", 358 }, { "vehicle-lemans", 428 },
+        { "vehicle-stock", 500 }, { "vehicle-vintage", 441 }, { "vehicle-buggy", 588 },
+        { "vehicle-hotrod", 652 }, { "vehicle-rally", 576 } };
     int flatBodies = 0;
     for (const std::string& name : ttp::protocol::CAR_MODELS) {
       const char* car = name.c_str();

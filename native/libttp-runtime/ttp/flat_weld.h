@@ -32,6 +32,7 @@
 #include <cstdint>
 #include <cstring>
 #include <map>
+#include <queue>
 #include <string>
 #include <unordered_map>
 #include <utility>
@@ -143,19 +144,25 @@ inline V3 cross(V3 a, V3 b) {
 
 constexpr double kDegenerate = 1e-12;   // |cross| below this is no area
 constexpr double kCoplanarEps = 1e-5;   // world units off the plane
+constexpr double kBoxGap = 1e-4;        // boxes this far apart cannot pass the plane test
 
 // Triangle t of p: its corners and, once, its unit plane (ok = it has area).
-// The overlay pass is quadratic, so the plane is not recomputed per pair.
-struct Tri { V3 v[3]; V3 n; double d; bool ok; };
+// The overlay pass compares many pairs, so the plane is not recomputed for each.
+struct Tri { V3 v[3]; V3 n; double d; bool ok; V3 lo, hi; };
 inline Tri tri(const GlbMeshPrim& p, size_t t) {
     Tri a{ { at(p.pos, p.idx[t * 3]), at(p.pos, p.idx[t * 3 + 1]), at(p.pos, p.idx[t * 3 + 2]) },
-           {}, 0, false };
+           {}, 0, false, {}, {} };
     const V3 n = cross(sub(a.v[1], a.v[0]), sub(a.v[2], a.v[0]));
     const double len = std::sqrt(dot(n, n));
     a.ok = len >= kDegenerate;
     if (a.ok) {
         a.n = { n.x / len, n.y / len, n.z / len };
         a.d = dot(a.n, a.v[0]);
+    }
+    a.lo = a.hi = a.v[0];
+    for (const V3& v : a.v) {
+        a.lo = { std::fmin(a.lo.x, v.x), std::fmin(a.lo.y, v.y), std::fmin(a.lo.z, v.z) };
+        a.hi = { std::fmax(a.hi.x, v.x), std::fmax(a.hi.y, v.y), std::fmax(a.hi.z, v.z) };
     }
     return a;
 }
@@ -187,6 +194,10 @@ inline bool on_plane_overlap(const Tri& a, const Tri& b) {
 
 // Either way round, so a sliver's noisy plane cannot hide a large face on it.
 inline bool coplanar_overlap(const Tri& a, const Tri& b) {
+    if (a.lo.y > b.hi.y + kBoxGap || b.lo.y > a.hi.y + kBoxGap
+            || a.lo.z > b.hi.z + kBoxGap || b.lo.z > a.hi.z + kBoxGap) {
+        return false;
+    }
     return on_plane_overlap(a, b) || on_plane_overlap(b, a);
 }
 
@@ -220,11 +231,11 @@ inline HitCost operator+(HitCost a, HitCost b) { return { a.paid + b.paid, a.siz
 // INCUMBENT that bounds it. The first leaf no dearer than the incumbent is
 // taken even at equal cost: that is what walks the assignment off the
 // greedy's plateau. The node budget is ONE per assignment, shared by every
-// search of every round: a hang guard for a model this has never met, sized
-// well above what the roster spends, past which every search keeps the best
-// it has (its incumbent, for a search that starts past it). A node costs the
-// normal's triples, so the guard bounds the search.
-constexpr size_t kHitNodes = 1 << 15;
+// search of every round, past which every search keeps the best it has (its
+// incumbent, for a search that starts past it). It is what a look costs: every
+// car, colour and skin is welded on the frame it first appears, and a search
+// several times longer saves a few percent of its vertices at best.
+constexpr size_t kHitNodes = 1 << 12;
 
 // What every search of one assignment shares: the node count kHitNodes caps,
 // and two slot-sized flag arrays, all zero between searches (`chosen` unwinds
@@ -328,26 +339,37 @@ inline std::vector<int> assign_face_corners(const std::vector<uint32_t>& slot,
     }
     std::vector<std::vector<uint32_t>> held(nNormals);   // each normal's slots
     std::vector<uint32_t> use(nSlots, 0);                // normals holding each slot
-    std::vector<char> assigned(nt, 0);
-    // Each pick rescans every (slot, normal) pair: quadratic like the overlay
-    // pass, and like it paid once per model.
-    while (left) {
-        auto best = pairs.end();
-        size_t bestGain = 0;
-        bool bestFree = false;
-        for (auto it = pairs.begin(); it != pairs.end(); ++it) {
-            size_t gain = 0;
-            for (uint32_t t : it->second) gain += !assigned[t];
-            if (!gain) continue;
-            const bool free = use[it->first.first] == 0;
-            if (best == pairs.end() || (free && !bestFree) || (free == bestFree && gain > bestGain)) {
-                best = it; bestGain = gain; bestFree = free;
-            }
+    // A pair only ever gets worse (triangles are assigned, slots are taken), so
+    // a pick is the top of a heap once its entry is brought up to date there.
+    struct Pick {
+        bool free; size_t gain; uint32_t at;
+        bool operator<(const Pick& o) const {   // the earlier pair wins a tie
+            return free != o.free ? o.free : gain != o.gain ? gain < o.gain : at > o.at;
         }
-        held[best->first.second].push_back(best->first.first);
-        use[best->first.first]++;
-        for (uint32_t t : best->second) assigned[t] = 1;
-        left -= bestGain;
+    };
+    std::vector<decltype(pairs)::const_iterator> pairAt;
+    std::priority_queue<Pick> heap;
+    for (auto it = pairs.cbegin(); it != pairs.cend(); ++it) {
+        heap.push({ true, it->second.size(), (uint32_t) pairAt.size() });
+        pairAt.push_back(it);
+    }
+    std::vector<char> assigned(nt, 0);
+    while (left) {
+        const Pick top = heap.top();
+        heap.pop();
+        const auto& [key, ts] = *pairAt[top.at];
+        size_t gain = 0;
+        for (uint32_t t : ts) gain += !assigned[t];
+        if (!gain) continue;
+        const bool free = use[key.first] == 0;
+        if (free != top.free || gain != top.gain) {
+            heap.push({ free, gain, top.at });
+            continue;
+        }
+        held[key.second].push_back(key.first);
+        use[key.first]++;
+        for (uint32_t t : ts) assigned[t] = 1;
+        left -= gain;
     }
     for (auto& h : held) std::sort(h.begin(), h.end());
     HitScratch scratch(nSlots);
@@ -395,13 +417,22 @@ inline FlatWeld weld_flat_prim(const GlbMeshPrim& sp, bool provokingLast) {
     const bool hasUv = sp.uv.size() == sp.pos.size() / 3 * 2;
 
     // Overlays: an earlier triangle shares its plane and some of its area.
-    // Quadratic, once per model (the renderer memoises the weld).
+    // Swept along x, so only triangles whose boxes meet there are compared.
     std::vector<Tri> tris(nt);
     for (size_t t = 0; t < nt; t++) tris[t] = flatweld_detail::tri(sp, t);
+    std::vector<uint32_t> byX(nt);
+    for (size_t t = 0; t < nt; t++) byX[t] = (uint32_t) t;
+    std::sort(byX.begin(), byX.end(), [&](uint32_t a, uint32_t b) {
+        return tris[a].lo.x != tris[b].lo.x ? tris[a].lo.x < tris[b].lo.x : a < b;
+    });
     std::vector<char> overlay(nt, 0);
-    for (size_t j = 0; j < nt; j++) {
-        for (size_t i = 0; i < j && !overlay[j]; i++) {
-            if (coplanar_overlap(tris[i], tris[j])) overlay[j] = 1;
+    for (size_t a = 0; a < nt; a++) {
+        const Tri& ta = tris[byX[a]];
+        for (size_t b = a + 1; b < nt; b++) {
+            const Tri& tb = tris[byX[b]];
+            if (tb.lo.x > ta.hi.x + flatweld_detail::kBoxGap) break;
+            char& later = overlay[std::max(byX[a], byX[b])];
+            if (!later && coplanar_overlap(ta, tb)) later = 1;
         }
     }
 
