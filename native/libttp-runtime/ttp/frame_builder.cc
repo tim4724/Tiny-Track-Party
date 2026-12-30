@@ -425,6 +425,7 @@ TtpFrameInput* buildFrame(DisplayState& d, const Game* eng, float dt,
             // A held or explicitly posed car is at rest. Settle the camera
             // on that body even when the live pose differs.
             const bool still = fromHeld || (c && posed[(size_t) subject]);
+            const float rigDt = still || d.rigDt < 0 ? dt : d.rigDt;
             if (c) {
                 ttp::Pose rig = still ? heldPose(outCars[subject]) : c->pose;
                 // A posed car that has just appeared or jumped is a fresh shot:
@@ -455,7 +456,7 @@ TtpFrameInput* buildFrame(DisplayState& d, const Game* eng, float dt,
                     const float x = cam.dipT / CAM_DIP_T;
                     dip = cam.dipDepth * x * std::exp(1 - x);
                     // done by 8 peak-times, where x*e^(1-x) is under 0.1%
-                    cam.dipT = x > 8 ? -1 : cam.dipT + dt;
+                    cam.dipT = x > 8 ? -1 : cam.dipT + rigDt;
                 }
                 rig.pos.addScaledVector(rig.up, -(1 - CHASE_AIR_FOLLOW) * air - dip);
                 // A CUT, not a chase, when the car is suddenly far from its rig.
@@ -465,7 +466,7 @@ TtpFrameInput* buildFrame(DisplayState& d, const Game* eng, float dt,
                 if (cam.init && dot(gap, gap) > CHASE_CUT_DIST * CHASE_CUT_DIST) cam.init = false;
                 const float swing = still ? 0.0f : DRIFT_CAM_SWING * (float) c->slip;
                 cam.update(rig,
-                           still ? 0 : c->vmax != 0 ? (float) (c->v / c->vmax) : 0, dt,
+                           still ? 0 : c->vmax != 0 ? (float) (c->v / c->vmax) : 0, rigDt,
                            outCars[subject].monster > 0, !still && c->trailing, swing);
             }
             TtpViewInput& v = outViews[i];

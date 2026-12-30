@@ -194,6 +194,7 @@ struct DisplayState {
     bool fog = true;
     Framing framing;
 
+    float rigDt = -1;                   // the driven chase rigs' dt (ttp_session_rig_dt); < 0 = the frame's
     float sceneT = 0;                   // cosmetic clock (see TtpFrameInput.sceneT)
     float orbitAngle = 0;
     // The detonations this frame starts (takeDetonations), and the cursor on

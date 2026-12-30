@@ -875,6 +875,7 @@ namespace {
 const TtpFrameInput* frameInput(DisplayCore& d, double dtSeconds) {
     const Game* eng = d.session ? ttp_session_picture(d.session) : nullptr;
     if (d.sceneryPending && ttp::rt::filmsScenery(d, eng)) fillScenery(d);
+    d.rigDt = d.session ? (float) ttp_session_rig_dt(d.session, dtSeconds) : -1.0f;
     return ttp::rt::buildFrame(d, eng, (float) dtSeconds,
                                d.renderer->cellAspect((uint32_t) d.cells.size()));
 }

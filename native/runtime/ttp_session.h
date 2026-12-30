@@ -28,6 +28,13 @@ ttp::Game* ttp_session_engine(int handle);
 // Scoring, HUD results and controller queries always use the engine above.
 const ttp::Game* ttp_session_picture(int handle);
 
+// How long the chase cameras move for this frame: the frame's own dt, except in
+// a race a screenshot card holds (ttp/shot_hold.h), where it is the race time
+// stepped since the last call, so none once held. A rig trails a driving car
+// and closes up on a stopped one, so on frame time a held shot frames the cars
+// closer than any race does.
+double ttp_session_rig_dt(int handle, double frameDt);
+
 // Does this controller have a live car? A new page starts both action
 // counters at zero. Align them before the first CONTROL can reach the car.
 bool ttp_session_attach_controller(int handle, const ttp::ScalarId& id, bool resetActions);

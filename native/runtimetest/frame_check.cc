@@ -702,6 +702,45 @@ void testHeldChaseCam(const GameTrack& track) {
 }
 
 // ---------------------------------------------------------------------------
+// 4b'. A screenshot's held race keeps the camera a driven car had: the rig moves
+//      for the race time stepped (rigDt), so none once held. On frame time it
+//      closes up on the stopped car, which is the control arm.
+// ---------------------------------------------------------------------------
+void testShotHoldChaseCam(const GameTrack& track) {
+  const auto gap = [&](float heldRigDt, float* driven) {
+    Game game(threePlayers(), track, nullptr);
+    dressCars(game);
+    DisplayState d = freshState();
+    d.roster = {P0, P1, P2};
+    d.cells = {P0};
+    Car& a = *game.cars()[0];
+    a.v = a.vmax;
+    const auto eyeGap = [&](const TtpFrameInput* h) {
+      const float* w = ttp_frame_views(h)[0].world;
+      const V3 off = V3{ w[12], w[13], w[14] } - rt::v3(a.pose.pos);
+      return std::sqrt(rt::dot(off, off));
+    };
+    const TtpFrameInput* h = nullptr;
+    for (int i = 0; i < 120; i++) {
+      a.pose.pos.addScaledVector(a.pose.forward, a.v * DT);
+      d.rigDt = DT;
+      h = rt::buildFrame(d, &game, DT, caseAspect(d));
+    }
+    *driven = eyeGap(h);
+    for (int i = 0; i < 60; i++) {
+      d.rigDt = heldRigDt;
+      h = rt::buildFrame(d, &game, DT, caseAspect(d));
+    }
+    return eyeGap(h);
+  };
+  float driven = 0;
+  const float held = gap(0, &driven), settled = gap(-1, &driven);
+  check(std::fabs(held - driven) < 1e-4f, "a held shot keeps the driven car's camera (" +
+        std::to_string(held) + "u against " + std::to_string(driven) + "u)");
+  check(driven - settled > 0.1f, "…which on frame time closes up on it (" + std::to_string(settled) + "u)");
+}
+
+// ---------------------------------------------------------------------------
 // 4c. THE CHASE FRAMES A CAR THE SAME AT ANY FRAME RATE. The rig was tuned as a
 //     plain lerp at 60 Hz, whose lag behind a moving car shrinks as the frame
 //     grows: with frame times mixing 33 and 50 ms the car surged at the lens and
@@ -3221,6 +3260,7 @@ int main() {
   testHold(bt.game);
   testFilmsScenery(bt.game);
   testHeldChaseCam(bt.game);
+  testShotHoldChaseCam(bt.game);
   testChaseFrameRate();
   testOverviewViews(bt.game);
   testFollowView(bt.game);

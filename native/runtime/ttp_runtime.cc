@@ -320,6 +320,7 @@ struct RuntimeSession {
   ttp::rt::shot_hold::Spec hold;
   ttp::rt::shot_hold::State holdState;
   double holdAccumMs = 0;  // frame time not yet spent in fixed steps
+  double holdRigS = 0;     // race time stepped since the camera last moved (ttp_session_rig_dt)
   // The preview's item showcase (ttp_item_showcase).
   ttp::rt::shot_hold::Showcase showcase = ttp::rt::shot_hold::Showcase::None;
   ttp::rt::shot_hold::ShowcaseState showcaseState;
@@ -490,6 +491,14 @@ Game* ttp_session_engine(int h) { return sessionEngine(get(h)); }
 const Game* ttp_session_picture(int h) {
   RuntimeSession* rs = get(h);
   return rs && rs->finishPicture ? rs->finishPicture.get() : sessionEngine(rs);
+}
+
+double ttp_session_rig_dt(int h, double frameDt) {
+  RuntimeSession* rs = get(h);
+  if (!rs || !rs->holdArmed) return frameDt;
+  const double s = rs->holdRigS;
+  rs->holdRigS = 0;
+  return s;
 }
 
 bool ttp_session_rekey(int h, const ScalarId& from, const ScalarId& to) {
@@ -1278,6 +1287,7 @@ void ttp_update(int h, double dtMs) {
         }
       }
     }
+    rs->holdRigS += ms / 1000;
     stepSession(rs, ms);
   }
 }
