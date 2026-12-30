@@ -158,7 +158,7 @@ test('AC: a phone that joins before the engine boots gets its seat and catalogue
   release();
 
   await expect(ana.locator('#lobby')).toBeVisible({ timeout: 20000 });
-  await expect(ana.locator('#carpick button')).toHaveCount(4);
+  await expect(ana.locator('#carpick .car-opt')).toHaveCount(await ana.evaluate(() => window.CAR_MODELS.length));
   await expect(page.locator('#players')).toContainText('Ana');
   await expect(beachStars(page)).toHaveAttribute('aria-label', '3 of 3 stars');
   await expect(ana.locator('#latency')).toBeHidden();
@@ -590,7 +590,7 @@ for (const reason of ['disconnect', 'premium upgrade']) {
     }
     await expect(ben.locator('#ready-btn')).toHaveText('Select race');
     await expect(ben.locator('#carpick button:disabled')).toHaveCount(0);
-    await ben.locator('#carpick button').last().click();
+    await ben.locator('#carpick .car-opt').nth(3).click();
     await page.waitForFunction(() => window.__net.flow.list().some(p => p.peerIndex === 27 && p.carIndex === 3));
   });
 }

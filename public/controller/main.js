@@ -765,7 +765,8 @@ function maybeAutoSelectMode() {
   }
   // A lock can close under the pick we hold (AirConsole's last Hero leaving):
   // the display would refuse to start it, so fall back to an open one.
-  const lockedPick = selectedMode && !startPending && !modeInCatalog(selectedMode);
+  const lockable = selectedMode?.mode === 'cup' || selectedMode?.mode === 'tour';
+  const lockedPick = lockable && !startPending && !modeInCatalog(selectedMode);
   if (!lockedPick && (displayMode || modeRequested)) return;
   if (!modeInCatalog(selectedMode)) {
     const stored = storedMode();
@@ -873,6 +874,11 @@ function joinLook() {
   if (myColorIndex != null) {
     return { carIndex: myCarIndex, skinIndex: mySkinIndex, colorIndex: myColorIndex };
   }
+  return storedLook();
+}
+
+// The look this device saved last time, or undefined.
+function storedLook() {
   const carIndex = storedCarIndex();
   const { colorIndex } = storedPaint();
   const look = {};
@@ -1220,7 +1226,8 @@ if (acEntry && !acBoot) {
     }
     refreshSettingsState({ prefsLoaded: true });
     if (currentScreen === 'lobby') {
-      if (!amReady) maybeRestoreCar();
+      // AirConsole's storage answers after the greeting, which offered none.
+      if (!amReady) { restoreLook = storedLook() ?? {}; syncLobbyLook(); }
       renderLobby();
     }
     offerHelp();

@@ -92,7 +92,8 @@ function loadRecord(roomCode) {
 export class ControllerNet extends GameNet {
   constructor(opts = {}) {
     super();
-    this.FastlaneImpl = ControllerFastlane;
+    // AirConsole has no fastlane: it sets window.PartyFastlane to null.
+    this.FastlaneImpl = window.PartyFastlane && ControllerFastlane;
     this.onMessage = opts.onMessage || (() => {});
     this.onJoined = opts.onJoined || (() => {});
     this.joinLook = opts.joinLook;
@@ -589,6 +590,7 @@ export class ControllerNet extends GameNet {
     // Wait for the confirmed look. A held snapshot also retries HELLO on
     // the ping tick if the display reloaded with the same chooser revision.
     if (data.players?.some(p => p.peerIndex === this.peerIndex && p.awaitingHello)) {
+      this._retryHelloOnAirConsole();
       this._heldSnapshot = data;
       return;
     }
@@ -612,17 +614,20 @@ export class ControllerNet extends GameNet {
       this.onMessage(data);
       return;
     }
-    // On AirConsole HELLO can beat the screen's engine boot. Its first
-    // snapshot proves the screen is listening. Give an in-flight reply
-    // time to land, then retry once without starting the relay ping.
-    if (window.airconsole && !this._heldSnapshot && this._chooserAsked) {
-      const party = this.party;
-      setTimeout(() => {
-        if (this.party === party && this._heldSnapshot) this._hello();
-      }, PING_INTERVAL_MS);
-    }
+    this._retryHelloOnAirConsole();
     this._heldSnapshot = data;
     if (!this._chooserAsked) this._hello();
+  }
+
+  // On AirConsole HELLO can beat the screen's engine boot, and there is no
+  // ping tick to repeat it. The first held snapshot proves the screen is
+  // listening: give an in-flight reply time to land, then retry once.
+  _retryHelloOnAirConsole() {
+    if (!window.airconsole || this._heldSnapshot || !this._chooserAsked) return;
+    const party = this.party;
+    setTimeout(() => {
+      if (this.party === party && this._heldSnapshot) this._hello();
+    }, PING_INTERVAL_MS);
   }
 
   _onChooser(data) {
@@ -687,8 +692,9 @@ export class ControllerNet extends GameNet {
       this.gate.markSent(sample, nowMs);
     } else {
       // The kit silently discards writes to a closed socket. They must
-      // never count as confirmed inputs while we're rejoining.
-      if (!relayReady || !this.relayControls.prepare(msg, nowMs, this.party.ws.bufferedAmount)) return false;
+      // never count as confirmed inputs while we're rejoining. (AirConsole's
+      // adapter has no socket, so nothing is ever buffered there.)
+      if (!relayReady || !this.relayControls.prepare(msg, nowMs, this.party.ws?.bufferedAmount)) return false;
       this.party.sendTo(0, msg);
       this.gate.markRelayed(sample, nowMs);
     }

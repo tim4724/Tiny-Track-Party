@@ -45,6 +45,9 @@ if (window.AirConsole && window.AirConsoleAdapter && window.AirConsoleStorage) {
 
   window.PartyConnection = function () {
     const adapter = new AirConsoleAdapter(airconsole, { role: 'controller' });
+    // Stands in for ControllerConnection, whose deadlines watch a relay socket
+    // this transport does not have.
+    adapter.clearDeadline = function () {};
     airconsole.onReady(readyCode);
     return adapter;
   };
