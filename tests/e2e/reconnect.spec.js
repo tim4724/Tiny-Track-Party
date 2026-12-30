@@ -348,7 +348,7 @@ test('a solo driver keeps steering on the same channel while the relay reconnect
   await waitForSteer(page, 1, 0);
   await phone.keyboard.down('ArrowRight');
   await waitForSteer(page, 1, 1);
-  // Past the short silence deadline. A held turn keeps arriving at idle rate.
+  // Past the silence deadline. A held turn keeps arriving at idle rate.
   await page.waitForTimeout(1800);
   expect(await page.evaluate(() => window.__session().paused || window.__net.flow.isDisconnected(1))).toBe(false);
   await expect(page.locator('.cell-reconnect')).toHaveCount(0);

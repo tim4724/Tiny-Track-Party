@@ -186,7 +186,7 @@ test('fastlane: a busy countdown keeps the channel, but a silent one falls back 
   }
 });
 
-test('fastlane: an open but silent channel gives the relay the current controls within a quarter second', async () => {
+test('fastlane: an open but silent channel gives the relay the current controls after half a second', async () => {
   for (const moving of [false, true]) {
     const ctx = await bringUpLink();
     const { net, host } = ctx;
@@ -205,13 +205,13 @@ test('fastlane: an open but silent channel gives the relay the current controls 
       clock.advance(40);
       const lostAt = clock.now;
       let sample;
-      for (let i = 0; i < 7 && !relayed.length; i++) {
-        sample = { s: moving ? -1 + i * 0.25 : -1, b: 1, u: 1, h: 1, d: 1 };
+      for (let i = 0; i < 15 && !relayed.length; i++) {
+        sample = { s: moving ? -1 + i * 0.125 : -1, b: 1, u: 1, h: 1, d: 1 };
         net.sendControl(sample);
         clock.advance(40);
       }
       assert.equal(relayed.length, 1, 'switched without waiting for the 3 s peer watchdog');
-      assert.ok(relayed[0].at - lostAt <= 250);
+      assert.ok(relayed[0].at - lostAt <= IDLE_MS + 40);
       assert.equal(relayed[0].from, net.peerIndex);
       assert.deepEqual(relayed[0].ev, { ...sample, type: 'control', seq: 1 });
       assert.equal(phoneCh.readyState, 'closed', 'no competing resend loop on the retired path');
@@ -226,14 +226,14 @@ test('fastlane: an open but silent channel gives the relay the current controls 
   }
 });
 
-test('fastlane: a short burst of lost packets recovers directly, even after an idle spell', async () => {
+test('fastlane: a gap just under half a second recovers directly, even after an idle spell', async () => {
   const ctx = await bringUpLink();
   H.withFakeClock((clock) => {
     const { phoneCh } = pairAndOpen(ctx);
     // The timer is about unanswered input, not elapsed time since an ack.
     clock.advance(IDLE_MS - 1);
     phoneCh.medium = () => 'drop';
-    for (let i = 0; i < 4; i++) {
+    for (let i = 0; i < 12; i++) {
       ctx.net.sendControl({ s: i % 2 ? 1 : -1 });
       clock.advance(40);
     }

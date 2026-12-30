@@ -651,11 +651,10 @@ export class ControllerNet extends GameNet {
       msg.afterRelay = this.relayControls.sent;
     const viaP2p = direct && this.fastlane.enqueue(0, msg) === 'p2p';
     if (viaP2p) {
-      // Allow four resend intervals for short bursts of loss, or three
-      // round trips on slower links, capped at the idle refresh interval.
+      // Long enough to sit out a busy TV or a gap in the Wi-Fi: a dropped
+      // channel costs seconds on the relay before the next one is up.
       // Only a reply can restart the window, never a new steering sample.
-      this._controlDeadline ??= nowMs + Math.min(this.gate.idleMs,
-        Math.max(4 * window.PartyFastlane.TICK_MS, 3 * this._srtt));
+      this._controlDeadline ??= nowMs + this.gate.idleMs;
       this.gate.markSent(sample, nowMs);
     } else {
       // The kit silently discards writes to a closed socket. They must

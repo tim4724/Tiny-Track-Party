@@ -946,7 +946,7 @@ test('wire: late steering cannot undo a newer turn on the other transport', asyn
     assert.ok(net.sendControl({ s: -1 }));
     assert.deepEqual(chA.sent.map(text => JSON.parse(text).h[0].afterRelay), [1, 1, undefined],
       'repeat the handoff through packet loss, then stop once confirmed');
-    clock.advance(240);
+    clock.advance(net.gate.idleMs);
     assert.ok(net.sendControl({ s: 0 }));
     assert.equal(chA.readyState, 'closed');
     chA.releaseHeld();
