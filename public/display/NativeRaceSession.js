@@ -107,7 +107,7 @@ export class NativeRaceSession {
 
   startCountdown(seconds) {
     fn.start(this.h, seconds);
-    this._drain(); // the opening beat fires synchronously, exactly like RaceSession
+    this._drain(); // the opening beat fires here, unless its sound leads it (ttp_audio_lead)
   }
 
   // Bare mode: racing from frame 0 with no countdown — the equivalent of

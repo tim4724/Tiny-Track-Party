@@ -290,6 +290,7 @@ struct BotEntry {
 // `handle` is what tells the bus whether this is the session it is bound to.
 static void audio_tap_event(int handle, const Event& e);
 static void audio_tap_tick(int handle, int n);
+static double audio_cue_lead(int handle);
 static void audio_forget_session(int handle);
 
 struct RuntimeSession {
@@ -455,7 +456,6 @@ static void buildSession(RuntimeSession* rs) {
       c.set("type", Value::Str("_countdown"));
       c.set("n", Value::Num((double)n));
       self->outQueue.push_back(std::move(c));
-      audio_tap_tick(self->handle, n);
       if (n == 0) {  // GO beat: racing flips right after this tick (RaceSession.js)
         Value s = Value::Obj();
         s.set("type", Value::Str("_raceStart"));
@@ -470,6 +470,7 @@ static void buildSession(RuntimeSession* rs) {
     };
   rs->session = std::make_unique<RaceSession>(players, rs->track, onEvent, onEnd, onTick,
                                               rs->forceItem);
+  rs->session->onCountdownCue([self](int n) { audio_tap_tick(self->handle, n); });
   rs->eng = &rs->session->engine();
 
   buildBots(*rs);  // the field (and its cars) exist now
@@ -631,6 +632,7 @@ struct AudioBus {
   int session = 0;
   double nowMs = 0;
   std::string biome;               // ttp_audio_biome's override, "" for none
+  double leadMs = 0;               // ttp_audio_lead
 };
 
 AudioBus& bus() {
@@ -781,6 +783,16 @@ static void audio_tap_tick(int handle, int n) {
   beat.tick = true;
   beat.n = n;
   b.pending.push_back(std::move(beat));
+}
+
+// Only the race the room hears is led: an unbound one has nothing to line up.
+static double audio_cue_lead(int handle) {
+  const AudioBus& b = bus();
+  return handle && handle == b.session ? b.leadMs : 0;
+}
+
+void ttp_audio_lead(double ms) {
+  bus().leadMs = ms > 0 ? std::min(ms, 500.0) : 0;
 }
 
 static void audio_forget_session(int handle) {
@@ -935,6 +947,7 @@ const TtpAudioBlock* ttp_audio_drain(void) {
         o.kind = TTP_AUD_CUE;
         o.code = audioCueCode(c.name);
         o.level = c.gain;
+        if (o.code == TTP_CUE_ROULETTE) o.skipMs = b.leadMs;
         break;
       case au::Command::COUNTDOWN:
         o.kind = TTP_AUD_COUNTDOWN;
@@ -1153,7 +1166,7 @@ void ttp_session_start(int h, int countdownSeconds) {
 
   buildSession(rs);
   rs->started = true;
-  rs->session->startCountdown(countdownSeconds);
+  rs->session->startCountdown(countdownSeconds, audio_cue_lead(h));
 }
 
 // One step of dtMs, then the item showcase's decision for that step.

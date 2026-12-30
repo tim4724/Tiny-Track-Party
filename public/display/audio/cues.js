@@ -353,7 +353,8 @@ export const CUES = [
           const j = jitter(0.5);
           let dt = 0.06, at = 0, i = 0;
           while (at < 0.78) {
-            knock(ctx, dest, t + at, (i % 2 ? 660 : 820) * j, 0.16);
+            // A tick already past (a late output's head start) would only pile up now.
+            if (t + at >= ctx.currentTime) knock(ctx, dest, t + at, (i % 2 ? 660 : 820) * j, 0.16);
             at += dt; dt *= 1.22; i++;
           }
           pop(ctx, dest, t + 0.88, { from: 300 * j, to: 600 * j, vol: 0.26 });
@@ -366,7 +367,7 @@ export const CUES = [
           const j = jitter(0.5);
           // Leave space for the simultaneous pickup. Keep the HUD reveal at 880 ms.
           for (let at = 0.055, dt = 0.055, i = 0; at < 0.8; at += dt, dt *= 1.22, i++) {
-            knock(ctx, dest, t + at, (i % 2 ? 660 : 820) * j, 0.13);
+            if (t + at >= ctx.currentTime) knock(ctx, dest, t + at, (i % 2 ? 660 : 820) * j, 0.13);
           }
           knock(ctx, dest, t + 0.88, 615 * j, 0.24);
           knock(ctx, dest, t + 0.903, 820 * j, 0.19);

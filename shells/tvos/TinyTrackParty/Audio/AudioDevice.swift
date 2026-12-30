@@ -269,6 +269,19 @@ final class AudioDevice {
         ttp_audio_bind(session)
     }
 
+    /// Frame to panel, read off `presentedTime` on the reference box.
+    private static let pictureMs = 33.0
+
+    /// Before a countdown starts: how far its sound has to run ahead of its
+    /// picture on the route in use (HDMI, AirPlay and Bluetooth differ widely).
+    func leadCountdown() {
+        let session = AVAudioSession.sharedInstance()
+        let soundMs = (session.outputLatency + session.ioBufferDuration) * 1000
+        print(String(format: "[ttp] countdown sound %.0f ms to the output (io %.1f), picture %.0f",
+                     soundMs, session.ioBufferDuration * 1000, Self.pictureMs))
+        ttp_audio_lead(soundMs - Self.pictureMs)
+    }
+
     /// The lobby roster changed — a bigger count is the join plink.
     func roster(count: Int, inLobby: Bool) {
         ttp_audio_roster(Int32(count), inLobby ? 1 : 0)
@@ -353,7 +366,7 @@ final class AudioDevice {
     private func perform(_ command: TtpAudioCmd) {
         switch command.kind {
         case Int32(TTP_AUD_CUE):
-            play(code: command.code, variant: 0, gain: command.level)
+            play(code: command.code, variant: 0, gain: command.level, skipMs: command.skipMs)
 
         case Int32(TTP_AUD_COUNTDOWN):
             // `level` is 0 on this arm (the packer never sets it), so the beat
@@ -431,7 +444,7 @@ final class AudioDevice {
     /// `gain` is the decision layer's own level, distance curve and all. Nothing
     /// is re-applied here: `rocket_hit.wav` was baked WITH its 0.6 trim and its
     /// de-click envelope, so multiplying either back in would double it.
-    private func play(code: Int32, variant: Int32, gain: Double) {
+    private func play(code: Int32, variant: Int32, gain: Double, skipMs: Double = 0) {
         guard let cue = cue(code), cue.kind == .oneShot, Int(variant) < cue.count else {
             logUnhandled(tag: code, what: "one-shot code")
             return
@@ -447,6 +460,9 @@ final class AudioDevice {
         voice.pointee = VoiceState()
         voice.pointee.cue = code
         voice.pointee.variant = variant
+        if skipMs > 0, let samples = cue.samples {
+            voice.pointee.pos = skipMs / 1000 * samples[Int(variant)].sampleRate
+        }
         voice.pointee.gain = gain
         voice.pointee.rate = Self.detune(spread: cue.spread)
         voice.pointee.active = 1

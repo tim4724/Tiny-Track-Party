@@ -15,7 +15,7 @@ import java.nio.ByteBuffer
 
 @Suppress("FunctionName", "unused")
 object Ttp {
-    /** Registers all 265 natives via JNI_OnLoad; a mismatch fails here. */
+    /** Registers all 266 natives via JNI_OnLoad; a mismatch fails here. */
     fun load() { System.loadLibrary("ttp_runtime_android") }
 
     external fun ttp_add_bot(h: Int, idJson: ByteArray?, caution: Double, laneBias: Double, aiSeed: Int, statsJsonOrNull: ByteArray?)
@@ -25,6 +25,7 @@ object Ttp {
     external fun ttp_audio_cue_id(code: Int): ByteArray?
     external fun ttp_audio_drain(): ByteBuffer?
     external fun ttp_audio_frame(nowMs: Double)
+    external fun ttp_audio_lead(ms: Double)
     external fun ttp_audio_music(op: Int, trackIdOrNull: ByteArray?)
     external fun ttp_audio_roster(count: Int, inLobby: Int)
     external fun ttp_audio_song_json(index: Int): ByteArray?

@@ -129,6 +129,7 @@ class RaceFlowPerformer(private val game: GameCoordinator) {
                 // A zero-second launch (the harness's) has no beats to lay out,
                 // and keeps whatever strip the last real one did.
                 if (seconds > 0) game.state.countdownSteps = seconds
+                game.audio.leadCountdown()
                 Ttp.ttp_session_start(game.sessionHandle, seconds)
             }
 

@@ -50,6 +50,9 @@ import { storedPicks } from './audio/picks.js';
 // are decoded INTO the context, whatever rate they were baked at.
 const OFFLINE_RATE = 48000;
 
+// A frame to the panel: two vsyncs at 60 Hz.
+const PICTURE_MS = 33;
+
 export class RaceAudio {
   constructor(offlineSeconds = 0) {
     this.ctx = null;
@@ -111,6 +114,15 @@ export class RaceAudio {
   // usable throughout: there, readiness is the driver's business, not a gesture's.
   get ready() { return !!this.ctx && (this.offline || this.ctx.state === 'running'); }
 
+  // How much later a cue is heard than the frame it was fired on is seen. Next to
+  // nothing on a computer's own output; a TV, a receiver or a Bluetooth speaker
+  // is where it counts. A browser that does not report it reads as no lag.
+  soundLagMs() {
+    if (!this.ready || this.offline) return 0;
+    const sound = ((this.ctx.baseLatency || 0) + (this.ctx.outputLatency || 0)) * 1000;
+    return Math.max(0, sound - PICTURE_MS);
+  }
+
   // The display's mute switch. Two silencers on purpose: the master gain covers
   // every bus-routed source, and the element's own `muted` covers the music's
   // no-MediaElementSource fallback (where level lands on el.volume instead).
@@ -139,7 +151,8 @@ export class RaceAudio {
 
   // Play a cue, optionally attenuated (vol < 1 routes through a trim gain so
   // cue code stays volume-agnostic). Returns silently while audio is locked.
-  _play(cueId, vol = 1) {
+  // `skipMs` starts it that far in, by placing its start in the past.
+  _play(cueId, vol = 1, skipMs = 0) {
     if (!this.ready) return;
     const v = this._variant(cueId);
     if (!v) return;
@@ -149,7 +162,7 @@ export class RaceAudio {
       dest.gain.value = vol;
       dest.connect(this.master);
     }
-    v.play(this.ctx, dest);
+    v.play(this.ctx, dest, this.ctx.currentTime - (skipMs || 0) / 1000);
   }
 
   // ---- the command bus ----
@@ -163,7 +176,7 @@ export class RaceAudio {
       if (c.cue !== undefined) {
         if (c.cue === 'countdown') this._countdownBeat(c.part);
         else if (c.cue === 'results') this._celebrate();
-        else this._play(c.cue, c.gain);
+        else this._play(c.cue, c.gain, c.skipMs);
       } else if (c.voice !== undefined) {
         if (c.stop) this._stopVoice(c.voice, c.id);
         else this._stateVoice(c.voice, c.id, c.level, c.mod);

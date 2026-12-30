@@ -1035,7 +1035,10 @@ const RACE_PERFORMERS = {
   'paint-hud': () => {
     for (const row of scene.hudRows()) scene.setCarHud(row.id, row);
   },
-  'start-countdown': (e) => session.startCountdown(e.seconds),
+  'start-countdown': (e) => {
+    audioDecide.lead(audio.soundLagMs());
+    session.startCountdown(e.seconds);
+  },
   'show-countdown': (e) => showCountdownBanner(e, scene.cellBoxes()),
   'broadcast-countdown': (e) => net.broadcast({ type: MSG.COUNTDOWN, n: e.n }),
   // DEFERRED off the calling stack on purpose — we are inside session.update()

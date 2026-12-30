@@ -128,6 +128,10 @@ typedef struct TtpAudioCmd {
      * NUMBERS rather than as a code so the values stay written down once, in the
      * decision layer that authored them. */
     double rateMul, gainMul, lpMul;
+    /* CUE: start this far into the sound. The item roulette alone: it ends on the
+     * reveal, a set time after the pickup, and starting it this much in lands
+     * that end with its picture on a device that sounds late (ttp_audio_lead). */
+    double skipMs;
 } TtpAudioCmd;
 
 #define TTP_AUDIO_BLOCK_VERSION 1
@@ -171,6 +175,14 @@ TTP_ABI void ttp_audio_bind(int session);
  * an override sounds as it looks. The sky stays the track's own. Read at the
  * next bind; "" or an unknown name is the track's own biome. */
 TTP_ABI void ttp_audio_biome(const char* name);
+
+/* How many ms LATER a cue is heard than a frame drawn with it is seen, on this
+ * device now (0, the default, is "together"). The countdown is the one sound
+ * known ahead of its picture, so its beats are decided this much early, and the
+ * item roulette skips this much of its ticking to land on the reveal; every
+ * other cue answers an event and can only be late. A shell states it before
+ * each countdown, which is when a race reads it. Clamped to half a beat. */
+TTP_ABI void ttp_audio_lead(double ms);
 
 /* One frame of the continuous mix: the shared curb-scrub throttle and every
  * sustained voice (boost wind, tire squeal, brake skid, engine, a jet per

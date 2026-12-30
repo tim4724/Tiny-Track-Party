@@ -2,6 +2,7 @@ package games.paperballoon.tinytrack
 
 import android.media.AudioAttributes
 import android.media.AudioFormat
+import android.media.AudioTimestamp
 import android.media.AudioTrack
 import android.util.Log
 import java.util.concurrent.atomic.AtomicInteger
@@ -64,6 +65,16 @@ class AudioMixer(private val bank: CueBank) {
          * cutoff's 0.10 s glide still has fifty steps per time constant.
          */
         private const val BLOCK = 480
+
+        /**
+         * How much rendered sound waits in front of the output, which is delay on
+         * every cue: the blocking write keeps it full. The size Android suggests
+         * ([AudioTrack.getMinBufferSize]) is a safe one, not a prompt one, and over
+         * HDMI it can be several times this. So the stream starts at [LEAD] and
+         * [fitBuffer] adds [LEAD_STEP] each time THIS device runs it dry.
+         */
+        private const val LEAD = 2048
+        private const val LEAD_STEP = 1024
 
         /**
          * How many sounds can be in the air at once. Four human seats x four
@@ -170,6 +181,7 @@ class AudioMixer(private val bank: CueBank) {
     private val qRateMul = DoubleArray(QUEUE)
     private val qGainMul = DoubleArray(QUEUE)
     private val qLpMul = DoubleArray(QUEUE)
+    private val qSkipMs = DoubleArray(QUEUE)
     private val head = AtomicInteger(0)
     private val tail = AtomicInteger(0)
     private var droppedLogged = false
@@ -177,6 +189,19 @@ class AudioMixer(private val bank: CueBank) {
     private var track: AudioTrack? = null
     private var thread: Thread? = null
     @Volatile private var running = false
+
+    /** The buffer asked for, in frames. Outlives a [release], so a box that needed more keeps it. */
+    private var lead = LEAD
+    /** What the track made of [lead], and the underruns already answered. */
+    private var leadSet = -1
+    private var underruns = 0
+
+    /** How long a cue posted now takes to leave the box, 0 while the output has not said. */
+    @Volatile var latencyMs = 0.0
+        private set
+    private var written = 0L
+    private var growAt = 0L
+    private val stamp = AudioTimestamp()
 
     private val out = FloatArray(BLOCK * 2)
 
@@ -207,7 +232,8 @@ class AudioMixer(private val bank: CueBank) {
         val min = AudioTrack.getMinBufferSize(
             RATE, AudioFormat.CHANNEL_OUT_STEREO, AudioFormat.ENCODING_PCM_FLOAT)
         if (min <= 0) { Log.w(TAG, "no stereo float output — every cue stays silent"); return }
-        val bytes = max(min, BLOCK * 2 * 4 * 4)   // at least four blocks in flight
+        // Room for [fitBuffer] to grow into: some boxes suggest less than [LEAD].
+        val bytes = max(min, LEAD * 4 * 2 * 4)
         val t = try {
             AudioTrack.Builder()
                 .setAudioAttributes(
@@ -233,6 +259,7 @@ class AudioMixer(private val bank: CueBank) {
         // new one starts below, after these writes.
         for (v in slots) reset(v)
         tail.set(head.get())
+        leadSet = -1
         track = t
         running = true
         t.play()
@@ -273,7 +300,8 @@ class AudioMixer(private val bank: CueBank) {
      * caller would be the worse failure).
      */
     fun post(kind: Int, code: Int, subject: Int, variant: Int,
-             level: Double, rateMul: Double, gainMul: Double, lpMul: Double) {
+             level: Double, rateMul: Double, gainMul: Double, lpMul: Double,
+             skipMs: Double = 0.0) {
         val h = head.get()
         if (h - tail.get() >= QUEUE) {
             if (!droppedLogged) { droppedLogged = true; Log.w(TAG, "command ring full") }
@@ -282,18 +310,57 @@ class AudioMixer(private val bank: CueBank) {
         val i = h and (QUEUE - 1)
         qKind[i] = kind; qCode[i] = code; qSubject[i] = subject; qVariant[i] = variant
         qLevel[i] = level; qRateMul[i] = rateMul; qGainMul[i] = gainMul; qLpMul[i] = lpMul
+        qSkipMs[i] = skipMs
         head.set(h + 1)
     }
 
     // -- the render thread ------------------------------------------------------
 
+    /**
+     * Hold the buffer at [lead], a step longer after an underrun somebody could
+     * hear: the app's own start runs it dry before anything plays. Compared every
+     * block because a route change (the TV waking) rebuilds the track underneath.
+     */
+    private fun fitBuffer(t: AudioTrack) {
+        val under = t.underrunCount
+        if (under > underruns && written >= growAt && slots.any { it.active } &&
+            lead < t.bufferCapacityInFrames) {
+            lead += LEAD_STEP
+            growAt = written + RATE   // one long stall counts several underruns
+            leadSet = -1
+        }
+        underruns = under
+        if (t.bufferSizeInFrames == leadSet) return
+        leadSet = t.setBufferSizeInFrames(lead)
+        Log.i(TAG, "buffer $leadSet of ${t.bufferCapacityInFrames} frames, underruns $under")
+    }
+
+    /**
+     * From [written], the newest frame, back to the one the output last reported.
+     * Smoothed: a single report is tens of ms out over HDMI.
+     */
+    private fun readLatency(t: AudioTrack) {
+        if (!t.getTimestamp(stamp)) { latencyMs = 0.0; return }   // some routes never say
+        // toInt: the output's frame count wraps at 32 bits.
+        val ms = (written - stamp.framePosition).toInt() * 1000.0 / RATE +
+            (stamp.nanoTime - System.nanoTime()) / 1e6
+        latencyMs = if (latencyMs == 0.0) ms else latencyMs + (ms - latencyMs) * 0.25
+    }
+
     private fun loop(t: AudioTrack) {
+        written = 0
+        growAt = 0
+        latencyMs = 0.0
+        underruns = t.underrunCount   // API 25 counts one for starting empty
         while (running) {
+            fitBuffer(t)
             apply()
             render()
             // BLOCKING, which is what paces this thread: the write returns when
             // the buffer has room, so the loop runs at the rate the DAC drains.
             val n = t.write(out, 0, out.size, AudioTrack.WRITE_BLOCKING)
+            written += BLOCK
+            if (written % RATE == 0L) readLatency(t)
             // `running = false` before returning, or [ready] answers yes forever:
             // the ring fills with commands nobody drains, and `audio.ready` keeps
             // telling the race layer this device can play, which burns songs from
@@ -309,7 +376,7 @@ class AudioMixer(private val bank: CueBank) {
         while (i < h) {
             val k = i and (QUEUE - 1)
             when (qKind[k]) {
-                CMD_ONE_SHOT -> startOneShot(qCode[k], qVariant[k], qLevel[k])
+                CMD_ONE_SHOT -> startOneShot(qCode[k], qVariant[k], qLevel[k], qSkipMs[k])
                 CMD_VOICE -> setVoice(qCode[k], qSubject[k], qLevel[k],
                     qRateMul[k], qGainMul[k], qLpMul[k])
                 CMD_VOICE_STOP -> stopVoice(qCode[k], qSubject[k])
@@ -325,13 +392,14 @@ class AudioMixer(private val bank: CueBank) {
 
     private fun freeSlot(): Voice? = slots.firstOrNull { !it.active }
 
-    private fun startOneShot(code: Int, variant: Int, gain: Double) {
+    private fun startOneShot(code: Int, variant: Int, gain: Double, skipMs: Double) {
         val cue = bank.cue(code) ?: return
         if (cue.kind != CueBank.KIND_ONE_SHOT || variant >= cue.samples.size) return
         val v = freeSlot() ?: return
         reset(v)
         v.cue = code
         v.variant = variant
+        v.pos = skipMs / 1000.0 * cue.samples[variant].rate
         v.gain = gain
         // A fresh detune per fire: 2^(U(-spread, +spread)/12). The bake froze the
         // jitter at 1.0 on purpose, so this is not an effect — it is the missing

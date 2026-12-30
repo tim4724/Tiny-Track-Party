@@ -163,6 +163,39 @@ test('a music start is the LAST command in its batch', async () => {
   session.dispose();
 });
 
+test('a late output hears the first beat before its banner, and the roulette from part way in', async () => {
+  const d = await decider();
+  const sim = await imp('public/display/NativeRaceSession.js');
+  await sim.init();
+  const run = (leadMs) => {
+    const shown = [];
+    const session = new sim.NativeRaceSession(
+      [{ peerIndex: 1, name: 'P', colorIndex: 0, carIndex: 0, ai: false }],
+      { trackId: 'tidepool', totalLaps: 3, seed: 1 },
+      { bots: [{ peerIndex: 1, seed: 1, player: true }], onCountdownTick: (n) => shown.push(n) });
+    d.bind(session.h);
+    d.lead(leadMs);
+    session.startCountdown(3);
+    const first = d.frame(0).filter((c) => c.cue === 'countdown').length;
+    const shownAtOnce = shown.length;
+    let roulette;
+    for (let t = 16; t < 60000 && !roulette; t += 16) {
+      session.update(16);
+      roulette = d.frame(t).find((c) => c.cue === 'roulette');
+    }
+    d.lead(0);
+    d.bind(0);
+    session.dispose();
+    return { first, shownAtOnce, roulette };
+  };
+  const together = run(0);
+  const late = run(150);
+  assert.deepEqual([together.first, together.shownAtOnce], [1, 1]);
+  assert.deepEqual([late.first, late.shownAtOnce], [1, 0]);
+  assert.equal(together.roulette?.skipMs, 0);
+  assert.equal(late.roulette?.skipMs, 150);
+});
+
 test('a drain re-reads its heap views, so a grown heap decodes normally', async () => {
   const d = await decider();
   const M = await (await imp('public/display/nativeRuntime.js')).loadNativeRuntime();

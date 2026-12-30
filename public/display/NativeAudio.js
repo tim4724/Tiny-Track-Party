@@ -46,6 +46,7 @@ const OFF_LEVEL = 16;
 const OFF_RATE = 24;
 const OFF_GAIN = 32;
 const OFF_LP = 40;
+const OFF_SKIP = 48;
 
 // TtpAudioCmd.kind
 const CMD_CUE = 1;
@@ -70,6 +71,7 @@ export async function init() {
   fn = {
     bind: c('ttp_audio_bind', null, ['number']),
     biome: c('ttp_audio_biome', null, ['string']),
+    lead: c('ttp_audio_lead', null, ['number']),
     frame: c('ttp_audio_frame', null, ['number']),
     roster: c('ttp_audio_roster', null, ['number', 'number']),
     stopVoices: c('ttp_audio_stop_voices', null, []),
@@ -109,6 +111,12 @@ export class NativeAudioDecider {
   // read at the next bind. Empty for the track's own.
   biome(name) {
     fn.biome(name || '');
+  }
+
+  // How much later a cue is heard than seen here (Audio.js soundLagMs), told
+  // before each countdown so its beats can run ahead by that much.
+  lead(ms) {
+    fn.lead(ms);
   }
 
   // One frame of the continuous mix, decided off the bound session's live cars
@@ -205,7 +213,7 @@ export class NativeAudioDecider {
       const level = f64[(off + OFF_LEVEL) >> 3];
       switch (kind) {
         case CMD_CUE:
-          if (CUES[code]) out.push({ cue: CUES[code], gain: level });
+          if (CUES[code]) out.push({ cue: CUES[code], gain: level, skipMs: f64[(off + OFF_SKIP) >> 3] });
           break;
         case CMD_COUNTDOWN:
           out.push({ cue: 'countdown', part: (flags & F_GO) ? 'go' : 'tick' });

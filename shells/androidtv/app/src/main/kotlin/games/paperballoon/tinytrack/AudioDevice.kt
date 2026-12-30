@@ -63,7 +63,10 @@ class AudioDevice(
 
         const val BLOCK_VERSION = 1
         const val HEADER_BYTES = 16
-        const val CMD_BYTES = 48
+        const val CMD_BYTES = 56
+
+        /** Frame callback to panel: 32 to 53 ms on the two reference boxes. */
+        const val PICTURE_MS = 45.0
     }
 
     /**
@@ -343,6 +346,13 @@ class AudioDevice(
     /** The session whose events are heard. The lobby's attract race is never bound, so it is silent for free. */
     fun bind(session: Int) = Ttp.ttp_audio_bind(session)
 
+    /** Before a countdown starts: how far its sound has to run ahead of its picture. */
+    fun leadCountdown() {
+        val lead = if (mixer.latencyMs > 0) mixer.latencyMs - PICTURE_MS else 0.0
+        Log.i(TAG, "countdown sound leads by %.0f ms".format(lead))
+        Ttp.ttp_audio_lead(lead)
+    }
+
     fun roster(count: Int, inLobby: Boolean) =
         Ttp.ttp_audio_roster(count, if (inLobby) 1 else 0)
 
@@ -428,7 +438,7 @@ class AudioDevice(
         // `stride < CMD_BYTES`, not `!=`: the field exists so a reader can walk the
         // array without having compiled the struct, so a LARGER record is
         // forward-compatible and this reader simply skips the tail. A SHORTER one is
-        // not — the offsets below run to o+40 — and would throw out of the drain and
+        // not — the offsets below run to o+48 — and would throw out of the drain and
         // take the render callback with it. Neither twin checks stride at all.
         if (version != BLOCK_VERSION || stride < CMD_BYTES) {
             if (!loggedBlock) {
@@ -449,9 +459,10 @@ class AudioDevice(
             val rateMul = buf.getDouble(o + 24)
             val gainMul = buf.getDouble(o + 32)
             val lpMul = buf.getDouble(o + 40)
+            val skipMs = buf.getDouble(o + 48)
 
             when (kind) {
-                AUD_CUE -> mixer.post(AudioMixer.CMD_ONE_SHOT, code, 0, 0, level, 1.0, 1.0, 1.0)
+                AUD_CUE -> mixer.post(AudioMixer.CMD_ONE_SHOT, code, 0, 0, level, 1.0, 1.0, 1.0, skipMs)
 
                 // The countdown's two beats. The GO flag picks which, and the
                 // DECISION that it is a beat at all was made in C++ — this only

@@ -28,7 +28,12 @@ class RaceSession {
               std::function<void(int)> onCountdownTick,
               std::string forceItem = "");
 
-  void startCountdown(int seconds);
+  // `cueLeadMs`: how much later a beat is HEARD than seen on this device. Each
+  // beat's sound fires that much ahead of its banner, and the first banner waits
+  // that long for its own. 0 fires the two together.
+  void startCountdown(int seconds, double cueLeadMs = 0);
+  // A beat's sound (3, 2, 1, 0 = GO), as onCountdownTick is its banner.
+  void onCountdownCue(std::function<void(int)> cue) { onCountdownCue_ = std::move(cue); }
   void update(double dtMs);
   void processInput(const Id& id, const Input& msg) { engine_->processInput(id, msg); }
 
@@ -73,18 +78,22 @@ class RaceSession {
 
  private:
   void stepCountdown(double dtMs);
+  void cueCountdown(int n) { if (n >= 0 && onCountdownCue_) onCountdownCue_(n); }
   void finish();
   bool timedOut();
 
   std::unique_ptr<Game> engine_;
   bool racing_ = false;
   std::function<void(int)> onCountdownTick_;
+  std::function<void(int)> onCountdownCue_;
   std::function<void(const Value&)> onRaceEnd_;
 
   // The pre-race count, present only while it is running. n is the beat last
   // shown (3, 2, 1, 0 = GO, -1 = clear); ms is the accumulated time inside the
-  // current beat. Held across a pause so resume can re-show the banner.
-  struct Countdown { int n = 0; double ms = 0; };
+  // current beat. Held across a pause so resume can re-show the banner. `cued`:
+  // the NEXT beat has sounded already. A led count starts one above its first
+  // beat (`from`), which is the wait for that beat's sound and shows nothing.
+  struct Countdown { int n = 0; double ms = 0; int from = 0; double leadMs = 0; bool cued = false; };
   std::optional<Countdown> countdown_;
   double raceMs_ = 0;
   // raceMs_ when the grace clocks started, -1 while unarmed: the first flag

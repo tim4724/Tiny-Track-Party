@@ -80,6 +80,47 @@ int main() {
     if (runFor(*lv.session, 130000) >= 130000) return fail("MAX_RACE_MS never ended the solo race");
   }
 
+  // The countdown's sound against its picture: together by default, and led by
+  // exactly the lead asked for, first beat included.
+  for (const double lead : {0.0, 200.0}) {
+    Live lv;
+    if (!build_race_track_by_id("tidepool", 3, 42u, lv.track, err)) return fail(err.c_str());
+    std::vector<std::pair<int, double>> seen, heard;
+    double t = 0;
+    lv.session = std::make_unique<RaceSession>(
+        std::vector<PlayerDesc>{PlayerDesc{Id::Num(0), false, Stats{}}}, lv.track.game,
+        nullptr, nullptr, [&](int n) { if (n >= 0) seen.push_back({n, t}); });
+    lv.session->onCountdownCue([&](int n) { heard.push_back({n, t}); });
+    lv.session->startCountdown(3, lead);
+    // A pause in the wait for the first beat owes no replay: it has not shown.
+    if (lead > 0) { lv.session->pause(); lv.session->resume(); }
+    while (t < 6000) { t += TICK_MS; lv.session->update(TICK_MS); }
+    if (seen.size() != 4 || heard.size() != 4) return fail("countdown lost or repeated a beat");
+    for (int i = 0; i < 4; i++) {
+      if (seen[i].first != 3 - i || heard[i].first != 3 - i) return fail("countdown beats out of order");
+      if (seen[i].second - heard[i].second != lead) return fail("a beat's sound missed its lead");
+      if (heard[i].second != i * 1000) return fail("countdown beats not a second apart");
+    }
+  }
+
+  // A pause between GO's sound and its banner: both come again, still led.
+  {
+    Live lv;
+    if (!build_race_track_by_id("tidepool", 3, 42u, lv.track, err)) return fail(err.c_str());
+    double t = 0, seenGo = -1, heardGo = -1;
+    int gos = 0;
+    lv.session = std::make_unique<RaceSession>(
+        std::vector<PlayerDesc>{PlayerDesc{Id::Num(0), false, Stats{}}}, lv.track.game,
+        nullptr, nullptr, [&](int n) { if (n == 0) seenGo = t; });
+    lv.session->onCountdownCue([&](int n) { if (n == 0) { heardGo = t; gos++; } });
+    lv.session->startCountdown(3, 200);
+    while (gos == 0 && t < 6000) { t += TICK_MS; lv.session->update(TICK_MS); }
+    lv.session->pause();
+    lv.session->resume();
+    while (seenGo < 0 && t < 9000) { t += TICK_MS; lv.session->update(TICK_MS); }
+    if (gos != 2 || seenGo - heardGo != 200) return fail("a pause before GO lost its sound");
+  }
+
   std::printf("timeout: field 30 s, straggler 5 s, solo runs to MAX_RACE_MS\n");
   return 0;
 }

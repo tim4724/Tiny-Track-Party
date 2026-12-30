@@ -952,13 +952,22 @@ set a volume; it cannot filter and it cannot phase-align two streams. So the
 engine note and the boost, squeal and brake beds were silent on this shell while
 the web and tvOS played them, which is most of what a race sounds like.
 
-Three things follow that are worth knowing before touching it:
+What follows is worth knowing before touching it:
 
 - **The one-shots moved into the mixer too.** The web sums everything into one
   master gain and limiter, so a one-shot on a separate output sits at the wrong
   level against the rest; the detune is a resample here, so it is free and is not
   clamped to SoundPool's 0.5-2.0; and the stream never goes cold, which retires
   the cold-play trap above rather than moving it.
+- **The stream's buffer is delay on every cue**, on top of the output's own, so
+  `AudioMixer` does not keep the size Android suggests: it starts short and
+  grows only on a device that underruns (`fitBuffer`, logged under `AudioMixer`).
+  Read the output's own share with `dumpsys media.metrics --all`
+  (`device_latency_millis`), with the TV ON: without HDMI the box routes to its
+  internal speaker, which is a different output. What is left of the delay the
+  countdown runs ahead of (`AudioDevice.leadCountdown`, `ttp_audio_lead`), from
+  what the output itself reports, and the item roulette starts that far into its
+  ticking so it still ends on the reveal; no other cue is known before its picture.
 - **The MUSIC is deliberately NOT in the mix**, exactly as on the web and tvOS: it
   is a `MediaPlayer` playing the APK's bundled copy (the origin is the fallback),
   outside the limiter, and it LOOPS BY A SECOND PLAYER, never `isLooping`, which

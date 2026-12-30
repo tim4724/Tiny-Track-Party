@@ -129,6 +129,11 @@ void n_ttp_audio_frame(JNIEnv* env, jclass, jdouble a0) {
     ttp_audio_frame((double) a0);
 }
 
+void n_ttp_audio_lead(JNIEnv* env, jclass, jdouble a0) {
+    (void) env;
+    ttp_audio_lead((double) a0);
+}
+
 void n_ttp_audio_music(JNIEnv* env, jclass, jint a0, jbyteArray a1) {
     CStr s1(env, a1);
     ttp_audio_music((int) a0, s1.get());
@@ -1513,6 +1518,7 @@ const JNINativeMethod kMethods[] = {
     { "ttp_audio_cue_id", "(I)[B", (void*) n_ttp_audio_cue_id },
     { "ttp_audio_drain", "()Ljava/nio/ByteBuffer;", (void*) n_ttp_audio_drain },
     { "ttp_audio_frame", "(D)V", (void*) n_ttp_audio_frame },
+    { "ttp_audio_lead", "(D)V", (void*) n_ttp_audio_lead },
     { "ttp_audio_music", "(I[B)V", (void*) n_ttp_audio_music },
     { "ttp_audio_roster", "(II)V", (void*) n_ttp_audio_roster },
     { "ttp_audio_song_json", "(I)[B", (void*) n_ttp_audio_song_json },

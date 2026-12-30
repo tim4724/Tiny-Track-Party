@@ -16,8 +16,14 @@ RaceSession::RaceSession(const std::vector<PlayerDesc>& players, const GameTrack
   engine_ = std::make_unique<Game>(players, track, std::move(onRaceEvent), std::move(forceItem));
 }
 
-void RaceSession::startCountdown(int seconds) {
-  countdown_ = Countdown{seconds, 0};
+void RaceSession::startCountdown(int seconds, double cueLeadMs) {
+  if (seconds > 0 && cueLeadMs > 0) {
+    countdown_ = Countdown{seconds + 1, 1000 - cueLeadMs, seconds, cueLeadMs, true};
+    cueCountdown(seconds);
+    return;
+  }
+  countdown_ = Countdown{seconds, 0, seconds};
+  cueCountdown(seconds);
   if (onCountdownTick_) onCountdownTick_(countdown_->n);
   // A zero count is GO on the spot — the tick above WAS the beat. Racing
   // otherwise only flips when a decrement lands on 0, so starting at 0
@@ -32,9 +38,15 @@ void RaceSession::startCountdown(int seconds) {
 void RaceSession::stepCountdown(double dtMs) {
   if (!countdown_) return;
   countdown_->ms += dtMs;
-  while (countdown_->ms >= 1000) {
+  for (;;) {
+    if (!countdown_->cued && countdown_->ms >= 1000 - countdown_->leadMs) {
+      countdown_->cued = true;
+      cueCountdown(countdown_->n - 1);
+    }
+    if (countdown_->ms < 1000) return;
     countdown_->ms -= 1000;
     countdown_->n -= 1;
+    countdown_->cued = false;
     if (onCountdownTick_) onCountdownTick_(countdown_->n);  // 2, 1, 0 (GO!), then -1 (clear)
     if (countdown_->n == 0) {
       racing_ = true;
@@ -91,8 +103,12 @@ void RaceSession::pause() {
 void RaceSession::resume() {
   if (!paused_ || ended_) return;
   paused_ = false;
-  if (!countdown_) return;
+  if (!countdown_ || countdown_->n > countdown_->from) return;
   if (!racing_) {
+    // Paused between a beat's sound and its banner: the held beat starts over,
+    // so the next one sounds again.
+    if (countdown_->cued) { countdown_->ms = 0; countdown_->cued = false; }
+    cueCountdown(countdown_->n);
     if (onCountdownTick_) onCountdownTick_(countdown_->n);     // re-show the held count
   } else if (countdown_->n == 0) {
     countdown_.reset();

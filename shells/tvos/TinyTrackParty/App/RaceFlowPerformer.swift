@@ -128,6 +128,7 @@ struct RaceFlowPerformer {
 
         // ---- the countdown ----------------------------------------------
         case "start-countdown":
+            game.audio.leadCountdown()
             ttp_session_start(game.sessionHandle, Int32(e["seconds"] as? Double ?? 3))
 
         case "show-countdown":
