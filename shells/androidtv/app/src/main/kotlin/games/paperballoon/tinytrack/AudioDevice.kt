@@ -67,6 +67,9 @@ class AudioDevice(
 
         /** Frame callback to panel: 32 to 53 ms on the two reference boxes. */
         const val PICTURE_MS = 45.0
+
+        /** The next lobby song fades in this long before the last one's mostly silent end; `lobbyMusic.js` has the same 5 s. */
+        const val LOBBY_TAIL_MS = 5000L
     }
 
     /**
@@ -81,9 +84,9 @@ class AudioDevice(
      * The display's mute, which is ONE state whatever flipped it — the host
      * phone's Sound row here, plus the corner button on the web.
      *
-     * TWO SILENCERS, the same pair `Audio.js` uses and for the same reason: the
+     * TWO SILENCERS, where the web needs one because its music is in the mix: the
      * mixer's master gain covers every cue, voice and bed it renders, and the
-     * music is a separate [MediaPlayer] that never passes through it.
+     * music, race and lobby, is [MediaPlayer]s that never pass through it.
      */
     var muted: Boolean = false
         set(on) {
@@ -172,6 +175,22 @@ class AudioDevice(
     private var outgoing: MediaPlayer? = null
     private var settleAt = 0L
     private val switchSong = Runnable { advanceLobby() }
+    /** [lobbyPlayer] has come to its tail, so the next song may take over. */
+    private var ending = false
+    private val endSong = object : Runnable {
+        override fun run() {
+            val player = lobbyPlayer ?: return
+            // A song that stalled on the way still has music left.
+            val left = player.duration - player.currentPosition - LOBBY_TAIL_MS
+            if (left > 100) {
+                musicHandler.postDelayed(this, left)
+                return
+            }
+            ending = true
+            failedSongs.clear()
+            scheduleSong()
+        }
+    }
     private var fade: Runnable? = null
 
     fun lobby(track: String?, fadeOut: Boolean = false) {
@@ -194,7 +213,7 @@ class AudioDevice(
     private fun scheduleSong() {
         musicHandler.removeCallbacks(switchSong)
         if (target != null && fade == null && loading == null &&
-            (lobbyPlayer == null || playing?.cup != target?.cup)) {
+            (lobbyPlayer == null || ending || playing?.cup != target?.cup)) {
             musicHandler.postAtTime(switchSong, settleAt)
         }
     }
@@ -238,6 +257,9 @@ class AudioDevice(
             val oldLevel = playing?.level ?: 0f
             playing = song
             lobbyPlayer = player
+            ending = false
+            musicHandler.removeCallbacks(endSong)
+            if (player.duration > LOBBY_TAIL_MS) musicHandler.postDelayed(endSong, player.duration - LOBBY_TAIL_MS)
             val start = android.os.SystemClock.uptimeMillis()
             val duration = if (outgoing == null) 400.0 else 2000.0
             val ramp = object : Runnable {
@@ -270,6 +292,7 @@ class AudioDevice(
     private fun stopLobby(fadeOut: Boolean = false) {
         target = null
         musicHandler.removeCallbacks(switchSong)
+        musicHandler.removeCallbacks(endSong)
         fade?.let { musicHandler.removeCallbacks(it) }
         fade = null
         loading?.release()
@@ -534,8 +557,7 @@ class AudioDevice(
     }
 
     private fun playSong(file: String, bed: Double) {
-        // `* MASTER`: `Audio.js:249` sets the element's volume to
-        // `level * this._volume()`, the same 0.6 the mix bus carries.
+        // applyMusicVolume scales it by MASTER, the same 0.6 the mix bus carries.
         musicBed = bed.toFloat().coerceIn(0f, 1f)
         applyMusicVolume()
 
@@ -543,8 +565,7 @@ class AudioDevice(
         // song (`audio.cc`), so racing a track again plays the same one — and
         // tearing the player down for that pays a fresh
         // `prepareAsync` over the network and a silent gap in front of the grid.
-        // Both twins keep theirs: the web swaps `src` only on a real change and
-        // seeks to zero, tvOS seeks the same way.
+        // tvOS keeps its player and seeks the same way.
         val live = music
         if (live != null && musicPrepared && musicUrl == file) {
             try {

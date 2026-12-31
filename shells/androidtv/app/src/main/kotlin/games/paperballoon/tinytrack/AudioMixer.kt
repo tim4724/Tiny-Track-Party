@@ -94,9 +94,8 @@ class AudioMixer(private val bank: CueBank) {
          * TV that is the TV's job.
          *
          * PUBLIC because the MUSIC bed has to be scaled by it too, and is not mixed
-         * here. `Audio.js` routes music straight to the device rather than through
-         * the bus — an `<audio>` element, as it is a `MediaPlayer` here — but still
-         * sets its volume to `level * this._volume()`, so the same 0.6 lands on it.
+         * here: the web plays its songs through the bus, where the same 0.6 lands on
+         * them, and a `MediaPlayer` renders straight to the device.
          * Without that, this shell's music sat 1.67x louder against its cues than
          * the web's does, which is the whole balance of the mix.
          */

@@ -968,14 +968,14 @@ What follows is worth knowing before touching it:
   countdown runs ahead of (`AudioDevice.leadCountdown`, `ttp_audio_lead`), from
   what the output itself reports, and the item roulette starts that far into its
   ticking so it still ends on the reveal; no other cue is known before its picture.
-- **The MUSIC is deliberately NOT in the mix**, exactly as on the web and tvOS: it
+- **The MUSIC is deliberately NOT in the mix**, as on tvOS and unlike the web: it
   is a `MediaPlayer` playing the APK's bundled copy (the origin is the fallback),
   outside the limiter, and it LOOPS BY A SECOND PLAYER, never `isLooping`, which
   leaves an audible hole at every wrap here (`AudioDevice.queueLoop`). To
   check a loop, wrap it while the race still runs: the results board stops the
   music by design, so a race that ends near the wrap reads as a loop that died.
-  It still carries the master 0.6 (`Audio.js` sets the element's volume to
-  `level * this._volume()`), and without that it sits 1.67x loud against its cues.
+  It still carries the master 0.6 (the web's passes through the bus that applies
+  it), and without that it sits 1.67x loud against its cues.
   The player lives on its own `ttp-music` thread: standing one up is synchronous
   binder calls and the song starts at GO, so only the engine's song pick stays on
   the frame thread.

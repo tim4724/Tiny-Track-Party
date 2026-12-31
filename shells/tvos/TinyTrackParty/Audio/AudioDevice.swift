@@ -43,7 +43,7 @@ final class AudioDevice {
 
     /// Pre-compressor, and that is the point: it is where `Audio.js`'s master
     /// gain sits, so the limiter below sees the same signal level the web's
-    /// does. 0.6 is that file's own default (`_volume()`'s fallback). It is NOT
+    /// does. 0.6 is `bus.js`'s `DEFAULT_VOLUME`. It is NOT
     /// a user volume control — on a TV that is the TV's job — so moving it
     /// changes how hard the limiter works and nothing else.
     private static let masterVolume: Float = 0.6
@@ -51,9 +51,9 @@ final class AudioDevice {
     /// The display's mute, which is ONE state whatever flipped it — the host
     /// phone's Sound row here, plus the corner button on the web.
     ///
-    /// TWO SILENCERS, the same pair `Audio.js` uses and for the same reason: the
+    /// TWO SILENCERS, where the web needs one because its music is in the mix: the
     /// master mixer covers every cue, voice and bed the engine renders, and the
-    /// music is an `AVQueuePlayer` that never enters that graph (see
+    /// music, race and lobby, is players that never enter that graph (see
     /// `applyMusicVolume`). Muting at the MASTER MIXER and not at the limiter's
     /// output puts it where `bus.js` puts it, so the limiter sees the silence
     /// rather than holding the last loud block's reduction.
@@ -582,6 +582,13 @@ final class AudioDevice {
     private var lobbyOld: AVAudioPlayer?
     private var lobbyReadyAt = 0.0
     private var fadeEnd = 0.0
+    /// The next lobby song fades in this long before the last one's mostly
+    /// silent end. `lobbyMusic.js` has the same 5 s.
+    private static let lobbyTail = 5.0
+    private var lobbyEnding: Bool {
+        guard let player = lobbyPlayer, player.isPlaying else { return true }
+        return player.duration - player.currentTime < Self.lobbyTail
+    }
 
     func lobby(track: String?) {
         guard let track, let target = lobbySongs.first(where: { $0.id == track }) else {
@@ -613,7 +620,7 @@ final class AudioDevice {
             lobbyOld = nil
         }
         guard !muted, now >= lobbyReadyAt,
-              lobbyNow?.cup != target.cup || lobbyPlayer?.isPlaying != true else { return }
+              lobbyNow?.cup != target.cup || lobbyEnding else { return }
         if lobbyBag.isEmpty {
             lobbyBag = lobbySongs.filter { $0.cup == target.cup && $0.id != target.id }.shuffled()
             if lobbyBag.count > 1, lobbyBag.last?.id == lobbyNow?.id {
@@ -624,6 +631,7 @@ final class AudioDevice {
         guard let song = lobbyBag.popLast(), let player = try? AVAudioPlayer(contentsOf: song.url) else { return }
         player.volume = 0
         guard player.play() else { return }
+        log.info("lobby music \(song.url.lastPathComponent, privacy: .public)")
         lobbyOld = lobbyPlayer
         lobbyOld?.setVolume(0, fadeDuration: 2)
         fadeEnd = now + 2
@@ -700,13 +708,11 @@ final class AudioDevice {
     /// The bed does NOT pass through the limiter on this platform, and that is a
     /// deliberate, documented divergence rather than an oversight: `AVPlayer`
     /// renders to the device, not into an `AVAudioEngine` graph, so there is no
-    /// node to connect. This is precisely the path `Audio.js` itself takes when
-    /// `createMediaElementSource` is unavailable (`Audio.js:245` — "routed
-    /// straight to the device"), including scaling by the master volume so the
-    /// balance against the cues is unchanged. Routing it properly would mean an
-    /// `MTAudioProcessingTap` on the player item, or downloading the song and
-    /// scheduling it through the engine — neither is worth it for a bed that
-    /// already arrives LUFS-trimmed.
+    /// node to connect. It is scaled by the master volume here instead, so its
+    /// balance against the cues is the web's, where songs play through the bus.
+    /// Routing it properly would mean an `MTAudioProcessingTap` on the player
+    /// item, or downloading the song and scheduling it through the engine —
+    /// neither is worth it for a bed that already arrives LUFS-trimmed.
     private func applyMusicVolume() {
         musicPlayer?.volume = muted ? 0
             : Float(min(max(musicLevel, 0), 1)) * Self.masterVolume
