@@ -952,23 +952,17 @@ html.chrome-idle #corner-btns { opacity: 0; pointer-events: none; }
 }
 
 /* ---- Motion: sticker slap-ins (sticker-slap keyframes in theme.css) ----
-   Lobby chrome slaps on in a quick stagger every time #lobby is (re)shown
-   (display:none → shown restarts CSS animations), and the results board's pieces
-   land one after another on reveal. Countdown digits are re-triggered from JS
-   (the .slap class) since their element never re-enters the DOM. All of it
-   only exists under prefers-reduced-motion: no-preference.
-
-   The ticket remains visible while the room code loads. */
+   The welcome buttons slap on at boot, and the results board's pieces land one
+   after another on reveal (display:none → shown restarts CSS animations). The
+   lobby just appears: New Game enters fullscreen in the same click, and pieces
+   scaling inside a window that is itself growing read as jerky. Countdown
+   digits are re-triggered from JS (the .slap class) since their element never
+   re-enters the DOM. All of it only exists under prefers-reduced-motion: no-preference. */
 @media (prefers-reduced-motion: no-preference) {
-  .welcome__btn,
-  .ticket, .cup-shelf, .lobby-foot {
-    animation: sticker-slap 240ms cubic-bezier(0.2, 1.5, 0.35, 1) both;
+  .welcome__btn {
+    animation: sticker-slap 240ms cubic-bezier(0.2, 1.5, 0.35, 1) 120ms both;
   }
-  .welcome__btn { animation-delay: 120ms; }
   #trailer-btn { animation-delay: 180ms; }
-  .ticket { animation-delay: 40ms; }
-  .cup-shelf { animation-delay: 140ms; }
-  .lobby-foot { animation-delay: 160ms; }
 
   /* sticker-slap animates `scale`/`rotate`, never `transform` — which is what
      lets the results board's FLIP (raceOverlays, phase 2) drive `transform` on

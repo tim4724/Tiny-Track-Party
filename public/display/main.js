@@ -1600,11 +1600,8 @@ if (isPreview) {
     show('lobby');
   };
   show('welcome');
-  // The caught-click replay runs IMMEDIATELY after show('welcome'), before
-  // anything that forces a style recalc: if the lobby's display:none from
-  // show('welcome') were committed between the two, re-showing it would restart
-  // every entrance animation in it — the already-visible chrome re-slapping is
-  // what a mid-boot click must NOT cause.
+  // Replay a click caught mid-boot, in the same task as show('welcome') so the
+  // already-visible lobby never gives way to a painted welcome board.
   if (newGameClicked) newGameClick();
   renderRoster(0, null); // paint the open-seat placeholders now, so the lobby reveal is complete
   net.start(); // warms the room BEHIND the welcome board (the device chooser, where it shows, was answered before the boot)
