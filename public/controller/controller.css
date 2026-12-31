@@ -1673,4 +1673,18 @@ body.airconsole #name-form { display: none; }
    the web's later one-time unlock; AirConsole sells its cups through Hero
    instead. */
 body.airconsole .mode-opt__tab,
-body.airconsole #lobby .lobby-launch { display: none; }
+body.airconsole #lobby .lobby-launch,
+body.airconsole .full-game,
+body.airconsole #free-until { display: none; }
+/* AirConsole's app lays its menu tab over the top centre of every controller
+   (about 46x44 px), and a game may not hide it. The car page's colours part
+   four and four around it, and a cup's four maps two and two. The line a
+   tour or random pick shows there is its tile's own subtitle, so it goes.
+   The results title starts after the name instead. */
+body.airconsole #lobby:not(.lobby--race) .lobby-top { grid-template-columns:minmax(0,1fr) auto minmax(0,1fr); }
+body.airconsole .swatches .swatch:nth-child(5),
+body.airconsole #pick-summary svg:nth-child(3) { margin-left:54px; }
+body.airconsole #pick-summary:not(:has(svg)) { display:none; }
+body.airconsole .result-meta { grid-template-columns:max-content minmax(0,auto) minmax(0,1fr); column-gap:max(10px,1.8vw); }
+body.airconsole .result-meta .results-title { justify-self:start; }
+body.airconsole .result-driver { max-width:100%; }

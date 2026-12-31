@@ -94,8 +94,8 @@ function openHref(url) {
 // code `GALLERY` collides with the reserved `gallery` route, and any other
 // code is just an indirection — `/controller/index.html` serves the same
 // page and the TestHarness drives it from `?scenario=…`.)
-export function controllerURL(scenario, colorIdx) {
-  return '/controller/index.html' + qs({ scenario: scenario, color: colorIdx });
+export function controllerURL(scenario, colorIdx, airconsole) {
+  return '/controller/index.html' + qs({ scenario: scenario, color: colorIdx, airconsole: airconsole ? 1 : '' });
 }
 
 // --- Lazy loading queue ---

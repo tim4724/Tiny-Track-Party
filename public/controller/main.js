@@ -1267,6 +1267,7 @@ if (_scenario) {
   const _int = (v, def) => { const n = parseInt(v, 10); return isNaN(n) ? def : n; };
   import('./TestHarness.js').then(({ runControllerScenario }) => runControllerScenario({
     scenario: _scenario,
-    color: _int(_params.get('color'), 0)
+    color: _int(_params.get('color'), 0),
+    airconsole: _params.has('airconsole')
   }));
 }

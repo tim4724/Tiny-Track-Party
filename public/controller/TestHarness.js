@@ -49,9 +49,21 @@ const PREVIEW_TRACKS = TRACK_LIST.map((t) => ({
 const el = (id) => document.getElementById(id);
 
 // runControllerScenario({ scenario, color })
+// AirConsole's page: its own styles, and the menu tab its app lays over the top
+// centre of every controller, drawn at the size it has on a phone.
+function dressAsAirConsole() {
+  document.body.classList.add('airconsole');
+  const tab = document.createElement('div');
+  tab.setAttribute('aria-hidden', 'true');
+  tab.style.cssText = 'position:fixed;top:0;left:50%;z-index:9999;width:46px;height:44px;transform:translateX(-50%);'
+    + 'border-radius:0 0 12px 12px;background:#1b1b1b;pointer-events:none;';
+  document.body.append(tab);
+}
+
 export function runControllerScenario(opts) {
   const COLORS = window.CAR_COLORS || ['#35c480'];
   const scenario = opts.scenario;
+  if (opts.airconsole) dressAsAirConsole();
   const color = Math.max(0, Math.min(opts.color || 0, COLORS.length - 1));
 
   const screens = { name: el('name'), lobby: el('lobby'), game: el('game'), results: el('results') };

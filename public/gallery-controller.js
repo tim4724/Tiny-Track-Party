@@ -21,7 +21,7 @@ function screenCard(screen) {
     const variant = screen.variants.find((v) => v.label === pick.variant) || screen.variants[0];
     if (views) views.paint(variant.label);
     const [entry] = variant.entries;
-    return entry.onDisplay ? Gallery.displayURL(entry.key) : Gallery.controllerURL(entry.key, state.viewAs);
+    return entry.onDisplay ? Gallery.displayURL(entry.key) : Gallery.controllerURL(entry.key, state.viewAs, state.phoneAirConsole);
   }
   function sync() { card._setUrl(url()); }
   const card = Gallery.makeCard({
@@ -57,7 +57,8 @@ document.getElementById('toolbar').append(
     Gallery.CONTROLLER_DEVICES.map((d) => [d.id, `${d.label} · ${d.w}×${d.h}`]), relayout),
   Gallery.bindRow(state, 'controllerOrientation', 'Held',
     [['landscape', 'Landscape'], ['portrait', 'Portrait']], relayout),
-  Gallery.bindToggle(state, 'phoneEvery', 'Every variation', render)
+  Gallery.bindToggle(state, 'phoneEvery', 'Every variation', render),
+  Gallery.bindToggle(state, 'phoneAirConsole', 'AirConsole', () => cards.forEach((c) => c._sync()))
 );
 render();
 relayout();
