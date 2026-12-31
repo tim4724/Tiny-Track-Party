@@ -46,7 +46,7 @@ download.** Running a lower setting over the SHIPPED files is lossy-to-lossy: th
 encoder spends bits reproducing the last encoder's artifacts, and the catalogue
 can come out larger than it went in.
 
-The web streams one song at a time through an `<audio>` element. **Both TV shells
+The web downloads a song when it needs it and decodes it whole. **Both TV shells
 bundle the whole catalogue** and fall back to the origin only when a build staged
 none of it, so the size is paid by the deploy image, every clone, and two app
 bundles. `SOURCES.json`'s `note` carries the bitrate reasoning; the short version

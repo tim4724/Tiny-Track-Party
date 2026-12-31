@@ -152,7 +152,7 @@ export class NativeAudioDecider {
   pauseMusic() { fn.music(3, null); return this._drain(); }
   resumeMusic() { fn.music(4, null); return this._drain(); }
 
-  // A song descriptor by catalogue index — the file to stream plus the
+  // A song descriptor by catalogue index — the file to play plus the
   // attribution fields. Off the frame path (one pick per race) and memoized, so
   // the one string in the whole audio path is read at most once per song.
   _song(index) {

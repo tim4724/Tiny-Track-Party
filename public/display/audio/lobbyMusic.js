@@ -1,5 +1,5 @@
 import { MUSIC_LEVEL, TRACK_MUSIC } from './musicCatalogue.js';
-import { assetUrl } from '../../shared/assetUrl.js';
+import { loadSong } from './song.js';
 
 const SETTLE_MS = 1000;
 const FADE_SECONDS = 2;
@@ -11,16 +11,17 @@ function fade(level, rising) {
 
 function release(voice) {
   if (!voice) return;
-  voice.el.onended = voice.el.onerror = null;
-  voice.el.pause();
-  voice.el.removeAttribute('src');
-  voice.el.load();
+  voice.loading.abort();
+  if (voice.src) {
+    voice.src.onended = null;
+    voice.src.stop();
+  }
   voice.gain.disconnect();
 }
 
 // Shared by the game and the switching demo. Selection, loading and fading
-// are separate: only a settled selection gets a stream, and an incoming
-// stream must actually be playing before the old one gives up its place.
+// are separate: only a settled selection gets loaded, and an incoming
+// song must be ready to play before the old one gives up its place.
 export function lobbyMusic(ctx, master, report = () => {}) {
   let selected, excluded, current, outgoing, pending, timer, fadeTimer;
   let readyAt = 0, bag = [], lastTrack;
@@ -30,7 +31,7 @@ export function lobbyMusic(ctx, master, report = () => {}) {
 
   function schedule() {
     clearTimeout(timer);
-    if (!selected || outgoing || pending || (current?.cup === selected && !current.el.ended && !current.el.error)) return;
+    if (!selected || outgoing || pending || (current?.cup === selected && !current.ended)) return;
     timer = setTimeout(load, Math.max(0, readyAt - performance.now()));
   }
 
@@ -54,16 +55,18 @@ export function lobbyMusic(ctx, master, report = () => {}) {
       report('Could not play ' + cup.name + '. Select it to retry.');
       return;
     }
-    const el = new Audio();
     const gain = ctx.createGain();
     gain.gain.value = 0;
-    const voice = { cup, el, gain, song, level: MUSIC_LEVEL * song.gain * 10 ** (-10 / 20) };
+    const voice = { cup, gain, song, src: null, ended: false, loading: new AbortController(), level: MUSIC_LEVEL * song.gain * 10 ** (-10 / 20) };
     pending = voice;
     report('Loading ' + cup.name + '…');
     try {
-      ctx.createMediaElementSource(el).connect(gain).connect(bus);
-      el.src = assetUrl(song.file);
-      await el.play();
+      const buffer = await loadSong(ctx, song.file, voice.loading.signal);
+      if (pending !== voice) return;
+      voice.src = ctx.createBufferSource();
+      voice.src.buffer = buffer;
+      voice.src.connect(gain).connect(bus);
+      voice.src.start();
     } catch {
       if (pending !== voice) return;
       pending = null;
@@ -72,18 +75,13 @@ export function lobbyMusic(ctx, master, report = () => {}) {
       schedule();
       return;
     }
-    if (pending !== voice) return;
     pending = null;
     lastTrack = track;
-    el.onerror = () => {
-      if (current !== voice || selected !== cup) return;
-      failed.add(track);
-      schedule();
-    };
     const t = ctx.currentTime;
     outgoing = current;
     current = voice;
-    el.onended = () => {
+    voice.src.onended = () => {
+      voice.ended = true;
       if (current !== voice) return;
       failed.clear();
       schedule();

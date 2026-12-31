@@ -1,4 +1,4 @@
-const { test, expect } = require('./helpers');
+const { test, expect, recordSongs } = require('./helpers');
 
 test('sound gallery switches scenes, shares intensity and remembers effect picks', async ({ page }) => {
   await page.goto('/gallery-sounds.html');
@@ -29,21 +29,7 @@ test('sound gallery switches scenes, shares intensity and remembers effect picks
 });
 
 test('cup preview coalesces rapid changes and waits for the outgoing song to end', async ({ page }) => {
-  await page.addInitScript(() => {
-    const active = new Set();
-    const create = AudioContext.prototype.createMediaElementSource;
-    AudioContext.prototype.createMediaElementSource = function (el) {
-      el.addEventListener('playing', () => {
-        active.add(el);
-        document.body.dataset.voices = String(active.size);
-      });
-      el.addEventListener('emptied', () => {
-        active.delete(el);
-        document.body.dataset.voices = String(active.size);
-      });
-      return create.call(this, el);
-    };
-  });
+  await recordSongs(page);
   const songs = [];
   page.on('request', request => {
     if (request.url().includes('/assets/audio/music/')) {
@@ -64,16 +50,16 @@ test('cup preview coalesces rapid changes and waits for the outgoing song to end
   await expect(status).toContainText('Arroz Con Pollo');
   await browse(1);
   await expect(status).toContainText('New Friendly', { timeout: 10000 });
-  const body = page.locator('body');
-  await expect(body).toHaveAttribute('data-voices', '2');
+  const playing = () => page.evaluate(() => window.songs.filter(s => s.playing).length);
+  await expect.poll(playing).toBe(2);
   await browse(3);
   await expect(status).toContainText('Surf Shimmy', { timeout: 10000 });
-  await expect(body).toHaveAttribute('data-voices', '2');
+  await expect.poll(playing).toBe(2);
   expect(songs).toEqual(['arroz_con_pollo.mp3', 'new_friendly.mp3', 'surf_shimmy.mp3']);
   await browse(4);
   await page.keyboard.press('Escape');
   await expect(status).toBeEmpty();
-  await expect(body).toHaveAttribute('data-voices', '0');
+  await expect.poll(playing).toBe(0);
   await expect(page.locator('#cup-buttons [aria-pressed=true]')).toHaveCount(0);
 });
 
@@ -84,14 +70,7 @@ test('returning to the current cup cancels a late stream without restarting the 
     await gate;
     await route.continue();
   });
-  await page.addInitScript(() => {
-    const connect = AudioContext.prototype.createMediaElementSource;
-    window.tracksPlayed = [];
-    AudioContext.prototype.createMediaElementSource = function (el) {
-      el.addEventListener('playing', () => window.tracksPlayed.push(el.src));
-      return connect.call(this, el);
-    };
-  });
+  await recordSongs(page);
   await page.goto('/gallery-sounds.html');
   const cups = page.locator('#cup-buttons button');
   const status = page.locator('#cup-status');
@@ -105,7 +84,7 @@ test('returning to the current cup cancels a late stream without restarting the 
   await expect(status).toContainText('Arroz Con Pollo');
   // Wait through a complete settle window for a stale selection to surface.
   await page.waitForTimeout(1250);
-  expect(await page.evaluate(() => window.tracksPlayed)).toHaveLength(1);
+  expect(await page.evaluate(() => window.songs)).toHaveLength(1);
 });
 
 test('active badges follow the shipped mix independently of votes and playback', async ({ page }) => {

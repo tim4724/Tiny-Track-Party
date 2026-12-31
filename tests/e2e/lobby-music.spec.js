@@ -65,3 +65,63 @@ test('a queued cup waits for audio time even if a fade is suspended', async ({ p
   await page.evaluate(() => window.testMusic.ctx.resume());
   await expect(page).toHaveTitle(/Surf Shimmy/, { timeout: 10000 });
 });
+
+test('a paused race song goes on from where it stopped', async ({ page }) => {
+  const heard = await page.evaluate(async () => {
+    const { RaceAudio } = await import('/display/Audio.js');
+    const audio = new RaceAudio();
+    audio.resume();
+    const wait = ms => new Promise(resolve => setTimeout(resolve, ms));
+    const until = async (test) => { while (!test()) await wait(20); };
+    await until(() => audio.ready);
+    const offsets = [];
+    const { start } = AudioBufferSourceNode.prototype;
+    AudioBufferSourceNode.prototype.start = function (when, offset) {
+      if (this.buffer.duration > 60) offsets.push(offset);
+      return start.call(this, when, offset);
+    };
+    const song = { file: '/assets/audio/music/surf_shimmy.mp3' };
+    audio.apply([{ music: 'start', song, level: 0 }]);
+    audio.apply([{ music: 'pause' }]);   // still loading
+    await until(() => audio._music.buffer);
+    const whilePaused = offsets.length;
+    audio.apply([{ music: 'resume' }]);
+    await wait(400);
+    audio.apply([{ music: 'pause' }]);
+    await wait(400);
+    audio.apply([{ music: 'resume' }]);
+    return { whilePaused, offsets };
+  });
+  expect(heard.whilePaused).toBe(0);
+  expect(heard.offsets).toHaveLength(2);
+  expect(heard.offsets[0]).toBe(0);
+  expect(heard.offsets[1]).toBeGreaterThan(0.2);
+  expect(heard.offsets[1]).toBeLessThan(0.7);
+});
+
+test('a race song is dropped with its race, and asked for again if it failed', async ({ page }) => {
+  const url = '**/surf_shimmy.mp3';
+  const preload = () => page.evaluate(() => window.raceAudio.preloadSong('/assets/audio/music/surf_shimmy.mp3'));
+  await page.evaluate(async () => {
+    const { RaceAudio } = await import('/display/Audio.js');
+    const audio = window.raceAudio = new RaceAudio();
+    audio.resume();
+    while (!audio.ready) await new Promise(resolve => setTimeout(resolve, 20));
+  });
+
+  await page.route(url, () => {});   // never answered
+  const dropped = page.waitForEvent('requestfailed', r => r.url().includes('surf_shimmy'));
+  const asked = page.waitForRequest(url);
+  await preload();
+  await asked;
+  await page.evaluate(() => window.raceAudio.apply([{ music: 'stop' }]));
+  expect((await dropped).failure().errorText).toContain('ABORTED');
+
+  await page.unroute(url);
+  await page.route(url, route => route.abort(), { times: 1 });
+  await preload();
+  await page.waitForFunction(() => !window.raceAudio._song);
+  await page.evaluate(() => window.raceAudio.apply(
+    [{ music: 'start', song: { file: '/assets/audio/music/surf_shimmy.mp3' }, level: 0 }]));
+  await page.waitForFunction(() => window.raceAudio._music.src);
+});

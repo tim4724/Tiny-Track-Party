@@ -70,7 +70,7 @@ const song = (file, title, duration, lufs, gain, credit = MACLEOD) => ({
   // through shared/assetUrl.js): this string is CANONICAL DATA, mirrored
   // bit-for-bit in the C++ audio layer's table (tests/audio-abi.test.js pins
   // the two equal), and the wasm hands it back in the music-start descriptor.
-  // The device edge (Audio.js) resolves it to a real URL at .src time.
+  // The device edge (audio/song.js) resolves it to a real URL as it loads.
   file: `/assets/audio/music/${file}`,
   title,
   duration,

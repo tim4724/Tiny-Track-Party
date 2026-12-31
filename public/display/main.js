@@ -14,6 +14,7 @@ import { LobbyDemo } from './LobbyDemo.js';
 import { renderSeats, renderLobbyPick, renderCupShelf } from './lobbySeats.js';
 import { createWakeLock } from '../shared/wakeLock.js';
 import { lobbyMusic } from './audio/lobbyMusic.js';
+import { TRACK_MUSIC } from './audio/musicCatalogue.js';
 import { RaceAudio } from './Audio.js';
 // The native stack, stood up once in a fixed order (configure before read, world
 // before any render) — see boot.js.
@@ -499,7 +500,7 @@ function rotatePreview(dt) {
 //                (audio/decide.js) was the ORACLE audio-corpus.jsonl was
 //                recorded from, and is now retired — git history has it.
 //   audio        the DEVICE — the AudioContext, the cue palette, the song
-//                element. It performs the command stream and decides nothing.
+//                player. It performs the command stream and decides nothing.
 // Race events and countdown beats are decided inside the wasm as the sim fires
 // them, so there is no event() call anywhere below: whatever they decided rides
 // out on the next drain, ahead of that frame's own commands.
@@ -1239,6 +1240,7 @@ function createSession(e) {
   // goes through the session query API (tests/portable-purity.test.js allowlists
   // exactly this line).
   window.__engine = session.engine;
+  audio.preloadSong(TRACK_MUSIC[track.id]?.file);
 }
 
 // Chain into the cup's next race, straight from the intermission (RESULTS →

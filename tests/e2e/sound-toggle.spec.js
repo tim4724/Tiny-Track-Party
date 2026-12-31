@@ -4,7 +4,7 @@
 // soundOn. This is the only automated cover for the JS glue on both ends (the
 // display's set-sound verdict case, the settings card's Sound row): the C++
 // host gate itself is pinned in abi_check, the snapshot schema in wire-compat.
-const { test, expect, openDisplay, joinController } = require('./helpers');
+const { test, expect, openDisplay, joinController, recordSongs } = require('./helpers');
 
 test('the host\'s Sound row and the TV\'s mute button flip one state', async ({ page, browser }) => {
   const roomCode = await openDisplay(page);
@@ -58,17 +58,10 @@ test('with no pick, the lobby\'s music follows the picture to another cup', asyn
   const { TRACK_MUSIC } = await import('../../public/display/audio/musicCatalogue.js');
   const { CUPS } = await import('../../public/shared/tracks.js');
   const cupOf = (id) => CUPS.find(c => c.tracks.includes(id));
-  await page.addInitScript(() => {
-    const connect = AudioContext.prototype.createMediaElementSource;
-    window.songsPlayed = [];
-    AudioContext.prototype.createMediaElementSource = function (el) {
-      el.addEventListener('playing', () => window.songsPlayed.push(el.src));
-      return connect.call(this, el);
-    };
-  });
+  await recordSongs(page);
   const code = await openDisplay(page);
   const songCup = async () => {
-    const src = await page.evaluate(() => window.songsPlayed.at(-1) || '');
+    const src = await page.evaluate(() => window.songs.at(-1)?.src || '');
     const track = Object.keys(TRACK_MUSIC).find(id =>
       src.includes(TRACK_MUSIC[id].file.split('/').pop().replace('.mp3', '')));
     return track && cupOf(track).id;
@@ -105,31 +98,24 @@ test('with no pick, the lobby\'s music follows the picture to another cup', asyn
   await expect.poll(songCup, { timeout: 20000 }).toBe(left);
 });
 
-test('lobby streams another circuit and releases it at the start', async ({ page, browser }) => {
+test('the lobby plays another circuit and stops it at the start', async ({ page, browser }) => {
   const { startRace, waitForRacing, finishHumans, inResults } = require('./helpers');
-  await page.addInitScript(() => {
-    const connect = AudioContext.prototype.createMediaElementSource;
-    window.lobbyStreams = [];
-    AudioContext.prototype.createMediaElementSource = function (element) {
-      window.lobbyStreams.push(element);
-      return connect.call(this, element);
-    };
-  });
+  await recordSongs(page);
   const code = await openDisplay(page);
-  await expect.poll(() => page.evaluate(() => window.lobbyStreams.some(el =>
-    !el.paused && /arroz_con_pollo|spy_groove|beachfront_celebration/.test(el.src))), { timeout: 20000 }).toBe(true);
+  await expect.poll(() => page.evaluate(() => window.songs.some(s =>
+    s.playing && /arroz_con_pollo|spy_groove|beachfront_celebration/.test(s.src))), { timeout: 20000 }).toBe(true);
   const host = await joinController(browser, code, 'Host');
   await host.evaluate(() => {
     for (const cupId of ['backyard', 'canyon', 'beach', 'snow']) {
       window.__net.send('select_mode', { mode: 'cup', cupId });
     }
   });
-  await expect.poll(() => page.evaluate(() => window.lobbyStreams.some(el =>
-    !el.paused && /new_friendly|glitter_blast|cloud_dancer/.test(el.src))), { timeout: 20000 }).toBe(true);
+  await expect.poll(() => page.evaluate(() => window.songs.some(s =>
+    s.playing && /new_friendly|glitter_blast|cloud_dancer/.test(s.src))), { timeout: 20000 }).toBe(true);
   await startRace(host, []);
   await waitForRacing(page);
-  await expect.poll(() => page.evaluate(() => window.lobbyStreams.every(el =>
-    el.paused || el.src.includes('digital_lemonade')))).toBe(true);
+  await expect.poll(() => page.evaluate(() => window.songs.filter(s => s.playing)
+    .map(s => s.src.includes('digital_lemonade')))).toEqual([true]);
   await page.evaluate(() => {
     const audio = window.__audio;
     const perform = audio.apply.bind(audio);

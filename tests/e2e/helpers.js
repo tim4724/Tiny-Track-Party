@@ -236,4 +236,28 @@ function expectedTint(locator, color, percent) {
   }, `color-mix(in srgb, ${color} ${percent}%, white)`);
 }
 
-module.exports = { test, expect: base.expect, builtImage, openDisplay, joinController, startRace, waitForRacing, visible, recordSnapshots, midRaceSeated, finishHumans, inResults, expectedTint };
+// window.songs: every song started, in order, as {src, playing}.
+const recordSongs = (page) => page.addInitScript(() => {
+  window.songs = [];
+  const { arrayBuffer } = Response.prototype;
+  const { decodeAudioData } = BaseAudioContext.prototype;
+  const { start } = AudioBufferSourceNode.prototype;
+  const { stop } = AudioScheduledSourceNode.prototype;
+  Response.prototype.arrayBuffer = async function () {
+    return Object.assign(await arrayBuffer.call(this), { src: this.url });
+  };
+  BaseAudioContext.prototype.decodeAudioData = async function (data) {
+    const { src } = data;
+    return Object.assign(await decodeAudioData.call(this, data), { src });
+  };
+  AudioBufferSourceNode.prototype.start = function (...args) {
+    if (this.buffer?.src?.includes('/music/')) window.songs.push(this.song = { src: this.buffer.src, playing: true });
+    return start.apply(this, args);
+  };
+  AudioScheduledSourceNode.prototype.stop = function (...args) {
+    if (this.song) this.song.playing = false;
+    return stop.apply(this, args);
+  };
+});
+
+module.exports = { recordSongs, test, expect: base.expect, builtImage, openDisplay, joinController, startRace, waitForRacing, visible, recordSnapshots, midRaceSeated, finishHumans, inResults, expectedTint };
