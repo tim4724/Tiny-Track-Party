@@ -4,10 +4,10 @@
 // and committed under public/assets/trailer/, so the game's own server serves it.
 //
 //   npm run trailer        # render + cut → artwork/trailer/trailer.mp4
-//   npm run trailer:web    # → public/assets/trailer/trailer-v6.mp4, then commit it
+//   npm run trailer:web    # → public/assets/trailer/trailer-v7.mp4, then commit it
 //   npm run trailer:web -- <master.mp4>   # from another 4K film
 //
-// trailer-v6.mp4 was made from another film, the kart racer trailer, not from the cut
+// trailer-v7.mp4 was made from another film, the kart racer trailer, not from the cut
 // trailer.json describes; nothing in this tree rebuilds it. So bump OUT before a run
 // without <master.mp4>.
 //
@@ -28,7 +28,7 @@ const path = require('path');
 
 const ROOT = path.join(__dirname, '..', '..');
 const MASTER = path.resolve(process.argv[2] || path.join(ROOT, 'artwork', 'trailer', 'trailer.mp4'));
-const OUT = path.join(ROOT, 'public', 'assets', 'trailer', 'trailer-v6.mp4');
+const OUT = path.join(ROOT, 'public', 'assets', 'trailer', 'trailer-v7.mp4');
 
 if (!fs.existsSync(MASTER)) throw new Error(`no master at ${path.relative(ROOT, MASTER)}: run npm run trailer first`);
 fs.mkdirSync(path.dirname(OUT), { recursive: true });
