@@ -98,9 +98,11 @@ test('with no pick, the lobby\'s music follows the picture to another cup', asyn
   await expect.poll(songCup, { timeout: 20000 }).toBe(left);
 });
 
-test('the lobby plays another circuit and stops it at the start', async ({ page, browser }) => {
+test('the lobby plays another circuit, stops it at the start and has the next race\'s song ready', async ({ page, browser }) => {
   const { startRace, waitForRacing, finishHumans, inResults } = require('./helpers');
   await recordSongs(page);
+  const asked = [];
+  page.on('request', r => { if (r.url().includes('/music/')) asked.push(r.url().split('/').pop()); });
   const code = await openDisplay(page);
   await expect.poll(() => page.evaluate(() => window.songs.some(s =>
     s.playing && /arroz_con_pollo|spy_groove|beachfront_celebration/.test(s.src))), { timeout: 20000 }).toBe(true);
@@ -112,6 +114,7 @@ test('the lobby plays another circuit and stops it at the start', async ({ page,
   });
   await expect.poll(() => page.evaluate(() => window.songs.some(s =>
     s.playing && /new_friendly|glitter_blast|cloud_dancer/.test(s.src))), { timeout: 20000 }).toBe(true);
+  await expect.poll(() => asked).toContain('digital_lemonade.mp3');
   await startRace(host, []);
   await waitForRacing(page);
   await expect.poll(() => page.evaluate(() => window.songs.filter(s => s.playing)
@@ -125,7 +128,10 @@ test('the lobby plays another circuit and stops it at the start', async ({ page,
       perform(commands);
     };
   });
+  expect(asked.filter(f => f === 'digital_lemonade.mp3')).toHaveLength(1);
+  asked.length = 0;
   await finishHumans(page);
   await inResults(page);
+  await expect.poll(() => asked).toEqual(['new_friendly.mp3']);
   expect(await page.evaluate(() => window.resultsSounds)).toBe(1);
 });

@@ -527,6 +527,7 @@ function syncLobbyMusic() {
   lobbyPlayer ??= lobbyMusic(audio.ctx, audio.master);
   const id = net.pick?.trackId || previewTrackId;
   lobbyPlayer.select(lobbyCups.find(c => c.tracks.includes(id)), id);
+  audio.fetchSong(TRACK_MUSIC[net.pick?.trackId]?.file);
 }
 document.addEventListener('visibilitychange', syncLobbyMusic);
 
@@ -1065,6 +1066,7 @@ const RACE_PERFORMERS = {
   'arm-intermission': (e) => {
     seriesDeadline = e.deadline;
     seriesTimer = setTimeout(advanceSeriesRace, e.ms);
+    audio.fetchSong(TRACK_MUSIC[flow.seriesState(net.flow.handle)?.nextTrack]?.file);
   },
   'clear-intermission': () => clearSeriesTimers(),
   // endParty's teardown — closeRoom bails every phone terminally while the

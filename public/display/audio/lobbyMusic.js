@@ -1,8 +1,10 @@
 import { MUSIC_LEVEL, TRACK_MUSIC } from './musicCatalogue.js';
-import { loadSong } from './song.js';
+import { Song } from './song.js';
 
 const SETTLE_MS = 1000;
 const FADE_SECONDS = 2;
+// The next song fades in over the last one's end, which is mostly silence.
+const TAIL_SECONDS = 5;
 
 function fade(level, rising) {
   return Float32Array.from({ length: 65 }, (_, i) =>
@@ -11,11 +13,8 @@ function fade(level, rising) {
 
 function release(voice) {
   if (!voice) return;
-  voice.loading.abort();
-  if (voice.src) {
-    voice.src.onended = null;
-    voice.src.stop();
-  }
+  clearTimeout(voice.endTimer);
+  voice.player.stop();
   voice.gain.disconnect();
 }
 
@@ -57,16 +56,14 @@ export function lobbyMusic(ctx, master, report = () => {}) {
     }
     const gain = ctx.createGain();
     gain.gain.value = 0;
-    const voice = { cup, gain, song, src: null, ended: false, loading: new AbortController(), level: MUSIC_LEVEL * song.gain * 10 ** (-10 / 20) };
+    const voice = { cup, gain, song, player: new Song(ctx, song.file), ended: false, level: MUSIC_LEVEL * song.gain * 10 ** (-10 / 20) };
     pending = voice;
+    gain.connect(bus);
     report('Loading ' + cup.name + '…');
     try {
-      const buffer = await loadSong(ctx, song.file, voice.loading.signal);
+      await voice.player.decode();
       if (pending !== voice) return;
-      voice.src = ctx.createBufferSource();
-      voice.src.buffer = buffer;
-      voice.src.connect(gain).connect(bus);
-      voice.src.start();
+      voice.player.play(gain, false);
     } catch {
       if (pending !== voice) return;
       pending = null;
@@ -80,12 +77,18 @@ export function lobbyMusic(ctx, master, report = () => {}) {
     const t = ctx.currentTime;
     outgoing = current;
     current = voice;
-    voice.src.onended = () => {
+    voice.endTimer = setTimeout(() => {
       voice.ended = true;
-      if (current !== voice) return;
       failed.clear();
       schedule();
-    };
+    }, (song.duration - TAIL_SECONDS) * 1000);
+    // There is no more of it than its head: on to another song.
+    voice.player.decoded.catch(() => {
+      if (current !== voice) return;
+      voice.ended = true;
+      failed.add(track);
+      schedule();
+    });
     // Wall time advances while Web Audio is suspended. Schedule both curves
     // on the audio clock, after any previous fade-in on the outgoing gain.
     const start = Math.max(t, outgoing?.fadeEnd ?? t);

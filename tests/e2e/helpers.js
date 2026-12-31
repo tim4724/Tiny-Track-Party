@@ -236,28 +236,36 @@ function expectedTint(locator, color, percent) {
   }, `color-mix(in srgb, ${color} ${percent}%, white)`);
 }
 
-// window.songs: every song started, in order, as {src, playing}.
-const recordSongs = (page) => page.addInitScript(() => {
+// window.songs: every song started, in order, as {src, playing}. A song is known
+// by its bytes, since it may play its head before the whole has loaded.
+const MUSIC_DIR = path.join(__dirname, '../../public/assets/audio/music');
+const recordSongs = (page) => page.addInitScript((files) => {
   window.songs = [];
-  const { arrayBuffer } = Response.prototype;
+  const keyOf = (data) => String(new Uint8Array(data, 8192, 32));
   const { decodeAudioData } = BaseAudioContext.prototype;
   const { start } = AudioBufferSourceNode.prototype;
   const { stop } = AudioScheduledSourceNode.prototype;
-  Response.prototype.arrayBuffer = async function () {
-    return Object.assign(await arrayBuffer.call(this), { src: this.url });
-  };
   BaseAudioContext.prototype.decodeAudioData = async function (data) {
-    const { src } = data;
+    const src = data.byteLength > 65536 ? files[keyOf(data)] : null;
     return Object.assign(await decodeAudioData.call(this, data), { src });
   };
   AudioBufferSourceNode.prototype.start = function (...args) {
-    if (this.buffer?.src?.includes('/music/')) window.songs.push(this.song = { src: this.buffer.src, playing: true });
+    const src = this.buffer?.src;
+    if (src) {
+      // The whole taking over from the head stops the head first.
+      const last = window.songs.findLast(s => s.src === src);
+      const goesOn = last && !last.playing && args[1] > 0;
+      if (goesOn) last.playing = true;
+      else window.songs.push({ src, playing: true });
+      this.song = goesOn ? last : window.songs.at(-1);
+    }
     return start.apply(this, args);
   };
   AudioScheduledSourceNode.prototype.stop = function (...args) {
     if (this.song) this.song.playing = false;
     return stop.apply(this, args);
   };
-});
+}, Object.fromEntries(fs.readdirSync(MUSIC_DIR).filter(f => f.endsWith('.mp3')).map(f =>
+  [String(new Uint8Array(fs.readFileSync(path.join(MUSIC_DIR, f)).subarray(8192, 8224))), f])));
 
 module.exports = { recordSongs, test, expect: base.expect, builtImage, openDisplay, joinController, startRace, waitForRacing, visible, recordSnapshots, midRaceSeated, finishHumans, inResults, expectedTint };

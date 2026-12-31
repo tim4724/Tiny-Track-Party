@@ -14,8 +14,7 @@
 // audio/musicCatalogue.js, which this file does not read either (see below).
 //
 // What is left here is exactly what names a platform API: the AudioContext, the
-// master bus + limiter, the variant picks, the source node playing the
-// song. That split is what let the rules move at all
+// master bus + limiter, the variant picks, the race's song. That split is what let the rules move at all
 // (docs/native-port/shared-cpp-plan.md P7, which keeps the DSP baked and the
 // device per-platform).
 //
@@ -28,7 +27,7 @@
 // Browsers require a user gesture before audio runs; call resume() from
 // pointerdown/keydown. Every play method no-ops safely while locked.
 import { resolveVariant, loadSampleBuffers } from './audio/cues.js';
-import { loadSong } from './audio/song.js';
+import { Song } from './audio/song.js';
 import { createMasterBus, storedVolume, storedMuted, saveMuted } from './audio/bus.js';
 import { storedPicks } from './audio/picks.js';
 
@@ -63,8 +62,9 @@ export class RaceAudio {
     // one to audition a bed's level against a race (its rain knob); what it
     // finds is then authored in C++ (audio.h), where the level is decided.
     this.cueTrim = new Map();
-    this._music = null;       // the race song: {gain, loading, buffer, at, src, startedAt, paused}
-    this._song = null;        // {file, buffer: Promise, loading}, the race song loaded ahead of its start
+    this._music = null;       // the race's Song, from GO on
+    this._musicGain = null;
+    this._nextSong = null;    // the NEXT race's Song
     this._muted = storedMuted(); // the display's mute switch, persisted in bus.js
     // ?offlineaudio=<seconds> — the trailer render's seam (scripts/trailer/render.js):
     // the same graph on an OfflineAudioContext of that length, which the driver
@@ -252,8 +252,8 @@ export class RaceAudio {
 
   // ---- background music ----
   // Ambient, not a cue: the race song plays globally for the whole race, into the
-  // master so the limiter and the volume slider apply (audio/song.js: why it is a
-  // decoded buffer).
+  // master so the limiter and the volume slider apply (audio/song.js: why it is
+  // no <audio> element).
   //
   // WHICH song and at WHAT level is decided in native/libttp-runtime/ttp/audio.cc
   // (the track's own song, per-song LUFS trim) and arrives as a
@@ -262,64 +262,44 @@ export class RaceAudio {
   // Not offline: the trailer lays its own bed (scripts/trailer/cut.js).
   _startMusic(song, level) {
     if (!this.ready || this.offline) return;
-    this.preloadSong(song.file);
-    const { buffer, loading } = this._song;
-    this._song = null;   // this race's from here on, so stopMusic leaves it alone
+    this.fetchSong(song.file);
+    const music = this._nextSong;
+    this._nextSong = null;
     this.stopMusic();
-    const gain = this.ctx.createGain();
-    gain.gain.value = level;
-    gain.connect(this.master);
-    const music = this._music = { gain, loading, buffer: null, at: 0, src: null, startedAt: 0, paused: false };
-    buffer.then((decoded) => {
-      if (!decoded || this._music !== music) return;
-      music.buffer = decoded;
-      if (!music.paused) this._playMusic();
-    });
+    this._musicGain = this.ctx.createGain();
+    this._musicGain.gain.value = level;
+    this._musicGain.connect(this.master);
+    this._music = music;
+    music.play(this._musicGain, true);
   }
-  // Called as the race is set up, so the download and the decode are over by GO.
-  // One that fails is asked for again at GO, and failing there is a silent race.
+  // The next race's song, one at a time: downloaded as soon as its track is known,
+  // decoded (tens of MB) only as the race is set up, so both are over by GO. One
+  // that fails is asked for again at the next step, and failing at GO is a silent
+  // race.
+  fetchSong(file) {
+    if (!file || !this.ready || this.offline || this._nextSong?.file === file) return;
+    this._nextSong?.stop();
+    const song = this._nextSong = new Song(this.ctx, file);
+    this._forgetIfFailed(song, song.downloaded);
+  }
   preloadSong(file) {
-    if (!file || !this.ready || this.offline || this._song?.file === file) return;
-    this._song?.loading.abort();
-    const loading = new AbortController();
-    const song = this._song = { file, loading };
-    song.buffer = loadSong(this.ctx, file, loading.signal).catch(() => {
-      if (this._song === song) this._song = null;
-      return null;
-    });
+    this.fetchSong(file);
+    const song = this._nextSong;
+    if (!song || song.file !== file) return;
+    song.decode();
+    this._forgetIfFailed(song, song.decoded);
   }
-  // A source node starts once, so a resume is a new one from where the last stopped.
-  _playMusic() {
-    const m = this._music;
-    m.src = this.ctx.createBufferSource();
-    m.src.buffer = m.buffer;
-    m.src.loop = true;
-    m.src.connect(m.gain);
-    m.src.start(0, m.at);
-    m.startedAt = this.ctx.currentTime - m.at;
+  _forgetIfFailed(song, step) {
+    step.catch(() => { if (this._nextSong === song) this._nextSong = null; });
   }
-  pauseMusic() {
-    const m = this._music;
-    if (!m || m.paused) return;
-    m.paused = true;
-    if (!m.src) return;
-    m.src.stop();
-    m.src = null;
-    m.at = (this.ctx.currentTime - m.startedAt) % m.buffer.duration;
-  }
-  resumeMusic() {
-    const m = this._music;
-    if (!m || !m.paused || !this.ready) return;
-    m.paused = false;
-    if (m.buffer) this._playMusic();
-  }
+  pauseMusic() { this._music?.pause(); }
+  resumeMusic() { if (this.ready) this._music?.resume(); }
   stopMusic() {
-    this._song?.loading.abort();
-    this._song = null;   // tens of MB: held for one race
+    this._nextSong?.stop();
+    this._nextSong = null;
     if (!this._music) return;
-    this._music.loading.abort();
-    this._music.src?.stop();
-    this._music.gain.disconnect();
+    this._music.stop();
     this._music = null;
+    this._musicGain.disconnect();
   }
 }
