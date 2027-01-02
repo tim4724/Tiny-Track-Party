@@ -83,8 +83,10 @@ npm run bake:shelf                    # The Apple TV shelf art: nine carousel fr
 npm run shots:web                     # Freeze the reference column of /gallery-shots.html
 npm run shots:tvos / shots:tvos-sim   # Photograph the Apple TV (device or sim), one shot per scenario
 npm run shots:androidtv[-emu]         # …and the Android TV box, or the AVD. The `store` cards
-                                      # ARE the store listings: that page zips each TV's set.
-                                      # Re-shot only with --store; --out <dir> is a proof
+                                      # are re-shot only with --store; --out <dir> is a proof
+node scripts/store-cards.mjs [--lang de,fr] [--only id] [--4k]   # The pictures of BOTH stores in every
+                                      # language, from the browser: that page's Store pictures,
+                                      # or with --4k the set the stores are sent (store/output/)
 node scripts/diff-chrome.mjs --web <dir> --tv <dir>   # a TV's chrome against the web's, box by
                                       # box, over two --out folders
 node scripts/film-ui.mjs / film-tv.mjs    # a film of the web display / a TV app, for the

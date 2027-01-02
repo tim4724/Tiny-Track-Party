@@ -3,12 +3,9 @@
 //
 // Never claim that phones install nothing (there is an optional controller app), and
 // name the buttons and the Playroom Cup as the game does (public/shared/locales/).
-// The pictures are the gallery's store cards, one folder per language (Apple's
-// Chinese is zh-Hans), from `shots:tvos-sim` and `shots:androidtv-emu` with
-//   --store --only race-canyon,store-lobby,race-beach,rocket,race-snow,monster,race-playroom,race-backyard
-//   --lang de --out store/output/{appstore,play}/de
-// The captioned boards (scripts/lib/store-board.mjs) are English and the gallery's alone:
-// --out takes the bare picture.
+// Both stores show the same pictures, the gallery's store cards: scripts/store-cards.mjs takes
+// them in every language, with `captions` on the captioned ones, in the order of the cards
+// (the English ones are the cards' own titles).
 
 export const APP_STORE = 'Apple TV';
 export const PLAY = 'Android TV';
@@ -38,6 +35,7 @@ export const LISTING = {
   },
   de: {
     asc: 'de-DE', play: 'de-DE',
+    captions: ['Dein Handy ist der Controller', 'Code scannen und mitspielen', '1 bis 4 Spieler'],
     subtitle: 'Autorennen für 1–4 Spieler',
     short: 'Spielzeugauto-Rennen für 1 bis 4 Spieler. Dein Handy ist der Controller.',
     promo: 'Ein Fernseher, bis zu 4 Spieler, jedes Handy ein Controller. Code scannen, Auto wählen, losfahren. Weich den Bananen aus, zünd eine Rakete und hol dir den Cup.',
@@ -57,6 +55,7 @@ export const LISTING = {
   },
   fr: {
     asc: 'fr-FR', play: 'fr-FR',
+    captions: ['Ton téléphone, ta manette', 'Scanne le code pour jouer', '1 à 4 joueurs'],
     subtitle: 'Course auto, 1 à 4 joueurs',
     short: 'Courses de petites voitures pour 1 à 4 joueurs. Ton téléphone, ta manette.',
     promo: 'Une télé, jusqu’à 4 joueurs, et chaque téléphone devient une manette. Scanne le code, choisis ta voiture et fonce. Évite les bananes, tire une fusée et gagne la coupe.',
@@ -76,6 +75,7 @@ export const LISTING = {
   },
   es: {
     asc: 'es-ES', play: 'es-ES',
+    captions: ['Tu teléfono es el mando', 'Escanea el código para unirte', 'De 1 a 4 jugadores'],
     subtitle: 'Carreras, 1 a 4 jugadores',
     short: 'Carreras de coches de juguete para 1 a 4 jugadores. Tu teléfono es el mando.',
     promo: 'Una tele, hasta 4 jugadores y cada teléfono es un mando. Escanea el código, elige tu coche y a correr. Esquiva los plátanos, lanza un cohete y gana la copa.',
@@ -95,6 +95,7 @@ export const LISTING = {
   },
   it: {
     asc: 'it', play: 'it-IT',
+    captions: ['Il tuo telefono è il controller', 'Scansiona il codice per giocare', 'Da 1 a 4 giocatori'],
     subtitle: 'Gare d’auto, 1–4 giocatori',
     short: 'Gare di macchinine per 1-4 giocatori. Il tuo telefono è il controller.',
     promo: 'Una TV, fino a 4 giocatori e ogni telefono è un controller. Scansiona il codice, scegli l’auto e corri. Schiva le banane, lancia un razzo e vinci la coppa.',
@@ -114,6 +115,7 @@ export const LISTING = {
   },
   pt: {
     asc: 'pt-BR', play: 'pt-BR',
+    captions: ['Seu celular é o controle', 'Escaneie o código para entrar', 'De 1 a 4 jogadores'],
     subtitle: 'Corrida para 1–4 jogadores',
     short: 'Corrida de carrinhos para 1 a 4 jogadores. Seu celular é o controle.',
     promo: 'Uma TV, até 4 jogadores e cada celular vira controle. Escaneie o código, escolha seu carro e corra. Desvie das bananas, dispare um foguete e ganhe a copa.',
@@ -133,6 +135,7 @@ export const LISTING = {
   },
   tr: {
     asc: 'tr', play: 'tr-TR',
+    captions: ['Kumanda senin telefonun', 'Katılmak için kodu tara', '1-4 oyuncu'],
     subtitle: '1–4 kişilik araba yarışı',
     short: '1-4 kişilik oyuncak araba yarışı. Kumanda senin telefonun.',
     promo: 'Tek TV, en fazla 4 oyuncu, her telefon bir kumanda. Kodu tara, arabanı seç ve yarış. Muzlardan kaç, roketi ateşle, kupayı kazan.',
@@ -152,6 +155,7 @@ export const LISTING = {
   },
   ru: {
     asc: 'ru', play: 'ru-RU',
+    captions: ['Телефон вместо геймпада', 'Сканируй код и играй', 'От 1 до 4 игроков'],
     subtitle: 'Гонки для 1–4 игроков',
     short: 'Гонки на игрушечных машинках для 1–4 игроков. Телефон вместо геймпада.',
     promo: 'Один телевизор, до 4 игроков, и каждый телефон становится геймпадом. Сканируй код, выбирай машину и гоняй. Объезжай бананы, запускай ракету и бери кубок.',
@@ -171,6 +175,7 @@ export const LISTING = {
   },
   zh: {
     asc: 'zh-Hans', play: 'zh-CN',
+    captions: ['手机就是手柄', '扫码加入', '1–4 人同玩'],
     subtitle: '1–4 人同屏玩具赛车',
     short: '1–4 人玩具赛车，手机就是手柄。',
     promo: '一台电视，最多 4 位玩家，人人用手机当手柄。扫码、选车，马上开跑！躲开香蕉，发射火箭，赢下奖杯。',
@@ -190,6 +195,7 @@ export const LISTING = {
   },
   ja: {
     asc: 'ja', play: 'ja-JP',
+    captions: ['スマホがコントローラー', 'コードをスキャンして参加', '1〜4人で遊べる'],
     subtitle: '1〜4人で遊べるミニカーレース',
     short: '1〜4人で遊べるミニカーレース。スマホがコントローラーになる。',
     promo: 'テレビ1台、最大4人、スマホがコントローラー。コードをスキャンしてクルマを選んだら、さっそくレース。バナナをよけて、ロケットを撃って、カップを勝ち取ろう。',
@@ -209,6 +215,7 @@ export const LISTING = {
   },
   ko: {
     asc: 'ko', play: 'ko-KR',
+    captions: ['휴대폰이 컨트롤러', '코드를 스캔해서 참가', '1~4명이 함께'],
     subtitle: '1~4명이 즐기는 장난감 자동차 경주',
     short: '1~4명이 함께하는 장난감 자동차 레이스. 휴대폰이 컨트롤러예요.',
     promo: 'TV 한 대, 최대 4명, 휴대폰이 곧 컨트롤러예요. 코드를 스캔하고 차를 고르면 바로 출발! 바나나를 피하고, 로켓을 쏘고, 컵을 차지하세요.',

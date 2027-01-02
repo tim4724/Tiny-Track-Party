@@ -12,9 +12,9 @@
 // hand-maintained lists of "what screens exist" is how a gallery ends up silently
 // missing a screen somebody added six months ago.
 //
-// THE STORE LISTING IS A SET OF THESE CARDS (`store` in the table), so the
-// page offers each TV's set as a zip in listing order, ready for the App Store
-// and Play consoles. There is no other copy of the store pictures.
+// THE STORE PICTURES ARE A SECTION OF THEIR OWN: the `store` cards of the table in
+// every language, one set for both stores (scripts/store-cards.mjs), zipped in
+// listing order. The comparison above them shows the same cards per platform.
 //
 // THE STALENESS CHIP IS NOT DECORATION. A gallery of silently out-of-date
 // screenshots is worse than no gallery: it reads as evidence while being a
@@ -23,11 +23,12 @@
 
 import * as Gallery from '/gallery-common.js';
 import {
-  CAPTURED_SCENARIOS, GALLERY_SCREENS, SHOT_PLATFORMS, STORE_SCENARIOS, entryAt, screenCards
+  CAPTURED_SCENARIOS, GALLERY_SCREENS, SHOT_PLATFORMS, STORE_SCENARIOS, STORE_SHOT, entryAt, screenCards
 } from '/shared/galleryScenarios.js';
 import { zipStored } from '/gallery-zip.js';
 
 const SHOTS_BASE = '/assets/shots';
+const STORE_SECTION = 'Store pictures';
 
 // Human names for the ids in SHOT_PLATFORMS. Every read falls back to the raw id,
 // so a platform missing from here renders as "androidtv" rather than breaking —
@@ -350,7 +351,8 @@ const grid = Gallery.cardGrid(document.getElementById('rails'));
 const filter = () => grid.filter(state.shotSection);
 
 function render() {
-  grid.show(Gallery.screenSections(screens, state.shotEvery, shotCard));
+  grid.show([...Gallery.screenSections(screens, state.shotEvery, shotCard),
+    { title: STORE_SECTION, cards: [storeCard()] }]);
   filter();
 
   // Counted for EVERY column, because any one can be a TV. Said only when
@@ -377,7 +379,7 @@ function fillToolbar() {
   });
   platforms.paint(state.shotPlatforms);
   document.getElementById('toolbar').append(
-    Gallery.sectionRow(state, 'shotSection', [...new Set(screens.map((s) => s.section))], filter),
+    Gallery.sectionRow(state, 'shotSection', [...new Set(screens.map((s) => s.section)), STORE_SECTION], filter),
     platforms,
     Gallery.bindRow(state, 'shotMode', 'Compare',
       [['split', 'Side by side'], ['swipe', 'Swipe'], ['diff', 'Difference']], render),
@@ -385,40 +387,46 @@ function fillToolbar() {
   );
 }
 
-/** The TVs' store sets, one button each: the files zipped in listing order. */
-function fillStoreButtons() {
-  const host = document.getElementById('store-zips');
-  host.textContent = '';
-  for (const platform of SHOT_PLATFORMS.filter((p) => p !== 'web')) {
-    const shots = STORE_SCENARIOS.map((s) => [s, shotFor(s.id, platform)]).filter(([, shot]) => shot);
-    const label = PLATFORM_LABEL[platform] || platform;
-    const count = shots.length === STORE_SCENARIOS.length
-      ? `${shots.length}` : `${shots.length} of ${STORE_SCENARIOS.length}`;
-    const btn = el('button', 'ctrl', `${label} store shots (${count}) .zip`);
-    btn.disabled = shots.length === 0;
-    btn.title = `The ${label} store listing, numbered in store order`;
-    btn.addEventListener('click', async () => {
-      btn.disabled = true;
-      try {
-        const files = [];
-        for (const [scenario, shot] of shots) {
-          const res = await fetch(`${SHOTS_BASE}/${shot.file}`);
-          if (!res.ok) throw new Error(`${shot.file}: HTTP ${res.status}`);
-          const ext = shot.file.split('.').pop();
-          files.push({ name: `${scenario.store}-${scenario.id}.${ext}`,
+/** The listing's pictures in the chosen language, in store order, and the set as a zip. */
+function storeCard() {
+  const card = el('article', 'card');
+  const controls = el('div', 'group');
+  const shots = el('div', 'store-set');
+  const zip = el('button', 'ctrl', 'Download .zip');
+  const files = () => STORE_SCENARIOS.map((s) => [s, `${SHOTS_BASE}/store/${state.lang}/${s.id}.${STORE_SHOT.ext}`]);
+  const draw = () => shots.replaceChildren(...files().map(([scenario, src]) => {
+    const link = el('a', 'shot-frame');
+    link.href = src;
+    const img = el('img');
+    img.src = src;
+    img.alt = `${scenario.store}. ${scenario.variant}`;
+    img.loading = 'lazy';
+    link.append(img);
+    return link;
+  }));
+  zip.addEventListener('click', async () => {
+    zip.disabled = true;
+    try {
+      const entries = [];
+      for (const [scenario, src] of files()) {
+        const res = await fetch(src);
+        if (!res.ok) throw new Error(`${src}: HTTP ${res.status}`);
+        entries.push({ name: `${scenario.store}-${scenario.id}.${STORE_SHOT.ext}`,
                        data: new Uint8Array(await res.arrayBuffer()) });
-        }
-        const a = el('a');
-        a.href = URL.createObjectURL(zipStored(files));
-        a.download = `tinytrack-${platform}-store-screenshots.zip`;
-        a.click();
-        setTimeout(() => URL.revokeObjectURL(a.href), 10_000);
-      } finally {
-        btn.disabled = false;
       }
-    });
-    host.appendChild(btn);
-  }
+      const a = el('a');
+      a.href = URL.createObjectURL(zipStored(entries));
+      a.download = `tinytrack-store-${state.lang}.zip`;
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(a.href), 10_000);
+    } finally {
+      zip.disabled = false;
+    }
+  });
+  controls.append(Gallery.bindLanguage(state, draw), zip);
+  card.append(controls, shots);
+  draw();
+  return card;
 }
 
 async function main() {
@@ -433,7 +441,6 @@ async function main() {
   // staleness chip rather than a broken page.
   servedSha = document.querySelector('meta[name="ttp-git-sha"]')?.content || null;
   fillTours();
-  fillStoreButtons();
   render();
 }
 

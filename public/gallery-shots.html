@@ -105,8 +105,8 @@
   /* A card is a whole row: its pictures stand beside each other. */
   .scenario-strip { grid-template-columns: minmax(0, 1fr); }
   .card-foot { display: flex; flex-wrap: wrap; gap: 4px 24px; margin-top: 8px; }
-  .shots-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px;
-                margin-bottom: 18px; font-size: 13px; color: var(--muted); }
+  .store-set { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 420px), 1fr)); gap: 8px; margin-top: 8px; }
+  #legend { margin-bottom: 18px; font-size: 13px; color: var(--muted); }
 </style>
 </head>
 <body>
@@ -130,10 +130,7 @@
     <div id="tour-chapters" role="group" aria-label="Play all tours from a timestamp"></div>
   </section>
   <section class="rail">
-    <div class="shots-head">
-      <p id="legend"></p>
-      <div class="group" id="store-zips"></div>
-    </div>
+    <p id="legend"></p>
     <div id="rails"></div>
   </section>
 </main>

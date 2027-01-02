@@ -154,9 +154,9 @@ export const GALLERY_SCENARIOS = [
   },
   // THE STORE LISTING. `store: n` puts a card at position n of the App Store and
   // Play screenshot set: its shots are captured as STORE_SHOT (JPEG, the size
-  // both stores take) instead of the gallery's WebP, and the screens gallery
-  // zips them per platform. So the listing IS these gallery cards, and there is
-  // no second set of store pictures to fall out of step with them.
+  // both stores take) instead of the gallery's WebP. What the stores are sent is
+  // the same cards taken in every language by scripts/store-cards.mjs, which the
+  // screens gallery shows and zips in its Store pictures section.
   //
   // The first three explain the game: the phone drives, the QR code joins, up to
   // four play. The rest are bare gameplay, one player's whole screen and four's

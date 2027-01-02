@@ -240,7 +240,7 @@ test('no screen capture is unreferenced by the manifest', async () => {
   }
   const onDisk = [];
   for (const entry of readdirSync(SHOTS, { withFileTypes: true })) {
-    if (!entry.isDirectory()) continue;
+    if (!entry.isDirectory() || entry.name === 'store') continue;   // the store set's own test
     // A directory for a platform id that no longer exists (the old per-leg
     // `tvos-sim/`) is dead weight the per-platform walk would never look in.
     assert.ok(SHOT_PLATFORMS.includes(entry.name), `${entry.name}/ is not a shot platform`);
@@ -295,6 +295,20 @@ test('a store card is shot as STORE_SHOT and every other card as WebP', async ()
     const got = jpegSize(readFileSync(path.join(SHOTS, shot.file)));
     assert.deepEqual(got, { w: STORE_SHOT.w, h: STORE_SHOT.h }, `${shot.file}: ${got.w}x${got.h}`);
     assert.deepEqual({ w: shot.w, h: shot.h }, got, `${shot.file}: the manifest's size is not the file's`);
+  }
+});
+
+test('the store pictures are complete in every language', async () => {
+  const { STORE_SCENARIOS, STORE_SHOT } = await ctx();
+  const { LOCALES } = await import('../public/shared/i18n.js');
+  const dir = path.join(SHOTS, 'store');
+  assert.deepEqual(readdirSync(dir).sort(), Object.keys(LOCALES).sort());
+  for (const lang of Object.keys(LOCALES)) {
+    const files = readdirSync(path.join(dir, lang));
+    assert.deepEqual(files.sort(), STORE_SCENARIOS.map((s) => `${s.id}.${STORE_SHOT.ext}`).sort(), lang);
+    for (const f of files) {
+      assert.deepEqual(jpegSize(readFileSync(path.join(dir, lang, f))), { w: STORE_SHOT.w, h: STORE_SHOT.h }, `${lang}/${f}`);
+    }
   }
 });
 

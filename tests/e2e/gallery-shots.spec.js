@@ -18,6 +18,17 @@ test('a failed tour does not rewind the other recordings on resume', async ({ pa
     vs.every(v => !v.paused && v.currentTime > at), resume)).toBe(true);
 });
 
+test('the store pictures switch language', async ({ page }) => {
+  await page.goto('/gallery-shots.html');
+  await page.getByRole('button', { name: 'Store pictures' }).click();
+  const first = page.locator('.store-set img').first();
+  await expect(page.locator('.store-set img')).toHaveCount(8);
+  await expect(first).toHaveAttribute('src', /store\/en\//);
+  await page.getByLabel('Language').selectOption('ja');
+  await expect(first).toHaveAttribute('src', /store\/ja\//);
+  await expect.poll(() => first.evaluate((img) => img.naturalWidth)).toBe(1920);
+});
+
 test('the race tours share speed and timestamp controls and show individual playback times', async ({ page }) => {
   await page.goto('/gallery-shots.html');
   const videos = page.locator('#tours video');

@@ -24,8 +24,8 @@ export const OVERLAY_CSS = `
   .store-phone iframe { display: block; width: ${PHONE.w}px; height: ${PHONE.h}px; border: 0; border-radius: 58px; }
   .store-title { position: absolute; margin: 0; text-align: center; font: 900 92px/1.1 Nunito, sans-serif; }`;
 
-export const phoneMarkup = (color) => `<div class="store-phone">
-  <iframe src="/controller/index.html?scenario=countdown&color=${color}&lang=en"></iframe></div>`;
+export const phoneMarkup = (color, lang = 'en') => `<div class="store-phone">
+  <iframe src="/controller/index.html?scenario=countdown&color=${color}&lang=${lang}"></iframe></div>`;
 
 /** In the page: the phone's controller is up, its latency readout (a dev aid) out of the picture. */
 export async function phoneReady(page) {
@@ -43,14 +43,14 @@ export const steerPhone = ({ bar, lean, scale, degrees }) => {
 };
 export const steerArgs = (bar, scale, lean = bar) => ({ bar, lean, scale, degrees: LEAN });
 
-/** Mount one captured PNG on its card's board; returns a PNG of STORE_SHOT's size. */
-export async function mountBoard({ title, phone }, png) {
+/** Mount one captured PNG on its card's board; returns a PNG of `scale` times STORE_SHOT's size. `title` is in `lang`, and so is the phone. */
+export async function mountBoard({ title, phone }, png, lang = 'en', scale = 1) {
   const app = await serveApp();
   const chrome = await launchBrowser();
   try {
-    const page = await chrome.page({ viewport: { width: STORE_SHOT.w, height: STORE_SHOT.h }, bypassCSP: true });
+    const page = await chrome.page({ viewport: { width: STORE_SHOT.w, height: STORE_SHOT.h }, deviceScaleFactor: scale, bypassCSP: true });
     await page.goto(`http://127.0.0.1:${app.port}/gallery.html`);
-    await page.setContent(`<!doctype html><link rel="stylesheet" href="/shared/theme.css"><style>
+    await page.setContent(`<!doctype html><html lang="${lang}"><link rel="stylesheet" href="/shared/theme.css"><style>
       body { margin: 0; overflow: hidden; background: var(--sky); }
       .store-tv { position: absolute; left: 250px; top: 184px; box-sizing: border-box; width: 1420px; padding: 14px;
         border-radius: 26px; background: #10141f; box-shadow: 0 24px 60px #12254840; }
@@ -59,7 +59,7 @@ export async function mountBoard({ title, phone }, png) {
       .store-title { inset: 42px 0 auto; color: var(--ink); }
       .store-phone { left: 92px; bottom: 62px; transform-origin: 0 100%; }
     </style><body class="pit-pass"><h1 class="store-title"></h1>
-    <div class="store-tv"><img src="data:image/png;base64,${png.toString('base64')}"></div>${phone ? phoneMarkup(phone.color) : ''}`);
+    <div class="store-tv"><img src="data:image/png;base64,${png.toString('base64')}"></div>${phone ? phoneMarkup(phone.color, lang) : ''}`);
     await page.evaluate((text) => { document.querySelector('.store-title').textContent = text; }, title);
     if (phone) {
       await phoneReady(page);
