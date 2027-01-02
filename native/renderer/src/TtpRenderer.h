@@ -1726,6 +1726,7 @@ private:
     float mBoxGlowPulse = -1; // last pulse written; -1 = force the first write
     Mesh mStructures;             // pillars / poles / loop shafts (matte concrete)
     float mTime = 0; // idle-animation clock (accumulated FrameInput.dt)
+    float mRaceTime = 0; // rocket smoke's clock (accumulated FrameInput.raceDt)
 
     // Translucent bits (vblend material, vertex alpha): baked ground shadows,
     // the water glaze, tree canopies.

@@ -704,7 +704,8 @@ void testHeldChaseCam(const GameTrack& track) {
 // ---------------------------------------------------------------------------
 // 4b'. A screenshot's held race keeps the camera a driven car had: the rig moves
 //      for the race time stepped (rigDt), so none once held. On frame time it
-//      closes up on the stopped car, which is the control arm.
+//      closes up on the stopped car, which is the control arm. The frame carries
+//      the same time (raceDt), which is what an explosion burns by.
 // ---------------------------------------------------------------------------
 void testShotHoldChaseCam(const GameTrack& track) {
   const auto gap = [&](float heldRigDt, float* driven) {
@@ -731,6 +732,7 @@ void testShotHoldChaseCam(const GameTrack& track) {
       d.rigDt = heldRigDt;
       h = rt::buildFrame(d, &game, DT, caseAspect(d));
     }
+    checkF(h->raceDt, heldRigDt < 0 ? DT : heldRigDt, "raceDt is the race time stepped");
     return eyeGap(h);
   };
   float driven = 0;

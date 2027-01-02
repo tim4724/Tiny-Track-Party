@@ -261,6 +261,7 @@ TtpFrameInput* buildFrame(DisplayState& d, const Game* eng, float dt,
     std::memset(head, 0, sizeof(TtpFrameInput));
     head->version = TTP_FRAME_INPUT_VERSION;
     head->dt = dt;
+    head->raceDt = d.rigDt < 0 ? dt : d.rigDt;
     head->carCount = (uint32_t) cars.size();
     head->viewCount = viewCount;
     head->boxCount = (uint32_t) nBoxes;

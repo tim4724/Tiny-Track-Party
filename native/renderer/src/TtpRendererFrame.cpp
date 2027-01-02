@@ -2025,7 +2025,7 @@ void TtpRenderer::renderWorld(const TtpFrameInput& input, const TtpCarInput* car
                 const float swirl = std::sin(emitAt * 51.0f + float(rocket.id % 11));
                 if (mRocketPuffs.size() < kRocketSmokePool) {
                     mRocketPuffs.push_back({ at, f.up, right * (swirl * 0.18f),
-                            mTime - ago, 1.0f + swirl * 0.14f });
+                            mRaceTime - ago, 1.0f + swirl * 0.14f });
                 }
                 emitAt += interval;
             }
@@ -2117,7 +2117,7 @@ void TtpRenderer::renderWorld(const TtpFrameInput& input, const TtpCarInput* car
             auto ballI = tcm.getInstance(mBurstBalls[bi].entity);
             constexpr float DUR = 0.7f, FLASH = 0.5f; // IMPACT_TIME / IMPACT_FLASH_TIME
             if (b.t >= 0) {
-                b.t += input.dt;
+                b.t += input.raceDt;
                 if (b.t >= DUR) b.t = -1;
             }
             if (b.t < 0) {
@@ -2133,7 +2133,7 @@ void TtpRenderer::renderWorld(const TtpFrameInput& input, const TtpCarInput* car
                 const TtpCarInput& hit = cars[b.car];
                 const float3 target = carPosW[b.car]
                         + float3{ hit.up.x, hit.up.y, hit.up.z } * 0.3f;
-                b.ball += (target - b.ball) * std::min(1.0f, 10.0f * input.dt);
+                b.ball += (target - b.ball) * std::min(1.0f, 10.0f * input.raceDt);
                 ballGround = deckGround(hit.trackS, hit.trackLat, b.ball);
             }
             // Ring: IMPACT_RING_R0 0.25 → R1 2.0 on the JS ease-out
@@ -2241,7 +2241,7 @@ void TtpRenderer::buildRocketSmoke() {
 void TtpRenderer::renderRocketSmoke(const TtpFrameInput& input, bool draw) {
     if (mRocketPuffs.empty() || mRocketSmoke.entity.isNull()) return;
     constexpr float life = 0.55f;
-    std::erase_if(mRocketPuffs, [&](const RocketPuff& p) { return mTime - p.born >= life; });
+    std::erase_if(mRocketPuffs, [&](const RocketPuff& p) { return mRaceTime - p.born >= life; });
     const bool visible = !mRocketPuffs.empty() && input.viewCount > 0 && (mFeatureMask & kFeatEffects);
     setMeshInScene(mRocketSmoke, visible);
     if (!visible || !draw) return;
@@ -2258,7 +2258,7 @@ void TtpRenderer::renderRocketSmoke(const TtpFrameInput& input, bool draw) {
     float3 lo{ INFINITY }, hi{ -INFINITY };
     for (size_t i = 0; i < mRocketPuffs.size(); ++i) {
         const RocketPuff& p = mRocketPuffs[i];
-        const float age = std::max(0.0f, mTime - p.born), t = age / life;
+        const float age = std::max(0.0f, mRaceTime - p.born), t = age / life;
         const float3 centre = p.pos + (p.up * 0.22f + p.drift) * age;
         float3 toEye = eye(views[0]) - centre;
         float nearest2 = dot(toEye, toEye);
@@ -4365,6 +4365,7 @@ bool TtpRenderer::frame(const TtpFrameInput& input, bool draw) {
     // accumulated clock would drift by the boot-time difference between the
     // two renderers (the balloon hung at a different bearing).
     mTime = input.sceneT;
+    mRaceTime += input.raceDt;
     const double tFrame0 = ttpNowMs();
     double tMark = tFrame0;
 

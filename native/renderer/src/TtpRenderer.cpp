@@ -3010,6 +3010,7 @@ void TtpRenderer::releaseStatic() {
     mHillSf = 1;
     mRoom = { 0, 0, -1, -1 };
     mTime = 0;
+    mRaceTime = 0;
     mBoxScale = 1.0f;
 }
 

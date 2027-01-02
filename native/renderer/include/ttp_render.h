@@ -279,6 +279,10 @@ typedef struct TtpFrameInput {
                         * its scene booted) — phase source for every wall-clock
                         * cosmetic (box bob/spin, cloud drift, balloon lap, rocket
                         * roll), so both renderers animate in the SAME phase */
+    float raceDt;      /* seconds the RACE advanced this frame: `dt`, but under a
+                        * screenshot hold (shot_hold.h) what it stepped, and 0 once
+                        * held. Impact bursts and rocket smoke age by it, so a held
+                        * hit keeps its explosion */
     /* NO UI SCALE. A uiScale lived here until v11 (removed with
      * ttp_display_ui_scale — see it for why a TV cannot supply one). The cell
      * overlay measures itself against the cell and the surface now, so every
@@ -287,7 +291,7 @@ typedef struct TtpFrameInput {
 } TtpFrameInput;
 
 
-#define TTP_FRAME_INPUT_VERSION 18u
+#define TTP_FRAME_INPUT_VERSION 19u
 
 static inline const TtpCarInput* ttp_frame_cars(const TtpFrameInput* f) {
     return (const TtpCarInput*) (f + 1);
