@@ -1365,7 +1365,6 @@ class GameCoordinator(
         previewShownMs = 0.0
         refreshTrack()
         lobbyDemo.refresh(force = true)
-        refreshCupSlot()
     }
 
     /**
@@ -1558,10 +1557,8 @@ class GameCoordinator(
         // The pure slot stays the gallery's.
         state.cupSlot = GameState.CupSlot.from(
             TtpJson.obj(Ttp.ttp_ui_cup_slot_room_json(net.roomHandle)))
-        val mark = TtpJson.obj(Ttp.ttp_ui_shelf_mark_room_json(
-            net.roomHandle, TtpJson.arg(previewTrackId.ifEmpty { trackId })))
-        state.shelfMark = GameState.ShelfMark(
-            TtpJson.optStr(mark, "current"), TtpJson.optStr(mark, "subtitle"))
+        state.shelfCupId = TtpJson.optStr(
+            TtpJson.obj(Ttp.ttp_ui_shelf_mark_room_json(net.roomHandle)), "current")
     }
 
     private fun setDemoSceneCars(field: JSONArray) {
@@ -1893,7 +1890,6 @@ class GameCoordinator(
         previewIndex = 0
         previewShownMs = 0.0
         refreshTrack()
-        refreshCupSlot()   // the shelf's subtitle follows the picture back to race 1
         sceneCars = emptyList()
         if (!lobbyDemo.willRebuild(trackId)) { if (shouldPlace) rebuildScene() else display.release() }
         lobbyDemo.refresh()

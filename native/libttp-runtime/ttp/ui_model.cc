@@ -311,12 +311,9 @@ bool cupSlot(PickMode mode, const OptStr& cupId, const OptStr& trackId,
   return false;
 }
 
-ShelfMark shelfMark(const CupSlot* slot, const OptStr& previewTrackName) {
-  ShelfMark m;
-  if (!slot || slot->nameKey == NameKey::RANDOM || slot->nameKey == NameKey::TOUR) return m;
-  m.current = slot->cupId;
-  if (m.current.has) m.subtitle = slot->nameKey == NameKey::TRACK ? slot->name : previewTrackName;
-  return m;
+OptStr shelfMark(const CupSlot* slot) {
+  if (!slot || slot->nameKey == NameKey::RANDOM || slot->nameKey == NameKey::TOUR) return OptStr::None();
+  return slot->cupId;
 }
 
 // ---- dropped-seat reconnect cards -------------------------------------------

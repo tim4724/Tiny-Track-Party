@@ -63,9 +63,7 @@ export function renderCupShelf(shelf, cups, stars) {
     trophy.classList.add('cup-model');
     trophy.classList.toggle('unearned', !cup.stars);
     row.append(trophy);
-    const name = label('cup-shelf__name', t(cup.name.replace(/ Cup$/, '')));
-    name.append(label('cup-shelf__track', ''));
-    row.append(name);
+    row.append(label('cup-shelf__name', t(cup.name.replace(/ Cup$/, ''))));
     if (cup.locked) {
       row.classList.add('cup-shelf__row--locked');
       const count = starCount(cup.unlockDone || 0, cup.unlockNeed || 0);
@@ -117,14 +115,10 @@ export function renderLobbyPick(shelf, chip, slot, preview) {
   const series = slot?.nameKey === 'random' || slot?.nameKey === 'tour';
   showPick(chip, slot, series);
 
-  const track = slot?.nameKey === 'track' ? slot.name : preview?.name;
   for (const row of shelf.querySelectorAll('.cup-shelf__row')) {
     const current = !series && row.dataset.cup === slot?.cupId;
     if (current) row.setAttribute('aria-current', 'true');
     else row.removeAttribute('aria-current');
-    const onCamera = !slot && row.dataset.cup === preview?.cup;
-    row.toggleAttribute('data-preview', onCamera);
-    const subtitle = row.querySelector('.cup-shelf__track');
-    subtitle.textContent = current || onCamera ? track || '' : '';
+    row.toggleAttribute('data-preview', !slot && row.dataset.cup === preview?.cup);
   }
 }

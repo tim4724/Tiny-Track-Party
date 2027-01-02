@@ -283,13 +283,8 @@ class GameState {
         }
     }
 
-    /**
-     * `ttp_ui_shelf_mark_room_json`: the shelf row the pick stands on and the track
-     * name under it. Both null when no row is marked.
-     */
-    var shelfMark by mutableStateOf(ShelfMark(null, null))
-
-    data class ShelfMark(val cupId: String?, val subtitle: String?)
+    /** `ttp_ui_shelf_mark_room_json`: the shelf row the pick stands on, null for none. */
+    var shelfCupId by mutableStateOf<String?>(null)
 
     /** `ttp_ui_cup_slot_json`. Null before the host has picked anything, and the whole card is hidden then.
      *  The live lobby fills it from `ttp_ui_cup_slot_room_json`. */

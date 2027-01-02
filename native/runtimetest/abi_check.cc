@@ -6697,7 +6697,7 @@ void raceLiveWalks() {
           entry("tidepool", "Tidepool", "beach"), entry("helix", "Helix", "beach"),
           entry("summit", "Summit", "alpine")};
       const Value tourPick = ttp_room_pick_value(troom);
-      const auto markOf = [&](const char* pickJson, const char* preview, const char* previewName) {
+      const auto markOf = [&](const char* pickJson) {
         ttp_room_store_pick(troom, parseOrNull(pickJson, "shelf pick"));
         const Value p = ttp_room_pick_value(troom);
         ui::CupSlot s;
@@ -6705,24 +6705,21 @@ void raceLiveWalks() {
                                      json::opt_str<ui::OptStr>(p.find("cupId")),
                                      json::opt_str<ui::OptStr>(p.find("trackId")),
                                      json::opt_num<ui::OptNum>(p.find("randomRaces")), cups, catalog, s);
-        const ui::ShelfMark m = ui::shelfMark(
-            any ? &s : nullptr, previewName ? ui::OptStr::Of(previewName) : ui::OptStr::None());
+        const ui::OptStr m = ui::shelfMark(any ? &s : nullptr);
         Value want = Value::Obj();
-        want.set("current", m.current.has ? Value::Str(m.current.v) : Value::Null());
-        want.set("subtitle", m.subtitle.has ? Value::Str(m.subtitle.v) : Value::Null());
-        const std::string got = ttp_ui_shelf_mark_room_json(troom, preview);
+        want.set("current", m.has ? Value::Str(m.v) : Value::Null());
+        const std::string got = ttp_ui_shelf_mark_room_json(troom);
         check(got == canonical_stringify(want),
               std::string("shelf_mark == ui::shelfMark for ") + pickJson + "\n  got  " + got);
         return got;
       };
-      check(markOf("{\"mode\":\"cup\",\"cupId\":\"beach\",\"trackId\":\"tidepool\"}", "helix", "Helix") ==
-                "{\"current\":\"beach\",\"subtitle\":\"Helix\"}",
-            "a cup pick marks its row and names the circuit on camera");
-      markOf("{\"mode\":\"track\",\"trackId\":\"summit\"}", "helix", "Helix");
-      markOf("{\"mode\":\"cup\",\"cupId\":\"beach\",\"trackId\":\"tidepool\"}", nullptr, nullptr);
-      markOf("{\"mode\":\"random\",\"trackId\":\"helix\",\"randomRaces\":0}", "helix", "Helix");
-      markOf("{\"mode\":\"tour\",\"trackId\":\"helix\",\"randomRaces\":2}", "helix", "Helix");
-      check(markOf("{}", "helix", "Helix") == "{\"current\":null,\"subtitle\":null}",
+      check(markOf("{\"mode\":\"cup\",\"cupId\":\"beach\",\"trackId\":\"tidepool\"}") ==
+                "{\"current\":\"beach\"}",
+            "a cup pick marks its row");
+      markOf("{\"mode\":\"track\",\"trackId\":\"summit\"}");
+      markOf("{\"mode\":\"random\",\"trackId\":\"helix\",\"randomRaces\":0}");
+      markOf("{\"mode\":\"tour\",\"trackId\":\"helix\",\"randomRaces\":2}");
+      check(markOf("{}") == "{\"current\":null}",
             "no pick marks nothing");
       ttp_room_store_pick(troom, tourPick);
     }

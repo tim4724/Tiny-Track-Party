@@ -224,39 +224,29 @@ test('the stage is a window for the lobby and nothing to a race', async ({ page 
   }
 });
 
-test('the shelf mark is the row and subtitle the web shows', async ({ page, browser }) => {
+test('the shelf mark is the row the web shows', async ({ page, browser }) => {
   const code = await openDisplay(page);
   const both = () => page.evaluate(() => {
-    const read = window.__scene.display.m.cwrap('ttp_ui_shelf_mark_room_json', 'string', ['number', 'string']);
-    const rows = [...document.querySelectorAll('.cup-shelf__row')];
-    const row = rows.find((r) => r.hasAttribute('aria-current'));
-    const sub = rows.map((r) => r.querySelector('.cup-shelf__track')).find((s) => s.checkVisibility() && s.textContent);
+    const read = window.__scene.display.m.cwrap('ttp_ui_shelf_mark_room_json', 'string', ['number']);
     return {
-      web: { current: row?.dataset.cup ?? null, subtitle: sub?.textContent ?? null },
-      engine: JSON.parse(read(window.__net.flow.handle, window.__scene.track?.trackId ?? null))
+      web: document.querySelector('.cup-shelf__row[aria-current]')?.dataset.cup ?? null,
+      engine: JSON.parse(read(window.__net.flow.handle)).current
     };
   });
-  const matches = async (want) => {
-    await expect.poll(async () => (await both()).web, { timeout: 20000 }).toEqual(want);
-    await expect.poll(async () => (await both()).engine).toEqual(want);
-  };
-  await matches({ current: null, subtitle: null });
+  const matches = (want) => expect.poll(both, { timeout: 20000 }).toEqual({ web: want, engine: want });
+  await matches(null);
 
   const host = await joinController(browser, code, 'Mia');
   const pick = (mode) => host.evaluate((p) => window.__net.send('select_mode', p), mode);
   await pick({ mode: 'track', trackId: 'cove' });
-  await matches({ current: 'beach', subtitle: 'Cove' });
+  await matches('beach');
   await pick({ mode: 'cup', cupId: 'canyon' });
-  await expect.poll(async () => (await both()).web.current, { timeout: 20000 }).toBe('canyon');
-  // The cup's subtitle follows the camera, so both sides are read in one task.
-  await expect.poll(async () => { const b = await both(); return !!b.web.subtitle && b.web.subtitle === b.engine.subtitle; },
-    { timeout: 20000 }).toBe(true);
-  expect((await both()).engine.current).toBe('canyon');
+  await matches('canyon');
   for (const mode of [{ mode: 'tour' }, { mode: 'random', randomRaces: 4 }, { mode: 'random', randomRaces: 0 }]) {
     // Through a cup each time, so the empty answer is this pick's own.
     await pick({ mode: 'cup', cupId: 'beach' });
-    await expect.poll(async () => (await both()).web.current).toBe('beach');
+    await matches('beach');
     await pick(mode);
-    await matches({ current: null, subtitle: null });
+    await matches(null);
   }
 });

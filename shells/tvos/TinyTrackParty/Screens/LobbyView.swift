@@ -44,7 +44,7 @@ struct LobbyView: View {
             JoinTicket(joinURL: state.joinURL, roomCode: state.roomCode, qr: state.joinQR)
             // An empty catalogue means boot has not read one yet.
             if !state.cups.isEmpty {
-                CupShelf(cups: state.cups, mark: state.shelfMark,
+                CupShelf(cups: state.cups, marked: state.shelfCupId,
                          earned: state.starsEarned, total: state.starsTotal)
             }
             if let slot = state.cupSlot {
@@ -291,7 +291,7 @@ private struct Brackets: Shape {
 /// about them here.
 private struct CupShelf: View {
     let cups: [GameState.CupProgress]
-    let mark: GameState.ShelfMark
+    let marked: String?
     let earned: Int
     let total: Int
 
@@ -318,7 +318,7 @@ private struct CupShelf: View {
             .accessibilityElement(children: .combine)
 
             ForEach(Array(cups.enumerated()), id: \.element.id) { i, cup in
-                row(i, cup, selected: mark.current == cup.id)
+                row(i, cup, selected: marked == cup.id)
             }
         }
     }
@@ -341,12 +341,7 @@ private struct CupShelf: View {
             .accessibilityHidden(true)
             PitText(Copy.shortCup(cup.name), size: 27.5, weight: 930, tracking: -0.69, line: nil,
                     color: selected ? Tokens.pit.turnInk : cup.locked ? Tokens.pit.ink2 : Tokens.pit.ink)
-                .offset(x: 132, y: Self.y(i, selected ? 2.3 : 14.2))
-            // The circuit on camera, which walks the cup as the preview does.
-            if selected, let track = mark.subtitle {
-                PitText(track, size: 21.4, weight: 830, tracking: -0.69, line: nil, color: Tokens.pit.ink2)
-                    .offset(x: 132, y: Self.y(i, 32.4))
-            }
+                .offset(x: 132, y: Self.y(i, 14.2))
             trail(cup)
                 .frame(width: 418.9, alignment: .trailing)
                 .offset(y: Self.y(i, cup.locked ? 15.1 : 19.6))

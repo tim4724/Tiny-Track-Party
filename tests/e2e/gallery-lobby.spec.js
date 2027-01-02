@@ -120,7 +120,6 @@ test('all five cups stay under the code without a progress popup', async ({ page
   await expect(page.locator('#corner-btns button:visible')).toHaveCount(2);
   await page.setViewportSize({ width: 844, height: 390 });
   await expect(page.locator('.cup-shelf__row:visible')).toHaveCount(1);
-  await expect(page.locator('.cup-shelf__row:visible .cup-shelf__track')).toHaveText(/.+/);
   await expect(page.locator('.cup-shelf__row[aria-current]')).toHaveCount(0);
 });
 
@@ -133,7 +132,6 @@ test('short lobbies show the chosen cup and restore the list on resize', async (
   await expect(rows).toHaveCount(1);
   await expect(rows).toHaveAttribute('aria-current', 'true');
   await expect(rows).toContainText('Snow');
-  await expect(rows).toContainText('Powder');
   await expect(rows.locator('.trophy')).toHaveAttribute('src', builtImage('pit-pass/trophies/snow.svg'));
   await expect(page.locator('#lobby-mode .cup-sticker')).toHaveText('Snow Cup');
   await expect(rows).toBeInViewport({ ratio: 1 });
@@ -148,7 +146,6 @@ test('the seat strip stays below the preview on wide and 4:3 screens', async ({ 
   await page.goto('/?scenario=lobby&players=4&picked=cup&track=helix');
   await expectAttractLobby(page);
   await expect(page.locator('.seat .car-model')).toHaveCount(4);
-  await expect(page.locator('.cup-shelf__row[aria-current] .cup-shelf__track')).toHaveText('Helix');
   for (const [width, height] of [[1280,720],[1024,768],[1440,900],[1920,810]]) {
     await page.setViewportSize({ width, height });
     const layout = await page.evaluate(() => {

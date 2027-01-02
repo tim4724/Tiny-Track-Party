@@ -191,7 +191,6 @@ test('one cup tap moves the mark and rebuilds nothing', async ({ page, browser }
   await alice.locator('.mode-opt', { hasText: 'Snow Cup' }).click();
   await expect(alice.locator('.mode-opt[aria-current="true"]')).toContainText('Snow');
   await expect(selected).toContainText('Snow');
-  await expect(selected.locator('.cup-shelf__track')).toHaveText(/.+/);
   expect(await page.locator('#qr').boundingBox()).toEqual(codeBox);
   await alice.waitForTimeout(600);        // long enough for the display's echo
   expect(await alice.evaluate(() => window.__adds),

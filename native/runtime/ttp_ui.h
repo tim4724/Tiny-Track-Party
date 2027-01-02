@@ -339,12 +339,10 @@ TTP_ABI const char* ttp_ui_cup_slot_json(const char* pickJson);
  * "?" chips. A pick with no track leaves the slot empty. */
 TTP_ABI const char* ttp_ui_cup_slot_room_json(int roomHandle);
 
-/* Which row of the cup shelf the LIVE room's pick stands on, and the track name
- * under it:
- *   {"current": cupId|null, "subtitle": str|null}
- * previewTrackId is the track the lobby camera is on, null for none. Both null
- * with no pick, and for random and the tour, which belong to no cup. */
-TTP_ABI const char* ttp_ui_shelf_mark_room_json(int roomHandle, const char* previewTrackId);
+/* Which row of the cup shelf the LIVE room's pick stands on:
+ *   {"current": cupId|null}
+ * Null with no pick, and for random and the tour, which belong to no cup. */
+TTP_ABI const char* ttp_ui_shelf_mark_room_json(int roomHandle);
 
 /* ---- dropped-seat reconnect cards ---------------------------------------- */
 

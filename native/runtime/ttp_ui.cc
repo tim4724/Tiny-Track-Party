@@ -640,17 +640,12 @@ const char* ttp_ui_cup_slot_room_json(int roomHandle) {
   return ttp_ui_cup_slot_json(json.c_str());
 }
 
-const char* ttp_ui_shelf_mark_room_json(int roomHandle, const char* previewTrackId) {
+const char* ttp_ui_shelf_mark_room_json(int roomHandle) {
   const Value pick = ttp_room_pick_value(roomHandle);
   ui::CupSlot slot;
   const bool any = slotOfPick(pick, ui::pickModeOf(strOf(pick.find("mode"))), slot);
-  ui::OptStr preview;
-  for (const ui::CatalogEntry& t : g_catalog)
-    if (previewTrackId && t.id == previewTrackId) preview = ui::OptStr::Of(t.name);
-  const ui::ShelfMark m = ui::shelfMark(any ? &slot : nullptr, preview);
   Value o = Value::Obj();
-  o.set("current", valOf(m.current));
-  o.set("subtitle", valOf(m.subtitle));
+  o.set("current", valOf(ui::shelfMark(any ? &slot : nullptr)));
   return put(g_bufShelfMark, o);
 }
 

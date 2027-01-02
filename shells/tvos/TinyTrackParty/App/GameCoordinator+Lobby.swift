@@ -40,7 +40,6 @@ extension GameCoordinator {
         previewIndex = index
         previewShownMs = 0
         lobbyDemo.refresh(force: true)
-        refreshCupSlot()
     }
 
     // MARK: - The seat grid
@@ -211,13 +210,8 @@ extension GameCoordinator {
         // tour stay undrawn; the pure slot stays the gallery's.
         let next = GameState.CupSlot(TTP.obj(ttp_ui_cup_slot_room_json(net.roomHandle)))
         if next != state.cupSlot { state.cupSlot = next }
-        // The shelf's mark names the circuit on camera, so it moves with the
-        // preview as well as with the pick.
-        let mark = TTP.obj(ttp_ui_shelf_mark_room_json(
-            net.roomHandle, previewTrackId.isEmpty ? trackId : previewTrackId))
-        let shelf = GameState.ShelfMark(current: mark["current"] as? String,
-                                        subtitle: mark["subtitle"] as? String)
-        if shelf != state.shelfMark { state.shelfMark = shelf }
+        let marked = TTP.obj(ttp_ui_shelf_mark_room_json(net.roomHandle))["current"] as? String
+        if marked != state.shelfCupId { state.shelfCupId = marked }
     }
 
     /// The attract grid, as the scene's roster. `cell: false` throughout: the

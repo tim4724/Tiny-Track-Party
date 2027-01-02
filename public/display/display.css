@@ -86,7 +86,7 @@ body:has(#lobby:not(.hidden)) :is(#scene,#lobby-diorama) {
 .ticket__cd { display:block; color:var(--ink); font-size:2em; margin-top:.09em; letter-spacing:.08em; font-weight:1000; }
 
 /* The collection lives under the join code. Its rows never move when
-   the host switches cups or the preview moves to the next track. */
+   the host switches cups. */
 .cup-shelf {
   align-self:stretch; width:100%; min-height:0; padding:0 1.4em var(--safe-y-b);
   display:grid; grid-template-rows:3.26em repeat(5,minmax(0,1fr));
@@ -106,7 +106,6 @@ body:has(#lobby:not(.hidden)) :is(#scene,#lobby-diorama) {
 .cup-shelf__row[aria-current] { background:var(--sky); border-radius:.6em; color:var(--turn-ink); }
 .cup-shelf__row .cup-model { width:100%; height:96%; min-height:0; }
 .cup-shelf__row .trophy.unearned { filter:brightness(0); opacity:.16; }
-.cup-shelf__track { display:block; font-size:.78em; font-weight:830; color:var(--ink-2); }
 .cup-shelf__row .starcount { font-size:.95em; gap:.28em; }
 .cup-shelf__row--locked { color:var(--ink-2); }
 #lobby-mode:not(:empty) {
@@ -128,8 +127,6 @@ body:has(#lobby:not(.hidden)) :is(#scene,#lobby-diorama) {
 .cup-maps__tile--lock { aspect-ratio:48/60; --icon:url('../assets/pit-pass/lock.svg'); }
 .cup-maps__tile--infinity { aspect-ratio:28/24; --icon:url('../assets/pit-pass/infinity.svg'); }
 
-.cup-shelf__row[data-preview] .cup-shelf__track { display:none; }
-
 /* Keep the selected cup legible in a short window. Before a pick,
    show the cup on camera. A surprise series only reveals its format. */
 @media (max-height:560px) {
@@ -149,8 +146,6 @@ body:has(#lobby:not(.hidden)) :is(#scene,#lobby-diorama) {
   }
   .cup-shelf__row .cup-model { grid-row:1/3; height:4.3em; }
   .cup-shelf__name { align-self:end; }
-  .cup-shelf__row[data-preview] .cup-shelf__track { display:block; }
-  .cup-shelf__track { margin-top:.15em; }
   .cup-shelf__row > :last-child { align-self:start; font-size:.86em; }
   /* A surprise run has no selected cup. Show the collection and total. */
   #lobby:has(#lobby-mode[data-surprise]) .cup-shelf {

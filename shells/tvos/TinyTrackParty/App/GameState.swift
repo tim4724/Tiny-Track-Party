@@ -95,13 +95,9 @@ final class GameState: ObservableObject {
     /// tour stay undrawn.
     @Published var cupSlot: CupSlot?
 
-    /// `ttp_ui_shelf_mark_room_json`: the cup shelf's marked row and the track
-    /// name under it. Both nil with no pick, for random and for the tour.
-    struct ShelfMark: Equatable {
-        var current: String?
-        var subtitle: String?
-    }
-    @Published var shelfMark = ShelfMark()
+    /// `ttp_ui_shelf_mark_room_json`: the cup shelf's marked row. Nil with no
+    /// pick, for random and for the tour.
+    @Published var shelfCupId: String?
 
     struct CupSlot: Equatable {
         let nameKey: String     // "random" | "cup" | "track" | "tour"

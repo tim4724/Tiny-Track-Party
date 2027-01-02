@@ -280,7 +280,7 @@ object Ttp {
     external fun ttp_ui_seat_grid_json(seatsJson: ByteArray?): ByteArray?
     external fun ttp_ui_series_info_live_json(gpHandle: Int, autoAdvanceMs: Double): ByteArray?
     external fun ttp_ui_settle_standings(roomHandle: Int): Int
-    external fun ttp_ui_shelf_mark_room_json(roomHandle: Int, previewTrackId: ByteArray?): ByteArray?
+    external fun ttp_ui_shelf_mark_room_json(roomHandle: Int): ByteArray?
     external fun ttp_ui_standings_live_json(sessionHandle: Int, roomHandle: Int, over: Int, resultsJsonOrNull: ByteArray?, autoAdvanceMs: Double): ByteArray?
     external fun ttp_ui_welcome_item_live_json(sessionHandle: Int, peerIdJson: ByteArray?): ByteArray?
     external fun ttp_update(h: Int, dtMs: Double)

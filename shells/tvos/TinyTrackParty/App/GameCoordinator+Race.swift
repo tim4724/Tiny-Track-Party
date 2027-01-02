@@ -315,7 +315,6 @@ extension GameCoordinator {
         previewTrackId = trackId
         previewIndex = 0
         previewShownMs = 0
-        refreshCupSlot()
         sceneCars = []
         // Nor is the race released under a demo that builds: a release says no scene
         // is coming, and drops the cover.

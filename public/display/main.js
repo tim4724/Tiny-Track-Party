@@ -382,7 +382,6 @@ function showPreview(id, index) {
   previewTrackId = id;
   previewIndex = index;
   previewShownMs = 0;
-  renderPick();
   if (!(sceneReady && net.roomState === ROOM_STATE.LOBBY)) return;
   // The same circuit twice in one card still restarts the attract race: the
   // lap has to return to 1, or the next poll steps again.
@@ -944,8 +943,7 @@ function renderRoster(rosterSize, hostPeerIndex) {
   refreshLobbyDemo();
 }
 
-// The host's pick selects the row. Only the subtitle follows the demo
-// as it moves between the tracks in a cup.
+// The host's pick selects the row.
 function renderPick() {
   const handle = net.flow?.handle;
   const slot = handle ? ui.cupSlotRoom(handle) : ui.cupSlot(net.pick || {});

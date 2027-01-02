@@ -213,7 +213,7 @@ private fun joinHost(joinUrl: String, roomCode: String): String {
 /**
  * `.cup-shelf`: the couch's record, on the couch's screen. Five fixed rows that
  * never move or reorder; the stars, the lock and its count are derived in C++, and
- * so is the row that is marked ([GameState.shelfMark]).
+ * so is the row that is marked ([GameState.shelfCupId]).
  */
 @Composable
 private fun CupShelf(state: GameState) {
@@ -227,8 +227,7 @@ private fun CupShelf(state: GameState) {
     }
     state.cups.forEachIndexed { i, cup ->
         val y = 721.5f + 66.32f * i
-        val marked = cup.id == state.shelfMark.cupId
-        val subtitle = if (marked) state.shelfMark.subtitle else null
+        val marked = cup.id == state.shelfCupId
         if (marked) {
             Box(Modifier.at(26.9f, y).size(407.dp, 66.3.dp).background(pit.sky, RoundedCornerShape(16.5.dp)))
         }
@@ -237,14 +236,10 @@ private fun CupShelf(state: GameState) {
             tint = if (cup.stars == 0) Color.Black.copy(alpha = 0.16f) else null)
         PitText(
             Copy.shortCup(cup.name), 27.5f, 930,
-            Modifier.at(132f, y + if (subtitle != null) 6.2f else 18.1f),
+            Modifier.at(132f, y + 18.1f),
             color = if (marked) pit.turnInk else if (cup.locked) pit.ink2 else pit.ink,
             tracking = -0.69f, line = 1.1f,
         )
-        if (subtitle != null) {
-            PitText(subtitle, 21.4f, 830, Modifier.at(132f, y + 36.4f), color = pit.ink2,
-                tracking = -0.69f, line = 1.1f)
-        }
         if (cup.locked) {
             LockGlyph(Modifier.at(313.6f, y + 20.1f), 26.1.dp, pit.ink)
             PitStar(26.1.dp, Modifier.at(346.9f, y + 20.1f))
