@@ -7,6 +7,7 @@
 //   node scripts/capture-shots-tvos.mjs --device <udid> --only lobby-cup,podium
 //   ... --out <dir>     # lossless proof shots there, no tracked file touched
 //   ... --store         # the store cards too, which are the live listing
+//   ... --lang de       # the app in that language (with --out; Chinese is zh-Hans)
 //
 // WHY XCUITEST AND NOT SOMETHING SIMPLER. There is no screenshot verb for a real
 // Apple TV. `xcrun devicectl device` offers copy/info/install/notification/
@@ -117,6 +118,7 @@ async function main() {
     '-resultBundlePath', bundle,
     '-derivedDataPath', path.join(os.tmpdir(), `ttp-dd-${leg}`),
     ...scenarios.map((s) => `-only-testing:TinyTrackPartyShots/ShotTests/${shotTestMethod(s.id)}`),
+    ...(args.lang ? ['-testLanguage', args.lang] : []),
     '-allowProvisioningUpdates',
     ...signing
   ], { stdio: ['ignore', args.verbose ? 'inherit' : 'ignore', 'inherit'], cwd: TVOS });

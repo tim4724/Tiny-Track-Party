@@ -7,6 +7,7 @@
 //   node scripts/capture-shots-androidtv.mjs --serial emulator-5554 --only lobby-cup
 //   ... --out <dir>     # lossless proof shots there, no tracked file touched
 //   ... --store         # the store cards too, which are the live listing
+//   ... --lang de       # the app in that language (with --out)
 //
 // How the app side works — the intent extras, the TtpShot readiness protocol,
 // and why `am start -S` is safe here and nowhere else — is
@@ -207,6 +208,9 @@ async function main() {
   // `debug.ttp.scale` pins it (PerfDebug.kt, polled live); whatever the box had
   // before is put back, so a capture never leaves a real TV pinned.
   const scaleWas = adb(serial, ['shell', 'getprop', 'debug.ttp.scale']).trim();
+  // The tracked gallery is English, whatever the TV speaks.
+  const speaks = adb(serial, ['shell', 'getprop', 'persist.sys.locale']).trim() || 'en';
+  const lang = args.lang || (speaks.startsWith('en') ? null : 'en');
   const sha = gitSha(ROOT);
   const tmp = path.join(os.tmpdir(), `ttp-shot-${LEG}-${process.pid}.png`);
   const entries = [];
@@ -214,6 +218,7 @@ async function main() {
   try {
     if (EMU) adb(serial, ['shell', 'setprop', 'debug.ttp.vk', '-1']);
     adb(serial, ['shell', 'setprop', 'debug.ttp.scale', '1.0']);
+    if (lang) adb(serial, ['shell', 'cmd', 'locale', 'set-app-locales', PACKAGE, '--locales', lang]);
     for (const scenario of scenarios) {
       const verdict = await stand(serial, scenario);
       if (verdict !== 'ready') {
@@ -254,6 +259,7 @@ async function main() {
     fs.rmSync(tmp, { force: true });
     adb(serial, ['shell', 'setprop', 'debug.ttp.scale', scaleWas || "''"]);
     if (EMU) adb(serial, ['shell', 'setprop', 'debug.ttp.vk', vkWas || "''"]);
+    if (lang) adb(serial, ['shell', 'cmd', 'locale', 'set-app-locales', PACKAGE]);
   }
 
   if (proof) return;

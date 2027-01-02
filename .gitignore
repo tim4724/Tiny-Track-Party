@@ -43,6 +43,8 @@ native/build/
 # not a source. Publish the master from a release, don't commit it.
 artwork/trailer/
 artwork/stills/
+# The store pictures per language; store/listing.mjs names the command.
+/store/output/
 # Local launcher comparisons, concept art and device screenshots.
 /artwork/index.html
 /artwork/launcher-concepts/

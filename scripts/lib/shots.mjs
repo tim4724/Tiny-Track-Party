@@ -75,8 +75,8 @@ export function shotArgs(platform, argv = process.argv.slice(2)) {
   const value = { type: 'string' }, flag = { type: 'boolean' };
   const camera = {
     web: { width: value, height: value, players: value, settle: value, headed: flag },
-    androidtv: { emu: flag, serial: value, timeout: value, store: flag },
-    tvos: { sim: flag, device: value, verbose: flag, store: flag }
+    androidtv: { emu: flag, serial: value, timeout: value, store: flag, lang: value },
+    tvos: { sim: flag, device: value, verbose: flag, store: flag, lang: value }
   };
   const { values } = parseArgs({ args: argv, options: {
     only: value, out: value, outWidth: value, ...camera[platform]
@@ -84,6 +84,8 @@ export function shotArgs(platform, argv = process.argv.slice(2)) {
   for (const [key, v] of Object.entries(values)) {
     if (typeof v === 'string' && !v.trim()) throw new Error(`--${key} needs a value`);
   }
+  // The tracked gallery is English.
+  if (values.lang && !values.out) throw new Error('--lang needs --out');
   // An explicit AVD needs the same capture settings and gallery label as an
   // auto-selected one. Never apply the emulator's GL override to a TV box.
   if (platform === 'androidtv' && values.serial) {
