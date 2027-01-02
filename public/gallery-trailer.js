@@ -23,6 +23,7 @@ import { CUPS } from './shared/tracks.js';
 // `npm run trailer` makes the video.
 const $ = (id) => document.getElementById(id);
 $('current').src = assetUrl('/assets/trailer/trailer-v7.mp4');   // trailer-web.test.js keeps it current
+$('app-preview').src = assetUrl('/assets/trailer/app-preview.mp4');
 
 let studio = null;           // the server's view: batch, reel, cameras, songs
 const shown = new Map();     // recipe id -> the camera its card has picked

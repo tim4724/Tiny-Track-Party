@@ -17,6 +17,8 @@
 //             different race (shots from before it).
 //   hud       optional true: the game's HUD over the picture (place, lap, items,
 //             name tags, steer bars). The picture only: the race is the same.
+//   intro     optional true, with 'chain': it opens on the title and the lobby, where
+//             the players join one by one, instead of on the grid. `room` is the code there.
 //   seed      the race's deal
 //   warmup    seconds stepped before the first captured frame: the take. Stepped
 //             undrawn, so it is cheap, and the first drawn frame is the one drawing
@@ -74,7 +76,7 @@ export function shotParams(shot) {
   const view = CAMERAS[shot.camera];
   if (!view) throw new Error(`${shot.id}: no camera '${shot.camera}' (have ${Object.keys(CAMERAS).join(', ')})`);
   return {
-    scenario: shot.scenario, players: shot.players ?? view.cells, cells: view.cells, track: shot.track, seed: shot.seed, hud: shot.hud ? null : 0, countdown: 0,
+    scenario: shot.scenario, players: shot.players ?? view.cells, cells: view.cells, track: shot.track, seed: shot.seed, hud: shot.hud ? null : 0, countdown: shot.intro ? null : 0, room: shot.room,
     cam: view.cam, fixedstep: FPS
   };
 }
@@ -87,9 +89,10 @@ export async function openShot(page, origin, shot, { dsf, audioSeconds = 0 }) {
   await page.goto(displayURL(origin, { ...params, dpr: dsf, offlineaudio: audioSeconds || null }));
   // The whole field, not a timeout: a lost GL context shows up here as cars that
   // never arrive rather than as a clip of an empty track.
-  await page.waitForFunction((n) => window.__scene?.sceneBuilt() && window.__engine &&
+  // An intro has no race yet, only the lobby's drive.
+  await page.waitForFunction(({ n, intro }) => window.__scene?.sceneBuilt() && (intro || window.__engine) &&
     window.__pump && window.__preview && window.__scene.cars.size >= n,
-  params.players, { timeout: 90000, polling: 150 });
+  { n: params.players, intro: !!shot.intro }, { timeout: 90000, polling: 150 });
   await page.evaluate(() => document.fonts.ready);
   await hideChrome(page);
 }
@@ -135,8 +138,9 @@ const AUDIO_FINISH = async ({ warm, total, fps }) => {
 // `jpeg` reads frames back as JPEG, three times faster than PNG at 1080p, for
 // previews; the master reads lossless PNG. `soundOnly` re-runs the race for the
 // wav and leaves the picture alone: the sound comes from the sim, and a readback
-// costs far more than a step.
-export async function renderClip(page, origin, shot, { dir, dsf, crf, preset = 'slow', jpeg = false, soundOnly = false, keepFrames = false, onFrame }) {
+// costs far more than a step. `dress` is given the loaded page before its first step, to
+// lay something over the picture.
+export async function renderClip(page, origin, shot, { dir, dsf, crf, preset = 'slow', jpeg = false, soundOnly = false, keepFrames = false, dress, onFrame }) {
   const warm = Math.round((shot.warmup || 0) * FPS);
   const total = Math.round(shot.seconds * FPS);
   const frameDir = path.join(dir, 'frames', shot.id);
@@ -147,6 +151,7 @@ export async function renderClip(page, origin, shot, { dir, dsf, crf, preset = '
   // Long enough for the warmup, the shot and the boundary after the last frame
   // (suspend() cannot land on the very end).
   await openShot(page, origin, shot, { dsf, audioSeconds: (warm + total + 1) / FPS });
+  await dress?.(page);
   // Open the sound: the context, and the recorded cues decoded into it. Live, a
   // gesture does this and the decode lands during the lobby.
   await page.evaluate(() => { window.__audio.resume(); return window.__audio.samplesReady; });
