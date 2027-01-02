@@ -10,8 +10,12 @@
 export const APP_STORE = 'Apple TV';
 export const PLAY = 'Android TV';
 
-const page = (hook, intro, points, close) => (tv) =>
-  [hook, intro.replace('{tv}', tv), points.map((p) => `• ${p}`).join('\n'), close].join('\n\n');
+// The trailer's song is CC BY 4.0, so a page that shows the trailer must name it.
+const credit = (music, edited) =>
+  `${music}: "Vivacity", Kevin MacLeod (incompetech.com), CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/), ${edited}.`;
+
+const page = (hook, intro, points, close, music) => (tv) =>
+  [hook, intro.replace('{tv}', tv), points.map((p) => `• ${p}`).join('\n'), close, music].join('\n\n');
 
 export const LISTING = {
   en: {
@@ -31,7 +35,8 @@ export const LISTING = {
         'Every race has eight cars. CPU racers fill the empty seats, so you can play solo too.',
         'Race 20 tracks in five cups. Earn stars to unlock the Playroom Cup and its loops.'
       ],
-      'Free to play, with no ads and no account. You can also play in any web browser at tinytrack.paperballoon.games.')
+      'Free to play, with no ads and no account. You can also play in any web browser at tinytrack.paperballoon.games.',
+      credit('Trailer music', 'edited'))
   },
   de: {
     asc: 'de-DE', play: 'de-DE',
@@ -51,7 +56,8 @@ export const LISTING = {
         'In jedem Rennen fahren acht Autos. Freie Plätze übernehmen Bots, du kannst also auch allein spielen.',
         '20 Strecken in fünf Cups. Sammle Sterne und schalte den Spielzeug-Cup mit seinen Loopings frei.'
       ],
-      'Kostenlos spielbar, ohne Werbung und ohne Konto. Du kannst auch direkt im Browser spielen: tinytrack.paperballoon.games.')
+      'Kostenlos spielbar, ohne Werbung und ohne Konto. Du kannst auch direkt im Browser spielen: tinytrack.paperballoon.games.',
+      credit('Musik im Trailer', 'bearbeitet'))
   },
   fr: {
     asc: 'fr-FR', play: 'fr-FR',
@@ -71,7 +77,8 @@ export const LISTING = {
         'Huit voitures à chaque course. Des bots prennent les places libres : tu peux aussi jouer en solo.',
         '20 circuits répartis en cinq coupes. Gagne des étoiles pour débloquer la Coupe Jouets et ses loopings.'
       ],
-      'Jouable gratuitement, sans publicité et sans compte. Tu peux aussi jouer dans n’importe quel navigateur sur tinytrack.paperballoon.games.')
+      'Jouable gratuitement, sans publicité et sans compte. Tu peux aussi jouer dans n’importe quel navigateur sur tinytrack.paperballoon.games.',
+      credit('Musique de la bande-annonce', 'modifiée'))
   },
   es: {
     asc: 'es-ES', play: 'es-ES',
@@ -91,7 +98,8 @@ export const LISTING = {
         'En cada carrera corren ocho coches. Los bots ocupan los puestos libres, así que también puedes jugar en solitario.',
         '20 circuitos en cinco copas. Gana estrellas para desbloquear la Copa Juguetes y sus loopings.'
       ],
-      'Juega gratis, sin anuncios y sin cuenta. También puedes jugar en tinytrack.paperballoon.games desde cualquier navegador.')
+      'Juega gratis, sin anuncios y sin cuenta. También puedes jugar en tinytrack.paperballoon.games desde cualquier navegador.',
+      credit('Música del tráiler', 'editada'))
   },
   it: {
     asc: 'it', play: 'it-IT',
@@ -111,7 +119,8 @@ export const LISTING = {
         'In ogni gara corrono otto auto. I posti liberi vanno ai bot, quindi puoi giocare anche in solitaria.',
         '20 piste in cinque coppe. Guadagna stelle per sbloccare la Coppa Balocchi e i suoi giri della morte.'
       ],
-      'Gioca gratis, senza pubblicità e senza account. Puoi giocare anche in qualsiasi browser su tinytrack.paperballoon.games.')
+      'Gioca gratis, senza pubblicità e senza account. Puoi giocare anche in qualsiasi browser su tinytrack.paperballoon.games.',
+      credit('Musica del trailer', 'modificata'))
   },
   pt: {
     asc: 'pt-BR', play: 'pt-BR',
@@ -131,7 +140,8 @@ export const LISTING = {
         'Toda corrida tem oito carros. Os bots ocupam as vagas livres, então dá para jogar sozinho também.',
         'São 20 pistas em cinco copas. Ganhe estrelas para desbloquear a Copa Brinquedos e seus loopings.'
       ],
-      'Jogue de graça, sem anúncios e sem criar conta. Você também pode jogar em tinytrack.paperballoon.games, em qualquer navegador.')
+      'Jogue de graça, sem anúncios e sem criar conta. Você também pode jogar em tinytrack.paperballoon.games, em qualquer navegador.',
+      credit('Música do trailer', 'editada'))
   },
   tr: {
     asc: 'tr', play: 'tr-TR',
@@ -151,7 +161,8 @@ export const LISTING = {
         'Her yarışta sekiz araba var. Boş yerleri botlar doldurur, yani tek başına da oynayabilirsin.',
         'Beş kupada 20 pist. Yıldız topla, looping’li Oyuncak Kupası’nın kilidini aç.'
       ],
-      'Oynaması ücretsiz; reklam yok, hesap yok. Dilediğin tarayıcıda tinytrack.paperballoon.games adresini açarak da oynayabilirsin.')
+      'Oynaması ücretsiz; reklam yok, hesap yok. Dilediğin tarayıcıda tinytrack.paperballoon.games adresini açarak da oynayabilirsin.',
+      credit('Fragman müziği', 'düzenlendi'))
   },
   ru: {
     asc: 'ru', play: 'ru-RU',
@@ -171,7 +182,8 @@ export const LISTING = {
         'В каждой гонке восемь машин. Свободные места займут боты, так что можно играть и одному.',
         '20 трасс в пяти кубках. Собирай звёзды, чтобы открыть Кубок игрушек с мёртвыми петлями.'
       ],
-      'Играть можно бесплатно, без рекламы и без аккаунта. Игра работает и в браузере: tinytrack.paperballoon.games.')
+      'Играть можно бесплатно, без рекламы и без аккаунта. Игра работает и в браузере: tinytrack.paperballoon.games.',
+      credit('Музыка в трейлере', 'отредактировано'))
   },
   zh: {
     asc: 'zh-Hans', play: 'zh-CN',
@@ -191,7 +203,8 @@ export const LISTING = {
         '每场比赛有八辆车。空位由电脑车手补上，一个人也能玩。',
         '五个杯赛，共 20 条赛道。收集星星，解锁玩具杯，挑战 360° 回环。'
       ],
-      '免费游玩，无广告，无需注册账号。也可以用任意浏览器打开 tinytrack.paperballoon.games 来玩。')
+      '免费游玩，无广告，无需注册账号。也可以用任意浏览器打开 tinytrack.paperballoon.games 来玩。',
+      credit('预告片音乐', '有剪辑'))
   },
   ja: {
     asc: 'ja', play: 'ja-JP',
@@ -211,7 +224,8 @@ export const LISTING = {
         'どのレースも8台で勝負。空き枠にはCPUが入るので、ひとりでも遊べる。',
         '5つのカップに全20コース。星を集めて、ループが待つ「おもちゃカップ」を解放しよう。'
       ],
-      '無料でプレイ可能。広告なし、アカウント登録不要。tinytrack.paperballoon.games ならブラウザでも遊べる。')
+      '無料でプレイ可能。広告なし、アカウント登録不要。tinytrack.paperballoon.games ならブラウザでも遊べる。',
+      credit('トレーラーの音楽', '編集あり'))
   },
   ko: {
     asc: 'ko', play: 'ko-KR',
@@ -231,6 +245,7 @@ export const LISTING = {
         '레이스마다 차 여덟 대가 달려요. 빈자리는 CPU가 채우니 혼자서도 즐길 수 있어요.',
         '다섯 개 컵, 20개 트랙. 별을 모아 루프가 있는 장난감 컵을 잠금 해제하세요.'
       ],
-      '광고 없이 무료로 플레이할 수 있고 계정도 필요 없어요. tinytrack.paperballoon.games에서 브라우저로도 즐길 수 있어요.')
+      '광고 없이 무료로 플레이할 수 있고 계정도 필요 없어요. tinytrack.paperballoon.games에서 브라우저로도 즐길 수 있어요.',
+      credit('트레일러 음악', '편집함'))
   }
 };

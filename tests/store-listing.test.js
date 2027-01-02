@@ -20,6 +20,7 @@ test('every language has a store page both stores take', async () => {
       const text = page.description(tv);
       assert.ok(text.includes(tv) && text.length <= 4000, `${lang} description`);
       assert.doesNotMatch(text, /[{}—]/, `${lang} description`);
+      assert.match(text, /Kevin MacLeod.*creativecommons\.org\/licenses\/by\/4\.0\//, `${lang}: the trailer's music credit`);
     }
     const apple = [page.description(APP_STORE), page.subtitle, page.promo, page.keywords, page.news].join('\n');
     assert.doesNotMatch(apple, /android/i, `${lang}: Apple rejects a page that names Android`);
