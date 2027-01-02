@@ -807,7 +807,7 @@ body:has(#pause-overlay:not(.hidden), #results:not(.hidden)) .latency { display:
 .result-ask__done .fb__mark { width: 2.8rem; height: 2.8rem; }
 #result-share {
   display:flex; align-items:center; justify-content:center; gap:.5em;
-  width:auto; min-width:25vw; min-height:44px; margin:0; padding:.5em 1em; font-size:min(2.2vw,5dvh);
+  width:auto; min-width:25vw; min-height:44px; margin:0; padding:.5em 1em; font-size:min(2vw,4.6dvh);
 }
 #result-share svg { flex:none; width:1.08em; }
 #result-share.has-feedback svg { display:none; }
