@@ -35,7 +35,8 @@ export function initOrientation({ inShell }) {
     // going fullscreen under it makes Chrome either drop it or lose its pan
     // to the field. Never on the close button: it is the way OUT. Never on the
     // app offer's links either: the page is leaving for the app or the store.
-    if (e.target.closest('input, textarea, .close-btn, .app-link')) return;
+    // Nor on Share: fullscreen uses up the tap the share sheet needs.
+    if (e.target.closest('input, textarea, .close-btn, .app-link, #result-share')) return;
     if (busy || document.fullscreenElement) return;
     busy = true;
     try {

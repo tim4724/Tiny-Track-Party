@@ -5,7 +5,7 @@
 // here. On big screens (and test/solo surfaces, which dismiss up front) we mark
 // it dismissed immediately, so resizing the window mid-session can never
 // surface the chooser over a live lobby or race.
-import { copyText } from './chrome.js';
+import { initShare } from '../shared/share.js';
 
 const el = (id) => document.getElementById(id);
 
@@ -17,32 +17,14 @@ export function dismissDeviceChoice() {
 // whenDeviceChosen: the landing is on screen from the first paint, like NEW
 // GAME and TRAILER, and it has to answer while nothing behind it has booted.
 function initLanding(choice) {
-  // The big button sends this page to a big screen: the phone's share sheet
-  // where there is one, otherwise the link onto the clipboard. It names the
-  // address it was opened at, so a preview shares the preview.
+  // The big button sends this page to a big screen. It names the address it was
+  // opened at, so a preview shares the preview.
   // Give longer preview addresses a natural break before the domain.
   const host = el('device-share-host');
   const dot = location.host.indexOf('.') + 1;
   host.replaceChildren(location.host.slice(0, dot), document.createElement('wbr'), location.host.slice(dot));
-  const label = el('device-share-label');
-  const action = label.parentElement;
-  const shareText = label.textContent;
-  let feedbackTimer;
-  el('device-share').addEventListener('click', async () => {
-    const payload = { title: 'Tiny Track Party', text: 'Race your friends! Everyone steers with their phone.', url: location.origin };
-    if (navigator.share && (!navigator.canShare || navigator.canShare(payload))) {
-      // A refusal other than the person cancelling falls through to the clipboard.
-      try { await navigator.share(payload); return; } catch (e) { if (e.name === 'AbortError') return; }
-    }
-    const copied = await copyText(location.origin);
-    // Replace the icon as well so feedback never pushes the address onto a second line.
-    action.classList.add('has-feedback');
-    label.textContent = copied ? 'Copied!' : 'Copy failed';
-    clearTimeout(feedbackTimer);
-    feedbackTimer = setTimeout(() => {
-      action.classList.remove('has-feedback');
-      label.textContent = shareText;
-    }, 2500);
+  initShare(el('device-share'), el('device-share-label'), {
+    title: 'Tiny Track Party', text: 'Race your friends! Everyone steers with their phone.', url: location.origin
   });
   // iOS Safari applies :active on a tap only where something listens for
   // touches, so without this the presses (the play disc, the share button)

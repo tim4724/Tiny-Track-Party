@@ -26,7 +26,8 @@ import { showCountdownBanner, renderResults, hideResults, updateResultDriver, sh
 import { setBackdrop3D, crossfadeBackdrop, dissolveInto, prepareUnderResults } from './backdrop.js';
 // TV-surface furniture with no stake in the race: the auto-hiding chrome, the
 // fullscreen toggle, the copy toast. Importing this module installs them.
-import { revealRaceChrome, holdRaceChrome, enterFullscreen, showToast, copyText } from './chrome.js';
+import { revealRaceChrome, holdRaceChrome, enterFullscreen, showToast } from './chrome.js';
+import { copyText } from '../shared/share.js';
 import { dismissDeviceChoice, whenDeviceChosen } from './deviceChoice.js';
 // The UI MODEL is C++ too (ttp_ui.h over libttp-runtime/ttp/ui_model.cc). Every
 // screen decision below — which seats, which race card, which rows, whether the

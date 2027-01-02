@@ -52,12 +52,13 @@ test('pause, reconnect and cup controls are at least 44px tall and clear of the 
     ['paused', '#pause-overlay button'],
     ['conn-lost', '#conn button'],
     ['intermission', '#result-foot button'],
-    ['leave-cup', '#leavecup-overlay button']
+    ['leave-cup', '#leavecup-overlay button'],
+    ['cup-podium-settled', '#newgame-btn, #result-share']
   ]) {
     await page.goto(`/controller/index.html?scenario=${scenario}`);
     await expect(page.locator(selector).first()).toBeVisible();
     await page.evaluate(() => document.fonts.ready);
-    for (const [width, height, inset, bottom] of [[653, 232, 0, 24], [568, 270, 0, 0], [852, 310, 59, 21]]) {
+    for (const [width, height, inset, bottom] of [[653, 232, 0, 24], [568, 270, 0, 0], [852, 310, 59, 21], [852, 393, 59, 21]]) {
       await page.setViewportSize({ width, height });
       await cdp.send('Emulation.setSafeAreaInsetsOverride', { insets: { left: inset, right: inset, top: 0, bottom } });
       const buttons = await boxes(page, selector);

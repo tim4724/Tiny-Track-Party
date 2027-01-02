@@ -30,7 +30,7 @@ const fits = (engine) => { for (const vp of SHORT) {
     };
 
     await expect(page.locator('#result-ask')).toBeVisible();
-    await inView('#results-title, #result-me, #newgame-btn, #result-ask .fb-face');
+    await inView('#results-title, #result-me, #newgame-btn, #result-ask .fb-face, #result-share');
 
     await page.locator('#result-ask .fb-face').nth(3).click();
     await expect(page.locator('#fb-form')).toBeVisible();
@@ -118,6 +118,28 @@ test('the last board asks only once the TV has revealed the winner; a board betw
   await page.goto('/controller/index.html?scenario=intermission&color=0');
   await expect(page.locator('#result-me')).toBeVisible();
   await expect(page.locator('#result-ask')).toBeHidden();
+});
+
+test('a finished cup shares paperballoon.games, before and after the feedback', async ({ page }) => {
+  await page.goto('/controller/index.html?scenario=intermission&color=0');
+  await expect(page.locator('#result-me')).toBeVisible();
+  await expect(page.locator('#result-share')).toBeHidden();
+  for (const scenario of ['cup-podium-settled', 'feedback-sent']) {
+    await page.goto(`/controller/index.html?scenario=${scenario}&color=0`);
+    await page.evaluate(() => {
+      Object.defineProperty(navigator, 'share', { configurable: true, value: async ({ url }) => { window.shared = url; } });
+      Object.defineProperty(navigator, 'clipboard', { value: { writeText: async (url) => { window.copied = url; } } });
+    });
+    const share = page.locator('#result-share');
+    await expect(share).toHaveText('paperballoon.games');
+    await share.click();
+    expect(await page.evaluate(() => window.shared)).toBe('https://paperballoon.games');
+    // The Android app's web view has no share sheet.
+    await page.evaluate(() => Object.defineProperty(navigator, 'share', { value: undefined }));
+    await share.click();
+    await expect(share).toHaveText('Copied!');
+    expect(await page.evaluate(() => window.copied)).toBe('https://paperballoon.games');
+  }
 });
 
 test('a finished cup asks once, and Send posts ratings plus this phone\'s race stats', async ({ page, browser }) => {

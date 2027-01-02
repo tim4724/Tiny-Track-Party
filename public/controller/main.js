@@ -36,6 +36,7 @@ import { buildPaintPicker } from './paintPicker.js';
 import { initDriveSurface, startDriving, stopDriving, isDriving, setInputMode, setHeldItem, resetHeldItem } from './driveSurface.js';
 import { initRaceStats, resetRaceStats, noteJoined, noteRtt, noteLink, noteFastlane, noteRace } from './raceStats.js';
 import { initFeedback, syncFeedbackAsk, askOnLeaving, resetFeedback, feedbackOpen, closeFeedback } from './feedback.js';
+import { initShare } from '../shared/share.js';
 import { initOrientation, keyboardUp } from './orientation.js';
 import { initPressPaint } from './press.js';
 import { offerPlatform, showAppOffer, dropAppOffer } from './appOffer.js';
@@ -349,6 +350,10 @@ initModals({
 initDriveSurface({ tilt, buzz, haptics });
 initRaceStats({ isDriving, inputMode: () => inputMode, fastlaneUp: () => net._fastlaneUp() });
 initFeedback({ buzz, onToggle: syncShellBack });
+el('result-share').addEventListener('click', () => buzz('tap'));
+initShare(el('result-share'), el('result-share-label'), {
+  title: 'Paper Balloon', text: 'Party games for your TV. Your phone is the controller.', url: 'https://paperballoon.games'
+});
 setInputMode(inputMode);
 initOrientation({ inShell });
 initPressPaint();

@@ -68,3 +68,24 @@ test('in a room the X backs out to the name screen and stays fullscreen', async 
   await expect(phone.locator('#name-input')).not.toBeFocused();
   await context.close();
 });
+
+// Going fullscreen uses up the tap, and the share sheet needs one of its own.
+test('the share button opens the share sheet, not fullscreen', async ({ page, browser }) => {
+  const roomCode = await openDisplay(page);
+  const context = await browser.newContext({ viewport: { width: 844, height: 390 }, hasTouch: true });
+  const phone = await context.newPage();
+  await phone.goto(`/${roomCode}`);
+  await phone.evaluate(() => {
+    Object.defineProperty(navigator, 'share', { configurable: true, value: async ({ url }) => {
+      window.shared = { url, tap: navigator.userActivation.isActive };
+    } });
+    // The cup's last board, without racing a cup for it.
+    document.getElementById('name').classList.add('hidden');
+    for (const id of ['results', 'result-ask']) document.getElementById(id).classList.remove('hidden');
+  });
+  await phone.locator('#result-share').tap();
+  await expect.poll(() => phone.evaluate(() => window.shared)).toEqual({ url: 'https://paperballoon.games', tap: true });
+  await phone.waitForTimeout(300);
+  expect(await phone.evaluate(() => !!document.fullscreenElement)).toBe(false);
+  await context.close();
+});

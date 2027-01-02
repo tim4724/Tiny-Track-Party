@@ -321,7 +321,7 @@ test('webkit 568x270: the cup question and the feedback form sit inside the scre
       expect(b.right).toBeLessThanOrEqual(vp.width);
     }
   };
-  await inView('#results-title, #result-me, #newgame-btn, #result-ask .fb-face');
+  await inView('#results-title, #result-me, #newgame-btn, #result-ask .fb-face, #result-share');
   await page.locator('#result-ask .fb-face').nth(3).click();
   await inView('#fb-form button, #fb-title');
   // The three ratings stay one row each: a wrapped pill is the first thing to go.
