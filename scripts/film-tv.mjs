@@ -57,9 +57,10 @@ const asked = typeof args.scenario === 'string'
 async function launch() {
   if (!asked) return;
   if (TVOS) {
-    // Both shells read the same names.
+    // Both shells read the same names. In English, as the gallery is, whatever
+    // the simulator speaks.
     await simctl('launch', BUNDLE_ID, ...asked.flatMap(([k, v]) => [`-${k}`, String(v)]),
-      '-tinytrack_sound_muted_v1', 'YES');
+      '-tinytrack_sound_muted_v1', 'YES', '-AppleLanguages', '(en)');
   } else {
     await run(ADB, ['-s', target, 'shell', 'am', 'start', '-S', '-n', ACTIVITY,
       ...asked.flatMap(([k, v]) => [typeof v === 'number' ? '--ei' : '--es', k, String(v)])]);
