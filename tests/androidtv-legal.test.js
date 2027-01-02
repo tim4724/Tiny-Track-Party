@@ -95,6 +95,9 @@ test('the QR cards link the same legal pages the web footer does', () => {
   for (const url of [links.privacy, links.imprint]) {
     assert.ok(html.includes(url), `the licenses page does not link ${url}`);
   }
+  const doc = document();
+  assert.equal(doc.privacyUrlDe, 'https://paperballoon.games/datenschutz');
+  assert.equal(doc.imprintUrlDe, 'https://paperballoon.games/impressum');
 });
 
 test('every shared notice source is one of ours to ship', () => {

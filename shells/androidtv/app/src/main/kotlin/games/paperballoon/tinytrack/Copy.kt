@@ -220,8 +220,8 @@ object Copy {
     /** The same pick with no last race (`racesKey` "endless"). */
     val endlessRun get() = text("Endless Run")
 
-    /** The legal pages are at /en/ and, in German, at the root. */
-    fun legalPage(url: String) = if (locale.language == "de") url.replace("/en/", "/") else url
+    /** The legal pages exist in English and German. */
+    fun legalPage(en: String, de: String) = if (locale.language == "de") de else en
 
     // -- info board ---------------------------------------------------------
 

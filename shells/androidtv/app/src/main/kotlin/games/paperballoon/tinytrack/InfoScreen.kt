@@ -49,8 +49,8 @@ fun InfoScreen(state: GameState) {
         Box(Modifier.padding(horizontal = Tokens.legalInsetX, vertical = Tokens.legalInsetY)) {
             LegalHeader(Copy.info)
         }
-        LegalCode(Copy.privacy, Copy.legalPage(Legal.privacyUrl), 678f)
-        LegalCode(Copy.imprint, Copy.legalPage(Legal.imprintUrl), 1242f)
+        LegalCode(Copy.privacy, Copy.legalPage(Legal.privacyUrl, Legal.privacyUrlDe), 678f)
+        LegalCode(Copy.imprint, Copy.legalPage(Legal.imprintUrl, Legal.imprintUrlDe), 1242f)
 
         // The one focusable thing on this board.
         PitButton(

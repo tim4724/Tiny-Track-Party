@@ -59,6 +59,10 @@ object Legal {
         private set
     var imprintUrl: String = ""
         private set
+    var privacyUrlDe: String = ""
+        private set
+    var imprintUrlDe: String = ""
+        private set
 
     /** The board's rows, in the shared credits' own order (grouped by section). */
     var entries: List<Entry> = emptyList()
@@ -82,6 +86,8 @@ object Legal {
         val root = JSONObject(text)
         privacyUrl = root.optString("privacyUrl")
         imprintUrl = root.optString("imprintUrl")
+        privacyUrlDe = root.optString("privacyUrlDe")
+        imprintUrlDe = root.optString("imprintUrlDe")
         val rows = root.optJSONArray("entries") ?: return
         entries = (0 until rows.length()).mapNotNull { i ->
             val e = rows.optJSONObject(i) ?: return@mapNotNull null

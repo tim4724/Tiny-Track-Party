@@ -92,7 +92,7 @@ function qr(label) {
   return '<svg viewBox="-2 -2 '+(size+4)+' '+(size+4)+'" shape-rendering="crispEdges" aria-hidden="true"><rect width="100%" height="100%" x="-2" y="-2" fill="white"/><path d="'+paths+'" fill="#0f182b"/></svg>';
 }
 const codes = { join:qr('Tiny Track Party - UI preview - TEST'), rejoin:qr('Tiny Track Party - Rejoin preview - TEST'),
-  privacy:qr('https://paperballoon.games/en/privacy'), imprint:qr('https://paperballoon.games/en/imprint') };
+  privacy:qr('https://paperballoon.games/en/privacy'), imprint:qr('https://paperballoon.games/en/legal-notice') };
 const credits = creditsFor(TRACK_MUSIC).map(g=>({section:g.section,entries:g.entries.map(e=>({
   title:e.title, author:e.author, license:e.license, url:e.url, licenseUrl:LICENSES[e.license]?.url,
   notice:e.notice && read(fileURLToPath(e.notice))

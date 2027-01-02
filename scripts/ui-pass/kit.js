@@ -29,7 +29,7 @@ const action = (click,content,cls='',attrs='') => btn(click,content,'action '+cl
 const anchor = (href,content) => `<a rel="noopener noreferrer" target="_blank" href="${esc(href)}">${content}</a>`;
 function legal() {
   const site='https://paperballoon.games/en/';
-  return `<nav class="links">${anchor('https://github.com/tim4724/Tiny-Track-Party','Developed by Tim')}${btn('tv-licenses','Licenses')}${anchor(site+'privacy','Privacy')}${anchor(site+'imprint','Imprint')}</nav>`;
+  return `<nav class="links">${anchor('https://github.com/tim4724/Tiny-Track-Party','Developed by Tim')}${btn('tv-licenses','Licenses')}${anchor(site+'privacy','Privacy')}${anchor(site+'legal-notice','Imprint')}</nav>`;
 }
 function confetti(count=35) {
   return `<div class="confetti" aria-hidden="true">${repeat(count,i => `<i style="left:${(i*71)%99}%;top:${(i*47)%97}%;transform:rotate(${i*103}deg)"></i>`)}</div>`;

@@ -16,6 +16,12 @@ import ko from './locales/ko.js';
 
 export const LOCALES = { en, de, fr, es, pt, it, tr, ru, zh, ja, ko };
 
+// The legal pages exist in English, which the markup links, and in German.
+export const GERMAN_PAGES = {
+  'https://paperballoon.games/en/privacy': 'https://paperballoon.games/datenschutz',
+  'https://paperballoon.games/en/legal-notice': 'https://paperballoon.games/impressum',
+};
+
 const page = typeof document === 'undefined' ? null : document.documentElement;
 export const locale = LOCALES[page?.lang] ? page.lang : 'en';
 
@@ -61,9 +67,10 @@ function translatePage() {
   for (const img of document.querySelectorAll('[data-i18n-src]')) {
     img.src = assetUrl(img.dataset.i18nSrc.replace('{lang}', locale));
   }
-  // The legal pages exist in English and, at the root, German.
   if (locale === 'de') {
-    for (const a of document.querySelectorAll('a[href^="https://paperballoon.games/en/"]')) a.href = a.href.replace('/en/', '/');
+    for (const [en, de] of Object.entries(GERMAN_PAGES)) {
+      for (const a of document.querySelectorAll(`a[href="${en}"]`)) a.href = de;
+    }
   }
   page.classList.remove('i18n-wait');
 }

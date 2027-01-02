@@ -144,9 +144,8 @@ function link(ctx){
 function info(ctx) {
   return `<div class="legal-page info">${lace(ctx.night)}${circle('tv-lobby-cup','back','Back to lobby')}
     ${logo(ctx.night)}
-    <div class="info-tickets">${['Privacy','Imprint'].map(label=>{
-      const id=label.toLowerCase();
-      return `<div class="info-ticket"><h2>${label}</h2><div class="qr">${data.codes[id]}</div><span>paperballoon.games/en/${id}</span></div>`;
+    <div class="info-tickets">${[['Privacy','privacy','privacy'],['Imprint','imprint','legal-notice']].map(([label,id,page])=>{
+      return `<div class="info-ticket"><h2>${label}</h2><div class="qr">${data.codes[id]}</div><span>paperballoon.games/en/${page}</span></div>`;
     }).join('')}</div>
     ${action('tv-licenses','Licenses'+icon('arrow'))}<small class="version">${esc(data.version)}</small>
   </div>`;

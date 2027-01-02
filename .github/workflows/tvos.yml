@@ -57,6 +57,7 @@ on:
       - 'public/display/engine/native/ttp_runtime.*'
       - 'public/shared/design-tokens.json'
       - 'public/shared/locales/**'
+      - 'public/shared/i18n.js'
       - 'scripts/shell-strings.mjs'
       # Baked into Swift during staging: the scenario table
       # the screenshot runner compiles in, and the info board's legal data with
@@ -91,6 +92,7 @@ on:
       - 'public/display/engine/native/ttp_runtime.*'
       - 'public/shared/design-tokens.json'
       - 'public/shared/locales/**'
+      - 'public/shared/i18n.js'
       - 'scripts/shell-strings.mjs'
       - 'public/shared/galleryScenarios.js'
       - 'public/shared/credits.js'

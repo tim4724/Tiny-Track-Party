@@ -220,9 +220,9 @@ enum Copy {
 
     // MARK: - Info board
 
-    /// The legal pages are at /en/ and, in German, at the root.
-    static func legalPage(_ url: String) -> String {
-        table.lang == "de" ? url.replacingOccurrences(of: "/en/", with: "/") : url
+    /// The legal pages exist in English and German.
+    static func legalPage(_ en: String, de: String) -> String {
+        table.lang == "de" ? de : en
     }
 
     /// The lobby's ⓘ, which is icon-only on screen — this is what a screen

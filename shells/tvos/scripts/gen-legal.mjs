@@ -70,7 +70,7 @@ export const texts = () => shared.texts(entries(), TVOS_NOTICES);
 
 const swiftString = (s) => `"${String(s).replace(/\\/g, '\\\\').replace(/"/g, '\\"')}"`;
 
-function source() {
+export function source() {
   const links = legalLinks();
   const rows = entries().map((e) => '        .init(section: ' + swiftString(e.section)
     + ', title: ' + swiftString(e.title)
@@ -94,6 +94,8 @@ enum Legal {
     /// QR codes for the phone the player is already holding.
     static let privacyURL = ${swiftString(links.privacy)}
     static let imprintURL = ${swiftString(links.imprint)}
+    static let privacyURLDe = ${swiftString(links.privacyDe)}
+    static let imprintURLDe = ${swiftString(links.imprintDe)}
 
     /// One credited work. \`text\` is what its row opens, as a file name under
     /// \`assets/licenses\` in the bundle: the notice this build SHIPS for the work

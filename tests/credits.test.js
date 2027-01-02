@@ -371,7 +371,7 @@ test('every legal footer carries the same links', () => {
     'https://github.com/tim4724/Tiny-Track-Party',
     '/licenses.html',
     'https://paperballoon.games/en/privacy',
-    'https://paperballoon.games/en/imprint',
+    'https://paperballoon.games/en/legal-notice',
   ];
 
   for (const [rel, foot] of pages) {

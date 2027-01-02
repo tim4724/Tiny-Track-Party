@@ -173,6 +173,8 @@ export function document() {
   return {
     privacyUrl: links.privacy,
     imprintUrl: links.imprint,
+    privacyUrlDe: links.privacyDe,
+    imprintUrlDe: links.imprintDe,
     // `text` is what a row opens, as a file name under assets/legal: the notice
     // this build SHIPS for the work where its license demands one travel, else
     // the text of the license itself. EVERY row has one, and it is never null —

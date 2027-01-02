@@ -19,6 +19,7 @@ import { fileURLToPath } from 'node:url';
 
 import { TRACK_MUSIC } from '../public/display/audio/musicCatalogue.js';
 import { creditsFor, licenseInfo } from '../public/shared/credits.js';
+import { GERMAN_PAGES } from '../public/shared/i18n.js';
 
 /// The repo root. Exported because the generators copy files out of the tree
 /// and would otherwise each re-derive it from their own depth — one path,
@@ -80,7 +81,8 @@ const WEBRTC_LIBRARIES = {
 /// The privacy and imprint pages, read out of the display's legal footer so a TV
 /// cannot link somewhere the web does not. Both are paperballoon.games pages (legal
 /// is central for every game on the launcher), which is exactly why a TV shows
-/// them as QR codes: a phone can open them, a television cannot.
+/// them as QR codes: a phone can open them, a television cannot. The German pair
+/// is the one the web swaps in.
 export function legalLinks() {
   const html = fs.readFileSync(path.join(ROOT, 'public/display/index.html'), 'utf8');
   const foot = /<footer class="site-foot[^"]*">([\s\S]*?)<\/footer>/.exec(html);
@@ -90,7 +92,13 @@ export function legalLinks() {
     if (!m) throw new Error(`the display footer no longer links ${page}`);
     return m[1];
   };
-  return { privacy: href('privacy'), imprint: href('imprint') };
+  const privacy = href('privacy');
+  const imprint = href('legal-notice');
+  const german = (url) => {
+    if (!GERMAN_PAGES[url]) throw new Error(`public/shared/i18n.js has no German page for ${url}`);
+    return GERMAN_PAGES[url];
+  };
+  return { privacy, imprint, privacyDe: german(privacy), imprintDe: german(imprint) };
 }
 
 /// The list one shell's board renders: the shared credits minus what only the

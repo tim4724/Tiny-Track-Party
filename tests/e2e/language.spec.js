@@ -3,6 +3,14 @@
 // words themselves are tests/i18n.test.js's.
 const { test, expect } = require('./helpers');
 
+// Every copy of the legal links on the page, the hidden ones too.
+async function expectGermanLegalPages(page) {
+  for (const [key, url] of [['privacy', 'datenschutz'], ['imprint', 'impressum']]) {
+    const hrefs = await page.locator(`a[data-i18n="${key}"]`).evaluateAll((all) => all.map((a) => a.href));
+    expect([...new Set(hrefs)]).toEqual([`https://paperballoon.games/${url}`]);
+  }
+}
+
 test.describe('a browser set to German', () => {
   test.use({ locale: 'de-DE' });
 
@@ -10,7 +18,7 @@ test.describe('a browser set to German', () => {
     await page.goto('/');
     await expect(page.locator('html')).toHaveAttribute('lang', 'de');
     await expect(page.locator('#newgame-btn')).toContainText('Neues Spiel');
-    await expect(page.locator('a[href$="/imprint"]').first()).toHaveAttribute('href', /games\/imprint$/);
+    await expectGermanLegalPages(page);
     // site/ names it by its content, like every picture a page picks at runtime.
     await expect(page.locator('[data-i18n-src]').first()).toHaveAttribute('src', /\/bundle\/apple-tv-de\./);
   });
@@ -19,6 +27,13 @@ test.describe('a browser set to German', () => {
     await page.goto('/controller/index.html?scenario=lobby-host');
     await expect(page.locator('html')).toHaveAttribute('lang', 'de');
     await expect(page.locator('#ready-btn')).toHaveText('Rennen wählen');
+    await expectGermanLegalPages(page);
+  });
+
+  test('the licenses page links the German legal pages', async ({ page }) => {
+    await page.goto('/licenses.html');
+    await expect(page.locator('html')).not.toHaveClass(/i18n-wait/);
+    await expectGermanLegalPages(page);
   });
 });
 

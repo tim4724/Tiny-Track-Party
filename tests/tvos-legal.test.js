@@ -18,9 +18,9 @@ const PROJECT = path.join(ROOT, 'shells/tvos/project.yml');
 const DERIVED = path.join(process.env.HOME || '', 'Library/Developer/Xcode/DerivedData');
 
 let WEB_ONLY, TVOS_ONLY, SHARED_NOTICES, TVOS_NOTICE_UPSTREAM;
-let entries, texts, legalLinks, LICENSES;
+let entries, texts, legalLinks, source, LICENSES;
 test.before(async () => {
-  ({ WEB_ONLY, TVOS_ONLY, SHARED_NOTICES, TVOS_NOTICE_UPSTREAM, entries, texts, legalLinks } =
+  ({ WEB_ONLY, TVOS_ONLY, SHARED_NOTICES, TVOS_NOTICE_UPSTREAM, entries, texts, legalLinks, source } =
     await import('../shells/tvos/scripts/gen-legal.mjs'));
   ({ LICENSES } = await import('../public/shared/credits.js'));
 });
@@ -104,6 +104,8 @@ test('the QR cards link the same legal pages the web footer does', () => {
   for (const url of [links.privacy, links.imprint]) {
     assert.ok(html.includes(url), `the licenses page does not link ${url}`);
   }
+  assert.match(source(), /privacyURLDe = "https:\/\/paperballoon\.games\/datenschutz"/);
+  assert.match(source(), /imprintURLDe = "https:\/\/paperballoon\.games\/impressum"/);
 });
 
 // A bumped dependency has to bring its license along. For Swift packages the

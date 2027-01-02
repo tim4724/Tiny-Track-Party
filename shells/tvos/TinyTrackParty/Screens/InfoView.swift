@@ -27,8 +27,8 @@ struct InfoView: View {
             LegalHeader(title: Copy.info)
             Spacer()
             HStack(spacing: 140) {
-                LegalCode(title: Copy.privacy, url: Copy.legalPage(Legal.privacyURL))
-                LegalCode(title: Copy.imprint, url: Copy.legalPage(Legal.imprintURL))
+                LegalCode(title: Copy.privacy, url: Copy.legalPage(Legal.privacyURL, de: Legal.privacyURLDe))
+                LegalCode(title: Copy.imprint, url: Copy.legalPage(Legal.imprintURL, de: Legal.imprintURLDe))
             }
             // The ONE focusable thing on this board, so the focus engine seats
             // the remote here on arrival with nothing to arbitrate.
