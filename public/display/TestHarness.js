@@ -490,6 +490,7 @@ export function runDisplayScenario(opts, ctx) {
     })));
   }
 
+  const ROOM = fieldParams.get('room') || 'TEST';   // the code on a previewed lobby
   function fakeJoin(code) {
     renderJoinUrl(el('joinurl'), (location.host || 'tinytrack.party') + '/' + code, code);
     renderQR(el('qr'), buildQRMatrix((location.origin || 'https://tinytrack.party') + '/' + code));
@@ -589,7 +590,7 @@ export function runDisplayScenario(opts, ctx) {
     show('lobby');
     if (fieldParams.get('seats') === 'mixed') renderSeats(el('players'), MIXED_SEATS.slice(0, players).map((s, i) => ({ ...s, skinIndex: benchSkin(i) })));
     else renderRoster(slots, hostIdx);
-    fakeJoin('TEST');
+    fakeJoin(ROOM);
     startAttractDemo(slots);
     showPick(opts.picked ? previewPick(opts.picked) : null);
     return;
@@ -3167,7 +3168,7 @@ export function runDisplayScenario(opts, ctx) {
         el('cover').classList.add('hidden');
         show('lobby');
         renderRoster([], null);
-        fakeJoin('TEST');
+        fakeJoin(ROOM);
         showPick({ mode: 'cup', cupId: cup.id });
         phase = 'lobby';
         phaseMs = 0;

@@ -178,7 +178,9 @@ test('a picked lobby scenario stages the TRACK, not just the card', () => {
   const src = shell('shells/tvos/TinyTrackParty/Harness/Scenarios.swift');
   const i = src.indexOf('case "lobby-cup"');
   assert.ok(i > 0, 'the picked-lobby scenarios have moved');
-  const body = src.slice(i, src.indexOf('case "countdown"', i));
+  const end = src.indexOf('case "countdown-1p"', i);
+  assert.ok(end > i, 'the case after the picked-lobby scenarios has moved');
+  const body = src.slice(i, end);
   // The pick WALK is the live path: its track-change effect stages the scene
   // and refreshes the card (wireNet's onTrackChange), so the scenario drives
   // one call and fabricates only its inputs.

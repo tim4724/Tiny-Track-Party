@@ -132,7 +132,7 @@ export default [
       'scripts/bake-cues.mjs', 'scripts/perf-features.mjs', 'scripts/perf-race.mjs',
       'scripts/lobby-fit-check.mjs', 'scripts/scene-budget.mjs', 'scripts/landmark-score.mjs',
       'scripts/landmark-place.mjs', 'scripts/landmark-see.mjs', 'scripts/pop-see.mjs', 'scripts/bend-see.mjs', 'scripts/pads-see.mjs', 'scripts/film-laps.mjs',
-      'scripts/score-verge.mjs', 'scripts/set-float.mjs', 'scripts/trailer/clip.mjs', 'scripts/trailer/studio.mjs',
+      'scripts/score-verge.mjs', 'scripts/set-float.mjs', 'scripts/trailer/clip.mjs', 'scripts/trailer/studio.mjs', 'scripts/trailer/app-preview.mjs', 'scripts/lib/store-board.mjs',
     ],
     languageOptions: {
       globals: { ...globals.node, ...globals.browser },

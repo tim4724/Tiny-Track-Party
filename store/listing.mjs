@@ -5,8 +5,10 @@
 // name the buttons and the Playroom Cup as the game does (public/shared/locales/).
 // The pictures are the gallery's store cards, one folder per language (Apple's
 // Chinese is zh-Hans), from `shots:tvos-sim` and `shots:androidtv-emu` with
-//   --store --only race-beach,race-snow,race-backyard,race-canyon,race-playroom,rocket,countdown,monster
+//   --store --only race-canyon,store-lobby,race-beach,rocket,race-snow,monster,race-playroom,race-backyard
 //   --lang de --out store/output/{appstore,play}/de
+// The captioned boards (scripts/lib/store-board.mjs) are English and the gallery's alone:
+// --out takes the bare picture.
 
 export const APP_STORE = 'Apple TV';
 export const PLAY = 'Android TV';

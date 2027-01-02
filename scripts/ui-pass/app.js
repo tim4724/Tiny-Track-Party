@@ -28,7 +28,7 @@ function initial(s) {
   return {car:0, cup:id==='lobby-tour'?5:id==='lobby-random'?6:id==='lobby-duo'?1:0,
     driver:'', buttons:['playing-buttons','settings-buttons','settings-unsupported'].includes(id),
     sound:true, quality:false, section:id==='notice'?data.credits.findIndex(c=>c.section==='Fonts'):0,
-    entry:0, beat:0, item:!['countdown','playing-blocked'].includes(id),
+    entry:0, beat:0, item:!['countdown','countdown-4p','playing-blocked'].includes(id),
     rating:id==='feedback-leaving'?0:4, controls:'',bots:'',liked:'',disliked:'',field:'liked',
     stats:id!=='feedback-off', leaving:id==='feedback-leaving', previous:'', trailerBack:'tv-welcome',
     guest:['guest-pick','lobby-waiting','lobby-joining','guest-intermission','guest-results','paused-guest','settings-player'].includes(id)};

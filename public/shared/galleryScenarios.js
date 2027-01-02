@@ -158,8 +158,16 @@ export const GALLERY_SCENARIOS = [
   // zips them per platform. So the listing IS these gallery cards, and there is
   // no second set of store pictures to fall out of step with them.
   //
-  // One race per cup, because five cups are five looks and a listing that shows
-  // one of them sells a smaller game; the seat counts vary for the same reason.
+  // The first three explain the game: the phone drives, the QR code joins, up to
+  // four play. The rest are bare gameplay, one player's whole screen and four's
+  // (two leave black bars at the sides). The phone's card is a moment steered by
+  // tilt alone, since a drift needs a tap on BRAKE. Every cup is in the set, because
+  // five cups are five looks and a listing that shows one of them sells a smaller
+  // game.
+  //
+  // `board` mounts the shot on a captioned board, the TV in a frame
+  // (scripts/lib/store-board.mjs), with the player's phone beside it if it names
+  // one: `steer` is how far they steer at the held moment, -1 to 1.
   //
   // `hold` — WHICH RACE MOMENT the card is, frozen by the engine itself
   // (native/libttp-runtime/ttp/shot_hold.h, armed through ttp_shot_hold). A wall-
@@ -174,32 +182,35 @@ export const GALLERY_SCENARIOS = [
   // `seed` pins the race's item/wander seed on every platform (the TV launches
   // are otherwise random), and a held race steps in fixed increments, so a card
   // is the SAME race everywhere, not merely the same moment of one.
-  { id: 'race-beach', key: 'racing', screen: 'store', variant: 'Beach', animated: true, store: 1,
-    params: { track: 'tidepool', players: 4, seed: 1 }, hold: { simMs: 21500 } },
-  { id: 'race-snow', key: 'racing', screen: 'store', variant: 'Snow', animated: true, store: 2,
-    params: { track: 'glacier', players: 2, seed: 1 }, hold: { simMs: 29750 } },
-  { id: 'race-backyard', key: 'racing', screen: 'store', variant: 'Backyard', animated: true, store: 3,
-    params: { track: 'pretzel', players: 4, seed: 1 }, hold: { simMs: 63500 } },
-  { id: 'race-canyon', key: 'racing', screen: 'store', variant: 'Canyon', animated: true, store: 4,
-    params: { track: 'crag', players: 1, seed: 1 }, hold: { simMs: 14000 } },
-  { id: 'race-playroom', key: 'racing', screen: 'store', variant: 'Playroom', animated: true, store: 5,
-    params: { track: 'skyline', players: 4, seed: 1 }, hold: { simMs: 17750 } },
+  { id: 'race-canyon', key: 'racing', screen: 'store', variant: 'Phone controller', animated: true, store: 1,
+    params: { track: 'gulch', players: 1, seed: 2 }, hold: { simMs: 9600 },
+    board: { title: 'Your phone is the controller', phone: { color: 0, steer: -0.4 } } },
+  { id: 'store-lobby', key: 'lobby', screen: 'store', variant: 'Join', animated: true, store: 2,
+    params: { players: 3, picked: 'cup', track: 'tidepool', seed: LOBBY_SEED, room: 'PLAY' },
+    board: { title: 'Scan the code to join' } },
+  { id: 'race-beach', key: 'racing', screen: 'store', variant: 'Beach', animated: true, store: 3,
+    params: { track: 'tidepool', players: 4, seed: 1 }, hold: { simMs: 21500 },
+    board: { title: '1 to 4 players' } },
+  { id: 'race-backyard', key: 'racing', screen: 'store', variant: 'Backyard', animated: true, store: 8,
+    params: { track: 'pretzel', players: 1, seed: 3 }, hold: { simMs: 6750 } },
+  { id: 'race-snow', key: 'racing', screen: 'store', variant: 'Snow', animated: true, store: 5,
+    params: { track: 'avalanche', players: 1, seed: 1 }, hold: { simMs: 10100 } },
+  { id: 'race-playroom', key: 'racing', screen: 'store', variant: 'Playroom loop', animated: true, store: 7,
+    params: { track: 'skysnake', players: 1, seed: 1 }, hold: { simMs: 33100 } },
   // The item cards STAGE their item (ttp/shot_hold.h): `trailMs` before the
   // stop the engine hands a player `item` and uses it, trying again each step
   // until a player fits, so a sim change moves the picture around the item but
-  // does not take the item out of it. The rocket flies
-  // a few steps from a player with a car far enough ahead to fly at; the truck
-  // grows on a player another player's cell can see. The burst of a hit fades
-  // while the hold settles, so a strike is shot in flight.
-  { id: 'rocket', key: 'racing', screen: 'store', variant: 'Rocket strike', animated: true, store: 6,
-    params: { track: 'tangle', players: 4, seed: 1 },
-    hold: { simMs: 15000, trailMs: 60, item: 'rocket' } },
-  { id: 'countdown', key: 'countdown', screen: 'store', variant: 'Countdown', store: 7,
-    params: { track: 'powder', seed: 1 }, hold: { simMs: 0 } },
-  { id: 'monster', key: 'racing', screen: 'store', variant: 'Monster truck', animated: true, store: 8,
-    params: { track: 'driftwood', players: 4, seed: 1 },
-    hold: { simMs: 12000, trailMs: 1500, item: 'monster' } },
-  // The same two moments as gallery shots, for the item slots (as `countdown-4p`).
+  // does not take the item out of it. The rocket's
+  // `trailMs` covers the flight and the first of the burst, which the hold then
+  // freezes with the race: after a sim change, check that it still hits. The
+  // truck grows on a player another player's cell can see.
+  { id: 'rocket', key: 'racing', screen: 'store', variant: 'Rocket strike', animated: true, store: 4,
+    params: { track: 'skyline', players: 1, seed: 2 },
+    hold: { simMs: 20030, trailMs: 1030, item: 'rocket' } },
+  { id: 'monster', key: 'racing', screen: 'store', variant: 'Monster truck', animated: true, store: 6,
+    params: { track: 'ribbon', players: 4, seed: 1 },
+    hold: { simMs: 9000, trailMs: 1500, item: 'monster' } },
+  // A rocket in flight and a truck as gallery shots, for the item slots (as `countdown-4p`).
   { id: 'hud-rocket', key: 'racing', screen: 'race', variant: 'Rocket slots', animated: true,
     params: { track: 'tangle', players: 4, seed: 1 },
     hold: { simMs: 15000, trailMs: 60, item: 'rocket' } },

@@ -262,10 +262,10 @@ enum Scenarios {
                                    "attempt": gaveUp ? 0 : 3, "max": 5, "button": gaveUp])
 
         case "lobby-cup", "lobby-duo", "lobby-seats", "lobby-track",
-             "lobby-tour", "lobby-random", "lobby-endless", "screen-tour":
+             "lobby-tour", "lobby-random", "lobby-endless", "store-lobby", "screen-tour":
             previewProgress(game)
             game.show(.lobby)
-            fakeJoin(state, code: "TEST")
+            fakeJoin(state, code: id == "store-lobby" ? "PLAY" : "TEST")
             // THROUGH THE PICK WALK, not around it. A harness may fabricate its
             // INPUTS — a scripted roster, a named cup, WHICH random draw (its
             // privilege: a real one would make this a different circuit every
@@ -306,7 +306,7 @@ enum Scenarios {
                                  // A guest hosts.
                                  : players(playerCount, track: game.trackId, host: id == "lobby-duo" ? 1 : 0))
 
-        case "countdown", "countdown-1p", "countdown-2p", "countdown-3p", "countdown-4p",
+        case "countdown-1p", "countdown-2p", "countdown-3p", "countdown-4p",
              "countdown-final", "countdown-go",
              "racing", "racing-sidewinder", "race-1p", "race-2p", "race-3p",
              "race-beach", "race-snow", "race-backyard", "race-canyon", "race-playroom",
@@ -463,7 +463,7 @@ enum Scenarios {
         switch id {
         case "screen-tour":
             await screenTour(game)
-        case "countdown", "countdown-1p", "countdown-2p", "countdown-3p", "countdown-4p",
+        case "countdown-1p", "countdown-2p", "countdown-3p", "countdown-4p",
              "countdown-final", "countdown-go":
             try? await Task.sleep(nanoseconds: 1_200_000_000)
             game.state.countdown = id == "countdown-go" ? Copy.go : "3"

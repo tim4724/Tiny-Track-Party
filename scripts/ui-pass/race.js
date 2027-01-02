@@ -48,7 +48,7 @@ function hud(ctx,frame,c) {
   const hud=mid?(c.reconnect?'':player(c)):corners(c,ctx,stacked);
   const layout=solo?'solo':stacked?(c.y>0?'dual lower':'dual'):'split';
   return `<div class="cell ${layout}" style="--color:${colors[c.color]};left:${c.x}%;top:${c.y}%;width:${c.w}%;height:${c.h}%">
-    ${hud}${ctx.id==='countdown'?lights(ctx.state.beat):''}
+    ${hud}${ctx.id==='countdown-4p'?lights(ctx.state.beat):''}
     ${mid||`<div class="steer-rail" style="--steer:${c.steer||0}"><i></i></div>`}
    </div>`;
 }
@@ -92,7 +92,7 @@ function thirdPanel(frame,art) {
 }
 function race(ctx) {
   const frame=data.races[ctx.id];
-  const grid=ctx.id==='countdown',paused=ctx.id==='paused';
+  const grid=ctx.id==='countdown-4p',paused=ctx.id==='paused';
   const shot=`<div class="race-shot ${grid?'grid-start':''}">${image('race-'+ctx.id,'photo')}
     ${tags(frame,grid,ctx.refined)}
     ${frame.cells.map(c=>hud(ctx,frame,c)).join('')}

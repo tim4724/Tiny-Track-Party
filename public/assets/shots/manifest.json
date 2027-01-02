@@ -70,40 +70,6 @@
       "gitSha": "a22b3569"
     },
     {
-      "scenario": "countdown",
-      "platform": "androidtv",
-      "file": "androidtv/countdown.jpg",
-      "w": 1920,
-      "h": 1080,
-      "bytes": 611879,
-      "capturedAt": "2026-12-27T23:52:28.359Z",
-      "gitSha": "a22b3569",
-      "deviceName": "TTP_PitPass_TV",
-      "deviceKind": "emulator"
-    },
-    {
-      "scenario": "countdown",
-      "platform": "tvos",
-      "file": "tvos/countdown.jpg",
-      "w": 1920,
-      "h": 1080,
-      "bytes": 479919,
-      "capturedAt": "2026-12-28T00:17:08.696Z",
-      "gitSha": "a22b3569",
-      "deviceName": "TTP-PitPass",
-      "deviceKind": "simulator"
-    },
-    {
-      "scenario": "countdown",
-      "platform": "web",
-      "file": "web/countdown.jpg",
-      "w": 1920,
-      "h": 1080,
-      "bytes": 388087,
-      "capturedAt": "2026-12-27T23:47:48.480Z",
-      "gitSha": "a22b3569"
-    },
-    {
       "scenario": "countdown-1p",
       "platform": "androidtv",
       "file": "androidtv/countdown-1p.webp",
@@ -1143,9 +1109,9 @@
       "file": "androidtv/monster.jpg",
       "w": 1920,
       "h": 1080,
-      "bytes": 411961,
-      "capturedAt": "2026-12-30T09:53:36.073Z",
-      "gitSha": "21a283a2",
+      "bytes": 501498,
+      "capturedAt": "2027-01-02T18:02:23.509Z",
+      "gitSha": "01ce7d65",
       "deviceName": "TTP_PitPass_TV",
       "deviceKind": "emulator"
     },
@@ -1155,9 +1121,9 @@
       "file": "tvos/monster.jpg",
       "w": 1920,
       "h": 1080,
-      "bytes": 328406,
-      "capturedAt": "2026-12-30T10:10:27.206Z",
-      "gitSha": "21a283a2",
+      "bytes": 400105,
+      "capturedAt": "2027-01-02T17:59:56.877Z",
+      "gitSha": "01ce7d65",
       "deviceName": "Apple TV 4K (3rd generation) 4K",
       "deviceKind": "simulator"
     },
@@ -1167,9 +1133,9 @@
       "file": "web/monster.jpg",
       "w": 1920,
       "h": 1080,
-      "bytes": 247614,
-      "capturedAt": "2026-12-30T09:45:00.965Z",
-      "gitSha": "21a283a2"
+      "bytes": 309573,
+      "capturedAt": "2027-01-02T17:57:57.087Z",
+      "gitSha": "01ce7d65"
     },
     {
       "scenario": "paused",
@@ -1483,9 +1449,9 @@
       "file": "androidtv/race-backyard.jpg",
       "w": 1920,
       "h": 1080,
-      "bytes": 464307,
-      "capturedAt": "2026-12-30T09:52:03.890Z",
-      "gitSha": "21a283a2",
+      "bytes": 367746,
+      "capturedAt": "2027-01-02T17:49:07.707Z",
+      "gitSha": "8af3ee36",
       "deviceName": "TTP_PitPass_TV",
       "deviceKind": "emulator"
     },
@@ -1495,9 +1461,9 @@
       "file": "tvos/race-backyard.jpg",
       "w": 1920,
       "h": 1080,
-      "bytes": 373507,
-      "capturedAt": "2026-12-30T10:10:26.565Z",
-      "gitSha": "21a283a2",
+      "bytes": 277415,
+      "capturedAt": "2027-01-02T17:47:21.792Z",
+      "gitSha": "8af3ee36",
       "deviceName": "Apple TV 4K (3rd generation) 4K",
       "deviceKind": "simulator"
     },
@@ -1507,9 +1473,9 @@
       "file": "web/race-backyard.jpg",
       "w": 1920,
       "h": 1080,
-      "bytes": 287355,
-      "capturedAt": "2026-12-30T09:43:55.055Z",
-      "gitSha": "21a283a2"
+      "bytes": 212974,
+      "capturedAt": "2027-01-02T17:45:08.165Z",
+      "gitSha": "8af3ee36"
     },
     {
       "scenario": "race-beach",
@@ -1517,9 +1483,9 @@
       "file": "androidtv/race-beach.jpg",
       "w": 1920,
       "h": 1080,
-      "bytes": 408213,
-      "capturedAt": "2026-12-30T09:50:13.659Z",
-      "gitSha": "21a283a2",
+      "bytes": 324849,
+      "capturedAt": "2027-01-02T17:25:30.578Z",
+      "gitSha": "5280dd63",
       "deviceName": "TTP_PitPass_TV",
       "deviceKind": "emulator"
     },
@@ -1529,9 +1495,9 @@
       "file": "tvos/race-beach.jpg",
       "w": 1920,
       "h": 1080,
-      "bytes": 330854,
-      "capturedAt": "2026-12-30T10:10:26.233Z",
-      "gitSha": "21a283a2",
+      "bytes": 291285,
+      "capturedAt": "2027-01-02T17:23:01.050Z",
+      "gitSha": "5280dd63",
       "deviceName": "Apple TV 4K (3rd generation) 4K",
       "deviceKind": "simulator"
     },
@@ -1541,9 +1507,9 @@
       "file": "web/race-beach.jpg",
       "w": 1920,
       "h": 1080,
-      "bytes": 250853,
-      "capturedAt": "2026-12-30T09:42:18.422Z",
-      "gitSha": "21a283a2"
+      "bytes": 201320,
+      "capturedAt": "2027-01-02T17:16:23.071Z",
+      "gitSha": "5280dd63"
     },
     {
       "scenario": "race-canyon",
@@ -1551,9 +1517,9 @@
       "file": "androidtv/race-canyon.jpg",
       "w": 1920,
       "h": 1080,
-      "bytes": 244979,
-      "capturedAt": "2026-12-30T09:52:26.334Z",
-      "gitSha": "21a283a2",
+      "bytes": 345894,
+      "capturedAt": "2027-01-02T17:25:00.653Z",
+      "gitSha": "5280dd63",
       "deviceName": "TTP_PitPass_TV",
       "deviceKind": "emulator"
     },
@@ -1563,9 +1529,9 @@
       "file": "tvos/race-canyon.jpg",
       "w": 1920,
       "h": 1080,
-      "bytes": 202669,
-      "capturedAt": "2026-12-30T10:10:26.722Z",
-      "gitSha": "21a283a2",
+      "bytes": 314214,
+      "capturedAt": "2027-01-02T17:22:59.930Z",
+      "gitSha": "5280dd63",
       "deviceName": "Apple TV 4K (3rd generation) 4K",
       "deviceKind": "simulator"
     },
@@ -1575,9 +1541,9 @@
       "file": "web/race-canyon.jpg",
       "w": 1920,
       "h": 1080,
-      "bytes": 148189,
-      "capturedAt": "2026-12-30T09:44:10.648Z",
-      "gitSha": "21a283a2"
+      "bytes": 217476,
+      "capturedAt": "2027-01-02T17:15:58.977Z",
+      "gitSha": "5280dd63"
     },
     {
       "scenario": "race-playroom",
@@ -1585,9 +1551,9 @@
       "file": "androidtv/race-playroom.jpg",
       "w": 1920,
       "h": 1080,
-      "bytes": 455764,
-      "capturedAt": "2026-12-30T09:52:52.254Z",
-      "gitSha": "21a283a2",
+      "bytes": 283275,
+      "capturedAt": "2027-01-02T18:02:07.114Z",
+      "gitSha": "01ce7d65",
       "deviceName": "TTP_PitPass_TV",
       "deviceKind": "emulator"
     },
@@ -1597,9 +1563,9 @@
       "file": "tvos/race-playroom.jpg",
       "w": 1920,
       "h": 1080,
-      "bytes": 363276,
-      "capturedAt": "2026-12-30T10:10:26.879Z",
-      "gitSha": "21a283a2",
+      "bytes": 231725,
+      "capturedAt": "2027-01-02T17:59:56.708Z",
+      "gitSha": "01ce7d65",
       "deviceName": "Apple TV 4K (3rd generation) 4K",
       "deviceKind": "simulator"
     },
@@ -1609,9 +1575,9 @@
       "file": "web/race-playroom.jpg",
       "w": 1920,
       "h": 1080,
-      "bytes": 277498,
-      "capturedAt": "2026-12-30T09:44:30.192Z",
-      "gitSha": "21a283a2"
+      "bytes": 172405,
+      "capturedAt": "2027-01-02T17:57:46.575Z",
+      "gitSha": "01ce7d65"
     },
     {
       "scenario": "race-snow",
@@ -1619,9 +1585,9 @@
       "file": "androidtv/race-snow.jpg",
       "w": 1920,
       "h": 1080,
-      "bytes": 280718,
-      "capturedAt": "2026-12-30T09:50:51.739Z",
-      "gitSha": "21a283a2",
+      "bytes": 350540,
+      "capturedAt": "2027-01-02T18:01:26.310Z",
+      "gitSha": "01ce7d65",
       "deviceName": "TTP_PitPass_TV",
       "deviceKind": "emulator"
     },
@@ -1631,9 +1597,9 @@
       "file": "tvos/race-snow.jpg",
       "w": 1920,
       "h": 1080,
-      "bytes": 229022,
-      "capturedAt": "2026-12-30T10:10:26.393Z",
-      "gitSha": "21a283a2",
+      "bytes": 332930,
+      "capturedAt": "2027-01-02T17:59:56.556Z",
+      "gitSha": "01ce7d65",
       "deviceName": "Apple TV 4K (3rd generation) 4K",
       "deviceKind": "simulator"
     },
@@ -1643,9 +1609,9 @@
       "file": "web/race-snow.jpg",
       "w": 1920,
       "h": 1080,
-      "bytes": 174623,
-      "capturedAt": "2026-12-30T09:42:49.842Z",
-      "gitSha": "21a283a2"
+      "bytes": 266381,
+      "capturedAt": "2027-01-02T17:57:12.231Z",
+      "gitSha": "01ce7d65"
     },
     {
       "scenario": "racing",
@@ -1993,9 +1959,9 @@
       "file": "androidtv/rocket.jpg",
       "w": 1920,
       "h": 1080,
-      "bytes": 503378,
-      "capturedAt": "2026-12-30T09:53:15.691Z",
-      "gitSha": "21a283a2",
+      "bytes": 294598,
+      "capturedAt": "2027-01-02T17:49:36.182Z",
+      "gitSha": "8af3ee36",
       "deviceName": "TTP_PitPass_TV",
       "deviceKind": "emulator"
     },
@@ -2005,9 +1971,9 @@
       "file": "tvos/rocket.jpg",
       "w": 1920,
       "h": 1080,
-      "bytes": 388318,
-      "capturedAt": "2026-12-30T10:10:27.049Z",
-      "gitSha": "21a283a2",
+      "bytes": 236631,
+      "capturedAt": "2027-01-02T17:47:21.958Z",
+      "gitSha": "8af3ee36",
       "deviceName": "Apple TV 4K (3rd generation) 4K",
       "deviceKind": "simulator"
     },
@@ -2017,9 +1983,43 @@
       "file": "web/rocket.jpg",
       "w": 1920,
       "h": 1080,
-      "bytes": 307281,
-      "capturedAt": "2026-12-30T09:44:47.085Z",
-      "gitSha": "21a283a2"
+      "bytes": 177805,
+      "capturedAt": "2027-01-02T17:45:29.536Z",
+      "gitSha": "8af3ee36"
+    },
+    {
+      "scenario": "store-lobby",
+      "platform": "androidtv",
+      "file": "androidtv/store-lobby.jpg",
+      "w": 1920,
+      "h": 1080,
+      "bytes": 305929,
+      "capturedAt": "2027-01-02T16:41:29.917Z",
+      "gitSha": "794d9bde",
+      "deviceName": "TTP_PitPass_TV",
+      "deviceKind": "emulator"
+    },
+    {
+      "scenario": "store-lobby",
+      "platform": "tvos",
+      "file": "tvos/store-lobby.jpg",
+      "w": 1920,
+      "h": 1080,
+      "bytes": 303734,
+      "capturedAt": "2027-01-02T16:36:15.508Z",
+      "gitSha": "794d9bde",
+      "deviceName": "Apple TV 4K (3rd generation) 4K",
+      "deviceKind": "simulator"
+    },
+    {
+      "scenario": "store-lobby",
+      "platform": "web",
+      "file": "web/store-lobby.jpg",
+      "w": 1920,
+      "h": 1080,
+      "bytes": 199088,
+      "capturedAt": "2027-01-02T16:34:17.980Z",
+      "gitSha": "794d9bde"
     },
     {
       "scenario": "type-proof",

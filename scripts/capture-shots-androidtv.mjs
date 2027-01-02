@@ -242,7 +242,7 @@ async function main() {
         moves = now;
       }
       if (proof) { writeProof(proof, scenario, tmp); continue; }
-      const shot = writeShot(ROOT, PLATFORM, scenario, tmp, OUT_W);
+      const shot = await writeShot(ROOT, PLATFORM, scenario, tmp, OUT_W);
       entries.push({
         scenario: scenario.id,
         platform: PLATFORM,

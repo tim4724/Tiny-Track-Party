@@ -53,7 +53,7 @@ test('a display card switches its state, players and host in place', async ({ pa
   // The store set is the listing: no toolbar changes it.
   const store = card(page, 'Store listing');
   await store.scrollIntoViewIfNeeded();
-  await shows(store, { track: 'tidepool', players: '4' });
+  await shows(store, { track: 'gulch', players: '1' });
 });
 
 test('Every variation gives each state a card of its own', async ({ page }) => {

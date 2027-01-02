@@ -36,6 +36,7 @@ import { gitSha, mergeShots, proofDir, selectShots, shotArgs, shotDir, shotFile 
 import {
   ROOT, serveApp, launchBrowser, waitForScene, hideChrome, encode, HOLD_SETTLE_MS, holdTimeoutMs
 } from './lib/capture.mjs';
+import { mountBoard } from './lib/store-board.mjs';
 
 const args = shotArgs('web');
 
@@ -197,7 +198,7 @@ async function main() {
         await page.waitForTimeout(scenario.settleMs ?? (scenario.animated ? SETTLE_MS : 400));
       }
 
-      const png = await page.screenshot();
+      let png = await page.screenshot();
       if (proof) {
         fs.writeFileSync(path.join(dir, `${scenario.id}.png`), png);
         fs.writeFileSync(path.join(dir, `${scenario.id}.matte.png`), await chromeMatte(page));
@@ -208,6 +209,7 @@ async function main() {
       }
       // A store card is STORE_SHOT (the size and format the stores take), the
       // rest the gallery's WebP.
+      if (scenario.board) png = await mountBoard(scenario.board, png);
       const [w, h, type, quality] = scenario.store
         ? [STORE_SHOT.w, STORE_SHOT.h, 'image/jpeg', 0.9]
         : [OUT_W, OUT_H, 'image/webp', 0.8];

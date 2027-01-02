@@ -147,7 +147,7 @@ async function main() {
     if (!att) { console.warn(`  ${scenario.id}: no attachment (unsupported here, or see test failures above)`); continue; }
     const png = path.join(exported, att.exportedFileName);
     if (proof) { writeProof(proof, scenario, png); continue; }
-    const shot = writeShot(ROOT, PLATFORM, scenario, png, OUT_W);
+    const shot = await writeShot(ROOT, PLATFORM, scenario, png, OUT_W);
     entries.push({
       scenario: scenario.id,
       platform: PLATFORM,

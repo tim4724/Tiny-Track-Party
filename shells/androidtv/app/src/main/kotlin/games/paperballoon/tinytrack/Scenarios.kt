@@ -420,10 +420,10 @@ object Scenarios {
             // floating on PAPER, and would hide the defect that costs most: a picked
             // lobby with no 3D preview behind it.
             "lobby-cup", "lobby-duo", "lobby-seats", "lobby-track",
-            "lobby-tour", "lobby-random", "lobby-endless", "screen-tour" -> {
+            "lobby-tour", "lobby-random", "lobby-endless", "store-lobby", "screen-tour" -> {
                 previewProgress(game)
                 game.show(GameState.Screen.LOBBY)
-                game.net.fakeRoom(ROOM_CODE)
+                game.net.fakeRoom(if (id == "store-lobby") "PLAY" else ROOM_CODE)
                 // WHICH circuit each card names is the SHARED TABLE's
                 // (`galleryScenarios.js` carries `params.track`), arriving as
                 // `--es ttpTrack`. Restating the ids here would be a second copy of the
@@ -463,7 +463,7 @@ object Scenarios {
             // switch is reached with the id. A case list that names only the keys
             // answers `unsupported` for every card that shares one — which is silent,
             // because unsupported is a legitimate answer.
-            "countdown", "countdown-1p", "countdown-2p", "countdown-3p", "countdown-4p",
+            "countdown-1p", "countdown-2p", "countdown-3p", "countdown-4p",
             "countdown-final", "countdown-go",
             "racing", "racing-sidewinder", "race-1p", "race-2p", "race-3p",
             "race-beach", "race-snow", "race-backyard", "race-canyon", "race-playroom",
@@ -607,7 +607,7 @@ object Scenarios {
             // race emits no further countdown effects, so nothing can take the
             // banner down again. Every countdown photograph the tvOS shell took
             // before it learned this was of no countdown at all.
-            "countdown", "countdown-1p", "countdown-2p", "countdown-3p", "countdown-4p",
+            "countdown-1p", "countdown-2p", "countdown-3p", "countdown-4p",
             "countdown-final", "countdown-go" -> after(1_200L) {
                 game.state.countdown = if (id == "countdown-go") Copy.go else "3"
                 // The cup line a live cup puts up on this track: its place in its cup.

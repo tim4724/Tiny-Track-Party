@@ -41,14 +41,14 @@ phone('Get ready', [
   ['stars','Cup stars','Explain the three awards and the next unlock in one place.'],
 ]);
 tv('Race', [
-  ['countdown','Starting grid','Each player gets the same start signal. Tap to step through the lights.'],
+  ['countdown-4p','Starting grid','Each player gets the same start signal. Tap to step through the lights.'],
   ['replay','Race replay · 4 players','Play or scrub the same Riptide race with each HUD.'],
   ['new-riptide','Riptide · 4 players','Four sight lines stay clear, with the player colour carried across from the phone.'],
   ['new-powder','Powder · 2 players','Move the instruments into the empty side margins of the stacked views.'],
   ['new-ribbon','Ribbon · 3 players','Give the spare quadrant to a shared circuit map and the three drivers.'],
   ['new-crag','Crag · 1 player','Use the wider corners for a solo race.'],
   ['new-skyline','Skyline · 4 players','Check contrast against the bright orange track.'],
-  ['rocket','Rocket in flight','Keep held items legible beside fast-moving effects.'],
+  ['hud-rocket','Rocket in flight','Keep held items legible beside fast-moving effects.'],
   ['monster','Monster truck','Keep name tags clear of the enlarged car.'],
   ['banana-aim','Looking back','The rear view keeps the same instruments while the driver aims.'],
   ['race-tools','Display controls','Keep sound, fullscreen and pause away from the top-right driver’s position.'],
@@ -117,15 +117,15 @@ tv('More circuits', [
   ['racing','Tidepool · first straight','Check the player tags against a tightly packed field.'],
   ['racing-sidewinder','Sidewinder · 4 players','Test the HUD against dark canyon scenery.'],
   ['race-beach','Tidepool · 4 players','Check legibility against white sand and open sky.'],
-  ['race-snow','Glacier · 2 players','Check the side margins against a bright snow scene.'],
-  ['race-backyard','Pretzel · 4 players','Check contrast against grass and the blue sky.'],
-  ['race-canyon','Crag · sunset','Check the instruments against low light.'],
-  ['race-playroom','Skyline · banked turn','The camera tips through the turn while the instruments stay level.'],
+  ['race-snow','Avalanche · 1 player','Check the instruments against a bright snow scene.'],
+  ['race-backyard','Pretzel · 1 player','Check contrast against grass and the blue sky.'],
+  ['race-canyon','Gulch · dusk','Check the instruments against low light.'],
+  ['race-playroom','Skysnake · loop','The road rises into the loop while the instruments stay level.'],
 ]);
 
 const highlights = [
   ['tv-welcome','Title'], ['tv-lobby-cup','Lobby'], ['phone-lobby-host','Cars'],
-  ['phone-lobby-race','Cups'], ['phone-settings','Settings'], ['tv-rocket','Items'], ['tv-replay','Replay'], ['phone-playing','Controls'],
+  ['phone-lobby-race','Cups'], ['phone-settings','Settings'], ['tv-hud-rocket','Items'], ['tv-replay','Replay'], ['phone-playing','Controls'],
   ['tv-podium','Podium'], ['phone-cup-podium-settled','Final']
 ];
 module.exports = {screens, highlights};

@@ -311,7 +311,7 @@ async function interact() {
   await cmd('compare');
   assert.equal(await page.locator('[data-side=First]').inputValue(),'prior');
   await snap('title-compare');
-  await cmd('tv-rocket');
+  await cmd('tv-hud-rocket');
   await snap('items-compare');
   assert.equal(await ratio('.prior .pickup.loaded >> nth=0'),await ratio('.platforms .pickup.loaded >> nth=0'));
   await page.locator('[data-side=First]').selectOption('first');

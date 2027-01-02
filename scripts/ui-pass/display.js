@@ -231,7 +231,7 @@ function results({id,night,art}) {
   if (tally) rows.sort((a,b)=>a.racePlace-b.racePlace);
   const title=points?'Standings':tally?'Race points':'Race results';
   const heading=s?`${s.cupName} · Race ${s.raceIndex+1} of ${s.raceCount}`:'Tidepool';
-  const button=points?action('tv-countdown','Next race'+icon('next')):tally?
+  const button=points?action('tv-countdown-4p','Next race'+icon('next')):tally?
     action('tv-intermission','Standings'+icon('arrow')):action('tv-lobby-cup','New game'+icon('next'));
   const leader=rows[0];
   const late=order.find(row=>row.joining);

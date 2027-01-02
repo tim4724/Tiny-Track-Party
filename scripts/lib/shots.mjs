@@ -12,6 +12,7 @@ import { execFileSync } from 'node:child_process';
 import { parseArgs } from 'node:util';
 
 import { STORE_SHOT } from '../../public/shared/galleryScenarios.js';
+import { mountBoard } from './store-board.mjs';
 
 // For everything the capture scripts spawn: under a decimal-comma locale a tool
 // writes `0,5`, which `sleep` and ffmpeg refuse.
@@ -159,12 +160,13 @@ export function shotFile(scenario) {
  * return the manifest fields that describe the file.
  *
  * Gallery cards go to WebP at `width` (aspect kept); store cards go to STORE_SHOT
- * exactly, because the stores check the pixel size.
+ * exactly, because the stores check the pixel size, mounted on their `board` first.
  */
-export function writeShot(root, platform, scenario, src, width) {
+export async function writeShot(root, platform, scenario, src, width) {
   const file = shotFile(scenario);
   const dest = path.join(shotDir(root, platform), file);
   fs.mkdirSync(path.dirname(dest), { recursive: true });
+  if (scenario.board) fs.writeFileSync(src, await mountBoard(scenario.board, fs.readFileSync(src)));
   if (scenario.store) {
     toJpeg(src, dest, STORE_SHOT.w, STORE_SHOT.h);
   } else {
