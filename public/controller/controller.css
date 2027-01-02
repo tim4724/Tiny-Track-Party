@@ -1511,8 +1511,11 @@ body:has(#settings-overlay:not(.hidden), #motion-overlay:not(.hidden),
     display:grid; grid-template-columns:100%; grid-template-rows:minmax(0,1fr) auto;
     height:100dvh; padding:0;
   }
-  .app-offer-up #name:not(.kb-open)::before { grid-area:1/1; background-position:56% center; }
-  .app-offer-up #name:not(.kb-open)::before { width:100%; bottom:0; clip-path:none; }
+  /* Ends under the sheet's round corners. Both grid lines are named: an open
+     one runs on to the page's edge and puts the car behind the sheet. */
+  .app-offer-up #name:not(.kb-open)::before {
+    grid-area:1/1/2/2; width:100%; bottom:-30px; clip-path:none; background-position:50.5% center;
+  }
   .app-offer-up #name:not(.kb-open)::after { display:none; }
   .name-wordmark { width:48vw; left:25vw; }
 }
