@@ -52,7 +52,7 @@ export default {
   info: 'Info',
   licenses: 'Licenses',
   privacy: 'Privacy',
-  imprint: 'Imprint',
+  imprint: 'Legal notice',
   contact: 'Contact',
   developed_by: 'Developed by Tim',
   back_to_game: 'Back to the game',
