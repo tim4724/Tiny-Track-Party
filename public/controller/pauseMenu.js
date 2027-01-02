@@ -15,6 +15,7 @@
 // while a series runs it asks first through the intermission's own confirm,
 // because abandoning a series loses its points.
 import { bindDriveMenu, closeAnyModal, openLeaveCupPopup, closeLeaveCupPopup, trapTab, restoreFocus } from './modals.js';
+import { t } from '../shared/i18n.js';
 
 const { MSG } = window;
 
@@ -72,7 +73,7 @@ export function renderPauseExit(isHost, inSeries) {
   exit.classList.toggle('hidden', !isHost);
   exit.classList.toggle('btn--danger', inSeries);
   exit.classList.toggle('btn--ghost', !inSeries);
-  exit.textContent = inSeries ? 'End cup for everyone' : 'New game';
+  exit.textContent = t(inSeries ? 'end_cup_everyone' : 'new_game');
   if (inSeries) exit.setAttribute('aria-haspopup', 'dialog');
   else exit.removeAttribute('aria-haspopup');
 }

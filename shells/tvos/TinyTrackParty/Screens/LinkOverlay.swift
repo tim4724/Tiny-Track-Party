@@ -25,7 +25,7 @@ struct LinkOverlay: View {
 
     var body: some View {
         PitBand {
-            PitText(title.uppercased(), size: 86, weight: 1000, tracking: -4.3)
+            PitText(Copy.upper(title), size: 86, weight: 1000, tracking: -4.3)
                 .skewX(-8)
                 .accessibilityLabel(title)
             // Attempt 0 is the heartbeat's unnumbered immediate retry:

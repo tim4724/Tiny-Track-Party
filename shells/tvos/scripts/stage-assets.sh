@@ -175,6 +175,7 @@ node "$HERE/gen-scenarios.mjs"
 # is provenance for the font pack rather than a second source: the staged copy
 # comes from public/assets/fonts, where credits.js points.
 node "$HERE/gen-legal.mjs"
+node "$ROOT/scripts/shell-strings.mjs" "$OUT"
 
 # THE LAUNCH IMAGE, and it goes into an ASSET CATALOG rather than the bundle
 # tree above: tvOS reads a launch image out of a compiled Assets.car, before a

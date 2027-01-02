@@ -82,8 +82,9 @@ Three properties of that surface matter more than the list:
   read at whatever cadence your UI framework likes (the web shell uses 160 ms).
   Nothing in it changes faster than a place does.
 - **Strings come out as KEYS.** `ttp_ui.h` answers `{titleKey:'cup_champs',
-  cupName}`, never composed English, so your platform's own string resources
-  are the copy table. Do not compose copy in C++ to save a shell some work.
+  cupName}`, never composed English. The words are `public/shared/locales/`, one
+  table per language, staged for a TV app as `strings.json` by
+  `scripts/shell-strings.mjs`. Do not compose copy in C++ to save a shell some work.
 
 ## Optional: caching expensive derived bytes between runs
 

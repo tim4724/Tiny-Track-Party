@@ -441,7 +441,7 @@ private struct RejoinCard: View {
                     line: 1.1)
                 .fixedSize()
         }
-        .frame(width: qr)
+        .frame(minWidth: qr)
         .padding(0.1 * qr)
         .background(RoundedRectangle(cornerRadius: 0.105 * qr, style: .circular).fill(.white))
         // Rendered OFF the main thread: `createCGImage` waits on a GPU readback,

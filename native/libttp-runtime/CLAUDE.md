@@ -34,8 +34,8 @@ boards, the pause and finish predicates, and the screen enum with its per-screen
 back EFFECT. `ttp/hud.{h,cc}` is separate and packed, so HUD values never come out
 of a snapshot.
 
-**Strings come out as KEYS plus data**, never composed English, so each shell
-keeps its own copy tables.
+**Strings come out as KEYS plus data**, never composed English. The shells look
+the words up in `public/shared/locales/`.
 
 Deliberately NOT in it: DOM/CSS, fades, canvas sizing, rAF, fullscreen, QR
 painting, and the back-stack TRAVERSAL — the table crossed, the walk did not.

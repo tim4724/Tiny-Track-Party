@@ -339,7 +339,7 @@ private struct CupShelf: View {
             .frame(width: 82.4, height: 63.7)
             .offset(x: 34.6, y: Self.y(i, 1.3))
             .accessibilityHidden(true)
-            PitText(Self.shortName(cup.name), size: 27.5, weight: 930, tracking: -0.69, line: nil,
+            PitText(Copy.shortCup(cup.name), size: 27.5, weight: 930, tracking: -0.69, line: nil,
                     color: selected ? Tokens.pit.turnInk : cup.locked ? Tokens.pit.ink2 : Tokens.pit.ink)
                 .offset(x: 132, y: Self.y(i, selected ? 2.3 : 14.2))
             // The circuit on camera, which walks the cup as the preview does.
@@ -379,12 +379,6 @@ private struct CupShelf: View {
             .accessibilityElement(children: .ignore)
             .accessibilityLabel(Copy.stars(earned: cup.stars, of: 3))
         }
-    }
-
-    /// Every row on this shelf is a cup, so " Cup" says nothing. Presentation, not
-    /// data: `GameState` keeps the catalogue's real name.
-    private static func shortName(_ name: String) -> String {
-        name.hasSuffix(" Cup") ? String(name.dropLast(4)) : name
     }
 }
 
@@ -428,7 +422,7 @@ private struct PickPill: View {
         switch slot.nameKey {
         case "random": return endless ? Copy.endlessRun : Copy.random
         case "tour": return Copy.worldTour
-        default: return slot.name ?? Copy.unknownValue
+        default: return Copy.name(slot.name ?? Copy.unknownValue)
         }
     }
 }

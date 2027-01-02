@@ -33,8 +33,10 @@ public/assets/fonts/.
 import pathlib
 import shutil
 import sys
+import tempfile
 
 try:
+    from fontTools.merge import Merger
     from fontTools.ttLib import TTFont
     from fontTools.varLib import instancer
 except ImportError:
@@ -44,19 +46,31 @@ ROOT = pathlib.Path(__file__).resolve().parents[3]
 SRC = ROOT / "public" / "assets" / "fonts"
 OUT = ROOT / "shells" / "tvos" / "TinyTrackParty" / "Resources" / "Fonts"
 
-# (file, family, {weight: style-name}). The style names are what CoreText
-# reports as the face name, so they are what Swift's Font.custom() spells.
+# (files, family, {weight: style-name}). The web's subsets, latin first: a face
+# here carries all of them, a TV having no unicode-range to fetch one by. The
+# style names are what CoreText reports as the face name, so they are what
+# Swift's Font.custom() spells.
 FAMILIES = [
-    ("nunito-variable.woff2", "Nunito", {
+    (["nunito-variable.woff2", "nunito-latin-ext-variable.woff2", "nunito-cyrillic-variable.woff2"], "Nunito", {
         700: "Bold", 750: "W750", 800: "ExtraBold", 900: "Black", 950: "W950", 1000: "W1000",
     }),
 ]
 
 
-def bake(src: pathlib.Path, family: str, weights: dict) -> None:
+def merged(srcs: list, wght: int, tmp: str) -> TTFont:
+    parts = []
+    for i, src in enumerate(srcs):
+        part = TTFont(src, fontNumber=0)
+        instancer.instantiateVariableFont(part, {"wght": wght}, inplace=True)
+        part.flavor = None  # woff2 in, plain TTF out
+        parts.append(f"{tmp}/{i}.ttf")
+        part.save(parts[-1])
+    return Merger().merge(parts)
+
+
+def bake(srcs: list, family: str, weights: dict, tmp: str) -> None:
     for wght, style in sorted(weights.items()):
-        font = TTFont(src, fontNumber=0)
-        instancer.instantiateVariableFont(font, {"wght": wght}, inplace=True)
+        font = merged(srcs, wght, tmp)
 
         # Rename so the baked instance is a NAMED FACE rather than a variable
         # font's default. 1/2 are the legacy family/subfamily pair CoreText keys
@@ -73,7 +87,6 @@ def bake(src: pathlib.Path, family: str, weights: dict) -> None:
         # weight and the system pick arbitrarily among them.
         font["OS/2"].usWeightClass = wght
 
-        font.flavor = None  # woff2 in, plain TTF out
         dest = OUT / f"{post}.ttf"
         font.save(dest)
         print(f"  {dest.name}  ({dest.stat().st_size // 1024} KB, wght {wght})")
@@ -81,12 +94,14 @@ def bake(src: pathlib.Path, family: str, weights: dict) -> None:
 
 def main() -> None:
     OUT.mkdir(parents=True, exist_ok=True)
-    for filename, family, weights in FAMILIES:
-        src = SRC / filename
-        if not src.exists():
-            sys.exit(f"missing {src}")
+    for filenames, family, weights in FAMILIES:
+        srcs = [SRC / filename for filename in filenames]
+        for src in srcs:
+            if not src.exists():
+                sys.exit(f"missing {src}")
         print(f"{family}:")
-        bake(src, family, weights)
+        with tempfile.TemporaryDirectory() as tmp:
+            bake(srcs, family, weights, tmp)
     shutil.copy2(SRC / "OFL-Nunito.txt", OUT / "OFL-Nunito.txt")
     print(f"==> {OUT.relative_to(ROOT)}")
 

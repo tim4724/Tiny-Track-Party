@@ -97,7 +97,7 @@ private const val DOT_SHOWN = 1
 private fun course(track: GameState.Track, k: Float): PitSprite = PitRaster.sprite(MAP_W, MAP_H, k, ground = Tokens.pit.paper) {
     val ink = Tokens.pit.ink
     centred(track.name, MAP_W / 2, 35f, PitRaster.type(49.9f, 1000, ink, tracking = -2f), skew = 8f)
-    track.cupName?.let { centred(it, MAP_W / 2, 87f, PitRaster.type(28.03f, 750, ink)) }
+    track.cupName?.let { centred(Copy.name(it), MAP_W / 2, 87f, PitRaster.type(28.03f, 750, ink)) }
     val shape = TrackMap.shape(track.id) ?: return@sprite
     translate((MAP_W - MAP_SIDE) / 2, MAP_H - MAP_SIDE)
     scale(MAP_SIDE / 256f, MAP_SIDE / 256f)

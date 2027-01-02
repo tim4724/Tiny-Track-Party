@@ -189,9 +189,6 @@ internal fun Canvas.centred(text: String, cx: Float, cy: Float, type: Paint, ske
 
 // -- lap and place ----------------------------------------------------------------
 
-/** The widest chip ("Lap 3/3", "2nd") with its lean and outline. */
-private const val LAP_PLACE_W = 300f
-
 /**
  * `.cell-rank`: the lap on the left, the place on the right, hanging from the safe
  * rect's right edge. The layer is as wide as the widest chip, so a change of place
@@ -203,7 +200,7 @@ private fun LapPlace(cell: GameState.CellHUD, k: Float) {
     val right = (cell.rect.sx + cell.rect.sw - 12f) * k
     // Room for the lean and the outline right of the chip's own edge.
     val end = (right + 12f * k).roundToInt()
-    val w = (LAP_PLACE_W * k).roundToInt()
+    val w = LapPlaceArt.widest(k) + (12f * k).roundToInt()
     val top = (cell.rect.sy + 11f) * k
     HudLayer(end - w, (top - 5f * k).roundToInt(), w, ceil(73f * k).toInt()) {
         val live = cell.live
@@ -215,20 +212,31 @@ private fun LapPlace(cell: GameState.CellHUD, k: Float) {
 }
 
 /** The chip's pictures, one per lap and place, and the three-player panel's place
- *  numbers, each drawn once in the process's life. */
+ *  numbers, each drawn once per language. */
 internal object LapPlaceArt {
     private val chips = HashMap<List<Any>, PitSprite>()
     private val places = HashMap<Pair<Int, Float>, PitSprite>()
+    private val widths = HashMap<Float, Int>()
+
+    /** For a new language: the process outlives the Activity that a changed one recreates. */
+    fun clear() {
+        chips.clear()
+        places.clear()
+        widths.clear()
+    }
 
     /** Every one a race can show, so that no change of place draws one mid-race. */
     fun prewarm() {
-        if (chips.isNotEmpty()) return
-        val k = android.content.res.Resources.getSystem().displayMetrics.widthPixels / AUTHORED_WIDTH
+        widest(android.content.res.Resources.getSystem().displayMetrics.widthPixels / AUTHORED_WIDTH)
+    }
+
+    /** The widest chip in this language, in device px with its lean and outline. */
+    fun widest(k: Float): Int = widths.getOrPut(k) {
         val manifest = TtpJson.obj(Ttp.ttp_protocol_manifest_json())
         val laps = manifest.optInt("TOTAL_LAPS")
         val field = manifest.optInt("FIELD_SIZE")
-        for (lap in 1..laps) for (place in 1..field) chip(lap, laps, place, k)
         for (place in 0..field) panelPlace(place, k)
+        (1..laps).maxOf { lap -> (1..field).maxOf { chip(lap, laps, it, k).bitmap.width } }
     }
 
     /** [RacePanel]'s, 0 being no place yet. */
@@ -395,16 +403,17 @@ private fun finishedCard(place: Int, time: Double?, colorIndex: Int, k: Float): 
  * still says that its driver is gone.
  */
 private fun rejoinCard(url: String?, qr: Float, k: Float): PitSprite {
-    val w = qr * 1.2f
-    val h = qr * 1.4495f
     val type = PitRaster.type(qr * 0.145f, 1000, Tokens.pit.ink, tracking = qr * 0.145f * -0.04f)
+    val w = maxOf(qr, PitRaster.advance(Copy.scanToRejoin, type)) + qr * 0.2f
+    val h = qr * 1.4495f
+    val left = (w - qr) / 2
     return PitRaster.sprite(w, h, k) {
         drawRoundRect(0f, 0f, w, h, qr * 0.105f, qr * 0.105f, PitRaster.fill(Color.White))
         url?.let { QRCode.bitmap(it) }?.let {
             // FILTERED and through mips: the code is a heavy downscale of the bitmap,
             // and point-sampling one thins modules, which no decoder gets back.
             it.setHasMipMap(true)
-            drawBitmap(it, null, RectF(qr * 0.1f, qr * 0.1f, qr * 1.1f, qr * 1.1f),
+            drawBitmap(it, null, RectF(left, qr * 0.1f, left + qr, qr * 1.1f),
                 Paint(Paint.FILTER_BITMAP_FLAG))
         }
         centred(Copy.scanToRejoin, w / 2, qr * (1.19f + 0.1595f / 2), type)
@@ -453,7 +462,7 @@ fun CountdownOverlay(state: GameState, defaultSteps: Int) {
     // The same on every beat, and gone with the countdown: held for the fade as the beat is.
     state.countdownCupRace?.let { cup = it }
     val strips = remember(cup, unit, k) {
-        cup?.let { c -> listOf(true, false).map { cupStrip(c.text.uppercase(), it, unit, k) } }
+        cup?.let { c -> listOf(true, false).map { cupStrip(Copy.upper(c.text), it, unit, k) } }
     }
     for (cell in state.cells) {
         // Auto-pause can hold GO indefinitely. Leave the entire QR readable.
@@ -483,7 +492,7 @@ private fun countdownCard(n: Int, steps: Int, u: Float, k: Float): PitSprite {
     return PitRaster.sprite(w, h, k) {
         drawRoundRect(0f, 0f, w, h, 0.72f * u, 0.72f * u, PitRaster.fill(if (go) pit.mint else Color.White))
         centred(if (go) Copy.go else n.toString(), w / 2, (if (go) 1.82f else 1.81f) * u,
-            PitRaster.type((if (go) 2.6f else 3.12f) * u, 1000, if (go) pit.mintInk else pit.ink), skew = 8f)
+            PitRaster.type((if (go) 2.2f else 3.12f) * u, 1000, if (go) pit.mintInk else pit.ink), skew = 8f)
         // A browser snaps a lamp's box to whole px of the screen, not of the card.
         val top = (5.84f * u).roundToInt()
         val r = ((6.64f * u).roundToInt() - top) / 2f
@@ -530,10 +539,12 @@ fun PauseOverlay(game: GameCoordinator) {
         if (asking) {
             PauseHeading(Copy.endCupTitle, 73.9f)
             Column(Modifier.padding(bottom = 27.4.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                // Two lines, broken where `text-wrap: balance` breaks them.
-                val cut = Copy.endCupText.lastIndexOf(' ', Copy.endCupText.length / 2)
-                for (line in listOf(Copy.endCupText.take(cut), Copy.endCupText.drop(cut + 1))) {
-                    PitText(line, 36.1f, 830, color = Tokens.pit.ink2, line = 1.3f)
+                // Two lines, broken where `text-wrap: balance` breaks them. Chinese and
+                // Japanese have no spaces and break after a comma.
+                val text = Copy.endCupText
+                val cut = text.lastIndexOfAny(charArrayOf(' ', '，', '、'), text.length / 2) + 1
+                for (line in listOf(text.take(cut), text.drop(cut))) {
+                    PitText(line.trim(), 36.1f, 830, color = Tokens.pit.ink2, line = 1.3f)
                 }
             }
             PauseButtons {
@@ -566,7 +577,7 @@ fun PauseOverlay(game: GameCoordinator) {
 private fun PauseHeading(title: String, em: Float) {
     Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy((0.32f * em).dp)) {
         PitPauseTile(em, Modifier.offset(x = (0.081f * em).dp))
-        PitText(title.uppercase(), em, 1000, Modifier.offset(x = (-0.145f * em).dp), tracking = -0.05f * em, skew = 8f)
+        PitText(Copy.upper(title), em, 1000, Modifier.offset(x = (-0.145f * em).dp), tracking = -0.05f * em, skew = 8f)
     }
 }
 

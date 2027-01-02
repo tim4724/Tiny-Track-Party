@@ -59,7 +59,7 @@ struct RacePanel: View {
         VStack(spacing: 0) {
             PitText(track.name, size: 49.9, weight: 1000, tracking: -2, line: nil).skewX(-8)
             if let cup = track.cupName {
-                PitText(cup, size: 28.03, weight: 750, line: nil)
+                PitText(Copy.name(cup), size: 28.03, weight: 750, line: nil)
             }
             PanelMap(trackId: track.id, dots: dots,
                      liveries: drivers.reduce(into: [:]) { map, d in d.slot.map { map[$0] = d.colorIndex } })

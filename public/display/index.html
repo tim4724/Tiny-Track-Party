@@ -24,6 +24,7 @@
   <meta name="twitter:image:alt" content="Tiny Track Party! A red toy racer leads the pack past palm trees on Cove." />
   <link rel="icon" type="image/png" sizes="32x32" href="/assets/icon/favicon-32.png?v=__APP_V__" />
   <link rel="apple-touch-icon" href="/assets/icon/apple-touch-icon.png?v=__APP_V__" />
+  <script src="/shared/lang.js?v=__APP_V__"></script>
   <link rel="preload" as="font" type="font/woff2" href="/assets/fonts/nunito-variable.woff2" crossorigin />
   <!-- The phone landing's picture (#device-choice) is its largest paint, and as
        a lazy image it would not be asked for until the stylesheets had loaded
@@ -58,7 +59,7 @@
       <div class="landing__main">
         <header class="landing__intro">
           <h1 id="device-choice-title" class="wordmark landing__wordmark"><span>TINY TRACK</span><span class="l2">PARTY!</span></h1>
-          <button id="device-trailer" class="landing__demo" aria-label="Watch trailer">
+          <button id="device-trailer" class="landing__demo" aria-label="Watch trailer" data-i18n-attrs="aria-label=watch_trailer">
             <picture>
               <source type="image/webp" srcset="/assets/brand/web/landing-640.webp 640w, /assets/brand/web/landing-960.webp 960w, /assets/brand/web/landing-1280.webp 1280w" sizes="(min-width: 34rem) and (orientation: landscape) min(36vw, 96vh, 20rem), min(74vw, 37vh, 19.2rem)" />
               <img src="/assets/brand/tv/shelf/split.jpg" alt="" width="1920" height="1080" loading="lazy" fetchpriority="high" />
@@ -66,14 +67,14 @@
             <span class="landing__play" aria-hidden="true"></span>
           </button>
           <p class="landing__facts">
-            <span>
+            <span data-i18n="players_range">
               <svg aria-hidden="true" viewBox="0 0 24 24" fill="currentColor">
                 <circle cx="9" cy="7" r="4"/><circle cx="18" cy="8" r="3"/>
                 <path d="M1 20a8 7 0 0 1 16 0zm18 0a10 9 0 0 0-3.1-6.7A6 6 0 0 1 24 20z"/>
               </svg>
               1–4 players
             </span>
-            <span>Phones as controllers</span>
+            <span data-i18n="phones_as_controllers">Phones as controllers</span>
           </p>
         </header>
 
@@ -81,34 +82,34 @@
           <button id="device-share" class="btn landing__share">
             <span id="device-share-host">tinytrack.paperballoon.games</span>
             <span class="landing__action">
-              <span id="device-share-label" aria-live="polite">Share</span>
+              <span id="device-share-label" aria-live="polite" data-i18n="share">Share</span>
               <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round">
                 <path d="M12 14V2m-5 5 5-5 5 5M6 10H5a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-8a2 2 0 0 0-2-2h-1"/>
               </svg>
             </span>
           </button>
-          <button id="device-continue" class="landing__continue" aria-description="Use another phone to steer">
+          <button id="device-continue" class="landing__continue" aria-description="Use another phone to steer" data-i18n-attrs="aria-description=use_this_screen_hint" data-i18n="use_this_screen">
             Use this screen
             <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
               <path d="M3 12h17m-7-7 7 7-7 7"/>
             </svg>
           </button>
           <div class="stores landing__stores">
-            <a href="https://apps.apple.com/app/id6825396364" target="_blank" rel="noopener"><img src="/assets/store/apple-tv.svg" alt="Download on Apple TV" width="113" height="40" /></a>
-            <a href="https://play.google.com/store/apps/details?id=games.paperballoon.tinytrack" target="_blank" rel="noopener"><img src="/assets/store/google-play.png" alt="Get it on Google Play" width="134" height="40" /></a>
+            <a href="https://apps.apple.com/app/id6825396364" target="_blank" rel="noopener"><img src="/assets/store/apple-tv.svg" data-i18n-src="/assets/store/apple-tv-{lang}.svg" alt="Download on Apple TV" width="113" height="40" data-i18n-attrs="alt=badge_apple_tv" /></a>
+            <a href="https://play.google.com/store/apps/details?id=games.paperballoon.tinytrack" target="_blank" rel="noopener"><img src="/assets/store/google-play.png" data-i18n-src="/assets/store/google-play-{lang}.png" alt="Get it on Google Play" width="134" height="40" data-i18n-attrs="alt=badge_google_play" /></a>
           </div>
         </div>
       </div>
 
       <div class="landing__links">
-        <p class="site-foot"><a href="https://paperballoon.games/contact" target="_blank" rel="noopener">Contact</a></p>
+        <p class="site-foot"><a href="https://paperballoon.games/contact" target="_blank" rel="noopener" data-i18n="contact">Contact</a></p>
         <!-- The same legal footer as the welcome board (tests/credits.test.js
              pins every copy to one list). -->
         <footer class="site-foot">
-          <a href="https://github.com/tim4724/Tiny-Track-Party" target="_blank" rel="noopener">Developed by Tim</a>
-          <a href="/licenses.html">Licenses</a>
-          <a href="https://paperballoon.games/en/privacy" target="_blank" rel="noopener">Privacy</a>
-          <a href="https://paperballoon.games/en/imprint" target="_blank" rel="noopener">Imprint</a>
+          <a href="https://github.com/tim4724/Tiny-Track-Party" target="_blank" rel="noopener" data-i18n="developed_by">Developed by Tim</a>
+          <a href="/licenses.html" data-i18n="licenses">Licenses</a>
+          <a href="https://paperballoon.games/en/privacy" target="_blank" rel="noopener" data-i18n="privacy">Privacy</a>
+          <a href="https://paperballoon.games/en/imprint" target="_blank" rel="noopener" data-i18n="imprint">Imprint</a>
         </footer>
       </div>
     </div>
@@ -132,18 +133,18 @@
 
   <dialog id="boot-error" aria-labelledby="boot-title" aria-describedby="boot-message">
     <div class="wordmark" aria-hidden="true"></div>
-    <h2 id="boot-title">Couldn’t start the game</h2>
-    <p id="boot-message">Check your connection and reload to get the latest game files.</p>
-    <button id="boot-reload" class="btn btn--navy" autofocus>Reload</button>
+    <h2 id="boot-title" data-i18n="boot_failed">Couldn’t start the game</h2>
+    <p id="boot-message" data-i18n="boot_failed_text">Check your connection and reload to get the latest game files.</p>
+    <button id="boot-reload" class="btn btn--navy" autofocus data-i18n="reload">Reload</button>
   </dialog>
 
   <section id="welcome">
     <div class="welcome-copy">
       <div class="wordmark welcome__wordmark"><span>TINY TRACK</span><span class="l2">PARTY!</span></div>
-      <div class="welcome-players">1–4 players · One big screen</div>
+      <div class="welcome-players" data-i18n="welcome_line">1–4 players · One big screen</div>
       <div class="welcome-actions">
-        <button id="newgame-btn" class="btn btn--navy welcome__btn">New game</button>
-        <button id="trailer-btn" class="btn btn--ghost welcome__btn">Trailer</button>
+        <button id="newgame-btn" class="btn btn--navy welcome__btn" data-i18n="new_game">New game</button>
+        <button id="trailer-btn" class="btn btn--ghost welcome__btn" data-i18n="trailer">Trailer</button>
       </div>
     </div>
     <!-- Build badge: the version alone on a release, "x.y.z (#sha)" on every
@@ -158,14 +159,14 @@
          step with public/licenses.html — tests/credits.test.js pins them. -->
     <div class="welcome__bottom">
       <div class="stores welcome__stores">
-        <a href="https://apps.apple.com/app/id6825396364" target="_blank" rel="noopener"><img src="/assets/store/apple-tv.svg" alt="Download on Apple TV" width="113" height="40" /></a>
-        <a href="https://play.google.com/store/apps/details?id=games.paperballoon.tinytrack" target="_blank" rel="noopener"><img src="/assets/store/google-play.png" alt="Get it on Google Play" width="134" height="40" /></a>
+        <a href="https://apps.apple.com/app/id6825396364" target="_blank" rel="noopener"><img src="/assets/store/apple-tv.svg" data-i18n-src="/assets/store/apple-tv-{lang}.svg" alt="Download on Apple TV" width="113" height="40" data-i18n-attrs="alt=badge_apple_tv" /></a>
+        <a href="https://play.google.com/store/apps/details?id=games.paperballoon.tinytrack" target="_blank" rel="noopener"><img src="/assets/store/google-play.png" data-i18n-src="/assets/store/google-play-{lang}.png" alt="Get it on Google Play" width="134" height="40" data-i18n-attrs="alt=badge_google_play" /></a>
       </div>
       <footer class="site-foot welcome__foot">
-        <a href="https://github.com/tim4724/Tiny-Track-Party" target="_blank" rel="noopener">Developed by Tim</a>
-        <a href="/licenses.html">Licenses</a>
-        <a href="https://paperballoon.games/en/privacy" target="_blank" rel="noopener">Privacy</a>
-        <a href="https://paperballoon.games/en/imprint" target="_blank" rel="noopener">Imprint</a>
+        <a href="https://github.com/tim4724/Tiny-Track-Party" target="_blank" rel="noopener" data-i18n="developed_by">Developed by Tim</a>
+        <a href="/licenses.html" data-i18n="licenses">Licenses</a>
+        <a href="https://paperballoon.games/en/privacy" target="_blank" rel="noopener" data-i18n="privacy">Privacy</a>
+        <a href="https://paperballoon.games/en/imprint" target="_blank" rel="noopener" data-i18n="imprint">Imprint</a>
       </footer>
     </div>
   </section>
@@ -173,9 +174,9 @@
   <!-- Trailer — opened by the welcome board's TRAILER button (main.js has how it
        opens and closes). The file is committed (npm run trailer:web) and served
        by this server; preload="none" keeps it off the boot. -->
-  <div id="trailer" class="hidden" role="dialog" aria-modal="true" aria-label="Trailer">
+  <div id="trailer" class="hidden" role="dialog" aria-modal="true" aria-label="Trailer" data-i18n-attrs="aria-label=trailer">
     <video id="trailer-video" src="/assets/trailer/trailer-v7.mp4" preload="none" playsinline controls></video>
-    <button id="trailer-close" class="icon-btn trailer__close" aria-label="Close trailer">
+    <button id="trailer-close" class="icon-btn trailer__close" aria-label="Close trailer" data-i18n-attrs="aria-label=close_trailer">
       <svg class="fs-glyph" viewBox="0 0 20 20" aria-hidden="true"><path d="M4.5 4.5L15.5 15.5M15.5 4.5L4.5 15.5" /></svg>
     </button>
   </div>
@@ -183,18 +184,18 @@
   <!-- Keep the ticket steady while the race and roster change. -->
   <section id="lobby" class="hidden">
     <div class="ticket-rail">
-      <button type="button" class="ticket" id="joinbox" aria-label="Copy join link" aria-describedby="tagline">
+      <button type="button" class="ticket" id="joinbox" aria-label="Copy join link" aria-describedby="tagline" data-i18n-attrs="aria-label=copy_join_link">
         <span class="wordmark ticket__wordmark"><span>TINY TRACK</span><span class="l2">PARTY!</span></span>
         <span class="ticket__code"><canvas id="qr"></canvas></span>
-        <span class="ticket__scan" id="tagline">Scan with your phone</span>
+        <span class="ticket__scan" id="tagline" data-i18n="scan_prompt">Scan with your phone</span>
         <!-- "Loading…" holds the URL line until the room opens; the real URL
              crossfades in over it (renderJoinUrl stamps .is-in). -->
         <div class="ticket__urlbox">
-          <div class="ticket__url ticket__wait">Loading…</div>
+          <div class="ticket__url ticket__wait" data-i18n="loading">Loading…</div>
           <div class="ticket__url" id="joinurl"></div>
         </div>
       </button>
-      <div class="cup-shelf hidden" id="cup-shelf" aria-label="Cup progress"></div>
+      <div class="cup-shelf hidden" id="cup-shelf" aria-label="Cup progress" data-i18n-attrs="aria-label=cup_progress"></div>
     </div>
 
     <div id="lobby-mode" role="status"></div>
@@ -206,7 +207,7 @@
   <!-- These controls stay mounted between screens. They stay top right
        and fade with the pointer during a race. -->
   <div id="corner-btns" class="key-pill">
-    <button id="mute-btn" class="icon-btn hidden" aria-label="Mute sound" aria-pressed="false">
+    <button id="mute-btn" class="icon-btn hidden" aria-label="Mute sound" aria-pressed="false" data-i18n-attrs="aria-label=mute">
       <!-- Two glyphs, one shown at a time (theme.css picks by aria-pressed):
            speaker with waves = sound on, speaker with a cross = muted. The same
            state rides the room snapshot as soundOn, so the host phone's Sound
@@ -220,7 +221,7 @@
         <path d="M13 7.8L17.6 12.2M17.6 7.8L13 12.2" />
       </svg>
     </button>
-    <button id="fullscreen-btn" class="icon-btn" aria-label="Enter fullscreen" aria-pressed="false">
+    <button id="fullscreen-btn" class="icon-btn" aria-label="Enter fullscreen" aria-pressed="false" data-i18n-attrs="aria-label=enter_fullscreen">
       <!-- Two glyphs, one shown at a time (theme.css picks by aria-pressed):
            corners pointing out = enter, pointing in = exit. -->
       <svg class="fs-glyph fs-glyph--enter" viewBox="0 0 20 20" aria-hidden="true">
@@ -230,7 +231,7 @@
         <path d="M2.5 7.5H7.5V2.5M17.5 7.5H12.5V2.5M12.5 17.5V12.5H17.5M2.5 12.5H7.5V17.5" />
       </svg>
     </button>
-    <button id="pause-btn" class="icon-btn hidden" aria-label="Pause"><span class="pause-glyph"></span></button>
+    <button id="pause-btn" class="icon-btn hidden" aria-label="Pause" data-i18n-attrs="aria-label=pause"><span class="pause-glyph"></span></button>
   </div>
 
   <!-- Race: overlays over the persistent #scene backdrop -->
@@ -239,18 +240,18 @@
     <!-- Pause overlay — frost over the frozen race -->
     <div id="pause-overlay" class="hidden">
       <div class="pause-card">
-        <h2>Paused</h2><p id="pause-track"></p>
+        <h2 data-i18n="paused">Paused</h2><p id="pause-track"></p>
         <div class="pause-card__btns">
-          <button id="pause-continue" class="btn btn--navy">Continue</button>
-          <button id="pause-newgame" class="btn btn--ghost">New game</button>
+          <button id="pause-continue" class="btn btn--navy" data-i18n="continue">Continue</button>
+          <button id="pause-newgame" class="btn btn--ghost" data-i18n="new_game">New game</button>
         </div>
       </div>
       <dialog id="leavecup-overlay" class="pause-card" aria-labelledby="leavecup-title" aria-describedby="leavecup-copy">
-        <h2 id="leavecup-title">End this cup?</h2>
-        <p id="leavecup-copy">Everyone returns to the lobby and loses this cup’s points.</p>
+        <h2 id="leavecup-title" data-i18n="end_cup_title">End this cup?</h2>
+        <p id="leavecup-copy" data-i18n="end_cup_text">Everyone returns to the lobby and loses this cup’s points.</p>
         <div class="pause-card__btns">
-          <button id="leavecup-cancel" class="btn btn--ghost" autofocus>Cancel</button>
-          <button id="leavecup-confirm" class="btn btn--danger">End cup</button>
+          <button id="leavecup-cancel" class="btn btn--ghost" autofocus data-i18n="cancel">Cancel</button>
+          <button id="leavecup-confirm" class="btn btn--danger" data-i18n="end_cup">End cup</button>
         </div>
       </dialog>
     </div>
@@ -264,7 +265,7 @@
       <div id="results-sub" class="results-sub hidden"></div>
       <ol id="results-list"></ol>
       <div id="results-next" class="results-next hidden"></div>
-      <button id="results-newgame" class="btn btn--navy">New game</button>
+      <button id="results-newgame" class="btn btn--navy" data-i18n="new_game">New game</button>
     </div>
   </section>
 
@@ -275,9 +276,9 @@
        race, the boot cover included. updateLinkOverlay (main.js) has when. -->
   <div id="link-overlay" class="hidden">
     <div class="link-card">
-      <h2 id="link-heading">Reconnecting…</h2>
+      <h2 id="link-heading" data-i18n="reconnecting">Reconnecting…</h2>
       <div id="link-status" class="link-status"></div>
-      <button id="link-reconnect" class="btn btn--navy hidden">Reconnect</button>
+      <button id="link-reconnect" class="btn btn--navy hidden" data-i18n="reconnect">Reconnect</button>
     </div>
   </div>
 
@@ -287,7 +288,7 @@
   <!-- Audio-unlock hint: browsers keep a page muted until a real click/key on
        it, so this pill shows while sound is still locked (lobby and race
        alike). Any gesture unlocks; clicking the pill is the obvious one. -->
-  <button id="sound-hint" class="sound-hint hidden">
+  <button id="sound-hint" class="sound-hint hidden" data-i18n="tap_for_sound">
     <svg class="snd-glyph" viewBox="0 0 20 20" aria-hidden="true">
       <path class="snd-body" d="M1.5 7H5.5L10 3.5V16.5L5.5 13H1.5Z" />
       <path d="M13 7.8L17.6 12.2M17.6 7.8L13 12.2" />

@@ -1,6 +1,7 @@
 // Shared by the room and the gallery. Seat order, connectivity, host and
 // model selection all come from the UI model.
 import { carImage } from '../shared/carArt.js';
+import { t } from '../shared/i18n.js';
 import { trophyImage } from '../shared/pitPass.js';
 import { starRow, starCount, lockGlyph, schematicSvg } from '../shared/trackPicker.js';
 import { trackSchematic } from './NativeSchematic.js';
@@ -29,7 +30,7 @@ export function renderSeats(listEl, seats) {
 function buildSeat(p) {
   const seat = document.createElement('div');
   seat.className = 'seat';
-  const identity = label('seat__name', p.open ? 'Open' : p.name);
+  const identity = label('seat__name', p.open ? t('open_seat') : p.name);
   if (p.open) {
     seat.classList.add('seat--open');
     seat.append(label('seat__open', ''), identity);
@@ -37,8 +38,8 @@ function buildSeat(p) {
     identity.classList.add('driver-chip');
     seat.classList.toggle('seat--ready', !!p.ready);
     seat.style.setProperty('--c', window.CAR_COLORS[p.colorIndex]);
-    const status = p.host ? label('seat__host', 'Host') :
-      p.ready ? label('seat__ready', 'Ready') : label('seat__picking', 'Choosing car');
+    const status = p.host ? label('seat__host', t('host')) :
+      p.ready ? label('seat__ready', t('ready')) : label('seat__picking', t('choosing_car'));
     seat.append(carImage(p.modelIndex, p), identity, status);
   }
   return seat;
@@ -51,7 +52,7 @@ export function renderCupShelf(shelf, cups, stars) {
   shelf.classList.toggle('hidden', !cups?.length);
   if (!cups?.length) return;
 
-  const heading = label('cup-shelf__label', 'Cups');
+  const heading = label('cup-shelf__label', t('cups'));
   if (stars) heading.append(' ', label('cup-shelf__total', `★ ${stars.earned}/${stars.total}`));
   shelf.append(heading);
   for (const cup of cups) {
@@ -62,7 +63,7 @@ export function renderCupShelf(shelf, cups, stars) {
     trophy.classList.add('cup-model');
     trophy.classList.toggle('unearned', !cup.stars);
     row.append(trophy);
-    const name = label('cup-shelf__name', cup.name.replace(/ Cup$/, ''));
+    const name = label('cup-shelf__name', t(cup.name.replace(/ Cup$/, '')));
     name.append(label('cup-shelf__track', ''));
     row.append(name);
     if (cup.locked) {
@@ -90,7 +91,7 @@ function showPick(chip, slot, surprise) {
   const endless = slot.racesKey === 'endless';
   const name = endless ? 'Endless Run' : slot.nameKey === 'tour' ? 'World Tour' :
     slot.nameKey === 'random' ? 'Random' : slot.name;
-  chip.append(label('cup-sticker', name));
+  chip.append(label('cup-sticker', t(name)));
 
   const maps = label('cup-maps', '');
   if (endless) {
@@ -98,7 +99,7 @@ function showPick(chip, slot, surprise) {
   } else if (surprise) {
     // Announce the count once instead of reading each question mark.
     maps.setAttribute('role', 'img');
-    maps.setAttribute('aria-label', slot.raceCount === 1 ? '1 race' : `${slot.raceCount} races`);
+    maps.setAttribute('aria-label', t('races', { n: slot.raceCount }));
   }
   for (const map of slot.maps) {
     if (!surprise && map.trackId) {

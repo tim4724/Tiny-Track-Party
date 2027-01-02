@@ -19,6 +19,7 @@ import { GameNet } from '../shared/GameNet.js';
 // against the fine-grained exports this file used to sequence by hand.
 import * as session from './NativeSessionModel.js';
 import { buildQRMatrix } from '../shared/qr.js';
+import { t } from '../shared/i18n.js';
 
 const { RELAY_URL, LIVENESS } = window;
 
@@ -669,7 +670,7 @@ export function buildReconnectCard(seat) {
   qr.className = 'rc-card__qr';
   const title = document.createElement('div');
   title.className = 'rc-card__title';
-  title.textContent = 'Scan to rejoin';
+  title.textContent = t('scan_to_rejoin');
   card.append(qr, title);
 
   renderQR(qr, buildQRMatrix(seat.url), 1080, null);

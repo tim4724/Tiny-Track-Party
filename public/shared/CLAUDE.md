@@ -61,6 +61,32 @@ relay socket.
 retained host snapshot, pushed live to controllers and replayed to each (re)joiner
 right after they join.
 
+## Words are data too
+
+`locales/` holds every sentence of the web display, the phone and both TV apps, one
+table per language, `en.js` the reference. `i18n.js` looks them up in a browser, and
+`scripts/shell-strings.mjs` bakes them to `strings.json` for the TVs' `Copy` tables.
+No sentence is typed anywhere else: the markup's English is the page's copy of
+`en.js`, and `tests/i18n.test.js` holds the two together along with every key,
+placeholder and plural form.
+
+- Write each language as its own players would say it: short, warm, informal (du, tu,
+  tú, ты), never word for word. A button gets the shortest thing that reads right.
+- Names stay English: the game, tracks, cars, skins, AI drivers. Cups are translated,
+  by their English name as the key, because the wire and the engine carry that.
+- A name inside a sentence is an element of its own, so its key is split around the
+  placeholder (`around`). Never glue a sentence together from pieces: word order
+  differs.
+- Look at every language before shipping a change: `?lang=ru` on any page, or the
+  galleries' Language menu. German, French and Russian run longest.
+  `/gallery-translations.html` has every string in every language side by side.
+
+`lang.js` picks the language before the first paint, and is a classic script because
+a module would be too late. Node has no page and always reads English.
+
+A new language is its table, its import in `i18n.js`, its code in `lang.js` and in
+`CFBundleLocalizations` (`shells/tvos/project.yml`), and a pair of store badges.
+
 ## Design tokens are DATA as well as CSS
 
 `theme.css`'s `:root` stays the authored source; `scripts/gen-design-tokens.mjs`

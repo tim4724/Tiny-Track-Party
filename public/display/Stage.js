@@ -17,7 +17,7 @@
 // When the map fills the fourth cell, its DOM layer draws both dividers
 // over the whole grid so the opaque map cannot cover half of either one.
 import { paintSpare, tagName } from './racePanels.js';
-import { ordinal } from '../shared/format.js';
+import { t, ordinal, seconds } from '../shared/i18n.js';
 import { cssHex, loadBiomes } from '../shared/biomes.js';
 import { CAM, Display, RECT_STRIDE, TAG_STRIDE, assetCache } from './render/Display.js';
 import { PerfHud } from './render/PerfHud.js';
@@ -736,7 +736,7 @@ export class Stage {
       finishEl.className = 'cell-finish';
       finishEl.style.setProperty('--c', colHex);
       finishEl.innerHTML =
-        `<div class="cell-finish__badge">FINISHED</div>` +
+        `<div class="cell-finish__badge">${t('finished')}</div>` +
         `<div class="cell-finish__place"></div>` +
         `<div class="cell-finish__time"></div>`;
       this.overlay.appendChild(finishEl);
@@ -881,7 +881,7 @@ export class Stage {
     // Hidden while finished — the centred FINISHED overlay shows place + time.
     if (c.placeEl) {
       const place = ordinal(info.position);
-      const lap = `Lap ${info.lap}/${info.totalLaps}`;
+      const lap = t('lap', { n: info.lap, of: info.totalLaps });
       if (place !== c._placeText) { c._placeText = place; c.placeTextEl.textContent = place; }
       if (this._order.length === 3) {
         c.position = info.position;
@@ -905,7 +905,7 @@ export class Stage {
       // Both fields are fixed the moment the car crosses, so this card is
       // written ONCE and then left alone for the rest of the race.
       const place = ordinal(info.position);
-      const time = info.finishTime != null ? `${info.finishTime.toFixed(1)}s` : '';
+      const time = info.finishTime != null ? seconds(info.finishTime) : '';
       if (place !== c._finPlaceText) { c._finPlaceText = place; c.finPlaceEl.textContent = place; }
       if (time !== c._finTimeText) { c._finTimeText = time; c.finTimeEl.textContent = time; }
     }

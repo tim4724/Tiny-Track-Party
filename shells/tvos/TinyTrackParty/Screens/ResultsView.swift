@@ -209,12 +209,12 @@ struct RaceResultsView: View {
         return ZStack(alignment: .top) {
             Color.clear
             if let sub = view.sub {
-                PitText(Copy.sub(sub.key, cupName: sub.cupName, race: sub.race, of: sub.of).uppercased(),
+                PitText(Copy.upper(Copy.sub(sub.key, cupName: sub.cupName, race: sub.race, of: sub.of)),
                         size: 26.3, weight: 950, tracking: 2.37, line: nil, color: Tokens.pit.ink2)
                     .modifier(Slap(delay: 0.06))
                     .offset(y: 110.7)
             }
-            PitText(title.uppercased(), size: 84.3, weight: 1000, tracking: -4.64)
+            PitText(Copy.upper(title), size: 84.3, weight: 1000, tracking: -4.64)
                 .fixedSize()
                 .skewX(-8)
                 .modifier(Slap())
@@ -254,7 +254,7 @@ struct RaceResultsView: View {
                 .fixedSize()
             }
         } else if let winner, winner.finished {
-            WinnerLine(name: winner.name, wins: Copy.wins, size: 46.1, tracking: -1.84)
+            WinnerLine(name: winner.name, size: 46.1, tracking: -1.84)
                 .frame(maxWidth: 698)
         }
     }
@@ -363,19 +363,24 @@ private extension GameState.ResultsView.Row {
 /// "Mia wins!", where only the name is ever cut short.
 private struct WinnerLine: View {
     let name: String
-    let wins: String
+    var upper = false
     let size: CGFloat
     let tracking: CGFloat
 
     var body: some View {
+        let (before, after) = Copy.wins
         HStack(spacing: 0) {
-            PitText(name, size: size, weight: 1000, tracking: tracking, line: 1.1)
-                .padding(.trailing, size * 0.22)
-            // The browser drops the copy's leading space here.
-            PitText(wins.trimmingCharacters(in: .whitespaces), size: size, weight: 1000,
-                    tracking: tracking, line: 1.1)
-                .fixedSize()
+            if !before.isEmpty {
+                piece(before.trimmingCharacters(in: .whitespaces)).fixedSize()
+                    .padding(.trailing, before.hasSuffix(" ") ? size * 0.22 : 0)
+            }
+            piece(name).padding(.trailing, after.hasPrefix(" ") ? size * 0.22 : 0)
+            piece(after.trimmingCharacters(in: .whitespaces)).fixedSize()
         }
+    }
+
+    private func piece(_ text: String) -> PitText {
+        PitText(upper ? Copy.upper(text) : text, size: size, weight: 1000, tracking: tracking, line: 1.1)
     }
 }
 
@@ -570,11 +575,10 @@ private struct Podium: View {
         return ZStack(alignment: .topLeading) {
             Confetti()
             VStack(spacing: 5) {
-                PitText(Copy.title(view.titleKey, cupName: view.cupName).uppercased(), size: 25.5,
+                PitText(Copy.upper(Copy.title(view.titleKey, cupName: view.cupName)), size: 25.5,
                         weight: 1000, tracking: 2.55, color: Tokens.pit.ink2)
                 if let champion = view.listRows.first(where: { $0.medal == 1 }) {
-                    WinnerLine(name: champion.name.uppercased(), wins: Copy.wins.uppercased(),
-                               size: 102.1, tracking: -5.1)
+                    WinnerLine(name: champion.name, upper: true, size: 102.1, tracking: -5.1)
                         .padding(.vertical, 5.1)
                         .padding(.horizontal, 13.3)
                         .frame(maxWidth: 1478)

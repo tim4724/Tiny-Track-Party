@@ -6,6 +6,7 @@
 // it dismissed immediately, so resizing the window mid-session can never
 // surface the chooser over a live lobby or race.
 import { initShare } from '../shared/share.js';
+import { t } from '../shared/i18n.js';
 
 const el = (id) => document.getElementById(id);
 
@@ -24,7 +25,7 @@ function initLanding(choice) {
   const dot = location.host.indexOf('.') + 1;
   host.replaceChildren(location.host.slice(0, dot), document.createElement('wbr'), location.host.slice(dot));
   initShare(el('device-share'), el('device-share-label'), {
-    title: 'Tiny Track Party', text: 'Race your friends! Everyone steers with their phone.', url: location.origin
+    title: 'Tiny Track Party', text: t('share_text'), url: location.origin
   });
   // iOS Safari applies :active on a tap only where something listens for
   // touches, so without this the presses (the play disc, the share button)

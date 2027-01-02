@@ -1,11 +1,12 @@
 // Three-player standings and minimap in the unused quadrant.
 import { carImage } from '../shared/carArt.js';
+import { t } from '../shared/i18n.js';
 import { pathPoints } from '../shared/schematicCodec.js';
 import { schematicSvg } from '../shared/trackPicker.js';
 import { projectPosition, trackSchematic } from './NativeSchematic.js';
 
 // Shared by the race HUD, floating labels and the three-player standings.
-export const tagName = car => car.name || 'Racer';
+export const tagName = car => car.name || t('racer');
 
 const DOT_RADIUS = 9;
 
@@ -101,14 +102,14 @@ export function paintSpare(panel, ids, cars, cells, track, display) {
   const course = document.createElement('div');
   const name = document.createElement('strong');
   name.textContent = track.name;
-  course.append(name, track.cupName || '');
+  course.append(name, t(track.cupName || ''));
   const map = trackSchematic(track.id);
   const svg = map && schematicSvg(map);
   const route = map?.proj && map.d ? measureRoute(map.d) : null;
   if (svg) course.appendChild(svg);
   const places = document.createElement('div');
   places.className = 'standings';
-  places.append('Players');
+  places.append(t('players'));
   const entries = ids.map((id, index) => {
     const car = cars.get(id);
     const color = car.label.style.getPropertyValue('--c');

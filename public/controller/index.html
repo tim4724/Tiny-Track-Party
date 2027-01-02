@@ -43,6 +43,7 @@
   <script src="/controller/shellOrient.js?v=__APP_V__"></script>
   <link rel="icon" type="image/png" sizes="32x32" href="/assets/icon/favicon-32.png?v=__APP_V__" />
   <link rel="apple-touch-icon" href="/assets/icon/apple-touch-icon.png?v=__APP_V__" />
+  <script src="/shared/lang.js?v=__APP_V__"></script>
   <link rel="preload" as="font" type="font/woff2" href="/assets/fonts/nunito-variable.woff2" crossorigin />
   <link rel="stylesheet" href="/shared/theme.css?v=__APP_V__" />
   <link rel="stylesheet" href="/controller/controller.css?v=__APP_V__" />
@@ -67,20 +68,20 @@
        In the Paper Balloon launcher it leaves the game (contract §3); in a browser it
        backs out of the room to the name screen and leaves fullscreen.
        closeButton.js owns when each shows. -->
-  <button id="close-btn" class="icon-btn close-btn hidden" type="button" aria-label="Close"><svg class="close-glyph" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+  <button id="close-btn" class="icon-btn close-btn hidden" type="button" aria-label="Close" data-i18n-attrs="aria-label=close"><svg class="close-glyph" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
 
   <!-- Name -->
   <section id="name">
     <div class="wordmark name-wordmark"><span>TINY TRACK</span><span class="l2">PARTY!</span></div>
     <form id="name-form">
-      <div class="join-heading">Your name</div>
-      <input id="name-input" type="text" aria-label="Your name" placeholder="Enter your name" maxlength="16" autocomplete="off" />
-      <button id="join-btn" type="submit" class="btn btn--navy">Join race</button>
+      <div class="join-heading" data-i18n="your_name">Your name</div>
+      <input id="name-input" type="text" aria-label="Your name" placeholder="Enter your name" maxlength="16" autocomplete="off" data-i18n-attrs="aria-label=your_name placeholder=enter_name" />
+      <button id="join-btn" type="submit" class="btn btn--navy" data-i18n="join_race">Join race</button>
       <!-- The app offer's second stage (appOffer.js): once the player picked the
            browser, the app stays one quiet row under Join. -->
       <a id="app-nudge" class="app-nudge app-link btn btn--ghost">
         <img class="app-nudge__icon" src="/controller/paperballoon-controller.webp?v=__APP_V__" alt="" width="38" height="38" loading="lazy" />
-        <span class="app-nudge__title">Get the app</span>
+        <span class="app-nudge__title" data-i18n="app_get">Get the app</span>
       </a>
     </form>
     <div id="name-status"></div>
@@ -91,20 +92,20 @@
         <img class="app-offer__icon" src="/controller/paperballoon-controller.webp?v=__APP_V__" alt="" width="76" height="76" loading="lazy" />
         <div>
           <h2 id="app-offer-name" class="app-offer__name">Paper Balloon Controller</h2>
-          <p class="app-offer__line">Plays best in the app</p>
-          <p class="app-offer__size"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg>Under 5 MB</p>
+          <p class="app-offer__line" data-i18n="app_best">Plays best in the app</p>
+          <p class="app-offer__size" data-i18n="app_size"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg>Under 5 MB</p>
         </div>
       </div>
       <div class="app-offer__actions">
-        <a id="app-offer-link" class="btn btn--navy app-link">Get the app</a>
-        <button id="app-offer-browser" type="button" class="app-offer__browser">Play in the browser</button>
+        <a id="app-offer-link" class="btn btn--navy app-link" data-i18n="app_get">Get the app</a>
+        <button id="app-offer-browser" type="button" class="app-offer__browser" data-i18n="app_browser">Play in the browser</button>
       </div>
     </div>
     <!-- Here, in Settings and over "What's sent?": a phone that joined a TV app sees no other legal
          links. Browser only (main.js): the launcher has its own. -->
     <p class="site-foot legal-links">
-      <a href="https://paperballoon.games/en/privacy" target="_blank" rel="noopener">Privacy</a>
-      <a href="https://paperballoon.games/en/imprint" target="_blank" rel="noopener">Imprint</a>
+      <a href="https://paperballoon.games/en/privacy" target="_blank" rel="noopener" data-i18n="privacy">Privacy</a>
+      <a href="https://paperballoon.games/en/imprint" target="_blank" rel="noopener" data-i18n="imprint">Imprint</a>
     </p>
   </section>
 
@@ -120,11 +121,11 @@
     <div class="lobby-top">
       <button id="me-name" class="lobby-me__name driver-badge" type="button"></button>
       <div id="pick-summary" role="group"></div>
-      <div id="paintpick" class="swatches hidden" role="group" aria-label="Choose a colour"></div>
+      <div id="paintpick" class="swatches hidden" role="group" aria-label="Choose a colour" data-i18n-attrs="aria-label=choose_color"></div>
       <div class="key-pill lobby-keys">
         <div id="race-key" class="race-key"></div>
-        <button id="settings-btn" class="settings-btn icon-btn" type="button" aria-label="Settings" aria-haspopup="dialog"><svg class="gear-glyph" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#gear"/></svg></button>
-        <button id="lobby-close" class="icon-btn close-btn hidden" type="button" aria-label="Close"><svg class="close-glyph" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+        <button id="settings-btn" class="settings-btn icon-btn" type="button" aria-label="Settings" aria-haspopup="dialog" data-i18n-attrs="aria-label=settings"><svg class="gear-glyph" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#gear"/></svg></button>
+        <button id="lobby-close" class="icon-btn close-btn hidden" type="button" aria-label="Close" data-i18n-attrs="aria-label=close"><svg class="close-glyph" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
       </div>
     </div>
 
@@ -132,8 +133,8 @@
       <!-- your car — no section header; the tiles speak for themselves, and the
            panel beside them has the picked car and its ratings (buildCarPicker,
            which takes the skins into it). -->
-      <div id="carpick" class="carpick" role="group" aria-label="Choose a car"></div>
-      <div id="skinpick" class="skins hidden" role="group" aria-label="Choose a skin"></div>
+      <div id="carpick" class="carpick" role="group" aria-label="Choose a car" data-i18n-attrs="aria-label=choose_car"></div>
+      <div id="skinpick" class="skins hidden" role="group" aria-label="Choose a skin" data-i18n-attrs="aria-label=choose_skin"></div>
     </div>
 
     <div class="lobby-race">
@@ -146,7 +147,7 @@
            #trackpick leaves both grid areas to the car half (the "No picker"
            note in controller.css). -->
       <div id="trackpick" class="trackpick hidden">
-        <div id="track-strip" class="trackpick__strip" role="group" aria-label="Choose a race"></div>
+        <div id="track-strip" class="trackpick__strip" role="group" aria-label="Choose a race" data-i18n-attrs="aria-label=choose_race"></div>
       </div>
     </div>
 
@@ -160,12 +161,12 @@
          the row its own height again in reserved paper; in the row it takes the
          width nothing else wants and the grid keeps the height. -->
     <div class="lobby-go">
-      <button id="surprise-btn" class="btn btn--ghost" type="button">Surprise me</button>
+      <button id="surprise-btn" class="btn btn--ghost" type="button" data-i18n="surprise_me">Surprise me</button>
       <!-- A promise: the purchase may start later, never earlier. -->
-      <div id="free-until">Free until April</div>
+      <div id="free-until" data-i18n="free_until">Free until April</div>
       <div id="ready-note"></div>
-      <button id="lobby-back" class="btn btn--ghost lobby-back hidden" type="button"><svg class="back-glyph" viewBox="0 0 10 16" aria-hidden="true" focusable="false"><path d="M7.5 2 2.5 8l5 6"/></svg>Car</button>
-      <button id="ready-btn" class="btn btn--navy hidden">I’m ready</button>
+      <button id="lobby-back" class="btn btn--ghost lobby-back hidden" type="button" data-i18n="car"><svg class="back-glyph" viewBox="0 0 10 16" aria-hidden="true" focusable="false"><path d="M7.5 2 2.5 8l5 6"/></svg>Car</button>
+      <button id="ready-btn" class="btn btn--navy hidden" data-i18n="im_ready">I’m ready</button>
     </div>
   </section>
 
@@ -182,8 +183,8 @@
       <div class="hud-top">
         <button id="hud-name" class="hud-name driver-badge" type="button"></button>
         <div class="hud-btns key-pill">
-          <button id="settings-btn-game" class="icon-btn" type="button" aria-label="Settings" aria-haspopup="dialog"><svg class="gear-glyph" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#gear"/></svg></button>
-          <button id="pause-btn" class="icon-btn" aria-label="Pause"><span class="pause-glyph"></span></button>
+          <button id="settings-btn-game" class="icon-btn" type="button" aria-label="Settings" aria-haspopup="dialog" data-i18n-attrs="aria-label=settings"><svg class="gear-glyph" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#gear"/></svg></button>
+          <button id="pause-btn" class="icon-btn" aria-label="Pause" data-i18n-attrs="aria-label=pause"><span class="pause-glyph"></span></button>
         </div>
       </div>
       <!-- Mid row: the steer indicator over a one-line mode hint (which of the
@@ -197,17 +198,17 @@
         </div>
         <div class="hud-under">
           <div class="hud-hint">
-            <span class="hud-hint__tilt">Tilt your phone to steer</span>
-            <span class="hud-hint__buttons">Hold left + right to brake</span>
+            <span class="hud-hint__tilt" data-i18n="hint_tilt">Tilt your phone to steer</span>
+            <span class="hud-hint__buttons" data-i18n="hint_buttons">Hold left + right to brake</span>
           </div>
-          <button id="motion-tip" class="motion-tip hidden" type="button">Tilt steering is off. Tap to fix.</button>
+          <button id="motion-tip" class="motion-tip hidden" type="button" data-i18n="motion_tip">Tilt steering is off. Tap to fix.</button>
         </div>
       </div>
       <div class="drive-controls">
-        <button id="steer-left" class="steerbtn" aria-label="Steer left"><span class="steer-glyph steer-glyph--l"></span></button>
-        <button id="action-btn" class="action" disabled aria-label="Use item">ITEM</button>
-        <button id="steer-right" class="steerbtn" aria-label="Steer right"><span class="steer-glyph steer-glyph--r"></span></button>
-        <button id="brake-btn" class="brake">BRAKE</button>
+        <button id="steer-left" class="steerbtn" aria-label="Steer left" data-i18n-attrs="aria-label=steer_left"><span class="steer-glyph steer-glyph--l"></span></button>
+        <button id="action-btn" class="action" disabled aria-label="Use item" data-i18n-attrs="aria-label=use_item" data-i18n="item">ITEM</button>
+        <button id="steer-right" class="steerbtn" aria-label="Steer right" data-i18n-attrs="aria-label=steer_right"><span class="steer-glyph steer-glyph--r"></span></button>
+        <button id="brake-btn" class="brake" data-i18n="brake">BRAKE</button>
       </div>
     </div>
     <!-- Pause overlay — frosted glass. Continue and Leave game are everyone's;
@@ -215,10 +216,10 @@
          while a series runs (pauseMenu.js). Leave game is THIS phone's exit,
          so the TV's own menu has no twin of it. -->
     <div id="pause-overlay" class="hidden" tabindex="-1" role="dialog" aria-modal="true" aria-labelledby="paused-title">
-      <div id="paused-car"></div><h2 id="paused-title">Paused</h2>
-      <button id="pause-continue" class="btn btn--navy">Continue</button>
-      <button id="pause-newgame" class="btn btn--ghost">New game</button>
-      <button id="pause-leave" class="btn btn--danger">Leave game</button>
+      <div id="paused-car"></div><h2 id="paused-title" data-i18n="paused">Paused</h2>
+      <button id="pause-continue" class="btn btn--navy" data-i18n="continue">Continue</button>
+      <button id="pause-newgame" class="btn btn--ghost" data-i18n="new_game">New game</button>
+      <button id="pause-leave" class="btn btn--danger" data-i18n="leave_game">Leave game</button>
     </div>
   </section>
 
@@ -243,22 +244,22 @@
       <span id="result-time" class="res-time"></span>
     </div>
     <div id="result-next" class="hidden">
-      <span>Next up</span>
-      <strong></strong>
+      <span data-i18n="next_up_label">Next up</span>
+      <strong lang="en"></strong>
     </div>
     <div id="result-foot">
-      <button id="leavecup-btn" class="btn btn--danger hidden" type="button" aria-haspopup="dialog">End cup</button>
-      <button id="newgame-btn" class="btn btn--navy hidden">New game</button>
+      <button id="leavecup-btn" class="btn btn--danger hidden" type="button" aria-haspopup="dialog" data-i18n="end_cup">End cup</button>
+      <button id="newgame-btn" class="btn btn--navy hidden" data-i18n="new_game">New game</button>
       <div id="result-wait" class="result-wait hidden"></div>
     </div>
     <!-- The one question a cup ends on, alone on the board's white right half
          (feedback.js). Its faces open the form below. -->
     <div id="result-ask" class="result-ask hidden" aria-live="polite">
-      <span id="result-ask-label" class="result-ask__label">How much fun was that?</span>
+      <span id="result-ask-label" class="result-ask__label" data-i18n="fb_ask_race">How much fun was that?</span>
       <div id="result-ask-faces" class="fb-faces" role="radiogroup" aria-labelledby="result-ask-label"></div>
-      <span id="result-ask-done" class="result-ask__done hidden" tabindex="-1"><span class="fb__mark"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span>Thanks for the feedback!</span>
+      <span id="result-ask-done" class="result-ask__done hidden" tabindex="-1" data-i18n="fb_thanks_short"><span class="fb__mark"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span>Thanks for the feedback!</span>
       <!-- A guest takes the game home: the site has every game and its stores (shared/share.js). -->
-      <button id="result-share" class="btn btn--ghost" type="button" aria-description="Share">
+      <button id="result-share" class="btn btn--ghost" type="button" aria-description="Share" data-i18n-attrs="aria-description=share">
         <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M2 12h20M12 2c5.5 5.5 5.5 14.5 0 20M12 2c-5.5 5.5-5.5 14.5 0 20"/></svg>
         <span id="result-share-label" aria-live="polite">paperballoon.games</span>
         <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round"><path d="M12 14V2m-5 5 5-5 5 5M6 10H5a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-8a2 2 0 0 0-2-2h-1"/></svg>
@@ -273,86 +274,86 @@
   <div id="feedback-overlay" class="fb hidden" tabindex="-1" role="dialog" aria-modal="true" aria-labelledby="fb-title">
     <div id="fb-form" class="fb__pane">
       <div class="fb__head">
-        <h2 id="fb-title" class="fb__title">How was that race?</h2>
+        <h2 id="fb-title" class="fb__title" data-i18n="fb_title_race">How was that race?</h2>
       </div>
       <div class="fb__body">
         <div class="fb__ratings">
           <div class="fb-rate">
-            <span id="fb-fun-label" class="fb-rate__name">Fun</span>
+            <span id="fb-fun-label" class="fb-rate__name" data-i18n="fb_fun">Fun</span>
             <div id="fb-faces" class="fb-faces" role="radiogroup" aria-labelledby="fb-fun-label" data-set="fun"></div>
           </div>
           <div class="fb-rate">
-            <span id="fb-controls-label" class="fb-rate__name">Controls</span>
+            <span id="fb-controls-label" class="fb-rate__name" data-i18n="fb_controls">Controls</span>
             <div class="seg seg--3" role="radiogroup" aria-labelledby="fb-controls-label" data-set="controls">
-              <button type="button" class="seg__opt" role="radio" aria-checked="false" data-value="awkward">Awkward</button>
-              <button type="button" class="seg__opt" role="radio" aria-checked="false" data-value="okay">Okay</button>
-              <button type="button" class="seg__opt" role="radio" aria-checked="false" data-value="great">Great</button>
+              <button type="button" class="seg__opt" role="radio" aria-checked="false" data-value="awkward" data-i18n="fb_awkward">Awkward</button>
+              <button type="button" class="seg__opt" role="radio" aria-checked="false" data-value="okay" data-i18n="fb_okay">Okay</button>
+              <button type="button" class="seg__opt" role="radio" aria-checked="false" data-value="great" data-i18n="fb_great">Great</button>
             </div>
           </div>
           <div class="fb-rate">
-            <span id="fb-bots-label" class="fb-rate__name">Bots</span>
+            <span id="fb-bots-label" class="fb-rate__name" data-i18n="fb_bots">Bots</span>
             <div class="seg seg--3" role="radiogroup" aria-labelledby="fb-bots-label" data-set="bots">
-              <button type="button" class="seg__opt" role="radio" aria-checked="false" data-value="too-easy">Too easy</button>
-              <button type="button" class="seg__opt" role="radio" aria-checked="false" data-value="just-right">Just right</button>
-              <button type="button" class="seg__opt" role="radio" aria-checked="false" data-value="too-hard">Too hard</button>
+              <button type="button" class="seg__opt" role="radio" aria-checked="false" data-value="too-easy" data-i18n="fb_too_easy">Too easy</button>
+              <button type="button" class="seg__opt" role="radio" aria-checked="false" data-value="just-right" data-i18n="fb_just_right">Just right</button>
+              <button type="button" class="seg__opt" role="radio" aria-checked="false" data-value="too-hard" data-i18n="fb_too_hard">Too hard</button>
             </div>
           </div>
         </div>
         <div class="fb__texts">
           <button type="button" class="fb-field" data-field="liked">
-            <span class="fb-field__label">What did you like?</span>
+            <span class="fb-field__label" data-i18n="fb_liked">What did you like?</span>
             <span id="fb-liked" class="fb-field__value"></span>
             <svg aria-hidden="true" viewBox="0 0 24 24"><path d="m4 16 13-13 4 4-13 13-5 1z M14 6l4 4"/></svg>
           </button>
           <button type="button" class="fb-field" data-field="disliked">
-            <span class="fb-field__label">What bugged you?</span>
+            <span class="fb-field__label" data-i18n="fb_disliked">What bugged you?</span>
             <span id="fb-disliked" class="fb-field__value"></span>
             <svg aria-hidden="true" viewBox="0 0 24 24"><path d="m4 16 13-13 4 4-13 13-5 1z M14 6l4 4"/></svg>
           </button>
-          <small>Please leave out personal details.</small>
+          <small data-i18n="fb_no_personal">Please leave out personal details.</small>
         </div>
       </div>
       <div class="fb__foot">
-        <button id="fb-stats" type="button" class="fb-check" role="switch" aria-checked="true">
+        <button id="fb-stats" type="button" class="fb-check" role="switch" aria-checked="true" data-i18n="fb_include_stats">
           <span class="fb-check__box"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span>
           Include race stats
         </button>
-        <button id="fb-whats" type="button" class="fb-link">What's sent?</button>
+        <button id="fb-whats" type="button" class="fb-link" data-i18n="fb_whats_sent">What's sent?</button>
         <span id="fb-error" class="fb__error" role="status"></span>
         <!-- Not now, worded for where it goes (feedback.js render): Back to the
              cup's board, answers kept, or Skip on the way out, which leaves. -->
-        <button id="fb-dismiss" type="button" class="btn btn--ghost">Back</button>
-        <button id="fb-send" type="button" class="btn btn--navy" disabled>Send</button>
+        <button id="fb-dismiss" type="button" class="btn btn--ghost" data-i18n="back">Back</button>
+        <button id="fb-send" type="button" class="btn btn--navy" disabled data-i18n="fb_send">Send</button>
       </div>
     </div>
 
     <div id="fb-typing" class="fb__pane hidden">
       <div class="fb__head">
-        <label id="fb-input-label" class="fb__title" for="fb-input">What did you like?</label>
+        <label id="fb-input-label" class="fb__title" for="fb-input" data-i18n="fb_liked">What did you like?</label>
         <span id="fb-count" class="fb__count">0 / 300</span>
-        <button id="fb-done" type="button" class="btn btn--navy fb__done">Done</button>
+        <button id="fb-done" type="button" class="btn btn--navy fb__done" data-i18n="done">Done</button>
       </div>
       <textarea id="fb-input" class="fb__input" maxlength="300" rows="2" enterkeyhint="done" autocapitalize="sentences"></textarea>
     </div>
 
     <div id="fb-whatsent" class="fb__pane hidden">
       <div class="fb__head">
-        <button id="fb-back" class="icon-btn" type="button" aria-label="Back"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M15 5l-7 7 7 7"/></svg></button>
-        <h2 id="fb-stats-title" class="fb__title">Race stats</h2>
+        <button id="fb-back" class="icon-btn" type="button" aria-label="Back" data-i18n-attrs="aria-label=back"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M15 5l-7 7 7 7"/></svg></button>
+        <h2 id="fb-stats-title" class="fb__title" data-i18n="fb_stats">Race stats</h2>
         <p class="site-foot legal-links">
-          <a href="https://paperballoon.games/en/privacy" target="_blank" rel="noopener">Privacy</a>
-          <a href="https://paperballoon.games/en/imprint" target="_blank" rel="noopener">Imprint</a>
+          <a href="https://paperballoon.games/en/privacy" target="_blank" rel="noopener" data-i18n="privacy">Privacy</a>
+          <a href="https://paperballoon.games/en/imprint" target="_blank" rel="noopener" data-i18n="imprint">Imprint</a>
         </p>
       </div>
       <dl id="fb-sent-list" class="fb__stats"></dl>
-      <p class="fb__note">No names, no room code, nothing that says who you are.
-        <span id="fb-sent-off" class="fb__off hidden">Race stats are off: none of this will be sent.</span></p>
+      <p class="fb__note" data-i18n="fb_stats_note">No names, no room code, nothing that says who you are.
+        <span id="fb-sent-off" class="fb__off hidden" data-i18n="fb_stats_off">Race stats are off: none of this will be sent.</span></p>
     </div>
 
     <div id="fb-thanks" class="fb__pane fb__pane--thanks hidden">
       <span class="fb__mark"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span>
-      <h2 id="fb-thanks-title" class="fb__title">Sent. Thanks!</h2>
-      <p class="fb__note">It helps us make the game better.</p>
+      <h2 id="fb-thanks-title" class="fb__title" data-i18n="fb_sent">Sent. Thanks!</h2>
+      <p class="fb__note" data-i18n="fb_sent_text">It helps us make the game better.</p>
     </div>
   </div>
 
@@ -362,10 +363,10 @@
        once it gives up. Hidden on a clean (re)join. -->
   <div id="conn" class="conn hidden" role="alertdialog" aria-modal="true" tabindex="-1" aria-labelledby="conn-title" aria-describedby="conn-msg" aria-live="assertive">
     <div class="conn__card">
-      <div id="conn-title" class="conn__title">Reconnecting…</div>
+      <div id="conn-title" class="conn__title" data-i18n="reconnecting">Reconnecting…</div>
       <div id="conn-msg" class="conn__msg"></div>
-      <button id="conn-retry" type="button" class="btn btn--navy hidden">Reconnect</button>
-      <button id="conn-leave" type="button" class="btn btn--ghost">Exit to start</button>
+      <button id="conn-retry" type="button" class="btn btn--navy hidden" data-i18n="reconnect">Reconnect</button>
+      <button id="conn-leave" type="button" class="btn btn--ghost" data-i18n="exit_to_start">Exit to start</button>
     </div>
   </div>
 
@@ -392,20 +393,20 @@
         <!-- The dialog's name: "How to drive" on the first-run sheet
              (.is-intro), "Settings" from the gear. -->
         <div class="settings-head">
-          <h2 id="settings-title" class="settings-title"><span class="settings-title--full">Settings</span><span class="settings-title--intro">How to drive</span></h2>
+          <h2 id="settings-title" class="settings-title"><span class="settings-title--full" data-i18n="settings">Settings</span><span class="settings-title--intro" data-i18n="how_to_drive">How to drive</span></h2>
           <p class="site-foot legal-links">
-            <a href="https://paperballoon.games/en/privacy" target="_blank" rel="noopener">Privacy</a>
-            <a href="https://paperballoon.games/en/imprint" target="_blank" rel="noopener">Imprint</a>
+            <a href="https://paperballoon.games/en/privacy" target="_blank" rel="noopener" data-i18n="privacy">Privacy</a>
+            <a href="https://paperballoon.games/en/imprint" target="_blank" rel="noopener" data-i18n="imprint">Imprint</a>
           </p>
         </div>
         <div class="settings-options">
           <fieldset class="set-group" aria-labelledby="phone-group-label">
-            <legend class="set-cap set-cap--phone"><span id="phone-group-label">This phone</span></legend>
+            <legend class="set-cap set-cap--phone"><span id="phone-group-label" data-i18n="this_phone">This phone</span></legend>
             <div class="set-row">
-              <span id="steer-label" class="set-row__name">Steering</span>
+              <span id="steer-label" class="set-row__name" data-i18n="steering">Steering</span>
               <div class="seg" role="radiogroup" aria-labelledby="steer-label">
-                <button id="input-tilt" type="button" class="seg__opt" role="radio" aria-checked="true">Tilt<small id="steer-note">recommended</small></button>
-                <button id="input-buttons" type="button" class="seg__opt" role="radio" aria-checked="false">Buttons</button>
+                <button id="input-tilt" type="button" class="seg__opt" role="radio" aria-checked="true" data-i18n="tilt">Tilt<small id="steer-note" data-i18n="recommended">recommended</small></button>
+                <button id="input-buttons" type="button" class="seg__opt" role="radio" aria-checked="false" data-i18n="buttons">Buttons</button>
                 <!-- Re-resolved on every open by refreshSettingsCard: on a device
                      with no motion sensor Tilt is disabled and this says why. -->
               </div>
@@ -422,14 +423,14 @@
                the TV's own mute button and this row stay in step. -->
           <fieldset id="tv-seg" class="set-group" aria-labelledby="tv-group-label">
             <legend class="set-cap">
-              <span id="tv-group-label">On the TV</span>
-              <span class="host-chip"><svg class="host-chip__lock" viewBox="0 0 10 11" aria-hidden="true" focusable="false"><rect x="1" y="4.5" width="8" height="6" rx="1.5"/><path d="M2.8 4.5V3.2a2.2 2.2 0 0 1 4.4 0v1.3"/></svg><span class="host-chip__you">You're the host</span><span class="host-chip__only">Host only</span></span>
+              <span id="tv-group-label" data-i18n="on_the_tv">On the TV</span>
+              <span class="host-chip"><svg class="host-chip__lock" viewBox="0 0 10 11" aria-hidden="true" focusable="false"><rect x="1" y="4.5" width="8" height="6" rx="1.5"/><path d="M2.8 4.5V3.2a2.2 2.2 0 0 1 4.4 0v1.3"/></svg><span class="host-chip__you" data-i18n="you_are_host">You're the host</span><span class="host-chip__only" data-i18n="host_only">Host only</span></span>
             </legend>
             <div class="set-row">
-              <span id="sound-label" class="set-row__name">Sound</span>
+              <span id="sound-label" class="set-row__name" data-i18n="sound">Sound</span>
               <div class="seg" role="radiogroup" aria-labelledby="sound-label">
-                <button id="sound-off" type="button" class="seg__opt" role="radio" aria-checked="false">Off</button>
-                <button id="sound-on" type="button" class="seg__opt" role="radio" aria-checked="true">On</button>
+                <button id="sound-off" type="button" class="seg__opt" role="radio" aria-checked="false" data-i18n="off">Off</button>
+                <button id="sound-on" type="button" class="seg__opt" role="radio" aria-checked="true" data-i18n="on">On</button>
               </div>
             </div>
             <!-- Graphics — only where the TV OFFERS it: the snapshot's frameRate
@@ -438,15 +439,15 @@
                  small print is the TV's own half rate (30, or 25 on a 50 Hz set),
                  filled by refreshSettingsCard. -->
             <div id="rate-row" class="set-row hidden">
-              <span id="rate-label" class="set-row__name">Graphics</span>
+              <span id="rate-label" class="set-row__name" data-i18n="graphics">Graphics</span>
               <div class="seg" role="radiogroup" aria-labelledby="rate-label">
-                <button id="rate-full" type="button" class="seg__opt" role="radio" aria-checked="true">Performance</button>
-                <button id="rate-half" type="button" class="seg__opt" role="radio" aria-checked="false">Quality<small id="rate-half-hz">30 fps</small></button>
+                <button id="rate-full" type="button" class="seg__opt" role="radio" aria-checked="true" data-i18n="performance">Performance</button>
+                <button id="rate-half" type="button" class="seg__opt" role="radio" aria-checked="false" data-i18n="quality">Quality<small id="rate-half-hz">30 fps</small></button>
               </div>
             </div>
           </fieldset>
         </div>
-        <button id="settings-done" class="btn btn--navy settings-done" type="button">Done</button>
+        <button id="settings-done" class="btn btn--navy settings-done" type="button" data-i18n="done">Done</button>
       </div>
 
       <!-- The stage — the picked mode's animated demo phone under a headline
@@ -456,7 +457,7 @@
            and both end on DRIFT, whose chip is the sticker the demo pops when its
            loop ends on a drift. -->
       <div class="demo-stage">
-        <h3 class="demo-title"><span class="demo-title--tilt">Tilt steering</span><span class="demo-title--buttons">Button steering</span></h3>
+        <h3 class="demo-title"><span class="demo-title--tilt" data-i18n="tilt_steering">Tilt steering</span><span class="demo-title--buttons" data-i18n="button_steering">Button steering</span></h3>
         <div class="steer-demo steer-demo--tilt" aria-hidden="true">
           <div class="phone-lean">
             <div class="phone-frame">
@@ -464,13 +465,13 @@
                 <span class="phone-name"></span>
                 <div class="mini-steer"><div class="mini-steer__fill"></div></div>
                 <div class="mini-controls">
-                  <span class="mini-btn mini-btn--item">ITEM</span>
-                  <span class="mini-btn mini-btn--brake">BRAKE</span>
+                  <span class="mini-btn mini-btn--item" data-i18n="item">ITEM</span>
+                  <span class="mini-btn mini-btn--brake" data-i18n="brake">BRAKE</span>
                 </div>
               </div>
             </div>
           </div>
-          <span class="demo-drift">DRIFT</span>
+          <span class="demo-drift" data-i18n="drift">DRIFT</span>
         </div>
         <div class="steer-demo steer-demo--buttons" aria-hidden="true">
           <div class="phone-lean">
@@ -480,30 +481,30 @@
                 <div class="mini-steer"><div class="mini-steer__fill"></div></div>
                 <div class="mini-controls">
                   <span class="mini-btn mini-btn--steer mini-btn--steerl"><span class="steer-glyph steer-glyph--l"></span></span>
-                  <span class="mini-btn mini-btn--item">ITEM</span>
+                  <span class="mini-btn mini-btn--item" data-i18n="item">ITEM</span>
                   <span class="mini-btn mini-btn--steer mini-btn--steerr"><span class="steer-glyph steer-glyph--r"></span></span>
                 </div>
               </div>
             </div>
           </div>
-          <span class="demo-drift">DRIFT</span>
+          <span class="demo-drift" data-i18n="drift">DRIFT</span>
         </div>
         <div class="settings-legend">
           <div class="help-ctrl help-ctrl--chord">
             <span class="help-chip help-chip--steer"><span class="steer-glyph steer-glyph--l"></span><span class="steer-glyph steer-glyph--r"></span></span>
-            <span class="help-ctrl__cap">Hold both to brake</span>
+            <span class="help-ctrl__cap" data-i18n="help_brake_buttons">Hold both to brake</span>
           </div>
           <div class="help-ctrl">
-            <span class="help-chip help-chip--item">ITEM</span>
-            <span class="help-ctrl__cap">Tap to use a pickup</span>
+            <span class="help-chip help-chip--item" data-i18n="item">ITEM</span>
+            <span class="help-ctrl__cap" data-i18n="help_item">Tap to use a pickup</span>
           </div>
           <div class="help-ctrl help-ctrl--brake">
-            <span class="help-chip help-chip--brake">BRAKE</span>
-            <span class="help-ctrl__cap">Hold to slow &amp; stop</span>
+            <span class="help-chip help-chip--brake" data-i18n="brake">BRAKE</span>
+            <span class="help-ctrl__cap" data-i18n="help_brake">Hold to slow &amp; stop</span>
           </div>
           <div class="help-ctrl">
-            <span class="help-chip help-chip--drift">DRIFT</span>
-            <span class="help-ctrl__cap"><span class="drift-cap--tilt">Tap brake while steering</span><span class="drift-cap--buttons">Hold one, tap the other</span></span>
+            <span class="help-chip help-chip--drift" data-i18n="drift">DRIFT</span>
+            <span class="help-ctrl__cap"><span class="drift-cap--tilt" data-i18n="help_drift_tilt">Tap brake while steering</span><span class="drift-cap--buttons" data-i18n="help_drift_buttons">Hold one, tap the other</span></span>
           </div>
         </div>
       </div>
@@ -513,12 +514,12 @@
   <!-- Permission recovery. A missing sensor automatically switches to buttons. -->
   <div id="motion-overlay" class="hidden" tabindex="-1" role="alertdialog" aria-modal="true" aria-labelledby="motion-title" aria-describedby="motion-status">
     <div class="settings-card motion-card">
-      <h2 id="motion-title">Tilt steering is off</h2>
+      <h2 id="motion-title" data-i18n="motion_title">Tilt steering is off</h2>
       <p id="motion-status" class="help-copy"></p>
       <div class="motion-options">
         <div>
-          <p>Steer with the arrows. Hold both to brake.</p>
-          <button id="motion-buttons" class="btn btn--navy" type="button">Use buttons</button>
+          <p data-i18n="motion_buttons_text">Steer with the arrows. Hold both to brake.</p>
+          <button id="motion-buttons" class="btn btn--navy" type="button" data-i18n="motion_buttons">Use buttons</button>
         </div>
         <div>
           <p id="motion-fix"></p>
@@ -536,11 +537,11 @@
   <div id="stars-overlay" class="hidden" tabindex="-1" role="dialog" aria-modal="true" aria-labelledby="stars-title">
     <div class="settings-card motion-card">
       <div id="stars-art"></div>
-      <h2 id="stars-title">Cup stars</h2>
+      <h2 id="stars-title" data-i18n="stars_title">Cup stars</h2>
       <p id="stars-count" class="help-copy"></p>
       <ul id="stars-rules" class="stars-rules"></ul>
       <p id="stars-unlock" class="help-copy"></p>
-      <button id="stars-done" class="btn btn--navy" type="button">Done</button>
+      <button id="stars-done" class="btn btn--navy" type="button" data-i18n="done">Done</button>
     </div>
   </div>
 
@@ -550,10 +551,10 @@
        whole couch, which is why this one asks first. -->
   <div id="leavecup-overlay" class="hidden" tabindex="-1" role="alertdialog" aria-modal="true" aria-labelledby="leavecup-title" aria-describedby="leavecup-copy">
     <div class="settings-card motion-card">
-      <h2 id="leavecup-title">End this cup?</h2>
-      <p id="leavecup-copy" class="help-copy">Everyone returns to the lobby and loses this cup’s points.</p>
-      <button id="leavecup-cancel" class="btn btn--ghost" type="button">Cancel</button>
-      <button id="leavecup-confirm" class="btn btn--danger" type="button">End cup</button>
+      <h2 id="leavecup-title" data-i18n="end_cup_title">End this cup?</h2>
+      <p id="leavecup-copy" class="help-copy" data-i18n="end_cup_text">Everyone returns to the lobby and loses this cup’s points.</p>
+      <button id="leavecup-cancel" class="btn btn--ghost" type="button" data-i18n="cancel">Cancel</button>
+      <button id="leavecup-confirm" class="btn btn--danger" type="button" data-i18n="end_cup">End cup</button>
     </div>
   </div>
 
@@ -564,7 +565,7 @@
        platforms where fullscreen + orientation lock (orientation.js) can't be
        had, iOS Safari first among them. -->
   <div id="rotate" class="rotate" role="alertdialog" aria-live="assertive" aria-labelledby="rotate-title">
-    <button id="rotate-close" class="icon-btn close-btn hidden" type="button" aria-label="Close"><svg class="close-glyph" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+    <button id="rotate-close" class="icon-btn close-btn hidden" type="button" aria-label="Close" data-i18n-attrs="aria-label=close"><svg class="close-glyph" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
     <div class="rotate__card">
       <div class="wordmark" aria-label="Tiny Track Party"></div>
       <div class="rotate__phone" aria-hidden="true">
@@ -585,7 +586,7 @@
           </g>
         </svg>
       </div>
-      <h2 id="rotate-title" class="rotate__title">Turn your phone sideways</h2>
+      <h2 id="rotate-title" class="rotate__title" data-i18n="rotate">Turn your phone sideways</h2>
     </div>
   </div>
 

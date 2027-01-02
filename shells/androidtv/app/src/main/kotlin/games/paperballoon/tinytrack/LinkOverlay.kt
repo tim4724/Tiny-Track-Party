@@ -46,7 +46,7 @@ fun LinkOverlay(link: GameState.LinkView, game: GameCoordinator) {
 private fun LinkBand(link: GameState.LinkView, game: GameCoordinator, button: Modifier) {
     PitBand {
         val title = if (link.state == "disconnected") Copy.disconnected else Copy.reconnecting
-        PitText(title.uppercase(), 86f, 1000, tracking = -4.3f, skew = 8f)
+        PitText(Copy.upper(title), 86f, 1000, tracking = -4.3f, skew = 8f)
         // Attempt 0 is the heartbeat's unnumbered immediate retry: heading
         // only, as on the web.
         if (link.state == "reconnecting" && link.attempt > 0) {

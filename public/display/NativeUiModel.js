@@ -20,7 +20,7 @@
 //
 // STRINGS ARE KEYS. Nothing user-facing crosses: titles, subtitles, row kinds,
 // race counts and the back gesture's meaning all arrive as stable keys plus
-// data. The copy tables are in main.js, next to the elements they fill.
+// data. The words are in shared/locales/.
 //
 // public/display/uiModel.js is GONE. It was the ORACLE
 // tests/fixtures/ui-corpus.jsonl was recorded off, and it was retired once the

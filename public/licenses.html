@@ -7,6 +7,7 @@
   <meta name="description" content="Every third-party work that ships inside Tiny Track Party: the music, models, sounds, typefaces and code, with the license each one is under." />
   <link rel="icon" type="image/png" sizes="32x32" href="/assets/icon/favicon-32.png?v=__APP_V__" />
   <link rel="apple-touch-icon" href="/assets/icon/apple-touch-icon.png?v=__APP_V__" />
+  <script src="/shared/lang.js?v=__APP_V__"></script>
   <link rel="preload" as="font" type="font/woff2" href="/assets/fonts/nunito-variable.woff2" crossorigin />
   <link rel="stylesheet" href="/shared/theme.css?v=__APP_V__" />
   <link rel="stylesheet" href="/licenses.css?v=__APP_V__" />
@@ -14,7 +15,7 @@
 <body class="pit-pass">
   <main class="sheet">
     <a class="wordmark" href="/" aria-label="Tiny Track Party, back to the game"></a>
-    <h1 class="sheet__title">Licenses</h1>
+    <h1 class="sheet__title" data-i18n="licenses">Licenses</h1>
 
     <!-- Filled by /licenses.js from shared/credits.js. The songs are NOT written
          out here: they derive from the live music catalogue, so a change to the
@@ -43,15 +44,15 @@
       Google Play and the Google Play logo are trademarks of Google LLC.
     </p>
 
-    <a class="btn btn--navy sheet__back" href="/">Back to the game</a>
+    <a class="btn btn--navy sheet__back" href="/" data-i18n="back_to_game">Back to the game</a>
 
     <!-- Keep these four in step with the welcome board's footer in
          display/index.html (tests/credits.test.js pins the pair together). -->
     <footer class="site-foot">
-      <a href="https://github.com/tim4724/Tiny-Track-Party" target="_blank" rel="noopener">Developed by Tim</a>
-      <a href="/licenses.html" aria-current="page">Licenses</a>
-      <a href="https://paperballoon.games/en/privacy" target="_blank" rel="noopener">Privacy</a>
-      <a href="https://paperballoon.games/en/imprint" target="_blank" rel="noopener">Imprint</a>
+      <a href="https://github.com/tim4724/Tiny-Track-Party" target="_blank" rel="noopener" data-i18n="developed_by">Developed by Tim</a>
+      <a href="/licenses.html" aria-current="page" data-i18n="licenses">Licenses</a>
+      <a href="https://paperballoon.games/en/privacy" target="_blank" rel="noopener" data-i18n="privacy">Privacy</a>
+      <a href="https://paperballoon.games/en/imprint" target="_blank" rel="noopener" data-i18n="imprint">Imprint</a>
     </footer>
   </main>
 

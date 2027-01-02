@@ -99,7 +99,7 @@ fun LicensesScreen(state: GameState) {
         itemsIndexed(Legal.entries, key = { _, e -> e.section + "/" + e.title }) { i, entry ->
             Column {
                 if (i == 0 || Legal.entries[i - 1].section != entry.section) {
-                    PitText(entry.section.uppercase(), 26.3f, 950,
+                    PitText(Copy.upper(Copy.name(entry.section)), 26.3f, 950,
                         Modifier.padding(top = 28.dp, bottom = 6.dp + ROW_GAP),
                         color = Tokens.pit.ink2, tracking = 2.37f, line = NUNITO_LINE)
                 }
@@ -286,9 +286,9 @@ fun LegalHeader(title: String) {
 
 @Composable
 private fun LegalTitle(title: String, size: Float) =
-    PitText(title.uppercase(), size, 1000, tracking = TITLE_TRACKING * size, skew = 8f)
+    PitText(Copy.upper(title), size, 1000, tracking = TITLE_TRACKING * size, skew = 8f)
 
 private fun titleWidth(title: String, size: Float) =
-    pitWidth(title.uppercase(), size, 1000, TITLE_TRACKING * size)
+    pitWidth(Copy.upper(title), size, 1000, TITLE_TRACKING * size)
 
 private const val TITLE_TRACKING = -0.055f

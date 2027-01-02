@@ -1,6 +1,8 @@
 // Passing the game on: the landing's Share button (display/deviceChoice.js) and
 // the phone's paperballoon.games button after a cup (controller/main.js).
 
+import { t } from './i18n.js';
+
 // Copy with a graceful fallback for non-secure contexts where the async
 // Clipboard API isn't available (older setups / plain http).
 export async function copyText(text) {
@@ -35,7 +37,7 @@ export function initShare(button, label, payload) {
     const copied = await copyText(payload.url);
     // Replace the icons as well so feedback never pushes the label onto a second line.
     action.classList.add('has-feedback');
-    label.textContent = copied ? 'Copied!' : 'Copy failed';
+    label.textContent = t(copied ? 'copied' : 'copy_failed');
     clearTimeout(feedbackTimer);
     feedbackTimer = setTimeout(() => {
       action.classList.remove('has-feedback');

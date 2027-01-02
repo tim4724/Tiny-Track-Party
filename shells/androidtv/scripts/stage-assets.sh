@@ -190,6 +190,7 @@ if ! command -v node >/dev/null 2>&1; then
   exit 1
 fi
 node "$HERE/gen-legal.mjs"
+node "$ROOT/scripts/shell-strings.mjs" "$OUT"
 
 # THE BRAND PNGs, and these two directories are the only staged files that go to
 # res/ rather than assets/. Most of them are consumed before a line of app code

@@ -9,7 +9,7 @@ import { buildModePicker, renderStarsCard } from '../shared/trackPicker.js';
 import { TRACK_LIST } from '../shared/tracks.js';
 import { TRACK_SCHEMATICS } from '../shared/trackSchematics.js';
 import { packSchematic, unpackSchematic } from '../shared/schematicCodec.js';
-import { showCar, applyLatencyChip, renderReadyFoot, renderMotionHelp, NEXT_RACE_NOTE } from './ui.js';
+import { showCar, applyLatencyChip, renderReadyFoot, renderMotionHelp } from './ui.js';
 import { renderResultsBoard } from './resultsBoard.js';
 import { buildPaintPicker } from './paintPicker.js';
 import { syncFeedbackAsk, askOnLeaving, openPane, markSent } from './feedback.js';
@@ -20,6 +20,7 @@ import { renderPauseExit } from './pauseMenu.js';
 import { openLeaveCupPopup } from './modals.js';
 import { syncCloseButton } from './closeButton.js';
 import { showAppOffer } from './appOffer.js';
+import { t } from '../shared/i18n.js';
 const { ROOM_STATE } = window;
 
 const FAKE_NAMES = ['Mia', 'Theo', 'Ava', 'Leo', 'Zoe', 'Max', 'Ivy', 'Sam'];
@@ -393,7 +394,7 @@ export function runControllerScenario(opts) {
       renderCarPicker(color);
       renderModePicker(null, false);
       el('ready-btn').classList.add('hidden');
-      el('ready-note').textContent = NEXT_RACE_NOTE;
+      el('ready-note').textContent = t('in_next_race');
       break;
 
     case 'countdown':

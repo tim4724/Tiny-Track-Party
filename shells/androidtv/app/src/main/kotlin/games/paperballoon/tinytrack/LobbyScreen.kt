@@ -269,7 +269,7 @@ private fun PickPill(slot: GameState.CupSlot) {
     val name = when (slot.nameKey) {
         "tour" -> Copy.worldTour
         "random" -> if (endless) Copy.endlessRun else Copy.random
-        else -> slot.name ?: Copy.unknownValue
+        else -> Copy.name(slot.name ?: Copy.unknownValue)
     }
     val surprise = slot.nameKey == "tour" || slot.nameKey == "random"
     FlexRow(

@@ -5,6 +5,7 @@
 import { loadSkin } from '../shared/carArt.js';
 import { spinAllowed } from '../shared/carThumbs.js';
 import { skinIcon } from './skinIcons.js';
+import { t } from '../shared/i18n.js';
 
 const mark = (b, mine) => { if (mine) b.setAttribute('aria-current', 'true'); else b.removeAttribute('aria-current'); };
 
@@ -27,7 +28,7 @@ export function buildPaintPicker(colorBox, skinBox, { model, colors, skins, colo
       const b = document.createElement('button');
       b.type = 'button';
       b.className = 'swatch swatch--skin';
-      b.setAttribute('aria-label', name + ' skin');
+      b.setAttribute('aria-label', t('skin_name', { name }));
       b.innerHTML = skinIcon(model, i);
       b.addEventListener('click', () => skinBox._pick(i));
       return b;
@@ -38,7 +39,7 @@ export function buildPaintPicker(colorBox, skinBox, { model, colors, skins, colo
   colorBox.querySelectorAll('.swatch').forEach((b, i) => {
     const mine = i === colorIndex;
     b.disabled = !mine && taken.has(i);   // one player a colour
-    b.setAttribute('aria-label', 'Colour ' + (i + 1) + (b.disabled ? ', taken' : ''));
+    b.setAttribute('aria-label', t(b.disabled ? 'color_n_taken' : 'color_n', { n: i + 1 }));
     mark(b, mine);
   });
   skinBox.querySelectorAll('.swatch').forEach((b, i) => {

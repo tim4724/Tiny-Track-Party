@@ -17,6 +17,7 @@
 
 import { cupImage, hasCupTrophy, trophyImage } from './pitPass.js';
 import { assetUrl } from './assetUrl.js';
+import { t } from './i18n.js';
 
 const SVGNS = 'http://www.w3.org/2000/svg';
 
@@ -112,13 +113,12 @@ const randomManifest = () => {
 // sets it. The card was once a bare `4` here while the pick read
 // RANDOM_RACES.DEFAULT — the two ends of one value in ONE file, disagreeing the
 // moment the manifest moved.
-const TOUR_LABEL = 'World Tour';
 const randomRuns = () => {
   const m = randomManifest();
   return [
-    { key: 'tour', label: TOUR_LABEL, sub: 'One per cup', icon: 'world-tour', pick: { mode: 'tour' } },
-    { key: 'card', label: 'Random', sub: `${m.DEFAULT} tracks`, icon: 'random', pick: { mode: 'random', randomRaces: m.DEFAULT } },
-    { key: 'endless', label: 'Endless Run', sub: 'Keep racing', icon: 'endless', pick: { mode: 'random', randomRaces: 0 } }
+    { key: 'tour', label: t('World Tour'), sub: t('tour_sub'), icon: 'world-tour', pick: { mode: 'tour' } },
+    { key: 'card', label: t('Random'), sub: t('random_sub', { n: m.DEFAULT }), icon: 'random', pick: { mode: 'random', randomRaces: m.DEFAULT } },
+    { key: 'endless', label: t('Endless Run'), sub: t('endless_sub'), icon: 'endless', pick: { mode: 'random', randomRaces: 0 } }
   ];
 };
 
@@ -180,7 +180,7 @@ export function schematicSvg(svg, fieldTint) {
 export function starRow(n, max = 3) {
   const row = document.createElement('span');
   row.className = 'starrow';
-  row.setAttribute('aria-label', `${n} of ${max} stars`);
+  row.setAttribute('aria-label', t('stars_of', { n, of: max }));
   for (let i = 0; i < max; i++) {
     const s = document.createElementNS(SVGNS, 'svg');
     s.setAttribute('viewBox', '0 0 24 24');
@@ -210,7 +210,7 @@ export function cupAward(id) {
 export function starCount(n, of) {
   const s = document.createElement('span');
   s.className = 'starcount';
-  s.setAttribute('aria-label', `${n} of ${of} stars`);
+  s.setAttribute('aria-label', t('stars_of', { n, of }));
   const star = starRow(1, 1);
   star.removeAttribute('aria-label');
   star.setAttribute('aria-hidden', 'true');
@@ -332,33 +332,33 @@ const lockTrail = (done, need) => {
 
 // What a star is worth, one row per tier. Shared by the stars popup's two
 // renderers (the live page and the gallery).
-const STAR_RULES = [[1, 'Finish the cup'], [2, 'Place in the top 3'], [3, 'Win the cup']];
+const STAR_RULES = ['stars_finish', 'stars_top3', 'stars_win'];
 
 // Fill the stars popup from the snapshot's `progress` and the track catalogue:
 // the couch's count, the three tiers, and while a cup is locked, what opens it.
 // Every number is the engine's; the catalogue only lends the locked cup a name.
 export function renderStarsCard({ countEl, rulesEl, unlockEl, progress, catalog }) {
   const total = (progress && progress.stars) || { earned: 0, total: 0 };
-  countEl.textContent = `${total.earned} of ${total.total} collected`;
+  countEl.textContent = t('stars_collected', { n: total.earned, of: total.total });
   rulesEl.textContent = '';
-  for (const [n, text] of STAR_RULES) {
+  STAR_RULES.forEach((key, i) => {
     const li = document.createElement('li');
-    li.appendChild(starRow(n));
-    const t = document.createElement('span');
-    t.textContent = text;
-    li.appendChild(t);
+    li.appendChild(starRow(i + 1));
+    const rule = document.createElement('span');
+    rule.textContent = t(key);
+    li.appendChild(rule);
     rulesEl.appendChild(li);
-  }
+  });
   const locked = ((progress && progress.cups) || []).find((c) => c.locked);
   unlockEl.classList.toggle('hidden', !locked);
   const art = document.getElementById('stars-art');
   if (art) art.replaceChildren(cupImage(locked?.id || progress?.cups?.[0]?.id || 'beach') || '');
   if (!locked) return;
-  const entry = (catalog || []).find((t) => t.cup === locked.id);
+  const entry = (catalog || []).find((track) => track.cup === locked.id);
   const name = (entry && entry.cupName) || locked.id;
   const remaining = locked.unlockNeed - (locked.unlockDone ?? total.earned);
   unlockEl.textContent = remaining > 0
-    ? `${remaining} more ${remaining === 1 ? 'star' : 'stars'} to unlock the ${name}.`
+    ? t('stars_unlock', { n: remaining, cup: t(name) })
     : '';
 }
 
@@ -434,7 +434,7 @@ export function buildModePicker({ gridEl, keyEl, catalog, progress, selection,
     const locked = lockedOf(g.id);
     const p = progressOf(g.id);
     return {
-      key: g.id, label: g.name, locked,
+      key: g.id, label: t(g.name), locked,
       maps: g.items.map((t) => t.svg).filter(Boolean),
       // A locked tile trails its unlock progress; an open one its stars.
       trail: () => (locked ? lockTrail((p && p.unlockDone) || 0, (p && p.unlockNeed) || 0)
@@ -491,8 +491,8 @@ export function buildModePicker({ gridEl, keyEl, catalog, progress, selection,
         if (track.svg) summary.appendChild(schematicSvg(track.svg));
       }
       summary.setAttribute('aria-label', group.items.map(t => t.name).join(', '));
-    } else if (sel.mode === 'tour') summary.textContent = 'One race per unlocked cup';
-    else if (sel.mode === 'random') summary.textContent = randomRaces ? randomRaces + ' random tracks' : 'Race until you stop';
+    } else if (sel.mode === 'tour') summary.textContent = t('tour_summary');
+    else if (sel.mode === 'random') summary.textContent = randomRaces ? t('random_summary', { n: randomRaces }) : t('endless_summary');
   }
   // Keep the star button mounted so a snapshot cannot interrupt a tap.
   if (!keyEl) return;

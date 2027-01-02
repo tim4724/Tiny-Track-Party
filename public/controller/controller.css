@@ -496,18 +496,19 @@ html.app-offer-up body { background: var(--surface); }
 .mode-opt--run {
   grid-column:span 5; display:grid; padding:0 1.45vw; justify-content:start;
   grid-template-columns:auto minmax(0,1fr); grid-template-rows:auto auto;
-  align-content:center; text-align:left; gap:.68dvh 1.45vw;
+  align-content:center; text-align:left; gap:0 1.45vw;
 }
 .mode-opt--run[data-mode=tour] { --wash:#d5f1ff; --run-ink:#1252a6; }
 .mode-opt--run[data-mode=card] { --wash:#ffe3d4; --run-ink:#a23416; }
 .mode-opt--run[data-mode=endless] { --wash:#eee8ff; --run-ink:#5330a4; }
-.mode-opt--run .mode-opt__name { font-size:1.4em; }
+/* The icon is taller than the two lines: they meet in its middle. */
+.mode-opt--run .mode-opt__name { align-self:end; font-size:1.4em; line-height:1.2; }
 .mode-opt--run .mode-opt__band {
   grid-row:1/3; width:min(7.7vw,17dvh); aspect-ratio:1; border-radius:1.55vw; overflow:hidden;
 }
 .mode-opt--run .mode-opt__art { background:var(--wash); }
 .mode-opt--run[data-mode=tour] .mode-opt__icon { translate:0 7%; }
-.mode-opt--run .mode-opt__sub { color:var(--run-ink); justify-content:start; }
+.mode-opt--run .mode-opt__sub { align-self:start; color:var(--run-ink); justify-content:start; }
 .mode-opt__icon { width:85%; height:86%; object-fit:contain; pointer-events:none; }
 @media(max-width:620px) {
   #race-key .race-key__total { padding-inline:.65vw; }
@@ -859,6 +860,8 @@ body:has(#pause-overlay:not(.hidden), #results:not(.hidden)) .latency { display:
 .fb__ratings { display:grid; gap:2.5dvh; grid-template-rows:repeat(3,min(14.2dvh,6.8vw)); }
 .fb-rate { display:flex; align-items:center; gap:.6vw; }
 .fb-rate__name { flex:none; width:10vw; font:900 min(2.15vw,5dvh)/1.1 var(--font-display); }
+/* The translated names run longer than Fun, Controls and Bots. */
+html:not(:lang(en)) .fb-rate__name { width:13vw; }
 .fb-rate .fb-faces { flex:1; justify-content:space-between; gap:.4vw; }
 .fb-rate .fb-face { width:min(7vw,14.2dvh); height:min(7vw,14.2dvh); }
 .fb-rate .fb-face svg { width:65%; height:65%; }
@@ -1575,7 +1578,8 @@ body:has(#settings-overlay:not(.hidden), #motion-overlay:not(.hidden),
 }
 .settings-head { display:flex; align-items:center; justify-content:space-between; }
 /* Out of the row's height, which a short phone has none of to spare. */
-.settings-head .legal-links { margin-block:-1em; }
+.settings-head .legal-links { flex-wrap:wrap; justify-content:end; margin-block:-2em; }
+.settings-head .legal-links a { white-space:nowrap; }
 .settings-card.is-intro .legal-links { display:none; }
 .settings-options { display:contents; }
 .settings-options .set-group { padding:0; border:0; border-radius:0; gap:1.85dvh; }

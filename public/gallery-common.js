@@ -12,6 +12,8 @@
 // single screen without ever touching the relay. UI regressions show up here.
 // =====================================================================
 
+import { LOCALES } from './shared/i18n.js';
+
 export const DISPLAY_AR_DIMS = {
   '16x9': { w: 1920, h: 1080 },
   '21x9': { w: 2560, h: 1080 },
@@ -47,6 +49,7 @@ const defaults = {
   controllerOrientation: 'landscape',   // the controller is landscape-only now
   viewAs: 0,
   detail: 'full',
+  lang: 'en',
   trackView: 'overview',
   // What each card's own buttons chose, by screen (or track) id.
   displayPicks: {},
@@ -81,7 +84,7 @@ function qs(obj) {
 // framebuffers on a 2× screen. Still ~2× oversampled at typical card scale (~0.26).
 // The card's "Open ↗" link strips it (openHref), so a real tab renders full-res.
 export function displayURL(scenario, params) {
-  return '/' + qs(Object.assign({ scenario: scenario, dpr: 0.5 }, params));
+  return '/' + qs(Object.assign({ scenario: scenario, dpr: 0.5, lang: loadState().lang }, params));
 }
 
 // The same page as a standalone tab: drop the preview-only low-res cap.
@@ -95,7 +98,7 @@ function openHref(url) {
 // code is just an indirection — `/controller/index.html` serves the same
 // page and the TestHarness drives it from `?scenario=…`.)
 export function controllerURL(scenario, colorIdx) {
-  return '/controller/index.html' + qs({ scenario: scenario, color: colorIdx });
+  return '/controller/index.html' + qs({ scenario: scenario, color: colorIdx, lang: loadState().lang });
 }
 
 // --- Lazy loading queue ---
@@ -249,6 +252,12 @@ export function bindSelect(state, key, label, options, onChange) {
   sel.addEventListener('change', function() { state[key] = sel.value; saveState(state); onChange(); });
   pauseWhileOpen(sel);
   return field(label, sel);
+}
+// The language every card is shown in, each under its own name.
+export function bindLanguage(state, onChange) {
+  return bindSelect(state, 'lang', 'Language', Object.keys(LOCALES).map(function(lang) {
+    return [lang, new Intl.DisplayNames(lang, { type: 'language' }).of(lang)];
+  }), onChange);
 }
 export function bindToggle(state, key, label, onChange) {
   var b = document.createElement('button');

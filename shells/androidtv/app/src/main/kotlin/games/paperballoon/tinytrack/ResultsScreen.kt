@@ -211,13 +211,13 @@ private fun Story(
     val pictureY = if (sub != null) 294f else 299.3f
     val captionY = if (sub != null) 783.6f else 788.9f
     if (sub != null) {
-        val line = Copy.sub(sub.key, sub.cupName, sub.race, sub.of).uppercase()
+        val line = Copy.upper(Copy.sub(sub.key, sub.cupName, sub.race, sub.of))
         PitText(line, 26.3f, 950, Modifier.at(LEFT - pitWidth(line, 26.3f, 950, 2.37f) / 2, 110.7f),
             color = Tokens.pit.ink2, tracking = 2.37f, line = PIT_LINE_NORMAL)
     }
     val title = Copy.title(if (cup || !results.twoPhase) results.titleKey else results.raceTitleKey,
         results.cupName, singleTrack = if (sub == null) state.track?.name else null)
-    PitText(title.uppercase(), 84.3f, 1000, Modifier.at(LEFT, titleY, 0.5f), tracking = -4.64f, skew = 8f)
+    PitText(Copy.upper(title), 84.3f, 1000, Modifier.at(LEFT, titleY, 0.5f), tracking = -4.64f, skew = 8f)
 
     val picture = Modifier.at(165.8f, pictureY).size(614.4.dp, 460.8.dp)
     if (cup) {
@@ -236,19 +236,25 @@ private fun Story(
     }
 }
 
-/** "Ava wins!", centred on [middle]. A name too long for [maxWidth] is cut, the rest never is. */
+/** "Ava wins!" ("Vince Ava!"), centred on [middle]. A name too long for [maxWidth] is cut, the rest never is. */
 @Composable
 private fun WinnerLine(
     name: String, size: Float, tracking: Float, middle: Float, y: Float, maxWidth: Float, skew: Float = 0f,
-    wins: String = Copy.wins.trim(),
+    upper: Boolean = false,
 ) {
-    val gap = 0.22f * size
-    val winsWidth = pitWidth(wins, size, 1000, tracking)
-    val nameMax = maxWidth - gap - winsWidth
-    val nameWidth = min(pitWidth(name, size, 1000, tracking), nameMax)
-    val x = middle - (nameWidth + gap + winsWidth) / 2
-    PitText(name, size, 1000, Modifier.at(x, y), tracking = tracking, line = 1.1f, skew = skew, maxWidth = nameMax)
-    PitText(wins, size, 1000, Modifier.at(x + nameWidth + gap, y), tracking = tracking, line = 1.1f, skew = skew)
+    fun cased(text: String) = if (upper) Copy.upper(text) else text
+    fun width(text: String) = if (text.isEmpty()) 0f else pitWidth(text, size, 1000, tracking)
+    val (before, after) = Copy.wins
+    val (pre, post) = cased(before.trim()) to cased(after.trim())
+    val preWidth = width(pre) + if (before.endsWith(' ')) 0.22f * size else 0f
+    val gap = if (after.startsWith(' ')) 0.22f * size else 0f
+    val nameMax = maxWidth - preWidth - gap - width(post)
+    val nameWidth = min(width(cased(name)), nameMax)
+    val x = middle - (preWidth + nameWidth + gap + width(post)) / 2
+    if (pre.isNotEmpty()) PitText(pre, size, 1000, Modifier.at(x, y), tracking = tracking, line = 1.1f, skew = skew)
+    PitText(cased(name), size, 1000, Modifier.at(x + preWidth, y), tracking = tracking, line = 1.1f, skew = skew,
+        maxWidth = nameMax)
+    PitText(post, size, 1000, Modifier.at(x + preWidth + nameWidth + gap, y), tracking = tracking, line = 1.1f, skew = skew)
 }
 
 // -- the list ------------------------------------------------------------------
@@ -317,7 +323,7 @@ private fun Standings(
             // WHOLE points, each row at its own rate.
             val counted by remember(row) { derivedStateOf { floor(tally() * owed).toInt() } }
             val trail = if (row.joining) pitWidth(Copy.nextRace, TRAIL, 960)
-                else TOTAL_WIDTH + CELL_GAP + GAIN * GAIN_WIDTH_EM
+                else max(totalWidth(row.pointsBefore ?: 0), totalWidth(row.points ?: 0)) + CELL_GAP + GAIN * GAIN_WIDTH_EM
             BoardRow(row, (if (placed) i else before[i]) + 1, car(row), slots.height, trail,
                 { lerp(slots.y(before[i]), slots.y(i), EASE_IN_OUT.transform(tally())) },
                 // Of two rows that cross, the climber ENDS higher and passes in front.
@@ -329,18 +335,22 @@ private fun Standings(
     }
 }
 
+/** The total's column: a long word (Russian's "очков") outgrows the usual one. */
+private fun totalWidth(points: Int) = max(TOTAL_WIDTH, pitWidth(Copy.points(points), TRAIL, 960))
+
 /** A standings row's figures, on their own so that a counted point recomposes only them. */
 @Composable
 private fun Figures(
     row: GameState.ResultsView.Row, owed: Int, counted: () -> Int, settled: () -> Boolean,
     ink: Color, cell: (Float, Float) -> Modifier,
 ) {
-    val total = if (row.joining) Copy.nextRace else Copy.points((row.pointsBefore ?: 0) + counted())
+    val points = (row.pointsBefore ?: 0) + counted()
+    val total = if (row.joining) Copy.nextRace else Copy.points(points)
     PitText(total, TRAIL, 960, cell(TRAIL_END - pitWidth(total, TRAIL, 960), TRAIL), color = ink, line = PIT_LINE_NORMAL)
     // Gone once it is counted out: "+0" would read as having scored nothing.
     if (!row.joining && !settled()) {
         val gain = Copy.gained(owed - counted())
-        PitText(gain, GAIN, 960, cell(TRAIL_END - TOTAL_WIDTH - CELL_GAP - pitWidth(gain, GAIN, 960), GAIN),
+        PitText(gain, GAIN, 960, cell(TRAIL_END - totalWidth(points) - CELL_GAP - pitWidth(gain, GAIN, 960), GAIN),
             color = ink, line = PIT_LINE_NORMAL)
     }
 }
@@ -427,12 +437,11 @@ private fun Podium(
     results: GameState.ResultsView, trophy: PitArt.Art?, car: (GameState.ResultsView.Row) -> CarLook?,
 ) {
     Confetti()
-    PitText(Copy.title(results.titleKey, results.cupName).uppercase(), 25.54f, 1000,
+    PitText(Copy.upper(Copy.title(results.titleKey, results.cupName)), 25.54f, 1000,
         Modifier.at(960f, 65.9f, 0.5f), color = Tokens.pit.ink2, tracking = 2.55f)
     val (medals, rest) = results.listRows.partition { it.medal != null }
     medals.firstOrNull { it.medal == 1 }?.let {
-        WinnerLine(it.name.uppercase(), 102.14f, -5.11f, 960f, 100f, maxWidth = 1451.8f, skew = 8f,
-            wins = Copy.wins.trim().uppercase())
+        WinnerLine(it.name, 102.14f, -5.11f, 960f, 100f, maxWidth = 1451.8f, skew = 8f, upper = true)
     }
     val steps = if (trophy == null) STEPS else AWARD_STEPS
     for (row in medals) PodiumStep(steps[row.medal!! - 1], row, car(row))

@@ -1,4 +1,5 @@
 import { carImage, dressStill } from '../shared/carArt.js';
+import { t, around } from '../shared/i18n.js';
 
 // The driver's own car in `box`; `look` is their { colorIndex, skinIndex }.
 export function showCar(box, model, look) {
@@ -19,7 +20,7 @@ export function applyLatencyChip(chipEl, halfMs, viaFastlane) {
   chipEl.classList.toggle('latency--fastlane', !!viaFastlane);
   const textEl = chipEl.querySelector('.latency__text');
   if (halfMs < 0) {
-    textEl.textContent = 'no signal';
+    textEl.textContent = t('no_signal');
     chipEl.classList.add('latency--bad');
   } else {
     textEl.textContent = halfMs + ' ms';
@@ -27,18 +28,17 @@ export function applyLatencyChip(chipEl, halfMs, viaFastlane) {
   }
 }
 
-// "Waiting for NAME<suffix>" — NAME is the host, tinted in their livery colour
+// A "waiting for NAME" line (`key`), NAME being the host, tinted in their livery colour
 // (matching their in-race HUD chip). Built from DOM nodes so a player-supplied
 // name is always inserted as text, never markup. Falls back to "the host" until
 // the roster naming the host has arrived. `color` is a CSS colour string (or
 // falsy to leave the default).
-export function renderWaitNote(waitEl, { name, color } = {}, suffix) {
+export function renderWaitNote(waitEl, key, { name, color } = {}) {
   const nameEl = document.createElement('span');
   nameEl.className = 'host-name';
-  nameEl.textContent = name || 'the host';
+  nameEl.textContent = name || t('the_host');
   if (color) nameEl.style.setProperty('--host-color', color);
-  waitEl.textContent = 'Waiting for ';
-  waitEl.append(nameEl, suffix);
+  waitEl.replaceChildren(...around(key, 'name', nameEl));
 }
 
 // Keep the permission explanation and action together for the live popup and gallery.
@@ -47,22 +47,13 @@ export function renderWaitNote(waitEl, { name, color } = {}, suffix) {
 export function renderMotionHelp(state) {
   if (state !== 'denied' && state !== 'unknown') return false;
   const denied = state === 'denied';
-  document.getElementById('motion-status').textContent = denied
-    ? 'This game doesn’t have motion access.'
-    : 'Tilt steering needs permission to use your phone’s motion sensors.';
-  document.getElementById('motion-fix').textContent = denied
-    ? 'To steer by tilting, tap Allow if prompted.'
-    : 'Allow motion access when prompted.';
+  document.getElementById('motion-status').textContent = t(denied ? 'motion_denied' : 'motion_needed');
+  document.getElementById('motion-fix').textContent = t(denied ? 'motion_denied_fix' : 'motion_needed_fix');
   const allow = document.getElementById('motion-allow');
-  allow.textContent = denied ? 'Reload & rejoin' : 'Allow motion';
+  allow.textContent = t(denied ? 'motion_reload' : 'motion_allow');
   allow.disabled = false;
   return true;
 }
-
-// The late joiner's footer note (their ready button is hidden) — one string for
-// the live lobby (main.js renderLobby) and the gallery preview (TestHarness
-// 'lobby-joining').
-export const NEXT_RACE_NOTE = 'You’re in the next race!';
 
 // Lobby footer — shared by the live phone (main.js) and the gallery preview
 // (TestHarness) so the button logic can't drift. Non-hosts toggle their own
@@ -107,18 +98,18 @@ export function renderReadyFoot(btnEl, noteEl, { amHost, amReady, tab, canStart,
     // building a whole scene before it publishes the snapshot that changes our
     // screen. Left bare, the button reads as dead for the whole of that. So the
     // press owns the button until the snapshot arrives (or main.js gives up).
-    btnEl.textContent = onCar ? 'Select race' : (starting ? 'Starting…' : 'Start race');
+    btnEl.textContent = t(onCar ? 'select_race' : starting ? 'starting' : 'start_race');
     btnEl.disabled = onCar ? false : (starting || !canStart || !allReady);
     btnEl.classList.toggle('is-pressed', !onCar && !!starting);
-    noteEl.textContent = (!onCar && !allReady) ? 'Waiting for all players to get ready…' : '';
+    noteEl.textContent = (!onCar && !allReady) ? t('wait_all_ready') : '';
   } else {
     btnEl.disabled = false;
     btnEl.setAttribute('aria-pressed', String(amReady));
-    btnEl.textContent = amReady ? 'Ready' : 'I’m ready';
+    btnEl.textContent = t(amReady ? 'ready' : 'im_ready');
     btnEl.classList.toggle('is-pressed', amReady); // stays visually held down while ready
     if (!amReady) noteEl.textContent = '';
-    else if (lockedHint) noteEl.textContent = 'Tap “Ready” to change your car';
-    else if (allReady) renderWaitNote(noteEl, host || {}, ' to start…');
-    else noteEl.textContent = 'Waiting for all players to get ready…';
+    else if (lockedHint) noteEl.textContent = t('unready_to_change');
+    else if (allReady) renderWaitNote(noteEl, 'wait_start', host || {});
+    else noteEl.textContent = t('wait_all_ready');
   }
 }

@@ -40,6 +40,8 @@ on:
       - 'public/assets/pit-pass/**'
       - 'public/assets/fonts/OFL-*'
       - 'public/shared/design-tokens.json'
+      - 'public/shared/locales/**'
+      - 'scripts/shell-strings.mjs'
       - 'public/display/engine/native/*.filamat'
       - 'shells/tvos/TinyTrackParty/Resources/Fonts/**'
       # BAKED into the APK by shells/androidtv/scripts/gen-legal.mjs, which the
@@ -70,6 +72,8 @@ on:
       - 'public/assets/pit-pass/**'
       - 'public/assets/fonts/OFL-*'
       - 'public/shared/design-tokens.json'
+      - 'public/shared/locales/**'
+      - 'scripts/shell-strings.mjs'
       - 'public/display/engine/native/*.filamat'
       - 'shells/tvos/TinyTrackParty/Resources/Fonts/**'
       # BAKED into the APK by shells/androidtv/scripts/gen-legal.mjs, which the

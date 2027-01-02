@@ -16,6 +16,7 @@ import { init as initNativeSim, NativeRaceSession } from './NativeRaceSession.js
 import { HUD_TICK_MS } from './Stage.js';
 import { CP_PLATFORM } from './NativeSessionModel.js';
 import { AI_PERSONALITIES } from './aiPersonas.js';
+import { t } from '../shared/i18n.js';
 import { renderQR, renderJoinUrl, buildReconnectCard } from './Net.js';
 import { buildQRMatrix } from '../shared/qr.js';
 import { renderSeats, renderLobbyPick, renderCupShelf } from './lobbySeats.js';
@@ -563,8 +564,8 @@ export function runDisplayScenario(opts, ctx) {
       // as it is live — nothing else on the glass takes focus then.
       const gaveUp = scenario === 'disconnected';
       el('link-overlay').classList.remove('hidden');
-      el('link-heading').textContent = gaveUp ? 'Disconnected' : 'Reconnecting…';
-      el('link-status').textContent = gaveUp ? '' : 'Attempt 3 of 5';
+      el('link-heading').textContent = t(gaveUp ? 'disconnected' : 'reconnecting');
+      el('link-status').textContent = gaveUp ? '' : t('attempt', { n: 3, of: 5 });
       el('link-reconnect').classList.toggle('hidden', !gaveUp);
       if (gaveUp) el('link-reconnect').focus();
     }

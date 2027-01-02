@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="robots" content="noindex,nofollow">
+<title>Translations — Tiny Track Party</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="/gallery.css?v=__APP_V__">
+<style>
+  body { height:100vh; padding:0; display:flex; flex-direction:column; }
+  #find { width:280px; padding:5px 9px; border:1px solid var(--line); border-radius:6px; background:var(--field); color:var(--text); font:700 13px Nunito,system-ui,sans-serif; }
+  #count { color:var(--muted); font-size:12px; font-weight:700; }
+  .words { flex:1; min-height:0; overflow:auto; }
+  .words table { border-collapse:separate; border-spacing:0; }
+  .words :is(th,td) { min-width:170px; max-width:260px; padding:8px 12px; border-bottom:1px solid var(--line); text-align:left; vertical-align:top; font-size:14px; line-height:1.35; overflow-wrap:anywhere; }
+  .words thead th { position:sticky; top:0; z-index:1; background:var(--panel); white-space:nowrap; }
+  .words tbody th { position:sticky; left:0; width:170px; max-width:170px; background:var(--bg); color:var(--muted); font-size:12px; }
+  .words thead th:first-child { left:0; z-index:2; }
+  /* English stays beside the key, to read the others against. */
+  .words :is(th,td):nth-child(2) { position:sticky; left:170px; background:var(--bg); border-right:1px solid var(--line); }
+  .words thead th:nth-child(2) { z-index:2; background:var(--panel); }
+  .words tbody tr:hover > * { background:var(--panel); }
+  .words small { display:inline-block; min-width:2.8em; color:var(--muted); }
+</style>
+</head>
+<body>
+<script src="/gallery-nav.js?v=__APP_V__"></script>
+<header>
+  <input id="find" type="search" placeholder="Find a word or a key" aria-label="Find a word or a key">
+  <span id="count" aria-live="polite"></span>
+</header>
+<div class="words" tabindex="0" role="region" aria-label="Translations"><table><thead></thead><tbody></tbody></table></div>
+<script type="module" src="/gallery-translations.js"></script>
+</body>
+</html>

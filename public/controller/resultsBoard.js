@@ -17,7 +17,7 @@
 import { trackImage } from '../shared/pitPass.js';
 import { cupAward } from '../shared/trackPicker.js';
 import { renderWaitNote, showCar } from './ui.js';
-import { ordinal, pointsLabel } from '../shared/format.js';
+import { t, ordinal, points, seconds } from '../shared/i18n.js';
 const { ROOM_STATE } = window; // protocol.js is a classic script: the page's globals
 
 const el = (id) => document.getElementById(id);
@@ -38,9 +38,9 @@ export function renderResultsBoard(data, { model, look, meId, hostPeerIndex, amH
   const title = el('results-title');
   title.hidden = !s;
   title.textContent = !s ? ''
-    : cupDone ? `${s.cupName} · Final`
-      : s.endless ? `Race ${s.raceIndex + 1}`                  // endless random: no "of N"
-        : `Race ${s.raceIndex + 1} of ${s.raceCount}`;
+    : cupDone ? t('cup_final', { cup: t(s.cupName) })
+      : s.endless ? t('race_n', { n: s.raceIndex + 1 })                  // endless random: no "of N"
+        : t('race_n_of', { n: s.raceIndex + 1, of: s.raceCount });
   el('results').classList.toggle('cup-final', cupDone);
   renderMe(data, meId, cupDone, model, look);
   renderFoot(data, { hostPeerIndex, amHost, liveryOf, roomState });
@@ -83,7 +83,7 @@ function renderMe(data, meId, cupDone, model, look) {
   if (me.joining) {
     card.classList.remove('result-me--won');
     place.textContent = '–';
-    time.textContent = "You're in the next race";
+    time.textContent = t('in_next_race');
     return;
   }
   // The cup is decided and the TV has said so: report THAT. The board arrives in
@@ -91,15 +91,15 @@ function renderMe(data, meId, cupDone, model, look) {
   if (cupDone) {
     card.classList.toggle('result-me--won', won);
     place.textContent = ordinal(idx + 1);
-    time.textContent = pointsLabel(me.points || 0);
+    time.textContent = points(me.points || 0);
     return;
   }
   // `racePlace` survives the cup re-sort, so this stays the FINISHING place even
   // when the board it came on is sorted by the cup.
   card.classList.toggle('result-me--won', !!me.finished && me.racePlace === 1);
   place.textContent = me.finished ? ordinal(me.racePlace) : (data.over ? '–' : '…');
-  time.textContent = me.finished ? `${me.time.toFixed(1)}s`
-    : data.over ? 'DNF' : 'Still racing';
+  time.textContent = me.finished ? seconds(me.time)
+    : t(data.over ? 'dnf' : 'still_racing');
 }
 
 // The room can send several snapshots of one intermission. Reuse its image.
@@ -145,19 +145,19 @@ function renderFoot(data, { hostPeerIndex, amHost, liveryOf, roomState }) {
   if (!landed || revealing) {
     btn.classList.add('hidden');
     wait.classList.remove('hidden');
-    wait.textContent = revealing ? 'Cup result coming up…' : data.over ? 'Results coming up…' : 'Waiting for the other racers to finish…';
+    wait.textContent = t(revealing ? 'cup_result_soon' : data.over ? 'results_soon' : 'wait_finish');
   } else if (amHost) {
-    btn.textContent = intermission ? 'Next race' : 'New game';
+    btn.textContent = t(intermission ? 'next_race' : 'new_game');
     btn.classList.remove('hidden');
     wait.classList.add('hidden');
   } else {
     btn.classList.add('hidden');
     wait.classList.remove('hidden');
     if (intermission) {
-      wait.textContent = s.nextTrackId ? 'Next race starting soon…' : `Next race starting soon: ${s.nextTrackName || '…'}`;
+      wait.textContent = s.nextTrackId ? t('next_race_soon') : t('next_race_soon_track', { track: s.nextTrackName || '…' });
     } else {
       const host = (data.order || []).find((o) => o.playerId === hostPeerIndex);
-      renderWaitNote(wait, { name: host && host.name, color: host && liveryOf(host.colorIndex) }, ' to start a new game…');
+      renderWaitNote(wait, 'wait_new_game', { name: host && host.name, color: host && liveryOf(host.colorIndex) });
     }
   }
 }

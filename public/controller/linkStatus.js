@@ -7,6 +7,7 @@
 // screen has a status line under the form and needs no overlay, while in-room the
 // status line is off-screen and the overlay is the only thing they can see.
 import { restoreFocus, syncModalBackground, trapTab } from './modals.js';
+import { t } from '../shared/i18n.js';
 
 const el = (id) => document.getElementById(id);
 let returnFocus = null;
@@ -40,8 +41,8 @@ export function hideConn() {
 
 // Relay error strings (Party-Server) → copy a party guest can act on.
 function friendlyRelayError(msg) {
-  if (msg === 'Room is full') return 'This race is full. Wait for a free seat, then try again.';
-  return 'The game server can’t take you right now. Try again in a moment.';
+  if (msg === 'Room is full') return t('room_full_text');
+  return t('join_failed_text');
 }
 
 // What a link state should say: `status` for the name screen's status line,
@@ -49,13 +50,13 @@ function friendlyRelayError(msg) {
 export function linkCopy(state, info) {
   switch (state) {
     case 'reconnecting': {
-      const txt = `Reconnecting… (${Math.min(info.attempt, info.max)}/${info.max})`;
-      return { status: txt, conn: { title: 'Reconnecting…', msg: txt, retry: false } };
+      const txt = t('reconnecting_n', { n: Math.min(info.attempt, info.max), of: info.max });
+      return { status: txt, conn: { title: t('reconnecting'), msg: txt, retry: false } };
     }
     case 'lost':
       return {
-        status: 'Connection lost.',
-        conn: { title: 'Connection lost', msg: 'Check your connection and try again.', retry: true }
+        status: t('connection_lost'),
+        conn: { title: t('connection_lost'), msg: t('connection_lost_text'), retry: true }
       };
     // The room is gone for good (host ended the party, or the big screen never
     // came back) — no retry button: reconnecting would only bounce off "Room not
@@ -63,18 +64,18 @@ export function linkCopy(state, info) {
     case 'room_closed':
       if (info?.interrupted) return linkCopy('error', 'Room not found');
       return {
-        status: 'That race has ended. Scan a fresh QR code on the big screen.',
-        conn: { title: 'Race over', msg: 'The party on the big screen has ended. Scan a fresh QR code to join the next one!', retry: false }
+        status: t('race_over_status'),
+        conn: { title: t('race_over'), msg: t('race_over_text'), retry: false }
       };
     case 'display_gone':
       return {
-        status: 'Waiting for the big screen…',
-        conn: { title: 'Waiting for the big screen…', msg: 'The host’s screen dropped. Hang tight, it’ll reconnect you.', retry: false }
+        status: t('wait_screen'),
+        conn: { title: t('wait_screen'), msg: t('wait_screen_text'), retry: false }
       };
     case 'replaced':
       return {
-        status: 'Opened on another tab.',
-        conn: { title: 'Opened on another tab', msg: 'This seat is now controlled from another tab or device.', retry: false }
+        status: t('other_tab'),
+        conn: { title: t('other_tab'), msg: t('other_tab_text'), retry: false }
       };
     case 'error': {
       // On a refused REJOIN the name screen is hidden. main.js presents
@@ -83,13 +84,13 @@ export function linkCopy(state, info) {
       if (info === 'Room not found') {
         return {
           status: linkCopy('room_closed').status,
-          conn: { title: 'Connection lost', msg: 'Scan your QR code on the big screen to rejoin.', retry: false }
+          conn: { title: t('connection_lost'), msg: t('rescan_text'), retry: false }
         };
       }
       const status = friendlyRelayError(info);
       const conn = info === 'Room is full'
-        ? { title: 'Room is full', msg: status, retry: true }
-        : { title: 'Couldn’t join', msg: status, retry: true };
+        ? { title: t('room_full'), msg: status, retry: true }
+        : { title: t('join_failed'), msg: status, retry: true };
       return { status, conn };
     }
     default:

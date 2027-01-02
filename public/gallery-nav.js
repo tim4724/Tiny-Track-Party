@@ -6,7 +6,8 @@
     Screens: [
       ['Display', '/gallery.html'],
       ['Phone', '/gallery-controller.html'],
-      ['Web vs TVs', '/gallery-shots.html']
+      ['Web vs TVs', '/gallery-shots.html'],
+      ['Translations', '/gallery-translations.html']
     ],
     World: [
       // A track's card opens its stage, which has no tab of its own.

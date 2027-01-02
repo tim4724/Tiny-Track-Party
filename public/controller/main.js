@@ -17,7 +17,7 @@ import { buildCarPicker, surpriseCar } from '../shared/carPicker.js';
 import { setCarSpinActive } from '../shared/carThumbs.js';
 import { buildModePicker } from '../shared/trackPicker.js';
 import { unpackSchematic } from '../shared/schematicCodec.js';
-import { showCar, applyLatencyChip, renderReadyFoot, NEXT_RACE_NOTE } from './ui.js';
+import { showCar, applyLatencyChip, renderReadyFoot } from './ui.js';
 import { createWakeLock } from '../shared/wakeLock.js';
 // Sanitize a display name to the wire limit (trim + ≤16 chars). The cap is
 // shared with the display's own re-clamp of an incoming HELLO, so it lives in
@@ -39,6 +39,7 @@ import { initFeedback, syncFeedbackAsk, askOnLeaving, resetFeedback, feedbackOpe
 import { initShare } from '../shared/share.js';
 import { initOrientation, keyboardUp } from './orientation.js';
 import { initPressPaint } from './press.js';
+import { t } from '../shared/i18n.js';
 import { offerPlatform, showAppOffer, dropAppOffer } from './appOffer.js';
 
 const { MSG, ROOM_STATE } = window;
@@ -264,7 +265,7 @@ function showConnectionOverlay(conn) {
   showConn(conn);
 }
 
-const showRedialing = () => showConnectionOverlay({ title: 'Reconnecting…', msg: '', retry: false });
+const showRedialing = () => showConnectionOverlay({ title: t('reconnecting'), msg: '', retry: false });
 
 initLinkStatus({
   onRetry: () => {
@@ -328,7 +329,7 @@ function onMotionState() {
 
 initModals({
   screens, tilt, buzz,
-  playerName: () => myName || 'Racer',
+  playerName: () => myName || t('racer'),
   getInputMode: () => inputMode,
   setInputMode: applyInputMode,
   // The host-only Sound row — the DISPLAY's mute, not this phone's.
@@ -352,7 +353,7 @@ initRaceStats({ isDriving, inputMode: () => inputMode, fastlaneUp: () => net._fa
 initFeedback({ buzz, onToggle: syncShellBack });
 el('result-share').addEventListener('click', () => buzz('tap'));
 initShare(el('result-share'), el('result-share-label'), {
-  title: 'Paper Balloon', text: 'Party games for your TV. Your phone is the controller.', url: 'https://paperballoon.games'
+  title: 'Paper Balloon', text: t('share_games_text'), url: 'https://paperballoon.games'
 });
 setInputMode(inputMode);
 initOrientation({ inShell });
@@ -520,7 +521,7 @@ function syncRoom(data) {
     el('drive-hud').classList.remove('hidden');  // pause + settings ride inside it
     setPauseOverlay(!!data.paused);  // re-raise a pause missed while away
     if (data.paused) haptics.stopLoop();
-    startDriving(myName || 'Racer', !!data.paused); // stream tilt to our car, or hold it under the pause
+    startDriving(myName || t('racer'), !!data.paused); // stream tilt to our car, or hold it under the pause
   } else if (waitingForNextRace && board && board.over) {
     // Late joiner and the FINAL board is up — it lists us as "Next race", so join
     // everyone on the results screen.
@@ -612,7 +613,7 @@ function applyLivery() {
 // and ready locks the pick until the player opts back into choosing.
 function renderLobby() {
   maybeAutoSelectMode();    // host: leave the display's plain diorama for the 3D preview right away
-  el('me-name').textContent = myName || 'Racer';
+  el('me-name').textContent = myName || t('racer');
   renderLobbyPage();
   buildCarPicker({ gridEl: el('carpick'), selected: myCarIndex, onPick: chooseCar, canPick: !amReady, cars: carCatalog, look: myLook(),
     skins: carCatalog.map((_, i) => (i === myCarIndex ? mySkinIndex : skinOf(i))), skinEl: el('skinpick') });
@@ -646,7 +647,7 @@ function renderLobbyFoot() {
     // still hides the start controls — acceptable: the abandoned-race timer on
     // the display returns everyone to the lobby, where we get them normally.
     el('ready-btn').classList.add('hidden');
-    el('ready-note').textContent = NEXT_RACE_NOTE;
+    el('ready-note').textContent = t('in_next_race');
     return;
   }
   renderReadyFoot(el('ready-btn'), el('ready-note'), {
@@ -1025,7 +1026,7 @@ async function onNameTap() {
 for (const sticker of [el('me-name'), el('hud-name')]) {
   if (!canEditName) { sticker.disabled = true; continue; }
   sticker.setAttribute('aria-haspopup', 'dialog');
-  sticker.setAttribute('aria-label', 'Change name');
+  sticker.setAttribute('aria-label', t('change_name'));
   sticker.addEventListener('click', onNameTap);
 }
 
@@ -1072,7 +1073,7 @@ function armStartGiveUp() {
     clearStartPending();
     // renderLobby FIRST: it owns the note and would overwrite this line.
     renderLobby();
-    el('ready-note').textContent = 'The TV didn’t start the race. Try again.';
+    el('ready-note').textContent = t('start_failed');
   }, START_GIVE_UP_MS);
 }
 

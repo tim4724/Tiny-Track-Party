@@ -140,7 +140,7 @@ function imageUrl(url) {
   }
   return images[url];
 }
-for (const rel of fs.globSync('assets/{pit-pass,items,toycar/Textures}/**/*.{svg,webp,png,jpg,jpeg}',
+for (const rel of fs.globSync('assets/{pit-pass,items,store,toycar/Textures}/**/*.{svg,webp,png,jpg,jpeg}',
   { cwd: OUT, exclude: ['assets/pit-pass/tv/**'] }).sort()) {
   imageUrl('/' + rel.replaceAll(path.sep, '/'));
 }

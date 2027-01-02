@@ -18,13 +18,14 @@
 import { renderMotionHelp } from './ui.js';
 import { helpSeen, markHelpSeen } from './prefs.js';
 import { renderStarsCard } from '../shared/trackPicker.js';
+import { t } from '../shared/i18n.js';
 
 const el = (id) => document.getElementById(id);
 
 let _screens = null;
 let _tilt = null;
 let _buzz = () => {};
-let _playerName = () => 'Racer';
+let _playerName = () => t('racer');
 let _getInputMode = () => 'tilt';
 let _setInputMode = () => {};
 let _isHost = () => false;
@@ -107,7 +108,7 @@ function refreshSettingsCard() {
   el('input-buttons').setAttribute('aria-checked', String(buttons));
   const noTilt = _tilt.motionState === 'unsupported';
   el('input-tilt').disabled = noTilt;
-  el('steer-note').textContent = noTilt ? 'not available' : 'recommended';
+  el('steer-note').textContent = t(noTilt ? 'not_available' : 'recommended');
   // The TV group — the DISPLAY's settings. Every phone sees what they are; only
   // the host's may change them (the display's verdict re-checks, so locking
   // here is UX, not the gate). Sound renders the snapshot's soundOn.
@@ -396,7 +397,7 @@ export function initModals({ screens, tilt, buzz, playerName, getInputMode, setI
     if (inScenario()) return;
     if (motionBlocked()) { location.reload(); return; }
     const btn = el('motion-allow');
-    btn.disabled = true; btn.textContent = 'Asking…';
+    btn.disabled = true; btn.textContent = t('motion_asking');
     await _tilt.enableMotion();
     // A grant or denial already triggered refreshMotionState. A request
     // without an answer leaves the state unchanged, so re-enable it here.

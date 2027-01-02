@@ -6,6 +6,7 @@
 // (see shared/assetUrl.js and tests/asset-urls.test.js).
 import { TRACK_MUSIC } from './display/audio/musicCatalogue.js';
 import { creditsFor, licenseInfo } from './shared/credits.js';
+import { t } from './shared/i18n.js';
 
 function el(tag, cls, text) {
   const node = document.createElement(tag);
@@ -51,7 +52,7 @@ function sectionCard({ section, entries }) {
   const card = el('section', 'card sec');
 
   // The section's name is the card's LABEL, a tint of the section's colour.
-  card.appendChild(el('h2', 'pill sec__badge', section));
+  card.appendChild(el('h2', 'pill sec__badge', t(section)));
 
   // Every section renders the same way, music included: one row per work, its
   // own author and license on each.

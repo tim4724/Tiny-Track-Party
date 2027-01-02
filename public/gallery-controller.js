@@ -57,6 +57,7 @@ document.getElementById('toolbar').append(
     Gallery.CONTROLLER_DEVICES.map((d) => [d.id, `${d.label} · ${d.w}×${d.h}`]), relayout),
   Gallery.bindRow(state, 'controllerOrientation', 'Held',
     [['landscape', 'Landscape'], ['portrait', 'Portrait']], relayout),
+  Gallery.bindLanguage(state, () => cards.forEach((c) => c._sync())),
   Gallery.bindToggle(state, 'phoneEvery', 'Every variation', render)
 );
 render();

@@ -395,7 +395,7 @@ html.cam-free #scene { touch-action: none; }
   .cd-step.slap::before { animation:sticker-slap .24s ease-out both; }
 }
 .cd-step--go.is-now { position:static; }
-.cd-step--go.is-now::before { content:'GO!'; color:var(--mint-ink); font-size:calc(2.6 * var(--unit)); top:.2em; }
+.cd-step--go.is-now::before { content:attr(data-go); color:var(--mint-ink); font-size:calc(2.2 * var(--unit)); top:.33em; }
 .cd-race {
   top:calc(var(--safe-top) + 7.05 * var(--unit)); font:1000 calc(.73 * var(--unit))/1 var(--font-display);
   min-width:8.77em; padding:.25em .24em .55em; border-radius:0 0 .85em .85em;
@@ -427,7 +427,7 @@ html.cam-free #scene { touch-action: none; }
 }
 .is-finished .cell-label__item { display:none; }
 .cell-rank {
-  flex-direction:row-reverse; align-items:center; background:#edf4fc; color:var(--ink);
+  flex-direction:row-reverse; align-items:center; white-space:nowrap; background:#edf4fc; color:var(--ink);
   transform:translateX(-100%) skewX(-8deg); border-radius:.37em; outline:var(--pp-border);
 }
 .cell-rank__place { background:white; font-size:1.68em; letter-spacing:-.05em; padding:.13em .35em; border-radius:.22em; }
@@ -553,11 +553,11 @@ html.cam-free #scene { touch-action: none; }
 #results-feature strong {
   grid-area:next; align-self:start; display:flex; align-items:center;
   max-width:95%; font-size:2.4em; line-height:1.1; letter-spacing:-.04em; font-weight:1000;
-  white-space:nowrap;
+  white-space:pre;
 }
 /* Tight letter spacing leaves the last glyph overhanging its box. Give it
-   room inside the ellipsis clip while preserving the .22em gap to “wins!”. */
-.winner-name { overflow:hidden; text-overflow:ellipsis; padding-right:.1em; margin-right:.12em; }
+   room inside the ellipsis clip; the gap to the verb is the copy's own space. */
+.winner-name { overflow:hidden; text-overflow:ellipsis; padding-right:.1em; margin-right:-.1em; }
 #results-list {
   grid-area:list; width:100%; align-self:center;
   display:grid; grid-template-rows:repeat(var(--result-rows), minmax(0,1fr)); gap:.37em;
@@ -619,7 +619,7 @@ html.cam-free #scene { touch-action: none; }
 #results.is-podium #results-feature {
   display:flex; align-items:center; max-width:77vw; font:1000 5.32em/1.1 var(--font-display);
   transform:skewX(-8deg); text-transform:uppercase; letter-spacing:-.05em; margin:0;
-  white-space:nowrap; padding:.05em .13em;
+  white-space:pre; padding:.05em .13em;
 }
 .is-podium #results-list {
   display:flex; align-items:end; justify-content:center; height:35em; width:82em; max-width:94vw;
@@ -641,7 +641,7 @@ html.cam-free #scene { touch-action: none; }
 .is-podium .res-pts { min-width:0; }
 .is-podium #results-list :is(.res-cpu,.res-gain), .is-podium #results-list li:not([class*="is-medal-"]) .car-model { display:none; }
 .is-podium .res-cpu + .res-trail::after {
-  content:'CPU'; font-size:.68em; font-weight:950; color:var(--ink-2);
+  content:attr(data-cpu); font-size:.68em; font-weight:950; color:var(--ink-2);
   background:var(--surface-2); padding:.08em .34em; border-radius:.3em;
 }
 .is-podium.is-crowded #results-list li:not([class*="is-medal-"]) { font-size:.8em; }

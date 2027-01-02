@@ -13,7 +13,7 @@
 // privacy policy there names the kinds of data in this game's `data` block; a
 // new kind belongs there too.
 import { raceStats, sessionId, token, typicalDelay, played, noteFeedbackSent, feedbackSentOnCup } from './raceStats.js';
-import { ordinal } from '../shared/format.js';
+import { t, locale, ordinal } from '../shared/i18n.js';
 import { inShell } from './launcher.js';
 import { feedbackSent, markFeedbackSent, clearFeedbackSent } from './prefs.js';
 import { restoreFocus, syncModalBackground, trapTab } from './modals.js';
@@ -21,7 +21,6 @@ const { ROOM_STATE } = window; // protocol.js is a classic script: the page's gl
 
 const ENDPOINT = 'https://paperballoon.games/api/feedback';
 const MAX_TEXT = 300;
-const FACES = ['Not fun', 'Meh', 'Okay', 'Fun', 'Great fun'];
 const MOUTHS = [
   '<path d="M-5 6.2 Q0 1.2 5 6.2" fill="none"/>',
   '<path d="M-4.6 5.2 Q0 3.2 4.6 5.2" fill="none"/>',
@@ -29,18 +28,13 @@ const MOUTHS = [
   '<path d="M-5 3 Q0 7.4 5 3" fill="none"/>',
   '<path d="M-5.6 2.4 Q0 10 5.6 2.4 Z" fill="currentColor"/>'
 ];
-const PROMPTS = {
-  liked: { label: 'What did you like?', hint: 'A track, a car, a moment…' },
-  disliked: { label: 'What bugged you?', hint: 'What got in the way?' }
-};
 
 // The relay's region code (a Fly.io region) is what is sent; "What's sent" names
-// it as where its server stands: the country, or the part of the US where Fly
-// has several. A code missing here shows as it is.
+// it beside the country its server stands in. A code missing here shows alone.
 const SERVER_REGIONS = new Map(Object.entries({
-  ams: 'Netherlands', arn: 'Sweden', cdg: 'France', fra: 'Germany', lhr: 'United Kingdom',
-  iad: 'US East', ewr: 'US Northeast', ord: 'US Midwest', dfw: 'US South', sjc: 'US West', lax: 'US Southwest',
-  yyz: 'Canada', gru: 'Brazil', jnb: 'South Africa', nrt: 'Japan', sin: 'Singapore', syd: 'Australia'
+  ams: 'NL', arn: 'SE', cdg: 'FR', fra: 'DE', lhr: 'GB',
+  iad: 'US', ewr: 'US', ord: 'US', dfw: 'US', sjc: 'US', lax: 'US',
+  yyz: 'CA', gru: 'BR', jnb: 'ZA', nrt: 'JP', sin: 'SG', syd: 'AU'
 }));
 
 const el = (id) => document.getElementById(id);
@@ -68,13 +62,13 @@ function faceSvg(i) {
 }
 
 function buildFaces(box) {
-  FACES.forEach((name, i) => {
+  MOUTHS.forEach((_, i) => {
     const b = document.createElement('button');
     b.type = 'button';
     b.className = 'fb-face';
     b.dataset.value = String(i + 1);
     b.setAttribute('role', 'radio');
-    b.setAttribute('aria-label', name);
+    b.setAttribute('aria-label', t('fb_face_' + (i + 1)));
     b.innerHTML = faceSvg(i);
     box.appendChild(b);
   });
@@ -167,7 +161,7 @@ export function syncFeedbackAsk(board, roomState, meId, cup) {
   }
   el('results').classList.toggle('results--ask', ask);
   el('result-ask').classList.toggle('hidden', !ask);
-  el('result-ask-label').textContent = s ? 'How much fun was the cup?' : 'How much fun was that?';
+  el('result-ask-label').textContent = t(s ? 'fb_ask_cup' : 'fb_ask_race');
   el('result-ask-label').classList.toggle('hidden', sent);
   el('result-ask-faces').classList.toggle('hidden', sent);
   el('result-ask-done').classList.toggle('hidden', !sent);
@@ -242,8 +236,8 @@ export function openPane(name) {
   render();
   const input = el('fb-input');
   if (name === 'typing') {
-    el('fb-input-label').textContent = PROMPTS[field].label;
-    input.placeholder = PROMPTS[field].hint;
+    el('fb-input-label').textContent = t('fb_' + field);
+    input.placeholder = t(`fb_${field}_hint`);
     input.value = answers[field];
     el('fb-count').textContent = `${answers[field].length} / ${MAX_TEXT}`;
     // In the same tap that opened the pane, or iOS will not raise the keyboard.
@@ -267,17 +261,17 @@ const hasAnswer = () => !!answers.fun;
 // player may be quitting the first race, or leaving a lobby, and the cup still
 // rides the payload.
 function formTitle() {
-  if (ctx && ctx.leaving) return 'How was Tiny Track Party?';
-  if (!ctx || !ctx.cupName) return 'How was that race?';
-  if (ctx.cupId === 'random') return 'How were those races?';
-  return `How was the ${ctx.cupName}?`;
+  if (ctx && ctx.leaving) return t('fb_title_game');
+  if (!ctx || !ctx.cupName) return t('fb_title_race');
+  if (ctx.cupId === 'random') return t('fb_title_races');
+  return t('fb_title_cup', { cup: t(ctx.cupName) });
 }
 
 function render() {
   el('fb-title').textContent = formTitle();
   // Not now says where it goes. After a cup the board, its question still up
   // and these answers kept; on the way out, out.
-  el('fb-dismiss').textContent = ctx && ctx.leaving ? 'Skip' : 'Back';
+  el('fb-dismiss').textContent = t(ctx && ctx.leaving ? 'fb_skip' : 'back');
   for (const group of el('fb-form').querySelectorAll('[data-set]')) {
     const value = answers[group.dataset.set];
     for (const opt of group.children) opt.setAttribute('aria-checked', String(String(value) === opt.dataset.value));
@@ -285,7 +279,7 @@ function render() {
   for (const f of ['liked', 'disliked']) {
     const out = el('fb-' + f);
     const text = answers[f].trim();
-    out.textContent = text || PROMPTS[f].hint;
+    out.textContent = text || t(`fb_${f}_hint`);
     out.classList.toggle('is-empty', !text);
   }
   el('fb-stats').setAttribute('aria-checked', String(answers.stats));
@@ -347,7 +341,7 @@ async function send() {
     if (sending !== request) return;
     sending = null;
     btn.disabled = !hasAnswer();
-    el('fb-error').textContent = 'Could not send. Please try again.';
+    el('fb-error').textContent = t('fb_failed');
     return;
   }
   if (sending !== request) return;
@@ -381,25 +375,26 @@ export function markSent() {
 function renderWhatsSent() {
   const st = raceStats(device());
   const d = st.device;
-  const phone = (d.phone === 'ios' ? 'iPhone' : d.phone === 'android' ? 'Android phone' : 'Phone')
-    + (d.app ? ' with the Paper Balloon app' : '');
-  const tv = { web: 'TV in a browser', tvos: 'Apple TV', androidtv: 'Android TV' }[d.tv];
+  const model = d.phone === 'ios' ? 'iPhone' : t(d.phone === 'android' ? 'fb_phone_android' : 'fb_phone');
+  const phone = d.app ? t('fb_with_app', { phone: model }) : model;
+  const tv = { web: t('fb_tv_web'), tvos: 'Apple TV', androidtv: 'Android TV' }[d.tv];
   const tilt = Math.round(st.steering.tilt * 100);
-  const link = [st.fastlane.result === 'open' ? 'Direct link' : 'Via the game server', typicalDelay(st.link)];
+  const link = [t(st.fastlane.result === 'open' ? 'fb_link_direct' : 'fb_link_server'), typicalDelay(st.link)];
   const places = st.races.map((r) => r.order.findIndex((o) => o.startsWith('you:')) + 1)
     .filter((n) => n > 0).map(ordinal);
   const rows = [
-    ['How you steered', tilt === 100 ? 'Tilt' : tilt === 0 ? 'Buttons' : `Tilt ${tilt}%, buttons ${100 - tilt}%`],
-    ['Your connection', link.filter(Boolean).join(', ')],
-    ['Your car', (ctx && ctx.car) || 'The car you drove'],
-    ['Race results', places.length
-      ? `${places.length} ${places.length === 1 ? 'race' : 'races'}, you came ${places.join(', ')}, `
-        + 'plus all places and winning times' : 'None yet'],
-    ['Your devices', tv ? `${phone}, ${tv}` : phone]
+    [t('fb_steered'), tilt === 100 ? t('tilt') : tilt === 0 ? t('buttons') : t('fb_steered_mix', { tilt, buttons: 100 - tilt })],
+    [t('fb_connection'), link.filter(Boolean).join(', ')],
+    [t('fb_car'), (ctx && ctx.car) || t('fb_car_unknown')],
+    [t('fb_results'), places.length
+      ? t('fb_results_value', { n: places.length, places: places.join(', ') }) : t('fb_results_none')],
+    [t('fb_devices'), tv ? `${phone}, ${tv}` : phone]
   ];
   if (ctx && ctx.region) {
     const code = token(ctx.region);
-    rows.splice(2, 0, ['Server region', SERVER_REGIONS.get(code) || code]);
+    const country = SERVER_REGIONS.get(code);
+    rows.splice(2, 0, [t('fb_region'), country
+      ? `${new Intl.DisplayNames(locale, { type: 'region' }).of(country)} (${code})` : code]);
   }
   const list = el('fb-sent-list');
   list.textContent = '';

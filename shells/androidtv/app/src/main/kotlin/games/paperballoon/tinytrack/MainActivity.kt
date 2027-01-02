@@ -110,6 +110,8 @@ class MainActivity : ComponentActivity() {
         // parsing 12 KB of JSON the first time a viewer presses ⓘ is a stutter on
         // the one board with nothing else to blame it on.
         Legal.load(assets)
+        Copy.load(assets)
+        LapPlaceArt.clear()
 
         // THE PANEL'S OWN LATENCY. Everything this shell can measure ends at
         // SurfaceFlinger's present; the television then runs its picture

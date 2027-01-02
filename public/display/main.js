@@ -13,6 +13,7 @@ import { preloadAssets } from './render/Display.js';
 import { LobbyDemo } from './LobbyDemo.js';
 import { renderSeats, renderLobbyPick, renderCupShelf } from './lobbySeats.js';
 import { createWakeLock } from '../shared/wakeLock.js';
+import { t } from '../shared/i18n.js';
 import { lobbyMusic } from './audio/lobbyMusic.js';
 import { TRACK_MUSIC } from './audio/musicCatalogue.js';
 import { RaceAudio } from './Audio.js';
@@ -171,8 +172,7 @@ function showBootFailure(error) {
   console.error('[display] startup failed', error);
   const dialog = el('boot-error');
   if (error?.name === 'NotSupportedError') {
-    el('boot-message').textContent =
-      'This screen needs WebGL2. Enable hardware acceleration or try a different browser or screen.';
+    el('boot-message').textContent = t('boot_failed_webgl');
   }
   el('boot-reload').onclick = () => location.reload();
   dialog.oncancel = event => event.preventDefault();
@@ -542,7 +542,7 @@ document.addEventListener('visibilitychange', syncLobbyMusic);
 function syncMuteBtn() {
   const b = el('mute-btn');
   b.setAttribute('aria-pressed', audio.muted ? 'true' : 'false');
-  b.setAttribute('aria-label', audio.muted ? 'Unmute sound' : 'Mute sound');
+  b.setAttribute('aria-label', t(audio.muted ? 'unmute' : 'mute'));
 }
 function setSoundOn(on) {
   if (audio.muted === !on) return;   // no change — don't republish the snapshot
@@ -1481,10 +1481,10 @@ function updateLinkOverlay() {
   scene.setCovered('link', on);
   if (!on) return;
   leaveCupDialog.close();
-  el('link-heading').textContent = link.state === 'disconnected' ? 'Disconnected' : 'Reconnecting…';
+  el('link-heading').textContent = t(link.state === 'disconnected' ? 'disconnected' : 'reconnecting');
   // Attempt 0 is the heartbeat's unnumbered immediate retry: heading only.
   el('link-status').textContent = (link.state === 'reconnecting' && link.attempt > 0)
-    ? `Attempt ${Math.min(link.attempt, link.max)} of ${link.max}` : '';
+    ? t('attempt', { n: Math.min(link.attempt, link.max), of: link.max }) : '';
   const btn = el('link-reconnect');
   btn.classList.toggle('hidden', !link.button);
   if (link.button) btn.focus();
@@ -1544,7 +1544,7 @@ el('results-newgame').addEventListener('click', () => {
 // ---- join link → clipboard ----
 el('joinbox').addEventListener('click', async () => {
   if (!currentJoinUrl) return;
-  showToast(await copyText(currentJoinUrl) ? 'Copied' : 'Copy failed');
+  showToast(await copyText(currentJoinUrl) ? t('copied') : t('copy_failed'));
 });
 
 // Gallery / test mode: any ?scenario=… skips the relay and lets the

@@ -2,6 +2,8 @@
 // the auto-hiding race furniture, the fullscreen toggle and the copy toast. Each
 // owns its own timer and reads its state off the document, so none of them needs
 // anything from the race core — which is why they are here rather than in main.js.
+import { t } from '../shared/i18n.js';
+
 const el = (id) => document.getElementById(id);
 
 // ---- race chrome auto-hide ----
@@ -59,7 +61,7 @@ export function enterFullscreen() {
 function syncFullscreenBtn() {
   const on = !!document.fullscreenElement;
   el('fullscreen-btn').setAttribute('aria-pressed', on ? 'true' : 'false');
-  el('fullscreen-btn').setAttribute('aria-label', on ? 'Exit fullscreen' : 'Enter fullscreen');
+  el('fullscreen-btn').setAttribute('aria-label', t(on ? 'exit_fullscreen' : 'enter_fullscreen'));
 }
 
 el('fullscreen-btn').classList.toggle('hidden', !fullscreenSupported);

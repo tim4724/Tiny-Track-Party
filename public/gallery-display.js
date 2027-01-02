@@ -92,6 +92,7 @@ document.getElementById('toolbar').append(
   }),
   Gallery.bindSelect(state, 'displayAR', 'Shape',
     [['16x9', '16:9'], ['21x9', '21:9'], ['4x3', '4:3'], ['1x1', '1:1']], () => grid.relayout(dims())),
+  Gallery.bindLanguage(state, () => cards.forEach((c) => c._sync())),
   Gallery.bindToggle(state, 'displayEvery', 'Every variation', render)
 );
 render();

@@ -4,7 +4,7 @@ import * as ui from './display/NativeUiModel.js';
 import * as flow from './display/NativeRaceFlow.js';
 import { renderResults } from './display/raceOverlays.js';
 import { stagePodium } from './display/PreviewCup.js';
-import { ordinal } from './shared/format.js';
+import { ordinal } from './shared/i18n.js';
 
 const $ = id => document.getElementById(id);
 const cupSelect = $('podium-cup');

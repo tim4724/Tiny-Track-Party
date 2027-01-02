@@ -8,6 +8,7 @@
 // The item's IDENTITY is shown on the main display (flashy roulette there); the
 // phone stays a clean driving surface. The only controller-side cue is the USE
 // button lighting up when you're holding something, plus a light buzz on pickup.
+import { t } from '../shared/i18n.js';
 
 const el = (id) => document.getElementById(id);
 
@@ -87,8 +88,6 @@ export function setInputMode(mode) {
 }
 
 // --- held item / ACTION gating ---
-// Names map to .is-<id> livery classes in controller.css.
-const ITEM_LABEL = { boost: 'BOOST', banana: 'BANANA', rocket: 'ROCKET', monster: 'MONSTER' };
 let _heldItem = undefined;
 
 export function setHeldItem(item) {
@@ -100,7 +99,7 @@ export function setHeldItem(item) {
   // pointerup, and the banana would ride the bumper for the rest of the race.
   if (item || !actionBtn.classList.contains('held')) actionBtn.disabled = !item;
   _tilt.setActionEnabled(!!item);            // gate BOTH the button and the keyboard ACTION
-  actionBtn.setAttribute('aria-label', item ? `Use ${ITEM_LABEL[item] || item}` : 'Use item');
+  actionBtn.setAttribute('aria-label', t('use_' + (item || 'item')));
   if (item) _buzz('item');               // eyes-free "you picked something up" (look at the TV for what)
 }
 

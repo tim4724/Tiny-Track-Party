@@ -103,13 +103,13 @@ struct CountdownView: View {
                 }
                 .offset(y: 3.64 * u)
                 if let cupRace {
-                    PitText(cupRace.text.uppercased(), size: 0.73 * u, weight: 1000,
+                    PitText(Copy.upper(cupRace.text), size: 0.73 * u, weight: 1000,
                             tracking: 0.045 * 0.73 * u)
                         .fixedSize()
                         .offset(y: (5.0325 * u).rounded(.up))
                 }
                 if isGo {
-                    numeral(text, 2.6 * u, color: Tokens.pit.mintInk).offset(y: 0.52 * u)
+                    numeral(text, 2.2 * u, color: Tokens.pit.mintInk).offset(y: 0.72 * u)
                 }
             }
             .frame(width: 6.4 * u, height: height(u))
@@ -276,7 +276,7 @@ struct PauseOverlay: View {
                 .background(RoundedRectangle(cornerRadius: 31 * k, style: .circular)
                     .fill(Tokens.pit.role("pause-tile")))
                 .accessibilityHidden(true)
-            PitText(title.uppercased(), size: size, weight: 1000, tracking: size * -0.05)
+            PitText(Copy.upper(title), size: size, weight: 1000, tracking: size * -0.05)
                 .accessibilityLabel(title)   // what `RaceRemoteTests` finds
         }
         .skewX(-8)

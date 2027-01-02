@@ -1,4 +1,4 @@
-import { pointsLabel } from '../shared/format.js';
+import { t, locale, around, points, seconds } from '../shared/i18n.js';
 import { carImage } from '../shared/carArt.js';
 import { cupImage, trackImage } from '../shared/pitPass.js';
 import { cupAward } from '../shared/trackPicker.js';
@@ -7,7 +7,7 @@ import { cupAward } from '../shared/trackPicker.js';
 // countdown banner and the results board. Both PAINT A MODEL ANSWER and decide
 // nothing — the beat semantics are the race walk's, the board's dressing is
 // uiModel.resultsView's — so what lives here is markup plus the tables that turn
-// the model's KEYS into English.
+// the model's KEYS into words (shared/i18n.js).
 //
 // Split out of main.js so the gallery can drive the real thing: TestHarness used
 // to carry a second implementation of both in template literals, which is how the
@@ -16,9 +16,9 @@ import { cupAward } from '../shared/trackPicker.js';
 const el = (id) => document.getElementById(id);
 
 export function showPauseTrack(track, inSeries) {
-  el('pause-track').textContent = [track?.cupName, track?.name].filter(Boolean).join(' · ');
+  el('pause-track').textContent = [t(track?.cupName || ''), track?.name].filter(Boolean).join(' · ');
   const exit = el('pause-newgame');
-  exit.textContent = inSeries ? 'End cup' : 'New game';
+  exit.textContent = t(inSeries ? 'end_cup' : 'new_game');
   exit.classList.toggle('btn--danger', inSeries);
   exit.classList.toggle('btn--ghost', !inSeries);
   if (inSeries) exit.setAttribute('aria-haspopup', 'dialog');
@@ -35,12 +35,11 @@ export function showPauseTrack(track, inSeries) {
 // of the picture always lands on a car: each player's car sits low in the
 // middle of their own view. `cells` is Stage.cellBoxes(); none is the whole
 // screen.
-const GO_STEP = 'GO';  // the GO beat's copy; numerals ride the effect
 // The beat's `cupRace` keys (race_flow.h countdownTick). Endless has no "of N".
 const CUP_RACE_COPY = {
-  race_of: (c) => `Race ${c.race} of ${c.of}`,
-  final_race: () => 'Final race',
-  race: (c) => `Race ${c.race}`
+  race_of: (c) => t('race_n_of', { n: c.race, of: c.of }),
+  final_race: () => t('final_race'),
+  race: (c) => t('race_n', { n: c.race })
 };
 export function showCountdownBanner(e, cells) {
   const cd = el('countdown');
@@ -98,7 +97,8 @@ function paintSteps(cd, count) {
       const s = document.createElement('span');
       s.className = n ? 'cd-step' : 'cd-step cd-step--go';
       s.dataset.n = String(n);
-      s.textContent = n ? String(n) : GO_STEP;
+      s.textContent = String(n || t('go'));
+      if (!n) s.dataset.go = t('go');
       box.appendChild(s);
     }
   }
@@ -109,15 +109,14 @@ function paintSteps(cd, count) {
 // into the current standings. The last race goes straight to the podium with
 // the model's final totals. Phones reveal the cup result on the same turn.
 const TITLE_COPY = {
-  cup_champs: (v) => `${v.cupName} champion`,
-  standings: () => 'Standings',
-  results: (v) => v.sub ? 'Race times' : (v.track?.name || '')
+  cup_champs: (v) => t('cup_champion', { cup: t(v.cupName) }),
+  standings: () => t('standings'),
+  results: (v) => v.sub ? t('race_times') : (v.track?.name || '')
 };
 const SUB_COPY = {
-  cup_race: (v) => `${v.cupName} · Race ${v.race}`,          // endless: no "of N"
-  cup_race_of: (v) => `${v.cupName} · Race ${v.race} of ${v.of}`
+  cup_race: (v) => `${t(v.cupName)} · ${t('race_n', { n: v.race })}`,          // endless: no "of N"
+  cup_race_of: (v) => `${t(v.cupName)} · ${t('race_n_of', { n: v.race, of: v.of })}`
 };
-const NEWGAME_COPY = { next_race: 'Next race', new_game: 'New game' };
 
 // The phase-2 timings, as fractions of the model's phase-1 hold. Proportional
 // rather than fixed because racePhaseMs is itself scaled off the intermission
@@ -216,7 +215,10 @@ function cancelPhases() {
 // ---- phase 1 (and single-race boards) ---------------------------------------
 
 function paintPhase(v, colors, rows, titleKey) {
-  el('results-title').textContent = TITLE_COPY[titleKey](v);
+  const title = el('results-title');
+  title.textContent = TITLE_COPY[titleKey](v);
+  // A track's name is English, and Turkish capitals would write TİDEPOOL.
+  title.lang = titleKey === 'results' && !v.sub ? 'en' : locale;
   const sub = el('results-sub');
   sub.classList.toggle('hidden', !v.sub || titleKey === 'cup_champs');
   if (v.sub) sub.textContent = SUB_COPY[v.sub.key](v.sub);
@@ -247,7 +249,7 @@ function showWinner(target, row) {
   driver.className = 'winner-name';
   driver.dataset.pid = String(row.playerId);
   driver.textContent = row.name;
-  target.replaceChildren(driver, ' wins!');
+  target.replaceChildren(...around('wins', 'name', driver));
 }
 
 function feature(v, rows, title) {
@@ -292,11 +294,12 @@ function buildRow(row, colors, i, v) {
   if (row.ai) {
     const cpu = document.createElement('span');
     cpu.className = 'res-cpu';
-    cpu.textContent = 'CPU';
+    cpu.textContent = t('cpu');
     li.append(cpu);
   }
   const trail = document.createElement('span');
   trail.className = 'res-trail';
+  if (row.ai) trail.dataset.cpu = t('cpu');
   li.append(trail);
   fillTrail(trail, row, v.podium);
   return li;
@@ -313,25 +316,25 @@ function fillTrail(trail, row, podium) {
     return n;
   };
   if (row.kind === 'joining') {
-    trail.appendChild(cell('res-time', 'Next race'));
+    trail.appendChild(cell('res-time', t('joining')));
     return;
   }
   if (podium && row.kind === 'points') {
-    trail.appendChild(cell('res-pts', pointsLabel(row.points ?? 0)));
+    trail.appendChild(cell('res-pts', points(row.points ?? 0)));
     return;
   }
-  const lap = row.finished ? `${row.time.toFixed(1)}s` : 'DNF';
+  const lap = row.finished ? seconds(row.time) : t('dnf');
   const cup = row.kind === 'points';
   const time = cell('res-time', cup ? '' : lap);
   // The final skips the separate tally. Show what the last race earned
   // next to its time, leaving the full cup totals for the podium.
-  const finalGain = podium && row.gained ? `+${pointsLabel(row.gained)}` : '';
+  const finalGain = podium && row.gained ? `+${points(row.gained)}` : '';
   const gain = cell('res-gain', cup ? `+${row.gained || 0}` : finalGain);
   // The total is on screen from the standings phase's FIRST frame, holding the
   // value the row came in with, because a number that appears in the same beat
   // that changes it has no before state to read. tally() writes this cell and
   // the gain in place from there.
-  const pts = cell('res-pts', cup ? pointsLabel(row.pointsBefore || 0) : '');
+  const pts = cell('res-pts', cup ? points(row.pointsBefore || 0) : '');
   // THE ROW'S LAST NUMBER SITS AT THE RIGHT EDGE in both beats. The standings
   // end on the total, so the race ends on the lap time and keeps its two
   // reserved cells to the LEFT of it — a row whose one figure floated in the
@@ -346,7 +349,7 @@ function fillTrail(trail, row, podium) {
 // The caption appears with the miniature. Only the timer waits for the tally.
 function paintNext(v) {
   const button = el('results-newgame');
-  button.textContent = NEWGAME_COPY[v.newGameKey];
+  button.textContent = t(v.newGameKey);
   button.classList.toggle('is-next', !!v.next);
   const next = el('results-next');
   next.classList.toggle('hidden', !v.intermission);
@@ -354,7 +357,7 @@ function paintNext(v) {
   if (!v.next) return;
   const name = document.createElement('b');
   name.textContent = v.next.trackName;
-  next.append('Next up: ', name);
+  next.append(...around('next_up', 'track', name));
 }
 
 // The fill shares the deadline with auto-advance. The chain uses simulation
@@ -469,7 +472,7 @@ function tally(v) {
       if (done === r.counted) continue;
       r.counted = done;
       r.li.querySelector('.res-gain').textContent = `+${r.owed - done}`;
-      r.li.querySelector('.res-pts').textContent = pointsLabel(r.row.pointsBefore + done);
+      r.li.querySelector('.res-pts').textContent = points(r.row.pointsBefore + done);
     }
     if (k >= 1) { clearInterval(countTimer); countTimer = null; settle(live, v.remainingMs); }
   }, 16);

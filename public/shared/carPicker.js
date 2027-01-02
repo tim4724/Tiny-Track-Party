@@ -18,6 +18,7 @@
 
 import { carThumbNode, dressCarThumb, releaseSpin } from './carThumbs.js';
 import { markFullGame } from './trackPicker.js';
+import { t } from './i18n.js';
 
 // Retire the car that was picked by fading it OVER its replacement instead of
 // cutting to it. NOT a fade toward the paper: the replacement is already
@@ -60,10 +61,10 @@ function carsFromWindow() {
 const STAT_PIPS = 5;
 const STAT_PIP_FLOOR = 2;
 const STAT_ROWS = [
-  { lab: 'Speed', key: 'vmax' },
-  { lab: 'Accel', key: 'accel' },
-  { lab: 'Handling', key: 'turn' }, // turn drives both yaw rate and cornering grip (see protocol.CAR_STATS)
-  { lab: 'Weight', key: 'mass' }
+  { lab: 'stat_speed', key: 'vmax' },
+  { lab: 'stat_accel', key: 'accel' },
+  { lab: 'stat_handling', key: 'turn' }, // turn drives both yaw rate and cornering grip (see protocol.CAR_STATS)
+  { lab: 'stat_weight', key: 'mass' }
 ];
 function statDomain(cars) {
   return STAT_ROWS.map(({ key }) => {
@@ -92,7 +93,7 @@ function buildStatPips() {
   for (const row of STAT_ROWS) {
     const lab = document.createElement('span');
     lab.className = 'stat__lab';
-    lab.textContent = row.lab;
+    lab.textContent = t(row.lab);
     lab.setAttribute('aria-hidden', 'true');   // the pips' own label names the row
     wrap.appendChild(lab);
     // The row's value is the pip COUNT, so the rating is announced as one label
@@ -111,7 +112,7 @@ function dressStatPips(wrap, stats, dom) {
   const rows = wrap.querySelectorAll('.stat__pips');
   STAT_ROWS.forEach((row, k) => {
     const lit = stats ? statPips(stats, row, dom[k]) : STAT_PIP_FLOOR;
-    rows[k].setAttribute('aria-label', `${row.lab} ${lit} of ${STAT_PIPS}`);
+    rows[k].setAttribute('aria-label', t('stat_value', { stat: t(row.lab), n: lit, of: STAT_PIPS }));
     // `--k` is a pip's turn, counted from the old value to the new one, so the
     // row fills or empties as one bar (controller.css).
     const was = rows[k].querySelectorAll('.is-on').length;
@@ -178,6 +179,7 @@ function buildTile(car, look, canPick, pick) {
   view.appendChild(carThumbNode(car.id, look));
   const name = document.createElement('span');
   name.className = 'car-opt__name';
+  name.lang = 'en';   // capitals by English rules, or Turkish writes SKİP
   name.textContent = car.name;
   const check = document.createElement('span');
   check.className = 'pick-check';

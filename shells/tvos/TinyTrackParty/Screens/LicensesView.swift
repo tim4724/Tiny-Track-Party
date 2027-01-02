@@ -70,7 +70,7 @@ struct LicensesView: View {
             LazyVStack(alignment: .leading, spacing: 7.1) {
                 LegalHeader(title: Copy.licenses)
                 ForEach(Self.sections) { section in
-                    PitText(section.name.uppercased(), size: 26.3, weight: 950, tracking: 2.37,
+                    PitText(Copy.upper(Copy.name(section.name)), size: 26.3, weight: 950, tracking: 2.37,
                             line: nil, color: Tokens.pit.ink2)
                         .padding(.top, 28)
                         .padding(.bottom, 6)
@@ -287,7 +287,7 @@ private struct LegalTitle: View {
     let size: CGFloat
 
     var body: some View {
-        PitText(text.uppercased(), size: size, weight: 1000, tracking: size * -0.055)
+        PitText(Copy.upper(text), size: size, weight: 1000, tracking: size * -0.055)
             .skewX(-8)
             .accessibilityLabel(text)
     }

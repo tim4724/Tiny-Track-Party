@@ -6,6 +6,7 @@
 // Nothing here names anyone: no player names, no room code, no addresses. The
 // privacy policy on paperballoon.games names these kinds of data; a new kind
 // belongs there too.
+import { t } from '../shared/i18n.js';
 
 // One-way delay buckets in ms: under 10, 10-20, ... , 250 and over. Fixed, so
 // submissions add up on the server and percentiles can be read off the sums.
@@ -83,8 +84,8 @@ export function typicalDelay(link) {
     i++;
     seen += counts[i];
   }
-  if (i === 0) return `under ${EDGES[0]} ms`;
-  if (i === EDGES.length) return `${EDGES[i - 1]} ms or more`;
+  if (i === 0) return t('fb_ms_under', { n: EDGES[0] });
+  if (i === EDGES.length) return t('fb_ms_over', { n: EDGES[i - 1] });
   return `${EDGES[i - 1]}-${EDGES[i]} ms`;
 }
 

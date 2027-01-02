@@ -154,6 +154,9 @@ targets:
       path: TinyTrackParty/Resources/Info.plist
       properties:
         CFBundleDisplayName: Tiny Track Party
+        # The languages of public/shared/locales/. Without the list tvOS offers the
+        # app in English only, and Copy never hears of another.
+        CFBundleLocalizations: [en, de, fr, es, pt, it, tr, ru, zh-Hans, ja, ko]
         # Expanded from the build settings at the top of this file — see the
         # note there for why neither may be a literal.
         CFBundleShortVersionString: $(MARKETING_VERSION)
@@ -388,4 +391,6 @@ schemes:
       config: Debug
     test:
       config: Debug
+      # The tests find buttons by their words, and the tracked shots are English.
+      language: en
       targets: [TinyTrackPartyShots]
