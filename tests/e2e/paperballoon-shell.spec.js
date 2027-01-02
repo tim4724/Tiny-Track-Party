@@ -111,6 +111,8 @@ test('the shell joins under PaperBalloonHost.name with no name screen (§1)', as
   await expect(zoe.locator('#name')).toHaveClass(/hidden/);
   await expect(zoe.locator('#me-name')).toHaveText('Zoe');
   await expect(page.locator('#players')).toContainText('Zoe');
+  // The launcher has its own legal pages; ours would open over the game.
+  await expect(zoe.locator('.legal-links')).toHaveCount(0);
   // The launcher owns the name: it does not become this device's default.
   expect(await zoe.evaluate(() => localStorage.getItem('tinytrack_name'))).toBeNull();
   // The launcher owns back (§9) and the close button leaves through it (§3):

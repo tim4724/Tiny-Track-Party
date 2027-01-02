@@ -77,6 +77,27 @@ test('pause, reconnect and cup controls are at least 44px tall and clear of the 
   }
 });
 
+test('the name screen\'s legal links stay clear of "Get the app" above the home indicator', async ({ page }) => {
+  const cdp = await page.context().newCDPSession(page);
+  await page.goto('/controller/index.html?scenario=app-nudge');
+  await expect(page.locator('#app-nudge')).toBeVisible();
+  await page.evaluate(() => document.fonts.ready);
+  for (const [width, height, inset, bottom] of [[653, 232, 0, 0], [653, 232, 0, 24], [844, 300, 47, 21]]) {
+    await page.setViewportSize({ width, height });
+    await cdp.send('Emulation.setSafeAreaInsetsOverride', { insets: { left: inset, right: inset, top: 0, bottom } });
+    const [nudge] = await boxes(page, '#app-nudge');
+    const links = await boxes(page, '#name .legal-links a');
+    expect(links).toHaveLength(2);
+    for (const l of links) {
+      expect(l.top, `${width}x${height}`).toBeGreaterThanOrEqual(nudge.bottom);
+      expect(l.bottom, `${width}x${height}`).toBeLessThanOrEqual(height);
+    }
+  }
+  // A message under the button takes the links' place.
+  await page.evaluate(() => { document.getElementById('name-status').textContent = 'Connection lost.'; });
+  await expect(page.locator('#name .legal-links')).toBeHidden();
+});
+
 test('tilt recovery keeps both actions aligned and in reach', async ({ page }) => {
   await page.goto('/controller/index.html?scenario=motion-blocked');
   await expect(page.locator('#motion-overlay')).toBeVisible();

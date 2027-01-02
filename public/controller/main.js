@@ -356,6 +356,9 @@ initShare(el('result-share'), el('result-share-label'), {
 });
 setInputMode(inputMode);
 initOrientation({ inShell });
+// The launcher has its own legal pages, and opens a paperballoon.games link in
+// this same web view, over the game.
+if (inShell) for (const row of document.querySelectorAll('.legal-links')) row.remove();
 initPressPaint();
 
 function setStatus(t) { el('name-status').textContent = t; }

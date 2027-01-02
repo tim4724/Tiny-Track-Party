@@ -379,4 +379,13 @@ test('every legal footer carries the same links', () => {
     assert.deepEqual([...foot.matchAll(/href="([^"]+)"/g)].map((h) => h[1]), want,
       `${rel} links the repo, licenses, privacy and imprint, in that order`);
   }
+
+  // The phone carries only the two legal pages: on the name screen,
+  // in Settings and over what the feedback form sends.
+  const phone = fs.readFileSync(path.join(PUBLIC_DIR, 'controller/index.html'), 'utf8');
+  const rows = [...phone.matchAll(/<p class="site-foot legal-links">([\s\S]*?)<\/p>/g)];
+  assert.equal(rows.length, 3);
+  for (const [, row] of rows) {
+    assert.deepEqual([...row.matchAll(/href="([^"]+)"/g)].map((h) => h[1]), want.slice(2));
+  }
 });

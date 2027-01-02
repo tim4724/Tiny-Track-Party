@@ -196,6 +196,15 @@ test('an automatic reconnect preserves the feedback editor, draft and rating', a
   await expect(page.locator('#name')).toBeVisible();
 });
 
+test('Enter opens a focused link on the name screen', async ({ page }) => {
+  await phone(page);
+  await page.context().route('https://paperballoon.games/**', (route) => route.fulfill({ body: '' }));
+  await page.locator('#name .legal-links a').first().focus();
+  const popup = page.waitForEvent('popup');
+  await page.keyboard.press('Enter');
+  await expect(await popup).toHaveURL('https://paperballoon.games/en/privacy');
+});
+
 test('browser Back dismisses Settings and preserves the room entry for the next Back', async ({ page }) => {
   await phone(page);
   await snapshot(page);

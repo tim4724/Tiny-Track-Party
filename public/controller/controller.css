@@ -1498,6 +1498,12 @@ body:has(#settings-overlay:not(.hidden), #motion-overlay:not(.hidden),
 #name-input:focus, #fb-input:focus { outline:2px solid var(--blue); }
 #join-btn { font-size:clamp(16px,2.48vw,26px); padding:.68em; }
 #name-status { font-size:min(1rem,3.8dvh); }
+.legal-links { margin:0; flex-wrap:nowrap; gap:0; font-size:12px; }
+.legal-links a { padding:min(.6em,2.2dvh) .7em; }
+/* Beside the home indicator, not above it: there the row would cover "Get the app". */
+#name .legal-links { position:absolute; right:max(6vw,var(--edge-right)); bottom:2px; }
+/* A message under that button needs the same strip. */
+#name.kb-open .legal-links, .app-offer-nudge #name-status:not(:empty) ~ .legal-links { display:none; }
 @media(orientation:landscape) {
   .app-offer-up #app-offer {
     position:static; grid-area:1/2; display:grid; grid-template-columns:1fr;
@@ -1518,6 +1524,8 @@ body:has(#settings-overlay:not(.hidden), #motion-overlay:not(.hidden),
   }
   .app-offer-up #name:not(.kb-open)::after { display:none; }
   .name-wordmark { width:48vw; left:25vw; }
+  .app-offer-up #app-offer { padding-bottom:calc(var(--safe-bottom) + 2.6rem); }
+  #name .legal-links { inset-inline:0; bottom:max(2px,var(--safe-bottom)); }
 }
 
 /* The pads and the animated demo's copies: white on the player's colour, each
@@ -1565,6 +1573,10 @@ body:has(#settings-overlay:not(.hidden), #motion-overlay:not(.hidden),
   display:block; margin:0;
   font-size:clamp(18px,min(3.75vw,8.35dvh),44px); font-weight:1000; text-align:left;
 }
+.settings-head { display:flex; align-items:center; justify-content:space-between; }
+/* Out of the row's height, which a short phone has none of to spare. */
+.settings-head .legal-links { margin-block:-1em; }
+.settings-card.is-intro .legal-links { display:none; }
 .settings-options { display:contents; }
 .settings-options .set-group { padding:0; border:0; border-radius:0; gap:1.85dvh; }
 .settings-options .set-cap--phone { position:absolute; clip-path:inset(50%); }

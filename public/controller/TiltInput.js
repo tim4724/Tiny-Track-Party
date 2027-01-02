@@ -443,9 +443,9 @@ export class TiltInput {
       if (e.target.closest?.('input, textarea')) return;
       const k = e.key.toLowerCase();
       // Settings and Pause are reachable with the wheel still active.
-      // Keep native button activation, but release a driving key held when
+      // Keep native button and link activation, but release a driving key held when
       // the focus moved to a menu.
-      if ((k === 'enter' || k === ' ') && e.target.closest?.('button') &&
+      if ((k === 'enter' || k === ' ') && e.target.closest?.('button, a') &&
           !e.target.closest('.drive-controls')) {
         const held = k === 'enter' ? this._actKeyDown : this._brakeKey;
         if (down || !held) return;

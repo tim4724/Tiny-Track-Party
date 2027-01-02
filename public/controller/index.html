@@ -100,6 +100,12 @@
         <button id="app-offer-browser" type="button" class="app-offer__browser">Play in the browser</button>
       </div>
     </div>
+    <!-- Here, in Settings and over "What's sent?": a phone that joined a TV app sees no other legal
+         links. Browser only (main.js): the launcher has its own. -->
+    <p class="site-foot legal-links">
+      <a href="https://paperballoon.games/en/privacy" target="_blank" rel="noopener">Privacy</a>
+      <a href="https://paperballoon.games/en/imprint" target="_blank" rel="noopener">Imprint</a>
+    </p>
   </section>
 
   <!-- Lobby — who you are, your car, the track (the shared display owns the
@@ -333,6 +339,10 @@
       <div class="fb__head">
         <button id="fb-back" class="icon-btn" type="button" aria-label="Back"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M15 5l-7 7 7 7"/></svg></button>
         <h2 id="fb-stats-title" class="fb__title">Race stats</h2>
+        <p class="site-foot legal-links">
+          <a href="https://paperballoon.games/en/privacy" target="_blank" rel="noopener">Privacy</a>
+          <a href="https://paperballoon.games/en/imprint" target="_blank" rel="noopener">Imprint</a>
+        </p>
       </div>
       <dl id="fb-sent-list" class="fb__stats"></dl>
       <p class="fb__note">No names, no room code, nothing that says who you are.
@@ -381,7 +391,13 @@
       <div class="settings-col">
         <!-- The dialog's name: "How to drive" on the first-run sheet
              (.is-intro), "Settings" from the gear. -->
-        <h2 id="settings-title" class="settings-title"><span class="settings-title--full">Settings</span><span class="settings-title--intro">How to drive</span></h2>
+        <div class="settings-head">
+          <h2 id="settings-title" class="settings-title"><span class="settings-title--full">Settings</span><span class="settings-title--intro">How to drive</span></h2>
+          <p class="site-foot legal-links">
+            <a href="https://paperballoon.games/en/privacy" target="_blank" rel="noopener">Privacy</a>
+            <a href="https://paperballoon.games/en/imprint" target="_blank" rel="noopener">Imprint</a>
+          </p>
+        </div>
         <div class="settings-options">
           <fieldset class="set-group" aria-labelledby="phone-group-label">
             <legend class="set-cap set-cap--phone"><span id="phone-group-label">This phone</span></legend>
