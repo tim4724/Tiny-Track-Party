@@ -120,7 +120,7 @@ Open `/gallery-shots.html` to compare the web, Apple TV and Android TV recording
 
 Each recording uses two autopiloted players and staged finishes. The edit skips from the first race to the end of race three, then to the final. The game calculates the scores and animates the standings. Only Web opens with the welcome screen.
 
-To refresh a recording, build and install the matching TV app on the target first. The web recorder starts its own local server and simulates the relay. The TV commands take a named simulator or emulator.
+To refresh a recording, build and install the matching TV app on the target first. The web recorder starts its own local server and simulates the relay. The TV commands take a named simulator or emulator. Use an Apple TV simulator at 1080p: recorded in 4K, the races stutter.
 
 ```sh
 node scripts/film-ui.mjs --tour
@@ -132,7 +132,7 @@ Check the recording for both the race and the overlays. Trim startup, the early 
 
 ```sh
 npm run bake:screen-tour -- --platform web --input scratch/films/web.mp4 --device Chromium \
-  --keep 0.267-2.9,4.2-9.433,9.833-10.867,24.3-25.367,26.9-29.333,42.7-46.833,48.3-51.767 \
+  --keep 0.267-2.967,4.3-9.1,9.5-10.9,24.4-25.567,27.1-29.433,43-46.733,48.167-52.034 \
   --finish 12.4 --poster 0.54
 ```
 
